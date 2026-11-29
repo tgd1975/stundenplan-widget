@@ -1,6 +1,6 @@
 # stundenplan-widget
 
-Widgets für Windows und Android, die den heutigen Schultag aus WebUntis anzeigen –
+Widgets für Windows, Android und Linux, die den heutigen Schultag aus WebUntis anzeigen –
 nach der letzten Stunde den nächsten Schultag („Morgen“, am Freitagnachmittag „Montag“).
 
 > Inoffizielles Projekt, nicht mit der Untis GmbH verbunden oder von ihr unterstützt.
@@ -11,6 +11,7 @@ nach der letzten Stunde den nächsten Schultag („Morgen“, am Freitagnachmitt
 |---|---|
 | [`windows/`](windows/) | Desktop-Widget für Windows 10/11 (C#/WinForms, `build.cmd` kompiliert mit Windows-Bordmitteln) |
 | [`android/`](android/) | Homescreen-Widget für Android 8+ (Kotlin, ohne Zusatzbibliotheken) |
+| [`linux/`](linux/) | Desktop-Widget mit Conky + Python-Skript (ohne Zusatzpakete) |
 | [`tools/`](tools/) | `mock_untis.py`: nachgebauter WebUntis-Server mit fiktiven Daten für Tests |
 
 ## Funktionen
@@ -24,7 +25,8 @@ nach der letzten Stunde den nächsten Schultag („Morgen“, am Freitagnachmitt
 - Entfall rot/durchgestrichen, Vertretung und Raumänderung orange, Prüfungen violett,
   laufende Stunde hervorgehoben
 - Schulsuche nach Name/Ort oder einfach die Adresse der WebUntis-Anmeldeseite einfügen
-- Zugangsdaten bleiben lokal; Passwort verschlüsselt (Windows: DPAPI, Android: Keystore)
+- Zugangsdaten bleiben lokal; Passwort verschlüsselt (Windows: DPAPI, Android: Keystore,
+  Linux: Schlüsselbund über libsecret)
 
 Abgerufen werden heute + 13 Tage über die JSON-RPC-Schnittstelle (`/WebUntis/jsonrpc.do`):
 anmelden → Stundenplan + Zeitraster → abmelden. Bei falschem Passwort keine automatischen
@@ -45,6 +47,7 @@ python3 tools/mock_untis.py 8765
 - Windows: siehe [`windows/README.md`](windows/README.md#tests)
 - Android: `./gradlew test -Duntis.mock=http://127.0.0.1:8765` im Ordner `android/`
   (ohne `-Duntis.mock` laufen nur die Offline-Tests)
+- Linux: `STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest linux/test_stundenplan.py`
 
 Stand der Prüfung: Beide Clients sind gegen den Mock-Server getestet (Tageslogik,
 Anmeldung, Fehlercodes, Schulsuche). Ein Test gegen einen echten WebUntis-Server steht
