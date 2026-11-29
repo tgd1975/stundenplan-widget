@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Stundenplan</string>
+    <string name="widget_name">Stundenplan</string>
+    <string name="widget_desc">Heutiger Schultag – nach der letzten Stunde der nächste</string>
+</resources>

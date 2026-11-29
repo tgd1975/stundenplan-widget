@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_bg">#F2202430</color>
+    <color name="fg">#EAEDF3</color>
+    <color name="muted">#969FB2</color>
+    <color name="faded_fg">#687080</color>
+    <color name="faded_muted">#575E6C</color>
+    <color name="divider">#33FFFFFF</color>
+    <color name="current_bg">#2C364A</color>
+    <color name="accent">#5CA0FF</color>
+    <color name="screen_bg">#16181E</color>
+</resources>
