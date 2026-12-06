@@ -9,7 +9,7 @@ android/        Android-App (Kotlin, Framework-APIs, keine Abhängigkeiten)
 windows/        Windows-Widget (C# 5 / WinForms, .NET Framework 4.x)
   src/          Quellcode – build.cmd kompiliert mit dem in Windows enthaltenen csc.exe
   tests/        Tests (mono oder csc)
-linux/          Conky-Widgets (Python ≥ 3.9, nur Standardbibliothek)
+linux/          Conky-Widgets (Python ≥ 3.10, nur Standardbibliothek)
   untis.py      Datenkern – Referenzimplementierung
   feste.py      Jahreszeiten, Feste, Geburtstage – Referenzimplementierung
   stundenplan.py  Kommandozeile, Conky-Ausgabe, Widget-Verwaltung

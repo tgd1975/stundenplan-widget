@@ -31,7 +31,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        python: ["3.9", "3.13"]
+        python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -74,19 +74,26 @@ jobs:
         run: |
           cd windows
           call build.cmd /ci
-      - name: Mock-Server starten
+      - name: Tests (mit Mock-Server im selben Schritt)
         shell: pwsh
         run: |
-          Start-Process -FilePath python -ArgumentList "tools/mock_untis.py","8765" -RedirectStandardOutput mock.log -RedirectStandardError mock.err
-          for ($i = 0; $i -lt 30; $i++) { try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; break } catch { Start-Sleep -Milliseconds 500 } }
-      - name: Tests
-        shell: cmd
-        run: |
-          set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
-          cd windows
-          "%CSC%" /nologo /codepage:65001 /out:tests\test.exe /r:StundenplanWidget.exe /r:System.Web.Extensions.dll tests\Test.cs || exit /b 1
-          copy /y StundenplanWidget.exe tests\ >nul
-          tests\test.exe || exit /b 1
+          $mock = Start-Process -FilePath python -ArgumentList "tools/mock_untis.py","8765" -PassThru -NoNewWindow `
+                  -RedirectStandardOutput mock.log -RedirectStandardError mock.err
+          $ok = $false
+          for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; $ok = $true } catch { Start-Sleep -Milliseconds 500 }
+          }
+          if (-not $ok) { Get-Content mock.err; throw "Mock-Server nicht erreichbar" }
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          Push-Location windows
+          & $csc /nologo /codepage:65001 /out:tests\test.exe /r:StundenplanWidget.exe /r:System.Web.Extensions.dll tests\Test.cs
+          if ($LASTEXITCODE -ne 0) { throw "Tests ließen sich nicht kompilieren" }
+          Copy-Item StundenplanWidget.exe tests\ -Force
+          & .\tests\test.exe
+          $code = $LASTEXITCODE
+          Pop-Location
+          Stop-Process -Id $mock.Id -Force -ErrorAction SilentlyContinue
+          if ($code -ne 0) { throw "Tests fehlgeschlagen ($code)" }
       - name: Windows-Paket
         shell: pwsh
         run: |

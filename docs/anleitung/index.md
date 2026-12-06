@@ -18,7 +18,7 @@
 |---|---|---|
 | Windows 10/11 | nichts weiter (.NET Framework 4.8 ist enthalten) | [Windows](windows.md) |
 | Android 8 oder neuer | Installation aus einer APK-Datei | [Android](android.md) |
-| Linux | Python 3.9+, Conky; optional `secret-tool` | [Linux](linux.md) |
+| Linux | Python 3.10+, Conky; optional `secret-tool` | [Linux](linux.md) |
 
 ## Danach
 

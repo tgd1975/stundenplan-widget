@@ -14,7 +14,7 @@ Befehle:
   stundenplan.py conky -w ART -k KIND        Ausgabe für Conky (${execpi 60 …})
   stundenplan.py diagnose                   anonymisierte Serverantworten zur Fehlersuche speichern
 
-Nur Python-Standardbibliothek (ab 3.9). Inoffiziell, nicht mit der Untis GmbH verbunden.
+Nur Python-Standardbibliothek (ab 3.10). Inoffiziell, nicht mit der Untis GmbH verbunden.
 """
 import argparse
 import dataclasses
