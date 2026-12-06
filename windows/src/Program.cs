@@ -9,9 +9,9 @@ using System.Windows.Forms;
 
 [assembly: AssemblyTitle("Stundenplan")]
 [assembly: AssemblyProduct("Stundenplan")]
-[assembly: AssemblyDescription("Zeigt den heutigen bzw. nächsten Schultag aus WebUntis auf dem Desktop an.")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
+[assembly: AssemblyDescription("WebUntis-Widgets für den Desktop: Stundenplan, Hausübungen, Tests, Klassenbuch, Übersicht.")]
+[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyFileVersion("2.0.0.0")]
 // Aktiviert u. a. die vom Betriebssystem vorgegebenen TLS-Versionen.
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
@@ -47,12 +47,12 @@ namespace StundenplanWidget
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.ThreadException += delegate (object s, ThreadExceptionEventArgs e) { Log(e.Exception); };
                 AppDomain.CurrentDomain.UnhandledException += delegate (object s, UnhandledExceptionEventArgs e) { Log(e.ExceptionObject as Exception); };
-                Application.Run(new WidgetForm());
+                Application.Run(new WidgetApp());
                 GC.KeepAlive(mutex);
             }
         }
 
-        static void Log(Exception ex)
+        public static void Log(Exception ex)
         {
             try { File.AppendAllText(Path.Combine(Config.Dir, "error.log"), DateTime.Now.ToString("s") + "  " + ex + "\r\n\r\n"); } catch { }
         }

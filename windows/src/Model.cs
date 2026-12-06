@@ -1,0 +1,352 @@
+﻿// Stundenplan-Widget für Windows – Datenmodell und JSON-Helfer.
+// Entspricht dem Modell in linux/untis.py (Referenzimplementierung, siehe docs/DESIGN.md).
+// Bewusst in C# 5 geschrieben, damit der in Windows enthaltene Compiler
+// (%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe) ausreicht.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Reflection;
+using System.Web.Script.Serialization;
+
+namespace StundenplanWidget
+{
+    public class Lesson
+    {
+        public int Date;            // yyyymmdd
+        public int Start, End;      // hmm (z. B. 800, 1345)
+        public string Subject = "", SubjectLong = "";
+        public string Teacher = "", TeacherLong = "", TeacherOrg = "";
+        public string Room = "", RoomLong = "", RoomOrg = "";
+        public bool TeacherChanged, RoomChanged;
+        public string Code = "";    // "", "cancelled", "irregular"
+        public string LsType = "";  // "ls", "ex" (Prüfung), "oh", "sb", "bs"
+        public string Info = "";
+        public string PeriodFrom = "", PeriodTo = "";
+        public int ClassId;
+        public string ClassName = "";
+
+        public bool Cancelled { get { return Code == "cancelled"; } }
+        public bool Irregular { get { return Code == "irregular"; } }
+        public bool Exam { get { return LsType == "ex"; } }
+        public bool Changed { get { return Irregular || TeacherChanged || RoomChanged; } }
+
+        public string MergeKey()
+        {
+            return string.Join("|", new string[] { Subject, Teacher, TeacherOrg, Room, RoomOrg, Code, LsType, Info,
+                TeacherChanged ? "1" : "0", RoomChanged ? "1" : "0" });
+        }
+
+        public Lesson Clone() { return (Lesson)MemberwiseClone(); }
+    }
+
+    public class Homework
+    {
+        public int Id;
+        public string Subject = "";
+        public int DueDate;         // yyyymmdd
+        public int Date;            // aufgegeben am
+        public string Text = "", Remark = "";
+        public bool Completed;
+    }
+
+    public class Exam
+    {
+        public int Id, Date, Start, End;
+        public string Subject = "";
+        public string Kind = "";    // z. B. "Schularbeit", "Test"
+        public string Name = "", Text = "", Rooms = "", Teachers = "";
+    }
+
+    public class ClassregItem
+    {
+        public string Kind = "";    // "absence", "late", "entry"
+        public int Date, Start, End, EndDate;
+        public string Title = "";   // Grund / Kategorie
+        public string Text = "", Subject = "";
+        public string Status = "";  // "entschuldigt", "offen", … (nur Abwesenheiten)
+        public bool? Excused;
+    }
+
+    /// Mitteilung ("message") oder Nachricht des Tages ("news").
+    public class MessageItem
+    {
+        public int Id;
+        public string Kind = "";
+        public int Date, Time;
+        public string Subject = "", Sender = "", Preview = "";
+        public bool Unread;
+    }
+
+    public class Child
+    {
+        public int Id;              // Schüler-ID in WebUntis
+        public string Name = "";
+        public int ClassId;
+        public string ClassName = "";
+        public Child() { }
+        public Child(int id, string name) { Id = id; Name = name ?? ""; }
+    }
+
+    public class ChildData
+    {
+        public Child Child = new Child();
+        public List<Lesson> Lessons = new List<Lesson>();
+        public List<Homework> Homework = new List<Homework>();
+        public List<Exam> Exams = new List<Exam>();
+        public List<ClassregItem> Classreg = new List<ClassregItem>();
+        public Dictionary<string, string> Errors = new Dictionary<string, string>();   // Bereich → Fehlermeldung
+        public ChildData() { }
+        public ChildData(Child c) { Child = c; }
+
+        public string Error(string section)
+        {
+            string e;
+            return Errors.TryGetValue(section, out e) ? e : "";
+        }
+    }
+
+    public class AccountData
+    {
+        public List<ChildData> Children = new List<ChildData>();
+        public List<MessageItem> Messages = new List<MessageItem>();
+        public string MessagesError = "";
+        public DateTime FetchedAt = DateTime.MinValue;
+        public string Error = "";   // Kontofehler (Anmeldung, Netz)
+        public int ErrorCode;
+
+        public bool HasData { get { return FetchedAt != DateTime.MinValue; } }
+
+        public Dictionary<string, object> ToDict()
+        {
+            var d = new Dictionary<string, object>();
+            var kids = new List<object>();
+            foreach (var cd in Children)
+            {
+                var c = new Dictionary<string, object>();
+                c["child"] = Json.Fields(cd.Child);
+                c["lessons"] = Json.FieldsList(cd.Lessons);
+                c["homework"] = Json.FieldsList(cd.Homework);
+                c["exams"] = Json.FieldsList(cd.Exams);
+                c["classreg"] = Json.FieldsList(cd.Classreg);
+                var errs = new Dictionary<string, object>();
+                foreach (var kv in cd.Errors) errs[kv.Key] = kv.Value;
+                c["errors"] = errs;
+                kids.Add(c);
+            }
+            d["children"] = kids;
+            d["messages"] = Json.FieldsList(Messages);
+            d["messagesError"] = MessagesError;
+            d["fetchedAt"] = FetchedAt == DateTime.MinValue ? "" : FetchedAt.ToString("o", CultureInfo.InvariantCulture);
+            d["error"] = Error;
+            d["errorCode"] = ErrorCode;
+            return d;
+        }
+
+        public static AccountData FromDict(IDictionary<string, object> d)
+        {
+            var a = new AccountData();
+            if (d == null) return a;
+            a.MessagesError = Json.Str(d, "messagesError");
+            a.Error = Json.Str(d, "error");
+            a.ErrorCode = Json.Int(d, "errorCode");
+            DateTime t;
+            if (DateTime.TryParse(Json.Str(d, "fetchedAt"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t))
+                a.FetchedAt = t;
+            a.Messages = Json.FillList<MessageItem>(Json.Get(d, "messages"));
+            var kids = Json.Arr(Json.Get(d, "children"));
+            if (kids != null)
+                foreach (object o in kids)
+                {
+                    var c = Json.Obj(o);
+                    if (c == null) continue;
+                    var cd = new ChildData(Json.Fill<Child>(Json.Obj(Json.Get(c, "child"))));
+                    cd.Lessons = Json.FillList<Lesson>(Json.Get(c, "lessons"));
+                    cd.Homework = Json.FillList<Homework>(Json.Get(c, "homework"));
+                    cd.Exams = Json.FillList<Exam>(Json.Get(c, "exams"));
+                    cd.Classreg = Json.FillList<ClassregItem>(Json.Get(c, "classreg"));
+                    var errs = Json.Obj(Json.Get(c, "errors"));
+                    if (errs != null) foreach (var kv in errs) cd.Errors[kv.Key] = Convert.ToString(kv.Value, CultureInfo.InvariantCulture);
+                    a.Children.Add(cd);
+                }
+            return a;
+        }
+    }
+
+    public class OverviewItem
+    {
+        public int Date, Time;
+        public int Prio;            // 0 = am wichtigsten
+        public string Kind = "";    // "news", "message", "cancel", "change", "exam", "homework", "absence", "entry"
+        public string Title = "", Detail = "", Child = "";
+        public OverviewItem(int date, int time, int prio, string kind, string title, string detail, string child)
+        {
+            Date = date; Time = time; Prio = prio; Kind = kind; Title = title ?? ""; Detail = detail ?? ""; Child = child ?? "";
+        }
+    }
+
+    public class TimeUnit
+    {
+        public int Day;   // WebUntis: 1 = Sonntag … 7 = Samstag
+        public string Name = "";
+        public int Start, End;
+    }
+
+    public class SchoolInfo
+    {
+        public string DisplayName = "", LoginName = "", Server = "", ServerUrl = "", Address = "";
+        public override string ToString()
+        {
+            return string.IsNullOrEmpty(Address) ? DisplayName : DisplayName + "  –  " + Address;
+        }
+    }
+
+    public class DayView
+    {
+        public DateTime Date;
+        public bool HasDay;
+        public bool IsToday;
+        public string Title = "";      // "Heute", "Morgen", "Montag"
+        public string DateText = "";   // "Mo, 30.11."
+        public List<Lesson> Lessons = new List<Lesson>();
+    }
+
+    public class UntisException : Exception
+    {
+        public int Code;
+        public UntisException(int code, string message) : base(message) { Code = code; }
+    }
+
+    // ---------------------------------------------------------------- JSON-Helfer
+    public static class Json
+    {
+        static JavaScriptSerializer Ser()
+        {
+            var s = new JavaScriptSerializer();
+            s.MaxJsonLength = int.MaxValue;
+            s.RecursionLimit = 256;
+            return s;
+        }
+        public static object Parse(string json) { return Ser().DeserializeObject(json); }
+        public static string Write(object o) { return Ser().Serialize(o); }
+
+        public static IDictionary<string, object> Obj(object o) { return o as IDictionary<string, object>; }
+        public static IList Arr(object o) { return o as IList; }
+
+        public static object Get(IDictionary<string, object> d, string key)
+        {
+            object v;
+            if (d != null && d.TryGetValue(key, out v)) return v;
+            return null;
+        }
+        public static string Str(IDictionary<string, object> d, string key)
+        {
+            object v = Get(d, key);
+            if (v == null || v is IDictionary<string, object> || v is IList) return "";
+            return Convert.ToString(v, CultureInfo.InvariantCulture);
+        }
+        public static int Int(IDictionary<string, object> d, string key) { return ToInt(Get(d, key)); }
+        public static int ToInt(object v)
+        {
+            if (v == null || v is bool) return 0;
+            try { return Convert.ToInt32(v, CultureInfo.InvariantCulture); } catch { return 0; }
+        }
+        public static bool Bool(IDictionary<string, object> d, string key)
+        {
+            object v = Get(d, key);
+            if (v is bool) return (bool)v;
+            return v != null && Convert.ToString(v, CultureInfo.InvariantCulture).ToLowerInvariant() == "true";
+        }
+
+        public static bool IsNumber(object v)
+        {
+            return v is int || v is long || v is decimal || v is double || v is float || v is short;
+        }
+
+        /// Wahrheitswert wie in Python (None, "", 0, leere Liste → falsch).
+        public static bool Truthy(object v)
+        {
+            if (v == null) return false;
+            if (v is bool) return (bool)v;
+            if (v is string) return ((string)v).Length > 0;
+            if (IsNumber(v)) return Convert.ToDecimal(v, CultureInfo.InvariantCulture) != 0;
+            var c = v as ICollection;
+            if (c != null) return c.Count > 0;
+            return true;
+        }
+
+        /// Python: str(x or "")
+        public static string Text(object v)
+        {
+            if (!Truthy(v) || v is IDictionary<string, object> || v is IList) return "";
+            return Convert.ToString(v, CultureInfo.InvariantCulture);
+        }
+
+        /// Python name_of(): erstes nicht leeres Feld eines Objekts, oder der Text selbst.
+        public static string NameOf(object o, params string[] keys)
+        {
+            var d = Obj(o);
+            if (d != null)
+            {
+                foreach (string k in keys)
+                    if (Truthy(Get(d, k))) return Text(Get(d, k));
+                return "";
+            }
+            return o as string ?? "";
+        }
+
+        public static string JoinNames(object arr, params string[] keys)
+        {
+            var names = new List<string>();
+            var a = Arr(arr);
+            if (a != null)
+                foreach (object x in a)
+                {
+                    string n = NameOf(x, keys);
+                    if (n.Length > 0) names.Add(n);
+                }
+            return string.Join(", ", names.ToArray());
+        }
+
+        // ------------------------------------------------------------ (De)Serialisierung einfacher Klassen
+        /// Alle öffentlichen Felder eines Objekts (int, string, bool, bool?) als Dictionary.
+        public static Dictionary<string, object> Fields(object o)
+        {
+            var d = new Dictionary<string, object>();
+            foreach (FieldInfo f in o.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance))
+                d[f.Name] = f.GetValue(o);
+            return d;
+        }
+
+        public static List<object> FieldsList<T>(List<T> list)
+        {
+            var arr = new List<object>();
+            foreach (T x in list) arr.Add(Fields(x));
+            return arr;
+        }
+
+        public static T Fill<T>(IDictionary<string, object> d) where T : new()
+        {
+            var o = new T();
+            if (d == null) return o;
+            foreach (FieldInfo f in typeof(T).GetFields(BindingFlags.Public | BindingFlags.Instance))
+            {
+                object v;
+                if (!d.TryGetValue(f.Name, out v)) continue;
+                if (f.FieldType == typeof(int)) f.SetValue(o, ToInt(v));
+                else if (f.FieldType == typeof(string)) f.SetValue(o, Str(d, f.Name));
+                else if (f.FieldType == typeof(bool)) f.SetValue(o, Bool(d, f.Name));
+                else if (f.FieldType == typeof(bool?)) f.SetValue(o, v is bool ? (object)(bool)v : null);
+            }
+            return o;
+        }
+
+        public static List<T> FillList<T>(object arr) where T : new()
+        {
+            var list = new List<T>();
+            var a = Arr(arr);
+            if (a != null) foreach (object o in a) { var d = Obj(o); if (d != null) list.Add(Fill<T>(d)); }
+            return list;
+        }
+    }
+}

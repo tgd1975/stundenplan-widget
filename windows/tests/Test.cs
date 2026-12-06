@@ -1,42 +1,407 @@
-// Tests gegen tools/mock_untis.py (muss auf Port 8765 laufen). Bauen und starten siehe windows/README.md.
+﻿// Tests für die Windows-Variante. Die Abschnitte "Mock" brauchen tools/mock_untis.py auf Port 8765.
+// Bauen und starten siehe windows/README.md. Rückgabewert 1, wenn ein Test fehlschlägt.
+// Referenzen: StundenplanWidget.exe, System.Web.Extensions.dll (sonst nur mscorlib/System).
 using System;
 using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Text;
 using StundenplanWidget;
-class T {
-    static int fails = 0;
-    static void Check(string name, bool ok, string info) { Console.WriteLine((ok ? "PASS " : "FAIL ") + name + "  " + info); if (!ok) fails++; }
-    static void Main() {
-        var c = new UntisClient("http://127.0.0.1:8765", "gym-musterstadt");
+
+class T
+{
+    const string Mock = "http://127.0.0.1:8765";
+    static int fails = 0, passes = 0;
+
+    static void Check(string name, bool ok, string info)
+    {
+        Console.WriteLine((ok ? "PASS " : "FAIL ") + name + "  " + info);
+        if (ok) passes++; else fails++;
+    }
+
+    static void Section(string name, Action body)
+    {
+        Console.WriteLine("--- " + name);
+        try { body(); }
+        catch (Exception e) { Check(name + " (Ausnahme)", false, e.ToString()); }
+    }
+
+    static string Get(string url)
+    {
+        using (var wc = new WebClient()) { wc.Encoding = Encoding.UTF8; return wc.DownloadString(url); }
+    }
+
+    static string Join<X>(List<X> list, Func<X, string> f)
+    {
+        var parts = new List<string>();
+        foreach (var x in list) parts.Add(f(x));
+        return string.Join(",", parts.ToArray());
+    }
+
+    static DateTime D(string iso) { return DateTime.ParseExact(iso, "yyyy-MM-dd", null); }
+    static string Iso(DateTime d) { return d.ToString("yyyy-MM-dd"); }
+
+    static int Main()
+    {
+        try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
+        Section("Tageslogik (Mock)", DayLogic);
+        Section("Parser", Parsing);
+        Section("Übersicht", OverviewOrder);
+        Section("Mock: Schülerkonto", StudentAccount);
+        Section("Mock: Eltern-Konto", ParentAccount);
+        Section("Mock: Rückfall Tests", ExamFallback);
+        Section("Mock: Fehlerfälle", Errors);
+        Section("Konfiguration und Zwischenspeicher", ConfigAndCache);
+        Section("Jahreszeiten & Feste", Festivals);
+        Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
+        Environment.Exit(fails == 0 ? 0 : 1);
+        return 0;
+    }
+
+    // ------------------------------------------------------------ Tageslogik (wie bisher)
+    static void DayLogic()
+    {
+        var c = new UntisClient(Mock, "gym-musterstadt");
         c.Login("max", "geheim");
-        var all = c.GetTimetable(c.PersonId, c.PersonType, new DateTime(2026,11,30), new DateTime(2026,12,13));
+        var all = c.GetTimetable(c.PersonId, c.PersonType, new DateTime(2026, 11, 30), new DateTime(2026, 12, 13));
         Timetable.ApplyTimegrid(all, c.GetTimegrid());
         c.Logout();
-        Func<DateTime, DayView> pick = delegate(DateTime now) { return Timetable.PickDay(all, now); };
+        Func<DateTime, DayView> pick = delegate (DateTime now) { return Timetable.PickDay(all, now); };
         DayView v;
-        v = pick(new DateTime(2026,11,30,7,0,0)); Check("Mo 07:00 heute", v.IsToday && v.Title=="Heute" && v.Lessons.Count==5, v.Title+" "+v.DateText+" n="+v.Lessons.Count);
-        v = pick(new DateTime(2026,11,30,15,29,0)); Check("Mo 15:29 heute", v.IsToday, v.Title);
-        v = pick(new DateTime(2026,11,30,15,30,0)); Check("Mo 15:30 morgen", v.Title=="Morgen" && v.Date==new DateTime(2026,12,1), v.Title+" "+v.DateText);
-        v = pick(new DateTime(2026,12,3,11,19,0)); Check("Do 11:19 heute (Sport entfällt)", v.IsToday, v.Title);
-        v = pick(new DateTime(2026,12,3,11,20,0)); Check("Do 11:20 morgen", v.Title=="Morgen", v.Title+" "+v.DateText);
-        v = pick(new DateTime(2026,12,4,12,25,0)); Check("Fr 12:25 -> Montag", v.Title=="Montag" && v.Date==new DateTime(2026,12,7), v.Title+" "+v.DateText);
-        v = pick(new DateTime(2026,12,5,9,0,0)); Check("Sa -> Montag", v.Title=="Montag", v.Title);
-        v = pick(new DateTime(2026,12,13,9,0,0)); Check("ausserhalb -> leer", !v.HasDay, v.HasDay.ToString());
-        v = pick(new DateTime(2026,11,30,7,0,0));
-        var l0 = v.Lessons[0]; Check("Doppelstunde 1-2", l0.PeriodFrom=="1" && l0.PeriodTo=="2" && l0.Start==800 && l0.End==930, l0.PeriodFrom+"-"+l0.PeriodTo+" "+l0.Start+"-"+l0.End);
+        v = pick(new DateTime(2026, 11, 30, 7, 0, 0)); Check("Mo 07:00 heute", v.IsToday && v.Title == "Heute" && v.Lessons.Count == 5, v.Title + " " + v.DateText + " n=" + v.Lessons.Count);
+        v = pick(new DateTime(2026, 11, 30, 15, 29, 0)); Check("Mo 15:29 heute", v.IsToday, v.Title);
+        v = pick(new DateTime(2026, 11, 30, 15, 30, 0)); Check("Mo 15:30 morgen", v.Title == "Morgen" && v.Date == new DateTime(2026, 12, 1), v.Title + " " + v.DateText);
+        v = pick(new DateTime(2026, 12, 3, 11, 19, 0)); Check("Do 11:19 heute (Sport entfällt)", v.IsToday, v.Title);
+        v = pick(new DateTime(2026, 12, 3, 11, 20, 0)); Check("Do 11:20 morgen", v.Title == "Morgen", v.Title + " " + v.DateText);
+        v = pick(new DateTime(2026, 12, 4, 12, 25, 0)); Check("Fr 12:25 -> Montag", v.Title == "Montag" && v.Date == new DateTime(2026, 12, 7), v.Title + " " + v.DateText);
+        v = pick(new DateTime(2026, 12, 5, 9, 0, 0)); Check("Sa -> Montag", v.Title == "Montag", v.Title);
+        v = pick(new DateTime(2026, 12, 13, 9, 0, 0)); Check("ausserhalb -> leer", !v.HasDay, v.HasDay.ToString());
+        v = pick(new DateTime(2026, 11, 30, 7, 0, 0));
+        var l0 = v.Lessons[0]; Check("Doppelstunde 1-2", l0.PeriodFrom == "1" && l0.PeriodTo == "2" && l0.Start == 800 && l0.End == 930, l0.PeriodFrom + "-" + l0.PeriodTo + " " + l0.Start + "-" + l0.End);
+        Check("Klasse aus kl", l0.ClassId == 71 && l0.ClassName == "8b", l0.ClassId + " " + l0.ClassName);
         Check("Entfall", v.Lessons[1].Cancelled && v.Lessons[1].Info.Contains("Fortbildung"), v.Lessons[1].Info);
-        Check("Raumänderung", v.Lessons[2].RoomChanged && v.Lessons[2].RoomOrg=="101", v.Lessons[2].RoomOrg);
-        v = pick(new DateTime(2026,12,1,7,0,0));
-        Check("Vertretung", v.Lessons[1].TeacherChanged && v.Lessons[1].TeacherOrg=="WEB" && v.Lessons[1].Irregular, v.Lessons[1].TeacherOrg);
-        // Fehlerfälle
-        try { var x = new UntisClient("127.0.0.1:8765", "gym-musterstadt"); Check("Normalize ohne Schema -> https", x.BaseUrl=="https://127.0.0.1:8765", x.BaseUrl); } catch (Exception e) { Check("Normalize", false, e.Message); }
-        Check("SchoolFromUrl", UntisClient.SchoolFromUrl("https://nessa.webuntis.com/WebUntis/?school=gym+abc%2Dx#/basic/login")=="gym abc-x", UntisClient.SchoolFromUrl("https://nessa.webuntis.com/WebUntis/?school=gym+abc%2Dx#/basic/login"));
-        Check("NormalizeServer URL", UntisClient.NormalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/a")=="https://nessa.webuntis.com", UntisClient.NormalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/a"));
-        try { var x = new UntisClient("http://127.0.0.1:8765", "gym-musterstadt"); x.Login("max", "falsch"); Check("bad pw", false, ""); } catch (UntisException e) { Check("bad pw", e.Code==-8504, e.Message); }
-        try { var x = new UntisClient("http://127.0.0.1:8765", "falsch"); x.Login("max", "geheim"); Check("bad school", false, ""); } catch (UntisException e) { Check("bad school", e.Code==-8500, e.Message); }
-        try { var x = new UntisClient("http://127.0.0.1:1", "x"); x.Login("max", "geheim"); Check("no conn", false, ""); } catch (UntisException e) { Check("no conn", e.Code==0, e.Message); }
-        Environment.SetEnvironmentVariable("STUNDENPLAN_WIDGET_SEARCH_URL", "http://127.0.0.1:8765/schoolquery2");
-        var s = UntisClient.SearchSchools("Muster"); Check("Schulsuche", s.Count==1 && s[0].LoginName=="gym-musterstadt", s.Count > 0 ? s[0].ToString() : "");
+        Check("Raumänderung", v.Lessons[2].RoomChanged && v.Lessons[2].RoomOrg == "101", v.Lessons[2].RoomOrg);
+        v = pick(new DateTime(2026, 12, 1, 7, 0, 0));
+        Check("Vertretung", v.Lessons[1].TeacherChanged && v.Lessons[1].TeacherOrg == "WEB" && v.Lessons[1].Irregular, v.Lessons[1].TeacherOrg);
+        try { var x = new UntisClient("127.0.0.1:8765", "gym-musterstadt"); Check("Normalize ohne Schema -> https", x.BaseUrl == "https://127.0.0.1:8765", x.BaseUrl); } catch (Exception e) { Check("Normalize", false, e.Message); }
+        string u1 = "https://nessa.webuntis.com/WebUntis/?school=gym+abc%2Dx#/basic/login";
+        Check("SchoolFromUrl", UntisClient.SchoolFromUrl(u1) == "gym abc-x", UntisClient.SchoolFromUrl(u1));
+        Check("NormalizeServer URL", UntisClient.NormalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/a") == "https://nessa.webuntis.com", UntisClient.NormalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/a"));
+    }
+
+    // ------------------------------------------------------------ Parser
+    static void Parsing()
+    {
+        object[] dates = { 20261207, 20261207L, "20261207", "2026-12-07", "2026-12-07T08:00", "2026-12-07T08:00:00+01:00", " 2026-12-07 " };
+        foreach (object d in dates) Check("parse_date " + d, Parse.Date(d) == 20261207, Parse.Date(d).ToString());
+        Check("parse_date null/leer/Unsinn", Parse.Date(null) == 0 && Parse.Date("") == 0 && Parse.Date("morgen") == 0 && Parse.Date(123) == 0, "");
+        object[][] times = { new object[] { 745, 745 }, new object[] { "0745", 745 }, new object[] { "07:45", 745 }, new object[] { "7:45", 745 },
+                             new object[] { "2026-12-07T07:45", 745 }, new object[] { "2026-12-07T13:05:00Z", 1305 }, new object[] { null, 0 }, new object[] { "x", 0 } };
+        foreach (object[] t in times) Check("parse_time " + t[0], Parse.Time(t[0]) == (int)t[1], Parse.Time(t[0]).ToString());
+        Check("strip_html", Parse.StripHtml("<p>Wegen der <b>Lehrerkonferenz</b> ist frei.</p>") == "Wegen der Lehrerkonferenz ist frei.", Parse.StripHtml("<p>Wegen der <b>Lehrerkonferenz</b> ist frei.</p>"));
+        Check("strip_html Umbruch/Entity", Parse.StripHtml("A<br/>B &amp;  C&nbsp;&uuml;") == "A\nB & C ü", Parse.StripHtml("A<br/>B &amp;  C&nbsp;&uuml;"));
+        var x = (IDictionary<string, object>)Json.Parse("{\"reason\":\"Verspätung\",\"isExcused\":false,\"startDate\":20261201,\"startTime\":800,\"endTime\":845}");
+        var a = Parse.Absence(x);
+        Check("parse_absence Verspätung offen", a.Kind == "late" && a.Status == "offen" && a.Excused == false && a.Date == 20261201, a.Kind + " " + a.Status);
+        var h = Parse.Homework((IDictionary<string, object>)Json.Parse("{\"id\":5,\"dueDate\":\"2026-12-08\",\"subject\":{\"name\":\"Mathematik\"},\"homework\":\"<b>S. 4</b>\",\"completed\":true}"));
+        Check("parse_homework", h.Subject == "Mathematik" && h.DueDate == 20261208 && h.Text == "S. 4" && h.Completed, h.Subject + " " + h.Text);
+        Check("parse_homework ohne Fälligkeit -> null", Parse.Homework((IDictionary<string, object>)Json.Parse("{\"id\":5}")) == null, "");
+        Check("DayLabel", Views.DayLabel(20261207, new DateTime(2026, 12, 7)) == "heute" && Views.DayLabel(20261208, new DateTime(2026, 12, 7)) == "morgen"
+              && Views.DayLabel(20261206, new DateTime(2026, 12, 7)) == "gestern" && Views.DayLabel(20261210, new DateTime(2026, 12, 7)) == "Do 10.12.",
+              Views.DayLabel(20261210, new DateTime(2026, 12, 7)));
+        Check("Cut", Views.Cut("abcdefgh", 5) == "abcd…" && Views.Cut("a\nb", 5) == "a b", Views.Cut("abcdefgh", 5));
+    }
+
+    // ------------------------------------------------------------ Übersicht
+    static Lesson L(int date, int start, int end, string su, string sul, string code, string pf)
+    {
+        var l = new Lesson(); l.Date = date; l.Start = start; l.End = end; l.Subject = su; l.SubjectLong = sul; l.Code = code;
+        l.PeriodFrom = l.PeriodTo = pf; return l;
+    }
+
+    static void OverviewOrder()
+    {
+        var cd = new ChildData(new Child(1, "Max Muster"));
+        cd.Lessons.Add(L(20261207, 800, 845, "M", "Mathe", "cancelled", "1"));
+        cd.Lessons.Add(L(20261207, 845, 930, "D", "Deutsch", "", ""));
+        var e = new Exam(); e.Id = 1; e.Date = 20261209; e.Start = 800; e.End = 930; e.Subject = "Mathe"; e.Kind = "Schularbeit"; cd.Exams.Add(e);
+        var h1 = new Homework(); h1.Id = 1; h1.Subject = "Englisch"; h1.DueDate = 20261208; h1.Text = "Vokabeln"; cd.Homework.Add(h1);
+        var h2 = new Homework(); h2.Id = 2; h2.Subject = "Bio"; h2.DueDate = 20261208; h2.Completed = true; cd.Homework.Add(h2);
+        var c = new ClassregItem(); c.Kind = "entry"; c.Date = 20261204; c.Title = "Hausübung vergessen"; c.Subject = "Deutsch"; cd.Classreg.Add(c);
+        var msgs = new List<MessageItem>();
+        var m1 = new MessageItem(); m1.Id = 1; m1.Kind = "message"; m1.Date = 20261206; m1.Subject = "Elternabend"; m1.Unread = true; msgs.Add(m1);
+        var m2 = new MessageItem(); m2.Id = 2; m2.Kind = "message"; m2.Date = 20261201; m2.Subject = "alt"; msgs.Add(m2);
+        var items = Views.Overview(new List<ChildData> { cd }, null, msgs, new DateTime(2026, 12, 7, 7, 0, 0), 12);
+        string kinds = Join(items, delegate (OverviewItem i) { return i.Kind; });
+        Check("Reihenfolge", kinds == "message,cancel,homework,exam,entry", kinds);
+        Check("Stundennummer im Titel", items.Count > 1 && items[1].Title.Contains("1. Std"), items.Count > 1 ? items[1].Title : "");
+        Check("ein Kind: kein Name", items.Count > 1 && items[1].Child == "", "");
+        // nach dem Ende der entfallenen Stunde fällt sie heraus
+        items = Views.Overview(new List<ChildData> { cd }, null, msgs, new DateTime(2026, 12, 7, 9, 0, 0), 12);
+        Check("vergangene Änderung weg", !Join(items, delegate (OverviewItem i) { return i.Kind; }).Contains("cancel"), Join(items, delegate (OverviewItem i) { return i.Kind; }));
+        // zwei Kinder: Vorname (Anzeigename) wird mitgeführt
+        var cd2 = new ChildData(new Child(2, "Mia Muster"));
+        var h3 = new Homework(); h3.Subject = "Deutsch"; h3.DueDate = 20261207; h3.Text = "Lesen"; cd2.Homework.Add(h3);
+        items = Views.Overview(new List<ChildData> { cd, cd2 }, new List<string> { "Max Muster", "Mimi Muster" }, new List<MessageItem>(), new DateTime(2026, 12, 7, 7, 0, 0), 12);
+        string who = Join(items, delegate (OverviewItem i) { return i.Kind + ":" + i.Child; });
+        Check("zwei Kinder mit Vorname", who == "cancel:Max,homework:Mimi,homework:Max,exam:Max,entry:Max", who);
+        Check("Limit", Views.Overview(new List<ChildData> { cd, cd2 }, null, msgs, new DateTime(2026, 12, 7, 7, 0, 0), 3).Count == 3, "");
+    }
+
+    // ------------------------------------------------------------ gegen den Mock
+    static void StudentAccount()
+    {
+        Get(Mock + "/_config?examsRest=200");
+        var acc = UntisClient.FetchAccount(Mock, "gym-musterstadt", "max", "geheim", "", DateTime.Today);
+        Check("ein Kind", acc.Children.Count == 1, acc.Children.Count.ToString());
+        var cd = acc.Children[0];
+        Check("Kind Max 8b", cd.Child.Id == 1234 && cd.Child.Name == "Max Muster" && cd.Child.ClassId == 71 && cd.Child.ClassName == "8b",
+              cd.Child.Id + " " + cd.Child.Name + " " + cd.Child.ClassId + " " + cd.Child.ClassName);
+        Check("keine Bereichsfehler", cd.Errors.Count == 0, string.Join("; ", new List<string>(cd.Errors.Values).ToArray()));
+        bool periods = cd.Lessons.Count > 0;
+        foreach (var l in cd.Lessons) if (l.PeriodFrom.Length == 0) periods = false;
+        Check("Stunden mit Stundennummern", periods, cd.Lessons.Count.ToString());
+        int done = 0; foreach (var h in cd.Homework) if (h.Completed) done++;
+        Check("4 Hausübungen, 1 erledigt", cd.Homework.Count == 4 && done == 1, cd.Homework.Count + "/" + done);
+        Check("2 Tests, zuerst Mathematik", cd.Exams.Count == 2 && cd.Exams[0].Subject == "Mathematik" && cd.Exams[0].Start == 800 && cd.Exams[0].Kind == "Schularbeit",
+              cd.Exams.Count > 0 ? cd.Exams[0].Subject + " " + cd.Exams[0].Start : "");
+        var kinds = new List<string>();
+        foreach (var c in cd.Classreg) if (!kinds.Contains(c.Kind)) kinds.Add(c.Kind);
+        kinds.Sort();
+        Check("Klassenbuch: Abwesenheit, Verspätung, Eintrag", string.Join(",", kinds.ToArray()) == "absence,entry,late", string.Join(",", kinds.ToArray()));
+        var mk = new List<string>();
+        foreach (var m in acc.Messages) if (!mk.Contains(m.Kind)) mk.Add(m.Kind);
+        mk.Sort();
+        Check("Nachricht und Mitteilung", string.Join(",", mk.ToArray()) == "message,news", string.Join(",", mk.ToArray()));
+        string news = ""; foreach (var m in acc.Messages) if (m.Kind == "news") news = m.Subject;
+        Check("Nachricht des Tages", news == "Schulfrei am Freitag", news);
+        bool unread = false; foreach (var m in acc.Messages) if (m.Kind == "message" && m.Unread && m.Subject.StartsWith("Elternabend") && m.Sender == "Schmidt") unread = true;
+        Check("ungelesene Mitteilung", unread, "");
+        Check("kein Kontofehler", acc.Error == "" && acc.MessagesError == "", acc.Error + acc.MessagesError);
+
+        // Header der REST-Aufrufe: Bearer-Token und Tenant-Id (außer app/data), Sitzungs-Cookie
+        var log = (object[])Json.Parse(Get(Mock + "/_log"));
+        var rest = new List<IDictionary<string, object>>();
+        foreach (object o in log)
+        {
+            var d = (IDictionary<string, object>)o;
+            string path = Json.Str(d, "path");
+            if (path.Contains("/api/rest/") && !path.EndsWith("app/data")) rest.Add(d);
+        }
+        bool ok = rest.Count >= 4;
+        for (int i = Math.Max(0, rest.Count - 4); i < rest.Count; i++)
+        {
+            var d = rest[i];
+            if (Json.Str(d, "tenant") != "4711" || !Json.Str(d, "auth").StartsWith("Bearer ") || !Json.Str(d, "cookie").Contains("JSESSIONID=")
+                || !Json.Str(d, "cookie").Contains("schoolname=")) ok = false;
+        }
+        Check("REST mit Bearer, Tenant-Id 4711 und Cookie", ok, rest.Count + " REST-Aufrufe");
+        bool appData = false;
+        foreach (object o in log)
+        {
+            var d = (IDictionary<string, object>)o;
+            if (Json.Str(d, "path").EndsWith("app/data") && Json.Str(d, "auth").StartsWith("Bearer ") && Json.Get(d, "tenant") == null) appData = true;
+        }
+        Check("app/data ohne Tenant-Id", appData, "");
+        IDictionary<string, object> last = null;   // letzter Aufruf vor GET /_log
+        foreach (object o in log) { var d = (IDictionary<string, object>)o; if (Json.Str(d, "path") != "/_log") last = d; }
+        Check("zum Schluss abgemeldet", Json.Str(last, "method") == "logout", Json.Str(last, "method"));
+    }
+
+    static void ParentAccount()
+    {
+        Get(Mock + "/_config?examsRest=200");
+        var acc = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today);
+        string names = Join(acc.Children, delegate (ChildData c) { return c.Child.Name; });
+        Check("zwei Kinder", names == "Max Muster,Mia Muster", names);
+        if (acc.Children.Count < 2) return;
+        var max = acc.Children[0]; var mia = acc.Children[1];
+        Check("Mia: Klasse 5a", mia.Child.Id == 1235 && mia.Child.ClassId == 52 && mia.Child.ClassName == "5a", mia.Child.ClassId + " " + mia.Child.ClassName);
+        Check("Mia: 2 Hausübungen (nur ihre Klasse)", mia.Homework.Count == 2, mia.Homework.Count.ToString());
+        Check("Mia: Test Deutsch", Join(mia.Exams, delegate (Exam e) { return e.Subject; }) == "Deutsch", Join(mia.Exams, delegate (Exam e) { return e.Subject; }));
+        Check("Mia: nur Klassenbuch-Eintrag", Join(mia.Classreg, delegate (ClassregItem c) { return c.Kind; }) == "entry", Join(mia.Classreg, delegate (ClassregItem c) { return c.Kind; }));
+        bool all5a = mia.Lessons.Count > 0;
+        foreach (var l in mia.Lessons) if (l.ClassName != "5a") all5a = false;
+        Check("Mia: Stundenplan 5a", all5a, mia.Lessons.Count.ToString());
+        Check("Max: 4 Hausübungen, 2 Tests", max.Homework.Count == 4 && max.Exams.Count == 2 && max.Child.ClassName == "8b", max.Homework.Count + "/" + max.Exams.Count);
+        Check("keine Bereichsfehler", max.Errors.Count == 0 && mia.Errors.Count == 0, "");
+        // Übersicht über beide Kinder
+        var items = Views.Overview(new List<ChildData> { max, mia }, null, acc.Messages, DateTime.Now, 12);
+        bool both = false, maxSeen = false;
+        foreach (var i in items) { if (i.Child == "Mia") both = true; if (i.Child == "Max") maxSeen = true; }
+        Check("Übersicht mit Max und Mia", both && maxSeen && items.Count > 0, items.Count + " Einträge");
+    }
+
+    static void ExamFallback()
+    {
+        Get(Mock + "/_config?examsRest=403");
+        AccountData acc;
+        try { acc = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today); }
+        finally { Get(Mock + "/_config?examsRest=200"); }
+        Check("Mia: Test über alten Endpunkt", Join(acc.Children[1].Exams, delegate (Exam e) { return e.Subject; }) == "Deutsch", Join(acc.Children[1].Exams, delegate (Exam e) { return e.Subject; }));
+        Check("Max: 2 Tests über alten Endpunkt", acc.Children[0].Exams.Count == 2 && acc.Children[0].Exams[0].Start == 800, acc.Children[0].Exams.Count.ToString());
+        Check("kein Fehler für Tests", acc.Children[0].Error("exams") == "", acc.Children[0].Error("exams"));
+    }
+
+    static void Errors()
+    {
+        try { UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "falsch", "", DateTime.Today); Check("falsches Passwort", false, ""); }
+        catch (UntisException e) { Check("falsches Passwort -8504", e.Code == -8504, e.Message); }
+        try { var x = new UntisClient(Mock, "gym-musterstadt"); x.Login("max", "falsch"); Check("bad pw", false, ""); } catch (UntisException e) { Check("bad pw", e.Code == -8504, e.Message); }
+        try { var x = new UntisClient(Mock, "falsch"); x.Login("max", "geheim"); Check("bad school", false, ""); } catch (UntisException e) { Check("bad school", e.Code == -8500, e.Message); }
+        try { var x = new UntisClient("http://127.0.0.1:1", "x"); x.Login("max", "geheim"); Check("no conn", false, ""); } catch (UntisException e) { Check("no conn", e.Code == 0, e.Message); }
+        Environment.SetEnvironmentVariable("STUNDENPLAN_WIDGET_SEARCH_URL", Mock + "/schoolquery2");
+        var s = UntisClient.SearchSchools("Muster"); Check("Schulsuche", s.Count == 1 && s[0].LoginName == "gym-musterstadt", s.Count > 0 ? s[0].ToString() : "");
         try { UntisClient.SearchSchools("ab"); Check("Suche zu kurz", false, ""); } catch (UntisException e) { Check("Suche zu kurz", true, e.Message); }
-        Console.WriteLine(fails == 0 ? "ALL OK" : fails + " FAILED");
+    }
+
+    // ------------------------------------------------------------ Konfiguration
+    static void ConfigAndCache()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "spw-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        Config.DirOverride = dir;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "config.txt"),
+                "server=127.0.0.1:8765\r\nschool=gym-musterstadt\r\nuser=max\r\npassword=b64:" + Convert.ToBase64String(Encoding.UTF8.GetBytes("geheim"))
+                + "\r\nclass=\r\nshortNames=1\r\nshowTeacher=0\r\nrefreshMinutes=20\r\ntheme=light\r\nmode=top\r\nwidth=340\r\nopacity=80\r\nx=100\r\ny=200\r\n",
+                new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "cache.json"), "{}");
+            var c = Config.Load();
+            Check("v1: übernommen", c.Migrated && c.Accounts.Count == 1 && c.Widgets.Count == 1, c.Accounts.Count + "/" + c.Widgets.Count);
+            var a = c.Accounts[0]; var w = c.Widgets[0];
+            Check("v1: Zugang", a.Server == "127.0.0.1:8765" && a.School == "gym-musterstadt" && a.User == "max" && a.Password == "geheim" && a.Id.Length == 6, a.Label);
+            Check("v1: Widget an alter Position", w.Kind == "timetable" && w.X == 100 && w.Y == 200 && w.Width == 340 && w.TopMost && w.ChildKey == "", w.X + "," + w.Y + " " + w.Width);
+            Check("v1: Anzeige", c.ShortNames && !c.ShowTeacher && c.RefreshMinutes == 20 && c.Theme == "light" && c.OpacityPercent == 80, "");
+            Check("v1: Sicherung und alter Cache", File.Exists(Path.Combine(dir, "config-v1.txt")) && !File.Exists(Path.Combine(dir, "cache.json")), "");
+            Check("v1: als Version 2 gespeichert", File.ReadAllText(Path.Combine(dir, "config.txt")).Contains("version=2"), "");
+
+            var c2 = Config.Load();
+            Check("v2: neu geladen gleich", !c2.Migrated && c2.Accounts.Count == 1 && c2.Accounts[0].Id == a.Id && c2.Accounts[0].Password == "geheim"
+                  && c2.Widgets.Count == 1 && c2.Widgets[0].X == 100 && c2.Widgets[0].TopMost, "");
+            // zweiter Zugang, weitere Widgets, Namen, Geburtstag, Design
+            var b = new Account(); b.Id = c2.NewAccountId(); b.Server = "127.0.0.1:8765"; b.School = "gym-musterstadt"; b.User = "eltern"; b.Password = "ge=heim;ä";
+            c2.Accounts.Add(b);
+            var w2 = new WidgetDef(); w2.Id = c2.NewWidgetId(); w2.Kind = "all"; w2.Section = "exams"; w2.ChildKey = b.Id + ":1235"; w2.X = -1200; w2.Y = 5; w2.Width = 900;
+            c2.Widgets.Add(w2);
+            c2.Aliases[b.Id + ":1235"] = "Mimi";
+            c2.Birthdays[b.Id + ":1235"] = "06.12.2015";
+            c2.Design = "saisonal"; c2.Festivals.Add("chanukka"); c2.Festivals.Add("ramadan"); c2.IslamicOffset = -1;
+            c2.Save();
+            var c3 = Config.Load();
+            Check("v2: zwei Zugänge in Reihenfolge", c3.Accounts.Count == 2 && c3.Accounts[1].User == "eltern" && c3.Accounts[1].Password == "ge=heim;ä", c3.Accounts.Count.ToString());
+            var w3 = c3.Widgets.Count == 2 ? c3.Widgets[1] : new WidgetDef();
+            Check("v2: Widget Sammel mit Kind", w3.Kind == "all" && w3.Section == "exams" && w3.ChildKey == b.Id + ":1235" && w3.X == -1200 && w3.Width == Config.MaxWidth,
+                  w3.Kind + " " + w3.Section + " " + w3.ChildKey + " " + w3.Width);
+            Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mimi" && c3.Birthdays[b.Id + ":1235"] == "06.12.2015", "");
+            Check("v2: Design", c3.Design == "saisonal" && string.Join(",", c3.Festivals.ToArray()) == "chanukka,ramadan" && c3.IslamicOffset == -1, string.Join(",", c3.Festivals.ToArray()));
+
+            // Zwischenspeicher je Zugang
+            var data = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today);
+            Cache.Save(b, data);
+            var back = Cache.Load(b);
+            Check("Cache: Kinder und Bereiche", back.Children.Count == 2 && back.Children[1].Child.ClassName == "5a" && back.Children[0].Homework.Count == data.Children[0].Homework.Count
+                  && back.Children[0].Classreg.Count == data.Children[0].Classreg.Count && back.Messages.Count == data.Messages.Count
+                  && Math.Abs((back.FetchedAt - data.FetchedAt).TotalSeconds) < 1, back.Children.Count.ToString());
+            bool excused = false, open = false;
+            foreach (var x in back.Children[0].Classreg) { if (x.Excused == true) excused = true; if (x.Excused == false) open = true; }
+            bool nullEntry = false;
+            foreach (var x in back.Children[0].Classreg) if (x.Kind == "entry" && x.Excused == null) nullEntry = true;
+            Check("Cache: Entschuldigt ja/nein/unbekannt", excused && open && nullEntry, "");
+            var l0 = back.Children[1].Lessons[0];
+            Check("Cache: Stunde vollständig", l0.ClassName == "5a" && l0.PeriodFrom.Length > 0 && l0.Subject.Length > 0, l0.Subject + " " + l0.PeriodFrom);
+            var other = b.Clone(); other.User = "jemand";
+            Check("Cache: anderer Zugang passt nicht", !Cache.Load(other).HasData, "");
+            data.Error = "Benutzername oder Passwort falsch."; data.ErrorCode = -8504;
+            Cache.Save(b, data);
+            Check("Cache: Fehlercode bleibt (keine Wiederholung nach Neustart)", Cache.Load(b).ErrorCode == -8504, "");
+        }
+        finally
+        {
+            Config.DirOverride = null;
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
+    // ------------------------------------------------------------ Jahreszeiten & Feste (wie class Festivals)
+    static ThemeState At(string s, ThemeSettings settings, List<KeyValuePair<string, string>> bdays)
+    {
+        return Feste.ThemeFor(DateTime.ParseExact(s, "yyyy-MM-dd HH:mm", null), settings, bdays);
+    }
+
+    static void Festivals()
+    {
+        var all = new ThemeSettings("saisonal", Feste.Festivals);
+        string[] want = { "2023-12-08", "2024-12-26", "2025-12-15", "2026-12-05", "2027-12-25", "2028-12-13", "2029-12-02", "2030-12-21" };
+        for (int y = 2023; y <= 2030; y++)
+            Check("Chanukka " + y, Iso(Feste.HanukkahFirstDay(y)) == want[y - 2023], Iso(Feste.HanukkahFirstDay(y)));
+
+        // Ramadan/Zuckerfest: tabellarisch ±1 Tag zur Beobachtung
+        string[][] observed = { new[] { "2024", "2024-03-11", "2024-04-10" }, new[] { "2025", "2025-03-01", "2025-03-30" }, new[] { "2026", "2026-02-18", "2026-03-20" } };
+        foreach (var o in observed)
+        {
+            int y = int.Parse(o[0]);
+            DateTime start = Feste.RamadanRanges(y, 0)[0][0], eid = Feste.EidAlFitrDays(y, 0)[0];
+            Check("Ramadan " + y + " ±1", Math.Abs((start - D(o[1])).TotalDays) <= 1 && Math.Abs((eid - D(o[2])).TotalDays) <= 1, Iso(start) + " / " + Iso(eid));
+        }
+        Check("Ramadan 2030 zweimal", Feste.RamadanRanges(2030, 0).Count == 2, Feste.RamadanRanges(2030, 0).Count.ToString());
+        // exakt wie linux/feste.py (Referenzwerte)
+        string[] ref1 = { "2023:2023-03-23..2023-04-21|2023-04-22", "2024:2024-03-11..2024-04-09|2024-04-10", "2025:2025-03-01..2025-03-30|2025-03-31",
+                          "2026:2026-02-18..2026-03-19|2026-03-20", "2027:2027-02-08..2027-03-09|2027-03-10", "2028:2028-01-28..2028-02-26|2028-02-27",
+                          "2029:2029-01-16..2029-02-14|2029-02-15", "2030:2030-01-06..2030-02-04,2030-12-26..2031-01-24|2030-02-05" };
+        foreach (string r in ref1)
+        {
+            int y = int.Parse(r.Substring(0, 4));
+            var ranges = new List<string>();
+            foreach (var x in Feste.RamadanRanges(y, 0)) ranges.Add(Iso(x[0]) + ".." + Iso(x[1]));
+            var eids = new List<string>();
+            foreach (var x in Feste.EidAlFitrDays(y, 0)) eids.Add(Iso(x));
+            string got = y + ":" + string.Join(",", ranges.ToArray()) + "|" + string.Join(",", eids.ToArray());
+            Check("Ramadan/Zuckerfest wie feste.py " + y, got == r, got);
+        }
+        Check("Verschiebung +1", Iso(Feste.EidAlFitrDays(2027, 1)[0]) == "2027-03-11", Iso(Feste.EidAlFitrDays(2027, 1)[0]));
+
+        Check("Advent 2026", Feste.AdventSunday(2026, 1) == new DateTime(2026, 11, 29) && Feste.AdventSunday(2026, 4) == new DateTime(2026, 12, 20), Iso(Feste.AdventSunday(2026, 1)));
+        Check("Advent 2023 (24.12. ist Sonntag)", Feste.AdventSunday(2023, 4) == new DateTime(2023, 12, 24) && Feste.AdventSunday(2023, 1) == new DateTime(2023, 12, 3), Iso(Feste.AdventSunday(2023, 4)));
+
+        // Rangfolge
+        Check("Standard", At("2026-12-24 10:00", new ThemeSettings(), null).Key == "standard", "");
+        var t = At("2026-12-06 10:00", all, null);
+        Check("Chanukka 2. Licht", t.Key == "chanukka" && t.Candles == 2 && t.Ornament == "chanukka2" && t.Greeting == "Chag Chanukka sameach – 2. Licht", t.Key + " " + t.Candles);
+        Check("Chanukka erst ab dem Abend", At("2026-12-04 15:00", all, null).Key == "weihnachten", At("2026-12-04 15:00", all, null).Key);
+        Check("Chanukka 1. Licht ab 16 Uhr", At("2026-12-04 17:00", all, null).Candles == 1, At("2026-12-04 17:00", all, null).Candles.ToString());
+        Check("Chanukka höchstens 8 Lichter", At("2026-12-12 18:00", all, null).Candles == 8 && At("2026-12-13 10:00", all, null).Key != "chanukka", At("2026-12-12 18:00", all, null).Candles.ToString());
+        Check("Weihnachtstage vor Chanukka", At("2027-12-25 10:00", all, null).Key == "weihnachten", At("2027-12-25 10:00", all, null).Key);
+        Check("Chanukka nach Weihnachten", At("2027-12-29 10:00", all, null).Key == "chanukka", At("2027-12-29 10:00", all, null).Key);
+        Check("Zuckerfest", At("2027-03-10 10:00", all, null).Key == "zuckerfest", At("2027-03-10 10:00", all, null).Key);
+        Check("Ramadan", At("2027-02-20 10:00", all, null).Key == "ramadan", At("2027-02-20 10:00", all, null).Key);
+        Check("ohne Ramadan: Winter", At("2027-02-20 10:00", new ThemeSettings("saisonal", "weihnachten"), null).Key == "winter", "");
+        Check("Herbst und Sommer", At("2027-10-01 10:00", all, null).Key == "herbst" && At("2027-07-01 10:00", all, null).Key == "sommer", "");
+        Check("Frühling", At("2027-04-15 10:00", all, null).Key == "fruehling" && At("2027-04-15 10:00", all, null).Ornament == "fruehling", "");
+        Check("2. Advent", At("2026-12-08 10:00", new ThemeSettings("saisonal", "weihnachten"), null).Greeting == "2. Advent", At("2026-12-08 10:00", new ThemeSettings("saisonal", "weihnachten"), null).Greeting);
+        Check("Schöne Feiertage", At("2026-12-28 10:00", new ThemeSettings("saisonal", "weihnachten"), null).Greeting == "Schöne Feiertage", "");
+        Check("Frohes neues Jahr / 6.1.", At("2027-01-02 10:00", all, null).Greeting == "Frohes neues Jahr!" && At("2027-01-06 10:00", all, null).Key == "weihnachten"
+              && At("2027-01-06 10:00", all, null).Greeting == "" && At("2027-01-07 10:00", all, null).Key == "winter", "");
+        var bd = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "06.12.2015") };
+        var b = At("2026-12-06 10:00", all, bd);
+        Check("Geburtstag vor allem anderen", b.Key == "geburtstag" && b.Greeting == "Alles Gute zum 11. Geburtstag, Mia!" && b.Ornament == "geburtstag", b.Key + " " + b.Greeting);
+        var two = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Max Muster", "6.12."), new KeyValuePair<string, string>("Mia Muster", "06.12.2015") };
+        Check("zwei Geburtstagskinder", At("2026-12-06 10:00", all, two).Greeting == "Alles Gute zum Geburtstag, Max und Mia!", At("2026-12-06 10:00", all, two).Greeting);
+        Check("Geburtstag auch im Standard nicht", At("2026-12-06 10:00", new ThemeSettings(), bd).Key == "standard", "");
+
+        int d, m, yy;
+        Check("parse_birthday 6.12", Feste.ParseBirthday("6.12", out d, out m, out yy) && d == 6 && m == 12 && yy == 0, d + "." + m + "." + yy);
+        Check("parse_birthday 14-03-2014", Feste.ParseBirthday("14-03-2014", out d, out m, out yy) && d == 14 && m == 3 && yy == 2014, d + "." + m + "." + yy);
+        Check("parse_birthday 31.02. ungültig", !Feste.ParseBirthday("31.02.", out d, out m, out yy) && !Feste.IsBirthdayValid("abc") && Feste.IsBirthdayValid("29.02."), "");
+        var hits = Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Leo", "29.02.2016") }, new DateTime(2027, 2, 28));
+        Check("29.02. am 28.02. (kein Schaltjahr)", hits.Count == 1 && hits[0].Key == "Leo" && hits[0].Value == 11, hits.Count.ToString());
+        Check("29.02. im Schaltjahr nicht am 28.02.", Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Leo", "29.02.2016") }, new DateTime(2028, 2, 28)).Count == 0, "");
+
+        // Schmuckbilder sind in die EXE eingebettet
+        var names = new List<string>(typeof(Feste).Assembly.GetManifestResourceNames());
+        var missing = new List<string>();
+        foreach (string o in Feste.Ornaments) if (!names.Contains("decor." + o + ".png")) missing.Add(o);
+        Check("alle Schmuckbilder eingebettet", missing.Count == 0, missing.Count == 0 ? Feste.Ornaments.Length + " Bilder" : "fehlt: " + string.Join(", ", missing.ToArray()));
     }
 }

@@ -1,0 +1,295 @@
+﻿// Stundenplan-Widget für Windows – Design „Jahreszeiten & Feste“ (Portierung von linux/feste.py).
+// Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Zuckerfest, Weihnachten, Chanukka,
+// Ramadan, Weihnachtszeit oder die Jahreszeit. Regeln: docs/DESIGN.md.
+//
+// Kalender:
+// - Chanukka: 25. Kislew im jüdischen Kalender, acht Tage (exakt nach Dershowitz/Reingold,
+//   "Calendrical Calculations").
+// - Ramadan/Zuckerfest: arithmetischer islamischer Kalender; der tatsächliche Beginn hängt von der
+//   Mondsichtung ab (±1–2 Tage) → einstellbare Verschiebung (IslamicOffset).
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Globalization;
+
+namespace StundenplanWidget
+{
+    public class ThemeState
+    {
+        public string Key = "standard";   // Schlüssel aus Feste.Palettes
+        public string Ornament = "";      // Bildname (decor.<name>.png), "" = keins
+        public string Greeting = "";      // Zeile unter dem Kopf, "" = keine
+        public int Candles;               // Chanukka: Zahl der Lichter (1–8)
+
+        public ThemeState(string key, string ornament, string greeting, int candles)
+        {
+            Key = key; Ornament = ornament ?? ""; Greeting = greeting ?? ""; Candles = candles;
+        }
+        public ThemeState(string key) : this(key, "", "", 0) { }
+
+        /// Hintergrund und Akzentfarbe für das Grunddesign (dunkel/hell).
+        public Color Bg(bool dark) { return Feste.PaletteColor(Key, dark, 0); }
+        public Color Accent(bool dark) { return Feste.PaletteColor(Key, dark, 1); }
+    }
+
+    public class ThemeSettings
+    {
+        public string Theme = "standard";                     // "standard" oder "saisonal"
+        public List<string> Festivals = new List<string>();   // Auswahl aus Feste.Festivals
+        public int IslamicOffset;                             // −2 … +2 Tage
+        public ThemeSettings() { }
+        public ThemeSettings(string theme, params string[] festivals)
+        {
+            Theme = theme;
+            Festivals.AddRange(festivals);
+        }
+    }
+
+    public static class Feste
+    {
+        public static readonly string[] Festivals = { "weihnachten", "chanukka", "ramadan", "zuckerfest" };
+
+        public static string FestivalName(string f)
+        {
+            switch (f)
+            {
+                case "weihnachten": return "Weihnachten (Advent bis 6. Januar)";
+                case "chanukka": return "Chanukka";
+                case "ramadan": return "Ramadan";
+                case "zuckerfest": return "Zuckerfest (Eid al-Fitr)";
+            }
+            return f;
+        }
+
+        public static readonly string[] Ornaments = {
+            "winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag",
+            "chanukka1", "chanukka2", "chanukka3", "chanukka4", "chanukka5", "chanukka6", "chanukka7", "chanukka8" };
+
+        // Farben je Design: Hintergrund und Akzent, dunkel und hell (wie PALETTES in feste.py).
+        // Textfarben bleiben die des Grunddesigns (Lesbarkeit).
+        static readonly Dictionary<string, string[]> Palettes = new Dictionary<string, string[]>
+        {
+            { "standard",    new[] { "20242E", "5CA0FF", "FCFCFE", "1A73E8" } },
+            { "winter",      new[] { "1C2433", "8EC5FF", "F3F7FC", "2B6CB0" } },
+            { "fruehling",   new[] { "1D2A22", "7FD49B", "F4FAF3", "2F8F4E" } },
+            { "sommer",      new[] { "2A2619", "FFD166", "FFFAEC", "B7791F" } },
+            { "herbst",      new[] { "2B211A", "F4A261", "FCF6EF", "C05621" } },
+            { "weihnachten", new[] { "2A1B1F", "E9C46A", "FBF6EC", "B22234" } },
+            { "chanukka",    new[] { "172036", "A8CCFF", "F2F5FC", "1F4E9C" } },
+            { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "8A6D1F" } },
+            { "zuckerfest",  new[] { "211D36", "F2C94C", "FAF6FF", "7B3FB8" } },
+            { "geburtstag",  new[] { "2A1E2D", "FF8FAB", "FFF4F7", "C2185B" } },
+        };
+
+        public static Color PaletteColor(string key, bool dark, int which)
+        {
+            string[] p;
+            if (!Palettes.TryGetValue(key ?? "", out p)) p = Palettes["standard"];
+            string hex = p[(dark ? 0 : 2) + which];
+            return Color.FromArgb(int.Parse(hex.Substring(0, 2), NumberStyles.HexNumber),
+                                  int.Parse(hex.Substring(2, 2), NumberStyles.HexNumber),
+                                  int.Parse(hex.Substring(4, 2), NumberStyles.HexNumber));
+        }
+
+        // ------------------------------------------------------------ Hilfen
+        /// Ganzzahlige Division mit Abrundung (wie // in Python).
+        static long FloorDiv(long a, long b) { long q = a / b; return (a % b != 0 && ((a < 0) != (b < 0))) ? q - 1 : q; }
+        static long FloorMod(long a, long b) { return a - b * FloorDiv(a, b); }
+        static DateTime FromOrdinal(long rd) { return new DateTime(1, 1, 1).AddDays(rd - 1); }
+
+        // ------------------------------------------------------------ Jüdischer Kalender
+        const long HebrewEpoch = -1373427;   // R.D. des 1. Tischri 1 (= 7. Oktober 3761 v. Chr., julianisch)
+
+        static long HebrewElapsedDays(long y)
+        {
+            long months = FloorDiv(235 * y - 234, 19);
+            long parts = 12084 + 13753 * months;
+            long days = 29 * months + FloorDiv(parts, 25920);
+            return FloorMod(3 * (days + 1), 7) < 3 ? days + 1 : days;
+        }
+
+        static long HebrewNewYear(long y)
+        {
+            long ny0 = HebrewElapsedDays(y - 1), ny1 = HebrewElapsedDays(y), ny2 = HebrewElapsedDays(y + 1);
+            long correction = ny2 - ny1 == 356 ? 2 : ny1 - ny0 == 382 ? 1 : 0;
+            return HebrewEpoch + ny1 + correction;
+        }
+
+        static long HebrewYearDays(long y) { return HebrewNewYear(y + 1) - HebrewNewYear(y); }
+
+        /// Erster Tag (25. Kislew) des Chanukka-Fests, das im Dezember (bzw. Ende November)
+        /// des angegebenen Jahres liegt. Die erste Kerze brennt am Abend davor.
+        public static DateTime HanukkahFirstDay(int gregYear)
+        {
+            long y = gregYear + 3761;   // jüdisches Jahr, das im Herbst dieses Jahres beginnt
+            long length = HebrewYearDays(y);
+            long marheshvan = length == 355 || length == 385 ? 30 : 29;
+            // 1. Tischri + 30 Tage Tischri + Marcheschwan + 24 Tage = 25. Kislew
+            return FromOrdinal(HebrewNewYear(y) + 30 + marheshvan + 24);
+        }
+
+        // ------------------------------------------------------------ Islamischer Kalender
+        const long IslamicEpoch = 227015;    // R.D. des 1. Muharram 1 (16. Juli 622, julianisch)
+
+        public static DateTime IslamicToDate(int year, int month, int day)
+        {
+            long rd = day + 29 * (month - 1) + FloorDiv(6 * month - 1, 11) + (long)(year - 1) * 354 + FloorDiv(3 + 11L * year, 30)
+                      + IslamicEpoch - 1;
+            return FromOrdinal(rd);
+        }
+
+        static List<int> IslamicYearsAround(int gregYear)
+        {
+            int approx = (int)((gregYear - 622) * 33 / 32.0) + 1;
+            var list = new List<int>();
+            for (int y = approx - 2; y < approx + 2; y++) list.Add(y);   // ein Jahr kann zwei Ramadan-Monate berühren
+            return list;
+        }
+
+        /// (1. Ramadan, letzter Ramadan-Tag) für alle Ramadan-Monate, die dieses Jahr berühren.
+        public static List<DateTime[]> RamadanRanges(int gregYear, int offset)
+        {
+            var list = new List<DateTime[]>();
+            foreach (int iy in IslamicYearsAround(gregYear))
+            {
+                DateTime start = IslamicToDate(iy, 9, 1).AddDays(offset);
+                DateTime end = IslamicToDate(iy, 10, 1).AddDays(offset - 1);
+                if (start.Year == gregYear || end.Year == gregYear) list.Add(new DateTime[] { start, end });
+            }
+            return list;
+        }
+
+        /// Erster Tag des Zuckerfests (1. Schawwal) – gefeiert werden meist drei Tage.
+        public static List<DateTime> EidAlFitrDays(int gregYear, int offset)
+        {
+            var list = new List<DateTime>();
+            foreach (int iy in IslamicYearsAround(gregYear))
+            {
+                DateTime d = IslamicToDate(iy, 10, 1).AddDays(offset);
+                if (d.Year == gregYear) list.Add(d);
+            }
+            return list;
+        }
+
+        // ------------------------------------------------------------ Christliche Zeiten
+        /// n-ter Advent (1–4): der 4. Advent ist der Sonntag vor dem 25. Dezember.
+        public static DateTime AdventSunday(int year, int n)
+        {
+            var xmas = new DateTime(year, 12, 25);
+            int back = (int)xmas.DayOfWeek;   // Python: (weekday() + 1) % 7
+            if (back == 0) back = 7;
+            return xmas.AddDays(-back).AddDays(-7 * (4 - n));
+        }
+
+        /// Meteorologische Jahreszeit (Nordhalbkugel).
+        public static string Season(DateTime d)
+        {
+            int m = d.Month;
+            if (m == 12 || m <= 2) return "winter";
+            if (m <= 5) return "fruehling";
+            if (m <= 8) return "sommer";
+            return "herbst";
+        }
+
+        // ------------------------------------------------------------ Geburtstage
+        /// "14.03." / "14.3" / "14.03.2014" → true mit Tag, Monat, Jahr (oder 0).
+        public static bool ParseBirthday(string s, out int day, out int month, out int year)
+        {
+            day = month = year = 0;
+            var parts = new List<string>();
+            foreach (string p in (s ?? "").Trim().Replace("-", ".").Split('.')) if (p.Length > 0) parts.Add(p);
+            if (parts.Count < 2) return false;
+            int d, m, y = 0;
+            if (!int.TryParse(parts[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out d)) return false;
+            if (!int.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out m)) return false;
+            if (parts.Count > 2 && !int.TryParse(parts[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out y)) return false;
+            if (m < 1 || m > 12 || d < 1 || d > DateTime.DaysInMonth(2000, m)) return false;   // 29.02. erlaubt
+            day = d; month = m; year = y;
+            return true;
+        }
+
+        public static bool IsBirthdayValid(string s) { int d, m, y; return ParseBirthday(s, out d, out m, out y); }
+
+        /// Kinder (Name, Alter oder 0) mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
+        /// in Nicht-Schaltjahren mit. birthdays: Paare aus Name und Angabe.
+        public static List<KeyValuePair<string, int>> BirthdayToday(List<KeyValuePair<string, string>> birthdays, DateTime d)
+        {
+            var list = new List<KeyValuePair<string, int>>();
+            foreach (var b in birthdays)
+            {
+                int day, month, year;
+                if (!ParseBirthday(b.Value, out day, out month, out year)) continue;
+                bool hit = d.Day == day && d.Month == month;
+                if (day == 29 && month == 2 && !DateTime.IsLeapYear(d.Year)) hit = d.Day == 28 && d.Month == 2;
+                if (hit) list.Add(new KeyValuePair<string, int>(b.Key, year != 0 ? d.Year - year : 0));
+            }
+            return list;
+        }
+
+        // ------------------------------------------------------------ Aktives Design
+        /// Reihenfolge: Geburtstag > Zuckerfest > Weihnachtstage (24.–26.12.) > Chanukka > Ramadan >
+        /// Weihnachtszeit (1. Advent bis 6.1.) > Jahreszeit.
+        public static ThemeState ThemeFor(DateTime now, ThemeSettings settings, List<KeyValuePair<string, string>> birthdays)
+        {
+            if (settings == null || settings.Theme != "saisonal") return new ThemeState("standard");
+            DateTime d = now.Date;
+            var fest = settings.Festivals;
+
+            var kids = BirthdayToday(birthdays ?? new List<KeyValuePair<string, string>>(), d);
+            if (kids.Count > 0)
+            {
+                var names = new List<string>();
+                foreach (var k in kids) names.Add(Views.FirstName(k.Key));
+                string joined = string.Join(" und ", names.ToArray());
+                int age = kids.Count == 1 ? kids[0].Value : 0;
+                string text = age > 0 ? "Alles Gute zum " + age + ". Geburtstag, " + joined + "!" : "Alles Gute zum Geburtstag, " + joined + "!";
+                return new ThemeState("geburtstag", "geburtstag", text, 0);
+            }
+
+            int off = Math.Max(-2, Math.Min(2, settings.IslamicOffset));
+            if (fest.Contains("zuckerfest"))
+                foreach (int y in new int[] { d.Year, d.Year - 1 })
+                    foreach (DateTime first in EidAlFitrDays(y, off))
+                        if (first <= d && d <= first.AddDays(2))
+                            return new ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!", 0);
+
+            if (fest.Contains("weihnachten") && d.Month == 12 && d.Day >= 24 && d.Day <= 26)
+                return new ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!", 0);
+
+            if (fest.Contains("chanukka"))
+                foreach (int y in new int[] { d.Year, d.Year - 1 })
+                {
+                    DateTime first = HanukkahFirstDay(y);
+                    DateTime eve = first.AddDays(-1);
+                    int lit = (int)(d - eve).TotalDays + (now.Hour >= 16 ? 1 : 0);
+                    if (eve <= d && d <= first.AddDays(7) && lit >= 1)
+                    {
+                        int n = Math.Min(8, lit);
+                        return new ThemeState("chanukka", "chanukka" + n, "Chag Chanukka sameach – " + n + ". Licht", n);
+                    }
+                }
+
+            if (fest.Contains("ramadan"))
+                foreach (int y in new int[] { d.Year, d.Year - 1 })
+                    foreach (DateTime[] r in RamadanRanges(y, off))
+                        if (r[0] <= d && d <= r[1])
+                            return new ThemeState("ramadan", "ramadan", "Ramadan Mubarak", 0);
+
+            if (fest.Contains("weihnachten"))
+            {
+                DateTime firstAdvent = AdventSunday(d.Year, 1);
+                if (d >= firstAdvent && d.Month == 12)
+                {
+                    int n = 1;
+                    for (int i = 1; i <= 4; i++) if (d >= AdventSunday(d.Year, i)) n = i;
+                    return new ThemeState("weihnachten", "weihnachten", d < new DateTime(d.Year, 12, 24) ? n + ". Advent" : "Schöne Feiertage", 0);
+                }
+                if (d.Month == 1 && d.Day <= 6)
+                    return new ThemeState("weihnachten", "weihnachten", d.Day <= 2 ? "Frohes neues Jahr!" : "", 0);
+            }
+
+            string s = Season(d);
+            return new ThemeState(s, s, "", 0);
+        }
+    }
+}

@@ -8,60 +8,243 @@ using Microsoft.Win32;
 
 namespace StundenplanWidget
 {
-    /// Einstellungen in %APPDATA%\StundenplanWidget\config.txt (Passwort per DPAPI verschlüsselt).
+    /// Ein WebUntis-Zugang (Schüler- oder Eltern-Konto).
+    public class Account
+    {
+        public string Id = "", Server = "", School = "", User = "", Password = "", ClassName = "";
+
+        public bool IsComplete { get { return Server.Length > 0 && School.Length > 0 && User.Length > 0; } }
+        public string Label { get { return User + " @ " + School; } }
+        /// Ändert sich einer dieser Werte, passt der Zwischenspeicher nicht mehr.
+        public string CacheKey { get { return Server + "|" + School + "|" + User + "|" + ClassName; } }
+        public Account Clone() { return (Account)MemberwiseClone(); }
+    }
+
+    /// Ein Widget-Fenster.
+    public class WidgetDef
+    {
+        public string Id = "";
+        public string Kind = "timetable";      // timetable | homework | exams | classreg | all (Sammel) | overview
+        public string ChildKey = "";           // "<Zugang>:<Schüler-ID>", "" = alle
+        public string Section = "timetable";   // Sammel: gewählter Reiter
+        public int X = int.MinValue, Y = int.MinValue, Width = 300;
+        public bool TopMost;
+        public WidgetDef Clone() { return (WidgetDef)MemberwiseClone(); }
+    }
+
+    /// Einstellungen in %APPDATA%\StundenplanWidget\config.txt (Passwörter per DPAPI verschlüsselt).
+    /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>,
+    /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
-        public string Server = "", School = "", User = "", Password = "", ClassName = "";
+        public const int MinWidth = 220, MaxWidth = 700;
+        public static readonly string[] Kinds = { "timetable", "homework", "exams", "classreg", "all", "overview" };
+
+        public List<Account> Accounts = new List<Account>();
+        public List<WidgetDef> Widgets = new List<WidgetDef>();
+        public Dictionary<string, string> Aliases = new Dictionary<string, string>();     // Kind → Anzeigename
+        public Dictionary<string, string> Birthdays = new Dictionary<string, string>();   // Kind → "TT.MM." / "TT.MM.JJJJ"
         public bool ShortNames = false, ShowTeacher = true;
-        public int RefreshMinutes = 30;
-        public string Theme = "auto";     // auto | dark | light
-        public string Mode = "desktop";   // desktop | top
-        public int Width = 300, OpacityPercent = 92;
-        public int X = int.MinValue, Y = int.MinValue;
+        public int RefreshMinutes = 30, OpacityPercent = 92, DefaultWidth = 300;
+        public string Theme = "auto";          // auto | dark | light
+        // Design „Jahreszeiten & Feste“
+        public string Design = "standard";     // standard | saisonal
+        public List<string> Festivals = new List<string>();
+        public int IslamicOffset = 0;
+        public bool Migrated;                  // beim Laden aus Version 1 übernommen
 
         public bool IsComplete
         {
-            get { return Server.Length > 0 && School.Length > 0 && User.Length > 0; }
+            get { foreach (var a in Accounts) if (a.IsComplete) return true; return false; }
         }
+
+        public static string KindTitle(string kind)
+        {
+            switch (kind)
+            {
+                case "timetable": return "Stundenplan";
+                case "homework": return "Hausübungen";
+                case "exams": return "Tests";
+                case "classreg": return "Klassenbuch";
+                case "all": return "Sammelwidget";
+                case "overview": return "Übersicht";
+            }
+            return kind;
+        }
+
+        public ThemeSettings ThemeSettings()
+        {
+            var s = new ThemeSettings();
+            s.Theme = Design;
+            foreach (string f in Festivals) if (Array.IndexOf(Feste.Festivals, f) >= 0) s.Festivals.Add(f);
+            s.IslamicOffset = IslamicOffset;
+            return s;
+        }
+
+        public Account FindAccount(string id)
+        {
+            foreach (var a in Accounts) if (a.Id == id) return a;
+            return null;
+        }
+
+        /// Nur für Tests: anderer Ordner statt %APPDATA%\StundenplanWidget.
+        public static string DirOverride;
 
         public static string Dir
         {
             get
             {
-                string d = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StundenplanWidget");
+                string d = DirOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "StundenplanWidget");
                 Directory.CreateDirectory(d);
                 return d;
             }
         }
         static string FilePath { get { return Path.Combine(Dir, "config.txt"); } }
 
-        public static Config Load()
+        static readonly Random rnd = new Random();
+        public static string NewId(IEnumerable<string> existing)
         {
-            var c = new Config();
-            if (!File.Exists(FilePath)) return c;
-            var map = new Dictionary<string, string>();
-            foreach (string line in File.ReadAllLines(FilePath, Encoding.UTF8))
+            var used = new HashSet<string>(existing);
+            while (true)
             {
-                int eq = line.IndexOf('=');
-                if (eq > 0) map[line.Substring(0, eq).Trim()] = line.Substring(eq + 1);
+                string id;
+                lock (rnd) id = rnd.Next(0x100000, 0xFFFFFF).ToString("x6");
+                if (!used.Contains(id)) return id;
             }
-            Func<string, string, string> s = delegate (string k, string def) { string v; return map.TryGetValue(k, out v) ? v : def; };
-            Func<string, int, int> i = delegate (string k, int def)
-            {
-                int v; return int.TryParse(s(k, ""), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def;
-            };
-            c.Server = s("server", ""); c.School = s("school", ""); c.User = s("user", "");
-            c.ClassName = s("class", "");
-            c.Password = Unprotect(s("password", ""));
-            c.ShortNames = s("shortNames", "0") == "1";
-            c.ShowTeacher = s("showTeacher", "1") == "1";
-            c.RefreshMinutes = Math.Max(5, i("refreshMinutes", 30));
-            c.Theme = s("theme", "auto"); c.Mode = s("mode", "desktop");
-            c.Width = Math.Max(220, i("width", 300)); c.OpacityPercent = Math.Min(100, Math.Max(40, i("opacity", 92)));
-            c.X = i("x", int.MinValue); c.Y = i("y", int.MinValue);
+        }
+
+        public string NewAccountId() { var ids = new List<string>(); foreach (var a in Accounts) ids.Add(a.Id); return NewId(ids); }
+        public string NewWidgetId() { var ids = new List<string>(); foreach (var w in Widgets) ids.Add(w.Id); return NewId(ids); }
+
+        public Config Clone()
+        {
+            var c = (Config)MemberwiseClone();
+            c.Accounts = new List<Account>(); foreach (var a in Accounts) c.Accounts.Add(a.Clone());
+            c.Widgets = new List<WidgetDef>(); foreach (var w in Widgets) c.Widgets.Add(w.Clone());
+            c.Aliases = new Dictionary<string, string>(Aliases);
+            c.Birthdays = new Dictionary<string, string>(Birthdays);
+            c.Festivals = new List<string>(Festivals);
             return c;
         }
 
+        // ------------------------------------------------------------ Laden
+        public static Config Load()
+        {
+            if (!File.Exists(FilePath)) return new Config();
+            var lines = new List<KeyValuePair<string, string>>();
+            foreach (string line in File.ReadAllLines(FilePath, Encoding.UTF8))
+            {
+                int eq = line.IndexOf('=');
+                if (eq > 0) lines.Add(new KeyValuePair<string, string>(line.Substring(0, eq).Trim(), line.Substring(eq + 1)));
+            }
+            var map = new Dictionary<string, string>();
+            foreach (var kv in lines) map[kv.Key] = kv.Value;
+            string version;
+            if (!map.TryGetValue("version", out version) || version != "2")
+            {
+                var m = FromVersion1(map);
+                if (lines.Count > 0)
+                {
+                    try { File.Copy(FilePath, Path.Combine(Dir, "config-v1.txt"), true); } catch { }
+                    try { File.Delete(Path.Combine(Dir, "cache.json")); } catch { }   // alter Zwischenspeicher (nur Stundenplan)
+                    m.Save();
+                }
+                return m;
+            }
+            var c = new Config();
+            c.ReadGlobals(map);
+            var accounts = new Dictionary<string, Account>();
+            var widgets = new Dictionary<string, WidgetDef>();
+            foreach (var kv in lines)
+            {
+                string k = kv.Key, v = kv.Value;
+                if (k.StartsWith("account."))
+                {
+                    string[] p = k.Split(new char[] { '.' }, 3);
+                    if (p.Length < 3 || p[1].Length == 0) continue;
+                    Account a;
+                    if (!accounts.TryGetValue(p[1], out a)) { a = new Account(); a.Id = p[1]; accounts[p[1]] = a; c.Accounts.Add(a); }
+                    switch (p[2])
+                    {
+                        case "server": a.Server = v.Trim(); break;
+                        case "school": a.School = v.Trim(); break;
+                        case "user": a.User = v.Trim(); break;
+                        case "password": a.Password = Unprotect(v); break;
+                        case "class": a.ClassName = v.Trim(); break;
+                    }
+                }
+                else if (k.StartsWith("widget."))
+                {
+                    string[] p = k.Split(new char[] { '.' }, 3);
+                    if (p.Length < 3 || p[1].Length == 0) continue;
+                    WidgetDef w;
+                    if (!widgets.TryGetValue(p[1], out w)) { w = new WidgetDef(); w.Id = p[1]; widgets[p[1]] = w; c.Widgets.Add(w); }
+                    switch (p[2])
+                    {
+                        case "kind": w.Kind = Array.IndexOf(Kinds, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
+                        case "child": w.ChildKey = v.Trim(); break;
+                        case "section": w.Section = Array.IndexOf(Views.Sections, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
+                        case "x": w.X = ToInt(v, int.MinValue); break;
+                        case "y": w.Y = ToInt(v, int.MinValue); break;
+                        case "width": w.Width = Clamp(ToInt(v, 300), MinWidth, MaxWidth); break;
+                        case "topmost": w.TopMost = v.Trim() == "1"; break;
+                    }
+                }
+                else if (k.StartsWith("alias.") && k.Length > 6 && v.Trim().Length > 0) c.Aliases[k.Substring(6)] = v.Trim();
+                else if (k.StartsWith("birthday.") && k.Length > 9 && v.Trim().Length > 0) c.Birthdays[k.Substring(9)] = v.Trim();
+            }
+            return c;
+        }
+
+        void ReadGlobals(Dictionary<string, string> map)
+        {
+            ShortNames = Get(map, "shortNames", "0") == "1";
+            ShowTeacher = Get(map, "showTeacher", "1") == "1";
+            RefreshMinutes = Math.Max(5, ToInt(Get(map, "refreshMinutes", ""), 30));
+            Theme = Get(map, "theme", "auto");
+            if (Theme != "dark" && Theme != "light") Theme = "auto";
+            OpacityPercent = Clamp(ToInt(Get(map, "opacity", ""), 92), 40, 100);
+            DefaultWidth = Clamp(ToInt(Get(map, "width", ""), 300), MinWidth, MaxWidth);
+            Design = Get(map, "design", "standard") == "saisonal" ? "saisonal" : "standard";
+            Festivals = new List<string>();
+            foreach (string f in Get(map, "festivals", "").Split(','))
+                if (Array.IndexOf(Feste.Festivals, f.Trim()) >= 0 && !Festivals.Contains(f.Trim())) Festivals.Add(f.Trim());
+            IslamicOffset = Clamp(ToInt(Get(map, "islamicOffset", ""), 0), -2, 2);
+        }
+
+        /// Version 1: ein Zugang und ein Fenster (server, school, user, password, class, mode, x, y, width …).
+        static Config FromVersion1(Dictionary<string, string> map)
+        {
+            var c = new Config();
+            if (map.Count == 0) return c;
+            c.ReadGlobals(map);
+            c.Migrated = true;
+            var a = new Account();
+            a.Server = Get(map, "server", "").Trim(); a.School = Get(map, "school", "").Trim(); a.User = Get(map, "user", "").Trim();
+            a.Password = Unprotect(Get(map, "password", "")); a.ClassName = Get(map, "class", "").Trim();
+            if (a.Server.Length > 0 || a.School.Length > 0 || a.User.Length > 0)
+            {
+                a.Id = c.NewAccountId();
+                c.Accounts.Add(a);
+            }
+            var w = new WidgetDef();
+            w.Id = c.NewWidgetId();
+            w.Kind = "timetable";
+            w.X = ToInt(Get(map, "x", ""), int.MinValue); w.Y = ToInt(Get(map, "y", ""), int.MinValue);
+            w.Width = c.DefaultWidth;
+            w.TopMost = Get(map, "mode", "desktop") == "top";
+            c.Widgets.Add(w);
+            return c;
+        }
+
+        static string Get(Dictionary<string, string> map, string k, string def) { string v; return map.TryGetValue(k, out v) ? v : def; }
+        static int ToInt(string s, int def)
+        {
+            int v; return int.TryParse((s ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def;
+        }
+        static int Clamp(int v, int min, int max) { return Math.Min(max, Math.Max(min, v)); }
+
+        // ------------------------------------------------------------ Speichern
         public void Save()
         {
             var sb = new StringBuilder();
@@ -69,11 +252,28 @@ namespace StundenplanWidget
             {
                 sb.Append(k).Append('=').Append(Convert.ToString(v, CultureInfo.InvariantCulture).Replace("\r", "").Replace("\n", "")).Append("\r\n");
             };
-            w("server", Server); w("school", School); w("user", User); w("password", Protect(Password));
-            w("class", ClassName); w("shortNames", ShortNames ? "1" : "0"); w("showTeacher", ShowTeacher ? "1" : "0");
-            w("refreshMinutes", RefreshMinutes); w("theme", Theme); w("mode", Mode);
-            w("width", Width); w("opacity", OpacityPercent); w("x", X); w("y", Y);
-            File.WriteAllText(FilePath, sb.ToString(), new UTF8Encoding(false));
+            w("version", 2);
+            w("refreshMinutes", RefreshMinutes); w("shortNames", ShortNames ? "1" : "0"); w("showTeacher", ShowTeacher ? "1" : "0");
+            w("theme", Theme); w("opacity", OpacityPercent); w("width", DefaultWidth);
+            w("design", Design); w("festivals", string.Join(",", Festivals.ToArray())); w("islamicOffset", IslamicOffset);
+            foreach (var a in Accounts)
+            {
+                string p = "account." + a.Id + ".";
+                w(p + "server", a.Server); w(p + "school", a.School); w(p + "user", a.User);
+                w(p + "password", Protect(a.Password)); w(p + "class", a.ClassName);
+            }
+            foreach (var kv in Aliases) w("alias." + kv.Key, kv.Value);
+            foreach (var kv in Birthdays) w("birthday." + kv.Key, kv.Value);
+            foreach (var x in Widgets)
+            {
+                string p = "widget." + x.Id + ".";
+                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section);
+                w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "topmost", x.TopMost ? "1" : "0");
+            }
+            string tmp = FilePath + ".tmp";
+            File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
+            if (File.Exists(FilePath)) File.Delete(FilePath);
+            File.Move(tmp, FilePath);
         }
 
         static readonly byte[] Entropy = Encoding.UTF8.GetBytes("StundenplanWidget.v1");
@@ -145,40 +345,42 @@ namespace StundenplanWidget
         }
     }
 
-    /// Zwischenspeicher der letzten erfolgreichen Abfrage (für Offline-Start).
+    /// Zwischenspeicher je Zugang (cache-<id>.json) – Anzeige auch offline nach Neustart.
     public static class Cache
     {
-        static string FilePath { get { return Path.Combine(Config.Dir, "cache.json"); } }
+        static string PathFor(string accountId) { return Path.Combine(Config.Dir, "cache-" + accountId + ".json"); }
 
-        public static void Save(List<Lesson> lessons, DateTime fetched, string key)
+        public static void Save(Account a, AccountData data)
         {
             try
             {
-                var arr = new List<object>();
-                foreach (var l in lessons) arr.Add(l.ToDict());
                 var root = new Dictionary<string, object>();
-                root["fetched"] = fetched.ToString("o", CultureInfo.InvariantCulture);
-                root["key"] = key;
-                root["lessons"] = arr;
-                File.WriteAllText(FilePath, Json.Write(root), new UTF8Encoding(false));
+                root["key"] = a.CacheKey;
+                root["data"] = data.ToDict();
+                string f = PathFor(a.Id), tmp = f + ".tmp";
+                File.WriteAllText(tmp, Json.Write(root), new UTF8Encoding(false));
+                if (File.Exists(f)) File.Delete(f);
+                File.Move(tmp, f);
             }
             catch { }
         }
 
-        public static bool Load(string key, out List<Lesson> lessons, out DateTime fetched)
+        public static AccountData Load(Account a)
         {
-            lessons = new List<Lesson>(); fetched = DateTime.MinValue;
             try
             {
-                if (!File.Exists(FilePath)) return false;
-                var root = Json.Obj(Json.Parse(File.ReadAllText(FilePath, Encoding.UTF8)));
-                if (Json.Str(root, "key") != key) return false;
-                fetched = DateTime.Parse(Json.Str(root, "fetched"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind);
-                var arr = Json.Arr(Json.Get(root, "lessons"));
-                if (arr != null) foreach (object o in arr) lessons.Add(Lesson.FromDict(Json.Obj(o)));
-                return true;
+                string f = PathFor(a.Id);
+                if (!File.Exists(f)) return new AccountData();
+                var root = Json.Obj(Json.Parse(File.ReadAllText(f, Encoding.UTF8)));
+                if (Json.Str(root, "key") != a.CacheKey) return new AccountData();
+                return AccountData.FromDict(Json.Obj(Json.Get(root, "data")));
             }
-            catch { return false; }
+            catch { return new AccountData(); }
+        }
+
+        public static void Delete(string accountId)
+        {
+            try { File.Delete(PathFor(accountId)); } catch { }
         }
     }
 }

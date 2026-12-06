@@ -9,7 +9,7 @@ Widgets für **Windows**, **Android** und **Linux** mit Daten aus **WebUntis**: 
 Sammelwidget und eine Übersicht mit dem Wichtigsten. Für Schüler- und Eltern-Konten, auch mit
 mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburtstage aufgreift.
 
-![Linux-Widgets](docs/assets/bilder/linux-widgets.png)
+![Windows-Widgets](docs/assets/bilder/windows-widgets.png)
 
 **Anleitung und Entwickler-Doku: <https://tgd1975.github.io/stundenplan-widget/>**
 

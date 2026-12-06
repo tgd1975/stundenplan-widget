@@ -3,7 +3,7 @@
 Widgets für **Windows**, **Android** und **Linux**, die Daten aus **WebUntis** direkt auf den
 Desktop bzw. Startbildschirm bringen – ohne App öffnen, ohne Anmelden im Browser.
 
-![Linux-Widgets: Übersicht, Sammelwidget, Hausübungen](assets/bilder/linux-widgets.png)
+![Windows-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](assets/bilder/windows-widgets.png)
 
 <div class="grid cards" markdown>
 

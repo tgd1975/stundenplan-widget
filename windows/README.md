@@ -1,12 +1,19 @@
 # stundenplan-widget – Windows
 
-Kleines Desktop-Widget, das den heutigen Schultag aus WebUntis anzeigt. Nach dem
-Ende der letzten (nicht entfallenen) Stunde springt es auf den nächsten Schultag
-(„Morgen“, am Freitagnachmittag „Montag“, nach den Ferien das Datum).
+Desktop-Widgets mit Daten aus WebUntis – für Schüler- und Eltern-Konten, auch mit mehreren
+Kindern und mehreren Zugängen. Beliebig viele Widgets gleichzeitig, jedes für ein bestimmtes
+Kind oder für „alle“.
 
-Angezeigt werden: Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweistexte.
-Doppelstunden werden zusammengefasst. Markiert werden Entfall (rot, durchgestrichen),
-Vertretung/Raumänderung (orange), Prüfungen (violett) und die laufende Stunde.
+| Widget | Inhalt |
+|---|---|
+| **Stundenplan** | heutiger Schultag; nach dem Ende der letzten (nicht entfallenen) Stunde der nächste („Morgen“, am Freitagnachmittag „Montag“, nach den Ferien das Datum). Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweise; Doppelstunden zusammengefasst; Entfall rot/durchgestrichen, Vertretung/Raumänderung orange, Prüfungen violett, laufende Stunde hervorgehoben |
+| **Hausübungen** | offene nach Fälligkeit (heute/morgen fällig: orange), danach erledigte ausgegraut mit ✓ |
+| **Tests** | ab heute: Datum, Uhrzeit, Fach, Art, Stoff, Raum (in ≤ 3 Tagen: violett) |
+| **Klassenbuch** | letzte 30 Tage, neueste zuerst: Abwesenheiten (offen = rot), Verspätungen, Einträge |
+| **Sammelwidget** | alle vier Bereiche mit Reitern zum Umschalten (Stundenplan · HÜ · Tests · Klassenbuch) |
+| **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbuch-Eintrag – bei mehreren Kindern mit Vorname |
+
+Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Android und Linux).
 
 ## Installation
 
@@ -17,62 +24,133 @@ Informationen“ → „Trotzdem ausführen“.
 **Variante B – selbst kompilieren (empfohlen, wenn SmartScreen stört):**
 `build.cmd` doppelklicken. Das nutzt den in Windows enthaltenen C#-Compiler von
 .NET Framework 4.x, es muss nichts installiert werden. Ergebnis: `StundenplanWidget.exe`
-im selben Ordner.
+im selben Ordner. Die Schmuckbilder für das Design „Jahreszeiten & Feste“ werden in die EXE
+eingebettet; `build.cmd` nimmt sie aus `decor\` (Release-ZIP) oder `..\assets\decor\` (Repository).
+`build.cmd /ci` läuft ohne Pause und liefert bei Fehlern den Rückgabewert 1 (für automatische Builds).
 
 Voraussetzung: Windows 10 oder 11 (enthält .NET Framework 4.8).
 
 ## Einrichtung
 
-Beim ersten Start öffnet sich das Einstellungsfenster:
+Beim ersten Start erscheint ein Stundenplan-Widget und das Fenster **„Zugänge & Einstellungen“**
+mit dem Dialog für den ersten Zugang:
 
 1. **Schule suchen** (Name oder Ort) und Treffer anklicken – füllt Server und Schulname.
    Alternativ die Adresse der WebUntis-Anmeldeseite in das Feld *Server* einfügen,
-   z. B. `https://nessa.webuntis.com/WebUntis/?school=gym-musterstadt` – Server und
-   Schulname werden daraus übernommen.
-2. **Benutzername und Passwort** wie bei der WebUntis-Anmeldung im Browser.
-3. **Klasse** leer lassen (eigener Stundenplan). Nur bei Eltern-Konten oder wenn der
-   eigene Stundenplan nicht abrufbar ist, die Klasse eintragen (z. B. `8b`).
-4. „Verbindung testen“ → „Speichern“.
+   z. B. `https://nessa.webuntis.com/WebUntis/?school=gym-musterstadt`.
+2. **Benutzername und Passwort** wie bei der WebUntis-Anmeldung im Browser – Schülerkonto
+   (ein Kind) oder Eltern-Konto (alle verknüpften Kinder werden gefunden).
+3. **Klasse** normalerweise leer lassen. Nur wenn der Stundenplan des Kindes gesperrt ist, die
+   Klasse eintragen (z. B. `8b`) – dann wird der Klassenplan gezeigt.
+4. **„Verbindung testen“** zeigt die gefundenen Kinder und welche Bereiche verfügbar sind,
+   z. B. `✓ Mia Muster (5a): 44 Stunden, 2 Hausübungen, 1 Tests, 1 Klassenbuch-Einträge` bzw.
+   `nicht verfügbar – Tests: Keine Berechtigung …`. → „OK“ → „Speichern“.
+
+Im selben Fenster: weitere Zugänge hinzufügen, bearbeiten, entfernen; bei den **Kindern**
+Anzeigename und Geburtstag (für das Design „Jahreszeiten & Feste“); **Anzeige** (Aktualisieren
+alle … Minuten, Grunddesign Wie Windows/Dunkel/Hell, Breite neuer Widgets, Deckkraft, Kürzel statt
+Namen, Lehrkraft anzeigen, Mit Windows starten) und **Design**.
 
 ## Bedienung
 
 | Aktion | Wirkung |
 |---|---|
-| Ziehen mit linker Maustaste | Widget verschieben (Position wird gespeichert) |
+| Ziehen mit linker Maustaste | Widget verschieben (Position wird je Widget gespeichert) |
+| Ziehen am rechten Rand | Breite ändern (je Widget gespeichert) |
+| ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
+| Klick auf einen Reiter (Sammelwidget) | Bereich umschalten |
 | Doppelklick | WebUntis im Browser öffnen |
-| Rechtsklick / Symbol im Infobereich | Menü: Aktualisieren, Einstellungen, „Immer im Vordergrund“, „Mit Windows starten“, Beenden |
+| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereich** ▸, **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
+| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (sechs Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Beenden** |
+| Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
-Standardmodus ist „Auf dem Desktop“: Das Widget liegt hinter allen Fenstern.
-„Immer im Vordergrund“ legt es über alle Fenster.
+„Alle“ heißt bei Stundenplan, Hausübungen, Tests, Klassenbuch und Sammelwidget: zwischen den
+Kindern wechseln. Bei der Übersicht: alle Kinder gemeinsam in einer Liste, jeweils mit Vorname.
+Neue Widgets werden an einen freien Platz gelegt (oben rechts beginnend).
+
+Standardmäßig liegen die Widgets auf dem Desktop hinter allen Fenstern; „Immer im Vordergrund“
+legt ein Widget über alle Fenster.
+
+Fehler eines Bereichs (z. B. „Tests: Keine Berechtigung“) stehen im jeweiligen Widget, die anderen
+Bereiche laufen weiter. Anmelde- und Verbindungsfehler eines Zugangs stehen unten im Widget.
+
+## Design „Jahreszeiten & Feste“
+
+Unter *Zugänge & Einstellungen → Design*: „Standard“ oder „Jahreszeiten & Feste“. Dann wechseln
+Hintergrundton, Akzentfarbe (Name, Reiter, Trennlinie) und ein Schmuckbild oben rechts mit der
+Jahreszeit; dazu eine Grußzeile unter dem Kopf:
+
+- **Geburtstag** eines angezeigten Kindes („Alles Gute zum 11. Geburtstag, Mia!“; das Alter nur,
+  wenn das Geburtsjahr eingetragen ist),
+- und – nur wenn ausgewählt – **Weihnachten** (Advent bis 6. Januar), **Chanukka** (mit der Zahl der
+  Lichter, ab 16 Uhr zählt der Abend), **Ramadan**, **Zuckerfest**. Ramadan und Zuckerfest richten sich
+  nach der Mondsichtung; dafür lässt sich der Beginn um −2 … +2 Tage verschieben.
+
+Angezeigt ist bei einem Widget für ein bestimmtes Kind dieses Kind, bei „alle“ das gerade gezeigte,
+bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grunddesigns (Dunkel/Hell).
 
 ## Technisches
 
-- Daten: WebUntis-JSON-RPC-Schnittstelle (`/WebUntis/jsonrpc.do`), Abruf von heute
-  + 13 Tagen, alle 30 Minuten (einstellbar), zusätzlich nach dem Aufwachen aus dem Standby und – nach einem Fehler – sobald wieder Netz da ist.
-  Pro Abruf: Anmelden → Stundenplan + Zeitraster → Abmelden.
-- Einstellungen: `%APPDATA%\StundenplanWidget\config.txt`; das Passwort ist per Windows-DPAPI
-  verschlüsselt (nur mit demselben Windows-Konto lesbar).
-- Letzter Stand wird in `cache.json` gespeichert → Anzeige auch offline nach Neustart.
-- Bei „Benutzername oder Passwort falsch“ versucht das Widget keine weiteren
-  automatischen Anmeldungen (Schutz vor Kontosperre), bis die Einstellungen geändert
-  oder manuell aktualisiert wird.
+- Abruf pro Zugang nacheinander in **einer** WebUntis-Sitzung: JSON-RPC-Anmeldung, daraus ein
+  Token für die REST-Schnittstelle (mit `Tenant-Id`), ältere Endpunkte mit dem Sitzungs-Cookie,
+  am Ende Abmelden. Stundenplan heute + 13 Tage, Hausübungen −7 … +28 Tage, Tests bis +42 Tage,
+  Klassenbuch der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Rückfälle (z. B. ältere
+  Endpunkte, Klassenplan) wie in [docs/DESIGN.md](../docs/DESIGN.md).
+- Aktualisiert wird alle 30 Minuten (einstellbar), beim Tageswechsel, nach dem Aufwachen aus dem
+  Standby und – nach einem Fehler – sobald wieder Netz da ist. Ein Prozess, ein Symbol, ein
+  gemeinsamer Abruf aller Zugänge; danach zeichnen sich alle Widgets neu.
+- Bei „Benutzername oder Passwort falsch“ und „Schule nicht gefunden“ versucht das Widget
+  keine weiteren automatischen Anmeldungen (Schutz vor Kontosperre, auch nach einem Neustart),
+  bis der Zugang geändert oder „Jetzt aktualisieren“ gewählt wird.
+- Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` (Zeilen `schlüssel=wert`; Zugänge als
+  `account.<id>.…`, Widgets als `widget.<id>.…`, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
+  Passwörter sind per Windows-DPAPI verschlüsselt (nur mit demselben Windows-Konto lesbar).
+  Eine `config.txt` der Version 1 (ein Zugang, ein Fenster) wird beim ersten Start übernommen –
+  ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt als
+  `config-v1.txt` erhalten.
+- Letzter Stand je Zugang in `cache-<id>.json` → Anzeige auch offline nach Neustart.
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
+- Quelltext (C# 5, ohne Zusatzbibliotheken): `Model.cs` (Datenmodell, JSON), `Untis.cs` (WebUntis-Client,
+  Parser, Abruf eines Zugangs), `Logic.cs` (Tageslogik, Listen, Übersicht), `Feste.cs` (Jahreszeiten,
+  Feste, Geburtstage), `Config.cs` (Einstellungen, Zwischenspeicher), `App.cs` (Infobereich, Abruf,
+  Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster), `SettingsForm.cs` (Dialoge).
 
 ## Tests
 
-Mit Mono (Linux/macOS) oder unter Windows mit `csc`:
+`tests/Test.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
+Vornamen), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche),
+Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
+Fehlerfälle, Übernahme der Version-1-Einstellungen, Zwischenspeicher, Jahreszeiten & Feste
+(Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, Rangfolge, Geburtstage, eingebettete Bilder).
+Rückgabewert 1, wenn ein Test fehlschlägt.
+
+Mock-Server starten (Repository-Wurzel):
 
 ```bash
 python3 tools/mock_untis.py 8765
 ```
 
+Unter Windows:
+
+```bat
+cd windows
+build.cmd /ci
+%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /codepage:65001 /out:tests\test.exe /r:StundenplanWidget.exe /r:System.Web.Extensions.dll tests\Test.cs
+copy StundenplanWidget.exe tests\ && tests\test.exe
+```
+
+Mit Mono (Linux/macOS):
+
 ```bash
-cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -out:StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs
+cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:StundenplanWidget.exe \
+  -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll \
+  $(for f in ../assets/decor/*.png; do printf -- '-resource:%s,decor.%s ' "$f" "$(basename "$f")"; done) src/*.cs
 ```
 
 ```bash
-cd windows && mcs -langversion:5 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cp StundenplanWidget.exe tests/ && mono tests/test.exe
+cd windows && mcs -langversion:5 -codepage:utf8 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs \
+  && cp StundenplanWidget.exe tests/ && mono tests/test.exe
 ```
 
 ## Einschränkungen
@@ -81,5 +159,7 @@ cd windows && mcs -langversion:5 -out:tests/test.exe -r:StundenplanWidget.exe -r
   wäre eine signierte, als MSIX paketierte App nötig.
 - Schulen, die nur Anmeldung per Microsoft/Google/IServ (SSO) zulassen, funktionieren
   nicht – es wird ein WebUntis-Passwort benötigt.
-- Einige Schulen sperren den API-Zugriff für Schülerkonten; dann erscheint
-  „Keine Berechtigung“. Abhilfe ggf. über das Feld *Klasse*.
+- Einige Schulen sperren einzelne Bereiche für Schüler- oder Eltern-Konten; dann steht im Widget
+  z. B. „Tests: Keine Berechtigung“. Für den Stundenplan hilft ggf. das Feld *Klasse*.
+- Einige Antwortfelder (Kinderliste, Hausübungen für Eltern, Klassenbucheinträge) sind aus
+  Open-Source-Clients erschlossen und bisher nur gegen den Mock-Server geprüft.

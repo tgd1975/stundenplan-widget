@@ -1,5 +1,7 @@
 # Windows
 
+![Windows-Widgets im Design „Jahreszeiten & Feste“: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/windows-widgets.png)
+
 ## Installation
 
 1. Auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest)
@@ -37,15 +39,21 @@ Das Programm hat ein Symbol im **Infobereich** der Taskleiste (neben der Uhr).
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Desktop |
 | | **Widget entfernen** | |
 
-- **Verschieben:** mit gedrückter linker Maustaste ziehen. Position und Breite werden gespeichert.
-- **Kind wechseln** (bei „Alle“): auf ◀ ▶ im Kopf klicken oder das Mausrad über dem Kopf drehen.
+![Menü eines Widgets mit „Widget hinzufügen“](../assets/bilder/windows-menu.png){ width="480" }
+
+- **Verschieben:** mit gedrückter linker Maustaste ziehen. **Breite ändern:** am rechten Rand
+  ziehen. Position und Breite werden pro Widget gespeichert.
+- **Kind wechseln** (bei „Alle“): auf ◀ ▶ oder den Namen im Kopf klicken oder das Mausrad über
+  dem Kopf drehen.
 - **Sammelwidget:** auf die Reiter Stundenplan · HÜ · Tests · Klassenbuch klicken.
 - **Doppelklick:** öffnet WebUntis im Browser.
 
 ## Wo liegen die Daten?
 
-- Einstellungen: `%APPDATA%\StundenplanWidget\` – Passwörter mit Windows-DPAPI verschlüsselt
-  (nur mit deinem Windows-Konto lesbar).
+- Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` – Passwörter mit Windows-DPAPI
+  verschlüsselt (nur mit deinem Windows-Konto lesbar). Eine Einstellungsdatei der Version 1 wird
+  automatisch übernommen; das Original bleibt als `config-v1.txt` erhalten.
+- Zwischenspeicher pro Zugang: `%APPDATA%\StundenplanWidget\cache-<zugang>.json`
 - Bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`
 
 ## Deinstallieren
