@@ -1,0 +1,227 @@
+"""stundenplan-widget – Jahreszeiten- und Feste-Design (Referenzimplementierung).
+
+Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Zuckerfest, Weihnachten,
+Chanukka, Ramadan, Weihnachtszeit oder die Jahreszeit. Welche Feste aktiv sind, ist
+einstellbar. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
+
+Kalender:
+- Chanukka: 25. Kislew im jüdischen Kalender, acht Tage. Exakte Berechnung nach
+  Dershowitz/Reingold, "Calendrical Calculations".
+- Ramadan/Zuckerfest: islamischer Mondkalender, hier der arithmetische (tabellarische)
+  Kalender. Der tatsächliche Beginn hängt von der Mondsichtung ab und kann je nach
+  Land/Gemeinde um 1–2 Tage abweichen → einstellbare Verschiebung (islamicOffset).
+"""
+import dataclasses
+import datetime as dt
+from typing import Dict, List, Optional, Tuple
+
+FESTIVALS = ("weihnachten", "chanukka", "ramadan", "zuckerfest")
+FESTIVAL_NAMES = {"weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka": "Chanukka",
+                  "ramadan": "Ramadan", "zuckerfest": "Zuckerfest (Eid al-Fitr)"}
+
+
+# =========================================================================== Jüdischer Kalender
+HEBREW_EPOCH = -1373427   # R.D. des 1. Tischri 1 (= 7. Oktober 3761 v. Chr., julianisch)
+
+
+def _hebrew_leap(y: int) -> bool:
+    return (7 * y + 1) % 19 < 7
+
+
+def _hebrew_elapsed_days(y: int) -> int:
+    months = (235 * y - 234) // 19
+    parts = 12084 + 13753 * months
+    days = 29 * months + parts // 25920
+    return days + 1 if (3 * (days + 1)) % 7 < 3 else days
+
+
+def _hebrew_new_year(y: int) -> int:
+    ny0, ny1, ny2 = _hebrew_elapsed_days(y - 1), _hebrew_elapsed_days(y), _hebrew_elapsed_days(y + 1)
+    correction = 2 if ny2 - ny1 == 356 else 1 if ny1 - ny0 == 382 else 0
+    return HEBREW_EPOCH + ny1 + correction
+
+
+def _hebrew_year_days(y: int) -> int:
+    return _hebrew_new_year(y + 1) - _hebrew_new_year(y)
+
+
+def hanukkah_first_day(greg_year: int) -> dt.date:
+    """Erster Tag (25. Kislew) des Chanukka-Fests, das im Dezember (bzw. Ende November)
+    des angegebenen Jahres liegt. Die erste Kerze brennt am Abend davor."""
+    y = greg_year + 3761                       # jüdisches Jahr, das im Herbst dieses Jahres beginnt
+    length = _hebrew_year_days(y)
+    marheshvan = 30 if length in (355, 385) else 29
+    # 1. Tischri + 30 Tage Tischri + Marcheschwan + 24 Tage = 25. Kislew
+    rd = _hebrew_new_year(y) + 30 + marheshvan + 24
+    return dt.date.fromordinal(rd)
+
+
+# =========================================================================== Islamischer Kalender
+ISLAMIC_EPOCH = 227015    # R.D. des 1. Muharram 1 (16. Juli 622, julianisch)
+
+
+def islamic_to_date(year: int, month: int, day: int) -> dt.date:
+    rd = (day + 29 * (month - 1) + (6 * month - 1) // 11 + (year - 1) * 354 + (3 + 11 * year) // 30
+          + ISLAMIC_EPOCH - 1)
+    return dt.date.fromordinal(rd)
+
+
+def _islamic_years_around(greg_year: int) -> List[int]:
+    approx = int((greg_year - 622) * 33 / 32) + 1
+    return list(range(approx - 2, approx + 2))   # ein Gregorianisches Jahr kann zwei Ramadan-Monate berühren
+
+
+def ramadan_ranges(greg_year: int, offset: int = 0) -> List[Tuple[dt.date, dt.date]]:
+    """(1. Ramadan, letzter Ramadan-Tag) für alle Ramadan-Monate, die dieses Jahr berühren."""
+    out = []
+    for iy in _islamic_years_around(greg_year):
+        start = islamic_to_date(iy, 9, 1) + dt.timedelta(days=offset)
+        end = islamic_to_date(iy, 10, 1) + dt.timedelta(days=offset - 1)
+        if start.year == greg_year or end.year == greg_year:
+            out.append((start, end))
+    return out
+
+
+def eid_al_fitr_days(greg_year: int, offset: int = 0) -> List[dt.date]:
+    """Erster Tag des Zuckerfests (1. Schawwal) – gefeiert werden meist drei Tage."""
+    days = [islamic_to_date(iy, 10, 1) + dt.timedelta(days=offset) for iy in _islamic_years_around(greg_year)]
+    return [d for d in days if d.year == greg_year]
+
+
+# =========================================================================== Christliche Zeiten
+def advent_sunday(year: int, n: int) -> dt.date:
+    """n-ter Advent (1–4): der 4. Advent ist der Sonntag vor dem 25. Dezember."""
+    xmas = dt.date(year, 12, 25)
+    fourth = xmas - dt.timedelta(days=(xmas.weekday() + 1) % 7 or 7)
+    return fourth - dt.timedelta(weeks=4 - n)
+
+
+def season(d: dt.date) -> str:
+    """Meteorologische Jahreszeit (Nordhalbkugel)."""
+    return {12: "winter", 1: "winter", 2: "winter", 3: "fruehling", 4: "fruehling", 5: "fruehling",
+            6: "sommer", 7: "sommer", 8: "sommer"}.get(d.month, "herbst")
+
+
+# =========================================================================== Designs
+@dataclasses.dataclass(frozen=True)
+class Palette:
+    bg: str          # Hintergrund
+    accent: str      # Überschriften, laufende Stunde, Schmuckfarbe
+
+
+# Farben je Design: (dunkel, hell). Textfarben bleiben die des Grunddesigns (Lesbarkeit).
+PALETTES: Dict[str, Tuple[Palette, Palette]] = {
+    "standard":    (Palette("20242E", "5CA0FF"), Palette("FCFCFE", "1A73E8")),
+    "winter":      (Palette("1C2433", "8EC5FF"), Palette("F3F7FC", "2B6CB0")),
+    "fruehling":   (Palette("1D2A22", "7FD49B"), Palette("F4FAF3", "2F8F4E")),
+    "sommer":      (Palette("2A2619", "FFD166"), Palette("FFFAEC", "B7791F")),
+    "herbst":      (Palette("2B211A", "F4A261"), Palette("FCF6EF", "C05621")),
+    "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
+    "chanukka":    (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
+    "ramadan":     (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
+    "zuckerfest":  (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
+    "geburtstag":  (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
+}
+
+
+@dataclasses.dataclass
+class ThemeState:
+    key: str                 # Schlüssel aus PALETTES
+    ornament: str = ""       # Bildname ohne Endung (assets/decor/<ornament>.png), "" = keins
+    greeting: str = ""       # Zeile unter dem Kopf, "" = keine
+    candles: int = 0         # Chanukka: Zahl der Lichter (1–8)
+
+    def palette(self, dark: bool) -> Palette:
+        return PALETTES[self.key][0 if dark else 1]
+
+
+@dataclasses.dataclass
+class ThemeSettings:
+    theme: str = "standard"                    # "standard" oder "saisonal"
+    festivals: Tuple[str, ...] = ()            # Auswahl aus FESTIVALS
+    islamicOffset: int = 0                     # −2 … +2 Tage
+
+
+def parse_birthday(s: str) -> Optional[Tuple[int, int, int]]:
+    """'14.03.' / '14.3' / '14.03.2014' → (Tag, Monat, Jahr oder 0)."""
+    parts = [p for p in (s or "").strip().replace("-", ".").split(".") if p]
+    try:
+        d, m = int(parts[0]), int(parts[1])
+        y = int(parts[2]) if len(parts) > 2 else 0
+        dt.date(2000, m, d)   # gültig? (29.02. erlaubt)
+        return d, m, y
+    except (ValueError, IndexError):
+        return None
+
+
+def birthday_today(birthdays: List[Tuple[str, str]], d: dt.date) -> List[Tuple[str, int]]:
+    """[(Name, Alter oder 0)] der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
+    in Nicht-Schaltjahren mit."""
+    out = []
+    for name, spec in birthdays:
+        b = parse_birthday(spec)
+        if not b:
+            continue
+        day, month, year = b
+        hit = (d.day, d.month) == (day, month)
+        if (day, month) == (29, 2) and not _is_leap(d.year):
+            hit = (d.day, d.month) == (28, 2)
+        if hit:
+            out.append((name, d.year - year if year else 0))
+    return out
+
+
+def _is_leap(y: int) -> bool:
+    return y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+
+
+def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[str, str]] = ()) -> ThemeState:
+    """Aktives Design. Reihenfolge: Geburtstag > Zuckerfest > Weihnachtstage (24.–26.12.) >
+    Chanukka > Ramadan > Weihnachtszeit (1. Advent bis 6.1.) > Jahreszeit."""
+    if settings.theme != "saisonal":
+        return ThemeState("standard")
+    d = now.date()
+    fest = set(settings.festivals)
+
+    kids = birthday_today(list(birthdays), d)
+    if kids:
+        names = " und ".join(n.split()[0] for n, _ in kids)
+        age = kids[0][1] if len(kids) == 1 else 0
+        text = f"Alles Gute zum {age}. Geburtstag, {names}!" if age > 0 else f"Alles Gute zum Geburtstag, {names}!"
+        return ThemeState("geburtstag", "geburtstag", text)
+
+    off = max(-2, min(2, settings.islamicOffset))
+    if "zuckerfest" in fest:
+        for y in (d.year, d.year - 1):
+            for first in eid_al_fitr_days(y, off):
+                if first <= d <= first + dt.timedelta(days=2):
+                    return ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!")
+
+    if "weihnachten" in fest and d.month == 12 and 24 <= d.day <= 26:
+        return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
+
+    if "chanukka" in fest:
+        for y in (d.year, d.year - 1):
+            first = hanukkah_first_day(y)
+            eve = first - dt.timedelta(days=1)
+            lit = (d - eve).days + (1 if now.hour >= 16 else 0)
+            if eve <= d <= first + dt.timedelta(days=7) and lit >= 1:
+                n = min(8, lit)
+                return ThemeState("chanukka", f"chanukka{n}", f"Chag Chanukka sameach – {n}. Licht", n)
+
+    if "ramadan" in fest:
+        for y in (d.year, d.year - 1):
+            for start, end in ramadan_ranges(y, off):
+                if start <= d <= end:
+                    return ThemeState("ramadan", "ramadan", "Ramadan Mubarak")
+
+    if "weihnachten" in fest:
+        first_advent = advent_sunday(d.year, 1)
+        if d >= first_advent and d.month == 12:
+            n = max(i for i in range(1, 5) if d >= advent_sunday(d.year, i))
+            return ThemeState("weihnachten", "weihnachten", f"{n}. Advent" if d < dt.date(d.year, 12, 24) else "Schöne Feiertage")
+        if d.month == 1 and d.day <= 6:
+            return ThemeState("weihnachten", "weihnachten", "Frohes neues Jahr!" if d.day <= 2 else "")
+
+    s = season(d)
+    return ThemeState(s, s)

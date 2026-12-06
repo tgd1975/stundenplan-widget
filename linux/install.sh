@@ -6,7 +6,8 @@ DEST="${XDG_DATA_HOME:-$HOME/.local/share}/stundenplan-widget"
 AUTOSTART="${XDG_CONFIG_HOME:-$HOME/.config}/autostart"
 
 mkdir -p "$DEST" "$AUTOSTART"
-cp "$SRC/stundenplan.py" "$SRC/untis.py" "$DEST/"
+cp "$SRC/stundenplan.py" "$SRC/untis.py" "$SRC/feste.py" "$DEST/"
+mkdir -p "$DEST/decor" && cp "$SRC/../assets/decor/"*.png "$DEST/decor/"
 chmod +x "$DEST/stundenplan.py"
 sed "s|@SCRIPT@|$DEST/stundenplan.py|" "$SRC/stundenplan.conkyrc" > "$DEST/stundenplan.conkyrc"
 

@@ -35,6 +35,17 @@ Das Skript
 
 Kein root nötig (außer für die Paketinstallation).
 
+## Design „Jahreszeiten & Feste“
+
+Im `setup` unter **d) Design, Feste, Geburtstage**:
+- Farben und Schmuck wechseln mit der Jahreszeit (❄ Winter, Blume, Sonne, Blatt).
+- Feste nach Wahl: Weihnachten (Advent bis 6. Januar), Chanukka (Leuchter mit der Zahl der Lichter
+  des Abends), Ramadan, Zuckerfest. Ramadan und Zuckerfest lassen sich um ±1–2 Tage verschieben,
+  weil der Beginn von der Mondsichtung abhängt.
+- Geburtstage der Kinder: am Geburtstag Ballons und ein Glückwunsch, mit Jahrgang auch mit Alter.
+
+Neue Widgets mit `--theme hell` bekommen die passenden dunkleren Akzentfarben.
+
 ## Bedienung
 
 `P=~/.local/share/stundenplan-widget/stundenplan.py`

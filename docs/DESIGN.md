@@ -87,6 +87,34 @@ sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antwor
 Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,
 vergangen/erledigt ausgegraut.
 
+## Design „Jahreszeiten & Feste“
+
+Referenz: `linux/feste.py`. Einstellungen (global): `theme` = `standard` | `saisonal`,
+`festivals` ⊂ {`weihnachten`, `chanukka`, `ramadan`, `zuckerfest`} (Standard: keine – bewusst
+ausgewählt), `islamicOffset` −2 … +2 Tage, Geburtstage pro Kind (`TT.MM.` oder `TT.MM.JJJJ`).
+
+Aktives Design (erste zutreffende Regel; nur bei `saisonal`):
+
+| Rang | Design | Zeitraum | Gruß |
+|---|---|---|---|
+| 1 | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | „Alles Gute zum 11. Geburtstag, Mia!“ (Alter nur mit Jahr) |
+| 2 | zuckerfest | 1.–3. Schawwal | „Eid Mubarak – schönes Zuckerfest!“ |
+| 3 | weihnachten | 24.–26.12. | „Frohe Weihnachten!“ |
+| 4 | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | „Chag Chanukka sameach – 2. Licht“ |
+| 5 | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | „Ramadan Mubarak“ |
+| 6 | weihnachten | 1. Advent bis 31.12. und 1.–6.1. | „2. Advent“, „Schöne Feiertage“, „Frohes neues Jahr!“ (1.–2.1.) |
+| 7 | Jahreszeit | meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | – |
+
+- Welches Kind „angezeigt“ ist: Widget mit festem Kind → dieses; „alle“ mit Wechsel → das gerade
+  gezeigte; Übersicht → alle ausgewählten Kinder.
+- Kalender: Chanukka exakt (jüdischer Kalender nach Dershowitz/Reingold); Ramadan/Zuckerfest nach
+  dem arithmetischen islamischen Kalender (±1 Tag zur Mondsichtung, daher `islamicOffset`).
+- Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`),
+  Grußzeile unter dem Kopf in der Akzentfarbe, Akzentfarbe für Überschriften und Trennlinie, Hintergrund
+  getönt (Farben je Design in `PALETTES`, dunkel/hell). Textfarben bleiben die des Grunddesigns.
+  Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent, Schmuck, Gruß.
+- Schmuckbilder erzeugt `tools/make_decor.py` (Pillow); die PNGs liegen im Repo.
+
 ## Tests
 
 `tools/mock_untis.py` bildet beide Schnittstellen nach: Schülerkonto `max`/`geheim` (Max, 8b),

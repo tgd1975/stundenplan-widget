@@ -15,6 +15,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import untis as u  # noqa: E402
 import stundenplan as sp  # noqa: E402
+import feste  # noqa: E402
 
 FIX = HERE.parent / "android" / "app" / "src" / "test" / "resources"
 MOCK = os.environ.get("STUNDENPLAN_MOCK")
@@ -85,6 +86,56 @@ class Parsing(unittest.TestCase):
         kinds = [i.kind for i in items]
         self.assertEqual(["message", "cancel", "homework", "exam", "entry"], kinds)
         self.assertIn("1. Std", items[1].title)
+
+
+class Festivals(unittest.TestCase):
+    ALL = feste.ThemeSettings("saisonal", feste.FESTIVALS)
+
+    def at(self, s, settings=None, bdays=()):
+        return feste.theme_for(dt.datetime.strptime(s, "%Y-%m-%d %H:%M"), settings or self.ALL, list(bdays))
+
+    def test_hanukkah_dates(self):   # erster Tag (25. Kislew); bekannte Termine
+        want = {2023: "2023-12-08", 2024: "2024-12-26", 2025: "2025-12-15", 2026: "2026-12-05",
+                2027: "2027-12-25", 2028: "2028-12-13", 2029: "2029-12-02", 2030: "2030-12-21"}
+        for y, d in want.items():
+            self.assertEqual(d, feste.hanukkah_first_day(y).isoformat())
+
+    def test_ramadan_eid_close_to_observed(self):   # tabellarisch: ±1 Tag zur Beobachtung
+        observed = {2024: ("2024-03-11", "2024-04-10"), 2025: ("2025-03-01", "2025-03-30"), 2026: ("2026-02-18", "2026-03-20")}
+        for y, (r, e) in observed.items():
+            start = feste.ramadan_ranges(y)[0][0]
+            eid = feste.eid_al_fitr_days(y)[0]
+            self.assertLessEqual(abs((start - dt.date.fromisoformat(r)).days), 1)
+            self.assertLessEqual(abs((eid - dt.date.fromisoformat(e)).days), 1)
+        self.assertEqual(2, len(feste.ramadan_ranges(2030)))   # Januar und Dezember 2030
+
+    def test_advent(self):
+        self.assertEqual(dt.date(2026, 11, 29), feste.advent_sunday(2026, 1))
+        self.assertEqual(dt.date(2026, 12, 20), feste.advent_sunday(2026, 4))
+
+    def test_priorities(self):
+        self.assertEqual("standard", self.at("2026-12-24 10:00", feste.ThemeSettings()).key)
+        self.assertEqual(("chanukka", 2), (self.at("2026-12-06 10:00").key, self.at("2026-12-06 10:00").candles))
+        self.assertEqual("weihnachten", self.at("2026-12-04 15:00").key)          # Chanukka erst ab dem Abend
+        self.assertEqual(1, self.at("2026-12-04 17:00").candles)
+        self.assertEqual("weihnachten", self.at("2027-12-25 10:00").key)         # Weihnachtstage vor Chanukka
+        self.assertEqual("chanukka", self.at("2027-12-29 10:00").key)
+        self.assertEqual("zuckerfest", self.at("2027-03-10 10:00").key)
+        self.assertEqual("ramadan", self.at("2027-02-20 10:00").key)
+        self.assertEqual("winter", self.at("2027-02-20 10:00", feste.ThemeSettings("saisonal", ("weihnachten",))).key)
+        self.assertEqual(("herbst", "sommer"), (self.at("2027-10-01 10:00").key, self.at("2027-07-01 10:00").key))
+        b = self.at("2026-12-06 10:00", bdays=[("Mia Muster", "06.12.2015")])
+        self.assertEqual(("geburtstag", "Alles Gute zum 11. Geburtstag, Mia!"), (b.key, b.greeting))
+
+    def test_birthday_formats(self):
+        self.assertEqual((6, 12, 0), feste.parse_birthday("6.12"))
+        self.assertIsNone(feste.parse_birthday("31.02."))
+        hits = feste.birthday_today([("Leo", "29.02.2016")], dt.date(2027, 2, 28))
+        self.assertEqual([("Leo", 11)], hits)
+
+    def test_all_ornaments_exist(self):
+        for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag"] + [f"chanukka{i}" for i in range(1, 9)]:
+            self.assertIsNotNone(sp.decor_path(n), n)
 
 
 @unittest.skipUnless(MOCK, "Mock-Server nicht angegeben")

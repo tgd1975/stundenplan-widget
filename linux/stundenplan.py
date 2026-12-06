@@ -33,6 +33,7 @@ from typing import List, Optional
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import untis as u  # noqa: E402
+import feste  # noqa: E402
 
 APP = "stundenplan-widget"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / APP
@@ -53,6 +54,18 @@ WIDGETS = {  # Name → interner Typ
 }
 WIDGET_NAMES = {"timetable": "stundenplan", "homework": "hausuebungen", "exams": "tests",
                 "classreg": "klassenbuch", "all": "sammel", "overview": "uebersicht"}
+HERE = Path(os.path.dirname(os.path.abspath(__file__)))
+DECOR_DIRS = [HERE / "decor", HERE.parent / "assets" / "decor"]   # installiert bzw. im Repo
+
+
+def decor_path(name: str) -> Optional[Path]:
+    for d in DECOR_DIRS:
+        p = d / f"{name}.png"
+        if name and p.exists():
+            return p
+    return None
+
+
 ICONS = {"news": "★", "message": "✉", "cancel": "✗", "change": "⇄", "exam": "✎",
          "homework": "☐", "absence": "⚑", "entry": "☰"}
 
@@ -81,6 +94,13 @@ class Config:
     showTeacher: bool = True
     refreshMinutes: int = 30
     aliases: dict = dataclasses.field(default_factory=dict)   # "konto:schülerId" → Anzeigename
+    theme: str = "standard"                                    # "standard" oder "saisonal"
+    festivals: list = dataclasses.field(default_factory=list)  # Auswahl aus feste.FESTIVALS
+    islamicOffset: int = 0                                     # Ramadan/Zuckerfest verschieben (−2 … +2 Tage)
+    birthdays: dict = dataclasses.field(default_factory=dict)  # "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
+
+    def theme_settings(self) -> feste.ThemeSettings:
+        return feste.ThemeSettings(self.theme, tuple(f for f in self.festivals if f in feste.FESTIVALS), self.islamicOffset)
 
     @property
     def complete(self): return any(a.complete for a in self.accounts)
@@ -274,9 +294,12 @@ def select_kids(kids: List[Kid], spec: str) -> List[Kid]:
 class Out:
     """Baut Conky-Text; esc() schützt '$' in Daten."""
 
-    def __init__(self, font: str, width: int):
+    def __init__(self, font: str, width: int, theme: Optional[feste.ThemeState] = None, dark: bool = True):
         self.font, self.width, self.lines = font, width, []
         self.chars = max(14, (width - 110) // 7)
+        self.theme = theme or feste.ThemeState("standard")
+        self.dark = dark
+        self.accent = "${color #" + self.theme.palette(dark).accent + "}" if self.theme.key != "standard" else "${color4}"
 
     @staticmethod
     def esc(s) -> str:
@@ -287,13 +310,22 @@ class Out:
     def add(self, s): self.lines.append(s)
 
     def header(self, title: str, right: str, sub: str = ""):
-        self.add(f"{self.b(14)}${{color}}{self.esc(title)}${{font}}${{alignr}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
+        img = decor_path(self.theme.ornament)
+        pad = ""
+        if img:
+            size = 40
+            self.add(f"${{image {img} -p {self.width - size},0 -s {size}x{size}}}${{voffset -14}}")
+            pad = f" {size + 8}"
+        self.add(f"{self.b(14)}${{color}}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
         if sub:
             self.add(f"{self.r(9)}${{color1}}{self.esc(sub)}${{font}}${{color}}")
-        self.add("${voffset -4}${color1}${hr 1}${color}${voffset 2}")
+        if self.theme.greeting:
+            self.add(f"{self.b(9)}{self.accent}{self.esc(self.theme.greeting)}${{font}}${{color}}")
+        hr_col = self.accent if self.theme.key != "standard" else "${color1}"
+        self.add(f"${{voffset -4}}{hr_col}${{hr 1}}${{color}}${{voffset 2}}")
 
     def section(self, title: str):
-        self.add(f"${{voffset 4}}{self.b(10)}${{color4}}{self.esc(title)}${{font}}${{color}}")
+        self.add(f"${{voffset 4}}{self.b(10)}{self.accent}{self.esc(title)}${{font}}${{color}}")
 
     def note(self, text: str, color="${color1}"):
         for ln in textwrap.wrap(text, self.chars + 10)[:3]:
@@ -426,10 +458,18 @@ def render_overview(o: Out, items: List[u.OverviewItem], today: dt.date):
         o.item(col, u._cut(it.child, 7), title, "", it.detail, left_col=col)
 
 
+def theme_for(cfg: Config, kids: List[Kid], now: dt.datetime) -> feste.ThemeState:
+    bdays = [(k.name, cfg.birthdays.get(k.key, "")) for k in kids]
+    return feste.theme_for(now, cfg.theme_settings(), bdays)
+
+
 def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.datetime, font="DejaVu Sans",
-           width=320, rotate=20, loading=False) -> str:
-    o = Out(font, width)
+           width=320, rotate=20, loading=False, dark=True) -> str:
     today = now.date()
+    sel = select_kids(all_kids(cfg, states), child_spec) if cfg.complete else []
+    if widget != "overview" and len(sel) > 1:   # wechselnde Anzeige: Design des gerade gezeigten Kindes
+        sel = [sel[int(time.time() // max(5, rotate)) % len(sel)]]
+    o = Out(font, width, theme_for(cfg, sel, now), dark)
     titles = {"homework": "Hausübungen", "exams": "Tests", "classreg": "Klassenbuch", "overview": "Übersicht",
               "all": "Übersicht", "timetable": "Stundenplan"}
     if not cfg.complete:
@@ -499,6 +539,7 @@ def render_plain(cfg: Config, states: dict, widget: str, child_spec: str, now: d
     if widget != "overview" and len(kids) > 1:   # im Terminal alle Kinder nacheinander statt im Wechsel
         return "\n\n".join(render_plain(cfg, states, widget, k.key, now) for k in kids)
     txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9)
+    txt = re.sub(r"\$\{image [^}]*\}", "", txt)
     txt = re.sub(r"\$\{goto 74\}", "   ", txt)
     txt = re.sub(r"\$\{alignr\}", "   ", txt)
     txt = re.sub(r"\$\{hr 1\}", "─" * 40, txt)
@@ -570,6 +611,42 @@ def setup_account(acc: Account) -> bool:
     return ok
 
 
+def setup_design(cfg: Config):
+    print("\nDesign:\n  1) Standard\n  2) Jahreszeiten & Feste (Farben und Schmuck wechseln mit Jahreszeit,"
+          " Festen und Geburtstagen)")
+    cfg.theme = "saisonal" if _ask("Auswahl", "2" if cfg.theme == "saisonal" else "1") == "2" else "standard"
+    if cfg.theme != "saisonal":
+        return
+    print("\nWelche Feste sollen erscheinen? (Nummern mit Komma, z. B. 1,3; leer = keine)")
+    for i, f in enumerate(feste.FESTIVALS, 1):
+        print(f"  {i}) {feste.FESTIVAL_NAMES[f]}" + ("  ✓" if f in cfg.festivals else ""))
+    cur = ",".join(str(i) for i, f in enumerate(feste.FESTIVALS, 1) if f in cfg.festivals)
+    pick = input(f"Auswahl [{cur}]: ").strip() if cur else input("Auswahl: ").strip()
+    if pick or not cur:
+        cfg.festivals = [feste.FESTIVALS[int(x) - 1] for x in pick.replace(" ", "").split(",")
+                         if x.isdigit() and 1 <= int(x) <= len(feste.FESTIVALS)]
+    if any(f in cfg.festivals for f in ("ramadan", "zuckerfest")):
+        print("Ramadan und Zuckerfest richten sich nach der Mondsichtung; der Beginn kann je nach Land/Gemeinde"
+              " um einen Tag abweichen.")
+        v = _ask("Verschiebung in Tagen (−2 … +2)", str(cfg.islamicOffset))
+        try:
+            cfg.islamicOffset = max(-2, min(2, int(v.replace("−", "-"))))
+        except ValueError:
+            pass
+    print("\nGeburtstage (TT.MM. oder TT.MM.JJJJ für das Alter; '-' = keiner):")
+    for a in cfg.accounts:
+        for cd in load_state(a).children:
+            key = f"{a.id}:{cd.child.id}"
+            name = cfg.aliases.get(key, cd.child.name)
+            v = _ask(f"  {name}", cfg.birthdays.get(key, "-"))
+            if v == "-" or not v:
+                cfg.birthdays.pop(key, None)
+            elif feste.parse_birthday(v):
+                cfg.birthdays[key] = v
+            else:
+                print("    Format nicht erkannt – unverändert.")
+
+
 def cmd_setup(_args):
     cfg = load_config()
     print("Einrichtung stundenplan-widget (WebUntis). Enter übernimmt den Wert in Klammern.\n")
@@ -584,7 +661,8 @@ def cmd_setup(_args):
             kids = ", ".join(c.child.name for c in load_state(a).children) or "noch keine Daten"
             print(f"  {i}) {a.label} – {kids}")
         print("\n  n) Zugang hinzufügen   ä) Zugang ändern   e) Zugang entfernen\n"
-              "  a) Anzeige-Optionen     k) Anzeigenamen der Kinder   q) fertig")
+              "  a) Anzeige-Optionen     k) Anzeigenamen der Kinder   d) Design, Feste, Geburtstage\n"
+              "  q) fertig")
         c = _ask("Auswahl", "q").lower()
         if c == "q":
             break
@@ -608,6 +686,8 @@ def cmd_setup(_args):
             cfg.showTeacher = _yes("Lehrkraft anzeigen?", cfg.showTeacher)
             mins = _ask("Daten aktualisieren alle … Minuten", str(cfg.refreshMinutes))
             cfg.refreshMinutes = max(5, int(mins)) if mins.isdigit() else 30
+        elif c == "d":
+            setup_design(cfg)
         elif c == "k":
             for a in cfg.accounts:
                 for cd in load_state(a).children:
@@ -685,7 +765,8 @@ def cmd_conky(args):
             loading = True
         except OSError:
             pass
-    print(render(cfg, states, WIDGETS[args.widget], args.kind, now(), args.font, args.width, args.rotate, loading))
+    print(render(cfg, states, WIDGETS[args.widget], args.kind, now(), args.font, args.width, args.rotate, loading,
+                 dark=not args.hell))
     return 0
 
 
@@ -724,7 +805,7 @@ conky.config = {{
     color6 = '{faded}',   -- vergangen, erledigt
 }}
 conky.text = [[
-${{execpi 60 python3 '{script}' conky -w {widget} -k '{kind}' --rotate {rotate} --font '{font}' --width {width}}}
+${{execpi 60 python3 '{script}' conky -w {widget} -k '{kind}' --rotate {rotate} --font '{font}' --width {width}{hell}}}
 ]]
 """
 THEMES = {"dunkel": dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
@@ -750,7 +831,8 @@ def cmd_add_widget(args):
     gx, gy = args.gap
     conf = CONKY_TEMPLATE.format(title=wname, kind=args.kind, kind_q=f"'{args.kind}'", widget=wname, pos=args.position,
                                  gx=gx, gy=gy, width=args.width, font=args.font, rotate=args.rotate,
-                                 script=os.path.abspath(__file__), **THEMES[args.theme])
+                                 script=os.path.abspath(__file__), hell=" --hell" if args.theme == "hell" else "",
+                                 **THEMES[args.theme])
     f = d / f"{name}.conkyrc"
     f.write_text(conf, "utf-8")
     AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
@@ -840,6 +922,7 @@ def main(argv=None):
     c.add_argument("--font", default="DejaVu Sans")
     c.add_argument("--width", type=int, default=320)
     c.add_argument("--rotate", type=int, default=20, help="Sekunden je Kind bei -k alle")
+    c.add_argument("--hell", action="store_true", help="helles Conky-Design (für die Akzentfarben)")
     c.set_defaults(fn=cmd_conky)
     a = sub.add_parser("add-widget", help="Conky-Widget anlegen (mit Autostart) und starten")
     a.add_argument("widget", choices=sorted(WIDGETS), metavar="ART")
