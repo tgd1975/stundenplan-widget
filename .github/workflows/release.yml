@@ -1,8 +1,20 @@
 name: Release
 
+# Zwei Wege zu einem Release:
+#  1. Tag pushen:            git tag -a v2.0.0 -m "…" && git push origin v2.0.0
+#  2. Ohne lokalen Tag:      GitHub → Actions → Release → „Run workflow“, Version eintragen
+#                            (der Workflow legt Tag und Release auf dem gewählten Branch an)
+# Ein schon vorhandenes Release (z. B. auf GitHub angelegt) bekommt die Dateien angehängt.
+
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version ohne „v“, z. B. 2.0.0 oder 2.1.0-beta.1
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -12,9 +24,18 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
     steps:
       - id: v
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        env:
+          INPUT: ${{ inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then v="${INPUT#v}"; else v="${GITHUB_REF_NAME#v}"; fi
+          if ! echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
+            echo "::error::Ungültige Version „$v“ – erwartet z. B. 2.0.0 oder 2.1.0-beta.1"; exit 1
+          fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
 
   build:
     needs: version
@@ -38,12 +59,17 @@ jobs:
       - name: Prüfsummen
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
-      - name: Release anlegen
+      - name: Release anlegen oder Dateien anhängen
         env:
           GH_TOKEN: ${{ github.token }}
           VERSION: ${{ needs.version.outputs.version }}
+          TAG: ${{ needs.version.outputs.tag }}
         run: |
-          flags=""
-          case "$VERSION" in *-*) flags="--prerelease";; esac
-          gh release create "$GITHUB_REF_NAME" dist/* \
-            --title "stundenplan-widget $VERSION" --generate-notes $flags
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            flags=""
+            case "$VERSION" in *-*) flags="--prerelease";; esac
+            gh release create "$TAG" dist/* --target "$GITHUB_SHA" \
+              --title "stundenplan-widget $VERSION" --generate-notes $flags
+          fi
