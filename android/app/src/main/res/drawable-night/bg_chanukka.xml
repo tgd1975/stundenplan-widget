@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Design „chanukka“ (dunkel), Farbe aus PALETTES (linux/feste.py) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F2172036" />
+    <corners android:radius="22dp" />
+</shape>

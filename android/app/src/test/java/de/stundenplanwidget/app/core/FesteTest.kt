@@ -1,0 +1,108 @@
+package de.stundenplanwidget.app.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+
+/** Entspricht class Festivals in linux/test_stundenplan.py. */
+class FesteTest {
+    private val all = ThemeSettings("saisonal", Feste.FESTIVALS.toSet())
+
+    private fun at(s: String, settings: ThemeSettings = all, bdays: List<Pair<String, String>> = emptyList()) =
+        Feste.themeFor(LocalDateTime.parse(s.replace(" ", "T")), settings, bdays)
+
+    @Test fun hanukkahDates() {   // erster Tag (25. Kislew); bekannte Termine
+        val want = mapOf(2023 to "2023-12-08", 2024 to "2024-12-26", 2025 to "2025-12-15", 2026 to "2026-12-05",
+            2027 to "2027-12-25", 2028 to "2028-12-13", 2029 to "2029-12-02", 2030 to "2030-12-21")
+        for ((y, d) in want) assertEquals(d, Feste.hanukkahFirstDay(y).toString())
+    }
+
+    @Test fun ordinalLikePython() {
+        assertEquals(LocalDate.of(1, 1, 1), Feste.fromOrdinal(1))
+        assertEquals(738_000L, Feste.toOrdinal(Feste.fromOrdinal(738_000)))
+    }
+
+    @Test fun ramadanEidCloseToObserved() {   // tabellarisch: ±1 Tag zur Beobachtung
+        val observed = mapOf(2024 to ("2024-03-11" to "2024-04-10"), 2025 to ("2025-03-01" to "2025-03-30"),
+            2026 to ("2026-02-18" to "2026-03-20"))
+        for ((y, re) in observed) {
+            val start = Feste.ramadanRanges(y)[0].first
+            val eid = Feste.eidAlFitrDays(y)[0]
+            assertTrue(Math.abs(ChronoUnit.DAYS.between(LocalDate.parse(re.first), start)) <= 1)
+            assertTrue(Math.abs(ChronoUnit.DAYS.between(LocalDate.parse(re.second), eid)) <= 1)
+        }
+        assertEquals(2, Feste.ramadanRanges(2030).size)   // Januar und Dezember 2030
+        assertEquals(Feste.ramadanRanges(2026)[0].first.plusDays(1), Feste.ramadanRanges(2026, 1)[0].first)
+    }
+
+    @Test fun advent() {
+        assertEquals(LocalDate.of(2026, 11, 29), Feste.adventSunday(2026, 1))
+        assertEquals(LocalDate.of(2026, 12, 20), Feste.adventSunday(2026, 4))
+        assertEquals(LocalDate.of(2027, 12, 19), Feste.adventSunday(2027, 4))   // 25.12.2027 ist ein Samstag
+        assertEquals(LocalDate.of(2022, 12, 18), Feste.adventSunday(2022, 4))   // 25.12.2022 ist ein Sonntag
+    }
+
+    @Test fun priorities() {
+        assertEquals("standard", at("2026-12-24 10:00", ThemeSettings()).key)
+        assertEquals("chanukka" to 2, at("2026-12-06 10:00").let { it.key to it.candles })
+        assertEquals("weihnachten", at("2026-12-04 15:00").key)          // Chanukka erst ab dem Abend
+        assertEquals(1, at("2026-12-04 17:00").candles)
+        assertEquals("chanukka1", at("2026-12-04 17:00").ornament)
+        assertEquals("Chag Chanukka sameach – 1. Licht", at("2026-12-04 17:00").greeting)
+        assertEquals(8, at("2026-12-12 20:00").candles)                    // letzter Tag, nicht mehr als 8
+        assertEquals("weihnachten", at("2027-12-25 10:00").key)           // Weihnachtstage vor Chanukka
+        assertEquals("chanukka", at("2027-12-29 10:00").key)
+        assertEquals("zuckerfest", at("2027-03-10 10:00").key)
+        assertEquals("ramadan", at("2027-02-20 10:00").key)
+        assertEquals("winter", at("2027-02-20 10:00", ThemeSettings("saisonal", setOf("weihnachten"))).key)
+        assertEquals("herbst" to "sommer", at("2027-10-01 10:00").key to at("2027-07-01 10:00").key)
+        val b = at("2026-12-06 10:00", bdays = listOf("Mia Muster" to "06.12.2015"))
+        assertEquals("geburtstag" to "Alles Gute zum 11. Geburtstag, Mia!", b.key to b.greeting)
+        val two = at("2026-12-06 10:00", bdays = listOf("Mia Muster" to "6.12.2015", "Max Muster" to "06.12."))
+        assertEquals("Alles Gute zum Geburtstag, Mia und Max!", two.greeting)
+    }
+
+    @Test fun adventGreetings() {
+        val x = ThemeSettings("saisonal", setOf("weihnachten"))
+        assertEquals("2. Advent", at("2026-12-06 10:00", x).greeting)
+        assertEquals("Schöne Feiertage", at("2026-12-28 10:00", x).greeting)
+        assertEquals("Frohes neues Jahr!", at("2027-01-02 10:00", x).greeting)
+        assertEquals("weihnachten" to "", at("2027-01-05 10:00", x).let { it.key to it.greeting })
+        assertEquals("winter", at("2027-01-07 10:00", x).key)
+        assertEquals("herbst", at("2026-11-28 10:00", x).key)
+    }
+
+    @Test fun birthdayFormats() {
+        assertEquals(Triple(6, 12, 0), Feste.parseBirthday("6.12"))
+        assertEquals(Triple(14, 3, 2014), Feste.parseBirthday("14.03.2014"))
+        assertNull(Feste.parseBirthday("31.02."))
+        assertNull(Feste.parseBirthday(""))
+        assertEquals(listOf("Leo" to 11), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2027, 2, 28)))
+        assertEquals(emptyList<Pair<String, Int>>(), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2028, 2, 28)))
+    }
+
+    @Test fun nextChangeAt16DuringHanukkah() {
+        assertEquals(LocalDateTime.of(2026, 12, 4, 16, 0), Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), all))
+        assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 17, 0), all))
+        assertNull(Feste.nextChange(LocalDateTime.of(2026, 11, 20, 9, 0), all))
+        assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), ThemeSettings("saisonal", setOf("weihnachten"))))
+    }
+
+    @Test fun palettesComplete() {
+        for (k in listOf("standard", "winter", "fruehling", "sommer", "herbst", "weihnachten", "chanukka", "ramadan",
+            "zuckerfest", "geburtstag")) assertTrue(k, k in Feste.PALETTES)
+        assertEquals(0xFF5CA0FF.toInt(), ThemeState("standard").palette(true).accentArgb)
+        assertEquals(0xFFFCFCFE.toInt(), ThemeState("standard").palette(false).bgArgb)
+    }
+
+    /** Schmuckbilder als Android-Ressourcen (drawable-nodpi); Arbeitsverzeichnis = app/ oder -Dstundenplan.res. */
+    @Test fun allOrnamentsExist() {
+        val res = System.getProperty("stundenplan.res")?.takeIf { it.isNotEmpty() }?.let(::File) ?: File("src/main/res")
+        for (n in Feste.ORNAMENTS) assertTrue(n, File(res, "drawable-nodpi/$n.png").isFile)
+    }
+}

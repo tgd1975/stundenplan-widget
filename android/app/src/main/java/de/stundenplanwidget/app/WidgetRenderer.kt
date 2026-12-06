@@ -1,0 +1,279 @@
+package de.stundenplanwidget.app
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.content.Context
+import android.content.Intent
+import android.content.res.Configuration
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Build
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.StrikethroughSpan
+import android.text.style.StyleSpan
+import android.view.View
+import android.widget.RemoteViews
+import de.stundenplanwidget.app.core.Accent
+import de.stundenplanwidget.app.core.AccountView
+import de.stundenplanwidget.app.core.EmptyAction
+import de.stundenplanwidget.app.core.Feste
+import de.stundenplanwidget.app.core.Present
+import de.stundenplanwidget.app.core.Rules
+import de.stundenplanwidget.app.core.Screen
+import de.stundenplanwidget.app.core.ThemeState
+import de.stundenplanwidget.app.core.WidgetKind
+import java.time.LocalDateTime
+
+/**
+ * Setzt core.Screen in RemoteViews um. Normale Textfarben kommen aus den Layouts (Hell/Dunkel,
+ * Material You); programmatisch nur feste Akzentfarben – als Spans, damit beim Wiederverwenden
+ * von Views (reapply) keine Farbe hängen bleibt.
+ */
+object WidgetRenderer {
+    class Env(val cfg: Config, val accounts: List<AccountView>, val loading: Boolean, val now: LocalDateTime)
+
+    fun env(ctx: Context): Env {
+        val cfg = Settings.load(ctx)
+        return Env(cfg, Repository.views(ctx, cfg), Repository.isLoading(ctx), LocalDateTime.now())
+    }
+
+    fun screen(ctx: Context, env: Env, id: Int, kind: WidgetKind): Screen =
+        Present.screen(kind, env.accounts, env.cfg.aliases, env.cfg.display, WidgetPrefs.load(ctx, id), env.now,
+            env.loading, env.cfg.look)
+
+    /** Alle Widgets aller sechs Arten neu zeichnen und den nächsten Weckzeitpunkt setzen. */
+    @Suppress("DEPRECATION")   // Sammlungen per RemoteViewsService: ab API 35 abgekündigt, funktioniert weiter (minSdk 26)
+    fun renderAll(ctx: Context) {
+        val mgr = AppWidgetManager.getInstance(ctx)
+        val env = env(ctx)
+        var placed = false
+        for (kind in WidgetKind.values()) {
+            val ids = Widgets.ids(ctx, kind)
+            if (ids.isEmpty()) continue
+            placed = true
+            for (id in ids) mgr.updateAppWidget(id, build(ctx, env, id, kind))
+            mgr.notifyAppWidgetViewDataChanged(ids, R.id.list)
+        }
+        if (placed) {
+            // Stundenwechsel, Tageswechsel (Datumsangaben, Design) und 16 Uhr an Chanukka
+            var next = Rules.nextChange(env.accounts.flatMap { a -> a.data.children.flatMap { it.lessons } }, env.now)
+            Feste.nextChange(env.now, env.cfg.look.theme)?.let { if (it.isBefore(next)) next = it }
+            Scheduler.scheduleTick(ctx, Scheduler.millis(next) + 20_000)
+        }
+    }
+
+    /** Ein Widget neu zeichnen (nach Kind- oder Reiterwechsel, nach der Einrichtung). */
+    @Suppress("DEPRECATION")
+    fun renderOne(ctx: Context, id: Int, kind: WidgetKind? = Widgets.kindOf(ctx, id)) {
+        val k = kind ?: return
+        val mgr = AppWidgetManager.getInstance(ctx)
+        mgr.updateAppWidget(id, build(ctx, env(ctx), id, k))
+        mgr.notifyAppWidgetViewDataChanged(id, R.id.list)
+    }
+
+    fun isDark(ctx: Context) =
+        (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+
+    private fun build(ctx: Context, env: Env, id: Int, kind: WidgetKind): RemoteViews {
+        val spec = WidgetPrefs.load(ctx, id)
+        val s = Present.screen(kind, env.accounts, env.cfg.aliases, env.cfg.display, spec, env.now, env.loading, env.cfg.look)
+        val rv = RemoteViews(ctx.packageName, R.layout.widget)
+        val dark = isDark(ctx)
+
+        rv.setTextViewText(R.id.title, s.title)
+        rv.setTextViewText(R.id.date, s.date)
+        applyTheme(rv, s.theme, dark)
+
+        // Kind: Name, Position, ◀ ▶ (nur "alle" mit mehreren Kindern)
+        rv.setViewVisibility(R.id.kid_row, vis(s.kidName.isNotEmpty()))
+        rv.setTextViewText(R.id.kid_name, s.kidName)
+        rv.setTextViewText(R.id.kid_pos, s.kidPos)
+        rv.setViewVisibility(R.id.kid_pos, vis(s.kidPos.isNotEmpty()))
+        rv.setViewVisibility(R.id.kid_prev, vis(s.canSwitch))
+        rv.setViewVisibility(R.id.kid_next, vis(s.canSwitch))
+        if (s.canSwitch) {
+            rv.setOnClickPendingIntent(R.id.kid_prev, broadcast(ctx, kind, id, BaseWidget.ACTION_CHILD, "child/prev") {
+                it.putExtra(BaseWidget.EXTRA_DELTA, -1)
+            })
+            val next = broadcast(ctx, kind, id, BaseWidget.ACTION_CHILD, "child/next") { it.putExtra(BaseWidget.EXTRA_DELTA, 1) }
+            rv.setOnClickPendingIntent(R.id.kid_next, next)
+            rv.setOnClickPendingIntent(R.id.kid_mid, next)
+        } else {
+            rv.setOnClickPendingIntent(R.id.kid_mid, configIntent(ctx, id))   // festes Kind: Tippen = anderes wählen
+        }
+
+        // Reiter (Sammel)
+        rv.setViewVisibility(R.id.tabs, vis(kind == WidgetKind.COMBINED))
+        if (kind == WidgetKind.COMBINED) {
+            for ((section, label) in Present.TABS) {
+                val tab = tabId(section)
+                val selected = section == s.section
+                if (selected) accentText(rv, tab, label, s.theme, dark) else plainText(rv, tab, label)
+                rv.setInt(tab, "setBackgroundResource", if (selected) R.drawable.tab_selected else 0)
+                rv.setOnClickPendingIntent(tab, broadcast(ctx, kind, id, BaseWidget.ACTION_SECTION, "section/$section") {
+                    it.putExtra(BaseWidget.EXTRA_SECTION, section)
+                })
+            }
+        }
+
+        // Liste: Intent-Daten je Widget/Kind/Reiter eindeutig, damit keine fremden oder alten Inhalte erscheinen
+        val svc = Intent(ctx, WidgetListService::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .putExtra(WidgetListService.EXTRA_KIND, kind.key)
+        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}/${Uri.encode(spec.kid)}/${spec.index}/${spec.section}")
+        @Suppress("DEPRECATION")
+        rv.setRemoteAdapter(R.id.list, svc)
+        rv.setEmptyView(R.id.list, R.id.empty)
+        rv.setTextViewText(R.id.empty, if (s.emptyIsError) styled(s.empty, Accent.RED.argb) else s.empty)
+
+        if (s.error.isNotEmpty()) {
+            rv.setTextViewText(R.id.error, s.error)
+            rv.setViewVisibility(R.id.error, View.VISIBLE)
+        } else {
+            rv.setViewVisibility(R.id.error, View.GONE)
+        }
+        rv.setTextViewText(R.id.status, s.status)
+
+        val refresh = broadcast(ctx, kind, id, BaseWidget.ACTION_REFRESH, "refresh") {}
+        val settings = PendingIntent.getActivity(
+            ctx, 0, Intent(ctx, SettingsActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        // Listeneinträge öffnen die Untis-App bzw. WebUntis im Browser (MUTABLE wegen fillInIntent).
+        val open = PendingIntent.getActivity(
+            ctx, 1, Intent(ctx, OpenUntisActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE,
+        )
+        rv.setOnClickPendingIntent(R.id.header, refresh)
+        rv.setOnClickPendingIntent(R.id.refresh, refresh)
+        rv.setOnClickPendingIntent(R.id.settings, configIntent(ctx, id))
+        rv.setOnClickPendingIntent(R.id.empty, when (s.action) {
+            EmptyAction.SETUP -> settings
+            EmptyAction.CONFIGURE -> configIntent(ctx, id)
+            EmptyAction.REFRESH -> refresh
+        })
+        rv.setOnClickPendingIntent(R.id.error, settings)
+        rv.setPendingIntentTemplate(R.id.list, open)
+        return rv
+    }
+
+    // ------------------------------------------------------------------ Design „Jahreszeiten & Feste“
+
+    private fun applyTheme(rv: RemoteViews, theme: ThemeState, dark: Boolean) {
+        rv.setInt(R.id.root, "setBackgroundResource", Themes.background(theme.key))
+        val ornament = Themes.ornament(theme.ornament)
+        if (ornament != 0) {
+            rv.setImageViewResource(R.id.decor, ornament)
+            rv.setViewVisibility(R.id.decor, View.VISIBLE)
+        } else {
+            rv.setViewVisibility(R.id.decor, View.GONE)
+        }
+        if (theme.greeting.isNotEmpty()) {
+            accentText(rv, R.id.greeting, theme.greeting, theme, dark)
+            rv.setViewVisibility(R.id.greeting, View.VISIBLE)
+        } else {
+            rv.setViewVisibility(R.id.greeting, View.GONE)
+        }
+        if (theme.isStandard) {
+            rv.setInt(R.id.divider, "setBackgroundResource", R.color.divider)
+        } else if (Build.VERSION.SDK_INT >= 31) {
+            rv.setColorInt(R.id.divider, "setBackgroundColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
+        } else {
+            rv.setInt(R.id.divider, "setBackgroundColor", theme.palette(dark).accentArgb)
+        }
+    }
+
+    /** Fett in der Akzentfarbe des Designs; ab Android 12 folgt sie Hell/Dunkel des Startbildschirms. */
+    private fun accentText(rv: RemoteViews, viewId: Int, text: String, theme: ThemeState, dark: Boolean) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            rv.setTextViewText(viewId, styled(text, 0, bold = true))
+            if (theme.isStandard) rv.setColorStateList(viewId, "setTextColor", R.color.accent)
+            else rv.setColorInt(viewId, "setTextColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
+        } else {
+            rv.setTextViewText(viewId, styled(text, theme.palette(dark).accentArgb, bold = true))
+        }
+    }
+
+    private fun plainText(rv: RemoteViews, viewId: Int, text: String) {
+        rv.setTextViewText(viewId, text)
+        if (Build.VERSION.SDK_INT >= 31) rv.setColorStateList(viewId, "setTextColor", R.color.muted)
+    }
+
+    // ------------------------------------------------------------------ Hilfen
+
+    private fun vis(b: Boolean) = if (b) View.VISIBLE else View.GONE
+
+    private fun tabId(section: String) = when (section) {
+        "homework" -> R.id.tab_homework
+        "exams" -> R.id.tab_exams
+        "classreg" -> R.id.tab_classreg
+        else -> R.id.tab_timetable
+    }
+
+    /** Text mit optionaler Farbe (0 = aus dem Layout), fett, durchgestrichen. */
+    fun styled(s: String, color: Int, bold: Boolean = false, strike: Boolean = false): CharSequence {
+        if (color == 0 && !bold && !strike) return s
+        val sp = SpannableString(s)
+        if (color != 0) sp.setSpan(ForegroundColorSpan(color), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (bold) sp.setSpan(StyleSpan(Typeface.BOLD), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (strike) sp.setSpan(StrikethroughSpan(), 0, s.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        return sp
+    }
+
+    private fun broadcast(ctx: Context, kind: WidgetKind, id: Int, action: String, what: String, extras: (Intent) -> Unit): PendingIntent {
+        val i = Intent(ctx, Widgets.provider(kind)).setAction(action)
+            .setData(Uri.parse("stundenplan://widget/$id/$what"))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+        extras(i)
+        return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    fun configIntent(ctx: Context, id: Int): PendingIntent = PendingIntent.getActivity(
+        ctx, id,
+        Intent(ctx, WidgetConfigActivity::class.java)
+            .setData(Uri.parse("stundenplan://widget/$id/config"))
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
+}
+
+/** Ressourcen des Designs „Jahreszeiten & Feste“. */
+object Themes {
+    /** Getönter Hintergrund je Design (drawable/ = hell, drawable-night/ = dunkel). */
+    fun background(key: String): Int = when (key) {
+        "winter" -> R.drawable.bg_winter
+        "fruehling" -> R.drawable.bg_fruehling
+        "sommer" -> R.drawable.bg_sommer
+        "herbst" -> R.drawable.bg_herbst
+        "weihnachten" -> R.drawable.bg_weihnachten
+        "chanukka" -> R.drawable.bg_chanukka
+        "ramadan" -> R.drawable.bg_ramadan
+        "zuckerfest" -> R.drawable.bg_zuckerfest
+        "geburtstag" -> R.drawable.bg_geburtstag
+        else -> R.drawable.widget_bg
+    }
+
+    /** Schmuckbild (drawable-nodpi/<name>.png), 0 = keins. */
+    fun ornament(name: String): Int = when (name) {
+        "winter" -> R.drawable.winter
+        "fruehling" -> R.drawable.fruehling
+        "sommer" -> R.drawable.sommer
+        "herbst" -> R.drawable.herbst
+        "weihnachten" -> R.drawable.weihnachten
+        "ramadan" -> R.drawable.ramadan
+        "zuckerfest" -> R.drawable.zuckerfest
+        "geburtstag" -> R.drawable.geburtstag
+        "chanukka1" -> R.drawable.chanukka1
+        "chanukka2" -> R.drawable.chanukka2
+        "chanukka3" -> R.drawable.chanukka3
+        "chanukka4" -> R.drawable.chanukka4
+        "chanukka5" -> R.drawable.chanukka5
+        "chanukka6" -> R.drawable.chanukka6
+        "chanukka7" -> R.drawable.chanukka7
+        "chanukka8" -> R.drawable.chanukka8
+        else -> 0
+    }
+}

@@ -1,82 +1,124 @@
 package de.stundenplanwidget.app
 
 import android.app.Activity
+import android.app.AlertDialog
 import android.appwidget.AppWidgetManager
 import android.content.Intent
-import android.graphics.Color
 import android.os.Bundle
+import android.text.InputType
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
+import android.text.style.RelativeSizeSpan
 import android.util.TypedValue
-import android.view.KeyEvent
 import android.view.View
-import android.view.inputmethod.EditorInfo
+import android.widget.AdapterView
 import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.RadioButton
 import android.widget.Spinner
 import android.widget.TextView
-import java.time.LocalDateTime
+import de.stundenplanwidget.app.core.Feste
+import de.stundenplanwidget.app.core.Kid
+import de.stundenplanwidget.app.core.Present
 import java.util.concurrent.Executors
 
+/** Zugänge (Liste), Kinder (Anzeigename, Geburtstag), Anzeige und Design. */
 class SettingsActivity : Activity() {
     private val io = Executors.newSingleThreadExecutor()
-    private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private val intervals = intArrayOf(15, 30, 60, 120, 240)
+    private val offsets = intArrayOf(-2, -1, 0, 1, 2)
+    private var ready = false
 
-    private lateinit var search: EditText
-    private lateinit var results: LinearLayout
-    private lateinit var server: EditText
-    private lateinit var school: EditText
-    private lateinit var user: EditText
-    private lateinit var password: EditText
-    private lateinit var klasse: EditText
+    private lateinit var accounts: LinearLayout
+    private lateinit var noAccounts: TextView
+    private lateinit var kidsBox: LinearLayout
+    private lateinit var kids: LinearLayout
     private lateinit var interval: Spinner
     private lateinit var shortNames: CheckBox
     private lateinit var showTeacher: CheckBox
+    private lateinit var themeStandard: RadioButton
+    private lateinit var themeSeasonal: RadioButton
+    private lateinit var festivalsBox: LinearLayout
+    private lateinit var offsetBox: LinearLayout
+    private lateinit var islamicOffset: Spinner
     private lateinit var status: TextView
+    private val festivalBoxes = LinkedHashMap<String, CheckBox>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_settings)
 
-        widgetId = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
+        // Früher war diese Activity die Konfiguration des Widgets – ein so gestartetes Widget behalten.
+        val widgetId = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
             ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        val cfg = Settings.load(this)
-        // Beim Hinzufügen eines Widgets: Abbrechen entfernt es nur, wenn noch nichts eingerichtet ist.
         if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID)
-            setResult(if (cfg.isComplete) RESULT_OK else RESULT_CANCELED, resultIntent())
+            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
 
-        search = v(R.id.search)
-        results = v(R.id.results)
-        server = v(R.id.server)
-        school = v(R.id.school)
-        user = v(R.id.user)
-        password = v(R.id.password)
-        klasse = v(R.id.klasse)
+        accounts = v(R.id.accounts)
+        noAccounts = v(R.id.no_accounts)
+        kidsBox = v(R.id.kids_box)
+        kids = v(R.id.kids)
         interval = v(R.id.interval)
         shortNames = v(R.id.short_names)
         showTeacher = v(R.id.show_teacher)
+        themeStandard = v(R.id.theme_standard)
+        themeSeasonal = v(R.id.theme_seasonal)
+        festivalsBox = v(R.id.festivals_box)
+        offsetBox = v(R.id.offset_box)
+        islamicOffset = v(R.id.islamic_offset)
         status = v(R.id.status)
 
-        server.setText(cfg.server)
-        school.setText(cfg.school)
-        user.setText(cfg.user)
-        password.setText(cfg.password)
-        klasse.setText(cfg.className)
-        shortNames.isChecked = cfg.shortNames
-        showTeacher.isChecked = cfg.showTeacher
+        val cfg = Settings.load(this)
         interval.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             intervals.map { if (it < 60) "alle $it Minuten" else if (it == 60) "stündlich" else "alle ${it / 60} Stunden" })
         interval.setSelection(intervals.indexOfFirst { it >= cfg.refreshMinutes }.let { if (it < 0) 1 else it })
+        shortNames.isChecked = cfg.shortNames
+        showTeacher.isChecked = cfg.showTeacher
 
-        v<Button>(R.id.search_btn).setOnClickListener { doSearch() }
-        search.setOnEditorActionListener { _, action, ev ->
-            if (action == EditorInfo.IME_ACTION_SEARCH || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { doSearch(); true } else false
+        val festivals = v<LinearLayout>(R.id.festivals)
+        for (f in Feste.FESTIVALS) {
+            val cb = CheckBox(this)
+            cb.text = Feste.FESTIVAL_NAMES[f]
+            cb.isChecked = f in cfg.festivals
+            cb.setOnCheckedChangeListener { _, _ -> saveTheme() }
+            festivals.addView(cb)
+            festivalBoxes[f] = cb
         }
-        server.setOnFocusChangeListener { _, has -> if (!has) parseServerField() }
-        v<Button>(R.id.test).setOnClickListener { doTest() }
-        v<Button>(R.id.save).setOnClickListener { doSave() }
+        islamicOffset.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
+            offsets.map { when { it == 0 -> "nicht verschieben"; it == 1 -> "1 Tag später"; it == -1 -> "1 Tag früher"
+                it > 0 -> "$it Tage später"; else -> "${-it} Tage früher" } })
+        islamicOffset.setSelection(offsets.indexOf(cfg.islamicOffset).coerceAtLeast(0))
+        (if (cfg.theme == "saisonal") themeSeasonal else themeStandard).isChecked = true
+        updateThemeVisibility()
+
+        val onDisplay = { saveDisplay() }
+        shortNames.setOnCheckedChangeListener { _, _ -> onDisplay() }
+        showTeacher.setOnCheckedChangeListener { _, _ -> onDisplay() }
+        interval.onItemSelectedListener = selected { onDisplay() }
+        islamicOffset.onItemSelectedListener = selected { saveTheme() }
+        themeStandard.setOnCheckedChangeListener { _, _ -> saveTheme() }
+        themeSeasonal.setOnCheckedChangeListener { _, _ -> saveTheme() }
+
+        v<Button>(R.id.add_account).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
+        v<Button>(R.id.refresh_now).setOnClickListener {
+            if (!Settings.load(this).isComplete) {
+                setStatus("Bitte zuerst einen Zugang hinzufügen.", true)
+            } else {
+                Scheduler.refreshNow(this, true)
+                setStatus("Aktualisiere im Hintergrund …", false)
+                render()
+            }
+        }
+        ready = true
+    }
+
+    override fun onResume() {
+        super.onResume()
+        showAccounts()
     }
 
     override fun onDestroy() {
@@ -86,105 +128,137 @@ class SettingsActivity : Activity() {
 
     private fun <T : View> v(id: Int): T = findViewById<T>(id)!!
 
-    private fun resultIntent() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
+    private fun selected(f: () -> Unit) = object : AdapterView.OnItemSelectedListener {
+        override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = f()
+        override fun onNothingSelected(parent: AdapterView<*>?) {}
+    }
 
     private fun setStatus(text: String, error: Boolean) {
         status.text = text
-        status.setTextColor(if (error) WidgetRenderer.RED else currentTextColor())
+        status.setTextColor(if (error) 0xFFE5484D.toInt() else getColor(R.color.fg))
         status.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
 
-    private fun currentTextColor(): Int {
-        val tv = TypedValue()
-        theme.resolveAttribute(android.R.attr.textColorPrimary, tv, true)
-        return if (tv.resourceId != 0) getColor(tv.resourceId) else Color.GRAY
+    private fun render() {
+        val ctx = applicationContext
+        io.execute { WidgetRenderer.renderAll(ctx) }
     }
 
-    private fun parseServerField() {
-        val raw = server.text.toString().trim()
-        if (raw.isEmpty()) return
-        val s = UntisClient.schoolFromUrl(raw)
-        if (s.isNotEmpty()) school.setText(s)
-        val norm = UntisClient.normalizeServer(raw)
-        if (norm.isNotEmpty()) server.setText(norm.removePrefix("https://"))
-    }
-
-    private fun collect(): Config {
-        parseServerField()
-        return Config(
-            server = server.text.toString().trim(),
-            school = school.text.toString().trim(),
-            user = user.text.toString().trim(),
-            password = password.text.toString(),
-            className = klasse.text.toString().trim(),
-            shortNames = shortNames.isChecked,
-            showTeacher = showTeacher.isChecked,
-            refreshMinutes = intervals[interval.selectedItemPosition.coerceIn(0, intervals.size - 1)],
-        )
-    }
-
-    private fun doSearch() {
-        val q = search.text.toString()
-        setStatus("Suche …", false)
-        io.execute {
-            val res = runCatching { UntisClient.searchSchools(q) }
-            runOnUiThread {
-                if (isFinishing) return@runOnUiThread
-                results.removeAllViews()
-                res.onFailure { setStatus(it.message ?: "Fehler bei der Suche", true) }
-                res.onSuccess { list ->
-                    setStatus(if (list.isEmpty()) "Keine Schule gefunden." else "${list.size} Treffer – bitte antippen.", list.isEmpty())
-                    for (s in list) {
-                        val tv = layoutInflater.inflate(R.layout.school_item, results, false) as TextView
-                        tv.text = if (s.address.isNotEmpty()) "${s.displayName}\n${s.address}" else s.displayName
-                        tv.setOnClickListener { pick(s) }
-                        results.addView(tv)
-                    }
-                }
-            }
-        }
-    }
-
-    private fun pick(s: SchoolInfo) {
-        val srv = if (s.serverUrl.isNotEmpty()) UntisClient.normalizeServer(s.serverUrl) else s.server
-        server.setText(srv.removePrefix("https://"))
-        school.setText(s.loginName)
-        results.removeAllViews()
-        setStatus("Ausgewählt: ${s.displayName}. Jetzt Benutzername und Passwort eintragen.", false)
-        user.requestFocus()
-    }
-
-    private fun doTest() {
-        val cfg = collect()
-        setStatus("Verbinde …", false)
-        io.execute {
-            val msg = try {
-                val list = Repository.fetch(cfg)
-                val v = Timetable.pickDay(list, LocalDateTime.now())
-                "Verbindung OK. " + if (v != null) "Angezeigt wird: ${v.title} (${v.dateText}) mit ${v.lessons.size} Einträgen."
-                else "Keine Stunden in den nächsten zwei Wochen gefunden."
-            } catch (e: Exception) {
-                "\u0000" + (e.message ?: e.javaClass.simpleName)
-            }
-            runOnUiThread {
-                if (!isFinishing) setStatus(msg.removePrefix("\u0000"), msg.startsWith("\u0000"))
-            }
-        }
-    }
-
-    private fun doSave() {
-        val cfg = collect()
-        if (!cfg.isComplete) {
-            setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", true)
-            return
-        }
-        val old = Settings.load(this)
-        Settings.save(this, cfg)
-        if (old.cacheKey != cfg.cacheKey || old.password != cfg.password) Repository.clear(this)
+    private fun saveDisplay() {
+        if (!ready) return
+        Settings.saveDisplay(this, shortNames.isChecked, showTeacher.isChecked,
+            intervals[interval.selectedItemPosition.coerceIn(0, intervals.size - 1)])
         Scheduler.ensurePeriodic(this)
-        Scheduler.refreshNow(this, true)
-        WidgetRenderer.renderAll(this)
-        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) setResult(RESULT_OK, resultIntent())
-        finish()
+        render()
+    }
+
+    private fun saveTheme() {
+        updateThemeVisibility()
+        if (!ready) return
+        Settings.saveTheme(this, if (themeSeasonal.isChecked) "saisonal" else "standard",
+            festivalBoxes.filterValues { it.isChecked }.keys, offsets[islamicOffset.selectedItemPosition.coerceIn(0, offsets.size - 1)])
+        render()
+    }
+
+    private fun updateThemeVisibility() {
+        festivalsBox.visibility = if (themeSeasonal.isChecked) View.VISIBLE else View.GONE
+        val islamic = festivalBoxes["ramadan"]?.isChecked == true || festivalBoxes["zuckerfest"]?.isChecked == true
+        offsetBox.visibility = if (islamic) View.VISIBLE else View.GONE
+    }
+
+    /** Zweizeiliger Listeneintrag: Titel und gedämpfte Unterzeile. */
+    private fun listItem(parent: LinearLayout, title: String, sub: String, subError: Boolean, onClick: () -> Unit) {
+        val tv = layoutInflater.inflate(R.layout.school_item, parent, false) as TextView
+        val sb = SpannableStringBuilder(title)
+        if (sub.isNotEmpty()) {
+            val start = sb.length
+            sb.append("\n").append(sub)
+            sb.setSpan(ForegroundColorSpan(if (subError) 0xFFE5484D.toInt() else getColor(R.color.muted)), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(RelativeSizeSpan(0.87f), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        }
+        tv.text = sb
+        tv.setOnClickListener { onClick() }
+        parent.addView(tv)
+    }
+
+    private fun showAccounts() {
+        val cfg = Settings.load(this)
+        accounts.removeAllViews()
+        for (acc in cfg.accounts) {
+            val data = Repository.load(this, acc)
+            val sub = when {
+                data.error.isNotEmpty() -> "⚠ " + data.error
+                data.children.isNotEmpty() -> data.children.joinToString(", ") { c ->
+                    (cfg.aliases["${acc.id}:${c.child.id}"] ?: c.child.name) + if (c.child.className.isNotEmpty()) " (${c.child.className})" else ""
+                }
+                data.fetchedAt > 0 -> "keine Kinder gefunden"
+                else -> "noch nicht geladen"
+            }
+            listItem(accounts, acc.label, sub, data.error.isNotEmpty()) {
+                startActivity(Intent(this, AccountActivity::class.java).putExtra(AccountActivity.EXTRA_ACCOUNT, acc.id))
+            }
+        }
+        noAccounts.visibility = if (cfg.accounts.isEmpty()) View.VISIBLE else View.GONE
+
+        kids.removeAllViews()
+        val all = Present.allKids(Repository.views(this, cfg), cfg.aliases)
+        for (k in all) {
+            val bday = cfg.birthdays[k.key].orEmpty()
+            val sub = listOfNotNull(
+                k.data.child.className.takeIf { it.isNotEmpty() }?.let { "Klasse $it" },
+                k.data.child.name.takeIf { it != k.name },
+                cfg.account(k.accountId)?.label?.takeIf { cfg.accounts.size > 1 },
+                bday.takeIf { it.isNotEmpty() }?.let { "Geburtstag $it" },
+            ).joinToString(" · ")
+            listItem(kids, k.name, sub, false) { editKid(k) }
+        }
+        kidsBox.visibility = if (all.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    private fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
+
+    private fun editKid(k: Kid) {
+        val cfg = Settings.load(this)
+        val box = LinearLayout(this)
+        box.orientation = LinearLayout.VERTICAL
+        box.setPadding(dp(20), dp(8), dp(20), 0)
+        fun label(t: String) = TextView(this).apply { text = t; setTextColor(getColor(R.color.muted)); textSize = 13f; setPadding(0, dp(8), 0, 0) }
+        val name = EditText(this).apply {
+            setText(cfg.aliases[k.key] ?: "")
+            hint = k.data.child.name
+            inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_CAP_WORDS
+            isSingleLine = true
+        }
+        val bday = EditText(this).apply {
+            setText(cfg.birthdays[k.key] ?: "")
+            hint = "TT.MM. oder TT.MM.JJJJ"
+            inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_DATE
+            isSingleLine = true
+        }
+        box.addView(label("Anzeigename (leer = aus WebUntis: ${k.data.child.name})"))
+        box.addView(name)
+        box.addView(label("Geburtstag (für das Design „Jahreszeiten & Feste“; mit Jahr wird das Alter genannt)"))
+        box.addView(bday)
+        val dialog = AlertDialog.Builder(this)
+            .setTitle(k.name)
+            .setView(box)
+            .setPositiveButton("Speichern", null)
+            .setNegativeButton("Abbrechen", null)
+            .create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
+                val b = bday.text.toString().trim()
+                if (b.isNotEmpty() && Feste.parseBirthday(b) == null) {
+                    bday.error = "Ungültiges Datum – z. B. 14.03. oder 14.03.2015"
+                    return@setOnClickListener
+                }
+                val alias = name.text.toString().trim().takeIf { it != k.data.child.name }
+                Settings.saveKid(this, k.key, alias, b)
+                dialog.dismiss()
+                showAccounts()
+                render()
+            }
+        }
+        dialog.show()
     }
 }

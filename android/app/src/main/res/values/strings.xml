@@ -3,4 +3,14 @@
     <string name="app_name">Stundenplan</string>
     <string name="widget_name">Stundenplan</string>
     <string name="widget_desc">Heutiger Schultag – nach der letzten Stunde der nächste</string>
+    <string name="widget_homework_name">Hausübungen</string>
+    <string name="widget_homework_desc">Offene Hausübungen nach Fälligkeit</string>
+    <string name="widget_exams_name">Tests</string>
+    <string name="widget_exams_desc">Kommende Tests und Schularbeiten</string>
+    <string name="widget_classreg_name">Klassenbuch</string>
+    <string name="widget_classreg_desc">Abwesenheiten, Verspätungen und Einträge der letzten 30 Tage</string>
+    <string name="widget_combined_name">Sammel</string>
+    <string name="widget_combined_desc">Stundenplan, Hausübungen, Tests und Klassenbuch – mit Reitern</string>
+    <string name="widget_overview_name">Übersicht</string>
+    <string name="widget_overview_desc">Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen</string>
 </resources>

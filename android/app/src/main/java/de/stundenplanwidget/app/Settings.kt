@@ -1,58 +1,185 @@
 package de.stundenplanwidget.app
 
 import android.content.Context
+import android.content.SharedPreferences
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import de.stundenplanwidget.app.core.Display
+import de.stundenplanwidget.app.core.Feste
+import de.stundenplanwidget.app.core.Look
+import de.stundenplanwidget.app.core.ThemeSettings
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
 import java.security.KeyStore
+import java.security.SecureRandom
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/** Unveränderliche Momentaufnahme der Einstellungen. */
-data class Config(
+/** Ein WebUntis-Zugang (Schüler- oder Eltern-Konto). Das Passwort liegt nur verschlüsselt vor. */
+data class Account(
+    val id: String,
     val server: String = "",
     val school: String = "",
     val user: String = "",
-    val password: String = "",
-    val className: String = "",
-    val shortNames: Boolean = false,
-    val showTeacher: Boolean = true,
-    val refreshMinutes: Int = 30,
+    val className: String = "",     // optional: Klassenplan, falls der Schülerplan gesperrt ist
+    val passwordEnc: String = "",   // Crypto.encrypt(…)
 ) {
     val isComplete get() = server.isNotBlank() && school.isNotBlank() && user.isNotBlank()
     val cacheKey get() = "$server|$school|$user|$className"
+    val label get() = "$user @ $school"
+}
+
+/** Unveränderliche Momentaufnahme der Einstellungen. */
+data class Config(
+    val accounts: List<Account> = emptyList(),
+    val shortNames: Boolean = false,
+    val showTeacher: Boolean = true,
+    val refreshMinutes: Int = 30,
+    val aliases: Map<String, String> = emptyMap(),     // "konto:schülerId" → Anzeigename
+    val theme: String = "standard",                    // "standard" oder "saisonal"
+    val festivals: Set<String> = emptySet(),           // Auswahl aus Feste.FESTIVALS
+    val islamicOffset: Int = 0,                        // −2 … +2 Tage
+    val birthdays: Map<String, String> = emptyMap(),   // "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
+) {
+    val complete get() = accounts.filter { it.isComplete }
+    val isComplete get() = complete.isNotEmpty()
+    val display get() = Display(shortNames, showTeacher)
+    val look get() = Look(ThemeSettings(theme, festivals, islamicOffset), birthdays)
+    fun account(id: String?) = accounts.firstOrNull { it.id == id }
 }
 
 object Settings {
     private const val PREFS = "settings"
+    private val lock = Any()
 
-    fun load(ctx: Context): Config {
-        val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        return Config(
-            server = p.getString("server", "").orEmpty(),
-            school = p.getString("school", "").orEmpty(),
-            user = p.getString("user", "").orEmpty(),
-            password = Crypto.decrypt(p.getString("password", "").orEmpty()),
-            className = p.getString("class", "").orEmpty(),
+    private fun prefs(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    fun load(ctx: Context): Config = synchronized(lock) {
+        val p = prefs(ctx)
+        migrate(ctx, p)
+        Config(
+            accounts = parseAccounts(p.getString("accounts", null)),
             shortNames = p.getBoolean("shortNames", false),
             showTeacher = p.getBoolean("showTeacher", true),
             refreshMinutes = p.getInt("refreshMinutes", 30),
+            aliases = parseMap(p.getString("aliases", null)),
+            theme = if (p.getString("theme", null) == "saisonal") "saisonal" else "standard",
+            festivals = parseList(p.getString("festivals", null)).filter { it in Feste.FESTIVALS }.toSet(),
+            islamicOffset = p.getInt("islamicOffset", 0).coerceIn(-2, 2),
+            birthdays = parseMap(p.getString("birthdays", null)),
         )
     }
 
-    fun save(ctx: Context, c: Config) {
-        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("server", c.server).putString("school", c.school).putString("user", c.user)
-            .putString("password", Crypto.encrypt(c.password)).putString("class", c.className)
-            .putBoolean("shortNames", c.shortNames).putBoolean("showTeacher", c.showTeacher)
-            .putInt("refreshMinutes", c.refreshMinutes)
-            .apply()
+    /**
+     * Version 1 kannte genau einen Zugang (server/school/user/password/class direkt in den
+     * Einstellungen). Daraus wird Zugang "1"; der alte Zwischenspeicher (state.json) entfällt.
+     */
+    private fun migrate(ctx: Context, p: SharedPreferences) {
+        if (p.contains("accounts")) return
+        val arr = JSONArray()
+        val server = p.getString("server", null).orEmpty()
+        val user = p.getString("user", null).orEmpty()
+        if (server.isNotBlank() || user.isNotBlank()) {
+            arr.put(JSONObject().put("id", "1").put("server", server).put("school", p.getString("school", null).orEmpty())
+                .put("user", user).put("className", p.getString("class", null).orEmpty())
+                .put("password", p.getString("password", null).orEmpty()))   // bereits verschlüsselt (v1:…)
+        }
+        p.edit().putString("accounts", arr.toString())
+            .remove("server").remove("school").remove("user").remove("password").remove("class")
+            .commit()
+        File(ctx.filesDir, "state.json").delete()
+    }
+
+    private fun parseAccounts(s: String?): List<Account> = try {
+        val arr = JSONArray(s ?: "[]")
+        (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map {
+            Account(str(it, "id"), str(it, "server"), str(it, "school"), str(it, "user"), str(it, "className"), str(it, "password"))
+        }.filter { it.id.isNotEmpty() }
+    } catch (_: Exception) { emptyList() }
+
+    private fun parseMap(s: String?): Map<String, String> = try {
+        val o = JSONObject(s ?: "{}")
+        val out = LinkedHashMap<String, String>()
+        o.keys().forEach { k -> str(o, k).takeIf { it.isNotEmpty() }?.let { out[k] = it } }
+        out
+    } catch (_: Exception) { emptyMap() }
+
+    private fun parseList(s: String?): List<String> = try {
+        val arr = JSONArray(s ?: "[]")
+        (0 until arr.length()).map { arr.opt(it) }.filterIsInstance<String>()
+    } catch (_: Exception) { emptyList() }
+
+    /** optString ohne Androids "null"-Eigenheit. */
+    private fun str(o: JSONObject, k: String): String = (o.opt(k) as? String).orEmpty()
+
+    private fun writeAccounts(p: SharedPreferences, list: List<Account>) {
+        val arr = JSONArray()
+        for (a in list) arr.put(JSONObject().put("id", a.id).put("server", a.server).put("school", a.school)
+            .put("user", a.user).put("className", a.className).put("password", a.passwordEnc))
+        p.edit().putString("accounts", arr.toString()).commit()
+    }
+
+    private fun writeMap(p: SharedPreferences, key: String, map: Map<String, String>) {
+        val o = JSONObject()
+        map.forEach { (k, v) -> o.put(k, v) }
+        p.edit().putString(key, o.toString()).commit()
+    }
+
+    fun password(acc: Account): String = Crypto.decrypt(acc.passwordEnc)
+
+    /** Neuen Zugang anlegen oder bestehenden ersetzen (gleiche id). Liefert den gespeicherten Zugang. */
+    fun saveAccount(ctx: Context, acc: Account, password: String): Account = synchronized(lock) {
+        val cfg = load(ctx)
+        val old = cfg.account(acc.id)
+        val enc = if (old != null && Crypto.decrypt(old.passwordEnc) == password) old.passwordEnc else Crypto.encrypt(password)
+        val saved = acc.copy(passwordEnc = enc)
+        val list = if (old != null) cfg.accounts.map { if (it.id == acc.id) saved else it } else cfg.accounts + saved
+        writeAccounts(prefs(ctx), list)
+        saved
+    }
+
+    fun removeAccount(ctx: Context, id: String) = synchronized(lock) {
+        val cfg = load(ctx)
+        val p = prefs(ctx)
+        writeAccounts(p, cfg.accounts.filter { it.id != id })
+        writeMap(p, "aliases", cfg.aliases.filterKeys { !it.startsWith("$id:") })
+        writeMap(p, "birthdays", cfg.birthdays.filterKeys { !it.startsWith("$id:") })
+    }
+
+    fun newAccountId(ctx: Context): String {
+        val used = load(ctx).accounts.map { it.id }.toSet()
+        val rnd = SecureRandom()
+        while (true) {
+            val id = "%06x".format(rnd.nextInt(0x1000000))
+            if (id !in used) return id
+        }
+    }
+
+    fun saveDisplay(ctx: Context, shortNames: Boolean, showTeacher: Boolean, refreshMinutes: Int) = synchronized(lock) {
+        prefs(ctx).edit().putBoolean("shortNames", shortNames).putBoolean("showTeacher", showTeacher)
+            .putInt("refreshMinutes", refreshMinutes).commit()
+    }
+
+    fun saveTheme(ctx: Context, theme: String, festivals: Set<String>, islamicOffset: Int) = synchronized(lock) {
+        prefs(ctx).edit().putString("theme", theme)
+            .putString("festivals", JSONArray(Feste.FESTIVALS.filter { it in festivals }).toString())
+            .putInt("islamicOffset", islamicOffset.coerceIn(-2, 2)).commit()
+    }
+
+    /** Anzeigename und Geburtstag eines Kindes (leer = zurücksetzen). */
+    fun saveKid(ctx: Context, key: String, alias: String?, birthday: String?) = synchronized(lock) {
+        val cfg = load(ctx)
+        val p = prefs(ctx)
+        writeMap(p, "aliases", cfg.aliases.toMutableMap().apply { if (alias.isNullOrBlank()) remove(key) else put(key, alias.trim()) })
+        writeMap(p, "birthdays", cfg.birthdays.toMutableMap().apply { if (birthday.isNullOrBlank()) remove(key) else put(key, birthday.trim()) })
     }
 }
 
-/** Verschlüsselt das Passwort mit einem Schlüssel aus dem Android Keystore (AES-GCM). */
+/** Verschlüsselt Passwörter mit einem Schlüssel aus dem Android Keystore (AES-GCM). */
 object Crypto {
     private const val ALIAS = "password_key"
 

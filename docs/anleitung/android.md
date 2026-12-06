@@ -21,8 +21,8 @@
    wählen; beim Sammelwidget auch den Startbereich.
 
 Die Größe lässt sich wie bei jedem Widget durch langes Drücken und Ziehen am Rahmen ändern.
-Einstellungen eines Widgets später ändern: lange drücken → **Widget-Einstellungen** (je nach
-Hersteller „Einstellungen“ oder ein Stift-Symbol).
+Kind oder Startreiter später ändern: auf ⚙ im Widget tippen (oder lange drücken →
+**Widget-Einstellungen**, je nach Hersteller „Einstellungen“ oder ein Stift-Symbol).
 
 ## Bedienung im Widget
 
@@ -31,7 +31,7 @@ Hersteller „Einstellungen“ oder ein Stift-Symbol).
 | ◀ ▶ neben dem Namen | anderes Kind (bei „Alle“) – oder auf den Namen tippen |
 | Reiter (Sammelwidget) | Bereich wechseln |
 | ⟳ bzw. Kopfzeile | jetzt aktualisieren |
-| ⚙ | Zugänge und Einstellungen |
+| ⚙ | Einstellungen dieses Widgets (Kind, Startreiter); von dort über **Zugänge & Anzeige** zu den App-Einstellungen |
 | Eintrag | öffnet die Untis-Mobile-App (falls installiert), sonst WebUntis im Browser |
 
 !!! info "Warum Pfeile statt Wischen?"

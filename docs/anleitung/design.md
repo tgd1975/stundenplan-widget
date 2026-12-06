@@ -10,7 +10,7 @@ kleines Schmuckbild wechseln mit der Jahreszeit, mit Festen und an Geburtstagen.
 ## Einschalten
 
 - **Windows:** Zugänge & Einstellungen → Design
-- **Android:** App öffnen → Einstellungen → Design
+- **Android:** App **Stundenplan** öffnen → Abschnitt **Design**; Geburtstage beim jeweiligen Kind (Kind antippen)
 - **Linux:** `stundenplan.py setup` → *d) Design, Feste, Geburtstage*
 
 ## Jahreszeiten

@@ -1,16 +1,55 @@
 # stundenplan-widget – Android
 
-Homescreen-Widget, das den heutigen Schultag aus WebUntis anzeigt und nach der letzten
-(nicht entfallenen) Stunde auf den nächsten Schultag umschaltet („Morgen“, am
-Freitagnachmittag „Montag“).
+Homescreen-Widgets für WebUntis – für Schülerkonten und für Eltern-Konten mit mehreren Kindern.
+Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.md`](../docs/DESIGN.md)).
 
-- Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweistexte; Doppelstunden zusammengefasst
-- Entfall (rot, durchgestrichen), Vertretung/Raumänderung (orange), Prüfung (violett),
-  laufende Stunde hervorgehoben, vergangene Stunden ausgegraut
+## Widgets
+
+| Widget | Inhalt |
+|---|---|
+| **Stundenplan** | heutiger Schultag, nach der letzten (nicht entfallenen) Stunde der nächste („Morgen“, freitags „Montag“); Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweise; Doppelstunden zusammengefasst |
+| **Hausübungen** | offene Hausübungen nach Fälligkeit (heute/morgen fällig orange), danach erledigte ausgegraut mit ✓ |
+| **Tests** | Tests/Schularbeiten der nächsten sechs Wochen: Datum, Uhrzeit, Fach, Art, Stoff, Raum (in ≤ 3 Tagen violett) |
+| **Klassenbuch** | letzte 30 Tage: Abwesenheiten (offen = rot, entschuldigt), Verspätungen, Einträge mit Grund und Fach |
+| **Sammel** | alle vier Bereiche in einem Widget, Reiter *Stundenplan · HÜ · Tests · Klassenbuch* zum Umschalten |
+| **Übersicht** | das Wichtigste auf einen Blick: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbuch-Eintrag |
+
+- Entfall rot (durchgestrichen), Vertretung/Raumänderung orange, Prüfung/Test violett, laufende Stunde
+  hervorgehoben, Vergangenes ausgegraut
 - Hell/Dunkel automatisch; ab Android 12 Farben passend zum Hintergrundbild
-- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Einstellungen,
-  Tippen auf eine Stunde = Untis-Mobile-App öffnen (sonst WebUntis im Browser)
+- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Reiter),
+  Tippen auf einen Eintrag = Untis-Mobile-App öffnen (sonst WebUntis im Browser)
+- Fehler eines Bereichs (z. B. „Hausübungen: Keine Berechtigung …“) stehen im Widget, die anderen
+  Bereiche laufen weiter; Anmeldefehler eines Zugangs stehen in der roten Zeile unten
 - Android 8.0 oder neuer
+
+## Mehrere Zugänge und Kinder
+
+- In der App beliebig viele **Zugänge** anlegen (Schule suchen, Benutzername, Passwort). Ein
+  Schülerkonto liefert ein Kind, ein **Eltern-Konto alle verknüpften Kinder**. „Verbindung testen“
+  zeigt die gefundenen Kinder und welche Bereiche die Schule freigibt.
+- Unter „Kinder“ lässt sich je Kind ein Anzeigename und der Geburtstag eintragen.
+- Jedes Widget hat seine eigene **Kindwahl** (beim Hinzufügen, später über das Zahnrad oder
+  „Widget anpassen“): ein bestimmtes Kind oder **„Alle“**.
+  - „Alle“: im Kopf stehen Name und Position („Mia Muster 2/2“) mit **◀ ▶** – antippen oder auf
+    den Namen tippen wechselt das Kind. (Wischen ist bei Android-Widgets nicht zuverlässig
+    möglich, daher Pfeile.)
+  - Übersicht mit „Alle zusammen“: alle Kinder in einer Liste, jeweils mit Vornamen.
+- Mehrere Widgets gleichzeitig sind möglich, z. B. ein Stundenplan pro Kind.
+
+## Design „Jahreszeiten & Feste“
+
+In der App unter *Design* wählbar (Standard: aus). Dann bekommt das Widget je nach Jahreszeit
+einen getönten Hintergrund, ein Schmuckbild rechts oben und eine Akzentfarbe für Reiter und
+Trennlinie; an Festen und Geburtstagen zusätzlich einen Gruß unter dem Kopf.
+
+- Jahreszeiten (meteorologisch) immer; Feste einzeln wählbar: Weihnachten (Advent bis 6. Januar),
+  Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend), Ramadan, Zuckerfest.
+- Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
+  Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
+- Geburtstage: Gruß für das gerade angezeigte Kind („Alles Gute zum 11. Geburtstag, Mia!“ – mit
+  Jahr inklusive Alter); bei der Übersicht für alle gewählten Kinder.
+- Textfarben bleiben die des Grunddesigns (Lesbarkeit).
 
 ## Installation
 
@@ -20,10 +59,13 @@ Freitagnachmittag „Montag“).
    (Liegt bereits eine fertige APK bei, diesen Schritt überspringen.)
 2. Die APK aufs Handy kopieren und öffnen. Android fragt einmalig,
    ob die App (z. B. „Dateien“ oder der Browser) Apps installieren darf → erlauben.
-3. App „Stundenplan“ öffnen, Schule suchen und antippen, Benutzername und
-   Passwort eintragen, „Verbindung testen“, „Speichern“.
-4. Startbildschirm: lange auf eine freie Stelle tippen → Widgets → „Stundenplan“
-   auf den Startbildschirm ziehen. Größe ist frei veränderbar (Standard 4×3).
+3. App „Stundenplan“ öffnen → „Zugang hinzufügen“: Schule suchen und antippen, Benutzername und
+   Passwort eintragen, „Verbindung testen“, „Speichern“. Für weitere Konten wiederholen.
+4. Startbildschirm: lange auf eine freie Stelle tippen → Widgets → „Stundenplan“ → gewünschtes
+   Widget auf den Startbildschirm ziehen, Kind wählen, „Fertig“. Die Größe ist frei veränderbar.
+
+Ein Update von Version 1 übernimmt den bisherigen Zugang automatisch; bereits platzierte
+Stundenplan-Widgets laufen weiter (Kindwahl „Alle“).
 
 Updates lassen sich nur drüberinstallieren, wenn sie mit demselben Schlüssel signiert sind.
 Eigenen Schlüssel einrichten: `keystore.properties.example` nach `keystore.properties`
@@ -32,11 +74,14 @@ kopieren und ausfüllen (beides wird von git ignoriert). Ohne diese Datei signie
 
 ## Aktualisierung & Akku
 
-- Daten werden per JobScheduler (Android-Bordmittel, keine Zusatzbibliotheken) alle 30 Minuten (einstellbar 15 min – 4 h) geladen,
-  nur bei bestehender Netzverbindung. Abgerufen wird heute + 13 Tage, die Anzeige
+- Daten werden per JobScheduler (Android-Bordmittel, keine Zusatzbibliotheken) alle 30 Minuten
+  (einstellbar 15 min – 4 h) geladen, nur bei bestehender Netzverbindung. Die Zugänge werden
+  nacheinander abgerufen, je Zugang **eine** Sitzung (WebUntis erlaubt pro Konto nur eine).
+- Abgerufen werden Stundenplan heute + 13 Tage, Hausübungen −7 … +28 Tage, Tests bis +6 Wochen,
+  Klassenbuch der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Die Anzeige
   wechselt danach ohne erneuten Netzabruf.
-- Zum nächsten Stundenbeginn/-ende wird das Widget neu gezeichnet (ungenauer Alarm,
-  weckt das Gerät nicht).
+- Zum nächsten Stundenbeginn/-ende, um Mitternacht und (bei Chanukka) um 16 Uhr wird neu
+  gezeichnet (ungenauer Alarm, weckt das Gerät nicht).
 - Manche Hersteller (Xiaomi, Huawei, Samsung mit „Energiesparen“) beenden
   Hintergrundarbeit aggressiv. Wenn das Widget veraltet: in den Akku-Einstellungen
   der App „Nicht optimieren“/„Keine Einschränkungen“ wählen.
@@ -48,25 +93,43 @@ Mit Android Studio (Meerkat 2024.3 oder neuer) den Ordner `android/` öffnen und
 (Android-SDK mit Plattform 35 nötig):
 
 ```bash
-./gradlew assembleRelease
+./gradlew assembleRelease -PversionName=2.0.0 -PversionCode=42   # ohne -P: 2.0.0-dev / 2
 ```
 
-Die APK liegt danach in `app/build/outputs/apk/release/`. Unit-Tests: `./gradlew test`.
+Die APK liegt danach in `app/build/outputs/apk/release/`.
+
+Unit-Tests: `./gradlew test`. Mit laufendem Mock-Server (`python3 ../tools/mock_untis.py 8765`)
+zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
+`./gradlew test -Duntis.mock=http://127.0.0.1:8765`.
 
 ## Technisches
 
-- Schnittstelle: WebUntis-JSON-RPC (`/WebUntis/jsonrpc.do`), Anmelden → Stundenplan +
-  Zeitraster → Abmelden. Schulsuche über `schoolsearch.webuntis.com`.
-- Passwort: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert.
-- Bei „Benutzername oder Passwort falsch“ keine weiteren automatischen Anmeldeversuche
-  (Schutz vor Kontosperre) – erst nach Änderung der Einstellungen oder manuellem Aktualisieren.
+- Datenkern in `app/src/main/java/de/stundenplanwidget/app/core/` – ohne Android-Abhängigkeiten
+  (nur `java.*` und `org.json`), Port der Referenz `linux/untis.py` bzw. `linux/feste.py`:
+  `Session.kt` (Abruf), `Parse.kt`, `Rules.kt` (Tag, Doppelstunden, Listen, Übersicht),
+  `Feste.kt` (Design), `Present.kt` (Widget-Inhalte), `CacheJson.kt`. Die Tests in
+  `app/src/test/` laufen auf der normalen JVM.
+- Schnittstellen: WebUntis-JSON-RPC (`/WebUntis/jsonrpc.do`: Anmeldung, Stundenplan, Zeitraster,
+  Klassenbucheinträge), REST (`/WebUntis/api/rest/view/v1/…` mit Bearer-Token und Tenant-Id:
+  Kinder, Hausübungen, Tests, Mitteilungen) und ältere Endpunkte (`/WebUntis/api/…`) als Rückfall.
+  Schulsuche über `schoolsearch.webuntis.com`.
+- Zwischenspeicher je Zugang in `state-<id>.json` (App-Daten); Widget-Einstellungen
+  (Kind, Position, Reiter) je Widget in den SharedPreferences.
+- Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert.
+- Bei „Benutzername oder Passwort falsch“ bzw. „Schule nicht gefunden“ keine weiteren
+  automatischen Anmeldeversuche (Schutz vor Kontosperre) – erst nach Änderung des Zugangs oder
+  manuellem Aktualisieren.
 - Keine Werbung, kein Tracking, keine weiteren Server außer WebUntis.
 
 ## Einschränkungen
 
 - Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ …) werden nicht
   unterstützt – es braucht ein WebUntis-Passwort.
-- Einige Schulen sperren den API-Zugriff für Schülerkonten („Keine Berechtigung“);
-  dann ggf. die Klasse in den Einstellungen eintragen.
-- Eltern-Konten: Klasse eintragen (der persönliche Plan des Kindes ist über diese
-  Schnittstelle nicht direkt abrufbar).
+- Was ein Konto sieht, legt die Schule fest. Gesperrte Bereiche erscheinen im Widget als
+  „Keine Berechtigung …“. Ist der Schülerplan gesperrt, kann beim Zugang eine Klasse eingetragen
+  werden (dann wird der Klassenplan gezeigt).
+- Einige Antwortfelder (Kinderliste, Hausübungen für Eltern, Klassenbucheinträge) sind aus
+  Open-Source-Clients erschlossen und nicht an jeder Schule geprüft.
+- Kindwechsel per Wischen ist mit Android-Widgets nicht zuverlässig möglich – dafür gibt es ◀ ▶.
+- Ab Android 12 folgen Akzentfarben des Designs dem Hell/Dunkel-Wechsel sofort, auf älteren
+  Geräten erst beim nächsten Neuzeichnen (spätestens zur nächsten Stunde bzw. um Mitternacht).

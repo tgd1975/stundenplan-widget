@@ -13,13 +13,16 @@ import android.os.PersistableBundle
 import java.time.LocalDateTime
 import java.time.ZoneId
 
-/** Lädt den Stundenplan im Hintergrund (JobScheduler) und zeichnet danach alle Widgets neu. */
+/**
+ * Lädt die Daten aller Zugänge im Hintergrund (JobScheduler) – seriell, eine Sitzung pro Zugang –
+ * und zeichnet danach alle Widgets neu.
+ */
 class UpdateJobService : JobService() {
     override fun onStartJob(params: JobParameters): Boolean {
-        val force = params.extras.getBoolean(EXTRA_FORCE, false)
+        val mode = params.extras.getInt(EXTRA_MODE, MODE_PERIODIC)
         Thread {
             try {
-                run(applicationContext, force)
+                run(applicationContext, mode)
             } finally {
                 jobFinished(params, false)
             }
@@ -30,15 +33,28 @@ class UpdateJobService : JobService() {
     override fun onStopJob(params: JobParameters) = true   // abgebrochen → später erneut versuchen
 
     companion object {
-        const val EXTRA_FORCE = "force"
+        const val EXTRA_MODE = "mode"
+        const val MODE_PERIODIC = 0   // regelmäßig: alles, was älter als 5 min ist
+        const val MODE_STALE = 1      // bei Bedarf: alles, was älter als 10 min ist (oder noch nie geladen)
+        const val MODE_FORCE = 2      // manuell: alle Zugänge, auch nach falschem Passwort
 
-        fun run(ctx: Context, force: Boolean) {
-            val cfg = Settings.load(ctx)
-            if (cfg.isComplete) {
-                val state = Repository.load(ctx, cfg)
-                if (force || !state.credentialsRejected) Repository.refresh(ctx)
+        private val runLock = Any()
+
+        fun minAge(mode: Int) = if (mode == MODE_STALE) 10 * 60_000L else 5 * 60_000L
+
+        fun run(ctx: Context, mode: Int) = synchronized(runLock) {
+            try {
+                val cfg = Settings.load(ctx)
+                for (acc in cfg.complete) {
+                    val data = Repository.load(ctx, acc)
+                    if (!Repository.due(data, minAge(mode), mode == MODE_FORCE)) continue
+                    Repository.refresh(ctx, acc)
+                    WidgetRenderer.renderAll(ctx)
+                }
+            } finally {
+                Repository.setLoading(ctx, false)
+                WidgetRenderer.renderAll(ctx)
             }
-            WidgetRenderer.renderAll(ctx)
         }
     }
 }
@@ -66,12 +82,16 @@ object Scheduler {
         )
     }
 
-    /** Sofortiger Abruf, z. B. nach Tippen auf das Widget oder nach dem Speichern. */
+    /** Sofortiger Abruf: force = manuell (alle Zugänge), sonst nur veraltete. */
     fun refreshNow(ctx: Context, force: Boolean) {
         if (!Settings.load(ctx).isComplete) return
+        val scheduler = js(ctx) ?: return
+        var mode = if (force) UpdateJobService.MODE_FORCE else UpdateJobService.MODE_STALE
+        // einen wartenden manuellen Abruf nicht abschwächen
+        scheduler.getPendingJob(JOB_NOW)?.extras?.getInt(UpdateJobService.EXTRA_MODE, mode)?.let { mode = maxOf(mode, it) }
         Repository.setLoading(ctx, true)
-        val extras = PersistableBundle().apply { putBoolean(UpdateJobService.EXTRA_FORCE, force) }
-        js(ctx)?.schedule(
+        val extras = PersistableBundle().apply { putInt(UpdateJobService.EXTRA_MODE, mode) }
+        scheduler.schedule(
             JobInfo.Builder(JOB_NOW, service(ctx))
                 .setOverrideDeadline(0)
                 .setExtras(extras)
@@ -79,7 +99,15 @@ object Scheduler {
         )
     }
 
-    /** Weckt das Widget zum nächsten Stundenwechsel (ohne Netzabruf, nur Neuzeichnen). */
+    /** Lädt nur, wenn ein Zugang veraltet ist (z. B. beim Hinzufügen eines Widgets, nach dem Neustart). */
+    fun refreshIfStale(ctx: Context) {
+        val cfg = Settings.load(ctx)
+        if (Repository.isLoading(ctx)) return
+        val stale = cfg.complete.any { Repository.due(Repository.load(ctx, it), UpdateJobService.minAge(UpdateJobService.MODE_STALE)) }
+        if (stale) refreshNow(ctx, false)
+    }
+
+    /** Weckt die Widgets zum nächsten Stundenwechsel bzw. Tageswechsel (ohne Netzabruf, nur Neuzeichnen). */
     fun scheduleTick(ctx: Context, atMillis: Long) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
         am.set(AlarmManager.RTC, atMillis, tickIntent(ctx))
@@ -94,7 +122,7 @@ object Scheduler {
     private fun tickIntent(ctx: Context): PendingIntent =
         PendingIntent.getBroadcast(
             ctx, 1,
-            Intent(ctx, TimetableWidget::class.java).setAction(TimetableWidget.ACTION_TICK),
+            Intent(ctx, TimetableWidget::class.java).setAction(BaseWidget.ACTION_TICK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 

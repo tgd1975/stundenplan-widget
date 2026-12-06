@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Gemeinsames Layout aller sechs Widgets (RemoteViews: nur erlaubte View-Klassen). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
@@ -40,6 +41,16 @@
             android:textColor="@color/muted"
             android:textSize="13sp" />
 
+        <!-- Schmuckbild des Designs „Jahreszeiten & Feste“ -->
+        <ImageView
+            android:id="@+id/decor"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="2dp"
+            android:importantForAccessibility="no"
+            android:scaleType="fitCenter"
+            android:visibility="gone" />
+
         <ImageView
             android:id="@+id/refresh"
             android:layout_width="32dp"
@@ -52,12 +63,114 @@
             android:id="@+id/settings"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:contentDescription="Einstellungen"
+            android:contentDescription="Widget einrichten"
             android:padding="6dp"
             android:src="@drawable/ic_settings" />
     </LinearLayout>
 
+    <!-- Kind: ◀ Name 1/2 ▶ -->
+    <LinearLayout
+        android:id="@+id/kid_row"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="28dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/kid_prev"
+            android:layout_width="36dp"
+            android:layout_height="28dp"
+            android:contentDescription="Voriges Kind"
+            android:gravity="center"
+            android:text="◀"
+            android:textColor="@color/accent"
+            android:textSize="14sp" />
+
+        <LinearLayout
+            android:id="@+id/kid_mid"
+            android:layout_width="0dp"
+            android:layout_height="28dp"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/kid_name"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:textColor="@color/fg"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/kid_pos"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="6dp"
+                android:singleLine="true"
+                android:textColor="@color/muted"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/kid_next"
+            android:layout_width="36dp"
+            android:layout_height="28dp"
+            android:contentDescription="Nächstes Kind"
+            android:gravity="center"
+            android:text="▶"
+            android:textColor="@color/accent"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- Gruß des Designs (Akzentfarbe) -->
+    <TextView
+        android:id="@+id/greeting"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:ellipsize="end"
+        android:paddingEnd="4dp"
+        android:singleLine="true"
+        android:textColor="@color/accent"
+        android:textSize="13sp"
+        android:visibility="gone" />
+
+    <!-- Reiter des Sammel-Widgets -->
+    <LinearLayout
+        android:id="@+id/tabs"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tab_timetable"
+            style="@style/WidgetTab"
+            android:text="Stundenplan" />
+
+        <TextView
+            android:id="@+id/tab_homework"
+            style="@style/WidgetTab"
+            android:text="HÜ" />
+
+        <TextView
+            android:id="@+id/tab_exams"
+            style="@style/WidgetTab"
+            android:text="Tests" />
+
+        <TextView
+            android:id="@+id/tab_classreg"
+            style="@style/WidgetTab"
+            android:text="Klassenbuch" />
+    </LinearLayout>
+
     <ImageView
+        android:id="@+id/divider"
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="4dp"

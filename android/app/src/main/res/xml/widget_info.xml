@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
-    android:configure="de.stundenplanwidget.app.SettingsActivity"
+    android:configure="de.stundenplanwidget.app.WidgetConfigActivity"
     android:description="@string/widget_desc"
     android:initialLayout="@layout/widget"
     android:minWidth="250dp"
@@ -13,4 +13,4 @@
     android:targetCellHeight="3"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"
-    android:widgetFeatures="reconfigurable|configuration_optional" />
+    android:widgetFeatures="reconfigurable" />

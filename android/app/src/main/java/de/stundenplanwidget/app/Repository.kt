@@ -1,107 +1,102 @@
 package de.stundenplanwidget.app
 
 import android.content.Context
-import org.json.JSONArray
+import de.stundenplanwidget.app.core.AccountData
+import de.stundenplanwidget.app.core.AccountView
+import de.stundenplanwidget.app.core.CacheJson
+import de.stundenplanwidget.app.core.Untis
+import de.stundenplanwidget.app.core.UntisException
 import org.json.JSONObject
 import java.io.File
-import java.time.LocalDate
+import java.time.Instant
+import java.time.ZoneId
 
-data class State(
-    val key: String = "",
-    val lessons: List<Lesson> = emptyList(),
-    val fetchedAt: Long = 0,
-    val error: String? = null,
-    val errorCode: Int = 0,
-    val loadingSince: Long = 0,
-) {
-    val isLoading get() = loadingSince > 0 && System.currentTimeMillis() - loadingSince < 120_000
-    /** Bei falschen Zugangsdaten nicht automatisch weiter anmelden (Kontosperre vermeiden). */
-    val credentialsRejected get() = errorCode == -8504 || errorCode == -8500
-}
-
+/** Zwischenspeicher pro Zugang (filesDir/state-<id>.json) und Abruf. */
 object Repository {
     private val lock = Any()
-    private fun file(ctx: Context) = File(ctx.filesDir, "state.json")
+    private const val LOADING_TIMEOUT = 180_000L
 
-    fun load(ctx: Context, cfg: Config = Settings.load(ctx)): State = synchronized(lock) {
+    /** Zuletzt gelesene Daten je Datei – die Widgets lesen oft, geschrieben wird selten. */
+    private class Memo(val modified: Long, val length: Long, val key: String, val data: AccountData)
+    private val memo = HashMap<String, Memo>()
+
+    private fun file(ctx: Context, id: String) = File(ctx.filesDir, "state-$id.json")
+
+    fun load(ctx: Context, acc: Account): AccountData = synchronized(lock) {
+        val f = file(ctx, acc.id)
+        if (!f.exists()) return AccountData()
+        memo[f.path]?.let { m ->
+            if (m.modified == f.lastModified() && m.length == f.length()) return if (m.key == acc.cacheKey) m.data else AccountData()
+        }
         try {
-            val f = file(ctx)
-            if (!f.exists()) return State(cfg.cacheKey)
             val o = JSONObject(f.readText())
-            if (o.optString("key") != cfg.cacheKey) return State(cfg.cacheKey)
-            val arr = o.optJSONArray("lessons") ?: JSONArray()
-            State(
-                key = cfg.cacheKey,
-                lessons = (0 until arr.length()).map { Lesson.fromJson(arr.getJSONObject(it)) },
-                fetchedAt = o.optLong("fetchedAt"),
-                error = if (o.isNull("error")) null else o.optString("error"),
-                errorCode = o.optInt("errorCode"),
-                loadingSince = o.optLong("loadingSince"),
-            )
+            val key = (o.opt("key") as? String).orEmpty()
+            val data = CacheJson.fromJson(o.optJSONObject("data") ?: JSONObject())
+            memo[f.path] = Memo(f.lastModified(), f.length(), key, data)
+            if (key == acc.cacheKey) data else AccountData()
         } catch (_: Exception) {
-            State(cfg.cacheKey)
+            AccountData()
         }
     }
 
-    fun save(ctx: Context, s: State) = synchronized(lock) {
-        val o = JSONObject()
-            .put("key", s.key)
-            .put("lessons", JSONArray().apply { s.lessons.forEach { put(it.toJson()) } })
-            .put("fetchedAt", s.fetchedAt)
-            .put("error", s.error ?: JSONObject.NULL)
-            .put("errorCode", s.errorCode)
-            .put("loadingSince", s.loadingSince)
-        val tmp = File(ctx.filesDir, "state.json.tmp")
-        tmp.writeText(o.toString())
-        tmp.renameTo(file(ctx))
+    fun save(ctx: Context, acc: Account, data: AccountData) = synchronized(lock) {
+        val f = file(ctx, acc.id)
+        val tmp = File(ctx.filesDir, "state-${acc.id}.json.tmp")
+        tmp.writeText(JSONObject().put("key", acc.cacheKey).put("data", CacheJson.toJson(data)).toString())
+        if (!tmp.renameTo(f)) { f.delete(); tmp.renameTo(f) }
+        memo[f.path] = Memo(f.lastModified(), f.length(), acc.cacheKey, data)
     }
 
-    fun setLoading(ctx: Context, loading: Boolean) = synchronized(lock) {
-        save(ctx, load(ctx).copy(loadingSince = if (loading) System.currentTimeMillis() else 0))
+    fun delete(ctx: Context, id: String) = synchronized(lock) {
+        val f = file(ctx, id)
+        memo.remove(f.path)
+        f.delete()
     }
 
-    fun clear(ctx: Context) = synchronized(lock) { file(ctx).delete() }
+    /** Alle vollständigen Zugänge mit ihren Daten (für die Widgets). */
+    fun views(ctx: Context, cfg: Config): List<AccountView> = cfg.complete.map { AccountView(it.id, it.user, load(ctx, it)) }
 
-    /** Netzwerkabruf (blockierend, nicht im UI-Thread aufrufen). */
-    fun fetch(cfg: Config, today: LocalDate = LocalDate.now()): List<Lesson> {
-        val client = UntisClient(cfg.server, cfg.school)
-        client.login(cfg.user, cfg.password)
-        try {
-            var id = client.personId
-            var type = client.personType
-            if (cfg.className.isNotBlank()) {
-                id = client.findClassId(cfg.className)
-                type = 1
-            }
-            val list = try {
-                client.upcoming(id, type, today)
-            } catch (e: UntisException) {
-                if (type != 1 && (e.code == -8509 || type != 5))
-                    throw UntisException(e.code, e.message + " (Kontotyp $type: Bei Eltern-Konten bitte eine Klasse eintragen.)")
-                throw e
-            }
-            val grid = try { client.timegrid() } catch (_: Exception) { emptyList() }
-            return Timetable.applyTimegrid(list, grid)
-        } finally {
-            client.logout()
-        }
+    // ------------------------------------------------------------------ Laden-Anzeige
+
+    private fun runtime(ctx: Context) = ctx.getSharedPreferences("runtime", Context.MODE_PRIVATE)
+
+    fun setLoading(ctx: Context, loading: Boolean) {
+        runtime(ctx).edit().putLong("loadingSince", if (loading) System.currentTimeMillis() else 0).commit()
     }
 
-    /** Abruf + Speichern; liefert den neuen Zustand. */
-    fun refresh(ctx: Context): State {
-        val cfg = Settings.load(ctx)
-        if (!cfg.isComplete) return State(cfg.cacheKey)
-        val old = load(ctx, cfg)
+    fun isLoading(ctx: Context): Boolean {
+        val since = runtime(ctx).getLong("loadingSince", 0)
+        return since > 0 && System.currentTimeMillis() - since < LOADING_TIMEOUT
+    }
+
+    // ------------------------------------------------------------------ Abruf
+
+    /**
+     * Muss der Zugang neu geladen werden? Bei falschen Zugangsdaten (-8504/-8500) nie automatisch
+     * (Kontosperre vermeiden) – nur bei force (manuelles Aktualisieren).
+     */
+    fun due(data: AccountData, minAgeMillis: Long, force: Boolean = false, now: Long = System.currentTimeMillis()): Boolean {
+        if (force) return true
+        if (data.credentialsRejected) return false
+        if (data.fetchedAt <= 0) return true
+        val zone = ZoneId.systemDefault()
+        val otherDay = Instant.ofEpochMilli(data.fetchedAt).atZone(zone).toLocalDate() != Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
+        return now - data.fetchedAt >= minAgeMillis || otherDay
+    }
+
+    /** Netzabruf eines Zugangs (blockierend, nicht im UI-Thread) + Speichern. Fehler behalten die alten Daten. */
+    fun refresh(ctx: Context, acc: Account): AccountData {
+        val old = load(ctx, acc)
         val new = try {
-            val lessons = fetch(cfg)
-            State(cfg.cacheKey, lessons, System.currentTimeMillis(), null, 0, 0)
+            Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.password(acc), acc.className)
         } catch (e: UntisException) {
-            old.copy(error = e.message, errorCode = e.code, loadingSince = 0)
+            old.copy(error = e.message.orEmpty(), errorCode = e.code)
         } catch (e: Exception) {
-            old.copy(error = e.message ?: e.javaClass.simpleName, errorCode = 0, loadingSince = 0)
+            old.copy(error = "${e.javaClass.simpleName}: ${e.message.orEmpty()}", errorCode = 0)
         }
-        // Wurden die Einstellungen währenddessen geändert, Ergebnis verwerfen.
-        if (Settings.load(ctx).cacheKey == cfg.cacheKey) save(ctx, new)
+        // Wurde der Zugang währenddessen geändert oder entfernt, Ergebnis verwerfen.
+        val current = Settings.load(ctx).account(acc.id)
+        if (current != null && current.cacheKey == acc.cacheKey && current.passwordEnc == acc.passwordEnc) save(ctx, acc, new)
         return new
     }
 }

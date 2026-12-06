@@ -23,84 +23,53 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Zeigt den heutigen Schultag aus WebUntis – nach der letzten Stunde den nächsten. Nach dem Speichern das Widget auf dem Startbildschirm hinzufügen (lange auf den Hintergrund tippen → Widgets)."
+            android:text="Widgets für Stundenplan, Hausübungen, Tests, Klassenbuch, alles zusammen (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten. Zuerst einen WebUntis-Zugang hinzufügen, dann auf dem Startbildschirm lange auf eine freie Stelle tippen → Widgets."
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
-        <TextView style="@style/Section" android:text="Schule suchen" />
+        <TextView style="@style/Section" android:text="Zugänge" />
 
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <EditText
-                android:id="@+id/search"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:hint="Name oder Ort der Schule"
-                android:imeOptions="actionSearch"
-                android:inputType="text"
-                android:singleLine="true" />
-
-            <Button
-                android:id="@+id/search_btn"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Suchen" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/results"
+            android:id="@+id/accounts"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical" />
 
-        <TextView style="@style/Section" android:text="Zugangsdaten" />
-
-        <TextView style="@style/Label" android:text="Server (z. B. nessa.webuntis.com – oder die komplette WebUntis-Adresse einfügen)" />
-        <EditText
-            android:id="@+id/server"
+        <TextView
+            android:id="@+id/no_accounts"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="textUri"
-            android:singleLine="true" />
+            android:paddingTop="8dp"
+            android:paddingBottom="8dp"
+            android:text="Noch kein Zugang eingerichtet."
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
 
-        <TextView style="@style/Label" android:text="Schulname (Login-Name der Schule)" />
-        <EditText
-            android:id="@+id/school"
+        <Button
+            android:id="@+id/add_account"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Zugang hinzufügen" />
+
+        <LinearLayout
+            android:id="@+id/kids_box"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:inputType="text"
-            android:singleLine="true" />
+            android:orientation="vertical">
 
-        <TextView style="@style/Label" android:text="Benutzername" />
-        <EditText
-            android:id="@+id/user"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:autofillHints="username"
-            android:inputType="text"
-            android:singleLine="true" />
+            <TextView style="@style/Section" android:text="Kinder" />
 
-        <TextView style="@style/Label" android:text="Passwort" />
-        <EditText
-            android:id="@+id/password"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:autofillHints="password"
-            android:inputType="textPassword"
-            android:singleLine="true" />
+            <TextView
+                style="@style/Label"
+                android:layout_marginTop="2dp"
+                android:text="Antippen, um Anzeigenamen und Geburtstag zu ändern." />
 
-        <TextView style="@style/Label" android:text="Klasse (optional – leer = eigener Stundenplan; für Eltern-Konten z. B. 8b)" />
-        <EditText
-            android:id="@+id/klasse"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="text"
-            android:singleLine="true" />
+            <LinearLayout
+                android:id="@+id/kids"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+        </LinearLayout>
 
         <TextView style="@style/Section" android:text="Anzeige" />
 
@@ -123,6 +92,60 @@
             android:layout_height="wrap_content"
             android:text="Lehrkraft anzeigen" />
 
+        <TextView style="@style/Section" android:text="Design" />
+
+        <RadioGroup
+            android:id="@+id/theme_group"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <RadioButton
+                android:id="@+id/theme_standard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Standard" />
+
+            <RadioButton
+                android:id="@+id/theme_seasonal"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Jahreszeiten &amp; Feste (Farben, Schmuckbild, Gruß)" />
+        </RadioGroup>
+
+        <LinearLayout
+            android:id="@+id/festivals_box"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                style="@style/Label"
+                android:text="Feste (Jahreszeiten und Geburtstage der Kinder immer)" />
+
+            <LinearLayout
+                android:id="@+id/festivals"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <LinearLayout
+                android:id="@+id/offset_box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <TextView
+                    style="@style/Label"
+                    android:text="Ramadan/Zuckerfest verschieben (berechnet; die Mondsichtung kann 1–2 Tage abweichen)" />
+
+                <Spinner
+                    android:id="@+id/islamic_offset"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+            </LinearLayout>
+        </LinearLayout>
+
         <TextView
             android:id="@+id/status"
             android:layout_width="match_parent"
@@ -131,32 +154,20 @@
             android:textSize="14sp"
             android:visibility="gone" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
+        <Button
+            android:id="@+id/refresh_now"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:gravity="end"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/test"
-                style="?android:attr/borderlessButtonStyle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Verbindung testen" />
-
-            <Button
-                android:id="@+id/save"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Speichern" />
-        </LinearLayout>
+            android:layout_gravity="end"
+            android:layout_marginTop="8dp"
+            android:text="Jetzt aktualisieren" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Die Zugangsdaten bleiben auf diesem Gerät; das Passwort wird mit einem Schlüssel aus dem Android-Keystore verschlüsselt."
+            android:text="Je Widget lässt sich ein Kind wählen oder „Alle“ (mit ◀ ▶ wechseln): beim Hinzufügen oder über das Zahnrad im Widget. Die Zugangsdaten bleiben auf diesem Gerät; Passwörter werden mit einem Schlüssel aus dem Android-Keystore verschlüsselt."
             android:textColor="@color/muted"
             android:textSize="12sp" />
     </LinearLayout>

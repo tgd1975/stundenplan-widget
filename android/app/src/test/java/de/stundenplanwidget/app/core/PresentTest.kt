@@ -1,0 +1,102 @@
+package de.stundenplanwidget.app.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDateTime
+
+/** Widget-Inhalte: Kinderwahl, Wechsel, Reiter, Fehler, Design – ohne Android. */
+class PresentTest {
+    private val now = LocalDateTime.of(2026, 11, 30, 7, 0)
+    private val max = ChildData(Child(1234, "Max Muster", 71, "8b"), lessons = RulesTest.lessons,
+        homework = listOf(Homework(1, "Englisch", 20261201, text = "Vokabeln"), Homework(2, "Deutsch", 20261203, completed = true)),
+        exams = listOf(Exam(1, 20261202, 800, 930, "Mathematik", "Schularbeit", text = "Brüche", rooms = "101")),
+        classreg = listOf(ClassregItem("absence", 20261125, 800, 1310, title = "Krankheit", status = "offen", excused = false),
+            ClassregItem("entry", 20261127, title = "Hausübung vergessen", subject = "Deutsch")))
+    private val mia = ChildData(Child(1235, "Mia Muster", 52, "5a"), errors = mapOf("homework" to "Keine Berechtigung (von der Schule nicht freigegeben)."))
+    private val eltern = AccountView("a1", "eltern", AccountData(listOf(max, mia),
+        listOf(Message(31, "message", 20261129, subject = "Elternabend", unread = true)), fetchedAt = 1))
+
+    private fun screen(kind: WidgetKind, spec: WidgetSpec = WidgetSpec(), accounts: List<AccountView> = listOf(eltern),
+                       aliases: Map<String, String> = emptyMap(), look: Look = Look(), loading: Boolean = false) =
+        Present.screen(kind, accounts, aliases, Display(), spec, now, loading, look)
+
+    @Test fun switchingBetweenChildren() {
+        val a = screen(WidgetKind.TIMETABLE)
+        assertEquals("Heute", a.title); assertEquals("Max Muster", a.kidName); assertEquals("1/2", a.kidPos)
+        assertTrue(a.canSwitch); assertEquals(5, a.rows.size); assertEquals(RowType.LESSON, a.rows[0].type)
+        val b = screen(WidgetKind.TIMETABLE, WidgetSpec(index = 1))
+        assertEquals("Mia Muster", b.kidName); assertEquals("2/2", b.kidPos); assertTrue(b.rows.isEmpty())
+        assertEquals("Max Muster", screen(WidgetKind.TIMETABLE, WidgetSpec(index = 2)).kidName)    // ringsum
+        assertEquals("Mia Muster", screen(WidgetKind.TIMETABLE, WidgetSpec(index = -1)).kidName)
+    }
+
+    @Test fun fixedChildHasNoArrows() {
+        val s = screen(WidgetKind.HOMEWORK, WidgetSpec("a1:1234"))
+        assertEquals("Max Muster", s.kidName); assertEquals("", s.kidPos); assertFalse(s.canSwitch)
+        assertEquals(listOf("Englisch", "✓ Deutsch"), s.rows.map { it.title })
+        assertEquals(Accent.ORANGE, s.rows[0].bar); assertEquals("morgen", s.rows[0].left); assertTrue(s.rows[1].faded)
+        assertEquals("Mia Muster", screen(WidgetKind.HOMEWORK, WidgetSpec("mia")).kidName)   // Namensanfang wie in Python
+    }
+
+    @Test fun singleChildHidesKidRow() {
+        val one = AccountView("a2", "max", AccountData(listOf(max), fetchedAt = 1))
+        val s = screen(WidgetKind.EXAMS, accounts = listOf(one))
+        assertEquals("", s.kidName); assertEquals("Tests", s.title)
+        assertEquals(Row(RowType.ITEM, "Mathematik", bar = Accent.PURPLE, left = "Mi 02.12.", leftAccent = Accent.PURPLE,
+            right = "08:00", detail = "Schularbeit · Brüche · 101", accountId = "a2"), s.rows.single())
+    }
+
+    @Test fun sectionErrorReplacesEmptyText() {
+        val s = screen(WidgetKind.HOMEWORK, WidgetSpec("a1:1235"))
+        assertTrue(s.rows.isEmpty()); assertTrue(s.emptyIsError)
+        assertEquals("⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).", s.empty)
+        assertEquals("Keine Tests in den nächsten Wochen.", screen(WidgetKind.EXAMS, WidgetSpec("a1:1235")).empty)
+    }
+
+    @Test fun combinedTabs() {
+        assertEquals("timetable", screen(WidgetKind.COMBINED).section)
+        val s = screen(WidgetKind.COMBINED, WidgetSpec(section = "classreg"))
+        assertEquals("classreg", s.section); assertEquals("Klassenbuch", s.title)
+        assertEquals(listOf("Hausübung vergessen", "Abwesend: Krankheit"), s.rows.map { it.title })
+        assertEquals(Accent.RED, s.rows[1].rightAccent); assertEquals("08:00–13:10", s.rows[1].detail)
+        assertEquals("timetable", screen(WidgetKind.COMBINED, WidgetSpec(section = "quatsch")).section)
+    }
+
+    @Test fun overviewAllTogether() {
+        val s = screen(WidgetKind.OVERVIEW)
+        assertEquals("Übersicht", s.title); assertEquals("Max, Mia", s.kidName); assertFalse(s.canSwitch)
+        assertEquals("✉ Elternabend", s.rows[0].title)
+        assertTrue(s.rows.any { it.left == "Max" && it.title.startsWith("✗") })
+        val renamed = screen(WidgetKind.OVERVIEW, aliases = mapOf("a1:1234" to "Maximilian"))
+        assertEquals("Maximilian, Mia", renamed.kidName)
+        val single = screen(WidgetKind.OVERVIEW, WidgetSpec("a1:1234"))
+        assertEquals("Max", single.kidName); assertTrue(single.rows.all { it.left.isEmpty() })
+    }
+
+    @Test fun errorsAndSetup() {
+        val setup = screen(WidgetKind.TIMETABLE, accounts = emptyList())
+        assertEquals(EmptyAction.SETUP, setup.action)
+        val broken = AccountView("b", "max", AccountData(error = "Benutzername oder Passwort falsch.", errorCode = -8504))
+        val s = screen(WidgetKind.TIMETABLE, accounts = listOf(eltern, broken))
+        assertEquals("⚠ max: Benutzername oder Passwort falsch.", s.error)
+        assertEquals("", screen(WidgetKind.TIMETABLE, accounts = listOf(eltern, broken), loading = true).error)
+        assertEquals("⚠ Benutzername oder Passwort falsch.", screen(WidgetKind.HOMEWORK, accounts = listOf(broken)).error)
+        val missing = screen(WidgetKind.EXAMS, WidgetSpec("a1:9999"))
+        assertEquals(EmptyAction.CONFIGURE, missing.action)
+        // Zugang des Kindes noch ohne Daten: nicht "nicht gefunden", sondern laden
+        val pending = screen(WidgetKind.EXAMS, WidgetSpec("b:1234"), accounts = listOf(eltern, broken))
+        assertEquals(EmptyAction.REFRESH, pending.action)
+    }
+
+    @Test fun themeFollowsDisplayedChild() {
+        val look = Look(ThemeSettings("saisonal", emptySet()), mapOf("a1:1235" to "30.11.2016"))
+        assertEquals("herbst", screen(WidgetKind.TIMETABLE, look = look).theme.key)                 // Max wird gezeigt
+        val mias = screen(WidgetKind.TIMETABLE, WidgetSpec(index = 1), look = look).theme
+        assertEquals("geburtstag" to "Alles Gute zum 10. Geburtstag, Mia!", mias.key to mias.greeting)
+        assertEquals("geburtstag", screen(WidgetKind.OVERVIEW, look = look).theme.key)               // alle Kinder
+        assertEquals("herbst", screen(WidgetKind.OVERVIEW, WidgetSpec("a1:1234"), look = look).theme.key)
+        assertEquals("standard", screen(WidgetKind.OVERVIEW).theme.key)
+    }
+}

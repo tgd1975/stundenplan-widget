@@ -1,0 +1,243 @@
+package de.stundenplanwidget.app.core
+
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.temporal.ChronoUnit
+
+/*
+ * Design „Jahreszeiten & Feste“ – Port von linux/feste.py (Referenz, siehe docs/DESIGN.md).
+ *
+ * Kalender:
+ * - Chanukka: 25. Kislew im jüdischen Kalender, acht Tage (Dershowitz/Reingold, "Calendrical Calculations").
+ * - Ramadan/Zuckerfest: arithmetischer islamischer Kalender; der tatsächliche Beginn hängt von der
+ *   Mondsichtung ab und kann um 1–2 Tage abweichen → einstellbare Verschiebung (islamicOffset).
+ */
+
+/** Farben eines Designs als "RRGGBB". Textfarben bleiben die des Grunddesigns (Lesbarkeit). */
+data class Palette(val bg: String, val accent: String) {
+    val accentArgb: Int get() = (0xFF000000L or accent.toLong(16)).toInt()
+    val bgArgb: Int get() = (0xFF000000L or bg.toLong(16)).toInt()
+}
+
+data class ThemeState(
+    val key: String,              // Schlüssel aus Feste.PALETTES
+    val ornament: String = "",    // Bildname ohne Endung (assets/decor/<ornament>.png), "" = keins
+    val greeting: String = "",    // Zeile unter dem Kopf, "" = keine
+    val candles: Int = 0,         // Chanukka: Zahl der Lichter (1–8)
+) {
+    val isStandard: Boolean get() = key == "standard"
+    fun palette(dark: Boolean): Palette = Feste.PALETTES.getValue(key).let { if (dark) it.first else it.second }
+}
+
+data class ThemeSettings(
+    val theme: String = "standard",          // "standard" oder "saisonal"
+    val festivals: Set<String> = emptySet(), // Auswahl aus Feste.FESTIVALS
+    val islamicOffset: Int = 0,              // −2 … +2 Tage
+)
+
+object Feste {
+    val FESTIVALS = listOf("weihnachten", "chanukka", "ramadan", "zuckerfest")
+    val FESTIVAL_NAMES = mapOf(
+        "weihnachten" to "Weihnachten (Advent bis 6. Januar)", "chanukka" to "Chanukka",
+        "ramadan" to "Ramadan", "zuckerfest" to "Zuckerfest (Eid al-Fitr)",
+    )
+
+    /** Alle Schmuckbilder (assets/decor/<name>.png bzw. res/drawable-nodpi/<name>.png). */
+    val ORNAMENTS = listOf("winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag") +
+        (1..8).map { "chanukka$it" }
+
+    /** Farben je Design: (dunkel, hell). */
+    val PALETTES: Map<String, Pair<Palette, Palette>> = linkedMapOf(
+        "standard" to (Palette("20242E", "5CA0FF") to Palette("FCFCFE", "1A73E8")),
+        "winter" to (Palette("1C2433", "8EC5FF") to Palette("F3F7FC", "2B6CB0")),
+        "fruehling" to (Palette("1D2A22", "7FD49B") to Palette("F4FAF3", "2F8F4E")),
+        "sommer" to (Palette("2A2619", "FFD166") to Palette("FFFAEC", "B7791F")),
+        "herbst" to (Palette("2B211A", "F4A261") to Palette("FCF6EF", "C05621")),
+        "weihnachten" to (Palette("2A1B1F", "E9C46A") to Palette("FBF6EC", "B22234")),
+        "chanukka" to (Palette("172036", "A8CCFF") to Palette("F2F5FC", "1F4E9C")),
+        "ramadan" to (Palette("1A1D33", "E9C46A") to Palette("F7F4EC", "8A6D1F")),
+        "zuckerfest" to (Palette("211D36", "F2C94C") to Palette("FAF6FF", "7B3FB8")),
+        "geburtstag" to (Palette("2A1E2D", "FF8FAB") to Palette("FFF4F7", "C2185B")),
+    )
+
+    /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
+    private const val ORDINAL_1970 = 719163L
+    fun fromOrdinal(rd: Long): LocalDate = LocalDate.ofEpochDay(rd - ORDINAL_1970)
+    fun toOrdinal(d: LocalDate): Long = d.toEpochDay() + ORDINAL_1970
+
+    // ------------------------------------------------------------------ Jüdischer Kalender
+    private const val HEBREW_EPOCH = -1373427L   // R.D. des 1. Tischri 1
+
+    private fun hebrewElapsedDays(y: Long): Long {
+        val months = Math.floorDiv(235 * y - 234, 19L)
+        val parts = 12084 + 13753 * months
+        val days = 29 * months + Math.floorDiv(parts, 25920L)
+        return if (Math.floorMod(3 * (days + 1), 7L) < 3) days + 1 else days
+    }
+
+    private fun hebrewNewYear(y: Long): Long {
+        val ny0 = hebrewElapsedDays(y - 1); val ny1 = hebrewElapsedDays(y); val ny2 = hebrewElapsedDays(y + 1)
+        val correction = if (ny2 - ny1 == 356L) 2 else if (ny1 - ny0 == 382L) 1 else 0
+        return HEBREW_EPOCH + ny1 + correction
+    }
+
+    private fun hebrewYearDays(y: Long) = hebrewNewYear(y + 1) - hebrewNewYear(y)
+
+    /** Erster Tag (25. Kislew) des Chanukka-Fests im Dezember (bzw. Ende November) dieses Jahres.
+     *  Die erste Kerze brennt am Abend davor. */
+    fun hanukkahFirstDay(gregYear: Int): LocalDate {
+        val y = gregYear + 3761L                   // jüdisches Jahr, das im Herbst dieses Jahres beginnt
+        val length = hebrewYearDays(y)
+        val marheshvan = if (length == 355L || length == 385L) 30 else 29
+        // 1. Tischri + 30 Tage Tischri + Marcheschwan + 24 Tage = 25. Kislew
+        return fromOrdinal(hebrewNewYear(y) + 30 + marheshvan + 24)
+    }
+
+    // ------------------------------------------------------------------ Islamischer Kalender
+    private const val ISLAMIC_EPOCH = 227015L    // R.D. des 1. Muharram 1
+
+    fun islamicToDate(year: Int, month: Int, day: Int): LocalDate {
+        val rd = day + 29L * (month - 1) + Math.floorDiv(6L * month - 1, 11L) + (year - 1) * 354L +
+            Math.floorDiv(3 + 11L * year, 30L) + ISLAMIC_EPOCH - 1
+        return fromOrdinal(rd)
+    }
+
+    /** Ein gregorianisches Jahr kann zwei Ramadan-Monate berühren. */
+    private fun islamicYearsAround(gregYear: Int): List<Int> {
+        val approx = ((gregYear - 622) * 33 / 32.0).toInt() + 1
+        return (approx - 2 until approx + 2).toList()
+    }
+
+    /** (1. Ramadan, letzter Ramadan-Tag) für alle Ramadan-Monate, die dieses Jahr berühren. */
+    fun ramadanRanges(gregYear: Int, offset: Int = 0): List<Pair<LocalDate, LocalDate>> =
+        islamicYearsAround(gregYear).map { iy ->
+            islamicToDate(iy, 9, 1).plusDays(offset.toLong()) to islamicToDate(iy, 10, 1).plusDays(offset - 1L)
+        }.filter { (s, e) -> s.year == gregYear || e.year == gregYear }
+
+    /** Erster Tag des Zuckerfests (1. Schawwal) – gefeiert werden meist drei Tage. */
+    fun eidAlFitrDays(gregYear: Int, offset: Int = 0): List<LocalDate> =
+        islamicYearsAround(gregYear).map { islamicToDate(it, 10, 1).plusDays(offset.toLong()) }.filter { it.year == gregYear }
+
+    // ------------------------------------------------------------------ Christliche Zeiten
+
+    /** n-ter Advent (1–4): der 4. Advent ist der Sonntag vor dem 25. Dezember. */
+    fun adventSunday(year: Int, n: Int): LocalDate {
+        val xmas = LocalDate.of(year, 12, 25)
+        val back = (xmas.dayOfWeek.value % 7).let { if (it == 0) 7 else it }   // (weekday + 1) % 7 or 7
+        return xmas.minusDays(back.toLong()).minusWeeks(4L - n)
+    }
+
+    /** Meteorologische Jahreszeit (Nordhalbkugel). */
+    fun season(d: LocalDate): String = when (d.monthValue) {
+        12, 1, 2 -> "winter"
+        3, 4, 5 -> "fruehling"
+        6, 7, 8 -> "sommer"
+        else -> "herbst"
+    }
+
+    // ------------------------------------------------------------------ Geburtstage
+
+    /** "14.03." / "14.3" / "14.03.2014" → (Tag, Monat, Jahr oder 0), ungültig → null. */
+    fun parseBirthday(s: String?): Triple<Int, Int, Int>? {
+        val parts = (s ?: "").trim().replace("-", ".").split(".").filter { it.isNotEmpty() }
+        return try {
+            val d = parts[0].trim().toInt()
+            val m = parts[1].trim().toInt()
+            val y = if (parts.size > 2) parts[2].trim().toInt() else 0
+            LocalDate.of(2000, m, d)   // gültig? (29.02. erlaubt)
+            Triple(d, m, y)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    fun isLeap(y: Int) = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
+
+    /** [(Name, Alter oder 0)] der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
+     *  in Nicht-Schaltjahren mit. */
+    fun birthdayToday(birthdays: List<Pair<String, String>>, d: LocalDate): List<Pair<String, Int>> {
+        val out = ArrayList<Pair<String, Int>>()
+        for ((name, spec) in birthdays) {
+            val (day, month, year) = parseBirthday(spec) ?: continue
+            var hit = d.dayOfMonth == day && d.monthValue == month
+            if (day == 29 && month == 2 && !isLeap(d.year)) hit = d.dayOfMonth == 28 && d.monthValue == 2
+            if (hit) out += name to (if (year != 0) d.year - year else 0)
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ Aktives Design
+
+    /** Aktives Design. Reihenfolge: Geburtstag > Zuckerfest > Weihnachtstage (24.–26.12.) >
+     *  Chanukka > Ramadan > Weihnachtszeit (1. Advent bis 6.1.) > Jahreszeit. */
+    fun themeFor(now: LocalDateTime, settings: ThemeSettings, birthdays: List<Pair<String, String>> = emptyList()): ThemeState {
+        if (settings.theme != "saisonal") return ThemeState("standard")
+        val d = now.toLocalDate()
+        val fest = settings.festivals
+
+        val kids = birthdayToday(birthdays, d)
+        if (kids.isNotEmpty()) {
+            val names = kids.joinToString(" und ") { Rules.firstName(it.first) }
+            val age = if (kids.size == 1) kids[0].second else 0
+            val text = if (age > 0) "Alles Gute zum $age. Geburtstag, $names!" else "Alles Gute zum Geburtstag, $names!"
+            return ThemeState("geburtstag", "geburtstag", text)
+        }
+
+        val off = settings.islamicOffset.coerceIn(-2, 2)
+        if ("zuckerfest" in fest) {
+            for (y in intArrayOf(d.year, d.year - 1))
+                for (first in eidAlFitrDays(y, off))
+                    if (!d.isBefore(first) && !d.isAfter(first.plusDays(2)))
+                        return ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!")
+        }
+
+        if ("weihnachten" in fest && d.monthValue == 12 && d.dayOfMonth in 24..26)
+            return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
+
+        if ("chanukka" in fest) {
+            for (y in intArrayOf(d.year, d.year - 1)) {
+                val first = hanukkahFirstDay(y)
+                val eve = first.minusDays(1)
+                val lit = ChronoUnit.DAYS.between(eve, d) + (if (now.hour >= 16) 1 else 0)
+                if (!d.isBefore(eve) && !d.isAfter(first.plusDays(7)) && lit >= 1) {
+                    val n = minOf(8L, lit).toInt()
+                    return ThemeState("chanukka", "chanukka$n", "Chag Chanukka sameach – $n. Licht", n)
+                }
+            }
+        }
+
+        if ("ramadan" in fest) {
+            for (y in intArrayOf(d.year, d.year - 1))
+                for ((start, end) in ramadanRanges(y, off))
+                    if (!d.isBefore(start) && !d.isAfter(end)) return ThemeState("ramadan", "ramadan", "Ramadan Mubarak")
+        }
+
+        if ("weihnachten" in fest) {
+            val firstAdvent = adventSunday(d.year, 1)
+            if (!d.isBefore(firstAdvent) && d.monthValue == 12) {
+                val n = (1..4).filter { !d.isBefore(adventSunday(d.year, it)) }.max()
+                return ThemeState("weihnachten", "weihnachten",
+                    if (d.isBefore(LocalDate.of(d.year, 12, 24))) "$n. Advent" else "Schöne Feiertage")
+            }
+            if (d.monthValue == 1 && d.dayOfMonth <= 6)
+                return ThemeState("weihnachten", "weihnachten", if (d.dayOfMonth <= 2) "Frohes neues Jahr!" else "")
+        }
+
+        val s = season(d)
+        return ThemeState(s, s)
+    }
+
+    /**
+     * Nächster Zeitpunkt (heute), an dem sich das Design ohne Datumswechsel ändert: 16 Uhr während
+     * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. null = keiner.
+     */
+    fun nextChange(now: LocalDateTime, settings: ThemeSettings): LocalDateTime? {
+        if (settings.theme != "saisonal" || "chanukka" !in settings.festivals || now.hour >= 16) return null
+        val d = now.toLocalDate()
+        for (y in intArrayOf(d.year, d.year - 1)) {
+            val first = hanukkahFirstDay(y)
+            if (!d.isBefore(first.minusDays(1)) && !d.isAfter(first.plusDays(7))) return d.atTime(16, 0)
+        }
+        return null
+    }
+}
