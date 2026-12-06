@@ -32,6 +32,7 @@ conky.config = {
     override_utf8_locale = true,  -- Umlaute auch ohne UTF-8-Locale korrekt
     font = 'DejaVu Sans:size=10',
     update_interval = 30,
+    text_buffer_size = 4096,      -- lange formatierte Zeilen nicht abschneiden
     cpu_avg_samples = 1,
 
     default_color = 'EAEDF3',   -- Text

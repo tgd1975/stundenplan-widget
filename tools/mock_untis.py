@@ -1,14 +1,15 @@
 #!/usr/bin/env python3
 """Nachgebauter WebUntis-Server (JSON-RPC + Schulsuche) mit fiktiven Daten – nur für Tests.
 
-Start: python3 tools/mock_untis.py 8765   (Login: Schule gym-musterstadt, max / geheim)
+Start: python3 tools/mock_untis.py 8765
+Schule gym-musterstadt; Schülerkonto max / geheim, Elternkonto eltern / geheim (Kinder Max 8b, Mia 5a).
+REST-Exams auf 403 schalten (Fallback testen): GET /_config?examsRest=403
 """
-import json, sys, datetime, uuid
+import json, sys, datetime, uuid, base64, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
-SESSIONS = set()
 LOG = []
 
 GRID = [("1", 800, 845), ("2", 845, 930), ("3", 950, 1035), ("4", 1035, 1120),
@@ -28,18 +29,34 @@ PLAN = {
         (4, 5, "SP", "HOF", "TH", {"code": "cancelled"})],
     4: [(0, 0, "E", "WEB", "203", {}), (1, 2, "M", "MUE", "101", {"info": "Klassenarbeit"}), (3, 4, "GE", "SCH", "105", {})],
 }
+PLAN_MIA = {
+    0: [(0, 1, "D", "SCH", "012", {}), (2, 3, "M", "HOF", "012", {}), (4, 4, "MU", "HOF", "MU1", {"code": "cancelled"})],
+    1: [(0, 0, "E", "WEB", "012", {}), (1, 2, "BIO", "BEC", "BIO1", {}), (3, 4, "SP", "HOF", "TH", {})],
+    2: [(0, 1, "M", "HOF", "012", {"ro_org": "012", "code": "irregular"}), (2, 3, "KU", "BEC", "KU1", {})],
+    3: [(0, 0, "GE", "SCH", "012", {}), (1, 2, "D", "SCH", "012", {}), (3, 3, "E", "WEB", "012", {})],
+    4: [(0, 1, "SP", "HOF", "TH", {}), (2, 3, "M", "HOF", "012", {"info": "Test"})],
+}
+STUDENTS = {1234: {"name": "Max Muster", "short": "MusMax", "klasse": (71, "8b"), "plan": None},
+            1235: {"name": "Mia Muster", "short": "MusMia", "klasse": (52, "5a"), "plan": "mia"}}
+USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["STUDENT"], "children": [1234]},
+         "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
+SESSIONS = {}   # sid -> user
+TOKENS = {}     # token -> user
+CONFIG = {"examsRest": 200}
 IDS = {}
 def eid(kind, name):
     return IDS.setdefault((kind, name), len(IDS) + 10)
 
-def lessons_for(day: datetime.date):
+def lessons_for(day: datetime.date, student: int = 1234):
     out = []
-    for (a, b, su, te, ro, extra) in PLAN.get(day.weekday(), []):
+    plan = PLAN_MIA if STUDENTS.get(student, {}).get("plan") == "mia" else PLAN
+    kid, kname = STUDENTS.get(student, STUDENTS[1234])["klasse"]
+    for (a, b, su, te, ro, extra) in plan.get(day.weekday(), []):
         for p in range(a, b + 1):   # WebUntis delivers one entry per period
             name, st, et = GRID[p]
-            l = {"id": hash((day, p, su)) & 0xffffff, "date": int(day.strftime("%Y%m%d")),
+            l = {"id": hash((day, p, su, student)) & 0xffffff, "date": int(day.strftime("%Y%m%d")),
                  "startTime": st, "endTime": et, "lstype": "ls", "activityType": "Unterricht",
-                 "kl": [{"id": 71, "name": "8b", "longname": "Klasse 8b"}],
+                 "kl": [{"id": kid, "name": kname, "longname": "Klasse " + kname}],
                  "su": [{"id": eid("su", su), "name": su, "longname": SU[su]}],
                  "te": [{"id": eid("te", te), "name": te, "longname": TE[te]}],
                  "ro": [{"id": eid("ro", ro), "name": ro, "longname": "Raum " + ro}]}
@@ -55,21 +72,212 @@ def lessons_for(day: datetime.date):
 def to_date(i):
     return datetime.date(i // 10000, i // 100 % 100, i % 100)
 
+TODAY = datetime.date.today
+def iso(d): return d.isoformat()
+def ui(d): return int(d.strftime("%Y%m%d"))
+
+
+def homework_items(student):
+    t = TODAY()
+    kid = STUDENTS[student]["klasse"][0]
+    base = [("M", "Arbeitsblatt Bruchrechnen, Aufgaben 1–6", 1, False), ("E", "Vocabulary Unit 4 lernen", 3, False),
+            ("D", "Aufsatz „Mein Hobby“ fertig schreiben", -1, True), ("BIO", "Skizze Pflanzenzelle", 6, False)]
+    if student == 1235:
+        base = [("D", "Lesetagebuch S. 12–15", 1, False), ("M", "Rechenpäckchen Seite 40", 2, True)]
+    out = []
+    for i, (su, text, due, done) in enumerate(base):
+        out.append({"id": student * 100 + i, "lessonId": 5000 + i, "date": iso(t - datetime.timedelta(days=2)),
+                    "dueDate": iso(t + datetime.timedelta(days=due)), "homework": text, "remark": "",
+                    "completed": done, "createdByUser": "MUE", "attachments": [], "classId": kid,
+                    "subject": {"id": eid("su", su), "name": SU[su], "nameShort": su}})
+    return out
+
+
+def exam_items(student):
+    t = TODAY()
+    rows = [("M", "Schularbeit", "SA", "Bruchrechnen, Dezimalzahlen", 3, 800, 930), ("E", "Test", "T", "Unit 3–4", 10, 950, 1035)]
+    if student == 1235:
+        rows = [("D", "Test", "T", "Diktat", 5, 845, 930)]
+    out = []
+    for i, (su, tname, tshort, text, days, st, et) in enumerate(rows):
+        d = t + datetime.timedelta(days=days)
+        st_s, et_s = f"{st // 100:02d}:{st % 100:02d}", f"{et // 100:02d}:{et % 100:02d}"
+        out.append({"examId": student * 10 + i, "examName": f"{tname} {SU[su]}", "examText": text,
+                    "examStart": f"{iso(d)}T{st_s}", "examEnd": f"{iso(d)}T{et_s}", "examDuration": 90,
+                    "examType": {"id": 1 + i, "shortName": tshort, "longName": tname, "displayName": tname, "gradingScaleId": 1},
+                    "subject": {"id": eid("su", su), "shortName": su, "longName": SU[su], "displayName": SU[su]},
+                    "classes": [{"id": STUDENTS[student]["klasse"][0], "shortName": STUDENTS[student]["klasse"][1],
+                                 "longName": STUDENTS[student]["klasse"][1], "displayName": STUDENTS[student]["klasse"][1]}],
+                    "teachers": [{"id": 1, "shortName": "MUE", "longName": "Müller", "displayName": "Müller"}],
+                    "rooms": [{"id": 2, "shortName": "101", "longName": "Raum 101", "displayName": "101"}],
+                    "studentgroup": None, "students": [{"id": student, "displayName": STUDENTS[student]["name"], "klasse": STUDENTS[student]["klasse"][1]}],
+                    "invigilators": [], "lessonId": 1, "deleted": False,
+                    "_old": {"id": student * 10 + i, "examType": tname, "name": f"{tname} {SU[su]}", "studentClass": [STUDENTS[student]["klasse"][1]],
+                             "assignedStudents": [{"id": student, "displayName": STUDENTS[student]["name"],
+                                                   "klasse": {"id": STUDENTS[student]["klasse"][0], "name": STUDENTS[student]["klasse"][1]}}],
+                             "examDate": ui(d), "startTime": st, "endTime": et, "subject": SU[su], "teachers": ["MUE"], "rooms": ["101"], "text": text}})
+    return out
+
+
+def absence_items(student):
+    t = TODAY()
+    if student == 1235:
+        return []
+    d1, d2 = t - datetime.timedelta(days=5), t - datetime.timedelta(days=12)
+    return [{"id": 1, "startDate": ui(d1), "endDate": ui(d1), "startTime": 800, "endTime": 1310, "reason": "Krankheit",
+             "text": "", "excuseStatus": "offen", "isExcused": False, "studentName": STUDENTS[student]["name"], "interruptions": []},
+            {"id": 2, "startDate": ui(d2), "endDate": ui(d2), "startTime": 800, "endTime": 845, "reason": "Verspätung",
+             "text": "Bus verpasst", "excuseStatus": "entschuldigt", "isExcused": True, "studentName": STUDENTS[student]["name"], "interruptions": []}]
+
+
+def classreg_events(student):
+    t = TODAY()
+    first, last = STUDENTS[student]["name"].split()[0], STUDENTS[student]["name"].split()[-1]
+    rows = [(2, "Deutsch", "Hausübung vergessen", ""), (6, "Mathematik", "Mitarbeit", "Sehr gute Mitarbeit bei der Gruppenarbeit")]
+    if student == 1235:
+        rows = [(1, "Sport", "Turnsachen vergessen", "")]
+    return [{"studentid": student, "surname": last, "forname": first, "date": ui(t - datetime.timedelta(days=d)),
+             "subject": su, "reason": r, "text": tx} for d, su, r, tx in rows]
+
+
+def make_jwt(user):
+    enc = lambda o: base64.urlsafe_b64encode(json.dumps(o).encode()).decode().rstrip("=")
+    return enc({"alg": "none"}) + "." + enc({"exp": int(time.time()) + 900, "sub": user}) + ".sig"
+
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
-    def _send(self, obj, cookie=None):
+
+    def _send(self, obj, cookie=None, status=200):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
-        self.send_response(200)
+        self.send_response(status)
         self.send_header("Content-Type", "application/json;charset=UTF-8")
         if cookie: self.send_header("Set-Cookie", f"JSESSIONID={cookie}; Path=/WebUntis; HttpOnly")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers(); self.wfile.write(body)
+
+    def _session_user(self):
+        ck = self.headers.get("Cookie", "")
+        sid = next((c.split("=", 1)[1] for c in ck.replace(" ", "").split(";") if c.startswith("JSESSIONID=")), None)
+        return SESSIONS.get(sid), sid
+
+    def _rest_user(self, need_tenant=True):
+        auth = self.headers.get("Authorization", "")
+        user = TOKENS.get(auth[7:]) if auth.startswith("Bearer ") else None
+        if not user:
+            self._send({"errorCode": "UNAUTHORIZED"}, status=401); return None
+        if need_tenant and self.headers.get("Tenant-Id") != "4711":
+            self._send({"errorCode": "VALIDATION_ERROR", "errorMessage": "Tenant-Id missing"}, status=400); return None
+        return user
+
+    def _log(self, path, method):
+        LOG.append({"path": path, "method": method, "cookie": self.headers.get("Cookie"),
+                    "auth": self.headers.get("Authorization"), "tenant": self.headers.get("Tenant-Id"),
+                    "ua": self.headers.get("User-Agent")})
+
+    # ------------------------------------------------------------------ GET
+    def do_GET(self):
+        u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
+        self._log(u.path, "GET")
+        if u.path == "/_log":
+            return self._send(LOG)
+        if u.path == "/_config":
+            for k, v in q.items(): CONFIG[k] = int(v)
+            return self._send(CONFIG)
+        if u.path == "/WebUntis/api/token/new":
+            user, _ = self._session_user()
+            if not user:
+                self.send_response(302); self.send_header("Location", "/WebUntis/"); self.end_headers(); return
+            tok = make_jwt(user); TOKENS[tok] = user
+            body = tok.encode(); self.send_response(200); self.send_header("Content-Type", "text/plain")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
+        if u.path == "/WebUntis/api/rest/view/v1/app/data":
+            user = self._rest_user(need_tenant=False)
+            if not user: return
+            uinfo = USERS[user]
+            person = ({"id": uinfo["personId"], "displayName": STUDENTS[uinfo["personId"]]["name"], "imageUrl": None}
+                      if uinfo["personType"] == 5 else {"id": 900, "displayName": "Eltern Muster", "imageUrl": None})
+            data = {"tenant": {"id": "4711", "displayName": "Gymnasium Musterstadt", "name": "gym-musterstadt"},
+                    "currentSchoolYear": {"id": 12, "name": "2026/2027", "dateRange": {"start": "2026-09-07", "end": "2027-07-09"}},
+                    "user": {"id": 77, "name": user, "locale": "de", "email": None, "roles": uinfo["roles"],
+                             "permissions": {"views": []}, "person": person,
+                             "students": [{"id": c, "displayName": STUDENTS[c]["name"]} for c in uinfo["children"]] if uinfo["personType"] != 5 else []},
+                    "permissions": [], "settings": [], "holidays": []}
+            return self._send(data)
+        if u.path == "/WebUntis/api/rest/view/v1/timetable/menu":
+            user = self._rest_user()
+            if not user: return
+            uinfo = USERS[user]
+            res = lambda c: {"type": "STUDENT", "resource": {"id": c, "shortName": STUDENTS[c]["short"], "longName": STUDENTS[c]["name"],
+                                                             "displayName": STUDENTS[c]["name"]}, "imageUrl": None}
+            if uinfo["personType"] == 5:
+                return self._send({"myTimetable": res(uinfo["personId"]), "dependents": [], "availableTimetables": ["MY_TIMETABLE", "CLASS"]})
+            return self._send({"myTimetable": None, "dependents": [res(c) for c in uinfo["children"]], "availableTimetables": ["MY_TIMETABLE"]})
+        if u.path == "/WebUntis/api/rest/view/v1/exams":
+            user = self._rest_user()
+            if not user: return
+            if CONFIG["examsRest"] != 200:
+                return self._send({"errorCode": "FORBIDDEN"}, status=CONFIG["examsRest"])
+            ex = [dict((k, v) for k, v in e.items() if k != "_old") for c in USERS[user]["children"] for e in exam_items(c)]
+            return self._send({"withDeleted": False, "exams": ex})
+        if u.path == "/WebUntis/api/exams":   # alte Variante
+            user, _ = self._session_user()
+            if not user: return self._send({"errorCode": "UNAUTHORIZED"}, status=401)
+            kl = int(q.get("klasseId", "-1"))
+            ex = [e["_old"] for c in USERS[user]["children"] for e in exam_items(c)
+                  if kl in (-1, STUDENTS[c]["klasse"][0])]
+            return self._send({"data": {"exams": ex}})
+        if u.path == "/WebUntis/api/homeworks/lessons":   # alte Variante
+            user, _ = self._session_user()
+            if not user: return self._send({"errorCode": "UNAUTHORIZED"}, status=401)
+            hws = [h for c in USERS[user]["children"] for h in homework_items(c)]
+            return self._send({"data": {"records": [], "teachers": [],
+                                        "homeworks": [{"id": h["id"], "lessonId": h["lessonId"], "date": int(h["date"].replace("-", "")),
+                                                       "dueDate": int(h["dueDate"].replace("-", "")), "text": h["homework"],
+                                                       "remark": h["remark"], "completed": h["completed"], "attachments": []} for h in hws],
+                                        "lessons": [{"id": h["lessonId"], "subject": h["subject"]["name"], "lessonType": "Unterricht"} for h in hws]}})
+        if u.path == "/WebUntis/api/classreg/absences/students":
+            user, _ = self._session_user()
+            if not user: return self._send({"errorCode": "UNAUTHORIZED"}, status=401)
+            sid = int(q.get("studentId", "0"))
+            if sid not in USERS[user]["children"]:
+                return self._send({"errorCode": "FORBIDDEN"}, status=403)
+            return self._send({"data": {"absences": absence_items(sid), "absenceReasons": [], "excuseStatuses": []}})
+        if u.path == "/WebUntis/api/rest/view/v1/messages":
+            user = self._rest_user()
+            if not user: return
+            t = TODAY()
+            return self._send({"incomingMessages": [
+                {"id": 31, "subject": "Elternabend am Donnerstag", "contentPreview": "Liebe Eltern, …", "sentDateTime": f"{iso(t - datetime.timedelta(days=1))}T10:15",
+                 "isMessageRead": False, "hasAttachments": False, "isReply": False, "isReplyAllowed": True, "allowMessageDeletion": False,
+                 "sender": {"userId": 5, "displayName": "Schmidt", "className": None, "imageUrl": None}},
+                {"id": 30, "subject": "Wandertag", "contentPreview": "Der Wandertag …", "sentDateTime": f"{iso(t - datetime.timedelta(days=9))}T08:00",
+                 "isMessageRead": True, "hasAttachments": True, "isReply": False, "isReplyAllowed": False, "allowMessageDeletion": False,
+                 "sender": {"userId": 6, "displayName": "Direktion", "className": None, "imageUrl": None}}],
+                "readConfirmationMessages": []})
+        if u.path == "/WebUntis/api/public/news/newsWidgetData":
+            user, _ = self._session_user()
+            if not user: return self._send({"errorCode": "UNAUTHORIZED"}, status=401)
+            return self._send({"data": {"messagesOfDay": [{"id": 1, "subject": "Schulfrei am Freitag",
+                                                           "text": "<p>Wegen der <b>Lehrerkonferenz</b> ist am Freitag schulfrei.</p>",
+                                                           "isExpanded": False, "attachments": []}], "systemMessage": None, "rssUrl": ""}})
+        if u.path.startswith("/WebUntis/api/"):
+            return self._send({"errorCode": "NOT_FOUND"}, status=404)
+        self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
+        self.wfile.write(b"<html>mock</html>")
+
+    # ------------------------------------------------------------------ POST
     def do_POST(self):
         u = urlparse(self.path); q = parse_qs(u.query)
-        n = int(self.headers.get("Content-Length", 0)); req = json.loads(self.rfile.read(n) or b"{}")
-        m = req.get("method"); rid = req.get("id")
-        LOG.append({"path": u.path, "school": q.get("school", [None])[0], "method": m,
-                    "cookie": self.headers.get("Cookie"), "ua": self.headers.get("User-Agent")})
+        n = int(self.headers.get("Content-Length", 0)); raw = self.rfile.read(n) or b"{}"
+        try:
+            req = json.loads(raw)
+        except ValueError:
+            req = {}
+        m = req.get("method") if isinstance(req, dict) else None
+        rid = req.get("id") if isinstance(req, dict) else None
+        self._log(u.path, m or "POST")
+        LOG[-1]["school"] = q.get("school", [None])[0]
         if u.path.endswith("/schoolquery2"):
             s = (req.get("params") or [{}])[0].get("search", "")
             if len(s) < 3:
@@ -82,43 +290,61 @@ class H(BaseHTTPRequestHandler):
                         "serverUrl": "https://demo.webuntis.com/WebUntis/?school=rs-beispiel"}]
             res = [x for x in schools if s.lower() in (x["displayName"] + x["loginName"]).lower()]
             return self._send({"jsonrpc": "2.0", "id": rid, "result": {"size": len(res), "schools": res}})
+        if u.path == "/WebUntis/api/rest/view/v1/classreg/homework/list":
+            user = self._rest_user()
+            if not user: return
+            cid = req.get("classId")
+            hws = [h for c in USERS[user]["children"] for h in homework_items(c) if cid in (None, STUDENTS[c]["klasse"][0])]
+            return self._send({"homeworkList": [dict((k, v) for k, v in h.items() if k != "classId") for h in hws]})
         if not u.path.endswith("/WebUntis/jsonrpc.do"):
-            self.send_response(404); self.end_headers(); return
+            return self._send({"errorCode": "NOT_FOUND"}, status=404)
         if q.get("school", [""])[0] != "gym-musterstadt":
             return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -8500, "message": "invalid schoolname"}})
         if m == "authenticate":
             p = req.get("params", {})
-            if p.get("user") == "max" and p.get("password") == "geheim":
-                sid = uuid.uuid4().hex.upper(); SESSIONS.add(sid)
-                return self._send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": sid, "personType": 5, "personId": 1234, "klasseId": 71}}, cookie=sid)
+            uinfo = USERS.get(p.get("user"))
+            if uinfo and p.get("password") == uinfo["pw"]:
+                sid = uuid.uuid4().hex.upper(); SESSIONS[sid] = p["user"]
+                return self._send({"jsonrpc": "2.0", "id": rid, "result": {"sessionId": sid, "personType": uinfo["personType"],
+                                                                           "personId": uinfo["personId"], "klasseId": 71 if uinfo["personType"] == 5 else 0}}, cookie=sid)
             return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -8504, "message": "bad credentials"}})
-        ck = self.headers.get("Cookie", "")
-        sid = next((c.split("=", 1)[1] for c in ck.replace(" ", "").split(";") if c.startswith("JSESSIONID=")), None)
-        if sid not in SESSIONS:
+        user, sid = self._session_user()
+        if not user:
             return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -8520, "message": "not authenticated"}})
+        uinfo = USERS[user]
         if m == "logout":
-            SESSIONS.discard(sid); return self._send({"jsonrpc": "2.0", "id": rid, "result": None})
+            SESSIONS.pop(sid, None); return self._send({"jsonrpc": "2.0", "id": rid, "result": None})
         if m == "getTimegridUnits":
             return self._send({"jsonrpc": "2.0", "id": rid, "result": [
                 {"day": d, "timeUnits": [{"name": n, "startTime": s, "endTime": e} for n, s, e in GRID]} for d in range(2, 7)]})
+        if m == "getKlassen":
+            return self._send({"jsonrpc": "2.0", "id": rid, "result": [{"id": 71, "name": "8b", "longName": "Klasse 8b"}, {"id": 52, "name": "5a", "longName": "Klasse 5a"}]})
+        if m == "getClassregEvents":
+            p = req.get("params") or {}
+            el = (p.get("options") or p).get("element") or {}
+            kids = [el["id"]] if el.get("id") else uinfo["children"]
+            if any(k not in uinfo["children"] for k in kids):
+                return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -8509, "message": "no right"}})
+            return self._send({"jsonrpc": "2.0", "id": rid, "result": [e for k in kids for e in classreg_events(k)]})
         if m == "getTimetable":
             o = req["params"]["options"]
             el = o["element"]
-            if el.get("type") != 5 or el.get("id") != 1234:
+            student = None
+            if el.get("type") == 5 and el.get("id") in uinfo["children"]:
+                student = el["id"]
+            elif el.get("type") == 1 and el.get("id") in (71, 52):
+                student = 1234 if el["id"] == 71 else 1235
+            if student is None:
                 return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -8509, "message": "no right for timetable"}})
             d0, d1 = to_date(o["startDate"]), to_date(o["endDate"])
             out, d = [], d0
             while d <= d1:
                 if not (datetime.date(2026, 12, 23) <= d <= datetime.date(2027, 1, 6)):  # Weihnachtsferien
-                    out += lessons_for(d)
+                    out += lessons_for(d, student)
                 d += datetime.timedelta(days=1)
             return self._send({"jsonrpc": "2.0", "id": rid, "result": out})
         return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "method not found"}})
-    def do_GET(self):
-        if self.path == "/_log":
-            return self._send(LOG)
-        self.send_response(200); self.send_header("Content-Type", "text/html"); self.end_headers()
-        self.wfile.write(b"<html>mock</html>")
+
 
 if __name__ == "__main__":
     print("mock on", PORT, flush=True)

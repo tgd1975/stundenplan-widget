@@ -1,0 +1,982 @@
+"""stundenplan-widget – gemeinsamer Datenkern (Referenzimplementierung).
+
+Holt aus WebUntis Stundenplan, Hausübungen, Tests, Klassenbuch (Abwesenheiten, Einträge)
+und Mitteilungen – für Schülerkonten und für Eltern-Konten mit mehreren Kindern – und
+baut daraus die Übersicht. Die Android- (Kotlin) und Windows-Variante (C#) setzen
+dieselben Regeln um; Änderungen an der Logik bitte dort nachziehen.
+
+Schnittstellen:
+- JSON-RPC  /WebUntis/jsonrpc.do              Anmeldung, Stundenplan, Zeitraster, Klassenbucheinträge
+- REST      /WebUntis/api/rest/view/v1/...    Kinder, Hausübungen, Tests, Mitteilungen (Bearer-Token)
+- alt       /WebUntis/api/...                 Rückfall für Hausübungen/Tests, Abwesenheiten, Nachrichten des Tages
+
+Nur Python-Standardbibliothek. Inoffiziell, nicht mit der Untis GmbH verbunden.
+"""
+import base64
+import collections
+import dataclasses
+import datetime as dt
+import html
+import json
+import re
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from typing import Dict, List, Optional
+
+CLIENT_ID = "StundenplanWidget"
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) StundenplanWidget/2.0"
+SEARCH_URLS = ["https://schoolsearch.webuntis.com/schoolquery2", "https://mobile.webuntis.com/ms/schoolquery2"]
+
+DAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+DAY_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+# Bereiche eines Kindes (Schlüssel in ChildData.errors)
+SECTIONS = ("timetable", "homework", "exams", "classreg")
+SECTION_TITLES = {"timetable": "Stundenplan", "homework": "Hausübungen", "exams": "Tests",
+                  "classreg": "Klassenbuch", "messages": "Mitteilungen"}
+
+# Zeiträume (Tage relativ zu heute)
+TIMETABLE_DAYS = 13
+HOMEWORK_FROM, HOMEWORK_TO = -7, 28
+EXAMS_TO = 42
+CLASSREG_FROM = -60
+
+
+# =========================================================================== Modell
+@dataclasses.dataclass
+class Lesson:
+    date: int                 # yyyymmdd
+    start: int                # hmm
+    end: int
+    subject: str = ""
+    subjectLong: str = ""
+    teacher: str = ""
+    teacherLong: str = ""
+    teacherOrg: str = ""
+    teacherChanged: bool = False
+    room: str = ""
+    roomLong: str = ""
+    roomOrg: str = ""
+    roomChanged: bool = False
+    code: str = ""            # "", "cancelled", "irregular"
+    lsType: str = ""          # "ls", "ex" (Prüfung) …
+    info: str = ""
+    periodFrom: str = ""
+    periodTo: str = ""
+    classId: int = 0
+    className: str = ""
+
+    @property
+    def cancelled(self): return self.code == "cancelled"
+    @property
+    def irregular(self): return self.code == "irregular"
+    @property
+    def exam(self): return self.lsType == "ex"
+    @property
+    def changed(self): return self.irregular or self.teacherChanged or self.roomChanged
+
+    def merge_key(self):
+        return (self.subject, self.teacher, self.teacherOrg, self.room, self.roomOrg, self.code,
+                self.lsType, self.info, self.teacherChanged, self.roomChanged)
+
+
+@dataclasses.dataclass
+class Homework:
+    id: int
+    subject: str
+    dueDate: int              # yyyymmdd
+    date: int = 0             # aufgegeben am
+    text: str = ""
+    remark: str = ""
+    completed: bool = False
+
+
+@dataclasses.dataclass
+class Exam:
+    id: int
+    date: int
+    start: int = 0
+    end: int = 0
+    subject: str = ""
+    kind: str = ""            # z. B. "Schularbeit", "Test"
+    name: str = ""
+    text: str = ""
+    rooms: str = ""
+    teachers: str = ""
+
+
+@dataclasses.dataclass
+class ClassregItem:
+    kind: str                 # "absence", "late", "entry"
+    date: int
+    start: int = 0
+    end: int = 0
+    endDate: int = 0
+    title: str = ""           # Grund / Kategorie
+    text: str = ""
+    subject: str = ""
+    status: str = ""          # "entschuldigt", "offen", … (nur Abwesenheiten)
+    excused: Optional[bool] = None
+
+
+@dataclasses.dataclass
+class Message:
+    id: int
+    kind: str                 # "message" (Mitteilung) oder "news" (Nachricht des Tages)
+    date: int = 0
+    time: int = 0
+    subject: str = ""
+    sender: str = ""
+    preview: str = ""
+    unread: bool = False
+
+
+@dataclasses.dataclass
+class Child:
+    id: int                   # Schüler-ID in WebUntis
+    name: str
+    classId: int = 0
+    className: str = ""
+
+
+@dataclasses.dataclass
+class ChildData:
+    child: Child
+    lessons: List[Lesson] = dataclasses.field(default_factory=list)
+    homework: List[Homework] = dataclasses.field(default_factory=list)
+    exams: List[Exam] = dataclasses.field(default_factory=list)
+    classreg: List[ClassregItem] = dataclasses.field(default_factory=list)
+    errors: Dict[str, str] = dataclasses.field(default_factory=dict)   # Bereich → Fehlermeldung
+
+
+@dataclasses.dataclass
+class AccountData:
+    children: List[ChildData] = dataclasses.field(default_factory=list)
+    messages: List[Message] = dataclasses.field(default_factory=list)
+    messagesError: str = ""
+    fetchedAt: float = 0
+    error: str = ""           # Kontofehler (Anmeldung, Netz)
+    errorCode: int = 0
+
+
+class UntisError(Exception):
+    def __init__(self, code: int, message: str):
+        super().__init__(message)
+        self.code = code
+
+
+# =========================================================================== Hilfen
+def minutes(hmm: int) -> int: return hmm // 100 * 60 + hmm % 100
+def hhmm(hmm: int) -> str: return f"{hmm // 100:02d}:{hmm % 100:02d}"
+def to_untis(d: dt.date) -> int: return d.year * 10000 + d.month * 100 + d.day
+def from_untis(i: int) -> dt.date: return dt.date(i // 10000, i // 100 % 100, i % 100)
+
+
+def parse_date(v) -> int:
+    """Beliebige WebUntis-Datumsangabe → yyyymmdd (0 = unbekannt).
+    Akzeptiert 20261207, "20261207", "2026-12-07", "2026-12-07T08:00[:00][Z|+01:00]"."""
+    if v is None or v == "":
+        return 0
+    if isinstance(v, (int, float)):
+        return int(v) if 19000101 <= int(v) <= 29991231 else 0
+    s = str(v).strip()
+    m = re.match(r"^(\d{4})-?(\d{2})-?(\d{2})", s)
+    return int(m.group(1) + m.group(2) + m.group(3)) if m else 0
+
+
+def parse_time(v) -> int:
+    """Uhrzeit → hmm (z. B. 745). Akzeptiert 745, "0745", "07:45", "2026-12-07T07:45"."""
+    if v is None or v == "":
+        return 0
+    if isinstance(v, (int, float)):
+        return int(v)
+    s = str(v)
+    m = re.search(r"T(\d{2}):(\d{2})", s) or re.match(r"^(\d{1,2}):(\d{2})", s)
+    if m:
+        return int(m.group(1)) * 100 + int(m.group(2))
+    return int(s) if s.isdigit() else 0
+
+
+def strip_html(s: str) -> str:
+    s = re.sub(r"<br\s*/?>|</p>|</div>|</li>", "\n", s or "", flags=re.I)
+    s = re.sub(r"<[^>]+>", "", s)
+    return re.sub(r"[ \t]+", " ", html.unescape(s)).strip()
+
+
+def day_label(d: int, today: dt.date) -> str:
+    """'heute', 'morgen', 'gestern' oder 'Mo 07.12.'."""
+    if not d:
+        return ""
+    day = from_untis(d)
+    diff = (day - today).days
+    if diff == 0:
+        return "heute"
+    if diff == 1:
+        return "morgen"
+    if diff == -1:
+        return "gestern"
+    return f"{DAY_SHORT[day.weekday()]} {day:%d.%m.}"
+
+
+def name_of(obj, *keys) -> str:
+    if isinstance(obj, dict):
+        for k in keys:
+            if obj.get(k):
+                return str(obj[k])
+    return str(obj) if isinstance(obj, str) else ""
+
+
+def join_names(arr, *keys) -> str:
+    return ", ".join(n for n in (name_of(x, *keys) for x in (arr or [])) if n)
+
+
+def normalize_server(server: str) -> str:
+    s = (server or "").strip()
+    if not s:
+        return ""
+    if "://" not in s:
+        s = "https://" + s.lstrip("/")
+    u = urllib.parse.urlsplit(s)
+    return f"{u.scheme}://{u.netloc}" if u.netloc else ""
+
+
+def school_from_url(url: str) -> str:
+    q = urllib.parse.urlsplit(url if "://" in url else "https://" + url).query
+    return (urllib.parse.parse_qs(q).get("school") or [""])[0].strip()
+
+
+# =========================================================================== Stundenplan-Logik
+def apply_timegrid(lessons: List[Lesson], grid: list) -> List[Lesson]:
+    """Stundennummern zuordnen. grid: [(tag 1=So…7=Sa, name, start, ende)]."""
+    if not grid:
+        return lessons
+    for l in lessons:
+        day = from_untis(l.date).isoweekday() % 7 + 1
+        units = [u for u in grid if u[0] == day]
+        f = next((u[1] for u in units if u[2] <= l.start < u[3]), "")
+        t = next((u[1] for u in reversed(units) if u[2] < l.end <= u[3]), "")
+        l.periodFrom, l.periodTo = f or t, t or f
+    return lessons
+
+
+def merge(lessons: List[Lesson]) -> List[Lesson]:
+    """Doppelstunden zusammenfassen – auch über eine kurze Pause (≤ 25 min)."""
+    out: List[Lesson] = []
+    seen = set()
+    for l in sorted(lessons, key=lambda x: (x.date, x.start, x.subject)):
+        exact = (l.date, l.start, l.end, l.merge_key())
+        if exact in seen:
+            continue
+        seen.add(exact)
+        for r in out:
+            gap = minutes(l.start) - minutes(r.end)
+            if r.date == l.date and 0 <= gap <= 25 and r.merge_key() == l.merge_key():
+                r.end = l.end
+                r.periodTo = l.periodTo or r.periodTo
+                break
+        else:
+            out.append(dataclasses.replace(l))
+    return out
+
+
+@dataclasses.dataclass
+class DayView:
+    date: dt.date
+    is_today: bool
+    title: str
+    date_text: str
+    lessons: List[Lesson]
+
+
+def pick_day(lessons: List[Lesson], now: dt.datetime) -> Optional[DayView]:
+    """Heute, solange die letzte nicht entfallene Stunde läuft – sonst der nächste Schultag."""
+    today = to_untis(now.date())
+    now_min = now.hour * 60 + now.minute
+    by_date: Dict[int, List[Lesson]] = {}
+    for l in lessons:
+        if l.date >= today:
+            by_date.setdefault(l.date, []).append(l)
+    for date in sorted(by_date):
+        day = by_date[date]
+        if date == today:
+            active = [minutes(l.end) for l in day if not l.cancelled]
+            end = max(active) if active else max(minutes(l.end) for l in day)
+            if now_min >= end:
+                continue
+        d = from_untis(date)
+        diff = (d - now.date()).days
+        title = "Heute" if diff == 0 else "Morgen" if diff == 1 else DAY_NAMES[d.weekday()]
+        text = d.strftime("%d.%m.%Y") if diff > 6 else f"{DAY_SHORT[d.weekday()]}, {d:%d.%m.}"
+        return DayView(d, diff == 0, title, text, merge(day))
+    return None
+
+
+def lesson_tag(l: Lesson) -> str:
+    return ("Entfall" if l.cancelled else "Prüfung" if l.exam else "Vertretung" if l.teacherChanged
+            else "Raumänderung" if l.roomChanged else "Änderung" if l.irregular else "")
+
+
+# =========================================================================== Listen für die Widgets
+def homework_view(hw: List[Homework], today: dt.date) -> List[Homework]:
+    """Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage."""
+    t = to_untis(today)
+    open_ = sorted((h for h in hw if not h.completed and h.dueDate >= t), key=lambda h: (h.dueDate, h.subject))
+    done = sorted((h for h in hw if h.completed and h.dueDate >= t), key=lambda h: (h.dueDate, h.subject))
+    return open_ + done
+
+
+def exams_view(exams: List[Exam], today: dt.date) -> List[Exam]:
+    t = to_untis(today)
+    return sorted((e for e in exams if e.date >= t), key=lambda e: (e.date, e.start))
+
+
+def classreg_view(items: List[ClassregItem], today: dt.date, days: int = 30) -> List[ClassregItem]:
+    t = to_untis(today - dt.timedelta(days=days))
+    return sorted((c for c in items if c.date >= t), key=lambda c: (-c.date, -c.start))
+
+
+@dataclasses.dataclass
+class OverviewItem:
+    date: int
+    time: int
+    prio: int                 # 0 = am wichtigsten
+    kind: str                 # "news", "message", "cancel", "change", "exam", "homework", "absence", "entry"
+    title: str
+    detail: str = ""
+    child: str = ""
+
+
+def overview(data: List[ChildData], messages: List[Message], now: dt.datetime, limit: int = 12) -> List[OverviewItem]:
+    """Das Wichtigste aller angegebenen Kinder in einer Liste.
+
+    - Nachrichten des Tages (heute) und ungelesene Mitteilungen
+    - Stundenplanänderungen heute (noch nicht vorbei) bis +3 Tage
+    - Tests heute bis +14 Tage
+    - offene Hausübungen, fällig heute bis +3 Tage
+    - Klassenbuch (Einträge, Abwesenheiten) der letzten 7 Tage
+    Sortierung: Datum der Sache (Vergangenes zuletzt), dann Priorität."""
+    today = now.date()
+    t = to_untis(today)
+    now_min = now.hour * 60 + now.minute
+    multi = len(data) > 1
+    out: List[OverviewItem] = []
+    for m in messages:
+        if m.kind == "news" and m.date in (0, t):
+            out.append(OverviewItem(t, 0, 0, "news", m.subject, _cut(m.preview, 120)))
+        elif m.kind == "message" and m.unread:
+            out.append(OverviewItem(t, 0, 1, "message", m.subject, f"von {m.sender}" if m.sender else ""))
+    for cd in data:
+        who = cd.child.name.split()[0] if multi else ""
+        horizon = to_untis(today + dt.timedelta(days=3))
+        for l in merge(cd.lessons):
+            if not (t <= l.date <= horizon) or not (l.cancelled or l.changed):
+                continue
+            if l.date == t and minutes(l.end) <= now_min:
+                continue
+            per = (f"{l.periodFrom}. Std" if l.periodFrom == l.periodTo or not l.periodTo
+                   else f"{l.periodFrom}.–{l.periodTo}. Std") if l.periodFrom else hhmm(l.start)
+            detail = lesson_tag(l)
+            if l.teacherChanged and l.teacherOrg:
+                detail += f" ({l.teacherLong or l.teacher} statt {l.teacherOrg})"
+            elif l.roomChanged and l.room:
+                detail += f" (Raum {l.room}" + (f" statt {l.roomOrg})" if l.roomOrg and l.roomOrg != l.room else ")")
+            out.append(OverviewItem(l.date, l.start, 2 if l.cancelled else 3, "cancel" if l.cancelled else "change",
+                                    f"{day_label(l.date, today)} {per} {l.subjectLong or l.subject}", detail, who))
+        for e in exams_view(cd.exams, today):
+            if e.date > to_untis(today + dt.timedelta(days=14)):
+                break
+            out.append(OverviewItem(e.date, e.start, 2, "exam", f"{e.kind or 'Test'} {e.subject}".strip(),
+                                    f"{day_label(e.date, today)}" + (f", {hhmm(e.start)}" if e.start else "")
+                                    + (f" · {e.text}" if e.text else ""), who))
+        for h in cd.homework:
+            if h.completed or not (t <= h.dueDate <= to_untis(today + dt.timedelta(days=3))):
+                continue
+            out.append(OverviewItem(h.dueDate, 0, 3, "homework", f"HÜ {h.subject}".strip(),
+                                    f"bis {day_label(h.dueDate, today)}: {h.text}", who))
+        for c in cd.classreg:
+            if c.date < to_untis(today - dt.timedelta(days=7)):
+                continue
+            title = {"absence": "Abwesend", "late": "Verspätet"}.get(c.kind, "Klassenbuch")
+            detail = f"{day_label(c.date, today)}: {c.title}" + (f" ({c.subject})" if c.subject else "")
+            if c.kind != "entry" and c.status:
+                detail += f" – {c.status}"
+            out.append(OverviewItem(c.date, c.start, 4, "entry" if c.kind == "entry" else "absence", title, detail, who))
+    # Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbuch) danach, neueste zuerst
+    out.sort(key=lambda i: (0, i.date, i.prio, i.time) if i.date >= t else (1, -i.date, i.prio, i.time))
+    return out[:limit]
+
+
+def _cut(s: str, n: int) -> str:
+    s = (s or "").replace("\n", " ")
+    return s if len(s) <= n else s[: max(1, n - 1)].rstrip() + "…"
+
+
+# =========================================================================== HTTP
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+_opener = urllib.request.build_opener(_NoRedirect)
+
+RPC_ERRORS = {
+    -8500: "Schule nicht gefunden – Schulname prüfen.",
+    -8504: "Benutzername oder Passwort falsch.",
+    -8520: "Nicht angemeldet (Sitzung abgelaufen).",
+    -8509: "Keine Berechtigung.",
+    -7004: "Datum liegt außerhalb des Schuljahres.",
+    -8507: "Datum liegt außerhalb des Schuljahres.",
+    -6003: "Zu viele Treffer – bitte genauer suchen.",
+}
+
+
+def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
+    """Liefert (status, text). Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück)."""
+    host = urllib.parse.urlsplit(url).hostname or url
+    h = {"User-Agent": USER_AGENT, "Cache-Control": "no-cache", "Pragma": "no-cache",
+         "X-Requested-With": "XMLHttpRequest"}
+    h.update(headers)
+    req = urllib.request.Request(url, data=body, headers=h, method=method)
+    try:
+        with _opener.open(req, timeout=20) as r:
+            return r.status, r.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        try:
+            text = e.read().decode("utf-8", "replace")
+        except OSError:
+            text = ""
+        return e.code, text
+    except (urllib.error.URLError, OSError) as e:
+        raise UntisError(0, f"Keine Verbindung zu {host} ({getattr(e, 'reason', e)})")
+
+
+def _json(text: str, what: str):
+    try:
+        return json.loads(text)
+    except ValueError:
+        raise UntisError(0, f"Unerwartete Antwort ({what}) – kein JSON.")
+
+
+def http_error(status: int, text: str, what: str) -> UntisError:
+    code = ""
+    try:
+        code = json.loads(text).get("errorCode", "")
+    except (ValueError, AttributeError):
+        pass
+    if status == 403:
+        return UntisError(403, "Keine Berechtigung (von der Schule nicht freigegeben).")
+    if status == 404:
+        return UntisError(404, "Von diesem WebUntis-Server nicht angeboten.")
+    if 300 <= status < 400:
+        return UntisError(status, f"Server leitet um (HTTP {status}) – Server und Schulname prüfen.")
+    return UntisError(status, f"HTTP-Fehler {status} bei {what}" + (f" ({code})" if code else ""))
+
+
+def search_schools(query: str, extra_urls: Optional[List[str]] = None) -> List[dict]:
+    q = (query or "").strip()
+    if len(q) < 3:
+        raise UntisError(-6003, "Bitte mindestens 3 Zeichen eingeben.")
+    body = json.dumps({"id": f"wu_schulsuche-{int(time.time() * 1000)}", "method": "searchSchool",
+                       "params": [{"search": q.lower()}], "jsonrpc": "2.0"}).encode()
+    last = None
+    for url in (extra_urls or []) + SEARCH_URLS:
+        try:
+            status, text = _http("POST", url, {"Content-Type": "application/json", "Accept": "application/json"}, body)
+            root = _json(text, "Schulsuche")
+            if root.get("error"):
+                code = int(root["error"].get("code") or 0)
+                raise UntisError(code or -1, RPC_ERRORS.get(code, root["error"].get("message", "Fehler")))
+            if status >= 400:
+                raise http_error(status, text, "Schulsuche")
+            return [s for s in (root.get("result") or {}).get("schools") or [] if isinstance(s, dict)]
+        except UntisError as e:
+            if e.code not in (0,) and not (300 <= e.code < 600):
+                raise
+            last = e
+    raise last or UntisError(0, "Schulsuche nicht erreichbar.")
+
+
+# =========================================================================== Sitzung
+class Session:
+    """Eine Anmeldung (JSON-RPC) plus Bearer-Token für die REST-Schnittstelle.
+    Wichtig: WebUntis lässt pro Konto nur eine Sitzung zu – deshalb wird die JSON-RPC-Sitzung
+    (JSESSIONID) auch für REST verwendet, statt sich ein zweites Mal anzumelden."""
+
+    def __init__(self, server: str, school: str):
+        self.base = normalize_server(server)
+        self.school = (school or "").strip()
+        if not self.base:
+            raise UntisError(0, "Kein Server eingetragen.")
+        if not self.school:
+            raise UntisError(0, "Kein Schulname eingetragen.")
+        self.session_id: Optional[str] = None
+        self.person_id = self.person_type = 0
+        self.token: Optional[str] = None
+        self.tenant_id: Optional[str] = None
+        self.app: Optional[dict] = None
+        self._user = self._password = ""
+        self.trace: Optional[list] = None   # für "diagnose": [(was, status, json)]
+
+    # ---------------------------------------------------------------- JSON-RPC
+    def web_url(self):
+        return f"{self.base}/WebUntis/?school={urllib.parse.quote(self.school)}"
+
+    def _cookie(self):
+        if not self.session_id:
+            return {}
+        b64 = "_" + base64.b64encode(self.school.encode()).decode()
+        return {"Cookie": f"JSESSIONID={self.session_id}; schoolname={urllib.parse.quote(b64, safe='')}"}
+
+    def rpc(self, method: str, params=None):
+        url = f"{self.base}/WebUntis/jsonrpc.do?school={urllib.parse.quote(self.school)}"
+        body = json.dumps({"id": CLIENT_ID, "method": method, "params": params if params is not None else {},
+                           "jsonrpc": "2.0"}).encode()
+        status, text = _http("POST", url, {"Content-Type": "application/json; charset=UTF-8",
+                                           "Accept": "application/json", **self._cookie()}, body)
+        if 300 <= status < 400:
+            raise http_error(status, text, method)
+        root = _json(text, method)
+        if not isinstance(root, dict):
+            raise UntisError(0, f"Unerwartete Antwort ({method}).")
+        self._record(f"rpc:{method}", status, root.get("result", root.get("error")))
+        err = root.get("error")
+        if err:
+            code = int(err.get("code") or 0)
+            raise UntisError(code, RPC_ERRORS.get(code, f"WebUntis-Fehler {code}: {err.get('message', '')}"))
+        return root.get("result")
+
+    def login(self, user: str, password: str):
+        if not user:
+            raise UntisError(0, "Kein Benutzername eingetragen.")
+        self._user, self._password = user, password or ""
+        res = self.rpc("authenticate", {"user": user, "password": password or "", "client": CLIENT_ID})
+        if not isinstance(res, dict) or not res.get("sessionId"):
+            raise UntisError(0, "Anmeldung fehlgeschlagen (keine Sitzung erhalten).")
+        self.session_id = res["sessionId"]
+        self.person_id = int(res.get("personId") or 0)
+        self.person_type = int(res.get("personType") or 0)
+        self.token = None
+
+    def logout(self):
+        if self.session_id:
+            try:
+                self.rpc("logout")
+            except UntisError:
+                pass
+        self.session_id = None
+        self.token = None
+
+    # ---------------------------------------------------------------- REST
+    def _ensure_token(self):
+        if self.token:
+            return
+        status, text = _http("GET", f"{self.base}/WebUntis/api/token/new", {"Accept": "*/*", **self._cookie()})
+        tok = text.strip()
+        if status != 200 or not tok or tok.startswith("<"):
+            raise UntisError(status or 0, "REST-Zugang nicht möglich (kein Token).")
+        self.token = tok
+
+    def _ensure_app(self):
+        if self.app is None:
+            self.app = self.rest("GET", "api/rest/view/v1/app/data", tenant=False)
+            self.tenant_id = str(((self.app or {}).get("tenant") or {}).get("id") or "") or None
+
+    def rest(self, method: str, path: str, params: Optional[dict] = None, body=None, tenant=True, _retry=True):
+        """Aufruf der REST-Schnittstelle. path relativ zu /WebUntis/, z. B. 'api/rest/view/v1/exams'."""
+        self._ensure_token()
+        if tenant:
+            self._ensure_app()
+        url = f"{self.base}/WebUntis/{path}"
+        if params:
+            url += "?" + urllib.parse.urlencode(params)
+        headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/json, text/plain, */*", **self._cookie()}
+        if tenant and self.tenant_id:
+            headers["Tenant-Id"] = self.tenant_id
+        data = None
+        if body is not None:
+            headers["Content-Type"] = "application/json"
+            data = json.dumps(body).encode()
+        status, text = _http(method, url, headers, data)
+        if status == 401 and _retry:
+            # Sitzung verloren: einmal neu anmelden und wiederholen
+            self.login(self._user, self._password)
+            return self.rest(method, path, params, body, tenant, _retry=False)
+        if status >= 300:
+            self._record(path, status, text[:500])
+            raise http_error(status, text, path.rsplit("/", 1)[-1])
+        result = _json(text, path)
+        self._record(path, status, result)
+        return result
+
+    def legacy(self, path: str, params: dict):
+        """Ältere Endpunkte unter /WebUntis/api/… (Sitzungs-Cookie). Liefert das Feld 'data'."""
+        url = f"{self.base}/WebUntis/{path}?" + urllib.parse.urlencode(params)
+        headers = {"Accept": "application/json", **self._cookie()}
+        status, text = _http("GET", url, headers)
+        if status >= 300:
+            self._record(path, status, text[:500])
+            raise http_error(status, text, path.rsplit("/", 1)[-1])
+        root = _json(text, path)
+        self._record(path, status, root)
+        if isinstance(root, dict) and isinstance(root.get("data"), dict):
+            err = root["data"].get("error")
+            if err:
+                raise UntisError(-1, f"WebUntis meldet: {err.get('data', {}).get('messageKey') or err}")
+            return root["data"]
+        raise UntisError(0, f"Unerwartete Antwort ({path}).")
+
+    def _record(self, what, status, payload):
+        if self.trace is not None:
+            self.trace.append((what, status, payload))
+
+    # ---------------------------------------------------------------- Kinder
+    def children(self) -> List[Child]:
+        """Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder."""
+        kids: List[Child] = []
+        try:
+            menu = self.rest("GET", "api/rest/view/v1/timetable/menu") or {}
+            for dep in menu.get("dependents") or []:
+                r = dep.get("resource") or {}
+                if str(dep.get("type", "")).upper() == "STUDENT" and r.get("id"):
+                    kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName")))
+            mine = menu.get("myTimetable") or {}
+            if not kids and str(mine.get("type", "")).upper() == "STUDENT" and (mine.get("resource") or {}).get("id"):
+                r = mine["resource"]
+                kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName")))
+        except UntisError:
+            pass
+        if not kids:
+            try:
+                self._ensure_app()
+                for s in ((self.app or {}).get("user") or {}).get("students") or []:
+                    sid = s.get("id") or s.get("personId") or s.get("studentId")
+                    if sid:
+                        kids.append(Child(int(sid), name_of(s, "displayName", "name", "longName") or f"Kind {sid}"))
+            except UntisError:
+                pass
+        if not kids and self.person_type == 5:
+            name = ""
+            try:
+                self._ensure_app()
+                name = name_of(((self.app or {}).get("user") or {}).get("person"), "displayName")
+            except UntisError:
+                pass
+            kids.append(Child(self.person_id, name or self._user))
+        return kids
+
+    # ---------------------------------------------------------------- Stundenplan
+    def timegrid(self):
+        out = []
+        for d in self.rpc("getTimegridUnits") or []:
+            for u in d.get("timeUnits") or []:
+                out.append((int(d.get("day") or 0), str(u.get("name") or ""),
+                            int(u.get("startTime") or 0), int(u.get("endTime") or 0)))
+        return out
+
+    def find_class_id(self, name: str) -> int:
+        for k in self.rpc("getKlassen") or []:
+            if str(k.get("name", "")).strip().lower() == name.strip().lower():
+                return int(k["id"])
+        raise UntisError(0, f'Klasse "{name}" nicht gefunden.')
+
+    def timetable(self, el_id: int, el_type: int, start: dt.date, end: dt.date) -> List[Lesson]:
+        fields = ["id", "name", "longname"]
+        opts = {"element": {"id": el_id, "type": el_type}, "startDate": to_untis(start), "endDate": to_untis(end),
+                "showInfo": True, "showSubstText": True, "showLsText": True, "showBooking": True,
+                "showStudentgroup": True, "klasseFields": fields, "roomFields": fields,
+                "subjectFields": fields, "teacherFields": fields}
+        return [l for l in (parse_lesson(x) for x in self.rpc("getTimetable", {"options": opts}) or []) if l]
+
+    def upcoming(self, el_id: int, el_type: int, today: dt.date) -> List[Lesson]:
+        for span in (TIMETABLE_DAYS, 6, 2, 0):
+            try:
+                return self.timetable(el_id, el_type, today, today + dt.timedelta(days=span))
+            except UntisError as e:
+                if e.code not in (-7004, -8507):
+                    raise
+        return []
+
+    # ---------------------------------------------------------------- Hausübungen
+    def homework(self, child: Child, today: dt.date) -> List[Homework]:
+        start, end = today + dt.timedelta(days=HOMEWORK_FROM), today + dt.timedelta(days=HOMEWORK_TO)
+        try:
+            res = self.rest("POST", "api/rest/view/v1/classreg/homework/list", body={
+                "classId": child.classId or None, "teacherId": None, "subjectId": None,
+                "dateRange": {"start": start.isoformat(), "end": end.isoformat()}, "dateRangeType": "WEEK"})
+            return [h for h in (parse_homework(x) for x in (res or {}).get("homeworkList") or []) if h]
+        except UntisError as e:
+            if e.code not in (400, 403, 404, 405):
+                raise
+        data = self.legacy("api/homeworks/lessons", {"startDate": to_untis(start), "endDate": to_untis(end)})
+        subjects = {l.get("id"): name_of(l, "subject", "name") for l in data.get("lessons") or [] if isinstance(l, dict)}
+        out = []
+        for x in data.get("homeworks") or []:
+            h = parse_homework(x)
+            if h:
+                h.subject = h.subject or subjects.get(x.get("lessonId"), "")
+                out.append(h)
+        return out
+
+    # ---------------------------------------------------------------- Tests
+    def exams(self, child: Child, today: dt.date) -> List[Exam]:
+        start, end = today, today + dt.timedelta(days=EXAMS_TO)
+        try:
+            res = self.rest("GET", "api/rest/view/v1/exams",
+                            {"start": start.isoformat(), "end": end.isoformat(), "withDeleted": "false"})
+            out = []
+            for x in (res or {}).get("exams") or []:
+                if x.get("deleted"):
+                    continue
+                ids = [s.get("id") for s in x.get("students") or [] if isinstance(s, dict)]
+                classes = [c.get("id") for c in x.get("classes") or [] if isinstance(c, dict)]
+                if ids and child.id not in ids:
+                    continue
+                if not ids and classes and child.classId and child.classId not in classes:
+                    continue
+                out.append(parse_exam_rest(x))
+            return out
+        except UntisError as e:
+            if e.code not in (400, 403, 404, 405):
+                raise
+        data = self.legacy("api/exams", {"startDate": to_untis(start), "endDate": to_untis(end),
+                                         "klasseId": child.classId or -1, "withGrades": "false"})
+        out = []
+        for x in data.get("exams") or []:
+            ids = [s.get("id") for s in x.get("assignedStudents") or [] if isinstance(s, dict)]
+            if ids and child.id not in ids:
+                continue
+            out.append(parse_exam_legacy(x))
+        return out
+
+    # ---------------------------------------------------------------- Klassenbuch
+    def classreg(self, child: Child, today: dt.date) -> List[ClassregItem]:
+        start = today + dt.timedelta(days=CLASSREG_FROM)
+        out: List[ClassregItem] = []
+        errors = []
+        try:
+            data = self.legacy("api/classreg/absences/students",
+                               {"startDate": to_untis(start), "endDate": to_untis(today),
+                                "studentId": child.id, "excuseStatusId": -1})
+            out += [a for a in (parse_absence(x) for x in data.get("absences") or []) if a]
+        except UntisError as e:
+            errors.append(e)
+        try:
+            params = {"startDate": to_untis(start), "endDate": to_untis(today), "element": {"id": child.id, "type": 5}}
+            try:
+                res = self.rpc("getClassregEvents", params)
+            except UntisError as e:
+                if e.code not in (-32602, -32600):
+                    raise
+                res = self.rpc("getClassregEvents", {"startDate": to_untis(start), "endDate": to_untis(today)})
+            for x in res or []:
+                if isinstance(x, dict) and (not x.get("studentid") or int(x["studentid"]) == child.id):
+                    out.append(ClassregItem("entry", parse_date(x.get("date")), title=str(x.get("reason") or ""),
+                                            text=str(x.get("text") or ""), subject=str(x.get("subject") or "")))
+        except UntisError as e:
+            errors.append(e)
+        if len(errors) == 2:
+            raise errors[0] if errors[0].code not in (403, 404) else errors[1]
+        return out
+
+    # ---------------------------------------------------------------- Mitteilungen
+    def messages(self, today: dt.date) -> List[Message]:
+        out: List[Message] = []
+        errors = []
+        try:
+            data = self.legacy("api/public/news/newsWidgetData", {"date": to_untis(today)})
+            for x in data.get("messagesOfDay") or []:
+                out.append(Message(int(x.get("id") or 0), "news", to_untis(today), 0, strip_html(str(x.get("subject") or "")),
+                                   "", strip_html(str(x.get("text") or ""))))
+        except UntisError as e:
+            errors.append(e)
+        try:
+            res = self.rest("GET", "api/rest/view/v1/messages") or {}
+            for x in res.get("incomingMessages") or []:
+                out.append(Message(int(x.get("id") or 0), "message", parse_date(x.get("sentDateTime")),
+                                   parse_time(x.get("sentDateTime")), str(x.get("subject") or ""),
+                                   name_of(x.get("sender"), "displayName"), strip_html(str(x.get("contentPreview") or "")),
+                                   not bool(x.get("isMessageRead"))))
+        except UntisError as e:
+            errors.append(e)
+        if len(errors) == 2:
+            raise errors[1]
+        return out
+
+
+# =========================================================================== Parser
+def _names(arr):
+    short, long_, org, changed = [], [], [], False
+    for d in arr or []:
+        if not isinstance(d, dict):
+            continue
+        n, ln = str(d.get("name") or ""), str(d.get("longname") or "")
+        if n:
+            short.append(n)
+        if n or ln:
+            long_.append(ln or n)
+        if "orgid" in d or d.get("orgname"):
+            changed = True
+            if d.get("orgname"):
+                org.append(str(d["orgname"]))
+    return ", ".join(short), ", ".join(long_), ", ".join(org), changed
+
+
+def parse_lesson(d: dict) -> Optional[Lesson]:
+    if not isinstance(d, dict) or not d.get("date"):
+        return None
+    su, sul, _, _ = _names(d.get("su"))
+    te, tel, teo, tec = _names(d.get("te"))
+    ro, rol, roo, roc = _names(d.get("ro"))
+    if not su:   # Veranstaltung ohne Fach
+        su = sul = str(d.get("lstext") or d.get("activityType") or "")
+    infos = []
+    for k in ("substText", "lstext", "info"):
+        v = str(d.get(k) or "").strip()
+        if v and v != su and v not in infos:
+            infos.append(v)
+    kl = next((k for k in d.get("kl") or [] if isinstance(k, dict)), {})
+    return Lesson(int(d["date"]), int(d.get("startTime") or 0), int(d.get("endTime") or 0),
+                  su, sul, te, tel, teo, tec, ro, rol, roo, roc,
+                  str(d.get("code") or ""), str(d.get("lstype") or ""), " · ".join(infos),
+                  classId=int(kl.get("id") or 0), className=str(kl.get("name") or ""))
+
+
+def parse_homework(x: dict) -> Optional[Homework]:
+    if not isinstance(x, dict):
+        return None
+    due = parse_date(x.get("dueDate"))
+    if not due:
+        return None
+    subject = x.get("subject")
+    subj = name_of(subject, "name", "longName", "displayName", "nameShort") if isinstance(subject, dict) else str(subject or "")
+    return Homework(int(x.get("id") or 0), subj, due, parse_date(x.get("date")),
+                    strip_html(str(x.get("homework") or x.get("text") or "")), strip_html(str(x.get("remark") or "")),
+                    bool(x.get("completed")))
+
+
+def parse_exam_rest(x: dict) -> Exam:
+    return Exam(int(x.get("examId") or x.get("id") or 0), parse_date(x.get("examStart")),
+                parse_time(x.get("examStart")), parse_time(x.get("examEnd")),
+                name_of(x.get("subject"), "longName", "displayName", "shortName"),
+                name_of(x.get("examType"), "longName", "displayName", "shortName"),
+                str(x.get("examName") or ""), strip_html(str(x.get("examText") or "")),
+                join_names(x.get("rooms"), "shortName", "displayName"),
+                join_names(x.get("teachers"), "displayName", "shortName"))
+
+
+def parse_exam_legacy(x: dict) -> Exam:
+    return Exam(int(x.get("id") or 0), parse_date(x.get("examDate")), parse_time(x.get("startTime")),
+                parse_time(x.get("endTime")), str(x.get("subject") or ""), str(x.get("examType") or ""),
+                str(x.get("name") or ""), strip_html(str(x.get("text") or "")),
+                ", ".join(map(str, x.get("rooms") or [])), ", ".join(map(str, x.get("teachers") or [])))
+
+
+def parse_absence(x: dict) -> Optional[ClassregItem]:
+    if not isinstance(x, dict):
+        return None
+    reason = str(x.get("reason") or "")
+    late = "versp" in reason.lower() or "late" in reason.lower()
+    excused = x.get("isExcused")
+    status = str(x.get("excuseStatus") or ("entschuldigt" if excused else "offen" if excused is False else ""))
+    return ClassregItem("late" if late else "absence", parse_date(x.get("startDate")), parse_time(x.get("startTime")),
+                        parse_time(x.get("endTime")), parse_date(x.get("endDate")), reason or "Abwesenheit",
+                        strip_html(str(x.get("text") or "")), "", status, excused if isinstance(excused, bool) else None)
+
+
+# =========================================================================== Abruf
+def most_common_class(lessons: List[Lesson]):
+    c = collections.Counter((l.classId, l.className) for l in lessons if l.classId)
+    return c.most_common(1)[0][0] if c else (0, "")
+
+
+def fetch_account(server: str, school: str, user: str, password: str, class_name: str = "",
+                  today: Optional[dt.date] = None, trace: Optional[list] = None) -> AccountData:
+    """Alles für ein Konto holen. Fehler einzelner Bereiche landen in ChildData.errors,
+    Anmeldefehler werden als UntisError geworfen."""
+    today = today or dt.date.today()
+    s = Session(server, school)
+    s.trace = trace
+    s.login(user, password)
+    acc = AccountData(fetchedAt=time.time())
+    try:
+        kids = s.children()
+        try:
+            grid = s.timegrid()
+        except UntisError:
+            grid = []
+        for kid in kids:
+            cd = ChildData(kid)
+            try:
+                try:
+                    lessons = s.upcoming(kid.id, 5, today)
+                except UntisError as e:
+                    if not class_name.strip():
+                        raise
+                    lessons = s.upcoming(s.find_class_id(class_name), 1, today)
+                cd.lessons = apply_timegrid(lessons, grid)
+                kid.classId, kid.className = most_common_class(cd.lessons) if cd.lessons else (kid.classId, kid.className)
+            except UntisError as e:
+                cd.errors["timetable"] = str(e)
+            for section, fn in (("homework", s.homework), ("exams", s.exams), ("classreg", s.classreg)):
+                try:
+                    setattr(cd, section, fn(kid, today))
+                except UntisError as e:
+                    cd.errors[section] = str(e)
+            acc.children.append(cd)
+        try:
+            acc.messages = s.messages(today)
+        except UntisError as e:
+            acc.messagesError = str(e)
+        if not kids:
+            acc.error = "Für dieses Konto wurden keine Schüler gefunden."
+    finally:
+        s.logout()
+    return acc
+
+
+# =========================================================================== (De)Serialisierung
+def account_to_json(a: AccountData) -> dict:
+    return dataclasses.asdict(a)
+
+
+def account_from_json(d: dict) -> AccountData:
+    def mk(cls, x):
+        names = {f.name for f in dataclasses.fields(cls)}
+        return cls(**{k: v for k, v in (x or {}).items() if k in names})
+    acc = mk(AccountData, {k: v for k, v in d.items() if k not in ("children", "messages")})
+    acc.messages = [mk(Message, m) for m in d.get("messages") or []]
+    for c in d.get("children") or []:
+        cd = ChildData(mk(Child, c.get("child")))
+        cd.lessons = [mk(Lesson, x) for x in c.get("lessons") or []]
+        cd.homework = [mk(Homework, x) for x in c.get("homework") or []]
+        cd.exams = [mk(Exam, x) for x in c.get("exams") or []]
+        cd.classreg = [mk(ClassregItem, x) for x in c.get("classreg") or []]
+        cd.errors = dict(c.get("errors") or {})
+        acc.children.append(cd)
+    return acc
+
+
+# =========================================================================== Diagnose
+KEEP_STRING_KEYS = {"type", "status", "code", "lstype", "cellState", "roles", "errorCode", "dateRangeType",
+                    "availableTimetables", "icons", "excuseStatus", "resourceType", "lessonType", "activityType",
+                    "views", "permissions", "messageKey", "role", "timetableType", "layout"}
+DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ][\d:.]+)?(Z|[+-]\d{2}:?\d{2})?$|^\d{1,2}:\d{2}(:\d{2})?$")
+
+
+def anonymize(v, key: str = "", depth: int = 0):
+    """Struktur und Aufzählungswerte behalten, Texte/Namen durch Platzhalter ersetzen,
+    Listen auf 3 Einträge kürzen – damit lässt sich die Antwort auswerten, ohne persönliche Daten."""
+    if depth > 12:
+        return "…"
+    if isinstance(v, dict):
+        return {k: anonymize(x, k, depth + 1) for k, x in v.items()}
+    if isinstance(v, list):
+        items = [anonymize(x, key, depth + 1) for x in v[:3]]
+        return items + ([f"… {len(v)} Einträge insgesamt"] if len(v) > 3 else [])
+    if isinstance(v, str):
+        if key in KEEP_STRING_KEYS or DATE_RE.match(v) or v in ("", "true", "false"):
+            return v
+        return f"<Text, {len(v)} Zeichen>"
+    return v

@@ -1,8 +1,19 @@
 # stundenplan-widget – Linux (Conky)
 
-Zeigt den heutigen Schultag aus WebUntis als Widget auf dem Desktop an – nach der letzten
-(nicht entfallenen) Stunde den nächsten Schultag. Umgesetzt mit [Conky](https://github.com/brndnmtthws/conky)
-und einem Python-Skript ohne Zusatzpakete (Python ≥ 3.8).
+Desktop-Widgets mit Daten aus WebUntis, umgesetzt mit [Conky](https://github.com/brndnmtthws/conky)
+und Python ohne Zusatzpakete (Python ≥ 3.8):
+
+| Widget | Inhalt |
+|---|---|
+| `stundenplan` | heutiger Schultag, nach der letzten Stunde der nächste |
+| `hausuebungen` | offene Hausübungen nach Fälligkeit, erledigte ausgegraut |
+| `tests` | anstehende Tests/Schularbeiten |
+| `klassenbuch` | Abwesenheiten, Verspätungen, Klassenbucheinträge der letzten 30 Tage |
+| `sammel` | alles in einem: Stundenplan, Hausübungen, Tests, Klassenbuch |
+| `uebersicht` | das Wichtigste: Änderungen, Tests, fällige Hausübungen, Klassenbuch, Mitteilungen |
+
+Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere Kinder: pro Widget ein bestimmtes Kind
+oder „alle“ (wechselt automatisch alle 20 Sekunden; die Übersicht zeigt alle Kinder gemeinsam).
 
 ## Installation
 
@@ -26,11 +37,21 @@ Kein root nötig (außer für die Paketinstallation).
 
 ## Bedienung
 
+`P=~/.local/share/stundenplan-widget/stundenplan.py`
+
 | Befehl | Wirkung |
 |---|---|
-| `~/.local/share/stundenplan-widget/stundenplan.py setup` | Einstellungen ändern |
-| `… stundenplan.py show` | angezeigten Tag im Terminal ausgeben |
-| `… stundenplan.py refresh` | sofort neu laden (auch nach „Passwort falsch“) |
+| `python3 $P setup` | Zugänge hinzufügen/ändern/entfernen, Anzeige, Namen der Kinder |
+| `python3 $P kinder` | gefundene Kinder mit Klasse und ID |
+| `python3 $P add-widget uebersicht` | Widget anlegen, in den Autostart eintragen und starten |
+| `python3 $P add-widget hausuebungen -k mia --position top_left --theme hell` | Widget für ein bestimmtes Kind |
+| `python3 $P list-widgets` / `remove-widget NAME` | angelegte Widgets verwalten |
+| `python3 $P show -w tests -k alle` | Inhalt im Terminal (alle Kinder nacheinander) |
+| `python3 $P refresh` | sofort neu laden (auch nach „Passwort falsch“) |
+| `python3 $P diagnose` | anonymisierte Serverantworten speichern (siehe unten) |
+
+`-k` akzeptiert Vorname, Nachname, Schüler-ID oder `alle`. Positionen: `top_left`, `top_right`,
+`top_middle`, `bottom_…`, `middle_…`; Abstand mit `--gap X Y`, Breite mit `--width`.
 
 Conky fragt das Skript jede Minute ab. Die Daten werden alle 30 Minuten (einstellbar)
 im Hintergrund neu geladen – Conky hängt dabei nicht.
@@ -59,19 +80,34 @@ Danach Conky neu starten: `pkill conky`, dann `conky -c ~/.local/share/stundenpl
 - Ohne Compositor ist der Hintergrund nicht halbtransparent; dann
   `own_window_argb_visual = false` setzen.
 
+## Wenn etwas fehlt: `diagnose`
+
+Stundenplan, Anmeldung und Token sind gut belegt. Wie WebUntis Hausübungen, Kinderliste
+(Eltern-Konto) und Klassenbucheinträge genau liefert, ist teils nur aus anderen Projekten
+erschlossen. Zeigt ein Widget „nicht verfügbar“ oder fehlen Einträge:
+
+```bash
+python3 ~/.local/share/stundenplan-widget/stundenplan.py diagnose
+```
+
+Das speichert `~/stundenplan-diagnose.json` mit dem **Aufbau** der Serverantworten
+(Felder, Statuswerte, Datumsangaben). Namen und Texte sind durch Platzhalter ersetzt. Die
+Datei bitte durchsehen und an ein Issue anhängen.
+
 ## Daten & Sicherheit
 
-- Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwort)
+- Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter; Version 1 wird automatisch übernommen)
 - Passwort: im Schlüsselbund (GNOME-Schlüsselbund/KWallet über libsecret). Ohne
   `secret-tool` in `~/.config/stundenplan-widget/password` – unverschlüsselt, Rechte 0600.
-- Zwischenspeicher: `~/.cache/stundenplan-widget/state.json`
+- Zwischenspeicher: `~/.cache/stundenplan-widget/state-<zugang>.json`
+- Widgets: `~/.local/share/stundenplan-widget/widgets/*.conkyrc`, Autostart je Widget in `~/.config/autostart/`
 - Bei „Benutzername oder Passwort falsch“ keine automatischen Wiederholungen
   (Schutz vor Kontosperre) – nach `setup` oder `refresh` geht es weiter.
 
 ## Deinstallation
 
 ```bash
-rm -r ~/.local/share/stundenplan-widget ~/.config/stundenplan-widget ~/.cache/stundenplan-widget ~/.config/autostart/stundenplan-widget.desktop
+pkill -f stundenplan-widget/; rm -r ~/.local/share/stundenplan-widget ~/.config/stundenplan-widget ~/.cache/stundenplan-widget ~/.config/autostart/stundenplan-widget*.desktop
 ```
 
 Passwort aus dem Schlüsselbund entfernen: `secret-tool clear service stundenplan-widget`

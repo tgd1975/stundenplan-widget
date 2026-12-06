@@ -1,7 +1,11 @@
 # stundenplan-widget
 
-Widgets für Windows, Android und Linux, die den heutigen Schultag aus WebUntis anzeigen –
-nach der letzten Stunde den nächsten Schultag („Morgen“, am Freitagnachmittag „Montag“).
+Widgets für Windows, Android und Linux mit Daten aus WebUntis: Stundenplan (heute, nach der
+letzten Stunde der nächste Schultag), Hausübungen, Tests, Klassenbuch, ein Sammelwidget und eine
+Übersicht mit dem Wichtigsten. Für Schüler- und Eltern-Konten, auch mit mehreren Kindern.
+
+> Stand: Linux (Conky) unterstützt alle Widgets. Windows und Android zeigen bisher nur den
+> Stundenplan; die übrigen Widgets folgen. Regeln und Schnittstellen: [docs/DESIGN.md](docs/DESIGN.md).
 
 > Inoffizielles Projekt, nicht mit der Untis GmbH verbunden oder von ihr unterstützt.
 > „Untis“ und „WebUntis“ sind Marken bzw. Produkte der Untis GmbH. Das Projekt nutzt die

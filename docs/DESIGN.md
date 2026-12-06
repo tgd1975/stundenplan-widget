@@ -1,0 +1,95 @@
+# Entwurf: Daten, Regeln und Widgets
+
+Gilt für alle drei Plattformen. **Referenzimplementierung ist `linux/untis.py`** – Android
+(`android/…/core/`) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
+ändert sie überall (und in den Tests).
+
+## Zugänge und Kinder
+
+- Beliebig viele **Zugänge** (Server, Schule, Benutzer, Passwort, optional Klasse). Ein Zugang ist
+  ein Schülerkonto (liefert ein Kind: sich selbst) oder ein Eltern-Konto (liefert alle verknüpften Kinder).
+- **Kind** = `(Zugang, Schüler-ID)`, Anzeigename aus WebUntis (umbenennbar), Klasse aus dem Stundenplan.
+- Jedes Widget hat eine **Kindwahl**: ein bestimmtes Kind oder „alle“.
+  - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbuch/Sammel: **wechseln** zwischen den Kindern
+    (Android/Windows: Pfeile ◀ ▶ im Kopf bzw. Tippen auf den Namen; Conky: automatisch alle N Sekunden).
+  - „alle“ bei der Übersicht: alle Kinder **gemeinsam** in einer Liste, jeweils mit Vorname.
+- Mehrere Widgets gleichzeitig sind möglich, z. B. eins pro Kind.
+
+## Abruf (pro Zugang, seriell, eine Sitzung)
+
+WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
+
+1. JSON-RPC `authenticate` → `sessionId`, `personId`, `personType`.
+2. `GET /WebUntis/api/token/new` mit Cookie `JSESSIONID=…; schoolname=_<base64(schule)>` → JWT (Klartext).
+3. REST-Aufrufe mit `Authorization: Bearer <jwt>`, demselben Cookie und `Tenant-Id` (aus
+   `GET api/rest/view/v1/app/data` → `tenant.id`; dieser eine Aufruf ohne Tenant-Id).
+   401 → einmal neu anmelden und wiederholen. 403 = keine Berechtigung (nicht neu anmelden).
+4. Ältere Endpunkte (`/WebUntis/api/…`) nur mit Cookie.
+5. Am Ende JSON-RPC `logout`.
+
+| Bereich | Quelle (zuerst) | Rückfall | Kind-Auswahl |
+|---|---|---|---|
+| Kinder | `GET api/rest/view/v1/timetable/menu` → `dependents[type=STUDENT].resource{id,displayName}`; sonst `myTimetable` | `app/data` → `user.students[]`; sonst Schülerkonto = `personId` | – |
+| Stundenplan | JSON-RPC `getTimetable` Element `{id: Kind, type: 5}`, heute … +13 Tage (bei Fehler -7004/-8507 kürzer) | mit eingetragener Klasse: Element `{id, type: 1}` | Element-ID |
+| Zeitraster | JSON-RPC `getTimegridUnits` | ohne Stundennummern | – |
+| Hausübungen | `POST api/rest/view/v1/classreg/homework/list` `{classId, teacherId:null, subjectId:null, dateRange:{start,end}, dateRangeType:"WEEK"}`, −7 … +28 Tage | bei 400/403/404/405: `GET api/homeworks/lessons?startDate&endDate` (yyyymmdd; Fach über `lessons[].subject`) | `classId` = Klasse des Kindes |
+| Tests | `GET api/rest/view/v1/exams?start&end&withDeleted=false`, heute … +42 Tage | bei 400/403/404/405: `GET api/exams?startDate&endDate&klasseId&withGrades=false` | filtern nach `students[].id` bzw. `assignedStudents[].id`, sonst Klasse |
+| Abwesenheiten | `GET api/classreg/absences/students?startDate&endDate&studentId&excuseStatusId=-1`, −60 … 0 Tage | – | `studentId` |
+| Klassenbucheinträge | JSON-RPC `getClassregEvents {startDate, endDate, element:{id, type:5}}` | ohne `element`, nach `studentid` filtern | Element / `studentid` |
+| Mitteilungen | `GET api/rest/view/v1/messages` → `incomingMessages[]` | – | pro Zugang |
+| Nachrichten des Tages | `GET api/public/news/newsWidgetData?date=yyyymmdd` → `messagesOfDay[]` | – | pro Zugang |
+
+- Fehler eines Bereichs werden **pro Kind und Bereich** gespeichert und im Widget angezeigt; die
+  anderen Bereiche laufen weiter. Abwesenheiten/Einträge: Bereichsfehler nur, wenn beide Quellen scheitern.
+- Anmeldefehler gelten für den ganzen Zugang. Bei `-8504` (Passwort falsch) und `-8500` (Schule falsch)
+  **keine automatischen Wiederholungen** bis zur Änderung der Einstellungen oder manuellem Aktualisieren.
+- Klasse des Kindes = häufigste `kl`-Angabe in seinem Stundenplan (`classId`, `className`).
+
+Feldzuordnung (Parser in `untis.py`): `parse_lesson`, `parse_homework`, `parse_exam_rest`,
+`parse_exam_legacy`, `parse_absence`. Datumsangaben können als `20261207`, `"20261207"`,
+`"2026-12-07"` oder `"2026-12-07T08:00…"` kommen (`parse_date`, `parse_time`); HTML wird entfernt.
+
+**Stand der Absicherung:** Anmeldung, Token, Tenant-Id und die Pfade stammen aus aktuellen
+Open-Source-Clients. Einige Antwortfelder (Kinderliste, Hausübungen für Eltern, `getClassregEvents`)
+sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antworten zum Abgleich.
+
+## Regeln
+
+- **Stundenplan-Tag** (`pick_day`): heute, solange die letzte nicht entfallene Stunde läuft (entfallen
+  alle: die letzte überhaupt), sonst der nächste Tag mit Stunden. Titel „Heute“/„Morgen“/Wochentag.
+- **Doppelstunden** (`merge`): gleiche Stunde direkt danach oder nach ≤ 25 min Pause zusammenfassen.
+- **Hausübungen** (`homework_view`): offene mit Fälligkeit ≥ heute nach Datum, danach erledigte.
+  Hervorgehoben: fällig heute/morgen.
+- **Tests** (`exams_view`): ab heute nach Datum/Uhrzeit. Hervorgehoben: in ≤ 3 Tagen.
+- **Klassenbuch** (`classreg_view`): letzte 30 Tage, neueste zuerst. Abwesenheiten mit Status
+  (entschuldigt/offen; offen = rot), Verspätungen, Einträge (Grund, Fach, Text).
+- **Übersicht** (`overview`, max. 12 Einträge):
+  1. Nachrichten des Tages (heute), ungelesene Mitteilungen
+  2. Stundenplanänderungen (Entfall, Vertretung, Raumänderung, Änderung) heute (noch nicht vorbei) bis +3 Tage
+  3. Tests heute bis +14 Tage
+  4. offene Hausübungen, fällig heute bis +3 Tage
+  5. Klassenbuch der letzten 7 Tage
+  Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit); Vergangenes (Klassenbuch) danach,
+  neueste zuerst. Prioritäten: Nachricht 0, Mitteilung 1, Entfall/Test 2, Änderung/Hausübung 3, Klassenbuch 4.
+- Datumsangaben in Listen: „heute“, „morgen“, „gestern“, sonst „Mo 07.12.“.
+
+## Widgets
+
+| Widget | Inhalt |
+|---|---|
+| Stundenplan | wie bisher: Tag mit Stunden, Änderungen markiert |
+| Hausübungen | Fälligkeit, Fach, Text; erledigte ausgegraut mit ✓ |
+| Tests | Datum, Uhrzeit, Fach, Art, Stoff, Raum |
+| Klassenbuch | Datum, Art (Abwesend/Verspätung/Eintrag), Grund, Fach, Status |
+| Sammel | alle vier Bereiche: Android/Windows mit Reitern zum Umschalten, Conky untereinander (je 3 Einträge) |
+| Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Eintrag |
+
+Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,
+vergangen/erledigt ausgegraut.
+
+## Tests
+
+`tools/mock_untis.py` bildet beide Schnittstellen nach: Schülerkonto `max`/`geheim` (Max, 8b),
+Eltern-Konto `eltern`/`geheim` (Max, 8b, und Mia, 5a), Schule `gym-musterstadt`.
+`GET /_config?examsRest=403` schaltet den REST-Test-Endpunkt ab (Rückfall prüfen), `GET /_log`
+zeigt die empfangenen Anfragen (Header-Prüfung).
