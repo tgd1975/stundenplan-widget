@@ -1,0 +1,17 @@
+# Mitmachen
+
+Danke fürs Interesse! Die ausführliche Anleitung steht auf der Website:
+<https://tgd1975.github.io/stundenplan-widget/entwicklung/mitmachen/>
+
+Kurzfassung:
+
+- **Fehler melden:** Issue mit der Vorlage „Fehler“. Keine Passwörter, Namen von Kindern oder
+  echten Stundenpläne posten. Unter Linux hilft die anonymisierte Datei aus
+  `stundenplan.py diagnose`.
+- **Code:** Die Regeln gelten für alle drei Plattformen gleich – Referenz ist `linux/untis.py`
+  bzw. `linux/feste.py`, beschrieben in [docs/DESIGN.md](docs/DESIGN.md). Keine Laufzeit-
+  Abhängigkeiten (Windows: C# 5 + .NET Framework, Android: nur Framework-APIs, Linux: nur
+  Standardbibliothek).
+- **Tests:** gegen `tools/mock_untis.py` – siehe
+  [Bauen und Testen](https://tgd1975.github.io/stundenplan-widget/entwicklung/bauen/). Die CI
+  prüft jeden Pull Request auf allen Plattformen.

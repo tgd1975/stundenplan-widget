@@ -1,0 +1,16 @@
+name: Wunsch / Idee
+description: Neues Widget, neues Fest, bessere Bedienung …
+labels: ["wunsch"]
+body:
+  - type: textarea
+    id: wunsch
+    attributes:
+      label: Was wünschst du dir – und wofür?
+    validations:
+      required: true
+  - type: dropdown
+    id: plattform
+    attributes:
+      label: Plattform
+      multiple: true
+      options: [Windows, Android, Linux (Conky), alle]

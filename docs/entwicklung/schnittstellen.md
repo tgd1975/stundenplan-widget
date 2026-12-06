@@ -1,0 +1,70 @@
+# WebUntis-Schnittstellen
+
+WebUntis hat zwei Schnittstellen, die die Widgets kombinieren:
+
+- **JSON-RPC** (`/WebUntis/jsonrpc.do?school=…`) – seit Jahren stabil und dokumentiert:
+  Anmeldung, Stundenplan, Zeitraster, Klassen, Klassenbucheinträge.
+- **REST** (`/WebUntis/api/rest/view/v1/…`) – die Schnittstelle der Weboberfläche: Kinder eines
+  Eltern-Kontos, Hausübungen, Tests, Mitteilungen. Nicht offiziell dokumentiert.
+- Dazu ältere Endpunkte unter `/WebUntis/api/…` (Sitzungs-Cookie) als Rückfall.
+
+Die Tabelle aller Abrufe mit Rückfällen steht in [Regeln und Datenmodell](../DESIGN.md#abruf-pro-zugang-seriell-eine-sitzung).
+
+## Anmeldung und Token
+
+```text
+POST /WebUntis/jsonrpc.do?school=<schule>
+     {"id":"…","method":"authenticate","params":{"user":"…","password":"…","client":"StundenplanWidget"},"jsonrpc":"2.0"}
+  → result: {sessionId, personType, personId, klasseId}
+
+GET  /WebUntis/api/token/new            Cookie: JSESSIONID=<sessionId>; schoolname=_<base64(schule)>
+  → JWT als Klartext (Lebensdauer ~15 min); Weiterleitung oder 401 = nicht angemeldet
+
+GET  /WebUntis/api/rest/view/v1/app/data    Authorization: Bearer <jwt> (+ Cookie)
+  → tenant.id, currentSchoolYear, user{roles, person, students?}
+
+alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
+```
+
+- **Eine Sitzung:** WebUntis beendet eine Sitzung, wenn sich dasselbe Konto anderswo anmeldet.
+  Deshalb holt der Client das Token mit der JSON-RPC-Sitzung, statt sich ein zweites Mal
+  (Formular-Login) anzumelden.
+- **401** → einmal neu anmelden und wiederholen. **403** = fehlende Berechtigung (nicht neu
+  anmelden). **404/405/400** bei REST → Rückfall auf den älteren Endpunkt, falls vorhanden.
+- JSON-RPC-Fehlercodes: `-8504` Passwort falsch, `-8500` Schule unbekannt, `-8520` nicht
+  angemeldet, `-8509` keine Berechtigung, `-7004`/`-8507` Datum außerhalb des Schuljahres.
+
+## Was belegt ist und was nicht
+
+| Teil | Grundlage | Sicherheit |
+|---|---|---|
+| JSON-RPC Anmeldung, Stundenplan, Zeitraster | offizielle Dokumentation, jahrelang genutzt | hoch |
+| Token, `app/data`, Tenant-Id, Fehlerbehandlung | aktuelle Open-Source-Clients (2026) | hoch |
+| Schulsuche `schoolsearch.webuntis.com/schoolquery2` | aktuelle Open-Source-Clients | hoch |
+| Tests `api/rest/view/v1/exams`, Mitteilungen | Antwortschema in Open-Source-Clients | mittel |
+| Kinder eines Eltern-Kontos (`timetable/menu` → `dependents`) | Feldaufbau belegt, Bedeutung erschlossen | mittel |
+| Hausübungen für ein bestimmtes Kind (`classId`) | erschlossen | niedrig |
+| Klassenbucheinträge (`getClassregEvents`) | ältere JSON-RPC-Dokumentation | niedrig |
+| Abwesenheiten, Nachrichten des Tages (alte Endpunkte) | älterer Client (2024) | mittel |
+
+Darum gibt es `stundenplan.py diagnose` (Linux): Es zeichnet alle Abrufe auf und speichert die
+Antworten **anonymisiert** – Feldnamen, Aufzählungswerte (`status`, `type`, …), Datums- und
+Zahlenwerte bleiben, Texte werden zu `<Text, 12 Zeichen>`, Listen werden auf drei Einträge
+gekürzt (`untis.anonymize`). Mit solchen Dateien aus Issues lassen sich die Parser gezielt
+anpassen.
+
+## Datumsformate
+
+| Wo | Format |
+|---|---|
+| JSON-RPC | `20261207` (Zahl), Uhrzeit `745` (hmm) |
+| REST (neu) | Anfrage `2026-12-07`, Antwort `2026-12-07` oder `2026-12-07T07:45[:00][Z\|±hh:mm]` |
+| alte `/api/`-Endpunkte | Anfrage `20261207`, Antwort Zahl oder Text |
+
+Alle Parser gehen über `parse_date`/`parse_time`, die jede dieser Formen verstehen.
+
+## Quellen
+
+- WebUntis JSON-RPC API (Untis GmbH, PDF; nicht öffentlich verlinkt)
+- npm-Paket `webuntis` (2024) und `@schnau/webuntis-api` (2026) – die Pfade und Antwortformen
+  wurden daraus übernommen, kein Code

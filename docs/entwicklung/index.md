@@ -1,0 +1,43 @@
+# Entwicklung: Überblick
+
+## Aufbau des Repos
+
+```text
+android/        Android-App (Kotlin, Framework-APIs, keine Abhängigkeiten)
+  app/src/main/java/de/stundenplanwidget/app/core/   Datenkern ohne android.* (JVM-testbar)
+  app/src/main/java/de/stundenplanwidget/app/        Widgets, Einstellungen, Hintergrundabruf
+windows/        Windows-Widget (C# 5 / WinForms, .NET Framework 4.x)
+  src/          Quellcode – build.cmd kompiliert mit dem in Windows enthaltenen csc.exe
+  tests/        Tests (mono oder csc)
+linux/          Conky-Widgets (Python ≥ 3.9, nur Standardbibliothek)
+  untis.py      Datenkern – Referenzimplementierung
+  feste.py      Jahreszeiten, Feste, Geburtstage – Referenzimplementierung
+  stundenplan.py  Kommandozeile, Conky-Ausgabe, Widget-Verwaltung
+assets/decor/   Schmuckbilder (erzeugt mit tools/make_decor.py)
+tools/          mock_untis.py (nachgebauter WebUntis-Server), make_decor.py
+docs/           diese Website (MkDocs) und DESIGN.md
+.github/        CI, Releases, Pages, Issue-Vorlagen
+```
+
+## Grundsätze
+
+1. **Gleiche Regeln überall.** Die Python-Module `linux/untis.py` und `linux/feste.py` sind die
+   Referenz; Android (Kotlin) und Windows (C#) setzen dieselben Regeln um. Wer Logik ändert,
+   ändert sie auf allen drei Plattformen und in den Tests. Die Regeln stehen in
+   [Regeln und Datenmodell](../DESIGN.md).
+2. **Keine Abhängigkeiten zur Laufzeit.** Windows: nur .NET-Framework-Bordmittel, kompilierbar mit
+   dem eingebauten C#-5-Compiler. Android: nur Framework-APIs (kein AndroidX). Linux: nur die
+   Python-Standardbibliothek. Das hält Installation und Prüfung einfach.
+3. **Eine Sitzung pro Konto, sparsam abrufen.** WebUntis erlaubt pro Konto nur eine Sitzung;
+   die Widgets melden sich an, holen alles seriell und melden sich ab.
+4. **Fehler pro Bereich.** Ein gesperrter Bereich (z. B. Klassenbuch) darf die anderen nicht
+   verhindern. Falsche Zugangsdaten stoppen automatische Wiederholungen.
+5. **Keine persönlichen Daten** in Tests, Issues oder Logs. Testdaten sind fiktiv
+   (`tools/mock_untis.py`).
+
+## Weiter
+
+- [WebUntis-Schnittstellen](schnittstellen.md) – welche Endpunkte, was belegt ist, was nicht
+- [Bauen und Testen](bauen.md)
+- [CI und Releases](releases.md)
+- [Mitmachen](mitmachen.md)

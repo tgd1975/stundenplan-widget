@@ -1,0 +1,75 @@
+# CI und Releases
+
+## Workflows
+
+| Datei | Wann | Was |
+|---|---|---|
+| `.github/workflows/ci.yml` | jeder Push und Pull Request | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests, Doku-Build mit `--strict` |
+| `.github/workflows/release.yml` | Tag `v*` (z. B. `v2.0.0`) | ruft die CI auf und veröffentlicht ein GitHub-Release mit APK, Windows-ZIP und Linux-Paket |
+| `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website und veröffentlicht sie auf GitHub Pages |
+
+Alle Tests laufen in der CI gegen `tools/mock_untis.py`.
+
+## Ein Release erstellen
+
+1. Sicherstellen, dass die CI auf `main` grün ist.
+2. Version taggen und pushen:
+   ```bash
+   git tag -a v2.0.0 -m "Version 2.0.0"
+   ```
+   ```bash
+   git push origin v2.0.0
+   ```
+3. Der Workflow „Release“ baut alles und legt das Release an. Die Versionshinweise werden aus den
+   Commits seit dem letzten Tag erzeugt und lassen sich danach auf GitHub bearbeiten.
+
+Versionsnummern: `vMAJOR.MINOR.PATCH`. Android übernimmt `versionName` aus dem Tag und
+`versionCode` aus der fortlaufenden Workflow-Nummer; Tags mit Bindestrich (`v2.1.0-beta.1`) werden
+als Vorabversion markiert.
+
+## Release-Dateien
+
+| Datei | Inhalt |
+|---|---|
+| `StundenplanWidget-<version>.apk` | Android-App |
+| `StundenplanWidget-Windows-<version>.zip` | `StundenplanWidget.exe`, Quellcode, `build.cmd`, Anleitung |
+| `stundenplan-widget-linux-<version>.tar.gz` | `linux/` mit Schmuckbildern und `install.sh` |
+| `SHA256SUMS.txt` | Prüfsummen |
+
+## Signaturschlüssel für Android
+
+Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist. Ohne eigenen
+Schlüssel signiert die CI mit einem jedes Mal neuen Debug-Schlüssel – dann muss man vor jedem
+Update deinstallieren. Deshalb vor dem ersten Release einmalig einen Schlüssel anlegen und als
+Repository-Secrets hinterlegen (**nie** ins Repo):
+
+```bash
+keytool -genkeypair -keystore stundenplan.keystore -alias stundenplan -keyalg RSA -keysize 2048 -validity 10000
+```
+
+```bash
+base64 -w0 stundenplan.keystore > keystore.b64
+```
+
+Unter **Settings → Secrets and variables → Actions** anlegen:
+
+| Secret | Wert |
+|---|---|
+| `ANDROID_KEYSTORE_BASE64` | Inhalt von `keystore.b64` |
+| `ANDROID_KEYSTORE_PASSWORD` | Passwort des Keystores |
+| `ANDROID_KEY_ALIAS` | `stundenplan` |
+| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels |
+
+Den Keystore sicher aufbewahren (Passwortmanager/Backup) – geht er verloren, können Nutzer nur
+nach Deinstallation updaten.
+
+## Windows-Signatur
+
+Die EXE ist nicht signiert (Code-Signing-Zertifikate kosten Geld). SmartScreen warnt daher beim
+ersten Start; die Anleitung beschreibt das, und `build.cmd` erlaubt das Selbstkompilieren.
+
+## GitHub Pages einrichten
+
+Einmalig unter **Settings → Pages → Build and deployment → Source: GitHub Actions** auswählen.
+Danach veröffentlicht `pages.yml` die Website unter
+<https://tgd1975.github.io/stundenplan-widget/>.

@@ -1,0 +1,43 @@
+name: Fehler melden
+description: Etwas funktioniert nicht oder wird falsch angezeigt
+labels: ["fehler"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke für die Meldung! **Bitte keine Passwörter, Namen von Kindern oder Screenshots mit echten Stundenplänen** einfügen.
+  - type: dropdown
+    id: plattform
+    attributes:
+      label: Plattform
+      options: [Windows, Android, Linux (Conky)]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: z. B. 2.0.0
+  - type: dropdown
+    id: widget
+    attributes:
+      label: Betroffenes Widget
+      multiple: true
+      options: [Stundenplan, Hausübungen, Tests, Klassenbuch, Sammel, Übersicht, Einrichtung/Anmeldung, Design]
+  - type: dropdown
+    id: konto
+    attributes:
+      label: Art des Zugangs
+      options: [Schülerkonto, Eltern-Konto, mehrere Zugänge]
+  - type: textarea
+    id: beschreibung
+    attributes:
+      label: Was passiert, was hättest du erwartet?
+      description: Fehlermeldungen im Widget bitte wörtlich abschreiben.
+    validations:
+      required: true
+  - type: textarea
+    id: diagnose
+    attributes:
+      label: Diagnose (optional, Linux)
+      description: Inhalt bzw. Anhang von `stundenplan.py diagnose` – die Datei ist anonymisiert, bitte trotzdem vorher durchsehen.

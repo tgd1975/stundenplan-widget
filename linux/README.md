@@ -1,7 +1,7 @@
 # stundenplan-widget – Linux (Conky)
 
 Desktop-Widgets mit Daten aus WebUntis, umgesetzt mit [Conky](https://github.com/brndnmtthws/conky)
-und Python ohne Zusatzpakete (Python ≥ 3.8):
+und Python ohne Zusatzpakete (Python ≥ 3.9):
 
 | Widget | Inhalt |
 |---|---|

@@ -1,0 +1,89 @@
+# Bauen und Testen
+
+Alle Tests laufen gegen `tools/mock_untis.py`, einen nachgebauten WebUntis-Server mit fiktiven
+Daten:
+
+```bash
+python3 tools/mock_untis.py 8765
+```
+
+| Konto | Passwort | Kinder |
+|---|---|---|
+| `max` (Schülerkonto) | `geheim` | Max Muster, 8b |
+| `eltern` (Eltern-Konto) | `geheim` | Max Muster, 8b · Mia Muster, 5a |
+
+Schule `gym-musterstadt`, Server `http://127.0.0.1:8765`. Hilfsendpunkte: `GET /_log` (empfangene
+Anfragen mit Headern), `GET /_config?examsRest=403` (REST-Tests abschalten → Rückfall prüfen).
+Hausübungen und Tests liegen relativ zum heutigen Datum.
+
+## Linux
+
+```bash
+STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest linux/test_stundenplan.py
+```
+
+Ausprobieren ohne Installation:
+
+```bash
+XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 linux/stundenplan.py setup
+```
+
+## Windows
+
+Unter Windows (keine Installation nötig):
+
+```bat
+cd windows
+build.cmd
+```
+
+`build.cmd /ci` läuft ohne Pause am Ende (für die CI). Unter Linux/macOS mit Mono:
+
+```bash
+cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs
+```
+
+Tests (Mock-Server muss laufen):
+
+```bash
+cd windows && mcs -langversion:5 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cp StundenplanWidget.exe tests/ && mono tests/test.exe
+```
+
+!!! warning "Nur C# 5"
+    Der in Windows eingebaute Compiler (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`)
+    kann nur C# 5: keine String-Interpolation (`$"…"`), kein `?.`, keine Ausdruckskörper (`=>` bei
+    Mitgliedern), kein `nameof`, keine Tupel. `mcs -langversion:5` prüft das.
+
+## Android
+
+Mit Android Studio (Meerkat oder neuer) den Ordner `android/` öffnen. Kommandozeile mit
+Android-SDK (Plattform 35):
+
+```bash
+cd android && ./gradlew test assembleDebug
+```
+
+Mit Integrationstests gegen den Mock-Server:
+
+```bash
+cd android && ./gradlew test -Duntis.mock=http://127.0.0.1:8765
+```
+
+Ohne eigenen Schlüssel wird die Release-APK mit dem Debug-Schlüssel signiert; siehe
+[CI und Releases](releases.md#signaturschlussel-fur-android).
+
+## Dokumentation
+
+```bash
+pip install -r docs/requirements.txt && mkdocs serve
+```
+
+Dann <http://127.0.0.1:8000> öffnen. `mkdocs build --strict` prüft Links.
+
+## Schmuckbilder
+
+```bash
+pip install pillow && python3 tools/make_decor.py
+```
+
+Schreibt `assets/decor/*.png`. Android und Windows übernehmen die Bilder beim Bauen.

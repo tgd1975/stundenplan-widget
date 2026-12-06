@@ -1,0 +1,79 @@
+site_name: stundenplan-widget
+site_description: Widgets für Windows, Android und Linux mit Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis (inoffiziell)
+site_url: https://tgd1975.github.io/stundenplan-widget/
+repo_url: https://github.com/tgd1975/stundenplan-widget
+repo_name: tgd1975/stundenplan-widget
+edit_uri: edit/main/docs/
+copyright: MIT-Lizenz · Inoffizielles Projekt, nicht mit der Untis GmbH verbunden
+
+theme:
+  name: material
+  language: de
+  icon:
+    logo: material/calendar-clock
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Dunkles Design
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Helles Design
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - content.code.copy
+    - content.tabs.link
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.keys
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+plugins:
+  - search:
+      lang: de
+
+nav:
+  - Start: index.md
+  - Anleitung:
+      - Überblick: anleitung/index.md
+      - Windows: anleitung/windows.md
+      - Android: anleitung/android.md
+      - Linux: anleitung/linux.md
+      - Zugänge und Kinder: anleitung/zugaenge.md
+      - Die Widgets: anleitung/widgets.md
+      - Jahreszeiten & Feste: anleitung/design.md
+      - Häufige Fragen: anleitung/faq.md
+      - Datenschutz: anleitung/datenschutz.md
+  - Entwicklung:
+      - Überblick: entwicklung/index.md
+      - Regeln und Datenmodell: DESIGN.md
+      - WebUntis-Schnittstellen: entwicklung/schnittstellen.md
+      - Bauen und Testen: entwicklung/bauen.md
+      - CI und Releases: entwicklung/releases.md
+      - Mitmachen: entwicklung/mitmachen.md
+
+exclude_docs: |
+  requirements.txt

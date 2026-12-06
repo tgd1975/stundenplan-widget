@@ -1,0 +1,170 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+    tags-ignore: ["**"]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      version:
+        description: Versionsnummer für die Build-Dateien (z. B. 2.0.0)
+        type: string
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}-${{ inputs.version }}
+  cancel-in-progress: true
+
+env:
+  VERSION: ${{ inputs.version != '' && inputs.version || format('0.0.0-dev.{0}', github.run_number) }}
+
+jobs:
+  linux:
+    name: Linux (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Mock-Server starten
+        run: |
+          python tools/mock_untis.py 8765 > mock.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+      - name: Tests
+        env:
+          STUNDENPLAN_MOCK: http://127.0.0.1:8765
+        run: python -m unittest -v linux/test_stundenplan.py
+      - name: Linux-Paket
+        if: matrix.python == '3.13'
+        run: |
+          name="stundenplan-widget-linux-${VERSION}"
+          mkdir -p "dist/$name/linux" "dist/$name/assets"
+          cp linux/*.py linux/install.sh linux/stundenplan.conkyrc linux/README.md "dist/$name/linux/"
+          cp -r assets/decor "dist/$name/assets/"
+          cp LICENSE "dist/$name/"
+          tar -C dist -czf "dist/$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.13'
+        with:
+          name: linux
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  windows:
+    name: Windows (.NET Framework csc)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Bauen mit build.cmd (eingebauter C#-Compiler)
+        shell: cmd
+        run: |
+          cd windows
+          call build.cmd /ci
+      - name: Mock-Server starten
+        shell: pwsh
+        run: |
+          Start-Process -FilePath python -ArgumentList "tools/mock_untis.py","8765" -RedirectStandardOutput mock.log -RedirectStandardError mock.err
+          for ($i = 0; $i -lt 30; $i++) { try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; break } catch { Start-Sleep -Milliseconds 500 } }
+      - name: Tests
+        shell: cmd
+        run: |
+          set CSC=%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe
+          cd windows
+          "%CSC%" /nologo /codepage:65001 /out:tests\test.exe /r:StundenplanWidget.exe /r:System.Web.Extensions.dll tests\Test.cs || exit /b 1
+          copy /y StundenplanWidget.exe tests\ >nul
+          tests\test.exe || exit /b 1
+      - name: Windows-Paket
+        shell: pwsh
+        run: |
+          $name = "StundenplanWidget-Windows-$env:VERSION"
+          $dir = "dist/$name"
+          New-Item -ItemType Directory -Force -Path $dir | Out-Null
+          Copy-Item windows/StundenplanWidget.exe, windows/build.cmd, windows/app.ico, windows/README.md, LICENSE -Destination $dir
+          Copy-Item -Recurse windows/src "$dir/src"
+          Copy-Item -Recurse assets/decor "$dir/decor"
+          Compress-Archive -Path "$dir/*" -DestinationPath "dist/$name.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  android:
+    name: Android
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Mock-Server starten
+        run: |
+          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+      - name: Signaturschlüssel (falls als Secret hinterlegt)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
+            printf 'storeFile=release.keystore\nstorePassword=%s\nkeyAlias=%s\nkeyPassword=%s\n' \
+              "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > android/keystore.properties
+            echo "Signiert mit dem hinterlegten Schlüssel."
+          else
+            echo "::warning::Kein Android-Signaturschlüssel hinterlegt – die APK wird mit einem Debug-Schlüssel signiert (Updates nur nach Deinstallation)."
+          fi
+      - name: Bauen und testen
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon test assembleRelease \
+            -Duntis.mock=http://127.0.0.1:8765 \
+            -PversionName="$VERSION" -PversionCode="${{ github.run_number }}"
+      - name: APK bereitstellen
+        run: |
+          mkdir -p dist
+          cp android/app/build/outputs/apk/release/*.apk "dist/StundenplanWidget-${VERSION}.apk"
+          rm -f android/release.keystore android/keystore.properties
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-testberichte
+          path: android/app/build/reports/tests/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: dist/*.apk
+          if-no-files-found: error
+
+  docs:
+    name: Dokumentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: docs/requirements.txt
+      - run: pip install -r docs/requirements.txt
+      - run: mkdocs build --strict
