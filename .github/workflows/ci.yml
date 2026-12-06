@@ -146,6 +146,30 @@ jobs:
           ./gradlew --no-daemon test assembleRelease \
             -Duntis.mock=http://127.0.0.1:8765 \
             -PversionName="$VERSION" -PversionCode="${{ github.run_number }}"
+      - name: Android-Lint (API-Level, Manifest, Ressourcen)
+        working-directory: android
+        run: |
+          ./gradlew --no-daemon lintRelease || true
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          files = glob.glob("app/build/reports/lint-results-release.xml")
+          if not files:
+              print("::warning::Kein Lint-Bericht gefunden"); raise SystemExit
+          issues = ET.parse(files[0]).getroot().findall("issue")
+          important = [i for i in issues if i.get("severity") in ("Fatal", "Error") or i.get("id") in ("NewApi", "InlinedApi", "UnspecifiedRegisterReceiverFlag")]
+          for i in important:
+              loc = i.find("location")
+              where = f'{loc.get("file", "").split("/src/")[-1]}:{loc.get("line", "")}' if loc is not None else ""
+              level = "error" if i.get("severity") in ("Fatal", "Error") or i.get("id") == "NewApi" else "warning"
+              print(f'::{level} title=Lint {i.get("id")}::{where} {i.get("message")}')
+          print(f"Lint: {len(issues)} Hinweise, davon {len(important)} wichtig")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-lint
+          path: android/app/build/reports/lint-results-release.*
+          if-no-files-found: ignore
       - name: APK bereitstellen
         run: |
           mkdir -p dist

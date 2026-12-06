@@ -22,7 +22,7 @@ class UpdateJobService : JobService() {
         val mode = params.extras.getInt(EXTRA_MODE, MODE_PERIODIC)
         Thread {
             try {
-                run(applicationContext, mode)
+                CrashLog.guard(applicationContext, "Hintergrundabruf") { run(applicationContext, mode) }
             } finally {
                 jobFinished(params, false)
             }

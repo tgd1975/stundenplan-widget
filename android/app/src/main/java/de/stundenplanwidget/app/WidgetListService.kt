@@ -25,7 +25,12 @@ class WidgetListService : RemoteViewsService() {
         override fun onCreate() {}
         override fun onDestroy() {}
         override fun onDataSetChanged() {
-            rows = try { WidgetRenderer.screen(ctx, WidgetRenderer.env(ctx), id, kind).rows } catch (_: Exception) { emptyList() }
+            rows = try {
+                WidgetRenderer.screen(ctx, WidgetRenderer.env(ctx), id, kind).rows
+            } catch (e: Throwable) {
+                CrashLog.record(ctx, "Widget-Liste ${kind.name}", e, fatal = false)
+                emptyList()
+            }
         }
         override fun getCount() = rows.size
         override fun getLoadingView(): RemoteViews? = null
@@ -33,7 +38,12 @@ class WidgetListService : RemoteViewsService() {
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = false
         override fun getViewAt(position: Int): RemoteViews =
-            rows.getOrNull(position)?.let { RowViews.build(ctx, it) } ?: RemoteViews(ctx.packageName, R.layout.item)
+            try {
+                rows.getOrNull(position)?.let { RowViews.build(ctx, it) } ?: RemoteViews(ctx.packageName, R.layout.item)
+            } catch (e: Throwable) {
+                CrashLog.record(ctx, "Widget-Zeile ${kind.name}", e, fatal = false)
+                RemoteViews(ctx.packageName, R.layout.item)
+            }
     }
 
     companion object {

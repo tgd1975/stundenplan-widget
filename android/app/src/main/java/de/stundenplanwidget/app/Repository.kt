@@ -91,8 +91,9 @@ object Repository {
             Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.password(acc), acc.className)
         } catch (e: UntisException) {
             old.copy(error = e.message.orEmpty(), errorCode = e.code)
-        } catch (e: Exception) {
-            old.copy(error = "${e.javaClass.simpleName}: ${e.message.orEmpty()}", errorCode = 0)
+        } catch (e: Throwable) {
+            CrashLog.record(ctx, "Abruf ${acc.label}", e, fatal = false)
+            old.copy(error = "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}", errorCode = 0)
         }
         // Wurde der Zugang währenddessen geändert oder entfernt, Ergebnis verwerfen.
         val current = Settings.load(ctx).account(acc.id)

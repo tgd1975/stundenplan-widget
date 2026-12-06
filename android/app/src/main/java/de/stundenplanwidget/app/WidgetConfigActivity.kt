@@ -173,7 +173,7 @@ class WidgetConfigActivity : Activity() {
         Scheduler.ensurePeriodic(this)
         Scheduler.refreshIfStale(this)
         val ctx = applicationContext
-        Thread { WidgetRenderer.renderAll(ctx) }.start()   // setzt auch den nächsten Weckzeitpunkt
+        CrashLog.thread(ctx, "Widgets zeichnen (Widget eingerichtet)") { WidgetRenderer.renderAll(ctx) }   // setzt auch den nächsten Weckzeitpunkt
         setResult(RESULT_OK, resultIntent())
         finish()
     }

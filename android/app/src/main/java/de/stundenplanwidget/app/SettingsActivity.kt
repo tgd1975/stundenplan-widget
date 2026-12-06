@@ -50,6 +50,11 @@ class SettingsActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (CrashLog.exists(this)) {   // nach einem Absturz zuerst den Bericht zeigen
+            startActivity(Intent(this, CrashActivity::class.java))
+            finish()
+            return
+        }
         setContentView(R.layout.activity_settings)
 
         // Früher war diese Activity die Konfiguration des Widgets – ein so gestartetes Widget behalten.
@@ -118,7 +123,13 @@ class SettingsActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
-        showAccounts()
+        if (!ready) return
+        try {
+            showAccounts()
+        } catch (e: Throwable) {
+            CrashLog.record(this, "Einstellungen anzeigen", e, fatal = false)
+            setStatus("Fehler beim Anzeigen: ${e.javaClass.simpleName}: ${e.message.orEmpty()}", true)
+        }
     }
 
     override fun onDestroy() {
@@ -141,7 +152,7 @@ class SettingsActivity : Activity() {
 
     private fun render() {
         val ctx = applicationContext
-        io.execute { WidgetRenderer.renderAll(ctx) }
+        io.execute { CrashLog.guard(ctx, "Widgets zeichnen (Einstellungen)") { WidgetRenderer.renderAll(ctx) } }
     }
 
     private fun saveDisplay() {

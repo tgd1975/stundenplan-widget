@@ -32,6 +32,10 @@ abstract class BaseWidget : AppWidgetProvider() {
     }
 
     override fun onReceive(ctx: Context, intent: Intent) {
+        CrashLog.guard(ctx, "Widget ${kind.name}: ${intent.action}") { handle(ctx, intent) }
+    }
+
+    private fun handle(ctx: Context, intent: Intent) {
         super.onReceive(ctx, intent)
         val id = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         when (intent.action) {

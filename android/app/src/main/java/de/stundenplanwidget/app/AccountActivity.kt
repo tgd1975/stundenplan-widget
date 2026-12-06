@@ -1,5 +1,7 @@
 package de.stundenplanwidget.app
 
+import de.stundenplanwidget.app.core.UntisException
+
 import android.app.Activity
 import android.app.AlertDialog
 import android.os.Bundle
@@ -145,9 +147,13 @@ class AccountActivity : Activity() {
                 val data = Untis.fetchAccount(acc.server, acc.school, acc.user, pw, acc.className)
                 tested = Triple(acc.cacheKey, pw, data)
                 summary(data) to (data.error.isNotEmpty())
-            } catch (e: Exception) {
+            } catch (e: Throwable) {
                 tested = null
-                (e.message ?: e.javaClass.simpleName) to true
+                if (e is UntisException) (e.message ?: "Fehler") to true
+                else {
+                    CrashLog.record(applicationContext, "Verbindung testen", e, fatal = false)
+                    "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}\n(Bericht gespeichert – er erscheint beim nächsten Öffnen der App zum Teilen.)" to true
+                }
             }
             runOnUiThread { if (!isFinishing) setStatus(result.first, result.second) }
         }
@@ -189,8 +195,7 @@ class AccountActivity : Activity() {
         }
         Scheduler.ensurePeriodic(this)
         Scheduler.refreshIfStale(this)
-        val ctx = applicationContext
-        Thread { WidgetRenderer.renderAll(ctx) }.start()
+        CrashLog.thread(this, "Widgets zeichnen (Zugang gespeichert)") { WidgetRenderer.renderAll(applicationContext) }
         finish()
     }
 
@@ -204,8 +209,7 @@ class AccountActivity : Activity() {
                 Settings.removeAccount(this, id)
                 Repository.delete(this, id)
                 Scheduler.ensurePeriodic(this)
-                val ctx = applicationContext
-                Thread { WidgetRenderer.renderAll(ctx) }.start()
+                CrashLog.thread(this, "Widgets zeichnen (Zugang entfernt)") { WidgetRenderer.renderAll(applicationContext) }
                 finish()
             }
             .setNegativeButton("Abbrechen", null)
