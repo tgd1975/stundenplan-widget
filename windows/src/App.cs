@@ -33,7 +33,7 @@ namespace StundenplanWidget
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         NotifyIcon tray;
         ContextMenuStrip trayMenu;
-        bool pendingForce, resumed, settingsOpen, exiting;
+        bool pendingForce, resumed, settingsOpen, aboutOpen, exiting;
 
         public WidgetApp()
         {
@@ -247,6 +247,7 @@ namespace StundenplanWidget
             };
             items.Add(auto);
             items.Add(new ToolStripSeparator());
+            items.Add("Info", null, delegate { OpenAbout(); });
             items.Add("Beenden", null, delegate { Exit(); });
         }
 
@@ -288,6 +289,14 @@ namespace StundenplanWidget
                 }
             }
             finally { settingsOpen = false; }
+        }
+
+        public void OpenAbout()
+        {
+            if (aboutOpen) return;
+            aboutOpen = true;
+            try { using (var f = new AboutForm(Cfg)) f.ShowDialog(); }
+            finally { aboutOpen = false; }
         }
 
         void ApplySettings(Config result, Dictionary<string, AccountData> tested)

@@ -117,7 +117,7 @@ namespace StundenplanWidget
         readonly Config work;
         readonly Dictionary<string, AccountData> states;
         ListBox lAccounts, lKids;
-        Button bAdd, bEdit, bRemove, bKid, bOk, bCancel;
+        Button bAdd, bEdit, bRemove, bKid, bOk, bCancel, bAbout;
         NumericUpDown nRefresh, nWidth, nOpacity, nOffset;
         ComboBox cTheme, cDesign, cFest;
         CheckBox cShort, cTeacher, cAutostart;
@@ -189,13 +189,14 @@ namespace StundenplanWidget
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(500, 0); lStatus.Padding = new Padding(0, 8, 0, 0);
             lStatus.ForeColor = Color.Firebrick;
             AddWide(lStatus);
-            bCancel = Btn("Abbrechen"); bOk = Btn("Speichern");
-            AddWide(ButtonRow(bCancel, bOk));
+            bCancel = Btn("Abbrechen"); bOk = Btn("Speichern"); bAbout = Btn("Info");
+            AddWide(ButtonRow(bCancel, bOk, bAbout));
             Controls.Add(table);
 
             AcceptButton = bOk; CancelButton = bCancel;
             bCancel.DialogResult = DialogResult.Cancel;
             bOk.Click += delegate { Save(); };
+            bAbout.Click += delegate { using (var f = new AboutForm(work)) f.ShowDialog(this); };
             bAdd.Click += delegate { EditAccount(null); };
             bEdit.Click += delegate { var e = lAccounts.SelectedItem as AccountEntry; if (e != null) EditAccount(e.A); };
             lAccounts.DoubleClick += delegate { var e = lAccounts.SelectedItem as AccountEntry; if (e != null) EditAccount(e.A); };

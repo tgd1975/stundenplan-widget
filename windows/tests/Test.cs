@@ -58,6 +58,7 @@ class T
         Section("Konfiguration und Zwischenspeicher", ConfigAndCache);
         Section("Jahreszeiten & Feste", Festivals);
         Section("Sicherheit", Security);
+        Section("Info", About);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
@@ -624,5 +625,49 @@ class T
         var missing = new List<string>();
         foreach (string o in Feste.Ornaments) if (!names.Contains("decor." + o + ".png")) missing.Add(o);
         Check("alle Schmuckbilder eingebettet", missing.Count == 0, missing.Count == 0 ? Feste.Ornaments.Length + " Bilder" : "fehlt: " + string.Join(", ", missing.ToArray()));
+    }
+    // ------------------------------------------------------------ Info
+    /// Datei im Repository: von STUNDENPLAN_REPO aus, sonst vom Arbeitsordner nach oben suchen.
+    static string FindInRepo(string name)
+    {
+        var starts = new List<string>();
+        string env = Environment.GetEnvironmentVariable("STUNDENPLAN_REPO");
+        if (!string.IsNullOrEmpty(env)) starts.Add(env);
+        starts.Add(Directory.GetCurrentDirectory());
+        foreach (string start in starts)
+            for (string d = start; !string.IsNullOrEmpty(d); d = Path.GetDirectoryName(d))
+                if (File.Exists(Path.Combine(d, name))) return Path.Combine(d, name);
+        return null;
+    }
+
+    static void About()
+    {
+        Check("Version 2.0.0.0 → 2.0.0", AboutInfo.FormatVersion(new Version(2, 0, 0, 0)) == "2.0.0", AboutInfo.FormatVersion(new Version(2, 0, 0, 0)));
+        Check("Version 2.0.0.3 → 2.0.0-beta.3", AboutInfo.FormatVersion(new Version(2, 0, 0, 3)) == "2.0.0-beta.3", AboutInfo.FormatVersion(new Version(2, 0, 0, 3)));
+        Check("Version 2.1.0.0 → 2.1.0", AboutInfo.FormatVersion(new Version(2, 1, 0, 0)) == "2.1.0", "");
+        string own = AboutInfo.Version();
+        Check("Version aus der Programmdatei", own.Length > 0 && char.IsDigit(own[0]), own);
+        Check(".NET Framework aus der Release-Nummer", AboutInfo.DotNetName(528372) == "4.8" && AboutInfo.DotNetName(533320) == "4.8.1" && AboutInfo.DotNetName(461814) == "4.7.2"
+              && AboutInfo.DotNetName(394806) == "4.6.2" && AboutInfo.DotNetName(100) == "", AboutInfo.DotNetName(528372));
+        Check("Windows 11 mit Build", AboutInfo.WindowsText("22631", "3007", "23H2", true) == "Windows 11 23H2, Build 22631.3007, 64-Bit", AboutInfo.WindowsText("22631", "3007", "23H2", true));
+        Check("Windows 10 ohne Anzeigeversion", AboutInfo.WindowsText("19045", "", "", false) == "Windows 10, Build 19045, 32-Bit", AboutInfo.WindowsText("19045", "", "", false));
+        Check("Windows unlesbar", AboutInfo.WindowsText("", "", "", true).StartsWith("Windows"), "");
+        string info = AboutInfo.DebugInfo();
+        string[] lines = info.Split(new[] { "\r\n" }, StringSplitOptions.None);
+        Check("Fehlerbehandlung: Widget, Windows, .NET Framework", lines.Length == 3 && lines[0] == "Stundenplan-Widget " + own && lines[2].StartsWith(".NET Framework "), info.Replace("\r\n", " | "));
+        Check("Fehlerbehandlung ohne Rechner- und Benutzernamen",
+              !info.Contains(Environment.MachineName) && !info.Contains(Environment.UserName) && !info.Contains(Environment.UserDomainName), "");
+        Check("Beschreibung wie unter Linux", AboutInfo.Description.EndsWith("Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.")
+              && AboutInfo.Description.StartsWith("Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis"), "");
+        Check("Links", AboutInfo.Website == "https://tgd1975.github.io/stundenplan-widget/" && AboutInfo.Guide == AboutInfo.Website + "anleitung/windows/"
+              && AboutInfo.Source == "https://github.com/tgd1975/stundenplan-widget" && AboutInfo.Issues == "https://github.com/tgd1975/stundenplan-widget/issues/new/choose", "");
+        Check("Copyright", AboutInfo.Copyright == "© 2026 tgd1975", AboutInfo.Copyright);
+        string file = FindInRepo("LICENSE");
+        if (file == null) Check("Lizenztext wie LICENSE (Datei nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
+        else
+        {
+            string expected = File.ReadAllText(file, Encoding.UTF8).Replace("\r\n", "\n").Trim();
+            Check("Lizenztext wie LICENSE", AboutInfo.License.Replace("\r\n", "\n").Trim() == expected && expected.StartsWith("MIT License"), file);
+        }
     }
 }

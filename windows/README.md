@@ -63,7 +63,7 @@ Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 | Klick auf einen Reiter (Sammelwidget) | Bereich umschalten |
 | Doppelklick | WebUntis im Browser öffnen |
 | Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Reiter** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
-| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (acht Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Beenden** |
+| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (acht Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Info**, **Beenden** |
 | Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
 „Alle“ heißt bei Stundenplan, Hausübungen, Tests, Klassenbucheinträgen, Abwesenheiten und Sammelwidget:
@@ -82,6 +82,15 @@ legt ein Widget über alle Fenster.
 Fehler eines Bereichs (z. B. „Tests: Keine Berechtigung“) stehen im jeweiligen Widget, die anderen
 Bereiche laufen weiter. Abwesenheiten und Klassenbucheinträge werden getrennt geladen; sperrt die
 Schule einen der beiden, steht der Fehler nur dort. Anmelde- und Verbindungsfehler eines Zugangs stehen unten im Widget.
+
+## Info
+
+Im Menü des Infobereichs (und im Rechtsklick-Menü der Widgets) und im Einstellungsfenster (Knopf **Info**):
+Symbol, Name und Version, Beschreibung („Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.“),
+© 2026 tgd1975 mit MIT-Lizenz (Text unter „Lizenz anzeigen“), Links zur Website, zur Anleitung für Windows,
+zum Quelltext und zu „Problem melden“. Unter **Fehlerbehandlung** stehen die Versionen von Widget, Windows
+und .NET Framework – ohne Namen, Schulen oder Zugänge – mit einem Knopf zum Kopieren. Die Version trägt
+die CI beim Release in die EXE ein (`Program.cs`); eine selbst gebaute EXE zeigt die dort stehende.
 
 ## Design und Feste
 
@@ -124,7 +133,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
 - Quelltext (C# 5, ohne Zusatzbibliotheken): `Model.cs` (Datenmodell, JSON), `Untis.cs` (WebUntis-Client,
-  Parser, Abruf eines Zugangs), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
+  Parser, Abruf eines Zugangs), `About.cs` (Info), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
   Feste, Geburtstage), `Config.cs` (Einstellungen, Zwischenspeicher), `App.cs` (Infobereich, Abruf,
   Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster), `SettingsForm.cs` (Dialoge).
 
@@ -137,7 +146,8 @@ mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinde
 Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
 Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
-Rückgabewert 1, wenn ein Test fehlschlägt.
+Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen).
+Rückgabewert 1, wenn ein Test fehlschlägt. Der Lizenztest sucht `LICENSE` vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 
