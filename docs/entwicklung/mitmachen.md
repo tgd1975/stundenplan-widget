@@ -15,17 +15,20 @@ Linux die anonymisierte Datei aus `stundenplan.py diagnose`.
 
 ## Code beitragen
 
-1. Fork, Branch, Änderung.
+1. Branch `<typ>/<kurzname>` von `main` (von außen: Fork), Änderung.
 2. Regeln beachten: [Grundsätze](index.md#grundsätze) – vor allem *gleiche Logik auf allen drei
    Plattformen* und *keine Abhängigkeiten*.
 3. Tests ergänzen (Python, C#, Kotlin) und lokal laufen lassen: [Bauen und Testen](bauen.md).
-4. Pull Request – die CI prüft alle Plattformen und die Doku.
+4. Commits im Format `typ(bereich): Text`, z. B. `fix(android): …` – der Typ bestimmt die
+   nächste Version: [Branches, CI und Releases](releases.md#commit-nachrichten).
+5. Pull Request auf `main` – die CI prüft alle Plattformen, die Doku und das Commit-Format und
+   zeigt, welche Versionen der Merge ergibt. Nach dem Merge entsteht das Release automatisch.
 
 ## Stil
 
 - Oberfläche, Doku und Kommentare auf Deutsch; Bezeichner im Code englisch.
 - Kurze, sachliche Texte in der Oberfläche („Keine Berechtigung …“ statt Fehlercodes).
-- Commit-Nachrichten: erste Zeile ≤ 72 Zeichen, Imperativ oder Zusammenfassung.
+- Commit-Nachrichten: erste Zeile ≤ 72 Zeichen, `typ(bereich): Zusammenfassung` auf Deutsch.
 
 ## Neue Feste oder Widgets
 

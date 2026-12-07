@@ -81,7 +81,7 @@ HTTP (`app/src/debug/`). Stürzt die App ab, steht der Bericht in `files/crash.t
 beim nächsten Öffnen der App.
 
 Ohne eigenen Schlüssel wird die Release-APK mit dem Debug-Schlüssel signiert; siehe
-[CI und Releases](releases.md#signaturschlüssel-für-android).
+[Branches, CI und Releases](releases.md#signaturschlüssel-für-android).
 
 ## iPhone
 

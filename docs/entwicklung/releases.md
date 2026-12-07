@@ -1,58 +1,194 @@
-# CI und Releases
+# Branches, CI und Releases
 
-## Workflows
+## Branches und Pull Requests
+
+- `main` ist geschützt: Änderungen kommen nur über einen **Pull Request** hinein, auch vom
+  Besitzer. Direktes Pushen ist gesperrt.
+- Gearbeitet wird auf kurzlebigen Branches `<typ>/<kurzname>`, z. B. `fix/android-speichern`,
+  `feat/widget-mensa`, `docs/anleitung-linux`. Ein Branch = ein Thema.
+- Der PR darf erst gemergt werden, wenn alle Pflichtprüfungen grün sind (siehe unten).
+- Gemergt wird mit **Merge-Commit** (Squash und Rebase sind abgeschaltet), damit jeder Commit
+  mit seinem Typ erhalten bleibt. Der Branch wird nach dem Merge gelöscht.
+- **Jeder Merge auf `main` erzeugt ein Release**, sobald sich mindestens ein Artefakt geändert
+  hat. Wer mehrere Änderungen in einem Release haben will, sammelt sie in einem PR.
+
+## Commit-Nachrichten
+
+Erste Zeile im Format [Conventional Commits](https://www.conventionalcommits.org/de/v1.0.0/),
+Text auf Deutsch:
+
+```text
+<typ>(<bereich>)!: <was sich ändert>
+```
+
+- **Typ** (Pflicht): `feat`, `fix`, `perf`, `refactor`, `build`, `revert`, `style`, `chore`,
+  `test`, `docs`, `ci`.
+- **Bereich** (freiwillig, zur Lesbarkeit): `android`, `windows`, `linux`, `docs`, `ci`, mehrere
+  mit Komma. Welches Artefakt betroffen ist, entscheiden die **geänderten Dateien**, nicht der
+  Bereich.
+- **`!`** oder eine Zeile `BREAKING CHANGE: …` im Text markiert eine inkompatible Änderung.
+
+Beispiele: `fix(android): Absturz beim Speichern auf Android 14 behoben`,
+`feat(windows,linux): Widget „Mensa“`, `feat(android)!: Android 8 nicht mehr unterstützt`.
+
+Die Prüfung **Versionen** im PR lehnt Commits ab, die nicht in diesem Format sind (Merge-Commits
+ausgenommen). Korrigieren mit `git rebase -i` und `reword`, dann `git push --force-with-lease`.
+
+## Versionen
+
+Jedes Artefakt hat seine eigene Versionsnummer `X.Y.Z`; das Release hat eine Sammelversion.
+Gespeichert sind sie nur als Git-Tags – es gibt keine Versionsdatei und keine Bot-Commits:
+
+| Tag | Bedeutung |
+|---|---|
+| `vX.Y.Z` | Release (Sammelversion), daran hängt das GitHub-Release |
+| `android-vX.Y.Z` | Android-App (APK) |
+| `windows-vX.Y.Z` | Windows-Paket (ZIP) |
+| `linux-vX.Y.Z` | Linux-Paket (tar.gz) |
+
+### Wann ist ein Artefakt geändert?
+
+Wenn ein Commit seit dem letzten Release eine Datei ändert, die in sein Paket eingeht:
+
+| Artefakt | zählt | zählt nicht |
+|---|---|---|
+| Android | `android/` | `android/app/src/test/`, `android/app/src/androidTest/`, `android/README.md` |
+| Windows | `windows/`, `assets/decor/`, `LICENSE` | `windows/tests/` |
+| Linux | `linux/`, `assets/decor/`, `LICENSE` | `linux/test_stundenplan.py` |
+
+Website (`docs/`), `tools/`, `.github/`, `README.md` und Tests ändern kein Artefakt. Ein PR, der
+nur sie ändert, erzeugt **kein Release**.
+
+### Was hebt welche Stelle?
+
+Pro Artefakt zählt die höchste Stufe aller Commits, die es ändern:
+
+| Stufe | Version | ausgelöst durch | Beispiele |
+|---|---|---|---|
+| **Major** | `X+1.0.0` | `!` nach Typ/Bereich oder `BREAKING CHANGE:` | Einstellungen oder gespeicherte Zugänge einer älteren Version werden nicht mehr übernommen und müssen neu eingegeben werden; eine Systemversion wird nicht mehr unterstützt (Android-`minSdk`, Windows/.NET Framework, Python, Conky); ein Widget oder eine Funktion fällt weg; ein Update geht nur nach Deinstallation (z. B. neuer Android-Signaturschlüssel) |
+| **Minor** | `x.Y+1.0` | `feat` | neues Widget, neue Einstellung, neues Fest, neuer Datenbereich, eine Systemversion wird neu unterstützt |
+| **Patch** | `x.y.Z+1` | jeder andere Typ (`fix`, `perf`, `refactor`, `build`, `docs`, …) | Fehler behoben, Text geändert, schneller, Build geändert – alles, was die Paketdateien ändert, ohne neue Funktion |
+
+Jede Änderung an einem Artefakt hebt es also mindestens um eine Patch-Stufe – auch ein
+`refactor` oder ein `docs` an `windows/README.md`, das im ZIP liegt.
+
+### Sammelversion
+
+| Wenn … | dann Release |
+|---|---|
+| mindestens ein Artefakt Major hat | `X+1.0.0` |
+| keines Major, aber mindestens eines Minor hat | `x.Y+1.0` |
+| sonst (mindestens eines Patch) | `x.y.Z+1` |
+| kein Artefakt geändert ist | kein Release |
+
+Beispiel: Release `2.4.7` mit Android `2.2.3`, Windows `2.1.0`, Linux `2.0.5`. Ein PR mit
+`feat(android): …` und `fix(windows): …` ergibt Android `2.3.0`, Windows `2.1.1`, Linux bleibt
+`2.0.5`, Release `2.5.0`.
+
+### Vorabphase (Beta)
+
+Solange in `tools/versionen.py` `VORAB = "beta"` steht, sind alle Releases Vorabversionen
+(`X.Y.Z-beta.N`, auf GitHub als „Pre-release“ markiert):
+
+- Die **Zielversion** `X.Y.Z` jedes Artefakts und des Release wird nach den Regeln oben
+  berechnet, aber ab dem letzten **stabilen** Release. Solange es keines gibt, ist das Ziel für
+  alle `2.0.0`.
+- Eine neue Version bekommt nur, wer seit dem letzten Release (auch Beta) geändert ist. `N`
+  zählt pro Zielversion und pro Artefakt bzw. Release hoch.
+- Ohne geändertes Artefakt gibt es auch in der Vorabphase kein Release.
+
+Beispiel: Stabil ist `2.3.0` (alle Artefakte `2.3.0`). `feat(android)` → Release
+`2.4.0-beta.1`, Android `2.4.0-beta.1`. Danach `fix(android)` → `2.4.0-beta.2`, Android
+`2.4.0-beta.2`. Danach `fix(windows)` → Release `2.4.0-beta.3`, Windows `2.3.1-beta.1`, Android
+bleibt `2.4.0-beta.2`.
+
+**Stabil werden:** in einem PR `VORAB = None` setzen. Der Merge erzeugt das stabile Release – auch
+ohne geändertes Artefakt –, und jedes Artefakt steht dann auf seiner Zielversion (im Beispiel:
+Release `2.4.0`, Android `2.4.0`, Windows `2.3.1`, Linux `2.3.0`). Später lässt sich die
+Vorabphase für die nächste große Version wieder einschalten.
+
+Startpunkt: das Release `v2.0.0-beta.1` mit den Artefakt-Tags `android-v2.0.0-beta.1`,
+`windows-v2.0.0-beta.1`, `linux-v2.0.0-beta.1` auf demselben Commit. Das erste stabile Release
+wird `2.0.0` für alle drei Artefakte.
+
+### Wo die Version im Artefakt steht
+
+| Artefakt | Stelle |
+|---|---|
+| Android | `versionName` = Version, `versionCode` = (X·10 000 + Y·100 + Z)·100 + N bei `-beta.N` bzw. + 99 bei stabil – Betas ordnen vor der stabilen Version (`2.0.0-beta.2` → 2000002, `2.0.0` → 2000099; Y, Z ≤ 99) |
+| Windows | `AssemblyVersion`/`AssemblyFileVersion` = `X.Y.Z.0`, bei Betas `X.Y.Z.N` (beim Bauen eingetragen) |
+| Linux | Datei `VERSION` im Paket |
+| alle | Dateiname im Release |
+
+Ein Release enthält immer alle drei Dateien; ein unverändertes Artefakt wird mit seiner
+bisherigen Version neu gebaut.
+
+## Ablauf
+
+```text
+Branch → PR auf main → CI + Emulator grün → Merge-Commit
+       → Release-Workflow: Versionen berechnen → mit diesen Versionen bauen und testen
+       → Tags setzen → GitHub-Release mit Dateien, Prüfsummen und Notizen
+```
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Push und Pull Request | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests, iPhone auf `macos-15`: Kern-Tests (`swift test`), Simulator-Build, Bildschirmfotos hell/dunkel (Artefakt `ios-bildschirmfotos`), unsignierte IPA; Doku-Build mit `--strict` |
-| `.github/workflows/android-emulator.yml` | Änderungen unter `android/` | Geräte-Tests im Emulator mit Android 8.0, 11 und 15: Abruf auf dem Gerät, Zugang einrichten wie ein Nutzer, App öffnen, Hintergrundabruf, Widget-Zeilen; bei Fehlern Logcat und Absturzbericht im Log |
-| `.github/workflows/release.yml` | Tag `v*` (z. B. `v2.0.0`) oder von Hand gestartet | ruft die CI auf und veröffentlicht ein GitHub-Release mit APK, Windows-ZIP, iPhone-IPA und Linux-Paket |
+| `.github/workflows/ci.yml` | jeder Pull Request (Jobs nur für [betroffene Bereiche](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, Doku-Build mit `--strict`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen der Merge ergibt; der Job **CI** fasst zusammen |
+| `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der Job **Emulator** fasst zusammen |
+| `.github/workflows/release.yml` | jeder Push auf `main` (= Merge eines PR), von Hand startbar | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
 | `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
 
-Alle Tests laufen in der CI gegen `tools/mock_untis.py`.
+Pflichtprüfungen für `main`: **CI** und **Emulator**. Beide fassen ihre Jobs zusammen: grün,
+wenn jeder Job grün oder übersprungen ist. Ein neuer Job in `ci.yml` gehört in die `needs` von
+**CI** (ein Test prüft das), am Branch-Schutz ändert sich dadurch nichts.
 
-## Ein Release erstellen
+### Was im Pull Request läuft
 
-Zuerst sicherstellen, dass die CI auf `main` grün ist. Dann einer von zwei Wegen:
+Um keine Rechenzeit zu verschwenden, läuft ein Job nur, wenn der Pull Request seinen Bereich
+ändert – sonst könnte er nichts finden. `tools/ci_betroffen.py` vergleicht dafür den ganzen Pull
+Request mit `main`; die Zusammenfassung des Laufs zeigt, welcher Bereich wegen welcher Datei
+betroffen ist.
 
-**Im Browser**
+| Bereich | betroffen bei Änderungen an |
+|---|---|
+| Linux | `linux/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
+| Windows | `windows/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
+| Android (Build und Emulator) | `android/`, `tools/mock_untis.py` |
+| iPhone | `ios/`, `tools/mock_untis.py` |
+| Dokumentation | `docs/`, `mkdocs.yml` |
+| alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
+| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py` |
 
-1. Auf GitHub **Actions → Release → Run workflow** öffnen.
-2. Branch `main` lassen, Version eintragen (z. B. `2.0.0` oder `2.1.0-beta.1`).
-3. **Run workflow** – der Workflow baut alles und legt Tag und Release an.
+**Versionen** läuft bei jedem Pull Request. Ohne Pull Request (Release, Start von Hand) oder wenn
+der Vergleich fehlschlägt, läuft alles.
 
-**Mit Git**
+Die Release-Notizen schreibt `tools/versionen.py`: Tabelle der Versionen und pro geändertem
+Artefakt die Commits, gruppiert nach Inkompatibel, Neu, Behoben und geändert.
+
+Lokal nachrechnen, was der nächste Merge ergäbe:
 
 ```bash
-git tag -a v2.0.0 -m "Version 2.0.0"
-```
-```bash
-git push origin v2.0.0
+python3 tools/versionen.py plan
 ```
 
-Die Versionshinweise werden aus den Commits seit dem letzten Release erzeugt und lassen sich
-danach auf GitHub bearbeiten. Ein Release, das schon auf GitHub angelegt ist, bekommt die
-Dateien nur angehängt.
-
-Versionsnummern: `vMAJOR.MINOR.PATCH`. Android übernimmt `versionName` aus dem Tag und
-`versionCode` aus der fortlaufenden Workflow-Nummer; Tags mit Bindestrich (`v2.1.0-beta.1`) werden
-als Vorabversion markiert.
+Schlägt ein Release fehl, im Release-Lauf **Re-run failed jobs** wählen. Schon gesetzte Tags
+werden übersprungen, ein schon angelegtes Release bekommt die Dateien angehängt.
 
 ## Release-Dateien
 
 | Datei | Inhalt |
 |---|---|
-| `StundenplanWidget-<version>.apk` | Android-App |
-| `StundenplanWidget-Windows-<version>.zip` | `StundenplanWidget.exe`, Quellcode, `build.cmd`, Anleitung |
-| `StundenplanWidget-iOS-<version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
-| `stundenplan-widget-linux-<version>.tar.gz` | `linux/` mit Schmuckbildern und `install.sh` |
+| `StundenplanWidget-<android-version>.apk` | Android-App |
+| `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe`, Quellcode, `build.cmd`, Anleitung |
+| `stundenplan-widget-linux-<linux-version>.tar.gz` | `linux/` mit Schmuckbildern, `install.sh` und `VERSION` |
 | `SHA256SUMS.txt` | Prüfsummen |
 
 ## Signaturschlüssel für Android
 
 Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist. Ohne eigenen
 Schlüssel signiert die CI mit einem jedes Mal neuen Debug-Schlüssel – dann muss man vor jedem
-Update deinstallieren. Deshalb vor dem ersten Release einmalig einen Schlüssel anlegen und als
+Update deinstallieren – bei einem Release nach jedem Merge also ständig. Deshalb vor dem ersten
+stabilen Release einmalig einen Schlüssel anlegen und als
 Repository-Secrets hinterlegen (**nie** ins Repo):
 
 ```bash
