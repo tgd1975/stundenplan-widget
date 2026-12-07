@@ -22,6 +22,7 @@ ZIEL = ROOT / "docs" / "assets" / "bilder"
 # Datei im Artefakt -> Name auf der Website, Ausschnitt (None = ganzes Bild).
 # Der Ausschnitt ist der Abschnitt „Design“ im Einstellungsfenster; nach dessen Umbau ansehen.
 MAC = {"1-timetable": ("mac-stundenplan", None),
+       "15-zugang": ("mac-zugang", None),
        "14-einstellungen": ("mac-einstellung_design", (0, 1395, 1080, 1765))}
 OPTIONEN = {"level": 6, "strip": oxipng.StripChunks.safe()}
 
