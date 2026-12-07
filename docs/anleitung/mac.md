@@ -15,8 +15,8 @@ Widgets sind kleine Fenster auf dem Schreibtisch. Dazu gibt es ein Symbol in der
 
 ## Installation
 
-1. Auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest)
-   `StundenplanWidget-macOS-….zip` herunterladen.
+1. Die [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) öffnen. Beim
+   obersten Release `StundenplanWidget-macOS-….zip` herunterladen.
 2. Das ZIP doppelklicken, falls Safari es nicht schon entpackt hat.
 3. `StundenplanWidget` in den Ordner **Programme** ziehen.
 4. Die App öffnen und beim ersten Mal freigeben (siehe unten).
