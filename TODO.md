@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-30
+Nächste Kennung: TD-36
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -30,6 +30,19 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   die App nur in der CI. Rückmeldung im Mac-Chat. *(Mac)*
 
 
+## Release-Branch
+
+Schritte aus [release-branch.md](docs/entwicklung/release-branch.md).
+
+- [ ] TD-32 - **RB-3 (Branch):** `release` auf dem neuesten Release anlegen, Schutz und Pflichtprüfungen
+  setzen, `release` für GitHub Pages erlauben. *(Release-Branch)*
+- [ ] TD-33 - **RB-4 (Nachweis Merge auf `main`):** Pull Request ohne Apple-Job mergebar, danach laufen die
+  Apple-Jobs auf `main`, kein Release. *(Release-Branch)*
+- [ ] TD-34 - **RB-5 (Nachweis Quelle):** Probe-Pull-Request von einem anderen Branch nach `release` ist
+  nicht mergebar. *(Release-Branch)*
+- [ ] TD-35 - **RB-6 (Erstes Release):** auf Wort des Besitzers Pull Request `main` → `release`.
+  *(Release-Branch)*
+
 ## Gestaltung
 
 Abweichungen von `docs/gestaltung/README.md`, gefunden am 2026-12-07. Jede Plattform nimmt die
@@ -49,6 +62,8 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Erledigt
 
+- [x] TD-31 - **RB-2 (Verweise und Doku):** Installer-Befehl zeigt auf `release`; `releases.md`, `CLAUDE.md` und `ci-sparsam.md` beschreiben den neuen Ablauf (Branch `feat/release-branch`). [2026-12-07]
+- [x] TD-30 - **RB-1 (Workflows):** Apple-Jobs erst nach dem Merge und im Release, Release und Website nur vom Branch `release` (Branch `feat/release-branch`). [2026-12-07]
 - [x] TD-28 - **M-5 (Anleitung), Mac:** `docs/anleitung/mac.md` mit Bildern hell und dunkel, Mac auf den übrigen Seiten, in README und Issue-Vorlagen (Branch `feat/mac-release`). [2026-12-07]
 - [x] TD-27 - **M-4 (Paket und Release), Mac:** `mac/build.sh --paket` für Apple Silicon und Intel; der Mac ist Artefakt in Versionen, CI und Release (Branch `feat/mac-release`). [2026-12-07]
 - [x] TD-26 - **M-3 (Einstellungen), Mac:** Fenster „Zugänge & Einstellungen“ und „Beim Anmelden starten“ (Branch `feat/mac-release`). [2026-12-07]

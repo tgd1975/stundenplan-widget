@@ -1,13 +1,13 @@
 name: Release
 
-# Nach jedem Merge eines Pull Requests auf main: Versionen aus den Commits seit dem letzten
-# Release berechnen (tools/versionen.py), mit diesen Versionen bauen und testen (ci.yml),
+# Nach dem Merge eines Pull Requests von main nach release: Versionen aus den Commits seit dem
+# letzten Release berechnen (tools/versionen.py), mit diesen Versionen bauen und testen (ci.yml),
 # Tags setzen und das GitHub-Release anlegen. Ohne geändertes Artefakt kein Release.
-# Regeln: docs/entwicklung/releases.md. Von Hand startbar, z. B. nach einem Fehlschlag.
+# Regeln: docs/entwicklung/releases.md. Von Hand startbar (auf release), z. B. nach einem Fehlschlag.
 
 on:
   push:
-    branches: [main]
+    branches: [release]
   workflow_dispatch:
 
 permissions:
@@ -21,6 +21,7 @@ concurrency:
 jobs:
   plan:
     name: Versionen berechnen
+    if: github.ref == 'refs/heads/release'   # auch ein Start von Hand gibt nur release frei
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.plan.outputs.release }}
@@ -36,7 +37,7 @@ jobs:
         with:
           fetch-depth: 0
       - id: plan
-        run: python3 tools/versionen.py plan --github --notizen notizen.md
+        run: python3 tools/versionen.py plan --nur-bis --github --notizen notizen.md
       - uses: actions/upload-artifact@v4
         if: steps.plan.outputs.release == 'true'
         with:

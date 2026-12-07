@@ -66,23 +66,25 @@ der offene Release-Pull-Request zieht den neuen Stand von `main` von selbst nach
 
 | Datei | Änderung |
 |---|---|
-| `ci.yml` | Zusätzlicher Auslöser `push` auf `main`. Jobs `ios` und `mac` laufen nur, wenn (a) der Lauf kein Pull Request ist oder (b) der Pull Request `release` als Ziel hat – und der Bereich betroffen ist. Bei `push` rechnet „Betroffen?“ mit `github.event.before` und `github.sha`. Im Pull Request auf `release` gelten alle Bereiche als betroffen. Bei `push` auf `main` laufen nur die Apple-Jobs (der Rest ist im Pull Request geprüft). |
-| `ci.yml`, neuer Job „Quelle ist main“ | Läuft nur im Pull Request auf `release`; schlägt fehl, wenn `github.head_ref` nicht `main` ist oder der Pull Request aus einem Fork kommt. Teil der `needs` des Jobs „CI“, damit er Pflicht ist. |
-| `android-emulator.yml` | Im Pull Request auf `release` laufen alle drei Emulatoren unabhängig von den Pfaden. |
-| `release.yml` | Auslöser `push` auf `release` statt `main`. Sonst unverändert; Tags liegen dann auf den Merge-Commits von `release`. |
+| `ci.yml` | Zusätzlicher Auslöser `push` auf `main`. Jeder Merge bekommt seinen eigenen Lauf, damit ein späterer die Apple-Jobs des früheren nicht abbricht. Der letzte Job heißt „CI“ (Pull Request), „Release-CI“ (Pull Request auf `release`) oder „Nach dem Merge“. |
+| `android-emulator.yml` | Im Pull Request auf `release` laufen alle drei Emulatoren; der letzte Job heißt dort „Release-Emulator“. |
+| `tools/ci_betroffen.py` | Entscheidet je Lauf, was startet (mit Tests): Pull Request auf `main` ohne iPhone und Mac, Merge auf `main` nur diese, Pull Request auf `release` alles. Es bricht ab („Quelle ist main“), wenn der Pull Request auf `release` nicht von `main` oder aus einem Fork kommt – dann läuft nichts weiter. |
+| `release.yml` | Auslöser `push` auf `release` statt `main`; ein Start von Hand wirkt nur auf `release`. Tags liegen auf den Merge-Commits von `release`. |
 | `pages.yml` | Auslöser `push` auf `release` statt `main`. In den Einstellungen der Umgebung `github-pages` muss `release` als Branch erlaubt sein. |
+| `tools/versionen.py` | Zählt auch die Tags von `origin/release` (mit Test): `main` enthält die Merge-Commits von `release` nicht und rechnete sonst vom letzten Release vor der Umstellung weg. Der Release-Workflow rechnet mit `--nur-bis` wie bisher. |
 
-`tools/versionen.py` braucht keine Änderung: es liest die Tags, die im geprüften Stand enthalten
-sind, und die Commits ohne Merge-Commits – das stimmt auf `release` genauso, solange mit
-Merge-Commit gemergt wird (kein Squash, kein Rebase). `tools/ci_betroffen.py` bekommt einen
-Schalter „alle Bereiche“ mit Test.
+Eigene Namen für die Release-Prüfungen, weil der Kopf des Release-Pull-Requests ein Commit von
+`main` ist, auf dem schon andere Läufe liegen: ein grünes „CI“ von dort würde die Pflichtprüfung
+sonst erfüllen, bevor etwas gelaufen ist.
 
 ### Branch `release`
 
-- Einmalig von `main` anlegen, wenn der letzte Release-Lauf auf `main` durch ist (dann sind alle
-  Tags enthalten und der erste Lauf auf `release` erzeugt kein Release).
+- Einmalig auf dem Commit des neuesten Release anlegen (`git push origin <tag>^{}:refs/heads/release`).
+  Dessen Workflows hören noch nicht auf `release`: beim Anlegen läuft nichts und entsteht kein
+  Release, auch wenn `main` schon weiter ist. Das geht vor oder nach dem Merge von RB-1.
 - Schutz wie `main`: nur per Pull Request, gilt auch für Administratoren, kein Force-Push, kein
-  Löschen. Pflichtprüfungen: „CI“ und „Emulator“.
+  Löschen. Pflichtprüfungen: „Release-CI“ und „Release-Emulator“, ohne „Branch muss aktuell sein“
+  (sonst müsste `release` nach `main` zurück).
 - `release` wird nie nach `main` zurückgemergt und nie direkt geändert.
 
 ### Verweise auf `main`
@@ -108,14 +110,13 @@ Schalter „alle Bereiche“ mit Test.
 |---|---|---|
 | RB-1 (Workflows) | Änderungen an `ci.yml`, `android-emulator.yml`, `release.yml`, `pages.yml`, `tools/ci_betroffen.py` mit Test | Pull Request auf `main` grün; in ihm laufen iPhone und Mac nicht |
 | RB-2 (Verweise und Doku) | Installer-Befehl, `releases.md`, `CLAUDE.md`, `ci-sparsam.md` | im selben oder einem zweiten Pull Request gemergt |
-| RB-3 (Branch) | `release` von `main` anlegen, Schutz und Pflichtprüfungen setzen, `release` für GitHub Pages erlauben | Schutz per API nachgelesen; Push auf `release` wird abgelehnt |
+| RB-3 (Branch) | `release` auf dem neuesten Release anlegen, Schutz und Pflichtprüfungen setzen, `release` für GitHub Pages erlauben | Schutz per API nachgelesen; Push auf `release` wird abgelehnt |
 | RB-4 (Nachweis Merge auf `main`) | Ein Pull Request, der iPhone oder Mac berührt | er ist ohne Apple-Job mergebar; nach dem Merge laufen die Apple-Jobs auf `main`; kein Release |
 | RB-5 (Nachweis Quelle) | Probe-Pull-Request von einem anderen Branch nach `release` | „Quelle ist main“ schlägt fehl, nicht mergebar; Pull Request geschlossen |
 | RB-6 (Erstes Release) | Auf Wort des Besitzers: Pull Request `main` → `release` | alle Jobs liefen, Release und Website veröffentlicht, Versionen wie von `versionen.py plan` vorhergesagt |
 
-Reihenfolge: RB-3 erst, wenn RB-1 gemergt ist – zwischen dem Merge von RB-1 und RB-3 entsteht
-kein Release (gewollt, kein anderer Chat muss warten). RB-3 braucht Administrator-Rechte am
-Repository und das Wort des Besitzers.
+Reihenfolge: RB-3 möglichst vor dem Merge von RB-1/RB-2, damit der Installer-Befehl nie ins
+Leere zeigt. RB-3 braucht Administrator-Rechte am Repository und das Wort des Besitzers.
 
 ## Beobachteter Fehler: Tags abgelehnt, wenn sich die Workflows nebenher ändern
 

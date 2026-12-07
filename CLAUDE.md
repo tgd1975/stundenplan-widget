@@ -15,7 +15,9 @@
 - Commit-Nachrichten: `typ(bereich): Text` auf Deutsch (Conventional Commits), `!` nach dem Typ
   für inkompatible Änderungen. Der Typ bestimmt die nächste Version; die CI lehnt andere Formate
   ab.
-- Jeder Merge auf `main` erzeugt automatisch ein Release (wenn ein Artefakt geändert ist).
+- Release nur über einen Pull Request `main` → `release`, nur auf Wort des Besitzers. Ein Merge
+  auf `main` erzeugt keines; nach dem eigenen Merge auf `main` den Lauf der Apple-Jobs (iPhone,
+  Mac) dort nachsehen und Fehler mit einem neuen Pull Request beheben.
 - Jeder Chat mergt seinen eigenen Pull Request selbst (Merge-Commit, Branch löschen), sobald
   die Pflichtprüfungen grün sind und kein anderer offener Pull Request vor ihm an der Reihe ist
   – auch wenn das ein Release auslöst. Fremde Pull Requests nicht mergen. Ausnahme: der Schritt

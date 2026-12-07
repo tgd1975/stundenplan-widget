@@ -21,7 +21,7 @@ oder „alle“ (wechselt automatisch alle 20 Sekunden; die Übersicht zeigt all
 In einem Schritt (Pakete, Download mit Prüfsumme, `install.sh`, Einrichtung):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
 (ohne curl: `wget -qO- … | sh`; erneut aufgerufen aktualisiert er nur. Lässt sich die Prüfsumme

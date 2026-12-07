@@ -2,15 +2,19 @@
 
 ## Branches und Pull Requests
 
-- `main` ist geschützt: Änderungen kommen nur über einen **Pull Request** hinein, auch vom
-  Besitzer. Direktes Pushen ist gesperrt.
+- Zwei geschützte Branches: auf **`main`** wird gearbeitet, **`release`** ist der veröffentlichte
+  Stand. Änderungen kommen in beide nur über einen **Pull Request**, auch vom Besitzer. Direktes
+  Pushen ist gesperrt.
 - Gearbeitet wird auf kurzlebigen Branches `<typ>/<kurzname>`, z. B. `fix/android-speichern`,
   `feat/widget-mensa`, `docs/anleitung-linux`. Ein Branch = ein Thema.
 - Der PR darf erst gemergt werden, wenn alle Pflichtprüfungen grün sind (siehe unten).
 - Gemergt wird mit **Merge-Commit** (Squash und Rebase sind abgeschaltet), damit jeder Commit
   mit seinem Typ erhalten bleibt. Der Branch wird nach dem Merge gelöscht.
-- **Jeder Merge auf `main` erzeugt ein Release**, sobald sich mindestens ein Artefakt geändert
-  hat. Wer mehrere Änderungen in einem Release haben will, sammelt sie in einem PR.
+- Ein Merge auf `main` erzeugt **kein** Release. Danach laufen dort die Apple-Jobs (iPhone, Mac)
+  für die geänderten Dateien; wer gemergt hat, sieht nach, ob sie grün sind, und behebt Fehler mit
+  einem neuen Pull Request.
+- **Release:** nur über einen Pull Request von `main` nach `release`, nur auf Wort des Besitzers
+  (siehe [Ablauf](#ablauf)). `release` wird nie nach `main` zurückgemergt und nie direkt geändert.
 
 ## Commit-Nachrichten
 
@@ -106,7 +110,7 @@ Beispiel: Stabil ist `2.3.0` (alle Artefakte `2.3.0`). `feat(android)` → Relea
 `2.4.0-beta.2`. Danach `fix(windows)` → Release `2.4.0-beta.3`, Windows `2.3.1-beta.1`, Android
 bleibt `2.4.0-beta.2`.
 
-**Stabil werden:** in einem PR `VORAB = None` setzen. Der Merge erzeugt das stabile Release – auch
+**Stabil werden:** in einem PR `VORAB = None` setzen. Das nächste Release ist dann stabil – auch
 ohne geändertes Artefakt –, und jedes Artefakt steht dann auf seiner Zielversion (im Beispiel:
 Release `2.4.0`, Android `2.4.0`, Windows `2.3.1`, Linux `2.3.0`). Später lässt sich die
 Vorabphase für die nächste große Version wieder einschalten.
@@ -133,21 +137,41 @@ bisherigen Version neu gebaut.
 ## Ablauf
 
 ```text
-Branch → PR auf main → CI + Emulator grün → Merge-Commit
-       → Release-Workflow: Versionen berechnen → mit diesen Versionen bauen und testen
-       → Tags setzen → GitHub-Release mit Dateien, Prüfsummen und Notizen
+Branch ──PR──► main ──PR (nur auf Wort des Besitzers)──► release ──► Tags, GitHub-Release, Website
+        ohne Apple    danach Apple-Jobs,                 alles Pflicht
+                      nicht blockierend
 ```
+
+Release in vier Schritten:
+
+1. Der letzte Lauf von `ci.yml` auf `main` ist grün.
+2. Pull Request `main` → `release` öffnen, Titel `release: <Datum>`, im Text die Tabelle aus
+   `python3 tools/versionen.py plan` (vorher `git fetch`).
+3. Mit Merge-Commit mergen, sobald **Release-CI** und **Release-Emulator** grün sind. `main` dabei
+   nicht löschen. Schlägt etwas fehl, wird es auf `main` behoben; der offene Release-Pull-Request
+   zieht den neuen Stand von selbst nach.
+4. Der Release-Workflow berechnet die Versionen, baut und testet damit, setzt die Tags und legt
+   das GitHub-Release an. Die Website wird von `release` gebaut.
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Pull Request (Jobs nur für [betroffene Bereiche](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen der Merge ergibt; der Job **CI** fasst zusammen |
-| `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der Job **Emulator** fasst zusammen |
-| `.github/workflows/release.yml` | jeder Push auf `main` (= Merge eines PR), von Hand startbar | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
-| `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
+| `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
+| `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist; im PR auf `release` immer) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der letzte Job fasst zusammen |
+| `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release` | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
+| `.github/workflows/pages.yml` | Push auf `release` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
 
-Pflichtprüfungen für `main`: **CI** und **Emulator**. Beide fassen ihre Jobs zusammen: grün,
-wenn jeder Job grün oder übersprungen ist. Ein neuer Job in `ci.yml` gehört in die `needs` von
-**CI** (ein Test prüft das), am Branch-Schutz ändert sich dadurch nichts.
+Pflichtprüfungen:
+
+| Branch | Pflichtprüfungen | was sie zusammenfassen |
+|---|---|---|
+| `main` | **CI**, **Emulator** | alle Jobs des Pull Requests außer iPhone und Mac |
+| `release` | **Release-CI**, **Release-Emulator** | alle Jobs, auch iPhone und Mac |
+
+Die Prüfungen heißen je Lauf verschieden, damit ein grünes Ergebnis eines anderen Laufs auf
+demselben Commit nie als Release-Prüfung zählt (nach einem Merge heißt der letzte Job
+**Nach dem Merge**). Grün sind sie, wenn jeder Job grün oder übersprungen ist. Ein neuer Job in
+`ci.yml` gehört in die `needs` des letzten Jobs (ein Test prüft das), am Branch-Schutz ändert sich
+dadurch nichts.
 
 ### Was im Pull Request läuft
 
@@ -155,6 +179,13 @@ Um keine Rechenzeit zu verschwenden, läuft ein Job nur, wenn der Pull Request s
 ändert – sonst könnte er nichts finden. `tools/ci_betroffen.py` vergleicht dafür den ganzen Pull
 Request mit `main`; die Zusammenfassung des Laufs zeigt, welcher Bereich wegen welcher Datei
 betroffen ist.
+
+| Lauf | was startet |
+|---|---|
+| Pull Request auf `main` | die betroffenen Bereiche **ohne** iPhone und Mac (lange Wartezeiten auf macOS-Runner) |
+| Merge auf `main` | nur iPhone und Mac, wenn der Merge sie betrifft; jeder Merge bekommt seinen eigenen Lauf |
+| Pull Request auf `release` | alles; Abbruch, wenn er nicht von `main` kommt |
+| Release-Workflow, Start von Hand | alles |
 
 | Bereich | betroffen bei Änderungen an |
 |---|---|
@@ -167,17 +198,22 @@ betroffen ist.
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
 | keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/` |
 
-**Versionen** läuft bei jedem Pull Request. Ohne Pull Request (Release, Start von Hand) oder wenn
-der Vergleich fehlschlägt, läuft alles.
+**Versionen** läuft bei jedem Pull Request. Schlägt der Vergleich fehl, gelten alle Bereiche als
+betroffen.
 
 Die Release-Notizen schreibt `tools/versionen.py`: Tabelle der Versionen und pro geändertem
 Artefakt die Commits, gruppiert nach Inkompatibel, Neu, Behoben und geändert.
 
-Lokal nachrechnen, was der nächste Merge ergäbe:
+Lokal nachrechnen, was das nächste Release ergäbe (nach `git fetch`):
 
 ```bash
 python3 tools/versionen.py plan
 ```
+
+Die Tags eines Release liegen auf den Merge-Commits von `release`, die `main` nicht enthält.
+`versionen.py` zählt deshalb auch die Tags von `origin/release`; der Release-Workflow rechnet mit
+`--nur-bis` nur mit dem, was sein eigener Stand enthält. Auf `release` wird immer mit Merge-Commit
+gemergt (kein Squash, kein Rebase).
 
 Schlägt ein Release fehl, im Release-Lauf **Re-run failed jobs** wählen. Schon gesetzte Tags
 werden übersprungen, ein schon angelegtes Release bekommt die Dateien angehängt.
@@ -197,7 +233,7 @@ werden übersprungen, ein schon angelegtes Release bekommt die Dateien angehäng
 
 Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist. Ohne eigenen
 Schlüssel signiert die CI mit einem jedes Mal neuen Debug-Schlüssel – dann muss man vor jedem
-Update deinstallieren – bei einem Release nach jedem Merge also ständig. Deshalb vor dem ersten
+Update deinstallieren. Deshalb vor dem ersten
 stabilen Release einmalig einen Schlüssel anlegen und als
 Repository-Secrets hinterlegen (**nie** ins Repo):
 
