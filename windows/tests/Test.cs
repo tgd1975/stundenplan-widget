@@ -622,7 +622,7 @@ class T
         Check("parse_birthday 14-03-2014", Feste.ParseBirthday("14-03-2014", out d, out m, out yy) && d == 14 && m == 3 && yy == 2014, d + "." + m + "." + yy);
         Check("parse_birthday 31.02. ungültig", !Feste.ParseBirthday("31.02.", out d, out m, out yy) && !Feste.IsBirthdayValid("abc") && Feste.IsBirthdayValid("29.02."), "");
         var hits = Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Leo", "29.02.2016") }, new DateTime(2027, 2, 28));
-        Check("29.02. am 28.02. (kein Schaltjahr)", hits.Count == 1 && hits[0].Key == "Leo" && hits[0].Value == 11, hits.Count.ToString());
+        Check("29.02. am 28.02. (kein Schaltjahr)", hits.Count == 1 && hits[0] == "Leo", hits.Count.ToString());
         Check("29.02. im Schaltjahr nicht am 28.02.", Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Leo", "29.02.2016") }, new DateTime(2028, 2, 28)).Count == 0, "");
 
         // Schmuckbilder sind in die EXE eingebettet
