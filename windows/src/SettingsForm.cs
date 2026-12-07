@@ -181,7 +181,7 @@ namespace StundenplanWidget
             cHeight.Width = 200;
             AddRow("Höhe", cHeight, null);
             nHeight = Num(Config.MinHeight, Config.MaxHeight, Config.DefaultFixedHeight); nHeight.Increment = 10;
-            AddRow("Feste Höhe", Pair(nHeight, "Pixel"), null);
+            AddRow("Feste Höhe in px", nHeight, null);
             Hint("Was nicht hineinpasst, wird gekürzt („… und 3 weitere“).");
 
             Heading("Anordnung der Widgets");
@@ -196,7 +196,7 @@ namespace StundenplanWidget
             cSide.Width = 200;
             AddRow("Ausrichtung", cSide, null);
             nColumns = Num(1, 6, work.LayoutColumns); AddRow("Spalten", Pair(nColumns, "bei Block"), null);
-            Hint("Gilt für alle Widgets. Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“.");
+            Hint("Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an. Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“.");
 
             Heading("Anzeige");
             nRefresh = Num(5, 240, work.RefreshMinutes); AddRow("Aktualisieren alle", Pair(nRefresh, "Minuten"), null);
@@ -278,7 +278,7 @@ namespace StundenplanWidget
         /// Anzeigename des Kindes eines Widgets: wie die Kinder in der Liste oben, sonst „Alle …“.
         string KidText(WidgetDef w)
         {
-            if (w.ChildKey.Length == 0) return w.Kind == "overview" || w.Kind == "messages" ? "Alle (gemeinsam)" : "Alle (wechseln)";
+            if (w.ChildKey.Length == 0) return w.Kind == "overview" || w.Kind == "messages" ? "alle zusammen" : "alle Kinder";
             foreach (var a in work.Accounts)
             {
                 var d = DataFor(a);
