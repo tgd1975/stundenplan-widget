@@ -10,6 +10,7 @@ import android.widget.BaseAdapter
 import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.RemoteViews
+import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -92,10 +93,21 @@ class WidgetBilder {
             parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
                 View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
             parent.layout(0, 0, w, h)
-            bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+            vorZeichnen(parent)
+            bmp =Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
             parent.draw(Canvas(bmp))
         }
         return bmp
+    }
+
+    /**
+     * Was Android sonst kurz vor dem Zeichnen im Fenster erledigt: einzeilige, zentrierte Texte
+     * (z. B. die Reiter des Sammelwidgets) an ihren Platz schieben. Ohne Fenster bleibt der Text
+     * sonst weit außerhalb des sichtbaren Bereichs.
+     */
+    private fun vorZeichnen(v: View) {
+        if (v is TextView) v.onPreDraw()
+        if (v is ViewGroup) for (i in 0 until v.childCount) vorZeichnen(v.getChildAt(i))
     }
 
     /** Widgets nebeneinander auf ruhigem Hintergrund, auf 1600 px Breite verkleinert. */
