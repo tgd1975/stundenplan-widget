@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-23
+Nächste Kennung: TD-24
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -50,6 +50,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Erledigt
 
+- [x] TD-23 - **M-1 (Gerüst und Speicher), Mac:** `mac/` mit Speicher, Schlüsselbund, HTTPS-Prüfung und Abruf ohne Oberfläche; CI-Job „Mac“ auf `macos-15` (Branch `feat/mac-geruest`). [2026-12-07]
 - [x] TD-17 - **Neue Gestaltung freigeben:** freigegeben; die Plattformen stellen nach `docs/gestaltung/README.md` um (TD-18 bis TD-22). [2026-12-07]
 - [x] TD-15 - **SI-5 (nur HTTPS), TLS-Version unter Windows:** fest TLS 1.2 statt Systemstandard (eceb237). [2026-12-07]
 - [x] TD-14 - **SI-5 (nur HTTPS), Schulsuche:** `STUNDENPLAN_WIDGET_SEARCH_URL` konnte die Suche unter Linux und Windows auf eine beliebige Adresse umleiten; entfernt (cdf6a0f, eceb237). [2026-12-07]
