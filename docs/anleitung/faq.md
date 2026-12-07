@@ -1,48 +1,56 @@
 # Häufige Fragen
 
+Hier stehen Antworten, wenn etwas nicht geht. Such die Meldung oder die Frage, die zu dir passt.
+
 ## „Benutzername oder Passwort falsch“
 
-Benutzername und Passwort genauso eingeben wie auf der WebUntis-Anmeldeseite im Browser. Die
-Widgets versuchen danach keine automatischen Anmeldungen mehr (Schutz vor Kontosperre) – nach dem
-Korrigieren oder mit „Jetzt aktualisieren“ geht es weiter.
+Gib beides genau so ein wie auf der Anmeldeseite von WebUntis im Browser. Die Widgets melden sich
+danach nicht mehr von selbst an, damit dein Konto nicht gesperrt wird. Hast du es korrigiert, geht
+es weiter. Stimmte es schon, wählst du **Jetzt aktualisieren**.
 
 ## „Schule nicht gefunden“
 
-Der **Schulname** ist der Login-Name der Schule (z. B. `gym-musterstadt`), nicht der
-ausgeschriebene Name. Am einfachsten über die Schulsuche wählen oder die Adresse der
-Anmeldeseite einfügen.
+Nimm die Schulsuche oder füg die Adresse der Anmeldeseite ein. Gebraucht wird nämlich der kurze
+Anmeldename der Schule, etwa `gym-musterstadt`, nicht der ausgeschriebene Name.
+[So findest du deine Schule](zugaenge.md#so-findest-du-deine-schule)
 
 ## „Keine Berechtigung“ bei einem Bereich
 
-Die Schule hat diesen Bereich (z. B. Klassenbuch) für dein Konto nicht freigegeben. Die anderen
-Widgets funktionieren weiter. Beim Stundenplan hilft oft das Feld **Klasse** (siehe
-[Zugänge](zugaenge.md#feld-klasse)).
+Deine Schule gibt diesen Bereich für dein Konto nicht frei, etwa das Klassenbuch. Die anderen
+Widgets gehen weiter. Beim Stundenplan hilft oft das Feld **Klasse**:
+[So trägst du die Klasse ein](zugaenge.md#stundenplan-gesperrt-trag-die-klasse-ein).
 
 ## Meine Schule nutzt „Mit Microsoft anmelden“
 
-Ohne WebUntis-Passwort geht es leider nicht. Manche Schulen vergeben auf Nachfrage zusätzlich ein
-Passwort.
+Ohne Passwort für WebUntis gehen die Widgets nicht. Manche Schulen vergeben auf Nachfrage eines.
+Frag im Sekretariat.
 
 ## Werde ich in der Untis-App abgemeldet?
 
-WebUntis erlaubt pro Konto nur eine Sitzung gleichzeitig. Die Widgets melden sich nur kurz zum
-Abrufen an und sofort wieder ab. Läuft genau in diesem Moment eine Sitzung im Browser, kann sie
-beendet werden – in der Praxis selten.
+Selten. WebUntis lässt je Konto nur eine Anmeldung zur selben Zeit zu. Die Widgets melden sich zum
+Laden kurz an und gleich wieder ab. Bist du genau dann im Browser angemeldet, musst du dich dort
+vielleicht neu anmelden.
 
-## Die Daten sind veraltet
+## Warum sind die Daten alt?
 
-Unten rechts steht der Stand. Unter Android beenden manche Hersteller Hintergrundarbeit – siehe
-[Android: Wenn das Widget alte Daten zeigt](android.md#wenn-das-widget-alte-daten-zeigt).
+Meist konnte das Widget nicht laden. Unten rechts steht, wann es zuletzt geklappt hat. Prüf das
+Internet und [lade neu](../widgets/bedienung.md). Manche Android-Handys beenden Apps im
+Hintergrund. [So änderst du das](android.md#wenn-das-widget-alte-daten-zeigt).
 
 ## Etwas fehlt oder stimmt nicht
 
-Teile der Schnittstelle sind nicht offiziell dokumentiert. Hilfreich ist eine Meldung als
-[GitHub-Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose) mit:
+Schreib ein [Issue auf GitHub](https://github.com/tgd1975/stundenplan-widget/issues/new/choose).
+Dafür brauchst du ein Konto bei GitHub. WebUntis ist nicht vollständig beschrieben, deshalb hilft
+jede Meldung. Schreib dazu:
 
-- Plattform und Version
-- welches Widget, was erwartet, was angezeigt wird
-- unter Linux zusätzlich die Datei aus `stundenplan.py diagnose` – sie enthält nur den **Aufbau**
-  der Serverantworten (Felder, Statuswerte, Datumsangaben); Namen und Texte sind durch
-  Platzhalter ersetzt. Bitte vor dem Hochladen kurz durchsehen.
+- dein Gerät und die Version der Widgets
+- um welches Widget es geht
+- was du erwartet hast und was du siehst
 
-**Keine** Passwörter, Namen von Kindern oder Screenshots mit persönlichen Daten in Issues stellen.
+Unter Linux hängst du die Datei an, die `stundenplan.py diagnose` schreibt. Sie enthält nur den
+**Aufbau** der Antworten von WebUntis. Namen und Texte sind ersetzt. Sieh die Datei vor dem
+Hochladen durch.
+
+!!! warning "Keine persönlichen Daten"
+    Schreib nie Passwörter oder Namen von Kindern in ein Issue. Lade auch keine Bildschirmfotos mit
+    echten Daten hoch.

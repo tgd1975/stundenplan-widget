@@ -1,29 +1,30 @@
 # Linux (Conky)
 
-Die Linux-Widgets nutzen [Conky](https://github.com/brndnmtthws/conky), ein schlankes Programm,
-das Text und Bilder direkt auf den Desktop-Hintergrund zeichnet.
+Nach dieser Seite zeichnet [Conky](https://github.com/brndnmtthws/conky) die Widgets auf den
+Hintergrund deines Desktops. Du brauchst Debian, Ubuntu, Fedora oder Arch und deinen
+[WebUntis-Zugang](zugaenge.md).
 
 ![Conky-Widget Stundenplan](../assets/bilder/linux-stundenplan.png){ width="600" }
 
-## Installation
+## So installierst du die Widgets
 
-Ein Befehl im Terminal erledigt alles: fehlende Pakete installieren (Conky, secret-tool, Python,
-GTK 4 – fragt dafür nach deinem Passwort), das neueste Linux-Paket herunterladen und prüfen,
-installieren, das Einstellungsfenster öffnen (Schule suchen, anmelden) und das Widget „Übersicht“
-mit Autostart starten.
+Gib diesen Befehl im Terminal ein:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
-Ohne `curl` (bei Ubuntu nicht immer dabei):
+Fehlt dir `curl`, wie manchmal bei Ubuntu, nimmst du diesen:
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
-Derselbe Befehl bringt eine bestehende Installation auf den neuesten Stand; die Einstellungen
-bleiben. Geht mit Debian/Ubuntu (apt), Fedora (dnf) und Arch (pacman).
+Der Befehl installiert fehlende Pakete und fragt dafür nach deinem Passwort. Er lädt das neueste
+Paket, prüft es und installiert es. Danach öffnet sich das Einstellungsfenster. Das Widget
+„Übersicht“ startet ab jetzt bei jeder Anmeldung.
+
+Mit demselben Befehl aktualisierst du später. Deine Einstellungen bleiben.
 
 ??? note "Von Hand installieren"
 
@@ -31,41 +32,51 @@ bleiben. Geht mit Debian/Ubuntu (apt), Fedora (dnf) und Arch (pacman).
     sudo apt install conky-all libsecret-tools python3-gi gir1.2-adw-1
     ```
 
-    (Fedora: `sudo dnf install conky libsecret python3-gobject libadwaita`, Arch:
-    `sudo pacman -S conky libsecret python-gobject libadwaita`)
+    Unter Fedora heißt der Befehl `sudo dnf install conky libsecret python3-gobject libadwaita`.
+    Unter Arch heißt er `sudo pacman -S conky libsecret python-gobject libadwaita`.
 
-    Das Linux-Paket `stundenplan-widget-linux-….tar.gz` von der
-    [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, dann:
+    Lade `stundenplan-widget-linux-….tar.gz` von der
+    [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) und entpacke es. Starte
+    dann:
 
     ```bash
     sh linux/install.sh
     ```
 
-    Das Skript kopiert alles nach `~/.local/share/stundenplan-widget/`, legt den Eintrag im
-    App-Menü an, öffnet beim ersten Mal das Einstellungsfenster und startet das Widget „Übersicht“
-    mit Autostart.
+    Das Skript kopiert alles nach `~/.local/share/stundenplan-widget/` und legt den Eintrag im
+    App-Menü an. Beim ersten Mal öffnet es das Einstellungsfenster. Es startet auch das Widget
+    „Übersicht“ und richtet den Autostart ein.
 
-## Einstellungen
+## So stellst du alles ein
 
-Im App-Menü steht **Stundenplan-Widget**. Das Fenster hat vier Seiten: **Zugänge** (hinzufügen,
-ändern, entfernen), **Kinder** (Anzeigename, Geburtstag), **Anzeige** (Kürzel, Lehrkraft, Design,
-Fest) und **Widgets**. Jede Änderung gilt sofort, auch in den Widgets, die gerade laufen.
+Öffne im App-Menü **Stundenplan-Widget**. Das Fenster hat vier Seiten:
+
+- **Zugänge:** hinzufügen, ändern und entfernen
+- **Kinder:** Anzeigename und Geburtstag
+- **Anzeige:** Kürzel, Lehrkraft, Design und Fest
+- **Widgets:** weitere Widgets und ihre Anordnung
+
+Jede Änderung gilt sofort, auch in Widgets, die gerade laufen.
 
 ![Einstellungsfenster, Seite Widgets](../assets/bilder/linux-einstellungen.png){ width="520" }
 
-Unter **Widgets** legst du weitere Widgets an und wählst Inhalt, Kind, Höhe und einen hellen oder
-dunklen Hintergrund. Oben wählst du die **Anordnung** für alle Widgets:
+## So ordnest du die Widgets an
+
+Auf der Seite **Widgets** legst du weitere Widgets an. Du wählst Inhalt, Kind, Höhe und einen
+hellen oder dunklen Hintergrund. Oben wählst du die **Anordnung** für alle:
 
 - **Frei:** Jedes Widget steht in seiner Ecke. Widgets derselben Seite stehen nebeneinander.
-- **Zeile:** alle nebeneinander, rechts, links oder mittig.
-- **Spalte:** alle untereinander.
-- **Block:** ein Raster mit wählbarer Spaltenzahl.
+- **Zeile:** Alle stehen nebeneinander, rechts, links oder mittig.
+- **Spalte:** Alle stehen untereinander.
+- **Block:** Sie stehen in einem Raster, die Zahl der Spalten wählst du.
 
-Zwischen zwei Widgets bleiben immer 24 px. Passt eine Zeile oder Spalte nicht auf den Bildschirm,
-geht sie in einer zweiten weiter. Die **Höhe** ist entweder fest, dann wird gekürzt („… und 3
-weitere“), oder sie richtet sich nach dem Inhalt; dann rücken die Widgets nach, wenn er sich ändert.
+Zwischen zwei Widgets bleiben 24 px. Passt eine Zeile oder Spalte nicht auf den Bildschirm, geht
+sie in einer zweiten weiter.
 
-## Im Terminal
+Die **Höhe** kann fest sein, dann steht am Ende „… und 3 weitere“. Oder sie richtet sich nach dem
+Inhalt, dann rücken die Widgets nach.
+
+## So geht es im Terminal
 
 Alles geht auch ohne Fenster:
 
@@ -90,27 +101,36 @@ python3 $P add-widget hausuebungen -k mia --theme hell
 | `python3 $P list-widgets` / `remove-widget NAME` | Widgets verwalten |
 | `python3 $P show -w tests` | Inhalt im Terminal |
 | `python3 $P refresh` | sofort neu laden |
-| `python3 $P diagnose` | anonymisierte Serverantworten für eine Fehlermeldung |
+| `python3 $P diagnose` | Antworten von WebUntis ohne Namen, für eine Fehlermeldung |
 
-Widget-Arten: `stundenplan`, `hausuebungen`, `tests`, `klassenbuch`, `sammel`, `uebersicht`.
-`-k` nimmt Vorname, Nachname, Schüler-ID oder `alle` (Wechsel alle 20 Sekunden; mit `--rotate`
-änderbar). Conky kann nicht auf Klicks reagieren – deshalb wechselt es automatisch.
+Als `ART` gehen `stundenplan`, `hausuebungen`, `tests`, `klassenbuch`, `sammel` (das Sammelwidget)
+und `uebersicht`. Bei `-k` gibst du Vorname, Nachname, Schüler-ID oder `alle` an.
 
-## Wayland
+Mit `alle` wechselt das Widget alle 20 Sekunden das Kind, denn Conky reagiert nicht auf Klicks.
+Die Zeit änderst du mit `--rotate`.
 
-| Desktop | Hinweis |
+## Wenn unter Wayland kein Widget bleibt
+
+| Desktop | Was du tust |
 |---|---|
-| X11 (alle) | funktioniert direkt |
-| KDE Plasma, Sway, Hyprland unter Wayland | in der Datei des Widgets (`~/.local/share/stundenplan-widget/widgets/`) `out_to_wayland = true, out_to_x = false,` aktivieren |
-| GNOME unter Wayland | Conky bleibt nicht zuverlässig auf dem Desktop → bei der Anmeldung „GNOME unter Xorg“ wählen |
+| alle mit X11 | nichts |
+| KDE Plasma, Sway, Hyprland mit Wayland | in der Datei des Widgets `out_to_wayland = true, out_to_x = false,` setzen |
+| GNOME mit Wayland | bei der Anmeldung **GNOME unter Xorg** wählen |
 
-## Deinstallieren
+Die Dateien der Widgets liegen in `~/.local/share/stundenplan-widget/widgets/`. Unter GNOME mit
+Wayland bleibt Conky nicht zuverlässig auf dem Desktop.
+
+## So entfernst du die Widgets
 
 ```bash
 pkill -f stundenplan-widget/; rm -r ~/.local/share/stundenplan-widget ~/.config/stundenplan-widget ~/.cache/stundenplan-widget ~/.config/autostart/stundenplan-widget*.desktop ~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop ~/.local/share/icons/hicolor/scalable/apps/stundenplan-widget.svg
 ```
 
-Passwörter aus dem Schlüsselbund entfernen: `secret-tool clear service stundenplan-widget`
+Die Passwörter entfernst du so aus dem Schlüsselbund:
+
+```bash
+secret-tool clear service stundenplan-widget
+```
 
 ## Weiter
 

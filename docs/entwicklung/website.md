@@ -145,7 +145,8 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 - die Navigation: die fünf Reiter, höchstens acht Einträge je Reiter, Titel mit höchstens fünf
   Wörtern, jede Seite aus `docs/widgets/` und `docs/anleitung/` darin, die festen Adressen noch da,
   die alten Adressen leiten um;
-- auf den Seiten: keine Bilder oder Skripte von fremden Servern, keine Wörter aus der Liste oben;
+- auf den Seiten: keine Bilder oder Skripte von fremden Servern, keine Wörter aus der Liste oben,
+  keine Abkürzungen „bzw.“, „z. B.“, „o. Ä.“, ein „→“ nur zwischen fett gesetzten Klickzielen;
 - jede Widget-Seite mit ihrem Bild, hell und dunkel;
 - die Bilder: Namen nach dem Muster oben (Ausnahmen stehen im Test), Android hell und dunkel
   paarweise, Feste nur auf `anleitung/design.md`.

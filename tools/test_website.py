@@ -230,6 +230,13 @@ class SeitenTest(unittest.TestCase):
             text = re.sub(r"```.*?```|`[^`]*`", "", p.read_text(encoding="utf-8"), flags=re.S)
             self.assertEqual(muster.findall(text), [], p.name)
 
+    def test_keine_abkuerzungen_und_pfeile_nur_in_klickwegen(self):
+        klickweg = re.compile(r"\*\*[^*]+\*\*(?:\s+→\s+\*\*[^*]+\*\*)+")
+        for p in seiten():
+            text = re.sub(r"```.*?```|`[^`]*`", "", p.read_text(encoding="utf-8"), flags=re.S)
+            self.assertEqual(re.findall(r"\bbzw\.|\bz\.\s?B\.|\bo\.\s?Ä\.", text), [], p.name)
+            self.assertNotIn("→", klickweg.sub("", text), p.name)
+
 
 if __name__ == "__main__":
     unittest.main()
