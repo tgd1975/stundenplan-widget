@@ -1,10 +1,14 @@
 name: Dokumentation (GitHub Pages)
 
-# Die Website zeigt den veröffentlichten Stand: gebaut wird von release.
+# Die Website zeigt den veröffentlichten Stand: gebaut wird von release. Nach einem Release noch
+# einmal, denn erst dann gibt es dessen Tags, und „Was ist neu“ entsteht aus ihnen.
 on:
   push:
     branches: [release]
     paths: ["docs/**", "mkdocs.yml", ".github/workflows/pages.yml"]
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -18,11 +22,16 @@ concurrency:
 
 jobs:
   build:
-    if: github.ref == 'refs/heads/release'
+    # workflow_run läuft im Zusammenhang von main; gebaut wird auch dann der Stand von release
+    if: >-
+      github.event_name == 'workflow_run'
+      && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'release'
+      || github.event_name != 'workflow_run' && github.ref == 'refs/heads/release'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: release
           fetch-depth: 0   # die Website nennt die Version aus den Tags (docs/theme/hooks.py)
       - uses: actions/setup-python@v5
         with:
