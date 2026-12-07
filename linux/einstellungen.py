@@ -1,0 +1,731 @@
+#!/usr/bin/env python3
+"""Einstellungen für stundenplan-widget unter Linux – Fenster mit GTK 4 und libadwaita.
+
+Zugänge, Kinder (Anzeigename, Geburtstag), Anzeige und Design, Widgets (anlegen, Ecke, entfernen).
+Jede Änderung wird sofort gespeichert; laufende Widgets laden dabei neu.
+Ohne GTK 4/libadwaita öffnet sich die Einrichtung im Terminal (stundenplan.py setup).
+
+Für Bildschirmfotos: einstellungen.py --bild DATEI.png [--seite zugaenge|kinder|anzeige|widgets] [--dunkel|--hell]
+"""
+import argparse
+import os
+import secrets
+import shutil
+import subprocess
+import sys
+import threading
+from pathlib import Path
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import feste  # noqa: E402
+import stundenplan as sp  # noqa: E402
+import untis as u  # noqa: E402
+
+APP_ID = "de.stundenplanwidget.Einstellungen"
+WIDGET_ARTEN = ["uebersicht", "stundenplan", "hausuebungen", "tests", "klassenbuch", "sammel"]
+WIDGET_ARTEN_TEXT = ["Übersicht", "Stundenplan", "Hausübungen", "Tests", "Klassenbuch",
+                     "Alles in einem"]
+
+
+def open_terminal_setup() -> int:
+    """Ohne GTK 4/libadwaita: die Einrichtung im Terminal öffnen."""
+    cmd = [sys.executable, str(Path(sp.__file__).resolve()), "setup"]
+    for term, flag in (("x-terminal-emulator", "-e"), ("gnome-terminal", "--"), ("konsole", "-e"),
+                       ("xfce4-terminal", "-x"), ("kgx", "--"), ("xterm", "-e")):
+        if shutil.which(term):
+            subprocess.Popen([term, flag, *cmd], start_new_session=True)
+            return 0
+    print("GTK 4 und libadwaita fehlen, und kein Terminal gefunden. Einrichtung: " + " ".join(cmd), file=sys.stderr)
+    return 1
+
+
+try:
+    import gi
+    gi.require_version("Gtk", "4.0")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gio, GLib, Graphene, Gtk
+except (ImportError, ValueError):
+    Gtk = None
+
+
+def in_thread(work, done):
+    """work() im Hintergrund (Netz, Schlüsselbund), done(ergebnis, fehler) danach im GTK-Thread."""
+    def run():
+        try:
+            res, err = work(), None
+        except Exception as e:  # noqa: BLE001 – im Fenster anzeigen
+            res, err = None, e
+        GLib.idle_add(lambda: done(res, err) and False)
+    threading.Thread(target=run, daemon=True).start()
+
+
+def gnome_wayland() -> bool:
+    return os.environ.get("XDG_SESSION_TYPE") == "wayland" and "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "")
+
+
+if Gtk:
+    def esc(text: str) -> str:
+        return GLib.markup_escape_text(text)   # Titel und Beschreibungen in libadwaita sind Markup
+
+    def row(title: str, subtitle: str = "", suffix=None) -> "Adw.ActionRow":
+        r = Adw.ActionRow(title=esc(title))
+        if subtitle:
+            r.set_subtitle(esc(subtitle))
+        if suffix is not None:
+            suffix.set_valign(Gtk.Align.CENTER)
+            r.add_suffix(suffix)
+        return r
+
+    def button(label: str = "", icon: str = "", tooltip: str = "", style: str = "", on_click=None) -> "Gtk.Button":
+        b = Gtk.Button(label=label) if label else Gtk.Button(icon_name=icon)
+        if tooltip:
+            b.set_tooltip_text(tooltip)
+        if icon and not label:
+            b.add_css_class("flat")
+        if style:
+            b.add_css_class(style)
+        if on_click:
+            b.connect("clicked", lambda *_: on_click())
+        b.set_valign(Gtk.Align.CENTER)
+        return b
+
+    def combo(title: str, items, selected: int, on_change) -> "Adw.ComboRow":
+        c = Adw.ComboRow(title=title, model=Gtk.StringList.new(list(items)))
+        c.set_selected(max(0, selected))
+        c.connect("notify::selected", lambda *_: on_change(c.get_selected()))
+        return c
+
+    def entry_row(title: str, text: str, on_change, placeholder: str = "", subtitle: str = "") -> "Adw.ActionRow":
+        e = Gtk.Entry(text=text, placeholder_text=placeholder, width_chars=18)
+        e.connect("changed", lambda *_: on_change(e))
+        return row(title, subtitle, e)
+
+    # ------------------------------------------------------------------ Zugang anlegen oder ändern
+    class AccountDialog(Adw.Window):
+        def __init__(self, parent: "MainWindow", acc: "sp.Account | None"):
+            super().__init__(transient_for=parent, modal=True, default_width=520, default_height=640,
+                             title="Zugang ändern" if acc else "Zugang hinzufügen")
+            self.main = parent
+            self.new = acc is None
+            self.acc = sp.Account(**vars(acc)) if acc else sp.Account(id=secrets.token_hex(3))
+            self.original = acc
+            self.class_asked = bool(self.acc.className)
+            self.busy = False
+
+            self.cancel_btn = button("Abbrechen", on_click=self.close)
+            self.save_btn = button("Prüfen und speichern", style="suggested-action", on_click=self.on_save)
+            header = Adw.HeaderBar(show_end_title_buttons=False, show_start_title_buttons=False)
+            header.pack_start(self.cancel_btn)
+            header.pack_end(self.save_btn)
+
+            page = Adw.PreferencesPage()
+            # Schule
+            g = Adw.PreferencesGroup(title="Schule",
+                                     description="Name, Ort oder die Adresse der WebUntis-Seite der Schule")
+            self.search = Gtk.SearchEntry(placeholder_text="z. B. Gymnasium Musterstadt", hexpand=True)
+            self.search.connect("activate", lambda *_: self.on_search())
+            box = Gtk.Box(spacing=6)
+            box.append(self.search)
+            box.append(button("Suchen", on_click=self.on_search))
+            g.add(box)
+            page.add(g)
+            g = Adw.PreferencesGroup()   # Zeilen stellt libadwaita vor andere Kinder – darum eigene Gruppe
+            self.school_row = row("Gewählt", self.school_text())
+            g.add(self.school_row)
+            self.login_row = entry_row("Login-Name der Schule", self.acc.school, self.on_login_name,
+                                       subtitle="steht in der WebUntis-Adresse hinter „school=“")
+            self.login_row.set_visible(False)
+            g.add(self.login_row)
+            self.results = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
+            self.results.add_css_class("boxed-list")
+            self.results.set_visible(False)
+            self.results.connect("row-activated", self.on_pick)
+            g.add(self.results)
+            page.add(g)
+            # Anmeldung
+            g = Adw.PreferencesGroup(title="Anmeldung", description="Schüler- oder Eltern-Zugang. Das Passwort "
+                                     "liegt nur im Schlüsselbund des Systems.")
+            self.user = Gtk.Entry(text=self.acc.user, width_chars=22)
+            g.add(row("Benutzername", "", self.user))
+            self.password = Gtk.PasswordEntry(show_peek_icon=True, width_chars=22)
+            if not self.new:
+                self.password.set_property("placeholder-text", "unverändert")
+            self.password.connect("activate", lambda *_: self.on_save())
+            g.add(row("Passwort", "", self.password))
+            self.klasse = Gtk.Entry(text=self.acc.className, placeholder_text="z. B. 8b", width_chars=10)
+            self.klasse_row = row("Klasse", "Nur nötig, wenn der Stundenplan des Kontos gesperrt ist – dann zeigt "
+                                  "das Widget den Klassenplan.", self.klasse)
+            self.klasse_row.set_visible(self.class_asked)
+            g.add(self.klasse_row)
+            page.add(g)
+            # Rückmeldung
+            g = Adw.PreferencesGroup()
+            self.spinner = Gtk.Spinner()
+            self.status = Gtk.Label(wrap=True, xalign=0, selectable=True)
+            sbox = Gtk.Box(spacing=8)
+            sbox.append(self.spinner)
+            sbox.append(self.status)
+            g.add(sbox)
+            self.anyway_btn = button("Ohne erfolgreiche Prüfung speichern", on_click=lambda: self.store(None))
+            self.anyway_btn.set_visible(False)
+            self.anyway_btn.set_halign(Gtk.Align.START)
+            g.add(self.anyway_btn)
+            page.add(g)
+
+            tv = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            tv.append(header)
+            page.set_vexpand(True)
+            tv.append(page)
+            self.set_content(tv)
+            (self.user if self.acc.school else self.search).grab_focus()
+
+        def school_text(self) -> str:
+            if not self.acc.school:
+                return "noch keine"
+            return f"{self.acc.school} – {self.acc.server}" if self.acc.server else self.acc.school
+
+        def say(self, text: str, error=False, busy=False):
+            self.status.set_text(text)
+            (self.status.add_css_class if error else self.status.remove_css_class)("error")
+            self.spinner.set_spinning(busy)
+            self.busy = busy
+            self.save_btn.set_sensitive(not busy)
+
+        def on_login_name(self, e):
+            self.acc.school = e.get_text().strip()
+            self.school_row.set_subtitle(self.school_text())
+
+        def on_search(self):
+            q = self.search.get_text().strip()
+            if not q or self.busy:
+                return
+            if sp._looks_like_address(q):
+                server = u.normalize_server(q)
+                if server and not u.url_allowed(server):
+                    self.say(u.HTTPS_ONLY, error=True)
+                    return
+                self.acc.server = server.replace("https://", "")
+                self.acc.school = u.school_from_url(q)
+                self.login_row.set_visible(not self.acc.school)
+                self.school_row.set_subtitle(self.school_text())
+                self.results.set_visible(False)
+                self.say("")
+                return
+            self.say("Suche …", busy=True)
+            in_thread(lambda: u.search_schools(q), self.show_results)
+
+        def show_results(self, schools, err):
+            self.say("")
+            while (child := self.results.get_first_child()) is not None:
+                self.results.remove(child)
+            if err:
+                self.say(str(err), error=True)
+                return True
+            if not schools:
+                self.say("Keine Schule gefunden – anders schreiben oder den Ort versuchen.", error=True)
+                return True
+            for s in schools[:20]:
+                r = Adw.ActionRow(title=esc(s.get("displayName", "")),
+                                  subtitle=esc(s.get("address", "")), activatable=True)
+                r.school = s
+                self.results.append(r)
+            if len(schools) > 20:
+                self.say(f"… und {len(schools) - 20} weitere – genauer suchen")
+            self.results.set_visible(True)
+            return True
+
+        def on_pick(self, _box, r):
+            s = r.school
+            self.acc.server = (u.normalize_server(s.get("serverUrl") or "") or s.get("server", "")).replace("https://", "")
+            self.acc.school = s.get("loginName", "")
+            self.school_row.set_subtitle(f"{s.get('displayName', '')} – {self.acc.server}")
+            self.results.set_visible(False)
+            self.login_row.set_visible(False)
+            self.user.grab_focus()
+
+        def on_save(self):
+            if self.busy:
+                return
+            self.acc.user = self.user.get_text().strip()
+            self.acc.className = self.klasse.get_text().strip() if self.klasse_row.get_visible() else ""
+            if not (self.acc.server and self.acc.school):
+                self.say("Bitte zuerst die Schule suchen und auswählen.", error=True)
+                return
+            if not self.acc.user:
+                self.say("Bitte den Benutzernamen eingeben.", error=True)
+                return
+            pw = self.password.get_text()
+            self.anyway_btn.set_visible(False)
+            self.say("Teste Verbindung …", busy=True)
+
+            def work():
+                old = sp.load_password(self.original) if (not pw and self.original) else ""
+                password = pw or old
+                if not password:
+                    raise u.UntisError(0, "Bitte das Passwort eingeben.")
+                return password, u.fetch_account(self.acc.server, self.acc.school, self.acc.user, password,
+                                                 self.acc.className)
+            in_thread(work, self.tested)
+
+        def tested(self, res, err):
+            self.say("")
+            if err:
+                self.say(f"Fehler: {err}", error=True)
+                if isinstance(err, u.UntisError) and err.code != 0 and self.password.get_text():
+                    self.anyway_btn.set_visible(True)
+                return True
+            password, data = res
+            self.password_ok = password
+            if any("timetable" in cd.errors for cd in data.children) and not self.class_asked:
+                self.class_asked = True
+                self.klasse_row.set_visible(True)
+                self.klasse.grab_focus()
+                self.say("Der Stundenplan ist für dieses Konto gesperrt. Mit der Klasse lässt sich stattdessen der "
+                         "Klassenplan zeigen – eintragen und nochmal speichern (oder leer lassen).")
+                return True
+            lines = [f"✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
+                     f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests" for cd in data.children]
+            self.say("\n".join(lines) or "Verbunden.")
+            self.store(data)
+            return True
+
+        def store(self, data):
+            pw = getattr(self, "password_ok", "") or self.password.get_text()
+            if not pw:
+                self.say("Bitte das Passwort eingeben.", error=True)
+                return
+            self.say("Speichere im Schlüsselbund …", busy=True)
+            acc = self.acc
+
+            def work():
+                sp.store_password(acc, pw)
+                if self.original and self.original.secret_key != acc.secret_key:
+                    sp.delete_password(self.original)   # erst nach dem Speichern des neuen
+                if data is not None:
+                    sp.save_state(acc, data)
+            in_thread(work, lambda _r, err: self.stored(err))
+
+        def stored(self, err):
+            if err:
+                self.say(f"{err}\nNichts gespeichert.", error=True)
+                return True
+            self.main.account_saved(self.acc, self.original)
+            self.close()
+            return True
+
+    # ------------------------------------------------------------------ Hauptfenster
+    class MainWindow(Adw.ApplicationWindow):
+        def __init__(self, app, start_page="zugaenge"):
+            super().__init__(application=app, title="Stundenplan-Widget", default_width=680, default_height=760)
+            self.cfg = sp.load_config_with_widgets()
+            self.save_timer = 0
+            self.toasts = Adw.ToastOverlay()
+            self.stack = Adw.ViewStack(vexpand=True)
+            header = Adw.HeaderBar()
+            switcher = Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.WIDE)
+            header.set_title_widget(switcher)
+            self.refresh_btn = button(icon="view-refresh-symbolic", tooltip="Daten jetzt neu laden",
+                                      on_click=self.on_refresh)
+            header.pack_start(self.refresh_btn)
+            self.pages = {}
+            for key, title, icon in (("zugaenge", "Zugänge", "system-users-symbolic"),
+                                     ("kinder", "Kinder", "avatar-default-symbolic"),
+                                     ("anzeige", "Anzeige", "preferences-desktop-appearance-symbolic"),
+                                     ("widgets", "Widgets", "view-grid-symbolic")):
+                page = Adw.PreferencesPage()
+                self.pages[key] = (page, [])
+                self.stack.add_titled(page, key, title).set_icon_name(icon)   # libadwaita 1.1
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.append(header)
+            box.append(self.stack)
+            self.toasts.set_child(box)
+            self.set_content(self.toasts)
+            self.rebuild()
+            self.stack.set_visible_child_name(start_page if self.cfg.accounts else "zugaenge")
+            self.connect("close-request", lambda *_: self.flush() or False)
+
+        # -------------------------------------------------------- Speichern
+        def toast(self, text: str):
+            self.toasts.add_toast(Adw.Toast(title=esc(text), timeout=3))
+
+        def save_soon(self):
+            """Eingaben gesammelt nach einer halben Sekunde speichern (nicht bei jedem Tastendruck neu laden)."""
+            if self.save_timer:
+                GLib.source_remove(self.save_timer)
+            self.save_timer = GLib.timeout_add(500, self.flush)
+
+        def flush(self):
+            if self.save_timer:
+                GLib.source_remove(self.save_timer)
+                self.save_timer = 0
+            sp.save_config(self.cfg)
+            return False
+
+        def save_now(self, toast=""):
+            self.flush()
+            if toast:
+                self.toast(toast)
+
+        # -------------------------------------------------------- Seiten
+        def set_groups(self, key: str, groups):
+            page, old = self.pages[key]
+            for g in old:
+                page.remove(g)
+            for g in groups:
+                page.add(g)
+            self.pages[key] = (page, groups)
+
+        def rebuild(self):
+            self.states = {a.id: sp.load_state(a) for a in self.cfg.accounts}
+            self.kids = [(a, cd) for a in self.cfg.accounts for cd in self.states[a.id].children]
+            self.set_groups("zugaenge", self.build_accounts())
+            self.set_groups("kinder", self.build_kids())
+            self.set_groups("anzeige", self.build_display())
+            self.set_groups("widgets", self.build_widgets())
+
+        def kid_name(self, a, cd) -> str:
+            return self.cfg.aliases.get(f"{a.id}:{cd.child.id}") or cd.child.name
+
+        def build_accounts(self):
+            g = Adw.PreferencesGroup(title="Zugänge", description="Schüler- und Eltern-Konten bei WebUntis")
+            g.set_header_suffix(button("Hinzufügen", on_click=lambda: AccountDialog(self, None).present()))
+            try:
+                sp.check_keyring()
+            except sp.KeyringError as e:
+                g.add(row("Schlüsselbund nicht erreichbar", str(e),
+                          Gtk.Image(icon_name="dialog-warning-symbolic")))
+            if not self.cfg.accounts:
+                g.add(row("Noch kein Zugang", "„Hinzufügen“ sucht die Schule und meldet sich bei WebUntis an."))
+            for a in self.cfg.accounts:
+                st = self.states[a.id]
+                kids = ", ".join(self.kid_name(a, cd) for cd in st.children) or "noch keine Daten"
+                sub = f"⚠ {st.error}" if st.error else kids
+                r = row(a.label, sub)
+                r.add_suffix(button(icon="document-edit-symbolic", tooltip="Ändern",
+                                    on_click=lambda a=a: AccountDialog(self, a).present()))
+                r.add_suffix(button(icon="user-trash-symbolic", tooltip="Entfernen",
+                                    on_click=lambda a=a: self.confirm_remove_account(a)))
+                g.add(r)
+            return [g]
+
+        def build_kids(self):
+            g = Adw.PreferencesGroup(title="Kinder", description=esc("Anzeigename im Widget und Geburtstag (Design "
+                                     "„Jahreszeiten & Feste“: Ballons und Glückwunsch, mit Jahrgang auch das Alter)"))
+            if not self.kids:
+                g.add(row("Noch keine Kinder", "Erscheinen, sobald ein Zugang Daten geladen hat."))
+            for a, cd in self.kids:
+                key = f"{a.id}:{cd.child.id}"
+                ex = Adw.ExpanderRow(title=esc(self.kid_name(a, cd)),
+                                     subtitle=esc(
+                                         f"{cd.child.name} · Klasse {cd.child.className or '?'}"))
+
+                def on_alias(e, key=key, cd=cd, ex=ex):
+                    v = e.get_text().strip()
+                    if v and v != cd.child.name:
+                        self.cfg.aliases[key] = v
+                    else:
+                        self.cfg.aliases.pop(key, None)
+                    ex.set_title(esc(v or cd.child.name))
+                    self.save_soon()
+
+                def on_birthday(e, key=key):
+                    v = e.get_text().strip()
+                    if not v:
+                        self.cfg.birthdays.pop(key, None)
+                    elif feste.parse_birthday(v):
+                        self.cfg.birthdays[key] = v
+                    else:
+                        e.add_css_class("error")
+                        return
+                    e.remove_css_class("error")
+                    self.save_soon()
+                ex.add_row(entry_row("Anzeigename", self.kid_name(a, cd), on_alias, placeholder=cd.child.name))
+                ex.add_row(entry_row("Geburtstag", self.cfg.birthdays.get(key, ""), on_birthday,
+                                     placeholder="TT.MM.JJJJ", subtitle="TT.MM. oder TT.MM.JJJJ, leer: keiner"))
+                g.add(ex)
+            return [g]
+
+        def build_display(self):
+            c = self.cfg
+            g1 = Adw.PreferencesGroup(title="Inhalt")
+
+            def switch(title, value, setter, subtitle=""):
+                sw = Gtk.Switch(active=value)
+                sw.connect("notify::active", lambda *_: (setter(sw.get_active()), self.save_now()))
+                r = row(title, subtitle, sw)
+                r.set_activatable_widget(sw)
+                return r
+            g1.add(switch("Kürzel statt Namen", c.shortNames, lambda v: setattr(c, "shortNames", v),
+                          "Fach und Lehrkraft abgekürzt"))
+            g1.add(switch("Lehrkraft anzeigen", c.showTeacher, lambda v: setattr(c, "showTeacher", v)))
+            spin = Gtk.SpinButton.new_with_range(5, 240, 5)
+            spin.set_value(c.refreshMinutes)
+            spin.connect("value-changed", lambda s: (setattr(c, "refreshMinutes", int(s.get_value())), self.save_soon()))
+            g1.add(row("Daten neu laden alle … Minuten", "", spin))
+
+            g2 = Adw.PreferencesGroup(title="Design")
+            fest_row = combo("Fest", ["keines"] + [feste.FESTIVAL_NAMES[f] for f in feste.FESTIVALS],
+                             feste.FESTIVALS.index(c.festival) + 1 if c.festival in feste.FESTIVALS else 0,
+                             lambda i: on_fest(i))
+            fest_row.set_subtitle("höchstens eines")
+            offset = Gtk.SpinButton.new_with_range(-2, 2, 1)
+            offset.set_value(c.islamicOffset)
+            offset.connect("value-changed", lambda s: (setattr(c, "islamicOffset", int(s.get_value())), self.save_soon()))
+            offset_row = row("Ramadan verschieben (Tage)", "Der Beginn hängt von der Mondsichtung ab und kann je nach "
+                             "Land oder Gemeinde um einen Tag abweichen.", offset)
+
+            def visibility():
+                fest_row.set_visible(c.theme == "saisonal")
+                offset_row.set_visible(c.theme == "saisonal" and c.festival == "ramadan")
+
+            def on_theme(i):
+                c.theme = "saisonal" if i == 1 else "standard"
+                visibility()
+                self.save_now()
+
+            def on_fest(i):
+                c.festival = feste.FESTIVALS[i - 1] if i else ""
+                visibility()
+                self.save_now()
+            theme_row = combo("Design", ["Standard", "Jahreszeiten & Feste"], 1 if c.theme == "saisonal" else 0,
+                              on_theme)
+            theme_row.set_subtitle("Farben und Schmuck wechseln mit Jahreszeit, Festen und Geburtstagen")
+            g2.add(theme_row)
+            g2.add(fest_row)
+            g2.add(offset_row)
+            visibility()
+
+            g3 = Adw.PreferencesGroup(title="Dateien")
+            g3.add(row("Einstellungen", str(sp.CONFIG_FILE).replace(str(Path.home()), "~"),
+                       button("Ordner öffnen", on_click=lambda: self.open_dir(sp.CONFIG_DIR))))
+            g3.add(row("Widget-Dateien (Conky)", str(sp.widgets_dir()).replace(str(Path.home()), "~"),
+                       button("Ordner öffnen", on_click=lambda: self.open_dir(sp.widgets_dir()))))
+            return [g1, g2, g3]
+
+        def kid_choices(self):
+            keys = ["alle"] + [f"{a.id}:{cd.child.id}" for a, cd in self.kids]
+            names = ["Alle Kinder"] + [self.kid_name(a, cd) for a, cd in self.kids]
+            return keys, names
+
+        def kind_text(self, w) -> str:
+            keys, names = self.kid_choices()
+            if w.kind in keys:
+                return "alle Kinder" if w.kind == "alle" else names[keys.index(w.kind)]
+            return w.kind
+
+        def build_widgets(self):
+            groups = []
+            if gnome_wayland():
+                g = Adw.PreferencesGroup()
+                g.add(row("GNOME unter Wayland", "Hier bleiben Conky-Widgets nicht zuverlässig auf dem Schreibtisch. "
+                          "Abhilfe: bei der Anmeldung (Zahnrad unten rechts) „GNOME unter Xorg“ wählen.",
+                          Gtk.Image(icon_name="dialog-information-symbolic")))
+                groups.append(g)
+            g = Adw.PreferencesGroup(title="Widgets auf dem Schreibtisch",
+                                     description="Jedes Widget ist ein eigenes Fenster. Widgets auf derselben Seite "
+                                     "des Bildschirms stehen nebeneinander und überdecken sich nicht.")
+            hb = Gtk.Box(spacing=6)
+            if self.cfg.widgets:
+                hb.append(button("Alle starten", on_click=self.start_all))
+            hb.append(button("Hinzufügen", on_click=self.add_widget))
+            g.set_header_suffix(hb)
+            if not shutil.which("conky"):
+                g.add(row("Conky fehlt", "Installieren, z. B. sudo apt install conky-all",
+                          Gtk.Image(icon_name="dialog-warning-symbolic")))
+            if not self.cfg.widgets:
+                g.add(row("Noch kein Widget", "„Hinzufügen“ legt eine Übersicht oben rechts an."))
+            keys, names = self.kid_choices()
+            pos_keys = list(sp.POSITIONS)
+            for w in self.cfg.widgets or []:
+                running = bool(sp._conky_pids([w.file]))
+                ex = Adw.ExpanderRow(title=esc(f"{sp.widget_title(w)} – {self.kind_text(w)}"),
+                                     subtitle=f"{sp.POSITIONS.get(w.position, w.position)} · "
+                                              f"{'läuft' if running else 'aus'}")
+                art = WIDGET_ARTEN.index(w.widget) if w.widget in WIDGET_ARTEN else 0
+                ex.add_row(combo("Inhalt", WIDGET_ARTEN_TEXT, art,
+                                 lambda i, w=w: self.change_widget(w, widget=WIDGET_ARTEN[i])))
+                kinds = keys if w.kind in keys else keys + [w.kind]
+                ex.add_row(combo("Kind", names + ([] if w.kind in keys else [w.kind]), kinds.index(w.kind),
+                                 lambda i, w=w, kinds=kinds: self.change_widget(w, kind=kinds[i])))
+                ex.add_row(combo("Ecke", [sp.POSITIONS[p] for p in pos_keys],
+                                 pos_keys.index(w.position) if w.position in pos_keys else 0,
+                                 lambda i, w=w: self.change_widget(w, position=pos_keys[i])))
+                ex.add_row(combo("Hintergrund", ["dunkel", "hell"], 1 if w.theme == "hell" else 0,
+                                 lambda i, w=w: self.change_widget(w, theme=["dunkel", "hell"][i])))
+                rm = row("Widget entfernen", "Fenster schließen und aus dem Autostart nehmen",
+                         button("Entfernen", style="destructive-action", on_click=lambda w=w: self.remove_widget(w)))
+                ex.add_row(rm)
+                g.add(ex)
+            groups.append(g)
+            return groups
+
+        # -------------------------------------------------------- Aktionen
+        def open_dir(self, d: Path):
+            d.mkdir(parents=True, exist_ok=True)
+            Gio.AppInfo.launch_default_for_uri(d.as_uri(), None)
+
+        def account_saved(self, acc, original):
+            if original:
+                self.cfg.accounts[self.cfg.accounts.index(original)] = acc
+            else:
+                self.cfg.accounts.append(acc)
+            first = not self.cfg.widgets
+            self.save_now()
+            if first and self.cfg.complete:
+                w = sp.add_widget(self.cfg, "uebersicht")
+                sp.start_widget(w)
+                self.toast("Gespeichert – Widget „Übersicht“ oben rechts angelegt")
+            else:
+                self.toast("Zugang gespeichert")
+            self.rebuild()
+
+        def confirm_remove_account(self, a):
+            message, detail = f"{a.label} entfernen?", "Das Passwort wird aus dem Schlüsselbund gelöscht."
+            if hasattr(Gtk, "AlertDialog"):   # GTK ≥ 4.10
+                d = Gtk.AlertDialog(message=message, detail=detail, buttons=["Abbrechen", "Entfernen"],
+                                    cancel_button=0, default_button=0)
+
+                def done(dlg, res):
+                    try:
+                        if dlg.choose_finish(res) == 1:
+                            self.remove_account(a)
+                    except GLib.Error:
+                        pass
+                d.choose(self, None, done)
+                return
+            d = Gtk.MessageDialog(transient_for=self, modal=True, message_type=Gtk.MessageType.QUESTION,
+                                  buttons=Gtk.ButtonsType.NONE, text=message, secondary_text=detail)
+            d.add_button("Abbrechen", Gtk.ResponseType.CANCEL)
+            d.add_button("Entfernen", Gtk.ResponseType.ACCEPT)
+
+            def response(dlg, r):
+                dlg.destroy()
+                if r == Gtk.ResponseType.ACCEPT:
+                    self.remove_account(a)
+            d.connect("response", response)
+            d.present()
+
+        def remove_account(self, a):
+            try:
+                sp.delete_password(a)
+            except sp.KeyringError as e:
+                self.toast(f"Passwort nicht entfernt: {e}")
+            sp.state_file(a).unlink(missing_ok=True)
+            self.cfg.accounts.remove(a)
+            for key in [k for k in (*self.cfg.aliases, *self.cfg.birthdays) if k.startswith(a.id + ":")]:
+                self.cfg.aliases.pop(key, None)
+                self.cfg.birthdays.pop(key, None)
+            self.save_now("Zugang entfernt")
+            self.rebuild()
+
+        def on_refresh(self):
+            if not self.cfg.complete:
+                self.toast("Erst einen Zugang hinzufügen")
+                return
+            self.refresh_btn.set_sensitive(False)
+            self.toast("Lade neu …")
+
+            def done(_r, err):
+                self.refresh_btn.set_sensitive(True)
+                sp.reload_widgets()
+                self.rebuild()
+                errors = [s.error for s in self.states.values() if s.error]
+                self.toast(f"Fehler: {errors[0]}" if errors else (f"Fehler: {err}" if err else "Aktualisiert"))
+                return True
+            in_thread(lambda: sp.refresh_all(self.cfg, force=True), done)
+
+        def add_widget(self):
+            w = sp.add_widget(self.cfg, "uebersicht")
+            started = sp.start_widget(w)
+            self.toast(f"Widget „{sp.widget_title(w)}“ angelegt" + ("" if started else " (startet bei der Anmeldung)"))
+            self.set_groups("widgets", self.build_widgets())
+
+        def change_widget(self, w, **changes):
+            if all(getattr(w, k) == v for k, v in changes.items()):
+                return
+            sp.update_widget(self.cfg, w, **changes)
+            GLib.idle_add(lambda: self.set_groups("widgets", self.build_widgets()) and False)
+
+        def remove_widget(self, w):
+            sp.remove_widget(self.cfg, w)
+            self.toast(f"Widget „{sp.widget_title(w)}“ entfernt")
+            GLib.idle_add(lambda: self.set_groups("widgets", self.build_widgets()) and False)
+
+        def start_all(self):
+            if not sp.can_start_conky():
+                self.toast("Conky fehlt oder keine grafische Sitzung")
+                return
+            for w in self.cfg.widgets or []:
+                sp.write_widget(w)
+                sp.start_widget(w)
+            self.toast("Widgets gestartet")
+            GLib.timeout_add(800, lambda: self.set_groups("widgets", self.build_widgets()) and False)
+
+    # ------------------------------------------------------------------ Bildschirmfoto (Doku, Prüfung hell/dunkel)
+    def save_png(win, path: str):
+        content = win.get_content()
+        w, h = content.get_width(), content.get_height()
+        snap = Gtk.Snapshot()
+        rect = Graphene.Rect().init(0, 0, w, h)
+        import warnings
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", DeprecationWarning)   # nur für Bildschirmfotos
+            ok, bg = content.get_style_context().lookup_color("window_bg_color")
+        if ok:
+            snap.append_color(bg, rect)   # der Fensterhintergrund gehört zum Fenster, nicht zum Inhalt
+        Gtk.WidgetPaintable.new(content).snapshot(snap, w, h)
+        node = snap.to_node()
+        win.get_renderer().render_texture(node, rect).save_to_png(path)
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description="Einstellungen für stundenplan-widget")
+    p.add_argument("--seite", default="zugaenge", choices=["zugaenge", "kinder", "anzeige", "widgets"])
+    p.add_argument("--bild", help=argparse.SUPPRESS)
+    p.add_argument("--dunkel", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--hell", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--aufklappen", action="store_true", help=argparse.SUPPRESS)
+    args = p.parse_args(argv)
+    if Gtk is None:
+        return open_terminal_setup()
+    sp.secure_existing()
+    app = Adw.Application(application_id=None if args.bild else APP_ID)
+
+    def activate(app):
+        if args.dunkel or args.hell:
+            Adw.StyleManager.get_default().set_color_scheme(
+                Adw.ColorScheme.FORCE_DARK if args.dunkel else Adw.ColorScheme.FORCE_LIGHT)
+        existing = app.get_active_window()
+        if existing:
+            existing.present()
+            return
+        win = MainWindow(app, args.seite)
+        win.present()
+        if args.bild:
+            def shoot():
+                if args.aufklappen:
+                    any(_expand_first(g) for g in win.pages[args.seite][1])
+                GLib.timeout_add(1200, lambda: (save_png(win, args.bild), app.quit()) and False)
+                return False
+            GLib.timeout_add(700, shoot)
+    app.connect("activate", activate)
+    return app.run([sys.argv[0]])
+
+
+def _expand_first(widget):
+    """Erste aufklappbare Zeile öffnen (nur für Bildschirmfotos)."""
+    stack = [widget]
+    while stack:
+        w = stack.pop(0)
+        if isinstance(w, Adw.ExpanderRow):
+            w.set_expanded(True)
+            return True
+        c = w.get_first_child()
+        while c is not None:
+            stack.append(c)
+            c = c.get_next_sibling()
+    return False
+
+
+if __name__ == "__main__":
+    sys.exit(main())

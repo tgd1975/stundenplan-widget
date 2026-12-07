@@ -112,7 +112,7 @@ jobs:
           VERSION="${ZIEL_VERSION:-$DEV_VERSION}"
           name="stundenplan-widget-linux-${VERSION}"
           mkdir -p "dist/$name/linux" "dist/$name/assets"
-          cp linux/untis.py linux/feste.py linux/stundenplan.py linux/install.sh linux/stundenplan.conkyrc linux/README.md "dist/$name/linux/"
+          cp linux/untis.py linux/feste.py linux/stundenplan.py linux/einstellungen.py linux/install.sh linux/stundenplan-widget.svg linux/README.md "dist/$name/linux/"
           echo "$VERSION" > "dist/$name/VERSION"
           cp -r assets/decor "dist/$name/assets/"
           cp LICENSE "dist/$name/"
