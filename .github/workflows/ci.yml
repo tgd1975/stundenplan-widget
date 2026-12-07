@@ -1,12 +1,14 @@
 name: CI
 
-# Läuft für jeden Pull Request auf main und – mit den berechneten Versionen – im Release-Workflow
-# nach dem Merge (siehe docs/entwicklung/releases.md).
-# Im Pull Request laufen nur die Jobs, deren Bereich er ändert (tools/ci_betroffen.py). Der Job
-# „CI“ fasst alles zusammen und ist die Pflichtprüfung für main – neue Jobs in seine needs.
+# Läuft für jeden Pull Request, nach jedem Merge auf main (nur die Apple-Jobs) und – mit den
+# berechneten Versionen – im Release-Workflow (siehe docs/entwicklung/releases.md).
+# Welche Jobs starten, sagt tools/ci_betroffen.py. Der letzte Job fasst alles zusammen: „CI“ ist
+# die Pflichtprüfung für main, „Release-CI“ die für release – neue Jobs in seine needs.
 
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
   workflow_call:
     inputs:
@@ -39,8 +41,10 @@ on:
 permissions:
   contents: read
 
+# Nach einem Merge bekommt jeder Commit seinen eigenen Lauf: ein späterer Merge darf die
+# Apple-Jobs des früheren nicht abbrechen.
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event_name }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}-${{ github.event_name == 'push' && github.sha || '' }}
   cancel-in-progress: true
 
 env:
@@ -63,9 +67,14 @@ jobs:
           fetch-depth: 0
       - id: bereiche
         env:
-          BASIS: ${{ github.event.pull_request.base.sha }}
-          KOPF: ${{ github.event.pull_request.head.sha }}
-        run: python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
+          BASIS: ${{ github.event.pull_request.base.sha || github.event.before }}
+          KOPF: ${{ github.event.pull_request.head.sha || github.sha }}
+          EREIGNIS: ${{ github.event_name }}
+          ZIEL: ${{ github.base_ref || github.ref_name }}
+          QUELLE: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
+        run: >
+          python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
+          --ereignis "$EREIGNIS" --ziel "$ZIEL" --quelle "$QUELLE"
 
   versionen:
     name: Versionen
@@ -461,8 +470,10 @@ jobs:
         run: python -m unittest -v tools/test_website.py
       - run: mkdocs build --strict
 
+  # Je Lauf ein anderer Name: Ein grünes „CI“ eines anderen Laufs auf demselben Commit darf die
+  # Pflichtprüfung für release nicht erfüllen.
   ergebnis:
-    name: CI
+    name: ${{ github.base_ref == 'release' && 'Release-CI' || github.event_name == 'push' && github.ref_name == 'main' && 'Nach dem Merge' || 'CI' }}
     needs: [betroffen, versionen, linux, windows, android, ios, mac, docs]
     if: always()
     runs-on: ubuntu-latest

@@ -92,6 +92,14 @@ Namen „Linux (Python 3.10)“ und „Linux (Python 3.13)“ nicht, der PR blie
 
 Neue Jobs (iPhone) brauchen dann keine Änderung am Branch-Schutz mehr.
 
+Mit dem [Release-Branch](release-branch.md) kommen eigene Prüfungen für `release` dazu, und
+iPhone und Mac laufen nicht mehr im Pull Request auf `main`:
+
+| Branch | Pflichtprüfungen |
+|---|---|
+| `main` | CI, Emulator |
+| `release` | Release-CI, Release-Emulator |
+
 ## Reihenfolge
 
 | Schritt | Was | Fertig, wenn |

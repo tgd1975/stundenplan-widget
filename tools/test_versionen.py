@@ -280,5 +280,49 @@ class VorabTest(VersionenTest):
         self.assertIn("compare/v2.0.0-beta.1...v2.0.0-beta.2", text)
 
 
+class ReleaseBranchTest(unittest.TestCase):
+    """Releases entstehen auf release; main enthält deren Merge-Commits und damit die Tags nicht."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.alt = os.getcwd()
+        os.chdir(self.tmp.name)
+        self.r = Repo(Path(self.tmp.name))
+
+    def tearDown(self):
+        os.chdir(self.alt)
+        self.tmp.cleanup()
+
+    def freigeben(self, version: str):
+        """Wie der Pull Request main → release: Merge-Commit auf release, Tags darauf."""
+        self.r.git("switch", "-q", "release")
+        self.r.git("merge", "-q", "--no-ff", "-m", "Merge main", "main")
+        self.r.tag(f"v{version}", f"linux-v{version}")
+        self.r.git("update-ref", "refs/remotes/origin/release", "HEAD")
+        self.r.git("switch", "-q", "main")
+
+    def test_tags_auf_release_zaehlen_auch_auf_main(self):
+        self.r.commit("feat: Anfang", "linux/untis.py")
+        self.r.git("branch", "release")
+        self.r.commit("feat(linux): erstes Widget", "linux/untis.py")
+        self.freigeben("2.0.0-beta.1")
+        p = versionen.planen("main")
+        self.assertIsNone(p["release"]["neu"])   # alles auf main ist schon veröffentlicht
+        self.assertEqual(p["release"]["alt"], "2.0.0-beta.1")
+
+        self.r.commit("fix(linux): Anzeige", "linux/untis.py")
+        p = versionen.planen("main")
+        self.assertEqual(p["release"]["neu"], "2.0.0-beta.2")
+        self.assertEqual([c["text"] for c in p["artefakte"]["linux"]["commits"]], ["Anzeige"])
+        # ohne den Branch release: main kennt das Release nicht
+        self.assertIsNone(versionen.planen("main", nur_bis=True)["release"]["alt"])
+
+        # der Release-Lauf rechnet auf release nur mit den Tags, die sein Stand enthält
+        self.freigeben("2.0.0-beta.2")
+        # release~1 ist das vorige Release: es sieht das neuere nicht
+        self.assertEqual(versionen.planen("release~1", nur_bis=True)["release"]["alt"], "2.0.0-beta.1")
+        self.assertEqual(versionen.planen("release", nur_bis=True)["release"]["alt"], "2.0.0-beta.2")
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,13 +5,20 @@ Regeln (Konzept: docs/entwicklung/ci-sparsam.md):
 
 - Verglichen wird der ganze Pull Request (Basis gegen Kopf), nicht nur der letzte Push.
 - Eine Datei, die in keiner Zeile steht, betrifft alle Bereiche.
-- Kein Pull Request (Release-Lauf, Start von Hand) oder fehlgeschlagener Vergleich: alle Bereiche.
+- Release-Lauf, Start von Hand oder fehlgeschlagener Vergleich: alle Bereiche.
+
+Dazu je nach Lauf (Konzept: docs/entwicklung/release-branch.md):
+
+- Pull Request auf main: ohne die Apple-Jobs.
+- Merge auf main: nur die Apple-Jobs, für die Dateien dieses Merges.
+- Pull Request auf release: nur von main (sonst Abbruch), dann alle Bereiche.
 
 Die Tabelle ist getrennt von ARTEFAKTE in versionen.py: Dort zählt, was ins Paket geht (Tests
 nicht), hier, was einen Test nötig macht (Tests schon).
 
 Aufruf:
   python3 tools/ci_betroffen.py [--basis REF --kopf REF] [--github]
+                                [--ereignis NAME --ziel BRANCH --quelle BRANCH]
 """
 from __future__ import annotations
 
@@ -33,6 +40,8 @@ TABELLE = {
     "docs": ["docs/", "mkdocs.yml", "tools/test_website.py"],
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
+# Laufen auf macOS: nicht im Pull Request auf main, sondern erst nach dem Merge und im Release.
+APPLE = ("ios", "mac")
 # Außerdem keiner: *.md im Wurzelverzeichnis.
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/versionen.py", "tools/test_versionen.py",
           "tools/test_ci_betroffen.py", "tools/make_decor.py",
@@ -82,6 +91,28 @@ def betroffen(basis: str | None, kopf: str | None) -> dict[str, str | None]:
             for b, d in gruende.items()}
 
 
+def fuer_lauf(ereignis: str, ziel: str, basis: str | None, kopf: str | None) -> tuple[dict[str, str | None], str]:
+    """Die Bereiche, deren Jobs in diesem Lauf starten, und ein Hinweis, wenn der Lauf einschränkt.
+
+    ereignis: github.event_name; ziel: Ziel-Branch des Pull Requests bzw. gepushter Branch.
+    """
+    if ereignis == "pull_request" and ziel == "release":
+        return dict.fromkeys(TABELLE, "Pull Request auf release"), ""
+    if ereignis == "pull_request":
+        ergebnis = betroffen(basis, kopf)
+        spaeter = [b for b in APPLE if ergebnis[b]]
+        hinweis = (f"{', '.join(spaeter)}: betroffen, läuft aber erst nach dem Merge auf main und im Release."
+                   if spaeter else "")
+        return ergebnis | dict.fromkeys(APPLE), hinweis
+    if ereignis == "push" and ziel == "main":
+        ergebnis = betroffen(basis, kopf)
+        return ({b: g if b in APPLE else None for b, g in ergebnis.items()},
+                "Nach dem Merge laufen nur die Apple-Jobs; alles andere ist im Pull Request geprüft.")
+    if not ereignis:   # Aufruf von Hand auf dem eigenen Rechner: nur die Tabelle
+        return betroffen(basis, kopf), ""
+    return dict.fromkeys(TABELLE, "Release oder Start von Hand"), ""
+
+
 def tabelle(ergebnis: dict[str, str | None]) -> str:
     zeilen = ["| Bereich | betroffen | wegen |", "|---|---|---|"]
     zeilen += [f"| {b} | {'ja' if grund else 'nein'} | {grund or '–'} |" for b, grund in ergebnis.items()]
@@ -100,9 +131,16 @@ def main(argv=None) -> int:
     p.add_argument("--basis", help="Stand von main, auf dem der PR aufsetzt")
     p.add_argument("--kopf", help="letzter Commit des PR")
     p.add_argument("--github", action="store_true", help="GITHUB_OUTPUT und Zusammenfassung schreiben")
+    p.add_argument("--ereignis", default="", help="github.event_name")
+    p.add_argument("--ziel", default="", help="Ziel-Branch des PR bzw. gepushter Branch")
+    p.add_argument("--quelle", default="", help="Branch des PR; leer bei einem PR aus einem Fork")
     args = p.parse_args(argv)
-    ergebnis = betroffen(args.basis, args.kopf)
-    bericht = "## Betroffene Bereiche\n\n" + tabelle(ergebnis)
+    if args.ereignis == "pull_request" and args.ziel == "release" and args.quelle != "main":
+        meldung = "Quelle ist main: Ein Release entsteht nur aus einem Pull Request von main nach release."
+        print(f"::error title=Quelle ist main::{meldung}" if args.github else meldung)
+        return 1
+    ergebnis, hinweis = fuer_lauf(args.ereignis, args.ziel, args.basis, args.kopf)
+    bericht = "## Betroffene Bereiche\n\n" + tabelle(ergebnis) + (f"\n{hinweis}\n" if hinweis else "")
     print(bericht)
     if args.github:
         ausgeben("GITHUB_OUTPUT", "".join(f"{b}={'true' if g else 'false'}\n" for b, g in ergebnis.items()))
