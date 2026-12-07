@@ -1,0 +1,57 @@
+# Tests
+
+Das Widget zeigt die nächsten Tests und Schularbeiten.
+
+## Das Widget
+
+<div class="sw-widget" markdown>
+<div class="sw-bild" markdown>
+![Tests-Widget: eine Schularbeit in Mathematik in drei Tagen und ein Test in Englisch](../assets/bilder/android-tests-standard-hell.png#only-light)
+![Tests-Widget: eine Schularbeit in Mathematik in drei Tagen und ein Test in Englisch](../assets/bilder/android-tests-standard-dunkel.png#only-dark)
+</div>
+<div class="sw-erklaerung" markdown>
+
+**Was du siehst,** von oben nach unten:
+
+1. **Kopf:** „Tests“ mit dem heutigen Datum.
+2. **Name des Kindes,** wenn es mehrere gibt. Mit ◀ ▶ wechselst du das Kind. „1/2“ heißt: das
+   erste von zwei.
+3. **Tests:** links der Tag, daneben das Fach, rechts die Uhrzeit. Darunter die Art, der Stoff
+   und der Raum.
+4. **Stand:** unten rechts steht, wann zuletzt geladen wurde.
+
+</div>
+</div>
+
+## Farben und Zeichen
+
+<div class="sw-zeichen" markdown>
+
+| Im Widget | Bedeutung | Wann du es siehst |
+|---|---|---|
+| ![Mathematik-Schularbeit mit violettem Datum](../assets/bilder/android-tests_bald-standard-hell.png#only-light) ![Mathematik-Schularbeit mit violettem Datum](../assets/bilder/android-tests_bald-standard-dunkel.png#only-dark) | **Bald:** violetter Balken und Termin. | Der Test ist in den nächsten drei Tagen. |
+
+</div>
+
+## Was wann zu sehen ist
+
+- Zum Widget gehören Tests, Schularbeiten und andere Prüfungen, die in WebUntis eingetragen sind.
+- Es schaut sechs Wochen voraus. Der nächste Test steht oben.
+- Vergangene Tests verschwinden.
+
+## Einstellungen
+
+- **Kind:** ein bestimmtes Kind oder alle zum Wechseln. Wie du das einstellst, steht unter
+  [Bedienung](bedienung.md).
+
+## Je Plattform
+
+=== "iPhone"
+
+    Das Widget kann nicht scrollen. Es zeigt so viele Tests, wie hineinpassen, darunter
+    „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+
+=== "Linux"
+
+    Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
+    „… und 3 weitere“.

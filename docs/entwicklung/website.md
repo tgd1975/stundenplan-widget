@@ -11,7 +11,7 @@ und was `tools/test_website.py` prüft. Logo, Farben und Schrift stehen in der
 | --- | --- |
 | `docs/index.md`, `docs/widgets/`, `docs/anleitung/` | die Seiten der Website |
 | `docs/assets/bilder/` | Bildschirmfotos |
-| `docs/theme/` | eigene Vorlagen für das Theme |
+| `docs/theme/` | eigene Vorlagen für das Theme; `hooks.py` setzt die Karten der Widgets ein |
 | `docs/gestaltung/` | Logo, Favicon, `stundenplan.css`; `README.md` und `tokens.json` bleiben im Repo |
 | `mkdocs.yml` | Navigation, Theme, Plugins |
 | `.github/workflows/pages.yml` | baut und veröffentlicht nach jedem Release (Branch `release`) |
@@ -104,6 +104,8 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 - **Seiten der Widgets** sind alle gleich aufgebaut: Einleitung (ein Satz), „Das Widget“ (Bild und
   „Was du siehst“), „Farben und Zeichen“, „Was wann zu sehen ist“, „Einstellungen“, „Je Plattform“
   (nur was abweicht).
+- **Karten der Widgets:** `<!-- widget-karten -->` auf einer Seite; Titel und Satz stehen nur in
+  `docs/theme/hooks.py`.
 - Boxen sparsam, höchstens eine je Abschnitt: `!!! warning` für das, was schiefgehen kann,
   `!!! info` für Hintergrund, `!!! tip` für einen Abkürzungsweg.
 - Zeilen im Markdown bei etwa 100 Zeichen umbrechen.
@@ -143,6 +145,7 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
   Wörtern, jede Seite aus `docs/widgets/` und `docs/anleitung/` darin, die festen Adressen noch da,
   die alten Adressen leiten um;
 - auf den Seiten: keine Bilder oder Skripte von fremden Servern, keine Wörter aus der Liste oben;
+- jede Widget-Seite mit ihrem Bild, hell und dunkel;
 - die Bilder: Namen nach dem Muster oben (Ausnahmen stehen im Test), Android hell und dunkel
   paarweise, Feste nur auf `anleitung/design.md`.
 

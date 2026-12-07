@@ -63,7 +63,7 @@ markdown_extensions:
 # Der Hash im Namen: Wer die alten Stile im Cache hat, lädt mit den neuen Seiten die neuen
 # (tools/test_website.py prüft ihn).
 extra_css:
-  - gestaltung/stundenplan.css?v=84e6cbdc
+  - gestaltung/stundenplan.css?v=0336c4a0
 
 plugins:
   - search:
@@ -79,6 +79,10 @@ plugins:
         anleitung/index.md: anleitung/was-du-brauchst.md
         anleitung/widgets.md: widgets/index.md
 
+# Karten der Widgets aus einer Quelle
+hooks:
+  - docs/theme/hooks.py
+
 validation:
   nav:
     omitted_files: info
@@ -93,6 +97,13 @@ nav:
   - Start: index.md
   - Widgets:
       - Überblick: widgets/index.md
+      - Stundenplan: widgets/stundenplan.md
+      - Hausübungen: widgets/hausuebungen.md
+      - Tests: widgets/tests.md
+      - Klassenbuch: widgets/klassenbuch.md
+      - Sammelwidget: widgets/sammelwidget.md
+      - Übersicht: widgets/uebersicht.md
+      - Bedienung: widgets/bedienung.md
   - Einrichten:
       - Was du brauchst: anleitung/was-du-brauchst.md
       - Windows: anleitung/windows.md

@@ -64,33 +64,16 @@ den Entwicklermodus einschalten. Nach 7 Tagen den Vorgang wiederholen.
 Mehrere Widgets gleichzeitig sind möglich, z. B. eine Übersicht für alle und je ein Stundenplan
 pro Kind. Wie die Widgets aussehen, zeigt die App unter **Vorschau der Widgets**.
 
-## Bedienung im Widget
-
-| Wo | Wirkung |
-|---|---|
-| ◀ ▶ neben dem Namen, oder der Name | anderes Kind (bei „Alle“) |
-| Reiter (Sammelwidget) | Bereich wechseln |
-| ⟳ bzw. Titel | jetzt aktualisieren (alle Zugänge) |
-| Eintrag | öffnet WebUntis des Zugangs in Safari (bzw. in der Untis-App, wenn sie den Link übernimmt) |
-| übrige Fläche, Fehlerzeile | öffnet die App |
-
-Widgets auf dem iPhone können **nicht scrollen**: Sie zeigen so viele Einträge, wie hineinpassen,
-darunter „+ 3 weitere“. Das große Widget zeigt etwa dreimal so viel wie das mittlere.
-
-## Aktualisierung
-
-- Die Widgets laden die Daten selbst, wenn sie älter sind als eingestellt (App → *Anzeige →
-  Aktualisieren*, Standard 30 Minuten). **Wie oft genau, entscheidet iOS** (es teilt jedem
-  Widget ein Kontingent zu) – bei viel benutzten Widgets eher öfter. ⟳ lädt jederzeit sofort.
-- Zum Stundenwechsel, um Mitternacht und (bei Chanukka) um 16 Uhr wechselt die Anzeige ohne
-  Netzabruf.
-- Beim Öffnen der App wird ebenfalls geladen, wenn die Daten veraltet sind; in der App lädt
-  „nach unten ziehen“ sofort.
-- Pro Konto gibt es immer nur **eine** Anmeldung gleichzeitig, auch wenn mehrere Widgets und die
-  App zugleich laden wollen.
-
 ## Gut zu wissen
 
-- Zwei Widgets derselben Art mit derselben Kindwahl teilen sich die Position von ◀ ▶.
-- Passwörter liegen im Schlüsselbund des iPhones, nur auf diesem Gerät (keine iCloud-Synchronisation).
-- iPad: die App und die Widgets laufen dort genauso, zusätzlich in der Größe **extra groß**.
+- Ein Tipp neben die Einträge oder auf die Fehlerzeile öffnet die App.
+- In der App lädt Herunterziehen sofort neu. Beim Öffnen lädt sie auch, wenn die Daten alt sind.
+- Zwei Widgets derselben Art mit derselben Kindwahl wechseln mit ◀ ▶ gemeinsam.
+- Passwörter liegen im Schlüsselbund des iPhones, nur auf diesem Gerät, nicht in iCloud.
+- Auf dem iPad gibt es die Widgets zusätzlich in der Größe **extra groß**.
+
+## Weiter
+
+- [Was die Widgets zeigen](../widgets/index.md)
+- [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
+- [Jahreszeiten & Feste](design.md)

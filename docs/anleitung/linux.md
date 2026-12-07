@@ -111,3 +111,9 @@ pkill -f stundenplan-widget/; rm -r ~/.local/share/stundenplan-widget ~/.config/
 ```
 
 Passwörter aus dem Schlüsselbund entfernen: `secret-tool clear service stundenplan-widget`
+
+## Weiter
+
+- [Was die Widgets zeigen](../widgets/index.md)
+- [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
+- [Jahreszeiten & Feste](design.md)
