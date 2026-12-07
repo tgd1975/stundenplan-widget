@@ -200,6 +200,15 @@ class BilderTest(unittest.TestCase):
                 self.assertIn(f"../assets/bilder/{bild}#only-{thema}", text, seite.name)
                 self.assertTrue((BILDER / bild).is_file(), bild)
 
+    def test_readme_bilder_vorhanden(self):
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        namen = re.findall(r"docs/assets/bilder/([\w.-]+\.png)", text)
+        self.assertTrue(namen)
+        for n in namen:
+            self.assertTrue((BILDER / n).is_file(), n)
+            m = BILDNAME.fullmatch(n)
+            self.assertFalse(m and m[3] in FESTE, f"README: {n}")
+
     def test_feste_nur_auf_ihrer_seite(self):
         for seite in seiten():
             if seite == DOCS / "anleitung" / "design.md":

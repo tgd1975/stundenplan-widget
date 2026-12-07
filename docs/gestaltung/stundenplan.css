@@ -43,6 +43,9 @@
 .md-typeset .grid.cards > ul > li, .md-typeset .grid > .card { border-radius: 14px; border-color: var(--sw-line); }
 .md-typeset .admonition, .md-typeset details { border-radius: 10px; }
 
+/* Geräte-Knöpfe der Startseite, auch umgebrochen mit Abstand */
+.md-typeset .sw-knoepfe p { display: flex; flex-wrap: wrap; gap: .4rem; }
+
 /* Widget-Seiten: Bild links, Erklärung rechts, am Handy untereinander */
 .md-typeset .sw-widget { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.2rem; }
 .md-typeset .sw-bild { flex: 0 1 15rem; margin: 0 auto; }
