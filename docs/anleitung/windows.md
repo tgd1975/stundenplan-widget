@@ -3,6 +3,8 @@
 Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 oder 11 und deinen
 [WebUntis-Zugang](zugaenge.md).
 
+<!-- geprueft: windows -->
+
 ![Windows-Widgets im Design „Jahreszeiten & Feste“: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/windows-widgets.png)
 
 ## So startest du das Programm

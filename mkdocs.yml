@@ -115,11 +115,13 @@ nav:
   - Jahreszeiten & Feste: anleitung/design.md
   - Hilfe:
       - Häufige Fragen: anleitung/faq.md
+      - Geprüfte Geräte: anleitung/geprueft.md
       - Datenschutz: anleitung/datenschutz.md
 
 # Entwickler-Doku (entwicklung/, DESIGN.md) bleibt nur im Repo und wird auf GitHub gelesen.
 exclude_docs: |
   requirements.txt
+  geprueft.yml
   entwicklung/
   theme/
   DESIGN.md

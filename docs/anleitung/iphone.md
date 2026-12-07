@@ -4,6 +4,8 @@ Nach dieser Seite zeigen Widgets auf deinem iPhone oder iPad Stundenplan, Hausü
 Klassenbuch. Die App gibt es nicht im App Store. Du installierst sie von einem Computer aus mit
 dem Programm AltStore.
 
+<!-- geprueft: iphone -->
+
 Du brauchst:
 
 - iOS 17 oder neuer, also ein iPhone XS, XR oder neuer

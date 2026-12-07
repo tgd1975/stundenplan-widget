@@ -1,5 +1,16 @@
 """MkDocs-Hooks: was auf mehreren Seiten gleich steht, kommt aus einer Quelle (mkdocs.yml, „hooks“)."""
 import posixpath
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+from mkdocs.exceptions import PluginError
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "tools"))
+from versionen import Version  # noqa: E402  (dieselben Versionsregeln wie beim Release)
 
 # Seite, Titel, ein Satz – für die Karten auf der Startseite und im Überblick
 WIDGETS = [
@@ -27,5 +38,76 @@ def karten(seite: str) -> str:
     return "\n".join(zeilen + ["</div>"])
 
 
+# ---- Geprüfte Geräte (docs/geprueft.yml)
+
+def geprueft_daten() -> dict:
+    return yaml.safe_load((ROOT / "docs" / "geprueft.yml").read_text(encoding="utf-8"))
+
+
+def aktuelle_version() -> Version:
+    """Die neueste veröffentlichte Version, aus den Tags vX.Y.Z[-beta.N]."""
+    tags = subprocess.run(["git", "-C", str(ROOT), "tag", "--list", "v*"],
+                          check=True, capture_output=True, text=True).stdout.split()
+    versionen = sorted(v for v in (Version.lesen(t[1:]) for t in tags) if v)
+    if not versionen:
+        raise PluginError("Keine Release-Tags gefunden – erst „git fetch --tags“ (CI: fetch-depth: 0).")
+    return versionen[-1]
+
+
+def aufzaehlen(werte: list[str]) -> str:
+    kurz = [w.removesuffix(".0") for w in werte]
+    return ", ".join(kurz[:-1]) + " und " + kurz[-1] if len(kurz) > 1 else kurz[0]
+
+
+def text(eintrag: dict, feld: str) -> str:
+    return eintrag[feld].format(versionen=aufzaehlen(eintrag.get("versionen", [""])))
+
+
+def geraete(eintrag: dict, haupt: int, aktuell: bool) -> list[dict]:
+    """Die Geräte der aktuellen Hauptversion (aktuell) oder die älterer."""
+    return [g for g in eintrag["geraete"] if (Version.lesen(str(g["version"])).x == haupt) == aktuell]
+
+
+def tabelle_geraete(liste: list[dict]) -> list[str]:
+    zeilen = ["| Gerät | Betriebssystem | Version der Widgets | Datum |", "|---|---|---|---|"]
+    for g in sorted(liste, key=lambda g: str(g["datum"]), reverse=True):
+        jahr, monat, tag = str(g["datum"]).split("-")
+        zeilen.append(f"| {g['geraet']} | {g['system']} | {g['version']} | {tag}.{monat}.{jahr} |")
+    return zeilen
+
+
+def geprueft_seite(daten: dict, version: Version) -> str:
+    z = [f"Die Angaben gelten für **Version {version.x}**."]
+    if not version.stabil:
+        z[0] += " Sie ist noch eine **Beta**, also eine Vorabversion zum Ausprobieren."
+    z += ["", "Jede neue Version wird automatisch geprüft, mit einem nachgebauten WebUntis-Server und",
+          "erfundenen Daten. Ob sie auf einem echten Gerät lief, steht je Gerät darunter.", ""]
+    for schluessel, e in daten.items():
+        z += [f"## {e['name']} {{ #{schluessel} }}", "", f"Unterstützt ab {e['ab']}.", "",
+              "| Automatisch geprüft | Was dabei läuft |", "|---|---|",
+              f"| {text(e, 'womit')} | {e['dabei']} |", ""]
+        neu, alt = geraete(e, version.x, True), geraete(e, version.x, False)
+        if neu:
+            z += ["**Auf einem Gerät geprüft:**", ""] + tabelle_geraete(neu) + [""]
+        else:
+            z += ["**Noch nicht auf einem Gerät geprüft.**", ""]
+        for haupt in sorted({Version.lesen(str(g["version"])).x for g in alt}, reverse=True):
+            z += [f"Zuletzt mit Version {haupt} geprüft:", ""]
+            z += tabelle_geraete([g for g in alt if Version.lesen(str(g["version"])).x == haupt]) + [""]
+    return "\n".join(z)
+
+
+def geprueft_zeile(daten: dict, schluessel: str, version: Version) -> str:
+    e = daten[schluessel]
+    geraet = "Auf einem Gerät geprüft." if geraete(e, version.x, True) else "Noch nicht auf einem Gerät geprüft."
+    return (f"Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
+            f"[Geprüfte Geräte](geprueft.md#{schluessel})")
+
+
 def on_page_markdown(markdown, *, page, **kwargs):
-    return markdown.replace(MARKE, karten(page.file.src_uri))
+    markdown = markdown.replace(MARKE, karten(page.file.src_uri))
+    if "<!-- geprueft" in markdown:
+        daten, version = geprueft_daten(), aktuelle_version()
+        markdown = markdown.replace("<!-- geprueft -->", geprueft_seite(daten, version))
+        markdown = re.sub(r"<!-- geprueft: (\w+) -->", lambda m: geprueft_zeile(daten, m[1], version), markdown)
+    return markdown
