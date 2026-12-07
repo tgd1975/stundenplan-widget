@@ -179,12 +179,6 @@ object WidgetRenderer {
         } else {
             rv.setViewVisibility(R.id.decor, View.GONE)
         }
-        if (theme.greeting.isNotEmpty()) {
-            accentText(rv, R.id.greeting, theme.greeting, theme, dark, bold = false)   // SemiBold aus dem Layout
-            rv.setViewVisibility(R.id.greeting, View.VISIBLE)
-        } else {
-            rv.setViewVisibility(R.id.greeting, View.GONE)
-        }
         if (theme.isStandard) {
             rv.setInt(R.id.divider, "setBackgroundResource", R.color.line)
         } else if (Build.VERSION.SDK_INT >= 31) {
@@ -302,6 +296,7 @@ object Themes {
         "ramadan" -> R.drawable.bg_ramadan
         "zuckerfest" -> R.drawable.bg_zuckerfest
         "geburtstag" -> R.drawable.bg_geburtstag
+        "neujahr" -> R.drawable.bg_neujahr
         else -> R.drawable.widget_bg
     }
 
@@ -315,6 +310,26 @@ object Themes {
         "ramadan" -> R.drawable.ramadan
         "zuckerfest" -> R.drawable.zuckerfest
         "geburtstag" -> R.drawable.geburtstag
+        "neujahr" -> R.drawable.neujahr
+        "advent1" -> R.drawable.advent1
+        "advent2" -> R.drawable.advent2
+        "advent3" -> R.drawable.advent3
+        "advent4" -> R.drawable.advent4
+        "krippe" -> R.drawable.krippe
+        "engel" -> R.drawable.engel
+        "stern" -> R.drawable.stern
+        "stiefel" -> R.drawable.stiefel
+        "tanne" -> R.drawable.tanne
+        "schneemann" -> R.drawable.schneemann
+        "geschenk" -> R.drawable.geschenk
+        "glocke" -> R.drawable.glocke
+        "kerze" -> R.drawable.kerze
+        "lebkuchen" -> R.drawable.lebkuchen
+        "zuckerstange" -> R.drawable.zuckerstange
+        "kugel" -> R.drawable.kugel
+        "schlitten" -> R.drawable.schlitten
+        "stechpalme" -> R.drawable.stechpalme
+        "faeustlinge" -> R.drawable.faeustlinge
         "chanukka1" -> R.drawable.chanukka1
         "chanukka2" -> R.drawable.chanukka2
         "chanukka3" -> R.drawable.chanukka3

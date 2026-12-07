@@ -1,7 +1,11 @@
 """stundenplan-widget – Jahreszeiten- und Feste-Design (Referenzimplementierung).
 
-Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, das gewählte Fest oder die
-Jahreszeit. Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar),
+Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewählte Fest oder die
+Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember bis 2. Januar) gelten immer,
+unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text
+(Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar; im Advent am
+Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Tannenbaum,
+Engel und Stern),
 Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
 
 Kalender:
@@ -107,6 +111,11 @@ def advent_sunday(year: int, n: int) -> dt.date:
     return fourth - dt.timedelta(weeks=4 - n)
 
 
+# Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent.
+ADVENT_MOTIVE = ("tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel",
+                 "schlitten", "stechpalme", "faeustlinge")
+
+
 def season(d: dt.date) -> str:
     """Meteorologische Jahreszeit (Nordhalbkugel)."""
     return {12: "winter", 1: "winter", 2: "winter", 3: "fruehling", 4: "fruehling", 5: "fruehling",
@@ -132,6 +141,7 @@ PALETTES: Dict[str, Tuple[Palette, Palette]] = {
     "ramadan":     (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
     "zuckerfest":  (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
     "geburtstag":  (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
+    "neujahr":     (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
 }
 
 
@@ -139,7 +149,6 @@ PALETTES: Dict[str, Tuple[Palette, Palette]] = {
 class ThemeState:
     key: str                 # Schlüssel aus PALETTES
     ornament: str = ""       # Bildname ohne Endung (assets/decor/<ornament>.png), "" = keins
-    greeting: str = ""       # Zeile unter dem Kopf, "" = keine
     candles: int = 0         # Chanukka: Zahl der Lichter (1–8)
 
     def palette(self, dark: bool) -> Palette:
@@ -187,28 +196,30 @@ def _is_leap(y: int) -> bool:
 
 
 def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[str, str]] = ()) -> ThemeState:
-    """Aktives Design: Geburtstag > gewähltes Fest > Jahreszeit."""
+    """Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit."""
     if settings.theme != "saisonal":
         return ThemeState("standard")
     d = now.date()
     fest = settings.festival
 
-    kids = birthday_today(list(birthdays), d)
-    if kids:
-        names = " und ".join(n.split()[0] for n, _ in kids)
-        age = kids[0][1] if len(kids) == 1 else 0
-        text = f"Alles Gute zum {age}. Geburtstag, {names}!" if age > 0 else f"Alles Gute zum Geburtstag, {names}!"
-        return ThemeState("geburtstag", "geburtstag", text)
+    if birthday_today(list(birthdays), d):
+        return ThemeState("geburtstag", "geburtstag")
+
+    if (d.month, d.day) == (12, 31) or (d.month == 1 and d.day <= 2):   # Silvester und Neujahr: unabhängig vom Fest
+        return ThemeState("neujahr", "neujahr")
 
     if fest == "weihnachten":
-        if d.month == 12 and 24 <= d.day <= 26:
-            return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
-        first_advent = advent_sunday(d.year, 1)
-        if d >= first_advent:   # auch ein 1. Advent im November
-            n = max(i for i in range(1, 5) if d >= advent_sunday(d.year, i))
-            return ThemeState("weihnachten", "weihnachten", f"{n}. Advent" if d < dt.date(d.year, 12, 24) else "Schöne Feiertage")
-        if d.month == 1 and d.day <= 6:
-            return ThemeState("weihnachten", "weihnachten", "Frohes neues Jahr!" if d.day <= 2 else "")
+        first = advent_sunday(d.year, 1)
+        if first <= d < dt.date(d.year, 12, 24):   # auch ein 1. Advent im November
+            for n in range(1, 5):
+                if d == advent_sunday(d.year, n):
+                    return ThemeState("weihnachten", f"advent{n}")   # Adventkranz nur am Adventsonntag
+            if (d.month, d.day) == (12, 6):
+                return ThemeState("weihnachten", "stiefel")          # Nikolaus
+            return ThemeState("weihnachten", ADVENT_MOTIVE[(d - first).days % len(ADVENT_MOTIVE)])   # sonst jeden Tag ein anderes Bild
+        if (d.month == 12 and d.day >= 24) or (d.month == 1 and d.day <= 6):
+            bild = {(12, 24): "krippe", (12, 26): "engel", (1, 6): "stern"}.get((d.month, d.day), "weihnachten")
+            return ThemeState("weihnachten", bild)   # Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
 
     if fest == "chanukka":
         for y in (d.year, d.year - 1):
@@ -217,18 +228,18 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
             lit = (d - eve).days + (1 if now.hour >= 16 else 0)
             if eve <= d <= first + dt.timedelta(days=7) and lit >= 1:
                 n = min(8, lit)
-                return ThemeState("chanukka", f"chanukka{n}", f"Chag Chanukka sameach – {n}. Licht", n)
+                return ThemeState("chanukka", f"chanukka{n}", n)
 
     if fest == "ramadan":
         off = max(-2, min(2, settings.islamicOffset))
         for y in (d.year, d.year - 1):
             for first in eid_al_fitr_days(y, off):
                 if first <= d <= first + dt.timedelta(days=2):
-                    return ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!")
+                    return ThemeState("zuckerfest", "zuckerfest")
         for y in (d.year, d.year - 1):
             for start, end in ramadan_ranges(y, off):
                 if start <= d <= end:
-                    return ThemeState("ramadan", "ramadan", "Ramadan Mubarak")
+                    return ThemeState("ramadan", "ramadan")
 
     s = season(d)
     return ThemeState(s, s)

@@ -51,7 +51,7 @@ Im `setup` unter **d) Design, Feste, Geburtstage**:
 - Ein Fest nach Wahl (höchstens eines): Weihnachten (Advent bis 6. Januar), Chanukka (Leuchter mit
   der Zahl der Lichter des Abends) oder Ramadan und Zuckerfest. Ramadan und Zuckerfest lassen sich
   um ±1–2 Tage verschieben, weil der Beginn von der Mondsichtung abhängt.
-- Geburtstage der Kinder: am Geburtstag Ballons und ein Glückwunsch, mit Jahrgang auch mit Alter.
+- Geburtstage der Kinder: am Geburtstag Ballons. Silvester und Neujahr: Feuerwerk.
 
 Neue Widgets mit `--theme hell` bekommen die passenden dunkleren Akzentfarben.
 

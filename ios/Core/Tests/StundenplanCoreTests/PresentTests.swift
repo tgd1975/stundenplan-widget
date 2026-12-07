@@ -89,7 +89,7 @@ final class PresentTests: XCTestCase {
         let look = Look(theme: ThemeSettings(theme: "saisonal"), birthdays: ["a1:1235": "30.11.2016"])
         XCTAssertEqual(screen(.timetable, look: look).theme.key, "herbst")                 // Max wird gezeigt
         let mias = screen(.timetable, WidgetSpec(index: 1), look: look).theme
-        XCTAssertEqual(mias.key, "geburtstag"); XCTAssertEqual(mias.greeting, "Alles Gute zum 10. Geburtstag, Mia!")
+        XCTAssertEqual(mias.key, "geburtstag"); XCTAssertEqual(mias.ornament, "geburtstag")
         XCTAssertEqual(screen(.overview, look: look).theme.key, "geburtstag")               // alle Kinder
         XCTAssertEqual(screen(.overview, WidgetSpec(kid: "a1:1234"), look: look).theme.key, "herbst")
         XCTAssertEqual(screen(.overview).theme.key, "standard")

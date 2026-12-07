@@ -250,7 +250,7 @@ class SettingsActivity : Activity() {
         }
         box.addView(label("Anzeigename (leer = aus WebUntis: ${k.data.child.name})"))
         box.addView(name)
-        box.addView(label("Geburtstag (für das Design „Jahreszeiten & Feste“; mit Jahr wird das Alter genannt)"))
+        box.addView(label("Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“)"))
         box.addView(bday)
         val dialog = AlertDialog.Builder(this)
             .setTitle(k.name)

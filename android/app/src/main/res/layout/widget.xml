@@ -124,19 +124,6 @@
             android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Gruß des Designs (Akzentfarbe) -->
-    <TextView
-        android:id="@+id/greeting"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:ellipsize="end"
-        android:paddingEnd="4dp"
-        android:singleLine="true"
-        android:fontFamily="sans-serif-medium"
-        android:textColor="@color/accent"
-        android:textSize="13sp"
-        android:visibility="gone" />
-
     <!-- Reiter des Sammel-Widgets -->
     <LinearLayout
         android:id="@+id/tabs"

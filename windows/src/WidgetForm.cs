@@ -49,7 +49,7 @@ namespace StundenplanWidget
         Theme th = Theme.Dark();
         ThemeState seasonal = new ThemeState("standard");
         float scale = 1f;
-        Font fTitle, fDate, fName, fSubject, fSubjectStrike, fSmall, fPeriod, fPill, fSymbol, fArrow, fGreeting, fTab, fTabSel;
+        Font fTitle, fDate, fName, fSubject, fSubjectStrike, fSmall, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel;
         bool dragging, moved, resizing;
         Point dragStart, formStart;
         int widthStart;
@@ -96,7 +96,6 @@ namespace StundenplanWidget
             fPill = new Font("Segoe UI Semibold", 7.5f, FontStyle.Bold);
             fSymbol = new Font("Segoe UI Symbol", 10f);
             fArrow = new Font("Segoe UI Symbol", 9f);
-            fGreeting = new Font("Segoe UI Semibold", 9f, FontStyle.Bold);
             fTab = new Font("Segoe UI", 8.5f);
             fTabSel = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold);
 
@@ -564,13 +563,6 @@ namespace StundenplanWidget
                 if (draw) DrawT(g, string.Join(", ", names.ToArray()), fDate, th.Muted, new Rectangle(pad, y, edge - pad, rowH), TextFormatFlags.Left);
                 y += rowH;
             }
-            if (seasonal.Greeting.Length > 0)
-            {
-                int gh = fGreeting.Height + S(2);
-                int edge = y < ornBottom ? ornEdge : W - pad;
-                if (draw) DrawT(g, seasonal.Greeting, fGreeting, th.Accent, new Rectangle(pad, y, edge - pad, gh), TextFormatFlags.Left);
-                y += gh;
-            }
             y = Math.Max(y, ornBottom);
             headerRect = new Rectangle(0, 0, W, y + S(4));
             y += S(4);
@@ -907,7 +899,7 @@ namespace StundenplanWidget
         protected override void Dispose(bool disposing)
         {
             if (disposing)
-                foreach (var f in new Font[] { fTitle, fDate, fName, fSubject, fSubjectStrike, fSmall, fPeriod, fPill, fSymbol, fArrow, fGreeting, fTab, fTabSel })
+                foreach (var f in new Font[] { fTitle, fDate, fName, fSubject, fSubjectStrike, fSmall, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel })
                     if (f != null) f.Dispose();
             base.Dispose(disposing);
         }

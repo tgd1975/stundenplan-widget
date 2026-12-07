@@ -341,7 +341,7 @@ namespace StundenplanWidget
             tName = Box(alias); AddRow("Anzeigename", tName, null);
             Hint("Leer lassen = Name aus WebUntis (" + original + ").");
             tBirthday = Box(birthday); AddRow("Geburtstag", tBirthday, null);
-            Hint("TT.MM. oder TT.MM.JJJJ (mit Jahr wird das Alter genannt). Leer = keiner.");
+            Hint("TT.MM. oder TT.MM.JJJJ. Leer = keiner.");
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.ForeColor = Color.Firebrick; lStatus.Padding = new Padding(0, 6, 0, 0);
             AddWide(lStatus);
             var bCancel = Btn("Abbrechen"); var bOk = Btn("OK");

@@ -26,7 +26,6 @@ struct Palette: Equatable {
 struct ThemeState: Equatable {
     var key: String              // Schlüssel aus Feste.palettes
     var ornament: String = ""    // Bildname ohne Endung (assets/decor/<ornament>.png), "" = keins
-    var greeting: String = ""    // Zeile unter dem Kopf, "" = keine
     var candles: Int = 0         // Chanukka: Zahl der Lichter (1–8)
 
     var isStandard: Bool { key == "standard" }
@@ -88,9 +87,14 @@ enum Feste {
         return ""
     }
 
+    /** Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py). */
+    static let adventMotive = ["tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
+        "stechpalme", "faeustlinge"]
+
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
-    static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag"] +
-        (1...8).map { "chanukka\($0)" }
+    static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] +
+        (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" } +
+        ["krippe", "engel", "stern", "stiefel"] + adventMotive
 
     /** Farben je Design: (dunkel, hell). */
     static let palettes: [String: (dark: Palette, light: Palette)] = [
@@ -104,6 +108,7 @@ enum Feste {
         "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
         "zuckerfest": (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
         "geburtstag": (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
+        "neujahr": (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
     ]
 
     /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
@@ -217,32 +222,32 @@ enum Feste {
 
     // ------------------------------------------------------------------ Aktives Design
 
-    /** Aktives Design: Geburtstag > gewähltes Fest > Jahreszeit. */
+    /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text. */
     static func themeFor(_ now: DateTime, _ settings: ThemeSettings, _ birthdays: [(String, String)] = []) -> ThemeState {
         if settings.theme != "saisonal" { return ThemeState(key: "standard") }
         let d = now.day
         let fest = settings.festival
 
-        let kids = birthdayToday(birthdays, d)
-        if !kids.isEmpty {
-            let names = kids.map { Rules.firstName($0.0) }.joined(separator: " und ")
-            let age = kids.count == 1 ? kids[0].1 : 0
-            let text = age > 0 ? "Alles Gute zum \(age). Geburtstag, \(names)!" : "Alles Gute zum Geburtstag, \(names)!"
-            return ThemeState(key: "geburtstag", ornament: "geburtstag", greeting: text)
+        if !birthdayToday(birthdays, d).isEmpty { return ThemeState(key: "geburtstag", ornament: "geburtstag") }
+
+        if (d.month == 12 && d.day == 31) || (d.month == 1 && d.day <= 2) {   // Silvester und Neujahr: unabhängig vom Fest
+            return ThemeState(key: "neujahr", ornament: "neujahr")
         }
 
         if fest == "weihnachten" {
-            if d.month == 12 && (24...26).contains(d.day) {
-                return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: "Frohe Weihnachten!")
+            let ersterAdvent = adventSunday(d.year, 1)
+            if d >= ersterAdvent && d < Day(d.year, 12, 24) {   // auch ein 1. Advent im November
+                if let n = (1...4).first(where: { d == adventSunday(d.year, $0) }) {
+                    return ThemeState(key: "weihnachten", ornament: "advent\(n)")   // Adventkranz nur am Adventsonntag
+                }
+                if d.month == 12 && d.day == 6 { return ThemeState(key: "weihnachten", ornament: "stiefel") }   // Nikolaus
+                let tage = d.epochDay - ersterAdvent.epochDay
+                return ThemeState(key: "weihnachten", ornament: adventMotive[tage % adventMotive.count])   // sonst jeden Tag ein anderes Bild
             }
-            let firstAdvent = adventSunday(d.year, 1)
-            if d >= firstAdvent {   // auch ein 1. Advent im November
-                let n = (1...4).filter { d >= adventSunday(d.year, $0) }.max() ?? 1
-                return ThemeState(key: "weihnachten", ornament: "weihnachten",
-                                  greeting: d < Day(d.year, 12, 24) ? "\(n). Advent" : "Schöne Feiertage")
-            }
-            if d.month == 1 && d.day <= 6 {
-                return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: d.day <= 2 ? "Frohes neues Jahr!" : "")
+            if (d.month == 12 && d.day >= 24) || (d.month == 1 && d.day <= 6) {
+                // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                let bild = d.month == 12 && d.day == 24 ? "krippe" : d.month == 12 && d.day == 26 ? "engel" : d.month == 1 && d.day == 6 ? "stern" : "weihnachten"
+                return ThemeState(key: "weihnachten", ornament: bild)
             }
         }
 
@@ -253,7 +258,7 @@ enum Feste {
                 let lit = eve.days(to: d) + (now.hour >= 16 ? 1 : 0)
                 if d >= eve && d <= first.plus(7) && lit >= 1 {
                     let n = min(8, lit)
-                    return ThemeState(key: "chanukka", ornament: "chanukka\(n)", greeting: "Chag Chanukka sameach – \(n). Licht", candles: n)
+                    return ThemeState(key: "chanukka", ornament: "chanukka\(n)", candles: n)
                 }
             }
         }
@@ -262,12 +267,12 @@ enum Feste {
             let off = min(2, max(-2, settings.islamicOffset))
             for y in [d.year, d.year - 1] {
                 for first in eidAlFitrDays(y, off) where d >= first && d <= first.plus(2) {
-                    return ThemeState(key: "zuckerfest", ornament: "zuckerfest", greeting: "Eid Mubarak – schönes Zuckerfest!")
+                    return ThemeState(key: "zuckerfest", ornament: "zuckerfest")
                 }
             }
             for y in [d.year, d.year - 1] {
                 for (start, end) in ramadanRanges(y, off) where d >= start && d <= end {
-                    return ThemeState(key: "ramadan", ornament: "ramadan", greeting: "Ramadan Mubarak")
+                    return ThemeState(key: "ramadan", ornament: "ramadan")
                 }
             }
         }

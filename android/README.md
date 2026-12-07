@@ -41,12 +41,13 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
 
 In der App unter *Design* wählbar (Standard: aus). Dann bekommt das Widget je nach Jahreszeit
 einen getönten Hintergrund, ein Schmuckbild rechts oben und eine Akzentfarbe für Reiter und
-Trennlinie; an Festen und Geburtstagen zusätzlich einen Gruß unter dem Kopf.
+Trennlinie; Text zeigt das Design keinen.
 
 - Jahreszeiten (meteorologisch) immer; dazu höchstens ein Fest: Weihnachten (Advent bis 6. Januar),
   Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
+- Silvester und Neujahr (31. Dezember bis 2. Januar): Feuerwerk, unabhängig vom gewählten Fest.
 - Geburtstage: Gruß für das gerade angezeigte Kind („Alles Gute zum 11. Geburtstag, Mia!“ – mit
   Jahr inklusive Alter); bei der Übersicht für alle gewählten Kinder.
 - Textfarben bleiben die des Grunddesigns (Lesbarkeit).
