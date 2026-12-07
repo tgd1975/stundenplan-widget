@@ -182,13 +182,16 @@ object Untis {
 
     /**
      * Alles für einen Zugang holen (eine Sitzung, seriell). Fehler einzelner Bereiche landen in
-     * ChildData.errors, Anmeldefehler werden als UntisException geworfen.
+     * ChildData.errors, Anmeldefehler werden als UntisException geworfen. Mit [trace] landen die
+     * Antworten für die Diagnose (Diagnose.kt) in der Liste – dort werden sie anonymisiert.
      */
     fun fetchAccount(
         server: String, school: String, user: String, password: String, className: String = "",
         today: LocalDate = LocalDate.now(), nowMillis: Long = System.currentTimeMillis(),
+        trace: MutableList<TraceEntry>? = null,
     ): AccountData {
         val s = Session(server, school)
+        s.trace = trace
         s.login(user, password)
         try {
             val kids = s.children()
@@ -255,6 +258,13 @@ class Session(server: String, school: String) {
     private var user = ""
     private var password = ""
 
+    /** Für die Diagnose: jede Antwort (Was, Status, Inhalt) – nur im Arbeitsspeicher, anonymisiert wird erst beim Bericht. */
+    var trace: MutableList<TraceEntry>? = null
+
+    private fun record(what: String, status: Int, payload: Any?) {
+        trace?.add(TraceEntry(what, status, payload))
+    }
+
     init {
         if (base.isEmpty()) throw UntisException(0, "Kein Server eingetragen.")
         if (!Untis.urlAllowed(base)) throw UntisException(0, Untis.HTTPS_ONLY)
@@ -280,6 +290,7 @@ class Session(server: String, school: String) {
             body.toString().toByteArray(Charsets.UTF_8))
         if (status in 300..399) throw Untis.httpError(status, text, method)
         val root = Untis.json(text, method) as? JSONObject ?: throw UntisException(0, "Unerwartete Antwort ($method).")
+        record("rpc:$method", status, if (root.has("result")) root.opt("result") else root.opt("error"))
         val err = root.opt("error")
         if (truthy(err)) {
             val e = err as? JSONObject
@@ -355,16 +366,25 @@ class Session(server: String, school: String) {
             login(user, password)
             return rest(method, path, params, body, tenant, retry = false)
         }
-        if (status >= 300) throw Untis.httpError(status, text, path.substringAfterLast('/'))
-        return Untis.json(text, path)
+        if (status >= 300) {
+            record(path, status, Diagnose.head(text))
+            throw Untis.httpError(status, text, path.substringAfterLast('/'))
+        }
+        val result = Untis.json(text, path)
+        record(path, status, result)
+        return result
     }
 
     /** Ältere Endpunkte unter /WebUntis/api/… (Sitzungs-Cookie). Liefert das Feld "data". */
     fun legacy(path: String, params: List<Pair<String, Any?>>): JSONObject {
         val url = "$base/WebUntis/$path?" + Untis.urlencode(params)
         val (status, text) = Untis.http("GET", url, mapOf("Accept" to "application/json") + cookie())
-        if (status >= 300) throw Untis.httpError(status, text, path.substringAfterLast('/'))
+        if (status >= 300) {
+            record(path, status, Diagnose.head(text))
+            throw Untis.httpError(status, text, path.substringAfterLast('/'))
+        }
         val root = Untis.json(text, path)
+        record(path, status, root)
         val data = (root as? JSONObject)?.obj("data") ?: throw UntisException(0, "Unerwartete Antwort ($path).")
         val err = data.opt("error")
         if (truthy(err)) {

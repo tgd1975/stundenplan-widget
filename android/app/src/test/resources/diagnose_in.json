@@ -1,0 +1,129 @@
+{
+ "name": "Max Muster",
+ "lstype": "ls",
+ "type": "STUDENT",
+ "status": 200,
+ "dueDate": "2026-12-07",
+ "start": "2026-12-07T08:00:00Z",
+ "stamp": "2026-12-07 08:00:00.123+01:00",
+ "zeit": "08:45",
+ "zeit2": "8:45:10",
+ "nl": "2026-12-07\n",
+ "leer": "",
+ "wahr": "true",
+ "falsch": "false",
+ "ja": true,
+ "nein": false,
+ "nichts": null,
+ "zahl": 42,
+ "kommazahl": 1.5,
+ "umlaut": "Müller",
+ "emoji": "Hi 😀!",
+ "arabisch": "٢٠٢٦-١٢-٠٧",
+ "roles": [
+  "STUDENT",
+  "PARENT",
+  "TEACHER",
+  "ADMIN",
+  "X"
+ ],
+ "texte": [
+  "Anna",
+  "Bert",
+  "Cora",
+  "Dora",
+  "Emil"
+ ],
+ "kinder": [
+  {
+   "id": 1,
+   "displayName": "Max Muster",
+   "type": "STUDENT"
+  },
+  {
+   "id": 2,
+   "displayName": "Mia Muster"
+  },
+  {
+   "id": 3
+  },
+  {
+   "id": 4
+  }
+ ],
+ "leereListe": [],
+ "genau3": [
+  "a",
+  "b",
+  "c"
+ ],
+ "permissions": {
+  "views": [
+   "A",
+   "B",
+   "C",
+   "D"
+  ],
+  "x": "geheim"
+ },
+ "tief": {
+  "k": {
+   "k": {
+    "k": {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": "ende"
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ },
+ "tiefListe": [
+  [
+   [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               "x",
+               5
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  ]
+ ],
+ "lang": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+}
