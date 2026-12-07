@@ -1,12 +1,12 @@
 # Website neu ordnen
 
-Stand: Konzept, vom Besitzer entschieden (E-1 bis E-3, 2026-12-07). Umgesetzt ist nichts; die
+Stand: Konzept, vom Besitzer entschieden (E-1 bis E-6, 2026-12-07). Umgesetzt ist nichts; die
 Umsetzung beginnt erst auf sein Wort.
 
 Die Website (<https://tgd1975.github.io/stundenplan-widget/>) soll informieren und schnell zum
 Gesuchten führen. Dieses Konzept hält fest, was an der heutigen Website stört (Befund B-1 bis
 B-10), und schlägt Navigation, Seitenaufbau, Texte und Bilder neu vor. Die drei
-Entscheidungen dazu (E-1 bis E-3) stehen am Ende.
+Entscheidungen dazu (E-1 bis E-6) stehen am Ende.
 
 ## Vorgaben des Besitzers
 
@@ -17,6 +17,7 @@ Entscheidungen dazu (E-1 bis E-3) stehen am Ende.
 - Ein Menüpunkt **Widgets** erklärt jedes Widget genau.
 - Die Website sagt, auf welchen Plattformen geprüft wurde, mindestens für die aktuelle
   Hauptversion.
+- Die Website hat einen Changelog.
 
 ## Befund
 
@@ -62,7 +63,7 @@ Reiter nach Frage statt nach Plattform. Fünf Reiter statt heute sechs (mit Mac 
 | **Widgets** | Überblick · Stundenplan · Hausübungen · Tests · Klassenbuch · Sammelwidget · Übersicht · Bedienung | Was zeigt welches Widget, und was bedeutet es? |
 | **Einrichten** | Was du brauchst · Windows · Android · iPhone · Mac · Linux · Zugänge und Kinder | Wie kommt das Widget auf mein Gerät? |
 | **Jahreszeiten & Feste** | eine Seite | Wie stelle ich das Design ein? |
-| **Hilfe** | Häufige Fragen · Geprüfte Geräte · Datenschutz | Etwas geht nicht. Läuft es auf meinem Gerät? Was passiert mit meinen Daten? |
+| **Hilfe** | Häufige Fragen · Geprüfte Geräte · Was ist neu · Datenschutz | Etwas geht nicht. Läuft es auf meinem Gerät? Was hat sich geändert? Was passiert mit meinen Daten? |
 
 - „Allgemein“ und „Erste Schritte“ entfallen. „Was du brauchst“ wird die erste Seite unter
   „Einrichten“ und steht zusätzlich als Kasten auf der Startseite.
@@ -240,6 +241,35 @@ Pull Request, der Android ändert, nicht noch einmal beim Release.
 Die Spalte „Auf einem Gerät“ kann nur der Besitzer füllen. Lücken stehen auf der Seite als
 „noch nicht auf einem Gerät geprüft“, nicht als Häkchen.
 
+## Was ist neu
+
+Vorgabe des Besitzers: Die Website hat einen Changelog. Heute gibt es nur die Release-Notizen auf
+GitHub, in Entwicklersprache („nur TLS 1.2 und 1.3 zulassen (SI-5)“).
+
+**Neue Seite „Was ist neu“** unter „Hilfe“, neueste Version oben:
+
+- **Jede Version ein Eintrag,** Beta wie stabil nach denselben Regeln. Eine Marke am Eintrag
+  sagt, was sie ist: **Stabil** oder **Beta** (Vorabversion zum Ausprobieren).
+- **Im Eintrag:** Datum, je geänderter Plattform ihre Version und die Punkte „Neu“ und
+  „Behoben“, dazu der Link zum Release auf GitHub zum Herunterladen.
+- **Stabile Versionen** haben oben zusätzlich „Das Wichtigste“: ein paar Sätze für Leser, nach
+  den Regeln aus dem Abschnitt Texte.
+- Reiter oder Filter je Plattform, damit jemand mit Android nur Android sieht.
+
+**Woher es kommt:**
+
+- Dieselbe Quelle wie die Release-Notizen: `tools/versionen.py` liest Tags und Commits. Es
+  bekommt eine zweite Ausgabe für die Website. Niemand pflegt zwei Texte.
+- Auf die Website kommen nur `feat` („Neu“) und `fix`, `perf` („Behoben“), ohne Commit-Kennung
+  und ohne interne Kürzel wie „(SI-5)“. Alles andere bleibt auf GitHub.
+- „Das Wichtigste“ liegt je stabiler Version als Datei im Repo. Das Skript setzt sie in die
+  Release-Notizen und in die Website ein. Es schreibt der Chat, der den Schritt zur stabilen
+  Version macht; den gibt ohnehin der Besitzer frei.
+- Die Website wird nach dem Release gebaut, sonst fehlt der neueste Eintrag.
+
+Auf den Plattformseiten nennt die Zeile unter dem Einstieg auch die aktuelle Version, mit Link
+hierher.
+
 ## Bilder
 
 **Regel:** ein Widget je Bild, echte Widgets mit den Daten aus `tools/mock_untis.py`, doppelte
@@ -296,15 +326,20 @@ Die Schritte kommen erst nach `TODO.md`, wenn die Umsetzung beginnt.
 | W-6 (Plattformbilder) | Je Plattform ein Bild und die Einstellung „Design“; Abweichungen. | Gestaltung „Heft & Marker“ auf der jeweiligen Plattform (TD-18 Linux und folgende) |
 | W-7 (übrige Texte) | Plattformseiten, Zugänge und Kinder, Häufige Fragen, Datenschutz nach dem Abschnitt Texte überarbeiten. Die neuen Seiten aus W-3 bis W-5 entstehen gleich so. | W-1 |
 | W-8 (Geprüfte Geräte) | `docs/geprueft.yml`, Seite und Zeile je Plattformseite daraus erzeugen, Test gegen die Workflows und die Hauptversion, Issue-Vorlage. | W-1; die Angaben „auf einem Gerät“ vom Besitzer |
+| W-9 (Was ist neu) | Zweite Ausgabe von `tools/versionen.py` für die Website, Marken Stabil und Beta, „Das Wichtigste“ als Datei je stabiler Version, Website nach dem Release bauen. | W-1 |
 
 W-1 bringt allein schon die neue Ordnung. W-6 kann je Plattform einzeln nachkommen.
 
 ## Entscheidungen
 
-Vom Besitzer am 2026-12-07 entschieden. Der Ton der Beispiele im Abschnitt Texte passt ihm.
+Vom Besitzer am 2026-12-07 entschieden. Automatisch geprüft ist alles bei jedem Release; das
+ist auf „Geprüfte Geräte“ die Grundlage, keine Stufe. Der Ton der Beispiele im Abschnitt Texte passt ihm.
 
 | Nr. | Frage | Entschieden | Verworfen |
 | --- | --- | --- | --- |
 | E-1 (Widget-Seiten) | Je Widget eine eigene Seite oder alle auf einer? | Je Widget eine Seite, dazu Überblick und „Bedienung“. | Eine Seite „Die Widgets“ mit sechs Abschnitten: mit zwölf Bildern am Handy sehr lang. |
 | E-2 (Plattform-Reiter) | Plattformen unter „Einrichten“ zusammenfassen? | Ja, fünf Reiter: Start · Widgets · Einrichten · Jahreszeiten & Feste · Hilfe. | Plattform-Reiter behalten und „Widgets“ dazunehmen: mit Mac acht Reiter. |
 | E-3 (Bilder der Widget-Seiten) | Eine Plattform als Vorbild oder jede Plattform im Bild? | Android als Vorbild, andere Plattformen nur, wo sie abweichen. | Je Plattform ein eigenes Bild: etwa 60 Bilder, rund 35 von Hand. |
+| E-4 (Changelog, Quelle) | Woraus entsteht „Was ist neu“? | Automatisch aus den Commits, dazu je stabiler Version ein Text „Das Wichtigste“. | Nur automatisch: Entwicklersprache. Nur von Hand: kann vergessen werden. |
+| E-5 (Changelog, Betas) | Wie erscheinen Vorabversionen? | Wie stabile: jede Version ein Eintrag nach denselben Regeln, mit Marke **Beta** bzw. **Stabil**. | Betas zusammenfassen oder weglassen. |
+| E-6 (Changelog, Ort) | Website oder nur die Release-Seite von GitHub? | Website, aus derselben Quelle wie die Release-Notizen; jeder Eintrag verlinkt sein Release. | Nur GitHub: englisch, technisch, führt von der Website weg. |
