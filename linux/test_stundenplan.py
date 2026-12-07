@@ -721,26 +721,30 @@ class Widgets(unittest.TestCase):
         cfg = sp.Config()
         w = sp.add_widget(cfg, "tests", kind="D'Ang; rm -rf ~")
         self.assertRegex(w.name, r"^[a-z0-9_-]+$")      # steht in Dateiname und Autostart-Zeile
-        line = next(ln for ln in w.file.read_text().splitlines() if "execpi" in ln)
-        args = shlex.split(line[line.index("python3"):-1])
+        line = next(ln for ln in w.file.read_text().splitlines() if "texeci" in ln)
+        args = shlex.split(line[line.index("python3"):line.index("}${catp ")])
         self.assertEqual("D'Ang; rm -rf ~", args[args.index("-k") + 1])
         self.assertEqual("D'Ang; rm -rf ~", sp._read_conkyrc(w.name, w.file).kind)
 
-    def test_saving_restarts_running_widgets(self):
-        """Nach dem Speichern startet jedes laufende Widget neu (SIGUSR1 ließe es bis zu einer Minute leer) –
-        fremde Conkys bleiben unberührt."""
-        cfg = sp.Config()
-        mine = sp.add_widget(cfg, "uebersicht")
-        other = self.dir / "fremd.conkyrc"
-        other.write_text("")
+    def fake_conky(self, files):
+        """Laufende „Conkys“ für diese Dateien: melden Start (.bereit) und Ende (.ende); ein neu gestartetes
+        hinterlässt .neu (conky -c DATEI). Gibt eine Funktion zum Warten auf eine Datei zurück."""
         bin_dir = Path(os.environ["PATH"].split(os.pathsep)[0])
-        (bin_dir / "conky").write_text(f"#!{sys.executable}\nimport sys\nopen(sys.argv[2] + '.neu', 'w').close()\n")
+        (bin_dir / "conky").write_text(f"#!{sys.executable}\nimport sys, time\n"
+                                       "open(sys.argv[2] + '.neu', 'w').write(str(time.time()))\n")
         (bin_dir / "conky").chmod(0o755)
         code = ("import signal, sys, time\n"
-                "signal.signal(signal.SIGTERM, lambda *a: (open(sys.argv[1] + '.ende', 'w').close(), sys.exit(0)))\n"
+                "signal.signal(signal.SIGTERM, lambda *a: (open(sys.argv[1] + '.ende', 'w').write(str(time.time())),"
+                " sys.exit(0)))\n"
                 "open(sys.argv[1] + '.bereit', 'w').close()\n"
                 "time.sleep(10)\n")
-        procs = [subprocess.Popen(["conky", "-c", code, str(f)], executable=sys.executable) for f in (mine.file, other)]
+        procs = [subprocess.Popen(["conky", "-c", code, str(f)], executable=sys.executable) for f in files]
+
+        def stop():
+            for pr in procs:
+                pr.kill()
+                pr.wait()
+        self.addCleanup(stop)
 
         def wait_for(path):
             for _ in range(100):
@@ -748,19 +752,59 @@ class Widgets(unittest.TestCase):
                     return True
                 time.sleep(0.05)
             return False
-        try:
-            self.assertTrue(all(wait_for(f"{f}.bereit") for f in (mine.file, other)))
-            cfg.shortNames = True
-            with mock.patch.dict(os.environ, {"DISPLAY": ":0"}), mock.patch.object(sp, "systemd_user", return_value=False):
-                sp.save_config(cfg)
-            self.assertTrue(wait_for(f"{mine.file}.ende"))       # alter Prozess beendet
-            self.assertTrue(wait_for(f"{mine.file}.neu"))        # neuer gestartet: conky -c DATEI
-            self.assertFalse(Path(f"{other}.ende").exists())
-        finally:
-            for pr in procs:
-                pr.kill()
-                pr.wait()
+        self.assertTrue(all(wait_for(f"{f}.bereit") for f in files))
+        return wait_for
 
+    def test_saving_draws_new_content_without_restart(self):
+        """Namen, Design, frische Daten: das Widget liest seinen Inhalt aus einer Datei (catp) – kein Neustart, kein
+        leeres Fenster."""
+        cfg = sp.Config()
+        mine = sp.add_widget(cfg, "uebersicht")
+        text = mine.file.read_text()
+        out = sp.output_file(mine.name)
+        self.assertIn(f"${{catp {out}}}", text)
+        self.assertIn("update_interval = 2,", text)
+        wait_for = self.fake_conky([mine.file])
+        cfg.shortNames = True
+        with mock.patch.dict(os.environ, {"DISPLAY": ":0"}), mock.patch.object(sp, "systemd_user", return_value=False):
+            sp.save_config(cfg)
+        self.assertIn("Noch nicht eingerichtet", out.read_text())   # Inhalt geschrieben …
+        self.assertFalse(wait_for(f"{mine.file}.ende"))             # … und das Widget läuft weiter
+        self.assertFalse(Path(f"{mine.file}.neu").exists())
+
+    def test_new_colors_restart_seamlessly(self):
+        """Hintergrund und Position liest Conky nur beim Start: erst steht das neue Fenster, dann geht das alte –
+        und nur dieses Widget, fremde Conkys bleiben unberührt."""
+        cfg = sp.Config()
+        mine = sp.add_widget(cfg, "uebersicht")
+        other = self.dir / "fremd.conkyrc"
+        other.write_text("")
+        wait_for = self.fake_conky([mine.file, other])
+        mine.theme = "hell"
+        with mock.patch.dict(os.environ, {"DISPLAY": ":0"}), mock.patch.object(sp, "systemd_user", return_value=False):
+            sp.save_config(cfg)
+        self.assertTrue(wait_for(f"{mine.file}.neu"))        # neuer gestartet: conky -c DATEI
+        self.assertTrue(wait_for(f"{mine.file}.ende"))       # alter Prozess beendet …
+        self.assertLess(float(Path(f"{mine.file}.neu").read_text()), float(Path(f"{mine.file}.ende").read_text()))
+        self.assertFalse(Path(f"{other}.ende").exists())     # … aber erst danach; der fremde läuft
+
+    def test_upgrade_reads_content_from_file(self):
+        """Alte Dateien (execpi) lesen nach dem Update ihren Inhalt aus der Datei; eigene Zeilen bleiben."""
+        cfg = sp.Config()
+        w = sp.add_widget(cfg, "tests", kind="Max")
+        new = w.file.read_text()
+        old = new.replace(next(ln for ln in new.splitlines(keepends=True) if "update_interval" in ln), sp.OLD_UPDATE)
+        line = next(ln for ln in old.splitlines() if "texeci" in ln)
+        old = old.replace(line, "${execpi 60 " + line[len("${texeci 60 "):line.index(" --datei ")] + "}")
+        w.file.write_text(old)
+        self.assertEqual(sp._read_conkyrc(w.name, w.file).kind, "Max")
+        self.assertFalse(sp.render_widget_file(w.file))      # alt: neuer Inhalt nur mit Neustart
+        self.assertTrue(sp.adopt_text_line(w.file))
+        self.assertEqual(new, w.file.read_text())
+        self.assertTrue(sp.render_widget_file(w.file))
+        self.assertTrue(sp.output_file(w.name).exists())
+        w.file.write_text(old.replace("execpi 60", "execpi 30"))   # von Hand geändert: bleibt
+        self.assertFalse(sp.adopt_text_line(w.file))
 
     def test_desktop_shown_keeps_widgets(self):
         """„Desktop anzeigen“ (Super+D) minimiert normale Fenster: Widgets sind Docks unter allen Fenstern. Ein Update
