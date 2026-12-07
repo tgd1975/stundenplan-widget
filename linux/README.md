@@ -76,8 +76,8 @@ Das Fenster **Stundenplan-Widget** (App-Menü, oder `python3 ~/.local/share/stun
 |---|---|
 | Zugänge | hinzufügen (Schulsuche, Anmeldung wird geprüft), ändern, entfernen |
 | Kinder | Anzeigename im Widget, Geburtstag |
-| Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Ordner der Dateien |
-| Widgets | Anordnung; je Widget Inhalt, Kind, beim Sammel-Widget die Bereiche (mindestens einer), Ecke oder Platz, Höhe, heller oder dunkler Hintergrund, entfernen |
+| Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Anordnung der Widgets; Ordner der Dateien |
+| Widgets | Reihenfolge (↑ ↓ oder am Griff ziehen); je Widget Inhalt, Kind, beim Sammel-Widget die Bereiche (mindestens einer), Ecke oder Platz, Höhe, heller oder dunkler Hintergrund, entfernen |
 
 Jede Änderung gilt sofort: Die Einstellungen werden gespeichert, und laufende Widgets starten neu.
 (Kein `SIGUSR1`: Damit lädt Conky zwar neu, zeigt aber bis zur nächsten Abfrage, bis zu einer
@@ -93,7 +93,7 @@ Daten sofort neu.
 | Spalte | alle untereinander, rechts, links oder mittig; zu hoch: weiter in einer zweiten Spalte |
 | Block | Raster mit wählbarer Spaltenzahl, zeilenweise gefüllt |
 
-Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (im Fenster mit ↑ ↓ änderbar).
+Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (Seite „Widgets“: ↑ ↓ oder am Griff ziehen).
 
 **Höhe:** je Widget fest (in px; was nicht hineinpasst, wird gekürzt: „… und 3 weitere“) oder so
 hoch wie der Inhalt. Für Spalte und Block berechnet das Skript die Höhe aus dem Inhalt, bei

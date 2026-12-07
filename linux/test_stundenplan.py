@@ -790,9 +790,11 @@ class SettingsApp(unittest.TestCase):
             d = Path(d)
             bin_dir = d / "bin"
             bin_dir.mkdir()
-            for t in ("sh", "mkdir", "cp", "chmod", "cat", "dirname"):
+            for t in ("sh", "mkdir", "cp", "chmod", "cat", "dirname", "rm"):
                 (bin_dir / t).symlink_to(shutil.which(t))
             (bin_dir / "python3").symlink_to(sys.executable)
+            (bin_dir / "git").write_text("#!/bin/sh\necho linux-v2.1.0-3-gabc1234\n")   # Installation aus git
+            (bin_dir / "git").chmod(0o755)
             (bin_dir / "secret-tool").write_text("#!/bin/sh\nexit 1\n")
             (bin_dir / "secret-tool").chmod(0o755)
             data = d / ".local" / "share" / "stundenplan-widget"
@@ -805,6 +807,7 @@ class SettingsApp(unittest.TestCase):
             self.assertEqual(0, r.returncode, r.stdout + r.stderr)
             desktop = (d / ".local/share/applications/de.stundenplanwidget.Einstellungen.desktop").read_text()
             self.assertIn(f'Exec=python3 "{data}/einstellungen.py"', desktop)
+            self.assertEqual("2.1.0-3-gabc1234", (data / "VERSION").read_text().strip())   # für „Info zu …“
             self.assertTrue((d / ".local/share/icons/hicolor/scalable/apps/stundenplan-widget.svg").exists())
             self.assertTrue((data / "einstellungen.py").exists())
             self.assertFalse((data / "stundenplan.conkyrc").exists())
