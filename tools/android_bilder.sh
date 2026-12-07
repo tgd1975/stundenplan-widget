@@ -21,7 +21,8 @@ fruehling@2027-04-12T09:55
 sommer@2027-06-14T09:55
 herbst@2026-10-12T09:55
 advent@2026-12-06T09:55
-weihnachten@2026-12-28T09:55
+advent_werktag@2026-12-01T09:55
+weihnachten@2026-12-29T09:55
 neujahr@2027-01-01T09:55
 chanukka@2026-12-07T09:55
 ramadan@2027-02-15T09:55
@@ -30,7 +31,7 @@ geburtstag@2026-11-09T09:55
 "
 wahl=""
 for m in $MOTIVE; do
-  if [ $# -eq 0 ] || [[ " $* " == *" ${m%@*} "* ]]; then wahl+="${wahl:+,}$m"; fi
+  if [ $# -eq 0 ] || [[ " $* " == *" ${m%%[_@]*} "* ]]; then wahl+="${wahl:+,}$m"; fi
 done
 [ -n "$wahl" ] || { echo "Kein Motiv für: $*"; exit 1; }
 

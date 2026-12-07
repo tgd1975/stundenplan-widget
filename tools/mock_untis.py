@@ -87,13 +87,18 @@ def lessons_for(day: datetime.date, student: int = 1234):
 def to_date(i):
     return datetime.date(i // 10000, i // 100 % 100, i % 100)
 
+FERIEN = (datetime.date(2026, 12, 23), datetime.date(2027, 1, 6))   # Weihnachtsferien
+
 def TODAY():
     return to_date(CONFIG["heute"]) if CONFIG.get("heute") else datetime.date.today()
 def tag(versatz):
     """Heute + versatz Tage; für Bildschirmfotos nie ein Wochenende (Vergangenes davor, sonst danach)."""
     d = TODAY() + datetime.timedelta(days=versatz)
-    while CONFIG.get("bilder") and d.weekday() > 4:
-        d += datetime.timedelta(days=-1 if versatz < 0 else 1)
+    if CONFIG.get("bilder"):
+        if versatz > 0 and FERIEN[0] <= TODAY() <= FERIEN[1]:   # in den Ferien ist erst danach wieder etwas fällig
+            d = FERIEN[1] + datetime.timedelta(days=versatz)
+        while d.weekday() > 4:
+            d += datetime.timedelta(days=-1 if versatz < 0 else 1)
     return d
 def iso(d): return d.isoformat()
 def ui(d): return int(d.strftime("%Y%m%d"))
@@ -365,7 +370,7 @@ class H(BaseHTTPRequestHandler):
             d0, d1 = to_date(o["startDate"]), to_date(o["endDate"])
             out, d = [], d0
             while d <= d1:
-                if CONFIG.get("bilder") or not (datetime.date(2026, 12, 23) <= d <= datetime.date(2027, 1, 6)):  # Weihnachtsferien
+                if CONFIG.get("bilder") or not (FERIEN[0] <= d <= FERIEN[1]):
                     out += lessons_for(d, student)
                 d += datetime.timedelta(days=1)
             return self._send({"jsonrpc": "2.0", "id": rid, "result": out})

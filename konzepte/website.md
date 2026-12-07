@@ -131,7 +131,8 @@ Die einzige Seite mit Bildern von Festen und Geburtstagen. Aufbau:
 3. **Feste:** die Tabelle wie heute, mit einer Spalte Bild: Advent, Weihnachten, Neujahr,
    Chanukka, Ramadan, Zuckerfest.
 4. **Verschiebung** bei Ramadan und Zuckerfest: wozu, mit Bild der Einstellung.
-5. **Geburtstage:** Eintragen, dazu das Bild mit Ballons und Glückwunsch.
+5. **Geburtstage:** Eintragen, dazu das Bild mit den Ballons. Einen Gruß, einen Glückwunsch und das
+   Alter zeigen die Widgets seit PR 26 (nur Farben und Bilder) nicht mehr.
 6. **Was gewinnt:** wie heute.
 
 ## Texte
@@ -287,7 +288,7 @@ Geburtstag.
 | --- | --- | --- |
 | Seiten der Widgets, Karten, Startbild | 6 Widgets × hell/dunkel = 12 | Android, `WidgetBilder` schreibt je Widget eine Datei statt eines Sammelbilds |
 | Farben und Zeichen | etwa 20 Ausschnitte | ein Skript schneidet sie aus den 12 Bildern |
-| Jahreszeiten & Feste | 4 Jahreszeiten, 6 Fest-Stände, 1 Geburtstag, hell/dunkel = 22 | Android, `WidgetBilder` mit Datum und Design als Argument |
+| Jahreszeiten & Feste | 4 Jahreszeiten, 7 Fest-Stände (Advent am Sonntag und am Werktag), 1 Geburtstag, hell/dunkel = 24 | Android, `WidgetBilder` mit Datum und Design als Argument |
 | Plattformseiten | je 1 Widget, hell/dunkel wo es beides gibt | iPhone aus dem CI-Artefakt, Windows, Mac und Linux von Hand |
 | Einstellung „Design“ | je Plattform 1 | von Hand, Android und iPhone aus dem Emulator bzw. Simulator |
 | Abweichungen je Plattform | etwa 3 (Sammelwidget Linux, „+ 3 weitere“ iPhone, Menü Windows) | wie Plattformseiten |
