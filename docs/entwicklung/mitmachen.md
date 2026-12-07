@@ -18,6 +18,9 @@ Linux die anonymisierte Datei aus `stundenplan.py diagnose`.
 1. Branch `<typ>/<kurzname>` von `main` (von außen: Fork), Änderung.
 2. Regeln beachten: [Grundsätze](index.md#grundsätze) – vor allem *gleiche Logik auf allen drei
    Plattformen* und *keine Abhängigkeiten*.
+   Die Regeln in [Sicherheit und Verschlüsselung](sicherheit.md) sind Pflicht; wer Speicherung,
+   Anmeldung, Netzwerk, Installer oder Workflows ändert, nennt im Pull Request die betroffenen
+   Regeln (SI-…).
 3. Tests ergänzen (Python, C#, Kotlin) und lokal laufen lassen: [Bauen und Testen](bauen.md).
 4. Commits im Format `typ(bereich): Text`, z. B. `fix(android): …` – der Typ bestimmt die
    nächste Version: [Branches, CI und Releases](releases.md#commit-nachrichten).

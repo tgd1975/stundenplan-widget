@@ -38,10 +38,14 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
    verhindern. Falsche Zugangsdaten stoppen automatische Wiederholungen.
 5. **Keine persönlichen Daten** in Tests, Issues oder Logs. Testdaten sind fiktiv
    (`tools/mock_untis.py`).
+6. **Verschlüsselung ist Pflicht, nie eine Option.** Passwörter nur im Schlüsselspeicher des
+   Systems, Verbindungen nur über HTTPS, kein Rückfall auf Schwächeres:
+   [Sicherheit und Verschlüsselung](sicherheit.md).
 
 ## Weiter
 
 - [WebUntis-Schnittstellen](schnittstellen.md) – welche Endpunkte, was belegt ist, was nicht
+- [Sicherheit und Verschlüsselung](sicherheit.md) – verbindliche Regeln SI-1 bis SI-12
 - [Bauen und Testen](bauen.md)
 - [Branches, CI und Releases](releases.md) – Pull Requests, Commit-Format, Versionen
 - [Mitmachen](mitmachen.md)
