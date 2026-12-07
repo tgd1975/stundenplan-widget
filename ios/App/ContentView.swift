@@ -75,7 +75,7 @@ struct ContentView: View {
 
     private func accountStatus(_ acc: Account) -> Text {
         let d = model.data[acc.id] ?? AccountData()
-        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(.red) }
+        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(Brand.cancel) }
         if d.fetchedAt == 0 { return Text("Noch nicht geladen").foregroundColor(.secondary) }
         let names = d.children.map { $0.child.name }.joined(separator: ", ")
         return Text("\(Present.status([AccountView(id: acc.id, user: acc.user, data: d)], .now, false)) · \(names)").foregroundColor(.secondary)
@@ -104,8 +104,8 @@ struct ContentView: View {
 
     private var display: some View {
         Section("Anzeige") {
-            Toggle("Kurze Fachnamen (M, D …)", isOn: binding(\.shortNames))
-            Toggle("Lehrkraft anzeigen", isOn: binding(\.showTeacher))
+            Toggle("Kurze Fachnamen (M, D …)", isOn: binding(\.shortNames)).tint(Brand.ink)
+            Toggle("Lehrkraft anzeigen", isOn: binding(\.showTeacher)).tint(Brand.ink)
             Picker("Aktualisieren", selection: binding(\.refreshMinutes)) {
                 ForEach(Config.refreshChoices, id: \.self) { m in
                     Text(m < 60 ? "alle \(m) min" : (m == 60 ? "stündlich" : "alle \(m / 60) h")).tag(m)
@@ -257,7 +257,7 @@ struct KidEditView: View {
             }
             Section {
                 TextField("TT.MM. oder TT.MM.JJJJ", text: $birthday).keyboardType(.numbersAndPunctuation)
-                if !birthdayValid { Text("Bitte als TT.MM. oder TT.MM.JJJJ eingeben.").foregroundStyle(.red).font(.caption) }
+                if !birthdayValid { Text("Bitte als TT.MM. oder TT.MM.JJJJ eingeben.").foregroundStyle(Brand.cancel).font(.caption) }
             } header: {
                 Text("Geburtstag")
             } footer: {

@@ -11,6 +11,7 @@ struct StundenplanApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(model)
+                .tint(Brand.accent)
                 .onOpenURL(perform: handle)
         }
         .onChange(of: phase) { _, p in

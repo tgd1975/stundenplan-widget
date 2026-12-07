@@ -141,6 +141,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .sheet(item: $model.accountSheet) { AccountEditor(model: model, form: $0.form) }
         .sheet(item: $model.kidSheet) { KidEditor(model: model, key: $0.key, original: $0.original) }
+        .tint(inkTint)
     }
 
     private var accounts: some View {
@@ -362,10 +363,10 @@ struct SettingsView: View {
                 Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            Link("Website", destination: AppInfo.website)
-            Link("Anleitung für Mac", destination: AppInfo.guide("mac"))
-            Link("Quelltext", destination: AppInfo.source)
-            Link("Problem melden", destination: AppInfo.issues)
+            accentLink("Website", AppInfo.website)
+            accentLink("Anleitung für Mac", AppInfo.guide("mac"))
+            accentLink("Quelltext", AppInfo.source)
+            accentLink("Problem melden", AppInfo.issues)
         } header: {
             Text("Info")
         } footer: {
@@ -397,6 +398,20 @@ private let errorColor = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     return NSColor(Color(rgb: dark ? 0xFF7B72 : 0xC42A22))
 })
+
+/** `tinte` (in beiden Designs gleich): Fläche der Schalter und des Hauptknopfs „Speichern“. */
+private let inkTint = Color(rgb: 0x2B45D4)
+
+/** `accent`, hell und dunkel: Links. */
+private let accentColor = Color(nsColor: NSColor(name: nil) { appearance in
+    let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    return NSColor(Color(rgb: dark ? 0x8EA0FF : 0x2B45D4))
+})
+
+/** Link in der Akzentfarbe (der Tint der Schalter wäre im dunklen Fenster zu dunkel für Text). */
+private func accentLink(_ title: String, _ url: URL) -> some View {
+    Link(destination: url) { Text(title).foregroundStyle(accentColor) }
+}
 
 /** Erklärtext unter einem Abschnitt. Die gruppierte Form richtet ihn sonst rechtsbündig aus. */
 private func note(_ text: String) -> some View {
@@ -469,6 +484,7 @@ struct AccountEditor: View {
             .padding(12)
         }
         .frame(width: 500, height: 600)
+        .tint(inkTint)
         .confirmationDialog("Zugang entfernen?", isPresented: $confirmRemove) {
             Button("Entfernen", role: .destructive, action: doRemove)
         } message: {
@@ -603,6 +619,7 @@ struct KidEditor: View {
             .padding(12)
         }
         .frame(width: 420, height: 260)
+        .tint(inkTint)
         .onAppear {
             alias = model.config.aliases[key] ?? ""
             birthday = model.config.birthdays[key] ?? ""
