@@ -19,6 +19,12 @@ object Rules {
         "classreg" to "Klassenbucheinträge", "absences" to "Abwesenheiten", "messages" to "Mitteilungen",
     )
 
+    /**
+     * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
+     * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+     */
+    const val CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
+
     // Zeiträume (Tage relativ zu heute)
     const val TIMETABLE_DAYS = 13L
     const val HOMEWORK_FROM = -7L

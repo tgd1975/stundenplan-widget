@@ -550,10 +550,14 @@ final class Session {
                             "element": ["id": .int(Int64(child.id)), "type": 5]]
         let res: JSON
         do {
-            res = try rpc("getClassregEvents", params)
-        } catch let e as UntisError {
-            if e.code != -32602 && e.code != -32600 { throw e }
-            res = try rpc("getClassregEvents", ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis))])
+            do {
+                res = try rpc("getClassregEvents", params)
+            } catch let e as UntisError {
+                if e.code != -32602 && e.code != -32600 { throw e }
+                res = try rpc("getClassregEvents", ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis))])
+            }
+        } catch let e as UntisError where e.code == -32601 {
+            throw UntisError(e.code, Rules.classregNotOffered)
         }
         for x in res.arrayValue.objects {
             if truthy(x["studentid"]) && x.i("studentid") != child.id { continue }

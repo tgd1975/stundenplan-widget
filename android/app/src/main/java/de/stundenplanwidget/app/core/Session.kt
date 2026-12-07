@@ -530,10 +530,15 @@ class Session(server: String, school: String) {
         val params = JSONObject().put("startDate", Rules.toUntis(start)).put("endDate", Rules.toUntis(today))
             .put("element", JSONObject().put("id", child.id).put("type", 5))
         val res = try {
-            rpc("getClassregEvents", params)
+            try {
+                rpc("getClassregEvents", params)
+            } catch (e: UntisException) {
+                if (e.code != -32602 && e.code != -32600) throw e
+                rpc("getClassregEvents", JSONObject().put("startDate", Rules.toUntis(start)).put("endDate", Rules.toUntis(today)))
+            }
         } catch (e: UntisException) {
-            if (e.code != -32602 && e.code != -32600) throw e
-            rpc("getClassregEvents", JSONObject().put("startDate", Rules.toUntis(start)).put("endDate", Rules.toUntis(today)))
+            if (e.code == -32601) throw UntisException(e.code, Rules.CLASSREG_NOT_OFFERED)
+            throw e
         }
         for (x in (res as? JSONArray).objects()) {
             if (truthy(x.opt("studentid")) && x.i("studentid") != child.id) continue

@@ -146,6 +146,10 @@ namespace StundenplanWidget
         /// Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
         public static readonly string[] Sections = { "timetable", "homework", "exams", "classreg", "absences", "messages" };
 
+        /// getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
+        /// Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+        public const string ClassregNotOffered = "Klassenbucheinträge gibt die Schule für Apps nicht frei.";
+
         public static string SectionTitle(string s)
         {
             switch (s)

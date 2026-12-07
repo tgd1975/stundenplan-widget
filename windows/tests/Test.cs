@@ -53,6 +53,7 @@ class T
         Section("Mock: Schülerkonto", StudentAccount);
         Section("Mock: Eltern-Konto", ParentAccount);
         Section("Mock: Rückfall Tests", ExamFallback);
+        Section("Mock: Klassenbuch nicht freigegeben", ClassregMethodMissing);
         Section("Mock: Fehlerfälle", Errors);
         Section("Konfiguration und Zwischenspeicher", ConfigAndCache);
         Section("Jahreszeiten & Feste", Festivals);
@@ -338,6 +339,17 @@ class T
         bool both = false, maxSeen = false;
         foreach (var i in items) { if (i.Child == "Mia") both = true; if (i.Child == "Max") maxSeen = true; }
         Check("Übersicht mit Max und Mia", both && maxSeen && items.Count > 0, items.Count + " Einträge");
+    }
+
+    static void ClassregMethodMissing()
+    {
+        Get(Mock + "/_config?classreg=0");
+        AccountData acc;
+        try { acc = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today); }
+        finally { Get(Mock + "/_config?classreg=1"); }
+        var max = acc.Children[0];
+        Check("-32601: ruhiger Hinweis statt Fehler", max.Error("classreg") == Views.ClassregNotOffered, max.Error("classreg"));
+        Check("Abwesenheiten trotzdem da", Views.AbsenceRows(max.Classreg, DateTime.Today, 12).Count > 0 && max.Error("absences") == "", max.Error("absences"));
     }
 
     static void ExamFallback()
