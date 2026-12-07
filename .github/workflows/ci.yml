@@ -1,15 +1,25 @@
 name: CI
 
+# Läuft für jeden Pull Request auf main und – mit den berechneten Versionen – im Release-Workflow
+# nach dem Merge (siehe docs/entwicklung/releases.md).
+
 on:
-  push:
-    branches: ["**"]
-    tags-ignore: ["**"]
   pull_request:
   workflow_dispatch:
   workflow_call:
     inputs:
-      version:
-        description: Versionsnummer für die Build-Dateien (z. B. 2.0.0)
+      android_version:
+        description: Version der APK (z. B. 2.1.0)
+        type: string
+        required: false
+        default: ""
+      windows_version:
+        description: Version des Windows-Pakets
+        type: string
+        required: false
+        default: ""
+      linux_version:
+        description: Version des Linux-Pakets
         type: string
         required: false
         default: ""
@@ -18,16 +28,35 @@ permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ inputs.version }}
+  group: ci-${{ github.ref }}-${{ github.event_name }}
   cancel-in-progress: true
 
 env:
-  VERSION: ${{ inputs.version != '' && inputs.version || format('0.0.0-dev.{0}', github.run_number) }}
+  DEV_VERSION: ${{ format('0.0.0-dev.{0}', github.run_number) }}
 
 jobs:
+  versionen:
+    name: Versionen
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tests des Versionsskripts
+        run: python3 -m unittest -v tools/test_versionen.py
+      - name: Commit-Nachrichten prüfen, Versionen nach dem Merge zeigen
+        run: >
+          python3 tools/versionen.py pruefen --github
+          --basis ${{ github.event.pull_request.base.sha }}
+          --kopf ${{ github.event.pull_request.head.sha }}
+          --plan-bis HEAD
+
   linux:
     name: Linux (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    env:
+      ZIEL_VERSION: ${{ inputs.linux_version || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -48,9 +77,11 @@ jobs:
       - name: Linux-Paket
         if: matrix.python == '3.13'
         run: |
+          VERSION="${ZIEL_VERSION:-$DEV_VERSION}"
           name="stundenplan-widget-linux-${VERSION}"
           mkdir -p "dist/$name/linux" "dist/$name/assets"
-          cp linux/*.py linux/install.sh linux/stundenplan.conkyrc linux/README.md "dist/$name/linux/"
+          cp linux/untis.py linux/feste.py linux/stundenplan.py linux/install.sh linux/stundenplan.conkyrc linux/README.md "dist/$name/linux/"
+          echo "$VERSION" > "dist/$name/VERSION"
           cp -r assets/decor "dist/$name/assets/"
           cp LICENSE "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
@@ -64,11 +95,27 @@ jobs:
   windows:
     name: Windows (.NET Framework csc)
     runs-on: windows-latest
+    env:
+      ZIEL_VERSION: ${{ inputs.windows_version || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+      - name: Versionsnummer eintragen
+        shell: pwsh
+        run: |
+          $v = if ($env:ZIEL_VERSION) { $env:ZIEL_VERSION } else { $env:DEV_VERSION }
+          "VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
+          if (-not $env:ZIEL_VERSION) { exit 0 }
+          # X.Y.Z → X.Y.Z.0, X.Y.Z-beta.N → X.Y.Z.N
+          if ($v -notmatch '^(\d+\.\d+\.\d+)(-[a-z]+\.(\d+))?$') { throw "Ungültige Version $v" }
+          $num = $Matches[1] + "." + $(if ($Matches[3]) { $Matches[3] } else { "0" })
+          $f = "windows/src/Program.cs"
+          $t = [IO.File]::ReadAllText($f)
+          $t = $t -replace 'Assembly(File)?Version\("[0-9.]+"\)', ('Assembly$1Version("' + $num + '")')
+          [IO.File]::WriteAllText($f, $t, (New-Object Text.UTF8Encoding($false)))
+          Select-String -Path $f -Pattern 'AssemblyVersion|AssemblyFileVersion'
       - name: Bauen mit build.cmd (eingebauter C#-Compiler)
         shell: cmd
         run: |
@@ -113,6 +160,8 @@ jobs:
   android:
     name: Android
     runs-on: ubuntu-latest
+    env:
+      ZIEL_VERSION: ${{ inputs.android_version || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -142,10 +191,20 @@ jobs:
       - name: Bauen und testen
         working-directory: android
         run: |
+          # versionCode = (X·10 000 + Y·100 + Z)·100 + N bei X.Y.Z-beta.N, + 99 bei X.Y.Z
+          # (Betas vor der stabilen Version; Y, Z ≤ 99, N ≤ 98). Entwicklungsstände: Laufnummer.
+          VERSION="$ZIEL_VERSION"
+          if [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[a-z]+\.([0-9]+))?$ ]]; then
+            code=$(( (BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]) * 100 + ${BASH_REMATCH[5]:-99} ))
+          else
+            VERSION="$DEV_VERSION"; code="${{ github.run_number }}"
+          fi
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "Android $VERSION (versionCode $code)"
           chmod +x gradlew
           ./gradlew --no-daemon test assembleRelease \
             -Duntis.mock=http://127.0.0.1:8765 \
-            -PversionName="$VERSION" -PversionCode="${{ github.run_number }}"
+            -PversionName="$VERSION" -PversionCode="$code"
       - name: Android-Lint (API-Level, Manifest, Ressourcen)
         working-directory: android
         run: |

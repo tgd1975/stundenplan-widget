@@ -12,6 +12,11 @@ Kurzfassung:
   bzw. `linux/feste.py`, beschrieben in [docs/DESIGN.md](docs/DESIGN.md). Keine Laufzeit-
   Abhängigkeiten (Windows: C# 5 + .NET Framework, Android: nur Framework-APIs, Linux: nur
   Standardbibliothek).
+- **Branches und Commits:** Arbeit auf einem Branch, Pull Request auf `main` (direktes Pushen ist
+  gesperrt). Commits im Format `typ(bereich): Text`, z. B. `fix(android): …` oder
+  `feat(windows): …`; `!` nach dem Typ für inkompatible Änderungen. Jeder Merge erzeugt ein
+  Release, der Typ bestimmt die Version – siehe
+  [Branches, CI und Releases](docs/entwicklung/releases.md).
 - **Tests:** gegen `tools/mock_untis.py` – siehe
   [Bauen und Testen](docs/entwicklung/bauen.md). Die CI
   prüft jeden Pull Request auf allen Plattformen.
