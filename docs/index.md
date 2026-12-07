@@ -9,7 +9,8 @@ Dein Schultag aus WebUntis steht auf dem Startbildschirm oder Desktop, ohne eine
 </div>
 <div class="sw-erklaerung" markdown>
 
-- Die Widgets zeigen **Stundenplan, Hausübungen, Tests und Klassenbuch**.
+- Die Widgets zeigen **Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und
+  Mitteilungen**.
 - Sie sind für Schülerinnen, Schüler und Eltern, auch mit **mehreren Kindern**.
 - Sie **kosten nichts**.
 

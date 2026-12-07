@@ -193,16 +193,18 @@ struct WidgetView: View {
             .frame(width: 20, height: 18).accessibilityLabel(label).hit(target)
     }
 
+    /** Nur die gewählten Reiter; bei vielen enger, damit sie in ein schmales Widget passen. */
     private var tabs: some View {
-        HStack(spacing: 4) {
-            ForEach(Present.tabs.indices, id: \.self) { i in
-                let section = Present.tabs[i].0
+        let shown = Present.tabs.filter { screen.tabs.contains($0.0) }
+        return HStack(spacing: 4) {
+            ForEach(shown.indices, id: \.self) { i in
+                let section = shown[i].0
                 let selected = section == screen.section
-                Text(Present.tabs[i].1)
+                Text(shown[i].1)
                     .font(.system(size: 12, weight: selected ? .bold : .regular))
                     .foregroundStyle(selected ? accent : tokens.muted)
-                    .lineLimit(1)
-                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, shown.count > 4 ? 4 : 7).padding(.vertical, 3)
                     .background(selected ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
                     .hit(.tab(section))
             }
@@ -285,6 +287,9 @@ struct WidgetRow: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
+                    if !row.icon.isEmpty {
+                        Text(row.icon).font(.system(size: 14, weight: .bold)).foregroundStyle(tinted(row.iconAccent))
+                    }
                     Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 2)

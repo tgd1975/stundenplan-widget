@@ -16,7 +16,7 @@ Anmeldename der Schule, etwa `gym-musterstadt`, nicht der ausgeschriebene Name.
 
 ## „Keine Berechtigung“ bei einem Bereich
 
-Deine Schule gibt diesen Bereich für dein Konto nicht frei, etwa das Klassenbuch. Die anderen
+Deine Schule gibt diesen Bereich für dein Konto nicht frei, etwa die Abwesenheiten. Die anderen
 Widgets gehen weiter. Beim Stundenplan hilft oft das Feld **Klasse**:
 [So trägst du die Klasse ein](zugaenge.md#stundenplan-gesperrt-trag-die-klasse-ein).
 

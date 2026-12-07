@@ -1,6 +1,6 @@
 # Die Widgets
 
-Es gibt sechs Widgets. Hier findest du das, das zu deiner Frage passt. Du kannst mehrere
+Es gibt acht Widgets. Hier findest du das, das zu deiner Frage passt. Du kannst mehrere
 gleichzeitig aufstellen, auch dasselbe zweimal.
 
 | Du willst wissen: | Dieses Widget |
@@ -8,8 +8,10 @@ gleichzeitig aufstellen, auch dasselbe zweimal.
 | Was habe ich heute? Fällt etwas aus? | [Stundenplan](stundenplan.md) |
 | Was muss ich noch machen? | [Hausübungen](hausuebungen.md) |
 | Wann ist der nächste Test? | [Tests](tests.md) |
-| Was steht im Klassenbuch? | [Klassenbuch](klassenbuch.md) |
-| Alles an einem Platz zum Umschalten | [Sammelwidget](sammelwidget.md) |
+| Was steht im Klassenbuch? | [Klassenbucheinträge](klassenbuch.md) |
+| War ich abwesend? Ist es entschuldigt? | [Abwesenheiten](abwesenheiten.md) |
+| Was schreibt die Schule? | [Mitteilungen](mitteilungen.md) |
+| Mehreres an einem Platz zum Umschalten | [Sammelwidget](sammelwidget.md) |
 | Muss ich mich um etwas kümmern? | [Übersicht](uebersicht.md) |
 
 <!-- widget-karten -->

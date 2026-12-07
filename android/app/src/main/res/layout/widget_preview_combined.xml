@@ -55,10 +55,12 @@
         <TextView android:layout_width="36dp" android:layout_height="28dp" android:gravity="center" android:text="▶" android:textColor="@color/accent" android:textSize="14sp" />
     </LinearLayout>
     <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="horizontal">
-        <TextView style="@style/WidgetTab" android:text="Stundenplan" android:background="@drawable/tab_selected" android:textColor="@color/accent" android:textStyle="bold" />
+        <TextView style="@style/WidgetTab" android:text="Plan" android:background="@drawable/tab_selected" android:textColor="@color/accent" android:textStyle="bold" />
         <TextView style="@style/WidgetTab" android:text="HÜ" />
         <TextView style="@style/WidgetTab" android:text="Tests" />
-        <TextView style="@style/WidgetTab" android:text="Klassenbuch" />
+        <TextView style="@style/WidgetTab" android:text="Einträge" />
+        <TextView style="@style/WidgetTab" android:text="Abwesend" />
+        <TextView style="@style/WidgetTab" android:text="Mitteil." />
     </LinearLayout>
 
     <ImageView

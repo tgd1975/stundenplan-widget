@@ -105,8 +105,10 @@ python3 $P add-widget hausuebungen -k mia --theme hell
 | `python3 $P refresh` | sofort neu laden |
 | `python3 $P diagnose` | Antworten von WebUntis ohne Namen, für eine Fehlermeldung |
 
-Als `ART` gehen `stundenplan`, `hausuebungen`, `tests`, `klassenbuch`, `sammel` (das Sammelwidget)
-und `uebersicht`. Bei `-k` gibst du Vorname, Nachname, Schüler-ID oder `alle` an.
+Als `ART` gehen `stundenplan`, `hausuebungen`, `tests`, `klassenbuch` (die Klassenbucheinträge),
+`abwesenheiten`, `mitteilungen`, `sammel` (das Sammelwidget) und `uebersicht`. Bei `-k` gibst du
+Vorname, Nachname, Schüler-ID oder `alle` an. Beim Sammelwidget wählst du mit `--bereiche` die
+Bereiche, zum Beispiel `--bereiche klassenbuch,abwesenheiten,mitteilungen`.
 
 Mit `alle` wechselt das Widget alle 20 Sekunden das Kind, denn Conky reagiert nicht auf Klicks.
 Die Zeit änderst du mit `--rotate`.

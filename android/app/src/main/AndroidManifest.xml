@@ -110,6 +110,30 @@
         </receiver>
 
         <receiver
+            android:name=".AbsencesWidget"
+            android:exported="true"
+            android:label="@string/widget_absences_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_absences_info" />
+        </receiver>
+
+        <receiver
+            android:name=".MessagesWidget"
+            android:exported="true"
+            android:label="@string/widget_messages_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_messages_info" />
+        </receiver>
+
+        <receiver
             android:name=".CombinedWidget"
             android:exported="true"
             android:label="@string/widget_combined_name">
