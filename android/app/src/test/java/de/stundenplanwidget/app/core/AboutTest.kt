@@ -13,12 +13,11 @@ class AboutTest {
         assertEquals("https://tgd1975.github.io/stundenplan-widget/anleitung/android/", Links.ANLEITUNG)
     }
 
-    /** res/raw/lizenz.txt ist die LICENSE des Repos (MIT). */
+    /** Der Lizenztext der Info entsteht beim Bauen aus der LICENSE des Repos (Gradle: generateLicense) und ist unverändert (MIT). */
     @Test fun licenseTextIsTheRepoLicense() {
-        val res = System.getProperty("stundenplan.res")?.takeIf { it.isNotEmpty() }?.let(::File) ?: File("src/main/res")
-        val repo = File(res, "raw/lizenz.txt").readText()
-        assertEquals(File("../../LICENSE").readText(), repo)   // Arbeitsverzeichnis app/ (Gradle)
-        assertTrue(repo.startsWith("MIT License"))
+        val built = File("build/generated/lizenz/res/raw/lizenz.txt").readText()   // Arbeitsverzeichnis app/ (Gradle)
+        assertEquals(File("../../LICENSE").readText(), built)
+        assertTrue(built.startsWith("MIT License"))
     }
 
     @Test fun debugInfoLines() {
