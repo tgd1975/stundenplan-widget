@@ -10,6 +10,7 @@ Ordner gehört nicht zur Website.
 | [chanukka.md](chanukka.md) | Chanukka: Zeitraum, Lichterzahl, Leuchter, Termine | zur Durchsicht |
 | [ramadan-zuckerfest.md](ramadan-zuckerfest.md) | Ramadan und Zuckerfest: Zeitraum, Bilder, Termine, Verschiebung | zur Durchsicht |
 | [weihnachten.md](weihnachten.md) | Weihnachten: Advent bis 6. Januar, Bilder (Adventkranz, Tannenbaum); Vergleich mit den anderen Festen | zum Vergleich und zur Durchsicht |
+| [lehrer.md](lehrer.md) | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11), Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
 | [website.md](website.md) | Website neu ordnen: Befund, Navigation, Seiten der Widgets, Bilder | Konzept entschieden, noch nicht umgesetzt |
 
 Rückmeldungen bitte als [Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose).
