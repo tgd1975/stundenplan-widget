@@ -146,7 +146,7 @@ struct SettingsView: View {
         } header: {
             Text("Kinder")
         } footer: {
-            note("Anzeigename und Geburtstag (für den Gruß im Design „Jahreszeiten & Feste“).")
+            note("Anzeigename und Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“).")
         }
     }
 
@@ -201,7 +201,7 @@ struct SettingsView: View {
         } header: {
             Text("Design")
         } footer: {
-            note("Farben und Schmuck wechseln mit der Jahreszeit. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es einen Gruß.")
+            note("Farben und Schmuck wechseln mit der Jahreszeit. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es Ballons, zu Silvester und Neujahr ein Feuerwerk.")
         }
     }
 
@@ -409,7 +409,7 @@ struct KidEditor: View {
                 } header: {
                     Text(original)
                 } footer: {
-                    note("Anzeigename leer = Name aus WebUntis. Mit Geburtsjahr steht im Gruß auch das Alter.")
+                    note("Anzeigename leer = Name aus WebUntis. Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt.")
                 }
             }
             .formStyle(.grouped)
