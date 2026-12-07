@@ -49,9 +49,9 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Erledigt
 
-- [x] TD-28 - **M-5 (Anleitung), Mac:** `docs/anleitung/mac.md` mit Bildern hell und dunkel, Mac auf den übrigen Seiten, in README und Issue-Vorlagen (Branch `feat/mac-paket`). [2026-12-07]
-- [x] TD-27 - **M-4 (Paket und Release), Mac:** `mac/build.sh --paket` für Apple Silicon und Intel; der Mac ist Artefakt in Versionen, CI und Release (Branch `feat/mac-paket`). [2026-12-07]
-- [x] TD-26 - **M-3 (Einstellungen), Mac:** Fenster „Zugänge & Einstellungen“ und „Beim Anmelden starten“ (Branch `feat/mac-paket`). [2026-12-07]
+- [x] TD-28 - **M-5 (Anleitung), Mac:** `docs/anleitung/mac.md` mit Bildern hell und dunkel, Mac auf den übrigen Seiten, in README und Issue-Vorlagen (Branch `feat/mac-release`). [2026-12-07]
+- [x] TD-27 - **M-4 (Paket und Release), Mac:** `mac/build.sh --paket` für Apple Silicon und Intel; der Mac ist Artefakt in Versionen, CI und Release (Branch `feat/mac-release`). [2026-12-07]
+- [x] TD-26 - **M-3 (Einstellungen), Mac:** Fenster „Zugänge & Einstellungen“ und „Beim Anmelden starten“ (Branch `feat/mac-release`). [2026-12-07]
 - [x] TD-25 - **M-2 (Widgets und Menüleiste), Mac:** Widget-Fenster auf dem Schreibtisch, Menüleiste und Kontextmenü, nach der neuen Gestaltung; Bildschirmfotos und Startprobe in der CI (Branch `feat/mac-widgets`). [2026-12-07]
 - [x] TD-19 - **Android:** auf „Heft & Marker“ umgestellt – Farben aus `tokens.json` hell/dunkel, Statusfarben je Design, `now` für die laufende Stunde, Pills und Balken nach Guide, saisonale Paletten, adaptives App-Symbol mit Schutzzone und einfarbig; `GestaltungTest` prüft gegen `tokens.json` (PR #22). [2026-12-07]
 - [x] TD-16 - **SI-5 (nur HTTPS), TLS-Version unter Android:** eigene `SSLSocketFactory`, die nur TLS 1.2 und 1.3 zulässt, Zertifikatsprüfung beim System; im Emulator mit Android 8 geprüft (Branch `fix/android-tls`). [2026-12-07]
