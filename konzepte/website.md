@@ -1,0 +1,191 @@
+# Website neu ordnen
+
+Stand: Konzept, zur Durchsicht durch den Besitzer (2026-12-07). Umgesetzt ist nichts.
+
+Die Website (<https://tgd1975.github.io/stundenplan-widget/>) soll informieren und schnell zum
+Gesuchten führen. Dieses Konzept hält fest, was an der heutigen Website stört (Befund B-1 bis
+B-10), und schlägt Navigation, Seitenaufbau und Bilder neu vor. Offen sind drei Entscheidungen
+(E-1 bis E-3, am Ende).
+
+## Vorgaben des Besitzers
+
+- Ein Bild oben und die Erklärung irgendwo darunter im Text ist unbrauchbar: Bild und Erklärung
+  gehören zusammen.
+- Bilder der Widgets zeigen im Normalfall das Standard-Design oder eine Jahreszeit. Feste und
+  Geburtstage sind nur dort zu sehen, wo ihre Einstellung erklärt wird.
+- Ein Menüpunkt **Widgets** erklärt jedes Widget genau.
+
+## Befund
+
+Geprüft: `mkdocs.yml`, `docs/index.md`, die zehn Seiten in `docs/anleitung/`, die zehn Bilder in
+`docs/assets/bilder/`.
+
+| Nr. | Wo | Was stört |
+| --- | --- | --- |
+| B-1 (Startbild) | Start, Windows, README | Ein Bild mit vier Widgets nebeneinander, 1340 px breit. Am Handy schrumpft es auf etwa ein Viertel, die Schrift ist nicht lesbar. Zwei der vier Widgets zeigen denselben Stundenplan. Es gibt das Bild nur dunkel, auch auf der hellen Seite. |
+| B-2 (Feste überall) | Start, Windows, Die Widgets, README | Die Bilder von Windows und Linux zeigen Geburtstag und Chanukka. Nur Android zeigt das Standard-Design. Eine Jahreszeit ohne Fest zeigt kein Bild. |
+| B-3 (Widgets-Seite) | Die Widgets | Ein Linux-Bild oben, darunter acht Abschnitte Text. Farben sind beschrieben („rot, durchgestrichen“) statt gezeigt. Das Bild zeigt drei von sechs Widgets. |
+| B-4 (fehlende Bilder) | ganze Website | Tests und Klassenbuch sind nirgends abgebildet. Die iPhone-Seite hat kein Bild. |
+| B-5 (Karten ohne Ziel) | Start | Sechs Karten nennen die Widgets, ohne Bild und ohne Link zur Erklärung. |
+| B-6 (Navigation) | Reiter | Fünf Reiter für Plattformen, mit Mac bald sechs. Was alle betrifft, steckt unter „Allgemein“; „Die Widgets“ ist dort der dritte Eintrag. „Allgemein“ sagt nicht, was darin steht. |
+| B-7 (Doppeltes) | Android, iPhone, Windows, Die Widgets, Häufige Fragen | Kind wechseln, Reiter und Aktualisieren stehen je Plattform in einer eigenen Tabelle und noch einmal auf „Die Widgets“. Wie oft geladen wird, steht an vier Stellen. |
+| B-8 (Einstieg) | Start, Erste Schritte | „Erste Schritte“ wiederholt die Plattform-Auswahl der Startseite. „Was du brauchst“ liegt eine Seite hinter den Knöpfen zum Herunterladen. |
+| B-9 (Feste-Seite) | Jahreszeiten & Feste | Drei Bilder am Anfang, alle mit Chanukka oder Geburtstag. Weihnachten, Ramadan, Zuckerfest und die vier Jahreszeiten sind nur beschrieben. Wo man das Fest wählt, zeigt kein Bild. |
+| B-10 (Stand-Tabelle) | Start | Die Tabelle hat in jeder Zelle ein Häkchen. Die einzige Aussage ist eine Klammer zu Linux. |
+
+Gut und bleibt: Ton und Regeln aus `docs/entwicklung/website.md`, die Plattformseiten als
+Schritt-für-Schritt-Anleitung, Häufige Fragen nach Fehlermeldung, hell/dunkel bei Android.
+
+## Grundsätze
+
+1. **Ein Bild zeigt ein Widget.** Kein Bild mit mehreren Widgets nebeneinander. So bleibt die
+   Schrift am Handy lesbar.
+2. **Bild und Erklärung stehen nebeneinander,** am Handy direkt untereinander. Kein Bild ohne
+   Text daneben, der sagt, was darauf zu sehen ist.
+3. **Zeigen statt beschreiben.** Jede Farbe und jedes Zeichen steht mit einem Ausschnitt aus
+   einem echten Bild in der Tabelle.
+4. **Standard-Design als Normalfall.** Feste und Geburtstage nur auf „Jahreszeiten & Feste“.
+5. **Jede Angabe steht einmal.** Was für alle Plattformen gilt, steht bei den Widgets. Die
+   Plattformseiten verlinken dorthin.
+6. **Jede Seite beantwortet eine Frage.** Der Titel im Menü nennt sie.
+
+## Navigation
+
+Reiter nach Frage statt nach Plattform. Fünf Reiter statt heute sechs (mit Mac sieben):
+
+| Reiter | Seiten | Frage |
+| --- | --- | --- |
+| **Start** | Start | Was ist das, und ist es etwas für mich? |
+| **Widgets** | Überblick · Stundenplan · Hausübungen · Tests · Klassenbuch · Sammelwidget · Übersicht · Bedienung | Was zeigt welches Widget, und was bedeutet es? |
+| **Einrichten** | Was du brauchst · Windows · Android · iPhone · Mac · Linux · Zugänge und Kinder | Wie kommt das Widget auf mein Gerät? |
+| **Jahreszeiten & Feste** | eine Seite | Wie stelle ich das Design ein? |
+| **Hilfe** | Häufige Fragen · Datenschutz | Etwas geht nicht. Was passiert mit meinen Daten? |
+
+- „Allgemein“ und „Erste Schritte“ entfallen. „Was du brauchst“ wird die erste Seite unter
+  „Einrichten“ und steht zusätzlich als Kasten auf der Startseite.
+- Die Plattformseiten behalten ihre Adressen (`anleitung/windows/` usw.). Darauf verlinken das
+  README, die iPhone-App und die Issue-Vorlagen.
+- `anleitung/widgets/` leitet auf den neuen Überblick um, `anleitung/` auf „Was du brauchst“.
+- Mac kommt dazu, sobald die Anleitung des Mac-Chats auf `main` ist.
+
+## Startseite
+
+Von oben nach unten:
+
+1. **Ein Satz und ein Bild:** das Stundenplan-Widget im Standard-Design, hell oder dunkel wie die
+   Seite. Daneben drei Zeilen: was die Widgets zeigen, für wen, dass sie nichts kosten.
+2. **Dein Gerät:** fünf Knöpfe zu den Plattformseiten. Darunter der Kasten „Was du brauchst“:
+   WebUntis-Zugang mit Passwort, Name der Schule.
+3. **Die sechs Widgets:** je eine Karte mit kleinem Bild, einem Satz und Link zur Seite des
+   Widgets.
+4. **Jahreszeiten & Feste:** zwei Sätze und ein Link, ohne Bild eines Fests.
+5. **Inoffizielles Projekt:** der Kasten wie heute.
+
+Die Stand-Tabelle entfällt. Unterschiede zwischen den Plattformen stehen auf den Seiten der
+Widgets.
+
+## Reiter „Widgets“
+
+**Überblick:** eine Tabelle „Ich will wissen … → dieses Widget“ und die sechs Karten der
+Startseite. Dazu ein Beispiel für eine Familie: eine Übersicht für alle, je ein Stundenplan pro
+Kind.
+
+**Je Widget eine Seite,** alle gleich aufgebaut:
+
+| Abschnitt | Inhalt |
+| --- | --- |
+| Einleitung | Ein Satz: Was zeigt das Widget? |
+| Das Widget | Links das Bild (Standard, hell oder dunkel wie die Seite). Rechts „Was du siehst“: der Aufbau von oben nach unten, vom Kopf bis „Stand 07:12“. |
+| Farben und Zeichen | Tabelle mit drei Spalten: Ausschnitt aus dem Bild, Bedeutung, wann es erscheint. Beim Stundenplan: Entfall, Vertretung, Raumänderung, Prüfung, laufende Stunde, vorbei. |
+| Was wann zu sehen ist | Die Regeln: Stundenplan wechselt nach der letzten Stunde zum nächsten Schultag, Tests sechs Wochen voraus, Klassenbuch 30 Tage zurück. |
+| Einstellungen | Was sich an diesem Widget einstellen lässt: Kind, beim Sammelwidget der Startbereich. |
+| Je Plattform | Nur was abweicht, als Reiter je Plattform. Beispiele: Sammelwidget unter Linux untereinander statt mit Reitern, iPhone zeigt „+ 3 weitere“ statt zu scrollen. |
+
+**Bedienung:** Kind wählen und wechseln, Bereich wechseln, jetzt aktualisieren, was ein Tipp auf
+einen Eintrag öffnet, wie oft geladen wird. Eine Tabelle mit einer Spalte je Plattform ersetzt die
+Tabellen auf den Plattformseiten. Dort bleibt nur, was es sonst nirgends gibt (Akku unter Android,
+Menü im Infobereich unter Windows, Befehle unter Linux).
+
+## Reiter „Einrichten“
+
+Die Plattformseiten bleiben Anleitungen: Installation, Zugang, erstes Widget, Besonderheiten,
+Deinstallieren. Neu:
+
+- Oben ein Bild dieser Plattform: ein Widget, Standard-Design. Für iPhone gibt es heute keines.
+- Bilder stehen beim Schritt, den sie zeigen (wie heute das Windows-Menü), nicht am Seitenanfang.
+- Am Ende ein Abschnitt „Weiter“: zu den Widgets, zur Bedienung, zu Jahreszeiten & Feste.
+
+## Seite „Jahreszeiten & Feste“
+
+Die einzige Seite mit Bildern von Festen und Geburtstagen. Aufbau:
+
+1. **Einschalten:** je Plattform ein Reiter mit den Schritten und einem Bild der Einstellung
+   **Design** – dort, wo man das Fest wählt.
+2. **Jahreszeiten:** vier Bilder desselben Widgets nebeneinander, am Handy zwei mal zwei.
+3. **Feste:** die Tabelle wie heute, mit einer Spalte Bild: Advent, Weihnachten, Neujahr,
+   Chanukka, Ramadan, Zuckerfest.
+4. **Verschiebung** bei Ramadan und Zuckerfest: wozu, mit Bild der Einstellung.
+5. **Geburtstage:** Eintragen, dazu das Bild mit Ballons und Glückwunsch.
+6. **Was gewinnt:** wie heute.
+
+## Bilder
+
+**Regel:** ein Widget je Bild, echte Widgets mit den Daten aus `tools/mock_untis.py`, doppelte
+Auflösung, hell und dunkel. Der Stichtag der Bilder ist ein Schultag ohne Fest und ohne
+Geburtstag.
+
+**Name:** `<plattform>-<widget>-<design>-<hell|dunkel>.png`, zum Beispiel
+`android-tests-standard-hell.png`. Erlaubte Designs überall: `standard`, `winter`, `fruehling`,
+`sommer`, `herbst`. Nur auf „Jahreszeiten & Feste“: `advent`, `weihnachten`, `neujahr`,
+`chanukka`, `ramadan`, `zuckerfest`, `geburtstag`. `tools/test_website.py` prüft das am Namen.
+
+**Was gebraucht wird:**
+
+| Wofür | Bilder | Woher |
+| --- | --- | --- |
+| Seiten der Widgets, Karten, Startbild | 6 Widgets × hell/dunkel = 12 | Android, `WidgetBilder` schreibt je Widget eine Datei statt eines Sammelbilds |
+| Farben und Zeichen | etwa 20 Ausschnitte | ein Skript schneidet sie aus den 12 Bildern |
+| Jahreszeiten & Feste | 4 Jahreszeiten, 6 Fest-Stände, 1 Geburtstag, hell/dunkel = 22 | Android, `WidgetBilder` mit Datum und Design als Argument |
+| Plattformseiten | je 1 Widget, hell/dunkel wo es beides gibt | iPhone aus dem CI-Artefakt, Windows, Mac und Linux von Hand |
+| Einstellung „Design“ | je Plattform 1 | von Hand, Android und iPhone aus dem Emulator bzw. Simulator |
+| Abweichungen je Plattform | etwa 3 (Sammelwidget Linux, „+ 3 weitere“ iPhone, Menü Windows) | wie Plattformseiten |
+
+Die heutigen Sammelbilder (`windows-widgets.png`, `linux-widgets.png`, `linux-feste.png`,
+`android-widgets*.png`, `android-feste*.png`) entfallen. Das README bekommt das neue Startbild.
+
+## Regeln und Test
+
+`docs/entwicklung/website.md` ändert sich in drei Punkten:
+
+- „Navigation“: Reiter nach Frage statt nach Leser; Seiten liegen in `docs/widgets/` und
+  `docs/anleitung/`, jede steht in der Navigation.
+- „Eine Seite“: die Grundsätze 1 bis 6 und der feste Aufbau der Widget-Seiten.
+- „Bilder“: ein Widget je Bild, die Namensregel, Feste nur auf einer Seite.
+
+`tools/test_website.py` prüft zusätzlich: jede Seite in `docs/widgets/` steht in der Navigation;
+jede Widget-Seite hat ein Bild hell und dunkel; Bilder mit einem Fest im Namen kommen nur auf
+`anleitung/design.md` vor; jedes Bild in `docs/assets/bilder/` wird verwendet; die alten Adressen
+leiten um.
+
+## Schritte
+
+Die Schritte kommen erst nach `TODO.md`, wenn die Umsetzung beginnt.
+
+| Nr. | Schritt | Hängt ab von |
+| --- | --- | --- |
+| W-1 (Navigation) | Fünf Reiter, Umleitungen, „Erste Schritte“ auflösen, Regeln und Test anpassen. Noch ohne neue Bilder. | Mac-Anleitung auf `main`, weil sie `mkdocs.yml` und `docs/index.md` ändert |
+| W-2 (Android-Bilder) | `WidgetBilder`: eine Datei je Widget, Datum und Design als Argument. Skript für die Ausschnitte. | Pull Request 22 (Gestaltung „Heft & Marker“ für Android), sonst zweimal |
+| W-3 (Widget-Seiten) | Überblick, sechs Seiten, Bedienung. Doppeltes von den Plattformseiten entfernen. | W-1, W-2 |
+| W-4 (Startseite) | Neuer Aufbau, Karten mit Bild, README. | W-2, W-3 |
+| W-5 (Feste-Seite) | Neuer Aufbau mit Bildern je Jahreszeit und Fest und der Einstellung. | W-2 |
+| W-6 (Plattformbilder) | Je Plattform ein Bild und die Einstellung „Design“; Abweichungen. | Gestaltung „Heft & Marker“ auf der jeweiligen Plattform (TD-18 Linux und folgende) |
+
+W-1 bringt allein schon die neue Ordnung. W-6 kann je Plattform einzeln nachkommen.
+
+## Offene Entscheidungen
+
+| Nr. | Frage | Empfehlung | Alternative |
+| --- | --- | --- | --- |
+| E-1 (Widget-Seiten) | Je Widget eine eigene Seite oder alle auf einer? | Je Widget eine Seite. Eine Seite mit zwölf Bildern wird am Handy sehr lang, und die Karten der Startseite führen genau zum Ziel. Hausübungen, Tests und Klassenbuch bleiben kurze Seiten. | Eine Seite „Die Widgets“ mit sechs Abschnitten im festen Aufbau, dazu „Bedienung“. |
+| E-2 (Plattform-Reiter) | Plattformen unter „Einrichten“ zusammenfassen? | Ja. Mit Mac wären es sonst acht Reiter, am Handy ein langes Menü. Jede Plattform bleibt mit einem Tipp von der Startseite erreichbar. | Plattform-Reiter bleiben, „Widgets“ kommt als Reiter dazu, „Allgemein“ wird „Hilfe“. |
+| E-3 (Bilder der Widget-Seiten) | Eine Plattform als Vorbild oder jede Plattform im Bild? | Android als Vorbild: Die Bilder entstehen dort automatisch, und die gemeinsame Gestaltung gleicht die Plattformen an. Andere Plattformen nur, wo sie abweichen. | Je Widget ein Reiter je Plattform mit eigenem Bild: etwa 60 Bilder, davon rund 35 von Hand. |
