@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+: bg, ink, muted, now und accent passen sich dem Hintergrundbild an (Material You), ebenso die
-     gefüllten Bedienelemente (control = accent, docs/gestaltung/README.md: „Wo die Plattform keinen App-Akzent vorsieht …“).
+     gefüllten Bedienelemente (control = accent; docs/gestaltung/README.md: „Wo die Plattform keinen App-Akzent vorsieht …“).
      faded, line und die Statusfarben bleiben die aus tokens.json (values/colors.xml). -->
 <resources>
     <color name="bg">@android:color/system_neutral1_50</color>

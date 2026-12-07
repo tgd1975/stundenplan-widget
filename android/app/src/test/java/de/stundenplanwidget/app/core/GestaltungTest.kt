@@ -52,22 +52,22 @@ class GestaltungTest {
         assertEquals("App-Symbol", colors.getValue("tinte").first, resColors("values", "icon.xml")["icon_bg"])
     }
 
-    /** Ab Android 12 kommen nur bg, ink, muted, now und accent aus Material You, die Statusfarben nie; control (gefüllte Bedienelemente) folgt accent. */
+    /** Ab Android 12 kommen nur bg, ink, muted, now und accent aus Material You, die Statusfarben nie; im Hellen folgt control (gefüllte Bedienelemente) accent. */
     @Test fun materialYouOnlyForBaseColors() {
-        for (dir in listOf("values-v31", "values-night-v31")) {
-            val names = Regex("""<color name="(\w+)">""").findAll(File(res, "$dir/colors.xml").readText()).map { it.groupValues[1] }.toSet()
-            assertEquals(dir, setOf("bg", "ink", "muted", "now", "accent", "control"), names)
-            assertTrue(dir, """<color name="control">@color/accent</color>""" in File(res, "$dir/colors.xml").readText())
-        }
+        val base = setOf("bg", "ink", "muted", "now", "accent")
+        fun names(dir: String) = Regex("""<color name="(\w+)">""").findAll(File(res, "$dir/colors.xml").readText()).map { it.groupValues[1] }.toSet()
+        assertEquals("values-v31", base + "control", names("values-v31"))
+        assertTrue("""<color name="control">@color/accent</color>""" in File(res, "values-v31/colors.xml").readText())
+        assertEquals("values-night-v31", base, names("values-night-v31"))   // dunkel ist control schon accent
     }
 
     /**
-     * Gefüllte Bedienelemente (angehakte Felder, Auswahlpunkte) sind tinte – hell und dunkel; Text und
-     * Überschriften bleiben accent, Fehler cancel (docs/gestaltung/README.md, „Einstellungen“).
+     * Gefüllte Bedienelemente (angehakte Felder, Auswahlpunkte, Fokuslinie): hell tinte, dunkel accent (tinte hat auf dem
+     * dunklen Grund nur 2,4:1). Text und Links bleiben accent, Fehler cancel (docs/gestaltung/README.md, „Einstellungen“).
      */
-    @Test fun filledControlsAreTinte() {
-        for (dir in listOf("values", "values-night")) {
-            assertTrue(dir, """<color name="control">@color/tinte</color>""" in File(res, "$dir/colors.xml").readText())
+    @Test fun filledControlsAreTinteLightAndAccentDark() {
+        for ((dir, want) in listOf("values" to "tinte", "values-night" to "accent")) {
+            assertTrue(dir, """<color name="control">@color/$want</color>""" in File(res, "$dir/colors.xml").readText())
             val theme = File(res, "$dir/themes.xml").readText()
             assertTrue(dir, """<item name="android:colorControlActivated">@color/control</item>""" in theme)
             assertTrue(dir, """<item name="android:colorAccent">@color/accent</item>""" in theme)   // Text (Dialogknöpfe, Links)
