@@ -107,6 +107,17 @@ class Keyring(unittest.TestCase):
                 sp.check_keyring()
             self.assertFalse(sp.CONFIG_DIR.exists())
 
+    def test_keyring_without_snap_environment(self):
+        """Aus einem Snap gestartet (VS Code) fände libsecret mit SNAP_NAME unser Passwort nicht."""
+        with sandbox(), mock.patch.dict(os.environ, {"SNAP_NAME": "code", "SNAP": "/snap/code/1"}):
+            tool = Path(os.environ["PATH"]) / "secret-tool"
+            tool.write_text(tool.read_text().replace("import json, os, sys\n",
+                                                     "import json, os, sys\nassert 'SNAP_NAME' not in os.environ\n"))
+            sp.store_password(self.ACC, "geheim")
+            self.assertEqual("geheim", sp.load_password(self.ACC))
+            self.assertNotIn("SNAP_NAME", sp.host_env())
+            self.assertEqual(os.environ["PATH"], sp.host_env()["PATH"])
+
     def test_keyring_down_stores_nothing(self):
         with sandbox():
             os.environ["FAKE_KEYRING_DOWN"] = "1"

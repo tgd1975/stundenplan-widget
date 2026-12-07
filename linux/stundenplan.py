@@ -200,11 +200,18 @@ class KeyringError(u.UntisError):
         super().__init__(0, message)
 
 
+def host_env() -> dict:
+    """Umgebung ohne die Variablen eines Snaps. Aus einem Snap heraus (VS Code, ein Terminal im Snap) gestartet,
+    sucht libsecret mit SNAP_NAME nur die Einträge dieses Snaps – unser Passwort fehlt dann scheinbar."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("SNAP")}
+
+
 def _secret_tool(*args, data: Optional[str] = None) -> subprocess.CompletedProcess:
     if not shutil.which("secret-tool"):
         raise KeyringError(f"secret-tool fehlt – installieren: {KEYRING_INSTALL}")
     try:
-        return subprocess.run(["secret-tool", *args], input=(data or "").encode(), capture_output=True, timeout=15)
+        return subprocess.run(["secret-tool", *args], input=(data or "").encode(), capture_output=True, timeout=15,
+                              env=host_env())
     except (OSError, subprocess.SubprocessError) as e:
         raise KeyringError(f"Schlüsselbund nicht erreichbar: {e}") from e
 
@@ -1336,7 +1343,7 @@ def conky_command(f: Path) -> List[str]:
 
 def launch_conky(f: Path):
     subprocess.Popen(conky_command(f), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=True)
+                     stderr=subprocess.DEVNULL, start_new_session=True, env=host_env())
 
 
 def can_start_conky() -> bool:
