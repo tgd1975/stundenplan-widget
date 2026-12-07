@@ -82,6 +82,18 @@ HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 DECOR_DIRS = [HERE / "decor", HERE.parent / "assets" / "decor"]   # installiert bzw. im Repo
 
 
+WEBSITE = "https://tgd1975.github.io/stundenplan-widget/"
+ISSUES = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
+
+
+def app_version() -> str:
+    """Version aus der Datei VERSION, die install.sh neben das Programm legt (Paket oder git describe)."""
+    try:
+        return Path(__file__).with_name("VERSION").read_text("utf-8").strip() or "Entwicklungsstand"
+    except OSError:
+        return "Entwicklungsstand"
+
+
 def decor_path(name: str) -> Optional[Path]:
     for d in DECOR_DIRS:
         p = d / f"{name}.png"

@@ -56,7 +56,7 @@ try:
     import gi
     gi.require_version("Gtk", "4.0")
     gi.require_version("Adw", "1")
-    from gi.repository import Adw, Gio, GLib, Graphene, Gtk
+    from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk
 except (ImportError, ValueError):
     Gtk = None
 
@@ -70,6 +70,24 @@ def in_thread(work, done):
             res, err = None, e
         GLib.idle_add(lambda: done(res, err) and False)
     threading.Thread(target=run, daemon=True).start()
+
+
+def debug_info() -> str:
+    """Für Fehlermeldungen: Versionen und Sitzung – keine Namen, Schulen oder Zugänge."""
+    def run(*cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.splitlines()[0].strip()
+        except (OSError, subprocess.SubprocessError, IndexError):
+            return "nicht gefunden"
+    lines = [f"Stundenplan-Widget {sp.app_version()}",
+             f"Python {sys.version.split()[0]}",
+             f"Sitzung: {os.environ.get('XDG_CURRENT_DESKTOP', '?')} ({os.environ.get('XDG_SESSION_TYPE', '?')})",
+             f"Conky: {run('conky', '--version')}",
+             f"secret-tool: {'vorhanden' if shutil.which('secret-tool') else 'fehlt'}"]
+    if Gtk:
+        lines.insert(2, f"GTK {Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}, "
+                        f"libadwaita {Adw.get_major_version()}.{Adw.get_minor_version()}.{Adw.get_micro_version()}")
+    return "\n".join(lines)
 
 
 def gnome_wayland() -> bool:
@@ -342,6 +360,13 @@ if Gtk:
             self.refresh_btn = button(icon="view-refresh-symbolic", tooltip="Daten jetzt neu laden",
                                       on_click=self.on_refresh)
             header.pack_start(self.refresh_btn)
+            menu = Gio.Menu()
+            menu.append("Info zu Stundenplan-Widget", "win.about")
+            header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
+                                           tooltip_text="Hauptmenü"))
+            about = Gio.SimpleAction.new("about", None)
+            about.connect("activate", lambda *_: self.show_about())
+            self.add_action(about)
             self.pages = {}
             for key, title, icon in (("zugaenge", "Zugänge", "system-users-symbolic"),
                                      ("kinder", "Kinder", "avatar-default-symbolic"),
@@ -358,6 +383,22 @@ if Gtk:
             self.rebuild()
             self.stack.set_visible_child_name(start_page if self.cfg.accounts else "zugaenge")
             self.connect("close-request", lambda *_: self.save_pending() or False)
+
+        # -------------------------------------------------------- Info
+        def show_about(self):
+            info = dict(application_name="Stundenplan-Widget", application_icon="stundenplan-widget",
+                        version=sp.app_version(), developer_name="tgd1975", copyright="© 2026 tgd1975",
+                        license_type=Gtk.License.MIT_X11, website=sp.WEBSITE, issue_url=sp.ISSUES,
+                        comments="Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem "
+                                 "Schreibtisch.\n\nInoffizielles Projekt, nicht mit der Untis GmbH verbunden.",
+                        debug_info=debug_info())
+            if hasattr(Adw, "AboutDialog"):            # libadwaita ≥ 1.5
+                d = Adw.AboutDialog(**info)
+            else:                                       # libadwaita 1.2–1.4
+                d = Adw.AboutWindow(transient_for=self, **info)
+            d.add_link("Anleitung für Linux", sp.WEBSITE + "anleitung/linux/")
+            d.add_link("Quelltext", "https://github.com/tgd1975/stundenplan-widget")
+            d.present(self) if hasattr(Adw, "AboutDialog") else d.present()
 
         # -------------------------------------------------------- Speichern
         def toast(self, text: str):
@@ -525,7 +566,7 @@ if Gtk:
                        button("Ordner öffnen", on_click=lambda: self.open_dir(sp.CONFIG_DIR))))
             g3.add(row("Widget-Dateien (Conky)", str(sp.widgets_dir()).replace(str(Path.home()), "~"),
                        button("Ordner öffnen", on_click=lambda: self.open_dir(sp.widgets_dir()))))
-            return [g1, g2, g3]
+            return [g1, g2, self.build_layout(), g3]
 
         def kid_choices(self, widget: str = ""):
             keys = ["alle"] + [f"{a.id}:{cd.child.id}" for a, cd in self.kids]
@@ -547,9 +588,10 @@ if Gtk:
                           "Abhilfe: bei der Anmeldung (Zahnrad unten rechts) „GNOME unter Xorg“ wählen.",
                           Gtk.Image(icon_name="dialog-information-symbolic")))
                 groups.append(g)
-            groups.append(self.build_layout())
             g = Adw.PreferencesGroup(title="Widgets auf dem Schreibtisch",
-                                     description="Jedes Widget ist ein eigenes Fenster, 24 px Abstand zum nächsten.")
+                                     description="Jedes Widget ist ein eigenes Fenster, 24 px Abstand zum nächsten. "
+                                                 "Reihenfolge mit den Pfeilen oder durch Ziehen am Griff ändern; "
+                                                 "die Anordnung steht unter „Anzeige“.")
             hb = Gtk.Box(spacing=6)
             if self.cfg.widgets:
                 hb.append(button("Alle starten", on_click=self.start_all))
@@ -568,6 +610,7 @@ if Gtk:
                 ex = Adw.ExpanderRow(title=esc(f"{sp.widget_title(w)} – {self.kind_text(w)}"),
                                      subtitle=f"{where} · {f'{w.height} px hoch' if w.height else 'Höhe nach Inhalt'}"
                                               f" · {'läuft' if running else 'aus'}")
+                self.add_order_controls(ex, w)
                 art = WIDGET_ARTEN.index(w.widget) if w.widget in WIDGET_ARTEN else 0
                 inhalt = combo("Inhalt", WIDGET_ARTEN_TEXT, art,
                                lambda i, w=w: self.change_widget(w, widget=WIDGET_ARTEN[i]))
@@ -586,18 +629,6 @@ if Gtk:
                     ex.add_row(combo("Ecke", [sp.POSITIONS[p] for p in pos_keys],
                                      pos_keys.index(w.position) if w.position in pos_keys else 0,
                                      lambda i, w=w: self.change_widget(w, position=pos_keys[i])))
-                else:
-                    i = self.cfg.widgets.index(w)
-                    order = Gtk.Box(spacing=4)
-                    up = button(icon="go-up-symbolic", tooltip="Weiter nach vorn",
-                                on_click=lambda w=w: self.move_widget(w, -1))
-                    down = button(icon="go-down-symbolic", tooltip="Weiter nach hinten",
-                                  on_click=lambda w=w: self.move_widget(w, 1))
-                    up.set_sensitive(i > 0)
-                    down.set_sensitive(i < len(self.cfg.widgets) - 1)
-                    order.append(up)
-                    order.append(down)
-                    ex.add_row(row("Reihenfolge", f"Platz {i + 1} von {len(self.cfg.widgets)}", order))
                 ex.add_row(combo("Höhe", ["so hoch wie der Inhalt", "fest"], 1 if w.height else 0,
                                  lambda i, w=w: self.change_widget(w, height=(w.height or 420) if i else 0)))
                 if w.height:
@@ -614,6 +645,34 @@ if Gtk:
                 g.add(ex)
             groups.append(g)
             return groups
+
+        def add_order_controls(self, ex, w):
+            """Pfeile rauf/runter und ein Griff zum Ziehen; Ablegen auf einem anderen Widget setzt es an dessen Platz."""
+            i, n = self.cfg.widgets.index(w), len(self.cfg.widgets)
+            handle = Gtk.Image(icon_name="list-drag-handle-symbolic", tooltip_text="Ziehen, um die Reihenfolge zu ändern")
+            handle.set_cursor(Gdk.Cursor.new_from_name("grab", None))
+            ex.add_prefix(handle)
+            arrows = Gtk.Box(valign=Gtk.Align.CENTER)
+            for label, tip, delta, ok in (("↑", "Weiter nach vorn", -1, i > 0), ("↓", "Weiter nach hinten", 1, i < n - 1)):
+                b = button(label=label, tooltip=tip, style="flat", on_click=lambda w=w, d=delta: self.move_widget(w, d))
+                b.set_sensitive(ok)
+                arrows.append(b)   # Pfeilzeichen: go-up-symbolic sieht in Yaru aus wie der Pfeil zum Aufklappen
+            ex.add_suffix(arrows) if hasattr(ex, "add_suffix") else ex.add_action(arrows)   # libadwaita < 1.4
+
+            src = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
+            src.connect("prepare", lambda *_: Gdk.ContentProvider.new_for_value(GObject.Value(str, w.name)))
+            src.connect("drag-begin", lambda s, _drag: s.set_icon(Gtk.WidgetPaintable.new(ex), 24, 24))
+            handle.add_controller(src)
+            target = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
+            target.connect("drop", lambda _t, name, *_: self.drop_widget(name, w))
+            ex.add_controller(target)
+
+        def drop_widget(self, name: str, onto) -> bool:
+            src = next((x for x in self.cfg.widgets if x.name == name), None)
+            if src is None or src is onto:
+                return False
+            self.move_widget(src, self.cfg.widgets.index(onto) - self.cfg.widgets.index(src))
+            return True
 
         def add_tab_rows(self, ex, w):
             """Bereiche des Sammel-Widgets: Mehrfachwahl, mindestens einer; alle gewählt wird als leer gespeichert."""
@@ -640,8 +699,8 @@ if Gtk:
 
         def build_layout(self):
             c = self.cfg
-            g = Adw.PreferencesGroup(title="Anordnung", description="Gilt für alle Widgets; Zeile, Spalte und "
-                                     "Block ordnen in der Reihenfolge der Liste unten an.")
+            g = Adw.PreferencesGroup(title="Anordnung der Widgets", description="Gilt für alle Widgets; Zeile, "
+                                     "Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an.")
             keys, sides = list(sp.LAYOUTS), list(sp.SIDES)
             g.add(combo("Anordnung", list(sp.LAYOUTS.values()), keys.index(c.layout) if c.layout in keys else 0,
                         lambda i: self.change_layout(layout=keys[i])))
@@ -666,6 +725,7 @@ if Gtk:
                 return
             sp.set_layout(c, layout or c.layout, side, columns)
             self.redraw_widgets()
+            GLib.idle_add(lambda: self.set_groups("anzeige", self.build_display()) and False)   # Ausrichtung, Spalten
 
         def move_widget(self, w, delta):
             sp.move_widget(self.cfg, w, delta)
@@ -814,8 +874,10 @@ if Gtk:
         Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     # ------------------------------------------------------------------ Bildschirmfoto (Doku, Prüfung hell/dunkel)
-    def save_png(win, path: str):
+    def save_png(win, path: str, whole=False):
         content = win.get_content()
+        if whole:   # mit Dialogen (Info): libadwaita legt sie neben den Inhalt, in sein erstes Kind (AdwDialogHost)
+            content = win.get_first_child() or content
         w, h = content.get_width(), content.get_height()
         snap = Gtk.Snapshot()
         rect = Graphene.Rect().init(0, 0, w, h)
@@ -837,6 +899,7 @@ def main(argv=None) -> int:
     p.add_argument("--dunkel", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--hell", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--aufklappen", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--info", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
     if Gtk is None:
         return open_terminal_setup()
@@ -848,6 +911,7 @@ def main(argv=None) -> int:
             Adw.StyleManager.get_default().set_color_scheme(
                 Adw.ColorScheme.FORCE_DARK if args.dunkel else Adw.ColorScheme.FORCE_LIGHT)
         apply_brand_colors()
+        Gtk.Window.set_default_icon_name("stundenplan-widget")   # X11; unter Wayland gilt das Symbol der .desktop-Datei
         existing = app.get_active_window()
         if existing:
             existing.present()
@@ -858,7 +922,9 @@ def main(argv=None) -> int:
             def shoot():
                 if args.aufklappen:
                     any(_expand_first(g) for g in win.pages[args.seite][1])
-                GLib.timeout_add(1200, lambda: (save_png(win, args.bild), app.quit()) and False)
+                if args.info:
+                    win.show_about()
+                GLib.timeout_add(1200, lambda: (save_png(win, args.bild, args.info), app.quit()) and False)
                 return False
             GLib.timeout_add(700, shoot)
     app.connect("activate", activate)
