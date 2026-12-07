@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-25
+Nächste Kennung: TD-26
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -42,6 +42,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Erledigt
 
+- [x] TD-25 - **M-2 (Widgets und Menüleiste), Mac:** Widget-Fenster auf dem Schreibtisch, Menüleiste und Kontextmenü, nach der neuen Gestaltung; Bildschirmfotos und Startprobe in der CI (Branch `feat/mac-widgets`). [2026-12-07]
 - [x] TD-19 - **Android:** auf „Heft & Marker“ umgestellt – Farben aus `tokens.json` hell/dunkel, Statusfarben je Design, `now` für die laufende Stunde, Pills und Balken nach Guide, saisonale Paletten, adaptives App-Symbol mit Schutzzone und einfarbig; `GestaltungTest` prüft gegen `tokens.json` (PR #22). [2026-12-07]
 - [x] TD-16 - **SI-5 (nur HTTPS), TLS-Version unter Android:** eigene `SSLSocketFactory`, die nur TLS 1.2 und 1.3 zulässt, Zertifikatsprüfung beim System; im Emulator mit Android 8 geprüft (Branch `fix/android-tls`). [2026-12-07]
 - [x] TD-23 - **M-1 (Gerüst und Speicher), Mac:** `mac/` mit Speicher, Schlüsselbund, HTTPS-Prüfung und Abruf ohne Oberfläche; CI-Job „Mac“ auf `macos-15` (Branch `feat/mac-geruest`). [2026-12-07]
