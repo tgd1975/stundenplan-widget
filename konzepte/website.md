@@ -231,14 +231,15 @@ Unterschiede gibt es bei zwei Fragen, und nur die zeigt die Seite je Plattform:
 
 | Plattform | Automatisch | Auf einem Gerät |
 | --- | --- | --- |
-| Android | Emulator mit Android 8, 11 und 15 | Mit echtem Zugang nach der Umstellung auf TLS 1.2 noch offen (TD-24). Welche Geräte davor liefen, ist nicht festgehalten. |
-| iPhone | Bau und Bildschirmfotos im Simulator; der Datenkern mit `swift test` | Noch nie (TD-7). |
-| Windows | Bau und Tests auf `windows-latest`, also Windows Server, nicht Windows 10 oder 11 | nicht festgehalten |
-| Linux | Tests mit Python 3.10 und 3.13 unter Ubuntu; die Anzeige in Conky prüft kein Test | nicht festgehalten |
+| Android | Emulator mit Android 8, 11 und 15 | noch nicht (TD-24) |
+| iPhone | Bau und Bildschirmfotos im Simulator; der Datenkern mit `swift test` | noch nicht (TD-7) |
+| Windows | Bau und Tests auf `windows-latest`, also Windows Server, nicht Windows 10 oder 11 | noch nicht |
+| Linux | Tests mit Python 3.10 und 3.13 unter Ubuntu; die Anzeige in Conky prüft kein Test | noch nicht |
 | Mac | `swift test` unter macOS 15; noch in Arbeit | – |
 
-Die Spalte „Auf einem Gerät“ kann nur der Besitzer füllen. Lücken stehen auf der Seite als
-„noch nicht auf einem Gerät geprüft“, nicht als Häkchen.
+Stand 2026-12-07, Auskunft des Besitzers: Version 2 lief noch auf keinem echten Gerät. Die Seite
+startet deshalb auf jeder Plattform mit „noch nicht auf einem Gerät geprüft“, nicht mit Häkchen.
+Die erste Zeile kommt mit dem ersten gemeldeten Test.
 
 ## Was ist neu
 
