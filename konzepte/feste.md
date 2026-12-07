@@ -1,0 +1,76 @@
+# Feste im stundenplan-widget – allgemeine Regeln
+
+Stand: 7. Dezember 2026
+
+## Worum es geht
+
+Das Design „Jahreszeiten & Feste“ passt Farben und ein kleines Bild oben rechts im Widget an
+Jahreszeit, Feste und besondere Tage an. Dieses Konzept hält die Regeln fest, die für alle Feste
+gleich gelten. Was ein einzelnes Fest zeigt – Zeitraum, Bilder, Farben, Termine –, steht in seinem
+eigenen Konzept: [Weihnachten](weihnachten.md), [Chanukka](chanukka.md),
+[Ramadan und Zuckerfest](ramadan-zuckerfest.md). Weicht ein Fest-Konzept von diesen Regeln ab, gelten
+die Regeln hier.
+
+## Die Regeln
+
+1. **Freiwillig.** Das Design ist ausgeschaltet, bis eine Familie es einschaltet. Dazu wählt sie
+   höchstens ein Fest; voreingestellt ist keines.
+2. **Kein Text – nur Farben und Bilder.** Kein Gruß, kein Name des Fests, keine Zahl, kein Vers. Was
+   ein Tag bedeutet, zeigt das Bild: die Kerzen am Adventkranz, die Lichter am Leuchter.
+3. **Viele Bilder sind erwünscht.** Ein Fest darf viele verschiedene Bilder haben, auch jeden Tag ein
+   anderes. Das macht Kindern Freude und ersetzt den Text.
+4. **Brauchtum ja, Glaubenszeichen nein.** Bilder zeigen, was Familien zu Hause tun und schmücken.
+   Zeichen des Glaubens, heilige Orte und heilige Texte dienen nicht als Schmuck.
+5. **Nichts, was Ort oder Gemeinde braucht.** Keine Gebets-, Fasten- oder Zündzeiten und keine
+   Erinnerungen. Das Widget schreibt nichts vor.
+6. **Feste Reihenfolge.** Geburtstag vor Silvester und Neujahr, vor dem gewählten Fest, vor der
+   Jahreszeit. An einem Tag gilt genau ein Design.
+7. **Lesbar bleiben.** Ein Design ändert nur den Hintergrund und die Akzentfarbe. Die Schriftfarben
+   bleiben; jeder Akzent hat im hellen und im dunklen Design mindestens 4,5:1 Kontrast zu seinem
+   Hintergrund.
+8. **Tageswechsel um Mitternacht.** Ein Bild gilt von 0 bis 24 Uhr. Ausnahme ist Chanukka: Das
+   nächste Licht kommt um 16 Uhr dazu, weil am Abend gezündet wird.
+9. **Termine werden berechnet.** Wo Gemeinden abweichen (Ramadan und Zuckerfest), lässt sich der
+   Termin um bis zu zwei Tage verschieben.
+10. **Überall gleich.** Linux, Windows, Android, iPhone und Mac folgen denselben Regeln; die Referenz
+    ist `linux/feste.py`.
+
+## Was gilt wann
+
+| Rang | Was | Wann | Für wen | Bild |
+| --- | --- | --- | --- | --- |
+| 1 | Geburtstag | am Geburtstag des angezeigten Kindes (29. Februar: in anderen Jahren am 28.) | alle, die einen Geburtstag eingetragen haben | Ballons |
+| 2 | Silvester und Neujahr | 31. Dezember bis 2. Januar | alle | Feuerwerk |
+| 3 | das gewählte Fest | siehe Konzept des Fests | wer es gewählt hat | je nach Fest und Tag |
+| 4 | Jahreszeit | sonst | alle | Schneeflocke, Blume, Sonne, Laub |
+
+Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen für die Feste:
+
+- **Weihnachten:** Vom 31. Dezember bis 2. Januar steht das Feuerwerk statt des Tannenbaums.
+  Krippe (24. Dezember), Engel (26. Dezember) und Stern (6. Januar) sind davon nicht berührt.
+- **Chanukka:** Selten fällt das Ende auf den Jahreswechsel. Am 31. Dezember 2027 und 1. Januar 2028
+  sowie vom 31. Dezember 2035 bis 2. Januar 2036 steht das Feuerwerk statt des Leuchters mit den
+  letzten Lichtern.
+- **Ramadan:** An den Jahreswechseln 2030/31, 2031/32 und 2032/33 steht vom 31. Dezember bis
+  2. Januar das Feuerwerk statt Mondsichel und Laterne.
+
+## Symbole
+
+| Fest | Bilder heute | Möglich, noch nicht gezeichnet | Bleibt draußen |
+| --- | --- | --- | --- |
+| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen am Adventsonntag, Nikolausstiefel, im Advent täglich wechselnd Tanne, Schneemann, Geschenk, Glocke, Kerze, Lebkuchenmann, Zuckerstange, Christbaumkugel, Schlitten, Stechpalme, Fäustlinge; Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
+| Chanukka | Chanukkia mit ein bis acht Lichtern | – | Davidstern, Segenssprüche; Dreidel und Speisen bewusst nicht, damit der Leuchter zählt |
+| Ramadan und Zuckerfest | Mondsichel mit Stern und Laterne; festliche Mondsichel | – | Moschee, Kaaba, arabische Schrift, Koranverse |
+
+Der Davidstern bleibt aus demselben Grund draußen wie das Kreuz: Beide sind Zeichen eines
+Bekenntnisses, kein Festschmuck.
+
+## Nicht enthalten
+
+Ostern, das Opferfest (Eid al-Adha, Kurban Bayramı) und das orthodoxe Weihnachten am 7. Januar sind
+bisher nicht vorgesehen.
+
+## Offen
+
+- Mit dem Gruß entfällt die Angabe des Alters am Geburtstag. Das Geburtsjahr lässt sich weiter
+  eintragen, wird aber nicht mehr angezeigt.

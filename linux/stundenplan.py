@@ -406,8 +406,6 @@ class Out:
         self.add(f"{self.b(14)}${{color}}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
         if sub:
             self.add(f"{self.r(9)}${{color1}}{self.esc(sub)}${{font}}${{color}}")
-        if self.theme.greeting:
-            self.add(f"{self.b(9)}{self.accent}{self.esc(self.theme.greeting)}${{font}}${{color}}")
         hr_col = self.accent if self.theme.key != "standard" else "${color1}"
         self.add(f"${{voffset -4}}{hr_col}${{hr 1}}${{color}}${{voffset 2}}")
 
@@ -773,7 +771,7 @@ def setup_design(cfg: Config):
             cfg.islamicOffset = max(-2, min(2, int(v.replace("−", "-"))))
         except ValueError:
             pass
-    print("\nGeburtstage als TT.MM. oder TT.MM.JJJJ (mit Jahr erscheint auch das Alter), „keiner“ löscht:")
+    print("\nGeburtstage als TT.MM. oder TT.MM.JJJJ, „keiner“ löscht:")
     for a in cfg.accounts:
         for cd in load_state(a).children:
             key = f"{a.id}:{cd.child.id}"

@@ -42,6 +42,8 @@ class TabelleTest(unittest.TestCase):
     def test_mac(self):
         self.pruefen({"mac/Package.swift": ["mac"], "mac/Tests/StundenplanMacTests/StoreTests.swift": ["mac"],
                       "mac/Sources/StundenplanMac/Core": ["mac"], "mac/README.md": ["mac"]})
+        # build.sh nimmt das App-Symbol der iPhone-App
+        self.pruefen({"ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png": ["ios", "mac"]})
 
     def test_docs(self):
         self.pruefen({"docs/anleitung/linux.md": ["docs"], "docs/requirements.txt": ["docs"],

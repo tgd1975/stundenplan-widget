@@ -10,7 +10,7 @@ Kurzfassung:
   `stundenplan.py diagnose`.
 - **Code:** Die Regeln gelten für alle Plattformen gleich – Referenz ist `linux/untis.py`
   bzw. `linux/feste.py`, beschrieben in [docs/DESIGN.md](docs/DESIGN.md). Keine Laufzeit-
-  Abhängigkeiten (Windows: C# 5 + .NET Framework, Android: nur Framework-APIs, iPhone: nur
+  Abhängigkeiten (Windows: C# 5 + .NET Framework, Android: nur Framework-APIs, iPhone und Mac: nur
   Apple-Frameworks, Linux: nur Standardbibliothek).
 - **Branches und Commits:** Arbeit auf einem Branch, Pull Request auf `main` (direktes Pushen ist
   gesperrt). Commits im Format `typ(bereich): Text`, z. B. `fix(android): …` oder

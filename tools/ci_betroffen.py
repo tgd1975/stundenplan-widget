@@ -28,7 +28,8 @@ TABELLE = {
     # Die Kern-Tests lesen die Testdaten von Android mit.
     "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py"],
     # Der Mac übersetzt die Quelltexte des Datenkerns mit.
-    "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE"],
+    "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
+            "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"],   # App-Symbol
     "docs": ["docs/", "mkdocs.yml", "tools/test_website.py"],
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py"]

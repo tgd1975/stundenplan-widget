@@ -77,7 +77,7 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 
 - **Bildschirmfotos echter Widgets,** nie nachgebaut, mit den fiktiven Daten aus
   `tools/mock_untis.py` (SI-7): Android mit `tools/android_bilder.sh`, iPhone aus dem CI-Artefakt
-  `ios-bildschirmfotos`, Windows und Linux von Hand. Hell und dunkel, wo beides vorkommt.
+  `ios-bildschirmfotos`, Mac aus `mac-bildschirmfotos`, Windows und Linux von Hand. Hell und dunkel, wo beides vorkommt.
 - **PNG in `docs/assets/bilder/`,** in doppelter Auflösung, so klein wie möglich (verlustfrei
   komprimiert). Der Alternativtext sagt, was zu sehen ist.
 - **Grafiken als SVG** in den Farben von `tokens.json`; Logo und Bildmarke nur aus

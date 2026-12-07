@@ -168,6 +168,31 @@ Simulator mit Startargumenten öffnen: `-preview medium|large`, `-preview-kinds 
 
 Das App-Symbol erzeugt `uv run tools/make_ios_icon.py` (gleiches Motiv wie unter Android).
 
+## Mac
+
+Auf einem Mac mit macOS 13 oder neuer, nur mit den Command Line Tools (`xcode-select --install`):
+
+```bash
+mac/build.sh && open mac/dist/StundenplanWidget.app
+```
+
+`mac/build.sh --paket` baut für Apple Silicon und Intel und packt das ZIP wie im Release. Tests
+(mit Xcode, wegen XCTest; Mock-Server läuft):
+
+```bash
+cd mac && STUNDENPLAN_MOCK=http://127.0.0.1:8765 swift test
+```
+
+Ohne Mac laufen die Teile ohne Schlüsselbund und Oberfläche unter Linux mit dem Docker-Image:
+
+```bash
+docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo" -w /repo/mac swift:6.1 swift test --scratch-path /tmp/build
+```
+
+Alles Weitere baut und prüft die CI (`macos-15`) und legt Bildschirmfotos hell und dunkel als
+Artefakt `mac-bildschirmfotos` ab. Aufbau und Startargumente:
+[mac/README.md](https://github.com/tgd1975/stundenplan-widget/blob/main/mac/README.md).
+
 ## Dokumentation
 
 ```bash

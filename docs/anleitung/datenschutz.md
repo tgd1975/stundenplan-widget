@@ -7,6 +7,8 @@
   `http://` lehnen die Widgets ab.
 - **Zugangsdaten bleiben auf dem Gerät.**
     - Windows: Passwort mit Windows-DPAPI verschlüsselt (nur mit deinem Windows-Konto lesbar)
+    - Mac: Passwort nur im Anmelde-Schlüsselbund (keine iCloud-Synchronisation); Einstellungen und
+      Zwischenspeicher kann nur dein Benutzer lesen
     - Android: Passwort mit einem Schlüssel aus dem Android-Keystore verschlüsselt; Sicherung der
       App-Daten ist ausgeschaltet
     - iPhone: Passwort im Schlüsselbund des Geräts (nur dieses Gerät, keine iCloud-Synchronisation);

@@ -42,6 +42,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
     private var timer: Timer?
     private let network = NWPathMonitor()
     private var offline = false
+    private let autostart = Autostart()
+    private lazy var settings: SettingsWindow = {
+        let model = SettingsModel(store: store, autostart: autostart, demo: demo)
+        model.changed = { [weak self] in self?.redraw(force: true) }
+        model.refresh = { [weak self] in self?.refresh(force: true) }
+        model.accountSaved = { [weak self] id in
+            self?.refresher.reset(id)
+            self?.redraw()
+            self?.refresh(force: false)
+        }
+        return SettingsWindow(model: model)
+    }()
 
     init(store: Store, demo: Bool) {
         self.store = store
@@ -62,6 +74,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         menu.delegate = self
         item.menu = menu
         status = item
+        installMainMenu()
+        if !demo {
+            do { try autostart.updatePath() } catch { store.errors.log(error) }
+        }
 
         if board.config.widgets.isEmpty { board.add(.timetable) }
         for def in board.config.widgets { open(def) }
@@ -70,7 +86,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         RunLoop.main.add(t, forMode: .common)
         timer = t
         observe()
-        refresh(force: false)
+        // erster Start: Einstellungsfenster mit dem ersten Zugang
+        if board.config.isComplete { refresh(force: false) }
+        else { settings.show(addAccount: board.config.accounts.isEmpty) }
     }
 
     private func observe() {
@@ -120,7 +138,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         if demo { return }
         let refresher = self.refresher
         DispatchQueue.global(qos: .utility).async { [weak self] in
-            refresher.run(force: force) { DispatchQueue.main.async { self?.redraw() } }
+            refresher.run(force: force) {
+                DispatchQueue.main.async {
+                    self?.redraw()
+                    self?.settings.model.reload()
+                }
+            }
         }
     }
 
@@ -192,7 +215,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         case .tab(let section): board.setSection(id, section)
         case .empty:
             if windows[id]?.screen?.action == .refresh { refresh(force: true) }
-        case .error, .header: break
+            else { settings.show(addAccount: board.config.accounts.isEmpty) }
+        case .error: settings.show()
+        case .header: break
         }
         redraw()
     }
@@ -264,11 +289,19 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
             submenu("Widget hinzufügen", WidgetKind.allCases.map { kind in
                 ActionItem(kind == .combined ? "Sammelwidget" : kind.title) { [weak self] in self?.addWidget(kind) }
             }),
+            ActionItem("Zugänge & Einstellungen …") { [weak self] in self?.settings.show() },
             ActionItem("Jetzt aktualisieren") { [weak self] in self?.refresh(force: true) },
         ]
         if let def = widget, board.webUrl(board.currentAccount(def)) != nil {
             items.append(ActionItem("WebUntis im Browser öffnen") { [weak self] in
                 self?.openWeb(self?.board.currentAccount(def))
+            })
+        }
+        if !demo {
+            let on = autostart.isEnabled
+            items.append(ActionItem("Beim Anmelden starten", checked: on) { [weak self] in
+                self?.settings.model.setStartsAtLogin(!on)
+                if let problem = self?.settings.model.problem, !problem.isEmpty { self?.settings.show() }
             })
         }
         items.append(.separator())

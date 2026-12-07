@@ -22,7 +22,6 @@ data class Palette(val bg: String, val accent: String) {
 data class ThemeState(
     val key: String,              // Schlüssel aus Feste.PALETTES
     val ornament: String = "",    // Bildname ohne Endung (assets/decor/<ornament>.png), "" = keins
-    val greeting: String = "",    // Zeile unter dem Kopf, "" = keine
     val candles: Int = 0,         // Chanukka: Zahl der Lichter (1–8)
 ) {
     val isStandard: Boolean get() = key == "standard"
@@ -48,9 +47,14 @@ object Feste {
     fun festivalFromList(old: List<String>): String =
         old.map { if (it.trim() == "zuckerfest") "ramadan" else it.trim() }.firstOrNull { it in FESTIVALS }.orEmpty()
 
+    /** Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py). */
+    val ADVENT_MOTIVE = listOf("tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
+        "stechpalme", "faeustlinge")
+
     /** Alle Schmuckbilder (assets/decor/<name>.png bzw. res/drawable-nodpi/<name>.png). */
-    val ORNAMENTS = listOf("winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag") +
-        (1..8).map { "chanukka$it" }
+    val ORNAMENTS = listOf("winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr") +
+        (1..8).map { "chanukka$it" } + (1..4).map { "advent$it" } +
+        listOf("krippe", "engel", "stern", "stiefel") + ADVENT_MOTIVE
 
     /** Farben je Design: (dunkel, hell). */
     val PALETTES: Map<String, Pair<Palette, Palette>> = linkedMapOf(
@@ -64,6 +68,7 @@ object Feste {
         "ramadan" to (Palette("1A1D33", "E9C46A") to Palette("F7F4EC", "866A1E")),
         "zuckerfest" to (Palette("211D36", "F2C94C") to Palette("FAF6FF", "7B3FB8")),
         "geburtstag" to (Palette("2A1E2D", "FF8FAB") to Palette("FFF4F7", "C2185B")),
+        "neujahr" to (Palette("14202E", "7FE0D2") to Palette("F1F8F9", "0F766E")),
     )
 
     /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
@@ -174,31 +179,30 @@ object Feste {
 
     // ------------------------------------------------------------------ Aktives Design
 
-    /** Aktives Design: Geburtstag > gewähltes Fest > Jahreszeit. */
+    /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text. */
     fun themeFor(now: LocalDateTime, settings: ThemeSettings, birthdays: List<Pair<String, String>> = emptyList()): ThemeState {
         if (settings.theme != "saisonal") return ThemeState("standard")
         val d = now.toLocalDate()
         val fest = settings.festival
 
-        val kids = birthdayToday(birthdays, d)
-        if (kids.isNotEmpty()) {
-            val names = kids.joinToString(" und ") { Rules.firstName(it.first) }
-            val age = if (kids.size == 1) kids[0].second else 0
-            val text = if (age > 0) "Alles Gute zum $age. Geburtstag, $names!" else "Alles Gute zum Geburtstag, $names!"
-            return ThemeState("geburtstag", "geburtstag", text)
-        }
+        if (birthdayToday(birthdays, d).isNotEmpty()) return ThemeState("geburtstag", "geburtstag")
+
+        if ((d.monthValue == 12 && d.dayOfMonth == 31) || (d.monthValue == 1 && d.dayOfMonth <= 2))
+            return ThemeState("neujahr", "neujahr")   // Silvester und Neujahr: unabhängig vom Fest
 
         if (fest == "weihnachten") {
-            if (d.monthValue == 12 && d.dayOfMonth in 24..26)
-                return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
-            val firstAdvent = adventSunday(d.year, 1)
-            if (!d.isBefore(firstAdvent)) {   // auch ein 1. Advent im November
-                val n = (1..4).filter { !d.isBefore(adventSunday(d.year, it)) }.max()
-                return ThemeState("weihnachten", "weihnachten",
-                    if (d.isBefore(LocalDate.of(d.year, 12, 24))) "$n. Advent" else "Schöne Feiertage")
+            val ersterAdvent = adventSunday(d.year, 1)
+            if (!d.isBefore(ersterAdvent) && d.isBefore(LocalDate.of(d.year, 12, 24))) {   // auch ein 1. Advent im November
+                val n = (1..4).firstOrNull { d == adventSunday(d.year, it) }
+                if (n != null) return ThemeState("weihnachten", "advent$n")   // Adventkranz nur am Adventsonntag
+                if (d.monthValue == 12 && d.dayOfMonth == 6) return ThemeState("weihnachten", "stiefel")   // Nikolaus
+                val tage = ChronoUnit.DAYS.between(ersterAdvent, d).toInt()
+                return ThemeState("weihnachten", ADVENT_MOTIVE[tage % ADVENT_MOTIVE.size])   // sonst jeden Tag ein anderes Bild
             }
-            if (d.monthValue == 1 && d.dayOfMonth <= 6)
-                return ThemeState("weihnachten", "weihnachten", if (d.dayOfMonth <= 2) "Frohes neues Jahr!" else "")
+            if ((d.monthValue == 12 && d.dayOfMonth >= 24) || (d.monthValue == 1 && d.dayOfMonth <= 6))
+                return ThemeState("weihnachten", when (d.monthValue to d.dayOfMonth) {   // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                    12 to 24 -> "krippe"; 12 to 26 -> "engel"; 1 to 6 -> "stern"; else -> "weihnachten"
+                })
         }
 
         if (fest == "chanukka") {
@@ -208,7 +212,7 @@ object Feste {
                 val lit = ChronoUnit.DAYS.between(eve, d) + (if (now.hour >= 16) 1 else 0)
                 if (!d.isBefore(eve) && !d.isAfter(first.plusDays(7)) && lit >= 1) {
                     val n = minOf(8L, lit).toInt()
-                    return ThemeState("chanukka", "chanukka$n", "Chag Chanukka sameach – $n. Licht", n)
+                    return ThemeState("chanukka", "chanukka$n", n)
                 }
             }
         }
@@ -218,10 +222,10 @@ object Feste {
             for (y in intArrayOf(d.year, d.year - 1))
                 for (first in eidAlFitrDays(y, off))
                     if (!d.isBefore(first) && !d.isAfter(first.plusDays(2)))
-                        return ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!")
+                        return ThemeState("zuckerfest", "zuckerfest")
             for (y in intArrayOf(d.year, d.year - 1))
                 for ((start, end) in ramadanRanges(y, off))
-                    if (!d.isBefore(start) && !d.isAfter(end)) return ThemeState("ramadan", "ramadan", "Ramadan Mubarak")
+                    if (!d.isBefore(start) && !d.isAfter(end)) return ThemeState("ramadan", "ramadan")
         }
 
         val s = season(d)
