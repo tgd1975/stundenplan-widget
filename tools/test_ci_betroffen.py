@@ -1,0 +1,147 @@
+"""Tests für tools/ci_betroffen.py.  Start: python3 -m unittest -v tools/test_ci_betroffen.py"""
+import os
+import re
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from io import StringIO
+from pathlib import Path
+from unittest import mock
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL / "tools"))
+import ci_betroffen  # noqa: E402
+
+ALLE = ["linux", "windows", "android", "ios", "docs"]
+
+
+class TabelleTest(unittest.TestCase):
+    def pruefen(self, faelle: dict):
+        for datei, erwartet in faelle.items():
+            with self.subTest(datei=datei):
+                self.assertEqual(ci_betroffen.bereiche_fuer(datei), erwartet)
+
+    def test_linux(self):
+        self.pruefen({"linux/untis.py": ["linux"], "linux/test_stundenplan.py": ["linux"],
+                      "linux/README.md": ["linux"]})
+
+    def test_windows(self):
+        self.pruefen({"windows/src/App.cs": ["windows"], "windows/tests/Test.cs": ["windows"]})
+
+    def test_android(self):
+        self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"]})
+
+    def test_ios(self):
+        self.pruefen({"ios/App/App.swift": ["ios"]})
+
+    def test_docs(self):
+        self.pruefen({"docs/anleitung/linux.md": ["docs"], "docs/requirements.txt": ["docs"],
+                      "mkdocs.yml": ["docs"]})
+
+    def test_gemeinsame_dateien(self):
+        self.pruefen({"assets/decor/winter.png": ["linux", "windows"], "LICENSE": ["linux", "windows"],
+                      "tools/mock_untis.py": ["linux", "windows", "android", "ios"]})
+
+    def test_alle(self):
+        self.pruefen({".github/workflows/ci.yml": ALLE, ".github/workflows/neu.yml": ALLE,
+                      "tools/ci_betroffen.py": ALLE})
+
+    def test_keiner(self):
+        self.pruefen({d: [] for d in (
+            "README.md", "TODO.md", "CLAUDE.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/fehler.yml",
+            ".gitignore", "tools/versionen.py", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
+            "tools/make_decor.py")})
+
+    def test_unbekannte_datei_betrifft_alle(self):
+        self.pruefen({d: ALLE for d in ("neu/datei.txt", "tools/neu.py", "assets/logo.png", "setup.cfg",
+                                         "LICENSE.txt", "irgendwo/README.md", ".github/dependabot.yml")})
+
+
+class VergleichTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.alt = os.getcwd()
+        os.chdir(self.tmp.name)
+        self.git("init", "-q", "-b", "main")
+        for k, v in (("user.email", "test@example.invalid"), ("user.name", "Test"), ("commit.gpgsign", "false")):
+            self.git("config", k, v)
+        self.commit("android/a.kt", "README.md")
+
+    def tearDown(self):
+        os.chdir(self.alt)
+        self.tmp.cleanup()
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout.strip()
+
+    def commit(self, *dateien):
+        for d in dateien:
+            p = Path(d)
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(p.read_text() + "x" if p.exists() else f"Inhalt von {d}\n")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", "ci: Stand")
+        return self.git("rev-parse", "HEAD")
+
+    def ja(self, basis, kopf):
+        return [b for b, grund in ci_betroffen.betroffen(basis, kopf).items() if grund]
+
+    def test_ganzer_pr_zaehlt_und_main_nicht(self):
+        self.git("switch", "-q", "-c", "pr")
+        self.commit("windows/a.cs")
+        kopf = self.commit("docs/a.md")           # letzter Push: nur Doku
+        self.git("switch", "-q", "main")
+        basis = self.commit("linux/neu.py")       # main ist inzwischen weiter
+        self.assertEqual(self.ja(basis, kopf), ["windows", "docs"])
+
+    def test_verschieben_zaehlt_alten_ort(self):
+        basis = self.git("rev-parse", "HEAD")
+        Path("docs").mkdir()
+        self.git("mv", "android/a.kt", "docs/a.kt")
+        self.assertEqual(self.ja(basis, self.commit()), ["android", "docs"])
+
+    def test_umlaute_im_dateinamen(self):
+        basis = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.ja(basis, self.commit("docs/Übersicht.md")), ["docs"])
+
+    def test_nur_doku_dateien_im_wurzelverzeichnis(self):
+        basis = self.git("rev-parse", "HEAD")
+        self.assertEqual(self.ja(basis, self.commit("README.md")), [])
+
+    def test_kein_pull_request(self):
+        for basis, kopf in ((None, None), ("", ""), ("HEAD", "")):
+            with self.subTest(basis=basis, kopf=kopf):
+                self.assertEqual(self.ja(basis, kopf), ALLE)
+
+    def test_fehler_beim_vergleich(self):
+        fehler = StringIO()
+        with redirect_stderr(fehler):
+            self.assertEqual(self.ja("0" * 40, "HEAD"), ALLE)
+        self.assertIn("Vergleich fehlgeschlagen", fehler.getvalue())
+
+    def test_github_ausgaben(self):
+        basis = self.git("rev-parse", "HEAD")
+        kopf = self.commit("docs/a.md", "docs/b.md")
+        umgebung = {"GITHUB_OUTPUT": "aus.txt", "GITHUB_STEP_SUMMARY": "summe.md"}
+        with mock.patch.dict(os.environ, umgebung), redirect_stdout(StringIO()):
+            self.assertEqual(ci_betroffen.main(["--basis", basis, "--kopf", kopf, "--github"]), 0)
+        self.assertEqual(Path("aus.txt").read_text().splitlines(),
+                         ["linux=false", "windows=false", "android=false", "ios=false", "docs=true"])
+        summe = Path("summe.md").read_text()
+        self.assertIn("| docs | ja | `docs/a.md` und 1 weitere |", summe)
+        self.assertIn("| linux | nein | – |", summe)
+
+
+class WorkflowTest(unittest.TestCase):
+    def test_job_ci_wartet_auf_alle_jobs(self):
+        # Pflichtprüfung ist nur „CI“: Ein Job, der in ihren needs fehlt, dürfte rot sein.
+        text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        jobs = re.findall(r"^  ([a-z_-]+):$", text.split("\njobs:\n")[1], re.M)
+        needs = re.search(r"name: CI\n    needs: \[([^\]]+)\]", text)[1]
+        self.assertEqual(sorted(needs.split(", ")), sorted(j for j in jobs if j != "ergebnis"))
+
+
+if __name__ == "__main__":
+    unittest.main()
