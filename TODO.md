@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-23
+Nächste Kennung: TD-25
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -17,16 +17,11 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
+- [ ] TD-24 - **Android-App nach dem Update mit echtem Zugang prüfen:** neueste APK vom Release
+  installieren, Zugang testen, Stundenplan muss laden – die App verlangt jetzt TLS 1.2; mit einem
+  Konto auf einem echten Gerät ist das noch nicht geprüft (nur Schulsuche und Anmeldeseite im
+  Emulator mit Android 8). *(Sicherheit)*
 
-
-## Sicherheit
-
-Abweichungen von `docs/entwicklung/sicherheit.md`, gefunden am 2026-12-07.
-
-- [ ] TD-16 - **SI-5 (nur HTTPS), TLS-Version unter Android:** Android 8–14 handelt auch TLS 1.0/1.1
-  aus, wenn ein Server nichts Neueres anbietet; auf TLS ≥ 1.2 beschränken (eigene
-  `SSLSocketFactory` ohne eigenen `TrustManager`) und gegen einen echten Server auf Android 8
-  prüfen. *(Sicherheit)*
 
 ## Gestaltung
 
@@ -50,6 +45,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Erledigt
 
+- [x] TD-16 - **SI-5 (nur HTTPS), TLS-Version unter Android:** eigene `SSLSocketFactory`, die nur TLS 1.2 und 1.3 zulässt, Zertifikatsprüfung beim System; im Emulator mit Android 8 geprüft (Branch `fix/android-tls`). [2026-12-07]
 - [x] TD-17 - **Neue Gestaltung freigeben:** freigegeben; die Plattformen stellen nach `docs/gestaltung/README.md` um (TD-18 bis TD-22). [2026-12-07]
 - [x] TD-15 - **SI-5 (nur HTTPS), TLS-Version unter Windows:** fest TLS 1.2 statt Systemstandard (eceb237). [2026-12-07]
 - [x] TD-14 - **SI-5 (nur HTTPS), Schulsuche:** `STUNDENPLAN_WIDGET_SEARCH_URL` konnte die Suche unter Linux und Windows auf eine beliebige Adresse umleiten; entfernt (cdf6a0f, eceb237). [2026-12-07]
