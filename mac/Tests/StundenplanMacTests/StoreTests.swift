@@ -100,6 +100,7 @@ final class StoreTests: StoreTestCase {
             var w = WidgetDef(id: "w1", kind: .combined, width: 9999)
             w.kid = "a1:1234"
             w.section = "exams"
+            w.tabs = ["exams", "quatsch", "classreg"]
             w.x = -120.5
             w.y = 300
             w.topMost = true
@@ -114,6 +115,7 @@ final class StoreTests: StoreTestCase {
         XCTAssertEqual(cfg.widgets[0].widgetKind, .combined)
         XCTAssertEqual(cfg.widgets[0].kid, "a1:1234")
         XCTAssertEqual(cfg.widgets[0].section, "exams")
+        XCTAssertEqual(cfg.widgets[0].tabs, ["exams", "classreg"])
         XCTAssertEqual(cfg.widgets[0].x, -120.5)
         XCTAssertEqual(cfg.widgets[0].y, 300)
         XCTAssertTrue(cfg.widgets[0].topMost)
@@ -129,6 +131,7 @@ final class StoreTests: StoreTestCase {
         let cfg = store.loadConfig()
         XCTAssertEqual(cfg.widgets.first?.kind, "timetable")
         XCTAssertEqual(cfg.widgets.first?.section, "timetable")
+        XCTAssertEqual(cfg.widgets.first?.tabs, [])               // ältere Einstellungen ohne tabs: alle Reiter
         XCTAssertEqual([cfg.refreshMinutes, cfg.opacity, cfg.defaultWidth], [30, 40, 300])
         XCTAssertEqual(cfg.appearance, "auto")
     }

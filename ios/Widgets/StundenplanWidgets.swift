@@ -2,7 +2,8 @@ import SwiftUI
 import WidgetKit
 
 /*
- * Die sechs Widgets (wie auf Android): Stundenplan, Hausübungen, Tests, Klassenbuch, Sammel, Übersicht.
+ * Die acht Widgets (wie auf Android): Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten,
+ * Mitteilungen, Sammel, Übersicht.
  *
  * Aktualisierung: Jede Timeline lädt zuerst fällige Zugänge (Einstellung „Aktualisieren alle …“),
  * dann liegen Einträge zu jedem Stundenbeginn/-ende, um Mitternacht und (Chanukka) um 16 Uhr bereit –
@@ -16,8 +17,13 @@ struct Entry: TimelineEntry {
     let stateKey: String
 }
 
-/** Schlüssel für den Widget-Zustand (Kind-Position, Reiter). */
-func stateKey(_ kind: WidgetKind, _ kidId: String, _ section: String) -> String { "\(kind.key)|\(kidId)|\(section)" }
+/**
+ * Schlüssel für den Widget-Zustand (Kind-Position, aktiver Reiter). Alle Reiter → "timetable" wie früher der
+ * Startreiter, damit bestehende Widgets ihren Zustand behalten; sonst die gewählten Reiter.
+ */
+func stateKey(_ kind: WidgetKind, _ kidId: String, _ tabs: [String]) -> String {
+    "\(kind.key)|\(kidId)|" + (tabs.isEmpty ? "timetable" : tabs.joined(separator: ","))
+}
 
 struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     let kind: WidgetKind
@@ -27,7 +33,7 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     func snapshot(for configuration: Intent, in context: Context) async -> Entry {
         let cfg = Store.loadConfig()
         if context.isPreview && !cfg.isComplete {
-            return demo(WidgetSpec(kid: WidgetSpec.all, section: configuration.startSection), key: "demo")
+            return demo(WidgetSpec(kid: WidgetSpec.all, tabs: configuration.tabKeys), key: "demo")
         }
         return entries(configuration, cfg, from: Date())[0]
     }
@@ -52,9 +58,10 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
 
     /** Einträge ab jetzt bis morgen: zu jedem Stundenwechsel, um Mitternacht und um 16 Uhr (Chanukka). */
     private func entries(_ c: Intent, _ cfg: Config, from now: Date) -> [Entry] {
-        let key = stateKey(kind, c.kidId, c.startSection)
+        let key = stateKey(kind, c.kidId, c.tabKeys)
         let st = Store.widgetState(key)
-        let spec = WidgetSpec(kid: c.kidId, index: st.index, section: st.section ?? c.startSection)
+        // ohne gespeicherten Reiter: der erste gezeigte (Present.section)
+        let spec = WidgetSpec(kid: c.kidId, index: st.index, section: st.section ?? "", tabs: c.tabKeys)
         let accounts = Store.views(cfg)
         let lessons = accounts.flatMap { $0.data.children.flatMap { $0.lessons } }
         let loading = Store.isLoading
@@ -130,8 +137,31 @@ struct ClassregWidget: Widget {
         AppIntentConfiguration(kind: "classreg", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .classreg)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Klassenbuch")
-        .description("Abwesenheiten, Verspätungen und Einträge der letzten 30 Tage.")
+        .configurationDisplayName("Klassenbucheinträge")
+        .description("Klassenbucheinträge der letzten 30 Tage.")
+        .supportedFamilies(families)
+    }
+}
+
+struct AbsencesWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "absences", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .absences)) {
+            EntryView(entry: $0)
+        }
+        .configurationDisplayName("Abwesenheiten")
+        .description("Abwesenheiten und Verspätungen der letzten 30 Tage.")
+        .supportedFamilies(families)
+    }
+}
+
+/** Mitteilungen gehören zum Zugang: ein Kind wählt dessen Zugang, „Alle“ zeigt alle Zugänge zusammen. */
+struct MessagesWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "messages", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .messages)) {
+            EntryView(entry: $0)
+        }
+        .configurationDisplayName("Mitteilungen")
+        .description("Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage.")
         .supportedFamilies(families)
     }
 }
@@ -142,7 +172,7 @@ struct CombinedWidget: Widget {
             EntryView(entry: $0)
         }
         .configurationDisplayName("Sammel")
-        .description("Stundenplan, Hausübungen, Tests und Klassenbuch – mit Reitern zum Umschalten.")
+        .description("Mehrere Bereiche mit Reitern zum Umschalten – du wählst, welche.")
         .supportedFamilies(families)
     }
 }
@@ -153,7 +183,7 @@ struct OverviewWidget: Widget {
             EntryView(entry: $0)
         }
         .configurationDisplayName("Übersicht")
-        .description("Das Wichtigste auf einen Blick: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbuch.")
+        .description("Das Wichtigste auf einen Blick: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten.")
         .supportedFamilies(families)
     }
 }
@@ -165,6 +195,8 @@ struct StundenplanWidgets: WidgetBundle {
         HomeworkWidget()
         ExamsWidget()
         ClassregWidget()
+        AbsencesWidget()
+        MessagesWidget()
         CombinedWidget()
         OverviewWidget()
     }

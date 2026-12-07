@@ -48,6 +48,8 @@ class T
         Section("Tageslogik (Mock)", DayLogic);
         Section("Parser", Parsing);
         Section("Übersicht", OverviewOrder);
+        Section("Klassenbucheinträge, Abwesenheiten, Mitteilungen", ClassregAndMessages);
+        Section("Sammelwidget: Reiter", CombinedTabs);
         Section("Mock: Schülerkonto", StudentAccount);
         Section("Mock: Eltern-Konto", ParentAccount);
         Section("Mock: Rückfall Tests", ExamFallback);
@@ -136,6 +138,7 @@ class T
         var items = Views.Overview(new List<ChildData> { cd }, null, msgs, new DateTime(2026, 12, 7, 7, 0, 0), 12);
         string kinds = Join(items, delegate (OverviewItem i) { return i.Kind; });
         Check("Reihenfolge", kinds == "message,cancel,homework,exam,entry", kinds);
+        Check("Eintrag heißt Klassenbucheintrag", items[items.Count - 1].Title == "Klassenbucheintrag", items[items.Count - 1].Title);
         Check("Stundennummer im Titel", items.Count > 1 && items[1].Title.Contains("1. Std"), items.Count > 1 ? items[1].Title : "");
         Check("ein Kind: kein Name", items.Count > 1 && items[1].Child == "", "");
         // nach dem Ende der entfallenen Stunde fällt sie heraus
@@ -148,6 +151,97 @@ class T
         string who = Join(items, delegate (OverviewItem i) { return i.Kind + ":" + i.Child; });
         Check("zwei Kinder mit Vorname", who == "cancel:Max,homework:Mimi,homework:Max,exam:Max,entry:Max", who);
         Check("Limit", Views.Overview(new List<ChildData> { cd, cd2 }, null, msgs, new DateTime(2026, 12, 7, 7, 0, 0), 3).Count == 3, "");
+    }
+
+    // ------------------------------------------------------------ Klassenbucheinträge, Abwesenheiten, Mitteilungen
+    static ClassregItem CR(string kind, int date, int start, int end, string title, string status, bool? excused)
+    {
+        var c = new ClassregItem(); c.Kind = kind; c.Date = date; c.Start = start; c.End = end; c.Title = title ?? ""; c.Status = status ?? ""; c.Excused = excused;
+        return c;
+    }
+
+    static MessageItem Msg(int id, string kind, int date, int time, string subject, string sender, string preview, bool unread)
+    {
+        var m = new MessageItem(); m.Id = id; m.Kind = kind; m.Date = date; m.Time = time; m.Subject = subject; m.Sender = sender; m.Preview = preview; m.Unread = unread;
+        return m;
+    }
+
+    static void ClassregAndMessages()
+    {
+        DateTime today = new DateTime(2026, 12, 7);
+        var cr = new List<ClassregItem> { CR("entry", 20261201, 0, 0, "", "", null), CR("absence", 20261204, 800, 1310, "", "", null),
+                                          CR("late", 20261204, 1000, 1010, "", "", null), CR("entry", 20261001, 0, 0, "", "", null) };
+        Check("ClassregView: nur Einträge", Join(Views.ClassregView(cr, today, 30, true), delegate (ClassregItem c) { return c.Date.ToString(); }) == "20261201",
+              Join(Views.ClassregView(cr, today, 30, true), delegate (ClassregItem c) { return c.Date.ToString(); }));
+        Check("ClassregView: Abwesenheiten neueste zuerst", Join(Views.ClassregView(cr, today, 30, false), delegate (ClassregItem c) { return c.Start.ToString(); }) == "1000,800",
+              Join(Views.ClassregView(cr, today, 30, false), delegate (ClassregItem c) { return c.Start.ToString(); }));
+
+        // Klassenbucheinträge und Abwesenheiten getrennt (Daten wie der Mock)
+        var max = new List<ClassregItem> { CR("absence", 20261202, 800, 1310, "Krankheit", "offen", false),
+                                           CR("late", 20261125, 800, 845, "Verspätung", "entschuldigt", true) };
+        var e = CR("entry", 20261205, 0, 0, "Hausübung vergessen", "", null); e.Subject = "Deutsch"; max.Add(e);
+        var entries = Views.ClassregRows(max, today, 12);
+        Check("Klassenbucheinträge: nur Einträge", Join(entries, delegate (ListRow r) { return r.Title; }) == "Hausübung vergessen" && entries[0].Right == "Deutsch"
+              && entries[0].Accent == "", Join(entries, delegate (ListRow r) { return r.Title; }));
+        var abs = Views.AbsenceRows(max, today, 12);
+        Check("Abwesenheiten: Abwesend, Verspätung", Join(abs, delegate (ListRow r) { return r.Title; }) == "Abwesend: Krankheit,Verspätung", Join(abs, delegate (ListRow r) { return r.Title; }));
+        Check("Abwesenheiten: offen in Rot", abs[0].Right == "offen" && abs[0].Accent == "red" && abs[0].RightMarked && abs[0].Detail == "08:00–13:10"
+              && abs[1].Accent == "" && abs[1].Right == "entschuldigt", abs[0].Right + " " + abs[0].Accent + " " + abs[0].Detail);
+        Check("Abwesenheiten: keine bei nur Einträgen", Views.AbsenceRows(new List<ClassregItem> { e }, today, 12).Count == 0, "");
+        Check("Bereichstitel wie in WebUntis", Views.SectionTitle("classreg") == "Klassenbucheinträge" && Views.SectionTitle("absences") == "Abwesenheiten"
+              && Views.SectionTitle("messages") == "Mitteilungen", Views.SectionTitle("classreg"));
+        Check("Widget-Arten", string.Join(",", Config.Kinds) == "timetable,homework,exams,classreg,absences,messages,all,overview"
+              && Config.KindTitle("classreg") == "Klassenbucheinträge" && Config.KindTitle("absences") == "Abwesenheiten" && Config.KindTitle("messages") == "Mitteilungen",
+              string.Join(",", Config.Kinds));
+
+        // Mitteilungen: Nachrichten des Tages zuerst, ungelesene immer, gelesene der letzten 30 Tage
+        var msgs = new List<MessageItem> { Msg(1, "news", 20261130, 0, "Schulfrei", "", "Lehrerkonferenz", false),
+                                           Msg(31, "message", 20261129, 1015, "Elternabend", "Schmidt", "Liebe Eltern", true),
+                                           Msg(30, "message", 20261121, 800, "Wandertag", "Direktion", "Schuhe", false),
+                                           Msg(20, "message", 20261001, 800, "Alt und gelesen", "Direktion", "", false),
+                                           Msg(19, "message", 20260901, 800, "Alt, ungelesen", "Direktion", "", true),
+                                           Msg(31, "message", 20261129, 1015, "Elternabend", "Schmidt", "Liebe Eltern", true) };   // doppelt (zweiter Zugang)
+        DateTime nov30 = new DateTime(2026, 11, 30);
+        var rows = Views.MessageRows(msgs, nov30, 12);
+        Check("Mitteilungen: Auswahl und Reihenfolge", Join(rows, delegate (ListRow r) { return r.Title; }) == "Schulfrei,Elternabend,Wandertag,Alt, ungelesen",
+              Join(rows, delegate (ListRow r) { return r.Title; }));
+        Check("Mitteilungen: Symbole", Join(rows, delegate (ListRow r) { return r.Symbol; }) == "★,✉,✉,✉", Join(rows, delegate (ListRow r) { return r.Symbol; }));
+        Check("Mitteilungen: Ungelesenes in Akzentfarbe", Join(rows, delegate (ListRow r) { return r.Accent; }) == "accent,accent,,accent"
+              && rows[1].LeftMarked && rows[1].SymbolMarked && !rows[2].SymbolMarked, Join(rows, delegate (ListRow r) { return r.Accent; }));
+        Check("Mitteilungen: Absender, Tag, Vorschau", rows[1].Right == "Schmidt" && rows[1].Left == "gestern" && rows[1].Detail == "Liebe Eltern", rows[1].Right + " " + rows[1].Left);
+        var noSubject = Views.MessageRows(new List<MessageItem> { Msg(2, "news", 20261130, 0, "", "", "", false), Msg(3, "message", 20261130, 0, "", "", "", true) }, nov30, 12);
+        Check("Mitteilungen: ohne Betreff", Join(noSubject, delegate (ListRow r) { return r.Title; }) == "Nachricht des Tages,Mitteilung", Join(noSubject, delegate (ListRow r) { return r.Title; }));
+
+        // Fehler der Mitteilungen je Zugang; Zugänge mit allgemeinem Fehler zählen nicht
+        var broken = new AccountData(); broken.MessagesError = "Keine Berechtigung.";
+        var down = new AccountData(); down.Error = "Keine Verbindung."; down.MessagesError = "Keine Verbindung.";
+        var fine = new AccountData();
+        string one = Views.MessagesError(new List<string> { "eltern" }, new List<AccountData> { broken }, false);
+        Check("Mitteilungen: Fehler", one == "⚠ Mitteilungen: Keine Berechtigung.", one);
+        string multi = Views.MessagesError(new List<string> { "max", "eltern", "mia" }, new List<AccountData> { down, broken, fine }, true);
+        Check("Mitteilungen: Fehler mit Zugang", multi == "⚠ Mitteilungen: eltern: Keine Berechtigung.", multi);
+    }
+
+    // ------------------------------------------------------------ Sammelwidget: Reiter
+    static void CombinedTabs()
+    {
+        Check("alle Reiter ohne Auswahl", string.Join(",", Views.ShownTabs(new List<string>()).ToArray()) == "timetable,homework,exams,classreg,absences,messages"
+              && Views.ShownTabs(null).Count == 6, string.Join(",", Views.ShownTabs(new List<string>()).ToArray()));
+        string labels = "";
+        foreach (string s in Views.Sections) labels += (labels.Length > 0 ? "|" : "") + Views.TabLabel(s);
+        Check("kurze Beschriftungen", labels == "Plan|HÜ|Tests|Einträge|Abwesend|Mitteil.", labels);
+        var chosen = new List<string> { "messages", "absences", "classreg", "quatsch" };
+        Check("gewählte Reiter in fester Reihenfolge", string.Join(",", Views.ShownTabs(chosen).ToArray()) == "classreg,absences,messages",
+              string.Join(",", Views.ShownTabs(chosen).ToArray()));
+        Check("aktiver Reiter fällt auf den ersten zurück", Views.ActiveTab("timetable", chosen) == "classreg" && Views.ActiveTab("messages", chosen) == "messages"
+              && Views.ActiveTab("quatsch", new List<string>()) == "timetable" && Views.ActiveTab(null, chosen) == "classreg", Views.ActiveTab("timetable", chosen));
+        Check("nur Unbekanntes = alle", Views.ShownTabs(new List<string> { "quatsch" }).Count == 6, "");
+        var t = Views.ToggleTab(new List<string>(), "timetable");
+        Check("Reiter abwählen", string.Join(",", t.ToArray()) == "homework,exams,classreg,absences,messages", string.Join(",", t.ToArray()));
+        Check("alle wieder gewählt = leer", Views.ToggleTab(t, "timetable").Count == 0, string.Join(",", Views.ToggleTab(t, "timetable").ToArray()));
+        var last = Views.ToggleTab(new List<string> { "messages" }, "messages");
+        Check("mindestens ein Reiter bleibt", string.Join(",", last.ToArray()) == "messages", string.Join(",", last.ToArray()));
+        Check("Reiter dazu", string.Join(",", Views.ToggleTab(new List<string> { "messages" }, "homework").ToArray()) == "homework,messages", "");
     }
 
     // ------------------------------------------------------------ gegen den Mock
@@ -170,7 +264,7 @@ class T
         var kinds = new List<string>();
         foreach (var c in cd.Classreg) if (!kinds.Contains(c.Kind)) kinds.Add(c.Kind);
         kinds.Sort();
-        Check("Klassenbuch: Abwesenheit, Verspätung, Eintrag", string.Join(",", kinds.ToArray()) == "absence,entry,late", string.Join(",", kinds.ToArray()));
+        Check("Abwesenheit, Verspätung, Klassenbucheintrag", string.Join(",", kinds.ToArray()) == "absence,entry,late", string.Join(",", kinds.ToArray()));
         var mk = new List<string>();
         foreach (var m in acc.Messages) if (!mk.Contains(m.Kind)) mk.Add(m.Kind);
         mk.Sort();
@@ -208,6 +302,18 @@ class T
         IDictionary<string, object> last = null;   // letzter Aufruf vor GET /_log
         foreach (object o in log) { var d = (IDictionary<string, object>)o; if (Json.Str(d, "path") != "/_log") last = d; }
         Check("zum Schluss abgemeldet", Json.Str(last, "method") == "logout", Json.Str(last, "method"));
+
+        // Abwesenheiten und Klassenbucheinträge sind getrennte Abrufe: einer kann scheitern, der andere nicht
+        var c2 = new UntisClient(Mock, "gym-musterstadt");
+        c2.Login("max", "geheim");
+        try
+        {
+            Check("Klassenbucheinträge allein", Join(c2.GetClassreg(new Child(1234, "Max Muster"), DateTime.Today), delegate (ClassregItem ci) { return ci.Kind; }) == "entry,entry", "");
+            Check("Abwesenheiten allein", c2.GetAbsences(new Child(1234, "Max Muster"), DateTime.Today).Count == 2, "");
+            try { c2.GetAbsences(new Child(1235, "Mia Muster"), DateTime.Today); Check("Abwesenheiten fremdes Kind: Fehler", false, "kein Fehler"); }
+            catch (UntisException ex) { Check("Abwesenheiten fremdes Kind: Fehler", true, ex.Message); }
+        }
+        finally { c2.Logout(); }
     }
 
     static void ParentAccount()
@@ -221,7 +327,7 @@ class T
         Check("Mia: Klasse 5a", mia.Child.Id == 1235 && mia.Child.ClassId == 52 && mia.Child.ClassName == "5a", mia.Child.ClassId + " " + mia.Child.ClassName);
         Check("Mia: 2 Hausübungen (nur ihre Klasse)", mia.Homework.Count == 2, mia.Homework.Count.ToString());
         Check("Mia: Test Deutsch", Join(mia.Exams, delegate (Exam e) { return e.Subject; }) == "Deutsch", Join(mia.Exams, delegate (Exam e) { return e.Subject; }));
-        Check("Mia: nur Klassenbuch-Eintrag", Join(mia.Classreg, delegate (ClassregItem c) { return c.Kind; }) == "entry", Join(mia.Classreg, delegate (ClassregItem c) { return c.Kind; }));
+        Check("Mia: nur Klassenbucheintrag", Join(mia.Classreg, delegate (ClassregItem c) { return c.Kind; }) == "entry", Join(mia.Classreg, delegate (ClassregItem c) { return c.Kind; }));
         bool all5a = mia.Lessons.Count > 0;
         foreach (var l in mia.Lessons) if (l.ClassName != "5a") all5a = false;
         Check("Mia: Stundenplan 5a", all5a, mia.Lessons.Count.ToString());
@@ -288,6 +394,7 @@ class T
             var b = new Account(); b.Id = c2.NewAccountId(); b.Server = "127.0.0.1:8765"; b.School = "gym-musterstadt"; b.User = "eltern"; b.Password = "ge=heim;ä";
             c2.Accounts.Add(b);
             var w2 = new WidgetDef(); w2.Id = c2.NewWidgetId(); w2.Kind = "all"; w2.Section = "exams"; w2.ChildKey = b.Id + ":1235"; w2.X = -1200; w2.Y = 5; w2.Width = 900;
+            w2.Tabs = new List<string> { "messages", "exams" };
             c2.Widgets.Add(w2);
             c2.Aliases[b.Id + ":1235"] = "Mimi";
             c2.Birthdays[b.Id + ":1235"] = "06.12.2015";
@@ -298,6 +405,8 @@ class T
             var w3 = c3.Widgets.Count == 2 ? c3.Widgets[1] : new WidgetDef();
             Check("v2: Widget Sammel mit Kind", w3.Kind == "all" && w3.Section == "exams" && w3.ChildKey == b.Id + ":1235" && w3.X == -1200 && w3.Width == Config.MaxWidth,
                   w3.Kind + " " + w3.Section + " " + w3.ChildKey + " " + w3.Width);
+            Check("v2: gewählte Reiter", string.Join(",", w3.Tabs.ToArray()) == "exams,messages" && c3.Widgets[0].Tabs.Count == 0, string.Join(",", w3.Tabs.ToArray()));
+            Check("v2: Kopie mit eigener Reiterliste", c3.Clone().Widgets[1].Tabs != w3.Tabs, "");
             Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mimi" && c3.Birthdays[b.Id + ":1235"] == "06.12.2015", "");
             Check("v2: Design", c3.Design == "saisonal" && c3.Festival == "chanukka" && c3.IslamicOffset == -1, c3.Festival);
             // bis 2.0.0-beta: Liste mehrerer Feste → das erste, Zuckerfest zählt als Ramadan und Zuckerfest
@@ -305,6 +414,12 @@ class T
             File.WriteAllText(cfgFile, File.ReadAllText(cfgFile).Replace("festival=chanukka", "festivals=zuckerfest,weihnachten"), new UTF8Encoding(false));
             var c4 = Config.Load();
             Check("v2: alte Festliste übernommen", c4.Festival == "ramadan", c4.Festival);
+            // Einstellungen älterer Versionen ohne tabs-Zeile: Sammelwidget zeigt alle Reiter
+            File.WriteAllText(cfgFile, "version=2\r\nwidget.w1.kind=all\r\nwidget.w1.section=absences\r\nwidget.w2.kind=messages\r\nwidget.w3.kind=all\r\nwidget.w3.tabs=quatsch\r\n",
+                              new UTF8Encoding(false));
+            var c5 = Config.Load();
+            Check("ohne tabs: alle Reiter", c5.Widgets.Count == 3 && c5.Widgets[0].Tabs.Count == 0 && Views.ShownTabs(c5.Widgets[0].Tabs).Count == 6
+                  && c5.Widgets[0].Section == "absences" && c5.Widgets[1].Kind == "messages" && c5.Widgets[2].Tabs.Count == 0, c5.Widgets.Count.ToString());
 
             // Zwischenspeicher je Zugang
             var data = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today);

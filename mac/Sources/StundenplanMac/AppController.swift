@@ -250,7 +250,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         let menu = NSMenu()
         guard let def = board.widget(id) else { return menu }
         let kids = board.kids()
-        let all = def.widgetKind == .overview ? "Alle (gemeinsam)" : "Alle (wechseln)"
+        let all = (def.widgetKind == .overview || def.widgetKind == .messages) ? "Alle (gemeinsam)" : "Alle (wechseln)"
         var children: [NSMenuItem] = [ActionItem(all, checked: def.kid == WidgetSpec.all) { [weak self] in
             self?.choose(id, WidgetSpec.all)
         }, .separator()]
@@ -261,9 +261,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         if kids.isEmpty { children.append(NSMenuItem(title: "noch keine Kinder geladen", action: nil, keyEquivalent: "")) }
         menu.addItem(submenu("Kind", children))
         if def.widgetKind == .combined {
-            menu.addItem(submenu("Bereich", Rules.sections.map { section in
-                ActionItem(Rules.sectionTitles[section] ?? section, checked: def.section == section) { [weak self] in
-                    self?.board.setSection(id, section)
+            // abhakbar: welche Reiter das Widget zeigt (mindestens einer)
+            let shown = WidgetSpec(tabs: def.tabs).shownTabs
+            menu.addItem(submenu("Reiter", Rules.sections.map { section in
+                ActionItem(Rules.sectionTitles[section] ?? section, checked: shown.contains(section)) { [weak self] in
+                    self?.board.toggleTab(id, section)
                     self?.redraw()
                 }
             }))

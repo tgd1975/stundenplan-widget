@@ -226,7 +226,7 @@ Schreibt `assets/decor/*.png`. Android, iPhone und Windows übernehmen die Bilde
 ## Bilder der Android-Widgets
 
 Der Geräte-Test `WidgetBilder` zeichnet die Widgets gegen den Mock-Server, ein Widget je Bild, hell
-und dunkel, in doppelter Auflösung. Beim Design `standard` entstehen alle sechs Widgets und die
+und dunkel, in doppelter Auflösung. Beim Design `standard` entstehen alle acht Widgets und die
 Ausschnitte für „Farben und Zeichen“ (`android-<widget>_<zeichen>-…`), bei Jahreszeiten und Festen
 der Stundenplan. Welches Design an welchem Tag aufgenommen wird, steht in `tools/android_bilder.sh`;
 der Mock-Server liefert dafür auf Wunsch des Tests Daten zu diesem Tag.

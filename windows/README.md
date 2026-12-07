@@ -9,9 +9,11 @@ Kind oder für „alle“.
 | **Stundenplan** | heutiger Schultag; nach dem Ende der letzten (nicht entfallenen) Stunde der nächste („Morgen“, am Freitagnachmittag „Montag“, nach den Ferien das Datum). Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweise; Doppelstunden zusammengefasst; Entfall rot/durchgestrichen, Vertretung/Raumänderung orange, Prüfungen violett, laufende Stunde hervorgehoben |
 | **Hausübungen** | offene nach Fälligkeit (heute/morgen fällig: orange), danach erledigte ausgegraut mit ✓ |
 | **Tests** | ab heute: Datum, Uhrzeit, Fach, Art, Stoff, Raum (in ≤ 3 Tagen: violett) |
-| **Klassenbuch** | letzte 30 Tage, neueste zuerst: Abwesenheiten (offen = rot), Verspätungen, Einträge |
-| **Sammelwidget** | alle vier Bereiche mit Reitern zum Umschalten (Stundenplan · HÜ · Tests · Klassenbuch) |
-| **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbuch-Eintrag – bei mehreren Kindern mit Vorname |
+| **Klassenbucheinträge** | Klassenbucheinträge der letzten 30 Tage, neueste zuerst (Grund, Fach, Text) |
+| **Abwesenheiten** | Abwesenheiten und Verspätungen der letzten 30 Tage, neueste zuerst; nicht entschuldigte („offen“) rot |
+| **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉) – ungelesene immer, gelesene der letzten 30 Tage; Ungelesenes blau markiert. Gehört zum Zugang: bei „alle“ die Mitteilungen aller Zugänge zusammen |
+| **Sammelwidget** | mehrere Bereiche mit Reitern zum Umschalten – du wählst, welche (Plan · HÜ · Tests · Einträge · Abwesend · Mitteil.) |
+| **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag – bei mehreren Kindern mit Vorname |
 
 Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Android und Linux).
 
@@ -43,7 +45,7 @@ mit dem Dialog für den ersten Zugang:
 3. **Klasse** normalerweise leer lassen. Nur wenn der Stundenplan des Kindes gesperrt ist, die
    Klasse eintragen (z. B. `8b`) – dann wird der Klassenplan gezeigt.
 4. **„Verbindung testen“** zeigt die gefundenen Kinder und welche Bereiche verfügbar sind,
-   z. B. `✓ Mia Muster (5a): 44 Stunden, 2 Hausübungen, 1 Tests, 1 Klassenbuch-Einträge` bzw.
+   z. B. `✓ Mia Muster (5a): 44 Stunden, 2 Hausübungen, 1 Tests, 1 Klassenbucheinträge, 0 Abwesenheiten` bzw.
    `nicht verfügbar – Tests: Keine Berechtigung …`. → „OK“ → „Speichern“.
 
 Im selben Fenster: weitere Zugänge hinzufügen, bearbeiten, entfernen; bei den **Kindern**
@@ -60,19 +62,26 @@ Namen, Lehrkraft anzeigen, Mit Windows starten) und **Design**.
 | ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
 | Klick auf einen Reiter (Sammelwidget) | Bereich umschalten |
 | Doppelklick | WebUntis im Browser öffnen |
-| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereich** ▸, **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
-| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (sechs Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Beenden** |
+| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Reiter** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
+| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (acht Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Beenden** |
 | Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
-„Alle“ heißt bei Stundenplan, Hausübungen, Tests, Klassenbuch und Sammelwidget: zwischen den
-Kindern wechseln. Bei der Übersicht: alle Kinder gemeinsam in einer Liste, jeweils mit Vorname.
+„Alle“ heißt bei Stundenplan, Hausübungen, Tests, Klassenbucheinträgen, Abwesenheiten und Sammelwidget:
+zwischen den Kindern wechseln. Bei der Übersicht: alle Kinder gemeinsam in einer Liste, jeweils mit
+Vorname. Mitteilungen gehören zum WebUntis-Zugang: ein bestimmtes Kind wählt dessen Zugang, „Alle“
+zeigt die Mitteilungen aller Zugänge zusammen.
+
+Beim Sammelwidget sind anfangs alle sechs Reiter da; unter **Reiter** ▸ lassen sich einzelne
+abwählen (das Menü bleibt dafür offen). Der Reiter „Mitteil.“ zeigt die Mitteilungen des Zugangs
+des gerade gezeigten Kindes.
 Neue Widgets werden an einen freien Platz gelegt (oben rechts beginnend).
 
 Standardmäßig liegen die Widgets auf dem Desktop hinter allen Fenstern; „Immer im Vordergrund“
 legt ein Widget über alle Fenster.
 
 Fehler eines Bereichs (z. B. „Tests: Keine Berechtigung“) stehen im jeweiligen Widget, die anderen
-Bereiche laufen weiter. Anmelde- und Verbindungsfehler eines Zugangs stehen unten im Widget.
+Bereiche laufen weiter. Abwesenheiten und Klassenbucheinträge werden getrennt geladen; sperrt die
+Schule einen der beiden, steht der Fehler nur dort. Anmelde- und Verbindungsfehler eines Zugangs stehen unten im Widget.
 
 ## Design „Jahreszeiten & Feste“
 
@@ -95,7 +104,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Abruf pro Zugang nacheinander in **einer** WebUntis-Sitzung: JSON-RPC-Anmeldung, daraus ein
   Token für die REST-Schnittstelle (mit `Tenant-Id`), ältere Endpunkte mit dem Sitzungs-Cookie,
   am Ende Abmelden. Stundenplan heute + 13 Tage, Hausübungen −7 … +28 Tage, Tests bis +42 Tage,
-  Klassenbuch der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Rückfälle (z. B. ältere
+  Abwesenheiten und Klassenbucheinträge der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Rückfälle (z. B. ältere
   Endpunkte, Klassenplan) wie in [docs/DESIGN.md](../docs/DESIGN.md).
 - Aktualisiert wird alle 30 Minuten (einstellbar), beim Tageswechsel, nach dem Aufwachen aus dem
   Standby und – nach einem Fehler – sobald wieder Netz da ist. Ein Prozess, ein Symbol, ein
@@ -104,7 +113,8 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   keine weiteren automatischen Anmeldungen (Schutz vor Kontosperre, auch nach einem Neustart),
   bis der Zugang geändert oder „Jetzt aktualisieren“ gewählt wird.
 - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` (Zeilen `schlüssel=wert`; Zugänge als
-  `account.<id>.…`, Widgets als `widget.<id>.…`, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
+  `account.<id>.…`, Widgets als `widget.<id>.…` – beim Sammelwidget `tabs` mit den gewählten Reitern,
+  leer oder fehlend = alle –, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
   Passwörter sind per Windows-DPAPI verschlüsselt (nur mit demselben Windows-Konto lesbar).
   Eine `config.txt` der Version 1 (ein Zugang, ein Fenster) wird beim ersten Start übernommen –
   ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt ohne das
@@ -114,16 +124,18 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
 - Quelltext (C# 5, ohne Zusatzbibliotheken): `Model.cs` (Datenmodell, JSON), `Untis.cs` (WebUntis-Client,
-  Parser, Abruf eines Zugangs), `Logic.cs` (Tageslogik, Listen, Übersicht), `Feste.cs` (Jahreszeiten,
+  Parser, Abruf eines Zugangs), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
   Feste, Geburtstage), `Config.cs` (Einstellungen, Zwischenspeicher), `App.cs` (Infobereich, Abruf,
   Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster), `SettingsForm.cs` (Dialoge).
 
 ## Tests
 
 `tests/Test.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
-Vornamen), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche),
+Vornamen), Klassenbucheinträge und Abwesenheiten getrennt, Mitteilungen (Auswahl, Reihenfolge,
+Markierung, Fehler je Zugang), Reiter des Sammelwidgets (Auswahl, Rückfall auf den ersten,
+mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche, getrennte Abrufe),
 Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
-Fehlerfälle, Übernahme der Version-1-Einstellungen, Zwischenspeicher, Jahreszeiten & Feste
+Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
 Rückgabewert 1, wenn ein Test fehlschlägt.
 

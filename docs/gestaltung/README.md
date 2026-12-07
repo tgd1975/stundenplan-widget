@@ -121,8 +121,9 @@ Von oben nach unten, wie im Muster oben:
 | Stand | `stand` in `muted`, rechts unten |
 
 Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent`, ✗ Entfall `cancel`,
-⇄ Änderung `change`, ✎ Test `exam`, ☐ Hausübung `change`, ⚑ Abwesenheit `cancel`, ☰ Eintrag
-`muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder.
+⇄ Änderung `change`, ✎ Test `exam`, ☐ Hausübung `change`, ⚑ Abwesenheit `cancel`, ☰ Klassenbucheintrag
+`muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder. Im Widget Mitteilungen dieselben
+Zeichen: ★ und ungelesene ✉ in `accent` mit Statusbalken, gelesene ✉ in `muted` ohne Balken.
 
 ## Einstellungen
 

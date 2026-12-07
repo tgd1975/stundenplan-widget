@@ -353,9 +353,11 @@ jobs:
             shoot $look 1-einstellungen
             shoot $look 2-mittel-a -preview medium -preview-kinds timetable,all,overview
             shoot $look 3-mittel-b -preview medium -preview-kinds homework,exams,classreg
-            shoot $look 4-gross-stundenplan -preview large -preview-kinds timetable
-            shoot $look 5-gross-uebersicht -preview large -preview-kinds overview
-            shoot $look 6-feste -preview medium -preview-kinds timetable,overview,all -preview-theme saisonal
+            shoot $look 4-mittel-c -preview medium -preview-kinds absences,messages,all -preview-tabs classreg,absences,messages
+            shoot $look 5-gross-stundenplan -preview large -preview-kinds timetable
+            shoot $look 6-gross-uebersicht -preview large -preview-kinds overview
+            shoot $look 7-gross-mitteilungen -preview large -preview-kinds messages
+            shoot $look 8-feste -preview medium -preview-kinds timetable,overview,all -preview-theme saisonal
           done
       - uses: actions/upload-artifact@v4
         if: always()

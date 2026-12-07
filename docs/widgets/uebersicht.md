@@ -35,13 +35,14 @@ Das Widget zeigt nur, worum du dich kümmern solltest, auf Wunsch für alle Kind
 | ![Violetter Stift: Schularbeit Mathematik](../assets/bilder/android-uebersicht_test-standard-hell.png#only-light) ![Violetter Stift: Schularbeit Mathematik](../assets/bilder/android-uebersicht_test-standard-dunkel.png#only-dark) | ✎ **Test** | heute bis in 14 Tagen |
 | ![Oranges Kästchen: Hausübung Mathematik](../assets/bilder/android-uebersicht_hausuebung-standard-hell.png#only-light) ![Oranges Kästchen: Hausübung Mathematik](../assets/bilder/android-uebersicht_hausuebung-standard-dunkel.png#only-dark) | ☐ **Offene Hausübung** (HÜ) | fällig heute bis in 3 Tagen |
 | ![Rote Fahne: abwesend, offen](../assets/bilder/android-uebersicht_abwesenheit-standard-hell.png#only-light) ![Rote Fahne: abwesend, offen](../assets/bilder/android-uebersicht_abwesenheit-standard-dunkel.png#only-dark) | ⚑ **Abwesenheit oder Verspätung** | aus den letzten 7 Tagen |
-| ![Striche: Eintrag ins Klassenbuch](../assets/bilder/android-uebersicht_eintrag-standard-hell.png#only-light) ![Striche: Eintrag ins Klassenbuch](../assets/bilder/android-uebersicht_eintrag-standard-dunkel.png#only-dark) | ☰ **Klassenbucheintrag** | aus den letzten 7 Tagen |
+| ![Striche: Klassenbucheintrag](../assets/bilder/android-uebersicht_eintrag-standard-hell.png#only-light) ![Striche: Klassenbucheintrag](../assets/bilder/android-uebersicht_eintrag-standard-dunkel.png#only-dark) | ☰ **Klassenbucheintrag** | aus den letzten 7 Tagen |
 
 </div>
 
 ## Was wann zu sehen ist
 
-- Zuerst steht, was heute oder bald ist. Darunter folgt das Klassenbuch, das Neueste zuerst.
+- Zuerst steht, was heute oder bald ist. Darunter folgen Klassenbucheinträge und Abwesenheiten,
+  das Neueste zuerst.
 - Die Übersicht zeigt höchstens zwölf Einträge.
 - Gibt es nichts, steht dort „Nichts Besonderes“.
 

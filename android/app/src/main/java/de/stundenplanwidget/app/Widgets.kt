@@ -11,7 +11,7 @@ import de.stundenplanwidget.app.core.WidgetKind
 import de.stundenplanwidget.app.core.WidgetSpec
 
 /**
- * Gemeinsame Logik der sechs Widget-Arten. Jede Art braucht eine eigene Provider-Klasse
+ * Gemeinsame Logik der acht Widget-Arten. Jede Art braucht eine eigene Provider-Klasse
  * (eigener Eintrag in der Widget-Auswahl); TimetableWidget behält den Namen aus Version 1,
  * damit bereits platzierte Widgets weiterlaufen.
  */
@@ -25,6 +25,10 @@ abstract class BaseWidget : AppWidgetProvider() {
     }
 
     override fun onDeleted(ctx: Context, ids: IntArray) = WidgetPrefs.delete(ctx, ids)
+
+    /** Größe geändert: neu zeichnen (Titelgröße hängt von der Breite ab). */
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: android.os.Bundle) =
+        WidgetRenderer.renderOne(ctx, id, kind)
 
     override fun onDisabled(ctx: Context) {
         // letztes Widget dieser Art entfernt – Hintergrundabruf nur stoppen, wenn gar keins mehr da ist
@@ -48,7 +52,7 @@ abstract class BaseWidget : AppWidgetProvider() {
             }
             ACTION_SECTION -> if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 val section = intent.getStringExtra(EXTRA_SECTION).orEmpty()
-                if (section in Rules.SECTIONS) {
+                if (section in WidgetPrefs.load(ctx, id).shownTabs) {
                     WidgetPrefs.save(ctx, id, WidgetPrefs.load(ctx, id).copy(section = section))
                     WidgetRenderer.renderOne(ctx, id, kind)
                 }
@@ -78,6 +82,8 @@ class TimetableWidget : BaseWidget() { override val kind get() = WidgetKind.TIME
 class HomeworkWidget : BaseWidget() { override val kind get() = WidgetKind.HOMEWORK }
 class ExamsWidget : BaseWidget() { override val kind get() = WidgetKind.EXAMS }
 class ClassregWidget : BaseWidget() { override val kind get() = WidgetKind.CLASSREG }
+class AbsencesWidget : BaseWidget() { override val kind get() = WidgetKind.ABSENCES }
+class MessagesWidget : BaseWidget() { override val kind get() = WidgetKind.MESSAGES }
 class CombinedWidget : BaseWidget() { override val kind get() = WidgetKind.COMBINED }
 class OverviewWidget : BaseWidget() { override val kind get() = WidgetKind.OVERVIEW }
 
@@ -87,6 +93,8 @@ object Widgets {
         WidgetKind.HOMEWORK -> HomeworkWidget::class.java
         WidgetKind.EXAMS -> ExamsWidget::class.java
         WidgetKind.CLASSREG -> ClassregWidget::class.java
+        WidgetKind.ABSENCES -> AbsencesWidget::class.java
+        WidgetKind.MESSAGES -> MessagesWidget::class.java
         WidgetKind.COMBINED -> CombinedWidget::class.java
         WidgetKind.OVERVIEW -> OverviewWidget::class.java
     }
@@ -114,7 +122,7 @@ object Widgets {
     }
 }
 
-/** Einstellungen je Widget (Kind, Position beim Wechseln, Reiter) – in SharedPreferences "widgets". */
+/** Einstellungen je Widget (Kind, Position beim Wechseln, Reiter, gewählte Reiter) – in SharedPreferences "widgets". */
 object WidgetPrefs {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
@@ -124,17 +132,18 @@ object WidgetPrefs {
             kid = p.getString("$id.kid", null) ?: WidgetSpec.ALL,
             index = p.getInt("$id.index", 0),
             section = p.getString("$id.section", null) ?: "timetable",
+            tabs = p.getString("$id.tabs", null).orEmpty().split(',').filter { it.isNotEmpty() },
         )
     }
 
     fun save(ctx: Context, id: Int, spec: WidgetSpec) {
         prefs(ctx).edit().putString("$id.kid", spec.kid).putInt("$id.index", spec.index)
-            .putString("$id.section", spec.section).commit()
+            .putString("$id.section", spec.section).putString("$id.tabs", spec.tabs.joinToString(",")).commit()
     }
 
     fun delete(ctx: Context, ids: IntArray) {
         val e = prefs(ctx).edit()
-        for (id in ids) e.remove("$id.kid").remove("$id.index").remove("$id.section")
+        for (id in ids) e.remove("$id.kid").remove("$id.index").remove("$id.section").remove("$id.tabs")
         e.commit()
     }
 }

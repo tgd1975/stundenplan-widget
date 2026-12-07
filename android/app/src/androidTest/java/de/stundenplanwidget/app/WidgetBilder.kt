@@ -59,9 +59,13 @@ class WidgetBilder {
             "bald" to { r -> r.bar == Accent.ORANGE }, "erledigt" to { r -> r.faded },
         )),
         Motiv("tests", WidgetKind.EXAMS, zeichen = mapOf("bald" to { r -> r.bar == Accent.PURPLE })),
-        Motiv("klassenbuch", WidgetKind.CLASSREG, zeichen = mapOf(
+        Motiv("klassenbuch", WidgetKind.CLASSREG, zeichen = mapOf("eintrag" to { r -> r.title == "Mitarbeit" })),
+        Motiv("abwesenheiten", WidgetKind.ABSENCES, zeichen = mapOf(
             "offen" to { r -> r.bar == Accent.RED }, "verspaetung" to { r -> r.title.startsWith("Verspätung") },
-            "eintrag" to { r -> r.title == "Mitarbeit" },
+        )),
+        Motiv("mitteilungen", WidgetKind.MESSAGES, zeichen = mapOf(
+            "nachricht" to { r -> r.icon == "★" }, "ungelesen" to { r -> r.icon == "✉" && r.bar == Accent.BLUE },
+            "gelesen" to { r -> r.icon == "✉" && r.bar == Accent.NONE },
         )),
         Motiv("sammelwidget", WidgetKind.COMBINED),
         // Die Übersicht ist lang: Das Bild zeigt nur die Zeilen, die in 520 dp passen; die Ausschnitte

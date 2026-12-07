@@ -247,7 +247,8 @@ enum Untis {
             var homework: [Homework] = [], exams: [Exam] = [], classreg: [ClassregItem] = []
             do { homework = try s.homework(kid, today) } catch let e as UntisError { errors["homework"] = e.message }
             do { exams = try s.exams(kid, today) } catch let e as UntisError { errors["exams"] = e.message }
-            do { classreg = try s.classreg(kid, today) } catch let e as UntisError { errors["classreg"] = e.message }
+            do { classreg += try s.classreg(kid, today) } catch let e as UntisError { errors["classreg"] = e.message }
+            do { classreg += try s.absences(kid, today) } catch let e as UntisError { errors["absences"] = e.message }
             children.append(ChildData(child: kid, lessons: lessons, homework: homework, exams: exams, classreg: classreg, errors: errors))
         }
         var messages: [Message] = []
@@ -529,40 +530,36 @@ final class Session {
         return out
     }
 
-    // ---------------------------------------------------------------- Klassenbuch
+    // ---------------------------------------------------------------- Abwesenheiten, Klassenbucheinträge
 
+    /** Abwesenheiten und Verspätungen (eigener Bereich "absences"). */
+    func absences(_ child: Child, _ today: Day) throws -> [ClassregItem] {
+        let start = today.plus(Rules.classregFrom)
+        let data = try legacy("api/classreg/absences/students", [
+            ("startDate", .int(Int64(start.untis))), ("endDate", .int(Int64(today.untis))),
+            ("studentId", .int(Int64(child.id))), ("excuseStatusId", -1),
+        ])
+        return data.arr("absences").values.compactMap { Parse.absence($0) }
+    }
+
+    /** Klassenbucheinträge (Bereich "classreg"). */
     func classreg(_ child: Child, _ today: Day) throws -> [ClassregItem] {
         let start = today.plus(Rules.classregFrom)
         var out: [ClassregItem] = []
-        var errors: [UntisError] = []
+        let params: JSON = ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis)),
+                            "element": ["id": .int(Int64(child.id)), "type": 5]]
+        let res: JSON
         do {
-            let data = try legacy("api/classreg/absences/students", [
-                ("startDate", .int(Int64(start.untis))), ("endDate", .int(Int64(today.untis))),
-                ("studentId", .int(Int64(child.id))), ("excuseStatusId", -1),
-            ])
-            out += data.arr("absences").values.compactMap { Parse.absence($0) }
+            res = try rpc("getClassregEvents", params)
         } catch let e as UntisError {
-            errors.append(e)
+            if e.code != -32602 && e.code != -32600 { throw e }
+            res = try rpc("getClassregEvents", ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis))])
         }
-        do {
-            let params: JSON = ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis)),
-                                "element": ["id": .int(Int64(child.id)), "type": 5]]
-            let res: JSON
-            do {
-                res = try rpc("getClassregEvents", params)
-            } catch let e as UntisError {
-                if e.code != -32602 && e.code != -32600 { throw e }
-                res = try rpc("getClassregEvents", ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis))])
-            }
-            for x in res.arrayValue.objects {
-                if truthy(x["studentid"]) && x.i("studentid") != child.id { continue }
-                out.append(ClassregItem(kind: "entry", date: Parse.date(x["date"]), title: x.s("reason"), text: x.s("text"),
-                                        subject: x.s("subject")))
-            }
-        } catch let e as UntisError {
-            errors.append(e)
+        for x in res.arrayValue.objects {
+            if truthy(x["studentid"]) && x.i("studentid") != child.id { continue }
+            out.append(ClassregItem(kind: "entry", date: Parse.date(x["date"]), title: x.s("reason"), text: x.s("text"),
+                                    subject: x.s("subject")))
         }
-        if errors.count == 2 { throw (errors[0].code != 403 && errors[0].code != 404) ? errors[0] : errors[1] }
         return out
     }
 

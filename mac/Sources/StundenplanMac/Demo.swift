@@ -64,6 +64,7 @@ enum Demo {
                     Exam(id: 2, date: t.plus(9).untis, start: 950, end: 1035, subject: "Englisch", kind: "Test", text: "Unit 3–4", rooms: "203")],
             classreg: [ClassregItem(kind: "absence", date: t.minus(3).untis, start: 800, end: 1310, title: "Krankheit", status: "offen", excused: false),
                        ClassregItem(kind: "entry", date: t.minus(5).untis, title: "Hausübung vergessen", subject: "Deutsch"),
+                       ClassregItem(kind: "entry", date: t.minus(8).untis, title: "Mitarbeit", text: "Sehr engagiert im Unterricht", subject: "Englisch"),
                        ClassregItem(kind: "late", date: t.minus(12).untis, start: 800, end: 810, title: "Verspätung", status: "entschuldigt", excused: true)])
         let miaData = ChildData(
             child: Child(id: 1235, name: "Mia Muster", classId: 52, className: "5a"),
@@ -76,7 +77,9 @@ enum Demo {
                                messages: [Message(id: 1, kind: "news", date: t.untis, subject: "Schulfrei am Freitag",
                                                   preview: "Wegen der Lehrerkonferenz ist am Freitag schulfrei."),
                                           Message(id: 2, kind: "message", date: t.minus(1).untis, time: 1015, subject: "Elternabend",
-                                                  sender: "Schmidt", preview: "Liebe Eltern …", unread: true)],
+                                                  sender: "Schmidt", preview: "Liebe Eltern …", unread: true),
+                                          Message(id: 3, kind: "message", date: t.minus(6).untis, time: 900, subject: "Wandertag",
+                                                  sender: "Direktion", preview: "Bitte festes Schuhwerk mitbringen.")],
                                fetchedAt: fetched)
         return [AccountView(id: "demo", user: "eltern", data: data)]
     }

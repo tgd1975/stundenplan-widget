@@ -10,7 +10,7 @@ ein Widget aufstellst, steht in der Anleitung für dein Gerät unter „Einricht
 | **Kind festlegen** | Widget rechts anklicken, **Kind** | im Widget auf ⚙ tippen | Widget lange drücken, **Widget bearbeiten**, **Kind** | Widget rechts anklicken, **Kind** | beim Anlegen, Einstellungsfenster, Seite **Widgets** |
 | **Kind wechseln** (bei „Alle“) | ◀ ▶ oder den Namen anklicken, oder Mausrad über dem Kopf | ◀ ▶ oder den Namen antippen | ◀ ▶ oder den Namen antippen | ◀ ▶ oder den Namen anklicken, oder über dem Kopf scrollen | wechselt von selbst alle 20 Sekunden |
 | **Bereich wechseln** (Sammelwidget) | Reiter anklicken | Reiter antippen | Reiter antippen | Reiter anklicken | alle Bereiche stehen untereinander |
-| **Startbereich festlegen** | Widget rechts anklicken, **Bereich** | im Widget auf ⚙ tippen | **Widget bearbeiten**, **Startreiter** | Widget rechts anklicken, **Bereich** | nicht nötig |
+| **Reiter wählen** (Sammelwidget) | Widget rechts anklicken, **Reiter** | im Widget auf ⚙ tippen, **Reiter** | **Widget bearbeiten**, **Reiter** | Widget rechts anklicken, **Reiter** | beim Anlegen, Einstellungsfenster, Seite **Widgets**, **Bereiche** |
 | **Jetzt neu laden** | Widget rechts anklicken, **Jetzt aktualisieren** | auf ⟳ oder die Kopfzeile tippen | auf ⟳ oder den Titel tippen | Widget rechts anklicken, **Jetzt aktualisieren** | im Terminal: `stundenplan.py refresh` |
 | **Eintrag öffnen** | Doppelklick: WebUntis im Browser | antippen: die App Untis Mobile, sonst WebUntis im Browser | antippen: WebUntis in Safari | Doppelklick: WebUntis im Browser | geht nicht |
 

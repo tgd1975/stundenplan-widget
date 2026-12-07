@@ -33,6 +33,28 @@ final class BoardTests: StoreTestCase {
         XCTAssertEqual(board.widget(def.id)?.section, "exams")
     }
 
+    /** Reiter abhaken: feste Reihenfolge, mindestens einer, alle = leer; aktiver Reiter nur aus den gezeigten. */
+    func testChooseTabs() throws {
+        let def = board.add(.combined)
+        XCTAssertEqual(screen(def.id).tabs, Rules.sections)
+        board.toggleTab(def.id, "timetable")
+        board.toggleTab(def.id, "homework")
+        XCTAssertEqual(board.widget(def.id)?.tabs, ["exams", "classreg", "absences", "messages"])
+        XCTAssertEqual(screen(def.id).tabs, ["exams", "classreg", "absences", "messages"])
+        XCTAssertEqual(screen(def.id).section, "exams")          // gespeicherter Reiter ausgeblendet → erster
+        board.setSection(def.id, "homework")                      // ausgeblendet: nicht wählbar
+        XCTAssertEqual(screen(def.id).section, "exams")
+        board.setSection(def.id, "messages")
+        let m = screen(def.id)
+        XCTAssertEqual(m.title, "Mitteilungen")
+        XCTAssertEqual(m.rows.map { $0.title }, ["Schulfrei am Freitag", "Elternabend", "Wandertag"])
+        for section in ["exams", "classreg", "absences", "messages"] { board.toggleTab(def.id, section) }
+        XCTAssertEqual(board.widget(def.id)?.tabs, ["messages"])  // der letzte bleibt
+        for section in ["timetable", "homework", "exams", "classreg", "absences"] { board.toggleTab(def.id, section) }
+        XCTAssertEqual(board.widget(def.id)?.tabs, [])            // alle gewählt = leer
+        XCTAssertEqual(screen(def.id).tabs, Rules.sections)
+    }
+
     func testChosenKidAndPositionSurviveRestart() throws {
         let def = board.add(.timetable)
         board.setKid(def.id, "demo:1235")
