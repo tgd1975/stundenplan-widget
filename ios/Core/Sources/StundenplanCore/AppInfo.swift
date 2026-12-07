@@ -10,9 +10,28 @@ enum AppInfo {
     static let copyright = "© 2026 tgd1975"
     static let licenseName = "MIT-Lizenz"
 
-    /** Beschreibung wie unter Linux. */
-    static let about = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch."
+    /** Beschreibung wie unter Linux, der Ort der Widgets je Plattform: "mac" (Schreibtisch) oder "iphone" (Home-Bildschirm). */
+    static func about(platform: String) -> String {
+        "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis "
+            + (platform == "iphone" ? "als Widgets auf dem Home-Bildschirm." : "als Widgets auf dem Schreibtisch.")
+    }
     static let unofficial = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden."
+    static let noTracking = "Keine Werbung, kein Tracking, keine Server außer WebUntis."
+
+    /** Zeile über dem Lizenztext: "© 2026 tgd1975 · MIT-Lizenz". */
+    static var licenseLine: String { "\(copyright) · \(licenseName)" }
+    static let licenseLink = "Lizenztext anzeigen"
+
+    /** Erklärtexte unter "Fehlerbehandlung". */
+    static let debugExplanation = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
+    static func diagnoseExplanation(platform: String) -> String {
+        "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Passwörter kommen nie hinein. "
+            + (platform == "iphone" ? "Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen."
+                                      : "Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.")
+    }
+    static let noAccountForDiagnosis = "Bitte zuerst einen Zugang hinzufügen."
+    static let diagnosing = "Diagnose wird erstellt … (kann eine halbe Minute dauern)"
+    static let copied = "Kopiert"
 
     static let website = URL(string: "https://tgd1975.github.io/stundenplan-widget/")!
     static let source = URL(string: "https://github.com/tgd1975/stundenplan-widget")!

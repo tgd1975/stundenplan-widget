@@ -35,6 +35,8 @@ final class SettingsModel: ObservableObject {
     @Published var problem = ""
     @Published private(set) var diagnosing = false
     @Published private(set) var diagnoseNote = ""
+    @Published private(set) var diagnoseFailed = false
+    @Published private(set) var copied = false
     /** Erzeugt den Diagnose-Bericht (blockierend, außerhalb des Haupt-Threads aufgerufen). */
     var makeDiagnosis: () -> String = { "" }
 
@@ -76,8 +78,10 @@ final class SettingsModel: ObservableObject {
     /** Diagnose im Hintergrund erstellen, dann den Speichern-Dialog zeigen (Vorgabe stundenplan-diagnose.json). */
     func createDiagnosis() {
         if diagnosing || demo { return }
+        diagnoseFailed = false
         if !config.isComplete {
-            diagnoseNote = "Zuerst einen Zugang einrichten."
+            diagnoseNote = AppInfo.noAccountForDiagnosis
+            diagnoseFailed = true
             return
         }
         diagnosing = true
@@ -105,6 +109,7 @@ final class SettingsModel: ObservableObject {
             } catch {
                 self.store.errors.log(error)
                 self.diagnoseNote = "Die Datei konnte nicht gespeichert werden."
+                self.diagnoseFailed = true
             }
         }
     }
@@ -112,6 +117,8 @@ final class SettingsModel: ObservableObject {
     func copyDebugInfo() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(AppInfo.debugInfo(system: "macOS"), forType: .string)
+        copied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.copied = false }
     }
 
     private func report(_ error: Error) {
@@ -358,36 +365,43 @@ struct SettingsView: View {
                     Text("Version \(AppInfo.version)").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            note(AppInfo.about)
-            DisclosureGroup("\(AppInfo.licenseName), \(AppInfo.copyright)") {
-                Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
+            note(AppInfo.about(platform: "mac"))
+            note(AppInfo.unofficial)
+            note(AppInfo.noTracking)
             accentLink("Website", AppInfo.website)
             accentLink("Anleitung für Mac", AppInfo.guide("mac"))
             accentLink("Quelltext", AppInfo.source)
             accentLink("Problem melden", AppInfo.issues)
+            note(AppInfo.licenseLine)
+            DisclosureGroup(AppInfo.licenseLink) {
+                Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         } header: {
             Text("Info")
-        } footer: {
-            note("\(AppInfo.unofficial) Keine Werbung, kein Tracking, keine Server außer WebUntis.")
         }
     }
 
     private var troubleshooting: some View {
         Section {
+            note(AppInfo.debugExplanation)
             Text(AppInfo.debugInfo(system: "macOS")).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+            Button(model.copied ? AppInfo.copied : "Kopieren") { model.copyDebugInfo() }
+            note(AppInfo.diagnoseExplanation(platform: "mac"))
             HStack {
-                Button("Kopieren") { model.copyDebugInfo() }
+                if model.diagnosing {
+                    ProgressView().controlSize(.small)
+                    Text(AppInfo.diagnosing).font(.caption).foregroundStyle(.secondary)
+                }
                 Spacer()
-                if model.diagnosing { ProgressView().controlSize(.small) }
                 Button("Diagnose erstellen …") { model.createDiagnosis() }.disabled(model.diagnosing)
             }
-            if !model.diagnoseNote.isEmpty { note(model.diagnoseNote) }
+            if !model.diagnoseNote.isEmpty {
+                Text(model.diagnoseNote).font(.caption).foregroundStyle(model.diagnoseFailed ? errorColor : Color.primary)
+                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            }
         } header: {
             Text("Fehlerbehandlung")
-        } footer: {
-            note("Versionen ohne Namen, Schulen oder Zugänge – für eine Fehlermeldung. Die Diagnose speichert die Antworten von WebUntis ohne persönliche Daten.")
         }
     }
 

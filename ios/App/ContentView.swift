@@ -16,6 +16,8 @@ struct ContentView: View {
 
     @State private var diagnosing = false
     @State private var diagnoseNote = ""
+    @State private var diagnoseFailed = false
+    @State private var copied = false
     @State private var sharedFile: SharedFile?
 
     var body: some View {
@@ -167,28 +169,33 @@ struct ContentView: View {
                     Text("Version \(AppInfo.version)").font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            Text(AppInfo.about).font(.subheadline)
-            LabeledContent("Datenaustausch mit Widgets", value: Store.isShared ? "OK" : "nicht verfügbar")
-            DisclosureGroup("\(AppInfo.licenseName), \(AppInfo.copyright)") {
-                Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
-            }
+            Text(AppInfo.about(platform: "iphone")).font(.subheadline)
+            Text(AppInfo.unofficial).font(.subheadline)
+            Text(AppInfo.noTracking).font(.subheadline)
             Link("Website", destination: AppInfo.website)
             Link("Anleitung für iPhone", destination: AppInfo.guide("iphone"))
             Link("Quelltext", destination: AppInfo.source)
             Link("Problem melden", destination: AppInfo.issues)
+            Text(AppInfo.licenseLine).font(.subheadline)
+            DisclosureGroup(AppInfo.licenseLink) {
+                Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
+            }
+            LabeledContent("Datenaustausch mit Widgets", value: Store.isShared ? "OK" : "nicht verfügbar")
         } header: {
             Text("Info")
         } footer: {
-            Text(Store.isShared
-                 ? "\(AppInfo.unofficial) Keine Werbung, kein Tracking, keine Server außer WebUntis."
-                 : "Die Widgets können die Daten der App nicht lesen (App Group fehlt). Bitte die App mit AltStore installieren – siehe Anleitung.")
+            if !Store.isShared {
+                Text("Die Widgets können die Daten der App nicht lesen (App Group fehlt). Bitte die App mit AltStore installieren – siehe Anleitung.")
+            }
         }
     }
 
     private var troubleshooting: some View {
         Section {
+            Text(AppInfo.debugExplanation).font(.footnote).foregroundStyle(.secondary)
             Text(AppInfo.debugInfo(system: "iOS")).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
-            Button("Kopieren") { UIPasteboard.general.string = AppInfo.debugInfo(system: "iOS") }
+            Button(copied ? AppInfo.copied : "Kopieren") { copyDebugInfo() }
+            Text(AppInfo.diagnoseExplanation(platform: "iphone")).font(.footnote).foregroundStyle(.secondary)
             Button(action: createDiagnosis) {
                 HStack {
                     Text("Diagnose erstellen")
@@ -199,18 +206,30 @@ struct ContentView: View {
                 }
             }
             .disabled(diagnosing)
-            if !diagnoseNote.isEmpty { Text(diagnoseNote).font(.footnote) }
+            if diagnosing { Text(AppInfo.diagnosing).font(.footnote).foregroundStyle(.secondary) }
+            if !diagnoseNote.isEmpty {
+                Text(diagnoseNote).font(.footnote).foregroundStyle(diagnoseFailed ? Brand.cancel : Color.primary)
+            }
         } header: {
             Text("Fehlerbehandlung")
-        } footer: {
-            Text("Versionen ohne Namen, Schulen oder Zugänge – für eine Fehlermeldung. Die Diagnose enthält die Antworten von WebUntis ohne persönliche Daten.")
+        }
+    }
+
+    private func copyDebugInfo() {
+        UIPasteboard.general.string = AppInfo.debugInfo(system: "iOS")
+        copied = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            copied = false
         }
     }
 
     /** Diagnose im Hintergrund erstellen und über den Teilen-Dialog anbieten. */
     private func createDiagnosis() {
+        diagnoseFailed = false
         if !model.config.isComplete {
-            diagnoseNote = "Zuerst einen Zugang einrichten."
+            diagnoseNote = AppInfo.noAccountForDiagnosis
+            diagnoseFailed = true
             return
         }
         diagnosing = true
@@ -224,6 +243,7 @@ struct ContentView: View {
                 sharedFile = SharedFile(url: url)
             } catch {
                 diagnoseNote = "Die Datei konnte nicht erstellt werden."
+                diagnoseFailed = true
             }
             diagnosing = false
         }

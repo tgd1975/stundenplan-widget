@@ -24,6 +24,20 @@ final class AppInfoTests: XCTestCase {
         }
     }
 
+    func testDescriptionNamesThePlaceOfTheWidgets() {
+        XCTAssertEqual(AppInfo.about(platform: "iphone"),
+                       "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Home-Bildschirm.")
+        XCTAssertEqual(AppInfo.about(platform: "mac"),
+                       "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch.")
+    }
+
+    func testTexts() {
+        XCTAssertEqual(AppInfo.licenseLine, "© 2026 tgd1975 · MIT-Lizenz")
+        XCTAssertTrue(AppInfo.diagnoseExplanation(platform: "iphone").hasSuffix("Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen."))
+        XCTAssertTrue(AppInfo.diagnoseExplanation(platform: "mac").hasSuffix("Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen."))
+        XCTAssertTrue(Diagnose.hint.hasPrefix("Enthalten sind Aufbau und Statuswerte der Serverantworten;"))
+    }
+
     /** Nur Versionen, keine Namen, Schulen oder Zugänge. */
     func testDebugInfoHasOnlyVersions() {
         let text = AppInfo.debugInfo(system: "macOS", appVersion: "2.0.0", osVersion: OperatingSystemVersion(majorVersion: 14, minorVersion: 5, patchVersion: 0))
