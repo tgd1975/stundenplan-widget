@@ -9,7 +9,7 @@ namespace StundenplanWidget
     /// Farben der Dialoge aus docs/gestaltung/tokens.json (ein Test vergleicht sie mit der Datei).
     public static class Brand
     {
-        /// „accent“ im hellen Thema (die Fenster sind hell): Überschriften.
+        /// „accent“ im hellen Thema (die Fenster sind hell): Links in der Info. Die Überschriften bleiben in der Systemfarbe.
         public const string AccentLight = "#2b45d4";
     }
 
@@ -94,7 +94,6 @@ namespace StundenplanWidget
         {
             var l = Lbl(s);
             l.Font = new Font(Font, FontStyle.Bold);
-            l.ForeColor = ColorTranslator.FromHtml(Brand.AccentLight);
             l.Margin = new Padding(3, table.RowCount == 0 ? 0 : 12, 3, 4);
             AddWide(l);
         }
