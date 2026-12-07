@@ -12,6 +12,10 @@
     <color name="change">#A35000</color>
     <color name="exam">#7A3BDB</color>
     <color name="on_status">#FFFFFF</color>
+    <!-- tinte (in beiden Designs gleich): gefüllte Bedienelemente der App -->
+    <color name="tinte">#2B45D4</color>
+    <!-- Farbe gefüllter Bedienelemente (angehakte Felder, Auswahlpunkte): tinte; ab Android 12 die des Systems (values-v31) -->
+    <color name="control">@color/tinte</color>
     <!-- Hintergrund der App-Seiten (bg, ohne Material You) -->
     <color name="screen_bg">#FBFAF6</color>
 </resources>

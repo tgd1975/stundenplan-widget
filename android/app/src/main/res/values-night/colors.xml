@@ -12,5 +12,7 @@
     <color name="change">#FFAE57</color>
     <color name="exam">#C3A2FF</color>
     <color name="on_status">#151931</color>
+    <color name="tinte">#2B45D4</color>
+    <color name="control">@color/tinte</color>
     <color name="screen_bg">#151931</color>
 </resources>

@@ -3,6 +3,8 @@
     <style name="AppTheme" parent="android:Theme.Material.NoActionBar">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorPrimary">@color/accent</item>
+        <!-- gefüllte Bedienelemente in tinte (Text und Links bleiben accent, Fehler cancel) -->
+        <item name="android:colorControlActivated">@color/control</item>
         <item name="android:windowBackground">@color/screen_bg</item>
         <item name="android:statusBarColor">@color/screen_bg</item>
         <item name="android:windowLightStatusBar">false</item>
