@@ -54,7 +54,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
-- [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. Beim Mac fehlt noch das Bild „Zugang“: Folge-Pull-Request, sobald der Mac-Lauf auf `main` mit den neuen Widgets durch ist. *(Website)*
+- [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
 
 ## Erledigt
 
