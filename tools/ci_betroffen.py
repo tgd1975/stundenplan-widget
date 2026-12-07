@@ -38,7 +38,8 @@ TABELLE = {
     "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
             "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"],   # App-Symbol
     "docs": ["docs/", "mkdocs.yml", "tools/test_website.py",
-             "tools/versionen.py"],   # die Website nutzt die Versionsrechnung
+             "tools/versionen.py",    # die Website nutzt die Versionsrechnung
+             "tools/website_bilder.py"],
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
 # Laufen auf macOS: nicht im Pull Request auf main, sondern erst nach dem Merge und im Release.
