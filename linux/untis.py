@@ -242,6 +242,19 @@ def normalize_server(server: str) -> str:
     return f"{u.scheme}://{u.netloc}" if u.netloc else ""
 
 
+# SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS. Einzige Ausnahme ist der Mock-Server
+# tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests im Code, es gibt
+# dafür keine Einstellung und keine Umgebungsvariable.
+ALLOW_LOCAL_HTTP = False
+HTTPS_ONLY = ("Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz."
+              " Server-Adresse ohne „http://“ eingeben.")
+
+
+def url_allowed(url: str) -> bool:
+    p = urllib.parse.urlsplit(url)
+    return p.scheme == "https" or (ALLOW_LOCAL_HTTP and p.scheme == "http" and p.hostname in ("127.0.0.1", "localhost"))
+
+
 def school_from_url(url: str) -> str:
     q = urllib.parse.urlsplit(url if "://" in url else "https://" + url).query
     return (urllib.parse.parse_qs(q).get("school") or [""])[0].strip()
@@ -434,6 +447,8 @@ RPC_ERRORS = {
 
 def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
     """Liefert (status, text). Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück)."""
+    if not url_allowed(url):
+        raise UntisError(0, HTTPS_ONLY)
     host = urllib.parse.urlsplit(url).hostname or url
     h = {"User-Agent": USER_AGENT, "Cache-Control": "no-cache", "Pragma": "no-cache",
          "X-Requested-With": "XMLHttpRequest"}
@@ -509,6 +524,8 @@ class Session:
         self.school = (school or "").strip()
         if not self.base:
             raise UntisError(0, "Kein Server eingetragen.")
+        if not url_allowed(self.base):
+            raise UntisError(0, HTTPS_ONLY)
         if not self.school:
             raise UntisError(0, "Kein Schulname eingetragen.")
         self.session_id: Optional[str] = None

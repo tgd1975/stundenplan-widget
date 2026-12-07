@@ -18,14 +18,16 @@ main() {
   API="https://api.github.com/repos/$REPO/releases"
 
   if command -v curl >/dev/null 2>&1; then
-    fetch() { curl -fsSL "$1"; }
-    fetch_to() { curl -fsSL -o "$2" "$1"; }
+    fetch() { curl -fsSL --proto '=https' --tlsv1.2 "$1"; }
+    fetch_to() { curl -fsSL --proto '=https' --tlsv1.2 -o "$2" "$1"; }
   elif command -v wget >/dev/null 2>&1; then
     fetch() { wget -qO- "$1"; }
     fetch_to() { wget -qO "$2" "$1"; }
   else
     echo "Weder curl noch wget gefunden." >&2; exit 1
   fi
+  command -v sha256sum >/dev/null 2>&1 || {
+    echo "sha256sum fehlt – ohne Prüfsumme wird nichts installiert (Paket „coreutils“ installieren)." >&2; exit 1; }
 
   step "1/4 Pakete prüfen"
   install_packages
@@ -48,14 +50,12 @@ main() {
   tmp=$(mktemp -d)
   trap 'rm -rf "$tmp"' EXIT INT TERM
   fetch_to "$url" "$tmp/$file"
-  # Prüfsummen aus demselben Release wie das Paket
-  if command -v sha256sum >/dev/null 2>&1 && fetch_to "${url%/*}/SHA256SUMS.txt" "$tmp/SHA256SUMS.txt" 2>/dev/null; then
-    (cd "$tmp" && grep " $file\$" SHA256SUMS.txt | sha256sum -c --status) \
-      || { echo "Prüfsumme stimmt nicht – Abbruch." >&2; exit 1; }
-    echo "   Prüfsumme stimmt."
-  else
-    echo "   Keine Prüfsummen gefunden – ohne Prüfung weiter."
-  fi
+  # Prüfsummen aus demselben Release wie das Paket; ohne bestandene Prüfung wird nichts installiert
+  fetch_to "${url%/*}/SHA256SUMS.txt" "$tmp/SHA256SUMS.txt" 2>/dev/null \
+    || { echo "SHA256SUMS.txt ließ sich nicht laden – ohne Prüfsumme wird nichts installiert." >&2; exit 1; }
+  (cd "$tmp" && grep " $file\$" SHA256SUMS.txt | sha256sum -c --status) \
+    || { echo "Prüfsumme stimmt nicht – Abbruch." >&2; exit 1; }
+  echo "   Prüfsumme stimmt."
   tar -xzf "$tmp/$file" -C "$tmp"
 
   step "4/4 Installieren"
