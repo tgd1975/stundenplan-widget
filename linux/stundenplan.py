@@ -1541,8 +1541,17 @@ def cmd_upgrade(args):
     """Nach dem Installieren: alte Widget-Dateien übernehmen, fehlende schreiben, laufende neu laden oder starten.
     Vorhandene Dateien bleiben, wie sie sind – sie können von Hand angepasst sein (z. B. out_to_wayland)."""
     cfg = load_config_with_widgets()
+    moved = []
+    if cfg.layout == "frei":   # bis 2.0.0-beta.6 ohne Rand gerechnet: Nachbarn überlappten um 8 px
+        for w in cfg.widgets:
+            before = (w.gapX, w.gapY)
+            place(cfg.widgets, w)
+            if (w.gapX, w.gapY) != before:
+                moved.append(w)
+        if moved:
+            save_config(cfg, reload=False)
     for w in cfg.widgets:
-        if not w.file.exists():
+        if not w.file.exists() or w in moved:
             write_widget(w)
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = add_widget(cfg, "uebersicht")

@@ -534,6 +534,13 @@ class Widgets(unittest.TestCase):
         self.assertEqual(10, n + sum(f"Fach {i}" in text for i in range(10)))   # nur ganze Einträge
         self.assertTrue(text.rstrip().endswith("Stand 10:00"))
 
+    def test_upgrade_moves_overlapping_widgets_apart(self):
+        cfg = sp.Config(widgets=[sp.Widget("a", gapX=40), sp.Widget("b", gapX=380), sp.Widget("c", gapX=720)])
+        sp.save_config(cfg, reload=False)
+        sp.main(["upgrade"])
+        self.assertEqual([40, 416, 792], [w.gapX for w in sp.load_config().widgets])
+        self.assertIn("gap_x = 792,", (sp.widgets_dir() / "c.conkyrc").read_text())
+
     def test_child_name_is_quoted_for_the_shell(self):
         import shlex
         cfg = sp.Config()
