@@ -11,6 +11,8 @@ import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.RemoteViews
 import android.widget.TextView
+import android.util.TypedValue
+import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -32,7 +34,8 @@ import java.time.ZoneId
  * Argumenten bilder=hell|dunkel und motive=<design>@<JJJJ-MM-TT>T<hh:mm>[,…]; aufgerufen von
  * tools/android_bilder.sh. Je Motiv entsteht files/bilder/android-<widget>-<design>-<hell|dunkel>.png,
  * beim Design „standard“ für alle sechs Widgets samt den Ausschnitten für „Farben und Zeichen“
- * (android-<widget>_<zeichen>-…), sonst für den Stundenplan.
+ * (android-<widget>_<zeichen>-…) und die Einstellung „Design“ der App, sonst für den Stundenplan
+ * (Weihnachten und Neujahr: für die Tests).
  *
  * Die Widgets werden wie auf dem Startbildschirm aus ihren RemoteViews aufgebaut; nur die Liste,
  * die dort der RemoteViewsService füllt, füllt der Test selbst mit denselben Zeilen (RowViews).
@@ -78,15 +81,18 @@ class WidgetBilder {
         val ordner = File(ctx.filesDir, "bilder").apply { mkdirs() }
         try {
             for (motiv in motive.split(",")) {
-                val (design, zeit) = motiv.split("@")
-                aufnehmen(design, LocalDateTime.parse(zeit), "$modus", ordner)
+                val (name, zeit) = motiv.split("@")
+                aufnehmen(name, LocalDateTime.parse(zeit), "$modus", ordner)
             }
         } finally {
             mockStellen("bilder=0&heute=0")
         }
     }
 
-    private fun aufnehmen(design: String, jetzt: LocalDateTime, modus: String, ordner: File) {
+    /** motiv: das Design, bei einem zweiten Bild mit Zusatz („advent_werktag“ → android-stundenplan_werktag-advent-…). */
+    private fun aufnehmen(motiv: String, jetzt: LocalDateTime, modus: String, ordner: File) {
+        val design = motiv.substringBefore('_')
+        val zusatz = motiv.removePrefix(design)
         val tag = jetzt.toLocalDate()
         mockStellen("bilder=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
 
@@ -112,13 +118,41 @@ class WidgetBilder {
         val cfg = Settings.load(ctx)
         val env = WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
 
-        val auswahl = if (design == "standard") widgets else widgets.filter { it.name == "stundenplan" }
+        // Weihnachten und Neujahr liegen in den Ferien: dort die Tests, kein voller Stundenplan
+        val einzeln = if (design == "weihnachten" || design == "neujahr") "tests" else "stundenplan"
+        val auswahl = if (design == "standard") widgets else widgets.filter { it.name == einzeln }
         for ((i, m) in auswahl.withIndex()) {
             val screen = WidgetRenderer.screen(ctx, env, 9000 + i, m.art)
             val erwartet = if (design == "advent") "weihnachten" else design
             check(screen.theme.key == erwartet) { "$design am $jetzt zeigt das Design ${screen.theme.key}" }
             val zeichen = if (design == "standard") m.zeichen else emptyMap()
-            zeichnen(env, 9000 + i, m, zeichen, "$design-$modus", ordner)
+            zeichnen(env, 9000 + i, Motiv(m.name + zusatz, m.art, m.hoehe), zeichen, "$design-$modus", ordner)
+        }
+        if (design == "standard") einstellung("$design-$modus", ordner)
+    }
+
+    /** Die Einstellung „Design“ aus der App, mit gewähltem Ramadan, damit auch die Verschiebung da ist. */
+    private fun einstellung(ende: String, ordner: File) {
+        Settings.saveTheme(ctx, "saisonal", "ramadan", 0)
+        ActivityScenario.launch(SettingsActivity::class.java).use { szene ->
+            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+            szene.onActivity { a ->
+                val kasten = a.findViewById<View>(R.id.festivals_box)
+                val inhalt = kasten.parent as ViewGroup
+                val ueberschrift = inhalt.getChildAt(inhalt.indexOfChild(a.findViewById(R.id.theme_group)) - 1)
+                val feste = a.findViewById<View>(R.id.festivals)
+                val verschiebung = a.findViewById<View>(R.id.offset_box)
+
+                val faktor = 2f / a.resources.displayMetrics.density
+                val grund = TypedValue().also { a.theme.resolveAttribute(android.R.attr.colorBackground, it, true) }.data
+                val ganz = Bitmap.createBitmap((inhalt.width * faktor).toInt(), (inhalt.height * faktor).toInt(), Bitmap.Config.ARGB_8888)
+                Canvas(ganz).apply { drawColor(grund); scale(faktor, faktor); inhalt.draw(this) }
+                fun streifen(oben: Int, unten: Int) = Bitmap.createBitmap(
+                    ganz, 0, (oben * faktor).toInt(), ganz.width, ((unten - oben) * faktor).toInt())
+                speichern(streifen(ueberschrift.top, kasten.top + feste.bottom), ordner, "android-einstellung_design-$ende")
+                speichern(streifen(kasten.top + verschiebung.top, kasten.top + verschiebung.bottom), ordner,
+                    "android-einstellung_verschiebung-$ende")
+            }
         }
     }
 

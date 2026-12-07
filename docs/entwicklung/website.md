@@ -120,7 +120,8 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 - **Standard-Design ist der Normalfall,** oder eine Jahreszeit. Feste und Geburtstage sind nur auf
   `anleitung/design.md` zu sehen.
 - **Name:** `<plattform>-<widget>-<design>-<hell|dunkel>.png`, zum Beispiel
-  `android-tests-standard-hell.png`; ein Ausschnitt daraus `android-tests_bald-standard-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
+  `android-tests-standard-hell.png`; ein Ausschnitt daraus `android-tests_bald-standard-hell.png`, ein
+  zweites Bild desselben Designs `android-stundenplan_werktag-advent-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
   `herbst`; nur für „Jahreszeiten & Feste“: `advent`, `weihnachten`, `neujahr`, `chanukka`,
   `ramadan`, `zuckerfest`, `geburtstag`.
 - **PNG in `docs/assets/bilder/`,** in doppelter Auflösung, so klein wie möglich (verlustfrei

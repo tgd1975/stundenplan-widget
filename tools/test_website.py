@@ -27,8 +27,8 @@ FESTE = ("advent", "weihnachten", "neujahr", "chanukka", "ramadan", "zuckerfest"
 BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/website.md leer
-ALTE_BILDER = {"android-feste.png", "android-feste-dunkel.png", "android-widgets.png", "android-widgets-dunkel.png",
-               "linux-einstellungen.png", "linux-feste.png", "linux-stundenplan.png",
+ALTE_BILDER = {"android-widgets.png", "android-widgets-dunkel.png",
+               "linux-einstellungen.png", "linux-stundenplan.png",
                "mac-widgets.png", "mac-widgets-dunkel.png", "mac-zugang.png", "mac-zugang-dunkel.png",
                "schmuck.png", "windows-menu.png", "windows-widgets.png"}
 UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}

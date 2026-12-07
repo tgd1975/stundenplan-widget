@@ -1,60 +1,151 @@
 # Jahreszeiten & Feste
 
-Neben dem Standard-Design gibt es **Jahreszeiten & Feste**: Akzentfarbe, Hintergrundton und ein
-kleines Schmuckbild wechseln mit der Jahreszeit, mit Festen und an Geburtstagen.
+Du kannst den Widgets ein Design geben, das mit Jahreszeiten, Festen und Geburtstagen wechselt.
+Dafür brauchst du ein eingerichtetes Widget und eine Einstellung.
 
-![Schmuckbilder](../assets/bilder/schmuck.png)
+Es ändern sich die Akzentfarbe, der Hintergrund und ein kleines Bild oben im Widget. Text kommt
+keiner dazu.
 
-![Geburtstag und Chanukka unter Linux](../assets/bilder/linux-feste.png)
+## So schaltest du es ein
 
-![Chanukka auf Android](../assets/bilder/android-feste.png#only-light)
-![Chanukka auf Android](../assets/bilder/android-feste-dunkel.png#only-dark)
+=== "Windows"
 
-## Einschalten
+    1. Klick mit der rechten Maustaste auf das Symbol neben der Uhr.
+    2. Wähle **Zugänge & Einstellungen …**.
+    3. Stell **Design** auf **Jahreszeiten & Feste**.
+    4. Wähle bei **Fest** dein Fest. Am Anfang steht dort **keines**.
+    5. Für einen Geburtstag wählst du bei **Kinder** ein Kind und klickst auf **Bearbeiten …**.
+    6. Klick auf **Speichern**.
 
-- **Windows:** Zugänge & Einstellungen → Design
-- **Mac:** Symbol in der Menüleiste → Zugänge & Einstellungen → **Design**; Geburtstage unter **Kinder**
-- **Android:** App **Stundenplan** öffnen → Abschnitt **Design**; Geburtstage beim jeweiligen Kind (Kind antippen)
-- **iPhone:** App **Stundenplan** öffnen → Abschnitt **Design**; Geburtstage unter **Kinder** (Kind antippen)
-- **Linux:** App-Menü → **Stundenplan-Widget** → Seite **Anzeige** (Design, Fest); Geburtstage unter **Kinder**
+=== "Android"
+
+    1. Öffne die App **Stundenplan**.
+    2. Wähle unter **Design** den Punkt **Jahreszeiten & Feste**.
+    3. Wähle darunter höchstens ein Fest.
+    4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind.
+
+    <div class="sw-einstellung" markdown>
+    ![Einstellung „Design“ in der App: Jahreszeiten & Feste ist gewählt, darunter die Auswahl des Fests](../assets/bilder/android-einstellung_design-standard-hell.png#only-light)
+    ![Einstellung „Design“ in der App: Jahreszeiten & Feste ist gewählt, darunter die Auswahl des Fests](../assets/bilder/android-einstellung_design-standard-dunkel.png#only-dark)
+    </div>
+
+=== "iPhone"
+
+    1. Öffne die App **Stundenplan**.
+    2. Stell **Design** auf **Jahreszeiten & Feste**.
+    3. Wähle bei **Fest** dein Fest. Am Anfang steht dort **keines**.
+    4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind.
+
+=== "Mac"
+
+    1. Klick auf das Symbol in der Menüleiste.
+    2. Wähle **Zugänge & Einstellungen …**.
+    3. Stell **Design** auf **Jahreszeiten & Feste**.
+    4. Wähle bei **Fest** dein Fest. Am Anfang steht dort **keines**.
+    5. Für einen Geburtstag wählst du unter **Kinder** ein Kind.
+
+=== "Linux"
+
+    1. Öffne im App-Menü **Stundenplan-Widget**.
+    2. Stell auf der Seite **Anzeige** das **Design** auf **Jahreszeiten & Feste**.
+    3. Wähle bei **Fest** dein Fest.
+    4. Den Geburtstag trägst du auf der Seite **Kinder** ein.
 
 ## Jahreszeiten
 
-Winter (Dez–Feb) ❄ · Frühling (Mär–Mai) · Sommer (Jun–Aug) · Herbst (Sep–Nov)
+Die Jahreszeit wechselt von selbst.
+
+<div class="sw-reihe" markdown>
+<figure markdown="span">
+![Stundenplan in Blau mit einer Schneeflocke im Kopf](../assets/bilder/android-stundenplan-winter-hell.png#only-light)
+![Stundenplan in Blau mit einer Schneeflocke im Kopf](../assets/bilder/android-stundenplan-winter-dunkel.png#only-dark)
+<figcaption><strong>Winter:</strong> Dezember bis Februar</figcaption>
+</figure>
+<figure markdown="span">
+![Stundenplan in Grün mit einer Blume im Kopf](../assets/bilder/android-stundenplan-fruehling-hell.png#only-light)
+![Stundenplan in Grün mit einer Blume im Kopf](../assets/bilder/android-stundenplan-fruehling-dunkel.png#only-dark)
+<figcaption><strong>Frühling:</strong> März bis Mai</figcaption>
+</figure>
+<figure markdown="span">
+![Stundenplan in warmem Gelb mit einer Sonne im Kopf](../assets/bilder/android-stundenplan-sommer-hell.png#only-light)
+![Stundenplan in warmem Gelb mit einer Sonne im Kopf](../assets/bilder/android-stundenplan-sommer-dunkel.png#only-dark)
+<figcaption><strong>Sommer:</strong> Juni bis August</figcaption>
+</figure>
+<figure markdown="span">
+![Stundenplan in Orange mit Herbstlaub im Kopf](../assets/bilder/android-stundenplan-herbst-hell.png#only-light)
+![Stundenplan in Orange mit Herbstlaub im Kopf](../assets/bilder/android-stundenplan-herbst-dunkel.png#only-dark)
+<figcaption><strong>Herbst:</strong> September bis November</figcaption>
+</figure>
+</div>
 
 ## Feste
 
-Du wählst höchstens ein Fest – voreingestellt ist keines.
+Du wählst höchstens ein Fest. Silvester und Neujahr gelten auch ohne diese Wahl.
 
-| Fest | Zeitraum | Bild |
+<div class="sw-zeichen sw-feste" markdown>
+
+| Im Widget | Fest und Zeit | Bild im Kopf |
 |---|---|---|
-| **Weihnachten** | 1. Advent bis 6. Januar | an den Adventsonntagen ein Adventkranz mit einer bis vier brennenden Kerzen, am 6. Dezember ein Nikolausstiefel, an den übrigen Tagen im Advent jeden Tag ein anderes Bild (Tanne, Schneemann, Geschenk, Glocke, Kerze, Lebkuchenmann, Zuckerstange, Christbaumkugel, Schlitten, Stechpalme, Fäustlinge); am 24. Dezember die Krippe, am 26. ein Engel, am 6. Januar der Stern, sonst der Tannenbaum |
-| **Chanukka** | acht Tage im Dezember (nach dem jüdischen Kalender) | der Leuchter zeigt die Lichter des Abends, ab 16 Uhr kommt das nächste dazu |
-| **Ramadan und Zuckerfest** | der Fastenmonat (nach dem islamischen Kalender) und die drei Tage danach | Mondsichel mit Laterne, zum Zuckerfest eine festliche Mondsichel |
+| ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-hell.png#only-light) ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-dunkel.png#only-dark) | **Weihnachten, am Adventsonntag** | Der Adventkranz. Es brennen so viele Kerzen, wie Advent ist. |
+| ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-hell.png#only-light) ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-dunkel.png#only-dark) | **Weihnachten, sonst bis 23. Dezember** | Jeden Tag ein anderes Bild, hier ein Geschenk. Am 6. Dezember ist es ein Nikolausstiefel. |
+| ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-hell.png#only-light) ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-dunkel.png#only-dark) | **Weihnachten, 24. Dezember bis 6. Januar** | Der Tannenbaum. Am 24. Dezember die Krippe, am 26. ein Engel, am 6. Januar ein Stern. |
+| ![Tests am 1. Januar mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-hell.png#only-light) ![Tests am 1. Januar mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-dunkel.png#only-dark) | **Silvester und Neujahr:** 31. Dezember bis 2. Januar | Ein Feuerwerk. Das sehen alle, auch ohne gewähltes Fest. |
+| ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-hell.png#only-light) ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-dunkel.png#only-dark) | **Chanukka:** acht Tage im November oder Dezember | Der Leuchter mit den Lichtern des Abends. Ab 16 Uhr kommt das nächste dazu. |
+| ![Stundenplan im Ramadan mit Mondsichel und Laterne im Kopf](../assets/bilder/android-stundenplan-ramadan-hell.png#only-light) ![Stundenplan im Ramadan mit Mondsichel und Laterne im Kopf](../assets/bilder/android-stundenplan-ramadan-dunkel.png#only-dark) | **Ramadan:** der Fastenmonat | Eine Mondsichel mit Laterne. |
+| ![Stundenplan am Zuckerfest mit festlicher Mondsichel im Kopf](../assets/bilder/android-stundenplan-zuckerfest-hell.png#only-light) ![Stundenplan am Zuckerfest mit festlicher Mondsichel im Kopf](../assets/bilder/android-stundenplan-zuckerfest-dunkel.png#only-dark) | **Zuckerfest:** die drei Tage danach | Eine festliche Mondsichel. |
 
-Chanukka, Ramadan und Zuckerfest folgen Mondkalendern und wandern durchs Jahr – die Termine
-werden berechnet. **Ramadan und Zuckerfest** beginnen mit der Sichtung der Mondsichel; je nach
-Land und Gemeinde kann das um einen Tag abweichen. Dafür gibt es die Einstellung
-**Verschiebung (±2 Tage)**.
+</div>
 
-Die Widgets zeigen dabei keinen Text – nur Farben und Bilder.
+Chanukka, Ramadan und Zuckerfest wandern durchs Jahr. Die Widgets berechnen die Termine selbst.
 
-## Silvester und Neujahr
+??? info "Die Bilder im Kopf, größer"
 
-Vom 31. Dezember bis 2. Januar zeigt jedes Widget ein Feuerwerk – egal, welches Fest gewählt ist,
-und auch ohne Fest.
+    <div class="sw-schmuck" markdown>
+    ![Von links: Schneeflocke, Blume, Sonne, Laub, Adventkranz, Krippe, Tannenbaum, Engel, Stern, zwei Leuchter, Mondsichel mit Laterne, festliche Mondsichel, Ballons und Feuerwerk](../assets/bilder/schmuck.png)
+    </div>
+
+## Wenn Ramadan bei euch an einem anderen Tag beginnt
+
+Ramadan und Zuckerfest beginnen mit der Sichtung der Mondsichel. Je nach Land und Gemeinde weicht
+der Tag deshalb ab. Du kannst beide um bis zu zwei Tage verschieben.
+
+Die Einstellung erscheint, sobald du **Ramadan und Zuckerfest** gewählt hast. So sieht sie auf
+Android aus:
+
+<div class="sw-einstellung" markdown>
+![Einstellung zum Verschieben von Ramadan und Zuckerfest](../assets/bilder/android-einstellung_verschiebung-standard-hell.png#only-light)
+![Einstellung zum Verschieben von Ramadan und Zuckerfest](../assets/bilder/android-einstellung_verschiebung-standard-dunkel.png#only-dark)
+</div>
 
 ## Geburtstage
 
-Pro Kind lässt sich der Geburtstag eintragen: `14.03.` (ein Jahr dahinter ist erlaubt, wird aber
-nicht angezeigt). Am Geburtstag zeigt das Widget dieses Kindes Ballons – die Übersicht, wenn eines
-der Kinder Geburtstag hat.
+<div class="sw-widget" markdown>
+<div class="sw-bild" markdown>
+![Stundenplan am Geburtstag mit Ballons im Kopf](../assets/bilder/android-stundenplan-geburtstag-hell.png#only-light)
+![Stundenplan am Geburtstag mit Ballons im Kopf](../assets/bilder/android-stundenplan-geburtstag-dunkel.png#only-dark)
+</div>
+<div class="sw-erklaerung" markdown>
 
-## Was gewinnt, wenn mehreres zusammenfällt?
+Am Geburtstag zeigt das Widget dieses Kindes Ballons. Die Übersicht zeigt sie, wenn eines der
+Kinder Geburtstag hat.
 
-Geburtstag → Silvester und Neujahr → gewähltes Fest → Jahreszeit. Hat ein Kind Geburtstag, zeigt sein
-Widget an diesem Tag die Ballons statt des Fests.
+Du trägst den Geburtstag bei jedem Kind ein, zum Beispiel `14.03.`. Ein Jahr dahinter ist erlaubt,
+die Widgets zeigen es aber nicht.
 
-!!! note "Linux"
-    Conky kann die Hintergrundfarbe nicht während des Betriebs ändern – unter Linux wechseln
-    Schmuckbild und Akzentfarbe.
+Wer am 29. Februar geboren ist, sieht die Ballons in anderen Jahren am 28. Februar.
+
+</div>
+</div>
+
+## Was gilt, wenn mehreres zusammenfällt?
+
+An einem Tag gilt genau ein Design. Was weiter oben steht, gewinnt:
+
+1. Geburtstag
+2. Silvester und Neujahr
+3. das gewählte Fest
+4. die Jahreszeit
+
+!!! info "Linux"
+
+    Unter Linux bleibt der Hintergrund gleich. Es wechseln nur das Bild und die Akzentfarbe.
