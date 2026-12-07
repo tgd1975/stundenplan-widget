@@ -115,7 +115,7 @@ class Config:
     showTeacher: bool = True
     refreshMinutes: int = 30
     aliases: dict = dataclasses.field(default_factory=dict)   # "konto:schülerId" → Anzeigename
-    theme: str = "standard"                                    # "standard" oder "saisonal"
+    theme: str = "standard"                                    # eines aus feste.DESIGNS
     festival: str = ""                                         # "" oder eines aus feste.FESTIVALS
     islamicOffset: int = 0                                     # Ramadan/Zuckerfest verschieben (−2 … +2 Tage)
     birthdays: dict = dataclasses.field(default_factory=dict)  # "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
@@ -175,6 +175,8 @@ def load_config() -> Config:
     acc_fields = {f.name for f in dataclasses.fields(Account)}
     cfg = Config(**{k: v for k, v in d.items() if k in {f.name for f in dataclasses.fields(Config)} and k != "accounts"})
     cfg.accounts = [Account(**{k: v for k, v in a.items() if k in acc_fields}) for a in d.get("accounts") or []]
+    if cfg.theme not in feste.DESIGNS:
+        cfg.theme = "standard"
     if isinstance(d.get("widgets"), list):
         w_fields = {f.name for f in dataclasses.fields(Widget)}
         cfg.widgets = [Widget(**{k: v for k, v in w.items() if k in w_fields}) for w in d["widgets"] if w.get("name")]
@@ -185,6 +187,9 @@ def save_config(cfg: Config, reload=True):
     write_private(CONFIG_FILE, json.dumps(dataclasses.asdict(cfg), indent=2, ensure_ascii=False))
     if reload:
         apply_layout(cfg)
+        for w in cfg.widgets or []:   # eine Farbvorlage steht in der Conky-Datei (Hintergrund, Akzent)
+            if w.file.exists() and w.file.read_text("utf-8") != conky_text(w):
+                write_widget(w)
         reload_widgets()   # laufende Widgets zeigen Änderungen (Namen, Design …) sofort
 
 
@@ -395,7 +400,7 @@ class Out:
         self.max_height = max_height            # Höhe des Inhalts in px; 0: beliebig
         self.chars = max(14, (width - 110) // 7)
         self.theme = theme or feste.ThemeState("standard")
-        self.dark = dark
+        self.dark = dark or self.theme.key in feste.ALWAYS_DARK
         self.accent = "${color #" + self.theme.palette(dark).accent + "}" if self.theme.key != "standard" else "${color4}"
 
     @staticmethod
@@ -423,7 +428,8 @@ class Out:
             size = 40
             self.add(f"${{image {img} -p {self.width - size},0 -s {size}x{size}}}${{voffset -14}}")
             pad = f" {size + 8}"
-        self.add(f"{self.b(14)}${{color}}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
+        title_color = self.accent if self.theme.key in feste.COLOR_THEMES else "${color}"
+        self.add(f"{self.b(14)}{title_color}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
         if sub:
             self.add(f"{self.r(9)}${{color1}}{self.esc(sub)}${{font}}${{color}}")
         hr_col = self.accent if self.theme.key != "standard" else "${color1}"
@@ -815,9 +821,14 @@ def setup_account(acc: Account) -> bool:
 
 
 def setup_design(cfg: Config):
-    print("\nDesign:\n  1) Standard\n  2) Jahreszeiten & Feste (Farben und Schmuck wechseln mit Jahreszeit,"
-          " Festen und Geburtstagen)")
-    cfg.theme = "saisonal" if _ask("Auswahl", "2" if cfg.theme == "saisonal" else "1") == "2" else "standard"
+    names = {"standard": "Standard", "saisonal": "Jahreszeiten & Feste (Farben und Schmuck wechseln mit Jahreszeit,"
+             " Festen und Geburtstagen)", **{k: f"Farbvorlage {n}" for k, n in feste.COLOR_THEMES.items()}}
+    print("\nDesign:")
+    for i, key in enumerate(feste.DESIGNS, 1):
+        print(f"  {i}) {names[key]}")
+    cur = feste.DESIGNS.index(cfg.theme) + 1 if cfg.theme in feste.DESIGNS else 1
+    pick = _ask("Auswahl", str(cur)).strip()
+    cfg.theme = feste.DESIGNS[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(feste.DESIGNS) else "standard"
     if cfg.theme != "saisonal":
         return
     print("\nWelches Fest soll erscheinen? (höchstens eines)")
@@ -1246,13 +1257,18 @@ def widget_title(w: Widget) -> str:
 
 def conky_text(w: Widget) -> str:
     import shlex
+    design = load_config().theme
+    colors = dict(THEMES["dunkel"] if design in feste.ALWAYS_DARK else THEMES.get(w.theme, THEMES["dunkel"]))
+    if design in feste.COLOR_THEMES:
+        palette = feste.PALETTES[design][1 if w.theme == "hell" else 0]
+        colors.update(bg=palette.bg, blue=palette.accent)
     return CONKY_TEMPLATE.format(title=w.widget, kind=w.kind.replace("\n", " "), kind_q=shlex.quote(w.kind),
                                  widget=w.widget, pos=w.position, name=w.name,
                                  minh=max(0, w.height - WINDOW_EXTRA_W) if w.height else 0,
                                  height=f" --height {w.height}" if w.height else "",
                                  gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
                                  script=os.path.abspath(__file__), hell=" --hell" if w.theme == "hell" else "",
-                                 **THEMES.get(w.theme, THEMES["dunkel"]))
+                                 **colors)
 
 
 def _conky_pids(files: List[Path]) -> List[int]:

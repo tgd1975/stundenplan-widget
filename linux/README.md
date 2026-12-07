@@ -47,6 +47,11 @@ Das Skript
 
 Kein root nötig (außer für die Paketinstallation).
 
+## Farbvorlagen
+
+Im Fenster unter **Anzeige** → **Design**: Weltraum, Ozean, Dschungel, Einhorn, Lava oder Metal. Metal ist
+auch bei einem hellen Widget schwarz.
+
 ## Design „Jahreszeiten & Feste“
 
 Im Fenster unter **Anzeige** (Design, Fest) und **Kinder** (Geburtstage):

@@ -48,6 +48,7 @@ class SettingsActivity : Activity() {
     private lateinit var islamicOffset: Spinner
     private lateinit var status: TextView
     private val festivalButtons = LinkedHashMap<String, RadioButton>()   // "" = keines
+    private val designButtons = linkedMapOf<String, RadioButton>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -99,7 +100,17 @@ class SettingsActivity : Activity() {
             offsets.map { when { it == 0 -> "nicht verschieben"; it == 1 -> "1 Tag später"; it == -1 -> "1 Tag früher"
                 it > 0 -> "$it Tage später"; else -> "${-it} Tage früher" } })
         islamicOffset.setSelection(offsets.indexOf(cfg.islamicOffset).coerceAtLeast(0))
-        (if (cfg.theme == "saisonal") themeSeasonal else themeStandard).isChecked = true
+        val designs = themeStandard.parent as RadioGroup
+        designButtons["standard"] = themeStandard
+        designButtons["saisonal"] = themeSeasonal
+        for ((key, name) in Feste.COLOR_THEMES) {
+            val rb = RadioButton(this)
+            rb.id = View.generateViewId()
+            rb.text = name
+            designs.addView(rb)
+            designButtons[key] = rb
+        }
+        (designButtons[cfg.theme] ?: themeStandard).isChecked = true
         updateThemeVisibility()
 
         val onDisplay = { saveDisplay() }
@@ -107,8 +118,7 @@ class SettingsActivity : Activity() {
         showTeacher.setOnCheckedChangeListener { _, _ -> onDisplay() }
         interval.onItemSelectedListener = selected { onDisplay() }
         islamicOffset.onItemSelectedListener = selected { saveTheme() }
-        themeStandard.setOnCheckedChangeListener { _, _ -> saveTheme() }
-        themeSeasonal.setOnCheckedChangeListener { _, _ -> saveTheme() }
+        for (rb in designButtons.values) rb.setOnCheckedChangeListener { _, checked -> if (checked) saveTheme() }
 
         v<Button>(R.id.add_account).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
         v<Button>(R.id.refresh_now).setOnClickListener {
@@ -168,7 +178,7 @@ class SettingsActivity : Activity() {
     private fun saveTheme() {
         updateThemeVisibility()
         if (!ready) return
-        Settings.saveTheme(this, if (themeSeasonal.isChecked) "saisonal" else "standard",
+        Settings.saveTheme(this, designButtons.entries.firstOrNull { it.value.isChecked }?.key ?: "standard",
             festivalButtons.entries.firstOrNull { it.value.isChecked }?.key.orEmpty(), offsets[islamicOffset.selectedItemPosition.coerceIn(0, offsets.size - 1)])
         render()
     }

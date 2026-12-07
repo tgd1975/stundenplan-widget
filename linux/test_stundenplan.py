@@ -210,6 +210,32 @@ class Festivals(unittest.TestCase):
     def at(self, s, settings, bdays=()):
         return feste.theme_for(dt.datetime.strptime(s, "%Y-%m-%d %H:%M"), settings, list(bdays))
 
+    def test_color_themes(self):   # feste Farben, auch an Geburtstagen und Festen, ohne Schmuck
+        for key in feste.COLOR_THEMES:
+            t = self.at("2026-12-24 10:00", feste.ThemeSettings(key, "weihnachten"), [("Mia", "24.12.")])
+            self.assertEqual((key, ""), (t.key, t.ornament))
+        self.assertEqual("standard", self.at("2026-12-24 10:00", feste.ThemeSettings("gibtsnicht")).key)
+
+    def test_color_theme_in_conky_file(self):
+        w = sp.Widget("uebersicht")
+        with mock.patch.object(sp, "load_config", return_value=sp.Config(theme="ozean")):
+            self.assertIn("own_window_colour = '0A2231'", sp.conky_text(w))
+            self.assertIn("color4 = '4FD8E8'", sp.conky_text(w))
+            w.theme = "hell"
+            self.assertIn("own_window_colour = 'ECFAFC'", sp.conky_text(w))
+        with mock.patch.object(sp, "load_config", return_value=sp.Config(theme="metal")):   # auch "hell" bleibt schwarz
+            self.assertIn("own_window_colour = '000000'", sp.conky_text(w))
+            self.assertIn("default_color = 'EAEDF3'", sp.conky_text(w))
+
+    def test_palettes_follow_tokens(self):
+        tokens = json.loads((Path(__file__).resolve().parent.parent / "docs/gestaltung/tokens.json").read_text("utf-8"))
+        templates = tokens["templates"]["palettes"]
+        self.assertEqual(list(feste.COLOR_THEMES), list(templates))
+        for key, t in templates.items():
+            self.assertEqual(feste.COLOR_THEMES[key], t["name"])
+            for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
+                self.assertEqual((t[mode]["bg"], t[mode]["accent"]), (f"#{palette.bg.lower()}", f"#{palette.accent.lower()}"))
+
     def test_hanukkah_dates(self):   # erster Tag (25. Kislew); bekannte Termine
         want = {2023: "2023-12-08", 2024: "2024-12-26", 2025: "2025-12-15", 2026: "2026-12-05",
                 2027: "2027-12-25", 2028: "2028-12-13", 2029: "2029-12-02", 2030: "2030-12-21"}

@@ -17,6 +17,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.stundenplanwidget.app.core.Accent
+import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Row
 import de.stundenplanwidget.app.core.Untis
 import de.stundenplanwidget.app.core.WidgetKind
@@ -110,7 +111,7 @@ class WidgetBilder {
             "ramadan", "zuckerfest" -> "ramadan"
             else -> ""
         }
-        Settings.saveTheme(ctx, if (design == "standard") "standard" else "saisonal", fest, 0)
+        Settings.saveTheme(ctx, if (design == "standard" || design in Feste.COLOR_THEMES) design else "saisonal", fest, 0)
         if (design == "geburtstag") {
             val max = daten.children.first().child
             Settings.saveKid(ctx, "${acc.id}:${max.id}", null, "%02d.%02d.".format(tag.dayOfMonth, tag.monthValue))
@@ -175,7 +176,7 @@ class WidgetBilder {
                 override fun getItem(position: Int) = screen.rows[position]
                 override fun getItemId(position: Int) = position.toLong()
                 override fun getView(position: Int, convertView: View?, p: ViewGroup): View =
-                    RowViews.build(ctx, screen.rows[position]).apply(ctx, p)
+                    RowViews.build(ctx, screen.rows[position], screen.theme).apply(ctx, p)
             }
             parent.addView(view)
 

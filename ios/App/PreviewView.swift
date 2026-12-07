@@ -63,6 +63,9 @@ struct WidgetCard: View {
         if let i = a.firstIndex(of: "-preview-theme"), i + 1 < a.count, a[i + 1] == "saisonal" {
             return Look(theme: ThemeSettings(theme: "saisonal", festival: "weihnachten"), birthdays: [:])
         }
+        if let i = a.firstIndex(of: "-preview-theme"), i + 1 < a.count, Feste.designs.contains(a[i + 1]) {
+            return Look(theme: ThemeSettings(theme: a[i + 1]), birthdays: [:])
+        }
         return model.config.look
     }
 

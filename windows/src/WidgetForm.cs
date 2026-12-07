@@ -192,8 +192,9 @@ namespace StundenplanWidget
         {
             string t = app.Cfg.Theme;
             bool dark = t == "dark" || (t != "light" && !Config.WindowsUsesLightTheme());
-            Theme b = dark ? Theme.Dark() : Theme.Light();
             seasonal = app.ThemeFor(ShownKids(), now);
+            dark = dark || Feste.IsAlwaysDark(seasonal.Key);   // Metal: auch am hellen Gerät schwarz
+            Theme b = dark ? Theme.Dark() : Theme.Light();
             if (seasonal.Key != "standard") b = b.Seasonal(seasonal, dark);
             th = b;
             if (BackColor != th.Bg) BackColor = th.Bg;
@@ -518,7 +519,7 @@ namespace StundenplanWidget
             if (draw)
             {
                 int dw = TextW(g, right, fDate);
-                DrawT(g, title, fTitle, th.Fg, new Rectangle(pad, y, ornEdge - pad - dw - S(8), titleH), TextFormatFlags.Left);
+                DrawT(g, title, fTitle, Feste.IsColorTheme(seasonal.Key) ? th.Accent : th.Fg, new Rectangle(pad, y, ornEdge - pad - dw - S(8), titleH), TextFormatFlags.Left);
                 DrawT(g, right, fDate, th.Muted, new Rectangle(ornEdge - dw, y + S(1), dw, titleH), TextFormatFlags.Right);
             }
             y += titleH + S(1);

@@ -136,6 +136,14 @@ class FesteTest {
         assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), xmas))
     }
 
+    @Test fun colorThemesHaveNoOrnament() {
+        for (key in Feste.COLOR_THEMES.keys) {
+            val t = at("2026-12-24 10:00", ThemeSettings(key, "weihnachten"))
+            assertEquals(key to "", t.key to t.ornament)
+        }
+        assertEquals("standard", at("2026-12-24 10:00", ThemeSettings("gibtsnicht")).key)
+    }
+
     @Test fun palettesComplete() {
         for (k in listOf("standard", "winter", "fruehling", "sommer", "herbst", "weihnachten", "chanukka", "ramadan",
             "zuckerfest", "geburtstag", "neujahr")) assertTrue(k, k in Feste.PALETTES)

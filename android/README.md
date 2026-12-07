@@ -37,6 +37,10 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
   - Übersicht mit „Alle zusammen“: alle Kinder in einer Liste, jeweils mit Vornamen.
 - Mehrere Widgets gleichzeitig sind möglich, z. B. ein Stundenplan pro Kind.
 
+## Farbvorlagen
+
+In der App unter *Design*: Weltraum, Ozean, Dschungel, Einhorn, Lava oder Metal (immer schwarz).
+
 ## Design „Jahreszeiten & Feste“
 
 In der App unter *Design* wählbar (Standard: aus). Dann bekommt das Widget je nach Jahreszeit

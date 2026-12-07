@@ -28,6 +28,9 @@ enum Screenshots {
             }
             try shot("7-feste-stundenplan", .timetable, accounts, theme: Look(theme: seasonal.theme))
             try shot("8-feste-geburtstag", .combined, accounts, index: 1, section: "exams", theme: seasonal)
+            for t in Feste.colorThemes {
+                try shot("8-vorlage-\(t.key)", .timetable, accounts, theme: Look(theme: ThemeSettings(theme: t.key)))
+            }
             try shot("9-ohne-zugang", .timetable, [])
             var broken = accounts[0].data
             broken.error = "Keine Verbindung zu demo.invalid."

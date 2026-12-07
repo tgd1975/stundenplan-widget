@@ -24,8 +24,9 @@ FESTE_ADRESSEN = [f"anleitung/{n}.md" for n in ("windows", "android", "iphone", 
 BILDER = DOCS / "assets" / "bilder"
 JAHRESZEITEN = ("standard", "winter", "fruehling", "sommer", "herbst")
 FESTE = ("advent", "weihnachten", "neujahr", "chanukka", "ramadan", "zuckerfest", "geburtstag")
+VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "metal")
 BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
-                      % "|".join(JAHRESZEITEN + FESTE))
+                      % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/website.md leer
 ALTE_BILDER = {"android-widgets.png", "android-widgets-dunkel.png",
                "linux-einstellungen.png", "linux-stundenplan.png",
@@ -133,6 +134,20 @@ class KontrastTest(unittest.TestCase):
                 k = kontrast(farbe("on-status", thema), farbe(status, thema))
                 self.assertGreaterEqual(k, 4.5, f"on-status auf {status} ({thema}): {k:.2f}")
         self.assertGreaterEqual(kontrast(farbe("on-tinte", "light"), farbe("tinte", "light")), 4.5)
+
+    def test_farbvorlagen(self):
+        for name, v in tokens()["templates"]["palettes"].items():
+            for thema in ("light", "dark"):
+                bg = v[thema]["bg"]
+                modus = "dark" if v.get("alwaysDark") else thema   # Metal: immer dunkle Textfarben
+                for farbname in ("ink", "muted", "cancel", "change", "exam"):
+                    k = kontrast(farbe(farbname, modus), bg)
+                    self.assertGreaterEqual(k, 4.5, f"{farbname} auf {name} ({thema}): {k:.2f}")
+                self.assertGreaterEqual(kontrast(farbe("faded", modus), bg), 3.0, f"{name} ({thema})")
+                self.assertGreaterEqual(kontrast(v[thema]["accent"], bg), 4.5, f"{name} ({thema})")
+                for farbe_darauf in (farbe("ink", modus), farbe("muted", modus), v[thema]["accent"]):
+                    k = kontrast(farbe_darauf, v[thema]["now"])
+                    self.assertGreaterEqual(k, 4.5, f"{farbe_darauf} auf now von {name} ({thema}): {k:.2f}")
 
     def test_saisonale_designs(self):
         for name, themen in tokens()["seasonal"]["palettes"].items():

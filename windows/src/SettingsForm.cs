@@ -169,10 +169,11 @@ namespace StundenplanWidget
             Heading("Design");
             cDesign = new ComboBox(); cDesign.DropDownStyle = ComboBoxStyle.DropDownList;
             cDesign.Items.AddRange(new object[] { "Standard", "Jahreszeiten & Feste" });
-            cDesign.SelectedIndex = work.Design == "saisonal" ? 1 : 0;
+            cDesign.Items.AddRange(Feste.ColorThemeNames);
+            cDesign.SelectedIndex = Math.Max(0, Array.IndexOf(Feste.Designs, work.Design));
             cDesign.Width = 200;
             AddRow("Design", cDesign, null);
-            Hint("Farben und Schmuck wechseln mit der Jahreszeit, an Geburtstagen und am ausgewählten Fest.");
+            Hint("Eine Farbe nach Wahl, oder Farben und Schmuck nach Jahreszeit, Geburtstagen und Fest.");
             cFest = new ComboBox(); cFest.DropDownStyle = ComboBoxStyle.DropDownList;
             cFest.Items.Add("keines");
             foreach (string f in Feste.Festivals) cFest.Items.Add(Feste.FestivalName(f));
@@ -320,7 +321,7 @@ namespace StundenplanWidget
             work.DefaultWidth = (int)nWidth.Value;
             work.OpacityPercent = (int)nOpacity.Value;
             work.ShortNames = cShort.Checked; work.ShowTeacher = cTeacher.Checked;
-            work.Design = cDesign.SelectedIndex == 1 ? "saisonal" : "standard";
+            work.Design = Feste.Designs[Math.Max(0, cDesign.SelectedIndex)];
             work.Festival = cFest.SelectedIndex > 0 ? Feste.Festivals[cFest.SelectedIndex - 1] : "";
             work.IslamicOffset = (int)nOffset.Value;
             Result = work;

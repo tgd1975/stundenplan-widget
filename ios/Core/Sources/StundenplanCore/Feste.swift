@@ -29,6 +29,8 @@ struct ThemeState: Equatable {
     var candles: Int = 0         // Chanukka: Zahl der Lichter (1–8)
 
     var isStandard: Bool { key == "standard" }
+    var isColorTheme: Bool { Feste.colorThemes.contains { $0.key == key } }
+    var isAlwaysDark: Bool { key == "metal" }   // schwarz, auch am hellen Gerät
 
     func palette(dark: Bool) -> Palette {
         let p = Feste.palettes[key] ?? Feste.palettes["standard"]!
@@ -37,7 +39,7 @@ struct ThemeState: Equatable {
 }
 
 struct ThemeSettings: Equatable, Codable {
-    var theme: String = "standard"          // "standard" oder "saisonal"
+    var theme: String = "standard"          // eines aus Feste.designs
     var festival: String = ""               // "" oder eines aus Feste.festivals (höchstens ein Fest)
     var islamicOffset: Int = 0              // −2 … +2 Tage
 
@@ -96,6 +98,12 @@ enum Feste {
         (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" } +
         ["krippe", "engel", "stern", "stiefel"] + adventMotive
 
+    /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". */
+    static let colorThemes: [(key: String, name: String)] = [
+        ("weltraum", "Weltraum"), ("ozean", "Ozean"), ("dschungel", "Dschungel"), ("einhorn", "Einhorn"), ("lava", "Lava"), ("metal", "Metal"),
+    ]
+    static var designs: [String] { ["standard", "saisonal"] + colorThemes.map { $0.key } }
+
     /** Farben je Design: (dunkel, hell). */
     static let palettes: [String: (dark: Palette, light: Palette)] = [
         "standard": (Palette("20242E", "5CA0FF"), Palette("FCFCFE", "1A73E8")),
@@ -109,6 +117,12 @@ enum Feste {
         "zuckerfest": (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
         "geburtstag": (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
         "neujahr": (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
+        "weltraum": (Palette("181140", "FFD45C"), Palette("F5F2FF", "5B2FC0")),
+        "ozean": (Palette("0A2231", "4FD8E8"), Palette("ECFAFC", "006C7A")),
+        "dschungel": (Palette("13230F", "A6E35A"), Palette("F2F9E9", "3D6B12")),
+        "einhorn": (Palette("2A1433", "FF8EE0"), Palette("FFF1FA", "A8158A")),
+        "lava": (Palette("29130F", "FF8A4C"), Palette("FFF3EC", "B23A00")),
+        "metal": (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
     ]
 
     /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
@@ -224,7 +238,9 @@ enum Feste {
 
     /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text. */
     static func themeFor(_ now: DateTime, _ settings: ThemeSettings, _ birthdays: [(String, String)] = []) -> ThemeState {
-        if settings.theme != "saisonal" { return ThemeState(key: "standard") }
+        if settings.theme != "saisonal" {
+            return ThemeState(key: colorThemes.contains { $0.key == settings.theme } ? settings.theme : "standard")
+        }
         let d = now.day
         let fest = settings.festival
 

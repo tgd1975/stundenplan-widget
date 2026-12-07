@@ -33,7 +33,7 @@ namespace StundenplanWidget
 
     public class ThemeSettings
     {
-        public string Theme = "standard";                     // "standard" oder "saisonal"
+        public string Theme = "standard";                     // eines aus Feste.Designs
         public string Festival = "";                          // "" oder eines aus Feste.Festivals
         public int IslamicOffset;                             // −2 … +2 Tage
         public ThemeSettings() { }
@@ -86,6 +86,15 @@ namespace StundenplanWidget
             "stechpalme", "faeustlinge",
             "chanukka1", "chanukka2", "chanukka3", "chanukka4", "chanukka5", "chanukka6", "chanukka7", "chanukka8" };
 
+        // Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
+        public static readonly string[] ColorThemes = { "weltraum", "ozean", "dschungel", "einhorn", "lava", "metal" };
+        public static readonly string[] ColorThemeNames = { "Weltraum", "Ozean", "Dschungel", "Einhorn", "Lava", "Metal" };
+        public static readonly string[] Designs = { "standard", "saisonal", "weltraum", "ozean", "dschungel", "einhorn", "lava", "metal" };
+
+        public static bool IsAlwaysDark(string key) { return key == "metal"; }
+
+        public static bool IsColorTheme(string key) { return Array.IndexOf(ColorThemes, key) >= 0; }
+
         // Farben je Design: Hintergrund und Akzent, dunkel und hell (wie PALETTES in feste.py).
         // Textfarben bleiben die des Grunddesigns (Lesbarkeit).
         static readonly Dictionary<string, string[]> Palettes = new Dictionary<string, string[]>
@@ -101,6 +110,12 @@ namespace StundenplanWidget
             { "zuckerfest",  new[] { "211D36", "F2C94C", "FAF6FF", "7B3FB8" } },
             { "geburtstag",  new[] { "2A1E2D", "FF8FAB", "FFF4F7", "C2185B" } },
             { "neujahr",     new[] { "14202E", "7FE0D2", "F1F8F9", "0F766E" } },
+            { "weltraum",    new[] { "181140", "FFD45C", "F5F2FF", "5B2FC0" } },
+            { "ozean",       new[] { "0A2231", "4FD8E8", "ECFAFC", "006C7A" } },
+            { "dschungel",   new[] { "13230F", "A6E35A", "F2F9E9", "3D6B12" } },
+            { "einhorn",     new[] { "2A1433", "FF8EE0", "FFF1FA", "A8158A" } },
+            { "lava",        new[] { "29130F", "FF8A4C", "FFF3EC", "B23A00" } },
+            { "metal",       new[] { "000000", "C9CED9", "000000", "C9CED9" } },
         };
 
         public static Color PaletteColor(string key, bool dark, int which)
@@ -252,7 +267,8 @@ namespace StundenplanWidget
         /// Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text.
         public static ThemeState ThemeFor(DateTime now, ThemeSettings settings, List<KeyValuePair<string, string>> birthdays)
         {
-            if (settings == null || settings.Theme != "saisonal") return new ThemeState("standard");
+            if (settings == null || settings.Theme != "saisonal")
+                return new ThemeState(settings != null && IsColorTheme(settings.Theme) ? settings.Theme : "standard");
             DateTime d = now.Date;
             string fest = settings.Festival ?? "";
 

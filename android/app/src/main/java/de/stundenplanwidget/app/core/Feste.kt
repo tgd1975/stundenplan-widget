@@ -25,11 +25,13 @@ data class ThemeState(
     val candles: Int = 0,         // Chanukka: Zahl der Lichter (1–8)
 ) {
     val isStandard: Boolean get() = key == "standard"
+    val isColorTheme: Boolean get() = key in Feste.COLOR_THEMES
+    val isAlwaysDark: Boolean get() = key in Feste.ALWAYS_DARK
     fun palette(dark: Boolean): Palette = Feste.PALETTES.getValue(key).let { if (dark) it.first else it.second }
 }
 
 data class ThemeSettings(
-    val theme: String = "standard",          // "standard" oder "saisonal"
+    val theme: String = "standard",          // eines aus Feste.DESIGNS
     val festival: String = "",               // "" oder eines aus Feste.FESTIVALS
     val islamicOffset: Int = 0,              // −2 … +2 Tage
 )
@@ -56,6 +58,16 @@ object Feste {
         (1..8).map { "chanukka$it" } + (1..4).map { "advent$it" } +
         listOf("krippe", "engel", "stern", "stiefel") + ADVENT_MOTIVE
 
+    /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". Schlüssel → Name. */
+    val COLOR_THEMES: Map<String, String> = linkedMapOf(
+        "weltraum" to "Weltraum", "ozean" to "Ozean", "dschungel" to "Dschungel", "einhorn" to "Einhorn", "lava" to "Lava",
+        "metal" to "Metal",
+    )
+
+    /** Schwarz, auch wenn das Gerät auf hell steht: Texte und Status mit den dunklen Farben. */
+    val ALWAYS_DARK = setOf("metal")
+    val DESIGNS: List<String> get() = listOf("standard", "saisonal") + COLOR_THEMES.keys
+
     /** Farben je Design: (dunkel, hell). */
     val PALETTES: Map<String, Pair<Palette, Palette>> = linkedMapOf(
         "standard" to (Palette("151931", "8EA0FF") to Palette("FBFAF6", "2B45D4")),
@@ -69,6 +81,12 @@ object Feste {
         "zuckerfest" to (Palette("211D36", "F2C94C") to Palette("FAF6FF", "7B3FB8")),
         "geburtstag" to (Palette("2A1E2D", "FF8FAB") to Palette("FFF4F7", "C2185B")),
         "neujahr" to (Palette("14202E", "7FE0D2") to Palette("F1F8F9", "0F766E")),
+        "weltraum" to (Palette("181140", "FFD45C") to Palette("F5F2FF", "5B2FC0")),
+        "ozean" to (Palette("0A2231", "4FD8E8") to Palette("ECFAFC", "006C7A")),
+        "dschungel" to (Palette("13230F", "A6E35A") to Palette("F2F9E9", "3D6B12")),
+        "einhorn" to (Palette("2A1433", "FF8EE0") to Palette("FFF1FA", "A8158A")),
+        "lava" to (Palette("29130F", "FF8A4C") to Palette("FFF3EC", "B23A00")),
+        "metal" to (Palette("000000", "C9CED9") to Palette("000000", "C9CED9")),
     )
 
     /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
@@ -181,7 +199,7 @@ object Feste {
 
     /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text. */
     fun themeFor(now: LocalDateTime, settings: ThemeSettings, birthdays: List<Pair<String, String>> = emptyList()): ThemeState {
-        if (settings.theme != "saisonal") return ThemeState("standard")
+        if (settings.theme != "saisonal") return ThemeState(if (settings.theme in COLOR_THEMES) settings.theme else "standard")
         val d = now.toLocalDate()
         val fest = settings.festival
 

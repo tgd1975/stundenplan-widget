@@ -24,6 +24,12 @@ FESTIVALS = ("weihnachten", "chanukka", "ramadan")
 FESTIVAL_NAMES = {"weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka": "Chanukka",
                   "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)"}
 
+# Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
+COLOR_THEMES = {"weltraum": "Weltraum", "ozean": "Ozean", "dschungel": "Dschungel", "einhorn": "Einhorn", "lava": "Lava",
+                "metal": "Metal"}
+ALWAYS_DARK = ("metal",)   # schwarz, auch wenn das Widget oder Gerät auf hell steht
+DESIGNS = ("standard", "saisonal", *COLOR_THEMES)
+
 
 def festival_from_list(old) -> str:
     """Auswahl älterer Versionen (Liste, mehrere Feste) → ein Fest: das erste der Liste,
@@ -142,6 +148,12 @@ PALETTES: Dict[str, Tuple[Palette, Palette]] = {
     "zuckerfest":  (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
     "geburtstag":  (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
     "neujahr":     (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
+    "weltraum":    (Palette("181140", "FFD45C"), Palette("F5F2FF", "5B2FC0")),
+    "ozean":       (Palette("0A2231", "4FD8E8"), Palette("ECFAFC", "006C7A")),
+    "dschungel":   (Palette("13230F", "A6E35A"), Palette("F2F9E9", "3D6B12")),
+    "einhorn":     (Palette("2A1433", "FF8EE0"), Palette("FFF1FA", "A8158A")),
+    "lava":        (Palette("29130F", "FF8A4C"), Palette("FFF3EC", "B23A00")),
+    "metal":       (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
 }
 
 
@@ -157,7 +169,7 @@ class ThemeState:
 
 @dataclasses.dataclass
 class ThemeSettings:
-    theme: str = "standard"                    # "standard" oder "saisonal"
+    theme: str = "standard"                    # eines aus DESIGNS
     festival: str = ""                         # "" oder eines aus FESTIVALS
     islamicOffset: int = 0                     # −2 … +2 Tage
 
@@ -198,7 +210,7 @@ def _is_leap(y: int) -> bool:
 def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[str, str]] = ()) -> ThemeState:
     """Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit."""
     if settings.theme != "saisonal":
-        return ThemeState("standard")
+        return ThemeState(settings.theme if settings.theme in COLOR_THEMES else "standard")
     d = now.date()
     fest = settings.festival
 

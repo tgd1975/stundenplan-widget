@@ -1,10 +1,11 @@
 # Jahreszeiten & Feste
 
-Du kannst den Widgets ein Design geben, das mit Jahreszeiten, Festen und Geburtstagen wechselt.
+Du kannst den Widgets eine eigene [Farbe](#farbvorlagen) geben oder ein Design, das mit Jahreszeiten,
+Festen und Geburtstagen wechselt.
 Dafür brauchst du ein eingerichtetes Widget und eine Einstellung.
 
-Es ändern sich die Akzentfarbe, der Hintergrund und ein kleines Bild oben im Widget. Text kommt
-keiner dazu.
+Bei **Jahreszeiten & Feste** ändern sich die Akzentfarbe, der Hintergrund und ein kleines Bild oben
+im Widget. Text kommt keiner dazu.
 
 ## So schaltest du es ein
 
@@ -50,6 +51,46 @@ keiner dazu.
     2. Stell auf der Seite **Anzeige** das **Design** auf **Jahreszeiten & Feste**.
     3. Wähle bei **Fest** dein Fest.
     4. Den Geburtstag trägst du auf der Seite **Kinder** ein.
+
+## Farbvorlagen
+
+Statt der Jahreszeiten kannst du eine Farbe fest wählen. Stell dazu **Design** wie oben beschrieben
+auf eine der Vorlagen. Sie gilt dann jeden Tag, ohne Bild im Kopf.
+
+<div class="sw-reihe" markdown>
+<figure markdown="span">
+![Stundenplan in der Farbvorlage Weltraum: Violett, am dunklen Gerät mit gelben Sternfarben](../assets/bilder/android-stundenplan-weltraum-hell.png#only-light)
+![Stundenplan in der Farbvorlage Weltraum: Violett, am dunklen Gerät mit gelben Sternfarben](../assets/bilder/android-stundenplan-weltraum-dunkel.png#only-dark)
+<figcaption><strong>Weltraum</strong></figcaption>
+</figure>
+<figure markdown="span">
+![Stundenplan in der Farbvorlage Ozean: Türkis](../assets/bilder/android-stundenplan-ozean-hell.png#only-light)
+![Stundenplan in der Farbvorlage Ozean: Türkis](../assets/bilder/android-stundenplan-ozean-dunkel.png#only-dark)
+<figcaption><strong>Ozean</strong></figcaption>
+</figure>
+<figure markdown="span">
+![Stundenplan in der Farbvorlage Dschungel: Grün](../assets/bilder/android-stundenplan-dschungel-hell.png#only-light)
+![Stundenplan in der Farbvorlage Dschungel: Grün](../assets/bilder/android-stundenplan-dschungel-dunkel.png#only-dark)
+<figcaption><strong>Dschungel</strong></figcaption>
+</figure>
+<figure markdown="span">
+![Stundenplan in der Farbvorlage Einhorn: Pink](../assets/bilder/android-stundenplan-einhorn-hell.png#only-light)
+![Stundenplan in der Farbvorlage Einhorn: Pink](../assets/bilder/android-stundenplan-einhorn-dunkel.png#only-dark)
+<figcaption><strong>Einhorn</strong></figcaption>
+</figure>
+<figure markdown="span">
+![Stundenplan in der Farbvorlage Lava: glühendes Orange](../assets/bilder/android-stundenplan-lava-hell.png#only-light)
+![Stundenplan in der Farbvorlage Lava: glühendes Orange](../assets/bilder/android-stundenplan-lava-dunkel.png#only-dark)
+<figcaption><strong>Lava</strong></figcaption>
+</figure>
+<figure markdown="span">
+![Stundenplan in der Farbvorlage Metal: Schwarz mit Silber](../assets/bilder/android-stundenplan-metal-hell.png#only-light)
+![Stundenplan in der Farbvorlage Metal: Schwarz mit Silber](../assets/bilder/android-stundenplan-metal-dunkel.png#only-dark)
+<figcaption><strong>Metal</strong></figcaption>
+</figure>
+</div>
+
+**Metal** bleibt auch dann schwarz, wenn dein Gerät auf hell steht.
 
 ## Jahreszeiten
 

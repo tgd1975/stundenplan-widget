@@ -49,7 +49,8 @@ struct Tokens {
     var bg: Color
     let ink, muted, faded, line: Color
     var accent: Color
-    let now, cancel, change, exam, onStatus: Color
+    var now: Color
+    let cancel, change, exam, onStatus: Color
 
     static let light = Tokens(bg: Color(rgb: 0xFBFAF6), ink: Color(rgb: 0x191C32), muted: Color(rgb: 0x596079),
                               faded: Color(rgb: 0x868CA5), line: Color(rgb: 0xE2E4EE), accent: Color(rgb: 0x2B45D4),
@@ -61,11 +62,13 @@ struct Tokens {
                              exam: Color(rgb: 0xC3A2FF), onStatus: Color(rgb: 0x151931))
 
     static func of(_ theme: ThemeState, dark: Bool) -> Tokens {
+        let dark = dark || theme.isAlwaysDark
         var t = dark ? Tokens.dark : Tokens.light
         if !theme.isStandard {
             let palette = theme.palette(dark: dark)
             t.bg = Color(rgb: palette.bgRGB)
             t.accent = Color(rgb: palette.accentRGB)
+            if theme.isColorTheme { t.now = t.accent.opacity(dark ? 0.13 : 0.10) }   // laufende Stunde in der Farbe der Vorlage
         }
         return t
     }
@@ -159,6 +162,7 @@ struct WidgetView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 6) {
             Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1).layoutPriority(1)
+                .foregroundStyle(screen.theme.isColorTheme ? accent : tokens.ink)
             Spacer(minLength: 4)
             Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1)
             if let image = Decor.image(screen.theme.ornament) {

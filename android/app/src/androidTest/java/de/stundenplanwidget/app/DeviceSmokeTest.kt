@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.stundenplanwidget.app.core.CacheJson
+import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Untis
 import de.stundenplanwidget.app.core.WidgetKind
 import org.json.JSONObject
@@ -120,7 +121,7 @@ class DeviceSmokeTest {
 
         val instr = InstrumentationRegistry.getInstrumentation()
         var rows = 0
-        for (theme in listOf("standard", "saisonal")) {
+        for (theme in Feste.DESIGNS) {
             Settings.saveTheme(ctx, theme, "weihnachten", 0)
             val env = WidgetRenderer.env(ctx)
             for (kind in WidgetKind.values()) {
@@ -129,7 +130,7 @@ class DeviceSmokeTest {
                 instr.runOnMainSync {
                     val parent = FrameLayout(ctx)
                     // RemoteViews wie auf dem Startbildschirm anwenden: prüft Layouts und erlaubte Methoden
-                    for (row in screen.rows) RowViews.build(ctx, row).apply(ctx, parent)
+                    for (row in screen.rows) RowViews.build(ctx, row, screen.theme).apply(ctx, parent)
                 }
             }
         }

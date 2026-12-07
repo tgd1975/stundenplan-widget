@@ -28,6 +28,12 @@ chanukka@2026-12-07T09:55
 ramadan@2027-02-15T09:55
 zuckerfest@2027-03-10T09:55
 geburtstag@2026-11-09T09:55
+weltraum@2026-11-09T09:55
+ozean@2026-11-09T09:55
+dschungel@2026-11-09T09:55
+einhorn@2026-11-09T09:55
+lava@2026-11-09T09:55
+metal@2026-11-09T09:55
 "
 wahl=""
 for m in $MOTIVE; do

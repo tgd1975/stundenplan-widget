@@ -160,6 +160,23 @@ Abstände im 2er- und 4er-Raster: `space-1` 2 px, `space-2` 4 px, `space-3` 8 px
 (Rand des Widgets), `space-5` 16 px. Radien: `radius-bar` 2 px, `radius-row` 10 px, `radius-card`
 14 px (Website), `radius-widget` 22 px, wo die App die Ecken selbst zeichnet, `radius-pill` ganz rund.
 
+## Farbvorlagen
+
+Sechs Designs zum Aussuchen, vor allem für die Kinder. Die Werte stehen in `tokens.json` unter
+`templates`, die Regeln in [DESIGN.md](../DESIGN.md#farbvorlagen).
+
+| Vorlage | Hell: Grund / Akzent | Dunkel: Grund / Akzent |
+| --- | --- | --- |
+| Weltraum | #f5f2ff / #5b2fc0 | #181140 / #ffd45c |
+| Ozean | #ecfafc / #006c7a | #0a2231 / #4fd8e8 |
+| Dschungel | #f2f9e9 / #3d6b12 | #13230f / #a6e35a |
+| Einhorn | #fff1fa / #a8158a | #2a1433 / #ff8ee0 |
+| Lava | #fff3ec / #b23a00 | #29130f / #ff8a4c |
+| Metal | immer dunkel | #000000 / #c9ced9 |
+
+Für neue Vorlagen: dieselben Kontraste wie oben auf `bg` und `now` (`tools/test_website.py` rechnet
+nach), und kein Akzent, der wie eine Statusfarbe etwas bedeutet – darum ist Metal silbern, nicht rot.
+
 ## Jahreszeiten & Feste
 
 Im Design „saisonal“ ersetzt jedes Design `bg` und `accent`, die Textfarben bleiben
