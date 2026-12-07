@@ -14,12 +14,12 @@ einem echten Mac im Alltag erprobt.
 | `Sources/StundenplanMac/Store.swift` | Einstellungen, Widgets, Zwischenspeicher je Zugang, HTTPS-Prüfung |
 | `Sources/StundenplanMac/Keychain.swift` | Passwörter im Anmelde-Schlüsselbund |
 | `Sources/StundenplanMac/PrivateFiles.swift` | Dateirechte, `error.log` |
-| `Sources/StundenplanMac/Refresher.swift` | Abruf aller Zugänge nacheinander, Wiederholungsregeln |
+| `Sources/StundenplanMac/Refresher.swift` | Abruf aller Zugänge nacheinander, Wiederholungsregeln, Diagnose |
 | `Sources/StundenplanMac/Board.swift`, `Placement.swift` | was ein Widget zeigt und was Klicks ändern; Platz auf dem Bildschirm |
 | `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI) |
 | `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
 | `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
-| `Sources/StundenplanMac/SettingsView.swift`, `AccountForm.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design |
+| `Sources/StundenplanMac/SettingsView.swift`, `AccountForm.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Info mit Fehlerbehandlung (Diagnose) |
 | `Sources/StundenplanMac/Autostart.swift` | „Beim Anmelden starten“ (LaunchAgent `~/Library/LaunchAgents/de.stundenplanwidget.mac.plist`) |
 | `Sources/StundenplanMac/Demo.swift`, `DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
 | `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
@@ -53,6 +53,10 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
   eigenen Rechner geben nur die Tests im Code frei.
 - **Dateien (SI-6, SI-7):** `~/Library/Application Support/StundenplanWidget`, Ordner `0700`,
   Dateien `0600`; `error.log` nur mit Fehlertyp und Stelle.
+- **Diagnose (SI-7):** Einstellungen → Info → „Diagnose erstellen …“ speichert die Antworten von
+  WebUntis in eine Datei, die der Benutzer im Speichern-Dialog wählt. Der Datenkern ersetzt
+  Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); Passwort, Token und
+  Sitzungsschlüssel kommen nicht vor.
 
 ## Tests
 

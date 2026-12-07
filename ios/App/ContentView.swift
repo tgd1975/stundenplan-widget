@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import UIKit
 
 enum Route: Hashable {
     case account(String)
@@ -13,7 +14,9 @@ struct ContentView: View {
     @EnvironmentObject private var model: AppModel
     @State private var path: [Route] = ProcessInfo.processInfo.arguments.contains("-preview") ? [.preview] : []
 
-    private static let docs = URL(string: "https://tgd1975.github.io/stundenplan-widget/anleitung/iphone/")!
+    @State private var diagnosing = false
+    @State private var diagnoseNote = ""
+    @State private var sharedFile: SharedFile?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,9 +27,13 @@ struct ContentView: View {
                 design
                 widgets
                 info
+                troubleshooting
             }
             .navigationTitle("Stundenplan")
             .refreshable { await model.refresh(force: true) }
+            .sheet(item: $sharedFile, onDismiss: removeDiagnosisFile) { file in
+                ShareSheet(url: file.url)
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .account(let id): AccountEditView(accountId: id)
@@ -153,16 +160,77 @@ struct ContentView: View {
 
     private var info: some View {
         Section {
+            HStack(spacing: 14) {
+                AppIconView()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(AppInfo.name).font(.headline)
+                    Text("Version \(AppInfo.version)").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            Text(AppInfo.about).font(.subheadline)
             LabeledContent("Datenaustausch mit Widgets", value: Store.isShared ? "OK" : "nicht verfügbar")
-            Link("Anleitung und Hilfe", destination: Self.docs)
-            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
+            DisclosureGroup("\(AppInfo.licenseName), \(AppInfo.copyright)") {
+                Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
+            }
+            Link("Website", destination: AppInfo.website)
+            Link("Anleitung für iPhone", destination: AppInfo.guide("iphone"))
+            Link("Quelltext", destination: AppInfo.source)
+            Link("Problem melden", destination: AppInfo.issues)
         } header: {
             Text("Info")
         } footer: {
             Text(Store.isShared
-                 ? "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden. Keine Werbung, kein Tracking, keine Server außer WebUntis."
+                 ? "\(AppInfo.unofficial) Keine Werbung, kein Tracking, keine Server außer WebUntis."
                  : "Die Widgets können die Daten der App nicht lesen (App Group fehlt). Bitte die App mit AltStore installieren – siehe Anleitung.")
         }
+    }
+
+    private var troubleshooting: some View {
+        Section {
+            Text(AppInfo.debugInfo(system: "iOS")).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+            Button("Kopieren") { UIPasteboard.general.string = AppInfo.debugInfo(system: "iOS") }
+            Button(action: createDiagnosis) {
+                HStack {
+                    Text("Diagnose erstellen")
+                    if diagnosing {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(diagnosing)
+            if !diagnoseNote.isEmpty { Text(diagnoseNote).font(.footnote) }
+        } header: {
+            Text("Fehlerbehandlung")
+        } footer: {
+            Text("Versionen ohne Namen, Schulen oder Zugänge – für eine Fehlermeldung. Die Diagnose enthält die Antworten von WebUntis ohne persönliche Daten.")
+        }
+    }
+
+    /** Diagnose im Hintergrund erstellen und über den Teilen-Dialog anbieten. */
+    private func createDiagnosis() {
+        if !model.config.isComplete {
+            diagnoseNote = "Zuerst einen Zugang einrichten."
+            return
+        }
+        diagnosing = true
+        diagnoseNote = ""
+        Task { @MainActor in
+            let text = await model.diagnose()
+            do {
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent(AppInfo.diagnoseFile)
+                try Data(text.utf8).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                diagnoseNote = Diagnose.hint
+                sharedFile = SharedFile(url: url)
+            } catch {
+                diagnoseNote = "Die Datei konnte nicht erstellt werden."
+            }
+            diagnosing = false
+        }
+    }
+
+    private func removeDiagnosisFile() {
+        try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent(AppInfo.diagnoseFile))
     }
 }
 

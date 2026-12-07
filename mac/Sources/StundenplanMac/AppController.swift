@@ -47,6 +47,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         let model = SettingsModel(store: store, autostart: autostart, demo: demo)
         model.changed = { [weak self] in self?.redraw(force: true) }
         model.refresh = { [weak self] in self?.refresh(force: true) }
+        model.makeDiagnosis = { [refresher] in refresher.diagnose() }
         model.accountSaved = { [weak self] id in
             self?.refresher.reset(id)
             self?.redraw()

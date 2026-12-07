@@ -1,6 +1,7 @@
 #if canImport(AppKit)
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /*
  * Zugänge, Kinder, Anzeige, Design – Vorlage: die Ansichten in ios/App, Inhalt wie windows/src/SettingsForm.cs.
@@ -32,6 +33,10 @@ final class SettingsModel: ObservableObject {
     @Published var accountSheet: AccountSheet?
     @Published var kidSheet: KidSheet?
     @Published var problem = ""
+    @Published private(set) var diagnosing = false
+    @Published private(set) var diagnoseNote = ""
+    /** Erzeugt den Diagnose-Bericht (blockierend, außerhalb des Haupt-Threads aufgerufen). */
+    var makeDiagnosis: () -> String = { "" }
 
     init(store: Store, autostart: Autostart = Autostart(), demo: Bool = false) {
         self.store = store
@@ -68,6 +73,47 @@ final class SettingsModel: ObservableObject {
 
     func addAccount() { accountSheet = AccountSheet(form: AccountForm()) }
 
+    /** Diagnose im Hintergrund erstellen, dann den Speichern-Dialog zeigen (Vorgabe stundenplan-diagnose.json). */
+    func createDiagnosis() {
+        if diagnosing || demo { return }
+        if !config.isComplete {
+            diagnoseNote = "Zuerst einen Zugang einrichten."
+            return
+        }
+        diagnosing = true
+        diagnoseNote = ""
+        let make = makeDiagnosis
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let text = make()
+            DispatchQueue.main.async { self?.saveDiagnosis(text) }
+        }
+    }
+
+    private func saveDiagnosis(_ text: String) {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = AppInfo.diagnoseFile
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+        NSApp.activate(ignoringOtherApps: true)
+        panel.begin { [weak self] response in
+            guard let self else { return }
+            self.diagnosing = false
+            guard response == .OK, let url = panel.url else { return }
+            do {
+                try Data(text.utf8).write(to: url, options: .atomic)
+                self.diagnoseNote = "Gespeichert: \(url.lastPathComponent). \(Diagnose.hint)"
+            } catch {
+                self.store.errors.log(error)
+                self.diagnoseNote = "Die Datei konnte nicht gespeichert werden."
+            }
+        }
+    }
+
+    func copyDebugInfo() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(AppInfo.debugInfo(system: "macOS"), forType: .string)
+    }
+
     private func report(_ error: Error) {
         store.errors.log(error)
         problem = AccountForm.message(error)
@@ -81,8 +127,6 @@ final class SettingsModel: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
 
-    static let docs = URL(string: "https://tgd1975.github.io/stundenplan-widget/anleitung/mac/")!
-
     var body: some View {
         Form {
             accounts
@@ -90,6 +134,7 @@ struct SettingsView: View {
             display
             design
             info
+            troubleshooting
         }
         .formStyle(.grouped)
         .sheet(item: $model.accountSheet) { AccountEditor(model: model, form: $0.form) }
@@ -214,12 +259,43 @@ struct SettingsView: View {
 
     private var info: some View {
         Section {
-            Link("Anleitung und Hilfe", destination: Self.docs)
-            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
+            HStack(spacing: 12) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(AppInfo.name).font(.headline)
+                    Text("Version \(AppInfo.version)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            note(AppInfo.about)
+            DisclosureGroup("\(AppInfo.licenseName), \(AppInfo.copyright)") {
+                Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Link("Website", destination: AppInfo.website)
+            Link("Anleitung für Mac", destination: AppInfo.guide("mac"))
+            Link("Quelltext", destination: AppInfo.source)
+            Link("Problem melden", destination: AppInfo.issues)
         } header: {
             Text("Info")
         } footer: {
-            note("Inoffizielles Projekt, nicht mit der Untis GmbH verbunden. Keine Werbung, kein Tracking, keine Server außer WebUntis.")
+            note("\(AppInfo.unofficial) Keine Werbung, kein Tracking, keine Server außer WebUntis.")
+        }
+    }
+
+    private var troubleshooting: some View {
+        Section {
+            Text(AppInfo.debugInfo(system: "macOS")).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+            HStack {
+                Button("Kopieren") { model.copyDebugInfo() }
+                Spacer()
+                if model.diagnosing { ProgressView().controlSize(.small) }
+                Button("Diagnose erstellen …") { model.createDiagnosis() }.disabled(model.diagnosing)
+            }
+            if !model.diagnoseNote.isEmpty { note(model.diagnoseNote) }
+        } header: {
+            Text("Fehlerbehandlung")
+        } footer: {
+            note("Versionen ohne Namen, Schulen oder Zugänge – für eine Fehlermeldung. Die Diagnose speichert die Antworten von WebUntis ohne persönliche Daten.")
         }
     }
 

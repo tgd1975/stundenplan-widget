@@ -57,6 +57,23 @@ final class AppModel: ObservableObject {
         reload()
     }
 
+    /**
+     * Diagnose aller Zugänge als Text im gemeinsamen Format (SI-7: nur anonymisierte Antworten, nie Passwort,
+     * Token oder Sitzungsschlüssel). Außerhalb des Haupt-Threads und nie gleichzeitig mit einem Abruf.
+     */
+    func diagnose() async -> String {
+        let accounts = config.complete
+        return await Task.detached(priority: .userInitiated) {
+            Store.exclusive { () -> String in
+                let entries = accounts.enumerated().map { i, acc -> DiagnoseAccount in
+                    Diagnose.run(index: i + 1, server: acc.server, school: acc.school, user: acc.user,
+                                 password: Store.password(acc.id), className: acc.className)
+                }
+                return Diagnose.report(accounts: entries)
+            }
+        }.value
+    }
+
     var views: [AccountView] { config.complete.map { AccountView(id: $0.id, user: $0.user, data: data[$0.id] ?? AccountData()) } }
 
     var kids: [Kid] { Present.allKids(views, config.aliases) }

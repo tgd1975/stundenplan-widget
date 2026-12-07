@@ -7,9 +7,9 @@ ohne Zusatzbibliotheken). Regeln und Datenquellen wie auf den anderen Plattforme
 
 | Ordner | Inhalt |
 |---|---|
-| `Core/` | Datenkern als Swift-Paket (Port von `android/…/core`): `Untis.swift` (Abruf), `Parse.swift`, `Rules.swift`, `Feste.swift`, `Present.swift` (Widget-Inhalte), `JSON.swift`, `Day.swift`. Tests in `Core/Tests` (gleiche Fixtures wie Android, Mock-Server) |
+| `Core/` | Datenkern als Swift-Paket (Port von `android/…/core`): `Untis.swift` (Abruf), `Parse.swift`, `Rules.swift`, `Feste.swift`, `Present.swift` (Widget-Inhalte), `JSON.swift`, `Day.swift`, `Diagnose.swift` (Mitschnitt und Anonymisierung der Serverantworten), `AppInfo.swift` (Texte und Links der Info). Tests in `Core/Tests` (gleiche Fixtures wie Android, Mock-Server) |
 | `Shared/` | App und Widgets gemeinsam: `Store.swift` (Einstellungen, Zwischenspeicher, Schlüsselbund, Sperre), `Refresher.swift` (Abruf), `Intents.swift` (Kindwahl, ◀ ▶, Reiter, ⟳), `WidgetViews.swift` (Darstellung), `Demo.swift` (Beispieldaten) |
-| `App/` | Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder, Anzeige, Design, Vorschau |
+| `App/` | Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder, Anzeige, Design, Vorschau, Info mit Fehlerbehandlung (Diagnose über den Teilen-Dialog) |
 | `Widgets/` | Widget-Erweiterung: acht Widgets, Timeline mit Einträgen zu jedem Stundenwechsel |
 | `project.yml` | Xcode-Projekt für XcodeGen |
 
@@ -28,6 +28,10 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   App und Widgets – WebUntis erlaubt pro Konto nur eine Sitzung. Erfolglose Abrufe werden
   frühestens nach 5 Minuten wiederholt, bei „Passwort falsch“/„Schule nicht gefunden“ gar nicht
   automatisch.
+- **Diagnose (SI-7):** Info → „Diagnose erstellen“ zeichnet die Antworten von WebUntis auf und ersetzt
+  Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); die Rohantwort verlässt die Sitzung nie.
+  Die Datei `stundenplan-diagnose.json` liegt nur kurz im temporären Ordner der App und wird über den
+  Teilen-Dialog weitergegeben. Der Abruf läuft unter derselben Sperre wie die Widgets.
 - **Widget-Zustand:** WidgetKit kennt keine Widget-IDs. Position (◀ ▶) und Reiter hängen an
   Art + Kindwahl + gewählten Reitern (Sammel); zwei gleich eingerichtete Widgets teilen sie sich.
 - **Verteilung:** Die CI baut eine unsignierte, ad hoc mit Entitlements versehene IPA. Signiert
