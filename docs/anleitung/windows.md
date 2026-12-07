@@ -4,7 +4,7 @@
 
 ## Installation
 
-1. Auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest)
+1. Auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases)
    `StundenplanWidget-Windows-….zip` herunterladen und entpacken, z. B. nach
    `Dokumente\StundenplanWidget`.
 2. `StundenplanWidget.exe` starten.

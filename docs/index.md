@@ -22,7 +22,7 @@ Für **Schüler- und Eltern-Konten**, auch mit **mehreren Kindern**: pro Widget 
 oder alle im Wechsel. Auf Wunsch mit einem Design, das sich nach **Jahreszeiten, Festen und
 Geburtstagen** richtet.
 
-[Herunterladen :material-download:](https://github.com/tgd1975/stundenplan-widget/releases/latest){ .md-button .md-button--primary }
+[Herunterladen :material-download:](https://github.com/tgd1975/stundenplan-widget/releases){ .md-button .md-button--primary }
 [:material-microsoft-windows: Windows](anleitung/windows.md#installation){ .md-button }
 [:material-apple: Mac](anleitung/mac.md#installation){ .md-button }
 [:material-android: Android](anleitung/android.md#installation){ .md-button }
