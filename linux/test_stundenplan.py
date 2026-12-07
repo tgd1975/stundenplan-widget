@@ -379,6 +379,29 @@ class Festivals(unittest.TestCase):
             self.assertIn("own_window_colour = '000000'", sp.conky_text(w))
             self.assertIn("default_color = 'EAEDF3'", sp.conky_text(w))
 
+    def test_season_in_conky_file(self):
+        w = sp.Widget("uebersicht")
+        with mock.patch.object(sp, "load_config", return_value=sp.Config(theme="saisonal")):
+            for day, bg, accent in (("2027-01-18", "122637", "DDF4FF"), ("2027-07-05", "2A2406", "FFDA45")):
+                with mock.patch.dict("os.environ", {"STUNDENPLAN_NOW": f"{day} 09:55"}):
+                    self.assertIn(f"own_window_colour = '{bg}'", sp.conky_text(w))
+                    self.assertIn(f"color4 = '{accent}'", sp.conky_text(w))
+
+    def test_new_season_restarts_free_widget(self):   # Conky liest Farben nur beim Start
+        w = sp.Widget("uebersicht")
+        cfg = sp.Config(theme="saisonal", layout="frei", widgets=[w])
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(sp, "load_config", return_value=cfg), \
+                mock.patch.object(sp, "DATA_DIR", Path(tmp)), mock.patch.object(sp, "AUTOSTART_DIR", Path(tmp)), \
+                mock.patch.object(sp, "restart_widgets") as restart:
+            with mock.patch.dict("os.environ", {"STUNDENPLAN_NOW": "2027-02-28 23:00"}):
+                sp.write_widget(w)
+                sp.recolor_widget(cfg, w.name)
+                restart.assert_not_called()
+            with mock.patch.dict("os.environ", {"STUNDENPLAN_NOW": "2027-03-01 07:00"}):
+                sp.recolor_widget(cfg, w.name)
+                restart.assert_called_once_with([w.file])
+                self.assertIn("own_window_colour = '132818'", w.file.read_text("utf-8"))
+
     def test_palettes_follow_tokens(self):
         tokens = json.loads((Path(__file__).resolve().parent.parent / "docs/gestaltung/tokens.json").read_text("utf-8"))
         templates = tokens["templates"]["palettes"]
@@ -387,6 +410,10 @@ class Festivals(unittest.TestCase):
             self.assertEqual(feste.COLOR_THEMES[key], t["name"])
             for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
                 self.assertEqual((t[mode]["bg"], t[mode]["accent"]), (f"#{palette.bg.lower()}", f"#{palette.accent.lower()}"))
+        for key in feste.SEASONS:
+            for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
+                t = tokens["seasonal"]["palettes"][key][mode]
+                self.assertEqual((t["bg"], t["accent"]), (f"#{palette.bg.lower()}", f"#{palette.accent.lower()}"))
 
     def test_hanukkah_dates(self):   # erster Tag (25. Kislew); bekannte Termine
         want = {2023: "2023-12-08", 2024: "2024-12-26", 2025: "2025-12-15", 2026: "2026-12-05",

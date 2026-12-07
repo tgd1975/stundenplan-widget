@@ -29,7 +29,8 @@ struct ThemeState: Equatable {
     var candles: Int = 0         // Chanukka: Zahl der Lichter (1–8)
 
     var isStandard: Bool { key == "standard" }
-    var isColorTheme: Bool { Feste.colorThemes.contains { $0.key == key } }
+    /// Farbvorlagen und Jahreszeiten färben auch Titel und laufende Stunde; Feste nur Akzent und Schmuck.
+    var isVivid: Bool { Feste.colorThemes.contains { $0.key == key } || Feste.seasons.contains(key) }
     var isAlwaysDark: Bool { key == "goth" }   // schwarz, auch am hellen Gerät
 
     func palette(dark: Bool) -> Palette {
@@ -102,15 +103,16 @@ enum Feste {
     static let colorThemes: [(key: String, name: String)] = [
         ("weltraum", "Weltraum"), ("ozean", "Ozean"), ("dschungel", "Dschungel"), ("einhorn", "Einhorn"), ("lava", "Lava"), ("goth", "Goth"),
     ]
+    static let seasons = ["winter", "fruehling", "sommer", "herbst"]
     static var designs: [String] { ["standard", "saisonal"] + colorThemes.map { $0.key } }
 
     /** Farben je Design: (dunkel, hell). */
     static let palettes: [String: (dark: Palette, light: Palette)] = [
         "standard": (Palette("20242E", "5CA0FF"), Palette("FCFCFE", "1A73E8")),
-        "winter": (Palette("1C2433", "8EC5FF"), Palette("F3F7FC", "2B6CB0")),
-        "fruehling": (Palette("1D2A22", "7FD49B"), Palette("F4FAF3", "2F8F4E")),
-        "sommer": (Palette("2A2619", "FFD166"), Palette("FFFAEC", "B7791F")),
-        "herbst": (Palette("2B211A", "F4A261"), Palette("FCF6EF", "C05621")),
+        "winter": (Palette("122637", "DDF4FF"), Palette("E8F6FF", "0B628C")),
+        "fruehling": (Palette("132818", "8BE8A2"), Palette("EDFAEF", "14743F")),
+        "sommer": (Palette("2A2406", "FFDA45"), Palette("FFF8D6", "875800")),
+        "herbst": (Palette("2C1D0A", "F5A443"), Palette("FDF3E3", "96480A")),
         "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
         "chanukka": (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
         "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),

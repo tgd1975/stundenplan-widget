@@ -25,7 +25,8 @@ data class ThemeState(
     val candles: Int = 0,         // Chanukka: Zahl der Lichter (1–8)
 ) {
     val isStandard: Boolean get() = key == "standard"
-    val isColorTheme: Boolean get() = key in Feste.COLOR_THEMES
+    /** Farbvorlagen und Jahreszeiten färben auch Titel und laufende Stunde; Feste nur Akzent und Schmuck. */
+    val isVivid: Boolean get() = key in Feste.COLOR_THEMES || key in Feste.SEASONS
     val isAlwaysDark: Boolean get() = key in Feste.ALWAYS_DARK
     fun palette(dark: Boolean): Palette = Feste.PALETTES.getValue(key).let { if (dark) it.first else it.second }
 }
@@ -66,15 +67,16 @@ object Feste {
 
     /** Schwarz, auch wenn das Gerät auf hell steht: Texte und Status mit den dunklen Farben. */
     val ALWAYS_DARK = setOf("goth")
+    val SEASONS = listOf("winter", "fruehling", "sommer", "herbst")
     val DESIGNS: List<String> get() = listOf("standard", "saisonal") + COLOR_THEMES.keys
 
     /** Farben je Design: (dunkel, hell). */
     val PALETTES: Map<String, Pair<Palette, Palette>> = linkedMapOf(
         "standard" to (Palette("151931", "8EA0FF") to Palette("FBFAF6", "2B45D4")),
-        "winter" to (Palette("1C2433", "8EC5FF") to Palette("F3F7FC", "2B6CB0")),
-        "fruehling" to (Palette("1D2A22", "7FD49B") to Palette("F4FAF3", "2A8046")),
-        "sommer" to (Palette("2A2619", "FFD166") to Palette("FFFAEC", "9B661A")),
-        "herbst" to (Palette("2B211A", "F4A261") to Palette("FCF6EF", "B75220")),
+        "winter" to (Palette("122637", "DDF4FF") to Palette("E8F6FF", "0B628C")),
+        "fruehling" to (Palette("132818", "8BE8A2") to Palette("EDFAEF", "14743F")),
+        "sommer" to (Palette("2A2406", "FFDA45") to Palette("FFF8D6", "875800")),
+        "herbst" to (Palette("2C1D0A", "F5A443") to Palette("FDF3E3", "96480A")),
         "weihnachten" to (Palette("2A1B1F", "E9C46A") to Palette("FBF6EC", "B22234")),
         "chanukka" to (Palette("172036", "A8CCFF") to Palette("F2F5FC", "1F4E9C")),
         "ramadan" to (Palette("1A1D33", "E9C46A") to Palette("F7F4EC", "866A1E")),

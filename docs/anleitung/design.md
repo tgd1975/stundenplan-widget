@@ -104,8 +104,8 @@ Mit dem Design **Jahreszeiten** wechseln Farben und ein kleines Bild von selbst 
 
 <div class="sw-reihe" markdown>
 <figure markdown="span">
-![Stundenplan in Blau mit einer Schneeflocke im Kopf](../assets/bilder/android-stundenplan-winter-hell.png#only-light)
-![Stundenplan in Blau mit einer Schneeflocke im Kopf](../assets/bilder/android-stundenplan-winter-dunkel.png#only-dark)
+![Stundenplan in Eisblau mit einer Schneeflocke im Kopf](../assets/bilder/android-stundenplan-winter-hell.png#only-light)
+![Stundenplan in Eisblau mit einer Schneeflocke im Kopf](../assets/bilder/android-stundenplan-winter-dunkel.png#only-dark)
 <figcaption><strong>Winter:</strong> Dezember bis Februar</figcaption>
 </figure>
 <figure markdown="span">
@@ -195,5 +195,5 @@ An einem Tag gilt genau eines. Was weiter oben steht, gewinnt:
 
 !!! info "Linux"
 
-    Unter Linux wechseln mit Jahreszeit und Fest nur das Bild und die Akzentfarbe. Der Hintergrund bleibt
-    der deines Designs.
+    Unter Linux wechselt mit der Jahreszeit auch der Hintergrund. An Festtagen ändern sich nur das Bild und
+    die Akzentfarbe, der Hintergrund bleibt der deines Designs.

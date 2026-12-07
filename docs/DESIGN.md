@@ -148,7 +148,10 @@ stehen in [`konzepte/feste.md`](../konzepte/feste.md).
 - Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`, Advent: `advent1` … `advent4` und die Tagesbilder),
   Akzentfarbe für Überschriften und Trennlinie, Hintergrund
   getönt (Farben je Design in `PALETTES`, dunkel/hell). Textfarben bleiben die des Grunddesigns.
-  Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent und Schmuck.
+  Conky liest Farben nur beim Start: Der Hintergrund gehört dort zum Design (auch zur Jahreszeit, beim
+  Wechsel wird die Widget-Datei neu geschrieben und das Widget neu gestartet), Feste ändern nur Akzent und Schmuck.
+- Jahreszeiten sind so kräftig wie die Farbvorlagen: Titel in der Akzentfarbe, laufende Stunde in `now`
+  (Android, Mac, iPhone). Feste behalten Titel und laufende Stunde des Grunddesigns.
 - Schmuckbilder erzeugt `tools/make_decor.py` (Pillow); die PNGs liegen im Repo.
 - Fachkundige Durchsicht: Konzepte zu Weihnachten, Chanukka sowie Ramadan und Zuckerfest in
   [`konzepte/`](../konzepte/). Ändern sich Zeitraum, Bild, Farben oder Auswahl, dort nachziehen.
