@@ -1,5 +1,8 @@
 # Android
 
+![Android-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/android-widgets.png#only-light)
+![Android-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/android-widgets-dunkel.png#only-dark)
+
 ## Installation
 
 1. Auf dem Handy die [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest)

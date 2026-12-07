@@ -576,76 +576,118 @@ def render_plain(cfg: Config, states: dict, widget: str, child_spec: str, now: d
 
 
 # =========================================================================== Befehle
-def _ask(prompt: str, default: str = "") -> str:
-    v = input(f"{prompt}{f' [{default}]' if default else ''}: ").strip()
-    return v or default
+# Dialog nach CLI-Brauch: in eckigen Klammern steht, was Enter übernimmt; Pflichtfelder fragen nach.
+def _ask(prompt: str, default: str = "", required: bool = False) -> str:
+    while True:
+        v = input(f"{prompt}{f' [{default}]' if default else ''}: ").strip()
+        if v or default or not required:
+            return v or default
 
 
 def _yes(prompt: str, default: bool) -> bool:
-    return _ask(prompt + " (j/n)", "j" if default else "n").lower().startswith("j")
+    v = input(f"{prompt} [{'J/n' if default else 'j/N'}]: ").strip().lower()
+    return v.startswith("j") if v else default
 
 
-def setup_account(acc: Account) -> bool:
-    q = _ask("Schule suchen (Name oder Ort; leer = Server selbst eingeben)")
-    if q:
+def _looks_like_address(text: str) -> bool:
+    return "://" in text or "webuntis." in text.lower()
+
+
+def _pick_school(acc: Account) -> bool:
+    """Schule suchen oder Adresse übernehmen. False: Enter beim Ändern – alles bleibt."""
+    while True:
+        q = _ask("Schule (Name, Ort oder Adresse der WebUntis-Seite)", acc.school, required=True)
+        if acc.complete and q == acc.school:
+            return False
+        if _looks_like_address(q):
+            acc.server = u.normalize_server(q).replace("https://", "")
+            acc.school = u.school_from_url(q) or _ask("Login-Name der Schule (steht in der WebUntis-Adresse"
+                                                      " hinter „school=“)", required=True)
+            return True
         try:
             extra = [os.environ["STUNDENPLAN_WIDGET_SEARCH_URL"]] if os.environ.get("STUNDENPLAN_WIDGET_SEARCH_URL") else None
             schools = u.search_schools(q, extra)
         except u.UntisError as e:
             print(f"  {e}")
-            schools = []
+            continue
+        if not schools:
+            print("  Keine Schule gefunden – anders schreiben oder den Ort versuchen.")
+            continue
         for i, s in enumerate(schools[:20], 1):
             print(f"  {i:2}) {s.get('displayName', '')} – {s.get('address', '')}")
-        if schools:
-            pick = _ask("Nummer der Schule (leer = selbst eingeben)")
-            if pick.isdigit() and 1 <= int(pick) <= len(schools):
-                s = schools[int(pick) - 1]
-                acc.server = (u.normalize_server(s.get("serverUrl") or "") or s.get("server", "")).replace("https://", "")
-                acc.school = s.get("loginName", "")
-    raw = _ask("Server (z. B. nessa.webuntis.com oder Adresse der WebUntis-Anmeldeseite)", acc.server)
-    if u.school_from_url(raw):
-        acc.school = u.school_from_url(raw)
-    acc.server = u.normalize_server(raw).replace("https://", "")
-    acc.school = _ask("Schulname (Login-Name der Schule)", acc.school)
-    acc.user = _ask("Benutzername (Schüler- oder Eltern-Zugang)", acc.user)
-    try:
-        pw = getpass.getpass("Passwort (Eingabe unsichtbar; leer = bisheriges behalten): ") or load_password(acc)
-    except KeyringError as e:
-        print(f"  {e}")
-        return False
-    acc.className = _ask("Klasse (nur nötig, wenn der Schülerplan gesperrt ist; '-' = keine)", acc.className or "-")
-    if acc.className == "-":
-        acc.className = ""
+        if len(schools) > 20:
+            print(f"      … und {len(schools) - 20} weitere – genauer suchen")
+        print("   0) nicht dabei – neu suchen")
+        pick = _ask("Nummer", "1")
+        if pick.isdigit() and 1 <= int(pick) <= min(len(schools), 20):
+            s = schools[int(pick) - 1]
+            acc.server = (u.normalize_server(s.get("serverUrl") or "") or s.get("server", "")).replace("https://", "")
+            acc.school = s.get("loginName", "")
+            print(f"  → {s.get('displayName', '')}")
+            return True
+
+
+def _test_account(acc: Account, pw: str):
     print("\nTeste Verbindung …")
-    ok = True
-    try:
-        data = u.fetch_account(acc.server, acc.school, acc.user, pw, acc.className)
-        for cd in data.children:
-            err = ", ".join(f"{u.SECTION_TITLES[k]}: {v}" for k, v in cd.errors.items())
-            print(f"  ✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
-                  f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, {len(cd.classreg)} Klassenbuch-Einträge")
-            if err:
-                print(f"    nicht verfügbar – {err}")
-        if data.messagesError:
-            print(f"  Mitteilungen nicht verfügbar – {data.messagesError}")
-        else:
-            print(f"  ✓ {len(data.messages)} Mitteilungen/Nachrichten")
-        if data.error:
-            print(f"  ⚠ {data.error}")
-    except u.UntisError as e:
-        print(f"  Fehler: {e}")
-        ok = _yes("Trotzdem speichern?", False)
-        data = None
-    if ok:
+    data = u.fetch_account(acc.server, acc.school, acc.user, pw, acc.className)
+    for cd in data.children:
+        err = ", ".join(f"{u.SECTION_TITLES[k]}: {v}" for k, v in cd.errors.items())
+        print(f"  ✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
+              f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, {len(cd.classreg)} Klassenbuch-Einträge")
+        if err:
+            print(f"    nicht verfügbar – {err}")
+    if data.messagesError:
+        print(f"  Mitteilungen nicht verfügbar – {data.messagesError}")
+    else:
+        print(f"  ✓ {len(data.messages)} Mitteilungen/Nachrichten")
+    if data.error:
+        print(f"  ⚠ {data.error}")
+    return data
+
+
+def setup_account(acc: Account) -> bool:
+    _pick_school(acc)
+    while True:
+        acc.user = _ask("Benutzername (Schüler- oder Eltern-Zugang)", acc.user, required=True)
         try:
-            store_password(acc, pw)
+            old = load_password(acc) if acc.complete else ""
         except KeyringError as e:
-            print(f"  {e}\n  Nichts gespeichert.")
+            print(f"  {e}")
             return False
-        print("Passwort im Schlüsselbund gespeichert.")
-        if data is not None:
-            save_state(acc, data)
-    return ok
+        while True:
+            pw = getpass.getpass("Passwort" + (" [unverändert]" if old else "") + ": ") or old
+            if pw:
+                break
+        try:
+            data = _test_account(acc, pw)
+        except u.UntisError as e:
+            print(f"  Fehler: {e}")
+            if _yes("Nochmal eingeben?", True):
+                continue
+            if not _yes("Trotzdem speichern?", False):
+                return False
+            data = None
+        break
+    # Klasse nur, wenn der Schülerplan gesperrt ist: dann zeigt das Widget den Klassenplan.
+    if data is not None and any("timetable" in cd.errors for cd in data.children):
+        print("\nDer Stundenplan ist für dieses Konto gesperrt. Mit der Klasse lässt sich"
+              " stattdessen der Klassenplan zeigen.")
+        k = _ask("Klasse, z. B. 8b", acc.className or "keine")
+        acc.className = "" if k.lower() in ("keine", "-") else k
+        if acc.className:
+            try:
+                data = _test_account(acc, pw)
+            except u.UntisError as e:
+                print(f"  Fehler: {e}")
+    try:
+        store_password(acc, pw)
+    except KeyringError as e:
+        print(f"  {e}\n  Nichts gespeichert.")
+        return False
+    print("Passwort im Schlüsselbund gespeichert.")
+    if data is not None:
+        save_state(acc, data)
+    return True
 
 
 def setup_design(cfg: Config):
@@ -654,14 +696,14 @@ def setup_design(cfg: Config):
     cfg.theme = "saisonal" if _ask("Auswahl", "2" if cfg.theme == "saisonal" else "1") == "2" else "standard"
     if cfg.theme != "saisonal":
         return
-    print("\nWelche Feste sollen erscheinen? (Nummern mit Komma, z. B. 1,3; leer = keine)")
+    print("\nWelche Feste sollen erscheinen?")
     for i, f in enumerate(feste.FESTIVALS, 1):
-        print(f"  {i}) {feste.FESTIVAL_NAMES[f]}" + ("  ✓" if f in cfg.festivals else ""))
-    cur = ",".join(str(i) for i, f in enumerate(feste.FESTIVALS, 1) if f in cfg.festivals)
-    pick = input(f"Auswahl [{cur}]: ").strip() if cur else input("Auswahl: ").strip()
-    if pick or not cur:
-        cfg.festivals = [feste.FESTIVALS[int(x) - 1] for x in pick.replace(" ", "").split(",")
-                         if x.isdigit() and 1 <= int(x) <= len(feste.FESTIVALS)]
+        print(f"  {i}) {feste.FESTIVAL_NAMES[f]}")
+    print("  0) keine")
+    cur = ",".join(str(i) for i, f in enumerate(feste.FESTIVALS, 1) if f in cfg.festivals) or "0"
+    pick = _ask("Nummern, mit Komma getrennt", cur)
+    cfg.festivals = [feste.FESTIVALS[int(x) - 1] for x in pick.replace(" ", "").split(",")
+                     if x.isdigit() and 1 <= int(x) <= len(feste.FESTIVALS)]
     if any(f in cfg.festivals for f in ("ramadan", "zuckerfest")):
         print("Ramadan und Zuckerfest richten sich nach der Mondsichtung; der Beginn kann je nach Land/Gemeinde"
               " um einen Tag abweichen.")
@@ -670,13 +712,13 @@ def setup_design(cfg: Config):
             cfg.islamicOffset = max(-2, min(2, int(v.replace("−", "-"))))
         except ValueError:
             pass
-    print("\nGeburtstage (TT.MM. oder TT.MM.JJJJ für das Alter; '-' = keiner):")
+    print("\nGeburtstage als TT.MM. oder TT.MM.JJJJ (mit Jahr erscheint auch das Alter), „keiner“ löscht:")
     for a in cfg.accounts:
         for cd in load_state(a).children:
             key = f"{a.id}:{cd.child.id}"
             name = cfg.aliases.get(key, cd.child.name)
-            v = _ask(f"  {name}", cfg.birthdays.get(key, "-"))
-            if v == "-" or not v:
+            v = _ask(f"  {name}", cfg.birthdays.get(key, "keiner"))
+            if v.lower() in ("keiner", "-"):
                 cfg.birthdays.pop(key, None)
             elif feste.parse_birthday(v):
                 cfg.birthdays[key] = v
@@ -691,12 +733,14 @@ def cmd_setup(_args):
         print(f"{e}\nOhne Schlüsselbund speichert stundenplan-widget kein Passwort.", file=sys.stderr)
         return 1
     cfg = load_config()
-    print("Einrichtung stundenplan-widget (WebUntis). Enter übernimmt den Wert in Klammern.\n")
     if not cfg.accounts:
+        print("Einrichtung stundenplan-widget (WebUntis)\n")
         acc = Account(id=secrets.token_hex(3))
         if setup_account(acc):
             cfg.accounts.append(acc)
             save_config(cfg)
+            print(f"\nFertig. Weitere Zugänge, Design, Feste und Geburtstage: python3 {Path(__file__).resolve()} setup")
+        return 0
     while True:
         print("\nZugänge:")
         for i, a in enumerate(cfg.accounts, 1):

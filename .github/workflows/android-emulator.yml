@@ -32,13 +32,7 @@ jobs:
         env:
           BASIS: ${{ github.event.pull_request.base.sha }}
           KOPF: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" != "pull_request" ]; then echo "android=true" >> "$GITHUB_OUTPUT"; exit 0; fi
-          if git diff --name-only "$BASIS...$KOPF" | grep -Eq '^(android/|tools/mock_untis\.py$|\.github/workflows/android-emulator\.yml$)'; then
-            echo "android=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "android=false" >> "$GITHUB_OUTPUT"; echo "Android nicht betroffen – kein Emulator-Lauf."
-          fi
+        run: python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
 
   emulator:
     name: Android ${{ matrix.name }} (API ${{ matrix.api }})
@@ -83,7 +77,16 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
           working-directory: android
-          script: ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.mock=http://10.0.2.2:8765 || (echo "===== Logcat (Absturz) ====="; adb logcat -d -v brief AndroidRuntime:E StundenplanWidget:E TestRunner:E '*:S' | tail -150; echo "===== crash.txt ====="; adb shell run-as de.stundenplanwidget.app cat files/crash.txt; exit 1)
+          # Jede Zeile läuft für sich. Auf Android 15 danach die Widget-Bilder für die Website.
+          script: |
+            ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.mock=http://10.0.2.2:8765 || (echo "===== Logcat (Absturz) ====="; adb logcat -d -v brief AndroidRuntime:E StundenplanWidget:E TestRunner:E '*:S' | tail -150; echo "===== crash.txt ====="; adb shell run-as de.stundenplanwidget.app cat files/crash.txt; exit 1)
+            if [ "${{ matrix.api }}" = "35" ]; then bash ../tools/android_bilder.sh || (adb logcat -d -v brief AndroidRuntime:E TestRunner:E '*:S' | tail -100; exit 1); fi
+      - uses: actions/upload-artifact@v4
+        if: matrix.api == 35
+        with:
+          name: android-bilder
+          path: android/app/build/bilder/
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
         with:
