@@ -13,6 +13,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 import urllib.request
 from unittest import mock
@@ -61,7 +62,8 @@ def sandbox(with_secret_tool=True):
     """Eigene Konfigurations- und Cache-Ordner; secret-tool durch einen Ersatz mit JSON-Datei ersetzt."""
     with tempfile.TemporaryDirectory() as d:
         old = {k: os.environ.get(k) for k in ("PATH", "FAKE_KEYRING", "FAKE_KEYRING_DOWN")}
-        saved = (sp.CONFIG_DIR, sp.CACHE_DIR, sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE, sp.LOCK_FILE)
+        saved = (sp.CONFIG_DIR, sp.CACHE_DIR, sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE, sp.LOCK_FILE, sp.DATA_DIR,
+                 sp.AUTOSTART_DIR)
         bin_dir = Path(d) / "bin"
         bin_dir.mkdir()
         if with_secret_tool:
@@ -73,10 +75,12 @@ def sandbox(with_secret_tool=True):
         sp.CONFIG_DIR, sp.CACHE_DIR = Path(d) / "c" / sp.APP, Path(d) / "k" / sp.APP
         sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE = sp.CONFIG_DIR / "config.json", sp.CONFIG_DIR / "password"
         sp.LOCK_FILE = sp.CACHE_DIR / "refresh.lock"
+        sp.DATA_DIR, sp.AUTOSTART_DIR = Path(d) / "d" / sp.APP, Path(d) / "c" / "autostart"
         try:
             yield Path(d)
         finally:
-            sp.CONFIG_DIR, sp.CACHE_DIR, sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE, sp.LOCK_FILE = saved
+            (sp.CONFIG_DIR, sp.CACHE_DIR, sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE, sp.LOCK_FILE, sp.DATA_DIR,
+             sp.AUTOSTART_DIR) = saved
             for k, v in old.items():
                 if v is None:
                     os.environ.pop(k, None)
@@ -410,6 +414,143 @@ class Installer(unittest.TestCase):
             code, out, installed = self.run_get(**kwargs)
             self.assertEqual((1, False), (code, installed), out)
             self.assertIn(message, out)
+
+
+OLD_CONKYRC = """conky.config = {
+    alignment = 'top_right',
+    gap_x = 40,
+    gap_y = 70,
+    minimum_width = 320,
+}
+conky.text = [[
+${execpi 60 python3 '/x/stundenplan.py' conky --font 'DejaVu Sans' --width 320}
+]]
+"""
+
+
+class Widgets(unittest.TestCase):
+    """Mehrere Widgets: freier Platz statt übereinander, Übernahme alter Dateien, Neuladen nach dem Speichern."""
+
+    def setUp(self):
+        self.sb = sandbox()
+        self.dir = self.sb.__enter__()
+        self.addCleanup(self.sb.__exit__, None, None, None)
+        self.env = mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""})   # kein echtes Conky
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    def test_free_place_next_to_each_other(self):
+        cfg = sp.Config()
+        a = sp.add_widget(cfg, "uebersicht")
+        b = sp.add_widget(cfg, "stundenplan")
+        c = sp.add_widget(cfg, "tests", position="bottom_right")
+        d = sp.add_widget(cfg, "hausuebungen", position="top_left")
+        self.assertEqual([40, 380, 720, 40], [a.gapX, b.gapX, c.gapX, d.gapX])
+        self.assertIn("gap_x = 380,", b.file.read_text())
+        self.assertTrue((sp.AUTOSTART_DIR / "stundenplan-widget-stundenplan.desktop").exists())
+        self.assertEqual(["uebersicht", "stundenplan", "tests", "hausuebungen"],
+                         [w.name for w in sp.load_config().widgets])
+
+    def test_change_corner_and_remove(self):
+        cfg = sp.Config()
+        a = sp.add_widget(cfg, "uebersicht")
+        b = sp.add_widget(cfg, "stundenplan", position="top_left")
+        sp.update_widget(cfg, b, position="bottom_right")
+        self.assertEqual(380, b.gapX)                   # rechts ist der erste Platz belegt
+        self.assertIn("alignment = 'bottom_right'", b.file.read_text())
+        sp.remove_widget(cfg, a)
+        self.assertFalse(a.file.exists())
+        self.assertEqual(["stundenplan"], [w.name for w in sp.load_config().widgets])
+        c = sp.add_widget(cfg, "tests")
+        self.assertEqual(40, c.gapX)                    # frei gewordener Platz wird wieder genutzt
+
+    def test_adopt_old_files(self):
+        """bis 2.0.0-beta: stundenplan.conkyrc aus install.sh und add-widget-Dateien, alle auf derselben Stelle."""
+        sp.widgets_dir().mkdir(parents=True)
+        sp.legacy_widget_file().write_text(OLD_CONKYRC)
+        (sp.widgets_dir() / "uebersicht.conkyrc").write_text(sp.conky_text(sp.Widget("uebersicht", kind="Mia Maier")))
+        sp.AUTOSTART_DIR.mkdir(parents=True)
+        (sp.AUTOSTART_DIR / "stundenplan-widget.desktop").write_text("[Desktop Entry]\n")
+        sp.save_config(sp.Config())
+        cfg = sp.load_config_with_widgets()
+        self.assertEqual([("stundenplan", "stundenplan", "alle", 40), ("uebersicht", "uebersicht", "Mia Maier", 380)],
+                         [(w.name, w.widget, w.kind, w.gapX) for w in cfg.widgets])
+        self.assertFalse(sp.legacy_widget_file().exists())
+        self.assertFalse((sp.AUTOSTART_DIR / "stundenplan-widget.desktop").exists())
+        self.assertIn("gap_x = 380,", (sp.widgets_dir() / "uebersicht.conkyrc").read_text())
+        self.assertEqual(2, len(sp.load_config().widgets))   # gespeichert, beim nächsten Mal nichts mehr zu tun
+
+    def test_child_name_is_quoted_for_the_shell(self):
+        import shlex
+        cfg = sp.Config()
+        w = sp.add_widget(cfg, "tests", kind="D'Ang; rm -rf ~")
+        self.assertRegex(w.name, r"^[a-z0-9_-]+$")      # steht in Dateiname und Autostart-Zeile
+        line = next(ln for ln in w.file.read_text().splitlines() if "execpi" in ln)
+        args = shlex.split(line[line.index("python3"):-1])
+        self.assertEqual("D'Ang; rm -rf ~", args[args.index("-k") + 1])
+        self.assertEqual("D'Ang; rm -rf ~", sp._read_conkyrc(w.name, w.file).kind)
+
+    def test_saving_reloads_running_widgets(self):
+        """Nach dem Speichern bekommt jedes laufende Widget SIGUSR1 (Conky lädt dann neu) – fremde Conkys nicht."""
+        cfg = sp.Config()
+        mine = sp.add_widget(cfg, "uebersicht")
+        other = self.dir / "fremd.conkyrc"
+        other.write_text("")
+        code = ("import signal, sys, time\n"
+                "signal.signal(signal.SIGUSR1, lambda *a: open(sys.argv[1] + '.usr1', 'w').close())\n"
+                "open(sys.argv[1] + '.bereit', 'w').close()\n"
+                "time.sleep(10)\n")
+        procs = [subprocess.Popen(["conky", "-c", code, str(f)], executable=sys.executable) for f in (mine.file, other)]
+        try:
+            for f in (mine.file, other):
+                for _ in range(100):
+                    if Path(str(f) + ".bereit").exists():
+                        break
+                    time.sleep(0.05)
+            cfg.shortNames = True
+            sp.save_config(cfg)
+            for _ in range(100):
+                if Path(str(mine.file) + ".usr1").exists():
+                    break
+                time.sleep(0.05)
+            self.assertTrue(Path(str(mine.file) + ".usr1").exists())
+            self.assertFalse(Path(str(other) + ".usr1").exists())
+        finally:
+            for pr in procs:
+                pr.kill()
+                pr.wait()
+
+
+class SettingsApp(unittest.TestCase):
+    def test_compiles(self):
+        compile((HERE / "einstellungen.py").read_text("utf-8"), "einstellungen.py", "exec")
+
+    def test_install_creates_menu_entry_and_adopts_widgets(self):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            bin_dir = d / "bin"
+            bin_dir.mkdir()
+            for t in ("sh", "mkdir", "cp", "chmod", "cat", "dirname"):
+                (bin_dir / t).symlink_to(shutil.which(t))
+            (bin_dir / "python3").symlink_to(sys.executable)
+            (bin_dir / "secret-tool").write_text("#!/bin/sh\nexit 1\n")
+            (bin_dir / "secret-tool").chmod(0o755)
+            data = d / ".local" / "share" / "stundenplan-widget"
+            data.mkdir(parents=True)
+            (data / "stundenplan.conkyrc").write_text(OLD_CONKYRC)
+            (d / ".config" / "stundenplan-widget").mkdir(parents=True)
+            (d / ".config" / "stundenplan-widget" / "config.json").write_text('{"accounts": []}')
+            r = subprocess.run([shutil.which("sh"), HERE / "install.sh"], capture_output=True, text=True,
+                               env={"PATH": str(bin_dir), "HOME": str(d)}, stdin=subprocess.DEVNULL)
+            self.assertEqual(0, r.returncode, r.stdout + r.stderr)
+            desktop = (d / ".local/share/applications/de.stundenplanwidget.Einstellungen.desktop").read_text()
+            self.assertIn(f'Exec=python3 "{data}/einstellungen.py"', desktop)
+            self.assertTrue((d / ".local/share/icons/hicolor/scalable/apps/stundenplan-widget.svg").exists())
+            self.assertTrue((data / "einstellungen.py").exists())
+            self.assertFalse((data / "stundenplan.conkyrc").exists())
+            self.assertTrue((data / "widgets" / "stundenplan.conkyrc").exists())
+            cfg = json.loads((d / ".config" / "stundenplan-widget" / "config.json").read_text())
+            self.assertEqual(["stundenplan"], [w["name"] for w in cfg["widgets"]])
 
 
 @unittest.skipUnless(MOCK, "Mock-Server nicht angegeben")

@@ -4,7 +4,8 @@
 #   curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
 #   wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
 #
-# Installiert fehlende Pakete (Conky, secret-tool, Python 3 – fragt dafür nach dem sudo-Passwort),
+# Installiert fehlende Pakete (Conky, secret-tool, Python 3, für das Einstellungsfenster GTK 4 mit
+# libadwaita – fragt dafür nach dem sudo-Passwort),
 # lädt das neueste Linux-Paket von der Release-Seite, prüft die Prüfsumme, entpackt es und ruft
 # install.sh auf. Läuft es ein zweites Mal, aktualisiert es nur; die Einstellungen bleiben.
 # Eine bestimmte Version: … | STUNDENPLAN_WIDGET_VERSION=2.0.0 sh
@@ -31,6 +32,7 @@ main() {
 
   step "1/4 Pakete prüfen"
   install_packages
+  install_gui_packages
 
   step "2/4 Neuestes Linux-Paket suchen"
   if [ -n "${STUNDENPLAN_WIDGET_VERSION:-}" ]; then
@@ -107,6 +109,25 @@ install_packages() {
 }
 
 # Paketnamen der Distribution für die fehlenden Programme: pkgnames "<fehlend>" conky secret python
+# Einstellungsfenster: GTK 4 und libadwaita für Python. Fehlen sie und lassen sich nicht installieren,
+# geht es ohne weiter – die Einrichtung öffnet sich dann im Terminal.
+install_gui_packages() {
+  gui_ok() { python3 -c 'import gi; gi.require_version("Gtk", "4.0"); gi.require_version("Adw", "1")' 2>/dev/null; }
+  if gui_ok; then
+    echo "   GTK 4 und libadwaita für das Einstellungsfenster da"; return 0
+  fi
+  sudo=""
+  [ "$(id -u)" -eq 0 ] || sudo=sudo
+  if command -v apt-get >/dev/null 2>&1; then
+    $sudo apt-get install -y python3-gi gir1.2-adw-1 </dev/null || true
+  elif command -v dnf >/dev/null 2>&1; then
+    $sudo dnf install -y python3-gobject libadwaita </dev/null || true
+  elif command -v pacman >/dev/null 2>&1; then
+    $sudo pacman -S --needed --noconfirm python-gobject libadwaita </dev/null || true
+  fi
+  gui_ok || echo "   GTK 4/libadwaita für Python fehlt – die Einstellungen öffnen sich dann im Terminal."
+}
+
 pkgnames() {
   out=""
   case "$1" in *conky*) out="$out $2";; esac
