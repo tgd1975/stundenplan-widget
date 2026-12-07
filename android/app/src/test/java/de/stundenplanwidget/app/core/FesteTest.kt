@@ -125,8 +125,9 @@ class FesteTest {
         assertEquals(Triple(14, 3, 2014), Feste.parseBirthday("14.03.2014"))
         assertNull(Feste.parseBirthday("31.02."))
         assertNull(Feste.parseBirthday(""))
-        assertEquals(listOf("Leo" to 11), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2027, 2, 28)))
-        assertEquals(emptyList<Pair<String, Int>>(), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2028, 2, 28)))
+        assertEquals(listOf("Leo"), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2027, 2, 28)))
+        assertEquals(emptyList<String>(), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2028, 2, 28)))
+        assertEquals(listOf("Leo"), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2028, 2, 29)))
     }
 
     @Test fun nextChangeAt16DuringHanukkah() {
