@@ -58,13 +58,25 @@ object RowViews {
         return rv
     }
 
-    private fun text(row: String, accent: Accent, strike: Boolean = false) = WidgetRenderer.styled(row, accent.argb, strike = strike)
+    /**
+     * Farben einer normalen Zeile setzen; jede Zeile setzt alle, damit beim Wiederverwenden keine Farbe
+     * hängen bleibt. Ausgegraute Zeilen (row_faded, item_faded) behalten die Farbe des Layouts (`faded`).
+     */
+    private fun color(ctx: Context, rv: RemoteViews, r: Row, viewId: Int, accent: Accent, default: Int) {
+        if (!r.faded) Stil.text(ctx, rv, viewId, Stil.color(accent, default))
+    }
 
-    /** Stunde: Nummer | Beginn/Ende | Fach/Detail | Raum/Markierung. */
+    private fun bar(rv: RemoteViews, accent: Accent) {
+        val res = Stil.bar(accent)
+        if (res != 0) rv.setImageViewResource(R.id.bar, res)
+        rv.setViewVisibility(R.id.bar, if (res != 0) View.VISIBLE else View.INVISIBLE)   // ohne Status kein Balken
+    }
+
+    /** Stunde: Balken | Nummer | Beginn/Ende | Fach/Detail | Raum/Pill. */
     private fun lesson(ctx: Context, r: Row): RemoteViews {
         val rv = RemoteViews(ctx.packageName, if (r.faded) R.layout.row_faded else R.layout.row)
         rv.setInt(R.id.row, "setBackgroundResource", if (r.current) R.drawable.row_current else 0)
-        rv.setInt(R.id.bar, "setBackgroundColor", r.bar.argb)
+        bar(rv, r.bar)
         if (r.period != null) {
             rv.setTextViewText(R.id.period, r.period)
             rv.setViewVisibility(R.id.period, View.VISIBLE)
@@ -73,17 +85,19 @@ object RowViews {
         }
         rv.setTextViewText(R.id.start, r.start)
         rv.setTextViewText(R.id.end, r.end)
-        rv.setTextViewText(R.id.subject, text(r.title, Accent.NONE, r.strike))
-        rv.setTextViewText(R.id.room, text(r.right, r.rightAccent))
-        rv.setTextViewText(R.id.detail, text(r.detail, r.detailAccent))
-        if (r.pill.isNotEmpty()) {
+        val time = if (r.current) Accent.BLUE else Accent.NONE   // laufende Stunde: Uhrzeit in accent
+        color(ctx, rv, r, R.id.start, time, R.color.muted)
+        color(ctx, rv, r, R.id.end, time, R.color.muted)
+        rv.setTextViewText(R.id.subject, WidgetRenderer.styled(r.title, 0, strike = r.strike))
+        color(ctx, rv, r, R.id.subject, r.titleAccent, R.color.ink)
+        rv.setTextViewText(R.id.room, r.right)
+        color(ctx, rv, r, R.id.room, r.rightAccent, R.color.muted)
+        rv.setTextViewText(R.id.detail, r.detail)
+        color(ctx, rv, r, R.id.detail, r.detailAccent, R.color.muted)
+        val pill = Stil.pill(r.pillAccent)
+        if (r.pill.isNotEmpty() && pill != 0) {
             rv.setTextViewText(R.id.pill, r.pill)
-            rv.setTextColor(R.id.pill, r.pillAccent.argb)
-            rv.setInt(R.id.pill, "setBackgroundResource", when (r.pillAccent) {
-                Accent.RED -> R.drawable.pill_red
-                Accent.PURPLE -> R.drawable.pill_purple
-                else -> R.drawable.pill_orange
-            })
+            rv.setInt(R.id.pill, "setBackgroundResource", pill)
             rv.setViewVisibility(R.id.pill, View.VISIBLE)
         } else {
             rv.setViewVisibility(R.id.pill, View.GONE)
@@ -91,17 +105,24 @@ object RowViews {
         return rv
     }
 
-    /** Eintrag: links (Datum/Name) | Titel … rechts / Detail. */
+    /** Eintrag: Balken | links (Datum/Name) | Symbol | Titel … rechts / Detail. */
     private fun item(ctx: Context, r: Row): RemoteViews {
         val rv = RemoteViews(ctx.packageName, if (r.faded) R.layout.item_faded else R.layout.item)
-        rv.setInt(R.id.bar, "setBackgroundColor", r.bar.argb)
-        rv.setTextViewText(R.id.left, text(r.left, r.leftAccent))
+        bar(rv, r.bar)
+        rv.setTextViewText(R.id.left, r.left)
         rv.setViewVisibility(R.id.left, if (r.left.isNotEmpty()) View.VISIBLE else View.GONE)
-        rv.setTextViewText(R.id.subject, text(r.title, Accent.NONE, r.strike))
-        rv.setTextViewText(R.id.room, text(r.right, r.rightAccent))
+        color(ctx, rv, r, R.id.left, r.leftAccent, R.color.muted)
+        rv.setTextViewText(R.id.icon, r.icon)
+        rv.setViewVisibility(R.id.icon, if (r.icon.isNotEmpty()) View.VISIBLE else View.GONE)
+        color(ctx, rv, r, R.id.icon, r.iconAccent, R.color.muted)
+        rv.setTextViewText(R.id.subject, WidgetRenderer.styled(r.title, 0, strike = r.strike))
+        color(ctx, rv, r, R.id.subject, r.titleAccent, R.color.ink)
+        rv.setTextViewText(R.id.room, r.right)
         rv.setViewVisibility(R.id.room, if (r.right.isNotEmpty()) View.VISIBLE else View.GONE)
-        rv.setTextViewText(R.id.detail, text(r.detail, r.detailAccent))
+        color(ctx, rv, r, R.id.room, r.rightAccent, R.color.muted)
+        rv.setTextViewText(R.id.detail, r.detail)
         rv.setViewVisibility(R.id.detail, if (r.detail.isNotEmpty()) View.VISIBLE else View.GONE)
+        color(ctx, rv, r, R.id.detail, r.detailAccent, R.color.muted)
         return rv
     }
 }

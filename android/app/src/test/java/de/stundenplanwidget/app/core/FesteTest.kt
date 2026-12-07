@@ -96,8 +96,8 @@ class FesteTest {
     @Test fun palettesComplete() {
         for (k in listOf("standard", "winter", "fruehling", "sommer", "herbst", "weihnachten", "chanukka", "ramadan",
             "zuckerfest", "geburtstag")) assertTrue(k, k in Feste.PALETTES)
-        assertEquals(0xFF5CA0FF.toInt(), ThemeState("standard").palette(true).accentArgb)
-        assertEquals(0xFFFCFCFE.toInt(), ThemeState("standard").palette(false).bgArgb)
+        assertEquals(0xFF8EA0FF.toInt(), ThemeState("standard").palette(true).accentArgb)
+        assertEquals(0xFFFBFAF6.toInt(), ThemeState("standard").palette(false).bgArgb)
     }
 
     /** Schmuckbilder als Android-Ressourcen (drawable-nodpi); Arbeitsverzeichnis = app/ oder -Dstundenplan.res. */

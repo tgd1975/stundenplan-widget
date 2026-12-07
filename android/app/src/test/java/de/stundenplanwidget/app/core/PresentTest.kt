@@ -32,6 +32,22 @@ class PresentTest {
         assertEquals("Mia Muster", screen(WidgetKind.TIMETABLE, WidgetSpec(index = -1)).kidName)
     }
 
+    /** Gestaltung: Entfall in cancel, durchgestrichen, nicht ausgegraut; laufende Stunde mit Balken in accent. */
+    @Test fun cancelledAndCurrentLessons() {
+        val day = DayView(java.time.LocalDate.of(2026, 12, 7), true, "Heute", "", listOf(
+            Lesson(20261207, 800, 845, "D", "Deutsch", periodFrom = "1"),
+            Lesson(20261207, 850, 935, "M", "Mathematik", periodFrom = "2"),
+            Lesson(20261207, 950, 1035, "E", "Englisch", code = "cancelled", periodFrom = "3"),
+            Lesson(20261207, 750, 840, "B", "Biologie", code = "cancelled", periodFrom = "0")))
+        val rows = Present.timetableRows(day, Display(), LocalDateTime.of(2026, 12, 7, 9, 0))
+        val (past, current, cancelled, pastCancelled) = rows
+        assertTrue(past.faded); assertEquals(Accent.NONE, past.bar)
+        assertTrue(current.current); assertFalse(current.faded); assertEquals(Accent.BLUE, current.bar)
+        assertFalse(cancelled.faded); assertTrue(cancelled.strike); assertEquals(Accent.RED, cancelled.titleAccent)
+        assertEquals(Accent.RED, cancelled.bar); assertEquals("Entfall" to Accent.RED, cancelled.pill to cancelled.pillAccent)
+        assertTrue(pastCancelled.faded); assertTrue(pastCancelled.strike); assertEquals(Accent.NONE, pastCancelled.titleAccent)
+    }
+
     @Test fun fixedChildHasNoArrows() {
         val s = screen(WidgetKind.HOMEWORK, WidgetSpec("a1:1234"))
         assertEquals("Max Muster", s.kidName); assertEquals("", s.kidPos); assertFalse(s.canSwitch)
@@ -67,8 +83,9 @@ class PresentTest {
     @Test fun overviewAllTogether() {
         val s = screen(WidgetKind.OVERVIEW)
         assertEquals("Übersicht", s.title); assertEquals("Max, Mia", s.kidName); assertFalse(s.canSwitch)
-        assertEquals("✉ Elternabend", s.rows[0].title)
-        assertTrue(s.rows.any { it.left == "Max" && it.title.startsWith("✗") })
+        assertEquals("Elternabend", s.rows[0].title); assertEquals("✉", s.rows[0].icon)
+        assertEquals(Accent.BLUE, s.rows[0].iconAccent)
+        assertTrue(s.rows.any { it.left == "Max" && it.icon == "✗" && it.iconAccent == Accent.RED })
         val renamed = screen(WidgetKind.OVERVIEW, aliases = mapOf("a1:1234" to "Maximilian"))
         assertEquals("Maximilian, Mia", renamed.kidName)
         val single = screen(WidgetKind.OVERVIEW, WidgetSpec("a1:1234"))

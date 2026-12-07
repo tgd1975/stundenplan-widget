@@ -26,7 +26,7 @@ class CrashActivity : Activity() {
             text = if (crashed) "Die App ist abgestürzt" else "Es ist ein Fehler aufgetreten"
             textSize = 22f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(getColor(R.color.fg))
+            setTextColor(getColor(R.color.ink))
         })
         box.addView(TextView(this).apply {
             text = "Bitte diesen Bericht kopieren oder teilen und als Fehlermeldung schicken " +
@@ -59,7 +59,7 @@ class CrashActivity : Activity() {
             textSize = 11f
             typeface = Typeface.MONOSPACE
             setTextIsSelectable(true)
-            setTextColor(getColor(R.color.fg))
+            setTextColor(getColor(R.color.ink))
             setPadding(0, dp(16), 0, 0)
         })
         setContentView(ScrollView(this).apply { fitsSystemWindows = true; addView(box) })
