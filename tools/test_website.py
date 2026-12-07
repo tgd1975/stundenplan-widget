@@ -298,6 +298,25 @@ class GeprueftTest(unittest.TestCase):
         self.assertTrue((ROOT / ".github" / "ISSUE_TEMPLATE" / "geraet.yml").is_file())
         self.assertIn("template=geraet.yml", (DOCS / "anleitung" / "geprueft.md").read_text(encoding="utf-8"))
 
+    def test_zeile_nennt_die_aktuelle_version(self):
+        zeile = hooks.geprueft_zeile(self.daten, "android", hooks.Version.lesen("2.0.0"), "2.0.0")
+        self.assertIn("Aktuell ist Version 2.0.0. [Was ist neu](neu.md)", zeile)
+        self.assertIn("<!-- verlauf -->", (DOCS / "anleitung" / "neu.md").read_text(encoding="utf-8"))
+
+    def test_wichtigstes_heisst_wie_eine_stabile_version(self):
+        for p in (DOCS / "wichtigstes").glob("*.md"):
+            if p.name != "README.md":
+                v = hooks.Version.lesen(p.stem)
+                self.assertTrue(v and v.stabil, p.name)
+
+    def test_website_wird_nach_dem_release_gebaut(self):
+        pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+        release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+        ausloeser = pages[True]   # YAML liest den Schlüssel „on“ als wahr
+        self.assertEqual(ausloeser["workflow_run"]["workflows"], [release["name"]])
+        schritte = pages["jobs"]["build"]["steps"]
+        self.assertEqual((schritte[0]["with"]["ref"], schritte[0]["with"]["fetch-depth"]), ("release", 0))
+
     def test_website_bau_holt_nur_die_tags_dazu(self):
         # SI-8: Der Workflow der Website braucht für die Tags keine weiteren Rechte
         pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))

@@ -64,7 +64,7 @@ markdown_extensions:
 # Der Hash im Namen: Wer die alten Stile im Cache hat, lädt mit den neuen Seiten die neuen
 # (tools/test_website.py prüft ihn).
 extra_css:
-  - gestaltung/stundenplan.css?v=af91e895
+  - gestaltung/stundenplan.css?v=5382e94c
 
 plugins:
   - search:
@@ -119,12 +119,14 @@ nav:
   - Hilfe:
       - Häufige Fragen: anleitung/faq.md
       - Geprüfte Geräte: anleitung/geprueft.md
+      - Was ist neu: anleitung/neu.md
       - Datenschutz: anleitung/datenschutz.md
 
 # Entwickler-Doku (entwicklung/, DESIGN.md) bleibt nur im Repo und wird auf GitHub gelesen.
 exclude_docs: |
   requirements.txt
   geprueft.yml
+  wichtigstes/
   entwicklung/
   theme/
   DESIGN.md

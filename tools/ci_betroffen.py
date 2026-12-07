@@ -37,13 +37,14 @@ TABELLE = {
     # Der Mac übersetzt die Quelltexte des Datenkerns mit.
     "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
             "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"],   # App-Symbol
-    "docs": ["docs/", "mkdocs.yml", "tools/test_website.py"],
+    "docs": ["docs/", "mkdocs.yml", "tools/test_website.py",
+             "tools/versionen.py"],   # die Website nutzt die Versionsrechnung
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
 # Laufen auf macOS: nicht im Pull Request auf main, sondern erst nach dem Merge und im Release.
 APPLE = ("ios", "mac")
 # Außerdem keiner: *.md im Wurzelverzeichnis.
-KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/versionen.py", "tools/test_versionen.py",
+KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/test_versionen.py",
           "tools/test_ci_betroffen.py", "tools/make_decor.py",
           "tools/make_ios_icon.py", "tools/make_logo.py",
           "konzepte/"]  # nur im Repo, nicht auf der Website

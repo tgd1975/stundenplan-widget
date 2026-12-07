@@ -20,6 +20,7 @@ Regeln (ausführlich in docs/entwicklung/releases.md):
 
 Aufrufe:
   python3 tools/versionen.py plan [--bis REF] [--nur-bis] [--github] [--notizen DATEI]
+  python3 tools/versionen.py website      „Was ist neu“ als Markdown (setzt docs/theme/hooks.py ein)
   python3 tools/versionen.py pruefen --basis REF --kopf REF [--github]
 """
 from __future__ import annotations
@@ -135,8 +136,11 @@ class Version:
         return k if self.stabil else f"{k}-{self.vorab}.{self.n}"
 
 
+ORDNER: str | None = None   # Git-Repo; None: das Arbeitsverzeichnis (der Website-Bau setzt es)
+
+
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", *args], cwd=ORDNER, check=True, capture_output=True, text=True).stdout
 
 
 def heben(v: tuple[int, int, int], stufe: str | None) -> tuple[int, int, int]:
@@ -297,6 +301,8 @@ def notizen(plan: dict, repo: str | None) -> str:
     z = [f"Sammelversion **{r['neu']}** – {STUFE_TEXT[r['stufe']]}."]
     if r["vorab"]:
         z.append("Vorabversion: zum Ausprobieren, Einstellungen können sich bis zur stabilen Version noch ändern.")
+    elif wichtigstes(r["neu"]):
+        z += ["", "## Das Wichtigste", "", wichtigstes(r["neu"])]
     z += ["", tabelle(plan), ""]
     gruppen = (("Inkompatibel", "major"), ("Neu", "minor"), ("Behoben und geändert", "patch"))
     for a in plan["artefakte"].values():
@@ -312,6 +318,86 @@ def notizen(plan: dict, repo: str | None) -> str:
     if repo and r["tag_alt"]:
         z.append(f"Alle Änderungen: https://github.com/{repo}/compare/{r['tag_alt']}...v{r['neu']}")
     return "\n".join(z).rstrip() + "\n"
+
+
+# ---- „Was ist neu“ auf der Website
+
+WICHTIGSTES = "docs/wichtigstes"   # je stabiler Version eine Datei X.Y.Z.md für Leser
+# Interne Kürzel in Commit-Texten: „(SI-5)“, „(W-2, TD-3)“, „(#26)“
+KUERZEL = re.compile(r"\s*\((?=[^()]*(?:\b[A-Z]{1,3}-\d+|#\d+))[^()]*\)")
+REITER = (("windows", "Windows"), ("android", "Android"), ("ios", "iPhone"), ("mac", "Mac"), ("linux", "Linux"))
+
+
+def wichtigstes(version: str) -> str:
+    try:
+        with open(os.path.join(ORDNER or ".", WICHTIGSTES, f"{version}.md"), encoding="utf-8") as f:
+            return f.read().strip()
+    except FileNotFoundError:
+        return ""
+
+
+def lesbar(text: str) -> str:
+    """Ein Commit-Text ohne Kürzel, groß begonnen; „<“ außerhalb von Code bleibt Text."""
+    teile = KUERZEL.sub("", text).strip().split("`")
+    teile[::2] = [t.replace("&", "&amp;").replace("<", "&lt;") for t in teile[::2]]
+    t = "`".join(teile)
+    return t[:1].upper() + t[1:]
+
+
+def verlauf() -> list[dict]:
+    """Alle veröffentlichten Versionen, neueste zuerst, aus Tags und Commits."""
+    ergebnis, davor = [], None
+    for v, tag in versionen("v", []):
+        am_selben = git("tag", "--points-at", f"{tag}^{{commit}}").split()
+        neu = commits(f"{davor}..{tag}") if davor else []
+        artefakte = {}
+        for s in ARTEFAKTE:
+            bis_hier = versionen(f"{s}-v", [tag])
+            if not bis_hier:
+                continue
+            eigene = [c for c in neu if c.teile and any(betrifft(s, d) for d in c.dateien)]
+            artefakte[s] = {
+                "version": str(bis_hier[-1][0]),
+                "neue_version": bis_hier[-1][1] in am_selben,
+                "neu": [lesbar(c.beschreibung) for c in eigene if c.teile["typ"] == "feat"],
+                "behoben": [lesbar(c.beschreibung) for c in eigene if c.teile["typ"] in ("fix", "perf")],
+            }
+        ergebnis.append({"version": str(v), "stabil": v.stabil, "erste": davor is None, "artefakte": artefakte,
+                         "datum": git("log", "-1", "--format=%cs", f"{tag}^{{commit}}").strip(),
+                         "wichtigstes": wichtigstes(str(v)) if v.stabil else ""})
+        davor = tag
+    return ergebnis[::-1]
+
+
+def website(eintraege: list[dict], repo_url: str) -> str:
+    """Die Einträge als Markdown: je Version eine Marke und je Plattform ein Reiter."""
+    z = []
+    for e in eintraege:
+        jahr, monat, tag = e["datum"].split("-")
+        # Die Marke ist eine farbige Pille (docs/gestaltung/stundenplan.css), lesbar auch ohne Farbe.
+        marke = ('<span class="sw-marke">Stabil</span>' if e["stabil"] else
+                 '<span class="sw-marke sw-marke--beta">Beta</span> Vorabversion zum Ausprobieren ·')
+        z += [f"## Version {e['version']} {{ #v{e['version'].replace('.', '-')} }}", "",
+              f"{marke} {tag}.{monat}.{jahr} · [Herunterladen]({repo_url}/releases/tag/v{e['version']})", ""]
+        if e["wichtigstes"]:
+            z += ["**Das Wichtigste**", "", e["wichtigstes"], ""]
+        for s, titel in REITER:
+            a = e["artefakte"].get(s)
+            if not a:
+                continue
+            z += [f'=== "{titel}"', ""]
+            if e["erste"]:
+                z += [f"    Version {a['version']}, die erste.", ""]
+            elif not a["neue_version"]:
+                z += [f"    Keine Änderung. Es bleibt Version {a['version']}.", ""]
+            else:
+                z += [f"    Version {a['version']}", ""]
+                for kopf, punkte in (("Neu", a["neu"]), ("Behoben", a["behoben"])):
+                    if punkte:
+                        z += [f"    **{kopf}:**", ""] + [f"    - {p}" for p in punkte] + [""]
+                if not a["neu"] and not a["behoben"]:
+                    z += ["    Nur technische Änderungen.", ""]
+    return "\n".join(z)
 
 
 def zusammenfassung(plan: dict, titel: str) -> str:
@@ -386,6 +472,9 @@ def main(argv=None) -> int:
     b.add_argument("--plan-bis", help="Stand für den Plan (z. B. der Merge-Stand des PR); Standard: --kopf")
     b.add_argument("--github", action="store_true")
     b.set_defaults(f=befehl_pruefen)
+    w = sub.add_parser("website", help="„Was ist neu“ als Markdown ausgeben")
+    w.add_argument("--repo-url", default="https://github.com/tgd1975/stundenplan-widget")
+    w.set_defaults(f=lambda args: print(website(verlauf(), args.repo_url)) or 0)
     args = p.parse_args(argv)
     return args.f(args)
 

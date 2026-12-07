@@ -55,10 +55,10 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
 - [ ] TD-41 - **W-6 (Plattformbilder):** je Plattform ein Bild, die Einstellung „Design“ und die Abweichungen, sobald die Gestaltung dort steht. *(Website)*
-- [ ] TD-44 - **W-9 (Was ist neu):** Changelog aus `tools/versionen.py`, „Das Wichtigste“ je stabiler Version. *(Website)*
 
 ## Erledigt
 
+- [x] TD-44 - **W-9 (Was ist neu):** Seite aus Tags und Commits (`tools/versionen.py`), „Das Wichtigste“ je stabiler Version (Branch `docs/website-neu`). [2026-12-07]
 - [x] TD-43 - **W-8 (Geprüfte Geräte):** `docs/geprueft.yml`, Seite und Zeile je Plattformseite, Test, Issue-Vorlage (Branch `docs/website-geprueft`). [2026-12-07]
 - [x] TD-42 - **W-7 (übrige Texte):** Plattformseiten, Zugänge und Kinder, Häufige Fragen, Datenschutz (Branch `docs/website-texte`). [2026-12-07]
 - [x] TD-40 - **W-5 (Feste-Seite):** Bilder je Jahreszeit und Fest und der Einstellung „Design“ auf Android (Branch `docs/website-feste`). [2026-12-07]
