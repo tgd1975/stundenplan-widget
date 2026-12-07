@@ -162,7 +162,7 @@ Zertifikat, das nichts kostet.
 
 | Stelle | Änderung |
 |---|---|
-| `tools/versionen.py` `ARTEFAKTE` | `"mac"`: Name „Mac“, Pfade `mac/`, `ios/Core/Sources/`, `assets/decor/`, `LICENSE`; außer `mac/Tests/`, `mac/README.md`. Tag `mac-vX.Y.Z`; startet wie iPhone mit der ersten Änderung bei der Zielversion |
+| `tools/versionen.py` `ARTEFAKTE` | `"mac"`: Name „Mac“, Pfade `mac/`, `ios/Core/Sources/`, `assets/decor/`, `LICENSE`, das App-Symbol `icon-1024.png`; außer `mac/Tests/`, `mac/README.md`. Tag `mac-vX.Y.Z`; startet wie iPhone mit der ersten Änderung bei der Zielversion |
 | `tools/ci_betroffen.py` `TABELLE` | `"mac"`: `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE` |
 | `.github/workflows/ci.yml` | Job **Mac** auf `macos-15`, Eingabe `mac_version`, in den `needs` von **CI**; lädt Artefakte `mac` (ZIP) und `mac-bildschirmfotos` hoch |
 | `.github/workflows/release.yml` | Version `mac` durchreichen, ZIP ins Release und in `SHA256SUMS.txt` |

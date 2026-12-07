@@ -86,7 +86,7 @@ final class PresentTests: XCTestCase {
     }
 
     func testThemeFollowsDisplayedChild() {
-        let look = Look(theme: ThemeSettings(theme: "saisonal", festivals: []), birthdays: ["a1:1235": "30.11.2016"])
+        let look = Look(theme: ThemeSettings(theme: "saisonal"), birthdays: ["a1:1235": "30.11.2016"])
         XCTAssertEqual(screen(.timetable, look: look).theme.key, "herbst")                 // Max wird gezeigt
         let mias = screen(.timetable, WidgetSpec(index: 1), look: look).theme
         XCTAssertEqual(mias.key, "geburtstag"); XCTAssertEqual(mias.greeting, "Alles Gute zum 10. Geburtstag, Mia!")

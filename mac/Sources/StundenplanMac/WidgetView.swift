@@ -3,9 +3,9 @@ import AppKit
 import SwiftUI
 
 /*
- * Darstellung eines core-Screens (Vorlage: ios/Shared/WidgetViews.swift, große Fassung). Alle Zeilen
- * sind sichtbar, die Höhe ergibt sich aus dem Inhalt. Hintergrund und Akzent aus dem Design,
- * Textfarben vom System.
+ * Darstellung eines core-Screens (Aufbau wie ios/Shared/WidgetViews.swift, große Fassung; Farben,
+ * Schriftgrößen und Maße nach docs/gestaltung/README.md). Alle Zeilen sind sichtbar, die Höhe ergibt
+ * sich aus dem Inhalt. In „Jahreszeiten & Feste“ kommen Hintergrund und Akzent aus dem Design.
  *
  * Die View reagiert selbst auf nichts: Sie meldet, wo die anklickbaren Stellen liegen, und das
  * Fenster wertet die Maus aus (wie unter Windows: Klick, Ziehen, Doppelklick).
@@ -44,8 +44,43 @@ extension Color {
     }
 }
 
-extension Accent {
-    var color: Color? { self == .none ? nil : Color(rgb: rgb) }
+/** Farben aus docs/gestaltung/tokens.json, hell und dunkel. */
+struct Tokens {
+    var bg: Color
+    let ink, muted, faded, line: Color
+    var accent: Color
+    let now, cancel, change, exam, onStatus: Color
+
+    static let light = Tokens(bg: Color(rgb: 0xFBFAF6), ink: Color(rgb: 0x191C32), muted: Color(rgb: 0x596079),
+                              faded: Color(rgb: 0x868CA5), line: Color(rgb: 0xE2E4EE), accent: Color(rgb: 0x2B45D4),
+                              now: Color(rgb: 0xFFF2A8), cancel: Color(rgb: 0xC42A22), change: Color(rgb: 0xA35000),
+                              exam: Color(rgb: 0x7A3BDB), onStatus: Color(rgb: 0xFFFFFF))
+    static let dark = Tokens(bg: Color(rgb: 0x151931), ink: Color(rgb: 0xECEEF8), muted: Color(rgb: 0xA2A8C6),
+                             faded: Color(rgb: 0x666C90), line: Color(rgb: 0x2D3358), accent: Color(rgb: 0x8EA0FF),
+                             now: Color(rgb: 0x403A1A), cancel: Color(rgb: 0xFF7B72), change: Color(rgb: 0xFFAE57),
+                             exam: Color(rgb: 0xC3A2FF), onStatus: Color(rgb: 0x151931))
+
+    static func of(_ theme: ThemeState, dark: Bool) -> Tokens {
+        var t = dark ? Tokens.dark : Tokens.light
+        if !theme.isStandard {
+            let palette = theme.palette(dark: dark)
+            t.bg = Color(rgb: palette.bgRGB)
+            t.accent = Color(rgb: palette.accentRGB)
+        }
+        return t
+    }
+
+    /** Bedeutung aus dem Datenkern → Farbe. */
+    func color(_ accent: Accent) -> Color? {
+        switch accent {
+        case .none: return nil
+        case .red: return cancel
+        case .orange: return change
+        case .purple: return exam
+        case .blue: return self.accent
+        case .gray: return muted
+        }
+    }
 }
 
 /** Schmuckbilder: im Programm aus Contents/Resources/decor, ohne Bundle aus dem Repository. */
@@ -66,22 +101,18 @@ enum Decor {
     }
 }
 
-private func secondaryUnless(_ accent: Accent) -> AnyShapeStyle {
-    accent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary)
-}
-
 struct WidgetView: View {
     let screen: Screen
     let kind: WidgetKind
     let width: CGFloat
     var onHitAreas: ([HitArea]) -> Void = { _ in }
 
-    static let corner: CGFloat = 12
+    static let corner: CGFloat = 22
 
     @Environment(\.colorScheme) private var scheme
 
-    private var palette: Palette { screen.theme.palette(dark: scheme == .dark) }
-    private var accent: Color { Color(rgb: palette.accentRGB) }
+    private var tokens: Tokens { Tokens.of(screen.theme, dark: scheme == .dark) }
+    private var accent: Color { tokens.accent }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -89,49 +120,51 @@ struct WidgetView: View {
                 header
                 if !screen.kidName.isEmpty { kidRow }
                 if !screen.theme.greeting.isEmpty {
-                    Text(screen.theme.greeting).font(.system(size: 12, weight: .semibold)).foregroundStyle(accent)
+                    Text(screen.theme.greeting).font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
                         .lineLimit(2).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .hit(.header)
-            Rectangle().fill(accent.opacity(screen.theme.isStandard ? 0.35 : 0.7)).frame(height: 1).padding(.vertical, 2)
+            Rectangle().fill(tokens.line).frame(height: 1).padding(.vertical, 2)
             if kind == .combined { tabs }
             if screen.rows.isEmpty {
-                Text(screen.empty).font(.system(size: 12))
-                    .foregroundStyle(screen.emptyIsError ? AnyShapeStyle(Accent.red.color!) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                Text(screen.empty).font(.system(size: 14))
+                    .foregroundStyle(screen.emptyIsError ? tokens.cancel : tokens.muted)
+                    .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity)
                     .hit(.empty)
             } else {
                 ForEach(Array(screen.rows.enumerated()), id: \.offset) { _, row in
-                    WidgetRow(row: row, accent: accent)
+                    WidgetRow(row: row, tokens: tokens)
                 }
             }
             if !screen.error.isEmpty {
-                Text(screen.error).font(.system(size: 11)).foregroundStyle(Accent.red.color!)
+                Text(screen.error).font(.system(size: 12)).foregroundStyle(tokens.cancel)
                     .fixedSize(horizontal: false, vertical: true)
                     .hit(.error)
             }
             if !screen.status.isEmpty {
-                Text(screen.status).font(.system(size: 10)).foregroundStyle(.secondary)
+                Text(screen.status).font(.system(size: 11)).foregroundStyle(tokens.muted)
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .padding(.horizontal, 12).padding(.top, 10).padding(.bottom, 8)
+        .padding(12)
+        .foregroundStyle(tokens.ink)
         .frame(width: width, alignment: .topLeading)
         .fixedSize(horizontal: false, vertical: true)
-        .background(Color(rgb: palette.bgRGB), in: RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+        .background(tokens.bg, in: RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(tokens.line))
         .coordinateSpace(name: hitSpace)
         .onPreferenceChange(HitKey.self) { onHitAreas($0) }
     }
 
     private var header: some View {
         HStack(alignment: .center, spacing: 6) {
-            Text(screen.title).font(.system(size: 16, weight: .semibold)).lineLimit(1).layoutPriority(1)
+            Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1).layoutPriority(1)
             Spacer(minLength: 4)
-            Text(screen.date).font(.system(size: 12)).foregroundStyle(.secondary).lineLimit(1)
+            Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1)
             if let image = Decor.image(screen.theme.ornament) {
                 Image(nsImage: image).resizable().interpolation(.high).scaledToFit().frame(width: 32, height: 32)
                     .accessibilityHidden(true)
@@ -144,8 +177,8 @@ struct WidgetView: View {
         HStack(spacing: 4) {
             if screen.canSwitch { arrow("chevron.left", "Vorheriges Kind", .previousKid) }
             HStack(spacing: 5) {
-                Text(screen.kidName).font(.system(size: 12, weight: .semibold)).foregroundStyle(accent).lineLimit(1)
-                if !screen.kidPos.isEmpty { Text(screen.kidPos).font(.system(size: 11)).foregroundStyle(.secondary) }
+                Text(screen.kidName).font(.system(size: 14, weight: .bold)).lineLimit(1)
+                if !screen.kidPos.isEmpty { Text(screen.kidPos).font(.system(size: 12)).foregroundStyle(tokens.muted) }
             }
             .modifier(NameHit(active: screen.canSwitch))
             if screen.canSwitch { arrow("chevron.right", "Nächstes Kind", .nextKid) }
@@ -170,11 +203,11 @@ struct WidgetView: View {
                 let section = Present.tabs[i].0
                 let selected = section == screen.section
                 Text(Present.tabs[i].1)
-                    .font(.system(size: 11, weight: selected ? .bold : .regular))
-                    .foregroundStyle(selected ? AnyShapeStyle(accent) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                    .font(.system(size: 12, weight: selected ? .bold : .regular))
+                    .foregroundStyle(selected ? accent : tokens.muted)
                     .lineLimit(1)
                     .padding(.horizontal, 7).padding(.vertical, 3)
-                    .background(selected ? accent.opacity(0.15) : .clear, in: Capsule())
+                    .background(selected ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
                     .hit(.tab(section))
             }
             Spacer(minLength: 0)
@@ -184,49 +217,65 @@ struct WidgetView: View {
 
 struct WidgetRow: View {
     let row: Row
-    let accent: Color
+    let tokens: Tokens
+
+    /** Vergangenes und Erledigtes ganz zurückgenommen; ein Entfall behält seinen Rotstift. */
+    private var dimmed: Bool { row.faded }
+    private var ink: Color { dimmed ? tokens.faded : tokens.ink }
+    private var muted: Color { dimmed ? tokens.faded : tokens.muted }
+
+    private func tinted(_ accent: Accent) -> Color {
+        dimmed ? tokens.faded : (tokens.color(accent) ?? tokens.muted)
+    }
+
+    private var barColor: Color {
+        if row.strike { return tokens.cancel }
+        if row.current { return tokens.accent }
+        if dimmed { return row.bar == .none ? .clear : tokens.faded }
+        return tokens.color(row.bar) ?? .clear
+    }
 
     private var bar: some View {
-        RoundedRectangle(cornerRadius: 1.5).fill(row.bar.color ?? .clear).frame(width: 3)
+        RoundedRectangle(cornerRadius: 2).fill(barColor).frame(width: 4)
     }
 
     var body: some View {
         Group {
             if row.type == .lesson { lesson } else { item }
         }
-        .opacity(row.faded ? 0.5 : 1)
         .padding(.vertical, 2)
-        .background(row.current ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 5))
+        .background(row.current ? tokens.now : .clear, in: RoundedRectangle(cornerRadius: 10))
     }
 
     private var lesson: some View {
         HStack(alignment: .center, spacing: 6) {
             bar
             if let p = row.period {
-                Text(p).font(.system(size: 12, weight: .bold).monospacedDigit()).foregroundStyle(.secondary)
-                    .lineLimit(1).minimumScaleFactor(0.7).frame(width: 24, alignment: .leading)
+                Text(p).font(.system(size: 15, weight: .bold).monospacedDigit()).foregroundStyle(muted)
+                    .lineLimit(1).minimumScaleFactor(0.7).frame(width: 28, alignment: .leading)
             }
             VStack(alignment: .trailing, spacing: 0) {
                 Text(row.start)
                 Text(row.end)
             }
-            .font(.system(size: 10.5).monospacedDigit()).foregroundStyle(.secondary)
+            .font(.system(size: 12).monospacedDigit()).foregroundStyle(row.current ? tokens.accent : muted)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
-                    Text(row.title).font(.system(size: 13, weight: .semibold)).strikethrough(row.strike).lineLimit(1)
+                    Text(row.title).font(.system(size: 15, weight: .bold)).strikethrough(row.strike)
+                        .foregroundStyle(row.strike ? tokens.cancel : ink).lineLimit(1)
                     if !row.pill.isEmpty {
-                        Text(row.pill).font(.system(size: 9.5, weight: .semibold)).foregroundStyle(.white)
-                            .padding(.horizontal, 5).padding(.vertical, 1)
-                            .background(row.pillAccent.color ?? .gray, in: Capsule())
+                        Text(row.pill).font(.system(size: 10, weight: .bold)).foregroundStyle(tokens.onStatus)
+                            .padding(.horizontal, 6).padding(.vertical, 1)
+                            .background(row.strike ? tokens.cancel : tinted(row.pillAccent), in: Capsule())
                             .lineLimit(1).fixedSize()
                     }
                 }
                 if !row.detail.isEmpty {
-                    Text(row.detail).font(.system(size: 11)).foregroundStyle(secondaryUnless(row.detailAccent)).lineLimit(1)
+                    Text(row.detail).font(.system(size: 12)).foregroundStyle(tinted(row.detailAccent)).lineLimit(1)
                 }
             }
             Spacer(minLength: 2)
-            Text(row.right).font(.system(size: 11, weight: .medium)).foregroundStyle(secondaryUnless(row.rightAccent)).lineLimit(1)
+            Text(row.right).font(.system(size: 14)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
@@ -235,20 +284,19 @@ struct WidgetRow: View {
         HStack(alignment: .top, spacing: 6) {
             bar
             if !row.left.isEmpty {
-                Text(row.left).font(.system(size: 11, weight: .semibold)).foregroundStyle(secondaryUnless(row.leftAccent))
-                    .lineLimit(1).minimumScaleFactor(0.8).frame(width: 62, alignment: .leading).padding(.top, 1)
+                Text(row.left).font(.system(size: 12, weight: .semibold)).foregroundStyle(tinted(row.leftAccent))
+                    .lineLimit(1).minimumScaleFactor(0.8).frame(width: 66, alignment: .leading).padding(.top, 1)
             }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
-                    Text(row.title).font(.system(size: 13, weight: .semibold)).lineLimit(1)
+                    Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
                     if !row.right.isEmpty {
-                        Text(row.right).font(.system(size: 11, weight: .medium)).foregroundStyle(secondaryUnless(row.rightAccent))
-                            .lineLimit(1)
+                        Text(row.right).font(.system(size: 12)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)
                     }
                 }
                 if !row.detail.isEmpty {
-                    Text(row.detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(2)
+                    Text(row.detail).font(.system(size: 12)).foregroundStyle(muted).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

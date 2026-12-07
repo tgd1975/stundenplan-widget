@@ -7,6 +7,7 @@ import Foundation
 enum Placement {
     static let gap: CGFloat = 16
     private static let step: CGFloat = 20
+    private static let shift: CGFloat = 24
 
     /** Platz für ein neues Widget: oben von rechts nach links, sonst unter vorhandenen Widgets. */
     static func freeSpot(size: CGSize, area: CGRect, avoiding frames: [CGRect]) -> CGPoint {
@@ -22,9 +23,22 @@ enum Placement {
                 x -= step
             }
         }
-        // nichts frei: versetzt übereinander
-        let offset = CGFloat(frames.count % 10) * 24
-        return CGPoint(x: max(area.minX, area.maxX - gap - size.width - offset), y: area.maxY - gap - offset)
+        return stacked(size: size, area: area, over: frames)
+    }
+
+    /**
+     * Nichts frei: auf dem ersten Platz stapeln, jedes Widget 24 Punkte tiefer (und so weit nach
+     * rechts, wie der Bildschirm reicht) – jeder Kopf bleibt sichtbar und greifbar.
+     */
+    private static func stacked(size: CGSize, area: CGRect, over frames: [CGRect]) -> CGPoint {
+        let first = CGPoint(x: area.maxX - gap - size.width, y: area.maxY - gap)
+        var spot = first
+        for k in 1...20 {
+            spot = CGPoint(x: max(area.minX, min(first.x + CGFloat(k) * shift, area.maxX - size.width)),
+                           y: first.y - CGFloat(k) * shift)
+            if !frames.contains(where: { abs($0.maxY - spot.y) < shift / 2 && abs($0.minX - spot.x) < shift }) { break }
+        }
+        return spot
     }
 
     /**

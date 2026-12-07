@@ -192,10 +192,21 @@ Artefakt `mac-bildschirmfotos` ab. Aufbau und Startargumente:
 pip install -r docs/requirements.txt && mkdocs serve
 ```
 
-Dann <http://127.0.0.1:8000> öffnen. `mkdocs build --strict` prüft Links.
+Dann <http://127.0.0.1:8000> öffnen. `mkdocs build --strict` prüft Links,
+`python3 -m unittest -v tools/test_website.py` die Vorgaben der [Website](website.md).
 
-Die Website enthält nur die Anleitung; `docs/entwicklung/` und `docs/DESIGN.md` sind in
-`mkdocs.yml` ausgeschlossen und werden direkt auf GitHub gelesen.
+Die Website enthält nur die Anleitung; `docs/entwicklung/`, `docs/DESIGN.md` und
+`docs/gestaltung/README.md` sind in `mkdocs.yml` ausgeschlossen und werden direkt auf GitHub gelesen.
+
+## Logo
+
+```bash
+uv run tools/make_logo.py
+```
+
+Schreibt Logo, Bildmarke, Wortmarke, App-Symbol und Favicon nach `docs/gestaltung/`, mit den Farben
+aus `docs/gestaltung/tokens.json` (Regeln: [Gestaltung](../gestaltung/README.md)). Ohne
+`--schrift Lexend-SemiBold.ttf` lädt es die Schrift von Google Fonts.
 
 ## Schmuckbilder
 

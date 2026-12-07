@@ -8,7 +8,7 @@ Wir bitten um eine kurze Durchsicht: Werden Ramadan und Zuckerfest im stundenpla
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Ein optionales Design „Jahreszeiten & Feste“ passt Farben und ein kleines Schmuckbild an Jahreszeit, Feste und Geburtstage an.
 
-Welche Feste erscheinen, wählt jede Familie selbst; voreingestellt ist keines. Ramadan und Zuckerfest sind zwei getrennte Schalter – eine Familie kann also zum Beispiel nur das Zuckerfest anzeigen lassen. Zur Auswahl stehen Weihnachten, Chanukka, Ramadan und Zuckerfest.
+Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Ramadan und Zuckerfest sind eine gemeinsame Wahl, so wie Weihnachten die Adventszeit umfasst.
 
 Dargestellt werden nur ein Gruß, ein Bild und eine Farbstimmung – keine religiösen Texte, keine Gebets- oder Fastenzeiten, keine Erinnerungen.
 
@@ -35,7 +35,7 @@ An den drei Tagen nach dem Ramadan zeigt das Widget eine festliche Mondsichel un
 | Gruß | „Eid Mubarak – schönes Zuckerfest!“ |
 | Bild | große goldene Mondsichel mit Stern, dazu kleine violette Funkelsterne |
 | Farben | dunkles Design: Hintergrund tiefes Violett, Akzent Gold; helles Design: Hintergrund zartes Flieder-Weiß, Akzent Violett |
-| Bezeichnung in den Einstellungen | „Zuckerfest (Eid al-Fitr)“ |
+| Bezeichnung in den Einstellungen | „Ramadan und Zuckerfest (Eid al-Fitr)“ |
 
 „Zuckerfest“ ist die im Deutschen verbreitete Bezeichnung, angelehnt an das türkische Şeker Bayramı. Ebenfalls gebräuchlich sind Ramadanfest, Ramazan Bayramı und Eid al-Fitr.
 
@@ -43,7 +43,7 @@ An den drei Tagen nach dem Ramadan zeigt das Widget eine festliche Mondsichel un
 
 Die Termine werden mit dem arithmetischen islamischen Kalender berechnet; jede Familie kann sie um bis zu zwei Tage verschieben. Der tatsächliche Beginn hängt von der Sichtung bzw. Berechnung der Mondsichel ab und unterscheidet sich je nach Land und Gemeinde oft um einen Tag.
 
-Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berechnung höchstens einen Tag daneben. Die Verschiebung (Einstellung „−2 bis +2 Tage“) gilt für Ramadan und Zuckerfest gemeinsam.
+Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berechnung höchstens einen Tag daneben. Die Verschiebung (Einstellung „−2 bis +2 Tage“) gilt für Ramadan und Zuckerfest gemeinsam und erscheint nur, wenn diese Wahl getroffen ist.
 
 | Jahr | Ramadan (berechnet) | Zuckerfest (berechnet) |
 | --- | --- | --- |
@@ -54,27 +54,15 @@ Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berech
 | 2030/31 | Do, 26. Dezember 2030 – Fr, 24. Januar 2031 | Sa, 25. – Mo, 27. Januar 2031 |
 | 2031/32 | Mo, 15. Dezember 2031 – Di, 13. Januar 2032 | Mi, 14. – Fr, 16. Januar 2032 |
 
-2030 beginnt der Ramadan zweimal im selben Kalenderjahr, im Januar und im Dezember. Ab 2030 fällt er in die Advents- und Weihnachtszeit.
+2030 beginnt der Ramadan zweimal im selben Kalenderjahr, im Januar und im Dezember. Ab 2030 fällt er in die Advents- und Weihnachtszeit; da eine Familie höchstens ein Fest wählt, kommen sich die Feste im Widget nicht in die Quere.
 
-## Zusammentreffen mit anderen Festen und Geburtstagen
+## Zusammentreffen mit Geburtstagen
 
-Treffen mehrere ausgewählte Anlässe auf einen Tag, zeigt das Widget nur einen – den ersten dieser Liste:
-
-1. Geburtstag des angezeigten Kindes
-2. Zuckerfest (1.–3. Schawwal)
-3. Weihnachtstage (24.–26. Dezember)
-4. Chanukka
-5. Ramadan
-6. Adventszeit und Zeit bis 6. Januar
-7. Jahreszeit
-
-Die Liste gilt nur für Feste, die eine Familie ausgewählt hat. Das Zuckerfest steht weit oben, weil es nur drei Tage dauert. Der Ramadan verdrängt die Adventszeit, nicht aber die drei Weihnachtstage oder Chanukka.
-
-Beispiel Dezember 2030, wenn alle Feste ausgewählt sind: Ab 20. Dezember Chanukka, 24. bis 26. Dezember Weihnachten, 27. und 28. Dezember wieder Chanukka, ab 29. Dezember Ramadan. Ist nur Ramadan ausgewählt, erscheint er an allen Tagen ab dem 26. Dezember.
+Nur ein Geburtstag geht vor: Hat das angezeigte Kind während des Ramadan oder am Zuckerfest Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch.
 
 ## Bewusste Entscheidungen
 
-- **Zwei getrennte Schalter.** Ramadan und Zuckerfest lassen sich einzeln auswählen.
+- **Eine gemeinsame Wahl.** Ramadan und Zuckerfest werden zusammen ausgewählt – der Ramadan als Zeit vor dem Fest, vergleichbar mit dem Advent vor Weihnachten.
 - **Ruhiger Ramadan, festliches Zuckerfest.** Der Fastenmonat bekommt eine zurückhaltende Gestaltung, das Fest eine fröhlichere.
 - **Nur allgemein verbreitete Symbole.** Mondsichel, Stern und Laterne – keine Moschee, keine Kaaba, keine arabische Schrift oder Koranverse, damit nichts Heiliges als Dekoration dient.
 - **Keine Gebets-, Fasten- oder Iftar-Zeiten.** Dafür fehlen Ortsangaben und die Wahl einer Berechnungsmethode.
@@ -92,9 +80,8 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 4. **Farben:** Passen Nachtindigo und Gold für den Ramadan sowie Violett und Gold für das Zuckerfest?
 5. **Termine:** Reicht die Berechnung mit einer Verschiebung von ±2 Tagen? Nach welchem Kalender richtet sich eure Gemeinde (z. B. Diyanet, örtliche Ankündigung, Saudi-Arabien)? Wäre eine Auswahl nach Kalender besser als eine Verschiebung in Tagen?
 6. **Tagesbeginn:** Sollte die Anzeige schon am Vorabend beginnen, also mit dem Sonnenuntergang statt um Mitternacht?
-7. **Rangfolge:** Ist die Reihenfolge für Dezember 2030 bis 2032 in Ordnung (Weihnachtstage und Chanukka vor Ramadan, Ramadan vor Adventszeit)?
-8. **Wünsche:** Sollte das Opferfest dazukommen? Wären Iftar-Zeiten gewünscht, obwohl dafür der Wohnort nötig ist?
-9. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
+7. **Wünsche:** Sollte das Opferfest dazukommen? Wären Iftar-Zeiten gewünscht, obwohl dafür der Wohnort nötig ist?
+8. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
 
 ## Abbildungen
 
