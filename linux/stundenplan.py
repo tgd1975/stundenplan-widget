@@ -1116,6 +1116,7 @@ def cmd_conky(args, layout=True):
 CONKY_TEMPLATE = """-- stundenplan-widget: {title} ({kind})
 -- Angelegt mit: stundenplan.py add-widget {widget} -k {kind_q} --position {pos}
 conky.config = {{
+    disable_auto_reload = true,   -- Conky lädt die geänderte Datei sonst selbst neu und stürzt dabei ab und zu ab (xcb)
     alignment = '{pos}',
     gap_x = {gx},
     gap_y = {gy},
@@ -1138,7 +1139,8 @@ conky.config = {{
     override_utf8_locale = true,
     font = '{font}:size=10',
     update_interval = 2,          -- zeigt nur den fertigen Inhalt; gerechnet wird im Hintergrund
-    text_buffer_size = 4096,
+    text_buffer_size = 32768,     -- catp schneidet ab, was nicht in beide Puffer passt (execpi tat das nicht)
+    max_user_text = 65536,
     default_color = '{fg}',
     color1 = '{muted}',   -- gedämpft
     color2 = '{red}',     -- Entfall, unentschuldigt
@@ -1165,6 +1167,13 @@ def output_file(name: str) -> Path:
     """Fertiger Inhalt eines Widgets: das Skript schreibt ihn, Conky liest ihn alle 2 s (catp). So zeigt ein Widget
     neuen Inhalt ohne Neustart und ohne leeres Fenster."""
     return CACHE_DIR / "anzeige" / f"{name}.txt"
+
+
+def _write_whole(path: Path, text: str):
+    """In einem Zug (umbenennen): ein startendes Conky liest nie eine leere oder halbe Datei."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(text, "utf-8")
+    os.replace(tmp, path)
 
 
 def write_output(path: Path, text: str):
@@ -1433,14 +1442,16 @@ def all_widget_files() -> List[Path]:
 SWAP_OVERLAP = 0.6   # s, die altes und neues Fenster gemeinsam stehen: das neue hat dann schon gezeichnet
 
 
-def restart_widgets(files: List[Path], wait: bool = False) -> int:
+def restart_widgets(files: List[Path], wait: bool = False, ensure: List[Path] = ()) -> int:
     """Laufende Widgets neu starten, damit sie Position und Farben zeigen – Conky liest sie nur beim Start (SIGUSR1
     baut das Fenster ebenso neu auf). Für neuen Inhalt reicht redraw_widgets. Nahtlos: erst steht das neue Fenster
     mit seinem Inhalt, dann geht das alte – alle zugleich und im Hintergrund, das Einstellungsfenster hängt nicht.
-    Ohne grafische Sitzung bleiben die Widgets, wie sie sind."""
+    Ohne grafische Sitzung bleiben die Widgets, wie sie sind. ensure: diese starten auch, wenn sie gerade nicht laufen.
+    """
     if not can_start_conky():
         return 0
     running = [f for f in dict.fromkeys(files) if _conky_pids([f])]
+    running += [f for f in dict.fromkeys(ensure) if f not in running and f.exists()]
     if running:
         t = threading.Thread(target=_swap, args=(running, CACHE_DIR / "tausch.lock"), name="widgets-tauschen")
         t.start()   # kein Daemon: ein Befehl endet erst, wenn getauscht ist
@@ -1549,7 +1560,7 @@ def start_widget(w: Widget) -> bool:
 
 def write_widget(w: Widget):
     widgets_dir().mkdir(parents=True, exist_ok=True)
-    w.file.write_text(conky_text(w), "utf-8")
+    _write_whole(w.file, conky_text(w))
     AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
     _autostart_file(w.name).write_text(
         "[Desktop Entry]\nType=Application\n"
@@ -1776,6 +1787,7 @@ def adopt_window_type(f: Path) -> bool:
 
 OLD_TEXT_LINE = r"^\$\{execpi 60 (python3 '[^']*' conky .*)\}$"   # bis 2.x: rechnete bei jedem Start, Fenster 1–2 s leer
 OLD_UPDATE = "    update_interval = 30,\n"
+OLD_BUFFER = "    text_buffer_size = 4096,\n"   # zu klein für catp: lange Widgets fehlten unten
 
 
 def adopt_text_line(f: Path) -> bool:
@@ -1793,8 +1805,41 @@ def adopt_text_line(f: Path) -> bool:
     out = output_file(f.stem)
     line = f"${{texeci 60 {m.group(1)} --datei {shlex.quote(str(out))}}}${{catp {out}}}"
     text = text[:m.start()] + line + text[m.end():]
-    new = next(ln for ln in CONKY_TEMPLATE.splitlines(keepends=True) if "update_interval" in ln)
-    f.write_text(text.replace(OLD_UPDATE, new), "utf-8")
+    f.write_text(text.replace(OLD_UPDATE, _template_lines("update_interval")), "utf-8")
+    return True
+
+
+def _template_lines(*keys: str) -> str:
+    """Die Zeilen der Vorlage mit diesen Schlüsseln (mit Zeilenende)."""
+    return "".join(ln for ln in CONKY_TEMPLATE.splitlines(keepends=True) if ln.split("=")[0].strip() in keys)
+
+
+AUTO_RELOAD_KEY = "disable_auto_reload"
+
+
+def adopt_auto_reload(f: Path) -> bool:
+    """Ohne Selbst-Neuladen: Conky stürzte dabei ab und zu ab, ein Widget fehlte dann bis zum nächsten Start. Eine
+    Datei, die den Schlüssel schon nennt (auch von Hand), bleibt."""
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    head = "conky.config = {\n"
+    if AUTO_RELOAD_KEY in text or head not in text:
+        return False
+    _write_whole(f, text.replace(head, head + _template_lines(AUTO_RELOAD_KEY), 1))
+    return True
+
+
+def adopt_buffer(f: Path) -> bool:
+    """Puffer für den ganzen Inhalt (catp) – nur die alte Vorgabezeile, eine von Hand geänderte bleibt."""
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    if OLD_BUFFER not in text or "max_user_text" in text:
+        return False
+    f.write_text(text.replace(OLD_BUFFER, _template_lines("text_buffer_size", "max_user_text")), "utf-8")
     return True
 
 
@@ -1802,6 +1847,8 @@ def cmd_upgrade(args):
     """Nach dem Installieren: alte Widget-Dateien übernehmen, fehlende schreiben, laufende neu laden oder starten.
     Vorhandene Dateien bleiben, wie sie sind – sie können von Hand angepasst sein (z. B. out_to_wayland)."""
     cfg = load_config_with_widgets()
+    # Ein laufendes Conky lädt seine geänderte Datei selbst neu und kann dabei abstürzen: was lief, läuft danach wieder
+    was_running = [w.file for w in cfg.widgets if _conky_pids([w.file])]
     moved = []
     if cfg.layout == "frei":   # bis 2.0.0-beta.6 ohne Rand gerechnet: Nachbarn überlappten um 8 px
         for w in cfg.widgets:
@@ -1815,8 +1862,10 @@ def cmd_upgrade(args):
         if not w.file.exists() or w in moved:
             write_widget(w)
         else:
+            adopt_auto_reload(w.file)   # zuerst: danach lädt Conky bei den übrigen Änderungen nicht mehr selbst neu
             adopt_window_type(w.file)
             adopt_text_line(w.file)
+            adopt_buffer(w.file)
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = add_widget(cfg, "uebersicht")
         print(f"Widget angelegt: {w.name}")
@@ -1824,7 +1873,8 @@ def cmd_upgrade(args):
         for w in cfg.widgets:
             start_widget(w)
     else:
-        reload_widgets()
+        _render_all()
+        restart_widgets(all_widget_files(), ensure=was_running)
     return 0
 
 
