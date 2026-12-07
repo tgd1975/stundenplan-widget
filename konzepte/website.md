@@ -209,7 +209,7 @@ Unterschiede gibt es bei zwei Fragen, und nur die zeigt die Seite je Plattform:
   die Seite gilt. Darunter je Plattform zwei kurze Tabellen: womit automatisch geprüft
   wird, und auf welchen Geräten (Gerät, Betriebssystem, Version der Widgets, Datum).
 - **Je Plattformseite eine Zeile** unter dem Einstieg, mit Link zur Seite. Beispiel Android:
-  „Unterstützt ab Android 8. Automatisch geprüft mit Android 8, 11 und 15.“
+  „Automatisch geprüft mit Android 8, 11 und 15.“ Die Mindestversion nennt schon der Einstieg.
 - **Startseite:** ein Satz mit Link statt der Stand-Tabelle.
 - Am Ende der Seite: „Dein Gerät fehlt?“ mit Link zu einer Issue-Vorlage „Auf meinem Gerät
   geprüft“ (Plattform, Version des Betriebssystems, Gerät, Version der Widgets, was ging und was

@@ -100,7 +100,7 @@ def geprueft_seite(daten: dict, version: Version) -> str:
 def geprueft_zeile(daten: dict, schluessel: str, version: Version) -> str:
     e = daten[schluessel]
     geraet = "Auf einem Gerät geprüft." if geraete(e, version.x, True) else "Noch nicht auf einem Gerät geprüft."
-    return (f"Unterstützt ab {e['ab']}. Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
+    return (f"Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
             f"[Geprüfte Geräte](geprueft.md#{schluessel})")
 
 

@@ -136,7 +136,8 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 ## Geprüfte Geräte
 
 Die Seite „Geprüfte Geräte“ und die Zeile auf jeder Plattformseite entstehen beim Bauen aus
-`docs/geprueft.yml`. Jede Angabe steht nur dort.
+`docs/geprueft.yml`. Jede Angabe steht nur dort. Die Mindestversion (`ab`) nennt auf den
+Plattformseiten der Einstieg, deshalb fehlt sie in deren Zeile; der Test sucht sie dort.
 
 - **Ein gemeldetes Gerät** (Issue-Vorlage „Auf meinem Gerät geprüft“) wird eine Zeile unter
   `geraete`: Gerät, Betriebssystem, Version der Widgets, Datum. Keine Namen von Personen.
