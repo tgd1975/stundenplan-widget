@@ -30,6 +30,11 @@ on:
         type: string
         required: false
         default: ""
+      mac_version:
+        description: Version der Mac-App
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -379,6 +384,8 @@ jobs:
     if: needs.betroffen.outputs.mac == 'true'
     runs-on: macos-15
     timeout-minutes: 20
+    env:
+      VERSION: ${{ inputs.mac_version || format('0.0.0-dev.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
       - name: Werkzeuge
@@ -394,8 +401,22 @@ jobs:
         run: |
           set -o pipefail
           swift test 2>&1 | tail -n 120
-      - name: Programm bauen (build.sh)
-        run: mac/build.sh
+      - name: Paket bauen (build.sh --paket)
+        env:
+          BUILD: ${{ github.run_number }}
+        run: mac/build.sh --paket
+      - name: Paket prüfen (Signatur, beide Architekturen, Version)
+        run: |
+          mkdir entpackt
+          ditto -x -k "mac/dist/StundenplanWidget-macOS-$VERSION.zip" entpackt
+          app=entpackt/StundenplanWidget.app
+          codesign --verify --strict --verbose=2 "$app"
+          lipo -archs "$app/Contents/MacOS/StundenplanWidget" | tee archs
+          grep -qw arm64 archs
+          grep -qw x86_64 archs
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "${VERSION%%-*}"
+          test -s "$app/Contents/Resources/AppIcon.icns"
+          test -s "$app/Contents/Resources/decor/winter.png"
       - name: Bildschirmfotos (hell und dunkel, ohne Fenster)
         run: mac/dist/StundenplanWidget.app/Contents/MacOS/StundenplanWidget --bildschirmfotos "$PWD/shots"
       - name: Startprobe mit --demo (läuft nach 10 s und zeigt Fenster)
@@ -417,6 +438,11 @@ jobs:
           name: mac-bildschirmfotos
           path: shots/
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac
+          path: mac/dist/*.zip
+          if-no-files-found: error
 
   docs:
     name: Dokumentation

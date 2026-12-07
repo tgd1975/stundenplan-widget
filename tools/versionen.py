@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Versionen der Artefakte (Android, Windows, Linux) und der Sammelversion aus Git berechnen.
+"""Versionen der Artefakte (Android, Windows, Linux, iPhone, Mac) und der Sammelversion aus Git berechnen.
 
 Regeln (ausführlich in docs/entwicklung/releases.md):
 
@@ -10,7 +10,7 @@ Regeln (ausführlich in docs/entwicklung/releases.md):
 - Sammelversion: Major, wenn ein Artefakt Major hat; sonst Minor, wenn eines Minor hat; sonst
   Patch. Ist kein Artefakt geändert, gibt es kein Release.
 - Versionen stehen nur in Git-Tags: vX.Y.Z (Release), android-vX.Y.Z, windows-vX.Y.Z,
-  linux-vX.Y.Z, ios-vX.Y.Z (Artefakte).
+  linux-vX.Y.Z, ios-vX.Y.Z, mac-vX.Y.Z (Artefakte).
 - Vorabphase (VORAB gesetzt): Zielversionen wie oben, aber gerechnet ab dem letzten stabilen
   Release; veröffentlicht wird X.Y.Z-beta.N, N zählt pro Ziel und Artefakt. Nur Artefakte, die
   seit dem letzten Release (auch Vorab) geändert sind, bekommen eine neue Version.
@@ -51,6 +51,12 @@ ARTEFAKTE = {
         "name": "iPhone",
         "pfade": ["ios/", "assets/decor/"],
         "ausser": ["ios/Core/Tests/", "ios/README.md"],
+    },
+    "mac": {
+        # der Mac baut den Datenkern der iPhone-App mit ein
+        "name": "Mac",
+        "pfade": ["mac/", "ios/Core/Sources/", "assets/decor/", "LICENSE"],
+        "ausser": ["mac/Tests/", "mac/README.md"],
     },
 }
 

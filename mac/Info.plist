@@ -8,6 +8,8 @@
 	<string>Stundenplan</string>
 	<key>CFBundleExecutable</key>
 	<string>StundenplanWidget</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>de.stundenplanwidget.mac</string>
 	<key>CFBundleInfoDictionaryVersion</key>

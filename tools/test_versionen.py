@@ -11,6 +11,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import versionen  # noqa: E402
 
+# Artefakte, die es im Wegwerf-Repo anfangs nicht gibt
+SPAETER = ("ios", "mac")
+
 
 class Repo:
     def __init__(self, pfad: Path):
@@ -63,7 +66,7 @@ class VersionenTest(unittest.TestCase):
         self.r.commit("fix(android): Absturz", "android/a.kt")
         p = self.plan()
         self.assertEqual(p["release"]["neu"], "2.0.0")
-        self.assertEqual({a["neu"] for s, a in p["artefakte"].items() if s != "ios"}, {"2.0.0"})
+        self.assertEqual({a["neu"] for s, a in p["artefakte"].items() if s not in SPAETER}, {"2.0.0"})
         self.assertIsNone(p["artefakte"]["ios"]["neu"])   # in diesem Repo gibt es ios/ nicht
 
     def test_ohne_artefakt_kein_release(self):
@@ -235,12 +238,33 @@ class VorabTest(VersionenTest):
         self.assertEqual((p["release"]["neu"], p["artefakte"]["ios"]["neu"]), ("2.0.0-beta.3", "2.0.0-beta.1"))
         self.assertTrue(p["artefakte"]["ios"]["tag"])
 
+    def test_mac_nimmt_den_datenkern_mit(self):
+        versionen.VORAB = None
+        self.r.commit("feat(ios): iPhone-App", "ios/App/App.swift", "ios/Core/Sources/StundenplanCore/A.swift")
+        self.release()
+        self.r.tag("ios-v2.0.0")
+        # Mit dem ersten Mac-Paket startet er bei der Zielversion; Tests und README zählen nicht.
+        self.r.commit("test(mac): Speicher", "mac/Tests/T.swift", "mac/README.md")
+        self.assertIsNone(self.plan()["release"]["neu"])
+        self.r.commit("feat(mac): Paket", "mac/build.sh")
+        a = self.plan()["artefakte"]
+        self.assertEqual((a["mac"]["neu"], a["mac"]["tag"], a["ios"]["tag"]), ("2.1.0", True, False))
+        self.r.tag("v2.1.0", "mac-v2.1.0")
+        # Eine Änderung am Datenkern hebt iPhone und Mac, eine an der iPhone-Oberfläche nur das iPhone.
+        self.r.commit("fix(ios): Rechenfehler", "ios/Core/Sources/StundenplanCore/A.swift")
+        a = self.plan()["artefakte"]
+        self.assertEqual((a["ios"]["neu"], a["mac"]["neu"]), ("2.0.1", "2.1.1"))
+        self.r.tag("v2.1.1", "ios-v2.0.1", "mac-v2.1.1")
+        self.r.commit("fix(ios): Abstand", "ios/App/App.swift")
+        a = self.plan()["artefakte"]
+        self.assertEqual((a["ios"]["tag"], a["mac"]["tag"]), (True, False))
+
     def test_ohne_stabiles_release_erste_stabile_ist_startversion(self):
         self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "windows-v2.0.0-beta.1", "linux-v2.0.0-beta.1")
         versionen.VORAB = None
         p = self.plan()
         self.assertEqual(p["release"]["neu"], "2.0.0")
-        self.assertEqual({a["neu"] for s, a in p["artefakte"].items() if s != "ios"}, {"2.0.0"})
+        self.assertEqual({a["neu"] for s, a in p["artefakte"].items() if s not in SPAETER}, {"2.0.0"})
         self.assertIsNone(p["artefakte"]["ios"]["neu"])   # in diesem Repo gibt es ios/ nicht
 
     def test_beta_notizen(self):
