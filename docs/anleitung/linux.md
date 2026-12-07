@@ -35,7 +35,7 @@ bleiben. Geht mit Debian/Ubuntu (apt), Fedora (dnf) und Arch (pacman).
     `sudo pacman -S conky libsecret python-gobject libadwaita`)
 
     Das Linux-Paket `stundenplan-widget-linux-….tar.gz` von der
-    [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest) entpacken, dann:
+    [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, dann:
 
     ```bash
     sh linux/install.sh

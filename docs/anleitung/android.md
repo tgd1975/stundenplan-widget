@@ -5,7 +5,7 @@
 
 ## Installation
 
-1. Auf dem Handy die [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest)
+1. Auf dem Handy die [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases)
    öffnen und `StundenplanWidget-….apk` herunterladen.
 2. Die Datei öffnen. Android fragt einmalig, ob der Browser bzw. die Dateien-App **Apps
    installieren** darf → erlauben → **Installieren**.

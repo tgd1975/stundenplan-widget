@@ -23,7 +23,7 @@ können die Widgets die Daten der App nicht lesen.
    **Vertrauen**. Seit iOS 16 außerdem *Einstellungen → Datenschutz & Sicherheit →
    Entwicklermodus* einschalten (das iPhone startet neu).
 4. Auf dem iPhone in Safari die
-   [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest) öffnen und
+   [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) öffnen und
    `StundenplanWidget-iOS-….ipa` laden (landet in *Dateien → Downloads*).
 5. In **AltStore → My Apps → +** die IPA-Datei wählen. Nach kurzer Zeit erscheint die App
    **Stundenplan** auf dem Home-Bildschirm.
