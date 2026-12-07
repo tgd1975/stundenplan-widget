@@ -410,7 +410,7 @@ if Gtk:
 
         def build_kids(self):
             g = Adw.PreferencesGroup(title="Kinder", description=esc("Anzeigename im Widget und Geburtstag (Design "
-                                     "„Jahreszeiten & Feste“: Ballons und Glückwunsch, mit Jahrgang auch das Alter)"))
+                                     "„Jahreszeiten & Feste“: Ballons)"))
             if not self.kids:
                 g.add(row("Noch keine Kinder", "Erscheinen, sobald ein Zugang Daten geladen hat."))
             for a, cd in self.kids:
