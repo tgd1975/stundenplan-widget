@@ -645,6 +645,8 @@ class T
         return null;
     }
 
+    static string SettingsFormColors() { return Brand.AccentLight; }
+
     static void About()
     {
         Check("Version 2.0.0.0 → 2.0.0", AboutInfo.FormatVersion(new Version(2, 0, 0, 0)) == "2.0.0", AboutInfo.FormatVersion(new Version(2, 0, 0, 0)));
@@ -667,6 +669,18 @@ class T
         Check("Links", AboutInfo.Website == "https://tgd1975.github.io/stundenplan-widget/" && AboutInfo.Guide == AboutInfo.Website + "anleitung/windows/"
               && AboutInfo.Source == "https://github.com/tgd1975/stundenplan-widget" && AboutInfo.Issues == "https://github.com/tgd1975/stundenplan-widget/issues/new/choose", "");
         Check("Copyright", AboutInfo.Copyright == "© 2026 tgd1975", AboutInfo.Copyright);
+        string tokens = FindInRepo(Path.Combine("docs", "gestaltung", "tokens.json"));
+        if (tokens == null) Check("Überschriften in accent (tokens.json nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
+        else
+        {
+            string accent = "";
+            foreach (object t in Json.Arr(Json.Get(Json.Obj(Json.Get(Json.Obj(Json.Parse(File.ReadAllText(tokens, Encoding.UTF8))), "color")), "tokens")))
+            {
+                var td = Json.Obj(t);
+                if (Json.Str(td, "name") == "accent") accent = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
+            }
+            Check("Überschriften in accent (hell) aus tokens.json", accent.Length == 7 && accent == SettingsFormColors(), accent + " / " + SettingsFormColors());
+        }
         string file = FindInRepo("LICENSE");
         if (file == null) Check("Lizenztext wie LICENSE (Datei nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
         else
