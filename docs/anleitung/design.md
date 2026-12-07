@@ -16,7 +16,7 @@ kleines Schmuckbild wechseln mit der Jahreszeit, mit Festen und an Geburtstagen.
 - **Mac:** Symbol in der Menüleiste → Zugänge & Einstellungen → **Design**; Geburtstage unter **Kinder**
 - **Android:** App **Stundenplan** öffnen → Abschnitt **Design**; Geburtstage beim jeweiligen Kind (Kind antippen)
 - **iPhone:** App **Stundenplan** öffnen → Abschnitt **Design**; Geburtstage unter **Kinder** (Kind antippen)
-- **Linux:** `stundenplan.py setup` → *d) Design, Feste, Geburtstage*
+- **Linux:** App-Menü → **Stundenplan-Widget** → Seite **Anzeige** (Design, Fest); Geburtstage unter **Kinder**
 
 ## Jahreszeiten
 

@@ -1,7 +1,8 @@
 # stundenplan-widget – Linux (Conky)
 
 Desktop-Widgets mit Daten aus WebUntis, umgesetzt mit [Conky](https://github.com/brndnmtthws/conky)
-und Python ohne Zusatzpakete (Python ≥ 3.10):
+und Python ohne Zusatzpakete (Python ≥ 3.10). Eingerichtet wird im Fenster **Stundenplan-Widget**
+aus dem App-Menü (GTK 4 und libadwaita; fehlen sie, öffnet sich die Einrichtung im Terminal).
 
 | Widget | Inhalt |
 |---|---|
@@ -27,33 +28,55 @@ curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/lin
 nicht laden oder prüfen, bricht er ab, ohne zu installieren.) Von Hand:
 
 ```bash
-sudo apt install conky-all libsecret-tools
+sudo apt install conky-all libsecret-tools python3-gi gir1.2-adw-1
 ```
 
-(Fedora: `sudo dnf install conky libsecret`, Arch: `sudo pacman -S conky libsecret`)
+(Fedora: `sudo dnf install conky libsecret python3-gobject libadwaita`, Arch:
+`sudo pacman -S conky libsecret python-gobject libadwaita`)
 
 ```bash
 sh linux/install.sh
 ```
 
 Das Skript
-1. kopiert `stundenplan.py` und die Conky-Konfiguration nach `~/.local/share/stundenplan-widget/`,
-2. legt einen Autostart-Eintrag an (`~/.config/autostart/stundenplan-widget.desktop`),
-3. startet beim ersten Mal die Einrichtung (Schule suchen, Benutzername, Passwort),
-4. startet Conky.
+1. kopiert die Python-Dateien nach `~/.local/share/stundenplan-widget/`,
+2. legt den Eintrag **Stundenplan-Widget** im App-Menü an (`~/.local/share/applications/`),
+3. öffnet beim ersten Mal das Einstellungsfenster (Schule suchen, Benutzername, Passwort) und legt
+   das Widget „Übersicht“ oben rechts mit Autostart an,
+4. übernimmt bei einem Update die Widgets älterer Versionen und startet sie neu.
 
 Kein root nötig (außer für die Paketinstallation).
 
 ## Design „Jahreszeiten & Feste“
 
-Im `setup` unter **d) Design, Feste, Geburtstage**:
+Im Fenster unter **Anzeige** (Design, Fest) und **Kinder** (Geburtstage):
 - Farben und Schmuck wechseln mit der Jahreszeit (❄ Winter, Blume, Sonne, Blatt).
 - Ein Fest nach Wahl (höchstens eines): Weihnachten (Advent bis 6. Januar), Chanukka (Leuchter mit
   der Zahl der Lichter des Abends) oder Ramadan und Zuckerfest. Ramadan und Zuckerfest lassen sich
   um ±1–2 Tage verschieben, weil der Beginn von der Mondsichtung abhängt.
 - Geburtstage der Kinder: am Geburtstag Ballons. Silvester und Neujahr: Feuerwerk.
 
-Neue Widgets mit `--theme hell` bekommen die passenden dunkleren Akzentfarben.
+Widgets mit hellem Hintergrund (im Fenster unter **Widgets**, oder `--theme hell`) bekommen die
+passenden dunkleren Akzentfarben.
+
+## Einstellungen
+
+Das Fenster **Stundenplan-Widget** (App-Menü, oder `python3 ~/.local/share/stundenplan-widget/einstellungen.py`):
+
+| Seite | Inhalt |
+|---|---|
+| Zugänge | hinzufügen (Schulsuche, Anmeldung wird geprüft), ändern, entfernen |
+| Kinder | Anzeigename im Widget, Geburtstag |
+| Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Ordner der Dateien |
+| Widgets | anlegen, Inhalt, Kind, Ecke, heller oder dunkler Hintergrund, entfernen |
+
+Jede Änderung gilt sofort: Die Einstellungen werden gespeichert, und laufende Widgets laden neu
+(Conky bekommt `SIGUSR1`). Das gilt auch für `setup` im Terminal. Der Knopf oben links lädt die
+Daten sofort neu.
+
+**Mehrere Widgets:** Jedes ist ein eigenes Conky-Fenster. Widgets auf derselben Seite (rechts,
+links, Mitte) stehen nebeneinander statt übereinander – ihre Höhe hängt vom Inhalt ab, darum
+bekommt jedes eine eigene Spalte. Ein neues Widget nimmt den ersten freien Platz.
 
 ## Bedienung
 
@@ -61,9 +84,9 @@ Neue Widgets mit `--theme hell` bekommen die passenden dunkleren Akzentfarben.
 
 | Befehl | Wirkung |
 |---|---|
-| `python3 $P setup` | Zugänge hinzufügen/ändern/entfernen, Anzeige, Namen der Kinder |
+| `python3 $P setup` | wie das Fenster, im Terminal: Zugänge, Anzeige, Namen der Kinder, Design |
 | `python3 $P kinder` | gefundene Kinder mit Klasse und ID |
-| `python3 $P add-widget uebersicht` | Widget anlegen, in den Autostart eintragen und starten |
+| `python3 $P add-widget uebersicht` | Widget anlegen (erster freier Platz), in den Autostart eintragen und starten |
 | `python3 $P add-widget hausuebungen -k mia --position top_left --theme hell` | Widget für ein bestimmtes Kind |
 | `python3 $P list-widgets` / `remove-widget NAME` | angelegte Widgets verwalten |
 | `python3 $P show -w tests -k alle` | Inhalt im Terminal (alle Kinder nacheinander) |
@@ -71,26 +94,28 @@ Neue Widgets mit `--theme hell` bekommen die passenden dunkleren Akzentfarben.
 | `python3 $P diagnose` | anonymisierte Serverantworten speichern (siehe unten) |
 
 `-k` akzeptiert Vorname, Nachname, Schüler-ID oder `alle`. Positionen: `top_left`, `top_right`,
-`top_middle`, `bottom_…`, `middle_…`; Abstand mit `--gap X Y`, Breite mit `--width`.
+`top_middle`, `bottom_…`, `middle_…`; Breite mit `--width`; `--gap X Y` setzt den Abstand zum Rand
+fest statt des ersten freien Platzes.
 
 Conky fragt das Skript jede Minute ab. Die Daten werden alle 30 Minuten (einstellbar)
 im Hintergrund neu geladen – Conky hängt dabei nicht.
 
 ## Aussehen anpassen
 
-In `~/.local/share/stundenplan-widget/stundenplan.conkyrc`:
-- Position: `alignment`, `gap_x`, `gap_y`
+Inhalt, Kind, Ecke und Hintergrund stellt das Fenster unter **Widgets** ein. Alles Weitere steht in
+der Datei des Widgets, `~/.local/share/stundenplan-widget/widgets/NAME.conkyrc`:
 - Breite: `minimum_width`/`maximum_width` **und** `--width` in der letzten Zeile
 - Schrift: `font` **und** `--font` in der letzten Zeile
-- Farben und Deckkraft: `own_window_colour`, `own_window_argb_value`, `color1` … `color6`
-  (Werte für ein helles Design stehen als Kommentar in der Datei)
+- Deckkraft: `own_window_argb_value`, Farben `color1` … `color6`
 
-Danach Conky neu starten: `pkill conky`, dann `conky -c ~/.local/share/stundenplan-widget/stundenplan.conkyrc &`.
+Conky liest die Datei beim Start: `pkill -f NAME.conkyrc`, dann `conky -c …/NAME.conkyrc &`.
+Updates lassen die Datei, wie sie ist; ändert das Fenster das Widget (Ecke, Inhalt …), schreibt es
+die Datei neu, und eigene Änderungen darin sind weg.
 
 ## Desktops & Wayland
 
 - **X11** (alle Desktops): funktioniert direkt.
-- **Wayland mit KDE Plasma, Sway, Hyprland:** in der Conky-Konfiguration
+- **Wayland mit KDE Plasma, Sway, Hyprland:** in der Datei des Widgets
   `out_to_wayland = true, out_to_x = false,` aktivieren (Conky ≥ 1.19).
 - **GNOME unter Wayland** (Standard bei Ubuntu/Fedora): Conky läuft dort nur als normales
   Fenster und bleibt nicht zuverlässig auf dem Desktop. Ausweg: bei der Anmeldung
@@ -119,7 +144,8 @@ Datei bitte durchsehen und an ein Issue anhängen.
 - Nur `https://`: Eine Server-Adresse mit `http://` wird abgelehnt.
 - `~/.config/stundenplan-widget` und `~/.cache/stundenplan-widget` kann nur dein Benutzer lesen
   (Ordner `0700`, Dateien `0600`); vorhandene Dateien werden beim Start nachgezogen.
-- Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter; Version 1 wird automatisch übernommen)
+- Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter, mit der Liste der Widgets;
+  Version 1 wird automatisch übernommen)
 - Passwort: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret,
   Befehl `secret-tool`). Fehlt er oder ist er gesperrt, speichert `setup` nichts, und das Widget
   meldet den Fehler, ohne sich mit leerem Passwort anzumelden. Eine Klartextdatei
@@ -127,13 +153,15 @@ Datei bitte durchsehen und an ein Issue anhängen.
   Schlüsselbund und wird gelöscht.
 - Zwischenspeicher: `~/.cache/stundenplan-widget/state-<zugang>.json`
 - Widgets: `~/.local/share/stundenplan-widget/widgets/*.conkyrc`, Autostart je Widget in `~/.config/autostart/`
+- App-Menü: `~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop`, Symbol unter
+  `~/.local/share/icons/hicolor/scalable/apps/`
 - Bei „Benutzername oder Passwort falsch“ keine automatischen Wiederholungen
   (Schutz vor Kontosperre) – nach `setup` oder `refresh` geht es weiter.
 
 ## Deinstallation
 
 ```bash
-pkill -f stundenplan-widget/; rm -r ~/.local/share/stundenplan-widget ~/.config/stundenplan-widget ~/.cache/stundenplan-widget ~/.config/autostart/stundenplan-widget*.desktop
+pkill -f stundenplan-widget/; rm -r ~/.local/share/stundenplan-widget ~/.config/stundenplan-widget ~/.cache/stundenplan-widget ~/.config/autostart/stundenplan-widget*.desktop ~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop ~/.local/share/icons/hicolor/scalable/apps/stundenplan-widget.svg
 ```
 
 Passwort aus dem Schlüsselbund entfernen: `secret-tool clear service stundenplan-widget`

@@ -4,12 +4,14 @@
 Widgets: stundenplan, hausuebungen, tests, klassenbuch, sammel (alles), uebersicht (das Wichtigste).
 Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere Kinder.
 
+Einstellungen im Fenster: einstellungen.py (im App-Menü „Stundenplan-Widget“).
+
 Befehle:
-  stundenplan.py setup                      Zugänge und Anzeige einrichten (interaktiv)
+  stundenplan.py setup                      Zugänge und Anzeige einrichten (im Terminal)
   stundenplan.py kinder                     gefundene Kinder auflisten
   stundenplan.py show [-w ART] [-k KIND]     Widget-Inhalt im Terminal ausgeben
   stundenplan.py refresh                    Daten sofort neu laden
-  stundenplan.py add-widget ART [-k KIND] [--position top_left]   Conky-Widget anlegen und starten
+  stundenplan.py add-widget ART [-k KIND] [--position top_left]   Conky-Widget anlegen (freier Platz) und starten
   stundenplan.py list-widgets | remove-widget NAME
   stundenplan.py conky -w ART -k KIND        Ausgabe für Conky (${execpi 60 …})
   stundenplan.py diagnose                   anonymisierte Serverantworten zur Fehlersuche speichern
@@ -88,6 +90,24 @@ class Account:
 
 
 @dataclasses.dataclass
+class Widget:
+    """Ein Conky-Fenster. Die .conkyrc-Datei wird daraus erzeugt (write_widget)."""
+    name: str
+    widget: str = "uebersicht"           # Art, siehe WIDGET_NAMES
+    kind: str = "alle"
+    position: str = "top_right"
+    gapX: int = 40
+    gapY: int = 70
+    width: int = 320
+    theme: str = "dunkel"                # "dunkel" oder "hell" (Conky-Hintergrund)
+    font: str = "DejaVu Sans"
+    rotate: int = 20
+
+    @property
+    def file(self) -> Path: return widgets_dir() / f"{self.name}.conkyrc"
+
+
+@dataclasses.dataclass
 class Config:
     accounts: List[Account] = dataclasses.field(default_factory=list)
     shortNames: bool = False
@@ -98,6 +118,7 @@ class Config:
     festival: str = ""                                         # "" oder eines aus feste.FESTIVALS
     islamicOffset: int = 0                                     # Ramadan/Zuckerfest verschieben (−2 … +2 Tage)
     birthdays: dict = dataclasses.field(default_factory=dict)  # "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
+    widgets: Optional[List[Widget]] = None                     # None: Widget-Dateien noch nicht übernommen
 
     def theme_settings(self) -> feste.ThemeSettings:
         return feste.ThemeSettings(self.theme, self.festival if self.festival in feste.FESTIVALS else "", self.islamicOffset)
@@ -150,11 +171,16 @@ def load_config() -> Config:
     acc_fields = {f.name for f in dataclasses.fields(Account)}
     cfg = Config(**{k: v for k, v in d.items() if k in {f.name for f in dataclasses.fields(Config)} and k != "accounts"})
     cfg.accounts = [Account(**{k: v for k, v in a.items() if k in acc_fields}) for a in d.get("accounts") or []]
+    if isinstance(d.get("widgets"), list):
+        w_fields = {f.name for f in dataclasses.fields(Widget)}
+        cfg.widgets = [Widget(**{k: v for k, v in w.items() if k in w_fields}) for w in d["widgets"] if w.get("name")]
     return cfg
 
 
-def save_config(cfg: Config):
+def save_config(cfg: Config, reload=True):
     write_private(CONFIG_FILE, json.dumps(dataclasses.asdict(cfg), indent=2, ensure_ascii=False))
+    if reload:
+        reload_widgets()   # laufende Widgets zeigen Änderungen (Namen, Design …) sofort
 
 
 # =========================================================================== Passwörter
@@ -239,7 +265,7 @@ def check_keyring():
 def require_password(acc: Account) -> str:
     pw = load_password(acc)
     if not pw:   # nicht mit leerem Passwort anmelden – das zählt als Fehlversuch
-        raise KeyringError("Kein Passwort im Schlüsselbund – neu eingeben: stundenplan.py setup")
+        raise KeyringError("Kein Passwort im Schlüsselbund – neu eingeben unter „Stundenplan-Widget“ → Zugänge")
     return pw
 
 
@@ -533,7 +559,7 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
               "all": "Übersicht", "timetable": "Stundenplan"}
     if not cfg.complete:
         o.header(titles[widget], "")
-        o.note("Noch nicht eingerichtet. Im Terminal: stundenplan.py setup")
+        o.note("Noch nicht eingerichtet: im App-Menü „Stundenplan-Widget“ öffnen.")
         return o.text()
     kids = select_kids(all_kids(cfg, states), child_spec)
     acc_errors = [f"{a.user}: {states[a.id].error}" for a in cfg.accounts if states[a.id].error]
@@ -772,7 +798,7 @@ def cmd_setup(_args):
         if setup_account(acc):
             cfg.accounts.append(acc)
             save_config(cfg)
-            print(f"\nFertig. Weitere Zugänge, Design, Feste und Geburtstage: python3 {Path(__file__).resolve()} setup")
+            print("\nFertig. Weitere Zugänge, Design, Feste, Geburtstage und Widgets: im App-Menü „Stundenplan-Widget“")
         return 0
     while True:
         print("\nZugänge:")
@@ -861,6 +887,7 @@ def cmd_refresh(args):
         print("Noch nicht eingerichtet: stundenplan.py setup", file=sys.stderr)
         return 1
     refresh_all(cfg, force=True)
+    reload_widgets()
     bad = 0
     for a in cfg.accounts:
         s = load_state(a)
@@ -927,7 +954,7 @@ conky.config = {{
     color6 = '{faded}',   -- vergangen, erledigt
 }}
 conky.text = [[
-${{execpi 60 python3 '{script}' conky -w {widget} -k '{kind}' --rotate {rotate} --font '{font}' --width {width}{hell}}}
+${{execpi 60 python3 '{script}' conky -w {widget} -k {kind_q} --rotate {rotate} --font '{font}' --width {width}{hell}}}
 ]]
 """
 THEMES = {"dunkel": dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
@@ -940,58 +967,306 @@ def widgets_dir() -> Path:
     return DATA_DIR / "widgets"
 
 
+def legacy_widget_file() -> Path:
+    """Einzelnes Widget aus install.sh bis 2.0.0-beta; wird beim Übernehmen zu einem normalen Widget."""
+    return DATA_DIR / "stundenplan.conkyrc"
+
+
 def _autostart_file(name: str) -> Path:
     return AUTOSTART_DIR / f"stundenplan-widget-{name}.desktop"
 
 
-def cmd_add_widget(args):
-    widget = WIDGETS[args.widget]
-    wname = WIDGET_NAMES[widget]
-    name = args.name or (wname + ("" if args.kind in ("alle", "") else "-" + args.kind.lower().replace(" ", "_")))
+POSITIONS = {"top_right": "oben rechts", "top_left": "oben links", "top_middle": "oben Mitte",
+             "bottom_right": "unten rechts", "bottom_left": "unten links", "bottom_middle": "unten Mitte",
+             "middle_right": "Mitte rechts", "middle_left": "Mitte links", "middle_middle": "Mitte"}
+EDGE_GAP, SLOT_GAP = 40, 20   # Abstand zum Bildschirmrand, Abstand zwischen nebeneinanderliegenden Widgets
+
+
+def _side(position: str) -> str:
+    return position.rsplit("_", 1)[-1]   # right, left oder middle
+
+
+def _slots(w: Widget) -> range:
+    """Waagrechter Bereich, den ein Widget auf seiner Seite belegt (gap_x bis gap_x + Breite)."""
+    return range(w.gapX, w.gapX + w.width + SLOT_GAP)
+
+
+def free_gap_x(widgets: List[Widget], position: str, width: int, ignore: Optional[Widget] = None) -> int:
+    """Erster freier Platz auf der Seite von position. Widgets einer Seite stehen nebeneinander, nie übereinander:
+    ihre Höhe hängt vom Inhalt ab und ist vorher nicht bekannt."""
+    taken = [_slots(w) for w in widgets if w is not ignore and _side(w.position) == _side(position)]
+    x = 0 if _side(position) == "middle" else EDGE_GAP
+    while any(x < r.stop and r.start < x + width + SLOT_GAP for r in taken):
+        x = max(r.stop for r in taken if x < r.stop and r.start < x + width + SLOT_GAP)
+    return x
+
+
+def default_gap_y(position: str) -> int:
+    return 70 if position.startswith("top") else (40 if position.startswith("bottom") else 0)
+
+
+def move_to_free_place(widgets: List[Widget], w: Widget):
+    w.gapX = free_gap_x(widgets, w.position, w.width, ignore=w)
+    w.gapY = default_gap_y(w.position)
+
+
+def place(widgets: List[Widget], w: Widget):
+    """w auf einen freien Platz seiner Seite setzen, falls es ein früheres Widget überdeckt."""
+    earlier = widgets[:next(i for i, o in enumerate(widgets) if o is w)]
+    if any(_side(o.position) == _side(w.position) and w.gapX < _slots(o).stop and o.gapX < _slots(w).stop
+           for o in earlier):
+        move_to_free_place(earlier, w)
+
+
+def widget_title(w: Widget) -> str:
+    return {"stundenplan": "Stundenplan", "hausuebungen": "Hausübungen", "tests": "Tests", "klassenbuch": "Klassenbuch",
+            "sammel": "Alles in einem", "uebersicht": "Übersicht"}.get(w.widget, w.widget)
+
+
+def conky_text(w: Widget) -> str:
+    import shlex
+    return CONKY_TEMPLATE.format(title=w.widget, kind=w.kind.replace("\n", " "), kind_q=shlex.quote(w.kind),
+                                 widget=w.widget, pos=w.position,
+                                 gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
+                                 script=os.path.abspath(__file__), hell=" --hell" if w.theme == "hell" else "",
+                                 **THEMES.get(w.theme, THEMES["dunkel"]))
+
+
+def _conky_pids(files: List[Path]) -> List[int]:
+    """Laufende Conky-Prozesse, die eine dieser Dateien zeigen (aus /proc, ohne pkill)."""
+    wanted = {str(f) for f in files}
+    pids = []
+    for proc in Path("/proc").glob("[0-9]*"):
+        try:
+            argv = (proc / "cmdline").read_bytes().decode("utf-8", "replace").split("\0")
+        except OSError:
+            continue
+        if argv and os.path.basename(argv[0]) == "conky" and any(a in wanted for a in argv[1:]):
+            pids.append(int(proc.name))
+    return pids
+
+
+def _signal(files: List[Path], sig) -> int:
+    n = 0
+    for pid in _conky_pids(files):
+        try:
+            os.kill(pid, sig)
+            n += 1
+        except OSError:
+            pass
+    return n
+
+
+def all_widget_files() -> List[Path]:
     d = widgets_dir()
-    d.mkdir(parents=True, exist_ok=True)
-    gx, gy = args.gap
-    conf = CONKY_TEMPLATE.format(title=wname, kind=args.kind, kind_q=f"'{args.kind}'", widget=wname, pos=args.position,
-                                 gx=gx, gy=gy, width=args.width, font=args.font, rotate=args.rotate,
-                                 script=os.path.abspath(__file__), hell=" --hell" if args.theme == "hell" else "",
-                                 **THEMES[args.theme])
-    f = d / f"{name}.conkyrc"
-    f.write_text(conf, "utf-8")
+    return (sorted(d.glob("*.conkyrc")) if d.exists() else []) + [legacy_widget_file()]
+
+
+def reload_widgets() -> int:
+    """Laufende Widgets neu laden (Conky: SIGUSR1) – sie holen ihren Inhalt dabei sofort neu."""
+    import signal
+    return _signal(all_widget_files(), signal.SIGUSR1)
+
+
+def stop_widget(f: Path):
+    import signal
+    _signal([f], signal.SIGTERM)
+
+
+def can_start_conky() -> bool:
+    return bool(shutil.which("conky") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")))
+
+
+def start_widget(w: Widget) -> bool:
+    stop_widget(w.file)
+    if not can_start_conky():
+        return False
+    subprocess.Popen(["conky", "-c", str(w.file)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                     start_new_session=True)
+    return True
+
+
+def write_widget(w: Widget):
+    widgets_dir().mkdir(parents=True, exist_ok=True)
+    w.file.write_text(conky_text(w), "utf-8")
     AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
-    _autostart_file(name).write_text(
+    _autostart_file(w.name).write_text(
         "[Desktop Entry]\nType=Application\n"
-        f"Name=Stundenplan-Widget ({name})\nComment=Conky-Widget aus WebUntis-Daten\n"
-        f"Exec=sh -c \"sleep 8; exec conky -c '{f}'\"\nX-GNOME-Autostart-enabled=true\n", "utf-8")
-    print(f"Widget angelegt: {f}\nAutostart: {_autostart_file(name)}")
-    if shutil.which("conky") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")):
-        subprocess.run(["pkill", "-f", f"conky -c {f}"], stderr=subprocess.DEVNULL)
-        subprocess.Popen(["conky", "-c", str(f)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        f"Name=Stundenplan-Widget ({w.name})\nComment=Conky-Widget aus WebUntis-Daten\n"
+        f"Exec=sh -c \"sleep 8; exec conky -c '{w.file}'\"\nX-GNOME-Autostart-enabled=true\n", "utf-8")
+
+
+def delete_widget(w: Widget):
+    stop_widget(w.file)
+    w.file.unlink(missing_ok=True)
+    _autostart_file(w.name).unlink(missing_ok=True)
+
+
+def _read_conkyrc(name: str, f: Path) -> Widget:
+    import re
+    import shlex
+    t = f.read_text("utf-8", "replace")
+
+    def val(pattern, default, conv=str):
+        m = re.search(pattern, t)
+        try:
+            return conv(m.group(1)) if m else default
+        except ValueError:
+            return default
+    m = re.search(r"\$\{execpi \d+ (.*)\}\s*$", t, re.M)
+    try:
+        cmd = shlex.split(m.group(1)) if m else []
+    except ValueError:
+        cmd = []
+    opt = {a: cmd[i + 1] for i, a in enumerate(cmd[:-1]) if a.startswith("-")}
+
+    def num(key, default):
+        return int(opt[key]) if opt.get(key, "").isdigit() else default
+    w = Widget(name=name, widget=WIDGET_NAMES.get(WIDGETS.get(opt.get("-w", ""), ""), "stundenplan"),
+               kind=opt.get("-k", "alle"), position=val(r"alignment = '(\w+)'", "top_right"),
+               gapX=val(r"gap_x = (\d+)", 40, int), gapY=val(r"gap_y = (\d+)", 70, int),
+               width=num("--width", 320), font=opt.get("--font", "DejaVu Sans"), rotate=num("--rotate", 20),
+               theme="hell" if "--hell" in cmd else "dunkel")
+    if w.position not in POSITIONS:
+        w.position = "top_right"
+    return w
+
+
+def unique_name(widgets: List[Widget], base: str) -> str:
+    names = {w.name for w in widgets}
+    if base not in names:
+        return base
+    return next(f"{base}-{i}" for i in range(2, 1000) if f"{base}-{i}" not in names)
+
+
+def adopt_widgets(cfg: Config) -> bool:
+    """Widget-Dateien älterer Versionen in die Einstellungen übernehmen und übereinanderliegende auseinanderrücken.
+    True, wenn sich etwas geändert hat (Einstellungen dann speichern)."""
+    if cfg.widgets is not None:
+        return False
+    cfg.widgets = []
+    d = widgets_dir()
+    changed = []
+    for f in sorted(d.glob("*.conkyrc")) if d.exists() else []:
+        cfg.widgets.append(_read_conkyrc(f.stem, f))
+    legacy = legacy_widget_file()
+    if legacy.exists():
+        was_running = bool(_conky_pids([legacy]))
+        w = _read_conkyrc(unique_name(cfg.widgets, "stundenplan"), legacy)
+        cfg.widgets.insert(0, w)
+        stop_widget(legacy)
+        legacy.unlink()
+        (AUTOSTART_DIR / "stundenplan-widget.desktop").unlink(missing_ok=True)
+        changed.append((w, was_running))
+    for w in cfg.widgets:
+        before = (w.gapX, w.gapY)
+        place(cfg.widgets, w)
+        if (w.gapX, w.gapY) != before and all(w is not c for c, _ in changed):
+            changed.append((w, bool(_conky_pids([w.file]))))
+    for w, running in changed:
+        write_widget(w)
+        if running:
+            start_widget(w)
+    return True
+
+
+def load_config_with_widgets() -> Config:
+    cfg = load_config()
+    if adopt_widgets(cfg) and (CONFIG_FILE.exists() or cfg.widgets):
+        save_config(cfg, reload=False)
+    return cfg
+
+
+def add_widget(cfg: Config, widget: str = "uebersicht", kind: str = "alle", position: str = "top_right",
+               name: str = "", **opts) -> Widget:
+    """Neues Widget auf dem ersten freien Platz; schreibt Datei und Autostart, speichert die Einstellungen."""
+    if cfg.widgets is None:
+        adopt_widgets(cfg)
+    import re
+    base = name or (widget + ("" if kind in ("alle", "") else "-" + kind))
+    base = re.sub(r"[^a-z0-9_-]+", "_", base.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
+                  .replace("ß", "ss")).strip("_-") or widget   # Name steht in Dateinamen und Autostart-Zeile
+    w = Widget(name=base if name else unique_name(cfg.widgets, base), widget=widget, kind=kind, position=position,
+               **opts)
+    cfg.widgets = [o for o in cfg.widgets if o.name != w.name]
+    if "gapX" not in opts:
+        move_to_free_place(cfg.widgets, w)
+    cfg.widgets.append(w)
+    write_widget(w)
+    save_config(cfg, reload=False)
+    return w
+
+
+def update_widget(cfg: Config, w: Widget, **changes) -> Widget:
+    """Art, Kind, Ecke oder Design eines Widgets ändern; bei neuer Ecke auf einen freien Platz."""
+    old_pos, old_width = w.position, w.width
+    for k, v in changes.items():
+        setattr(w, k, v)
+    if w.position != old_pos or w.width != old_width:
+        move_to_free_place(cfg.widgets, w)
+    running = bool(_conky_pids([w.file]))
+    write_widget(w)
+    save_config(cfg, reload=False)
+    if running:
+        start_widget(w)   # Position und Farben liest Conky nur beim Start
+    return w
+
+
+def remove_widget(cfg: Config, w: Widget):
+    delete_widget(w)
+    cfg.widgets = [o for o in cfg.widgets or [] if o is not w]
+    save_config(cfg, reload=False)
+
+
+def cmd_add_widget(args):
+    cfg = load_config_with_widgets()
+    widget = WIDGET_NAMES[WIDGETS[args.widget]]
+    opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme)
+    if args.gap:
+        opts.update(gapX=args.gap[0], gapY=args.gap[1])
+    w = add_widget(cfg, widget, args.kind, args.position, args.name or "", **opts)
+    print(f"Widget angelegt: {w.file}\nAutostart: {_autostart_file(w.name)}")
+    if start_widget(w):
         print("Gestartet.")
     return 0
 
 
 def cmd_list_widgets(_args):
-    d = widgets_dir()
-    files = sorted(d.glob("*.conkyrc")) if d.exists() else []
-    legacy = DATA_DIR / "stundenplan.conkyrc"
-    if legacy.exists():
-        files.insert(0, legacy)
-    if not files:
+    cfg = load_config_with_widgets()
+    if not cfg.widgets:
         print("Keine Widgets angelegt. Beispiel: stundenplan.py add-widget uebersicht")
-    for f in files:
-        print(f"  {f.stem:<28} {f}")
+    for w in cfg.widgets:
+        running = "läuft" if _conky_pids([w.file]) else "aus"
+        print(f"  {w.name:<24} {widget_title(w):<14} {w.kind:<10} {POSITIONS.get(w.position, w.position):<13} {running}")
     return 0
 
 
 def cmd_remove_widget(args):
-    f = widgets_dir() / f"{args.name}.conkyrc"
-    if not f.exists():
+    cfg = load_config_with_widgets()
+    w = next((o for o in cfg.widgets if o.name == args.name), None)
+    if not w:
         print(f"Kein Widget '{args.name}' (siehe list-widgets).", file=sys.stderr)
         return 1
-    subprocess.run(["pkill", "-f", f"conky -c {f}"], stderr=subprocess.DEVNULL)
-    f.unlink()
-    _autostart_file(args.name).unlink(missing_ok=True)
+    remove_widget(cfg, w)
     print(f"Entfernt: {args.name}")
+    return 0
+
+
+def cmd_upgrade(args):
+    """Nach dem Installieren: alte Widget-Dateien übernehmen, fehlende schreiben, laufende neu laden oder starten.
+    Vorhandene Dateien bleiben, wie sie sind – sie können von Hand angepasst sein (z. B. out_to_wayland)."""
+    cfg = load_config_with_widgets()
+    for w in cfg.widgets:
+        if not w.file.exists():
+            write_widget(w)
+    if args.first_widget and cfg.complete and not cfg.widgets:
+        w = add_widget(cfg, "uebersicht")
+        print(f"Widget angelegt: {w.name}")
+    if args.start:
+        for w in cfg.widgets:
+            start_widget(w)
+    else:
+        reload_widgets()
     return 0
 
 
@@ -1049,10 +1324,8 @@ def main(argv=None):
     a = sub.add_parser("add-widget", help="Conky-Widget anlegen (mit Autostart) und starten")
     a.add_argument("widget", choices=sorted(WIDGETS), metavar="ART")
     a.add_argument("-k", "--kind", default="alle")
-    a.add_argument("--position", default="top_right",
-                   choices=["top_left", "top_right", "top_middle", "bottom_left", "bottom_right", "bottom_middle",
-                            "middle_left", "middle_right", "middle_middle"])
-    a.add_argument("--gap", type=int, nargs=2, default=[40, 70], metavar=("X", "Y"))
+    a.add_argument("--position", default="top_right", choices=list(POSITIONS))
+    a.add_argument("--gap", type=int, nargs=2, metavar=("X", "Y"), help="Abstand zum Rand (sonst erster freier Platz)")
     a.add_argument("--width", type=int, default=320)
     a.add_argument("--font", default="DejaVu Sans")
     a.add_argument("--rotate", type=int, default=20)
@@ -1063,6 +1336,10 @@ def main(argv=None):
     rm = sub.add_parser("remove-widget", help="Widget entfernen")
     rm.add_argument("name")
     rm.set_defaults(fn=cmd_remove_widget)
+    up = sub.add_parser("upgrade", help=argparse.SUPPRESS)   # von install.sh
+    up.add_argument("--first-widget", action="store_true")
+    up.add_argument("--start", action="store_true")
+    up.set_defaults(fn=cmd_upgrade)
     dg = sub.add_parser("diagnose", help="anonymisierte Serverantworten speichern")
     dg.add_argument("--out", default="~/stundenplan-diagnose.json")
     dg.set_defaults(fn=cmd_diagnose)
