@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-11
+Nächste Kennung: TD-16
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -22,18 +22,20 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 Abweichungen von `docs/entwicklung/sicherheit.md`, gefunden am 2026-12-07.
 
-- [ ] TD-8 - **SI-5 (nur HTTPS) unter Linux und Windows:** eine Server-Adresse mit `http://`
-  ablehnen (`normalize_server` in `linux/untis.py`, `NormalizeServer` in `windows/src/Untis.cs`,
-  gleich in Kotlin und Swift), Ausnahme nur der Mock auf dem eigenen Rechner in Tests; Test
-  „`http://` wird abgelehnt“ je Plattform. *(Sicherheit)*
-- [ ] TD-9 - **SI-6 (privater Bereich) unter Linux:** `~/.config/stundenplan-widget` und
-  `~/.cache/stundenplan-widget` mit `0700`, alle Dateien darin mit `0600` anlegen und vorhandene
-  beim Start nachziehen (`linux/stundenplan.py`); Test dazu. *(Sicherheit)*
-- [ ] TD-10 - **SI-9 (Auslieferung) in `linux/get.sh`:** abbrechen, wenn `SHA256SUMS.txt` fehlt
-  oder `sha256sum` nicht vorhanden ist, statt „ohne Prüfung weiter“. *(Sicherheit)*
+- [ ] TD-15 - **SI-5 (nur HTTPS), TLS-Version unter Android:** Android 8–14 handelt auch TLS 1.0/1.1
+  aus, wenn ein Server nichts Neueres anbietet; auf TLS ≥ 1.2 beschränken (eigene
+  `SSLSocketFactory` ohne eigenen `TrustManager`) und gegen einen echten Server auf Android 8
+  prüfen. *(Sicherheit)*
 
 ## Erledigt
 
+- [x] TD-14 - **SI-5 (nur HTTPS), TLS-Version unter Windows:** fest TLS 1.2 statt Systemstandard (eceb237). [2026-12-07]
+- [x] TD-13 - **SI-5 (nur HTTPS), Schulsuche:** `STUNDENPLAN_WIDGET_SEARCH_URL` konnte die Suche unter Linux und Windows auf eine beliebige Adresse umleiten; entfernt (cdf6a0f, eceb237). [2026-12-07]
+- [x] TD-12 - **SI-2 (kein Rückfall), leeres Passwort:** Windows, Android und iPhone meldeten sich mit leerem Passwort an, wenn es nicht lesbar war; jetzt Fehlermeldung ohne Anmeldung (eceb237, 3089f9e). [2026-12-07]
+- [x] TD-11 - **SI-2 und SI-11 (Passwort unter Windows):** kein Base64-Rückfall ohne DPAPI mehr, `config-v1.txt` ohne Passwort; alte Linux-Klartextdatei wird vor dem Löschen überschrieben (eceb237, cdf6a0f). [2026-12-07]
+- [x] TD-10 - **SI-9 (Auslieferung) in `linux/get.sh`:** bricht ohne `SHA256SUMS.txt` oder `sha256sum` ab (cdf6a0f). [2026-12-07]
+- [x] TD-9 - **SI-6 (privater Bereich) unter Linux:** Ordner `0700`, Dateien `0600`, vorhandene beim Start nachgezogen (cdf6a0f). [2026-12-07]
+- [x] TD-8 - **SI-5 (nur HTTPS):** `http://` wird auf allen vier Plattformen abgelehnt, Mock nur in Tests und Android-Debug-Builds (cdf6a0f, eceb237, 3089f9e). [2026-12-07]
 - [x] TD-5 - **S-4 (Branch-Schutz) und Merge von PR 3 freigeben:** freigegeben; Pflichtprüfungen von `main` sind jetzt „CI“ und „Emulator“. [2026-12-07]
 - [x] TD-4 - **S-3 (Nachweis)** Reine Doku-Änderung (PR 4): nur Doku, „Versionen“, „CI“, „Emulator“ liefen, Rest übersprungen, mergebar; PR geschlossen, Branch gelöscht. [2026-12-07]
 - [x] TD-6 - **S-5 (Doku)** Workflows, Pflichtprüfungen und Tabelle der Bereiche in `docs/entwicklung/releases.md`. [2026-12-07]

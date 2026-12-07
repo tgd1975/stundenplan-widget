@@ -147,10 +147,11 @@ Geprüft am 2026-12-07 am Code von `main`.
 
 | Regel | Windows | Android | iPhone | Linux |
 |---|---|---|---|---|
-| SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall) |
-| SI-5 (nur HTTPS) | **offen:** `http://` wird angenommen – TD-8 | erfüllt (Klartext nur im Debug-Build für den Mock) | erfüllt (App Transport Security ohne Ausnahme) | **offen:** `http://` wird angenommen – TD-8 |
-| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | **offen:** Dateien und Ordner mit den Rechten der `umask` statt `0600`/`0700` – TD-9 |
-| SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | **offen:** `get.sh` installiert auch ohne Prüfsumme – TD-10 |
+| SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`, kein Rückfall) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall) |
+| SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2) | `http://` abgelehnt; **offen:** Android 8–14 lässt auch TLS 1.0/1.1 zu – TD-15 | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python) |
+| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | erfüllt (Ordner `0700`, Dateien `0600`) |
+| SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | erfüllt (`get.sh` bricht ohne Prüfsumme ab) |
+| SI-11 (Altdaten) | erfüllt | – | – | erfüllt |
 
-Die offenen Punkte stehen in `TODO.md`. Nicht einzeln nachgeprüft sind SI-4, SI-7 und SI-10 auf
-Windows; dort ist keine Abweichung bekannt.
+Die offenen Punkte stehen in `TODO.md`. SI-4, SI-7 und SI-10 sind für Windows durch Lesen des
+Codes geprüft, ohne Abweichung.
