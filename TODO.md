@@ -18,8 +18,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
 
-- [ ] TD-17 - **Neue Gestaltung freigeben:** `docs/gestaltung/README.md` mit Logo, Farben und
-  Muster ansehen – erst danach stellen die Plattformen um (TD-18 bis TD-22). *(Gestaltung)*
 
 ## Sicherheit
 
@@ -52,6 +50,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Erledigt
 
+- [x] TD-17 - **Neue Gestaltung freigeben:** freigegeben; die Plattformen stellen nach `docs/gestaltung/README.md` um (TD-18 bis TD-22). [2026-12-07]
 - [x] TD-15 - **SI-5 (nur HTTPS), TLS-Version unter Windows:** fest TLS 1.2 statt Systemstandard (eceb237). [2026-12-07]
 - [x] TD-14 - **SI-5 (nur HTTPS), Schulsuche:** `STUNDENPLAN_WIDGET_SEARCH_URL` konnte die Suche unter Linux und Windows auf eine beliebige Adresse umleiten; entfernt (cdf6a0f, eceb237). [2026-12-07]
 - [x] TD-13 - **SI-2 (kein Rückfall), leeres Passwort:** Windows, Android und iPhone meldeten sich mit leerem Passwort an, wenn es nicht lesbar war; jetzt Fehlermeldung ohne Anmeldung (eceb237, 3089f9e). [2026-12-07]
