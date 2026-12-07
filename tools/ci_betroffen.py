@@ -24,7 +24,7 @@ import sys
 TABELLE = {
     "linux": ["linux/", "assets/decor/", "tools/mock_untis.py", "LICENSE"],
     "windows": ["windows/", "assets/decor/", "tools/mock_untis.py", "LICENSE"],
-    "android": ["android/", "tools/mock_untis.py"],  # Build und Emulator
+    "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh"],  # Build und Emulator
     "ios": ["ios/", "tools/mock_untis.py"],
     "docs": ["docs/", "mkdocs.yml"],
 }
