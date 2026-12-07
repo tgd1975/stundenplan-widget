@@ -35,7 +35,8 @@ ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
 # Außerdem keiner: *.md im Wurzelverzeichnis.
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/versionen.py", "tools/test_versionen.py",
           "tools/test_ci_betroffen.py", "tools/make_decor.py",
-          "tools/make_ios_icon.py", "tools/make_logo.py"]
+          "tools/make_ios_icon.py", "tools/make_logo.py",
+          "konzepte/"]  # nur im Repo, nicht auf der Website
 
 
 def passt(datei: str, muster: list[str]) -> bool:
