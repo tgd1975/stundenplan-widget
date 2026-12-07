@@ -53,9 +53,17 @@ Fest) und **Widgets**. Jede Änderung gilt sofort, auch in den Widgets, die gera
 
 ![Einstellungsfenster, Seite Widgets](../assets/bilder/linux-einstellungen.png){ width="520" }
 
-Unter **Widgets** legst du weitere Widgets an und wählst Inhalt, Kind, Ecke und einen hellen oder
-dunklen Hintergrund. Widgets auf derselben Seite des Bildschirms stehen nebeneinander und
-überdecken sich nicht.
+Unter **Widgets** legst du weitere Widgets an und wählst Inhalt, Kind, Höhe und einen hellen oder
+dunklen Hintergrund. Oben wählst du die **Anordnung** für alle Widgets:
+
+- **Frei:** Jedes Widget steht in seiner Ecke. Widgets derselben Seite stehen nebeneinander.
+- **Zeile:** alle nebeneinander, rechts, links oder mittig.
+- **Spalte:** alle untereinander.
+- **Block:** ein Raster mit wählbarer Spaltenzahl.
+
+Zwischen zwei Widgets bleiben immer 24 px. Passt eine Zeile oder Spalte nicht auf den Bildschirm,
+geht sie in einer zweiten weiter. Die **Höhe** ist entweder fest, dann wird gekürzt („… und 3
+weitere“), oder sie richtet sich nach dem Inhalt; dann rücken die Widgets nach, wenn er sich ändert.
 
 ## Im Terminal
 
@@ -77,7 +85,8 @@ python3 $P add-widget hausuebungen -k mia --theme hell
 |---|---|
 | `python3 $P setup` | Zugänge, Anzeige, Design, Geburtstage, Namen der Kinder (im Terminal) |
 | `python3 $P kinder` | gefundene Kinder |
-| `python3 $P add-widget ART [-k KIND] [--position …] [--theme hell]` | Widget anlegen (erster freier Platz, mit Autostart) |
+| `python3 $P add-widget ART [-k KIND] [--position …] [--theme hell] [--height PX]` | Widget anlegen (erster freier Platz, mit Autostart) |
+| `python3 $P anordnen zeile\|spalte\|block\|frei [--seite rechts\|links\|mitte] [--spalten N]` | alle Widgets anordnen |
 | `python3 $P list-widgets` / `remove-widget NAME` | Widgets verwalten |
 | `python3 $P show -w tests` | Inhalt im Terminal |
 | `python3 $P refresh` | sofort neu laden |
