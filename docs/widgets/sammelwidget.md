@@ -24,11 +24,24 @@ Das Widget zeigt Stundenplan, Hausübungen, Tests und Klassenbuch an einem Platz
 </div>
 </div>
 
+## Farben und Zeichen
+
+<div class="sw-zeichen" markdown>
+
+| Im Widget | Bedeutung | Wann du es siehst |
+|---|---|---|
+| ![Die vier Reiter; „Stundenplan“ ist farbig unterlegt](../assets/bilder/android-sammelwidget_reiter-standard-hell.png#only-light) ![Die vier Reiter; „Stundenplan“ ist farbig unterlegt](../assets/bilder/android-sammelwidget_reiter-standard-dunkel.png#only-dark) | **Offener Reiter:** hervorgehoben. Diesen Bereich siehst du gerade. | Immer, außer unter Linux. |
+
+</div>
+
+Alle anderen Farben und Zeichen sind dieselben wie im eigenen Widget des Bereichs:
+[Stundenplan](stundenplan.md), [Hausübungen](hausuebungen.md), [Tests](tests.md),
+[Klassenbuch](klassenbuch.md).
+
 ## Was wann zu sehen ist
 
-- Was die Farben bedeuten und was wann erscheint, steht beim jeweiligen Widget:
-  [Stundenplan](stundenplan.md), [Hausübungen](hausuebungen.md), [Tests](tests.md),
-  [Klassenbuch](klassenbuch.md).
+- Am Anfang ist der Startbereich offen. Tippst du auf einen anderen Reiter, siehst du dessen Inhalt.
+- Was in einem Bereich wann erscheint, steht auf der Seite seines Widgets.
 
 ## Einstellungen
 
