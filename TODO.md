@@ -46,6 +46,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 ## Erledigt
 
 - [x] TD-16 - **SI-5 (nur HTTPS), TLS-Version unter Android:** eigene `SSLSocketFactory`, die nur TLS 1.2 und 1.3 zulässt, Zertifikatsprüfung beim System; im Emulator mit Android 8 geprüft (Branch `fix/android-tls`). [2026-12-07]
+- [x] TD-23 - **M-1 (Gerüst und Speicher), Mac:** `mac/` mit Speicher, Schlüsselbund, HTTPS-Prüfung und Abruf ohne Oberfläche; CI-Job „Mac“ auf `macos-15` (Branch `feat/mac-geruest`). [2026-12-07]
 - [x] TD-17 - **Neue Gestaltung freigeben:** freigegeben; die Plattformen stellen nach `docs/gestaltung/README.md` um (TD-18 bis TD-22). [2026-12-07]
 - [x] TD-15 - **SI-5 (nur HTTPS), TLS-Version unter Windows:** fest TLS 1.2 statt Systemstandard (eceb237). [2026-12-07]
 - [x] TD-14 - **SI-5 (nur HTTPS), Schulsuche:** `STUNDENPLAN_WIDGET_SEARCH_URL` konnte die Suche unter Linux und Windows auf eine beliebige Adresse umleiten; entfernt (cdf6a0f, eceb237). [2026-12-07]

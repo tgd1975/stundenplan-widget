@@ -95,12 +95,12 @@ class Config:
     refreshMinutes: int = 30
     aliases: dict = dataclasses.field(default_factory=dict)   # "konto:schülerId" → Anzeigename
     theme: str = "standard"                                    # "standard" oder "saisonal"
-    festivals: list = dataclasses.field(default_factory=list)  # Auswahl aus feste.FESTIVALS
+    festival: str = ""                                         # "" oder eines aus feste.FESTIVALS
     islamicOffset: int = 0                                     # Ramadan/Zuckerfest verschieben (−2 … +2 Tage)
     birthdays: dict = dataclasses.field(default_factory=dict)  # "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
 
     def theme_settings(self) -> feste.ThemeSettings:
-        return feste.ThemeSettings(self.theme, tuple(f for f in self.festivals if f in feste.FESTIVALS), self.islamicOffset)
+        return feste.ThemeSettings(self.theme, self.festival if self.festival in feste.FESTIVALS else "", self.islamicOffset)
 
     @property
     def complete(self): return any(a.complete for a in self.accounts)
@@ -145,6 +145,8 @@ def load_config() -> Config:
         d = {"accounts": [{"id": "1", "server": d.get("server", ""), "school": d.get("school", ""),
                            "user": d.get("user", ""), "className": d.get("className", "")}],
              **{k: d[k] for k in ("shortNames", "showTeacher", "refreshMinutes") if k in d}}
+    if "festival" not in d and "festivals" in d:   # bis 2.0.0-beta: Liste mit mehreren Festen
+        d["festival"] = feste.festival_from_list(d.get("festivals"))
     acc_fields = {f.name for f in dataclasses.fields(Account)}
     cfg = Config(**{k: v for k, v in d.items() if k in {f.name for f in dataclasses.fields(Config)} and k != "accounts"})
     cfg.accounts = [Account(**{k: v for k, v in a.items() if k in acc_fields}) for a in d.get("accounts") or []]
@@ -730,15 +732,14 @@ def setup_design(cfg: Config):
     cfg.theme = "saisonal" if _ask("Auswahl", "2" if cfg.theme == "saisonal" else "1") == "2" else "standard"
     if cfg.theme != "saisonal":
         return
-    print("\nWelche Feste sollen erscheinen?")
+    print("\nWelches Fest soll erscheinen? (höchstens eines)")
+    print("  0) keines")
     for i, f in enumerate(feste.FESTIVALS, 1):
         print(f"  {i}) {feste.FESTIVAL_NAMES[f]}")
-    print("  0) keine")
-    cur = ",".join(str(i) for i, f in enumerate(feste.FESTIVALS, 1) if f in cfg.festivals) or "0"
-    pick = _ask("Nummern, mit Komma getrennt", cur)
-    cfg.festivals = [feste.FESTIVALS[int(x) - 1] for x in pick.replace(" ", "").split(",")
-                     if x.isdigit() and 1 <= int(x) <= len(feste.FESTIVALS)]
-    if any(f in cfg.festivals for f in ("ramadan", "zuckerfest")):
+    cur = str(feste.FESTIVALS.index(cfg.festival) + 1) if cfg.festival in feste.FESTIVALS else "0"
+    pick = _ask("Auswahl", cur).strip()
+    cfg.festival = feste.FESTIVALS[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(feste.FESTIVALS) else ""
+    if cfg.festival == "ramadan":
         print("Ramadan und Zuckerfest richten sich nach der Mondsichtung; der Beginn kann je nach Land/Gemeinde"
               " um einen Tag abweichen.")
         v = _ask("Verschiebung in Tagen (−2 … +2)", str(cfg.islamicOffset))

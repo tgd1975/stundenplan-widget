@@ -147,13 +147,13 @@ Eine neue Plattform kommt erst dazu, wenn sie SI-1 bis SI-11 erfüllt – ohne �
 
 Geprüft am 2026-12-07 am Code von `main`.
 
-| Regel | Windows | Android | iPhone | Linux |
-|---|---|---|---|---|
-| SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`, kein Rückfall) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall) |
-| SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2) | erfüllt (`http://` abgelehnt, nur TLS 1.2 und 1.3) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python) |
-| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | erfüllt (Ordner `0700`, Dateien `0600`) |
-| SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | erfüllt (`get.sh` bricht ohne Prüfsumme ab) |
-| SI-11 (Altdaten) | erfüllt | – | – | erfüllt |
+| Regel | Windows | Android | iPhone | Linux | Mac |
+|---|---|---|---|---|---|
+| SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`, kein Rückfall) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall) | erfüllt (Anmelde-Schlüsselbund, nicht synchronisiert, kein Rückfall) |
+| SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2) | erfüllt (`http://` abgelehnt, nur TLS 1.2 und 1.3) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python) | erfüllt (`http://` abgelehnt) |
+| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | erfüllt (Ordner `0700`, Dateien `0600`) | erfüllt (Ordner `0700`, Dateien `0600`) |
+| SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | erfüllt (`get.sh` bricht ohne Prüfsumme ab) | noch kein Paket |
+| SI-11 (Altdaten) | erfüllt | – | – | erfüllt | – (keine Vorversion) |
 
 Die offenen Punkte stehen in `TODO.md`. SI-4, SI-7 und SI-10 sind für Windows durch Lesen des
 Codes geprüft, ohne Abweichung.

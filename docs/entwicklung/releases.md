@@ -23,8 +23,8 @@ Text auf Deutsch:
 
 - **Typ** (Pflicht): `feat`, `fix`, `perf`, `refactor`, `build`, `revert`, `style`, `chore`,
   `test`, `docs`, `ci`.
-- **Bereich** (freiwillig, zur Lesbarkeit): `android`, `windows`, `linux`, `ios`, `docs`, `ci`, mehrere
-  mit Komma. Welches Artefakt betroffen ist, entscheiden die **geänderten Dateien**, nicht der
+- **Bereich** (freiwillig, zur Lesbarkeit): `android`, `windows`, `linux`, `ios`, `mac`, `docs`, `ci`,
+  mehrere mit Komma. Welches Artefakt betroffen ist, entscheiden die **geänderten Dateien**, nicht der
   Bereich.
 - **`!`** oder eine Zeile `BREAKING CHANGE: …` im Text markiert eine inkompatible Änderung.
 
@@ -137,7 +137,7 @@ Branch → PR auf main → CI + Emulator grün → Merge-Commit
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Pull Request (Jobs nur für [betroffene Bereiche](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen der Merge ergibt; der Job **CI** fasst zusammen |
+| `.github/workflows/ci.yml` | jeder Pull Request (Jobs nur für [betroffene Bereiche](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen der Merge ergibt; der Job **CI** fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der Job **Emulator** fasst zusammen |
 | `.github/workflows/release.yml` | jeder Push auf `main` (= Merge eines PR), von Hand startbar | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
 | `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
@@ -159,9 +159,10 @@ betroffen ist.
 | Windows | `windows/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
 | Android (Build und Emulator) | `android/`, `tools/mock_untis.py` |
 | iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten), `tools/mock_untis.py` |
+| Mac | `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE` |
 | Dokumentation | `docs/`, `mkdocs.yml`, `tools/test_website.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py` |
+| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/` |
 
 **Versionen** läuft bei jedem Pull Request. Ohne Pull Request (Release, Start von Hand) oder wenn
 der Vergleich fehlschlägt, läuft alles.

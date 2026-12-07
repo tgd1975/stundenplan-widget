@@ -12,7 +12,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.stundenplanwidget.app.core.CacheJson
-import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Untis
 import de.stundenplanwidget.app.core.WidgetKind
 import org.json.JSONObject
@@ -122,7 +121,7 @@ class DeviceSmokeTest {
         val instr = InstrumentationRegistry.getInstrumentation()
         var rows = 0
         for (theme in listOf("standard", "saisonal")) {
-            Settings.saveTheme(ctx, theme, Feste.FESTIVALS.toSet(), 0)
+            Settings.saveTheme(ctx, theme, "weihnachten", 0)
             val env = WidgetRenderer.env(ctx)
             for (kind in WidgetKind.values()) {
                 val screen = WidgetRenderer.screen(ctx, env, 4711, kind)
@@ -135,6 +134,18 @@ class DeviceSmokeTest {
             }
         }
         assertTrue("keine einzige Widget-Zeile erzeugt", rows > 0)
+    }
+
+    @Test
+    fun oldFestivalListBecomesOneFestival() {   // bis 2.0.0-beta: mehrere Feste als Liste gespeichert
+        val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        p.edit().putString("theme", "saisonal").putString("festivals", "[\"zuckerfest\",\"weihnachten\"]").commit()
+        assertEquals("ramadan", Settings.load(ctx).festival)
+        Settings.saveTheme(ctx, "saisonal", "chanukka", 0)
+        assertEquals("chanukka", Settings.load(ctx).festival)
+        assertFalse(p.contains("festivals"))
+        Settings.saveTheme(ctx, "saisonal", "", 0)
+        assertEquals("", Settings.load(ctx).festival)
     }
 
     @Test

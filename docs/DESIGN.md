@@ -91,20 +91,24 @@ vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen 
 ## Design „Jahreszeiten & Feste“
 
 Referenz: `linux/feste.py`. Einstellungen (global): `theme` = `standard` | `saisonal`,
-`festivals` ⊂ {`weihnachten`, `chanukka`, `ramadan`, `zuckerfest`} (Standard: keine – bewusst
-ausgewählt), `islamicOffset` −2 … +2 Tage, Geburtstage pro Kind (`TT.MM.` oder `TT.MM.JJJJ`).
+`festival` ∈ {`""`, `weihnachten`, `chanukka`, `ramadan`} – höchstens ein Fest, `ramadan` steht für
+Ramadan und Zuckerfest (Standard: `""` – bewusst ausgewählt), `islamicOffset` −2 … +2 Tage,
+Geburtstage pro Kind (`TT.MM.` oder `TT.MM.JJJJ`). Gespeicherte Einstellungen bis 2.0.0-beta
+hatten eine Liste `festivals`; beim Laden zählt deren erstes Fest (`zuckerfest` → `ramadan`).
 
-Aktives Design (erste zutreffende Regel; nur bei `saisonal`):
+Aktives Design (nur bei `saisonal`): Geburtstag > gewähltes Fest > Jahreszeit.
 
-| Rang | Design | Zeitraum | Gruß |
+| Fest | Design | Zeitraum | Gruß |
 |---|---|---|---|
-| 1 | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | „Alles Gute zum 11. Geburtstag, Mia!“ (Alter nur mit Jahr) |
-| 2 | zuckerfest | 1.–3. Schawwal | „Eid Mubarak – schönes Zuckerfest!“ |
-| 3 | weihnachten | 24.–26.12. | „Frohe Weihnachten!“ |
-| 4 | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | „Chag Chanukka sameach – 2. Licht“ |
-| 5 | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | „Ramadan Mubarak“ |
-| 6 | weihnachten | 1. Advent bis 31.12. und 1.–6.1. | „2. Advent“, „Schöne Feiertage“, „Frohes neues Jahr!“ (1.–2.1.) |
-| 7 | Jahreszeit | meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | – |
+| – | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | „Alles Gute zum 11. Geburtstag, Mia!“ (Alter nur mit Jahr) |
+| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | „1. Advent“ … „4. Advent“ |
+| | weihnachten | 24.–26.12. | „Frohe Weihnachten!“ |
+| | weihnachten | 27.–31.12. | „Schöne Feiertage“ |
+| | weihnachten | 1.–6.1. | „Frohes neues Jahr!“ (1.–2.1.), danach ohne Gruß |
+| chanukka | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | „Chag Chanukka sameach – 2. Licht“ |
+| ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | „Ramadan Mubarak“ |
+| | zuckerfest | 1.–3. Schawwal | „Eid Mubarak – schönes Zuckerfest!“ |
+| – | Jahreszeit | sonst; meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | – |
 
 - Welches Kind „angezeigt“ ist: Widget mit festem Kind → dieses; „alle“ mit Wechsel → das gerade
   gezeigte; Übersicht → alle ausgewählten Kinder.
@@ -116,7 +120,7 @@ Aktives Design (erste zutreffende Regel; nur bei `saisonal`):
   Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent, Schmuck, Gruß.
 - Schmuckbilder erzeugt `tools/make_decor.py` (Pillow); die PNGs liegen im Repo.
 - Fachkundige Durchsicht: Konzepte zu Weihnachten, Chanukka sowie Ramadan und Zuckerfest in
-  [`konzepte/`](../konzepte/). Ändern sich Zeitraum, Gruß, Bild, Farben oder Rangfolge, dort nachziehen.
+  [`konzepte/`](../konzepte/). Ändern sich Zeitraum, Gruß, Bild, Farben oder Auswahl, dort nachziehen.
 
 ## Tests
 
