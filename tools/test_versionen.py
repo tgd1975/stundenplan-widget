@@ -1,0 +1,153 @@
+"""Tests für tools/versionen.py in einem Wegwerf-Git-Repo.  Start: python3 -m unittest -v tools/test_versionen.py"""
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stdout
+from io import StringIO
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import versionen  # noqa: E402
+
+
+class Repo:
+    def __init__(self, pfad: Path):
+        self.pfad = pfad
+        self.git("init", "-q", "-b", "main")
+        self.git("config", "user.email", "test@example.invalid")
+        self.git("config", "user.name", "Test")
+        self.git("config", "commit.gpgsign", "false")
+        self.git("config", "tag.gpgsign", "false")
+
+    def git(self, *args):
+        return subprocess.run(["git", *args], cwd=self.pfad, check=True, capture_output=True, text=True).stdout
+
+    def commit(self, nachricht: str, *dateien: str):
+        for d in dateien:
+            p = self.pfad / d
+            p.parent.mkdir(parents=True, exist_ok=True)
+            p.write_text(p.read_text() + "x" if p.exists() else "x")
+        self.git("add", "-A")
+        self.git("commit", "-q", "--allow-empty", "-m", nachricht)
+
+    def tag(self, *namen):
+        for n in namen:
+            self.git("tag", n)
+
+
+class VersionenTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.alt = os.getcwd()
+        os.chdir(self.tmp.name)
+        self.r = Repo(Path(self.tmp.name))
+        self.r.commit("feat: Anfang", "android/a.kt", "windows/src/a.cs", "linux/untis.py", "docs/index.md")
+
+    def tearDown(self):
+        os.chdir(self.alt)
+        self.tmp.cleanup()
+
+    def release(self, v="2.0.0", android="2.0.0", windows="2.0.0", linux="2.0.0"):
+        self.r.tag(f"v{v}", f"android-v{android}", f"windows-v{windows}", f"linux-v{linux}")
+
+    def plan(self):
+        return versionen.planen("HEAD")
+
+    def test_erstes_release_ist_startversion(self):
+        self.r.tag("v2.0.0-beta.1")
+        self.r.commit("fix(android): Absturz", "android/a.kt")
+        p = self.plan()
+        self.assertEqual(p["release"]["neu"], "2.0.0")
+        self.assertEqual({a["neu"] for a in p["artefakte"].values()}, {"2.0.0"})
+
+    def test_ohne_artefakt_kein_release(self):
+        self.release()
+        self.r.commit("docs: Website", "docs/index.md", "tools/mock_untis.py", ".github/workflows/ci.yml")
+        self.r.commit("test(windows): mehr Tests", "windows/tests/Test.cs", "android/app/src/test/T.kt")
+        p = self.plan()
+        self.assertIsNone(p["release"]["neu"])
+        self.assertFalse(any(a["geaendert"] for a in p["artefakte"].values()))
+
+    def test_patch(self):
+        self.release(v="2.3.1", windows="2.1.4")
+        self.r.commit("fix(windows): Fenster", "windows/src/a.cs")
+        p = self.plan()
+        self.assertEqual(p["release"]["neu"], "2.3.2")
+        self.assertEqual(p["artefakte"]["windows"]["neu"], "2.1.5")
+        self.assertEqual(p["artefakte"]["android"]["neu"], "2.0.0")
+        self.assertFalse(p["artefakte"]["android"]["geaendert"])
+
+    def test_jede_aenderung_mindestens_patch(self):
+        self.release()
+        self.r.commit("refactor(linux): aufgeräumt", "linux/untis.py")
+        self.r.commit("docs(windows): Hinweis im Paket", "windows/README.md")
+        p = self.plan()
+        self.assertEqual(p["artefakte"]["linux"]["neu"], "2.0.1")
+        self.assertEqual(p["artefakte"]["windows"]["neu"], "2.0.1")
+
+    def test_minor_schlaegt_patch(self):
+        self.release(v="2.4.7", android="2.2.3", windows="2.1.0")
+        self.r.commit("fix(windows): x", "windows/src/a.cs")
+        self.r.commit("feat(android): neues Widget", "android/a.kt")
+        self.r.commit("fix(android): y", "android/a.kt")
+        p = self.plan()
+        self.assertEqual(p["artefakte"]["android"]["neu"], "2.3.0")
+        self.assertEqual(p["artefakte"]["windows"]["neu"], "2.1.1")
+        self.assertEqual(p["release"]["neu"], "2.5.0")
+
+    def test_major_per_ausrufezeichen_und_fusszeile(self):
+        self.release(v="2.4.7", linux="2.2.3")
+        self.r.commit("feat(linux)!: Python 3.12 nötig", "linux/untis.py")
+        self.r.commit("fix(android): neuer Schlüssel\n\nBREAKING CHANGE: Update nur nach Deinstallation",
+                      "android/a.kt")
+        p = self.plan()
+        self.assertEqual(p["artefakte"]["linux"]["neu"], "3.0.0")
+        self.assertEqual(p["artefakte"]["android"]["neu"], "3.0.0")
+        self.assertEqual(p["release"]["neu"], "3.0.0")
+        self.assertEqual(p["release"]["stufe"], "major")
+
+    def test_gemeinsame_dateien(self):
+        self.release()
+        self.r.commit("feat: neues Fest", "assets/decor/neu.png")
+        p = self.plan()
+        self.assertEqual(p["artefakte"]["windows"]["neu"], "2.1.0")
+        self.assertEqual(p["artefakte"]["linux"]["neu"], "2.1.0")
+        self.assertFalse(p["artefakte"]["android"]["geaendert"])
+
+    def test_merge_commits_zaehlen_nicht_doppelt(self):
+        self.release()
+        self.r.git("checkout", "-q", "-b", "zweig")
+        self.r.commit("fix(linux): a", "linux/untis.py")
+        self.r.git("checkout", "-q", "main")
+        self.r.git("merge", "-q", "--no-ff", "-m", "Merge pull request #1 from x/zweig", "zweig")
+        p = self.plan()
+        self.assertEqual(len(p["artefakte"]["linux"]["commits"]), 1)
+        self.assertEqual(p["release"]["neu"], "2.0.1")
+
+    def test_pruefen_meldet_falsches_format(self):
+        self.release()
+        basis = self.r.git("rev-parse", "HEAD").strip()
+        self.r.commit("Android: alter Stil", "android/a.kt")
+        self.r.commit("feature(android): falscher Typ", "android/a.kt")
+        self.r.commit("fix(android): richtig", "android/a.kt")
+        with redirect_stdout(StringIO()) as aus:
+            code = versionen.main(["pruefen", "--basis", basis, "--kopf", "HEAD"])
+        self.assertEqual(code, 1)
+        self.assertIn("alter Stil", aus.getvalue())
+        self.assertIn("unbekannter Typ", aus.getvalue())
+        self.assertNotIn("richtig“", aus.getvalue())
+
+    def test_notizen(self):
+        self.release()
+        self.r.commit("feat(android): Übersicht zeigt Mitteilungen", "android/a.kt")
+        text = versionen.notizen(self.plan(), "o/r")
+        self.assertIn("### Android 2.1.0", text)
+        self.assertIn("Übersicht zeigt Mitteilungen", text)
+        self.assertIn("compare/v2.0.0...v2.1.0", text)
+        self.assertNotIn("### Windows", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

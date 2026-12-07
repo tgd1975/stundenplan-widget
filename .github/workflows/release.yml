@@ -1,51 +1,59 @@
 name: Release
 
-# Zwei Wege zu einem Release:
-#  1. Tag pushen:            git tag -a v2.0.0 -m "…" && git push origin v2.0.0
-#  2. Ohne lokalen Tag:      GitHub → Actions → Release → „Run workflow“, Version eintragen
-#                            (der Workflow legt Tag und Release auf dem gewählten Branch an)
-# Ein schon vorhandenes Release (z. B. auf GitHub angelegt) bekommt die Dateien angehängt.
+# Nach jedem Merge eines Pull Requests auf main: Versionen aus den Commits seit dem letzten
+# Release berechnen (tools/versionen.py), mit diesen Versionen bauen und testen (ci.yml),
+# Tags setzen und das GitHub-Release anlegen. Ohne geändertes Artefakt kein Release.
+# Regeln: docs/entwicklung/releases.md. Von Hand startbar, z. B. nach einem Fehlschlag.
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
-    inputs:
-      version:
-        description: Version ohne „v“, z. B. 2.0.0 oder 2.1.0-beta.1
-        required: true
-        type: string
 
 permissions:
   contents: read
 
+# Releases nacheinander: der nächste Plan sieht die Tags des vorigen.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  version:
+  plan:
+    name: Versionen berechnen
     runs-on: ubuntu-latest
     outputs:
-      version: ${{ steps.v.outputs.version }}
-      tag: ${{ steps.v.outputs.tag }}
+      release: ${{ steps.plan.outputs.release }}
+      version: ${{ steps.plan.outputs.version }}
+      android: ${{ steps.plan.outputs.android }}
+      windows: ${{ steps.plan.outputs.windows }}
+      linux: ${{ steps.plan.outputs.linux }}
+      tags: ${{ steps.plan.outputs.tags }}
     steps:
-      - id: v
-        env:
-          INPUT: ${{ inputs.version }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then v="${INPUT#v}"; else v="${GITHUB_REF_NAME#v}"; fi
-          if ! echo "$v" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$'; then
-            echo "::error::Ungültige Version „$v“ – erwartet z. B. 2.0.0 oder 2.1.0-beta.1"; exit 1
-          fi
-          echo "version=$v" >> "$GITHUB_OUTPUT"
-          echo "tag=v$v" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: plan
+        run: python3 tools/versionen.py plan --github --notizen notizen.md
+      - uses: actions/upload-artifact@v4
+        if: steps.plan.outputs.release == 'true'
+        with:
+          name: release-notizen
+          path: notizen.md
 
   build:
-    needs: version
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
     uses: ./.github/workflows/ci.yml
     with:
-      version: ${{ needs.version.outputs.version }}
+      android_version: ${{ needs.plan.outputs.android }}
+      windows_version: ${{ needs.plan.outputs.windows }}
+      linux_version: ${{ needs.plan.outputs.linux }}
     secrets: inherit
 
   release:
-    needs: [version, build]
+    name: Release anlegen
+    needs: [plan, build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -56,20 +64,33 @@ jobs:
           path: dist
           pattern: "{android,windows,linux}"
           merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-notizen
       - name: Prüfsummen
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Tags setzen
+        env:
+          TAGS: ${{ needs.plan.outputs.tags }}
+        run: |
+          neu=""
+          for t in $TAGS; do
+            if git ls-remote --exit-code --tags origin "refs/tags/$t" >/dev/null; then
+              echo "$t gibt es schon."
+            else
+              git tag "$t" "$GITHUB_SHA"; neu="$neu $t"
+            fi
+          done
+          [ -z "$neu" ] || git push --atomic origin $neu
       - name: Release anlegen oder Dateien anhängen
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.version.outputs.version }}
-          TAG: ${{ needs.version.outputs.tag }}
+          VERSION: ${{ needs.plan.outputs.version }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" dist/* --clobber
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            gh release upload "v$VERSION" dist/* --clobber
           else
-            flags=""
-            case "$VERSION" in *-*) flags="--prerelease";; esac
-            gh release create "$TAG" dist/* --target "$GITHUB_SHA" \
-              --title "stundenplan-widget $VERSION" --generate-notes $flags
+            gh release create "v$VERSION" dist/* --verify-tag \
+              --title "stundenplan-widget $VERSION" --notes-file notizen.md
           fi

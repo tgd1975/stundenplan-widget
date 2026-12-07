@@ -14,7 +14,7 @@ linux/          Conky-Widgets (Python ≥ 3.10, nur Standardbibliothek)
   feste.py      Jahreszeiten, Feste, Geburtstage – Referenzimplementierung
   stundenplan.py  Kommandozeile, Conky-Ausgabe, Widget-Verwaltung
 assets/decor/   Schmuckbilder (erzeugt mit tools/make_decor.py)
-tools/          mock_untis.py (nachgebauter WebUntis-Server), make_decor.py
+tools/          mock_untis.py (nachgebauter WebUntis-Server), make_decor.py, versionen.py
 docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md nur im Repo
 .github/        CI, Releases, Pages, Issue-Vorlagen
 ```
@@ -39,5 +39,5 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
 
 - [WebUntis-Schnittstellen](schnittstellen.md) – welche Endpunkte, was belegt ist, was nicht
 - [Bauen und Testen](bauen.md)
-- [CI und Releases](releases.md)
+- [Branches, CI und Releases](releases.md) – Pull Requests, Commit-Format, Versionen
 - [Mitmachen](mitmachen.md)
