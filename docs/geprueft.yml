@@ -50,6 +50,7 @@ linux:
   runner: ubuntu-latest
   versionen: ["3.10", "3.13"]
   womit: "Ubuntu mit Python {versionen}"
-  zeile: "mit Python {versionen}, ohne Conky"
+  zeile: "mit Python {versionen}, ohne die Anzeige in Conky"
   dabei: nur die Daten, nicht die Anzeige in Conky
-  geraete: []
+  geraete:
+    - { geraet: Lenovo Yoga 7 2-in-1 (Laptop), system: Ubuntu 26.10 mit GNOME (Wayland), version: 2.0.0-beta.7, datum: 2026-12-07 }
