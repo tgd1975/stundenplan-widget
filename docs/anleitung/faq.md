@@ -46,3 +46,5 @@ Teile der Schnittstelle sind nicht offiziell dokumentiert. Hilfreich ist eine Me
   Platzhalter ersetzt. Bitte vor dem Hochladen kurz durchsehen.
 
 **Keine** Passwörter, Namen von Kindern oder Screenshots mit persönlichen Daten in Issues stellen.
+
+<!-- Wegwerf-Änderung für den CI-Nachweis -->
