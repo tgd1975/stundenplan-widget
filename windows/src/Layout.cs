@@ -20,8 +20,8 @@ namespace StundenplanWidget
 
     public static class Arranger
     {
-        /// Sichtbarer Abstand zwischen zwei Widgets und Abstand zum Rand des Arbeitsbereichs bei 96 dpi.
-        public const int Gap = 24, Edge = 16;
+        /// Sichtbarer Abstand zwischen zwei Widgets und Abstand zum Rand des Arbeitsbereichs (gleich groß) bei 96 dpi.
+        public const int Gap = 24, Edge = 24;
 
         public static readonly string[] Layouts = { "frei", "zeile", "spalte", "block" };
         public static readonly string[] Sides = { "rechts", "links", "mitte" };
@@ -46,7 +46,7 @@ namespace StundenplanWidget
         /// sizes: Breite und Höhe (W, H) der Widgets; wa: Arbeitsbereich des Bildschirms.
         /// Zeile: nebeneinander, passt eine nicht in die Breite des Arbeitsbereichs, bricht sie um.
         /// Spalte: untereinander, passt eine nicht in die Höhe, beginnt rechts bzw. links davon eine neue Spalte.
-        /// Block: Raster mit der gewählten Spaltenzahl. Rechts beginnt am rechten Rand und wächst nach links,
+        /// Block: Raster mit der gewählten Spaltenzahl, höchstens so vielen, wie in die Breite passen. Rechts beginnt am rechten Rand und wächst nach links,
         /// links am linken Rand nach rechts, mittig steht die Gruppe in der Mitte (das erste Widget links).
         public static List<Box> Arrange(string layout, string side, int columns, List<Box> sizes, Box wa, int gap, int edge)
         {
@@ -70,12 +70,9 @@ namespace StundenplanWidget
             else
             {
                 int cols = layout == "zeile" ? n : Math.Max(1, columns);
-                if (layout == "zeile")
-                {
-                    int widest = 0;
-                    foreach (var s in sizes) widest = Math.Max(widest, s.W);
-                    cols = Math.Max(1, Math.Min(cols, (wa.W - 2 * edge + gap) / (widest + gap)));
-                }
+                int widest = 0;
+                foreach (var s in sizes) widest = Math.Max(widest, s.W);
+                cols = Math.Max(1, Math.Min(cols, (wa.W - 2 * edge + gap) / (widest + gap)));   // Zeile und Block brechen um
                 int used = Math.Min(cols, n);
                 var colWidth = new int[used];
                 for (int c = 0; c < used; c++)

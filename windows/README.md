@@ -76,7 +76,7 @@ Beim Sammelwidget sind anfangs alle sechs Reiter da; unter **Reiter** ▸ lassen
 abwählen (das Menü bleibt dafür offen). Der Reiter „Mitteil.“ zeigt die Mitteilungen des Zugangs
 des gerade gezeigten Kindes.
 Neue Widgets nehmen bei der Anordnung „frei“ den ersten freien Platz mit ihrer echten Höhe (oben rechts beginnend,
-mindestens 24 px Abstand zum nächsten), sonst das Ende der Reihenfolge.
+24 px Abstand zum Rand und zum nächsten), sonst das Ende der Reihenfolge.
 
 ## Anordnung, Reihenfolge und Höhe
 
@@ -84,8 +84,8 @@ Unter *Zugänge & Einstellungen → Widgets* und *Anordnung der Widgets*:
 
 - **Anordnung** (für alle Widgets): **Frei** (jedes Widget bleibt, wo es steht), **Zeile** (nebeneinander), **Spalte**
   (untereinander) oder **Block** (Raster mit wählbarer Spaltenzahl). Zeile, Spalte und Block ordnen in der Reihenfolge der
-  Widget-Liste an, mit 24 px sichtbarem Abstand, am rechten oder linken Rand oder mittig. Eine zu breite Zeile und eine
-  zu hohe Spalte brechen um (Arbeitsbereich des Bildschirms). Wird ein Widget höher oder niedriger (neue Daten,
+  Widget-Liste an, mit 24 px sichtbarem Abstand, am rechten oder linken Rand oder mittig. Eine zu breite Zeile oder ein zu breiter Block (es zählen höchstens so viele Spalten,
+  wie in die Breite passen) und eine zu hohe Spalte brechen um (Arbeitsbereich des Bildschirms). Wird ein Widget höher oder niedriger (neue Daten,
   Kindwechsel, feste Höhe), ordnet sich der Rest neu, damit nichts überlappt.
 - **Reihenfolge**: in der Widget-Liste mit den Pfeilen ↑ und ↓.
 - **Höhe je Widget**: *so hoch wie der Inhalt* oder *fest* (120 bis 1600 Pixel). Bei fester Höhe fallen die letzten

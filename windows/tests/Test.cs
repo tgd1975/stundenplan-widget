@@ -866,7 +866,7 @@ class T
     {
         var wa = new Box(0, 0, 3000, 2000);
         var sizes = new List<Box> { new Box(352, 300), new Box(352, 500), new Box(352, 200) };
-        Check("Abstand 24, Rand 16", Arranger.Gap == 24 && Arranger.Edge == 16, "");
+        Check("Abstand und Rand 24", Arranger.Gap == 24 && Arranger.Edge == 24, "");
         Check("frei: nichts setzen", Arranger.Arrange("frei", "rechts", 2, sizes, wa, 24, 40) == null && Arranger.Arrange("quatsch", "rechts", 2, sizes, wa, 24, 40) == null, "");
         Check("ohne Widgets: leer", Arranger.Arrange("zeile", "rechts", 2, new List<Box>(), wa, 24, 40).Count == 0, "");
         // wie test_layouts in linux/test_stundenplan.py: Zellen 352 breit, Höhen 300/500/200, Abstand 24
@@ -886,6 +886,10 @@ class T
         Check("Spalte bricht um, wenn sie nicht in die Höhe passt", r == "2608,40 2608,364 2232,40", r);
         r = Pts(Arranger.Arrange("zeile", "rechts", 2, sizes, new Box(0, 0, 900, 2000), 24, 40));
         Check("Zeile bricht um, wenn sie nicht in die Breite passt (zwei nebeneinander)", r == "508,40 132,40 508,564", r);
+        r = Pts(Arranger.Arrange("block", "rechts", 3, sizes, new Box(0, 0, 900, 2000), 24, 40));
+        Check("Block bricht um, wenn er zu breit wird (3 gewählt, 2 passen)", r == "508,40 132,40 508,564", r);
+        r = Pts(Arranger.Arrange("block", "rechts", 3, sizes, new Box(0, 0, 3000, 2000), 24, 40));
+        Check("Block mit Platz: gewählte Spaltenzahl", r == "2608,40 2232,40 1856,40", r);
         r = Pts(Arranger.Arrange("zeile", "rechts", 2, sizes, new Box(0, 0, 300, 2000), 24, 40));
         Check("Zeile: mindestens eine Spalte", r == "-92,40 -92,364 -92,888", r);
         // Arbeitsbereich mit Versatz (Taskleiste links/oben)
