@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
+import android.graphics.Paint
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.Build
@@ -14,6 +15,7 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.StrikethroughSpan
 import android.text.style.StyleSpan
+import android.util.TypedValue
 import android.view.View
 import android.widget.RemoteViews
 import de.stundenplanwidget.app.core.Accent
@@ -84,6 +86,8 @@ object WidgetRenderer {
         val dark = isDark(ctx)
 
         rv.setTextViewText(R.id.title, s.title)
+        rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP,
+            titleSize(ctx, id, s.title, s.date, Themes.ornament(s.theme.ornament) != 0))
         rv.setTextViewText(R.id.date, s.date)
         applyTheme(rv, s.theme, dark)
 
@@ -168,6 +172,28 @@ object WidgetRenderer {
         rv.setOnClickPendingIntent(R.id.error, settings)
         rv.setPendingIntentTemplate(R.id.list, open)
         return rv
+    }
+
+    /**
+     * Schriftgröße des Titels: 18 sp, bei langen Titeln („Klassenbucheinträge“) in schmalen Widgets
+     * kleiner bis 14 sp, damit das Datum daneben lesbar bleibt (es schrumpft selbst nur bis 10 sp).
+     */
+    private fun titleSize(ctx: Context, id: Int, title: String, date: String, decor: Boolean): Float {
+        val dm = ctx.resources.displayMetrics
+        // Breite in dp; ohne Angabe (Bilder für die Website) die Breite dort
+        val width = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
+            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
+        // Rand 2 × 12, ⟳ und ⚙ je 32, Schmuckbild 34, Abstände beim Datum 8
+        val free = width - 24 - 64 - (if (decor) 34 else 0) - 8
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        fun dp(text: String, sp: Float, bold: Boolean): Float {
+            paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
+            paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm)
+            return paint.measureText(text) / dm.density
+        }
+        val dateWidth = if (date.isEmpty()) 0f else dp(date, 12f, false)
+        for (sp in 18 downTo 14) if (dp(title, sp.toFloat(), true) + dateWidth <= free) return sp.toFloat()
+        return 14f
     }
 
     // ------------------------------------------------------------------ Design „Jahreszeiten & Feste“

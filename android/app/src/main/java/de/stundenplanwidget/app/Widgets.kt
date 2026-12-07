@@ -26,6 +26,10 @@ abstract class BaseWidget : AppWidgetProvider() {
 
     override fun onDeleted(ctx: Context, ids: IntArray) = WidgetPrefs.delete(ctx, ids)
 
+    /** Größe geändert: neu zeichnen (Titelgröße hängt von der Breite ab). */
+    override fun onAppWidgetOptionsChanged(ctx: Context, mgr: AppWidgetManager, id: Int, options: android.os.Bundle) =
+        WidgetRenderer.renderOne(ctx, id, kind)
+
     override fun onDisabled(ctx: Context) {
         // letztes Widget dieser Art entfernt – Hintergrundabruf nur stoppen, wenn gar keins mehr da ist
         if (!Widgets.anyPlaced(ctx)) Scheduler.cancelAll(ctx)
