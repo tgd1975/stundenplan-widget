@@ -28,20 +28,10 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Fenstern auf dem Schreibtisch (auch nach Klick auf den Hintergrund), Klicken und Ziehen, Abfrage
   des Schlüsselbunds, „Beim Anmelden starten“ nach neuem Anmelden, mehrere Bildschirme – bisher lief
   die App nur in der CI. Rückmeldung im Mac-Chat. *(Mac)*
-
-
-## Release-Branch
-
-Schritte aus [release-branch.md](docs/entwicklung/release-branch.md).
-
-- [ ] TD-32 - **RB-3 (Branch):** `release` auf dem neuesten Release anlegen, Schutz und Pflichtprüfungen
-  setzen, `release` für GitHub Pages erlauben. *(Release-Branch)*
-- [ ] TD-33 - **RB-4 (Nachweis Merge auf `main`):** Pull Request ohne Apple-Job mergebar, danach laufen die
-  Apple-Jobs auf `main`, kein Release. *(Release-Branch)*
-- [ ] TD-34 - **RB-5 (Nachweis Quelle):** Probe-Pull-Request von einem anderen Branch nach `release` ist
-  nicht mergebar. *(Release-Branch)*
-- [ ] TD-35 - **RB-6 (Erstes Release):** auf Wort des Besitzers Pull Request `main` → `release`.
-  *(Release-Branch)*
+- [ ] TD-35 - **RB-6 (Erstes Release über `release`):** sag einem Chat „Release“, wenn der neue Stand
+  hinaus soll (Ablauf: `docs/entwicklung/releases.md#ablauf`) – seit der Umstellung entsteht keines
+  mehr von selbst. Dabei prüfen, ob die Tags gesetzt werden (`docs/entwicklung/release-branch.md`,
+  „Beobachteter Fehler“). *(Release-Branch)*
 
 ## Gestaltung
 
@@ -62,6 +52,9 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Erledigt
 
+- [x] TD-34 - **RB-5 (Nachweis Quelle):** Probe-Pull-Request 34 von `test/rb5-quelle` nach `release` war blockiert („Quelle ist main“), geschlossen, Branch gelöscht. [2026-12-07]
+- [x] TD-33 - **RB-4 (Nachweis Merge auf `main`):** Pull Request 32 ohne Apple-Job gemergt; danach liefen auf `main` nur iPhone und Mac, kein Release. [2026-12-07]
+- [x] TD-32 - **RB-3 (Branch):** `release` auf `v2.0.0-beta.11` angelegt und geschützt, direkter Push wird abgelehnt, für GitHub Pages erlaubt; Quelle der Website auf „GitHub Actions“ umgestellt. [2026-12-07]
 - [x] TD-31 - **RB-2 (Verweise und Doku):** Installer-Befehl zeigt auf `release`; `releases.md`, `CLAUDE.md` und `ci-sparsam.md` beschreiben den neuen Ablauf (Branch `feat/release-branch`). [2026-12-07]
 - [x] TD-30 - **RB-1 (Workflows):** Apple-Jobs erst nach dem Merge und im Release, Release und Website nur vom Branch `release` (Branch `feat/release-branch`). [2026-12-07]
 - [x] TD-28 - **M-5 (Anleitung), Mac:** `docs/anleitung/mac.md` mit Bildern hell und dunkel, Mac auf den übrigen Seiten, in README und Issue-Vorlagen (Branch `feat/mac-release`). [2026-12-07]
