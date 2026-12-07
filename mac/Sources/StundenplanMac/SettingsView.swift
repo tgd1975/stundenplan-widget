@@ -217,10 +217,12 @@ struct SettingsView: View {
         }
     }
 
-    private func note(_ text: String) -> some View {
-        Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: .infinity, alignment: .leading)
-    }
+}
+
+/** Erklärtext unter einem Abschnitt. Die gruppierte Form richtet ihn sonst rechtsbündig aus. */
+private func note(_ text: String) -> some View {
+    Text(text).font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        .multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading)
 }
 
 /** Einen Zugang anlegen, ändern, testen oder entfernen. */
@@ -242,7 +244,7 @@ struct AccountEditor: View {
             Form {
                 Section("Schule suchen") {
                     HStack {
-                        TextField("Name oder Ort der Schule", text: $search).labelsHidden()
+                        TextField("Schule suchen", text: $search, prompt: Text("Name oder Ort der Schule")).labelsHidden()
                             .disableAutocorrection(true).onSubmit(doSearch)
                         Button("Suchen", action: doSearch).disabled(busy || search.trimmed.count < 3)
                     }
@@ -266,8 +268,7 @@ struct AccountEditor: View {
                         .textContentType(.password)
                     TextField("Klasse (optional)", text: $form.className, prompt: Text("z. B. 5a")).disableAutocorrection(true)
                 } footer: {
-                    Text("Die Adresse aus dem Browser (…/WebUntis/?school=…) kann komplett unter „Server“ eingefügt werden. Klasse nur eintragen, wenn der Stundenplan des Kindes gesperrt ist. Reine SSO-Anmeldung (Microsoft, Google, IServ) wird nicht unterstützt.")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    note("Die Adresse aus dem Browser (…/WebUntis/?school=…) kann komplett unter „Server“ eingefügt werden. Klasse nur eintragen, wenn der Stundenplan des Kindes gesperrt ist. Reine SSO-Anmeldung (Microsoft, Google, IServ) wird nicht unterstützt.")
                 }
                 if !message.isEmpty {
                     Section {
@@ -403,8 +404,7 @@ struct KidEditor: View {
                 } header: {
                     Text(original)
                 } footer: {
-                    Text("Anzeigename leer = Name aus WebUntis. Mit Geburtsjahr steht im Gruß auch das Alter.")
-                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    note("Anzeigename leer = Name aus WebUntis. Mit Geburtsjahr steht im Gruß auch das Alter.")
                 }
             }
             .formStyle(.grouped)
