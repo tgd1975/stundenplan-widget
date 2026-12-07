@@ -52,7 +52,7 @@ Das Programm hat ein Symbol im **Infobereich** der Taskleiste (neben der Uhr).
 
 - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` – Passwörter mit Windows-DPAPI
   verschlüsselt (nur mit deinem Windows-Konto lesbar). Eine Einstellungsdatei der Version 1 wird
-  automatisch übernommen; das Original bleibt als `config-v1.txt` erhalten.
+  automatisch übernommen; das Original bleibt ohne das Passwort als `config-v1.txt` erhalten.
 - Zwischenspeicher pro Zugang: `%APPDATA%\StundenplanWidget\cache-<zugang>.json`
 - Bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`
 

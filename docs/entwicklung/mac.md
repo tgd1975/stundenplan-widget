@@ -120,7 +120,7 @@ LaunchAgent schon.
 
 ## Sicherheit
 
-Maßgeblich ist [sicherheit.md](sicherheit.md); für den Mac gilt die Zeile „neue Plattform“.
+Maßgeblich ist [sicherheit.md](sicherheit.md) (SI-1 und SI-6 haben eine Zeile „Mac“).
 
 | Regel | Umsetzung auf dem Mac |
 |---|---|

@@ -27,6 +27,7 @@ final class MockServerTests: XCTestCase {
 
     override func setUpWithError() throws {
         try XCTSkipIf(mock.isEmpty, "Mock-Server nicht angegeben (STUNDENPLAN_MOCK)")
+        Untis.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         _ = try get("/_config?examsRest=200")
     }
 
