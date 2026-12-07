@@ -107,6 +107,17 @@ class Keyring(unittest.TestCase):
                 sp.check_keyring()
             self.assertFalse(sp.CONFIG_DIR.exists())
 
+    def test_keyring_without_snap_environment(self):
+        """Aus einem Snap gestartet (VS Code) fände libsecret mit SNAP_NAME unser Passwort nicht."""
+        with sandbox(), mock.patch.dict(os.environ, {"SNAP_NAME": "code", "SNAP": "/snap/code/1"}):
+            tool = Path(os.environ["PATH"]) / "secret-tool"
+            tool.write_text(tool.read_text().replace("import json, os, sys\n",
+                                                     "import json, os, sys\nassert 'SNAP_NAME' not in os.environ\n"))
+            sp.store_password(self.ACC, "geheim")
+            self.assertEqual("geheim", sp.load_password(self.ACC))
+            self.assertNotIn("SNAP_NAME", sp.host_env())
+            self.assertEqual(os.environ["PATH"], sp.host_env()["PATH"])
+
     def test_keyring_down_stores_nothing(self):
         with sandbox():
             os.environ["FAKE_KEYRING_DOWN"] = "1"
@@ -715,6 +726,22 @@ class Widgets(unittest.TestCase):
                 pr.kill()
                 pr.wait()
 
+
+    def test_desktop_shown_keeps_widgets(self):
+        """„Desktop anzeigen“ (Super+D) minimiert normale Fenster: Widgets sind Docks unter allen Fenstern. Ein Update
+        übernimmt das in alte Dateien, ein von Hand gesetzter Typ bleibt."""
+        cfg = sp.Config()
+        w = sp.add_widget(cfg, "uebersicht")
+        text = w.file.read_text()
+        self.assertIn("own_window_type = 'dock'", text)
+        self.assertIn("below", text)
+        w.file.write_text(text.replace(next(ln for ln in text.splitlines(keepends=True) if "own_window_type" in ln),
+                                       sp.OLD_WINDOW_TYPE))
+        self.assertTrue(sp.adopt_window_type(w.file))
+        self.assertEqual(text, w.file.read_text())
+        w.file.write_text(text.replace("'dock'", "'desktop'"))
+        self.assertFalse(sp.adopt_window_type(w.file))
+        self.assertIn("own_window_type = 'desktop'", w.file.read_text())
 
     def test_widget_gets_own_systemd_unit(self):
         """Ein Widget gehört nicht zum Programm, das es startet (Einstellungsfenster, Terminal): mit systemd startet
