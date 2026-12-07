@@ -15,6 +15,8 @@ Entscheidungen dazu (E-1 bis E-3) stehen am Ende.
 - Bilder der Widgets zeigen im Normalfall das Standard-Design oder eine Jahreszeit. Feste und
   Geburtstage sind nur dort zu sehen, wo ihre Einstellung erklärt wird.
 - Ein Menüpunkt **Widgets** erklärt jedes Widget genau.
+- Die Website sagt, auf welchen Plattformen geprüft wurde, mindestens für die aktuelle
+  Hauptversion.
 
 ## Befund
 
@@ -60,7 +62,7 @@ Reiter nach Frage statt nach Plattform. Fünf Reiter statt heute sechs (mit Mac 
 | **Widgets** | Überblick · Stundenplan · Hausübungen · Tests · Klassenbuch · Sammelwidget · Übersicht · Bedienung | Was zeigt welches Widget, und was bedeutet es? |
 | **Einrichten** | Was du brauchst · Windows · Android · iPhone · Mac · Linux · Zugänge und Kinder | Wie kommt das Widget auf mein Gerät? |
 | **Jahreszeiten & Feste** | eine Seite | Wie stelle ich das Design ein? |
-| **Hilfe** | Häufige Fragen · Datenschutz | Etwas geht nicht. Was passiert mit meinen Daten? |
+| **Hilfe** | Häufige Fragen · Geprüfte Geräte · Datenschutz | Etwas geht nicht. Läuft es auf meinem Gerät? Was passiert mit meinen Daten? |
 
 - „Allgemein“ und „Erste Schritte“ entfallen. „Was du brauchst“ wird die erste Seite unter
   „Einrichten“ und steht zusätzlich als Kasten auf der Startseite.
@@ -80,7 +82,9 @@ Von oben nach unten:
 3. **Die sechs Widgets:** je eine Karte mit kleinem Bild, einem Satz und Link zur Seite des
    Widgets.
 4. **Jahreszeiten & Feste:** zwei Sätze und ein Link, ohne Bild eines Fests.
-5. **Inoffizielles Projekt:** der Kasten wie heute.
+5. **Geprüft:** ein Satz, womit die aktuelle Hauptversion geprüft ist, mit Link zu „Geprüfte
+   Geräte“.
+6. **Inoffizielles Projekt:** der Kasten wie heute.
 
 Die Stand-Tabelle entfällt. Unterschiede zwischen den Plattformen stehen auf den Seiten der
 Widgets.
@@ -175,6 +179,61 @@ Die Texte sind aber für jemanden geschrieben, der das Projekt kennt. Sieben Pun
 | iPhone, Einstieg | Die App gibt es nicht im App Store. Ohne kostenpflichtiges Apple-Entwicklerkonto lässt sie sich nur selbst installieren („Sideloading“). Das geht mit einer kostenlosen Apple-ID. Die App läuft dann jeweils 7 Tage und wird danach neu signiert; AltStore erledigt das automatisch. | Die App gibt es nicht im App Store. Du installierst sie von einem Computer aus mit dem Programm AltStore. Dafür brauchst du eine Apple-ID, ein Kabel und einen Windows-PC oder Mac. Apple lässt die App so immer nur 7 Tage laufen. AltStore verlängert sie von selbst, solange der Computer im selben WLAN läuft. |
 | Häufige Fragen, Untis-App | WebUntis erlaubt pro Konto nur eine Sitzung gleichzeitig. Die Widgets melden sich nur kurz zum Abrufen an und sofort wieder ab. Läuft genau in diesem Moment eine Sitzung im Browser, kann sie beendet werden – in der Praxis selten. | Selten. WebUntis lässt je Konto nur eine Anmeldung zur selben Zeit zu. Die Widgets melden sich zum Laden kurz an und gleich wieder ab. Bist du genau dann im Browser angemeldet, musst du dich dort vielleicht neu anmelden. |
 
+## Was geprüft ist
+
+Vorgabe des Besitzers: Die Website sagt, auf welchen Plattformen die Widgets geprüft wurden –
+mindestens für die aktuelle Hauptversion (heute 2, noch als Beta).
+
+Heute steht dazu ein Satz auf der Startseite („Getestet wird gegen einen nachgebauten
+WebUntis-Server“). Welche Versionen von Android, iOS, Windows oder Linux gemeint sind, steht
+nirgends, und was auf einem echten Gerät lief, ist nirgends festgehalten.
+
+**Drei Stufen,** in diesen Worten auf der Website:
+
+| Stufe | Bedeutung |
+| --- | --- |
+| **automatisch geprüft** | Bei jeder Änderung laufen die Tests auf dieser Version, gegen einen nachgebauten WebUntis-Server. |
+| **auf einem Gerät geprüft** | Jemand hat die Widgets mit dieser Hauptversion auf einem echten Gerät mit einem echten WebUntis-Zugang benutzt. |
+| **nicht geprüft** | Sollte gehen, weil die Version unterstützt wird. Ausprobiert hat es noch niemand. |
+
+**Wo es steht:**
+
+- **Neue Seite „Geprüfte Geräte“** unter „Hilfe“. Der Einstieg nennt die Hauptversion, für die
+  die Seite gilt. Darunter je Plattform eine Tabelle: Version des Betriebssystems, Stufe, bei
+  „auf einem Gerät“ das Gerät, die Version der Widgets und das Datum.
+- **Je Plattformseite eine Zeile** unter dem Einstieg, mit Link zur Seite. Beispiel Android:
+  „Unterstützt ab Android 8. Automatisch geprüft mit Android 8, 11 und 15.“
+- **Startseite:** ein Satz mit Link statt der Stand-Tabelle.
+- Am Ende der Seite: „Dein Gerät fehlt?“ mit Link zu einer Issue-Vorlage „Auf meinem Gerät
+  geprüft“ (Plattform, Version des Betriebssystems, Gerät, Version der Widgets, was ging und was
+  nicht). Eine Meldung wird eine Zeile der Tabelle, ohne Namen.
+
+**Woher die Angaben kommen:**
+
+- Eine Datei `docs/geprueft.yml` hält alle Zeilen. Die Seite wird beim Bauen daraus erzeugt,
+  die Zeile der Plattformseiten ebenso. So steht jede Angabe einmal.
+- **Automatisch:** Die Zeilen müssen zu den Workflows passen. `tools/test_website.py` vergleicht
+  sie mit `ci.yml` und `android-emulator.yml`. Ändert jemand dort eine Version, schlägt der Test
+  fehl, bis die Datei stimmt.
+- **Auf einem Gerät:** Jede Zeile trägt die Version der Widgets, mit der geprüft wurde. Der
+  Besitzer oder ein Chat trägt sie ein, wenn ein Test gemeldet ist.
+- **Neue Hauptversion:** Zeilen einer älteren Hauptversion zeigt die Seite getrennt unter
+  „Zuletzt mit Version 2 geprüft“. Der Test vergleicht dazu mit `tools/versionen.py`. Die Stufe
+  „auf einem Gerät geprüft“ gilt nur für die aktuelle Hauptversion.
+
+**Was heute bekannt ist** (Version 2, Beta):
+
+| Plattform | Automatisch | Auf einem Gerät |
+| --- | --- | --- |
+| Android | Emulator mit Android 8, 11 und 15 | Mit echtem Zugang nach der Umstellung auf TLS 1.2 noch offen (TD-24). Welche Geräte davor liefen, ist nicht festgehalten. |
+| iPhone | Bau und Bildschirmfotos im Simulator; der Datenkern mit `swift test` | Noch nie (TD-7). |
+| Windows | Bau und Tests auf `windows-latest`, also Windows Server, nicht Windows 10 oder 11 | nicht festgehalten |
+| Linux | Tests mit Python 3.10 und 3.13 unter Ubuntu; die Anzeige in Conky prüft kein Test | nicht festgehalten |
+| Mac | `swift test` unter macOS 15; noch in Arbeit | – |
+
+Die Spalte „Auf einem Gerät“ kann nur der Besitzer füllen. Lücken stehen auf der Seite als
+„nicht geprüft“, nicht als Häkchen.
+
 ## Bilder
 
 **Regel:** ein Widget je Bild, echte Widgets mit den Daten aus `tools/mock_untis.py`, doppelte
@@ -230,6 +289,7 @@ Die Schritte kommen erst nach `TODO.md`, wenn die Umsetzung beginnt.
 | W-5 (Feste-Seite) | Neuer Aufbau mit Bildern je Jahreszeit und Fest und der Einstellung. | W-2 |
 | W-6 (Plattformbilder) | Je Plattform ein Bild und die Einstellung „Design“; Abweichungen. | Gestaltung „Heft & Marker“ auf der jeweiligen Plattform (TD-18 Linux und folgende) |
 | W-7 (übrige Texte) | Plattformseiten, Zugänge und Kinder, Häufige Fragen, Datenschutz nach dem Abschnitt Texte überarbeiten. Die neuen Seiten aus W-3 bis W-5 entstehen gleich so. | W-1 |
+| W-8 (Geprüfte Geräte) | `docs/geprueft.yml`, Seite und Zeile je Plattformseite daraus erzeugen, Test gegen die Workflows und die Hauptversion, Issue-Vorlage. | W-1; die Angaben „auf einem Gerät“ vom Besitzer |
 
 W-1 bringt allein schon die neue Ordnung. W-6 kann je Plattform einzeln nachkommen.
 
