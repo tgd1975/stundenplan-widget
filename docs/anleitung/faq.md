@@ -32,7 +32,7 @@ beendet werden – in der Praxis selten.
 ## Die Daten sind veraltet
 
 Unten rechts steht der Stand. Unter Android beenden manche Hersteller Hintergrundarbeit – siehe
-[Android → Akku](android.md#aktualisierung-und-akku).
+[Android: Wenn das Widget alte Daten zeigt](android.md#wenn-das-widget-alte-daten-zeigt).
 
 ## Etwas fehlt oder stimmt nicht
 

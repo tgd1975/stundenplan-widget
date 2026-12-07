@@ -74,18 +74,12 @@ Das Programm hat kein Symbol im Dock, sondern eines (Kalender) in der **Menülei
 | | **Jetzt aktualisieren** | Daten sofort neu laden |
 | | **Beim Anmelden starten** | Autostart ein/aus |
 | | **Beenden** | |
-| Rechtsklick (oder ++ctrl++ + Klick) auf ein Widget | **Kind ▸** | „Alle (wechseln)“ oder ein bestimmtes Kind |
-| | **Bereich ▸** (Sammelwidget) | Startbereich |
-| | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
+| Rechtsklick (oder ++ctrl++ + Klick) auf ein Widget | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
 | | **Widget entfernen** | |
 | | **WebUntis im Browser öffnen** | |
 
-- **Verschieben:** mit gedrückter Maustaste ziehen.
-- **Breite ändern:** am rechten Rand ziehen. Jedes Widget merkt sich Platz und Breite.
-- **Kind wechseln** (bei „Alle“): auf ◀ ▶ oder den Namen im Kopf klicken oder über dem Kopf
-  scrollen.
-- **Sammelwidget:** auf die Reiter Stundenplan · HÜ · Tests · Klassenbuch klicken.
-- **Doppelklick:** öffnet WebUntis im Browser.
+Du verschiebst ein Widget, indem du es mit der Maus ziehst. Am rechten Rand ziehst du es breiter.
+Es merkt sich Platz und Breite.
 
 Widgets in der Mitteilungszentrale gibt es nicht – dafür bräuchte es ein kostenpflichtiges
 Apple-Entwicklerkonto.
@@ -118,3 +112,9 @@ Die Passwörter stehen nur im Schlüsselbund (Eintrag „StundenplanWidget (WebU
 2. **Beim Anmelden starten** ausschalten und die App **beenden**.
 3. Die App aus **Programme** und den Ordner `~/Library/Application Support/StundenplanWidget`
    löschen.
+
+## Weiter
+
+- [Was die Widgets zeigen](../widgets/index.md)
+- [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
+- [Jahreszeiten & Feste](design.md)

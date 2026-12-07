@@ -28,7 +28,7 @@ BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)
                       % "|".join(JAHRESZEITEN + FESTE))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/website.md leer
 ALTE_BILDER = {"android-feste.png", "android-feste-dunkel.png", "android-widgets.png", "android-widgets-dunkel.png",
-               "linux-einstellungen.png", "linux-feste.png", "linux-stundenplan.png", "linux-widgets.png",
+               "linux-einstellungen.png", "linux-feste.png", "linux-stundenplan.png",
                "mac-widgets.png", "mac-widgets-dunkel.png", "mac-zugang.png", "mac-zugang-dunkel.png",
                "schmuck.png", "windows-menu.png", "windows-widgets.png"}
 UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
@@ -189,6 +189,16 @@ class BilderTest(unittest.TestCase):
             if n.startswith("android-"):
                 paar = n.replace("-hell.png", "-dunkel.png") if n.endswith("-hell.png") else n.replace("-dunkel.png", "-hell.png")
                 self.assertIn(paar, namen, n)
+
+    def test_jede_widget_seite_hat_ein_bild_hell_und_dunkel(self):
+        for seite in sorted((DOCS / "widgets").glob("*.md")):
+            if seite.stem in ("index", "bedienung"):
+                continue
+            text = seite.read_text(encoding="utf-8")
+            for modus, thema in (("hell", "light"), ("dunkel", "dark")):
+                bild = f"android-{seite.stem}-standard-{modus}.png"
+                self.assertIn(f"../assets/bilder/{bild}#only-{thema}", text, seite.name)
+                self.assertTrue((BILDER / bild).is_file(), bild)
 
     def test_feste_nur_auf_ihrer_seite(self):
         for seite in seiten():

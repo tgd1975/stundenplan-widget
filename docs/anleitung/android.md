@@ -23,28 +23,23 @@
 3. Es öffnet sich die **Widget-Einstellung**: ein bestimmtes Kind oder „Alle (wechselbar)“
    wählen; beim Sammelwidget auch den Startbereich.
 
-Die Größe lässt sich wie bei jedem Widget durch langes Drücken und Ziehen am Rahmen ändern.
-Kind oder Startreiter später ändern: auf ⚙ im Widget tippen (oder lange drücken →
-**Widget-Einstellungen**, je nach Hersteller „Einstellungen“ oder ein Stift-Symbol).
+Die Größe änderst du wie bei jedem Widget: lange drücken und am Rahmen ziehen. Kind oder
+Startbereich änderst du später mit ⚙ im Widget.
 
-## Bedienung im Widget
+## Wenn das Widget alte Daten zeigt
 
-| Wo | Wirkung |
-|---|---|
-| ◀ ▶ neben dem Namen | anderes Kind (bei „Alle“) – oder auf den Namen tippen |
-| Reiter (Sammelwidget) | Bereich wechseln |
-| ⟳ bzw. Kopfzeile | jetzt aktualisieren |
-| ⚙ | Einstellungen dieses Widgets (Kind, Startreiter); von dort über **Zugänge & Anzeige** zu den App-Einstellungen |
-| Eintrag | öffnet die Untis-Mobile-App (falls installiert), sonst WebUntis im Browser |
+Manche Handys, etwa von Xiaomi, Huawei oder Samsung im Energiesparmodus, beenden Apps im
+Hintergrund. Dann lädt das Widget nicht mehr.
+
+1. Öffne in den Einstellungen des Handys die Akku-Einstellungen der App **Stundenplan**.
+2. Wähle **Nicht optimieren** oder **Keine Einschränkungen**.
 
 !!! info "Warum Pfeile statt Wischen?"
-    Android-Widgets können Wischgesten nicht zuverlässig erkennen – Wischen ist dort für das
-    Blättern zwischen Startbildschirmen reserviert. Deshalb wird über ◀ ▶ gewechselt.
+    Android lässt Widgets nicht wischen: Wischen blättert zwischen den Startbildschirmen. Deshalb
+    wechselst du das Kind mit ◀ ▶.
 
-## Aktualisierung und Akku
+## Weiter
 
-- Die Daten werden alle 30 Minuten geladen (einstellbar), nur mit Internetverbindung.
-- Zum Stundenwechsel zeichnet sich das Widget neu, ohne das Gerät zu wecken.
-- Manche Hersteller (Xiaomi, Huawei, Samsung mit Energiesparmodus) beenden Hintergrundarbeit
-  sehr aggressiv. Wenn das Widget veraltet: in den Akku-Einstellungen der App „Nicht
-  optimieren“ bzw. „Keine Einschränkungen“ wählen.
+- [Was die Widgets zeigen](../widgets/index.md)
+- [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
+- [Jahreszeiten & Feste](design.md)

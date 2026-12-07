@@ -34,19 +34,13 @@ Das Programm hat ein Symbol im **Infobereich** der Taskleiste (neben der Uhr).
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | Daten sofort neu laden |
 | | **Mit Windows starten** | Autostart ein/aus |
-| Rechtsklick auf ein Widget | **Kind ▸** | „Alle (wechseln)“ oder ein bestimmtes Kind |
-| | **Bereich ▸** (Sammelwidget) | Startbereich |
-| | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Desktop |
+| Rechtsklick auf ein Widget | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Desktop |
 | | **Widget entfernen** | |
 
 ![Menü eines Widgets mit „Widget hinzufügen“](../assets/bilder/windows-menu.png){ width="480" }
 
-- **Verschieben:** mit gedrückter linker Maustaste ziehen. **Breite ändern:** am rechten Rand
-  ziehen. Position und Breite werden pro Widget gespeichert.
-- **Kind wechseln** (bei „Alle“): auf ◀ ▶ oder den Namen im Kopf klicken oder das Mausrad über
-  dem Kopf drehen.
-- **Sammelwidget:** auf die Reiter Stundenplan · HÜ · Tests · Klassenbuch klicken.
-- **Doppelklick:** öffnet WebUntis im Browser.
+Du verschiebst ein Widget, indem du es mit der linken Maustaste ziehst. Am rechten Rand ziehst du
+es breiter. Es merkt sich Platz und Breite.
 
 ## Wo liegen die Daten?
 
@@ -60,3 +54,9 @@ Das Programm hat ein Symbol im **Infobereich** der Taskleiste (neben der Uhr).
 
 Autostart im Menü ausschalten, Programm beenden, Ordner mit der EXE und
 `%APPDATA%\StundenplanWidget` löschen.
+
+## Weiter
+
+- [Was die Widgets zeigen](../widgets/index.md)
+- [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
+- [Jahreszeiten & Feste](design.md)

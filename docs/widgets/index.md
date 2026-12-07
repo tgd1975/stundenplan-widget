@@ -1,63 +1,25 @@
 # Die Widgets
 
-![Übersicht, Sammelwidget und Hausübungen unter Linux](../assets/bilder/linux-widgets.png)
+Es gibt sechs Widgets. Hier findest du das, das zu deiner Frage passt. Du kannst mehrere
+gleichzeitig aufstellen, auch dasselbe zweimal.
 
-## Stundenplan
+| Du willst wissen: | Dieses Widget |
+|---|---|
+| Was habe ich heute? Fällt etwas aus? | [Stundenplan](stundenplan.md) |
+| Was muss ich noch machen? | [Hausübungen](hausuebungen.md) |
+| Wann ist der nächste Test? | [Tests](tests.md) |
+| Was steht im Klassenbuch? | [Klassenbuch](klassenbuch.md) |
+| Alles an einem Platz zum Umschalten | [Sammelwidget](sammelwidget.md) |
+| Muss ich mich um etwas kümmern? | [Übersicht](uebersicht.md) |
 
-Zeigt **heute** – bis die letzte nicht entfallene Stunde vorbei ist. Danach erscheint der
-**nächste Schultag** („Morgen“, am Freitagnachmittag „Montag“, nach den Ferien das Datum).
+<!-- widget-karten -->
 
-- Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweistexte
-- Doppelstunden werden zusammengefasst (auch über eine kurze Pause)
-- **rot, durchgestrichen:** Entfall · **orange:** Vertretung, Raumänderung, Änderung ·
-  **violett:** Prüfung · **blau:** laufende Stunde · ausgegraut: vorbei
+Die Bilder stammen von Android. Auf anderen Geräten sehen die Widgets ein wenig anders aus. Ab
+Android 12 richten sich Hintergrund und Blau nach den Farben deines Geräts.
 
-## Hausübungen
+## Ein Beispiel für eine Familie
 
-Offene Hausübungen nach Fälligkeit, darunter erledigte (✓, ausgegraut). Fällig heute oder morgen
-→ orange markiert.
+Max und Mia gehen in dieselbe Schule, die Eltern haben ein Eltern-Konto. Sie stellen auf:
 
-## Tests
-
-Tests und Schularbeiten der nächsten sechs Wochen: Datum, Uhrzeit, Fach, Art, Stoff, Raum. In den
-nächsten drei Tagen → violett markiert.
-
-## Klassenbuch
-
-Die letzten 30 Tage, neueste zuerst:
-
-- **Abwesend** mit Grund und Status – *offen* (noch nicht entschuldigt) ist rot markiert
-- **Verspätung**
-- **Einträge** wie „Hausübung vergessen“ oder Bemerkungen zur Mitarbeit, mit Fach
-
-## Sammelwidget
-
-Alle vier Bereiche in einem Widget. Unter Windows, auf dem Mac, unter Android und auf dem iPhone schaltest du über Reiter um,
-unter Linux stehen die Bereiche untereinander (je drei Einträge).
-
-## Übersicht
-
-Das Wichtigste auf einen Blick, bei „Alle“ für alle Kinder gemeinsam (mit Vornamen):
-
-| Symbol | Was | Zeitraum |
-|---|---|---|
-| ★ | Nachricht des Tages der Schule | heute |
-| ✉ | ungelesene Mitteilung | – |
-| ✗ | Entfall | heute bis in 3 Tagen |
-| ⇄ | Vertretung, Raumänderung, Änderung | heute bis in 3 Tagen |
-| ✎ | Test | heute bis in 14 Tagen |
-| ☐ | offene Hausübung | fällig heute bis in 3 Tagen |
-| ⚑ ☰ | Abwesenheit, Klassenbucheintrag | letzte 7 Tage |
-
-## Ein Kind oder alle?
-
-Jedes Widget hat seine eigene Kindwahl:
-
-- **ein bestimmtes Kind** – z. B. je ein Stundenplan-Widget für Max und für Mia nebeneinander
-- **Alle** – das Widget wechselt zwischen den Kindern: unter Windows/Mac/Android/iPhone mit ◀ ▶ im Kopf,
-  unter Linux automatisch. Die Übersicht zeigt bei „Alle“ alle Kinder gemeinsam.
-
-## Wie aktuell sind die Daten?
-
-Unten rechts steht „Stand 07:12“. Geladen wird alle 30 Minuten (einstellbar) und nach dem
-Aufwachen aus dem Standby. Ohne Internet zeigen die Widgets den letzten Stand.
+- eine [Übersicht](uebersicht.md) für alle: Dort stehen beide Kinder.
+- je einen [Stundenplan](stundenplan.md) für Max und für Mia, nebeneinander.

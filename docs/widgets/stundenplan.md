@@ -1,0 +1,69 @@
+# Stundenplan
+
+Das Widget zeigt deinen Schultag mit allen Änderungen.
+
+## Das Widget
+
+<div class="sw-widget" markdown>
+<div class="sw-bild" markdown>
+![Stundenplan-Widget am Montag: sieben Stunden, die dritte läuft, danach Entfall, Vertretung, Raumänderung und Prüfung](../assets/bilder/android-stundenplan-standard-hell.png#only-light)
+![Stundenplan-Widget am Montag: sieben Stunden, die dritte läuft, danach Entfall, Vertretung, Raumänderung und Prüfung](../assets/bilder/android-stundenplan-standard-dunkel.png#only-dark)
+</div>
+<div class="sw-erklaerung" markdown>
+
+**Was du siehst,** von oben nach unten:
+
+1. **Kopf:** „Heute“, „Morgen“ oder der Wochentag, daneben das Datum. Rechts lädst du mit ⟳ neu
+   und öffnest mit ⚙ die Einstellungen.
+2. **Name des Kindes,** wenn es mehrere gibt. Mit ◀ ▶ wechselst du das Kind. „1/2“ heißt: das
+   erste von zwei.
+3. **Stunden:** links die Nummer der Stunde mit Beginn und Ende, dann Fach und Lehrkraft, rechts
+   der Raum. Eine Doppelstunde steht in einer Zeile.
+4. **Stand:** unten rechts steht, wann zuletzt geladen wurde.
+
+</div>
+</div>
+
+## Farben und Zeichen
+
+<div class="sw-zeichen" markdown>
+
+| Im Widget | Bedeutung | Wann du es siehst |
+|---|---|---|
+| ![Stunde 3, Englisch, hell unterlegt](../assets/bilder/android-stundenplan_laeuft-standard-hell.png#only-light) ![Stunde 3, Englisch, hell unterlegt](../assets/bilder/android-stundenplan_laeuft-standard-dunkel.png#only-dark) | **Laufende Stunde:** hell unterlegt, Uhrzeit in Blau. | Die Stunde läuft gerade. |
+| ![Stunde 1, Mathematik, in Grau](../assets/bilder/android-stundenplan_vorbei-standard-hell.png#only-light) ![Stunde 1, Mathematik, in Grau](../assets/bilder/android-stundenplan_vorbei-standard-dunkel.png#only-dark) | **Vorbei:** alles grau. | Die Stunde ist schon aus. |
+| ![Geschichte rot durchgestrichen mit der Marke Entfall](../assets/bilder/android-stundenplan_entfall-standard-hell.png#only-light) ![Geschichte rot durchgestrichen mit der Marke Entfall](../assets/bilder/android-stundenplan_entfall-standard-dunkel.png#only-dark) | **Entfall:** rot, das Fach ist durchgestrichen. | Die Stunde findet nicht statt. |
+| ![Physik mit der Marke Vertretung: Becker statt WEB](../assets/bilder/android-stundenplan_vertretung-standard-hell.png#only-light) ![Physik mit der Marke Vertretung: Becker statt WEB](../assets/bilder/android-stundenplan_vertretung-standard-dunkel.png#only-dark) | **Vertretung:** orange. | Jemand anderes hält die Stunde. Darunter steht, für wen. |
+| ![Biologie mit der Marke Raum: Raum statt 101](../assets/bilder/android-stundenplan_raum-standard-hell.png#only-light) ![Biologie mit der Marke Raum: Raum statt 101](../assets/bilder/android-stundenplan_raum-standard-dunkel.png#only-dark) | **Raumänderung:** orange, auch der neue Raum. | Die Stunde ist in einem anderen Raum. Darunter steht der übliche. |
+| ![Mathematik mit der Marke Prüfung](../assets/bilder/android-stundenplan_pruefung-standard-hell.png#only-light) ![Mathematik mit der Marke Prüfung](../assets/bilder/android-stundenplan_pruefung-standard-dunkel.png#only-dark) | **Prüfung:** violett. | In dieser Stunde ist ein Test oder eine Schularbeit. |
+
+</div>
+
+Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geändert.
+
+## Was wann zu sehen ist
+
+- Das Widget zeigt **heute**, solange noch Unterricht ist. Eine entfallene letzte Stunde zählt
+  nicht.
+- Danach zeigt es den **nächsten Schultag**: „Morgen“, am Freitagnachmittag „Montag“, nach den
+  Ferien mit dem Datum.
+- Zum Stundenwechsel zeichnet sich das Widget neu.
+
+## Einstellungen
+
+- **Kind:** ein bestimmtes Kind oder alle zum Wechseln. Wie du das einstellst, steht unter
+  [Bedienung](bedienung.md).
+- **Anzeige:** In den Einstellungen des Programms kannst du unter **Anzeige** Kürzel statt Namen
+  zeigen und die Lehrkraft ausblenden. Das gilt für alle Widgets.
+
+## Je Plattform
+
+=== "iPhone"
+
+    Das Widget kann nicht scrollen. Es zeigt so viele Stunden, wie hineinpassen, darunter
+    „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+
+=== "Linux"
+
+    Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
+    „… und 3 weitere“.

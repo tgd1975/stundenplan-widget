@@ -42,3 +42,39 @@
 .md-typeset .md-button { border-radius: 999px; }
 .md-typeset .grid.cards > ul > li, .md-typeset .grid > .card { border-radius: 14px; border-color: var(--sw-line); }
 .md-typeset .admonition, .md-typeset details { border-radius: 10px; }
+
+/* Widget-Seiten: Bild links, Erklärung rechts, am Handy untereinander */
+.md-typeset .sw-widget { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.2rem; }
+.md-typeset .sw-bild { flex: 0 1 15rem; margin: 0 auto; }
+.md-typeset .sw-erklaerung { flex: 1 1 15rem; }
+/* Die Bilder sind in doppelter Auflösung; der Schatten folgt den runden Ecken der Widgets */
+.md-typeset .sw-bild img, .md-typeset .sw-zeichen img, .md-typeset .sw-karten img {
+  filter: drop-shadow(0 .05rem .2rem rgb(0 0 0 / .25));
+}
+
+/* Karten der Widgets: der obere Teil des Bilds */
+.md-typeset .sw-karten img {
+  width: 100%; max-height: 8rem; object-fit: cover; object-position: top; border-radius: 14px 14px 0 0;
+}
+
+/* „Farben und Zeichen“: Ausschnitt, Bedeutung, wann */
+.md-typeset .sw-zeichen img { width: 13.8rem; max-width: 100%; border-radius: .3rem; }
+.md-typeset .sw-zeichen td:first-child { width: 15rem; }
+
+/* Am Handy stehen die Zellen beider Tabellen untereinander statt nebeneinander */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .sw-zeichen table:not([class]), .md-typeset .sw-bedienung table:not([class]) { display: block; width: 100%; border: 0; }
+  .md-typeset .sw-zeichen table:not([class]) thead, .md-typeset .sw-bedienung table:not([class]) thead { display: none; }
+  .md-typeset .sw-zeichen table:not([class]) tbody, .md-typeset .sw-bedienung table:not([class]) tbody { display: block; }
+  .md-typeset .sw-zeichen table:not([class]) tr, .md-typeset .sw-bedienung table:not([class]) tr {
+    display: block; padding: .6rem 0; border-top: .05rem solid var(--sw-line);
+  }
+  .md-typeset .sw-zeichen table:not([class]) td, .md-typeset .sw-bedienung table:not([class]) td {
+    display: block; width: auto; min-width: 0; padding: .2rem 0; border: 0;
+  }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(2)::before { content: "Windows: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(3)::before { content: "Android: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(4)::before { content: "iPhone: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(5)::before { content: "Mac: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(6)::before { content: "Linux: "; font-weight: 700; }
+}
