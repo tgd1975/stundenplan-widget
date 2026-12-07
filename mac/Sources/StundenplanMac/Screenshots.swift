@@ -41,7 +41,7 @@ enum Screenshots {
         let store = try DemoMode.store(now)
         defer { try? FileManager.default.removeItem(at: store.dir) }
         try store.updateConfig { c in
-            c.theme = ThemeSettings(theme: "saisonal", festivals: ["weihnachten", "ramadan"])
+            c.theme = ThemeSettings(theme: "saisonal", festival: "ramadan")
             c.birthdays = ["demo:1235": "7.12.2015"]
         }
         let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
