@@ -521,9 +521,9 @@ if Gtk:
                           "Abhilfe: bei der Anmeldung (Zahnrad unten rechts) „GNOME unter Xorg“ wählen.",
                           Gtk.Image(icon_name="dialog-information-symbolic")))
                 groups.append(g)
+            groups.append(self.build_layout())
             g = Adw.PreferencesGroup(title="Widgets auf dem Schreibtisch",
-                                     description="Jedes Widget ist ein eigenes Fenster. Widgets auf derselben Seite "
-                                     "des Bildschirms stehen nebeneinander und überdecken sich nicht.")
+                                     description="Jedes Widget ist ein eigenes Fenster, 24 px Abstand zum nächsten.")
             hb = Gtk.Box(spacing=6)
             if self.cfg.widgets:
                 hb.append(button("Alle starten", on_click=self.start_all))
@@ -538,18 +538,41 @@ if Gtk:
             pos_keys = list(sp.POSITIONS)
             for w in self.cfg.widgets or []:
                 running = bool(sp._conky_pids([w.file]))
+                where = (sp.POSITIONS.get(w.position, w.position) if self.cfg.layout == "frei"
+                         else f"Platz {self.cfg.widgets.index(w) + 1}")
                 ex = Adw.ExpanderRow(title=esc(f"{sp.widget_title(w)} – {self.kind_text(w)}"),
-                                     subtitle=f"{sp.POSITIONS.get(w.position, w.position)} · "
-                                              f"{'läuft' if running else 'aus'}")
+                                     subtitle=f"{where} · {f'{w.height} px hoch' if w.height else 'Höhe nach Inhalt'}"
+                                              f" · {'läuft' if running else 'aus'}")
                 art = WIDGET_ARTEN.index(w.widget) if w.widget in WIDGET_ARTEN else 0
                 ex.add_row(combo("Inhalt", WIDGET_ARTEN_TEXT, art,
                                  lambda i, w=w: self.change_widget(w, widget=WIDGET_ARTEN[i])))
                 kinds = keys if w.kind in keys else keys + [w.kind]
                 ex.add_row(combo("Kind", names + ([] if w.kind in keys else [w.kind]), kinds.index(w.kind),
                                  lambda i, w=w, kinds=kinds: self.change_widget(w, kind=kinds[i])))
-                ex.add_row(combo("Ecke", [sp.POSITIONS[p] for p in pos_keys],
-                                 pos_keys.index(w.position) if w.position in pos_keys else 0,
-                                 lambda i, w=w: self.change_widget(w, position=pos_keys[i])))
+                if self.cfg.layout == "frei":
+                    ex.add_row(combo("Ecke", [sp.POSITIONS[p] for p in pos_keys],
+                                     pos_keys.index(w.position) if w.position in pos_keys else 0,
+                                     lambda i, w=w: self.change_widget(w, position=pos_keys[i])))
+                else:
+                    i = self.cfg.widgets.index(w)
+                    order = Gtk.Box(spacing=4)
+                    up = button(icon="go-up-symbolic", tooltip="Weiter nach vorn",
+                                on_click=lambda w=w: self.move_widget(w, -1))
+                    down = button(icon="go-down-symbolic", tooltip="Weiter nach hinten",
+                                  on_click=lambda w=w: self.move_widget(w, 1))
+                    up.set_sensitive(i > 0)
+                    down.set_sensitive(i < len(self.cfg.widgets) - 1)
+                    order.append(up)
+                    order.append(down)
+                    ex.add_row(row("Reihenfolge", f"Platz {i + 1} von {len(self.cfg.widgets)}", order))
+                ex.add_row(combo("Höhe", ["so hoch wie der Inhalt", "fest"], 1 if w.height else 0,
+                                 lambda i, w=w: self.change_widget(w, height=(w.height or 420) if i else 0)))
+                if w.height:
+                    spin = Gtk.SpinButton.new_with_range(120, 1600, 10)
+                    spin.set_value(w.height)
+                    spin.connect("value-changed", lambda s, w=w: self.height_soon(w, int(s.get_value())))
+                    ex.add_row(row("Feste Höhe in px", "Was nicht hineinpasst, wird gekürzt („… und 3 weitere“).",
+                                   spin))
                 ex.add_row(combo("Hintergrund", ["dunkel", "hell"], 1 if w.theme == "hell" else 0,
                                  lambda i, w=w: self.change_widget(w, theme=["dunkel", "hell"][i])))
                 rm = row("Widget entfernen", "Fenster schließen und aus dem Autostart nehmen",
@@ -559,7 +582,50 @@ if Gtk:
             groups.append(g)
             return groups
 
+        def build_layout(self):
+            c = self.cfg
+            g = Adw.PreferencesGroup(title="Anordnung", description="Gilt für alle Widgets; Zeile, Spalte und "
+                                     "Block ordnen in der Reihenfolge der Liste unten an.")
+            keys, sides = list(sp.LAYOUTS), list(sp.SIDES)
+            g.add(combo("Anordnung", list(sp.LAYOUTS.values()), keys.index(c.layout) if c.layout in keys else 0,
+                        lambda i: self.change_layout(layout=keys[i])))
+            if c.layout != "frei":
+                g.add(combo("Ausrichtung", list(sp.SIDES.values()), sides.index(c.layoutSide)
+                            if c.layoutSide in sides else 0, lambda i: self.change_layout(side=sides[i])))
+            if c.layout == "block":
+                spin = Gtk.SpinButton.new_with_range(1, 6, 1)
+                spin.set_value(c.layoutColumns)
+                spin.connect("value-changed", lambda s: self.change_layout(columns=int(s.get_value())))
+                g.add(row("Spalten", "", spin))
+            return g
+
         # -------------------------------------------------------- Aktionen
+        def redraw_widgets(self):
+            GLib.idle_add(lambda: self.set_groups("widgets", self.build_widgets()) and False)
+
+        def change_layout(self, layout="", side="", columns=0):
+            c = self.cfg
+            if (layout or c.layout, side or c.layoutSide, columns or c.layoutColumns) == \
+                    (c.layout, c.layoutSide, c.layoutColumns):
+                return
+            sp.set_layout(c, layout or c.layout, side, columns)
+            self.redraw_widgets()
+
+        def move_widget(self, w, delta):
+            sp.move_widget(self.cfg, w, delta)
+            self.redraw_widgets()
+
+        def height_soon(self, w, value):
+            """Höhe erst übernehmen, wenn sich der Wert eine halbe Sekunde nicht mehr ändert."""
+            if getattr(self, "height_timer", 0):
+                GLib.source_remove(self.height_timer)
+
+            def apply():
+                self.height_timer = 0
+                sp.update_widget(self.cfg, w, height=value)
+                return False
+            self.height_timer = GLib.timeout_add(500, apply)
+
         def open_dir(self, d: Path):
             d.mkdir(parents=True, exist_ok=True)
             Gio.AppInfo.launch_default_for_uri(d.as_uri(), None)
@@ -644,7 +710,7 @@ if Gtk:
             if all(getattr(w, k) == v for k, v in changes.items()):
                 return
             sp.update_widget(self.cfg, w, **changes)
-            GLib.idle_add(lambda: self.set_groups("widgets", self.build_widgets()) and False)
+            self.redraw_widgets()
 
         def remove_widget(self, w):
             sp.remove_widget(self.cfg, w)

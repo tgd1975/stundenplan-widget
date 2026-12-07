@@ -445,8 +445,8 @@ class Widgets(unittest.TestCase):
         b = sp.add_widget(cfg, "stundenplan")
         c = sp.add_widget(cfg, "tests", position="bottom_right")
         d = sp.add_widget(cfg, "hausuebungen", position="top_left")
-        self.assertEqual([40, 380, 720, 40], [a.gapX, b.gapX, c.gapX, d.gapX])
-        self.assertIn("gap_x = 380,", b.file.read_text())
+        self.assertEqual([40, 416, 792, 40], [a.gapX, b.gapX, c.gapX, d.gapX])
+        self.assertIn("gap_x = 416,", b.file.read_text())
         self.assertTrue((sp.AUTOSTART_DIR / "stundenplan-widget-stundenplan.desktop").exists())
         self.assertEqual(["uebersicht", "stundenplan", "tests", "hausuebungen"],
                          [w.name for w in sp.load_config().widgets])
@@ -456,7 +456,7 @@ class Widgets(unittest.TestCase):
         a = sp.add_widget(cfg, "uebersicht")
         b = sp.add_widget(cfg, "stundenplan", position="top_left")
         sp.update_widget(cfg, b, position="bottom_right")
-        self.assertEqual(380, b.gapX)                   # rechts ist der erste Platz belegt
+        self.assertEqual(416, b.gapX)                   # rechts ist der erste Platz belegt
         self.assertIn("alignment = 'bottom_right'", b.file.read_text())
         sp.remove_widget(cfg, a)
         self.assertFalse(a.file.exists())
@@ -473,12 +473,73 @@ class Widgets(unittest.TestCase):
         (sp.AUTOSTART_DIR / "stundenplan-widget.desktop").write_text("[Desktop Entry]\n")
         sp.save_config(sp.Config())
         cfg = sp.load_config_with_widgets()
-        self.assertEqual([("stundenplan", "stundenplan", "alle", 40), ("uebersicht", "uebersicht", "Mia Maier", 380)],
+        self.assertEqual([("stundenplan", "stundenplan", "alle", 40), ("uebersicht", "uebersicht", "Mia Maier", 416)],
                          [(w.name, w.widget, w.kind, w.gapX) for w in cfg.widgets])
         self.assertFalse(sp.legacy_widget_file().exists())
         self.assertFalse((sp.AUTOSTART_DIR / "stundenplan-widget.desktop").exists())
-        self.assertIn("gap_x = 380,", (sp.widgets_dir() / "uebersicht.conkyrc").read_text())
+        self.assertIn("gap_x = 416,", (sp.widgets_dir() / "uebersicht.conkyrc").read_text())
         self.assertEqual(2, len(sp.load_config().widgets))   # gespeichert, beim nächsten Mal nichts mehr zu tun
+
+    def test_layouts(self):
+        """Zeile, Spalte, Block: 24 px sichtbarer Abstand; Fenster = Inhalt + 32 px breit."""
+        cfg = sp.Config()
+        ws = [sp.Widget(n, width=320) for n in ("a", "b", "c")]
+        cfg.widgets = ws
+        h = {"a": 300, "b": 500, "c": 200}
+        cfg.layout, cfg.layoutSide = "zeile", "rechts"
+        sp.arrange(cfg, h)
+        self.assertEqual([("top_right", 40, 70), ("top_right", 416, 70), ("top_right", 792, 70)],
+                         [(w.position, w.gapX, w.gapY) for w in ws])
+        cfg.layout, cfg.layoutSide = "spalte", "links"
+        sp.arrange(cfg, h)
+        self.assertEqual([("top_left", 40, 70), ("top_left", 40, 394), ("top_left", 40, 918)],
+                         [(w.position, w.gapX, w.gapY) for w in ws])
+        cfg.layout, cfg.layoutSide, cfg.layoutColumns = "block", "rechts", 2
+        sp.arrange(cfg, h)            # Zeile 1: a, b (höher: 500); Zeile 2: c
+        self.assertEqual([(40, 70), (416, 70), (40, 594)], [(w.gapX, w.gapY) for w in ws])
+        cfg.layout, cfg.layoutSide = "zeile", "mitte"
+        sp.arrange(cfg, h)            # Gesamtbreite 3 × 352 + 2 × 24 = 1104, Mitte bei 552
+        self.assertEqual([376, 0, -376], [w.gapX for w in ws])   # positiv = nach links (Conky)
+        cfg.layout, cfg.layoutSide = "spalte", "rechts"
+        sp.arrange(cfg, h, screen=(2560, 1000))   # c passt nicht mehr darunter: zweite Spalte
+        self.assertEqual([(40, 70), (40, 394), (416, 70)], [(w.gapX, w.gapY) for w in ws])
+        cfg.layout = "zeile"
+        sp.arrange(cfg, h, screen=(900, 1440))    # nur zwei passen nebeneinander
+        self.assertEqual([(40, 70), (416, 70), (40, 594)], [(w.gapX, w.gapY) for w in ws])
+
+    def test_layout_applies_and_follows_content(self):
+        cfg = sp.Config()
+        a = sp.add_widget(cfg, "uebersicht")
+        b = sp.add_widget(cfg, "tests", height=300)
+        sp.set_layout(cfg, "spalte", "rechts")
+        ha = sp.widget_height(cfg, {}, a, sp.now())
+        self.assertEqual(70 + ha + 24, b.gapY)
+        self.assertIn(f"gap_y = {70 + ha + 24},", b.file.read_text())
+        self.assertIn("minimum_height = 268,", b.file.read_text())        # 300 − 32
+        self.assertIn("--height 300", b.file.read_text())
+        self.assertEqual(0, sp.apply_layout(cfg))                          # unverändert: nichts neu schreiben
+        sp.set_layout(cfg, "frei")
+        self.assertEqual([("top_right", 40), ("top_right", 416)], [(w.position, w.gapX) for w in cfg.widgets])
+
+    def test_fixed_height_cuts_whole_entries(self):
+        o = sp.Out("DejaVu Sans", 320, max_height=150)
+        o.header("Tests", "Mo")
+        for i in range(10):
+            o.item("", "Mo", f"Fach {i}", "", f"Text {i}")
+        o.add("${alignr}Stand 10:00")
+        text = o.text()
+        self.assertLessEqual(sp.text_height(text.split("\n")), 150)
+        self.assertIn("weitere", text)
+        n = int(text.split("… und ")[1].split()[0])
+        self.assertEqual(10, n + sum(f"Fach {i}" in text for i in range(10)))   # nur ganze Einträge
+        self.assertTrue(text.rstrip().endswith("Stand 10:00"))
+
+    def test_upgrade_moves_overlapping_widgets_apart(self):
+        cfg = sp.Config(widgets=[sp.Widget("a", gapX=40), sp.Widget("b", gapX=380), sp.Widget("c", gapX=720)])
+        sp.save_config(cfg, reload=False)
+        sp.main(["upgrade"])
+        self.assertEqual([40, 416, 792], [w.gapX for w in sp.load_config().widgets])
+        self.assertIn("gap_x = 792,", (sp.widgets_dir() / "c.conkyrc").read_text())
 
     def test_child_name_is_quoted_for_the_shell(self):
         import shlex
@@ -490,31 +551,36 @@ class Widgets(unittest.TestCase):
         self.assertEqual("D'Ang; rm -rf ~", args[args.index("-k") + 1])
         self.assertEqual("D'Ang; rm -rf ~", sp._read_conkyrc(w.name, w.file).kind)
 
-    def test_saving_reloads_running_widgets(self):
-        """Nach dem Speichern bekommt jedes laufende Widget SIGUSR1 (Conky lädt dann neu) – fremde Conkys nicht."""
+    def test_saving_restarts_running_widgets(self):
+        """Nach dem Speichern startet jedes laufende Widget neu (SIGUSR1 ließe es bis zu einer Minute leer) –
+        fremde Conkys bleiben unberührt."""
         cfg = sp.Config()
         mine = sp.add_widget(cfg, "uebersicht")
         other = self.dir / "fremd.conkyrc"
         other.write_text("")
+        bin_dir = Path(os.environ["PATH"].split(os.pathsep)[0])
+        (bin_dir / "conky").write_text(f"#!{sys.executable}\nimport sys\nopen(sys.argv[2] + '.neu', 'w').close()\n")
+        (bin_dir / "conky").chmod(0o755)
         code = ("import signal, sys, time\n"
-                "signal.signal(signal.SIGUSR1, lambda *a: open(sys.argv[1] + '.usr1', 'w').close())\n"
+                "signal.signal(signal.SIGTERM, lambda *a: (open(sys.argv[1] + '.ende', 'w').close(), sys.exit(0)))\n"
                 "open(sys.argv[1] + '.bereit', 'w').close()\n"
                 "time.sleep(10)\n")
         procs = [subprocess.Popen(["conky", "-c", code, str(f)], executable=sys.executable) for f in (mine.file, other)]
-        try:
-            for f in (mine.file, other):
-                for _ in range(100):
-                    if Path(str(f) + ".bereit").exists():
-                        break
-                    time.sleep(0.05)
-            cfg.shortNames = True
-            sp.save_config(cfg)
+
+        def wait_for(path):
             for _ in range(100):
-                if Path(str(mine.file) + ".usr1").exists():
-                    break
+                if Path(path).exists():
+                    return True
                 time.sleep(0.05)
-            self.assertTrue(Path(str(mine.file) + ".usr1").exists())
-            self.assertFalse(Path(str(other) + ".usr1").exists())
+            return False
+        try:
+            self.assertTrue(all(wait_for(f"{f}.bereit") for f in (mine.file, other)))
+            cfg.shortNames = True
+            with mock.patch.dict(os.environ, {"DISPLAY": ":0"}):
+                sp.save_config(cfg)
+            self.assertTrue(wait_for(f"{mine.file}.ende"))       # alter Prozess beendet
+            self.assertTrue(wait_for(f"{mine.file}.neu"))        # neuer gestartet: conky -c DATEI
+            self.assertFalse(Path(f"{other}.ende").exists())
         finally:
             for pr in procs:
                 pr.kill()
