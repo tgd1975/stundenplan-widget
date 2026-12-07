@@ -10,7 +10,10 @@ from mkdocs.exceptions import PluginError
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "tools"))
-from versionen import Version  # noqa: E402  (dieselben Versionsregeln wie beim Release)
+import versionen  # noqa: E402  (dieselben Versionsregeln wie beim Release)
+from versionen import Version  # noqa: E402
+
+versionen.ORDNER = str(ROOT)
 
 # Seite, Titel, ein Satz – für die Karten auf der Startseite und im Überblick
 WIDGETS = [
@@ -97,17 +100,30 @@ def geprueft_seite(daten: dict, version: Version) -> str:
     return "\n".join(z)
 
 
-def geprueft_zeile(daten: dict, schluessel: str, version: Version) -> str:
+def artefakt_version(plattform: str) -> str:
+    """Die neueste veröffentlichte Version dieser Plattform ("" ohne Release)."""
+    tags = versionen.versionen({"iphone": "ios"}.get(plattform, plattform) + "-v", [])
+    return str(tags[-1][0]) if tags else ""
+
+
+def geprueft_zeile(daten: dict, schluessel: str, version: Version, aktuell: str = "") -> str:
     e = daten[schluessel]
     geraet = "Auf einem Gerät geprüft." if geraete(e, version.x, True) else "Noch nicht auf einem Gerät geprüft."
-    return (f"Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
-            f"[Geprüfte Geräte](geprueft.md#{schluessel})")
+    zeile = (f"Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
+             f"[Geprüfte Geräte](geprueft.md#{schluessel})")
+    if aktuell:
+        zeile += f"\n\nAktuell ist Version {aktuell}. [Was ist neu](neu.md)"
+    return zeile
 
 
-def on_page_markdown(markdown, *, page, **kwargs):
+def on_page_markdown(markdown, *, page, config, **kwargs):
     markdown = markdown.replace(MARKE, karten(page.file.src_uri))
+    if "<!-- verlauf -->" in markdown:
+        aktuelle_version()   # ohne Tags nicht still eine leere Seite bauen
+        markdown = markdown.replace("<!-- verlauf -->", versionen.website(versionen.verlauf(), config.repo_url))
     if "<!-- geprueft" in markdown:
         daten, version = geprueft_daten(), aktuelle_version()
         markdown = markdown.replace("<!-- geprueft -->", geprueft_seite(daten, version))
-        markdown = re.sub(r"<!-- geprueft: (\w+) -->", lambda m: geprueft_zeile(daten, m[1], version), markdown)
+        markdown = re.sub(r"<!-- geprueft: (\w+) -->", lambda m: geprueft_zeile(daten, m[1], version, artefakt_version(m[1])),
+                          markdown)
     return markdown

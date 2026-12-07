@@ -113,7 +113,8 @@ bleibt `2.4.0-beta.2`.
 **Stabil werden:** in einem PR `VORAB = None` setzen. Das nächste Release ist dann stabil – auch
 ohne geändertes Artefakt –, und jedes Artefakt steht dann auf seiner Zielversion (im Beispiel:
 Release `2.4.0`, Android `2.4.0`, Windows `2.3.1`, Linux `2.3.0`). Später lässt sich die
-Vorabphase für die nächste große Version wieder einschalten.
+Vorabphase für die nächste große Version wieder einschalten. Vor jedem stabilen Release liegt „Das
+Wichtigste“ für Leser als `docs/wichtigstes/X.Y.Z.md` auf `main` (siehe die README dort).
 
 Startpunkt: das Release `v2.0.0-beta.1` mit den Artefakt-Tags `android-v2.0.0-beta.1`,
 `windows-v2.0.0-beta.1`, `linux-v2.0.0-beta.1` auf demselben Commit. Das erste stabile Release
@@ -194,15 +195,20 @@ betroffen ist.
 | Android (Build und Emulator) | `android/`, `tools/mock_untis.py` |
 | iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten), `tools/mock_untis.py` |
 | Mac | `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE`, App-Symbol der iPhone-App |
-| Dokumentation | `docs/`, `mkdocs.yml`, `tools/test_website.py` |
+| Dokumentation | `docs/`, `mkdocs.yml`, `tools/test_website.py`, `tools/versionen.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/` |
+| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/` |
 
 **Versionen** läuft bei jedem Pull Request. Schlägt der Vergleich fehl, gelten alle Bereiche als
 betroffen.
 
 Die Release-Notizen schreibt `tools/versionen.py`: Tabelle der Versionen und pro geändertem
 Artefakt die Commits, gruppiert nach Inkompatibel, Neu, Behoben und geändert.
+
+Aus denselben Tags und Commits entsteht die Seite „Was ist neu“ der Website
+(`python3 tools/versionen.py website`): nur `feat` („Neu“) und `fix`, `perf` („Behoben“), ohne
+Commit-Kennungen und interne Kürzel. Der Workflow der Website läuft deshalb nach jedem
+erfolgreichen Release noch einmal.
 
 Lokal nachrechnen, was das nächste Release ergäbe (nach `git fetch`):
 
