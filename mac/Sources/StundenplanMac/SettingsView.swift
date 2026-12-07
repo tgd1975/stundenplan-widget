@@ -122,7 +122,7 @@ struct SettingsView: View {
 
     private func status(_ acc: Account) -> Text {
         let d = model.data[acc.id] ?? AccountData()
-        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(.red) }
+        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(errorColor) }
         if d.fetchedAt == 0 { return Text("Noch nicht geladen").foregroundColor(.secondary) }
         let names = d.children.map { $0.child.name }.joined(separator: ", ")
         let time = Present.status([AccountView(id: acc.id, user: acc.user, data: d)], .now, false)
@@ -171,7 +171,7 @@ struct SettingsView: View {
             Toggle("Kürzel statt Namen (Fach, Lehrkraft)", isOn: model.binding(\.shortNames))
             Toggle("Lehrkraft anzeigen", isOn: model.binding(\.showTeacher))
             Toggle("Beim Anmelden starten", isOn: Binding(get: { model.startsAtLogin }, set: { model.setStartsAtLogin($0) }))
-            if !model.problem.isEmpty { Text(model.problem).foregroundStyle(.red).font(.caption) }
+            if !model.problem.isEmpty { Text(model.problem).foregroundStyle(errorColor).font(.caption) }
         } header: {
             Text("Anzeige")
         }
@@ -184,17 +184,16 @@ struct SettingsView: View {
                 Text("Jahreszeiten & Feste").tag("saisonal")
             }
             if model.config.theme.theme == "saisonal" {
-                ForEach(Feste.festivals, id: \.self) { f in
-                    Toggle(Feste.festivalNames[f] ?? f, isOn: Binding(
-                        get: { model.config.theme.festivals.contains(f) },
-                        set: { on in
-                            model.update { if on { $0.theme.festivals.insert(f) } else { $0.theme.festivals.remove(f) } }
-                        }))
+                Picker("Fest", selection: model.binding(\.theme.festival)) {
+                    Text("keines").tag("")
+                    ForEach(Feste.festivals, id: \.self) { f in
+                        Text(Feste.festivalNames[f] ?? f).tag(f)
+                    }
                 }
-                if !model.config.theme.festivals.isDisjoint(with: ["ramadan", "zuckerfest"]) {
+                if model.config.theme.festival == "ramadan" {
                     Stepper(value: model.binding(\.theme.islamicOffset), in: -2...2) {
                         let o = model.config.theme.islamicOffset
-                        LabeledContent("Ramadan/Zuckerfest verschieben",
+                        LabeledContent("Ramadan und Zuckerfest verschieben",
                                        value: o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage"))
                     }
                 }
@@ -202,7 +201,7 @@ struct SettingsView: View {
         } header: {
             Text("Design")
         } footer: {
-            note("Farben und Schmuck wechseln mit der Jahreszeit, an Geburtstagen und an den ausgewählten Festen.")
+            note("Farben und Schmuck wechseln mit der Jahreszeit. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es einen Gruß.")
         }
     }
 
@@ -218,6 +217,12 @@ struct SettingsView: View {
     }
 
 }
+
+/** Rotstift der Gestaltung (`cancel`), passend zum hellen oder dunklen Fenster. */
+private let errorColor = Color(nsColor: NSColor(name: nil) { appearance in
+    let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    return NSColor(Color(rgb: dark ? 0xFF7B72 : 0xC42A22))
+})
 
 /** Erklärtext unter einem Abschnitt. Die gruppierte Form richtet ihn sonst rechtsbündig aus. */
 private func note(_ text: String) -> some View {
@@ -272,7 +277,7 @@ struct AccountEditor: View {
                 }
                 if !message.isEmpty {
                     Section {
-                        Text(message).foregroundStyle(failed ? Color.red : Color.primary).textSelection(.enabled)
+                        Text(message).foregroundStyle(failed ? errorColor : Color.primary).textSelection(.enabled)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
@@ -400,7 +405,7 @@ struct KidEditor: View {
                 Section {
                     TextField("Anzeigename", text: $alias, prompt: Text(original))
                     TextField("Geburtstag", text: $birthday, prompt: Text("TT.MM. oder TT.MM.JJJJ"))
-                    if !valid { Text("Bitte als TT.MM. oder TT.MM.JJJJ eingeben.").foregroundStyle(.red).font(.caption) }
+                    if !valid { Text("Bitte als TT.MM. oder TT.MM.JJJJ eingeben.").foregroundStyle(errorColor).font(.caption) }
                 } header: {
                     Text(original)
                 } footer: {

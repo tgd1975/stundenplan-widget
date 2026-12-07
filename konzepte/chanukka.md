@@ -8,7 +8,7 @@ Wir bitten um eine kurze Durchsicht: Wird Chanukka im stundenplan-widget respekt
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Ein optionales Design „Jahreszeiten & Feste“ passt Farben und ein kleines Schmuckbild an Jahreszeit, Feste und Geburtstage an.
 
-Welche Feste erscheinen, wählt jede Familie selbst; voreingestellt ist keines. Chanukka sehen also nur Familien, die es ausdrücklich auswählen. Zur Auswahl stehen Weihnachten, Chanukka, Ramadan und Zuckerfest.
+Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Chanukka sehen also nur Familien, die es ausdrücklich auswählen.
 
 Dargestellt werden nur ein Gruß, ein Bild und eine Farbstimmung – keine religiösen Texte, keine Zeiten, keine Erinnerungen.
 
@@ -48,25 +48,15 @@ Das Datum wird nach dem jüdischen Kalender exakt berechnet: Chanukka beginnt am
 
 Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung. Er berücksichtigt weder die tatsächliche Dunkelheit am Wohnort noch Schabbat (Zünden am Freitag vor Schabbatbeginn, am Samstag erst nach Hawdala).
 
-## Zusammentreffen mit Weihnachten und Geburtstagen
+## Zusammentreffen mit Geburtstagen
 
-Treffen mehrere ausgewählte Anlässe auf einen Tag, zeigt das Widget nur einen – den ersten dieser Liste:
+Weil eine Familie höchstens ein Fest wählt, erscheinen Chanukka und Weihnachten nie gemeinsam. Wer Chanukka gewählt hat, sieht es an allen acht Tagen – auch 2027, wenn das erste Licht am Abend des 24. Dezember brennt.
 
-1. Geburtstag des angezeigten Kindes
-2. Zuckerfest (1.–3. Schawwal)
-3. Weihnachtstage (24.–26. Dezember)
-4. Chanukka
-5. Ramadan
-6. Adventszeit und Zeit bis 6. Januar
-7. Jahreszeit
-
-Die Liste gilt nur für Feste, die eine Familie ausgewählt hat. Ist nur Chanukka ausgewählt, erscheint es an allen acht Tagen. Sind Chanukka und Weihnachten ausgewählt, verdrängt Chanukka die Adventszeit, die Weihnachtstage aber verdrängen Chanukka.
-
-2027 betrifft das drei Tage: Chanukka beginnt am Abend des 24. Dezember. Bei beiden ausgewählten Festen zeigt das Widget vom 24. bis 26. Dezember Weihnachten und vom 27. Dezember bis 1. Januar Chanukka mit dem jeweils richtigen Lichterstand.
+Nur ein Geburtstag geht vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch.
 
 ## Bewusste Entscheidungen
 
-- **Ein eigenes Fest, kein „jüdisches Weihnachten“.** Chanukka ist unabhängig von Weihnachten wählbar, hat eigene Farben, ein eigenes Bild und einen eigenen Gruß.
+- **Ein eigenes Fest, kein „jüdisches Weihnachten“.** Chanukka ist eine eigene Wahl neben Weihnachten, mit eigenen Farben, einem eigenen Bild und einem eigenen Gruß.
 - **Nur Chanukkia und Gruß.** Kein Davidstern, kein Dreidel und keine Speisen, um die Darstellung schlicht und frei von politischen Bezügen zu halten.
 - **Der Leuchter zählt mit.** Die Zahl der Lichter folgt den Abenden, weil das Anzünden der Kern des Festes ist.
 - **Keine Zündzeiten, Segenssprüche oder Erinnerungen.** Dafür fehlen Ortsangaben, und das Widget soll nichts vorschreiben.
@@ -82,6 +72,5 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 3. **16-Uhr-Regel:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Sollten Freitag und Samstag (Schabbat) anders behandelt werden?
 4. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
 5. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger?
-6. **Weihnachten:** Ist es in Ordnung, dass an den Weihnachtstagen Weihnachten statt Chanukka erscheint, wenn eine Familie beides ausgewählt hat? Oder sollte Chanukka Vorrang haben bzw. beides zugleich erscheinen?
-7. **Symbole:** Ist der Verzicht auf Davidstern und Dreidel richtig, oder fehlt dadurch etwas?
-8. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
+6. **Symbole:** Ist der Verzicht auf Davidstern und Dreidel richtig, oder fehlt dadurch etwas?
+7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?

@@ -4,25 +4,32 @@ site_url: https://tgd1975.github.io/stundenplan-widget/
 repo_url: https://github.com/tgd1975/stundenplan-widget
 repo_name: tgd1975/stundenplan-widget
 edit_uri: edit/main/docs/
-copyright: MIT-Lizenz · Inoffizielles Projekt, nicht mit der Untis GmbH verbunden
+copyright: >-
+  MIT-Lizenz · Inoffizielles Projekt, nicht mit der Untis GmbH verbunden ·
+  Etwas unklar oder falsch?
+  <a href="https://github.com/tgd1975/stundenplan-widget/issues/new/choose">Schreib ein Issue</a>
 
 theme:
   name: material
   language: de
-  icon:
-    logo: material/calendar-clock
+  # Gestaltung: docs/gestaltung/README.md – Farben aus tokens.json, Logo aus tools/make_logo.py
+  logo: gestaltung/bildmarke-auf-tinte.svg
+  favicon: gestaltung/favicon.svg
+  font:
+    text: Lexend
+    code: Roboto Mono
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: blue
-      accent: amber
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Dunkles Design
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: blue
-      accent: amber
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Helles Design
@@ -51,9 +58,29 @@ markdown_extensions:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
+# Der Hash im Namen: Wer die alten Stile im Cache hat, lädt mit den neuen Seiten die neuen
+# (tools/test_website.py prüft ihn).
+extra_css:
+  - gestaltung/stundenplan.css?v=84e6cbdc
+
 plugins:
   - search:
       lang: de
+  # Schriften und Bilder liefert die Website selbst aus, nichts kommt von fremden Servern (SI-6)
+  - privacy:
+      # Mermaid nutzt die Website nicht – nicht mit ausliefern
+      assets_exclude:
+        - unpkg.com/mermaid@11/*
+
+validation:
+  nav:
+    omitted_files: info
+    not_found: warn
+  links:
+    not_found: warn
+    absolute_links: info
+    unrecognized_links: info
+    anchors: warn
 
 nav:
   - Start: index.md
@@ -74,3 +101,5 @@ exclude_docs: |
   requirements.txt
   entwicklung/
   DESIGN.md
+  gestaltung/README.md
+  gestaltung/tokens.json

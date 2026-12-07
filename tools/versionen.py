@@ -55,7 +55,8 @@ ARTEFAKTE = {
     "mac": {
         # der Mac baut den Datenkern der iPhone-App mit ein
         "name": "Mac",
-        "pfade": ["mac/", "ios/Core/Sources/", "assets/decor/", "LICENSE"],
+        "pfade": ["mac/", "ios/Core/Sources/", "assets/decor/", "LICENSE",
+                  "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"],   # App-Symbol
         "ausser": ["mac/Tests/", "mac/README.md"],
     },
 }

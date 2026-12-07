@@ -42,10 +42,12 @@ class TabelleTest(unittest.TestCase):
     def test_mac(self):
         self.pruefen({"mac/Package.swift": ["mac"], "mac/Tests/StundenplanMacTests/StoreTests.swift": ["mac"],
                       "mac/Sources/StundenplanMac/Core": ["mac"], "mac/README.md": ["mac"]})
+        # build.sh nimmt das App-Symbol der iPhone-App
+        self.pruefen({"ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png": ["ios", "mac"]})
 
     def test_docs(self):
         self.pruefen({"docs/anleitung/linux.md": ["docs"], "docs/requirements.txt": ["docs"],
-                      "mkdocs.yml": ["docs"]})
+                      "mkdocs.yml": ["docs"], "tools/test_website.py": ["docs"]})
 
     def test_gemeinsame_dateien(self):
         self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac"], "LICENSE": ["linux", "windows", "mac"],
@@ -59,7 +61,7 @@ class TabelleTest(unittest.TestCase):
         self.pruefen({d: [] for d in (
             "README.md", "TODO.md", "CLAUDE.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/fehler.yml",
             ".gitignore", "tools/versionen.py", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
-            "tools/make_decor.py", "tools/make_ios_icon.py")})
+            "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py")})
 
     def test_unbekannte_datei_betrifft_alle(self):
         self.pruefen({d: ALLE for d in ("neu/datei.txt", "tools/neu.py", "assets/logo.png", "setup.cfg",
