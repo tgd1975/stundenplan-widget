@@ -77,6 +77,16 @@ class AussehenTest(unittest.TestCase):
         self.assertIn("privacy", plugins)
         self.assertIn(ISSUES, cfg["copyright"])
 
+    def test_kein_abruf_bei_github(self):
+        """Material holt für den Link zum Repository Sterne und Release-Nummer von api.github.com,
+        sobald das Element data-md-component="source" heißt – die eigene Vorlage lässt das weg."""
+        cfg = config()
+        self.assertEqual(cfg["theme"]["custom_dir"], "docs/theme")
+        vorlage = (ROOT / cfg["theme"]["custom_dir"] / "partials" / "source.html").read_text(encoding="utf-8")
+        html = re.sub(r"\{#.*?#\}", "", vorlage, flags=re.S)
+        self.assertIn("config.repo_url", html)
+        self.assertNotIn("data-md-component", html)
+
     def test_css_farben_wie_tokens(self):
         """Jede Farbe mit Token-Kommentar in stundenplan.css hat den Wert aus tokens.json."""
         geprueft = 0
