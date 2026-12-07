@@ -3,6 +3,8 @@
 Nach dieser Seite zeigt dein Handy oder Tablet die Widgets auf dem Startbildschirm. Du brauchst
 Android 8 oder neuer und deinen [WebUntis-Zugang](zugaenge.md).
 
+<!-- geprueft: android -->
+
 ![Android-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/android-widgets.png#only-light)
 ![Android-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/android-widgets-dunkel.png#only-dark)
 

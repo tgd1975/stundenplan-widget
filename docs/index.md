@@ -43,8 +43,9 @@ und die Geburtstage deiner Kinder eintragen. [So stellst du es ein](anleitung/de
 
 ## Geprüft
 
-Jede Version wird automatisch gegen einen nachgebauten WebUntis-Server geprüft. Manches in
-WebUntis ist nicht offiziell beschrieben. Fehlt bei dir etwas, hilft eine
+Jede Version wird automatisch gegen einen nachgebauten WebUntis-Server geprüft. Womit genau,
+steht unter [Geprüfte Geräte](anleitung/geprueft.md). Manches in WebUntis ist nicht offiziell
+beschrieben. Fehlt bei dir etwas, hilft eine
 [Rückmeldung](anleitung/faq.md#etwas-fehlt-oder-stimmt-nicht).
 
 !!! info "Inoffizielles Projekt"

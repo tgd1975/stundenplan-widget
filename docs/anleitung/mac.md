@@ -3,6 +3,8 @@
 Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, Hausübungen, Tests
 und Klassenbuch.
 
+<!-- geprueft: mac -->
+
 ![Mac-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/mac-widgets.png#only-light)
 ![Mac-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/mac-widgets-dunkel.png#only-dark)
 

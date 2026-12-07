@@ -4,6 +4,8 @@ Nach dieser Seite zeichnet [Conky](https://github.com/brndnmtthws/conky) die Wid
 Hintergrund deines Desktops. Du brauchst Debian, Ubuntu, Fedora oder Arch und deinen
 [WebUntis-Zugang](zugaenge.md).
 
+<!-- geprueft: linux -->
+
 ![Conky-Widget Stundenplan](../assets/bilder/linux-stundenplan.png){ width="600" }
 
 ## So installierst du die Widgets
