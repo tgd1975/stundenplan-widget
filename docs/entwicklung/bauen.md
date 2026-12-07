@@ -69,6 +69,16 @@ Mit Integrationstests gegen den Mock-Server:
 cd android && ./gradlew test -Duntis.mock=http://127.0.0.1:8765
 ```
 
+Geräte-Tests (Emulator oder angeschlossenes Handy, Mock-Server auf dem Rechner):
+
+```bash
+cd android && ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.mock=http://10.0.2.2:8765
+```
+
+`10.0.2.2` ist im Emulator der Rechner selbst; nur Debug-Builds erlauben dafür unverschlüsseltes
+HTTP (`app/src/debug/`). Stürzt die App ab, steht der Bericht in `files/crash.txt` und erscheint
+beim nächsten Öffnen der App.
+
 Ohne eigenen Schlüssel wird die Release-APK mit dem Debug-Schlüssel signiert; siehe
 [CI und Releases](releases.md#signaturschlussel-fur-android).
 

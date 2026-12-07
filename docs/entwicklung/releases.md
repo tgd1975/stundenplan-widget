@@ -5,6 +5,7 @@
 | Datei | Wann | Was |
 |---|---|---|
 | `.github/workflows/ci.yml` | jeder Push und Pull Request | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests, Doku-Build mit `--strict` |
+| `.github/workflows/android-emulator.yml` | Änderungen unter `android/` | Geräte-Tests im Emulator mit Android 8.0, 11 und 15: Abruf auf dem Gerät, Zugang einrichten wie ein Nutzer, App öffnen, Hintergrundabruf, Widget-Zeilen; bei Fehlern Logcat und Absturzbericht im Log |
 | `.github/workflows/release.yml` | Tag `v*` (z. B. `v2.0.0`) oder von Hand gestartet | ruft die CI auf und veröffentlicht ein GitHub-Release mit APK, Windows-ZIP und Linux-Paket |
 | `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website und veröffentlicht sie auf GitHub Pages |
 

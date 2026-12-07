@@ -21,6 +21,7 @@ android {
         // CI: ./gradlew assembleRelease -PversionName=2.0.0 -PversionCode=42
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
         versionName = (project.findProperty("versionName") as String?) ?: "2.0.0-dev"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -62,6 +63,10 @@ android {
 }
 
 dependencies {
+    // nur für die Geräte-Tests (Emulator in der CI); die App selbst hat keine Abhängigkeiten
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test:core:1.6.1")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.json:json:20240303")
 }
