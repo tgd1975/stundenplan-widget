@@ -28,7 +28,7 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   App und Widgets – WebUntis erlaubt pro Konto nur eine Sitzung. Erfolglose Abrufe werden
   frühestens nach 5 Minuten wiederholt, bei „Passwort falsch“/„Schule nicht gefunden“ gar nicht
   automatisch.
-- **Diagnose (SI-7):** Info → „Diagnose erstellen“ zeichnet die Antworten von WebUntis auf und ersetzt
+- **Diagnose (SI-7):** Fehlerbehandlung → „Diagnose erstellen“ zeichnet die Antworten von WebUntis auf und ersetzt
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); die Rohantwort verlässt die Sitzung nie.
   Die Datei `stundenplan-diagnose.json` liegt nur kurz im temporären Ordner der App und wird über den
   Teilen-Dialog weitergegeben. Der Abruf läuft unter derselben Sperre wie die Widgets.

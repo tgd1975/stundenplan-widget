@@ -20,7 +20,7 @@ einem echten Mac im Alltag erprobt.
 | `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI) |
 | `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
 | `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
-| `Sources/StundenplanMac/SettingsView.swift`, `AccountForm.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Anordnung und Widget-Liste (Reihenfolge, Höhe), Info mit Fehlerbehandlung (Diagnose) |
+| `Sources/StundenplanMac/SettingsView.swift`, `AccountForm.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Widget-Liste (Reihenfolge, Höhe) und Anordnung, Info mit Fehlerbehandlung (Diagnose) |
 | `Sources/StundenplanMac/Autostart.swift` | „Beim Anmelden starten“ (LaunchAgent `~/Library/LaunchAgents/de.stundenplanwidget.mac.plist`) |
 | `Sources/StundenplanMac/Demo.swift`, `DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
 | `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
@@ -54,8 +54,8 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
   eigenen Rechner geben nur die Tests im Code frei.
 - **Dateien (SI-6, SI-7):** `~/Library/Application Support/StundenplanWidget`, Ordner `0700`,
   Dateien `0600`; `error.log` nur mit Fehlertyp und Stelle.
-- **Diagnose (SI-7):** Einstellungen → Info → „Diagnose erstellen …“ speichert die Antworten von
-  WebUntis in eine Datei, die der Benutzer im Speichern-Dialog wählt. Der Datenkern ersetzt
+- **Diagnose (SI-7):** Einstellungen → Fehlerbehandlung → „Diagnose erstellen …“ fragt zuerst im Speichern-Dialog nach
+  der Datei und ruft danach die Antworten von WebUntis ab (Abbrechen im Dialog ruft nichts ab). Der Datenkern ersetzt
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); Passwort, Token und
   Sitzungsschlüssel kommen nicht vor.
 
