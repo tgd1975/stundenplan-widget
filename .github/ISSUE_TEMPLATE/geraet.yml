@@ -1,0 +1,47 @@
+name: Auf meinem Gerät geprüft
+description: Du hast die Widgets auf einem echten Gerät benutzt – auch wenn etwas nicht ging
+title: "Geprüft: "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Danke! Aus deiner Meldung wird eine Zeile auf der Seite „Geprüfte Geräte“, ohne Namen.
+        **Bitte keine Passwörter, Namen von Kindern oder Screenshots mit echten Stundenplänen** einfügen.
+  - type: dropdown
+    id: plattform
+    attributes:
+      label: Plattform
+      options: [Windows, Mac, Android, iPhone oder iPad, Linux (Conky)]
+    validations:
+      required: true
+  - type: input
+    id: geraet
+    attributes:
+      label: Gerät
+      placeholder: zum Beispiel Pixel 7, iPhone 13, ein Laptop von Lenovo
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Version des Betriebssystems
+      placeholder: zum Beispiel Android 15, iOS 18, Windows 11, Ubuntu 24.04
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version der Widgets
+      placeholder: zum Beispiel 2.0.0-beta.7
+    validations:
+      required: true
+  - type: textarea
+    id: ging
+    attributes:
+      label: Was ging?
+    validations:
+      required: true
+  - type: textarea
+    id: nicht
+    attributes:
+      label: Was ging nicht?

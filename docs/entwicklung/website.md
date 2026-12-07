@@ -11,7 +11,8 @@ und was `tools/test_website.py` prüft. Logo, Farben und Schrift stehen in der
 | --- | --- |
 | `docs/index.md`, `docs/widgets/`, `docs/anleitung/` | die Seiten der Website |
 | `docs/assets/bilder/` | Bildschirmfotos |
-| `docs/theme/` | eigene Vorlagen für das Theme; `hooks.py` setzt die Karten der Widgets ein |
+| `docs/theme/` | eigene Vorlagen für das Theme; `hooks.py` setzt die Karten der Widgets und „Geprüfte Geräte“ ein |
+| `docs/geprueft.yml` | womit und auf welchen Geräten die Widgets geprüft sind |
 | `docs/gestaltung/` | Logo, Favicon, `stundenplan.css`; `README.md` und `tokens.json` bleiben im Repo |
 | `mkdocs.yml` | Navigation, Theme, Plugins |
 | `.github/workflows/pages.yml` | baut und veröffentlicht nach jedem Release (Branch `release`) |
@@ -47,7 +48,7 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
     | Widgets | Was zeigt welches Widget, und was bedeutet es? |
     | Einrichten | Wie kommt das Widget auf mein Gerät? |
     | Jahreszeiten & Feste | Wie stelle ich das Design ein? |
-    | Hilfe | Etwas geht nicht. Was passiert mit meinen Daten? |
+    | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was passiert mit meinen Daten? |
 
 - **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**.
 - Seiten liegen in `docs/widgets/` und `docs/anleitung/`, **jede steht in der Navigation.** Eine
@@ -133,6 +134,19 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 Ältere Seiten und Bilder werden Schritt für Schritt angepasst
 ([Konzept](../../konzepte/website.md)).
 
+## Geprüfte Geräte
+
+Die Seite „Geprüfte Geräte“ und die Zeile auf jeder Plattformseite entstehen beim Bauen aus
+`docs/geprueft.yml`. Jede Angabe steht nur dort. Die Mindestversion (`ab`) nennt auf den
+Plattformseiten der Einstieg, deshalb fehlt sie in deren Zeile; der Test sucht sie dort.
+
+- **Ein gemeldetes Gerät** (Issue-Vorlage „Auf meinem Gerät geprüft“) wird eine Zeile unter
+  `geraete`: Gerät, Betriebssystem, Version der Widgets, Datum. Keine Namen von Personen.
+- **Die Hauptversion** liest `docs/theme/hooks.py` aus den Release-Tags. Zeilen einer älteren
+  Hauptversion zeigt die Seite getrennt. Ohne Tags bricht der Bau ab (`git fetch --tags`).
+- **Ändert sich in den Workflows** eine Android-, Python- oder Runner-Version, ändert sie sich auch
+  in der Datei; der Test vergleicht beides.
+
 ## Was der Test prüft
 
 `tools/test_website.py` liest `mkdocs.yml`, `docs/gestaltung/` und die Seiten:
@@ -149,6 +163,8 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 - auf den Seiten: keine Bilder oder Skripte von fremden Servern, keine Wörter aus der Liste oben,
   keine Abkürzungen „bzw.“, „z. B.“, „o. Ä.“, ein „→“ nur zwischen fett gesetzten Klickzielen;
 - jede Widget-Seite mit ihrem Bild, hell und dunkel;
+- „Geprüfte Geräte“: die Versionen wie in den Workflows, jede Plattformseite mit ihrer Zeile, die
+  Geräte vollständig, die Issue-Vorlage vorhanden;
 - die Bilder: Namen nach dem Muster oben (Ausnahmen stehen im Test), Android hell und dunkel
   paarweise, Feste nur auf `anleitung/design.md`.
 

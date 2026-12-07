@@ -342,7 +342,7 @@ if Gtk:
             self.set_content(self.toasts)
             self.rebuild()
             self.stack.set_visible_child_name(start_page if self.cfg.accounts else "zugaenge")
-            self.connect("close-request", lambda *_: self.flush() or False)
+            self.connect("close-request", lambda *_: self.save_pending() or False)
 
         # -------------------------------------------------------- Speichern
         def toast(self, text: str):
@@ -360,6 +360,16 @@ if Gtk:
                 self.save_timer = 0
             sp.save_config(self.cfg)
             return False
+
+        def save_pending(self):
+            """Beim Schließen nur noch Offenes speichern. Alles andere ist schon gespeichert und die Widgets zeigen es –
+            ein erneutes Speichern startete sie ohne Grund alle neu."""
+            if getattr(self, "height_timer", 0):
+                GLib.source_remove(self.height_timer)
+                self.height_timer = 0
+                self.height_apply()
+            if self.save_timer:
+                self.flush()
 
         def save_now(self, toast=""):
             self.flush()
@@ -624,6 +634,7 @@ if Gtk:
                 self.height_timer = 0
                 sp.update_widget(self.cfg, w, height=value)
                 return False
+            self.height_apply = apply
             self.height_timer = GLib.timeout_add(500, apply)
 
         def open_dir(self, d: Path):

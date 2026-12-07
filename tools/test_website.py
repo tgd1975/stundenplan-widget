@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -251,6 +252,68 @@ class SeitenTest(unittest.TestCase):
             text = re.sub(r"```.*?```|`[^`]*`", "", p.read_text(encoding="utf-8"), flags=re.S)
             self.assertEqual(re.findall(r"\bbzw\.|\bz\.\s?B\.|\bo\.\s?Ä\.", text), [], p.name)
             self.assertNotIn("→", klickweg.sub("", text), p.name)
+
+
+sys.path.insert(0, str(DOCS / "theme"))
+import hooks  # noqa: E402
+
+
+class GeprueftTest(unittest.TestCase):
+    """docs/geprueft.yml passt zu den Workflows und ergibt Seite und Zeilen."""
+
+    def setUp(self):
+        self.daten = hooks.geprueft_daten()
+        lesen = lambda n: yaml.safe_load((ROOT / ".github" / "workflows" / n).read_text(encoding="utf-8"))["jobs"]
+        self.ci, self.emulator = lesen("ci.yml"), lesen("android-emulator.yml")
+
+    def test_versionen_wie_in_den_workflows(self):
+        android = [m["name"] for m in self.emulator["emulator"]["strategy"]["matrix"]["include"]]
+        self.assertEqual(self.daten["android"]["versionen"], android)
+        self.assertEqual(self.daten["linux"]["versionen"], self.ci["linux"]["strategy"]["matrix"]["python"])
+        for plattform, job in (("iphone", "ios"), ("windows", "windows"), ("mac", "mac"), ("linux", "linux")):
+            runner = self.ci[job]["runs-on"]
+            self.assertEqual(self.daten[plattform]["runner"], runner, plattform)
+            if runner.startswith("macos-"):
+                self.assertIn("macOS " + runner.split("-")[1], self.daten[plattform]["womit"], plattform)
+
+    def test_jede_plattformseite_hat_ihre_zeile(self):
+        for plattform in self.daten:
+            text = (DOCS / "anleitung" / f"{plattform}.md").read_text(encoding="utf-8")
+            self.assertEqual(text.count(f"<!-- geprueft: {plattform} -->"), 1, plattform)
+
+    def test_einstieg_nennt_die_mindestversion(self):
+        for plattform, e in self.daten.items():
+            text = (DOCS / "anleitung" / f"{plattform}.md").read_text(encoding="utf-8")
+            einstieg = " ".join(text.split("\n## ")[0].split())
+            self.assertIn(e["ab"], einstieg, plattform)
+
+    def test_geraete_vollstaendig(self):
+        for plattform, e in self.daten.items():
+            for g in e["geraete"]:
+                self.assertEqual(set(g), {"geraet", "system", "version", "datum"}, plattform)
+                self.assertIsNotNone(hooks.Version.lesen(str(g["version"])), g["version"])
+                self.assertRegex(str(g["datum"]), r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_alte_hauptversion_steht_getrennt(self):
+        e = dict(self.daten["android"])
+        e["geraete"] = [{"geraet": "Testgerät", "system": "Android 15", "version": "2.1.0", "datum": "2026-12-10"}]
+        neu, alt = hooks.Version.lesen("2.1.0"), hooks.Version.lesen("3.0.0-beta.1")
+        self.assertIn("Auf einem Gerät geprüft:", hooks.geprueft_seite({"android": e}, neu))
+        self.assertIn("Auf einem Gerät geprüft.", hooks.geprueft_zeile({"android": e}, "android", neu))
+        seite = hooks.geprueft_seite({"android": e}, alt)
+        self.assertIn("Noch nicht auf einem Gerät geprüft.", seite)
+        self.assertIn("Zuletzt mit Version 2 geprüft:", seite)
+        self.assertIn("| Testgerät | Android 15 | 2.1.0 | 10.12.2026 |", seite)
+        self.assertIn("Beta", seite)
+
+    def test_issue_vorlage(self):
+        self.assertTrue((ROOT / ".github" / "ISSUE_TEMPLATE" / "geraet.yml").is_file())
+        self.assertIn("template=geraet.yml", (DOCS / "anleitung" / "geprueft.md").read_text(encoding="utf-8"))
+
+    def test_website_bau_holt_nur_die_tags_dazu(self):
+        # SI-8: Der Workflow der Website braucht für die Tags keine weiteren Rechte
+        pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+        self.assertEqual(pages["permissions"], {"contents": "read", "pages": "write", "id-token": "write"})
 
 
 if __name__ == "__main__":

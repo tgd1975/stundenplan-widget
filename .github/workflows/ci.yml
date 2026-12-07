@@ -460,6 +460,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # die Website nennt die Version aus den Tags (docs/theme/hooks.py)
       - uses: actions/setup-python@v5
         with:
           python-version: "3.13"
