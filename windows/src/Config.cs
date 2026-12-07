@@ -49,7 +49,7 @@ namespace StundenplanWidget
         public string Theme = "auto";          // auto | dark | light
         // Design „Jahreszeiten & Feste“
         public string Design = "standard";     // standard | saisonal
-        public List<string> Festivals = new List<string>();
+        public string Festival = "";                 // "" oder eines aus Feste.Festivals (höchstens ein Fest)
         public int IslamicOffset = 0;
         public bool Migrated;                  // beim Laden aus Version 1 übernommen
 
@@ -76,7 +76,7 @@ namespace StundenplanWidget
         {
             var s = new ThemeSettings();
             s.Theme = Design;
-            foreach (string f in Festivals) if (Array.IndexOf(Feste.Festivals, f) >= 0) s.Festivals.Add(f);
+            s.Festival = Array.IndexOf(Feste.Festivals, Festival) >= 0 ? Festival : "";
             s.IslamicOffset = IslamicOffset;
             return s;
         }
@@ -123,7 +123,6 @@ namespace StundenplanWidget
             c.Widgets = new List<WidgetDef>(); foreach (var w in Widgets) c.Widgets.Add(w.Clone());
             c.Aliases = new Dictionary<string, string>(Aliases);
             c.Birthdays = new Dictionary<string, string>(Birthdays);
-            c.Festivals = new List<string>(Festivals);
             return c;
         }
 
@@ -206,9 +205,9 @@ namespace StundenplanWidget
             OpacityPercent = Clamp(ToInt(Get(map, "opacity", ""), 92), 40, 100);
             DefaultWidth = Clamp(ToInt(Get(map, "width", ""), 300), MinWidth, MaxWidth);
             Design = Get(map, "design", "standard") == "saisonal" ? "saisonal" : "standard";
-            Festivals = new List<string>();
-            foreach (string f in Get(map, "festivals", "").Split(','))
-                if (Array.IndexOf(Feste.Festivals, f.Trim()) >= 0 && !Festivals.Contains(f.Trim())) Festivals.Add(f.Trim());
+            // bis 2.0.0-beta: "festivals" als Liste mit mehreren Festen → das erste übernehmen
+            Festival = map.ContainsKey("festival") ? Get(map, "festival", "").Trim() : Feste.FestivalFromList(Get(map, "festivals", "").Split(','));
+            if (Array.IndexOf(Feste.Festivals, Festival) < 0) Festival = "";
             IslamicOffset = Clamp(ToInt(Get(map, "islamicOffset", ""), 0), -2, 2);
         }
 
@@ -255,7 +254,7 @@ namespace StundenplanWidget
             w("version", 2);
             w("refreshMinutes", RefreshMinutes); w("shortNames", ShortNames ? "1" : "0"); w("showTeacher", ShowTeacher ? "1" : "0");
             w("theme", Theme); w("opacity", OpacityPercent); w("width", DefaultWidth);
-            w("design", Design); w("festivals", string.Join(",", Festivals.ToArray())); w("islamicOffset", IslamicOffset);
+            w("design", Design); w("festival", Festival); w("islamicOffset", IslamicOffset);
             foreach (var a in Accounts)
             {
                 string p = "account." + a.Id + ".";
