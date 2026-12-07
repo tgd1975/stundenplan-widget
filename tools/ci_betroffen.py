@@ -27,6 +27,8 @@ TABELLE = {
     "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh"],  # Build und Emulator
     # Die Kern-Tests lesen die Testdaten von Android mit.
     "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py"],
+    # Der Mac übersetzt die Quelltexte des Datenkerns mit.
+    "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE"],
     "docs": ["docs/", "mkdocs.yml", "tools/test_website.py"],
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
