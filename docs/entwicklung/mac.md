@@ -16,7 +16,7 @@ Keine WidgetKit-Widgets (Mitteilungszentrale, „Widgets bearbeiten“).
 | Systemversion | macOS 13 (Ventura) oder neuer, Apple Silicon und Intel (ein Universal-Programm) | der Datenkern verlangt schon macOS 13 |
 | Sprache, Abhängigkeiten | Swift, AppKit + SwiftUI, nur Apple-Frameworks | Grundsatz 2 („keine Abhängigkeiten zur Laufzeit“) |
 | Bauwerkzeug | Swift Package Manager + `mac/build.sh`, kein Xcode-Projekt | baut auch nur mit den Command Line Tools – „selbst kompilieren“ wie `build.cmd` unter Windows |
-| Datenkern | `ios/Core` als Paket-Abhängigkeit, unverändert | kein fünfter Port der Regeln |
+| Datenkern | Quelltexte von `ios/Core` mitübersetzt (Verweis in `mac/Sources`), unverändert | kein fünfter Port der Regeln |
 | Darstellung, Speicher | eigener Code unter `mac/`, `ios/Shared` bleibt unberührt | `ios/Shared` hängt an WidgetKit, UIKit und der App Group; Änderungen dort würden die auf dem Gerät noch ungetestete iPhone-App (TD-7) neu ausliefern |
 | Paket | `StundenplanWidget-macOS-<version>.zip` mit `StundenplanWidget.app` | |
 
@@ -58,17 +58,20 @@ Datenkern und sind damit dieselben wie auf dem iPhone ([DESIGN.md](../DESIGN.md)
 
 ```text
 mac/
-  Package.swift          Abhängigkeit: .package(path: "../ios/Core"); macOS 13
+  Package.swift          macOS 13, keine Abhängigkeiten
   Sources/
-    StundenplanMac/      Bibliothek (testbar): Speicher, Schlüsselbund, Abruf, Autostart, Darstellung
+    StundenplanMac/      Bibliothek (testbar): der ganze Code
+      Core -> ../../../ios/Core/Sources/StundenplanCore
       Store.swift        Einstellungen, Widgets (id, Art, Kind, Bereich, Position, Breite, Vordergrund), Zwischenspeicher
       Keychain.swift     Passwörter im Schlüsselbund
-      Refresher.swift    Abruf aller Zugänge, Zeitplan
+      PrivateFiles.swift Dateirechte, error.log
+      Refresher.swift    Abruf aller Zugänge, Wiederholungsregeln
       Autostart.swift    LaunchAgent anlegen/entfernen
       WidgetView.swift   SwiftUI-Darstellung eines Screen (Vorlage: ios/Shared/WidgetViews.swift)
       SettingsView.swift Zugänge, Kinder, Anzeige, Design (Vorlage: ios/App/*.swift)
       Demo.swift         Beispieldaten für Bildschirmfotos (Vorlage: ios/Shared/Demo.swift)
-    StundenplanWidget/   Programm: main, AppDelegate, Menüleiste, Widget-Fenster
+      App….swift         AppDelegate, Menüleiste, Widget-Fenster
+    StundenplanWidget/   Programm: nur main
   Tests/StundenplanMacTests/
   Info.plist             Vorlage (Version trägt build.sh ein)
   build.sh               baut StundenplanWidget.app; --paket packt das ZIP
@@ -76,6 +79,12 @@ mac/
 ```
 
 Bundle-Kennung `de.stundenplanwidget.mac`, Programmname `StundenplanWidget`.
+
+Der Datenkern hat keine öffentliche Schnittstelle (nichts ist `public`), als Paket-Abhängigkeit
+ließe er sich deshalb nur mit Änderungen an `ios/` benutzen. `mac/` übersetzt darum dieselben
+Quelltexte mit, wie die iPhone-App (`ios/project.yml`); der Verweis ist ein symbolischer Link.
+Weil seine Typen damit nur innerhalb der Bibliothek sichtbar sind, liegt auch die Oberfläche
+dort, und das Programm startet sie nur.
 
 ### Fenster
 
@@ -119,7 +128,7 @@ Maßgeblich ist [sicherheit.md](sicherheit.md); für den Mac gilt die Zeile „n
 | SI-2 (kein Rückfall) | schlägt Schreiben oder Lesen fehl (Schlüsselbund gesperrt, Zugriff abgelehnt), wird nichts gespeichert und nicht angemeldet; das Widget zeigt „Schlüsselbund nicht verfügbar – …“. `Keychain.get` liefert dafür einen Fehler, nie ein leeres Passwort |
 | SI-3 (Passwort nirgends sonst) | `SecureField`; nicht in `config.json`, Zwischenspeicher, Logs, Startargumenten oder Umgebungsvariablen – auch nicht für Tests und Bildschirmfotos (die nutzen `Demo`) |
 | SI-4 (Sitzung nur im Arbeitsspeicher) | erfüllt der Datenkern (`URLSessionConfiguration.ephemeral`, keine Cookie-Ablage, Abmelden) |
-| SI-5 (nur HTTPS) | Der Datenkern nimmt `http://` noch an (auf dem iPhone sperrt das System). Die Mac-Schicht lehnt deshalb jede Server-Adresse ab, deren normalisierte Form nicht mit `https://` beginnt – beim Speichern, beim Verbindungstest und vor jedem Abruf. Ausnahme nur in Tests: `http://127.0.0.1` für den Mock. `Info.plist` ohne `NSAppTransportSecurity`-Ausnahmen |
+| SI-5 (nur HTTPS) | Regel im Datenkern (`Untis.urlAllowed`); die Mac-Schicht prüft damit zusätzlich beim Speichern, beim Verbindungstest und vor jedem Abruf. Ausnahme nur in Tests: `http://127.0.0.1` für den Mock (`Untis.allowLocalHttp`, nur im Code setzbar). `Info.plist` ohne `NSAppTransportSecurity`-Ausnahmen |
 | SI-6 (privater Bereich) | `~/Library/Application Support/StundenplanWidget`: Ordner `0700`, Dateien `0600`, unabhängig von der `umask`, beim Start nachgezogen; Entfernen eines Zugangs löscht Passwort und Zwischenspeicher |
 | SI-7 (keine persönlichen Daten in Logs) | `error.log` im selben Ordner nur mit Fehlertyp und Stelle, ohne Namen, Texte, Serverantworten |
 | SI-8 (keine Geheimnisse im Repo) | Signatur-Zertifikat (Schritt M-7) nur als GitHub-Secret |

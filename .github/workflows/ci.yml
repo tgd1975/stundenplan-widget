@@ -50,6 +50,7 @@ jobs:
       windows: ${{ steps.bereiche.outputs.windows }}
       android: ${{ steps.bereiche.outputs.android }}
       ios: ${{ steps.bereiche.outputs.ios }}
+      mac: ${{ steps.bereiche.outputs.mac }}
       docs: ${{ steps.bereiche.outputs.docs }}
     steps:
       - uses: actions/checkout@v4
@@ -372,6 +373,28 @@ jobs:
           path: dist/*.ipa
           if-no-files-found: error
 
+  mac:
+    name: Mac (macOS 13+, SwiftPM)
+    needs: betroffen
+    if: needs.betroffen.outputs.mac == 'true'
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: swift --version
+      - name: Mock-Server starten
+        run: |
+          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+      - name: Tests (swift test mit Schlüsselbund und Mock-Server)
+        working-directory: mac
+        env:
+          STUNDENPLAN_MOCK: http://127.0.0.1:8765
+        run: |
+          set -o pipefail
+          swift test 2>&1 | tail -n 120
+
   docs:
     name: Dokumentation
     needs: betroffen
@@ -389,7 +412,7 @@ jobs:
 
   ergebnis:
     name: CI
-    needs: [betroffen, versionen, linux, windows, android, ios, docs]
+    needs: [betroffen, versionen, linux, windows, android, ios, mac, docs]
     if: always()
     runs-on: ubuntu-latest
     steps:

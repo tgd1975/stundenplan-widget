@@ -14,7 +14,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "tools"))
 import ci_betroffen  # noqa: E402
 
-ALLE = ["linux", "windows", "android", "ios", "docs"]
+ALLE = ["linux", "windows", "android", "ios", "mac", "docs"]
 
 
 class TabelleTest(unittest.TestCase):
@@ -35,16 +35,21 @@ class TabelleTest(unittest.TestCase):
                      "tools/android_bilder.sh": ["android"]})
 
     def test_ios(self):
-        self.pruefen({"ios/App/App.swift": ["ios"], "ios/Core/Tests/StundenplanCoreTests/RulesTests.swift": ["ios"],
-                      "android/app/src/test/resources/regeln.json": ["android", "ios"]})
+        self.pruefen({"ios/App/App.swift": ["ios"], "ios/Core/Tests/StundenplanCoreTests/RulesTests.swift": ["ios", "mac"],
+                      "ios/Core/Sources/StundenplanCore/Untis.swift": ["ios", "mac"],
+                      "android/app/src/test/resources/regeln.json": ["android", "ios", "mac"]})
+
+    def test_mac(self):
+        self.pruefen({"mac/Package.swift": ["mac"], "mac/Tests/StundenplanMacTests/StoreTests.swift": ["mac"],
+                      "mac/Sources/StundenplanMac/Core": ["mac"], "mac/README.md": ["mac"]})
 
     def test_docs(self):
         self.pruefen({"docs/anleitung/linux.md": ["docs"], "docs/requirements.txt": ["docs"],
                       "mkdocs.yml": ["docs"]})
 
     def test_gemeinsame_dateien(self):
-        self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios"], "LICENSE": ["linux", "windows"],
-                      "tools/mock_untis.py": ["linux", "windows", "android", "ios"]})
+        self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac"], "LICENSE": ["linux", "windows", "mac"],
+                      "tools/mock_untis.py": ["linux", "windows", "android", "ios", "mac"]})
 
     def test_alle(self):
         self.pruefen({".github/workflows/ci.yml": ALLE, ".github/workflows/neu.yml": ALLE,
@@ -130,7 +135,7 @@ class VergleichTest(unittest.TestCase):
         with mock.patch.dict(os.environ, umgebung), redirect_stdout(StringIO()):
             self.assertEqual(ci_betroffen.main(["--basis", basis, "--kopf", kopf, "--github"]), 0)
         self.assertEqual(Path("aus.txt").read_text().splitlines(),
-                         ["linux=false", "windows=false", "android=false", "ios=false", "docs=true"])
+                         ["linux=false", "windows=false", "android=false", "ios=false", "mac=false", "docs=true"])
         summe = Path("summe.md").read_text()
         self.assertIn("| docs | ja | `docs/a.md` und 1 weitere |", summe)
         self.assertIn("| linux | nein | – |", summe)
