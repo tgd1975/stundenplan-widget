@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laufende Stunde der Jahreszeit „Herbst“, now aus tokens.json (seasonal) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#F3E2CD" />
+    <corners android:radius="10dp" />
+</shape>

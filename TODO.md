@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-45
+Nächste Kennung: TD-49
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -55,6 +55,26 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
 - [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
+
+## Von Linux übernehmen
+
+Was Linux schon hat und die anderen Plattformen nachziehen (Auswahl vom 2026-12-07), je Zeile ein
+Pull Request. Entschieden: Ziehen eines Widgets in Zeile, Spalte oder Block stellt die Anordnung
+auf „frei“; die Diagnose steht in der Info unter „Fehlerbehandlung“, auf jeder Plattform.
+
+- [ ] TD-45 - **VL-1 (Windows):** Info wie unter Linux (Version, Lizenz, Links, Fehlerbehandlung),
+  Diagnose darin, Anordnungen frei/Zeile/Spalte/Block mit Reihenfolge und Höhe je Widget,
+  Überschriften im Einstellungsfenster in `accent`, ungenutzte Altersberechnung in `Feste.cs` weg.
+  *(Von Linux)*
+- [ ] TD-46 - **VL-2 (Android):** Info wie unter Linux, Diagnose darin, gefüllte Bedienelemente im
+  dunklen Modus in `tinte`, ungenutzte Altersberechnung in `Feste.kt` weg. *(Von Linux)*
+- [ ] TD-47 - **VL-3 (Mac und iPhone):** Diagnose im Swift-Kern; Info auf beiden vervollständigen,
+  mit Diagnose; Mac: Anordnungen mit Reihenfolge und Höhe je Widget, Bedienelemente in `tinte`;
+  iPhone: Fehler in `cancel`, Akzent `tinte`; ungenutzte Altersberechnung in `Feste.swift` weg.
+  *(Von Linux)*
+- [ ] TD-48 - **VL-4 (Anleitungen):** Knopf „Diagnose erstellen“ im Linux-Einstellungsfenster;
+  Update, Entfernen, Fehlerbehebung, Info und Diagnose in `windows.md`, `mac.md`, `android.md`,
+  `iphone.md`. *(Von Linux)*
 
 ## Erledigt
 

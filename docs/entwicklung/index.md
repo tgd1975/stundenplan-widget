@@ -23,6 +23,7 @@ tools/          mock_untis.py (nachgebauter WebUntis-Server), make_decor.py, mak
 docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md nur im Repo
   gestaltung/   Logo, Farben, Schrift (README.md, tokens.json), CSS der Website
 .github/        CI, Releases, Pages, Issue-Vorlagen
+.claude/        Skills und Agents für Claude Code (Abläufe, Umsetzer, Prüfer)
 ```
 
 ## Grundsätze

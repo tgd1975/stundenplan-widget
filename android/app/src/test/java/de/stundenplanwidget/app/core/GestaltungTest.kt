@@ -80,7 +80,7 @@ class GestaltungTest {
                 if (key != "standard") {
                     val dir = if (mode == "light") "drawable" else "drawable-night"
                     assertEquals("$dir/bg_$key", hex(t.getString("bg")), solid(dir, "bg_$key"))
-                    if (key in Feste.COLOR_THEMES) assertEquals("$dir/row_current_$key", hex(t.getString("now")), solid(dir, "row_current_$key"))
+                    if (key in Feste.COLOR_THEMES || key in Feste.SEASONS) assertEquals("$dir/row_current_$key", hex(t.getString("now")), solid(dir, "row_current_$key"))
                 }
             }
         }
