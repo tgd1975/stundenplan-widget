@@ -7,8 +7,8 @@
     - Windows: Passwort mit Windows-DPAPI verschlüsselt (nur mit deinem Windows-Konto lesbar)
     - Android: Passwort mit einem Schlüssel aus dem Android-Keystore verschlüsselt; Sicherung der
       App-Daten ist ausgeschaltet
-    - Linux: im Schlüsselbund (GNOME-Schlüsselbund/KWallet über libsecret); ohne `secret-tool` in
-      einer Datei, die nur dein Benutzer lesen kann (dann unverschlüsselt)
+    - Linux: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret) –
+      ohne Schlüsselbund speichert das Widget kein Passwort
 - **Zwischenspeicher:** Die zuletzt geladenen Daten liegen lokal, damit die Widgets auch offline
   etwas zeigen. Beim Entfernen eines Zugangs werden sie gelöscht.
 - **Quelloffen:** Der gesamte Code ist auf
