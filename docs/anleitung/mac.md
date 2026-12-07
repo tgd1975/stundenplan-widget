@@ -5,8 +5,11 @@ Klassenbucheinträge, Abwesenheiten und Mitteilungen.
 
 <!-- geprueft: mac -->
 
-![Mac-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/mac-widgets.png#only-light)
-![Mac-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/mac-widgets-dunkel.png#only-dark)
+![Das Stundenplan-Widget auf dem Mac: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/mac-stundenplan-standard-hell.png#only-light){ width="300" }
+![Das Stundenplan-Widget auf dem Mac: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/mac-stundenplan-standard-dunkel.png#only-dark){ width="300" }
+
+Das Widget zeigt dasselbe wie unter Android, hat aber keine Knöpfe ⟳ und ⚙. Neu laden und das Kind
+festlegen kannst du mit der rechten Maustaste auf das Widget.
 
 Du brauchst macOS 13 (Ventura) oder neuer. Es geht mit Apple- und mit Intel-Prozessor. Die
 Widgets sind kleine Fenster auf dem Schreibtisch. Dazu gibt es ein Symbol in der Menüleiste.
@@ -58,9 +61,6 @@ Beim ersten Start öffnet sich das Fenster für deinen Zugang.
 2. Trag Benutzername und Passwort ein.
 3. Klick auf **Verbindung testen**. Du siehst die gefundenen Kinder und Bereiche.
 4. Klick auf **Speichern**. Auf dem Schreibtisch erscheint ein Stundenplan-Widget.
-
-![Einstellungen auf dem Mac: Zugang mit Verbindungstest](../assets/bilder/mac-zugang.png#only-light){ width="480" }
-![Einstellungen auf dem Mac: Zugang mit Verbindungstest](../assets/bilder/mac-zugang-dunkel.png#only-dark){ width="480" }
 
 ## So verwaltest du die Widgets
 

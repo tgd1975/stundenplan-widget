@@ -29,9 +29,7 @@ VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "metal")
 BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/website.md leer
-ALTE_BILDER = {"android-widgets.png", "android-widgets-dunkel.png",
-               "linux-einstellungen.png", "linux-stundenplan.png",
-               "mac-widgets.png", "mac-widgets-dunkel.png", "mac-zugang.png", "mac-zugang-dunkel.png",
+ALTE_BILDER = {"linux-einstellungen.png", "linux-stundenplan.png",
                "schmuck.png", "windows-menu.png", "windows-widgets.png"}
 UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
 
@@ -208,6 +206,11 @@ class BilderTest(unittest.TestCase):
             if n.startswith("android-"):
                 paar = n.replace("-hell.png", "-dunkel.png") if n.endswith("-hell.png") else n.replace("-dunkel.png", "-hell.png")
                 self.assertIn(paar, namen, n)
+
+    def test_jedes_bild_wird_verwendet(self):
+        texte = [ROOT / "README.md", *DOCS.rglob("*.md"), *(DOCS / "theme").rglob("*.py")]
+        alles = "".join(p.read_text(encoding="utf-8") for p in texte)
+        self.assertEqual([p.name for p in sorted(BILDER.glob("*.png")) if p.name not in alles], [])
 
     def test_jede_widget_seite_hat_ein_bild_hell_und_dunkel(self):
         for seite in sorted((DOCS / "widgets").glob("*.md")):

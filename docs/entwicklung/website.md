@@ -115,9 +115,12 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 ## Bilder
 
 - **Bildschirmfotos echter Widgets,** nie nachgebaut, mit den fiktiven Daten aus
-  `tools/mock_untis.py` (SI-7): Android mit `tools/android_bilder.sh`, iPhone aus dem CI-Artefakt
-  `ios-bildschirmfotos`, Mac aus `mac-bildschirmfotos`, Windows und Linux von Hand. Hell und
-  dunkel, wo beides vorkommt.
+  `tools/mock_untis.py` (SI-7). Hell und dunkel, wo beides vorkommt. Woher sie kommen:
+    - Android: `tools/android_bilder.sh`, dann `uv run tools/website_bilder.py <Designs>`.
+    - Mac: aus dem CI-Artefakt `mac-bildschirmfotos` eines grünen Laufs auf `main`
+      (`uv run tools/website_bilder.py --mac <Ordner>`). Die App zeichnet sie mit ihren eigenen
+      fiktiven Beispieldaten (`Demo.swift`).
+    - iPhone: aus dem CI-Artefakt `ios-bildschirmfotos`. Windows und Linux von Hand.
 - **Ein Widget je Bild,** damit die Schrift am Handy lesbar bleibt.
 - **Standard-Design ist der Normalfall,** oder eine Jahreszeit. Feste und Geburtstage sind nur auf
   `anleitung/design.md` zu sehen.
