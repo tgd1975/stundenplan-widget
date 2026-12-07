@@ -18,6 +18,10 @@ GESTALTUNG = DOCS / "gestaltung"
 CSS = GESTALTUNG / "stundenplan.css"
 ISSUES = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
 VERBOTEN = ("einfach", "kinderleicht", "super", "perfekt", "optimal", "schnell")
+REITER = ["Start", "Widgets", "Einrichten", "Jahreszeiten & Feste", "Hilfe"]
+# Darauf verlinken das README, die iPhone- und die Mac-App und die Issue-Vorlagen
+FESTE_ADRESSEN = [f"anleitung/{n}.md" for n in ("windows", "android", "iphone", "mac", "linux", "faq")]
+UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
 
 
 class _Loader(yaml.SafeLoader):
@@ -50,7 +54,7 @@ def kontrast(a: str, b: str) -> float:
 
 
 def seiten() -> list[Path]:
-    return [DOCS / "index.md", *sorted((DOCS / "anleitung").glob("*.md"))]
+    return [DOCS / "index.md", *sorted((DOCS / "widgets").glob("*.md")), *sorted((DOCS / "anleitung").glob("*.md"))]
 
 
 class AussehenTest(unittest.TestCase):
@@ -132,10 +136,28 @@ class NavigationTest(unittest.TestCase):
             for t, _ in [(titel, None), *unter]:
                 self.assertLessEqual(len(t.split()), 5, t)
 
-    def test_jede_anleitung_in_der_navigation(self):
-        ziele = {z for _, unter in self.eintraege() for _, z in unter}
+    def ziele(self) -> set[str]:
+        return {z for _, unter in self.eintraege() for _, z in unter}
+
+    def test_reiter_nach_frage(self):
+        self.assertEqual([titel for titel, _ in self.eintraege()], REITER)
+
+    def test_jede_seite_in_der_navigation(self):
+        ziele = self.ziele()
         fehlen = [p.relative_to(DOCS).as_posix() for p in seiten() if p.relative_to(DOCS).as_posix() not in ziele]
         self.assertEqual(fehlen, [])
+
+    def test_feste_adressen_bleiben(self):
+        self.assertEqual([a for a in FESTE_ADRESSEN if a not in self.ziele()], [])
+
+    def test_alte_adressen_leiten_um(self):
+        karte = next(p["redirects"]["redirect_maps"] for p in config()["plugins"]
+                     if isinstance(p, dict) and "redirects" in p)
+        for alt, neu in UMGELEITET.items():
+            self.assertEqual(karte.get(alt), neu, alt)
+        for alt, neu in karte.items():
+            self.assertFalse((DOCS / alt).exists(), f"{alt} gibt es noch, die Umleitung würde sie verdecken")
+            self.assertIn(neu.split("#")[0], self.ziele(), alt)
 
 
 class SeitenTest(unittest.TestCase):

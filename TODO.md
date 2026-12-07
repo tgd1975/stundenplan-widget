@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-36
+Nächste Kennung: TD-45
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -50,8 +50,22 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 - [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
   (`docs/entwicklung/website.md`, Abschnitt Bilder). *(Gestaltung)*
 
+## Website
+
+Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
+
+- [ ] TD-37 - **W-2 (Android-Bilder):** `WidgetBilder` schreibt je Widget eine Datei, Datum und Design als Argument, Skript für die Ausschnitte. *(Website)*
+- [ ] TD-38 - **W-3 (Widget-Seiten):** Überblick, sechs Seiten, Bedienung; Doppeltes von den Plattformseiten entfernen. *(Website)*
+- [ ] TD-39 - **W-4 (Startseite):** neuer Aufbau mit Karten und Bild, README. *(Website)*
+- [ ] TD-40 - **W-5 (Feste-Seite):** Bilder je Jahreszeit und Fest und der Einstellung „Design“. *(Website)*
+- [ ] TD-41 - **W-6 (Plattformbilder):** je Plattform ein Bild, die Einstellung „Design“ und die Abweichungen, sobald die Gestaltung dort steht. *(Website)*
+- [ ] TD-42 - **W-7 (übrige Texte):** Plattformseiten, Zugänge und Kinder, Häufige Fragen, Datenschutz. *(Website)*
+- [ ] TD-43 - **W-8 (Geprüfte Geräte):** `docs/geprueft.yml`, Seite und Zeile je Plattformseite, Test, Issue-Vorlage. *(Website)*
+- [ ] TD-44 - **W-9 (Was ist neu):** Changelog aus `tools/versionen.py`, „Das Wichtigste“ je stabiler Version. *(Website)*
+
 ## Erledigt
 
+- [x] TD-36 - **W-1 (Navigation):** fünf Reiter nach Fragen, „Erste Schritte“ wird „Was du brauchst“, alte Adressen leiten um (Branch `docs/website-navigation`). [2026-12-07]
 - [x] TD-34 - **RB-5 (Nachweis Quelle):** Probe-Pull-Request 34 von `test/rb5-quelle` nach `release` war blockiert („Quelle ist main“), geschlossen, Branch gelöscht. [2026-12-07]
 - [x] TD-33 - **RB-4 (Nachweis Merge auf `main`):** Pull Request 32 ohne Apple-Job gemergt; danach liefen auf `main` nur iPhone und Mac, kein Release. [2026-12-07]
 - [x] TD-32 - **RB-3 (Branch):** `release` auf `v2.0.0-beta.11` angelegt und geschützt, direkter Push wird abgelehnt, für GitHub Pages erlaubt; Quelle der Website auf „GitHub Actions“ umgestellt. [2026-12-07]
