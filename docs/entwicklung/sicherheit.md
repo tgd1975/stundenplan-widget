@@ -1,6 +1,6 @@
 # Sicherheit und Verschlüsselung
 
-Diese Regeln gelten für jede Plattform – die vier vorhandenen und jede künftige. Sie sind
+Diese Regeln gelten für jede Plattform – die vorhandenen und jede künftige. Sie sind
 **Pflicht**: keine davon ist abschaltbar, weder durch eine Einstellung noch durch eine
 Umgebungsvariable, einen Schalter beim Bauen oder einen stillen Rückfall. Kann eine Plattform eine
 Regel nicht erfüllen, verweigert das Widget die Funktion mit einer verständlichen Meldung – es
@@ -29,6 +29,7 @@ Das Passwort liegt ausschließlich im Schlüsselspeicher, den das Betriebssystem
 | Android | AES-GCM mit Schlüssel aus dem Android-Keystore | Schlüssel im Keystore erzeugt, nicht exportierbar; neuer Zufalls-IV pro Verschlüsselung (vom `Cipher` erzeugt) |
 | iPhone | Schlüsselbund (`kSecClassGenericPassword`) | `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (oder strenger); nie ohne `ThisDeviceOnly`, nie `kSecAttrSynchronizable` |
 | Linux | Schlüsselbund über libsecret (`secret-tool`: GNOME-Schlüsselbund, KWallet, KeePassXC) | Passwort an `secret-tool` nur über die Standardeingabe |
+| Mac | Anmelde-Schlüsselbund des Benutzers (`kSecClassGenericPassword`) | nie `kSecAttrSynchronizable` (kein iCloud-Schlüsselbund); Zugriff nur für die App selbst |
 | neue Plattform | der Schlüsselspeicher des Systems | an Benutzer und Gerät gebunden, nicht synchronisiert |
 
 ### SI-2 (Kein Rückfall, nichts Selbstgebautes)
@@ -85,6 +86,7 @@ lesen können:
 | Android | privater App-Speicher (`MODE_PRIVATE`), nie externer Speicher; `allowBackup="false"` |
 | iPhone | Container der App Group, Dateischutz mindestens `completeFileProtectionUntilFirstUserAuthentication` |
 | Linux | `~/.config/stundenplan-widget` und `~/.cache/stundenplan-widget`: Ordner `0700`, Dateien `0600`, unabhängig von der `umask`; nie unter `/tmp` |
+| Mac | `~/Library/Application Support/StundenplanWidget`: Ordner `0700`, Dateien `0600`, unabhängig von der `umask`; nie unter `/tmp` |
 
 Wird ein Zugang entfernt, werden sein Passwort und sein Zwischenspeicher gelöscht. Außer an den
 WebUntis-Server der Schule und an die Schulsuche geht nichts ins Netz – keine Statistik, kein

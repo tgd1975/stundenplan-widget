@@ -17,11 +17,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
-- [ ] TD-11 - **Mac-Zeilen in `docs/entwicklung/sicherheit.md` freigeben** (die Regeln ändert nur
-  der Besitzer): SI-1 „Mac: Anmelde-Schlüsselbund, nicht synchronisiert“, SI-6 „Mac:
-  `~/Library/Application Support/StundenplanWidget`, `0700`/`0600`“ und eine Spalte Mac unter „Stand“ –
-  Wortlaut in `docs/entwicklung/mac.md#sicherheit`. Bis dahin gilt für den Mac die Zeile „neue
-  Plattform“. OK im Mac-Chat geben. *(Mac-Konzept)*
 
 ## Sicherheit
 
@@ -41,6 +36,7 @@ Abweichungen von `docs/entwicklung/sicherheit.md`, gefunden am 2026-12-07.
 - [x] TD-10 - **SI-9 (Auslieferung) in `linux/get.sh`:** bricht ohne `SHA256SUMS.txt` oder `sha256sum` ab (cdf6a0f). [2026-12-07]
 - [x] TD-9 - **SI-6 (privater Bereich) unter Linux:** Ordner `0700`, Dateien `0600`, vorhandene beim Start nachgezogen (cdf6a0f). [2026-12-07]
 - [x] TD-8 - **SI-5 (nur HTTPS):** `http://` wird auf allen vier Plattformen abgelehnt, Mock nur in Tests und Android-Debug-Builds (cdf6a0f, eceb237, 3089f9e). [2026-12-07]
+- [x] TD-11 - **Mac-Zeilen in `docs/entwicklung/sicherheit.md` freigeben:** freigegeben; SI-1 und SI-6 haben eine Zeile „Mac“, die Spalte Mac unter „Stand“ trägt der Mac-Chat nach, sobald der Code auf `main` ist. [2026-12-07]
 - [x] TD-5 - **S-4 (Branch-Schutz) und Merge von PR 3 freigeben:** freigegeben; Pflichtprüfungen von `main` sind jetzt „CI“ und „Emulator“. [2026-12-07]
 - [x] TD-4 - **S-3 (Nachweis)** Reine Doku-Änderung (PR 4): nur Doku, „Versionen“, „CI“, „Emulator“ liefen, Rest übersprungen, mergebar; PR geschlossen, Branch gelöscht. [2026-12-07]
 - [x] TD-6 - **S-5 (Doku)** Workflows, Pflichtprüfungen und Tabelle der Bereiche in `docs/entwicklung/releases.md`. [2026-12-07]
