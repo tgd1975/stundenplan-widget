@@ -162,7 +162,7 @@ Zertifikat, das nichts kostet.
 
 | Stelle | Änderung |
 |---|---|
-| `tools/versionen.py` `ARTEFAKTE` | `"mac"`: Name „Mac“, Pfade `mac/`, `ios/Core/Sources/`, `assets/decor/`, `LICENSE`; außer `mac/Tests/`, `mac/README.md`. Tag `mac-vX.Y.Z`; startet wie iPhone mit der ersten Änderung bei der Zielversion |
+| `tools/versionen.py` `ARTEFAKTE` | `"mac"`: Name „Mac“, Pfade `mac/`, `ios/Core/Sources/`, `assets/decor/`, `LICENSE`, das App-Symbol `icon-1024.png`; außer `mac/Tests/`, `mac/README.md`. Tag `mac-vX.Y.Z`; startet wie iPhone mit der ersten Änderung bei der Zielversion |
 | `tools/ci_betroffen.py` `TABELLE` | `"mac"`: `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE` |
 | `.github/workflows/ci.yml` | Job **Mac** auf `macos-15`, Eingabe `mac_version`, in den `needs` von **CI**; lädt Artefakte `mac` (ZIP) und `mac-bildschirmfotos` hoch |
 | `.github/workflows/release.yml` | Version `mac` durchreichen, ZIP ins Release und in `SHA256SUMS.txt` |
@@ -189,8 +189,9 @@ wiederholt ihn nicht.
 
 ## Schritte
 
-Jeder Schritt ist ein Pull Request, der für sich grün ist. Ein Release mit Mac-Paket entsteht ab
-M-4 (Paket und Release).
+Jeder Schritt ist ein Pull Request, der für sich grün ist. Ausnahme: M-3 bis M-5 kommen zusammen in
+einem (je Schritt eigene Commits) – jede Runde lässt alle CI-Jobs laufen und kostet 15–30 min
+Runner-Zeit. Ein Release mit Mac-Paket entsteht ab M-4 (Paket und Release).
 
 | Schritt | Inhalt | fertig, wenn |
 |---|---|---|

@@ -13,6 +13,7 @@ kleines Schmuckbild wechseln mit der Jahreszeit, mit Festen und an Geburtstagen.
 ## Einschalten
 
 - **Windows:** Zugänge & Einstellungen → Design
+- **Mac:** Symbol in der Menüleiste → Zugänge & Einstellungen → **Design**; Geburtstage unter **Kinder**
 - **Android:** App **Stundenplan** öffnen → Abschnitt **Design**; Geburtstage beim jeweiligen Kind (Kind antippen)
 - **iPhone:** App **Stundenplan** öffnen → Abschnitt **Design**; Geburtstage unter **Kinder** (Kind antippen)
 - **Linux:** `stundenplan.py setup` → *d) Design, Feste, Geburtstage*

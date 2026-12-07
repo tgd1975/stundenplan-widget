@@ -13,4 +13,4 @@ body:
     attributes:
       label: Plattform
       multiple: true
-      options: [Windows, Android, Linux (Conky), alle]
+      options: [Windows, Mac, Android, Linux (Conky), alle]

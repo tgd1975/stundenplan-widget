@@ -3,8 +3,8 @@
 Menüleisten-App mit Widget-Fenstern auf dem Schreibtisch, in Swift mit dem Datenkern der
 iPhone-App. Konzept: [docs/entwicklung/mac.md](../docs/entwicklung/mac.md).
 
-**Stand:** im Aufbau – Widgets und Menüleiste laufen, Einstellungsfenster, Autostart und Paket
-fehlen noch.
+**Stand:** Vorabversion, im Release als `StundenplanWidget-macOS-<version>.zip` – noch nicht auf
+einem echten Mac im Alltag erprobt.
 
 ## Aufbau
 
@@ -19,6 +19,8 @@ fehlen noch.
 | `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI) |
 | `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
 | `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
+| `Sources/StundenplanMac/SettingsView.swift`, `AccountForm.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design |
+| `Sources/StundenplanMac/Autostart.swift` | „Beim Anmelden starten“ (LaunchAgent `~/Library/LaunchAgents/de.stundenplanwidget.mac.plist`) |
 | `Sources/StundenplanMac/Demo.swift`, `DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
 | `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
 
@@ -30,6 +32,9 @@ Auf einem Mac mit macOS 13 oder neuer, nur mit den Command Line Tools (`xcode-se
 mac/build.sh
 open mac/dist/StundenplanWidget.app
 ```
+
+`mac/build.sh --paket` baut für Apple Silicon und Intel und packt zusätzlich das ZIP
+(`mac/dist/`).
 
 | Startargument | Wirkung |
 |---|---|

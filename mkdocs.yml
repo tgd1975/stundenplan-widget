@@ -85,6 +85,7 @@ validation:
 nav:
   - Start: index.md
   - Windows: anleitung/windows.md
+  - Mac: anleitung/mac.md
   - Android: anleitung/android.md
   - iPhone: anleitung/iphone.md
   - Linux: anleitung/linux.md

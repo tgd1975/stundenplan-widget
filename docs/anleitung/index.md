@@ -17,6 +17,7 @@
 | Plattform | Voraussetzungen | Anleitung |
 |---|---|---|
 | Windows 10/11 | nichts weiter (.NET Framework 4.8 ist enthalten) | [Windows](windows.md) |
+| macOS 13 oder neuer (Apple- oder Intel-Prozessor) | nichts weiter; die App muss beim ersten Start freigegeben werden | [Mac](mac.md) |
 | Android 8 oder neuer | Installation aus einer APK-Datei | [Android](android.md) |
 | iPhone/iPad mit iOS 17 oder neuer | kostenlose Apple-ID, ein Windows-PC oder Mac für die Installation (AltStore) | [iPhone](iphone.md) |
 | Linux | Python 3.10+, Conky, `secret-tool` und ein Schlüsselbund | [Linux](linux.md) |
