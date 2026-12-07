@@ -55,8 +55,8 @@ Mit demselben Befehl aktualisierst du später. Deine Einstellungen bleiben.
 
 - **Zugänge:** hinzufügen, ändern und entfernen
 - **Kinder:** Anzeigename und Geburtstag
-- **Anzeige:** Kürzel, Lehrkraft, Design und Fest
-- **Widgets:** weitere Widgets und ihre Anordnung
+- **Anzeige:** Kürzel, Lehrkraft, Design und Fest, Anordnung der Widgets
+- **Widgets:** weitere Widgets und ihre Reihenfolge
 
 Jede Änderung gilt sofort, auch in Widgets, die gerade laufen.
 
@@ -65,7 +65,9 @@ Jede Änderung gilt sofort, auch in Widgets, die gerade laufen.
 ## So ordnest du die Widgets an
 
 Auf der Seite **Widgets** legst du weitere Widgets an. Du wählst Inhalt, Kind, Höhe und einen
-hellen oder dunklen Hintergrund. Oben wählst du die **Anordnung** für alle:
+hellen oder dunklen Hintergrund. Die Reihenfolge änderst du mit ↑ ↓ oder indem du ein Widget am
+Griff links auf einen anderen Platz ziehst. Auf der Seite **Anzeige** wählst du die **Anordnung**
+für alle:
 
 - **Frei:** Jedes Widget steht in seiner Ecke. Widgets derselben Seite stehen nebeneinander.
 - **Zeile:** Alle stehen nebeneinander, rechts, links oder mittig.
