@@ -272,6 +272,9 @@ object Themes {
         "advent2" -> R.drawable.advent2
         "advent3" -> R.drawable.advent3
         "advent4" -> R.drawable.advent4
+        "krippe" -> R.drawable.krippe
+        "engel" -> R.drawable.engel
+        "stern" -> R.drawable.stern
         "chanukka1" -> R.drawable.chanukka1
         "chanukka2" -> R.drawable.chanukka2
         "chanukka3" -> R.drawable.chanukka3

@@ -47,6 +47,7 @@ die Regeln hier.
 Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen für die Feste:
 
 - **Weihnachten:** Vom 31. Dezember bis 2. Januar steht das Feuerwerk statt des Tannenbaums.
+  Krippe (24. Dezember), Engel (26. Dezember) und Stern (6. Januar) sind davon nicht berührt.
 - **Chanukka:** Selten fällt das Ende auf den Jahreswechsel. Am 31. Dezember 2027 und 1. Januar 2028
   sowie vom 31. Dezember 2035 bis 2. Januar 2036 steht das Feuerwerk statt des Leuchters mit den
   letzten Lichtern.
@@ -57,8 +58,8 @@ Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen 
 
 | Fest | Bilder heute | Möglich, noch nicht gezeichnet | Bleibt draußen |
 | --- | --- | --- | --- |
-| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen, Tannenbaum | Krippe, Engel | Kreuz, Bibelverse |
-| Chanukka | Chanukkia mit ein bis acht Lichtern | Dreidel, Speisen (Sufganiot, Latkes) | Davidstern, Segenssprüche |
+| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen, Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
+| Chanukka | Chanukkia mit ein bis acht Lichtern | Dreidel, Speisen (Sufganiot, Latkes) – der Leuchter wechselt schon jeden Abend, ein weiteres Bild würde die Zahl der Lichter verdrängen | Davidstern, Segenssprüche |
 | Ramadan und Zuckerfest | Mondsichel mit Stern und Laterne; festliche Mondsichel | – | Moschee, Kaaba, arabische Schrift, Koranverse |
 
 Der Davidstern bleibt aus demselben Grund draußen wie das Kreuz: Beide sind Zeichen eines
@@ -71,7 +72,7 @@ bisher nicht vorgesehen.
 
 ## Offen
 
-- Welche weiteren Bilder kommen dazu, und an welchen Tagen? Vorschlag für Weihnachten: Krippe am
-  24. Dezember, Engel am 26. Dezember.
+- Sollen Dreidel und Speisen bei Chanukka dazukommen, und an welchen Tagen – ohne dass die Zahl der
+  Lichter verloren geht?
 - Mit dem Gruß entfällt die Angabe des Alters am Geburtstag. Das Geburtsjahr lässt sich weiter
   eintragen, wird aber nicht mehr angezeigt.

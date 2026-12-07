@@ -144,6 +144,52 @@ def advent(lit: int):
     save(im, f"advent{lit}")
 
 
+def krippe():
+    """Stall mit Futterkrippe, Kind im Stroh und Stern über dem Dach."""
+    im, d = canvas()
+    wood, dark, straw, cloth, skin, gold = (150, 100, 60, 255), (110, 72, 44, 255), (236, 196, 84, 255), (240, 240, 245, 255), (245, 205, 170, 255), (242, 201, 76, 255)
+    d.polygon([(256, 120), (40, 270), (86, 270), (256, 168), (426, 270), (472, 270)], fill=wood)      # Dach
+    d.rectangle([92, 262, 122, 470], fill=dark)
+    d.rectangle([390, 262, 420, 470], fill=dark)
+    d.line([(170, 470), (240, 360)], fill=wood, width=22)                                              # gekreuzte Beine
+    d.line([(342, 470), (272, 360)], fill=wood, width=22)
+    d.polygon([(150, 340), (362, 340), (330, 410), (182, 410)], fill=wood)                             # Trog
+    d.ellipse([160, 300, 352, 360], fill=straw)
+    d.ellipse([200, 288, 330, 346], fill=cloth)                                                        # Kind, gewickelt
+    d.ellipse([178, 286, 228, 336], fill=skin)
+    star(d, 256, 70, 58, 24, gold)
+    save(im, "krippe")
+
+
+def engel():
+    """Engel mit goldenen Flügeln, Kleid und Reif – wie die Figur am Christbaum."""
+    im, d = canvas()
+    gold, dress, skin, hair = (242, 201, 76, 255), (176, 208, 244, 255), (245, 205, 170, 255), (214, 160, 70, 255)
+    for s in (-1, 1):                                                                                  # Flügel
+        d.ellipse([256 + s * 40 - 95 + s * 75, 170, 256 + s * 40 + 95 + s * 75, 300], fill=gold)
+        d.ellipse([256 + s * 70 - 70 + s * 50, 250, 256 + s * 70 + 70 + s * 50, 370], fill=gold)
+    d.polygon([(256, 190), (130, 470), (382, 470)], fill=dress)                                        # Kleid
+    d.ellipse([130, 440, 382, 492], fill=dress)
+    d.line([(206, 280), (256, 330), (306, 280)], fill=dress, width=30)                                 # Arme
+    d.ellipse([236, 310, 276, 350], fill=skin)
+    d.ellipse([196, 96, 316, 216], fill=hair)
+    d.ellipse([206, 112, 306, 212], fill=skin)                                                         # Kopf
+    d.ellipse([196, 40, 316, 84], outline=gold, width=14)                                              # Reif
+    save(im, "engel")
+
+
+def stern():
+    """Stern mit Schweif – der Stern der Sternsinger zu Dreikönig."""
+    im, d = canvas()
+    gold, pale = (242, 201, 76, 255), (236, 176, 72, 255)
+    d.polygon([(300, 190), (40, 400), (70, 440), (330, 250)], fill=pale)                               # Schweif
+    d.polygon([(310, 215), (110, 470), (150, 480), (345, 255)], fill=pale)
+    star(d, 330, 180, 150, 62, gold)
+    for x, y, r in ((110, 130, 22), (440, 400, 18)):
+        star(d, x, y, r, r * 0.35, gold, points=4, rot=0)
+    save(im, "stern")
+
+
 def chanukka(lit: int):
     """Chanukkia: acht Lichter + Schamasch (Diener, Mitte, höher). Lichter werden von rechts
     nach links aufgestellt; an Abend n brennen die n rechten Lichter."""
@@ -235,7 +281,7 @@ def neujahr():
 
 
 if __name__ == "__main__":
-    for fn in (winter, fruehling, sommer, herbst, weihnachten, ramadan, zuckerfest, geburtstag, neujahr):
+    for fn in (winter, fruehling, sommer, herbst, weihnachten, ramadan, zuckerfest, geburtstag, neujahr, krippe, engel, stern):
         fn()
     for n in range(1, 9):
         chanukka(n)

@@ -82,10 +82,10 @@ class FesteTest {
 
     @Test fun adventAndChristmas() {   // nur Farben und Bild, kein Text
         val x = xmas
-        assertEquals(listOf("advent1", "advent1", "advent2", "advent4", "weihnachten", "weihnachten"),   // Kranz im Advent, dann Baum
-            listOf("11-29", "12-05", "12-06", "12-23", "12-24", "12-28").map { at("2026-$it 10:00", x).ornament })
-        assertEquals("weihnachten" to "weihnachten", at("2026-12-06 10:00", x).key to at("2028-12-24 10:00", x).ornament)
-        assertEquals(List(3) { "weihnachten" }, listOf("2026-12-30", "2027-01-03", "2027-01-06").map { at("$it 10:00", x).ornament })   // dazwischen Silvester und Neujahr
+        assertEquals(listOf("advent1", "advent1", "advent2", "advent4", "krippe", "weihnachten", "engel", "weihnachten"),   // Kranz, dann Krippe, Baum, Engel
+            listOf("11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28").map { at("2026-$it 10:00", x).ornament })
+        assertEquals("weihnachten" to "krippe", at("2026-12-06 10:00", x).key to at("2028-12-24 10:00", x).ornament)
+        assertEquals(listOf("weihnachten", "weihnachten", "stern"), listOf("2026-12-30", "2027-01-03", "2027-01-06").map { at("$it 10:00", x).ornament })   // dazwischen Silvester und Neujahr
         assertEquals("winter", at("2027-01-07 10:00", x).key)
         assertEquals("herbst", at("2026-11-28 10:00", x).key)
         assertEquals("advent1", at("2026-11-30 10:00", x).ornament)   // 1. Advent im November

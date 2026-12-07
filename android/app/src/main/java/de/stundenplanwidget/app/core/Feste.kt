@@ -49,7 +49,7 @@ object Feste {
 
     /** Alle Schmuckbilder (assets/decor/<name>.png bzw. res/drawable-nodpi/<name>.png). */
     val ORNAMENTS = listOf("winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr") +
-        (1..8).map { "chanukka$it" } + (1..4).map { "advent$it" }
+        (1..8).map { "chanukka$it" } + (1..4).map { "advent$it" } + listOf("krippe", "engel", "stern")
 
     /** Farben je Design: (dunkel, hell). */
     val PALETTES: Map<String, Pair<Palette, Palette>> = linkedMapOf(
@@ -191,7 +191,9 @@ object Feste {
                 return ThemeState("weihnachten", "advent$n")   // Adventkranz: eine Kerze je Adventsonntag
             }
             if ((d.monthValue == 12 && d.dayOfMonth >= 24) || (d.monthValue == 1 && d.dayOfMonth <= 6))
-                return ThemeState("weihnachten", "weihnachten")   // Tannenbaum
+                return ThemeState("weihnachten", when (d.monthValue to d.dayOfMonth) {   // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                    12 to 24 -> "krippe"; 12 to 26 -> "engel"; 1 to 6 -> "stern"; else -> "weihnachten"
+                })
         }
 
         if (fest == "chanukka") {

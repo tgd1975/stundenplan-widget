@@ -236,9 +236,9 @@ class Festivals(unittest.TestCase):
         self.assertEqual(("chanukka", 2), (self.at("2027-12-26 10:00", self.HANUKKAH).key, self.at("2027-12-26 10:00", self.HANUKKAH).candles))
         self.assertEqual("weihnachten", self.at("2027-12-26 10:00", self.XMAS).key)
         self.assertEqual("advent2", self.at("2026-12-06 10:00", self.XMAS).ornament)   # kein Chanukka bei Weihnachten
-        self.assertEqual(["advent1", "advent1", "advent2", "advent4", "weihnachten", "weihnachten"],   # Kranz im Advent, dann Baum
-                         [self.at(f"2026-{t} 10:00", self.XMAS).ornament for t in ("11-29", "12-05", "12-06", "12-23", "12-24", "12-28")])
-        self.assertEqual(("weihnachten", "weihnachten"), (self.at("2026-12-06 10:00", self.XMAS).key, self.at("2028-12-24 10:00", self.XMAS).ornament))
+        self.assertEqual(["advent1", "advent1", "advent2", "advent4", "krippe", "weihnachten", "engel", "weihnachten"],   # Kranz im Advent, dann Krippe, Baum, Engel
+                         [self.at(f"2026-{t} 10:00", self.XMAS).ornament for t in ("11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28")])
+        self.assertEqual(("weihnachten", "krippe"), (self.at("2026-12-06 10:00", self.XMAS).key, self.at("2028-12-24 10:00", self.XMAS).ornament))
         self.assertEqual("weihnachten", self.at("2027-12-30 10:00", self.XMAS).ornament)
         self.assertEqual("advent1", self.at("2026-11-30 10:00", self.XMAS).ornament)   # 1. Advent im November
         self.assertFalse(hasattr(self.at("2026-12-24 10:00", self.XMAS), "greeting"))   # kein Text, nur Farben und Bild
@@ -249,7 +249,8 @@ class Festivals(unittest.TestCase):
             self.assertEqual(["neujahr", "neujahr"], [self.at(t, s).key for t in ("2026-12-31 00:00", "2027-01-02 23:59")])
         self.assertEqual("chanukka", self.at("2027-12-30 10:00", self.HANUKKAH).key)   # 2027/28: 8. Licht am 1.1. weicht Neujahr
         self.assertEqual("standard", self.at("2027-01-01 10:00", feste.ThemeSettings()).key)
-        self.assertEqual(["weihnachten"] * 3, [self.at(t, self.XMAS).ornament for t in ("2026-12-30 10:00", "2027-01-03 10:00", "2027-01-06 10:00")])
+        self.assertEqual(["weihnachten", "weihnachten", "stern"], [self.at(t, self.XMAS).ornament for t in ("2026-12-30 10:00", "2027-01-03 10:00", "2027-01-06 10:00")])
+        self.assertEqual("weihnachten", self.at("2027-01-06 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2027-01-07 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2027-01-03 10:00", self.HANUKKAH).key)
         self.assertEqual("geburtstag", self.at("2027-01-01 10:00", self.XMAS, bdays=[("Mia Muster", "01.01.2015")]).key)
@@ -284,7 +285,7 @@ class Festivals(unittest.TestCase):
         self.assertEqual([("Leo", 11)], hits)
 
     def test_all_ornaments_exist(self):
-        for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] + [f"chanukka{i}" for i in range(1, 9)] + [f"advent{i}" for i in range(1, 5)]:
+        for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] + [f"chanukka{i}" for i in range(1, 9)] + [f"advent{i}" for i in range(1, 5)] + ["krippe", "engel", "stern"]:
             self.assertIsNotNone(sp.decor_path(n), n)
 
 

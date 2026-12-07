@@ -79,10 +79,10 @@ final class FesteTests: XCTestCase {
 
     func testAdventAndChristmas() {   // nur Farben und Bild, kein Text
         let x = xmas
-        XCTAssertEqual(["11-29", "12-05", "12-06", "12-23", "12-24", "12-28"].map { at("2026-\($0) 10:00", x).ornament },   // Kranz im Advent, dann Baum
-                       ["advent1", "advent1", "advent2", "advent4", "weihnachten", "weihnachten"])
-        XCTAssertEqual(at("2026-12-06 10:00", x).key, "weihnachten"); XCTAssertEqual(at("2028-12-24 10:00", x).ornament, "weihnachten")
-        XCTAssertEqual(["2026-12-30", "2027-01-03", "2027-01-06"].map { at("\($0) 10:00", x).ornament }, ["weihnachten", "weihnachten", "weihnachten"])   // dazwischen Silvester und Neujahr
+        XCTAssertEqual(["11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28"].map { at("2026-\($0) 10:00", x).ornament },   // Kranz, dann Krippe, Baum, Engel
+                       ["advent1", "advent1", "advent2", "advent4", "krippe", "weihnachten", "engel", "weihnachten"])
+        XCTAssertEqual(at("2026-12-06 10:00", x).key, "weihnachten"); XCTAssertEqual(at("2028-12-24 10:00", x).ornament, "krippe")
+        XCTAssertEqual(["2026-12-30", "2027-01-03", "2027-01-06"].map { at("\($0) 10:00", x).ornament }, ["weihnachten", "weihnachten", "stern"])   // dazwischen Silvester und Neujahr
         XCTAssertEqual(at("2027-01-07 10:00", x).key, "winter")
         XCTAssertEqual(at("2026-11-28 10:00", x).key, "herbst")
         XCTAssertEqual(at("2026-11-30 10:00", x).ornament, "advent1")   // 1. Advent im November

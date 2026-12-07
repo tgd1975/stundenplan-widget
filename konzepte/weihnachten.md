@@ -23,14 +23,18 @@ Das Widget zeigt oben rechts ein Bild, das sich mit der Zeit ändert. Text gibt 
 | Zeitraum | Bild |
 | --- | --- |
 | 1. Advent bis 23. Dezember | Adventkranz; es brennen so viele Kerzen, wie Adventsonntage vorbei sind – jeweils ab dem Sonntag die ganze Woche |
-| 24. bis 30. Dezember | Tannenbaum |
+| 24. Dezember | Krippe |
+| 25. Dezember | Tannenbaum |
+| 26. Dezember | Engel |
+| 27. bis 30. Dezember | Tannenbaum |
 | 31. Dezember bis 2. Januar | Feuerwerk (Silvester und Neujahr, für alle – nicht Teil von Weihnachten) |
-| 3. bis 6. Januar | Tannenbaum |
+| 3. bis 5. Januar | Tannenbaum |
+| 6. Januar | Stern (Dreikönig) |
 
 | Element | Umsetzung |
 | --- | --- |
 | Tagesgrenze | jeweils ganztägig ab 0 Uhr, auch Heiligabend |
-| Bilder | Adventkranz aus grünen Zweigen mit roten Beeren und vier roten Kerzen, von denen eine bis vier brennen (vier Bilder). Ab dem 24. Dezember ein Tannenbaum in drei Stufen mit braunem Stamm, roten, goldenen und blauen Kugeln und goldenem Stern an der Spitze. |
+| Bilder | Adventkranz aus grünen Zweigen mit roten Beeren und vier roten Kerzen, von denen eine bis vier brennen (vier Bilder). Krippe: Stall mit Futterkrippe, Kind im Stroh und Stern über dem Dach. Tannenbaum in drei Stufen mit braunem Stamm, roten, goldenen und blauen Kugeln und goldenem Stern an der Spitze. Engel mit goldenen Flügeln, hellblauem Kleid und goldenem Reif. Stern mit Schweif, wie ihn die Sternsinger tragen. |
 | Farben | dunkles Design: Hintergrund dunkles Weinrot, Akzent Gold; helles Design: Hintergrund warmes Cremeweiß, Akzent Rot. Die Schriftfarben bleiben unverändert, damit alles lesbar bleibt. |
 
 Die Abbildungen am Ende dieses Dokuments zeigen die Bilder und Widgets, wie sie in der Adventszeit und an Neujahr aussehen (mit erfundenen Testdaten).
@@ -49,7 +53,7 @@ Weihnachten und Neujahr haben feste Termine. Der 4. Advent ist der Sonntag vor d
 | 2029 | So, 2. Dezember | So, 23. Dezember | 36 Tage |
 | 2030 | So, 1. Dezember | So, 22. Dezember | 37 Tage |
 
-2028 fällt der 4. Advent auf Heiligabend. An diesem Tag steht schon der Tannenbaum; der Kranz mit vier Kerzen erscheint in diesem Jahr nicht.
+2028 fällt der 4. Advent auf Heiligabend. An diesem Tag steht schon die Krippe; der Kranz mit vier Kerzen erscheint in diesem Jahr nicht.
 
 Die Termine gelten für die westlichen Kirchen (gregorianischer Kalender). Orthodoxe Kirchen, die nach dem julianischen Kalender feiern, begehen Weihnachten am 7. Januar – dann ist die Weihnachtszeit im Widget schon vorbei.
 
@@ -64,11 +68,11 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt d
 - **Eine Wahl für die ganze Zeit.** Adventszeit, Weihnachtstage und die Tage bis zum 6. Januar lassen sich nicht einzeln wählen.
 - **Neujahr ist Neujahr.** Silvester und Neujahr (31. Dezember bis 2. Januar) gelten für alle, die „Jahreszeiten & Feste“ eingeschaltet haben – mit eigenem Bild und eigenen Farben, unabhängig vom gewählten Fest. Nur ein Geburtstag geht vor.
 - **Kein Text.** Kein „Frohe Weihnachten!“, kein „2. Advent“ – die Woche im Advent zeigt der Kranz.
-- **Der Kranz zählt mit.** Im Advent brennt am Adventkranz jede Woche eine Kerze mehr; der Tannenbaum kommt erst am 24. Dezember.
-- **Brauchtum ja, Glaubenszeichen nein.** Kein Kreuz, keine Bibelverse. Krippe und Engel wären als Bilder möglich, sind aber noch nicht umgesetzt.
+- **Der Kranz zählt mit.** Im Advent brennt am Adventkranz jede Woche eine Kerze mehr; Krippe und Tannenbaum kommen erst ab dem 24. Dezember.
+- **Brauchtum ja, Glaubenszeichen nein.** Kein Kreuz, keine Bibelverse. Krippe, Engel und der Stern der Sternsinger gehören als Brauchtum dazu.
 - **Tageswechsel um Mitternacht.** Heiligabend gilt ab 0 Uhr als Weihnachtstag, obwohl die Bescherung meist am Abend ist.
 - **Westlicher Termin.** Orthodoxes Weihnachten am 7. Januar ist nicht vorgesehen.
-- **Keine weiteren Tage.** Nikolaus (6. Dezember) und Heilige Drei Könige (6. Januar) haben kein eigenes Bild.
+- **Keine weiteren Tage.** Nikolaus (6. Dezember) hat kein eigenes Bild, damit der Kranz weiterzählt.
 
 ## Vergleich mit Chanukka, Ramadan und Zuckerfest
 
@@ -79,8 +83,8 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt d
 | Kalender | feste Termine, Advent nach Regel | jüdischer Kalender, exakt berechnet | arithmetischer islamischer Kalender |
 | Unterschiede zwischen Gemeinden | orthodoxes Weihnachten nicht abgebildet | keine | Verschiebung um −2 bis +2 Tage einstellbar |
 | Beginn des Tages | 0 Uhr, auch Heiligabend | 16 Uhr am Vorabend | 0 Uhr (eigentlich Sonnenuntergang) |
-| Was sich ändert | Zahl der Kerzen am Adventkranz, dann der Tannenbaum | Zahl der Lichter am Leuchter | einmal: vom Ramadan zum Zuckerfest (Bild, Farben) |
-| Bilder | fünf: Adventkranz mit ein bis vier brennenden Kerzen, dann Tannenbaum | acht, eines je Abend | je eines |
+| Was sich ändert | Zahl der Kerzen am Adventkranz, dann Krippe, Tannenbaum, Engel, Stern | Zahl der Lichter am Leuchter | einmal: vom Ramadan zum Zuckerfest (Bild, Farben) |
+| Bilder | acht: Adventkranz mit ein bis vier brennenden Kerzen, Krippe, Tannenbaum, Engel, Stern | acht, eines je Abend | je eines |
 
 Was daraus folgt:
 
@@ -96,20 +100,20 @@ Was daraus folgt:
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
 1. **Advent:** Passt es, dass der Kranz ab dem Adventsonntag die ganze Woche gleich viele Kerzen zeigt?
-2. **Bild im Advent:** Passt der Adventkranz mit vier roten Kerzen, von denen jede Woche eine mehr brennt – oder sollten es drei violette und eine rosa Kerze sein? Tannenbaum erst ab dem 24. Dezember?
-3. **Heiligabend:** Ist der Tannenbaum ab 0 Uhr am 24. Dezember in Ordnung?
+2. **Bild im Advent:** Passt der Adventkranz mit vier roten Kerzen, von denen jede Woche eine mehr brennt – oder sollten es drei violette und eine rosa Kerze sein? Krippe und Tannenbaum erst ab dem 24. Dezember?
+3. **Heiligabend:** Ist die Krippe ab 0 Uhr am 24. Dezember in Ordnung?
 4. **Zwischen den Jahren:** entfällt – es gibt keinen Gruß mehr; Silvester gehört zum Feuerwerk.
 5. **Neujahr:** entschieden – das Feuerwerk steht vom 31. Dezember bis 2. Januar für alle, unabhängig vom Fest. Passt es als Bild?
-6. **6. Januar:** Soll Heilige Drei Könige (Feiertag in Österreich und Teilen Deutschlands) ein eigenes Bild bekommen, etwa einen Stern?
+6. **6. Januar:** Passt der Stern mit Schweif für Heilige Drei Könige?
 7. **Orthodoxes Weihnachten:** Als eigenes Fest oder als Einstellung bei Weihnachten aufnehmen?
 8. **Farben:** Passen dunkles Weinrot mit Gold und Cremeweiß mit Rot?
-9. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg? Welche weiteren Bilder wären schön (Krippe, Engel) – und an welchen Tagen?
+9. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg? Passen Krippe (24. Dezember) und Engel (26. Dezember), und welche weiteren Bilder wären schön?
 
 ## Abbildungen
 
-![Adventkranz mit einer bis vier brennenden Kerzen und Tannenbaum im dunklen und hellen Design](bilder/weihnachten-bild.png)
+![Adventkranz mit einer bis vier brennenden Kerzen, Krippe, Tannenbaum, Engel und Stern im dunklen und hellen Design](bilder/weihnachten-bild.png)
 
-Die Bilder für die Weihnachtszeit, oben im dunklen, unten im hellen Design: der Kranz am 1. bis 4. Advent, dann der Tannenbaum.
+Die Bilder für die Weihnachtszeit, oben im dunklen, unten im hellen Design: der Kranz am 1. bis 4. Advent, dann Krippe, Tannenbaum, Engel und Stern.
 
 ![Stundenplan-Widget am 15. Dezember 2026 mit drei brennenden Kerzen am Adventkranz](bilder/widget-weihnachten-advent.png)
 

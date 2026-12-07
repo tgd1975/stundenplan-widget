@@ -89,7 +89,7 @@ enum Feste {
 
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
     static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] +
-        (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" }
+        (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" } + ["krippe", "engel", "stern"]
 
     /** Farben je Design: (dunkel, hell). */
     static let palettes: [String: (dark: Palette, light: Palette)] = [
@@ -235,7 +235,9 @@ enum Feste {
                 return ThemeState(key: "weihnachten", ornament: "advent\(n)")   // Adventkranz: eine Kerze je Adventsonntag
             }
             if (d.month == 12 && d.day >= 24) || (d.month == 1 && d.day <= 6) {
-                return ThemeState(key: "weihnachten", ornament: "weihnachten")   // Tannenbaum
+                // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                let bild = d.month == 12 && d.day == 24 ? "krippe" : d.month == 12 && d.day == 26 ? "engel" : d.month == 1 && d.day == 6 ? "stern" : "weihnachten"
+                return ThemeState(key: "weihnachten", ornament: bild)
             }
         }
 

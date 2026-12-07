@@ -453,10 +453,11 @@ class T
         Check("2. Advent", At("2026-12-08 10:00", xmas, null).Ornament == "advent2", At("2026-12-08 10:00", xmas, null).Ornament);
         Check("1. Advent im November", At("2026-11-29 10:00", xmas, null).Ornament == "advent1" && At("2026-11-30 10:00", xmas, null).Ornament == "advent1"
               && At("2026-11-28 10:00", xmas, null).Key == "herbst", At("2026-11-29 10:00", xmas, null).Ornament);
-        Check("Adventkranz, ab 24.12. Baum", At("2026-11-29 10:00", xmas, null).Ornament == "advent1" && At("2026-12-06 10:00", xmas, null).Ornament == "advent2"
+        Check("Adventkranz, dann Krippe, Baum, Engel", At("2026-11-29 10:00", xmas, null).Ornament == "advent1" && At("2026-12-06 10:00", xmas, null).Ornament == "advent2"
               && At("2026-12-23 10:00", xmas, null).Ornament == "advent4" && At("2026-12-06 10:00", xmas, null).Key == "weihnachten"
-              && At("2026-12-24 10:00", xmas, null).Ornament == "weihnachten" && At("2026-12-28 10:00", xmas, null).Ornament == "weihnachten"
-              && At("2028-12-24 10:00", xmas, null).Ornament == "weihnachten", At("2026-12-06 10:00", xmas, null).Ornament);
+              && At("2026-12-24 10:00", xmas, null).Ornament == "krippe" && At("2026-12-25 10:00", xmas, null).Ornament == "weihnachten"
+              && At("2026-12-26 10:00", xmas, null).Ornament == "engel" && At("2026-12-28 10:00", xmas, null).Ornament == "weihnachten"
+              && At("2028-12-24 10:00", xmas, null).Ornament == "krippe", At("2026-12-06 10:00", xmas, null).Ornament);
         bool neujahr = At("2027-01-01 10:00", new ThemeSettings(), null).Key == "standard";
         foreach (var s in new[] { xmas, hanu, ram, new ThemeSettings("saisonal") })   // Silvester und Neujahr immer, vor dem Fest (2031: Ramadan am 1.1.)
         {
@@ -465,7 +466,7 @@ class T
         }
         Check("Silvester und Neujahr unabhängig vom Fest", neujahr && At("2027-01-03 10:00", hanu, null).Key == "winter" && At("2027-12-30 10:00", hanu, null).Key == "chanukka", At("2031-01-01 10:00", ram, null).Key);
         Check("Weihnachten bis 30.12. und 3.–6.1.", At("2026-12-30 10:00", xmas, null).Ornament == "weihnachten" && At("2027-01-03 10:00", xmas, null).Ornament == "weihnachten"
-              && At("2027-01-06 10:00", xmas, null).Key == "weihnachten" && At("2027-01-07 10:00", xmas, null).Key == "winter", "");
+              && At("2027-01-06 10:00", xmas, null).Key == "weihnachten" && At("2027-01-06 10:00", xmas, null).Ornament == "stern" && At("2027-01-07 10:00", xmas, null).Key == "winter", "");
         Check("alte Festliste", Feste.FestivalFromList(new[] { "chanukka", "weihnachten" }) == "chanukka" && Feste.FestivalFromList(new[] { "zuckerfest" }) == "ramadan"
               && Feste.FestivalFromList(new string[0]) == "" && Feste.FestivalFromList(new[] { "ostern" }) == "", "");
         var bd = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "06.12.2015") };

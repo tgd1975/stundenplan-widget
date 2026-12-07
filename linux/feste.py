@@ -4,7 +4,7 @@ Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewäh
 Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember bis 2. Januar) gelten immer,
 unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text
 (Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar; im Advent ein
-Adventkranz mit ein bis vier brennenden Kerzen, ab dem 24. Dezember der Tannenbaum),
+Adventkranz mit ein bis vier brennenden Kerzen, danach Krippe, Tannenbaum, Engel und Stern),
 Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
 
 Kalender:
@@ -207,7 +207,8 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
             n = max(i for i in range(1, 5) if d >= advent_sunday(d.year, i))
             return ThemeState("weihnachten", f"advent{n}")   # Adventkranz: eine Kerze je Adventsonntag
         if (d.month == 12 and d.day >= 24) or (d.month == 1 and d.day <= 6):
-            return ThemeState("weihnachten", "weihnachten")   # Tannenbaum
+            bild = {(12, 24): "krippe", (12, 26): "engel", (1, 6): "stern"}.get((d.month, d.day), "weihnachten")
+            return ThemeState("weihnachten", bild)   # Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
 
     if fest == "chanukka":
         for y in (d.year, d.year - 1):

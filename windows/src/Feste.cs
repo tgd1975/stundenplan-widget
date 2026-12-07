@@ -76,7 +76,7 @@ namespace StundenplanWidget
 
         public static readonly string[] Ornaments = {
             "winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr",
-            "advent1", "advent2", "advent3", "advent4",
+            "advent1", "advent2", "advent3", "advent4", "krippe", "engel", "stern",
             "chanukka1", "chanukka2", "chanukka3", "chanukka4", "chanukka5", "chanukka6", "chanukka7", "chanukka8" };
 
         // Farben je Design: Hintergrund und Akzent, dunkel und hell (wie PALETTES in feste.py).
@@ -264,7 +264,11 @@ namespace StundenplanWidget
                     return new ThemeState("weihnachten", "advent" + n, 0);   // Adventkranz: eine Kerze je Adventsonntag
                 }
                 if ((d.Month == 12 && d.Day >= 24) || (d.Month == 1 && d.Day <= 6))
-                    return new ThemeState("weihnachten", "weihnachten", 0);   // Tannenbaum
+                {
+                    // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                    string bild = d.Month == 12 && d.Day == 24 ? "krippe" : d.Month == 12 && d.Day == 26 ? "engel" : d.Month == 1 && d.Day == 6 ? "stern" : "weihnachten";
+                    return new ThemeState("weihnachten", bild, 0);
+                }
             }
 
             if (fest == "chanukka")
