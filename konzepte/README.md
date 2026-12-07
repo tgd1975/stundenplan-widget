@@ -8,6 +8,7 @@ Ordner gehört nicht zur Website.
 | --- | --- | --- |
 | [chanukka.md](chanukka.md) | Chanukka: Zeitraum, Lichterzahl, Gruß, Leuchter, Termine | zur Durchsicht |
 | [ramadan-zuckerfest.md](ramadan-zuckerfest.md) | Ramadan und Zuckerfest: Zeitraum, Grüße, Bilder, Termine, Verschiebung | zur Durchsicht |
+| [weihnachten.md](weihnachten.md) | Weihnachten: Advent bis 6. Januar, Grüße, Bild, Rangfolge; Vergleich mit den anderen Festen | zum Vergleich und zur Durchsicht |
 
 Rückmeldungen bitte als [Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose).
 Ergibt die Durchsicht Änderungen, betreffen sie die Referenz `linux/feste.py`, die Ports in
