@@ -410,11 +410,12 @@ def zuckerstange():
     mask = Image.new("L", (S, S), 0)
     md = ImageDraw.Draw(mask)
     w = 76
-    md.line([(150, 170), (150, 470)], fill=255, width=w)
-    md.arc([150, 64, 362, 276], 180, 360, fill=255, width=w)
-    md.line([(362, 170), (362, 236)], fill=255, width=w)
-    for cx, cy in ((150, 470), (362, 236)):                                        # runde Enden
-        md.ellipse([cx - w / 2, cy - w / 2, cx + w / 2, cy + w / 2], fill=255)
+    cx, cy, r = 256, 170, 106                                                       # Haken: Halbkreis über dem Schaft
+    path = [(cx - r, 470 - k * 4) for k in range(0, (470 - cy) // 4 + 1)]             # Schaft links, von unten nach oben
+    path += [(cx - r * math.cos(math.radians(a)), cy - r * math.sin(math.radians(a))) for a in range(0, 181, 2)]   # Bogen
+    path += [(cx + r, cy + k * 4) for k in range(0, 17)]                              # kurzes Endstück nach unten
+    for x, y in path:                                                               # Kreise entlang des Weges: überall gleich dick, runde Enden
+        md.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
     stripes = Image.new("RGBA", (S, S), (244, 244, 248, 255))
     sd = ImageDraw.Draw(stripes)
     for k in range(-10, 14):
