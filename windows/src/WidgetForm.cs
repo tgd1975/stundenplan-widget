@@ -270,7 +270,7 @@ namespace StundenplanWidget
         {
             menu.Items.Clear();
             var kidsMenu = new ToolStripMenuItem("Kind");
-            var allItem = new ToolStripMenuItem(Together ? "Alle (gemeinsam)" : "Alle (wechseln)", null, delegate { SetChild(""); });
+            var allItem = new ToolStripMenuItem(Together ? "Alle zusammen" : "Alle (wechseln)", null, delegate { SetChild(""); });
             allItem.Checked = Def.ChildKey.Length == 0;
             kidsMenu.DropDownItems.Add(allItem);
             kidsMenu.DropDownItems.Add(new ToolStripSeparator());
