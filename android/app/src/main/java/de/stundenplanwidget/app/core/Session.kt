@@ -11,6 +11,7 @@ import java.net.URLDecoder
 import java.net.URLEncoder
 import java.time.LocalDate
 import java.util.Base64
+import javax.net.ssl.HttpsURLConnection
 
 /*
  * Abruf aus WebUntis – Port von linux/untis.py (Session, fetch_account, search_schools).
@@ -95,6 +96,7 @@ object Untis {
             throw UntisException(0, "Ungültige Server-Adresse.")
         }
         try {
+            (c as? HttpsURLConnection)?.sslSocketFactory = Tls12SocketFactory.instance   // SI-5
             c.requestMethod = method
             c.instanceFollowRedirects = false
             c.useCaches = false

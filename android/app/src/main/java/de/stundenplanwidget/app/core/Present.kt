@@ -9,14 +9,17 @@ import java.time.ZoneId
  * Die Android-Seite (WidgetRenderer, WidgetListService) setzt Screen/Row nur noch in RemoteViews um.
  */
 
-/** Feste Akzentfarben (ARGB). Normale Textfarben kommen aus den Ressourcen (Hell/Dunkel, Material You). */
-enum class Accent(val argb: Int) {
-    NONE(0),
-    RED(0xFFE5484D.toInt()),
-    ORANGE(0xFFF08C00.toInt()),
-    PURPLE(0xFF8E4EC6.toInt()),
-    BLUE(0xFF3B82F6.toInt()),
-    GRAY(0xFF8A93A5.toInt()),
+/**
+ * Statusfarbe einer Zeile, benannt nach dem Token in docs/gestaltung/tokens.json. Die Werte stehen je
+ * Design (hell/dunkel) in den Ressourcen (values…/colors.xml, Name = Token); GestaltungTest prüft sie.
+ */
+enum class Accent(val token: String) {
+    NONE(""),
+    RED("cancel"),       // Entfall, unentschuldigt, Fehler
+    ORANGE("change"),    // Änderung, Vertretung, Raum; Hausübung fällig heute/morgen
+    PURPLE("exam"),      // Tests und Schularbeiten
+    BLUE("accent"),      // laufende Stunde, Nachrichten, Mitteilungen
+    GRAY("muted"),       // Klassenbucheintrag
 }
 
 enum class WidgetKind(val key: String, val title: String) {
@@ -67,6 +70,9 @@ enum class EmptyAction { REFRESH, SETUP, CONFIGURE }
 data class Row(
     val type: RowType,
     val title: String,
+    val titleAccent: Accent = Accent.NONE,
+    val icon: String = "",              // ITEM: Symbol der Übersicht (★ ✉ ✗ ⇄ ✎ ☐ ⚑ ☰), in iconAccent
+    val iconAccent: Accent = Accent.NONE,
     val faded: Boolean = false,
     val current: Boolean = false,
     val bar: Accent = Accent.NONE,
@@ -293,7 +299,8 @@ object Present {
                 else -> "" to Accent.NONE
             }
             Row(
-                RowType.LESSON, subject, faded = past || l.cancelled, current = isNow, bar = bar, period = period,
+                RowType.LESSON, subject, titleAccent = if (l.cancelled && !past) Accent.RED else Accent.NONE,
+                faded = past, current = isNow, bar = bar, period = period,
                 start = Rules.hhmm(l.start), end = Rules.hhmm(l.end), strike = l.cancelled,
                 detail = parts.joinToString(" · "),
                 detailAccent = if (l.changed && !l.cancelled && !past) Accent.ORANGE else Accent.NONE,
@@ -348,7 +355,7 @@ object Present {
 
     fun overviewRow(it: OverviewItem, accountId: String = ""): Row {
         val accent = KIND_ACCENT[it.kind] ?: Accent.GRAY
-        return Row(RowType.ITEM, "${ICONS[it.kind] ?: "•"} ${it.title}", bar = accent, left = Rules.cut(it.child, 7),
-            leftAccent = accent, detail = it.detail, accountId = accountId)
+        return Row(RowType.ITEM, it.title, icon = ICONS[it.kind] ?: "•", iconAccent = accent, bar = accent,
+            left = Rules.cut(it.child, 7), leftAccent = accent, detail = it.detail, accountId = accountId)
     }
 }

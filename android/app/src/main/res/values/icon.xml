@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="icon_bg">#1A73E8</color>
+    <!-- tinte aus tokens.json: Grund des App-Symbols -->
+    <color name="icon_bg">#2B45D4</color>
 </resources>
