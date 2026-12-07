@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-11
+Nächste Kennung: TD-12
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -17,6 +17,11 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
+- [ ] TD-11 - **Mac-Zeilen in `docs/entwicklung/sicherheit.md` freigeben** (die Regeln ändert nur
+  der Besitzer): SI-1 „Mac: Anmelde-Schlüsselbund, nicht synchronisiert“, SI-6 „Mac:
+  `~/Library/Application Support/StundenplanWidget`, `0700`/`0600`“ und eine Spalte Mac unter „Stand“ –
+  Wortlaut in `docs/entwicklung/mac.md#sicherheit`. Bis dahin gilt für den Mac die Zeile „neue
+  Plattform“. OK im Mac-Chat geben. *(Mac-Konzept)*
 
 ## Sicherheit
 
