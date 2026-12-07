@@ -26,15 +26,22 @@
             android:textSize="18sp"
             android:textStyle="bold" />
 
+        <!-- Neben dem Schmuckbild wird die Schrift kleiner, statt das Datum abzuschneiden.
+             Dafür braucht die automatische Größe feste Maße und maxLines statt singleLine. -->
         <TextView
             android:id="@+id/date"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="24dp"
             android:layout_weight="1"
-            android:gravity="start"
-            android:paddingStart="8dp"
-            android:paddingEnd="4dp"
-            android:singleLine="true"
+            android:autoSizeMaxTextSize="13sp"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:autoSizeTextType="uniform"
+            android:ellipsize="end"
+            android:gravity="start|center_vertical"
+            android:maxLines="1"
+            android:paddingStart="6dp"
+            android:paddingEnd="2dp"
             android:textColor="@color/muted"
             android:textSize="13sp" />
 
