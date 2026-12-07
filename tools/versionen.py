@@ -374,9 +374,11 @@ def website(eintraege: list[dict], repo_url: str) -> str:
     z = []
     for e in eintraege:
         jahr, monat, tag = e["datum"].split("-")
-        marke = "**Stabil**" if e["stabil"] else "**Beta**, eine Vorabversion zum Ausprobieren"
+        # Die Marke ist eine farbige Pille (docs/gestaltung/stundenplan.css), lesbar auch ohne Farbe.
+        marke = ('<span class="sw-marke">Stabil</span>' if e["stabil"] else
+                 '<span class="sw-marke sw-marke--beta">Beta</span> Vorabversion zum Ausprobieren ·')
         z += [f"## Version {e['version']} {{ #v{e['version'].replace('.', '-')} }}", "",
-              f"{marke} · {tag}.{monat}.{jahr} · [Herunterladen]({repo_url}/releases/tag/v{e['version']})", ""]
+              f"{marke} {tag}.{monat}.{jahr} · [Herunterladen]({repo_url}/releases/tag/v{e['version']})", ""]
         if e["wichtigstes"]:
             z += ["**Das Wichtigste**", "", e["wichtigstes"], ""]
         for s, titel in REITER:

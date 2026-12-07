@@ -315,8 +315,8 @@ class WebsiteTest(unittest.TestCase):
     def test_seite(self):
         text = versionen.website(versionen.verlauf(), "https://example.invalid/r")
         self.assertLess(text.index("## Version 2.0.0 {"), text.index("## Version 2.0.0-beta.1 {"))
-        self.assertIn("**Stabil** · ", text)
-        self.assertIn("**Beta**, eine Vorabversion zum Ausprobieren", text)
+        self.assertIn('<span class="sw-marke">Stabil</span> ', text)
+        self.assertIn('<span class="sw-marke sw-marke--beta">Beta</span> Vorabversion zum Ausprobieren', text)
         self.assertIn("[Herunterladen](https://example.invalid/r/releases/tag/v2.0.0)", text)
         self.assertIn('=== "Android"', text)
         self.assertIn("Keine Änderung. Es bleibt Version 2.0.0-beta.1.", text)
