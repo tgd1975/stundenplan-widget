@@ -117,3 +117,33 @@ sonst erfüllen, bevor etwas gelaufen ist.
 
 Reihenfolge: RB-3 möglichst vor dem Merge von RB-1/RB-2, damit der Installer-Befehl nie ins
 Leere zeigt. RB-3 braucht Administrator-Rechte am Repository und das Wort des Besitzers.
+
+## Beobachteter Fehler: Tags abgelehnt, wenn sich die Workflows nebenher ändern
+
+Beobachtet am 2026-12-07 im Release-Lauf [47856710443](https://github.com/tgd1975/stundenplan-widget/actions/runs/47856710443)
+(Merge von Pull Request 26, gedachtes Release `v2.0.0-beta.11`). Alle Jobs zum Bauen waren grün;
+der Schritt „Tags setzen“ schlug fehl, für jedes der sechs Tags mit:
+
+```text
+! [remote rejected] mac-v2.0.0-beta.2 -> mac-v2.0.0-beta.2 (refusing to allow a GitHub App to
+create or update workflow `.github/workflows/ci.yml` without `workflows` permission)
+```
+
+| Was | Stand |
+|---|---|
+| Belegt | Der Lauf startete um 15:39 UTC für den Commit `be406a9`. Bis zum Schritt „Tags setzen“ (16:01 UTC) kam Pull Request 28 auf `main`, der `.github/workflows/` ändert. Der Lauf davor (`v2.0.0-beta.10`), während dessen sich `main` nicht bewegte, setzte seine Tags ohne Fehler – obwohl sein Commit selbst `ci.yml` änderte. |
+| Vermutet, nicht belegt | GitHub vergleicht die Workflow-Dateien des getaggten Commits mit dem aktuellen Stand des Zielzweigs und wertet ein Tag auf einen älteren Stand als Änderung an einem Workflow, die `GITHUB_TOKEN` nicht darf. |
+| Folge | Kein Release für diesen Stand. „Re-run failed jobs“ hilft nicht, weil der Commit derselbe bleibt; erst der nächste Lauf für den neuesten Stand ging wieder. |
+
+Für dieses Konzept heißt das:
+
+- `release` bewegt sich während eines Release-Laufs nicht, `main` aber schon. Trifft die Vermutung
+  zu und GitHub vergleicht mit dem Standardzweig (`main`), kann derselbe Fehler auch nach der
+  Umstellung auftreten – dann ohne den Ausweg „nächster Lauf“, weil ein Release nur auf Wort des
+  Besitzers entsteht.
+- In RB-6 (Erstes Release) deshalb prüfen: Ändert ein Pull Request auf `main` die Workflows,
+  während der Release-Lauf auf `release` baut, und werden die Tags trotzdem gesetzt?
+- Schlägt das fehl, sind zwei Auswege zu bewerten: die Tags gleich nach `tools/versionen.py plan`
+  setzen, also vor dem Bauen (kurzes Zeitfenster; ein gescheiterter Bau hinterlässt dann Tags ohne
+  Release, was `release.yml` beim erneuten Lauf schon verträgt), oder ein Token mit dem Recht
+  `workflows` als Secret (ein Geheimnis mehr, SI-8).
