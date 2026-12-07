@@ -77,7 +77,7 @@ struct Config: Codable, Equatable {
     var refreshMinutes = 30
     var aliases: [String: String] = [:]     // "zugang:schülerId" → Anzeigename
     var birthdays: [String: String] = [:]   // "zugang:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
-    var theme = ThemeSettings()             // "standard"/"saisonal", Feste, Verschiebung
+    var theme = ThemeSettings()             // "standard"/"saisonal", ein Fest, Verschiebung
     var appearance = "auto"                 // "auto" (wie macOS), "dark", "light"
     var opacity = 92                        // Prozent
     var defaultWidth = Config.standardWidth
@@ -106,7 +106,7 @@ struct Config: Codable, Equatable {
         birthdays = (try? c.decodeIfPresent([String: String].self, forKey: .birthdays)) ?? [:]
         var t = (try? c.decodeIfPresent(ThemeSettings.self, forKey: .theme)) ?? ThemeSettings()
         t.theme = t.theme == "saisonal" ? "saisonal" : "standard"
-        t.festivals = t.festivals.filter { Feste.festivals.contains($0) }
+        if !Feste.festivals.contains(t.festival) { t.festival = "" }
         t.islamicOffset = min(2, max(-2, t.islamicOffset))
         theme = t
         let a = (try? c.decodeIfPresent(String.self, forKey: .appearance)) ?? "auto"

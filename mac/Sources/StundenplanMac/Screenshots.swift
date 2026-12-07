@@ -13,7 +13,7 @@ enum Screenshots {
     static func write(to dir: URL) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let accounts = Demo.accounts(now)
-        let seasonal = Look(theme: ThemeSettings(theme: "saisonal", festivals: Set(Feste.festivals)),
+        let seasonal = Look(theme: ThemeSettings(theme: "saisonal", festival: "weihnachten"),
                             birthdays: ["demo:1235": "7.12.2015"])
         for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
             func shot(_ name: String, _ kind: WidgetKind, _ views: [AccountView], index: Int = 0, section: String = "timetable",

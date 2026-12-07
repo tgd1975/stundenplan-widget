@@ -291,7 +291,7 @@ class T
             c2.Widgets.Add(w2);
             c2.Aliases[b.Id + ":1235"] = "Mimi";
             c2.Birthdays[b.Id + ":1235"] = "06.12.2015";
-            c2.Design = "saisonal"; c2.Festivals.Add("chanukka"); c2.Festivals.Add("ramadan"); c2.IslamicOffset = -1;
+            c2.Design = "saisonal"; c2.Festival = "chanukka"; c2.IslamicOffset = -1;
             c2.Save();
             var c3 = Config.Load();
             Check("v2: zwei Zugänge in Reihenfolge", c3.Accounts.Count == 2 && c3.Accounts[1].User == "eltern" && c3.Accounts[1].Password == "ge=heim;ä", c3.Accounts.Count.ToString());
@@ -299,7 +299,12 @@ class T
             Check("v2: Widget Sammel mit Kind", w3.Kind == "all" && w3.Section == "exams" && w3.ChildKey == b.Id + ":1235" && w3.X == -1200 && w3.Width == Config.MaxWidth,
                   w3.Kind + " " + w3.Section + " " + w3.ChildKey + " " + w3.Width);
             Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mimi" && c3.Birthdays[b.Id + ":1235"] == "06.12.2015", "");
-            Check("v2: Design", c3.Design == "saisonal" && string.Join(",", c3.Festivals.ToArray()) == "chanukka,ramadan" && c3.IslamicOffset == -1, string.Join(",", c3.Festivals.ToArray()));
+            Check("v2: Design", c3.Design == "saisonal" && c3.Festival == "chanukka" && c3.IslamicOffset == -1, c3.Festival);
+            // bis 2.0.0-beta: Liste mehrerer Feste → das erste, Zuckerfest zählt als Ramadan und Zuckerfest
+            string cfgFile = Path.Combine(dir, "config.txt");
+            File.WriteAllText(cfgFile, File.ReadAllText(cfgFile).Replace("festival=chanukka", "festivals=zuckerfest,weihnachten"), new UTF8Encoding(false));
+            var c4 = Config.Load();
+            Check("v2: alte Festliste übernommen", c4.Festival == "ramadan", c4.Festival);
 
             // Zwischenspeicher je Zugang
             var data = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today);
@@ -394,7 +399,9 @@ class T
 
     static void Festivals()
     {
-        var all = new ThemeSettings("saisonal", Feste.Festivals);
+        var xmas = new ThemeSettings("saisonal", "weihnachten");
+        var hanu = new ThemeSettings("saisonal", "chanukka");
+        var ram = new ThemeSettings("saisonal", "ramadan");
         string[] want = { "2023-12-08", "2024-12-26", "2025-12-15", "2026-12-05", "2027-12-25", "2028-12-13", "2029-12-02", "2030-12-21" };
         for (int y = 2023; y <= 2030; y++)
             Check("Chanukka " + y, Iso(Feste.HanukkahFirstDay(y)) == want[y - 2023], Iso(Feste.HanukkahFirstDay(y)));
@@ -427,29 +434,35 @@ class T
         Check("Advent 2026", Feste.AdventSunday(2026, 1) == new DateTime(2026, 11, 29) && Feste.AdventSunday(2026, 4) == new DateTime(2026, 12, 20), Iso(Feste.AdventSunday(2026, 1)));
         Check("Advent 2023 (24.12. ist Sonntag)", Feste.AdventSunday(2023, 4) == new DateTime(2023, 12, 24) && Feste.AdventSunday(2023, 1) == new DateTime(2023, 12, 3), Iso(Feste.AdventSunday(2023, 4)));
 
-        // Rangfolge
+        // ein Fest: Geburtstag > gewähltes Fest > Jahreszeit
         Check("Standard", At("2026-12-24 10:00", new ThemeSettings(), null).Key == "standard", "");
-        var t = At("2026-12-06 10:00", all, null);
+        Check("kein Fest gewählt", At("2026-12-24 10:00", new ThemeSettings("saisonal"), null).Key == "winter", At("2026-12-24 10:00", new ThemeSettings("saisonal"), null).Key);
+        var t = At("2026-12-06 10:00", hanu, null);
         Check("Chanukka 2. Licht", t.Key == "chanukka" && t.Candles == 2 && t.Ornament == "chanukka2" && t.Greeting == "Chag Chanukka sameach – 2. Licht", t.Key + " " + t.Candles);
-        Check("Chanukka erst ab dem Abend", At("2026-12-04 15:00", all, null).Key == "weihnachten", At("2026-12-04 15:00", all, null).Key);
-        Check("Chanukka 1. Licht ab 16 Uhr", At("2026-12-04 17:00", all, null).Candles == 1, At("2026-12-04 17:00", all, null).Candles.ToString());
-        Check("Chanukka höchstens 8 Lichter", At("2026-12-12 18:00", all, null).Candles == 8 && At("2026-12-13 10:00", all, null).Key != "chanukka", At("2026-12-12 18:00", all, null).Candles.ToString());
-        Check("Weihnachtstage vor Chanukka", At("2027-12-25 10:00", all, null).Key == "weihnachten", At("2027-12-25 10:00", all, null).Key);
-        Check("Chanukka nach Weihnachten", At("2027-12-29 10:00", all, null).Key == "chanukka", At("2027-12-29 10:00", all, null).Key);
-        Check("Zuckerfest", At("2027-03-10 10:00", all, null).Key == "zuckerfest", At("2027-03-10 10:00", all, null).Key);
-        Check("Ramadan", At("2027-02-20 10:00", all, null).Key == "ramadan", At("2027-02-20 10:00", all, null).Key);
-        Check("ohne Ramadan: Winter", At("2027-02-20 10:00", new ThemeSettings("saisonal", "weihnachten"), null).Key == "winter", "");
-        Check("Herbst und Sommer", At("2027-10-01 10:00", all, null).Key == "herbst" && At("2027-07-01 10:00", all, null).Key == "sommer", "");
-        Check("Frühling", At("2027-04-15 10:00", all, null).Key == "fruehling" && At("2027-04-15 10:00", all, null).Ornament == "fruehling", "");
-        Check("2. Advent", At("2026-12-08 10:00", new ThemeSettings("saisonal", "weihnachten"), null).Greeting == "2. Advent", At("2026-12-08 10:00", new ThemeSettings("saisonal", "weihnachten"), null).Greeting);
-        Check("Schöne Feiertage", At("2026-12-28 10:00", new ThemeSettings("saisonal", "weihnachten"), null).Greeting == "Schöne Feiertage", "");
-        Check("Frohes neues Jahr / 6.1.", At("2027-01-02 10:00", all, null).Greeting == "Frohes neues Jahr!" && At("2027-01-06 10:00", all, null).Key == "weihnachten"
-              && At("2027-01-06 10:00", all, null).Greeting == "" && At("2027-01-07 10:00", all, null).Key == "winter", "");
+        Check("Chanukka erst ab dem Abend", At("2026-12-04 15:00", hanu, null).Key == "winter", At("2026-12-04 15:00", hanu, null).Key);
+        Check("Chanukka 1. Licht ab 16 Uhr", At("2026-12-04 17:00", hanu, null).Candles == 1, At("2026-12-04 17:00", hanu, null).Candles.ToString());
+        Check("Chanukka höchstens 8 Lichter", At("2026-12-12 18:00", hanu, null).Candles == 8 && At("2026-12-13 10:00", hanu, null).Key != "chanukka", At("2026-12-12 18:00", hanu, null).Candles.ToString());
+        Check("Chanukka ohne Weihnachten", At("2026-12-24 10:00", hanu, null).Key == "winter" && At("2027-12-25 10:00", hanu, null).Key == "chanukka", At("2027-12-25 10:00", hanu, null).Key);
+        Check("Weihnachten ohne Chanukka", At("2026-12-06 10:00", xmas, null).Greeting == "2. Advent" && At("2027-12-29 10:00", xmas, null).Greeting == "Schöne Feiertage", At("2026-12-06 10:00", xmas, null).Greeting);
+        Check("Zuckerfest", At("2027-03-10 10:00", ram, null).Key == "zuckerfest", At("2027-03-10 10:00", ram, null).Key);
+        Check("Ramadan", At("2027-02-20 10:00", ram, null).Key == "ramadan" && At("2031-01-01 10:00", ram, null).Key == "ramadan", At("2027-02-20 10:00", ram, null).Key);
+        Check("Ramadan ohne Weihnachten", At("2030-12-24 10:00", ram, null).Key == "winter", At("2030-12-24 10:00", ram, null).Key);
+        Check("ohne Ramadan: Winter", At("2027-02-20 10:00", xmas, null).Key == "winter", "");
+        Check("Herbst und Sommer", At("2027-10-01 10:00", xmas, null).Key == "herbst" && At("2027-07-01 10:00", xmas, null).Key == "sommer", "");
+        Check("Frühling", At("2027-04-15 10:00", xmas, null).Key == "fruehling" && At("2027-04-15 10:00", xmas, null).Ornament == "fruehling", "");
+        Check("2. Advent", At("2026-12-08 10:00", xmas, null).Greeting == "2. Advent", At("2026-12-08 10:00", xmas, null).Greeting);
+        Check("1. Advent im November", At("2026-11-29 10:00", xmas, null).Greeting == "1. Advent" && At("2026-11-30 10:00", xmas, null).Greeting == "1. Advent"
+              && At("2026-11-28 10:00", xmas, null).Key == "herbst", At("2026-11-29 10:00", xmas, null).Greeting);
+        Check("Schöne Feiertage", At("2026-12-28 10:00", xmas, null).Greeting == "Schöne Feiertage", "");
+        Check("Frohes neues Jahr / 6.1.", At("2027-01-02 10:00", xmas, null).Greeting == "Frohes neues Jahr!" && At("2031-01-01 10:00", xmas, null).Greeting == "Frohes neues Jahr!"
+              && At("2027-01-06 10:00", xmas, null).Key == "weihnachten" && At("2027-01-06 10:00", xmas, null).Greeting == "" && At("2027-01-07 10:00", xmas, null).Key == "winter", "");
+        Check("alte Festliste", Feste.FestivalFromList(new[] { "chanukka", "weihnachten" }) == "chanukka" && Feste.FestivalFromList(new[] { "zuckerfest" }) == "ramadan"
+              && Feste.FestivalFromList(new string[0]) == "" && Feste.FestivalFromList(new[] { "ostern" }) == "", "");
         var bd = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "06.12.2015") };
-        var b = At("2026-12-06 10:00", all, bd);
+        var b = At("2026-12-06 10:00", hanu, bd);
         Check("Geburtstag vor allem anderen", b.Key == "geburtstag" && b.Greeting == "Alles Gute zum 11. Geburtstag, Mia!" && b.Ornament == "geburtstag", b.Key + " " + b.Greeting);
         var two = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Max Muster", "6.12."), new KeyValuePair<string, string>("Mia Muster", "06.12.2015") };
-        Check("zwei Geburtstagskinder", At("2026-12-06 10:00", all, two).Greeting == "Alles Gute zum Geburtstag, Max und Mia!", At("2026-12-06 10:00", all, two).Greeting);
+        Check("zwei Geburtstagskinder", At("2026-12-06 10:00", hanu, two).Greeting == "Alles Gute zum Geburtstag, Max und Mia!", At("2026-12-06 10:00", hanu, two).Greeting);
         Check("Geburtstag auch im Standard nicht", At("2026-12-06 10:00", new ThemeSettings(), bd).Key == "standard", "");
 
         int d, m, yy;
