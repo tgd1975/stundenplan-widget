@@ -1,8 +1,8 @@
 # Linux (Conky)
 
 Nach dieser Seite zeichnet [Conky](https://github.com/brndnmtthws/conky) die Widgets auf den
-Hintergrund deines Desktops. Du brauchst Debian, Ubuntu, Fedora oder Arch und deinen
-[WebUntis-Zugang](zugaenge.md).
+Hintergrund deines Desktops. Du brauchst Debian, Ubuntu, Fedora oder Arch mit Python 3.10 oder
+neuer und deinen [WebUntis-Zugang](zugaenge.md).
 
 <!-- geprueft: linux -->
 

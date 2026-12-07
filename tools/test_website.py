@@ -266,6 +266,12 @@ class GeprueftTest(unittest.TestCase):
             text = (DOCS / "anleitung" / f"{plattform}.md").read_text(encoding="utf-8")
             self.assertEqual(text.count(f"<!-- geprueft: {plattform} -->"), 1, plattform)
 
+    def test_einstieg_nennt_die_mindestversion(self):
+        for plattform, e in self.daten.items():
+            text = (DOCS / "anleitung" / f"{plattform}.md").read_text(encoding="utf-8")
+            einstieg = " ".join(text.split("\n## ")[0].split())
+            self.assertIn(e["ab"], einstieg, plattform)
+
     def test_geraete_vollstaendig(self):
         for plattform, e in self.daten.items():
             for g in e["geraete"]:

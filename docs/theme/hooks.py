@@ -109,7 +109,7 @@ def artefakt_version(plattform: str) -> str:
 def geprueft_zeile(daten: dict, schluessel: str, version: Version, aktuell: str = "") -> str:
     e = daten[schluessel]
     geraet = "Auf einem Gerät geprüft." if geraete(e, version.x, True) else "Noch nicht auf einem Gerät geprüft."
-    zeile = (f"Unterstützt ab {e['ab']}. Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
+    zeile = (f"Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
              f"[Geprüfte Geräte](geprueft.md#{schluessel})")
     if aktuell:
         zeile += f"\n\nAktuell ist Version {aktuell}. [Was ist neu](neu.md)"
