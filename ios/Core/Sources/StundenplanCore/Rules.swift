@@ -1,0 +1,265 @@
+import Foundation
+
+/** Regeln für Stundenplan und Listen (wie linux/untis.py bzw. Rules.kt, siehe docs/DESIGN.md). */
+enum Rules {
+    static let dayNames = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
+    static let dayShort = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+
+    /** Bereiche eines Kindes (Schlüssel in ChildData.errors). */
+    static let sections = ["timetable", "homework", "exams", "classreg"]
+    static let sectionTitles = [
+        "timetable": "Stundenplan", "homework": "Hausübungen", "exams": "Tests",
+        "classreg": "Klassenbuch", "messages": "Mitteilungen",
+    ]
+
+    // Zeiträume (Tage relativ zu heute)
+    static let timetableDays = 13
+    static let homeworkFrom = -7
+    static let homeworkTo = 28
+    static let examsTo = 42
+    static let classregFrom = -60
+
+    static func minutes(_ hmm: Int) -> Int { hmm / 100 * 60 + hmm % 100 }
+    static func pad2(_ i: Int) -> String { (0...9).contains(i) ? "0\(i)" : String(i) }
+    static func hhmm(_ hmm: Int) -> String { pad2(hmm / 100) + ":" + pad2(hmm % 100) }
+
+    /** WebUntis zählt die Wochentage 1 = Sonntag … 7 = Samstag. */
+    static func untisWeekday(_ d: Day) -> Int { d.weekday % 7 + 1 }
+
+    /** "So, 06.12." */
+    static func shortDate(_ d: Day) -> String { "\(dayShort[d.weekday - 1]), \(pad2(d.day)).\(pad2(d.month))." }
+
+    /** 'heute', 'morgen', 'gestern' oder 'Mo 07.12.'. */
+    static func dayLabel(_ d: Int, _ today: Day) -> String {
+        if d == 0 { return "" }
+        let day = Day(untis: d)
+        switch today.days(to: day) {
+        case 0: return "heute"
+        case 1: return "morgen"
+        case -1: return "gestern"
+        default: return "\(dayShort[day.weekday - 1]) \(pad2(day.day)).\(pad2(day.month))."
+        }
+    }
+
+    /** Auf n Zeichen kürzen (mit …), Zeilenumbrüche werden zu Leerzeichen. */
+    static func cut(_ s: String?, _ n: Int) -> String {
+        let t = (s ?? "").replacingOccurrences(of: "\n", with: " ")
+        if t.count <= n { return t }
+        let head = String(t.prefix(max(1, n - 1)))
+        return head.replacingOccurrences(of: "\\s+$", with: "", options: .regularExpression) + "…"
+    }
+
+    // ------------------------------------------------------------------ Stundenplan
+
+    /** Stundennummern über das Zeitraster der Schule zuordnen. */
+    static func applyTimegrid(_ lessons: [Lesson], _ grid: [TimeUnit]) -> [Lesson] {
+        if grid.isEmpty { return lessons }
+        return lessons.map { l in
+            let day = untisWeekday(Day(untis: l.date))
+            let units = grid.filter { $0.day == day }
+            let f = units.first(where: { $0.start <= l.start && l.start < $0.end })?.name ?? ""
+            let t = units.last(where: { $0.start < l.end && l.end <= $0.end })?.name ?? ""
+            var x = l
+            x.periodFrom = f.ifEmpty(t)
+            x.periodTo = t.ifEmpty(f)
+            return x
+        }
+    }
+
+    private struct SeenKey: Hashable {
+        let date: Int, start: Int, end: Int
+        let key: MergeKey
+    }
+
+    /** Doppelstunden zusammenfassen – auch über eine kurze Pause (≤ 25 min). */
+    static func merge(_ lessons: [Lesson]) -> [Lesson] {
+        var out: [Lesson] = []
+        var seen = Set<SeenKey>()
+        let sorted = lessons.stableSorted { a, b in
+            if a.date != b.date { return a.date < b.date }
+            if a.start != b.start { return a.start < b.start }
+            return a.subject < b.subject
+        }
+        for l in sorted {
+            if !seen.insert(SeenKey(date: l.date, start: l.start, end: l.end, key: l.mergeKey)).inserted { continue }
+            let idx = out.firstIndex { r in
+                let gap = minutes(l.start) - minutes(r.end)
+                return r.date == l.date && (0...25).contains(gap) && r.mergeKey == l.mergeKey
+            }
+            if let i = idx {
+                out[i].end = l.end
+                out[i].periodTo = l.periodTo.ifEmpty(out[i].periodTo)
+            } else {
+                out.append(l)
+            }
+        }
+        return out
+    }
+
+    /** Heute, solange die letzte nicht entfallene Stunde läuft – sonst der nächste Schultag. */
+    static func pickDay(_ lessons: [Lesson], _ now: DateTime) -> DayView? {
+        let today = now.day.untis
+        let nowMin = now.minuteOfDay
+        let byDate = Dictionary(grouping: lessons.filter { $0.date >= today }, by: { $0.date })
+        for date in byDate.keys.sorted() {
+            let day = byDate[date]!
+            if date == today {
+                let end = day.filter { !$0.cancelled }.map { minutes($0.end) }.max() ?? day.map { minutes($0.end) }.max() ?? 0
+                if nowMin >= end { continue }
+            }
+            let d = Day(untis: date)
+            let diff = now.day.days(to: d)
+            let title: String
+            switch diff {
+            case 0: title = "Heute"
+            case 1: title = "Morgen"
+            default: title = dayNames[d.weekday - 1]
+            }
+            let text = diff > 6 ? "\(pad2(d.day)).\(pad2(d.month)).\(d.year)" : shortDate(d)
+            return DayView(date: d, isToday: diff == 0, title: title, dateText: text, lessons: merge(day))
+        }
+        return nil
+    }
+
+    static func lessonTag(_ l: Lesson) -> String {
+        if l.cancelled { return "Entfall" }
+        if l.exam { return "Prüfung" }
+        if l.teacherChanged { return "Vertretung" }
+        if l.roomChanged { return "Raumänderung" }
+        if l.irregular { return "Änderung" }
+        return ""
+    }
+
+    /** Nächster Zeitpunkt, an dem sich die Anzeige ändert (Stundenbeginn/-ende, Tageswechsel). */
+    static func nextChange(_ lessons: [Lesson], _ now: DateTime) -> DateTime {
+        let today = now.day
+        let t = today.untis
+        var next = today.plus(1).startOfDay
+        for l in lessons where l.date == t {
+            for hmm in [l.start, l.end] {
+                let h = hmm / 100, m = hmm % 100
+                if !(0...23).contains(h) || !(0...59).contains(m) { continue }
+                let at = today.at(h, m)
+                if at > now && at < next { next = at }
+            }
+        }
+        return next
+    }
+
+    /** Klasse des Kindes = häufigste Klassenangabe im Stundenplan (bei Gleichstand die zuerst gesehene). */
+    static func mostCommonClass(_ lessons: [Lesson]) -> (Int, String) {
+        var order: [String] = []
+        var counts: [String: (Int, String, Int)] = [:]
+        for l in lessons where l.classId != 0 {
+            let k = "\(l.classId)|\(l.className)"
+            if let c = counts[k] { counts[k] = (c.0, c.1, c.2 + 1) } else { counts[k] = (l.classId, l.className, 1); order.append(k) }
+        }
+        var best: (Int, String, Int)?
+        for k in order { if let c = counts[k], best == nil || c.2 > best!.2 { best = c } }
+        return best.map { ($0.0, $0.1) } ?? (0, "")
+    }
+
+    // ------------------------------------------------------------------ Listen für die Widgets
+
+    /** Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage. */
+    static func homeworkView(_ hw: [Homework], _ today: Day) -> [Homework] {
+        let t = today.untis
+        let order: (Homework, Homework) -> Bool = { a, b in a.dueDate != b.dueDate ? a.dueDate < b.dueDate : a.subject < b.subject }
+        return hw.filter { !$0.completed && $0.dueDate >= t }.stableSorted(by: order) +
+            hw.filter { $0.completed && $0.dueDate >= t }.stableSorted(by: order)
+    }
+
+    static func examsView(_ exams: [Exam], _ today: Day) -> [Exam] {
+        let t = today.untis
+        return exams.filter { $0.date >= t }.stableSorted { lexLess([$0.date, $0.start], [$1.date, $1.start]) }
+    }
+
+    static func classregView(_ items: [ClassregItem], _ today: Day, days: Int = 30) -> [ClassregItem] {
+        let t = today.minus(days).untis
+        return items.filter { $0.date >= t }.stableSorted { lexLess([-$0.date, -$0.start], [-$1.date, -$1.start]) }
+    }
+
+    /**
+     * Das Wichtigste aller angegebenen Kinder in einer Liste:
+     * Nachrichten des Tages und ungelesene Mitteilungen, Stundenplanänderungen heute (noch nicht
+     * vorbei) bis +3 Tage, Tests bis +14 Tage, offene Hausübungen bis +3 Tage, Klassenbuch der
+     * letzten 7 Tage. Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit), Vergangenes danach.
+     */
+    static func overview(_ data: [ChildData], _ messages: [Message], _ now: DateTime, limit: Int = 12) -> [OverviewItem] {
+        let today = now.day
+        let t = today.untis
+        let nowMin = now.minuteOfDay
+        let multi = data.count > 1
+        var out: [OverviewItem] = []
+        for m in messages {
+            if m.kind == "news" && (m.date == 0 || m.date == t) {
+                out.append(OverviewItem(date: t, time: 0, prio: 0, kind: "news", title: m.subject, detail: cut(m.preview, 120)))
+            } else if m.kind == "message" && m.unread {
+                out.append(OverviewItem(date: t, time: 0, prio: 1, kind: "message", title: m.subject,
+                                        detail: m.sender.isEmpty ? "" : "von \(m.sender)"))
+            }
+        }
+        for cd in data {
+            let who = multi ? firstName(cd.child.name) : ""
+            let horizon = today.plus(3).untis
+            for l in merge(cd.lessons) {
+                if l.date < t || l.date > horizon || !(l.cancelled || l.changed) { continue }
+                if l.date == t && minutes(l.end) <= nowMin { continue }
+                let per: String
+                if !l.periodFrom.isEmpty {
+                    per = (l.periodFrom == l.periodTo || l.periodTo.isEmpty) ? "\(l.periodFrom). Std" : "\(l.periodFrom).–\(l.periodTo). Std"
+                } else {
+                    per = hhmm(l.start)
+                }
+                var detail = lessonTag(l)
+                if l.teacherChanged && !l.teacherOrg.isEmpty {
+                    detail += " (\(l.teacherLong.ifEmpty(l.teacher)) statt \(l.teacherOrg))"
+                } else if l.roomChanged && !l.room.isEmpty {
+                    detail += " (Raum \(l.room)" + ((!l.roomOrg.isEmpty && l.roomOrg != l.room) ? " statt \(l.roomOrg))" : ")")
+                }
+                out.append(OverviewItem(date: l.date, time: l.start, prio: l.cancelled ? 2 : 3, kind: l.cancelled ? "cancel" : "change",
+                                        title: "\(dayLabel(l.date, today)) \(per) \(l.subjectLong.ifEmpty(l.subject))",
+                                        detail: detail, child: who))
+            }
+            let examHorizon = today.plus(14).untis
+            for e in examsView(cd.exams, today) {
+                if e.date > examHorizon { break }
+                out.append(OverviewItem(date: e.date, time: e.start, prio: 2, kind: "exam",
+                                        title: "\(e.kind.ifEmpty("Test")) \(e.subject)".trimmed,
+                                        detail: dayLabel(e.date, today) + (e.start != 0 ? ", \(hhmm(e.start))" : "") +
+                                            (e.text.isEmpty ? "" : " · \(e.text)"),
+                                        child: who))
+            }
+            let hwHorizon = today.plus(3).untis
+            for h in cd.homework {
+                if h.completed || h.dueDate < t || h.dueDate > hwHorizon { continue }
+                out.append(OverviewItem(date: h.dueDate, time: 0, prio: 3, kind: "homework", title: "HÜ \(h.subject)".trimmed,
+                                        detail: "bis \(dayLabel(h.dueDate, today)): \(h.text)", child: who))
+            }
+            let since = today.minus(7).untis
+            for c in cd.classreg where c.date >= since {
+                let title: String
+                switch c.kind {
+                case "absence": title = "Abwesend"
+                case "late": title = "Verspätet"
+                default: title = "Klassenbuch"
+                }
+                var detail = "\(dayLabel(c.date, today)): \(c.title)" + (c.subject.isEmpty ? "" : " (\(c.subject))")
+                if c.kind != "entry" && !c.status.isEmpty { detail += " – \(c.status)" }
+                out.append(OverviewItem(date: c.date, time: c.start, prio: 4, kind: c.kind == "entry" ? "entry" : "absence",
+                                        title: title, detail: detail, child: who))
+            }
+        }
+        // Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbuch) danach, neueste zuerst
+        let sorted = out.stableSorted { a, b in
+            func key(_ x: OverviewItem) -> [Int] { [x.date >= t ? 0 : 1, x.date >= t ? x.date : -x.date, x.prio, x.time] }
+            return lexLess(key(a), key(b))
+        }
+        return Array(sorted.prefix(limit))
+    }
+
+    /** Erstes Wort eines Namens ("Mia Muster" → "Mia"). */
+    static func firstName(_ name: String) -> String {
+        name.trimmed.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
+    }
+}

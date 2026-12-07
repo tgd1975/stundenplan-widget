@@ -1,0 +1,69 @@
+# Xcode-Projekt für die iPhone-App mit Widgets. Erzeugen (auf einem Mac): brew install xcodegen && xcodegen generate
+# Die .xcodeproj wird nicht eingecheckt; die CI erzeugt sie bei jedem Lauf.
+name: Stundenplan
+options:
+  bundleIdPrefix: de.stundenplanwidget
+  deploymentTarget:
+    iOS: "17.0"
+  createIntermediateGroups: true
+  developmentLanguage: de
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "2.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    CODE_SIGN_STYLE: Automatic
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+targets:
+  Stundenplan:
+    type: application
+    platform: iOS
+    sources:
+      - path: App
+      - path: Shared
+      - path: Core/Sources/StundenplanCore
+        group: Core
+      - path: ../assets/decor
+        group: Decor
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.stundenplanwidget.app
+        PRODUCT_NAME: Stundenplan
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: App/Stundenplan.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: StundenplanWidgets
+        embed: true
+  StundenplanWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: Widgets
+      - path: Shared
+      - path: Core/Sources/StundenplanCore
+        group: Core
+      - path: ../assets/decor
+        group: Decor
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: de.stundenplanwidget.app.widgets
+        PRODUCT_NAME: StundenplanWidgets
+        INFOPLIST_FILE: Widgets/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Widgets/Widgets.entitlements
+        SKIP_INSTALL: YES
+schemes:
+  Stundenplan:
+    build:
+      targets:
+        Stundenplan: all
+        StundenplanWidgets: all
+    run:
+      config: Debug
+    archive:
+      config: Release

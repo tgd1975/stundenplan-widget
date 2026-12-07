@@ -54,7 +54,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: dist
-          pattern: "{android,windows,linux}"
+          pattern: "{android,windows,linux,ios}"
           merge-multiple: true
       - name: Prüfsummen
         working-directory: dist
