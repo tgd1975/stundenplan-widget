@@ -68,15 +68,28 @@ Das Fenster **Stundenplan-Widget** (App-Menü, oder `python3 ~/.local/share/stun
 | Zugänge | hinzufügen (Schulsuche, Anmeldung wird geprüft), ändern, entfernen |
 | Kinder | Anzeigename im Widget, Geburtstag |
 | Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Ordner der Dateien |
-| Widgets | anlegen, Inhalt, Kind, Ecke, heller oder dunkler Hintergrund, entfernen |
+| Widgets | Anordnung; je Widget Inhalt, Kind, Ecke oder Platz, Höhe, heller oder dunkler Hintergrund, entfernen |
 
-Jede Änderung gilt sofort: Die Einstellungen werden gespeichert, und laufende Widgets laden neu
-(Conky bekommt `SIGUSR1`). Das gilt auch für `setup` im Terminal. Der Knopf oben links lädt die
+Jede Änderung gilt sofort: Die Einstellungen werden gespeichert, und laufende Widgets starten neu.
+(Kein `SIGUSR1`: Damit lädt Conky zwar neu, zeigt aber bis zur nächsten Abfrage, bis zu einer
+Minute, ein leeres Fenster.) Das gilt auch für `setup` im Terminal. Der Knopf oben links lädt die
 Daten sofort neu.
 
-**Mehrere Widgets:** Jedes ist ein eigenes Conky-Fenster. Widgets auf derselben Seite (rechts,
-links, Mitte) stehen nebeneinander statt übereinander – ihre Höhe hängt vom Inhalt ab, darum
-bekommt jedes eine eigene Spalte. Ein neues Widget nimmt den ersten freien Platz.
+**Mehrere Widgets:** Jedes ist ein eigenes Conky-Fenster, zwischen zwei Widgets bleiben 24 px.
+
+| Anordnung | Wirkung |
+|---|---|
+| frei | jedes Widget in seiner Ecke; Widgets einer Seite stehen nebeneinander, ein neues nimmt den ersten freien Platz |
+| Zeile | alle nebeneinander oben, rechts, links oder mittig; zu breit: weiter in einer zweiten Zeile |
+| Spalte | alle untereinander, rechts, links oder mittig; zu hoch: weiter in einer zweiten Spalte |
+| Block | Raster mit wählbarer Spaltenzahl, zeilenweise gefüllt |
+
+Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (im Fenster mit ↑ ↓ änderbar).
+
+**Höhe:** je Widget fest (in px; was nicht hineinpasst, wird gekürzt: „… und 3 weitere“) oder so
+hoch wie der Inhalt. Für Spalte und Block berechnet das Skript die Höhe aus dem Inhalt, bei
+wechselnden Kindern die größte. Es vergleicht sie mit dem echten Fenster (`xwininfo`) und rückt die
+Widgets nach, wenn sich der Inhalt ändert. Den Bildschirm liest es mit `xrandr`.
 
 ## Bedienung
 
@@ -89,6 +102,8 @@ bekommt jedes eine eigene Spalte. Ein neues Widget nimmt den ersten freien Platz
 | `python3 $P add-widget uebersicht` | Widget anlegen (erster freier Platz), in den Autostart eintragen und starten |
 | `python3 $P add-widget hausuebungen -k mia --position top_left --theme hell` | Widget für ein bestimmtes Kind |
 | `python3 $P list-widgets` / `remove-widget NAME` | angelegte Widgets verwalten |
+| `python3 $P anordnen block --seite rechts --spalten 2` | alle Widgets anordnen: `frei`, `zeile`, `spalte`, `block`; Seite `rechts`, `links`, `mitte` |
+| `python3 $P add-widget tests --height 300` | Widget mit fester Höhe |
 | `python3 $P show -w tests -k alle` | Inhalt im Terminal (alle Kinder nacheinander) |
 | `python3 $P refresh` | sofort neu laden (auch nach „Passwort falsch“) |
 | `python3 $P diagnose` | anonymisierte Serverantworten speichern (siehe unten) |

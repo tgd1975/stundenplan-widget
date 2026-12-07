@@ -102,6 +102,7 @@ class Widget:
     theme: str = "dunkel"                # "dunkel" oder "hell" (Conky-Hintergrund)
     font: str = "DejaVu Sans"
     rotate: int = 20
+    height: int = 0                      # Fensterhöhe in px; 0: so hoch wie der Inhalt
 
     @property
     def file(self) -> Path: return widgets_dir() / f"{self.name}.conkyrc"
@@ -119,6 +120,9 @@ class Config:
     islamicOffset: int = 0                                     # Ramadan/Zuckerfest verschieben (−2 … +2 Tage)
     birthdays: dict = dataclasses.field(default_factory=dict)  # "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
     widgets: Optional[List[Widget]] = None                     # None: Widget-Dateien noch nicht übernommen
+    layout: str = "frei"                                       # frei, zeile, spalte, block (siehe LAYOUTS)
+    layoutSide: str = "rechts"                                 # rechts, links, mitte
+    layoutColumns: int = 2                                     # Spalten bei „block“
 
     def theme_settings(self) -> feste.ThemeSettings:
         return feste.ThemeSettings(self.theme, self.festival if self.festival in feste.FESTIVALS else "", self.islamicOffset)
@@ -180,6 +184,7 @@ def load_config() -> Config:
 def save_config(cfg: Config, reload=True):
     write_private(CONFIG_FILE, json.dumps(dataclasses.asdict(cfg), indent=2, ensure_ascii=False))
     if reload:
+        apply_layout(cfg)
         reload_widgets()   # laufende Widgets zeigen Änderungen (Namen, Design …) sofort
 
 
@@ -381,8 +386,13 @@ def select_kids(kids: List[Kid], spec: str) -> List[Kid]:
 class Out:
     """Baut Conky-Text; esc() schützt '$' in Daten."""
 
-    def __init__(self, font: str, width: int, theme: Optional[feste.ThemeState] = None, dark: bool = True):
+    def __init__(self, font: str, width: int, theme: Optional[feste.ThemeState] = None, dark: bool = True,
+                 max_height: int = 0):
         self.font, self.width, self.lines = font, width, []
+        self.groups: List[Optional[int]] = []   # je Zeile: Nummer des Eintrags (kürzbar) oder None (bleibt)
+        self.group: Optional[int] = None
+        self.entries = 0
+        self.max_height = max_height            # Höhe des Inhalts in px; 0: beliebig
         self.chars = max(14, (width - 110) // 7)
         self.theme = theme or feste.ThemeState("standard")
         self.dark = dark
@@ -394,7 +404,17 @@ class Out:
 
     def b(self, size): return f"${{font {self.font}:bold:size={size}}}"
     def r(self, size): return f"${{font {self.font}:size={size}}}"
-    def add(self, s): self.lines.append(s)
+    def add(self, s):
+        self.lines.append(s)
+        self.groups.append(self.group)
+
+    def entry(self):
+        """Nächste Zeilen gehören zu einem neuen Eintrag – bei fester Höhe fallen ganze Einträge weg."""
+        self.entries += 1
+        self.group = self.entries
+
+    def end_entries(self):
+        self.group = None
 
     def header(self, title: str, right: str, sub: str = ""):
         img = decor_path(self.theme.ornament)
@@ -419,6 +439,7 @@ class Out:
     def item(self, marker_col: str, left: str, title: str, right: str, detail: str, title_col="${color}",
              right_col="${color1}", detail_col="${color1}", left_col="${color1}", faded=False):
         """Zwei Zeilen: [Markierung] links | Titel …… rechts / Detail."""
+        self.entry()
         cut = u._cut
         if faded:
             title_col = left_col = right_col = detail_col = "${color6}" if title_col != "${color2}" else title_col
@@ -430,9 +451,49 @@ class Out:
             self.add(f"${{goto 0}}{marker}${{goto 74}}{self.r(9)}{detail_col}{self.esc(cut(detail, self.chars + 8))}${{font}}${{color}}${{voffset 2}}")
         else:
             self.add("${voffset -6}")
+        self.end_entries()
+
+    def fit(self):
+        """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „… und N weitere“."""
+        if not self.max_height or text_height(self.lines) <= self.max_height:
+            return
+        more = f"{self.r(9)}${{color1}}… und {{n}} weitere${{font}}${{color}}"
+        dropped = set()
+        while any(g is not None and g not in dropped for g in self.groups):
+            dropped.add(max(g for g in self.groups if g is not None and g not in dropped))
+            keep = [ln for ln, g in zip(self.lines, self.groups) if g not in dropped]
+            if text_height(keep) + line_height(more) <= self.max_height:
+                break
+        last = max((i for i, g in enumerate(self.groups) if g is not None and g not in dropped), default=None)
+        if last is None:   # kein Eintrag passt: Hinweis nach der letzten festen Zeile vor den Einträgen
+            last = next((i - 1 for i, g in enumerate(self.groups) if g is not None), len(self.lines) - 1)
+        lines, groups = [], []
+        for i, (ln, g) in enumerate(zip(self.lines, self.groups)):
+            if g not in dropped:
+                lines.append(ln)
+                groups.append(g)
+            if i == last:
+                lines.append(more.replace("{n}", str(len(dropped))))
+                groups.append(None)
+        self.lines, self.groups = lines, groups
 
     def text(self):
+        self.fit()
         return "\n".join(self.lines)
+
+
+# Zeilenhöhe in Conky: größte Schrift der Zeile (am Anfang gilt die Standardschrift, size=10) plus voffset.
+# Geeicht an laufenden Widgets: Fensterhöhe = Summe der Zeilen + WINDOW_EXTRA_H (Rand 2 × 14 und Rahmen).
+def line_height(line: str) -> int:
+    import re
+    sizes = [int(x) for x in re.findall(r"\$\{font [^}]*size=(\d+)\}", line)]
+    starts_with_font = re.match(r"(\$\{(goto|voffset|image|color)[^}]*\})*\$\{font [^}]*size=", line)
+    size = max(sizes + ([] if starts_with_font else [10]))
+    return round(size * 96 / 72 * 1.17) + 1 + sum(int(v) for v in re.findall(r"\$\{voffset (-?\d+)\}", line))
+
+
+def text_height(lines: List[str]) -> int:
+    return sum(line_height(ln) for ln in lines)
 
 
 def _subject(cfg: Config, l: u.Lesson):
@@ -468,8 +529,10 @@ def render_timetable(o: Out, cfg: Config, kid: Kid, now: dt.datetime, compact=Fa
         line1 += (f"${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.start)}${{font}}"
                   f"${{goto {xs}}}{o.b(10)}{'${color2}' if l.cancelled else fg}{o.esc(u._cut(subject, o.chars))}${{font}}"
                   f"${{alignr}}{room_col}{o.esc(u._cut(room, 10))}")
+        o.entry()
         if compact:
             o.add(line1 + (f" {o.r(8)}${{color2}}{o.esc(tag)}${{font}}" if tag and l.cancelled else "") + "${color}")
+            o.end_entries()
             continue
         parts = []
         if cfg.showTeacher:
@@ -491,6 +554,7 @@ def render_timetable(o: Out, cfg: Config, kid: Kid, now: dt.datetime, compact=Fa
                  + (f"${{alignr}}{tag_col}{o.esc(short_tag)}" if short_tag else "") + "${font}")
         o.add(line1 + "${color}")
         o.add(line2 + "${color}${voffset 3}")
+        o.end_entries()
     return view
 
 
@@ -549,12 +613,12 @@ def theme_for(cfg: Config, kids: List[Kid], now: dt.datetime) -> feste.ThemeStat
 
 
 def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.datetime, font="DejaVu Sans",
-           width=320, rotate=20, loading=False, dark=True) -> str:
+           width=320, rotate=20, loading=False, dark=True, height=0) -> str:
     today = now.date()
     sel = select_kids(all_kids(cfg, states), child_spec) if cfg.complete else []
     if widget != "overview" and len(sel) > 1:   # wechselnde Anzeige: Design des gerade gezeigten Kindes
         sel = [sel[int(time.time() // max(5, rotate)) % len(sel)]]
-    o = Out(font, width, theme_for(cfg, sel, now), dark)
+    o = Out(font, width, theme_for(cfg, sel, now), dark, max(0, height - WINDOW_EXTRA_H) if height else 0)
     titles = {"homework": "Hausübungen", "exams": "Tests", "classreg": "Klassenbuch", "overview": "Übersicht",
               "all": "Übersicht", "timetable": "Stundenplan"}
     if not cfg.complete:
@@ -914,8 +978,19 @@ def cmd_conky(args):
             loading = True
         except OSError:
             pass
-    print(render(cfg, states, WIDGETS[args.widget], args.kind, now(), args.font, args.width, args.rotate, loading,
-                 dark=not args.hell))
+    text = render(cfg, states, WIDGETS[args.widget], args.kind, now(), args.font, args.width, args.rotate, loading,
+                  dark=not args.hell, height=args.height)
+    print(text, flush=True)
+    if args.name and not args.height and cfg.layout != "frei":
+        try:
+            learn_height(args.name, text_height(text.split("\n")) + WINDOW_EXTRA_H)
+        except OSError:
+            pass
+    if cfg.layout != "frei" and cfg.widgets:
+        try:   # Inhalt kann höher oder niedriger geworden sein: Widgets nachrücken (nur bei Änderung)
+            apply_layout(cfg, states)
+        except Exception:  # noqa: BLE001 – die Anzeige geht vor
+            pass
     return 0
 
 
@@ -928,10 +1003,11 @@ conky.config = {{
     gap_y = {gy},
     minimum_width = {width},
     maximum_width = {width},
+    minimum_height = {minh},
     own_window = true,
     own_window_type = 'normal',
     own_window_class = 'Conky',
-    own_window_title = 'Stundenplan {title}',
+    own_window_title = 'Stundenplan {name}',
     own_window_hints = 'undecorated,below,sticky,skip_taskbar,skip_pager',
     own_window_argb_visual = true,
     own_window_argb_value = 220,
@@ -954,7 +1030,7 @@ conky.config = {{
     color6 = '{faded}',   -- vergangen, erledigt
 }}
 conky.text = [[
-${{execpi 60 python3 '{script}' conky -w {widget} -k {kind_q} --rotate {rotate} --font '{font}' --width {width}{hell}}}
+${{execpi 60 python3 '{script}' conky -w {widget} -k {kind_q} --rotate {rotate} --font '{font}' --width {width}{hell}{height} --name {name}}}
 ]]
 """
 THEMES = {"dunkel": dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
@@ -979,7 +1055,11 @@ def _autostart_file(name: str) -> Path:
 POSITIONS = {"top_right": "oben rechts", "top_left": "oben links", "top_middle": "oben Mitte",
              "bottom_right": "unten rechts", "bottom_left": "unten links", "bottom_middle": "unten Mitte",
              "middle_right": "Mitte rechts", "middle_left": "Mitte links", "middle_middle": "Mitte"}
-EDGE_GAP, SLOT_GAP = 40, 20   # Abstand zum Bildschirmrand, Abstand zwischen nebeneinanderliegenden Widgets
+EDGE_GAP, EDGE_TOP, SLOT_GAP = 40, 70, 24   # Abstand zum Rand (seitlich, oben) und sichtbarer Abstand dazwischen
+WINDOW_EXTRA_W, WINDOW_EXTRA_H = 32, 34      # Conky-Fenster minus Inhalt (Rand 2 × 14, Rahmen); gemessen
+LAYOUTS = {"frei": "Frei (jedes Widget in seiner Ecke)", "zeile": "Zeile (nebeneinander)",
+           "spalte": "Spalte (untereinander)", "block": "Block (Raster)"}
+SIDES = {"rechts": "rechts", "links": "links", "mitte": "mittig"}
 
 
 def _side(position: str) -> str:
@@ -988,7 +1068,7 @@ def _side(position: str) -> str:
 
 def _slots(w: Widget) -> range:
     """Waagrechter Bereich, den ein Widget auf seiner Seite belegt (gap_x bis gap_x + Breite)."""
-    return range(w.gapX, w.gapX + w.width + SLOT_GAP)
+    return range(w.gapX, w.gapX + w.width + WINDOW_EXTRA_W + SLOT_GAP)
 
 
 def free_gap_x(widgets: List[Widget], position: str, width: int, ignore: Optional[Widget] = None) -> int:
@@ -996,13 +1076,14 @@ def free_gap_x(widgets: List[Widget], position: str, width: int, ignore: Optiona
     ihre Höhe hängt vom Inhalt ab und ist vorher nicht bekannt."""
     taken = [_slots(w) for w in widgets if w is not ignore and _side(w.position) == _side(position)]
     x = 0 if _side(position) == "middle" else EDGE_GAP
-    while any(x < r.stop and r.start < x + width + SLOT_GAP for r in taken):
-        x = max(r.stop for r in taken if x < r.stop and r.start < x + width + SLOT_GAP)
+    span = width + WINDOW_EXTRA_W + SLOT_GAP
+    while any(x < r.stop and r.start < x + span for r in taken):
+        x = max(r.stop for r in taken if x < r.stop and r.start < x + span)
     return x
 
 
 def default_gap_y(position: str) -> int:
-    return 70 if position.startswith("top") else (40 if position.startswith("bottom") else 0)
+    return EDGE_TOP if position.startswith("top") else (EDGE_GAP if position.startswith("bottom") else 0)
 
 
 def move_to_free_place(widgets: List[Widget], w: Widget):
@@ -1018,6 +1099,146 @@ def place(widgets: List[Widget], w: Widget):
         move_to_free_place(earlier, w)
 
 
+def widget_height(cfg: Config, states: dict, w: Widget, now: dt.datetime) -> int:
+    """Fensterhöhe in px: fest, oder aus dem Inhalt berechnet – bei wechselnden Kindern die größte."""
+    if w.height:
+        return w.height
+    widget = WIDGETS.get(w.widget, "overview")
+    specs = [w.kind]
+    if widget != "overview" and cfg.complete:
+        kids = select_kids(all_kids(cfg, states), w.kind)
+        if len(kids) > 1:
+            specs = [k.key for k in kids]
+    return max(text_height(render(cfg, states, widget, spec, now, w.font, w.width, rotate=10 ** 9,
+                                  dark=w.theme != "hell").split("\n")) for spec in specs) + WINDOW_EXTRA_H \
+        + height_corrections().get(w.name, 0)
+
+
+HEIGHTS_FILE_NAME = "hoehen.json"   # im Zwischenspeicher: je Widget Korrektur und zuletzt geschätzte Höhe
+
+
+def height_corrections() -> dict:
+    try:
+        d = json.loads((CACHE_DIR / HEIGHTS_FILE_NAME).read_text("utf-8"))
+        return {k: int(v.get("korrektur", 0)) for k, v in d.items() if isinstance(v, dict)}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
+def measure_window(name: str) -> int:
+    """Höhe des Conky-Fensters „Stundenplan NAME“ in px (xwininfo; auch unter XWayland), 0 wenn unbekannt."""
+    import re
+    if not shutil.which("xwininfo") or not os.environ.get("DISPLAY"):
+        return 0
+    try:
+        out = subprocess.run(["xwininfo", "-name", f"Stundenplan {name}"], capture_output=True, text=True,
+                             timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return 0
+    m = re.search(r"Height: (\d+)", out)
+    return int(m.group(1)) if m else 0
+
+
+def learn_height(name: str, printed_height: int):
+    """Schätzung mit dem echten Fenster vergleichen. Das Fenster zeigt noch die vorige Ausgabe, darum wird deren
+    Schätzung gemerkt. Die Korrektur wächst nur (höchstens 60 px) – sonst sprängen wechselnde Kinder hin und her."""
+    f = CACHE_DIR / HEIGHTS_FILE_NAME
+    try:
+        d = json.loads(f.read_text("utf-8"))
+        d = d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        d = {}
+    e = d.get(name) if isinstance(d.get(name), dict) else {}
+    measured, before = measure_window(name), int(e.get("geschaetzt", 0))
+    if measured > 40 and before:   # 16 × 16: gerade gestartet, noch nichts gezeichnet
+        e["korrektur"] = max(int(e.get("korrektur", 0)), min(60, measured - before))
+    e["geschaetzt"] = printed_height
+    d[name] = e
+    write_private(f, json.dumps(d))
+
+
+def screen_size() -> Optional[tuple]:
+    """Breite und Höhe des Hauptbildschirms (an ihm richtet Conky die Widgets aus), None wenn unbekannt."""
+    import re
+    if not shutil.which("xrandr") or not os.environ.get("DISPLAY"):
+        return None
+    try:
+        out = subprocess.run(["xrandr", "--listmonitors"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return None
+    mons = re.findall(r"^\s*\d+: \+(\*?)\S+ (\d+)/\d+x(\d+)/", out, re.M)
+    mon = next((m for m in mons if m[0]), mons[0] if mons else None)
+    return (int(mon[1]), int(mon[2])) if mon else None
+
+
+def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None):
+    """Position aller Widgets nach cfg.layout. Conky rechnet je Ecke vom Rand aus; bei „mitte“ von der
+    Bildschirmmitte, dabei schiebt ein positives gap_x nach links. Passt eine Zeile nicht in die Breite oder eine
+    Spalte nicht in die Höhe des Bildschirms, bricht sie um – sonst schöbe Conky die Fenster übereinander."""
+    ws = cfg.widgets or []
+    if cfg.layout == "frei" or not ws:
+        return
+    side = cfg.layoutSide if cfg.layoutSide in SIDES else "rechts"
+    corner = {"rechts": "top_right", "links": "top_left", "mitte": "top_middle"}[side]
+    sw, sh = screen or (0, 0)
+    outer = [w.width + WINDOW_EXTRA_W for w in ws]
+    hs = [heights[w.name] for w in ws]
+    cells = []   # (x, y): Abstand der Zelle vom Rand, an dem angeordnet wird, und von oben
+    if cfg.layout == "spalte":
+        x = y = col_w = 0
+        for i in range(len(ws)):
+            if y and sh and EDGE_TOP + y + hs[i] > sh - EDGE_GAP:
+                x, y, col_w = x + col_w + SLOT_GAP, 0, 0
+            cells.append((x, y))
+            y += hs[i] + SLOT_GAP
+            col_w = max(col_w, outer[i])
+    else:
+        cols = len(ws) if cfg.layout == "zeile" else max(1, cfg.layoutColumns)
+        if cfg.layout == "zeile" and sw:
+            cols = max(1, min(cols, (sw - 2 * EDGE_GAP + SLOT_GAP) // (max(outer) + SLOT_GAP)))
+        col_w = [max(outer[i] for i in range(c, len(ws), cols)) for c in range(min(cols, len(ws)))]
+        row_h = [max(hs[r:r + cols]) for r in range(0, len(ws), cols)]
+        for i in range(len(ws)):
+            r, c = divmod(i, cols)
+            cells.append((sum(col_w[:c]) + SLOT_GAP * c, sum(row_h[:r]) + SLOT_GAP * r))
+    total_w = max(x + outer[i] for i, (x, _) in enumerate(cells))
+    for i, w in enumerate(ws):
+        x, y = cells[i]
+        w.gapX = -(-total_w // 2 + x + outer[i] // 2) if side == "mitte" else EDGE_GAP + x
+        w.gapY = EDGE_TOP + y
+        w.position = corner
+
+
+def apply_layout(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.datetime] = None) -> int:
+    """Widgets nach der Anordnung setzen; geänderte Dateien schreiben, laufende Widgets neu laden.
+    Gibt die Zahl der geänderten Widgets zurück. Ein Prozess zur Zeit (Sperre), mehrere Conkys rufen es auf."""
+    import fcntl
+    if cfg.layout == "frei" or not cfg.widgets:
+        return 0
+    private_dir(CACHE_DIR)
+    with open(CACHE_DIR / "layout.lock", "w") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            return 0
+        states = states if states is not None else {a.id: load_state(a) for a in cfg.accounts}
+        t = now_ or now()
+        arrange(cfg, {w.name: widget_height(cfg, states, w, t) for w in cfg.widgets}, screen_size())
+        changed = []
+        for w in cfg.widgets:
+            try:
+                same = w.file.read_text("utf-8") == conky_text(w)
+            except OSError:
+                same = False
+            if not same:
+                write_widget(w)
+                changed.append(w.file)
+        if changed:
+            save_config(cfg, reload=False)   # Positionen merken (für den Wechsel zurück zu „frei“)
+            restart_widgets(changed)
+        return len(changed)
+
+
 def widget_title(w: Widget) -> str:
     return {"stundenplan": "Stundenplan", "hausuebungen": "Hausübungen", "tests": "Tests", "klassenbuch": "Klassenbuch",
             "sammel": "Alles in einem", "uebersicht": "Übersicht"}.get(w.widget, w.widget)
@@ -1026,7 +1247,9 @@ def widget_title(w: Widget) -> str:
 def conky_text(w: Widget) -> str:
     import shlex
     return CONKY_TEMPLATE.format(title=w.widget, kind=w.kind.replace("\n", " "), kind_q=shlex.quote(w.kind),
-                                 widget=w.widget, pos=w.position,
+                                 widget=w.widget, pos=w.position, name=w.name,
+                                 minh=max(0, w.height - WINDOW_EXTRA_W) if w.height else 0,
+                                 height=f" --height {w.height}" if w.height else "",
                                  gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
                                  script=os.path.abspath(__file__), hell=" --hell" if w.theme == "hell" else "",
                                  **THEMES.get(w.theme, THEMES["dunkel"]))
@@ -1062,10 +1285,32 @@ def all_widget_files() -> List[Path]:
     return (sorted(d.glob("*.conkyrc")) if d.exists() else []) + [legacy_widget_file()]
 
 
-def reload_widgets() -> int:
-    """Laufende Widgets neu laden (Conky: SIGUSR1) – sie holen ihren Inhalt dabei sofort neu."""
+def restart_widgets(files: List[Path]) -> int:
+    """Laufende Widgets neu starten, damit sie Inhalt, Position und Farben sofort zeigen.
+    Kein SIGUSR1: Conky lädt damit zwar neu, zeigt aber bis zur nächsten execpi-Abfrage (bis zu einer
+    Minute) ein leeres Fenster. Ohne grafische Sitzung bleiben die Widgets, wie sie sind."""
     import signal
-    return _signal(all_widget_files(), signal.SIGUSR1)
+    if not can_start_conky():
+        return 0
+    n = 0
+    for f in files:
+        pids = _conky_pids([f])
+        if not pids:
+            continue
+        _signal([f], signal.SIGTERM)
+        for _ in range(40):   # bis zu 2 s auf das Ende warten, sonst zeigen kurz zwei Fenster dasselbe
+            if not any(Path(f"/proc/{pid}").exists() for pid in pids):
+                break
+            time.sleep(0.05)
+        subprocess.Popen(["conky", "-c", str(f)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                         start_new_session=True)
+        n += 1
+    return n
+
+
+def reload_widgets() -> int:
+    """Laufende Widgets neu starten – sie zeigen geänderte Einstellungen (Namen, Design …) sofort."""
+    return restart_widgets(all_widget_files())
 
 
 def stop_widget(f: Path):
@@ -1194,21 +1439,23 @@ def add_widget(cfg: Config, widget: str = "uebersicht", kind: str = "alle", posi
     cfg.widgets.append(w)
     write_widget(w)
     save_config(cfg, reload=False)
+    apply_layout(cfg)
     return w
 
 
 def update_widget(cfg: Config, w: Widget, **changes) -> Widget:
-    """Art, Kind, Ecke oder Design eines Widgets ändern; bei neuer Ecke auf einen freien Platz."""
+    """Art, Kind, Ecke, Höhe oder Design eines Widgets ändern; bei neuer Ecke auf einen freien Platz."""
     old_pos, old_width = w.position, w.width
     for k, v in changes.items():
         setattr(w, k, v)
-    if w.position != old_pos or w.width != old_width:
+    if cfg.layout == "frei" and (w.position != old_pos or w.width != old_width):
         move_to_free_place(cfg.widgets, w)
-    running = bool(_conky_pids([w.file]))
-    write_widget(w)
     save_config(cfg, reload=False)
-    if running:
-        start_widget(w)   # Position und Farben liest Conky nur beim Start
+    if cfg.layout == "frei":
+        write_widget(w)
+        restart_widgets([w.file])   # Conky liest Position, Farben und Höhe nur beim Start
+    else:
+        apply_layout(cfg)           # schreibt jede geänderte Datei, auch die von w, und startet sie neu
     return w
 
 
@@ -1216,12 +1463,39 @@ def remove_widget(cfg: Config, w: Widget):
     delete_widget(w)
     cfg.widgets = [o for o in cfg.widgets or [] if o is not w]
     save_config(cfg, reload=False)
+    apply_layout(cfg)
+
+
+def move_widget(cfg: Config, w: Widget, delta: int):
+    """Reihenfolge ändern (Zeile, Spalte und Block ordnen in dieser Reihenfolge an)."""
+    ws = cfg.widgets or []
+    i = ws.index(w)
+    j = max(0, min(len(ws) - 1, i + delta))
+    ws.insert(j, ws.pop(i))
+    save_config(cfg, reload=False)
+    apply_layout(cfg)
+
+
+def set_layout(cfg: Config, layout: str, side: str = "", columns: int = 0) -> int:
+    """Anordnung wählen und gleich anwenden. Zurück zu „frei“: jedes Widget auf einen freien Platz seiner Seite."""
+    cfg.layout = layout if layout in LAYOUTS else "frei"
+    cfg.layoutSide = side if side in SIDES else cfg.layoutSide
+    cfg.layoutColumns = max(1, columns) if columns else cfg.layoutColumns
+    save_config(cfg, reload=False)
+    if cfg.layout != "frei":
+        return apply_layout(cfg)
+    ws = cfg.widgets or []
+    for i, w in enumerate(ws):
+        move_to_free_place(ws[:i], w)
+        write_widget(w)
+    save_config(cfg, reload=False)
+    return restart_widgets([w.file for w in ws])
 
 
 def cmd_add_widget(args):
     cfg = load_config_with_widgets()
     widget = WIDGET_NAMES[WIDGETS[args.widget]]
-    opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme)
+    opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height))
     if args.gap:
         opts.update(gapX=args.gap[0], gapY=args.gap[1])
     w = add_widget(cfg, widget, args.kind, args.position, args.name or "", **opts)
@@ -1231,13 +1505,24 @@ def cmd_add_widget(args):
     return 0
 
 
+def cmd_layout(args):
+    cfg = load_config_with_widgets()
+    set_layout(cfg, args.layout, args.seite, args.spalten)
+    side = f", {SIDES[cfg.layoutSide]}" if cfg.layout != "frei" else ""
+    cols = f", {cfg.layoutColumns} Spalten" if cfg.layout == "block" else ""
+    print(f"Anordnung: {LAYOUTS[cfg.layout]}{side}{cols}")
+    return 0
+
+
 def cmd_list_widgets(_args):
     cfg = load_config_with_widgets()
     if not cfg.widgets:
         print("Keine Widgets angelegt. Beispiel: stundenplan.py add-widget uebersicht")
     for w in cfg.widgets:
         running = "läuft" if _conky_pids([w.file]) else "aus"
-        print(f"  {w.name:<24} {widget_title(w):<14} {w.kind:<10} {POSITIONS.get(w.position, w.position):<13} {running}")
+        height = f"{w.height} px" if w.height else "dynamisch"
+        print(f"  {w.name:<24} {widget_title(w):<14} {w.kind:<10} {POSITIONS.get(w.position, w.position):<13} "
+              f"{height:<10} {running}")
     return 0
 
 
@@ -1320,6 +1605,8 @@ def main(argv=None):
     c.add_argument("--width", type=int, default=320)
     c.add_argument("--rotate", type=int, default=20, help="Sekunden je Kind bei -k alle")
     c.add_argument("--hell", action="store_true", help="helles Conky-Design (für die Akzentfarben)")
+    c.add_argument("--height", type=int, default=0, help="feste Fensterhöhe in px (kürzt den Inhalt)")
+    c.add_argument("--name", default="", help=argparse.SUPPRESS)   # Widget-Name, zum Messen des Fensters
     c.set_defaults(fn=cmd_conky)
     a = sub.add_parser("add-widget", help="Conky-Widget anlegen (mit Autostart) und starten")
     a.add_argument("widget", choices=sorted(WIDGETS), metavar="ART")
@@ -1331,7 +1618,13 @@ def main(argv=None):
     a.add_argument("--rotate", type=int, default=20)
     a.add_argument("--theme", default="dunkel", choices=sorted(THEMES))
     a.add_argument("--name")
+    a.add_argument("--height", type=int, default=0, help="feste Fensterhöhe in px (sonst so hoch wie der Inhalt)")
     a.set_defaults(fn=cmd_add_widget)
+    an = sub.add_parser("anordnen", help="alle Widgets anordnen: frei, zeile, spalte, block")
+    an.add_argument("layout", choices=list(LAYOUTS))
+    an.add_argument("--seite", choices=list(SIDES), default="")
+    an.add_argument("--spalten", type=int, default=0, help="Spalten bei block")
+    an.set_defaults(fn=cmd_layout)
     sub.add_parser("list-widgets", help="angelegte Widgets").set_defaults(fn=cmd_list_widgets)
     rm = sub.add_parser("remove-widget", help="Widget entfernen")
     rm.add_argument("name")
