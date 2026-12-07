@@ -217,6 +217,33 @@ final class RulesTests: XCTestCase {
         XCTAssertTrue(acc.credentialsRejected)
     }
 
+    /** SI-5: http:// wird abgelehnt. */
+    func testHttpIsRejected() throws {
+        let before = Untis.allowLocalHttp
+        defer { Untis.allowLocalHttp = before }
+        for local in [false, true] {   // auch mit Mock-Schalter nur der eigene Rechner
+            Untis.allowLocalHttp = local
+            for server in ["http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
+                           "http://127.0.0.1@nessa.webuntis.com", "http://10.0.2.2:8765"] {
+                XCTAssertThrowsError(try Session(server, "gym"), server) {
+                    XCTAssertTrue((($0 as? UntisError)?.message ?? "").contains("https://"), server)
+                }
+                XCTAssertThrowsError(try Untis.http("POST", server + "/x", [:]), server)
+                XCTAssertEqual(Untis.webUrl(server, "gym"), "", server)
+            }
+        }
+        Untis.allowLocalHttp = false
+        XCTAssertThrowsError(try Session("http://127.0.0.1:8765", "gym"))
+        XCTAssertEqual(try Session("nessa.webuntis.com", "gym").base, "https://nessa.webuntis.com")
+    }
+
+    /** SI-2: ohne Passwort wird nicht angemeldet. */
+    func testNoLoginWithoutPassword() throws {
+        XCTAssertThrowsError(try Session("nessa.webuntis.com", "gym").login("max", "")) {
+            XCTAssertTrue((($0 as? UntisError)?.message ?? "").contains("Kein Passwort"))
+        }
+    }
+
     func testUrlParsing() {
         XCTAssertEqual(Untis.normalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/basic/login"), "https://nessa.webuntis.com")
         XCTAssertEqual(Untis.normalizeServer("nessa.webuntis.com"), "https://nessa.webuntis.com")

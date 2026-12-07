@@ -106,8 +106,9 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   `account.<id>.…`, Widgets als `widget.<id>.…`, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
   Passwörter sind per Windows-DPAPI verschlüsselt (nur mit demselben Windows-Konto lesbar).
   Eine `config.txt` der Version 1 (ein Zugang, ein Fenster) wird beim ersten Start übernommen –
-  ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt als
-  `config-v1.txt` erhalten.
+  ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt ohne das
+  Passwort als `config-v1.txt` erhalten.
+- Verbindungen nur über `https://` (TLS 1.2); eine Adresse mit `http://` wird abgelehnt.
 - Letzter Stand je Zugang in `cache-<id>.json` → Anzeige auch offline nach Neustart.
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.

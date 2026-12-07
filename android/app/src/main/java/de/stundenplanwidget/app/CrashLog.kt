@@ -2,8 +2,10 @@ package de.stundenplanwidget.app
 
 import android.app.Application
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.util.Log
+import de.stundenplanwidget.app.core.Untis
 import java.io.File
 import java.time.LocalDateTime
 
@@ -59,6 +61,8 @@ object CrashLog {
 class StundenplanApp : Application() {
     override fun onCreate() {
         super.onCreate()
+        // SI-5: unverschlüsselt zum Mock-Server nur im Debug-Build, nie in der Release-APK.
+        Untis.allowLocalHttp = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             CrashLog.record(this, "Thread „${t.name}“", e, fatal = true)

@@ -1,6 +1,5 @@
 ﻿using System;
 using System.IO;
-using System.Net;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Versioning;
@@ -12,7 +11,7 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("WebUntis-Widgets für den Desktop: Stundenplan, Hausübungen, Tests, Klassenbuch, Übersicht.")]
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
-// Aktiviert u. a. die vom Betriebssystem vorgegebenen TLS-Versionen.
+// Verhalten wie ein für .NET Framework 4.7.2 gebautes Programm (TLS: siehe UntisClient).
 [assembly: TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
 
 namespace StundenplanWidget
@@ -27,14 +26,6 @@ namespace StundenplanWidget
         {
             if (Environment.OSVersion.Platform == PlatformID.Win32NT)
                 try { SetProcessDPIAware(); } catch { }
-            try
-            {
-                var p = ServicePointManager.SecurityProtocol;
-                if (p != 0 && (p & SecurityProtocolType.Tls12) == 0)
-                    ServicePointManager.SecurityProtocol = p | SecurityProtocolType.Tls12;
-            }
-            catch { }
-
             bool created;
             using (var mutex = new Mutex(true, "Local\\StundenplanWidget.SingleInstance", out created))
             {
