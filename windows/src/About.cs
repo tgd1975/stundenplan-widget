@@ -2,9 +2,10 @@
 // unter Linux (linux/einstellungen.py: show_about, debug_info). Die Diagnose (Diagnose.cs) hängt am Fenster.
 using System;
 using System.Diagnostics;
+using System.Collections.Generic;
 using System.Drawing;
 using System.Globalization;
-using System.Reflection;
+using System.Threading;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -128,6 +129,8 @@ SOFTWARE.";
     public class AboutForm : DialogBase
     {
         readonly Config cfg;
+        readonly Button bDiag;
+        readonly Label lStatus;
 
         public AboutForm(Config c) : base("Info zu Stundenplan-Widget")
         {
@@ -172,15 +175,62 @@ SOFTWARE.";
             AddWide(info);
             Shown += delegate { info.Select(0, 0); };
 
-            var bClose = Btn("Schließen"); var bCopy = Btn("Kopieren");
+            var bClose = Btn("Schließen"); var bCopy = Btn("Kopieren"); bDiag = Btn("Diagnose erstellen …");
             bClose.DialogResult = DialogResult.Cancel; AcceptButton = bClose; CancelButton = bClose;
+            bDiag.Click += delegate { CreateDiagnose(); };
             bCopy.Click += delegate
             {
                 try { Clipboard.SetText(info.Text); bCopy.Text = "Kopiert"; }
                 catch (Exception ex) { MessageBox.Show(this, "Kopieren nicht möglich: " + ex.Message, "Stundenplan"); }
             };
-            AddWide(ButtonRow(bClose, bCopy));
+            lStatus = Lbl(""); lStatus.MaximumSize = new Size(420, 0); lStatus.Margin = new Padding(0, 4, 0, 0);
+            AddWide(lStatus);
+            AddWide(ButtonRow(bClose, bCopy, bDiag));
             Controls.Add(table);
+        }
+
+        /// Diagnose: Speichern-Dialog, dann alle Zugänge nacheinander abrufen, anonymisieren und speichern.
+        void CreateDiagnose()
+        {
+            var accounts = new List<Account>();
+            foreach (var a in cfg.Accounts) if (a.IsComplete) accounts.Add(a.Clone());
+            if (accounts.Count == 0)
+            {
+                MessageBox.Show(this, "Noch kein Zugang eingerichtet – unter „Zugänge & Einstellungen“ anlegen.", "Stundenplan");
+                return;
+            }
+            string path;
+            using (var dlg = new SaveFileDialog())
+            {
+                dlg.Title = "Diagnose speichern";
+                dlg.Filter = "JSON-Datei (*.json)|*.json";
+                dlg.FileName = Diagnose.DefaultFileName;
+                dlg.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
+                dlg.OverwritePrompt = true;
+                if (dlg.ShowDialog(this) != DialogResult.OK) return;
+                path = dlg.FileName;
+            }
+            bDiag.Enabled = false;
+            lStatus.ForeColor = SystemColors.ControlText;
+            lStatus.Text = "Diagnose läuft …";
+            DateTime now = DateTime.Now, today = DateTime.Today;
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                string error = null;
+                try { Diagnose.Write(path, Diagnose.Report(accounts, now, today)); }
+                catch (Exception ex) { error = ex.Message; }
+                try
+                {
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        bDiag.Enabled = true;
+                        lStatus.Text = "";
+                        if (error != null) MessageBox.Show(this, "Die Diagnose konnte nicht gespeichert werden: " + error, "Stundenplan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                        else MessageBox.Show(this, Diagnose.SavedMessage(path), "Stundenplan", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    });
+                }
+                catch { }
+            });
         }
 
         static LinkLabel Link(string text, MethodInvoker action)

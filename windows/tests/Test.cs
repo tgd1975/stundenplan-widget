@@ -59,6 +59,8 @@ class T
         Section("Jahreszeiten & Feste", Festivals);
         Section("Sicherheit", Security);
         Section("Info", About);
+        Section("Diagnose: Regeln", DiagnoseRules);
+        Section("Diagnose: Mock, SI-7", DiagnoseMock);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
@@ -669,5 +671,156 @@ class T
             string expected = File.ReadAllText(file, Encoding.UTF8).Replace("\r\n", "\n").Trim();
             Check("Lizenztext wie LICENSE", AboutInfo.License.Replace("\r\n", "\n").Trim() == expected && expected.StartsWith("MIT License"), file);
         }
+    }
+    // ------------------------------------------------------------ Diagnose
+    static string Json2(object v) { return Diagnose.Format(v); }
+
+    static void DiagnoseRules()
+    {
+        var kv = new Dictionary<string, object>();
+        kv["displayName"] = "Mia Muster"; kv["status"] = "CONFIRMED"; kv["day"] = "2026-12-07"; kv["start"] = "2026-12-07T08:00:00+01:00";
+        kv["time"] = "08:15"; kv["empty"] = ""; kv["yes"] = "true"; kv["no"] = "false"; kv["n"] = 7; kv["flag"] = true; kv["none"] = null; kv["ratio"] = 1.5m;
+        var r = (IDictionary<string, object>)Diagnose.Anonymize(kv);
+        Check("Text → Platzhalter mit Länge", (string)r["displayName"] == "<Text, 10 Zeichen>", (string)r["displayName"]);
+        Check("behaltener Schlüssel (status)", (string)r["status"] == "CONFIRMED", (string)r["status"]);
+        Check("Datum, Zeitstempel, Uhrzeit bleiben", (string)r["day"] == "2026-12-07" && (string)r["start"] == "2026-12-07T08:00:00+01:00" && (string)r["time"] == "08:15", "");
+        Check("leer, true, false bleiben", (string)r["empty"] == "" && (string)r["yes"] == "true" && (string)r["no"] == "false", "");
+        Check("Zahlen, Wahrheitswerte, null bleiben", (int)r["n"] == 7 && (bool)r["flag"] && r["none"] == null && (decimal)r["ratio"] == 1.5m, "");
+        Check("Zeichen wie in Python gezählt (Umlaut, Emoji)", (string)Diagnose.Anonymize("Größe") == "<Text, 5 Zeichen>" && (string)Diagnose.Anonymize("a\U0001F600b") == "<Text, 3 Zeichen>", (string)Diagnose.Anonymize("a\U0001F600b"));
+        Check("Datum nur ganz, nicht als Teil", (string)Diagnose.Anonymize("am 2026-12-07 war es") == "<Text, 20 Zeichen>" && (string)Diagnose.Anonymize("2026-12-07x") == "<Text, 11 Zeichen>", (string)Diagnose.Anonymize("2026-12-07x"));
+
+        var five = new List<object> { "Anna", "Berta", "Cäcilie", "Dora", "Eva" };
+        var cut = (System.Collections.IList)Diagnose.Anonymize(five);
+        Check("Liste auf 3 Einträge plus Hinweis", cut.Count == 4 && (string)cut[0] == "<Text, 4 Zeichen>" && (string)cut[3] == "… 5 Einträge insgesamt", cut.Count + " " + cut[cut.Count - 1]);
+        var three = (System.Collections.IList)Diagnose.Anonymize(new List<object> { 1, 2, 3 });
+        Check("drei Einträge bleiben, ohne Hinweis", three.Count == 3, three.Count.ToString());
+        var roles = new Dictionary<string, object>();
+        roles["roles"] = new List<object> { "STUDENT", "PARENT" }; roles["names"] = new List<object> { "Max" };
+        var ar = (IDictionary<string, object>)Diagnose.Anonymize(roles);
+        Check("Liste unter behaltenem Schlüssel bleibt, sonst Platzhalter", ((System.Collections.IList)ar["roles"])[1].Equals("PARENT") && ((System.Collections.IList)ar["names"])[0].Equals("<Text, 3 Zeichen>"), "");
+        object deep = "geheim";
+        for (int i = 0; i < 14; i++) { var d = new Dictionary<string, object>(); d["k"] = deep; deep = d; }
+        string flat = Json2(Diagnose.Anonymize(deep));
+        Check("Tiefe 12, danach „…“", flat.Contains("\"…\"") && !flat.Contains("geheim") && !flat.Contains("<Text"), flat.Length + " Zeichen");
+        object d12 = "x";
+        for (int i = 0; i < 12; i++) { var d = new Dictionary<string, object>(); d["k"] = d12; d12 = d; }
+        Check("Tiefe 12 noch erlaubt", Json2(Diagnose.Anonymize(d12)).Contains("<Text, 1 Zeichen>"), "");
+        Check("Schlüssel wie unter Linux", Diagnose.KeepStringKeys.Length == 20 && Array.IndexOf(Diagnose.KeepStringKeys, "messageKey") >= 0 && Array.IndexOf(Diagnose.KeepStringKeys, "layout") >= 0
+              && Array.IndexOf(Diagnose.KeepStringKeys, "displayName") < 0 && Array.IndexOf(Diagnose.KeepStringKeys, "sessionId") < 0, Diagnose.KeepStringKeys.Length.ToString());
+
+        // Format wie Python json.dumps(indent=1, ensure_ascii=False)
+        var o = new Dictionary<string, object>();
+        o["a"] = new List<object> { 1, "x\"y\\z\n", null, true };
+        o["b"] = new Dictionary<string, object>(); o["c"] = new List<object>(); o["ü"] = "Größe";
+        string expected = "{\n \"a\": [\n  1,\n  \"x\\\"y\\\\z\\n\",\n  null,\n  true\n ],\n \"b\": {},\n \"c\": [],\n \"ü\": \"Größe\"\n}";
+        Check("JSON-Format wie Python (Einzug 1, ohne ASCII-Zwang)", Json2(o) == expected, Json2(o).Replace("\n", "|"));
+        Check("Hinweis nach dem Speichern wie unter Linux", Diagnose.SavedMessage("C:\\x.json").Contains("Namen und Texte sind durch Platzhalter ersetzt. Bitte vor dem Weitergeben kurz durchsehen.")
+              && Diagnose.SavedMessage("C:\\x.json").StartsWith("Gespeichert: C:\\x.json"), "");
+        Check("Dateiname", Diagnose.DefaultFileName == "stundenplan-diagnose.json", "");
+    }
+
+    static Account Acc(string user, string pass)
+    {
+        var a = new Account(); a.Id = "t1"; a.Server = Mock; a.School = "gym-musterstadt"; a.User = user; a.Password = pass;
+        return a;
+    }
+
+    /// Alle Texte eines Baums, die nicht unter einem behaltenen Schlüssel stehen, kein Datum sind und nicht leer.
+    static void CollectTexts(object v, string key, List<string> into)
+    {
+        var d = v as IDictionary<string, object>;
+        if (d != null) { foreach (var kv in d) CollectTexts(kv.Value, kv.Key, into); return; }
+        var l = v as System.Collections.IList;
+        if (l != null) { foreach (object x in l) CollectTexts(x, key, into); return; }
+        string s = v as string;
+        if (s != null && s.Length >= 4 && Array.IndexOf(Diagnose.KeepStringKeys, key) < 0 && s != "true" && s != "false"
+            && !System.Text.RegularExpressions.Regex.IsMatch(s, @"^[\d\-T :.Z+]+$")) into.Add(s);
+    }
+
+    static void DiagnoseMock()
+    {
+        Get(Mock + "/_config?examsRest=200");
+        var accounts = new List<Account> { Acc("max", "geheim"), Acc("eltern", "geheim") };
+        accounts[1].Id = "t2";
+        var bad = Acc("max", "Xq7-nope"); bad.Id = "t3";
+        accounts.Add(bad);
+        var incomplete = new Account(); incomplete.Id = "t4";
+        accounts.Add(incomplete);
+        string json = Diagnose.Report(accounts, new DateTime(2026, 12, 7, 21, 45, 0), DateTime.Today);
+
+        var root = Json.Obj(Json.Parse(json));
+        Check("Version 2, created", Json.Int(root, "version") == 2 && Json.Str(root, "created") == "2026-12-07T21:45", Json.Str(root, "created"));
+        var accs = Json.Arr(Json.Get(root, "accounts"));
+        Check("drei Zugänge (der unvollständige fehlt)", accs != null && accs.Count == 3, accs == null ? "null" : accs.Count.ToString());
+        if (accs == null || accs.Count < 3) return;
+        var a1 = Json.Obj(accs[0]); var a2 = Json.Obj(accs[1]); var a3 = Json.Obj(accs[2]);
+        Check("Zugang 1: ein Kind, Format", Json.Int(a1, "account") == 1 && Json.Get(a1, "error") == null && Json.Int(a1, "children") == 1
+              && Json.Arr(Json.Get(a1, "sectionErrors")).Count == 1 && Json.Get(a1, "messagesError") is string && Json.Str(a1, "messagesError") == "", json.Substring(0, Math.Min(200, json.Length)).Replace("\n", "|"));
+        Check("Zugang 2 (Eltern): zwei Kinder", Json.Int(a2, "account") == 2 && Json.Int(a2, "children") == 2 && Json.Arr(Json.Get(a2, "sectionErrors")).Count == 2, Json.Int(a2, "children").ToString());
+        Check("Zugang 3: Anmeldefehler im Eintrag, ohne Kinder", Json.Str(a3, "error") == "-8504: Benutzername oder Passwort falsch." && !a3.ContainsKey("children"), Json.Str(a3, "error"));
+        var calls = Json.Arr(Json.Get(a1, "calls"));
+        bool shape = calls != null && calls.Count > 5;
+        var whats = new List<string>();
+        if (shape) foreach (object c in calls)
+        {
+            var cd = Json.Obj(c);
+            if (cd == null || !cd.ContainsKey("what") || !cd.ContainsKey("status") || !cd.ContainsKey("body") || cd.Count != 3) shape = false;
+            else whats.Add(Json.Str(cd, "what"));
+        }
+        Check("calls: what, status, body", shape, calls == null ? "null" : calls.Count + " Aufrufe");
+        Check("Aufrufe der Sitzung aufgezeichnet", whats.Contains("rpc:authenticate") && whats.Contains("api/rest/view/v1/app/data") && whats.Contains("rpc:logout")
+              && whats.Exists(delegate (string w) { return w.EndsWith("/exams"); }), string.Join(",", whats.ToArray()));
+        Check("Reihenfolge der Schlüssel wie unter Linux", json.IndexOf("\"account\"") < json.IndexOf("\"error\"") && json.IndexOf("\"error\"") < json.IndexOf("\"children\"")
+              && json.IndexOf("\"children\"") < json.IndexOf("\"sectionErrors\"") && json.IndexOf("\"sectionErrors\"") < json.IndexOf("\"messagesError\"")
+              && json.IndexOf("\"messagesError\"") < json.IndexOf("\"calls\""), "");
+
+        // SI-7: kein Name, kein Text, kein Passwort, kein Token, kein Sitzungsschlüssel
+        var log = (object[])Json.Parse(Get(Mock + "/_log"));
+        var secrets = new List<string>();
+        foreach (object o in log)
+        {
+            var d = (IDictionary<string, object>)o;
+            string auth = Json.Str(d, "auth"), cookie = Json.Str(d, "cookie");
+            if (auth.StartsWith("Bearer ") && auth.Length > 20) secrets.Add(auth.Substring(7));
+            int at = cookie.IndexOf("JSESSIONID=");
+            if (at >= 0) { string sid = cookie.Substring(at + 11).Split(';')[0]; if (sid.Length > 8) secrets.Add(sid); }
+        }
+        Check("Token und Sitzungsschlüssel im Mitschnitt des Mock gefunden", secrets.Count > 4, secrets.Count.ToString());
+        bool leak = false; string leaked = "";
+        foreach (string sec in secrets) if (json.Contains(sec)) { leak = true; leaked = sec.Substring(0, 6) + "…"; }
+        Check("kein Token und kein Sitzungsschlüssel in der Datei", !leak, leaked);
+        string[] mockTexts = { "geheim", "Xq7-nope", "Max Muster", "Mia Muster", "Eltern Muster", "MusMax", "MusMia", "Gymnasium Musterstadt", "gym-musterstadt", "Musterstr", "Musterstadt",
+                               "Schulfrei am Freitag", "Elternabend", "Schmidt", "Mathematik", "Deutsch", "Schularbeit", "Fortbildung", "Hausübung", "4711" };
+        var found = new List<string>();
+        foreach (string t in mockTexts) if (json.Contains(t)) found.Add(t);
+        Check("keine Namen und Texte aus dem Mock-Server", found.Count == 0, string.Join(", ", found.ToArray()));
+        Check("kein Benutzername als Wert", !json.Contains("\"max\"") && !json.Contains("\"eltern\""), "");
+
+        // jeder Text der echten Antworten, der nicht zu den behaltenen Werten zählt, fehlt in der Datei
+        var texts = new List<string>();
+        foreach (var acct in new[] { Acc("max", "geheim"), Acc("eltern", "geheim") })
+        {
+            var trace = new List<TraceEntry>();
+            UntisClient.FetchAccount(acct.Server, acct.School, acct.User, acct.Password, "", DateTime.Today, trace);
+            foreach (var t in trace) CollectTexts(t.Body, "", texts);
+        }
+        var missed = new List<string>();
+        foreach (string t in texts) if (json.Contains(t)) missed.Add(t);
+        Check("alle Texte der Antworten ersetzt (" + texts.Count + " geprüft)", texts.Count > 40 && missed.Count == 0, string.Join(" | ", missed.ToArray()));
+
+        // Fehlertexte ohne Server
+        var down = Acc("max", "geheim"); down.Server = "http://127.0.0.1:1";
+        var entry = Diagnose.AccountEntry(1, down, DateTime.Today);
+        string err = (string)entry["error"];
+        Check("Verbindungsfehler ohne Servername", err.StartsWith("0: Keine Verbindung zu <Server>") && !err.Contains("127.0.0.1"), err);
+        Check("kein Passwort im Fehlerbericht", !Json2(entry).Contains("geheim"), "");
+        string path = Path.Combine(Path.GetTempPath(), "stundenplan-diagnose-test-" + Guid.NewGuid().ToString("N") + ".json");
+        try
+        {
+            Diagnose.Write(path, json);
+            byte[] bytes = File.ReadAllBytes(path);
+            Check("Datei ohne BOM, wieder lesbar", bytes.Length > 3 && bytes[0] == (byte)'{' && Json.Obj(Json.Parse(File.ReadAllText(path, Encoding.UTF8))) != null, bytes.Length + " Bytes");
+        }
+        finally { try { File.Delete(path); } catch { } }
     }
 }

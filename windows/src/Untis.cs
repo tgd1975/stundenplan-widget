@@ -13,6 +13,15 @@ using System.Text.RegularExpressions;
 
 namespace StundenplanWidget
 {
+    /// Eine aufgezeichnete Antwort: was abgerufen wurde, HTTP-Status, Inhalt (roh, nur im Arbeitsspeicher).
+    public class TraceEntry
+    {
+        public readonly string What;
+        public readonly int Status;
+        public readonly object Body;
+        public TraceEntry(string what, int status, object body) { What = what; Status = status; Body = body; }
+    }
+
     public class UntisClient
     {
         public const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) StundenplanWidget/2.0";
@@ -27,6 +36,15 @@ namespace StundenplanWidget
         IDictionary<string, object> app;
         bool appLoaded;
         public int PersonId, PersonType;
+
+        /// Für die Diagnose: Mitschnitt der Antworten (Aufruf, Status, Inhalt) – nur im Arbeitsspeicher, Diagnose.cs
+        /// anonymisiert ihn, bevor etwas geschrieben wird (SI-7). Ohne Mitschnitt (null) wird nichts gemerkt.
+        public List<TraceEntry> Trace;
+
+        void Record(string what, int status, object body)
+        {
+            if (Trace != null) Trace.Add(new TraceEntry(what, status, body));
+        }
 
         // SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS mit mindestens TLS 1.2. Einzige Ausnahme ist
         // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests
@@ -233,6 +251,7 @@ namespace StundenplanWidget
             }
             var root = Json.Obj(parsed);
             if (root == null) throw new UntisException(0, "Unerwartete Antwort (" + method + ").");
+            Record("rpc:" + method, status, root.ContainsKey("result") ? root["result"] : Json.Get(root, "error"));
             var err = Json.Obj(Json.Get(root, "error"));
             if (err != null)
             {
@@ -313,8 +332,17 @@ namespace StundenplanWidget
                 Login(user, password);
                 return Rest(method, path, query, body, tenant, false);
             }
-            if (status >= 300) throw HttpError(status, text, LastSegment(path));
-            return ParseJson(text, path);
+            if (status >= 300) { Record(path, status, Head(text)); throw HttpError(status, text, LastSegment(path)); }
+            object result = ParseJson(text, path);
+            Record(path, status, result);
+            return result;
+        }
+
+        /// Die ersten 500 Zeichen einer Fehlerantwort für den Mitschnitt.
+        static string Head(string text)
+        {
+            text = text ?? "";
+            return text.Length > 500 ? text.Substring(0, 500) : text;
         }
 
         object Rest(string method, string path, object[] query, object body)
@@ -327,8 +355,9 @@ namespace StundenplanWidget
         {
             string text;
             int status = Http("GET", BaseUrl + "/WebUntis/" + path + Query(query), Headers("application/json"), null, out text);
-            if (status >= 300) throw HttpError(status, text, LastSegment(path));
+            if (status >= 300) { Record(path, status, Head(text)); throw HttpError(status, text, LastSegment(path)); }
             var root = Json.Obj(ParseJson(text, path));
+            Record(path, status, root);
             var data = Json.Obj(Json.Get(root, "data"));
             if (data != null)
             {
@@ -703,7 +732,14 @@ namespace StundenplanWidget
         /// Anmeldefehler werden als UntisException geworfen.
         public static AccountData FetchAccount(string server, string school, string user, string password, string className, DateTime today)
         {
+            return FetchAccount(server, school, user, password, className, today, null);
+        }
+
+        /// trace: Mitschnitt für die Diagnose (null = keiner).
+        public static AccountData FetchAccount(string server, string school, string user, string password, string className, DateTime today, List<TraceEntry> trace)
+        {
             var s = new UntisClient(server, school);
+            s.Trace = trace;
             s.Login(user, password);
             var acc = new AccountData();
             acc.FetchedAt = DateTime.Now;

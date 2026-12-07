@@ -92,6 +92,14 @@ zum Quelltext und zu „Problem melden“. Unter **Fehlerbehandlung** stehen die
 und .NET Framework – ohne Namen, Schulen oder Zugänge – mit einem Knopf zum Kopieren. Die Version trägt
 die CI beim Release in die EXE ein (`Program.cs`); eine selbst gebaute EXE zeigt die dort stehende.
 
+**Diagnose erstellen …** (ebenfalls unter „Fehlerbehandlung“): ruft jeden Zugang einmal ab und speichert über einen
+Speichern-Dialog (Vorgabe `stundenplan-diagnose.json` in Dokumente) den Aufbau und die Statuswerte der
+Serverantworten. Namen und Texte sind durch Platzhalter ersetzt (`<Text, 12 Zeichen>`), Listen auf drei Einträge
+gekürzt, Aufzählungswerte, Zahlen und Datumsangaben bleiben. Passwort, Token und Sitzungsschlüssel kommen nie hinein.
+Regeln und JSON-Format (`version: 2`, `accounts` mit `calls`) sind die von `stundenplan.py diagnose` unter Linux
+(`anonymize` in `linux/untis.py`), eine Diagnose lässt sich also von jeder Plattform gleich auswerten. Bitte vor dem
+Weitergeben kurz durchsehen.
+
 ## Design und Feste
 
 Unter *Zugänge & Einstellungen → Design*: „Standard“, „Jahreszeiten“ oder eine Farbvorlage (Weltraum,
@@ -133,7 +141,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
 - Quelltext (C# 5, ohne Zusatzbibliotheken): `Model.cs` (Datenmodell, JSON), `Untis.cs` (WebUntis-Client,
-  Parser, Abruf eines Zugangs), `About.cs` (Info), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
+  Parser, Abruf eines Zugangs), `About.cs` (Info), `Diagnose.cs` (anonymisierte Diagnose), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
   Feste, Geburtstage), `Config.cs` (Einstellungen, Zwischenspeicher), `App.cs` (Infobereich, Abruf,
   Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster), `SettingsForm.cs` (Dialoge).
 
@@ -146,7 +154,8 @@ mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinde
 Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
 Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
-Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen).
+Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (Anonymisierung, JSON-Format,
+gegen den Mock-Server: kein Name, Text, Passwort, Token oder Sitzungsschlüssel in der Datei).
 Rückgabewert 1, wenn ein Test fehlschlägt. Der Lizenztest sucht `LICENSE` vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
