@@ -82,7 +82,7 @@ Radien. Die Namen gelten überall: in der Website (`stundenplan.css`), in den Wi
 
 | Wo | Schrift | Warum |
 | --- | --- | --- |
-| Widgets und Apps | Systemschrift: Roboto (Android), SF Pro (iPhone), Segoe UI (Windows), DejaVu Sans (Conky) | Keine Schrift aus dem Netz (SI-6), keine Abhängigkeit |
+| Widgets und Apps | Systemschrift: Roboto (Android), SF Pro (iPhone, Mac), Segoe UI (Windows), DejaVu Sans (Conky) | Keine Schrift aus dem Netz (SI-6), keine Abhängigkeit |
 | Website, Logo, Bilder | [Lexend](https://www.lexend.com/) (SIL Open Font License) | Für flüssiges Lesen entwickelt, breite, offene Formen |
 | Befehle, Dateinamen | Roboto Mono | Material-Vorgabe |
 

@@ -53,7 +53,8 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
   für hell und dunkel), `drawable/pill_*`, `bg_*` und `PALETTES` in `core/Feste.kt`; App-Symbol aus
   `app-symbol.svg` (adaptive Icon mit Schutzzone). *(Gestaltung)*
 - [ ] TD-15 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
-  Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). *(Gestaltung)*
+  Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
+  beides ([Konzept](docs/entwicklung/mac.md)). *(Gestaltung)*
 - [ ] TD-16 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
   `Color.Firebrick`) in `cancel`, `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. *(Gestaltung)*
 - [ ] TD-17 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-13 bis TD-16 umgesetzt sind
