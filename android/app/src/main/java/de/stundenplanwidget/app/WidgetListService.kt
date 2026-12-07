@@ -83,14 +83,14 @@ object RowViews {
      * Der Filter wird auch ohne Vorlage gesetzt (0 = keiner), weil Zeilen wiederverwendet werden.
      */
     private fun accent(ctx: Context, rv: RemoteViews, r: Row, theme: ThemeState) {
-        val bar = theme.isColorTheme && r.bar == Accent.BLUE
+        val bar = theme.isVivid && r.bar == Accent.BLUE
         // Goth: auch die Statusbalken mit den dunklen Werten
         val status = if (!theme.isAlwaysDark || r.bar == Accent.NONE) 0 else Stil.night(ctx).getColor(Stil.color(r.bar, 0))
         val light = if (bar) theme.palette(false).accentArgb else status
         val night = if (bar) theme.palette(true).accentArgb else status
         if (Build.VERSION.SDK_INT >= 31) rv.setColorInt(R.id.bar, "setColorFilter", light, night)
         else rv.setInt(R.id.bar, "setColorFilter", if (WidgetRenderer.isDark(ctx)) night else light)
-        if (!theme.isColorTheme) return
+        if (!theme.isVivid) return
         if (r.type == RowType.LESSON && r.current) rv.setInt(R.id.row, "setBackgroundResource", Themes.current(theme.key))
         if (r.faded) return
         val texts = if (r.type == RowType.LESSON) listOfNotNull(

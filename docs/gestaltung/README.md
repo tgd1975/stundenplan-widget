@@ -182,8 +182,10 @@ nach), und kein Akzent, der wie eine Statusfarbe etwas bedeutet – darum ist Go
 
 In den Jahreszeiten (`saisonal`) und an Festtagen ersetzt jedes Design `bg` und `accent`, die Textfarben bleiben
 ([DESIGN.md](../DESIGN.md#jahreszeiten-und-feste)). Die Werte stehen in `tokens.json` unter
-`seasonal`. Jeder Akzent hat mindestens 4,5:1 auf seinem Hintergrund; Frühling, Sommer, Herbst und
-Ramadan sind dafür im hellen Design dunkler als bisher. Schmuckbilder: `assets/decor/`, erzeugt
+`seasonal`. Jeder Akzent hat mindestens 4,5:1 auf seinem Hintergrund; Ramadan ist dafür im hellen
+Design dunkler als bisher. Die vier Jahreszeiten sind so kräftig wie die Farbvorlagen und haben wie diese
+`now` für die laufende Stunde; der Winter ist eisblau mit weißem Akzent (hell: tiefes Eisblau), damit er
+sich vom Standard abhebt. Schmuckbilder: `assets/decor/`, erzeugt
 mit `tools/make_decor.py`.
 
 ## Stand der Umsetzung

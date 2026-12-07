@@ -94,16 +94,19 @@ namespace StundenplanWidget
         public static bool IsAlwaysDark(string key) { return key == "goth"; }
 
         public static bool IsColorTheme(string key) { return Array.IndexOf(ColorThemes, key) >= 0; }
+        public static readonly string[] Seasons = { "winter", "fruehling", "sommer", "herbst" };
+        // Farbvorlagen und Jahreszeiten färben auch den Titel; Feste nur Akzent und Schmuck.
+        public static bool IsVivid(string key) { return IsColorTheme(key) || Array.IndexOf(Seasons, key) >= 0; }
 
         // Farben je Design: Hintergrund und Akzent, dunkel und hell (wie PALETTES in feste.py).
         // Textfarben bleiben die des Grunddesigns (Lesbarkeit).
         static readonly Dictionary<string, string[]> Palettes = new Dictionary<string, string[]>
         {
             { "standard",    new[] { "20242E", "5CA0FF", "FCFCFE", "1A73E8" } },
-            { "winter",      new[] { "1C2433", "8EC5FF", "F3F7FC", "2B6CB0" } },
-            { "fruehling",   new[] { "1D2A22", "7FD49B", "F4FAF3", "2F8F4E" } },
-            { "sommer",      new[] { "2A2619", "FFD166", "FFFAEC", "B7791F" } },
-            { "herbst",      new[] { "2B211A", "F4A261", "FCF6EF", "C05621" } },
+            { "winter",      new[] { "122637", "DDF4FF", "E8F6FF", "0B628C" } },
+            { "fruehling",   new[] { "132818", "8BE8A2", "EDFAEF", "14743F" } },
+            { "sommer",      new[] { "2A2406", "FFDA45", "FFF8D6", "875800" } },
+            { "herbst",      new[] { "2C1D0A", "F5A443", "FDF3E3", "96480A" } },
             { "weihnachten", new[] { "2A1B1F", "E9C46A", "FBF6EC", "B22234" } },
             { "chanukka",    new[] { "172036", "A8CCFF", "F2F5FC", "1F4E9C" } },
             { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "8A6D1F" } },

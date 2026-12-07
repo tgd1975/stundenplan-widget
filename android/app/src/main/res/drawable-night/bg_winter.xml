@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Design „winter“ (dunkel), bg aus tokens.json (seasonal) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#1C2433" />
+    <solid android:color="#122637" />
     <corners android:radius="@dimen/widget_radius" />
 </shape>

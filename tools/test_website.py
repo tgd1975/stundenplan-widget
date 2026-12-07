@@ -154,6 +154,17 @@ class KontrastTest(unittest.TestCase):
                 k = kontrast(p["accent"], p["bg"])
                 self.assertGreaterEqual(k, 4.5, f"{name} ({thema}): {k:.2f}")
 
+    def test_jahreszeiten_wie_farbvorlagen(self):   # färben auch den Hintergrund und die laufende Stunde
+        for name in ("winter", "fruehling", "sommer", "herbst"):
+            for thema, p in tokens()["seasonal"]["palettes"][name].items():
+                for farbname in ("ink", "muted", "cancel", "change", "exam"):
+                    k = kontrast(farbe(farbname, thema), p["bg"])
+                    self.assertGreaterEqual(k, 4.5, f"{farbname} auf {name} ({thema}): {k:.2f}")
+                self.assertGreaterEqual(kontrast(farbe("faded", thema), p["bg"]), 3.0, f"{name} ({thema})")
+                for farbe_darauf in (farbe("ink", thema), farbe("muted", thema), p["accent"]):
+                    k = kontrast(farbe_darauf, p["now"])
+                    self.assertGreaterEqual(k, 4.5, f"{farbe_darauf} auf now von {name} ({thema}): {k:.2f}")
+
 
 class NavigationTest(unittest.TestCase):
     def eintraege(self) -> list[tuple[str, list[tuple[str, str]]]]:

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Design „sommer“ (hell), bg aus tokens.json (seasonal) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#FFFAEC" />
+    <solid android:color="#FFF8D6" />
     <corners android:radius="@dimen/widget_radius" />
 </shape>

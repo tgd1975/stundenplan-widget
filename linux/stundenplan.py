@@ -475,7 +475,7 @@ class Out:
             size = 40
             self.add(f"${{image {img} -p {self.width - size},0 -s {size}x{size}}}${{voffset -14}}")
             pad = f" {size + 8}"
-        title_color = self.accent if self.theme.key in feste.COLOR_THEMES else "${color}"
+        title_color = self.accent if self.theme.key in feste.VIVID else "${color}"
         self.add(f"{self.b(14)}{title_color}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
         if sub:
             self.add(f"{self.r(9)}${{color1}}{self.esc(sub)}${{font}}${{color}}")
@@ -1104,6 +1104,11 @@ def cmd_conky(args, layout=True):
             learn_height(args.name, text_height(text.split("\n")) + WINDOW_EXTRA_H)
         except OSError:
             pass
+    if layout and cfg.layout == "frei" and cfg.theme == "saisonal":
+        try:   # neue Jahreszeit: Hintergrund und Akzent stehen in der Conky-Datei (sonst über apply_layout)
+            recolor_widget(cfg, args.name)
+        except Exception:  # noqa: BLE001 – die Anzeige geht vor
+            pass
     if layout and cfg.layout != "frei" and cfg.widgets:
         try:   # Inhalt kann höher oder niedriger geworden sein: Widgets nachrücken (nur bei Änderung)
             apply_layout(cfg, states)
@@ -1385,6 +1390,14 @@ def _arrange_files(cfg: Config, states: Optional[dict] = None, now_: Optional[dt
         return changed
 
 
+def recolor_widget(cfg: Config, name: str):
+    """Das eine Widget neu schreiben und starten, wenn seine Conky-Datei nicht mehr zu den Farben passt."""
+    for w in cfg.widgets or []:
+        if w.name == name and w.file.exists() and w.file.read_text("utf-8") != conky_text(w):
+            write_widget(w)
+            restart_widgets([w.file])
+
+
 def widget_title(w: Widget) -> str:
     return {"stundenplan": "Stundenplan", "hausuebungen": "Hausübungen", "tests": "Tests",
             "klassenbuch": "Klassenbucheinträge", "abwesenheiten": "Abwesenheiten", "mitteilungen": "Mitteilungen",
@@ -1395,8 +1408,9 @@ def conky_text(w: Widget) -> str:
     import shlex
     design = load_config().theme
     colors = dict(THEMES["dunkel"] if design in feste.ALWAYS_DARK else THEMES.get(w.theme, THEMES["dunkel"]))
-    if design in feste.COLOR_THEMES:
-        palette = feste.PALETTES[design][1 if w.theme == "hell" else 0]
+    look = feste.season(now().date()) if design == "saisonal" else design
+    if look in feste.VIVID:
+        palette = feste.PALETTES[look][1 if w.theme == "hell" else 0]
         colors.update(bg=palette.bg, blue=palette.accent)
     return CONKY_TEMPLATE.format(title=w.widget, kind=w.kind.replace("\n", " "), kind_q=shlex.quote(w.kind),
                                  widget=w.widget, pos=w.position, name=w.name,
