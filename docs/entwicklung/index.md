@@ -52,5 +52,6 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
 - [Website](website.md) – Aufbau, Schreibweise und Bilder der Anleitung
 - [Bauen und Testen](bauen.md)
 - [Branches, CI und Releases](releases.md) – Pull Requests, Commit-Format, Versionen
+- [Release-Branch](release-branch.md) – Konzept: Apple-Jobs raus aus den Pull Requests, Release über `main` → `release`
 - [Mac: Konzept](mac.md) – fünfte Plattform, Menüleisten-App mit Widget-Fenstern (in Umsetzung)
 - [Mitmachen](mitmachen.md)
