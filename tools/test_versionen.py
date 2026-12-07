@@ -44,8 +44,11 @@ class VersionenTest(unittest.TestCase):
         os.chdir(self.tmp.name)
         self.r = Repo(Path(self.tmp.name))
         self.r.commit("feat: Anfang", "android/a.kt", "windows/src/a.cs", "linux/untis.py", "docs/index.md")
+        self.vorab = versionen.VORAB
+        versionen.VORAB = None   # Grundfall: stabile Releases; Vorabphase in VorabTest
 
     def tearDown(self):
+        versionen.VORAB = self.vorab
         os.chdir(self.alt)
         self.tmp.cleanup()
 
@@ -139,6 +142,14 @@ class VersionenTest(unittest.TestCase):
         self.assertIn("unbekannter Typ", aus.getvalue())
         self.assertNotIn("richtig“", aus.getvalue())
 
+    def test_tags_nur_fuer_neue_versionen(self):
+        self.release(v="2.4.7", android="2.2.3")
+        self.r.commit("fix(android): x", "android/a.kt")
+        p = self.plan()
+        self.assertTrue(p["artefakte"]["android"]["tag"])
+        self.assertFalse(p["artefakte"]["windows"]["tag"])
+        self.assertFalse(p["artefakte"]["linux"]["tag"])
+
     def test_notizen(self):
         self.release()
         self.r.commit("feat(android): Übersicht zeigt Mitteilungen", "android/a.kt")
@@ -147,6 +158,80 @@ class VersionenTest(unittest.TestCase):
         self.assertIn("Übersicht zeigt Mitteilungen", text)
         self.assertIn("compare/v2.0.0...v2.1.0", text)
         self.assertNotIn("### Windows", text)
+
+
+class VorabTest(VersionenTest):
+    """Vorabphase: X.Y.Z-beta.N."""
+
+    def setUp(self):
+        super().setUp()
+        versionen.VORAB = "beta"
+
+    def weiter(self, p):
+        """Tags setzen wie der Release-Workflow."""
+        for s, a in p["artefakte"].items():
+            if a["tag"]:
+                self.r.tag(f"{s}-v{a['neu']}")
+        self.r.tag(f"v{p['release']['neu']}")
+
+    # Die geerbten Tests des stabilen Falls gelten hier nicht.
+    test_erstes_release_ist_startversion = test_patch = test_jede_aenderung_mindestens_patch = None
+    test_minor_schlaegt_patch = test_major_per_ausrufezeichen_und_fusszeile = None
+    test_gemeinsame_dateien = test_merge_commits_zaehlen_nicht_doppelt = test_notizen = None
+    test_tags_nur_fuer_neue_versionen = None
+
+    def test_naechste_beta_vor_der_ersten_stabilen(self):
+        self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "windows-v2.0.0-beta.1", "linux-v2.0.0-beta.1")
+        self.r.commit("fix(android): Absturz", "android/a.kt")
+        p = self.plan()
+        self.assertEqual(p["release"]["neu"], "2.0.0-beta.2")
+        self.assertTrue(p["release"]["vorab"])
+        self.assertEqual(p["artefakte"]["android"]["neu"], "2.0.0-beta.2")
+        self.assertEqual(p["artefakte"]["windows"]["neu"], "2.0.0-beta.1")
+        self.assertFalse(p["artefakte"]["windows"]["tag"])
+
+    def test_betas_nach_stabilem_release_und_umstellen(self):
+        self.release(v="2.3.0", android="2.3.0", windows="2.3.0", linux="2.3.0")
+        self.r.commit("feat(android): Widget", "android/a.kt")
+        p = self.plan()
+        self.assertEqual((p["release"]["neu"], p["artefakte"]["android"]["neu"]), ("2.4.0-beta.1", "2.4.0-beta.1"))
+        self.weiter(p)
+        self.r.commit("fix(android): x", "android/a.kt")
+        p = self.plan()
+        self.assertEqual((p["release"]["neu"], p["artefakte"]["android"]["neu"]), ("2.4.0-beta.2", "2.4.0-beta.2"))
+        self.weiter(p)
+        self.r.commit("fix(windows): y", "windows/src/a.cs")
+        p = self.plan()
+        self.assertEqual(p["release"]["neu"], "2.4.0-beta.3")
+        self.assertEqual(p["artefakte"]["windows"]["neu"], "2.3.1-beta.1")
+        self.assertEqual(p["artefakte"]["android"]["neu"], "2.4.0-beta.2")
+        self.assertFalse(p["artefakte"]["android"]["tag"])
+        self.weiter(p)
+        # Ohne neue Änderung kein weiteres Beta …
+        self.assertIsNone(self.plan()["release"]["neu"])
+        # … nach dem Umstellen auf stabil aber das stabile Release.
+        versionen.VORAB = None
+        p = self.plan()
+        self.assertEqual(p["release"]["neu"], "2.4.0")
+        self.assertFalse(p["release"]["vorab"])
+        a = p["artefakte"]
+        self.assertEqual((a["android"]["neu"], a["windows"]["neu"], a["linux"]["neu"]), ("2.4.0", "2.3.1", "2.3.0"))
+        self.assertEqual((a["android"]["tag"], a["windows"]["tag"], a["linux"]["tag"]), (True, True, False))
+
+    def test_ohne_stabiles_release_erste_stabile_ist_startversion(self):
+        self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "windows-v2.0.0-beta.1", "linux-v2.0.0-beta.1")
+        versionen.VORAB = None
+        p = self.plan()
+        self.assertEqual(p["release"]["neu"], "2.0.0")
+        self.assertEqual({a["neu"] for a in p["artefakte"].values()}, {"2.0.0"})
+
+    def test_beta_notizen(self):
+        self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "windows-v2.0.0-beta.1", "linux-v2.0.0-beta.1")
+        self.r.commit("fix(linux): Zeile", "linux/untis.py")
+        text = versionen.notizen(self.plan(), "o/r")
+        self.assertIn("Vorabversion", text)
+        self.assertIn("### Linux 2.0.0-beta.2", text)
+        self.assertIn("compare/v2.0.0-beta.1...v2.0.0-beta.2", text)
 
 
 if __name__ == "__main__":

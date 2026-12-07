@@ -85,15 +85,38 @@ Beispiel: Release `2.4.7` mit Android `2.2.3`, Windows `2.1.0`, Linux `2.0.5`. E
 `feat(android): …` und `fix(windows): …` ergibt Android `2.3.0`, Windows `2.1.1`, Linux bleibt
 `2.0.5`, Release `2.5.0`.
 
-Erste stabile Version: Solange es kein Release `vX.Y.Z` gibt, wird das erste Release `2.0.0`, und
-alle drei Artefakte starten mit `2.0.0` (die Vorabversion `v2.0.0-beta.1` geht voraus).
+### Vorabphase (Beta)
+
+Solange in `tools/versionen.py` `VORAB = "beta"` steht, sind alle Releases Vorabversionen
+(`X.Y.Z-beta.N`, auf GitHub als „Pre-release“ markiert):
+
+- Die **Zielversion** `X.Y.Z` jedes Artefakts und des Release wird nach den Regeln oben
+  berechnet, aber ab dem letzten **stabilen** Release. Solange es keines gibt, ist das Ziel für
+  alle `2.0.0`.
+- Eine neue Version bekommt nur, wer seit dem letzten Release (auch Beta) geändert ist. `N`
+  zählt pro Zielversion und pro Artefakt bzw. Release hoch.
+- Ohne geändertes Artefakt gibt es auch in der Vorabphase kein Release.
+
+Beispiel: Stabil ist `2.3.0` (alle Artefakte `2.3.0`). `feat(android)` → Release
+`2.4.0-beta.1`, Android `2.4.0-beta.1`. Danach `fix(android)` → `2.4.0-beta.2`, Android
+`2.4.0-beta.2`. Danach `fix(windows)` → Release `2.4.0-beta.3`, Windows `2.3.1-beta.1`, Android
+bleibt `2.4.0-beta.2`.
+
+**Stabil werden:** in einem PR `VORAB = None` setzen. Der Merge erzeugt das stabile Release – auch
+ohne geändertes Artefakt –, und jedes Artefakt steht dann auf seiner Zielversion (im Beispiel:
+Release `2.4.0`, Android `2.4.0`, Windows `2.3.1`, Linux `2.3.0`). Später lässt sich die
+Vorabphase für die nächste große Version wieder einschalten.
+
+Startpunkt: das Release `v2.0.0-beta.1` mit den Artefakt-Tags `android-v2.0.0-beta.1`,
+`windows-v2.0.0-beta.1`, `linux-v2.0.0-beta.1` auf demselben Commit. Das erste stabile Release
+wird `2.0.0` für alle drei Artefakte.
 
 ### Wo die Version im Artefakt steht
 
 | Artefakt | Stelle |
 |---|---|
-| Android | `versionName` = Version, `versionCode` = X·1 000 000 + Y·1 000 + Z (z. B. `2.3.0` → 2003000) |
-| Windows | `AssemblyVersion`/`AssemblyFileVersion` = `X.Y.Z.0` (beim Bauen eingetragen) |
+| Android | `versionName` = Version, `versionCode` = (X·10 000 + Y·100 + Z)·100 + N bei `-beta.N` bzw. + 99 bei stabil – Betas ordnen vor der stabilen Version (`2.0.0-beta.2` → 2000002, `2.0.0` → 2000099; Y, Z ≤ 99) |
+| Windows | `AssemblyVersion`/`AssemblyFileVersion` = `X.Y.Z.0`, bei Betas `X.Y.Z.N` (beim Bauen eingetragen) |
 | Linux | Datei `VERSION` im Paket |
 | alle | Dateiname im Release |
 

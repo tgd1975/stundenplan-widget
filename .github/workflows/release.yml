@@ -91,6 +91,8 @@ jobs:
           if gh release view "v$VERSION" >/dev/null 2>&1; then
             gh release upload "v$VERSION" dist/* --clobber
           else
-            gh release create "v$VERSION" dist/* --verify-tag \
+            flags=""
+            case "$VERSION" in *-*) flags="--prerelease";; esac
+            gh release create "v$VERSION" dist/* --verify-tag $flags \
               --title "stundenplan-widget $VERSION" --notes-file notizen.md
           fi

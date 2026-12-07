@@ -11,6 +11,9 @@ Regeln (ausführlich in docs/entwicklung/releases.md):
   Patch. Ist kein Artefakt geändert, gibt es kein Release.
 - Versionen stehen nur in Git-Tags: vX.Y.Z (Release), android-vX.Y.Z, windows-vX.Y.Z,
   linux-vX.Y.Z (Artefakte).
+- Vorabphase (VORAB gesetzt): Zielversionen wie oben, aber gerechnet ab dem letzten stabilen
+  Release; veröffentlicht wird X.Y.Z-beta.N, N zählt pro Ziel und Artefakt. Nur Artefakte, die
+  seit dem letzten Release (auch Vorab) geändert sind, bekommen eine neue Version.
 
 Aufrufe:
   python3 tools/versionen.py plan [--bis REF] [--github] [--notizen DATEI]
@@ -49,13 +52,17 @@ ARTEFAKTE = {
 # Erste stabile Version: gilt, solange es noch kein Release vX.Y.Z gibt.
 STARTVERSION = (2, 0, 0)
 
+# Vorabphase: "beta" → Releases X.Y.Z-beta.N (Vorabversion auf GitHub). None → stabile Releases;
+# das nächste Release nach dem Umstellen ist dann stabil, auch ohne geändertes Artefakt.
+VORAB = "beta"
+
 TYPEN = ("feat", "fix", "perf", "refactor", "build", "revert", "style", "chore", "test", "docs", "ci")
 KOPF = re.compile(r"^(?P<typ>[a-z]+)(?:\((?P<bereich>[a-z0-9,-]+)\))?(?P<bruch>!)?: (?P<text>\S.*)$")
-STABIL = re.compile(r"^(\d+)\.(\d+)\.(\d+)$")
+VERSION = re.compile(r"^(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)\.(\d+))?$")
 
 STUFEN = {None: 0, "patch": 1, "minor": 2, "major": 3}
 STUFE_TEXT = {"major": "Major (inkompatibel)", "minor": "Minor (neue Funktion)",
-              "patch": "Patch (Korrektur)", None: "unverändert", "start": "erste stabile Version"}
+              "patch": "Patch (Korrektur)", None: "unverändert", "start": "Ziel: erste stabile Version 2.0.0"}
 
 
 @dataclass
@@ -84,21 +91,37 @@ class Commit:
         return m["text"] if m else self.kopf
 
 
-@dataclass
-class Artefakt:
-    schluessel: str
-    alt: tuple[int, int, int] | None
-    stufe: str | None = None
-    commits: list[Commit] = field(default_factory=list)
-    neu: tuple[int, int, int] | None = None
+@dataclass(frozen=True, order=True)
+class Version:
+    """X.Y.Z oder X.Y.Z-<vorab>.N; Vorabversionen ordnen vor der stabilen."""
+    x: int
+    y: int
+    z: int
+    stabil: bool = True
+    n: int = 0
+    vorab: str | None = None
+
+    @classmethod
+    def lesen(cls, text: str):
+        m = VERSION.match(text)
+        if not m:
+            return None
+        x, y, z, vorab, n = m.groups()
+        if vorab:
+            return cls(int(x), int(y), int(z), False, int(n), vorab)
+        return cls(int(x), int(y), int(z))
+
+    @property
+    def kern(self) -> tuple[int, int, int]:
+        return (self.x, self.y, self.z)
+
+    def __str__(self):
+        k = "%d.%d.%d" % self.kern
+        return k if self.stabil else f"{k}-{self.vorab}.{self.n}"
 
 
 def git(*args: str) -> str:
     return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
-
-
-def text(v) -> str:
-    return "%d.%d.%d" % v if v else "–"
 
 
 def heben(v: tuple[int, int, int], stufe: str | None) -> tuple[int, int, int]:
@@ -118,21 +141,19 @@ def betrifft(schluessel: str, datei: str) -> bool:
             and not any(datei == p or datei.startswith(p) for p in a["ausser"]))
 
 
-def neueste_version(praefix: str, bis: str, auch_vorab: bool = False):
-    """Höchster Tag <praefix>X.Y.Z, der von <bis> aus erreichbar ist → (Version, Tag)."""
-    beste = None
+def versionen(praefix: str, bis: str) -> list[tuple[Version, str]]:
+    """Alle Tags <praefix>X.Y.Z[-vorab.N], die von <bis> aus erreichbar sind, aufsteigend."""
+    liste = []
     for tag in git("tag", "--list", praefix + "*", "--merged", bis).split():
-        rest = tag[len(praefix):]
-        m = STABIL.match(rest)
-        if m:
-            v = tuple(int(g) for g in m.groups())
-            if beste is None or v > beste[0]:
-                beste = (v, tag)
-        elif auch_vorab and re.match(r"^\d+\.\d+\.\d+-", rest):
-            v = tuple(int(g) for g in rest.split("-")[0].split("."))
-            if beste is None or v > beste[0]:
-                beste = (v, tag)
-    return beste
+        v = Version.lesen(tag[len(praefix):])
+        if v:
+            liste.append((v, tag))
+    return sorted(liste)
+
+
+def neueste(liste, nur_stabil=False):
+    kandidaten = [e for e in liste if e[0].stabil or not nur_stabil]
+    return kandidaten[-1] if kandidaten else None
 
 
 def commits(bereich: str) -> list[Commit]:
@@ -149,54 +170,85 @@ def commits(bereich: str) -> list[Commit]:
     return ergebnis
 
 
+def hoechste(liste: list[Commit], schluessel: str | None = None) -> str | None:
+    stufe = None
+    for c in liste:
+        if schluessel is None or any(betrifft(schluessel, d) for d in c.dateien):
+            if STUFEN[c.stufe] > STUFEN[stufe]:
+                stufe = c.stufe
+    return stufe
+
+
+def naechste_n(vorhandene: list[tuple[Version, str]], kern) -> int:
+    return max([v.n for v, _ in vorhandene if not v.stabil and v.vorab == VORAB and v.kern == kern] + [0]) + 1
+
+
 def planen(bis: str = "HEAD") -> dict:
-    release = neueste_version("v", bis)
-    start = release is None
-    if start:
-        # Noch kein stabiles Release: Bereich ab der letzten Vorabversion (falls vorhanden).
-        vorab = neueste_version("v", bis, auch_vorab=True)
-        bereich = f"{vorab[1]}..{bis}" if vorab else bis
-    else:
-        bereich = f"{release[1]}..{bis}"
-    liste = commits(bereich)
+    rel_tags = versionen("v", bis)
+    stabil = neueste(rel_tags, nur_stabil=True)   # letztes stabiles Release
+    letzte = neueste(rel_tags)                     # letztes Release, auch Vorab
+    start = stabil is None
 
-    artefakte = {}
+    # Was ist seit dem letzten Release geändert (→ neue Version)?
+    neu_commits = commits(f"{letzte[1]}..{bis}" if letzte else bis)
+    # Ab wo zählen die Stufen für die Zielversion? Ab dem letzten stabilen Release.
+    ziel_commits = neu_commits if stabil == letzte else commits(f"{stabil[1]}..{bis}" if stabil else bis)
+
+    art = {}
     for s in ARTEFAKTE:
-        alt = neueste_version(f"{s}-v", bis)
-        a = Artefakt(s, alt[0] if alt else None)
-        for c in liste:
-            if any(betrifft(s, d) for d in c.dateien):
-                a.commits.append(c)
-                if STUFEN[c.stufe] > STUFEN[a.stufe]:
-                    a.stufe = c.stufe
-        artefakte[s] = a
+        tags = versionen(f"{s}-v", bis)
+        jetzt = neueste(tags)
+        alt_stabil = neueste(tags, nur_stabil=True)
+        geaendert = [c for c in neu_commits if any(betrifft(s, d) for d in c.dateien)]
+        stufe = hoechste(ziel_commits, s)
+        if start:
+            ziel = STARTVERSION
+        else:
+            ziel = heben(alt_stabil[0].kern if alt_stabil else STARTVERSION, stufe)
+        art[s] = {"tags": tags, "jetzt": jetzt[0] if jetzt else None, "geaendert": geaendert,
+                  "stufe": stufe, "ziel": ziel}
 
-    geaendert = any(a.stufe for a in artefakte.values())
-    if not geaendert:
-        stufe, neu = None, None
-    elif start:
-        stufe, neu = "start", STARTVERSION
-        for a in artefakte.values():
-            a.neu = STARTVERSION
+    if start:
+        rel_stufe, rel_ziel = "start", STARTVERSION
     else:
-        stufe = max((a.stufe for a in artefakte.values()), key=lambda st: STUFEN[st])
-        neu = heben(release[0], stufe)
-        for a in artefakte.values():
-            a.neu = heben(a.alt or STARTVERSION, a.stufe)
+        rel_stufe = max((a["stufe"] for a in art.values()), key=lambda st: STUFEN[st])
+        rel_ziel = heben(stabil[0].kern, rel_stufe)
+
+    irgendwas = any(a["geaendert"] for a in art.values())
+    stabil_werden = VORAB is None and letzte is not None and not letzte[0].stabil
+    release = irgendwas or stabil_werden
+
+    for s, a in art.items():
+        if VORAB is None:
+            # Stabil: jedes Artefakt steht auf seiner Zielversion.
+            neu = Version(*a["ziel"])
+        elif a["geaendert"]:
+            neu = Version(*a["ziel"], False, naechste_n(a["tags"], a["ziel"]), VORAB)
+        else:
+            neu = a["jetzt"] or Version(*a["ziel"])
+        a["neu"] = neu if release else a["jetzt"]
+        a["tag_neu"] = release and a["neu"] != a["jetzt"]
+
+    if not release:
+        rel_neu = None
+    elif VORAB is None:
+        rel_neu = Version(*rel_ziel)
+    else:
+        rel_neu = Version(*rel_ziel, False, naechste_n(rel_tags, rel_ziel), VORAB)
 
     return {
         "bis": git("rev-parse", bis).strip(),
-        "bereich": bereich,
-        "release": {"alt": text(release[0]) if release else None, "neu": text(neu) if neu else None,
-                    "stufe": stufe, "tag_alt": release[1] if release else None},
+        "release": {"alt": str(letzte[0]) if letzte else None, "neu": str(rel_neu) if rel_neu else None,
+                    "stufe": rel_stufe if release else None, "tag_alt": letzte[1] if letzte else None,
+                    "vorab": bool(rel_neu and not rel_neu.stabil)},
         "artefakte": {
-            s: {"name": ARTEFAKTE[s]["name"], "alt": text(a.alt) if a.alt else None,
-                "neu": text(a.neu) if a.neu else None,
-                "stufe": a.stufe if not start else ("start" if geaendert else None),
-                "geaendert": a.stufe is not None,
+            s: {"name": ARTEFAKTE[s]["name"], "alt": str(a["jetzt"]) if a["jetzt"] else None,
+                "neu": str(a["neu"]) if a["neu"] else None, "tag": a["tag_neu"],
+                "stufe": ("start" if start else a["stufe"]) if a["tag_neu"] else None,
+                "geaendert": bool(a["geaendert"]),
                 "commits": [{"sha": c.sha[:7], "stufe": c.stufe, "typ": c.teile["typ"] if c.teile else None,
-                             "text": c.beschreibung} for c in a.commits]}
-            for s, a in artefakte.items()
+                             "text": c.beschreibung} for c in a["geaendert"]]}
+            for s, a in art.items()
         },
     }
 
@@ -205,16 +257,19 @@ def tabelle(plan: dict) -> str:
     z = ["| Artefakt | Version | Vorher | Stufe |", "|---|---|---|---|"]
     for a in plan["artefakte"].values():
         neu = a["neu"] or a["alt"] or "–"
-        z.append(f"| {a['name']} | **{neu}** | {a['alt'] or '–'} | {STUFE_TEXT[a['stufe']]} |")
+        z.append(f"| {a['name']} | **{neu}** | {a['alt'] or '–'} | {STUFE_TEXT[a['stufe']] if a['tag'] else 'unverändert'} |")
     return "\n".join(z)
 
 
 def notizen(plan: dict, repo: str | None) -> str:
     r = plan["release"]
-    z = [f"Sammelversion **{r['neu']}** – {STUFE_TEXT[r['stufe']]}.", "", tabelle(plan), ""]
+    z = [f"Sammelversion **{r['neu']}** – {STUFE_TEXT[r['stufe']]}."]
+    if r["vorab"]:
+        z.append("Vorabversion: zum Ausprobieren, Einstellungen können sich bis zur stabilen Version noch ändern.")
+    z += ["", tabelle(plan), ""]
     gruppen = (("Inkompatibel", "major"), ("Neu", "minor"), ("Behoben und geändert", "patch"))
     for a in plan["artefakte"].values():
-        if not a["geaendert"]:
+        if not a["tag"]:
             continue
         z.append(f"### {a['name']} {a['neu']}")
         for titel, stufe in gruppen:
@@ -255,7 +310,7 @@ def befehl_plan(args) -> int:
         tags = []
         for s, a in plan["artefakte"].items():
             zeilen.append(f"{s}={a['neu'] or ''}")
-            if a["geaendert"] or r["stufe"] == "start":
+            if a["tag"]:
                 tags.append(f"{s}-v{a['neu']}")
         if r["neu"]:
             tags.append(f"v{r['neu']}")

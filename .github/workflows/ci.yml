@@ -108,10 +108,12 @@ jobs:
           $v = if ($env:ZIEL_VERSION) { $env:ZIEL_VERSION } else { $env:DEV_VERSION }
           "VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
           if (-not $env:ZIEL_VERSION) { exit 0 }
-          if ($v -notmatch '^\d+\.\d+\.\d+$') { throw "Ungültige Version $v" }
+          # X.Y.Z → X.Y.Z.0, X.Y.Z-beta.N → X.Y.Z.N
+          if ($v -notmatch '^(\d+\.\d+\.\d+)(-[a-z]+\.(\d+))?$') { throw "Ungültige Version $v" }
+          $num = $Matches[1] + "." + $(if ($Matches[3]) { $Matches[3] } else { "0" })
           $f = "windows/src/Program.cs"
           $t = [IO.File]::ReadAllText($f)
-          $t = $t -replace 'Assembly(File)?Version\("[0-9.]+"\)', ('Assembly$1Version("' + $v + '.0")')
+          $t = $t -replace 'Assembly(File)?Version\("[0-9.]+"\)', ('Assembly$1Version("' + $num + '")')
           [IO.File]::WriteAllText($f, $t, (New-Object Text.UTF8Encoding($false)))
           Select-String -Path $f -Pattern 'AssemblyVersion|AssemblyFileVersion'
       - name: Bauen mit build.cmd (eingebauter C#-Compiler)
@@ -189,10 +191,11 @@ jobs:
       - name: Bauen und testen
         working-directory: android
         run: |
-          # versionCode aus der Version: X·1 000 000 + Y·1 000 + Z (Entwicklungsstände: Laufnummer)
+          # versionCode = (X·10 000 + Y·100 + Z)·100 + N bei X.Y.Z-beta.N, + 99 bei X.Y.Z
+          # (Betas vor der stabilen Version; Y, Z ≤ 99, N ≤ 98). Entwicklungsstände: Laufnummer.
           VERSION="$ZIEL_VERSION"
-          if [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-            code=$(( BASH_REMATCH[1] * 1000000 + BASH_REMATCH[2] * 1000 + BASH_REMATCH[3] ))
+          if [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[a-z]+\.([0-9]+))?$ ]]; then
+            code=$(( (BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]) * 100 + ${BASH_REMATCH[5]:-99} ))
           else
             VERSION="$DEV_VERSION"; code="${{ github.run_number }}"
           fi

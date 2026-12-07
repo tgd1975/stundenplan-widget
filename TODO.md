@@ -10,7 +10,8 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 - [ ] TD-1 - **Android-Signaturschlüssel anlegen und als Secrets hinterlegen** (Anleitung:
   `docs/entwicklung/releases.md#signaturschlüssel-für-android`) – ohne ihn hat jede APK einen
-  neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation; vor dem ersten stabilen Release
-  2.0.0 erledigen, ein späterer Schlüsselwechsel wäre eine inkompatible Änderung. *(Branching/Releases)*
+  neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
+  spätestens vor dem ersten stabilen Release 2.0.0, danach wäre ein Schlüsselwechsel eine
+  inkompatible Änderung. *(Branching/Releases)*
 
 ## Erledigt
