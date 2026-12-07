@@ -74,6 +74,14 @@ class GestaltungTest {
         }
     }
 
+    /** Gruppen-Überschriften der Einstellungen und der Info in der Textfarbe, Links in accent. */
+    @Test fun sectionHeadingsUseInkLinksAccent() {
+        val themes = File(res, "values/themes.xml").readText()
+        fun color(style: String) = Regex("""<style name="$style">.*?android:textColor">@color/(\w+)<""", RegexOption.DOT_MATCHES_ALL).find(themes)!!.groupValues[1]
+        assertEquals("ink", color("Section"))
+        assertEquals("accent", color("Link"))
+    }
+
     @Test fun seasonalPalettesFollowTokens() {
         val palettes = tokens.getJSONObject("seasonal").getJSONObject("palettes")
         val templates = tokens.getJSONObject("templates").getJSONObject("palettes")
