@@ -43,7 +43,7 @@ try:
     import gi
     gi.require_version("Gtk", "4.0")
     gi.require_version("Adw", "1")
-    from gi.repository import Adw, Gio, GLib, Graphene, Gtk
+    from gi.repository import Adw, Gdk, Gio, GLib, GObject, Graphene, Gtk
 except (ImportError, ValueError):
     Gtk = None
 
@@ -510,7 +510,7 @@ if Gtk:
                        button("Ordner öffnen", on_click=lambda: self.open_dir(sp.CONFIG_DIR))))
             g3.add(row("Widget-Dateien (Conky)", str(sp.widgets_dir()).replace(str(Path.home()), "~"),
                        button("Ordner öffnen", on_click=lambda: self.open_dir(sp.widgets_dir()))))
-            return [g1, g2, g3]
+            return [g1, g2, self.build_layout(), g3]
 
         def kid_choices(self):
             keys = ["alle"] + [f"{a.id}:{cd.child.id}" for a, cd in self.kids]
@@ -531,9 +531,10 @@ if Gtk:
                           "Abhilfe: bei der Anmeldung (Zahnrad unten rechts) „GNOME unter Xorg“ wählen.",
                           Gtk.Image(icon_name="dialog-information-symbolic")))
                 groups.append(g)
-            groups.append(self.build_layout())
             g = Adw.PreferencesGroup(title="Widgets auf dem Schreibtisch",
-                                     description="Jedes Widget ist ein eigenes Fenster, 24 px Abstand zum nächsten.")
+                                     description="Jedes Widget ist ein eigenes Fenster, 24 px Abstand zum nächsten. "
+                                                 "Reihenfolge mit den Pfeilen oder durch Ziehen am Griff ändern; "
+                                                 "die Anordnung steht unter „Anzeige“.")
             hb = Gtk.Box(spacing=6)
             if self.cfg.widgets:
                 hb.append(button("Alle starten", on_click=self.start_all))
@@ -553,6 +554,7 @@ if Gtk:
                 ex = Adw.ExpanderRow(title=esc(f"{sp.widget_title(w)} – {self.kind_text(w)}"),
                                      subtitle=f"{where} · {f'{w.height} px hoch' if w.height else 'Höhe nach Inhalt'}"
                                               f" · {'läuft' if running else 'aus'}")
+                self.add_order_controls(ex, w)
                 art = WIDGET_ARTEN.index(w.widget) if w.widget in WIDGET_ARTEN else 0
                 ex.add_row(combo("Inhalt", WIDGET_ARTEN_TEXT, art,
                                  lambda i, w=w: self.change_widget(w, widget=WIDGET_ARTEN[i])))
@@ -563,18 +565,6 @@ if Gtk:
                     ex.add_row(combo("Ecke", [sp.POSITIONS[p] for p in pos_keys],
                                      pos_keys.index(w.position) if w.position in pos_keys else 0,
                                      lambda i, w=w: self.change_widget(w, position=pos_keys[i])))
-                else:
-                    i = self.cfg.widgets.index(w)
-                    order = Gtk.Box(spacing=4)
-                    up = button(icon="go-up-symbolic", tooltip="Weiter nach vorn",
-                                on_click=lambda w=w: self.move_widget(w, -1))
-                    down = button(icon="go-down-symbolic", tooltip="Weiter nach hinten",
-                                  on_click=lambda w=w: self.move_widget(w, 1))
-                    up.set_sensitive(i > 0)
-                    down.set_sensitive(i < len(self.cfg.widgets) - 1)
-                    order.append(up)
-                    order.append(down)
-                    ex.add_row(row("Reihenfolge", f"Platz {i + 1} von {len(self.cfg.widgets)}", order))
                 ex.add_row(combo("Höhe", ["so hoch wie der Inhalt", "fest"], 1 if w.height else 0,
                                  lambda i, w=w: self.change_widget(w, height=(w.height or 420) if i else 0)))
                 if w.height:
@@ -592,10 +582,38 @@ if Gtk:
             groups.append(g)
             return groups
 
+        def add_order_controls(self, ex, w):
+            """Pfeile rauf/runter und ein Griff zum Ziehen; Ablegen auf einem anderen Widget setzt es an dessen Platz."""
+            i, n = self.cfg.widgets.index(w), len(self.cfg.widgets)
+            handle = Gtk.Image(icon_name="list-drag-handle-symbolic", tooltip_text="Ziehen, um die Reihenfolge zu ändern")
+            handle.set_cursor(Gdk.Cursor.new_from_name("grab", None))
+            ex.add_prefix(handle)
+            arrows = Gtk.Box(valign=Gtk.Align.CENTER)
+            for label, tip, delta, ok in (("↑", "Weiter nach vorn", -1, i > 0), ("↓", "Weiter nach hinten", 1, i < n - 1)):
+                b = button(label=label, tooltip=tip, style="flat", on_click=lambda w=w, d=delta: self.move_widget(w, d))
+                b.set_sensitive(ok)
+                arrows.append(b)   # Pfeilzeichen: go-up-symbolic sieht in Yaru aus wie der Pfeil zum Aufklappen
+            ex.add_suffix(arrows) if hasattr(ex, "add_suffix") else ex.add_action(arrows)   # libadwaita < 1.4
+
+            src = Gtk.DragSource(actions=Gdk.DragAction.MOVE)
+            src.connect("prepare", lambda *_: Gdk.ContentProvider.new_for_value(GObject.Value(str, w.name)))
+            src.connect("drag-begin", lambda s, _drag: s.set_icon(Gtk.WidgetPaintable.new(ex), 24, 24))
+            handle.add_controller(src)
+            target = Gtk.DropTarget.new(GObject.TYPE_STRING, Gdk.DragAction.MOVE)
+            target.connect("drop", lambda _t, name, *_: self.drop_widget(name, w))
+            ex.add_controller(target)
+
+        def drop_widget(self, name: str, onto) -> bool:
+            src = next((x for x in self.cfg.widgets if x.name == name), None)
+            if src is None or src is onto:
+                return False
+            self.move_widget(src, self.cfg.widgets.index(onto) - self.cfg.widgets.index(src))
+            return True
+
         def build_layout(self):
             c = self.cfg
-            g = Adw.PreferencesGroup(title="Anordnung", description="Gilt für alle Widgets; Zeile, Spalte und "
-                                     "Block ordnen in der Reihenfolge der Liste unten an.")
+            g = Adw.PreferencesGroup(title="Anordnung der Widgets", description="Gilt für alle Widgets; Zeile, "
+                                     "Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an.")
             keys, sides = list(sp.LAYOUTS), list(sp.SIDES)
             g.add(combo("Anordnung", list(sp.LAYOUTS.values()), keys.index(c.layout) if c.layout in keys else 0,
                         lambda i: self.change_layout(layout=keys[i])))
@@ -620,6 +638,7 @@ if Gtk:
                 return
             sp.set_layout(c, layout or c.layout, side, columns)
             self.redraw_widgets()
+            GLib.idle_add(lambda: self.set_groups("anzeige", self.build_display()) and False)   # Ausrichtung, Spalten
 
         def move_widget(self, w, delta):
             sp.move_widget(self.cfg, w, delta)
