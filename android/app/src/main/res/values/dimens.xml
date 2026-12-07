@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- radius-widget: Ecken des Widgets, wo die App sie selbst zeichnet (vor Android 12) -->
+    <dimen name="widget_radius">22dp</dimen>
+</resources>

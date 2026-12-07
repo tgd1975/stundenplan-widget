@@ -125,6 +125,13 @@ adb emu kill
 
 Gerät wieder löschen: `avdmanager delete avd -n stundenplan-test-34`.
 
+### Farben und App-Symbol
+
+Die Farben stehen in `res/values*/colors.xml` unter den Namen der Tokens aus
+`docs/gestaltung/tokens.json`, die saisonalen in `core/Feste.kt` und `res/drawable*/bg_*.xml`;
+`GestaltungTest` vergleicht sie mit `tokens.json`. Das adaptive App-Symbol (farbig und einfarbig)
+erzeugt `python3 tools/make_android_icon.py` aus `docs/gestaltung/app-symbol.svg`.
+
 ### Signatur der Release-APK
 
 Ohne eigenen Schlüssel wird die Release-APK mit dem Debug-Schlüssel signiert; siehe

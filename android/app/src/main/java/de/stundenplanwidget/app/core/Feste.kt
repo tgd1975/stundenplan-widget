@@ -54,14 +54,14 @@ object Feste {
 
     /** Farben je Design: (dunkel, hell). */
     val PALETTES: Map<String, Pair<Palette, Palette>> = linkedMapOf(
-        "standard" to (Palette("20242E", "5CA0FF") to Palette("FCFCFE", "1A73E8")),
+        "standard" to (Palette("151931", "8EA0FF") to Palette("FBFAF6", "2B45D4")),
         "winter" to (Palette("1C2433", "8EC5FF") to Palette("F3F7FC", "2B6CB0")),
-        "fruehling" to (Palette("1D2A22", "7FD49B") to Palette("F4FAF3", "2F8F4E")),
-        "sommer" to (Palette("2A2619", "FFD166") to Palette("FFFAEC", "B7791F")),
-        "herbst" to (Palette("2B211A", "F4A261") to Palette("FCF6EF", "C05621")),
+        "fruehling" to (Palette("1D2A22", "7FD49B") to Palette("F4FAF3", "2A8046")),
+        "sommer" to (Palette("2A2619", "FFD166") to Palette("FFFAEC", "9B661A")),
+        "herbst" to (Palette("2B211A", "F4A261") to Palette("FCF6EF", "B75220")),
         "weihnachten" to (Palette("2A1B1F", "E9C46A") to Palette("FBF6EC", "B22234")),
         "chanukka" to (Palette("172036", "A8CCFF") to Palette("F2F5FC", "1F4E9C")),
-        "ramadan" to (Palette("1A1D33", "E9C46A") to Palette("F7F4EC", "8A6D1F")),
+        "ramadan" to (Palette("1A1D33", "E9C46A") to Palette("F7F4EC", "866A1E")),
         "zuckerfest" to (Palette("211D36", "F2C94C") to Palette("FAF6FF", "7B3FB8")),
         "geburtstag" to (Palette("2A1E2D", "FF8FAB") to Palette("FFF4F7", "C2185B")),
     )

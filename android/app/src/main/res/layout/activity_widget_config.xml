@@ -16,7 +16,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Widget einrichten"
-            android:textColor="@color/fg"
+            android:textColor="@color/ink"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -40,7 +40,7 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
                 android:text="Es ist noch kein WebUntis-Zugang eingerichtet. Zuerst Schule und Zugangsdaten eintragen – danach hier das Kind wählen. Mit „Fertig“ lässt sich das Widget auch jetzt schon ablegen."
-                android:textColor="@color/fg"
+                android:textColor="@color/ink"
                 android:textSize="15sp" />
 
             <Button
