@@ -216,8 +216,10 @@ enum Untis {
      */
     static func fetchAccount(_ server: String, _ school: String, _ user: String, _ password: String, className: String = "",
                              today: Day = DateTime.now.day,
-                             nowMillis: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) throws -> AccountData {
+                             nowMillis: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
+                             trace: DiagnoseTrace? = nil) throws -> AccountData {
         let s = try Session(server, school)
+        s.trace = trace
         try s.login(user, password)
         defer { s.logout() }
         let kids = s.children()
@@ -277,6 +279,8 @@ final class Session {
     private var appLoaded = false
     private var user = ""
     private var password = ""
+    /** Für die Diagnose: zeichnet nur anonymisierte Antworten auf (SI-7), nie Rohdaten. */
+    var trace: DiagnoseTrace?
 
     init(_ server: String, _ school: String) throws {
         base = Untis.normalizeServer(server)
@@ -306,6 +310,7 @@ final class Session {
         if (300...399).contains(status) { throw Untis.httpError(status, text, method) }
         let root = try Untis.json(text, method)
         guard root.isObject else { throw UntisError(0, "Unerwartete Antwort (\(method)).") }
+        trace?.record("rpc:\(method)", status, root.has("result") ? root["result"]! : (root["error"] ?? .null))
         let err = root["error"]
         if truthy(err) {
             let code = err?.isObject == true ? err!.i("code") : 0
@@ -375,16 +380,25 @@ final class Session {
             try login(user, password)
             return try rest(method, path, params, body: body, tenant: tenant, retry: false)
         }
-        if status >= 300 { throw Untis.httpError(status, text, String(path.split(separator: "/").last ?? "")) }
-        return try Untis.json(text, path)
+        if status >= 300 {
+            trace?.record(path, status, .string(String(text.unicodeScalars.prefix(500))))
+            throw Untis.httpError(status, text, String(path.split(separator: "/").last ?? ""))
+        }
+        let result = try Untis.json(text, path)
+        trace?.record(path, status, result)
+        return result
     }
 
     /** Ältere Endpunkte unter /WebUntis/api/… (Sitzungs-Cookie). Liefert das Feld "data". */
     func legacy(_ path: String, _ params: [(String, JSON)]) throws -> JSON {
         let url = "\(base)/WebUntis/\(path)?" + Untis.urlencode(params)
         let (status, text) = try Untis.http("GET", url, with(["Accept": "application/json"], cookie()))
-        if status >= 300 { throw Untis.httpError(status, text, String(path.split(separator: "/").last ?? "")) }
+        if status >= 300 {
+            trace?.record(path, status, .string(String(text.unicodeScalars.prefix(500))))
+            throw Untis.httpError(status, text, String(path.split(separator: "/").last ?? ""))
+        }
         let root = try Untis.json(text, path)
+        trace?.record(path, status, root)
         guard let data = root.obj("data") else { throw UntisError(0, "Unerwartete Antwort (\(path)).") }
         let err = data["error"]
         if truthy(err) {
