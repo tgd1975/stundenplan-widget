@@ -119,10 +119,6 @@ struct WidgetView: View {
             VStack(alignment: .leading, spacing: 2) {
                 header
                 if !screen.kidName.isEmpty { kidRow }
-                if !screen.theme.greeting.isEmpty {
-                    Text(screen.theme.greeting).font(.system(size: 13, weight: .semibold)).foregroundStyle(accent)
-                        .lineLimit(2).fixedSize(horizontal: false, vertical: true)
-                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .hit(.header)

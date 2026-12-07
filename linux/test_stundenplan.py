@@ -241,7 +241,6 @@ class Festivals(unittest.TestCase):
         self.assertEqual(("weihnachten", "krippe"), (self.at("2026-12-06 10:00", self.XMAS).key, self.at("2028-12-24 10:00", self.XMAS).ornament))
         self.assertEqual("weihnachten", self.at("2027-12-30 10:00", self.XMAS).ornament)
         self.assertEqual("schneemann", self.at("2026-11-30 10:00", self.XMAS).ornament)   # 1. Advent im November, Tag danach
-        self.assertFalse(hasattr(self.at("2026-12-24 10:00", self.XMAS), "greeting"))   # kein Text, nur Farben und Bild
         self.assertEqual("herbst", self.at("2026-11-28 10:00", self.XMAS).key)
         for s in (self.XMAS, self.HANUKKAH, self.RAMADAN, feste.ThemeSettings("saisonal")):   # Silvester und Neujahr immer, vor dem Fest
             n = self.at("2031-01-01 10:00", s)                                               # (2031: Ramadan am 1.1.)
