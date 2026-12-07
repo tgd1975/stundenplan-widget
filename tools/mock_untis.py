@@ -4,6 +4,7 @@
 Start: python3 tools/mock_untis.py 8765
 Schule gym-musterstadt; Schülerkonto max / geheim, Elternkonto eltern / geheim (Kinder Max 8b, Mia 5a).
 REST-Exams auf 403 schalten (Fallback testen): GET /_config?examsRest=403
+Klassenbuch-Methode abschalten wie bei manchen Schulen (-32601): GET /_config?classreg=0
 Für Bildschirmfotos der Website: GET /_config?bilder=1&heute=20261109 – „heute“ ist dann dieser Tag,
 Max hat an diesem Schultag (sonst am nächsten) Entfall, Vertretung, Raumänderung und Prüfung, die
 anderen Tage sind ohne Änderungen und ohne Ferien, nichts fällt auf ein Wochenende. Zurück mit
@@ -52,7 +53,7 @@ USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["S
          "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
 SESSIONS = {}   # sid -> user
 TOKENS = {}     # token -> user
-CONFIG = {"examsRest": 200}
+CONFIG = {"examsRest": 200, "classreg": 1}
 IDS = {}
 def eid(kind, name):
     return IDS.setdefault((kind, name), len(IDS) + 10)
@@ -350,6 +351,8 @@ class H(BaseHTTPRequestHandler):
                 {"day": d, "timeUnits": [{"name": n, "startTime": s, "endTime": e} for n, s, e in GRID]} for d in range(2, 7)]})
         if m == "getKlassen":
             return self._send({"jsonrpc": "2.0", "id": rid, "result": [{"id": 71, "name": "8b", "longName": "Klasse 8b"}, {"id": 52, "name": "5a", "longName": "Klasse 5a"}]})
+        if m == "getClassregEvents" and not CONFIG["classreg"]:
+            return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "method not found"}})
         if m == "getClassregEvents":
             p = req.get("params") or {}
             el = (p.get("options") or p).get("element") or {}
