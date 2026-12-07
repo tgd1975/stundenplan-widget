@@ -182,6 +182,11 @@ class AccountActivity : Activity() {
             setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", true)
             return
         }
+        val address = Untis.normalizeServer(input.server)
+        if (address.isNotEmpty() && !Untis.urlAllowed(address)) {
+            setStatus(Untis.HTTPS_ONLY, true)
+            return
+        }
         val old = Settings.load(this).account(accountId)
         val acc = input.copy(id = old?.id ?: Settings.newAccountId(this))
         val saved = Settings.saveAccount(this, acc, pw)
