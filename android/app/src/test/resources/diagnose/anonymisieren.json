@@ -1,0 +1,1723 @@
+{
+ "beschreibung": "Gemeinsame Testfälle der Diagnose (SI-7). Je Fall: eingabe = Antworten eines Berichts (in dieser Reihenfolge, mit gemeinsamer Ersatznummern-Tabelle für Kennungen), erwartet = Ausgabe von anonymize je Antwort (Schlüssel null, Tiefe 0). Die Reihenfolge der Schlüssel im Objekt zählt für die Nummerierung. Quelle: linux/untis.py anonymize; erzeugt von linux/test_stundenplan.py (DIAGNOSE_FAELLE).",
+ "version": 1,
+ "faelle": [
+  {
+   "name": "text_wird_platzhalter",
+   "regel": "Text",
+   "eingabe": [
+    {
+     "displayName": "Max Muster",
+     "note": "Müller, Größe ß",
+     "x": "a"
+    }
+   ],
+   "erwartet": [
+    {
+     "displayName": "<Text, 10 Zeichen>",
+     "note": "<Text, 15 Zeichen>",
+     "x": "<Text, 1 Zeichen>"
+    }
+   ]
+  },
+  {
+   "name": "text_leer_true_false_bleiben",
+   "regel": "Text",
+   "eingabe": [
+    {
+     "a": "",
+     "b": "true",
+     "c": "false",
+     "d": "True",
+     "e": "nein"
+    }
+   ],
+   "erwartet": [
+    {
+     "a": "",
+     "b": "true",
+     "c": "false",
+     "d": "<Text, 4 Zeichen>",
+     "e": "<Text, 4 Zeichen>"
+    }
+   ]
+  },
+  {
+   "name": "text_zeichen_nach_codepunkten",
+   "regel": "Text",
+   "eingabe": [
+    {
+     "note": "Hallo 😀",
+     "umlaut": "äöü"
+    }
+   ],
+   "erwartet": [
+    {
+     "note": "<Text, 7 Zeichen>",
+     "umlaut": "<Text, 3 Zeichen>"
+    }
+   ]
+  },
+  {
+   "name": "text_in_liste_ohne_schluessel",
+   "regel": "Text",
+   "eingabe": [
+    [
+     "Max",
+     "Mia",
+     "2026-12-07"
+    ],
+    "Einzeltext",
+    ""
+   ],
+   "erwartet": [
+    [
+     "<Text, 3 Zeichen>",
+     "<Text, 3 Zeichen>",
+     "2026-12-07"
+    ],
+    "<Text, 10 Zeichen>",
+    ""
+   ]
+  },
+  {
+   "name": "zahlen_bool_null_bleiben",
+   "regel": "Werte",
+   "eingabe": [
+    {
+     "a": 5,
+     "b": 0,
+     "c": -3,
+     "d": 1.5,
+     "e": 20261207,
+     "f": true,
+     "g": false,
+     "h": null,
+     "unread": true,
+     "personType": 12,
+     "status": 200
+    }
+   ],
+   "erwartet": [
+    {
+     "a": 5,
+     "b": 0,
+     "c": -3,
+     "d": 1.5,
+     "e": 20261207,
+     "f": true,
+     "g": false,
+     "h": null,
+     "unread": true,
+     "personType": 12,
+     "status": 200
+    }
+   ]
+  },
+  {
+   "name": "oberste_ebene_skalare",
+   "regel": "Werte",
+   "eingabe": [
+    5,
+    null,
+    true,
+    "Text",
+    ""
+   ],
+   "erwartet": [
+    5,
+    null,
+    true,
+    "<Text, 4 Zeichen>",
+    ""
+   ]
+  },
+  {
+   "name": "leere_strukturen",
+   "regel": "Werte",
+   "eingabe": [
+    {},
+    [],
+    {
+     "a": {},
+     "b": []
+    }
+   ],
+   "erwartet": [
+    {},
+    [],
+    {
+     "a": {},
+     "b": []
+    }
+   ]
+  },
+  {
+   "name": "liste_kuerzen_auf_drei",
+   "regel": "Liste",
+   "eingabe": [
+    {
+     "items": [
+      1,
+      2,
+      3,
+      4,
+      5
+     ],
+     "drei": [
+      1,
+      2,
+      3
+     ],
+     "zwei": [
+      "a",
+      "b"
+     ],
+     "leer": []
+    }
+   ],
+   "erwartet": [
+    {
+     "items": [
+      1,
+      2,
+      3,
+      "… 5 Einträge insgesamt"
+     ],
+     "drei": [
+      1,
+      2,
+      3
+     ],
+     "zwei": [
+      "<Text, 1 Zeichen>",
+      "<Text, 1 Zeichen>"
+     ],
+     "leer": []
+    }
+   ]
+  },
+  {
+   "name": "liste_oberste_ebene",
+   "regel": "Liste",
+   "eingabe": [
+    [
+     {
+      "n": "x"
+     },
+     {
+      "n": "y"
+     },
+     {
+      "n": "z"
+     },
+     {
+      "n": "w"
+     }
+    ]
+   ],
+   "erwartet": [
+    [
+     {
+      "n": "<Text, 1 Zeichen>"
+     },
+     {
+      "n": "<Text, 1 Zeichen>"
+     },
+     {
+      "n": "<Text, 1 Zeichen>"
+     },
+     "… 4 Einträge insgesamt"
+    ]
+   ]
+  },
+  {
+   "name": "liste_verschachtelt",
+   "regel": "Liste",
+   "eingabe": [
+    {
+     "a": [
+      [
+       1,
+       2,
+       3,
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6
+      ],
+      [
+       7
+      ]
+     ]
+    }
+   ],
+   "erwartet": [
+    {
+     "a": [
+      [
+       1,
+       2,
+       3,
+       "… 4 Einträge insgesamt"
+      ],
+      [
+       5
+      ],
+      [
+       6
+      ],
+      "… 4 Einträge insgesamt"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tiefe_12_bleibt",
+   "regel": "Tiefe",
+   "eingabe": [
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": "Text"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": 7
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": "<Text, 4 Zeichen>"
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": 7
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "tiefe_13_wird_punkte",
+   "regel": "Tiefe",
+   "eingabe": [
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": "Text"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": {
+                  "a": 1
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": {
+                  "k": [
+                   1,
+                   2
+                  ]
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": "…"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": "…"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": "…"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "datumsformen_bleiben",
+   "regel": "Datum",
+   "eingabe": [
+    {
+     "a": "2026-12-07",
+     "b": "2026-12-07T08:00",
+     "c": "2026-12-07T08:00:00",
+     "d": "2026-12-07T08:00:00+01:00",
+     "e": "2026-12-07T08:00:00.123Z",
+     "f": "2026-12-07 08:00",
+     "g": "07:45",
+     "h": "7:45",
+     "i": "07:45:30",
+     "j": "2026-12-07T08:00:00-0530"
+    }
+   ],
+   "erwartet": [
+    {
+     "a": "2026-12-07",
+     "b": "2026-12-07T08:00",
+     "c": "2026-12-07T08:00:00",
+     "d": "2026-12-07T08:00:00+01:00",
+     "e": "2026-12-07T08:00:00.123Z",
+     "f": "2026-12-07 08:00",
+     "g": "07:45",
+     "h": "7:45",
+     "i": "07:45:30",
+     "j": "2026-12-07T08:00:00-0530"
+    }
+   ]
+  },
+  {
+   "name": "datumsformen_nur_ascii_und_ganz",
+   "regel": "Datum",
+   "eingabe": [
+    {
+     "a": "20261207",
+     "b": "2026-12-07x",
+     "c": "2026-12-07\n",
+     "d": "12-07-2026",
+     "e": "07.12.2026",
+     "f": "٢٠٢٦-١٢-٠٧",
+     "g": "2026-12-7",
+     "h": " 07:45",
+     "i": "07:45\n"
+    }
+   ],
+   "erwartet": [
+    {
+     "a": "<Text, 8 Zeichen>",
+     "b": "<Text, 11 Zeichen>",
+     "c": "<Text, 11 Zeichen>",
+     "d": "<Text, 10 Zeichen>",
+     "e": "<Text, 10 Zeichen>",
+     "f": "<Text, 10 Zeichen>",
+     "g": "<Text, 9 Zeichen>",
+     "h": "<Text, 6 Zeichen>",
+     "i": "<Text, 6 Zeichen>"
+    }
+   ]
+  },
+  {
+   "name": "behaltener_schluessel_gueltig",
+   "regel": "Schlüssel",
+   "eingabe": [
+    {
+     "status": "CANCELLED",
+     "type": "STUDENT",
+     "code": "a:b.c-d_e",
+     "messageKey": "app.error.not_allowed",
+     "role": "PARENT",
+     "activityType": "Unterricht",
+     "lstype": "ls",
+     "layout": "ABC123"
+    }
+   ],
+   "erwartet": [
+    {
+     "status": "CANCELLED",
+     "type": "STUDENT",
+     "code": "a:b.c-d_e",
+     "messageKey": "app.error.not_allowed",
+     "role": "PARENT",
+     "activityType": "Unterricht",
+     "lstype": "ls",
+     "layout": "ABC123"
+    }
+   ]
+  },
+  {
+   "name": "behaltener_schluessel_laenge",
+   "regel": "Schlüssel",
+   "eingabe": [
+    {
+     "status": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "type": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "code": "x"
+    }
+   ],
+   "erwartet": [
+    {
+     "status": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+     "type": "<Text, 41 Zeichen>",
+     "code": "x"
+    }
+   ]
+  },
+  {
+   "name": "behaltener_schluessel_ungueltig",
+   "regel": "Schlüssel",
+   "eingabe": [
+    {
+     "type": "Max Muster",
+     "status": "Müller",
+     "code": "a/b",
+     "messageKey": "Fehler: Max",
+     "role": "ab\n",
+     "layout": "a b",
+     "excuseStatus": "entschuldigt (Mia)",
+     "icons": "<b>"
+    }
+   ],
+   "erwartet": [
+    {
+     "type": "<Text, 10 Zeichen>",
+     "status": "<Text, 6 Zeichen>",
+     "code": "<Text, 3 Zeichen>",
+     "messageKey": "<Text, 11 Zeichen>",
+     "role": "<Text, 3 Zeichen>",
+     "layout": "<Text, 3 Zeichen>",
+     "excuseStatus": "<Text, 18 Zeichen>",
+     "icons": "<Text, 3 Zeichen>"
+    }
+   ]
+  },
+  {
+   "name": "behaltener_schluessel_leer_und_datum",
+   "regel": "Schlüssel",
+   "eingabe": [
+    {
+     "type": "",
+     "status": "2026-12-07",
+     "code": "07:45",
+     "role": "true",
+     "layout": "false"
+    }
+   ],
+   "erwartet": [
+    {
+     "type": "",
+     "status": "2026-12-07",
+     "code": "07:45",
+     "role": "true",
+     "layout": "false"
+    }
+   ]
+  },
+  {
+   "name": "schluessel_nicht_in_liste",
+   "regel": "Schlüssel",
+   "eingabe": [
+    {
+     "name": "STUDENT",
+     "kind": "CANCELLED",
+     "Type": "STUDENT",
+     "types": "STUDENT"
+    }
+   ],
+   "erwartet": [
+    {
+     "name": "<Text, 7 Zeichen>",
+     "kind": "<Text, 9 Zeichen>",
+     "Type": "<Text, 7 Zeichen>",
+     "types": "<Text, 7 Zeichen>"
+    }
+   ]
+  },
+  {
+   "name": "liste_unter_behaltenem_schluessel",
+   "regel": "Schlüssel",
+   "eingabe": [
+    {
+     "roles": [
+      "STUDENT",
+      "PARENT"
+     ],
+     "permissions": [
+      "READ",
+      "Max Muster",
+      "a b",
+      "WRITE",
+      "X"
+     ],
+     "availableTimetables": [
+      "MY_TIMETABLE",
+      "CLASS",
+      "",
+      "A",
+      "B"
+     ],
+     "icons": []
+    }
+   ],
+   "erwartet": [
+    {
+     "roles": [
+      "STUDENT",
+      "PARENT"
+     ],
+     "permissions": [
+      "READ",
+      "<Text, 10 Zeichen>",
+      "<Text, 3 Zeichen>",
+      "… 5 Einträge insgesamt"
+     ],
+     "availableTimetables": [
+      "MY_TIMETABLE",
+      "CLASS",
+      "",
+      "… 5 Einträge insgesamt"
+     ],
+     "icons": []
+    }
+   ]
+  },
+  {
+   "name": "behaltener_schluessel_mit_objekt",
+   "regel": "Schlüssel",
+   "eingabe": [
+    {
+     "roles": {
+      "a": "STUDENT"
+     },
+     "type": {
+      "type": "STUDENT",
+      "n": "Max"
+     },
+     "views": [
+      {
+       "type": "X Y"
+      },
+      {
+       "type": "XY"
+      }
+     ]
+    }
+   ],
+   "erwartet": [
+    {
+     "roles": {
+      "a": "<Text, 7 Zeichen>"
+     },
+     "type": {
+      "type": "STUDENT",
+      "n": "<Text, 3 Zeichen>"
+     },
+     "views": [
+      {
+       "type": "<Text, 3 Zeichen>"
+      },
+      {
+       "type": "XY"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kennung_id_und_endungen",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "id": 1234,
+     "personId": 900,
+     "klasseId": 71,
+     "studentid": 1235,
+     "elementId": 5,
+     "userId": 36,
+     "someID": 71,
+     "Id": 900,
+     "ID": 1234,
+     "paid": 5,
+     "lessonid": 7
+    }
+   ],
+   "erwartet": [
+    {
+     "id": 1,
+     "personId": 2,
+     "klasseId": 3,
+     "studentid": 4,
+     "elementId": 5,
+     "userId": 6,
+     "someID": 3,
+     "Id": 2,
+     "ID": 1,
+     "paid": 5,
+     "lessonid": 7
+    }
+   ]
+  },
+  {
+   "name": "kennung_kein_id_schluessel",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "identity": 1234,
+     "idx": 1234,
+     "ids": 1234,
+     "Idee": 1234,
+     "valuei": 1234,
+     "ID_": 1234,
+     "i": 1234,
+     "klasse": 71,
+     "personType": 5
+    }
+   ],
+   "erwartet": [
+    {
+     "identity": 1234,
+     "idx": 1234,
+     "ids": 1234,
+     "Idee": 1234,
+     "valuei": 1234,
+     "ID_": 1234,
+     "i": 1234,
+     "klasse": 71,
+     "personType": 5
+    }
+   ]
+  },
+  {
+   "name": "kennung_als_text_wird_text",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "id": "4711",
+     "personId": "abc",
+     "klasseId": null,
+     "studentid": true,
+     "userId": false,
+     "tenantId": ""
+    }
+   ],
+   "erwartet": [
+    {
+     "id": "<Text, 4 Zeichen>",
+     "personId": "<Text, 3 Zeichen>",
+     "klasseId": null,
+     "studentid": true,
+     "userId": false,
+     "tenantId": ""
+    }
+   ]
+  },
+  {
+   "name": "kennung_null_und_negativ",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "personId": 0,
+     "klasseId": -1,
+     "id": 0,
+     "studentid": -1,
+     "x": 0
+    }
+   ],
+   "erwartet": [
+    {
+     "personId": 1,
+     "klasseId": 2,
+     "id": 1,
+     "studentid": 2,
+     "x": 0
+    }
+   ]
+  },
+  {
+   "name": "kennung_zahlenliste",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "studentId": [
+      1234,
+      1235,
+      1234,
+      4711,
+      4712
+     ],
+     "klasseId": [
+      71,
+      52
+     ]
+    }
+   ],
+   "erwartet": [
+    {
+     "studentId": [
+      1,
+      2,
+      1,
+      "… 5 Einträge insgesamt"
+     ],
+     "klasseId": [
+      3,
+      4
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kennung_plural_ist_kein_id_schluessel",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "studentIds": [
+      1234,
+      1235
+     ],
+     "ids": [
+      1234
+     ],
+     "klasseIds": 71
+    }
+   ],
+   "erwartet": [
+    {
+     "studentIds": [
+      1234,
+      1235
+     ],
+     "ids": [
+      1234
+     ],
+     "klasseIds": 71
+    }
+   ]
+  },
+  {
+   "name": "kennung_liste_verschachtelt",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "classId": [
+      [
+       10,
+       20
+      ],
+      [
+       30
+      ],
+      [
+       40
+      ]
+     ],
+     "personId": [
+      5,
+      "a",
+      null,
+      10
+     ]
+    }
+   ],
+   "erwartet": [
+    {
+     "classId": [
+      [
+       1,
+       2
+      ],
+      [
+       3
+      ],
+      [
+       4
+      ]
+     ],
+     "personId": [
+      5,
+      "<Text, 1 Zeichen>",
+      null,
+      "… 4 Einträge insgesamt"
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kennung_objekte_in_liste",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "students": [
+      {
+       "id": 1234,
+       "n": "Max"
+      },
+      {
+       "id": 1235,
+       "n": "Mia"
+      },
+      {
+       "id": 1234
+      },
+      {
+       "id": 9999
+      }
+     ],
+     "lessonId": [
+      {
+       "id": 1234
+      }
+     ]
+    }
+   ],
+   "erwartet": [
+    {
+     "students": [
+      {
+       "id": 1,
+       "n": "<Text, 3 Zeichen>"
+      },
+      {
+       "id": 2,
+       "n": "<Text, 3 Zeichen>"
+      },
+      {
+       "id": 1
+      },
+      "… 4 Einträge insgesamt"
+     ],
+     "lessonId": [
+      {
+       "id": 1
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kennung_ziffern_schluessel",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "123": {
+      "name": "Max"
+     },
+     "456": {
+      "name": "Mia"
+     },
+     "abc": 1,
+     "12a": 2,
+     "-5": 4,
+     "": 3
+    }
+   ],
+   "erwartet": [
+    {
+     "1": {
+      "name": "<Text, 3 Zeichen>"
+     },
+     "2": {
+      "name": "<Text, 3 Zeichen>"
+     },
+     "abc": 1,
+     "12a": 2,
+     "-5": 4,
+     "": 3
+    }
+   ]
+  },
+  {
+   "name": "kennung_ziffern_schluessel_und_wert",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "studentId": 123,
+     "map": {
+      "123": {
+       "personId": 456
+      },
+      "456": 7
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "studentId": 1,
+     "map": {
+      "1": {
+       "personId": 2
+      },
+      "2": 7
+     }
+    }
+   ]
+  },
+  {
+   "name": "kennung_gleich_in_zwei_antworten",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "personId": 1234,
+     "klasseId": 71
+    },
+    {
+     "user": {
+      "id": 71,
+      "students": [
+       {
+        "id": 1234
+       },
+       {
+        "id": 1235
+       }
+      ]
+     }
+    },
+    {
+     "studentid": 1235,
+     "elementId": 5555
+    }
+   ],
+   "erwartet": [
+    {
+     "personId": 1,
+     "klasseId": 2
+    },
+    {
+     "user": {
+      "id": 2,
+      "students": [
+       {
+        "id": 1
+       },
+       {
+        "id": 3
+       }
+      ]
+     }
+    },
+    {
+     "studentid": 3,
+     "elementId": 4
+    }
+   ]
+  },
+  {
+   "name": "kennung_reihenfolge_ersten_auftretens",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "tenant": {
+      "id": 4711
+     },
+     "user": {
+      "personId": 900
+     },
+     "children": [
+      {
+       "id": 1235
+      },
+      {
+       "id": 1234
+      }
+     ],
+     "klasseId": 900
+    }
+   ],
+   "erwartet": [
+    {
+     "tenant": {
+      "id": 1
+     },
+     "user": {
+      "personId": 2
+     },
+     "children": [
+      {
+       "id": 3
+      },
+      {
+       "id": 4
+      }
+     ],
+     "klasseId": 2
+    }
+   ]
+  },
+  {
+   "name": "kennung_reihenfolge_im_objekt",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "b": {
+      "id": 20
+     },
+     "a": {
+      "id": 10
+     },
+     "c": {
+      "id": 20
+     },
+     "d": {
+      "id": 30
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "b": {
+      "id": 1
+     },
+     "a": {
+      "id": 2
+     },
+     "c": {
+      "id": 1
+     },
+     "d": {
+      "id": 3
+     }
+    }
+   ]
+  },
+  {
+   "name": "kennung_hinter_dem_kuerzen_unnummeriert",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "studentId": [
+      10,
+      20,
+      30,
+      40,
+      50
+     ],
+     "klasseId": 60
+    }
+   ],
+   "erwartet": [
+    {
+     "studentId": [
+      1,
+      2,
+      3,
+      "… 5 Einträge insgesamt"
+     ],
+     "klasseId": 4
+    }
+   ]
+  },
+  {
+   "name": "kennung_ziffernschluessel_vor_wert",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "900": {
+      "id": 901,
+      "x": "y"
+     },
+     "klasseId": 900
+    }
+   ],
+   "erwartet": [
+    {
+     "1": {
+      "id": 2,
+      "x": "<Text, 1 Zeichen>"
+     },
+     "klasseId": 1
+    }
+   ]
+  },
+  {
+   "name": "kennung_tiefe_nicht_nummeriert",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": 1
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "personId": 1234,
+     "x": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": {
+                  "k": {
+                   "id": 77
+                  }
+                 }
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "k": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": "…"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    },
+    {
+     "personId": 1,
+     "x": {
+      "k": {
+       "k": {
+        "k": {
+         "k": {
+          "k": {
+           "k": {
+            "k": {
+             "k": {
+              "k": {
+               "k": {
+                "k": {
+                 "k": "…"
+                }
+               }
+              }
+             }
+            }
+           }
+          }
+         }
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "geburt_text",
+   "regel": "Geburt",
+   "eingabe": [
+    {
+     "birthDate": "2010-05-17",
+     "birthdate": "17.05.2010",
+     "dateOfBirth": "x",
+     "Birthday": "",
+     "BIRTH": "2010-05-17T00:00:00"
+    }
+   ],
+   "erwartet": [
+    {
+     "birthDate": "<Datum>",
+     "birthdate": "<Datum>",
+     "dateOfBirth": "<Datum>",
+     "Birthday": "<Datum>",
+     "BIRTH": "<Datum>"
+    }
+   ]
+  },
+  {
+   "name": "geburt_zahl",
+   "regel": "Geburt",
+   "eingabe": [
+    {
+     "birthDate": 20100517,
+     "birth": 0,
+     "birthYear": 2010,
+     "geburt": 20100517
+    }
+   ],
+   "erwartet": [
+    {
+     "birthDate": "<Datum>",
+     "birth": "<Datum>",
+     "birthYear": "<Datum>",
+     "geburt": 20100517
+    }
+   ]
+  },
+  {
+   "name": "geburt_null_bool_liste_objekt",
+   "regel": "Geburt",
+   "eingabe": [
+    {
+     "birthDate": null,
+     "birthFlag": true,
+     "birthOther": false,
+     "birthList": [
+      "2010-05-17",
+      20100517,
+      null
+     ],
+     "birthObject": {
+      "year": 2010,
+      "d": "x"
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "birthDate": null,
+     "birthFlag": true,
+     "birthOther": false,
+     "birthList": "<Datum>",
+     "birthObject": "<Datum>"
+    }
+   ]
+  },
+  {
+   "name": "geburt_vor_kennung_und_schluessel",
+   "regel": "Geburt",
+   "eingabe": [
+    {
+     "birthId": 1234,
+     "birthstatus": "STUDENT",
+     "x": {
+      "birth": 5
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "birthId": "<Datum>",
+     "birthstatus": "<Datum>",
+     "x": {
+      "birth": "<Datum>"
+     }
+    }
+   ]
+  },
+  {
+   "name": "beispiel_antwort_app_data",
+   "regel": "Beispiel",
+   "eingabe": [
+    {
+     "tenant": {
+      "id": 4711,
+      "displayName": "Gymnasium Musterstadt",
+      "name": "gym-musterstadt"
+     },
+     "currentSchoolYear": {
+      "id": 3,
+      "name": "2026/2027",
+      "dateRange": {
+       "start": "2026-09-07",
+       "end": "2027-07-09"
+      }
+     },
+     "user": {
+      "id": 36,
+      "name": "eltern",
+      "locale": "de",
+      "email": "eltern@example.org",
+      "roles": [
+       "PARENT"
+      ],
+      "permissions": {
+       "views": [
+        "TIMETABLE",
+        "EXAMS",
+        "MESSAGES",
+        "ABSENCES"
+       ]
+      },
+      "person": {
+       "id": 900,
+       "displayName": "Erika Muster",
+       "birthDate": "1980-01-01"
+      },
+      "students": [
+       {
+        "id": 1234,
+        "displayName": "Max Muster"
+       },
+       {
+        "id": 1235,
+        "displayName": "Mia Muster"
+       }
+      ]
+     },
+     "holidays": [
+      {
+       "name": "Weihnachtsferien",
+       "start": "2026-12-24",
+       "end": "2027-01-06"
+      }
+     ]
+    }
+   ],
+   "erwartet": [
+    {
+     "tenant": {
+      "id": 1,
+      "displayName": "<Text, 21 Zeichen>",
+      "name": "<Text, 15 Zeichen>"
+     },
+     "currentSchoolYear": {
+      "id": 2,
+      "name": "<Text, 9 Zeichen>",
+      "dateRange": {
+       "start": "2026-09-07",
+       "end": "2027-07-09"
+      }
+     },
+     "user": {
+      "id": 3,
+      "name": "<Text, 6 Zeichen>",
+      "locale": "<Text, 2 Zeichen>",
+      "email": "<Text, 18 Zeichen>",
+      "roles": [
+       "PARENT"
+      ],
+      "permissions": {
+       "views": [
+        "TIMETABLE",
+        "EXAMS",
+        "MESSAGES",
+        "… 4 Einträge insgesamt"
+       ]
+      },
+      "person": {
+       "id": 4,
+       "displayName": "<Text, 12 Zeichen>",
+       "birthDate": "<Datum>"
+      },
+      "students": [
+       {
+        "id": 5,
+        "displayName": "<Text, 10 Zeichen>"
+       },
+       {
+        "id": 6,
+        "displayName": "<Text, 10 Zeichen>"
+       }
+      ]
+     },
+     "holidays": [
+      {
+       "name": "<Text, 16 Zeichen>",
+       "start": "2026-12-24",
+       "end": "2027-01-06"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "beispiel_antwort_klassenbuch",
+   "regel": "Beispiel",
+   "eingabe": [
+    [
+     {
+      "studentid": 1234,
+      "surname": "Muster",
+      "forname": "Max",
+      "date": 20261204,
+      "subject": "Deutsch",
+      "text": "Hausübung vergessen",
+      "reason": "HÜ",
+      "unread": false,
+      "birthDate": "2010-05-17"
+     },
+     {
+      "studentid": 1235,
+      "surname": "Muster",
+      "forname": "Mia",
+      "date": 20261203,
+      "subject": "Mathematik",
+      "text": "",
+      "reason": "",
+      "unread": true
+     }
+    ]
+   ],
+   "erwartet": [
+    [
+     {
+      "studentid": 1,
+      "surname": "<Text, 6 Zeichen>",
+      "forname": "<Text, 3 Zeichen>",
+      "date": 20261204,
+      "subject": "<Text, 7 Zeichen>",
+      "text": "<Text, 19 Zeichen>",
+      "reason": "<Text, 2 Zeichen>",
+      "unread": false,
+      "birthDate": "<Datum>"
+     },
+     {
+      "studentid": 2,
+      "surname": "<Text, 6 Zeichen>",
+      "forname": "<Text, 3 Zeichen>",
+      "date": 20261203,
+      "subject": "<Text, 10 Zeichen>",
+      "text": "",
+      "reason": "",
+      "unread": true
+     }
+    ]
+   ]
+  }
+ ]
+}

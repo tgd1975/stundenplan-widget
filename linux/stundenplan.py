@@ -1898,23 +1898,26 @@ def cmd_diagnose(args):
         print("Noch nicht eingerichtet: stundenplan.py setup", file=sys.stderr)
         return 1
     report = {"version": 2, "created": dt.datetime.now().isoformat(timespec="minutes"), "accounts": []}
+    ids: dict = {}   # Kennung → Ersatznummer, für den ganzen Bericht (SI-7)
     for i, acc in enumerate(a for a in cfg.accounts if a.complete):
         trace: list = []
         entry = {"account": i + 1, "error": None}
         try:
             data = u.fetch_account(acc.server, acc.school, acc.user, require_password(acc), acc.className, trace=trace)
             entry["children"] = len(data.children)
-            entry["sectionErrors"] = [cd.errors for cd in data.children]
-            entry["messagesError"] = data.messagesError
+            entry["sectionErrors"] = [cd.errorsReport for cd in data.children]
+            entry["messagesError"] = data.messagesErrorReport
         except u.UntisError as e:
-            entry["error"] = f"{e.code}: {e}"
-        entry["calls"] = [{"what": w, "status": st, "body": u.anonymize(body)} for w, st, body in trace]
+            entry["error"] = e.report()   # fester Text: nichts vom Zugang oder vom Server
+        except Exception as e:  # noqa: BLE001 – fremde Meldungen können Pfade, Namen oder Adressen enthalten
+            entry["error"] = f"0: {type(e).__name__}"
+        entry["calls"] = [{"what": w, "status": st, "body": u.anonymize(body, ids=ids)} for w, st, body in trace]
         report["accounts"].append(entry)
         print(f"Zugang {i + 1}: {len(trace)} Anfragen aufgezeichnet" + (f", Fehler: {entry['error']}" if entry["error"] else ""))
     out = Path(args.out).expanduser()
     out.write_text(json.dumps(report, indent=1, ensure_ascii=False), "utf-8")
     print(f"\nGespeichert: {out}\nEnthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch\n"
-          "Platzhalter ersetzt. Bitte vor dem Weitergeben kurz durchsehen.")
+          "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
     return 0
 
 
