@@ -1,7 +1,7 @@
 # Mitmachen
 
-Danke fürs Interesse! Die ausführliche Anleitung steht auf der Website:
-<https://tgd1975.github.io/stundenplan-widget/entwicklung/mitmachen/>
+Danke fürs Interesse! Die ausführliche Anleitung steht in
+[docs/entwicklung/mitmachen.md](docs/entwicklung/mitmachen.md).
 
 Kurzfassung:
 
@@ -13,5 +13,5 @@ Kurzfassung:
   Abhängigkeiten (Windows: C# 5 + .NET Framework, Android: nur Framework-APIs, Linux: nur
   Standardbibliothek).
 - **Tests:** gegen `tools/mock_untis.py` – siehe
-  [Bauen und Testen](https://tgd1975.github.io/stundenplan-widget/entwicklung/bauen/). Die CI
+  [Bauen und Testen](docs/entwicklung/bauen.md). Die CI
   prüft jeden Pull Request auf allen Plattformen.

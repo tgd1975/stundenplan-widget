@@ -7,7 +7,7 @@
 | `.github/workflows/ci.yml` | jeder Push und Pull Request | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests, Doku-Build mit `--strict` |
 | `.github/workflows/android-emulator.yml` | Änderungen unter `android/` | Geräte-Tests im Emulator mit Android 8.0, 11 und 15: Abruf auf dem Gerät, Zugang einrichten wie ein Nutzer, App öffnen, Hintergrundabruf, Widget-Zeilen; bei Fehlern Logcat und Absturzbericht im Log |
 | `.github/workflows/release.yml` | Tag `v*` (z. B. `v2.0.0`) oder von Hand gestartet | ruft die CI auf und veröffentlicht ein GitHub-Release mit APK, Windows-ZIP und Linux-Paket |
-| `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website und veröffentlicht sie auf GitHub Pages |
+| `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
 
 Alle Tests laufen in der CI gegen `tools/mock_untis.py`.
 
@@ -15,20 +15,20 @@ Alle Tests laufen in der CI gegen `tools/mock_untis.py`.
 
 Zuerst sicherstellen, dass die CI auf `main` grün ist. Dann einer von zwei Wegen:
 
-=== "Im Browser"
+**Im Browser**
 
-    1. Auf GitHub **Actions → Release → Run workflow** öffnen.
-    2. Branch `main` lassen, Version eintragen (z. B. `2.0.0` oder `2.1.0-beta.1`).
-    3. **Run workflow** – der Workflow baut alles und legt Tag und Release an.
+1. Auf GitHub **Actions → Release → Run workflow** öffnen.
+2. Branch `main` lassen, Version eintragen (z. B. `2.0.0` oder `2.1.0-beta.1`).
+3. **Run workflow** – der Workflow baut alles und legt Tag und Release an.
 
-=== "Mit Git"
+**Mit Git**
 
-    ```bash
-    git tag -a v2.0.0 -m "Version 2.0.0"
-    ```
-    ```bash
-    git push origin v2.0.0
-    ```
+```bash
+git tag -a v2.0.0 -m "Version 2.0.0"
+```
+```bash
+git push origin v2.0.0
+```
 
 Die Versionshinweise werden aus den Commits seit dem letzten Release erzeugt und lassen sich
 danach auf GitHub bearbeiten. Ein Release, das schon auf GitHub angelegt ist, bekommt die

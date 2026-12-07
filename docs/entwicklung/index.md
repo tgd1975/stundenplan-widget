@@ -15,7 +15,7 @@ linux/          Conky-Widgets (Python ≥ 3.10, nur Standardbibliothek)
   stundenplan.py  Kommandozeile, Conky-Ausgabe, Widget-Verwaltung
 assets/decor/   Schmuckbilder (erzeugt mit tools/make_decor.py)
 tools/          mock_untis.py (nachgebauter WebUntis-Server), make_decor.py
-docs/           diese Website (MkDocs) und DESIGN.md
+docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md nur im Repo
 .github/        CI, Releases, Pages, Issue-Vorlagen
 ```
 

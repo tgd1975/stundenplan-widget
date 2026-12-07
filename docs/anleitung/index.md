@@ -1,4 +1,4 @@
-# Anleitung: Überblick
+# Erste Schritte
 
 ## Was du brauchst
 

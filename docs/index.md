@@ -23,7 +23,12 @@ oder alle im Wechsel. Auf Wunsch mit einem Design, das sich nach **Jahreszeiten,
 Geburtstagen** richtet.
 
 [Herunterladen :material-download:](https://github.com/tgd1975/stundenplan-widget/releases/latest){ .md-button .md-button--primary }
-[Zur Anleitung :material-book-open-page-variant:](anleitung/index.md){ .md-button }
+[:material-microsoft-windows: Windows](anleitung/windows.md#installation){ .md-button }
+[:material-android: Android](anleitung/android.md#installation){ .md-button }
+[:material-linux: Linux](anleitung/linux.md#installation){ .md-button }
+
+Vor der Installation: [Was du brauchst](anleitung/index.md#was-du-brauchst) – vor allem einen
+WebUntis-Zugang mit Passwort.
 
 !!! info "Inoffizielles Projekt"
     stundenplan-widget ist nicht mit der Untis GmbH verbunden und wird nicht von ihr unterstützt.

@@ -11,14 +11,14 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 
 ![Windows-Widgets](docs/assets/bilder/windows-widgets.png)
 
-**Anleitung und Entwickler-Doku: <https://tgd1975.github.io/stundenplan-widget/>**
+**Anleitung: <https://tgd1975.github.io/stundenplan-widget/>**
 
 | | |
 |---|---|
 | Herunterladen | [Releases](https://github.com/tgd1975/stundenplan-widget/releases/latest) – APK, Windows-ZIP, Linux-Paket |
 | Installation | [Windows](https://tgd1975.github.io/stundenplan-widget/anleitung/windows/) · [Android](https://tgd1975.github.io/stundenplan-widget/anleitung/android/) · [Linux](https://tgd1975.github.io/stundenplan-widget/anleitung/linux/) |
 | Fragen, Fehler | [Häufige Fragen](https://tgd1975.github.io/stundenplan-widget/anleitung/faq/) · [Issues](https://github.com/tgd1975/stundenplan-widget/issues) |
-| Mitmachen | [CONTRIBUTING.md](CONTRIBUTING.md) · [Bauen und Testen](https://tgd1975.github.io/stundenplan-widget/entwicklung/bauen/) |
+| Mitmachen | [CONTRIBUTING.md](CONTRIBUTING.md) · [Entwickler-Doku](docs/entwicklung/index.md) · [Bauen und Testen](docs/entwicklung/bauen.md) |
 
 ## Aufbau
 
@@ -27,7 +27,7 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 | [`windows/`](windows/) | Desktop-Widget für Windows 10/11 (C# 5/WinForms; `build.cmd` kompiliert mit Windows-Bordmitteln) |
 | [`android/`](android/) | Homescreen-Widgets für Android 8+ (Kotlin, ohne Zusatzbibliotheken) |
 | [`linux/`](linux/) | Conky-Widgets + Python-Datenkern (Referenzimplementierung) |
-| [`docs/`](docs/) | Website (MkDocs) und [DESIGN.md](docs/DESIGN.md) mit Regeln und Schnittstellen |
+| [`docs/`](docs/) | Website mit der Anleitung (MkDocs); [Entwickler-Doku](docs/entwicklung/index.md) und [DESIGN.md](docs/DESIGN.md) mit Regeln und Schnittstellen nur hier im Repo |
 | [`tools/`](tools/) | Mock-WebUntis-Server für Tests, Generator für Schmuckbilder |
 
 > Inoffizielles Projekt, nicht mit der Untis GmbH verbunden oder von ihr unterstützt.

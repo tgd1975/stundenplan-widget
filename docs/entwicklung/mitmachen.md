@@ -9,14 +9,14 @@ WebUntis-Schnittstelle nicht dokumentiert sind.
 „Fehler“. Hilfreich: Plattform und Version, welches Widget, was erwartet/angezeigt wird, unter
 Linux die anonymisierte Datei aus `stundenplan.py diagnose`.
 
-!!! danger "Keine persönlichen Daten"
-    Keine Passwörter, Namen von Kindern, Screenshots mit echten Stundenplänen oder unbearbeitete
-    Serverantworten in Issues stellen.
+> [!CAUTION]
+> **Keine persönlichen Daten:** Keine Passwörter, Namen von Kindern, Screenshots mit echten
+> Stundenplänen oder unbearbeitete Serverantworten in Issues stellen.
 
 ## Code beitragen
 
 1. Fork, Branch, Änderung.
-2. Regeln beachten: [Grundsätze](index.md#grundsatze) – vor allem *gleiche Logik auf allen drei
+2. Regeln beachten: [Grundsätze](index.md#grundsätze) – vor allem *gleiche Logik auf allen drei
    Plattformen* und *keine Abhängigkeiten*.
 3. Tests ergänzen (Python, C#, Kotlin) und lokal laufen lassen: [Bauen und Testen](bauen.md).
 4. Pull Request – die CI prüft alle Plattformen und die Doku.

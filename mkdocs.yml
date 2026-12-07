@@ -57,23 +57,19 @@ plugins:
 
 nav:
   - Start: index.md
-  - Anleitung:
-      - Überblick: anleitung/index.md
-      - Windows: anleitung/windows.md
-      - Android: anleitung/android.md
-      - Linux: anleitung/linux.md
+  - Windows: anleitung/windows.md
+  - Android: anleitung/android.md
+  - Linux: anleitung/linux.md
+  - Allgemein:
+      - Erste Schritte: anleitung/index.md
       - Zugänge und Kinder: anleitung/zugaenge.md
       - Die Widgets: anleitung/widgets.md
       - Jahreszeiten & Feste: anleitung/design.md
       - Häufige Fragen: anleitung/faq.md
       - Datenschutz: anleitung/datenschutz.md
-  - Entwicklung:
-      - Überblick: entwicklung/index.md
-      - Regeln und Datenmodell: DESIGN.md
-      - WebUntis-Schnittstellen: entwicklung/schnittstellen.md
-      - Bauen und Testen: entwicklung/bauen.md
-      - CI und Releases: entwicklung/releases.md
-      - Mitmachen: entwicklung/mitmachen.md
 
+# Entwickler-Doku (entwicklung/, DESIGN.md) bleibt nur im Repo und wird auf GitHub gelesen.
 exclude_docs: |
   requirements.txt
+  entwicklung/
+  DESIGN.md

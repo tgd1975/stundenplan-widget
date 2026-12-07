@@ -49,10 +49,11 @@ Tests (Mock-Server muss laufen):
 cd windows && mcs -langversion:5 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cp StundenplanWidget.exe tests/ && mono tests/test.exe
 ```
 
-!!! warning "Nur C# 5"
-    Der in Windows eingebaute Compiler (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`)
-    kann nur C# 5: keine String-Interpolation (`$"…"`), kein `?.`, keine Ausdruckskörper (`=>` bei
-    Mitgliedern), kein `nameof`, keine Tupel. `mcs -langversion:5` prüft das.
+> [!WARNING]
+> **Nur C# 5:** Der in Windows eingebaute Compiler
+> (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`) kann nur C# 5: keine
+> String-Interpolation (`$"…"`), kein `?.`, keine Ausdruckskörper (`=>` bei Mitgliedern), kein
+> `nameof`, keine Tupel. `mcs -langversion:5` prüft das.
 
 ## Android
 
@@ -80,7 +81,7 @@ HTTP (`app/src/debug/`). Stürzt die App ab, steht der Bericht in `files/crash.t
 beim nächsten Öffnen der App.
 
 Ohne eigenen Schlüssel wird die Release-APK mit dem Debug-Schlüssel signiert; siehe
-[CI und Releases](releases.md#signaturschlussel-fur-android).
+[CI und Releases](releases.md#signaturschlüssel-für-android).
 
 ## Dokumentation
 
@@ -89,6 +90,9 @@ pip install -r docs/requirements.txt && mkdocs serve
 ```
 
 Dann <http://127.0.0.1:8000> öffnen. `mkdocs build --strict` prüft Links.
+
+Die Website enthält nur die Anleitung; `docs/entwicklung/` und `docs/DESIGN.md` sind in
+`mkdocs.yml` ausgeschlossen und werden direkt auf GitHub gelesen.
 
 ## Schmuckbilder
 
