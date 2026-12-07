@@ -118,7 +118,7 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 - **Standard-Design ist der Normalfall,** oder eine Jahreszeit. Feste und Geburtstage sind nur auf
   `anleitung/design.md` zu sehen.
 - **Name:** `<plattform>-<widget>-<design>-<hell|dunkel>.png`, zum Beispiel
-  `android-tests-standard-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
+  `android-tests-standard-hell.png`; ein Ausschnitt daraus `android-tests_bald-standard-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
   `herbst`; nur für „Jahreszeiten & Feste“: `advent`, `weihnachten`, `neujahr`, `chanukka`,
   `ramadan`, `zuckerfest`, `geburtstag`.
 - **PNG in `docs/assets/bilder/`,** in doppelter Auflösung, so klein wie möglich (verlustfrei
@@ -142,6 +142,8 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 - die Navigation: die fünf Reiter, höchstens acht Einträge je Reiter, Titel mit höchstens fünf
   Wörtern, jede Seite aus `docs/widgets/` und `docs/anleitung/` darin, die festen Adressen noch da,
   die alten Adressen leiten um;
-- auf den Seiten: keine Bilder oder Skripte von fremden Servern, keine Wörter aus der Liste oben.
+- auf den Seiten: keine Bilder oder Skripte von fremden Servern, keine Wörter aus der Liste oben;
+- die Bilder: Namen nach dem Muster oben (Ausnahmen stehen im Test), Android hell und dunkel
+  paarweise, Feste nur auf `anleitung/design.md`.
 
 Satzlänge, Reihenfolge und das richtige Wort bleiben Sache der Durchsicht im Pull Request.

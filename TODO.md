@@ -54,7 +54,6 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
-- [ ] TD-37 - **W-2 (Android-Bilder):** `WidgetBilder` schreibt je Widget eine Datei, Datum und Design als Argument, Skript für die Ausschnitte. *(Website)*
 - [ ] TD-38 - **W-3 (Widget-Seiten):** Überblick, sechs Seiten, Bedienung; Doppeltes von den Plattformseiten entfernen. *(Website)*
 - [ ] TD-39 - **W-4 (Startseite):** neuer Aufbau mit Karten und Bild, README. *(Website)*
 - [ ] TD-40 - **W-5 (Feste-Seite):** Bilder je Jahreszeit und Fest und der Einstellung „Design“. *(Website)*
@@ -65,6 +64,7 @@ Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
 ## Erledigt
 
+- [x] TD-37 - **W-2 (Android-Bilder):** `WidgetBilder` schreibt je Widget eine Datei samt Ausschnitten, Design und Tag als Argument; 54 Bilder im Standard-Design (Branch `docs/website-android-bilder`). [2026-12-07]
 - [x] TD-36 - **W-1 (Navigation):** fünf Reiter nach Fragen, „Erste Schritte“ wird „Was du brauchst“, alte Adressen leiten um (Branch `docs/website-navigation`). [2026-12-07]
 - [x] TD-34 - **RB-5 (Nachweis Quelle):** Probe-Pull-Request 34 von `test/rb5-quelle` nach `release` war blockiert („Quelle ist main“), geschlossen, Branch gelöscht. [2026-12-07]
 - [x] TD-33 - **RB-4 (Nachweis Merge auf `main`):** Pull Request 32 ohne Apple-Job gemergt; danach liefen auf `main` nur iPhone und Mac, kein Release. [2026-12-07]

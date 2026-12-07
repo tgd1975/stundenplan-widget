@@ -21,6 +21,16 @@ VERBOTEN = ("einfach", "kinderleicht", "super", "perfekt", "optimal", "schnell")
 REITER = ["Start", "Widgets", "Einrichten", "Jahreszeiten & Feste", "Hilfe"]
 # Darauf verlinken das README, die iPhone- und die Mac-App und die Issue-Vorlagen
 FESTE_ADRESSEN = [f"anleitung/{n}.md" for n in ("windows", "android", "iphone", "mac", "linux", "faq")]
+BILDER = DOCS / "assets" / "bilder"
+JAHRESZEITEN = ("standard", "winter", "fruehling", "sommer", "herbst")
+FESTE = ("advent", "weihnachten", "neujahr", "chanukka", "ramadan", "zuckerfest", "geburtstag")
+BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
+                      % "|".join(JAHRESZEITEN + FESTE))
+# Noch nach altem Muster benannt; die Liste wird mit konzepte/website.md leer
+ALTE_BILDER = {"android-feste.png", "android-feste-dunkel.png", "android-widgets.png", "android-widgets-dunkel.png",
+               "linux-einstellungen.png", "linux-feste.png", "linux-stundenplan.png", "linux-widgets.png",
+               "mac-widgets.png", "mac-widgets-dunkel.png", "mac-zugang.png", "mac-zugang-dunkel.png",
+               "schmuck.png", "windows-menu.png", "windows-widgets.png"}
 UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
 
 
@@ -168,6 +178,25 @@ class NavigationTest(unittest.TestCase):
         for alt, neu in karte.items():
             self.assertFalse((DOCS / alt).exists(), f"{alt} gibt es noch, die Umleitung würde sie verdecken")
             self.assertIn(neu.split("#")[0], self.ziele(), alt)
+
+
+class BilderTest(unittest.TestCase):
+    def test_namen(self):
+        """<plattform>-<widget>[_<zeichen>]-<design>-<hell|dunkel>.png, hell und dunkel paarweise."""
+        namen = {p.name for p in BILDER.glob("*.png")} - ALTE_BILDER
+        self.assertEqual([n for n in sorted(namen) if not BILDNAME.fullmatch(n)], [])
+        for n in sorted(namen):
+            if n.startswith("android-"):
+                paar = n.replace("-hell.png", "-dunkel.png") if n.endswith("-hell.png") else n.replace("-dunkel.png", "-hell.png")
+                self.assertIn(paar, namen, n)
+
+    def test_feste_nur_auf_ihrer_seite(self):
+        for seite in seiten():
+            if seite == DOCS / "anleitung" / "design.md":
+                continue
+            for name in re.findall(r"assets/bilder/([\w.-]+\.png)", seite.read_text(encoding="utf-8")):
+                m = BILDNAME.fullmatch(name)
+                self.assertFalse(m and m[3] in FESTE, f"{seite.name}: {name}")
 
 
 class SeitenTest(unittest.TestCase):

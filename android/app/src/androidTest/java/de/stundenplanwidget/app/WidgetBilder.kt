@@ -3,7 +3,7 @@ package de.stundenplanwidget.app
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
-import android.graphics.Color
+import android.graphics.Rect
 import android.view.View
 import android.view.ViewGroup
 import android.widget.BaseAdapter
@@ -14,21 +14,25 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import de.stundenplanwidget.app.core.Accent
+import de.stundenplanwidget.app.core.Row
+import de.stundenplanwidget.app.core.Untis
 import de.stundenplanwidget.app.core.WidgetKind
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.File
-import java.time.DayOfWeek
-import java.time.LocalDate
+import java.net.HttpURLConnection
+import java.net.URL
 import java.time.LocalDateTime
-import java.time.LocalTime
+import java.time.ZoneId
 
 /**
- * Bilder der Android-Widgets für die Website (docs/assets/bilder/android-*.png), gegen
- * tools/mock_untis.py. Läuft nur mit dem Argument bilder=hell bzw. bilder=dunkel – der
- * Emulator-Workflow ruft ihn auf Android 15 zweimal auf (Hell/Dunkel über „cmd uimode night“),
- * holt die Dateien aus files/bilder und lädt sie als Artefakt „android-bilder“ hoch.
+ * Bilder der Android-Widgets für die Website, gegen tools/mock_untis.py. Läuft nur mit den
+ * Argumenten bilder=hell|dunkel und motive=<design>@<JJJJ-MM-TT>T<hh:mm>[,…]; aufgerufen von
+ * tools/android_bilder.sh. Je Motiv entsteht files/bilder/android-<widget>-<design>-<hell|dunkel>.png,
+ * beim Design „standard“ für alle sechs Widgets samt den Ausschnitten für „Farben und Zeichen“
+ * (android-<widget>_<zeichen>-…), sonst für den Stundenplan.
  *
  * Die Widgets werden wie auf dem Startbildschirm aus ihren RemoteViews aufgebaut; nur die Liste,
  * die dort der RemoteViewsService füllt, füllt der Test selbst mit denselben Zeilen (RowViews).
@@ -39,64 +43,159 @@ class WidgetBilder {
     private val args get() = InstrumentationRegistry.getArguments()
     private val mock: String get() = args.getString("mock") ?: "http://10.0.2.2:8765"
 
+    /** Name im Dateinamen, Art, größte Höhe in dp, Ausschnitte: Zeichen → passende Zeile. */
+    private class Motiv(val name: String, val art: WidgetKind, val hoehe: Int = HOCH, val zeichen: Map<String, (Row) -> Boolean> = emptyMap())
+
+    private val widgets = listOf(
+        Motiv("stundenplan", WidgetKind.TIMETABLE, zeichen = mapOf(
+            "entfall" to { r -> r.pill == "Entfall" }, "vertretung" to { r -> r.pill == "Vertretung" },
+            "raum" to { r -> r.pill == "Raum" }, "pruefung" to { r -> r.pill == "Prüfung" },
+            "laeuft" to { r -> r.current }, "vorbei" to { r -> r.faded },
+        )),
+        Motiv("hausuebungen", WidgetKind.HOMEWORK, zeichen = mapOf(
+            "bald" to { r -> r.bar == Accent.ORANGE }, "erledigt" to { r -> r.faded },
+        )),
+        Motiv("tests", WidgetKind.EXAMS, zeichen = mapOf("bald" to { r -> r.bar == Accent.PURPLE })),
+        Motiv("klassenbuch", WidgetKind.CLASSREG, zeichen = mapOf(
+            "offen" to { r -> r.bar == Accent.RED }, "verspaetung" to { r -> r.title.startsWith("Verspätung") },
+            "eintrag" to { r -> r.title == "Mitarbeit" },
+        )),
+        Motiv("sammelwidget", WidgetKind.COMBINED),
+        // Die Übersicht ist lang: Das Bild zeigt nur die Zeilen, die in 520 dp passen; die Ausschnitte
+        // kommen aus der ganzen Liste.
+        Motiv("uebersicht", WidgetKind.OVERVIEW, hoehe = 520, zeichen = mapOf(
+            "nachricht" to "★", "mitteilung" to "✉", "entfall" to "✗", "vertretung" to "⇄",
+            "test" to "✎", "hausuebung" to "☐", "abwesenheit" to "⚑", "eintrag" to "☰",
+        ).mapValues { (_, symbol) -> { r: Row -> r.icon == symbol } }),
+    )
+
     @Test
     fun bilder() {
         val modus = args.getString("bilder")
         assumeTrue("nur mit -e bilder hell|dunkel", modus == "hell" || modus == "dunkel")
-
-        ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
-        val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", "eltern"), "geheim")
-        check(Repository.refresh(ctx, acc).error.isEmpty()) { "Abruf vom Mock-Server fehlgeschlagen" }
-
-        // Feste Uhrzeit, damit die Bilder vergleichbar sind: Schultag 10:40 (Wochenende → Montag)
-        var tag = LocalDate.now()
-        while (tag.dayOfWeek == DayOfWeek.SATURDAY || tag.dayOfWeek == DayOfWeek.SUNDAY) tag = tag.plusDays(1)
-        val jetzt = LocalDateTime.of(tag, LocalTime.of(10, 40))
+        val motive = checkNotNull(args.getString("motive")) { "-e motive <design>@<JJJJ-MM-TT>T<hh:mm>[,…]" }
 
         val ordner = File(ctx.filesDir, "bilder").apply { mkdirs() }
-        for ((design, name) in listOf("standard" to "android-widgets", "saisonal" to "android-feste")) {
-            Settings.saveTheme(ctx, design, "chanukka", 0)
-            val cfg = Settings.load(ctx)
-            val env = WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
-            val arten = listOf(WidgetKind.OVERVIEW, WidgetKind.COMBINED, WidgetKind.HOMEWORK, WidgetKind.TIMETABLE)
-            val bild = zusammensetzen(arten.mapIndexed { i, k -> widget(env, 9000 + i, k) }, modus == "dunkel")
-            val suffix = if (modus == "dunkel") "-dunkel" else ""
-            File(ordner, "$name$suffix.png").outputStream().use { bild.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        try {
+            for (motiv in motive.split(",")) {
+                val (design, zeit) = motiv.split("@")
+                aufnehmen(design, LocalDateTime.parse(zeit), "$modus", ordner)
+            }
+        } finally {
+            mockStellen("bilder=0&heute=0")
         }
     }
 
-    /** Ein Widget, 300 × 400 dp, als Bild. */
-    private fun widget(env: WidgetRenderer.Env, id: Int, kind: WidgetKind): Bitmap {
-        val screen = WidgetRenderer.screen(ctx, env, id, kind)
+    private fun aufnehmen(design: String, jetzt: LocalDateTime, modus: String, ordner: File) {
+        val tag = jetzt.toLocalDate()
+        mockStellen("bilder=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
+
+        ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", "eltern"), "geheim")
+        // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:42“
+        val stand = tag.atTime(9, 42).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val daten = Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", today = tag, nowMillis = stand)
+        check(daten.error.isEmpty() && daten.children.all { it.errors.isEmpty() }) { "Abruf vom Mock-Server fehlgeschlagen" }
+        Repository.save(ctx, acc, daten)
+
+        val fest = when (design) {
+            "advent", "weihnachten" -> "weihnachten"
+            "chanukka" -> "chanukka"
+            "ramadan", "zuckerfest" -> "ramadan"
+            else -> ""
+        }
+        Settings.saveTheme(ctx, if (design == "standard") "standard" else "saisonal", fest, 0)
+        if (design == "geburtstag") {
+            val max = daten.children.first().child
+            Settings.saveKid(ctx, "${acc.id}:${max.id}", null, "%02d.%02d.".format(tag.dayOfMonth, tag.monthValue))
+        }
+        val cfg = Settings.load(ctx)
+        val env = WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
+
+        val auswahl = if (design == "standard") widgets else widgets.filter { it.name == "stundenplan" }
+        for ((i, m) in auswahl.withIndex()) {
+            val screen = WidgetRenderer.screen(ctx, env, 9000 + i, m.art)
+            val erwartet = if (design == "advent") "weihnachten" else design
+            check(screen.theme.key == erwartet) { "$design am $jetzt zeigt das Design ${screen.theme.key}" }
+            val zeichen = if (design == "standard") m.zeichen else emptyMap()
+            zeichnen(env, 9000 + i, m, zeichen, "$design-$modus", ordner)
+        }
+    }
+
+    private fun zeichnen(env: WidgetRenderer.Env, id: Int, m: Motiv, zeichen: Map<String, (Row) -> Boolean>,
+                         ende: String, ordner: File) {
+        val screen = WidgetRenderer.screen(ctx, env, id, m.art)
         // WidgetRenderer.build ist privat; der Test nutzt es unverändert über Reflection.
         val build = WidgetRenderer::class.java.getDeclaredMethod(
             "build", Context::class.java, WidgetRenderer.Env::class.java, Int::class.javaPrimitiveType, WidgetKind::class.java,
         ).apply { isAccessible = true }
-        val rv = build.invoke(WidgetRenderer, ctx, env, id, kind) as RemoteViews
+        val rv = build.invoke(WidgetRenderer, ctx, env, id, m.art) as RemoteViews
 
         val dp = ctx.resources.displayMetrics.density
-        val w = (300 * dp).toInt()
-        val h = (400 * dp).toInt()
-        lateinit var bmp: Bitmap
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
             val parent = FrameLayout(ctx)
             val view = rv.apply(ctx, parent)
-            view.findViewById<ListView>(R.id.list)?.adapter = object : BaseAdapter() {
+            val liste = view.findViewById<ListView>(R.id.list)
+            liste.adapter = object : BaseAdapter() {
                 override fun getCount() = screen.rows.size
                 override fun getItem(position: Int) = screen.rows[position]
                 override fun getItemId(position: Int) = position.toLong()
                 override fun getView(position: Int, convertView: View?, p: ViewGroup): View =
                     RowViews.build(ctx, screen.rows[position]).apply(ctx, p)
             }
-            parent.addView(view, FrameLayout.LayoutParams(w, h))
-            parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
-            parent.layout(0, 0, w, h)
-            vorZeichnen(parent)
-            bmp =Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-            parent.draw(Canvas(bmp))
+            parent.addView(view)
+
+            // Erst sehr hoch auslegen: Dann sind alle Zeilen da, und die passende Höhe steht fest.
+            auslegen(parent, view, (HOCH * dp).toInt())
+            check(liste.childCount == screen.rows.size) { "${m.name}: nicht alle Zeilen ausgelegt" }
+            val ganz = bild(parent)
+            for ((name, passt) in zeichen) {
+                val i = screen.rows.indexOfFirst(passt)
+                check(i >= 0) { "${m.name}: keine Zeile für „$name“" }
+                speichern(ausschnitt(ganz, parent, liste.getChildAt(i)), ordner, "android-${m.name}_$name-$ende")
+            }
+            if (m.art == WidgetKind.COMBINED && ende.startsWith("standard-"))
+                speichern(ausschnitt(ganz, parent, view.findViewById(R.id.tabs)), ordner, "android-${m.name}_reiter-$ende")
+
+            // So hoch wie die Zeilen, die ganz unter die größte Höhe passen
+            val rahmen = (HOCH * dp).toInt() - liste.height   // Kopf, Reiter, „Stand“ und Rand
+            val unten = (0 until liste.childCount).map { liste.getChildAt(it).bottom }
+                .lastOrNull { rahmen + it <= m.hoehe * dp } ?: 0
+            auslegen(parent, view, rahmen + unten)
+            speichern(bild(parent), ordner, "android-${m.name}-$ende")
         }
+    }
+
+    private fun auslegen(parent: FrameLayout, view: View, h: Int) {
+        val w = (BREITE * ctx.resources.displayMetrics.density).toInt()
+        view.layoutParams = FrameLayout.LayoutParams(w, h)
+        parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
+        parent.layout(0, 0, w, h)
+        vorZeichnen(parent)
+    }
+
+    /** Das Widget in doppelter Auflösung: 2 Pixel je dp, außerhalb der runden Ecken durchsichtig. */
+    private fun bild(v: View): Bitmap {
+        val faktor = 2f / ctx.resources.displayMetrics.density
+        val bmp = Bitmap.createBitmap(BREITE * 2, (v.height * faktor).toInt(), Bitmap.Config.ARGB_8888)
+        Canvas(bmp).apply { scale(faktor, faktor); v.draw(this) }
         return bmp
+    }
+
+    /** Der Teil des Bilds, den `teil` einnimmt, in voller Breite des Widgets innerhalb seines Rands. */
+    private fun ausschnitt(ganz: Bitmap, parent: ViewGroup, teil: View): Bitmap {
+        val r = Rect(0, 0, teil.width, teil.height)
+        parent.offsetDescendantRectToMyCoords(teil, r)
+        val faktor = 2f / ctx.resources.displayMetrics.density
+        val x = (r.left * faktor).toInt()
+        val y = (r.top * faktor).toInt()
+        return Bitmap.createBitmap(ganz, x, y, minOf((r.width() * faktor).toInt(), ganz.width - x),
+            minOf((r.height() * faktor).toInt(), ganz.height - y))
+    }
+
+    private fun speichern(bmp: Bitmap, ordner: File, name: String) {
+        File(ordner, "$name.png").outputStream().use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
 
     /**
@@ -109,20 +208,17 @@ class WidgetBilder {
         if (v is ViewGroup) for (i in 0 until v.childCount) vorZeichnen(v.getChildAt(i))
     }
 
-    /** Widgets nebeneinander auf ruhigem Hintergrund, auf 1600 px Breite verkleinert. */
-    private fun zusammensetzen(bilder: List<Bitmap>, dunkel: Boolean): Bitmap {
-        val rand = bilder[0].width / 16
-        val w = bilder.sumOf { it.width } + rand * (bilder.size + 1)
-        val h = bilder.maxOf { it.height } + 2 * rand
-        val gesamt = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val c = Canvas(gesamt)
-        c.drawColor(if (dunkel) Color.rgb(0x12, 0x14, 0x18) else Color.rgb(0xDD, 0xE3, 0xEA))
-        var x = rand
-        for (b in bilder) {
-            c.drawBitmap(b, x.toFloat(), rand.toFloat(), null)
-            x += b.width + rand
+    private fun mockStellen(parameter: String) {
+        val c = URL("$mock/_config?$parameter").openConnection() as HttpURLConnection
+        try {
+            check(c.responseCode == 200) { "Mock-Server: ${c.responseCode}" }
+        } finally {
+            c.disconnect()
         }
-        val breite = 1600
-        return Bitmap.createScaledBitmap(gesamt, breite, h * breite / w, true)
+    }
+
+    private companion object {
+        const val BREITE = 300   // dp
+        const val HOCH = 1600    // dp, höher als jede Liste
     }
 }

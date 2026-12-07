@@ -4,6 +4,10 @@
 Start: python3 tools/mock_untis.py 8765
 Schule gym-musterstadt; Schülerkonto max / geheim, Elternkonto eltern / geheim (Kinder Max 8b, Mia 5a).
 REST-Exams auf 403 schalten (Fallback testen): GET /_config?examsRest=403
+Für Bildschirmfotos der Website: GET /_config?bilder=1&heute=20261109 – „heute“ ist dann dieser Tag,
+Max hat an diesem Schultag (sonst am nächsten) Entfall, Vertretung, Raumänderung und Prüfung, die
+anderen Tage sind ohne Änderungen und ohne Ferien, nichts fällt auf ein Wochenende. Zurück mit
+bilder=0&heute=0.
 """
 import json, sys, datetime, uuid, base64, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -36,6 +40,12 @@ PLAN_MIA = {
     3: [(0, 0, "GE", "SCH", "012", {}), (1, 2, "D", "SCH", "012", {}), (3, 3, "E", "WEB", "012", {})],
     4: [(0, 1, "SP", "HOF", "TH", {}), (2, 3, "M", "HOF", "012", {"info": "Test"})],
 }
+# Bildschirmfotos (bilder=1): jede Art von Änderung an einem Tag
+PLAN_BILDER = [(0, 0, "M", "MUE", "101", {}), (1, 1, "D", "SCH", "101", {}), (2, 2, "E", "WEB", "203", {}),
+               (3, 3, "GE", "SCH", "105", {"code": "cancelled", "substText": "Fortbildung"}),
+               (4, 4, "PH", "BEC", "PH2", {"te_org": "WEB", "code": "irregular"}),
+               (5, 5, "BIO", "BEC", "BIO1", {"ro_org": "101", "code": "irregular"}),
+               (6, 6, "M", "MUE", "101", {"lstype": "ex", "info": "Schularbeit"})]
 STUDENTS = {1234: {"name": "Max Muster", "short": "MusMax", "klasse": (71, "8b"), "plan": None},
             1235: {"name": "Mia Muster", "short": "MusMia", "klasse": (52, "5a"), "plan": "mia"}}
 USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["STUDENT"], "children": [1234]},
@@ -51,7 +61,12 @@ def lessons_for(day: datetime.date, student: int = 1234):
     out = []
     plan = PLAN_MIA if STUDENTS.get(student, {}).get("plan") == "mia" else PLAN
     kid, kname = STUDENTS.get(student, STUDENTS[1234])["klasse"]
-    for (a, b, su, te, ro, extra) in plan.get(day.weekday(), []):
+    stunden = plan.get(day.weekday(), [])
+    if CONFIG.get("bilder"):
+        stunden = [s[:5] + ({},) for s in stunden]
+        if day == tag(0) and student == 1234:
+            stunden = PLAN_BILDER
+    for (a, b, su, te, ro, extra) in stunden:
         for p in range(a, b + 1):   # WebUntis delivers one entry per period
             name, st, et = GRID[p]
             l = {"id": hash((day, p, su, student)) & 0xffffff, "date": int(day.strftime("%Y%m%d")),
@@ -60,7 +75,7 @@ def lessons_for(day: datetime.date, student: int = 1234):
                  "su": [{"id": eid("su", su), "name": su, "longname": SU[su]}],
                  "te": [{"id": eid("te", te), "name": te, "longname": TE[te]}],
                  "ro": [{"id": eid("ro", ro), "name": ro, "longname": "Raum " + ro}]}
-            for k in ("code", "substText", "lstext", "info"):
+            for k in ("code", "substText", "lstext", "info", "lstype"):
                 if k in extra: l[k] = extra[k]
             if "ro_org" in extra:
                 l["ro"][0].update({"orgid": eid("ro", extra["ro_org"]), "orgname": extra["ro_org"]})
@@ -72,7 +87,14 @@ def lessons_for(day: datetime.date, student: int = 1234):
 def to_date(i):
     return datetime.date(i // 10000, i // 100 % 100, i % 100)
 
-TODAY = datetime.date.today
+def TODAY():
+    return to_date(CONFIG["heute"]) if CONFIG.get("heute") else datetime.date.today()
+def tag(versatz):
+    """Heute + versatz Tage; für Bildschirmfotos nie ein Wochenende (Vergangenes davor, sonst danach)."""
+    d = TODAY() + datetime.timedelta(days=versatz)
+    while CONFIG.get("bilder") and d.weekday() > 4:
+        d += datetime.timedelta(days=-1 if versatz < 0 else 1)
+    return d
 def iso(d): return d.isoformat()
 def ui(d): return int(d.strftime("%Y%m%d"))
 
@@ -84,10 +106,12 @@ def homework_items(student):
             ("D", "Aufsatz „Mein Hobby“ fertig schreiben", -1, True), ("BIO", "Skizze Pflanzenzelle", 6, False)]
     if student == 1235:
         base = [("D", "Lesetagebuch S. 12–15", 1, False), ("M", "Rechenpäckchen Seite 40", 2, True)]
+    if CONFIG.get("bilder"):   # eine erledigte Hausübung ist nur zu sehen, solange sie noch fällig ist
+        base = [(su, text, abs(due) + 1 if done else due, done) for su, text, due, done in base]
     out = []
     for i, (su, text, due, done) in enumerate(base):
         out.append({"id": student * 100 + i, "lessonId": 5000 + i, "date": iso(t - datetime.timedelta(days=2)),
-                    "dueDate": iso(t + datetime.timedelta(days=due)), "homework": text, "remark": "",
+                    "dueDate": iso(tag(due)), "homework": text, "remark": "",
                     "completed": done, "createdByUser": "MUE", "attachments": [], "classId": kid,
                     "subject": {"id": eid("su", su), "name": SU[su], "nameShort": su}})
     return out
@@ -98,9 +122,11 @@ def exam_items(student):
     rows = [("M", "Schularbeit", "SA", "Bruchrechnen, Dezimalzahlen", 3, 800, 930), ("E", "Test", "T", "Unit 3–4", 10, 950, 1035)]
     if student == 1235:
         rows = [("D", "Test", "T", "Diktat", 5, 845, 930)]
+    if CONFIG.get("bilder"):   # in der Übersicht (14 Tage) nur ein Test, damit alle Zeichen Platz haben
+        rows = [r[:4] + (3 if i == 0 and student == 1234 else 20 + i,) + r[5:] for i, r in enumerate(rows)]
     out = []
     for i, (su, tname, tshort, text, days, st, et) in enumerate(rows):
-        d = t + datetime.timedelta(days=days)
+        d = tag(days)
         st_s, et_s = f"{st // 100:02d}:{st % 100:02d}", f"{et // 100:02d}:{et % 100:02d}"
         out.append({"examId": student * 10 + i, "examName": f"{tname} {SU[su]}", "examText": text,
                     "examStart": f"{iso(d)}T{st_s}", "examEnd": f"{iso(d)}T{et_s}", "examDuration": 90,
@@ -123,7 +149,7 @@ def absence_items(student):
     t = TODAY()
     if student == 1235:
         return []
-    d1, d2 = t - datetime.timedelta(days=5), t - datetime.timedelta(days=12)
+    d1, d2 = tag(-5), tag(-12)
     return [{"id": 1, "startDate": ui(d1), "endDate": ui(d1), "startTime": 800, "endTime": 1310, "reason": "Krankheit",
              "text": "", "excuseStatus": "offen", "isExcused": False, "studentName": STUDENTS[student]["name"], "interruptions": []},
             {"id": 2, "startDate": ui(d2), "endDate": ui(d2), "startTime": 800, "endTime": 845, "reason": "Verspätung",
@@ -136,7 +162,7 @@ def classreg_events(student):
     rows = [(2, "Deutsch", "Hausübung vergessen", ""), (6, "Mathematik", "Mitarbeit", "Sehr gute Mitarbeit bei der Gruppenarbeit")]
     if student == 1235:
         rows = [(1, "Sport", "Turnsachen vergessen", "")]
-    return [{"studentid": student, "surname": last, "forname": first, "date": ui(t - datetime.timedelta(days=d)),
+    return [{"studentid": student, "surname": last, "forname": first, "date": ui(tag(-d)),
              "subject": su, "reason": r, "text": tx} for d, su, r, tx in rows]
 
 
@@ -339,7 +365,7 @@ class H(BaseHTTPRequestHandler):
             d0, d1 = to_date(o["startDate"]), to_date(o["endDate"])
             out, d = [], d0
             while d <= d1:
-                if not (datetime.date(2026, 12, 23) <= d <= datetime.date(2027, 1, 6)):  # Weihnachtsferien
+                if CONFIG.get("bilder") or not (datetime.date(2026, 12, 23) <= d <= datetime.date(2027, 1, 6)):  # Weihnachtsferien
                     out += lessons_for(d, student)
                 d += datetime.timedelta(days=1)
             return self._send({"jsonrpc": "2.0", "id": rid, "result": out})

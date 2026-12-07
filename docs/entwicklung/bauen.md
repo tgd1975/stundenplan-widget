@@ -225,15 +225,20 @@ Schreibt `assets/decor/*.png`. Android, iPhone und Windows übernehmen die Bilde
 
 ## Bilder der Android-Widgets
 
-Der Geräte-Test `WidgetBilder` zeichnet Übersicht, Sammel, Hausübungen und Stundenplan gegen den
-Mock-Server (Uhrzeit fest 10:40), im Standard-Design und in „Jahreszeiten & Feste“, hell und dunkel.
+Der Geräte-Test `WidgetBilder` zeichnet die Widgets gegen den Mock-Server, ein Widget je Bild, hell
+und dunkel, in doppelter Auflösung. Beim Design `standard` entstehen alle sechs Widgets und die
+Ausschnitte für „Farben und Zeichen“ (`android-<widget>_<zeichen>-…`), bei Jahreszeiten und Festen
+der Stundenplan. Welches Design an welchem Tag aufgenommen wird, steht in `tools/android_bilder.sh`;
+der Mock-Server liefert dafür auf Wunsch des Tests Daten zu diesem Tag.
+
 Mit laufendem Emulator und Mock-Server (`python3 tools/mock_untis.py 8765`, siehe
 [Emulator ohne Android Studio](#emulator-ohne-android-studio)):
 
 ```bash
-tools/android_bilder.sh
+tools/android_bilder.sh                  # alle Designs, oder z. B.: tools/android_bilder.sh standard
+uv run tools/website_bilder.py           # standard verkleinert nach docs/assets/bilder/
+uv run tools/website_bilder.py chanukka  # ein anderes Design
 ```
 
-Die PNGs liegen dann in `android/app/build/bilder/`; nach `docs/assets/bilder/` kopieren. Die CI
-erzeugt sie bei jedem PR mit Android-Änderungen im Emulator (Android 15) als Artefakt
-`android-bilder`.
+Die PNGs liegen zuerst in `android/app/build/bilder/`. Die CI erzeugt sie bei jedem PR mit
+Android-Änderungen im Emulator (Android 15) als Artefakt `android-bilder`.
