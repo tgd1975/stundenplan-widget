@@ -126,20 +126,41 @@ bisherigen Version neu gebaut.
 ## Ablauf
 
 ```text
-Branch → PR auf main → CI + Versionen + Emulator grün → Merge-Commit
+Branch → PR auf main → CI + Emulator grün → Merge-Commit
        → Release-Workflow: Versionen berechnen → mit diesen Versionen bauen und testen
        → Tags setzen → GitHub-Release mit Dateien, Prüfsummen und Notizen
 ```
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Pull Request; vom Release-Workflow aufgerufen | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, Doku-Build mit `--strict`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen der Merge ergibt |
+| `.github/workflows/ci.yml` | jeder Pull Request (Jobs nur für [betroffene Bereiche](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, Doku-Build mit `--strict`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen der Merge ergibt; der Job **CI** fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der Job **Emulator** fasst zusammen |
 | `.github/workflows/release.yml` | jeder Push auf `main` (= Merge eines PR), von Hand startbar | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
 | `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
 
-Pflichtprüfungen für `main`: Versionen, Linux (Python 3.10), Linux (Python 3.13), Windows (.NET
-Framework csc), Android, Dokumentation, Emulator.
+Pflichtprüfungen für `main`: **CI** und **Emulator**. Beide fassen ihre Jobs zusammen: grün,
+wenn jeder Job grün oder übersprungen ist. Ein neuer Job in `ci.yml` gehört in die `needs` von
+**CI** (ein Test prüft das), am Branch-Schutz ändert sich dadurch nichts.
+
+### Was im Pull Request läuft
+
+Um keine Rechenzeit zu verschwenden, läuft ein Job nur, wenn der Pull Request seinen Bereich
+ändert – sonst könnte er nichts finden. `tools/ci_betroffen.py` vergleicht dafür den ganzen Pull
+Request mit `main`; die Zusammenfassung des Laufs zeigt, welcher Bereich wegen welcher Datei
+betroffen ist.
+
+| Bereich | betroffen bei Änderungen an |
+|---|---|
+| Linux | `linux/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
+| Windows | `windows/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
+| Android (Build und Emulator) | `android/`, `tools/mock_untis.py` |
+| iPhone | `ios/`, `tools/mock_untis.py` |
+| Dokumentation | `docs/`, `mkdocs.yml` |
+| alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
+| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py` |
+
+**Versionen** läuft bei jedem Pull Request. Ohne Pull Request (Release, Start von Hand) oder wenn
+der Vergleich fehlschlägt, läuft alles.
 
 Die Release-Notizen schreibt `tools/versionen.py`: Tabelle der Versionen und pro geändertem
 Artefakt die Commits, gruppiert nach Inkompatibel, Neu, Behoben und geändert.
