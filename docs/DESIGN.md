@@ -114,6 +114,8 @@ Aktives Design (erste zutreffende Regel; nur bei `saisonal`):
   getönt (Farben je Design in `PALETTES`, dunkel/hell). Textfarben bleiben die des Grunddesigns.
   Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent, Schmuck, Gruß.
 - Schmuckbilder erzeugt `tools/make_decor.py` (Pillow); die PNGs liegen im Repo.
+- Fachkundige Durchsicht: Konzepte zu Chanukka sowie Ramadan und Zuckerfest in
+  [`konzepte/`](../konzepte/). Ändern sich Zeitraum, Gruß, Bild, Farben oder Rangfolge, dort nachziehen.
 
 ## Tests
 
