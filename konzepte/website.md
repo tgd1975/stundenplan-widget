@@ -190,7 +190,9 @@ WebUntis-Server“). Welche Versionen von Android, iOS, Windows oder Linux gemei
 nirgends, und was auf einem echten Gerät lief, ist nirgends festgehalten.
 
 **Automatisch geprüft ist alles, immer.** Jedes Release baut und prüft alle Plattformen gegen
-einen nachgebauten WebUntis-Server (`release.yml` ruft `ci.yml` für alle Bereiche auf). Das ist
+einen nachgebauten WebUntis-Server (`release.yml` ruft `ci.yml` für alle Bereiche auf). Keine
+Änderung kommt in ein Release, ohne dass die Prüfungen ihrer Plattform grün waren – bei Android
+auch die Emulatoren. Das ist
 deshalb keine Stufe, die Plattformen unterscheidet, sondern ein Satz am Anfang der Seite.
 
 Unterschiede gibt es bei zwei Fragen, und nur die zeigt die Seite je Plattform:
@@ -199,9 +201,6 @@ Unterschiede gibt es bei zwei Fragen, und nur die zeigt die Seite je Plattform:
 | --- | --- |
 | **Womit läuft die automatische Prüfung?** | Version des Betriebssystems und was dabei wirklich läuft: das Widget selbst (Android im Emulator, iPhone im Simulator) oder nur die Daten dahinter (Linux ohne Conky). |
 | **Hat es jemand auf einem echten Gerät benutzt?** | „Auf einem Gerät geprüft“ mit Gerät, Version der Widgets und Datum – oder „noch nicht auf einem Gerät geprüft“. Gilt nur für die aktuelle Hauptversion. |
-
-Eine Einschränkung zum ersten Punkt: Die Emulatoren mit Android 8, 11 und 15 laufen bei jedem
-Pull Request, der Android ändert, nicht noch einmal beim Release.
 
 **Wo es steht:**
 
