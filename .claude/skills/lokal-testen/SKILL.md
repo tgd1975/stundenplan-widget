@@ -1,0 +1,84 @@
+---
+name: lokal-testen
+description: Die Tests von stundenplan-widget auf diesem Linux-Rechner laufen lassen, je Plattform der kürzeste Weg gegen den Mock-Server – Linux, Android (Gradle, Emulator), Swift-Kern und Mac (Docker swift:6.1), Windows (Docker mono:6.12), Website, Werkzeuge, shellcheck – mit den Umgehungen, die hier nötig sind (freie Ports, mehrere Chats, Docker ohne Anmeldehelfer). Verwenden vor jedem Push und wenn eine Plattform ohne eigenes Gerät geprüft werden soll.
+---
+
+# Lokal testen
+
+Ausführlich: `docs/entwicklung/bauen.md`. Was betroffen ist:
+`python3 tools/ci_betroffen.py --basis origin/main --kopf HEAD`. Im Worktree arbeiten, Ausgaben
+ins Scratchpad (`$S`). Mehrere Chats arbeiten gleichzeitig – deshalb eigene Ports und eigener
+Emulator.
+
+## Mock-Server
+
+```bash
+PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("", 0)); print(s.getsockname()[1])')
+python3 tools/mock_untis.py "$PORT" > "$S/mock.log" 2>&1 & MOCK=$!
+# … Tests …
+kill "$MOCK"
+```
+
+Nicht mit `pkill -f mock_untis` beenden (trifft die Server anderer Chats). Ausnahme: Die
+Windows-Tests verlangen Port **8765** – vorher `ss -ltn | grep ':8765 '`; läuft dort schon ein
+Mock eines anderen Chats, ihn mitbenutzen oder warten, nicht beenden.
+
+## Je Plattform
+
+| Plattform | Befehl (aus dem Worktree) |
+|---|---|
+| Linux | `STUNDENPLAN_MOCK=http://127.0.0.1:$PORT python3 -m unittest linux/test_stundenplan.py` |
+| Installer | `uvx --from shellcheck-py shellcheck linux/get.sh linux/install.sh 2>&1 \| cat` |
+| Werkzeuge | `python3 -m unittest tools/test_versionen.py tools/test_ci_betroffen.py` |
+| Android | `cd android && ANDROID_HOME=/opt/Android/Sdk ./gradlew --no-daemon test assembleDebug lintDebug -Duntis.mock=http://127.0.0.1:$PORT 2>&1 \| grep -vE '^\s*$\|^> Task' \| tail -30` |
+| Swift-Kern (iPhone und Mac) | `docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:$PORT -v "$PWD:/repo:ro" -w /repo/ios/Core swift:6.1 swift test --scratch-path /tmp/build 2>&1 \| grep -E 'error:\|Executed\|failed' \| tail` |
+| Mac (ohne Schlüsselbund und Oberfläche) | wie Swift-Kern, mit `-w /repo/mac` |
+| Windows | siehe unten |
+| Website | `uv run --with-requirements docs/requirements.txt mkdocs build --strict -d "$S/site" 2>&1 \| grep -E 'WARNING\|ERROR\|built' \| cat` und `uv run --with-requirements docs/requirements.txt python -m unittest tools/test_website.py 2>&1 \| tail -3` |
+
+`uv` ist ein Snap: Ausgabe immer durch `| cat`, den Exit-Code mit `${PIPESTATUS[0]}`. Nie
+`pip install`.
+
+**Docker mit `:ro`:** Das Repo ist im Container schreibgeschützt, gebaut wird unter `/tmp` im
+Container. So legt Docker keine Dateien von root im Worktree an (am 2026-12-07 mit Swift-Kern,
+Mac und Mono geprüft).
+
+Windows (C# 5 mit Mono, Mock-Server auf 8765):
+
+```bash
+docker run --rm --network host -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe' 2>&1 | grep -vE '^PASS' | tail
+```
+
+Mono prüft nicht alles, was der echte Compiler unter Windows ablehnt; die CI baut mit `csc.exe`.
+Die Oberfläche unter Windows prüft niemand lokal – nicht als geprüft melden.
+
+**Image fehlt:** `docker pull` scheitert hier am fehlenden Anmeldehelfer
+(`docker-credential-desktop`). Mit leerer Konfiguration:
+
+```bash
+mkdir -p "$S/dockercfg" && echo '{}' > "$S/dockercfg/config.json"
+DOCKER_CONFIG="$S/dockercfg" docker pull -q swift:6.1
+```
+
+## Android-Emulator
+
+Gerät `stundenplan-test-34` (Android 14) unter `/opt/Android/Sdk`. Erst schauen, ob schon einer
+läuft (`/opt/Android/Sdk/platform-tools/adb devices`) – der gehört dann womöglich einem anderen
+Chat. Eigenen auf eigenem Port starten:
+
+```bash
+export ANDROID_HOME=/opt/Android/Sdk PATH=/opt/Android/Sdk/platform-tools:$PATH ANDROID_SERIAL=emulator-5580
+$ANDROID_HOME/emulator/emulator -avd stundenplan-test-34 -port 5580 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -read-only > "$S/emu.log" 2>&1 &
+adb wait-for-device && until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 5; done
+cd android && ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.mock=http://10.0.2.2:$PORT
+adb emu kill
+```
+
+Das Warten auf den Start mit Monitor oder im Hintergrund, nicht im Vordergrund (dauert 1–3
+Minuten). `-read-only` erlaubt einen zweiten Emulator desselben Geräts. Andere Android-Versionen
+(8, 11, 15) prüft die CI im Pull Request.
+
+## Was nur die CI kann
+
+iPhone-App und -Widgets, Mac mit Schlüsselbund und Oberfläche, Windows mit `csc.exe`, Emulatoren
+mit Android 8, 11 und 15. Im Pull Request schreiben, was lokal lief und was nicht.

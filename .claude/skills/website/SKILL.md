@@ -1,0 +1,67 @@
+---
+name: website
+description: Seiten und Bilder der Website von stundenplan-widget (MkDocs Material, GitHub Pages) schreiben und prüfen – Regeln aus docs/entwicklung/website.md, mkdocs build --strict und tools/test_website.py über uv, Ansicht hell, dunkel und bei 360 px, Bildschirmfotos aus Emulator und CI-Artefakten nach Namensschema, nur fiktive Daten, Geprüfte Geräte, Was ist neu. Verwenden bei jeder Änderung unter docs/ außer docs/entwicklung/, bei neuen Widget-Seiten und wenn Bilder neu aufgenommen werden müssen.
+---
+
+# Website
+
+Verbindlich: `docs/entwicklung/website.md` – vor dem Schreiben lesen (Leser, Ton, Aufbau einer
+Seite, Bilder, Test). Hintergrund: `konzepte/website.md`.
+
+## Das Wichtigste aus den Regeln
+
+- Leser: Kinder ab etwa zehn und ihre Eltern, am Handy. **Du**, kurze Sätze (im Schnitt höchstens
+  15 Wörter), erst der Schritt, dann der Grund, Antwort zuerst.
+- Keine Abkürzungen wie „bzw.“, „z. B.“; keine Werbewörter („einfach“, „schnell“, „super“); keine
+  Emojis im Text; Klickwege fett mit Pfeil: **Einstellungen** → **Design**.
+- Ein Wort für eine Sache, so wie die Widgets es zeigen; Begriffe wie in WebUntis
+  (Klassenbucheinträge ≠ Abwesenheiten, Mitteilungen ≠ Nachrichten des Tages).
+- Jede Angabe steht einmal; was für alle Plattformen gilt, steht bei den Widgets.
+- Widget-Seiten im festen Aufbau: Einleitung, „Das Widget“, „Farben und Zeichen“, „Was wann zu
+  sehen ist“, „Einstellungen“, „Je Plattform“ (nur was abweicht). Karte in `docs/theme/hooks.py`.
+- Navigation: fünf Reiter, höchstens acht Einträge, Titel mit höchstens fünf Wörtern; eine
+  umgezogene Seite bekommt eine Umleitung in `mkdocs.yml`.
+- Nichts von fremden Servern (SI-6).
+
+## Prüfen vor dem Push
+
+```bash
+uv run --with-requirements docs/requirements.txt mkdocs build --strict -d "$S/site" 2>&1 | grep -E 'WARNING|ERROR|built' | cat
+uv run --with-requirements docs/requirements.txt python -m unittest tools/test_website.py 2>&1 | tail -3
+```
+
+Danach die gebaute Seite ansehen – **hell und dunkel und bei etwa 360 px Breite** (Claude in
+Chrome, `mkdocs serve -a 127.0.0.1:<freier Port>` über uv). Bild und Text stehen nebeneinander,
+am Handy untereinander.
+
+## Bilder
+
+Nur echte Widgets mit den fiktiven Daten aus `tools/mock_untis.py` (SI-7), nie nachgebaut, nie
+retuschiert. Ein Widget je Bild, hell und dunkel. Standard-Design oder eine Jahreszeit; Feste und
+Geburtstage nur auf `anleitung/design.md`. Name
+`<plattform>-<widget>[_<zeichen>]-<design>-<hell|dunkel>.png`.
+
+| Plattform | Woher |
+|---|---|
+| Android | Emulator und Mock-Server (Skill `lokal-testen`), dann `PORT=<port> tools/android_bilder.sh <designs>` und `uv run tools/website_bilder.py <designs> 2>&1 \| cat`. Oder CI-Artefakt `android-bilder` eines Pull Requests mit Android-Änderungen. |
+| Mac | `gh run download <id> -n mac-bildschirmfotos -D "$S/mac"` aus einem grünen Lauf auf `main`, dann `uv run tools/website_bilder.py --mac "$S/mac" 2>&1 \| cat` |
+| iPhone | CI-Artefakt `ios-bildschirmfotos` |
+| Linux, Windows | von Hand; die CI fotografiert sie nicht. Nicht nachbauen – fehlt ein Bild, das melden. |
+
+Jedes neue Bild mit Read ansehen, bevor es committet wird: richtiges Widget, Datum lesbar, kein
+echter Name, beide Varianten. Bilder des Besitzers von seinem eigenen Rechner zeigen echte Daten –
+nie ins Repo.
+
+## Weitere Dateien
+
+- `docs/geprueft.yml`: ein gemeldetes Gerät wird eine Zeile (Gerät, System, Version, Datum, keine
+  Personen); ändert sich eine Version in den Workflows, ändert sie sich hier mit.
+- „Was ist neu“ entsteht aus Tags und Commits – der Text nach `feat`/`fix`/`perf` steht so auf der
+  Website. Für stabile Versionen `docs/wichtigstes/X.Y.Z.md`.
+- Farben nur über `tokens.json` → `stundenplan.css`, danach neuer Hash in `mkdocs.yml` (der Test
+  nennt ihn).
+
+## Veröffentlichen
+
+Die Website baut `pages.yml` nur vom Branch `release`. Nach dem Merge auf `main` ist sie also noch
+nicht online – erst mit dem nächsten Release (Skill `release`, nur auf Wort des Besitzers).
