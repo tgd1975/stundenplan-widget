@@ -9,21 +9,36 @@ enum Placement {
     private static let step: CGFloat = 20
     private static let shift: CGFloat = 24
 
-    /** Platz für ein neues Widget: oben von rechts nach links, sonst unter vorhandenen Widgets. */
+    /**
+     * Platz für ein neues Widget: oben von rechts nach links, sonst unter vorhandenen Widgets. Zu jedem
+     * vorhandenen Widget bleibt der volle Abstand (`gap`); neben einem Widget sitzt das neue bündig mit
+     * genau diesem Abstand, nicht erst auf dem nächsten Rasterschritt.
+     */
     static func freeSpot(size: CGSize, area: CGRect, avoiding frames: [CGRect]) -> CGPoint {
         let tops = ([area.maxY - gap] + frames.map { $0.minY - gap }).sorted(by: >)
+        let right = area.maxX - gap - size.width
         for top in tops {
             if top - size.height < area.minY { continue }
-            var x = area.maxX - gap - size.width
+            // rechter Rand, bündig links neben jedem Widget und ein Raster dazwischen
+            var xs = [right] + frames.map { $0.minX - gap - size.width }
+            var x = right
             while x >= area.minX {
+                xs.append(x)
+                x -= step
+            }
+            for x in Set(xs).sorted(by: >) where x >= area.minX && x <= area.maxX - size.width {
                 let rect = CGRect(x: x, y: top - size.height, width: size.width, height: size.height)
-                if !frames.contains(where: { $0.insetBy(dx: -gap / 2, dy: -gap / 2).intersects(rect) }) {
+                if !frames.contains(where: { overlaps($0.insetBy(dx: -gap, dy: -gap), rect) }) {
                     return CGPoint(x: x, y: top)
                 }
-                x -= step
             }
         }
         return stacked(size: size, area: area, over: frames)
+    }
+
+    /** Echte Überlappung; Rechtecke, die sich nur an einer Kante berühren, überlappen nicht. */
+    private static func overlaps(_ a: CGRect, _ b: CGRect) -> Bool {
+        a.minX < b.maxX - 0.001 && b.minX < a.maxX - 0.001 && a.minY < b.maxY - 0.001 && b.minY < a.maxY - 0.001
     }
 
     /**

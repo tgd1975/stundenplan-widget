@@ -116,7 +116,21 @@ final class PlacementTests: XCTestCase {
         }
         XCTAssertEqual(frames[1].maxY, frames[0].maxY)      // erst nebeneinander
         XCTAssertLessThan(frames[1].minX, frames[0].minX)
+        XCTAssertEqual(frames[0].minX - frames[1].maxX, 24) // bündig, mit dem vollen Abstand
+        XCTAssertEqual(frames[1].minX - frames[2].maxX, 24)
         XCTAssertLessThan(frames[8].maxY, frames[0].minY)   // dann darunter
+    }
+
+    /** Zu jedem Widget bleiben 24 Punkte in allen Richtungen, auch wenn der Platz nicht auf dem Raster liegt. */
+    func testKeepsTheFullGapToEveryWidgetAndSitsFlush() {
+        let other = CGRect(x: 1000, y: 700, width: 333, height: 151)   // x so, dass kein Rasterschritt trifft
+        let p = Placement.freeSpot(size: size, area: area, avoiding: [other])
+        XCTAssertEqual(p.x, other.minX - 24 - size.width)
+        XCTAssertEqual(p.y, 875 - 24)
+        // dasselbe Widget in voller Breite: das neue steht darunter, 24 Punkte unter dessen Unterkante
+        let wide = CGRect(x: 24, y: 500, width: 1392, height: 351)
+        let q = Placement.freeSpot(size: size, area: area, avoiding: [wide])
+        XCTAssertEqual(q.y, wide.minY - 24)
     }
 
     func testFullScreenStacksFromTheFirstPlace() {
