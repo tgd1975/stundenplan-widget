@@ -810,6 +810,7 @@ class Widgets(unittest.TestCase):
         new = w.file.read_text()
         old = new.replace(next(ln for ln in new.splitlines(keepends=True) if "update_interval" in ln), sp.OLD_UPDATE)
         old = old.replace(sp._template_lines("text_buffer_size", "max_user_text"), sp.OLD_BUFFER)
+        old = old.replace(sp._template_lines("disable_auto_reload"), "")   # Conky lud selbst neu und stürzte ab
         line = next(ln for ln in old.splitlines() if "texeci" in ln)
         old = old.replace(line, "${execpi 60 " + line[len("${texeci 60 "):line.index(" --datei ")] + "}")
         w.file.write_text(old)
@@ -817,8 +818,10 @@ class Widgets(unittest.TestCase):
         self.assertFalse(sp.render_widget_file(w.file))      # alt: neuer Inhalt nur mit Neustart
         self.assertTrue(sp.adopt_text_line(w.file))
         self.assertTrue(sp.adopt_buffer(w.file))
+        self.assertTrue(sp.adopt_auto_reload(w.file))
         self.assertEqual(new, w.file.read_text())
         self.assertFalse(sp.adopt_buffer(w.file))
+        self.assertFalse(sp.adopt_auto_reload(w.file))
         self.assertTrue(sp.render_widget_file(w.file))
         self.assertTrue(sp.output_file(w.name).exists())
         w.file.write_text(old.replace("execpi 60", "execpi 30"))   # von Hand geändert: bleibt

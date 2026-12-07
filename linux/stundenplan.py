@@ -1119,6 +1119,7 @@ def cmd_conky(args, layout=True):
 CONKY_TEMPLATE = """-- stundenplan-widget: {title} ({kind})
 -- Angelegt mit: stundenplan.py add-widget {widget} -k {kind_q} --position {pos}
 conky.config = {{
+    disable_auto_reload = true,   -- Conky lädt die geänderte Datei sonst selbst neu und stürzt dabei ab und zu ab (xcb)
     alignment = '{pos}',
     gap_x = {gx},
     gap_y = {gy},
@@ -1169,6 +1170,13 @@ def output_file(name: str) -> Path:
     """Fertiger Inhalt eines Widgets: das Skript schreibt ihn, Conky liest ihn alle 2 s (catp). So zeigt ein Widget
     neuen Inhalt ohne Neustart und ohne leeres Fenster."""
     return CACHE_DIR / "anzeige" / f"{name}.txt"
+
+
+def _write_whole(path: Path, text: str):
+    """In einem Zug (umbenennen): ein startendes Conky liest nie eine leere oder halbe Datei."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}")
+    tmp.write_text(text, "utf-8")
+    os.replace(tmp, path)
 
 
 def write_output(path: Path, text: str):
@@ -1553,7 +1561,7 @@ def start_widget(w: Widget) -> bool:
 
 def write_widget(w: Widget):
     widgets_dir().mkdir(parents=True, exist_ok=True)
-    w.file.write_text(conky_text(w), "utf-8")
+    _write_whole(w.file, conky_text(w))
     AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
     _autostart_file(w.name).write_text(
         "[Desktop Entry]\nType=Application\n"
@@ -1807,6 +1815,23 @@ def _template_lines(*keys: str) -> str:
     return "".join(ln for ln in CONKY_TEMPLATE.splitlines(keepends=True) if ln.split("=")[0].strip() in keys)
 
 
+AUTO_RELOAD_KEY = "disable_auto_reload"
+
+
+def adopt_auto_reload(f: Path) -> bool:
+    """Ohne Selbst-Neuladen: Conky stürzte dabei ab und zu ab, ein Widget fehlte dann bis zum nächsten Start. Eine
+    Datei, die den Schlüssel schon nennt (auch von Hand), bleibt."""
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    head = "conky.config = {\n"
+    if AUTO_RELOAD_KEY in text or head not in text:
+        return False
+    _write_whole(f, text.replace(head, head + _template_lines(AUTO_RELOAD_KEY), 1))
+    return True
+
+
 def adopt_buffer(f: Path) -> bool:
     """Puffer für den ganzen Inhalt (catp) – nur die alte Vorgabezeile, eine von Hand geänderte bleibt."""
     try:
@@ -1839,6 +1864,7 @@ def cmd_upgrade(args):
             adopt_window_type(w.file)
             adopt_text_line(w.file)
             adopt_buffer(w.file)
+            adopt_auto_reload(w.file)
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = add_widget(cfg, "uebersicht")
         print(f"Widget angelegt: {w.name}")
