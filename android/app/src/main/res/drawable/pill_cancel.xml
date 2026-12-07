@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pill: gefüllt in cancel, ganz runde Enden (radius-pill); Text in on_status -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/cancel" />
+    <corners android:radius="999dp" />
+</shape>

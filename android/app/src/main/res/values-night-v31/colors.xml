@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="widget_bg">@android:color/system_neutral1_900</color>
-    <color name="fg">@android:color/system_neutral1_50</color>
+    <color name="bg">@android:color/system_neutral1_900</color>
+    <color name="ink">@android:color/system_neutral1_50</color>
     <color name="muted">@android:color/system_neutral2_300</color>
-    <color name="current_bg">@android:color/system_accent2_800</color>
+    <color name="now">@android:color/system_accent2_800</color>
     <color name="accent">@android:color/system_accent1_200</color>
 </resources>
