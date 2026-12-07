@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:fillViewport="true"
+    android:fitsSystemWindows="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <ImageView
+            android:layout_width="96dp"
+            android:layout_height="96dp"
+            android:layout_gravity="center_horizontal"
+            android:contentDescription="@null"
+            android:src="@mipmap/ic_launcher" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:gravity="center"
+            android:text="Stundenplan-Widget"
+            android:textColor="@color/ink"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/version"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:gravity="center"
+            android:textColor="@color/muted"
+            android:textSize="14sp" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:gravity="center"
+            android:text="Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Startbildschirm.\n\nInoffizielles Projekt, nicht mit der Untis GmbH verbunden."
+            android:textColor="@color/ink"
+            android:textSize="14sp" />
+
+        <TextView style="@style/Section" android:text="Links" />
+
+        <TextView
+            android:id="@+id/link_website"
+            style="@style/Link"
+            android:text="Website" />
+
+        <TextView
+            android:id="@+id/link_guide"
+            style="@style/Link"
+            android:text="Anleitung für Android" />
+
+        <TextView
+            android:id="@+id/link_source"
+            style="@style/Link"
+            android:text="Quelltext" />
+
+        <TextView
+            android:id="@+id/link_issue"
+            style="@style/Link"
+            android:text="Problem melden" />
+
+        <TextView style="@style/Section" android:text="Lizenz" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:text="© 2026 tgd1975 · MIT-Lizenz"
+            android:textColor="@color/ink"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/link_license"
+            style="@style/Link"
+            android:text="Lizenztext anzeigen" />
+
+        <TextView style="@style/Section" android:text="Fehlerbehandlung" />
+
+        <TextView
+            style="@style/Label"
+            android:layout_marginTop="6dp"
+            android:text="Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge." />
+
+        <TextView
+            android:id="@+id/debug_info"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:fontFamily="monospace"
+            android:textColor="@color/ink"
+            android:textIsSelectable="true"
+            android:textSize="13sp" />
+
+        <Button
+            android:id="@+id/copy_info"
+            style="?android:attr/borderlessButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Kopieren" />
+
+        <TextView
+            style="@style/Label"
+            android:text="Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Passwörter kommen nie hinein. Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen." />
+
+        <TextView
+            android:id="@+id/status"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <Button
+            android:id="@+id/diagnose"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Diagnose erstellen" />
+    </LinearLayout>
+</ScrollView>
