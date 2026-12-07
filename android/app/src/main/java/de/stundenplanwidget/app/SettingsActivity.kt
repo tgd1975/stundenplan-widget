@@ -148,7 +148,7 @@ class SettingsActivity : Activity() {
 
     private fun setStatus(text: String, error: Boolean) {
         status.text = text
-        status.setTextColor(if (error) 0xFFE5484D.toInt() else getColor(R.color.fg))
+        status.setTextColor(if (error) getColor(R.color.cancel) else getColor(R.color.ink))
         status.visibility = if (text.isEmpty()) View.GONE else View.VISIBLE
     }
 
@@ -186,7 +186,7 @@ class SettingsActivity : Activity() {
         if (sub.isNotEmpty()) {
             val start = sb.length
             sb.append("\n").append(sub)
-            sb.setSpan(ForegroundColorSpan(if (subError) 0xFFE5484D.toInt() else getColor(R.color.muted)), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+            sb.setSpan(ForegroundColorSpan(if (subError) getColor(R.color.cancel) else getColor(R.color.muted)), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             sb.setSpan(RelativeSizeSpan(0.87f), start, sb.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
         tv.text = sb
@@ -250,7 +250,7 @@ class SettingsActivity : Activity() {
         }
         box.addView(label("Anzeigename (leer = aus WebUntis: ${k.data.child.name})"))
         box.addView(name)
-        box.addView(label("Geburtstag (für das Design „Jahreszeiten & Feste“; mit Jahr wird das Alter genannt)"))
+        box.addView(label("Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“)"))
         box.addView(bday)
         val dialog = AlertDialog.Builder(this)
             .setTitle(k.name)

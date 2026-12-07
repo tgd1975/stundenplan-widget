@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design „geburtstag“ (hell), Farbe aus PALETTES (linux/feste.py) -->
+<!-- Design „geburtstag“ (hell), bg aus tokens.json (seasonal) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#F5FFF4F7" />
-    <corners android:radius="22dp" />
+    <solid android:color="#FFF4F7" />
+    <corners android:radius="@dimen/widget_radius" />
 </shape>

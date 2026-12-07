@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Design „winter“ (dunkel), Farbe aus PALETTES (linux/feste.py) -->
+<!-- Design „winter“ (dunkel), bg aus tokens.json (seasonal) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="#F21C2433" />
-    <corners android:radius="22dp" />
+    <solid android:color="#1C2433" />
+    <corners android:radius="@dimen/widget_radius" />
 </shape>

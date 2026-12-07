@@ -15,7 +15,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="Stundenplan"
-            android:textColor="@color/fg"
+            android:textColor="@color/ink"
             android:textSize="24sp"
             android:textStyle="bold" />
 
@@ -110,7 +110,7 @@
                 android:id="@+id/theme_seasonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Jahreszeiten &amp; Feste (Farben, Schmuckbild, Gruß)" />
+                android:text="Jahreszeiten &amp; Feste (Farben und Schmuckbild)" />
         </RadioGroup>
 
         <LinearLayout
