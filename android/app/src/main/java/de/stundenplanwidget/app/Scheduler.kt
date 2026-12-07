@@ -73,13 +73,22 @@ object Scheduler {
         if (!cfg.isComplete) { scheduler.cancel(JOB_PERIODIC); return }
         val interval = maxOf(15, cfg.refreshMinutes) * 60_000L
         if (scheduler.getPendingJob(JOB_PERIODIC)?.intervalMillis == interval) return
-        scheduler.schedule(
-            JobInfo.Builder(JOB_PERIODIC, service(ctx))
-                .setPeriodic(interval)
-                .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
-                .setPersisted(true)
-                .build()
-        )
+        schedule(ctx, scheduler, JobInfo.Builder(JOB_PERIODIC, service(ctx))
+            .setPeriodic(interval)
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
+            .setPersisted(true)
+            .build())
+    }
+
+    /**
+     * Job einplanen, ohne dass ein Fehler des Systemdienstes (z. B. fehlende Berechtigung auf neueren
+     * Android-Versionen) die App beendet: protokollieren, die App läuft ohne Hintergrundabruf weiter.
+     */
+    private fun schedule(ctx: Context, scheduler: JobScheduler, job: JobInfo): Boolean = try {
+        scheduler.schedule(job) == JobScheduler.RESULT_SUCCESS
+    } catch (e: RuntimeException) {
+        CrashLog.record(ctx, "Job ${job.id} einplanen", e, fatal = false)
+        false
     }
 
     /** Sofortiger Abruf: force = manuell (alle Zugänge), sonst nur veraltete. */
@@ -91,12 +100,11 @@ object Scheduler {
         scheduler.getPendingJob(JOB_NOW)?.extras?.getInt(UpdateJobService.EXTRA_MODE, mode)?.let { mode = maxOf(mode, it) }
         Repository.setLoading(ctx, true)
         val extras = PersistableBundle().apply { putInt(UpdateJobService.EXTRA_MODE, mode) }
-        scheduler.schedule(
-            JobInfo.Builder(JOB_NOW, service(ctx))
-                .setOverrideDeadline(0)
-                .setExtras(extras)
-                .build()
-        )
+        val ok = schedule(ctx, scheduler, JobInfo.Builder(JOB_NOW, service(ctx))
+            .setOverrideDeadline(0)
+            .setExtras(extras)
+            .build())
+        if (!ok) Repository.setLoading(ctx, false)
     }
 
     /** Lädt nur, wenn ein Zugang veraltet ist (z. B. beim Hinzufügen eines Widgets, nach dem Neustart). */
