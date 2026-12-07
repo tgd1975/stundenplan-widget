@@ -22,9 +22,22 @@ import stundenplan as sp  # noqa: E402
 import untis as u  # noqa: E402
 
 APP_ID = "de.stundenplanwidget.Einstellungen"
-WIDGET_ARTEN = ["uebersicht", "stundenplan", "hausuebungen", "tests", "klassenbuch", "sammel"]
-WIDGET_ARTEN_TEXT = ["Übersicht", "Stundenplan", "Hausübungen", "Tests", "Klassenbuch",
-                     "Alles in einem"]
+WIDGET_ARTEN = ["uebersicht", "stundenplan", "hausuebungen", "tests", "klassenbuch", "abwesenheiten",
+                "mitteilungen", "sammel"]
+WIDGET_ARTEN_TEXT = ["Übersicht", "Stundenplan", "Hausübungen", "Tests", "Klassenbucheinträge", "Abwesenheiten",
+                     "Mitteilungen", "Sammel"]
+WIDGET_ARTEN_INFO = {   # Untertitel der Auswahl „Inhalt“
+    "uebersicht": "Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, "
+                  "Abwesenheiten.",
+    "stundenplan": "Heutiger Schultag – nach der letzten Stunde der nächste.",
+    "hausuebungen": "Offene Hausübungen nach Fälligkeit, danach erledigte.",
+    "tests": "Tests und Schularbeiten der nächsten sechs Wochen.",
+    "klassenbuch": "Klassenbucheinträge der letzten 30 Tage.",
+    "abwesenheiten": "Abwesenheiten und Verspätungen der letzten 30 Tage.",
+    "mitteilungen": "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage.",
+    "sammel": "Mehrere Bereiche untereinander – du wählst, welche.",
+}
+ALLE_ZUSAMMEN = ("uebersicht", "mitteilungen")   # zeigen alle Kinder bzw. Zugänge zugleich statt im Wechsel
 
 
 def open_terminal_setup() -> int:
@@ -284,7 +297,9 @@ if Gtk:
                          "Klassenplan zeigen – eintragen und nochmal speichern (oder leer lassen).")
                 return True
             lines = [f"✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
-                     f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests" for cd in data.children]
+                     f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, "
+                     f"{sum(c.kind == 'entry' for c in cd.classreg)} Klassenbucheinträge, "
+                     f"{sum(c.kind != 'entry' for c in cd.classreg)} Abwesenheiten" for cd in data.children]
             self.say("\n".join(lines) or "Verbunden.")
             self.store(data)
             return True
@@ -512,15 +527,16 @@ if Gtk:
                        button("Ordner öffnen", on_click=lambda: self.open_dir(sp.widgets_dir()))))
             return [g1, g2, g3]
 
-        def kid_choices(self):
+        def kid_choices(self, widget: str = ""):
             keys = ["alle"] + [f"{a.id}:{cd.child.id}" for a, cd in self.kids]
-            names = ["Alle Kinder"] + [self.kid_name(a, cd) for a, cd in self.kids]
+            names = ["Alle zusammen" if widget in ALLE_ZUSAMMEN else "Alle Kinder"] + \
+                [self.kid_name(a, cd) for a, cd in self.kids]
             return keys, names
 
         def kind_text(self, w) -> str:
-            keys, names = self.kid_choices()
+            keys, names = self.kid_choices(w.widget)
             if w.kind in keys:
-                return "alle Kinder" if w.kind == "alle" else names[keys.index(w.kind)]
+                return "alle " + names[0].split()[1] if w.kind == "alle" else names[keys.index(w.kind)]
             return w.kind
 
         def build_widgets(self):
@@ -544,7 +560,6 @@ if Gtk:
                           Gtk.Image(icon_name="dialog-warning-symbolic")))
             if not self.cfg.widgets:
                 g.add(row("Noch kein Widget", "„Hinzufügen“ legt eine Übersicht oben rechts an."))
-            keys, names = self.kid_choices()
             pos_keys = list(sp.POSITIONS)
             for w in self.cfg.widgets or []:
                 running = bool(sp._conky_pids([w.file]))
@@ -554,11 +569,19 @@ if Gtk:
                                      subtitle=f"{where} · {f'{w.height} px hoch' if w.height else 'Höhe nach Inhalt'}"
                                               f" · {'läuft' if running else 'aus'}")
                 art = WIDGET_ARTEN.index(w.widget) if w.widget in WIDGET_ARTEN else 0
-                ex.add_row(combo("Inhalt", WIDGET_ARTEN_TEXT, art,
-                                 lambda i, w=w: self.change_widget(w, widget=WIDGET_ARTEN[i])))
+                inhalt = combo("Inhalt", WIDGET_ARTEN_TEXT, art,
+                               lambda i, w=w: self.change_widget(w, widget=WIDGET_ARTEN[i]))
+                inhalt.set_subtitle(esc(WIDGET_ARTEN_INFO.get(w.widget, "")))
+                ex.add_row(inhalt)
+                keys, names = self.kid_choices(w.widget)
                 kinds = keys if w.kind in keys else keys + [w.kind]
-                ex.add_row(combo("Kind", names + ([] if w.kind in keys else [w.kind]), kinds.index(w.kind),
-                                 lambda i, w=w, kinds=kinds: self.change_widget(w, kind=kinds[i])))
+                kid_row = combo("Kind", names + ([] if w.kind in keys else [w.kind]), kinds.index(w.kind),
+                                lambda i, w=w, kinds=kinds: self.change_widget(w, kind=kinds[i]))
+                if w.widget == "mitteilungen":
+                    kid_row.set_subtitle(esc("Mitteilungen kommen vom Zugang des Kindes."))
+                ex.add_row(kid_row)
+                if w.widget == "sammel":
+                    self.add_tab_rows(ex, w)
                 if self.cfg.layout == "frei":
                     ex.add_row(combo("Ecke", [sp.POSITIONS[p] for p in pos_keys],
                                      pos_keys.index(w.position) if w.position in pos_keys else 0,
@@ -591,6 +614,29 @@ if Gtk:
                 g.add(ex)
             groups.append(g)
             return groups
+
+        def add_tab_rows(self, ex, w):
+            """Bereiche des Sammel-Widgets: Mehrfachwahl, mindestens einer; alle gewählt wird als leer gespeichert."""
+            ex.add_row(row("Bereiche", "Im Widget untereinander, je höchstens drei Einträge. Mindestens einer."))
+            chosen = set(sp.shown_tabs(w.tabs))
+            for section in u.SECTIONS:
+                cb = Gtk.CheckButton(active=section in chosen)
+                r = row(u.SECTION_TITLES[section], "", cb)
+                r.set_activatable_widget(cb)
+                cb.connect("toggled", lambda b, s=section, w=w, chosen=chosen: self.toggle_tab(w, chosen, s, b))
+                ex.add_row(r)
+
+        def toggle_tab(self, w, chosen, section, cb):
+            if cb.get_active():
+                chosen.add(section)
+            elif len(chosen) > 1:
+                chosen.discard(section)
+            else:
+                cb.set_active(True)   # mindestens ein Bereich
+                return
+            tabs = sp.norm_tabs(chosen)
+            if tabs != w.tabs:   # ohne Neuaufbau der Liste: die Zeile bleibt aufgeklappt
+                sp.update_widget(self.cfg, w, tabs=tabs)
 
         def build_layout(self):
             c = self.cfg

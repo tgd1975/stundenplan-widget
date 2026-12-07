@@ -24,21 +24,28 @@ namespace StundenplanWidget
     public class WidgetDef
     {
         public string Id = "";
-        public string Kind = "timetable";      // timetable | homework | exams | classreg | all (Sammel) | overview
+        public string Kind = "timetable";      // timetable | homework | exams | classreg | absences | messages | all (Sammel) | overview
         public string ChildKey = "";           // "<Zugang>:<Schüler-ID>", "" = alle
-        public string Section = "timetable";   // Sammel: gewählter Reiter
+        public string Section = "timetable";   // Sammel: aktiver Reiter
+        public List<string> Tabs = new List<string>();   // Sammel: gewählte Reiter, leer = alle
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
         public bool TopMost;
-        public WidgetDef Clone() { return (WidgetDef)MemberwiseClone(); }
+        public WidgetDef Clone()
+        {
+            var w = (WidgetDef)MemberwiseClone();
+            w.Tabs = new List<string>(Tabs);
+            return w;
+        }
     }
 
     /// Einstellungen in %APPDATA%\StundenplanWidget\config.txt (Passwörter per DPAPI verschlüsselt).
-    /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>,
+    /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>
+    /// (tabs: Reiter des Sammelwidgets, kommagetrennt, leer = alle),
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
         public const int MinWidth = 220, MaxWidth = 700;
-        public static readonly string[] Kinds = { "timetable", "homework", "exams", "classreg", "all", "overview" };
+        public static readonly string[] Kinds = { "timetable", "homework", "exams", "classreg", "absences", "messages", "all", "overview" };
 
         public List<Account> Accounts = new List<Account>();
         public List<WidgetDef> Widgets = new List<WidgetDef>();
@@ -65,7 +72,9 @@ namespace StundenplanWidget
                 case "timetable": return "Stundenplan";
                 case "homework": return "Hausübungen";
                 case "exams": return "Tests";
-                case "classreg": return "Klassenbuch";
+                case "classreg": return "Klassenbucheinträge";
+                case "absences": return "Abwesenheiten";
+                case "messages": return "Mitteilungen";
                 case "all": return "Sammelwidget";
                 case "overview": return "Übersicht";
             }
@@ -184,6 +193,7 @@ namespace StundenplanWidget
                         case "kind": w.Kind = Array.IndexOf(Kinds, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
                         case "child": w.ChildKey = v.Trim(); break;
                         case "section": w.Section = Array.IndexOf(Views.Sections, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
+                        case "tabs": w.Tabs = ParseTabs(v); break;
                         case "x": w.X = ToInt(v, int.MinValue); break;
                         case "y": w.Y = ToInt(v, int.MinValue); break;
                         case "width": w.Width = Clamp(ToInt(v, 300), MinWidth, MaxWidth); break;
@@ -285,6 +295,16 @@ namespace StundenplanWidget
         }
 
         static string Get(Dictionary<string, string> map, string k, string def) { string v; return map.TryGetValue(k, out v) ? v : def; }
+
+        /// "classreg,absences" → bekannte Bereiche in fester Reihenfolge; leer (oder fehlt die Zeile) = alle.
+        static List<string> ParseTabs(string v)
+        {
+            var given = new List<string>();
+            foreach (string t in (v ?? "").Split(',')) given.Add(t.Trim());
+            var list = new List<string>();
+            foreach (string s in Views.Sections) if (given.Contains(s)) list.Add(s);
+            return list;
+        }
         static int ToInt(string s, int def)
         {
             int v; return int.TryParse((s ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def;
@@ -314,7 +334,7 @@ namespace StundenplanWidget
             foreach (var x in Widgets)
             {
                 string p = "widget." + x.Id + ".";
-                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section);
+                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section); w(p + "tabs", string.Join(",", x.Tabs.ToArray()));
                 w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "topmost", x.TopMost ? "1" : "0");
             }
             string tmp = FilePath + ".tmp";

@@ -576,50 +576,49 @@ namespace StundenplanWidget
             return list;
         }
 
-        // ------------------------------------------------------------ Klassenbuch
+        // ------------------------------------------------------------ Abwesenheiten, Klassenbucheinträge
+        /// Abwesenheiten und Verspätungen (eigener Bereich "absences").
+        public List<ClassregItem> GetAbsences(Child child, DateTime today)
+        {
+            DateTime start = today.AddDays(ClassregFrom);
+            var list = new List<ClassregItem>();
+            var data = Legacy("api/classreg/absences/students", "startDate", ToUntisDate(start), "endDate", ToUntisDate(today),
+                              "studentId", child.Id, "excuseStatusId", -1);
+            var arr = Json.Arr(Json.Get(data, "absences"));
+            if (arr != null) foreach (object o in arr) { var a = Parse.Absence(Json.Obj(o)); if (a != null) list.Add(a); }
+            return list;
+        }
+
+        /// Klassenbucheinträge (Bereich "classreg").
         public List<ClassregItem> GetClassreg(Child child, DateTime today)
         {
             DateTime start = today.AddDays(ClassregFrom);
             var list = new List<ClassregItem>();
-            var errors = new List<UntisException>();
-            try
+            var el = new Dictionary<string, object>();
+            el["id"] = child.Id; el["type"] = 5;
+            var p = new Dictionary<string, object>();
+            p["startDate"] = ToUntisDate(start); p["endDate"] = ToUntisDate(today); p["element"] = el;
+            object res;
+            try { res = Rpc("getClassregEvents", p); }
+            catch (UntisException ex)
             {
-                var data = Legacy("api/classreg/absences/students", "startDate", ToUntisDate(start), "endDate", ToUntisDate(today),
-                                  "studentId", child.Id, "excuseStatusId", -1);
-                var arr = Json.Arr(Json.Get(data, "absences"));
-                if (arr != null) foreach (object o in arr) { var a = Parse.Absence(Json.Obj(o)); if (a != null) list.Add(a); }
+                if (ex.Code != -32602 && ex.Code != -32600) throw;
+                p.Remove("element");
+                res = Rpc("getClassregEvents", p);
             }
-            catch (UntisException ex) { errors.Add(ex); }
-            try
-            {
-                var el = new Dictionary<string, object>();
-                el["id"] = child.Id; el["type"] = 5;
-                var p = new Dictionary<string, object>();
-                p["startDate"] = ToUntisDate(start); p["endDate"] = ToUntisDate(today); p["element"] = el;
-                object res;
-                try { res = Rpc("getClassregEvents", p); }
-                catch (UntisException ex)
+            var arr = Json.Arr(res);
+            if (arr != null)
+                foreach (object o in arr)
                 {
-                    if (ex.Code != -32602 && ex.Code != -32600) throw;
-                    p.Remove("element");
-                    res = Rpc("getClassregEvents", p);
+                    var x = Json.Obj(o);
+                    if (x == null) continue;
+                    if (Json.Truthy(Json.Get(x, "studentid")) && Json.Int(x, "studentid") != child.Id) continue;
+                    var c = new ClassregItem();
+                    c.Kind = "entry"; c.Date = Parse.Date(Json.Get(x, "date"));
+                    c.Title = Json.Text(Json.Get(x, "reason")); c.Text = Json.Text(Json.Get(x, "text"));
+                    c.Subject = Json.Text(Json.Get(x, "subject"));
+                    list.Add(c);
                 }
-                var arr = Json.Arr(res);
-                if (arr != null)
-                    foreach (object o in arr)
-                    {
-                        var x = Json.Obj(o);
-                        if (x == null) continue;
-                        if (Json.Truthy(Json.Get(x, "studentid")) && Json.Int(x, "studentid") != child.Id) continue;
-                        var c = new ClassregItem();
-                        c.Kind = "entry"; c.Date = Parse.Date(Json.Get(x, "date"));
-                        c.Title = Json.Text(Json.Get(x, "reason")); c.Text = Json.Text(Json.Get(x, "text"));
-                        c.Subject = Json.Text(Json.Get(x, "subject"));
-                        list.Add(c);
-                    }
-            }
-            catch (UntisException ex) { errors.Add(ex); }
-            if (errors.Count == 2) throw errors[0].Code != 403 && errors[0].Code != 404 ? errors[0] : errors[1];
             return list;
         }
 
@@ -732,7 +731,10 @@ namespace StundenplanWidget
                     catch (Exception ex) { cd.Errors["homework"] = ex.Message; }
                     try { cd.Exams = s.GetExams(kid, today); }
                     catch (Exception ex) { cd.Errors["exams"] = ex.Message; }
-                    try { cd.Classreg = s.GetClassreg(kid, today); }
+                    // Abwesenheiten und Klassenbucheinträge: getrennt geladen, gemeinsam in cd.Classreg
+                    try { cd.Classreg.AddRange(s.GetAbsences(kid, today)); }
+                    catch (Exception ex) { cd.Errors["absences"] = ex.Message; }
+                    try { cd.Classreg.AddRange(s.GetClassreg(kid, today)); }
                     catch (Exception ex) { cd.Errors["classreg"] = ex.Message; }
                     acc.Children.Add(cd);
                 }

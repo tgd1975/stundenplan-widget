@@ -172,7 +172,19 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(Rules.examsView(ex, today).map { $0.id }, [2, 1])
         let cr = [ClassregItem(kind: "entry", date: 20261201), ClassregItem(kind: "absence", date: 20261204, start: 800),
                   ClassregItem(kind: "late", date: 20261204, start: 1000), ClassregItem(kind: "entry", date: 20261001)]
-        XCTAssertEqual(Rules.classregView(cr, today).map { $0.start }, [1000, 800, 0])
+        XCTAssertEqual(Rules.classregView(cr, today).map { $0.date }, [20261201])
+        XCTAssertEqual(Rules.classregView(cr, today, entries: false).map { $0.start }, [1000, 800])
+    }
+
+    func testMessagesView() {
+        let today = Day(2026, 12, 7)
+        let msgs = [Message(id: 2, kind: "message", date: 20261201, time: 800, subject: "gelesen"),
+                    Message(id: 3, kind: "message", date: 20261201, time: 1000, subject: "später"),
+                    Message(id: 1, kind: "news", date: 20260101, subject: "Nachricht"),
+                    Message(id: 4, kind: "message", date: 20261001, subject: "alt, gelesen"),
+                    Message(id: 5, kind: "message", date: 20260901, subject: "alt, ungelesen", unread: true),
+                    Message(id: 3, kind: "message", date: 20261201, time: 1000, subject: "doppelt")]
+        XCTAssertEqual(Rules.messagesView(msgs, today).map { $0.subject }, ["Nachricht", "später", "gelesen", "alt, ungelesen"])
     }
 
     func testOverviewOrder() {
@@ -187,6 +199,7 @@ final class RulesTests: XCTestCase {
                     Message(id: 2, kind: "message", date: 20261201, subject: "alt", unread: false)]
         let items = Rules.overview([cd], msgs, DateTime(2026, 12, 7, 7, 0))
         XCTAssertEqual(items.map { $0.kind }, ["message", "cancel", "homework", "exam", "entry"])
+        XCTAssertEqual(items.last?.title, "Klassenbucheintrag")
         XCTAssertTrue(items[1].title.contains("1. Std"))
         XCTAssertEqual(items[1].child, "")
         // nach Stundenende ist der Entfall heute vorbei

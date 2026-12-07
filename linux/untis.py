@@ -1,6 +1,6 @@
 """stundenplan-widget – gemeinsamer Datenkern (Referenzimplementierung).
 
-Holt aus WebUntis Stundenplan, Hausübungen, Tests, Klassenbuch (Abwesenheiten, Einträge)
+Holt aus WebUntis Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten
 und Mitteilungen – für Schülerkonten und für Eltern-Konten mit mehreren Kindern – und
 baut daraus die Übersicht. Die Android- (Kotlin) und Windows-Variante (C#) setzen
 dieselben Regeln um; Änderungen an der Logik bitte dort nachziehen.
@@ -32,10 +32,11 @@ SEARCH_URLS = ["https://schoolsearch.webuntis.com/schoolquery2", "https://mobile
 DAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
 DAY_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
-# Bereiche eines Kindes (Schlüssel in ChildData.errors)
-SECTIONS = ("timetable", "homework", "exams", "classreg")
+# Bereiche (Teile des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
+# Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
+SECTIONS = ("timetable", "homework", "exams", "classreg", "absences", "messages")
 SECTION_TITLES = {"timetable": "Stundenplan", "homework": "Hausübungen", "exams": "Tests",
-                  "classreg": "Klassenbuch", "messages": "Mitteilungen"}
+                  "classreg": "Klassenbucheinträge", "absences": "Abwesenheiten", "messages": "Mitteilungen"}
 
 # Zeiträume (Tage relativ zu heute)
 TIMETABLE_DAYS = 13
@@ -345,9 +346,22 @@ def exams_view(exams: List[Exam], today: dt.date) -> List[Exam]:
     return sorted((e for e in exams if e.date >= t), key=lambda e: (e.date, e.start))
 
 
-def classreg_view(items: List[ClassregItem], today: dt.date, days: int = 30) -> List[ClassregItem]:
+def classreg_view(items: List[ClassregItem], today: dt.date, days: int = 30, entries: bool = True) -> List[ClassregItem]:
+    """Klassenbucheinträge (entries=True) oder Abwesenheiten/Verspätungen der letzten days Tage, neueste zuerst."""
     t = to_untis(today - dt.timedelta(days=days))
-    return sorted((c for c in items if c.date >= t), key=lambda c: (-c.date, -c.start))
+    return sorted((c for c in items if c.date >= t and (c.kind == "entry") == entries), key=lambda c: (-c.date, -c.start))
+
+
+def messages_view(messages: List[Message], today: dt.date, days: int = 30) -> List[Message]:
+    """Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten
+    days Tage. Doppelte (gleiche Art und ID, z. B. aus zwei Zugängen derselben Schule) nur einmal."""
+    t = to_untis(today - dt.timedelta(days=days))
+    seen, out = set(), []
+    for m in messages:
+        if (m.kind == "news" or m.unread or m.date >= t) and (m.kind, m.id) not in seen:
+            seen.add((m.kind, m.id))
+            out.append(m)
+    return sorted(out, key=lambda m: (0 if m.kind == "news" else 1, -m.date, -m.time))
 
 
 @dataclasses.dataclass
@@ -368,7 +382,7 @@ def overview(data: List[ChildData], messages: List[Message], now: dt.datetime, l
     - Stundenplanänderungen heute (noch nicht vorbei) bis +3 Tage
     - Tests heute bis +14 Tage
     - offene Hausübungen, fällig heute bis +3 Tage
-    - Klassenbuch (Einträge, Abwesenheiten) der letzten 7 Tage
+    - Klassenbucheinträge und Abwesenheiten der letzten 7 Tage
     Sortierung: Datum der Sache (Vergangenes zuletzt), dann Priorität."""
     today = now.date()
     t = to_untis(today)
@@ -411,12 +425,13 @@ def overview(data: List[ChildData], messages: List[Message], now: dt.datetime, l
         for c in cd.classreg:
             if c.date < to_untis(today - dt.timedelta(days=7)):
                 continue
-            title = {"absence": "Abwesend", "late": "Verspätet"}.get(c.kind, "Klassenbuch")
+            title = {"absence": "Abwesend", "late": "Verspätet"}.get(c.kind, "Klassenbucheintrag")
             detail = f"{day_label(c.date, today)}: {c.title}" + (f" ({c.subject})" if c.subject else "")
             if c.kind != "entry" and c.status:
                 detail += f" – {c.status}"
             out.append(OverviewItem(c.date, c.start, 4, "entry" if c.kind == "entry" else "absence", title, detail, who))
-    # Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbuch) danach, neueste zuerst
+    # Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbucheinträge, Abwesenheiten) danach,
+    # neueste zuerst
     out.sort(key=lambda i: (0, i.date, i.prio, i.time) if i.date >= t else (1, -i.date, i.prio, i.time))
     return out[:limit]
 
@@ -767,34 +782,30 @@ class Session:
             out.append(parse_exam_legacy(x))
         return out
 
-    # ---------------------------------------------------------------- Klassenbuch
-    def classreg(self, child: Child, today: dt.date) -> List[ClassregItem]:
+    # ---------------------------------------------------------------- Abwesenheiten, Klassenbucheinträge
+    def absences(self, child: Child, today: dt.date) -> List[ClassregItem]:
+        """Abwesenheiten und Verspätungen (eigener Bereich "absences")."""
         start = today + dt.timedelta(days=CLASSREG_FROM)
+        data = self.legacy("api/classreg/absences/students",
+                           {"startDate": to_untis(start), "endDate": to_untis(today),
+                            "studentId": child.id, "excuseStatusId": -1})
+        return [a for a in (parse_absence(x) for x in data.get("absences") or []) if a]
+
+    def classreg(self, child: Child, today: dt.date) -> List[ClassregItem]:
+        """Klassenbucheinträge (Bereich "classreg")."""
+        start = today + dt.timedelta(days=CLASSREG_FROM)
+        params = {"startDate": to_untis(start), "endDate": to_untis(today), "element": {"id": child.id, "type": 5}}
+        try:
+            res = self.rpc("getClassregEvents", params)
+        except UntisError as e:
+            if e.code not in (-32602, -32600):
+                raise
+            res = self.rpc("getClassregEvents", {"startDate": to_untis(start), "endDate": to_untis(today)})
         out: List[ClassregItem] = []
-        errors = []
-        try:
-            data = self.legacy("api/classreg/absences/students",
-                               {"startDate": to_untis(start), "endDate": to_untis(today),
-                                "studentId": child.id, "excuseStatusId": -1})
-            out += [a for a in (parse_absence(x) for x in data.get("absences") or []) if a]
-        except UntisError as e:
-            errors.append(e)
-        try:
-            params = {"startDate": to_untis(start), "endDate": to_untis(today), "element": {"id": child.id, "type": 5}}
-            try:
-                res = self.rpc("getClassregEvents", params)
-            except UntisError as e:
-                if e.code not in (-32602, -32600):
-                    raise
-                res = self.rpc("getClassregEvents", {"startDate": to_untis(start), "endDate": to_untis(today)})
-            for x in res or []:
-                if isinstance(x, dict) and (not x.get("studentid") or int(x["studentid"]) == child.id):
-                    out.append(ClassregItem("entry", parse_date(x.get("date")), title=str(x.get("reason") or ""),
-                                            text=str(x.get("text") or ""), subject=str(x.get("subject") or "")))
-        except UntisError as e:
-            errors.append(e)
-        if len(errors) == 2:
-            raise errors[0] if errors[0].code not in (403, 404) else errors[1]
+        for x in res or []:
+            if isinstance(x, dict) and (not x.get("studentid") or int(x["studentid"]) == child.id):
+                out.append(ClassregItem("entry", parse_date(x.get("date")), title=str(x.get("reason") or ""),
+                                        text=str(x.get("text") or ""), subject=str(x.get("subject") or "")))
         return out
 
     # ---------------------------------------------------------------- Mitteilungen
@@ -936,9 +947,15 @@ def fetch_account(server: str, school: str, user: str, password: str, class_name
                 kid.classId, kid.className = most_common_class(cd.lessons) if cd.lessons else (kid.classId, kid.className)
             except UntisError as e:
                 cd.errors["timetable"] = str(e)
-            for section, fn in (("homework", s.homework), ("exams", s.exams), ("classreg", s.classreg)):
+            for section, fn in (("homework", s.homework), ("exams", s.exams)):
                 try:
                     setattr(cd, section, fn(kid, today))
+                except UntisError as e:
+                    cd.errors[section] = str(e)
+            # Klassenbucheinträge und Abwesenheiten: zwei Abrufe mit eigenem Fehler, eine Liste (Zwischenspeicher)
+            for section, fn in (("classreg", s.classreg), ("absences", s.absences)):
+                try:
+                    cd.classreg += fn(kid, today)
                 except UntisError as e:
                     cd.errors[section] = str(e)
             acc.children.append(cd)

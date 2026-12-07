@@ -1,7 +1,7 @@
 # Mac
 
-Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, Hausübungen, Tests
-und Klassenbuch.
+Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, Hausübungen, Tests,
+Klassenbucheinträge, Abwesenheiten und Mitteilungen.
 
 <!-- geprueft: mac -->
 
@@ -69,7 +69,7 @@ Das Programm hat kein Symbol im Dock. Sein Kalender-Symbol steht oben rechts in 
 
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
-| Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbuch, Sammelwidget, Übersicht |
+| Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammelwidget, Übersicht |
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Beim Anmelden starten** | startet die App bei jeder Anmeldung |

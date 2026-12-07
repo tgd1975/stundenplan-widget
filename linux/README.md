@@ -9,12 +9,16 @@ aus dem App-Menü (GTK 4 und libadwaita; fehlen sie, öffnet sich die Einrichtun
 | `stundenplan` | heutiger Schultag, nach der letzten Stunde der nächste |
 | `hausuebungen` | offene Hausübungen nach Fälligkeit, erledigte ausgegraut |
 | `tests` | anstehende Tests/Schularbeiten |
-| `klassenbuch` | Abwesenheiten, Verspätungen, Klassenbucheinträge der letzten 30 Tage |
-| `sammel` | alles in einem: Stundenplan, Hausübungen, Tests, Klassenbuch |
-| `uebersicht` | das Wichtigste: Änderungen, Tests, fällige Hausübungen, Klassenbuch, Mitteilungen |
+| `klassenbuch` | Klassenbucheinträge der letzten 30 Tage |
+| `abwesenheiten` | Abwesenheiten und Verspätungen der letzten 30 Tage, nicht entschuldigte rot |
+| `mitteilungen` | Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage |
+| `sammel` | mehrere Bereiche untereinander, je höchstens drei Einträge – du wählst, welche (Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen) |
+| `uebersicht` | das Wichtigste: Mitteilungen, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten |
 
-Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere Kinder: pro Widget ein bestimmtes Kind
-oder „alle“ (wechselt automatisch alle 20 Sekunden; die Übersicht zeigt alle Kinder gemeinsam).
+Acht Arten, Begriffe wie in WebUntis. Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere
+Kinder: pro Widget ein bestimmtes Kind oder „alle“ (wechselt automatisch alle 20 Sekunden). Übersicht
+und Mitteilungen zeigen bei „alle“ alles zusammen; Mitteilungen gehören zum Zugang, mit einem Kind
+zeigt das Widget die seines Zugangs.
 
 ## Installation
 
@@ -73,7 +77,7 @@ Das Fenster **Stundenplan-Widget** (App-Menü, oder `python3 ~/.local/share/stun
 | Zugänge | hinzufügen (Schulsuche, Anmeldung wird geprüft), ändern, entfernen |
 | Kinder | Anzeigename im Widget, Geburtstag |
 | Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Ordner der Dateien |
-| Widgets | Anordnung; je Widget Inhalt, Kind, Ecke oder Platz, Höhe, heller oder dunkler Hintergrund, entfernen |
+| Widgets | Anordnung; je Widget Inhalt, Kind, beim Sammel-Widget die Bereiche (mindestens einer), Ecke oder Platz, Höhe, heller oder dunkler Hintergrund, entfernen |
 
 Jede Änderung gilt sofort: Die Einstellungen werden gespeichert, und laufende Widgets starten neu.
 (Kein `SIGUSR1`: Damit lädt Conky zwar neu, zeigt aber bis zur nächsten Abfrage, bis zu einer
@@ -109,6 +113,7 @@ Widgets nach, wenn sich der Inhalt ändert. Den Bildschirm liest es mit `xrandr`
 | `python3 $P list-widgets` / `remove-widget NAME` | angelegte Widgets verwalten |
 | `python3 $P anordnen block --seite rechts --spalten 2` | alle Widgets anordnen: `frei`, `zeile`, `spalte`, `block`; Seite `rechts`, `links`, `mitte` |
 | `python3 $P add-widget tests --height 300` | Widget mit fester Höhe |
+| `python3 $P add-widget sammel --bereiche stundenplan,hausuebungen,tests` | Sammel-Widget mit diesen Bereichen (ohne `--bereiche`: alle) |
 | `python3 $P show -w tests -k alle` | Inhalt im Terminal (alle Kinder nacheinander) |
 | `python3 $P refresh` | sofort neu laden (auch nach „Passwort falsch“) |
 | `python3 $P diagnose` | anonymisierte Serverantworten speichern (siehe unten) |
@@ -148,7 +153,7 @@ die Datei neu, und eigene Änderungen darin sind weg.
 ## Wenn etwas fehlt: `diagnose`
 
 Stundenplan, Anmeldung und Token sind gut belegt. Wie WebUntis Hausübungen, Kinderliste
-(Eltern-Konto) und Klassenbucheinträge genau liefert, ist teils nur aus anderen Projekten
+(Eltern-Konto), Abwesenheiten und Klassenbucheinträge genau liefert, ist teils nur aus anderen Projekten
 erschlossen. Zeigt ein Widget „nicht verfügbar“ oder fehlen Einträge:
 
 ```bash
