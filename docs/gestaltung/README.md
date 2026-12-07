@@ -124,6 +124,36 @@ Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent
 ⇄ Änderung `change`, ✎ Test `exam`, ☐ Hausübung `change`, ⚑ Abwesenheit `cancel`, ☰ Eintrag
 `muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder.
 
+## Einstellungen
+
+Das Fenster oder die Seite, in der Zugänge, Kinder, Anzeige und Widgets eingestellt werden. Es
+soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt gehören.
+
+- **Bedienelemente vom System:** Knöpfe, Schalter, Listen, Dialoge, Schrift, Hintergründe und
+  hell/dunkel kommen aus der Plattform – libadwaita (Linux), WinForms (Windows), SwiftUI (Mac,
+  iPhone), Material (Android). Keine eigenen Schalter oder Hintergrundfarben.
+- **Projektfarbe nur als Akzent:** Gefüllte Akzentflächen (Schalter an, Hauptknopf) in `tinte` mit
+  `on-tinte`, Akzent-Text und Links in `accent`, Fehlermeldungen in `cancel` – je Design der Wert
+  aus der Tabelle oben. Wo die Plattform keinen App-Akzent vorsieht (Android mit Material You),
+  bleibt der des Systems.
+- **Marke:** App-Symbol (`app-symbol.svg`) und der Name „Stundenplan-Widget“ im Fenstertitel bzw.
+  Menüeintrag. Kein Logo im Dialog.
+- **Gleiche Seiten und Begriffe auf allen Plattformen:**
+
+| Seite | Inhalt |
+| --- | --- |
+| Zugänge | Liste der Zugänge; „Zugang hinzufügen“, Schule suchen, Benutzername, Passwort, „Prüfen und speichern“ |
+| Kinder | je Kind „Anzeigename“ und „Geburtstag“ (TT.MM. oder TT.MM.JJJJ) |
+| Anzeige | Kürzel statt Namen, Lehrkraft anzeigen, neu laden alle … Minuten; Design und Fest |
+| Widgets | was die Plattform an Widgets verwaltet (Linux: anlegen, Anordnung, Höhe; Android/iPhone/Mac: über das System) |
+
+- **Texte:** Du-Form, ganze Sätze ohne Ausrufezeichen; ein Fehler sagt, was passiert ist und was zu
+  tun ist („Benutzername oder Passwort falsch.“). Das Passwort wird nie angezeigt; der Hinweis
+  „liegt nur im Schlüsselbund des Systems“ steht beim Feld (SI-1).
+
+Stand: Linux folgt dem (`linux/einstellungen.py`). Windows und Mac heißen noch „Zugänge &
+Einstellungen“; die Begriffe dort werden beim nächsten Umbau angeglichen.
+
 ## Abstände und Radien
 
 Abstände im 2er- und 4er-Raster: `space-1` 2 px, `space-2` 4 px, `space-3` 8 px, `space-4` 12 px
