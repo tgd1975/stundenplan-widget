@@ -107,6 +107,15 @@ class PresentTest {
         assertEquals("", screen(WidgetKind.CLASSREG, accounts = listOf(noAbs)).error)
     }
 
+    @Test fun classregNotOfferedIsNoError() {
+        val off = AccountView("a3", "max", AccountData(listOf(max.copy(classreg = emptyList(),
+            errors = mapOf("classreg" to Rules.CLASSREG_NOT_OFFERED))), fetchedAt = 1))
+        val s = screen(WidgetKind.CLASSREG, accounts = listOf(off))
+        assertEquals(Rules.CLASSREG_NOT_OFFERED, s.empty); assertFalse(s.emptyIsError); assertEquals("", s.error)
+        val c = screen(WidgetKind.COMBINED, WidgetSpec(section = "classreg"), accounts = listOf(off))
+        assertEquals(Rules.CLASSREG_NOT_OFFERED, c.empty); assertFalse(c.emptyIsError)
+    }
+
     @Test fun messagesWidget() {
         val msgs = listOf(Message(1, "news", 20261130, subject = "Schulfrei", preview = "Lehrerkonferenz"),
             Message(31, "message", 20261129, 1015, "Elternabend", "Schmidt", "Liebe Eltern", unread = true),
