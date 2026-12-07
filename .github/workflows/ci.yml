@@ -2,6 +2,8 @@ name: CI
 
 # Läuft für jeden Pull Request auf main und – mit den berechneten Versionen – im Release-Workflow
 # nach dem Merge (siehe docs/entwicklung/releases.md).
+# Im Pull Request laufen nur die Jobs, deren Bereich er ändert (tools/ci_betroffen.py). Der Job
+# „CI“ fasst alles zusammen und ist die Pflichtprüfung für main – neue Jobs in seine needs.
 
 on:
   pull_request:
@@ -35,6 +37,25 @@ env:
   DEV_VERSION: ${{ format('0.0.0-dev.{0}', github.run_number) }}
 
 jobs:
+  betroffen:
+    name: Betroffen?
+    runs-on: ubuntu-latest
+    outputs:
+      linux: ${{ steps.bereiche.outputs.linux }}
+      windows: ${{ steps.bereiche.outputs.windows }}
+      android: ${{ steps.bereiche.outputs.android }}
+      ios: ${{ steps.bereiche.outputs.ios }}
+      docs: ${{ steps.bereiche.outputs.docs }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: bereiche
+        env:
+          BASIS: ${{ github.event.pull_request.base.sha }}
+          KOPF: ${{ github.event.pull_request.head.sha }}
+        run: python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
+
   versionen:
     name: Versionen
     if: github.event_name == 'pull_request'
@@ -43,8 +64,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - name: Tests des Versionsskripts
-        run: python3 -m unittest -v tools/test_versionen.py
+      - name: Tests der Skripte in tools/
+        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py
       - name: Commit-Nachrichten prüfen, Versionen nach dem Merge zeigen
         run: >
           python3 tools/versionen.py pruefen --github
@@ -54,6 +75,8 @@ jobs:
 
   linux:
     name: Linux (Python ${{ matrix.python }})
+    needs: betroffen
+    if: needs.betroffen.outputs.linux == 'true'
     runs-on: ubuntu-latest
     env:
       ZIEL_VERSION: ${{ inputs.linux_version || '' }}
@@ -94,6 +117,8 @@ jobs:
 
   windows:
     name: Windows (.NET Framework csc)
+    needs: betroffen
+    if: needs.betroffen.outputs.windows == 'true'
     runs-on: windows-latest
     env:
       ZIEL_VERSION: ${{ inputs.windows_version || '' }}
@@ -159,6 +184,8 @@ jobs:
 
   android:
     name: Android
+    needs: betroffen
+    if: needs.betroffen.outputs.android == 'true'
     runs-on: ubuntu-latest
     env:
       ZIEL_VERSION: ${{ inputs.android_version || '' }}
@@ -248,6 +275,8 @@ jobs:
 
   docs:
     name: Dokumentation
+    needs: betroffen
+    if: needs.betroffen.outputs.docs == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -258,3 +287,19 @@ jobs:
           cache-dependency-path: docs/requirements.txt
       - run: pip install -r docs/requirements.txt
       - run: mkdocs build --strict
+
+  ergebnis:
+    name: CI
+    needs: [betroffen, versionen, linux, windows, android, docs]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          BETROFFEN: ${{ needs.betroffen.result }}
+          ERGEBNISSE: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Betroffen?: $BETROFFEN, alle Jobs: $ERGEBNISSE"
+          [ "$BETROFFEN" = "success" ] || exit 1
+          for e in $ERGEBNISSE; do
+            case "$e" in success|skipped) ;; *) exit 1 ;; esac
+          done
