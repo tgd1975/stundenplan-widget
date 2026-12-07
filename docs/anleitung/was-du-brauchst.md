@@ -29,6 +29,6 @@ Prüf vor der Installation, ob du alles hast. Danach nimmst du die Anleitung fü
    selbst.
 2. Such dir [Widgets](../widgets/index.md) aus. Du kannst zum Beispiel für jedes Kind einen
    eigenen Stundenplan aufstellen.
-3. Wenn du magst, schalte [Jahreszeiten & Feste](design.md) ein.
+3. Wenn du magst, such dir ein [Design und ein Fest](design.md) aus.
 
 Etwas geht nicht? Schau in die [Häufigen Fragen](faq.md).

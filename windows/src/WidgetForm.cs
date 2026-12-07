@@ -193,7 +193,7 @@ namespace StundenplanWidget
             string t = app.Cfg.Theme;
             bool dark = t == "dark" || (t != "light" && !Config.WindowsUsesLightTheme());
             seasonal = app.ThemeFor(ShownKids(), now);
-            dark = dark || Feste.IsAlwaysDark(seasonal.Key);   // Metal: auch am hellen Gerät schwarz
+            dark = dark || Feste.IsAlwaysDark(seasonal.Key);   // Goth: auch am hellen Gerät schwarz
             Theme b = dark ? Theme.Dark() : Theme.Light();
             if (seasonal.Key != "standard") b = b.Seasonal(seasonal, dark);
             th = b;

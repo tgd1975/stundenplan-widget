@@ -51,16 +51,12 @@ Das Skript
 
 Kein root nötig (außer für die Paketinstallation).
 
-## Farbvorlagen
+## Design und Feste
 
-Im Fenster unter **Anzeige** → **Design**: Weltraum, Ozean, Dschungel, Einhorn, Lava oder Metal. Metal ist
-auch bei einem hellen Widget schwarz.
-
-## Design „Jahreszeiten & Feste“
-
-Im Fenster unter **Anzeige** (Design, Fest) und **Kinder** (Geburtstage):
-- Farben und Schmuck wechseln mit der Jahreszeit (❄ Winter, Blume, Sonne, Blatt).
-- Ein Fest nach Wahl (höchstens eines): Weihnachten (Advent bis 6. Januar), Chanukka (Leuchter mit
+Im Fenster unter **Anzeige** (Design, Feste) und **Kinder** (Geburtstage):
+- Design: Standard, Jahreszeiten (Farben und Schmuck wechseln: ❄ Winter, Blume, Sonne, Blatt) oder eine
+  Farbvorlage – Weltraum, Ozean, Dschungel, Einhorn, Lava, Goth (auch bei einem hellen Widget schwarz).
+- Ein Fest nach Wahl (höchstens eines, zu jedem Design): Weihnachten (Advent bis 6. Januar), Chanukka (Leuchter mit
   der Zahl der Lichter des Abends) oder Ramadan und Zuckerfest. Ramadan und Zuckerfest lassen sich
   um ±1–2 Tage verschieben, weil der Beginn von der Mondsichtung abhängt.
 - Geburtstage der Kinder: am Geburtstag Ballons. Silvester und Neujahr: Feuerwerk.

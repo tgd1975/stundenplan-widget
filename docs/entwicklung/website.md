@@ -48,7 +48,7 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
     | Start | Was ist das, und ist es etwas für mich? |
     | Widgets | Was zeigt welches Widget, und was bedeutet es? |
     | Einrichten | Wie kommt das Widget auf mein Gerät? |
-    | Jahreszeiten & Feste | Wie stelle ich das Design ein? |
+    | Design & Feste | Wie stelle ich Farben und Feste ein? |
     | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was hat sich geändert? Was passiert mit meinen Daten? |
 
 - **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**.
@@ -127,9 +127,9 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 - **Name:** `<plattform>-<widget>-<design>-<hell|dunkel>.png`, zum Beispiel
   `android-tests-standard-hell.png`; ein Ausschnitt daraus `android-tests_bald-standard-hell.png`, ein
   zweites Bild desselben Designs `android-stundenplan_werktag-advent-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
-  `herbst`; nur für „Jahreszeiten & Feste“: `advent`, `weihnachten`, `neujahr`, `chanukka`,
+  `herbst`; nur Feste: `advent`, `weihnachten`, `neujahr`, `chanukka`,
   `ramadan`, `zuckerfest`, `geburtstag`; die Farbvorlagen: `weltraum`, `ozean`, `dschungel`, `einhorn`,
-  `lava`, `metal`.
+  `lava`, `goth`.
 - **PNG in `docs/assets/bilder/`,** in doppelter Auflösung, so klein wie möglich (verlustfrei
   komprimiert). Der Alternativtext sagt, was zu sehen ist.
 - **Grafiken als SVG** in den Farben von `tokens.json`; Logo und Bildmarke nur aus

@@ -33,7 +33,7 @@ ozean@2026-11-09T09:55
 dschungel@2026-11-09T09:55
 einhorn@2026-11-09T09:55
 lava@2026-11-09T09:55
-metal@2026-11-09T09:55
+goth@2026-11-09T09:55
 "
 wahl=""
 for m in $MOTIVE; do

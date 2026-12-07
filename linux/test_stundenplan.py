@@ -359,10 +359,12 @@ class Festivals(unittest.TestCase):
     def at(self, s, settings, bdays=()):
         return feste.theme_for(dt.datetime.strptime(s, "%Y-%m-%d %H:%M"), settings, list(bdays))
 
-    def test_color_themes(self):   # feste Farben, auch an Geburtstagen und Festen, ohne Schmuck
-        for key in feste.COLOR_THEMES:
-            t = self.at("2026-12-24 10:00", feste.ThemeSettings(key, "weihnachten"), [("Mia", "24.12.")])
-            self.assertEqual((key, ""), (t.key, t.ornament))
+    def test_festivals_with_every_design(self):   # Feste sind unabhängig vom Design, an anderen Tagen gilt das Design
+        for key in ("standard", *feste.COLOR_THEMES):
+            fest = feste.ThemeSettings(key, "weihnachten")
+            self.assertEqual(("weihnachten", "krippe"), (lambda t: (t.key, t.ornament))(self.at("2026-12-24 10:00", fest)))
+            self.assertEqual((key, ""), (lambda t: (t.key, t.ornament))(self.at("2026-11-09 10:00", fest)))
+            self.assertEqual("geburtstag", self.at("2026-11-09 10:00", feste.ThemeSettings(key), [("Mia", "9.11.")]).key)
         self.assertEqual("standard", self.at("2026-12-24 10:00", feste.ThemeSettings("gibtsnicht")).key)
 
     def test_color_theme_in_conky_file(self):
@@ -372,7 +374,7 @@ class Festivals(unittest.TestCase):
             self.assertIn("color4 = '4FD8E8'", sp.conky_text(w))
             w.theme = "hell"
             self.assertIn("own_window_colour = 'ECFAFC'", sp.conky_text(w))
-        with mock.patch.object(sp, "load_config", return_value=sp.Config(theme="metal")):   # auch "hell" bleibt schwarz
+        with mock.patch.object(sp, "load_config", return_value=sp.Config(theme="goth")):   # auch "hell" bleibt schwarz
             self.assertIn("own_window_colour = '000000'", sp.conky_text(w))
             self.assertIn("default_color = 'EAEDF3'", sp.conky_text(w))
 
@@ -426,7 +428,7 @@ class Festivals(unittest.TestCase):
             self.assertEqual(("neujahr", "neujahr"), (n.key, n.ornament))
             self.assertEqual(["neujahr", "neujahr"], [self.at(t, s).key for t in ("2026-12-31 00:00", "2027-01-02 23:59")])
         self.assertEqual("chanukka", self.at("2027-12-30 10:00", self.HANUKKAH).key)   # 2027/28: 8. Licht am 1.1. weicht Neujahr
-        self.assertEqual("standard", self.at("2027-01-01 10:00", feste.ThemeSettings()).key)
+        self.assertEqual("neujahr", self.at("2027-01-01 10:00", feste.ThemeSettings()).key)   # auch zum Standard
         self.assertEqual(["weihnachten", "weihnachten", "stern"], [self.at(t, self.XMAS).ornament for t in ("2026-12-30 10:00", "2027-01-03 10:00", "2027-01-06 10:00")])
         self.assertEqual("weihnachten", self.at("2027-01-06 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2027-01-07 10:00", self.XMAS).key)

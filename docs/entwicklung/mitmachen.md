@@ -36,6 +36,6 @@ Linux die anonymisierte Datei aus `stundenplan.py diagnose`.
 ## Neue Feste oder Widgets
 
 - **Fest:** Regel in `linux/feste.py` (+ Test), Farben in `PALETTES`, Schmuckbild in
-  `tools/make_decor.py`, dann Kotlin- und C#-Port, Doku unter Anleitung → Jahreszeiten & Feste.
+  `tools/make_decor.py`, dann Kotlin- und C#-Port, Doku unter Anleitung → Design & Feste.
 - **Widget:** Datenquelle in `linux/untis.py` (+ Mock-Endpunkt in `tools/mock_untis.py`),
   Darstellung in allen drei Plattformen, Regeln in `docs/DESIGN.md`.

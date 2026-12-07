@@ -48,10 +48,10 @@ Wie unter Windows ([Anleitung](../anleitung/windows.md)), nur an den Stellen des
 | Ziehen = verschieben, rechter Rand = Breite, ◀ ▶ / Klick auf den Namen / Mausrad, Reiter, Doppelklick öffnet WebUntis | gleich |
 | Rechtsklick: Kind ▸, Bereich ▸, Immer im Vordergrund, Widget entfernen | gleich (auch Ctrl-Klick) |
 | Hinter allen Fenstern auf dem Desktop | gleich, auf allen Spaces sichtbar |
-| Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder (Anzeigename, Geburtstag), Anzeige, Design | gleich; Grunddesign „Wie macOS / Dunkel / Hell“ |
+| Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder (Anzeigename, Geburtstag), Anzeige, Design, Feste | gleich; Grunddesign „Wie macOS / Dunkel / Hell“ |
 | Erster Start: ein Stundenplan-Widget und das Einstellungsfenster mit dem ersten Zugang | gleich |
 
-Regeln, Texte, Farben, Reihenfolgen und das Design „Jahreszeiten & Feste“ kommen aus dem
+Regeln, Texte, Farben, Reihenfolgen sowie Design und Feste kommen aus dem
 Datenkern und sind damit dieselben wie auf dem iPhone ([DESIGN.md](../DESIGN.md)).
 
 ## Aufbau

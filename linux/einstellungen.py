@@ -475,8 +475,7 @@ if Gtk:
             return [g]
 
         def build_kids(self):
-            g = Adw.PreferencesGroup(title="Kinder", description=esc("Anzeigename im Widget und Geburtstag (Design "
-                                     "„Jahreszeiten & Feste“: Ballons)"))
+            g = Adw.PreferencesGroup(title="Kinder", description=esc("Anzeigename im Widget und Geburtstag (für die Ballons)"))
             if not self.kids:
                 g.add(row("Noch keine Kinder", "Erscheinen, sobald ein Zugang Daten geladen hat."))
             for a, cd in self.kids:
@@ -541,24 +540,24 @@ if Gtk:
                              "Land oder Gemeinde um einen Tag abweichen.", offset)
 
             def visibility():
-                fest_row.set_visible(c.theme == "saisonal")
-                offset_row.set_visible(c.theme == "saisonal" and c.festival == "ramadan")
+                offset_row.set_visible(c.festival == "ramadan")
 
             def on_theme(i):
                 c.theme = feste.DESIGNS[i]
-                visibility()
                 self.save_now()
 
             def on_fest(i):
                 c.festival = feste.FESTIVALS[i - 1] if i else ""
                 visibility()
                 self.save_now()
-            theme_row = combo("Design", ["Standard", "Jahreszeiten & Feste", *feste.COLOR_THEMES.values()],
+            theme_row = combo("Design", ["Standard", "Jahreszeiten", *feste.COLOR_THEMES.values()],
                               feste.DESIGNS.index(c.theme), on_theme)
-            theme_row.set_subtitle("Eine Farbe nach Wahl, oder Farben und Schmuck nach Jahreszeit, Festen und Geburtstagen")
+            theme_row.set_subtitle("Farben der Widgets")
             g2.add(theme_row)
-            g2.add(fest_row)
-            g2.add(offset_row)
+            g_fest = Adw.PreferencesGroup(title="Feste", description="Gelten zu jedem Design. Geburtstage sowie "
+                                          "Silvester und Neujahr erscheinen immer.")
+            g_fest.add(fest_row)
+            g_fest.add(offset_row)
             visibility()
 
             g3 = Adw.PreferencesGroup(title="Dateien")
@@ -566,7 +565,7 @@ if Gtk:
                        button("Ordner öffnen", on_click=lambda: self.open_dir(sp.CONFIG_DIR))))
             g3.add(row("Widget-Dateien (Conky)", str(sp.widgets_dir()).replace(str(Path.home()), "~"),
                        button("Ordner öffnen", on_click=lambda: self.open_dir(sp.widgets_dir()))))
-            return [g1, g2, self.build_layout(), g3]
+            return [g1, g2, g_fest, self.build_layout(), g3]
 
         def kid_choices(self, widget: str = ""):
             keys = ["alle"] + [f"{a.id}:{cd.child.id}" for a, cd in self.kids]

@@ -49,4 +49,4 @@ Das kommt bei Xiaomi und Huawei vor, bei Samsung im Energiesparmodus.
 
 - [Was die Widgets zeigen](../widgets/index.md)
 - [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
-- [Jahreszeiten & Feste](design.md)
+- [Design & Feste](design.md)

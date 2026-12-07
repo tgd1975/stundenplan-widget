@@ -1,66 +1,67 @@
-# Jahreszeiten & Feste
+# Design & Feste
 
-Du kannst den Widgets eine eigene [Farbe](#farbvorlagen) geben oder ein Design, das mit Jahreszeiten,
-Festen und Geburtstagen wechselt.
-Dafür brauchst du ein eingerichtetes Widget und eine Einstellung.
+Du kannst zwei Dinge einstellen, unabhängig voneinander:
 
-Bei **Jahreszeiten & Feste** ändern sich die Akzentfarbe, der Hintergrund und ein kleines Bild oben
-im Widget. Text kommt keiner dazu.
+- das **Design**: die Farben deiner Widgets – [Standard, eine Farbvorlage](#farbvorlagen) oder die
+  [Jahreszeiten](#jahreszeiten);
+- ein **Fest**: An den [Festtagen](#feste) zeigt das Widget seine Farben und sein Bild, danach wieder
+  dein Design.
 
-## So schaltest du es ein
+Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
+
+## So stellst du es ein
 
 === "Windows"
 
     1. Klick mit der rechten Maustaste auf das Symbol neben der Uhr.
     2. Wähle **Zugänge & Einstellungen …**.
-    3. Stell **Design** auf **Jahreszeiten & Feste**.
-    4. Wähle bei **Fest** dein Fest. Am Anfang steht dort **keines**.
+    3. Wähle bei **Design** deine Farben.
+    4. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
     5. Für einen Geburtstag wählst du bei **Kinder** ein Kind und klickst auf **Bearbeiten …**.
     6. Klick auf **Speichern**.
 
 === "Android"
 
     1. Öffne die App **Stundenplan**.
-    2. Wähle unter **Design** den Punkt **Jahreszeiten & Feste**.
-    3. Wähle darunter höchstens ein Fest.
+    2. Wähle unter **Design** deine Farben.
+    3. Wähle unter **Feste** höchstens ein Fest.
     4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind.
 
     <div class="sw-einstellung" markdown>
-    ![Einstellung „Design“ in der App: Jahreszeiten & Feste ist gewählt, darunter die Auswahl des Fests](../assets/bilder/android-einstellung_design-standard-hell.png#only-light)
-    ![Einstellung „Design“ in der App: Jahreszeiten & Feste ist gewählt, darunter die Auswahl des Fests](../assets/bilder/android-einstellung_design-standard-dunkel.png#only-dark)
+    ![Einstellungen in der App: oben die Auswahl des Designs, darunter die Auswahl des Fests](../assets/bilder/android-einstellung_design-standard-hell.png#only-light)
+    ![Einstellungen in der App: oben die Auswahl des Designs, darunter die Auswahl des Fests](../assets/bilder/android-einstellung_design-standard-dunkel.png#only-dark)
     </div>
 
 === "iPhone"
 
     1. Öffne die App **Stundenplan**.
-    2. Stell **Design** auf **Jahreszeiten & Feste**.
-    3. Wähle bei **Fest** dein Fest. Am Anfang steht dort **keines**.
+    2. Wähle bei **Design** deine Farben.
+    3. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
     4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind.
 
 === "Mac"
 
     1. Klick auf das Symbol in der Menüleiste.
     2. Wähle **Zugänge & Einstellungen …**.
-    3. Stell **Design** auf **Jahreszeiten & Feste**.
-    4. Wähle bei **Fest** dein Fest. Am Anfang steht dort **keines**.
+    3. Wähle bei **Design** deine Farben.
+    4. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
     5. Für einen Geburtstag wählst du unter **Kinder** ein Kind.
 
     <div class="sw-einstellung" markdown>
-    ![Einstellung „Design“ auf dem Mac: Jahreszeiten & Feste ist gewählt, darunter die Auswahl des Fests](../assets/bilder/mac-einstellung_design-standard-hell.png#only-light)
-    ![Einstellung „Design“ auf dem Mac: Jahreszeiten & Feste ist gewählt, darunter die Auswahl des Fests](../assets/bilder/mac-einstellung_design-standard-dunkel.png#only-dark)
+    ![Einstellungen auf dem Mac: die Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-hell.png#only-light)
+    ![Einstellungen auf dem Mac: die Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-dunkel.png#only-dark)
     </div>
 
 === "Linux"
 
     1. Öffne im App-Menü **Stundenplan-Widget**.
-    2. Stell auf der Seite **Anzeige** das **Design** auf **Jahreszeiten & Feste**.
-    3. Wähle bei **Fest** dein Fest.
+    2. Wähle auf der Seite **Anzeige** unter **Design** deine Farben.
+    3. Wähle dort unter **Feste** dein Fest.
     4. Den Geburtstag trägst du auf der Seite **Kinder** ein.
 
 ## Farbvorlagen
 
-Statt der Jahreszeiten kannst du eine Farbe fest wählen. Stell dazu **Design** wie oben beschrieben
-auf eine der Vorlagen. Sie gilt dann jeden Tag, ohne Bild im Kopf.
+**Standard** ist das Königsblau des Widgets. Daneben gibt es sechs Farben zum Aussuchen:
 
 <div class="sw-reihe" markdown>
 <figure markdown="span">
@@ -89,17 +90,17 @@ auf eine der Vorlagen. Sie gilt dann jeden Tag, ohne Bild im Kopf.
 <figcaption><strong>Lava</strong></figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in der Farbvorlage Metal: Schwarz mit Silber](../assets/bilder/android-stundenplan-metal-hell.png#only-light)
-![Stundenplan in der Farbvorlage Metal: Schwarz mit Silber](../assets/bilder/android-stundenplan-metal-dunkel.png#only-dark)
-<figcaption><strong>Metal</strong></figcaption>
+![Stundenplan in der Farbvorlage Goth: Schwarz mit Silber](../assets/bilder/android-stundenplan-goth-hell.png#only-light)
+![Stundenplan in der Farbvorlage Goth: Schwarz mit Silber](../assets/bilder/android-stundenplan-goth-dunkel.png#only-dark)
+<figcaption><strong>Goth</strong></figcaption>
 </figure>
 </div>
 
-**Metal** bleibt auch dann schwarz, wenn dein Gerät auf hell steht.
+**Goth** bleibt auch dann schwarz, wenn dein Gerät auf hell steht.
 
 ## Jahreszeiten
 
-Die Jahreszeit wechselt von selbst.
+Mit dem Design **Jahreszeiten** wechseln Farben und ein kleines Bild von selbst mit der Jahreszeit.
 
 <div class="sw-reihe" markdown>
 <figure markdown="span">
@@ -126,7 +127,7 @@ Die Jahreszeit wechselt von selbst.
 
 ## Feste
 
-Du wählst höchstens ein Fest. Silvester und Neujahr gelten auch ohne diese Wahl.
+Du wählst höchstens ein Fest. Es gilt zu jedem Design. Silvester und Neujahr gelten auch ohne diese Wahl.
 
 <div class="sw-zeichen sw-feste" markdown>
 
@@ -185,13 +186,14 @@ Wer am 29. Februar geboren ist, sieht die Ballons in anderen Jahren am 28. Febru
 
 ## Was gilt, wenn mehreres zusammenfällt?
 
-An einem Tag gilt genau ein Design. Was weiter oben steht, gewinnt:
+An einem Tag gilt genau eines. Was weiter oben steht, gewinnt:
 
 1. Geburtstag
 2. Silvester und Neujahr
 3. das gewählte Fest
-4. die Jahreszeit
+4. dein Design
 
 !!! info "Linux"
 
-    Unter Linux bleibt der Hintergrund gleich. Es wechseln nur das Bild und die Akzentfarbe.
+    Unter Linux wechseln mit Jahreszeit und Fest nur das Bild und die Akzentfarbe. Der Hintergrund bleibt
+    der deines Designs.

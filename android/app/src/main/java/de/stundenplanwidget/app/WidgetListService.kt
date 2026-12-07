@@ -84,7 +84,7 @@ object RowViews {
      */
     private fun accent(ctx: Context, rv: RemoteViews, r: Row, theme: ThemeState) {
         val bar = theme.isColorTheme && r.bar == Accent.BLUE
-        // Metal: auch die Statusbalken mit den dunklen Werten
+        // Goth: auch die Statusbalken mit den dunklen Werten
         val status = if (!theme.isAlwaysDark || r.bar == Accent.NONE) 0 else Stil.night(ctx).getColor(Stil.color(r.bar, 0))
         val light = if (bar) theme.palette(false).accentArgb else status
         val night = if (bar) theme.palette(true).accentArgb else status

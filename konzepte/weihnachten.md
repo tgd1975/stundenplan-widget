@@ -10,7 +10,7 @@ vergleichen, wie genau die Feste jeweils umgesetzt sind. Die Unterschiede stehen
 Abschnitt [Vergleich mit Chanukka, Ramadan und Zuckerfest](#vergleich-mit-chanukka-ramadan-und-zuckerfest).
 Rückmeldungen gern als [GitHub-Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose) oder direkt an die Projektbetreuung.
 
-stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Ein optionales Design „Jahreszeiten & Feste“ passt Farben und ein kleines Schmuckbild an Jahreszeit, Feste und Geburtstage an.
+stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Auf Wunsch passen sich Farben und ein kleines Schmuckbild an ein gewähltes Fest und an Geburtstage an.
 
 Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Weihnachten heißt in den Einstellungen „Weihnachten (Advent bis 6. Januar)“ und umfasst Adventszeit, Weihnachtstage und die Tage bis Dreikönig. Silvester und Neujahr gehören nicht dazu: Vom 31. Dezember bis 2. Januar zeigt das Widget für alle ein Feuerwerk – unabhängig vom gewählten Fest, so wie die Ballons am Geburtstag.
 
@@ -68,7 +68,7 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt d
 ## Entscheidungen und Vereinfachungen
 
 - **Eine Wahl für die ganze Zeit.** Adventszeit, Weihnachtstage und die Tage bis zum 6. Januar lassen sich nicht einzeln wählen.
-- **Neujahr ist Neujahr.** Silvester und Neujahr (31. Dezember bis 2. Januar) gelten für alle, die „Jahreszeiten & Feste“ eingeschaltet haben – mit eigenem Bild und eigenen Farben, unabhängig vom gewählten Fest. Nur ein Geburtstag geht vor.
+- **Neujahr ist Neujahr.** Silvester und Neujahr (31. Dezember bis 2. Januar) gelten für alle – mit eigenem Bild und eigenen Farben, unabhängig vom gewählten Fest. Nur ein Geburtstag geht vor.
 - **Kein Text.** Kein „Frohe Weihnachten!“, kein „2. Advent“ – den Adventsonntag zeigt der Kranz.
 - **Der Kranz nur am Adventsonntag.** Am 1. bis 4. Advent zeigt das Widget den Adventkranz mit der passenden Zahl brennender Kerzen. An allen Tagen dazwischen wechselt das Bild jeden Tag; Krippe und Tannenbaum kommen erst ab dem 24. Dezember.
 - **Brauchtum ja, Glaubenszeichen nein.** Kein Kreuz, keine Bibelverse. Krippe, Engel und der Stern der Sternsinger gehören als Brauchtum dazu.

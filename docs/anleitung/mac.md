@@ -121,4 +121,4 @@ noch einmal.
 
 - [Was die Widgets zeigen](../widgets/index.md)
 - [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
-- [Jahreszeiten & Feste](design.md)
+- [Design & Feste](design.md)

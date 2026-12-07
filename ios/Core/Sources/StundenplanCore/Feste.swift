@@ -30,7 +30,7 @@ struct ThemeState: Equatable {
 
     var isStandard: Bool { key == "standard" }
     var isColorTheme: Bool { Feste.colorThemes.contains { $0.key == key } }
-    var isAlwaysDark: Bool { key == "metal" }   // schwarz, auch am hellen Gerät
+    var isAlwaysDark: Bool { key == "goth" }   // schwarz, auch am hellen Gerät
 
     func palette(dark: Bool) -> Palette {
         let p = Feste.palettes[key] ?? Feste.palettes["standard"]!
@@ -100,7 +100,7 @@ enum Feste {
 
     /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". */
     static let colorThemes: [(key: String, name: String)] = [
-        ("weltraum", "Weltraum"), ("ozean", "Ozean"), ("dschungel", "Dschungel"), ("einhorn", "Einhorn"), ("lava", "Lava"), ("metal", "Metal"),
+        ("weltraum", "Weltraum"), ("ozean", "Ozean"), ("dschungel", "Dschungel"), ("einhorn", "Einhorn"), ("lava", "Lava"), ("goth", "Goth"),
     ]
     static var designs: [String] { ["standard", "saisonal"] + colorThemes.map { $0.key } }
 
@@ -122,7 +122,7 @@ enum Feste {
         "dschungel": (Palette("13230F", "A6E35A"), Palette("F2F9E9", "3D6B12")),
         "einhorn": (Palette("2A1433", "FF8EE0"), Palette("FFF1FA", "A8158A")),
         "lava": (Palette("29130F", "FF8A4C"), Palette("FFF3EC", "B23A00")),
-        "metal": (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
+        "goth": (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
     ]
 
     /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
@@ -236,11 +236,8 @@ enum Feste {
 
     // ------------------------------------------------------------------ Aktives Design
 
-    /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text. */
+    /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design. Feste gelten zu jedem Design. */
     static func themeFor(_ now: DateTime, _ settings: ThemeSettings, _ birthdays: [(String, String)] = []) -> ThemeState {
-        if settings.theme != "saisonal" {
-            return ThemeState(key: colorThemes.contains { $0.key == settings.theme } ? settings.theme : "standard")
-        }
         let d = now.day
         let fest = settings.festival
 
@@ -293,8 +290,11 @@ enum Feste {
             }
         }
 
-        let s = season(d)
-        return ThemeState(key: s, ornament: s)
+        if settings.theme == "saisonal" {
+            let s = season(d)
+            return ThemeState(key: s, ornament: s)
+        }
+        return ThemeState(key: colorThemes.contains { $0.key == settings.theme } ? settings.theme : "standard")
     }
 
     /**
@@ -302,7 +302,7 @@ enum Feste {
      * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. nil = keiner.
      */
     static func nextChange(_ now: DateTime, _ settings: ThemeSettings) -> DateTime? {
-        if settings.theme != "saisonal" || settings.festival != "chanukka" || now.hour >= 16 { return nil }
+        if settings.festival != "chanukka" || now.hour >= 16 { return nil }
         let d = now.day
         for y in [d.year, d.year - 1] {
             let first = hanukkahFirstDay(y)

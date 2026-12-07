@@ -4,8 +4,7 @@ Stand: 7. Dezember 2026
 
 ## Worum es geht
 
-Das Design „Jahreszeiten & Feste“ passt Farben und ein kleines Bild oben rechts im Widget an
-Jahreszeit, Feste und besondere Tage an. Dieses Konzept hält die Regeln fest, die für alle Feste
+Jahreszeiten, Feste und besondere Tage passen Farben und ein kleines Bild oben rechts im Widget an. Dieses Konzept hält die Regeln fest, die für alle Feste
 gleich gelten. Was ein einzelnes Fest zeigt – Zeitraum, Bilder, Farben, Termine –, steht in seinem
 eigenen Konzept: [Weihnachten](weihnachten.md), [Chanukka](chanukka.md),
 [Ramadan und Zuckerfest](ramadan-zuckerfest.md). Weicht ein Fest-Konzept von diesen Regeln ab, gelten
@@ -13,8 +12,8 @@ die Regeln hier.
 
 ## Die Regeln
 
-1. **Freiwillig.** Das Design ist ausgeschaltet, bis eine Familie es einschaltet. Dazu wählt sie
-   höchstens ein Fest; voreingestellt ist keines.
+1. **Freiwillig.** Eine Familie wählt höchstens ein Fest; voreingestellt ist keines. Die Wahl ist
+   unabhängig vom Design. Geburtstage (sobald eingetragen) sowie Silvester und Neujahr erscheinen immer.
 2. **Kein Text – nur Farben und Bilder.** Kein Gruß, kein Name des Fests, keine Zahl, kein Vers. Was
    ein Tag bedeutet, zeigt das Bild: die Kerzen am Adventkranz, die Lichter am Leuchter.
 3. **Viele Bilder sind erwünscht.** Ein Fest darf viele verschiedene Bilder haben, auch jeden Tag ein
@@ -23,8 +22,8 @@ die Regeln hier.
    Zeichen des Glaubens, heilige Orte und heilige Texte dienen nicht als Schmuck.
 5. **Nichts, was Ort oder Gemeinde braucht.** Keine Gebets-, Fasten- oder Zündzeiten und keine
    Erinnerungen. Das Widget schreibt nichts vor.
-6. **Feste Reihenfolge.** Geburtstag vor Silvester und Neujahr, vor dem gewählten Fest, vor der
-   Jahreszeit. An einem Tag gilt genau ein Design.
+6. **Feste Reihenfolge.** Geburtstag vor Silvester und Neujahr, vor dem gewählten Fest, vor dem
+   gewählten Design (Standard, Farbvorlage oder Jahreszeiten). An einem Tag gilt genau ein Design.
 7. **Lesbar bleiben.** Ein Design ändert nur den Hintergrund und die Akzentfarbe. Die Schriftfarben
    bleiben; jeder Akzent hat im hellen und im dunklen Design mindestens 4,5:1 Kontrast zu seinem
    Hintergrund.
@@ -42,7 +41,7 @@ die Regeln hier.
 | 1 | Geburtstag | am Geburtstag des angezeigten Kindes (29. Februar: in anderen Jahren am 28.) | alle, die einen Geburtstag eingetragen haben | Ballons |
 | 2 | Silvester und Neujahr | 31. Dezember bis 2. Januar | alle | Feuerwerk |
 | 3 | das gewählte Fest | siehe Konzept des Fests | wer es gewählt hat | je nach Fest und Tag |
-| 4 | Jahreszeit | sonst | alle | Schneeflocke, Blume, Sonne, Laub |
+| 4 | gewähltes Design | sonst | alle | nur bei Jahreszeiten: Schneeflocke, Blume, Sonne, Laub |
 
 Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen für die Feste:
 
