@@ -207,6 +207,11 @@ struct AccountEditView: View {
             setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", error: true)
             return
         }
+        let address = Untis.normalizeServer(input.server)
+        if !address.isEmpty && !Untis.urlAllowed(address) {
+            setStatus(Untis.httpsOnly, error: true)
+            return
+        }
         let cfg = Store.loadConfig()
         let old = cfg.account(accountId)
         var acc = input

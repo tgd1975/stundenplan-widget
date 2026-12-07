@@ -1,6 +1,6 @@
 # Sicherheit und Verschlüsselung
 
-Diese Regeln gelten für jede Plattform – die vier vorhandenen und jede künftige. Sie sind
+Diese Regeln gelten für jede Plattform – die vorhandenen und jede künftige. Sie sind
 **Pflicht**: keine davon ist abschaltbar, weder durch eine Einstellung noch durch eine
 Umgebungsvariable, einen Schalter beim Bauen oder einen stillen Rückfall. Kann eine Plattform eine
 Regel nicht erfüllen, verweigert das Widget die Funktion mit einer verständlichen Meldung – es
@@ -29,6 +29,7 @@ Das Passwort liegt ausschließlich im Schlüsselspeicher, den das Betriebssystem
 | Android | AES-GCM mit Schlüssel aus dem Android-Keystore | Schlüssel im Keystore erzeugt, nicht exportierbar; neuer Zufalls-IV pro Verschlüsselung (vom `Cipher` erzeugt) |
 | iPhone | Schlüsselbund (`kSecClassGenericPassword`) | `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly` (oder strenger); nie ohne `ThisDeviceOnly`, nie `kSecAttrSynchronizable` |
 | Linux | Schlüsselbund über libsecret (`secret-tool`: GNOME-Schlüsselbund, KWallet, KeePassXC) | Passwort an `secret-tool` nur über die Standardeingabe |
+| Mac | Anmelde-Schlüsselbund des Benutzers (`kSecClassGenericPassword`) | nie `kSecAttrSynchronizable` (kein iCloud-Schlüsselbund); Zugriff nur für die App selbst |
 | neue Plattform | der Schlüsselspeicher des Systems | an Benutzer und Gerät gebunden, nicht synchronisiert |
 
 ### SI-2 (Kein Rückfall, nichts Selbstgebautes)
@@ -85,6 +86,7 @@ lesen können:
 | Android | privater App-Speicher (`MODE_PRIVATE`), nie externer Speicher; `allowBackup="false"` |
 | iPhone | Container der App Group, Dateischutz mindestens `completeFileProtectionUntilFirstUserAuthentication` |
 | Linux | `~/.config/stundenplan-widget` und `~/.cache/stundenplan-widget`: Ordner `0700`, Dateien `0600`, unabhängig von der `umask`; nie unter `/tmp` |
+| Mac | `~/Library/Application Support/StundenplanWidget`: Ordner `0700`, Dateien `0600`, unabhängig von der `umask`; nie unter `/tmp` |
 
 Wird ein Zugang entfernt, werden sein Passwort und sein Zwischenspeicher gelöscht. Außer an den
 WebUntis-Server der Schule und an die Schulsuche geht nichts ins Netz – keine Statistik, kein
@@ -145,12 +147,13 @@ Eine neue Plattform kommt erst dazu, wenn sie SI-1 bis SI-11 erfüllt – ohne �
 
 Geprüft am 2026-12-07 am Code von `main`.
 
-| Regel | Windows | Android | iPhone | Linux |
-|---|---|---|---|---|
-| SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall) |
-| SI-5 (nur HTTPS) | **offen:** `http://` wird angenommen – TD-8 | erfüllt (Klartext nur im Debug-Build für den Mock) | erfüllt (App Transport Security ohne Ausnahme) | **offen:** `http://` wird angenommen – TD-8 |
-| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | **offen:** Dateien und Ordner mit den Rechten der `umask` statt `0600`/`0700` – TD-9 |
-| SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | **offen:** `get.sh` installiert auch ohne Prüfsumme – TD-10 |
+| Regel | Windows | Android | iPhone | Linux | Mac |
+|---|---|---|---|---|---|
+| SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`, kein Rückfall) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall) | erfüllt (Anmelde-Schlüsselbund, nicht synchronisiert, kein Rückfall) |
+| SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2) | `http://` abgelehnt; **offen:** Android 8–14 lässt auch TLS 1.0/1.1 zu – TD-16 | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) |
+| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | erfüllt (Ordner `0700`, Dateien `0600`) | erfüllt (Ordner `0700`, Dateien `0600`) |
+| SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | erfüllt (`get.sh` bricht ohne Prüfsumme ab) | noch kein Paket |
+| SI-11 (Altdaten) | erfüllt | – | – | erfüllt | – (keine Vorversion) |
 
-Die offenen Punkte stehen in `TODO.md`. Nicht einzeln nachgeprüft sind SI-4, SI-7 und SI-10 auf
-Windows; dort ist keine Abweichung bekannt.
+Die offenen Punkte stehen in `TODO.md`. SI-4, SI-7 und SI-10 sind für Windows durch Lesen des
+Codes geprüft, ohne Abweichung.

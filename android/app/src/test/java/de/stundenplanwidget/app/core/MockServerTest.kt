@@ -31,6 +31,7 @@ class MockServerTest {
 
     @Before fun setUp() {
         assumeTrue("Mock-Server nicht angegeben", mock.isNotEmpty())
+        Untis.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         get("/_config?examsRest=200")
     }
 

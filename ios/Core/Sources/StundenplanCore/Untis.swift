@@ -91,6 +91,20 @@ enum Untis {
         return scheme + "://" + host + (u.port.map { ":\($0)" } ?? "")
     }
 
+    /*
+     * SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS. Einzige Ausnahme ist der Mock-Server
+     * tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests im Code.
+     */
+    static var allowLocalHttp = false
+    static let httpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz." +
+        " Server-Adresse ohne „http://“ eingeben."
+
+    static func urlAllowed(_ url: String) -> Bool {
+        guard let u = URL(string: url), let scheme = u.scheme?.lowercased() else { return false }
+        if scheme == "https" { return true }
+        return allowLocalHttp && scheme == "http" && ["127.0.0.1", "localhost"].contains(u.host ?? "")
+    }
+
     /** Liest den Parameter "school" aus einer WebUntis-URL. */
     static func schoolFromUrl(_ url: String?) -> String {
         let u = url ?? ""
@@ -103,14 +117,17 @@ enum Untis {
         return ""
     }
 
+    /** "" für eine Adresse, die nicht benutzt werden darf. */
     static func webUrl(_ server: String, _ school: String) -> String {
-        normalizeServer(server) + "/WebUntis/?school=" + quote(school.trimmed)
+        let base = normalizeServer(server)
+        return urlAllowed(base) ? base + "/WebUntis/?school=" + quote(school.trimmed) : ""
     }
 
     // ------------------------------------------------------------------ HTTP
 
     /** Liefert (Status, Text). Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück). */
     static func http(_ method: String, _ url: String, _ headers: [String: String], _ body: Data? = nil) throws -> (Int, String) {
+        if !urlAllowed(url) { throw UntisError(0, httpsOnly) }
         guard let u = URL(string: url), let host = u.host, !host.isEmpty else { throw UntisError(0, "Ungültige Server-Adresse.") }
         var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         req.httpMethod = method
@@ -264,6 +281,7 @@ final class Session {
         base = Untis.normalizeServer(server)
         self.school = school.trimmed
         if base.isEmpty { throw UntisError(0, "Kein Server eingetragen.") }
+        if !Untis.urlAllowed(base) { throw UntisError(0, Untis.httpsOnly) }
         if self.school.isEmpty { throw UntisError(0, "Kein Schulname eingetragen.") }
     }
 
@@ -298,6 +316,8 @@ final class Session {
 
     func login(_ user: String, _ password: String) throws {
         if user.isBlank { throw UntisError(0, "Kein Benutzername eingetragen.") }
+        // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
+        if password.isEmpty { throw UntisError(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.") }
         self.user = user
         self.password = password
         let res = try rpc("authenticate", ["user": .string(user), "password": .string(password), "client": .string(Untis.clientId)])
