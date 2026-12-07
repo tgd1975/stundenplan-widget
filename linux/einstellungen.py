@@ -90,10 +90,6 @@ def debug_info() -> str:
     return "\n".join(lines)
 
 
-def gnome_wayland() -> bool:
-    return os.environ.get("XDG_SESSION_TYPE") == "wayland" and "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "")
-
-
 if Gtk:
     def esc(text: str) -> str:
         return GLib.markup_escape_text(text)   # Titel und Beschreibungen in libadwaita sind Markup
@@ -581,12 +577,6 @@ if Gtk:
 
         def build_widgets(self):
             groups = []
-            if gnome_wayland():
-                g = Adw.PreferencesGroup()
-                g.add(row("GNOME unter Wayland", "Hier bleiben Conky-Widgets nicht zuverlässig auf dem Schreibtisch. "
-                          "Abhilfe: bei der Anmeldung (Zahnrad unten rechts) „GNOME unter Xorg“ wählen.",
-                          Gtk.Image(icon_name="dialog-information-symbolic")))
-                groups.append(g)
             g = Adw.PreferencesGroup(title="Widgets auf dem Schreibtisch",
                                      description="Jedes Widget ist ein eigenes Fenster, 24 px Abstand zum nächsten. "
                                                  "Reihenfolge mit den Pfeilen oder durch Ziehen am Griff ändern; "

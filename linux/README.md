@@ -144,9 +144,8 @@ die Datei neu, und eigene Änderungen darin sind weg.
 - **X11** (alle Desktops): funktioniert direkt.
 - **Wayland mit KDE Plasma, Sway, Hyprland:** in der Datei des Widgets
   `out_to_wayland = true, out_to_x = false,` aktivieren (Conky ≥ 1.19).
-- **GNOME unter Wayland** (Standard bei Ubuntu/Fedora): Conky läuft dort nur als normales
-  Fenster und bleibt nicht zuverlässig auf dem Desktop. Ausweg: bei der Anmeldung
-  „GNOME unter Xorg“ wählen.
+- **GNOME unter Wayland** (Standard bei Ubuntu/Fedora): funktioniert direkt, Conky läuft über
+  XWayland. Geprüft mit Ubuntu 26.10.
 - Die Widgets sind Fenster vom Typ `'dock'` unter allen anderen Fenstern: „Desktop anzeigen“
   (Super+D) lässt sie stehen. Erscheint ein Widget nicht: `own_window_type` auf `'desktop'`
   ändern – ein Update lässt einen von Hand gesetzten Typ stehen.
