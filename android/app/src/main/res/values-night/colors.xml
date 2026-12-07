@@ -1,12 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Dunkel. Werte aus docs/gestaltung/tokens.json (Namen = Tokens); GestaltungTest prüft sie. -->
 <resources>
-    <color name="widget_bg">#F2202430</color>
-    <color name="fg">#EAEDF3</color>
-    <color name="muted">#969FB2</color>
-    <color name="faded_fg">#687080</color>
-    <color name="faded_muted">#575E6C</color>
-    <color name="divider">#33FFFFFF</color>
-    <color name="current_bg">#2C364A</color>
-    <color name="accent">#5CA0FF</color>
-    <color name="screen_bg">#16181E</color>
+    <color name="bg">#151931</color>
+    <color name="ink">#ECEEF8</color>
+    <color name="muted">#A2A8C6</color>
+    <color name="faded">#666C90</color>
+    <color name="line">#2D3358</color>
+    <color name="now">#403A1A</color>
+    <color name="accent">#8EA0FF</color>
+    <color name="cancel">#FF7B72</color>
+    <color name="change">#FFAE57</color>
+    <color name="exam">#C3A2FF</color>
+    <color name="on_status">#151931</color>
+    <color name="screen_bg">#151931</color>
 </resources>

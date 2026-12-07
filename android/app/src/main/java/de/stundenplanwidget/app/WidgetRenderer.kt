@@ -4,6 +4,7 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
+import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Typeface
 import android.net.Uri
@@ -27,9 +28,9 @@ import de.stundenplanwidget.app.core.WidgetKind
 import java.time.LocalDateTime
 
 /**
- * Setzt core.Screen in RemoteViews um. Normale Textfarben kommen aus den Layouts (Hell/Dunkel,
- * Material You); programmatisch nur feste Akzentfarben – als Spans, damit beim Wiederverwenden
- * von Views (reapply) keine Farbe hängen bleibt.
+ * Setzt core.Screen in RemoteViews um. Alle Farben kommen aus den Ressourcen (values…/colors.xml,
+ * Namen = Tokens aus docs/gestaltung/tokens.json; hell/dunkel, ab Android 12 Material You); nur der
+ * Akzent eines saisonalen Designs kommt aus Feste.PALETTES.
  */
 object WidgetRenderer {
     class Env(val cfg: Config, val accounts: List<AccountView>, val loading: Boolean, val now: LocalDateTime)
@@ -110,8 +111,15 @@ object WidgetRenderer {
             for ((section, label) in Present.TABS) {
                 val tab = tabId(section)
                 val selected = section == s.section
-                if (selected) accentText(rv, tab, label, s.theme, dark) else plainText(rv, tab, label)
+                if (selected) accentText(rv, tab, label, s.theme, dark, bold = true) else plainText(ctx, rv, tab, label)
                 rv.setInt(tab, "setBackgroundResource", if (selected) R.drawable.tab_selected else 0)
+                if (selected && Build.VERSION.SDK_INT >= 31) {
+                    // Reiter auf dem Akzent des Designs (14 % Deckkraft aus tab_selected); Standard: ohne Tönung
+                    if (s.theme.isStandard) rv.setColorStateList(tab, "setBackgroundTintList", null as ColorStateList?)
+                    else rv.setColorStateList(tab, "setBackgroundTintList",
+                        ColorStateList.valueOf(s.theme.palette(false).accentArgb),
+                        ColorStateList.valueOf(s.theme.palette(true).accentArgb))
+                }
                 rv.setOnClickPendingIntent(tab, broadcast(ctx, kind, id, BaseWidget.ACTION_SECTION, "section/$section") {
                     it.putExtra(BaseWidget.EXTRA_SECTION, section)
                 })
@@ -126,7 +134,8 @@ object WidgetRenderer {
         @Suppress("DEPRECATION")
         rv.setRemoteAdapter(R.id.list, svc)
         rv.setEmptyView(R.id.list, R.id.empty)
-        rv.setTextViewText(R.id.empty, if (s.emptyIsError) styled(s.empty, Accent.RED.argb) else s.empty)
+        rv.setTextViewText(R.id.empty, s.empty)
+        Stil.text(ctx, rv, R.id.empty, if (s.emptyIsError) R.color.cancel else R.color.muted)
 
         if (s.error.isNotEmpty()) {
             rv.setTextViewText(R.id.error, s.error)
@@ -171,13 +180,13 @@ object WidgetRenderer {
             rv.setViewVisibility(R.id.decor, View.GONE)
         }
         if (theme.greeting.isNotEmpty()) {
-            accentText(rv, R.id.greeting, theme.greeting, theme, dark)
+            accentText(rv, R.id.greeting, theme.greeting, theme, dark, bold = false)   // SemiBold aus dem Layout
             rv.setViewVisibility(R.id.greeting, View.VISIBLE)
         } else {
             rv.setViewVisibility(R.id.greeting, View.GONE)
         }
         if (theme.isStandard) {
-            rv.setInt(R.id.divider, "setBackgroundResource", R.color.divider)
+            rv.setInt(R.id.divider, "setBackgroundResource", R.color.line)
         } else if (Build.VERSION.SDK_INT >= 31) {
             rv.setColorInt(R.id.divider, "setBackgroundColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
         } else {
@@ -185,20 +194,20 @@ object WidgetRenderer {
         }
     }
 
-    /** Fett in der Akzentfarbe des Designs; ab Android 12 folgt sie Hell/Dunkel des Startbildschirms. */
-    private fun accentText(rv: RemoteViews, viewId: Int, text: String, theme: ThemeState, dark: Boolean) {
+    /** Text in der Akzentfarbe des Designs; ab Android 12 folgt sie Hell/Dunkel des Startbildschirms. */
+    private fun accentText(rv: RemoteViews, viewId: Int, text: String, theme: ThemeState, dark: Boolean, bold: Boolean) {
         if (Build.VERSION.SDK_INT >= 31) {
-            rv.setTextViewText(viewId, styled(text, 0, bold = true))
+            rv.setTextViewText(viewId, styled(text, 0, bold = bold))
             if (theme.isStandard) rv.setColorStateList(viewId, "setTextColor", R.color.accent)
             else rv.setColorInt(viewId, "setTextColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
         } else {
-            rv.setTextViewText(viewId, styled(text, theme.palette(dark).accentArgb, bold = true))
+            rv.setTextViewText(viewId, styled(text, theme.palette(dark).accentArgb, bold = bold))
         }
     }
 
-    private fun plainText(rv: RemoteViews, viewId: Int, text: String) {
+    private fun plainText(ctx: Context, rv: RemoteViews, viewId: Int, text: String) {
         rv.setTextViewText(viewId, text)
-        if (Build.VERSION.SDK_INT >= 31) rv.setColorStateList(viewId, "setTextColor", R.color.muted)
+        Stil.text(ctx, rv, viewId, R.color.muted)
     }
 
     // ------------------------------------------------------------------ Hilfen
@@ -238,6 +247,46 @@ object WidgetRenderer {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
+}
+
+/** Farben und Formen der Gestaltung (docs/gestaltung/README.md) als Ressourcen. */
+object Stil {
+    /** Farbressource eines Status, `default` ohne Status. */
+    fun color(accent: Accent, default: Int): Int = when (accent) {
+        Accent.RED -> R.color.cancel
+        Accent.ORANGE -> R.color.change
+        Accent.PURPLE -> R.color.exam
+        Accent.BLUE -> R.color.accent
+        Accent.GRAY -> R.color.muted
+        Accent.NONE -> default
+    }
+
+    /** Statusbalken (4 × 34 dp, radius-bar), 0 = keiner. */
+    fun bar(accent: Accent): Int = when (accent) {
+        Accent.RED -> R.drawable.bar_cancel
+        Accent.ORANGE -> R.drawable.bar_change
+        Accent.PURPLE -> R.drawable.bar_exam
+        Accent.BLUE -> R.drawable.bar_accent
+        Accent.GRAY -> R.drawable.bar_muted
+        Accent.NONE -> 0
+    }
+
+    /** Pill: gefüllt in der Statusfarbe, Text in on_status (Layout), 0 = keine. */
+    fun pill(accent: Accent): Int = when (accent) {
+        Accent.RED -> R.drawable.pill_cancel
+        Accent.ORANGE -> R.drawable.pill_change
+        Accent.PURPLE -> R.drawable.pill_exam
+        else -> 0
+    }
+
+    /**
+     * Textfarbe aus einer Ressource. Ab Android 12 löst der Startbildschirm sie auf (folgt Hell/Dunkel
+     * ohne neues Zeichnen), davor die App beim Zeichnen.
+     */
+    fun text(ctx: Context, rv: RemoteViews, viewId: Int, colorRes: Int) {
+        if (Build.VERSION.SDK_INT >= 31) rv.setColorStateList(viewId, "setTextColor", colorRes)
+        else rv.setTextColor(viewId, ctx.getColor(colorRes))
+    }
 }
 
 /** Ressourcen des Designs „Jahreszeiten & Feste“. */

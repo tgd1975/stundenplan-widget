@@ -1,0 +1,92 @@
+package de.stundenplanwidget.app.core
+
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+/**
+ * Farben der Gestaltung (docs/gestaltung/tokens.json) in den Android-Ressourcen und in Feste.PALETTES.
+ * Arbeitsverzeichnis = app/ (Gradle) oder -Dstundenplan.res / -Dstundenplan.tokens.
+ */
+class GestaltungTest {
+    private val res = System.getProperty("stundenplan.res")?.takeIf { it.isNotEmpty() }?.let(::File) ?: File("src/main/res")
+    private val tokens = JSONObject(
+        (System.getProperty("stundenplan.tokens")?.takeIf { it.isNotEmpty() }?.let(::File)
+            ?: File("../../docs/gestaltung/tokens.json")).readText())
+
+    /** Token → (hell, dunkel), Werte groß geschrieben ohne #. */
+    private val colors: Map<String, Pair<String, String>> = buildMap {
+        val list = tokens.getJSONObject("color").getJSONArray("tokens")
+        for (i in 0 until list.length()) {
+            val t = list.getJSONObject(i)
+            val v = t.get("value")
+            put(t.getString("name"), if (v is JSONObject) hex(v.getString("light")) to hex(v.getString("dark")) else hex(v as String) to hex(v))
+        }
+    }
+
+    private fun hex(s: String) = s.removePrefix("#").uppercase()
+
+    /** <color name="…">#…</color> einer Ressourcendatei; Verweise (@android:color/…) bleiben außen vor. */
+    private fun resColors(dir: String, file: String = "colors.xml"): Map<String, String> =
+        Regex("""<color name="(\w+)">#([0-9A-Fa-f]{6,8})</color>""").findAll(File(res, "$dir/$file").readText())
+            .associate { it.groupValues[1] to it.groupValues[2].uppercase() }
+
+    private fun solid(dir: String, name: String): String =
+        Regex("""<solid android:color="#([0-9A-Fa-f]{6,8})" />""").find(File(res, "$dir/$name.xml").readText())!!.groupValues[1].uppercase()
+
+    @Test fun widgetColorsFollowTokens() {
+        val light = resColors("values")
+        val dark = resColors("values-night")
+        // Ressource → Token; screen_bg ist bg der App-Seiten (ohne Material You)
+        val names = mapOf("bg" to "bg", "screen_bg" to "bg", "ink" to "ink", "muted" to "muted", "faded" to "faded",
+            "line" to "line", "now" to "now", "accent" to "accent", "cancel" to "cancel", "change" to "change",
+            "exam" to "exam", "on_status" to "on-status")
+        assertEquals(names.keys, light.keys)
+        assertEquals(names.keys, dark.keys)
+        for ((r, t) in names) {
+            assertEquals("hell $r", colors.getValue(t).first, light[r])
+            assertEquals("dunkel $r", colors.getValue(t).second, dark[r])
+        }
+        assertEquals("App-Symbol", colors.getValue("tinte").first, resColors("values", "icon.xml")["icon_bg"])
+    }
+
+    /** Ab Android 12 kommen nur bg, ink, muted, now und accent aus Material You, die Statusfarben nie. */
+    @Test fun materialYouOnlyForBaseColors() {
+        for (dir in listOf("values-v31", "values-night-v31")) {
+            val names = Regex("""<color name="(\w+)">""").findAll(File(res, "$dir/colors.xml").readText()).map { it.groupValues[1] }.toSet()
+            assertEquals(dir, setOf("bg", "ink", "muted", "now", "accent"), names)
+        }
+    }
+
+    @Test fun seasonalPalettesFollowTokens() {
+        val palettes = tokens.getJSONObject("seasonal").getJSONObject("palettes")
+        val keys = palettes.keys().asSequence().toSet()
+        assertEquals(keys, Feste.PALETTES.keys)
+        for (key in keys) {
+            val p = palettes.getJSONObject(key)
+            val (dark, light) = Feste.PALETTES.getValue(key)
+            for ((mode, pal) in listOf("light" to light, "dark" to dark)) {
+                val t = p.getJSONObject(mode)
+                assertEquals("$key $mode bg", hex(t.getString("bg")), pal.bg)
+                assertEquals("$key $mode accent", hex(t.getString("accent")), pal.accent)
+                if (key != "standard") {
+                    val dir = if (mode == "light") "drawable" else "drawable-night"
+                    assertEquals("$dir/bg_$key", hex(t.getString("bg")), solid(dir, "bg_$key"))
+                }
+            }
+        }
+    }
+
+    @Test fun statusShapesUseStatusColors() {
+        for (s in listOf("cancel", "change", "exam")) {
+            val pill = File(res, "drawable/pill_$s.xml").readText()
+            assertTrue(s, "@color/$s" in pill && "999dp" in pill)
+        }
+        for (s in listOf("cancel", "change", "exam", "accent", "muted")) {
+            val bar = File(res, "drawable/bar_$s.xml").readText()
+            assertTrue(s, "@color/$s" in bar && "android:radius=\"2dp\"" in bar && "android:width=\"4dp\"" in bar)
+        }
+    }
+}
