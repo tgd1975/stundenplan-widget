@@ -95,7 +95,7 @@ final class MockServerTests: XCTestCase {
         XCTAssertThrowsError(try Untis.searchSchools("ab", extraUrls: ["\(mock)/schoolquery2"])) { XCTAssertEqual(($0 as? UntisError)?.code, -6003) }
     }
 
-    /** Alle sechs Widget-Arten mit echten (Mock-)Daten, entspricht test_cli_render_all_widgets. */
+    /** Alle acht Widget-Arten mit echten (Mock-)Daten, entspricht test_cli_render_all_widgets. */
     func testRenderAllWidgets() throws {
         let acc = try Untis.fetchAccount(mock, school, "eltern", "geheim")
         let data = try JSONDecoder().decode(AccountData.self, from: try JSONEncoder().encode(acc))   // über den Zwischenspeicher

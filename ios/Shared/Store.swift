@@ -73,7 +73,7 @@ struct Config: Codable, Equatable {
     }
 }
 
-/** Zustand eines Widgets, das ◀ ▶ oder Reiter hat (WidgetKit kennt keine Widget-IDs: Schlüssel = Art|Kind|Startreiter). */
+/** Zustand eines Widgets, das ◀ ▶ oder Reiter hat (WidgetKit kennt keine Widget-IDs: Schlüssel = Art|Kind|Reiter). */
 struct WidgetState: Codable, Equatable {
     var index = 0
     var section: String?

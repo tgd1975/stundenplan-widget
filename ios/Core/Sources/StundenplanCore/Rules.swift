@@ -5,11 +5,14 @@ enum Rules {
     static let dayNames = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
     static let dayShort = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 
-    /** Bereiche eines Kindes (Schlüssel in ChildData.errors). */
-    static let sections = ["timetable", "homework", "exams", "classreg"]
+    /**
+     * Bereiche (Reiter des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
+     * Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
+     */
+    static let sections = ["timetable", "homework", "exams", "classreg", "absences", "messages"]
     static let sectionTitles = [
         "timetable": "Stundenplan", "homework": "Hausübungen", "exams": "Tests",
-        "classreg": "Klassenbuch", "messages": "Mitteilungen",
+        "classreg": "Klassenbucheinträge", "absences": "Abwesenheiten", "messages": "Mitteilungen",
     ]
 
     // Zeiträume (Tage relativ zu heute)
@@ -174,16 +177,27 @@ enum Rules {
         return exams.filter { $0.date >= t }.stableSorted { lexLess([$0.date, $0.start], [$1.date, $1.start]) }
     }
 
-    static func classregView(_ items: [ClassregItem], _ today: Day, days: Int = 30) -> [ClassregItem] {
+    /** Klassenbucheinträge (entries = true) oder Abwesenheiten/Verspätungen der letzten days Tage, neueste zuerst. */
+    static func classregView(_ items: [ClassregItem], _ today: Day, days: Int = 30, entries: Bool = true) -> [ClassregItem] {
         let t = today.minus(days).untis
-        return items.filter { $0.date >= t }.stableSorted { lexLess([-$0.date, -$0.start], [-$1.date, -$1.start]) }
+        return items.filter { $0.date >= t && ($0.kind == "entry") == entries }
+            .stableSorted { lexLess([-$0.date, -$0.start], [-$1.date, -$1.start]) }
+    }
+
+    /** Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten days Tage. */
+    static func messagesView(_ messages: [Message], _ today: Day, days: Int = 30) -> [Message] {
+        let t = today.minus(days).untis
+        var seen = Set<String>()
+        func key(_ m: Message) -> [Int] { [m.kind == "news" ? 0 : 1, -m.date, -m.time] }
+        return messages.filter { ($0.kind == "news" || $0.unread || $0.date >= t) && seen.insert("\($0.kind)|\($0.id)").inserted }
+            .stableSorted { lexLess(key($0), key($1)) }
     }
 
     /**
      * Das Wichtigste aller angegebenen Kinder in einer Liste:
      * Nachrichten des Tages und ungelesene Mitteilungen, Stundenplanänderungen heute (noch nicht
-     * vorbei) bis +3 Tage, Tests bis +14 Tage, offene Hausübungen bis +3 Tage, Klassenbuch der
-     * letzten 7 Tage. Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit), Vergangenes danach.
+     * vorbei) bis +3 Tage, Tests bis +14 Tage, offene Hausübungen bis +3 Tage, Klassenbucheinträge
+     * und Abwesenheiten der letzten 7 Tage. Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit), Vergangenes danach.
      */
     static func overview(_ data: [ChildData], _ messages: [Message], _ now: DateTime, limit: Int = 12) -> [OverviewItem] {
         let today = now.day
@@ -242,7 +256,7 @@ enum Rules {
                 switch c.kind {
                 case "absence": title = "Abwesend"
                 case "late": title = "Verspätet"
-                default: title = "Klassenbuch"
+                default: title = "Klassenbucheintrag"
                 }
                 var detail = "\(dayLabel(c.date, today)): \(c.title)" + (c.subject.isEmpty ? "" : " (\(c.subject))")
                 if c.kind != "entry" && !c.status.isEmpty { detail += " – \(c.status)" }
@@ -250,7 +264,7 @@ enum Rules {
                                         title: title, detail: detail, child: who))
             }
         }
-        // Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbuch) danach, neueste zuerst
+        // Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbucheinträge, Abwesenheiten) danach, neueste zuerst
         let sorted = out.stableSorted { a, b in
             func key(_ x: OverviewItem) -> [Int] { [x.date >= t ? 0 : 1, x.date >= t ? x.date : -x.date, x.prio, x.time] }
             return lexLess(key(a), key(b))

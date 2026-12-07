@@ -2,14 +2,15 @@ import SwiftUI
 import WidgetKit
 
 /**
- * Vorschau aller sechs Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
+ * Vorschau aller acht Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
  * Startargumente für Bildschirmfotos in der CI: -preview [medium|large] [-preview-kinds timetable,all,…]
+ * [-preview-tabs classreg,absences,…] (Reiter des Sammelwidgets, sonst alle)
  */
 struct PreviewView: View {
     @EnvironmentObject private var model: AppModel
     @State private var large = PreviewView.argument("-preview") == "large"
 
-    private static func argument(_ name: String) -> String? {
+    static func argument(_ name: String) -> String? {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: name), i + 1 < a.count, !a[i + 1].hasPrefix("-") else { return nil }
         return a[i + 1]
@@ -70,7 +71,8 @@ struct WidgetCard: View {
         let now = DateTime.now
         let accounts = demo ? Demo.accounts(now) : model.views
         let cfg = model.config
-        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable")
+        let tabs = PreviewView.argument("-preview-tabs")?.split(separator: ",").map(String.init) ?? []
+        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable", tabs: tabs)
         let s = Present.screen(kind, accounts, demo ? [:] : cfg.aliases, cfg.display, spec, now, look: look)
         ScreenView(screen: s, kind: kind, stateKey: "preview", family: family, interactive: false)
             .padding(14)
