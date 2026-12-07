@@ -157,6 +157,15 @@ namespace StundenplanWidget
             using (var g = invoker.CreateGraphics()) return g.DpiX / 96f;
         }
 
+        /// Arbeitsbereich des Hauptbildschirms und Abstände (Rand, Abstand zwischen Widgets) in Pixeln dieses Bildschirms.
+        void Metrics(out Box area, out int gap, out int edge)
+        {
+            float scale = Scale();
+            area = ToBox(Screen.PrimaryScreen.WorkingArea);
+            gap = (int)(Arranger.Gap * scale);
+            edge = (int)(Arranger.Edge * scale);
+        }
+
         /// Neues Widget: bei „frei“ auf den ersten freien Platz (mit seiner echten Höhe), sonst ans Ende der
         /// Reihenfolge – dann ordnet die Anordnung es ein.
         public void AddWidget(string kind)
@@ -166,11 +175,11 @@ namespace StundenplanWidget
             var f = OpenForm(w);
             if (Cfg.Layout == "frei")
             {
-                float scale = Scale();
+                Box area; int gap, edge;
+                Metrics(out area, out gap, out edge);
                 var taken = new List<Box>();
                 foreach (var o in forms) if (o != f) taken.Add(ToBox(o.Bounds));
-                Box spot = Arranger.FreeSpot(ToBox(Screen.PrimaryScreen.WorkingArea), (int)(Arranger.Edge * scale), (int)(Arranger.Gap * scale),
-                                             (int)(20 * scale), ToBox(f.Bounds), taken);
+                Box spot = Arranger.FreeSpot(area, edge, gap, (int)(20 * Scale()), ToBox(f.Bounds), taken);
                 f.MoveTo(new Point(spot.X, spot.Y));
             }
             f.Show();
@@ -189,9 +198,9 @@ namespace StundenplanWidget
                 foreach (var f in forms) if (f.Def == w) { order.Add(f); break; }
             var sizes = new List<Box>();
             foreach (var f in order) sizes.Add(ToBox(f.Bounds));
-            float scale = Scale();
-            var pos = Arranger.Arrange(Cfg.Layout, Cfg.LayoutSide, Cfg.LayoutColumns, sizes, ToBox(Screen.PrimaryScreen.WorkingArea),
-                                       (int)(Arranger.Gap * scale), (int)(Arranger.Edge * scale));
+            Box area; int gap, edge;
+            Metrics(out area, out gap, out edge);
+            var pos = Arranger.Arrange(Cfg.Layout, Cfg.LayoutSide, Cfg.LayoutColumns, sizes, area, gap, edge);
             if (pos == null) return;
             arranging = true;
             try

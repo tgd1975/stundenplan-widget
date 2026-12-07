@@ -169,7 +169,7 @@ namespace StundenplanWidget
             if (Def.X == int.MinValue || !OnSomeScreen(new Point(Def.X, Def.Y)))
             {
                 Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-                p = new Point(wa.Right - Width - S(16), wa.Top + S(16));
+                p = new Point(wa.Right - Width - S(Arranger.Edge), wa.Top + S(Arranger.Edge));
             }
             else p = new Point(Def.X, Def.Y);
             Location = p;
@@ -189,6 +189,14 @@ namespace StundenplanWidget
             UpdateTheme(DateTime.Now);
             UpdateSize();
             Invalidate();
+        }
+
+        /// Nach einer Änderung des eigenen Inhalts (Kind, Reiter, Bereich): neu zeichnen, und weil das Widget dabei
+        /// höher oder niedriger werden kann, gleich neu anordnen.
+        void ReflowAndArrange()
+        {
+            Reflow();
+            app.ArrangeAll();
         }
 
         void UpdateTheme(DateTime now)
@@ -284,7 +292,7 @@ namespace StundenplanWidget
         void SwitchKid(int delta)
         {
             kidIndex += delta;
-            Reflow();
+            ReflowAndArrange();
         }
 
         public Account CurrentAccount()
@@ -371,7 +379,7 @@ namespace StundenplanWidget
             Def.ChildKey = key;
             kidIndex = 0;
             app.SaveConfig();
-            Reflow();
+            ReflowAndArrange();
         }
 
         void MarkTabs(ToolStripMenuItem tabMenu)
@@ -388,7 +396,7 @@ namespace StundenplanWidget
         {
             Def.Tabs = Views.ToggleTab(Def.Tabs, s);
             app.SaveConfig();
-            Reflow();
+            ReflowAndArrange();
         }
 
         void SetSection(string s)
@@ -396,7 +404,7 @@ namespace StundenplanWidget
             if (Def.Section == s) return;
             Def.Section = s;
             app.SaveConfig();
-            Reflow();
+            ReflowAndArrange();
         }
 
         // ------------------------------------------------------------ Maus

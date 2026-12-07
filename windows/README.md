@@ -90,6 +90,8 @@ Unter *Zugänge & Einstellungen → Widgets* und *Anordnung der Widgets*:
 - **Reihenfolge**: in der Widget-Liste mit den Pfeilen ↑ und ↓.
 - **Höhe je Widget**: *so hoch wie der Inhalt* oder *fest* (120 bis 1600 Pixel). Bei fester Höhe fallen die letzten
   ganzen Einträge weg, dafür steht am Ende „… und N weitere“.
+- Zeile, Spalte und Block stellen alle Widgets auf den Hauptbildschirm (Widgets vom zweiten Bildschirm wandern dorthin);
+  nur „frei“ nutzt mehrere Bildschirme.
 - Ein Widget mit der Maus zu ziehen stellt die Anordnung auf „frei“. Zurück zu „frei“ über die Einstellungen:
   die Widgets bleiben an ihren Plätzen. Einstellungen aus älteren Versionen ohne Anordnung gelten als „frei“, die
   Positionen bleiben.

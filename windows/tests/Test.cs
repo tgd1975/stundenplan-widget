@@ -669,6 +669,15 @@ class T
         Check("Links", AboutInfo.Website == "https://tgd1975.github.io/stundenplan-widget/" && AboutInfo.Guide == AboutInfo.Website + "anleitung/windows/"
               && AboutInfo.Source == "https://github.com/tgd1975/stundenplan-widget" && AboutInfo.Issues == "https://github.com/tgd1975/stundenplan-widget/issues/new/choose", "");
         Check("Copyright", AboutInfo.Copyright == "© 2026 tgd1975", AboutInfo.Copyright);
+        string versionen = FindInRepo(Path.Combine("tools", "versionen.py"));
+        if (versionen == null) Check("Vorabbezeichnung wie VORAB (tools/versionen.py nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
+        else
+        {
+            var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(versionen, Encoding.UTF8), @"^VORAB\s*=\s*(None|""([a-z]+)"")\s*$", System.Text.RegularExpressions.RegexOptions.Multiline);
+            // VORAB = None (stabile Phase): die CI trägt dann nur noch X.Y.Z.0 ein, die Bezeichnung wird nicht mehr gebraucht
+            Check("Vorabbezeichnung wie VORAB", m.Success && (m.Groups[2].Value.Length == 0 || m.Groups[2].Value == AboutInfo.PreRelease),
+                  m.Success ? (m.Groups[2].Success ? m.Groups[2].Value : "None") + " / " + AboutInfo.PreRelease : "VORAB nicht gefunden");
+        }
         string tokens = FindInRepo(Path.Combine("docs", "gestaltung", "tokens.json"));
         if (tokens == null) Check("Überschriften in accent (tokens.json nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
         else
