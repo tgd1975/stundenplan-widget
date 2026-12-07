@@ -121,9 +121,9 @@
 
             <TextView
                 style="@style/Label"
-                android:text="Feste (Jahreszeiten und Geburtstage der Kinder immer)" />
+                android:text="Fest – höchstens eines (Jahreszeiten und Geburtstage der Kinder immer)" />
 
-            <LinearLayout
+            <RadioGroup
                 android:id="@+id/festivals"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -137,7 +137,7 @@
 
                 <TextView
                     style="@style/Label"
-                    android:text="Ramadan/Zuckerfest verschieben (berechnet; die Mondsichtung kann 1–2 Tage abweichen)" />
+                    android:text="Ramadan und Zuckerfest verschieben (berechnet; die Mondsichtung kann 1–2 Tage abweichen)" />
 
                 <Spinner
                     android:id="@+id/islamic_offset"

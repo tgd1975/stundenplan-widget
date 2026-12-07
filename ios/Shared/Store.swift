@@ -44,7 +44,7 @@ struct Config: Codable, Equatable {
     var showTeacher = true
     var refreshMinutes = 30
     var aliases: [String: String] = [:]     // "konto:schülerId" → Anzeigename
-    var theme = ThemeSettings()             // "standard"/"saisonal", Feste, Verschiebung
+    var theme = ThemeSettings()             // "standard"/"saisonal", ein Fest, Verschiebung
     var birthdays: [String: String] = [:]   // "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
 
     static let refreshChoices = [15, 30, 60, 120, 240]
@@ -66,7 +66,7 @@ struct Config: Codable, Equatable {
         aliases = (try? c.decodeIfPresent([String: String].self, forKey: .aliases)) ?? [:]
         var t = (try? c.decodeIfPresent(ThemeSettings.self, forKey: .theme)) ?? ThemeSettings()
         t.theme = t.theme == "saisonal" ? "saisonal" : "standard"
-        t.festivals = t.festivals.filter { Feste.festivals.contains($0) }
+        if !Feste.festivals.contains(t.festival) { t.festival = "" }
         t.islamicOffset = min(2, max(-2, t.islamicOffset))
         theme = t
         birthdays = (try? c.decodeIfPresent([String: String].self, forKey: .birthdays)) ?? [:]

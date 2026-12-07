@@ -19,6 +19,7 @@ import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.Spinner
 import android.widget.TextView
 import de.stundenplanwidget.app.core.Feste
@@ -46,7 +47,7 @@ class SettingsActivity : Activity() {
     private lateinit var offsetBox: LinearLayout
     private lateinit var islamicOffset: Spinner
     private lateinit var status: TextView
-    private val festivalBoxes = LinkedHashMap<String, CheckBox>()
+    private val festivalButtons = LinkedHashMap<String, RadioButton>()   // "" = keines
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -84,15 +85,16 @@ class SettingsActivity : Activity() {
         shortNames.isChecked = cfg.shortNames
         showTeacher.isChecked = cfg.showTeacher
 
-        val festivals = v<LinearLayout>(R.id.festivals)
-        for (f in Feste.FESTIVALS) {
-            val cb = CheckBox(this)
-            cb.text = Feste.FESTIVAL_NAMES[f]
-            cb.isChecked = f in cfg.festivals
-            cb.setOnCheckedChangeListener { _, _ -> saveTheme() }
-            festivals.addView(cb)
-            festivalBoxes[f] = cb
+        val festivals = v<RadioGroup>(R.id.festivals)
+        for (f in listOf("") + Feste.FESTIVALS) {
+            val rb = RadioButton(this)
+            rb.id = View.generateViewId()
+            rb.text = if (f.isEmpty()) "keines" else Feste.FESTIVAL_NAMES[f]
+            festivals.addView(rb)
+            festivalButtons[f] = rb
         }
+        (festivalButtons[cfg.festival] ?: festivalButtons.getValue("")).isChecked = true
+        for (rb in festivalButtons.values) rb.setOnCheckedChangeListener { _, checked -> if (checked) saveTheme() }
         islamicOffset.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
             offsets.map { when { it == 0 -> "nicht verschieben"; it == 1 -> "1 Tag später"; it == -1 -> "1 Tag früher"
                 it > 0 -> "$it Tage später"; else -> "${-it} Tage früher" } })
@@ -167,13 +169,13 @@ class SettingsActivity : Activity() {
         updateThemeVisibility()
         if (!ready) return
         Settings.saveTheme(this, if (themeSeasonal.isChecked) "saisonal" else "standard",
-            festivalBoxes.filterValues { it.isChecked }.keys, offsets[islamicOffset.selectedItemPosition.coerceIn(0, offsets.size - 1)])
+            festivalButtons.entries.firstOrNull { it.value.isChecked }?.key.orEmpty(), offsets[islamicOffset.selectedItemPosition.coerceIn(0, offsets.size - 1)])
         render()
     }
 
     private fun updateThemeVisibility() {
         festivalsBox.visibility = if (themeSeasonal.isChecked) View.VISIBLE else View.GONE
-        val islamic = festivalBoxes["ramadan"]?.isChecked == true || festivalBoxes["zuckerfest"]?.isChecked == true
+        val islamic = festivalButtons["ramadan"]?.isChecked == true
         offsetBox.visibility = if (islamic) View.VISIBLE else View.GONE
     }
 

@@ -48,7 +48,7 @@ den ganzen PR (Basis gegen Kopf, nicht nur den letzten Push) und gibt pro Bereic
 | `ios` | `ios/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py` |
 | `docs` | `docs/`, `mkdocs.yml` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` |
-| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py` |
+| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `konzepte/` |
 
 Regeln:
 

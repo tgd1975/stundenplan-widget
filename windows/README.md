@@ -82,9 +82,10 @@ Jahreszeit; dazu eine Grußzeile unter dem Kopf:
 
 - **Geburtstag** eines angezeigten Kindes („Alles Gute zum 11. Geburtstag, Mia!“; das Alter nur,
   wenn das Geburtsjahr eingetragen ist),
-- und – nur wenn ausgewählt – **Weihnachten** (Advent bis 6. Januar), **Chanukka** (mit der Zahl der
-  Lichter, ab 16 Uhr zählt der Abend), **Ramadan**, **Zuckerfest**. Ramadan und Zuckerfest richten sich
-  nach der Mondsichtung; dafür lässt sich der Beginn um −2 … +2 Tage verschieben.
+- und – nur wenn ausgewählt – ein Fest: **Weihnachten** (Advent bis 6. Januar), **Chanukka** (mit der
+  Zahl der Lichter, ab 16 Uhr zählt der Abend) oder **Ramadan und Zuckerfest**. Es ist höchstens ein
+  Fest wählbar. Ramadan und Zuckerfest richten sich nach der Mondsichtung; dafür lässt sich der Beginn
+  um −2 … +2 Tage verschieben.
 
 Angezeigt ist bei einem Widget für ein bestimmtes Kind dieses Kind, bei „alle“ das gerade gezeigte,
 bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grunddesigns (Dunkel/Hell).
@@ -123,7 +124,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 Vornamen), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche),
 Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
 Fehlerfälle, Übernahme der Version-1-Einstellungen, Zwischenspeicher, Jahreszeiten & Feste
-(Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, Rangfolge, Geburtstage, eingebettete Bilder).
+(Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
 Rückgabewert 1, wenn ein Test fehlschlägt.
 
 Mock-Server starten (Repository-Wurzel):
