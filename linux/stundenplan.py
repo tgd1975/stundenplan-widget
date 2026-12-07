@@ -106,6 +106,36 @@ class Config:
     def complete(self): return any(a.complete for a in self.accounts)
 
 
+# =========================================================================== Dateirechte
+# SI-6: Einstellungen und Zwischenspeicher kann nur der eigene Benutzer lesen – unabhängig von der umask.
+def private_dir(d: Path):
+    d.mkdir(parents=True, exist_ok=True)
+    d.chmod(0o700)
+
+
+def write_private(path: Path, text: str):
+    private_dir(path.parent)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        os.fchmod(fd, 0o600)
+        f.write(text)
+
+
+def secure_existing():
+    """Rechte von Dateien älterer Versionen nachziehen."""
+    for top in (CONFIG_DIR, CACHE_DIR):
+        if not top.is_dir():
+            continue
+        for p in (top, *top.rglob("*")):
+            try:
+                if not p.is_symlink() or p == top:
+                    p.chmod(0o700 if p.is_dir() else 0o600)
+            except FileNotFoundError:
+                pass   # inzwischen gelöscht (Zwischendatei)
+            except OSError as e:
+                print(f"Rechte nicht gesetzt: {p} ({e.strerror})", file=sys.stderr)
+
+
 def load_config() -> Config:
     try:
         d = json.loads(CONFIG_FILE.read_text("utf-8"))
@@ -124,8 +154,7 @@ def load_config() -> Config:
 
 
 def save_config(cfg: Config):
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    CONFIG_FILE.write_text(json.dumps(dataclasses.asdict(cfg), indent=2, ensure_ascii=False), "utf-8")
+    write_private(CONFIG_FILE, json.dumps(dataclasses.asdict(cfg), indent=2, ensure_ascii=False))
 
 
 # =========================================================================== Passwörter
@@ -167,10 +196,13 @@ def _forget_legacy(acc: Account):
     entries = _legacy_entries()
     if entries.pop(acc.secret_key, None) is None:
         return
+    size = LEGACY_SECRET_FILE.stat().st_size
+    with open(LEGACY_SECRET_FILE, "r+b") as f:   # SI-11: Klartext erst überschreiben
+        f.write(bytes(size))
+        f.flush()
+        os.fsync(f.fileno())
     if entries:
-        fd = os.open(LEGACY_SECRET_FILE, os.O_WRONLY | os.O_TRUNC)
-        with os.fdopen(fd, "w", encoding="utf-8") as f:
-            json.dump(entries, f)
+        write_private(LEGACY_SECRET_FILE, json.dumps(entries))
     else:
         LEGACY_SECRET_FILE.unlink(missing_ok=True)
 
@@ -238,10 +270,9 @@ def load_state(acc: Account) -> u.AccountData:
 
 
 def save_state(acc: Account, data: u.AccountData):
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
     f = state_file(acc)
     tmp = f.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"key": state_key(acc), "data": u.account_to_json(data)}, ensure_ascii=False), "utf-8")
+    write_private(tmp, json.dumps({"key": state_key(acc), "data": u.account_to_json(data)}, ensure_ascii=False))
     tmp.replace(f)
 
 
@@ -276,10 +307,10 @@ def _lock_active() -> bool:
 
 
 def refresh_all(cfg: Config, force=False, only_stale=False):
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    private_dir(CACHE_DIR)
     if _lock_active() and not force:
         return
-    LOCK_FILE.write_text(str(os.getpid()))
+    write_private(LOCK_FILE, str(os.getpid()))
     try:
         for acc in cfg.accounts:
             if acc.complete and (not only_stale or needs_refresh(cfg, load_state(acc))):
@@ -602,13 +633,16 @@ def _pick_school(acc: Account) -> bool:
         if acc.complete and q == acc.school:
             return False
         if _looks_like_address(q):
-            acc.server = u.normalize_server(q).replace("https://", "")
+            server = u.normalize_server(q)
+            if server and not u.url_allowed(server):
+                print(f"  {u.HTTPS_ONLY}")
+                continue
+            acc.server = server.replace("https://", "")
             acc.school = u.school_from_url(q) or _ask("Login-Name der Schule (steht in der WebUntis-Adresse"
                                                       " hinter „school=“)", required=True)
             return True
         try:
-            extra = [os.environ["STUNDENPLAN_WIDGET_SEARCH_URL"]] if os.environ.get("STUNDENPLAN_WIDGET_SEARCH_URL") else None
-            schools = u.search_schools(q, extra)
+            schools = u.search_schools(q)
         except u.UntisError as e:
             print(f"  {e}")
             continue
@@ -1035,6 +1069,7 @@ def main(argv=None):
     dg.add_argument("--out", default="~/stundenplan-diagnose.json")
     dg.set_defaults(fn=cmd_diagnose)
     args = p.parse_args(argv)
+    secure_existing()
     try:
         return args.fn(args)
     except (KeyboardInterrupt, EOFError):

@@ -28,11 +28,33 @@ namespace StundenplanWidget
         bool appLoaded;
         public int PersonId, PersonType;
 
+        // SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS mit mindestens TLS 1.2. Einzige Ausnahme ist
+        // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests
+        // im Code, es gibt dafür keine Einstellung und keine Umgebungsvariable.
+        public static bool AllowLocalHttp;
+        public const string HttpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz."
+            + " Server-Adresse ohne „http://“ eingeben.";
+
+        static UntisClient()
+        {
+            // Fest statt Systemstandard: der lässt auf älteren Windows-Versionen auch TLS 1.0 und 1.1 zu.
+            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+        }
+
+        public static bool UrlAllowed(string url)
+        {
+            Uri u;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out u)) return false;
+            if (u.Scheme == "https") return true;
+            return AllowLocalHttp && u.Scheme == "http" && (u.Host == "127.0.0.1" || u.Host == "localhost");
+        }
+
         public UntisClient(string server, string school)
         {
             BaseUrl = NormalizeServer(server);
             School = (school ?? "").Trim();
             if (BaseUrl.Length == 0) throw new UntisException(0, "Kein Server eingetragen.");
+            if (!UrlAllowed(BaseUrl)) throw new UntisException(0, HttpsOnly);
             if (School.Length == 0) throw new UntisException(0, "Kein Schulname eingetragen.");
         }
 
@@ -78,6 +100,7 @@ namespace StundenplanWidget
         /// Liefert den HTTP-Status und den Text. Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück).
         static int Http(string method, string url, Dictionary<string, string> headers, string body, out string text)
         {
+            if (!UrlAllowed(url)) throw new UntisException(0, HttpsOnly);
             var req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = method;
             req.UserAgent = UserAgent;
@@ -222,6 +245,8 @@ namespace StundenplanWidget
         public void Login(string user, string password)
         {
             if (string.IsNullOrEmpty(user)) throw new UntisException(0, "Kein Benutzername eingetragen.");
+            // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
+            if (string.IsNullOrEmpty(password)) throw new UntisException(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.");
             this.user = user; this.password = password ?? "";
             var p = new Dictionary<string, object>();
             p["user"] = user; p["password"] = password ?? ""; p["client"] = ClientId;
@@ -720,13 +745,12 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Schulsuche
-        public static List<SchoolInfo> SearchSchools(string query)
+        /// extraUrls: nur für Tests (Mock-Server), vor den echten Adressen.
+        public static List<SchoolInfo> SearchSchools(string query, params string[] extraUrls)
         {
             string q = (query ?? "").Trim();
             if (q.Length < 3) throw new UntisException(-6003, "Bitte mindestens 3 Zeichen eingeben.");
-            var urls = new List<string>();
-            string env = Environment.GetEnvironmentVariable("STUNDENPLAN_WIDGET_SEARCH_URL");
-            if (!string.IsNullOrEmpty(env)) urls.Add(env);
+            var urls = new List<string>(extraUrls);
             urls.Add("https://schoolsearch.webuntis.com/schoolquery2");
             urls.Add("https://mobile.webuntis.com/ms/schoolquery2");
             var body = new Dictionary<string, object>();

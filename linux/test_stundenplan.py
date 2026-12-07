@@ -4,9 +4,13 @@ Mit laufendem Mock-Server (tools/mock_untis.py) zusätzlich: STUNDENPLAN_MOCK=ht
 """
 import contextlib
 import datetime as dt
+import hashlib
+import io
 import json
 import os
+import shutil
 import stat
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,6 +23,8 @@ sys.path.insert(0, str(HERE))
 import untis as u  # noqa: E402
 import stundenplan as sp  # noqa: E402
 import feste  # noqa: E402
+
+u.ALLOW_LOCAL_HTTP = True   # nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
 
 FIX = HERE.parent / "android" / "app" / "src" / "test" / "resources"
 MOCK = os.environ.get("STUNDENPLAN_MOCK")
@@ -268,6 +274,115 @@ class Festivals(unittest.TestCase):
     def test_all_ornaments_exist(self):
         for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag"] + [f"chanukka{i}" for i in range(1, 9)]:
             self.assertIsNotNone(sp.decor_path(n), n)
+
+
+class HttpsOnly(unittest.TestCase):
+    """SI-5: http:// wird abgelehnt."""
+
+    def setUp(self):
+        self.addCleanup(setattr, u, "ALLOW_LOCAL_HTTP", u.ALLOW_LOCAL_HTTP)
+
+    def test_http_server_rejected(self):
+        for local in (False, True):   # auch mit Mock-Schalter nur der eigene Rechner
+            u.ALLOW_LOCAL_HTTP = local
+            for server in ("http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
+                           "http://127.0.0.1@nessa.webuntis.com", "http://10.0.2.2:8765"):
+                with self.assertRaises(u.UntisError, msg=server) as e:
+                    u.Session(server, "gym")
+                self.assertIn("https://", str(e.exception))
+                with self.assertRaises(u.UntisError, msg=server):
+                    u._http("POST", server + "/x", {}, b"")
+
+    def test_local_http_only_in_tests(self):
+        u.ALLOW_LOCAL_HTTP = False
+        with self.assertRaises(u.UntisError):
+            u.Session("http://127.0.0.1:8765", "gym")
+        self.assertEqual("https://nessa.webuntis.com", u.Session("nessa.webuntis.com", "gym").base)
+
+
+class PrivateFiles(unittest.TestCase):
+    """SI-6: Ordner 0700, Dateien 0600, unabhängig von der umask."""
+
+    def setUp(self):
+        self.addCleanup(os.umask, os.umask(0o000))
+
+    def mode(self, p: Path) -> int:
+        return stat.S_IMODE(p.stat().st_mode)
+
+    def test_new_files(self):
+        acc = sp.Account("a1", "nessa.webuntis.com", "gym", "eltern")
+        with sandbox():
+            sp.save_config(sp.Config(accounts=[acc]))
+            sp.save_state(acc, u.AccountData())
+            sp.refresh_all(sp.Config())
+            self.assertEqual([0o700, 0o700], [self.mode(sp.CONFIG_DIR), self.mode(sp.CACHE_DIR)])
+            self.assertEqual([0o600, 0o600], [self.mode(sp.CONFIG_FILE), self.mode(sp.state_file(acc))])
+            sp.write_private(sp.LOCK_FILE, "1")
+            self.assertEqual(0o600, self.mode(sp.LOCK_FILE))
+
+    def test_existing_files_are_tightened(self):
+        with sandbox():
+            for p in (sp.CONFIG_FILE, sp.CACHE_DIR / "state-a1.json"):
+                p.parent.mkdir(parents=True)
+                p.write_text("{}")
+                self.assertEqual(0o666, self.mode(p))
+            with contextlib.redirect_stdout(io.StringIO()):
+                sp.main(["list-widgets"])
+            self.assertEqual([0o700, 0o600], [self.mode(sp.CONFIG_DIR), self.mode(sp.CONFIG_FILE)])
+            self.assertEqual([0o700, 0o600], [self.mode(sp.CACHE_DIR), self.mode(sp.CACHE_DIR / "state-a1.json")])
+
+
+FAKE_CURL = """#!/bin/sh
+out=""
+while [ $# -gt 0 ]; do
+  case "$1" in -o) out=$2; shift 2;; --proto) shift 2;; -*) shift;; *) url=$1; shift;; esac
+done
+case "$url" in *api.github.com*) f=$FAKE_SITE/release.json;; *) f=$FAKE_SITE/${url##*/};; esac
+[ -f "$f" ] || exit 22
+if [ -n "$out" ]; then cat "$f" > "$out"; else cat "$f"; fi
+"""
+
+
+class Installer(unittest.TestCase):
+    """SI-9: get.sh installiert nur mit bestandener Prüfsumme."""
+
+    def run_get(self, sums="richtig", sha256sum=True):
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            bin_dir, site = d / "bin", d / "site"
+            bin_dir.mkdir()
+            site.mkdir()
+            tools = ["sh", "cat", "grep", "head", "sed", "mktemp", "rm", "tar", "gzip", "id"]
+            for t in tools + (["sha256sum"] if sha256sum else []):
+                (bin_dir / t).symlink_to(shutil.which(t))
+            (bin_dir / "python3").symlink_to(sys.executable)
+            for name, body in (("curl", FAKE_CURL), ("conky", "#!/bin/sh\n"), ("secret-tool", "#!/bin/sh\n")):
+                (bin_dir / name).write_text(body)
+                (bin_dir / name).chmod(0o755)
+            pkg = "stundenplan-widget-linux-9.9.9"
+            (d / pkg / "linux").mkdir(parents=True)
+            (d / pkg / "linux" / "install.sh").write_text(f"echo installiert > '{d}/installiert'\n")
+            subprocess.run(["tar", "-C", d, "-czf", site / f"{pkg}.tar.gz", pkg], check=True)
+            (site / "release.json").write_text(
+                f'{{"browser_download_url": "https://example.invalid/dl/{pkg}.tar.gz"}}\n')
+            if sums:
+                digest = hashlib.sha256((site / f"{pkg}.tar.gz").read_bytes()).hexdigest()
+                (site / "SHA256SUMS.txt").write_text(f"{digest if sums == 'richtig' else '0' * 64}  {pkg}.tar.gz\n")
+            r = subprocess.run([shutil.which("sh"), HERE / "get.sh"], capture_output=True, text=True,
+                               env={"PATH": str(bin_dir), "FAKE_SITE": str(site), "HOME": str(d)},
+                               start_new_session=True, stdin=subprocess.DEVNULL)
+            return r.returncode, r.stdout + r.stderr, (d / "installiert").exists()
+
+    def test_with_matching_checksum(self):
+        code, out, installed = self.run_get()
+        self.assertEqual((0, True), (code, installed), out)
+
+    def test_aborts_without_checksum(self):
+        for kwargs, message in ((dict(sums=None), "ließ sich nicht laden"), (dict(sums="falsch"), "stimmt nicht"),
+                                (dict(sha256sum=False), "sha256sum fehlt")):
+            code, out, installed = self.run_get(**kwargs)
+            self.assertEqual((1, False), (code, installed), out)
+            self.assertIn(message, out)
 
 
 @unittest.skipUnless(MOCK, "Mock-Server nicht angegeben")

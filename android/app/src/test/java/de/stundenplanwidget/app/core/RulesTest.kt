@@ -5,6 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -189,6 +190,33 @@ class RulesTest {
         )
         assertEquals(acc, CacheJson.fromJson(JSONObject(CacheJson.toJson(acc).toString())))
         assertTrue(acc.credentialsRejected)
+    }
+
+    /** SI-5: http:// wird abgelehnt. */
+    @Test fun httpIsRejected() {
+        val before = Untis.allowLocalHttp
+        try {
+            for (local in listOf(false, true)) {   // auch mit Mock-Schalter nur der eigene Rechner
+                Untis.allowLocalHttp = local
+                for (server in listOf("http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
+                        "http://127.0.0.1@nessa.webuntis.com", "http://192.168.0.2:8765")) {
+                    try { Session(server, "gym"); fail(server) } catch (e: UntisException) { assertTrue(server, "https://" in e.message!!) }
+                    try { Untis.http("POST", "$server/x", emptyMap()); fail(server) } catch (e: UntisException) { assertEquals(0, e.code) }
+                    assertEquals("", Untis.webUrl(server, "gym"))
+                }
+            }
+            Untis.allowLocalHttp = false
+            try { Session("http://10.0.2.2:8765", "gym"); fail() } catch (_: UntisException) { }
+            assertEquals("https://nessa.webuntis.com", Session("nessa.webuntis.com", "gym").base)
+        } finally {
+            Untis.allowLocalHttp = before
+        }
+    }
+
+    /** SI-2: ohne Passwort wird nicht angemeldet. */
+    @Test fun noLoginWithoutPassword() {
+        try { Session("nessa.webuntis.com", "gym").login("max", ""); fail() }
+        catch (e: UntisException) { assertTrue("Kein Passwort" in e.message!!) }
     }
 
     @Test fun urlParsing() {

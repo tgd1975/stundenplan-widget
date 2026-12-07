@@ -44,6 +44,7 @@ class T
     static int Main()
     {
         try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
+        UntisClient.AllowLocalHttp = true;   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         Section("Tageslogik (Mock)", DayLogic);
         Section("Parser", Parsing);
         Section("Übersicht", OverviewOrder);
@@ -53,6 +54,7 @@ class T
         Section("Mock: Fehlerfälle", Errors);
         Section("Konfiguration und Zwischenspeicher", ConfigAndCache);
         Section("Jahreszeiten & Feste", Festivals);
+        Section("Sicherheit", Security);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
@@ -250,8 +252,7 @@ class T
         try { var x = new UntisClient(Mock, "gym-musterstadt"); x.Login("max", "falsch"); Check("bad pw", false, ""); } catch (UntisException e) { Check("bad pw", e.Code == -8504, e.Message); }
         try { var x = new UntisClient(Mock, "falsch"); x.Login("max", "geheim"); Check("bad school", false, ""); } catch (UntisException e) { Check("bad school", e.Code == -8500, e.Message); }
         try { var x = new UntisClient("http://127.0.0.1:1", "x"); x.Login("max", "geheim"); Check("no conn", false, ""); } catch (UntisException e) { Check("no conn", e.Code == 0, e.Message); }
-        Environment.SetEnvironmentVariable("STUNDENPLAN_WIDGET_SEARCH_URL", Mock + "/schoolquery2");
-        var s = UntisClient.SearchSchools("Muster"); Check("Schulsuche", s.Count == 1 && s[0].LoginName == "gym-musterstadt", s.Count > 0 ? s[0].ToString() : "");
+        var s = UntisClient.SearchSchools("Muster", Mock + "/schoolquery2"); Check("Schulsuche", s.Count == 1 && s[0].LoginName == "gym-musterstadt", s.Count > 0 ? s[0].ToString() : "");
         try { UntisClient.SearchSchools("ab"); Check("Suche zu kurz", false, ""); } catch (UntisException e) { Check("Suche zu kurz", true, e.Message); }
     }
 
@@ -275,6 +276,9 @@ class T
             Check("v1: Widget an alter Position", w.Kind == "timetable" && w.X == 100 && w.Y == 200 && w.Width == 340 && w.TopMost && w.ChildKey == "", w.X + "," + w.Y + " " + w.Width);
             Check("v1: Anzeige", c.ShortNames && !c.ShowTeacher && c.RefreshMinutes == 20 && c.Theme == "light" && c.OpacityPercent == 80, "");
             Check("v1: Sicherung und alter Cache", File.Exists(Path.Combine(dir, "config-v1.txt")) && !File.Exists(Path.Combine(dir, "cache.json")), "");
+            Check("v1: Sicherung ohne Passwort", !File.ReadAllText(Path.Combine(dir, "config-v1.txt")).Contains("password"), "");
+            string saved = File.ReadAllText(Path.Combine(dir, "config.txt"));
+            Check("Passwort nur mit DPAPI gespeichert", saved.Contains(".password=dpapi:") && !saved.Contains("b64:") && !saved.Contains("geheim"), "");
             Check("v1: als Version 2 gespeichert", File.ReadAllText(Path.Combine(dir, "config.txt")).Contains("version=2"), "");
 
             var c2 = Config.Load();
@@ -324,6 +328,64 @@ class T
         }
         finally
         {
+            Config.DirOverride = null;
+            try { Directory.Delete(dir, true); } catch { }
+        }
+    }
+
+    // ------------------------------------------------------------ Sicherheit (docs/entwicklung/sicherheit.md)
+    static void Rejected(string name, Action body, string expected)
+    {
+        try { body(); Check(name, false, "nicht abgelehnt"); }
+        catch (UntisException e) { Check(name, e.Code == 0 && e.Message.Contains(expected), e.Message); }
+    }
+
+    static void Security()
+    {
+        foreach (bool local in new bool[] { false, true })   // auch mit Mock-Schalter nur der eigene Rechner
+        {
+            UntisClient.AllowLocalHttp = local;
+            foreach (string server in new string[] { "http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
+                                                     "http://127.0.0.1@nessa.webuntis.com", "http://10.0.2.2:8765" })
+                Rejected("http abgelehnt (SI-5) " + server, delegate { new UntisClient(server, "gym"); }, "https://");
+        }
+        UntisClient.AllowLocalHttp = false;
+        Rejected("Mock-Adresse ohne Testschalter", delegate { new UntisClient(Mock, "gym"); }, "https://");
+        Check("https bleibt", new UntisClient("nessa.webuntis.com", "gym").BaseUrl == "https://nessa.webuntis.com", "");
+        var old = SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | (SecurityProtocolType)768;
+        Check("mindestens TLS 1.2", (ServicePointManager.SecurityProtocol & old) == 0
+              && (ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12) != 0, ServicePointManager.SecurityProtocol.ToString());
+        UntisClient.AllowLocalHttp = true;
+        Rejected("keine Anmeldung ohne Passwort (SI-2)", delegate { new UntisClient(Mock, "gym-musterstadt").Login("max", ""); }, "Kein Passwort");
+
+        string dir = Path.Combine(Path.GetTempPath(), "spw-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        Config.DirOverride = dir;
+        try
+        {
+            string cfg = Path.Combine(dir, "config.txt"), backup = Path.Combine(dir, "config-v1.txt");
+            string b64 = "b64:" + Convert.ToBase64String(Encoding.UTF8.GetBytes("geheim"));
+            string v2 = "version=2\r\naccount.a1.server=nessa.webuntis.com\r\naccount.a1.school=gym\r\naccount.a1.user=max\r\naccount.a1.password=" + b64 + "\r\n";
+            File.WriteAllText(cfg, v2);
+            File.WriteAllText(backup, "server=x\r\npassword=" + b64 + "\r\nclass=\r\n");
+            var c = Config.Load();
+            Check("Altdaten: Base64 wird DPAPI (SI-11)", c.Accounts[0].Password == "geheim" && File.ReadAllText(cfg).Contains(".password=dpapi:")
+                  && !File.ReadAllText(cfg).Contains("b64:"), "");
+            Check("Altdaten: Sicherung ohne Passwort", File.ReadAllText(backup).Contains("server=x") && !File.ReadAllText(backup).Contains("password"), "");
+
+            Config.DpapiUnavailable = true;
+            Check("ohne DPAPI: Meldung", Config.StorageProblem("geheim").Contains("nichts gespeichert"), Config.StorageProblem("geheim"));
+            string before = File.ReadAllText(cfg);
+            c.Accounts[0].Password = "neu";
+            try { c.Save(); Check("ohne DPAPI: nichts gespeichert (SI-2)", false, "gespeichert"); }
+            catch (System.Security.Cryptography.CryptographicException) { Check("ohne DPAPI: nichts gespeichert (SI-2)", File.ReadAllText(cfg) == before, ""); }
+            File.WriteAllText(cfg, v2);
+            var d = Config.Load();
+            Check("ohne DPAPI: Altdaten verworfen", d.Accounts[0].Password == "" && !File.ReadAllText(cfg).Contains("b64:"), "");
+        }
+        finally
+        {
+            Config.DpapiUnavailable = false;
             Config.DirOverride = null;
             try { Directory.Delete(dir, true); } catch { }
         }

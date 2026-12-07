@@ -23,7 +23,8 @@ In einem Schritt (Pakete, Download mit Prüfsumme, `install.sh`, Einrichtung):
 curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
 ```
 
-(ohne curl: `wget -qO- … | sh`; erneut aufgerufen aktualisiert er nur.) Von Hand:
+(ohne curl: `wget -qO- … | sh`; erneut aufgerufen aktualisiert er nur. Lässt sich die Prüfsumme
+nicht laden oder prüfen, bricht er ab, ohne zu installieren.) Von Hand:
 
 ```bash
 sudo apt install conky-all libsecret-tools
@@ -115,6 +116,9 @@ Datei bitte durchsehen und an ein Issue anhängen.
 
 ## Daten & Sicherheit
 
+- Nur `https://`: Eine Server-Adresse mit `http://` wird abgelehnt.
+- `~/.config/stundenplan-widget` und `~/.cache/stundenplan-widget` kann nur dein Benutzer lesen
+  (Ordner `0700`, Dateien `0600`); vorhandene Dateien werden beim Start nachgezogen.
 - Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter; Version 1 wird automatisch übernommen)
 - Passwort: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret,
   Befehl `secret-tool`). Fehlt er oder ist er gesperrt, speichert `setup` nichts, und das Widget

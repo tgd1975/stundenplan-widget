@@ -511,9 +511,18 @@ namespace StundenplanWidget
             return string.Join("\n", lines.ToArray());
         }
 
+        /// "" oder warum dieser Zugang nicht benutzt werden darf (SI-2, SI-5).
+        static string Refusal(Account a)
+        {
+            string server = UntisClient.NormalizeServer(a.Server);
+            if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return UntisClient.HttpsOnly;
+            return Config.StorageProblem(a.Password);
+        }
+
         void Test()
         {
             Account a = Collect();
+            if (Refusal(a).Length > 0) { Status(Refusal(a), true); return; }
             bTest.Enabled = false;
             Status("Verbinde …", false);
             ThreadPool.QueueUserWorkItem(delegate
@@ -547,6 +556,7 @@ namespace StundenplanWidget
                 Status("Bitte Server, Schulname und Benutzername ausfüllen.", true);
                 return;
             }
+            if (Refusal(a).Length > 0) { Status(Refusal(a), true); return; }
             if (!Same(a, tested)) TestedData = null;
             Result = a;
             DialogResult = DialogResult.OK;

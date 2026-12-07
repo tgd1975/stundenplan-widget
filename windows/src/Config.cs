@@ -129,6 +129,7 @@ namespace StundenplanWidget
         // ------------------------------------------------------------ Laden
         public static Config Load()
         {
+            CleanBackup();
             if (!File.Exists(FilePath)) return new Config();
             var lines = new List<KeyValuePair<string, string>>();
             foreach (string line in File.ReadAllLines(FilePath, Encoding.UTF8))
@@ -144,9 +145,9 @@ namespace StundenplanWidget
                 var m = FromVersion1(map);
                 if (lines.Count > 0)
                 {
-                    try { File.Copy(FilePath, Path.Combine(Dir, "config-v1.txt"), true); } catch { }
+                    try { WriteBackup(File.ReadAllLines(FilePath, Encoding.UTF8)); } catch { }
                     try { File.Delete(Path.Combine(Dir, "cache.json")); } catch { }   // alter Zwischenspeicher (nur Stundenplan)
-                    m.Save();
+                    m.SaveEncrypted();
                 }
                 return m;
             }
@@ -192,7 +193,53 @@ namespace StundenplanWidget
                 else if (k.StartsWith("alias.") && k.Length > 6 && v.Trim().Length > 0) c.Aliases[k.Substring(6)] = v.Trim();
                 else if (k.StartsWith("birthday.") && k.Length > 9 && v.Trim().Length > 0) c.Birthdays[k.Substring(9)] = v.Trim();
             }
+            // SI-11: ein nur Base64-kodiertes Passwort älterer Versionen sofort verschlüsseln.
+            foreach (var kv in lines)
+                if (kv.Key.EndsWith(".password") && kv.Value.StartsWith("b64:")) { c.SaveEncrypted(); break; }
             return c;
+        }
+
+        /// Übernahme von Altdaten: Lässt sich nicht verschlüsseln, wird das Passwort verworfen
+        /// (neu eingeben), statt unverschlüsselt liegen zu bleiben.
+        void SaveEncrypted()
+        {
+            try { Save(); }
+            catch (CryptographicException)
+            {
+                foreach (var a in Accounts) a.Password = "";
+                Save();
+            }
+        }
+
+        static string BackupPath { get { return Path.Combine(Dir, "config-v1.txt"); } }
+
+        /// Sicherung der Einstellungen von Version 1 – ohne die Passwortzeile.
+        static void WriteBackup(string[] lines)
+        {
+            var keep = new List<string>();
+            foreach (string line in lines)
+                if (!line.TrimStart().StartsWith("password=")) keep.Add(line);
+            if (File.Exists(BackupPath)) Wipe(BackupPath);
+            File.WriteAllLines(BackupPath, keep.ToArray(), new UTF8Encoding(false));
+        }
+
+        /// Sicherungen früherer Versionen enthielten das Passwort.
+        static void CleanBackup()
+        {
+            try
+            {
+                if (!File.Exists(BackupPath)) return;
+                string[] lines = File.ReadAllLines(BackupPath, Encoding.UTF8);
+                foreach (string line in lines)
+                    if (line.TrimStart().StartsWith("password=")) { WriteBackup(lines); return; }
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        static void Wipe(string path)
+        {
+            File.WriteAllBytes(path, new byte[new FileInfo(path).Length]);
         }
 
         void ReadGlobals(Dictionary<string, string> map)
@@ -271,24 +318,34 @@ namespace StundenplanWidget
             }
             string tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
-            if (File.Exists(FilePath)) File.Delete(FilePath);
+            if (File.Exists(FilePath))
+            {
+                if (File.ReadAllText(FilePath).Contains("password=b64:")) Wipe(FilePath);   // SI-11: alten Klartext überschreiben
+                File.Delete(FilePath);
+            }
             File.Move(tmp, FilePath);
         }
 
         static readonly byte[] Entropy = Encoding.UTF8.GetBytes("StundenplanWidget.v1");
 
+        public static bool DpapiUnavailable;   // nur Tests: Ausfall der Windows-Verschlüsselung
+
+        /// SI-1/SI-2: nur DPAPI, kein Rückfall – ohne sie wird nichts gespeichert.
         static string Protect(string plain)
         {
             if (string.IsNullOrEmpty(plain)) return "";
-            try
+            if (DpapiUnavailable) throw new CryptographicException("DPAPI nicht verfügbar");
+            byte[] enc = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser);
+            return "dpapi:" + Convert.ToBase64String(enc);
+        }
+
+        /// "" wenn sich das Passwort verschlüsseln lässt, sonst die Meldung für den Benutzer.
+        public static string StorageProblem(string password)
+        {
+            try { Protect(password); return ""; }
+            catch (CryptographicException ex)
             {
-                byte[] enc = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser);
-                return "dpapi:" + Convert.ToBase64String(enc);
-            }
-            catch
-            {
-                // DPAPI nicht verfügbar (nur außerhalb von Windows denkbar)
-                return "b64:" + Convert.ToBase64String(Encoding.UTF8.GetBytes(plain));
+                return "Windows kann das Passwort nicht verschlüsseln (DPAPI): " + ex.Message + " – nichts gespeichert.";
             }
         }
 
