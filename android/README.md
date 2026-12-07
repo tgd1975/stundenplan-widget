@@ -43,8 +43,8 @@ In der App unter *Design* wählbar (Standard: aus). Dann bekommt das Widget je n
 einen getönten Hintergrund, ein Schmuckbild rechts oben und eine Akzentfarbe für Reiter und
 Trennlinie; an Festen und Geburtstagen zusätzlich einen Gruß unter dem Kopf.
 
-- Jahreszeiten (meteorologisch) immer; Feste einzeln wählbar: Weihnachten (Advent bis 6. Januar),
-  Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend), Ramadan, Zuckerfest.
+- Jahreszeiten (meteorologisch) immer; dazu höchstens ein Fest: Weihnachten (Advent bis 6. Januar),
+  Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
 - Geburtstage: Gruß für das gerade angezeigte Kind („Alles Gute zum 11. Geburtstag, Mia!“ – mit

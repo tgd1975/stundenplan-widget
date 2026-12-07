@@ -15,6 +15,7 @@ import sys
 import tempfile
 import unittest
 import urllib.request
+from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -200,10 +201,10 @@ class Parsing(unittest.TestCase):
 
 
 class Festivals(unittest.TestCase):
-    ALL = feste.ThemeSettings("saisonal", feste.FESTIVALS)
+    XMAS, HANUKKAH, RAMADAN = (feste.ThemeSettings("saisonal", f) for f in ("weihnachten", "chanukka", "ramadan"))
 
-    def at(self, s, settings=None, bdays=()):
-        return feste.theme_for(dt.datetime.strptime(s, "%Y-%m-%d %H:%M"), settings or self.ALL, list(bdays))
+    def at(self, s, settings, bdays=()):
+        return feste.theme_for(dt.datetime.strptime(s, "%Y-%m-%d %H:%M"), settings, list(bdays))
 
     def test_hanukkah_dates(self):   # erster Tag (25. Kislew); bekannte Termine
         want = {2023: "2023-12-08", 2024: "2024-12-26", 2025: "2025-12-15", 2026: "2026-12-05",
@@ -224,19 +225,45 @@ class Festivals(unittest.TestCase):
         self.assertEqual(dt.date(2026, 11, 29), feste.advent_sunday(2026, 1))
         self.assertEqual(dt.date(2026, 12, 20), feste.advent_sunday(2026, 4))
 
-    def test_priorities(self):
+    def test_one_festival(self):
         self.assertEqual("standard", self.at("2026-12-24 10:00", feste.ThemeSettings()).key)
-        self.assertEqual(("chanukka", 2), (self.at("2026-12-06 10:00").key, self.at("2026-12-06 10:00").candles))
-        self.assertEqual("weihnachten", self.at("2026-12-04 15:00").key)          # Chanukka erst ab dem Abend
-        self.assertEqual(1, self.at("2026-12-04 17:00").candles)
-        self.assertEqual("weihnachten", self.at("2027-12-25 10:00").key)         # Weihnachtstage vor Chanukka
-        self.assertEqual("chanukka", self.at("2027-12-29 10:00").key)
-        self.assertEqual("zuckerfest", self.at("2027-03-10 10:00").key)
-        self.assertEqual("ramadan", self.at("2027-02-20 10:00").key)
-        self.assertEqual("winter", self.at("2027-02-20 10:00", feste.ThemeSettings("saisonal", ("weihnachten",))).key)
-        self.assertEqual(("herbst", "sommer"), (self.at("2027-10-01 10:00").key, self.at("2027-07-01 10:00").key))
-        b = self.at("2026-12-06 10:00", bdays=[("Mia Muster", "06.12.2015")])
+        self.assertEqual("winter", self.at("2026-12-24 10:00", feste.ThemeSettings("saisonal")).key)   # kein Fest gewählt
+        h = self.at("2026-12-06 10:00", self.HANUKKAH)
+        self.assertEqual(("chanukka", 2), (h.key, h.candles))
+        self.assertEqual("winter", self.at("2026-12-04 15:00", self.HANUKKAH).key)   # Chanukka erst ab dem Abend
+        self.assertEqual(1, self.at("2026-12-04 17:00", self.HANUKKAH).candles)
+        self.assertEqual("winter", self.at("2026-12-24 10:00", self.HANUKKAH).key)   # kein Weihnachten bei Chanukka
+        self.assertEqual(("chanukka", 2), (self.at("2027-12-26 10:00", self.HANUKKAH).key, self.at("2027-12-26 10:00", self.HANUKKAH).candles))
+        self.assertEqual("weihnachten", self.at("2027-12-26 10:00", self.XMAS).key)
+        self.assertEqual("2. Advent", self.at("2026-12-06 10:00", self.XMAS).greeting)   # kein Chanukka bei Weihnachten
+        self.assertEqual("Schöne Feiertage", self.at("2027-12-29 10:00", self.XMAS).greeting)
+        self.assertEqual("1. Advent", self.at("2026-11-29 10:00", self.XMAS).greeting)   # 1. Advent im November
+        self.assertEqual("1. Advent", self.at("2026-11-30 10:00", self.XMAS).greeting)
+        self.assertEqual("herbst", self.at("2026-11-28 10:00", self.XMAS).key)
+        self.assertEqual("Frohes neues Jahr!", self.at("2031-01-01 10:00", self.XMAS).greeting)
+        self.assertEqual("zuckerfest", self.at("2027-03-10 10:00", self.RAMADAN).key)
+        self.assertEqual("ramadan", self.at("2027-02-20 10:00", self.RAMADAN).key)
+        self.assertEqual("ramadan", self.at("2031-01-01 10:00", self.RAMADAN).key)
+        self.assertEqual("winter", self.at("2027-02-20 10:00", self.XMAS).key)
+        self.assertEqual("winter", self.at("2030-12-24 10:00", self.RAMADAN).key)
+        self.assertEqual(("herbst", "sommer"), (self.at("2027-10-01 10:00", self.XMAS).key, self.at("2027-07-01 10:00", self.XMAS).key))
+        b = self.at("2026-12-06 10:00", self.HANUKKAH, bdays=[("Mia Muster", "06.12.2015")])
         self.assertEqual(("geburtstag", "Alles Gute zum 11. Geburtstag, Mia!"), (b.key, b.greeting))
+
+    def test_festival_from_old_list(self):
+        self.assertEqual("chanukka", feste.festival_from_list(["chanukka", "weihnachten"]))
+        self.assertEqual("ramadan", feste.festival_from_list(["zuckerfest"]))
+        self.assertEqual("", feste.festival_from_list([]))
+        self.assertEqual("", feste.festival_from_list(["ostern"]))
+
+    def test_config_migration(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp, "config.json")
+            f.write_text(json.dumps({"accounts": [], "theme": "saisonal", "festivals": ["zuckerfest", "ramadan"]}), "utf-8")
+            with mock.patch.object(sp, "CONFIG_FILE", f):
+                cfg = sp.load_config()
+            self.assertEqual("ramadan", cfg.festival)
+            self.assertFalse(hasattr(cfg, "festivals"))
 
     def test_birthday_formats(self):
         self.assertEqual((6, 12, 0), feste.parse_birthday("6.12"))
