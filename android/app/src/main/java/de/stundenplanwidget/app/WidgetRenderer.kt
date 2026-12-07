@@ -202,7 +202,7 @@ object WidgetRenderer {
     private fun applyTheme(ctx: Context, rv: RemoteViews, theme: ThemeState, dark: Boolean) {
         // Farbvorlage: auch Titel und Pfeile der Kindwahl im Akzent. Immer setzen, damit nach einem Wechsel nichts bleibt.
         for ((view, base) in listOf(R.id.title to R.color.ink, R.id.kid_prev to R.color.accent, R.id.kid_next to R.color.accent)) {
-            if (!theme.isColorTheme) Stil.text(ctx, rv, view, base, false)
+            if (!theme.isVivid) Stil.text(ctx, rv, view, base, false)
             else if (Build.VERSION.SDK_INT >= 31)
                 rv.setColorInt(view, "setTextColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
             else rv.setTextColor(view, theme.palette(dark).accentArgb)
@@ -356,7 +356,7 @@ object Themes {
         else -> R.drawable.widget_bg
     }
 
-    /** Hintergrund der laufenden Stunde: die Farbvorlage hat ihren eigenen, sonst `now`. */
+    /** Hintergrund der laufenden Stunde: Farbvorlagen und Jahreszeiten haben ihren eigenen, sonst `now`. */
     fun current(key: String): Int = when (key) {
         "weltraum" -> R.drawable.row_current_weltraum
         "ozean" -> R.drawable.row_current_ozean
@@ -364,6 +364,10 @@ object Themes {
         "einhorn" -> R.drawable.row_current_einhorn
         "lava" -> R.drawable.row_current_lava
         "goth" -> R.drawable.row_current_goth
+        "winter" -> R.drawable.row_current_winter
+        "fruehling" -> R.drawable.row_current_fruehling
+        "sommer" -> R.drawable.row_current_sommer
+        "herbst" -> R.drawable.row_current_herbst
         else -> R.drawable.row_current
     }
 

@@ -68,7 +68,7 @@ struct Tokens {
             let palette = theme.palette(dark: dark)
             t.bg = Color(rgb: palette.bgRGB)
             t.accent = Color(rgb: palette.accentRGB)
-            if theme.isColorTheme { t.now = t.accent.opacity(dark ? 0.13 : 0.10) }   // laufende Stunde in der Farbe der Vorlage
+            if theme.isVivid { t.now = t.accent.opacity(dark ? 0.13 : 0.10) }   // laufende Stunde in der Farbe des Designs
         }
         return t
     }
@@ -174,7 +174,7 @@ struct WidgetView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 6) {
             Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1).layoutPriority(1)
-                .foregroundStyle(screen.theme.isColorTheme ? accent : tokens.ink)
+                .foregroundStyle(screen.theme.isVivid ? accent : tokens.ink)
             Spacer(minLength: 4)
             Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1)
             if let image = Decor.image(screen.theme.ornament) {

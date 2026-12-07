@@ -103,7 +103,7 @@ struct ScreenView: View {
                     // Lange Titel („Klassenbucheinträge“) werden kleiner, statt das Datum abzuschneiden
                     Text(screen.title).font(compact ? .subheadline.weight(.semibold) : .headline).lineLimit(1)
                         .minimumScaleFactor(0.75)
-                        .foregroundStyle(screen.theme.isColorTheme ? accent : Color.primary)
+                        .foregroundStyle(screen.theme.isVivid ? accent : Color.primary)
                         .layoutPriority(2)
                     Text(screen.date).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                 }

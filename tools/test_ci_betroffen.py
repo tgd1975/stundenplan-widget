@@ -66,7 +66,8 @@ class TabelleTest(unittest.TestCase):
             "README.md", "TODO.md", "CLAUDE.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/fehler.yml",
             ".gitignore", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
-            "konzepte/weihnachten.md", "konzepte/bilder/neu.png")})
+            "konzepte/weihnachten.md", "konzepte/bilder/neu.png",
+            ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py")})
 
     def test_unbekannte_datei_betrifft_alle(self):
         self.pruefen({d: ALLE for d in ("neu/datei.txt", "tools/neu.py", "assets/logo.png", "setup.cfg",

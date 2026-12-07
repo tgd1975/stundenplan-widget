@@ -120,11 +120,10 @@ Die Zeit änderst du mit `--rotate`.
 | Desktop | Was du tust |
 |---|---|
 | alle mit X11 | nichts |
+| GNOME mit Wayland, zum Beispiel Ubuntu | nichts |
 | KDE Plasma, Sway, Hyprland mit Wayland | in der Datei des Widgets `out_to_wayland = true, out_to_x = false,` setzen |
-| GNOME mit Wayland | bei der Anmeldung **GNOME unter Xorg** wählen |
 
-Die Dateien der Widgets liegen in `~/.local/share/stundenplan-widget/widgets/`. Unter GNOME mit
-Wayland bleibt Conky nicht zuverlässig auf dem Desktop.
+Die Dateien der Widgets liegen in `~/.local/share/stundenplan-widget/widgets/`.
 
 ## So entfernst du die Widgets
 
