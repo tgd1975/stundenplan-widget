@@ -1000,13 +1000,15 @@ DIAGNOSE_FAELLE = [
     ("kennung_id_und_endungen", "Kennung", [{"id": 1234, "personId": 900, "klasseId": 71, "studentid": 1235,
                                               "elementId": 5, "userId": 36, "someID": 71, "Id": 900, "ID": 1234,
                                               "paid": 5, "lessonid": 7}]),
-    ("kennung_kein_id_schluessel", "Kennung", [{"identity": 1234, "idx": 1234, "ids": 1234, "Idee": 1234,
+    ("kennung_kein_id_schluessel", "Kennung", [{"identity": 1234, "idx": 1234, "Idee": 1234,
                                                  "valuei": 1234, "ID_": 1234, "i": 1234, "klasse": 71, "personType": 5}]),
     ("kennung_als_text_wird_text", "Kennung", [{"id": "4711", "personId": "abc", "klasseId": None, "studentid": True,
                                                  "userId": False, "tenantId": ""}]),
-    ("kennung_null_und_negativ", "Kennung", [{"personId": 0, "klasseId": -1, "id": 0, "studentid": -1, "x": 0}]),
+    ("kennung_null_und_negativ_bleiben", "Kennung", [{"personId": 0, "klasseId": -1, "id": 0, "studentid": -1, "x": 0,
+                                                       "studentIds": [0, 7, -1, 8], "elementId": -0.5, "userId": 0.0}]),
     ("kennung_zahlenliste", "Kennung", [{"studentId": [1234, 1235, 1234, 4711, 4712], "klasseId": [71, 52]}]),
-    ("kennung_plural_ist_kein_id_schluessel", "Kennung", [{"studentIds": [1234, 1235], "ids": [1234], "klasseIds": 71}]),
+    ("kennung_plural_endungen", "Kennung", [{"studentIds": [1234, 1235], "ids": [1234], "klasseIds": 71, "someIDs": [900],
+                                             "Ids": 71, "IDs": 1235, "idsx": 5, "hids": 4711}]),
     ("kennung_liste_verschachtelt", "Kennung", [{"classId": [[10, 20], [30], [40]], "personId": [5, "a", None, 10]}]),
     ("kennung_objekte_in_liste", "Kennung", [{"students": [{"id": 1234, "n": "Max"}, {"id": 1235, "n": "Mia"},
                                                            {"id": 1234}, {"id": 9999}], "lessonId": [{"id": 1234}]}]),
@@ -1084,6 +1086,8 @@ class Diagnose(unittest.TestCase):
         ids: dict = {}
         self.assertEqual({"personId": 1, "studentId": [2, 3, 1], "x": 7, "4": {}},
                          a({"personId": 1234, "studentId": [7, 8, 1234], "x": 7, "5": {}}, ids=ids))
+        self.assertEqual({"studentIds": [1, 2], "klasseId": 0, "personId": -1, "n": 7},
+                         a({"studentIds": [30, 40], "klasseId": 0, "personId": -1, "n": 7}, ids={}))
         self.assertEqual({"klasseId": 1, "z": {"1": 5}}, a({"klasseId": 1234, "z": {"1234": 5}}, ids={}))
         self.assertEqual({"birthDate": "<Datum>", "Birth": "<Datum>", "x": None},
                          a({"birthDate": 20100517, "Birth": "2010-05-17", "x": None}))
@@ -1269,7 +1273,7 @@ class AgainstMock(unittest.TestCase):
                 self.assertTrue(v == "" or any(p.fullmatch(v) for p in erlaubt), (k, v))
                 if k in u.KEEP_STRING_KEYS:
                     self.assertTrue(v == "" or u.ENUM_RE.fullmatch(v) or u.DATE_RE.fullmatch(v) or v.startswith("<"), (k, v))
-            elif isinstance(v, int) and not isinstance(v, bool) and u.is_id_key(k):
+            elif isinstance(v, int) and not isinstance(v, bool) and v > 0 and u.is_id_key(k):   # 0 und -1 bleiben
                 zahlen_unter_id.append(v)
         for acc in r["accounts"]:
             self.assertIsNone(acc["error"])

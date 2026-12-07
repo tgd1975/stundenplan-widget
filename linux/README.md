@@ -167,8 +167,9 @@ Das speichert `~/stundenplan-diagnose.json` mit dem **Aufbau** der Serverantwort
 
 - Namen und Texte durch `<Text, N Zeichen>`; Texte unter Aufzählungs-Schlüsseln (`status`, `type`, `role` …)
   bleiben nur, wenn sie ein einzelnes Wort aus `A–Z a–z 0–9 _ . : -` mit höchstens 40 Zeichen sind;
-- Kennungen (Zahlen unter `id` oder unter Schlüsseln, die auf `Id`, `id` oder `ID` enden, auch in Listen,
-  und Ziffern-Schlüssel) durch Nummern 1, 2, 3 …; dieselbe Kennung hat im ganzen Bericht dieselbe Nummer,
+- Kennungen (Zahlen größer als 0 unter `id` oder unter Schlüsseln, die auf `Id`, `id`, `ID`, `Ids`, `ids`
+  oder `IDs` enden, auch in Listen, und Ziffern-Schlüssel) durch Nummern 1, 2, 3 …; 0 und negative Werte
+  („nicht gesetzt“) bleiben; dieselbe Kennung hat im ganzen Bericht dieselbe Nummer,
   auch über mehrere Zugänge;
 - Werte unter Schlüsseln mit `birth` durch `<Datum>`;
 - Listen auf drei Einträge (`… N Einträge insgesamt`), mehr als zwölf Ebenen Tiefe durch `…`;

@@ -869,7 +869,6 @@
     {
      "identity": 1234,
      "idx": 1234,
-     "ids": 1234,
      "Idee": 1234,
      "valuei": 1234,
      "ID_": 1234,
@@ -882,7 +881,6 @@
     {
      "identity": 1234,
      "idx": 1234,
-     "ids": 1234,
      "Idee": 1234,
      "valuei": 1234,
      "ID_": 1234,
@@ -917,7 +915,7 @@
    ]
   },
   {
-   "name": "kennung_null_und_negativ",
+   "name": "kennung_null_und_negativ_bleiben",
    "regel": "Kennung",
    "eingabe": [
     {
@@ -925,16 +923,32 @@
      "klasseId": -1,
      "id": 0,
      "studentid": -1,
-     "x": 0
+     "x": 0,
+     "studentIds": [
+      0,
+      7,
+      -1,
+      8
+     ],
+     "elementId": -0.5,
+     "userId": 0.0
     }
    ],
    "erwartet": [
     {
-     "personId": 1,
-     "klasseId": 2,
-     "id": 1,
-     "studentid": 2,
-     "x": 0
+     "personId": 0,
+     "klasseId": -1,
+     "id": 0,
+     "studentid": -1,
+     "x": 0,
+     "studentIds": [
+      0,
+      1,
+      -1,
+      "… 4 Einträge insgesamt"
+     ],
+     "elementId": -0.5,
+     "userId": 0.0
     }
    ]
   },
@@ -972,7 +986,7 @@
    ]
   },
   {
-   "name": "kennung_plural_ist_kein_id_schluessel",
+   "name": "kennung_plural_endungen",
    "regel": "Kennung",
    "eingabe": [
     {
@@ -983,19 +997,33 @@
      "ids": [
       1234
      ],
-     "klasseIds": 71
+     "klasseIds": 71,
+     "someIDs": [
+      900
+     ],
+     "Ids": 71,
+     "IDs": 1235,
+     "idsx": 5,
+     "hids": 4711
     }
    ],
    "erwartet": [
     {
      "studentIds": [
-      1234,
-      1235
+      1,
+      2
      ],
      "ids": [
-      1234
+      1
      ],
-     "klasseIds": 71
+     "klasseIds": 3,
+     "someIDs": [
+      4
+     ],
+     "Ids": 3,
+     "IDs": 2,
+     "idsx": 5,
+     "hids": 5
     }
    ]
   },

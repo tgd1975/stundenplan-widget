@@ -1033,9 +1033,10 @@ def account_from_json(d: dict) -> AccountData:
 # anonymisieren.json (erzeugt und geprüft von linux/test_stundenplan.py).
 #  1. Texte werden zu "<Text, N Zeichen>"; behalten werden nur "", "true", "false", Datums- und Zeitformen (DATE_RE)
 #     und Aufzählungswerte unter KEEP_STRING_KEYS (ENUM_RE: ohne Leerzeichen, höchstens 40 Zeichen).
-#  2. Zahlen unter "id" oder unter Schlüsseln, die auf Id, id oder ID enden (auch jede Zahl einer Liste darunter),
-#     und Objektschlüssel aus nur Ziffern werden durch Ersatznummern 1, 2, 3 … ersetzt, in der Reihenfolge des
-#     ersten Auftretens (Schlüssel vor seinem Wert), gleiche Zahl = gleiche Nummer im ganzen Bericht.
+#  2. Zahlen größer als 0 unter "id" oder unter Schlüsseln, die auf Id, id, ID, Ids, ids oder IDs enden (auch jede
+#     Zahl einer Liste darunter), und Objektschlüssel aus nur Ziffern werden durch Ersatznummern 1, 2, 3 …
+#     ersetzt, in der Reihenfolge des ersten Auftretens (Schlüssel vor seinem Wert), gleiche Zahl = gleiche Nummer
+#     im ganzen Bericht. Zahlen bis 0 (0, -1 = "nicht gesetzt") bleiben und verbrauchen keine Nummer.
 #  3. Werte (Text, Zahl, Liste, Objekt) unter Schlüsseln mit "birth" (ohne Groß/klein) werden "<Datum>";
 #     null, true und false bleiben.
 #  4. Listen: die ersten 3 Einträge, dann "… N Einträge insgesamt"; mehr als 12 Ebenen tief: "…".
@@ -1047,7 +1048,7 @@ DIGITS_RE = re.compile(r"[0-9]+")
 
 
 def is_id_key(key: str) -> bool:
-    return key == "id" or key.endswith(("Id", "id", "ID"))
+    return key == "id" or key.endswith(("Id", "id", "ID", "Ids", "ids", "IDs"))
 
 
 def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
@@ -1077,6 +1078,6 @@ def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
         if (key in KEEP_STRING_KEYS and ENUM_RE.fullmatch(v)) or DATE_RE.fullmatch(v) or v in ("", "true", "false"):
             return v
         return f"<Text, {len(v)} Zeichen>"
-    if isinstance(v, (int, float)) and not isinstance(v, bool) and is_id_key(key):
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 and is_id_key(key):
         return alias(v)
     return v
