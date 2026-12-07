@@ -28,6 +28,7 @@ jobs:
       android: ${{ steps.plan.outputs.android }}
       windows: ${{ steps.plan.outputs.windows }}
       linux: ${{ steps.plan.outputs.linux }}
+      ios: ${{ steps.plan.outputs.ios }}
       tags: ${{ steps.plan.outputs.tags }}
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +50,7 @@ jobs:
       android_version: ${{ needs.plan.outputs.android }}
       windows_version: ${{ needs.plan.outputs.windows }}
       linux_version: ${{ needs.plan.outputs.linux }}
+      ios_version: ${{ needs.plan.outputs.ios }}
     secrets: inherit
 
   release:

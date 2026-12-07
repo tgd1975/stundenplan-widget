@@ -63,7 +63,8 @@ class VersionenTest(unittest.TestCase):
         self.r.commit("fix(android): Absturz", "android/a.kt")
         p = self.plan()
         self.assertEqual(p["release"]["neu"], "2.0.0")
-        self.assertEqual({a["neu"] for a in p["artefakte"].values()}, {"2.0.0"})
+        self.assertEqual({a["neu"] for s, a in p["artefakte"].items() if s != "ios"}, {"2.0.0"})
+        self.assertIsNone(p["artefakte"]["ios"]["neu"])   # in diesem Repo gibt es ios/ nicht
 
     def test_ohne_artefakt_kein_release(self):
         self.release()
@@ -218,12 +219,29 @@ class VorabTest(VersionenTest):
         self.assertEqual((a["android"]["neu"], a["windows"]["neu"], a["linux"]["neu"]), ("2.4.0", "2.3.1", "2.3.0"))
         self.assertEqual((a["android"]["tag"], a["windows"]["tag"], a["linux"]["tag"]), (True, True, False))
 
+    def test_neues_artefakt(self):
+        # iPhone kam nach den ersten Betas dazu: solange es keine Dateien hat, keine Version, …
+        self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "windows-v2.0.0-beta.1", "linux-v2.0.0-beta.1")
+        self.r.commit("fix(android): Absturz", "android/a.kt")
+        p = self.plan()
+        self.assertIsNone(p["artefakte"]["ios"]["neu"])
+        self.assertFalse(p["artefakte"]["ios"]["tag"])
+        self.weiter(p)
+        # … mit der ersten Änderung die erste Beta seiner Zielversion; Tests zählen nicht.
+        self.r.commit("test(ios): Kern", "ios/Core/Tests/T.swift")
+        self.assertIsNone(self.plan()["release"]["neu"])
+        self.r.commit("feat(ios): iPhone-App", "ios/App/App.swift")
+        p = self.plan()
+        self.assertEqual((p["release"]["neu"], p["artefakte"]["ios"]["neu"]), ("2.0.0-beta.3", "2.0.0-beta.1"))
+        self.assertTrue(p["artefakte"]["ios"]["tag"])
+
     def test_ohne_stabiles_release_erste_stabile_ist_startversion(self):
         self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "windows-v2.0.0-beta.1", "linux-v2.0.0-beta.1")
         versionen.VORAB = None
         p = self.plan()
         self.assertEqual(p["release"]["neu"], "2.0.0")
-        self.assertEqual({a["neu"] for a in p["artefakte"].values()}, {"2.0.0"})
+        self.assertEqual({a["neu"] for s, a in p["artefakte"].items() if s != "ios"}, {"2.0.0"})
+        self.assertIsNone(p["artefakte"]["ios"]["neu"])   # in diesem Repo gibt es ios/ nicht
 
     def test_beta_notizen(self):
         self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "windows-v2.0.0-beta.1", "linux-v2.0.0-beta.1")

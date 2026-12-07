@@ -25,6 +25,11 @@ on:
         type: string
         required: false
         default: ""
+      ios_version:
+        description: Version der iPhone-App
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -275,7 +280,11 @@ jobs:
 
   ios:
     name: iPhone (iOS 17+, Xcode)
+    needs: betroffen
+    if: needs.betroffen.outputs.ios == 'true'
     runs-on: macos-15
+    env:
+      VERSION: ${{ inputs.ios_version || format('0.0.0-dev.{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@v4
       - name: Werkzeuge
@@ -377,7 +386,7 @@ jobs:
 
   ergebnis:
     name: CI
-    needs: [betroffen, versionen, linux, windows, android, docs]
+    needs: [betroffen, versionen, linux, windows, android, ios, docs]
     if: always()
     runs-on: ubuntu-latest
     steps:
