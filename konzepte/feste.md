@@ -59,7 +59,7 @@ Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen 
 | Fest | Bilder heute | Möglich, noch nicht gezeichnet | Bleibt draußen |
 | --- | --- | --- | --- |
 | Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen, Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
-| Chanukka | Chanukkia mit ein bis acht Lichtern | Dreidel, Speisen (Sufganiot, Latkes) – der Leuchter wechselt schon jeden Abend, ein weiteres Bild würde die Zahl der Lichter verdrängen | Davidstern, Segenssprüche |
+| Chanukka | Chanukkia mit ein bis acht Lichtern | – | Davidstern, Segenssprüche; Dreidel und Speisen bewusst nicht, damit der Leuchter zählt |
 | Ramadan und Zuckerfest | Mondsichel mit Stern und Laterne; festliche Mondsichel | – | Moschee, Kaaba, arabische Schrift, Koranverse |
 
 Der Davidstern bleibt aus demselben Grund draußen wie das Kreuz: Beide sind Zeichen eines
@@ -72,7 +72,5 @@ bisher nicht vorgesehen.
 
 ## Offen
 
-- Sollen Dreidel und Speisen bei Chanukka dazukommen, und an welchen Tagen – ohne dass die Zahl der
-  Lichter verloren geht?
 - Mit dem Gruß entfällt die Angabe des Alters am Geburtstag. Das Geburtsjahr lässt sich weiter
   eintragen, wird aber nicht mehr angezeigt.

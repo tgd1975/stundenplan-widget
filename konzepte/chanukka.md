@@ -56,7 +56,7 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeig
 ## Bewusste Entscheidungen
 
 - **Ein eigenes Fest, kein „jüdisches Weihnachten“.** Chanukka ist eine eigene Wahl neben Weihnachten, mit eigenen Farben und eigenen Bildern.
-- **Chanukkia; kein Davidstern.** Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Dreidel und Speisen (Sufganiot, Latkes) wären als Bilder möglich, sind aber noch nicht umgesetzt.
+- **Nur die Chanukkia.** Der Leuchter ist das zentrale Bild des Festes und zugleich sein Kern, das Anzünden der Lichter; er zeigt jeden Abend ein Licht mehr. Dreidel und Speisen (Sufganiot, Latkes) sind Bräuche und bekommen kein eigenes Bild, damit die Zahl der Lichter sichtbar bleibt. Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Keine Tannen- oder Weihnachtsmotive.
 - **Der Leuchter zählt mit.** Die Zahl der Lichter folgt den Abenden, weil das Anzünden der Kern des Festes ist.
 - **Keine Zündzeiten, Segenssprüche oder Erinnerungen.** Dafür fehlen Ortsangaben, und das Widget soll nichts vorschreiben.
 - **Kein Text.** Kein Gruß und keine Zählung in Worten – die Zahl der Lichter zeigt der Leuchter. In den Einstellungen heißt das Fest „Chanukka“.
@@ -71,5 +71,5 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 3. **16-Uhr-Regel:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Sollten Freitag und Samstag (Schabbat) anders behandelt werden?
 4. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
 5. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger?
-6. **Symbole:** Ist der Verzicht auf den Davidstern richtig? Wären Dreidel und Speisen (Sufganiot, Latkes) als zusätzliche Bilder willkommen – und an welchen Tagen?
+6. **Symbole:** Passt es, dass nur der Leuchter gezeigt wird – ohne Dreidel, Speisen und Davidstern?
 7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
