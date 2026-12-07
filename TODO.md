@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-17
+Nächste Kennung: TD-18
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -29,6 +29,7 @@ Abweichungen von `docs/entwicklung/sicherheit.md`, gefunden am 2026-12-07.
 
 ## Erledigt
 
+- [x] TD-17 - **M-1 (Gerüst und Speicher), Mac:** `mac/` mit Speicher, Schlüsselbund, HTTPS-Prüfung und Abruf ohne Oberfläche; CI-Job „Mac“ auf `macos-15` (Branch `feat/mac-geruest`). [2026-12-07]
 - [x] TD-15 - **SI-5 (nur HTTPS), TLS-Version unter Windows:** fest TLS 1.2 statt Systemstandard (eceb237). [2026-12-07]
 - [x] TD-14 - **SI-5 (nur HTTPS), Schulsuche:** `STUNDENPLAN_WIDGET_SEARCH_URL` konnte die Suche unter Linux und Windows auf eine beliebige Adresse umleiten; entfernt (cdf6a0f, eceb237). [2026-12-07]
 - [x] TD-13 - **SI-2 (kein Rückfall), leeres Passwort:** Windows, Android und iPhone meldeten sich mit leerem Passwort an, wenn es nicht lesbar war; jetzt Fehlermeldung ohne Anmeldung (eceb237, 3089f9e). [2026-12-07]
