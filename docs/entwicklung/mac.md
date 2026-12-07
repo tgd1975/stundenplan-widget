@@ -189,8 +189,9 @@ wiederholt ihn nicht.
 
 ## Schritte
 
-Jeder Schritt ist ein Pull Request, der für sich grün ist. Ein Release mit Mac-Paket entsteht ab
-M-4 (Paket und Release).
+Jeder Schritt ist ein Pull Request, der für sich grün ist. Ausnahme: M-3 bis M-5 kommen zusammen in
+einem (je Schritt eigene Commits) – jede Runde lässt alle CI-Jobs laufen und kostet 15–30 min
+Runner-Zeit. Ein Release mit Mac-Paket entsteht ab M-4 (Paket und Release).
 
 | Schritt | Inhalt | fertig, wenn |
 |---|---|---|
