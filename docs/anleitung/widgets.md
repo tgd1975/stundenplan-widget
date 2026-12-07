@@ -32,7 +32,7 @@ Die letzten 30 Tage, neueste zuerst:
 
 ## Sammelwidget
 
-Alle vier Bereiche in einem Widget. Unter Windows, Android und auf dem iPhone schaltest du über Reiter um,
+Alle vier Bereiche in einem Widget. Unter Windows, auf dem Mac, unter Android und auf dem iPhone schaltest du über Reiter um,
 unter Linux stehen die Bereiche untereinander (je drei Einträge).
 
 ## Übersicht
@@ -54,7 +54,7 @@ Das Wichtigste auf einen Blick, bei „Alle“ für alle Kinder gemeinsam (mit V
 Jedes Widget hat seine eigene Kindwahl:
 
 - **ein bestimmtes Kind** – z. B. je ein Stundenplan-Widget für Max und für Mia nebeneinander
-- **Alle** – das Widget wechselt zwischen den Kindern: unter Windows/Android/iPhone mit ◀ ▶ im Kopf,
+- **Alle** – das Widget wechselt zwischen den Kindern: unter Windows/Mac/Android/iPhone mit ◀ ▶ im Kopf,
   unter Linux automatisch. Die Übersicht zeigt bei „Alle“ alle Kinder gemeinsam.
 
 ## Wie aktuell sind die Daten?
