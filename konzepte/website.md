@@ -4,7 +4,7 @@ Stand: Konzept, zur Durchsicht durch den Besitzer (2026-12-07). Umgesetzt ist ni
 
 Die Website (<https://tgd1975.github.io/stundenplan-widget/>) soll informieren und schnell zum
 Gesuchten führen. Dieses Konzept hält fest, was an der heutigen Website stört (Befund B-1 bis
-B-10), und schlägt Navigation, Seitenaufbau und Bilder neu vor. Offen sind drei Entscheidungen
+B-10), und schlägt Navigation, Seitenaufbau, Texte und Bilder neu vor. Offen sind drei Entscheidungen
 (E-1 bis E-3, am Ende).
 
 ## Vorgaben des Besitzers
@@ -128,6 +128,52 @@ Die einzige Seite mit Bildern von Festen und Geburtstagen. Aufbau:
 5. **Geburtstage:** Eintragen, dazu das Bild mit Ballons und Glückwunsch.
 6. **Was gewinnt:** wie heute.
 
+## Texte
+
+Länge und Ton passen: Die Seiten duzen, die Sätze haben im Schnitt 9 bis 14 Wörter, Werbung fehlt.
+Die Texte sind aber für jemanden geschrieben, der das Projekt kennt. Sieben Punkte stören:
+
+| Nr. | Was stört | Beispiel heute |
+| --- | --- | --- |
+| T-1 (Einstieg fehlt) | Die Regel „Der erste Absatz sagt, was man nach der Seite kann“ erfüllt fast keine Seite. Android, Windows und „Die Widgets“ beginnen mit einem Bild, Häufige Fragen und Datenschutz ohne Einleitung. | Android: Titel, Bild, „Installation“ |
+| T-2 (Stichwortstil) | Pfeile, Gedankenstriche und Klammern ersetzen Sätze. Anweisungen stehen im Infinitiv statt mit „du“. Ein Kind von zehn Jahren muss den Satz selbst zusammensetzen. | „Fällig heute oder morgen → orange markiert.“ · „Normalerweise leer lassen.“ |
+| T-3 (Fachwörter) | Wörter, die nur Entwickler kennen, stehen im Fließtext ohne Erklärung. | Sideloading, App Group, signieren, DPAPI, Keystore, Sitzung, Schnittstelle, Kontingent, Hintergrundarbeit, Login, kompilieren |
+| T-4 (mehrere Wörter für eine Sache) | Die Wortliste aus `website.md` wird nicht durchgehalten. | Test, Schularbeit, Prüfung · Bereich, Reiter, Startreiter, Startbereich · Sammel, Sammelwidget · Zugang, Login |
+| T-5 (Grund vor Schritt) | Erklärungen stehen vor dem ersten Schritt statt danach oder in einer Box. | iPhone: ein Absatz über die App Group vor Schritt 1. Linux: ein Satz mit 37 Wörtern vor dem Befehl. |
+| T-6 (Überschriften) | Manche Überschriften nennen ein Bauteil statt der Frage des Lesers, „Gut zu wissen“ sammelt Reste. | „Aktualisierung und Akku“, „Feld ‚Klasse‘“, „Wayland“, „Gut zu wissen“ |
+| T-7 (Antwort zuletzt) | In den Häufigen Fragen kommt erst die Technik, dann die Antwort. Dazu einzelne Verstöße gegen die eigene Liste. | „Am einfachsten“, „leider“, „erledigt alles“, „sehr aggressiv“, ❄ im Text, „bzw.“, „o. Ä.“ |
+
+**So werden die Texte:**
+
+- **Einstieg:** Jede Seite beginnt mit ein bis zwei Sätzen: was du danach kannst und was du dafür
+  brauchst. Bei iPhone gehört dazu, dass es einen Computer braucht und die App alle 7 Tage
+  verlängert wird.
+- **Ganze Sätze mit „du“.** Pfeile nur in Klickwegen (**Einstellungen** → **Design**). Keine
+  Abkürzungen außer denen, die das Widget selbst zeigt (HÜ, Std); die werden einmal erklärt.
+- **Fachwörter:** Was der Leser antippen oder suchen muss, bleibt und wird einmal erklärt
+  („die Installationsdatei (APK)“). Alles andere wird umschrieben. Technik für Eltern, die es
+  genau wissen wollen (wo das Passwort liegt, welche Dateien es gibt), kommt in eine aufklappbare
+  Box „Genauer“ am Ende des Abschnitts.
+- **Wortliste ergänzen:** Test (auch für Schularbeit und Prüfung, einmal erklärt), Bereich (was
+  das Sammelwidget zeigt), Reiter (worauf man tippt), Sammelwidget, Zugang, Anmeldung.
+- **Erst der Schritt, dann der Grund.** Was vor dem Start wichtig ist, steht im Einstieg. Der
+  Rest steht nach den Schritten.
+- **Überschriften in den Worten des Lesers:** „Wenn das Widget alte Daten zeigt“ statt
+  „Aktualisierung und Akku“, „Stundenplan gesperrt? Trag die Klasse ein“ statt „Feld ‚Klasse‘“.
+- **Häufige Fragen:** Die Antwort steht im ersten Satz, dann der Grund, dann was zu tun ist.
+- **Datenschutz:** oben vier Sätze, die ein Kind versteht (Passwort bleibt auf dem Gerät, kein
+  Server dazwischen, nichts wird gezählt, nur verschlüsselt). Darunter je Plattform „Genauer“.
+- **Linux ist die Ausnahme:** Wer Conky nutzt, kennt das Terminal. Die Seite darf Befehle und
+  Paketnamen voraussetzen, hält aber Einstieg, Reihenfolge und Wortliste ein.
+
+**Drei Beispiele:**
+
+| Seite | Heute | Neu |
+| --- | --- | --- |
+| Hausübungen | Offene Hausübungen nach Fälligkeit, darunter erledigte (✓, ausgegraut). Fällig heute oder morgen → orange markiert. | Oben stehen die offenen Hausübungen. Was zuerst fällig ist, steht zuerst. Ist etwas heute oder morgen fällig, hat es einen orangen Balken. Erledigte Hausübungen stehen grau darunter. |
+| iPhone, Einstieg | Die App gibt es nicht im App Store. Ohne kostenpflichtiges Apple-Entwicklerkonto lässt sie sich nur selbst installieren („Sideloading“). Das geht mit einer kostenlosen Apple-ID. Die App läuft dann jeweils 7 Tage und wird danach neu signiert; AltStore erledigt das automatisch. | Die App gibt es nicht im App Store. Du installierst sie von einem Computer aus mit dem Programm AltStore. Dafür brauchst du eine Apple-ID, ein Kabel und einen Windows-PC oder Mac. Apple lässt die App so immer nur 7 Tage laufen. AltStore verlängert sie von selbst, solange der Computer im selben WLAN läuft. |
+| Häufige Fragen, Untis-App | WebUntis erlaubt pro Konto nur eine Sitzung gleichzeitig. Die Widgets melden sich nur kurz zum Abrufen an und sofort wieder ab. Läuft genau in diesem Moment eine Sitzung im Browser, kann sie beendet werden – in der Praxis selten. | Selten. WebUntis lässt je Konto nur eine Anmeldung zur selben Zeit zu. Die Widgets melden sich zum Laden kurz an und gleich wieder ab. Bist du genau dann im Browser angemeldet, musst du dich dort vielleicht neu anmelden. |
+
 ## Bilder
 
 **Regel:** ein Widget je Bild, echte Widgets mit den Daten aus `tools/mock_untis.py`, doppelte
@@ -155,16 +201,19 @@ Die heutigen Sammelbilder (`windows-widgets.png`, `linux-widgets.png`, `linux-fe
 
 ## Regeln und Test
 
-`docs/entwicklung/website.md` ändert sich in drei Punkten:
+`docs/entwicklung/website.md` ändert sich in vier Punkten:
 
 - „Navigation“: Reiter nach Frage statt nach Leser; Seiten liegen in `docs/widgets/` und
   `docs/anleitung/`, jede steht in der Navigation.
 - „Eine Seite“: die Grundsätze 1 bis 6 und der feste Aufbau der Widget-Seiten.
+- „Für wen“: die Regeln aus dem Abschnitt Texte (ganze Sätze mit „du“, Fachwörter, ergänzte
+  Wortliste, Antwort zuerst, Box „Genauer“).
 - „Bilder“: ein Widget je Bild, die Namensregel, Feste nur auf einer Seite.
 
 `tools/test_website.py` prüft zusätzlich: jede Seite in `docs/widgets/` steht in der Navigation;
 jede Widget-Seite hat ein Bild hell und dunkel; Bilder mit einem Fest im Namen kommen nur auf
-`anleitung/design.md` vor; jedes Bild in `docs/assets/bilder/` wird verwendet; die alten Adressen
+`anleitung/design.md` vor; keine Abkürzungen „bzw.“, „z. B.“, „o. Ä.“ und kein „→“ außerhalb
+von Klickwegen; jedes Bild in `docs/assets/bilder/` wird verwendet; die alten Adressen
 leiten um.
 
 ## Schritte
@@ -179,6 +228,7 @@ Die Schritte kommen erst nach `TODO.md`, wenn die Umsetzung beginnt.
 | W-4 (Startseite) | Neuer Aufbau, Karten mit Bild, README. | W-2, W-3 |
 | W-5 (Feste-Seite) | Neuer Aufbau mit Bildern je Jahreszeit und Fest und der Einstellung. | W-2 |
 | W-6 (Plattformbilder) | Je Plattform ein Bild und die Einstellung „Design“; Abweichungen. | Gestaltung „Heft & Marker“ auf der jeweiligen Plattform (TD-18 Linux und folgende) |
+| W-7 (übrige Texte) | Plattformseiten, Zugänge und Kinder, Häufige Fragen, Datenschutz nach dem Abschnitt Texte überarbeiten. Die neuen Seiten aus W-3 bis W-5 entstehen gleich so. | W-1 |
 
 W-1 bringt allein schon die neue Ordnung. W-6 kann je Plattform einzeln nachkommen.
 
