@@ -44,7 +44,7 @@ den ganzen PR (Basis gegen Kopf, nicht nur den letzten Push) und gibt pro Bereic
 |---|---|
 | `linux` | `linux/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
 | `windows` | `windows/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
-| `android` (Build und Emulator) | `android/`, `tools/mock_untis.py` |
+| `android` (Build und Emulator) | `android/`, `tools/mock_untis.py`, `tools/android_bilder.sh` |
 | `ios` | `ios/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py` |
 | `docs` | `docs/`, `mkdocs.yml` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` |

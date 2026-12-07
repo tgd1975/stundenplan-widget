@@ -2,9 +2,11 @@
 Start: python3 -m unittest linux/test_stundenplan.py
 Mit laufendem Mock-Server (tools/mock_untis.py) zusätzlich: STUNDENPLAN_MOCK=http://127.0.0.1:8765
 """
+import contextlib
 import datetime as dt
 import json
 import os
+import stat
 import sys
 import tempfile
 import unittest
@@ -26,6 +28,109 @@ def lessons():
     tg = json.loads((FIX / "timegrid.json").read_text("utf-8"))["result"]
     grid = [(d["day"], x["name"], x["startTime"], x["endTime"]) for d in tg for x in d["timeUnits"]]
     return u.apply_timegrid([u.parse_lesson(x) for x in tt], grid)
+
+
+FAKE_SECRET_TOOL = """#!/usr/bin/env python3
+import json, os, sys
+f = os.environ["FAKE_KEYRING"]
+if os.environ.get("FAKE_KEYRING_DOWN"):
+    print("Cannot autolaunch D-Bus without X11 $DISPLAY", file=sys.stderr); sys.exit(1)
+a = [x for x in sys.argv[1:] if not x.startswith("--")]
+d = json.load(open(f)) if os.path.exists(f) else {}
+k = "|".join(a[1:])
+if a[0] == "store":
+    d[k] = sys.stdin.read()
+elif a[0] == "lookup":
+    if k not in d: sys.exit(1)
+    sys.stdout.write(d[k])
+elif a[0] == "clear":
+    d.pop(k, None)
+json.dump(d, open(f, "w"))
+"""
+
+
+@contextlib.contextmanager
+def sandbox(with_secret_tool=True):
+    """Eigene Konfigurations- und Cache-Ordner; secret-tool durch einen Ersatz mit JSON-Datei ersetzt."""
+    with tempfile.TemporaryDirectory() as d:
+        old = {k: os.environ.get(k) for k in ("PATH", "FAKE_KEYRING", "FAKE_KEYRING_DOWN")}
+        saved = (sp.CONFIG_DIR, sp.CACHE_DIR, sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE, sp.LOCK_FILE)
+        bin_dir = Path(d) / "bin"
+        bin_dir.mkdir()
+        if with_secret_tool:
+            tool = bin_dir / "secret-tool"
+            tool.write_text(FAKE_SECRET_TOOL.replace("/usr/bin/env python3", sys.executable))
+            tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
+        os.environ["PATH"] = str(bin_dir)
+        os.environ["FAKE_KEYRING"] = str(Path(d) / "keyring.json")
+        sp.CONFIG_DIR, sp.CACHE_DIR = Path(d) / "c" / sp.APP, Path(d) / "k" / sp.APP
+        sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE = sp.CONFIG_DIR / "config.json", sp.CONFIG_DIR / "password"
+        sp.LOCK_FILE = sp.CACHE_DIR / "refresh.lock"
+        try:
+            yield Path(d)
+        finally:
+            sp.CONFIG_DIR, sp.CACHE_DIR, sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE, sp.LOCK_FILE = saved
+            for k, v in old.items():
+                if v is None:
+                    os.environ.pop(k, None)
+                else:
+                    os.environ[k] = v
+
+
+class Keyring(unittest.TestCase):
+    ACC = sp.Account("a1", "nessa.webuntis.com", "gym", "eltern")
+
+    def test_store_and_load(self):
+        with sandbox():
+            sp.store_password(self.ACC, "geheim")
+            self.assertEqual("geheim", sp.load_password(self.ACC))
+            self.assertFalse(sp.LEGACY_SECRET_FILE.exists())
+            sp.delete_password(self.ACC)
+            self.assertEqual("", sp.load_password(self.ACC))
+
+    def test_no_secret_tool_stores_nothing(self):
+        with sandbox(with_secret_tool=False):
+            with self.assertRaises(sp.KeyringError):
+                sp.store_password(self.ACC, "geheim")
+            with self.assertRaises(sp.KeyringError):
+                sp.check_keyring()
+            self.assertFalse(sp.CONFIG_DIR.exists())
+
+    def test_keyring_down_stores_nothing(self):
+        with sandbox():
+            os.environ["FAKE_KEYRING_DOWN"] = "1"
+            with self.assertRaises(sp.KeyringError):
+                sp.store_password(self.ACC, "geheim")
+            with self.assertRaises(sp.KeyringError):
+                sp.load_password(self.ACC)
+            self.assertFalse(sp.CONFIG_DIR.exists())
+
+    def test_legacy_file_moves_into_keyring(self):
+        other = sp.Account("a2", "nessa.webuntis.com", "gym", "schueler")
+        with sandbox():
+            sp.CONFIG_DIR.mkdir(parents=True)
+            sp.LEGACY_SECRET_FILE.write_text(json.dumps({self.ACC.secret_key: "alt", other.secret_key: "alt2"}))
+            self.assertEqual("alt", sp.load_password(self.ACC))
+            self.assertEqual({other.secret_key: "alt2"}, json.loads(sp.LEGACY_SECRET_FILE.read_text()))
+            self.assertEqual("alt2", sp.load_password(other))
+            self.assertFalse(sp.LEGACY_SECRET_FILE.exists())
+            self.assertEqual("alt", sp.load_password(self.ACC))   # jetzt aus dem Schlüsselbund
+
+    def test_legacy_file_stays_while_keyring_down(self):
+        with sandbox():
+            sp.CONFIG_DIR.mkdir(parents=True)
+            sp.LEGACY_SECRET_FILE.write_text(json.dumps({"key": self.ACC.secret_key, "password": "alt"}))
+            os.environ["FAKE_KEYRING_DOWN"] = "1"
+            with self.assertRaises(sp.KeyringError):
+                sp.load_password(self.ACC)
+            self.assertTrue(sp.LEGACY_SECRET_FILE.exists())
+
+    def test_refresh_without_password_does_not_log_in(self):
+        with sandbox():
+            data = sp.refresh_account(self.ACC)   # Server nicht erreichbar: würde sonst einen Netzfehler melden
+            self.assertIn("Kein Passwort im Schlüsselbund", data.error)
+            self.assertEqual(0, data.errorCode)   # kein -8504: Abruf wird später erneut versucht
+            self.assertTrue(sp.needs_refresh(sp.Config(), data) or data.fetchedAt == 0)
 
 
 class DayLogic(unittest.TestCase):
@@ -190,14 +295,10 @@ class AgainstMock(unittest.TestCase):
         self.assertEqual("gym-musterstadt", r[0]["loginName"])
 
     def test_cli_render_all_widgets(self):
-        with tempfile.TemporaryDirectory() as d:
-            os.environ["XDG_CONFIG_HOME"] = d + "/c"; os.environ["XDG_CACHE_HOME"] = d + "/k"
-            for mod_attr, sub in (("CONFIG_DIR", "c"), ("CACHE_DIR", "k")):
-                setattr(sp, mod_attr, Path(d) / sub / sp.APP)
-            sp.CONFIG_FILE, sp.SECRET_FILE, sp.LOCK_FILE = sp.CONFIG_DIR / "config.json", sp.CONFIG_DIR / "password", sp.CACHE_DIR / "refresh.lock"
+        with sandbox():
             cfg = sp.Config(accounts=[sp.Account("a1", MOCK, "gym-musterstadt", "eltern")])
             sp.save_config(cfg)
-            sp._write_secret_file({cfg.accounts[0].secret_key: "geheim"})
+            sp.store_password(cfg.accounts[0], "geheim")
             sp.refresh_all(sp.load_config(), force=True)
             states = {a.id: sp.load_state(a) for a in cfg.accounts}
             self.assertEqual(2, len(states["a1"].children))

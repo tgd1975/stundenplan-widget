@@ -31,7 +31,8 @@ class TabelleTest(unittest.TestCase):
         self.pruefen({"windows/src/App.cs": ["windows"], "windows/tests/Test.cs": ["windows"]})
 
     def test_android(self):
-        self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"]})
+        self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"],
+                     "tools/android_bilder.sh": ["android"]})
 
     def test_ios(self):
         self.pruefen({"ios/App/App.swift": ["ios"], "ios/Core/Tests/StundenplanCoreTests/RulesTests.swift": ["ios"],

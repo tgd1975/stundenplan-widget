@@ -34,8 +34,12 @@ if ! command -v conky >/dev/null 2>&1; then
 fi
 if ! command -v secret-tool >/dev/null 2>&1; then
   echo
-  echo "Hinweis: secret-tool fehlt – das Passwort wird dann in einer Datei (nur für dich lesbar)"
-  echo "gespeichert. Für den Schlüsselbund: sudo apt install libsecret-tools"
+  echo "secret-tool fehlt – das Passwort wird nur im Schlüsselbund gespeichert. Zum Beispiel:"
+  echo "  Debian/Ubuntu: sudo apt install libsecret-tools"
+  echo "  Fedora:        sudo dnf install libsecret"
+  echo "  Arch:          sudo pacman -S libsecret"
+  echo "Danach einrichten: python3 $DEST/stundenplan.py setup"
+  exit 1
 fi
 
 if [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/stundenplan-widget/config.json" ]; then

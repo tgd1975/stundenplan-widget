@@ -132,3 +132,17 @@ pip install pillow && python3 tools/make_decor.py
 ```
 
 Schreibt `assets/decor/*.png`. Android, iPhone und Windows übernehmen die Bilder beim Bauen.
+
+## Bilder der Android-Widgets
+
+Der Geräte-Test `WidgetBilder` zeichnet Übersicht, Sammel, Hausübungen und Stundenplan gegen den
+Mock-Server (Uhrzeit fest 10:40), im Standard-Design und in „Jahreszeiten & Feste“, hell und dunkel.
+Mit laufendem Emulator und Mock-Server (`python3 tools/mock_untis.py 8765`):
+
+```bash
+tools/android_bilder.sh
+```
+
+Die PNGs liegen dann in `android/app/build/bilder/`; nach `docs/assets/bilder/` kopieren. Die CI
+erzeugt sie bei jedem PR mit Android-Änderungen im Emulator (Android 15) als Artefakt
+`android-bilder`.

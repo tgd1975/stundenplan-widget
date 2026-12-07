@@ -2,10 +2,23 @@
 
 - `main` ist geschützt: nie direkt auf `main` committen oder pushen. Jede Änderung auf einem
   Branch `<typ>/<kurzname>`, dann Pull Request auf `main`.
+- Mehrere Chats arbeiten gleichzeitig. Jeder arbeitet in einem eigenen Worktree neben dem
+  Haupt-Checkout, nie im Haupt-Checkout selbst – der bleibt auf `main` und ohne Änderungen:
+  `git worktree add ../stundenplan-widget-<kurzname> -b <typ>/<kurzname> origin/main`.
+  Nicht unter `/tmp`: ein Neustart löscht dort, was noch nicht gepusht ist.
+- Ein Branch und sein Worktree gehören dem Chat, der sie angelegt hat. Ein Branch pro Chat ist
+  der Normalfall. Chats dürfen sich einen Branch teilen, wenn sie es miteinander abgesprochen
+  haben; dann arbeitet immer nur einer zur selben Zeit in dessen Worktree. Ohne Absprache fremde
+  Branches und Worktrees nicht ändern.
+- Ist `main` weiter als der Branch oder gibt es Konflikte: `origin/main` in den Branch mergen
+  (kein Rebase, kein Force-Push auf einen Branch mit offenem Pull Request).
 - Commit-Nachrichten: `typ(bereich): Text` auf Deutsch (Conventional Commits), `!` nach dem Typ
   für inkompatible Änderungen. Der Typ bestimmt die nächste Version; die CI lehnt andere Formate
   ab.
 - Jeder Merge auf `main` erzeugt automatisch ein Release (wenn ein Artefakt geändert ist).
-  Mergen nur nach OK des Besitzers.
+- Jeder Chat mergt seinen eigenen Pull Request selbst (Merge-Commit, Branch löschen), sobald
+  die Pflichtprüfungen grün sind und kein anderer offener Pull Request vor ihm an der Reihe ist
+  – auch wenn das ein Release auslöst. Fremde Pull Requests nicht mergen. Ausnahme: der Schritt
+  zur stabilen Version (`VORAB = None` in `tools/versionen.py`) nur nach OK des Besitzers.
 - Regeln für Versionen und Ablauf: `docs/entwicklung/releases.md`; nachrechnen mit
   `python3 tools/versionen.py plan`.

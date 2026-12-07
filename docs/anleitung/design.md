@@ -7,6 +7,9 @@ kleines Schmuckbild wechseln mit der Jahreszeit, mit Festen und an Geburtstagen.
 
 ![Geburtstag und Chanukka unter Linux](../assets/bilder/linux-feste.png)
 
+![Chanukka auf Android](../assets/bilder/android-feste.png#only-light)
+![Chanukka auf Android](../assets/bilder/android-feste-dunkel.png#only-dark)
+
 ## Einschalten
 
 - **Windows:** Zugänge & Einstellungen → Design
