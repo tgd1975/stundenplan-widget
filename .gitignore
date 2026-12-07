@@ -7,3 +7,4 @@ ios/build/
 ios/Core/.build/
 mac/.build/
 mac/dist/
+.cache/

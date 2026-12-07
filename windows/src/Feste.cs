@@ -35,19 +35,34 @@ namespace StundenplanWidget
     public class ThemeSettings
     {
         public string Theme = "standard";                     // "standard" oder "saisonal"
-        public List<string> Festivals = new List<string>();   // Auswahl aus Feste.Festivals
+        public string Festival = "";                          // "" oder eines aus Feste.Festivals
         public int IslamicOffset;                             // −2 … +2 Tage
         public ThemeSettings() { }
-        public ThemeSettings(string theme, params string[] festivals)
+        public ThemeSettings(string theme, string festival = "")
         {
             Theme = theme;
-            Festivals.AddRange(festivals);
+            Festival = festival ?? "";
         }
     }
 
     public static class Feste
     {
-        public static readonly string[] Festivals = { "weihnachten", "chanukka", "ramadan", "zuckerfest" };
+        /// Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest.
+        public static readonly string[] Festivals = { "weihnachten", "chanukka", "ramadan" };
+
+        /// Auswahl älterer Versionen (Liste, mehrere Feste) → ein Fest: das erste der Liste,
+        /// "zuckerfest" zählt als "ramadan".
+        public static string FestivalFromList(IEnumerable<string> old)
+        {
+            if (old == null) return "";
+            foreach (string raw in old)
+            {
+                string f = (raw ?? "").Trim();
+                if (f == "zuckerfest") f = "ramadan";
+                if (Array.IndexOf(Festivals, f) >= 0) return f;
+            }
+            return "";
+        }
 
         public static string FestivalName(string f)
         {
@@ -55,8 +70,7 @@ namespace StundenplanWidget
             {
                 case "weihnachten": return "Weihnachten (Advent bis 6. Januar)";
                 case "chanukka": return "Chanukka";
-                case "ramadan": return "Ramadan";
-                case "zuckerfest": return "Zuckerfest (Eid al-Fitr)";
+                case "ramadan": return "Ramadan und Zuckerfest (Eid al-Fitr)";
             }
             return f;
         }
@@ -227,13 +241,12 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Aktives Design
-        /// Reihenfolge: Geburtstag > Zuckerfest > Weihnachtstage (24.–26.12.) > Chanukka > Ramadan >
-        /// Weihnachtszeit (1. Advent bis 6.1.) > Jahreszeit.
+        /// Geburtstag > gewähltes Fest > Jahreszeit.
         public static ThemeState ThemeFor(DateTime now, ThemeSettings settings, List<KeyValuePair<string, string>> birthdays)
         {
             if (settings == null || settings.Theme != "saisonal") return new ThemeState("standard");
             DateTime d = now.Date;
-            var fest = settings.Festivals;
+            string fest = settings.Festival ?? "";
 
             var kids = BirthdayToday(birthdays ?? new List<KeyValuePair<string, string>>(), d);
             if (kids.Count > 0)
@@ -246,17 +259,22 @@ namespace StundenplanWidget
                 return new ThemeState("geburtstag", "geburtstag", text, 0);
             }
 
-            int off = Math.Max(-2, Math.Min(2, settings.IslamicOffset));
-            if (fest.Contains("zuckerfest"))
-                foreach (int y in new int[] { d.Year, d.Year - 1 })
-                    foreach (DateTime first in EidAlFitrDays(y, off))
-                        if (first <= d && d <= first.AddDays(2))
-                            return new ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!", 0);
+            if (fest == "weihnachten")
+            {
+                if (d.Month == 12 && d.Day >= 24 && d.Day <= 26)
+                    return new ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!", 0);
+                DateTime firstAdvent = AdventSunday(d.Year, 1);
+                if (d >= firstAdvent)   // auch ein 1. Advent im November
+                {
+                    int n = 1;
+                    for (int i = 1; i <= 4; i++) if (d >= AdventSunday(d.Year, i)) n = i;
+                    return new ThemeState("weihnachten", "weihnachten", d < new DateTime(d.Year, 12, 24) ? n + ". Advent" : "Schöne Feiertage", 0);
+                }
+                if (d.Month == 1 && d.Day <= 6)
+                    return new ThemeState("weihnachten", "weihnachten", d.Day <= 2 ? "Frohes neues Jahr!" : "", 0);
+            }
 
-            if (fest.Contains("weihnachten") && d.Month == 12 && d.Day >= 24 && d.Day <= 26)
-                return new ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!", 0);
-
-            if (fest.Contains("chanukka"))
+            if (fest == "chanukka")
                 foreach (int y in new int[] { d.Year, d.Year - 1 })
                 {
                     DateTime first = HanukkahFirstDay(y);
@@ -269,23 +287,17 @@ namespace StundenplanWidget
                     }
                 }
 
-            if (fest.Contains("ramadan"))
+            if (fest == "ramadan")
+            {
+                int off = Math.Max(-2, Math.Min(2, settings.IslamicOffset));
+                foreach (int y in new int[] { d.Year, d.Year - 1 })
+                    foreach (DateTime first in EidAlFitrDays(y, off))
+                        if (first <= d && d <= first.AddDays(2))
+                            return new ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!", 0);
                 foreach (int y in new int[] { d.Year, d.Year - 1 })
                     foreach (DateTime[] r in RamadanRanges(y, off))
                         if (r[0] <= d && d <= r[1])
                             return new ThemeState("ramadan", "ramadan", "Ramadan Mubarak", 0);
-
-            if (fest.Contains("weihnachten"))
-            {
-                DateTime firstAdvent = AdventSunday(d.Year, 1);
-                if (d >= firstAdvent && d.Month == 12)
-                {
-                    int n = 1;
-                    for (int i = 1; i <= 4; i++) if (d >= AdventSunday(d.Year, i)) n = i;
-                    return new ThemeState("weihnachten", "weihnachten", d < new DateTime(d.Year, 12, 24) ? n + ". Advent" : "Schöne Feiertage", 0);
-                }
-                if (d.Month == 1 && d.Day <= 6)
-                    return new ThemeState("weihnachten", "weihnachten", d.Day <= 2 ? "Frohes neues Jahr!" : "", 0);
             }
 
             string s = Season(d);
