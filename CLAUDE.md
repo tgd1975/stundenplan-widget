@@ -2,6 +2,13 @@
 
 - `main` ist geschützt: nie direkt auf `main` committen oder pushen. Jede Änderung auf einem
   Branch `<typ>/<kurzname>`, dann Pull Request auf `main`.
+- Mehrere Chats arbeiten gleichzeitig. Jeder arbeitet in einem eigenen Worktree neben dem
+  Haupt-Checkout, nie im Haupt-Checkout selbst – der bleibt auf `main` und ohne Änderungen:
+  `git worktree add ../stundenplan-widget-<kurzname> -b <typ>/<kurzname> origin/main`.
+  Nicht unter `/tmp`: ein Neustart löscht dort, was noch nicht gepusht ist.
+- Ein Branch und sein Worktree gehören dem Chat, der sie angelegt hat. Fremde nicht ändern.
+- Ist `main` weiter als der Branch oder gibt es Konflikte: `origin/main` in den Branch mergen
+  (kein Rebase, kein Force-Push auf einen Branch mit offenem Pull Request).
 - Commit-Nachrichten: `typ(bereich): Text` auf Deutsch (Conventional Commits), `!` nach dem Typ
   für inkompatible Änderungen. Der Typ bestimmt die nächste Version; die CI lehnt andere Formate
   ab.
