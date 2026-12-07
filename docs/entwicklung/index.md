@@ -48,4 +48,5 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
 - [Sicherheit und Verschlüsselung](sicherheit.md) – verbindliche Regeln SI-1 bis SI-12
 - [Bauen und Testen](bauen.md)
 - [Branches, CI und Releases](releases.md) – Pull Requests, Commit-Format, Versionen
+- [Mac: Konzept](mac.md) – fünfte Plattform, Menüleisten-App mit Widget-Fenstern (in Umsetzung)
 - [Mitmachen](mitmachen.md)
