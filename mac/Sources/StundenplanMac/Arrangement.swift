@@ -101,3 +101,11 @@ enum Truncation {
         return kept
     }
 }
+
+extension WidgetDef {
+    /** Kind in der Widget-Liste wie unter Linux: Übersicht und Mitteilungen zeigen „alle zusammen“, die übrigen „alle Kinder“. */
+    func kidText(kidName: String?) -> String {
+        if kid != WidgetSpec.all { return kidName ?? "" }
+        return widgetKind == .overview || widgetKind == .messages ? "alle zusammen" : "alle Kinder"
+    }
+}

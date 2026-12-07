@@ -145,8 +145,8 @@ struct SettingsView: View {
             if !model.kids.isEmpty { kids }
             display
             design
-            arrangement
             widgets
+            arrangement
             info
             troubleshooting
         }
@@ -274,7 +274,7 @@ struct SettingsView: View {
 
     private func title(_ kind: LayoutKind) -> String {
         switch kind {
-        case .free: return "Frei (mit der Maus verschieben)"
+        case .free: return "Frei (jedes Widget, wo du es hinziehst)"
         case .row: return "Zeile (nebeneinander)"
         case .column: return "Spalte (untereinander)"
         case .block: return "Block (Raster)"
@@ -307,12 +307,12 @@ struct SettingsView: View {
         } header: {
             Text("Anordnung der Widgets")
         } footer: {
-            note("Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an, mit 24 Punkten Abstand. Zu breite Zeilen und zu hohe Spalten brechen um. Verschiebt man ein Widget mit der Maus, steht die Anordnung danach auf „Frei“.")
+            note("Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an. Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“.")
         }
     }
 
     private func widgetTitle(_ def: WidgetDef) -> String {
-        let kid = def.kid == WidgetSpec.all ? "alle Kinder" : (model.kids.first { $0.key == def.kid }?.name ?? "")
+        let kid = def.kidText(kidName: model.kids.first { $0.key == def.kid }?.name)
         return [def.widgetKind.title, kid].filter { !$0.isEmpty }.joined(separator: " – ")
     }
 
@@ -357,7 +357,7 @@ struct SettingsView: View {
         } header: {
             Text("Widgets")
         } footer: {
-            note("Reihenfolge mit den Pfeilen ändern. Bei fester Höhe wird gekürzt, was nicht hineinpasst („… und 3 weitere“).")
+            note("Reihenfolge mit den Pfeilen ändern. Was nicht hineinpasst, wird gekürzt („… und 3 weitere“).")
         }
     }
 

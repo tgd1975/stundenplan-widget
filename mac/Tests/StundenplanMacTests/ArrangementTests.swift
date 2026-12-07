@@ -107,3 +107,16 @@ final class ArrangementTests: XCTestCase {
         XCTAssertEqual(Truncation.entriesThatFit(heights: [30, 300, 10], fixed: 60, spacing: 4, limit: 200), 1)
     }
 }
+
+final class WidgetListTextTests: XCTestCase {
+    func testKidTextLikeLinux() {
+        XCTAssertEqual(WidgetDef(id: "a", kind: .timetable).kidText(kidName: nil), "alle Kinder")
+        XCTAssertEqual(WidgetDef(id: "b", kind: .combined).kidText(kidName: nil), "alle Kinder")
+        XCTAssertEqual(WidgetDef(id: "c", kind: .overview).kidText(kidName: nil), "alle zusammen")
+        XCTAssertEqual(WidgetDef(id: "d", kind: .messages).kidText(kidName: nil), "alle zusammen")
+        var one = WidgetDef(id: "e", kind: .overview)
+        one.kid = "u:7"
+        XCTAssertEqual(one.kidText(kidName: "Mia"), "Mia")
+        XCTAssertEqual(one.kidText(kidName: nil), "")
+    }
+}
