@@ -9,11 +9,14 @@ object Rules {
     val DAY_NAMES = arrayOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
     val DAY_SHORT = arrayOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
-    /** Bereiche eines Kindes (Schlüssel in ChildData.errors). */
-    val SECTIONS = listOf("timetable", "homework", "exams", "classreg")
+    /**
+     * Bereiche (Reiter des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
+     * Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
+     */
+    val SECTIONS = listOf("timetable", "homework", "exams", "classreg", "absences", "messages")
     val SECTION_TITLES = mapOf(
         "timetable" to "Stundenplan", "homework" to "Hausübungen", "exams" to "Tests",
-        "classreg" to "Klassenbuch", "messages" to "Mitteilungen",
+        "classreg" to "Klassenbucheinträge", "absences" to "Abwesenheiten", "messages" to "Mitteilungen",
     )
 
     // Zeiträume (Tage relativ zu heute)
@@ -158,16 +161,25 @@ object Rules {
         return exams.filter { it.date >= t }.sortedWith(compareBy({ it.date }, { it.start }))
     }
 
-    fun classregView(items: List<ClassregItem>, today: LocalDate, days: Long = 30): List<ClassregItem> {
+    /** Klassenbucheinträge (entries = true) oder Abwesenheiten/Verspätungen der letzten [days] Tage, neueste zuerst. */
+    fun classregView(items: List<ClassregItem>, today: LocalDate, days: Long = 30, entries: Boolean = true): List<ClassregItem> {
         val t = toUntis(today.minusDays(days))
-        return items.filter { it.date >= t }.sortedWith(compareBy({ -it.date }, { -it.start }))
+        return items.filter { it.date >= t && (it.kind == "entry") == entries }.sortedWith(compareBy({ -it.date }, { -it.start }))
+    }
+
+    /** Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten [days] Tage. */
+    fun messagesView(messages: List<Message>, today: LocalDate, days: Long = 30): List<Message> {
+        val t = toUntis(today.minusDays(days))
+        return messages.filter { it.kind == "news" || it.unread || it.date >= t }
+            .distinctBy { it.kind to it.id }
+            .sortedWith(compareBy({ if (it.kind == "news") 0 else 1 }, { -it.date }, { -it.time }))
     }
 
     /**
      * Das Wichtigste aller angegebenen Kinder in einer Liste:
      * Nachrichten des Tages und ungelesene Mitteilungen, Stundenplanänderungen heute (noch nicht
-     * vorbei) bis +3 Tage, Tests bis +14 Tage, offene Hausübungen bis +3 Tage, Klassenbuch der
-     * letzten 7 Tage. Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit), Vergangenes danach.
+     * vorbei) bis +3 Tage, Tests bis +14 Tage, offene Hausübungen bis +3 Tage, Klassenbucheinträge und
+     * Abwesenheiten der letzten 7 Tage. Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit), Vergangenes danach.
      */
     fun overview(data: List<ChildData>, messages: List<Message>, now: LocalDateTime, limit: Int = 12): List<OverviewItem> {
         val today = now.toLocalDate()
@@ -215,7 +227,7 @@ object Rules {
             val since = toUntis(today.minusDays(7))
             for (c in cd.classreg) {
                 if (c.date < since) continue
-                val title = when (c.kind) { "absence" -> "Abwesend"; "late" -> "Verspätet"; else -> "Klassenbuch" }
+                val title = when (c.kind) { "absence" -> "Abwesend"; "late" -> "Verspätet"; else -> "Klassenbucheintrag" }
                 var detail = "${dayLabel(c.date, today)}: ${c.title}" + (if (c.subject.isNotEmpty()) " (${c.subject})" else "")
                 if (c.kind != "entry" && c.status.isNotEmpty()) detail += " – ${c.status}"
                 out += OverviewItem(c.date, c.start, 4, if (c.kind == "entry") "entry" else "absence", title, detail, who)

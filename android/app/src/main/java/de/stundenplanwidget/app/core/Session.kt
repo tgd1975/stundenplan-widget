@@ -215,10 +215,11 @@ object Untis {
                 }
                 var homework = emptyList<Homework>()
                 var exams = emptyList<Exam>()
-                var classreg = emptyList<ClassregItem>()
+                val classreg = ArrayList<ClassregItem>()
                 try { homework = s.homework(kid, today) } catch (e: UntisException) { errors["homework"] = e.message.orEmpty() }
                 try { exams = s.exams(kid, today) } catch (e: UntisException) { errors["exams"] = e.message.orEmpty() }
-                try { classreg = s.classreg(kid, today) } catch (e: UntisException) { errors["classreg"] = e.message.orEmpty() }
+                try { classreg += s.classreg(kid, today) } catch (e: UntisException) { errors["classreg"] = e.message.orEmpty() }
+                try { classreg += s.absences(kid, today) } catch (e: UntisException) { errors["absences"] = e.message.orEmpty() }
                 children += ChildData(kid, lessons, homework, exams, classreg, errors)
             }
             var messages = emptyList<Message>()
@@ -512,36 +513,32 @@ class Session(server: String, school: String) {
         return out
     }
 
-    // ---------------------------------------------------------------- Klassenbuch
+    // ---------------------------------------------------------------- Abwesenheiten, Klassenbucheinträge
 
+    /** Abwesenheiten und Verspätungen (eigener Bereich "absences"). */
+    fun absences(child: Child, today: LocalDate): List<ClassregItem> {
+        val start = today.plusDays(Rules.CLASSREG_FROM)
+        val data = legacy("api/classreg/absences/students", listOf("startDate" to Rules.toUntis(start),
+            "endDate" to Rules.toUntis(today), "studentId" to child.id, "excuseStatusId" to -1))
+        return data.arr("absences").values().mapNotNull { Parse.absence(it) }
+    }
+
+    /** Klassenbucheinträge (Bereich "classreg"). */
     fun classreg(child: Child, today: LocalDate): List<ClassregItem> {
         val start = today.plusDays(Rules.CLASSREG_FROM)
         val out = ArrayList<ClassregItem>()
-        val errors = ArrayList<UntisException>()
-        try {
-            val data = legacy("api/classreg/absences/students", listOf("startDate" to Rules.toUntis(start),
-                "endDate" to Rules.toUntis(today), "studentId" to child.id, "excuseStatusId" to -1))
-            out += data.arr("absences").values().mapNotNull { Parse.absence(it) }
+        val params = JSONObject().put("startDate", Rules.toUntis(start)).put("endDate", Rules.toUntis(today))
+            .put("element", JSONObject().put("id", child.id).put("type", 5))
+        val res = try {
+            rpc("getClassregEvents", params)
         } catch (e: UntisException) {
-            errors += e
+            if (e.code != -32602 && e.code != -32600) throw e
+            rpc("getClassregEvents", JSONObject().put("startDate", Rules.toUntis(start)).put("endDate", Rules.toUntis(today)))
         }
-        try {
-            val params = JSONObject().put("startDate", Rules.toUntis(start)).put("endDate", Rules.toUntis(today))
-                .put("element", JSONObject().put("id", child.id).put("type", 5))
-            val res = try {
-                rpc("getClassregEvents", params)
-            } catch (e: UntisException) {
-                if (e.code != -32602 && e.code != -32600) throw e
-                rpc("getClassregEvents", JSONObject().put("startDate", Rules.toUntis(start)).put("endDate", Rules.toUntis(today)))
-            }
-            for (x in (res as? JSONArray).objects()) {
-                if (truthy(x.opt("studentid")) && x.i("studentid") != child.id) continue
-                out += ClassregItem("entry", Parse.date(x.opt("date")), title = x.s("reason"), text = x.s("text"), subject = x.s("subject"))
-            }
-        } catch (e: UntisException) {
-            errors += e
+        for (x in (res as? JSONArray).objects()) {
+            if (truthy(x.opt("studentid")) && x.i("studentid") != child.id) continue
+            out += ClassregItem("entry", Parse.date(x.opt("date")), title = x.s("reason"), text = x.s("text"), subject = x.s("subject"))
         }
-        if (errors.size == 2) throw if (errors[0].code != 403 && errors[0].code != 404) errors[0] else errors[1]
         return out
     }
 

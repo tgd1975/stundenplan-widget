@@ -110,6 +110,8 @@ object WidgetRenderer {
         if (kind == WidgetKind.COMBINED) {
             for ((section, label) in Present.TABS) {
                 val tab = tabId(section)
+                rv.setViewVisibility(tab, vis(section in s.tabs))
+                if (section !in s.tabs) continue
                 val selected = section == s.section
                 if (selected) accentText(rv, tab, label, s.theme, dark, bold = true) else plainText(ctx, rv, tab, label)
                 rv.setInt(tab, "setBackgroundResource", if (selected) R.drawable.tab_selected else 0)
@@ -212,6 +214,8 @@ object WidgetRenderer {
         "homework" -> R.id.tab_homework
         "exams" -> R.id.tab_exams
         "classreg" -> R.id.tab_classreg
+        "absences" -> R.id.tab_absences
+        "messages" -> R.id.tab_messages
         else -> R.id.tab_timetable
     }
 

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau in der Widget-Auswahl (statisch, Beispieldaten) -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:text="Mitteilungen"
+            android:textColor="@color/ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:singleLine="true"
+            android:text="Mo, 30.11."
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:padding="6dp"
+            android:src="@drawable/ic_refresh" />
+
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:padding="6dp"
+            android:src="@drawable/ic_settings" />
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="4dp"
+        android:layout_marginBottom="2dp"
+        android:background="@color/line" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="42dp" android:orientation="horizontal" android:paddingTop="4dp" android:paddingEnd="6dp" android:paddingBottom="4dp">
+            <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" android:src="@drawable/bar_accent" />
+            <TextView android:layout_width="62dp" android:layout_height="wrap_content" android:singleLine="true" android:text="heute" android:textColor="@color/accent" android:textSize="12sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="★ Schulfrei am Freitag" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:singleLine="true" android:text="" android:textColor="@color/muted" android:textSize="12sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="Wegen der Lehrerkonferenz ist am Freitag schulfrei." android:textColor="@color/muted" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="42dp" android:orientation="horizontal" android:paddingTop="4dp" android:paddingEnd="6dp" android:paddingBottom="4dp">
+            <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" android:src="@drawable/bar_accent" />
+            <TextView android:layout_width="62dp" android:layout_height="wrap_content" android:singleLine="true" android:text="Sa 28.11." android:textColor="@color/accent" android:textSize="12sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="✉ Elternabend am Donnerstag" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:singleLine="true" android:text="Schmidt" android:textColor="@color/muted" android:textSize="12sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="Liebe Eltern, wir laden herzlich ein …" android:textColor="@color/muted" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="42dp" android:orientation="horizontal" android:paddingTop="4dp" android:paddingEnd="6dp" android:paddingBottom="4dp">
+            <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" />
+            <TextView android:layout_width="62dp" android:layout_height="wrap_content" android:singleLine="true" android:text="Mo 23.11." android:textColor="@color/muted" android:textSize="12sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="✉ Wandertag" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:singleLine="true" android:text="Huber" android:textColor="@color/muted" android:textSize="12sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="Bitte festes Schuhwerk mitbringen." android:textColor="@color/muted" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

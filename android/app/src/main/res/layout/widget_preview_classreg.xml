@@ -17,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:singleLine="true"
-            android:text="Klassenbuch"
+            android:text="Klassenbucheinträge"
             android:textColor="@color/ink"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -68,17 +68,6 @@
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="Hausübung vergessen" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
                     <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:singleLine="true" android:text="Deutsch" android:textColor="@color/muted" android:textSize="12sp" />
                 </LinearLayout>
-            </LinearLayout>
-        </LinearLayout>
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="42dp" android:orientation="horizontal" android:paddingTop="4dp" android:paddingEnd="6dp" android:paddingBottom="4dp">
-            <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" android:src="@drawable/bar_cancel" />
-            <TextView android:layout_width="62dp" android:layout_height="wrap_content" android:singleLine="true" android:text="Mi 25.11." android:textColor="@color/muted" android:textSize="12sp" />
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="Abwesend: Krankheit" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
-                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="6dp" android:singleLine="true" android:text="offen" android:textColor="@color/cancel" android:textSize="12sp" />
-                </LinearLayout>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="08:00–13:10" android:textColor="@color/muted" android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="42dp" android:orientation="horizontal" android:paddingTop="4dp" android:paddingEnd="6dp" android:paddingBottom="4dp">
