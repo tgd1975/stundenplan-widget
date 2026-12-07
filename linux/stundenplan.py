@@ -230,11 +230,18 @@ class KeyringError(u.UntisError):
         super().__init__(0, message)
 
 
+def host_env() -> dict:
+    """Umgebung ohne die Variablen eines Snaps. Aus einem Snap heraus (VS Code, ein Terminal im Snap) gestartet,
+    sucht libsecret mit SNAP_NAME nur die Einträge dieses Snaps – unser Passwort fehlt dann scheinbar."""
+    return {k: v for k, v in os.environ.items() if not k.startswith("SNAP")}
+
+
 def _secret_tool(*args, data: Optional[str] = None) -> subprocess.CompletedProcess:
     if not shutil.which("secret-tool"):
         raise KeyringError(f"secret-tool fehlt – installieren: {KEYRING_INSTALL}")
     try:
-        return subprocess.run(["secret-tool", *args], input=(data or "").encode(), capture_output=True, timeout=15)
+        return subprocess.run(["secret-tool", *args], input=(data or "").encode(), capture_output=True, timeout=15,
+                              env=host_env())
     except (OSError, subprocess.SubprocessError) as e:
         raise KeyringError(f"Schlüsselbund nicht erreichbar: {e}") from e
 
@@ -1098,7 +1105,7 @@ conky.config = {{
     maximum_width = {width},
     minimum_height = {minh},
     own_window = true,
-    own_window_type = 'normal',
+    own_window_type = 'dock',     -- „Desktop anzeigen“ (Super+D) minimiert nur normale Fenster
     own_window_class = 'Conky',
     own_window_title = 'Stundenplan {name}',
     own_window_hints = 'undecorated,below,sticky,skip_taskbar,skip_pager',
@@ -1437,7 +1444,7 @@ def conky_command(f: Path) -> List[str]:
 
 def launch_conky(f: Path):
     subprocess.Popen(conky_command(f), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                     stderr=subprocess.DEVNULL, start_new_session=True)
+                     stderr=subprocess.DEVNULL, start_new_session=True, env=host_env())
 
 
 def can_start_conky() -> bool:
@@ -1661,6 +1668,23 @@ def cmd_remove_widget(args):
     return 0
 
 
+OLD_WINDOW_TYPE = "    own_window_type = 'normal',\n"   # Vorgabe bis 2.0.0-beta: verschwand mit „Desktop anzeigen“
+
+
+def adopt_window_type(f: Path) -> bool:
+    """Den Fenstertyp der Vorlage in eine vorhandene Datei übernehmen – nur die alte Vorgabezeile, ein von Hand
+    gesetzter Typ bleibt."""
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    if OLD_WINDOW_TYPE not in text:
+        return False
+    new = next(ln for ln in CONKY_TEMPLATE.splitlines(keepends=True) if "own_window_type" in ln)
+    f.write_text(text.replace(OLD_WINDOW_TYPE, new), "utf-8")
+    return True
+
+
 def cmd_upgrade(args):
     """Nach dem Installieren: alte Widget-Dateien übernehmen, fehlende schreiben, laufende neu laden oder starten.
     Vorhandene Dateien bleiben, wie sie sind – sie können von Hand angepasst sein (z. B. out_to_wayland)."""
@@ -1677,6 +1701,8 @@ def cmd_upgrade(args):
     for w in cfg.widgets:
         if not w.file.exists() or w in moved:
             write_widget(w)
+        else:
+            adopt_window_type(w.file)
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = add_widget(cfg, "uebersicht")
         print(f"Widget angelegt: {w.name}")

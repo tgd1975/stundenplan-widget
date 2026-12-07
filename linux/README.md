@@ -145,8 +145,9 @@ die Datei neu, und eigene Änderungen darin sind weg.
 - **GNOME unter Wayland** (Standard bei Ubuntu/Fedora): Conky läuft dort nur als normales
   Fenster und bleibt nicht zuverlässig auf dem Desktop. Ausweg: bei der Anmeldung
   „GNOME unter Xorg“ wählen.
-- Erscheint das Widget nicht oder liegt es über anderen Fenstern: `own_window_type`
-  auf `'desktop'` oder `'dock'` ändern.
+- Die Widgets sind Fenster vom Typ `'dock'` unter allen anderen Fenstern: „Desktop anzeigen“
+  (Super+D) lässt sie stehen. Erscheint ein Widget nicht: `own_window_type` auf `'desktop'`
+  ändern – ein Update lässt einen von Hand gesetzten Typ stehen.
 - Ohne Compositor ist der Hintergrund nicht halbtransparent; dann
   `own_window_argb_visual = false` setzen.
 
