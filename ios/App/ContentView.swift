@@ -112,6 +112,9 @@ struct ContentView: View {
             Picker("Design", selection: binding(\.theme.theme)) {
                 Text("Standard").tag("standard")
                 Text("Jahreszeiten & Feste").tag("saisonal")
+                ForEach(Feste.colorThemes, id: \.key) { t in
+                    Text(t.name).tag(t.key)
+                }
             }
             if model.config.theme.theme == "saisonal" {
                 Picker("Fest", selection: binding(\.theme.festival)) {

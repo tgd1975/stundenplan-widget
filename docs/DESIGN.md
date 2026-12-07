@@ -97,6 +97,17 @@ Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/
 vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen in der
 [Gestaltung](gestaltung/README.md).
 
+## Farbvorlagen
+
+Referenz: `COLOR_THEMES` und `PALETTES` in `linux/feste.py`. Die Einstellung `theme` ist `standard`,
+`saisonal` oder eine Vorlage: `weltraum`, `ozean`, `dschungel`, `einhorn`, `lava`, `metal`.
+
+- Eine Vorlage gilt immer, auch an Geburtstagen und Festen, und hat kein Schmuckbild.
+- Sie ersetzt Hintergrund, Akzent und den Hintergrund der laufenden Stunde; den Titel im Kopf
+  zeigt sie im Akzent. Text- und Statusfarben bleiben die des Grunddesigns.
+- `metal` ist immer schwarz: Auch am hellen Gerät gelten die dunklen Text- und Statusfarben.
+- Conky schreibt Hintergrund und Akzent in die Widget-Datei; beim Speichern wird sie erneuert.
+
 ## Design „Jahreszeiten & Feste“
 
 Referenz: `linux/feste.py`. Einstellungen (global): `theme` = `standard` | `saisonal`,

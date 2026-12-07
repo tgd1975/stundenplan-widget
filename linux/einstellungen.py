@@ -545,7 +545,7 @@ if Gtk:
                 offset_row.set_visible(c.theme == "saisonal" and c.festival == "ramadan")
 
             def on_theme(i):
-                c.theme = "saisonal" if i == 1 else "standard"
+                c.theme = feste.DESIGNS[i]
                 visibility()
                 self.save_now()
 
@@ -553,9 +553,9 @@ if Gtk:
                 c.festival = feste.FESTIVALS[i - 1] if i else ""
                 visibility()
                 self.save_now()
-            theme_row = combo("Design", ["Standard", "Jahreszeiten & Feste"], 1 if c.theme == "saisonal" else 0,
-                              on_theme)
-            theme_row.set_subtitle("Farben und Schmuck wechseln mit Jahreszeit, Festen und Geburtstagen")
+            theme_row = combo("Design", ["Standard", "Jahreszeiten & Feste", *feste.COLOR_THEMES.values()],
+                              feste.DESIGNS.index(c.theme), on_theme)
+            theme_row.set_subtitle("Eine Farbe nach Wahl, oder Farben und Schmuck nach Jahreszeit, Festen und Geburtstagen")
             g2.add(theme_row)
             g2.add(fest_row)
             g2.add(offset_row)

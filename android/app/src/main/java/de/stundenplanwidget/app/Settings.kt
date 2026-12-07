@@ -40,7 +40,7 @@ data class Config(
     val showTeacher: Boolean = true,
     val refreshMinutes: Int = 30,
     val aliases: Map<String, String> = emptyMap(),     // "konto:schülerId" → Anzeigename
-    val theme: String = "standard",                    // "standard" oder "saisonal"
+    val theme: String = "standard",                    // eines aus Feste.DESIGNS
     val festival: String = "",                         // "" oder eines aus Feste.FESTIVALS (höchstens ein Fest)
     val islamicOffset: Int = 0,                        // −2 … +2 Tage
     val birthdays: Map<String, String> = emptyMap(),   // "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
@@ -67,7 +67,7 @@ object Settings {
             showTeacher = p.getBoolean("showTeacher", true),
             refreshMinutes = p.getInt("refreshMinutes", 30),
             aliases = parseMap(p.getString("aliases", null)),
-            theme = if (p.getString("theme", null) == "saisonal") "saisonal" else "standard",
+            theme = p.getString("theme", null).orEmpty().takeIf { it in Feste.DESIGNS } ?: "standard",
             // bis 2.0.0-beta: "festivals" als Liste mehrerer Feste → das erste übernehmen
             festival = if (p.contains("festival")) p.getString("festival", null).orEmpty().takeIf { it in Feste.FESTIVALS }.orEmpty()
                 else Feste.festivalFromList(parseList(p.getString("festivals", null))),

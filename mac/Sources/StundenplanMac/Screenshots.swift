@@ -30,6 +30,9 @@ enum Screenshots {
             try shot("9-sammel-reiter", .combined, accounts, section: "absences", tabs: ["classreg", "absences", "messages"])
             try shot("10-feste-stundenplan", .timetable, accounts, theme: Look(theme: seasonal.theme))
             try shot("11-feste-geburtstag", .combined, accounts, index: 1, section: "exams", theme: seasonal)
+            for t in Feste.colorThemes {
+                try shot("11-vorlage-\(t.key)", .timetable, accounts, theme: Look(theme: ThemeSettings(theme: t.key)))
+            }
             try shot("12-ohne-zugang", .timetable, [])
             var broken = accounts[0].data
             broken.error = "Keine Verbindung zu demo.invalid."

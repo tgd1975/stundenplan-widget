@@ -81,6 +81,8 @@ struct ScreenView: View {
         // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
         .tint(Color.primary)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Metal ist immer schwarz: die Textfarben des Systems dann auch am hellen Gerät wie im Dunkeln
+        .environment(\.colorScheme, screen.theme.isAlwaysDark ? .dark : scheme)
     }
 
     // ------------------------------------------------------------------ Teile
@@ -99,6 +101,7 @@ struct ScreenView: View {
             tap(RefreshIntent()) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(screen.title).font(compact ? .subheadline.weight(.semibold) : .headline).lineLimit(1)
+                        .foregroundStyle(screen.theme.isColorTheme ? accent : Color.primary)
                         .layoutPriority(2)
                     Text(screen.date).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }

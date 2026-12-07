@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pill auf immer dunklem Design: cancel mit dem dunklen Wert, auch am hellen Gerät -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#FF7B72" />
+    <corners android:radius="999dp" />
+</shape>

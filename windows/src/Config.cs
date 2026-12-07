@@ -55,7 +55,7 @@ namespace StundenplanWidget
         public int RefreshMinutes = 30, OpacityPercent = 92, DefaultWidth = 300;
         public string Theme = "auto";          // auto | dark | light
         // Design „Jahreszeiten & Feste“
-        public string Design = "standard";     // standard | saisonal
+        public string Design = "standard";     // eines aus Feste.Designs
         public string Festival = "";                 // "" oder eines aus Feste.Festivals (höchstens ein Fest)
         public int IslamicOffset = 0;
         public bool Migrated;                  // beim Laden aus Version 1 übernommen
@@ -261,7 +261,8 @@ namespace StundenplanWidget
             if (Theme != "dark" && Theme != "light") Theme = "auto";
             OpacityPercent = Clamp(ToInt(Get(map, "opacity", ""), 92), 40, 100);
             DefaultWidth = Clamp(ToInt(Get(map, "width", ""), 300), MinWidth, MaxWidth);
-            Design = Get(map, "design", "standard") == "saisonal" ? "saisonal" : "standard";
+            Design = Get(map, "design", "standard");
+            if (Array.IndexOf(Feste.Designs, Design) < 0) Design = "standard";
             // bis 2.0.0-beta: "festivals" als Liste mit mehreren Festen → das erste übernehmen
             Festival = map.ContainsKey("festival") ? Get(map, "festival", "").Trim() : Feste.FestivalFromList(Get(map, "festivals", "").Split(','));
             if (Array.IndexOf(Feste.Festivals, Festival) < 0) Festival = "";

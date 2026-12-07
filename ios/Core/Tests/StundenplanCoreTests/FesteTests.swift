@@ -135,6 +135,16 @@ final class FesteTests: XCTestCase {
         XCTAssertNil(Feste.nextChange(DateTime(2026, 12, 4, 9, 0), xmas))
     }
 
+    func testColorThemesHaveNoOrnament() {
+        for t in Feste.colorThemes {
+            let s = at("2026-12-24 10:00", ThemeSettings(theme: t.key, festival: "weihnachten"))
+            XCTAssertEqual(s.key, t.key)
+            XCTAssertEqual(s.ornament, "")
+            XCTAssertNotNil(Feste.palettes[t.key], t.key)
+        }
+        XCTAssertEqual(at("2026-12-24 10:00", ThemeSettings(theme: "gibtsnicht")).key, "standard")
+    }
+
     func testPalettesComplete() {
         for k in ["standard", "winter", "fruehling", "sommer", "herbst", "weihnachten", "chanukka", "ramadan", "zuckerfest", "geburtstag", "neujahr"] {
             XCTAssertNotNil(Feste.palettes[k], k)

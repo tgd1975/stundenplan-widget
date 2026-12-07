@@ -125,7 +125,8 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
   `android-tests-standard-hell.png`; ein Ausschnitt daraus `android-tests_bald-standard-hell.png`, ein
   zweites Bild desselben Designs `android-stundenplan_werktag-advent-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
   `herbst`; nur für „Jahreszeiten & Feste“: `advent`, `weihnachten`, `neujahr`, `chanukka`,
-  `ramadan`, `zuckerfest`, `geburtstag`.
+  `ramadan`, `zuckerfest`, `geburtstag`; die Farbvorlagen: `weltraum`, `ozean`, `dschungel`, `einhorn`,
+  `lava`, `metal`.
 - **PNG in `docs/assets/bilder/`,** in doppelter Auflösung, so klein wie möglich (verlustfrei
   komprimiert). Der Alternativtext sagt, was zu sehen ist.
 - **Grafiken als SVG** in den Farben von `tokens.json`; Logo und Bildmarke nur aus

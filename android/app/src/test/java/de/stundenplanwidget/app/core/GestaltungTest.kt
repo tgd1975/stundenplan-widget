@@ -62,6 +62,12 @@ class GestaltungTest {
 
     @Test fun seasonalPalettesFollowTokens() {
         val palettes = tokens.getJSONObject("seasonal").getJSONObject("palettes")
+        val templates = tokens.getJSONObject("templates").getJSONObject("palettes")
+        assertEquals(templates.keys().asSequence().toSet(), Feste.COLOR_THEMES.keys)
+        for (key in Feste.COLOR_THEMES.keys) {
+            assertEquals(templates.getJSONObject(key).getString("name"), Feste.COLOR_THEMES[key])
+            palettes.put(key, templates.getJSONObject(key))
+        }
         val keys = palettes.keys().asSequence().toSet()
         assertEquals(keys, Feste.PALETTES.keys)
         for (key in keys) {
@@ -74,9 +80,14 @@ class GestaltungTest {
                 if (key != "standard") {
                     val dir = if (mode == "light") "drawable" else "drawable-night"
                     assertEquals("$dir/bg_$key", hex(t.getString("bg")), solid(dir, "bg_$key"))
+                    if (key in Feste.COLOR_THEMES) assertEquals("$dir/row_current_$key", hex(t.getString("now")), solid(dir, "row_current_$key"))
                 }
             }
         }
+    }
+
+    @Test fun alwaysDarkPillsUseDarkTokens() {
+        for (s in listOf("cancel", "change", "exam")) assertEquals(s, colors.getValue(s).second, solid("drawable", "pill_dark_$s"))
     }
 
     @Test fun statusShapesUseStatusColors() {
