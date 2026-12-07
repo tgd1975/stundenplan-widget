@@ -21,7 +21,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   installieren, Zugang testen, Stundenplan muss laden – die App verlangt jetzt TLS 1.2; mit einem
   Konto auf einem echten Gerät ist das noch nicht geprüft (nur Schulsuche und Anmeldeseite im
   Emulator mit Android 8). *(Sicherheit)*
-- [ ] TD-29 - **M-6 (Test auf einem echten Mac):** `StundenplanWidget-macOS-2.0.0-beta.1.zip` von der
+- [ ] TD-29 - **M-6 (Test auf einem echten Mac):** `StundenplanWidget-macOS-….zip` vom obersten Release der
   [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) installieren, beim ersten
   Start unter *Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen* freigeben
   (`docs/anleitung/mac.md`) und einen Zugang einrichten. Prüfen: Widgets liegen hinter allen
