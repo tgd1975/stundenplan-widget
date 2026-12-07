@@ -44,6 +44,11 @@ keiner dazu.
     4. Wähle bei **Fest** dein Fest. Am Anfang steht dort **keines**.
     5. Für einen Geburtstag wählst du unter **Kinder** ein Kind.
 
+    <div class="sw-einstellung" markdown>
+    ![Einstellung „Design“ auf dem Mac: Jahreszeiten & Feste ist gewählt, darunter die Auswahl des Fests](../assets/bilder/mac-einstellung_design-standard-hell.png#only-light)
+    ![Einstellung „Design“ auf dem Mac: Jahreszeiten & Feste ist gewählt, darunter die Auswahl des Fests](../assets/bilder/mac-einstellung_design-standard-dunkel.png#only-dark)
+    </div>
+
 === "Linux"
 
     1. Öffne im App-Menü **Stundenplan-Widget**.

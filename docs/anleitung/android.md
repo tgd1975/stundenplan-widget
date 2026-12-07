@@ -5,8 +5,8 @@ Android 8 oder neuer und deinen [WebUntis-Zugang](zugaenge.md).
 
 <!-- geprueft: android -->
 
-![Android-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/android-widgets.png#only-light)
-![Android-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/android-widgets-dunkel.png#only-dark)
+![Das Stundenplan-Widget unter Android: die heutigen Stunden, die laufende ist hinterlegt, eine fällt aus](../assets/bilder/android-stundenplan-standard-hell.png#only-light){ width="300" }
+![Das Stundenplan-Widget unter Android: die heutigen Stunden, die laufende ist hinterlegt, eine fällt aus](../assets/bilder/android-stundenplan-standard-dunkel.png#only-dark){ width="300" }
 
 ## So installierst du die App
 
