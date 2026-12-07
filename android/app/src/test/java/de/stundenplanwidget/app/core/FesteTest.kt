@@ -11,9 +11,11 @@ import java.time.temporal.ChronoUnit
 
 /** Entspricht class Festivals in linux/test_stundenplan.py. */
 class FesteTest {
-    private val all = ThemeSettings("saisonal", Feste.FESTIVALS.toSet())
+    private val xmas = ThemeSettings("saisonal", "weihnachten")
+    private val hanu = ThemeSettings("saisonal", "chanukka")
+    private val ram = ThemeSettings("saisonal", "ramadan")
 
-    private fun at(s: String, settings: ThemeSettings = all, bdays: List<Pair<String, String>> = emptyList()) =
+    private fun at(s: String, settings: ThemeSettings, bdays: List<Pair<String, String>> = emptyList()) =
         Feste.themeFor(LocalDateTime.parse(s.replace(" ", "T")), settings, bdays)
 
     @Test fun hanukkahDates() {   // erster Tag (25. Kislew); bekannte Termine
@@ -47,28 +49,40 @@ class FesteTest {
         assertEquals(LocalDate.of(2022, 12, 18), Feste.adventSunday(2022, 4))   // 25.12.2022 ist ein Sonntag
     }
 
-    @Test fun priorities() {
+    @Test fun oneFestival() {   // Geburtstag > gewähltes Fest > Jahreszeit
         assertEquals("standard", at("2026-12-24 10:00", ThemeSettings()).key)
-        assertEquals("chanukka" to 2, at("2026-12-06 10:00").let { it.key to it.candles })
-        assertEquals("weihnachten", at("2026-12-04 15:00").key)          // Chanukka erst ab dem Abend
-        assertEquals(1, at("2026-12-04 17:00").candles)
-        assertEquals("chanukka1", at("2026-12-04 17:00").ornament)
-        assertEquals("Chag Chanukka sameach – 1. Licht", at("2026-12-04 17:00").greeting)
-        assertEquals(8, at("2026-12-12 20:00").candles)                    // letzter Tag, nicht mehr als 8
-        assertEquals("weihnachten", at("2027-12-25 10:00").key)           // Weihnachtstage vor Chanukka
-        assertEquals("chanukka", at("2027-12-29 10:00").key)
-        assertEquals("zuckerfest", at("2027-03-10 10:00").key)
-        assertEquals("ramadan", at("2027-02-20 10:00").key)
-        assertEquals("winter", at("2027-02-20 10:00", ThemeSettings("saisonal", setOf("weihnachten"))).key)
-        assertEquals("herbst" to "sommer", at("2027-10-01 10:00").key to at("2027-07-01 10:00").key)
-        val b = at("2026-12-06 10:00", bdays = listOf("Mia Muster" to "06.12.2015"))
+        assertEquals("winter", at("2026-12-24 10:00", ThemeSettings("saisonal")).key)   // kein Fest gewählt
+        assertEquals("chanukka" to 2, at("2026-12-06 10:00", hanu).let { it.key to it.candles })
+        assertEquals("winter", at("2026-12-04 15:00", hanu).key)          // Chanukka erst ab dem Abend
+        assertEquals(1, at("2026-12-04 17:00", hanu).candles)
+        assertEquals("chanukka1", at("2026-12-04 17:00", hanu).ornament)
+        assertEquals("Chag Chanukka sameach – 1. Licht", at("2026-12-04 17:00", hanu).greeting)
+        assertEquals(8, at("2026-12-12 20:00", hanu).candles)                    // letzter Tag, nicht mehr als 8
+        assertEquals("winter", at("2026-12-24 10:00", hanu).key)          // kein Weihnachten bei Chanukka
+        assertEquals("chanukka", at("2027-12-25 10:00", hanu).key)
+        assertEquals("weihnachten", at("2027-12-25 10:00", xmas).key)
+        assertEquals("2. Advent", at("2026-12-06 10:00", xmas).greeting)  // kein Chanukka bei Weihnachten
+        assertEquals("zuckerfest", at("2027-03-10 10:00", ram).key)
+        assertEquals("ramadan", at("2027-02-20 10:00", ram).key)
+        assertEquals("ramadan", at("2031-01-01 10:00", ram).key)
+        assertEquals("winter", at("2030-12-24 10:00", ram).key)
+        assertEquals("winter", at("2027-02-20 10:00", xmas).key)
+        assertEquals("herbst" to "sommer", at("2027-10-01 10:00", xmas).key to at("2027-07-01 10:00", xmas).key)
+        val b = at("2026-12-06 10:00", hanu, bdays = listOf("Mia Muster" to "06.12.2015"))
         assertEquals("geburtstag" to "Alles Gute zum 11. Geburtstag, Mia!", b.key to b.greeting)
-        val two = at("2026-12-06 10:00", bdays = listOf("Mia Muster" to "6.12.2015", "Max Muster" to "06.12."))
+        val two = at("2026-12-06 10:00", hanu, bdays = listOf("Mia Muster" to "6.12.2015", "Max Muster" to "06.12."))
         assertEquals("Alles Gute zum Geburtstag, Mia und Max!", two.greeting)
     }
 
+    @Test fun festivalFromOldList() {
+        assertEquals("chanukka", Feste.festivalFromList(listOf("chanukka", "weihnachten")))
+        assertEquals("ramadan", Feste.festivalFromList(listOf("zuckerfest")))
+        assertEquals("", Feste.festivalFromList(emptyList()))
+        assertEquals("", Feste.festivalFromList(listOf("ostern")))
+    }
+
     @Test fun adventGreetings() {
-        val x = ThemeSettings("saisonal", setOf("weihnachten"))
+        val x = xmas
         assertEquals("2. Advent", at("2026-12-06 10:00", x).greeting)
         assertEquals("Schöne Feiertage", at("2026-12-28 10:00", x).greeting)
         assertEquals("Frohes neues Jahr!", at("2027-01-02 10:00", x).greeting)
@@ -87,10 +101,10 @@ class FesteTest {
     }
 
     @Test fun nextChangeAt16DuringHanukkah() {
-        assertEquals(LocalDateTime.of(2026, 12, 4, 16, 0), Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), all))
-        assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 17, 0), all))
-        assertNull(Feste.nextChange(LocalDateTime.of(2026, 11, 20, 9, 0), all))
-        assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), ThemeSettings("saisonal", setOf("weihnachten"))))
+        assertEquals(LocalDateTime.of(2026, 12, 4, 16, 0), Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), hanu))
+        assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 17, 0), hanu))
+        assertNull(Feste.nextChange(LocalDateTime.of(2026, 11, 20, 9, 0), hanu))
+        assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), xmas))
     }
 
     @Test fun palettesComplete() {

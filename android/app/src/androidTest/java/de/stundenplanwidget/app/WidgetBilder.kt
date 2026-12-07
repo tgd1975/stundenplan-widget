@@ -14,7 +14,6 @@ import android.widget.TextView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.WidgetKind
 import org.junit.Assume.assumeTrue
 import org.junit.Test
@@ -56,7 +55,7 @@ class WidgetBilder {
 
         val ordner = File(ctx.filesDir, "bilder").apply { mkdirs() }
         for ((design, name) in listOf("standard" to "android-widgets", "saisonal" to "android-feste")) {
-            Settings.saveTheme(ctx, design, Feste.FESTIVALS.toSet(), 0)
+            Settings.saveTheme(ctx, design, "weihnachten", 0)
             val cfg = Settings.load(ctx)
             val env = WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
             val arten = listOf(WidgetKind.OVERVIEW, WidgetKind.COMBINED, WidgetKind.HOMEWORK, WidgetKind.TIMETABLE)
