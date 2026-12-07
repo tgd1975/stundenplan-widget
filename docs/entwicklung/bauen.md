@@ -77,7 +77,8 @@ cd android && ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationR
 ```
 
 `10.0.2.2` ist im Emulator der Rechner selbst; nur Debug-Builds erlauben dafür unverschlüsseltes
-HTTP (`app/src/debug/`).
+HTTP (`app/src/debug/`). Stürzt die App ab, steht der Bericht in `files/crash.txt` und erscheint
+beim nächsten Öffnen der App.
 
 ### Emulator ohne Android Studio
 
@@ -115,8 +116,9 @@ Läuft mehr als ein Emulator oder ein Handy, vorher `export ANDROID_SERIAL=emula
 adb emu kill
 ```
 
-Gerät wieder löschen: `avdmanager delete avd -n stundenplan-test-34`. Stürzt die App ab, steht der Bericht in `files/crash.txt` und erscheint
-beim nächsten Öffnen der App.
+Gerät wieder löschen: `avdmanager delete avd -n stundenplan-test-34`.
+
+### Signatur der Release-APK
 
 Ohne eigenen Schlüssel wird die Release-APK mit dem Debug-Schlüssel signiert; siehe
 [Branches, CI und Releases](releases.md#signaturschlüssel-für-android).
