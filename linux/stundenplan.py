@@ -1005,7 +1005,7 @@ conky.config = {{
     maximum_width = {width},
     minimum_height = {minh},
     own_window = true,
-    own_window_type = 'normal',
+    own_window_type = 'dock',     -- „Desktop anzeigen“ (Super+D) minimiert nur normale Fenster
     own_window_class = 'Conky',
     own_window_title = 'Stundenplan {name}',
     own_window_hints = 'undecorated,below,sticky,skip_taskbar,skip_pager',
@@ -1557,6 +1557,23 @@ def cmd_remove_widget(args):
     return 0
 
 
+OLD_WINDOW_TYPE = "    own_window_type = 'normal',\n"   # Vorgabe bis 2.0.0-beta: verschwand mit „Desktop anzeigen“
+
+
+def adopt_window_type(f: Path) -> bool:
+    """Den Fenstertyp der Vorlage in eine vorhandene Datei übernehmen – nur die alte Vorgabezeile, ein von Hand
+    gesetzter Typ bleibt."""
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    if OLD_WINDOW_TYPE not in text:
+        return False
+    new = next(ln for ln in CONKY_TEMPLATE.splitlines(keepends=True) if "own_window_type" in ln)
+    f.write_text(text.replace(OLD_WINDOW_TYPE, new), "utf-8")
+    return True
+
+
 def cmd_upgrade(args):
     """Nach dem Installieren: alte Widget-Dateien übernehmen, fehlende schreiben, laufende neu laden oder starten.
     Vorhandene Dateien bleiben, wie sie sind – sie können von Hand angepasst sein (z. B. out_to_wayland)."""
@@ -1573,6 +1590,8 @@ def cmd_upgrade(args):
     for w in cfg.widgets:
         if not w.file.exists() or w in moved:
             write_widget(w)
+        else:
+            adopt_window_type(w.file)
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = add_widget(cfg, "uebersicht")
         print(f"Widget angelegt: {w.name}")

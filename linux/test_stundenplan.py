@@ -587,6 +587,22 @@ class Widgets(unittest.TestCase):
                 pr.wait()
 
 
+    def test_desktop_shown_keeps_widgets(self):
+        """„Desktop anzeigen“ (Super+D) minimiert normale Fenster: Widgets sind Docks unter allen Fenstern. Ein Update
+        übernimmt das in alte Dateien, ein von Hand gesetzter Typ bleibt."""
+        cfg = sp.Config()
+        w = sp.add_widget(cfg, "uebersicht")
+        text = w.file.read_text()
+        self.assertIn("own_window_type = 'dock'", text)
+        self.assertIn("below", text)
+        w.file.write_text(text.replace(next(ln for ln in text.splitlines(keepends=True) if "own_window_type" in ln),
+                                       sp.OLD_WINDOW_TYPE))
+        self.assertTrue(sp.adopt_window_type(w.file))
+        self.assertEqual(text, w.file.read_text())
+        w.file.write_text(text.replace("'dock'", "'desktop'"))
+        self.assertFalse(sp.adopt_window_type(w.file))
+        self.assertIn("own_window_type = 'desktop'", w.file.read_text())
+
     def test_widget_gets_own_systemd_unit(self):
         """Ein Widget gehört nicht zum Programm, das es startet (Einstellungsfenster, Terminal): mit systemd startet
         Conky in einer eigenen Einheit, ohne systemd wie bisher direkt."""
