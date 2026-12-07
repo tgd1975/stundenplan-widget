@@ -10,16 +10,15 @@ stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schu
 
 Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Ramadan und Zuckerfest sind eine gemeinsame Wahl, so wie Weihnachten die Adventszeit umfasst.
 
-Dargestellt werden nur ein Gruß, ein Bild und eine Farbstimmung – keine religiösen Texte, keine Gebets- oder Fastenzeiten, keine Erinnerungen.
+Dargestellt werden nur Farben und Bilder – kein Text, keine Zeiten, keine Erinnerungen. Die Regeln, die für alle Feste gelten, stehen in den [allgemeinen Regeln](feste.md).
 
 ## Ramadan
 
-Während des Ramadan zeigt das Widget oben rechts eine Mondsichel mit Laterne und unter der Überschrift „Ramadan Mubarak“. Die Gestaltung ist bewusst ruhig, weil der Ramadan ein Fastenmonat ist.
+Während des Ramadan zeigt das Widget oben rechts eine Mondsichel mit Laterne. Text gibt es keinen. Die Gestaltung ist bewusst ruhig, weil der Ramadan ein Fastenmonat ist.
 
 | Element | Umsetzung |
 | --- | --- |
 | Zeitraum | vom 1. Ramadan bis zum letzten Ramadan-Tag, jeweils ganztägig ab 0 Uhr |
-| Gruß | „Ramadan Mubarak“, unter der Überschrift in der Akzentfarbe |
 | Bild | goldene Mondsichel mit kleinem Stern, daneben eine hängende Laterne (Fanous) mit warmem Licht |
 | Farben | dunkles Design: Hintergrund Nachtindigo, Akzent Gold; helles Design: Hintergrund warmes Weiß, Akzent Ocker. Die Schriftfarben bleiben unverändert, damit alles lesbar bleibt. |
 
@@ -27,12 +26,11 @@ Die Abbildungen am Ende dieses Dokuments zeigen die Bilder für Ramadan und Zuck
 
 ## Zuckerfest
 
-An den drei Tagen nach dem Ramadan zeigt das Widget eine festliche Mondsichel und den Gruß „Eid Mubarak – schönes Zuckerfest!“.
+An den drei Tagen nach dem Ramadan zeigt das Widget eine festliche Mondsichel.
 
 | Element | Umsetzung |
 | --- | --- |
 | Zeitraum | 1. bis 3. Schawwal, jeweils ganztägig ab 0 Uhr |
-| Gruß | „Eid Mubarak – schönes Zuckerfest!“ |
 | Bild | große goldene Mondsichel mit Stern, dazu kleine violette Funkelsterne |
 | Farben | dunkles Design: Hintergrund tiefes Violett, Akzent Gold; helles Design: Hintergrund zartes Flieder-Weiß, Akzent Violett |
 | Bezeichnung in den Einstellungen | „Ramadan und Zuckerfest (Eid al-Fitr)“ |
@@ -58,7 +56,7 @@ Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berech
 
 ## Zusammentreffen mit Geburtstagen
 
-Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zuckerfest Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch. Und am 1. und 2. Januar zeigt jedes Widget Neujahr (Feuerwerk, „Frohes neues Jahr!“) – unabhängig vom gewählten Fest. Das trifft den Ramadan am 1. und 2. Januar 2031, 2032 und 2033.
+Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zuckerfest Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und vom 31. Dezember bis 2. Januar zeigt jedes Widget das Feuerwerk für Silvester und Neujahr – unabhängig vom gewählten Fest. Das trifft den Ramadan an den Jahreswechseln 2030/31, 2031/32 und 2032/33.
 
 ## Bewusste Entscheidungen
 
@@ -74,8 +72,8 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zucke
 
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
-1. **Gruß Ramadan:** „Ramadan Mubarak“, „Ramadan Kareem“ oder ein deutscher Gruß wie „Gesegneten Ramadan“ – was passt am besten?
-2. **Gruß und Name Zuckerfest:** Passt „Eid Mubarak – schönes Zuckerfest!“? Ist „Zuckerfest“ als Bezeichnung in Ordnung, oder wäre „Ramadanfest“ bzw. „Bayram“ besser? Wäre eine Auswahl der Sprache sinnvoll, etwa „Bayramınız mübarek olsun“ auf Türkisch?
+1. **Gruß Ramadan:** entfällt – das Widget zeigt keinen Text mehr.
+2. **Name Zuckerfest:** Ist „Zuckerfest“ als Bezeichnung in den Einstellungen in Ordnung, oder wäre „Ramadanfest“ bzw. „Bayram“ besser?
 3. **Bilder:** Sind Mondsichel, Stern und Laterne passend? Wirkt etwas unpassend oder fehlt etwas Wichtiges?
 4. **Farben:** Passen Nachtindigo und Gold für den Ramadan sowie Violett und Gold für das Zuckerfest?
 5. **Termine:** Reicht die Berechnung mit einer Verschiebung von ±2 Tagen? Nach welchem Kalender richtet sich eure Gemeinde (z. B. Diyanet, örtliche Ankündigung, Saudi-Arabien)? Wäre eine Auswahl nach Kalender besser als eine Verschiebung in Tagen?
@@ -89,10 +87,10 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 
 Die Bilder für Ramadan (links) und Zuckerfest (rechts), oben im dunklen, unten im hellen Design.
 
-![Stundenplan-Widget am 22. Februar 2027 mit dem Gruß Ramadan Mubarak](bilder/widget-ramadan.png)
+![Stundenplan-Widget am 22. Februar 2027 mit Mondsichel und Laterne](bilder/widget-ramadan.png)
 
 Stundenplan-Widget (Linux-Fassung) am 22. Februar 2027 während des Ramadan.
 
-![Stundenplan-Widget am 10. März 2027 mit dem Gruß Eid Mubarak – schönes Zuckerfest](bilder/widget-zuckerfest.png)
+![Stundenplan-Widget am 10. März 2027 mit festlicher Mondsichel](bilder/widget-zuckerfest.png)
 
 Stundenplan-Widget (Linux-Fassung) am 10. März 2027, dem ersten Tag des Zuckerfests. Unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt.

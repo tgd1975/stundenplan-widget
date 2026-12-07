@@ -96,33 +96,33 @@ Ramadan und Zuckerfest (Standard: `""` – bewusst ausgewählt), `islamicOffset`
 Geburtstage pro Kind (`TT.MM.` oder `TT.MM.JJJJ`). Gespeicherte Einstellungen bis 2.0.0-beta
 hatten eine Liste `festivals`; beim Laden zählt deren erstes Fest (`zuckerfest` → `ramadan`).
 
-Aktives Design (nur bei `saisonal`): Geburtstag > Neujahr > gewähltes Fest > Jahreszeit. Geburtstag
-und Neujahr gelten immer, unabhängig vom gewählten Fest.
+Aktives Design (nur bei `saisonal`): Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit.
+Geburtstag sowie Silvester und Neujahr gelten immer, unabhängig vom gewählten Fest. Ein Design
+besteht nur aus Farben und einem Schmuckbild – kein Text, kein Gruß. Die Regeln für alle Feste
+stehen in [`konzepte/feste.md`](../konzepte/feste.md).
 
-| Fest | Design | Zeitraum | Gruß |
+| Fest | Design | Zeitraum | Schmuckbild |
 |---|---|---|---|
-| – | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | „Alles Gute zum 11. Geburtstag, Mia!“ (Alter nur mit Jahr) |
-| – | neujahr | 1.–2.1. (Bild `neujahr`, Feuerwerk) | „Frohes neues Jahr!“ |
-| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12.; Bild `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie Adventsonntage vorbei sind) | „1. Advent“ … „4. Advent“ |
-| | weihnachten | 24.–26.12.; ab jetzt Bild `weihnachten` (Tannenbaum) | „Frohe Weihnachten!“ |
-| | weihnachten | 27.–31.12. | „Schöne Feiertage“ |
-| | weihnachten | 3.–6.1. (1.–2.1. ist Neujahr) | – |
-| chanukka | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | „Chag Chanukka sameach – 2. Licht“ |
-| ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | „Ramadan Mubarak“ |
-| | zuckerfest | 1.–3. Schawwal | „Eid Mubarak – schönes Zuckerfest!“ |
-| – | Jahreszeit | sonst; meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | – |
+| – | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | `geburtstag` (Ballons) |
+| – | neujahr | 31.12.–2.1. (Silvester und Neujahr) | `neujahr` (Feuerwerk) |
+| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie Adventsonntage vorbei sind) |
+| | weihnachten | 24.–30.12. und 3.–6.1. (dazwischen Silvester und Neujahr) | `weihnachten` (Tannenbaum) |
+| chanukka | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | `chanukka1` … `chanukka8` (Leuchter) |
+| ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | `ramadan` (Mondsichel, Laterne) |
+| | zuckerfest | 1.–3. Schawwal | `zuckerfest` (festliche Mondsichel) |
+| – | Jahreszeit | sonst; meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | `winter`, `fruehling`, `sommer`, `herbst` |
 
 - Welches Kind „angezeigt“ ist: Widget mit festem Kind → dieses; „alle“ mit Wechsel → das gerade
   gezeigte; Übersicht → alle ausgewählten Kinder.
 - Kalender: Chanukka exakt (jüdischer Kalender nach Dershowitz/Reingold); Ramadan/Zuckerfest nach
   dem arithmetischen islamischen Kalender (±1 Tag zur Mondsichtung, daher `islamicOffset`).
 - Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`, Advent: `advent1` … `advent4`),
-  Grußzeile unter dem Kopf in der Akzentfarbe, Akzentfarbe für Überschriften und Trennlinie, Hintergrund
+  Akzentfarbe für Überschriften und Trennlinie, Hintergrund
   getönt (Farben je Design in `PALETTES`, dunkel/hell). Textfarben bleiben die des Grunddesigns.
-  Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent, Schmuck, Gruß.
+  Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent und Schmuck.
 - Schmuckbilder erzeugt `tools/make_decor.py` (Pillow); die PNGs liegen im Repo.
 - Fachkundige Durchsicht: Konzepte zu Weihnachten, Chanukka sowie Ramadan und Zuckerfest in
-  [`konzepte/`](../konzepte/). Ändern sich Zeitraum, Gruß, Bild, Farben oder Auswahl, dort nachziehen.
+  [`konzepte/`](../konzepte/). Ändern sich Zeitraum, Bild, Farben oder Auswahl, dort nachziehen.
 
 ## Tests
 

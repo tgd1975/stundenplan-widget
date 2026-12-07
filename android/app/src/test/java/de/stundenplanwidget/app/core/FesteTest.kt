@@ -56,12 +56,11 @@ class FesteTest {
         assertEquals("winter", at("2026-12-04 15:00", hanu).key)          // Chanukka erst ab dem Abend
         assertEquals(1, at("2026-12-04 17:00", hanu).candles)
         assertEquals("chanukka1", at("2026-12-04 17:00", hanu).ornament)
-        assertEquals("Chag Chanukka sameach – 1. Licht", at("2026-12-04 17:00", hanu).greeting)
         assertEquals(8, at("2026-12-12 20:00", hanu).candles)                    // letzter Tag, nicht mehr als 8
         assertEquals("winter", at("2026-12-24 10:00", hanu).key)          // kein Weihnachten bei Chanukka
         assertEquals("chanukka", at("2027-12-25 10:00", hanu).key)
         assertEquals("weihnachten", at("2027-12-25 10:00", xmas).key)
-        assertEquals("2. Advent", at("2026-12-06 10:00", xmas).greeting)  // kein Chanukka bei Weihnachten
+        assertEquals("advent2", at("2026-12-06 10:00", xmas).ornament)  // kein Chanukka bei Weihnachten
         assertEquals("zuckerfest", at("2027-03-10 10:00", ram).key)
         assertEquals("ramadan", at("2027-02-20 10:00", ram).key)
         assertEquals("ramadan", at("2031-01-03 10:00", ram).key)
@@ -69,9 +68,9 @@ class FesteTest {
         assertEquals("winter", at("2027-02-20 10:00", xmas).key)
         assertEquals("herbst" to "sommer", at("2027-10-01 10:00", xmas).key to at("2027-07-01 10:00", xmas).key)
         val b = at("2026-12-06 10:00", hanu, bdays = listOf("Mia Muster" to "06.12.2015"))
-        assertEquals("geburtstag" to "Alles Gute zum 11. Geburtstag, Mia!", b.key to b.greeting)
+        assertEquals("geburtstag" to "geburtstag", b.key to b.ornament)
         val two = at("2026-12-06 10:00", hanu, bdays = listOf("Mia Muster" to "6.12.2015", "Max Muster" to "06.12."))
-        assertEquals("Alles Gute zum Geburtstag, Mia und Max!", two.greeting)
+        assertEquals("geburtstag", two.key)
     }
 
     @Test fun festivalFromOldList() {
@@ -81,29 +80,26 @@ class FesteTest {
         assertEquals("", Feste.festivalFromList(listOf("ostern")))
     }
 
-    @Test fun adventGreetings() {
+    @Test fun adventAndChristmas() {   // nur Farben und Bild, kein Text
         val x = xmas
-        assertEquals("2. Advent", at("2026-12-06 10:00", x).greeting)
-        assertEquals("Schöne Feiertage", at("2026-12-28 10:00", x).greeting)
         assertEquals(listOf("advent1", "advent1", "advent2", "advent4", "weihnachten", "weihnachten"),   // Kranz im Advent, dann Baum
             listOf("11-29", "12-05", "12-06", "12-23", "12-24", "12-28").map { at("2026-$it 10:00", x).ornament })
         assertEquals("weihnachten" to "weihnachten", at("2026-12-06 10:00", x).key to at("2028-12-24 10:00", x).ornament)
-        assertEquals("weihnachten" to "", at("2027-01-03 10:00", x).let { it.key to it.greeting })   // davor Neujahr
-        assertEquals("weihnachten" to "", at("2027-01-06 10:00", x).let { it.key to it.greeting })
+        assertEquals(List(3) { "weihnachten" }, listOf("2026-12-30", "2027-01-03", "2027-01-06").map { at("$it 10:00", x).ornament })   // dazwischen Silvester und Neujahr
         assertEquals("winter", at("2027-01-07 10:00", x).key)
         assertEquals("herbst", at("2026-11-28 10:00", x).key)
-        assertEquals("1. Advent", at("2026-11-29 10:00", x).greeting)   // 1. Advent im November
-        assertEquals("1. Advent", at("2026-11-30 10:00", x).greeting)
+        assertEquals("advent1", at("2026-11-30 10:00", x).ornament)   // 1. Advent im November
     }
 
-    @Test fun newYearWithoutFestival() {   // Geburtstag > Neujahr > gewähltes Fest > Jahreszeit
+    @Test fun newYearWithoutFestival() {   // Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit
         for (s in listOf(xmas, hanu, ram, ThemeSettings("saisonal"))) {
             val n = at("2031-01-01 10:00", s)   // 2031: Ramadan am 1.1.
-            assertEquals(Triple("neujahr", "neujahr", "Frohes neues Jahr!"), Triple(n.key, n.ornament, n.greeting))
-            assertEquals("neujahr", at("2027-01-02 23:59", s).key)
+            assertEquals("neujahr" to "neujahr", n.key to n.ornament)
+            assertEquals(listOf("neujahr", "neujahr"), listOf("2026-12-31 00:00", "2027-01-02 23:59").map { at(it, s).key })
         }
         assertEquals("standard", at("2027-01-01 10:00", ThemeSettings()).key)
         assertEquals("winter", at("2027-01-03 10:00", hanu).key)
+        assertEquals("chanukka", at("2027-12-30 10:00", hanu).key)   // 2027/28: 8. Licht am 1.1. weicht Neujahr
         assertEquals("geburtstag", at("2027-01-01 10:00", xmas, bdays = listOf("Mia Muster" to "01.01.2015")).key)
     }
 

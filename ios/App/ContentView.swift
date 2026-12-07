@@ -87,7 +87,7 @@ struct ContentView: View {
         } header: {
             Text("Kinder")
         } footer: {
-            Text("Anzeigename und Geburtstag (für den Gruß im Design „Jahreszeiten & Feste“).")
+            Text("Anzeigename und Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“).")
         }
     }
 
@@ -130,7 +130,7 @@ struct ContentView: View {
         } header: {
             Text("Design")
         } footer: {
-            Text("Jahreszeiten färben Hintergrund und Akzent der Widgets. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es einen Gruß.")
+            Text("Jahreszeiten färben Hintergrund und Akzent der Widgets. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es Ballons, zu Silvester und Neujahr ein Feuerwerk.")
         }
     }
 
@@ -186,7 +186,7 @@ struct KidEditView: View {
             } header: {
                 Text("Geburtstag")
             } footer: {
-                Text("Mit Jahr steht im Gruß auch das Alter („Alles Gute zum 11. Geburtstag, Mia!“).")
+                Text("Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt.")
             }
             Section {
                 Button("Speichern") {

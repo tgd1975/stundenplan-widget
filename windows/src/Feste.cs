@@ -18,14 +18,13 @@ namespace StundenplanWidget
     {
         public string Key = "standard";   // Schlüssel aus Feste.Palettes
         public string Ornament = "";      // Bildname (decor.<name>.png), "" = keins
-        public string Greeting = "";      // Zeile unter dem Kopf, "" = keine
         public int Candles;               // Chanukka: Zahl der Lichter (1–8)
 
-        public ThemeState(string key, string ornament, string greeting, int candles)
+        public ThemeState(string key, string ornament, int candles)
         {
-            Key = key; Ornament = ornament ?? ""; Greeting = greeting ?? ""; Candles = candles;
+            Key = key; Ornament = ornament ?? ""; Candles = candles;
         }
-        public ThemeState(string key) : this(key, "", "", 0) { }
+        public ThemeState(string key) : this(key, "", 0) { }
 
         /// Hintergrund und Akzentfarbe für das Grunddesign (dunkel/hell).
         public Color Bg(bool dark) { return Feste.PaletteColor(Key, dark, 0); }
@@ -243,42 +242,29 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Aktives Design
-        /// Geburtstag > Neujahr > gewähltes Fest > Jahreszeit.
+        /// Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text.
         public static ThemeState ThemeFor(DateTime now, ThemeSettings settings, List<KeyValuePair<string, string>> birthdays)
         {
             if (settings == null || settings.Theme != "saisonal") return new ThemeState("standard");
             DateTime d = now.Date;
             string fest = settings.Festival ?? "";
 
-            var kids = BirthdayToday(birthdays ?? new List<KeyValuePair<string, string>>(), d);
-            if (kids.Count > 0)
-            {
-                var names = new List<string>();
-                foreach (var k in kids) names.Add(Views.FirstName(k.Key));
-                string joined = string.Join(" und ", names.ToArray());
-                int age = kids.Count == 1 ? kids[0].Value : 0;
-                string text = age > 0 ? "Alles Gute zum " + age + ". Geburtstag, " + joined + "!" : "Alles Gute zum Geburtstag, " + joined + "!";
-                return new ThemeState("geburtstag", "geburtstag", text, 0);
-            }
+            if (BirthdayToday(birthdays ?? new List<KeyValuePair<string, string>>(), d).Count > 0)
+                return new ThemeState("geburtstag", "geburtstag", 0);
 
-            if (d.Month == 1 && d.Day <= 2)   // Neujahr: wie der Geburtstag unabhängig vom gewählten Fest
-                return new ThemeState("neujahr", "neujahr", "Frohes neues Jahr!", 0);
+            if ((d.Month == 12 && d.Day == 31) || (d.Month == 1 && d.Day <= 2))   // Silvester und Neujahr: unabhängig vom Fest
+                return new ThemeState("neujahr", "neujahr", 0);
 
             if (fest == "weihnachten")
             {
-                if (d.Month == 12 && d.Day >= 24 && d.Day <= 26)
-                    return new ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!", 0);
-                DateTime firstAdvent = AdventSunday(d.Year, 1);
-                if (d >= firstAdvent)   // auch ein 1. Advent im November
+                if (d >= AdventSunday(d.Year, 1) && d < new DateTime(d.Year, 12, 24))   // auch ein 1. Advent im November
                 {
                     int n = 1;
                     for (int i = 1; i <= 4; i++) if (d >= AdventSunday(d.Year, i)) n = i;
-                    if (d < new DateTime(d.Year, 12, 24))   // Adventkranz: so viele Kerzen brennen wie Adventsonntage vorbei sind
-                        return new ThemeState("weihnachten", "advent" + n, n + ". Advent", 0);
-                    return new ThemeState("weihnachten", "weihnachten", "Schöne Feiertage", 0);
+                    return new ThemeState("weihnachten", "advent" + n, 0);   // Adventkranz: eine Kerze je Adventsonntag
                 }
-                if (d.Month == 1 && d.Day <= 6)
-                    return new ThemeState("weihnachten", "weihnachten", "", 0);   // 3.–6.1., davor Neujahr
+                if ((d.Month == 12 && d.Day >= 24) || (d.Month == 1 && d.Day <= 6))
+                    return new ThemeState("weihnachten", "weihnachten", 0);   // Tannenbaum
             }
 
             if (fest == "chanukka")
@@ -290,7 +276,7 @@ namespace StundenplanWidget
                     if (eve <= d && d <= first.AddDays(7) && lit >= 1)
                     {
                         int n = Math.Min(8, lit);
-                        return new ThemeState("chanukka", "chanukka" + n, "Chag Chanukka sameach – " + n + ". Licht", n);
+                        return new ThemeState("chanukka", "chanukka" + n, n);
                     }
                 }
 
@@ -300,15 +286,15 @@ namespace StundenplanWidget
                 foreach (int y in new int[] { d.Year, d.Year - 1 })
                     foreach (DateTime first in EidAlFitrDays(y, off))
                         if (first <= d && d <= first.AddDays(2))
-                            return new ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!", 0);
+                            return new ThemeState("zuckerfest", "zuckerfest", 0);
                 foreach (int y in new int[] { d.Year, d.Year - 1 })
                     foreach (DateTime[] r in RamadanRanges(y, off))
                         if (r[0] <= d && d <= r[1])
-                            return new ThemeState("ramadan", "ramadan", "Ramadan Mubarak", 0);
+                            return new ThemeState("ramadan", "ramadan", 0);
             }
 
             string s = Season(d);
-            return new ThemeState(s, s, "", 0);
+            return new ThemeState(s, s, 0);
         }
     }
 }

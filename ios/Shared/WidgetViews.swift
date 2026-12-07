@@ -33,10 +33,10 @@ func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
     let error = s.error.isEmpty ? 0 : 1
     switch family {
     case .systemMedium, .systemSmall:
-        // kompakt: Kindwahl in der Kopfzeile, Einträge einzeilig, kein Gruß
+        // kompakt: Kindwahl in der Kopfzeile, Einträge einzeilig
         return 4 - tabs - error
     default:
-        let extra = (s.theme.greeting.isEmpty ? 0 : 1) + (s.kidName.isEmpty ? 0 : 1) + tabs + error
+        let extra = (s.kidName.isEmpty ? 0 : 1) + tabs + error
         return max(3, 9 - extra)
     }
 }
@@ -62,9 +62,6 @@ struct ScreenView: View {
         let more = max(0, screen.rows.count - limit)
         VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
-            if !compact && !screen.theme.greeting.isEmpty {
-                Text(screen.theme.greeting).font(.caption.weight(.semibold)).foregroundStyle(accent).lineLimit(1)
-            }
             if !compact && !screen.kidName.isEmpty { kidRow }
             if kind == .combined { tabs }
             Rectangle().fill(accent.opacity(0.7)).frame(height: 1)

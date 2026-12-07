@@ -10,17 +10,16 @@ stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schu
 
 Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Chanukka sehen also nur Familien, die es ausdrücklich auswählen.
 
-Dargestellt werden nur ein Gruß, ein Bild und eine Farbstimmung – keine religiösen Texte, keine Zeiten, keine Erinnerungen.
+Dargestellt werden nur Farben und Bilder – kein Text, keine Zeiten, keine Erinnerungen. Die Regeln, die für alle Feste gelten, stehen in den [allgemeinen Regeln](feste.md).
 
 ## Was angezeigt wird
 
-Während Chanukka zeigt das Widget oben rechts einen Leuchter mit den Lichtern des Abends und unter der Überschrift einen Gruß. Am Vormittag des 6. Dezember 2026 sind es zum Beispiel 2 Lichter, ab 16 Uhr 3.
+Während Chanukka zeigt das Widget oben rechts einen Leuchter mit den Lichtern des Abends. Text gibt es keinen. Am Vormittag des 6. Dezember 2026 sind es zum Beispiel 2 Lichter, ab 16 Uhr 3.
 
 | Element | Umsetzung |
 | --- | --- |
 | Zeitraum | ab 16:00 Uhr am Vorabend des 25. Kislew bis zum Ende des achten Tages (24 Uhr) |
 | Zahl der Lichter | Zahl der Abende, an denen bisher gezündet wurde; ab 16:00 Uhr zählt der heutige Abend mit; höchstens 8 |
-| Gruß | „Chag Chanukka sameach – 3. Licht“, unter der Überschrift in der Akzentfarbe |
 | Bild | Chanukkia mit acht Haltern und erhöhtem Schamasch in der Mitte. An Abend n stecken n Kerzen in den rechten Haltern, alle brennen; die übrigen Halter bleiben leer. Der Schamasch brennt immer. |
 | Farben | dunkles Design: Hintergrund Nachtblau, Akzent Hellblau; helles Design: Hintergrund fast Weiß, Akzent Blau. Kerzen hellblau, Leuchter gold. Die Schriftfarben bleiben unverändert, damit alles lesbar bleibt. |
 
@@ -32,7 +31,7 @@ Der Leuchter für den 1. bis 8. Abend: an Abend n stecken n Kerzen in den rechte
 
 ![Stundenplan-Widget am 7. Dezember 2026 um 17 Uhr mit vier Lichtern](bilder/widget-chanukka.png)
 
-Stundenplan-Widget (Linux-Fassung) am 7. Dezember 2026 um 17 Uhr: vier Lichter, Gruß unter der Überschrift, Trennlinie in der Akzentfarbe. Unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt.
+Stundenplan-Widget (Linux-Fassung) am 7. Dezember 2026 um 17 Uhr: vier Lichter, Trennlinie in der Akzentfarbe. Unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt.
 
 ## Wie das Datum bestimmt wird
 
@@ -52,23 +51,23 @@ Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung. Er
 
 Weil eine Familie höchstens ein Fest wählt, erscheinen Chanukka und Weihnachten nie gemeinsam. Wer Chanukka gewählt hat, sieht es an allen acht Tagen – auch 2027, wenn das erste Licht am Abend des 24. Dezember brennt.
 
-Zwei Dinge gehen vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch. Und am 1. und 2. Januar zeigt jedes Widget Neujahr (Feuerwerk, „Frohes neues Jahr!“) – unabhängig vom gewählten Fest. Das trifft Chanukka selten: am 1. Januar 2028 und am 1. und 2. Januar 2036 stünde sonst das 8. Licht.
+Zwei Dinge gehen vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und vom 31. Dezember bis 2. Januar zeigt jedes Widget das Feuerwerk für Silvester und Neujahr – unabhängig vom gewählten Fest. Das trifft Chanukka selten: am 31. Dezember 2027 und 1. Januar 2028 sowie vom 31. Dezember 2035 bis 2. Januar 2036 stünden sonst die letzten Lichter.
 
 ## Bewusste Entscheidungen
 
-- **Ein eigenes Fest, kein „jüdisches Weihnachten“.** Chanukka ist eine eigene Wahl neben Weihnachten, mit eigenen Farben, einem eigenen Bild und einem eigenen Gruß.
-- **Chanukkia und Gruß; kein Davidstern.** Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Dreidel und Speisen (Sufganiot, Latkes) wären als Bilder möglich, sind aber noch nicht umgesetzt.
+- **Ein eigenes Fest, kein „jüdisches Weihnachten“.** Chanukka ist eine eigene Wahl neben Weihnachten, mit eigenen Farben und eigenen Bildern.
+- **Chanukkia; kein Davidstern.** Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Dreidel und Speisen (Sufganiot, Latkes) wären als Bilder möglich, sind aber noch nicht umgesetzt.
 - **Der Leuchter zählt mit.** Die Zahl der Lichter folgt den Abenden, weil das Anzünden der Kern des Festes ist.
 - **Keine Zündzeiten, Segenssprüche oder Erinnerungen.** Dafür fehlen Ortsangaben, und das Widget soll nichts vorschreiben.
-- **Deutsche Umschrift.** „Chanukka“ und „Chag Chanukka sameach“ in der im Deutschen üblichen Schreibweise.
+- **Kein Text.** Kein Gruß und keine Zählung in Worten – die Zahl der Lichter zeigt der Leuchter. In den Einstellungen heißt das Fest „Chanukka“.
 - **Kerzenfarbe Hellblau.** Als Bezug auf die oft verwendeten Farben Blau und Weiß.
 
 ## Fragen an die Prüferinnen und Prüfer
 
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
-1. **Gruß:** Passt „Chag Chanukka sameach“? Ist die Schreibweise so üblich, oder wäre „Chanukka sameach“ bzw. ein deutscher Gruß besser?
-2. **Zählung:** „3. Licht“, „3. Kerze“ oder „3. Abend“ – was ist am natürlichsten?
+1. **Gruß:** entfällt – das Widget zeigt keinen Text mehr.
+2. **Zählung:** entfällt – die Zahl der Lichter zeigt nur der Leuchter.
 3. **16-Uhr-Regel:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Sollten Freitag und Samstag (Schabbat) anders behandelt werden?
 4. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
 5. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger?

@@ -94,7 +94,7 @@ class PresentTest {
         val look = Look(ThemeSettings("saisonal", ""), mapOf("a1:1235" to "30.11.2016"))
         assertEquals("herbst", screen(WidgetKind.TIMETABLE, look = look).theme.key)                 // Max wird gezeigt
         val mias = screen(WidgetKind.TIMETABLE, WidgetSpec(index = 1), look = look).theme
-        assertEquals("geburtstag" to "Alles Gute zum 10. Geburtstag, Mia!", mias.key to mias.greeting)
+        assertEquals("geburtstag" to "geburtstag", mias.key to mias.ornament)
         assertEquals("geburtstag", screen(WidgetKind.OVERVIEW, look = look).theme.key)               // alle Kinder
         assertEquals("herbst", screen(WidgetKind.OVERVIEW, WidgetSpec("a1:1234"), look = look).theme.key)
         assertEquals("standard", screen(WidgetKind.OVERVIEW).theme.key)

@@ -78,10 +78,10 @@ Bereiche laufen weiter. Anmelde- und Verbindungsfehler eines Zugangs stehen unte
 
 Unter *Zugänge & Einstellungen → Design*: „Standard“ oder „Jahreszeiten & Feste“. Dann wechseln
 Hintergrundton, Akzentfarbe (Name, Reiter, Trennlinie) und ein Schmuckbild oben rechts mit der
-Jahreszeit; dazu eine Grußzeile unter dem Kopf:
+Jahreszeit – ohne Text. Dazu kommen:
 
-- **Geburtstag** eines angezeigten Kindes („Alles Gute zum 11. Geburtstag, Mia!“; das Alter nur,
-  wenn das Geburtsjahr eingetragen ist),
+- der **Geburtstag** eines angezeigten Kindes (Ballons),
+- **Silvester und Neujahr** vom 31. Dezember bis 2. Januar (Feuerwerk),
 - und – nur wenn ausgewählt – ein Fest: **Weihnachten** (Advent bis 6. Januar), **Chanukka** (mit der
   Zahl der Lichter, ab 16 Uhr zählt der Abend) oder **Ramadan und Zuckerfest**. Es ist höchstens ein
   Fest wählbar. Ramadan und Zuckerfest richten sich nach der Mondsichtung; dafür lässt sich der Beginn

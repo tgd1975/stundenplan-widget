@@ -48,12 +48,11 @@ final class FesteTests: XCTestCase {
         XCTAssertEqual(at("2026-12-04 15:00", hanu).key, "winter")          // Chanukka erst ab dem Abend
         XCTAssertEqual(at("2026-12-04 17:00", hanu).candles, 1)
         XCTAssertEqual(at("2026-12-04 17:00", hanu).ornament, "chanukka1")
-        XCTAssertEqual(at("2026-12-04 17:00", hanu).greeting, "Chag Chanukka sameach – 1. Licht")
         XCTAssertEqual(at("2026-12-12 20:00", hanu).candles, 8)                    // letzter Tag, nicht mehr als 8
         XCTAssertEqual(at("2026-12-24 10:00", hanu).key, "winter")          // kein Weihnachten bei Chanukka
         XCTAssertEqual(at("2027-12-25 10:00", hanu).key, "chanukka")
         XCTAssertEqual(at("2027-12-25 10:00", xmas).key, "weihnachten")
-        XCTAssertEqual(at("2026-12-06 10:00", xmas).greeting, "2. Advent")  // kein Chanukka bei Weihnachten
+        XCTAssertEqual(at("2026-12-06 10:00", xmas).ornament, "advent2")  // kein Chanukka bei Weihnachten
         XCTAssertEqual(at("2027-03-10 10:00", ram).key, "zuckerfest")
         XCTAssertEqual(at("2027-02-20 10:00", ram).key, "ramadan")
         XCTAssertEqual(at("2031-01-03 10:00", ram).key, "ramadan")
@@ -61,9 +60,9 @@ final class FesteTests: XCTestCase {
         XCTAssertEqual(at("2027-02-20 10:00", xmas).key, "winter")
         XCTAssertEqual(at("2027-10-01 10:00", xmas).key, "herbst"); XCTAssertEqual(at("2027-07-01 10:00", xmas).key, "sommer")
         let b = at("2026-12-06 10:00", hanu, [("Mia Muster", "06.12.2015")])
-        XCTAssertEqual(b.key, "geburtstag"); XCTAssertEqual(b.greeting, "Alles Gute zum 11. Geburtstag, Mia!")
+        XCTAssertEqual(b.key, "geburtstag"); XCTAssertEqual(b.ornament, "geburtstag")
         let two = at("2026-12-06 10:00", hanu, [("Mia Muster", "6.12.2015"), ("Max Muster", "06.12.")])
-        XCTAssertEqual(two.greeting, "Alles Gute zum Geburtstag, Mia und Max!")
+        XCTAssertEqual(two.key, "geburtstag")
     }
 
     func testFestivalFromOldList() throws {
@@ -78,29 +77,26 @@ final class FesteTests: XCTestCase {
         XCTAssertEqual(round, hanu)
     }
 
-    func testAdventGreetings() {
+    func testAdventAndChristmas() {   // nur Farben und Bild, kein Text
         let x = xmas
-        XCTAssertEqual(at("2026-12-06 10:00", x).greeting, "2. Advent")
-        XCTAssertEqual(at("2026-12-28 10:00", x).greeting, "Schöne Feiertage")
         XCTAssertEqual(["11-29", "12-05", "12-06", "12-23", "12-24", "12-28"].map { at("2026-\($0) 10:00", x).ornament },   // Kranz im Advent, dann Baum
                        ["advent1", "advent1", "advent2", "advent4", "weihnachten", "weihnachten"])
         XCTAssertEqual(at("2026-12-06 10:00", x).key, "weihnachten"); XCTAssertEqual(at("2028-12-24 10:00", x).ornament, "weihnachten")
-        XCTAssertEqual(at("2027-01-03 10:00", x).key, "weihnachten"); XCTAssertEqual(at("2027-01-03 10:00", x).greeting, "")   // davor Neujahr
-        XCTAssertEqual(at("2027-01-06 10:00", x).key, "weihnachten"); XCTAssertEqual(at("2027-01-06 10:00", x).greeting, "")
+        XCTAssertEqual(["2026-12-30", "2027-01-03", "2027-01-06"].map { at("\($0) 10:00", x).ornament }, ["weihnachten", "weihnachten", "weihnachten"])   // dazwischen Silvester und Neujahr
         XCTAssertEqual(at("2027-01-07 10:00", x).key, "winter")
         XCTAssertEqual(at("2026-11-28 10:00", x).key, "herbst")
-        XCTAssertEqual(at("2026-11-29 10:00", x).greeting, "1. Advent")   // 1. Advent im November
-        XCTAssertEqual(at("2026-11-30 10:00", x).greeting, "1. Advent")
+        XCTAssertEqual(at("2026-11-30 10:00", x).ornament, "advent1")   // 1. Advent im November
     }
 
-    func testNewYearWithoutFestival() {   // Geburtstag > Neujahr > gewähltes Fest > Jahreszeit
+    func testNewYearWithoutFestival() {   // Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit
         for s in [xmas, hanu, ram, ThemeSettings(theme: "saisonal")] {
             let n = at("2031-01-01 10:00", s)   // 2031: Ramadan am 1.1.
-            XCTAssertEqual(n.key, "neujahr"); XCTAssertEqual(n.ornament, "neujahr"); XCTAssertEqual(n.greeting, "Frohes neues Jahr!")
-            XCTAssertEqual(at("2027-01-02 23:59", s).key, "neujahr")
+            XCTAssertEqual(n.key, "neujahr"); XCTAssertEqual(n.ornament, "neujahr")
+            XCTAssertEqual(["2026-12-31 00:00", "2027-01-02 23:59"].map { at($0, s).key }, ["neujahr", "neujahr"])
         }
         XCTAssertEqual(at("2027-01-01 10:00", ThemeSettings()).key, "standard")
         XCTAssertEqual(at("2027-01-03 10:00", hanu).key, "winter")
+        XCTAssertEqual(at("2027-12-30 10:00", hanu).key, "chanukka")   // 2027/28: 8. Licht am 1.1. weicht Neujahr
         XCTAssertEqual(at("2027-01-01 10:00", xmas, [("Mia Muster", "01.01.2015")]).key, "geburtstag")
     }
 
