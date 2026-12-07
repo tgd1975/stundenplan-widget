@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import textwrap
+import threading
 import time
 from pathlib import Path
 from typing import List, Optional
@@ -223,11 +224,13 @@ def load_config() -> Config:
 def save_config(cfg: Config, reload=True):
     write_private(CONFIG_FILE, json.dumps(dataclasses.asdict(cfg), indent=2, ensure_ascii=False))
     if reload:
-        apply_layout(cfg)
+        changed = []
         for w in cfg.widgets or []:   # eine Farbvorlage steht in der Conky-Datei (Hintergrund, Akzent)
             if w.file.exists() and w.file.read_text("utf-8") != conky_text(w):
                 write_widget(w)
-        reload_widgets()   # laufende Widgets zeigen Änderungen (Namen, Design …) sofort
+                changed.append(w.file)
+        stale = _render_all()   # Namen, Design … zeigen die Widgets so sofort, ohne Neustart
+        restart_widgets(changed + stale + _arrange_files(cfg))   # nur, was Conky erst beim Start liest
 
 
 # =========================================================================== Passwörter
@@ -1066,7 +1069,7 @@ def cmd_refresh(args):
         print("Noch nicht eingerichtet: stundenplan.py setup", file=sys.stderr)
         return 1
     refresh_all(cfg, force=True)
-    reload_widgets()
+    redraw_widgets()
     bad = 0
     for a in cfg.accounts:
         s = load_state(a)
@@ -1076,7 +1079,7 @@ def cmd_refresh(args):
     return 1 if bad else 0
 
 
-def cmd_conky(args):
+def cmd_conky(args, layout=True):
     try:
         sys.stdout.reconfigure(encoding="utf-8")
     except (AttributeError, ValueError):
@@ -1095,13 +1098,16 @@ def cmd_conky(args):
             pass
     text = render(cfg, states, WIDGETS[args.widget], args.kind, now(), args.font, args.width, args.rotate, loading,
                   dark=not args.hell, height=args.height, tabs=args.bereiche)
-    print(text, flush=True)
+    if args.datei:
+        write_output(Path(args.datei), text)
+    else:
+        print(text, flush=True)
     if args.name and not args.height and cfg.layout != "frei":
         try:
             learn_height(args.name, text_height(text.split("\n")) + WINDOW_EXTRA_H)
         except OSError:
             pass
-    if cfg.layout != "frei" and cfg.widgets:
+    if layout and cfg.layout != "frei" and cfg.widgets:
         try:   # Inhalt kann höher oder niedriger geworden sein: Widgets nachrücken (nur bei Änderung)
             apply_layout(cfg, states)
         except Exception:  # noqa: BLE001 – die Anzeige geht vor
@@ -1134,7 +1140,7 @@ conky.config = {{
     use_xft = true,
     override_utf8_locale = true,
     font = '{font}:size=10',
-    update_interval = 30,
+    update_interval = 2,          -- zeigt nur den fertigen Inhalt; gerechnet wird im Hintergrund
     text_buffer_size = 4096,
     default_color = '{fg}',
     color1 = '{muted}',   -- gedämpft
@@ -1145,7 +1151,7 @@ conky.config = {{
     color6 = '{faded}',   -- vergangen, erledigt
 }}
 conky.text = [[
-${{execpi 60 python3 '{script}' conky -w {widget} -k {kind_q} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs} --name {name}}}
+${{texeci 60 python3 '{script}' conky -w {widget} -k {kind_q} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs} --name {name} --datei {out_q}}}${{catp {out}}}
 ]]
 """
 THEMES = {"dunkel": dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
@@ -1156,6 +1162,19 @@ THEMES = {"dunkel": dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E",
 
 def widgets_dir() -> Path:
     return DATA_DIR / "widgets"
+
+
+def output_file(name: str) -> Path:
+    """Fertiger Inhalt eines Widgets: das Skript schreibt ihn, Conky liest ihn alle 2 s (catp). So zeigt ein Widget
+    neuen Inhalt ohne Neustart und ohne leeres Fenster."""
+    return CACHE_DIR / "anzeige" / f"{name}.txt"
+
+
+def write_output(path: Path, text: str):
+    """Ganz oder gar nicht: Conky liest nie eine halb geschriebene Datei."""
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}")
+    write_private(tmp, text)
+    os.replace(tmp, path)
 
 
 def legacy_widget_file() -> Path:
@@ -1327,15 +1346,22 @@ def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None):
 def apply_layout(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.datetime] = None) -> int:
     """Widgets nach der Anordnung setzen; geänderte Dateien schreiben, laufende Widgets neu laden.
     Gibt die Zahl der geänderten Widgets zurück. Ein Prozess zur Zeit (Sperre), mehrere Conkys rufen es auf."""
+    changed = _arrange_files(cfg, states, now_)
+    restart_widgets(changed)
+    return len(changed)
+
+
+def _arrange_files(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.datetime] = None) -> List[Path]:
+    """Wie apply_layout, ohne Neustart: gibt die geänderten Dateien zurück."""
     import fcntl
     if cfg.layout == "frei" or not cfg.widgets:
-        return 0
+        return []
     private_dir(CACHE_DIR)
     with open(CACHE_DIR / "layout.lock", "w") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
-            return 0
+            return []
         states = states if states is not None else {a.id: load_state(a) for a in cfg.accounts}
         t = now_ or now()
         arrange(cfg, {w.name: widget_height(cfg, states, w, t) for w in cfg.widgets}, screen_size())
@@ -1350,8 +1376,7 @@ def apply_layout(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.d
                 changed.append(w.file)
         if changed:
             save_config(cfg, reload=False)   # Positionen merken (für den Wechsel zurück zu „frei“)
-            restart_widgets(changed)
-        return len(changed)
+        return changed
 
 
 def widget_title(w: Widget) -> str:
@@ -1375,7 +1400,7 @@ def conky_text(w: Widget) -> str:
                                  if w.widget == "sammel" and norm_tabs(w.tabs) else "",
                                  gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
                                  script=os.path.abspath(__file__), hell=" --hell" if w.theme == "hell" else "",
-                                 **colors)
+                                 out=output_file(w.name), out_q=shlex.quote(str(output_file(w.name))), **colors)
 
 
 def _conky_pids(files: List[Path]) -> List[int]:
@@ -1408,30 +1433,80 @@ def all_widget_files() -> List[Path]:
     return (sorted(d.glob("*.conkyrc")) if d.exists() else []) + [legacy_widget_file()]
 
 
-def restart_widgets(files: List[Path]) -> int:
-    """Laufende Widgets neu starten, damit sie Inhalt, Position und Farben sofort zeigen.
-    Kein SIGUSR1: Conky lädt damit zwar neu, zeigt aber bis zur nächsten execpi-Abfrage (bis zu einer
-    Minute) ein leeres Fenster. Ohne grafische Sitzung bleiben die Widgets, wie sie sind."""
-    import signal
+SWAP_OVERLAP = 0.6   # s, die altes und neues Fenster gemeinsam stehen: das neue hat dann schon gezeichnet
+
+
+def restart_widgets(files: List[Path], wait: bool = False) -> int:
+    """Laufende Widgets neu starten, damit sie Position und Farben zeigen – Conky liest sie nur beim Start (SIGUSR1
+    baut das Fenster ebenso neu auf). Für neuen Inhalt reicht redraw_widgets. Nahtlos: erst steht das neue Fenster
+    mit seinem Inhalt, dann geht das alte – alle zugleich und im Hintergrund, das Einstellungsfenster hängt nicht.
+    Ohne grafische Sitzung bleiben die Widgets, wie sie sind."""
     if not can_start_conky():
         return 0
-    n = 0
-    for f in files:
-        pids = _conky_pids([f])
-        if not pids:
-            continue
-        _signal([f], signal.SIGTERM)
-        for _ in range(40):   # bis zu 2 s auf das Ende warten, sonst zeigen kurz zwei Fenster dasselbe
-            if not any(Path(f"/proc/{pid}").exists() for pid in pids):
+    running = [f for f in dict.fromkeys(files) if _conky_pids([f])]
+    if running:
+        t = threading.Thread(target=_swap, args=(running, CACHE_DIR / "tausch.lock"), name="widgets-tauschen")
+        t.start()   # kein Daemon: ein Befehl endet erst, wenn getauscht ist
+        if wait:
+            t.join()
+    return len(running)
+
+
+def _swap(files: List[Path], lock_file: Path):
+    import fcntl
+    import signal
+    private_dir(lock_file.parent)
+    with open(lock_file, "w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)   # nacheinander: ein zweiter Tausch sieht das neue Fenster als das alte
+        old = {f: set(_conky_pids([f])) for f in files}
+        for f in files:
+            launch_conky(f)
+        for _ in range(40):   # bis zu 2 s, bis jedes neue Conky läuft
+            if all(set(_conky_pids([f])) - old[f] for f in files):
                 break
             time.sleep(0.05)
-        launch_conky(f)
-        n += 1
-    return n
+        time.sleep(SWAP_OVERLAP)
+        for pids in old.values():
+            for pid in pids:
+                try:
+                    os.kill(pid, signal.SIGTERM)
+                except OSError:
+                    pass
+
+
+def render_widget_file(f: Path) -> bool:
+    """Inhalt eines Widgets in seine Datei schreiben (ohne Anordnen). False bei einer Datei ohne catp – alt oder von
+    Hand angepasst: die zeigt neuen Inhalt erst nach einem Neustart."""
+    import re
+    import shlex
+    try:
+        m = re.search(r"\$\{texeci \d+ python3 '[^']*' conky (.*?)\}\$\{catp ", f.read_text("utf-8", "replace"))
+        if not m:
+            return False
+        p = argparse.ArgumentParser(add_help=False, exit_on_error=False)
+        _widget_args(p)
+        _conky_args(p)
+        cmd_conky(p.parse_args(shlex.split(m.group(1))), layout=False)
+        return True
+    except (OSError, ValueError, argparse.ArgumentError, SystemExit):
+        return False
+
+
+def _render_all() -> List[Path]:
+    """Alle Widgets neu zeichnen; gibt die Dateien zurück, die dafür neu starten müssen (ohne catp)."""
+    return [f for f in all_widget_files() if f.exists() and not render_widget_file(f)]
+
+
+def redraw_widgets() -> int:
+    """Neuen Inhalt (frische Daten, Namen, Design) zeigen, ohne Widgets neu zu starten; nur wenn sich Höhen und damit
+    Positionen ändern, starten die betroffenen nahtlos neu."""
+    stale = _render_all()
+    return restart_widgets(stale + _arrange_files(load_config()))
 
 
 def reload_widgets() -> int:
-    """Laufende Widgets neu starten – sie zeigen geänderte Einstellungen (Namen, Design …) sofort."""
+    """Alle laufenden Widgets nahtlos neu starten – nach einem Update, das die Conky-Dateien ändert."""
+    _render_all()
     return restart_widgets(all_widget_files())
 
 
@@ -1470,6 +1545,7 @@ def start_widget(w: Widget) -> bool:
     stop_widget(w.file)
     if not can_start_conky():
         return False
+    render_widget_file(w.file)   # das erste Bild zeigt schon den Inhalt
     launch_conky(w.file)
     return True
 
@@ -1487,6 +1563,7 @@ def write_widget(w: Widget):
 def delete_widget(w: Widget):
     stop_widget(w.file)
     w.file.unlink(missing_ok=True)
+    output_file(w.name).unlink(missing_ok=True)
     _autostart_file(w.name).unlink(missing_ok=True)
 
 
@@ -1501,7 +1578,7 @@ def _read_conkyrc(name: str, f: Path) -> Widget:
             return conv(m.group(1)) if m else default
         except ValueError:
             return default
-    m = re.search(r"\$\{execpi \d+ (.*)\}\s*$", t, re.M)
+    m = re.search(r"\$\{(?:execpi|texeci) \d+ (.*?)\}(?:\$\{catp [^}]*\})?\s*$", t, re.M)
     try:
         cmd = shlex.split(m.group(1)) if m else []
     except ValueError:
@@ -1700,6 +1777,30 @@ def adopt_window_type(f: Path) -> bool:
     return True
 
 
+OLD_TEXT_LINE = r"^\$\{execpi 60 (python3 '[^']*' conky .*)\}$"   # bis 2.x: rechnete bei jedem Start, Fenster 1–2 s leer
+OLD_UPDATE = "    update_interval = 30,\n"
+
+
+def adopt_text_line(f: Path) -> bool:
+    """Inhalt aus einer Datei (catp) statt direkt vom Skript (execpi) – nur die alte Vorgabezeile, eigene Zeilen
+    bleiben."""
+    import re
+    import shlex
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    m = re.search(OLD_TEXT_LINE, text, re.M)
+    if not m:
+        return False
+    out = output_file(f.stem)
+    line = f"${{texeci 60 {m.group(1)} --datei {shlex.quote(str(out))}}}${{catp {out}}}"
+    text = text[:m.start()] + line + text[m.end():]
+    new = next(ln for ln in CONKY_TEMPLATE.splitlines(keepends=True) if "update_interval" in ln)
+    f.write_text(text.replace(OLD_UPDATE, new), "utf-8")
+    return True
+
+
 def cmd_upgrade(args):
     """Nach dem Installieren: alte Widget-Dateien übernehmen, fehlende schreiben, laufende neu laden oder starten.
     Vorhandene Dateien bleiben, wie sie sind – sie können von Hand angepasst sein (z. B. out_to_wayland)."""
@@ -1718,6 +1819,7 @@ def cmd_upgrade(args):
             write_widget(w)
         else:
             adopt_window_type(w.file)
+            adopt_text_line(w.file)
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = add_widget(cfg, "uebersicht")
         print(f"Widget angelegt: {w.name}")
@@ -1759,6 +1861,24 @@ BEREICHE_HELP = ("nur sammel: Bereiche mit Komma, z. B. stundenplan,klassenbuch,
                  "(dazu hausuebungen, tests; leer = alle)")
 
 
+def _widget_args(sp, default="stundenplan"):
+    sp.add_argument("-w", "--widget", default=default, choices=sorted(WIDGETS), metavar="ART",
+                    help="stundenplan, hausuebungen, tests, klassenbuch, abwesenheiten, mitteilungen, sammel, "
+                         "uebersicht")
+    sp.add_argument("-k", "--kind", default="alle", help="Vorname, ID oder 'alle' (wechselt automatisch)")
+    sp.add_argument("--bereiche", default="", help=BEREICHE_HELP)
+
+
+def _conky_args(c):
+    c.add_argument("--font", default="DejaVu Sans")
+    c.add_argument("--width", type=int, default=320)
+    c.add_argument("--rotate", type=int, default=20, help="Sekunden je Kind bei -k alle")
+    c.add_argument("--hell", action="store_true", help="helles Conky-Design (für die Akzentfarben)")
+    c.add_argument("--height", type=int, default=0, help="feste Fensterhöhe in px (kürzt den Inhalt)")
+    c.add_argument("--name", default="", help=argparse.SUPPRESS)   # Widget-Name, zum Messen des Fensters
+    c.add_argument("--datei", default="", help=argparse.SUPPRESS)  # Inhalt in diese Datei statt auf stdout
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="WebUntis-Widgets (inoffiziell): Stundenplan, Hausübungen, Tests, "
                                             "Klassenbucheinträge, Abwesenheiten, Mitteilungen.")
@@ -1766,28 +1886,16 @@ def main(argv=None):
     sub.add_parser("setup", help="Zugänge und Anzeige einrichten").set_defaults(fn=cmd_setup)
     sub.add_parser("kinder", help="gefundene Kinder auflisten").set_defaults(fn=cmd_kinder)
 
-    def widget_args(sp, default="stundenplan"):
-        sp.add_argument("-w", "--widget", default=default, choices=sorted(WIDGETS), metavar="ART",
-                        help="stundenplan, hausuebungen, tests, klassenbuch, abwesenheiten, mitteilungen, sammel, "
-                             "uebersicht")
-        sp.add_argument("-k", "--kind", default="alle", help="Vorname, ID oder 'alle' (wechselt automatisch)")
-        sp.add_argument("--bereiche", default="", help=BEREICHE_HELP)
-
     s = sub.add_parser("show", help="Widget-Inhalt im Terminal")
-    widget_args(s)
+    _widget_args(s)
     s.set_defaults(fn=cmd_show)
     r = sub.add_parser("refresh", help="Daten sofort neu laden")
     r.add_argument("--quiet", action="store_true")
     r.add_argument("--stale", action="store_true", help=argparse.SUPPRESS)
     r.set_defaults(fn=lambda a: (refresh_all(load_config(), only_stale=True), 0)[1] if a.stale else cmd_refresh(a))
     c = sub.add_parser("conky", help="Ausgabe für Conky")
-    widget_args(c)
-    c.add_argument("--font", default="DejaVu Sans")
-    c.add_argument("--width", type=int, default=320)
-    c.add_argument("--rotate", type=int, default=20, help="Sekunden je Kind bei -k alle")
-    c.add_argument("--hell", action="store_true", help="helles Conky-Design (für die Akzentfarben)")
-    c.add_argument("--height", type=int, default=0, help="feste Fensterhöhe in px (kürzt den Inhalt)")
-    c.add_argument("--name", default="", help=argparse.SUPPRESS)   # Widget-Name, zum Messen des Fensters
+    _widget_args(c)
+    _conky_args(c)
     c.set_defaults(fn=cmd_conky)
     a = sub.add_parser("add-widget", help="Conky-Widget anlegen (mit Autostart) und starten")
     a.add_argument("widget", choices=sorted(WIDGETS), metavar="ART")
