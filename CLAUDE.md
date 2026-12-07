@@ -20,5 +20,9 @@
   die Pflichtprüfungen grün sind und kein anderer offener Pull Request vor ihm an der Reihe ist
   – auch wenn das ein Release auslöst. Fremde Pull Requests nicht mergen. Ausnahme: der Schritt
   zur stabilen Version (`VORAB = None` in `tools/versionen.py`) nur nach OK des Besitzers.
+- Sicherheit ist Pflicht, nie eine Option: Passwörter nur im Schlüsselspeicher des Systems,
+  nur HTTPS, kein Rückfall auf Klartext oder Selbstgebautes, keine Einstellung zum Abschalten.
+  Verbindlich: `docs/entwicklung/sicherheit.md` (SI-1 bis SI-12). Ein Pull Request, der eine
+  Regel verletzt, wird nicht gemergt; die Regeln ändert nur der Besitzer.
 - Regeln für Versionen und Ablauf: `docs/entwicklung/releases.md`; nachrechnen mit
   `python3 tools/versionen.py plan`.
