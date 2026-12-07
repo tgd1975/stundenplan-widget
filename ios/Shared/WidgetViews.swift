@@ -29,12 +29,15 @@ enum Links {
 
 /** Was eine Widget-Größe an Zeilen fasst (Widgets können nicht scrollen). */
 func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
-    let extra = (s.theme.greeting.isEmpty ? 0 : 1) + (s.kidName.isEmpty ? 0 : 1) + (kind == .combined ? 1 : 0) +
-        (s.error.isEmpty ? 0 : 1)
+    let tabs = kind == .combined ? 1 : 0
+    let error = s.error.isEmpty ? 0 : 1
     switch family {
-    case .systemMedium: return extra >= 2 ? 2 : 3
-    case .systemSmall: return 2
-    default: return max(3, 9 - extra)
+    case .systemMedium, .systemSmall:
+        // kompakt: Kindwahl in der Kopfzeile, Einträge einzeilig, kein Gruß
+        return 4 - tabs - error
+    default:
+        let extra = (s.theme.greeting.isEmpty ? 0 : 1) + (s.kidName.isEmpty ? 0 : 1) + tabs + error
+        return max(3, 9 - extra)
     }
 }
 
@@ -56,12 +59,13 @@ struct ScreenView: View {
 
     var body: some View {
         let limit = maxRows(family, screen, kind)
+        let more = max(0, screen.rows.count - limit)
         VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
-            if !screen.theme.greeting.isEmpty {
+            if !compact && !screen.theme.greeting.isEmpty {
                 Text(screen.theme.greeting).font(.caption.weight(.semibold)).foregroundStyle(accent).lineLimit(1)
             }
-            if !screen.kidName.isEmpty { kidRow }
+            if !compact && !screen.kidName.isEmpty { kidRow }
             if kind == .combined { tabs }
             Rectangle().fill(accent.opacity(0.7)).frame(height: 1)
             if screen.rows.isEmpty {
@@ -70,13 +74,15 @@ struct ScreenView: View {
                 ForEach(Array(screen.rows.prefix(limit).enumerated()), id: \.offset) { _, row in
                     Link(destination: Links.open(row.accountId)) { RowView(row: row, accent: accent, compact: compact) }
                 }
-                if screen.rows.count > limit {
-                    Text("+ \(screen.rows.count - limit) weitere").font(.caption2).foregroundStyle(.secondary)
+                if !compact && more > 0 {
+                    Text("+ \(more) weitere").font(.caption2).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 0)
-            footer
+            footer(more: compact ? more : 0)
         }
+        // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
+        .tint(Color.primary)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
@@ -95,11 +101,13 @@ struct ScreenView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             tap(RefreshIntent()) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(screen.title).font(.headline).lineLimit(1)
+                    Text(screen.title).font(compact ? .subheadline.weight(.semibold) : .headline).lineLimit(1)
+                        .layoutPriority(2)
                     Text(screen.date).font(.caption).foregroundStyle(.secondary).lineLimit(1)
                 }
             }
             Spacer(minLength: 4)
+            if compact && !screen.kidName.isEmpty { kidControls(short: true).layoutPriority(1) }
             if !screen.theme.ornament.isEmpty, let img = UIImage(named: screen.theme.ornament) {
                 Image(uiImage: img).resizable().scaledToFit().frame(width: compact ? 20 : 26, height: compact ? 20 : 26)
                     .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
@@ -114,6 +122,15 @@ struct ScreenView: View {
 
     private var kidRow: some View {
         HStack(spacing: 6) {
+            kidControls(short: false)
+            Spacer(minLength: 0)
+        }
+    }
+
+    /** ◀ Name 1/2 ▶ – kompakt mit Vornamen (bei der Übersicht mit mehreren Kindern: alle Vornamen). */
+    private func kidControls(short: Bool) -> some View {
+        let name = short && screen.canSwitch ? Rules.firstName(screen.kidName) : screen.kidName
+        return HStack(spacing: short ? 2 : 6) {
             if screen.canSwitch {
                 tap(SwitchKidIntent(key: stateKey, delta: -1)) {
                     Image(systemName: "chevron.left").font(.caption.weight(.bold)).foregroundStyle(accent)
@@ -122,7 +139,7 @@ struct ScreenView: View {
             }
             tap(SwitchKidIntent(key: stateKey, delta: 1)) {
                 HStack(spacing: 4) {
-                    Text(screen.kidName).font(.caption.weight(.semibold)).lineLimit(1)
+                    Text(name).font(.caption.weight(.semibold)).lineLimit(1)
                     if !screen.kidPos.isEmpty { Text(screen.kidPos).font(.caption2).foregroundStyle(.secondary) }
                 }
             }
@@ -133,7 +150,6 @@ struct ScreenView: View {
                         .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel("Nächstes Kind")
                 }
             }
-            Spacer(minLength: 0)
         }
     }
 
@@ -166,12 +182,15 @@ struct ScreenView: View {
         }
     }
 
-    private var footer: some View {
+    private func footer(more: Int) -> some View {
         HStack(alignment: .bottom, spacing: 6) {
             if !screen.error.isEmpty {
                 Link(destination: Links.settings) {
                     Text(screen.error).font(.caption2).foregroundStyle(Accent.red.color!).lineLimit(compact ? 1 : 2)
                 }
+            }
+            if more > 0 {
+                Text("+ \(more) weitere").font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             }
             Spacer(minLength: 0)
             Text(screen.status).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -220,16 +239,20 @@ struct RowView: View {
                             .lineLimit(1).fixedSize()
                     }
                 }
-                if !row.detail.isEmpty {
-                    Text(row.detail).font(.caption2).foregroundStyle(row.detailAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary))
-                        .lineLimit(1)
-                }
+                if !compact && !row.detail.isEmpty { lessonDetail }
             }
+            if compact && !row.detail.isEmpty { lessonDetail.layoutPriority(-1) }
             Spacer(minLength: 2)
             Text(row.right).font(.caption2.weight(.medium))
                 .foregroundStyle(row.rightAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary)).lineLimit(1)
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var lessonDetail: some View {
+        Text(row.detail).font(.caption2)
+            .foregroundStyle(row.detailAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary))
+            .lineLimit(1)
     }
 
     private var item: some View {
@@ -249,8 +272,8 @@ struct RowView: View {
                             .foregroundStyle(row.rightAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary)).lineLimit(1)
                     }
                 }
-                if !row.detail.isEmpty {
-                    Text(row.detail).font(.caption2).foregroundStyle(.secondary).lineLimit(compact ? 1 : 2)
+                if !compact && !row.detail.isEmpty {
+                    Text(row.detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
                 }
             }
         }
