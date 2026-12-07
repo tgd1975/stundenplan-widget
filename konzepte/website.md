@@ -1,11 +1,12 @@
 # Website neu ordnen
 
-Stand: Konzept, zur Durchsicht durch den Besitzer (2026-12-07). Umgesetzt ist nichts.
+Stand: Konzept, vom Besitzer entschieden (E-1 bis E-3, 2026-12-07). Umgesetzt ist nichts; die
+Umsetzung beginnt erst auf sein Wort.
 
 Die Website (<https://tgd1975.github.io/stundenplan-widget/>) soll informieren und schnell zum
 Gesuchten führen. Dieses Konzept hält fest, was an der heutigen Website stört (Befund B-1 bis
-B-10), und schlägt Navigation, Seitenaufbau, Texte und Bilder neu vor. Offen sind drei Entscheidungen
-(E-1 bis E-3, am Ende).
+B-10), und schlägt Navigation, Seitenaufbau, Texte und Bilder neu vor. Die drei
+Entscheidungen dazu (E-1 bis E-3) stehen am Ende.
 
 ## Vorgaben des Besitzers
 
@@ -232,10 +233,12 @@ Die Schritte kommen erst nach `TODO.md`, wenn die Umsetzung beginnt.
 
 W-1 bringt allein schon die neue Ordnung. W-6 kann je Plattform einzeln nachkommen.
 
-## Offene Entscheidungen
+## Entscheidungen
 
-| Nr. | Frage | Empfehlung | Alternative |
+Vom Besitzer am 2026-12-07 entschieden. Der Ton der Beispiele im Abschnitt Texte passt ihm.
+
+| Nr. | Frage | Entschieden | Verworfen |
 | --- | --- | --- | --- |
-| E-1 (Widget-Seiten) | Je Widget eine eigene Seite oder alle auf einer? | Je Widget eine Seite. Eine Seite mit zwölf Bildern wird am Handy sehr lang, und die Karten der Startseite führen genau zum Ziel. Hausübungen, Tests und Klassenbuch bleiben kurze Seiten. | Eine Seite „Die Widgets“ mit sechs Abschnitten im festen Aufbau, dazu „Bedienung“. |
-| E-2 (Plattform-Reiter) | Plattformen unter „Einrichten“ zusammenfassen? | Ja. Mit Mac wären es sonst acht Reiter, am Handy ein langes Menü. Jede Plattform bleibt mit einem Tipp von der Startseite erreichbar. | Plattform-Reiter bleiben, „Widgets“ kommt als Reiter dazu, „Allgemein“ wird „Hilfe“. |
-| E-3 (Bilder der Widget-Seiten) | Eine Plattform als Vorbild oder jede Plattform im Bild? | Android als Vorbild: Die Bilder entstehen dort automatisch, und die gemeinsame Gestaltung gleicht die Plattformen an. Andere Plattformen nur, wo sie abweichen. | Je Widget ein Reiter je Plattform mit eigenem Bild: etwa 60 Bilder, davon rund 35 von Hand. |
+| E-1 (Widget-Seiten) | Je Widget eine eigene Seite oder alle auf einer? | Je Widget eine Seite, dazu Überblick und „Bedienung“. | Eine Seite „Die Widgets“ mit sechs Abschnitten: mit zwölf Bildern am Handy sehr lang. |
+| E-2 (Plattform-Reiter) | Plattformen unter „Einrichten“ zusammenfassen? | Ja, fünf Reiter: Start · Widgets · Einrichten · Jahreszeiten & Feste · Hilfe. | Plattform-Reiter behalten und „Widgets“ dazunehmen: mit Mac acht Reiter. |
+| E-3 (Bilder der Widget-Seiten) | Eine Plattform als Vorbild oder jede Plattform im Bild? | Android als Vorbild, andere Plattformen nur, wo sie abweichen. | Je Plattform ein eigenes Bild: etwa 60 Bilder, rund 35 von Hand. |
