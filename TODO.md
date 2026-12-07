@@ -37,9 +37,6 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 - [ ] TD-18 - **Linux/Conky:** `THEMES` und `stundenplan.conkyrc`, `PALETTES` in `linux/feste.py`
   mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
   *(Gestaltung)*
-- [ ] TD-19 - **Android:** `values*/colors.xml`, `Accent` in `core/Present.kt` (heute eine Farbe
-  für hell und dunkel), `drawable/pill_*`, `bg_*` und `PALETTES` in `core/Feste.kt`; App-Symbol aus
-  `app-symbol.svg` (adaptive Icon mit Schutzzone). *(Gestaltung)*
 - [ ] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
   Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
   beides ([Konzept](docs/entwicklung/mac.md)). *(Gestaltung)*
@@ -50,6 +47,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Erledigt
 
+- [x] TD-19 - **Android:** auf „Heft & Marker“ umgestellt – Farben aus `tokens.json` hell/dunkel, Statusfarben je Design, `now` für die laufende Stunde, Pills und Balken nach Guide, saisonale Paletten, adaptives App-Symbol mit Schutzzone und einfarbig; `GestaltungTest` prüft gegen `tokens.json` (PR #22). [2026-12-07]
 - [x] TD-17 - **Neue Gestaltung freigeben:** freigegeben; die Plattformen stellen nach `docs/gestaltung/README.md` um (TD-18 bis TD-22). [2026-12-07]
 - [x] TD-15 - **SI-5 (nur HTTPS), TLS-Version unter Windows:** fest TLS 1.2 statt Systemstandard (eceb237). [2026-12-07]
 - [x] TD-14 - **SI-5 (nur HTTPS), Schulsuche:** `STUNDENPLAN_WIDGET_SEARCH_URL` konnte die Suche unter Linux und Windows auf eine beliebige Adresse umleiten; entfernt (cdf6a0f, eceb237). [2026-12-07]
