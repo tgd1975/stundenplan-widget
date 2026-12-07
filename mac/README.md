@@ -3,8 +3,8 @@
 Menüleisten-App mit Widget-Fenstern auf dem Schreibtisch, in Swift mit dem Datenkern der
 iPhone-App. Konzept: [docs/entwicklung/mac.md](../docs/entwicklung/mac.md).
 
-**Stand:** im Aufbau – bisher Speicher, Schlüsselbund und Abruf, noch ohne Oberfläche und ohne
-Paket.
+**Stand:** im Aufbau – Widgets und Menüleiste laufen, Einstellungsfenster, Autostart und Paket
+fehlen noch.
 
 ## Aufbau
 
@@ -15,6 +15,26 @@ Paket.
 | `Sources/StundenplanMac/Keychain.swift` | Passwörter im Anmelde-Schlüsselbund |
 | `Sources/StundenplanMac/PrivateFiles.swift` | Dateirechte, `error.log` |
 | `Sources/StundenplanMac/Refresher.swift` | Abruf aller Zugänge nacheinander, Wiederholungsregeln |
+| `Sources/StundenplanMac/Board.swift`, `Placement.swift` | was ein Widget zeigt und was Klicks ändern; Platz auf dem Bildschirm |
+| `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI) |
+| `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
+| `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
+| `Sources/StundenplanMac/Demo.swift`, `DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
+| `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
+
+## Bauen und ausprobieren
+
+Auf einem Mac mit macOS 13 oder neuer, nur mit den Command Line Tools (`xcode-select --install`):
+
+```bash
+mac/build.sh
+open mac/dist/StundenplanWidget.app
+```
+
+| Startargument | Wirkung |
+|---|---|
+| `--demo` | Beispieldaten und je ein Widget jeder Art – kein Netz, kein Schlüsselbund, eigener temporärer Ordner |
+| `--bildschirmfotos <ordner>` | alle Widget-Arten hell und dunkel als PNG zeichnen und beenden |
 
 ## Sicherheit
 

@@ -394,6 +394,29 @@ jobs:
         run: |
           set -o pipefail
           swift test 2>&1 | tail -n 120
+      - name: Programm bauen (build.sh)
+        run: mac/build.sh
+      - name: Bildschirmfotos (hell und dunkel, ohne Fenster)
+        run: mac/dist/StundenplanWidget.app/Contents/MacOS/StundenplanWidget --bildschirmfotos "$PWD/shots"
+      - name: Startprobe mit --demo (läuft nach 10 s und zeigt Fenster)
+        run: |
+          app=mac/dist/StundenplanWidget.app/Contents/MacOS/StundenplanWidget
+          "$app" --demo > demo.log 2>&1 &
+          pid=$!
+          sleep 10
+          kill -0 $pid || { echo "Programm ist nicht mehr da:"; cat demo.log; exit 1; }
+          "$app" --fenster-zaehlen $pid
+          screencapture -x shots/schreibtisch.png || echo "::warning::Kein Bild vom Schreibtisch"
+          kill $pid
+          cat demo.log
+          # Demo und Bildschirmfotos dürfen den echten Datenordner nicht anlegen
+          test ! -e "$HOME/Library/Application Support/StundenplanWidget"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: mac-bildschirmfotos
+          path: shots/
+          if-no-files-found: ignore
 
   docs:
     name: Dokumentation
