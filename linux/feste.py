@@ -1,7 +1,8 @@
 """stundenplan-widget – Jahreszeiten- und Feste-Design (Referenzimplementierung).
 
-Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, das gewählte Fest oder die
-Jahreszeit. Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar),
+Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewählte Fest oder die
+Jahreszeit. Geburtstag und Neujahr (1. und 2. Januar) gelten immer, unabhängig vom Fest. Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar; im Advent ein
+Adventkranz mit ein bis vier brennenden Kerzen, ab dem 24. Dezember der Tannenbaum),
 Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
 
 Kalender:
@@ -132,6 +133,7 @@ PALETTES: Dict[str, Tuple[Palette, Palette]] = {
     "ramadan":     (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
     "zuckerfest":  (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
     "geburtstag":  (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
+    "neujahr":     (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
 }
 
 
@@ -187,7 +189,7 @@ def _is_leap(y: int) -> bool:
 
 
 def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[str, str]] = ()) -> ThemeState:
-    """Aktives Design: Geburtstag > gewähltes Fest > Jahreszeit."""
+    """Aktives Design: Geburtstag > Neujahr > gewähltes Fest > Jahreszeit."""
     if settings.theme != "saisonal":
         return ThemeState("standard")
     d = now.date()
@@ -200,15 +202,20 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
         text = f"Alles Gute zum {age}. Geburtstag, {names}!" if age > 0 else f"Alles Gute zum Geburtstag, {names}!"
         return ThemeState("geburtstag", "geburtstag", text)
 
+    if d.month == 1 and d.day <= 2:   # Neujahr: wie der Geburtstag unabhängig vom gewählten Fest
+        return ThemeState("neujahr", "neujahr", "Frohes neues Jahr!")
+
     if fest == "weihnachten":
         if d.month == 12 and 24 <= d.day <= 26:
             return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
         first_advent = advent_sunday(d.year, 1)
         if d >= first_advent:   # auch ein 1. Advent im November
             n = max(i for i in range(1, 5) if d >= advent_sunday(d.year, i))
-            return ThemeState("weihnachten", "weihnachten", f"{n}. Advent" if d < dt.date(d.year, 12, 24) else "Schöne Feiertage")
+            if d < dt.date(d.year, 12, 24):   # Adventkranz: so viele Kerzen brennen wie Adventsonntage vorbei sind
+                return ThemeState("weihnachten", f"advent{n}", f"{n}. Advent")
+            return ThemeState("weihnachten", "weihnachten", "Schöne Feiertage")
         if d.month == 1 and d.day <= 6:
-            return ThemeState("weihnachten", "weihnachten", "Frohes neues Jahr!" if d.day <= 2 else "")
+            return ThemeState("weihnachten", "weihnachten")   # 3.–6.1., davor Neujahr
 
     if fest == "chanukka":
         for y in (d.year, d.year - 1):

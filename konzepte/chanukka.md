@@ -52,12 +52,12 @@ Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung. Er
 
 Weil eine Familie höchstens ein Fest wählt, erscheinen Chanukka und Weihnachten nie gemeinsam. Wer Chanukka gewählt hat, sieht es an allen acht Tagen – auch 2027, wenn das erste Licht am Abend des 24. Dezember brennt.
 
-Nur ein Geburtstag geht vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch.
+Zwei Dinge gehen vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch. Und am 1. und 2. Januar zeigt jedes Widget Neujahr (Feuerwerk, „Frohes neues Jahr!“) – unabhängig vom gewählten Fest. Das trifft Chanukka selten: am 1. Januar 2028 und am 1. und 2. Januar 2036 stünde sonst das 8. Licht.
 
 ## Bewusste Entscheidungen
 
 - **Ein eigenes Fest, kein „jüdisches Weihnachten“.** Chanukka ist eine eigene Wahl neben Weihnachten, mit eigenen Farben, einem eigenen Bild und einem eigenen Gruß.
-- **Nur Chanukkia und Gruß.** Kein Davidstern, kein Dreidel und keine Speisen, um die Darstellung schlicht und frei von politischen Bezügen zu halten.
+- **Chanukkia und Gruß; kein Davidstern.** Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Dreidel und Speisen (Sufganiot, Latkes) wären als Bilder möglich, sind aber noch nicht umgesetzt.
 - **Der Leuchter zählt mit.** Die Zahl der Lichter folgt den Abenden, weil das Anzünden der Kern des Festes ist.
 - **Keine Zündzeiten, Segenssprüche oder Erinnerungen.** Dafür fehlen Ortsangaben, und das Widget soll nichts vorschreiben.
 - **Deutsche Umschrift.** „Chanukka“ und „Chag Chanukka sameach“ in der im Deutschen üblichen Schreibweise.
@@ -72,5 +72,5 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 3. **16-Uhr-Regel:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Sollten Freitag und Samstag (Schabbat) anders behandelt werden?
 4. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
 5. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger?
-6. **Symbole:** Ist der Verzicht auf Davidstern und Dreidel richtig, oder fehlt dadurch etwas?
+6. **Symbole:** Ist der Verzicht auf den Davidstern richtig? Wären Dreidel und Speisen (Sufganiot, Latkes) als zusätzliche Bilder willkommen – und an welchen Tagen?
 7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?

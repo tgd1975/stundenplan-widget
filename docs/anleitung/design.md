@@ -27,7 +27,7 @@ Du wählst höchstens ein Fest – voreingestellt ist keines.
 
 | Fest | Zeitraum | Gruß |
 |---|---|---|
-| **Weihnachten** | 1. Advent bis 6. Januar | „2. Advent“, „Frohe Weihnachten!“, „Frohes neues Jahr!“ |
+| **Weihnachten** | 1. Advent bis 6. Januar | „2. Advent“, „Frohe Weihnachten!“; im Advent ein Adventkranz, an dem jede Woche eine Kerze mehr brennt, ab dem 24. Dezember der Tannenbaum |
 | **Chanukka** | acht Tage im Dezember (nach dem jüdischen Kalender) | „Chag Chanukka sameach – 3. Licht“; der Leuchter zeigt die Lichter des Abends, ab 16 Uhr kommt das nächste dazu |
 | **Ramadan und Zuckerfest** | der Fastenmonat (nach dem islamischen Kalender) und die drei Tage danach | „Ramadan Mubarak“, dann „Eid Mubarak – schönes Zuckerfest!“ |
 
@@ -35,6 +35,11 @@ Chanukka, Ramadan und Zuckerfest folgen Mondkalendern und wandern durchs Jahr �
 werden berechnet. **Ramadan und Zuckerfest** beginnen mit der Sichtung der Mondsichel; je nach
 Land und Gemeinde kann das um einen Tag abweichen. Dafür gibt es die Einstellung
 **Verschiebung (±2 Tage)**.
+
+## Neujahr
+
+Am 1. und 2. Januar zeigt jedes Widget ein Feuerwerk und „Frohes neues Jahr!“ – egal, welches Fest
+gewählt ist, und auch ohne Fest.
 
 ## Geburtstage
 
@@ -44,7 +49,7 @@ das Alter im Glückwunsch). Am Geburtstag zeigt das Widget dieses Kindes Ballons
 
 ## Was gewinnt, wenn mehreres zusammenfällt?
 
-Geburtstag → gewähltes Fest → Jahreszeit. Hat ein Kind Geburtstag, zeigt sein Widget an diesem
+Geburtstag → Neujahr → gewähltes Fest → Jahreszeit. Hat ein Kind Geburtstag, zeigt sein Widget an diesem
 Tag den Glückwunsch statt des Fests.
 
 !!! note "Linux"

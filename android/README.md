@@ -47,6 +47,7 @@ Trennlinie; an Festen und Geburtstagen zusätzlich einen Gruß unter dem Kopf.
   Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
+- Neujahr (1. und 2. Januar): Feuerwerk und „Frohes neues Jahr!“, unabhängig vom gewählten Fest.
 - Geburtstage: Gruß für das gerade angezeigte Kind („Alles Gute zum 11. Geburtstag, Mia!“ – mit
   Jahr inklusive Alter); bei der Übersicht für alle gewählten Kinder.
 - Textfarben bleiben die des Grunddesigns (Lesbarkeit).

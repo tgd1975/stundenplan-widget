@@ -64,7 +64,7 @@ class FesteTest {
         assertEquals("2. Advent", at("2026-12-06 10:00", xmas).greeting)  // kein Chanukka bei Weihnachten
         assertEquals("zuckerfest", at("2027-03-10 10:00", ram).key)
         assertEquals("ramadan", at("2027-02-20 10:00", ram).key)
-        assertEquals("ramadan", at("2031-01-01 10:00", ram).key)
+        assertEquals("ramadan", at("2031-01-03 10:00", ram).key)
         assertEquals("winter", at("2030-12-24 10:00", ram).key)
         assertEquals("winter", at("2027-02-20 10:00", xmas).key)
         assertEquals("herbst" to "sommer", at("2027-10-01 10:00", xmas).key to at("2027-07-01 10:00", xmas).key)
@@ -85,12 +85,26 @@ class FesteTest {
         val x = xmas
         assertEquals("2. Advent", at("2026-12-06 10:00", x).greeting)
         assertEquals("Schöne Feiertage", at("2026-12-28 10:00", x).greeting)
-        assertEquals("Frohes neues Jahr!", at("2027-01-02 10:00", x).greeting)
-        assertEquals("weihnachten" to "", at("2027-01-05 10:00", x).let { it.key to it.greeting })
+        assertEquals(listOf("advent1", "advent1", "advent2", "advent4", "weihnachten", "weihnachten"),   // Kranz im Advent, dann Baum
+            listOf("11-29", "12-05", "12-06", "12-23", "12-24", "12-28").map { at("2026-$it 10:00", x).ornament })
+        assertEquals("weihnachten" to "weihnachten", at("2026-12-06 10:00", x).key to at("2028-12-24 10:00", x).ornament)
+        assertEquals("weihnachten" to "", at("2027-01-03 10:00", x).let { it.key to it.greeting })   // davor Neujahr
+        assertEquals("weihnachten" to "", at("2027-01-06 10:00", x).let { it.key to it.greeting })
         assertEquals("winter", at("2027-01-07 10:00", x).key)
         assertEquals("herbst", at("2026-11-28 10:00", x).key)
         assertEquals("1. Advent", at("2026-11-29 10:00", x).greeting)   // 1. Advent im November
         assertEquals("1. Advent", at("2026-11-30 10:00", x).greeting)
+    }
+
+    @Test fun newYearWithoutFestival() {   // Geburtstag > Neujahr > gewähltes Fest > Jahreszeit
+        for (s in listOf(xmas, hanu, ram, ThemeSettings("saisonal"))) {
+            val n = at("2031-01-01 10:00", s)   // 2031: Ramadan am 1.1.
+            assertEquals(Triple("neujahr", "neujahr", "Frohes neues Jahr!"), Triple(n.key, n.ornament, n.greeting))
+            assertEquals("neujahr", at("2027-01-02 23:59", s).key)
+        }
+        assertEquals("standard", at("2027-01-01 10:00", ThemeSettings()).key)
+        assertEquals("winter", at("2027-01-03 10:00", hanu).key)
+        assertEquals("geburtstag", at("2027-01-01 10:00", xmas, bdays = listOf("Mia Muster" to "01.01.2015")).key)
     }
 
     @Test fun birthdayFormats() {
@@ -111,7 +125,7 @@ class FesteTest {
 
     @Test fun palettesComplete() {
         for (k in listOf("standard", "winter", "fruehling", "sommer", "herbst", "weihnachten", "chanukka", "ramadan",
-            "zuckerfest", "geburtstag")) assertTrue(k, k in Feste.PALETTES)
+            "zuckerfest", "geburtstag", "neujahr")) assertTrue(k, k in Feste.PALETTES)
         assertEquals(0xFF5CA0FF.toInt(), ThemeState("standard").palette(true).accentArgb)
         assertEquals(0xFFFCFCFE.toInt(), ThemeState("standard").palette(false).bgArgb)
     }

@@ -58,7 +58,7 @@ Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berech
 
 ## Zusammentreffen mit Geburtstagen
 
-Nur ein Geburtstag geht vor: Hat das angezeigte Kind während des Ramadan oder am Zuckerfest Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch.
+Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zuckerfest Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch. Und am 1. und 2. Januar zeigt jedes Widget Neujahr (Feuerwerk, „Frohes neues Jahr!“) – unabhängig vom gewählten Fest. Das trifft den Ramadan am 1. und 2. Januar 2031, 2032 und 2033.
 
 ## Bewusste Entscheidungen
 
@@ -68,7 +68,7 @@ Nur ein Geburtstag geht vor: Hat das angezeigte Kind während des Ramadan oder a
 - **Keine Gebets-, Fasten- oder Iftar-Zeiten.** Dafür fehlen Ortsangaben und die Wahl einer Berechnungsmethode.
 - **Tageswechsel um Mitternacht.** Islamische Tage beginnen mit dem Sonnenuntergang. Das Widget wechselt der Einfachheit halber um 0 Uhr.
 - **Verschiebung statt fester Tabelle.** Unterschiede zwischen Gemeinden gleicht die Einstellung ±2 Tage aus.
-- **Opferfest nicht enthalten.** Das Opferfest (Eid al-Adha, Kurban Bayramı) ist bisher nicht vorgesehen.
+- **Opferfest nicht enthalten.** Das Opferfest (Eid al-Adha, Kurban Bayramı) ist bisher nicht vorgesehen – so wie Ostern bei den christlichen Festen.
 
 ## Fragen an die Prüferinnen und Prüfer
 

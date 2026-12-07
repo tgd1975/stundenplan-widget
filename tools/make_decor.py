@@ -117,6 +117,33 @@ def weihnachten():
     save(im, "weihnachten")
 
 
+def advent(lit: int):
+    """Adventkranz mit vier roten Kerzen; am n-ten Advent brennen die n linken."""
+    im, d = canvas()
+    green, dark, red, flame, glow = (47, 125, 79, 255), (36, 98, 62, 255), (200, 52, 60, 255), (250, 190, 60, 255), (255, 230, 150, 255)
+    ring = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    rd = ImageDraw.Draw(ring)
+    rd.ellipse([36, 290, 476, 480], fill=green)
+    rd.ellipse([150, 345, 362, 415], fill=(0, 0, 0, 0))
+    for k in range(14):                                     # Zweige angedeutet
+        a = math.radians(k * 360 / 14 + 8)
+        x, y = 256 + 170 * math.cos(a), 385 + 66 * math.sin(a)
+        rd.ellipse([x - 24, y - 13, x + 24, y + 13], fill=dark)
+    im.alpha_composite(ring)
+    d = ImageDraw.Draw(im)
+    for i, (x, base) in enumerate(((100, 392), (205, 350), (307, 350), (412, 392))):
+        top = base - 170
+        d.rectangle([x - 24, top, x + 24, base], fill=red)
+        d.ellipse([x - 24, base - 10, x + 24, base + 10], fill=red)
+        d.line([(x, top), (x, top - 14)], fill=(70, 60, 60, 255), width=6)
+        if i < lit:
+            d.ellipse([x - 22, top - 80, x + 22, top - 8], fill=glow)
+            d.polygon([(x, top - 88), (x - 14, top - 36), (x, top - 12), (x + 14, top - 36)], fill=flame)
+    for x, y in ((256, 452), (60, 400), (452, 400)):        # rote Beeren
+        d.ellipse([x - 13, y - 13, x + 13, y + 13], fill=(214, 69, 69, 255))
+    save(im, f"advent{lit}")
+
+
 def chanukka(lit: int):
     """Chanukkia: acht Lichter + Schamasch (Diener, Mitte, höher). Lichter werden von rechts
     nach links aufgestellt; an Abend n brennen die n rechten Lichter."""
@@ -187,9 +214,31 @@ def geburtstag():
     save(im, "geburtstag")
 
 
+def neujahr():
+    """Feuerwerk: drei Sträuße aus Strahlen mit Funken an den Enden."""
+    im, d = canvas()
+    for cx, cy, r, n, col in ((190, 190, 150, 12, (242, 190, 70, 255)), (370, 300, 105, 10, (240, 110, 150, 255)),
+                              (170, 400, 80, 8, (70, 190, 180, 255))):
+        for k in range(n):
+            a = math.radians(k * 360 / n - 90)
+            inner, outer = r * (0.30 if k % 2 == 0 else 0.42), r * (1.0 if k % 2 == 0 else 0.78)
+            p1 = (cx + inner * math.cos(a), cy + inner * math.sin(a))
+            p2 = (cx + outer * math.cos(a), cy + outer * math.sin(a))
+            d.line([p1, p2], fill=col, width=max(10, round(r * 0.09)))
+            dot = r * 0.085
+            d.ellipse([p2[0] - dot, p2[1] - dot, p2[0] + dot, p2[1] + dot], fill=col)
+        core = r * 0.11
+        d.ellipse([cx - core, cy - core, cx + core, cy + core], fill=col)
+    for x, y, r in ((400, 110, 24), (330, 440, 18)):
+        star(d, x, y, r, r * 0.35, (242, 190, 70, 255), points=4, rot=0)
+    save(im, "neujahr")
+
+
 if __name__ == "__main__":
-    for fn in (winter, fruehling, sommer, herbst, weihnachten, ramadan, zuckerfest, geburtstag):
+    for fn in (winter, fruehling, sommer, herbst, weihnachten, ramadan, zuckerfest, geburtstag, neujahr):
         fn()
     for n in range(1, 9):
         chanukka(n)
+    for n in range(1, 5):
+        advent(n)
     print("Gespeichert in", OUT)

@@ -253,6 +253,7 @@ object Themes {
         "ramadan" -> R.drawable.bg_ramadan
         "zuckerfest" -> R.drawable.bg_zuckerfest
         "geburtstag" -> R.drawable.bg_geburtstag
+        "neujahr" -> R.drawable.bg_neujahr
         else -> R.drawable.widget_bg
     }
 
@@ -266,6 +267,11 @@ object Themes {
         "ramadan" -> R.drawable.ramadan
         "zuckerfest" -> R.drawable.zuckerfest
         "geburtstag" -> R.drawable.geburtstag
+        "neujahr" -> R.drawable.neujahr
+        "advent1" -> R.drawable.advent1
+        "advent2" -> R.drawable.advent2
+        "advent3" -> R.drawable.advent3
+        "advent4" -> R.drawable.advent4
         "chanukka1" -> R.drawable.chanukka1
         "chanukka2" -> R.drawable.chanukka2
         "chanukka3" -> R.drawable.chanukka3

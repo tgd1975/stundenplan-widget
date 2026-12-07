@@ -76,7 +76,8 @@ namespace StundenplanWidget
         }
 
         public static readonly string[] Ornaments = {
-            "winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag",
+            "winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr",
+            "advent1", "advent2", "advent3", "advent4",
             "chanukka1", "chanukka2", "chanukka3", "chanukka4", "chanukka5", "chanukka6", "chanukka7", "chanukka8" };
 
         // Farben je Design: Hintergrund und Akzent, dunkel und hell (wie PALETTES in feste.py).
@@ -93,6 +94,7 @@ namespace StundenplanWidget
             { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "8A6D1F" } },
             { "zuckerfest",  new[] { "211D36", "F2C94C", "FAF6FF", "7B3FB8" } },
             { "geburtstag",  new[] { "2A1E2D", "FF8FAB", "FFF4F7", "C2185B" } },
+            { "neujahr",     new[] { "14202E", "7FE0D2", "F1F8F9", "0F766E" } },
         };
 
         public static Color PaletteColor(string key, bool dark, int which)
@@ -241,7 +243,7 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Aktives Design
-        /// Geburtstag > gewähltes Fest > Jahreszeit.
+        /// Geburtstag > Neujahr > gewähltes Fest > Jahreszeit.
         public static ThemeState ThemeFor(DateTime now, ThemeSettings settings, List<KeyValuePair<string, string>> birthdays)
         {
             if (settings == null || settings.Theme != "saisonal") return new ThemeState("standard");
@@ -259,6 +261,9 @@ namespace StundenplanWidget
                 return new ThemeState("geburtstag", "geburtstag", text, 0);
             }
 
+            if (d.Month == 1 && d.Day <= 2)   // Neujahr: wie der Geburtstag unabhängig vom gewählten Fest
+                return new ThemeState("neujahr", "neujahr", "Frohes neues Jahr!", 0);
+
             if (fest == "weihnachten")
             {
                 if (d.Month == 12 && d.Day >= 24 && d.Day <= 26)
@@ -268,10 +273,12 @@ namespace StundenplanWidget
                 {
                     int n = 1;
                     for (int i = 1; i <= 4; i++) if (d >= AdventSunday(d.Year, i)) n = i;
-                    return new ThemeState("weihnachten", "weihnachten", d < new DateTime(d.Year, 12, 24) ? n + ". Advent" : "Schöne Feiertage", 0);
+                    if (d < new DateTime(d.Year, 12, 24))   // Adventkranz: so viele Kerzen brennen wie Adventsonntage vorbei sind
+                        return new ThemeState("weihnachten", "advent" + n, n + ". Advent", 0);
+                    return new ThemeState("weihnachten", "weihnachten", "Schöne Feiertage", 0);
                 }
                 if (d.Month == 1 && d.Day <= 6)
-                    return new ThemeState("weihnachten", "weihnachten", d.Day <= 2 ? "Frohes neues Jahr!" : "", 0);
+                    return new ThemeState("weihnachten", "weihnachten", "", 0);   // 3.–6.1., davor Neujahr
             }
 
             if (fest == "chanukka")

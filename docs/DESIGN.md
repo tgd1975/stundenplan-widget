@@ -96,15 +96,17 @@ Ramadan und Zuckerfest (Standard: `""` – bewusst ausgewählt), `islamicOffset`
 Geburtstage pro Kind (`TT.MM.` oder `TT.MM.JJJJ`). Gespeicherte Einstellungen bis 2.0.0-beta
 hatten eine Liste `festivals`; beim Laden zählt deren erstes Fest (`zuckerfest` → `ramadan`).
 
-Aktives Design (nur bei `saisonal`): Geburtstag > gewähltes Fest > Jahreszeit.
+Aktives Design (nur bei `saisonal`): Geburtstag > Neujahr > gewähltes Fest > Jahreszeit. Geburtstag
+und Neujahr gelten immer, unabhängig vom gewählten Fest.
 
 | Fest | Design | Zeitraum | Gruß |
 |---|---|---|---|
 | – | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | „Alles Gute zum 11. Geburtstag, Mia!“ (Alter nur mit Jahr) |
-| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | „1. Advent“ … „4. Advent“ |
-| | weihnachten | 24.–26.12. | „Frohe Weihnachten!“ |
+| – | neujahr | 1.–2.1. (Bild `neujahr`, Feuerwerk) | „Frohes neues Jahr!“ |
+| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12.; Bild `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie Adventsonntage vorbei sind) | „1. Advent“ … „4. Advent“ |
+| | weihnachten | 24.–26.12.; ab jetzt Bild `weihnachten` (Tannenbaum) | „Frohe Weihnachten!“ |
 | | weihnachten | 27.–31.12. | „Schöne Feiertage“ |
-| | weihnachten | 1.–6.1. | „Frohes neues Jahr!“ (1.–2.1.), danach ohne Gruß |
+| | weihnachten | 3.–6.1. (1.–2.1. ist Neujahr) | – |
 | chanukka | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | „Chag Chanukka sameach – 2. Licht“ |
 | ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | „Ramadan Mubarak“ |
 | | zuckerfest | 1.–3. Schawwal | „Eid Mubarak – schönes Zuckerfest!“ |
@@ -114,7 +116,7 @@ Aktives Design (nur bei `saisonal`): Geburtstag > gewähltes Fest > Jahreszeit.
   gezeigte; Übersicht → alle ausgewählten Kinder.
 - Kalender: Chanukka exakt (jüdischer Kalender nach Dershowitz/Reingold); Ramadan/Zuckerfest nach
   dem arithmetischen islamischen Kalender (±1 Tag zur Mondsichtung, daher `islamicOffset`).
-- Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`),
+- Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`, Advent: `advent1` … `advent4`),
   Grußzeile unter dem Kopf in der Akzentfarbe, Akzentfarbe für Überschriften und Trennlinie, Hintergrund
   getönt (Farben je Design in `PALETTES`, dunkel/hell). Textfarben bleiben die des Grunddesigns.
   Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent, Schmuck, Gruß.

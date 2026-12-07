@@ -89,8 +89,8 @@ enum Feste {
     }
 
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
-    static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag"] +
-        (1...8).map { "chanukka\($0)" }
+    static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] +
+        (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" }
 
     /** Farben je Design: (dunkel, hell). */
     static let palettes: [String: (dark: Palette, light: Palette)] = [
@@ -104,6 +104,7 @@ enum Feste {
         "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
         "zuckerfest": (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
         "geburtstag": (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
+        "neujahr": (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
     ]
 
     /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
@@ -217,7 +218,7 @@ enum Feste {
 
     // ------------------------------------------------------------------ Aktives Design
 
-    /** Aktives Design: Geburtstag > gewähltes Fest > Jahreszeit. */
+    /** Aktives Design: Geburtstag > Neujahr > gewähltes Fest > Jahreszeit. */
     static func themeFor(_ now: DateTime, _ settings: ThemeSettings, _ birthdays: [(String, String)] = []) -> ThemeState {
         if settings.theme != "saisonal" { return ThemeState(key: "standard") }
         let d = now.day
@@ -231,6 +232,10 @@ enum Feste {
             return ThemeState(key: "geburtstag", ornament: "geburtstag", greeting: text)
         }
 
+        if d.month == 1 && d.day <= 2 {   // Neujahr: wie der Geburtstag unabhängig vom gewählten Fest
+            return ThemeState(key: "neujahr", ornament: "neujahr", greeting: "Frohes neues Jahr!")
+        }
+
         if fest == "weihnachten" {
             if d.month == 12 && (24...26).contains(d.day) {
                 return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: "Frohe Weihnachten!")
@@ -238,11 +243,13 @@ enum Feste {
             let firstAdvent = adventSunday(d.year, 1)
             if d >= firstAdvent {   // auch ein 1. Advent im November
                 let n = (1...4).filter { d >= adventSunday(d.year, $0) }.max() ?? 1
-                return ThemeState(key: "weihnachten", ornament: "weihnachten",
-                                  greeting: d < Day(d.year, 12, 24) ? "\(n). Advent" : "Schöne Feiertage")
+                if d < Day(d.year, 12, 24) {   // Adventkranz: so viele Kerzen brennen wie Adventsonntage vorbei sind
+                    return ThemeState(key: "weihnachten", ornament: "advent\(n)", greeting: "\(n). Advent")
+                }
+                return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: "Schöne Feiertage")
             }
             if d.month == 1 && d.day <= 6 {
-                return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: d.day <= 2 ? "Frohes neues Jahr!" : "")
+                return ThemeState(key: "weihnachten", ornament: "weihnachten")   // 3.–6.1., davor Neujahr
             }
         }
 
