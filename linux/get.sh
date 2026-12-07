@@ -27,7 +27,7 @@ main() {
     echo "Weder curl noch wget gefunden." >&2; exit 1
   fi
   command -v sha256sum >/dev/null 2>&1 || {
-    echo "sha256sum fehlt – ohne Prüfsumme wird nichts installiert (Paket „coreutils“ installieren)." >&2; exit 1; }
+    echo "sha256sum fehlt – ohne Prüfsumme wird nichts installiert (Paket coreutils installieren)." >&2; exit 1; }
 
   step "1/4 Pakete prüfen"
   install_packages
