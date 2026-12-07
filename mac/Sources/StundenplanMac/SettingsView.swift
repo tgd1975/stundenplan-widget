@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 
 /*
- * Zugänge, Kinder, Anzeige, Design – Vorlage: ios/App/*.swift, Inhalt wie windows/src/SettingsForm.cs.
+ * Zugänge, Kinder, Anzeige, Design – Vorlage: die Ansichten in ios/App, Inhalt wie windows/src/SettingsForm.cs.
  * Anzeige und Design wirken sofort; ein Zugang und ein Kind werden im Blatt mit „Speichern“ übernommen.
  */
 
