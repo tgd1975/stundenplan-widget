@@ -153,7 +153,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .sheet(item: $model.accountSheet) { AccountEditor(model: model, form: $0.form) }
         .sheet(item: $model.kidSheet) { KidEditor(model: model, key: $0.key, original: $0.original) }
-        .tint(inkTint)
+        .tint(accentColor)
     }
 
     private var accounts: some View {
@@ -418,10 +418,10 @@ private let errorColor = Color(nsColor: NSColor(name: nil) { appearance in
     return NSColor(Color(rgb: dark ? 0xFF7B72 : 0xC42A22))
 })
 
-/** `tinte` (in beiden Designs gleich): Fläche der Schalter und des Hauptknopfs „Speichern“. */
-private let inkTint = Color(rgb: 0x2B45D4)
-
-/** `accent`, hell und dunkel: Links. */
+/**
+ * `accent`, hell (#2B45D4, gleich `tinte`) und dunkel (#8EA0FF): Links und der Tint der Bedienelemente
+ * (Schalter, Hauptknopf „Speichern“, Pfeile, Auswahl). `tinte` selbst hat auf dem dunklen Grund nur 2,4:1.
+ */
 private let accentColor = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     return NSColor(Color(rgb: dark ? 0x8EA0FF : 0x2B45D4))
@@ -503,7 +503,7 @@ struct AccountEditor: View {
             .padding(12)
         }
         .frame(width: 500, height: 600)
-        .tint(inkTint)
+        .tint(accentColor)
         .confirmationDialog("Zugang entfernen?", isPresented: $confirmRemove) {
             Button("Entfernen", role: .destructive, action: doRemove)
         } message: {
@@ -638,7 +638,7 @@ struct KidEditor: View {
             .padding(12)
         }
         .frame(width: 420, height: 260)
-        .tint(inkTint)
+        .tint(accentColor)
         .onAppear {
             alias = model.config.aliases[key] ?? ""
             birthday = model.config.birthdays[key] ?? ""

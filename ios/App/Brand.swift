@@ -3,7 +3,8 @@ import UIKit
 
 /*
  * Farben der Einstellungen aus docs/gestaltung/tokens.json (hell und dunkel). Bedienelemente und Hintergründe
- * bleiben die des Systems; die Schalter tragen die Tinte, Links und Knöpfe den Akzent, Fehler den Rotstift.
+ * bleiben die des Systems; Schalter, Links und Knöpfe tragen den Akzent (hell gleich `tinte`, dunkel heller,
+ * weil `tinte` auf dunklem Grund nur 2,4:1 hat), Fehler den Rotstift.
  * Wie das Einstellungsfenster unter Linux (Commit ca2a8de).
  */
 enum Brand {
@@ -11,9 +12,7 @@ enum Brand {
         Color(uiColor: UIColor { traits in UIColor(rgb: traits.userInterfaceStyle == .dark ? dark : light) })
     }
 
-    /** `tinte`: in beiden Designs gleich – Fläche der Schalter. */
-    static let ink = Color(rgb: 0x2B45D4)
-    /** `accent`: Links, Knöpfe und Pfeile; im dunklen Design heller, damit Text lesbar bleibt. */
+    /** `accent`: Schalter, Links, Knöpfe und Pfeile; hell #2B45D4 (= `tinte`), dunkel #8EA0FF. */
     static let accent = dynamic(light: 0x2B45D4, dark: 0x8EA0FF)
     /** `cancel`: Fehler. */
     static let cancel = dynamic(light: 0xC42A22, dark: 0xFF7B72)

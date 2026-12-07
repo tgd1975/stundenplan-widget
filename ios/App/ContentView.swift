@@ -106,8 +106,8 @@ struct ContentView: View {
 
     private var display: some View {
         Section("Anzeige") {
-            Toggle("Kurze Fachnamen (M, D …)", isOn: binding(\.shortNames)).tint(Brand.ink)
-            Toggle("Lehrkraft anzeigen", isOn: binding(\.showTeacher)).tint(Brand.ink)
+            Toggle("Kurze Fachnamen (M, D …)", isOn: binding(\.shortNames))
+            Toggle("Lehrkraft anzeigen", isOn: binding(\.showTeacher))
             Picker("Aktualisieren", selection: binding(\.refreshMinutes)) {
                 ForEach(Config.refreshChoices, id: \.self) { m in
                     Text(m < 60 ? "alle \(m) min" : (m == 60 ? "stündlich" : "alle \(m / 60) h")).tag(m)
