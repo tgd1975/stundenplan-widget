@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-17
+Nächste Kennung: TD-23
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -18,6 +18,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
 
+
 ## Sicherheit
 
 Abweichungen von `docs/entwicklung/sicherheit.md`, gefunden am 2026-12-07.
@@ -27,8 +28,29 @@ Abweichungen von `docs/entwicklung/sicherheit.md`, gefunden am 2026-12-07.
   `SSLSocketFactory` ohne eigenen `TrustManager`) und gegen einen echten Server auf Android 8
   prüfen. *(Sicherheit)*
 
+## Gestaltung
+
+Abweichungen von `docs/gestaltung/README.md`, gefunden am 2026-12-07. Jede Plattform nimmt die
+Farben aus `tokens.json` (hell/dunkel), die Statusfarben je Design statt einer für beide, `now`
+für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusbalken 4 px breit.
+
+- [ ] TD-18 - **Linux/Conky:** `THEMES` und `stundenplan.conkyrc`, `PALETTES` in `linux/feste.py`
+  mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
+  *(Gestaltung)*
+- [ ] TD-19 - **Android:** `values*/colors.xml`, `Accent` in `core/Present.kt` (heute eine Farbe
+  für hell und dunkel), `drawable/pill_*`, `bg_*` und `PALETTES` in `core/Feste.kt`; App-Symbol aus
+  `app-symbol.svg` (adaptive Icon mit Schutzzone). *(Gestaltung)*
+- [ ] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
+  Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
+  beides ([Konzept](docs/entwicklung/mac.md)). *(Gestaltung)*
+- [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
+  `Color.Firebrick`) in `cancel`, `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. *(Gestaltung)*
+- [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
+  (`docs/entwicklung/website.md`, Abschnitt Bilder). *(Gestaltung)*
+
 ## Erledigt
 
+- [x] TD-17 - **Neue Gestaltung freigeben:** freigegeben; die Plattformen stellen nach `docs/gestaltung/README.md` um (TD-18 bis TD-22). [2026-12-07]
 - [x] TD-15 - **SI-5 (nur HTTPS), TLS-Version unter Windows:** fest TLS 1.2 statt Systemstandard (eceb237). [2026-12-07]
 - [x] TD-14 - **SI-5 (nur HTTPS), Schulsuche:** `STUNDENPLAN_WIDGET_SEARCH_URL` konnte die Suche unter Linux und Windows auf eine beliebige Adresse umleiten; entfernt (cdf6a0f, eceb237). [2026-12-07]
 - [x] TD-13 - **SI-2 (kein Rückfall), leeres Passwort:** Windows, Android und iPhone meldeten sich mit leerem Passwort an, wenn es nicht lesbar war; jetzt Fehlermeldung ohne Anmeldung (eceb237, 3089f9e). [2026-12-07]

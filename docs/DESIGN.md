@@ -85,7 +85,8 @@ sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antwor
 | Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Eintrag |
 
 Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,
-vergangen/erledigt ausgegraut.
+vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen in der
+[Gestaltung](gestaltung/README.md).
 
 ## Design „Jahreszeiten & Feste“
 
