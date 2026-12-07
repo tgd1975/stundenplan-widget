@@ -1,0 +1,16 @@
+# Konzepte zur Durchsicht
+
+Konzepte für Teile, die fachkundige Durchsicht brauchen – vor allem zu Festen, bei denen wir
+Darstellung, Begriffe und Termine von Menschen prüfen lassen, die sich damit auskennen. Dieser
+Ordner gehört nicht zur Website.
+
+| Datei | Thema | Stand |
+| --- | --- | --- |
+| [chanukka.md](chanukka.md) | Chanukka: Zeitraum, Lichterzahl, Gruß, Leuchter, Termine | zur Durchsicht |
+| [ramadan-zuckerfest.md](ramadan-zuckerfest.md) | Ramadan und Zuckerfest: Zeitraum, Grüße, Bilder, Termine, Verschiebung | zur Durchsicht |
+| [weihnachten.md](weihnachten.md) | Weihnachten: Advent bis 6. Januar, Grüße, Bild, Rangfolge; Vergleich mit den anderen Festen | zum Vergleich und zur Durchsicht |
+
+Rückmeldungen bitte als [Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose).
+Ergibt die Durchsicht Änderungen, betreffen sie die Referenz `linux/feste.py`, die Ports in
+`android/…/core/Feste.kt`, `windows/src/Feste.cs` und `ios/Core/Sources/StundenplanCore/Feste.swift`, die Schmuckbilder (`tools/make_decor.py`)
+und `docs/DESIGN.md`.

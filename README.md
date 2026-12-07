@@ -34,6 +34,7 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 | [`ios/`](ios/) | App mit Homescreen-Widgets für iPhone/iPad ab iOS 17 (Swift, SwiftUI/WidgetKit, ohne Zusatzbibliotheken) |
 | [`linux/`](linux/) | Conky-Widgets + Python-Datenkern (Referenzimplementierung) |
 | [`docs/`](docs/) | Website mit der Anleitung (MkDocs); [Entwickler-Doku](docs/entwicklung/index.md) und [DESIGN.md](docs/DESIGN.md) mit Regeln und Schnittstellen nur hier im Repo; [Gestaltung](docs/gestaltung/README.md): Logo, Farben, Schrift |
+| [`konzepte/`](konzepte/) | Konzepte zu den Festen (Weihnachten, Chanukka, Ramadan und Zuckerfest) zur fachkundigen Durchsicht (nur im Repo, nicht auf der Website) |
 | [`tools/`](tools/) | Mock-WebUntis-Server für Tests, Generatoren für Schmuckbilder und Logo |
 
 > Inoffizielles Projekt, nicht mit der Untis GmbH verbunden oder von ihr unterstützt.

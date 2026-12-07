@@ -28,6 +28,13 @@ Ausprobieren ohne Installation:
 XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 linux/stundenplan.py setup
 ```
 
+Gegen den Mock-Server (`http://`) geht das nur mit dem Testschalter im Code – die Widgets selbst
+lehnen `http://` ab ([SI-5](sicherheit.md)):
+
+```bash
+XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 -c 'import sys; sys.path.insert(0, "linux"); import untis, stundenplan; untis.ALLOW_LOCAL_HTTP = True; sys.exit(stundenplan.main(["setup"]))'
+```
+
 ## Windows
 
 Unter Windows (keine Installation nötig):
