@@ -108,8 +108,11 @@ Datei bitte durchsehen und an ein Issue anhängen.
 ## Daten & Sicherheit
 
 - Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter; Version 1 wird automatisch übernommen)
-- Passwort: im Schlüsselbund (GNOME-Schlüsselbund/KWallet über libsecret). Ohne
-  `secret-tool` in `~/.config/stundenplan-widget/password` – unverschlüsselt, Rechte 0600.
+- Passwort: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret,
+  Befehl `secret-tool`). Fehlt er oder ist er gesperrt, speichert `setup` nichts, und das Widget
+  meldet den Fehler, ohne sich mit leerem Passwort anzumelden. Eine Klartextdatei
+  `~/.config/stundenplan-widget/password` älterer Versionen wandert beim nächsten Abruf in den
+  Schlüsselbund und wird gelöscht.
 - Zwischenspeicher: `~/.cache/stundenplan-widget/state-<zugang>.json`
 - Widgets: `~/.local/share/stundenplan-widget/widgets/*.conkyrc`, Autostart je Widget in `~/.config/autostart/`
 - Bei „Benutzername oder Passwort falsch“ keine automatischen Wiederholungen

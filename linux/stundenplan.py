@@ -41,7 +41,7 @@ CACHE_DIR = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache") / A
 DATA_DIR = Path(os.environ.get("XDG_DATA_HOME") or Path.home() / ".local" / "share") / APP
 AUTOSTART_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "autostart"
 CONFIG_FILE = CONFIG_DIR / "config.json"
-SECRET_FILE = CONFIG_DIR / "password"
+LEGACY_SECRET_FILE = CONFIG_DIR / "password"
 LOCK_FILE = CACHE_DIR / "refresh.lock"
 
 WIDGETS = {  # Name → interner Typ
@@ -127,65 +127,93 @@ def save_config(cfg: Config):
 
 
 # =========================================================================== Passwörter
-def _secret_tool(*args, data: Optional[str] = None):
+# Nur im Schlüsselbund (libsecret: GNOME-Schlüsselbund, KWallet, KeePassXC) – nie im Klartext.
+# LEGACY_SECRET_FILE: Klartextdatei älterer Versionen, wird beim Lesen in den Schlüsselbund übernommen und gelöscht.
+KEYRING_INSTALL = "sudo apt install libsecret-tools (Fedora: sudo dnf install libsecret, Arch: sudo pacman -S libsecret)"
+
+
+class KeyringError(u.UntisError):
+    """Schlüsselbund fehlt oder ist nicht erreichbar. Code 0: kein Anmeldefehler, später neu versuchen."""
+    def __init__(self, message: str):
+        super().__init__(0, message)
+
+
+def _secret_tool(*args, data: Optional[str] = None) -> subprocess.CompletedProcess:
     if not shutil.which("secret-tool"):
-        return None
+        raise KeyringError(f"secret-tool fehlt – installieren: {KEYRING_INSTALL}")
     try:
         return subprocess.run(["secret-tool", *args], input=(data or "").encode(), capture_output=True, timeout=15)
-    except (OSError, subprocess.SubprocessError):
-        return None
+    except (OSError, subprocess.SubprocessError) as e:
+        raise KeyringError(f"Schlüsselbund nicht erreichbar: {e}") from e
 
 
-def _secret_file() -> dict:
+def _keyring_failed(r: subprocess.CompletedProcess, what: str) -> KeyringError:
+    detail = r.stderr.decode("utf-8", "replace").strip()
+    return KeyringError(f"Schlüsselbund: {what} fehlgeschlagen" + (f" ({detail})" if detail else "")
+                        + " – läuft GNOME-Schlüsselbund, KWallet oder KeePassXC, und ist er entsperrt?")
+
+
+def _legacy_entries() -> dict:
     try:
-        d = json.loads(SECRET_FILE.read_text("utf-8"))
+        d = json.loads(LEGACY_SECRET_FILE.read_text("utf-8"))
         return d if "key" not in d else {d["key"]: d.get("password", "")}   # Version 1: ein Eintrag
     except (OSError, ValueError):
         return {}
 
 
-def store_password(acc: Account, password: str) -> str:
-    """Im Schlüsselbund (secret-tool), sonst in einer Datei mit Rechten 0600."""
+def _forget_legacy(acc: Account):
+    entries = _legacy_entries()
+    if entries.pop(acc.secret_key, None) is None:
+        return
+    if entries:
+        fd = os.open(LEGACY_SECRET_FILE, os.O_WRONLY | os.O_TRUNC)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            json.dump(entries, f)
+    else:
+        LEGACY_SECRET_FILE.unlink(missing_ok=True)
+
+
+def store_password(acc: Account, password: str):
     r = _secret_tool("store", f"--label=Stundenplan-Widget ({acc.user})", "service", APP, "account", acc.secret_key,
                      data=password)
-    entries = _secret_file()
-    if r is not None and r.returncode == 0:
-        if acc.secret_key in entries:
-            entries.pop(acc.secret_key)
-            _write_secret_file(entries)
-        return "im Schlüsselbund (libsecret)"
-    entries[acc.secret_key] = password
-    _write_secret_file(entries)
-    return f"in {SECRET_FILE} (unverschlüsselt, nur für deinen Benutzer lesbar)"
-
-
-def _write_secret_file(entries: dict):
-    if not entries:
-        if SECRET_FILE.exists():
-            SECRET_FILE.unlink()
-        return
-    CONFIG_DIR.mkdir(parents=True, exist_ok=True)
-    fd = os.open(SECRET_FILE, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        json.dump(entries, f)
-    os.chmod(SECRET_FILE, 0o600)
+    if r.returncode != 0:
+        raise _keyring_failed(r, "Speichern")
+    _forget_legacy(acc)
 
 
 def load_password(acc: Account) -> str:
-    entries = _secret_file()
-    if acc.secret_key in entries:
-        return entries[acc.secret_key]
+    """Passwort aus dem Schlüsselbund; "" wenn keins gespeichert ist. KeyringError, wenn er nicht erreichbar ist."""
     r = _secret_tool("lookup", "service", APP, "account", acc.secret_key)
-    if r is not None and r.returncode == 0:
+    if r.returncode == 0 and r.stdout:
         return r.stdout.decode("utf-8").rstrip("\n")
+    legacy = _legacy_entries().get(acc.secret_key)
+    if legacy:
+        store_password(acc, legacy)
+        return legacy
+    if r.returncode != 0 and r.stderr.strip():   # nicht gefunden: Exit 1 ohne Meldung
+        raise _keyring_failed(r, "Lesen")
     return ""
 
 
+def check_keyring():
+    """KeyringError, wenn secret-tool fehlt oder kein Schlüsselbund-Dienst antwortet."""
+    r = _secret_tool("lookup", "service", APP, "account", "-")
+    if r.returncode != 0 and r.stderr.strip():
+        raise _keyring_failed(r, "Zugriff")
+
+
+def require_password(acc: Account) -> str:
+    pw = load_password(acc)
+    if not pw:   # nicht mit leerem Passwort anmelden – das zählt als Fehlversuch
+        raise KeyringError("Kein Passwort im Schlüsselbund – neu eingeben: stundenplan.py setup")
+    return pw
+
+
 def delete_password(acc: Account):
-    _secret_tool("clear", "service", APP, "account", acc.secret_key)
-    entries = _secret_file()
-    if entries.pop(acc.secret_key, None) is not None:
-        _write_secret_file(entries)
+    try:
+        _secret_tool("clear", "service", APP, "account", acc.secret_key)
+    finally:
+        _forget_legacy(acc)
 
 
 # =========================================================================== Zwischenspeicher
@@ -218,7 +246,7 @@ def save_state(acc: Account, data: u.AccountData):
 def refresh_account(acc: Account) -> u.AccountData:
     old = load_state(acc)
     try:
-        new = u.fetch_account(acc.server, acc.school, acc.user, load_password(acc), acc.className)
+        new = u.fetch_account(acc.server, acc.school, acc.user, require_password(acc), acc.className)
     except u.UntisError as e:
         old.error, old.errorCode = str(e), e.code
         new = old
@@ -580,7 +608,11 @@ def setup_account(acc: Account) -> bool:
     acc.server = u.normalize_server(raw).replace("https://", "")
     acc.school = _ask("Schulname (Login-Name der Schule)", acc.school)
     acc.user = _ask("Benutzername (Schüler- oder Eltern-Zugang)", acc.user)
-    pw = getpass.getpass("Passwort (Eingabe unsichtbar; leer = bisheriges behalten): ") or load_password(acc)
+    try:
+        pw = getpass.getpass("Passwort (Eingabe unsichtbar; leer = bisheriges behalten): ") or load_password(acc)
+    except KeyringError as e:
+        print(f"  {e}")
+        return False
     acc.className = _ask("Klasse (nur nötig, wenn der Schülerplan gesperrt ist; '-' = keine)", acc.className or "-")
     if acc.className == "-":
         acc.className = ""
@@ -605,7 +637,12 @@ def setup_account(acc: Account) -> bool:
         ok = _yes("Trotzdem speichern?", False)
         data = None
     if ok:
-        print("Passwort gespeichert " + store_password(acc, pw) + ".")
+        try:
+            store_password(acc, pw)
+        except KeyringError as e:
+            print(f"  {e}\n  Nichts gespeichert.")
+            return False
+        print("Passwort im Schlüsselbund gespeichert.")
         if data is not None:
             save_state(acc, data)
     return ok
@@ -648,6 +685,11 @@ def setup_design(cfg: Config):
 
 
 def cmd_setup(_args):
+    try:
+        check_keyring()
+    except KeyringError as e:
+        print(f"{e}\nOhne Schlüsselbund speichert stundenplan-widget kein Passwort.", file=sys.stderr)
+        return 1
     cfg = load_config()
     print("Einrichtung stundenplan-widget (WebUntis). Enter übernimmt den Wert in Klammern.\n")
     if not cfg.accounts:
@@ -676,7 +718,10 @@ def cmd_setup(_args):
                 acc = cfg.accounts[int(n) - 1]
                 if c == "e":
                     if _yes(f"{acc.label} wirklich entfernen?", False):
-                        delete_password(acc)
+                        try:
+                            delete_password(acc)
+                        except KeyringError as e:
+                            print(f"  Passwort nicht entfernt: {e}")
                         state_file(acc).unlink(missing_ok=True)
                         cfg.accounts.remove(acc)
                 else:
@@ -883,7 +928,7 @@ def cmd_diagnose(args):
         trace: list = []
         entry = {"account": i + 1, "error": None}
         try:
-            data = u.fetch_account(acc.server, acc.school, acc.user, load_password(acc), acc.className, trace=trace)
+            data = u.fetch_account(acc.server, acc.school, acc.user, require_password(acc), acc.className, trace=trace)
             entry["children"] = len(data.children)
             entry["sectionErrors"] = [cd.errors for cd in data.children]
             entry["messagesError"] = data.messagesError
