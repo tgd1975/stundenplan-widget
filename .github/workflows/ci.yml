@@ -97,6 +97,9 @@ jobs:
         env:
           STUNDENPLAN_MOCK: http://127.0.0.1:8765
         run: python -m unittest -v linux/test_stundenplan.py
+      - name: Shell-Skripte prüfen (shellcheck)
+        if: matrix.python == '3.13'
+        run: shellcheck linux/get.sh linux/install.sh
       - name: Linux-Paket
         if: matrix.python == '3.13'
         run: |
