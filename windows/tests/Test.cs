@@ -668,6 +668,10 @@ class T
               && AboutInfo.Description.StartsWith("Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis"), "");
         Check("Links", AboutInfo.Website == "https://tgd1975.github.io/stundenplan-widget/" && AboutInfo.Guide == AboutInfo.Website + "anleitung/windows/"
               && AboutInfo.Source == "https://github.com/tgd1975/stundenplan-widget" && AboutInfo.Issues == "https://github.com/tgd1975/stundenplan-widget/issues/new/choose", "");
+        Check("Texte der Info nach Entscheidung des Besitzers", AboutInfo.Promise == "Keine Werbung, kein Tracking, keine Server außer WebUntis."
+              && AboutInfo.DebugHint == "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
+              && AboutInfo.DiagnoseHint.StartsWith("Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Passwörter kommen nie hinein.")
+              && AboutInfo.NoAccount == "Bitte zuerst einen Zugang hinzufügen." && AboutInfo.DiagnoseRunning == "Diagnose wird erstellt … (kann eine halbe Minute dauern)", "");
         Check("Copyright", AboutInfo.Copyright == "© 2026 tgd1975", AboutInfo.Copyright);
         string versionen = FindInRepo(Path.Combine("tools", "versionen.py"));
         if (versionen == null) Check("Vorabbezeichnung wie VORAB (tools/versionen.py nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
@@ -679,7 +683,7 @@ class T
                   m.Success ? (m.Groups[2].Success ? m.Groups[2].Value : "None") + " / " + AboutInfo.PreRelease : "VORAB nicht gefunden");
         }
         string tokens = FindInRepo(Path.Combine("docs", "gestaltung", "tokens.json"));
-        if (tokens == null) Check("Überschriften in accent (tokens.json nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
+        if (tokens == null) Check("Links in accent (tokens.json nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
         else
         {
             string accent = "";
@@ -688,7 +692,7 @@ class T
                 var td = Json.Obj(t);
                 if (Json.Str(td, "name") == "accent") accent = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
             }
-            Check("Überschriften in accent (hell) aus tokens.json", accent.Length == 7 && accent == SettingsFormColors(), accent + " / " + SettingsFormColors());
+            Check("Links in accent (hell) aus tokens.json", accent.Length == 7 && accent == SettingsFormColors(), accent + " / " + SettingsFormColors());
         }
         string file = FindInRepo("LICENSE");
         if (file == null) Check("Lizenztext wie LICENSE (Datei nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");

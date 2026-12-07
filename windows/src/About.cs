@@ -18,6 +18,11 @@ namespace StundenplanWidget
         public const string Copyright = "© 2026 tgd1975";
         public const string Description = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch."
             + "\n\nInoffizielles Projekt, nicht mit der Untis GmbH verbunden.";
+        public const string Promise = "Keine Werbung, kein Tracking, keine Server außer WebUntis.";
+        public const string DebugHint = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge.";
+        public const string DiagnoseHint = "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Passwörter kommen nie hinein. Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.";
+        public const string NoAccount = "Bitte zuerst einen Zugang hinzufügen.";
+        public const string DiagnoseRunning = "Diagnose wird erstellt … (kann eine halbe Minute dauern)";
         public const string Website = "https://tgd1975.github.io/stundenplan-widget/";
         public const string Guide = "https://tgd1975.github.io/stundenplan-widget/anleitung/windows/";
         public const string Source = "https://github.com/tgd1975/stundenplan-widget";
@@ -151,22 +156,24 @@ SOFTWARE.";
             head.Controls.Add(names);
             AddWide(head);
 
-            var desc = Lbl(AboutInfo.Description); desc.MaximumSize = new Size(420, 0); desc.Margin = new Padding(0, 0, 0, 8);
+            var desc = Lbl(AboutInfo.Description); desc.MaximumSize = new Size(420, 0); desc.Margin = new Padding(0, 0, 0, 4);
             AddWide(desc);
-
-            var legal = new FlowLayoutPanel(); legal.AutoSize = true; legal.WrapContents = false; legal.Margin = new Padding(0, 0, 0, 8);
-            var cr = Lbl(AboutInfo.Copyright + " · MIT-Lizenz"); cr.Margin = new Padding(0, 3, 8, 0);
-            legal.Controls.Add(cr);
-            legal.Controls.Add(Link("Lizenz anzeigen", delegate { ShowLicense(); }));
-            AddWide(legal);
+            var promise = Lbl(AboutInfo.Promise); promise.MaximumSize = new Size(420, 0); promise.Margin = new Padding(0, 0, 0, 8);
+            AddWide(promise);
 
             AddWide(Link("Website", delegate { AboutInfo.Open(AboutInfo.Website); }));
             AddWide(Link("Anleitung für Windows", delegate { AboutInfo.Open(AboutInfo.Guide); }));
             AddWide(Link("Quelltext", delegate { AboutInfo.Open(AboutInfo.Source); }));
             AddWide(Link("Problem melden", delegate { AboutInfo.Open(AboutInfo.Issues); }));
 
+            var legal = new FlowLayoutPanel(); legal.AutoSize = true; legal.WrapContents = false; legal.Margin = new Padding(0, 8, 0, 0);
+            var cr = Lbl(AboutInfo.Copyright + " · MIT-Lizenz"); cr.Margin = new Padding(0, 0, 8, 0);
+            legal.Controls.Add(cr);
+            legal.Controls.Add(Link("Lizenztext anzeigen", delegate { ShowLicense(); }));
+            AddWide(legal);
+
             Heading("Fehlerbehandlung");
-            var hint = Lbl("Diese Angaben helfen bei der Fehlersuche. Sie enthalten keine Namen, Schulen oder Zugänge.");
+            var hint = Lbl(AboutInfo.DebugHint);
             hint.ForeColor = SystemColors.GrayText; hint.MaximumSize = new Size(420, 0); hint.Margin = new Padding(0, 0, 0, 6);
             AddWide(hint);
             var info = new TextBox();
@@ -183,6 +190,9 @@ SOFTWARE.";
                 try { Clipboard.SetText(info.Text); bCopy.Text = "Kopiert"; }
                 catch (Exception ex) { MessageBox.Show(this, "Kopieren nicht möglich: " + ex.Message, "Stundenplan"); }
             };
+            var dhint = Lbl(AboutInfo.DiagnoseHint);
+            dhint.ForeColor = SystemColors.GrayText; dhint.MaximumSize = new Size(420, 0); dhint.Margin = new Padding(0, 8, 0, 0);
+            AddWide(dhint);
             lStatus = Lbl(""); lStatus.MaximumSize = new Size(420, 0); lStatus.Margin = new Padding(0, 4, 0, 0);
             AddWide(lStatus);
             AddWide(ButtonRow(bClose, bCopy, bDiag));
@@ -196,7 +206,7 @@ SOFTWARE.";
             foreach (var a in cfg.Accounts) if (a.IsComplete) accounts.Add(a.Clone());
             if (accounts.Count == 0)
             {
-                MessageBox.Show(this, "Noch kein Zugang eingerichtet – unter „Zugänge & Einstellungen“ anlegen.", "Stundenplan");
+                MessageBox.Show(this, AboutInfo.NoAccount, "Stundenplan");
                 return;
             }
             string path;
@@ -212,7 +222,7 @@ SOFTWARE.";
             }
             bDiag.Enabled = false;
             lStatus.ForeColor = SystemColors.ControlText;
-            lStatus.Text = "Diagnose läuft …";
+            lStatus.Text = AboutInfo.DiagnoseRunning;
             DateTime now = DateTime.Now, today = DateTime.Today;
             ThreadPool.QueueUserWorkItem(delegate
             {
@@ -236,6 +246,8 @@ SOFTWARE.";
         static LinkLabel Link(string text, MethodInvoker action)
         {
             var l = new LinkLabel(); l.Text = text; l.AutoSize = true; l.UseMnemonic = false; l.Margin = new Padding(0, 0, 0, 3);
+            var accent = ColorTranslator.FromHtml(Brand.AccentLight);   // Tinte (tokens.json)
+            l.LinkColor = accent; l.ActiveLinkColor = accent; l.VisitedLinkColor = accent;
             l.LinkClicked += delegate { action(); };
             return l;
         }
