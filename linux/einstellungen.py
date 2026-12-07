@@ -802,6 +802,7 @@ def main(argv=None) -> int:
             Adw.StyleManager.get_default().set_color_scheme(
                 Adw.ColorScheme.FORCE_DARK if args.dunkel else Adw.ColorScheme.FORCE_LIGHT)
         apply_brand_colors()
+        Gtk.Window.set_default_icon_name("stundenplan-widget")   # X11; unter Wayland gilt das Symbol der .desktop-Datei
         existing = app.get_active_window()
         if existing:
             existing.present()

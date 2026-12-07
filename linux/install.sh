@@ -30,6 +30,11 @@ Categories=Education;Utility;
 Keywords=WebUntis;Stundenplan;Schule;Hausübungen;Conky;
 DESKTOP
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" >/dev/null 2>&1 || true
+# Liegt hier schon ein Symbol-Cache (von einem anderen Programm), gilt nur er – ohne Neubau fehlt unser Symbol
+# und GNOME zeigt ein Zahnrad
+if [ -f "$DATA/icons/hicolor/icon-theme.cache" ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -q -f -t "$DATA/icons/hicolor" >/dev/null 2>&1 || true
+fi
 
 echo "Installiert nach $DEST"
 echo "Einstellungen: im App-Menü 'Stundenplan-Widget' (oder python3 $DEST/einstellungen.py)"
