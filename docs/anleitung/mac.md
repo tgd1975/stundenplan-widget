@@ -62,9 +62,6 @@ Beim ersten Start öffnet sich das Fenster für deinen Zugang.
 3. Klick auf **Verbindung testen**. Du siehst die gefundenen Kinder und Bereiche.
 4. Klick auf **Speichern**. Auf dem Schreibtisch erscheint ein Stundenplan-Widget.
 
-![Einstellungen auf dem Mac: Zugang mit Verbindungstest](../assets/bilder/mac-zugang-standard-hell.png#only-light){ width="480" }
-![Einstellungen auf dem Mac: Zugang mit Verbindungstest](../assets/bilder/mac-zugang-standard-dunkel.png#only-dark){ width="480" }
-
 ## So verwaltest du die Widgets
 
 Das Programm hat kein Symbol im Dock. Sein Kalender-Symbol steht oben rechts in der
