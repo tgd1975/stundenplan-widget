@@ -161,7 +161,7 @@ betroffen ist.
 | iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten), `tools/mock_untis.py` |
 | Dokumentation | `docs/`, `mkdocs.yml`, `tools/test_website.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py` |
+| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/` |
 
 **Versionen** läuft bei jedem Pull Request. Ohne Pull Request (Release, Start von Hand) oder wenn
 der Vergleich fehlschlägt, läuft alles.
