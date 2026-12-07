@@ -5,7 +5,7 @@ import Foundation
  * gespeichert wird die linke obere Ecke.
  */
 enum Placement {
-    static let gap: CGFloat = 16
+    static let gap = Arrangement.gap
     private static let step: CGFloat = 20
     private static let shift: CGFloat = 24
 

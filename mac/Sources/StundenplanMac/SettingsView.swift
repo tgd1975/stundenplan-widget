@@ -133,6 +133,8 @@ struct SettingsView: View {
             if !model.kids.isEmpty { kids }
             display
             design
+            arrangement
+            widgets
             info
             troubleshooting
         }
@@ -254,6 +256,95 @@ struct SettingsView: View {
             Text("Feste")
         } footer: {
             note("Höchstens eines, es gilt zu jedem Design. Geburtstage (Ballons) sowie Silvester und Neujahr (Feuerwerk) erscheinen immer.")
+        }
+    }
+
+    private func title(_ kind: LayoutKind) -> String {
+        switch kind {
+        case .free: return "Frei (mit der Maus verschieben)"
+        case .row: return "Zeile (nebeneinander)"
+        case .column: return "Spalte (untereinander)"
+        case .block: return "Block (Raster)"
+        }
+    }
+
+    private func title(_ side: LayoutSide) -> String {
+        switch side {
+        case .right: return "rechts"
+        case .left: return "links"
+        case .center: return "mittig"
+        }
+    }
+
+    private var arrangement: some View {
+        Section {
+            Picker("Anordnung", selection: model.binding(\.layout)) {
+                ForEach(LayoutKind.allCases, id: \.self) { Text(title($0)).tag($0) }
+            }
+            if model.config.layout != .free {
+                Picker("Ausrichtung", selection: model.binding(\.layoutSide)) {
+                    ForEach(LayoutSide.allCases, id: \.self) { Text(title($0)).tag($0) }
+                }
+            }
+            if model.config.layout == .block {
+                Stepper(value: model.binding(\.layoutColumns), in: Arrangement.columnRange) {
+                    LabeledContent("Spalten", value: "\(model.config.layoutColumns)")
+                }
+            }
+        } header: {
+            Text("Anordnung der Widgets")
+        } footer: {
+            note("Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an, mit 24 Punkten Abstand. Zu breite Zeilen und zu hohe Spalten brechen um. Verschiebt man ein Widget mit der Maus, steht die Anordnung danach auf „Frei“.")
+        }
+    }
+
+    private func widgetTitle(_ def: WidgetDef) -> String {
+        let kid = def.kid == WidgetSpec.all ? "alle Kinder" : (model.kids.first { $0.key == def.kid }?.name ?? "")
+        return [def.widgetKind.title, kid].filter { !$0.isEmpty }.joined(separator: " – ")
+    }
+
+    private func heightBinding(_ def: WidgetDef) -> Binding<Int> {
+        Binding(get: { def.height }, set: { value in model.update { $0.setHeight(def.id, value) } })
+    }
+
+    private var widgets: some View {
+        Section {
+            if model.config.widgets.isEmpty {
+                Text("Noch kein Widget – in der Menüleiste unter „Widget hinzufügen“ eines anlegen.").foregroundStyle(.secondary)
+            }
+            ForEach(Array(model.config.widgets.enumerated()), id: \.element.id) { index, def in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(widgetTitle(def))
+                            Text(def.height > 0 ? "\(def.height) Punkte hoch" : "Höhe nach Inhalt")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button { model.update { $0.moveWidget(def.id, by: -1) } } label: { Image(systemName: "arrow.up") }
+                            .help("Weiter nach vorn").disabled(index == 0)
+                        Button { model.update { $0.moveWidget(def.id, by: 1) } } label: { Image(systemName: "arrow.down") }
+                            .help("Weiter nach hinten").disabled(index == model.config.widgets.count - 1)
+                    }
+                    HStack {
+                        Picker("Höhe", selection: Binding(get: { def.height > 0 }, set: { fixed in
+                            heightBinding(def).wrappedValue = fixed ? Config.standardFixedHeight : 0
+                        })) {
+                            Text("so hoch wie der Inhalt").tag(false)
+                            Text("fest").tag(true)
+                        }
+                        if def.height > 0 {
+                            Stepper(value: heightBinding(def), in: Config.minHeight...Config.maxHeight, step: 10) {
+                                Text("\(def.height) Punkte")
+                            }
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Widgets")
+        } footer: {
+            note("Reihenfolge mit den Pfeilen ändern. Bei fester Höhe wird gekürzt, was nicht hineinpasst („… und 3 weitere“).")
         }
     }
 

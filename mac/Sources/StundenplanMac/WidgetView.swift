@@ -108,9 +108,17 @@ struct WidgetView: View {
     let screen: Screen
     let kind: WidgetKind
     let width: CGFloat
+    /** Feste Höhe in Punkten (das Fenster ist genau so hoch), nil = so hoch wie der Inhalt. */
+    var height: CGFloat? = nil
+    /** Bei fester Höhe: nur die ersten Einträge, dazu „… und N weitere“. nil = alle. */
+    var shownRows: Int? = nil
     var onHitAreas: ([HitArea]) -> Void = { _ in }
 
     static let corner: CGFloat = 22
+    static let padding: CGFloat = 12
+    static let spacing: CGFloat = 4
+
+    private var rows: [Row] { shownRows.map { Array(screen.rows.prefix($0)) } ?? screen.rows }
 
     @Environment(\.colorScheme) private var scheme
 
@@ -118,7 +126,7 @@ struct WidgetView: View {
     private var accent: Color { tokens.accent }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Self.spacing) {
             VStack(alignment: .leading, spacing: 2) {
                 header
                 if !screen.kidName.isEmpty { kidRow }
@@ -135,8 +143,12 @@ struct WidgetView: View {
                     .frame(maxWidth: .infinity)
                     .hit(.empty)
             } else {
-                ForEach(Array(screen.rows.enumerated()), id: \.offset) { _, row in
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     WidgetRow(row: row, tokens: tokens)
+                }
+                if rows.count < screen.rows.count {
+                    Text(Truncation.note(screen.rows.count - rows.count)).font(.system(size: 11)).foregroundStyle(tokens.muted)
+                        .frame(height: Truncation.noteHeight, alignment: .leading)
                 }
             }
             if !screen.error.isEmpty {
@@ -149,10 +161,10 @@ struct WidgetView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .padding(12)
+        .padding(Self.padding)
         .foregroundStyle(tokens.ink)
-        .frame(width: width, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: width, height: height, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: height == nil)
         .background(tokens.bg, in: RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(tokens.line))
         .coordinateSpace(name: hitSpace)
@@ -308,6 +320,33 @@ struct WidgetRow: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/** Messen für die feste Höhe: wie viele ganze Einträge passen (Rechnung in `Truncation`, ohne AppKit testbar). */
+enum WidgetFit {
+    /** Höhe einer Zeile bei der Breite des Widgets. */
+    static func rowHeight(_ row: Row, width: CGFloat) -> CGFloat {
+        let inner = width - 2 * WidgetView.padding
+        return NSHostingView(rootView: WidgetRow(row: row, tokens: .light).frame(width: inner)).fittingSize.height
+    }
+
+    static func height(of view: WidgetView) -> CGFloat { NSHostingView(rootView: view).fittingSize.height }
+
+    /**
+     * Anzahl der Einträge, die in `limit` Punkte passen, oder nil, wenn alle passen. Erst gerechnet aus den
+     * Höhen der einzelnen Zeilen, dann am echten Bild gegengeprüft.
+     */
+    static func rowsThatFit(_ screen: Screen, kind: WidgetKind, width: CGFloat, limit: CGFloat) -> Int? {
+        let n = screen.rows.count
+        if n == 0 { return nil }
+        func view(_ shown: Int?) -> WidgetView { WidgetView(screen: screen, kind: kind, width: width, shownRows: shown) }
+        // ohne Einträge, aber mit der Zeile „… und N weitere“ gemessen
+        let fixed = height(of: view(0)) - WidgetView.spacing - Truncation.noteHeight
+        var kept = Truncation.entriesThatFit(heights: screen.rows.map { rowHeight($0, width: width) }, fixed: fixed,
+                                             spacing: WidgetView.spacing, limit: limit)
+        while kept > 0 && height(of: view(kept >= n ? nil : kept)) > limit { kept -= 1 }
+        return kept >= n ? nil : kept
     }
 }
 #endif
