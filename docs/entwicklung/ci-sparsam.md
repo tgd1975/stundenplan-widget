@@ -22,12 +22,11 @@ Gemessene Laufzeiten pro Push (Läufe vom 2026-12-07):
 | Emulator (Android 8.0, 11, 15) | Ubuntu | 3 × 3 min |
 | iPhone (Branch `feat/iphone`) | macOS | 12 min |
 
-Das Repository ist öffentlich, Rechenzeit kostet also kein Geld. Der Gewinn ist Wartezeit bis
-zum grünen PR und weniger Belegung der Runner (macOS: höchstens fünf gleichzeitig).
-
-Was es bringt: Ein PR nur für Windows oder nur für die Doku wartet heute 1 min 45 s auf den
-Android-Build und nach dem Merge von `feat/iphone` 12 min auf den iPhone-Job. Danach ist er in
-unter 30 s grün.
+Ziel ist, keine Rechenzeit zu verschwenden: Ein Job, dessen Plattform der PR nicht ändert, kann
+nichts finden und soll nicht laufen. Ein PR nur für Windows oder nur für die Doku verbraucht heute
+1 min 45 s Runner-Zeit für den Android-Build und nach dem Merge von `feat/iphone` 12 min auf einem
+macOS-Runner für den iPhone-Job. Danach verbraucht er nur noch die Jobs seines Bereichs (unter
+1 min).
 
 ## Lösung
 
@@ -105,6 +104,17 @@ Neue Jobs (iPhone) brauchen dann keine Änderung am Branch-Schutz mehr.
 
 Nach S-4 brauchen andere offene PRs einmal den Stand von `main`, damit sie die Prüfung „CI“
 melden.
+
+## Ergebnis der Umsetzung (2026-12-07)
+
+- Die Tabelle stimmt: Kein Job liest Dateien außerhalb seiner Zeile; `mkdocs build --strict`
+  braucht nur `docs/` und `mkdocs.yml`.
+- Nachweis S-3 (PR 4, nur eine Datei in `docs/`): gelaufen sind „Betroffen?“, „Android
+  betroffen?“, „Versionen“, „Dokumentation“, „CI“ und „Emulator“; Linux, Windows, Android und die
+  Emulator-Matrix wurden übersprungen; der PR war mergebar.
+- Bestätigt: Der übersprungene Linux-Job meldet sich als `Linux (Python ${{ matrix.python }})`,
+  die bisherigen Pflichtprüfungen „Linux (Python 3.10/3.13)“ kämen also nie an.
+- Zusätzlich: Ein Test prüft, dass jeder Job aus `ci.yml` in den `needs` von „CI“ steht.
 
 ## Nicht Teil davon
 

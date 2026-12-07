@@ -144,8 +144,10 @@ wenn jeder Job grün oder übersprungen ist. Ein neuer Job in `ci.yml` gehört i
 
 ### Was im Pull Request läuft
 
-`tools/ci_betroffen.py` vergleicht den ganzen Pull Request mit `main`; die Zusammenfassung des
-Laufs zeigt, welcher Bereich wegen welcher Datei betroffen ist.
+Um keine Rechenzeit zu verschwenden, läuft ein Job nur, wenn der Pull Request seinen Bereich
+ändert – sonst könnte er nichts finden. `tools/ci_betroffen.py` vergleicht dafür den ganzen Pull
+Request mit `main`; die Zusammenfassung des Laufs zeigt, welcher Bereich wegen welcher Datei
+betroffen ist.
 
 | Bereich | betroffen bei Änderungen an |
 |---|---|
