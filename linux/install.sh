@@ -14,6 +14,13 @@ cp "$SRC/stundenplan.py" "$SRC/untis.py" "$SRC/feste.py" "$SRC/einstellungen.py"
 mkdir -p "$DEST/decor" && cp "$SRC/../assets/decor/"*.png "$DEST/decor/"
 chmod +x "$DEST/stundenplan.py" "$DEST/einstellungen.py"
 cp "$SRC/stundenplan-widget.svg" "$ICONS/stundenplan-widget.svg"
+# Version für „Info zu …“: aus dem Paket, sonst aus git (Installation aus einem Checkout)
+rm -f "$DEST/VERSION"
+if [ -f "$SRC/../VERSION" ]; then
+  cp "$SRC/../VERSION" "$DEST/VERSION"
+elif command -v git >/dev/null 2>&1 && v=$(git -C "$SRC" describe --tags --match 'linux-v*' 2>/dev/null); then
+  echo "${v#linux-v}" > "$DEST/VERSION"
+fi
 
 # Eintrag im App-Menü: öffnet das Einstellungsfenster (Name wie die Anwendungs-ID, damit das Fenster
 # im Dock das Symbol bekommt)

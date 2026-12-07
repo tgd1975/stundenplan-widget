@@ -59,6 +59,24 @@ def in_thread(work, done):
     threading.Thread(target=run, daemon=True).start()
 
 
+def debug_info() -> str:
+    """Für Fehlermeldungen: Versionen und Sitzung – keine Namen, Schulen oder Zugänge."""
+    def run(*cmd):
+        try:
+            return subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.splitlines()[0].strip()
+        except (OSError, subprocess.SubprocessError, IndexError):
+            return "nicht gefunden"
+    lines = [f"Stundenplan-Widget {sp.app_version()}",
+             f"Python {sys.version.split()[0]}",
+             f"Sitzung: {os.environ.get('XDG_CURRENT_DESKTOP', '?')} ({os.environ.get('XDG_SESSION_TYPE', '?')})",
+             f"Conky: {run('conky', '--version')}",
+             f"secret-tool: {'vorhanden' if shutil.which('secret-tool') else 'fehlt'}"]
+    if Gtk:
+        lines.insert(2, f"GTK {Gtk.get_major_version()}.{Gtk.get_minor_version()}.{Gtk.get_micro_version()}, "
+                        f"libadwaita {Adw.get_major_version()}.{Adw.get_minor_version()}.{Adw.get_micro_version()}")
+    return "\n".join(lines)
+
+
 def gnome_wayland() -> bool:
     return os.environ.get("XDG_SESSION_TYPE") == "wayland" and "GNOME" in os.environ.get("XDG_CURRENT_DESKTOP", "")
 
@@ -327,6 +345,13 @@ if Gtk:
             self.refresh_btn = button(icon="view-refresh-symbolic", tooltip="Daten jetzt neu laden",
                                       on_click=self.on_refresh)
             header.pack_start(self.refresh_btn)
+            menu = Gio.Menu()
+            menu.append("Info zu Stundenplan-Widget", "win.about")
+            header.pack_end(Gtk.MenuButton(icon_name="open-menu-symbolic", menu_model=menu, primary=True,
+                                           tooltip_text="Hauptmenü"))
+            about = Gio.SimpleAction.new("about", None)
+            about.connect("activate", lambda *_: self.show_about())
+            self.add_action(about)
             self.pages = {}
             for key, title, icon in (("zugaenge", "Zugänge", "system-users-symbolic"),
                                      ("kinder", "Kinder", "avatar-default-symbolic"),
@@ -343,6 +368,22 @@ if Gtk:
             self.rebuild()
             self.stack.set_visible_child_name(start_page if self.cfg.accounts else "zugaenge")
             self.connect("close-request", lambda *_: self.save_pending() or False)
+
+        # -------------------------------------------------------- Info
+        def show_about(self):
+            info = dict(application_name="Stundenplan-Widget", application_icon="stundenplan-widget",
+                        version=sp.app_version(), developer_name="tgd1975", copyright="© 2026 tgd1975",
+                        license_type=Gtk.License.MIT_X11, website=sp.WEBSITE, issue_url=sp.ISSUES,
+                        comments="Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem "
+                                 "Schreibtisch.\n\nInoffizielles Projekt, nicht mit der Untis GmbH verbunden.",
+                        debug_info=debug_info())
+            if hasattr(Adw, "AboutDialog"):            # libadwaita ≥ 1.5
+                d = Adw.AboutDialog(**info)
+            else:                                       # libadwaita 1.2–1.4
+                d = Adw.AboutWindow(transient_for=self, **info)
+            d.add_link("Anleitung für Linux", sp.WEBSITE + "anleitung/linux/")
+            d.add_link("Quelltext", "https://github.com/tgd1975/stundenplan-widget")
+            d.present(self) if hasattr(Adw, "AboutDialog") else d.present()
 
         # -------------------------------------------------------- Speichern
         def toast(self, text: str):
@@ -787,8 +828,10 @@ if Gtk:
         Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     # ------------------------------------------------------------------ Bildschirmfoto (Doku, Prüfung hell/dunkel)
-    def save_png(win, path: str):
+    def save_png(win, path: str, whole=False):
         content = win.get_content()
+        if whole:   # mit Dialogen (Info): libadwaita legt sie neben den Inhalt, in sein erstes Kind (AdwDialogHost)
+            content = win.get_first_child() or content
         w, h = content.get_width(), content.get_height()
         snap = Gtk.Snapshot()
         rect = Graphene.Rect().init(0, 0, w, h)
@@ -810,6 +853,7 @@ def main(argv=None) -> int:
     p.add_argument("--dunkel", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--hell", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--aufklappen", action="store_true", help=argparse.SUPPRESS)
+    p.add_argument("--info", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
     if Gtk is None:
         return open_terminal_setup()
@@ -832,7 +876,9 @@ def main(argv=None) -> int:
             def shoot():
                 if args.aufklappen:
                     any(_expand_first(g) for g in win.pages[args.seite][1])
-                GLib.timeout_add(1200, lambda: (save_png(win, args.bild), app.quit()) and False)
+                if args.info:
+                    win.show_about()
+                GLib.timeout_add(1200, lambda: (save_png(win, args.bild, args.info), app.quit()) and False)
                 return False
             GLib.timeout_add(700, shoot)
     app.connect("activate", activate)
