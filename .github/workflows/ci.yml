@@ -109,6 +109,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
+      - name: Conky (Test, ob ein langes Widget in seine Puffer passt)
+        run: sudo apt-get install -y --no-install-recommends conky-std
       - name: Mock-Server starten
         run: |
           python tools/mock_untis.py 8765 > mock.log 2>&1 &
