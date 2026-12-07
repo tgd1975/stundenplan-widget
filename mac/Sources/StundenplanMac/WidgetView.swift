@@ -289,7 +289,8 @@ struct WidgetRow: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
-                    Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(1)
+                    Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 2)
                     if !row.right.isEmpty {
                         Text(row.right).font(.system(size: 12)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)
