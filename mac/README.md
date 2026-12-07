@@ -3,8 +3,8 @@
 Menüleisten-App mit Widget-Fenstern auf dem Schreibtisch, in Swift mit dem Datenkern der
 iPhone-App. Konzept: [docs/entwicklung/mac.md](../docs/entwicklung/mac.md).
 
-**Stand:** im Aufbau – Widgets und Menüleiste laufen, Einstellungsfenster, Autostart und Paket
-fehlen noch.
+**Stand:** im Aufbau – Widgets, Menüleiste, Einstellungen und Autostart sind da, das Paket fehlt
+noch.
 
 ## Aufbau
 
@@ -19,6 +19,8 @@ fehlen noch.
 | `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI) |
 | `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
 | `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
+| `Sources/StundenplanMac/SettingsView.swift`, `AccountForm.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design |
+| `Sources/StundenplanMac/Autostart.swift` | „Beim Anmelden starten“ (LaunchAgent `~/Library/LaunchAgents/de.stundenplanwidget.mac.plist`) |
 | `Sources/StundenplanMac/Demo.swift`, `DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
 | `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
 

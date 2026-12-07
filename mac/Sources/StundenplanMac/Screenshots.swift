@@ -32,7 +32,31 @@ enum Screenshots {
             var broken = accounts[0].data
             broken.error = "Keine Verbindung zu demo.invalid."
             try shot("10-fehler", .homework, [AccountView(id: "demo", user: "eltern", data: broken)])
+            try settings(dir, look, appearance)
         }
+    }
+
+    /** Einstellungsfenster, neuer Zugang und Kind – mit eigenem Ordner und ohne Autostart-Eintrag. */
+    private static func settings(_ dir: URL, _ look: String, _ appearance: NSAppearance.Name) throws {
+        let store = try DemoMode.store(now)
+        defer { try? FileManager.default.removeItem(at: store.dir) }
+        try store.updateConfig { c in
+            c.theme = ThemeSettings(theme: "saisonal", festivals: ["weihnachten", "ramadan"])
+            c.birthdays = ["demo:1235": "7.12.2015"]
+        }
+        let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
+        let background = Color(nsColor: .windowBackgroundColor)
+        try png(SettingsView(model: model).frame(width: 540, height: 1180).background(background), appearance,
+                dir.appendingPathComponent("11-einstellungen-\(look).png"))
+        var form = AccountForm()
+        form.server = "nessa.webuntis.com"
+        form.school = "gym-musterstadt"
+        form.user = "eltern"
+        try png(AccountEditor(model: model, form: form, message: AccountForm.summary(Demo.accounts(now)[0].data))
+            .frame(width: 500, height: 600).background(background), appearance,
+                dir.appendingPathComponent("12-zugang-\(look).png"))
+        try png(KidEditor(model: model, key: "demo:1235", original: "Mia Muster").background(background), appearance,
+                dir.appendingPathComponent("13-kind-\(look).png"))
     }
 
     /** NSHostingView → Bitmap, doppelte Auflösung. */
