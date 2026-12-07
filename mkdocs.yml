@@ -12,6 +12,8 @@ copyright: >-
 theme:
   name: material
   language: de
+  # eigene Vorlagen: der Link zum Repository ohne Abruf bei api.github.com
+  custom_dir: docs/theme
   # Gestaltung: docs/gestaltung/README.md – Farben aus tokens.json, Logo aus tools/make_logo.py
   logo: gestaltung/bildmarke-auf-tinte.svg
   favicon: gestaltung/favicon.svg
@@ -108,6 +110,7 @@ nav:
 exclude_docs: |
   requirements.txt
   entwicklung/
+  theme/
   DESIGN.md
   gestaltung/README.md
   gestaltung/tokens.json

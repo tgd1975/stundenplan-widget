@@ -11,6 +11,7 @@ und was `tools/test_website.py` prüft. Logo, Farben und Schrift stehen in der
 | --- | --- |
 | `docs/index.md`, `docs/widgets/`, `docs/anleitung/` | die Seiten der Website |
 | `docs/assets/bilder/` | Bildschirmfotos |
+| `docs/theme/` | eigene Vorlagen für das Theme |
 | `docs/gestaltung/` | Logo, Favicon, `stundenplan.css`; `README.md` und `tokens.json` bleiben im Repo |
 | `mkdocs.yml` | Navigation, Theme, Plugins |
 | `.github/workflows/pages.yml` | baut und veröffentlicht nach jedem Release (Branch `release`) |
@@ -31,6 +32,8 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
   selbst aus. Keine eingebetteten Videos, Karten, Zähler oder Analyse-Dienste, keine Bilder per URL.
   Viele Besucher sind Kinder; es gilt dasselbe wie für die Apps (SI-6 in
   [Sicherheit](sicherheit.md)).
+- **Der Link zum Repository** im Kopf kommt aus `docs/theme/partials/source.html`. Die Vorlage von
+  Material fragt für Sterne und Release-Nummer bei jedem Besuch `api.github.com`.
 - **Die Fußzeile** nennt Lizenz und „inoffiziell“ und verlinkt die Issue-Vorlagen: „Etwas unklar
   oder falsch? Schreib ein Issue“.
 
@@ -131,7 +134,8 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 `tools/test_website.py` liest `mkdocs.yml`, `docs/gestaltung/` und die Seiten:
 
 - der Hash von `stundenplan.css` in `extra_css`, Logo und Favicon vorhanden, `primary` und `accent`
-  auf `custom`, das Plugin `privacy` an, die Fußzeile mit dem Link zu den Issue-Vorlagen;
+  auf `custom`, das Plugin `privacy` an, die Fußzeile mit dem Link zu den Issue-Vorlagen, der Link
+  zum Repository ohne Abruf bei `api.github.com`;
 - jede Farbe in `stundenplan.css` gleich der in `tokens.json`;
 - die Kontraste der Tokens: Textfarben mindestens 4,5:1 auf `bg`, `surface` und `now`, `faded`
   mindestens 3:1, die Akzente der saisonalen Designs mindestens 4,5:1 auf ihrem Hintergrund;
