@@ -803,6 +803,28 @@ class Widgets(unittest.TestCase):
         r = subprocess.run([REAL_CONKY, "-c", str(rc)], capture_output=True, text=True, timeout=30)
         self.assertIn("ENDE", r.stdout)
 
+    def test_upgrade_restarts_widget_that_crashed_on_reload(self):
+        """Ein Update ändert die Dateien laufender Widgets; stürzt ein Conky dabei ab, startet es trotzdem wieder."""
+        cfg = sp.Config()
+        w = sp.add_widget(cfg, "uebersicht")
+        alive = {w.file: [4711]}
+        started = []
+
+        def launch(f):
+            started.append(f)
+        with mock.patch.dict(os.environ, {"DISPLAY": ":0"}), \
+                mock.patch.object(sp, "_conky_pids", side_effect=lambda fs: alive.pop(fs[0], [])), \
+                mock.patch.object(sp, "launch_conky", side_effect=launch), mock.patch.object(sp, "SWAP_OVERLAP", 0), \
+                mock.patch.object(sp, "can_start_conky", return_value=True), \
+                mock.patch.object(sp, "restart_widgets", wraps=sp.restart_widgets) as restart:
+            sp.main(["upgrade"])
+            restart.assert_called_once()
+            self.assertEqual([w.file], restart.call_args.kwargs["ensure"])
+            for t in __import__("threading").enumerate():
+                if t.name == "widgets-tauschen":
+                    t.join()
+        self.assertEqual([w.file], started)   # lief vorher, lief beim Neustart nicht mehr: gestartet
+
     def test_upgrade_reads_content_from_file(self):
         """Alte Dateien (execpi) lesen nach dem Update ihren Inhalt aus der Datei; eigene Zeilen bleiben."""
         cfg = sp.Config()
