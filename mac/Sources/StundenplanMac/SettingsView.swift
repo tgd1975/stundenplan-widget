@@ -146,7 +146,7 @@ struct SettingsView: View {
         } header: {
             Text("Kinder")
         } footer: {
-            note("Anzeigename und Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“).")
+            note("Anzeigename und Geburtstag (für die Ballons).")
         }
     }
 
@@ -177,34 +177,38 @@ struct SettingsView: View {
         }
     }
 
-    private var design: some View {
+    @ViewBuilder private var design: some View {
         Section {
             Picker("Design", selection: model.binding(\.theme.theme)) {
                 Text("Standard").tag("standard")
-                Text("Jahreszeiten & Feste").tag("saisonal")
+                Text("Jahreszeiten").tag("saisonal")
                 ForEach(Feste.colorThemes, id: \.key) { t in
                     Text(t.name).tag(t.key)
-                }
-            }
-            if model.config.theme.theme == "saisonal" {
-                Picker("Fest", selection: model.binding(\.theme.festival)) {
-                    Text("keines").tag("")
-                    ForEach(Feste.festivals, id: \.self) { f in
-                        Text(Feste.festivalNames[f] ?? f).tag(f)
-                    }
-                }
-                if model.config.theme.festival == "ramadan" {
-                    Stepper(value: model.binding(\.theme.islamicOffset), in: -2...2) {
-                        let o = model.config.theme.islamicOffset
-                        LabeledContent("Ramadan und Zuckerfest verschieben",
-                                       value: o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage"))
-                    }
                 }
             }
         } header: {
             Text("Design")
         } footer: {
-            note("Farben und Schmuck wechseln mit der Jahreszeit. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es Ballons, zu Silvester und Neujahr ein Feuerwerk.")
+            note("Farben der Widgets.")
+        }
+        Section {
+            Picker("Fest", selection: model.binding(\.theme.festival)) {
+                Text("keines").tag("")
+                ForEach(Feste.festivals, id: \.self) { f in
+                    Text(Feste.festivalNames[f] ?? f).tag(f)
+                }
+            }
+            if model.config.theme.festival == "ramadan" {
+                Stepper(value: model.binding(\.theme.islamicOffset), in: -2...2) {
+                    let o = model.config.theme.islamicOffset
+                    LabeledContent("Ramadan und Zuckerfest verschieben",
+                                   value: o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage"))
+                }
+            }
+        } header: {
+            Text("Feste")
+        } footer: {
+            note("Höchstens eines, es gilt zu jedem Design. Geburtstage (Ballons) sowie Silvester und Neujahr (Feuerwerk) erscheinen immer.")
         }
     }
 

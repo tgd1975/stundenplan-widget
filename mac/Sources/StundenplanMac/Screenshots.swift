@@ -51,7 +51,7 @@ enum Screenshots {
         }
         let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
         let background = Color(nsColor: .windowBackgroundColor)
-        try png(SettingsView(model: model).frame(width: 540, height: 1180).background(background), appearance,
+        try png(SettingsView(model: model).frame(width: 540, height: 1260).background(background), appearance,
                 dir.appendingPathComponent("14-einstellungen-\(look).png"))
         var form = AccountForm()
         form.server = "nessa.webuntis.com"

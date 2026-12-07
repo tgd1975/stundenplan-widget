@@ -19,13 +19,13 @@ GESTALTUNG = DOCS / "gestaltung"
 CSS = GESTALTUNG / "stundenplan.css"
 ISSUES = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
 VERBOTEN = ("einfach", "kinderleicht", "super", "perfekt", "optimal", "schnell")
-REITER = ["Start", "Widgets", "Einrichten", "Jahreszeiten & Feste", "Hilfe"]
+REITER = ["Start", "Widgets", "Einrichten", "Design & Feste", "Hilfe"]
 # Darauf verlinken das README, die iPhone- und die Mac-App und die Issue-Vorlagen
 FESTE_ADRESSEN = [f"anleitung/{n}.md" for n in ("windows", "android", "iphone", "mac", "linux", "faq")]
 BILDER = DOCS / "assets" / "bilder"
 JAHRESZEITEN = ("standard", "winter", "fruehling", "sommer", "herbst")
 FESTE = ("advent", "weihnachten", "neujahr", "chanukka", "ramadan", "zuckerfest", "geburtstag")
-VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "metal")
+VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "goth")
 BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/website.md leer
@@ -138,7 +138,7 @@ class KontrastTest(unittest.TestCase):
         for name, v in tokens()["templates"]["palettes"].items():
             for thema in ("light", "dark"):
                 bg = v[thema]["bg"]
-                modus = "dark" if v.get("alwaysDark") else thema   # Metal: immer dunkle Textfarben
+                modus = "dark" if v.get("alwaysDark") else thema   # Goth: immer dunkle Textfarben
                 for farbname in ("ink", "muted", "cancel", "change", "exam"):
                     k = kontrast(farbe(farbname, modus), bg)
                     self.assertGreaterEqual(k, 4.5, f"{farbname} auf {name} ({thema}): {k:.2f}")

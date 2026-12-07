@@ -5,7 +5,7 @@ Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 
 
 <!-- geprueft: windows -->
 
-![Windows-Widgets im Design „Jahreszeiten & Feste“: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/windows-widgets.png)
+![Windows-Widgets mit Farben und Schmuck der Jahreszeit: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/windows-widgets.png)
 
 ## So startest du das Programm
 
@@ -69,4 +69,4 @@ es breiter. Es merkt sich Platz und Breite.
 
 - [Was die Widgets zeigen](../widgets/index.md)
 - [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
-- [Jahreszeiten & Feste](design.md)
+- [Design & Feste](design.md)

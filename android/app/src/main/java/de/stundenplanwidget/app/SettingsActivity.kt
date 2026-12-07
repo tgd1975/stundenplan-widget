@@ -43,7 +43,6 @@ class SettingsActivity : Activity() {
     private lateinit var showTeacher: CheckBox
     private lateinit var themeStandard: RadioButton
     private lateinit var themeSeasonal: RadioButton
-    private lateinit var festivalsBox: LinearLayout
     private lateinit var offsetBox: LinearLayout
     private lateinit var islamicOffset: Spinner
     private lateinit var status: TextView
@@ -74,7 +73,6 @@ class SettingsActivity : Activity() {
         showTeacher = v(R.id.show_teacher)
         themeStandard = v(R.id.theme_standard)
         themeSeasonal = v(R.id.theme_seasonal)
-        festivalsBox = v(R.id.festivals_box)
         offsetBox = v(R.id.offset_box)
         islamicOffset = v(R.id.islamic_offset)
         status = v(R.id.status)
@@ -184,7 +182,6 @@ class SettingsActivity : Activity() {
     }
 
     private fun updateThemeVisibility() {
-        festivalsBox.visibility = if (themeSeasonal.isChecked) View.VISIBLE else View.GONE
         val islamic = festivalButtons["ramadan"]?.isChecked == true
         offsetBox.visibility = if (islamic) View.VISIBLE else View.GONE
     }
@@ -260,7 +257,7 @@ class SettingsActivity : Activity() {
         }
         box.addView(label("Anzeigename (leer = aus WebUntis: ${k.data.child.name})"))
         box.addView(name)
-        box.addView(label("Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“)"))
+        box.addView(label("Geburtstag (für die Ballons)"))
         box.addView(bday)
         val dialog = AlertDialog.Builder(this)
             .setTitle(k.name)

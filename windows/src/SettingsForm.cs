@@ -151,7 +151,7 @@ namespace StundenplanWidget
             lKids = new ListBox(); lKids.Height = 64; lKids.Dock = DockStyle.Fill; lKids.IntegralHeight = false;
             bKid = Btn("Bearbeiten …"); bKid.MinimumSize = new Size(110, 0);
             AddRow("Kinder", lKids, bKid);
-            Hint("Anzeigename und Geburtstag (für das Design „Jahreszeiten & Feste“).");
+            Hint("Anzeigename und Geburtstag (für die Ballons).");
 
             Heading("Anzeige");
             nRefresh = Num(5, 240, work.RefreshMinutes); AddRow("Aktualisieren alle", Pair(nRefresh, "Minuten"), null);
@@ -168,12 +168,14 @@ namespace StundenplanWidget
 
             Heading("Design");
             cDesign = new ComboBox(); cDesign.DropDownStyle = ComboBoxStyle.DropDownList;
-            cDesign.Items.AddRange(new object[] { "Standard", "Jahreszeiten & Feste" });
+            cDesign.Items.AddRange(new object[] { "Standard", "Jahreszeiten" });
             cDesign.Items.AddRange(Feste.ColorThemeNames);
             cDesign.SelectedIndex = Math.Max(0, Array.IndexOf(Feste.Designs, work.Design));
             cDesign.Width = 200;
             AddRow("Design", cDesign, null);
-            Hint("Eine Farbe nach Wahl, oder Farben und Schmuck nach Jahreszeit, Geburtstagen und Fest.");
+
+            Heading("Feste");
+            Hint("Gelten zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer.");
             cFest = new ComboBox(); cFest.DropDownStyle = ComboBoxStyle.DropDownList;
             cFest.Items.Add("keines");
             foreach (string f in Feste.Festivals) cFest.Items.Add(Feste.FestivalName(f));
@@ -258,9 +260,7 @@ namespace StundenplanWidget
         {
             bEdit.Enabled = bRemove.Enabled = lAccounts.SelectedItem != null;
             bKid.Enabled = lKids.SelectedItem != null;
-            bool seasonal = cDesign.SelectedIndex == 1;
-            cFest.Enabled = seasonal;
-            nOffset.Enabled = seasonal && cFest.SelectedIndex > 0 && Feste.Festivals[cFest.SelectedIndex - 1] == "ramadan";
+            nOffset.Enabled = cFest.SelectedIndex > 0 && Feste.Festivals[cFest.SelectedIndex - 1] == "ramadan";
         }
 
         void EditAccount(Account a)

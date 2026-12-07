@@ -208,7 +208,7 @@ object WidgetRenderer {
             else rv.setTextColor(view, theme.palette(dark).accentArgb)
         }
         rv.setInt(R.id.root, "setBackgroundResource", Themes.background(theme.key))
-        // Übrige Texte und Symbole: immer setzen, damit nach einem Wechsel von oder zu Metal nichts bleibt
+        // Übrige Texte und Symbole: immer setzen, damit nach einem Wechsel von oder zu Goth nichts bleibt
         for ((view, base) in listOf(R.id.date to R.color.muted, R.id.kid_name to R.color.ink, R.id.kid_pos to R.color.muted,
                 R.id.error to R.color.cancel, R.id.status to R.color.muted)) Stil.text(ctx, rv, view, base, theme.isAlwaysDark)
         val icons = if (theme.isAlwaysDark) Stil.night(ctx).getColor(R.color.muted) else 0   // 0 = Farbe der Grafik
@@ -324,7 +324,7 @@ object Stil {
 
     /**
      * Textfarbe aus einer Ressource. Ab Android 12 löst der Startbildschirm sie auf (folgt Hell/Dunkel
-     * ohne neues Zeichnen), davor die App beim Zeichnen. `dark`: fest der dunkle Wert (Metal).
+     * ohne neues Zeichnen), davor die App beim Zeichnen. `dark`: fest der dunkle Wert (Goth).
      */
     fun text(ctx: Context, rv: RemoteViews, viewId: Int, colorRes: Int, dark: Boolean) {
         if (dark) rv.setTextColor(viewId, night(ctx).getColor(colorRes))
@@ -352,7 +352,7 @@ object Themes {
         "dschungel" -> R.drawable.bg_dschungel
         "einhorn" -> R.drawable.bg_einhorn
         "lava" -> R.drawable.bg_lava
-        "metal" -> R.drawable.bg_metal
+        "goth" -> R.drawable.bg_goth
         else -> R.drawable.widget_bg
     }
 
@@ -363,7 +363,7 @@ object Themes {
         "dschungel" -> R.drawable.row_current_dschungel
         "einhorn" -> R.drawable.row_current_einhorn
         "lava" -> R.drawable.row_current_lava
-        "metal" -> R.drawable.row_current_metal
+        "goth" -> R.drawable.row_current_goth
         else -> R.drawable.row_current
     }
 

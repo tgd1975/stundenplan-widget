@@ -61,11 +61,11 @@ object Feste {
     /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". Schlüssel → Name. */
     val COLOR_THEMES: Map<String, String> = linkedMapOf(
         "weltraum" to "Weltraum", "ozean" to "Ozean", "dschungel" to "Dschungel", "einhorn" to "Einhorn", "lava" to "Lava",
-        "metal" to "Metal",
+        "goth" to "Goth",
     )
 
     /** Schwarz, auch wenn das Gerät auf hell steht: Texte und Status mit den dunklen Farben. */
-    val ALWAYS_DARK = setOf("metal")
+    val ALWAYS_DARK = setOf("goth")
     val DESIGNS: List<String> get() = listOf("standard", "saisonal") + COLOR_THEMES.keys
 
     /** Farben je Design: (dunkel, hell). */
@@ -86,7 +86,7 @@ object Feste {
         "dschungel" to (Palette("13230F", "A6E35A") to Palette("F2F9E9", "3D6B12")),
         "einhorn" to (Palette("2A1433", "FF8EE0") to Palette("FFF1FA", "A8158A")),
         "lava" to (Palette("29130F", "FF8A4C") to Palette("FFF3EC", "B23A00")),
-        "metal" to (Palette("000000", "C9CED9") to Palette("000000", "C9CED9")),
+        "goth" to (Palette("000000", "C9CED9") to Palette("000000", "C9CED9")),
     )
 
     /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
@@ -197,9 +197,8 @@ object Feste {
 
     // ------------------------------------------------------------------ Aktives Design
 
-    /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text. */
+    /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design. Feste gelten zu jedem Design. */
     fun themeFor(now: LocalDateTime, settings: ThemeSettings, birthdays: List<Pair<String, String>> = emptyList()): ThemeState {
-        if (settings.theme != "saisonal") return ThemeState(if (settings.theme in COLOR_THEMES) settings.theme else "standard")
         val d = now.toLocalDate()
         val fest = settings.festival
 
@@ -246,8 +245,11 @@ object Feste {
                     if (!d.isBefore(start) && !d.isAfter(end)) return ThemeState("ramadan", "ramadan")
         }
 
-        val s = season(d)
-        return ThemeState(s, s)
+        if (settings.theme == "saisonal") {
+            val s = season(d)
+            return ThemeState(s, s)
+        }
+        return ThemeState(if (settings.theme in COLOR_THEMES) settings.theme else "standard")
     }
 
     /**
@@ -255,7 +257,7 @@ object Feste {
      * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. null = keiner.
      */
     fun nextChange(now: LocalDateTime, settings: ThemeSettings): LocalDateTime? {
-        if (settings.theme != "saisonal" || settings.festival != "chanukka" || now.hour >= 16) return null
+        if (settings.festival != "chanukka" || now.hour >= 16) return null
         val d = now.toLocalDate()
         for (y in intArrayOf(d.year, d.year - 1)) {
             val first = hanukkahFirstDay(y)

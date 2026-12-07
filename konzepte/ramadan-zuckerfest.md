@@ -6,7 +6,7 @@ Stand: 7. Dezember 2026
 
 Wir bitten um eine kurze Durchsicht: Werden Ramadan und Zuckerfest im stundenplan-widget respektvoll und sachlich richtig dargestellt? Rückmeldungen gern als [GitHub-Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose) oder direkt an die Projektbetreuung.
 
-stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Ein optionales Design „Jahreszeiten & Feste“ passt Farben und ein kleines Schmuckbild an Jahreszeit, Feste und Geburtstage an.
+stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Auf Wunsch passen sich Farben und ein kleines Schmuckbild an ein gewähltes Fest und an Geburtstage an.
 
 Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Ramadan und Zuckerfest sind eine gemeinsame Wahl, so wie Weihnachten die Adventszeit umfasst.
 

@@ -87,7 +87,7 @@ struct ContentView: View {
         } header: {
             Text("Kinder")
         } footer: {
-            Text("Anzeigename und Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“).")
+            Text("Anzeigename und Geburtstag (für die Ballons).")
         }
     }
 
@@ -107,33 +107,37 @@ struct ContentView: View {
         }
     }
 
-    private var design: some View {
+    @ViewBuilder private var design: some View {
         Section {
             Picker("Design", selection: binding(\.theme.theme)) {
                 Text("Standard").tag("standard")
-                Text("Jahreszeiten & Feste").tag("saisonal")
+                Text("Jahreszeiten").tag("saisonal")
                 ForEach(Feste.colorThemes, id: \.key) { t in
                     Text(t.name).tag(t.key)
-                }
-            }
-            if model.config.theme.theme == "saisonal" {
-                Picker("Fest", selection: binding(\.theme.festival)) {
-                    Text("keines").tag("")
-                    ForEach(Feste.festivals, id: \.self) { f in
-                        Text(Feste.festivalNames[f] ?? f).tag(f)
-                    }
-                }
-                if model.config.theme.festival == "ramadan" {
-                    Stepper(value: binding(\.theme.islamicOffset), in: -2...2) {
-                        let o = model.config.theme.islamicOffset
-                        Text("Ramadan und Zuckerfest: " + (o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
-                    }
                 }
             }
         } header: {
             Text("Design")
         } footer: {
-            Text("Jahreszeiten färben Hintergrund und Akzent der Widgets. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es Ballons, zu Silvester und Neujahr ein Feuerwerk.")
+            Text("Farben der Widgets.")
+        }
+        Section {
+            Picker("Fest", selection: binding(\.theme.festival)) {
+                Text("keines").tag("")
+                ForEach(Feste.festivals, id: \.self) { f in
+                    Text(Feste.festivalNames[f] ?? f).tag(f)
+                }
+            }
+            if model.config.theme.festival == "ramadan" {
+                Stepper(value: binding(\.theme.islamicOffset), in: -2...2) {
+                    let o = model.config.theme.islamicOffset
+                    Text("Ramadan und Zuckerfest: " + (o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
+                }
+            }
+        } header: {
+            Text("Feste")
+        } footer: {
+            Text("Höchstens eines, es gilt zu jedem Design. Geburtstage (Ballons) sowie Silvester und Neujahr (Feuerwerk) erscheinen immer.")
         }
     }
 

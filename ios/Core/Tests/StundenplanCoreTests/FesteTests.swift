@@ -112,7 +112,7 @@ final class FesteTests: XCTestCase {
             XCTAssertEqual(n.key, "neujahr"); XCTAssertEqual(n.ornament, "neujahr")
             XCTAssertEqual(["2026-12-31 00:00", "2027-01-02 23:59"].map { at($0, s).key }, ["neujahr", "neujahr"])
         }
-        XCTAssertEqual(at("2027-01-01 10:00", ThemeSettings()).key, "standard")
+        XCTAssertEqual(at("2027-01-01 10:00", ThemeSettings()).key, "neujahr")   // auch zum Standard
         XCTAssertEqual(at("2027-01-03 10:00", hanu).key, "winter")
         XCTAssertEqual(at("2027-12-30 10:00", hanu).key, "chanukka")   // 2027/28: 8. Licht am 1.1. weicht Neujahr
         XCTAssertEqual(at("2027-01-01 10:00", xmas, [("Mia Muster", "01.01.2015")]).key, "geburtstag")
@@ -135,14 +135,16 @@ final class FesteTests: XCTestCase {
         XCTAssertNil(Feste.nextChange(DateTime(2026, 12, 4, 9, 0), xmas))
     }
 
-    func testColorThemesHaveNoOrnament() {
-        for t in Feste.colorThemes {
-            let s = at("2026-12-24 10:00", ThemeSettings(theme: t.key, festival: "weihnachten"))
-            XCTAssertEqual(s.key, t.key)
-            XCTAssertEqual(s.ornament, "")
-            XCTAssertNotNil(Feste.palettes[t.key], t.key)
+    func testFestivalsApplyToEveryDesign() {   // an anderen Tagen gilt das Design
+        for key in ["standard"] + Feste.colorThemes.map({ $0.key }) {
+            let fest = ThemeSettings(theme: key, festival: "weihnachten")
+            XCTAssertEqual(at("2026-12-24 10:00", fest).key, "weihnachten")
+            XCTAssertEqual(at("2026-12-24 10:00", fest).ornament, "krippe")
+            XCTAssertEqual(at("2026-11-09 10:00", fest).key, key)
+            XCTAssertEqual(at("2026-11-09 10:00", fest).ornament, "")
+            XCTAssertNotNil(Feste.palettes[key], key)
         }
-        XCTAssertEqual(at("2026-12-24 10:00", ThemeSettings(theme: "gibtsnicht")).key, "standard")
+        XCTAssertEqual(at("2026-11-09 10:00", ThemeSettings(theme: "gibtsnicht")).key, "standard")
     }
 
     func testPalettesComplete() {

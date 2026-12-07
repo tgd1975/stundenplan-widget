@@ -97,28 +97,34 @@ Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/
 vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen in der
 [Gestaltung](gestaltung/README.md).
 
-## Farbvorlagen
+## Design und Feste
 
-Referenz: `COLOR_THEMES` und `PALETTES` in `linux/feste.py`. Die Einstellung `theme` ist `standard`,
-`saisonal` oder eine Vorlage: `weltraum`, `ozean`, `dschungel`, `einhorn`, `lava`, `metal`.
+Zwei unabhängige Einstellungen: das **Design** (`theme`, die Farben) und das **Fest** (`festival`).
 
-- Eine Vorlage gilt immer, auch an Geburtstagen und Festen, und hat kein Schmuckbild.
-- Sie ersetzt Hintergrund, Akzent und den Hintergrund der laufenden Stunde; den Titel im Kopf
-  zeigt sie im Akzent. Text- und Statusfarben bleiben die des Grunddesigns.
-- `metal` ist immer schwarz: Auch am hellen Gerät gelten die dunklen Text- und Statusfarben.
+### Farbvorlagen
+
+Referenz: `COLOR_THEMES` und `PALETTES` in `linux/feste.py`. Vorlagen: `weltraum`, `ozean`,
+`dschungel`, `einhorn`, `lava`, `goth`.
+
+- Eine Vorlage hat kein Schmuckbild. Sie ersetzt Hintergrund, Akzent und den Hintergrund der
+  laufenden Stunde; den Titel im Kopf zeigt sie im Akzent. Text- und Statusfarben bleiben die des
+  Grunddesigns.
+- `goth` ist immer schwarz: Auch am hellen Gerät gelten die dunklen Text- und Statusfarben. An
+  Festtagen gelten auch dort die Farben des Fests (Conky: Hintergrund bleibt schwarz).
 - Conky schreibt Hintergrund und Akzent in die Widget-Datei; beim Speichern wird sie erneuert.
 
-## Design „Jahreszeiten & Feste“
+### Jahreszeiten und Feste
 
-Referenz: `linux/feste.py`. Einstellungen (global): `theme` = `standard` | `saisonal`,
+Referenz: `linux/feste.py`. Einstellungen (global): `theme` = `standard` | `saisonal` (Jahreszeiten) |
+eine Vorlage,
 `festival` ∈ {`""`, `weihnachten`, `chanukka`, `ramadan`} – höchstens ein Fest, `ramadan` steht für
 Ramadan und Zuckerfest (Standard: `""` – bewusst ausgewählt), `islamicOffset` −2 … +2 Tage,
 Geburtstage pro Kind (`TT.MM.` oder `TT.MM.JJJJ`). Gespeicherte Einstellungen bis 2.0.0-beta
 hatten eine Liste `festivals`; beim Laden zählt deren erstes Fest (`zuckerfest` → `ramadan`).
 
-Aktives Design (nur bei `saisonal`): Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit.
-Geburtstag sowie Silvester und Neujahr gelten immer, unabhängig vom gewählten Fest. Ein Design
-besteht nur aus Farben und einem Schmuckbild – kein Text, kein Gruß. Die Regeln für alle Feste
+Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design (bei `saisonal`
+die Jahreszeit). Das Fest gilt zu jedem Design; Geburtstag sowie Silvester und Neujahr gelten immer.
+Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text, kein Gruß. Die Regeln für alle Feste
 stehen in [`konzepte/feste.md`](../konzepte/feste.md).
 
 | Fest | Design | Zeitraum | Schmuckbild |
@@ -133,7 +139,7 @@ stehen in [`konzepte/feste.md`](../konzepte/feste.md).
 | chanukka | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | `chanukka1` … `chanukka8` (Leuchter) |
 | ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | `ramadan` (Mondsichel, Laterne) |
 | | zuckerfest | 1.–3. Schawwal | `zuckerfest` (festliche Mondsichel) |
-| – | Jahreszeit | sonst; meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | `winter`, `fruehling`, `sommer`, `herbst` |
+| – | Jahreszeit | sonst, nur beim Design `saisonal`; meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | `winter`, `fruehling`, `sommer`, `herbst` |
 
 - Welches Kind „angezeigt“ ist: Widget mit festem Kind → dieses; „alle“ mit Wechsel → das gerade
   gezeigte; Übersicht → alle ausgewählten Kinder.

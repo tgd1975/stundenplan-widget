@@ -578,7 +578,7 @@ class T
               && At("2026-12-24 10:00", xmas, null).Ornament == "krippe" && At("2026-12-25 10:00", xmas, null).Ornament == "weihnachten"
               && At("2026-12-26 10:00", xmas, null).Ornament == "engel" && At("2026-12-28 10:00", xmas, null).Ornament == "weihnachten"
               && At("2028-12-24 10:00", xmas, null).Ornament == "krippe", At("2026-12-06 10:00", xmas, null).Ornament);
-        bool neujahr = At("2027-01-01 10:00", new ThemeSettings(), null).Key == "standard";
+        bool neujahr = At("2027-01-01 10:00", new ThemeSettings(), null).Key == "neujahr";   // auch zum Standard
         foreach (var s in new[] { xmas, hanu, ram, new ThemeSettings("saisonal") })   // Silvester und Neujahr immer, vor dem Fest (2031: Ramadan am 1.1.)
         {
             var n = At("2031-01-01 10:00", s, null);
@@ -595,7 +595,9 @@ class T
         var two = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Max Muster", "6.12."), new KeyValuePair<string, string>("Mia Muster", "06.12.2015") };
         Check("zwei Geburtstagskinder", At("2026-12-06 10:00", hanu, two).Key == "geburtstag", At("2026-12-06 10:00", hanu, two).Key);
         Check("Geburtstag vor Neujahr", At("2027-01-01 10:00", xmas, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "01.01.2015") }).Key == "geburtstag", "");
-        Check("Geburtstag auch im Standard nicht", At("2026-12-06 10:00", new ThemeSettings(), bd).Key == "standard", "");
+        Check("Geburtstag auch im Standard", At("2026-12-06 10:00", new ThemeSettings(), bd).Key == "geburtstag", "");
+        Check("Fest zu jedem Design, sonst das Design", At("2026-12-24 10:00", new ThemeSettings("goth", "weihnachten"), null).Key == "weihnachten"
+              && At("2026-11-09 10:00", new ThemeSettings("goth", "weihnachten"), null).Key == "goth", "");
 
         int d, m, yy;
         Check("parse_birthday 6.12", Feste.ParseBirthday("6.12", out d, out m, out yy) && d == 6 && m == 12 && yy == 0, d + "." + m + "." + yy);

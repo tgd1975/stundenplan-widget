@@ -87,11 +87,11 @@ namespace StundenplanWidget
             "chanukka1", "chanukka2", "chanukka3", "chanukka4", "chanukka5", "chanukka6", "chanukka7", "chanukka8" };
 
         // Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
-        public static readonly string[] ColorThemes = { "weltraum", "ozean", "dschungel", "einhorn", "lava", "metal" };
-        public static readonly string[] ColorThemeNames = { "Weltraum", "Ozean", "Dschungel", "Einhorn", "Lava", "Metal" };
-        public static readonly string[] Designs = { "standard", "saisonal", "weltraum", "ozean", "dschungel", "einhorn", "lava", "metal" };
+        public static readonly string[] ColorThemes = { "weltraum", "ozean", "dschungel", "einhorn", "lava", "goth" };
+        public static readonly string[] ColorThemeNames = { "Weltraum", "Ozean", "Dschungel", "Einhorn", "Lava", "Goth" };
+        public static readonly string[] Designs = { "standard", "saisonal", "weltraum", "ozean", "dschungel", "einhorn", "lava", "goth" };
 
-        public static bool IsAlwaysDark(string key) { return key == "metal"; }
+        public static bool IsAlwaysDark(string key) { return key == "goth"; }
 
         public static bool IsColorTheme(string key) { return Array.IndexOf(ColorThemes, key) >= 0; }
 
@@ -115,7 +115,7 @@ namespace StundenplanWidget
             { "dschungel",   new[] { "13230F", "A6E35A", "F2F9E9", "3D6B12" } },
             { "einhorn",     new[] { "2A1433", "FF8EE0", "FFF1FA", "A8158A" } },
             { "lava",        new[] { "29130F", "FF8A4C", "FFF3EC", "B23A00" } },
-            { "metal",       new[] { "000000", "C9CED9", "000000", "C9CED9" } },
+            { "goth",       new[] { "000000", "C9CED9", "000000", "C9CED9" } },
         };
 
         public static Color PaletteColor(string key, bool dark, int which)
@@ -264,11 +264,10 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Aktives Design
-        /// Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text.
+        /// Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design. Feste gelten zu jedem Design.
         public static ThemeState ThemeFor(DateTime now, ThemeSettings settings, List<KeyValuePair<string, string>> birthdays)
         {
-            if (settings == null || settings.Theme != "saisonal")
-                return new ThemeState(settings != null && IsColorTheme(settings.Theme) ? settings.Theme : "standard");
+            if (settings == null) return new ThemeState("standard");
             DateTime d = now.Date;
             string fest = settings.Festival ?? "";
 
@@ -323,8 +322,12 @@ namespace StundenplanWidget
                             return new ThemeState("ramadan", "ramadan", 0);
             }
 
-            string s = Season(d);
-            return new ThemeState(s, s, 0);
+            if (settings.Theme == "saisonal")
+            {
+                string s = Season(d);
+                return new ThemeState(s, s, 0);
+            }
+            return new ThemeState(IsColorTheme(settings.Theme) ? settings.Theme : "standard");
         }
     }
 }

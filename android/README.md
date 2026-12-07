@@ -39,23 +39,19 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
   - Übersicht mit „Alle zusammen“: alle Kinder in einer Liste, jeweils mit Vornamen.
 - Mehrere Widgets gleichzeitig sind möglich, z. B. ein Stundenplan pro Kind.
 
-## Farbvorlagen
+## Design und Feste
 
-In der App unter *Design*: Weltraum, Ozean, Dschungel, Einhorn, Lava oder Metal (immer schwarz).
+In der App unter *Design*: Standard, Jahreszeiten (meteorologisch) oder eine Farbvorlage – Weltraum,
+Ozean, Dschungel, Einhorn, Lava, Goth (immer schwarz). Unabhängig davon unter *Feste* höchstens ein
+Fest. Jahreszeiten und Feste bringen einen getönten Hintergrund, ein Schmuckbild rechts oben und eine
+Akzentfarbe; Text zeigen sie keinen.
 
-## Design „Jahreszeiten & Feste“
-
-In der App unter *Design* wählbar (Standard: aus). Dann bekommt das Widget je nach Jahreszeit
-einen getönten Hintergrund, ein Schmuckbild rechts oben und eine Akzentfarbe für Reiter und
-Trennlinie; Text zeigt das Design keinen.
-
-- Jahreszeiten (meteorologisch) immer; dazu höchstens ein Fest: Weihnachten (Advent bis 6. Januar),
+- Feste: Weihnachten (Advent bis 6. Januar),
   Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
 - Silvester und Neujahr (31. Dezember bis 2. Januar): Feuerwerk, unabhängig vom gewählten Fest.
-- Geburtstage: Gruß für das gerade angezeigte Kind („Alles Gute zum 11. Geburtstag, Mia!“ – mit
-  Jahr inklusive Alter); bei der Übersicht für alle gewählten Kinder.
+- Geburtstage: Ballons für das gerade angezeigte Kind; bei der Übersicht für alle gewählten Kinder.
 - Textfarben bleiben die des Grunddesigns (Lesbarkeit).
 
 ## Installation

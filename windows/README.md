@@ -26,7 +26,7 @@ Informationen“ → „Trotzdem ausführen“.
 **Variante B – selbst kompilieren (empfohlen, wenn SmartScreen stört):**
 `build.cmd` doppelklicken. Das nutzt den in Windows enthaltenen C#-Compiler von
 .NET Framework 4.x, es muss nichts installiert werden. Ergebnis: `StundenplanWidget.exe`
-im selben Ordner. Die Schmuckbilder für das Design „Jahreszeiten & Feste“ werden in die EXE
+im selben Ordner. Die Schmuckbilder für Jahreszeiten und Feste werden in die EXE
 eingebettet; `build.cmd` nimmt sie aus `decor\` (Release-ZIP) oder `..\assets\decor\` (Repository).
 `build.cmd /ci` läuft ohne Pause und liefert bei Fehlern den Rückgabewert 1 (für automatische Builds).
 
@@ -49,9 +49,9 @@ mit dem Dialog für den ersten Zugang:
    `nicht verfügbar – Tests: Keine Berechtigung …`. → „OK“ → „Speichern“.
 
 Im selben Fenster: weitere Zugänge hinzufügen, bearbeiten, entfernen; bei den **Kindern**
-Anzeigename und Geburtstag (für das Design „Jahreszeiten & Feste“); **Anzeige** (Aktualisieren
+Anzeigename und Geburtstag (für die Ballons); **Anzeige** (Aktualisieren
 alle … Minuten, Grunddesign Wie Windows/Dunkel/Hell, Breite neuer Widgets, Deckkraft, Kürzel statt
-Namen, Lehrkraft anzeigen, Mit Windows starten) und **Design**.
+Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 
 ## Bedienung
 
@@ -83,11 +83,11 @@ Fehler eines Bereichs (z. B. „Tests: Keine Berechtigung“) stehen im jeweilig
 Bereiche laufen weiter. Abwesenheiten und Klassenbucheinträge werden getrennt geladen; sperrt die
 Schule einen der beiden, steht der Fehler nur dort. Anmelde- und Verbindungsfehler eines Zugangs stehen unten im Widget.
 
-## Design „Jahreszeiten & Feste“
+## Design und Feste
 
-Unter *Zugänge & Einstellungen → Design*: „Standard“ oder „Jahreszeiten & Feste“. Dann wechseln
-Hintergrundton, Akzentfarbe (Name, Reiter, Trennlinie) und ein Schmuckbild oben rechts mit der
-Jahreszeit – ohne Text. Dazu kommen:
+Unter *Zugänge & Einstellungen → Design*: „Standard“, „Jahreszeiten“ oder eine Farbvorlage (Weltraum,
+Ozean, Dschungel, Einhorn, Lava, Goth). Bei den Jahreszeiten wechseln Hintergrundton, Akzentfarbe (Name,
+Reiter, Trennlinie) und ein Schmuckbild oben rechts – ohne Text. Zu jedem Design kommen:
 
 - der **Geburtstag** eines angezeigten Kindes (Ballons),
 - **Silvester und Neujahr** vom 31. Dezember bis 2. Januar (Feuerwerk),

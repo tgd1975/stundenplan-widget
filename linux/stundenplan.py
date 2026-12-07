@@ -710,7 +710,7 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
     sel = select_kids(all_kids(cfg, states), child_spec) if cfg.complete else []
     if widget not in ALL_TOGETHER and len(sel) > 1:   # wechselnde Anzeige: Design des gerade gezeigten Kindes
         sel = [sel[int(time.time() // max(5, rotate)) % len(sel)]]
-    o = Out(font, width, theme_for(cfg, sel, now), dark, max(0, height - WINDOW_EXTRA_H) if height else 0)
+    o = Out(font, width, theme_for(cfg, sel, now), dark or cfg.theme in feste.ALWAYS_DARK, max(0, height - WINDOW_EXTRA_H) if height else 0)
     titles = {"homework": "Hausübungen", "exams": "Tests", "classreg": "Klassenbucheinträge",
               "absences": "Abwesenheiten", "messages": "Mitteilungen", "overview": "Übersicht",
               "all": "Übersicht", "timetable": "Stundenplan"}
@@ -925,17 +925,14 @@ def setup_account(acc: Account) -> bool:
 
 
 def setup_design(cfg: Config):
-    names = {"standard": "Standard", "saisonal": "Jahreszeiten & Feste (Farben und Schmuck wechseln mit Jahreszeit,"
-             " Festen und Geburtstagen)", **{k: f"Farbvorlage {n}" for k, n in feste.COLOR_THEMES.items()}}
+    names = {"standard": "Standard", "saisonal": "Jahreszeiten", **feste.COLOR_THEMES}
     print("\nDesign:")
     for i, key in enumerate(feste.DESIGNS, 1):
         print(f"  {i}) {names[key]}")
     cur = feste.DESIGNS.index(cfg.theme) + 1 if cfg.theme in feste.DESIGNS else 1
     pick = _ask("Auswahl", str(cur)).strip()
     cfg.theme = feste.DESIGNS[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(feste.DESIGNS) else "standard"
-    if cfg.theme != "saisonal":
-        return
-    print("\nWelches Fest soll erscheinen? (höchstens eines)")
+    print("\nWelches Fest soll erscheinen? (höchstens eines, gilt zu jedem Design)")
     print("  0) keines")
     for i, f in enumerate(feste.FESTIVALS, 1):
         print(f"  {i}) {feste.FESTIVAL_NAMES[f]}")

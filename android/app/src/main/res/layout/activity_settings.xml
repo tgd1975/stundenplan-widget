@@ -110,7 +110,7 @@
                 android:id="@+id/theme_seasonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Jahreszeiten &amp; Feste (Farben und Schmuckbild)" />
+                android:text="Jahreszeiten" />
         </RadioGroup>
 
         <LinearLayout
@@ -119,9 +119,11 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <TextView style="@style/Section" android:text="Feste" />
+
             <TextView
                 style="@style/Label"
-                android:text="Fest – höchstens eines (Jahreszeiten und Geburtstage der Kinder immer)" />
+                android:text="Höchstens eines, zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer." />
 
             <RadioGroup
                 android:id="@+id/festivals"

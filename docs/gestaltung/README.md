@@ -173,15 +173,15 @@ Sechs Designs zum Aussuchen, vor allem für die Kinder. Die Werte stehen in `tok
 | Dschungel | #f2f9e9 / #3d6b12 | #13230f / #a6e35a |
 | Einhorn | #fff1fa / #a8158a | #2a1433 / #ff8ee0 |
 | Lava | #fff3ec / #b23a00 | #29130f / #ff8a4c |
-| Metal | immer dunkel | #000000 / #c9ced9 |
+| Goth | immer dunkel | #000000 / #c9ced9 |
 
 Für neue Vorlagen: dieselben Kontraste wie oben auf `bg` und `now` (`tools/test_website.py` rechnet
-nach), und kein Akzent, der wie eine Statusfarbe etwas bedeutet – darum ist Metal silbern, nicht rot.
+nach), und kein Akzent, der wie eine Statusfarbe etwas bedeutet – darum ist Goth silbern, nicht rot.
 
 ## Jahreszeiten & Feste
 
-Im Design „saisonal“ ersetzt jedes Design `bg` und `accent`, die Textfarben bleiben
-([DESIGN.md](../DESIGN.md#design-jahreszeiten--feste)). Die Werte stehen in `tokens.json` unter
+In den Jahreszeiten (`saisonal`) und an Festtagen ersetzt jedes Design `bg` und `accent`, die Textfarben bleiben
+([DESIGN.md](../DESIGN.md#jahreszeiten-und-feste)). Die Werte stehen in `tokens.json` unter
 `seasonal`. Jeder Akzent hat mindestens 4,5:1 auf seinem Hintergrund; Frühling, Sommer, Herbst und
 Ramadan sind dafür im hellen Design dunkler als bisher. Schmuckbilder: `assets/decor/`, erzeugt
 mit `tools/make_decor.py`.

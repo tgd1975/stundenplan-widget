@@ -96,4 +96,4 @@ schaltest den Entwicklermodus ein, wie oben. Nach 7 Tagen wiederholst du das all
 
 - [Was die Widgets zeigen](../widgets/index.md)
 - [Bedienung](../widgets/bedienung.md): Kind wählen, neu laden, Einträge öffnen
-- [Jahreszeiten & Feste](design.md)
+- [Design & Feste](design.md)

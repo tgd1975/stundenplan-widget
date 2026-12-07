@@ -114,7 +114,7 @@ class FesteTest {
             assertEquals("neujahr" to "neujahr", n.key to n.ornament)
             assertEquals(listOf("neujahr", "neujahr"), listOf("2026-12-31 00:00", "2027-01-02 23:59").map { at(it, s).key })
         }
-        assertEquals("standard", at("2027-01-01 10:00", ThemeSettings()).key)
+        assertEquals("neujahr", at("2027-01-01 10:00", ThemeSettings()).key)   // auch zum Standard
         assertEquals("winter", at("2027-01-03 10:00", hanu).key)
         assertEquals("chanukka", at("2027-12-30 10:00", hanu).key)   // 2027/28: 8. Licht am 1.1. weicht Neujahr
         assertEquals("geburtstag", at("2027-01-01 10:00", xmas, bdays = listOf("Mia Muster" to "01.01.2015")).key)
@@ -136,12 +136,14 @@ class FesteTest {
         assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), xmas))
     }
 
-    @Test fun colorThemesHaveNoOrnament() {
-        for (key in Feste.COLOR_THEMES.keys) {
-            val t = at("2026-12-24 10:00", ThemeSettings(key, "weihnachten"))
-            assertEquals(key to "", t.key to t.ornament)
+    @Test fun festivalsApplyToEveryDesign() {   // an anderen Tagen gilt das Design
+        for (key in listOf("standard") + Feste.COLOR_THEMES.keys) {
+            val fest = ThemeSettings(key, "weihnachten")
+            assertEquals("weihnachten" to "krippe", at("2026-12-24 10:00", fest).let { it.key to it.ornament })
+            assertEquals(key to "", at("2026-11-09 10:00", fest).let { it.key to it.ornament })
+            assertEquals("geburtstag", at("2026-11-09 10:00", ThemeSettings(key), bdays = listOf("Mia" to "9.11.")).key)
         }
-        assertEquals("standard", at("2026-12-24 10:00", ThemeSettings("gibtsnicht")).key)
+        assertEquals("standard", at("2026-11-09 10:00", ThemeSettings("gibtsnicht")).key)
     }
 
     @Test fun palettesComplete() {

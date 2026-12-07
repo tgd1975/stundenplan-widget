@@ -37,13 +37,11 @@ Dein Schultag aus WebUntis steht auf dem Startbildschirm oder Desktop, ohne eine
 
 <!-- widget-karten -->
 
-## Jahreszeiten & Feste
+## Design & Feste
 
-Wenn du magst, wechseln Farben und ein kleines Bild mit der Jahreszeit. Du kannst auch ein Fest
-und die Geburtstage deiner Kinder eintragen. [So stellst du es ein](anleitung/design.md).
-
-Oder deine Kinder suchen sich eine [Farbe](anleitung/design.md#farbvorlagen) aus: Weltraum, Ozean,
-Dschungel, Einhorn, Lava oder Metal.
+Deine Kinder suchen sich eine [Farbe](anleitung/design.md#farbvorlagen) aus: Weltraum, Ozean, Dschungel,
+Einhorn, Lava oder Goth. Oder die Farben wechseln mit den Jahreszeiten. Dazu kannst du ein Fest und die
+Geburtstage deiner Kinder eintragen. [So stellst du es ein](anleitung/design.md).
 
 ## Geprüft
 

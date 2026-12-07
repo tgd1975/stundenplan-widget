@@ -26,8 +26,8 @@ FESTIVAL_NAMES = {"weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka
 
 # Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
 COLOR_THEMES = {"weltraum": "Weltraum", "ozean": "Ozean", "dschungel": "Dschungel", "einhorn": "Einhorn", "lava": "Lava",
-                "metal": "Metal"}
-ALWAYS_DARK = ("metal",)   # schwarz, auch wenn das Widget oder Gerät auf hell steht
+                "goth": "Goth"}
+ALWAYS_DARK = ("goth",)   # schwarz, auch wenn das Widget oder Gerät auf hell steht
 DESIGNS = ("standard", "saisonal", *COLOR_THEMES)
 
 
@@ -153,7 +153,7 @@ PALETTES: Dict[str, Tuple[Palette, Palette]] = {
     "dschungel":   (Palette("13230F", "A6E35A"), Palette("F2F9E9", "3D6B12")),
     "einhorn":     (Palette("2A1433", "FF8EE0"), Palette("FFF1FA", "A8158A")),
     "lava":        (Palette("29130F", "FF8A4C"), Palette("FFF3EC", "B23A00")),
-    "metal":       (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
+    "goth":       (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
 }
 
 
@@ -208,9 +208,8 @@ def _is_leap(y: int) -> bool:
 
 
 def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[str, str]] = ()) -> ThemeState:
-    """Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit."""
-    if settings.theme != "saisonal":
-        return ThemeState(settings.theme if settings.theme in COLOR_THEMES else "standard")
+    """Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design.
+    Feste sind eine eigene Einstellung und gelten zu jedem Design."""
     d = now.date()
     fest = settings.festival
 
@@ -253,5 +252,7 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
                 if start <= d <= end:
                     return ThemeState("ramadan", "ramadan")
 
-    s = season(d)
-    return ThemeState(s, s)
+    if settings.theme == "saisonal":
+        s = season(d)
+        return ThemeState(s, s)
+    return ThemeState(settings.theme if settings.theme in COLOR_THEMES else "standard")
