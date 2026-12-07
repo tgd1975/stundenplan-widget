@@ -195,7 +195,7 @@ betroffen ist.
 | Android (Build und Emulator) | `android/`, `tools/mock_untis.py` |
 | iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten), `tools/mock_untis.py` |
 | Mac | `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE`, App-Symbol der iPhone-App |
-| Dokumentation | `docs/`, `mkdocs.yml`, `tools/test_website.py`, `tools/versionen.py` |
+| Dokumentation | `docs/`, `mkdocs.yml`, `tools/test_website.py`, `tools/versionen.py`, `tools/website_bilder.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
 | keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/` |
 

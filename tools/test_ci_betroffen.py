@@ -47,7 +47,8 @@ class TabelleTest(unittest.TestCase):
 
     def test_docs(self):
         self.pruefen({"docs/anleitung/linux.md": ["docs"], "docs/requirements.txt": ["docs"],
-                      "mkdocs.yml": ["docs"], "tools/test_website.py": ["docs"]})
+                      "mkdocs.yml": ["docs"], "tools/test_website.py": ["docs"],
+                      "tools/website_bilder.py": ["docs"]})
 
     def test_gemeinsame_dateien(self):
         self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac"], "LICENSE": ["linux", "windows", "mac"],
