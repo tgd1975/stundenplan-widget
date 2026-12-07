@@ -1,7 +1,7 @@
 # Website neu ordnen
 
-Stand: Konzept, vom Besitzer entschieden (E-1 bis E-6, 2026-12-07). Umgesetzt ist nichts; die
-Umsetzung beginnt erst auf sein Wort.
+Stand: in Umsetzung seit 2026-12-07 (Entscheidungen E-1 bis E-6 vom Besitzer). Was offen ist,
+steht in `TODO.md`, Abschnitt Website.
 
 Die Website (<https://tgd1975.github.io/stundenplan-widget/>) soll informieren und schnell zum
 Gesuchten führen. Dieses Konzept hält fest, was an der heutigen Website stört (Befund B-1 bis
@@ -314,7 +314,7 @@ leiten um.
 
 ## Schritte
 
-Die Schritte kommen erst nach `TODO.md`, wenn die Umsetzung beginnt.
+Je Schritt ein Pull Request; der Stand steht in `TODO.md`.
 
 | Nr. | Schritt | Hängt ab von |
 | --- | --- | --- |

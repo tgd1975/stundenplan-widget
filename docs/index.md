@@ -29,7 +29,7 @@ Geburtstagen** richtet.
 [:material-apple-ios: iPhone](anleitung/iphone.md#installation){ .md-button }
 [:material-linux: Linux](anleitung/linux.md#installation){ .md-button }
 
-Vor der Installation: [Was du brauchst](anleitung/index.md#was-du-brauchst) – vor allem einen
+Vor der Installation: [Was du brauchst](anleitung/was-du-brauchst.md) – vor allem einen
 WebUntis-Zugang mit Passwort.
 
 !!! info "Inoffizielles Projekt"

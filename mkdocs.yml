@@ -71,6 +71,11 @@ plugins:
       # Mermaid nutzt die Website nicht – nicht mit ausliefern
       assets_exclude:
         - unpkg.com/mermaid@11/*
+  # Alte Adressen leiten weiter: Lesezeichen und Links aus anderen Seiten bleiben gültig
+  - redirects:
+      redirect_maps:
+        anleitung/index.md: anleitung/was-du-brauchst.md
+        anleitung/widgets.md: widgets/index.md
 
 validation:
   nav:
@@ -84,16 +89,18 @@ validation:
 
 nav:
   - Start: index.md
-  - Windows: anleitung/windows.md
-  - Mac: anleitung/mac.md
-  - Android: anleitung/android.md
-  - iPhone: anleitung/iphone.md
-  - Linux: anleitung/linux.md
-  - Allgemein:
-      - Erste Schritte: anleitung/index.md
+  - Widgets:
+      - Überblick: widgets/index.md
+  - Einrichten:
+      - Was du brauchst: anleitung/was-du-brauchst.md
+      - Windows: anleitung/windows.md
+      - Android: anleitung/android.md
+      - iPhone: anleitung/iphone.md
+      - Mac: anleitung/mac.md
+      - Linux: anleitung/linux.md
       - Zugänge und Kinder: anleitung/zugaenge.md
-      - Die Widgets: anleitung/widgets.md
-      - Jahreszeiten & Feste: anleitung/design.md
+  - Jahreszeiten & Feste: anleitung/design.md
+  - Hilfe:
       - Häufige Fragen: anleitung/faq.md
       - Datenschutz: anleitung/datenschutz.md
 
