@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-17
+Nächste Kennung: TD-18
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -17,9 +17,14 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
+- [ ] TD-11 - **Mac-Zeilen in `docs/entwicklung/sicherheit.md` freigeben** (die Regeln ändert nur
+  der Besitzer): SI-1 „Mac: Anmelde-Schlüsselbund, nicht synchronisiert“, SI-6 „Mac:
+  `~/Library/Application Support/StundenplanWidget`, `0700`/`0600`“ und eine Spalte Mac unter „Stand“ –
+  Wortlaut in `docs/entwicklung/mac.md#sicherheit`. Bis dahin gilt für den Mac die Zeile „neue
+  Plattform“. OK im Mac-Chat geben. *(Mac-Konzept)*
 
-- [ ] TD-11 - **Neue Gestaltung freigeben:** `docs/gestaltung/README.md` mit Logo, Farben und
-  Muster ansehen – erst danach stellen die Plattformen um (TD-12 bis TD-16). *(Gestaltung)*
+- [ ] TD-12 - **Neue Gestaltung freigeben:** `docs/gestaltung/README.md` mit Logo, Farben und
+  Muster ansehen – erst danach stellen die Plattformen um (TD-13 bis TD-17). *(Gestaltung)*
 
 ## Sicherheit
 
@@ -41,17 +46,17 @@ Abweichungen von `docs/gestaltung/README.md`, gefunden am 2026-12-07. Jede Platt
 Farben aus `tokens.json` (hell/dunkel), die Statusfarben je Design statt einer für beide, `now`
 für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusbalken 4 px breit.
 
-- [ ] TD-12 - **Linux/Conky:** `THEMES` und `stundenplan.conkyrc`, `PALETTES` in `linux/feste.py`
+- [ ] TD-13 - **Linux/Conky:** `THEMES` und `stundenplan.conkyrc`, `PALETTES` in `linux/feste.py`
   mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
   *(Gestaltung)*
-- [ ] TD-13 - **Android:** `values*/colors.xml`, `Accent` in `core/Present.kt` (heute eine Farbe
+- [ ] TD-14 - **Android:** `values*/colors.xml`, `Accent` in `core/Present.kt` (heute eine Farbe
   für hell und dunkel), `drawable/pill_*`, `bg_*` und `PALETTES` in `core/Feste.kt`; App-Symbol aus
   `app-symbol.svg` (adaptive Icon mit Schutzzone). *(Gestaltung)*
-- [ ] TD-14 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
+- [ ] TD-15 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
   Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). *(Gestaltung)*
-- [ ] TD-15 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
+- [ ] TD-16 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
   `Color.Firebrick`) in `cancel`, `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. *(Gestaltung)*
-- [ ] TD-16 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-12 bis TD-15 umgesetzt sind
+- [ ] TD-17 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-13 bis TD-16 umgesetzt sind
   (`docs/entwicklung/website.md`, Abschnitt Bilder). *(Gestaltung)*
 
 ## Erledigt
