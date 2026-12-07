@@ -727,6 +727,35 @@ if Gtk:
             self.toast("Widgets gestartet")
             GLib.timeout_add(800, lambda: self.set_groups("widgets", self.build_widgets()) and False)
 
+    # ------------------------------------------------------------------ Projektfarben (docs/gestaltung, „Einstellungen“)
+    # Bedienelemente und Hintergründe vom System; nur der Akzent ist die Tinte des Projekts, Fehler im Rotstift.
+    BRAND = {False: dict(accent="#2b45d4", cancel="#c42a22"), True: dict(accent="#8ea0ff", cancel="#ff7b72")}
+    TINTE, ON_TINTE = "#2b45d4", "#ffffff"
+
+    def brand_css(dark: bool) -> str:
+        c = BRAND[dark]
+        names = dict(accent_bg_color=TINTE, accent_fg_color=ON_TINTE, accent_color=c["accent"],
+                     error_color=c["cancel"])
+        old = "".join(f"@define-color {k} {v};\n" for k, v in names.items())          # libadwaita < 1.6
+        new = ":root {" + "".join(f" --{k.replace('_', '-')}: {v};" for k, v in names.items()) + " }\n"
+        return old + new
+
+    def apply_brand_colors():
+        from gi.repository import Gdk
+        display = Gdk.Display.get_default()
+        manager = Adw.StyleManager.get_default()
+        provider = Gtk.CssProvider()
+
+        def load(*_):
+            css = brand_css(manager.get_dark())
+            try:
+                provider.load_from_string(css)                 # GTK ≥ 4.12
+            except AttributeError:
+                provider.load_from_data(css, -1)
+        load()
+        manager.connect("notify::dark", load)
+        Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
+
     # ------------------------------------------------------------------ Bildschirmfoto (Doku, Prüfung hell/dunkel)
     def save_png(win, path: str):
         content = win.get_content()
@@ -761,6 +790,7 @@ def main(argv=None) -> int:
         if args.dunkel or args.hell:
             Adw.StyleManager.get_default().set_color_scheme(
                 Adw.ColorScheme.FORCE_DARK if args.dunkel else Adw.ColorScheme.FORCE_LIGHT)
+        apply_brand_colors()
         existing = app.get_active_window()
         if existing:
             existing.present()
