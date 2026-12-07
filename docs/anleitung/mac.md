@@ -1,38 +1,48 @@
 # Mac
 
+Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, Hausübungen, Tests
+und Klassenbuch.
+
 ![Mac-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/mac-widgets.png#only-light)
 ![Mac-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/mac-widgets-dunkel.png#only-dark)
 
-Für macOS 13 (Ventura) oder neuer, auf Macs mit Apple- und mit Intel-Prozessor. Die Widgets sind
-eigene kleine Fenster auf dem Schreibtisch; dazu gibt es ein Symbol in der Menüleiste.
+Du brauchst macOS 13 (Ventura) oder neuer. Es geht mit Apple- und mit Intel-Prozessor. Die
+Widgets sind kleine Fenster auf dem Schreibtisch. Dazu gibt es ein Symbol in der Menüleiste.
 
 !!! info "Vorabversion"
-    Die Mac-Fassung ist neu und wird bisher nur automatisch geprüft. Wenn sich bei dir etwas
-    anders verhält als hier beschrieben, hilft eine [Rückmeldung](faq.md#etwas-fehlt-oder-stimmt-nicht).
+    Die Mac-Fassung ist neu und bisher nur automatisch geprüft. Verhält sich bei dir etwas anders?
+    Dann hilft eine [Rückmeldung](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
 ## Installation
 
 1. Auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest)
-   `StundenplanWidget-macOS-….zip` herunterladen. Safari entpackt es gleich; sonst doppelklicken.
-2. `StundenplanWidget` in den Ordner **Programme** ziehen.
-3. Die App öffnen und beim ersten Mal freigeben (siehe unten).
+   `StundenplanWidget-macOS-….zip` herunterladen.
+2. Das ZIP doppelklicken, falls Safari es nicht schon entpackt hat.
+3. `StundenplanWidget` in den Ordner **Programme** ziehen.
+4. Die App öffnen und beim ersten Mal freigeben (siehe unten).
 
 !!! note "„StundenplanWidget wurde nicht geöffnet“"
-    Die App ist nicht kostenpflichtig bei Apple beglaubigt. macOS lässt sie deshalb erst nach
-    deiner Freigabe starten – das ist einmal pro Version nötig:
+    Die App ist nicht bei Apple beglaubigt, denn das kostet Geld. macOS startet sie deshalb erst
+    nach deiner Freigabe. Das ist einmal je Version nötig.
 
-    - **macOS 15 oder neuer:** die Meldung schließen, dann **Systemeinstellungen → Datenschutz &
-      Sicherheit** öffnen, nach unten blättern und bei StundenplanWidget **Dennoch öffnen** wählen.
-    - **macOS 13 und 14:** im Ordner Programme mit der rechten Maustaste (oder `ctrl` + Klick) auf
-      die App → **Öffnen** → **Öffnen**.
+    - **macOS 15 oder neuer:** Die Meldung schließen. Dann **Systemeinstellungen** →
+      **Datenschutz & Sicherheit** öffnen, nach unten blättern und **Dennoch öffnen** wählen.
+    - **macOS 13 und 14:** Im Ordner **Programme** die App mit rechts anklicken (oder ++ctrl++ +
+      Klick). Dann **Öffnen** → **Öffnen**.
 
-    Prüfen, ob der Download unverändert ist: Die Prüfsumme des ZIP steht in `SHA256SUMS.txt` auf
-    der Release-Seite. Im Terminal: `shasum -a 256 ~/Downloads/StundenplanWidget-macOS-*.zip`
+### Download prüfen
+
+Die Prüfsumme des ZIP steht in `SHA256SUMS.txt` auf der Release-Seite. Dieser Befehl im Terminal
+zeigt die Prüfsumme deiner Datei:
+
+```bash
+shasum -a 256 ~/Downloads/StundenplanWidget-macOS-*.zip
+```
 
 ### Selbst bauen
 
-Eine selbst gebaute App meldet nichts. Dazu den Quelltext herunterladen, einmal die Command Line
-Tools installieren und bauen:
+Eine selbst gebaute App musst du nicht freigeben. Lade den Quelltext herunter. Installiere einmal
+die Command Line Tools und baue die App:
 
 ```bash
 xcode-select --install
@@ -45,10 +55,10 @@ Die App liegt dann in `mac/dist/`.
 
 Beim ersten Start öffnet sich **Zugänge & Einstellungen**:
 
-1. Schule suchen (Name oder Ort) und Treffer anklicken.
-2. Benutzername und Passwort eintragen → **Verbindung testen**. Angezeigt wird, welche Kinder
-   gefunden wurden und welche Bereiche (Stundenplan, Hausübungen, …) verfügbar sind.
-3. **Speichern**. Auf dem Schreibtisch erscheint ein Stundenplan-Widget.
+1. Die Schule suchen (Name oder Ort) und den Treffer anklicken.
+2. Benutzername und Passwort eintragen.
+3. **Verbindung testen** anklicken. Du siehst die gefundenen Kinder und Bereiche.
+4. **Speichern** anklicken. Auf dem Schreibtisch erscheint ein Stundenplan-Widget.
 
 ![Einstellungen auf dem Mac: Zugang mit Verbindungstest](../assets/bilder/mac-zugang.png#only-light){ width="480" }
 ![Einstellungen auf dem Mac: Zugang mit Verbindungstest](../assets/bilder/mac-zugang-dunkel.png#only-dark){ width="480" }
@@ -64,14 +74,14 @@ Das Programm hat kein Symbol im Dock, sondern eines (Kalender) in der **Menülei
 | | **Jetzt aktualisieren** | Daten sofort neu laden |
 | | **Beim Anmelden starten** | Autostart ein/aus |
 | | **Beenden** | |
-| Rechtsklick (oder `ctrl` + Klick) auf ein Widget | **Kind ▸** | „Alle (wechseln)“ oder ein bestimmtes Kind |
+| Rechtsklick (oder ++ctrl++ + Klick) auf ein Widget | **Kind ▸** | „Alle (wechseln)“ oder ein bestimmtes Kind |
 | | **Bereich ▸** (Sammelwidget) | Startbereich |
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
 | | **Widget entfernen** | |
 | | **WebUntis im Browser öffnen** | |
 
-- **Verschieben:** mit gedrückter Maustaste ziehen. **Breite ändern:** am rechten Rand ziehen.
-  Position und Breite werden pro Widget gespeichert.
+- **Verschieben:** mit gedrückter Maustaste ziehen.
+- **Breite ändern:** am rechten Rand ziehen. Jedes Widget merkt sich Platz und Breite.
 - **Kind wechseln** (bei „Alle“): auf ◀ ▶ oder den Namen im Kopf klicken oder über dem Kopf
   scrollen.
 - **Sammelwidget:** auf die Reiter Stundenplan · HÜ · Tests · Klassenbuch klicken.
@@ -83,9 +93,12 @@ Apple-Entwicklerkonto.
 ## Schlüsselbund nach einem Update
 
 Dein Passwort liegt im Schlüsselbund deines Macs. Nach einem Update fragt macOS einmal je Zugang,
-ob StundenplanWidget darauf zugreifen darf: Anmeldepasswort des Macs eingeben und **Immer
-erlauben** wählen. Wählst du **Ablehnen**, wird nicht angemeldet; **Jetzt aktualisieren** fragt
-erneut.
+ob StundenplanWidget darauf zugreifen darf.
+
+1. Das Anmeldepasswort deines Macs eingeben.
+2. **Immer erlauben** wählen.
+
+Wählst du **Ablehnen**, meldet sich das Widget nicht an. **Jetzt aktualisieren** fragt erneut.
 
 ## Wo liegen die Daten?
 
@@ -100,7 +113,7 @@ Die Passwörter stehen nur im Schlüsselbund (Eintrag „StundenplanWidget (WebU
 
 ## Deinstallieren
 
-1. In **Zugänge & Einstellungen** die Zugänge entfernen – das löscht auch die Passwörter aus dem
+1. In **Zugänge & Einstellungen** die Zugänge entfernen. Das löscht auch die Passwörter aus dem
    Schlüsselbund.
 2. **Beim Anmelden starten** ausschalten und die App **beenden**.
 3. Die App aus **Programme** und den Ordner `~/Library/Application Support/StundenplanWidget`
