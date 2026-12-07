@@ -7,21 +7,40 @@ das Text und Bilder direkt auf den Desktop-Hintergrund zeichnet.
 
 ## Installation
 
-```bash
-sudo apt install conky-all libsecret-tools
-```
-
-(Fedora: `sudo dnf install conky libsecret`, Arch: `sudo pacman -S conky libsecret`)
-
-Das Linux-Paket `stundenplan-widget-linux-….tar.gz` von der
-[Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest) entpacken, dann:
+Ein Befehl im Terminal erledigt alles: fehlende Pakete installieren (Conky, secret-tool, Python –
+fragt dafür nach deinem Passwort), das neueste Linux-Paket herunterladen und prüfen, installieren,
+den Zugang einrichten (Schulsuche im Terminal) und ein Stundenplan-Widget mit Autostart starten.
 
 ```bash
-sh linux/install.sh
+curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
 ```
 
-Das Skript kopiert alles nach `~/.local/share/stundenplan-widget/`, richtet beim ersten Mal den
-Zugang ein (Schulsuche im Terminal) und startet ein Stundenplan-Widget mit Autostart.
+Ohne `curl` (bei Ubuntu nicht immer dabei):
+
+```bash
+wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
+```
+
+Derselbe Befehl bringt eine bestehende Installation auf den neuesten Stand; die Einstellungen
+bleiben. Geht mit Debian/Ubuntu (apt), Fedora (dnf) und Arch (pacman).
+
+??? note "Von Hand installieren"
+
+    ```bash
+    sudo apt install conky-all libsecret-tools
+    ```
+
+    (Fedora: `sudo dnf install conky libsecret`, Arch: `sudo pacman -S conky libsecret`)
+
+    Das Linux-Paket `stundenplan-widget-linux-….tar.gz` von der
+    [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases/latest) entpacken, dann:
+
+    ```bash
+    sh linux/install.sh
+    ```
+
+    Das Skript kopiert alles nach `~/.local/share/stundenplan-widget/`, richtet beim ersten Mal den
+    Zugang ein und startet ein Stundenplan-Widget mit Autostart.
 
 ## Weitere Widgets
 
