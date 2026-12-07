@@ -188,19 +188,25 @@ Heute steht dazu ein Satz auf der Startseite („Getestet wird gegen einen nachg
 WebUntis-Server“). Welche Versionen von Android, iOS, Windows oder Linux gemeint sind, steht
 nirgends, und was auf einem echten Gerät lief, ist nirgends festgehalten.
 
-**Drei Stufen,** in diesen Worten auf der Website:
+**Automatisch geprüft ist alles, immer.** Jedes Release baut und prüft alle Plattformen gegen
+einen nachgebauten WebUntis-Server (`release.yml` ruft `ci.yml` für alle Bereiche auf). Das ist
+deshalb keine Stufe, die Plattformen unterscheidet, sondern ein Satz am Anfang der Seite.
 
-| Stufe | Bedeutung |
+Unterschiede gibt es bei zwei Fragen, und nur die zeigt die Seite je Plattform:
+
+| Frage | Was die Seite sagt |
 | --- | --- |
-| **automatisch geprüft** | Bei jeder Änderung laufen die Tests auf dieser Version, gegen einen nachgebauten WebUntis-Server. |
-| **auf einem Gerät geprüft** | Jemand hat die Widgets mit dieser Hauptversion auf einem echten Gerät mit einem echten WebUntis-Zugang benutzt. |
-| **nicht geprüft** | Sollte gehen, weil die Version unterstützt wird. Ausprobiert hat es noch niemand. |
+| **Womit läuft die automatische Prüfung?** | Version des Betriebssystems und was dabei wirklich läuft: das Widget selbst (Android im Emulator, iPhone im Simulator) oder nur die Daten dahinter (Linux ohne Conky). |
+| **Hat es jemand auf einem echten Gerät benutzt?** | „Auf einem Gerät geprüft“ mit Gerät, Version der Widgets und Datum – oder „noch nicht auf einem Gerät geprüft“. Gilt nur für die aktuelle Hauptversion. |
+
+Eine Einschränkung zum ersten Punkt: Die Emulatoren mit Android 8, 11 und 15 laufen bei jedem
+Pull Request, der Android ändert, nicht noch einmal beim Release.
 
 **Wo es steht:**
 
 - **Neue Seite „Geprüfte Geräte“** unter „Hilfe“. Der Einstieg nennt die Hauptversion, für die
-  die Seite gilt. Darunter je Plattform eine Tabelle: Version des Betriebssystems, Stufe, bei
-  „auf einem Gerät“ das Gerät, die Version der Widgets und das Datum.
+  die Seite gilt. Darunter je Plattform zwei kurze Tabellen: womit automatisch geprüft
+  wird, und auf welchen Geräten (Gerät, Betriebssystem, Version der Widgets, Datum).
 - **Je Plattformseite eine Zeile** unter dem Einstieg, mit Link zur Seite. Beispiel Android:
   „Unterstützt ab Android 8. Automatisch geprüft mit Android 8, 11 und 15.“
 - **Startseite:** ein Satz mit Link statt der Stand-Tabelle.
@@ -218,8 +224,8 @@ nirgends, und was auf einem echten Gerät lief, ist nirgends festgehalten.
 - **Auf einem Gerät:** Jede Zeile trägt die Version der Widgets, mit der geprüft wurde. Der
   Besitzer oder ein Chat trägt sie ein, wenn ein Test gemeldet ist.
 - **Neue Hauptversion:** Zeilen einer älteren Hauptversion zeigt die Seite getrennt unter
-  „Zuletzt mit Version 2 geprüft“. Der Test vergleicht dazu mit `tools/versionen.py`. Die Stufe
-  „auf einem Gerät geprüft“ gilt nur für die aktuelle Hauptversion.
+  „Zuletzt mit Version 2 geprüft“. Der Test vergleicht dazu mit `tools/versionen.py`. „Auf einem Gerät geprüft“ gilt
+  nur für die aktuelle Hauptversion.
 
 **Was heute bekannt ist** (Version 2, Beta):
 
@@ -232,7 +238,7 @@ nirgends, und was auf einem echten Gerät lief, ist nirgends festgehalten.
 | Mac | `swift test` unter macOS 15; noch in Arbeit | – |
 
 Die Spalte „Auf einem Gerät“ kann nur der Besitzer füllen. Lücken stehen auf der Seite als
-„nicht geprüft“, nicht als Häkchen.
+„noch nicht auf einem Gerät geprüft“, nicht als Häkchen.
 
 ## Bilder
 
