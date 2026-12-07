@@ -14,7 +14,11 @@ Widgets für **Windows**, **Mac**, **Android**, **iPhone** und **Linux** mit Dat
 Sammelwidget und eine Übersicht mit dem Wichtigsten. Für Schüler- und Eltern-Konten, auch mit
 mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburtstage aufgreift.
 
-![Windows-Widgets](docs/assets/bilder/windows-widgets.png)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/bilder/android-stundenplan-standard-dunkel.png">
+  <img src="docs/assets/bilder/android-stundenplan-standard-hell.png" width="300"
+       alt="Stundenplan-Widget mit laufender Stunde, Entfall, Vertretung, Raumänderung und Prüfung">
+</picture>
 
 **Anleitung: <https://tgd1975.github.io/stundenplan-widget/>**
 
