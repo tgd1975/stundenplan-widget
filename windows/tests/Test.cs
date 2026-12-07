@@ -389,6 +389,8 @@ class T
         Check("Herbst und Sommer", At("2027-10-01 10:00", xmas, null).Key == "herbst" && At("2027-07-01 10:00", xmas, null).Key == "sommer", "");
         Check("Frühling", At("2027-04-15 10:00", xmas, null).Key == "fruehling" && At("2027-04-15 10:00", xmas, null).Ornament == "fruehling", "");
         Check("2. Advent", At("2026-12-08 10:00", xmas, null).Greeting == "2. Advent", At("2026-12-08 10:00", xmas, null).Greeting);
+        Check("1. Advent im November", At("2026-11-29 10:00", xmas, null).Greeting == "1. Advent" && At("2026-11-30 10:00", xmas, null).Greeting == "1. Advent"
+              && At("2026-11-28 10:00", xmas, null).Key == "herbst", At("2026-11-29 10:00", xmas, null).Greeting);
         Check("Schöne Feiertage", At("2026-12-28 10:00", xmas, null).Greeting == "Schöne Feiertage", "");
         Check("Frohes neues Jahr / 6.1.", At("2027-01-02 10:00", xmas, null).Greeting == "Frohes neues Jahr!" && At("2031-01-01 10:00", xmas, null).Greeting == "Frohes neues Jahr!"
               && At("2027-01-06 10:00", xmas, null).Key == "weihnachten" && At("2027-01-06 10:00", xmas, null).Greeting == "" && At("2027-01-07 10:00", xmas, null).Key == "winter", "");

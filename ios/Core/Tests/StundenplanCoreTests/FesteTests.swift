@@ -86,6 +86,8 @@ final class FesteTests: XCTestCase {
         XCTAssertEqual(at("2027-01-05 10:00", x).key, "weihnachten"); XCTAssertEqual(at("2027-01-05 10:00", x).greeting, "")
         XCTAssertEqual(at("2027-01-07 10:00", x).key, "winter")
         XCTAssertEqual(at("2026-11-28 10:00", x).key, "herbst")
+        XCTAssertEqual(at("2026-11-29 10:00", x).greeting, "1. Advent")   // 1. Advent im November
+        XCTAssertEqual(at("2026-11-30 10:00", x).greeting, "1. Advent")
     }
 
     func testBirthdayFormats() {

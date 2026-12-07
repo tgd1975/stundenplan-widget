@@ -204,7 +204,7 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
         if d.month == 12 and 24 <= d.day <= 26:
             return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
         first_advent = advent_sunday(d.year, 1)
-        if d >= first_advent and d.month == 12:
+        if d >= first_advent:   # auch ein 1. Advent im November
             n = max(i for i in range(1, 5) if d >= advent_sunday(d.year, i))
             return ThemeState("weihnachten", "weihnachten", f"{n}. Advent" if d < dt.date(d.year, 12, 24) else "Schöne Feiertage")
         if d.month == 1 and d.day <= 6:

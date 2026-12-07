@@ -236,7 +236,7 @@ enum Feste {
                 return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: "Frohe Weihnachten!")
             }
             let firstAdvent = adventSunday(d.year, 1)
-            if d >= firstAdvent && d.month == 12 {
+            if d >= firstAdvent {   // auch ein 1. Advent im November
                 let n = (1...4).filter { d >= adventSunday(d.year, $0) }.max() ?? 1
                 return ThemeState(key: "weihnachten", ornament: "weihnachten",
                                   greeting: d < Day(d.year, 12, 24) ? "\(n). Advent" : "Schöne Feiertage")

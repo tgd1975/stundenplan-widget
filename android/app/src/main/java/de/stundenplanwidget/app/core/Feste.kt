@@ -192,7 +192,7 @@ object Feste {
             if (d.monthValue == 12 && d.dayOfMonth in 24..26)
                 return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
             val firstAdvent = adventSunday(d.year, 1)
-            if (!d.isBefore(firstAdvent) && d.monthValue == 12) {
+            if (!d.isBefore(firstAdvent)) {   // auch ein 1. Advent im November
                 val n = (1..4).filter { !d.isBefore(adventSunday(d.year, it)) }.max()
                 return ThemeState("weihnachten", "weihnachten",
                     if (d.isBefore(LocalDate.of(d.year, 12, 24))) "$n. Advent" else "Schöne Feiertage")

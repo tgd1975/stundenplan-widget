@@ -89,6 +89,8 @@ class FesteTest {
         assertEquals("weihnachten" to "", at("2027-01-05 10:00", x).let { it.key to it.greeting })
         assertEquals("winter", at("2027-01-07 10:00", x).key)
         assertEquals("herbst", at("2026-11-28 10:00", x).key)
+        assertEquals("1. Advent", at("2026-11-29 10:00", x).greeting)   // 1. Advent im November
+        assertEquals("1. Advent", at("2026-11-30 10:00", x).greeting)
     }
 
     @Test fun birthdayFormats() {

@@ -231,6 +231,9 @@ class Festivals(unittest.TestCase):
         self.assertEqual("weihnachten", self.at("2027-12-26 10:00", self.XMAS).key)
         self.assertEqual("2. Advent", self.at("2026-12-06 10:00", self.XMAS).greeting)   # kein Chanukka bei Weihnachten
         self.assertEqual("Schöne Feiertage", self.at("2027-12-29 10:00", self.XMAS).greeting)
+        self.assertEqual("1. Advent", self.at("2026-11-29 10:00", self.XMAS).greeting)   # 1. Advent im November
+        self.assertEqual("1. Advent", self.at("2026-11-30 10:00", self.XMAS).greeting)
+        self.assertEqual("herbst", self.at("2026-11-28 10:00", self.XMAS).key)
         self.assertEqual("Frohes neues Jahr!", self.at("2031-01-01 10:00", self.XMAS).greeting)
         self.assertEqual("zuckerfest", self.at("2027-03-10 10:00", self.RAMADAN).key)
         self.assertEqual("ramadan", self.at("2027-02-20 10:00", self.RAMADAN).key)

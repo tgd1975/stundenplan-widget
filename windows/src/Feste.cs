@@ -264,7 +264,7 @@ namespace StundenplanWidget
                 if (d.Month == 12 && d.Day >= 24 && d.Day <= 26)
                     return new ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!", 0);
                 DateTime firstAdvent = AdventSunday(d.Year, 1);
-                if (d >= firstAdvent && d.Month == 12)
+                if (d >= firstAdvent)   // auch ein 1. Advent im November
                 {
                     int n = 1;
                     for (int i = 1; i <= 4; i++) if (d >= AdventSunday(d.Year, i)) n = i;
