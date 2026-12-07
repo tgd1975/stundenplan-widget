@@ -29,6 +29,7 @@ namespace StundenplanWidget
         public string Section = "timetable";   // Sammel: aktiver Reiter
         public List<string> Tabs = new List<string>();   // Sammel: gewählte Reiter, leer = alle
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
+        public int Height;                     // 0 = so hoch wie der Inhalt, sonst fest (kürzt ganze Einträge)
         public bool TopMost;
         public WidgetDef Clone()
         {
@@ -44,7 +45,7 @@ namespace StundenplanWidget
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
-        public const int MinWidth = 220, MaxWidth = 700;
+        public const int MinWidth = 220, MaxWidth = 700, MinHeight = 120, MaxHeight = 1600, DefaultFixedHeight = 420;
         public static readonly string[] Kinds = { "timetable", "homework", "exams", "classreg", "absences", "messages", "all", "overview" };
 
         public List<Account> Accounts = new List<Account>();
@@ -58,6 +59,10 @@ namespace StundenplanWidget
         public string Design = "standard";     // eines aus Feste.Designs
         public string Festival = "";                 // "" oder eines aus Feste.Festivals (höchstens ein Fest)
         public int IslamicOffset = 0;
+        // Anordnung aller Widgets (Layout.cs): frei = jedes bleibt, wo es steht (auch bei Einstellungen ohne diese Zeilen)
+        public string Layout = "frei";         // eines aus Arranger.Layouts
+        public string LayoutSide = "rechts";   // eines aus Arranger.Sides
+        public int LayoutColumns = 2;          // Spalten bei „block“ (1–6)
         public bool Migrated;                  // beim Laden aus Version 1 übernommen
 
         public bool IsComplete
@@ -197,6 +202,7 @@ namespace StundenplanWidget
                         case "x": w.X = ToInt(v, int.MinValue); break;
                         case "y": w.Y = ToInt(v, int.MinValue); break;
                         case "width": w.Width = Clamp(ToInt(v, 300), MinWidth, MaxWidth); break;
+                        case "height": { int hh = ToInt(v, 0); w.Height = hh <= 0 ? 0 : Clamp(hh, MinHeight, MaxHeight); break; }
                         case "topmost": w.TopMost = v.Trim() == "1"; break;
                     }
                 }
@@ -267,6 +273,11 @@ namespace StundenplanWidget
             Festival = map.ContainsKey("festival") ? Get(map, "festival", "").Trim() : Feste.FestivalFromList(Get(map, "festivals", "").Split(','));
             if (Array.IndexOf(Feste.Festivals, Festival) < 0) Festival = "";
             IslamicOffset = Clamp(ToInt(Get(map, "islamicOffset", ""), 0), -2, 2);
+            Layout = Get(map, "layout", "frei").Trim();
+            if (Array.IndexOf(Arranger.Layouts, Layout) < 0) Layout = "frei";
+            LayoutSide = Get(map, "layoutSide", "rechts").Trim();
+            if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = "rechts";
+            LayoutColumns = Clamp(ToInt(Get(map, "layoutColumns", ""), 2), 1, 6);
         }
 
         /// Version 1: ein Zugang und ein Fenster (server, school, user, password, class, mode, x, y, width …).
@@ -323,6 +334,7 @@ namespace StundenplanWidget
             w("refreshMinutes", RefreshMinutes); w("shortNames", ShortNames ? "1" : "0"); w("showTeacher", ShowTeacher ? "1" : "0");
             w("theme", Theme); w("opacity", OpacityPercent); w("width", DefaultWidth);
             w("design", Design); w("festival", Festival); w("islamicOffset", IslamicOffset);
+            w("layout", Layout); w("layoutSide", LayoutSide); w("layoutColumns", LayoutColumns);
             foreach (var a in Accounts)
             {
                 string p = "account." + a.Id + ".";
@@ -335,7 +347,7 @@ namespace StundenplanWidget
             {
                 string p = "widget." + x.Id + ".";
                 w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section); w(p + "tabs", string.Join(",", x.Tabs.ToArray()));
-                w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "topmost", x.TopMost ? "1" : "0");
+                w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "height", x.Height); w(p + "topmost", x.TopMost ? "1" : "0");
             }
             string tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));

@@ -49,7 +49,8 @@ mit dem Dialog für den ersten Zugang:
    `nicht verfügbar – Tests: Keine Berechtigung …`. → „OK“ → „Speichern“.
 
 Im selben Fenster: weitere Zugänge hinzufügen, bearbeiten, entfernen; bei den **Kindern**
-Anzeigename und Geburtstag (für die Ballons); **Anzeige** (Aktualisieren
+Anzeigename und Geburtstag (für die Ballons); **Widgets** und **Anordnung der Widgets** (Reihenfolge, Höhe, siehe unten);
+**Anzeige** (Aktualisieren
 alle … Minuten, Grunddesign Wie Windows/Dunkel/Hell, Breite neuer Widgets, Deckkraft, Kürzel statt
 Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 
@@ -57,8 +58,8 @@ Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 
 | Aktion | Wirkung |
 |---|---|
-| Ziehen mit linker Maustaste | Widget verschieben (Position wird je Widget gespeichert) |
-| Ziehen am rechten Rand | Breite ändern (je Widget gespeichert) |
+| Ziehen mit linker Maustaste | Widget verschieben (Position wird je Widget gespeichert). Bei der Anordnung Zeile, Spalte oder Block stellt das die Anordnung auf „frei“: das Widget bleibt, wo du es loslässt, die anderen bleiben stehen |
+| Ziehen am rechten Rand | Breite ändern (je Widget gespeichert); in einer Anordnung rücken die übrigen nach |
 | ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
 | Klick auf einen Reiter (Sammelwidget) | Bereich umschalten |
 | Doppelklick | WebUntis im Browser öffnen |
@@ -74,7 +75,24 @@ zeigt die Mitteilungen aller Zugänge zusammen.
 Beim Sammelwidget sind anfangs alle sechs Reiter da; unter **Reiter** ▸ lassen sich einzelne
 abwählen (das Menü bleibt dafür offen). Der Reiter „Mitteil.“ zeigt die Mitteilungen des Zugangs
 des gerade gezeigten Kindes.
-Neue Widgets werden an einen freien Platz gelegt (oben rechts beginnend).
+Neue Widgets nehmen bei der Anordnung „frei“ den ersten freien Platz mit ihrer echten Höhe (oben rechts beginnend,
+mindestens 24 px Abstand zum nächsten), sonst das Ende der Reihenfolge.
+
+## Anordnung, Reihenfolge und Höhe
+
+Unter *Zugänge & Einstellungen → Widgets* und *Anordnung der Widgets*:
+
+- **Anordnung** (für alle Widgets): **Frei** (jedes Widget bleibt, wo es steht), **Zeile** (nebeneinander), **Spalte**
+  (untereinander) oder **Block** (Raster mit wählbarer Spaltenzahl). Zeile, Spalte und Block ordnen in der Reihenfolge der
+  Widget-Liste an, mit 24 px sichtbarem Abstand, am rechten oder linken Rand oder mittig. Eine zu breite Zeile und eine
+  zu hohe Spalte brechen um (Arbeitsbereich des Bildschirms). Wird ein Widget höher oder niedriger (neue Daten,
+  Kindwechsel, feste Höhe), ordnet sich der Rest neu, damit nichts überlappt.
+- **Reihenfolge**: in der Widget-Liste mit den Pfeilen ↑ und ↓.
+- **Höhe je Widget**: *so hoch wie der Inhalt* oder *fest* (120 bis 1600 Pixel). Bei fester Höhe fallen die letzten
+  ganzen Einträge weg, dafür steht am Ende „… und N weitere“.
+- Ein Widget mit der Maus zu ziehen stellt die Anordnung auf „frei“. Zurück zu „frei“ über die Einstellungen:
+  die Widgets bleiben an ihren Plätzen. Einstellungen aus älteren Versionen ohne Anordnung gelten als „frei“, die
+  Positionen bleiben.
 
 Standardmäßig liegen die Widgets auf dem Desktop hinter allen Fenstern; „Immer im Vordergrund“
 legt ein Widget über alle Fenster.
@@ -131,7 +149,8 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   bis der Zugang geändert oder „Jetzt aktualisieren“ gewählt wird.
 - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` (Zeilen `schlüssel=wert`; Zugänge als
   `account.<id>.…`, Widgets als `widget.<id>.…` – beim Sammelwidget `tabs` mit den gewählten Reitern,
-  leer oder fehlend = alle –, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
+  leer oder fehlend = alle; `height` = feste Höhe, 0 = nach Inhalt; die Reihenfolge der Zeilen ist die Reihenfolge der Widgets –,
+  Anordnung als `layout`, `layoutSide`, `layoutColumns`, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
   Passwörter sind per Windows-DPAPI verschlüsselt (nur mit demselben Windows-Konto lesbar).
   Eine `config.txt` der Version 1 (ein Zugang, ein Fenster) wird beim ersten Start übernommen –
   ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt ohne das
@@ -141,7 +160,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
 - Quelltext (C# 5, ohne Zusatzbibliotheken): `Model.cs` (Datenmodell, JSON), `Untis.cs` (WebUntis-Client,
-  Parser, Abruf eines Zugangs), `About.cs` (Info), `Diagnose.cs` (anonymisierte Diagnose), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
+  Parser, Abruf eines Zugangs), `About.cs` (Info), `Diagnose.cs` (anonymisierte Diagnose), `Layout.cs` (Anordnung, Kürzen bei fester Höhe), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
   Feste, Geburtstage), `Config.cs` (Einstellungen, Zwischenspeicher), `App.cs` (Infobereich, Abruf,
   Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster), `SettingsForm.cs` (Dialoge).
 
@@ -156,7 +175,8 @@ Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellunge
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
 Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (Anonymisierung, JSON-Format,
 gegen den Mock-Server: kein Name, Text, Passwort, Token oder Sitzungsschlüssel in der Datei).
-Rückgabewert 1, wenn ein Test fehlschlägt. Der Lizenztest sucht `LICENSE` vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
+Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „… und N weitere“),
+Einstellungen (alte ohne Anordnung = frei). Rückgabewert 1, wenn ein Test fehlschlägt. Der Lizenztest sucht `LICENSE` vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 
