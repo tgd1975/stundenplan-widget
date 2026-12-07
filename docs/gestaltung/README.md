@@ -1,0 +1,146 @@
+# Gestaltung
+
+Logo, Farben, Schrift und Bausteine von stundenplan-widget – die Quelle für die Widgets auf allen
+Plattformen, die Website und alles andere, was für das Projekt gestaltet wird. Für alle, die an der
+Oberfläche, an Bildern oder an der Website arbeiten. Regeln und Daten der Widgets stehen in
+[DESIGN.md](../DESIGN.md), die Regeln der Website in [Website](../entwicklung/website.md).
+
+![Muster: Stundenplan und Übersicht, hell und dunkel](muster.png)
+
+## Idee: Heft & Marker
+
+Die Widgets lesen Schülerinnen und Schüler ab etwa zehn Jahren und ihre Eltern, meist im
+Vorbeigehen auf dem Startbildschirm. Die Gestaltung nimmt, was auf jedem Schreibtisch liegt:
+
+- **Tinte** – Königsblau wie die Patrone im Füller: die Farbe des Projekts, der Überschriften und der
+  laufenden Stunde.
+- **Textmarker** – Gelb über dem, was jetzt dran ist: die laufende Stunde, im Logo die mittlere Zeile.
+- **Rotstift** – Rot für das, was ausfällt oder fehlt.
+- **Heftpapier** – ein warmes Weiß statt Grau; dunkel ein Tintenblau statt Schwarz.
+
+Freundlich, nicht kindlich: runde Formen und eine klare Schrift, keine Comicfiguren, keine
+Emojis in der Oberfläche. Was zählt, ist auf einen Blick lesbar.
+
+## Logo
+
+Die Bildmarke zeigt drei Zeilen eines Stundenplans – Stundennummer und Fach –, die mittlere mit dem
+Textmarker markiert. Die Wortmarke ist „stundenplan-widget“, klein geschrieben, in Lexend SemiBold:
+„stundenplan“ in `ink`, „-widget“ in `accent`. Alle Dateien sind SVG mit Pfaden und brauchen keine
+Schrift. Sie entstehen mit `uv run tools/make_logo.py` aus den Farben in `tokens.json`; von Hand
+werden sie nicht geändert.
+
+| Datei | Wofür |
+| --- | --- |
+| `logo.svg`, `logo-dunkel.svg` | Bildmarke und Wortmarke auf hellem / dunklem Grund – das Logo |
+| `logo-schwarz.svg`, `logo-weiss.svg` | Einfarbig: Druck, Stempel, Aufkleber, Fotos |
+| `bildmarke.svg`, `bildmarke-dunkel.svg` | Bildmarke allein, farbig |
+| `bildmarke-auf-tinte.svg` | Bildmarke auf `tinte`: Kopf der Website |
+| `bildmarke-schwarz.svg`, `bildmarke-weiss.svg` | Bildmarke einfarbig; der Marker als Fläche, die Zeile ausgespart |
+| `wortmarke.svg`, `wortmarke-dunkel.svg`, `wortmarke-weiss.svg` | Wortmarke allein |
+| `app-symbol.svg` | Bildmarke auf `tinte`-Quadrat: App-Symbol, Avatar, Vorschaubild |
+| `favicon.svg` | 16–48 px: ohne Stundennummern, dickere Balken |
+
+- Schutzzone: eine Zeilenhöhe der Bildmarke auf jeder Seite. Kleinste Bildmarke: 24 px hoch,
+  darunter das Favicon.
+- Nicht: die Bildmarke drehen oder spiegeln, den Marker in einer anderen Farbe als `marker`, die
+  farbige Bildmarke auf `tinte` (dort `bildmarke-auf-tinte.svg`), die Wortmarke in einer anderen
+  Schrift setzen.
+
+## Farben
+
+`tokens.json` hält jede Farbe für das helle und das dunkle Design, dazu Schrift, Abstände und
+Radien. Die Namen gelten überall: in der Website (`stundenplan.css`), in den Widgets und in Bildern.
+
+| Token | Hell | Dunkel | Wofür |
+| --- | --- | --- | --- |
+| `bg` | #fbfaf6 | #151931 | Hintergrund von Widget und Seite |
+| `surface` | #ffffff | #1d2240 | Karten, Tabellen, Eingabefelder, Einstellungen |
+| `ink` | #191c32 | #eceef8 | Text |
+| `muted` | #596079 | #a2a8c6 | Zweiter Text: Datum, Uhrzeit, Lehrkraft, Raum, Stand |
+| `faded` | #868ca5 | #666c90 | Vergangene Stunden, erledigte Hausübungen |
+| `line` | #e2e4ee | #2d3358 | Trennlinien, Rahmen – nie Text |
+| `accent` | #2b45d4 | #8ea0ff | Tinte: Überschriften, Links, laufende Stunde, Nachrichten, gewählter Reiter |
+| `tinte` / `on-tinte` | #2b45d4 / #ffffff | gleich | Flächen in der Projektfarbe und Text darauf |
+| `marker` | #ffe14a | gleich | Textmarker im Logo – nur Fläche, nie Text |
+| `now` | #fff2a8 | #403a1a | Hintergrund der laufenden Stunde |
+| `cancel` | #c42a22 | #ff7b72 | Rotstift: Entfall, unentschuldigt, Fehler |
+| `change` | #a35000 | #ffae57 | Änderung, Vertretung, Raum; Hausübung fällig heute/morgen |
+| `exam` | #7a3bdb | #c3a2ff | Tests und Schularbeiten |
+| `on-status` | #ffffff | #151931 | Text auf gefüllten Pills |
+
+- **Gleiche Bedeutung, gleiche Farbe** – auf allen Plattformen, hell und dunkel mit den Werten der
+  Tabelle. Die Bedeutungen stehen in [DESIGN.md](../DESIGN.md#widgets).
+- **Kontrast:** Jede Textfarbe hat mindestens 4,5:1 auf `bg`, `surface` und `now`, in beiden
+  Designs. Ausnahme ist `faded` mit mindestens 3:1 – Vergangenes tritt bewusst zurück.
+  `tools/test_website.py` rechnet das nach.
+- **Farbe nie allein:** Entfall ist zusätzlich durchgestrichen und trägt die Pill „Entfall“, ein
+  Test die Pill „Prüfung“, Erledigtes ein ✓. Wer Rot und Orange nicht unterscheidet, liest den Text.
+- **Android ab 12** nimmt für `bg`, `ink`, `muted`, `now` und `accent` die Farben des
+  Hintergrundbilds (Material You). Die Statusfarben bleiben die der Tabelle.
+
+## Schrift
+
+| Wo | Schrift | Warum |
+| --- | --- | --- |
+| Widgets und Apps | Systemschrift: Roboto (Android), SF Pro (iPhone), Segoe UI (Windows), DejaVu Sans (Conky) | Keine Schrift aus dem Netz (SI-6), keine Abhängigkeit |
+| Website, Logo, Bilder | [Lexend](https://www.lexend.com/) (SIL Open Font License) | Für flüssiges Lesen entwickelt, breite, offene Formen |
+| Befehle, Dateinamen | Roboto Mono | Material-Vorgabe |
+
+Größen im Widget, in px (= dp auf Android, = pt auf dem iPhone; Windows: pt = px × 0,75):
+
+| Stil | Größe | Gewicht | Wofür |
+| --- | --- | --- | --- |
+| `titel` | 18 | Bold | Heute, Morgen, Wochentag; Name des Widgets |
+| `fach` | 15 | Bold | Fach und Stundennummer im Stundenplan, Ziffern tabellarisch |
+| `eintrag` | 14 | Bold | Fach einer Hausübung, eines Tests, eines Eintrags |
+| `text` | 14 | Regular | Raum, Name des Kindes, Hinweis bei leerer Liste |
+| `gruss` | 13 | SemiBold | Grußzeile in `accent`; das Datum im Kopf Regular in `muted` |
+| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter |
+| `stand` | 11 | Regular | „Stand 07:45“, „+ 3 weitere“ |
+| `pill` | 10 | Bold | Entfall, Vertretung, Raum, Änderung, Prüfung |
+
+Auf der Website: Überschriften SemiBold (600), Fließtext Regular, die Größen der Material-Vorgabe.
+
+## Bausteine im Widget
+
+Von oben nach unten, wie im Muster oben:
+
+| Baustein | Gestaltung |
+| --- | --- |
+| Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
+| Kindwahl | ◀ Name ▶: Pfeile in `accent`, Name in `text` Bold, „1/2“ in `muted` |
+| Grußzeile | `gruss` in `accent` des Designs, eine Zeile |
+| Reiter (Sammelwidget) | `klein` in `muted`; der gewählte in `accent`, Bold, auf `accent` mit 14 % Deckkraft, `radius-row` |
+| Trennlinie | 1 px `line` |
+| Zeile | links ein Balken 4 × 34 px, `radius-bar`, in der Statusfarbe; ohne Status kein Balken |
+| Laufende Stunde | Zeile auf `now`, `radius-row`; Balken und Uhrzeit in `accent` |
+| Vergangen, erledigt | ganze Zeile in `faded`; erledigte Hausübung mit ✓ vor dem Fach |
+| Entfall | Fach durchgestrichen in `cancel`, Balken und Pill in `cancel` |
+| Pill | `pill` in `on-status` auf der Statusfarbe, `radius-pill`, 6 px Innenabstand seitlich |
+| Leere Liste | `text` in `muted`, mittig; ist es ein Fehler, in `cancel` |
+| Fehlerzeile | ⚠ und Text in `klein`, `cancel` |
+| Stand | `stand` in `muted`, rechts unten |
+
+Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent`, ✗ Entfall `cancel`,
+⇄ Änderung `change`, ✎ Test `exam`, ☐ Hausübung `change`, ⚑ Abwesenheit `cancel`, ☰ Eintrag
+`muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder.
+
+## Abstände und Radien
+
+Abstände im 2er- und 4er-Raster: `space-1` 2 px, `space-2` 4 px, `space-3` 8 px, `space-4` 12 px
+(Rand des Widgets), `space-5` 16 px. Radien: `radius-bar` 2 px, `radius-row` 10 px, `radius-card`
+14 px (Website), `radius-widget` 22 px, wo die App die Ecken selbst zeichnet, `radius-pill` ganz rund.
+
+## Jahreszeiten & Feste
+
+Im Design „saisonal“ ersetzt jedes Design `bg` und `accent`, die Textfarben bleiben
+([DESIGN.md](../DESIGN.md#design-jahreszeiten--feste)). Die Werte stehen in `tokens.json` unter
+`seasonal`. Jeder Akzent hat mindestens 4,5:1 auf seinem Hintergrund; Frühling, Sommer, Herbst und
+Ramadan sind dafür im hellen Design dunkler als bisher. Schmuckbilder: `assets/decor/`, erzeugt
+mit `tools/make_decor.py`.
+
+## Stand der Umsetzung
+
+Diese Seite beschreibt das Ziel. Die Website folgt ihr; die Widgets und App-Symbole tragen noch die
+alte Gestaltung (Blau #1a73e8, graues Dunkel, kalenderförmiges Symbol). Die Umstellung je Plattform
+steht in [TODO.md](../../TODO.md). Bis dahin gilt: Neue Oberfläche entsteht schon nach dieser Seite.

@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-11
+Nächste Kennung: TD-17
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -18,6 +18,9 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
 
+- [ ] TD-11 - **Neue Gestaltung freigeben:** `docs/gestaltung/README.md` mit Logo, Farben und
+  Muster ansehen – erst danach stellen die Plattformen um (TD-12 bis TD-16). *(Gestaltung)*
+
 ## Sicherheit
 
 Abweichungen von `docs/entwicklung/sicherheit.md`, gefunden am 2026-12-07.
@@ -31,6 +34,25 @@ Abweichungen von `docs/entwicklung/sicherheit.md`, gefunden am 2026-12-07.
   beim Start nachziehen (`linux/stundenplan.py`); Test dazu. *(Sicherheit)*
 - [ ] TD-10 - **SI-9 (Auslieferung) in `linux/get.sh`:** abbrechen, wenn `SHA256SUMS.txt` fehlt
   oder `sha256sum` nicht vorhanden ist, statt „ohne Prüfung weiter“. *(Sicherheit)*
+
+## Gestaltung
+
+Abweichungen von `docs/gestaltung/README.md`, gefunden am 2026-12-07. Jede Plattform nimmt die
+Farben aus `tokens.json` (hell/dunkel), die Statusfarben je Design statt einer für beide, `now`
+für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusbalken 4 px breit.
+
+- [ ] TD-12 - **Linux/Conky:** `THEMES` und `stundenplan.conkyrc`, `PALETTES` in `linux/feste.py`
+  mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
+  *(Gestaltung)*
+- [ ] TD-13 - **Android:** `values*/colors.xml`, `Accent` in `core/Present.kt` (heute eine Farbe
+  für hell und dunkel), `drawable/pill_*`, `bg_*` und `PALETTES` in `core/Feste.kt`; App-Symbol aus
+  `app-symbol.svg` (adaptive Icon mit Schutzzone). *(Gestaltung)*
+- [ ] TD-14 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
+  Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). *(Gestaltung)*
+- [ ] TD-15 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
+  `Color.Firebrick`) in `cancel`, `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. *(Gestaltung)*
+- [ ] TD-16 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-12 bis TD-15 umgesetzt sind
+  (`docs/entwicklung/website.md`, Abschnitt Bilder). *(Gestaltung)*
 
 ## Erledigt
 
