@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-7
+Nächste Kennung: TD-8
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -13,6 +13,10 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
   spätestens vor dem ersten stabilen Release 2.0.0, danach wäre ein Schlüsselwechsel eine
   inkompatible Änderung. *(Branching/Releases)*
+- [ ] TD-7 - **iPhone-App auf einem echten iPhone testen:** `StundenplanWidget-iOS-….ipa` vom
+  neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
+  Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
+  bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
 
 ## Erledigt
 
