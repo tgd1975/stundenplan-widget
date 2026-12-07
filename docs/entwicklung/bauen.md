@@ -80,6 +80,46 @@ cd android && ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationR
 HTTP (`app/src/debug/`). Stürzt die App ab, steht der Bericht in `files/crash.txt` und erscheint
 beim nächsten Öffnen der App.
 
+### Emulator ohne Android Studio
+
+Voraussetzungen: Android-SDK mit `emulator`, `platform-tools` und einem System-Image, z. B.
+`system-images;android-34;google_apis;x86_64` (installieren mit `sdkmanager`), und KVM
+(`/dev/kvm`, Benutzer in der Gruppe `kvm`). `ANDROID_HOME` zeigt auf das SDK, im Folgenden
+z. B. `/opt/Android/Sdk`.
+
+Einmalig ein Gerät anlegen (liegt dann in `~/.android/avd/`):
+
+```bash
+avdmanager create avd -n stundenplan-test-34 -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+```
+
+Mock-Server und Emulator ohne Fenster starten, auf das Hochfahren warten (dauert unter einer
+Minute):
+
+```bash
+python3 tools/mock_untis.py 8765 &
+```
+
+```bash
+$ANDROID_HOME/emulator/emulator -avd stundenplan-test-34 -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot &
+```
+
+```bash
+adb wait-for-device && until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 5; done
+```
+
+Dann laufen die Geräte-Tests oben und [die Bilder der Widgets](#bilder-der-android-widgets).
+Läuft mehr als ein Emulator oder ein Handy, vorher `export ANDROID_SERIAL=emulator-5554` (Name aus
+`adb devices`). Beenden:
+
+```bash
+adb emu kill
+```
+
+Gerät wieder löschen: `avdmanager delete avd -n stundenplan-test-34`.
+
+### Signatur der Release-APK
+
 Ohne eigenen Schlüssel wird die Release-APK mit dem Debug-Schlüssel signiert; siehe
 [Branches, CI und Releases](releases.md#signaturschlüssel-für-android).
 
@@ -106,7 +146,8 @@ Schreibt `assets/decor/*.png`. Android und Windows übernehmen die Bilder beim B
 
 Der Geräte-Test `WidgetBilder` zeichnet Übersicht, Sammel, Hausübungen und Stundenplan gegen den
 Mock-Server (Uhrzeit fest 10:40), im Standard-Design und in „Jahreszeiten & Feste“, hell und dunkel.
-Mit laufendem Emulator und Mock-Server (`python3 tools/mock_untis.py 8765`):
+Mit laufendem Emulator und Mock-Server (`python3 tools/mock_untis.py 8765`, siehe
+[Emulator ohne Android Studio](#emulator-ohne-android-studio)):
 
 ```bash
 tools/android_bilder.sh
