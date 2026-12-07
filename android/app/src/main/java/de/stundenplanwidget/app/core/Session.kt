@@ -53,6 +53,22 @@ object Untis {
         } catch (_: Exception) { "" }
     }
 
+    /*
+     * SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS. Einzige Ausnahme ist der Mock-Server
+     * tools/mock_untis.py auf dem eigenen Rechner (im Emulator 10.0.2.2) – den Schalter setzen nur
+     * Tests und Debug-Builds (StundenplanApp), in der Release-APK bleibt er aus.
+     */
+    @Volatile var allowLocalHttp = false
+    private val LOCAL_HOSTS = setOf("127.0.0.1", "localhost", "10.0.2.2")
+    const val HTTPS_ONLY = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz." +
+        " Server-Adresse ohne „http://“ eingeben."
+
+    @Suppress("DEPRECATION")
+    fun urlAllowed(url: String): Boolean {
+        val u = try { URL(url) } catch (_: Exception) { return false }
+        return u.protocol == "https" || (allowLocalHttp && u.protocol == "http" && u.host in LOCAL_HOSTS)
+    }
+
     /** Liest den Parameter "school" aus einer WebUntis-URL. */
     fun schoolFromUrl(url: String?): String {
         val q = (url ?: "").substringAfter('?', "").substringBefore('#')
@@ -64,11 +80,16 @@ object Untis {
         return ""
     }
 
-    fun webUrl(server: String, school: String) = normalizeServer(server) + "/WebUntis/?school=" + quote(school.trim())
+    /** "" für eine Adresse, die nicht benutzt werden darf. */
+    fun webUrl(server: String, school: String): String {
+        val base = normalizeServer(server)
+        return if (urlAllowed(base)) base + "/WebUntis/?school=" + quote(school.trim()) else ""
+    }
 
     /** Liefert (Status, Text). Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück). */
     @Suppress("DEPRECATION")   // URL(String): auf der JVM ab Java 20 abgekündigt, auf Android nicht
     internal fun http(method: String, url: String, headers: Map<String, String>, body: ByteArray? = null): Pair<Int, String> {
+        if (!urlAllowed(url)) throw UntisException(0, HTTPS_ONLY)
         val host = try { URL(url).host } catch (_: Exception) { url }
         val c = try { URL(url).openConnection() as HttpURLConnection } catch (_: Exception) {
             throw UntisException(0, "Ungültige Server-Adresse.")
@@ -233,6 +254,7 @@ class Session(server: String, school: String) {
 
     init {
         if (base.isEmpty()) throw UntisException(0, "Kein Server eingetragen.")
+        if (!Untis.urlAllowed(base)) throw UntisException(0, Untis.HTTPS_ONLY)
         if (this.school.isEmpty()) throw UntisException(0, "Kein Schulname eingetragen.")
     }
 
@@ -266,6 +288,8 @@ class Session(server: String, school: String) {
 
     fun login(user: String, password: String) {
         if (user.isBlank()) throw UntisException(0, "Kein Benutzername eingetragen.")
+        // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
+        if (password.isEmpty()) throw UntisException(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.")
         this.user = user
         this.password = password
         val res = rpc("authenticate", JSONObject().put("user", user).put("password", password).put("client", Untis.CLIENT_ID))
