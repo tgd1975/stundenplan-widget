@@ -148,7 +148,7 @@ Geprüft am 2026-12-07 am Code von `main`.
 | Regel | Windows | Android | iPhone | Linux |
 |---|---|---|---|---|
 | SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`, kein Rückfall) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall) |
-| SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2) | `http://` abgelehnt; **offen:** Android 8–14 lässt auch TLS 1.0/1.1 zu – TD-15 | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python) |
+| SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2) | `http://` abgelehnt; **offen:** Android 8–14 lässt auch TLS 1.0/1.1 zu – TD-16 | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python) |
 | SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | erfüllt (Ordner `0700`, Dateien `0600`) |
 | SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | erfüllt (`get.sh` bricht ohne Prüfsumme ab) |
 | SI-11 (Altdaten) | erfüllt | – | – | erfüllt |
