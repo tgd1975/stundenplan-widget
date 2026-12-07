@@ -118,6 +118,18 @@ sonst erfüllen, bevor etwas gelaufen ist.
 Reihenfolge: RB-3 möglichst vor dem Merge von RB-1/RB-2, damit der Installer-Befehl nie ins
 Leere zeigt. RB-3 braucht Administrator-Rechte am Repository und das Wort des Besitzers.
 
+## Ergebnis der Umsetzung (2026-12-07)
+
+- RB-1 und RB-2: Pull Request 32; in ihm liefen iPhone und Mac nicht.
+- RB-3: `release` steht auf `v2.0.0-beta.11`, ein direkter Push wird abgelehnt. Beim Anlegen lief
+  nichts.
+- RB-4: Nach dem Merge von Pull Request 32 starteten auf `main` nur iPhone und Mac, kein Release.
+- RB-5: Pull Request 34 (anderer Branch nach `release`) brach nach Sekunden mit „Quelle ist main“
+  ab, „Release-CI“ und „Release-Emulator“ rot, nicht mergebar.
+- Dabei gefunden: GitHub Pages stand noch auf „aus Branch `main` bauen“. Dieser Bau überschrieb die
+  Website mit der README. Umgestellt auf „GitHub Actions“ und einmal von `release` veröffentlicht.
+- Offen: RB-6, nur auf Wort des Besitzers.
+
 ## Beobachteter Fehler: Tags abgelehnt, wenn sich die Workflows nebenher ändern
 
 Beobachtet am 2026-12-07 im Release-Lauf [47856710443](https://github.com/tgd1975/stundenplan-widget/actions/runs/47856710443)
