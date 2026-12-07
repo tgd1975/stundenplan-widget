@@ -47,7 +47,8 @@ APPLE = ("ios", "mac")
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/test_versionen.py",
           "tools/test_ci_betroffen.py", "tools/make_decor.py",
           "tools/make_ios_icon.py", "tools/make_logo.py",
-          "konzepte/"]  # nur im Repo, nicht auf der Website
+          "konzepte/",  # nur im Repo, nicht auf der Website
+          ".claude/", "tools/pr_warten.py"]  # Skills, Agents und Werkzeug der Chats
 
 
 def passt(datei: str, muster: list[str]) -> bool:
