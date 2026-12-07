@@ -635,6 +635,9 @@ def render_exams(o: Out, kid: Kid, today: dt.date, limit=12):
 
 def render_classreg(o: Out, kid: Kid, today: dt.date, limit=12):
     """Klassenbucheinträge der letzten 30 Tage."""
+    if kid.data.errors.get("classreg") == u.CLASSREG_NOT_OFFERED:
+        o.note(u.CLASSREG_NOT_OFFERED)   # kein Fehler, und „keine Einträge“ wüssten wir nicht
+        return
     items = u.classreg_view(kid.data.classreg, today)
     if not items:
         o.note("Keine Klassenbucheinträge in den letzten 30 Tagen.")
@@ -770,7 +773,7 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
                 SECTION_RENDER[widget](o, kid, today)
             for s in shown_tabs(tabs) if widget == "all" else [widget]:
                 e = states[kid.acc.id].messagesError if s == "messages" else kid.data.errors.get(s)
-                if e:
+                if e and e != u.CLASSREG_NOT_OFFERED:   # steht schon als Hinweis im Bereich
                     o.note(f"⚠ {u.SECTION_TITLES[s]}: {e}", "${color2}")
     for e in acc_errors[:2]:
         o.note("⚠ " + e, "${color2}")

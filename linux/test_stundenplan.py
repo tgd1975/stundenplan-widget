@@ -280,6 +280,15 @@ class Sections(unittest.TestCase):
         self.assertIn("⚠ Abwesenheiten: Keine Berechtigung.", self.plain("absences", "max", max_errors=err))
         self.assertNotIn("⚠", self.plain("classreg", "max", max_errors=err))
 
+    def test_classreg_not_offered_is_no_error(self):
+        """-32601 bei getClassregEvents: ruhiger Hinweis statt ⚠ und ohne „keine Einträge“."""
+        err = {"classreg": u.CLASSREG_NOT_OFFERED}
+        for widget in ("classreg", "all"):
+            c = self.plain(widget, "max", max_errors=err)
+            self.assertIn(u.CLASSREG_NOT_OFFERED, c)
+            self.assertNotIn("⚠", c)
+            self.assertNotIn("Keine Klassenbucheinträge", c)
+
     def test_combined_chosen_tabs(self):
         self.assertEqual(["classreg", "absences", "messages"],
                          sp.shown_tabs(["messages", "absences", "classreg", "quatsch"]))
@@ -857,6 +866,15 @@ class AgainstMock(unittest.TestCase):
         self.assertEqual(["Deutsch"], [e.subject for e in acc.children[1].exams])
         self.assertEqual(2, len(acc.children[0].exams))
         self.assertNotIn("exams", acc.children[0].errors)
+
+    def test_classreg_method_missing(self):
+        urllib.request.urlopen(MOCK + "/_config?classreg=0").read()
+        try:
+            acc = u.fetch_account(MOCK, "gym-musterstadt", "eltern", "geheim")
+        finally:
+            urllib.request.urlopen(MOCK + "/_config?classreg=1").read()
+        self.assertEqual(u.CLASSREG_NOT_OFFERED, acc.children[0].errors["classreg"])
+        self.assertNotIn("absences", acc.children[0].errors)    # Abwesenheiten kommen trotzdem
 
     def test_bad_login(self):
         with self.assertRaises(u.UntisError) as e:

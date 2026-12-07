@@ -449,6 +449,10 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 _opener = urllib.request.build_opener(_NoRedirect)
 
+# getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die Schule
+# gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
+
 RPC_ERRORS = {
     -8500: "Schule nicht gefunden – Schulname prüfen.",
     -8504: "Benutzername oder Passwort falsch.",
@@ -796,11 +800,16 @@ class Session:
         start = today + dt.timedelta(days=CLASSREG_FROM)
         params = {"startDate": to_untis(start), "endDate": to_untis(today), "element": {"id": child.id, "type": 5}}
         try:
-            res = self.rpc("getClassregEvents", params)
+            try:
+                res = self.rpc("getClassregEvents", params)
+            except UntisError as e:
+                if e.code not in (-32602, -32600):
+                    raise
+                res = self.rpc("getClassregEvents", {"startDate": to_untis(start), "endDate": to_untis(today)})
         except UntisError as e:
-            if e.code not in (-32602, -32600):
-                raise
-            res = self.rpc("getClassregEvents", {"startDate": to_untis(start), "endDate": to_untis(today)})
+            if e.code == -32601:
+                raise UntisError(e.code, CLASSREG_NOT_OFFERED) from e
+            raise
         out: List[ClassregItem] = []
         for x in res or []:
             if isinstance(x, dict) and (not x.get("studentid") or int(x["studentid"]) == child.id):
