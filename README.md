@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/gestaltung/logo-dunkel.svg">
+  <img src="docs/gestaltung/logo.svg" alt="stundenplan-widget" height="48">
+</picture>
+
 # stundenplan-widget
 
 [![CI](https://github.com/tgd1975/stundenplan-widget/actions/workflows/ci.yml/badge.svg)](https://github.com/tgd1975/stundenplan-widget/actions/workflows/ci.yml)
@@ -29,9 +34,9 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 | [`ios/`](ios/) | App mit Homescreen-Widgets für iPhone/iPad ab iOS 17 (Swift, SwiftUI/WidgetKit, ohne Zusatzbibliotheken) |
 | [`mac/`](mac/) | Menüleisten-App mit Widget-Fenstern ab macOS 13 (Swift, mit dem Datenkern aus `ios/Core`) |
 | [`linux/`](linux/) | Conky-Widgets + Python-Datenkern (Referenzimplementierung) |
-| [`docs/`](docs/) | Website mit der Anleitung (MkDocs); [Entwickler-Doku](docs/entwicklung/index.md) und [DESIGN.md](docs/DESIGN.md) mit Regeln und Schnittstellen nur hier im Repo |
+| [`docs/`](docs/) | Website mit der Anleitung (MkDocs); [Entwickler-Doku](docs/entwicklung/index.md) und [DESIGN.md](docs/DESIGN.md) mit Regeln und Schnittstellen nur hier im Repo; [Gestaltung](docs/gestaltung/README.md): Logo, Farben, Schrift |
 | [`konzepte/`](konzepte/) | Konzepte zu den Festen (Weihnachten, Chanukka, Ramadan und Zuckerfest) zur fachkundigen Durchsicht (nur im Repo, nicht auf der Website) |
-| [`tools/`](tools/) | Mock-WebUntis-Server für Tests, Generator für Schmuckbilder |
+| [`tools/`](tools/) | Mock-WebUntis-Server für Tests, Generatoren für Schmuckbilder und Logo |
 
 > Inoffizielles Projekt, nicht mit der Untis GmbH verbunden oder von ihr unterstützt.
 > „Untis“ und „WebUntis“ sind Marken bzw. Produkte der Untis GmbH. Die Widgets nutzen den

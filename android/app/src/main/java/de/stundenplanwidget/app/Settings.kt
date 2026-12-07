@@ -41,14 +41,14 @@ data class Config(
     val refreshMinutes: Int = 30,
     val aliases: Map<String, String> = emptyMap(),     // "konto:schülerId" → Anzeigename
     val theme: String = "standard",                    // "standard" oder "saisonal"
-    val festivals: Set<String> = emptySet(),           // Auswahl aus Feste.FESTIVALS
+    val festival: String = "",                         // "" oder eines aus Feste.FESTIVALS (höchstens ein Fest)
     val islamicOffset: Int = 0,                        // −2 … +2 Tage
     val birthdays: Map<String, String> = emptyMap(),   // "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
 ) {
     val complete get() = accounts.filter { it.isComplete }
     val isComplete get() = complete.isNotEmpty()
     val display get() = Display(shortNames, showTeacher)
-    val look get() = Look(ThemeSettings(theme, festivals, islamicOffset), birthdays)
+    val look get() = Look(ThemeSettings(theme, festival, islamicOffset), birthdays)
     fun account(id: String?) = accounts.firstOrNull { it.id == id }
 }
 
@@ -68,7 +68,9 @@ object Settings {
             refreshMinutes = p.getInt("refreshMinutes", 30),
             aliases = parseMap(p.getString("aliases", null)),
             theme = if (p.getString("theme", null) == "saisonal") "saisonal" else "standard",
-            festivals = parseList(p.getString("festivals", null)).filter { it in Feste.FESTIVALS }.toSet(),
+            // bis 2.0.0-beta: "festivals" als Liste mehrerer Feste → das erste übernehmen
+            festival = if (p.contains("festival")) p.getString("festival", null).orEmpty().takeIf { it in Feste.FESTIVALS }.orEmpty()
+                else Feste.festivalFromList(parseList(p.getString("festivals", null))),
             islamicOffset = p.getInt("islamicOffset", 0).coerceIn(-2, 2),
             birthdays = parseMap(p.getString("birthdays", null)),
         )
@@ -164,9 +166,9 @@ object Settings {
             .putInt("refreshMinutes", refreshMinutes).commit()
     }
 
-    fun saveTheme(ctx: Context, theme: String, festivals: Set<String>, islamicOffset: Int) = synchronized(lock) {
+    fun saveTheme(ctx: Context, theme: String, festival: String, islamicOffset: Int) = synchronized(lock) {
         prefs(ctx).edit().putString("theme", theme)
-            .putString("festivals", JSONArray(Feste.FESTIVALS.filter { it in festivals }).toString())
+            .putString("festival", festival.takeIf { it in Feste.FESTIVALS }.orEmpty()).remove("festivals")
             .putInt("islamicOffset", islamicOffset.coerceIn(-2, 2)).commit()
     }
 

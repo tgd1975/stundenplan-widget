@@ -97,9 +97,16 @@ final class PlacementTests: XCTestCase {
         XCTAssertLessThan(frames[8].maxY, frames[0].minY)   // dann darunter
     }
 
-    func testFullScreenStillGivesAPlace() {
-        let p = Placement.freeSpot(size: size, area: area, avoiding: [area])
-        XCTAssertTrue(area.contains(CGPoint(x: p.x + 1, y: p.y - 1)))
+    func testFullScreenStacksFromTheFirstPlace() {
+        var frames = [area]
+        var corners: [CGPoint] = []
+        for _ in 0..<3 {
+            let p = Placement.freeSpot(size: size, area: area, avoiding: frames)
+            corners.append(p)
+            frames.append(CGRect(x: p.x, y: p.y - size.height, width: size.width, height: size.height))
+        }
+        // am rechten Rand, jedes 24 Punkte tiefer als das vorige – nicht quer über die Mitte
+        XCTAssertEqual(corners, [1, 2, 3].map { CGPoint(x: 1440 - 300, y: 875 - 16 - 24 * CGFloat($0)) })
     }
 
     func testPositionOutsideScreensMovesBack() {

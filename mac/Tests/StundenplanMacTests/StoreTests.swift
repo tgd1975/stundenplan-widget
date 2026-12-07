@@ -108,7 +108,7 @@ final class StoreTests: StoreTestCase {
             c.opacity = 70
             c.defaultWidth = 400
             c.refreshMinutes = 60
-            c.theme = ThemeSettings(theme: "saisonal", festivals: ["chanukka"], islamicOffset: -1)
+            c.theme = ThemeSettings(theme: "saisonal", festival: "chanukka", islamicOffset: -1)
         }
         let cfg = try Store(dir: dir, secrets: secrets).loadConfig()
         XCTAssertEqual(cfg.widgets[0].widgetKind, .combined)
@@ -120,7 +120,7 @@ final class StoreTests: StoreTestCase {
         XCTAssertEqual(cfg.widgets.map { $0.width }, [Config.maxWidth, Config.minWidth])
         XCTAssertNil(cfg.widgets[1].x)
         XCTAssertEqual([cfg.appearance, "\(cfg.opacity)", "\(cfg.defaultWidth)", "\(cfg.refreshMinutes)"], ["dark", "70", "400", "60"])
-        XCTAssertEqual(cfg.theme, ThemeSettings(theme: "saisonal", festivals: ["chanukka"], islamicOffset: -1))
+        XCTAssertEqual(cfg.theme, ThemeSettings(theme: "saisonal", festival: "chanukka", islamicOffset: -1))
     }
 
     func testUnknownValuesFallBack() throws {

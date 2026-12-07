@@ -24,14 +24,13 @@ Winter (Dez–Feb) ❄ · Frühling (Mär–Mai) · Sommer (Jun–Aug) · Herbst
 
 ## Feste
 
-Welche Feste erscheinen, wählst du selbst – voreingestellt ist keines.
+Du wählst höchstens ein Fest – voreingestellt ist keines.
 
 | Fest | Zeitraum | Gruß |
 |---|---|---|
 | **Weihnachten** | 1. Advent bis 6. Januar | „2. Advent“, „Frohe Weihnachten!“, „Frohes neues Jahr!“ |
 | **Chanukka** | acht Tage im Dezember (nach dem jüdischen Kalender) | „Chag Chanukka sameach – 3. Licht“; der Leuchter zeigt die Lichter des Abends, ab 16 Uhr kommt das nächste dazu |
-| **Ramadan** | der Fastenmonat (nach dem islamischen Kalender) | „Ramadan Mubarak“ |
-| **Zuckerfest** | die drei Tage nach dem Ramadan | „Eid Mubarak – schönes Zuckerfest!“ |
+| **Ramadan und Zuckerfest** | der Fastenmonat (nach dem islamischen Kalender) und die drei Tage danach | „Ramadan Mubarak“, dann „Eid Mubarak – schönes Zuckerfest!“ |
 
 Chanukka, Ramadan und Zuckerfest folgen Mondkalendern und wandern durchs Jahr – die Termine
 werden berechnet. **Ramadan und Zuckerfest** beginnen mit der Sichtung der Mondsichel; je nach
@@ -46,10 +45,8 @@ das Alter im Glückwunsch). Am Geburtstag zeigt das Widget dieses Kindes Ballons
 
 ## Was gewinnt, wenn mehreres zusammenfällt?
 
-Geburtstag → Zuckerfest → Weihnachtstage (24.–26.12.) → Chanukka → Ramadan → Adventszeit → Jahreszeit.
-
-Beispiel 2027: Chanukka beginnt am Abend des 24. Dezember. Vom 24. bis 26. zeigt das Widget
-Weihnachten, danach bis 1. Januar Chanukka.
+Geburtstag → gewähltes Fest → Jahreszeit. Hat ein Kind Geburtstag, zeigt sein Widget an diesem
+Tag den Glückwunsch statt des Fests.
 
 !!! note "Linux"
     Conky kann die Hintergrundfarbe nicht während des Betriebs ändern – unter Linux wechseln

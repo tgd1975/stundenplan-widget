@@ -12,8 +12,8 @@
 3. Die App **Stundenplan** öffnen und einen [Zugang einrichten](zugaenge.md).
 
 !!! note "Warum nicht im Play Store?"
-    Das Projekt ist ein kostenloses Hobbyprojekt ohne Store-Konto. Updates installierst du, indem
-    du die neue APK einfach drüberinstallierst.
+    Das Projekt ist ein kostenloses Hobbyprojekt ohne Store-Konto. Für ein Update installierst du
+    die neue APK über die alte.
 
 ## Widgets hinzufügen
 

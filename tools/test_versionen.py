@@ -258,6 +258,10 @@ class VorabTest(VersionenTest):
         self.r.commit("fix(ios): Abstand", "ios/App/App.swift")
         a = self.plan()["artefakte"]
         self.assertEqual((a["ios"]["tag"], a["mac"]["tag"]), (True, False))
+        # … ein neues App-Symbol aber beide: der Mac baut es mit ein.
+        self.r.commit("fix(ios): Symbol", "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png")
+        a = self.plan()["artefakte"]
+        self.assertEqual((a["ios"]["tag"], a["mac"]["tag"]), (True, True))
 
     def test_ohne_stabiles_release_erste_stabile_ist_startversion(self):
         self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "windows-v2.0.0-beta.1", "linux-v2.0.0-beta.1")

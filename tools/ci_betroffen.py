@@ -28,14 +28,15 @@ TABELLE = {
     # Die Kern-Tests lesen die Testdaten von Android mit.
     "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py"],
     # Der Mac übersetzt die Quelltexte des Datenkerns mit.
-    "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE"],
-    "docs": ["docs/", "mkdocs.yml"],
+    "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
+            "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"],   # App-Symbol
+    "docs": ["docs/", "mkdocs.yml", "tools/test_website.py"],
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
 # Außerdem keiner: *.md im Wurzelverzeichnis.
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/versionen.py", "tools/test_versionen.py",
           "tools/test_ci_betroffen.py", "tools/make_decor.py",
-          "tools/make_ios_icon.py"]
+          "tools/make_ios_icon.py", "tools/make_logo.py"]
 
 
 def passt(datei: str, muster: list[str]) -> bool:

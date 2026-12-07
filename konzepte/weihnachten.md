@@ -12,7 +12,7 @@ Rückmeldungen gern als [GitHub-Issue](https://github.com/tgd1975/stundenplan-wi
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Ein optionales Design „Jahreszeiten & Feste“ passt Farben und ein kleines Schmuckbild an Jahreszeit, Feste und Geburtstage an.
 
-Welche Feste erscheinen, wählt jede Familie selbst; voreingestellt ist keines. Weihnachten ist ein einziger Schalter mit der Bezeichnung „Weihnachten (Advent bis 6. Januar)“. Er umfasst Adventszeit, Weihnachtstage und Jahreswechsel. Zur Auswahl stehen Weihnachten, Chanukka, Ramadan und Zuckerfest.
+Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Weihnachten heißt in den Einstellungen „Weihnachten (Advent bis 6. Januar)“ und umfasst Adventszeit, Weihnachtstage und Jahreswechsel.
 
 Dargestellt werden nur ein Gruß, ein Bild und eine Farbstimmung – keine religiösen Texte, keine Gottesdienstzeiten, keine Erinnerungen.
 
@@ -20,13 +20,13 @@ Dargestellt werden nur ein Gruß, ein Bild und eine Farbstimmung – keine relig
 
 Während der ganzen Zeit zeigt das Widget oben rechts einen Tannenbaum. Unter der Überschrift steht ein Gruß, der sich mit der Zeit ändert:
 
-| Zeitraum | Gruß | Rang (siehe unten) |
-| --- | --- | --- |
-| 1. Advent bis 23. Dezember | „1. Advent“ bis „4. Advent“, jeweils ab dem Adventssonntag die ganze Woche | 6 – Adventszeit |
-| 24. bis 26. Dezember | „Frohe Weihnachten!“ | 3 – Weihnachtstage |
-| 27. bis 31. Dezember | „Schöne Feiertage“ | 6 |
-| 1. und 2. Januar | „Frohes neues Jahr!“ | 6 |
-| 3. bis 6. Januar | kein Gruß, nur Bild und Farben | 6 |
+| Zeitraum | Gruß |
+| --- | --- |
+| 1. Advent bis 23. Dezember | „1. Advent“ bis „4. Advent“, jeweils ab dem Adventssonntag die ganze Woche |
+| 24. bis 26. Dezember | „Frohe Weihnachten!“ |
+| 27. bis 31. Dezember | „Schöne Feiertage“ |
+| 1. und 2. Januar | „Frohes neues Jahr!“ |
+| 3. bis 6. Januar | kein Gruß, nur Bild und Farben |
 
 | Element | Umsetzung |
 | --- | --- |
@@ -36,7 +36,7 @@ Während der ganzen Zeit zeigt das Widget oben rechts einen Tannenbaum. Unter de
 
 Die Abbildungen am Ende dieses Dokuments zeigen das Bild und Widgets, wie sie in der Adventszeit und an Neujahr aussehen (mit erfundenen Testdaten).
 
-**Bekannter Fehler:** Fällt der 1. Advent in den November (2026: 29. November, 2027: 28. November, 2031: 30. November), beginnt die Anzeige derzeit erst am 1. Dezember; bis dahin erscheint die Jahreszeit (Herbst). Gemeint ist der 1. Advent selbst. Der Fehler steckt in allen vier Fassungen (Linux, Windows, Android, iPhone).
+Fällt der 1. Advent in den November (2026: 29. November, 2027: 28. November, 2031: 30. November), beginnt die Anzeige schon dann.
 
 ## Wie die Daten bestimmt werden
 
@@ -54,32 +54,16 @@ Weihnachten und Neujahr haben feste Termine. Der 4. Advent ist der Sonntag vor d
 
 Die Termine gelten für die westlichen Kirchen (gregorianischer Kalender). Orthodoxe Kirchen, die nach dem julianischen Kalender feiern, begehen Weihnachten am 7. Januar – dann ist die Weihnachtszeit im Widget schon vorbei.
 
-## Zusammentreffen mit anderen Festen und Geburtstagen
+## Zusammentreffen mit Geburtstagen
 
-Treffen mehrere ausgewählte Anlässe auf einen Tag, zeigt das Widget nur einen – den ersten dieser Liste:
+Weil eine Familie höchstens ein Fest wählt, erscheinen Weihnachten und Chanukka oder Ramadan nie gemeinsam. Wer Weihnachten gewählt hat, sieht es an allen Tagen vom 1. Advent bis zum 6. Januar.
 
-1. Geburtstag des angezeigten Kindes
-2. Zuckerfest (1.–3. Schawwal)
-3. Weihnachtstage (24.–26. Dezember)
-4. Chanukka
-5. Ramadan
-6. Adventszeit und Zeit bis 6. Januar
-7. Jahreszeit
-
-Die Liste gilt nur für Feste, die eine Familie ausgewählt hat. Weihnachten steht als einziges Fest zweimal darin: Die drei Weihnachtstage gehen Chanukka und Ramadan vor, die übrige Zeit – Advent, „Schöne Feiertage“, Neujahr – tritt hinter beide zurück. Ist nur Weihnachten ausgewählt, erscheint es an allen Tagen vom 1. Advent bis zum 6. Januar.
-
-Beispiele, wenn alle Feste ausgewählt sind:
-
-| Zeitraum | Anzeige |
-| --- | --- |
-| 2027/28 | bis 23. Dezember Advent, 24.–26. Dezember Weihnachten, 27. Dezember bis 1. Januar Chanukka (3. bis 8. Licht), ab 2. Januar „Frohes neues Jahr!“ |
-| 2030/31 | bis 20. Dezember Advent, ab 20. Dezember (16 Uhr) Chanukka, also auch am 4. Advent, 24.–26. Dezember Weihnachten, 27.–28. Dezember Chanukka, ab 29. Dezember Ramadan – kein Neujahrsgruß |
-| 2031/32 | bis 9. Dezember Advent, 10.–17. Dezember Chanukka, ab 18. Dezember Ramadan, 24.–26. Dezember Weihnachten, ab 27. Dezember wieder Ramadan – kein Neujahrsgruß |
+Nur ein Geburtstag geht vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt das Widget an diesem Tag den Glückwunsch.
 
 ## Entscheidungen und Vereinfachungen
 
-- **Ein Schalter für die ganze Zeit.** Adventszeit, Weihnachtstage und Jahreswechsel lassen sich nicht einzeln wählen.
-- **Neujahr hängt an Weihnachten.** „Frohes neues Jahr!“ erscheint nur, wenn Weihnachten ausgewählt ist und an diesem Tag kein anderes Fest vorgeht.
+- **Eine Wahl für die ganze Zeit.** Adventszeit, Weihnachtstage und Jahreswechsel lassen sich nicht einzeln wählen.
+- **Neujahr hängt an Weihnachten.** „Frohes neues Jahr!“ erscheint nur, wenn Weihnachten ausgewählt ist.
 - **Ein Bild für alles.** Der Tannenbaum steht schon ab dem 1. Advent; die Adventssonntage zählt nur der Gruß, nicht das Bild.
 - **Weltliches Bild.** Tannenbaum mit Stern – keine Krippe, kein Kreuz, keine Engel, keine Bibelverse.
 - **Tageswechsel um Mitternacht.** Heiligabend gilt ab 0 Uhr als Weihnachtstag, obwohl die Bescherung meist am Abend ist.
@@ -90,24 +74,22 @@ Beispiele, wenn alle Feste ausgewählt sind:
 
 | | Weihnachten | Chanukka | Ramadan und Zuckerfest |
 | --- | --- | --- | --- |
-| Schalter | einer für Advent bis 6. Januar | einer | zwei getrennte |
+| Auswahl | eine Wahl für Advent bis 6. Januar | eine Wahl | eine gemeinsame Wahl für beide |
 | Dauer | 35 bis 40 Tage | 8 Tage | 29 oder 30 Tage, Zuckerfest 3 Tage |
 | Kalender | feste Termine, Advent nach Regel | jüdischer Kalender, exakt berechnet | arithmetischer islamischer Kalender |
 | Unterschiede zwischen Gemeinden | orthodoxes Weihnachten nicht abgebildet | keine | Verschiebung um −2 bis +2 Tage einstellbar |
 | Beginn des Tages | 0 Uhr, auch Heiligabend | 16 Uhr am Vorabend | 0 Uhr (eigentlich Sonnenuntergang) |
-| Was sich ändert | Gruß je Abschnitt: Advent, Weihnachten, Feiertage, Neujahr | Zahl der Lichter in Bild und Gruß | nichts, Gruß und Bild bleiben gleich |
+| Was sich ändert | Gruß je Abschnitt: Advent, Weihnachten, Feiertage, Neujahr | Zahl der Lichter in Bild und Gruß | einmal: vom Ramadan zum Zuckerfest (Gruß, Bild, Farben) |
 | Bilder | eines für alle Abschnitte | acht, eines je Abend | je eines |
-| Rang | zweimal: Weihnachtstage 3, übrige Zeit 6 | 4 | Zuckerfest 2, Ramadan 5 |
 | Sprache des Grußes | Deutsch | hebräische Wendung in deutscher Umschrift | arabische Wendung, beim Zuckerfest mit deutschem Zusatz |
 
 Was daraus folgt:
 
 - **Bild:** Chanukka bildet den Ablauf im Bild ab (Leuchter mit der Zahl der Lichter). Bei Weihnachten fehlt das Gegenstück, etwa ein Adventskranz mit ein bis vier brennenden Kerzen; der Advent ist nur im Text zu sehen.
-- **Gruß:** Weihnachten hat die meisten Abschnitte, Ramadan und Zuckerfest keinen Wechsel.
+- **Gruß:** Weihnachten hat die meisten Abschnitte, Ramadan und Zuckerfest wechseln nur einmal.
 - **Tagesbeginn:** Nur Chanukka beginnt am Vorabend. Heiligabend und die islamischen Tage beginnen um Mitternacht.
 - **Gemeinden:** Für Ramadan und Zuckerfest gibt es eine Einstellung für abweichende Termine, für orthodoxes Weihnachten nicht.
-- **Rangfolge:** Weihnachten ist das einzige Fest mit zwei Rängen. Dadurch verdrängen die Weihnachtstage Chanukka, Chanukka aber den Advent.
-- **Jahreswechsel:** Der Neujahrsgruß ist an Weihnachten gekoppelt. Familien, die nur Chanukka, Ramadan oder Zuckerfest wählen, bekommen keinen.
+- **Jahreswechsel:** Der Neujahrsgruß ist an Weihnachten gekoppelt. Familien, die Chanukka oder Ramadan und Zuckerfest wählen, bekommen keinen.
 - **Durchsicht:** Für Chanukka, Ramadan und Zuckerfest ist eine fachkundige Durchsicht vorgesehen; Weihnachten wurde ohne eine solche umgesetzt.
 
 ## Fragen an die Prüferinnen und Prüfer
@@ -120,10 +102,9 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 4. **Zwischen den Jahren:** Passt „Schöne Feiertage“ für den 27. bis 31. Dezember? Braucht Silvester einen eigenen Gruß?
 5. **Neujahr:** Soll „Frohes neues Jahr!“ unabhängig von Weihnachten erscheinen, etwa für alle, die „Jahreszeiten & Feste“ gewählt haben?
 6. **6. Januar:** Soll Heilige Drei Könige (Feiertag in Österreich und Teilen Deutschlands) einen Gruß bekommen?
-7. **Orthodoxes Weihnachten:** Als eigenes Fest oder als Einstellung beim Weihnachts-Schalter aufnehmen?
+7. **Orthodoxes Weihnachten:** Als eigenes Fest oder als Einstellung bei Weihnachten aufnehmen?
 8. **Farben:** Passen dunkles Weinrot mit Gold und Cremeweiß mit Rot?
-9. **Rangfolge:** Weihnachtstage vor Chanukka, aber Chanukka und Ramadan vor Advent und Jahreswechsel – in Ordnung?
-10. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
+9. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
 
 ## Abbildungen
 

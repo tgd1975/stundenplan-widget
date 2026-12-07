@@ -119,9 +119,8 @@ namespace StundenplanWidget
         ListBox lAccounts, lKids;
         Button bAdd, bEdit, bRemove, bKid, bOk, bCancel;
         NumericUpDown nRefresh, nWidth, nOpacity, nOffset;
-        ComboBox cTheme, cDesign;
+        ComboBox cTheme, cDesign, cFest;
         CheckBox cShort, cTeacher, cAutostart;
-        readonly List<CheckBox> cFest = new List<CheckBox>();
         Label lStatus;
 
         class AccountEntry
@@ -173,15 +172,13 @@ namespace StundenplanWidget
             cDesign.SelectedIndex = work.Design == "saisonal" ? 1 : 0;
             cDesign.Width = 200;
             AddRow("Design", cDesign, null);
-            Hint("Farben und Schmuck wechseln mit der Jahreszeit, an Geburtstagen und an den ausgewählten Festen.");
-            var festPanel = new FlowLayoutPanel(); festPanel.FlowDirection = FlowDirection.TopDown; festPanel.WrapContents = false; festPanel.AutoSize = true; festPanel.Margin = new Padding(0);
-            foreach (string f in Feste.Festivals)
-            {
-                var cb = Chk(Feste.FestivalName(f), work.Festivals.Contains(f));
-                cb.Tag = f; cb.Margin = new Padding(3, 1, 3, 1);
-                cFest.Add(cb); festPanel.Controls.Add(cb);
-            }
-            AddRow("Feste", festPanel, null);
+            Hint("Farben und Schmuck wechseln mit der Jahreszeit, an Geburtstagen und am ausgewählten Fest.");
+            cFest = new ComboBox(); cFest.DropDownStyle = ComboBoxStyle.DropDownList;
+            cFest.Items.Add("keines");
+            foreach (string f in Feste.Festivals) cFest.Items.Add(Feste.FestivalName(f));
+            cFest.SelectedIndex = Array.IndexOf(Feste.Festivals, work.Festival) + 1;
+            cFest.Width = 280;
+            AddRow("Fest", cFest, null);
             nOffset = Num(-2, 2, work.IslamicOffset); nOffset.Width = 60;
             AddRow("Ramadan/Zuckerfest", Pair(nOffset, "Tage verschieben"), null);
             Hint("Der Beginn richtet sich nach der Mondsichtung und kann je nach Land/Gemeinde um einen Tag abweichen.");
@@ -205,6 +202,7 @@ namespace StundenplanWidget
             lKids.DoubleClick += delegate { EditKid(); };
             lKids.SelectedIndexChanged += delegate { UpdateButtons(); };
             cDesign.SelectedIndexChanged += delegate { UpdateButtons(); };
+            cFest.SelectedIndexChanged += delegate { UpdateButtons(); };
             FillLists();
         }
 
@@ -260,8 +258,8 @@ namespace StundenplanWidget
             bEdit.Enabled = bRemove.Enabled = lAccounts.SelectedItem != null;
             bKid.Enabled = lKids.SelectedItem != null;
             bool seasonal = cDesign.SelectedIndex == 1;
-            foreach (var cb in cFest) cb.Enabled = seasonal;
-            nOffset.Enabled = seasonal;
+            cFest.Enabled = seasonal;
+            nOffset.Enabled = seasonal && cFest.SelectedIndex > 0 && Feste.Festivals[cFest.SelectedIndex - 1] == "ramadan";
         }
 
         void EditAccount(Account a)
@@ -323,8 +321,7 @@ namespace StundenplanWidget
             work.OpacityPercent = (int)nOpacity.Value;
             work.ShortNames = cShort.Checked; work.ShowTeacher = cTeacher.Checked;
             work.Design = cDesign.SelectedIndex == 1 ? "saisonal" : "standard";
-            work.Festivals = new List<string>();
-            foreach (var cb in cFest) if (cb.Checked) work.Festivals.Add((string)cb.Tag);
+            work.Festival = cFest.SelectedIndex > 0 ? Feste.Festivals[cFest.SelectedIndex - 1] : "";
             work.IslamicOffset = (int)nOffset.Value;
             Result = work;
             DialogResult = DialogResult.OK;

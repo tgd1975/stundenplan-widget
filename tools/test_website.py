@@ -1,0 +1,155 @@
+"""Die Website hält die Vorgaben von docs/entwicklung/website.md und die Farben von docs/gestaltung/.
+
+Start: python3 -m unittest -v tools/test_website.py   (braucht PyYAML – kommt mit docs/requirements.txt)
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+import unittest
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parent.parent
+DOCS = ROOT / "docs"
+GESTALTUNG = DOCS / "gestaltung"
+CSS = GESTALTUNG / "stundenplan.css"
+ISSUES = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
+VERBOTEN = ("einfach", "kinderleicht", "super", "perfekt", "optimal", "schnell")
+
+
+class _Loader(yaml.SafeLoader):
+    """mkdocs.yml mit !!python/name:…-Tags lesen (der Tag-Name genügt hier)."""
+
+
+_Loader.add_multi_constructor("tag:yaml.org,2002:python/name:", lambda loader, suffix, node: suffix)
+
+
+def config() -> dict:
+    return yaml.load((ROOT / "mkdocs.yml").read_text(encoding="utf-8"), Loader=_Loader)
+
+
+def tokens() -> dict:
+    return json.loads((GESTALTUNG / "tokens.json").read_text(encoding="utf-8"))
+
+
+def farbe(name: str, thema: str) -> str:
+    wert = {t["name"]: t["value"] for t in tokens()["color"]["tokens"]}[name]
+    return (wert[thema] if isinstance(wert, dict) else wert).lower()
+
+
+def kontrast(a: str, b: str) -> float:
+    def lum(h: str) -> float:
+        c = [int(h.lstrip("#")[i:i + 2], 16) / 255 for i in (0, 2, 4)]
+        c = [x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c]
+        return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]
+    hell, dunkel = sorted((lum(a), lum(b)), reverse=True)
+    return (hell + 0.05) / (dunkel + 0.05)
+
+
+def seiten() -> list[Path]:
+    return [DOCS / "index.md", *sorted((DOCS / "anleitung").glob("*.md"))]
+
+
+class AussehenTest(unittest.TestCase):
+    def test_css_mit_hash(self):
+        h = hashlib.sha256(CSS.read_bytes()).hexdigest()[:8]
+        self.assertEqual(config()["extra_css"], [f"gestaltung/stundenplan.css?v={h}"],
+                         "stundenplan.css geändert: neuen Hash in mkdocs.yml eintragen")
+
+    def test_theme_in_den_farben_der_gestaltung(self):
+        theme = config()["theme"]
+        self.assertTrue((DOCS / theme["logo"]).is_file())
+        self.assertTrue((DOCS / theme["favicon"]).is_file())
+        self.assertEqual(theme["font"]["text"], "Lexend")
+        for p in theme["palette"]:
+            self.assertEqual((p["primary"], p["accent"]), ("custom", "custom"))
+
+    def test_nichts_von_fremden_servern_und_fusszeile(self):
+        cfg = config()
+        plugins = [p if isinstance(p, str) else next(iter(p)) for p in cfg["plugins"]]
+        self.assertIn("privacy", plugins)
+        self.assertIn(ISSUES, cfg["copyright"])
+
+    def test_css_farben_wie_tokens(self):
+        """Jede Farbe mit Token-Kommentar in stundenplan.css hat den Wert aus tokens.json."""
+        geprueft = 0
+        for block, inhalt in re.findall(r"([^{}]+)\{([^}]*)\}", CSS.read_text(encoding="utf-8")):
+            thema = "dark" if "slate" in block else "light"
+            for wert, name, anders in re.findall(
+                    r":\s*(#[0-9a-fA-F]{6})(?:[0-9a-fA-F]{2})?;\s*/\*\s*([a-z-]+)(?::[^*]*)?(?:\s*\((hell|dunkel)\))?",
+                    inhalt):
+                t = {"hell": "light", "dunkel": "dark"}.get(anders, thema)
+                self.assertEqual(wert.lower(), farbe(name, t), f"{name} ({t}) in stundenplan.css")
+                geprueft += 1
+        self.assertGreaterEqual(geprueft, 15)
+
+    def test_logo_nur_in_farben_der_gestaltung(self):
+        erlaubt = {"#ffffff", "#fff", "#000", "#000000"}
+        for t in tokens()["color"]["tokens"]:
+            erlaubt |= set(t["value"].values()) if isinstance(t["value"], dict) else {t["value"]}
+        dateien = sorted(GESTALTUNG.glob("*.svg"))
+        self.assertGreaterEqual(len(dateien), 14)
+        for f in dateien:
+            fremd = set(re.findall(r"#[0-9a-fA-F]{3,6}\b", f.read_text(encoding="utf-8"))) - erlaubt
+            self.assertEqual(fremd, set(), f.name)
+
+
+class KontrastTest(unittest.TestCase):
+    def test_textfarben(self):
+        for thema in ("light", "dark"):
+            for grund in ("bg", "surface", "now"):
+                for text in ("ink", "muted", "accent", "cancel", "change", "exam"):
+                    k = kontrast(farbe(text, thema), farbe(grund, thema))
+                    self.assertGreaterEqual(k, 4.5, f"{text} auf {grund} ({thema}): {k:.2f}")
+            self.assertGreaterEqual(kontrast(farbe("faded", thema), farbe("bg", thema)), 3.0, thema)
+            for status in ("cancel", "change", "exam", "accent"):
+                k = kontrast(farbe("on-status", thema), farbe(status, thema))
+                self.assertGreaterEqual(k, 4.5, f"on-status auf {status} ({thema}): {k:.2f}")
+        self.assertGreaterEqual(kontrast(farbe("on-tinte", "light"), farbe("tinte", "light")), 4.5)
+
+    def test_saisonale_designs(self):
+        for name, themen in tokens()["seasonal"]["palettes"].items():
+            for thema, p in themen.items():
+                k = kontrast(p["accent"], p["bg"])
+                self.assertGreaterEqual(k, 4.5, f"{name} ({thema}): {k:.2f}")
+
+
+class NavigationTest(unittest.TestCase):
+    def eintraege(self) -> list[tuple[str, list[tuple[str, str]]]]:
+        reiter = []
+        for eintrag in config()["nav"]:
+            (titel, ziel), = eintrag.items()
+            unter = [next(iter(e.items())) for e in ziel] if isinstance(ziel, list) else [(titel, ziel)]
+            reiter.append((titel, unter))
+        return reiter
+
+    def test_hoechstens_acht_eintraege_und_fuenf_woerter(self):
+        for titel, unter in self.eintraege():
+            self.assertLessEqual(len(unter), 8, titel)
+            for t, _ in [(titel, None), *unter]:
+                self.assertLessEqual(len(t.split()), 5, t)
+
+    def test_jede_anleitung_in_der_navigation(self):
+        ziele = {z for _, unter in self.eintraege() for _, z in unter}
+        fehlen = [p.relative_to(DOCS).as_posix() for p in seiten() if p.relative_to(DOCS).as_posix() not in ziele]
+        self.assertEqual(fehlen, [])
+
+
+class SeitenTest(unittest.TestCase):
+    def test_keine_inhalte_von_fremden_servern(self):
+        fremd = re.compile(r"!\[[^\]]*\]\(https?://|<(?:img|script|iframe|video|audio)[^>]+src=[\"']?https?://", re.I)
+        for p in seiten():
+            self.assertIsNone(fremd.search(p.read_text(encoding="utf-8")), p.name)
+
+    def test_keine_superlative(self):
+        muster = re.compile(r"\b(" + "|".join(VERBOTEN) + r")\b", re.I)
+        for p in seiten():
+            text = re.sub(r"```.*?```|`[^`]*`", "", p.read_text(encoding="utf-8"), flags=re.S)
+            self.assertEqual(muster.findall(text), [], p.name)
+
+
+if __name__ == "__main__":
+    unittest.main()
