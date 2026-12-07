@@ -82,13 +82,30 @@ class FesteTest {
 
     @Test fun adventAndChristmas() {   // nur Farben und Bild, kein Text
         val x = xmas
-        assertEquals(listOf("advent1", "advent1", "advent2", "advent4", "krippe", "weihnachten", "engel", "weihnachten"),   // Kranz, dann Krippe, Baum, Engel
+        assertEquals(listOf("advent1", "zuckerstange", "advent2", "geschenk", "krippe", "weihnachten", "engel", "weihnachten"),   // Kranz nur am Adventsonntag, sonst Tagesbild, dann Krippe, Baum, Engel
             listOf("11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28").map { at("2026-$it 10:00", x).ornament })
         assertEquals("weihnachten" to "krippe", at("2026-12-06 10:00", x).key to at("2028-12-24 10:00", x).ornament)
         assertEquals(listOf("weihnachten", "weihnachten", "stern"), listOf("2026-12-30", "2027-01-03", "2027-01-06").map { at("$it 10:00", x).ornament })   // dazwischen Silvester und Neujahr
         assertEquals("winter", at("2027-01-07 10:00", x).key)
         assertEquals("herbst", at("2026-11-28 10:00", x).key)
-        assertEquals("advent1", at("2026-11-30 10:00", x).ornament)   // 1. Advent im November
+        assertEquals("schneemann", at("2026-11-30 10:00", x).ornament)   // 1. Advent im November, Tag danach
+    }
+
+    @Test fun adventDailyImages() {
+        val x = xmas
+        assertEquals(listOf("advent1", "schneemann", "advent2", "schlitten", "advent3", "lebkuchen", "advent4", "schneemann", "geschenk"),
+            listOf("2026-11-29", "2026-11-30", "2026-12-06", "2026-12-07", "2026-12-13", "2026-12-15", "2026-12-20", "2026-12-22", "2026-12-23").map { at("$it 10:00", x).ornament })
+        assertEquals("zuckerstange", at("2026-12-05 10:00", x).ornament)
+        assertEquals("stiefel", at("2027-12-06 10:00", x).ornament)   // Nikolaus (Montag), kein Adventsonntag
+        assertEquals("advent2", at("2026-12-06 10:00", x).ornament)   // Nikolaus am Adventsonntag: Kranz
+        assertEquals("krippe" to "stechpalme", at("2028-12-24 10:00", x).ornament to at("2028-12-23 10:00", x).ornament)   // 4. Advent = Heiligabend
+        assertEquals("advent1", at("2028-12-03 10:00", x).ornament)
+        for (y in 2026..2029) {   // jeden Tag ein anderes Bild
+            val first = Feste.adventSunday(y, 1)
+            val names = generateSequence(first) { it.plusDays(1) }.takeWhile { !it.isAfter(LocalDate.of(y, 12, 23)) }
+                .map { at("$it 10:00", x).ornament }.toList()
+            for (i in 1 until names.size) assertTrue("$y $names", names[i] != names[i - 1])
+        }
     }
 
     @Test fun newYearWithoutFestival() {   // Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit

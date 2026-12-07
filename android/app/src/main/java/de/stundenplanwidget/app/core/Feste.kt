@@ -47,9 +47,14 @@ object Feste {
     fun festivalFromList(old: List<String>): String =
         old.map { if (it.trim() == "zuckerfest") "ramadan" else it.trim() }.firstOrNull { it in FESTIVALS }.orEmpty()
 
+    /** Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py). */
+    val ADVENT_MOTIVE = listOf("tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
+        "stechpalme", "faeustlinge")
+
     /** Alle Schmuckbilder (assets/decor/<name>.png bzw. res/drawable-nodpi/<name>.png). */
     val ORNAMENTS = listOf("winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr") +
-        (1..8).map { "chanukka$it" } + (1..4).map { "advent$it" } + listOf("krippe", "engel", "stern")
+        (1..8).map { "chanukka$it" } + (1..4).map { "advent$it" } +
+        listOf("krippe", "engel", "stern", "stiefel") + ADVENT_MOTIVE
 
     /** Farben je Design: (dunkel, hell). */
     val PALETTES: Map<String, Pair<Palette, Palette>> = linkedMapOf(
@@ -186,9 +191,13 @@ object Feste {
             return ThemeState("neujahr", "neujahr")   // Silvester und Neujahr: unabhängig vom Fest
 
         if (fest == "weihnachten") {
-            if (!d.isBefore(adventSunday(d.year, 1)) && d.isBefore(LocalDate.of(d.year, 12, 24))) {   // auch ein 1. Advent im November
-                val n = (1..4).filter { !d.isBefore(adventSunday(d.year, it)) }.max()
-                return ThemeState("weihnachten", "advent$n")   // Adventkranz: eine Kerze je Adventsonntag
+            val ersterAdvent = adventSunday(d.year, 1)
+            if (!d.isBefore(ersterAdvent) && d.isBefore(LocalDate.of(d.year, 12, 24))) {   // auch ein 1. Advent im November
+                val n = (1..4).firstOrNull { d == adventSunday(d.year, it) }
+                if (n != null) return ThemeState("weihnachten", "advent$n")   // Adventkranz nur am Adventsonntag
+                if (d.monthValue == 12 && d.dayOfMonth == 6) return ThemeState("weihnachten", "stiefel")   // Nikolaus
+                val tage = ChronoUnit.DAYS.between(ersterAdvent, d).toInt()
+                return ThemeState("weihnachten", ADVENT_MOTIVE[tage % ADVENT_MOTIVE.size])   // sonst jeden Tag ein anderes Bild
             }
             if ((d.monthValue == 12 && d.dayOfMonth >= 24) || (d.monthValue == 1 && d.dayOfMonth <= 6))
                 return ThemeState("weihnachten", when (d.monthValue to d.dayOfMonth) {   // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum

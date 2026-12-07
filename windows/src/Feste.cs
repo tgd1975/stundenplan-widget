@@ -74,9 +74,16 @@ namespace StundenplanWidget
             return f;
         }
 
+        // Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py).
+        static readonly string[] AdventMotive = {
+            "tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
+            "stechpalme", "faeustlinge" };
+
         public static readonly string[] Ornaments = {
             "winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr",
-            "advent1", "advent2", "advent3", "advent4", "krippe", "engel", "stern",
+            "advent1", "advent2", "advent3", "advent4", "krippe", "engel", "stern", "stiefel",
+            "tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
+            "stechpalme", "faeustlinge",
             "chanukka1", "chanukka2", "chanukka3", "chanukka4", "chanukka5", "chanukka6", "chanukka7", "chanukka8" };
 
         // Farben je Design: Hintergrund und Akzent, dunkel und hell (wie PALETTES in feste.py).
@@ -257,11 +264,14 @@ namespace StundenplanWidget
 
             if (fest == "weihnachten")
             {
-                if (d >= AdventSunday(d.Year, 1) && d < new DateTime(d.Year, 12, 24))   // auch ein 1. Advent im November
+                DateTime ersterAdvent = AdventSunday(d.Year, 1);
+                if (d >= ersterAdvent && d < new DateTime(d.Year, 12, 24))   // auch ein 1. Advent im November
                 {
-                    int n = 1;
-                    for (int i = 1; i <= 4; i++) if (d >= AdventSunday(d.Year, i)) n = i;
-                    return new ThemeState("weihnachten", "advent" + n, 0);   // Adventkranz: eine Kerze je Adventsonntag
+                    for (int i = 1; i <= 4; i++)
+                        if (d == AdventSunday(d.Year, i)) return new ThemeState("weihnachten", "advent" + i, 0);   // Adventkranz nur am Adventsonntag
+                    if (d.Month == 12 && d.Day == 6) return new ThemeState("weihnachten", "stiefel", 0);          // Nikolaus
+                    int tage = (int)(d - ersterAdvent).TotalDays;
+                    return new ThemeState("weihnachten", AdventMotive[tage % AdventMotive.Length], 0);             // sonst jeden Tag ein anderes Bild
                 }
                 if ((d.Month == 12 && d.Day >= 24) || (d.Month == 1 && d.Day <= 6))
                 {

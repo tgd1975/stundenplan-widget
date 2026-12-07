@@ -58,7 +58,7 @@ Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen 
 
 | Fest | Bilder heute | Möglich, noch nicht gezeichnet | Bleibt draußen |
 | --- | --- | --- | --- |
-| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen, Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
+| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen am Adventsonntag, Nikolausstiefel, im Advent täglich wechselnd Tanne, Schneemann, Geschenk, Glocke, Kerze, Lebkuchenmann, Zuckerstange, Christbaumkugel, Schlitten, Stechpalme, Fäustlinge; Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
 | Chanukka | Chanukkia mit ein bis acht Lichtern | – | Davidstern, Segenssprüche; Dreidel und Speisen bewusst nicht, damit der Leuchter zählt |
 | Ramadan und Zuckerfest | Mondsichel mit Stern und Laterne; festliche Mondsichel | – | Moschee, Kaaba, arabische Schrift, Koranverse |
 

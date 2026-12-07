@@ -87,9 +87,14 @@ enum Feste {
         return ""
     }
 
+    /** Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py). */
+    static let adventMotive = ["tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
+        "stechpalme", "faeustlinge"]
+
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
     static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] +
-        (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" } + ["krippe", "engel", "stern"]
+        (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" } +
+        ["krippe", "engel", "stern", "stiefel"] + adventMotive
 
     /** Farben je Design: (dunkel, hell). */
     static let palettes: [String: (dark: Palette, light: Palette)] = [
@@ -230,9 +235,14 @@ enum Feste {
         }
 
         if fest == "weihnachten" {
-            if d >= adventSunday(d.year, 1) && d < Day(d.year, 12, 24) {   // auch ein 1. Advent im November
-                let n = (1...4).filter { d >= adventSunday(d.year, $0) }.max() ?? 1
-                return ThemeState(key: "weihnachten", ornament: "advent\(n)")   // Adventkranz: eine Kerze je Adventsonntag
+            let ersterAdvent = adventSunday(d.year, 1)
+            if d >= ersterAdvent && d < Day(d.year, 12, 24) {   // auch ein 1. Advent im November
+                if let n = (1...4).first(where: { d == adventSunday(d.year, $0) }) {
+                    return ThemeState(key: "weihnachten", ornament: "advent\(n)")   // Adventkranz nur am Adventsonntag
+                }
+                if d.month == 12 && d.day == 6 { return ThemeState(key: "weihnachten", ornament: "stiefel") }   // Nikolaus
+                let tage = d.epochDay - ersterAdvent.epochDay
+                return ThemeState(key: "weihnachten", ornament: adventMotive[tage % adventMotive.count])   // sonst jeden Tag ein anderes Bild
             }
             if (d.month == 12 && d.day >= 24) || (d.month == 1 && d.day <= 6) {
                 // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum

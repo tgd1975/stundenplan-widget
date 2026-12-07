@@ -3,8 +3,9 @@
 Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewählte Fest oder die
 Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember bis 2. Januar) gelten immer,
 unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text
-(Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar; im Advent ein
-Adventkranz mit ein bis vier brennenden Kerzen, danach Krippe, Tannenbaum, Engel und Stern),
+(Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar; im Advent am
+Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Tannenbaum,
+Engel und Stern),
 Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
 
 Kalender:
@@ -110,6 +111,11 @@ def advent_sunday(year: int, n: int) -> dt.date:
     return fourth - dt.timedelta(weeks=4 - n)
 
 
+# Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent.
+ADVENT_MOTIVE = ("tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel",
+                 "schlitten", "stechpalme", "faeustlinge")
+
+
 def season(d: dt.date) -> str:
     """Meteorologische Jahreszeit (Nordhalbkugel)."""
     return {12: "winter", 1: "winter", 2: "winter", 3: "fruehling", 4: "fruehling", 5: "fruehling",
@@ -203,9 +209,14 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
         return ThemeState("neujahr", "neujahr")
 
     if fest == "weihnachten":
-        if advent_sunday(d.year, 1) <= d < dt.date(d.year, 12, 24):   # auch ein 1. Advent im November
-            n = max(i for i in range(1, 5) if d >= advent_sunday(d.year, i))
-            return ThemeState("weihnachten", f"advent{n}")   # Adventkranz: eine Kerze je Adventsonntag
+        first = advent_sunday(d.year, 1)
+        if first <= d < dt.date(d.year, 12, 24):   # auch ein 1. Advent im November
+            for n in range(1, 5):
+                if d == advent_sunday(d.year, n):
+                    return ThemeState("weihnachten", f"advent{n}")   # Adventkranz nur am Adventsonntag
+            if (d.month, d.day) == (12, 6):
+                return ThemeState("weihnachten", "stiefel")          # Nikolaus
+            return ThemeState("weihnachten", ADVENT_MOTIVE[(d - first).days % len(ADVENT_MOTIVE)])   # sonst jeden Tag ein anderes Bild
         if (d.month == 12 and d.day >= 24) or (d.month == 1 and d.day <= 6):
             bild = {(12, 24): "krippe", (12, 26): "engel", (1, 6): "stern"}.get((d.month, d.day), "weihnachten")
             return ThemeState("weihnachten", bild)   # Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum

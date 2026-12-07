@@ -318,6 +318,18 @@ object Themes {
         "krippe" -> R.drawable.krippe
         "engel" -> R.drawable.engel
         "stern" -> R.drawable.stern
+        "stiefel" -> R.drawable.stiefel
+        "tanne" -> R.drawable.tanne
+        "schneemann" -> R.drawable.schneemann
+        "geschenk" -> R.drawable.geschenk
+        "glocke" -> R.drawable.glocke
+        "kerze" -> R.drawable.kerze
+        "lebkuchen" -> R.drawable.lebkuchen
+        "zuckerstange" -> R.drawable.zuckerstange
+        "kugel" -> R.drawable.kugel
+        "schlitten" -> R.drawable.schlitten
+        "stechpalme" -> R.drawable.stechpalme
+        "faeustlinge" -> R.drawable.faeustlinge
         "chanukka1" -> R.drawable.chanukka1
         "chanukka2" -> R.drawable.chanukka2
         "chanukka3" -> R.drawable.chanukka3

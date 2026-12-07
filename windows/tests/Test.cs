@@ -450,11 +450,16 @@ class T
         Check("ohne Ramadan: Winter", At("2027-02-20 10:00", xmas, null).Key == "winter", "");
         Check("Herbst und Sommer", At("2027-10-01 10:00", xmas, null).Key == "herbst" && At("2027-07-01 10:00", xmas, null).Key == "sommer", "");
         Check("Frühling", At("2027-04-15 10:00", xmas, null).Key == "fruehling" && At("2027-04-15 10:00", xmas, null).Ornament == "fruehling", "");
-        Check("2. Advent", At("2026-12-08 10:00", xmas, null).Ornament == "advent2", At("2026-12-08 10:00", xmas, null).Ornament);
-        Check("1. Advent im November", At("2026-11-29 10:00", xmas, null).Ornament == "advent1" && At("2026-11-30 10:00", xmas, null).Ornament == "advent1"
+        Check("Adventsonntage: Kranz, dazwischen Tagesbild", At("2026-12-06 10:00", xmas, null).Ornament == "advent2" && At("2026-12-13 10:00", xmas, null).Ornament == "advent3"
+              && At("2026-12-20 10:00", xmas, null).Ornament == "advent4" && At("2026-12-08 10:00", xmas, null).Ornament == "stechpalme"
+              && At("2026-12-05 10:00", xmas, null).Ornament == "zuckerstange" && At("2026-12-07 10:00", xmas, null).Ornament == "schlitten"
+              && At("2026-12-15 10:00", xmas, null).Ornament == "lebkuchen" && At("2026-12-22 10:00", xmas, null).Ornament == "schneemann", At("2026-12-08 10:00", xmas, null).Ornament);
+        Check("Nikolaus: Stiefel, am Adventsonntag Kranz", At("2027-12-06 10:00", xmas, null).Ornament == "stiefel" && At("2026-12-06 10:00", xmas, null).Ornament == "advent2"
+              && At("2028-12-23 10:00", xmas, null).Ornament == "stechpalme" && At("2028-12-24 10:00", xmas, null).Ornament == "krippe", At("2027-12-06 10:00", xmas, null).Ornament);
+        Check("1. Advent im November", At("2026-11-29 10:00", xmas, null).Ornament == "advent1" && At("2026-11-30 10:00", xmas, null).Ornament == "schneemann"
               && At("2026-11-28 10:00", xmas, null).Key == "herbst", At("2026-11-29 10:00", xmas, null).Ornament);
         Check("Adventkranz, dann Krippe, Baum, Engel", At("2026-11-29 10:00", xmas, null).Ornament == "advent1" && At("2026-12-06 10:00", xmas, null).Ornament == "advent2"
-              && At("2026-12-23 10:00", xmas, null).Ornament == "advent4" && At("2026-12-06 10:00", xmas, null).Key == "weihnachten"
+              && At("2026-12-23 10:00", xmas, null).Ornament == "geschenk" && At("2026-12-06 10:00", xmas, null).Key == "weihnachten"
               && At("2026-12-24 10:00", xmas, null).Ornament == "krippe" && At("2026-12-25 10:00", xmas, null).Ornament == "weihnachten"
               && At("2026-12-26 10:00", xmas, null).Ornament == "engel" && At("2026-12-28 10:00", xmas, null).Ornament == "weihnachten"
               && At("2028-12-24 10:00", xmas, null).Ornament == "krippe", At("2026-12-06 10:00", xmas, null).Ornament);

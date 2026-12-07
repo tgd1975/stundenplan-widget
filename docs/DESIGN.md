@@ -105,7 +105,7 @@ stehen in [`konzepte/feste.md`](../konzepte/feste.md).
 |---|---|---|---|
 | – | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | `geburtstag` (Ballons) |
 | – | neujahr | 31.12.–2.1. (Silvester und Neujahr) | `neujahr` (Feuerwerk) |
-| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie Adventsonntage vorbei sind) |
+| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | Adventsonntag: `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie der Wievielte Advent ist); 6.12. kein Sonntag: `stiefel`; sonst ein Tagesbild aus `tanne`, `schneemann`, `geschenk`, `glocke`, `kerze`, `lebkuchen`, `zuckerstange`, `kugel`, `schlitten`, `stechpalme`, `faeustlinge` mit Index (Tage seit dem 1. Advent) mod 11 |
 | | weihnachten | 24.12. | `krippe` |
 | | weihnachten | 26.12. | `engel` |
 | | weihnachten | 6.1. (Dreikönig) | `stern` |
@@ -119,7 +119,7 @@ stehen in [`konzepte/feste.md`](../konzepte/feste.md).
   gezeigte; Übersicht → alle ausgewählten Kinder.
 - Kalender: Chanukka exakt (jüdischer Kalender nach Dershowitz/Reingold); Ramadan/Zuckerfest nach
   dem arithmetischen islamischen Kalender (±1 Tag zur Mondsichtung, daher `islamicOffset`).
-- Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`, Advent: `advent1` … `advent4`),
+- Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`, Advent: `advent1` … `advent4` und die Tagesbilder),
   Akzentfarbe für Überschriften und Trennlinie, Hintergrund
   getönt (Farben je Design in `PALETTES`, dunkel/hell). Textfarben bleiben die des Grunddesigns.
   Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent und Schmuck.

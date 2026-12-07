@@ -79,13 +79,31 @@ final class FesteTests: XCTestCase {
 
     func testAdventAndChristmas() {   // nur Farben und Bild, kein Text
         let x = xmas
-        XCTAssertEqual(["11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28"].map { at("2026-\($0) 10:00", x).ornament },   // Kranz, dann Krippe, Baum, Engel
-                       ["advent1", "advent1", "advent2", "advent4", "krippe", "weihnachten", "engel", "weihnachten"])
+        XCTAssertEqual(["11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28"].map { at("2026-\($0) 10:00", x).ornament },   // Kranz nur am Adventsonntag, sonst Tagesbild, dann Krippe, Baum, Engel
+                       ["advent1", "zuckerstange", "advent2", "geschenk", "krippe", "weihnachten", "engel", "weihnachten"])
         XCTAssertEqual(at("2026-12-06 10:00", x).key, "weihnachten"); XCTAssertEqual(at("2028-12-24 10:00", x).ornament, "krippe")
         XCTAssertEqual(["2026-12-30", "2027-01-03", "2027-01-06"].map { at("\($0) 10:00", x).ornament }, ["weihnachten", "weihnachten", "stern"])   // dazwischen Silvester und Neujahr
         XCTAssertEqual(at("2027-01-07 10:00", x).key, "winter")
         XCTAssertEqual(at("2026-11-28 10:00", x).key, "herbst")
-        XCTAssertEqual(at("2026-11-30 10:00", x).ornament, "advent1")   // 1. Advent im November
+        XCTAssertEqual(at("2026-11-30 10:00", x).ornament, "schneemann")   // 1. Advent im November, Tag danach
+    }
+
+    func testAdventDailyImages() {
+        let x = xmas
+        XCTAssertEqual(["2026-11-29", "2026-11-30", "2026-12-06", "2026-12-07", "2026-12-13", "2026-12-15", "2026-12-20", "2026-12-22", "2026-12-23"].map { at("\($0) 10:00", x).ornament },
+                       ["advent1", "schneemann", "advent2", "schlitten", "advent3", "lebkuchen", "advent4", "schneemann", "geschenk"])
+        XCTAssertEqual(at("2026-12-05 10:00", x).ornament, "zuckerstange")
+        XCTAssertEqual(at("2027-12-06 10:00", x).ornament, "stiefel")   // Nikolaus (Montag), kein Adventsonntag
+        XCTAssertEqual(at("2026-12-06 10:00", x).ornament, "advent2")   // Nikolaus am Adventsonntag: Kranz
+        XCTAssertEqual(at("2028-12-24 10:00", x).ornament, "krippe")    // 4. Advent = Heiligabend
+        XCTAssertEqual(at("2028-12-23 10:00", x).ornament, "stechpalme")
+        XCTAssertEqual(at("2028-12-03 10:00", x).ornament, "advent1")
+        for y in 2026...2029 {   // jeden Tag ein anderes Bild
+            let first = Feste.adventSunday(y, 1)
+            let n = Day(y, 12, 23).epochDay - first.epochDay
+            let names = (0...n).map { at("\(first.plus($0)) 10:00", x).ornament }
+            for i in 1..<names.count { XCTAssertNotEqual(names[i], names[i - 1], "\(y) \(names)") }
+        }
     }
 
     func testNewYearWithoutFestival() {   // Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit

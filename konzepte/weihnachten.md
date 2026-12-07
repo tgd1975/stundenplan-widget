@@ -22,7 +22,9 @@ Das Widget zeigt oben rechts ein Bild, das sich mit der Zeit ändert. Text gibt 
 
 | Zeitraum | Bild |
 | --- | --- |
-| 1. Advent bis 23. Dezember | Adventkranz; es brennen so viele Kerzen, wie Adventsonntage vorbei sind – jeweils ab dem Sonntag die ganze Woche |
+| Adventsonntage (1. Advent bis 4. Advent) | Adventkranz; es brennen so viele Kerzen wie der Wievielte Advent ist |
+| 6. Dezember (Nikolaus), wenn kein Adventsonntag | Nikolausstiefel |
+| übrige Tage vom 1. Advent bis 23. Dezember | jeden Tag ein anderes Bild, der Reihe nach: Tanne mit Schnee, Schneemann, Geschenk, Glocke, Kerze, Lebkuchenmann, Zuckerstange, Christbaumkugel, Schlitten, Stechpalme, Fäustlinge – danach wieder von vorn |
 | 24. Dezember | Krippe |
 | 25. Dezember | Tannenbaum |
 | 26. Dezember | Engel |
@@ -34,10 +36,10 @@ Das Widget zeigt oben rechts ein Bild, das sich mit der Zeit ändert. Text gibt 
 | Element | Umsetzung |
 | --- | --- |
 | Tagesgrenze | jeweils ganztägig ab 0 Uhr, auch Heiligabend |
-| Bilder | Adventkranz aus grünen Zweigen mit roten Beeren und vier roten Kerzen, von denen eine bis vier brennen (vier Bilder). Krippe: Stall mit Futterkrippe, Kind im Stroh und Stern über dem Dach. Tannenbaum in drei Stufen mit braunem Stamm, roten, goldenen und blauen Kugeln und goldenem Stern an der Spitze. Engel mit goldenen Flügeln, hellblauem Kleid und goldenem Reif. Stern mit Schweif, wie ihn die Sternsinger tragen. |
+| Bilder | Adventkranz aus grünen Zweigen mit roten Beeren und vier roten Kerzen, von denen eine bis vier brennen (vier Bilder, nur am Adventsonntag). An den Tagen dazwischen wechseln elf Motive: Tanne mit Schnee auf den Zweigen, Schneemann mit Hut und Schal, Geschenk mit Schleife, goldene Glocke, rote Kerze mit Tannenzweig, Lebkuchenmann, Zuckerstange, Christbaumkugel, Schlitten, Stechpalme mit roten Beeren, Fäustlinge an einer Schnur. Am 6. Dezember ein roter Nikolausstiefel. Krippe: Stall mit Futterkrippe, Kind im Stroh und Stern über dem Dach. Tannenbaum in drei Stufen mit braunem Stamm, roten, goldenen und blauen Kugeln und goldenem Stern an der Spitze. Engel mit goldenen Flügeln, hellblauem Kleid und goldenem Reif. Stern mit Schweif, wie ihn die Sternsinger tragen. |
 | Farben | dunkles Design: Hintergrund dunkles Weinrot, Akzent Gold; helles Design: Hintergrund warmes Cremeweiß, Akzent Rot. Die Schriftfarben bleiben unverändert, damit alles lesbar bleibt. |
 
-Die Abbildungen am Ende dieses Dokuments zeigen die Bilder und Widgets, wie sie in der Adventszeit und an Neujahr aussehen (mit erfundenen Testdaten).
+Die Abbildungen am Ende dieses Dokuments zeigen alle Bilder und das Widget an Neujahr (mit erfundenen Testdaten).
 
 Fällt der 1. Advent in den November (2026: 29. November, 2027: 28. November, 2031: 30. November), beginnt die Anzeige schon dann.
 
@@ -67,12 +69,12 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt d
 
 - **Eine Wahl für die ganze Zeit.** Adventszeit, Weihnachtstage und die Tage bis zum 6. Januar lassen sich nicht einzeln wählen.
 - **Neujahr ist Neujahr.** Silvester und Neujahr (31. Dezember bis 2. Januar) gelten für alle, die „Jahreszeiten & Feste“ eingeschaltet haben – mit eigenem Bild und eigenen Farben, unabhängig vom gewählten Fest. Nur ein Geburtstag geht vor.
-- **Kein Text.** Kein „Frohe Weihnachten!“, kein „2. Advent“ – die Woche im Advent zeigt der Kranz.
-- **Der Kranz zählt mit.** Im Advent brennt am Adventkranz jede Woche eine Kerze mehr; Krippe und Tannenbaum kommen erst ab dem 24. Dezember.
+- **Kein Text.** Kein „Frohe Weihnachten!“, kein „2. Advent“ – den Adventsonntag zeigt der Kranz.
+- **Der Kranz nur am Adventsonntag.** Am 1. bis 4. Advent zeigt das Widget den Adventkranz mit der passenden Zahl brennender Kerzen. An allen Tagen dazwischen wechselt das Bild jeden Tag; Krippe und Tannenbaum kommen erst ab dem 24. Dezember.
 - **Brauchtum ja, Glaubenszeichen nein.** Kein Kreuz, keine Bibelverse. Krippe, Engel und der Stern der Sternsinger gehören als Brauchtum dazu.
 - **Tageswechsel um Mitternacht.** Heiligabend gilt ab 0 Uhr als Weihnachtstag, obwohl die Bescherung meist am Abend ist.
 - **Westlicher Termin.** Orthodoxes Weihnachten am 7. Januar ist nicht vorgesehen.
-- **Keine weiteren Tage.** Nikolaus (6. Dezember) hat kein eigenes Bild, damit der Kranz weiterzählt.
+- **Nikolaus hat ein Bild.** Am 6. Dezember steht der Nikolausstiefel – außer an einem Adventsonntag, dann geht der Kranz vor.
 
 ## Vergleich mit Chanukka, Ramadan und Zuckerfest
 
@@ -83,12 +85,12 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt d
 | Kalender | feste Termine, Advent nach Regel | jüdischer Kalender, exakt berechnet | arithmetischer islamischer Kalender |
 | Unterschiede zwischen Gemeinden | orthodoxes Weihnachten nicht abgebildet | keine | Verschiebung um −2 bis +2 Tage einstellbar |
 | Beginn des Tages | 0 Uhr, auch Heiligabend | 16 Uhr am Vorabend | 0 Uhr (eigentlich Sonnenuntergang) |
-| Was sich ändert | Zahl der Kerzen am Adventkranz, dann Krippe, Tannenbaum, Engel, Stern | Zahl der Lichter am Leuchter | einmal: vom Ramadan zum Zuckerfest (Bild, Farben) |
-| Bilder | acht: Adventkranz mit ein bis vier brennenden Kerzen, Krippe, Tannenbaum, Engel, Stern | acht, eines je Abend | je eines |
+| Was sich ändert | im Advent täglich das Bild, am Adventsonntag der Kranz mit mehr Kerzen, dann Krippe, Tannenbaum, Engel, Stern | Zahl der Lichter am Leuchter | einmal: vom Ramadan zum Zuckerfest (Bild, Farben) |
+| Bilder | zwanzig: Adventkranz mit ein bis vier brennenden Kerzen, elf Tagesmotive, Nikolausstiefel, Krippe, Tannenbaum, Engel, Stern | acht, eines je Abend | je eines |
 
 Was daraus folgt:
 
-- **Bild:** Chanukka und der Advent bilden den Ablauf im Bild ab (Leuchter mit der Zahl der Lichter, Adventkranz mit der Zahl der Kerzen). Bei Ramadan und Zuckerfest bleibt das Bild je Abschnitt gleich.
+- **Bild:** Chanukka und der Advent bilden den Ablauf im Bild ab (Leuchter mit der Zahl der Lichter, Adventkranz mit der Zahl der Kerzen am Adventsonntag, dazwischen ein täglich wechselndes Bild). Bei Ramadan und Zuckerfest bleibt das Bild je Abschnitt gleich.
 - **Symbole:** Überall dieselbe Linie – Brauchtum ja, Glaubenszeichen und heilige Texte nein: kein Kreuz und keine Bibelverse, kein Davidstern, keine Moschee, Kaaba oder Koranverse.
 - **Tagesbeginn:** Nur Chanukka beginnt am Vorabend. Heiligabend und die islamischen Tage beginnen um Mitternacht.
 - **Gemeinden:** Für Ramadan und Zuckerfest gibt es eine Einstellung für abweichende Termine, für orthodoxes Weihnachten nicht.
@@ -99,8 +101,8 @@ Was daraus folgt:
 
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
-1. **Advent:** Passt es, dass der Kranz ab dem Adventsonntag die ganze Woche gleich viele Kerzen zeigt?
-2. **Bild im Advent:** Passt der Adventkranz mit vier roten Kerzen, von denen jede Woche eine mehr brennt – oder sollten es drei violette und eine rosa Kerze sein? Krippe und Tannenbaum erst ab dem 24. Dezember?
+1. **Advent:** Passt es, dass der Kranz nur an den vier Adventsonntagen erscheint und dazwischen jeden Tag ein anderes Bild?
+2. **Bild im Advent:** Passen der Adventkranz mit vier roten Kerzen und die elf Tagesmotive – oder sollten es drei violette und eine rosa Kerze sein? Krippe und Tannenbaum erst ab dem 24. Dezember?
 3. **Heiligabend:** Ist die Krippe ab 0 Uhr am 24. Dezember in Ordnung?
 4. **Zwischen den Jahren:** entfällt – es gibt keinen Gruß mehr; Silvester gehört zum Feuerwerk.
 5. **Neujahr:** entschieden – das Feuerwerk steht vom 31. Dezember bis 2. Januar für alle, unabhängig vom Fest. Passt es als Bild?
@@ -111,13 +113,9 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 
 ## Abbildungen
 
-![Adventkranz mit einer bis vier brennenden Kerzen, Krippe, Tannenbaum, Engel und Stern im dunklen und hellen Design](bilder/weihnachten-bild.png)
+![Alle Weihnachtsbilder: Adventkranz mit einer bis vier brennenden Kerzen, elf Tagesmotive, Nikolausstiefel, Krippe, Tannenbaum, Engel und Stern im dunklen und hellen Design](bilder/weihnachten-bild.png)
 
-Die Bilder für die Weihnachtszeit, oben im dunklen, unten im hellen Design: der Kranz am 1. bis 4. Advent, dann Krippe, Tannenbaum, Engel und Stern.
-
-![Stundenplan-Widget am 15. Dezember 2026 mit drei brennenden Kerzen am Adventkranz](bilder/widget-weihnachten-advent.png)
-
-Stundenplan-Widget (Linux-Fassung) am Dienstag, 15. Dezember 2026, in der Woche nach dem 3. Advent.
+Die Bilder für die Weihnachtszeit, oben im dunklen, unten im hellen Design: der Kranz an den vier Adventsonntagen, die elf Tagesmotive dazwischen, der Nikolausstiefel, dann Krippe, Tannenbaum, Engel und Stern.
 
 ![Stundenplan-Widget am 1. Januar 2027 mit Feuerwerk](bilder/widget-neujahr.png)
 

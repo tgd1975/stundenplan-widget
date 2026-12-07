@@ -27,7 +27,7 @@ Du wählst höchstens ein Fest – voreingestellt ist keines.
 
 | Fest | Zeitraum | Bild |
 |---|---|---|
-| **Weihnachten** | 1. Advent bis 6. Januar | im Advent ein Adventkranz, an dem jede Woche eine Kerze mehr brennt; am 24. Dezember die Krippe, am 26. ein Engel, am 6. Januar der Stern, sonst der Tannenbaum |
+| **Weihnachten** | 1. Advent bis 6. Januar | an den Adventsonntagen ein Adventkranz mit einer bis vier brennenden Kerzen, am 6. Dezember ein Nikolausstiefel, an den übrigen Tagen im Advent jeden Tag ein anderes Bild (Tanne, Schneemann, Geschenk, Glocke, Kerze, Lebkuchenmann, Zuckerstange, Christbaumkugel, Schlitten, Stechpalme, Fäustlinge); am 24. Dezember die Krippe, am 26. ein Engel, am 6. Januar der Stern, sonst der Tannenbaum |
 | **Chanukka** | acht Tage im Dezember (nach dem jüdischen Kalender) | der Leuchter zeigt die Lichter des Abends, ab 16 Uhr kommt das nächste dazu |
 | **Ramadan und Zuckerfest** | der Fastenmonat (nach dem islamischen Kalender) und die drei Tage danach | Mondsichel mit Laterne, zum Zuckerfest eine festliche Mondsichel |
 

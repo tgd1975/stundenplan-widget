@@ -236,11 +236,11 @@ class Festivals(unittest.TestCase):
         self.assertEqual(("chanukka", 2), (self.at("2027-12-26 10:00", self.HANUKKAH).key, self.at("2027-12-26 10:00", self.HANUKKAH).candles))
         self.assertEqual("weihnachten", self.at("2027-12-26 10:00", self.XMAS).key)
         self.assertEqual("advent2", self.at("2026-12-06 10:00", self.XMAS).ornament)   # kein Chanukka bei Weihnachten
-        self.assertEqual(["advent1", "advent1", "advent2", "advent4", "krippe", "weihnachten", "engel", "weihnachten"],   # Kranz im Advent, dann Krippe, Baum, Engel
+        self.assertEqual(["advent1", "zuckerstange", "advent2", "geschenk", "krippe", "weihnachten", "engel", "weihnachten"],   # Kranz nur am Adventsonntag, sonst ein Tagesbild, dann Krippe, Baum, Engel
                          [self.at(f"2026-{t} 10:00", self.XMAS).ornament for t in ("11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28")])
         self.assertEqual(("weihnachten", "krippe"), (self.at("2026-12-06 10:00", self.XMAS).key, self.at("2028-12-24 10:00", self.XMAS).ornament))
         self.assertEqual("weihnachten", self.at("2027-12-30 10:00", self.XMAS).ornament)
-        self.assertEqual("advent1", self.at("2026-11-30 10:00", self.XMAS).ornament)   # 1. Advent im November
+        self.assertEqual("schneemann", self.at("2026-11-30 10:00", self.XMAS).ornament)   # 1. Advent im November, Tag danach
         self.assertFalse(hasattr(self.at("2026-12-24 10:00", self.XMAS), "greeting"))   # kein Text, nur Farben und Bild
         self.assertEqual("herbst", self.at("2026-11-28 10:00", self.XMAS).key)
         for s in (self.XMAS, self.HANUKKAH, self.RAMADAN, feste.ThemeSettings("saisonal")):   # Silvester und Neujahr immer, vor dem Fest
@@ -262,6 +262,21 @@ class Festivals(unittest.TestCase):
         self.assertEqual(("herbst", "sommer"), (self.at("2027-10-01 10:00", self.XMAS).key, self.at("2027-07-01 10:00", self.XMAS).key))
         b = self.at("2026-12-06 10:00", self.HANUKKAH, bdays=[("Mia Muster", "06.12.2015")])
         self.assertEqual(("geburtstag", "geburtstag"), (b.key, b.ornament))
+
+    def test_advent_daily_images(self):
+        ornament = lambda t: self.at(f"{t} 10:00", self.XMAS).ornament
+        self.assertEqual(["advent1", "schneemann", "advent2", "schlitten", "advent3", "lebkuchen", "advent4", "schneemann", "geschenk"],
+                         [ornament(t) for t in ("2026-11-29", "2026-11-30", "2026-12-06", "2026-12-07", "2026-12-13", "2026-12-15", "2026-12-20", "2026-12-22", "2026-12-23")])
+        self.assertEqual("zuckerstange", ornament("2026-12-05"))
+        self.assertEqual("stiefel", ornament("2027-12-06"))                       # Nikolaus (Montag), kein Adventsonntag
+        self.assertEqual("advent2", ornament("2026-12-06"))                       # Nikolaus am Adventsonntag: Kranz
+        self.assertEqual(("krippe", "stechpalme"), (ornament("2028-12-24"), ornament("2028-12-23")))   # 4. Advent = Heiligabend
+        self.assertEqual("advent1", ornament("2028-12-03"))
+        for y in (2026, 2027, 2028, 2029):                                        # jeden Tag ein anderes Bild
+            first = feste.advent_sunday(y, 1)
+            days = [first + dt.timedelta(days=i) for i in range((dt.date(y, 12, 23) - first).days + 1)]
+            names = [self.at(f"{d.isoformat()} 10:00", self.XMAS).ornament for d in days]
+            self.assertTrue(all(a != b for a, b in zip(names, names[1:])), (y, names))
 
     def test_festival_from_old_list(self):
         self.assertEqual("chanukka", feste.festival_from_list(["chanukka", "weihnachten"]))
@@ -285,7 +300,7 @@ class Festivals(unittest.TestCase):
         self.assertEqual([("Leo", 11)], hits)
 
     def test_all_ornaments_exist(self):
-        for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] + [f"chanukka{i}" for i in range(1, 9)] + [f"advent{i}" for i in range(1, 5)] + ["krippe", "engel", "stern"]:
+        for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] + [f"chanukka{i}" for i in range(1, 9)] + [f"advent{i}" for i in range(1, 5)] + ["krippe", "engel", "stern", "stiefel"] + list(feste.ADVENT_MOTIVE):
             self.assertIsNotNone(sp.decor_path(n), n)
 
 
