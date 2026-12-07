@@ -16,6 +16,9 @@
   für inkompatible Änderungen. Der Typ bestimmt die nächste Version; die CI lehnt andere Formate
   ab.
 - Jeder Merge auf `main` erzeugt automatisch ein Release (wenn ein Artefakt geändert ist).
-  Mergen nur nach OK des Besitzers.
+- Jeder Chat mergt seinen eigenen Pull Request selbst (Merge-Commit, Branch löschen), sobald
+  die Pflichtprüfungen grün sind und kein anderer offener Pull Request vor ihm an der Reihe ist
+  – auch wenn das ein Release auslöst. Fremde Pull Requests nicht mergen. Ausnahme: der Schritt
+  zur stabilen Version (`VORAB = None` in `tools/versionen.py`) nur nach OK des Besitzers.
 - Regeln für Versionen und Ablauf: `docs/entwicklung/releases.md`; nachrechnen mit
   `python3 tools/versionen.py plan`.
