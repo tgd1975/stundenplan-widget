@@ -100,10 +100,12 @@ struct ScreenView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             tap(RefreshIntent()) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    // Lange Titel („Klassenbucheinträge“) werden kleiner, statt das Datum abzuschneiden
                     Text(screen.title).font(compact ? .subheadline.weight(.semibold) : .headline).lineLimit(1)
+                        .minimumScaleFactor(0.75)
                         .foregroundStyle(screen.theme.isColorTheme ? accent : Color.primary)
                         .layoutPriority(2)
-                    Text(screen.date).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(screen.date).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                 }
             }
             Spacer(minLength: 4)
