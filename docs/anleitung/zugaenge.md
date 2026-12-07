@@ -34,9 +34,9 @@ Schulname daraus.
 Wähle **Verbindung testen**. Du siehst für jedes Kind, was dein Konto lesen darf:
 
 ```text
-✓ Max Muster (8b): 48 Stunden, 4 Hausübungen, 2 Tests, 3 Klassenbuch-Einträge
-✓ Mia Muster (5a): 40 Stunden, 2 Hausübungen, 1 Tests, 1 Klassenbuch-Einträge
-  nicht verfügbar – Klassenbuch: Keine Berechtigung (von der Schule nicht freigegeben).
+✓ Max Muster (8b): 48 Stunden, 4 Hausübungen, 2 Tests, 2 Klassenbucheinträge, 1 Abwesenheiten
+✓ Mia Muster (5a): 40 Stunden, 2 Hausübungen, 1 Tests, 1 Klassenbucheinträge, 0 Abwesenheiten
+  nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).
 ```
 
 Steht bei einem Bereich **nicht verfügbar**, gibt die Schule ihn für dein Konto nicht frei. Die

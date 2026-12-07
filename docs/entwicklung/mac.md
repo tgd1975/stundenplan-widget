@@ -181,7 +181,7 @@ starten. Erwartet werden 3–5 Minuten statt der 12 Minuten des iPhone-Jobs.
 | – Abruf gegen `tools/mock_untis.py` | Schüler- und Eltern-Konto durch `Refresher`, „Passwort falsch“ stoppt automatische Wiederholungen |
 | – Widgets | Anlegen, Kindwahl, ◀ ▶, Reiter, Position/Breite speichern und laden, freier Platz für neue Widgets |
 | – Autostart | Plist entsteht mit dem richtigen Pfad und verschwindet beim Ausschalten (in einem Testordner) |
-| Bildschirmfotos | `StundenplanWidget --bildschirmfotos <ordner>` zeichnet alle sechs Arten und „Jahreszeiten & Feste“ mit `Demo`-Daten **hell und dunkel** ohne Fenster in PNG-Dateien (`NSHostingView` → Bitmap) und beendet sich; CI-Artefakt `mac-bildschirmfotos` |
+| Bildschirmfotos | `StundenplanWidget --bildschirmfotos <ordner>` zeichnet alle acht Arten und „Jahreszeiten & Feste“ mit `Demo`-Daten **hell und dunkel** ohne Fenster in PNG-Dateien (`NSHostingView` → Bitmap) und beendet sich; CI-Artefakt `mac-bildschirmfotos` |
 | Startprobe in der CI | gebaute App mit `--demo` (Beispieldaten, kein Netz, kein Schlüsselbund, eigener Datenordner) starten, nach 10 s läuft sie noch und hat Fenster (`CGWindowListCopyWindowInfo` über ein Startargument `--fenster-zaehlen` oder `osascript`), dann beenden; `codesign --verify` und `lipo -archs` (beide Architekturen) am Paket |
 
 Der Datenkern ist durch `ios/Core/Tests` abgedeckt und läuft im iPhone-Job; der Mac-Job

@@ -147,7 +147,8 @@ class NavigationTest(unittest.TestCase):
         reiter = []
         for eintrag in config()["nav"]:
             (titel, ziel), = eintrag.items()
-            unter = [next(iter(e.items())) for e in ziel] if isinstance(ziel, list) else [(titel, ziel)]
+            # ohne Titel: Startseite des Reiters (navigation.indexes), zählt nicht als Eintrag
+            unter = [next(iter(e.items())) for e in ziel if isinstance(e, dict)] if isinstance(ziel, list) else [(titel, ziel)]
             reiter.append((titel, unter))
         return reiter
 
@@ -158,7 +159,9 @@ class NavigationTest(unittest.TestCase):
                 self.assertLessEqual(len(t.split()), 5, t)
 
     def ziele(self) -> set[str]:
-        return {z for _, unter in self.eintraege() for _, z in unter}
+        startseiten = {e for eintrag in config()["nav"] for ziel in eintrag.values() if isinstance(ziel, list)
+                       for e in ziel if isinstance(e, str)}
+        return {z for _, unter in self.eintraege() for _, z in unter} | startseiten
 
     def test_reiter_nach_frage(self):
         self.assertEqual([titel for titel, _ in self.eintraege()], REITER)

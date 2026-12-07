@@ -17,15 +17,17 @@ WIDGETS = [
     ("stundenplan", "Stundenplan", "Dein Schultag mit Entfall, Vertretung und Raumänderungen."),
     ("hausuebungen", "Hausübungen", "Was offen ist und bis wann."),
     ("tests", "Tests", "Die nächsten Tests und Schularbeiten."),
-    ("klassenbuch", "Klassenbuch", "Abwesenheiten, Verspätungen und Einträge."),
-    ("sammelwidget", "Sammelwidget", "Stundenplan, Hausübungen, Tests und Klassenbuch an einem Platz."),
+    ("klassenbuch", "Klassenbucheinträge", "Was Lehrkräfte ins Klassenbuch geschrieben haben."),
+    ("abwesenheiten", "Abwesenheiten", "Abwesenheiten und Verspätungen, offen oder entschuldigt."),
+    ("mitteilungen", "Mitteilungen", "Nachrichten des Tages und Mitteilungen der Schule."),
+    ("sammelwidget", "Sammelwidget", "Mehrere Bereiche an einem Platz, mit Reitern nach Wahl."),
     ("uebersicht", "Übersicht", "Nur das, worum du dich kümmern solltest."),
 ]
 MARKE = "<!-- widget-karten -->"
 
 
 def karten(seite: str) -> str:
-    """Die sechs Karten, mit Pfaden relativ zur Seite `seite` (Quelldatei unter docs/)."""
+    """Die acht Karten, mit Pfaden relativ zur Seite `seite` (Quelldatei unter docs/)."""
     ordner = posixpath.dirname(seite) or "."
     pfad = lambda ziel: posixpath.relpath(ziel, ordner)
     zeilen = ['<div class="grid cards sw-karten" markdown>', ""]
