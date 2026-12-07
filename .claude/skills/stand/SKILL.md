@@ -36,6 +36,9 @@ Hier: W-4 (Startseite) beim Umsetzer, nächster Schritt: Prüfung mit pr-pruefer
   Chats nichts tun und nichts weitergeben (globale Regel).
 - Kennungen immer mit ein paar Worten: „W-4 (Startseite)“, nie nur „W-4“.
 - Lange Wartezeit: sagen, worauf (fast immer macOS-Runner), nicht nur „läuft“.
+- Offene Zeilen „Nachziehen“ in `TODO.md` (Drift zwischen den Plattformen): eine Zeile mit Zahl
+  und der ältesten, zum Beispiel „Nachziehen offen: 3 (älteste TD-48, Mitteilungen auf iPhone und
+  Mac)“.
 
 ## „sind wir fertig?“
 

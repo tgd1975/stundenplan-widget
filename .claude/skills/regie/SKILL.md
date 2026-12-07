@@ -61,7 +61,14 @@ Ein Pull Request ist dran, wenn er grün und freigegeben ist und kein älterer o
 mit denselben Dateien vor ihm liegt. Nach jedem Merge prüft der nächste Umsetzer, ob er
 `origin/main` mergen muss.
 
-## 5. Melden
+## 5. Nachziehen
+
+Eine Plattform darf vorausgehen, aber der Besitzer will möglichst wenig Drift. Hinterlässt ein
+gemergter Pull Request Zeilen „Nachziehen“ in `TODO.md`, plant die Regie sie gleich als nächste
+Schritte ein (ein `umsetzer` je Plattform oder einer für alle übrigen) und hakt sie erst ab, wenn
+`plattform-abgleich` „gleich“ meldet. Bleibt etwas offen, steht es im Abschlussbericht.
+
+## 6. Melden
 
 - Dem Besitzer eine Zeile je gemergtem Schritt: „W-3 (Widget-Seiten) gemergt, #42.“
 - Sofort melden, wenn etwas aus dem Konzept nachweislich nicht geht – mit Beleg und Vorschlag,

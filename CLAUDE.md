@@ -7,10 +7,11 @@
   `git worktree add ../stundenplan-widget-<kurzname> -b <typ>/<kurzname> origin/main`.
   Nicht unter `/tmp`: ein Neustart löscht dort, was noch nicht gepusht ist.
 - Abläufe stehen als Skills und Agents in `.claude/` (`pr`, `stand`, `konzept`, `regie`, `release`,
-  `alle-plattformen`, `lokal-testen`, `website`, `linux-lokal`). Umgesetzt wird je Schritt mit dem
+  `alle-plattformen`, `fest`, `lokal-testen`, `website`, `linux-lokal`). Umgesetzt wird je Schritt mit dem
   Agenten `umsetzer`, gesteuert vom Haupt-Chat (Skill `regie`); geprüft mit `pr-pruefer`,
-  `sicherheits-pruefer` und `plattform-abgleich` – Funktion und Design bleiben auf allen
-  Plattformen gleich, wo es möglich und sinnvoll ist.
+  `sicherheits-pruefer` und `plattform-abgleich`. Funktion und Design bleiben auf allen
+  Plattformen gleich, wo es möglich und sinnvoll ist. Eine Plattform darf vorausgehen, die
+  anderen werden nachgezogen (Zeile „Nachziehen“ in `TODO.md`) – möglichst wenig Drift.
 - Ein Branch und sein Worktree gehören dem Chat, der sie angelegt hat. Ein Branch pro Chat ist
   der Normalfall. Chats dürfen sich einen Branch teilen, wenn sie es miteinander abgesprochen
   haben; dann arbeitet immer nur einer zur selben Zeit in dessen Worktree. Ohne Absprache fremde

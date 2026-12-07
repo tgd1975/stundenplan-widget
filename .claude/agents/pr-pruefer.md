@@ -30,9 +30,11 @@ keine Commits, keine Kommentare auf GitHub, kein Merge. Bash nur zum Lesen (`gh 
    Neue Pfade in `tools/ci_betroffen.py` eingetragen (sonst laufen künftig alle Jobs).
 3. **Gleich auf allen Plattformen:** Ändert sich, was Nutzer sehen oder erleben (Regel,
    Datenbereich, Text, Farbe, Bild, Einstellung), dann ändern sich die Referenz (`linux/untis.py`,
-   `linux/feste.py`) und Kotlin, Swift-Kern und C# mit ihren Tests – oder je fehlender Plattform
-   steht eine Zeile in `TODO.md` und eine nötige Abweichung im Abschnitt „Je Plattform“ der
-   Widget-Seite. Sonst [blockiert]. Liegt kein Ergebnis des Agenten `plattform-abgleich` vor
+   `linux/feste.py`) und Kotlin, Swift-Kern und C# mit ihren Tests. Eine Plattform darf
+   vorausgehen: Dann steht je fehlender Plattform eine Zeile „Nachziehen“ in `TODO.md`, oder die
+   Abweichung ist im Abschnitt „Je Plattform“ der Widget-Seite dokumentiert, wenn sie dort nicht
+   geht oder nicht sinnvoll ist. Fehlt beides, [blockiert] – der Besitzer will möglichst wenig
+   Drift. Liegt kein Ergebnis des Agenten `plattform-abgleich` vor
    (im Text des Pull Requests oder im Auftrag), empfiehl ihn – ohne sein Urteil keine Freigabe.
 4. **Tests:** Neues Verhalten hat je Plattform einen Test gegen `tools/mock_untis.py`. iPhone und
    Mac laufen erst nach dem Merge in der CI – steht im Pull Request, dass der Swift-Kern lokal

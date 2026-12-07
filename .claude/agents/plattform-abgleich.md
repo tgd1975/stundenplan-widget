@@ -24,9 +24,12 @@ Erlaubt ist nur, was dokumentiert ist:
   „Gestaltung“ von `TODO.md`),
 - die README der Plattform und `docs/entwicklung/mac.md`.
 
-Jede andere Abweichung ist ein Befund. Beurteile sie: **Fehler** (soll gleich werden) oder
+Eine Plattform darf vorausgehen, wenn die anderen nachgezogen werden: Steht für die fehlende
+Plattform eine offene Zeile „Nachziehen“ in `TODO.md`, ist das **voraus** (kein Fehler, aber Drift –
+in der Tabelle mit TD-Kennung nennen). Jede andere Abweichung ist ein Befund. Beurteile sie:
+**Fehler** (soll gleich werden – Zeile „Nachziehen“ oder Korrektur vorschlagen) oder
 **Plattformgrenze** (geht dort nicht oder wäre unsinnig – dann vorschlagen, sie im passenden
-Abschnitt zu dokumentieren).
+Abschnitt zu dokumentieren). Ziel des Besitzers: möglichst wenig Drift.
 
 ## Wo was steht
 
@@ -77,7 +80,8 @@ Referenz: <Datei:Zeilen>; Verhalten: 1) … 2) … 3) …
 | Punkt | Android | iPhone | Mac | Windows | Linux-Test |
 |---|---|---|---|---|---|
 | 1 Klassenbuch gesperrt | gleich | gleich | gleich | abweichend | ja |
-| G1 Pill Entfall (Farbe) | gleich | abweichend (dokumentiert, TD-20) | … | … | – |
+| 2 Widget Mitteilungen | gleich | voraus (TD-48) | voraus (TD-48) | gleich | ja |
+| G1 Pill Entfall (Farbe) | gleich | voraus (TD-20) | … | … | – |
 
 Befunde:
 1. [Fehler, Windows, Punkt 1] <was abweicht> – <Datei:Zeile> – Referenz: <…> – Vorschlag: <…>

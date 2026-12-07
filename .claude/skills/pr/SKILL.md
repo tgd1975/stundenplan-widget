@@ -28,12 +28,15 @@ Nie im Haupt-Checkout arbeiten (bleibt auf `main`, ohne Änderungen), nie unter 
   (`feat(android): …`, `feat(ios): …`), damit die Release-Notizen je Artefakt stimmen.
 - TODO.md im selben Pull Request pflegen (Schritt eintragen oder abhaken) – `main` ist geschützt,
   später geht es nur mit einem neuen Pull Request.
-- **Gleich auf allen Plattformen:** Ändert der Pull Request, was Nutzer sehen oder erleben
-  (Verhalten, Text, Farbe, Bild, Einstellung), dann entweder auf allen Plattformen im selben Pull
-  Request (Skill `alle-plattformen`) oder je fehlender Plattform eine Zeile in `TODO.md` und – wenn
-  es dort nicht geht oder nicht sinnvoll ist – die Abweichung im Abschnitt „Je Plattform“ der
-  Widget-Seite. Vor dem Merge läuft dann der Agent `plattform-abgleich`; sein Urteil gehört in
-  den Text des Pull Requests.
+- **Gleich auf allen Plattformen, möglichst wenig Drift:** Ändert der Pull Request, was Nutzer
+  sehen oder erleben (Verhalten, Text, Farbe, Bild, Einstellung), dann am besten auf allen
+  Plattformen im selben Pull Request (Skill `alle-plattformen`). Eine Plattform darf vorausgehen –
+  dann steht im selben Pull Request je fehlender Plattform eine Zeile in `TODO.md` unter
+  „Nachziehen“: `- [ ] TD-<n> - **Nachziehen <Plattform>:** <was> (aus #<nr>). *(Chat)*`, und sie
+  wird bald nachgezogen. Geht es auf einer Plattform nicht oder ist es dort nicht sinnvoll: statt
+  der Zeile die Abweichung im Abschnitt „Je Plattform“ der Widget-Seite. Vor dem Merge läuft der
+  Agent `plattform-abgleich`; sein Urteil gehört in den Text des Pull Requests. Zieht ein Pull
+  Request eine Plattform nach, hakt er deren Zeile ab.
 
 ## 3. Vor dem Push: Reihenfolge
 
