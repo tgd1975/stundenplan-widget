@@ -1141,7 +1141,8 @@ conky.config = {{
     override_utf8_locale = true,
     font = '{font}:size=10',
     update_interval = 2,          -- zeigt nur den fertigen Inhalt; gerechnet wird im Hintergrund
-    text_buffer_size = 4096,
+    text_buffer_size = 32768,     -- catp schneidet ab, was nicht in beide Puffer passt (execpi tat das nicht)
+    max_user_text = 65536,
     default_color = '{fg}',
     color1 = '{muted}',   -- gedämpft
     color2 = '{red}',     -- Entfall, unentschuldigt
@@ -1779,6 +1780,7 @@ def adopt_window_type(f: Path) -> bool:
 
 OLD_TEXT_LINE = r"^\$\{execpi 60 (python3 '[^']*' conky .*)\}$"   # bis 2.x: rechnete bei jedem Start, Fenster 1–2 s leer
 OLD_UPDATE = "    update_interval = 30,\n"
+OLD_BUFFER = "    text_buffer_size = 4096,\n"   # zu klein für catp: lange Widgets fehlten unten
 
 
 def adopt_text_line(f: Path) -> bool:
@@ -1796,8 +1798,24 @@ def adopt_text_line(f: Path) -> bool:
     out = output_file(f.stem)
     line = f"${{texeci 60 {m.group(1)} --datei {shlex.quote(str(out))}}}${{catp {out}}}"
     text = text[:m.start()] + line + text[m.end():]
-    new = next(ln for ln in CONKY_TEMPLATE.splitlines(keepends=True) if "update_interval" in ln)
-    f.write_text(text.replace(OLD_UPDATE, new), "utf-8")
+    f.write_text(text.replace(OLD_UPDATE, _template_lines("update_interval")), "utf-8")
+    return True
+
+
+def _template_lines(*keys: str) -> str:
+    """Die Zeilen der Vorlage mit diesen Schlüsseln (mit Zeilenende)."""
+    return "".join(ln for ln in CONKY_TEMPLATE.splitlines(keepends=True) if ln.split("=")[0].strip() in keys)
+
+
+def adopt_buffer(f: Path) -> bool:
+    """Puffer für den ganzen Inhalt (catp) – nur die alte Vorgabezeile, eine von Hand geänderte bleibt."""
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    if OLD_BUFFER not in text or "max_user_text" in text:
+        return False
+    f.write_text(text.replace(OLD_BUFFER, _template_lines("text_buffer_size", "max_user_text")), "utf-8")
     return True
 
 
@@ -1820,6 +1838,7 @@ def cmd_upgrade(args):
         else:
             adopt_window_type(w.file)
             adopt_text_line(w.file)
+            adopt_buffer(w.file)
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = add_widget(cfg, "uebersicht")
         print(f"Widget angelegt: {w.name}")

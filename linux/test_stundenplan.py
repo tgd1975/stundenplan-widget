@@ -29,6 +29,7 @@ u.ALLOW_LOCAL_HTTP = True   # nur in den Tests: Mock-Server auf diesem Rechner (
 
 FIX = HERE.parent / "android" / "app" / "src" / "test" / "resources"
 MOCK = os.environ.get("STUNDENPLAN_MOCK")
+REAL_CONKY = shutil.which("conky")   # vor sandbox(), die PATH ersetzt
 
 
 def lessons():
@@ -788,19 +789,36 @@ class Widgets(unittest.TestCase):
         self.assertLess(float(Path(f"{mine.file}.neu").read_text()), float(Path(f"{mine.file}.ende").read_text()))
         self.assertFalse(Path(f"{other}.ende").exists())     # … aber erst danach; der fremde läuft
 
+    @unittest.skipUnless(REAL_CONKY, "ohne Conky")
+    def test_long_content_fits_the_buffer(self):
+        """catp schneidet ab, was nicht in text_buffer_size passt: der Puffer reicht für ein langes Widget."""
+        out = self.dir / "lang.txt"
+        lines = [f"${{color1}}Zeile {i}${{font DejaVu Sans:size=9}} {'x' * 120}${{font}}${{color}}" for i in range(150)]
+        out.write_text("\n".join(lines + ["ENDE"]))
+        buf = sp._template_lines("text_buffer_size", "max_user_text")
+        rc = self.dir / "lang.conkyrc"
+        rc.write_text("conky.config = { out_to_x = false, out_to_console = true, total_run_times = 1,\n"
+                      f"{buf}}}\nconky.text = [[\n${{catp {out}}}\n]]\n")
+        self.assertGreater(out.stat().st_size, 16000)
+        r = subprocess.run([REAL_CONKY, "-c", str(rc)], capture_output=True, text=True, timeout=30)
+        self.assertIn("ENDE", r.stdout)
+
     def test_upgrade_reads_content_from_file(self):
         """Alte Dateien (execpi) lesen nach dem Update ihren Inhalt aus der Datei; eigene Zeilen bleiben."""
         cfg = sp.Config()
         w = sp.add_widget(cfg, "tests", kind="Max")
         new = w.file.read_text()
         old = new.replace(next(ln for ln in new.splitlines(keepends=True) if "update_interval" in ln), sp.OLD_UPDATE)
+        old = old.replace(sp._template_lines("text_buffer_size", "max_user_text"), sp.OLD_BUFFER)
         line = next(ln for ln in old.splitlines() if "texeci" in ln)
         old = old.replace(line, "${execpi 60 " + line[len("${texeci 60 "):line.index(" --datei ")] + "}")
         w.file.write_text(old)
         self.assertEqual(sp._read_conkyrc(w.name, w.file).kind, "Max")
         self.assertFalse(sp.render_widget_file(w.file))      # alt: neuer Inhalt nur mit Neustart
         self.assertTrue(sp.adopt_text_line(w.file))
+        self.assertTrue(sp.adopt_buffer(w.file))
         self.assertEqual(new, w.file.read_text())
+        self.assertFalse(sp.adopt_buffer(w.file))
         self.assertTrue(sp.render_widget_file(w.file))
         self.assertTrue(sp.output_file(w.name).exists())
         w.file.write_text(old.replace("execpi 60", "execpi 30"))   # von Hand geändert: bleibt
