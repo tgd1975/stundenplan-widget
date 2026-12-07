@@ -1,8 +1,8 @@
 #!/bin/sh
 # stundenplan-widget für Linux in einem Schritt installieren oder aktualisieren:
 #
-#   curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
-#   wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
+#   wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 #
 # Installiert fehlende Pakete (Conky, secret-tool, Python 3, für das Einstellungsfenster GTK 4 mit
 # libadwaita – fragt dafür nach dem sudo-Passwort),

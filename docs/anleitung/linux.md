@@ -13,13 +13,13 @@ installieren, das Einstellungsfenster öffnen (Schule suchen, anmelden) und das 
 mit Autostart starten.
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
 Ohne `curl` (bei Ubuntu nicht immer dabei):
 
 ```bash
-wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
+wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
 Derselbe Befehl bringt eine bestehende Installation auf den neuesten Stand; die Einstellungen
