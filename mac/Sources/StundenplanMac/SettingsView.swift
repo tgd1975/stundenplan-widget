@@ -75,7 +75,10 @@ final class SettingsModel: ObservableObject {
 
     func addAccount() { accountSheet = AccountSheet(form: AccountForm()) }
 
-    /** Diagnose im Hintergrund erstellen, dann den Speichern-Dialog zeigen (Vorgabe stundenplan-diagnose.json). */
+    /**
+     * Erst der Speichern-Dialog (Vorgabe stundenplan-diagnose.json), dann der Abruf im Hintergrund, dann
+     * wird die Datei geschrieben – wie unter Windows: Abbrechen im Dialog ruft nichts ab.
+     */
     func createDiagnosis() {
         if diagnosing || demo { return }
         diagnoseFailed = false
@@ -84,32 +87,34 @@ final class SettingsModel: ObservableObject {
             diagnoseFailed = true
             return
         }
-        diagnosing = true
         diagnoseNote = ""
-        let make = makeDiagnosis
-        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            let text = make()
-            DispatchQueue.main.async { self?.saveDiagnosis(text) }
-        }
-    }
-
-    private func saveDiagnosis(_ text: String) {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = AppInfo.diagnoseFile
         panel.allowedContentTypes = [.json]
         panel.canCreateDirectories = true
         NSApp.activate(ignoringOtherApps: true)
         panel.begin { [weak self] response in
-            guard let self else { return }
-            self.diagnosing = false
-            guard response == .OK, let url = panel.url else { return }
-            do {
-                try Data(text.utf8).write(to: url, options: .atomic)
-                self.diagnoseNote = "Gespeichert: \(url.lastPathComponent). \(Diagnose.hint)"
-            } catch {
-                self.store.errors.log(error)
-                self.diagnoseNote = "Die Datei konnte nicht gespeichert werden."
-                self.diagnoseFailed = true
+            guard let self, response == .OK, let url = panel.url else { return }
+            self.runDiagnosis(saveTo: url)
+        }
+    }
+
+    private func runDiagnosis(saveTo url: URL) {
+        diagnosing = true
+        let make = makeDiagnosis
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let text = make()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.diagnosing = false
+                do {
+                    try Data(text.utf8).write(to: url, options: .atomic)
+                    self.diagnoseNote = "Gespeichert: \(url.lastPathComponent). \(Diagnose.hint)"
+                } catch {
+                    self.store.errors.log(error)
+                    self.diagnoseNote = "Die Datei konnte nicht gespeichert werden."
+                    self.diagnoseFailed = true
+                }
             }
         }
     }
