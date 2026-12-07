@@ -1,22 +1,50 @@
 # Datenschutz
 
-- **Kein Server dazwischen.** Die Widgets verbinden sich direkt mit dem WebUntis-Server deiner
-  Schule – und für die Schulsuche mit `schoolsearch.webuntis.com`. Es gibt keine weiteren Server,
-  keine Werbung, kein Tracking, keine Statistik.
-- **Nur verschlüsselt:** Alle Verbindungen laufen über `https://`. Eine Server-Adresse mit
-  `http://` lehnen die Widgets ab.
-- **Zugangsdaten bleiben auf dem Gerät.**
-    - Windows: Passwort mit Windows-DPAPI verschlüsselt (nur mit deinem Windows-Konto lesbar)
-    - Mac: Passwort nur im Anmelde-Schlüsselbund (keine iCloud-Synchronisation); Einstellungen und
-      Zwischenspeicher kann nur dein Benutzer lesen
-    - Android: Passwort mit einem Schlüssel aus dem Android-Keystore verschlüsselt; Sicherung der
-      App-Daten ist ausgeschaltet
-    - iPhone: Passwort im Schlüsselbund des Geräts (nur dieses Gerät, keine iCloud-Synchronisation);
-      die Widgets lesen es über die gemeinsame App Group
-    - Linux: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret) –
-      ohne Schlüsselbund speichert das Widget kein Passwort
-- **Zwischenspeicher:** Die zuletzt geladenen Daten liegen lokal, damit die Widgets auch offline
-  etwas zeigen. Beim Entfernen eines Zugangs werden sie gelöscht. Unter Linux kann nur dein
-  Benutzer Einstellungen und Zwischenspeicher lesen.
-- **Quelloffen:** Der gesamte Code ist auf
-  [GitHub](https://github.com/tgd1975/stundenplan-widget) einsehbar (MIT-Lizenz).
+Hier steht, was mit deinen Daten passiert. Kurz gesagt:
+
+- **Dein Passwort bleibt auf deinem Gerät.**
+- **Kein Server steht dazwischen.** Die Widgets reden direkt mit WebUntis.
+- **Nichts wird gezählt.** Es gibt keine Werbung und keine Statistik.
+- **Alles läuft verschlüsselt.**
+
+## Womit sich die Widgets verbinden
+
+Die Widgets verbinden sich mit dem WebUntis-Server deiner Schule. Für die Schulsuche fragen sie
+`schoolsearch.webuntis.com`. Andere Server fragen sie nicht.
+
+Jede Verbindung läuft über `https://`. Eine Adresse mit `http://` lehnen die Widgets ab.
+
+## Wo dein Passwort liegt
+
+Jedes Gerät legt das Passwort in den geschützten Speicher, den das System dafür hat.
+
+??? info "Genauer: Windows"
+    Das Passwort ist mit dem Schutz von Windows (DPAPI) verschlüsselt. Lesen kann es nur dein
+    Windows-Konto.
+
+??? info "Genauer: Android"
+    Das Passwort ist mit einem Schlüssel aus dem Android-Keystore verschlüsselt. Die Daten der App
+    kommen in keine Sicherung.
+
+??? info "Genauer: iPhone und iPad"
+    Das Passwort liegt im Schlüsselbund dieses Geräts und geht nicht in die iCloud. App und Widgets
+    lesen es über ihre gemeinsame Ablage (App Group).
+
+??? info "Genauer: Mac"
+    Das Passwort liegt nur im Anmelde-Schlüsselbund und geht nicht in die iCloud. Einstellungen und
+    zuletzt geladene Daten kann nur dein Benutzer lesen.
+
+??? info "Genauer: Linux"
+    Das Passwort liegt nur im Schlüsselbund, etwa bei GNOME, KWallet oder KeePassXC. Ohne
+    Schlüsselbund speichert das Widget kein Passwort. Einstellungen und zuletzt geladene Daten kann
+    nur dein Benutzer lesen.
+
+## Was auf dem Gerät gespeichert wird
+
+Die Widgets merken sich die zuletzt geladenen Daten auf deinem Gerät. So zeigen sie auch ohne
+Internet etwas. Entfernst du einen Zugang, werden diese Daten gelöscht.
+
+## Du kannst selbst nachsehen
+
+Der ganze Code steht auf [GitHub](https://github.com/tgd1975/stundenplan-widget), unter der
+MIT-Lizenz.

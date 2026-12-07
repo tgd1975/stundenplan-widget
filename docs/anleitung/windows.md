@@ -1,59 +1,67 @@
 # Windows
 
+Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 oder 11 und deinen
+[WebUntis-Zugang](zugaenge.md).
+
 ![Windows-Widgets im Design „Jahreszeiten & Feste“: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/windows-widgets.png)
 
-## Installation
+## So startest du das Programm
 
-1. Auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases)
-   `StundenplanWidget-Windows-….zip` herunterladen und entpacken, z. B. nach
+1. Öffne die [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases).
+2. Lade `StundenplanWidget-Windows-….zip` herunter.
+3. Entpacke die Datei in einen Ordner, in dem sie bleiben soll, etwa
    `Dokumente\StundenplanWidget`.
-2. `StundenplanWidget.exe` starten.
+4. Starte `StundenplanWidget.exe`. Installieren musst du nichts.
 
-!!! note "Windows SmartScreen"
-    Die Datei ist nicht kostenpflichtig signiert. Windows meldet daher eventuell
-    „Unbekannter Herausgeber“. Über **Weitere Informationen → Trotzdem ausführen** startest du sie.
-    Wer das vermeiden will, kompiliert selbst: `build.cmd` im entpackten Ordner doppelklicken –
-    das nutzt den in Windows eingebauten C#-Compiler, es muss nichts installiert werden.
+!!! warning "Windows meldet „Unbekannter Herausgeber“"
+    Windows kennt das Programm nicht, denn eine Unterschrift dafür kostet Geld. Klick auf
+    **Weitere Informationen** → **Trotzdem ausführen**.
 
-## Erster Start
+??? info "Genauer: das Programm selbst bauen"
+    Wenn du das Programm selbst baust, kommt die Meldung nicht. Mach dazu im entpackten Ordner
+    einen Doppelklick auf `build.cmd`. Das nötige Werkzeug ist in Windows schon enthalten.
 
-Beim ersten Start öffnet sich **Zugänge & Einstellungen**:
+## So richtest du deinen Zugang ein
 
-1. **Zugang hinzufügen** → Schule suchen (Name oder Ort) und Treffer anklicken.
-2. Benutzername und Passwort eintragen → **Verbindung testen**. Angezeigt wird, welche Kinder
-   gefunden wurden und welche Bereiche (Stundenplan, Hausübungen, …) verfügbar sind.
-3. **Speichern**. Auf dem Desktop erscheint ein Stundenplan-Widget.
+Beim ersten Start öffnet sich das Fenster für deinen Zugang.
 
-## Widgets verwalten
+1. Gib bei **Schule suchen** den Namen oder den Ort ein, klick auf **Suchen** und dann auf den
+   Treffer.
+2. Trag Benutzername und Passwort ein.
+3. Klick auf **Verbindung testen**. Du siehst die gefundenen Kinder und Bereiche.
+4. Klick auf **OK** und dann auf **Speichern**. Auf dem Desktop erscheint ein Stundenplan-Widget.
 
-Das Programm hat ein Symbol im **Infobereich** der Taskleiste (neben der Uhr).
+## So verwaltest du die Widgets
+
+Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
-| Symbol im Infobereich | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbuch, Sammel, Übersicht |
+| Symbol im Infobereich | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbuch, Sammelwidget, Übersicht |
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
-| | **Jetzt aktualisieren** | Daten sofort neu laden |
-| | **Mit Windows starten** | Autostart ein/aus |
-| Rechtsklick auf ein Widget | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Desktop |
-| | **Widget entfernen** | |
+| | **Jetzt aktualisieren** | lädt die Daten sofort neu |
+| | **Mit Windows starten** | startet das Programm bei jeder Anmeldung |
+| Rechtsklick auf ein Widget | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern |
+| | **Widget entfernen** | nimmt das Widget vom Desktop |
 
 ![Menü eines Widgets mit „Widget hinzufügen“](../assets/bilder/windows-menu.png){ width="480" }
 
 Du verschiebst ein Widget, indem du es mit der linken Maustaste ziehst. Am rechten Rand ziehst du
 es breiter. Es merkt sich Platz und Breite.
 
-## Wo liegen die Daten?
+## So entfernst du das Programm
 
-- Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` – Passwörter mit Windows-DPAPI
-  verschlüsselt (nur mit deinem Windows-Konto lesbar). Eine Einstellungsdatei der Version 1 wird
-  automatisch übernommen; das Original bleibt ohne das Passwort als `config-v1.txt` erhalten.
-- Zwischenspeicher pro Zugang: `%APPDATA%\StundenplanWidget\cache-<zugang>.json`
-- Bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`
+1. Schalte im Menü **Mit Windows starten** aus und beende das Programm.
+2. Lösch den Ordner mit `StundenplanWidget.exe`.
+3. Lösch den Ordner `%APPDATA%\StundenplanWidget`.
 
-## Deinstallieren
-
-Autostart im Menü ausschalten, Programm beenden, Ordner mit der EXE und
-`%APPDATA%\StundenplanWidget` löschen.
+??? info "Genauer: wo die Daten liegen"
+    - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt`. Die Passwörter darin sind
+      verschlüsselt, mit dem Schutz von Windows (DPAPI). Lesen kann sie nur dein Windows-Konto.
+    - Zuletzt geladene Daten: `%APPDATA%\StundenplanWidget\cache-<zugang>.json`
+    - Nach einem Absturz: `%APPDATA%\StundenplanWidget\error.log`
+    - Einstellungen aus Version 1 übernimmt das Programm von selbst. Die alte Datei bleibt ohne
+      das Passwort als `config-v1.txt` erhalten.
 
 ## Weiter
 

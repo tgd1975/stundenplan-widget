@@ -15,13 +15,13 @@ Prüf vor der Installation, ob du alles hast. Danach nimmst du die Anleitung fü
 
 ## Für dein Gerät
 
-| Gerät | Das brauchst du zusätzlich | Anleitung |
-|---|---|---|
-| Windows 10 oder 11 | nichts | [Windows](windows.md) |
-| Android 8 oder neuer | nichts; du installierst die App aus einer Datei (APK) | [Android](android.md) |
-| iPhone oder iPad ab iOS 17 | eine Apple-ID, ein Kabel und einen Windows-PC oder Mac | [iPhone](iphone.md) |
-| Mac ab macOS 13 | nichts; beim ersten Start gibst du die App frei | [Mac](mac.md) |
-| Linux | Python ab 3.10, Conky, `secret-tool` und einen Schlüsselbund | [Linux](linux.md) |
+| Gerät | Das brauchst du zusätzlich |
+|---|---|
+| [Windows 10 oder 11](windows.md) | nichts |
+| [Android 8 oder neuer](android.md) | nichts; du installierst die App aus einer Datei (APK) |
+| [iPhone oder iPad ab iOS 17](iphone.md) | eine Apple-ID, ein Kabel und einen Windows-PC oder Mac |
+| [Mac ab macOS 13](mac.md) | nichts; beim ersten Start gibst du die App frei |
+| [Linux](linux.md) | Python ab 3.10, Conky, `secret-tool` und einen Schlüsselbund |
 
 ## Weiter
 
