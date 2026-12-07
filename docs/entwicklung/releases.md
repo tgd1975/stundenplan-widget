@@ -4,9 +4,9 @@
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Push und Pull Request | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests, Doku-Build mit `--strict` |
+| `.github/workflows/ci.yml` | jeder Push und Pull Request | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests, iPhone auf `macos-15`: Kern-Tests (`swift test`), Simulator-Build, Bildschirmfotos hell/dunkel (Artefakt `ios-bildschirmfotos`), unsignierte IPA; Doku-Build mit `--strict` |
 | `.github/workflows/android-emulator.yml` | Änderungen unter `android/` | Geräte-Tests im Emulator mit Android 8.0, 11 und 15: Abruf auf dem Gerät, Zugang einrichten wie ein Nutzer, App öffnen, Hintergrundabruf, Widget-Zeilen; bei Fehlern Logcat und Absturzbericht im Log |
-| `.github/workflows/release.yml` | Tag `v*` (z. B. `v2.0.0`) oder von Hand gestartet | ruft die CI auf und veröffentlicht ein GitHub-Release mit APK, Windows-ZIP und Linux-Paket |
+| `.github/workflows/release.yml` | Tag `v*` (z. B. `v2.0.0`) oder von Hand gestartet | ruft die CI auf und veröffentlicht ein GitHub-Release mit APK, Windows-ZIP, iPhone-IPA und Linux-Paket |
 | `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
 
 Alle Tests laufen in der CI gegen `tools/mock_untis.py`.
@@ -44,6 +44,7 @@ als Vorabversion markiert.
 |---|---|
 | `StundenplanWidget-<version>.apk` | Android-App |
 | `StundenplanWidget-Windows-<version>.zip` | `StundenplanWidget.exe`, Quellcode, `build.cmd`, Anleitung |
+| `StundenplanWidget-iOS-<version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
 | `stundenplan-widget-linux-<version>.tar.gz` | `linux/` mit Schmuckbildern und `install.sh` |
 | `SHA256SUMS.txt` | Prüfsummen |
 

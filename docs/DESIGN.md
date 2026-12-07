@@ -1,7 +1,7 @@
 # Entwurf: Daten, Regeln und Widgets
 
-Gilt für alle drei Plattformen. **Referenzimplementierung ist `linux/untis.py`** – Android
-(`android/…/core/`) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
+Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** – Android
+(`android/…/core/`), iPhone (`ios/Core/`) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
 ändert sie überall (und in den Tests).
 
 ## Zugänge und Kinder
@@ -11,7 +11,7 @@ Gilt für alle drei Plattformen. **Referenzimplementierung ist `linux/untis.py`*
 - **Kind** = `(Zugang, Schüler-ID)`, Anzeigename aus WebUntis (umbenennbar), Klasse aus dem Stundenplan.
 - Jedes Widget hat eine **Kindwahl**: ein bestimmtes Kind oder „alle“.
   - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbuch/Sammel: **wechseln** zwischen den Kindern
-    (Android/Windows: Pfeile ◀ ▶ im Kopf bzw. Tippen auf den Namen; Conky: automatisch alle N Sekunden).
+    (Android/Windows/iPhone: Pfeile ◀ ▶ im Kopf bzw. Tippen auf den Namen; Conky: automatisch alle N Sekunden).
   - „alle“ bei der Übersicht: alle Kinder **gemeinsam** in einer Liste, jeweils mit Vorname.
 - Mehrere Widgets gleichzeitig sind möglich, z. B. eins pro Kind.
 
@@ -81,7 +81,7 @@ sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antwor
 | Hausübungen | Fälligkeit, Fach, Text; erledigte ausgegraut mit ✓ |
 | Tests | Datum, Uhrzeit, Fach, Art, Stoff, Raum |
 | Klassenbuch | Datum, Art (Abwesend/Verspätung/Eintrag), Grund, Fach, Status |
-| Sammel | alle vier Bereiche: Android/Windows mit Reitern zum Umschalten, Conky untereinander (je 3 Einträge) |
+| Sammel | alle vier Bereiche: Android/Windows/iPhone mit Reitern zum Umschalten, Conky untereinander (je 3 Einträge) |
 | Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Eintrag |
 
 Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,
