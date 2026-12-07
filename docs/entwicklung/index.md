@@ -6,6 +6,10 @@
 android/        Android-App (Kotlin, Framework-APIs, keine Abhängigkeiten)
   app/src/main/java/de/stundenplanwidget/app/core/   Datenkern ohne android.* (JVM-testbar)
   app/src/main/java/de/stundenplanwidget/app/        Widgets, Einstellungen, Hintergrundabruf
+ios/            iPhone-App mit Widgets (Swift, SwiftUI/WidgetKit, ab iOS 17)
+  Core/         Datenkern als Swift-Paket ohne UIKit (swift test, auch unter Linux)
+  App/ Widgets/ Shared/   App, Widget-Erweiterung, gemeinsamer Speicher und Darstellung
+  project.yml   Xcode-Projekt (XcodeGen)
 windows/        Windows-Widget (C# 5 / WinForms, .NET Framework 4.x)
   src/          Quellcode – build.cmd kompiliert mit dem in Windows enthaltenen csc.exe
   tests/        Tests (mono oder csc)
@@ -22,11 +26,11 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
 ## Grundsätze
 
 1. **Gleiche Regeln überall.** Die Python-Module `linux/untis.py` und `linux/feste.py` sind die
-   Referenz; Android (Kotlin) und Windows (C#) setzen dieselben Regeln um. Wer Logik ändert,
-   ändert sie auf allen drei Plattformen und in den Tests. Die Regeln stehen in
+   Referenz; Android (Kotlin), iPhone (Swift) und Windows (C#) setzen dieselben Regeln um. Wer Logik ändert,
+   ändert sie auf allen Plattformen und in den Tests. Die Regeln stehen in
    [Regeln und Datenmodell](../DESIGN.md).
 2. **Keine Abhängigkeiten zur Laufzeit.** Windows: nur .NET-Framework-Bordmittel, kompilierbar mit
-   dem eingebauten C#-5-Compiler. Android: nur Framework-APIs (kein AndroidX). Linux: nur die
+   dem eingebauten C#-5-Compiler. Android: nur Framework-APIs (kein AndroidX). iPhone: nur Apple-Frameworks (keine Swift-Pakete). Linux: nur die
    Python-Standardbibliothek. Das hält Installation und Prüfung einfach.
 3. **Eine Sitzung pro Konto, sparsam abrufen.** WebUntis erlaubt pro Konto nur eine Sitzung;
    die Widgets melden sich an, holen alles seriell und melden sich ab.

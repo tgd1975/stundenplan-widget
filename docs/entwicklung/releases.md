@@ -23,7 +23,7 @@ Text auf Deutsch:
 
 - **Typ** (Pflicht): `feat`, `fix`, `perf`, `refactor`, `build`, `revert`, `style`, `chore`,
   `test`, `docs`, `ci`.
-- **Bereich** (freiwillig, zur Lesbarkeit): `android`, `windows`, `linux`, `docs`, `ci`, mehrere
+- **Bereich** (freiwillig, zur Lesbarkeit): `android`, `windows`, `linux`, `ios`, `docs`, `ci`, mehrere
   mit Komma. Welches Artefakt betroffen ist, entscheiden die **geänderten Dateien**, nicht der
   Bereich.
 - **`!`** oder eine Zeile `BREAKING CHANGE: …` im Text markiert eine inkompatible Änderung.
@@ -45,6 +45,7 @@ Gespeichert sind sie nur als Git-Tags – es gibt keine Versionsdatei und keine 
 | `android-vX.Y.Z` | Android-App (APK) |
 | `windows-vX.Y.Z` | Windows-Paket (ZIP) |
 | `linux-vX.Y.Z` | Linux-Paket (tar.gz) |
+| `ios-vX.Y.Z` | iPhone-App (IPA) |
 
 ### Wann ist ein Artefakt geändert?
 
@@ -55,6 +56,7 @@ Wenn ein Commit seit dem letzten Release eine Datei ändert, die in sein Paket e
 | Android | `android/` | `android/app/src/test/`, `android/app/src/androidTest/`, `android/README.md` |
 | Windows | `windows/`, `assets/decor/`, `LICENSE` | `windows/tests/` |
 | Linux | `linux/`, `assets/decor/`, `LICENSE` | `linux/test_stundenplan.py` |
+| iPhone | `ios/`, `assets/decor/` | `ios/Core/Tests/`, `ios/README.md` |
 
 Website (`docs/`), `tools/`, `.github/`, `README.md` und Tests ändern kein Artefakt. Ein PR, der
 nur sie ändert, erzeugt **kein Release**.
@@ -109,7 +111,8 @@ Vorabphase für die nächste große Version wieder einschalten.
 
 Startpunkt: das Release `v2.0.0-beta.1` mit den Artefakt-Tags `android-v2.0.0-beta.1`,
 `windows-v2.0.0-beta.1`, `linux-v2.0.0-beta.1` auf demselben Commit. Das erste stabile Release
-wird `2.0.0` für alle drei Artefakte.
+wird `2.0.0` für alle Artefakte. iPhone kam später dazu: Ein Artefakt ohne Dateien bekommt keine
+Version, mit der ersten Änderung startet es bei der Zielversion (`ios-v2.0.0-beta.1`).
 
 ### Wo die Version im Artefakt steht
 
@@ -118,9 +121,10 @@ wird `2.0.0` für alle drei Artefakte.
 | Android | `versionName` = Version, `versionCode` = (X·10 000 + Y·100 + Z)·100 + N bei `-beta.N` bzw. + 99 bei stabil – Betas ordnen vor der stabilen Version (`2.0.0-beta.2` → 2000002, `2.0.0` → 2000099; Y, Z ≤ 99) |
 | Windows | `AssemblyVersion`/`AssemblyFileVersion` = `X.Y.Z.0`, bei Betas `X.Y.Z.N` (beim Bauen eingetragen) |
 | Linux | Datei `VERSION` im Paket |
+| iPhone | `CFBundleShortVersionString` = `X.Y.Z` (ohne `-beta.N`), `CFBundleVersion` = Laufnummer des Workflows |
 | alle | Dateiname im Release |
 
-Ein Release enthält immer alle drei Dateien; ein unverändertes Artefakt wird mit seiner
+Ein Release enthält immer alle Dateien; ein unverändertes Artefakt wird mit seiner
 bisherigen Version neu gebaut.
 
 ## Ablauf
@@ -133,7 +137,7 @@ Branch → PR auf main → CI + Emulator grün → Merge-Commit
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Pull Request (Jobs nur für [betroffene Bereiche](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, Doku-Build mit `--strict`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen der Merge ergibt; der Job **CI** fasst zusammen |
+| `.github/workflows/ci.yml` | jeder Pull Request (Jobs nur für [betroffene Bereiche](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Doku-Build mit `--strict`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen der Merge ergibt; der Job **CI** fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der Job **Emulator** fasst zusammen |
 | `.github/workflows/release.yml` | jeder Push auf `main` (= Merge eines PR), von Hand startbar | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
 | `.github/workflows/pages.yml` | Push auf `main` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
@@ -154,10 +158,10 @@ betroffen ist.
 | Linux | `linux/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
 | Windows | `windows/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
 | Android (Build und Emulator) | `android/`, `tools/mock_untis.py` |
-| iPhone | `ios/`, `tools/mock_untis.py` |
+| iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten), `tools/mock_untis.py` |
 | Dokumentation | `docs/`, `mkdocs.yml` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py` |
+| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py` |
 
 **Versionen** läuft bei jedem Pull Request. Ohne Pull Request (Release, Start von Hand) oder wenn
 der Vergleich fehlschlägt, läuft alles.
@@ -181,6 +185,7 @@ werden übersprungen, ein schon angelegtes Release bekommt die Dateien angehäng
 | `StundenplanWidget-<android-version>.apk` | Android-App |
 | `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe`, Quellcode, `build.cmd`, Anleitung |
 | `stundenplan-widget-linux-<linux-version>.tar.gz` | `linux/` mit Schmuckbildern, `install.sh` und `VERSION` |
+| `StundenplanWidget-iOS-<ios-version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
 | `SHA256SUMS.txt` | Prüfsummen |
 
 ## Signaturschlüssel für Android

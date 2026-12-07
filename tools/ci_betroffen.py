@@ -25,13 +25,15 @@ TABELLE = {
     "linux": ["linux/", "assets/decor/", "tools/mock_untis.py", "LICENSE"],
     "windows": ["windows/", "assets/decor/", "tools/mock_untis.py", "LICENSE"],
     "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh"],  # Build und Emulator
-    "ios": ["ios/", "tools/mock_untis.py"],
+    # Die Kern-Tests lesen die Testdaten von Android mit.
+    "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py"],
     "docs": ["docs/", "mkdocs.yml"],
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
 # Außerdem keiner: *.md im Wurzelverzeichnis.
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/versionen.py", "tools/test_versionen.py",
-          "tools/test_ci_betroffen.py", "tools/make_decor.py"]
+          "tools/test_ci_betroffen.py", "tools/make_decor.py",
+          "tools/make_ios_icon.py"]
 
 
 def passt(datei: str, muster: list[str]) -> bool:

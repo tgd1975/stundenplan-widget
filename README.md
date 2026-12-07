@@ -4,7 +4,7 @@
 [![Dokumentation](https://img.shields.io/badge/Doku-GitHub%20Pages-blue)](https://tgd1975.github.io/stundenplan-widget/)
 [![Release](https://img.shields.io/github/v/release/tgd1975/stundenplan-widget?include_prereleases&label=Release)](https://github.com/tgd1975/stundenplan-widget/releases/latest)
 
-Widgets für **Windows**, **Android** und **Linux** mit Daten aus **WebUntis**: Stundenplan
+Widgets für **Windows**, **Android**, **iPhone** und **Linux** mit Daten aus **WebUntis**: Stundenplan
 (heute, nach der letzten Stunde der nächste Schultag), Hausübungen, Tests, Klassenbuch, ein
 Sammelwidget und eine Übersicht mit dem Wichtigsten. Für Schüler- und Eltern-Konten, auch mit
 mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburtstage aufgreift.
@@ -15,8 +15,8 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 
 | | |
 |---|---|
-| Herunterladen | [Releases](https://github.com/tgd1975/stundenplan-widget/releases/latest) – APK, Windows-ZIP, Linux-Paket |
-| Installation | [Windows](https://tgd1975.github.io/stundenplan-widget/anleitung/windows/) · [Android](https://tgd1975.github.io/stundenplan-widget/anleitung/android/) · [Linux](https://tgd1975.github.io/stundenplan-widget/anleitung/linux/) |
+| Herunterladen | [Releases](https://github.com/tgd1975/stundenplan-widget/releases/latest) – APK, Windows-ZIP, iPhone-IPA, Linux-Paket |
+| Installation | [Windows](https://tgd1975.github.io/stundenplan-widget/anleitung/windows/) · [Android](https://tgd1975.github.io/stundenplan-widget/anleitung/android/) · [iPhone](https://tgd1975.github.io/stundenplan-widget/anleitung/iphone/) · [Linux](https://tgd1975.github.io/stundenplan-widget/anleitung/linux/) |
 | Fragen, Fehler | [Häufige Fragen](https://tgd1975.github.io/stundenplan-widget/anleitung/faq/) · [Issues](https://github.com/tgd1975/stundenplan-widget/issues) |
 | Mitmachen | [CONTRIBUTING.md](CONTRIBUTING.md) · [Entwickler-Doku](docs/entwicklung/index.md) · [Bauen und Testen](docs/entwicklung/bauen.md) |
 
@@ -26,6 +26,7 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 |---|---|
 | [`windows/`](windows/) | Desktop-Widget für Windows 10/11 (C# 5/WinForms; `build.cmd` kompiliert mit Windows-Bordmitteln) |
 | [`android/`](android/) | Homescreen-Widgets für Android 8+ (Kotlin, ohne Zusatzbibliotheken) |
+| [`ios/`](ios/) | App mit Homescreen-Widgets für iPhone/iPad ab iOS 17 (Swift, SwiftUI/WidgetKit, ohne Zusatzbibliotheken) |
 | [`linux/`](linux/) | Conky-Widgets + Python-Datenkern (Referenzimplementierung) |
 | [`docs/`](docs/) | Website mit der Anleitung (MkDocs); [Entwickler-Doku](docs/entwicklung/index.md) und [DESIGN.md](docs/DESIGN.md) mit Regeln und Schnittstellen nur hier im Repo |
 | [`tools/`](tools/) | Mock-WebUntis-Server für Tests, Generator für Schmuckbilder |

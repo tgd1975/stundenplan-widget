@@ -25,6 +25,11 @@ on:
         type: string
         required: false
         default: ""
+      ios_version:
+        description: Version der iPhone-App
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -276,6 +281,97 @@ jobs:
           path: dist/*.apk
           if-no-files-found: error
 
+  ios:
+    name: iPhone (iOS 17+, Xcode)
+    needs: betroffen
+    if: needs.betroffen.outputs.ios == 'true'
+    runs-on: macos-15
+    env:
+      VERSION: ${{ inputs.ios_version || format('0.0.0-dev.{0}', github.run_number) }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Werkzeuge
+        run: |
+          xcodebuild -version
+          brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
+          brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
+      - name: Mock-Server starten
+        run: |
+          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+      - name: Datenkern testen (swift test, gegen den Mock-Server)
+        working-directory: ios/Core
+        env:
+          STUNDENPLAN_MOCK: http://127.0.0.1:8765
+        run: swift test 2>&1 | tail -n 80; exit ${PIPESTATUS[0]}
+      - name: Xcode-Projekt erzeugen (XcodeGen)
+        working-directory: ios
+        run: xcodegen generate
+      - name: Für den Simulator bauen
+        run: |
+          set -o pipefail
+          xcodebuild -project ios/Stundenplan.xcodeproj -scheme Stundenplan -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
+            CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions
+      - name: Bildschirmfotos im Simulator (hell und dunkel)
+        run: |
+          set -e
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devs = [d for rt, l in json.load(sys.stdin)["devices"].items() if "iOS" in rt for d in l if d["name"].startswith("iPhone")]
+          pro = [d for d in devs if d["name"].endswith("Pro")] or devs
+          print(pro[-1]["udid"])')
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time 9:41 || true
+          xcrun simctl install "$UDID" build/sim/Build/Products/Debug-iphonesimulator/Stundenplan.app
+          mkdir -p shots
+          shoot() {
+            local look=$1 name=$2; shift 2
+            xcrun simctl ui "$UDID" appearance "$look"
+            xcrun simctl terminate "$UDID" de.stundenplanwidget.app 2>/dev/null || true
+            xcrun simctl launch "$UDID" de.stundenplanwidget.app "$@"
+            sleep 5
+            xcrun simctl io "$UDID" screenshot "shots/$name-$look.png"
+          }
+          for look in light dark; do
+            shoot $look 1-einstellungen
+            shoot $look 2-mittel-a -preview medium -preview-kinds timetable,all,overview
+            shoot $look 3-mittel-b -preview medium -preview-kinds homework,exams,classreg
+            shoot $look 4-gross-stundenplan -preview large -preview-kinds timetable
+            shoot $look 5-gross-uebersicht -preview large -preview-kinds overview
+            shoot $look 6-feste -preview medium -preview-kinds timetable,overview,all -preview-theme saisonal
+          done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ios-bildschirmfotos
+          path: shots/
+          if-no-files-found: ignore
+      - name: Für iPhone bauen (unsigniert) und IPA packen
+        run: |
+          set -o pipefail
+          marketing="${VERSION%%-*}"
+          xcodebuild -project ios/Stundenplan.xcodeproj -scheme Stundenplan -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build/dev \
+            CODE_SIGNING_ALLOWED=NO MARKETING_VERSION="$marketing" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            build | xcbeautify --renderer github-actions
+          app=build/dev/Build/Products/Release-iphoneos/Stundenplan.app
+          # Ad-hoc-Signatur nur, um die Entitlements (App Group) mitzugeben: AltStore/Sideloadly
+          # signieren beim Installieren mit der eigenen Apple-ID neu und übernehmen die App Group.
+          codesign -f -s - --entitlements ios/Widgets/Widgets.entitlements "$app/PlugIns/StundenplanWidgets.appex"
+          codesign -f -s - --entitlements ios/App/Stundenplan.entitlements "$app"
+          codesign -d --entitlements - "$app" | grep -q group.de.stundenplanwidget.app
+          mkdir -p dist/Payload
+          cp -R "$app" dist/Payload/
+          (cd dist && zip -qry "StundenplanWidget-iOS-${VERSION}.ipa" Payload && rm -rf Payload)
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios
+          path: dist/*.ipa
+          if-no-files-found: error
+
   docs:
     name: Dokumentation
     needs: betroffen
@@ -293,7 +389,7 @@ jobs:
 
   ergebnis:
     name: CI
-    needs: [betroffen, versionen, linux, windows, android, docs]
+    needs: [betroffen, versionen, linux, windows, android, ios, docs]
     if: always()
     runs-on: ubuntu-latest
     steps:

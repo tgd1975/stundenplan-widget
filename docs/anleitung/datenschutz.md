@@ -7,6 +7,8 @@
     - Windows: Passwort mit Windows-DPAPI verschlüsselt (nur mit deinem Windows-Konto lesbar)
     - Android: Passwort mit einem Schlüssel aus dem Android-Keystore verschlüsselt; Sicherung der
       App-Daten ist ausgeschaltet
+    - iPhone: Passwort im Schlüsselbund des Geräts (nur dieses Gerät, keine iCloud-Synchronisation);
+      die Widgets lesen es über die gemeinsame App Group
     - Linux: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret) –
       ohne Schlüsselbund speichert das Widget kein Passwort
 - **Zwischenspeicher:** Die zuletzt geladenen Daten liegen lokal, damit die Widgets auch offline

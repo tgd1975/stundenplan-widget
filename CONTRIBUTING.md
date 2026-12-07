@@ -8,10 +8,10 @@ Kurzfassung:
 - **Fehler melden:** Issue mit der Vorlage „Fehler“. Keine Passwörter, Namen von Kindern oder
   echten Stundenpläne posten. Unter Linux hilft die anonymisierte Datei aus
   `stundenplan.py diagnose`.
-- **Code:** Die Regeln gelten für alle drei Plattformen gleich – Referenz ist `linux/untis.py`
+- **Code:** Die Regeln gelten für alle Plattformen gleich – Referenz ist `linux/untis.py`
   bzw. `linux/feste.py`, beschrieben in [docs/DESIGN.md](docs/DESIGN.md). Keine Laufzeit-
-  Abhängigkeiten (Windows: C# 5 + .NET Framework, Android: nur Framework-APIs, Linux: nur
-  Standardbibliothek).
+  Abhängigkeiten (Windows: C# 5 + .NET Framework, Android: nur Framework-APIs, iPhone: nur
+  Apple-Frameworks, Linux: nur Standardbibliothek).
 - **Branches und Commits:** Arbeit auf einem Branch, Pull Request auf `main` (direktes Pushen ist
   gesperrt). Commits im Format `typ(bereich): Text`, z. B. `fix(android): …` oder
   `feat(windows): …`; `!` nach dem Typ für inkompatible Änderungen. Jeder Merge erzeugt ein

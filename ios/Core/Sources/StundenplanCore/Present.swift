@@ -1,0 +1,372 @@
+import Foundation
+
+/*
+ * Widget-Inhalte (Kopf, Zeilen, Hinweise) unabhängig von SwiftUI – wie Present.kt bzw. render_* in
+ * linux/stundenplan.py. Die Widgets setzen Screen/Row nur noch in Views um.
+ */
+
+/** Feste Akzentfarben (RGB). Normale Textfarben kommen aus dem System (Hell/Dunkel). */
+enum Accent: Equatable {
+    case none, red, orange, purple, blue, gray
+
+    var rgb: UInt32 {
+        switch self {
+        case .none: return 0
+        case .red: return 0xE5484D
+        case .orange: return 0xF08C00
+        case .purple: return 0x8E4EC6
+        case .blue: return 0x3B82F6
+        case .gray: return 0x8A93A5
+        }
+    }
+}
+
+enum WidgetKind: String, CaseIterable, Codable {
+    case timetable = "timetable"
+    case homework = "homework"
+    case exams = "exams"
+    case classreg = "classreg"
+    case combined = "all"
+    case overview = "overview"
+
+    var key: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .timetable: return "Stundenplan"
+        case .homework: return "Hausübungen"
+        case .exams: return "Tests"
+        case .classreg: return "Klassenbuch"
+        case .combined: return "Sammel"
+        case .overview: return "Übersicht"
+        }
+    }
+
+    static func of(_ key: String?) -> WidgetKind? { allCases.first { $0.key == key } }
+}
+
+struct Display: Equatable {
+    var shortNames = false
+    var showTeacher = true
+}
+
+/** Ein Zugang mit seinen zuletzt geladenen Daten (nur vollständig eingerichtete Zugänge). */
+struct AccountView: Equatable {
+    let id: String
+    let user: String
+    let data: AccountData
+}
+
+/** Kind = (Zugang, Schüler-ID); name = Anzeigename (umbenennbar). */
+struct Kid: Equatable {
+    let accountId: String
+    let user: String
+    let data: ChildData
+    let name: String
+
+    var key: String { "\(accountId):\(data.child.id)" }
+    var firstName: String { Rules.firstName(name) }
+}
+
+/** Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln, Reiter (Sammel). */
+struct WidgetSpec: Equatable {
+    static let all = "alle"
+
+    var kid: String = WidgetSpec.all
+    var index: Int = 0
+    var section: String = "timetable"
+
+    var isAll: Bool { ["", "alle", "all", "*"].contains(kid.trimmed.lowercased()) }
+}
+
+/** Gestaltung über das Grunddesign hinaus (Design „Jahreszeiten & Feste“). */
+struct Look: Equatable {
+    var theme = ThemeSettings()
+    var birthdays: [String: String] = [:]
+}
+
+enum RowType: Equatable { case lesson, item }
+
+/** Was Tippen auf den Hinweistext (leere Liste) bewirkt. */
+enum EmptyAction: Equatable { case refresh, setup, configure }
+
+/**
+ * Eine Listenzeile. lesson: Stunde | Beginn/Ende | Fach/Detail | Raum/Markierung.
+ * item: links (Datum/Name) | Titel … rechts / Detail.
+ */
+struct Row: Equatable {
+    var type: RowType
+    var title: String
+    var faded = false
+    var current = false
+    var bar: Accent = .none
+    var period: String? = nil          // lesson: nil = Spalte ausblenden
+    var start = ""
+    var end = ""
+    var left = ""
+    var leftAccent: Accent = .none
+    var strike = false
+    var detail = ""
+    var detailAccent: Accent = .none
+    var right = ""
+    var rightAccent: Accent = .none
+    var pill = ""
+    var pillAccent: Accent = .none
+    var accountId = ""                 // Tippen öffnet WebUntis dieses Zugangs
+}
+
+struct Screen: Equatable {
+    var title: String
+    var date = ""
+    var kidName = ""                   // "" = Kinderzeile ausblenden
+    var kidPos = ""                    // "1/2"
+    var canSwitch = false              // ◀ ▶ anzeigen
+    var section = ""                   // Sammel: aktiver Reiter
+    var rows: [Row] = []
+    var empty = ""
+    var emptyIsError = false
+    var error = ""
+    var status = ""
+    var action: EmptyAction = .refresh
+    var theme = ThemeState(key: "standard")
+    var kidIndex = 0
+    var kidCount = 0
+}
+
+enum Present {
+    static let icons = ["news": "★", "message": "✉", "cancel": "✗", "change": "⇄", "exam": "✎",
+                        "homework": "☐", "absence": "⚑", "entry": "☰"]
+    static let kindAccent: [String: Accent] = ["news": .blue, "message": .blue, "cancel": .red, "change": .orange,
+                                               "exam": .purple, "homework": .orange, "absence": .red, "entry": .gray]
+    /** Reiter des Sammel-Widgets. */
+    static let tabs = [("timetable", "Stundenplan"), ("homework", "HÜ"), ("exams", "Tests"), ("classreg", "Klassenbuch")]
+
+    static func allKids(_ accounts: [AccountView], _ aliases: [String: String]) -> [Kid] {
+        accounts.flatMap { a in
+            a.data.children.map { cd in
+                let alias = aliases["\(a.id):\(cd.child.id)"] ?? ""
+                return Kid(accountId: a.id, user: a.user, data: cd, name: alias.isBlank ? cd.child.name : alias)
+            }
+        }
+    }
+
+    /** "alle" / "" → alle; sonst Schüler-ID, Konto:ID oder Namensanfang (Vor- oder Nachname). */
+    static func selectKids(_ kids: [Kid], _ spec: String) -> [Kid] {
+        let s = spec.trimmed.lowercased()
+        if ["", "alle", "all", "*"].contains(s) { return kids }
+        let hits = kids.filter { s == String($0.data.child.id) || s == $0.key.lowercased() }
+        if !hits.isEmpty { return hits }
+        return kids.filter { k in
+            let n = k.name.lowercased()
+            return n.split(whereSeparator: { $0.isWhitespace }).contains { $0.hasPrefix(s) } || n.hasPrefix(s)
+        }
+    }
+
+    /** Kinder, die das Widget gerade zeigt (für Geburtstage im Design). */
+    static func displayedKids(_ kind: WidgetKind, _ kids: [Kid], _ spec: WidgetSpec) -> [Kid] {
+        (kind == .overview || kids.count <= 1) ? kids : [kids[floorMod(spec.index, kids.count)]]
+    }
+
+    static func themeFor(_ kids: [Kid], _ look: Look, _ now: DateTime) -> ThemeState {
+        Feste.themeFor(now, look.theme, kids.map { ($0.name, look.birthdays[$0.key] ?? "") })
+    }
+
+    static func screen(_ kind: WidgetKind, _ accounts: [AccountView], _ aliases: [String: String], _ display: Display,
+                       _ spec: WidgetSpec, _ now: DateTime, loading: Bool = false, look: Look = Look()) -> Screen {
+        let today = now.day
+        let todayText = Rules.shortDate(today)
+        if accounts.isEmpty {
+            return Screen(title: kind.title, empty: "Tippen, um einen WebUntis-Zugang einzurichten.", action: .setup,
+                          theme: themeFor([], look, now))
+        }
+
+        let all = allKids(accounts, aliases)
+        let kids = selectKids(all, spec.kid)
+        let relevant = (kids.isEmpty || spec.isAll) ? accounts : accounts.filter { a in kids.contains { $0.accountId == a.id } }
+        let status = self.status(relevant, now, loading)
+        let error = loading ? "" : accountErrors(relevant, accounts.count > 1)
+        let noData: String
+        if loading { noData = "Lade Daten …" }
+        else if relevant.contains(where: { !$0.data.error.isEmpty }) { noData = "Keine Daten." }
+        else { noData = "Tippen zum Laden." }
+        // Festes Kind nicht (mehr) vorhanden – aber nur, wenn sein Zugang schon Daten hat
+        let kidAccount = spec.kid.contains(":") ? String(spec.kid.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)[0]) : ""
+        let missing = !spec.isAll && kids.isEmpty && !all.isEmpty &&
+            (!accounts.contains { $0.id == kidAccount } || accounts.contains { $0.id == kidAccount && !$0.data.children.isEmpty })
+        let theme = themeFor(displayedKids(kind, kids, spec), look, now)
+
+        if kind == .overview {
+            var seen = Set<String>()
+            let msgs = (spec.isAll ? accounts : relevant).flatMap { $0.data.messages }.filter { seen.insert("\($0.kind)|\($0.id)").inserted }
+            let items = Rules.overview(kids.map { k in
+                var d = k.data
+                d.child.name = k.name
+                return d
+            }, msgs, now)
+            let names = ((1...3).contains(kids.count) && all.count > 1) ? kids.map { $0.firstName }.joined(separator: ", ") : ""
+            let acc = relevant.first?.id ?? ""
+            let empty: String
+            if missing { empty = "Kind nicht gefunden – zum Einrichten tippen." }
+            else if all.isEmpty { empty = noData }
+            else { empty = "Nichts Besonderes – keine Änderungen, Tests oder offenen Hausübungen." }
+            return Screen(title: "Übersicht", date: todayText, kidName: names, rows: items.map { overviewRow($0, acc) },
+                          empty: empty, error: error, status: status, action: missing ? .configure : .refresh,
+                          theme: theme, kidCount: kids.count)
+        }
+
+        if kids.isEmpty {
+            return Screen(title: kind.title, date: kind == .timetable ? "" : todayText,
+                          section: kind == .combined ? section(spec) : "",
+                          empty: missing ? "Kind nicht gefunden – zum Einrichten tippen." : noData,
+                          error: error, status: status, action: missing ? .configure : .refresh, theme: theme)
+        }
+
+        let idx = floorMod(spec.index, kids.count)
+        let kid = kids[idx]
+        let section = kind == .combined ? self.section(spec) : kind.key
+        let title: String
+        var date = todayText
+        let rows: [Row]
+        var empty: String
+        switch section {
+        case "timetable":
+            let view = Rules.pickDay(kid.data.lessons, now)
+            title = view?.title ?? "Stundenplan"
+            date = view?.dateText ?? ""
+            rows = timetableRows(view, display, now, kid.accountId)
+            empty = "Keine Stunden in den nächsten zwei Wochen."
+        case "homework":
+            title = "Hausübungen"
+            rows = homeworkRows(kid, now)
+            empty = "Keine offenen Hausübungen."
+        case "exams":
+            title = "Tests"
+            rows = examRows(kid, now)
+            empty = "Keine Tests in den nächsten Wochen."
+        default:
+            title = "Klassenbuch"
+            rows = classregRows(kid, now)
+            empty = "Keine Einträge in den letzten 30 Tagen."
+        }
+        var err = error
+        var emptyIsError = false
+        if let e = kid.data.errors[section], !e.isEmpty {
+            let msg = "⚠ \(Rules.sectionTitles[section] ?? section): \(e)"
+            if rows.isEmpty {
+                empty = msg
+                emptyIsError = true
+            } else {
+                err = [msg, err].filter { !$0.isEmpty }.joined(separator: "\n")
+            }
+        }
+        return Screen(
+            title: title, date: date,
+            kidName: all.count > 1 ? kid.name : "",
+            kidPos: kids.count > 1 ? "\(idx + 1)/\(kids.count)" : "",
+            canSwitch: kids.count > 1,
+            section: kind == .combined ? section : "",
+            rows: rows, empty: empty, emptyIsError: emptyIsError, error: err, status: status,
+            theme: theme, kidIndex: idx, kidCount: kids.count
+        )
+    }
+
+    private static func section(_ spec: WidgetSpec) -> String { Rules.sections.contains(spec.section) ? spec.section : "timetable" }
+
+    static func accountErrors(_ accounts: [AccountView], _ multi: Bool) -> String {
+        accounts.filter { !$0.data.error.isEmpty }.prefix(2)
+            .map { "⚠ " + (multi ? "\($0.user): " : "") + $0.data.error }.joined(separator: "\n")
+    }
+
+    static func status(_ accounts: [AccountView], _ now: DateTime, _ loading: Bool) -> String {
+        if loading { return "Aktualisiere …" }
+        guard let fetched = accounts.map({ $0.data.fetchedAt }).filter({ $0 > 0 }).min() else { return "" }
+        let t = DateTime(millis: fetched)
+        let time = Rules.pad2(t.hour) + ":" + Rules.pad2(t.minute)
+        return "Stand " + (t.day == now.day ? time : "\(Rules.pad2(t.day.day)).\(Rules.pad2(t.day.month)). \(time)")
+    }
+
+    // ------------------------------------------------------------------ Zeilen
+
+    static func timetableRows(_ view: DayView?, _ display: Display, _ now: DateTime, _ accountId: String = "") -> [Row] {
+        guard let v = view else { return [] }
+        let nowMin = now.minuteOfDay
+        let grid = v.lessons.contains { !$0.periodFrom.isEmpty }
+        return v.lessons.map { l in
+            let isNow = v.isToday && Rules.minutes(l.start) <= nowMin && nowMin < Rules.minutes(l.end)
+            let past = v.isToday && nowMin >= Rules.minutes(l.end)
+            let bar: Accent = l.cancelled ? .red : l.exam ? .purple : l.changed ? .orange : isNow ? .blue : .none
+            let period: String? = !grid ? nil : ((l.periodTo.isEmpty || l.periodTo == l.periodFrom) ? l.periodFrom : "\(l.periodFrom)–\(l.periodTo)")
+            let subject = display.shortNames ? l.subject.ifEmpty(l.subjectLong) : l.subjectLong.ifEmpty(l.subject)
+            var parts: [String] = []
+            if display.showTeacher {
+                var t = display.shortNames ? l.teacher.ifEmpty(l.teacherLong) : l.teacherLong.ifEmpty(l.teacher)
+                if l.teacherChanged && !l.teacherOrg.isEmpty { t = (t.isEmpty ? "" : "\(t) ") + "statt \(l.teacherOrg)" }
+                if !t.isEmpty { parts.append(t) }
+            }
+            if l.roomChanged && !l.roomOrg.isEmpty && l.roomOrg != l.room { parts.append("Raum statt \(l.roomOrg)") }
+            if !l.info.isEmpty { parts.append(l.info) }
+            let pill: (String, Accent)
+            if l.cancelled { pill = ("Entfall", .red) }
+            else if l.exam { pill = ("Prüfung", .purple) }
+            else if l.teacherChanged { pill = ("Vertretung", .orange) }
+            else if l.roomChanged { pill = ("Raum", .orange) }
+            else if l.irregular { pill = ("Änderung", .orange) }
+            else { pill = ("", .none) }
+            return Row(
+                type: .lesson, title: subject, faded: past || l.cancelled, current: isNow, bar: bar, period: period,
+                start: Rules.hhmm(l.start), end: Rules.hhmm(l.end), strike: l.cancelled,
+                detail: parts.joined(separator: " · "),
+                detailAccent: (l.changed && !l.cancelled && !past) ? .orange : .none,
+                right: l.room.ifEmpty(l.roomLong),
+                rightAccent: (l.roomChanged && !l.cancelled) ? .orange : .none,
+                pill: pill.0, pillAccent: pill.1, accountId: accountId
+            )
+        }
+    }
+
+    static func homeworkRows(_ kid: Kid, _ now: DateTime) -> [Row] {
+        let today = now.day
+        let soonLimit = today.plus(1).untis
+        return Rules.homeworkView(kid.data.homework, today).map { h in
+            let soon = !h.completed && h.dueDate <= soonLimit
+            let accent: Accent = soon ? .orange : .none
+            return Row(type: .item, title: (h.completed ? "✓ " : "") + h.subject, faded: h.completed, bar: accent,
+                       left: Rules.dayLabel(h.dueDate, today), leftAccent: accent,
+                       detail: h.text + (h.remark.isEmpty ? "" : " (\(h.remark))"), accountId: kid.accountId)
+        }
+    }
+
+    static func examRows(_ kid: Kid, _ now: DateTime) -> [Row] {
+        let today = now.day
+        let soonLimit = today.plus(3).untis
+        return Rules.examsView(kid.data.exams, today).map { e in
+            let accent: Accent = e.date <= soonLimit ? .purple : .none
+            return Row(type: .item, title: e.subject, bar: accent, left: Rules.dayLabel(e.date, today), leftAccent: accent,
+                       detail: [e.kind, e.text.ifEmpty(e.name), e.rooms].filter { !$0.isEmpty }.joined(separator: " · "),
+                       right: e.start != 0 ? Rules.hhmm(e.start) : "", accountId: kid.accountId)
+        }
+    }
+
+    static func classregRows(_ kid: Kid, _ now: DateTime) -> [Row] {
+        let today = now.day
+        return Rules.classregView(kid.data.classreg, today).map { c in
+            if c.kind == "entry" {
+                return Row(type: .item, title: c.title.ifEmpty("Eintrag"), left: Rules.dayLabel(c.date, today), detail: c.text,
+                           right: c.subject, accountId: kid.accountId)
+            }
+            let accent: Accent = c.excused == false ? .red : .none
+            let time = c.start != 0 ? "\(Rules.hhmm(c.start))–\(Rules.hhmm(c.end))" : ""
+            let title = (c.kind == "late" ? "Verspätung" : "Abwesend") +
+                ((!c.title.isEmpty && c.title != "Verspätung") ? ": \(c.title)" : "")
+            return Row(type: .item, title: title, bar: accent, left: Rules.dayLabel(c.date, today),
+                       detail: [time, c.text].filter { !$0.isEmpty }.joined(separator: " · "),
+                       right: c.status, rightAccent: accent, accountId: kid.accountId)
+        }
+    }
+
+    static func overviewRow(_ it: OverviewItem, _ accountId: String = "") -> Row {
+        let accent = kindAccent[it.kind] ?? .gray
+        return Row(type: .item, title: "\(icons[it.kind] ?? "•") \(it.title)", bar: accent, left: Rules.cut(it.child, 7),
+                   leftAccent: accent, detail: it.detail, accountId: accountId)
+    }
+}

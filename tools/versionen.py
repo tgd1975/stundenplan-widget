@@ -10,7 +10,7 @@ Regeln (ausführlich in docs/entwicklung/releases.md):
 - Sammelversion: Major, wenn ein Artefakt Major hat; sonst Minor, wenn eines Minor hat; sonst
   Patch. Ist kein Artefakt geändert, gibt es kein Release.
 - Versionen stehen nur in Git-Tags: vX.Y.Z (Release), android-vX.Y.Z, windows-vX.Y.Z,
-  linux-vX.Y.Z (Artefakte).
+  linux-vX.Y.Z, ios-vX.Y.Z (Artefakte).
 - Vorabphase (VORAB gesetzt): Zielversionen wie oben, aber gerechnet ab dem letzten stabilen
   Release; veröffentlicht wird X.Y.Z-beta.N, N zählt pro Ziel und Artefakt. Nur Artefakte, die
   seit dem letzten Release (auch Vorab) geändert sind, bekommen eine neue Version.
@@ -46,6 +46,11 @@ ARTEFAKTE = {
         "name": "Linux",
         "pfade": ["linux/", "assets/decor/", "LICENSE"],
         "ausser": ["linux/test_stundenplan.py"],
+    },
+    "ios": {
+        "name": "iPhone",
+        "pfade": ["ios/", "assets/decor/"],
+        "ausser": ["ios/Core/Tests/", "ios/README.md"],
     },
 }
 
@@ -194,6 +199,7 @@ def planen(bis: str = "HEAD") -> dict:
     # Ab wo zählen die Stufen für die Zielversion? Ab dem letzten stabilen Release.
     ziel_commits = neu_commits if stabil == letzte else commits(f"{stabil[1]}..{bis}" if stabil else bis)
 
+    dateien = git("ls-tree", "-r", "--name-only", bis).split("\n")
     art = {}
     for s in ARTEFAKTE:
         tags = versionen(f"{s}-v", bis)
@@ -206,7 +212,8 @@ def planen(bis: str = "HEAD") -> dict:
         else:
             ziel = heben(alt_stabil[0].kern if alt_stabil else STARTVERSION, stufe)
         art[s] = {"tags": tags, "jetzt": jetzt[0] if jetzt else None, "geaendert": geaendert,
-                  "stufe": stufe, "ziel": ziel}
+                  "stufe": stufe, "ziel": ziel,
+                  "vorhanden": bool(tags) or any(betrifft(s, d) for d in dateien if d)}
 
     if start:
         rel_stufe, rel_ziel = "start", STARTVERSION
@@ -226,6 +233,8 @@ def planen(bis: str = "HEAD") -> dict:
             neu = Version(*a["ziel"], False, naechste_n(a["tags"], a["ziel"]), VORAB)
         else:
             neu = a["jetzt"] or Version(*a["ziel"])
+        if not a["vorhanden"]:
+            neu = None   # Artefakt gibt es (in diesem Stand) noch nicht
         a["neu"] = neu if release else a["jetzt"]
         a["tag_neu"] = release and a["neu"] != a["jetzt"]
 

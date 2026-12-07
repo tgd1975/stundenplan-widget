@@ -1,6 +1,6 @@
 # stundenplan-widget
 
-Widgets für **Windows**, **Android** und **Linux**, die Daten aus **WebUntis** direkt auf den
+Widgets für **Windows**, **Android**, **iPhone** und **Linux**, die Daten aus **WebUntis** direkt auf den
 Desktop bzw. Startbildschirm bringen – ohne App öffnen, ohne Anmelden im Browser.
 
 ![Windows-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](assets/bilder/windows-widgets.png)
@@ -25,6 +25,7 @@ Geburtstagen** richtet.
 [Herunterladen :material-download:](https://github.com/tgd1975/stundenplan-widget/releases/latest){ .md-button .md-button--primary }
 [:material-microsoft-windows: Windows](anleitung/windows.md#installation){ .md-button }
 [:material-android: Android](anleitung/android.md#installation){ .md-button }
+[:material-apple-ios: iPhone](anleitung/iphone.md#installation){ .md-button }
 [:material-linux: Linux](anleitung/linux.md#installation){ .md-button }
 
 Vor der Installation: [Was du brauchst](anleitung/index.md#was-du-brauchst) – vor allem einen
@@ -37,12 +38,12 @@ WebUntis-Zugang mit Passwort.
 
 ## Stand
 
-| | Windows | Android | Linux (Conky) |
-|---|---|---|---|
-| Stundenplan | ✓ | ✓ | ✓ |
-| Hausübungen, Tests, Klassenbuch, Sammel, Übersicht | ✓ | ✓ | ✓ |
-| Mehrere Zugänge und Kinder | ✓ | ✓ | ✓ |
-| Jahreszeiten & Feste | ✓ | ✓ | ✓ (ohne Hintergrundfarbe) |
+| | Windows | Android | iPhone | Linux (Conky) |
+|---|---|---|---|---|
+| Stundenplan | ✓ | ✓ | ✓ | ✓ |
+| Hausübungen, Tests, Klassenbuch, Sammel, Übersicht | ✓ | ✓ | ✓ | ✓ |
+| Mehrere Zugänge und Kinder | ✓ | ✓ | ✓ | ✓ |
+| Jahreszeiten & Feste | ✓ | ✓ | ✓ | ✓ (ohne Hintergrundfarbe) |
 
 Getestet wird gegen einen nachgebauten WebUntis-Server. Einzelne Bereiche (Hausübungen bei
 Eltern-Konten, Klassenbucheinträge) beruhen auf Schnittstellen, die WebUntis nicht offiziell

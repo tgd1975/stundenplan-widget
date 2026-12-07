@@ -1,0 +1,576 @@
+import Foundation
+#if canImport(FoundationNetworking)
+import FoundationNetworking
+#endif
+
+/*
+ * Abruf aus WebUntis – Port von linux/untis.py (Session, fetch_account, search_schools) bzw. Session.kt.
+ *
+ * Schnittstellen:
+ * - JSON-RPC  /WebUntis/jsonrpc.do            Anmeldung, Stundenplan, Zeitraster, Klassenbucheinträge
+ * - REST      /WebUntis/api/rest/view/v1/...  Kinder, Hausübungen, Tests, Mitteilungen (Bearer-Token)
+ * - alt       /WebUntis/api/...               Rückfall für Hausübungen/Tests, Abwesenheiten, Nachrichten des Tages
+ *
+ * Bewusst blockierend (wie auf Android/Windows): aufrufen nur außerhalb des Haupt-Threads.
+ */
+
+/** Weiterleitungen nicht verfolgen – 3xx kommt als Status zurück (Server/Schulname falsch). */
+private final class NoRedirect: NSObject, URLSessionTaskDelegate {
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        completionHandler(nil)
+    }
+}
+
+private final class ResultBox: @unchecked Sendable {
+    var data: Data?
+    var response: URLResponse?
+    var error: Error?
+}
+
+enum Untis {
+    static let clientId = "StundenplanWidget"
+    static var userAgent = "Mozilla/5.0 (iPhone; iOS) StundenplanWidget/2.0"
+    static let searchUrls = ["https://schoolsearch.webuntis.com/schoolquery2", "https://mobile.webuntis.com/ms/schoolquery2"]
+
+    static let rpcErrors: [Int: String] = [
+        -8500: "Schule nicht gefunden – Schulname prüfen.",
+        -8504: "Benutzername oder Passwort falsch.",
+        -8520: "Nicht angemeldet (Sitzung abgelaufen).",
+        -8509: "Keine Berechtigung.",
+        -7004: "Datum liegt außerhalb des Schuljahres.",
+        -8507: "Datum liegt außerhalb des Schuljahres.",
+        -6003: "Zu viele Treffer – bitte genauer suchen.",
+    ]
+
+    private static let session: URLSession = {
+        let c = URLSessionConfiguration.ephemeral
+        c.httpShouldSetCookies = false
+        c.httpCookieAcceptPolicy = .never
+        c.httpCookieStorage = nil
+        c.urlCache = nil
+        c.requestCachePolicy = .reloadIgnoringLocalCacheData
+        c.timeoutIntervalForRequest = 20
+        c.timeoutIntervalForResource = 45
+        return URLSession(configuration: c, delegate: NoRedirect(), delegateQueue: nil)
+    }()
+
+    // ------------------------------------------------------------------ URLs
+
+    private static let formSafe = Set("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-*_".utf8)
+
+    /** URLEncoder.encode wie Java/Python urlencode (Leerzeichen als +). */
+    static func formEncode(_ s: String) -> String {
+        var out = ""
+        for b in s.utf8 {
+            if formSafe.contains(b) { out.unicodeScalars.append(Unicode.Scalar(b)) }
+            else if b == 0x20 { out += "+" }
+            else { out += String(format: "%%%02X", b) }
+        }
+        return out
+    }
+
+    /** quote(): Leerzeichen als %20 (für Pfad/Cookie). */
+    static func quote(_ s: String) -> String { formEncode(s).replacingOccurrences(of: "+", with: "%20") }
+
+    static func urlencode(_ params: [(String, JSON)]) -> String {
+        params.map { formEncode($0.0) + "=" + formEncode(asStr($0.1)) }.joined(separator: "&")
+    }
+
+    static func formDecode(_ s: String) -> String {
+        s.replacingOccurrences(of: "+", with: " ").removingPercentEncoding ?? ""
+    }
+
+    /** Akzeptiert "nessa.webuntis.com" oder eine komplette WebUntis-URL. */
+    static func normalizeServer(_ server: String?) -> String {
+        var s = (server ?? "").trimmed
+        if s.isEmpty { return "" }
+        if !s.contains("://") { s = "https://" + s.drop(while: { $0 == "/" }) }
+        guard let u = URLComponents(string: s), let scheme = u.scheme, let host = u.percentEncodedHost, !host.isEmpty
+        else { return "" }
+        return scheme + "://" + host + (u.port.map { ":\($0)" } ?? "")
+    }
+
+    /** Liest den Parameter "school" aus einer WebUntis-URL. */
+    static func schoolFromUrl(_ url: String?) -> String {
+        let u = url ?? ""
+        guard let q = u.firstIndex(of: "?") else { return "" }
+        let query = u[u.index(after: q)...].split(separator: "#", omittingEmptySubsequences: false).first ?? ""
+        for part in query.split(separator: "&") {
+            let kv = part.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+            if kv.count == 2, kv[0].lowercased() == "school" { return formDecode(String(kv[1])).trimmed }
+        }
+        return ""
+    }
+
+    static func webUrl(_ server: String, _ school: String) -> String {
+        normalizeServer(server) + "/WebUntis/?school=" + quote(school.trimmed)
+    }
+
+    // ------------------------------------------------------------------ HTTP
+
+    /** Liefert (Status, Text). Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück). */
+    static func http(_ method: String, _ url: String, _ headers: [String: String], _ body: Data? = nil) throws -> (Int, String) {
+        guard let u = URL(string: url), let host = u.host, !host.isEmpty else { throw UntisError(0, "Ungültige Server-Adresse.") }
+        var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+        req.httpMethod = method
+        req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+        req.setValue("no-cache", forHTTPHeaderField: "Cache-Control")
+        req.setValue("no-cache", forHTTPHeaderField: "Pragma")
+        req.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With")
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+        req.httpBody = body
+        let box = ResultBox()
+        let sem = DispatchSemaphore(value: 0)
+        let task = session.dataTask(with: req) { d, r, e in
+            box.data = d
+            box.response = r
+            box.error = e
+            sem.signal()
+        }
+        task.resume()
+        sem.wait()
+        if let e = box.error {
+            throw UntisError(0, "Keine Verbindung zu \(host) (\(e.localizedDescription))")
+        }
+        guard let r = box.response as? HTTPURLResponse else { throw UntisError(0, "Keine Verbindung zu \(host).") }
+        return (r.statusCode, String(decoding: box.data ?? Data(), as: UTF8.self))
+    }
+
+    static func json(_ text: String, _ what: String) throws -> JSON {
+        do {
+            return try JSON.parse(text.trimmed)
+        } catch {
+            throw UntisError(0, "Unerwartete Antwort (\(what)) – kein JSON.")
+        }
+    }
+
+    static func httpError(_ status: Int, _ text: String, _ what: String) -> UntisError {
+        let code = ((try? json(text, what)) ?? .null).s("errorCode")
+        switch status {
+        case 403: return UntisError(403, "Keine Berechtigung (von der Schule nicht freigegeben).")
+        case 404: return UntisError(404, "Von diesem WebUntis-Server nicht angeboten.")
+        case 300...399: return UntisError(status, "Server leitet um (HTTP \(status)) – Server und Schulname prüfen.")
+        default: return UntisError(status, "HTTP-Fehler \(status) bei \(what)" + (code.isEmpty ? "" : " (\(code))"))
+        }
+    }
+
+    // ------------------------------------------------------------------ Schulsuche
+
+    static func searchSchools(_ query: String, extraUrls: [String] = []) throws -> [SchoolInfo] {
+        let q = query.trimmed
+        if q.count < 3 { throw UntisError(-6003, "Bitte mindestens 3 Zeichen eingeben.") }
+        let body: JSON = [
+            "id": .string("wu_schulsuche-\(Int64(Date().timeIntervalSince1970 * 1000))"),
+            "method": "searchSchool",
+            "params": [["search": .string(q.lowercased())]],
+            "jsonrpc": "2.0",
+        ]
+        var last: UntisError?
+        for url in extraUrls + searchUrls {
+            do {
+                let (status, text) = try http("POST", url, ["Content-Type": "application/json", "Accept": "application/json"],
+                                              Data(body.serialized.utf8))
+                let root = try json(text, "Schulsuche")
+                guard root.isObject else { throw UntisError(0, "Unerwartete Antwort (Schulsuche).") }
+                if truthy(root["error"]) {
+                    let err = root.obj("error")
+                    let code = err?.i("code") ?? 0
+                    throw UntisError(code != 0 ? code : -1, rpcErrors[code] ?? err?.s("message").ifEmpty("Fehler") ?? "Fehler")
+                }
+                if status >= 400 { throw httpError(status, text, "Schulsuche") }
+                return root.obj("result")?.arr("schools").objects.map {
+                    SchoolInfo(displayName: $0.s("displayName"), loginName: $0.s("loginName"), server: $0.s("server"),
+                               serverUrl: $0.s("serverUrl"), address: $0.s("address"))
+                } ?? []
+            } catch let e as UntisError {
+                if e.code != 0 && !(300...599).contains(e.code) { throw e }
+                last = e
+            }
+        }
+        throw last ?? UntisError(0, "Schulsuche nicht erreichbar.")
+    }
+
+    // ------------------------------------------------------------------ Abruf eines Zugangs
+
+    /**
+     * Alles für einen Zugang holen (eine Sitzung, seriell). Fehler einzelner Bereiche landen in
+     * ChildData.errors, Anmeldefehler werden als UntisError geworfen.
+     */
+    static func fetchAccount(_ server: String, _ school: String, _ user: String, _ password: String, className: String = "",
+                             today: Day = DateTime.now.day,
+                             nowMillis: Int64 = Int64(Date().timeIntervalSince1970 * 1000)) throws -> AccountData {
+        let s = try Session(server, school)
+        try s.login(user, password)
+        defer { s.logout() }
+        let kids = s.children()
+        let grid = (try? s.timegrid()) ?? []
+        var children: [ChildData] = []
+        for k in kids {
+            var kid = k
+            var errors: [String: String] = [:]
+            var lessons: [Lesson] = []
+            do {
+                let raw: [Lesson]
+                do {
+                    raw = try s.upcoming(kid.id, 5, today)
+                } catch let e as UntisError {
+                    if className.isBlank { throw e }
+                    raw = try s.upcoming(try s.findClassId(className), 1, today)
+                }
+                lessons = Rules.applyTimegrid(raw, grid)
+                if !lessons.isEmpty {
+                    let (id, name) = Rules.mostCommonClass(lessons)
+                    kid.classId = id
+                    kid.className = name
+                }
+            } catch let e as UntisError {
+                errors["timetable"] = e.message
+            }
+            var homework: [Homework] = [], exams: [Exam] = [], classreg: [ClassregItem] = []
+            do { homework = try s.homework(kid, today) } catch let e as UntisError { errors["homework"] = e.message }
+            do { exams = try s.exams(kid, today) } catch let e as UntisError { errors["exams"] = e.message }
+            do { classreg = try s.classreg(kid, today) } catch let e as UntisError { errors["classreg"] = e.message }
+            children.append(ChildData(child: kid, lessons: lessons, homework: homework, exams: exams, classreg: classreg, errors: errors))
+        }
+        var messages: [Message] = []
+        var messagesError = ""
+        do { messages = try s.messages(today) } catch let e as UntisError { messagesError = e.message }
+        let error = kids.isEmpty ? "Für dieses Konto wurden keine Schüler gefunden." : ""
+        return AccountData(children: children, messages: messages, messagesError: messagesError, fetchedAt: nowMillis,
+                           error: error, errorCode: 0)
+    }
+}
+
+/**
+ * Eine Anmeldung (JSON-RPC) plus Bearer-Token für die REST-Schnittstelle.
+ * WebUntis lässt pro Konto nur eine Sitzung zu – deshalb wird die JSON-RPC-Sitzung (JSESSIONID)
+ * auch für REST verwendet, statt sich ein zweites Mal anzumelden.
+ */
+final class Session {
+    let base: String
+    let school: String
+    private(set) var sessionId: String?
+    private(set) var personId = 0
+    private(set) var personType = 0
+    private(set) var tenantId: String?
+    private var token: String?
+    private var app: JSON?
+    private var appLoaded = false
+    private var user = ""
+    private var password = ""
+
+    init(_ server: String, _ school: String) throws {
+        base = Untis.normalizeServer(server)
+        self.school = school.trimmed
+        if base.isEmpty { throw UntisError(0, "Kein Server eingetragen.") }
+        if self.school.isEmpty { throw UntisError(0, "Kein Schulname eingetragen.") }
+    }
+
+    private func cookie() -> [String: String] {
+        guard let sid = sessionId else { return [:] }
+        let b64 = "_" + Data(school.utf8).base64EncodedString()
+        return ["Cookie": "JSESSIONID=\(sid); schoolname=" + Untis.formEncode(b64)]
+    }
+
+    private func with(_ a: [String: String], _ b: [String: String]) -> [String: String] { a.merging(b) { _, new in new } }
+
+    // ---------------------------------------------------------------- JSON-RPC
+
+    @discardableResult
+    func rpc(_ method: String, _ params: JSON? = nil) throws -> JSON {
+        let url = "\(base)/WebUntis/jsonrpc.do?school=" + Untis.quote(school)
+        let body: JSON = ["id": .string(Untis.clientId), "method": .string(method), "params": params ?? [:], "jsonrpc": "2.0"]
+        let (status, text) = try Untis.http("POST", url,
+            with(["Content-Type": "application/json; charset=UTF-8", "Accept": "application/json"], cookie()),
+            Data(body.serialized.utf8))
+        if (300...399).contains(status) { throw Untis.httpError(status, text, method) }
+        let root = try Untis.json(text, method)
+        guard root.isObject else { throw UntisError(0, "Unerwartete Antwort (\(method)).") }
+        let err = root["error"]
+        if truthy(err) {
+            let code = err?.isObject == true ? err!.i("code") : 0
+            let msg = err?.isObject == true ? err!.s("message") : asStr(err)
+            throw UntisError(code, Untis.rpcErrors[code] ?? "WebUntis-Fehler \(code): \(msg)")
+        }
+        return root["result"] ?? .null
+    }
+
+    func login(_ user: String, _ password: String) throws {
+        if user.isBlank { throw UntisError(0, "Kein Benutzername eingetragen.") }
+        self.user = user
+        self.password = password
+        let res = try rpc("authenticate", ["user": .string(user), "password": .string(password), "client": .string(Untis.clientId)])
+        guard res.isObject, truthy(res["sessionId"]) else { throw UntisError(0, "Anmeldung fehlgeschlagen (keine Sitzung erhalten).") }
+        sessionId = res.s("sessionId")
+        personId = res.i("personId")
+        personType = res.i("personType")
+        token = nil
+    }
+
+    func logout() {
+        if sessionId != nil { _ = try? rpc("logout") }
+        sessionId = nil
+        token = nil
+    }
+
+    // ---------------------------------------------------------------- REST
+
+    private func ensureToken() throws {
+        if token != nil { return }
+        let (status, text) = try Untis.http("GET", "\(base)/WebUntis/api/token/new", with(["Accept": "*/*"], cookie()))
+        let tok = text.trimmed
+        if status != 200 || tok.isEmpty || tok.hasPrefix("<") { throw UntisError(status, "REST-Zugang nicht möglich (kein Token).") }
+        token = tok
+    }
+
+    private func ensureApp() throws {
+        if appLoaded { return }
+        let res = try rest("GET", "api/rest/view/v1/app/data", tenant: false)
+        app = res.isObject ? res : nil
+        appLoaded = res != .null
+        let tid = app?.obj("tenant")?["id"]
+        tenantId = truthy(tid) ? asStr(tid) : nil
+    }
+
+    /** Aufruf der REST-Schnittstelle. path relativ zu /WebUntis/, z. B. "api/rest/view/v1/exams". */
+    func rest(_ method: String, _ path: String, _ params: [(String, JSON)]? = nil, body: JSON? = nil,
+              tenant: Bool = true, retry: Bool = true) throws -> JSON {
+        try ensureToken()
+        if tenant { try ensureApp() }
+        var url = "\(base)/WebUntis/\(path)"
+        if let p = params, !p.isEmpty { url += "?" + Untis.urlencode(p) }
+        var headers = ["Authorization": "Bearer \(token ?? "")", "Accept": "application/json, text/plain, */*"]
+        headers = with(headers, cookie())
+        if tenant, let t = tenantId { headers["Tenant-Id"] = t }
+        var data: Data?
+        if let b = body {
+            headers["Content-Type"] = "application/json"
+            data = Data(b.serialized.utf8)
+        }
+        let (status, text) = try Untis.http(method, url, headers, data)
+        if status == 401 && retry {
+            // Sitzung verloren: einmal neu anmelden und wiederholen
+            try login(user, password)
+            return try rest(method, path, params, body: body, tenant: tenant, retry: false)
+        }
+        if status >= 300 { throw Untis.httpError(status, text, String(path.split(separator: "/").last ?? "")) }
+        return try Untis.json(text, path)
+    }
+
+    /** Ältere Endpunkte unter /WebUntis/api/… (Sitzungs-Cookie). Liefert das Feld "data". */
+    func legacy(_ path: String, _ params: [(String, JSON)]) throws -> JSON {
+        let url = "\(base)/WebUntis/\(path)?" + Untis.urlencode(params)
+        let (status, text) = try Untis.http("GET", url, with(["Accept": "application/json"], cookie()))
+        if status >= 300 { throw Untis.httpError(status, text, String(path.split(separator: "/").last ?? "")) }
+        let root = try Untis.json(text, path)
+        guard let data = root.obj("data") else { throw UntisError(0, "Unerwartete Antwort (\(path)).") }
+        let err = data["error"]
+        if truthy(err) {
+            let key = err?.obj("data")?.s("messageKey") ?? ""
+            throw UntisError(-1, "WebUntis meldet: " + key.ifEmpty(asStr(err)))
+        }
+        return data
+    }
+
+    // ---------------------------------------------------------------- Kinder
+
+    /** Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder. */
+    func children() -> [Child] {
+        var kids: [Child] = []
+        if let menu = try? rest("GET", "api/rest/view/v1/timetable/menu") {
+            for dep in menu.arr("dependents").objects {
+                let r = dep.obj("resource") ?? [:]
+                if dep.s("type").uppercased() == "STUDENT" && truthy(r["id"]) {
+                    kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName")))
+                }
+            }
+            let mine = menu.obj("myTimetable") ?? [:]
+            if kids.isEmpty, mine.s("type").uppercased() == "STUDENT", let r = mine.obj("resource"), truthy(r["id"]) {
+                kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName")))
+            }
+        }
+        if kids.isEmpty, (try? ensureApp()) != nil {
+            for st in (app?.obj("user")?.arr("students")).objects {
+                if let sid = ["id", "personId", "studentId"].map({ st[$0] }).first(where: { truthy($0) }) {
+                    let id = asInt(sid)
+                    kids.append(Child(id: id, name: Parse.nameOf(st, "displayName", "name", "longName").ifEmpty("Kind \(id)")))
+                }
+            }
+        }
+        if kids.isEmpty && personType == 5 {
+            var name = ""
+            if (try? ensureApp()) != nil { name = Parse.nameOf(app?.obj("user")?["person"], "displayName") }
+            kids.append(Child(id: personId, name: name.ifEmpty(user)))
+        }
+        return kids
+    }
+
+    // ---------------------------------------------------------------- Stundenplan
+
+    func timegrid() throws -> [TimeUnit] {
+        var out: [TimeUnit] = []
+        for d in try rpc("getTimegridUnits").arrayValue.objects {
+            for u in d.arr("timeUnits").objects {
+                out.append(TimeUnit(day: d.i("day"), name: u.s("name"), start: u.i("startTime"), end: u.i("endTime")))
+            }
+        }
+        return out
+    }
+
+    func findClassId(_ name: String) throws -> Int {
+        for k in try rpc("getKlassen").arrayValue.objects where k.s("name").trimmed.lowercased() == name.trimmed.lowercased() {
+            return k.i("id")
+        }
+        throw UntisError(0, "Klasse \"\(name)\" nicht gefunden.")
+    }
+
+    func timetable(_ elId: Int, _ elType: Int, _ start: Day, _ end: Day) throws -> [Lesson] {
+        let fields: JSON = ["id", "name", "longname"]
+        let opts: JSON = [
+            "element": ["id": .int(Int64(elId)), "type": .int(Int64(elType))],
+            "startDate": .int(Int64(start.untis)), "endDate": .int(Int64(end.untis)),
+            "showInfo": true, "showSubstText": true, "showLsText": true, "showBooking": true, "showStudentgroup": true,
+            "klasseFields": fields, "roomFields": fields, "subjectFields": fields, "teacherFields": fields,
+        ]
+        return try rpc("getTimetable", ["options": opts]).arrayValue.values.compactMap { Parse.lesson($0) }
+    }
+
+    /** Heute + 13 Tage; reicht der Zeitraum über das Schuljahr hinaus, wird er verkleinert. */
+    func upcoming(_ elId: Int, _ elType: Int, _ today: Day) throws -> [Lesson] {
+        for span in [Rules.timetableDays, 6, 2, 0] {
+            do {
+                return try timetable(elId, elType, today, today.plus(span))
+            } catch let e as UntisError {
+                if e.code != -7004 && e.code != -8507 { throw e }
+            }
+        }
+        return []   // heute außerhalb des Schuljahres (Ferien)
+    }
+
+    // ---------------------------------------------------------------- Hausübungen
+
+    func homework(_ child: Child, _ today: Day) throws -> [Homework] {
+        let start = today.plus(Rules.homeworkFrom)
+        let end = today.plus(Rules.homeworkTo)
+        do {
+            let body: JSON = [
+                "classId": child.classId != 0 ? .int(Int64(child.classId)) : .null,
+                "teacherId": .null, "subjectId": .null,
+                "dateRange": ["start": .string(start.description), "end": .string(end.description)],
+                "dateRangeType": "WEEK",
+            ]
+            let res = try rest("POST", "api/rest/view/v1/classreg/homework/list", body: body)
+            return res.arr("homeworkList").values.compactMap { Parse.homework($0) }
+        } catch let e as UntisError {
+            if ![400, 403, 404, 405].contains(e.code) { throw e }
+        }
+        let data = try legacy("api/homeworks/lessons", [("startDate", .int(Int64(start.untis))), ("endDate", .int(Int64(end.untis)))])
+        var subjects: [Int64: String] = [:]
+        for l in data.arr("lessons").objects { subjects[l.l("id")] = Parse.nameOf(l, "subject", "name") }
+        var out: [Homework] = []
+        for x in data.arr("homeworks").values {
+            guard var h = Parse.homework(x) else { continue }
+            if h.subject.isEmpty { h.subject = subjects[x.l("lessonId")] ?? "" }
+            out.append(h)
+        }
+        return out
+    }
+
+    // ---------------------------------------------------------------- Tests
+
+    func exams(_ child: Child, _ today: Day) throws -> [Exam] {
+        let start = today
+        let end = today.plus(Rules.examsTo)
+        do {
+            let res = try rest("GET", "api/rest/view/v1/exams",
+                               [("start", .string(start.description)), ("end", .string(end.description)), ("withDeleted", "false")])
+            var out: [Exam] = []
+            for x in res.arr("exams").objects {
+                if truthy(x["deleted"]) { continue }
+                let ids = x.arr("students").objects.map { $0.l("id") }
+                let classes = x.arr("classes").objects.map { $0.l("id") }
+                if !ids.isEmpty && !ids.contains(Int64(child.id)) { continue }
+                if ids.isEmpty && !classes.isEmpty && child.classId != 0 && !classes.contains(Int64(child.classId)) { continue }
+                out.append(Parse.examRest(x))
+            }
+            return out
+        } catch let e as UntisError {
+            if ![400, 403, 404, 405].contains(e.code) { throw e }
+        }
+        let data = try legacy("api/exams", [("startDate", .int(Int64(start.untis))), ("endDate", .int(Int64(end.untis))),
+                                            ("klasseId", .int(Int64(child.classId != 0 ? child.classId : -1))), ("withGrades", "false")])
+        var out: [Exam] = []
+        for x in data.arr("exams").objects {
+            let ids = x.arr("assignedStudents").objects.map { $0.l("id") }
+            if !ids.isEmpty && !ids.contains(Int64(child.id)) { continue }
+            out.append(Parse.examLegacy(x))
+        }
+        return out
+    }
+
+    // ---------------------------------------------------------------- Klassenbuch
+
+    func classreg(_ child: Child, _ today: Day) throws -> [ClassregItem] {
+        let start = today.plus(Rules.classregFrom)
+        var out: [ClassregItem] = []
+        var errors: [UntisError] = []
+        do {
+            let data = try legacy("api/classreg/absences/students", [
+                ("startDate", .int(Int64(start.untis))), ("endDate", .int(Int64(today.untis))),
+                ("studentId", .int(Int64(child.id))), ("excuseStatusId", -1),
+            ])
+            out += data.arr("absences").values.compactMap { Parse.absence($0) }
+        } catch let e as UntisError {
+            errors.append(e)
+        }
+        do {
+            let params: JSON = ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis)),
+                                "element": ["id": .int(Int64(child.id)), "type": 5]]
+            let res: JSON
+            do {
+                res = try rpc("getClassregEvents", params)
+            } catch let e as UntisError {
+                if e.code != -32602 && e.code != -32600 { throw e }
+                res = try rpc("getClassregEvents", ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis))])
+            }
+            for x in res.arrayValue.objects {
+                if truthy(x["studentid"]) && x.i("studentid") != child.id { continue }
+                out.append(ClassregItem(kind: "entry", date: Parse.date(x["date"]), title: x.s("reason"), text: x.s("text"),
+                                        subject: x.s("subject")))
+            }
+        } catch let e as UntisError {
+            errors.append(e)
+        }
+        if errors.count == 2 { throw (errors[0].code != 403 && errors[0].code != 404) ? errors[0] : errors[1] }
+        return out
+    }
+
+    // ---------------------------------------------------------------- Mitteilungen
+
+    func messages(_ today: Day) throws -> [Message] {
+        var out: [Message] = []
+        var errors: [UntisError] = []
+        do {
+            let data = try legacy("api/public/news/newsWidgetData", [("date", .int(Int64(today.untis)))])
+            for x in data.arr("messagesOfDay").objects {
+                out.append(Message(id: x.l("id"), kind: "news", date: today.untis, time: 0, subject: Parse.stripHtml(x.s("subject")),
+                                   sender: "", preview: Parse.stripHtml(x.s("text"))))
+            }
+        } catch let e as UntisError {
+            errors.append(e)
+        }
+        do {
+            let res = try rest("GET", "api/rest/view/v1/messages")
+            for x in res.arr("incomingMessages").objects {
+                out.append(Message(id: x.l("id"), kind: "message", date: Parse.date(x["sentDateTime"]), time: Parse.time(x["sentDateTime"]),
+                                   subject: x.s("subject"), sender: Parse.nameOf(x["sender"], "displayName"),
+                                   preview: Parse.stripHtml(x.s("contentPreview")), unread: !truthy(x["isMessageRead"])))
+            }
+        } catch let e as UntisError {
+            errors.append(e)
+        }
+        if errors.count == 2 { throw errors[1] }
+        return out
+    }
+}

@@ -1,0 +1,151 @@
+import AppIntents
+import WidgetKit
+
+/*
+ * App Intents: Einrichtung der Widgets (Kind, Startreiter) und die Knöpfe im Widget
+ * (◀ ▶, Reiter, ⟳). Ab iOS 17 laufen die Knöpfe direkt im Widget, ohne die App zu öffnen.
+ */
+
+// ---------------------------------------------------------------------- Kindwahl
+
+struct KidEntity: AppEntity, Identifiable, Hashable {
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Kind"
+    static var defaultQuery = KidQuery()
+
+    var id: String
+    var name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+
+    static let all = KidEntity(id: WidgetSpec.all, name: "Alle")
+
+    /** Alle Kinder aller Zugänge (aus dem Zwischenspeicher), vorneweg „Alle“. */
+    static func choices() -> [KidEntity] {
+        let cfg = Store.loadConfig()
+        let accounts = Store.views(cfg)
+        let multi = accounts.count > 1
+        let kids = Present.allKids(accounts, cfg.aliases).map { k in
+            KidEntity(id: k.key, name: multi ? "\(k.name) (\(k.user))" : k.name)
+        }
+        return [all] + kids
+    }
+}
+
+struct KidQuery: EntityQuery {
+    func entities(for identifiers: [String]) async throws -> [KidEntity] {
+        let known = KidEntity.choices()
+        // Unbekannte (z. B. Zugang entfernt) behalten, damit das Widget „nicht gefunden“ zeigen kann
+        return identifiers.map { id in known.first { $0.id == id } ?? KidEntity(id: id, name: "Unbekanntes Kind") }
+    }
+
+    func suggestedEntities() async throws -> [KidEntity] { KidEntity.choices() }
+
+    func defaultResult() async -> KidEntity? { KidEntity.all }
+}
+
+enum SectionOption: String, AppEnum {
+    case timetable, homework, exams, classreg
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Bereich"
+    static var caseDisplayRepresentations: [SectionOption: DisplayRepresentation] = [
+        .timetable: "Stundenplan", .homework: "Hausübungen", .exams: "Tests", .classreg: "Klassenbuch",
+    ]
+}
+
+/** Gemeinsame Sicht auf beide Einrichtungs-Intents. */
+protocol KidConfiguration: WidgetConfigurationIntent {
+    var kidId: String { get }
+    var startSection: String { get }
+}
+
+struct KidConfigIntent: KidConfiguration {
+    static var title: LocalizedStringResource = "Widget einrichten"
+    static var description = IntentDescription("Welches Kind das Widget zeigt – „Alle“ wechselt mit ◀ ▶ zwischen den Kindern.")
+
+    @Parameter(title: "Kind")
+    var kid: KidEntity?
+
+    init() {}
+
+    var kidId: String { kid?.id ?? WidgetSpec.all }
+    var startSection: String { "timetable" }
+}
+
+struct CombinedConfigIntent: KidConfiguration {
+    static var title: LocalizedStringResource = "Sammelwidget einrichten"
+    static var description = IntentDescription("Kind und Bereich, mit dem das Sammelwidget startet.")
+
+    @Parameter(title: "Kind")
+    var kid: KidEntity?
+
+    @Parameter(title: "Startreiter", default: .timetable)
+    var section: SectionOption
+
+    init() {}
+
+    var kidId: String { kid?.id ?? WidgetSpec.all }
+    var startSection: String { section.rawValue }
+}
+
+// ---------------------------------------------------------------------- Knöpfe im Widget
+
+/** ◀ ▶: anderes Kind (bei „Alle“). */
+struct SwitchKidIntent: AppIntent {
+    static var title: LocalizedStringResource = "Kind wechseln"
+    static var isDiscoverable = false
+
+    @Parameter(title: "Widget")
+    var key: String
+
+    @Parameter(title: "Richtung")
+    var delta: Int
+
+    init() {}
+
+    init(key: String, delta: Int) {
+        self.key = key
+        self.delta = delta
+    }
+
+    func perform() async throws -> some IntentResult {
+        Store.updateWidgetState(key) { $0.index += delta }
+        return .result()
+    }
+}
+
+/** Reiter des Sammelwidgets. */
+struct SelectSectionIntent: AppIntent {
+    static var title: LocalizedStringResource = "Bereich wählen"
+    static var isDiscoverable = false
+
+    @Parameter(title: "Widget")
+    var key: String
+
+    @Parameter(title: "Bereich")
+    var section: String
+
+    init() {}
+
+    init(key: String, section: String) {
+        self.key = key
+        self.section = section
+    }
+
+    func perform() async throws -> some IntentResult {
+        Store.updateWidgetState(key) { $0.section = section }
+        return .result()
+    }
+}
+
+/** ⟳: alle Zugänge jetzt laden (auch nach „Passwort falsch“). */
+struct RefreshIntent: AppIntent {
+    static var title: LocalizedStringResource = "Stundenplan aktualisieren"
+    static var description = IntentDescription("Lädt Stundenplan, Hausübungen, Tests und Klassenbuch aller Zugänge neu.")
+
+    init() {}
+
+    func perform() async throws -> some IntentResult {
+        await Refresher.refresh(force: true)
+        return .result()
+    }
+}

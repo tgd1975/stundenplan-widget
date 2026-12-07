@@ -123,6 +123,37 @@ Gerät wieder löschen: `avdmanager delete avd -n stundenplan-test-34`.
 Ohne eigenen Schlüssel wird die Release-APK mit dem Debug-Schlüssel signiert; siehe
 [Branches, CI und Releases](releases.md#signaturschlüssel-für-android).
 
+## iPhone
+
+**Datenkern** (`ios/Core`, Swift-Paket ohne UIKit) – auf dem Mac oder unter Linux mit Swift 5.9+:
+
+```bash
+cd ios/Core && STUNDENPLAN_MOCK=http://127.0.0.1:8765 swift test
+```
+
+Ohne Swift unter Linux geht es mit dem offiziellen Docker-Image (Mock-Server läuft auf dem Rechner):
+
+```bash
+docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD":/src -w /src/ios/Core swift:6.1 swift test
+```
+
+**App und Widgets** brauchen einen Mac mit Xcode 16 und [XcodeGen](https://github.com/yonaskolb/XcodeGen)
+(die `.xcodeproj` ist nicht eingecheckt):
+
+```bash
+brew install xcodegen && cd ios && xcodegen generate && open Stundenplan.xcodeproj
+```
+
+Zum Ausprobieren auf dem eigenen iPhone in Xcode unter *Signing & Capabilities* bei beiden Targets
+das eigene Team wählen; die App Group `group.de.stundenplanwidget.app` legt Xcode dann an (bei
+kostenlosem Konto ggf. umbenennen – App und Widgets lesen die Kennung aus `ALTAppGroups` bzw.
+nehmen die Voreinstellung). Ohne Mac baut die CI (`macos-15`) Simulator-Version und IPA und
+legt Bildschirmfotos der Widget-Vorschau in hell und dunkel ab. Die Vorschau lässt sich auch im
+Simulator mit Startargumenten öffnen: `-preview medium|large`, `-preview-kinds timetable,all`,
+`-preview-theme saisonal`.
+
+Das App-Symbol erzeugt `uv run tools/make_ios_icon.py` (gleiches Motiv wie unter Android).
+
 ## Dokumentation
 
 ```bash
@@ -140,7 +171,7 @@ Die Website enthält nur die Anleitung; `docs/entwicklung/` und `docs/DESIGN.md`
 pip install pillow && python3 tools/make_decor.py
 ```
 
-Schreibt `assets/decor/*.png`. Android und Windows übernehmen die Bilder beim Bauen.
+Schreibt `assets/decor/*.png`. Android, iPhone und Windows übernehmen die Bilder beim Bauen.
 
 ## Bilder der Android-Widgets
 

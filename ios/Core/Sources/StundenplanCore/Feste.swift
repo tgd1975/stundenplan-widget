@@ -1,0 +1,259 @@
+import Foundation
+
+/*
+ * Design „Jahreszeiten & Feste“ – Port von linux/feste.py (Referenz, siehe docs/DESIGN.md) bzw. Feste.kt.
+ *
+ * Kalender:
+ * - Chanukka: 25. Kislew im jüdischen Kalender, acht Tage (Dershowitz/Reingold, "Calendrical Calculations").
+ * - Ramadan/Zuckerfest: arithmetischer islamischer Kalender; der tatsächliche Beginn hängt von der
+ *   Mondsichtung ab und kann um 1–2 Tage abweichen → einstellbare Verschiebung (islamicOffset).
+ */
+
+/** Farben eines Designs als "RRGGBB". Textfarben bleiben die des Grunddesigns (Lesbarkeit). */
+struct Palette: Equatable {
+    let bg: String
+    let accent: String
+
+    init(_ bg: String, _ accent: String) {
+        self.bg = bg
+        self.accent = accent
+    }
+
+    var accentRGB: UInt32 { UInt32(accent, radix: 16) ?? 0 }
+    var bgRGB: UInt32 { UInt32(bg, radix: 16) ?? 0 }
+}
+
+struct ThemeState: Equatable {
+    var key: String              // Schlüssel aus Feste.palettes
+    var ornament: String = ""    // Bildname ohne Endung (assets/decor/<ornament>.png), "" = keins
+    var greeting: String = ""    // Zeile unter dem Kopf, "" = keine
+    var candles: Int = 0         // Chanukka: Zahl der Lichter (1–8)
+
+    var isStandard: Bool { key == "standard" }
+
+    func palette(dark: Bool) -> Palette {
+        let p = Feste.palettes[key] ?? Feste.palettes["standard"]!
+        return dark ? p.dark : p.light
+    }
+}
+
+struct ThemeSettings: Equatable, Codable {
+    var theme: String = "standard"          // "standard" oder "saisonal"
+    var festivals: Set<String> = []         // Auswahl aus Feste.festivals
+    var islamicOffset: Int = 0              // −2 … +2 Tage
+}
+
+enum Feste {
+    static let festivals = ["weihnachten", "chanukka", "ramadan", "zuckerfest"]
+    static let festivalNames = [
+        "weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka": "Chanukka",
+        "ramadan": "Ramadan", "zuckerfest": "Zuckerfest (Eid al-Fitr)",
+    ]
+
+    /** Alle Schmuckbilder (assets/decor/<name>.png). */
+    static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag"] +
+        (1...8).map { "chanukka\($0)" }
+
+    /** Farben je Design: (dunkel, hell). */
+    static let palettes: [String: (dark: Palette, light: Palette)] = [
+        "standard": (Palette("20242E", "5CA0FF"), Palette("FCFCFE", "1A73E8")),
+        "winter": (Palette("1C2433", "8EC5FF"), Palette("F3F7FC", "2B6CB0")),
+        "fruehling": (Palette("1D2A22", "7FD49B"), Palette("F4FAF3", "2F8F4E")),
+        "sommer": (Palette("2A2619", "FFD166"), Palette("FFFAEC", "B7791F")),
+        "herbst": (Palette("2B211A", "F4A261"), Palette("FCF6EF", "C05621")),
+        "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
+        "chanukka": (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
+        "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
+        "zuckerfest": (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
+        "geburtstag": (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
+    ]
+
+    /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
+    private static let ordinal1970 = 719163
+    static func fromOrdinal(_ rd: Int) -> Day { Day(epochDay: rd - ordinal1970) }
+    static func toOrdinal(_ d: Day) -> Int { d.epochDay + ordinal1970 }
+
+    // ------------------------------------------------------------------ Jüdischer Kalender
+    private static let hebrewEpoch = -1373427   // R.D. des 1. Tischri 1
+
+    private static func hebrewElapsedDays(_ y: Int) -> Int {
+        let months = floorDiv(235 * y - 234, 19)
+        let parts = 12084 + 13753 * months
+        let days = 29 * months + floorDiv(parts, 25920)
+        return floorMod(3 * (days + 1), 7) < 3 ? days + 1 : days
+    }
+
+    private static func hebrewNewYear(_ y: Int) -> Int {
+        let ny0 = hebrewElapsedDays(y - 1), ny1 = hebrewElapsedDays(y), ny2 = hebrewElapsedDays(y + 1)
+        let correction = ny2 - ny1 == 356 ? 2 : (ny1 - ny0 == 382 ? 1 : 0)
+        return hebrewEpoch + ny1 + correction
+    }
+
+    private static func hebrewYearDays(_ y: Int) -> Int { hebrewNewYear(y + 1) - hebrewNewYear(y) }
+
+    /** Erster Tag (25. Kislew) des Chanukka-Fests im Dezember (bzw. Ende November) dieses Jahres.
+     *  Die erste Kerze brennt am Abend davor. */
+    static func hanukkahFirstDay(_ gregYear: Int) -> Day {
+        let y = gregYear + 3761                  // jüdisches Jahr, das im Herbst dieses Jahres beginnt
+        let length = hebrewYearDays(y)
+        let marheshvan = (length == 355 || length == 385) ? 30 : 29
+        // 1. Tischri + 30 Tage Tischri + Marcheschwan + 24 Tage = 25. Kislew
+        return fromOrdinal(hebrewNewYear(y) + 30 + marheshvan + 24)
+    }
+
+    // ------------------------------------------------------------------ Islamischer Kalender
+    private static let islamicEpoch = 227015    // R.D. des 1. Muharram 1
+
+    static func islamicToDate(_ year: Int, _ month: Int, _ day: Int) -> Day {
+        let rd = day + 29 * (month - 1) + floorDiv(6 * month - 1, 11) + (year - 1) * 354 +
+            floorDiv(3 + 11 * year, 30) + islamicEpoch - 1
+        return fromOrdinal(rd)
+    }
+
+    /** Ein gregorianisches Jahr kann zwei Ramadan-Monate berühren. */
+    private static func islamicYearsAround(_ gregYear: Int) -> [Int] {
+        let approx = Int(Double(gregYear - 622) * 33 / 32.0) + 1
+        return Array((approx - 2)..<(approx + 2))
+    }
+
+    /** (1. Ramadan, letzter Ramadan-Tag) für alle Ramadan-Monate, die dieses Jahr berühren. */
+    static func ramadanRanges(_ gregYear: Int, _ offset: Int = 0) -> [(Day, Day)] {
+        islamicYearsAround(gregYear).map { iy in
+            (islamicToDate(iy, 9, 1).plus(offset), islamicToDate(iy, 10, 1).plus(offset - 1))
+        }.filter { $0.0.year == gregYear || $0.1.year == gregYear }
+    }
+
+    /** Erster Tag des Zuckerfests (1. Schawwal) – gefeiert werden meist drei Tage. */
+    static func eidAlFitrDays(_ gregYear: Int, _ offset: Int = 0) -> [Day] {
+        islamicYearsAround(gregYear).map { islamicToDate($0, 10, 1).plus(offset) }.filter { $0.year == gregYear }
+    }
+
+    // ------------------------------------------------------------------ Christliche Zeiten
+
+    /** n-ter Advent (1–4): der 4. Advent ist der Sonntag vor dem 25. Dezember. */
+    static func adventSunday(_ year: Int, _ n: Int) -> Day {
+        let xmas = Day(year, 12, 25)
+        let w = xmas.weekday % 7
+        let back = w == 0 ? 7 : w
+        return xmas.minus(back).minus(7 * (4 - n))
+    }
+
+    /** Meteorologische Jahreszeit (Nordhalbkugel). */
+    static func season(_ d: Day) -> String {
+        switch d.month {
+        case 12, 1, 2: return "winter"
+        case 3, 4, 5: return "fruehling"
+        case 6, 7, 8: return "sommer"
+        default: return "herbst"
+        }
+    }
+
+    // ------------------------------------------------------------------ Geburtstage
+
+    /** "14.03." / "14.3" / "14.03.2014" → (Tag, Monat, Jahr oder 0), ungültig → nil. */
+    static func parseBirthday(_ s: String?) -> (day: Int, month: Int, year: Int)? {
+        let parts = (s ?? "").trimmed.replacingOccurrences(of: "-", with: ".").split(separator: ".").map { String($0).trimmed }
+            .filter { !$0.isEmpty }
+        guard parts.count >= 2, let d = Int(parts[0]), let m = Int(parts[1]) else { return nil }
+        var y = 0
+        if parts.count > 2 {
+            guard let yy = Int(parts[2]) else { return nil }
+            y = yy
+        }
+        guard Day.isValid(2000, m, d) else { return nil }   // 29.02. erlaubt
+        return (d, m, y)
+    }
+
+    /** [(Name, Alter oder 0)] der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
+     *  in Nicht-Schaltjahren mit. */
+    static func birthdayToday(_ birthdays: [(String, String)], _ d: Day) -> [(String, Int)] {
+        var out: [(String, Int)] = []
+        for (name, spec) in birthdays {
+            guard let b = parseBirthday(spec) else { continue }
+            var hit = d.day == b.day && d.month == b.month
+            if b.day == 29 && b.month == 2 && !Day.isLeap(d.year) { hit = d.day == 28 && d.month == 2 }
+            if hit { out.append((name, b.year != 0 ? d.year - b.year : 0)) }
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ Aktives Design
+
+    /** Aktives Design. Reihenfolge: Geburtstag > Zuckerfest > Weihnachtstage (24.–26.12.) >
+     *  Chanukka > Ramadan > Weihnachtszeit (1. Advent bis 6.1.) > Jahreszeit. */
+    static func themeFor(_ now: DateTime, _ settings: ThemeSettings, _ birthdays: [(String, String)] = []) -> ThemeState {
+        if settings.theme != "saisonal" { return ThemeState(key: "standard") }
+        let d = now.day
+        let fest = settings.festivals
+
+        let kids = birthdayToday(birthdays, d)
+        if !kids.isEmpty {
+            let names = kids.map { Rules.firstName($0.0) }.joined(separator: " und ")
+            let age = kids.count == 1 ? kids[0].1 : 0
+            let text = age > 0 ? "Alles Gute zum \(age). Geburtstag, \(names)!" : "Alles Gute zum Geburtstag, \(names)!"
+            return ThemeState(key: "geburtstag", ornament: "geburtstag", greeting: text)
+        }
+
+        let off = min(2, max(-2, settings.islamicOffset))
+        if fest.contains("zuckerfest") {
+            for y in [d.year, d.year - 1] {
+                for first in eidAlFitrDays(y, off) where d >= first && d <= first.plus(2) {
+                    return ThemeState(key: "zuckerfest", ornament: "zuckerfest", greeting: "Eid Mubarak – schönes Zuckerfest!")
+                }
+            }
+        }
+
+        if fest.contains("weihnachten") && d.month == 12 && (24...26).contains(d.day) {
+            return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: "Frohe Weihnachten!")
+        }
+
+        if fest.contains("chanukka") {
+            for y in [d.year, d.year - 1] {
+                let first = hanukkahFirstDay(y)
+                let eve = first.minus(1)
+                let lit = eve.days(to: d) + (now.hour >= 16 ? 1 : 0)
+                if d >= eve && d <= first.plus(7) && lit >= 1 {
+                    let n = min(8, lit)
+                    return ThemeState(key: "chanukka", ornament: "chanukka\(n)", greeting: "Chag Chanukka sameach – \(n). Licht", candles: n)
+                }
+            }
+        }
+
+        if fest.contains("ramadan") {
+            for y in [d.year, d.year - 1] {
+                for (start, end) in ramadanRanges(y, off) where d >= start && d <= end {
+                    return ThemeState(key: "ramadan", ornament: "ramadan", greeting: "Ramadan Mubarak")
+                }
+            }
+        }
+
+        if fest.contains("weihnachten") {
+            let firstAdvent = adventSunday(d.year, 1)
+            if d >= firstAdvent && d.month == 12 {
+                let n = (1...4).filter { d >= adventSunday(d.year, $0) }.max() ?? 1
+                return ThemeState(key: "weihnachten", ornament: "weihnachten",
+                                  greeting: d < Day(d.year, 12, 24) ? "\(n). Advent" : "Schöne Feiertage")
+            }
+            if d.month == 1 && d.day <= 6 {
+                return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: d.day <= 2 ? "Frohes neues Jahr!" : "")
+            }
+        }
+
+        let s = season(d)
+        return ThemeState(key: s, ornament: s)
+    }
+
+    /**
+     * Nächster Zeitpunkt (heute), an dem sich das Design ohne Datumswechsel ändert: 16 Uhr während
+     * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. nil = keiner.
+     */
+    static func nextChange(_ now: DateTime, _ settings: ThemeSettings) -> DateTime? {
+        if settings.theme != "saisonal" || !settings.festivals.contains("chanukka") || now.hour >= 16 { return nil }
+        let d = now.day
+        for y in [d.year, d.year - 1] {
+            let first = hanukkahFirstDay(y)
+            if d >= first.minus(1) && d <= first.plus(7) { return d.at(16, 0) }
+        }
+        return nil
+    }
+}

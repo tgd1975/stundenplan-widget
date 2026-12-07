@@ -1,0 +1,34 @@
+# stundenplan-widget – iPhone
+
+App mit Homescreen-Widgets für iPhone und iPad ab iOS 17 (Swift, SwiftUI, WidgetKit, App Intents –
+ohne Zusatzbibliotheken). Regeln und Datenquellen wie auf den anderen Plattformen
+([`docs/DESIGN.md`](../docs/DESIGN.md)); Anleitung für Nutzer:
+[iPhone](https://tgd1975.github.io/stundenplan-widget/anleitung/iphone/).
+
+| Ordner | Inhalt |
+|---|---|
+| `Core/` | Datenkern als Swift-Paket (Port von `android/…/core`): `Untis.swift` (Abruf), `Parse.swift`, `Rules.swift`, `Feste.swift`, `Present.swift` (Widget-Inhalte), `JSON.swift`, `Day.swift`. Tests in `Core/Tests` (gleiche Fixtures wie Android, Mock-Server) |
+| `Shared/` | App und Widgets gemeinsam: `Store.swift` (Einstellungen, Zwischenspeicher, Schlüsselbund, Sperre), `Refresher.swift` (Abruf), `Intents.swift` (Kindwahl, ◀ ▶, Reiter, ⟳), `WidgetViews.swift` (Darstellung), `Demo.swift` (Beispieldaten) |
+| `App/` | Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder, Anzeige, Design, Vorschau |
+| `Widgets/` | Widget-Erweiterung: sechs Widgets, Timeline mit Einträgen zu jedem Stundenwechsel |
+| `project.yml` | Xcode-Projekt für XcodeGen |
+
+Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphone).
+
+## Technisches
+
+- **Gemeinsame Daten:** App Group `group.de.stundenplanwidget.app` (Einstellungen, `state-<id>.json`
+  je Zugang, Widget-Zustand). AltStore benennt die Gruppe beim Signieren um und trägt sie in
+  `ALTAppGroups` ein – `Store.group` liest das. Fehlt die Gruppe, arbeitet die App allein und
+  meldet „Datenaustausch mit Widgets: nicht verfügbar“.
+- **Passwörter** im Schlüsselbund (Zugriffsgruppe = App Group, `AfterFirstUnlockThisDeviceOnly`),
+  damit die Widgets auch bei gesperrtem Gerät laden können.
+- **Abruf:** Die Timeline jedes Widgets lädt fällige Zugänge selbst (iOS bestimmt, wie oft
+  Timelines angefordert werden). Eine Dateisperre (`flock`) verhindert gleichzeitige Abrufe von
+  App und Widgets – WebUntis erlaubt pro Konto nur eine Sitzung. Erfolglose Abrufe werden
+  frühestens nach 5 Minuten wiederholt, bei „Passwort falsch“/„Schule nicht gefunden“ gar nicht
+  automatisch.
+- **Widget-Zustand:** WidgetKit kennt keine Widget-IDs. Position (◀ ▶) und Reiter hängen an
+  Art + Kindwahl + Startreiter; zwei gleich eingerichtete Widgets teilen sie sich.
+- **Verteilung:** Die CI baut eine unsignierte, ad hoc mit Entitlements versehene IPA. Signiert
+  wird beim Installieren mit AltStore/Sideloadly (kostenlose Apple-ID, 7 Tage gültig).

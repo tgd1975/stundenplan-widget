@@ -2,3 +2,6 @@ dist/
 *.exe
 windows/tests/*.exe
 __pycache__/
+ios/*.xcodeproj/
+ios/build/
+ios/Core/.build/
