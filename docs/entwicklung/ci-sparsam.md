@@ -46,9 +46,9 @@ den ganzen PR (Basis gegen Kopf, nicht nur den letzten Push) und gibt pro Bereic
 | `windows` | `windows/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
 | `android` (Build und Emulator) | `android/`, `tools/mock_untis.py`, `tools/android_bilder.sh` |
 | `ios` | `ios/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py` |
-| `docs` | `docs/`, `mkdocs.yml` |
+| `docs` | `docs/`, `mkdocs.yml`, `tools/versionen.py` (baut die Seite „Was ist neu“) |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` |
-| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/versionen.py`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `konzepte/` |
+| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `konzepte/` |
 
 Regeln:
 
