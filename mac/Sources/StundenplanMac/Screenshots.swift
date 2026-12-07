@@ -1,0 +1,63 @@
+#if canImport(AppKit)
+import AppKit
+import SwiftUI
+
+/**
+ * --bildschirmfotos <ordner>: alle sechs Arten, „Jahreszeiten & Feste“ und die Zustände ohne Daten
+ * hell und dunkel ohne Fenster auf dem Bildschirm in PNG-Dateien zeichnen.
+ */
+enum Screenshots {
+    /** Fester Zeitpunkt (Montagvormittag), damit die Bilder vergleichbar bleiben. */
+    static let now = DateTime(2026, 12, 7, 9, 41)
+
+    static func write(to dir: URL) throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let accounts = Demo.accounts(now)
+        let seasonal = Look(theme: ThemeSettings(theme: "saisonal", festivals: Set(Feste.festivals)),
+                            birthdays: ["demo:1235": "7.12.2015"])
+        for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
+            func shot(_ name: String, _ kind: WidgetKind, _ views: [AccountView], index: Int = 0, section: String = "timetable",
+                      theme: Look = Look()) throws {
+                var screen = Present.screen(kind, views, [:], Display(), WidgetSpec(index: index, section: section), now, look: theme)
+                screen.empty = Board.forMouse(screen.empty)
+                try png(WidgetView(screen: screen, kind: kind, width: CGFloat(Config.standardWidth)), appearance,
+                        dir.appendingPathComponent("\(name)-\(look).png"))
+            }
+            for (i, kind) in WidgetKind.allCases.enumerated() {
+                try shot("\(i + 1)-\(kind.key)", kind, accounts)
+            }
+            try shot("7-feste-stundenplan", .timetable, accounts, theme: Look(theme: seasonal.theme))
+            try shot("8-feste-geburtstag", .combined, accounts, index: 1, section: "exams", theme: seasonal)
+            try shot("9-ohne-zugang", .timetable, [])
+            var broken = accounts[0].data
+            broken.error = "Keine Verbindung zu demo.invalid."
+            try shot("10-fehler", .homework, [AccountView(id: "demo", user: "eltern", data: broken)])
+        }
+    }
+
+    /** NSHostingView → Bitmap, doppelte Auflösung. */
+    static func png<V: View>(_ view: V, _ appearance: NSAppearance.Name, _ url: URL) throws {
+        let hosting = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.borderless],
+                              backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: appearance)
+        window.isOpaque = false
+        window.backgroundColor = .clear
+        window.contentView = hosting
+        let size = hosting.fittingSize
+        window.setContentSize(size)
+        hosting.layoutSubtreeIfNeeded()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(size.width) * 2, pixelsHigh: Int(size.height) * 2,
+                                         bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                         colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+        else { throw CocoaError(.fileWriteUnknown) }
+        rep.size = size
+        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        guard let data = rep.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
+        try data.write(to: url)
+        window.close()
+    }
+}
+#endif

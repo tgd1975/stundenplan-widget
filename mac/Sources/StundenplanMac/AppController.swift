@@ -1,0 +1,279 @@
+#if canImport(AppKit)
+import AppKit
+import Network
+
+/** Menüeintrag, der eine Closure ausführt. */
+final class ActionItem: NSMenuItem {
+    private let run: () -> Void
+
+    init(_ title: String, checked: Bool = false, _ run: @escaping () -> Void) {
+        self.run = run
+        super.init(title: title, action: #selector(fire), keyEquivalent: "")
+        target = self
+        state = checked ? .on : .off
+    }
+
+    required init(coder: NSCoder) { fatalError("nicht verwendet") }
+
+    @objc private func fire() { run() }
+}
+
+private func submenu(_ title: String, _ items: [NSMenuItem]) -> NSMenuItem {
+    let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+    let menu = NSMenu(title: title)
+    items.forEach(menu.addItem)
+    item.submenu = menu
+    return item
+}
+
+/**
+ * Ein Prozess, ein Symbol in der Menüleiste, ein gemeinsamer Abruf aller Zugänge (außerhalb des
+ * Haupt-Threads); danach zeichnen sich alle Widget-Fenster neu.
+ */
+final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, WidgetWindowDelegate {
+    static let showNotification = Notification.Name("de.stundenplanwidget.mac.show")
+
+    private let store: Store
+    private let board: Board
+    private let refresher: Refresher
+    private let demo: Bool
+    private var windows: [String: WidgetWindow] = [:]
+    private var status: NSStatusItem?
+    private var timer: Timer?
+    private let network = NWPathMonitor()
+    private var offline = false
+
+    init(store: Store, demo: Bool) {
+        self.store = store
+        self.demo = demo
+        board = Board(store: store)
+        refresher = Refresher(store: store)
+        super.init()
+        board.isLoading = { [refresher] in refresher.isLoading }
+    }
+
+    // ------------------------------------------------------------------ Start
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        item.button?.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Stundenplan")
+        item.button?.toolTip = "Stundenplan"
+        let menu = NSMenu()
+        menu.delegate = self
+        item.menu = menu
+        status = item
+
+        if board.config.widgets.isEmpty { board.add(.timetable) }
+        for def in board.config.widgets { open(def) }
+
+        let t = Timer(timeInterval: 15, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
+        timer = t
+        observe()
+        refresh(force: false)
+    }
+
+    private func observe() {
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(dayChanged), name: .NSCalendarDayChanged, object: nil)
+        center.addObserver(self, selector: #selector(screensChanged),
+                           name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(self, selector: #selector(woke),
+                                                          name: NSWorkspace.didWakeNotification, object: nil)
+        if demo { return }
+        DistributedNotificationCenter.default().addObserver(self, selector: #selector(bringToFront),
+                                                            name: Self.showNotification, object: nil)
+        network.pathUpdateHandler = { [weak self] path in
+            DispatchQueue.main.async { self?.network(online: path.status == .satisfied) }
+        }
+        network.start(queue: DispatchQueue(label: "netz"))
+    }
+
+    private func network(online: Bool) {
+        if online && offline {
+            refresher.wake(onlyFailed: true)
+            refresh(force: false)
+        }
+        offline = !online
+    }
+
+    @objc private func dayChanged() { DispatchQueue.main.async { self.tick() } }
+
+    @objc private func woke() {
+        refresher.wake()
+        tick()
+    }
+
+    @objc private func screensChanged() {
+        for def in board.config.widgets { if let w = windows[def.id] { place(w, def) } }
+    }
+
+    // ------------------------------------------------------------------ Abruf und Zeichnen
+
+    private func tick() {
+        refresh(force: false)
+        redraw()
+    }
+
+    /** Im Demo-Betrieb nie: kein Netz, kein Schlüsselbund. */
+    private func refresh(force: Bool) {
+        if demo { return }
+        let refresher = self.refresher
+        DispatchQueue.global(qos: .utility).async { [weak self] in
+            refresher.run(force: force) { DispatchQueue.main.async { self?.redraw() } }
+        }
+    }
+
+    private func redraw(force: Bool = false) {
+        let cfg = board.config
+        let now = DateTime.now
+        for def in cfg.widgets {
+            guard let w = windows[def.id] else { continue }
+            w.apply(def, appearance: cfg.appearance, opacity: cfg.opacity)
+            w.show(board.screen(def, now: now), kind: def.widgetKind, width: CGFloat(def.width), force: force)
+        }
+    }
+
+    // ------------------------------------------------------------------ Fenster
+
+    private func open(_ def: WidgetDef) {
+        let w = WidgetWindow(id: def.id, delegate: self)
+        windows[def.id] = w
+        let cfg = board.config
+        w.apply(def, appearance: cfg.appearance, opacity: cfg.opacity)
+        w.show(board.screen(def, now: DateTime.now), kind: def.widgetKind, width: CGFloat(def.width))
+        place(w, def)
+        w.panel.orderFrontRegardless()
+    }
+
+    private func place(_ w: WidgetWindow, _ def: WidgetDef) {
+        // der Bildschirm mit der Menüleiste zuerst
+        let screens = NSScreen.screens.map { $0.visibleFrame }
+        guard let main = screens.first else { return }
+        let size = w.panel.frame.size
+        let topLeft: CGPoint
+        if let x = def.x, let y = def.y {
+            topLeft = Placement.visible(CGPoint(x: x, y: y), size: size, screens: screens)
+        } else {
+            let others = windows.values.filter { $0.id != w.id && $0.panel.isVisible }.map { $0.panel.frame }
+            topLeft = Placement.freeSpot(size: size, area: main, avoiding: others)
+            board.move(w.id, x: Double(topLeft.x), y: Double(topLeft.y))
+        }
+        w.panel.setFrameOrigin(CGPoint(x: topLeft.x, y: topLeft.y - size.height))
+    }
+
+    private func addWidget(_ kind: WidgetKind) { open(board.add(kind)) }
+
+    private func removeWidget(_ id: String) {
+        board.remove(id)
+        windows.removeValue(forKey: id)?.panel.close()
+    }
+
+    /** Alle Widgets kurz nach vorn holen (zweiter Start). */
+    @objc private func bringToFront() {
+        for w in windows.values {
+            w.panel.level = .floating
+            w.panel.orderFrontRegardless()
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.redraw() }
+    }
+
+    private func openWeb(_ account: Account?) {
+        if demo { return }
+        if let url = board.webUrl(account) { NSWorkspace.shared.open(url) }
+    }
+
+    // ------------------------------------------------------------------ Maus
+
+    func widgetClicked(_ id: String, _ target: HitTarget) {
+        switch target {
+        case .previousKid: board.switchKid(id, -1)
+        case .nextKid: board.switchKid(id, 1)
+        case .tab(let section): board.setSection(id, section)
+        case .empty:
+            if windows[id]?.screen?.action == .refresh { refresh(force: true) }
+        case .error, .header: break
+        }
+        redraw()
+    }
+
+    func widgetDoubleClicked(_ id: String) {
+        if let def = board.widget(id) { openWeb(board.currentAccount(def)) }
+    }
+
+    func widgetScrolled(_ id: String, _ delta: Int) {
+        guard windows[id]?.screen?.canSwitch == true else { return }
+        board.switchKid(id, delta)
+        redraw()
+    }
+
+    func widgetMoved(_ id: String, topLeft: CGPoint) { board.move(id, x: Double(topLeft.x), y: Double(topLeft.y)) }
+
+    func widgetResized(_ id: String, width: Int) {
+        board.resize(id, width: width)
+        redraw()
+    }
+
+    // ------------------------------------------------------------------ Menüs
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        globalItems(for: nil).forEach(menu.addItem)
+    }
+
+    func widgetMenu(_ id: String) -> NSMenu {
+        let menu = NSMenu()
+        guard let def = board.widget(id) else { return menu }
+        let kids = board.kids()
+        let all = def.widgetKind == .overview ? "Alle (gemeinsam)" : "Alle (wechseln)"
+        var children: [NSMenuItem] = [ActionItem(all, checked: def.kid == WidgetSpec.all) { [weak self] in
+            self?.choose(id, WidgetSpec.all)
+        }, .separator()]
+        children += kids.map { kid in
+            let name = kid.name + (kid.data.child.className.isEmpty ? "" : " (\(kid.data.child.className))")
+            return ActionItem(name, checked: def.kid == kid.key) { [weak self] in self?.choose(id, kid.key) }
+        }
+        if kids.isEmpty { children.append(NSMenuItem(title: "noch keine Kinder geladen", action: nil, keyEquivalent: "")) }
+        menu.addItem(submenu("Kind", children))
+        if def.widgetKind == .combined {
+            menu.addItem(submenu("Bereich", Rules.sections.map { section in
+                ActionItem(Rules.sectionTitles[section] ?? section, checked: def.section == section) { [weak self] in
+                    self?.board.setSection(id, section)
+                    self?.redraw()
+                }
+            }))
+        }
+        menu.addItem(ActionItem("Immer im Vordergrund", checked: def.topMost) { [weak self] in
+            self?.board.toggleTopMost(id)
+            self?.redraw()
+        })
+        menu.addItem(ActionItem("Widget entfernen") { [weak self] in self?.removeWidget(id) })
+        menu.addItem(.separator())
+        globalItems(for: def).forEach(menu.addItem)
+        return menu
+    }
+
+    private func choose(_ id: String, _ kid: String) {
+        board.setKid(id, kid)
+        redraw()
+    }
+
+    /** Gemeinsame Einträge für das Symbol in der Menüleiste und das Kontextmenü der Widgets. */
+    private func globalItems(for widget: WidgetDef?) -> [NSMenuItem] {
+        var items: [NSMenuItem] = [
+            submenu("Widget hinzufügen", WidgetKind.allCases.map { kind in
+                ActionItem(kind == .combined ? "Sammelwidget" : kind.title) { [weak self] in self?.addWidget(kind) }
+            }),
+            ActionItem("Jetzt aktualisieren") { [weak self] in self?.refresh(force: true) },
+        ]
+        if let def = widget, board.webUrl(board.currentAccount(def)) != nil {
+            items.append(ActionItem("WebUntis im Browser öffnen") { [weak self] in
+                self?.openWeb(self?.board.currentAccount(def))
+            })
+        }
+        items.append(.separator())
+        items.append(ActionItem("Beenden") { NSApp.terminate(nil) })
+        return items
+    }
+}
+#endif

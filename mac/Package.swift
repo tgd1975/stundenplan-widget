@@ -11,6 +11,7 @@ let package = Package(
     name: "StundenplanWidget",
     platforms: [.macOS(.v13)],
     targets: [
+        .executableTarget(name: "StundenplanWidget", dependencies: ["StundenplanMac"]),
         .target(name: "StundenplanMac"),
         .testTarget(name: "StundenplanMacTests", dependencies: ["StundenplanMac"]),
     ],
