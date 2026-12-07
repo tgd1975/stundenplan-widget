@@ -116,12 +116,14 @@ nav:
   - Hilfe:
       - Häufige Fragen: anleitung/faq.md
       - Geprüfte Geräte: anleitung/geprueft.md
+      - Was ist neu: anleitung/neu.md
       - Datenschutz: anleitung/datenschutz.md
 
 # Entwickler-Doku (entwicklung/, DESIGN.md) bleibt nur im Repo und wird auf GitHub gelesen.
 exclude_docs: |
   requirements.txt
   geprueft.yml
+  wichtigstes/
   entwicklung/
   theme/
   DESIGN.md

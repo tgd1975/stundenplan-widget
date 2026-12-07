@@ -53,6 +53,9 @@ class TabelleTest(unittest.TestCase):
         self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac"], "LICENSE": ["linux", "windows", "mac"],
                       "tools/mock_untis.py": ["linux", "windows", "android", "ios", "mac"]})
 
+    def test_versionsrechnung_betrifft_die_website(self):
+        self.pruefen({"tools/versionen.py": ["docs"]})
+
     def test_alle(self):
         self.pruefen({".github/workflows/ci.yml": ALLE, ".github/workflows/neu.yml": ALLE,
                       "tools/ci_betroffen.py": ALLE})
@@ -60,7 +63,7 @@ class TabelleTest(unittest.TestCase):
     def test_keiner(self):
         self.pruefen({d: [] for d in (
             "README.md", "TODO.md", "CLAUDE.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/fehler.yml",
-            ".gitignore", "tools/versionen.py", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
+            ".gitignore", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
             "konzepte/weihnachten.md", "konzepte/bilder/neu.png")})
 

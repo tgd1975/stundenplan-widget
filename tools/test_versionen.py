@@ -280,6 +280,64 @@ class VorabTest(VersionenTest):
         self.assertIn("compare/v2.0.0-beta.1...v2.0.0-beta.2", text)
 
 
+class WebsiteTest(unittest.TestCase):
+    """„Was ist neu“: dieselbe Quelle wie die Release-Notizen, für Leser gefiltert."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.alt = os.getcwd()
+        os.chdir(self.tmp.name)
+        self.r = Repo(Path(self.tmp.name))
+        self.r.commit("feat: Anfang", "android/a.kt", "linux/untis.py")
+        self.r.tag("v2.0.0-beta.1", "android-v2.0.0-beta.1", "linux-v2.0.0-beta.1")
+        self.r.commit("feat(android): neues Widget (W-2)", "android/a.kt")
+        self.r.commit("fix(android): nur TLS 1.2 zulassen (SI-5) (#41)", "android/a.kt")
+        self.r.commit("perf(android): weniger laden (alle 30 Minuten)", "android/a.kt")
+        self.r.commit("refactor(android): <intern>", "android/a.kt")
+        self.r.commit("docs: Website", "docs/index.md")
+        self.r.tag("v2.0.0", "android-v2.0.0")
+
+    def tearDown(self):
+        os.chdir(self.alt)
+        self.tmp.cleanup()
+
+    def test_neueste_zuerst_nur_neu_und_behoben(self):
+        neu, erste = versionen.verlauf()
+        self.assertEqual((neu["version"], neu["stabil"], erste["version"], erste["erste"]),
+                         ("2.0.0", True, "2.0.0-beta.1", True))
+        android = neu["artefakte"]["android"]
+        self.assertEqual(android["neu"], ["Neues Widget"])
+        self.assertEqual(android["behoben"], ["Nur TLS 1.2 zulassen", "Weniger laden (alle 30 Minuten)"])
+        self.assertTrue(android["neue_version"])
+        self.assertFalse(neu["artefakte"]["linux"]["neue_version"])
+        self.assertNotIn("windows", neu["artefakte"])
+
+    def test_seite(self):
+        text = versionen.website(versionen.verlauf(), "https://example.invalid/r")
+        self.assertLess(text.index("## Version 2.0.0 {"), text.index("## Version 2.0.0-beta.1 {"))
+        self.assertIn("**Stabil** · ", text)
+        self.assertIn("**Beta**, eine Vorabversion zum Ausprobieren", text)
+        self.assertIn("[Herunterladen](https://example.invalid/r/releases/tag/v2.0.0)", text)
+        self.assertIn('=== "Android"', text)
+        self.assertIn("Keine Änderung. Es bleibt Version 2.0.0-beta.1.", text)
+        for intern in ("SI-5", "W-2", "#41", "intern", "Website"):
+            self.assertNotIn(intern, text)
+
+    def test_das_wichtigste_auf_der_seite_und_in_den_notizen(self):
+        self.assertNotIn("Das Wichtigste", versionen.website(versionen.verlauf(), "u"))
+        ordner = Path(versionen.WICHTIGSTES)
+        ordner.mkdir(parents=True)
+        (ordner / "2.0.0.md").write_text("Es gibt ein neues Widget.\n", encoding="utf-8")
+        (ordner / "2.0.1.md").write_text("Ein Fehler ist behoben.\n", encoding="utf-8")
+        self.assertIn("**Das Wichtigste**\n\nEs gibt ein neues Widget.", versionen.website(versionen.verlauf(), "u"))
+        vorab, versionen.VORAB = versionen.VORAB, None
+        try:
+            self.r.commit("fix(android): Absturz", "android/a.kt")
+            self.assertIn("## Das Wichtigste\n\nEin Fehler ist behoben.", versionen.notizen(versionen.planen(), None))
+        finally:
+            versionen.VORAB = vorab
+
+
 class ReleaseBranchTest(unittest.TestCase):
     """Releases entstehen auf release; main enthält deren Merge-Commits und damit die Tags nicht."""
 

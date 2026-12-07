@@ -13,9 +13,10 @@ und was `tools/test_website.py` prüft. Logo, Farben und Schrift stehen in der
 | `docs/assets/bilder/` | Bildschirmfotos |
 | `docs/theme/` | eigene Vorlagen für das Theme; `hooks.py` setzt die Karten der Widgets und „Geprüfte Geräte“ ein |
 | `docs/geprueft.yml` | womit und auf welchen Geräten die Widgets geprüft sind |
+| `docs/wichtigstes/` | „Das Wichtigste“ je stabiler Version, für „Was ist neu“ |
 | `docs/gestaltung/` | Logo, Favicon, `stundenplan.css`; `README.md` und `tokens.json` bleiben im Repo |
 | `mkdocs.yml` | Navigation, Theme, Plugins |
-| `.github/workflows/pages.yml` | baut und veröffentlicht nach jedem Release (Branch `release`) |
+| `.github/workflows/pages.yml` | baut und veröffentlicht den Stand von `release`, nach jedem Release erneut |
 
 `docs/entwicklung/`, `docs/DESIGN.md` und `docs/gestaltung/README.md` sind Entwickler-Doku: Sie
 stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der CI-Job
@@ -48,7 +49,7 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
     | Widgets | Was zeigt welches Widget, und was bedeutet es? |
     | Einrichten | Wie kommt das Widget auf mein Gerät? |
     | Jahreszeiten & Feste | Wie stelle ich das Design ein? |
-    | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was passiert mit meinen Daten? |
+    | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was hat sich geändert? Was passiert mit meinen Daten? |
 
 - **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**.
 - Seiten liegen in `docs/widgets/` und `docs/anleitung/`, **jede steht in der Navigation.** Eine
@@ -144,6 +145,12 @@ Die Seite „Geprüfte Geräte“ und die Zeile auf jeder Plattformseite entsteh
   Hauptversion zeigt die Seite getrennt. Ohne Tags bricht der Bau ab (`git fetch --tags`).
 - **Ändert sich in den Workflows** eine Android-, Python- oder Runner-Version, ändert sie sich auch
   in der Datei; der Test vergleicht beides.
+
+## Was ist neu
+
+Die Seite entsteht beim Bauen aus den Release-Tags und Commits (`tools/versionen.py`). Niemand
+pflegt dort Texte; ein Commit-Text nach `feat`, `fix` oder `perf` steht so auf der Website. Für
+stabile Versionen kommt „Das Wichtigste“ aus `docs/wichtigstes/` dazu.
 
 ## Was der Test prüft
 
