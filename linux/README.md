@@ -75,10 +75,16 @@ Das Fenster **Stundenplan-Widget** (App-Menü, oder `python3 ~/.local/share/stun
 | Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Anordnung der Widgets; Ordner der Dateien |
 | Widgets | Reihenfolge (↑ ↓ oder am Griff ziehen); je Widget Inhalt, Kind, beim Sammel-Widget die Bereiche (mindestens einer), Ecke oder Platz, Höhe, heller oder dunkler Hintergrund, entfernen |
 
-Jede Änderung gilt sofort: Die Einstellungen werden gespeichert, und laufende Widgets starten neu.
-(Kein `SIGUSR1`: Damit lädt Conky zwar neu, zeigt aber bis zur nächsten Abfrage, bis zu einer
-Minute, ein leeres Fenster.) Das gilt auch für `setup` im Terminal. Der Knopf oben links lädt die
-Daten sofort neu.
+Jede Änderung gilt sofort, auch nach `setup` im Terminal. Der Knopf oben links lädt die Daten
+sofort neu.
+
+So bleibt das Bild ruhig: Das Skript schreibt den fertigen Inhalt jedes Widgets in eine Datei
+(`~/.cache/stundenplan-widget/anzeige/`), Conky liest sie alle 2 s (`catp`) und rechnet selbst
+nichts (`texeci` im Hintergrund, jede Minute). Neue Daten, Namen und Designs erscheinen so ohne
+Neustart. Nur Position, Breite und Hintergrundfarbe liest Conky beim Start – dann startet das
+betroffene Widget neu, und zwar nahtlos: Erst steht das neue Fenster mit seinem Inhalt, dann geht
+das alte. (`SIGUSR1` baut das Fenster ebenso neu auf.) Ein Update übernimmt das in vorhandene
+Widget-Dateien; eine von Hand geänderte Inhaltszeile bleibt, wie sie ist.
 
 **Mehrere Widgets:** Jedes ist ein eigenes Conky-Fenster, zwischen zwei Widgets bleiben 24 px.
 

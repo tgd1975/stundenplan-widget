@@ -84,6 +84,16 @@ final class MockServerTests: XCTestCase {
         XCTAssertEqual(acc.children[0].exams.min { $0.date < $1.date }?.subject, "Mathematik")
     }
 
+    func testClassregMethodMissing() throws {
+        _ = try get("/_config?classreg=0")
+        defer { _ = try? get("/_config?classreg=1") }
+        let acc = try Untis.fetchAccount(mock, school, "eltern", "geheim")
+        let max = acc.children[0]
+        XCTAssertEqual(max.errors["classreg"], Rules.classregNotOffered)
+        XCTAssertTrue(max.classreg.contains { $0.kind == "absence" })   // Abwesenheiten kommen trotzdem
+        XCTAssertNil(max.errors["absences"])
+    }
+
     func testBadLoginAndSchool() {
         XCTAssertThrowsError(try Untis.fetchAccount(mock, school, "eltern", "falsch")) { XCTAssertEqual(($0 as? UntisError)?.code, -8504) }
         XCTAssertThrowsError(try Untis.fetchAccount(mock, "nix", "eltern", "geheim")) { XCTAssertEqual(($0 as? UntisError)?.code, -8500) }

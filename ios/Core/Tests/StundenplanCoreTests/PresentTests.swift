@@ -95,6 +95,17 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(screen(.classreg, accounts: [noAbs]).error, "")
     }
 
+    func testClassregNotOfferedIsNoError() {
+        var off = max
+        off.classreg = []
+        off.errors = ["classreg": Rules.classregNotOffered]
+        let acc = AccountView(id: "a3", user: "max", data: AccountData(children: [off], fetchedAt: 1))
+        let s = screen(.classreg, accounts: [acc])
+        XCTAssertEqual(s.empty, Rules.classregNotOffered); XCTAssertFalse(s.emptyIsError); XCTAssertEqual(s.error, "")
+        let c = screen(.combined, WidgetSpec(section: "classreg"), accounts: [acc])
+        XCTAssertEqual(c.empty, Rules.classregNotOffered); XCTAssertFalse(c.emptyIsError)
+    }
+
     func testMessagesWidget() {
         let msgs = [Message(id: 1, kind: "news", date: 20261130, subject: "Schulfrei", preview: "Lehrerkonferenz"),
                     Message(id: 31, kind: "message", date: 20261129, time: 1015, subject: "Elternabend", sender: "Schmidt",

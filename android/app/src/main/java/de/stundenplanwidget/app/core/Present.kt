@@ -274,7 +274,9 @@ object Present {
         var emptyIsError = false
         val sectionError = if (section == "messages") accounts.first { it.id == kid.accountId }.data.messagesError
             else kid.data.errors[section]
-        sectionError?.takeIf { it.isNotEmpty() }?.let { e ->
+        if (sectionError == Rules.CLASSREG_NOT_OFFERED) {
+            empty = sectionError   // kein Fehler, und „keine Einträge“ wüssten wir nicht
+        } else sectionError?.takeIf { it.isNotEmpty() }?.let { e ->
             val msg = "⚠ ${Rules.SECTION_TITLES[section]}: $e"
             if (rows.isEmpty()) {
                 empty = msg

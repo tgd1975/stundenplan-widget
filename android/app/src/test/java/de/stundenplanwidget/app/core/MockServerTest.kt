@@ -87,6 +87,15 @@ class MockServerTest {
         assertEquals("Mathematik", acc.children[0].exams.minByOrNull { it.date }!!.subject)
     }
 
+    @Test fun classregMethodMissing() {
+        get("/_config?classreg=0")
+        val acc = try { Untis.fetchAccount(mock, school, "eltern", "geheim") } finally { get("/_config?classreg=1") }
+        val max = acc.children[0]
+        assertEquals(Rules.CLASSREG_NOT_OFFERED, max.errors["classreg"])
+        assertTrue(max.classreg.any { it.kind == "absence" })   // Abwesenheiten kommen trotzdem
+        assertFalse("absences" in max.errors)
+    }
+
     @Test fun badLoginAndSchool() {
         try { Untis.fetchAccount(mock, school, "eltern", "falsch"); fail() } catch (e: UntisException) { assertEquals(-8504, e.code) }
         try { Untis.fetchAccount(mock, "nix", "eltern", "geheim"); fail() } catch (e: UntisException) { assertEquals(-8500, e.code) }

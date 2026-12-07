@@ -809,12 +809,11 @@ if Gtk:
 
             def done(_r, err):
                 self.refresh_btn.set_sensitive(True)
-                sp.reload_widgets()
                 self.rebuild()
                 errors = [s.error for s in self.states.values() if s.error]
                 self.toast(f"Fehler: {errors[0]}" if errors else (f"Fehler: {err}" if err else "Aktualisiert"))
                 return True
-            in_thread(lambda: sp.refresh_all(self.cfg, force=True), done)
+            in_thread(lambda: (sp.refresh_all(self.cfg, force=True), sp.redraw_widgets()), done)   # ohne Neustart
 
         def add_widget(self):
             w = sp.add_widget(self.cfg, "uebersicht")

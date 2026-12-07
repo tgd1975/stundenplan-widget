@@ -296,7 +296,9 @@ enum Present {
         var emptyIsError = false
         let sectionError = section == "messages" ? accounts.first(where: { $0.id == kid.accountId })?.data.messagesError
             : kid.data.errors[section]
-        if let e = sectionError, !e.isEmpty {
+        if sectionError == Rules.classregNotOffered {
+            empty = Rules.classregNotOffered   // kein Fehler, und „keine Einträge“ wüssten wir nicht
+        } else if let e = sectionError, !e.isEmpty {
             let msg = "⚠ \(Rules.sectionTitles[section] ?? section): \(e)"
             if rows.isEmpty {
                 empty = msg

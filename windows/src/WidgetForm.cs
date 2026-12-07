@@ -622,13 +622,18 @@ namespace StundenplanWidget
                     case "timetable": y = RenderTimetable(g, draw, kid, view, now, y, W, pad); break;
                     case "homework": y = RenderItems(g, draw, HomeworkItems(kid, today), "Keine offenen Hausübungen.", y, W, pad); break;
                     case "exams": y = RenderItems(g, draw, ExamItems(kid, today), "Keine Tests in den nächsten Wochen.", y, W, pad); break;
-                    case "classreg": y = RenderItems(g, draw, Items(Views.ClassregRows(kid.Data.Classreg, today, 12)), "Keine Klassenbucheinträge in den letzten 30 Tagen.", y, W, pad); break;
+                    case "classreg":
+                        if (kid.Data.Error(section) == Views.ClassregNotOffered)   // kein Fehler, „keine Einträge“ wüssten wir nicht
+                            y = Note(g, draw, Views.ClassregNotOffered, th.Muted, y, pad, inner);
+                        else
+                            y = RenderItems(g, draw, Items(Views.ClassregRows(kid.Data.Classreg, today, 12)), "Keine Klassenbucheinträge in den letzten 30 Tagen.", y, W, pad);
+                        break;
                     case "absences": y = RenderItems(g, draw, Items(Views.AbsenceRows(kid.Data.Classreg, today, 12)), "Keine Abwesenheiten in den letzten 30 Tagen.", y, W, pad); break;
                     case "messages": y = RenderItems(g, draw, Items(Views.MessageRows(app.State(kid.Acc).Messages, today, 12)), "Keine Mitteilungen in den letzten 30 Tagen.", y, W, pad); break;
                 }
                 // Mitteilungen gehören zum Zugang des Kindes, die anderen Bereiche zum Kind
                 string err = section == "messages" ? app.State(kid.Acc).MessagesError : kid.Data.Error(section);
-                if (err.Length > 0)
+                if (err.Length > 0 && err != Views.ClassregNotOffered)
                     y += Wrapped(g, draw, "⚠ " + Views.SectionTitle(section) + ": " + err, fSmall, th.Red, pad, y, inner, 3) + S(2);
             }
 

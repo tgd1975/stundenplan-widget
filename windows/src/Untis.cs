@@ -599,12 +599,20 @@ namespace StundenplanWidget
             var p = new Dictionary<string, object>();
             p["startDate"] = ToUntisDate(start); p["endDate"] = ToUntisDate(today); p["element"] = el;
             object res;
-            try { res = Rpc("getClassregEvents", p); }
+            try
+            {
+                try { res = Rpc("getClassregEvents", p); }
+                catch (UntisException ex)
+                {
+                    if (ex.Code != -32602 && ex.Code != -32600) throw;
+                    p.Remove("element");
+                    res = Rpc("getClassregEvents", p);
+                }
+            }
             catch (UntisException ex)
             {
-                if (ex.Code != -32602 && ex.Code != -32600) throw;
-                p.Remove("element");
-                res = Rpc("getClassregEvents", p);
+                if (ex.Code == -32601) throw new UntisException(ex.Code, Views.ClassregNotOffered);
+                throw;
             }
             var arr = Json.Arr(res);
             if (arr != null)

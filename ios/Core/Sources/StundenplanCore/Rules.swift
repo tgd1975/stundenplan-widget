@@ -15,6 +15,12 @@ enum Rules {
         "classreg": "Klassenbucheinträge", "absences": "Abwesenheiten", "messages": "Mitteilungen",
     ]
 
+    /**
+     * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
+     * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+     */
+    static let classregNotOffered = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
+
     // Zeiträume (Tage relativ zu heute)
     static let timetableDays = 13
     static let homeworkFrom = -7
