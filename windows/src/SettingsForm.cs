@@ -494,9 +494,11 @@ namespace StundenplanWidget
             lines.Add("Verbindung OK – " + (d.Children.Count == 1 ? "1 Kind" : d.Children.Count + " Kinder") + " gefunden:");
             foreach (var cd in d.Children)
             {
+                int entries = 0;
+                foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
                 lines.Add("✓ " + cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : "Klasse ?") + "): "
                     + cd.Lessons.Count + " Stunden, " + cd.Homework.Count + " Hausübungen, " + cd.Exams.Count + " Tests, "
-                    + cd.Classreg.Count + " Klassenbuch-Einträge");
+                    + entries + " Klassenbucheinträge, " + (cd.Classreg.Count - entries) + " Abwesenheiten");
                 var errs = new List<string>();
                 foreach (string s in Views.Sections)
                 {

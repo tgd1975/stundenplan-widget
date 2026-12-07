@@ -165,7 +165,8 @@ class AccountActivity : Activity() {
         for (cd in data.children) {
             sb.append("\n\n✓ ${cd.child.name} (${cd.child.className.ifEmpty { "Klasse ?" }}): ")
                 .append("${cd.lessons.size} Stunden, ${cd.homework.size} Hausübungen, ${cd.exams.size} Tests, ")
-                .append("${cd.classreg.size} Klassenbuch-Einträge")
+                .append("${cd.classreg.count { it.kind == "entry" }} Klassenbucheinträge, ")
+                .append("${cd.classreg.count { it.kind != "entry" }} Abwesenheiten")
             if (cd.errors.isNotEmpty())
                 sb.append("\n   nicht verfügbar – ").append(cd.errors.entries.joinToString("; ") { "${Rules.SECTION_TITLES[it.key] ?: it.key}: ${it.value}" })
         }

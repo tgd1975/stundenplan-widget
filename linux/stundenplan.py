@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """stundenplan-widget für Linux (Conky).
 
-Widgets: stundenplan, hausuebungen, tests, klassenbuch, sammel (alles), uebersicht (das Wichtigste).
+Widgets: stundenplan, hausuebungen, tests, klassenbuch (Klassenbucheinträge), abwesenheiten, mitteilungen,
+sammel (Bereiche nach Wahl untereinander), uebersicht (das Wichtigste).
 Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere Kinder.
 
 Einstellungen im Fenster: einstellungen.py (im App-Menü „Stundenplan-Widget“).
@@ -50,12 +51,33 @@ WIDGETS = {  # Name → interner Typ
     "stundenplan": "timetable", "timetable": "timetable",
     "hausuebungen": "homework", "hausübungen": "homework", "hausaufgaben": "homework", "homework": "homework",
     "tests": "exams", "pruefungen": "exams", "prüfungen": "exams", "exams": "exams",
-    "klassenbuch": "classreg", "classreg": "classreg",
+    "klassenbuch": "classreg", "klassenbucheintraege": "classreg", "eintraege": "classreg", "classreg": "classreg",
+    "abwesenheiten": "absences", "absences": "absences",
+    "mitteilungen": "messages", "messages": "messages",
     "sammel": "all", "alles": "all", "all": "all",
     "uebersicht": "overview", "übersicht": "overview", "overview": "overview",
 }
 WIDGET_NAMES = {"timetable": "stundenplan", "homework": "hausuebungen", "exams": "tests",
-                "classreg": "klassenbuch", "all": "sammel", "overview": "uebersicht"}
+                "classreg": "klassenbuch", "absences": "abwesenheiten", "messages": "mitteilungen",
+                "all": "sammel", "overview": "uebersicht"}
+
+
+def parse_tabs(text) -> List[str]:
+    """Bereiche des Sammel-Widgets aus "klassenbuch,abwesenheiten" oder einer Liste (Namen wie bei -w)."""
+    parts = text.split(",") if isinstance(text, str) else (text or [])
+    keys = {WIDGETS.get(str(x).strip().lower(), str(x).strip()) for x in parts}
+    return [s for s in u.SECTIONS if s in keys]
+
+
+def norm_tabs(tabs) -> List[str]:
+    """Zum Speichern: bekannte Bereiche in fester Reihenfolge; alle gewählt = leer (kommen neue dazu, sind sie dabei)."""
+    t = parse_tabs(tabs)
+    return [] if len(t) == len(u.SECTIONS) else t
+
+
+def shown_tabs(tabs) -> List[str]:
+    """Bereiche des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle."""
+    return parse_tabs(tabs) or list(u.SECTIONS)
 HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 DECOR_DIRS = [HERE / "decor", HERE.parent / "assets" / "decor"]   # installiert bzw. im Repo
 
@@ -103,6 +125,7 @@ class Widget:
     font: str = "DejaVu Sans"
     rotate: int = 20
     height: int = 0                      # Fensterhöhe in px; 0: so hoch wie der Inhalt
+    tabs: List[str] = dataclasses.field(default_factory=list)   # Sammel: gezeigte Bereiche (u.SECTIONS); leer = alle
 
     @property
     def file(self) -> Path: return widgets_dir() / f"{self.name}.conkyrc"
@@ -178,6 +201,8 @@ def load_config() -> Config:
     if isinstance(d.get("widgets"), list):
         w_fields = {f.name for f in dataclasses.fields(Widget)}
         cfg.widgets = [Widget(**{k: v for k, v in w.items() if k in w_fields}) for w in d["widgets"] if w.get("name")]
+        for w in cfg.widgets:
+            w.tabs = norm_tabs(w.tabs)
     return cfg
 
 
@@ -437,15 +462,17 @@ class Out:
             self.add(f"{self.r(9)}{color}{self.esc(ln)}${{font}}${{color}}")
 
     def item(self, marker_col: str, left: str, title: str, right: str, detail: str, title_col="${color}",
-             right_col="${color1}", detail_col="${color1}", left_col="${color1}", faded=False):
-        """Zwei Zeilen: [Markierung] links | Titel …… rechts / Detail."""
+             right_col="${color1}", detail_col="${color1}", left_col="${color1}", faded=False, icon="",
+             icon_col="${color1}"):
+        """Zwei Zeilen: [Markierung] links | [Symbol] Titel …… rechts / Detail."""
         self.entry()
         cut = u._cut
         if faded:
             title_col = left_col = right_col = detail_col = "${color6}" if title_col != "${color2}" else title_col
         marker = f"{marker_col}▍" if marker_col else " "
+        sym = f"{icon_col}{self.esc(icon)} " if icon else ""
         self.add(f"${{goto 0}}{marker}${{goto 10}}{self.r(9)}{left_col}{self.esc(left)}${{font}}"
-                 f"${{goto 74}}{self.b(10)}{title_col}{self.esc(cut(title, self.chars))}${{font}}"
+                 f"${{goto 74}}{self.b(10)}{sym}{title_col}{self.esc(cut(title, self.chars - (2 if icon else 0)))}${{font}}"
                  f"${{alignr}}{right_col}{self.esc(cut(right, 14))}${{color}}")
         if detail:
             self.add(f"${{goto 0}}{marker}${{goto 74}}{self.r(9)}{detail_col}{self.esc(cut(detail, self.chars + 8))}${{font}}${{color}}${{voffset 2}}")
@@ -582,18 +609,51 @@ def render_exams(o: Out, kid: Kid, today: dt.date, limit=12):
 
 
 def render_classreg(o: Out, kid: Kid, today: dt.date, limit=12):
+    """Klassenbucheinträge der letzten 30 Tage."""
     items = u.classreg_view(kid.data.classreg, today)
     if not items:
-        o.note("Keine Einträge in den letzten 30 Tagen.")
+        o.note("Keine Klassenbucheinträge in den letzten 30 Tagen.")
     for c in items[:limit]:
-        if c.kind == "entry":
-            o.item("", u.day_label(c.date, today), c.title or "Eintrag", c.subject, c.text)
-        else:
-            col = "${color2}" if c.excused is False else "${color1}"
-            time_txt = f"{u.hhmm(c.start)}–{u.hhmm(c.end)}" if c.start else ""
-            o.item(col if c.excused is False else "", u.day_label(c.date, today),
-                   ("Verspätung" if c.kind == "late" else "Abwesend") + (f": {c.title}" if c.title and c.title not in ("Verspätung",) else ""),
-                   c.status, " · ".join(x for x in (time_txt, c.text) if x), right_col=col)
+        o.item("", u.day_label(c.date, today), c.title or "Eintrag", c.subject, c.text)
+
+
+def render_absences(o: Out, kid: Kid, today: dt.date, limit=12):
+    """Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot."""
+    items = u.classreg_view(kid.data.classreg, today, entries=False)
+    if not items:
+        o.note("Keine Abwesenheiten in den letzten 30 Tagen.")
+    for c in items[:limit]:
+        col = "${color2}" if c.excused is False else "${color1}"
+        time_txt = f"{u.hhmm(c.start)}–{u.hhmm(c.end)}" if c.start else ""
+        o.item(col if c.excused is False else "", u.day_label(c.date, today),
+               ("Verspätung" if c.kind == "late" else "Abwesend") + (f": {c.title}" if c.title and c.title != "Verspätung" else ""),
+               c.status, " · ".join(x for x in (time_txt, c.text) if x), right_col=col)
+
+
+def render_messages(o: Out, messages: List[u.Message], today: dt.date, limit=12, error=""):
+    """Nachrichten des Tages (★) und Mitteilungen (✉); Nachrichten und Ungelesenes mit Balken in Blau (color4).
+    error (Fehler beim Laden): ohne Zeilen statt des Leertexts, sonst über der Liste."""
+    items = u.messages_view(messages, today)
+    for line in error.splitlines():
+        o.note(line, "${color2}")
+    if not items and not error:
+        o.note("Keine Mitteilungen in den letzten 30 Tagen.")
+    for m in items[:limit]:
+        news = m.kind == "news"
+        col = "${color4}" if news or m.unread else ""
+        o.item(col, u.day_label(m.date, today), m.subject or ("Nachricht des Tages" if news else "Mitteilung"),
+               m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, "✉"),
+               icon_col=col or "${color1}")
+
+
+def messages_error(accounts: List[Account], states: dict, multi: bool) -> str:
+    """Fehler beim Laden der Mitteilungen (gilt je Zugang); Zugänge mit allgemeinem Fehler zählen nicht."""
+    bad = [a for a in accounts if not states[a.id].error and states[a.id].messagesError][:2]
+    return "\n".join("⚠ Mitteilungen: " + (f"{a.user}: " if multi else "") + states[a.id].messagesError for a in bad)
+
+
+SECTION_RENDER = {"homework": render_homework, "exams": render_exams, "classreg": render_classreg,
+                  "absences": render_absences}
 
 
 def render_overview(o: Out, items: List[u.OverviewItem], today: dt.date):
@@ -612,15 +672,21 @@ def theme_for(cfg: Config, kids: List[Kid], now: dt.datetime) -> feste.ThemeStat
     return feste.theme_for(now, cfg.theme_settings(), bdays)
 
 
+ALL_TOGETHER = ("overview", "messages")   # zeigen alle gewählten Kinder bzw. Zugänge zugleich, ohne Wechsel
+
+
 def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.datetime, font="DejaVu Sans",
-           width=320, rotate=20, loading=False, dark=True, height=0) -> str:
+           width=320, rotate=20, loading=False, dark=True, height=0, tabs=None) -> str:
+    """Conky-Text eines Widgets. tabs: Bereiche des Sammel-Widgets (leer = alle)."""
     today = now.date()
     sel = select_kids(all_kids(cfg, states), child_spec) if cfg.complete else []
-    if widget != "overview" and len(sel) > 1:   # wechselnde Anzeige: Design des gerade gezeigten Kindes
+    if widget not in ALL_TOGETHER and len(sel) > 1:   # wechselnde Anzeige: Design des gerade gezeigten Kindes
         sel = [sel[int(time.time() // max(5, rotate)) % len(sel)]]
     o = Out(font, width, theme_for(cfg, sel, now), dark, max(0, height - WINDOW_EXTRA_H) if height else 0)
-    titles = {"homework": "Hausübungen", "exams": "Tests", "classreg": "Klassenbuch", "overview": "Übersicht",
+    titles = {"homework": "Hausübungen", "exams": "Tests", "classreg": "Klassenbucheinträge",
+              "absences": "Abwesenheiten", "messages": "Mitteilungen", "overview": "Übersicht",
               "all": "Übersicht", "timetable": "Stundenplan"}
+    is_all = (child_spec or "").strip().lower() in ("", "alle", "all", "*")
     if not cfg.complete:
         o.header(titles[widget], "")
         o.note("Noch nicht eingerichtet: im App-Menü „Stundenplan-Widget“ öffnen.")
@@ -629,12 +695,24 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
     acc_errors = [f"{a.user}: {states[a.id].error}" for a in cfg.accounts if states[a.id].error]
 
     if widget == "overview":
-        msgs = [m for a in cfg.accounts for m in states[a.id].messages] if child_spec in ("", "alle", "all") else \
+        msgs = [m for a in cfg.accounts for m in states[a.id].messages] if is_all else \
                [m for k in kids for m in states[k.acc.id].messages]
         items = u.overview([k.data for k in kids], list({(m.kind, m.id): m for m in msgs}.values()), now)
         names = ", ".join(k.name.split()[0] for k in kids) if 0 < len(kids) <= 3 else ""
         o.header("Übersicht", f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}", names)
         render_overview(o, items, today)
+    elif widget == "messages":
+        # Mitteilungen gehören zum Zugang: alle gezeigten Zugänge zusammen, ohne Wechsel
+        accs = cfg.accounts if is_all else list({k.acc.id: k.acc for k in kids}.values())
+        o.header("Mitteilungen", f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}",
+                 "" if is_all else ", ".join(k.name.split()[0] for k in kids[:3]))
+        msgs = [m for a in accs for m in states[a.id].messages]
+        msg_error = messages_error(accs, states, len(cfg.accounts) > 1)
+        if not accs or not (msgs or msg_error or any(states[a.id].children for a in accs)):
+            o.note("Kein passendes Kind gefunden." if not accs and any(s.children for s in states.values())
+                   else "Noch keine Daten.")
+        else:
+            render_messages(o, msgs, today, error=msg_error)
     else:
         if not kids:
             o.header(titles[widget], "")
@@ -650,23 +728,25 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
                 o.header(view.title if view else "Stundenplan", view.date_text if view else "", sub)
                 render_timetable(o, cfg, kid, now)
             elif widget == "all":
-                view = u.pick_day(kid.data.lessons, now)
                 o.header(kid.name.split()[0] + pos, f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}")
-                o.section(f"Stundenplan – {view.title} ({view.date_text})" if view else "Stundenplan")
-                render_timetable(o, cfg, kid, now, compact=True)
-                o.section("Hausübungen")
-                render_homework(o, kid, today, limit=3)
-                o.section("Tests")
-                render_exams(o, kid, today, limit=3)
-                o.section("Klassenbuch")
-                render_classreg(o, kid, today, limit=3)
+                for s in shown_tabs(tabs):   # gewählte Bereiche untereinander, je höchstens drei Einträge
+                    if s == "timetable":
+                        view = u.pick_day(kid.data.lessons, now)
+                        o.section(f"Stundenplan – {view.title} ({view.date_text})" if view else "Stundenplan")
+                        render_timetable(o, cfg, kid, now, compact=True)
+                    elif s == "messages":   # Mitteilungen des Zugangs des gezeigten Kindes
+                        o.section(u.SECTION_TITLES[s])
+                        render_messages(o, states[kid.acc.id].messages, today, limit=3)
+                    else:
+                        o.section(u.SECTION_TITLES[s])
+                        SECTION_RENDER[s](o, kid, today, limit=3)
             else:
                 o.header(titles[widget], f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}", sub)
-                {"homework": render_homework, "exams": render_exams, "classreg": render_classreg}[widget](o, kid, today)
-            sections = list(u.SECTIONS) if widget == "all" else [widget]
-            for s in sections:
-                if kid.data.errors.get(s):
-                    o.note(f"⚠ {u.SECTION_TITLES[s]}: {kid.data.errors[s]}", "${color2}")
+                SECTION_RENDER[widget](o, kid, today)
+            for s in shown_tabs(tabs) if widget == "all" else [widget]:
+                e = states[kid.acc.id].messagesError if s == "messages" else kid.data.errors.get(s)
+                if e:
+                    o.note(f"⚠ {u.SECTION_TITLES[s]}: {e}", "${color2}")
     for e in acc_errors[:2]:
         o.note("⚠ " + e, "${color2}")
     fetched = [states[a.id].fetchedAt for a in cfg.accounts if states[a.id].fetchedAt]
@@ -681,13 +761,13 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
 
 
 # =========================================================================== Ausgabe (Terminal)
-def render_plain(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.datetime) -> str:
+def render_plain(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.datetime, tabs=None) -> str:
     """Einfache Textfassung – nutzt die Conky-Ausgabe und entfernt die Formatierung."""
     import re
     kids = select_kids(all_kids(cfg, states), child_spec)
-    if widget != "overview" and len(kids) > 1:   # im Terminal alle Kinder nacheinander statt im Wechsel
-        return "\n\n".join(render_plain(cfg, states, widget, k.key, now) for k in kids)
-    txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9)
+    if widget not in ALL_TOGETHER and len(kids) > 1:   # im Terminal alle Kinder nacheinander statt im Wechsel
+        return "\n\n".join(render_plain(cfg, states, widget, k.key, now, tabs) for k in kids)
+    txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9, tabs=tabs)
     txt = re.sub(r"\$\{image [^}]*\}", "", txt)
     txt = re.sub(r"\$\{goto 74\}", "   ", txt)
     txt = re.sub(r"\$\{alignr\}", "   ", txt)
@@ -757,7 +837,9 @@ def _test_account(acc: Account, pw: str):
     for cd in data.children:
         err = ", ".join(f"{u.SECTION_TITLES[k]}: {v}" for k, v in cd.errors.items())
         print(f"  ✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
-              f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, {len(cd.classreg)} Klassenbuch-Einträge")
+              f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, "
+              f"{sum(c.kind == 'entry' for c in cd.classreg)} Klassenbucheinträge, "
+              f"{sum(c.kind != 'entry' for c in cd.classreg)} Abwesenheiten")
         if err:
             print(f"    nicht verfügbar – {err}")
     if data.messagesError:
@@ -941,7 +1023,7 @@ def cmd_kinder(_args):
 
 def cmd_show(args):
     cfg = load_config()
-    print(render_plain(cfg, _states(cfg, True), WIDGETS[args.widget], args.kind, now()))
+    print(render_plain(cfg, _states(cfg, True), WIDGETS[args.widget], args.kind, now(), args.bereiche))
     return 0
 
 
@@ -979,7 +1061,7 @@ def cmd_conky(args):
         except OSError:
             pass
     text = render(cfg, states, WIDGETS[args.widget], args.kind, now(), args.font, args.width, args.rotate, loading,
-                  dark=not args.hell, height=args.height)
+                  dark=not args.hell, height=args.height, tabs=args.bereiche)
     print(text, flush=True)
     if args.name and not args.height and cfg.layout != "frei":
         try:
@@ -1030,7 +1112,7 @@ conky.config = {{
     color6 = '{faded}',   -- vergangen, erledigt
 }}
 conky.text = [[
-${{execpi 60 python3 '{script}' conky -w {widget} -k {kind_q} --rotate {rotate} --font '{font}' --width {width}{hell}{height} --name {name}}}
+${{execpi 60 python3 '{script}' conky -w {widget} -k {kind_q} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs} --name {name}}}
 ]]
 """
 THEMES = {"dunkel": dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
@@ -1105,12 +1187,12 @@ def widget_height(cfg: Config, states: dict, w: Widget, now: dt.datetime) -> int
         return w.height
     widget = WIDGETS.get(w.widget, "overview")
     specs = [w.kind]
-    if widget != "overview" and cfg.complete:
+    if widget not in ALL_TOGETHER and cfg.complete:
         kids = select_kids(all_kids(cfg, states), w.kind)
         if len(kids) > 1:
             specs = [k.key for k in kids]
     return max(text_height(render(cfg, states, widget, spec, now, w.font, w.width, rotate=10 ** 9,
-                                  dark=w.theme != "hell").split("\n")) for spec in specs) + WINDOW_EXTRA_H \
+                                  dark=w.theme != "hell", tabs=w.tabs).split("\n")) for spec in specs) + WINDOW_EXTRA_H \
         + height_corrections().get(w.name, 0)
 
 
@@ -1240,8 +1322,9 @@ def apply_layout(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.d
 
 
 def widget_title(w: Widget) -> str:
-    return {"stundenplan": "Stundenplan", "hausuebungen": "Hausübungen", "tests": "Tests", "klassenbuch": "Klassenbuch",
-            "sammel": "Alles in einem", "uebersicht": "Übersicht"}.get(w.widget, w.widget)
+    return {"stundenplan": "Stundenplan", "hausuebungen": "Hausübungen", "tests": "Tests",
+            "klassenbuch": "Klassenbucheinträge", "abwesenheiten": "Abwesenheiten", "mitteilungen": "Mitteilungen",
+            "sammel": "Sammel", "uebersicht": "Übersicht"}.get(w.widget, w.widget)
 
 
 def conky_text(w: Widget) -> str:
@@ -1250,6 +1333,8 @@ def conky_text(w: Widget) -> str:
                                  widget=w.widget, pos=w.position, name=w.name,
                                  minh=max(0, w.height - WINDOW_EXTRA_W) if w.height else 0,
                                  height=f" --height {w.height}" if w.height else "",
+                                 tabs=f" --bereiche {','.join(norm_tabs(w.tabs))}"
+                                 if w.widget == "sammel" and norm_tabs(w.tabs) else "",
                                  gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
                                  script=os.path.abspath(__file__), hell=" --hell" if w.theme == "hell" else "",
                                  **THEMES.get(w.theme, THEMES["dunkel"]))
@@ -1391,7 +1476,7 @@ def _read_conkyrc(name: str, f: Path) -> Widget:
                kind=opt.get("-k", "alle"), position=val(r"alignment = '(\w+)'", "top_right"),
                gapX=val(r"gap_x = (\d+)", 40, int), gapY=val(r"gap_y = (\d+)", 70, int),
                width=num("--width", 320), font=opt.get("--font", "DejaVu Sans"), rotate=num("--rotate", 20),
-               theme="hell" if "--hell" in cmd else "dunkel")
+               theme="hell" if "--hell" in cmd else "dunkel", tabs=norm_tabs(opt.get("--bereiche", "")))
     if w.position not in POSITIONS:
         w.position = "top_right"
     return w
@@ -1453,6 +1538,7 @@ def add_widget(cfg: Config, widget: str = "uebersicht", kind: str = "alle", posi
                   .replace("ß", "ss")).strip("_-") or widget   # Name steht in Dateinamen und Autostart-Zeile
     w = Widget(name=base if name else unique_name(cfg.widgets, base), widget=widget, kind=kind, position=position,
                **opts)
+    w.tabs = norm_tabs(w.tabs)
     cfg.widgets = [o for o in cfg.widgets if o.name != w.name]
     if "gapX" not in opts:
         move_to_free_place(cfg.widgets, w)
@@ -1468,6 +1554,7 @@ def update_widget(cfg: Config, w: Widget, **changes) -> Widget:
     old_pos, old_width = w.position, w.width
     for k, v in changes.items():
         setattr(w, k, v)
+    w.tabs = norm_tabs(w.tabs)
     if cfg.layout == "frei" and (w.position != old_pos or w.width != old_width):
         move_to_free_place(cfg.widgets, w)
     save_config(cfg, reload=False)
@@ -1515,7 +1602,8 @@ def set_layout(cfg: Config, layout: str, side: str = "", columns: int = 0) -> in
 def cmd_add_widget(args):
     cfg = load_config_with_widgets()
     widget = WIDGET_NAMES[WIDGETS[args.widget]]
-    opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height))
+    opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height),
+                tabs=parse_tabs(args.bereiche))
     if args.gap:
         opts.update(gapX=args.gap[0], gapY=args.gap[1])
     w = add_widget(cfg, widget, args.kind, args.position, args.name or "", **opts)
@@ -1610,16 +1698,23 @@ def cmd_diagnose(args):
     return 0
 
 
+BEREICHE_HELP = ("nur sammel: Bereiche mit Komma, z. B. stundenplan,klassenbuch,abwesenheiten,mitteilungen "
+                 "(dazu hausuebungen, tests; leer = alle)")
+
+
 def main(argv=None):
-    p = argparse.ArgumentParser(description="WebUntis-Widgets (inoffiziell): Stundenplan, Hausübungen, Tests, Klassenbuch.")
+    p = argparse.ArgumentParser(description="WebUntis-Widgets (inoffiziell): Stundenplan, Hausübungen, Tests, "
+                                            "Klassenbucheinträge, Abwesenheiten, Mitteilungen.")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup", help="Zugänge und Anzeige einrichten").set_defaults(fn=cmd_setup)
     sub.add_parser("kinder", help="gefundene Kinder auflisten").set_defaults(fn=cmd_kinder)
 
     def widget_args(sp, default="stundenplan"):
         sp.add_argument("-w", "--widget", default=default, choices=sorted(WIDGETS), metavar="ART",
-                        help="stundenplan, hausuebungen, tests, klassenbuch, sammel, uebersicht")
+                        help="stundenplan, hausuebungen, tests, klassenbuch, abwesenheiten, mitteilungen, sammel, "
+                             "uebersicht")
         sp.add_argument("-k", "--kind", default="alle", help="Vorname, ID oder 'alle' (wechselt automatisch)")
+        sp.add_argument("--bereiche", default="", help=BEREICHE_HELP)
 
     s = sub.add_parser("show", help="Widget-Inhalt im Terminal")
     widget_args(s)
@@ -1640,6 +1735,7 @@ def main(argv=None):
     a = sub.add_parser("add-widget", help="Conky-Widget anlegen (mit Autostart) und starten")
     a.add_argument("widget", choices=sorted(WIDGETS), metavar="ART")
     a.add_argument("-k", "--kind", default="alle")
+    a.add_argument("--bereiche", default="", help=BEREICHE_HELP)
     a.add_argument("--position", default="top_right", choices=list(POSITIONS))
     a.add_argument("--gap", type=int, nargs=2, metavar=("X", "Y"), help="Abstand zum Rand (sonst erster freier Platz)")
     a.add_argument("--width", type=int, default=320)

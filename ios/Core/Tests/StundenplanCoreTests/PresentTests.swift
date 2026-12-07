@@ -57,11 +57,63 @@ final class PresentTests: XCTestCase {
 
     func testCombinedTabs() {
         XCTAssertEqual(screen(.combined).section, "timetable")
+        XCTAssertEqual(screen(.combined).tabs, Rules.sections)
         let s = screen(.combined, WidgetSpec(section: "classreg"))
-        XCTAssertEqual(s.section, "classreg"); XCTAssertEqual(s.title, "Klassenbuch")
-        XCTAssertEqual(s.rows.map { $0.title }, ["Hausübung vergessen", "Abwesend: Krankheit"])
-        XCTAssertEqual(s.rows[1].rightAccent, .red); XCTAssertEqual(s.rows[1].detail, "08:00–13:10")
+        XCTAssertEqual(s.section, "classreg"); XCTAssertEqual(s.title, "Klassenbucheinträge")
+        XCTAssertEqual(s.rows.map { $0.title }, ["Hausübung vergessen"])
+        let a = screen(.combined, WidgetSpec(section: "absences"))
+        XCTAssertEqual(a.title, "Abwesenheiten"); XCTAssertEqual(a.rows.map { $0.title }, ["Abwesend: Krankheit"])
+        XCTAssertEqual(a.rows[0].rightAccent, .red); XCTAssertEqual(a.rows[0].detail, "08:00–13:10")
         XCTAssertEqual(screen(.combined, WidgetSpec(section: "quatsch")).section, "timetable")
+    }
+
+    /** Gewählte Reiter: feste Reihenfolge, aktiver Reiter fällt auf den ersten zurück. */
+    func testCombinedChosenTabs() {
+        let spec = WidgetSpec(section: "timetable", tabs: ["messages", "absences", "classreg", "quatsch"])
+        let s = screen(.combined, spec)
+        XCTAssertEqual(s.tabs, ["classreg", "absences", "messages"]); XCTAssertEqual(s.section, "classreg")
+        var onMessages = spec
+        onMessages.section = "messages"
+        let m = screen(.combined, onMessages)
+        XCTAssertEqual(m.title, "Mitteilungen"); XCTAssertEqual(m.rows.map { $0.title }, ["Elternabend"])
+        XCTAssertEqual(WidgetSpec(tabs: ["quatsch"]).shownTabs, Rules.sections)
+    }
+
+    func testClassregAndAbsencesSeparate() {
+        let c = screen(.classreg)
+        XCTAssertEqual(c.title, "Klassenbucheinträge"); XCTAssertEqual(c.rows.map { $0.title }, ["Hausübung vergessen"])
+        XCTAssertEqual(c.rows[0].right, "Deutsch")
+        let a = screen(.absences)
+        XCTAssertEqual(a.title, "Abwesenheiten"); XCTAssertEqual(a.rows.map { $0.title }, ["Abwesend: Krankheit"])
+        XCTAssertEqual(a.rows[0].right, "offen"); XCTAssertEqual(a.rows[0].bar, .red)
+        XCTAssertEqual(screen(.absences, WidgetSpec(kid: "a1:1235")).empty, "Keine Abwesenheiten in den letzten 30 Tagen.")
+        // Fehler nur im betroffenen Bereich
+        var maxNoAbs = max
+        maxNoAbs.errors = ["absences": "Keine Berechtigung."]
+        let noAbs = AccountView(id: "a3", user: "max", data: AccountData(children: [maxNoAbs], fetchedAt: 1))
+        XCTAssertEqual(screen(.absences, accounts: [noAbs]).error, "⚠ Abwesenheiten: Keine Berechtigung.")
+        XCTAssertEqual(screen(.classreg, accounts: [noAbs]).error, "")
+    }
+
+    func testMessagesWidget() {
+        let msgs = [Message(id: 1, kind: "news", date: 20261130, subject: "Schulfrei", preview: "Lehrerkonferenz"),
+                    Message(id: 31, kind: "message", date: 20261129, time: 1015, subject: "Elternabend", sender: "Schmidt",
+                            preview: "Liebe Eltern", unread: true),
+                    Message(id: 30, kind: "message", date: 20261121, time: 800, subject: "Wandertag", sender: "Direktion", preview: "Schuhe"),
+                    Message(id: 20, kind: "message", date: 20261001, time: 800, subject: "Alt und gelesen", sender: "Direktion"),
+                    Message(id: 19, kind: "message", date: 20260901, time: 800, subject: "Alt, ungelesen", sender: "Direktion", unread: true)]
+        let acc = AccountView(id: "a1", user: "eltern", data: AccountData(children: [max, mia], messages: msgs, fetchedAt: 1))
+        let s = screen(.messages, accounts: [acc])
+        XCTAssertEqual(s.title, "Mitteilungen"); XCTAssertFalse(s.canSwitch); XCTAssertEqual(s.kidName, "")
+        XCTAssertEqual(s.rows.map { $0.title }, ["Schulfrei", "Elternabend", "Wandertag", "Alt, ungelesen"])
+        XCTAssertEqual(s.rows.map { $0.icon }, ["★", "✉", "✉", "✉"])
+        XCTAssertEqual(s.rows.map { $0.bar }, [.blue, .blue, .none, .blue])
+        XCTAssertEqual(s.rows[2].iconAccent, .gray)
+        XCTAssertEqual(s.rows[1].right, "Schmidt"); XCTAssertEqual(s.rows[1].left, "gestern")
+        XCTAssertEqual(screen(.messages, WidgetSpec(kid: "a1:1234"), accounts: [acc]).kidName, "Max")
+        let broken = AccountView(id: "a1", user: "eltern", data: AccountData(children: [max], messagesError: "Keine Berechtigung.", fetchedAt: 1))
+        let e = screen(.messages, accounts: [broken])
+        XCTAssertTrue(e.emptyIsError); XCTAssertEqual(e.empty, "⚠ Mitteilungen: Keine Berechtigung.")
     }
 
     func testOverviewAllTogether() {

@@ -145,7 +145,8 @@ class RulesTest {
         assertEquals(listOf(2L, 1L), Rules.examsView(ex, today).map { it.id })
         val cr = listOf(ClassregItem("entry", 20261201), ClassregItem("absence", 20261204, 800),
             ClassregItem("late", 20261204, 1000), ClassregItem("entry", 20261001))
-        assertEquals(listOf(1000, 800, 0), Rules.classregView(cr, today).map { it.start })
+        assertEquals(listOf(20261201), Rules.classregView(cr, today).map { it.date })
+        assertEquals(listOf(1000, 800), Rules.classregView(cr, today, entries = false).map { it.start })
     }
 
     @Test fun overviewOrder() {
@@ -159,6 +160,7 @@ class RulesTest {
             Message(2, "message", 20261201, subject = "alt", unread = false))
         val items = Rules.overview(listOf(cd), msgs, LocalDateTime.of(2026, 12, 7, 7, 0))
         assertEquals(listOf("message", "cancel", "homework", "exam", "entry"), items.map { it.kind })
+        assertEquals("Klassenbucheintrag", items.last().title)
         assertTrue(items[1].title.contains("1. Std"))
         assertEquals("", items[1].child)
         // nach Stundenende ist der Entfall heute vorbei

@@ -201,7 +201,136 @@ class Parsing(unittest.TestCase):
         items = u.overview([cd], msgs, dt.datetime(2026, 12, 7, 7, 0))
         kinds = [i.kind for i in items]
         self.assertEqual(["message", "cancel", "homework", "exam", "entry"], kinds)
+        self.assertEqual("Klassenbucheintrag", items[-1].title)
         self.assertIn("1. Std", items[1].title)
+
+    def test_classreg_view_separates_entries_and_absences(self):
+        today = dt.date(2026, 12, 7)
+        cr = [u.ClassregItem("entry", 20261201), u.ClassregItem("absence", 20261204, 800),
+              u.ClassregItem("late", 20261204, 1000), u.ClassregItem("entry", 20261001)]
+        self.assertEqual([20261201], [c.date for c in u.classreg_view(cr, today)])
+        self.assertEqual([1000, 800], [c.start for c in u.classreg_view(cr, today, entries=False)])
+
+    def test_messages_view(self):
+        today = dt.date(2026, 11, 30)
+        ms = [u.Message(30, "message", 20261121, 800, "Wandertag"), u.Message(1, "news", 20261130, subject="Schulfrei"),
+              u.Message(31, "message", 20261129, 1015, "Elternabend", unread=True),
+              u.Message(31, "message", 20261129, 1015, "Elternabend", unread=True),   # aus dem zweiten Zugang
+              u.Message(20, "message", 20261001, 800, "Alt und gelesen"),
+              u.Message(19, "message", 20260901, 800, "Alt, ungelesen", unread=True)]
+        self.assertEqual(["Schulfrei", "Elternabend", "Wandertag", "Alt, ungelesen"],
+                         [m.subject for m in u.messages_view(ms, today)])
+
+
+NOW = dt.datetime(2026, 11, 30, 9, 0)
+
+
+def demo(max_errors=None, messages_error="", second_account=False):
+    """Eltern-Zugang mit Max (Eintrag, offene Abwesenheit) und Mia (nichts); Mitteilungen wie im Android-Test."""
+    max_ = u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), errors=dict(max_errors or {}))
+    max_.classreg = [u.ClassregItem("entry", 20261126, title="Hausübung vergessen", text="Mathe-HÜ fehlt",
+                                    subject="Deutsch"),
+                     u.ClassregItem("absence", 20261125, 800, 1310, title="Krankheit", status="offen", excused=False)]
+    mia = u.ChildData(u.Child(1235, "Mia Muster", 52, "5a"))
+    msgs = [u.Message(1, "news", 20261130, subject="Schulfrei", preview="Lehrerkonferenz"),
+            u.Message(31, "message", 20261129, 1015, "Elternabend", "Schmidt", "Liebe Eltern", unread=True),
+            u.Message(30, "message", 20261121, 800, "Wandertag", "Direktion", "Schuhe"),
+            u.Message(20, "message", 20261001, 800, "Alt und gelesen", "Direktion"),
+            u.Message(19, "message", 20260901, 800, "Alt, ungelesen", "Direktion", unread=True)]
+    cfg = sp.Config(accounts=[sp.Account("a1", "x.webuntis.com", "schule", "eltern")])
+    states = {"a1": u.AccountData([max_, mia], msgs, messagesError=messages_error)}
+    if second_account:
+        cfg.accounts.append(sp.Account("a2", "x.webuntis.com", "schule", "max"))
+        states["a2"] = u.AccountData([], [], messagesError="Keine Berechtigung.")
+    return cfg, states
+
+
+class Sections(unittest.TestCase):
+    """Klassenbucheinträge, Abwesenheiten und Mitteilungen als eigene Widgets; Bereiche des Sammel-Widgets."""
+
+    def plain(self, widget, kid="alle", tabs=None, **kw):
+        cfg, states = demo(**kw)
+        return sp.render_plain(cfg, states, widget, kid, NOW, tabs).replace("\n", " ")   # Hinweise sind umbrochen
+
+    def test_classreg_and_absences_separate(self):
+        c = self.plain("classreg", "max")
+        self.assertIn("Klassenbucheinträge", c); self.assertIn("Hausübung vergessen", c); self.assertIn("Deutsch", c)
+        self.assertNotIn("Abwesend", c)
+        a = self.plain("absences", "max")
+        self.assertIn("Abwesenheiten", a); self.assertIn("Abwesend: Krankheit", a); self.assertIn("offen", a)
+        self.assertIn("08:00–13:10", a); self.assertNotIn("Hausübung vergessen", a)
+        cfg, states = demo()
+        raw = sp.render(cfg, states, "absences", "max", NOW)
+        self.assertIn("${color2}▍", raw)                  # nicht entschuldigt: rot
+        self.assertIn("Keine Abwesenheiten in den letzten 30 Tagen.", self.plain("absences", "mia"))
+        self.assertIn("Keine Klassenbucheinträge in den letzten 30 Tagen.", self.plain("classreg", "mia"))
+        # Fehler nur im betroffenen Bereich
+        err = {"absences": "Keine Berechtigung."}
+        self.assertIn("⚠ Abwesenheiten: Keine Berechtigung.", self.plain("absences", "max", max_errors=err))
+        self.assertNotIn("⚠", self.plain("classreg", "max", max_errors=err))
+
+    def test_combined_chosen_tabs(self):
+        self.assertEqual(["classreg", "absences", "messages"],
+                         sp.shown_tabs(["messages", "absences", "classreg", "quatsch"]))
+        self.assertEqual(list(u.SECTIONS), sp.shown_tabs([]))
+        self.assertEqual(list(u.SECTIONS), sp.shown_tabs(["quatsch"]))
+        self.assertEqual(["classreg", "absences"], sp.parse_tabs("abwesenheiten, klassenbuch"))
+        s = self.plain("all", "max", tabs=["messages", "absences", "classreg"])
+        self.assertLess(s.index("Klassenbucheinträge"), s.index("Abwesenheiten"))
+        self.assertLess(s.index("Abwesenheiten"), s.index("Mitteilungen"))
+        for gone in ("Stundenplan", "Hausübungen", "Tests"):
+            self.assertNotIn(gone, s)
+        self.assertIn("Elternabend", s); self.assertIn("Abwesend: Krankheit", s)
+        full = self.plain("all", "max")                  # alte Konfiguration ohne Bereiche: alle
+        for title in ("Stundenplan", "Hausübungen", "Tests", "Klassenbucheinträge", "Abwesenheiten", "Mitteilungen"):
+            self.assertIn(title, full)
+        e = self.plain("all", "max", tabs=["messages"], messages_error="Keine Berechtigung.")
+        self.assertIn("⚠ Mitteilungen: Keine Berechtigung.", e)
+
+    def test_messages_widget(self):
+        cfg, states = demo()
+        s = sp.render_plain(cfg, states, "messages", "alle", NOW)
+        titles = ["Schulfrei", "Elternabend", "Wandertag", "Alt, ungelesen"]
+        self.assertEqual(sorted(titles, key=s.index), titles)
+        self.assertNotIn("Alt und gelesen", s)
+        self.assertIn("★ Schulfrei", s); self.assertIn("✉ Elternabend", s)
+        self.assertNotIn("Max", s)                       # alle zusammen: keine Kinderzeile, kein Wechsel
+        self.assertNotIn("1/2", s)
+        raw = sp.render(cfg, states, "messages", "alle", NOW)
+        line = {t: next(ln for ln in raw.splitlines() if t in ln) for t in titles}
+        self.assertIn("${color4}▍", line["Schulfrei"]); self.assertIn("${color4}▍", line["Elternabend"])
+        self.assertNotIn("▍", line["Wandertag"])         # gelesen: ohne Balken, Symbol grau
+        self.assertIn("${color1}✉", line["Wandertag"])
+        self.assertIn("gestern", line["Elternabend"]); self.assertIn("Schmidt", line["Elternabend"])
+        self.assertIn("Mia", sp.render_plain(cfg, states, "messages", "mia", NOW))
+        e = self.plain("messages", messages_error="Keine Berechtigung.")
+        self.assertIn("⚠ Mitteilungen: Keine Berechtigung.", e)
+        cfg, states = demo(second_account=True)
+        states["a1"].messages = []
+        e = sp.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
+        self.assertIn("⚠ Mitteilungen: max: Keine Berechtigung.", e)
+        self.assertNotIn("Keine Mitteilungen", e)       # Fehler statt Leertext
+        states["a2"].error = "Netzfehler"                # Zugang mit allgemeinem Fehler zählt nicht
+        e = sp.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
+        self.assertNotIn("⚠ Mitteilungen", e); self.assertIn("Keine Mitteilungen in den letzten 30 Tagen.", e)
+        self.assertIn("⚠ max: Netzfehler", e)
+
+    def test_sammel_tabs_in_conky_file(self):
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                cfg = sp.Config()
+                w = sp.add_widget(cfg, "sammel", tabs=["messages", "classreg"])
+                self.assertIn("--bereiche classreg,messages --name", w.file.read_text())
+                self.assertEqual(["classreg", "messages"], sp._read_conkyrc(w.name, w.file).tabs)
+                self.assertEqual(["classreg", "messages"], sp.load_config().widgets[0].tabs)
+                sp.update_widget(cfg, w, tabs=[])
+                self.assertNotIn("--bereiche", w.file.read_text())
+                t = sp.add_widget(cfg, "tests", tabs=["classreg"])   # nur beim Sammel-Widget
+                self.assertNotIn("--bereiche", t.file.read_text())
+                with contextlib.redirect_stdout(io.StringIO()):
+                    sp.main(["add-widget", "sammel", "--bereiche", "abwesenheiten,mitteilungen", "--name", "s2"])
+                self.assertEqual(["absences", "messages"],
+                                 next(x for x in sp.load_config().widgets if x.name == "s2").tabs)
 
 
 class Festivals(unittest.TestCase):
@@ -645,7 +774,7 @@ class AgainstMock(unittest.TestCase):
         self.assertTrue(cd.lessons and all(l.periodFrom for l in cd.lessons))
         self.assertEqual(4, len(cd.homework)); self.assertEqual(1, sum(h.completed for h in cd.homework))
         self.assertEqual(2, len(cd.exams)); self.assertEqual("Mathematik", cd.exams[0].subject)
-        self.assertEqual({"absence", "late", "entry"}, {c.kind for c in cd.classreg})
+        self.assertEqual({"absence", "late", "entry"}, {c.kind for c in cd.classreg})   # zwei Abrufe, eine Liste
         self.assertEqual({"news", "message"}, {m.kind for m in acc.messages})
         self.assertEqual("Schulfrei am Freitag", next(m for m in acc.messages if m.kind == "news").subject)
         log = json.loads(urllib.request.urlopen(MOCK + "/_log").read())
@@ -691,12 +820,14 @@ class AgainstMock(unittest.TestCase):
             states = {a.id: sp.load_state(a) for a in cfg.accounts}
             self.assertEqual(2, len(states["a1"].children))
             now = dt.datetime.now()
-            for w in ("timetable", "homework", "exams", "classreg", "all", "overview"):
+            for w in ("timetable", "homework", "exams", "classreg", "absences", "messages", "all", "overview"):
                 for kid in ("alle", "mia", "1234"):
                     out = sp.render(cfg, states, w, kid, now)
                     self.assertTrue(out.strip(), (w, kid))
                     self.assertNotIn("Kein passendes Kind", out)
             self.assertIn("Mia Muster", sp.render(cfg, states, "homework", "mia", now))
+            self.assertIn("Elternabend", sp.render_plain(cfg, states, "messages", "alle", now))
+            self.assertIn("Klassenbucheinträge", sp.render_plain(cfg, states, "all", "1234", now, ["classreg"]))
             ov = sp.render_plain(cfg, states, "overview", "alle", now)
             self.assertIn("Elternabend", ov); self.assertIn("Schulfrei", ov)
             self.assertEqual(["Max", "Mia"], [k.name.split()[0] for k in sp.select_kids(sp.all_kids(cfg, states), "alle")])

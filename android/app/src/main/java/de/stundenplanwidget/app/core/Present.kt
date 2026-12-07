@@ -26,7 +26,9 @@ enum class WidgetKind(val key: String, val title: String) {
     TIMETABLE("timetable", "Stundenplan"),
     HOMEWORK("homework", "Hausübungen"),
     EXAMS("exams", "Tests"),
-    CLASSREG("classreg", "Klassenbuch"),
+    CLASSREG("classreg", "Klassenbucheinträge"),
+    ABSENCES("absences", "Abwesenheiten"),
+    MESSAGES("messages", "Mitteilungen"),
     COMBINED("all", "Sammel"),
     OVERVIEW("overview", "Übersicht");
 
@@ -46,9 +48,16 @@ data class Kid(val accountId: String, val user: String, val data: ChildData, val
     val firstName: String get() = Rules.firstName(name)
 }
 
-/** Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln, Reiter (Sammel). */
-data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val section: String = "timetable") {
+/**
+ * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln, aktiver Reiter
+ * und gewählte Reiter des Sammel-Widgets (leer = alle).
+ */
+data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val section: String = "timetable",
+                      val tabs: List<String> = emptyList()) {
     val isAll: Boolean get() = kid.trim().lowercase() in setOf("", "alle", "all", "*")
+
+    /** Reiter des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle. */
+    val shownTabs: List<String> get() = Rules.SECTIONS.filter { it in tabs }.ifEmpty { Rules.SECTIONS }
 
     companion object {
         const val ALL = "alle"
@@ -98,6 +107,7 @@ data class Screen(
     val kidPos: String = "",            // "1/2"
     val canSwitch: Boolean = false,     // ◀ ▶ anzeigen
     val section: String = "",           // Sammel: aktiver Reiter
+    val tabs: List<String> = emptyList(),   // Sammel: sichtbare Reiter
     val rows: List<Row> = emptyList(),
     val empty: String = "",
     val emptyIsError: Boolean = false,
@@ -115,8 +125,9 @@ object Present {
     val KIND_ACCENT = mapOf("news" to Accent.BLUE, "message" to Accent.BLUE, "cancel" to Accent.RED,
         "change" to Accent.ORANGE, "exam" to Accent.PURPLE, "homework" to Accent.ORANGE, "absence" to Accent.RED,
         "entry" to Accent.GRAY)
-    /** Reiter des Sammel-Widgets. */
-    val TABS = listOf("timetable" to "Stundenplan", "homework" to "HÜ", "exams" to "Tests", "classreg" to "Klassenbuch")
+    /** Reiter des Sammel-Widgets: kurz, damit sechs auch in ein schmales Widget passen. */
+    val TABS = listOf("timetable" to "Plan", "homework" to "HÜ", "exams" to "Tests", "classreg" to "Einträge",
+        "absences" to "Abwesend", "messages" to "Mitteil.")
 
     fun allKids(accounts: List<AccountView>, aliases: Map<String, String>): List<Kid> =
         accounts.flatMap { a ->
@@ -139,7 +150,7 @@ object Present {
 
     /** Kinder, die das Widget gerade zeigt (für Geburtstage im Design). */
     fun displayedKids(kind: WidgetKind, kids: List<Kid>, spec: WidgetSpec): List<Kid> =
-        if (kind == WidgetKind.OVERVIEW || kids.size <= 1) kids else listOf(kids[Math.floorMod(spec.index, kids.size)])
+        if (kind == WidgetKind.OVERVIEW || kind == WidgetKind.MESSAGES || kids.size <= 1) kids else listOf(kids[Math.floorMod(spec.index, kids.size)])
 
     fun themeFor(kids: List<Kid>, look: Look, now: LocalDateTime): ThemeState =
         Feste.themeFor(now, look.theme, kids.map { it.name to (look.birthdays[it.key] ?: "") })
@@ -187,11 +198,33 @@ object Present {
             )
         }
 
+        if (kind == WidgetKind.MESSAGES) {
+            // Mitteilungen gehören zum Zugang: alle gezeigten Zugänge zusammen, ohne Wechsel
+            val shown = if (spec.isAll) accounts else relevant
+            val rows = messageRows(shown.flatMap { it.data.messages }, now, shown.first().id)
+            val names = if (kids.size in 1..3 && all.size > 1 && !spec.isAll) kids.joinToString(", ") { it.firstName } else ""
+            val msgError = messagesError(shown, accounts.size > 1)
+            return Screen(
+                kind.title, todayText, kidName = names, rows = rows,
+                empty = when {
+                    missing -> "Kind nicht gefunden – zum Einrichten tippen."
+                    msgError.isNotEmpty() -> msgError
+                    all.isEmpty() -> noData
+                    else -> "Keine Mitteilungen in den letzten 30 Tagen."
+                },
+                emptyIsError = !missing && msgError.isNotEmpty(),
+                action = if (missing) EmptyAction.CONFIGURE else EmptyAction.REFRESH,
+                error = if (rows.isNotEmpty() && msgError.isNotEmpty()) listOf(msgError, error).filter { it.isNotEmpty() }.joinToString("\n") else error,
+                status = status, theme = theme, kidCount = kids.size,
+            )
+        }
+
         if (kids.isEmpty()) {
             return Screen(kind.title, if (kind == WidgetKind.TIMETABLE) "" else todayText,
                 empty = if (missing) "Kind nicht gefunden – zum Einrichten tippen." else noData,
                 action = if (missing) EmptyAction.CONFIGURE else EmptyAction.REFRESH,
                 section = if (kind == WidgetKind.COMBINED) section(spec) else "",
+                tabs = if (kind == WidgetKind.COMBINED) spec.shownTabs else emptyList(),
                 error = error, status = status, theme = theme)
         }
 
@@ -220,15 +253,28 @@ object Present {
                 rows = examRows(kid, now)
                 empty = "Keine Tests in den nächsten Wochen."
             }
+            "absences" -> {
+                title = "Abwesenheiten"
+                rows = absenceRows(kid, now)
+                empty = "Keine Abwesenheiten in den letzten 30 Tagen."
+            }
+            "messages" -> {
+                title = "Mitteilungen"
+                val acc = accounts.first { it.id == kid.accountId }
+                rows = messageRows(acc.data.messages, now, kid.accountId)
+                empty = "Keine Mitteilungen in den letzten 30 Tagen."
+            }
             else -> {
-                title = "Klassenbuch"
+                title = "Klassenbucheinträge"
                 rows = classregRows(kid, now)
-                empty = "Keine Einträge in den letzten 30 Tagen."
+                empty = "Keine Klassenbucheinträge in den letzten 30 Tagen."
             }
         }
         var err = error
         var emptyIsError = false
-        kid.data.errors[section]?.takeIf { it.isNotEmpty() }?.let { e ->
+        val sectionError = if (section == "messages") accounts.first { it.id == kid.accountId }.data.messagesError
+            else kid.data.errors[section]
+        sectionError?.takeIf { it.isNotEmpty() }?.let { e ->
             val msg = "⚠ ${Rules.SECTION_TITLES[section]}: $e"
             if (rows.isEmpty()) {
                 empty = msg
@@ -243,12 +289,19 @@ object Present {
             kidPos = if (kids.size > 1) "${idx + 1}/${kids.size}" else "",
             canSwitch = kids.size > 1,
             section = if (kind == WidgetKind.COMBINED) section else "",
+            tabs = if (kind == WidgetKind.COMBINED) spec.shownTabs else emptyList(),
             rows = rows, empty = empty, emptyIsError = emptyIsError, error = err, status = status,
             theme = theme, kidIndex = idx, kidCount = kids.size,
         )
     }
 
-    private fun section(spec: WidgetSpec) = spec.section.takeIf { it in Rules.SECTIONS } ?: "timetable"
+    /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */
+    private fun section(spec: WidgetSpec) = spec.section.takeIf { it in spec.shownTabs } ?: spec.shownTabs.first()
+
+    /** Fehler beim Laden der Mitteilungen (gilt je Zugang). */
+    fun messagesError(accounts: List<AccountView>, multi: Boolean): String =
+        accounts.filter { it.data.error.isEmpty() && it.data.messagesError.isNotEmpty() }.take(2)
+            .joinToString("\n") { "⚠ Mitteilungen: " + (if (multi) "${it.user}: " else "") + it.data.messagesError }
 
     fun accountErrors(accounts: List<AccountView>, multi: Boolean): String =
         accounts.filter { it.data.error.isNotEmpty() }.take(2)
@@ -335,21 +388,39 @@ object Present {
         }
     }
 
+    /** Klassenbucheinträge der letzten 30 Tage. */
     fun classregRows(kid: Kid, now: LocalDateTime): List<Row> {
         val today = now.toLocalDate()
         return Rules.classregView(kid.data.classreg, today).map { c ->
-            if (c.kind == "entry") {
-                Row(RowType.ITEM, c.title.ifEmpty { "Eintrag" }, left = Rules.dayLabel(c.date, today), right = c.subject,
-                    detail = c.text, accountId = kid.accountId)
-            } else {
-                val accent = if (c.excused == false) Accent.RED else Accent.NONE
-                val time = if (c.start != 0) "${Rules.hhmm(c.start)}–${Rules.hhmm(c.end)}" else ""
-                val title = (if (c.kind == "late") "Verspätung" else "Abwesend") +
-                    (if (c.title.isNotEmpty() && c.title != "Verspätung") ": ${c.title}" else "")
-                Row(RowType.ITEM, title, bar = accent, left = Rules.dayLabel(c.date, today), right = c.status,
-                    rightAccent = accent, detail = listOf(time, c.text).filter { it.isNotEmpty() }.joinToString(" · "),
-                    accountId = kid.accountId)
-            }
+            Row(RowType.ITEM, c.title.ifEmpty { "Eintrag" }, left = Rules.dayLabel(c.date, today), right = c.subject,
+                detail = c.text, accountId = kid.accountId)
+        }
+    }
+
+    /** Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot. */
+    fun absenceRows(kid: Kid, now: LocalDateTime): List<Row> {
+        val today = now.toLocalDate()
+        return Rules.classregView(kid.data.classreg, today, entries = false).map { c ->
+            val accent = if (c.excused == false) Accent.RED else Accent.NONE
+            val time = if (c.start != 0) "${Rules.hhmm(c.start)}–${Rules.hhmm(c.end)}" else ""
+            val title = (if (c.kind == "late") "Verspätung" else "Abwesend") +
+                (if (c.title.isNotEmpty() && c.title != "Verspätung") ": ${c.title}" else "")
+            Row(RowType.ITEM, title, bar = accent, left = Rules.dayLabel(c.date, today), right = c.status,
+                rightAccent = accent, detail = listOf(time, c.text).filter { it.isNotEmpty() }.joinToString(" · "),
+                accountId = kid.accountId)
+        }
+    }
+
+    /** Nachrichten des Tages (★) und Mitteilungen (✉); Ungelesenes mit Balken in accent. */
+    fun messageRows(messages: List<Message>, now: LocalDateTime, accountId: String = ""): List<Row> {
+        val today = now.toLocalDate()
+        return Rules.messagesView(messages, today).map { m ->
+            val news = m.kind == "news"
+            val accent = if (news || m.unread) Accent.BLUE else Accent.NONE
+            Row(RowType.ITEM, m.subject.ifEmpty { if (news) "Nachricht des Tages" else "Mitteilung" },
+                icon = ICONS[m.kind] ?: "✉", iconAccent = if (accent == Accent.NONE) Accent.GRAY else accent, bar = accent,
+                left = Rules.dayLabel(m.date, today), leftAccent = accent,
+                right = m.sender, detail = m.preview, accountId = accountId)
         }
     }
 

@@ -73,11 +73,56 @@ class PresentTest {
 
     @Test fun combinedTabs() {
         assertEquals("timetable", screen(WidgetKind.COMBINED).section)
+        assertEquals(Rules.SECTIONS, screen(WidgetKind.COMBINED).tabs)
         val s = screen(WidgetKind.COMBINED, WidgetSpec(section = "classreg"))
-        assertEquals("classreg", s.section); assertEquals("Klassenbuch", s.title)
-        assertEquals(listOf("Hausübung vergessen", "Abwesend: Krankheit"), s.rows.map { it.title })
-        assertEquals(Accent.RED, s.rows[1].rightAccent); assertEquals("08:00–13:10", s.rows[1].detail)
+        assertEquals("classreg", s.section); assertEquals("Klassenbucheinträge", s.title)
+        assertEquals(listOf("Hausübung vergessen"), s.rows.map { it.title })
+        val a = screen(WidgetKind.COMBINED, WidgetSpec(section = "absences"))
+        assertEquals("Abwesenheiten", a.title); assertEquals(listOf("Abwesend: Krankheit"), a.rows.map { it.title })
+        assertEquals(Accent.RED, a.rows[0].rightAccent); assertEquals("08:00–13:10", a.rows[0].detail)
         assertEquals("timetable", screen(WidgetKind.COMBINED, WidgetSpec(section = "quatsch")).section)
+    }
+
+    /** Gewählte Reiter: feste Reihenfolge, aktiver Reiter fällt auf den ersten zurück. */
+    @Test fun combinedChosenTabs() {
+        val spec = WidgetSpec(section = "timetable", tabs = listOf("messages", "absences", "classreg", "quatsch"))
+        val s = screen(WidgetKind.COMBINED, spec)
+        assertEquals(listOf("classreg", "absences", "messages"), s.tabs); assertEquals("classreg", s.section)
+        val m = screen(WidgetKind.COMBINED, spec.copy(section = "messages"))
+        assertEquals("Mitteilungen", m.title); assertEquals(listOf("Elternabend"), m.rows.map { it.title })
+        assertEquals(Rules.SECTIONS, WidgetSpec(tabs = listOf("quatsch")).shownTabs)
+    }
+
+    @Test fun classregAndAbsencesSeparate() {
+        val c = screen(WidgetKind.CLASSREG)
+        assertEquals("Klassenbucheinträge", c.title); assertEquals(listOf("Hausübung vergessen"), c.rows.map { it.title })
+        assertEquals("Deutsch", c.rows[0].right)
+        val a = screen(WidgetKind.ABSENCES)
+        assertEquals("Abwesenheiten", a.title); assertEquals(listOf("Abwesend: Krankheit"), a.rows.map { it.title })
+        assertEquals("offen", a.rows[0].right); assertEquals(Accent.RED, a.rows[0].bar)
+        assertEquals("Keine Abwesenheiten in den letzten 30 Tagen.", screen(WidgetKind.ABSENCES, WidgetSpec("a1:1235")).empty)
+        // Fehler nur im betroffenen Bereich
+        val noAbs = AccountView("a3", "max", AccountData(listOf(max.copy(errors = mapOf("absences" to "Keine Berechtigung."))), fetchedAt = 1))
+        assertEquals("⚠ Abwesenheiten: Keine Berechtigung.", screen(WidgetKind.ABSENCES, accounts = listOf(noAbs)).error)
+        assertEquals("", screen(WidgetKind.CLASSREG, accounts = listOf(noAbs)).error)
+    }
+
+    @Test fun messagesWidget() {
+        val msgs = listOf(Message(1, "news", 20261130, subject = "Schulfrei", preview = "Lehrerkonferenz"),
+            Message(31, "message", 20261129, 1015, "Elternabend", "Schmidt", "Liebe Eltern", unread = true),
+            Message(30, "message", 20261121, 800, "Wandertag", "Direktion", "Schuhe"),
+            Message(20, "message", 20261001, 800, "Alt und gelesen", "Direktion"),
+            Message(19, "message", 20260901, 800, "Alt, ungelesen", "Direktion", unread = true))
+        val acc = AccountView("a1", "eltern", AccountData(listOf(max, mia), msgs, fetchedAt = 1))
+        val s = screen(WidgetKind.MESSAGES, accounts = listOf(acc))
+        assertEquals("Mitteilungen", s.title); assertFalse(s.canSwitch); assertEquals("", s.kidName)
+        assertEquals(listOf("Schulfrei", "Elternabend", "Wandertag", "Alt, ungelesen"), s.rows.map { it.title })
+        assertEquals(listOf("★", "✉", "✉", "✉"), s.rows.map { it.icon })
+        assertEquals(listOf(Accent.BLUE, Accent.BLUE, Accent.NONE, Accent.BLUE), s.rows.map { it.bar })
+        assertEquals("Schmidt", s.rows[1].right); assertEquals("gestern", s.rows[1].left)
+        val broken = AccountView("a1", "eltern", AccountData(listOf(max), messagesError = "Keine Berechtigung.", fetchedAt = 1))
+        val e = screen(WidgetKind.MESSAGES, accounts = listOf(broken))
+        assertTrue(e.emptyIsError); assertEquals("⚠ Mitteilungen: Keine Berechtigung.", e.empty)
     }
 
     @Test fun overviewAllTogether() {

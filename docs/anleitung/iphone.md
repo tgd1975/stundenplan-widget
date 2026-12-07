@@ -1,7 +1,7 @@
 # iPhone und iPad
 
-Nach dieser Seite zeigen Widgets auf deinem iPhone oder iPad Stundenplan, Hausübungen, Tests und
-Klassenbuch. Die App gibt es nicht im App Store. Du installierst sie von einem Computer aus mit
+Nach dieser Seite zeigen Widgets auf deinem iPhone oder iPad Stundenplan, Hausübungen, Tests,
+Klassenbucheinträge, Abwesenheiten und Mitteilungen. Die App gibt es nicht im App Store. Du installierst sie von einem Computer aus mit
 dem Programm AltStore.
 
 <!-- geprueft: iphone -->
@@ -45,8 +45,8 @@ Du brauchst:
 
 1. Drück lange auf eine freie Stelle und tippe auf **Bearbeiten** → **Widget hinzufügen**. Unter
    iOS 17 tippst du oben links auf **+**.
-2. Such **Stundenplan**. Dort stehen Stundenplan, Hausübungen, Tests, Klassenbuch, Sammel (das
-   Sammelwidget) und Übersicht.
+2. Such **Stundenplan**. Dort stehen Stundenplan, Hausübungen, Tests, Klassenbucheinträge,
+   Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget) und Übersicht.
 3. Wische zur Größe **mittel** oder **groß** und tippe auf **Widget hinzufügen**. Auf dem iPad
    gibt es auch **extra groß**.
 4. Drück lange auf das Widget und tippe auf **Widget bearbeiten**.

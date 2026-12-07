@@ -39,7 +39,7 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
-| Symbol im Infobereich | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbuch, Sammelwidget, Übersicht |
+| Symbol im Infobereich | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammelwidget, Übersicht |
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Mit Windows starten** | startet das Programm bei jeder Anmeldung |

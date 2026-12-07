@@ -10,9 +10,10 @@ Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** –
   ein Schülerkonto (liefert ein Kind: sich selbst) oder ein Eltern-Konto (liefert alle verknüpften Kinder).
 - **Kind** = `(Zugang, Schüler-ID)`, Anzeigename aus WebUntis (umbenennbar), Klasse aus dem Stundenplan.
 - Jedes Widget hat eine **Kindwahl**: ein bestimmtes Kind oder „alle“.
-  - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbuch/Sammel: **wechseln** zwischen den Kindern
+  - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbucheinträgen/Abwesenheiten/Sammel: **wechseln** zwischen den Kindern
     (Android/Windows/iPhone: Pfeile ◀ ▶ im Kopf bzw. Tippen auf den Namen; Conky: automatisch alle N Sekunden).
   - „alle“ bei der Übersicht: alle Kinder **gemeinsam** in einer Liste, jeweils mit Vorname.
+  - Mitteilungen gehören zum Zugang: „alle“ = alle Zugänge zusammen, ein Kind = sein Zugang (kein Wechsel).
 - Mehrere Widgets gleichzeitig sind möglich, z. B. eins pro Kind.
 
 ## Abruf (pro Zugang, seriell, eine Sitzung)
@@ -40,7 +41,9 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
 | Nachrichten des Tages | `GET api/public/news/newsWidgetData?date=yyyymmdd` → `messagesOfDay[]` | – | pro Zugang |
 
 - Fehler eines Bereichs werden **pro Kind und Bereich** gespeichert und im Widget angezeigt; die
-  anderen Bereiche laufen weiter. Abwesenheiten/Einträge: Bereichsfehler nur, wenn beide Quellen scheitern.
+  anderen Bereiche laufen weiter. Abwesenheiten (`absences`) und Klassenbucheinträge (`classreg`) sind
+  getrennte Bereiche mit eigenem Fehler; beide landen in derselben Liste `classreg` (Art `absence`,
+  `late`, `entry`). Mitteilungen: Fehler pro Zugang (`messages_error`).
 - Anmeldefehler gelten für den ganzen Zugang. Bei `-8504` (Passwort falsch) und `-8500` (Schule falsch)
   **keine automatischen Wiederholungen** bis zur Änderung der Einstellungen oder manuellem Aktualisieren.
 - Klasse des Kindes = häufigste `kl`-Angabe in seinem Stundenplan (`classId`, `className`).
@@ -61,16 +64,20 @@ sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antwor
 - **Hausübungen** (`homework_view`): offene mit Fälligkeit ≥ heute nach Datum, danach erledigte.
   Hervorgehoben: fällig heute/morgen.
 - **Tests** (`exams_view`): ab heute nach Datum/Uhrzeit. Hervorgehoben: in ≤ 3 Tagen.
-- **Klassenbuch** (`classreg_view`): letzte 30 Tage, neueste zuerst. Abwesenheiten mit Status
-  (entschuldigt/offen; offen = rot), Verspätungen, Einträge (Grund, Fach, Text).
+- **Klassenbucheinträge** (`classreg_view`): letzte 30 Tage, neueste zuerst; Grund, Fach, Text.
+- **Abwesenheiten** (`classreg_view` ohne Einträge): letzte 30 Tage, neueste zuerst; Abwesenheiten
+  und Verspätungen mit Status (entschuldigt/offen; offen = rot).
+- **Mitteilungen** (`messages_view`): Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst –
+  ungelesene immer, gelesene der letzten 30 Tage; ungelesene und Nachrichten blau.
 - **Übersicht** (`overview`, max. 12 Einträge):
   1. Nachrichten des Tages (heute), ungelesene Mitteilungen
   2. Stundenplanänderungen (Entfall, Vertretung, Raumänderung, Änderung) heute (noch nicht vorbei) bis +3 Tage
   3. Tests heute bis +14 Tage
   4. offene Hausübungen, fällig heute bis +3 Tage
-  5. Klassenbuch der letzten 7 Tage
-  Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit); Vergangenes (Klassenbuch) danach,
-  neueste zuerst. Prioritäten: Nachricht 0, Mitteilung 1, Entfall/Test 2, Änderung/Hausübung 3, Klassenbuch 4.
+  5. Klassenbucheinträge und Abwesenheiten der letzten 7 Tage
+  Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit); Vergangenes (Klassenbucheinträge,
+  Abwesenheiten) danach, neueste zuerst. Prioritäten: Nachricht 0, Mitteilung 1, Entfall/Test 2,
+  Änderung/Hausübung 3, Klassenbucheintrag/Abwesenheit 4.
 - Datumsangaben in Listen: „heute“, „morgen“, „gestern“, sonst „Mo 07.12.“.
 
 ## Widgets
@@ -80,9 +87,11 @@ sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antwor
 | Stundenplan | wie bisher: Tag mit Stunden, Änderungen markiert |
 | Hausübungen | Fälligkeit, Fach, Text; erledigte ausgegraut mit ✓ |
 | Tests | Datum, Uhrzeit, Fach, Art, Stoff, Raum |
-| Klassenbuch | Datum, Art (Abwesend/Verspätung/Eintrag), Grund, Fach, Status |
-| Sammel | alle vier Bereiche: Android/Windows/iPhone mit Reitern zum Umschalten, Conky untereinander (je 3 Einträge) |
-| Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Eintrag |
+| Klassenbucheinträge | Datum, Grund, Fach, Text |
+| Abwesenheiten | Datum, Art (Abwesend/Verspätung), Grund, Uhrzeit, Status |
+| Mitteilungen | ★ Nachricht des Tages, ✉ Mitteilung: Datum, Betreff, Absender, Vorschau |
+| Sammel | Bereiche nach Wahl (Plan, HÜ, Tests, Einträge, Abwesend, Mitteil.; keine Wahl = alle): Android/Windows/iPhone/Mac mit Reitern zum Umschalten, Conky untereinander (je 3 Einträge) |
+| Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
 
 Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,
 vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen in der

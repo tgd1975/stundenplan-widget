@@ -150,19 +150,21 @@ struct ScreenView: View {
         }
     }
 
+    /** Nur die gewählten Reiter; bei vielen enger, damit sechs in ein mittleres Widget passen. */
     private var tabs: some View {
-        HStack(spacing: 4) {
-            ForEach(Present.tabs.indices, id: \.self) { i in
-                let section = Present.tabs[i].0
-                let label = Present.tabs[i].1
+        let shown = Present.tabs.filter { screen.tabs.contains($0.0) }
+        return HStack(spacing: shown.count > 4 ? 2 : 4) {
+            ForEach(shown.indices, id: \.self) { i in
+                let section = shown[i].0
+                let label = shown[i].1
                 let selected = section == screen.section
                 tap(SelectSectionIntent(key: stateKey, section: section)) {
                     Text(label)
                         .font(.caption2.weight(selected ? .bold : .regular))
                         .foregroundStyle(selected ? AnyShapeStyle(accent) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
-                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .padding(.horizontal, shown.count > 4 ? 4 : 6).padding(.vertical, 2)
                         .background(selected ? accent.opacity(0.15) : .clear, in: Capsule())
-                        .lineLimit(1)
+                        .lineLimit(1).minimumScaleFactor(0.75)
                 }
             }
             Spacer(minLength: 0)
@@ -262,6 +264,10 @@ struct RowView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
+                    if !row.icon.isEmpty {
+                        Text(row.icon).font(.caption.weight(.semibold))
+                            .foregroundStyle(row.iconAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                    }
                     Text(row.title).font(.caption.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: 2)
                     if !row.right.isEmpty {

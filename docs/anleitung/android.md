@@ -24,11 +24,11 @@ Update installierst du die neue Datei über die alte.
 ## So kommt ein Widget auf den Startbildschirm
 
 1. Drück lange auf eine freie Stelle des Startbildschirms und tippe auf **Widgets**.
-2. Such **Stundenplan**. Dort stehen Stundenplan, Hausübungen, Tests, Klassenbuch, Sammel (das
-   Sammelwidget) und Übersicht.
+2. Such **Stundenplan**. Dort stehen Stundenplan, Hausübungen, Tests, Klassenbucheinträge,
+   Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget) und Übersicht.
 3. Zieh ein Widget auf den Startbildschirm.
-4. Wähle ein bestimmtes Kind oder **Alle (wechselbar)**. Beim Sammelwidget wählst du auch den
-   Startbereich.
+4. Wähle ein bestimmtes Kind oder **Alle (wechselbar)**. Beim Sammelwidget wählst du auch seine
+   Reiter.
 
 Die Größe änderst du wie bei jedem Widget: Drück lange darauf und zieh am Rahmen. Kind und
 Startbereich änderst du später mit ⚙ im Widget.

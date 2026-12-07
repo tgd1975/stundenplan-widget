@@ -10,8 +10,9 @@
 [![Release](https://img.shields.io/github/v/release/tgd1975/stundenplan-widget?include_prereleases&label=Release)](https://github.com/tgd1975/stundenplan-widget/releases)
 
 Widgets für **Windows**, **Mac**, **Android**, **iPhone** und **Linux** mit Daten aus **WebUntis**: Stundenplan
-(heute, nach der letzten Stunde der nächste Schultag), Hausübungen, Tests, Klassenbuch, ein
-Sammelwidget und eine Übersicht mit dem Wichtigsten. Für Schüler- und Eltern-Konten, auch mit
+(heute, nach der letzten Stunde der nächste Schultag), Hausübungen, Tests, Klassenbucheinträge,
+Abwesenheiten, Mitteilungen, ein Sammelwidget mit Reitern nach Wahl und eine Übersicht mit dem
+Wichtigsten. Für Schüler- und Eltern-Konten, auch mit
 mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburtstage aufgreift.
 
 <picture>
