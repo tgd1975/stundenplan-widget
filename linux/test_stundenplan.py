@@ -576,7 +576,7 @@ class Widgets(unittest.TestCase):
         try:
             self.assertTrue(all(wait_for(f"{f}.bereit") for f in (mine.file, other)))
             cfg.shortNames = True
-            with mock.patch.dict(os.environ, {"DISPLAY": ":0"}):
+            with mock.patch.dict(os.environ, {"DISPLAY": ":0"}), mock.patch.object(sp, "systemd_user", return_value=False):
                 sp.save_config(cfg)
             self.assertTrue(wait_for(f"{mine.file}.ende"))       # alter Prozess beendet
             self.assertTrue(wait_for(f"{mine.file}.neu"))        # neuer gestartet: conky -c DATEI
@@ -585,6 +585,18 @@ class Widgets(unittest.TestCase):
             for pr in procs:
                 pr.kill()
                 pr.wait()
+
+
+    def test_widget_gets_own_systemd_unit(self):
+        """Ein Widget gehört nicht zum Programm, das es startet (Einstellungsfenster, Terminal): mit systemd startet
+        Conky in einer eigenen Einheit, ohne systemd wie bisher direkt."""
+        f = self.dir / "uebersicht.conkyrc"
+        with mock.patch.object(sp, "systemd_user", return_value=True):
+            cmd = sp.conky_command(f)
+        self.assertEqual(["systemd-run", "--user", "--scope"], cmd[:3])
+        self.assertEqual(["conky", "-c", str(f)], cmd[-3:])
+        with mock.patch.object(sp, "systemd_user", return_value=False):
+            self.assertEqual(["conky", "-c", str(f)], sp.conky_command(f))
 
 
 class SettingsApp(unittest.TestCase):
