@@ -1302,8 +1302,7 @@ def restart_widgets(files: List[Path]) -> int:
             if not any(Path(f"/proc/{pid}").exists() for pid in pids):
                 break
             time.sleep(0.05)
-        subprocess.Popen(["conky", "-c", str(f)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                         start_new_session=True)
+        launch_conky(f)
         n += 1
     return n
 
@@ -1318,6 +1317,28 @@ def stop_widget(f: Path):
     _signal([f], signal.SIGTERM)
 
 
+def systemd_user() -> bool:
+    """Läuft ein systemd-Benutzerdienst, in dem Widgets eine eigene Einheit bekommen können?"""
+    run = os.environ.get("XDG_RUNTIME_DIR", "")
+    return bool(shutil.which("systemd-run") and run and Path(run, "systemd").is_dir())
+
+
+def conky_command(f: Path) -> List[str]:
+    """Conky in einer eigenen systemd-Einheit (Scope). Sonst gehört das Widget zur Einheit des Programms, das es
+    startet – Einstellungsfenster, Terminal, Editor –, und GNOME rechnet seine Fenster diesem Programm zu: Beenden
+    über das Dock schließt dann auch die Widgets. Ohne systemd wie bisher in einer eigenen Sitzung."""
+    cmd = ["conky", "-c", str(f)]
+    if systemd_user():
+        return ["systemd-run", "--user", "--scope", "--quiet", "--collect",
+                f"--description=Stundenplan-Widget {f.stem}", *cmd]
+    return cmd
+
+
+def launch_conky(f: Path):
+    subprocess.Popen(conky_command(f), stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                     stderr=subprocess.DEVNULL, start_new_session=True)
+
+
 def can_start_conky() -> bool:
     return bool(shutil.which("conky") and (os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY")))
 
@@ -1326,8 +1347,7 @@ def start_widget(w: Widget) -> bool:
     stop_widget(w.file)
     if not can_start_conky():
         return False
-    subprocess.Popen(["conky", "-c", str(w.file)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                     start_new_session=True)
+    launch_conky(w.file)
     return True
 
 
