@@ -114,22 +114,23 @@ struct ContentView: View {
                 Text("Jahreszeiten & Feste").tag("saisonal")
             }
             if model.config.theme.theme == "saisonal" {
-                ForEach(Feste.festivals, id: \.self) { f in
-                    Toggle(Feste.festivalNames[f] ?? f, isOn: Binding(
-                        get: { model.config.theme.festivals.contains(f) },
-                        set: { on in model.save { if on { $0.theme.festivals.insert(f) } else { $0.theme.festivals.remove(f) } } }))
+                Picker("Fest", selection: binding(\.theme.festival)) {
+                    Text("keines").tag("")
+                    ForEach(Feste.festivals, id: \.self) { f in
+                        Text(Feste.festivalNames[f] ?? f).tag(f)
+                    }
                 }
-                if model.config.theme.festivals.contains("ramadan") || model.config.theme.festivals.contains("zuckerfest") {
+                if model.config.theme.festival == "ramadan" {
                     Stepper(value: binding(\.theme.islamicOffset), in: -2...2) {
                         let o = model.config.theme.islamicOffset
-                        Text("Ramadan/Zuckerfest: " + (o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
+                        Text("Ramadan und Zuckerfest: " + (o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
                     }
                 }
             }
         } header: {
             Text("Design")
         } footer: {
-            Text("Jahreszeiten färben Hintergrund und Akzent der Widgets. Feste sind einzeln wählbar; an Geburtstagen gibt es einen Gruß.")
+            Text("Jahreszeiten färben Hintergrund und Akzent der Widgets. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es einen Gruß.")
         }
     }
 

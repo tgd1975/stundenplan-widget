@@ -31,16 +31,22 @@ data class ThemeState(
 
 data class ThemeSettings(
     val theme: String = "standard",          // "standard" oder "saisonal"
-    val festivals: Set<String> = emptySet(), // Auswahl aus Feste.FESTIVALS
+    val festival: String = "",               // "" oder eines aus Feste.FESTIVALS
     val islamicOffset: Int = 0,              // −2 … +2 Tage
 )
 
 object Feste {
-    val FESTIVALS = listOf("weihnachten", "chanukka", "ramadan", "zuckerfest")
+    /** Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest. */
+    val FESTIVALS = listOf("weihnachten", "chanukka", "ramadan")
     val FESTIVAL_NAMES = mapOf(
         "weihnachten" to "Weihnachten (Advent bis 6. Januar)", "chanukka" to "Chanukka",
-        "ramadan" to "Ramadan", "zuckerfest" to "Zuckerfest (Eid al-Fitr)",
+        "ramadan" to "Ramadan und Zuckerfest (Eid al-Fitr)",
     )
+
+    /** Auswahl älterer Versionen (Liste, mehrere Feste) → ein Fest: das erste der Liste,
+     *  "zuckerfest" zählt als "ramadan". */
+    fun festivalFromList(old: List<String>): String =
+        old.map { if (it.trim() == "zuckerfest") "ramadan" else it.trim() }.firstOrNull { it in FESTIVALS }.orEmpty()
 
     /** Alle Schmuckbilder (assets/decor/<name>.png bzw. res/drawable-nodpi/<name>.png). */
     val ORNAMENTS = listOf("winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag") +
@@ -168,12 +174,11 @@ object Feste {
 
     // ------------------------------------------------------------------ Aktives Design
 
-    /** Aktives Design. Reihenfolge: Geburtstag > Zuckerfest > Weihnachtstage (24.–26.12.) >
-     *  Chanukka > Ramadan > Weihnachtszeit (1. Advent bis 6.1.) > Jahreszeit. */
+    /** Aktives Design: Geburtstag > gewähltes Fest > Jahreszeit. */
     fun themeFor(now: LocalDateTime, settings: ThemeSettings, birthdays: List<Pair<String, String>> = emptyList()): ThemeState {
         if (settings.theme != "saisonal") return ThemeState("standard")
         val d = now.toLocalDate()
-        val fest = settings.festivals
+        val fest = settings.festival
 
         val kids = birthdayToday(birthdays, d)
         if (kids.isNotEmpty()) {
@@ -183,18 +188,20 @@ object Feste {
             return ThemeState("geburtstag", "geburtstag", text)
         }
 
-        val off = settings.islamicOffset.coerceIn(-2, 2)
-        if ("zuckerfest" in fest) {
-            for (y in intArrayOf(d.year, d.year - 1))
-                for (first in eidAlFitrDays(y, off))
-                    if (!d.isBefore(first) && !d.isAfter(first.plusDays(2)))
-                        return ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!")
+        if (fest == "weihnachten") {
+            if (d.monthValue == 12 && d.dayOfMonth in 24..26)
+                return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
+            val firstAdvent = adventSunday(d.year, 1)
+            if (!d.isBefore(firstAdvent)) {   // auch ein 1. Advent im November
+                val n = (1..4).filter { !d.isBefore(adventSunday(d.year, it)) }.max()
+                return ThemeState("weihnachten", "weihnachten",
+                    if (d.isBefore(LocalDate.of(d.year, 12, 24))) "$n. Advent" else "Schöne Feiertage")
+            }
+            if (d.monthValue == 1 && d.dayOfMonth <= 6)
+                return ThemeState("weihnachten", "weihnachten", if (d.dayOfMonth <= 2) "Frohes neues Jahr!" else "")
         }
 
-        if ("weihnachten" in fest && d.monthValue == 12 && d.dayOfMonth in 24..26)
-            return ThemeState("weihnachten", "weihnachten", "Frohe Weihnachten!")
-
-        if ("chanukka" in fest) {
+        if (fest == "chanukka") {
             for (y in intArrayOf(d.year, d.year - 1)) {
                 val first = hanukkahFirstDay(y)
                 val eve = first.minusDays(1)
@@ -206,21 +213,15 @@ object Feste {
             }
         }
 
-        if ("ramadan" in fest) {
+        if (fest == "ramadan") {
+            val off = settings.islamicOffset.coerceIn(-2, 2)
+            for (y in intArrayOf(d.year, d.year - 1))
+                for (first in eidAlFitrDays(y, off))
+                    if (!d.isBefore(first) && !d.isAfter(first.plusDays(2)))
+                        return ThemeState("zuckerfest", "zuckerfest", "Eid Mubarak – schönes Zuckerfest!")
             for (y in intArrayOf(d.year, d.year - 1))
                 for ((start, end) in ramadanRanges(y, off))
                     if (!d.isBefore(start) && !d.isAfter(end)) return ThemeState("ramadan", "ramadan", "Ramadan Mubarak")
-        }
-
-        if ("weihnachten" in fest) {
-            val firstAdvent = adventSunday(d.year, 1)
-            if (!d.isBefore(firstAdvent) && d.monthValue == 12) {
-                val n = (1..4).filter { !d.isBefore(adventSunday(d.year, it)) }.max()
-                return ThemeState("weihnachten", "weihnachten",
-                    if (d.isBefore(LocalDate.of(d.year, 12, 24))) "$n. Advent" else "Schöne Feiertage")
-            }
-            if (d.monthValue == 1 && d.dayOfMonth <= 6)
-                return ThemeState("weihnachten", "weihnachten", if (d.dayOfMonth <= 2) "Frohes neues Jahr!" else "")
         }
 
         val s = season(d)
@@ -232,7 +233,7 @@ object Feste {
      * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. null = keiner.
      */
     fun nextChange(now: LocalDateTime, settings: ThemeSettings): LocalDateTime? {
-        if (settings.theme != "saisonal" || "chanukka" !in settings.festivals || now.hour >= 16) return null
+        if (settings.theme != "saisonal" || settings.festival != "chanukka" || now.hour >= 16) return null
         val d = now.toLocalDate()
         for (y in intArrayOf(d.year, d.year - 1)) {
             val first = hanukkahFirstDay(y)

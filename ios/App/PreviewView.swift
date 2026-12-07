@@ -57,11 +57,11 @@ struct WidgetCard: View {
     let family: WidgetFamily
     let demo: Bool
 
-    /** -preview-theme saisonal: Design „Jahreszeiten & Feste“ mit allen Festen (Bildschirmfotos in der CI). */
+    /** -preview-theme saisonal: Design „Jahreszeiten & Feste“ mit Weihnachten (Bildschirmfotos in der CI). */
     private var look: Look {
         let a = ProcessInfo.processInfo.arguments
         if let i = a.firstIndex(of: "-preview-theme"), i + 1 < a.count, a[i + 1] == "saisonal" {
-            return Look(theme: ThemeSettings(theme: "saisonal", festivals: Set(Feste.festivals)), birthdays: [:])
+            return Look(theme: ThemeSettings(theme: "saisonal", festival: "weihnachten"), birthdays: [:])
         }
         return model.config.look
     }

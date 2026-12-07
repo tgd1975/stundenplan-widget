@@ -39,16 +39,54 @@ struct ThemeState: Equatable {
 
 struct ThemeSettings: Equatable, Codable {
     var theme: String = "standard"          // "standard" oder "saisonal"
-    var festivals: Set<String> = []         // Auswahl aus Feste.festivals
+    var festival: String = ""               // "" oder eines aus Feste.festivals (höchstens ein Fest)
     var islamicOffset: Int = 0              // −2 … +2 Tage
+
+    init(theme: String = "standard", festival: String = "", islamicOffset: Int = 0) {
+        self.theme = theme
+        self.festival = festival
+        self.islamicOffset = islamicOffset
+    }
+
+    private enum CodingKeys: String, CodingKey { case theme, festival, festivals, islamicOffset }
+
+    /** Liest auch "festivals" älterer Versionen (bis 2.0.0-beta: Liste mehrerer Feste → das erste). */
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        theme = (try? c.decodeIfPresent(String.self, forKey: .theme)) ?? "standard"
+        if let f = try? c.decodeIfPresent(String.self, forKey: .festival) {
+            festival = f
+        } else {
+            festival = Feste.festivalFromList((try? c.decodeIfPresent([String].self, forKey: .festivals)) ?? [])
+        }
+        islamicOffset = (try? c.decodeIfPresent(Int.self, forKey: .islamicOffset)) ?? 0
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(theme, forKey: .theme)
+        try c.encode(festival, forKey: .festival)
+        try c.encode(islamicOffset, forKey: .islamicOffset)
+    }
 }
 
 enum Feste {
-    static let festivals = ["weihnachten", "chanukka", "ramadan", "zuckerfest"]
+    /** Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest. */
+    static let festivals = ["weihnachten", "chanukka", "ramadan"]
     static let festivalNames = [
         "weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka": "Chanukka",
-        "ramadan": "Ramadan", "zuckerfest": "Zuckerfest (Eid al-Fitr)",
+        "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)",
     ]
+
+    /** Auswahl älterer Versionen (Liste, mehrere Feste) → ein Fest: das erste der Liste,
+     *  "zuckerfest" zählt als "ramadan". */
+    static func festivalFromList(_ old: [String]) -> String {
+        for raw in old {
+            let f = raw == "zuckerfest" ? "ramadan" : raw
+            if festivals.contains(f) { return f }
+        }
+        return ""
+    }
 
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
     static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag"] +
@@ -179,12 +217,11 @@ enum Feste {
 
     // ------------------------------------------------------------------ Aktives Design
 
-    /** Aktives Design. Reihenfolge: Geburtstag > Zuckerfest > Weihnachtstage (24.–26.12.) >
-     *  Chanukka > Ramadan > Weihnachtszeit (1. Advent bis 6.1.) > Jahreszeit. */
+    /** Aktives Design: Geburtstag > gewähltes Fest > Jahreszeit. */
     static func themeFor(_ now: DateTime, _ settings: ThemeSettings, _ birthdays: [(String, String)] = []) -> ThemeState {
         if settings.theme != "saisonal" { return ThemeState(key: "standard") }
         let d = now.day
-        let fest = settings.festivals
+        let fest = settings.festival
 
         let kids = birthdayToday(birthdays, d)
         if !kids.isEmpty {
@@ -194,20 +231,22 @@ enum Feste {
             return ThemeState(key: "geburtstag", ornament: "geburtstag", greeting: text)
         }
 
-        let off = min(2, max(-2, settings.islamicOffset))
-        if fest.contains("zuckerfest") {
-            for y in [d.year, d.year - 1] {
-                for first in eidAlFitrDays(y, off) where d >= first && d <= first.plus(2) {
-                    return ThemeState(key: "zuckerfest", ornament: "zuckerfest", greeting: "Eid Mubarak – schönes Zuckerfest!")
-                }
+        if fest == "weihnachten" {
+            if d.month == 12 && (24...26).contains(d.day) {
+                return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: "Frohe Weihnachten!")
+            }
+            let firstAdvent = adventSunday(d.year, 1)
+            if d >= firstAdvent {   // auch ein 1. Advent im November
+                let n = (1...4).filter { d >= adventSunday(d.year, $0) }.max() ?? 1
+                return ThemeState(key: "weihnachten", ornament: "weihnachten",
+                                  greeting: d < Day(d.year, 12, 24) ? "\(n). Advent" : "Schöne Feiertage")
+            }
+            if d.month == 1 && d.day <= 6 {
+                return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: d.day <= 2 ? "Frohes neues Jahr!" : "")
             }
         }
 
-        if fest.contains("weihnachten") && d.month == 12 && (24...26).contains(d.day) {
-            return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: "Frohe Weihnachten!")
-        }
-
-        if fest.contains("chanukka") {
+        if fest == "chanukka" {
             for y in [d.year, d.year - 1] {
                 let first = hanukkahFirstDay(y)
                 let eve = first.minus(1)
@@ -219,23 +258,17 @@ enum Feste {
             }
         }
 
-        if fest.contains("ramadan") {
+        if fest == "ramadan" {
+            let off = min(2, max(-2, settings.islamicOffset))
+            for y in [d.year, d.year - 1] {
+                for first in eidAlFitrDays(y, off) where d >= first && d <= first.plus(2) {
+                    return ThemeState(key: "zuckerfest", ornament: "zuckerfest", greeting: "Eid Mubarak – schönes Zuckerfest!")
+                }
+            }
             for y in [d.year, d.year - 1] {
                 for (start, end) in ramadanRanges(y, off) where d >= start && d <= end {
                     return ThemeState(key: "ramadan", ornament: "ramadan", greeting: "Ramadan Mubarak")
                 }
-            }
-        }
-
-        if fest.contains("weihnachten") {
-            let firstAdvent = adventSunday(d.year, 1)
-            if d >= firstAdvent && d.month == 12 {
-                let n = (1...4).filter { d >= adventSunday(d.year, $0) }.max() ?? 1
-                return ThemeState(key: "weihnachten", ornament: "weihnachten",
-                                  greeting: d < Day(d.year, 12, 24) ? "\(n). Advent" : "Schöne Feiertage")
-            }
-            if d.month == 1 && d.day <= 6 {
-                return ThemeState(key: "weihnachten", ornament: "weihnachten", greeting: d.day <= 2 ? "Frohes neues Jahr!" : "")
             }
         }
 
@@ -248,7 +281,7 @@ enum Feste {
      * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. nil = keiner.
      */
     static func nextChange(_ now: DateTime, _ settings: ThemeSettings) -> DateTime? {
-        if settings.theme != "saisonal" || !settings.festivals.contains("chanukka") || now.hour >= 16 { return nil }
+        if settings.theme != "saisonal" || settings.festival != "chanukka" || now.hour >= 16 { return nil }
         let d = now.day
         for y in [d.year, d.year - 1] {
             let first = hanukkahFirstDay(y)
