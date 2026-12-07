@@ -55,7 +55,7 @@ class WidgetBilder {
 
         val ordner = File(ctx.filesDir, "bilder").apply { mkdirs() }
         for ((design, name) in listOf("standard" to "android-widgets", "saisonal" to "android-feste")) {
-            Settings.saveTheme(ctx, design, "weihnachten", 0)
+            Settings.saveTheme(ctx, design, "chanukka", 0)
             val cfg = Settings.load(ctx)
             val env = WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
             val arten = listOf(WidgetKind.OVERVIEW, WidgetKind.COMBINED, WidgetKind.HOMEWORK, WidgetKind.TIMETABLE)
