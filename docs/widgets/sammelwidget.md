@@ -14,7 +14,7 @@ stehen oder als Reiter zum Umschalten. Welche Bereiche es hat, wählst du ebenfa
 
 **Was du siehst,** von oben nach unten:
 
-1. **Kopf:** „Heute“ und das Datum von heute. Gibt es nur ein Kind oder hast du eins fest gewählt,
+1. **Kopf:** „Heute“ und das Datum von heute. Gibt es nur ein Kind,
    steht statt „Heute“ der Vorname des Kindes.
 2. **Name des Kindes,** wenn es mehrere gibt. Mit ◀ ▶ wechselst du das Kind. „1/2“ heißt: das
    erste von zwei.
@@ -107,3 +107,7 @@ Mit der Darstellung **Reiter** zeigt das Widget einen Bereich auf einmal:
 
     Es gibt keine Reiter. Die gewählten Bereiche stehen immer als Liste untereinander. Die Bereiche
     wählst du im Einstellungsfenster unter **Bereiche** oder mit `--bereiche`.
+
+    Der Kopf zeigt den Vornamen (mit „1/2“) und das Datum, nicht „Heute“. Hat das Widget eine feste
+    Höhe, zeigt es wie auf den anderen Plattformen nur ganze Einträge: Eine Überschrift fällt mit ihrem
+    Eintrag weg, und am Ende steht eine Zeile „+ N weitere“ für alles, was fehlt.

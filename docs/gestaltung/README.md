@@ -95,8 +95,8 @@ Größen im Widget, in px (= dp auf Android, = pt auf dem iPhone; Windows: pt = 
 | `eintrag` | 14 | Bold | Fach einer Hausübung, eines Tests, eines Eintrags |
 | `text` | 14 | Regular | Raum, Name des Kindes, Hinweis bei leerer Liste |
 | `gruss` | 13 | Regular | das Datum im Kopf in `muted` (die Grußzeile gibt es nicht mehr, der Name ist geblieben) |
-| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter |
-| `stand` | 11 | Regular | „Stand 07:45“, „+ 3 weitere“ |
+| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter, „+ N weitere“, Hinweis unter einer Überschrift |
+| `stand` | 11 | Regular | „Stand 07:45“ |
 | `pill` | 10 | Bold | Entfall, Vertretung, Raum, Änderung, Prüfung |
 
 Auf der Website: Überschriften SemiBold (600), Fließtext Regular, die Größen der Material-Vorgabe.
