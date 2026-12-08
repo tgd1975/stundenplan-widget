@@ -34,10 +34,11 @@ namespace StundenplanWidget
 
         public const string KeepNote = "Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.";
 
-        /// Hinweis nach dem Speichern, Wortlaut wie unter Linux.
-        public static string SavedMessage(string path)
+        /// Meldung nach dem Speichern im Status des Fensters, Wortlaut wie unter Linux und am Mac:
+        /// „Gespeichert: <Dateiname>. Enthalten sind …“ (nur der Name, nie der Pfad).
+        public static string SavedNote(string path)
         {
-            return "Gespeichert: " + path + "\n\nEnthalten sind Aufbau und Statuswerte der Serverantworten; " + KeepNote;
+            return "Gespeichert: " + Path.GetFileName(path) + ". Enthalten sind Aufbau und Statuswerte der Serverantworten; " + KeepNote;
         }
 
         /// Zeichen wie Python len(): Unicode-Codepunkte (ein UTF-16-Ersatzpaar zählt einfach; kein Rune in .NET Framework).

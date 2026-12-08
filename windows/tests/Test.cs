@@ -619,18 +619,19 @@ class T
         Check("Geburtstag vor allem anderen", b.Key == "geburtstag" && b.Ornament == "geburtstag", b.Key + " " + b.Ornament);
         var two = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Max Muster", "6.12."), new KeyValuePair<string, string>("Mia Muster", "06.12.") };
         Check("zwei Geburtstagskinder", At("2026-12-06 10:00", hanu, two).Key == "geburtstag", At("2026-12-06 10:00", hanu, two).Key);
-        Check("Geburtstag vor Neujahr", At("2027-01-01 10:00", xmas, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "01.01.2015") }).Key == "geburtstag", "");
+        Check("Geburtstag vor Neujahr", At("2027-01-01 10:00", xmas, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", MockBirth(1235, ".")) }).Key == "geburtstag", "");
         Check("Geburtstag auch im Standard", At("2026-12-06 10:00", new ThemeSettings(), bd).Key == "geburtstag", "");
         Check("Fest zu jedem Design, sonst das Design", At("2026-12-24 10:00", new ThemeSettings("goth", "weihnachten"), null).Key == "weihnachten"
               && At("2026-11-09 10:00", new ThemeSettings("goth", "weihnachten"), null).Key == "goth", "");
 
         int d, m, yy;
         Check("parse_birthday 6.12", Feste.ParseBirthday("6.12", out d, out m, out yy) && d == 6 && m == 12 && yy == 0, d + "." + m + "." + yy);
-        Check("parse_birthday 14-03-2014", Feste.ParseBirthday("14-03-2014", out d, out m, out yy) && d == 14 && m == 3 && yy == 2014, d + "." + m + "." + yy);
+        Check("parse_birthday mit Strichen (Max, aus dem Mock)", Feste.ParseBirthday(MockBirth(1234, "-"), out d, out m, out yy) && d == 14 && m == 3 && yy == 2012, d + "." + m + "." + yy);
         Check("parse_birthday 31.02. ungültig", !Feste.ParseBirthday("31.02.", out d, out m, out yy) && !Feste.IsBirthdayValid("abc") && Feste.IsBirthdayValid("29.02."), "");
-        var hits = Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "29.02.2016") }, new DateTime(2027, 2, 28));
+        string leap = MockLeapBirth();
+        var hits = Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", leap) }, new DateTime(2027, 2, 28));
         Check("29.02. am 28.02. (kein Schaltjahr)", hits.Count == 1 && hits[0] == "Mia Muster", hits.Count.ToString());
-        Check("29.02. im Schaltjahr nicht am 28.02.", Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "29.02.2016") }, new DateTime(2028, 2, 28)).Count == 0, "");
+        Check("29.02. im Schaltjahr nicht am 28.02.", Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", leap) }, new DateTime(2028, 2, 28)).Count == 0, "");
 
         // Schmuckbilder sind in die EXE eingebettet
         var names = new List<string>(typeof(Feste).Assembly.GetManifestResourceNames());
@@ -640,6 +641,24 @@ class T
     }
     // ------------------------------------------------------------ Info
     /// Datei im Repository: von STUNDENPLAN_REPO aus, sonst vom Arbeitsordner nach oben suchen.
+    /// Fiktiver Geburtstag aus tools/mock_untis.py (GEBURTSTAGE[id]) als TT<sep>MM<sep>JJJJ; "" und ein FAIL, wenn der Mock fehlt.
+    static string MockBirth(int id, string sep)
+    {
+        string file = FindInRepo("tools/mock_untis.py");
+        var m = file == null ? null : System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file, Encoding.UTF8), "GEBURTSTAGE\\s*=\\s*\\{[^}]*\\b" + id + ": \"(\\d{4})-(\\d{2})-(\\d{2})\"");
+        if (m == null || !m.Success) { Check("Geburtstag " + id + " aus dem Mock gelesen (STUNDENPLAN_REPO setzen)", false, ""); return ""; }
+        return m.Groups[3].Value + sep + m.Groups[2].Value + sep + m.Groups[1].Value;
+    }
+
+    /// GEBURTSTAG_SCHALTTAG aus tools/mock_untis.py als TT.MM.JJJJ.
+    static string MockLeapBirth()
+    {
+        string file = FindInRepo("tools/mock_untis.py");
+        var m = file == null ? null : System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file, Encoding.UTF8), "GEBURTSTAG_SCHALTTAG\\s*=\\s*\"(\\d{4})-(\\d{2})-(\\d{2})\"");
+        if (m == null || !m.Success) { Check("GEBURTSTAG_SCHALTTAG aus dem Mock gelesen (STUNDENPLAN_REPO setzen)", false, ""); return ""; }
+        return m.Groups[3].Value + "." + m.Groups[2].Value + "." + m.Groups[1].Value;
+    }
+
     static string FindInRepo(string name)
     {
         var starts = new List<string>();
@@ -685,6 +704,14 @@ class T
         Check("Verbindungstest: Einzahl", Views.ChildSummary(cd) == "Mia Muster (5a): 1 Stunde, 1 Hausübung, 1 Test, 1 Klassenbucheintrag, 1 Abwesenheit", Views.ChildSummary(cd));
         cd.Lessons.Add(new Lesson()); cd.Exams.Add(new Exam());
         Check("Verbindungstest: Mehrzahl", Views.ChildSummary(cd).StartsWith("Mia Muster (5a): 2 Stunden, 1 Hausübung, 2 Tests,"), Views.ChildSummary(cd));
+        cd.Child.ClassName = "";
+        Check("Verbindungstest: ohne Klasse „Klasse ?“", Views.ChildSummary(cd).StartsWith("Mia Muster (Klasse ?): 2 Stunden"), Views.ChildSummary(cd));
+        var acc = new AccountData(); acc.Children.Add(cd); acc.Messages.Add(new MessageItem());
+        string[] desc = Views.Describe(acc).Split('\n');
+        Check("Verbindungstest: Kopfzeile, Kind, Mitteilungen wie auf den anderen Plattformen", desc[0] == "Verbindung OK." && desc[1].StartsWith("✓ Mia Muster (Klasse ?): ")
+              && desc[desc.Length - 1] == "✓ 1 Mitteilung/Nachricht", string.Join(" | ", desc));
+        cd.Errors["absences"] = "Keine Berechtigung (von der Schule nicht freigegeben).";
+        Check("Verbindungstest: gesperrter Bereich", string.Join("\n", Views.Describe(acc).Split('\n')).Contains("    nicht verfügbar – Abwesenheiten: Keine Berechtigung"), "");
         Check("Mitteilungen: Einzahl und Mehrzahl", Views.MessagesSummary(0) == "0 Mitteilungen/Nachrichten" && Views.MessagesSummary(1) == "1 Mitteilung/Nachricht"
               && Views.MessagesSummary(2) == "2 Mitteilungen/Nachrichten", "");
     }
@@ -741,12 +768,14 @@ class T
         if (tokens == null) Check("Links in accent (tokens.json nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
         else
         {
-            string accent = "";
+            string accent = "", cancel = "";
             foreach (object t in Json.Arr(Json.Get(Json.Obj(Json.Get(Json.Obj(Json.Parse(File.ReadAllText(tokens, Encoding.UTF8))), "color")), "tokens")))
             {
                 var td = Json.Obj(t);
                 if (Json.Str(td, "name") == "accent") accent = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
+                if (Json.Str(td, "name") == "cancel") cancel = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
             }
+            Check("Fehlerfarbe cancel (hell) aus tokens.json", cancel.Length == 7 && cancel == Brand.CancelLight, cancel + " / " + Brand.CancelLight);
             Check("Links in accent (hell) aus tokens.json", accent.Length == 7 && accent == SettingsFormColors(), accent + " / " + SettingsFormColors());
         }
         string file = FindInRepo("LICENSE");
@@ -812,8 +841,8 @@ class T
         o["b"] = new Dictionary<string, object>(); o["c"] = new List<object>(); o["ü"] = "Größe";
         string expected = "{\n \"a\": [\n  1,\n  \"x\\\"y\\\\z\\n\",\n  null,\n  true\n ],\n \"b\": {},\n \"c\": [],\n \"ü\": \"Größe\"\n}";
         Check("JSON-Format wie Python (Einzug 1, ohne ASCII-Zwang)", Json2(o) == expected, Json2(o).Replace("\n", "|"));
-        Check("Hinweis nach dem Speichern wie unter Linux", Diagnose.SavedMessage("C:\\x.json").Contains("Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
-              && Diagnose.SavedMessage("C:\\x.json").StartsWith("Gespeichert: C:\\x.json"), "");
+        Check("Hinweis nach dem Speichern wie unter Linux", Diagnose.SavedNote("x.json").Contains("Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
+              && Diagnose.SavedNote(Path.Combine(Path.Combine("Users", "max"), "x.json")).StartsWith("Gespeichert: x.json. Enthalten sind") && !Diagnose.SavedNote(Path.Combine(Path.Combine("Users", "max"), "x.json")).Contains("max"), "");
         Check("Dateiname", Diagnose.DefaultFileName == "stundenplan-diagnose.json", "");
     }
 

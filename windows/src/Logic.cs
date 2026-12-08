@@ -159,6 +159,28 @@ namespace StundenplanWidget
                 + CountText(cd.Classreg.Count - entries, "Abwesenheit", "Abwesenheiten");
         }
 
+        /// Ergebnis wie bei „stundenplan.py setup“: gefundene Kinder und welche Bereiche verfügbar sind.
+        public static string Describe(AccountData d)
+        {
+            var lines = new List<string>();
+            lines.Add("Verbindung OK.");
+            foreach (var cd in d.Children)
+            {
+                lines.Add("✓ " + Views.ChildSummary(cd));
+                var errs = new List<string>();
+                foreach (string s in Views.Sections)
+                {
+                    string e = cd.Error(s);
+                    if (e.Length > 0) errs.Add(Views.SectionTitle(s) + ": " + e);
+                }
+                if (errs.Count > 0) lines.Add("    nicht verfügbar – " + string.Join("; ", errs.ToArray()));
+            }
+            if (d.MessagesError.Length > 0) lines.Add("Mitteilungen nicht verfügbar – " + d.MessagesError);
+            else lines.Add("✓ " + Views.MessagesSummary(d.Messages.Count));
+            if (d.Error.Length > 0) lines.Add("⚠ " + d.Error);
+            return string.Join("\n", lines.ToArray());
+        }
+
         public static string MessagesSummary(int n) { return CountText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten"); }
 
         /// Bereiche (Reiter des Sammelwidgets, Schlüssel in ChildData.Errors). Begriffe wie in WebUntis:
