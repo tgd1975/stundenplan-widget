@@ -98,7 +98,7 @@ in `accent` (#8EA0FF) mit `on-status` als Schrift darauf; Links und Fokus in `ac
 
 So bleibt das Bild ruhig: Das Skript schreibt den fertigen Inhalt jedes Widgets in eine Datei
 (`~/.cache/stundenplan-widget/anzeige/`), Conky liest sie alle 2 s (`catp`) und rechnet selbst
-nichts (`texeci` im Hintergrund, im Takt des Wechsels – Vorgabe alle 20 Sekunden, nie öfter als alle 5). Neue Daten, Namen und Designs erscheinen so ohne
+nichts (`texeci` im Hintergrund: bei einem Widget, das zwischen Kindern wechselt, im Takt des Wechsels – Vorgabe alle 20 Sekunden, nie öfter als alle 5 und nie seltener als jede Minute –, sonst jede Minute). Neue Daten, Namen und Designs erscheinen so ohne
 Neustart. Nur Position, Breite und Hintergrundfarbe liest Conky beim Start – dann startet das
 betroffene Widget neu, und zwar nahtlos: Erst steht das neue Fenster mit seinem Inhalt, dann geht
 das alte. (`SIGUSR1` baut das Fenster ebenso neu auf.) Ein Update übernimmt das in vorhandene
@@ -218,6 +218,11 @@ stehen in `android/app/src/test/resources/diagnose/anonymisieren.json`.
   entstehen über eine Zwischendatei und werden atomar ersetzt – ein anderer Prozess liest nie eine halbe.
 - Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter, mit der Liste der Widgets;
   Version 1 wird automatisch übernommen)
+- Beiseitegelegte Einstellungen: `~/.config/stundenplan-widget/config.unlesbar.json` (bei weiteren
+  `config.unlesbar-2.json` usw.). Ist `config.json` kaputt, legt das Widget sie dorthin, meldet es und
+  überschreibt sie nie. Sie liegt im privaten Ordner (`0600`), enthält kein Passwort, und das Widget löscht
+  sie nicht – wenn du sie nicht mehr brauchst, löschst du sie selbst. Ist `config.json` nur gerade nicht
+  lesbar (zum Beispiel gesperrt), bleibt sie unberührt und es wird nichts gespeichert.
 - Passwort: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret,
   Befehl `secret-tool`). Fehlt er oder ist er gesperrt, speichert `setup` nichts, und das Widget
   meldet den Fehler, ohne sich mit leerem Passwort anzumelden. Eine Klartextdatei

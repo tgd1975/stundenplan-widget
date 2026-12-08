@@ -514,11 +514,18 @@ def widget_title(w: konfig.Widget) -> str:
     return b.titel if b else w.widget
 
 
+def wechselt(w: konfig.Widget) -> bool:
+    """Wechselt das Widget zwischen Kindern? Nur bei „alle“ und nicht bei Übersicht und Mitteilungen (die zeigen alles
+    zusammen); ob es dann wirklich mehrere Kinder gibt, weiß erst der Abruf – im Zweifel gilt „wechselt“."""
+    return konfig.WIDGETS.get(w.widget, w.widget) not in konfig.ALL_TOGETHER and w.kind.strip().lower() in ("", "alle", "all", "*")
+
+
 def refresh_interval(w: konfig.Widget) -> int:
-    """Sekunden zwischen zwei Läufen von `stundenplan.py conky`: so oft, wie das Widget das Kind wechselt (RFB-19). Bei 60
-    sprang der Index bei `rotate 20` je Lauf um drei: bei drei Kindern zeigte es immer dasselbe. Nie unter 5 s wie der
-    Wechsel selbst (render rechnet mit max(5, rotate))."""
-    return max(5, w.rotate)
+    """Sekunden zwischen zwei Läufen von `stundenplan.py conky`. Wechselt das Widget das Kind, folgt der Lauf dem Wechsel
+    (RFB-19): bei 60 sprang der Index bei `rotate 20` je Lauf um drei, bei drei Kindern zeigte es immer dasselbe. Nie unter
+    5 s wie der Wechsel selbst (render rechnet mit max(5, rotate)) und nie über 60 s, damit die laufende Stunde und
+    „Stand“ höchstens eine Minute alt sind. Ein Widget ohne Wechsel bleibt bei 60 s."""
+    return max(5, min(w.rotate, 60)) if wechselt(w) else 60
 
 
 def conky_text(w: konfig.Widget) -> str:
@@ -642,22 +649,23 @@ def adopt_kind_free(f: Path) -> bool:
     return True
 
 
-TEXECI_LINE = r"^(\$\{texeci )60( python3 '[^']*' conky .*? --rotate )(\d+)\b"   # Vorgabe bis 2.x: immer 60 s (RFB-19)
+TEXECI_LINE = r"^(\$\{texeci )60( python3 '[^']*' conky )"   # Vorgabe bis 2.x: immer 60 s (RFB-19)
 
 
-def adopt_interval(f: Path) -> bool:
-    """Das Kind wechselt nur, wenn das Skript läuft: der Lauf folgt dem Wechsel (RFB-19). Nur die alte Vorgabe 60 wird
+def adopt_interval(f: Path, interval: int) -> bool:
+    """Der Lauf folgt dem Wechsel der Kinder (RFB-19, interval aus refresh_interval). Nur die alte Vorgabe 60 wird
     angepasst; ein von Hand gesetzter Wert bleibt."""
     import re
+    if interval == 60:
+        return False
     try:
         text = f.read_text("utf-8")
     except OSError:
         return False
     m = re.search(TEXECI_LINE, text, re.M)
-    if not m or max(5, int(m.group(3))) == 60:
+    if not m:
         return False
-    new = f"{m.group(1)}{max(5, int(m.group(3)))}{m.group(2)}{m.group(3)}"
-    konfig.write_private(f, text[:m.start()] + new + text[m.end():])
+    konfig.write_private(f, text[:m.start()] + f"{m.group(1)}{interval}{m.group(2)}" + text[m.end():])
     return True
 
 

@@ -207,16 +207,24 @@ class Vorlage(unittest.TestCase):
 
     def test_lauf_im_takt_des_wechsels(self):
         """RFB-19: bei 60 s Takt und rotate 20 sprang der Index je Lauf um drei – bei drei Kindern immer dasselbe Kind."""
-        for rotate, takt in ((20, 20), (45, 45), (1, 5), (0, 5)):   # nie unter 5 s, wie der Wechsel selbst (render)
+        for rotate, takt in ((20, 20), (45, 45), (90, 60), (1, 5), (0, 5)):   # nie unter 5 s, nie über 60 s
             with self.subTest(rotate), mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
                 text = conky.conky_text(konfig.Widget("w", widget="stundenplan", rotate=rotate))
             self.assertIn(f"${{texeci {takt} python3 ", text)
             self.assertIn(f" conky -w stundenplan --rotate {rotate} ", text)
 
+    def test_widgets_ohne_wechsel_bleiben_bei_60_sekunden(self):
+        """Übersicht und Mitteilungen zeigen alles zusammen, ein bestimmtes Kind wechselt nie: kein Grund für 20 s."""
+        for art, kind in (("uebersicht", "alle"), ("mitteilungen", "alle"), ("stundenplan", "Mia"), ("tests", "Mia")):
+            with self.subTest(art=art, kind=kind):
+                self.assertEqual(60, conky.refresh_interval(konfig.Widget("w", widget=art, kind=kind, rotate=20)))
+        for art in ("stundenplan", "hausuebungen", "tests", "klassenbuch", "abwesenheiten", "sammel"):
+            self.assertEqual(20, conky.refresh_interval(konfig.Widget("w", widget=art, kind="alle", rotate=20)), art)
+
     def test_wechsel_und_lauf_stimmen_ueberein(self):
         """Der Lauf zeigt zu jedem Takt das nächste Kind: bei drei und bei sechs Kindern kommen alle dran."""
         for kinder in (3, 6):
-            laeufe = [int(sekunde // conky.refresh_interval(konfig.Widget("w", rotate=20))) % kinder
+            laeufe = [int(sekunde // conky.refresh_interval(konfig.Widget("w", widget="tests", rotate=20))) % kinder
                       for sekunde in range(0, 20 * 2 * kinder, 20)]   # int(time.time() // max(5, rotate)) % kinder wie render
             self.assertEqual(set(range(kinder)), set(laeufe))
 
@@ -234,16 +242,14 @@ class Vorlage(unittest.TestCase):
             f = d / "w.conkyrc"
             neu = "${texeci 20 python3 '/x/stundenplan.py' conky -w tests --rotate 20 --font 'DejaVu Sans' --width 320 --name w}\n"
             f.write_text("a\n" + neu.replace("texeci 20", "texeci 60"))
-            self.assertTrue(conky.adopt_interval(f))
+            self.assertTrue(conky.adopt_interval(f, 20))
             self.assertEqual("a\n" + neu, f.read_text())
-            self.assertFalse(conky.adopt_interval(f))                       # schon im Takt
+            self.assertFalse(conky.adopt_interval(f, 20))                   # schon im Takt
             f.write_text(neu.replace("texeci 20", "texeci 45"))
-            self.assertFalse(conky.adopt_interval(f))                       # von Hand gesetzt: bleibt
-            f.write_text(neu.replace("texeci 20", "texeci 60").replace("--rotate 20", "--rotate 60"))
-            self.assertFalse(conky.adopt_interval(f))                       # rotate 60 = alter Takt
-            f.write_text(neu.replace("texeci 20", "texeci 60").replace("--rotate 20", "--rotate 2"))
-            self.assertTrue(conky.adopt_interval(f))
-            self.assertIn("texeci 5 ", f.read_text())                       # nie unter 5 s
+            self.assertFalse(conky.adopt_interval(f, 20))                   # von Hand gesetzt: bleibt
+            f.write_text(neu.replace("texeci 20", "texeci 60"))
+            self.assertFalse(conky.adopt_interval(f, 60))                   # ohne Wechsel: 60 bleibt
+            self.assertIn("texeci 60 ", f.read_text())
 
     def test_mindesthoehe_aelterer_datei_wird_angepasst(self):
         with sandbox() as d:

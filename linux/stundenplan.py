@@ -320,6 +320,8 @@ def cmd_conky(args):
 
 def cmd_add_widget(args):
     cfg = widgets.load_config_with_widgets()
+    if cfg.nicht_speichern:   # Einstellungen gerade nicht lesbar (Hinweis steht schon auf stderr): nichts tun
+        return 1
     widget = konfig.WIDGET_NAMES[konfig.WIDGETS[args.widget]]
     opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height),
                 tabs=konfig.parse_tabs(args.bereiche))
@@ -334,6 +336,8 @@ def cmd_add_widget(args):
 
 def cmd_layout(args):
     cfg = widgets.load_config_with_widgets()
+    if cfg.nicht_speichern:   # Einstellungen gerade nicht lesbar (Hinweis steht schon auf stderr): nichts tun
+        return 1
     widgets.set_layout(cfg, args.layout, args.seite, args.spalten)
     side = f", {widgets.SIDES[cfg.layoutSide]}" if cfg.layout != "frei" else ""
     cols = f", {texte.cli_anordnung_spalten(cfg.layoutColumns)}" if cfg.layout == "block" else ""
@@ -343,6 +347,8 @@ def cmd_layout(args):
 
 def cmd_list_widgets(_args):
     cfg = widgets.load_config_with_widgets()
+    if cfg.nicht_speichern:   # Einstellungen gerade nicht lesbar (Hinweis steht schon auf stderr): nichts tun
+        return 1
     if not cfg.widgets:
         print(texte.CLI_KEINE_WIDGETS)
     for w in cfg.widgets:
@@ -355,6 +361,8 @@ def cmd_list_widgets(_args):
 
 def cmd_remove_widget(args):
     cfg = widgets.load_config_with_widgets()
+    if cfg.nicht_speichern:   # Einstellungen gerade nicht lesbar (Hinweis steht schon auf stderr): nichts tun
+        return 1
     w = next((o for o in cfg.widgets if o.name == args.name), None)
     if not w:
         print(texte.cli_kein_widget(args.name), file=sys.stderr)
@@ -368,6 +376,8 @@ def cmd_upgrade(args):
     """Nach dem Installieren: alte Widget-Dateien übernehmen, fehlende schreiben, laufende neu laden oder starten.
     Vorhandene Dateien bleiben, wie sie sind – sie können von Hand angepasst sein (z. B. out_to_wayland)."""
     cfg = widgets.load_config_with_widgets()
+    if cfg.nicht_speichern:   # Einstellungen gerade nicht lesbar (Hinweis steht schon auf stderr): nichts anfassen, nichts schreiben
+        return 0
     # Ein laufendes Conky lädt seine geänderte Datei selbst neu und kann dabei abstürzen: was lief, läuft danach wieder
     was_running = [w.file for w in cfg.widgets if widgets.conky_pids([w.file])]
     renamed, restart = widgets.kind_free_names(cfg)   # Name und Befehlszeile ohne Vornamen (SI-6)
@@ -392,7 +402,7 @@ def cmd_upgrade(args):
             conky.adopt_window_type(w.file)
             conky.adopt_text_line(w.file)
             conky.adopt_buffer(w.file)
-            conky.adopt_interval(w.file)   # RFB-19: Lauf und Wechsel der Kinder im selben Takt
+            conky.adopt_interval(w.file, conky.refresh_interval(w))   # RFB-19: Lauf und Wechsel der Kinder im selben Takt
             conky.adopt_min_height(w.file, w.height)   # RFB-21: Mindesthöhe mit WINDOW_EXTRA_H
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = widgets.add_widget(cfg, "uebersicht")
@@ -494,7 +504,7 @@ def main(argv=None):
     a.add_argument("--rotate", type=int, default=20)
     a.add_argument("--theme", default=konfig.THEME_DUNKEL, choices=sorted(conky.THEMES))
     a.add_argument("--name")
-    a.add_argument("--height", type=int, default=0, help=texte.EINST_HOEHE_INHALT)
+    a.add_argument("--height", type=int, default=0, help="feste Fensterhöhe in px (sonst " + texte.EINST_HOEHE_INHALT + ")")   # TEXT-NACHTRAG: cli_hilfe_hoehe (linux)
     a.set_defaults(fn=cmd_add_widget)
     an = sub.add_parser("anordnen", help="alle Widgets anordnen: frei, zeile, spalte, block")
     an.add_argument("layout", choices=list(widgets.LAYOUTS))

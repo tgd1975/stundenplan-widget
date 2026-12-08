@@ -9,10 +9,13 @@ import threading
 import sys
 import unittest
 import urllib.request
+import subprocess
+import tempfile
+from pathlib import Path
 from unittest import mock
 
 import test_hilfe  # noqa: F401  – zuerst: legt die Test-Ordner an, bevor die Module sie lesen
-from test_hilfe import (MOCK, SERVER, sandbox)  # noqa: E402
+from test_hilfe import (HERE, MOCK, SERVER, sandbox)  # noqa: E402
 import abruf  # noqa: E402
 import conky  # noqa: E402
 import konfig  # noqa: E402
@@ -146,6 +149,29 @@ class Abstuerze(unittest.TestCase):
             self.assertIs(stundenplan.thread_excepthook, threading.excepthook)
             self.assertIs(stundenplan.unraisablehook, sys.unraisablehook)
 
+    def test_aufruf_als_programm_haengt_die_haken_ein(self):
+        """Der Block `if __name__ == "__main__": install_hooks()` echt, in einem eigenen Prozess: ein Fehler außerhalb von
+        main() (hier in secure_existing) ergibt nur die feste Meldung – Typ und Stelle, nichts aus der Ausnahme (SI-7)."""
+        wrapper = (
+            "import runpy, sys\n"
+            f"sys.path.insert(0, {str(HERE)!r})\n"
+            "import konfig\n"
+            f"def kaputt():\n    raise ValueError({self.GEHEIM!r})\n"
+            "konfig.secure_existing = kaputt\n"
+            f"sys.argv = ['stundenplan.py', 'list-widgets']\n"
+            f"runpy.run_path({str(HERE / 'stundenplan.py')!r}, run_name='__main__')\n")
+        with tempfile.TemporaryDirectory() as d:
+            env = {"PATH": os.environ.get("PATH", ""), "HOME": d, "XDG_CONFIG_HOME": d + "/c",
+                   "XDG_CACHE_HOME": d + "/k", "XDG_DATA_HOME": d + "/d"}
+            r = subprocess.run([sys.executable, "-I", "-c", wrapper], env=env, capture_output=True, text=True, timeout=60)
+            self.assertEqual([], list(Path(d).rglob("config.json")))   # nichts geschrieben
+        self.assertEqual(1, r.returncode)
+        self.assertIn(stundenplan.CRASH_FEHLER, r.stderr)
+        self.assertIn("ValueError in ", r.stderr)
+        self.assertNotIn("Traceback", r.stderr)
+        for wort in ("Max", "Muster", "eltern", "gym-musterstadt", SERVER, "/home", ".config", "config.json"):
+            self.assertNotIn(wort, r.stderr + r.stdout)
+
     def test_strg_c_bleibt_still(self):
         err = io.StringIO()
         with contextlib.redirect_stderr(err):
@@ -179,6 +205,28 @@ class BefehleGegenMock(unittest.TestCase):
 
     def setUp(self):
         urllib.request.urlopen(MOCK + "/_config?examsRest=200").read()
+
+    def test_befehle_bei_gerade_nicht_lesbarer_einstellungsdatei(self):
+        """RFB-11: ist config.json gerade nicht lesbar (cfg.widgets bleibt None), brechen die Befehle sauber ab und
+        schreiben nichts – upgrade (von install.sh) mit Ende 0, damit die Installation nicht scheitert."""
+        argumente = (["upgrade"], ["upgrade", "--first-widget", "--start"], ["list-widgets"], ["remove-widget", "x"],
+                     ["anordnen", "spalte"], ["add-widget", "tests"])
+        for argv in argumente:
+            with self.subTest(argv), sandbox():
+                konfig.write_private(konfig.pfade.config_file, '{"accounts": []}')
+                err = io.StringIO()
+                with mock.patch.object(Path, "read_bytes", side_effect=PermissionError("gesperrt")), \
+                        mock.patch.object(widgets, "restart_widgets") as neu, mock.patch.object(widgets, "start_widget") as start, \
+                        contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                    rc = stundenplan.main(argv)
+                self.assertEqual(0 if argv[0] == "upgrade" else 1, rc)
+                self.assertNotIn(stundenplan.CRASH_FEHLER, err.getvalue())   # kein TypeError aus widgets=None
+                self.assertIn(konfig.UNLESBAR_JETZT, err.getvalue())
+                neu.assert_not_called()
+                start.assert_not_called()
+                self.assertEqual('{"accounts": []}', konfig.pfade.config_file.read_text("utf-8"))   # nichts überschrieben
+                self.assertEqual([], [p for p in konfig.pfade.config_dir.rglob("*") if p != konfig.pfade.config_file])
+                self.assertEqual([], list(konfig.pfade.autostart_dir.glob("*")) if konfig.pfade.autostart_dir.exists() else [])
 
     def test_cli_render_all_widgets(self):
         with sandbox():

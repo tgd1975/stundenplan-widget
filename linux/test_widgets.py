@@ -362,7 +362,7 @@ class Widgets(unittest.TestCase):
         old = old.replace(conky.template_lines("text_buffer_size", "max_user_text"), conky.OLD_BUFFER)
         old = old.replace(conky.template_lines("disable_auto_reload"), "")   # Conky lud selbst neu und stürzte ab
         line = next(ln for ln in old.splitlines() if "texeci" in ln)
-        old = old.replace(line, "${execpi 60 " + line[len("${texeci 20 "):line.index(" --datei ")] + "}")
+        old = old.replace(line, "${execpi 60 " + line[len("${texeci 60 "):line.index(" --datei ")] + "}")
         old = alte_conkyrc(old, "Max")
         w.file.write_text(old)
         self.assertEqual(widgets.read_conkyrc(w.name, w.file).kind, "Max")
@@ -371,9 +371,8 @@ class Widgets(unittest.TestCase):
         self.assertTrue(conky.adopt_text_line(w.file))
         self.assertTrue(conky.adopt_buffer(w.file))
         self.assertTrue(conky.adopt_auto_reload(w.file))
-        self.assertTrue(conky.adopt_interval(w.file))             # RFB-19: aus 60 s wird der Takt des Wechsels
+        self.assertFalse(conky.adopt_interval(w.file, conky.refresh_interval(w)))   # ein bestimmtes Kind: wechselt nie, bleibt bei 60 s
         self.assertEqual(new, w.file.read_text())
-        self.assertFalse(conky.adopt_interval(w.file))
         self.assertFalse(conky.adopt_buffer(w.file))
         self.assertFalse(conky.adopt_auto_reload(w.file))
         self.assertTrue(widgets.render_widget_file(w.file))
@@ -386,16 +385,16 @@ class Widgets(unittest.TestCase):
         with sandbox(), mock.patch.object(widgets, "restart_widgets"):
             cfg = konfig.Config()
             w = widgets.add_widget(cfg, "tests", height=300)
-            frei = widgets.add_widget(cfg, "uebersicht")
+            frei = widgets.add_widget(cfg, "uebersicht")     # zeigt alles zusammen: wechselt nie, bleibt bei 60 s
             neu, neu_frei = w.file.read_text(), frei.file.read_text()
             alt = neu.replace("texeci 20 ", "texeci 60 ").replace(f"minimum_height = {300 - conky.WINDOW_EXTRA_H},",
                                                                   f"minimum_height = {300 - conky.WINDOW_EXTRA_W},")
             self.assertNotEqual(neu, alt)
             w.file.write_text(alt)
-            frei.file.write_text(neu_frei.replace("texeci 20 ", "texeci 60 "))
             stundenplan.main(["upgrade"])
             self.assertEqual(neu, w.file.read_text())
             self.assertEqual(neu_frei, frei.file.read_text())
+            self.assertIn("texeci 60 ", frei.file.read_text())
 
     def test_desktop_shown_keeps_widgets(self):
         """„Desktop anzeigen“ (Super+D) minimiert normale Fenster: Widgets sind Docks unter allen Fenstern. Ein Update
