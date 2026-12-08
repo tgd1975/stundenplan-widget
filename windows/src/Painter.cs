@@ -50,22 +50,22 @@ namespace StundenplanWidget
             Scale = scale;
 
             // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, abschnitt, klein, stand, pill
-            fTitle = new Font("Segoe UI Semibold", Gestalt.TitelPt, FontStyle.Bold);
+            fTitle = new Font("Segoe UI", Gestalt.TitelPt, FontStyle.Bold);
             fGruss = new Font("Segoe UI", Gestalt.GrussPt);
             fDate = new Font("Segoe UI", Gestalt.TextPt);                  // Raum, Hinweis bei leerer Liste, Namen der Übersicht
-            fName = new Font("Segoe UI Semibold", Gestalt.TextPt, FontStyle.Bold);   // Name des Kindes
-            fSubject = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
-            fSubjectStrike = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
-            fEntry = new Font("Segoe UI Semibold", Gestalt.EintragPt, FontStyle.Bold);
+            fName = new Font("Segoe UI", Gestalt.TextPt, FontStyle.Bold);   // Name des Kindes
+            fSubject = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold);
+            fSubjectStrike = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
+            fEntry = new Font("Segoe UI", Gestalt.EintragPt, FontStyle.Bold);
             fSmall = new Font("Segoe UI", Gestalt.KleinPt);
-            fSmallBold = new Font("Segoe UI Semibold", Gestalt.AbschnittPt, FontStyle.Bold);   // Abschnittsüberschrift im Sammelwidget als Liste (abschnitt, 13 px)
+            fSmallBold = new Font("Segoe UI", Gestalt.AbschnittPt, FontStyle.Bold);   // Abschnittsüberschrift im Sammelwidget als Liste (abschnitt, 13 px)
             fStand = new Font("Segoe UI", Gestalt.StandPt);
-            fPeriod = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
-            fPill = new Font("Segoe UI Semibold", Gestalt.PillPt, FontStyle.Bold);
+            fPeriod = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold);
+            fPill = new Font("Segoe UI", Gestalt.PillPt, FontStyle.Bold);
             fSymbol = new Font("Segoe UI Symbol", Gestalt.TextPt);
             fArrow = new Font("Segoe UI Symbol", Gestalt.TextPt);
             fTab = new Font("Segoe UI", Gestalt.KleinPt);
-            fTabSel = new Font("Segoe UI Semibold", Gestalt.KleinPt, FontStyle.Bold);
+            fTabSel = new Font("Segoe UI", Gestalt.KleinPt, FontStyle.Bold);
         }
 
         public int S(float v) { return (int)Math.Round(v * Scale); }
@@ -189,7 +189,8 @@ namespace StundenplanWidget
             using (var p = RoundRect(r, radius)) g.FillPath(b, p);
         }
 
-        // Text: Graphics.DrawString (GDI+) mit AntiAliasGridFit statt TextRenderer (GDI). TextRenderer zeichnet mit der
+        // Text: Graphics.DrawString (GDI+), geglättet ohne Raster (AntiAlias; AntiAliasGridFit rundet die Zeichenabstände
+        // auf ganze Pixel, der Text wirkt gesperrt und die Kürzung kommt früher), statt TextRenderer (GDI). TextRenderer zeichnet mit der
         // ClearType-Einstellung des Systems und trifft auf einer Bitmap (CI-Bilder) auf die GDI+-Fläche der Pills und Balken:
         // heller Text wirkte fett und dunkel, Text auf einer Pill verschmiert (TD-72). Die Fenster des Widgets
         // und die Bitmaps der CI zeichnen so mit demselben Weg, unabhängig von der ClearType-Einstellung.
@@ -207,7 +208,7 @@ namespace StundenplanWidget
         static void DrawT(Graphics g, string s, Font f, Color c, Rectangle r, TextFormatFlags extra)
         {
             if (string.IsNullOrEmpty(s) || r.Width <= 0) return;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
             using (var sf = TextFormat(extra, true))
             using (var br = new SolidBrush(c)) g.DrawString(s, f, br, r, sf);
         }
@@ -215,14 +216,14 @@ namespace StundenplanWidget
         static int TextW(Graphics g, string s, Font f)
         {
             if (string.IsNullOrEmpty(s)) return 0;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
             using (var sf = TextFormat(TextFormatFlags.Left, true)) return (int)Math.Ceiling(g.MeasureString(s, f, 100000, sf).Width);
         }
 
         static int Wrapped(Graphics g, bool draw, string s, Font f, Color c, int x, int y, int w, int maxLines)
         {
             if (string.IsNullOrEmpty(s) || w <= 0) return 0;
-            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
             using (var sf = TextFormat(TextFormatFlags.Left, false))
             {
                 int h = (int)Math.Ceiling(g.MeasureString(s, f, w, sf).Height);
