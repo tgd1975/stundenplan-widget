@@ -84,6 +84,15 @@ final class AccountFormTests: StoreTestCase {
         XCTAssertTrue(AccountForm.summary(data).contains("✓ Max Muster (8b): 0 Stunden"))
     }
 
+    /** Das Fenster zeigt dieselbe Zeichenkette wie `Rules.connectionReport`; gesperrte Bereiche in der Reihenfolge der Reiter. */
+    func testSummaryIsTheSharedReport() {
+        var kid = ChildData(child: Child(id: 1, name: "Max Muster", classId: 71, className: "8b"))
+        kid.errors = ["absences": "A.", "homework": "H."]
+        let data = AccountData(children: [kid])
+        XCTAssertEqual(AccountForm.summary(data), Rules.connectionReport(data))
+        XCTAssertTrue(AccountForm.summary(data).contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.\n"))
+    }
+
     /** Verbindungstest: bei genau 1 die Einzahl. */
     func testSummaryUsesSingularForOne() {
         var cd = ChildData(child: Child(id: 1235, name: "Mia Muster", className: "5a"))
