@@ -175,28 +175,12 @@ struct AccountEditView: View {
             switch res {
             case .success(let data):
                 tested = (acc.cacheKey, pw, data)
-                setStatus(summary(data), error: !data.error.isEmpty)
+                setStatus(Rules.connectionReport(data), error: !data.error.isEmpty)
             case .failure(let e):
                 tested = nil
                 setStatus(e.localizedDescription, error: true)
             }
         }
-    }
-
-    /** Gefundene Kinder und welche Bereiche verfügbar sind. */
-    private func summary(_ data: AccountData) -> String {
-        var s = "Verbindung OK."
-        for cd in data.children {
-            s += "\n\n✓ " + Rules.childSummary(cd)
-            if !cd.errors.isEmpty {
-                s += "\n   nicht verfügbar – " + cd.errors.sorted { $0.key < $1.key }
-                    .map { "\(Rules.sectionTitles[$0.key] ?? $0.key): \($0.value)" }.joined(separator: "; ")
-            }
-        }
-        s += "\n\n" + (data.messagesError.isEmpty ? "✓ " + Rules.messagesSummary(data.messages.count)
-                                                 : "Mitteilungen nicht verfügbar – \(data.messagesError)")
-        if !data.error.isEmpty { s += "\n\n⚠ " + data.error }
-        return s
     }
 
     private func doSave() {

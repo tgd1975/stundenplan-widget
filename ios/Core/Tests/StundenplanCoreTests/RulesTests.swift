@@ -41,6 +41,30 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual([0, 1, 2].map { Rules.messagesSummary($0) }, ["0 Mitteilungen/Nachrichten", "1 Mitteilung/Nachricht", "2 Mitteilungen/Nachrichten"])
     }
 
+    /** Ganzer Text des Verbindungstests, Zeichen für Zeichen wie linux/test_stundenplan.py test_fenstertext_wie_auf_den_anderen_plattformen. */
+    func testConnectionReportLooksLikeOnTheOtherPlatforms() {
+        var kid = ChildData(child: Child(id: 1235, name: "Mia Muster", classId: 52, className: "5a"),
+                            lessons: [Lesson(date: 20261207, start: 800, end: 845), Lesson(date: 20261207, start: 845, end: 930)],
+                            homework: [Homework(id: 1, subject: "D", dueDate: 20261208)],
+                            classreg: [ClassregItem(kind: "entry", date: 20261207)])
+        kid.errors["absences"] = "Keine Berechtigung (von der Schule nicht freigegeben)."
+        let data = AccountData(children: [kid], messages: [Message(id: 1, kind: "message", date: 20261207)], error: "Dies ist ein Fehler")
+        XCTAssertEqual(Rules.connectionReport(data),
+                       "Verbindung OK.\n\n"
+                       + "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
+                       + "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
+                       + "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler")
+        XCTAssertEqual(Rules.connectionReport(AccountData(messagesError: "Keine Berechtigung.")),
+                       "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.")
+    }
+
+    /** Gesperrte Bereiche stehen in der Reihenfolge der Reiter (nicht alphabetisch); Unbekanntes danach. */
+    func testLockedSectionsFollowTheTabs() {
+        var kid = ChildData(child: Child(id: 1, name: "Max Muster", classId: 71, className: "8b"))
+        kid.errors = ["absences": "A.", "zeug": "Z.", "homework": "H."]
+        XCTAssertTrue(Rules.connectionReport(AccountData(children: [kid])).contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"))
+    }
+
     private func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int) -> DayView? {
         Rules.pickDay(fixtureLessons, DateTime(y, m, d, h, min))
     }

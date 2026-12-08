@@ -27,6 +27,25 @@ enum Rules {
                countText(cd.classreg.count - entries, "Abwesenheit", "Abwesenheiten")].joined(separator: ", ")
     }
 
+    /**
+     * Ergebnis des Verbindungstests, Aufbau wie connection_report in linux/untis.py: Kopfzeile, je Kind ein Block mit Leerzeile davor
+     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Reiter, Unbekanntes danach),
+     * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
+     */
+    static func connectionReport(_ data: AccountData) -> String {
+        var s = "Verbindung OK."
+        for cd in data.children {
+            s += "\n\n✓ " + childSummary(cd)
+            let known = sections.filter { cd.errors[$0] != nil }.map { "\(sectionTitles[$0] ?? $0): \(cd.errors[$0] ?? "")" }
+            let other = cd.errors.keys.filter { !sections.contains($0) }.sorted().map { "\($0): \(cd.errors[$0] ?? "")" }
+            if !(known + other).isEmpty { s += "\n   nicht verfügbar – " + (known + other).joined(separator: "; ") }
+        }
+        s += "\n\n" + (data.messagesError.isEmpty ? "✓ " + messagesSummary(data.messages.count)
+                                                 : "Mitteilungen nicht verfügbar – \(data.messagesError)")
+        if !data.error.isEmpty { s += "\n\n⚠ " + data.error }
+        return s
+    }
+
     static func messagesSummary(_ n: Int) -> String { countText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten") }
 
     /**
