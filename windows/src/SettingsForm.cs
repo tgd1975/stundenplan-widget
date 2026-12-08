@@ -624,8 +624,6 @@ namespace StundenplanWidget
             return a != null && b != null && a.CacheKey == b.CacheKey && a.Password == b.Password;
         }
 
-        /// Ergebnis des Verbindungstests (Views.Describe).
-        public static string Describe(AccountData d) { return Views.Describe(d); }
 
         /// "" oder warum dieser Zugang nicht benutzt werden darf (SI-2, SI-5).
         static string Refusal(Account a)
@@ -646,7 +644,7 @@ namespace StundenplanWidget
                 {
                     // wartet auf einen laufenden Abruf dieses Zugangs: nur eine Sitzung je Konto (RFB-7)
                     data = SessionLock.Run(a, () => UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, DateTime.Today));
-                    msg = Describe(data);
+                    msg = Views.Describe(data);
                     bad = Views.IsError(data);
                 }
                 catch (Exception ex) { msg = ex.Message; bad = true; }

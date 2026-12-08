@@ -113,6 +113,13 @@ partial class T
             // Einstellungen älterer Versionen ohne Anordnung und Höhe: frei, Positionen und Reihenfolge bleiben
             File.WriteAllText(file, "version=2\r\nwidget.b.kind=exams\r\nwidget.b.x=300\r\nwidget.b.y=40\r\nwidget.a.kind=timetable\r\nwidget.a.x=10\r\nwidget.a.y=20\r\nwidget.a.width=320\r\n", new UTF8Encoding(false));
             var c = Config.Load();
+            // Anordnung aus dem Dialog nur, wenn der Dialog sie geändert hat (RFB-25)
+            var at = c.Clone(); at.Layout = "zeile"; at.LayoutSide = "links"; at.LayoutColumns = 3;     // Stand beim Öffnen
+            var jetzt = c.Clone(); jetzt.Layout = "frei"; jetzt.LayoutSide = "rechts"; jetzt.LayoutColumns = 3;   // inzwischen frei geworden
+            var ergebnis = at.Clone(); ergebnis.LayoutSide = "rechts";                                     // der Dialog änderte nur die Seite
+            ergebnis.KeepLayoutIfUnchanged(at, jetzt);
+            Check("Dialog: ungeänderte Anordnung nimmt den neueren Stand, geänderte bleibt", ergebnis.Layout == "frei" && ergebnis.LayoutSide == "rechts" && ergebnis.LayoutColumns == 3,
+                  ergebnis.Layout + "/" + ergebnis.LayoutSide + "/" + ergebnis.LayoutColumns);
             Check("alt: Anordnung frei", c.Layout == "frei" && c.LayoutSide == "rechts" && c.LayoutColumns == 2, c.Layout);
             Check("alt: Positionen und Reihenfolge bleiben", c.Widgets.Count == 2 && c.Widgets[0].Id == "b" && c.Widgets[0].X == 300 && c.Widgets[0].Y == 40
                   && c.Widgets[1].Id == "a" && c.Widgets[1].X == 10 && c.Widgets[1].Y == 20, "");

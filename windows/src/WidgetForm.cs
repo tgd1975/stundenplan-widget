@@ -185,7 +185,7 @@ namespace StundenplanWidget
         // ------------------------------------------------------------ Menü
         void BuildMenu()
         {
-            menu.Items.Clear();
+            WidgetApp.ClearMenu(menu.Items);
             var kidsMenu = new ToolStripMenuItem(Texte.EinstKind);
             var allItem = new ToolStripMenuItem(painter.Together ? Texte.EinstKindAlleZusammen : Texte.EinstKindAlleKinder, null, delegate { SetChild(""); });
             allItem.Checked = Def.ChildKey.Length == 0;

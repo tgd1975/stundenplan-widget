@@ -29,6 +29,26 @@ partial class T
         catch (Exception ex) { text = ErrorLog.Entry(ex, DateTime.Now); }
         Check("Protokoll: UntisException mit festem Text", text.Contains("-8504: Falsche Zugangsdaten.") && !text.Contains("max bei") && !text.Contains("gym-musterstadt"), text);
         Check("Protokoll: ohne Ausnahme", ErrorLog.Entry(null, new DateTime(2026, 12, 8)).Contains("Unbekannter Fehler"), "");
+
+        // Größe begrenzt, derselbe Fehler nur einmal je Lauf (RFB-25)
+        string path = Path.Combine(Path.GetTempPath(), "stundenplan-errorlog-" + Guid.NewGuid().ToString("N") + ".log");
+        try
+        {
+            ErrorLog.ForgetLast();
+            var first = new InvalidOperationException("x");
+            Check("Protokoll: erster Eintrag geschrieben", ErrorLog.Append(path, first, new DateTime(2026, 12, 8, 7, 30, 0)), "");
+            Check("Protokoll: derselbe Fehler nicht noch einmal", !ErrorLog.Append(path, first, new DateTime(2026, 12, 8, 7, 30, 15)), "");
+            Check("Protokoll: ein Eintrag in der Datei", File.ReadAllText(path).Split(new[] { "InvalidOperationException" }, StringSplitOptions.None).Length == 2, "");
+            File.WriteAllText(path, new string('x', (int)ErrorLog.MaxBytes));
+            Check("Protokoll: anderer Fehler", ErrorLog.Append(path, new ArgumentException("y"), new DateTime(2026, 12, 8, 7, 31, 0)), "");
+            Check("Protokoll: darüber beginnt die Datei neu", new FileInfo(path).Length < ErrorLog.MaxBytes && File.ReadAllText(path).StartsWith("2026-12-08T07:31:00"), new FileInfo(path).Length.ToString());
+        }
+        finally { try { File.Delete(path); } catch { } }
+
+        // Zahlen aus dem Diagnose-Leser (RawNumber) für IsNumber und Truthy (RFB-25)
+        Check("RawNumber: Zahl und Wahrheitswert",
+              Json.IsNumber(new RawNumber("0")) && !Json.Truthy(new RawNumber("0")) && !Json.Truthy(new RawNumber("0.0")) && !Json.Truthy(new RawNumber("-0e5"))
+              && Json.Truthy(new RawNumber("12345678901234567890123")) && Json.Truthy(new RawNumber("-0.5")) && Json.Truthy(new RawNumber("1e-9")), "");
     }
 
     /// Verbindungstest: bei genau 1 die Einzahl, sonst die Mehrzahl.

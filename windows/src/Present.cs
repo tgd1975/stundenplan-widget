@@ -333,8 +333,7 @@ namespace StundenplanWidget
                 r.RoomTone = l.RoomChanged && !l.Cancelled ? Tone.Change : Tone.Muted;
                 r.Subject = cfg.ShortNames ? (l.Subject.Length > 0 ? l.Subject : l.SubjectLong)
                                            : (l.SubjectLong.Length > 0 ? l.SubjectLong : l.Subject);
-                r.Pill = l.Cancelled ? Texte.TagEntfall : l.Exam ? Texte.TagPruefung : l.TeacherChanged ? Texte.TagVertretung
-                       : l.RoomChanged ? Texte.StundeMarkeRaumKurz : l.Irregular ? Texte.TagAenderung : "";
+                r.Pill = Timetable.LessonTag(l, Texte.StundeMarkeRaumKurz);
                 r.PillTone = l.Cancelled ? Tone.Cancel : l.Exam ? Tone.Exam : Tone.Change;
                 var parts = new List<string>();
                 if (cfg.ShowTeacher)

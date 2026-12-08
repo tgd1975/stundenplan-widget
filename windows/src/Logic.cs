@@ -132,10 +132,11 @@ namespace StundenplanWidget
             return view;
         }
 
-        public static string LessonTag(Lesson l)
+        /// Marke einer Stunde („Entfall“, „Prüfung“, …); roomTag ist der Text bei geänderter Raum (Pill: kurz, Übersicht: lang).
+        public static string LessonTag(Lesson l, string roomTag)
         {
             return l.Cancelled ? Texte.TagEntfall : l.Exam ? Texte.TagPruefung : l.TeacherChanged ? Texte.TagVertretung
-                 : l.RoomChanged ? Texte.TagRaumaenderung : l.Irregular ? Texte.TagAenderung : "";
+                 : l.RoomChanged ? roomTag : l.Irregular ? Texte.TagAenderung : "";
         }
     }
 
@@ -501,7 +502,7 @@ namespace StundenplanWidget
                     string per = l.PeriodFrom.Length > 0
                         ? (l.PeriodFrom == l.PeriodTo || l.PeriodTo.Length == 0 ? Texte.UebersichtStundeEine(l.PeriodFrom) : Texte.UebersichtStundeBereich(l.PeriodFrom, l.PeriodTo))
                         : Timetable.Hhmm(l.Start);
-                    string detail = Timetable.LessonTag(l);
+                    string detail = Timetable.LessonTag(l, Texte.TagRaumaenderung);
                     if (l.TeacherChanged && l.TeacherOrg.Length > 0)
                         detail += " " + Texte.UebersichtVertretungStatt(l.TeacherLong.Length > 0 ? l.TeacherLong : l.Teacher, l.TeacherOrg);
                     else if (l.RoomChanged && l.Room.Length > 0)

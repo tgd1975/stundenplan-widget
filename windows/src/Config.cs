@@ -66,7 +66,6 @@ namespace StundenplanWidget
         public string Layout = "frei";         // eines aus Arranger.Layouts
         public string LayoutSide = Texte.SeiteRechts;   // eines aus Arranger.Sides
         public int LayoutColumns = 2;          // Spalten bei „block“ (1–6)
-        public bool Migrated;                  // beim Laden aus Version 1 übernommen
 
         public bool IsComplete
         {
@@ -83,7 +82,7 @@ namespace StundenplanWidget
                 case "classreg": return Texte.BereichKlassenbuch;
                 case "absences": return Texte.BereichAbwesenheiten;
                 case "messages": return Texte.BereichMitteilungen;
-                case "all": return "Sammelwidget";
+                case "all": return "Sammelwidget";   // dokumentierte Abweichung (texte.json, _abweichungen.widget_sammel)
                 case "overview": return Texte.BereichUebersicht;
             }
             return kind;
@@ -132,6 +131,16 @@ namespace StundenplanWidget
 
         public string NewAccountId() { var ids = new List<string>(); foreach (var a in Accounts) ids.Add(a.Id); return NewId(ids); }
         public string NewWidgetId() { var ids = new List<string>(); foreach (var w in Widgets) ids.Add(w.Id); return NewId(ids); }
+
+        /// Die Anordnung aus dem Einstellungsdialog nur übernehmen, wenn der Dialog sie geändert hat: hat sie sich währenddessen
+        /// anderswo geändert (ein Widget wurde gezogen, die Anordnung wurde „frei“), bleibt die neuere (RFB-25).
+        /// at: Stand beim Öffnen des Dialogs; current: der Stand jetzt; this: das Ergebnis des Dialogs.
+        public void KeepLayoutIfUnchanged(Config at, Config current)
+        {
+            if (Layout == at.Layout) Layout = current.Layout;
+            if (LayoutSide == at.LayoutSide) LayoutSide = current.LayoutSide;
+            if (LayoutColumns == at.LayoutColumns) LayoutColumns = current.LayoutColumns;
+        }
 
         public Config Clone()
         {
@@ -291,7 +300,6 @@ namespace StundenplanWidget
             var c = new Config();
             if (map.Count == 0) return c;
             c.ReadGlobals(map);
-            c.Migrated = true;
             var a = new Account();
             a.Server = Get(map, "server", "").Trim(); a.School = Get(map, "school", "").Trim(); a.User = Get(map, "user", "").Trim();
             a.Password = Secrets.Unprotect(Get(map, "password", ""), out a.PasswordUnreadable); a.ClassName = Get(map, "class", "").Trim();

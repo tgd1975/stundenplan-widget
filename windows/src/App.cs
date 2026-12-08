@@ -45,7 +45,7 @@ namespace StundenplanWidget
             trayMenu.Items.Add("…");
             trayMenu.Opening += delegate (object s, System.ComponentModel.CancelEventArgs e)
             {
-                trayMenu.Items.Clear();
+                ClearMenu(trayMenu.Items);
                 AddGlobalItems(trayMenu.Items, null);
                 e.Cancel = false;
             };
@@ -269,7 +269,7 @@ namespace StundenplanWidget
             catch { }
             SaveConfig();
             foreach (var f in forms.ToArray()) { f.AllowClose = true; f.Close(); }
-            if (tray != null) { tray.Visible = false; tray.Dispose(); }
+            if (tray != null) { tray.Visible = false; if (tray.Icon != null) tray.Icon.Dispose(); tray.Dispose(); }
             ExitThread();
         }
 
@@ -280,9 +280,11 @@ namespace StundenplanWidget
             settingsOpen = true;
             try
             {
+                var at = Cfg.Clone();
                 using (var f = new SettingsForm(Cfg, States))
                 {
                     if (f.ShowDialog() != DialogResult.OK) return;
+                    f.Result.KeepLayoutIfUnchanged(at, Cfg);
                     ApplySettings(f.Result, f.TestedData);
                 }
             }
@@ -440,8 +442,22 @@ namespace StundenplanWidget
             using (var bmp = new Bitmap(32, 32))
             {
                 using (var g = Graphics.FromImage(bmp)) DrawAppSymbol(g, 32);
-                return Icon.FromHandle(bmp.GetHicon());
+                IntPtr h = bmp.GetHicon();
+                try { using (var tmp = Icon.FromHandle(h)) return (Icon)tmp.Clone(); }   // Kopie mit eigenem Handle
+                finally { DestroyIcon(h); }
             }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool DestroyIcon(IntPtr handle);
+
+        /// Leert ein Menü und gibt die Einträge frei (Items.Clear() allein lässt sie liegen, RFB-25).
+        public static void ClearMenu(ToolStripItemCollection items)
+        {
+            var old = new List<ToolStripItem>();
+            foreach (ToolStripItem it in items) old.Add(it);
+            items.Clear();
+            foreach (var it in old) it.Dispose();
         }
 
         static Color Rgb(int c) { return Color.FromArgb((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF); }

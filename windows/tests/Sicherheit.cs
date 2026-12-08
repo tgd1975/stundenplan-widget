@@ -23,7 +23,7 @@ partial class T
                 new UTF8Encoding(false));
             File.WriteAllText(Path.Combine(dir, "cache.json"), "{}");
             var c = Config.Load();
-            Check("v1: übernommen", c.Migrated && c.Accounts.Count == 1 && c.Widgets.Count == 1, c.Accounts.Count + "/" + c.Widgets.Count);
+            Check("v1: übernommen", c.Accounts.Count == 1 && c.Widgets.Count == 1, c.Accounts.Count + "/" + c.Widgets.Count);
             var a = c.Accounts[0]; var w = c.Widgets[0];
             Check("v1: Zugang", a.Server == "127.0.0.1:8765" && a.School == "gym-musterstadt" && a.User == "max" && a.Password == "geheim" && a.Id.Length == 6, a.Label);
             Check("v1: Widget an alter Position", w.Kind == "timetable" && w.X == 100 && w.Y == 200 && w.Width == 340 && w.TopMost && w.ChildKey == "", w.X + "," + w.Y + " " + w.Width);
@@ -35,7 +35,7 @@ partial class T
             Check("v1: als Version 2 gespeichert", File.ReadAllText(Path.Combine(dir, "config.txt")).Contains("version=2"), "");
 
             var c2 = Config.Load();
-            Check("v2: neu geladen gleich", !c2.Migrated && c2.Accounts.Count == 1 && c2.Accounts[0].Id == a.Id && c2.Accounts[0].Password == "geheim"
+            Check("v2: neu geladen gleich", c2.Accounts.Count == 1 && c2.Accounts[0].Id == a.Id && c2.Accounts[0].Password == "geheim"
                   && c2.Widgets.Count == 1 && c2.Widgets[0].X == 100 && c2.Widgets[0].TopMost, "");
             // zweiter Zugang, weitere Widgets, Namen, Geburtstag, Design
             var b = new Account(); b.Id = c2.NewAccountId(); b.Server = "127.0.0.1:8765"; b.School = "gym-musterstadt"; b.User = "eltern"; b.Password = "ge=heim;ä";
