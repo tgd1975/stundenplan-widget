@@ -28,7 +28,7 @@ gh pr list --state open                                    # Pull Requests, die 
 
 Rote oder wartende Apple-Jobs auf `main`: melden, nicht losgehen.
 
-**Beobachteter Fehler (RB-6, erstes Release über `release`):** Ändert sich `.github/workflows/`
+**Beobachteter Fehler (Release-Lauf vom 2026-12-07, `v2.0.0-beta.11`):** Ändert sich `.github/workflows/`
 auf `main`, während der Release-Lauf baut, lehnt GitHub die Tags ab
 (`docs/entwicklung/releases.md`, „Bekannter Fehler“). Offene Pull Requests, die Workflows
 ändern, bis zum Setzen der Tags nicht mergen – den Chats Bescheid geben, denen sie gehören.
@@ -70,7 +70,7 @@ gh run list --workflow pages.yml --limit 2            # Website neu gebaut
 Prüfen: alle Tags gesetzt (`git ls-remote --tags origin | grep <version>`), im Release je
 Plattform eine Datei und `SHA256SUMS.txt`, Website-Lauf grün. Schlägt ein Job fehl: im
 Release-Lauf **Re-run failed jobs** (schon gesetzte Tags werden übersprungen). Werden die Tags
-abgelehnt (RB-6): nichts improvisieren, Befund in `releases.md`, Abschnitt „Bekannter Fehler“,
+abgelehnt (der Fehler oben): nichts improvisieren, Befund in `releases.md`, Abschnitt „Bekannter Fehler“,
 dokumentieren und dem Besitzer die Auswege von dort vorlegen.
 
 ## 5. Melden

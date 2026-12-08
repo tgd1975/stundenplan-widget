@@ -158,9 +158,9 @@ Release in vier Schritten:
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
+| `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint (schwere Funde – Fatal, Error, `NewApi` – lassen den Lauf scheitern, `tools/ci/lint_pruefen.py`), iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos` nur nach Änderungen an App, Widgets oder Schmuckbildern und nie im Release – `tools/ci/ios_fotos.py` –, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist; im PR auf `release` immer) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der letzte Job fasst zusammen |
-| `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release` | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
+| `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release` | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release → [Herkunftsnachweis](#herkunftsnachweis) |
 | `.github/workflows/pages.yml` | Merge auf `main` mit Änderungen an `docs/`, `mkdocs.yml` oder `tools/versionen.py`; nach jedem erfolgreichen Release; von Hand | baut die Website aus `main` (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
 
 Pflichtprüfungen:
@@ -268,6 +268,32 @@ Was daraus folgt:
 | `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, ad hoc signiert, nicht bei Apple beglaubigt |
 | `SHA256SUMS.txt` | Prüfsummen |
 
+### Herkunftsnachweis
+
+Der letzte Schritt des Release-Workflows beglaubigt alle Dateien des Release (auch `SHA256SUMS.txt`) mit
+`actions/attest-build-provenance`: GitHub signiert, dass sie dieser Workflow aus diesem Commit gebaut hat.
+`SHA256SUMS.txt` allein schützt vor Übertragungsfehlern, nicht vor einer ausgetauschten Datei – der
+Nachweis liegt außerhalb der Dateien. Prüfen (GitHub CLI, jede Datei einzeln):
+
+```bash
+gh attestation verify StundenplanWidget-<version>.apk --repo tgd1975/stundenplan-widget
+```
+
+**Stand:** vorbereitet, noch nie gelaufen. Er gilt ab dem ersten Release nach dieser Änderung und
+nicht rückwirkend. Schlägt der Schritt fehl, bleibt das Release unberührt (Tags und Dateien stehen
+schon): im Release-Lauf **Re-run failed jobs**. Gleich nach dem ersten Lauf mit `gh attestation verify`
+gegen eine Datei prüfen; erst dann zählt er als geprüft.
+
+### Aktionen in den Workflows
+
+Jede Aktion in `.github/workflows/` hängt an einer Commit-SHA, die Version steht als Kommentar
+dahinter (`uses: actions/checkout@<sha> # v4.4.0`). Ein Tag lässt sich nachträglich verschieben, eine
+SHA nicht. Neue Aktionen genauso eintragen (SHA des Tags: `gh api repos/<aktion>/commits/<tag> -q .sha`).
+`.github/dependabot.yml` schlägt wöchentlich neue Versionen vor, ein Pull Request je Aktion
+(`ci(deps): Bump …`); vor dem Merge die Änderungen der Aktion ansehen, die CI prüft den Rest. Jeder
+Job hat eine Zeitgrenze (`timeout-minutes`), damit ein hängender Lauf keinen der knappen macOS-Runner
+stundenlang belegt – ein neuer Job bekommt auch eine.
+
 ## Signaturschlüssel für Android
 
 Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist. Ohne eigenen
@@ -292,6 +318,10 @@ Unter **Settings → Secrets and variables → Actions** anlegen:
 | `ANDROID_KEYSTORE_PASSWORD` | Passwort des Keystores |
 | `ANDROID_KEY_ALIAS` | `stundenplan` |
 | `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels |
+
+Der Schlüssel wird nur im Release-Lauf entpackt (`release.yml` reicht die vier Secrets einzeln unter
+den Namen `signatur_*` an `ci.yml` weiter, kein `secrets: inherit`) und danach gelöscht, auch bei einem
+Fehler. Pull Requests kennen die Secrets nicht: ihre APK trägt immer den Debug-Schlüssel.
 
 Den Keystore sicher aufbewahren (Passwortmanager/Backup) – geht er verloren, können Nutzer nur
 nach Deinstallation updaten.
