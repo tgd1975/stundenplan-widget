@@ -1,6 +1,7 @@
 #if canImport(AppKit)
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 /*
  * Zugänge, Kinder, Anzeige, Design – Vorlage: die Ansichten in ios/App, Inhalt wie windows/src/SettingsForm.cs.
@@ -32,6 +33,12 @@ final class SettingsModel: ObservableObject {
     @Published var accountSheet: AccountSheet?
     @Published var kidSheet: KidSheet?
     @Published var problem = ""
+    @Published private(set) var diagnosing = false
+    @Published private(set) var diagnoseNote = ""
+    @Published private(set) var diagnoseFailed = false
+    @Published private(set) var copied = false
+    /** Erzeugt den Diagnose-Bericht (blockierend, außerhalb des Haupt-Threads aufgerufen). */
+    var makeDiagnosis: () -> String = { "" }
 
     init(store: Store, autostart: Autostart = Autostart(), demo: Bool = false) {
         self.store = store
@@ -68,6 +75,57 @@ final class SettingsModel: ObservableObject {
 
     func addAccount() { accountSheet = AccountSheet(form: AccountForm()) }
 
+    /**
+     * Erst der Speichern-Dialog (Vorgabe stundenplan-diagnose.json), dann der Abruf im Hintergrund, dann
+     * wird die Datei geschrieben – wie unter Windows: Abbrechen im Dialog ruft nichts ab.
+     */
+    func createDiagnosis() {
+        if diagnosing || demo { return }
+        diagnoseFailed = false
+        if !config.isComplete {
+            diagnoseNote = AppInfo.noAccountForDiagnosis
+            diagnoseFailed = true
+            return
+        }
+        diagnoseNote = ""
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = AppInfo.diagnoseFile
+        panel.allowedContentTypes = [.json]
+        panel.canCreateDirectories = true
+        NSApp.activate(ignoringOtherApps: true)
+        panel.begin { [weak self] response in
+            guard let self, response == .OK, let url = panel.url else { return }
+            self.runDiagnosis(saveTo: url)
+        }
+    }
+
+    private func runDiagnosis(saveTo url: URL) {
+        diagnosing = true
+        let make = makeDiagnosis
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let text = make()
+            DispatchQueue.main.async {
+                guard let self else { return }
+                self.diagnosing = false
+                do {
+                    try Data(text.utf8).write(to: url, options: .atomic)
+                    self.diagnoseNote = "Gespeichert: \(url.lastPathComponent). \(Diagnose.hint)"
+                } catch {
+                    self.store.errors.log(error)
+                    self.diagnoseNote = "Die Datei konnte nicht gespeichert werden."
+                    self.diagnoseFailed = true
+                }
+            }
+        }
+    }
+
+    func copyDebugInfo() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(AppInfo.debugInfo(system: "macOS"), forType: .string)
+        copied = true
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in self?.copied = false }
+    }
+
     private func report(_ error: Error) {
         store.errors.log(error)
         problem = AccountForm.message(error)
@@ -81,19 +139,21 @@ final class SettingsModel: ObservableObject {
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
 
-    static let docs = URL(string: "https://tgd1975.github.io/stundenplan-widget/anleitung/mac/")!
-
     var body: some View {
         Form {
             accounts
             if !model.kids.isEmpty { kids }
             display
             design
+            widgets
+            arrangement
             info
+            troubleshooting
         }
         .formStyle(.grouped)
         .sheet(item: $model.accountSheet) { AccountEditor(model: model, form: $0.form) }
         .sheet(item: $model.kidSheet) { KidEditor(model: model, key: $0.key, original: $0.original) }
+        .tint(accentColor)
     }
 
     private var accounts: some View {
@@ -212,14 +272,141 @@ struct SettingsView: View {
         }
     }
 
+    private func title(_ kind: LayoutKind) -> String {
+        switch kind {
+        case .free: return "Frei (jedes Widget, wo du es hinziehst)"
+        case .row: return "Zeile (nebeneinander)"
+        case .column: return "Spalte (untereinander)"
+        case .block: return "Block (Raster)"
+        }
+    }
+
+    private func title(_ side: LayoutSide) -> String {
+        switch side {
+        case .right: return "rechts"
+        case .left: return "links"
+        case .center: return "mittig"
+        }
+    }
+
+    private var arrangement: some View {
+        Section {
+            Picker("Anordnung", selection: model.binding(\.layout)) {
+                ForEach(LayoutKind.allCases, id: \.self) { Text(title($0)).tag($0) }
+            }
+            if model.config.layout != .free {
+                Picker("Ausrichtung", selection: model.binding(\.layoutSide)) {
+                    ForEach(LayoutSide.allCases, id: \.self) { Text(title($0)).tag($0) }
+                }
+            }
+            if model.config.layout == .block {
+                Stepper(value: model.binding(\.layoutColumns), in: Arrangement.columnRange) {
+                    LabeledContent("Spalten", value: "\(model.config.layoutColumns)")
+                }
+            }
+        } header: {
+            Text("Anordnung der Widgets")
+        } footer: {
+            note("Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an. Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“.")
+        }
+    }
+
+    private func widgetTitle(_ def: WidgetDef) -> String {
+        let kid = def.kidText(kidName: model.kids.first { $0.key == def.kid }?.name)
+        return [def.widgetKind.title, kid].filter { !$0.isEmpty }.joined(separator: " – ")
+    }
+
+    private func heightBinding(_ def: WidgetDef) -> Binding<Int> {
+        Binding(get: { def.height }, set: { value in model.update { $0.setHeight(def.id, value) } })
+    }
+
+    private var widgets: some View {
+        Section {
+            if model.config.widgets.isEmpty {
+                Text("Noch kein Widget – in der Menüleiste unter „Widget hinzufügen“ eines anlegen.").foregroundStyle(.secondary)
+            }
+            ForEach(Array(model.config.widgets.enumerated()), id: \.element.id) { index, def in
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(widgetTitle(def))
+                            Text(def.height > 0 ? "\(def.height) Punkte hoch" : "Höhe nach Inhalt")
+                                .font(.caption).foregroundStyle(.secondary)
+                        }
+                        Spacer()
+                        Button { model.update { $0.moveWidget(def.id, by: -1) } } label: { Image(systemName: "arrow.up") }
+                            .help("Weiter nach vorn").disabled(index == 0)
+                        Button { model.update { $0.moveWidget(def.id, by: 1) } } label: { Image(systemName: "arrow.down") }
+                            .help("Weiter nach hinten").disabled(index == model.config.widgets.count - 1)
+                    }
+                    HStack {
+                        Picker("Höhe", selection: Binding(get: { def.height > 0 }, set: { fixed in
+                            heightBinding(def).wrappedValue = fixed ? Config.standardFixedHeight : 0
+                        })) {
+                            Text("so hoch wie der Inhalt").tag(false)
+                            Text("fest").tag(true)
+                        }
+                        if def.height > 0 {
+                            Stepper(value: heightBinding(def), in: Config.minHeight...Config.maxHeight, step: 10) {
+                                Text("\(def.height) Punkte")
+                            }
+                        }
+                    }
+                }
+            }
+        } header: {
+            Text("Widgets")
+        } footer: {
+            note("Reihenfolge mit den Pfeilen ändern. Was nicht hineinpasst, wird gekürzt („… und 3 weitere“).")
+        }
+    }
+
     private var info: some View {
         Section {
-            Link("Anleitung und Hilfe", destination: Self.docs)
-            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
+            HStack(spacing: 12) {
+                Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(AppInfo.name).font(.headline)
+                    Text("Version \(AppInfo.version)").font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            note(AppInfo.about(platform: "mac"))
+            note(AppInfo.unofficial)
+            note(AppInfo.noTracking)
+            accentLink("Website", AppInfo.website)
+            accentLink("Anleitung für Mac", AppInfo.guide("mac"))
+            accentLink("Quelltext", AppInfo.source)
+            accentLink("Problem melden", AppInfo.issues)
+            note(AppInfo.licenseLine)
+            DisclosureGroup(AppInfo.licenseLink) {
+                Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         } header: {
             Text("Info")
-        } footer: {
-            note("Inoffizielles Projekt, nicht mit der Untis GmbH verbunden. Keine Werbung, kein Tracking, keine Server außer WebUntis.")
+        }
+    }
+
+    private var troubleshooting: some View {
+        Section {
+            note(AppInfo.debugExplanation)
+            Text(AppInfo.debugInfo(system: "macOS")).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
+            Button(model.copied ? AppInfo.copied : "Kopieren") { model.copyDebugInfo() }
+            note(AppInfo.diagnoseExplanation(platform: "mac"))
+            HStack {
+                if model.diagnosing {
+                    ProgressView().controlSize(.small)
+                    Text(AppInfo.diagnosing).font(.caption).foregroundStyle(.secondary)
+                }
+                Spacer()
+                Button("Diagnose erstellen …") { model.createDiagnosis() }.disabled(model.diagnosing)
+            }
+            if !model.diagnoseNote.isEmpty {
+                Text(model.diagnoseNote).font(.caption).foregroundStyle(model.diagnoseFailed ? errorColor : Color.primary)
+                    .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        } header: {
+            Text("Fehlerbehandlung")
         }
     }
 
@@ -230,6 +417,20 @@ private let errorColor = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     return NSColor(Color(rgb: dark ? 0xFF7B72 : 0xC42A22))
 })
+
+/**
+ * `accent`, hell (#2B45D4, gleich `tinte`) und dunkel (#8EA0FF): Links und der Tint der Bedienelemente
+ * (Schalter, Hauptknopf „Speichern“, Pfeile, Auswahl). `tinte` selbst hat auf dem dunklen Grund nur 2,4:1.
+ */
+private let accentColor = Color(nsColor: NSColor(name: nil) { appearance in
+    let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    return NSColor(Color(rgb: dark ? 0x8EA0FF : 0x2B45D4))
+})
+
+/** Link in der Akzentfarbe (der Tint der Schalter wäre im dunklen Fenster zu dunkel für Text). */
+private func accentLink(_ title: String, _ url: URL) -> some View {
+    Link(destination: url) { Text(title).foregroundStyle(accentColor) }
+}
 
 /** Erklärtext unter einem Abschnitt. Die gruppierte Form richtet ihn sonst rechtsbündig aus. */
 private func note(_ text: String) -> some View {
@@ -302,6 +503,7 @@ struct AccountEditor: View {
             .padding(12)
         }
         .frame(width: 500, height: 600)
+        .tint(accentColor)
         .confirmationDialog("Zugang entfernen?", isPresented: $confirmRemove) {
             Button("Entfernen", role: .destructive, action: doRemove)
         } message: {
@@ -436,6 +638,7 @@ struct KidEditor: View {
             .padding(12)
         }
         .frame(width: 420, height: 260)
+        .tint(accentColor)
         .onAppear {
             alias = model.config.aliases[key] ?? ""
             birthday = model.config.birthdays[key] ?? ""

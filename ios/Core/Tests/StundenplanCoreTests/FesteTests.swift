@@ -124,7 +124,7 @@ final class FesteTests: XCTestCase {
         XCTAssertNil(Feste.parseBirthday("31.02."))
         XCTAssertNil(Feste.parseBirthday(""))
         let leo = Feste.birthdayToday([("Leo", "29.02.2016")], Day(2027, 2, 28))
-        XCTAssertEqual(leo.map { $0.0 }, ["Leo"]); XCTAssertEqual(leo.map { $0.1 }, [11])
+        XCTAssertEqual(leo, ["Leo"])
         XCTAssertTrue(Feste.birthdayToday([("Leo", "29.02.2016")], Day(2028, 2, 28)).isEmpty)
     }
 

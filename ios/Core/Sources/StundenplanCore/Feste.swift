@@ -223,15 +223,15 @@ enum Feste {
         return (d, m, y)
     }
 
-    /** [(Name, Alter oder 0)] der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
+    /** Namen der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
      *  in Nicht-Schaltjahren mit. */
-    static func birthdayToday(_ birthdays: [(String, String)], _ d: Day) -> [(String, Int)] {
-        var out: [(String, Int)] = []
+    static func birthdayToday(_ birthdays: [(String, String)], _ d: Day) -> [String] {
+        var out: [String] = []
         for (name, spec) in birthdays {
             guard let b = parseBirthday(spec) else { continue }
             var hit = d.day == b.day && d.month == b.month
             if b.day == 29 && b.month == 2 && !Day.isLeap(d.year) { hit = d.day == 28 && d.month == 2 }
-            if hit { out.append((name, b.year != 0 ? d.year - b.year : 0)) }
+            if hit { out.append(name) }
         }
         return out
     }

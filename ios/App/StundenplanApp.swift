@@ -11,6 +11,7 @@ struct StundenplanApp: App {
         WindowGroup {
             ContentView()
                 .environmentObject(model)
+                .tint(Brand.accent)
                 .onOpenURL(perform: handle)
         }
         .onChange(of: phase) { _, p in
@@ -55,6 +56,24 @@ final class AppModel: ObservableObject {
         await Refresher.refresh(force: force)
         refreshing = false
         reload()
+    }
+
+    /**
+     * Diagnose aller Zugänge als Text im gemeinsamen Format (SI-7: nur anonymisierte Antworten, nie Passwort,
+     * Token oder Sitzungsschlüssel). Außerhalb des Haupt-Threads und nie gleichzeitig mit einem Abruf.
+     */
+    func diagnose() async -> String {
+        let accounts = config.complete
+        return await Task.detached(priority: .userInitiated) {
+            Store.exclusive { () -> String in
+                let ids = IdTable()   // Ersatznummern der Kennungen für den ganzen Bericht (SI-7)
+                let entries = accounts.enumerated().map { i, acc -> DiagnoseAccount in
+                    Diagnose.run(index: i + 1, server: acc.server, school: acc.school, user: acc.user,
+                                 password: Store.password(acc.id), className: acc.className, ids: ids)
+                }
+                return Diagnose.report(accounts: entries)
+            }
+        }.value
     }
 
     var views: [AccountView] { config.complete.map { AccountView(id: $0.id, user: $0.user, data: data[$0.id] ?? AccountData()) } }

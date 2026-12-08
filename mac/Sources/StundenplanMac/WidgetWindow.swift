@@ -151,6 +151,7 @@ final class WidgetWindow {
     let content: WidgetContentView
     private(set) var screen: Screen?
     private var width: CGFloat = 0
+    private var height: CGFloat = 0
 
     init(id: String, delegate: WidgetWindowDelegate) {
         content = WidgetContentView(id: id)
@@ -160,12 +161,18 @@ final class WidgetWindow {
 
     var id: String { content.id }
 
-    /** Neu zeichnen, wenn sich Inhalt oder Breite geändert haben; die linke obere Ecke bleibt. */
-    func show(_ screen: Screen, kind: WidgetKind, width: CGFloat, force: Bool = false) {
-        if !force && screen == self.screen && width == self.width { return }
+    /**
+     * Neu zeichnen, wenn sich Inhalt, Breite oder Höhe geändert haben; die linke obere Ecke bleibt.
+     * `height` > 0: das Fenster ist genau so hoch, was nicht hineinpasst, wird als ganze Einträge gekürzt.
+     */
+    func show(_ screen: Screen, kind: WidgetKind, width: CGFloat, height fixed: CGFloat = 0, force: Bool = false) {
+        if !force && screen == self.screen && width == self.width && fixed == self.height { return }
         self.screen = screen
         self.width = width
-        let view = WidgetView(screen: screen, kind: kind, width: width) { [weak content] areas in
+        self.height = fixed
+        let shown = fixed > 0 ? WidgetFit.rowsThatFit(screen, kind: kind, width: width, limit: fixed) : nil
+        let view = WidgetView(screen: screen, kind: kind, width: width, height: fixed > 0 ? fixed : nil,
+                              shownRows: shown) { [weak content] areas in
             content?.hitAreas = areas
         }
         let hosting: NSHostingView<WidgetView>
@@ -177,7 +184,7 @@ final class WidgetWindow {
             content.hosting = hosting
             content.addSubview(hosting)
         }
-        let height = hosting.fittingSize.height
+        let height = fixed > 0 ? fixed : hosting.fittingSize.height
         let topLeft = CGPoint(x: panel.frame.minX, y: panel.frame.maxY)
         panel.setFrame(CGRect(x: topLeft.x, y: topLeft.y - height, width: width, height: height), display: true)
         hosting.frame = CGRect(x: 0, y: 0, width: width, height: height)
