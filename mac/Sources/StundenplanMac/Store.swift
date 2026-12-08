@@ -46,6 +46,7 @@ struct WidgetDef: Codable, Equatable, Identifiable {
     var x: Double? = nil                    // linke obere Ecke in Bildschirmkoordinaten, nil = noch kein Platz
     var y: Double? = nil
     var width: Int = Config.standardWidth
+    var height: Int = 0                     // fest in Punkten (kürzt ganze Einträge), 0 = so hoch wie der Inhalt
     var topMost = false
 
     var widgetKind: WidgetKind { WidgetKind.of(kind) ?? .timetable }
@@ -69,6 +70,7 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         x = try? c.decodeIfPresent(Double.self, forKey: .x)
         y = try? c.decodeIfPresent(Double.self, forKey: .y)
         width = Config.clampWidth((try? c.decodeIfPresent(Int.self, forKey: .width)) ?? Config.standardWidth)
+        height = Config.clampHeight((try? c.decodeIfPresent(Int.self, forKey: .height)) ?? 0)
         topMost = (try? c.decodeIfPresent(Bool.self, forKey: .topMost)) ?? false
     }
 }
@@ -85,16 +87,34 @@ struct Config: Codable, Equatable {
     var appearance = "auto"                 // "auto" (wie macOS), "dark", "light"
     var opacity = 92                        // Prozent
     var defaultWidth = Config.standardWidth
+    var layout = LayoutKind.free            // Anordnung aller Widgets; frei = jedes, wo es hingezogen wurde
+    var layoutSide = LayoutSide.right
+    var layoutColumns = 2                   // Spalten bei „Block“
 
     static let refreshChoices = [15, 30, 60, 120, 240]
     static let minWidth = 220, maxWidth = 700, standardWidth = 300
     static func clampWidth(_ w: Int) -> Int { min(maxWidth, max(minWidth, w)) }
+    /** 0 = nach Inhalt, sonst 120 bis 1600 Punkte. */
+    static let minHeight = 120, maxHeight = 1600, standardFixedHeight = 420
+    static func clampHeight(_ h: Int) -> Int { h <= 0 ? 0 : min(maxHeight, max(minHeight, h)) }
 
     var complete: [Account] { accounts.filter { $0.isComplete } }
     var isComplete: Bool { !complete.isEmpty }
     var display: Display { Display(shortNames: shortNames, showTeacher: showTeacher) }
     var look: Look { Look(theme: theme, birthdays: birthdays) }
     func account(_ id: String?) -> Account? { accounts.first { $0.id == id } }
+
+    /** Reihenfolge ändern (Zeile, Spalte und Block ordnen in dieser Reihenfolge an). */
+    mutating func moveWidget(_ id: String, by delta: Int) {
+        guard let i = widgets.firstIndex(where: { $0.id == id }) else { return }
+        let j = min(max(0, i + delta), widgets.count - 1)
+        widgets.insert(widgets.remove(at: i), at: j)
+    }
+
+    /** `height` 0 = nach Inhalt. */
+    mutating func setHeight(_ id: String, _ height: Int) {
+        if let i = widgets.firstIndex(where: { $0.id == id }) { widgets[i].height = Config.clampHeight(height) }
+    }
 
     init() {}
 
@@ -117,6 +137,11 @@ struct Config: Codable, Equatable {
         appearance = ["dark", "light"].contains(a) ? a : "auto"
         opacity = min(100, max(40, (try? c.decodeIfPresent(Int.self, forKey: .opacity)) ?? 92))
         defaultWidth = Config.clampWidth((try? c.decodeIfPresent(Int.self, forKey: .defaultWidth)) ?? Config.standardWidth)
+        // ältere Einstellungen ohne Anordnung: frei, die Positionen bleiben
+        layout = LayoutKind(rawValue: (try? c.decodeIfPresent(String.self, forKey: .layout)) ?? "") ?? .free
+        layoutSide = LayoutSide(rawValue: (try? c.decodeIfPresent(String.self, forKey: .layoutSide)) ?? "") ?? .right
+        let columns = (try? c.decodeIfPresent(Int.self, forKey: .layoutColumns)) ?? 2
+        layoutColumns = min(Arrangement.columnRange.upperBound, max(Arrangement.columnRange.lowerBound, columns))
     }
 }
 

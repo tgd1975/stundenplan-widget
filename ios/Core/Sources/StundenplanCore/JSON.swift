@@ -86,6 +86,8 @@ enum JSON: Equatable {
             switch u {
             case "\"": out += "\\\""
             case "\\": out += "\\\\"
+            case "\u{08}": out += "\\b"
+            case "\u{0C}": out += "\\f"
             case "\n": out += "\\n"
             case "\r": out += "\\r"
             case "\t": out += "\\t"
@@ -170,8 +172,8 @@ func asInt(_ v: JSON?) -> Int { Int(truncatingIfNeeded: asLong(v)) }
 struct JSONReader {
     struct Failure: Error {}
 
-    private let b: [UInt8]
-    private var i = 0
+    let b: [UInt8]
+    var i = 0
 
     init(_ bytes: [UInt8]) { b = bytes }
 
@@ -195,7 +197,7 @@ struct JSONReader {
         }
     }
 
-    private mutating func literal(_ s: String) throws {
+    mutating func literal(_ s: String) throws {
         let u = Array(s.utf8)
         guard i + u.count <= b.count, Array(b[i..<i + u.count]) == u else { throw Failure() }
         i += u.count
@@ -243,7 +245,7 @@ struct JSONReader {
         return v
     }
 
-    private mutating func string() throws -> String {
+    mutating func string() throws -> String {
         i += 1
         var bytes: [UInt8] = []
         while true {

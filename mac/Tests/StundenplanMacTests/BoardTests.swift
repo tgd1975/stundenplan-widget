@@ -109,14 +109,28 @@ final class PlacementTests: XCTestCase {
         for i in 0..<9 {
             let p = Placement.freeSpot(size: size, area: area, avoiding: frames)
             let rect = CGRect(x: p.x, y: p.y - size.height, width: size.width, height: size.height)
-            if i == 0 { XCTAssertEqual(p, CGPoint(x: 1440 - 16 - 300, y: 875 - 16)) }
+            if i == 0 { XCTAssertEqual(p, CGPoint(x: 1440 - 24 - 300, y: 875 - 24)) }
             XCTAssertTrue(area.contains(rect), "\(i): \(rect)")
             XCTAssertFalse(frames.contains { $0.intersects(rect) }, "\(i): \(rect)")
             frames.append(rect)
         }
         XCTAssertEqual(frames[1].maxY, frames[0].maxY)      // erst nebeneinander
         XCTAssertLessThan(frames[1].minX, frames[0].minX)
+        XCTAssertEqual(frames[0].minX - frames[1].maxX, 24) // bündig, mit dem vollen Abstand
+        XCTAssertEqual(frames[1].minX - frames[2].maxX, 24)
         XCTAssertLessThan(frames[8].maxY, frames[0].minY)   // dann darunter
+    }
+
+    /** Zu jedem Widget bleiben 24 Punkte in allen Richtungen, auch wenn der Platz nicht auf dem Raster liegt. */
+    func testKeepsTheFullGapToEveryWidgetAndSitsFlush() {
+        let other = CGRect(x: 1000, y: 700, width: 333, height: 151)   // x so, dass kein Rasterschritt trifft
+        let p = Placement.freeSpot(size: size, area: area, avoiding: [other])
+        XCTAssertEqual(p.x, other.minX - 24 - size.width)
+        XCTAssertEqual(p.y, 875 - 24)
+        // dasselbe Widget in voller Breite: das neue steht darunter, 24 Punkte unter dessen Unterkante
+        let wide = CGRect(x: 24, y: 500, width: 1392, height: 351)
+        let q = Placement.freeSpot(size: size, area: area, avoiding: [wide])
+        XCTAssertEqual(q.y, wide.minY - 24)
     }
 
     func testFullScreenStacksFromTheFirstPlace() {
@@ -128,7 +142,7 @@ final class PlacementTests: XCTestCase {
             frames.append(CGRect(x: p.x, y: p.y - size.height, width: size.width, height: size.height))
         }
         // am rechten Rand, jedes 24 Punkte tiefer als das vorige – nicht quer über die Mitte
-        XCTAssertEqual(corners, [1, 2, 3].map { CGPoint(x: 1440 - 300, y: 875 - 16 - 24 * CGFloat($0)) })
+        XCTAssertEqual(corners, [1, 2, 3].map { CGPoint(x: 1440 - 300, y: 875 - 24 - 24 * CGFloat($0)) })
     }
 
     func testPositionOutsideScreensMovesBack() {
@@ -137,5 +151,82 @@ final class PlacementTests: XCTestCase {
         XCTAssertEqual(Placement.visible(there, size: size, screens: [area, second]), there)
         XCTAssertEqual(Placement.visible(there, size: size, screens: [area]), CGPoint(x: 1140, y: 875))
         XCTAssertEqual(Placement.visible(CGPoint(x: -900, y: 40), size: size, screens: [area]), CGPoint(x: 0, y: 220))
+    }
+}
+
+/** Anordnung, Reihenfolge und Höhe in den Einstellungen. */
+final class ArrangementConfigTests: StoreTestCase {
+    /** Einstellungen aus einer früheren Version: ohne Anordnung = frei, Positionen und Breiten bleiben. */
+    func testOldConfigIsFreeAndKeepsPositions() throws {
+        let old = """
+        {"accounts":[],"widgets":[{"id":"w1","kind":"timetable","kid":"alle","section":"timetable","tabs":[],
+        "x":812.5,"y":640,"width":340,"topMost":true}],"defaultWidth":300}
+        """
+        try Data(old.utf8).write(to: dir.appendingPathComponent("config.json"))
+        let c = store.loadConfig()
+        XCTAssertEqual(c.layout, .free)
+        XCTAssertEqual(c.layoutSide, .right)
+        XCTAssertEqual(c.layoutColumns, 2)
+        XCTAssertEqual(c.widgets.count, 1)
+        XCTAssertEqual(c.widgets[0].x, 812.5)
+        XCTAssertEqual(c.widgets[0].y, 640)
+        XCTAssertEqual(c.widgets[0].width, 340)
+        XCTAssertEqual(c.widgets[0].height, 0)
+        XCTAssertTrue(c.widgets[0].topMost)
+    }
+
+    func testLayoutAndHeightRoundTripAndAreClamped() throws {
+        try store.updateConfig { c in
+            c.layout = .block
+            c.layoutSide = .center
+            c.layoutColumns = 3
+            c.widgets = [WidgetDef(id: "a"), WidgetDef(id: "b")]
+            c.setHeight("b", 420)
+        }
+        var c = store.loadConfig()
+        XCTAssertEqual(c.layout, .block)
+        XCTAssertEqual(c.layoutSide, .center)
+        XCTAssertEqual(c.layoutColumns, 3)
+        XCTAssertEqual(c.widgets.map { $0.height }, [0, 420])
+        c.setHeight("a", 5000)
+        c.setHeight("b", 3)
+        XCTAssertEqual(c.widgets.map { $0.height }, [Config.maxHeight, Config.minHeight])
+        c.setHeight("b", 0)
+        XCTAssertEqual(c.widgets[1].height, 0)
+        // Unsinn in der Datei fällt auf die Vorgaben zurück
+        let bad = #"{"layout":"diagonal","layoutSide":"oben","layoutColumns":99,"widgets":[{"id":"x","height":-4}]}"#
+        try Data(bad.utf8).write(to: dir.appendingPathComponent("config.json"))
+        c = store.loadConfig()
+        XCTAssertEqual(c.layout, .free)
+        XCTAssertEqual(c.layoutSide, .right)
+        XCTAssertEqual(c.layoutColumns, 6)
+        XCTAssertEqual(c.widgets[0].height, 0)
+    }
+
+    func testMoveWidgetChangesTheOrder() {
+        var c = Config()
+        c.widgets = ["a", "b", "c"].map { WidgetDef(id: $0) }
+        c.moveWidget("c", by: -1)
+        XCTAssertEqual(c.widgets.map { $0.id }, ["a", "c", "b"])
+        c.moveWidget("a", by: 5)
+        XCTAssertEqual(c.widgets.map { $0.id }, ["c", "b", "a"])
+        c.moveWidget("c", by: -1)
+        XCTAssertEqual(c.widgets.map { $0.id }, ["c", "b", "a"])
+        c.moveWidget("gibt-es-nicht", by: 1)
+        XCTAssertEqual(c.widgets.map { $0.id }, ["c", "b", "a"])
+    }
+
+    /** Ziehen in Zeile, Spalte oder Block: alle bleiben, wo sie stehen, die Anordnung steht auf „frei“. */
+    func testFreezeKeepsPositionsAndSetsFree() throws {
+        let board = Board(store: store)
+        try store.updateConfig { c in
+            c.layout = .column
+            c.widgets = [WidgetDef(id: "a"), WidgetDef(id: "b"), WidgetDef(id: "c")]
+        }
+        board.freeze(["a": CGPoint(x: 100, y: 800), "b": CGPoint(x: 100, y: 500), "c": CGPoint(x: 700, y: 300)])
+        let c = store.loadConfig()
+        XCTAssertEqual(c.layout, .free)
+        XCTAssertEqual(c.widgets.map { $0.x }, [100, 100, 700])
+        XCTAssertEqual(c.widgets.map { $0.y }, [800, 500, 300])
     }
 }

@@ -10,11 +10,20 @@ import Foundation
 struct UntisError: Error, LocalizedError, Equatable {
     let code: Int
     let message: String
+    /**
+     * Fester Text für die Diagnose (SI-7): ohne Werte aus dem Zugang (Server, Schule, Benutzer, Klasse) und ohne
+     * Text vom Server. Enthält `message` nichts Veränderliches, gilt sie selbst.
+     */
+    let fixed: String
 
-    init(_ code: Int, _ message: String) {
+    init(_ code: Int, _ message: String, fixed: String? = nil) {
         self.code = code
         self.message = message
+        self.fixed = fixed ?? message
     }
+
+    /** Fehlertext im Diagnose-Bericht: „<Code>: <fester Text>“ (wie `UntisError.report` in linux/untis.py). */
+    var report: String { "\(code): \(fixed)" }
 
     var errorDescription: String? { message }
 }
@@ -126,15 +135,21 @@ struct ChildData: Codable, Equatable {
     var exams: [Exam] = []
     var classreg: [ClassregItem] = []
     var errors: [String: String] = [:]   // Bereich → Fehlermeldung
+    var errorsReport: [String: String] = [:]   // Bereich → fester Text für die Diagnose (nicht im Zwischenspeicher)
+
+    private enum CodingKeys: String, CodingKey { case child, lessons, homework, exams, classreg, errors }
 }
 
 struct AccountData: Codable, Equatable {
     var children: [ChildData] = []
     var messages: [Message] = []
     var messagesError: String = ""
+    var messagesErrorReport: String = ""   // fester Text für die Diagnose (nicht im Zwischenspeicher)
     var fetchedAt: Int64 = 0     // Millisekunden seit 1970
     var error: String = ""       // Kontofehler (Anmeldung, Netz)
     var errorCode: Int = 0
+
+    private enum CodingKeys: String, CodingKey { case children, messages, messagesError, fetchedAt, error, errorCode }
 
     /** Falsche Zugangsdaten bzw. Schule: keine automatischen Wiederholungen (Kontosperre vermeiden). */
     var credentialsRejected: Bool { errorCode == -8504 || errorCode == -8500 }

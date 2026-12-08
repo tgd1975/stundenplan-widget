@@ -16,8 +16,10 @@ import base64
 import collections
 import dataclasses
 import datetime as dt
+import decimal
 import html
 import json
+import math
 import re
 import time
 import urllib.error
@@ -149,7 +151,8 @@ class ChildData:
     homework: List[Homework] = dataclasses.field(default_factory=list)
     exams: List[Exam] = dataclasses.field(default_factory=list)
     classreg: List[ClassregItem] = dataclasses.field(default_factory=list)
-    errors: Dict[str, str] = dataclasses.field(default_factory=dict)   # Bereich → Fehlermeldung
+    errors: Dict[str, str] = dataclasses.field(default_factory=dict)   # Bereich → Fehlermeldung (Anzeige)
+    errorsReport: Dict[str, str] = dataclasses.field(default_factory=dict)   # Bereich → fester Text für die Diagnose
 
 
 @dataclasses.dataclass
@@ -157,15 +160,32 @@ class AccountData:
     children: List[ChildData] = dataclasses.field(default_factory=list)
     messages: List[Message] = dataclasses.field(default_factory=list)
     messagesError: str = ""
+    messagesErrorReport: str = ""   # fester Text für die Diagnose
     fetchedAt: float = 0
     error: str = ""           # Kontofehler (Anmeldung, Netz)
     errorCode: int = 0
 
 
+ENUM_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")   # ein Aufzählungswert: ohne Leerzeichen, höchstens 40 Zeichen
+
+
+def enum_or(v, default: str = "") -> str:
+    """Den Wert nur zurückgeben, wenn er ein Aufzählungswert ist (SI-7: nie freier Text vom Server)."""
+    return v if isinstance(v, str) and ENUM_RE.fullmatch(v) else default
+
+
 class UntisError(Exception):
-    def __init__(self, code: int, message: str):
+    """message wird im Widget angezeigt, fixed steht in der Diagnose (SI-7): ein fester Text ohne Werte aus
+    dem Zugang (Server, Schule, Benutzer, Klasse) und ohne Text vom Server. Enthält message nichts
+    Veränderliches, bleibt fixed leer und gilt als message; sonst muss fixed angegeben werden."""
+
+    def __init__(self, code: int, message: str, fixed: Optional[str] = None):
         super().__init__(message)
         self.code = code
+        self.fixed = message if fixed is None else fixed
+
+    def report(self) -> str:
+        return f"{self.code}: {self.fixed}"
 
 
 # =========================================================================== Hilfen
@@ -483,14 +503,22 @@ def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
             text = ""
         return e.code, text
     except (urllib.error.URLError, OSError) as e:
-        raise UntisError(0, f"Keine Verbindung zu {host} ({getattr(e, 'reason', e)})")
+        reason = getattr(e, "reason", e)
+        raise UntisError(0, f"Keine Verbindung zu {host} ({reason})",
+                         f"Keine Verbindung ({type(reason if isinstance(reason, BaseException) else e).__name__})")
 
 
 def _json(text: str, what: str):
     try:
         return json.loads(text)
     except ValueError:
-        raise UntisError(0, f"Unerwartete Antwort ({what}) – kein JSON.")
+        raise UntisError(0, f"Unerwartete Antwort ({what}) – kein JSON.", "Unerwartete Antwort – kein JSON.")
+
+
+def json_exakt(text: str):
+    """JSON lesen, ohne Zahlen zu runden: Dezimalzahlen und Exponentschreibweise als decimal.Decimal (exakt, auch
+    außerhalb von double), Ganzzahlen als int. NaN/Infinity (kein JSON) werden zu Text. Für die Diagnose."""
+    return json.loads(text, parse_float=decimal.Decimal, parse_constant=str)
 
 
 def http_error(status: int, text: str, what: str) -> UntisError:
@@ -505,7 +533,8 @@ def http_error(status: int, text: str, what: str) -> UntisError:
         return UntisError(404, "Von diesem WebUntis-Server nicht angeboten.")
     if 300 <= status < 400:
         return UntisError(status, f"Server leitet um (HTTP {status}) – Server und Schulname prüfen.")
-    return UntisError(status, f"HTTP-Fehler {status} bei {what}" + (f" ({code})" if code else ""))
+    return UntisError(status, f"HTTP-Fehler {status} bei {what}" + (f" ({code})" if code else ""),
+                      f"HTTP-Fehler {status}" + (f" ({enum_or(code)})" if enum_or(code) else ""))
 
 
 def search_schools(query: str, extra_urls: Optional[List[str]] = None) -> List[dict]:
@@ -521,7 +550,8 @@ def search_schools(query: str, extra_urls: Optional[List[str]] = None) -> List[d
             root = _json(text, "Schulsuche")
             if root.get("error"):
                 code = int(root["error"].get("code") or 0)
-                raise UntisError(code or -1, RPC_ERRORS.get(code, root["error"].get("message", "Fehler")))
+                raise UntisError(code or -1, RPC_ERRORS.get(code, root["error"].get("message", "Fehler")),
+                                 RPC_ERRORS.get(code, "WebUntis-Fehler"))
             if status >= 400:
                 raise http_error(status, text, "Schulsuche")
             return [s for s in (root.get("result") or {}).get("schools") or [] if isinstance(s, dict)]
@@ -575,12 +605,14 @@ class Session:
             raise http_error(status, text, method)
         root = _json(text, method)
         if not isinstance(root, dict):
-            raise UntisError(0, f"Unerwartete Antwort ({method}).")
-        self._record(f"rpc:{method}", status, root.get("result", root.get("error")))
+            raise UntisError(0, f"Unerwartete Antwort ({method}).", "Unerwartete Antwort.")
+        self._record(f"rpc:{method}", status, root.get("result", root.get("error")), text,
+                     lambda r: r.get("result", r.get("error")) if isinstance(r, dict) else r)
         err = root.get("error")
         if err:
             code = int(err.get("code") or 0)
-            raise UntisError(code, RPC_ERRORS.get(code, f"WebUntis-Fehler {code}: {err.get('message', '')}"))
+            raise UntisError(code, RPC_ERRORS.get(code, f"WebUntis-Fehler {code}: {err.get('message', '')}"),
+                             RPC_ERRORS.get(code, "WebUntis-Fehler"))
         return root.get("result")
 
     def login(self, user: str, password: str):
@@ -643,7 +675,7 @@ class Session:
             self._record(path, status, text[:500])
             raise http_error(status, text, path.rsplit("/", 1)[-1])
         result = _json(text, path)
-        self._record(path, status, result)
+        self._record(path, status, result, text)
         return result
 
     def legacy(self, path: str, params: dict):
@@ -655,17 +687,30 @@ class Session:
             self._record(path, status, text[:500])
             raise http_error(status, text, path.rsplit("/", 1)[-1])
         root = _json(text, path)
-        self._record(path, status, root)
+        self._record(path, status, root, text)
         if isinstance(root, dict) and isinstance(root.get("data"), dict):
             err = root["data"].get("error")
             if err:
-                raise UntisError(-1, f"WebUntis meldet: {err.get('data', {}).get('messageKey') or err}")
+                data_ = err.get("data") if isinstance(err, dict) else None
+                mkey = data_.get("messageKey") if isinstance(data_, dict) else None
+                key = enum_or(mkey)
+                raise UntisError(-1, f"WebUntis meldet: {mkey or err}",
+                                 "WebUntis meldet einen Fehler" + (f" ({key})" if key else ""))
             return root["data"]
-        raise UntisError(0, f"Unerwartete Antwort ({path}).")
+        raise UntisError(0, f"Unerwartete Antwort ({path}).", "Unerwartete Antwort.")
 
-    def _record(self, what, status, payload):
-        if self.trace is not None:
-            self.trace.append((what, status, payload))
+    def _record(self, what, status, payload, text=None, pick=None):
+        """Für "diagnose": die Antwort aufzeichnen – aus dem Text noch einmal exakt gelesen (Kennungen dürfen nicht
+        gerundet werden), sonst wie übergeben."""
+        if self.trace is None:
+            return
+        if text is not None:
+            try:
+                exakt = json_exakt(text)
+                payload = pick(exakt) if pick else exakt
+            except ValueError:
+                pass
+        self.trace.append((what, status, payload))
 
     # ---------------------------------------------------------------- Kinder
     def children(self) -> List[Child]:
@@ -715,7 +760,7 @@ class Session:
         for k in self.rpc("getKlassen") or []:
             if str(k.get("name", "")).strip().lower() == name.strip().lower():
                 return int(k["id"])
-        raise UntisError(0, f'Klasse "{name}" nicht gefunden.')
+        raise UntisError(0, f'Klasse "{name}" nicht gefunden.', "Klasse nicht gefunden.")
 
     def timetable(self, el_id: int, el_type: int, start: dt.date, end: dt.date) -> List[Lesson]:
         fields = ["id", "name", "longname"]
@@ -955,23 +1000,23 @@ def fetch_account(server: str, school: str, user: str, password: str, class_name
                 cd.lessons = apply_timegrid(lessons, grid)
                 kid.classId, kid.className = most_common_class(cd.lessons) if cd.lessons else (kid.classId, kid.className)
             except UntisError as e:
-                cd.errors["timetable"] = str(e)
+                cd.errors["timetable"], cd.errorsReport["timetable"] = str(e), e.report()
             for section, fn in (("homework", s.homework), ("exams", s.exams)):
                 try:
                     setattr(cd, section, fn(kid, today))
                 except UntisError as e:
-                    cd.errors[section] = str(e)
+                    cd.errors[section], cd.errorsReport[section] = str(e), e.report()
             # Klassenbucheinträge und Abwesenheiten: zwei Abrufe mit eigenem Fehler, eine Liste (Zwischenspeicher)
             for section, fn in (("classreg", s.classreg), ("absences", s.absences)):
                 try:
                     cd.classreg += fn(kid, today)
                 except UntisError as e:
-                    cd.errors[section] = str(e)
+                    cd.errors[section], cd.errorsReport[section] = str(e), e.report()
             acc.children.append(cd)
         try:
             acc.messages = s.messages(today)
         except UntisError as e:
-            acc.messagesError = str(e)
+            acc.messagesError, acc.messagesErrorReport = str(e), e.report()
         if not kids:
             acc.error = "Für dieses Konto wurden keine Schüler gefunden."
     finally:
@@ -997,29 +1042,93 @@ def account_from_json(d: dict) -> AccountData:
         cd.exams = [mk(Exam, x) for x in c.get("exams") or []]
         cd.classreg = [mk(ClassregItem, x) for x in c.get("classreg") or []]
         cd.errors = dict(c.get("errors") or {})
+        cd.errorsReport = dict(c.get("errorsReport") or {})
         acc.children.append(cd)
     return acc
 
 
 # =========================================================================== Diagnose
+# Regeln der Diagnose (SI-7), auf allen Plattformen gleich; Testfälle: android/app/src/test/resources/diagnose/
+# anonymisieren.json (erzeugt und geprüft von linux/test_stundenplan.py).
+#  1. Texte werden zu "<Text, N Zeichen>"; behalten werden nur "", "true", "false", Datums- und Zeitformen (DATE_RE)
+#     und Aufzählungswerte unter KEEP_STRING_KEYS (ENUM_RE: nur A-Z a-z 0-9 _ -, 1 bis 40 Zeichen, also kein
+#     Punkt, kein Doppelpunkt, kein Leerzeichen). Die Zeichenzahl zählt Unicode-Codepunkte.
+#  2. Zahlen größer als 0 unter "id" oder unter Schlüsseln, die auf Id, id, ID, Ids, ids oder IDs enden (auch jede
+#     Zahl einer Liste darunter), und Objektschlüssel aus nur Ziffern werden durch Ersatznummern 1, 2, 3 …
+#     ersetzt, in der Reihenfolge des ersten Auftretens (Schlüssel vor seinem Wert), gleiche Zahl = gleiche Nummer
+#     im ganzen Bericht. Zahlen bis 0 (0, -1 = "nicht gesetzt") bleiben und verbrauchen keine Nummer. Jede JSON-Zahl
+#     > 0 zählt, in jeder Schreibweise (Exponent, Nachkommastellen, führende Nullen) und Größe, auch außerhalb von
+#     double und Int64. Gleiche Nummer genau bei mathematisch gleichem Wert, ohne Rundung: 1234 = 1234.0 = 1234e0
+#     = 1.234e3 = 12340e-1 = Schlüssel "1234" = "01234"; 1.5 ist nicht 1.50000000000000000001. Verglichen wird
+#     (Ziffern ohne führende und nachgestellte Nullen, Exponent) – nie die ausgeschriebene Zahl (1e999999999).
+#     Als Ziffern-Schlüssel gelten nur ASCII-Ziffern. Die Antworten werden dafür exakt gelesen (json_exakt).
+#     Zahlen, die nicht ersetzt werden, bleiben Zahlen; jenseits von double (1e400) ist ihre Form nicht festgelegt –
+#     die Python-Referenz schreibt dann den Text des Wertes, nie Infinity oder NaN (kein JSON).
+#  3. Werte (Text, Zahl, Liste, Objekt) unter Schlüsseln mit "birth" (ohne Groß/klein) werden "<Datum>";
+#     null, true und false bleiben.
+#  4. Listen: die ersten 3 Einträge, dann "… N Einträge insgesamt"; mehr als 12 Ebenen tief: "…".
 KEEP_STRING_KEYS = {"type", "status", "code", "lstype", "cellState", "roles", "errorCode", "dateRangeType",
                     "availableTimetables", "icons", "excuseStatus", "resourceType", "lessonType", "activityType",
                     "views", "permissions", "messageKey", "role", "timetableType", "layout"}
-DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}([T ][\d:.]+)?(Z|[+-]\d{2}:?\d{2})?$|^\d{1,2}:\d{2}(:\d{2})?$")
+DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,9})?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?"
+                     r"|[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?")
+DIGITS_RE = re.compile(r"[0-9]+")
 
 
-def anonymize(v, key: str = "", depth: int = 0):
-    """Struktur und Aufzählungswerte behalten, Texte/Namen durch Platzhalter ersetzen,
-    Listen auf 3 Einträge kürzen – damit lässt sich die Antwort auswerten, ohne persönliche Daten."""
+def is_id_key(key: str) -> bool:
+    return key == "id" or key.endswith(("Id", "id", "ID", "Ids", "ids", "IDs"))
+
+
+def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
+    """Struktur und Aufzählungswerte behalten, Texte, Namen und Kennungen ersetzen, Listen auf 3 Einträge kürzen –
+    damit lässt sich die Antwort auswerten, ohne persönliche Daten. ids: Zuordnung Kennung → Ersatznummer; für
+    einen ganzen Bericht dieselbe übergeben (sonst beginnt jeder Aufruf bei 1)."""
+    if ids is None:
+        ids = {}
+
+    def alias(n):
+        """Ersatznummer; die Tabelle führt die Kennung als (Ziffern ohne führende und nachgestellte Nullen,
+        Exponent): exakt, beliebig groß, nie ausgeschrieben."""
+        if isinstance(n, str):   # Ziffern-Schlüssel
+            ziffern, exp = n.lstrip("0"), 0
+        else:
+            d = n if isinstance(n, decimal.Decimal) else decimal.Decimal(repr(n) if isinstance(n, float) else n)
+            t = d.as_tuple()
+            ziffern, exp = "".join(map(str, t.digits)).lstrip("0"), t.exponent
+        kurz = ziffern.rstrip("0")
+        schluessel = (kurz, exp + len(ziffern) - len(kurz)) if kurz else ("", 0)
+        return ids.setdefault(schluessel, len(ids) + 1)
+
+    def ist_kennung(n):
+        """Eine endliche Zahl > 0 (ohne Umwandlung in double: int und Decimal beliebig groß)."""
+        if isinstance(n, decimal.Decimal):
+            return n.is_finite() and n > 0
+        if isinstance(n, float):
+            return math.isfinite(n) and n > 0
+        return n > 0
+
     if depth > 12:
         return "…"
+    if "birth" in key.lower() and v is not None and not isinstance(v, bool):
+        return "<Datum>"
     if isinstance(v, dict):
-        return {k: anonymize(x, k, depth + 1) for k, x in v.items()}
+        out = {}
+        for k, x in v.items():
+            nk = str(alias(k)) if DIGITS_RE.fullmatch(k) else k
+            out[nk] = anonymize(x, k, depth + 1, ids)
+        return out
     if isinstance(v, list):
-        items = [anonymize(x, key, depth + 1) for x in v[:3]]
+        items = [anonymize(x, key, depth + 1, ids) for x in v[:3]]
         return items + ([f"… {len(v)} Einträge insgesamt"] if len(v) > 3 else [])
     if isinstance(v, str):
-        if key in KEEP_STRING_KEYS or DATE_RE.match(v) or v in ("", "true", "false"):
+        if (key in KEEP_STRING_KEYS and ENUM_RE.fullmatch(v)) or DATE_RE.fullmatch(v) or v in ("", "true", "false"):
             return v
         return f"<Text, {len(v)} Zeichen>"
+    if isinstance(v, (int, float, decimal.Decimal)) and not isinstance(v, bool) and is_id_key(key) and ist_kennung(v):
+        return alias(v)
+    if isinstance(v, decimal.Decimal):   # keine Kennung: wieder eine gewöhnliche Zahl (endlich → float, sonst Text)
+        f = float(v) if v.is_finite() else math.inf
+        return f if math.isfinite(f) and (f != 0 or v.is_zero()) else str(v)
+    if isinstance(v, float) and not math.isfinite(v):
+        return str(v)   # nie Infinity/NaN im Bericht
     return v
