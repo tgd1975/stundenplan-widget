@@ -680,6 +680,10 @@ class T
         Check("Link: leere Werte fallen weg", AboutInfo.DeviceLink("Android", "  ", "Android 15", " 2.0.0 ") == AboutInfo.DeviceTemplate + "&plattform=Android&system=Android%2015&version=2.0.0"
               && AboutInfo.DeviceLink("Mac", "", "", "") == AboutInfo.DeviceTemplate + "&plattform=Mac", "");
         Check("Link: Sonderzeichen", AboutInfo.DeviceLink("iPhone oder iPad", "a&b=c+d/e%#'*~_.-", "", "") == AboutInfo.DeviceTemplate + "&plattform=iPhone%20oder%20iPad&geraet=a%26b%3Dc%2Bd%2Fe%25%23%27%2A~_.-", "");
+        string hier = AboutInfo.DeviceLinkHere().ToLowerInvariant();
+        Check("Link: ohne Rechner- und Benutzernamen (SI-7)",
+              (Environment.MachineName.Length < 4 || !hier.Contains(Environment.MachineName.ToLowerInvariant()))
+              && (Environment.UserName.Length < 4 || !hier.Contains(Environment.UserName.ToLowerInvariant())), hier);
         Check("Link: nur https, Plattform wie in geraet.yml", AboutInfo.DeviceTemplate.StartsWith("https://") && AboutInfo.Platform == "Windows"
               && AboutInfo.DeviceLinkHere().StartsWith(AboutInfo.DeviceTemplate + "&plattform=Windows"), "");
         Check("Gerätename aus Hersteller und Modell", AboutInfo.DeviceModel("samsung", "SM-S918B") == "samsung SM-S918B" && AboutInfo.DeviceModel("LENOVO", "LENOVO 20XW") == "LENOVO 20XW"
