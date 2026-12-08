@@ -629,11 +629,7 @@ namespace StundenplanWidget
             lines.Add("Verbindung OK – " + (d.Children.Count == 1 ? "1 Kind" : d.Children.Count + " Kinder") + " gefunden:");
             foreach (var cd in d.Children)
             {
-                int entries = 0;
-                foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
-                lines.Add("✓ " + cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : "Klasse ?") + "): "
-                    + cd.Lessons.Count + " Stunden, " + cd.Homework.Count + " Hausübungen, " + cd.Exams.Count + " Tests, "
-                    + entries + " Klassenbucheinträge, " + (cd.Classreg.Count - entries) + " Abwesenheiten");
+                lines.Add("✓ " + Views.ChildSummary(cd));
                 var errs = new List<string>();
                 foreach (string s in Views.Sections)
                 {
@@ -643,7 +639,7 @@ namespace StundenplanWidget
                 if (errs.Count > 0) lines.Add("    nicht verfügbar – " + string.Join("; ", errs.ToArray()));
             }
             if (d.MessagesError.Length > 0) lines.Add("Mitteilungen nicht verfügbar – " + d.MessagesError);
-            else lines.Add("✓ " + d.Messages.Count + " Mitteilungen/Nachrichten");
+            else lines.Add("✓ " + Views.MessagesSummary(d.Messages.Count));
             if (d.Error.Length > 0) lines.Add("⚠ " + d.Error);
             return string.Join("\n", lines.ToArray());
         }

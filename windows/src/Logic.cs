@@ -142,6 +142,25 @@ namespace StundenplanWidget
     /// Listen für Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen und die Übersicht.
     public static class Views
     {
+        /// Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“.
+        public static string CountText(int n, string one, string many)
+        {
+            return n.ToString(CultureInfo.InvariantCulture) + " " + (n == 1 ? one : many);
+        }
+
+        /// Zeile des Verbindungstests je Kind (wie child_summary in linux/untis.py).
+        public static string ChildSummary(ChildData cd)
+        {
+            int entries = 0;
+            foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
+            return cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : "Klasse ?") + "): "
+                + CountText(cd.Lessons.Count, "Stunde", "Stunden") + ", " + CountText(cd.Homework.Count, "Hausübung", "Hausübungen") + ", "
+                + CountText(cd.Exams.Count, "Test", "Tests") + ", " + CountText(entries, "Klassenbucheintrag", "Klassenbucheinträge") + ", "
+                + CountText(cd.Classreg.Count - entries, "Abwesenheit", "Abwesenheiten");
+        }
+
+        public static string MessagesSummary(int n) { return CountText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten"); }
+
         /// Bereiche (Reiter des Sammelwidgets, Schlüssel in ChildData.Errors). Begriffe wie in WebUntis:
         /// Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
         public static readonly string[] Sections = { "timetable", "homework", "exams", "classreg", "absences", "messages" };
