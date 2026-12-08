@@ -21,7 +21,6 @@ import html
 import json
 import math
 import re
-import secrets
 import time
 import urllib.error
 import urllib.parse
@@ -520,20 +519,6 @@ def json_exakt(text: str):
     """JSON lesen, ohne Zahlen zu runden: Dezimalzahlen und Exponentschreibweise als decimal.Decimal (exakt, auch
     außerhalb von double), Ganzzahlen als int. NaN/Infinity (kein JSON) werden zu Text. Für die Diagnose."""
     return json.loads(text, parse_float=decimal.Decimal, parse_constant=str)
-
-
-def dumps_exakt(obj, **kw) -> str:
-    """json.dumps, das Decimal-Zahlen unverändert (ohne Rundung, nie ausgeschrieben) als JSON-Zahl schreibt."""
-    marken = []
-    token = "Z" + secrets.token_hex(8)
-
-    def default(o):
-        if isinstance(o, decimal.Decimal):
-            marken.append(getattr(o, "text", None) or str(o))   # text: Schreibweise einer Testzahl (nur Tests)
-            return f"{token}:{len(marken) - 1}"
-        raise TypeError(f"{type(o).__name__} ist nicht JSON-fähig")
-    s = json.dumps(obj, default=default, **kw)
-    return re.sub(f'"{token}:([0-9]+)"', lambda m: marken[int(m.group(1))], s)
 
 
 def http_error(status: int, text: str, what: str) -> UntisError:
@@ -1077,6 +1062,8 @@ def account_from_json(d: dict) -> AccountData:
 #     = 1.234e3 = 12340e-1 = Schlüssel "1234" = "01234"; 1.5 ist nicht 1.50000000000000000001. Verglichen wird
 #     (Ziffern ohne führende und nachgestellte Nullen, Exponent) – nie die ausgeschriebene Zahl (1e999999999).
 #     Als Ziffern-Schlüssel gelten nur ASCII-Ziffern. Die Antworten werden dafür exakt gelesen (json_exakt).
+#     Zahlen, die nicht ersetzt werden, bleiben Zahlen; jenseits von double (1e400) ist ihre Form nicht festgelegt –
+#     die Python-Referenz schreibt dann den Text des Wertes, nie Infinity oder NaN (kein JSON).
 #  3. Werte (Text, Zahl, Liste, Objekt) unter Schlüsseln mit "birth" (ohne Groß/klein) werden "<Datum>";
 #     null, true und false bleiben.
 #  4. Listen: die ersten 3 Einträge, dann "… N Einträge insgesamt"; mehr als 12 Ebenen tief: "…".
@@ -1139,4 +1126,9 @@ def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
         return f"<Text, {len(v)} Zeichen>"
     if isinstance(v, (int, float, decimal.Decimal)) and not isinstance(v, bool) and is_id_key(key) and ist_kennung(v):
         return alias(v)
+    if isinstance(v, decimal.Decimal):   # keine Kennung: wieder eine gewöhnliche Zahl (endlich → float, sonst Text)
+        f = float(v) if v.is_finite() else math.inf
+        return f if math.isfinite(f) and (f != 0 or v.is_zero()) else str(v)
+    if isinstance(v, float) and not math.isfinite(v):
+        return str(v)   # nie Infinity/NaN im Bericht
     return v

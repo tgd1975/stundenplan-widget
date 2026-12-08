@@ -11,6 +11,7 @@ import io
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import ssl
@@ -966,6 +967,19 @@ def _tief(n, blatt):
     return v
 
 
+def dumps_exakt(obj, **kw) -> str:
+    """json.dumps, das Decimal-Zahlen (Eingaben der Testfälle) in ihrer Schreibweise als JSON-Zahl schreibt."""
+    marken = []
+    token = "Z" + secrets.token_hex(8)
+
+    def default(o):
+        if isinstance(o, decimal.Decimal):
+            marken.append(getattr(o, "text", None) or str(o))
+            return f"{token}:{len(marken) - 1}"
+        raise TypeError(f"{type(o).__name__} ist nicht JSON-fähig")
+    return re.sub(f'"{token}:([0-9]+)"', lambda m: marken[int(m.group(1))], json.dumps(obj, default=default, **kw))
+
+
 class Z(decimal.Decimal):
     """Eine JSON-Zahl in genau dieser Schreibweise (1234e0000000, 1.234e3 …) – exakt, nie über double."""
     def __new__(cls, text):
@@ -1073,17 +1087,16 @@ DIAGNOSE_FAELLE = [
     ("kennung_schreibweisen_ziffernschluessel", "Kennung", [{"1234": 1, "01234": 2, "studentId": Z("1234e0"),
                                                               "1200": 3, "12": {"id": Z("1.2e3")}, "personId": Z("12e2")}]),
     ("kennung_exponent_ausserhalb_double", "Kennung", [{"id": Z("123456789e400")}, {"id": Z("1e-400")},
-                                                        {"id": Z("0e5")}, {"id": Z("-1e400")},
-                                                        {"id": Z("123456789e400"), "klasseId": Z("1.23456789e408"),
-                                                         "x": Z("1e400")}]),
+                                                        {"id": Z("0e5")},
+                                                        {"id": Z("123456789e400"), "klasseId": Z("1.23456789e408")}]),
     ("kennung_exponent_riesig", "Kennung", [{"id": Z("1e999999999"), "klasseId": Z("10e999999998"),
-                                              "personId": Z("1e-999999999"), "x": Z("1e999999999")}]),
+                                              "personId": Z("1e-999999999")}]),
     ("kennung_400_stellen", "Kennung", [{"id": int("7" * 400), "personId": int("7" * 400), "klasseId": int("7" * 399 + "8"),
                                           "7" * 400: {"a": 1}, "0" + "7" * 400: {"b": 2}, "7" * 399 + "8": {"c": 3}}]),
     ("kennung_dezimal_nicht_gleich", "Kennung", [{"id": Z("1.5"), "personId": Z("1.50000000000000000001"),
                                                    "klasseId": Z("1.50"), "studentid": Z("15e-1")}]),
     ("kennung_null_in_schreibweisen", "Kennung", [{"id": Z("0e5"), "personId": Z("0.0"), "klasseId": Z("-0"),
-                                                    "studentid": Z("-1e-400"), "userId": Z("0e-999999999")}]),
+                                                    "userId": Z("0e-999999999")}]),
     ("kennung_sehr_gross", "Kennung", [{"personId": 12345678901234567890, "klasseId": 12345678901234567890,
                                          "12345678901234567890": {"id": 18446744073709551616},
                                          "99999999999999999999999999999999": 1}]),
@@ -1241,8 +1254,9 @@ def diagnose_faelle_json() -> str:
                            "(1234 = 1234.0 = 1234e0 = 1234e0000000 = 1.234e3 = 12340e-1 = Schlüssel \"1234\" = "
                            "\"01234\"; 1.5 ist nicht 1.50000000000000000001). Intern vergleichen als (Ziffern ohne "
                            "führende und nachgestellte Nullen, Exponent), nie als ausgeschriebene Zahl (1e999999999). "
-                           "Die Zahlen der Fälle exakt lesen (nicht über double). Zahlen, die nicht ersetzt werden, stehen in "
-                           "der Ausgabe wie in der Eingabe (auch 1e400, 0e5, -0): exakt oder als Wert vergleichen. "
+                           "Die Zahlen der Fälle exakt lesen (nicht über double). Zahlen, die nicht ersetzt werden, bleiben "
+                           "Zahlen (als Wert vergleichen, 0e5 = 0.0 = 0). Zahlen außerhalb von Kennungen jenseits von "
+                           "double sind nicht festgelegt. "
                            "Ziffern-Schlüssel "
                            "und Zahlen teilen sich die Nummer; Ziffern nur ASCII 0-9, führende Nullen zählen nicht "
                            "(\"007\" = 7; kommen zwei Schlüssel auf dieselbe Nummer, gewinnt wie bei einem Dictionary "
@@ -1258,7 +1272,7 @@ def diagnose_faelle_json() -> str:
                            "von linux/test_stundenplan.py (DIAGNOSE_FAELLE, fehlertexte_aus_code).",
            "version": 1, "faelle": faelle,
            "fehlertexte": fehlertexte_aus_code()}
-    return u.dumps_exakt(doc, indent=1, ensure_ascii=False) + "\n"
+    return dumps_exakt(doc, indent=1, ensure_ascii=False) + "\n"
 
 
 class Diagnose(unittest.TestCase):
@@ -1292,7 +1306,7 @@ class Diagnose(unittest.TestCase):
         self.assertIs(True, a(True, "personId"))
         self.assertEqual({"1": 1}, a({"9" * 5000: 1}))   # Ziffern-Schlüssel beliebiger Länge brechen nichts ab
         self.assertEqual({"personId": 1, "klasseId": 1}, a({"personId": 1234.0, "klasseId": 1234}))
-        self.assertEqual({"personId": float("inf")}, a({"personId": float("inf")}))   # nicht endlich: bleibt
+        self.assertEqual({"personId": "inf"}, a({"personId": float("inf")}))   # nicht endlich: Text, nie Infinity
         self.assertEqual("…", a({"a": 1}, "k", 13))
 
     def test_zahlen_exakt_aus_der_antwort(self):
@@ -1307,15 +1321,25 @@ class Diagnose(unittest.TestCase):
         out = u.anonymize(s.trace[0][2], ids=ids)
         self.assertEqual({"personId": 1, "klasseId": 2, "id": 2, "userId": 2, "x": int("9" * 400), "y": "<Text, 3 Zeichen>",
                           "elementId": 3}, out)
-        self.assertEqual(out, json.loads(u.dumps_exakt(out)))
+        self.assertEqual(out, json.loads(json.dumps(out, allow_nan=False)))
         self.assertEqual(1, u.anonymize({"id": float(10 ** 20)}, ids={})["id"])
         self.assertEqual(1, u.anonymize({"id": decimal.Decimal("1e999999999")}, ids={})["id"])
         self.assertEqual({"id": 1}, u.anonymize({"id": 10 ** 400}, ids={}))   # kein OverflowError wie bei math.isfinite
 
     def test_dumps_exakt(self):
-        text = u.dumps_exakt({"a": decimal.Decimal("1E+999999999"), "b": [decimal.Decimal("0.1"), 2], "c": "Z0:0"}, indent=1)
+        text = dumps_exakt({"a": Z("1e999999999"), "b": [Z("0.1"), 2], "c": "Z0:0"}, indent=1)
         self.assertEqual({"a": decimal.Decimal("1E+999999999"), "b": [decimal.Decimal("0.1"), 2], "c": "Z0:0"},
                          json.loads(text, parse_float=decimal.Decimal))
+
+    def test_zahlen_ausser_kennungen_sind_gueltiges_json(self):
+        """Nicht ersetzte Zahlen jenseits von double (nur hier, nicht in der gemeinsamen Datei): Text, nie Infinity/NaN."""
+        a = u.anonymize({"x": decimal.Decimal("1e400"), "y": decimal.Decimal("1e-400"), "z": float("inf"),
+                         "w": float("nan"), "id": decimal.Decimal("-1e400"), "v": decimal.Decimal("1.5"),
+                         "n": decimal.Decimal("0e5"), "k": decimal.Decimal("-0.5"), "personId": decimal.Decimal("-1e-400")},
+                        ids={})
+        self.assertEqual({"x": "1E+400", "y": "1E-400", "z": "inf", "w": "nan", "id": "-1E+400", "v": 1.5, "n": 0.0,
+                          "k": -0.5, "personId": "-1E-400"}, a)
+        self.assertEqual(a, json.loads(json.dumps(a, allow_nan=False)))
 
     def test_fehler_beim_anonymisieren_bricht_die_diagnose_nicht_ab(self):
         konten = [sp.Account("a1", "schule.example", "gym-musterstadt", "max"),

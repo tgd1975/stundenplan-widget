@@ -1928,7 +1928,7 @@ def cmd_diagnose(args):
         report["accounts"].append(entry)
         print(f"Zugang {i + 1}: {len(trace)} Anfragen aufgezeichnet" + (f", Fehler: {entry['error']}" if entry["error"] else ""))
     out = Path(args.out).expanduser()
-    out.write_text(u.dumps_exakt(report, indent=1, ensure_ascii=False), "utf-8")
+    out.write_text(json.dumps(report, indent=1, ensure_ascii=False), "utf-8")
     print(f"\nGespeichert: {out}\nEnthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch\n"
           "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
     return 0
