@@ -177,7 +177,7 @@ Jahr. Die Widgets berechnen die Termine selbst.
 
 </div>
 
-#### Wenn Ramadan bei euch an einem anderen Tag beginnt
+**Wenn Ramadan bei euch an einem anderen Tag beginnt**
 
 Ramadan und Zuckerfest beginnen mit der Sichtung der Mondsichel. Je nach Land und Gemeinde weicht
 der Tag deshalb ab. Du kannst beide um bis zu zwei Tage verschieben.
