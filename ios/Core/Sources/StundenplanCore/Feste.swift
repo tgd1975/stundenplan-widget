@@ -92,7 +92,7 @@ enum Feste {
 
     /** Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py). */
     static let adventMotive = ["tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
-        "stechpalme", "faeustlinge"]
+        "bratapfel", "faeustlinge"]
 
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
     static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] +

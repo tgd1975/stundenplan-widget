@@ -96,7 +96,7 @@ final class FesteTests: XCTestCase {
         XCTAssertEqual(at("2027-12-06 10:00", x).ornament, "stiefel")   // Nikolaus (Montag), kein Adventsonntag
         XCTAssertEqual(at("2026-12-06 10:00", x).ornament, "advent2")   // Nikolaus am Adventsonntag: Kranz
         XCTAssertEqual(at("2028-12-24 10:00", x).ornament, "krippe")    // 4. Advent = Heiligabend
-        XCTAssertEqual(at("2028-12-23 10:00", x).ornament, "stechpalme")
+        XCTAssertEqual(at("2028-12-23 10:00", x).ornament, "bratapfel")
         XCTAssertEqual(at("2028-12-03 10:00", x).ornament, "advent1")
         for y in 2026...2029 {   // jeden Tag ein anderes Bild
             let first = Feste.adventSunday(y, 1)
