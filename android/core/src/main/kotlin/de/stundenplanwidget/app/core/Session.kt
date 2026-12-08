@@ -84,7 +84,7 @@ class Session(server: String, school: String) {
         if (truthy(err)) {
             val e = err as? JSONObject
             val code = e?.i("code") ?: 0
-            throw UntisException(code, Http.rpcText(code) ?: Texte.fehlerWebuntisCode(code.toString(), e?.s("message") ?: asStr(err)),
+            throw UntisException(code, Http.rpcText(code) ?: Http.webuntisFehler(code, e?.s("message") ?: asStr(err)),
                 Http.RPC_ERRORS[code] ?: Texte.fehlerWebuntisKurz)
         }
         return root.opt("result").takeUnless { it == JSONObject.NULL }

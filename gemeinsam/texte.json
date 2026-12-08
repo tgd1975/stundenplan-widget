@@ -1,6 +1,21 @@
 {
   "_hinweis": "Alle Texte, die Nutzer sehen – eine Quelle für fünf Plattformen. Nicht von Hand in Plattform-Dateien ändern: hier ändern, dann `uv run tools/gemeinsam.py` (siehe docs/entwicklung/texte.md). Einträge mit „_“ am Anfang sind Anmerkungen und werden nicht erzeugt.",
   "_abweichungen": {
+    "einst_klasse_platzhalter": {
+      "iphone": "Klasse (optional, z. B. 5a)",
+      "mac": "z. B. 5a",
+      "grund": "Beispiel wie Linux (8b); das iPhone behält „Klasse (optional, …)“, weil das Feld dort keine eigene Beschriftung hat"
+    },
+    "hinweis_zugang_einrichten": {
+      "iphone": "Tippen, um einen WebUntis-Zugang einzurichten.",
+      "mac": "Klicken, um einen WebUntis-Zugang einzurichten.",
+      "grund": "ersetzt durch leer_nicht_eingerichtet + hinweis_nicht_eingerichtet wie Android"
+    },
+    "kind_nicht_gefunden": {
+      "iphone": "Kind nicht gefunden – zum Einrichten tippen.",
+      "mac": "Kind nicht gefunden – zum Einrichten klicken.",
+      "grund": "ersetzt durch leer_kein_kind + hinweis_kind wie Android"
+    },
     "fehler_programm": {
       "mac": "Interner Fehler beim Laden."
     },
@@ -147,6 +162,55 @@
     "widget_sammel": {
       "mac": "Sammelwidget (Menü)",
       "windows": "Sammelwidget"
+    },
+    "einst_anmeldung_beschreibung": {
+      "windows": "Schüler- oder Eltern-Zugang wie bei der Anmeldung im Browser."
+    },
+    "einst_anmeldung_titel": {
+      "android": "Zugangsdaten"
+    },
+    "einst_erst_zugang": {
+      "android": "Bitte zuerst einen Zugang hinzufügen."
+    },
+    "einst_geburtstag_platzhalter": {
+      "grund": "Android, iPhone und Mac haben keinen eigenen Hinweis (einst_geburtstag_hinweis nur Linux und Windows): ohne Hinweis muss der Platzhalter beide Formen nennen"
+    },
+    "einst_grunddesign": {
+      "mac": "Grunddesign",
+      "windows": "Grunddesign"
+    },
+    "einst_kind_alle_kinder": {
+      "mac": "Alle (wechseln)",
+      "windows": "Alle (wechseln)"
+    },
+    "einst_kind_mitteilungen_hinweis": {
+      "android": "Mitteilungen gehören zum WebUntis-Zugang: ein Kind wählt dessen Zugang, „Alle zusammen“ zeigt alle Zugänge."
+    },
+    "einst_kinder_keine": {
+      "mac": "noch keine Kinder geladen",
+      "windows": "noch keine Kinder geladen"
+    },
+    "einst_lade_neu": {
+      "android": "Aktualisiere im Hintergrund …"
+    },
+    "einst_ramadan_verschieben": {
+      "android": "Ramadan und Zuckerfest verschieben",
+      "mac": "Ramadan und Zuckerfest verschieben",
+      "windows": "Ramadan/Zuckerfest … Tage verschieben"
+    },
+    "einst_schule_beschreibung": {
+      "windows": "Name der Schule oder Ort eingeben, Treffer anklicken – füllt Server und Schulname."
+    },
+    "einst_zugaenge_beschreibung": {
+      "iphone": "Ein Schülerkonto liefert ein Kind, ein Eltern-Konto alle verknüpften Kinder.",
+      "mac": "Schülerkonto (ein Kind) oder Eltern-Konto (alle verknüpften Kinder). Das Passwort liegt nur im Schlüsselbund dieses Macs.",
+      "windows": "Schülerkonto (ein Kind) oder Eltern-Konto (alle verknüpften Kinder). Mehrere Zugänge sind möglich."
+    },
+    "einst_zugang_keiner": {
+      "android": "Noch kein Zugang eingerichtet."
+    },
+    "kopf_kind_nummer": {
+      "linux": "({n_aktuell}/{n_gesamt})"
     }
   },
   "a11y_aktualisieren": {"android+iphone": "Aktualisieren"},
@@ -187,6 +251,7 @@
   "cli_autostart": {"linux": "Autostart: {pfad}"},
   "cli_entfernt": {"linux": "Entfernt: {name}"},
   "cli_gestartet": {"linux": "Gestartet."},
+  "cli_hilfe_hoehe": {"linux": "feste Fensterhöhe in px (sonst so hoch wie der Inhalt)"},
   "cli_hoehe_dynamisch": {"linux": "dynamisch"},
   "cli_hoehe_px": {"linux": "{n} px"},
   "cli_kein_widget": {"linux": "Kein Widget '{name}' (siehe list-widgets)."},
@@ -223,8 +288,8 @@
   "einst_aktualisiert": {"linux": "Aktualisiert"},
   "einst_alle_starten": {"linux": "Alle starten"},
   "einst_angaben_fehlen": {"android+iphone+mac+windows": "Bitte Server, Schulname und Benutzername ausfüllen."},
-  "einst_anmeldung_beschreibung": {"linux": "Schüler- oder Eltern-Zugang. Das Passwort liegt nur im Schlüsselbund des Systems.", "windows": "Schüler- oder Eltern-Zugang wie bei der Anmeldung im Browser."},
-  "einst_anmeldung_titel": {"linux+iphone": "Anmeldung", "android": "Zugangsdaten"},
+  "einst_anmeldung_beschreibung": {"linux+mac": "Schüler- oder Eltern-Zugang. Das Passwort liegt nur im Schlüsselbund des Systems.", "windows": "Schüler- oder Eltern-Zugang. Das Passwort liegt nur verschlüsselt mit Windows (DPAPI) auf diesem Rechner."},
+  "einst_anmeldung_titel": "Anmeldung",
   "einst_anordnung": {"linux+mac+windows": "Anordnung"},
   "einst_anordnung_beschreibung": {"linux+mac+windows": "Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an."},
   "einst_anordnung_titel": {"linux+mac+windows": "Anordnung der Widgets"},
@@ -273,7 +338,7 @@
   "einst_einheit_prozent": {"windows": "%"},
   "einst_einleitung": {"android": "Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres als Liste oder mit Reitern (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten."},
   "einst_entfernen": "Entfernen",
-  "einst_erst_zugang": {"linux": "Erst einen Zugang hinzufügen", "android": "Bitte zuerst einen Zugang hinzufügen."},
+  "einst_erst_zugang": "Erst einen Zugang hinzufügen",
   "einst_fehlerbehandlung_titel": "Fehlerbehandlung",
   "einst_fenstertitel": {"mac+windows": "Stundenplan – Zugänge & Einstellungen"},
   "einst_fertig": {"android": "Fertig"},
@@ -285,10 +350,10 @@
   "einst_geburtstag": "Geburtstag",
   "einst_geburtstag_beschreibung": {"iphone": "Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt."},
   "einst_geburtstag_hinweis": {"linux+windows": "TT.MM. oder TT.MM.JJJJ, leer: keiner"},
-  "einst_geburtstag_platzhalter": {"linux": "TT.MM.JJJJ", "android+iphone+mac": "TT.MM. oder TT.MM.JJJJ"},
+  "einst_geburtstag_platzhalter": {"linux+windows": "TT.MM.JJJJ", "android+iphone+mac": "TT.MM. oder TT.MM.JJJJ"},
   "einst_geburtstag_ungueltig": {"android+iphone+mac+windows": "Bitte als TT.MM. oder TT.MM.JJJJ eingeben."},
   "einst_geburtstag_zweck": {"android": "für die Ballons"},
-  "einst_grunddesign": {"mac+windows": "Grunddesign"},
+  "einst_grunddesign": "Hintergrund",
   "einst_grunddesign_dunkel": {"mac+windows": "Dunkel"},
   "einst_grunddesign_hell": {"mac+windows": "Hell"},
   "einst_grunddesign_system": {"mac": "Wie macOS", "windows": "Wie Windows"},
@@ -315,7 +380,7 @@
   "einst_jetzt_aktualisieren": {"android+iphone+mac+windows": "Jetzt aktualisieren"},
   "einst_kind": "Kind",
   "einst_kind_alle": {"iphone": "Alle"},
-  "einst_kind_alle_kinder": {"linux": "Alle Kinder", "mac+windows": "Alle (wechseln)"},
+  "einst_kind_alle_kinder": "Alle Kinder",
   "einst_kind_alle_kinder_klein": {"linux+mac+windows": "alle Kinder"},
   "einst_kind_alle_wechselbar": {"android": "Alle (wechselbar)"},
   "einst_kind_alle_zusammen": {"linux+android+mac+windows": "Alle zusammen"},
@@ -326,17 +391,17 @@
   "einst_kind_hinweis": {"mac": "Anzeigename leer = Name aus WebUntis. Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt."},
   "einst_kind_klasse": {"linux+android": "Klasse {klasse}"},
   "einst_kind_mit_zusatz": {"android": "{name} ({zusatz})"},
-  "einst_kind_mitteilungen_hinweis": {"linux": "Mitteilungen kommen vom Zugang des Kindes.", "android": "Mitteilungen gehören zum WebUntis-Zugang: ein Kind wählt dessen Zugang, „Alle zusammen“ zeigt alle Zugänge."},
+  "einst_kind_mitteilungen_hinweis": "Mitteilungen kommen vom Zugang des Kindes.",
   "einst_kind_unbekannt": {"iphone": "Unbekanntes Kind"},
   "einst_kinder_beschreibung": {"linux+iphone+mac+windows": "Anzeigename im Widget und Geburtstag (für die Ballons)"},
-  "einst_kinder_keine": {"linux": "Noch keine Kinder", "mac+windows": "noch keine Kinder geladen"},
+  "einst_kinder_keine": "Noch keine Kinder",
   "einst_kinder_keine_hinweis": {"linux": "Erscheinen, sobald ein Zugang Daten geladen hat."},
   "einst_kinder_laden": {"android": "Kinder werden geladen …"},
   "einst_kinder_noch_keine_daten": {"android": "Noch keine Daten geladen – „Alle“ passt immer; einzelne Kinder erscheinen nach dem Laden."},
   "einst_klasse": {"linux+android+mac+windows": "Klasse"},
   "einst_klasse_gesperrt": {"linux": "Der Stundenplan ist für dieses Konto gesperrt. Mit der Klasse lässt sich stattdessen der Klassenplan zeigen – eintragen und nochmal speichern (oder leer lassen)."},
   "einst_klasse_hinweis": "Nur nötig, wenn der Stundenplan des Kontos gesperrt ist – dann zeigt das Widget den Klassenplan.",
-  "einst_klasse_platzhalter": {"linux": "z. B. 8b", "iphone": "Klasse (optional, z. B. 5a)", "mac": "z. B. 5a"},
+  "einst_klasse_platzhalter": {"linux+mac": "z. B. 8b", "iphone": "Klasse (optional, z. B. 8b)"},
   "einst_knopf_nach_hinten": {"windows": "↓"},
   "einst_knopf_nach_vorn": {"windows": "↑"},
   "einst_kopieren": "Kopieren",
@@ -344,7 +409,7 @@
   "einst_kopiert": "Kopiert",
   "einst_kuerzel_hinweis": {"linux+android": "Fach und Lehrkraft abgekürzt"},
   "einst_kuerzel_statt_namen": "Kürzel statt Namen",
-  "einst_lade_neu": {"linux": "Lade neu …", "android": "Aktualisiere im Hintergrund …"},
+  "einst_lade_neu": "Lade neu …",
   "einst_laden_fehlgeschlagen": {"windows": "Die Einstellungen (config.txt im Ordner %APPDATA%\\StundenplanWidget) lassen sich nicht lesen – die Datei ist gesperrt oder beschädigt. Es wurde nichts verändert. Bitte das Programm später noch einmal starten."},
   "einst_lehrkraft_anzeigen": "Lehrkraft anzeigen",
   "einst_link_anleitung": {"linux": "Anleitung für Linux", "android": "Anleitung für Android", "iphone": "Anleitung für iPhone", "mac": "Anleitung für Mac", "windows": "Anleitung für Windows"},
@@ -365,13 +430,13 @@
   "einst_ohne_pruefung_speichern": {"linux": "Ohne erfolgreiche Prüfung speichern"},
   "einst_ordner_oeffnen": {"linux": "Ordner öffnen"},
   "einst_passwort_fehlt": {"linux+android+iphone+mac+windows": "Bitte das Passwort eingeben."},
-  "einst_passwort_unveraendert": {"linux+android+mac": "unverändert"},
+  "einst_passwort_unveraendert": {"linux+android+iphone+mac": "unverändert"},
   "einst_prozent": {"mac": "{n} %"},
   "einst_punkte": {"mac": "{n} Punkte"},
   "einst_ramadan_hinweis": {"linux+android+windows": "Der Beginn hängt von der Mondsichtung ab und kann je nach Land oder Gemeinde um einen Tag abweichen."},
   "einst_ramadan_stepper": {"iphone": "Ramadan und Zuckerfest: {verschiebung}"},
   "einst_ramadan_tage": {"iphone+mac": {"eins": "{wert} Tag", "mehr": "{wert} Tage"}},
-  "einst_ramadan_verschieben": {"linux": "Ramadan verschieben (Tage)", "android+mac": "Ramadan und Zuckerfest verschieben", "windows": "Ramadan/Zuckerfest … Tage verschieben"},
+  "einst_ramadan_verschieben": "Ramadan verschieben (Tage)",
   "einst_ramadan_wie_berechnet": {"iphone+mac": "wie berechnet"},
   "einst_reihenfolge_ziehen": {"linux": "Ziehen, um die Reihenfolge zu ändern"},
   "einst_reiter_anzeige": "Anzeige",
@@ -381,7 +446,7 @@
   "einst_schliessen": {"android+windows": "Schließen"},
   "einst_schluesselbund_nicht_erreichbar": {"linux": "Schlüsselbund nicht erreichbar"},
   "einst_schule_ausgewaehlt": {"android+iphone+mac+windows": "Ausgewählt: {name}."},
-  "einst_schule_beschreibung": {"linux": "Name, Ort oder die Adresse der WebUntis-Seite der Schule", "windows": "Name der Schule oder Ort eingeben, Treffer anklicken – füllt Server und Schulname."},
+  "einst_schule_beschreibung": "Name, Ort oder die Adresse der WebUntis-Seite der Schule",
   "einst_schule_fehlt": {"linux": "Bitte zuerst die Schule suchen und auswählen."},
   "einst_schule_gewaehlt": {"linux": "Gewählt"},
   "einst_schule_keine": {"linux": "noch keine"},
@@ -397,6 +462,7 @@
   "einst_spalten": {"linux+mac+windows": "Spalten"},
   "einst_spalten_einheit": {"windows": "bei Block"},
   "einst_speichere_schluesselbund": {"linux": "Speichere im Schlüsselbund …"},
+  "einst_speicher_nicht_verfuegbar": {"iphone": "Der Speicher der App lässt sich nicht öffnen – es wird nichts gespeichert. iPhone neu starten und die App noch einmal öffnen.", "mac": "Der Speicher des Programms lässt sich nicht öffnen – es wird nichts gespeichert. Mac neu starten und StundenplanWidget noch einmal öffnen."},
   "einst_speichern_fehlgeschlagen": {"iphone+mac": "Die Einstellungen konnten nicht gespeichert werden (Speicher voll oder gesperrt)."},
   "einst_sso_hinweis": {"iphone+mac": "Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt."},
   "einst_suche_laeuft": "Suche …",
@@ -405,7 +471,7 @@
   "einst_terminal_fehlt": {"linux": "GTK 4 und libadwaita fehlen, und kein Terminal gefunden. Einrichtung: {befehl}"},
   "einst_ueberschrift_zugaenge": {"windows": "WebUntis-Zugänge"},
   "einst_unlesbar_beiseite": {"linux+iphone+mac": "Die Einstellungen waren nicht lesbar. Die Datei wurde zur Seite gelegt (config.unlesbar.json) und nichts überschrieben. Bitte die Zugänge neu eingeben."},
-  "einst_unlesbar_jetzt": {"iphone+mac": "Die Einstellungen lassen sich gerade nicht lesen (zum Beispiel vor dem ersten Entsperren des Geräts). Es wurde nichts gespeichert."},
+  "einst_unlesbar_jetzt": {"linux+iphone+mac": "Die Einstellungen lassen sich gerade nicht lesen (zum Beispiel vor dem ersten Entsperren des Geräts). Es wurde nichts gespeichert."},
   "einst_verbinde": "Verbinde …",
   "einst_verbindung_testen": {"android+iphone+mac+windows": "Verbindung testen"},
   "einst_weiter": {"android": "Weiter"},
@@ -425,7 +491,7 @@
   "einst_widgets_gestartet": {"linux": "Widgets gestartet"},
   "einst_widgets_titel": {"linux": "Widgets auf dem Schreibtisch"},
   "einst_zugaenge_anzeige": {"android": "Zugänge & Anzeige"},
-  "einst_zugaenge_beschreibung": {"linux": "Schüler- und Eltern-Konten bei WebUntis", "iphone": "Ein Schülerkonto liefert ein Kind, ein Eltern-Konto alle verknüpften Kinder.", "mac": "Schülerkonto (ein Kind) oder Eltern-Konto (alle verknüpften Kinder). Das Passwort liegt nur im Schlüsselbund dieses Macs.", "windows": "Schülerkonto (ein Kind) oder Eltern-Konto (alle verknüpften Kinder). Mehrere Zugänge sind möglich."},
+  "einst_zugaenge_beschreibung": "Schüler- und Eltern-Konten bei WebUntis",
   "einst_zugang_aendern_titel": {"linux+android+iphone": "Zugang ändern"},
   "einst_zugang_beschreibung": {"android": "Schüler- oder Eltern-Konto von WebUntis. Ein Eltern-Konto liefert alle verknüpften Kinder."},
   "einst_zugang_dialog_titel": {"windows": "Stundenplan – WebUntis-Zugang"},
@@ -439,10 +505,10 @@
   "einst_zugang_gespeichert": {"linux": "Zugang gespeichert"},
   "einst_zugang_gespeichert_widget": {"linux": "Gespeichert – Widget „Übersicht“ oben rechts angelegt"},
   "einst_zugang_hinzufuegen_titel": {"linux+android+iphone": "Zugang hinzufügen"},
-  "einst_zugang_keiner": {"linux": "Noch kein Zugang", "android": "Noch kein Zugang eingerichtet."},
+  "einst_zugang_keiner": "Noch kein Zugang",
   "einst_zugang_keiner_hinweis": {"linux": "„Hinzufügen“ sucht die Schule und meldet sich bei WebUntis an."},
   "einst_zugang_pruefen_speichern": {"linux": "Prüfen und speichern"},
-  "einst_zugang_status": {"mac": "{zeit} · {namen}"},
+  "einst_zugang_status": {"iphone+mac": "{zeit} · {namen}"},
   "einst_zugangsdaten_geraet": {"android": "Die Zugangsdaten bleiben auf diesem Gerät; Passwörter werden mit einem Schlüssel aus dem Android-Keystore verschlüsselt."},
   "einst_zugangsdaten_lokal": {"iphone": "Die Zugangsdaten bleiben auf diesem Gerät."},
   "fehler_anmeldung": "Anmeldung fehlgeschlagen (keine Sitzung erhalten).",
@@ -476,10 +542,10 @@
   "fehler_mitteilungen_zeile": "⚠ Mitteilungen: {fehler}",
   "fehler_mitteilungen_zeile_konto": "⚠ Mitteilungen: {konto}: {fehler}",
   "fehler_nur_https": "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz. Server-Adresse ohne „http://“ eingeben.",
-  "fehler_programm": {"linux+mac": "Unerwarteter Fehler im Programm."},
+  "fehler_programm": {"linux+iphone+mac": "Unerwarteter Fehler im Programm."},
   "fehler_rest_token": "REST-Zugang nicht möglich (kein Token).",
   "fehler_server_adresse_ungueltig": {"linux+android+iphone+mac+windows": "Ungültige Server-Adresse."},
-  "fehler_sperrdatei": {"iphone": "Interner Fehler: Die Sperrdatei lässt sich nicht öffnen."},
+  "fehler_sperrdatei": {"iphone+mac": "Interner Fehler: Die Sperrdatei lässt sich nicht öffnen."},
   "fehler_suche_allgemein": {"android": "Fehler bei der Suche"},
   "fehler_suche_nicht_erreichbar": "Schulsuche nicht erreichbar.",
   "fehler_suche_zu_kurz": "Bitte mindestens 3 Zeichen eingeben.",
@@ -487,7 +553,7 @@
   "fehler_unerwartet": "Unerwartete Antwort ({was}).",
   "fehler_unerwartet_kurz": "Unerwartete Antwort.",
   "fehler_webuntis_code": "WebUntis-Fehler {code}: {meldung}",
-  "fehler_webuntis_code_ohne_meldung": {"windows": "WebUntis-Fehler {code}"},
+  "fehler_webuntis_code_ohne_meldung": "WebUntis-Fehler {code}",
   "fehler_webuntis_kurz": "WebUntis-Fehler",
   "fehler_webuntis_meldet": "WebUntis meldet: {meldung}",
   "fehler_webuntis_meldet_kurz": "WebUntis meldet einen Fehler",
@@ -542,7 +608,7 @@
   "ios_vorschau_widgets": {"iphone": "Vorschau der Widgets"},
   "kind_name_vorgabe": "Kind {kennung}",
   "klassenbuch_eintrag_standard": "Eintrag",
-  "kopf_kind_nummer": {"linux": "({n_aktuell}/{n_gesamt})", "android+iphone+mac+windows": "{n_aktuell}/{n_gesamt}"},
+  "kopf_kind_nummer": "{n_aktuell}/{n_gesamt}",
   "kopf_wochentag_datum": "{wochentag}, {datum}",
   "leer_abwesenheiten": "Keine Abwesenheiten in den letzten 30 Tagen.",
   "leer_hausuebungen": "Keine offenen Hausübungen.",
@@ -555,7 +621,7 @@
   "leer_tests": "Keine Tests in den nächsten Wochen.",
   "leer_uebersicht": "Nichts Besonderes – keine Änderungen, Tests oder offenen Hausübungen.",
   "mac_autostart_verschieben": {"mac": "Bitte StundenplanWidget zuerst in den Ordner „Programme“ ziehen und von dort öffnen."},
-  "mac_demo_kein_schluesselbund": {"mac": "Im Demo-Betrieb gibt es keinen Schlüsselbund."},
+  "mac_demo_kein_schluesselbund": {"iphone+mac": "Im Demo-Betrieb gibt es keinen Schlüsselbund."},
   "mac_demo_nicht_moeglich": {"mac": "Im Demo-Betrieb nicht möglich."},
   "meldung_alle_widgets_entfernt": {"windows": "Alle Widgets entfernt."},
   "menue_alles_auswaehlen": {"mac": "Alles auswählen"},
@@ -610,7 +676,7 @@
   "rpc_8520": "Nicht angemeldet (Sitzung abgelaufen).",
   "sammel_stundenplan_titel": "Stundenplan – {titel} ({datum})",
   "schluessel_eintrag_name": {"linux": "Stundenplan-Widget ({benutzer})", "mac": "StundenplanWidget (WebUntis)"},
-  "schluessel_fehlgeschlagen_kurz": {"linux+mac": "Schlüsselbund: {vorgang} fehlgeschlagen", "android": "Android-Keystore: {vorgang} fehlgeschlagen"},
+  "schluessel_fehlgeschlagen_kurz": {"linux+iphone+mac": "Schlüsselbund: {vorgang} fehlgeschlagen", "android": "Android-Keystore: {vorgang} fehlgeschlagen"},
   "schluessel_fehlgeschlagen_voll": {"linux": "Schlüsselbund: {vorgang} fehlgeschlagen – läuft GNOME-Schlüsselbund, KWallet oder KeePassXC, und ist er entsperrt?", "android": "Der Android-Keystore hat das Passwort nicht angenommen – nichts gespeichert. Gerät neu starten und den Zugang noch einmal speichern."},
   "schluessel_fehlgeschlagen_voll_detail": {"linux": "Schlüsselbund: {vorgang} fehlgeschlagen ({detail}) – läuft GNOME-Schlüsselbund, KWallet oder KeePassXC, und ist er entsperrt?"},
   "schluessel_hilfe_abgelehnt": {"mac": "Zugriff abgelehnt. „Jetzt aktualisieren“ wählen und „Immer erlauben“."},
@@ -621,9 +687,10 @@
   "schluessel_nicht_erreichbar": {"linux": "Schlüsselbund nicht erreichbar: {fehler}"},
   "schluessel_nicht_erreichbar_kurz": {"linux": "Schlüsselbund nicht erreichbar ({typ})"},
   "schluessel_nicht_verfuegbar": {"mac": "Schlüsselbund nicht verfügbar – {hilfe} ({fehler})"},
-  "schluessel_vorgang_lesen": {"linux+android+mac": "Lesen"},
+  "schluessel_vorgang_lesen": {"linux+android+iphone+mac": "Lesen"},
+  "schluessel_vorgang_speichern": {"android+iphone+mac": "Speichern"},
   "schluessel_vorgang_loeschen": {"linux": "Löschen"},
-  "schluessel_vorgang_zugriff": {"linux+mac": "Zugriff"},
+  "schluessel_vorgang_zugriff": {"linux+iphone+mac": "Zugriff"},
   "schluessel_werkzeug_fehlt": {"linux": "secret-tool fehlt – installieren: {befehl}"},
   "schluessel_werkzeug_fehlt_kurz": {"linux": "Schlüsselbund-Werkzeug fehlt"},
   "schule_keine_gefunden": "Keine Schule gefunden – anders schreiben oder den Ort versuchen.",

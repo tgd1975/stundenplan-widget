@@ -56,15 +56,5 @@ gemeinsam/
 
 ## fiktiv.json
 
-Nur erfundene Namen, Klassen, Fächer, Server (`*.example`) und Geburtstage (SI-7). `tools/mock_untis.py` liest die
-Datei. Kotlin, Swift und C# lesen drei Werte noch mit einem regulären Ausdruck aus dem Quelltext des Mocks; dafür
-schreibt `tools/gemeinsam.py` den Block zwischen den Marken „von tools/gemeinsam.py erzeugt“ in `mock_untis.py`
-(Übergang). Sobald diese Plattformen `fiktiv.json` selbst lesen, fällt der Block weg.
-
-## Übergang: Kopien aus android/
-
-`faelle/diagnose.json` und `faelle/webuntis/` liegen noch ein zweites Mal unter
-`android/app/src/test/resources/`, weil Android, die Kern-Tests von iPhone und Mac und Windows sie dort lesen.
-`tools/gemeinsam.py` hält die Kopien gleich (und meldet es, wenn nicht). Der Eintrag `UEBERGANG` im Skript und die
-alten Dateien fallen weg, sobald die Plattformen auf `gemeinsam/faelle/` umgestellt sind; die Erzeugung von
-`diagnose.json` zieht dann in den Erzeuger.
+Nur erfundene Namen, Klassen, Fächer, Server (`*.example`) und Geburtstage (SI-7). `tools/mock_untis.py` und die Tests aller
+Plattformen lesen die Datei.

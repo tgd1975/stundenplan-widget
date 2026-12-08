@@ -7,8 +7,8 @@ ohne Zusatzbibliotheken). Regeln und Datenquellen wie auf den anderen Plattforme
 
 | Ordner | Inhalt |
 |---|---|
-| `Core/` | Datenkern als Swift-Paket (Port von `android/…/core`): `Untis.swift` (Abruf), `Parse.swift`, `Rules.swift`, `Feste.swift`, `Present.swift` (Widget-Inhalte), `JSON.swift`, `Day.swift`, `Diagnose.swift` (Mitschnitt und Anonymisierung der Serverantworten), `AppInfo.swift` (Texte und Links der Info, auch die vorausgefüllte Vorlage „Auf meinem Gerät geprüft“; Apple-Grenzen: als Gerät steht die Modellkennung wie „iPhone15,2“ oder „Mac14,2“, weil es den Verkaufsnamen nicht öffentlich gibt, und die Version ohne `-beta.N`, weil `CFBundleShortVersionString` nur Zahlen kennt). Tests in `Core/Tests` (gleiche Fixtures wie Android, Mock-Server) |
-| `Shared/` | App und Widgets gemeinsam: `Store.swift` (Einstellungen, Zwischenspeicher, Schlüsselbund, Sperre), `Refresher.swift` (Abruf), `Intents.swift` (Kindwahl, Darstellung und Bereiche des Sammelwidgets, ◀ ▶, Reiter, ⟳), `WidgetViews.swift` (Darstellung), `Demo.swift` (Beispieldaten) |
+| `Core/` | Datenkern als Swift-Paket (Port der Referenz `linux/untis.py`, siehe [DESIGN](../docs/DESIGN.md)), auch der Kern des Macs (`mac/Sources/StundenplanMac/Core` verweist auf ihn): `Untis.swift` (Abruf), `Parse.swift`, `Rules.swift`, `Feste.swift`, `Present.swift` (Widget-Inhalte), `JSON.swift`, `Day.swift`, `Diagnose.swift` (Mitschnitt und Anonymisierung der Serverantworten), `Account.swift`, `Settings.swift`, `ConfigStore.swift` (Zugänge, Einstellungen, Speicher und Zwischenspeicher je Zugang), `Secrets.swift` (Schlüsselbund hinter `canImport(Security)`, sonst nur ein Speicher für Tests), `Sessions.swift` (Sperre und Laufzustand), `Refresher.swift` (Abruf mit Wiederholungsregeln), `AccountForm.swift` (Zugangsformular: prüfen, testen, speichern), `Demo.swift` (Beispieldaten), `Tokens.swift`, `TokenColors.swift` (Farben und Maße aus `docs/gestaltung/tokens.json`), `Texte.swift` (erzeugt aus `gemeinsam/texte.json`, nicht von Hand ändern), `AppInfo.swift` (Texte und Links der Info, auch die vorausgefüllte Vorlage „Auf meinem Gerät geprüft“; Apple-Grenzen: als Gerät steht die Modellkennung wie „iPhone15,2“ oder „Mac14,2“, weil es den Verkaufsnamen nicht öffentlich gibt, und die Version ohne `-beta.N`, weil `CFBundleShortVersionString` nur Zahlen kennt). Tests in `Core/Tests` (gemeinsame Fälle aus `gemeinsam/faelle/`, Mock-Server) |
+| `Shared/` | App und Widgets gemeinsam, nur WidgetKit und UIKit: `Phone.swift` (App Group, Schlüsselbund mit Zugriffsgruppe, Dateisperre; hängt Speicher und Abruf aus dem Kern zusammen und lädt danach die Timelines), `Intents.swift` (Kindwahl, Darstellung und Bereiche des Sammelwidgets, ◀ ▶, Reiter, ⟳; die Titel stehen dort als Zeichenketten, weil App Intents sie zur Übersetzungszeit lesen), `WidgetViews.swift` (Darstellung) |
 | `App/` | Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder, Anzeige, Design, Vorschau, Info mit Fehlerbehandlung (Diagnose über den Teilen-Dialog); `Brand.swift`: Farben der Einstellungen (Schalter `tinte`, Akzent `accent`, Fehler `cancel`) |
 | `Widgets/` | Widget-Erweiterung: acht Widgets, Timeline mit Einträgen zu jedem Stundenwechsel |
 | `project.yml` | Xcode-Projekt für XcodeGen |
@@ -19,8 +19,13 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
 
 - **Gemeinsame Daten:** App Group `group.de.stundenplanwidget.app` (Einstellungen, `state-<id>.json`
   je Zugang, Widget-Zustand). AltStore benennt die Gruppe beim Signieren um und trägt sie in
-  `ALTAppGroups` ein – `Store.group` liest das. Fehlt die Gruppe, arbeitet die App allein und
+  `ALTAppGroups` ein – `Phone.group` liest das. Fehlt die Gruppe, arbeitet die App allein und
   meldet „Datenaustausch mit Widgets: nicht verfügbar“.
+- **Speicherordner (SI-6):** Der Ordner ist die Wurzel der App Group und gehört dem System (dort liegt auch `Library/`);
+  die App ändert weder seine Rechte noch die von Unterordnern oder fremden Dateien, nur ihre eigenen Dateien
+  (`config.json`, `state-<id>.json`, `widgets.json`, `runtime.json`, `refresh.lock`, `error.log`) bekommen `0600` und den
+  Dateischutz „bis zum ersten Entsperren“. Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner: die App
+  speichert nichts und meldet es (`Phone.store.isAvailable`, Text `einst_speicher_nicht_verfuegbar`).
 - **Passwörter** im Schlüsselbund (Zugriffsgruppe = App Group, `AfterFirstUnlockThisDeviceOnly`),
   damit die Widgets auch bei gesperrtem Gerät laden können.
 - **Abruf:** Die Timeline jedes Widgets lädt fällige Zugänge selbst (iOS bestimmt, wie oft
@@ -35,7 +40,7 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); die Rohantwort verlässt die Sitzung nie.
   Die Datei `stundenplan-diagnose.json` liegt nur kurz im temporären Ordner der App und wird über den
   Teilen-Dialog weitergegeben. Der Abruf läuft unter derselben Sperre wie die Widgets.
-  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `android/app/src/test/resources/diagnose/anonymisieren.json`.
+  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `gemeinsam/faelle/diagnose.json`.
 - **Einstellungen sichern:** `config.json` wird atomar geschrieben, ein Schreibfehler wird gemeldet. Eine
   beschädigte Datei wird nie überschrieben, sondern als `config.unlesbar.json` zur Seite gelegt (die App sagt es,
   bis wieder ein Zugang da ist); eine, die sich gerade nicht lesen lässt (Dateischutz vor dem ersten Entsperren),

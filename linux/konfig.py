@@ -254,9 +254,7 @@ def secure_existing():
 
 
 UNLESBAR_BEISEITE = texte.EINST_UNLESBAR_BEISEITE
-# Wortlaut wie iPhone und Mac; das Tag „linux“ trägt der Apple-Pull-Request in gemeinsam/texte.json nach
-UNLESBAR_JETZT = ("Die Einstellungen lassen sich gerade nicht lesen (zum Beispiel vor dem ersten Entsperren des Geräts). "
-                  "Es wurde nichts gespeichert.")   # TEXT-NACHTRAG: einst_unlesbar_jetzt (auch linux)
+UNLESBAR_JETZT = texte.EINST_UNLESBAR_JETZT
 
 
 def aside_file(datei: Path) -> Optional[Path]:

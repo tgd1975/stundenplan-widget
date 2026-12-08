@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-71
+Nächste Kennung: TD-78
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -46,9 +46,6 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 - [ ] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
   mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
   *(Gestaltung)*
-- [ ] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
-  Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
-  beides ([Konzept](konzepte/erledigt/mac.md)). *(Gestaltung)*
 - [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs` und `Feste.cs`; `app.ico` und Ersatzsymbol in
   `App.cs`. (Der Fehlertext in `SettingsForm.cs` ist mit TD-53 in `cancel`.) *(Gestaltung)*
 - [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
@@ -69,29 +66,41 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
   Erzeugen in `releases.md` – bis dahin fragt der Schlüsselbund nach jedem Update. Fertig, wenn ein
   Update auf dem echten Mac ohne Abfrage läuft. *(Konzepte ordnen)*
 
-## Review und Refactoring (konzepte/offen/review.md)
+## Review und Refactoring (konzepte/erledigt/review.md)
 
-Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/offen/review.md#schritte)).
+Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/erledigt/review.md#schritte)).
 
 - [ ] TD-70 - **RF-4 Rest (RFB-50):** APK einmal bauen und von den drei Emulator-Jobs teilen – nur mit CI-Läufen prüfbar, bewusst aus #115 gelassen. *(Refactoring)*
-- [ ] TD-63 - **RF-5 (Gemeinsame Testfälle):** Ordner `gemeinsam/faelle/` ohne `texte.json`; RFB-41, RFB-44, Rest aus RFB-45. Nach RF-2. Gerüst mit #115 (G1: `gemeinsam/`, `tools/gemeinsam.py`, Linux-Leser); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)*
-- [ ] TD-64 - **RF-6 (Texte und Abweichungen):** `texte.json` mit `tools/gemeinsam.py`, alle sichtbaren Texte aus der erzeugten Datei; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3; TD-20 und TD-21 um RFB-32 ergänzt; danach Linux lokal neu installieren. Nach RF-5. Gerüst mit #115 (G2: `texte.json`, Erzeuger, Doku); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)*
-- [ ] TD-65 - **RF-7 (Linux entflechten):** `stundenplan.py` nur noch Befehle und Dialog; RFB-19 bis RFB-21, RFB-34, RFB-37, RFB-42, RFB-49; danach Linux lokal neu installieren. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit L6 (Linux-Texte und Leser) in einem Pull Request. *(Refactoring)*
-- [ ] TD-66 - **RF-8 (Android entflechten):** Modul `:core`, RFB-22, RFB-23, RFB-37, RFB-38, RFB-40, RFB-42, RFB-46, RFB-49. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit A5 und A6 (Leser, Texte) in einem Pull Request. *(Refactoring)*
-- [ ] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit W5 und W6 (Leser, Texte) in einem Pull Request. *(Refactoring)*
-- [ ] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. Im Nachtrag (review-plan.md) zusammen mit S5, S6 und TD-20 in einem Pull Request; löscht die alten Kopien unter `android/app/src/test/resources/`; vorher einmal `workflow_dispatch` auf dem Branch. *(Refactoring)*
+- [ ] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** das Attribut `account` (Benutzer@Schule@Server) steht bei `secret-tool` noch in der Befehlszeile – neuer Schlüssel mit Migration, eigener Schritt (Befund der Sicherheitsprüfung zu #115). *(Refactoring)*
+- [ ] TD-72 - **Windows-Bilder:** Text im hellen Design zu fett und dunkel (vergangene Stunde fast `ink` statt `faded`), Pill-Text im dunklen Design verschmiert – ClearType von `TextRenderer` auf einer Bitmap. Mit einem Bildschirmfoto vom echten PC vergleichen; wenn nur die CI-Bilder betroffen sind, dort auf `Graphics.DrawString` mit `AntiAliasGridFit` umstellen. *(Refactoring, #124)*
+- [ ] TD-73 - **Android: Hinweis „höchstens eines“ bei den Festen:** `einst_fest_hinweis` gilt in `texte.json` nur für Linux; Android hat dafür eine Radio-Auswahl. Tag `android` ergänzen und den Hinweis im Layout zeigen, wenn er dort gewollt ist. *(Refactoring, #124)*
+- [ ] TD-74 - **Website-Bilder mit dem Entfall im neuen Aussehen:** `android-stundenplan-standard`, das Sammelwidget und die übrigen Bilder zeigen den Entfall noch im alten Aussehen (Rest `faded`, Fach rot); aus den CI-Bildern neu aufnehmen, zusammen mit TD-22. *(Refactoring, #124)*
+- [ ] TD-75 - **`docs/gestaltung/muster.png` nach RFE-3 neu:** In der Zeile Entfall stehen Nummer, Uhrzeit, Lehrkraft und Raum in `faded`, das Fach durchgestrichen in `cancel`. Das Bild ist von Hand gestaltet und wird von keinem Werkzeug erzeugt; entscheiden, ob es aus den CI-Bildern oder aus einer Quelle (HTML mit `tokens.json`) neu entsteht. *(Refactoring, #124)*
+- [ ] TD-76 - **Prüfung der Texte um Verkettungen erweitern:** `tools/gemeinsam_texte.py --pruefen` findet nur wörtlich kopierte Texte; ein Satz, den der Code aus Teilen zusammensetzt (`"⚠ " + …`, Interpolation mit dem Wortlaut aus `texte.json`), bleibt unbemerkt, auch wenn es dafür schon eine Funktion in `Texte.*` gibt. Die Prüfung auf solche Zusammensetzungen erweitern (Kotlin, Swift, C#, Python). *(Plattform-Abgleich zu #124)*
+- [ ] TD-77 - **Titel der Abschnitte im Sammelwidget einheitlich:** Android und Apple zeigen die Abschnittsüberschrift mit 13 fett in `accent`, die Gestaltung (`docs/gestaltung/README.md`, Zeile „Abschnittsüberschrift“, `klein` 12) und Windows 12. Einheitlich nach Linux festlegen und auf Android, iPhone und Mac nachziehen. *(Plattform-Abgleich zu #124)*
 
 ## Nachziehen
 
-- [ ] TD-54 - **Gesperrter oder fehlerhafter Bereich im Sammelwidget (Liste) angleichen:** die
-  Plattformen zeigen ihn verschieden – Android, iPhone und Mac ersetzen den Hinweis durch eine rote
-  Zeile „⚠ …“, Windows zeigt den Hinweis und darunter die Fehlerzeile, Linux zeigt den Hinweis und
-  sammelt die Fehler am Widget-Ende. Das war schon vor der Liste so und ist nicht Teil davon. Zuerst
-  festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
-  angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
+- [ ] TD-54 - **Gesperrter oder fehlerhafter Bereich angleichen (alle Bereiche, nicht nur das Sammelwidget):**
+  die Plattformen zeigen ihn verschieden – Android, iPhone und Mac ersetzen den Leertext durch die rote
+  Fehlerzeile „⚠ …“, Windows zeigt den Hinweis und darunter die Fehlerzeile, Linux zeigt Leertext und
+  Fehlerzeile (und sammelt in der Liste die Fehler am Widget-Ende). Das war schon vor der Liste so und gilt für
+  jedes Widget mit einem Fehler. Dazu der Fuß mit den Zugangsfehlern je Zugang: Windows zeigt nur die des
+  gewählten Kindes – mitentscheiden. Zuerst festlegen, welche
+  Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen angleichen. Ein gesperrter
+  Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
 
 ## Erledigt
 
+- [x] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. Im Nachtrag (review-plan.md) zusammen mit S5, S6 und TD-20 in einem Pull Request; löscht die alten Kopien unter `android/app/src/test/resources/`; vorher einmal `workflow_dispatch` auf dem Branch. *(Refactoring)* Mit #124 (Apple). [2026-12-08]
+- [x] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit W5 und W6 (Leser, Texte) in einem Pull Request. *(Refactoring)* Mit #123 (Windows); RFB-24 bleibt bei TD-49. [2026-12-08]
+- [x] TD-66 - **RF-8 (Android entflechten):** Modul `:core`, RFB-22, RFB-23, RFB-37, RFB-38, RFB-40, RFB-42, RFB-46, RFB-49. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit A5 und A6 (Leser, Texte) in einem Pull Request. *(Refactoring)* Mit #121 (Android). [2026-12-08]
+- [x] TD-65 - **RF-7 (Linux entflechten):** `stundenplan.py` nur noch Befehle und Dialog; RFB-19 bis RFB-21, RFB-34, RFB-37, RFB-42, RFB-49; danach Linux lokal neu installieren. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit L6 (Linux-Texte und Leser) in einem Pull Request. *(Refactoring)* Mit #122 (Linux). [2026-12-08]
+- [x] TD-64 - **RF-6 (Texte und Abweichungen):** `texte.json` mit `tools/gemeinsam.py`, alle sichtbaren Texte aus der erzeugten Datei; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3; TD-20 und TD-21 um RFB-32 ergänzt; danach Linux lokal neu installieren. Nach RF-5. Gerüst mit #115 (G2: `texte.json`, Erzeuger, Doku); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)* Mit #115 (Gerüst) und #121, #122, #123, #124 (alle sichtbaren Texte). [2026-12-08]
+- [x] TD-63 - **RF-5 (Gemeinsame Testfälle):** Ordner `gemeinsam/faelle/` ohne `texte.json`; RFB-41, RFB-44, Rest aus RFB-45. Nach RF-2. Gerüst mit #115 (G1: `gemeinsam/`, `tools/gemeinsam.py`, Linux-Leser); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)* Mit #115 (Gerüst) und #121, #122, #123, #124 (Leser). [2026-12-08]
+- [x] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
+  Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
+  beides ([Konzept](konzepte/erledigt/mac.md)). *(Gestaltung)* Mit #124 (refactor/apple-schicht; iPhone und Mac aus `tokens.json`, App-Symbol aus `app-symbol.svg`). [2026-12-08]
 - [x] TD-62 - **RF-4 (CI härten):** RFB-17, RFB-18, RFB-50 bis RFB-52, Doku aus RFB-53; Signaturschlüssel nur im Release, Aktionen gepinnt, Dependabot, Lint zählt, Zeitgrenzen. *(Refactoring)* Mit #115 (Sammel-Pull-Request, ci/rf4-ci-haerten). Rest RFB-50 → TD-70; Windows-Entwicklungsstand behält die Nummer aus dem Quelltext (0.0.0.N erschiene als Vorab-Version). [2026-12-08]
 - [x] TD-61 - **RF-3 (Sitzung, Speichern, Sicherheit):** RFB-7 bis RFB-16; `sicherheit.md` „Stand“, `crash.txt` in der Datenschutz-Seite. *(Refactoring)* Mit #115 (Sammel-Pull-Request, fix/rf3-sitzung-speichern). [2026-12-08]
 - [x] TD-60 - **RF-2 (Abruf robust):** RFB-1 bis RFB-6, RFB-31, Mock-Fälle aus RFB-45, RFE-1; Sollverhalten auf allen Plattformen mit Tests gegen den Mock. *(Refactoring)* Mit #115 (Sammel-Pull-Request, fix/rf2-abruf-robust). [2026-12-08]

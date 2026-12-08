@@ -9,18 +9,24 @@ import Foundation
  *   Mondsichtung ab und kann um 1–2 Tage abweichen → einstellbare Verschiebung (islamicOffset).
  */
 
-/** Farben eines Designs als "RRGGBB". Textfarben bleiben die des Grunddesigns (Lesbarkeit). */
+/**
+ * Farben eines Designs als "RRGGBB". Textfarben bleiben die des Grunddesigns (Lesbarkeit). `now` (laufende Stunde)
+ * hat nur, wer sie im Entwurf eigens setzt; sonst gilt die des Grunddesigns.
+ */
 struct Palette: Equatable {
     let bg: String
     let accent: String
+    let now: String?
 
-    init(_ bg: String, _ accent: String) {
+    init(_ bg: String, _ accent: String, now: String? = nil) {
         self.bg = bg
         self.accent = accent
+        self.now = now
     }
 
     var accentRGB: UInt32 { UInt32(accent, radix: 16) ?? 0 }
     var bgRGB: UInt32 { UInt32(bg, radix: 16) ?? 0 }
+    var nowRGB: UInt32? { now.flatMap { UInt32($0, radix: 16) } }
 }
 
 struct ThemeState: Equatable {
@@ -76,8 +82,8 @@ enum Feste {
     /** Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest. */
     static let festivals = ["weihnachten", "chanukka", "ramadan"]
     static let festivalNames = [
-        "weihnachten": "Weihnachten (Advent bis 6. Jänner)", "chanukka": "Chanukka",
-        "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)",
+        "weihnachten": Texte.festWeihnachten, "chanukka": Texte.festChanukka,
+        "ramadan": Texte.festRamadan,
     ]
 
     /** Auswahl älterer Versionen (Liste, mehrere Feste) → ein Fest: das erste der Liste,
@@ -113,30 +119,33 @@ enum Feste {
 
     /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". */
     static let colorThemes: [(key: String, name: String)] = [
-        ("weltraum", "Weltraum"), ("ozean", "Ozean"), ("dschungel", "Dschungel"), ("einhorn", "Einhorn"), ("lava", "Lava"), ("goth", "Goth"),
+        ("weltraum", Texte.designWeltraum), ("ozean", Texte.designOzean), ("dschungel", Texte.designDschungel), ("einhorn", Texte.designEinhorn), ("lava", Texte.designLava), ("goth", Texte.designGoth),
     ]
     static let seasons = ["winter", "fruehling", "sommer", "herbst"]
     static var designs: [String] { ["standard", "saisonal"] + colorThemes.map { $0.key } }
 
-    /** Farben je Design: (dunkel, hell). */
+    /**
+     * Farben je Design: (dunkel, hell) – Hintergrund, Akzent und, wo es eine eigene gibt, die laufende Stunde (`now`).
+     * Quelle: `seasonal.palettes` und `templates.palettes` in docs/gestaltung/tokens.json (ein Test vergleicht).
+     */
     static let palettes: [String: (dark: Palette, light: Palette)] = [
-        "standard": (Palette("20242E", "5CA0FF"), Palette("FCFCFE", "1A73E8")),
-        "winter": (Palette("122637", "DDF4FF"), Palette("E8F6FF", "0B628C")),
-        "fruehling": (Palette("132818", "8BE8A2"), Palette("EDFAEF", "14743F")),
-        "sommer": (Palette("2A2406", "FFDA45"), Palette("FFF8D6", "875800")),
-        "herbst": (Palette("2C1D0A", "F5A443"), Palette("FDF3E3", "96480A")),
+        "standard": (Palette("151931", "8EA0FF"), Palette("FBFAF6", "2B45D4")),
+        "winter": (Palette("122637", "DDF4FF", now: "283D4D"), Palette("E8F6FF", "0B628C", now: "D2E7F4")),
+        "fruehling": (Palette("132818", "8BE8A2", now: "203D27"), Palette("EDFAEF", "14743F", now: "D7EDDD")),
+        "sommer": (Palette("2A2406", "FFDA45", now: "41380D"), Palette("FFF8D6", "875800", now: "F3E8C1")),
+        "herbst": (Palette("2C1D0A", "F5A443", now: "422C10"), Palette("FDF3E3", "96480A", now: "F3E2CD")),
         "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
         "chanukka": (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
         "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "866A1E")),
         "zuckerfest": (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
         "geburtstag": (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
         "neujahr": (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
-        "weltraum": (Palette("181140", "FFD45C"), Palette("F5F2FF", "5B2FC0")),
-        "ozean": (Palette("0A2231", "4FD8E8"), Palette("ECFAFC", "006C7A")),
-        "dschungel": (Palette("13230F", "A6E35A"), Palette("F2F9E9", "3D6B12")),
-        "einhorn": (Palette("2A1433", "FF8EE0"), Palette("FFF1FA", "A8158A")),
-        "lava": (Palette("29130F", "FF8A4C"), Palette("FFF3EC", "B23A00")),
-        "goth": (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
+        "weltraum": (Palette("181140", "FFD45C", now: "362A44"), Palette("F5F2FF", "5B2FC0", now: "E6DEF9")),
+        "ozean": (Palette("0A2231", "4FD8E8", now: "133A49"), Palette("ECFAFC", "006C7A", now: "D4ECEF")),
+        "dschungel": (Palette("13230F", "A6E35A", now: "263C19"), Palette("F2F9E9", "3D6B12", now: "E0EBD4")),
+        "einhorn": (Palette("2A1433", "FF8EE0", now: "462449"), Palette("FFF1FA", "A8158A", now: "F6DBEF")),
+        "lava": (Palette("29130F", "FF8A4C", now: "452217"), Palette("FFF3EC", "B23A00", now: "F7E1D4")),
+        "goth": (Palette("000000", "C9CED9", now: "1C1D1F"), Palette("000000", "C9CED9", now: "1C1D1F")),
     ]
 
     /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Jänner 1). */

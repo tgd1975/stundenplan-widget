@@ -26,14 +26,14 @@ class TabelleTest(unittest.TestCase):
     def test_linux(self):
         self.pruefen({"linux/untis.py": ["linux"], "linux/test_stundenplan.py": ["linux"],
                       "linux/README.md": ["linux"]})
-        # die Tests lesen die Testdaten von Android und die Farben der Gestaltung
-        self.pruefen({"android/app/src/test/resources/regeln.json": ["linux", "windows", "android", "ios", "mac", "swift"],
+        # die Tests lesen die gemeinsamen Testfälle und die Farben der Gestaltung
+        self.pruefen({"gemeinsam/faelle/regeln.json": ["linux", "windows", "android", "ios", "mac", "swift"],
                       "docs/gestaltung/tokens.json": ["linux", "windows", "android", "ios", "mac", "swift", "docs"]})
 
     def test_windows(self):
         self.pruefen({"windows/src/App.cs": ["windows"], "windows/tests/Test.cs": ["windows"]})
-        # die Tests lesen die Testfälle der Diagnose von Android
-        self.pruefen({"android/app/src/test/resources/diagnose/anonymisieren.json":
+        # die Tests lesen die Testfälle der Diagnose
+        self.pruefen({"gemeinsam/faelle/diagnose.json":
                       ["linux", "windows", "android", "ios", "mac", "swift"]})
         # und die Farben der Gestaltung und VORAB
         self.pruefen({"docs/gestaltung/tokens.json": ["linux", "windows", "android", "ios", "mac", "swift", "docs"],
@@ -49,7 +49,7 @@ class TabelleTest(unittest.TestCase):
         self.pruefen({"ios/App/App.swift": ["ios"], "ios/Shared/Store.swift": ["ios"],
                       "ios/Core/Tests/StundenplanCoreTests/RulesTests.swift": ["ios", "mac", "swift"],
                       "ios/Core/Sources/StundenplanCore/Untis.swift": ["ios", "mac", "swift"],
-                      "android/app/src/test/resources/regeln.json": ["linux", "windows", "android", "ios", "mac", "swift"]})
+                      "gemeinsam/faelle/regeln.json": ["linux", "windows", "android", "ios", "mac", "swift"]})
 
     def test_mac(self):
         self.pruefen({"mac/Package.swift": ["mac", "swift"], "mac/Tests/StundenplanMacTests/StoreTests.swift": ["mac", "swift"],
@@ -87,7 +87,7 @@ class TabelleTest(unittest.TestCase):
         self.pruefen({"tools/gemeinsam.py": ["linux"]})
 
     def test_gemeinsame_dateien(self):
-        self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac", "swift"],
+        self.pruefen({"assets/decor/winter.png": ["linux", "windows", "android", "ios", "mac", "swift"],
                       "tools/mock_untis.py": ["linux", "windows", "android", "ios", "mac", "swift"]})
 
     def test_versionsrechnung_betrifft_die_website(self):

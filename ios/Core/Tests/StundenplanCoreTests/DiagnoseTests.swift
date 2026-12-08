@@ -6,20 +6,17 @@ import FoundationNetworking
 
 /**
  * Diagnose (SI-7): dieselben Regeln wie `anonymize` und `cmd_diagnose` in linux/. Die gemeinsamen Testfälle und
- * die festen Fehlertexte stehen in android/app/src/test/resources/diagnose/anonymisieren.json und werden hier
+ * die festen Fehlertexte stehen in gemeinsam/faelle/diagnose.json und werden hier
  * gelesen, nicht abgeschrieben. Der Teil gegen tools/mock_untis.py läuft nur mit
  * STUNDENPLAN_MOCK=http://127.0.0.1:<Port>.
  */
 final class DiagnoseTests: XCTestCase {
     // ------------------------------------------------------------------ gemeinsame Datei
 
-    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+    static let root = Gemeinsam.root
 
     private func shared() throws -> DiagNode {
-        let file = Self.root.appendingPathComponent("android/app/src/test/resources/diagnose/anonymisieren.json")
-        let text = try XCTUnwrap(try? String(contentsOf: file, encoding: .utf8), "nicht gefunden: \(file.path)")
-        return try XCTUnwrap(DiagNode.parse(text), "kein JSON: \(file.path)")
+        try XCTUnwrap(DiagNode.parse(Gemeinsam.text("faelle/diagnose.json")), "gemeinsam/faelle/diagnose.json: kein JSON")
     }
 
     private func strings(_ n: DiagNode?) -> [String: String] {
@@ -139,16 +136,9 @@ final class DiagnoseTests: XCTestCase {
         XCTAssertEqual(Set(mine.keys).subtracting(seen), [], "Fehlertexte, die die Datei nicht kennt")
     }
 
-    /** Eine Konstante aus tools/mock_untis.py (Testwerte stammen nur von dort). */
-    private func mockConstant(_ name: String) throws -> String {
-        let source = try XCTUnwrap(try? String(contentsOf: Self.root.appendingPathComponent("tools/mock_untis.py"), encoding: .utf8))
-        let line = try XCTUnwrap(source.split(separator: "\n").first { $0.hasPrefix(name + " ") }.map(String.init), "\(name) fehlt im Mock")
-        return try XCTUnwrap(line.split(separator: "\"").dropFirst().first.map(String.init))
-    }
-
     /** Nichts vom Zugang oder vom Server im Text: weder Servername noch Klasse noch Servermeldung. */
     func testErrorsCarryNoValuesFromTheAccountOrTheServer() throws {
-        let unknownClass = try mockConstant("KLASSE_UNBEKANNT")
+        let unknownClass = MockDaten.klasseUnbekannt
         let e1 = Untis.classNotFound(unknownClass)
         XCTAssertFalse(e1.report.contains(unknownClass))
         XCTAssertTrue(e1.message.contains(unknownClass), "im Widget bleibt die Meldung mit Klasse")
@@ -209,16 +199,10 @@ final class DiagnoseTests: XCTestCase {
 
     // ------------------------------------------------------------------ weitere Regeln
 
-    /** Geburtstage und Kennungen aus tools/mock_untis.py kommen nicht in den Bericht (H2, H4). */
+    /** Geburtstage und Kennungen aus gemeinsam/fiktiv.json kommen nicht in den Bericht (H2, H4). */
     func testBirthdaysAndIdsOfTheMockDoNotSurvive() throws {
-        let file = Self.root.appendingPathComponent("tools/mock_untis.py")
-        let source = try XCTUnwrap(try? String(contentsOf: file, encoding: .utf8))
-        let rx = try NSRegularExpression(pattern: #"([0-9]+): "([0-9]{4}-[0-9]{2}-[0-9]{2})""#)
-        let line = try XCTUnwrap(source.split(separator: "\n").first { $0.hasPrefix("GEBURTSTAGE") }.map(String.init))
-        let found = rx.matches(in: line, range: NSRange(line.startIndex..., in: line)).map { m -> (String, String) in
-            (String(line[Range(m.range(at: 1), in: line)!]), String(line[Range(m.range(at: 2), in: line)!]))
-        }
-        XCTAssertEqual(found.count, 3, "Geburtstage im Mock")
+        let found = MockDaten.geburtstage
+        XCTAssertEqual(found.count, 3, "Geburtstage in gemeinsam/fiktiv.json")
         for (id, date) in found {
             let input = try XCTUnwrap(DiagNode.parse(#"{"birthDate":"\#(date)","children":[{"birthday":"\#(date)","studentId":\#(id),"klasseId":71}]}"#))
             let out = Diagnose.pretty(Diagnose.anonymize(input), 0)
@@ -413,12 +397,10 @@ final class DiagnoseTests: XCTestCase {
         XCTAssertFalse(report.contains("falsches-passwort-xyz"))
     }
 
-    /** Eine Klasse, die es nicht gibt (KLASSE_UNBEKANNT im Mock): der Bericht nennt sie nicht. */
+    /** Eine Klasse, die es nicht gibt (klasse_unbekannt in gemeinsam/fiktiv.json): der Bericht nennt sie nicht. */
     func testUnknownClassIsReportedWithoutItsName() throws {
         try mockSetUp()
-        let source = try XCTUnwrap(try? String(contentsOf: Self.root.appendingPathComponent("tools/mock_untis.py"), encoding: .utf8))
-        let line = try XCTUnwrap(source.split(separator: "\n").first { $0.hasPrefix("KLASSE_UNBEKANNT") }.map(String.init))
-        let name = try XCTUnwrap(line.split(separator: "\"").dropFirst().first.map(String.init))
+        let name = MockDaten.klasseUnbekannt
         let s = try Session(mock, school)
         try s.login("max", "geheim")
         defer { s.logout() }

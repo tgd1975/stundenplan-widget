@@ -19,9 +19,6 @@ Was erzeugt wird (WURZEL = Ordner des Repos), je Eintrag eine Funktion in ERZEUG
   gemeinsam/faelle/regeln.json     Regeln der Referenz mit festem „jetzt“
   gemeinsam/faelle/auslesen.json   Parser, Rohantworten von WebUntis → Modell
   gemeinsam/faelle/feste.json      Kalender und aktives Design je Tag 2023–2035
-  gemeinsam/faelle/diagnose.json   Übergang: Kopie aus android/ (siehe UEBERGANG)
-  gemeinsam/faelle/webuntis/*.json Übergang: Kopie aus android/ (Rohantworten, Eingabe der Fälle)
-  tools/mock_untis.py              nur der Block zwischen den Marken „von tools/gemeinsam.py erzeugt“
   linux/texte.py, Texte.kt, texte.xml, Texte.swift, Texte.cs
                                    die Texte aus gemeinsam/texte.json (tools/gemeinsam_texte.py) – nur die Dateien,
                                    die es schon gibt; eine Umstellung legt ihre Datei an
@@ -46,17 +43,6 @@ import gemeinsam_texte  # noqa: E402  (die Texte aus gemeinsam/texte.json, RF-6)
 
 GEMEINSAM = WURZEL / "gemeinsam"
 FAELLE = GEMEINSAM / "faelle"
-MOCK = WURZEL / "tools" / "mock_untis.py"
-
-# Übergang (RF-5): diese Dateien liegen noch in android/ und werden dort von Android, den Kern-Tests von iPhone
-# und Mac und von Windows gelesen. Hier stehen sie als Kopie, bis die Leser umgestellt sind (A5, S5, W5, L6);
-# danach fällt der Eintrag weg und die Datei in gemeinsam/ ist die einzige. Gesucht wird nur, solange der Ort besteht.
-ANDROID_TESTDATEN = WURZEL / "android" / "app" / "src" / "test" / "resources"
-UEBERGANG = {
-    "gemeinsam/faelle/diagnose.json": ANDROID_TESTDATEN / "diagnose" / "anonymisieren.json",
-    "gemeinsam/faelle/webuntis/timetable.json": ANDROID_TESTDATEN / "timetable.json",
-    "gemeinsam/faelle/webuntis/timegrid.json": ANDROID_TESTDATEN / "timegrid.json",
-}
 
 
 # =========================================================================== Schreibweise
@@ -555,42 +541,6 @@ def feste_tage() -> dict:
     return doc
 
 
-# =========================================================================== Mock: fiktive Werte
-MARKE_ANFANG = "# --- von tools/gemeinsam.py erzeugt (Anfang) ---\n"
-MARKE_ENDE = "# --- von tools/gemeinsam.py erzeugt (Ende) ---\n"
-
-
-def fiktiv() -> dict:
-    return json.loads((GEMEINSAM / "fiktiv.json").read_text("utf-8"))
-
-
-def mock_block() -> str:
-    """Die Zeilen, die Kotlin, Swift und C# noch mit einem regulären Ausdruck aus mock_untis.py lesen."""
-    f = fiktiv()
-    geburtstage = {int(k): v["geburtstag"] for k, v in {**f["schueler"], **f["eltern"]}.items()}
-    zeilen = ["GEBURTSTAGE = {" + ", ".join(f'{k}: "{v}"' for k, v in geburtstage.items()) + "}",
-              f'GEBURTSTAG_SCHALTTAG = "{f["geburtstag_schalttag"]}"',
-              f'FIKTIVER_SERVER = "{f["server"]}"', f'FIKTIVER_SERVER_2 = "{f["server_2"]}"',
-              f'SCHULE_MIT_BINDESTRICH = "{f["schule_mit_bindestrich"]}"',
-              f'SCHULE_MIT_LEERZEICHEN = "{f["schule_mit_leerzeichen"]}"',
-              f'KLASSE_UNBEKANNT = "{f["klasse_unbekannt"]}"']
-    # Die Tests der Diagnose (SI-7) lesen Lehrer ("TE") und Fächer ("SU") und prüfen, dass jeder Name, den sie verbieten,
-    # im Mock steht (auch die Namen der Schüler)
-    zeilen.append("SU = " + json.dumps(f["faecher"], ensure_ascii=False))
-    zeilen.append("TE = " + json.dumps(f["lehrer"], ensure_ascii=False))
-    zeilen.append("FIKTIVE_SCHUELER = " + json.dumps(
-        [x for v in f["schueler"].values() for x in (v["name"], v["kuerzel"])], ensure_ascii=False))
-    return MARKE_ANFANG + "\n".join(zeilen) + "\n" + MARKE_ENDE
-
-
-def mock_quelle() -> str:
-    text = MOCK.read_text("utf-8")
-    a, b = text.find(MARKE_ANFANG), text.find(MARKE_ENDE)
-    if a < 0 or b < a:
-        sys.exit(f"{MOCK.relative_to(WURZEL)}: Marken „von tools/gemeinsam.py erzeugt“ fehlen")
-    return text[:a] + mock_block() + text[b + len(MARKE_ENDE):]
-
-
 # =========================================================================== Erzeugen und Prüfen
 def erzeuger() -> dict[Path, Callable[[], bytes]]:
     """Datei → Inhalt, den sie haben soll. Weitere Erzeuger kommen hier dazu."""
@@ -598,11 +548,7 @@ def erzeuger() -> dict[Path, Callable[[], bytes]]:
         FAELLE / "regeln.json": lambda: schreiben(regeln()).encode("utf-8"),
         FAELLE / "auslesen.json": lambda: schreiben(auslesen()).encode("utf-8"),
         FAELLE / "feste.json": lambda: schreiben(feste_tage()).encode("utf-8"),
-        MOCK: lambda: mock_quelle().encode("utf-8"),
     }
-    for ziel, quelle in UEBERGANG.items():
-        if quelle.exists():
-            soll[WURZEL / ziel] = quelle.read_bytes
     # Texte: die erzeugten Dateien der Plattformen, die schon eine haben (eine Umstellung legt ihre Datei selbst an,
     # `python3 tools/gemeinsam_texte.py --anlegen <plattform>`)
     try:

@@ -29,7 +29,7 @@ data class Config(
     val theme: String = "standard",                    // eines aus Feste.DESIGNS
     val festival: String = "",                         // "" oder eines aus Feste.FESTIVALS (höchstens ein Fest)
     val islamicOffset: Int = 0,                        // −2 … +2 Tage
-    val birthdays: Map<String, String> = emptyMap(),   // "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
+    val birthdays: Map<String, String> = emptyMap(),   // "konto:schülerId" → Geburtstag (Tag und Monat, auf Wunsch mit Jahr)
 ) {
     val complete get() = accounts.filter { it.isComplete }
     val isComplete get() = complete.isNotEmpty()

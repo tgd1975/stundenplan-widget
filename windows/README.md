@@ -119,7 +119,7 @@ gebaute EXE zeigt die dort stehende.
 **Diagnose erstellen …** (ebenfalls unter „Fehlerbehandlung“): ruft jeden Zugang einmal ab und speichert über einen
 Speichern-Dialog (Vorgabe `stundenplan-diagnose.json` in Dokumente) den Aufbau und die Statuswerte der
 Serverantworten. Regeln (SI-7), auf allen Plattformen gleich (`anonymize` in `linux/untis.py`, Testfälle in
-`android/app/src/test/resources/diagnose/anonymisieren.json`):
+`gemeinsam/faelle/diagnose.json`):
 
 - Texte werden zu `<Text, 12 Zeichen>` (Unicode-Codepunkte); stehen bleiben nur leere Texte, `true`/`false`,
   Datums- und Zeitformen und Aufzählungswerte (`A-Z a-z 0-9 _ -`, höchstens 40 Zeichen) unter den bekannten Schlüsseln.
@@ -214,7 +214,7 @@ Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token
 Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
 Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (alle Fälle und festen Fehlertexte aus
-`android/app/src/test/resources/diagnose/anonymisieren.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
+`gemeinsam/faelle/diagnose.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
 kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
 Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „+ N weitere“),
 Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln, Auslesen, Feste, Diagnose;

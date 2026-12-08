@@ -1,7 +1,7 @@
 # Entwurf: Daten, Regeln und Widgets
 
 Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** – Android
-(`android/…/core/`), iPhone (`ios/Core/`) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
+(`android/…/core/`), iPhone und Mac (beide `ios/Core/`; der Mac nimmt denselben Kern über einen Verweis) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
 ändert sie überall (und in den Tests).
 
 ## Zugänge und Kinder
@@ -11,7 +11,7 @@ Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** –
 - **Kind** = `(Zugang, Schüler-ID)`, Anzeigename aus WebUntis (umbenennbar), Klasse aus dem Stundenplan.
 - Jedes Widget hat eine **Kindwahl**: ein bestimmtes Kind oder „alle“.
   - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbucheinträgen/Abwesenheiten/Sammel: **wechseln** zwischen den Kindern
-    (Android/Windows/iPhone: Pfeile ◀ ▶ im Kopf bzw. Tippen auf den Namen; Conky: automatisch alle N Sekunden).
+    (Android/Windows/iPhone/Mac: Pfeile ◀ ▶ im Kopf bzw. Tippen (Mac: Klicken, auch Mausrad) auf den Namen; Conky: automatisch alle N Sekunden).
   - „alle“ bei der Übersicht: alle Kinder **gemeinsam** in einer Liste, jeweils mit Vorname.
   - Mitteilungen gehören zum Zugang: „alle“ = alle Zugänge zusammen, ein Kind = sein Zugang (kein Wechsel).
 - Mehrere Widgets gleichzeitig sind möglich, z. B. eins pro Kind.
@@ -179,8 +179,25 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   ohne etwas zu überschreiben; die anderen Plattformen starten mit leerer Einstellung. Unter Windows lägen die Zugänge
   sonst nach dem nächsten Speichern nicht mehr vor.
 
+- **Reihenfolge der Widgets (Windows, Mac):** nur mit den Pfeilen; den Ziehgriff der Liste gibt es nur unter Linux
+  (Text `einst_widgets_beschreibung`).
+
+- **Hinweise zur Diagnose und zum Schlüsselbund (Linux):** Linux bricht den Text der Diagnose im Fenster um
+  (`diagnose_nachher`) und nennt, wo das Passwort neu einzugeben ist (`schluessel_kein_passwort`: „unter
+  ‚Stundenplan-Widget‘ → Zugänge“); die übrigen Plattformen sagen „beim Zugang“.
+
+- **Aktualisierungsintervall (RFB-28):** Linux, Windows und Mac nehmen eine freie Zahl von 5 bis 240 Minuten (am Mac
+  ein Stepper in Schritten von 5), Android und iPhone eine Auswahl aus 15, 30, 60, 120 und 240 Minuten – das ist eine
+  Grenze des Systems (WidgetKit und Android bestimmen, wann ein Widget geladen wird). Text: `einst_neu_laden_minuten`.
+
 - **Ecken des Widget-Fensters (Windows):** eckig mit 1-px-Rand; `radius-widget` (22 px) gilt unter Windows nicht
   (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md)).
+
+- **Titel des Info-Fensters (Mac):** „Info“ statt „Info zu Stundenplan-Widget“ (Text `einst_info_titel`): am Mac heißt der Tab
+  der Einstellungen nach der Systemkonvention kurz „Info“.
+
+- **Schriften und Kindwahl der iPhone-Widgets:** Systemstile statt der festen Größen, die Kindwahl der kleinen und mittleren
+  Widgets steht im Kopf (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md#bausteine-im-widget)).
 
 ## Tests
 

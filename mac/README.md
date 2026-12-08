@@ -10,19 +10,16 @@ einem echten Mac im Alltag erprobt.
 
 | Pfad | Inhalt |
 |---|---|
-| `Sources/StundenplanMac/Core` | Verweis auf `ios/Core/Sources/StundenplanCore` – dieselben Quelltexte wie auf dem iPhone |
-| `Sources/StundenplanMac/Store.swift` | Einstellungen, Widgets, Zwischenspeicher je Zugang, HTTPS-Prüfung |
-| `Sources/StundenplanMac/Keychain.swift` | Passwörter im Anmelde-Schlüsselbund |
-| `Sources/StundenplanMac/PrivateFiles.swift` | Dateirechte, `error.log` |
-| `Sources/StundenplanMac/Refresher.swift` | Abruf aller Zugänge nacheinander, Wiederholungsregeln, Diagnose |
+| `Sources/StundenplanMac/Core` | Verweis auf `ios/Core/Sources/StundenplanCore` – dieselben Quelltexte wie auf dem iPhone, dazu die gemeinsame Schicht: Speicher (`ConfigStore`), Zugänge, Schlüsselbund (`Secrets`), Dateirechte (`PrivateFiles`), Abruf (`Refresher`, hier wartet der automatische Abruf auf die Sperre), Zugangsformular (`AccountForm`), Beispieldaten (`Demo`), Farben und Maße (`Tokens`), Texte (`Texte`, erzeugt) |
+| `Sources/StundenplanMac/Store.swift` | was nur der Mac hat: Widgets, Anordnung, Ordner `~/Library/Application Support/StundenplanWidget`, Konfiguration auf dem Speicher des Kerns |
 | `Sources/StundenplanMac/Board.swift`, `Placement.swift` | was ein Widget zeigt und was Klicks ändern; Platz für neue Widgets |
 | `Sources/StundenplanMac/Arrangement.swift` | Anordnung (Zeile, Spalte, Block) und Kürzen bei fester Höhe, ohne AppKit |
 | `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI) |
 | `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
 | `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
-| `Sources/StundenplanMac/SettingsView.swift`, `AccountForm.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Widget-Liste (Reihenfolge, Höhe) und Anordnung, Info mit Fehlerbehandlung (Diagnose) |
+| `Sources/StundenplanMac/SettingsView.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Widget-Liste (Reihenfolge, Höhe) und Anordnung, Info mit Fehlerbehandlung (Diagnose) |
 | `Sources/StundenplanMac/Autostart.swift` | „Beim Anmelden starten“ (LaunchAgent `~/Library/LaunchAgents/de.stundenplanwidget.mac.plist`) |
-| `Sources/StundenplanMac/Demo.swift`, `DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
+| `Sources/StundenplanMac/DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
 | `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
 
 ## Bauen und ausprobieren
@@ -54,7 +51,7 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
   Den Mock-Server auf dem eigenen Rechner geben nur die Tests frei: der Schalter (`allowLocalHttp`) steht im
   Datenkern nur in Debug-Builds (`#if DEBUG`), nie im ausgelieferten Programm.
 - **Eine Sitzung je Konto:** Abruf, „Verbindung testen“ und „Diagnose erstellen …“ nehmen dieselbe Sperre
-  (`Store.sessionLock`) und warten aufeinander.
+  (`SessionLock` aus dem Kern) und warten aufeinander.
 - **Einstellungen sichern:** Eine beschädigte `config.json` wird nie überschrieben, sondern als
   `config.unlesbar.json` zur Seite gelegt und gemeldet; eine, die sich gerade nicht lesen lässt, bleibt unberührt
   (Speichern wird abgelehnt). Das Passwort ändert `SecItemUpdate`, ein neuer Eintrag entsteht mit `SecItemAdd`.
@@ -64,7 +61,7 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
   der Datei und ruft danach die Antworten von WebUntis ab (Abbrechen im Dialog ruft nichts ab). Der Datenkern ersetzt
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); Passwort, Token und
   Sitzungsschlüssel kommen nicht vor.
-  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `android/app/src/test/resources/diagnose/anonymisieren.json`.
+  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `gemeinsam/faelle/diagnose.json`.
 
 ## Tests
 
@@ -80,6 +77,6 @@ Ohne Mac laufen alle Teile ohne Schlüsselbund und Oberfläche auch unter Linux 
 Repository-Wurzel, Mock-Server wie oben):
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo" -w /repo/mac \
+docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/mac \
   swift:6.1 swift test --scratch-path /tmp/build
 ```

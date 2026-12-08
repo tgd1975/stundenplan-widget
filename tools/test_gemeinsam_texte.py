@@ -170,7 +170,7 @@ class ErzeugerTest(unittest.TestCase):
         self.assertIn('#if os(macOS)\n    static let hinweisKind = "Zum Einrichten klicken."\n'
                       '    #else\n    static let hinweisKind = "Zum Einrichten tippen."\n    #endif', s)
         nur = gt.erzeuge_swift({"a": {"mac": "m"}, "b": {"iphone": "i"}})
-        self.assertIn('#if os(macOS)\n    static let a = "m"\n    #endif', nur)
+        self.assertIn('#if !os(iOS)\n    static let a = "m"\n    #endif', nur)
         self.assertIn('#if !os(macOS)\n    static let b = "i"\n    #endif', nur)
 
     def test_csharp5(self):

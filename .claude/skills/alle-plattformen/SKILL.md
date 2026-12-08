@@ -23,7 +23,7 @@ in den Tests. Regeln: `docs/DESIGN.md`; Grundsätze: `docs/entwicklung/index.md`
 Android unter `android/app/src/main/java/de/stundenplanwidget/app/`, Swift-Kern unter
 `ios/Core/Sources/StundenplanCore/` – der Mac nutzt ihn über den Link
 `mac/Sources/StundenplanMac/Core`, eine Änderung dort liefert also iPhone **und** Mac neu aus.
-Texte: `gemeinsam/texte.json`, erzeugt von `tools/gemeinsam_texte.py`. Mock-Server: `tools/mock_untis.py`; gemeinsame Testdaten: `android/app/src/test/resources/`.
+Texte: `gemeinsam/texte.json`, erzeugt von `tools/gemeinsam_texte.py`. Mock-Server: `tools/mock_untis.py`; gemeinsame Testfälle: `gemeinsam/faelle/`, fiktive Namen: `gemeinsam/fiktiv.json`.
 
 ## Texte: nur über `gemeinsam/texte.json`
 

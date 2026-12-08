@@ -139,7 +139,7 @@ Von oben nach unten, wie im Muster oben:
 | Baustein | Gestaltung |
 | --- | --- |
 | Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
-| Kindwahl | ◀ Name ▶: Pfeile in `accent`, Name in `text` Bold, „1/2“ in `muted` |
+| Kindwahl | ◀ Name ▶ mittig in der Zeile: Pfeile in `accent` an den Rändern, Name in `text` Bold, „1/2“ in `muted` |
 | Reiter (Sammelwidget) | `klein` in `muted`; der gewählte in `accent`, Bold, auf `accent` mit 14 % Deckkraft, `radius-row` |
 | Abschnittsüberschrift (Sammelwidget als Liste) | `klein` Bold in `accent`, mit etwas Luft darüber |
 | „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
@@ -157,6 +157,14 @@ Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent
 ⇄ Änderung `change`, ✎ Test `exam`, ☐ Hausübung `change`, ⚑ Abwesenheit `cancel`, ☰ Klassenbucheintrag
 `muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder. Im Widget Mitteilungen dieselben
 Zeichen: ★ und ungelesene ✉ in `accent` mit Statusbalken, gelesene ✉ in `muted` ohne Balken.
+
+**Plattformgrenze iPhone (Widgets):** Die Widgets nehmen die Systemstile von SwiftUI (`headline`, `subheadline`,
+`caption`, `caption2`) und nicht die festen Größen der Tabelle: das Fach steht mit 12 (`caption`, SemiBold) statt 15, Uhrzeit,
+Lehrkraft und Datum mit 10 bis 12, der Titel mit 17 (kompakt 15). Gründe: WidgetKit gibt feste, kleine Flächen vor (klein und
+mittel zeigen vier, groß neun Zeilen, Widgets scrollen nicht) und die Schrift soll mit der Schriftgröße des Systems
+mitwachsen. Pill (10) und alle Abstände und Radien sind die Werte aus `tokens.json`. In den kleinen und mittleren
+Widgets steht die Kindwahl mit den Vornamen im Kopf („◀ Max 1/2 ▶“, dicht beisammen) statt in einer eigenen Zeile über die
+volle Breite; im großen Widget und am Mac steht sie über die volle Breite, Pfeile an den Rändern, Name und „1/2“ mittig.
 
 ## Einstellungen
 

@@ -60,7 +60,7 @@ Schlüsseln auf `Id`/`Ids`/`ID`/`IDs`/`id`/`ids`, Ziffern-Schlüssel) durch Numm
 Kennung hat im ganzen Bericht dieselbe Nummer, 0 und negative Zahlen bleiben –, und alles unter
 Schlüsseln mit `birth` (`<Datum>`). Listen werden auf drei Einträge gekürzt. Fehlertexte im Bericht
 sind feste Sätze `<Code>: <Text>`. Die Testfälle für alle Plattformen stehen in
-`android/app/src/test/resources/diagnose/anonymisieren.json`. Mit solchen Dateien aus Issues lassen
+`gemeinsam/faelle/diagnose.json`. Mit solchen Dateien aus Issues lassen
 sich die Parser gezielt anpassen.
 
 ## Datumsformate

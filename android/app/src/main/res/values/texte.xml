@@ -46,7 +46,7 @@
     <string name="dialog_lizenz_titel">MIT-Lizenz</string>
     <string name="einst_abbrechen">Abbrechen</string>
     <string name="einst_angaben_fehlen">Bitte Server, Schulname und Benutzername ausfüllen.</string>
-    <string name="einst_anmeldung_titel">Zugangsdaten</string>
+    <string name="einst_anmeldung_titel">Anmeldung</string>
     <string name="einst_anzeigename">Anzeigename</string>
     <string name="einst_anzeigename_hinweis">leer = aus WebUntis: %1$s</string>
     <string name="einst_benutzername">Benutzername</string>
@@ -60,7 +60,7 @@
     <string name="einst_diagnose_erstellen">Diagnose erstellen …</string>
     <string name="einst_einleitung">Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres als Liste oder mit Reitern (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten.</string>
     <string name="einst_entfernen">Entfernen</string>
-    <string name="einst_erst_zugang">Bitte zuerst einen Zugang hinzufügen.</string>
+    <string name="einst_erst_zugang">Erst einen Zugang hinzufügen</string>
     <string name="einst_fehlerbehandlung_titel">Fehlerbehandlung</string>
     <string name="einst_fertig">Fertig</string>
     <string name="einst_fest_keines">keines</string>
@@ -70,6 +70,7 @@
     <string name="einst_geburtstag_platzhalter">TT.MM. oder TT.MM.JJJJ</string>
     <string name="einst_geburtstag_ungueltig">Bitte als TT.MM. oder TT.MM.JJJJ eingeben.</string>
     <string name="einst_geburtstag_zweck">für die Ballons</string>
+    <string name="einst_grunddesign">Hintergrund</string>
     <string name="einst_info">Info</string>
     <string name="einst_info_beschreibung">Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Startbildschirm.</string>
     <string name="einst_info_copyright">© 2026 tgd1975 · MIT-Lizenz</string>
@@ -81,13 +82,15 @@
     <string name="einst_info_versprechen">Keine Werbung, kein Tracking, keine Server außer WebUntis.</string>
     <string name="einst_jetzt_aktualisieren">Jetzt aktualisieren</string>
     <string name="einst_kind">Kind</string>
+    <string name="einst_kind_alle_kinder">Alle Kinder</string>
     <string name="einst_kind_alle_wechselbar">Alle (wechselbar)</string>
     <string name="einst_kind_alle_zusammen">Alle zusammen</string>
     <string name="einst_kind_bisherige_auswahl">Bisherige Auswahl (Kind derzeit nicht gefunden)</string>
     <string name="einst_kind_geburtstag_zeile">Geburtstag %1$s</string>
     <string name="einst_kind_klasse">Klasse %1$s</string>
     <string name="einst_kind_mit_zusatz">%1$s (%2$s)</string>
-    <string name="einst_kind_mitteilungen_hinweis">Mitteilungen gehören zum WebUntis-Zugang: ein Kind wählt dessen Zugang, „Alle zusammen“ zeigt alle Zugänge.</string>
+    <string name="einst_kind_mitteilungen_hinweis">Mitteilungen kommen vom Zugang des Kindes.</string>
+    <string name="einst_kinder_keine">Noch keine Kinder</string>
     <string name="einst_kinder_laden">Kinder werden geladen …</string>
     <string name="einst_kinder_noch_keine_daten">Noch keine Daten geladen – „Alle“ passt immer; einzelne Kinder erscheinen nach dem Laden.</string>
     <string name="einst_klasse">Klasse</string>
@@ -96,7 +99,7 @@
     <string name="einst_kopiert">Kopiert</string>
     <string name="einst_kuerzel_hinweis">Fach und Lehrkraft abgekürzt</string>
     <string name="einst_kuerzel_statt_namen">Kürzel statt Namen</string>
-    <string name="einst_lade_neu">Aktualisiere im Hintergrund …</string>
+    <string name="einst_lade_neu">Lade neu …</string>
     <string name="einst_lehrkraft_anzeigen">Lehrkraft anzeigen</string>
     <string name="einst_link_anleitung">Anleitung für Android</string>
     <string name="einst_link_problem_melden">Problem melden</string>
@@ -111,12 +114,13 @@
     <string name="einst_passwort_fehlt">Bitte das Passwort eingeben.</string>
     <string name="einst_passwort_unveraendert">unverändert</string>
     <string name="einst_ramadan_hinweis">Der Beginn hängt von der Mondsichtung ab und kann je nach Land oder Gemeinde um einen Tag abweichen.</string>
-    <string name="einst_ramadan_verschieben">Ramadan und Zuckerfest verschieben</string>
+    <string name="einst_ramadan_verschieben">Ramadan verschieben (Tage)</string>
     <string name="einst_reiter_anzeige">Anzeige</string>
     <string name="einst_reiter_kinder">Kinder</string>
     <string name="einst_reiter_zugaenge">Zugänge</string>
     <string name="einst_schliessen">Schließen</string>
     <string name="einst_schule_ausgewaehlt">Ausgewählt: %1$s.</string>
+    <string name="einst_schule_beschreibung">Name, Ort oder die Adresse der WebUntis-Seite der Schule</string>
     <string name="einst_schule_suche_platzhalter">z. B. Gymnasium Musterstadt</string>
     <string name="einst_schule_titel">Schule</string>
     <string name="einst_server">Server</string>
@@ -129,6 +133,7 @@
     <string name="einst_weiter">Weiter</string>
     <string name="einst_widget_kein_zugang">Es ist noch kein WebUntis-Zugang eingerichtet. Zuerst Schule und Zugangsdaten eintragen – danach hier das Kind wählen. Mit „Fertig“ lässt sich das Widget auch jetzt schon ablegen.</string>
     <string name="einst_zugaenge_anzeige">Zugänge &amp; Anzeige</string>
+    <string name="einst_zugaenge_beschreibung">Schüler- und Eltern-Konten bei WebUntis</string>
     <string name="einst_zugang_aendern_titel">Zugang ändern</string>
     <string name="einst_zugang_beschreibung">Schüler- oder Eltern-Konto von WebUntis. Ein Eltern-Konto liefert alle verknüpften Kinder.</string>
     <string name="einst_zugang_einrichten">Zugang einrichten</string>
@@ -136,7 +141,7 @@
     <string name="einst_zugang_entfernen_detail">%1$s wird von diesem Gerät entfernt. Widgets mit einem Kind dieses Zugangs zeigen danach einen Hinweis.</string>
     <string name="einst_zugang_entfernen_frage">%1$s entfernen?</string>
     <string name="einst_zugang_hinzufuegen_titel">Zugang hinzufügen</string>
-    <string name="einst_zugang_keiner">Noch kein Zugang eingerichtet.</string>
+    <string name="einst_zugang_keiner">Noch kein Zugang</string>
     <string name="einst_zugangsdaten_geraet">Die Zugangsdaten bleiben auf diesem Gerät; Passwörter werden mit einem Schlüssel aus dem Android-Keystore verschlüsselt.</string>
     <string name="fehler_anmeldung">Anmeldung fehlgeschlagen (keine Sitzung erhalten).</string>
     <string name="fehler_anzeigen">Fehler beim Anzeigen: %1$s: %2$s</string>
@@ -173,6 +178,7 @@
     <string name="fehler_unerwartet">Unerwartete Antwort (%1$s).</string>
     <string name="fehler_unerwartet_kurz">Unerwartete Antwort.</string>
     <string name="fehler_webuntis_code">WebUntis-Fehler %1$s: %2$s</string>
+    <string name="fehler_webuntis_code_ohne_meldung">WebUntis-Fehler %1$s</string>
     <string name="fehler_webuntis_kurz">WebUntis-Fehler</string>
     <string name="fehler_webuntis_meldet">WebUntis meldet: %1$s</string>
     <string name="fehler_webuntis_meldet_kurz">WebUntis meldet einen Fehler</string>
@@ -242,6 +248,7 @@
     <string name="schluessel_kein_passwort">Kein Passwort gespeichert – beim Zugang neu eingeben.</string>
     <string name="schluessel_kein_passwort_kurz">Kein Passwort im Android-Keystore</string>
     <string name="schluessel_vorgang_lesen">Lesen</string>
+    <string name="schluessel_vorgang_speichern">Speichern</string>
     <string name="schule_keine_gefunden">Keine Schule gefunden – anders schreiben oder den Ort versuchen.</string>
     <string name="schule_treffer">%1$d Treffer</string>
     <string name="setup_bereichsfehler_eintrag">%1$s: %2$s</string>

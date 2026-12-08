@@ -10,28 +10,24 @@ struct AccountEditView: View {
 
     @State private var search = ""
     @State private var results: [SchoolInfo] = []
-    @State private var server = ""
-    @State private var school = ""
-    @State private var user = ""
-    @State private var password = ""
-    @State private var klasse = ""
+    @State private var form = AccountForm()
     @State private var status = ""
     @State private var statusError = false
     @State private var busy = false
     @State private var confirmRemove = false
     @State private var loaded = false
     /** Ergebnis von „Verbindung testen“ – wird beim Speichern übernommen, wenn die Eingaben gleich sind. */
-    @State private var tested: (key: String, password: String, data: AccountData)?
+    @State private var tested: AccountForm.Tested?
 
     var body: some View {
         Form {
             Section {
                 HStack {
-                    TextField("Name oder Ort der Schule", text: $search)
+                    TextField(Texte.einstSchuleSuchePlatzhalter, text: $search)
                         .autocorrectionDisabled()
                         .submitLabel(.search)
                         .onSubmit(doSearch)
-                    Button("Suchen", action: doSearch).disabled(busy || search.trimmed.count < 3)
+                    Button(Texte.einstSuchen, action: doSearch).disabled(busy || search.trimmed.count < 3)
                 }
                 ForEach(results) { s in
                     Button { pick(s) } label: {
@@ -42,31 +38,31 @@ struct AccountEditView: View {
                     }
                 }
             } header: {
-                Text("Schule suchen")
+                Text(Texte.einstSchuleTitel)
             }
 
             Section {
-                TextField("Server, z. B. nessa.webuntis.com", text: $server)
+                TextField(Texte.einstServerPlatzhalter, text: $form.server)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
-                    .onSubmit(parseServerField)
-                TextField("Schulname (Login-Name)", text: $school)
+                    .onSubmit { form.parseServerField() }
+                TextField(Texte.einstLoginName, text: $form.school)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
             } header: {
-                Text("Server und Schule")
+                Text(Texte.einstServerSchuleTitel)
             } footer: {
-                Text("Wird bei der Suche ausgefüllt. Die Adresse aus dem Browser (…/WebUntis/?school=…) kann auch komplett unter „Server“ eingefügt werden.")
+                Text(Texte.einstServerSchuleHinweis)
             }
 
             Section {
-                TextField("Benutzername", text: $user)
+                TextField(Texte.einstBenutzername, text: $form.user)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username)
-                SecureField("Passwort", text: $password).textContentType(.password)
-                TextField("Klasse (optional, z. B. 5a)", text: $klasse)
+                SecureField(Texte.passwort, text: $form.password, prompt: Text(form.id == nil ? "" : Texte.einstPasswortUnveraendert)).textContentType(.password)
+                TextField(Texte.einstKlassePlatzhalter, text: $form.className)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
             } header: {
-                Text("Anmeldung")
+                Text(Texte.einstAnmeldungTitel)
             } footer: {
-                Text("Klasse nur eintragen, wenn die Schule den persönlichen Stundenplan sperrt – dann wird der Klassenplan gezeigt. Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt.")
+                Text(Texte.einstKlasseHinweis + " " + Texte.einstSsoHinweis)
             }
 
             if !status.isEmpty || busy {
@@ -79,23 +75,23 @@ struct AccountEditView: View {
             }
 
             Section {
-                Button("Verbindung testen", action: doTest).disabled(busy)
-                Button("Speichern", action: doSave).fontWeight(.semibold).disabled(busy)
+                Button(Texte.einstVerbindungTesten, action: doTest).disabled(busy)
+                Button(Texte.speichern, action: doSave).fontWeight(.semibold).disabled(busy)
             }
 
             if accountId != nil {
                 Section {
-                    Button("Zugang entfernen", role: .destructive) { confirmRemove = true }
+                    Button(Texte.einstZugangEntfernen, role: .destructive) { confirmRemove = true }
                 }
             }
         }
-        .navigationTitle(accountId == nil ? "Zugang hinzufügen" : "Zugang ändern")
+        .navigationTitle(accountId == nil ? Texte.einstZugangHinzufuegenTitel : Texte.einstZugangAendernTitel)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
-        .confirmationDialog("Zugang entfernen?", isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Entfernen", role: .destructive, action: doRemove)
+        .confirmationDialog(Texte.einstZugangEntfernenTitel, isPresented: $confirmRemove, titleVisibility: .visible) {
+            Button(Texte.einstEntfernen, role: .destructive, action: doRemove)
         } message: {
-            Text("Der Zugang wird von diesem Gerät entfernt. Widgets mit einem Kind dieses Zugangs zeigen danach einen Hinweis.")
+            Text(Texte.einstZugangEntfernenHinweis)
         }
     }
 
@@ -104,12 +100,8 @@ struct AccountEditView: View {
     private func load() {
         guard !loaded else { return }
         loaded = true
-        guard let acc = model.config.account(accountId) else { return }
-        server = acc.server
-        school = acc.school
-        user = acc.user
-        klasse = acc.className
-        password = Store.password(acc.id)
+        // Das Passwort wird nicht angezeigt und dafür auch nicht gelesen; leer = unverändert (wie am Mac).
+        if let acc = model.config.account(accountId) { form = AccountForm(acc) }
     }
 
     private func setStatus(_ text: String, error: Bool) {
@@ -117,32 +109,18 @@ struct AccountEditView: View {
         statusError = error
     }
 
-    private func parseServerField() {
-        let raw = server.trimmed
-        if raw.isEmpty { return }
-        let s = Untis.schoolFromUrl(raw)
-        if !s.isEmpty { school = s }
-        let norm = Untis.normalizeServer(raw)
-        if !norm.isEmpty { server = norm.hasPrefix("https://") ? String(norm.dropFirst(8)) : norm }
-    }
-
-    private func collect() -> Account {
-        parseServerField()
-        return Account(id: accountId ?? "", server: server.trimmed, school: school.trimmed, user: user.trimmed, className: klasse.trimmed)
-    }
-
     private func doSearch() {
         let q = search
         if q.trimmed.count < 3 { return }
         busy = true
-        setStatus("Suche …", error: false)
+        setStatus(Texte.einstSucheLaeuft, error: false)
         Task {
             let res = await Task.detached { Result { try Untis.searchSchools(q) } }.value
             busy = false
             switch res {
             case .success(let list):
                 results = list
-                setStatus(list.isEmpty ? "Keine Schule gefunden." : "\(list.count) Treffer – bitte antippen.", error: list.isEmpty)
+                setStatus(list.isEmpty ? Texte.schuleKeineGefunden : Texte.schuleTreffer(list.count) + " – " + Texte.hinweisTrefferWaehlen, error: list.isEmpty)
             case .failure(let e):
                 results = []
                 setStatus(e.localizedDescription, error: true)
@@ -151,90 +129,55 @@ struct AccountEditView: View {
     }
 
     private func pick(_ s: SchoolInfo) {
-        let srv = s.serverUrl.isEmpty ? s.server : Untis.normalizeServer(s.serverUrl)
-        server = srv.hasPrefix("https://") ? String(srv.dropFirst(8)) : srv
-        school = s.loginName
+        form.pick(s)
         results = []
-        setStatus("Ausgewählt: \(s.displayName). Jetzt Benutzername und Passwort eintragen.", error: false)
+        setStatus(Texte.einstSchuleAusgewaehlt(s.displayName) + " " + Texte.hinweisZugangsdatenEintragen, error: false)
     }
 
     private func doTest() {
-        let acc = collect()
-        let pw = password
-        if !acc.isComplete {
-            setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", error: true)
-            return
-        }
+        form.parseServerField()
+        let input = form
         busy = true
-        setStatus("Verbinde …", error: false)
+        setStatus(Texte.einstVerbinde, error: false)
         Task {
-            let res = await Task.detached { () -> Result<AccountData, Error> in
-                // wartet auf einen laufenden Abruf (App oder Widget): nur eine Sitzung je Konto (RFB-7)
-                Store.exclusive {
-                    Result { try Untis.fetchAccount(acc.server, acc.school, acc.user, pw, className: acc.className) }
-                } ?? .failure(UntisError(0, "Interner Fehler: Die Sperrdatei lässt sich nicht öffnen."))
-            }.value
+            // wartet auf einen laufenden Abruf (App oder Widget): nur eine Sitzung je Konto (RFB-7)
+            let res = await Task.detached { Result { try input.test(Phone.store) } }.value
             busy = false
             switch res {
-            case .success(let data):
-                tested = (acc.cacheKey, pw, data)
-                setStatus(Rules.connectionReport(data), error: !data.error.isEmpty)
+            case .success(let t):
+                tested = t
+                setStatus(AccountForm.summary(t.data), error: !t.data.error.isEmpty)
             case .failure(let e):
                 tested = nil
-                setStatus(e.localizedDescription, error: true)
+                setStatus(AccountForm.message(e), error: true)
             }
         }
     }
 
     private func doSave() {
-        let input = collect()
-        let pw = password
-        if !input.isComplete {
-            setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", error: true)
-            return
-        }
-        let address = Untis.normalizeServer(input.server)
-        if !address.isEmpty && !Untis.urlAllowed(address) {
-            setStatus(Untis.httpsOnly, error: true)
-            return
-        }
-        let cfg = Store.loadConfig()
-        let old = cfg.account(accountId)
-        var acc = input
-        acc.id = old?.id ?? Store.newAccountId(cfg)
-        let oldPassword = old.map { Store.password($0.id) }
+        let hadAccount = form.id.flatMap { model.config.account($0) }
         do {
-            try Store.saveAccount(acc, password: pw)
+            let acc = try form.save(Phone.store, tested: tested)
+            // neue Zugangsdaten ohne gültiges Testergebnis: gleich laden
+            let needsFetch = Phone.store.loadData(acc).children.isEmpty && (hadAccount?.cacheKey != acc.cacheKey || !form.password.isEmpty || hadAccount == nil)
+            model.reload()
+            WidgetCenter.shared.reloadAllTimelines()
+            if needsFetch {
+                Task {
+                    _ = await Task.detached { Phone.refresher.fetchNow(acc) }.value
+                    model.reload()
+                    WidgetCenter.shared.reloadAllTimelines()
+                }
+            }
+            dismiss()
         } catch {
-            setStatus(error.localizedDescription, error: true)
-            return
+            setStatus(AccountForm.message(error), error: true)
         }
-        var needsFetch = false
-        if old == nil || old!.cacheKey != acc.cacheKey || oldPassword != pw {
-            // neue Zugangsdaten: alten Stand (und ggf. „Passwort falsch“) verwerfen
-            Store.deleteData(acc.id)
-            if let t = tested, t.key == acc.cacheKey, t.password == pw, !t.data.children.isEmpty {
-                Store.saveData(acc, t.data)
-            } else {
-                needsFetch = true
-            }
-        }
-        model.reload()
-        WidgetCenter.shared.reloadAllTimelines()
-        if needsFetch {
-            let a = acc
-            Task {
-                _ = await Task.detached { Store.exclusive { Refresher.fetch(a) } }.value
-                model.reload()
-                WidgetCenter.shared.reloadAllTimelines()
-            }
-        }
-        dismiss()
     }
 
     private func doRemove() {
-        guard let id = accountId else { return }
-        do { try Store.removeAccount(id) } catch { setStatus(error.localizedDescription, error: true); return }
+        guard let id = form.id else { return }
+        do { try Phone.store.removeAccount(id) } catch { setStatus(AccountForm.message(error), error: true); return }
         model.reload()
         WidgetCenter.shared.reloadAllTimelines()
         dismiss()

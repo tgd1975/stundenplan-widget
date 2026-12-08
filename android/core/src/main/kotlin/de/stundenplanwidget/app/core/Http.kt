@@ -35,6 +35,10 @@ object Http {
     fun rpcText(code: Int): String? =
         if (code == -8509) Texte.rpc8509 + " " + Texte.hinweisKlasseEintragen else RPC_ERRORS[code]
 
+    /** Anzeigetext eines unbekannten WebUntis-Fehlers; ohne Meldung des Servers ohne Doppelpunkt. */
+    fun webuntisFehler(code: Int, meldung: String): String =
+        if (meldung.isEmpty()) Texte.fehlerWebuntisCodeOhneMeldung(code.toString()) else Texte.fehlerWebuntisCode(code.toString(), meldung)
+
     /** quote(): Leerzeichen als %20 (für Pfad/Cookie). */
     internal fun quote(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 

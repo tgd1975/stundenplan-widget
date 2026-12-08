@@ -1,5 +1,5 @@
 import XCTest
-@testable import StundenplanMac
+@testable import StundenplanCore
 
 /** SI-5: nur HTTPS – beim Speichern und vor jedem Abruf. */
 final class HttpsTests: StoreTestCase {

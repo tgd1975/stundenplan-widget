@@ -38,8 +38,7 @@ object Crypto {
             val data = c.iv + c.doFinal(plain.toByteArray(Charsets.UTF_8))
             "v1:" + Base64.encodeToString(data, Base64.NO_WRAP)
         } catch (_: Exception) {
-            // TEXT-NACHTRAG: schluessel_vorgang_speichern (bis dahin das Wort der Schaltfläche)
-            throw UntisException(0, SAVE_FAILED, Texte.schluesselFehlgeschlagenKurz(Texte.speichern))
+            throw UntisException(0, SAVE_FAILED, Texte.schluesselFehlgeschlagenKurz(Texte.schluesselVorgangSpeichern))
         }
     }
 

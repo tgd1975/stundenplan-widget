@@ -2,7 +2,7 @@
 
 Jeder Text, den Nutzer sehen, steht **einmal** in `gemeinsam/texte.json`. Jede Plattform nimmt ihn aus einer
 Datei, die daraus erzeugt wird. Ein Text wird an einer Stelle geändert und gilt überall (Vorgabe des Besitzers,
-Konzept `konzepte/offen/review.md`, RF-6).
+Konzept `konzepte/erledigt/review.md`, RF-6).
 
 > **Regel: Ein neuer Text kommt nur über `gemeinsam/texte.json`.** Kein Text für Nutzer steht als
 > Zeichenkette im Code, in einem Layout oder in `strings.xml` einer Plattform, sobald diese Plattform eine
@@ -52,6 +52,10 @@ Eine flache Datei: Schlüssel → Wert. Schlüssel sind `snake_case` aus `a-z`, 
   Fassung je Plattform; der Code hängt sie mit einem Leerzeichen an den Hauptsatz.
 - **Ausgangspunkt ist Linux** (Grundsatz 3 des Konzepts). Weicht eine Plattform ab, braucht es einen Grund
   (die Plattform kann es nicht anders, eine Vorgabe der Gestaltung oder ein belegter Fehler unter Linux).
+- **Plattformwörter** bleiben je Plattform: Wo ein Text das System nennt (Schlüsselbund, Keystore, DPAPI, Tippen,
+  Klicken, Dateimanager), steht ein Eintrag mit mehreren Fassungen – zum Beispiel `diagnose_vorher`,
+  `einst_info_beschreibung`, `einst_link_anleitung`, `einst_zugang_entfernen_detail`, `widgetart_sammel_info`.
+  Der übrige Satz ist in allen Fassungen derselbe.
 - Führende und abschließende Leerzeichen sind nicht erlaubt (Android-Ressourcen verlieren sie).
 - Die Anmerkung `_abweichungen` hält die bisherigen Fassungen der Plattformen fest, die der gemeinsame Wortlaut
   (Linux, bei Texten ohne Linux-Fassung die Mehrheit der Plattformen, bei Gleichstand Android) ablöst – nur zur
@@ -71,7 +75,7 @@ legt der Schritt an, der sie umstellt (`python3 tools/gemeinsam_texte.py --anleg
 | --- | --- | --- |
 | Linux | `linux/texte.py` | `texte.NOCH_KEINE_DATEN`, `texte.hausuebungen_anzahl(n)` |
 | Android | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt` und `res/values/texte.xml` (Layouts, Manifest, Widget-Auswahl) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)`, `@string/noch_keine_daten`, `@plurals/hausuebungen_anzahl` |
-| iPhone, Mac | `ios/Core/Sources/StundenplanCore/Texte.swift` (der Mac über den Verweis auf den Kern; Fassungen je Gerät mit `#if os(macOS)`) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)` |
+| iPhone, Mac | `ios/Core/Sources/StundenplanCore/Texte.swift` (der Mac über den Verweis auf den Kern; Fassungen je Gerät mit `#if os(macOS)`; Texte nur für den Mac mit `#if !os(iOS)`, weil der Mac-Code auch unter Linux übersetzt und getestet wird) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)` |
 | Windows | `windows/src/Texte.cs` (C# 5: kein `$"…"`, Platzhalter mit `+`) | `Texte.NochKeineDaten`, `Texte.HausuebungenAnzahl(n)` |
 
 `texte.xml` enthält alle Texte von Android, auch die, die der Code über `Texte.kt` liest; ungenutzte

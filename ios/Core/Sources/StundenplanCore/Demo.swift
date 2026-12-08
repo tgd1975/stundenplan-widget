@@ -1,7 +1,8 @@
 import Foundation
 
 /**
- * Beispieldaten (fiktiv, SI-7) für --demo und --bildschirmfotos – abgeschrieben von ios/Shared/Demo.swift.
+ * Beispieldaten (fiktiv, SI-7): Widget-Galerie und Vorschau auf dem iPhone, solange kein Zugang eingerichtet ist,
+ * und `--demo` und `--bildschirmfotos` am Mac. Eine Quelle für beide.
  */
 enum Demo {
     private static let grid = [("1", 800, 845), ("2", 845, 930), ("3", 950, 1035), ("4", 1035, 1120),
@@ -61,16 +62,16 @@ enum Demo {
                        Homework(id: 2, subject: "Mathematik", dueDate: t.plus(3).untis, text: "Buch S. 42, Nr. 3–5"),
                        Homework(id: 3, subject: "Deutsch", dueDate: t.plus(2).untis, text: "Gedicht abschreiben", completed: true)],
             exams: [Exam(id: 1, date: t.plus(2).untis, start: 800, end: 930, subject: "Mathematik", kind: "Schularbeit", text: "Brüche", rooms: "101"),
-                    Exam(id: 2, date: t.plus(9).untis, start: 950, end: 1035, subject: "Englisch", kind: "Test", text: "Unit 3–4", rooms: "203")],
-            classreg: [ClassregItem(kind: "absence", date: t.minus(3).untis, start: 800, end: 1310, title: "Krankheit", status: "offen", excused: false),
+                    Exam(id: 2, date: t.plus(9).untis, start: 950, end: 1035, subject: "Englisch", kind: Texte.uebersichtTestVorgabe, text: "Unit 3–4", rooms: "203")],
+            classreg: [ClassregItem(kind: "absence", date: t.minus(3).untis, start: 800, end: 1310, title: "Krankheit", status: Texte.abwesenheitOffen, excused: false),
                        ClassregItem(kind: "entry", date: t.minus(5).untis, title: "Hausübung vergessen", subject: "Deutsch"),
                        ClassregItem(kind: "entry", date: t.minus(8).untis, title: "Mitarbeit", text: "Sehr engagiert im Unterricht", subject: "Englisch"),
-                       ClassregItem(kind: "late", date: t.minus(12).untis, start: 800, end: 810, title: "Verspätung", status: "entschuldigt", excused: true)])
+                       ClassregItem(kind: "late", date: t.minus(12).untis, start: 800, end: 810, title: Texte.abwesenheitVerspaetung, status: Texte.abwesenheitEntschuldigt, excused: true)])
         let miaData = ChildData(
             child: Child(id: 1235, name: "Mia Muster", classId: 52, className: "5a"),
             lessons: lessons(mia, t, 52, "5a"),
             homework: [Homework(id: 4, subject: "Deutsch", dueDate: t.plus(1).untis, text: "Lesetagebuch")],
-            exams: [Exam(id: 3, date: t.plus(4).untis, start: 845, end: 930, subject: "Deutsch", kind: "Test", text: "Diktat", rooms: "012")],
+            exams: [Exam(id: 3, date: t.plus(4).untis, start: 845, end: 930, subject: "Deutsch", kind: Texte.uebersichtTestVorgabe, text: "Diktat", rooms: "012")],
             classreg: [ClassregItem(kind: "entry", date: t.minus(2).untis, title: "Lob", text: "Sehr gute Mitarbeit", subject: "Musik")])
         let fetched = Int64(now.date().timeIntervalSince1970 * 1000) - 600_000
         let data = AccountData(children: [maxData, miaData],

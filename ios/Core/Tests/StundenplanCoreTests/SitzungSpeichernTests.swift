@@ -1,5 +1,5 @@
 import XCTest
-@testable import StundenplanMac
+@testable import StundenplanCore
 #if canImport(Darwin)
 import Darwin
 #else
@@ -41,12 +41,14 @@ final class SitzungSpeichernTests: StoreTestCase {
     }
 
     func testDiagnosisWaitsForTheSameLock() throws {
-        let done = DispatchSemaphore(value: 0)
-        store.sessionLock.lock()          // ein Abruf oder Test läuft
+        let done = DispatchSemaphore(value: 0), inside = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0)
         let refresher = Refresher(store: store)
+        let lock = store.sessionLock
+        Thread { _ = lock.run { inside.signal(); release.wait() } }.start()     // ein Abruf oder Test läuft
+        inside.wait()
         Thread { _ = refresher.diagnose(); done.signal() }.start()
         XCTAssertEqual(done.wait(timeout: .now() + 0.3), .timedOut)
-        store.sessionLock.unlock()
+        release.signal()
         XCTAssertEqual(done.wait(timeout: .now() + 5), .success)
     }
 

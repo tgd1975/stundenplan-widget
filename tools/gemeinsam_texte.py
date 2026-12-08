@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Texte für alle Plattformen aus einer Datei: gemeinsam/texte.json (RF-6 in konzepte/offen/review.md).
+"""Texte für alle Plattformen aus einer Datei: gemeinsam/texte.json (RF-6 in konzepte/erledigt/review.md).
 
 Erzeugt je Plattform eine Datei, die im Repo liegt und mit „Erzeugt aus gemeinsam/texte.json – nicht von Hand
 ändern“ beginnt. Nur Standardbibliothek (Python 3.9+).
@@ -399,7 +399,8 @@ def erzeuge_swift(texte: dict) -> str:
             if ip is not None and mac is not None:
                 out += ["    #if os(macOS)"] + _eintrag_swift(k, mac) + ["    #else"] + _eintrag_swift(k, ip)
             elif mac is not None:
-                out += ["    #if os(macOS)"] + _eintrag_swift(k, mac)
+                # nicht `os(macOS)`: Der Mac-Code wird auch unter Linux übersetzt und getestet (Docker, swift:6.1)
+                out += ["    #if !os(iOS)"] + _eintrag_swift(k, mac)
             else:
                 out += ["    #if !os(macOS)"] + _eintrag_swift(k, ip)
             out.append("    #endif")

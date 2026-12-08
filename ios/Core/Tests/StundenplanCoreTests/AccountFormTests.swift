@@ -1,5 +1,5 @@
 import XCTest
-@testable import StundenplanMac
+@testable import StundenplanCore
 
 final class AccountFormTests: StoreTestCase {
     private func form(_ server: String = "https://\(MockDaten.server)/WebUntis/?school=gym-musterstadt#/basic/login") -> AccountForm {
@@ -34,6 +34,33 @@ final class AccountFormTests: StoreTestCase {
         XCTAssertEqual(calls, 0)
         XCTAssertEqual(secrets.items, [:])
         XCTAssertEqual(try files(), [])
+    }
+
+    /** Ein bestehender Zugang mit leerem Passwortfeld behält sein Passwort; ein neuer ohne Passwort wird abgelehnt. */
+    func testEmptyPasswordKeepsTheStoredOneAndNewNeedsOne() throws {
+        var f = form()
+        let acc = try f.save(store)
+        var edit = AccountForm(acc)
+        edit.user = "mia"
+        edit.password = ""
+        try edit.save(store)
+        XCTAssertEqual(secrets.items[acc.id], "geheim")
+        XCTAssertEqual(store.loadConfig().accounts.first?.user, "mia")
+        var fresh = form()
+        fresh.password = ""
+        XCTAssertThrowsError(try fresh.save(store)) { XCTAssertEqual(AccountForm.message($0), Texte.einstPasswortFehlt) }
+        XCTAssertEqual(store.loadConfig().accounts.count, 1)
+    }
+
+    /** Zugang entfernen: scheitert das Löschen im Schlüsselspeicher, bleibt der Zugang (und es wird gemeldet). */
+    func testRemoveKeepsTheAccountWhenTheSecretStoreFails() throws {
+        var f = form()
+        let acc = try f.save(store)
+        secrets.failure = SecretError(message: "Schlüsselbund nicht verfügbar", status: -1)
+        XCTAssertThrowsError(try store.removeAccount(acc.id))
+        secrets.failure = nil
+        XCTAssertEqual(store.loadConfig().accounts, [acc])
+        XCTAssertEqual(secrets.items[acc.id], "geheim")
     }
 
     func testIncompleteInput() {

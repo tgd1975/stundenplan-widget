@@ -1,5 +1,5 @@
 import XCTest
-@testable import StundenplanMac
+@testable import StundenplanCore
 
 final class RefresherTests: StoreTestCase {
     private var calls: [String] = []
@@ -65,6 +65,12 @@ final class RefresherTests: StoreTestCase {
         let failed = AccountData(error: "Keine Verbindung")
         XCTAssertFalse(due(failed, 299))
         XCTAssertTrue(due(failed, 300))
+        // fetchedAt jünger als das Intervall: die Pause zählt ab dem Versuch, ohne bekannten Versuch ab dem letzten Erfolg
+        let recent = AccountData(fetchedAt: ms - 60_000, error: "Keine Verbindung")
+        XCTAssertFalse(due(recent, 299))
+        XCTAssertTrue(due(recent, 300))
+        XCTAssertFalse(due(AccountData(fetchedAt: ms - 299_000, error: "Keine Verbindung")))
+        XCTAssertTrue(due(AccountData(fetchedAt: ms - 301_000, error: "Keine Verbindung")))
         for code in [-8504, -8500] {
             let rejected = AccountData(error: "x", errorCode: code)
             XCTAssertFalse(due(rejected, 86_400, woke: true), "\(code)")
@@ -78,12 +84,41 @@ final class RefresherTests: StoreTestCase {
         try store.saveAccount(account(user: "eltern"), password: "x")
         answer = { throw Fremd() }
         refresher().run(force: true)
-        XCTAssertEqual(store.loadData(account(user: "eltern")).error, "Interner Fehler beim Laden.")
+        XCTAssertEqual(store.loadData(account(user: "eltern")).error, Texte.fehlerProgramm)
         let log = try String(contentsOf: dir.appendingPathComponent("error.log"), encoding: .utf8)
         XCTAssertTrue(log.contains("Fremd"), log)
         for word in ["Max", "Muster", "eltern", "gym-musterstadt", MockDaten.server] {
             XCTAssertFalse(log.contains(word), "Protokoll enthält „\(word)“: \(log)")
         }
+    }
+
+    /** Nach „Passwort falsch“ (-8504/-8500) kein automatischer Abruf, die alten Daten bleiben stehen (Kontosperre vermeiden). */
+    func testRejectedCredentialsStopAutomaticFetchesAndKeepOldData() throws {
+        for code in [-8504, -8500] {
+            calls = []
+            try store.saveAccount(account(), password: "x")
+            let old = AccountData(children: [ChildData(child: Child(id: 1, name: "Max"))], fetchedAt: 1, error: "falsch", errorCode: code)
+            store.saveData(account(), old)
+            let r = refresher()
+            let later = Date().addingTimeInterval(86_400)
+            XCTAssertFalse(r.anyDue(now: later), "\(code)")
+            XCTAssertFalse(r.run(force: false, now: later), "\(code)")
+            XCTAssertEqual(calls, [], "\(code)")
+            answer = { throw UntisError(code, "falsch") }
+            XCTAssertTrue(r.run(force: true, now: later), "\(code)")      // nur von Hand
+            XCTAssertEqual(calls, ["x"], "\(code)")
+            XCTAssertEqual(store.loadData(account()).children.count, 1, "\(code)")
+            XCTAssertEqual(store.loadData(account()).errorCode, code)
+        }
+    }
+
+    /** Die Widgets des iPhones laden früher als das Intervall und fragen vorher, ob etwas fällig ist. */
+    func testMinAgeShortensTheInterval() throws {
+        try store.saveAccount(account(), password: "x")
+        let now = Date()
+        store.saveData(account(), success(now.addingTimeInterval(-26 * 60)))      // 26 Minuten alt, Intervall 30
+        XCTAssertFalse(Refresher(store: store).anyDue(now: now))
+        XCTAssertTrue(Refresher(store: store, minAge: { $0 - 5 }).anyDue(now: now))
     }
 
     func testErrorsKeepOldDataAndRetryAfterPause() throws {

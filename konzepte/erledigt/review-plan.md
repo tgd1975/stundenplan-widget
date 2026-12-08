@@ -1,6 +1,6 @@
 # Parallelisierungsplan zum Review (RF-1 bis RF-10)
 
-Stand 2026-12-08 – Plan der Regie zur Umsetzung von [review.md](review.md), auf Wunsch des Besitzers
+Stand 2026-12-08, **umgesetzt** – Plan der Regie zur Umsetzung von [review.md](review.md), auf Wunsch des Besitzers
 („kannst du deine arbeit mehr parallelisieren?“). Er ändert keine Entscheidung des Konzepts, nur die
 Reihenfolge und den Schnitt der Pull Requests. Grundlage: Dateigrößen und Fundstellen auf `main`
 (12bb2ac).
