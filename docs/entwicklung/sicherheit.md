@@ -99,7 +99,7 @@ was in Dateien oder Systemprotokolle geht: Fehler- und Absturzdateien, Logcat, J
 Diagnose-Datei. Dort stehen nur feste Texte. Was ein Widget oder das Einstellungsfenster dem
 Besitzer auf dem eigenen Bildschirm zeigt, darf Angaben aus seinem Zugang nennen, zum Beispiel
 die Klasse, den Server oder den Fehlertext von WebUntis. Es verlässt das Gerät nicht
-(Entscheidung des Besitzers, 2026-12-08). Die Diagnose auf allen Plattformen
+(Entscheidung des Besitzers, 2026-12-08). Dazu gehört der private Zwischenspeicher (SI-6), aus dem die Anzeige liest. Die Diagnose auf allen Plattformen
 (`stundenplan.py diagnose`, Info → „Diagnose erstellen …“) schreibt nur anonymisierte Antworten
 nach den Regeln von `untis.anonymize` und der gemeinsamen Testdatei
 `android/app/src/test/resources/diagnose/anonymisieren.json`. Tests,
