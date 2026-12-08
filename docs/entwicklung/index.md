@@ -17,7 +17,10 @@ windows/        Windows-Widget (C# 5 / WinForms, .NET Framework 4.x)
 linux/          Conky-Widgets (Python ≥ 3.10, nur Standardbibliothek)
   untis.py      Datenkern – Referenzimplementierung
   feste.py      Jahreszeiten, Feste, Geburtstage – Referenzimplementierung
-  stundenplan.py  Kommandozeile, Conky-Ausgabe, Widget-Verwaltung
+  stundenplan.py  Kommandozeile und Einrichtungsdialog
+  konfig.py, schluessel.py, abruf.py, conky.py, widgets.py, diagnose.py  Einstellungen, Schlüsselspeicher, Abruf,
+                Darstellung, Widget-Verwaltung, Diagnose (Aufbau: linux/README.md)
+  texte.py      erzeugt aus gemeinsam/texte.json
 assets/decor/   Schmuckbilder (erzeugt mit tools/make_decor.py)
 gemeinsam/      Testfälle, fiktive Daten und alle sichtbaren Texte für alle Plattformen (erzeugt mit tools/gemeinsam.py
                 und tools/gemeinsam_texte.py; README.md, texte.md)

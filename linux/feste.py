@@ -50,10 +50,6 @@ def festival_from_list(old) -> str:
 HEBREW_EPOCH = -1373427   # R.D. des 1. Tischri 1 (= 7. Oktober 3761 v. Chr., julianisch)
 
 
-def _hebrew_leap(y: int) -> bool:
-    return (7 * y + 1) % 19 < 7
-
-
 def _hebrew_elapsed_days(y: int) -> int:
     months = (235 * y - 234) // 19
     parts = 12084 + 13753 * months

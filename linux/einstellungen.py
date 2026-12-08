@@ -8,6 +8,7 @@ Ohne GTK 4/libadwaita öffnet sich die Einrichtung im Terminal (stundenplan.py s
 Für Bildschirmfotos: einstellungen.py --bild DATEI.png [--seite zugaenge|kinder|anzeige|widgets] [--dunkel|--hell]
 """
 import argparse
+import copy
 import os
 import secrets
 import shutil
@@ -17,27 +18,21 @@ import threading
 from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import abruf  # noqa: E402
+import conky  # noqa: E402
+import diagnose  # noqa: E402
 import feste  # noqa: E402
-import stundenplan as sp  # noqa: E402
+import konfig  # noqa: E402
+import schluessel  # noqa: E402
+import stundenplan  # noqa: E402  – nur für den Terminal-Dialog und die Absturz-Haken
 import texte  # noqa: E402
 import untis as u  # noqa: E402
+import widgets  # noqa: E402
 
 APP_ID = "de.stundenplanwidget.Einstellungen"
-WIDGET_ARTEN = ["uebersicht", "stundenplan", "hausuebungen", "tests", "klassenbuch", "abwesenheiten",
-                "mitteilungen", "sammel"]
-WIDGET_ARTEN_TEXT = [texte.BEREICH_UEBERSICHT, texte.BEREICH_STUNDENPLAN, texte.BEREICH_HAUSUEBUNGEN,
-                     texte.BEREICH_TESTS, texte.BEREICH_KLASSENBUCH, texte.BEREICH_ABWESENHEITEN,
-                     texte.BEREICH_MITTEILUNGEN, texte.WIDGET_SAMMEL]
-WIDGET_ARTEN_INFO = {   # Untertitel der Auswahl „Inhalt“
-    "uebersicht": texte.WIDGETART_UEBERSICHT_INFO,
-    "stundenplan": texte.WIDGETART_STUNDENPLAN_INFO,
-    "hausuebungen": texte.WIDGETART_HAUSUEBUNGEN_INFO,
-    "tests": texte.WIDGETART_TESTS_INFO,
-    "klassenbuch": texte.WIDGETART_KLASSENBUCH_INFO,
-    "abwesenheiten": texte.WIDGETART_ABWESENHEITEN_INFO,
-    "mitteilungen": texte.WIDGETART_MITTEILUNGEN_INFO,
-    "sammel": texte.WIDGETART_SAMMEL_INFO,
-}
+WIDGET_ARTEN = [b.name for b in konfig.BEREICHE]   # Auswahl „Inhalt“, alles dazu steht in konfig.BEREICHE
+WIDGET_ARTEN_TEXT = [b.titel for b in konfig.BEREICHE]
+WIDGET_ARTEN_INFO = {b.name: b.info for b in konfig.BEREICHE}   # Untertitel der Auswahl „Inhalt“
 INFO_NAME = texte.EINST_NAME
 INFO_BESCHREIBUNG = texte.EINST_INFO_BESCHREIBUNG
 INFO_INOFFIZIELL = texte.EINST_INFO_INOFFIZIELL
@@ -48,19 +43,19 @@ INFO_VERSIONEN = texte.EINST_INFO_VERSIONEN
 
 def info_links() -> tuple:
     """Links der Info; „Auf meinem Gerät geprüft“ öffnet die Vorlage schon mit Plattform, Gerät, System und Version."""
-    return ((texte.EINST_LINK_WEBSITE, sp.WEBSITE), (texte.EINST_LINK_ANLEITUNG, sp.WEBSITE + "anleitung/linux/"),
+    return ((texte.EINST_LINK_WEBSITE, diagnose.WEBSITE), (texte.EINST_LINK_ANLEITUNG, diagnose.WEBSITE + "anleitung/linux/"),
             (texte.EINST_LINK_QUELLTEXT, "https://github.com/tgd1975/stundenplan-widget"),
-            (texte.EINST_LINK_PROBLEM_MELDEN, sp.ISSUES), (sp.GERAET_LINK_TEXT, sp.geraet_link_hier()))
+            (texte.EINST_LINK_PROBLEM_MELDEN, diagnose.ISSUES), (diagnose.GERAET_LINK_TEXT, diagnose.geraet_link_hier()))
 
 
 # Text der Datei LICENSE (sie liegt nicht im Paket; ein Test vergleicht beide)
 LIZENZ = texte.EINST_LIZENZ_TEXT
-ALLE_ZUSAMMEN = ("uebersicht", "mitteilungen")   # zeigen alle Kinder bzw. Zugänge zugleich statt im Wechsel
+ALLE_ZUSAMMEN = tuple(b.name for b in konfig.BEREICHE if b.zusammen)   # zeigen alle Kinder bzw. Zugänge zugleich statt im Wechsel
 
 
 def open_terminal_setup() -> int:
     """Ohne GTK 4/libadwaita: die Einrichtung im Terminal öffnen."""
-    cmd = [sys.executable, str(Path(sp.__file__).resolve()), "setup"]
+    cmd = [sys.executable, str(Path(konfig.SKRIPT).resolve()), "setup"]
     for term, flag in (("x-terminal-emulator", "-e"), ("gnome-terminal", "--"), ("konsole", "-e"),
                        ("xfce4-terminal", "-x"), ("kgx", "--"), ("xterm", "-e")):
         if shutil.which(term):
@@ -87,13 +82,15 @@ def in_thread(work, done):
         except Exception as e:  # noqa: BLE001 – im Fenster anzeigen
             res, err = None, e
         GLib.idle_add(lambda: done(res, err) and False)
-    threading.Thread(target=run, daemon=True).start()
+    t = threading.Thread(target=run, daemon=True)
+    t.start()
+    return t
 
 
 def diagnose_schreiben(path) -> str:
     """Die Diagnose in path speichern; gibt den Dateinamen zurück. Das Fenster gibt keine Zeile je Zugang aus (SI-7)."""
-    with sp.session_lock():   # wartet auf einen laufenden Abruf: nur eine Sitzung je Konto (RFB-7)
-        sp.write_diagnose(sp.load_config(), Path(path), say=lambda _zeile: None)
+    with abruf.session_lock():   # wartet auf einen laufenden Abruf: nur eine Sitzung je Konto (RFB-7)
+        diagnose.write_diagnose(konfig.load_config(), Path(path), say=lambda _zeile: None)
     return Path(path).name
 
 
@@ -101,8 +98,8 @@ def diagnose_meldung(name, err) -> tuple:
     """(Text, ist_Fehler) für das Fenster. Nie der Text einer Ausnahme: er kann Pfade, Namen oder Adressen enthalten
     (SI-7). Bei Erfolg nur der Dateiname, ohne Pfad."""
     if err is not None:
-        return sp.DIAGNOSE_FEHLER, True
-    return texte.einst_diagnose_gespeichert(Path(str(name)).name, sp.DIAGNOSE_NACHHER.replace(chr(10), " ")), False
+        return diagnose.DIAGNOSE_FEHLER, True
+    return texte.einst_diagnose_gespeichert(Path(str(name)).name, diagnose.DIAGNOSE_NACHHER.replace(chr(10), " ")), False
 
 
 def debug_info() -> str:
@@ -112,7 +109,7 @@ def debug_info() -> str:
             return subprocess.run(cmd, capture_output=True, text=True, timeout=5).stdout.splitlines()[0].strip()
         except (OSError, subprocess.SubprocessError, IndexError):
             return texte.EINST_DEBUG_NICHT_GEFUNDEN
-    lines = [texte.einst_debug_stundenplan(sp.app_version()),
+    lines = [texte.einst_debug_stundenplan(konfig.app_version()),
              texte.einst_debug_python(sys.version.split()[0]),
              texte.einst_debug_sitzung(os.environ.get("XDG_CURRENT_DESKTOP", "?"), os.environ.get("XDG_SESSION_TYPE", "?")),
              texte.einst_debug_conky(run("conky", "--version")),
@@ -163,12 +160,12 @@ if Gtk:
 
     # ------------------------------------------------------------------ Zugang anlegen oder ändern
     class AccountDialog(Adw.Window):
-        def __init__(self, parent: "MainWindow", acc: "sp.Account | None"):
+        def __init__(self, parent: "MainWindow", acc: "konfig.Account | None"):
             super().__init__(transient_for=parent, modal=True, default_width=520, default_height=640,
                              title=texte.EINST_ZUGANG_AENDERN_TITEL if acc else texte.EINST_ZUGANG_HINZUFUEGEN_TITEL)
             self.main = parent
             self.new = acc is None
-            self.acc = sp.Account(**vars(acc)) if acc else sp.Account(id=secrets.token_hex(3))
+            self.acc = konfig.Account(**vars(acc)) if acc else konfig.Account(id=secrets.token_hex(3))
             self.original = acc
             self.class_asked = bool(self.acc.className)
             self.busy = False
@@ -257,7 +254,7 @@ if Gtk:
             q = self.search.get_text().strip()
             if not q or self.busy:
                 return
-            if sp._looks_like_address(q):
+            if stundenplan.looks_like_address(q):
                 server = u.normalize_server(q)
                 if server and not u.url_allowed(server):
                     self.say(u.HTTPS_ONLY, error=True)
@@ -317,11 +314,11 @@ if Gtk:
             self.say(texte.EINST_VERBINDE, busy=True)
 
             def work():
-                old = sp.load_password(self.original) if (not pw and self.original) else ""
+                old = schluessel.load_password(self.original) if (not pw and self.original) else ""
                 password = pw or old
                 if not password:
                     raise u.UntisError(0, texte.EINST_PASSWORT_FEHLT)
-                with sp.session_lock():   # nicht neben einem Abruf (RFB-7)
+                with abruf.session_lock():   # nicht neben einem Abruf (RFB-7)
                     return password, u.fetch_account(self.acc.server, self.acc.school, self.acc.user, password,
                                                      self.acc.className)
             in_thread(work, self.tested)
@@ -354,15 +351,15 @@ if Gtk:
             acc = self.acc
 
             def work():
-                sp.store_password(acc, pw)
+                schluessel.store_password(acc, pw)
                 left = ""
                 if self.original and self.original.secret_key != acc.secret_key:
                     try:
-                        sp.delete_password(self.original)   # erst nach dem Speichern des neuen
-                    except sp.KeyringError as e:
+                        schluessel.delete_password(self.original)   # erst nach dem Speichern des neuen
+                    except schluessel.KeyringError as e:
                         left = str(e)   # das neue Passwort ist gespeichert: nicht als „nichts gespeichert“ melden
                 if data is not None:
-                    sp.save_state(acc, data)
+                    abruf.save_state(acc, data)
                 return left
             in_thread(work, lambda left, err: self.stored(err, left))
 
@@ -406,7 +403,7 @@ if Gtk:
             icon = Gtk.Image(icon_name="stundenplan-widget", pixel_size=96)
             icon.set_margin_bottom(6)
             name = Gtk.Label(label=INFO_NAME, css_classes=["title-1"])
-            version = Gtk.Label(label=texte.einst_info_version(sp.app_version()), css_classes=["dim-label"])
+            version = Gtk.Label(label=texte.einst_info_version(konfig.app_version()), css_classes=["dim-label"])
             head.append(icon)
             head.append(name)
             head.append(version)
@@ -446,7 +443,7 @@ if Gtk:
             self.copy_btn = button(texte.EINST_KOPIEREN, on_click=self.on_copy)
             self.copy_btn.set_halign(Gtk.Align.END)
             box.append(self.copy_btn)
-            box.append(Gtk.Label(label=sp.DIAGNOSE_VORHER, wrap=True, xalign=0, css_classes=["dim-label"]))
+            box.append(Gtk.Label(label=diagnose.DIAGNOSE_VORHER, wrap=True, xalign=0, css_classes=["dim-label"]))
             self.status = Gtk.Label(wrap=True, xalign=0, selectable=True, visible=False)
             box.append(self.status)
             run = Gtk.Box(spacing=12, halign=Gtk.Align.END)
@@ -475,8 +472,8 @@ if Gtk:
             if self.busy:
                 return
             self.main.save_pending()   # die Diagnose liest die Einstellungen von der Platte
-            if not sp.load_config().complete:
-                self.say(sp.DIAGNOSE_OHNE_ZUGANG, error=True)
+            if not konfig.load_config().complete:
+                self.say(diagnose.DIAGNOSE_OHNE_ZUGANG, error=True)
                 return
             self.say("")
             self.ask_file(self.run_diagnose)
@@ -485,7 +482,7 @@ if Gtk:
             """Speichern-Dialog (Vorgabe stundenplan-diagnose.json); then(Pfad) nur, wenn eine Datei gewählt wurde."""
             title = texte.EINST_DIAGNOSE_SPEICHERN_TITEL
             if hasattr(Gtk, "FileDialog"):   # GTK ≥ 4.10
-                dlg = Gtk.FileDialog(title=title, initial_name=sp.DIAGNOSE_DATEI)
+                dlg = Gtk.FileDialog(title=title, initial_name=diagnose.DIAGNOSE_DATEI)
                 json_filter = Gtk.FileFilter(name=texte.EINST_DATEIFILTER_JSON)
                 json_filter.add_pattern("*.json")
                 filters = Gio.ListStore.new(Gtk.FileFilter)
@@ -503,7 +500,7 @@ if Gtk:
             else:
                 self.chooser = Gtk.FileChooserNative.new(title, self, Gtk.FileChooserAction.SAVE,
                                                          texte.SPEICHERN, texte.EINST_ABBRECHEN)
-                self.chooser.set_current_name(sp.DIAGNOSE_DATEI)
+                self.chooser.set_current_name(diagnose.DIAGNOSE_DATEI)
 
                 def response(c, r):
                     f = c.get_file() if r == Gtk.ResponseType.ACCEPT else None
@@ -515,13 +512,13 @@ if Gtk:
 
         def run_diagnose(self, path):
             if not path:   # ein Ort ohne Pfad (Portal): lieber ablehnen als raten
-                self.say(sp.DIAGNOSE_FEHLER, error=True)
+                self.say(diagnose.DIAGNOSE_FEHLER, error=True)
                 return
             self.busy = True
             self.diag_btn.set_sensitive(False)
             self.spinner.set_visible(True)
             self.spinner.start()
-            self.say(sp.DIAGNOSE_LAEUFT)
+            self.say(diagnose.DIAGNOSE_LAEUFT)
 
             def done(name, err):
                 self.busy = False
@@ -536,8 +533,12 @@ if Gtk:
     class MainWindow(Adw.ApplicationWindow):
         def __init__(self, app, start_page="zugaenge"):
             super().__init__(application=app, title=texte.EINST_NAME, default_width=680, default_height=760)
-            self.cfg = sp.load_config_with_widgets()
+            self.cfg = widgets.load_config_with_widgets()
             self.save_timer = 0
+            self.saving = self.save_again = False   # Speichern läuft im Thread (flush)
+            self.save_thread = None
+            self.keyring_error = ""                 # Ergebnis der letzten Schlüsselbund-Prüfung (im Thread, RFB-20)
+            self.keyring_busy = False
             self.toasts = Adw.ToastOverlay()
             self.stack = Adw.ViewStack(vexpand=True)
             header = Adw.HeaderBar()
@@ -568,6 +569,8 @@ if Gtk:
             self.set_content(self.toasts)
             self.rebuild()
             self.stack.set_visible_child_name(start_page if self.cfg.accounts else "zugaenge")
+            if self.cfg.meldung:   # die Einstellungen waren kaputt und liegen zur Seite, oder nicht lesbar (nichts überschreiben)
+                self.toasts.add_toast(Adw.Toast(title=esc(self.cfg.meldung), timeout=0))
             self.connect("close-request", lambda *_: self.save_pending() or False)
 
         # -------------------------------------------------------- Info
@@ -587,12 +590,41 @@ if Gtk:
                 GLib.source_remove(self.save_timer)
             self.save_timer = GLib.timeout_add(500, self.flush)
 
-        def flush(self):
+        def flush(self, sync=False):
+            """Einstellungen speichern und die Widgets anpassen – im Thread (Zeichnen, xwininfo, xrandr dauern). sync: beim
+            Schließen, wo kein Thread mehr zu Ende laufen kann: erst auf den laufenden warten, dann hier speichern."""
             if self.save_timer:
                 GLib.source_remove(self.save_timer)
                 self.save_timer = 0
-            sp.save_config(self.cfg)
+            if sync:
+                if self.save_thread:
+                    self.save_thread.join()
+                widgets.save_and_reload(self.cfg)
+                return False
+            if self.saving:   # ein Lauf ist noch unterwegs: danach noch einmal mit dem neuesten Stand
+                self.save_again = True
+                return False
+            self.saving = True
+            snapshot = copy.deepcopy(self.cfg)   # RFB-20: der Thread rechnet auf einer Kopie, nie auf dem Stand der Oberfläche
+            before = {w.name: (w.position, w.gapX, w.gapY) for w in snapshot.widgets or []}
+            self.save_thread = in_thread(lambda: widgets.save_and_reload(snapshot),
+                                         lambda _r, err: self.saved(snapshot, before, err))
             return False
+
+        def saved(self, snapshot, before, err):
+            """Nach dem Speichern im Thread: die Plätze, die das Anordnen vergeben hat (nur die, die sich geändert haben),
+            in den Stand der Oberfläche übernehmen – sonst überschriebe das nächste Speichern sie mit alten Werten."""
+            self.saving = False
+            mine = {w.name: w for w in self.cfg.widgets or []}
+            for w in snapshot.widgets or []:
+                if w.name in mine and (w.position, w.gapX, w.gapY) != before.get(w.name):
+                    mine[w.name].position, mine[w.name].gapX, mine[w.name].gapY = w.position, w.gapX, w.gapY
+            if err:
+                self.toast(texte.fehler_mit_text(err))
+            if self.save_again:
+                self.save_again = False
+                self.flush()
+            return True
 
         def save_pending(self):
             """Beim Schließen nur noch Offenes speichern. Alles andere ist schon gespeichert und die Widgets zeigen es –
@@ -601,8 +633,8 @@ if Gtk:
                 GLib.source_remove(self.height_timer)
                 self.height_timer = 0
                 self.height_apply()
-            if self.save_timer:
-                self.flush()
+            if self.save_timer or self.saving:
+                self.flush(sync=True)
 
         def save_now(self, toast=""):
             self.flush()
@@ -618,13 +650,29 @@ if Gtk:
                 page.add(g)
             self.pages[key] = (page, groups)
 
+        def check_keyring_async(self):
+            """Den Schlüsselbund im Thread prüfen; ändert sich das Ergebnis, wird die Seite Zugänge neu gebaut (RFB-20)."""
+            if self.keyring_busy:
+                return
+            self.keyring_busy = True
+
+            def done(_r, err):
+                self.keyring_busy = False
+                text = str(err) if isinstance(err, schluessel.KeyringError) else ""
+                if text != self.keyring_error:
+                    self.keyring_error = text
+                    self.set_groups("zugaenge", self.build_accounts())
+                return True
+            in_thread(schluessel.check_keyring, done)
+
         def rebuild(self):
-            self.states = {a.id: sp.load_state(a) for a in self.cfg.accounts}
+            self.states = {a.id: abruf.load_state(a) for a in self.cfg.accounts}
             self.kids = [(a, cd) for a in self.cfg.accounts for cd in self.states[a.id].children]
             self.set_groups("zugaenge", self.build_accounts())
             self.set_groups("kinder", self.build_kids())
             self.set_groups("anzeige", self.build_display())
             self.set_groups("widgets", self.build_widgets())
+            self.check_keyring_async()
 
         def kid_name(self, a, cd) -> str:
             return self.cfg.aliases.get(f"{a.id}:{cd.child.id}") or cd.child.name
@@ -632,10 +680,8 @@ if Gtk:
         def build_accounts(self):
             g = Adw.PreferencesGroup(title=texte.EINST_REITER_ZUGAENGE, description=texte.EINST_ZUGAENGE_BESCHREIBUNG)
             g.set_header_suffix(button(texte.EINST_HINZUFUEGEN, on_click=lambda: AccountDialog(self, None).present()))
-            try:
-                sp.check_keyring()
-            except sp.KeyringError as e:
-                g.add(row(texte.EINST_SCHLUESSELBUND_NICHT_ERREICHBAR, str(e),
+            if self.keyring_error:   # geprüft wird im Thread (check_keyring wartet bis zu 15 s), siehe check_keyring_async
+                g.add(row(texte.EINST_SCHLUESSELBUND_NICHT_ERREICHBAR, self.keyring_error,
                           Gtk.Image(icon_name="dialog-warning-symbolic")))
             if not self.cfg.accounts:
                 g.add(row(texte.EINST_ZUGANG_KEINER, texte.EINST_ZUGANG_KEINER_HINWEIS))
@@ -736,10 +782,10 @@ if Gtk:
             visibility()
 
             g3 = Adw.PreferencesGroup(title=texte.EINST_DATEIEN_TITEL)
-            g3.add(row(texte.EINST_DATEI_EINSTELLUNGEN, str(sp.CONFIG_FILE).replace(str(Path.home()), "~"),
-                       button(texte.EINST_ORDNER_OEFFNEN, on_click=lambda: self.open_dir(sp.CONFIG_DIR))))
-            g3.add(row(texte.EINST_DATEI_WIDGETS, str(sp.widgets_dir()).replace(str(Path.home()), "~"),
-                       button(texte.EINST_ORDNER_OEFFNEN, on_click=lambda: self.open_dir(sp.widgets_dir()))))
+            g3.add(row(texte.EINST_DATEI_EINSTELLUNGEN, str(konfig.pfade.config_file).replace(str(Path.home()), "~"),
+                       button(texte.EINST_ORDNER_OEFFNEN, on_click=lambda: self.open_dir(konfig.pfade.config_dir))))
+            g3.add(row(texte.EINST_DATEI_WIDGETS, str(konfig.widgets_dir()).replace(str(Path.home()), "~"),
+                       button(texte.EINST_ORDNER_OEFFNEN, on_click=lambda: self.open_dir(konfig.widgets_dir()))))
             return [g1, g2, g_fest, self.build_layout(), g3]
 
         def kid_choices(self, widget: str = ""):
@@ -768,12 +814,12 @@ if Gtk:
                           Gtk.Image(icon_name="dialog-warning-symbolic")))
             if not self.cfg.widgets:
                 g.add(row(texte.EINST_WIDGET_KEINES, texte.EINST_WIDGET_KEINES_HINWEIS))
-            pos_keys = list(sp.POSITIONS)
+            pos_keys = list(widgets.POSITIONS)
             for w in self.cfg.widgets or []:
-                running = bool(sp._conky_pids([w.file]))
-                where = (sp.POSITIONS.get(w.position, w.position) if self.cfg.layout == "frei"
+                running = bool(widgets.conky_pids([w.file]))
+                where = (widgets.POSITIONS.get(w.position, w.position) if self.cfg.layout == "frei"
                          else texte.einst_widget_platz(self.cfg.widgets.index(w) + 1))
-                ex = Adw.ExpanderRow(title=esc(texte.einst_widget_titel(sp.widget_title(w), self.kind_text(w))),
+                ex = Adw.ExpanderRow(title=esc(texte.einst_widget_titel(conky.widget_title(w), self.kind_text(w))),
                                      subtitle=f"{where} · "
                                               f"{texte.einst_widget_hoehe_px(w.height) if w.height else texte.EINST_WIDGET_HOEHE_INHALT}"
                                               f" · {texte.WIDGET_LAEUFT if running else texte.WIDGET_AUS}")
@@ -793,7 +839,7 @@ if Gtk:
                 if w.widget == "sammel":
                     self.add_tab_rows(ex, w)
                 if self.cfg.layout == "frei":
-                    ex.add_row(combo(texte.EINST_ECKE, [sp.POSITIONS[p] for p in pos_keys],
+                    ex.add_row(combo(texte.EINST_ECKE, [widgets.POSITIONS[p] for p in pos_keys],
                                      pos_keys.index(w.position) if w.position in pos_keys else 0,
                                      lambda i, w=w: self.change_widget(w, position=pos_keys[i])))
                 ex.add_row(combo(texte.EINST_HOEHE, [texte.EINST_HOEHE_INHALT, texte.EINST_HOEHE_FEST], 1 if w.height else 0,
@@ -804,8 +850,8 @@ if Gtk:
                     spin.connect("value-changed", lambda s, w=w: self.height_soon(w, int(s.get_value())))
                     ex.add_row(row(texte.EINST_HOEHE_FEST_PX, texte.EINST_HOEHE_FEST_HINWEIS, spin))
                 ex.add_row(combo(texte.EINST_HINTERGRUND, [texte.EINST_HINTERGRUND_DUNKEL, texte.EINST_HINTERGRUND_HELL],
-                                 1 if w.theme == sp.THEME_HELL else 0,
-                                 lambda i, w=w: self.change_widget(w, theme=[sp.THEME_DUNKEL, sp.THEME_HELL][i])))
+                                 1 if w.theme == konfig.THEME_HELL else 0,
+                                 lambda i, w=w: self.change_widget(w, theme=[konfig.THEME_DUNKEL, konfig.THEME_HELL][i])))
                 rm = row(texte.EINST_WIDGET_ENTFERNEN, texte.EINST_WIDGET_ENTFERNEN_HINWEIS,
                          button(texte.EINST_ENTFERNEN, style="destructive-action", on_click=lambda w=w: self.remove_widget(w)))
                 ex.add_row(rm)
@@ -844,7 +890,7 @@ if Gtk:
         def add_tab_rows(self, ex, w):
             """Bereiche des Sammel-Widgets: Mehrfachwahl, mindestens einer; alle gewählt wird als leer gespeichert."""
             ex.add_row(row(texte.EINST_BEREICHE, texte.EINST_BEREICHE_HINWEIS))
-            chosen = set(sp.shown_tabs(w.tabs))
+            chosen = set(konfig.shown_tabs(w.tabs))
             for section in u.SECTIONS:
                 cb = Gtk.CheckButton(active=section in chosen)
                 r = row(u.SECTION_TITLES[section], "", cb)
@@ -860,18 +906,18 @@ if Gtk:
             else:
                 cb.set_active(True)   # mindestens ein Bereich
                 return
-            tabs = sp.norm_tabs(chosen)
+            tabs = konfig.norm_tabs(chosen)
             if tabs != w.tabs:   # ohne Neuaufbau der Liste: die Zeile bleibt aufgeklappt
-                sp.update_widget(self.cfg, w, tabs=tabs)
+                widgets.update_widget(self.cfg, w, tabs=tabs)
 
         def build_layout(self):
             c = self.cfg
             g = Adw.PreferencesGroup(title=texte.EINST_ANORDNUNG_TITEL, description=texte.EINST_ANORDNUNG_BESCHREIBUNG)
-            keys, sides = list(sp.LAYOUTS), list(sp.SIDES)
-            g.add(combo(texte.EINST_ANORDNUNG, list(sp.LAYOUTS.values()), keys.index(c.layout) if c.layout in keys else 0,
+            keys, sides = list(widgets.LAYOUTS), list(widgets.SIDES)
+            g.add(combo(texte.EINST_ANORDNUNG, list(widgets.LAYOUTS.values()), keys.index(c.layout) if c.layout in keys else 0,
                         lambda i: self.change_layout(layout=keys[i])))
             if c.layout != "frei":
-                g.add(combo(texte.EINST_AUSRICHTUNG, list(sp.SIDES.values()), sides.index(c.layoutSide)
+                g.add(combo(texte.EINST_AUSRICHTUNG, list(widgets.SIDES.values()), sides.index(c.layoutSide)
                             if c.layoutSide in sides else 0, lambda i: self.change_layout(side=sides[i])))
             if c.layout == "block":
                 spin = Gtk.SpinButton.new_with_range(1, 6, 1)
@@ -889,12 +935,12 @@ if Gtk:
             if (layout or c.layout, side or c.layoutSide, columns or c.layoutColumns) == \
                     (c.layout, c.layoutSide, c.layoutColumns):
                 return
-            sp.set_layout(c, layout or c.layout, side, columns)
+            widgets.set_layout(c, layout or c.layout, side, columns)
             self.redraw_widgets()
             GLib.idle_add(lambda: self.set_groups("anzeige", self.build_display()) and False)   # Ausrichtung, Spalten
 
         def move_widget(self, w, delta):
-            sp.move_widget(self.cfg, w, delta)
+            widgets.move_widget(self.cfg, w, delta)
             self.redraw_widgets()
 
         def height_soon(self, w, value):
@@ -904,7 +950,7 @@ if Gtk:
 
             def apply():
                 self.height_timer = 0
-                sp.update_widget(self.cfg, w, height=value)
+                widgets.update_widget(self.cfg, w, height=value)
                 return False
             self.height_apply = apply
             self.height_timer = GLib.timeout_add(500, apply)
@@ -921,8 +967,8 @@ if Gtk:
             first = not self.cfg.widgets
             self.save_now()
             if first and self.cfg.complete:
-                w = sp.add_widget(self.cfg, "uebersicht")
-                sp.start_widget(w)
+                w = widgets.add_widget(self.cfg, "uebersicht")
+                widgets.start_widget(w)
                 self.toast(texte.EINST_ZUGANG_GESPEICHERT_WIDGET)
             else:
                 self.toast(texte.EINST_ZUGANG_GESPEICHERT)
@@ -956,8 +1002,8 @@ if Gtk:
 
         def remove_account(self, a):
             try:
-                sp.remove_account(self.cfg, a)   # erst das Passwort; bleibt es, bleibt auch der Zugang (RFB-13)
-            except sp.KeyringError as e:
+                abruf.remove_account(self.cfg, a)   # erst das Passwort; bleibt es, bleibt auch der Zugang (RFB-13)
+            except schluessel.KeyringError as e:
                 self.toast(texte.passwort_nicht_entfernt(e))
                 return
             self.save_now(texte.EINST_ZUGANG_ENTFERNT)
@@ -977,33 +1023,34 @@ if Gtk:
                 self.toast(texte.fehler_mit_text(errors[0]) if errors
                            else (texte.fehler_mit_text(err) if err else texte.EINST_AKTUALISIERT))
                 return True
-            in_thread(lambda: (sp.refresh_all(self.cfg, force=True), sp.redraw_widgets()), done)   # ohne Neustart
+            snapshot = copy.deepcopy(self.cfg)   # RFB-20: der Thread liest nur die Kopie
+            in_thread(lambda: (abruf.refresh_all(snapshot, force=True), widgets.redraw_widgets()), done)   # ohne Neustart
 
         def add_widget(self):
-            w = sp.add_widget(self.cfg, "uebersicht")
-            started = sp.start_widget(w)
-            self.toast(texte.einst_widget_angelegt(sp.widget_title(w)) if started
-                       else texte.einst_widget_angelegt_spaeter(sp.widget_title(w)))
+            w = widgets.add_widget(self.cfg, "uebersicht")
+            started = widgets.start_widget(w)
+            self.toast(texte.einst_widget_angelegt(conky.widget_title(w)) if started
+                       else texte.einst_widget_angelegt_spaeter(conky.widget_title(w)))
             self.set_groups("widgets", self.build_widgets())
 
         def change_widget(self, w, **changes):
             if all(getattr(w, k) == v for k, v in changes.items()):
                 return
-            sp.update_widget(self.cfg, w, **changes)
+            widgets.update_widget(self.cfg, w, **changes)
             self.redraw_widgets()
 
         def remove_widget(self, w):
-            sp.remove_widget(self.cfg, w)
-            self.toast(texte.einst_widget_entfernt(sp.widget_title(w)))
+            widgets.remove_widget(self.cfg, w)
+            self.toast(texte.einst_widget_entfernt(conky.widget_title(w)))
             GLib.idle_add(lambda: self.set_groups("widgets", self.build_widgets()) and False)
 
         def start_all(self):
-            if not sp.can_start_conky():
+            if not widgets.can_start_conky():
                 self.toast(texte.EINST_CONKY_FEHLT_TOAST)
                 return
             for w in self.cfg.widgets or []:
-                sp.write_widget(w)
-                sp.start_widget(w)
+                widgets.write_widget(w)
+                widgets.start_widget(w)
             self.toast(texte.EINST_WIDGETS_GESTARTET)
             GLib.timeout_add(800, lambda: self.set_groups("widgets", self.build_widgets()) and False)
 
@@ -1060,11 +1107,11 @@ def echte_ordner() -> bool:
     home = Path.home()
     echt = (home / ".config", home / ".cache", home / ".local" / "share")
     return any(any(d.resolve().is_relative_to(e) for e in echt)
-               for d in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR, sp.AUTOSTART_DIR))
+               for d in (konfig.pfade.config_dir, konfig.pfade.cache_dir, konfig.pfade.data_dir, konfig.pfade.autostart_dir))
 
 
 def main(argv=None) -> int:
-    sp.install_hooks()   # auch Fehler in GTK-Rückrufen und Threads: fester Text statt Traceback mit Meldung (SI-7)
+    stundenplan.install_hooks()   # auch Fehler in GTK-Rückrufen und Threads: fester Text statt Traceback mit Meldung (SI-7)
     p = argparse.ArgumentParser(description="Einstellungen für stundenplan-widget")
     p.add_argument("--seite", default="zugaenge", choices=["zugaenge", "kinder", "anzeige", "widgets"])
     p.add_argument("--bild", help=argparse.SUPPRESS)
@@ -1079,7 +1126,7 @@ def main(argv=None) -> int:
         return 2
     if Gtk is None:
         return open_terminal_setup()
-    sp.secure_existing()
+    konfig.secure_existing()
     app = Adw.Application(application_id=None if args.bild else APP_ID)
 
     def activate(app):
