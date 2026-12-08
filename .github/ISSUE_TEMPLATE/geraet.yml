@@ -7,11 +7,13 @@ body:
       value: |
         Danke! Aus deiner Meldung wird eine Zeile auf der Seite „Geprüfte Geräte“, ohne Namen.
         **Bitte keine Passwörter, Namen von Kindern oder Screenshots mit echten Stundenplänen** einfügen.
-  - type: dropdown
+  # Ein Textfeld, keine Auswahl: GitHub füllt Auswahlfelder nicht aus der Adresse vor, Textfelder schon
+  # (der Link „Auf meinem Gerät geprüft“ in der Info der Apps setzt plattform, geraet, system, version).
+  - type: input
     id: plattform
     attributes:
       label: Plattform
-      options: [Windows, Mac, Android, iPhone oder iPad, Linux (Conky)]
+      placeholder: Windows, Mac, Android, iPhone oder iPad, Linux (Conky)
     validations:
       required: true
   - type: input
