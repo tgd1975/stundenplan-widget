@@ -53,6 +53,16 @@ Widgets sind kleine Fenster auf dem Schreibtisch. Dazu gibt es ein Symbol in der
 
     Die App liegt dann in `mac/dist/`.
 
+## So aktualisierst du die App
+
+1. Wähl im Menü des Symbols in der Menüleiste **Beenden**.
+2. Lade auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) das neue
+   ZIP.
+3. Zieh `StundenplanWidget` in den Ordner **Programme**. Ersetz die alte App.
+4. Gib die App wieder frei, wie oben beschrieben.
+
+Deine Zugänge, Passwörter und Widgets bleiben.
+
 ## So richtest du deinen Zugang ein
 
 Beim ersten Start öffnet sich das Fenster für deinen Zugang.
@@ -87,6 +97,74 @@ Es merkt sich Platz und Breite.
 In der Mitteilungszentrale gibt es keine Widgets. Dafür wäre ein kostenpflichtiges Konto bei Apple
 nötig.
 
+## So stellst du alles ein
+
+Wähl im Menü des Symbols **Zugänge & Einstellungen …**. Das Fenster hat diese Abschnitte
+untereinander:
+
+- **Zugänge** und **Kinder:** Zugänge hinzufügen, ändern und entfernen. Dazu Anzeigename und
+  Geburtstag jedes Kindes.
+- **Anzeige:** wie oft die Daten laden, Grunddesign, Breite neuer Widgets, Deckkraft, Kürzel,
+  Lehrkraft und **Beim Anmelden starten**
+- **Design** und **Feste:** siehe [Design & Feste](design.md)
+- **Widgets:** Reihenfolge und Höhe jedes Widgets
+- **Anordnung der Widgets:** siehe unten
+- **Info** und **Fehlerbehandlung:** siehe unten
+
+Eine Änderung gilt sofort.
+
+## So ordnest du die Widgets an
+
+Unter **Anordnung der Widgets** wählst du die **Anordnung** für alle Widgets:
+
+- **Frei:** Jedes Widget steht, wo du es hinziehst.
+- **Zeile:** Alle stehen nebeneinander, rechts, links oder mittig.
+- **Spalte:** Alle stehen untereinander.
+- **Block:** Sie stehen in einem Raster, die Zahl der Spalten wählst du.
+
+Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 Punkte. Passt eine Zeile, eine Spalte
+oder ein Block nicht auf den Bildschirm, bricht sie um. Zeile, Spalte und Block ordnen in der
+Reihenfolge der Liste unter **Widgets** an. Ändere sie mit den Pfeilen.
+
+Ziehst du ein Widget in einer Zeile, Spalte oder einem Block mit der Maus, wechselt die Anordnung
+auf **Frei**. Das Widget bleibt, wo du es loslässt. Die anderen bleiben stehen.
+
+Unter **Widgets** wählst du auch die **Höhe** jedes Widgets: **so hoch wie der Inhalt** oder
+**fest**. Eine feste Höhe liegt zwischen 120 und 1600 Punkten. Was nicht hineinpasst, wird gekürzt.
+Am Ende steht dann „… und 3 weitere“.
+
+## So öffnest du die Info
+
+Die **Info** liegt im Einstellungsfenster, unter **Zugänge & Einstellungen …**. Blätter nach
+unten. Sie zeigt:
+
+- Name und Version der App
+- den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
+- das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
+- Links zu Website, Anleitung für Mac, Quelltext und „Problem melden“
+- die Zeile „© 2026 tgd1975 · MIT-Lizenz“ und darunter **Lizenztext anzeigen**
+
+Darunter folgt **Fehlerbehandlung**. Dort stehen die Versionen von App und macOS. Namen, Schulen
+und Zugänge stehen nicht darin. Mit **Kopieren** legst du den Text in die Zwischenablage. Füg ihn
+in eine Fehlermeldung ein.
+
+## So erstellst du eine Diagnose
+
+Fehlt ein Eintrag oder stimmt etwas nicht? Dann hilft eine Diagnose-Datei. Sie zeigt, wie WebUntis
+auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
+
+1. Such im Einstellungsfenster den Abschnitt **Fehlerbehandlung**.
+2. Klick auf **Diagnose erstellen …**.
+3. Wähl im Speichern-Dialog Ordner und Namen. Vorgeschlagen wird `stundenplan-diagnose.json`.
+4. Warte kurz. Das Fenster zeigt „Diagnose wird erstellt … (kann eine halbe Minute dauern)“.
+5. Danach steht dort „Gespeichert“ mit dem Namen der Datei.
+
+Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
+Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
+[Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
+
+Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang.
+
 ## Wenn macOS nach einem Update fragt
 
 Dein Passwort liegt im Schlüsselbund deines Macs. Nach einem Update fragt macOS einmal je Zugang,
@@ -116,6 +194,12 @@ noch einmal.
     - `error.log`: Fehler, ohne Namen oder Inhalte
 
     Die Passwörter stehen nur im Schlüsselbund, im Eintrag „StundenplanWidget (WebUntis)“.
+
+## Wenn etwas nicht geht
+
+Such zuerst in den [Häufigen Fragen](faq.md). Zeigt ein Widget alte Daten, wähl im Menü des Symbols
+**Jetzt aktualisieren**. Hilft das nicht, erstell eine [Diagnose](#so-erstellst-du-eine-diagnose).
+Fragt macOS nach dem Schlüsselbund, hilft der Abschnitt oben.
 
 ## Weiter
 

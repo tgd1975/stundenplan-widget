@@ -37,6 +37,37 @@ WIDGET_ARTEN_INFO = {   # Untertitel der Auswahl „Inhalt“
     "mitteilungen": "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage.",
     "sammel": "Mehrere Bereiche untereinander – du wählst, welche.",
 }
+INFO_NAME = "Stundenplan-Widget"
+INFO_BESCHREIBUNG = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch."
+INFO_INOFFIZIELL = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden."
+INFO_VERSPRECHEN = "Keine Werbung, kein Tracking, keine Server außer WebUntis."
+INFO_COPYRIGHT = "© 2026 tgd1975 · MIT-Lizenz"
+INFO_VERSIONEN = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
+INFO_LINKS = (("Website", sp.WEBSITE), ("Anleitung für Linux", sp.WEBSITE + "anleitung/linux/"),
+              ("Quelltext", "https://github.com/tgd1975/stundenplan-widget"), ("Problem melden", sp.ISSUES))
+# Text der Datei LICENSE (sie liegt nicht im Paket; ein Test vergleicht beide)
+LIZENZ = """MIT License
+
+Copyright (c) 2026 tgd1975
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+"""
 ALLE_ZUSAMMEN = ("uebersicht", "mitteilungen")   # zeigen alle Kinder bzw. Zugänge zugleich statt im Wechsel
 
 
@@ -70,6 +101,20 @@ def in_thread(work, done):
             res, err = None, e
         GLib.idle_add(lambda: done(res, err) and False)
     threading.Thread(target=run, daemon=True).start()
+
+
+def diagnose_schreiben(path) -> str:
+    """Die Diagnose in path speichern; gibt den Dateinamen zurück. Das Fenster gibt keine Zeile je Zugang aus (SI-7)."""
+    sp.write_diagnose(sp.load_config(), Path(path), say=lambda _zeile: None)
+    return Path(path).name
+
+
+def diagnose_meldung(name, err) -> tuple:
+    """(Text, ist_Fehler) für das Fenster. Nie der Text einer Ausnahme: er kann Pfade, Namen oder Adressen enthalten
+    (SI-7). Bei Erfolg nur der Dateiname, ohne Pfad."""
+    if err is not None:
+        return sp.DIAGNOSE_FEHLER, True
+    return f"Gespeichert: {Path(str(name)).name}. {sp.DIAGNOSE_NACHHER.replace(chr(10), ' ')}", False
 
 
 def debug_info() -> str:
@@ -342,6 +387,162 @@ if Gtk:
             self.close()
             return True
 
+    # ------------------------------------------------------------------ Info
+    class AboutWindow(Adw.Window):
+        """Symbol, Version, Beschreibung, Links, Lizenz und „Fehlerbehandlung“ (Versionen kopieren, Diagnose)."""
+
+        def __init__(self, parent: "MainWindow"):
+            super().__init__(transient_for=parent, modal=True, default_width=480, default_height=760,
+                             title="Info zu Stundenplan-Widget")
+            self.main = parent
+            self.busy = False
+            self.debug = debug_info()
+            self.chooser = None   # hält den Dateidialog alter GTK-Versionen am Leben
+
+            header = Adw.HeaderBar()
+            page = Adw.PreferencesPage()
+            page.add(self.build_head())
+            page.add(self.build_links())
+            page.add(self.build_license())
+            page.add(self.build_troubleshooting())
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+            box.append(header)
+            box.append(page)
+            page.set_vexpand(True)
+            self.set_content(box)
+
+        def build_head(self):
+            g = Adw.PreferencesGroup()
+            head = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6, margin_top=6, margin_bottom=6)
+            icon = Gtk.Image(icon_name="stundenplan-widget", pixel_size=96)
+            icon.set_margin_bottom(6)
+            name = Gtk.Label(label=INFO_NAME, css_classes=["title-1"])
+            version = Gtk.Label(label=f"Version {sp.app_version()}", css_classes=["dim-label"])
+            head.append(icon)
+            head.append(name)
+            head.append(version)
+            for text in (INFO_BESCHREIBUNG, INFO_INOFFIZIELL, INFO_VERSPRECHEN):
+                head.append(Gtk.Label(label=text, wrap=True, justify=Gtk.Justification.CENTER, margin_top=6))
+            g.add(head)
+            return g
+
+        def build_links(self):
+            g = Adw.PreferencesGroup(title="Links")
+            for title, url in INFO_LINKS:
+                r = Adw.ActionRow(title=esc(title), activatable=True)
+                r.add_suffix(Gtk.Image(icon_name="adw-external-link-symbolic"))
+                r.connect("activated", lambda _r, url=url: Gio.AppInfo.launch_default_for_uri(url, None))
+                g.add(r)
+            return g
+
+        def build_license(self):
+            g = Adw.PreferencesGroup(title="Lizenz")
+            g.add(Adw.ActionRow(title=esc(INFO_COPYRIGHT)))
+            ex = Adw.ExpanderRow(title="Lizenztext anzeigen")
+            text = Gtk.Label(label=LIZENZ.strip(), wrap=True, selectable=True, xalign=0, css_classes=["caption"],
+                             margin_top=8, margin_bottom=8, margin_start=12, margin_end=12)
+            holder = Gtk.ListBoxRow(activatable=False, selectable=False, child=text)
+            ex.add_row(holder)
+            g.add(ex)
+            return g
+
+        def build_troubleshooting(self):
+            g = Adw.PreferencesGroup(title="Fehlerbehandlung", description=esc(INFO_VERSIONEN))
+            box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=12)
+            versions = Gtk.Label(label=self.debug, wrap=True, selectable=True, xalign=0, css_classes=["monospace"],
+                                 margin_start=12, margin_end=12, margin_top=10, margin_bottom=10)
+            frame = Gtk.Box(css_classes=["card"])
+            frame.append(versions)
+            box.append(frame)
+            self.copy_btn = button("Kopieren", on_click=self.on_copy)
+            self.copy_btn.set_halign(Gtk.Align.END)
+            box.append(self.copy_btn)
+            box.append(Gtk.Label(label=sp.DIAGNOSE_VORHER, wrap=True, xalign=0, css_classes=["dim-label"]))
+            self.status = Gtk.Label(wrap=True, xalign=0, selectable=True, visible=False)
+            box.append(self.status)
+            run = Gtk.Box(spacing=12, halign=Gtk.Align.END)
+            self.spinner = Gtk.Spinner(visible=False)
+            self.diag_btn = button("Diagnose erstellen …", on_click=self.on_diagnose)
+            run.append(self.spinner)
+            run.append(self.diag_btn)
+            box.append(run)
+            g.add(box)
+            return g
+
+        def on_copy(self):
+            self.get_clipboard().set(self.debug)
+            self.copy_btn.set_label("Kopiert")
+            GLib.timeout_add_seconds(2, lambda: self.copy_btn.set_label("Kopieren") and False)
+
+        def say(self, text: str, error=False):
+            self.status.set_text(text)
+            self.status.set_visible(bool(text))
+            for css in ("error", "dim-label"):
+                self.status.remove_css_class(css)
+            if error:
+                self.status.add_css_class("error")
+
+        def on_diagnose(self):
+            if self.busy:
+                return
+            self.main.save_pending()   # die Diagnose liest die Einstellungen von der Platte
+            if not sp.load_config().complete:
+                self.say(sp.DIAGNOSE_OHNE_ZUGANG, error=True)
+                return
+            self.say("")
+            self.ask_file(self.run_diagnose)
+
+        def ask_file(self, then):
+            """Speichern-Dialog (Vorgabe stundenplan-diagnose.json); then(Pfad) nur, wenn eine Datei gewählt wurde."""
+            title = "Diagnose speichern"
+            if hasattr(Gtk, "FileDialog"):   # GTK ≥ 4.10
+                dlg = Gtk.FileDialog(title=title, initial_name=sp.DIAGNOSE_DATEI)
+                json_filter = Gtk.FileFilter(name="JSON-Datei (*.json)")
+                json_filter.add_pattern("*.json")
+                filters = Gio.ListStore.new(Gtk.FileFilter)
+                filters.append(json_filter)
+                dlg.set_filters(filters)
+                dlg.set_initial_folder(Gio.File.new_for_path(str(Path.home())))
+
+                def saved(d, res):
+                    try:
+                        f = d.save_finish(res)
+                    except GLib.Error:
+                        return   # abgebrochen: nichts abrufen
+                    then(f.get_path() if f else None)
+                dlg.save(self, None, saved)
+            else:
+                self.chooser = Gtk.FileChooserNative.new(title, self, Gtk.FileChooserAction.SAVE, "Speichern",
+                                                         "Abbrechen")
+                self.chooser.set_current_name(sp.DIAGNOSE_DATEI)
+
+                def response(c, r):
+                    f = c.get_file() if r == Gtk.ResponseType.ACCEPT else None
+                    self.chooser = None
+                    if f is not None:
+                        then(f.get_path())
+                self.chooser.connect("response", response)
+                self.chooser.show()
+
+        def run_diagnose(self, path):
+            if not path:   # ein Ort ohne Pfad (Portal): lieber ablehnen als raten
+                self.say(sp.DIAGNOSE_FEHLER, error=True)
+                return
+            self.busy = True
+            self.diag_btn.set_sensitive(False)
+            self.spinner.set_visible(True)
+            self.spinner.start()
+            self.say(sp.DIAGNOSE_LAEUFT)
+
+            def done(name, err):
+                self.busy = False
+                self.diag_btn.set_sensitive(True)
+                self.spinner.stop()
+                self.spinner.set_visible(False)
+                text, fehler = diagnose_meldung(name, err)
+                self.say(text, error=fehler)
+            in_thread(lambda: diagnose_schreiben(path), done)
+
     # ------------------------------------------------------------------ Hauptfenster
     class MainWindow(Adw.ApplicationWindow):
         def __init__(self, app, start_page="zugaenge"):
@@ -382,19 +583,10 @@ if Gtk:
 
         # -------------------------------------------------------- Info
         def show_about(self):
-            info = dict(application_name="Stundenplan-Widget", application_icon="stundenplan-widget",
-                        version=sp.app_version(), developer_name="tgd1975", copyright="© 2026 tgd1975",
-                        license_type=Gtk.License.MIT_X11, website=sp.WEBSITE, issue_url=sp.ISSUES,
-                        comments="Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem "
-                                 "Schreibtisch.\n\nInoffizielles Projekt, nicht mit der Untis GmbH verbunden.",
-                        debug_info=debug_info())
-            if hasattr(Adw, "AboutDialog"):            # libadwaita ≥ 1.5
-                d = Adw.AboutDialog(**info)
-            else:                                       # libadwaita 1.2–1.4
-                d = Adw.AboutWindow(transient_for=self, **info)
-            d.add_link("Anleitung für Linux", sp.WEBSITE + "anleitung/linux/")
-            d.add_link("Quelltext", "https://github.com/tgd1975/stundenplan-widget")
-            d.present(self) if hasattr(Adw, "AboutDialog") else d.present()
+            """Info mit Fehlerbehandlung und Diagnose. Ein eigenes Fenster: der AdwAboutDialog kennt keine Knöpfe."""
+            d = AboutWindow(self)
+            d.present()
+            return d
 
         # -------------------------------------------------------- Speichern
         def toast(self, text: str):
@@ -833,13 +1025,15 @@ if Gtk:
             GLib.timeout_add(800, lambda: self.set_groups("widgets", self.build_widgets()) and False)
 
     # ------------------------------------------------------------------ Projektfarben (docs/gestaltung, „Einstellungen“)
-    # Bedienelemente und Hintergründe vom System; nur der Akzent ist die Tinte des Projekts, Fehler im Rotstift.
-    BRAND = {False: dict(accent="#2b45d4", cancel="#c42a22"), True: dict(accent="#8ea0ff", cancel="#ff7b72")}
-    TINTE, ON_TINTE = "#2b45d4", "#ffffff"
+    # Bedienelemente und Hintergründe vom System; die Projektfarbe nur als Akzent (docs/gestaltung/tokens.json):
+    # gefüllte Flächen (Schalter, Häkchen, Auswahlpunkte, Hauptknopf) hell in tinte, dunkel in accent, Text und Links
+    # in accent, Fehler im Rotstift. Überschriften der Gruppen bleiben in der Systemfarbe.
+    BRAND = {False: dict(accent="#2b45d4", fill="#2b45d4", on_fill="#ffffff", cancel="#c42a22"),
+             True: dict(accent="#8ea0ff", fill="#8ea0ff", on_fill="#151931", cancel="#ff7b72")}
 
     def brand_css(dark: bool) -> str:
         c = BRAND[dark]
-        names = dict(accent_bg_color=TINTE, accent_fg_color=ON_TINTE, accent_color=c["accent"],
+        names = dict(accent_bg_color=c["fill"], accent_fg_color=c["on_fill"], accent_color=c["accent"],
                      error_color=c["cancel"])
         old = "".join(f"@define-color {k} {v};\n" for k, v in names.items())          # libadwaita < 1.6
         new = ":root {" + "".join(f" --{k.replace('_', '-')}: {v};" for k, v in names.items()) + " }\n"
@@ -862,10 +1056,8 @@ if Gtk:
         Gtk.StyleContext.add_provider_for_display(display, provider, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION)
 
     # ------------------------------------------------------------------ Bildschirmfoto (Doku, Prüfung hell/dunkel)
-    def save_png(win, path: str, whole=False):
+    def save_png(win, path: str):
         content = win.get_content()
-        if whole:   # mit Dialogen (Info): libadwaita legt sie neben den Inhalt, in sein erstes Kind (AdwDialogHost)
-            content = win.get_first_child() or content
         w, h = content.get_width(), content.get_height()
         snap = Gtk.Snapshot()
         rect = Graphene.Rect().init(0, 0, w, h)
@@ -880,6 +1072,14 @@ if Gtk:
         win.get_renderer().render_texture(node, rect).save_to_png(path)
 
 
+def echte_ordner() -> bool:
+    """Zeigen Konfiguration, Zwischenspeicher oder Daten auf die echten Ordner des Benutzers?"""
+    home = Path.home()
+    echt = (home / ".config", home / ".cache", home / ".local" / "share")
+    return any(any(d.resolve().is_relative_to(e) for e in echt)
+               for d in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR, sp.AUTOSTART_DIR))
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Einstellungen für stundenplan-widget")
     p.add_argument("--seite", default="zugaenge", choices=["zugaenge", "kinder", "anzeige", "widgets"])
@@ -889,6 +1089,10 @@ def main(argv=None) -> int:
     p.add_argument("--aufklappen", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--info", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
+    if args.bild and echte_ordner():
+        print("Bildschirmfotos nur mit eigenen Ordnern: XDG_CONFIG_HOME, XDG_CACHE_HOME und XDG_DATA_HOME "
+              "auf einen Testordner setzen.", file=sys.stderr)
+        return 2
     if Gtk is None:
         return open_terminal_setup()
     sp.secure_existing()
@@ -910,9 +1114,10 @@ def main(argv=None) -> int:
             def shoot():
                 if args.aufklappen:
                     any(_expand_first(g) for g in win.pages[args.seite][1])
+                shown = win.show_about() if args.info else win   # die Info ist ein eigenes Fenster
                 if args.info:
-                    win.show_about()
-                GLib.timeout_add(1200, lambda: (save_png(win, args.bild, args.info), app.quit()) and False)
+                    shown.set_default_size(480, 1300)   # ganz, ohne Scrollen
+                GLib.timeout_add(1200, lambda: (save_png(shown, args.bild), app.quit()) and False)
                 return False
             GLib.timeout_add(700, shoot)
     app.connect("activate", activate)

@@ -26,7 +26,10 @@ Der Befehl installiert fehlende Pakete und fragt dafür nach deinem Passwort. Er
 Paket, prüft es und installiert es. Danach öffnet sich das Einstellungsfenster. Das Widget
 „Übersicht“ startet ab jetzt bei jeder Anmeldung.
 
-Mit demselben Befehl aktualisierst du später. Deine Einstellungen bleiben.
+## So aktualisierst du die Widgets
+
+Gib denselben Befehl noch einmal ein. Er lädt die neueste Version und ersetzt die alte. Deine
+Zugänge, Passwörter und Einstellungen bleiben. Laufende Widgets starten dabei neu.
 
 ??? note "Von Hand installieren"
 
@@ -58,7 +61,8 @@ Mit demselben Befehl aktualisierst du später. Deine Einstellungen bleiben.
 - **Anzeige:** Kürzel, Lehrkraft, Design und Fest, Anordnung der Widgets
 - **Widgets:** weitere Widgets und ihre Reihenfolge
 
-Jede Änderung gilt sofort, auch in Widgets, die gerade laufen.
+Jede Änderung gilt sofort, auch in Widgets, die gerade laufen. Oben rechts im Menü ☰ liegt **Info
+zu Stundenplan-Widget**. Mit dem Knopf oben links lädst du die Daten sofort neu.
 
 ![Einstellungsfenster, Seite Widgets](../assets/bilder/linux-einstellungen.png){ width="520" }
 
@@ -69,13 +73,18 @@ hellen oder dunklen Hintergrund. Die Reihenfolge änderst du mit ↑ ↓ oder in
 Griff links auf einen anderen Platz ziehst. Auf der Seite **Anzeige** wählst du die **Anordnung**
 für alle:
 
-- **Frei:** Jedes Widget steht in seiner Ecke. Widgets derselben Seite stehen nebeneinander.
+- **Frei (bleibt stehen):** Die Widgets bleiben, wo sie sind. Ein neues
+  Widget bekommt den ersten freien Platz in seiner Ecke.
 - **Zeile:** Alle stehen nebeneinander, rechts, links oder mittig.
 - **Spalte:** Alle stehen untereinander.
 - **Block:** Sie stehen in einem Raster, die Zahl der Spalten wählst du.
 
-Zwischen zwei Widgets bleiben 24 px. Passt eine Zeile oder Spalte nicht auf den Bildschirm, geht
-sie in einer zweiten weiter.
+Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 px. Oben bleibt die Leiste deines
+Desktops frei. Passt eine Zeile, eine Spalte oder ein Block nicht auf den Bildschirm, geht sie in
+einer zweiten Zeile oder Spalte weiter. Der Block hat dann weniger Spalten.
+
+Wechselst du zu **Frei**, rührt sich kein Widget. Linux kennt kein Ziehen der Widgets mit der Maus.
+Einen anderen Platz wählst du auf der Seite **Widgets** bei **Ecke**.
 
 Die **Höhe** kann fest sein, dann steht am Ende „… und 3 weitere“. Oder sie richtet sich nach dem
 Inhalt, dann rücken die Widgets nach.
@@ -105,7 +114,7 @@ python3 $P add-widget hausuebungen -k mia --theme hell
 | `python3 $P list-widgets` / `remove-widget NAME` | Widgets verwalten |
 | `python3 $P show -w tests` | Inhalt im Terminal |
 | `python3 $P refresh` | sofort neu laden |
-| `python3 $P diagnose` | Antworten von WebUntis ohne Namen, für eine Fehlermeldung |
+| `python3 $P diagnose [--out DATEI]` | Antworten von WebUntis ohne Namen, für eine Fehlermeldung (im Fenster: **Info**) |
 
 Als `ART` gehen `stundenplan`, `hausuebungen`, `tests`, `klassenbuch` (die Klassenbucheinträge),
 `abwesenheiten`, `mitteilungen`, `sammel` (das Sammelwidget) und `uebersicht`. Bei `-k` gibst du
@@ -114,6 +123,47 @@ Bereiche, zum Beispiel `--bereiche klassenbuch,abwesenheiten,mitteilungen`.
 
 Mit `alle` wechselt das Widget alle 20 Sekunden das Kind, denn Conky reagiert nicht auf Klicks.
 Die Zeit änderst du mit `--rotate`.
+
+## So öffnest du die Info
+
+Öffne im Einstellungsfenster oben rechts das Menü ☰ und wähle **Info zu Stundenplan-Widget**. Das
+Fenster zeigt:
+
+- Name und Version der Widgets
+- den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
+- das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
+- Links zu Website, Anleitung für Linux, Quelltext und „Problem melden“
+- die Zeile „© 2026 tgd1975 · MIT-Lizenz“ und darunter **Lizenztext anzeigen**
+
+Unter **Fehlerbehandlung** stehen die Versionen von Widgets, Python, GTK, libadwaita, Sitzung und
+Conky. Namen, Schulen und Zugänge stehen nicht darin. Mit **Kopieren** legst du den Text in die
+Zwischenablage. Füg ihn in eine Fehlermeldung ein.
+
+## So erstellst du eine Diagnose
+
+Fehlt ein Eintrag oder stimmt etwas nicht? Dann hilft eine Diagnose-Datei. Sie zeigt, wie WebUntis
+auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
+
+1. Öffne die **Info** und such **Fehlerbehandlung**.
+2. Klick auf **Diagnose erstellen …**.
+3. Wähl im Speichern-Dialog Ordner und Namen. Vorgeschlagen wird `stundenplan-diagnose.json`.
+4. Warte kurz. Das Fenster zeigt „Diagnose wird erstellt … (kann eine halbe Minute dauern)“. Es
+   bleibt dabei bedienbar.
+5. Danach steht dort „Gespeichert“ mit dem Namen der Datei.
+
+Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
+Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
+[Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
+
+Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang. Steht dort „Die
+Diagnose konnte nicht erstellt werden.“, versuch es noch einmal mit einem anderen Ordner. Im
+Terminal geht dasselbe mit `diagnose`.
+
+## Wenn etwas nicht geht
+
+Such zuerst in den [Häufigen Fragen](faq.md). Zeigt das Widget alte Daten, lade neu: Klick im
+Einstellungsfenster auf den Knopf oben links oder gib im Terminal `stundenplan.py refresh` ein.
+Hilft das nicht, erstell eine [Diagnose](#so-erstellst-du-eine-diagnose).
 
 ## Wenn unter Wayland kein Widget bleibt
 

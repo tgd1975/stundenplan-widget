@@ -47,8 +47,8 @@ Internet etwas. Entfernst du einen Zugang, werden diese Daten gelöscht.
 ## Die Diagnose-Datei
 
 Wenn etwas fehlt oder nicht stimmt, kannst du eine Diagnose-Datei erzeugen. Sie entsteht nur, wenn
-du es auslöst: mit dem Diagnose-Knopf in der App, unter Linux mit dem Befehl `diagnose`. Ohne
-deinen Auftrag schreiben die Widgets sie nie.
+du es auslöst: mit dem Diagnose-Knopf in der Info der App, unter Linux auch mit dem Befehl
+`diagnose`. Ohne deinen Auftrag schreiben die Widgets sie nie.
 
 Die Datei zeigt, wie die Antworten von WebUntis aufgebaut sind: welche Felder es gibt, welche
 Statuswerte und welche Datumsangaben. Ersetzt ist, was dich direkt erkennbar macht (Namen, Texte,
