@@ -648,7 +648,7 @@ namespace StundenplanWidget
                 {
                     data = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, DateTime.Today);
                     msg = Describe(data);
-                    bad = data.Children.Count == 0;
+                    bad = data.Error.Length > 0 || data.Children.Count == 0;   // auch ein Fehler des Zugangs färbt rot
                 }
                 catch (Exception ex) { msg = ex.Message; bad = true; }
                 try

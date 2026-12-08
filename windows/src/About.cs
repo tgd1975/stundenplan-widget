@@ -204,7 +204,7 @@ SOFTWARE.";
                     Clipboard.SetText(info.Text); bCopy.Text = AboutInfo.Copied;
                     copyTimer.Stop(); copyTimer.Start();   // nach 2 s wieder „Kopieren“ (wie unter Linux, Mac und iPhone)
                 }
-                catch (Exception ex) { MessageBox.Show(this, "Kopieren nicht möglich: " + ex.Message, "Stundenplan"); }
+                catch (Exception ex) { ShowStatus("Kopieren nicht möglich: " + ex.Message, true); }   // im Fenster, nicht als Dialog
             };
             bCopy.Margin = new Padding(0, 4, 0, 0);
             AddWide(bCopy);

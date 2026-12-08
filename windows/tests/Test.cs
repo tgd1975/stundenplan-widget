@@ -718,12 +718,23 @@ class T
         Check("Verbindungstest: Mehrzahl", Views.ChildSummary(cd).StartsWith("Mia Muster (5a): 2 Stunden, 1 Hausübung, 2 Tests,"), Views.ChildSummary(cd));
         cd.Child.ClassName = "";
         Check("Verbindungstest: ohne Klasse „Klasse ?“", Views.ChildSummary(cd).StartsWith("Mia Muster (Klasse ?): 2 Stunden"), Views.ChildSummary(cd));
-        var acc = new AccountData(); acc.Children.Add(cd); acc.Messages.Add(new MessageItem());
-        string[] desc = Views.Describe(acc).Split('\n');
-        Check("Verbindungstest: Kopfzeile, Kind, Mitteilungen wie auf den anderen Plattformen", desc[0] == "Verbindung OK." && desc[1].StartsWith("✓ Mia Muster (Klasse ?): ")
-              && desc[desc.Length - 1] == "✓ 1 Mitteilung/Nachricht", string.Join(" | ", desc));
-        cd.Errors["absences"] = "Keine Berechtigung (von der Schule nicht freigegeben).";
-        Check("Verbindungstest: gesperrter Bereich", string.Join("\n", Views.Describe(acc).Split('\n')).Contains("    nicht verfügbar – Abwesenheiten: Keine Berechtigung"), "");
+        // vollständiger Text wie linux/test_stundenplan.py test_fenstertext_wie_auf_den_anderen_plattformen: Leerzeilen, 3 Leerzeichen Einzug
+        var mia = new ChildData(); mia.Child = new Child(); mia.Child.Name = "Mia Muster"; mia.Child.ClassName = "5a";
+        mia.Lessons.Add(new Lesson()); mia.Lessons.Add(new Lesson()); mia.Homework.Add(new Homework()); var eintrag = new ClassregItem(); eintrag.Kind = "entry"; mia.Classreg.Add(eintrag);
+        mia.Errors["absences"] = "Keine Berechtigung (von der Schule nicht freigegeben).";
+        var acc = new AccountData(); acc.Children.Add(mia); acc.Messages.Add(new MessageItem()); acc.Error = "Dies ist ein Fehler";
+        string erwartet = "Verbindung OK.\n\n"
+            + "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
+            + "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
+            + "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler";
+        Check("Verbindungstest: ganzer Text wie unter Linux", Views.Describe(acc) == erwartet, Views.Describe(acc));
+        var keineKinder = new AccountData(); keineKinder.MessagesError = "Keine Berechtigung.";
+        Check("Verbindungstest: nur Mitteilungen gesperrt", Views.Describe(keineKinder) == "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.", Views.Describe(keineKinder));
+        // gesperrte Bereiche in der Reihenfolge der Reiter, unabhängig von der Reihenfolge des Eintragens; Unbekanntes danach
+        var zwei = new ChildData(); zwei.Child = new Child(); zwei.Child.Name = "Max Muster"; zwei.Child.ClassName = "8b";
+        zwei.Errors["absences"] = "A."; zwei.Errors["zeug"] = "Z."; zwei.Errors["homework"] = "H.";
+        var acc2 = new AccountData(); acc2.Children.Add(zwei);
+        Check("Verbindungstest: Bereiche wie die Reiter", Views.Describe(acc2).Contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"), Views.Describe(acc2));
         Check("Mitteilungen: Einzahl und Mehrzahl", Views.MessagesSummary(0) == "0 Mitteilungen/Nachrichten" && Views.MessagesSummary(1) == "1 Mitteilung/Nachricht"
               && Views.MessagesSummary(2) == "2 Mitteilungen/Nachrichten", "");
     }
