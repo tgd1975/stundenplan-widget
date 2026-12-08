@@ -36,6 +36,8 @@ final class RulesTests: XCTestCase {
         }
         XCTAssertEqual(Rules.childSummary(kid(1, 1, 1, 1, 1)), "Mia Muster (5a): 1 Stunde, 1 Hausübung, 1 Test, 1 Klassenbucheintrag, 1 Abwesenheit")
         XCTAssertEqual(Rules.childSummary(kid(0, 2, 3, 0, 2)), "Mia Muster (5a): 0 Stunden, 2 Hausübungen, 3 Tests, 0 Klassenbucheinträge, 2 Abwesenheiten")
+        // ohne Klasse steht „Klasse ?“ (wie test_klasse_unbekannt unter Linux)
+        XCTAssertTrue(Rules.childSummary(ChildData(child: Child(id: 1, name: "Max Muster"))).hasPrefix("Max Muster (Klasse ?): 0 Stunden"))
         XCTAssertEqual([0, 1, 2].map { Rules.messagesSummary($0) }, ["0 Mitteilungen/Nachrichten", "1 Mitteilung/Nachricht", "2 Mitteilungen/Nachrichten"])
     }
 
