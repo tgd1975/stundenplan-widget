@@ -1364,7 +1364,7 @@ class T
             string json = Json2(Diagnose.Anonymize(c.Trace[0].Body));
             Check("Geburtstag als Text und als Zahl: <Datum>", json.Contains("\"birthDate\": \"<Datum>\"") && json.Contains("\"Birth\": \"<Datum>\"") && json.Contains("\"birthdate\": \"<Datum>\"")
                   && json.Contains("\"dateOfBirth\": null"), json.Replace("\n", "|"));
-            Check("Geburtstag steht nirgends", !json.Contains(birth) && !json.Contains(number) && !json.Contains("2012"), json.Replace("\n", "|"));
+            Check("Geburtstag steht nirgends", !json.Contains(birth) && !json.Contains(number) && !json.Contains(MockBirth(1234, ".").Substring(6)), json.Replace("\n", "|"));
         }
 
         // eine unbekannte Klasse: im Widget ausführlich, in der Diagnose nur „Klasse nicht gefunden.“
