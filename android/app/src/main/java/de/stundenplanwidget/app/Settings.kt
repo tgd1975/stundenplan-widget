@@ -2,56 +2,11 @@ package de.stundenplanwidget.app
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.security.keystore.KeyGenParameterSpec
-import android.security.keystore.KeyProperties
-import android.util.Base64
-import de.stundenplanwidget.app.core.Display
 import de.stundenplanwidget.app.core.Feste
-import de.stundenplanwidget.app.core.Look
-import de.stundenplanwidget.app.core.ThemeSettings
-import de.stundenplanwidget.app.core.UntisException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.security.KeyStore
 import java.security.SecureRandom
-import javax.crypto.Cipher
-import javax.crypto.KeyGenerator
-import javax.crypto.SecretKey
-import javax.crypto.spec.GCMParameterSpec
-
-/** Ein WebUntis-Zugang (Schüler- oder Eltern-Konto). Das Passwort liegt nur verschlüsselt vor. */
-data class Account(
-    val id: String,
-    val server: String = "",
-    val school: String = "",
-    val user: String = "",
-    val className: String = "",     // optional: Klassenplan, falls der Schülerplan gesperrt ist
-    val passwordEnc: String = "",   // Crypto.encrypt(…)
-) {
-    val isComplete get() = server.isNotBlank() && school.isNotBlank() && user.isNotBlank()
-    val cacheKey get() = "$server|$school|$user|$className"
-    val label get() = "$user @ $school"
-}
-
-/** Unveränderliche Momentaufnahme der Einstellungen. */
-data class Config(
-    val accounts: List<Account> = emptyList(),
-    val shortNames: Boolean = false,
-    val showTeacher: Boolean = true,
-    val refreshMinutes: Int = 30,
-    val aliases: Map<String, String> = emptyMap(),     // "konto:schülerId" → Anzeigename
-    val theme: String = "standard",                    // eines aus Feste.DESIGNS
-    val festival: String = "",                         // "" oder eines aus Feste.FESTIVALS (höchstens ein Fest)
-    val islamicOffset: Int = 0,                        // −2 … +2 Tage
-    val birthdays: Map<String, String> = emptyMap(),   // "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
-) {
-    val complete get() = accounts.filter { it.isComplete }
-    val isComplete get() = complete.isNotEmpty()
-    val display get() = Display(shortNames, showTeacher)
-    val look get() = Look(ThemeSettings(theme, festival, islamicOffset), birthdays)
-    fun account(id: String?) = accounts.firstOrNull { it.id == id }
-}
 
 object Settings {
     private const val PREFS = "settings"
@@ -185,57 +140,5 @@ object Settings {
         val p = prefs(ctx)
         writeMap(p, "aliases", cfg.aliases.toMutableMap().apply { if (alias.isNullOrBlank()) remove(key) else put(key, alias.trim()) })
         writeMap(p, "birthdays", cfg.birthdays.toMutableMap().apply { if (birthday.isNullOrBlank()) remove(key) else put(key, birthday.trim()) })
-    }
-}
-
-/** Verschlüsselt Passwörter mit einem Schlüssel aus dem Android Keystore (AES-GCM). */
-object Crypto {
-    private const val ALIAS = "password_key"
-    const val SAVE_FAILED = "Der Android-Keystore hat das Passwort nicht angenommen – nichts gespeichert. " +
-        "Gerät neu starten und den Zugang noch einmal speichern."
-
-    private fun key(): SecretKey {
-        val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        (ks.getKey(ALIAS, null) as? SecretKey)?.let { return it }
-        val gen = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
-        gen.init(
-            KeyGenParameterSpec.Builder(ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
-                .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
-                .build()
-        )
-        return gen.generateKey()
-    }
-
-    /** Ein Fehler des Keystores kommt als UntisException mit festem Text (wie bei [decryptChecked]). */
-    fun encrypt(plain: String): String {
-        if (plain.isEmpty()) return ""
-        return try {
-            val c = Cipher.getInstance("AES/GCM/NoPadding")
-            c.init(Cipher.ENCRYPT_MODE, key())
-            val data = c.iv + c.doFinal(plain.toByteArray(Charsets.UTF_8))
-            "v1:" + Base64.encodeToString(data, Base64.NO_WRAP)
-        } catch (_: Exception) {
-            throw UntisException(0, SAVE_FAILED, "Android-Keystore: Speichern fehlgeschlagen")
-        }
-    }
-
-    fun decrypt(stored: String): String = try { decryptChecked(stored) } catch (_: UntisException) { "" }
-
-    /**
-     * Wie [decrypt], aber ein Fehler beim Lesen kommt als UntisException mit festem Text (ohne Text des Systems:
-     * Meldungen des Keystores können Aliasse oder Pfade enthalten) – die Diagnose unterscheidet so „Keystore
-     * antwortet nicht“ von „kein Passwort gespeichert“.
-     */
-    fun decryptChecked(stored: String): String {
-        if (!stored.startsWith("v1:")) return ""
-        return try {
-            val data = Base64.decode(stored.substring(3), Base64.NO_WRAP)
-            val c = Cipher.getInstance("AES/GCM/NoPadding")
-            c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, data, 0, 12))
-            String(c.doFinal(data, 12, data.size - 12), Charsets.UTF_8)
-        } catch (_: Exception) {
-            throw UntisException(0, "Android-Keystore: Lesen fehlgeschlagen")
-        }
     }
 }

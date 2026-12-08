@@ -61,7 +61,7 @@ Wenn ein Commit seit dem letzten Release eine Datei ändert, die in sein Paket e
 
 | Artefakt | zählt | zählt nicht |
 |---|---|---|
-| Android | `android/` | `android/app/src/test/`, `android/app/src/androidTest/`, `android/README.md` |
+| Android | `android/` | `android/app/src/test/`, `android/core/src/test/`, `android/app/src/androidTest/`, `android/README.md` |
 | Windows | `windows/`, `assets/decor/`, `LICENSE` | `windows/tests/` |
 | Linux | `linux/`, `assets/decor/`, `LICENSE` | `linux/test_*.py` |
 | iPhone | `ios/`, `assets/decor/` | `ios/Core/Tests/`, `ios/README.md` |

@@ -120,7 +120,7 @@ class ErzeugerTest(unittest.TestCase):
         self.assertIn('f"Zahl {n}"', code)
 
     def test_kotlin(self):
-        k = self.ausgabe["android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt"]
+        k = self.ausgabe["android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt"]
         self.assertIn("package de.stundenplanwidget.app.core", k)
         self.assertIn('const val nochKeineDaten = "Noch keine Daten."', k)
         self.assertIn('fun unerwarteteAntwortBei(wo: String): String = "Unerwartete Antwort (${wo})."', k)
@@ -215,8 +215,8 @@ class DateienTest(unittest.TestCase):
         t, w = mit_beispiel()
         with t:
             self.assertEqual(sorted(gt.erzeugen(w, "android")),
-                             ["android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt",
-                              "android/app/src/main/res/values/texte.xml"])
+                             ["android/app/src/main/res/values/texte.xml",
+                              "android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt"])
             self.assertEqual(gt.plattformen_mit_datei(w), ["android"])
             self.assertEqual(gt.erzeugen(w, "mac"), ["ios/Core/Sources/StundenplanCore/Texte.swift"])
             self.assertEqual(gt.pruefen(w), [])

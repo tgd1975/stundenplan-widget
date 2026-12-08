@@ -18,19 +18,27 @@ import java.time.ZoneId
  * und zeichnet danach alle Widgets neu.
  */
 class UpdateJobService : JobService() {
+    /** Jobs (JOB_PERIODIC, JOB_NOW), die das System beendet hat: ihr Arbeitsthread hört vor dem nächsten Zugang auf (RFB-23). */
+    private val stopped: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+
     override fun onStartJob(params: JobParameters): Boolean {
         val mode = params.extras.getInt(EXTRA_MODE, MODE_PERIODIC)
+        val id = params.jobId
+        stopped.remove(id)
         Thread {
             try {
-                CrashLog.guard(applicationContext, "Hintergrundabruf") { run(applicationContext, mode) }
+                CrashLog.guard(applicationContext, "Hintergrundabruf") { run(applicationContext, mode) { id in stopped } }
             } finally {
-                jobFinished(params, false)
+                if (id !in stopped) jobFinished(params, false)   // nach dem Abbruch gilt der Job dem System schon als beendet
             }
         }.start()
         return true
     }
 
-    override fun onStopJob(params: JobParameters) = true   // abgebrochen → später erneut versuchen
+    override fun onStopJob(params: JobParameters): Boolean {
+        stopped.add(params.jobId)
+        return true   // abgebrochen → später erneut versuchen
+    }
 
     companion object {
         const val EXTRA_MODE = "mode"
@@ -40,14 +48,16 @@ class UpdateJobService : JobService() {
 
         fun minAge(mode: Int) = if (mode == MODE_STALE) 10 * 60_000L else 5 * 60_000L
 
-        fun run(ctx: Context, mode: Int) {
+        /** [cancelled]: wird vor jedem Zugang gefragt; ein Zugang, der schon läuft, wird zu Ende geholt. */
+        fun run(ctx: Context, mode: Int, cancelled: () -> Boolean = { false }) {
             try {
                 val cfg = Settings.load(ctx)
                 for (acc in cfg.complete) {
+                    if (cancelled()) break
                     // Eine Sperre je Zugang, geteilt mit „Verbindung testen“ und der Diagnose (RFB-7). Erst unter der
                     // Sperre prüfen: hat ein anderer Lauf den Zugang gerade geladen, entfällt der zweite Abruf.
                     val refreshed = SessionLock.exclusive(acc) {
-                        if (!Repository.due(Repository.load(ctx, acc), minAge(mode), mode == MODE_FORCE)) return@exclusive false
+                        if (!Repository.due(ctx, acc, minAge(mode), mode == MODE_FORCE)) return@exclusive false
                         Repository.refresh(ctx, acc)
                         true
                     }
@@ -113,7 +123,7 @@ object Scheduler {
     fun refreshIfStale(ctx: Context) {
         val cfg = Settings.load(ctx)
         if (Repository.isLoading(ctx)) return
-        val stale = cfg.complete.any { Repository.due(Repository.load(ctx, it), UpdateJobService.minAge(UpdateJobService.MODE_STALE)) }
+        val stale = cfg.complete.any { Repository.due(ctx, it, UpdateJobService.minAge(UpdateJobService.MODE_STALE)) }
         if (stale) refreshNow(ctx, false)
     }
 

@@ -39,7 +39,7 @@ ARTEFAKTE = {
     "android": {
         "name": "Android",
         "pfade": ["android/"],
-        "ausser": ["android/app/src/test/", "android/app/src/androidTest/", "android/README.md",
+        "ausser": ["android/app/src/test/", "android/core/src/test/", "android/app/src/androidTest/", "android/README.md",
                    "android/keystore.properties.example"],
     },
     "windows": {

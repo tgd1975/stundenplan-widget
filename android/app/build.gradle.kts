@@ -19,6 +19,15 @@ val generateLicense = tasks.register<Copy>("generateLicense") {
 }
 tasks.named("preBuild") { dependsOn(generateLicense) }
 
+// Schmuckbilder: assets/decor/ ist die einzige Quelle; die Ressourcen entstehen beim Bauen (drawable-nodpi), keine zweite
+// Kopie im Repo (RFB-41). Der Name der Ressource ist der Name der Datei; Themes.ornament ordnet sie zu, ein Test prüft es.
+val generatedDecor = layout.buildDirectory.dir("generated/decor/res")
+val generateDecor = tasks.register<Copy>("generateDecor") {
+    from(rootProject.file("../assets/decor")) { include("*.png") }
+    into(generatedDecor.map { it.dir("drawable-nodpi") })
+}
+tasks.named("preBuild") { dependsOn(generateDecor) }
+
 android {
     namespace = "de.stundenplanwidget.app"
     compileSdk = 35
@@ -31,10 +40,9 @@ android {
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
         versionName = (project.findProperty("versionName") as String?) ?: "2.0.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
-        // Fiktiver Servername der Tests: aus tools/mock_untis.py, nicht noch einmal ausgeschrieben (SI-7)
-        val mockSource = rootProject.file("../tools/mock_untis.py").readText()
-        testInstrumentationRunnerArguments["fiktiverServer"] =
-            Regex("""^FIKTIVER_SERVER = "([^"]*)"""", RegexOption.MULTILINE).find(mockSource)!!.groupValues[1]
+        // Fiktiver Servername der Tests: aus gemeinsam/fiktiv.json, nicht noch einmal ausgeschrieben (SI-7)
+        val fiktiv = groovy.json.JsonSlurper().parseText(rootProject.file("../gemeinsam/fiktiv.json").readText()) as Map<*, *>
+        testInstrumentationRunnerArguments["fiktiverServer"] = fiktiv["server"] as String
     }
 
     signingConfigs {
@@ -57,9 +65,9 @@ android {
         }
     }
 
-    sourceSets.getByName("main").res.srcDir(generatedRes)
+    sourceSets.getByName("main").res.srcDirs(generatedRes, generatedDecor)
     // Die gemeinsamen Testfälle der Diagnose (alle Plattformen) laufen auch auf dem Gerät: dort gelten ICU-Regex und Androids org.json
-    sourceSets.getByName("androidTest").resources.srcDir("src/test/resources")
+    sourceSets.getByName("androidTest").resources.srcDir(rootProject.file("../gemeinsam"))
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -80,6 +88,7 @@ android {
 }
 
 dependencies {
+    implementation(project(":core"))
     // nur für die Geräte-Tests (Emulator in der CI); die App selbst hat keine Abhängigkeiten
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test:core:1.6.1")

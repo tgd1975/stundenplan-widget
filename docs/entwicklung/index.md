@@ -4,8 +4,8 @@
 
 ```text
 android/        Android-App (Kotlin, Framework-APIs, keine Abhängigkeiten)
-  app/src/main/java/de/stundenplanwidget/app/core/   Datenkern ohne android.* (JVM-testbar)
-  app/src/main/java/de/stundenplanwidget/app/        Widgets, Einstellungen, Hintergrundabruf
+  core/src/main/kotlin/de/stundenplanwidget/app/core/   Datenkern ohne android.* (Modul :core, JVM-testbar)
+  app/src/main/java/de/stundenplanwidget/app/           Widgets, Einstellungen, Hintergrundabruf
 ios/            iPhone-App mit Widgets (Swift, SwiftUI/WidgetKit, ab iOS 17)
   Core/         Datenkern als Swift-Paket ohne UIKit (swift test, auch unter Linux)
   App/ Widgets/ Shared/   App, Widget-Erweiterung, gemeinsamer Speicher und Darstellung
