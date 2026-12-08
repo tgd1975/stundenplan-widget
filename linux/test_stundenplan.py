@@ -663,7 +663,7 @@ class Festivals(unittest.TestCase):
         self.assertEqual("strohstern", ornament("2026-12-05"))
         self.assertEqual("stiefel", ornament("2027-12-06"))                       # Nikolaus (Montag), kein Adventsonntag
         self.assertEqual("advent2", ornament("2026-12-06"))                       # Nikolaus am Adventsonntag: Kranz
-        self.assertEqual(("krippe", "stechpalme"), (ornament("2028-12-24"), ornament("2028-12-23")))   # 4. Advent = Heiligabend
+        self.assertEqual(("krippe", "bratapfel"), (ornament("2028-12-24"), ornament("2028-12-23")))   # 4. Advent = Heiligabend
         self.assertEqual("advent1", ornament("2028-12-03"))
         for y in (2026, 2027, 2028, 2029):                                        # jeden Tag ein anderes Bild
             first = feste.advent_sunday(y, 1)

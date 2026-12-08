@@ -122,7 +122,7 @@ def advent_sunday(year: int, n: int) -> dt.date:
 
 # Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent.
 ADVENT_MOTIVE = ("tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel",
-                 "schlitten", "stechpalme", "faeustlinge")
+                 "schlitten", "bratapfel", "faeustlinge")
 
 
 def season(d: dt.date) -> str:

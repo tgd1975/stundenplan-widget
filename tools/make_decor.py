@@ -476,33 +476,42 @@ def schlitten():
     save(im, "schlitten")
 
 
-def stechpalme():
-    """Stechpalmenzweig: grüne Blätter mit gezackten Rändern und rote Beeren."""
+def bratapfel():
+    """Bratapfel: glänzender roter Apfel mit braunem Stiel und Blatt, Zimtstange im Apfel, Dampfkringel."""
     im, d = canvas()
-
-    def blatt(cx, cy, ang, ln=250, w=88):
-        pts = []
-        n = 7
-        for i in range(n * 2 + 1):
-            t = i / (n * 2)
-            x = (t - 0.5) * ln
-            amp = w * math.sin(math.pi * t) ** 0.8
-            y = amp * (1 if i % 2 == 0 else 0.62)
-            pts.append((x, y))
-        pts2 = [(x, -y) for x, y in reversed(pts)]
-        a = math.radians(ang)
-        poly = [(cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a)) for x, y in pts + pts2]
-        d.polygon(poly, fill=GREEN, outline=DKGREEN)
-        d.line([(cx - ln / 2 * math.cos(a), cy - ln / 2 * math.sin(a)), (cx + ln / 2 * math.cos(a), cy + ln / 2 * math.sin(a))],
-               fill=DKGREEN, width=8)
-
-    blatt(160, 300, -35)
-    blatt(352, 300, -145)
-    blatt(256, 360, -90, 240)
-    for x, y in ((230, 250), (282, 262), (256, 206)):
-        d.ellipse([x - 38, y - 38, x + 38, y + 38], fill=RED, outline=DKRED, width=6)
-        d.ellipse([x - 18, y - 22, x - 4, y - 8], fill=(255, 190, 190, 255))
-    save(im, "stechpalme")
+    apple, edge = (210, 52, 58, 255), (146, 30, 40, 255)
+    d.ellipse([90, 170, 300, 460], fill=apple, outline=edge, width=8)                   # zwei Hälften geben die Apfelform mit Einkerbung oben
+    d.ellipse([212, 170, 422, 460], fill=apple, outline=edge, width=8)
+    d.ellipse([98, 178, 414, 452], fill=apple)                                          # Naht der Hälften verdecken
+    d.ellipse([160, 356, 352, 470], fill=apple)                                         # rundere Unterseite
+    shade = Image.new("L", (S, S), 0)                                                   # dunkler Schatten unten rechts
+    sd = ImageDraw.Draw(shade)
+    sd.ellipse([210, 290, 440, 500], fill=255)
+    shade = shade.filter(ImageFilter.GaussianBlur(26)).point(lambda v: int(v * 0.35))
+    mask = Image.new("L", (S, S), 0)
+    md = ImageDraw.Draw(mask)
+    md.ellipse([90, 170, 300, 460], fill=255)
+    md.ellipse([212, 170, 422, 460], fill=255)
+    md.ellipse([160, 356, 352, 470], fill=255)
+    shade = Image.composite(shade, Image.new("L", (S, S), 0), mask)
+    im.paste(Image.new("RGBA", (S, S), (110, 20, 34, 255)), (0, 0), shade)
+    d = ImageDraw.Draw(im)
+    d.ellipse([112, 218, 176, 322], fill=(240, 120, 110, 255))                          # Glanzlicht
+    d.ellipse([124, 232, 150, 280], fill=(255, 205, 195, 255))
+    d.ellipse([226, 148, 286, 196], fill=(150, 34, 44, 255))                            # Stielgrube
+    d.line([(256, 190), (262, 112)], fill=BROWN, width=18)                              # Stiel
+    d.line([(256, 190), (262, 112)], fill=DKBROWN, width=4)
+    d.polygon([(268, 132), (330, 96), (386, 112), (356, 160), (300, 164)], fill=GREEN, outline=DKGREEN)   # Blatt
+    d.line([(272, 138), (372, 118)], fill=DKGREEN, width=5)
+    d.rounded_rectangle([318, 154, 350, 330], radius=14, fill=BROWN, outline=DKBROWN, width=6)    # Zimtstange steckt oben im Apfel
+    d.ellipse([318, 146, 350, 170], fill=(178, 124, 78, 255), outline=DKBROWN, width=5)
+    d.line([(330, 190), (330, 300)], fill=(190, 138, 92, 255), width=5)
+    for x0 in (120, 196):                                                               # zwei Dampfkringel (S-Linien)
+        pts = [(x0 + 22 * math.sin(t / 10 * 2 * math.pi), 150 - t * 11) for t in range(0, 11)]
+        d.line(pts, fill=(176, 180, 200, 255), width=16, joint="curve")
+        for x, y in (pts[0], pts[-1]):
+            d.ellipse([x - 8, y - 8, x + 8, y + 8], fill=(176, 180, 200, 255))
+    save(im, "bratapfel")
 
 
 def faeustlinge():
@@ -546,7 +555,7 @@ def stiefel():
 if __name__ == "__main__":
     for fn in (winter, fruehling, sommer, herbst, weihnachten, ramadan, zuckerfest, geburtstag, neujahr, krippe, engel, stern,
                tanne, schneemann, geschenk, glocke, kerze, vanillekipferl, strohstern, kugel, schlitten,
-               stechpalme, faeustlinge, stiefel):
+               bratapfel, faeustlinge, stiefel):
         fn()
     for n in range(1, 9):
         chanukka(n)
