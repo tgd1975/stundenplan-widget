@@ -2032,6 +2032,28 @@ def excepthook(exc_type, exc, tb):
         pass
 
 
+def thread_excepthook(args):
+    """threading.excepthook: Fehler in Threads (zum Beispiel „widgets-tauschen“) gehen nicht über sys.excepthook."""
+    if args.exc_type is SystemExit:
+        return
+    excepthook(args.exc_type, args.exc_value, args.exc_traceback)
+
+
+def unraisablehook(unraisable):
+    """sys.unraisablehook: Ausnahmen in __del__ und ähnlichen Stellen; nur Typ und Stelle, nie err_msg, Objekt oder Meldung."""
+    exc_type = unraisable.exc_type
+    if exc_type is None:
+        return
+    excepthook(exc_type, unraisable.exc_value, unraisable.exc_traceback)
+
+
+def install_hooks():
+    """Alle Wege, auf denen Python einen Traceback mit Meldung und Pfaden auf stderr schreibt (Journal; SI-7)."""
+    sys.excepthook = excepthook
+    threading.excepthook = thread_excepthook
+    sys.unraisablehook = unraisablehook
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="WebUntis-Widgets (inoffiziell): Stundenplan, Hausübungen, Tests, "
                                             "Klassenbucheinträge, Abwesenheiten, Mitteilungen.")
@@ -2092,5 +2114,5 @@ def main(argv=None):
 
 
 if __name__ == "__main__":
-    sys.excepthook = excepthook
+    install_hooks()
     sys.exit(main())

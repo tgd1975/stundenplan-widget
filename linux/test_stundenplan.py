@@ -21,6 +21,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -217,11 +218,50 @@ class Abstuerze(unittest.TestCase):
                 sp.excepthook(type(e), e, e.__traceback__)
         self._pruefe(err.getvalue())
 
-    def test_einstellungsfenster_setzt_den_haken(self):
-        with mock.patch.object(sys, "excepthook", sys.excepthook), mock.patch.object(ui, "Gtk", None), \
+    def test_thread_wirft_nur_typ_und_stelle(self):
+        """Fehler in Threads laufen über threading.excepthook (nicht sys.excepthook): hier der Thread „widgets-tauschen“."""
+        err = io.StringIO()
+        with mock.patch.object(threading, "excepthook", sp.thread_excepthook), contextlib.redirect_stderr(err):
+            t = threading.Thread(target=self._wirf, name="widgets-tauschen")
+            t.start()
+            t.join()
+        self._pruefe(err.getvalue())
+        self.assertNotIn("widgets-tauschen", err.getvalue())
+
+    def test_thread_mit_systemexit_bleibt_still(self):
+        err = io.StringIO()
+        with mock.patch.object(threading, "excepthook", sp.thread_excepthook), contextlib.redirect_stderr(err):
+            t = threading.Thread(target=lambda: sys.exit(0))
+            t.start()
+            t.join()
+        self.assertEqual("", err.getvalue())
+
+    def test_unraisable_nur_typ_und_stelle(self):
+        """Eine Ausnahme in __del__ gibt sonst Meldung, Objekt und Pfad aus."""
+        gehoert = self
+
+        class Aufraeumen:
+            def __del__(self):
+                gehoert._wirf()
+
+        err = io.StringIO()
+        with mock.patch.object(sys, "unraisablehook", sp.unraisablehook), contextlib.redirect_stderr(err):
+            Aufraeumen()   # sofort freigegeben: __del__ wirft, der Haken bekommt es
+        self._pruefe(err.getvalue())
+        self.assertNotIn("Aufraeumen", err.getvalue())
+
+    def test_einstellungsfenster_setzt_alle_haken(self):
+        with mock.patch.object(sys, "excepthook", sys.excepthook), mock.patch.object(threading, "excepthook", threading.excepthook), \
+                mock.patch.object(sys, "unraisablehook", sys.unraisablehook), mock.patch.object(ui, "Gtk", None), \
                 mock.patch.object(ui, "open_terminal_setup", return_value=0):
             ui.main([])
             self.assertIs(sp.excepthook, sys.excepthook)
+            self.assertIs(sp.thread_excepthook, threading.excepthook)
+            self.assertIs(sp.unraisablehook, sys.unraisablehook)
+
+    def test_programm_setzt_alle_haken_im_main_block(self):
+        src = (HERE / "stundenplan.py").read_text("utf-8")
+        self.assertIn('if __name__ == "__main__":\n    install_hooks()', src)
 
     def test_strg_c_bleibt_still(self):
         err = io.StringIO()
