@@ -67,4 +67,445 @@ namespace StundenplanWidget
             return Feste.ThemeFor(now, Cfg.ThemeSettings(), bdays);
         }
     }
+
+    // ------------------------------------------------------------ Was ein Widget zeigt (ohne Farben, Schriften, Pixel)
+
+    /// Farbe nach ihrem Zweck (tokens.json); der Painter setzt die Palette des Designs ein.
+    public enum Tone { None, Ink, Muted, Accent, Cancel, Change, Exam }
+
+    /// Ein Eintrag einer Liste: Markierung (Balken) | links | Symbol Titel …… rechts / Detail.
+    public class Entry
+    {
+        public Tone Bar = Tone.None;
+        public string Left = "", Symbol = "", Title = "", Right = "", Detail = "";
+        public Tone LeftTone = Tone.Muted, SymbolTone = Tone.Muted, TitleTone = Tone.Ink, RightTone = Tone.Muted, DetailTone = Tone.Muted;
+        public bool Faded;   // erledigt: alles zurückgenommen
+    }
+
+    /// Eine Stunde im Stundenplan.
+    public class LessonLine
+    {
+        public string Period = "", Start = "", End = "", Room = "", Subject = "", Detail = "", Pill = "";
+        public bool IsNow, Dim, Strike;   // läuft jetzt; vorbei oder entfallen (zurückgenommen); Fach durchgestrichen
+        public Tone Bar = Tone.None, RoomTone = Tone.Muted, DetailTone = Tone.Muted, PillTone = Tone.Change;
+    }
+
+    /// Ein Abschnitt unter dem Kopf: Stunden, Einträge oder nur ein Hinweis.
+    public class Block
+    {
+        public string Heading = "";       // nur beim Sammelwidget als Liste
+        public string Banner = "";        // Fehlerzeile vor den Einträgen (Mitteilungen)
+        public List<LessonLine> Lessons;  // Stundenplan, sonst null
+        public List<Entry> Entries;       // Liste, sonst null
+        public bool Grid;                 // Stundennummer-Spalte
+        public int Total;                 // Zahl der Einträge vor dem Kürzen (Sammelwidget als Liste)
+        public int More;                  // so viele weitere fielen weg: „+ N weitere“ (Sammelwidget als Liste)
+        public string Empty = "";         // Hinweis, wenn nichts da ist ("" = keiner)
+        public Tone EmptyTone = Tone.Muted;
+        public string Error = "";         // Fehlerzeile unter dem Abschnitt
+    }
+
+    public class Tab
+    {
+        public string Section = "", Label = "";
+        public bool Selected;
+    }
+
+    /// Alles, was ein Widget zu einem Zeitpunkt zeigt (Name nicht Screen: das gibt es in WinForms). Der Painter zeichnet es, Present.Build rechnet es.
+    public class Shown
+    {
+        public string Title = "", Right = "";
+        public bool TitleVivid;          // Titel in der Akzentfarbe (Farbvorlage, Jahreszeit)
+        public bool Decorated;           // Jahreszeit, Fest oder Vorlage ist aktiv
+        public string Ornament = "";
+        public int KidIndex;             // das gezeigte Kind (auf die Zahl der Kinder umgerechnet)
+        public bool ShowKid, Switchable;
+        public string KidName = "";
+        public int KidPos, KidCount;     // „n/m“ mit Pfeilen, wenn Switchable
+        public string NamesLine = "";    // Übersicht und Mitteilungen: Vornamen der gezeigten Kinder
+        public List<Tab> Tabs;           // Sammelwidget mit Reitern, sonst null
+        public bool ListMode;            // Sammelwidget als Liste
+        public List<Block> Blocks = new List<Block>();
+        public List<string> Errors = new List<string>();   // Fehler der Zugänge (höchstens zwei)
+        public string Status = "";
+    }
+
+    /// Rechnet aus Daten, Einstellungen und Zeit, was ein Widget zeigt (wie Present.kt und Present.swift).
+    public static class Present
+    {
+        static int Mod(int a, int n) { return ((a % n) + n) % n; }
+
+        /// Übersicht und Mitteilungen: alle gewählten Kinder bzw. Zugänge in einer Liste, ohne Wechsel.
+        public static bool Together(WidgetDef def) { return def.Kind == "overview" || def.Kind == "messages"; }
+
+        /// Die Kinder, die das Widget gerade zeigt (für Design und Geburtstage).
+        public static List<Kid> ShownKids(Board board, WidgetDef def, int kidIndex)
+        {
+            var kids = board.KidsFor(def);
+            if (Together(def) || kids.Count <= 1) return kids;
+            var one = new List<Kid>();
+            one.Add(kids[Mod(kidIndex, kids.Count)]);
+            return one;
+        }
+
+        /// Zugänge, deren Stand und Fehler im Fuß stehen: der des gewählten Kindes, sonst alle vollständigen.
+        public static List<Account> RelevantAccounts(Board board, WidgetDef def)
+        {
+            var list = new List<Account>();
+            if (def.ChildKey.Length > 0)
+            {
+                var a = board.Cfg.FindAccount(def.ChildKey.Split(':')[0]);
+                if (a != null) { list.Add(a); return list; }
+            }
+            foreach (var a in board.Cfg.Accounts) if (a.IsComplete) list.Add(a);
+            return list;
+        }
+
+        public static Shown Build(Board board, WidgetDef def, int kidIndex, DateTime now, ThemeState theme)
+        {
+            var s = new Shown();
+            var cfg = board.Cfg;
+            DateTime today = now.Date;
+            bool overview = def.Kind == "overview", messages = def.Kind == "messages", combined = def.Kind == "all";
+            bool together = Together(def);
+            s.ListMode = combined && !Views.IsTabs(def.Presentation);
+            string section = combined && !s.ListMode ? Views.ActiveTab(def.Section, def.Tabs) : def.Kind;
+            var kids = cfg.IsComplete ? board.KidsFor(def) : new List<Kid>();
+            int total = board.AllKids().Count;
+            Kid kid = null;
+            if (!together && kids.Count > 0) { kidIndex = Mod(kidIndex, kids.Count); kid = kids[kidIndex]; }
+            s.KidIndex = kidIndex;
+            s.Switchable = !together && kids.Count > 1;
+            s.Ornament = theme.Ornament;
+            s.Decorated = theme.Key != "standard";
+            s.TitleVivid = Feste.IsVivid(theme.Key);
+
+            // ---- Kopf
+            DayView view = null;
+            if (overview) { s.Title = Texte.BereichUebersicht; s.Right = Views.DateShort(today); }
+            else if (s.ListMode)
+            {
+                // Mit Kinderzeile (◀ 1/2 ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
+                s.Title = kid == null ? Texte.WidgetSammel : Views.ListTitle(total > 1 || s.Switchable, kid.FirstName);
+                s.Right = Views.DateShort(today);
+            }
+            else if (section == "timetable")
+            {
+                view = kid != null ? Timetable.PickDay(kid.Data.Lessons, now) : null;
+                s.Title = view != null && view.HasDay ? view.Title : Texte.BereichStundenplan;
+                s.Right = view != null && view.HasDay ? view.DateText : "";
+            }
+            else { s.Title = Views.SectionTitle(section); s.Right = Views.DateShort(today); }
+            if (!cfg.IsComplete) s.Right = "";
+
+            if (kid != null && (total > 1 || s.Switchable))
+            {
+                s.ShowKid = true;
+                s.KidName = kid.Name;
+                s.KidPos = kidIndex + 1; s.KidCount = kids.Count;
+            }
+            else if ((overview || (messages && def.ChildKey.Length > 0)) && total > 1 && kids.Count > 0 && kids.Count <= 3)
+            {
+                var names = new List<string>();
+                foreach (var k in kids) names.Add(k.FirstName);
+                s.NamesLine = string.Join(", ", names.ToArray());
+            }
+
+            if (combined && !s.ListMode)
+            {
+                s.Tabs = new List<Tab>();
+                foreach (string sec in Views.ShownTabs(def.Tabs))
+                {
+                    var t = new Tab(); t.Section = sec; t.Label = Views.TabLabel(sec); t.Selected = sec == section;
+                    s.Tabs.Add(t);
+                }
+            }
+
+            // ---- Inhalt
+            if (!cfg.IsComplete)
+                s.Blocks.Add(Note(Texte.LeerNichtEingerichtet + " " + Texte.HinweisNichtEingerichtet, Tone.Muted));
+            else if (overview) s.Blocks.Add(OverviewBlock(board, def, kids, now));
+            else if (messages) s.Blocks.Add(MessagesBlock(board, def, kids, today));
+            else if (kid == null)
+            {
+                bool anyData = false;
+                foreach (var a in cfg.Accounts) if (board.State(a).HasData) anyData = true;
+                s.Blocks.Add(Note(def.ChildKey.Length > 0 && anyData ? Texte.LeerKeinKind + " " + Texte.HinweisKind : Texte.LeerKeineDaten, Tone.Muted));
+            }
+            else if (s.ListMode) ListBlocks(s, board, def, kid, now, today);
+            else s.Blocks.Add(SectionBlock(board, def, section, kid, view, now, today, 12));
+
+            // ---- Fuß: Fehler der Zugänge und Stand
+            int shownErrors = 0;
+            DateTime oldest = DateTime.MaxValue;
+            foreach (var a in RelevantAccounts(board, def))
+            {
+                var st = board.State(a);
+                if (st.HasData && st.FetchedAt < oldest) oldest = st.FetchedAt;
+                if (st.Error.Length == 0 || shownErrors >= 2) continue;
+                s.Errors.Add(cfg.Accounts.Count > 1 ? Texte.FehlerKontoZeile(a.User, st.Error) : Texte.FehlerZeile(st.Error));
+                shownErrors++;
+            }
+            s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? ""
+                     : Texte.StatusStand(oldest.ToString(oldest.Date == today ? "HH:mm" : "dd.MM. HH:mm"));
+            return s;
+        }
+
+        static Block Note(string text, Tone tone)
+        {
+            var b = new Block(); b.Empty = text; b.EmptyTone = tone;
+            return b;
+        }
+
+        // ------------------------------------------------------------ Bereiche
+        /// Ein Bereich eines Kindes (Reiter oder einzelnes Widget).
+        static Block SectionBlock(Board board, WidgetDef def, string section, Kid kid, DayView view, DateTime now, DateTime today, int limit)
+        {
+            var b = new Block();
+            switch (section)
+            {
+                case "timetable": Timetable_(b, board, kid, view, now); break;
+                case "homework": b.Entries = HomeworkEntries(kid, today, limit); b.Empty = Texte.LeerHausuebungen; break;
+                case "exams": b.Entries = ExamEntries(kid, today, limit); b.Empty = Texte.LeerTests; break;
+                case "classreg":
+                    if (kid.Data.Error(section) == Views.ClassregNotOffered)   // kein Fehler, „keine Einträge“ wüssten wir nicht
+                        b.Empty = Views.ClassregNotOffered;
+                    else { b.Entries = Entries(Views.ClassregRows(kid.Data.Classreg, today, limit)); b.Empty = Texte.LeerKlassenbuch; }
+                    break;
+                case "absences": b.Entries = Entries(Views.AbsenceRows(kid.Data.Classreg, today, limit)); b.Empty = Texte.LeerAbwesenheiten; break;
+                case "messages": b.Entries = Entries(Views.MessageRows(board.State(kid.Acc).Messages, today, limit)); b.Empty = Texte.LeerMitteilungen; break;
+            }
+            b.Total = b.Entries != null ? b.Entries.Count : b.Lessons != null ? b.Lessons.Count : 0;
+            // Mitteilungen gehören zum Zugang des Kindes, die anderen Bereiche zum Kind
+            string err = section == "messages" ? board.State(kid.Acc).MessagesError : kid.Data.Error(section);
+            if (err.Length > 0 && err != Views.ClassregNotOffered) b.Error = Texte.FehlerBereichZeile(Views.SectionTitle(section), err);
+            return b;
+        }
+
+        static void Timetable_(Block b, Board board, Kid kid, DayView view, DateTime now)
+        {
+            if (view != null && view.HasDay)
+            {
+                b.Lessons = Lines(board.Cfg, view, now);
+                foreach (var l in view.Lessons) if (l.PeriodFrom.Length > 0) b.Grid = true;
+                return;
+            }
+            if (kid.Data.Lessons.Count > 0 || kid.Data.Error("timetable").Length == 0) b.Empty = Texte.LeerStundenplan;
+        }
+
+        /// Sammelwidget als Liste: die gewählten Bereiche untereinander, je mit Überschrift. Der Stundenplan ganz, jeder andere
+        /// Bereich höchstens Views.ListLimit Einträge, dazu die Zahl der weiteren (Views.ListCut).
+        static void ListBlocks(Shown s, Board board, WidgetDef def, Kid kid, DateTime now, DateTime today)
+        {
+            foreach (string sec in Views.ShownTabs(def.Tabs))
+            {
+                DayView view = sec == "timetable" ? Timetable.PickDay(kid.Data.Lessons, now) : null;
+                Block b = SectionBlock(board, def, sec, kid, view, now, today, int.MaxValue);
+                int more;
+                int shown = Views.ListCut(sec, b.Total, out more);
+                if (b.Entries != null && b.Entries.Count > shown) b.Entries.RemoveRange(shown, b.Entries.Count - shown);
+                b.More = more;
+                b.Heading = Views.ListHeading(sec, view != null && view.HasDay ? view.Title : "", view != null && view.HasDay ? view.DateText : "");
+                s.Blocks.Add(b);
+            }
+        }
+
+        // ------------------------------------------------------------ Stundenplan
+        static List<LessonLine> Lines(Config cfg, DayView view, DateTime now)
+        {
+            var list = new List<LessonLine>();
+            int nowMin = now.Hour * 60 + now.Minute;
+            foreach (var l in view.Lessons)
+            {
+                var r = new LessonLine();
+                bool isNow = view.IsToday && nowMin >= Timetable.Minutes(l.Start) && nowMin < Timetable.Minutes(l.End);
+                bool past = view.IsToday && nowMin >= Timetable.Minutes(l.End);
+                bool changed = l.Changed;
+                r.IsNow = isNow;
+                r.Dim = past || l.Cancelled;
+                r.Strike = l.Cancelled;
+                r.Bar = l.Cancelled ? Tone.Cancel : l.Exam ? Tone.Exam : changed ? Tone.Change : isNow ? Tone.Accent : Tone.None;
+                if (l.PeriodFrom.Length > 0)
+                    r.Period = l.PeriodFrom == l.PeriodTo || l.PeriodTo.Length == 0 ? l.PeriodFrom : Texte.VonBis(l.PeriodFrom, l.PeriodTo);
+                r.Start = Timetable.Hhmm(l.Start);
+                r.End = Timetable.Hhmm(l.End);
+                r.Room = l.Room.Length > 0 ? l.Room : l.RoomLong;
+                r.RoomTone = l.RoomChanged && !l.Cancelled ? Tone.Change : Tone.Muted;
+                r.Subject = cfg.ShortNames ? (l.Subject.Length > 0 ? l.Subject : l.SubjectLong)
+                                           : (l.SubjectLong.Length > 0 ? l.SubjectLong : l.Subject);
+                r.Pill = l.Cancelled ? Texte.TagEntfall : l.Exam ? Texte.TagPruefung : l.TeacherChanged ? Texte.TagVertretung
+                       : l.RoomChanged ? Texte.StundeMarkeRaumKurz : l.Irregular ? Texte.TagAenderung : "";
+                r.PillTone = l.Cancelled ? Tone.Cancel : l.Exam ? Tone.Exam : Tone.Change;
+                var parts = new List<string>();
+                if (cfg.ShowTeacher)
+                {
+                    string t = cfg.ShortNames ? (l.Teacher.Length > 0 ? l.Teacher : l.TeacherLong) : (l.TeacherLong.Length > 0 ? l.TeacherLong : l.Teacher);
+                    if (l.TeacherChanged && l.TeacherOrg.Length > 0) t = (t.Length > 0 ? t + " " : "") + Texte.StundeLehrkraftStatt(l.TeacherOrg);
+                    if (t.Length > 0) parts.Add(t);
+                }
+                if (l.RoomChanged && l.RoomOrg.Length > 0 && l.RoomOrg != l.Room) parts.Add(Texte.StundeRaumStatt(l.RoomOrg));
+                if (l.Info.Length > 0) parts.Add(l.Info);
+                r.Detail = string.Join(" · ", parts.ToArray());
+                r.DetailTone = changed && !l.Cancelled && !past ? Tone.Change : Tone.Muted;
+                list.Add(r);
+            }
+            return list;
+        }
+
+        // ------------------------------------------------------------ Listen
+        static Tone ToneOf(string accent)
+        {
+            switch (accent)
+            {
+                case "red": return Tone.Cancel;
+                case "orange": return Tone.Change;
+                case "purple": return Tone.Exam;
+                case "accent": return Tone.Accent;
+            }
+            return Tone.None;
+        }
+
+        /// Zeilen aus Views (ohne Farben) in Einträge: die Markierung färbt den Balken und die genannten Felder.
+        public static List<Entry> Entries(List<ListRow> rows)
+        {
+            var list = new List<Entry>();
+            foreach (var r in rows)
+            {
+                var it = new Entry();
+                Tone c = ToneOf(r.Accent);
+                if (c != Tone.None)
+                {
+                    it.Bar = c;
+                    if (r.LeftMarked) it.LeftTone = c;
+                    if (r.SymbolMarked) it.SymbolTone = c;
+                    if (r.RightMarked) it.RightTone = c;
+                }
+                it.Left = r.Left; it.Symbol = r.Symbol; it.Title = r.Title; it.Right = r.Right; it.Detail = r.Detail;
+                list.Add(it);
+            }
+            return list;
+        }
+
+        public static List<Entry> HomeworkEntries(Kid kid, DateTime today, int limit)
+        {
+            var list = new List<Entry>();
+            int soonLimit = UntisClient.ToUntisDate(today.AddDays(1));
+            foreach (var h in Views.HomeworkView(kid.Data.Homework, today))
+            {
+                if (list.Count >= limit) break;
+                bool soon = !h.Completed && h.DueDate <= soonLimit;
+                var it = new Entry();
+                if (soon) { it.Bar = Tone.Change; it.LeftTone = Tone.Change; }
+                it.Left = Views.DayLabel(h.DueDate, today);
+                it.Title = h.Completed ? Texte.HausuebungErledigt(h.Subject) : h.Subject;
+                it.Detail = h.Remark.Length > 0 ? Texte.HausuebungTextMitBemerkung(h.Text, h.Remark) : h.Text;
+                it.Faded = h.Completed;
+                list.Add(it);
+            }
+            return list;
+        }
+
+        public static List<Entry> ExamEntries(Kid kid, DateTime today, int limit)
+        {
+            var list = new List<Entry>();
+            int soonLimit = UntisClient.ToUntisDate(today.AddDays(3));
+            foreach (var e in Views.ExamsView(kid.Data.Exams, today))
+            {
+                if (list.Count >= limit) break;
+                bool soon = e.Date <= soonLimit;
+                var it = new Entry();
+                if (soon) { it.Bar = Tone.Exam; it.LeftTone = Tone.Exam; }
+                it.Left = Views.DayLabel(e.Date, today);
+                it.Title = e.Subject;
+                it.Right = e.Start != 0 ? Timetable.Hhmm(e.Start) : "";
+                it.Detail = Views.JoinParts(e.Kind, e.Text.Length > 0 ? e.Text : e.Name, e.Rooms);
+                list.Add(it);
+            }
+            return list;
+        }
+
+        static readonly Dictionary<string, string> Icons = new Dictionary<string, string>
+        {
+            { "news", "★" }, { "message", "✉" }, { "cancel", "✗" }, { "change", "⇄" },
+            { "exam", "✎" }, { "homework", "☐" }, { "absence", "⚑" }, { "entry", "☰" },
+        };
+
+        /// Zugänge, aus denen Übersicht und Mitteilungen ihre Mitteilungen nehmen: bei „alle“ alle, sonst die der gewählten Kinder.
+        static List<Account> AccountsFor(Board board, WidgetDef def, List<Kid> kids)
+        {
+            var accounts = new List<Account>();
+            if (def.ChildKey.Length == 0) { foreach (var a in board.Cfg.Accounts) accounts.Add(a); }
+            else foreach (var k in kids) if (!accounts.Contains(k.Acc)) accounts.Add(k.Acc);
+            return accounts;
+        }
+
+        static Block OverviewBlock(Board board, WidgetDef def, List<Kid> kids, DateTime now)
+        {
+            var data = new List<ChildData>();
+            var names = new List<string>();
+            foreach (var k in kids) { data.Add(k.Data); names.Add(k.Name); }
+            var accounts = AccountsFor(board, def, kids);
+            var msgs = new List<MessageItem>();
+            var seen = new HashSet<string>();
+            foreach (var a in accounts)
+                foreach (var m in board.State(a).Messages)
+                    if (seen.Add(m.Kind + ":" + m.Id)) msgs.Add(m);
+            var b = new Block();
+            b.Entries = new List<Entry>();
+            foreach (var o in Views.Overview(data, names, msgs, now, 12))
+            {
+                Tone t;
+                switch (o.Kind)
+                {
+                    case "news": case "message": t = Tone.Accent; break;
+                    case "cancel": case "absence": t = Tone.Cancel; break;
+                    case "change": case "homework": t = Tone.Change; break;
+                    case "exam": t = Tone.Exam; break;
+                    default: t = Tone.Muted; break;
+                }
+                var it = new Entry();
+                it.Bar = t; it.SymbolTone = t;
+                string sym;
+                it.Symbol = Icons.TryGetValue(o.Kind, out sym) ? sym : "•";
+                it.Title = o.Title; it.Right = o.Child; it.Detail = o.Detail;
+                b.Entries.Add(it);
+            }
+            bool anyData = false;
+            foreach (var a in accounts) if (board.State(a).HasData) anyData = true;
+            b.Empty = !anyData ? Texte.LeerKeineDaten : Texte.LeerUebersicht;
+            return b;
+        }
+
+        /// Widget „Mitteilungen“: gehört zum Zugang, nicht zum Kind – bei „alle“ die Mitteilungen aller Zugänge zusammen,
+        /// sonst die des Zugangs des gewählten Kindes. Ein Ladefehler steht statt der Liste oder über ihr.
+        static Block MessagesBlock(Board board, WidgetDef def, List<Kid> kids, DateTime today)
+        {
+            var cfg = board.Cfg;
+            if (def.ChildKey.Length > 0 && kids.Count == 0)
+            {
+                bool known = false;
+                foreach (var a in cfg.Accounts) if (board.State(a).HasData) known = true;
+                return Note(known ? Texte.LeerKeinKind + " " + Texte.HinweisKind : Texte.LeerKeineDaten, Tone.Muted);
+            }
+            var accounts = AccountsFor(board, def, kids);
+            var msgs = new List<MessageItem>();
+            var users = new List<string>();
+            var data = new List<AccountData>();
+            bool anyData = false;
+            foreach (var a in accounts)
+            {
+                var st = board.State(a);
+                if (st.HasData) anyData = true;
+                msgs.AddRange(st.Messages);
+                users.Add(a.User); data.Add(st);
+            }
+            string err = Views.MessagesError(users, data, cfg.Accounts.Count > 1);
+            var items = Entries(Views.MessageRows(msgs, today, 12));
+            if (items.Count == 0)
+                return err.Length > 0 ? Note(err, Tone.Cancel) : Note(!anyData ? Texte.LeerKeineDaten : Texte.LeerMitteilungen, Tone.Muted);
+            var b = new Block();
+            b.Entries = items; b.Banner = err;
+            return b;
+        }
+    }
 }

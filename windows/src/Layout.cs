@@ -153,6 +153,5 @@ namespace StundenplanWidget
             return keep;
         }
 
-        public static string MoreText(int dropped) { return "+ " + dropped + " weitere"; }
     }
 }

@@ -96,9 +96,9 @@ partial class T
         Check("nichts passt: null Einträge", Fit.KeepCount(e, 100, 20, 150) == 0 && Fit.KeepCount(e, 100, 20, 0) == 0, "");
         Check("keine Einträge", Fit.KeepCount(new int[0], 100, 20, 50) == 0, "");
         Check("unterschiedlich hohe Einträge von vorn", Fit.KeepCount(new[] { 30, 80, 20, 20 }, 40, 15, 170) == 2 && Fit.KeepCount(new[] { 30, 80, 20, 20 }, 40, 15, 185) == 3, "");
-        Check("Hinweis „+ N weitere“", Fit.MoreText(3) == "+ 3 weitere" && Fit.MoreText(1) == "+ 1 weitere", Fit.MoreText(3));
+        Check("Hinweis „+ N weitere“", Views.ListMoreText(3) == "+ 3 weitere" && Views.ListMoreText(1) == "+ 1 weitere", Views.ListMoreText(3));
         int shown = Fit.KeepCount(e, 100, 20, 270);
-        Check("gezeigt + weggelassen = alle", shown + (e.Length - shown) == 4 && Fit.MoreText(e.Length - shown) == "+ 1 weitere", "");
+        Check("gezeigt + weggelassen = alle", shown + (e.Length - shown) == 4 && Views.ListMoreText(e.Length - shown) == "+ 1 weitere", "");
     }
 
     // ------------------------------------------------------------ Einstellungen: Anordnung, Reihenfolge, Höhe

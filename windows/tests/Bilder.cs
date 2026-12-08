@@ -1,4 +1,4 @@
-// Bilder: jede Widget-Art hell und dunkel in eine Bitmap gezeichnet (Sicherheitsnetz für den Umbau und Nachweis der CI).
+﻿// Bilder: jede Widget-Art hell und dunkel in eine Bitmap gezeichnet (Sicherheitsnetz für den Umbau und Nachweis der CI).
 // Mit STUNDENPLAN_BILDER (ci.cmd setzt es auf windows\tests\bilder) landen die PNG dort, die CI lädt sie als Artefakt
 // „windows-bilder“ hoch; ohne die Variable wird nur gezeichnet und geprüft. Daten: fiktive aus tools/mock_untis.py.
 using System;
@@ -78,12 +78,13 @@ partial class T
                   Brightness(hell.GetPixel(2, 2)) + " / " + Brightness(dunkel.GetPixel(2, 2)));
             hell.Dispose(); dunkel.Dispose();
         }
-        // Farbvorlagen und Jahreszeit am Stundenplan
-        foreach (string design in new string[] { "weltraum", "goth", "winter" })
+        // Farbvorlagen und Jahreszeit (am 9. November: Herbst) am Stundenplan
+        foreach (string design in new string[] { "weltraum", "goth", "saisonal" })
         {
             var b = BilderBoard(design);
-            BilderZeichnen("windows-stundenplan-" + design + "-hell", b, BilderWidget("timetable", "list"), false).Dispose();
-            BilderZeichnen("windows-stundenplan-" + design + "-dunkel", b, BilderWidget("timetable", "list"), true).Dispose();
+            string name = design == "saisonal" ? "herbst" : design;
+            BilderZeichnen("windows-stundenplan-" + name + "-hell", b, BilderWidget("timetable", "list"), false).Dispose();
+            BilderZeichnen("windows-stundenplan-" + name + "-dunkel", b, BilderWidget("timetable", "list"), true).Dispose();
         }
     }
 

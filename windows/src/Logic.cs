@@ -163,9 +163,9 @@ namespace StundenplanWidget
             int entries = 0;
             foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
             return cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : Texte.TestKlasseUnbekannt) + "): "
-                + CountText(cd.Lessons.Count, "Stunde", "Stunden") + ", " + CountText(cd.Homework.Count, "Hausübung", Texte.BereichHausuebungen) + ", "
-                + CountText(cd.Exams.Count, Texte.UebersichtTestVorgabe, Texte.BereichTests) + ", " + CountText(entries, Texte.UebersichtKlassenbucheintrag, Texte.BereichKlassenbuch) + ", "
-                + CountText(cd.Classreg.Count - entries, Texte.AbwesenheitVorgabe, Texte.BereichAbwesenheiten);
+                + Texte.ZaehlStunden(cd.Lessons.Count) + ", " + Texte.ZaehlHausuebungen(cd.Homework.Count) + ", "
+                + Texte.ZaehlTests(cd.Exams.Count) + ", " + Texte.ZaehlKlassenbucheintraege(entries) + ", "
+                + Texte.ZaehlAbwesenheiten(cd.Classreg.Count - entries);
         }
 
         /// Rot nur bei einem Fehler des Zugangs (Anmeldung, Netz), wie auf den anderen Plattformen; keine Kinder allein ist kein Fehler.
@@ -179,25 +179,25 @@ namespace StundenplanWidget
             var text = new StringBuilder(Texte.TestVerbindungOk);
             foreach (var cd in d.Children)
             {
-                text.Append("\n\n✓ ").Append(Views.ChildSummary(cd));
+                text.Append("\n\n").Append(Texte.TestHaken(Views.ChildSummary(cd)));
                 var errs = new List<string>();
                 foreach (string s in Views.Sections)
                 {
                     string e = cd.Error(s);
-                    if (e.Length > 0) errs.Add(Views.SectionTitle(s) + ": " + e);
+                    if (e.Length > 0) errs.Add(Texte.SetupBereichsfehlerEintrag(Views.SectionTitle(s), e));
                 }
                 foreach (var kv in cd.Errors)
-                    if (kv.Value.Length > 0 && Array.IndexOf(Views.Sections, kv.Key) < 0) errs.Add(kv.Key + ": " + kv.Value);
-                if (errs.Count > 0) text.Append("\n   nicht verfügbar – ").Append(string.Join("; ", errs.ToArray()));
+                    if (kv.Value.Length > 0 && Array.IndexOf(Views.Sections, kv.Key) < 0) errs.Add(Texte.SetupBereichsfehlerEintrag(kv.Key, kv.Value));
+                if (errs.Count > 0) text.Append("\n   ").Append(Texte.TestNichtVerfuegbar(string.Join("; ", errs.ToArray())));
             }
             text.Append("\n\n");
-            if (d.MessagesError.Length > 0) text.Append("Mitteilungen nicht verfügbar – ").Append(d.MessagesError);
-            else text.Append("✓ ").Append(Views.MessagesSummary(d.Messages.Count));
-            if (d.Error.Length > 0) text.Append("\n\n⚠ ").Append(d.Error);
+            if (d.MessagesError.Length > 0) text.Append(Texte.TestMitteilungenNichtVerfuegbar(d.MessagesError));
+            else text.Append(Texte.TestHaken(Views.MessagesSummary(d.Messages.Count)));
+            if (d.Error.Length > 0) text.Append("\n\n").Append(Texte.FehlerZeile(d.Error));
             return text.ToString();
         }
 
-        public static string MessagesSummary(int n) { return CountText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten"); }
+        public static string MessagesSummary(int n) { return Texte.ZaehlMitteilungen(n); }
 
         /// Bereiche (Reiter des Sammelwidgets, Schlüssel in ChildData.Errors). Begriffe wie in WebUntis:
         /// Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
@@ -211,7 +211,7 @@ namespace StundenplanWidget
         {
             switch (s)
             {
-                case "timetable": return Texte.AppNameKurz;
+                case "timetable": return Texte.BereichStundenplan;
                 case "homework": return Texte.BereichHausuebungen;
                 case "exams": return Texte.BereichTests;
                 case "classreg": return Texte.BereichKlassenbuch;
@@ -227,7 +227,7 @@ namespace StundenplanWidget
             switch (s)
             {
                 case "timetable": return Texte.ReiterStundenplan;
-                case "homework": return "HÜ";
+                case "homework": return Texte.ReiterHausuebungen;
                 case "exams": return Texte.BereichTests;
                 case "classreg": return Texte.ReiterKlassenbuch;
                 case "absences": return Texte.AbwesenheitAbwesend;
@@ -264,7 +264,7 @@ namespace StundenplanWidget
             return shown;
         }
 
-        public static string ListMoreText(int more) { return "+ " + more + " weitere"; }
+        public static string ListMoreText(int more) { return Texte.WeitereN(more); }
 
         /// Kopf der Liste: mit Kinderzeile (◀ Name n/m ▶) „Heute“ (der Name steht nur dort), sonst der Vorname.
         public static string ListTitle(bool kidRow, string firstName) { return kidRow ? Texte.TagtitelHeute : firstName; }
@@ -464,7 +464,7 @@ namespace StundenplanWidget
             {
                 var d = data[i];
                 if (d.Error.Length > 0 || d.MessagesError.Length == 0) continue;
-                lines.Add("⚠ Mitteilungen: " + (multi && i < users.Count ? users[i] + ": " : "") + d.MessagesError);
+                lines.Add(multi && i < users.Count ? Texte.FehlerMitteilungenZeileKonto(users[i], d.MessagesError) : Texte.FehlerMitteilungenZeile(d.MessagesError));
             }
             return string.Join("\n", lines.ToArray());
         }
@@ -486,7 +486,7 @@ namespace StundenplanWidget
                 if (m.Kind == "news" && (m.Date == 0 || m.Date == t))
                     outList.Add(new OverviewItem(t, 0, 0, "news", m.Subject, Cut(m.Preview, 120), ""));
                 else if (m.Kind == "message" && m.Unread)
-                    outList.Add(new OverviewItem(t, 0, 1, "message", m.Subject, m.Sender.Length > 0 ? "von " + m.Sender : "", ""));
+                    outList.Add(new OverviewItem(t, 0, 1, "message", m.Subject, m.Sender.Length > 0 ? Texte.UebersichtVonAbsender(m.Sender) : "", ""));
             }
             int horizon = U(today.AddDays(3)), examHorizon = U(today.AddDays(14)), regFrom = U(today.AddDays(-7));
             for (int i = 0; i < data.Count; i++)
@@ -499,13 +499,13 @@ namespace StundenplanWidget
                     if (l.Date < t || l.Date > horizon || !(l.Cancelled || l.Changed)) continue;
                     if (l.Date == t && Timetable.Minutes(l.End) <= nowMin) continue;
                     string per = l.PeriodFrom.Length > 0
-                        ? (l.PeriodFrom == l.PeriodTo || l.PeriodTo.Length == 0 ? l.PeriodFrom + ". Std" : l.PeriodFrom + ".–" + l.PeriodTo + ". Std")
+                        ? (l.PeriodFrom == l.PeriodTo || l.PeriodTo.Length == 0 ? Texte.UebersichtStundeEine(l.PeriodFrom) : Texte.UebersichtStundeBereich(l.PeriodFrom, l.PeriodTo))
                         : Timetable.Hhmm(l.Start);
                     string detail = Timetable.LessonTag(l);
                     if (l.TeacherChanged && l.TeacherOrg.Length > 0)
-                        detail += " (" + (l.TeacherLong.Length > 0 ? l.TeacherLong : l.Teacher) + " statt " + l.TeacherOrg + ")";
+                        detail += " " + Texte.UebersichtVertretungStatt(l.TeacherLong.Length > 0 ? l.TeacherLong : l.Teacher, l.TeacherOrg);
                     else if (l.RoomChanged && l.Room.Length > 0)
-                        detail += " (Raum " + l.Room + (l.RoomOrg.Length > 0 && l.RoomOrg != l.Room ? " statt " + l.RoomOrg + ")" : ")");
+                        detail += " " + (l.RoomOrg.Length > 0 && l.RoomOrg != l.Room ? Texte.UebersichtRaumStatt(l.Room, l.RoomOrg) : Texte.UebersichtRaum(l.Room));
                     outList.Add(new OverviewItem(l.Date, l.Start, l.Cancelled ? 2 : 3, l.Cancelled ? "cancel" : "change",
                         DayLabel(l.Date, today) + " " + per + " " + (l.SubjectLong.Length > 0 ? l.SubjectLong : l.Subject), detail, who));
                 }
@@ -518,15 +518,15 @@ namespace StundenplanWidget
                 foreach (var h in cd.Homework)
                 {
                     if (h.Completed || h.DueDate < t || h.DueDate > horizon) continue;
-                    outList.Add(new OverviewItem(h.DueDate, 0, 3, "homework", ("HÜ " + h.Subject).Trim(),
-                        "bis " + DayLabel(h.DueDate, today) + ": " + h.Text, who));
+                    outList.Add(new OverviewItem(h.DueDate, 0, 3, "homework", Texte.UebersichtHausuebungTitel(h.Subject).Trim(),
+                        Texte.UebersichtHausuebungDetail(DayLabel(h.DueDate, today), h.Text), who));
                 }
                 foreach (var c in cd.Classreg)
                 {
                     if (c.Date < regFrom) continue;
                     string title = c.Kind == "absence" ? Texte.AbwesenheitAbwesend : c.Kind == "late" ? Texte.UebersichtVerspaetet : Texte.UebersichtKlassenbucheintrag;
-                    string detail = DayLabel(c.Date, today) + ": " + c.Title + (c.Subject.Length > 0 ? " (" + c.Subject + ")" : "");
-                    if (c.Kind != "entry" && c.Status.Length > 0) detail += " – " + c.Status;
+                    string detail = Texte.UebersichtEintragDetail(DayLabel(c.Date, today), c.Title) + (c.Subject.Length > 0 ? " " + Texte.UebersichtFachKlammer(c.Subject) : "");
+                    if (c.Kind != "entry" && c.Status.Length > 0) detail += " " + Texte.UebersichtStatus(c.Status);
                     outList.Add(new OverviewItem(c.Date, c.Start, 4, c.Kind == "entry" ? "entry" : "absence", title, detail, who));
                 }
             }

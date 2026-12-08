@@ -9,14 +9,13 @@
 //   Mondsichtung ab (±1–2 Tage) → einstellbare Verschiebung (IslamicOffset).
 using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Globalization;
 
 namespace StundenplanWidget
 {
     public class ThemeState
     {
-        public string Key = "standard";   // Schlüssel aus Feste.Palettes
+        public string Key = "standard";   // Schlüssel für Palette.For
         public string Ornament = "";      // Bildname (decor.<name>.png), "" = keins
         public int Candles;               // Chanukka: Zahl der Lichter (1–8)
 
@@ -26,9 +25,6 @@ namespace StundenplanWidget
         }
         public ThemeState(string key) : this(key, "", 0) { }
 
-        /// Hintergrund und Akzentfarbe für das Grunddesign (dunkel/hell).
-        public Color Bg(bool dark) { return Feste.PaletteColor(Key, dark, 0); }
-        public Color Accent(bool dark) { return Feste.PaletteColor(Key, dark, 1); }
     }
 
     public class ThemeSettings
@@ -109,39 +105,6 @@ namespace StundenplanWidget
         public static readonly string[] Seasons = { "winter", "fruehling", "sommer", "herbst" };
         // Farbvorlagen und Jahreszeiten färben auch den Titel; Feste nur Akzent und Schmuck.
         public static bool IsVivid(string key) { return IsColorTheme(key) || Array.IndexOf(Seasons, key) >= 0; }
-
-        // Farben je Design: Hintergrund und Akzent, dunkel und hell (wie PALETTES in feste.py).
-        // Textfarben bleiben die des Grunddesigns (Lesbarkeit).
-        static readonly Dictionary<string, string[]> Palettes = new Dictionary<string, string[]>
-        {
-            { "standard",    new[] { "20242E", "5CA0FF", "FCFCFE", "1A73E8" } },
-            { "winter",      new[] { "122637", "DDF4FF", "E8F6FF", "0B628C" } },
-            { "fruehling",   new[] { "132818", "8BE8A2", "EDFAEF", "14743F" } },
-            { "sommer",      new[] { "2A2406", "FFDA45", "FFF8D6", "875800" } },
-            { "herbst",      new[] { "2C1D0A", "F5A443", "FDF3E3", "96480A" } },
-            { "weihnachten", new[] { "2A1B1F", "E9C46A", "FBF6EC", "B22234" } },
-            { "chanukka",    new[] { "172036", "A8CCFF", "F2F5FC", "1F4E9C" } },
-            { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "866A1E" } },
-            { "zuckerfest",  new[] { "211D36", "F2C94C", "FAF6FF", "7B3FB8" } },
-            { "geburtstag",  new[] { "2A1E2D", "FF8FAB", "FFF4F7", "C2185B" } },
-            { "neujahr",     new[] { "14202E", "7FE0D2", "F1F8F9", "0F766E" } },
-            { "weltraum",    new[] { "181140", "FFD45C", "F5F2FF", "5B2FC0" } },
-            { "ozean",       new[] { "0A2231", "4FD8E8", "ECFAFC", "006C7A" } },
-            { "dschungel",   new[] { "13230F", "A6E35A", "F2F9E9", "3D6B12" } },
-            { "einhorn",     new[] { "2A1433", "FF8EE0", "FFF1FA", "A8158A" } },
-            { "lava",        new[] { "29130F", "FF8A4C", "FFF3EC", "B23A00" } },
-            { "goth",       new[] { "000000", "C9CED9", "000000", "C9CED9" } },
-        };
-
-        public static Color PaletteColor(string key, bool dark, int which)
-        {
-            string[] p;
-            if (!Palettes.TryGetValue(key ?? "", out p)) p = Palettes["standard"];
-            string hex = p[(dark ? 0 : 2) + which];
-            return Color.FromArgb(int.Parse(hex.Substring(0, 2), NumberStyles.HexNumber),
-                                  int.Parse(hex.Substring(2, 2), NumberStyles.HexNumber),
-                                  int.Parse(hex.Substring(4, 2), NumberStyles.HexNumber));
-        }
 
         // ------------------------------------------------------------ Hilfen
         /// Ganzzahlige Division mit Abrundung (wie // in Python).

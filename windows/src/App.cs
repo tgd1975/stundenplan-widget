@@ -351,7 +351,7 @@ namespace StundenplanWidget
             invoker.BeginInvoke((MethodInvoker)delegate
             {
                 bool anyError = false;
-                foreach (var a in Cfg.Accounts) if (State(a).Error.Length > 0 && !Rejected(a)) anyError = true;
+                foreach (var a in Cfg.Accounts) if (Refresh.RetryAfterNetwork(State(a))) anyError = true;
                 if (anyError) { lastAttempt.Clear(); resumed = true; RefreshNow(false); }
             });
         }
@@ -363,22 +363,11 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Laden
-        /// Bei falschem Passwort oder falscher Schule keine automatischen Wiederholungen (Kontosperre).
-        bool Rejected(Account a)
-        {
-            int code = State(a).ErrorCode;
-            return code == -8504 || code == -8500;
-        }
-
         bool Due(Account a, DateTime now)
         {
-            if (!a.IsComplete || Rejected(a)) return false;
-            var st = State(a);
-            bool due = resumed || (now - st.FetchedAt).TotalMinutes >= Cfg.RefreshMinutes || st.FetchedAt.Date != now.Date;
-            double minGap = st.Error.Length > 0 ? Math.Min(5, Cfg.RefreshMinutes) : 1;
             DateTime last;
             if (!lastAttempt.TryGetValue(a.Id, out last)) last = DateTime.MinValue;
-            return due && (now - last).TotalMinutes >= minGap;
+            return Refresh.Due(a.IsComplete, State(a), now, last, resumed, Cfg.RefreshMinutes);
         }
 
         /// force: alle Zugänge sofort (auch nach „Passwort falsch“) – „Jetzt aktualisieren“.
@@ -424,9 +413,7 @@ namespace StundenplanWidget
             if (res != null) st = res;
             else
             {
-                st = State(a);
-                st.Error = err ?? Texte.FehlerUnbekannt;
-                st.ErrorCode = code;
+                st = Refresh.Failed(State(a), err, code);
             }
             States[a.Id] = st;
             Cache.Save(a, st);
@@ -449,15 +436,40 @@ namespace StundenplanWidget
                 if (ico != null) return ico;
             }
             catch { }
+            // Ersatzsymbol, wenn die Datei kein Symbol hat: das App-Symbol (docs/gestaltung/app-symbol.svg) in 32 px
             using (var bmp = new Bitmap(32, 32))
             {
-                using (var g = Graphics.FromImage(bmp))
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    Painter.FillRound(g, Color.FromArgb(26, 115, 232), new Rectangle(1, 3, 30, 28), 5);
-                    using (var b = new SolidBrush(Color.White)) g.FillRectangle(b, 5, 11, 22, 16);
-                }
+                using (var g = Graphics.FromImage(bmp)) DrawAppSymbol(g, 32);
                 return Icon.FromHandle(bmp.GetHicon());
+            }
+        }
+
+        static Color Rgb(int c) { return Color.FromArgb((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF); }
+
+        /// Die Formen von app-symbol.svg (64er-Raster, die Bildmarke um 1,15 vergrößert) auf ein Quadrat der Kantenlänge size.
+        public static void DrawAppSymbol(Graphics g, int size)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float k = size / 64f;
+            Color tinte = Rgb(Palette.Tinte), weiss = Rgb(Palette.OnTinte), marker = Rgb(Palette.Marker);
+            Painter.FillRound(g, tinte, new Rectangle(0, 0, size, size), (int)Math.Round(15 * k));
+            Func<float, float> m = delegate (float v) { return (32 + (v - 32) * 1.15f) * k; };
+            using (var b = new SolidBrush(marker))
+            using (var p = new Pen(marker, 1.2f * 1.15f * k))
+            {
+                p.LineJoin = LineJoin.Round;
+                var pts = new PointF[] { new PointF(m(11.6f), m(26.1f)), new PointF(m(53.9f), m(24.8f)), new PointF(m(52.4f), m(38.2f)), new PointF(m(10.1f), m(39.5f)) };
+                g.FillPolygon(b, pts);
+                g.DrawPolygon(p, pts);
+            }
+            float[][] rows = {   // x, y, Breite, Höhe, Radius, 1 = weiß / 0 = tinte
+                new float[] { 15, 16.5f, 7, 7, 2.5f, 1 }, new float[] { 26, 16.5f, 23, 7, 3.5f, 1 },
+                new float[] { 15, 28.5f, 7, 7, 2.5f, 0 }, new float[] { 26, 28.5f, 19, 7, 3.5f, 0 },
+                new float[] { 15, 40.5f, 7, 7, 2.5f, 1 }, new float[] { 26, 40.5f, 15, 7, 3.5f, 1 } };
+            foreach (var r in rows)
+            {
+                var rect = new Rectangle((int)Math.Round(m(r[0])), (int)Math.Round(m(r[1])), (int)Math.Round(r[2] * 1.15f * k), (int)Math.Round(r[3] * 1.15f * k));
+                Painter.FillRound(g, r[5] > 0 ? weiss : tinte, rect, (int)Math.Round(r[4] * 1.15f * k));
             }
         }
     }
