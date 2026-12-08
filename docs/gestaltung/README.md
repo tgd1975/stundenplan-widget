@@ -18,6 +18,8 @@ Vorbeigehen auf dem Startbildschirm. Die Gestaltung nimmt, was auf jedem Schreib
 - **Rotstift** – Rot für das, was ausfällt oder fehlt.
 - **Heftpapier** – ein warmes Weiß statt Grau; dunkel ein Tintenblau statt Schwarz.
 
+Das gilt für die Widgets und Apps. Die Website trägt Lektüre-Gelb und Graphit ([Website](#website)).
+
 Freundlich, nicht kindlich: runde Formen und eine klare Schrift, keine Comicfiguren, keine
 Emojis in der Oberfläche. Was zählt, ist auf einen Blick lesbar.
 
@@ -44,8 +46,8 @@ werden sie nicht geändert.
 - Schutzzone: eine Zeilenhöhe der Bildmarke auf jeder Seite. Kleinste Bildmarke: 24 px hoch,
   darunter das Favicon.
 - Nicht: die Bildmarke drehen oder spiegeln, den Marker in einer anderen Farbe als `marker`, die
-  farbige Bildmarke auf `tinte` oder `gelb` (dort `bildmarke-auf-tinte.svg`, `bildmarke-auf-gelb.svg`), die Wortmarke in einer anderen
-  Schrift setzen.
+  farbige Bildmarke auf `tinte` oder `gelb` (dort `bildmarke-auf-tinte.svg`,
+  `bildmarke-auf-gelb.svg`), die Wortmarke in einer anderen Schrift setzen.
 
 ## Farben
 
@@ -98,8 +100,9 @@ Farben, auch auf ihren Bildern in der Website.
 
 - **Kopf:** hell `gelb` mit Schrift und `bildmarke-auf-gelb.svg` in `graphit`, dunkel `web-surface`
   mit Schrift und `bildmarke-gelb.svg` in `gelb`. Der gewählte Reiter ist unterstrichen.
-- **Links:** hell `graphit` mit einem Markerstrich in `gelb`, beim Zeigen ganz markiert. Gelb ist als
-  Schrift auf hellem Grund nicht lesbar (1,6:1). Dunkel sind Links `gelb`. Knöpfe in der Linkfarbe.
+- **Links:** im Text dünn unterstrichen, damit sie nicht nur an der Farbe zu erkennen sind. Hell
+  `graphit` mit einem Markerstrich in `gelb`, beim Zeigen ganz markiert – Gelb ist als Schrift auf
+  hellem Grund nicht lesbar (1,6:1). Dunkel sind Links `gelb`. Knöpfe in der Linkfarbe.
 - **Gelb nur auf der Website:** In den Widgets heißt Gelb „läuft jetzt“ (`now`). Als Akzent der
   Widgets kommt es deshalb nicht in Frage.
 - `<mark>`, die Marken in „Was ist neu“ und die Statusfarben nehmen weiter `now`, `change` und

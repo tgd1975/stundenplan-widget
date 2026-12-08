@@ -53,10 +53,13 @@
 [data-md-color-scheme="default"] .md-logo img.sw-logo-dunkel,
 [data-md-color-scheme="slate"] .md-logo img.sw-logo-hell { display: none; }
 
-/* Links im Text hell: graphit wie der Text, darunter ein gelber Markerstrich; beim Zeigen ganz markiert.
-   Dunkel sind sie gelb. Bilder, Symbole, Knöpfe und Reiter bekommen keinen Strich. */
+/* Links im Text: dünn unterstrichen, damit sie nicht nur an der Farbe zu erkennen sind. Hell graphit wie der
+   Text, dazu ein gelber Markerstrich; beim Zeigen ganz markiert. Dunkel gelb. Bilder, Symbole, Knöpfe und
+   Reiter bekommen weder Linie noch Strich. */
+.md-typeset :is(p, li, td, th, dd, figcaption) a:not(.md-button):not(:has(img, svg)) {
+  text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .18em;
+}
 [data-md-color-scheme="default"] .md-typeset :is(p, li, td, th, dd, figcaption) a:not(.md-button):not(:has(img, svg)) {
-  text-decoration: none;
   background-image: linear-gradient(transparent 55%, var(--sw-strich) 55%, var(--sw-strich) 95%, transparent 95%);
 }
 [data-md-color-scheme="default"] .md-typeset :is(p, li, td, th, dd, figcaption) a:not(.md-button):not(:has(img, svg)):is(:hover, :focus) {
