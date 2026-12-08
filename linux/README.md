@@ -147,7 +147,12 @@ Widgets nach, wenn sich der Inhalt ändert. Den Bildschirm liest es mit `xrandr`
 fest statt des ersten freien Platzes.
 
 Conky fragt das Skript jede Minute ab. Die Daten werden alle 30 Minuten (einstellbar)
-im Hintergrund neu geladen – Conky hängt dabei nicht.
+im Hintergrund neu geladen – Conky hängt dabei nicht. Nach einem Fehler (Netz, Server, Schlüsselbund)
+vergehen 5 Minuten bis zum nächsten Versuch. Pro Konto läuft immer nur eine Anmeldung bei WebUntis:
+Abruf, „Verbindung testen“ und die Diagnose warten aufeinander (Sperre `refresh.lock`).
+
+Das Widget heißt nach seiner Art (`hausuebungen`, `hausuebungen-2` …); welches Kind es zeigt, steht
+nur in `config.json`, nicht im Dateinamen und nicht in der Befehlszeile (die sieht jeder auf dem Rechner).
 
 ## Aussehen anpassen
 
@@ -207,8 +212,10 @@ stehen in `android/app/src/test/resources/diagnose/anonymisieren.json`.
 ## Daten & Sicherheit
 
 - Nur `https://`: Eine Server-Adresse mit `http://` wird abgelehnt.
-- `~/.config/stundenplan-widget` und `~/.cache/stundenplan-widget` kann nur dein Benutzer lesen
-  (Ordner `0700`, Dateien `0600`); vorhandene Dateien werden beim Start nachgezogen.
+- `~/.config/stundenplan-widget`, `~/.cache/stundenplan-widget` und die Widget-Dateien
+  (`~/.local/share/stundenplan-widget/widgets/`, der Autostart-Eintrag je Widget) kann nur dein Benutzer
+  lesen (Ordner `0700`, Dateien `0600`); vorhandene Dateien werden beim Start nachgezogen. Dateien
+  entstehen über eine Zwischendatei und werden atomar ersetzt – ein anderer Prozess liest nie eine halbe.
 - Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter, mit der Liste der Widgets;
   Version 1 wird automatisch übernommen)
 - Passwort: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret,

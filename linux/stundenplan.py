@@ -20,8 +20,10 @@ Befehle:
 Nur Python-Standardbibliothek (ab 3.10). Inoffiziell, nicht mit der Untis GmbH verbunden.
 """
 import argparse
+import contextlib
 import dataclasses
 import datetime as dt
+import fcntl
 import getpass
 import json
 import os
@@ -49,6 +51,7 @@ AUTOSTART_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config
 CONFIG_FILE = CONFIG_DIR / "config.json"
 LEGACY_SECRET_FILE = CONFIG_DIR / "password"
 LOCK_FILE = CACHE_DIR / "refresh.lock"
+RETRY_SECONDS = 5 * 60   # nach einem Fehler so lange bis zum nächsten Versuch
 
 WIDGETS = {  # Name → interner Typ
     "stundenplan": "timetable", "timetable": "timetable",
@@ -230,12 +233,25 @@ def private_dir(d: Path):
     d.chmod(0o700)
 
 
-def write_private(path: Path, text: str):
-    private_dir(path.parent)
-    fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
-    with os.fdopen(fd, "w", encoding="utf-8") as f:
-        os.fchmod(fd, 0o600)
-        f.write(text)
+def write_private(path: Path, text: str, private_parent: bool = True):
+    """Ganz oder gar nicht: erst in eine eigene Zwischendatei (Prozess und Thread im Namen – zwei Schreiber stoßen
+    nie zusammen), dann atomar ersetzen. Ein anderer Prozess liest nie eine leere oder halbe Datei (RFB-11)."""
+    if private_parent:
+        private_dir(path.parent)
+    else:
+        path.parent.mkdir(parents=True, exist_ok=True)   # ein fremder Ordner (autostart): Rechte nicht anfassen
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+    try:
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            os.fchmod(fd, 0o600)
+            f.write(text)
+            f.flush()
+            os.fsync(fd)
+        os.replace(tmp, path)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise
 
 
 def open_lock(path: Path):
@@ -250,18 +266,24 @@ SECURE_FEHLER = "Die Rechte einer Datei im privaten Ordner konnten nicht gesetzt
 
 
 def secure_existing():
-    """Rechte von Dateien älterer Versionen nachziehen."""
-    for top in (CONFIG_DIR, CACHE_DIR):
-        if not top.is_dir():
-            continue
-        for p in (top, *top.rglob("*")):
-            try:
-                if not p.is_symlink() or p == top:
-                    p.chmod(0o700 if p.is_dir() else 0o600)
-            except FileNotFoundError:
-                pass   # inzwischen gelöscht (Zwischendatei)
-            except OSError:
-                print(SECURE_FEHLER, file=sys.stderr)   # fest: kein Pfad (Benutzername), kein Text der Ausnahme (SI-7)
+    """Rechte von Dateien älterer Versionen nachziehen: Einstellungen, Zwischenspeicher, die Conky-Dateien der Widgets
+    und deren Autostart-Einträge (aus dem fremden Ordner autostart nur unsere Dateien)."""
+    def tighten(p: Path):
+        try:
+            if not p.is_symlink() or p == top:
+                p.chmod(0o700 if p.is_dir() else 0o600)
+        except FileNotFoundError:
+            pass   # inzwischen gelöscht (Zwischendatei)
+        except OSError:
+            print(SECURE_FEHLER, file=sys.stderr)   # fest: kein Pfad (Benutzername), kein Text der Ausnahme (SI-7)
+    for top in (CONFIG_DIR, CACHE_DIR, widgets_dir()):
+        if top.is_dir():
+            for p in (top, *top.rglob("*")):
+                tighten(p)
+    top = AUTOSTART_DIR
+    if top.is_dir():
+        for p in top.glob("stundenplan-widget-*.desktop"):
+            tighten(p)
 
 
 def load_config() -> Config:
@@ -398,10 +420,25 @@ def require_password(acc: Account) -> str:
 
 
 def delete_password(acc: Account):
+    """Passwort aus dem Schlüsselbund löschen. KeyringError, wenn es nicht gelöscht werden konnte (RFB-13): „kein
+    Eintrag da“ ist kein Fehler – secret-tool clear meldet auch dann Erfolg –, jeder andere Rückgabewert schon."""
     try:
-        _secret_tool("clear", "service", APP, "account", acc.secret_key)
+        r = _secret_tool("clear", "service", APP, "account", acc.secret_key)
+        if r.returncode != 0:
+            raise _keyring_failed(r, "Löschen")
     finally:
         _forget_legacy(acc)
+
+
+def remove_account(cfg: Config, acc: Account):
+    """Zugang entfernen – ein Ablauf für Terminal und Fenster (RFB-13): erst das Passwort löschen (KeyringError, wenn es
+    bleibt: dann bleibt auch der Zugang), danach Zwischenspeicher, Anzeigenamen und Geburtstage des Zugangs."""
+    delete_password(acc)
+    state_file(acc).unlink(missing_ok=True)
+    cfg.accounts = [a for a in cfg.accounts if a is not acc]
+    for key in [k for k in (*cfg.aliases, *cfg.birthdays) if k.startswith(acc.id + ":")]:
+        cfg.aliases.pop(key, None)
+        cfg.birthdays.pop(key, None)
 
 
 # =========================================================================== Zwischenspeicher
@@ -423,11 +460,20 @@ def load_state(acc: Account) -> u.AccountData:
     return u.AccountData()
 
 
+def load_attempt(acc: Account) -> float:
+    """Zeit (Unix-Sekunden) des letzten Abrufversuchs, ob geglückt oder nicht; 0, wenn unbekannt (RFB-9)."""
+    try:
+        d = json.loads(state_file(acc).read_text("utf-8"))
+        if d.get("key") == state_key(acc):
+            return float(d.get("attemptedAt") or 0)
+    except (OSError, ValueError, TypeError):
+        pass
+    return 0.0
+
+
 def save_state(acc: Account, data: u.AccountData):
-    f = state_file(acc)
-    tmp = f.with_suffix(".tmp")
-    write_private(tmp, json.dumps({"key": state_key(acc), "data": u.account_to_json(data)}, ensure_ascii=False))
-    tmp.replace(f)
+    write_private(state_file(acc), json.dumps({"key": state_key(acc), "data": u.account_to_json(data),
+                                              "attemptedAt": time.time()}, ensure_ascii=False))
 
 
 def refresh_account(acc: Account) -> u.AccountData:
@@ -444,36 +490,52 @@ def refresh_account(acc: Account) -> u.AccountData:
     return new
 
 
-def needs_refresh(cfg: Config, data: u.AccountData) -> bool:
+def account_needs_refresh(cfg: Config, acc: Account) -> bool:
+    return needs_refresh(cfg, load_state(acc), load_attempt(acc))
+
+
+def needs_refresh(cfg: Config, data: u.AccountData, attempted: float = 0.0) -> bool:
+    """attempted: Zeit des letzten Versuchs. Nach einem Fehler gilt die Wartezeit von 5 min ab diesem Versuch – ab dem
+    letzten Erfolg wäre sie sofort um, und jede Conky-Minute meldete sich neu an (RFB-9)."""
     if data.errorCode in (-8504, -8500):   # falsche Zugangsdaten: keine Kontosperre riskieren
         return False
+    if data.error and attempted:
+        return time.time() - attempted >= RETRY_SECONDS
     age = time.time() - (data.fetchedAt or 0)
     stale_day = data.fetchedAt and dt.date.fromtimestamp(data.fetchedAt) != dt.date.today()
-    retry = 5 * 60 if data.error else cfg.refreshMinutes * 60
+    retry = RETRY_SECONDS if data.error else cfg.refreshMinutes * 60
     return age >= max(retry, 60) or bool(stale_day)
 
 
+@contextlib.contextmanager
+def session_lock(wait: bool = True):
+    """Eine Sitzung bei WebUntis zur Zeit (Grundsatz 3): Abruf, Verbindungstest und Diagnose nehmen alle diese Sperre
+    (flock auf refresh.lock; sie fällt mit dem Prozess weg, auch nach einem Absturz). wait=False: gibt False zurück,
+    wenn ein anderer sie hält; sonst wartet der Aufruf. Der Rumpf läuft nur mit Sperre."""
+    with open_lock(LOCK_FILE) as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | (0 if wait else fcntl.LOCK_NB))
+        except OSError:
+            yield False
+            return
+        yield True
+
+
 def _lock_active() -> bool:
-    try:
-        return time.time() - LOCK_FILE.stat().st_mtime < 180
-    except OSError:
-        return False
+    """Läuft gerade ein Abruf (oder ein Verbindungstest)?"""
+    with session_lock(wait=False) as got:
+        return not got
 
 
 def refresh_all(cfg: Config, force=False, only_stale=False):
-    private_dir(CACHE_DIR)
-    if _lock_active() and not force:
-        return
-    write_private(LOCK_FILE, str(os.getpid()))
-    try:
+    """Alle Zugänge neu laden – einer nach dem anderen und nie zwei Prozesse zugleich. Läuft schon ein Abruf, gibt ein
+    Hintergrundlauf sofort auf (der andere lädt ohnehin); force (Befehl refresh, Knopf im Fenster) wartet auf ihn."""
+    with session_lock(wait=force) as got:
+        if not got:
+            return
         for acc in cfg.accounts:
-            if acc.complete and (not only_stale or needs_refresh(cfg, load_state(acc))):
+            if acc.complete and (not only_stale or account_needs_refresh(cfg, acc)):
                 refresh_account(acc)
-    finally:
-        try:
-            LOCK_FILE.unlink()
-        except OSError:
-            pass
 
 
 # =========================================================================== Kinder
@@ -992,7 +1054,8 @@ def _pick_school(acc: Account) -> bool:
 
 def _test_account(acc: Account, pw: str):
     print("\nTeste Verbindung …")
-    data = u.fetch_account(acc.server, acc.school, acc.user, pw, acc.className)
+    with session_lock():   # nicht neben einem Abruf: sonst hat das Konto zwei Sitzungen (RFB-7)
+        data = u.fetch_account(acc.server, acc.school, acc.user, pw, acc.className)
     for cd in data.children:
         err = ", ".join(f"{u.SECTION_TITLES[k]}: {v}" for k, v in cd.errors.items())
         print(f"  ✓ {u.child_summary(cd)}")
@@ -1126,16 +1189,19 @@ def cmd_setup(_args):
                 if c == "e":
                     if _yes(f"{acc.label} wirklich entfernen?", False):
                         try:
-                            delete_password(acc)
-                        except KeyringError as e:
-                            print(f"  Passwort nicht entfernt: {e}")
-                        state_file(acc).unlink(missing_ok=True)
-                        cfg.accounts.remove(acc)
+                            remove_account(cfg, acc)
+                        except KeyringError as e:   # das Passwort bleibt, also bleibt der Zugang (RFB-13)
+                            print(f"  Passwort nicht entfernt, Zugang bleibt: {e}")
                 else:
                     # auf einer Kopie: ohne gespeichertes Passwort bleibt der Zugang, wie er war (SI-2)
                     changed = dataclasses.replace(acc)
                     if setup_account(changed):
                         cfg.accounts[int(n) - 1] = changed
+                        if changed.secret_key != acc.secret_key:   # anderer Benutzer oder Schule: altes Passwort weg
+                            try:
+                                delete_password(acc)
+                            except KeyringError as e:
+                                print(f"  Altes Passwort nicht entfernt: {e}")
         elif c == "a":
             cfg.shortNames = _yes("Kürzel statt Namen (Fach, Lehrkraft)?", cfg.shortNames)
             cfg.showTeacher = _yes("Lehrkraft anzeigen?", cfg.showTeacher)
@@ -1159,7 +1225,7 @@ def cmd_setup(_args):
 
 
 def _states(cfg: Config, refresh_stale: bool):
-    if refresh_stale and cfg.complete and any(needs_refresh(cfg, load_state(a)) for a in cfg.accounts if a.complete):
+    if refresh_stale and cfg.complete and any(account_needs_refresh(cfg, a) for a in cfg.accounts if a.complete):
         refresh_all(cfg, only_stale=True)
     return {a.id: load_state(a) for a in cfg.accounts}
 
@@ -1210,9 +1276,11 @@ def cmd_conky(args, layout=True):
     except (AttributeError, ValueError):
         pass
     cfg = load_config()
+    kind = args.kind if args.kind is not None else next((w.kind for w in cfg.widgets or [] if w.name == args.name),
+                                                        "alle")
     states = {a.id: load_state(a) for a in cfg.accounts}
     loading = _lock_active()
-    if cfg.complete and not loading and any(needs_refresh(cfg, states[a.id]) for a in cfg.accounts if a.complete):
+    if cfg.complete and not loading and any(account_needs_refresh(cfg, a) for a in cfg.accounts if a.complete):
         # im Hintergrund laden, damit Conky nicht hängt
         try:
             subprocess.Popen([sys.executable, os.path.abspath(__file__), "refresh", "--quiet", "--stale"],
@@ -1221,7 +1289,7 @@ def cmd_conky(args, layout=True):
             loading = True
         except OSError:
             pass
-    text = render(cfg, states, WIDGETS[args.widget], args.kind, now(), args.font, args.width, args.rotate, loading,
+    text = render(cfg, states, WIDGETS[args.widget], kind, now(), args.font, args.width, args.rotate, loading,
                   dark=not args.hell, height=args.height, tabs=args.bereiche)
     if args.datei:
         write_output(Path(args.datei), text)
@@ -1239,15 +1307,16 @@ def cmd_conky(args, layout=True):
             pass
     if layout and cfg.layout != "frei" and cfg.widgets:
         try:   # Inhalt kann höher oder niedriger geworden sein: Widgets nachrücken (nur bei Änderung)
-            apply_layout(cfg, states)
+            apply_layout(cfg, states, fresh=True)
         except Exception:  # noqa: BLE001 – die Anzeige geht vor
             pass
     return 0
 
 
 # ----------------------------------------------------------------------------- Widgets verwalten
-CONKY_TEMPLATE = """-- stundenplan-widget: {title} ({kind})
--- Angelegt mit: stundenplan.py add-widget {widget} -k {kind_q} --position {pos}
+CONKY_TEMPLATE = """-- stundenplan-widget: {title}
+-- Angelegt mit: stundenplan.py add-widget {widget} --position {pos} --name {name}
+-- Welches Kind es zeigt, steht in config.json (SI-6): hier nur die Kennung des Widgets.
 conky.config = {{
     disable_auto_reload = true,   -- Conky lädt die geänderte Datei sonst selbst neu und stürzt dabei ab und zu ab (xcb)
     alignment = '{pos}',
@@ -1283,7 +1352,7 @@ conky.config = {{
     color6 = '{faded}',   -- vergangen, erledigt
 }}
 conky.text = [[
-${{texeci 60 python3 '{script}' conky -w {widget} -k {kind_q} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs} --name {name} --datei {out_q}}}${{catp {out}}}
+${{texeci 60 python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs} --name {name} --datei {out_q}}}${{catp {out}}}
 ]]
 """
 THEMES = {"dunkel": dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
@@ -1303,17 +1372,13 @@ def output_file(name: str) -> Path:
 
 
 def _write_whole(path: Path, text: str):
-    """In einem Zug (umbenennen): ein startendes Conky liest nie eine leere oder halbe Datei."""
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}")
-    tmp.write_text(text, "utf-8")
-    os.replace(tmp, path)
+    """In einem Zug (umbenennen): ein startendes Conky liest nie eine leere oder halbe Datei. 0600 (SI-6)."""
+    write_private(path, text)
 
 
 def write_output(path: Path, text: str):
     """Ganz oder gar nicht: Conky liest nie eine halb geschriebene Datei."""
-    tmp = path.with_name(f".{path.name}.{os.getpid()}.{threading.get_ident()}")
-    write_private(tmp, text)
-    os.replace(tmp, path)
+    write_private(path, text)
 
 
 def legacy_widget_file() -> Path:
@@ -1420,18 +1485,21 @@ def learn_height(name: str, printed_height: int):
     """Schätzung mit dem echten Fenster vergleichen. Das Fenster zeigt noch die vorige Ausgabe, darum wird deren
     Schätzung gemerkt. Die Korrektur wächst nur (höchstens 60 px) – sonst sprängen wechselnde Kinder hin und her."""
     f = CACHE_DIR / HEIGHTS_FILE_NAME
-    try:
-        d = json.loads(f.read_text("utf-8"))
-        d = d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        d = {}
-    e = d.get(name) if isinstance(d.get(name), dict) else {}
-    measured, before = measure_window(name), int(e.get("geschaetzt", 0))
-    if measured > 40 and before:   # 16 × 16: gerade gestartet, noch nichts gezeichnet
-        e["korrektur"] = max(int(e.get("korrektur", 0)), min(60, measured - before))
-    e["geschaetzt"] = printed_height
-    d[name] = e
-    write_private(f, json.dumps(d))
+    measured = measure_window(name)   # vor der Sperre: xwininfo kann dauern
+    with open_lock(CACHE_DIR / "hoehen.lock") as lock:   # lesen, ändern, schreiben: ein Widget nach dem anderen (RFB-11)
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        try:
+            d = json.loads(f.read_text("utf-8"))
+            d = d if isinstance(d, dict) else {}
+        except (OSError, ValueError):
+            d = {}
+        e = d.get(name) if isinstance(d.get(name), dict) else {}
+        before = int(e.get("geschaetzt", 0))
+        if measured > 40 and before:   # 16 × 16: gerade gestartet, noch nichts gezeichnet
+            e["korrektur"] = max(int(e.get("korrektur", 0)), min(60, measured - before))
+        e["geschaetzt"] = printed_height
+        d[name] = e
+        write_private(f, json.dumps(d))
 
 
 def primary_monitor() -> Optional[tuple]:
@@ -1522,17 +1590,19 @@ def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None, top: Opt
         w.position = corner
 
 
-def apply_layout(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.datetime] = None) -> int:
+def apply_layout(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.datetime] = None,
+                 fresh: bool = False) -> int:
     """Widgets nach der Anordnung setzen; geänderte Dateien schreiben, laufende Widgets neu laden.
-    Gibt die Zahl der geänderten Widgets zurück. Ein Prozess zur Zeit (Sperre), mehrere Conkys rufen es auf."""
-    changed = _arrange_files(cfg, states, now_)
+    Gibt die Zahl der geänderten Widgets zurück. Ein Prozess zur Zeit (Sperre), mehrere Conkys rufen es auf.
+    fresh: die Einstellungen unter der Sperre neu laden (ein Conky-Lauf hat seine beim Start gelesen)."""
+    changed = _arrange_files(cfg, states, now_, fresh)
     restart_widgets(changed)
     return len(changed)
 
 
-def _arrange_files(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.datetime] = None) -> List[Path]:
+def _arrange_files(cfg: Config, states: Optional[dict] = None, now_: Optional[dt.datetime] = None,
+                   fresh: bool = False) -> List[Path]:
     """Wie apply_layout, ohne Neustart: gibt die geänderten Dateien zurück."""
-    import fcntl
     if cfg.layout == "frei" or not cfg.widgets:
         return []
     with open_lock(CACHE_DIR / "layout.lock") as lock:
@@ -1540,11 +1610,19 @@ def _arrange_files(cfg: Config, states: Optional[dict] = None, now_: Optional[dt
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
             return []
-        states = states if states is not None else {a.id: load_state(a) for a in cfg.accounts}
+        work = cfg
+        if fresh:   # Änderungen aus dem Fenster seit dem Start dieses Laufs nicht überschreiben (RFB-11)
+            now_cfg = load_config()
+            if now_cfg.widgets is not None:
+                work = now_cfg
+        if not work.widgets or work.layout == "frei":
+            return []
+        if states is None or work is not cfg:
+            states = {a.id: (states or {}).get(a.id) or load_state(a) for a in work.accounts}
         t = now_ or now()
-        arrange(cfg, {w.name: widget_height(cfg, states, w, t) for w in cfg.widgets}, screen_size(), top_edge())
+        arrange(work, {w.name: widget_height(work, states, w, t) for w in work.widgets}, screen_size(), top_edge())
         changed = []
-        for w in cfg.widgets:
+        for w in work.widgets:
             try:
                 same = w.file.read_text("utf-8") == conky_text(w)
             except OSError:
@@ -1553,7 +1631,12 @@ def _arrange_files(cfg: Config, states: Optional[dict] = None, now_: Optional[dt
                 write_widget(w)
                 changed.append(w.file)
         if changed:
-            save_config(cfg, reload=False)   # Positionen merken (für den Wechsel zurück zu „frei“)
+            save_config(work, reload=False)   # Positionen merken (für den Wechsel zurück zu „frei“)
+        if work is not cfg:   # neue Plätze auch in den Einstellungen des Aufrufers
+            mine = {w.name: w for w in cfg.widgets}
+            for w in work.widgets:
+                if w.name in mine:
+                    mine[w.name].position, mine[w.name].gapX, mine[w.name].gapY = w.position, w.gapX, w.gapY
         return changed
 
 
@@ -1579,7 +1662,7 @@ def conky_text(w: Widget) -> str:
     if look in feste.VIVID:
         palette = feste.PALETTES[look][1 if w.theme == "hell" else 0]
         colors.update(bg=palette.bg, blue=palette.accent)
-    return CONKY_TEMPLATE.format(title=w.widget, kind=w.kind.replace("\n", " "), kind_q=shlex.quote(w.kind),
+    return CONKY_TEMPLATE.format(title=w.widget,
                                  widget=w.widget, pos=w.position, name=w.name,
                                  minh=max(0, w.height - WINDOW_EXTRA_W) if w.height else 0,
                                  height=f" --height {w.height}" if w.height else "",
@@ -1642,7 +1725,6 @@ def restart_widgets(files: List[Path], wait: bool = False, ensure: List[Path] = 
 
 
 def _swap(files: List[Path], lock_file: Path):
-    import fcntl
     import signal
     with open_lock(lock_file) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)   # nacheinander: ein zweiter Tausch sieht das neue Fenster als das alte
@@ -1672,7 +1754,7 @@ def render_widget_file(f: Path) -> bool:
         if not m:
             return False
         p = argparse.ArgumentParser(add_help=False, exit_on_error=False)
-        _widget_args(p)
+        _widget_args(p, kind_default=None)
         _conky_args(p)
         cmd_conky(p.parse_args(shlex.split(m.group(1))), layout=False)
         return True
@@ -1739,13 +1821,16 @@ def start_widget(w: Widget) -> bool:
 
 
 def write_widget(w: Widget):
-    widgets_dir().mkdir(parents=True, exist_ok=True)
-    _write_whole(w.file, conky_text(w))
-    AUTOSTART_DIR.mkdir(parents=True, exist_ok=True)
-    _autostart_file(w.name).write_text(
-        "[Desktop Entry]\nType=Application\n"
-        f"Name=Stundenplan-Widget ({w.name})\nComment=Conky-Widget aus WebUntis-Daten\n"
-        f"Exec=sh -c \"sleep 8; exec conky -c '{w.file}'\"\nX-GNOME-Autostart-enabled=true\n", "utf-8")
+    _write_whole(w.file, conky_text(w))   # Ordner 0700, Datei 0600 (SI-6)
+    write_autostart(w)
+
+
+def write_autostart(w: Widget):
+    write_private(_autostart_file(w.name),
+                  "[Desktop Entry]\nType=Application\n"
+                  f"Name=Stundenplan-Widget ({w.name})\nComment=Conky-Widget aus WebUntis-Daten\n"
+                  f"Exec=sh -c \"sleep 8; exec conky -c '{w.file}'\"\nX-GNOME-Autostart-enabled=true\n",
+                  private_parent=False)   # ~/.config/autostart gehört auch anderen Programmen
 
 
 def delete_widget(w: Widget):
@@ -1830,15 +1915,19 @@ def load_config_with_widgets() -> Config:
     return cfg
 
 
+def _name_base(text: str, fallback: str = "") -> str:
+    """Name eines Widgets für Dateinamen und Autostart-Zeile: nur a–z, 0–9, _ und -."""
+    import re
+    return re.sub(r"[^a-z0-9_-]+", "_", text.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
+                  .replace("ß", "ss")).strip("_-") or fallback
+
+
 def add_widget(cfg: Config, widget: str = "uebersicht", kind: str = "alle", position: str = "top_right",
                name: str = "", **opts) -> Widget:
     """Neues Widget auf dem ersten freien Platz; schreibt Datei und Autostart, speichert die Einstellungen."""
     if cfg.widgets is None:
         adopt_widgets(cfg)
-    import re
-    base = name or (widget + ("" if kind in ("alle", "") else "-" + kind))
-    base = re.sub(r"[^a-z0-9_-]+", "_", base.lower().replace("ä", "ae").replace("ö", "oe").replace("ü", "ue")
-                  .replace("ß", "ss")).strip("_-") or widget   # Name steht in Dateinamen und Autostart-Zeile
+    base = _name_base(name or widget, widget)   # ohne das Kind: Name steht in Dateinamen und Prozessliste (SI-6)
     w = Widget(name=base if name else unique_name(cfg.widgets, base), widget=widget, kind=kind, position=position,
                **opts)
     w.tabs = norm_tabs(w.tabs)
@@ -2017,12 +2106,97 @@ def adopt_buffer(f: Path) -> bool:
     return True
 
 
+KIND_OPT = r" -k (?:'[^']*'|\S+)"   # die Option -k mit ihrem Wert (shlex.quote: einfache Anführungszeichen)
+
+
+def adopt_kind_free(f: Path) -> bool:
+    """Das Kind (Vorname, aus dem Fenster Konto und Schüler-ID) aus der Conky-Datei nehmen: Das Widget liest es unter
+    seinem Namen aus config.json (RFB-12, SI-6). Betrifft die Befehlszeile und die Kommentare am Anfang."""
+    import re
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    new = []
+    for ln in text.split("\n"):
+        if ln.startswith("-- stundenplan-widget: "):
+            ln = re.sub(r" \(.*\)$", "", ln)
+        elif ln.startswith("-- Angelegt mit: "):
+            ln = re.sub(KIND_OPT, "", ln)
+        elif re.match(r"^\$\{(?:texeci|execpi) \d+ python3 '[^']*' conky ", ln):
+            ln = re.sub(KIND_OPT, "", ln, count=1)
+        new.append(ln)
+    if "\n".join(new) == text:
+        return False
+    _write_whole(f, "\n".join(new))
+    return True
+
+
+def kind_free_names(cfg: Config) -> tuple:
+    """Widgets, deren Name noch das Kind trägt („hausuebungen-mia“), unter einer Kennung ohne Kind neu anlegen: Datei,
+    Autostart-Eintrag, Ausgabe und gemerkte Höhe ziehen um, die Vorgaben der Datei bleiben. Gibt (Anzahl der
+    umbenannten, neue Dateien der Widgets, die liefen – sie starten danach wieder) zurück."""
+    import re
+    running, count = [], 0
+    for w in cfg.widgets or []:
+        if w.kind in ("alle", "") or not has_kind_name(w):
+            continue
+        old_name, old_file = w.name, w.file
+        was_running = bool(_conky_pids([old_file]))
+        try:
+            text = old_file.read_text("utf-8")
+        except OSError:
+            text = ""
+        stop_widget(old_file)
+        w.name = unique_name([o for o in cfg.widgets if o is not w], _name_base(w.widget, "widget"))
+        if text:
+            text = re.sub(f"--name {re.escape(old_name)}(?=\\s|$)", f"--name {w.name}",
+                          text.replace(f"own_window_title = 'Stundenplan {old_name}'",
+                                       f"own_window_title = 'Stundenplan {w.name}'")
+                          .replace(str(output_file(old_name)), str(output_file(w.name))), flags=re.M)
+            _write_whole(w.file, text)
+            write_autostart(w)
+            adopt_kind_free(w.file)
+        else:
+            write_widget(w)
+        old_file.unlink(missing_ok=True)
+        output_file(old_name).unlink(missing_ok=True)
+        _autostart_file(old_name).unlink(missing_ok=True)
+        _rename_height(old_name, w.name)
+        count += 1
+        if was_running:
+            running.append(w.file)
+    return count, running
+
+
+def has_kind_name(w: Widget) -> bool:
+    """Trägt der Name das Kind – so, wie add_widget ihn bis 2.x bildete (Art, Bindestrich, Kind, ggf. Zähler)?"""
+    import re
+    base = _name_base(f"{w.widget}-{w.kind}")
+    return bool(re.fullmatch(re.escape(base) + r"(-\d+)?", w.name))
+
+
+def _rename_height(old: str, new: str):
+    f = CACHE_DIR / HEIGHTS_FILE_NAME
+    try:
+        d = json.loads(f.read_text("utf-8"))
+        if isinstance(d, dict) and old in d:
+            d[new] = d.pop(old)
+            write_private(f, json.dumps(d))
+    except (OSError, ValueError):
+        pass
+
+
 def cmd_upgrade(args):
     """Nach dem Installieren: alte Widget-Dateien übernehmen, fehlende schreiben, laufende neu laden oder starten.
     Vorhandene Dateien bleiben, wie sie sind – sie können von Hand angepasst sein (z. B. out_to_wayland)."""
     cfg = load_config_with_widgets()
     # Ein laufendes Conky lädt seine geänderte Datei selbst neu und kann dabei abstürzen: was lief, läuft danach wieder
     was_running = [w.file for w in cfg.widgets if _conky_pids([w.file])]
+    renamed, restart = kind_free_names(cfg)   # Name und Befehlszeile ohne Vornamen (SI-6)
+    if renamed:
+        save_config(cfg, reload=False)
+        was_running = [f for f in was_running if f.exists()] + restart
     moved = []
     if cfg.layout == "frei":   # bis 2.0.0-beta.6 ohne Rand gerechnet: Nachbarn überlappten um 8 px
         for w in cfg.widgets:
@@ -2036,6 +2210,7 @@ def cmd_upgrade(args):
         if not w.file.exists() or w in moved:
             write_widget(w)
         else:
+            adopt_kind_free(w.file)
             adopt_auto_reload(w.file)   # zuerst: danach lädt Conky bei den übrigen Änderungen nicht mehr selbst neu
             adopt_window_type(w.file)
             adopt_text_line(w.file)
@@ -2101,7 +2276,8 @@ def cmd_diagnose(args):
         print("Noch nicht eingerichtet: stundenplan.py setup", file=sys.stderr)
         return 1
     out = Path(args.out).expanduser()
-    write_diagnose(cfg, out)
+    with session_lock():   # wartet auf einen laufenden Abruf (RFB-7)
+        write_diagnose(cfg, out)
     print(f"\nGespeichert: {out}\n{DIAGNOSE_NACHHER}")
     return 0
 
@@ -2110,11 +2286,11 @@ BEREICHE_HELP = ("nur sammel: Bereiche mit Komma, z. B. stundenplan,klassenbuch,
                  "(dazu hausuebungen, tests; leer = alle)")
 
 
-def _widget_args(sp, default="stundenplan"):
+def _widget_args(sp, default="stundenplan", kind_default="alle"):
     sp.add_argument("-w", "--widget", default=default, choices=sorted(WIDGETS), metavar="ART",
                     help="stundenplan, hausuebungen, tests, klassenbuch, abwesenheiten, mitteilungen, sammel, "
                          "uebersicht")
-    sp.add_argument("-k", "--kind", default="alle", help="Vorname, ID oder 'alle' (wechselt automatisch)")
+    sp.add_argument("-k", "--kind", default=kind_default, help="Vorname, ID oder 'alle' (wechselt automatisch)")
     sp.add_argument("--bereiche", default="", help=BEREICHE_HELP)
 
 
@@ -2190,7 +2366,7 @@ def main(argv=None):
     r.add_argument("--stale", action="store_true", help=argparse.SUPPRESS)
     r.set_defaults(fn=lambda a: (refresh_all(load_config(), only_stale=True), 0)[1] if a.stale else cmd_refresh(a))
     c = sub.add_parser("conky", help="Ausgabe für Conky")
-    _widget_args(c)
+    _widget_args(c, kind_default=None)   # ohne -k: das Kind des Widgets --name aus config.json
     _conky_args(c)
     c.set_defaults(fn=cmd_conky)
     a = sub.add_parser("add-widget", help="Conky-Widget anlegen (mit Autostart) und starten")

@@ -14,8 +14,8 @@ final class Refresher {
     let store: Store
     private let fetcher: Fetch
     private let lock = NSLock()
-    /** Eine Sitzung je Konto: Abruf und Diagnose laufen nie gleichzeitig. */
-    private let sessionLock = NSLock()
+    /** Eine Sitzung je Konto: Abruf, Verbindungstest und Diagnose laufen nie gleichzeitig (die Sperre gehört dem Store). */
+    private var sessionLock: NSLock { store.sessionLock }
     private var lastAttempt: [String: Date] = [:]
     private var denied: Set<String> = []     // Schlüsselbund-Abfrage abgelehnt: nicht von selbst erneut fragen
     private var woke: Set<String> = []

@@ -141,6 +141,14 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
 - Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert
   (`allowBackup=false` und `data_extraction_rules.xml`: weder Cloud-Sicherung noch Gerätewechsel
   nehmen App-Daten mit; die Zugänge werden auf dem neuen Gerät neu eingegeben).
+- Eine Sitzung je Zugang (`SessionLock.kt`): der Hintergrundabruf, „Verbindung testen“ und „Diagnose erstellen“
+  warten aufeinander; ein zweiter Zugang wartet nicht. Beim Ändern eines Zugangs bleibt das Passwortfeld leer
+  („unverändert“) und legt nichts im Instance-State ab.
+- Fehlerprotokoll `crash.txt` (privater App-Speicher, `filesDir`): Abstürze und abgefangene Fehler im Hintergrund,
+  beim nächsten Start der App angezeigt (`CrashActivity`: „Kopieren“, „Teilen“) und nie von selbst verschickt.
+  Es enthält Zeit, Version von App und Android, Gerätemodell sowie Typ und Stelle der Ausnahme (ohne deren
+  Meldungstext) – nie Zugangsdaten oder Namen (SI-7). „Weiter“ in dieser Anzeige löscht die Datei; sie bleibt
+  sonst liegen, auch wenn der Zugang entfernt wird, enthält aber nichts davon.
 - Bei „Benutzername oder Passwort falsch“ bzw. „Schule nicht gefunden“ keine weiteren
   automatischen Anmeldeversuche (Schutz vor Kontosperre) – erst nach Änderung des Zugangs oder
   manuellem Aktualisieren.

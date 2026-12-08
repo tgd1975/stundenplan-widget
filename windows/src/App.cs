@@ -40,7 +40,13 @@ namespace StundenplanWidget
             invoker = new Control();
             invoker.CreateControl();
             IntPtr h = invoker.Handle;   // Fenster-Handle für BeginInvoke anlegen
-            Cfg = Config.Load();
+            string loadError;
+            Cfg = Config.TryLoad(out loadError);
+            if (Cfg == null)   // nicht mit leeren Einstellungen weitermachen: das nächste Speichern überschriebe die Zugänge
+            {
+                MessageBox.Show(loadError, "Stundenplan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Environment.Exit(1);
+            }
             foreach (var a in Cfg.Accounts) States[a.Id] = Cache.Load(a);
 
             trayMenu = new ContextMenuStrip();
@@ -449,7 +455,7 @@ namespace StundenplanWidget
                     AccountData res = null; string err = null; int code = 0;
                     AccountData old;
                     previous.TryGetValue(a.Id, out old);
-                    try { res = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today, null, old); }
+                    try { res = SessionLock.Run(a, () => UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today, null, old)); }
                     catch (UntisException ex) { err = ex.Message; code = ex.Code; }
                     catch (Exception ex) { err = ex.GetType().Name + ": " + ex.Message; }
                     Account job = a; AccountData r = res; string e = err; int c = code;

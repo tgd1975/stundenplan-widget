@@ -66,6 +66,9 @@ struct AccountForm {
         input.parseServerField()
         let acc = try input.checked("test")
         let pw = try passwordFor(store)
+        // wartet auf einen laufenden Abruf oder eine Diagnose: nur eine Sitzung je Konto (RFB-7)
+        store.sessionLock.lock()
+        defer { store.sessionLock.unlock() }
         return Tested(key: acc.cacheKey, password: password, data: try fetch(acc, pw, AccountData()))
     }
 

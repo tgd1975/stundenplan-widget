@@ -52,6 +52,7 @@ final class SettingsModel: ObservableObject {
         config = store.loadConfig()
         data = Dictionary(uniqueKeysWithValues: config.accounts.map { ($0.id, store.loadData($0)) })
         startsAtLogin = autostart.isEnabled
+        if config.accounts.isEmpty, let note = store.setAsideNote { problem = note }   // beschädigte Datei zur Seite gelegt
     }
 
     var kids: [Kid] { Present.allKids(store.views(config), config.aliases) }

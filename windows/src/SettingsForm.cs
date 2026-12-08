@@ -630,9 +630,7 @@ namespace StundenplanWidget
         /// "" oder warum dieser Zugang nicht benutzt werden darf (SI-2, SI-5).
         static string Refusal(Account a)
         {
-            string server = UntisClient.NormalizeServer(a.Server);
-            if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return UntisClient.HttpsOnly;
-            return Config.StorageProblem(a.Password);
+            return Config.Refusal(a);
         }
 
         void Test()
@@ -646,7 +644,8 @@ namespace StundenplanWidget
                 string msg; bool bad = false; AccountData data = null;
                 try
                 {
-                    data = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, DateTime.Today);
+                    // wartet auf einen laufenden Abruf dieses Zugangs: nur eine Sitzung je Konto (RFB-7)
+                    data = SessionLock.Run(a, () => UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, DateTime.Today));
                     msg = Describe(data);
                     bad = Views.IsError(data);
                 }

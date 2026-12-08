@@ -1,4 +1,4 @@
-﻿﻿// Diagnose: anonymisierte Serverantworten zur Fehlersuche (Portierung von cmd_diagnose in linux/stundenplan.py
+﻿// Diagnose: anonymisierte Serverantworten zur Fehlersuche (Portierung von cmd_diagnose in linux/stundenplan.py
 // und anonymize in linux/untis.py). Gleiche Regeln und gleiches JSON-Format, damit eine Diagnose von jeder
 // Plattform gleich auswertbar ist. SI-7: Es kommen nur Aufbau und Aufzählungswerte in die Datei, nie Namen,
 // Texte, Passwörter, Token oder Sitzungsschlüssel.
@@ -221,7 +221,8 @@ namespace StundenplanWidget
             else
                 try
                 {
-                    var data = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today, trace);
+                    // wartet auf einen laufenden Abruf dieses Zugangs: nur eine Sitzung je Konto (RFB-7)
+                    var data = SessionLock.Run(a, () => UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today, trace));
                     entry["children"] = data.Children.Count;
                     var errors = new List<object>();
                     foreach (var cd in data.Children)

@@ -29,6 +29,24 @@ final class KeychainTests: XCTestCase {
         try keychain.remove("a1")   // fehlender Eintrag ist kein Fehler
     }
 
+    /** RFB-14: Ändern ist ein SecItemUpdate – derselbe Eintrag, nicht gelöscht und neu angelegt (sonst wäre bei einem
+     *  Fehler das alte Passwort weg). */
+    func testReplaceUpdatesTheSameItem() throws {
+        try keychain.set("alt", for: "a1")
+        func created() throws -> Date {
+            let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: keychain.service,
+                                        kSecAttrAccount as String: "a1", kSecReturnAttributes as String: true]
+            var out: CFTypeRef?
+            XCTAssertEqual(SecItemCopyMatching(query as CFDictionary, &out), errSecSuccess)
+            return try XCTUnwrap((out as? [String: Any])?[kSecAttrCreationDate as String] as? Date)
+        }
+        let first = try created()
+        Thread.sleep(forTimeInterval: 1.2)
+        try keychain.set("neu", for: "a1")
+        XCTAssertEqual(try keychain.get("a1"), "neu")
+        XCTAssertEqual(try created(), first)
+    }
+
     /** SI-1: nicht mit iCloud abgeglichen. */
     func testItemIsNotSynchronized() throws {
         try keychain.set("geheim", for: "a1")

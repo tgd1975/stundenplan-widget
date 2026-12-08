@@ -118,7 +118,10 @@ class AboutActivity : Activity() {
             val report = try {
                 Diagnose.report(accounts.mapIndexed { i, acc ->
                     Diagnose.accountEntry(i + 1, ids) { trace ->
-                        Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.passwordChecked(acc), acc.className, trace = trace)
+                        // wartet auf einen laufenden Abruf dieses Zugangs: nur eine Sitzung je Konto (RFB-7)
+                        SessionLock.exclusive(acc) {
+                            Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.passwordChecked(acc), acc.className, trace = trace)
+                        }
                     }
                 })
             } catch (_: Throwable) {

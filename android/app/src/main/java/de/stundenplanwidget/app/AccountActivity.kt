@@ -56,7 +56,9 @@ class AccountActivity : Activity() {
                 server.setText(acc.server)
                 school.setText(acc.school)
                 user.setText(acc.user)
-                password.setText(Settings.password(acc))
+                // Das Passwort kommt nicht zurück ins Feld (RFB-16): ein verdecktes Feld liegt sonst im Instance-State.
+                // Leer lassen heißt „unverändert“.
+                password.hint = "unverändert"
                 klasse.setText(acc.className)
                 v<Button>(R.id.remove).visibility = View.VISIBLE
             }
@@ -125,6 +127,14 @@ class AccountActivity : Activity() {
         )
     }
 
+    /** Das eingegebene Passwort; leer beim Ändern eines Zugangs: das gespeicherte bleibt (RFB-16). */
+    private fun effectivePassword(): String {
+        val typed = password.text.toString()
+        if (typed.isNotEmpty()) return typed
+        val old = Settings.load(this).account(accountId) ?: return ""
+        return Settings.password(old)
+    }
+
     private fun doSearch() {
         val q = search.text.toString()
         setStatus("Suche …", false)
@@ -158,15 +168,20 @@ class AccountActivity : Activity() {
 
     private fun doTest() {
         val acc = collect()
-        val pw = password.text.toString()
+        val pw = effectivePassword()
         if (!acc.isComplete) {
             setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", true)
+            return
+        }
+        if (pw.isEmpty()) {
+            setStatus("Bitte das Passwort eingeben.", true)
             return
         }
         setStatus("Verbinde …", false)
         io.execute {
             val result = try {
-                val data = Untis.fetchAccount(acc.server, acc.school, acc.user, pw, acc.className)
+                // nicht neben einem Abruf oder einer Diagnose dieses Zugangs: sonst zwei Sitzungen (RFB-7)
+                val data = SessionLock.exclusive(SessionLock.key(acc)) { Untis.fetchAccount(acc.server, acc.school, acc.user, pw, acc.className) }
                 tested = Triple(acc.cacheKey, pw, data)
                 Rules.connectionReport(data) to (data.error.isNotEmpty())
             } catch (e: Throwable) {
@@ -183,9 +198,13 @@ class AccountActivity : Activity() {
 
     private fun doSave() {
         val input = collect()
-        val pw = password.text.toString()
+        val pw = effectivePassword()
         if (!input.isComplete) {
             setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", true)
+            return
+        }
+        if (pw.isEmpty()) {   // SI-2: nie ein Zugang ohne Passwort (der Abruf meldete sonst alle 5 min „Kein Passwort“)
+            setStatus("Bitte das Passwort eingeben.", true)
             return
         }
         val address = Untis.normalizeServer(input.server)
