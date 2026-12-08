@@ -102,9 +102,10 @@ class T
         v = pick(new DateTime(2026, 12, 1, 7, 0, 0));
         Check("Vertretung", v.Lessons[1].TeacherChanged && v.Lessons[1].TeacherOrg == "WEB" && v.Lessons[1].Irregular, v.Lessons[1].TeacherOrg);
         try { var x = new UntisClient("127.0.0.1:8765", "gym-musterstadt"); Check("Normalize ohne Schema -> https", x.BaseUrl == "https://127.0.0.1:8765", x.BaseUrl); } catch (Exception e) { Check("Normalize", false, e.Message); }
-        string u1 = "https://schule.example/WebUntis/?school=s+t%2Du#/basic/login";
-        Check("SchoolFromUrl", UntisClient.SchoolFromUrl(u1) == "s t-u", UntisClient.SchoolFromUrl(u1));
-        Check("NormalizeServer URL", UntisClient.NormalizeServer("https://schule.example/WebUntis/?school=x#/a") == "https://schule.example", UntisClient.NormalizeServer("https://schule.example/WebUntis/?school=x#/a"));
+        string school = MockConst("SCHULE_MIT_BINDESTRICH");
+        string u1 = "https://" + Server + "/WebUntis/?school=" + school.Replace(" ", "+").Replace("-", "%2D") + "#/basic/login";   // wie ein Browser Leerzeichen und Strich schreibt
+        Check("SchoolFromUrl", UntisClient.SchoolFromUrl(u1) == school, UntisClient.SchoolFromUrl(u1));
+        Check("NormalizeServer URL", UntisClient.NormalizeServer("https://" + Server + "/WebUntis/?school=x#/a") == "https://" + Server, UntisClient.NormalizeServer("https://" + Server + "/WebUntis/?school=x#/a"));
     }
 
     // ------------------------------------------------------------ Parser
@@ -485,13 +486,13 @@ class T
         foreach (bool local in new bool[] { false, true })   // auch mit Mock-Schalter nur der eigene Rechner
         {
             UntisClient.AllowLocalHttp = local;
-            foreach (string server in new string[] { "http://schule.example", "HTTP://schule.example", "ftp://schule.example",
-                                                     "http://127.0.0.1@schule.example", "http://10.0.2.2:8765" })
+            foreach (string server in new string[] { "http://" + Server, "HTTP://" + Server, "ftp://" + Server,
+                                                     "http://127.0.0.1@" + Server, "http://10.0.2.2:8765" })
                 Rejected("http abgelehnt (SI-5) " + server, delegate { new UntisClient(server, "gym-musterstadt"); }, "https://");
         }
         UntisClient.AllowLocalHttp = false;
         Rejected("Mock-Adresse ohne Testschalter", delegate { new UntisClient(Mock, "gym-musterstadt"); }, "https://");
-        Check("https bleibt", new UntisClient("schule.example", "gym-musterstadt").BaseUrl == "https://schule.example", "");
+        Check("https bleibt", new UntisClient(Server, "gym-musterstadt").BaseUrl == "https://" + Server, "");
         var old = SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | (SecurityProtocolType)768;
         Check("mindestens TLS 1.2", (ServicePointManager.SecurityProtocol & old) == 0
               && (ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12) != 0, ServicePointManager.SecurityProtocol.ToString());
@@ -505,7 +506,7 @@ class T
         {
             string cfg = Path.Combine(dir, "config.txt"), backup = Path.Combine(dir, "config-v1.txt");
             string b64 = "b64:" + Convert.ToBase64String(Encoding.UTF8.GetBytes("geheim"));
-            string v2 = "version=2\r\naccount.a1.server=schule.example\r\naccount.a1.school=gym-musterstadt\r\naccount.a1.user=max\r\naccount.a1.password=" + b64 + "\r\n";
+            string v2 = "version=2\r\naccount.a1.server=" + Server + "\r\naccount.a1.school=gym-musterstadt\r\naccount.a1.user=max\r\naccount.a1.password=" + b64 + "\r\n";
             File.WriteAllText(cfg, v2);
             File.WriteAllText(backup, "server=x\r\npassword=" + b64 + "\r\nclass=\r\n");
             var c = Config.Load();
@@ -650,6 +651,17 @@ class T
         return m.Groups[3].Value + sep + m.Groups[2].Value + sep + m.Groups[1].Value;
     }
 
+    /// Fiktive Textkonstante aus tools/mock_untis.py (FIKTIVER_SERVER, SCHULE_MIT_BINDESTRICH, ...); "" und ein FAIL, wenn sie fehlt.
+    static string MockConst(string name)
+    {
+        string file = FindInRepo("tools/mock_untis.py");
+        var m = file == null ? null : System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file, Encoding.UTF8), "(?m)^" + name + " = \"([^\"]*)\"");
+        if (m == null || !m.Success) { Check(name + " aus dem Mock gelesen (STUNDENPLAN_REPO setzen)", false, ""); return ""; }
+        return m.Groups[1].Value;
+    }
+
+    static string Server { get { return MockConst("FIKTIVER_SERVER"); } }
+
     /// GEBURTSTAG_SCHALTTAG aus tools/mock_untis.py als TT.MM.JJJJ.
     static string MockLeapBirth()
     {
@@ -676,12 +688,12 @@ class T
     /// error.log: nur Zeit, Typ und eigene Aufrufe – nie die Meldung der Ausnahme (SI-7).
     static void ErrorLogTests()
     {
-        string secret = "Max Muster gym-musterstadt schule.example C:\\Users\\max\\AppData 8b";
+        string secret = "Max Muster gym-musterstadt " + Server + " C:\\Users\\max\\AppData 8b";
         string text;
         try { throw new InvalidOperationException(secret); }
         catch (Exception ex) { text = ErrorLog.Entry(ex, new DateTime(2026, 12, 8, 7, 30, 0)); }
         Check("Protokoll: Zeit und Typ", text.StartsWith("2026-12-08T07:30:00  System.InvalidOperationException") && text.Contains("ErrorLogTests"), text);
-        Check("Protokoll: keine Meldung der Ausnahme", !text.Contains("Max Muster") && !text.Contains("gym-musterstadt") && !text.Contains("schule.example")
+        Check("Protokoll: keine Meldung der Ausnahme", !text.Contains("Max Muster") && !text.Contains("gym-musterstadt") && !text.Contains(Server)
               && !text.Contains("Users") && !text.Contains("AppData"), text);
         Check("Protokoll: keine Dateipfade der Stapelzeilen", !text.Contains(" in ") || !text.Contains(":line "), text);
         try { throw new Exception("außen", new ArgumentException(secret)); }
@@ -1230,7 +1242,7 @@ class T
             made["klasse_nicht_gefunden"] = Thrown(delegate { client("klasse_nicht_gefunden").FindClassId("9z"); });
             made["kein_passwort"] = Thrown(delegate { client("").Login("max", ""); });
         }
-        made["https_erforderlich"] = Thrown(delegate { new UntisClient("http://schule.example", "gym-musterstadt"); });
+        made["https_erforderlich"] = Thrown(delegate { new UntisClient("http://" + Server, "gym-musterstadt"); });
         made["fremde_ausnahme"] = UntisException.ReportOf(new InvalidOperationException(Leak + " in C:\\Users\\max\\geheim.txt"));
         var down = Acc("max", "geheim"); down.Server = "http://127.0.0.1:1";   // nichts hört dort: Verbindung abgelehnt
         made["verbindung"] = (string)Diagnose.AccountEntry(1, down, DateTime.Today, new Dictionary<string, int>())["error"];
@@ -1302,8 +1314,8 @@ class T
         Config.DirOverride = dir;
         try
         {
-            File.WriteAllText(Path.Combine(dir, "config.txt"), "version=2\r\naccount.a1.server=x.example\r\naccount.a1.school=s\r\naccount.a1.user=u\r\naccount.a1.password=dpapi:AAAA\r\n"
-                              + "account.a2.server=x.example\r\naccount.a2.school=s\r\naccount.a2.user=u\r\naccount.a2.password=\r\n", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "config.txt"), "version=2\r\naccount.a1.server=" + MockConst("FIKTIVER_SERVER_2") + "\r\naccount.a1.school=s\r\naccount.a1.user=u\r\naccount.a1.password=dpapi:AAAA\r\n"
+                              + "account.a2.server=" + MockConst("FIKTIVER_SERVER_2") + "\r\naccount.a2.school=s\r\naccount.a2.user=u\r\naccount.a2.password=\r\n", new UTF8Encoding(false));
             var cfg = Config.Load();
             Check("Passwort nicht entschlüsselbar: vermerkt, leer", cfg.Accounts.Count == 2 && cfg.Accounts[0].PasswordUnreadable && cfg.Accounts[0].Password == ""
                   && !cfg.Accounts[1].PasswordUnreadable && cfg.Accounts[0].Clone().PasswordUnreadable, cfg.Accounts.Count.ToString());
