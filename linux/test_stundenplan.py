@@ -637,6 +637,10 @@ class Festivals(unittest.TestCase):
             for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
                 t = tokens["seasonal"]["palettes"][key][mode]
                 self.assertEqual((t["bg"], t["accent"]), (f"#{palette.bg.lower()}", f"#{palette.accent.lower()}"))
+        for key in ("weihnachten", "chanukka", "ramadan", "zuckerfest", "geburtstag", "neujahr"):   # Feste (Standard: TD-18)
+            for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
+                t = tokens["seasonal"]["palettes"][key][mode]
+                self.assertEqual((t["bg"], t["accent"]), (f"#{palette.bg.lower()}", f"#{palette.accent.lower()}"), (key, mode))
 
     def test_hanukkah_dates(self):   # erster Tag (25. Kislew); bekannte Termine
         want = {2023: "2023-12-08", 2024: "2024-12-26", 2025: "2025-12-15", 2026: "2026-12-05",

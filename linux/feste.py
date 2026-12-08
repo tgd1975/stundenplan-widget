@@ -4,7 +4,7 @@ Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewäh
 Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember und 1. Jänner) gelten immer,
 unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text
 (Regeln: docs/feste/fest.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Jänner; im Advent am
-Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Tannenbaum,
+Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Christbaum,
 Engel und Stern),
 Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
 
@@ -155,7 +155,7 @@ PALETTES: Dict[str, Tuple[Palette, Palette]] = {
     "herbst":      (Palette("2C1D0A", "F5A443"), Palette("FDF3E3", "96480A")),
     "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
     "chanukka":    (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
-    "ramadan":     (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
+    "ramadan":     (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "866A1E")),
     "zuckerfest":  (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
     "geburtstag":  (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
     "neujahr":     (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
@@ -241,7 +241,7 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
             return ThemeState("weihnachten", ADVENT_MOTIVE[(d - first).days % len(ADVENT_MOTIVE)])   # sonst jeden Tag ein anderes Bild
         if (d.month == 12 and d.day >= 24) or (d.month == 1 and d.day <= 6):
             bild = {(12, 24): "krippe", (12, 26): "engel", (1, 6): "stern"}.get((d.month, d.day), "weihnachten")
-            return ThemeState("weihnachten", bild)   # Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+            return ThemeState("weihnachten", bild)   # Krippe, Engel, Stern zu Dreikönig, sonst Christbaum
 
     if fest == "chanukka":
         for y in (d.year, d.year - 1):

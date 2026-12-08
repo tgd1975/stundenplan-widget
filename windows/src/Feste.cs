@@ -121,7 +121,7 @@ namespace StundenplanWidget
             { "herbst",      new[] { "2C1D0A", "F5A443", "FDF3E3", "96480A" } },
             { "weihnachten", new[] { "2A1B1F", "E9C46A", "FBF6EC", "B22234" } },
             { "chanukka",    new[] { "172036", "A8CCFF", "F2F5FC", "1F4E9C" } },
-            { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "8A6D1F" } },
+            { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "866A1E" } },
             { "zuckerfest",  new[] { "211D36", "F2C94C", "FAF6FF", "7B3FB8" } },
             { "geburtstag",  new[] { "2A1E2D", "FF8FAB", "FFF4F7", "C2185B" } },
             { "neujahr",     new[] { "14202E", "7FE0D2", "F1F8F9", "0F766E" } },
@@ -305,7 +305,7 @@ namespace StundenplanWidget
                 }
                 if ((d.Month == 12 && d.Day >= 24) || (d.Month == 1 && d.Day <= 6))
                 {
-                    // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                    // Krippe, Engel, Stern zu Dreikönig, sonst Christbaum
                     string bild = d.Month == 12 && d.Day == 24 ? "krippe" : d.Month == 12 && d.Day == 26 ? "engel" : d.Month == 1 && d.Day == 6 ? "stern" : "weihnachten";
                     return new ThemeState("weihnachten", bild, 0);
                 }
