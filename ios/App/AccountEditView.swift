@@ -200,7 +200,12 @@ struct AccountEditView: View {
         var acc = input
         acc.id = old?.id ?? Store.newAccountId(cfg)
         let oldPassword = old.map { Store.password($0.id) }
-        Store.saveAccount(acc, password: pw)
+        do {
+            try Store.saveAccount(acc, password: pw)
+        } catch {
+            setStatus(error.localizedDescription, error: true)
+            return
+        }
         var needsFetch = false
         if old == nil || old!.cacheKey != acc.cacheKey || oldPassword != pw {
             // neue Zugangsdaten: alten Stand (und ggf. „Passwort falsch“) verwerfen

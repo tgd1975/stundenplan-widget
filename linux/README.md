@@ -28,7 +28,7 @@ In einem Schritt (Pakete, Download mit Prüfsumme, `install.sh`, Einrichtung):
 curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
-(ohne curl: `wget -qO- … | sh`; erneut aufgerufen aktualisiert er nur. Lässt sich die Prüfsumme
+(ohne curl: `wget -qO- … | sh`, curl wird dann mitinstalliert; erneut aufgerufen aktualisiert er nur. Lässt sich die Prüfsumme
 nicht laden oder prüfen, bricht er ab, ohne zu installieren.) Von Hand:
 
 ```bash

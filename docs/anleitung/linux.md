@@ -16,7 +16,7 @@ Gib diesen Befehl im Terminal ein:
 curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
-Fehlt dir `curl`, wie manchmal bei Ubuntu, nimmst du diesen:
+Fehlt dir `curl`, wie manchmal bei Ubuntu, nimmst du diesen. Er installiert `curl` mit:
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh

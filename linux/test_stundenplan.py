@@ -797,6 +797,27 @@ class HttpsOnly(unittest.TestCase):
         self.assertEqual(f"https://{SERVER}", u.Session(SERVER, "gym-musterstadt").base)
 
 
+class TerminalSetup(unittest.TestCase):
+    """SI-2: Scheitert das Speichern, bleibt der Zugang beim Ändern, wie er war."""
+
+    def test_change_only_when_saved(self):
+        for saved, user in ((False, "alt"), (True, "neu")):
+            cfg = sp.Config(accounts=[sp.Account(id="a1", server=SERVER, school="demo", user="alt")])
+            written = []
+
+            def setup_account(acc):
+                acc.user = "neu"
+                return saved
+
+            with mock.patch.object(sp, "check_keyring"), mock.patch.object(sp, "load_config", return_value=cfg), \
+                    mock.patch.object(sp, "save_config", side_effect=lambda c: written.append(c.accounts[0].user)), \
+                    mock.patch.object(sp, "setup_account", side_effect=setup_account), \
+                    mock.patch.object(sp, "_ask", side_effect=["ä", "1", "q"]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                sp.cmd_setup(None)
+            self.assertEqual([user, user], written)
+
+
 class PrivateFiles(unittest.TestCase):
     """SI-6: Ordner 0700, Dateien 0600, unabhängig von der umask."""
 
@@ -852,10 +873,12 @@ class PrivateFiles(unittest.TestCase):
 
 
 FAKE_CURL = """#!/bin/sh
-out=""
+out="" proto="" tls=""
 while [ $# -gt 0 ]; do
-  case "$1" in -o) out=$2; shift 2;; --proto) shift 2;; -*) shift;; *) url=$1; shift;; esac
+  case "$1" in -o) out=$2; shift 2;; --proto) proto=$2; shift 2;; --tlsv1.2) tls=1; shift;; -*) shift;; *) url=$1; shift;; esac
 done
+# ohne diese Optionen folgte curl auch einer Weiterleitung auf http:// (SI-5)
+[ "$proto" = "=https" ] && [ -n "$tls" ] || exit 2
 case "$url" in *api.github.com*) f=$FAKE_SITE/release.json;; *) f=$FAKE_SITE/${url##*/};; esac
 [ -f "$f" ] || exit 22
 if [ -n "$out" ]; then cat "$f" > "$out"; else cat "$f"; fi
@@ -865,7 +888,7 @@ if [ -n "$out" ]; then cat "$f" > "$out"; else cat "$f"; fi
 class Installer(unittest.TestCase):
     """SI-9: get.sh installiert nur mit bestandener Prüfsumme."""
 
-    def run_get(self, sums="richtig", sha256sum=True):
+    def run_get(self, sums="richtig", sha256sum=True, curl=True, apt=False):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             bin_dir, site = d / "bin", d / "site"
@@ -875,7 +898,18 @@ class Installer(unittest.TestCase):
             for t in tools + (["sha256sum"] if sha256sum else []):
                 (bin_dir / t).symlink_to(shutil.which(t))
             (bin_dir / "python3").symlink_to(sys.executable)
-            for name, body in (("curl", FAKE_CURL), ("conky", "#!/bin/sh\n"), ("secret-tool", "#!/bin/sh\n")):
+            scripts = [("conky", "#!/bin/sh\n"), ("secret-tool", "#!/bin/sh\n"),
+                       ("wget", f"#!/bin/sh\necho \"$@\" >> '{d}/wget'\n")]
+            if curl:
+                scripts.append(("curl", FAKE_CURL))
+            if apt:
+                # apt-get legt curl an, wenn es verlangt wird
+                (d / "curl").write_text(FAKE_CURL)
+                (d / "curl").chmod(0o755)
+                scripts += [("sudo", '#!/bin/sh\nexec "$@"\n'),
+                            ("apt-get", f"#!/bin/sh\ncase \" $* \" in *' curl '*) "
+                                        f"{shutil.which('cp')} '{d}/curl' '{bin_dir}/curl';; esac\n")]
+            for name, body in scripts:
                 (bin_dir / name).write_text(body)
                 (bin_dir / name).chmod(0o755)
             pkg = "stundenplan-widget-linux-9.9.9"
@@ -890,6 +924,7 @@ class Installer(unittest.TestCase):
             r = subprocess.run([shutil.which("sh"), HERE / "get.sh"], capture_output=True, text=True,
                                env={"PATH": str(bin_dir), "FAKE_SITE": str(site), "HOME": str(d)},
                                start_new_session=True, stdin=subprocess.DEVNULL)
+            self.assertFalse((d / "wget").exists(), "get.sh darf nie mit wget laden (SI-5)")
             return r.returncode, r.stdout + r.stderr, (d / "installiert").exists()
 
     def test_with_matching_checksum(self):
@@ -902,6 +937,13 @@ class Installer(unittest.TestCase):
             code, out, installed = self.run_get(**kwargs)
             self.assertEqual((1, False), (code, installed), out)
             self.assertIn(message, out)
+
+    def test_installs_curl_instead_of_loading_with_wget(self):
+        code, out, installed = self.run_get(curl=False, apt=True)
+        self.assertEqual((0, True), (code, installed), out)
+        code, out, installed = self.run_get(curl=False)
+        self.assertEqual((1, False), (code, installed), out)
+        self.assertIn("curl", out)
 
 
 OLD_CONKYRC = """conky.config = {
