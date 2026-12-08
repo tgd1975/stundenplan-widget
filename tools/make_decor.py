@@ -551,11 +551,378 @@ def stiefel():
     save(im, "stiefel")
 
 
+# --------------------------------------------------------------------------- Ramadan und Zuckerfest (täglich wechselnde Motive)
+RGOLD, RWARM = (226, 186, 90, 255), (250, 214, 120, 255)
+OCHRE, DKOCHRE = (176, 128, 46, 255), (120, 82, 24, 255)
+PETROL, DKPETROL = (38, 140, 150, 255), (20, 92, 104, 255)
+MAROON, DKMAROON = (156, 42, 54, 255), (104, 26, 38, 255)
+CREAM = (252, 240, 205, 255)
+VIOLET, DKVIOLET = (140, 90, 214, 255), (88, 52, 150, 255)
+LILAC = (190, 150, 240, 255)
+
+
+def mask_layer():
+    m = Image.new("L", (S, S), 0)
+    return m, ImageDraw.Draw(m)
+
+
+def grow(mask, w):
+    """Maske um w Pixel runder machen/vergrößern (für die Kontur)."""
+    return mask.filter(ImageFilter.GaussianBlur(w * 0.7)).point(lambda v: 255 if v > 40 else 0)
+
+
+def shrink(mask, w):
+    return mask.filter(ImageFilter.GaussianBlur(w * 0.7)).point(lambda v: 255 if v > 215 else 0)
+
+
+def paint(im, mask, fill, edge=None, w=0):
+    """Eine Maske mit Kontur und Füllung auf das Bild legen."""
+    if edge is not None and w:
+        im.paste(Image.new("RGBA", (S, S), edge), (0, 0), grow(mask, w))
+    im.paste(Image.new("RGBA", (S, S), fill), (0, 0), mask)
+
+
+def glow(im, box, alpha=80, blur=20, color=(255, 226, 130)):
+    """Weicher warmer Lichtschein (Ellipse in box) – richtig überblendet, damit er auf hellem Grund nicht grau wird."""
+    m = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(m).ellipse(box, fill=alpha)
+    m = m.filter(ImageFilter.GaussianBlur(blur))
+    layer = Image.new("RGBA", (S, S), color + (0,))
+    layer.putalpha(m)
+    im.alpha_composite(layer)
+
+
+def oval(d, cx, cy, rx, ry, ang, fill, edge=None, w=0):
+    pts = []
+    a = math.radians(ang)
+    for i in range(0, 360, 6):
+        t = math.radians(i)
+        x, y = rx * math.cos(t), ry * math.sin(t)
+        pts.append((cx + x * math.cos(a) - y * math.sin(a), cy + x * math.sin(a) + y * math.cos(a)))
+    d.polygon(pts, fill=fill, outline=edge, width=w) if edge else d.polygon(pts, fill=fill)
+
+
+def crescent_mask(cx, cy, r, cut_dx, cut_dy, cut_r=None):
+    m, md = mask_layer()
+    md.ellipse([cx - r, cy - r, cx + r, cy + r], fill=255)
+    c = cut_r or r * 0.82
+    md.ellipse([cx + cut_dx - c, cy + cut_dy - c, cx + cut_dx + c, cy + cut_dy + c], fill=0)
+    return m
+
+
+def star_mask(cx, cy, r_out, r_in, points=5, rot=-90):
+    m, md = mask_layer()
+    star(md, cx, cy, r_out, r_in, 255, points, rot)
+    return m
+
+
+def fanous(im, cx, y0, s):
+    """Fanous-Laterne: Ring, Spitzdach, Petrolband, Glasfelder mit Licht, Sockel (Koordinaten 0 … 506 hoch, Maßstab s)."""
+    d = ImageDraw.Draw(im)
+
+    def P(x, y):
+        return (cx + (x - 256) * s, y0 + y * s)
+
+    def poly(pts, fill, edge=DKOCHRE, w=7):
+        d.polygon([P(*p) for p in pts], fill=fill, outline=edge, width=max(2, round(w * s)))
+
+    d.ellipse([*P(240, 4), *P(272, 44)], outline=DKOCHRE, width=max(3, round(11 * s)))                     # Ring
+    roof = [(256 - 104 * (t / 24) ** 0.62, 44 + 148 * t / 24) for t in range(0, 25)]
+    roof = roof + [(512 - x, y) for x, y in reversed(roof)]
+    poly(roof, RGOLD)                                                                                       # Spitzdach
+    poly([(138, 190), (374, 190), (374, 214), (138, 214)], PETROL, DKPETROL)                                # Dachrand
+    poly([(160, 214), (352, 214), (380, 304), (352, 400), (160, 400), (132, 304)], OCHRE)                  # Gehäuse
+    glass, glass2 = (255, 228, 140, 255), (246, 186, 84, 255)
+    poly([(206, 384), (206, 268), (256, 226), (306, 268), (306, 384)], glass, DKOCHRE, 5)                    # Mitte: Spitzbogen
+    poly([(170, 232), (196, 244), (196, 384), (170, 392), (150, 306)], glass2, DKOCHRE, 5)                  # links
+    poly([(342, 232), (316, 244), (316, 384), (342, 392), (362, 306)], glass2, DKOCHRE, 5)                  # rechts
+    poly([(256, 296), (240, 336), (256, 372), (272, 336)], (238, 112, 40, 255), None, 1)                    # Flamme
+    poly([(256, 322), (248, 346), (256, 366), (264, 346)], (255, 240, 170, 255), None, 1)
+    poly([(150, 394), (362, 394), (362, 416), (150, 416)], PETROL, DKPETROL)                                # Band
+    poly([(166, 416), (346, 416), (326, 452), (186, 452)], RGOLD)                                           # Sockel
+    poly([(196, 452), (316, 452), (336, 478), (176, 478)], OCHRE)
+    d.ellipse([*P(244, 478), *P(268, 506)], fill=RGOLD, outline=DKOCHRE, width=max(2, round(6 * s)))       # Troddel
+
+
+def ramadan_laterne():
+    """Große Fanous-Laterne allein: Spitzdach mit Ring, Glasfelder mit warmem Licht, Sockel."""
+    im, d = canvas()
+    glow(im, [80, 120, 432, 470], 85, 26)
+    fanous(im, 256, 4, 0.99)
+    save(im, "ramadan_laterne")
+
+
+def ramadan_datteln():
+    """Schale mit gehäuften Datteln, dahinter ein Palmwedel."""
+    im, d = canvas()
+    green, dkgreen = (74, 156, 96, 255), (40, 100, 62, 255)
+    # Palmwedel: gebogener Stiel mit Fiedern
+    stem = [(300 + 190 * t - 130 * t * t, 320 - 290 * t) for t in [i / 20 for i in range(21)]]
+    d.line(stem, fill=dkgreen, width=14, joint="curve")
+    for i in range(2, 21, 2):
+        x, y = stem[i]
+        nx, ny = stem[i - 1]
+        a = math.atan2(y - ny, x - nx)
+        ln = 105 * (1 - i / 36)
+        for sd in (-1, 1):
+            b = a + sd * math.radians(62)
+            ex, ey = x + ln * math.cos(b), y + ln * math.sin(b)
+            mx, my = x + ln * 0.5 * math.cos(b), y + ln * 0.5 * math.sin(b)
+            px, py = -math.sin(b) * 13, math.cos(b) * 13
+            d.polygon([(x, y), (mx + px, my + py), (ex, ey), (mx - px, my - py)], fill=green, outline=dkgreen, width=4)
+    # Datteln, gehäuft (hinten zuerst)
+    brown, dkbrown, shine = (150, 84, 38, 255), (84, 44, 20, 255), (214, 150, 86, 255)
+    rows = ((258, ((200, -20), (260, 10), (320, -8))),
+            (296, ((160, 8), (222, -22), (286, 20), (350, -4))),
+            (334, ((124, -12), (190, 14), (256, -16), (322, 18), (388, -10))))
+    for y, items in rows:
+        for x, a in items:
+            oval(d, x, y, 58, 36, a, brown, dkbrown, 7)
+            oval(d, x - 14, y - 10, 24, 8, a, shine)
+    # Schale
+    bowl = Image.new("RGBA", (S, S), (0, 0, 0, 0))
+    bd = ImageDraw.Draw(bowl)
+    bd.pieslice([62, 262, 450, 500], 0, 180, fill=PETROL, outline=DKPETROL, width=8)
+    bd.rounded_rectangle([46, 330, 466, 372], radius=20, fill=RGOLD, outline=DKOCHRE, width=8)
+    for x in range(96, 440, 56):
+        bd.polygon([(x, 351 - 12), (x + 12, 351), (x, 351 + 12), (x - 12, 351)], fill=PETROL)
+    bd.rounded_rectangle([200, 480, 312, 498], radius=8, fill=RGOLD, outline=DKOCHRE, width=6)
+    im.alpha_composite(bowl)
+    save(im, "ramadan_datteln")
+
+
+def ramadan_kalender():
+    """Ramadankalender: Häuschen mit Türchen im Raster (ohne Ziffern), ein Türchen offen mit Stern."""
+    im, d = canvas()
+    d.polygon([(60, 190), (256, 56), (452, 190)], fill=PETROL, outline=DKPETROL, width=9)                      # Dach
+    d.rectangle([84, 178, 428, 196], fill=DKPETROL)
+    d.rectangle([84, 190, 428, 488], fill=MAROON, outline=DKMAROON, width=9)                                  # Wand
+    star(d, 256, 36, 40, 17, RGOLD)
+    cols = (100, 208, 316)
+    rows = (206, 280, 354, 428)
+    fills = (RGOLD, CREAM, (232, 150, 70, 255))
+    k = 0
+    for ri, y in enumerate(rows):
+        for ci, x in enumerate(cols):
+            w, h = 96, 58
+            if (ri, ci) == (1, 1):
+                d.rectangle([x, y, x + w, y + h], fill=(255, 226, 132, 255), outline=DKOCHRE, width=6)       # offen: warmes Licht
+                star(d, x + w / 2 + 4, y + h / 2 + 2, 26, 11, (238, 130, 40, 255))
+                d.polygon([(x, y), (x - 40, y + 10), (x - 40, y + h + 8), (x, y + h)], fill=OCHRE, outline=DKOCHRE, width=5)  # aufgeklappte Tür
+            else:
+                d.rectangle([x, y, x + w, y + h], fill=fills[k % 3], outline=DKOCHRE, width=6)
+                d.ellipse([x + w - 24, y + h / 2 - 7, x + w - 10, y + h / 2 + 7], fill=DKOCHRE)
+                k += 1
+    save(im, "ramadan_kalender")
+
+
+def ramadan_girlande():
+    """Lichterkette im Bogen mit fünf großen Anhängern, abwechselnd Stern und Mondsichel, einige leuchten."""
+    im, d = canvas()
+
+    def cord_y(x):
+        return 132 + 190 * (1 - ((x - 256) / 244) ** 2)
+
+    d.line([(x, cord_y(x)) for x in range(12, 501, 8)], fill=DKOCHRE, width=10, joint="curve")
+    d.ellipse([0, 118, 32, 150], fill=OCHRE)
+    d.ellipse([480, 118, 512, 150], fill=OCHRE)
+    xs = (66, 161, 256, 351, 446)
+    kinds = ("star", "moon", "star", "moon", "star")
+    lit = (True, False, True, True, False)
+    for i in range(1, len(xs)):                                  # kleine Glühbirnen zwischen den Anhängern
+        mx = (xs[i - 1] + xs[i]) / 2
+        d.ellipse([mx - 10, cord_y(mx) - 3, mx + 10, cord_y(mx) + 18], fill=(255, 226, 130, 255), outline=DKOCHRE, width=4)
+    for x, kind, on in zip(xs, kinds, lit):
+        y0 = cord_y(x)
+        cy = y0 + 100
+        d.line([(x, y0), (x, cy - 40)], fill=DKOCHRE, width=7)
+        if on:
+            glow(im, [x - 68, cy - 68, x + 68, cy + 68], 95, 10, (255, 214, 110))
+            fill, edge = RGOLD, DKOCHRE
+        else:
+            fill, edge = (PETROL, DKPETROL) if kind == "star" else (MAROON, DKMAROON)
+        m = star_mask(x, cy, 56, 25, rot=-90) if kind == "star" else crescent_mask(x - 8, cy, 54, 32, -8, 45)
+        paint(im, m, fill, edge, 6)
+        d = ImageDraw.Draw(im)
+    save(im, "ramadan_girlande")
+
+
+def ramadan_kekse():
+    """Kekse in Mond- und Sternform mit Zuckerguss und Streuseln auf einem Teller."""
+    im, d = canvas()
+    d.ellipse([20, 190, 492, 496], fill=PETROL, outline=DKPETROL, width=9)                                       # Teller
+    d.ellipse([60, 222, 452, 462], fill=(64, 168, 176, 255), outline=DKPETROL, width=6)
+    dough, edge, icing = (222, 150, 70, 255), (140, 84, 34, 255), (255, 248, 232, 255)
+
+    def keks(m, sprinkle):
+        paint(im, m, dough, edge, 6)
+        paint(im, shrink(m, 30), icing)
+        dd = ImageDraw.Draw(im)
+        for (x, y), c in zip(sprinkle, ((214, 60, 72, 255), (38, 140, 150, 255), (236, 160, 40, 255), (140, 90, 214, 255), (214, 60, 72, 255))):
+            dd.ellipse([x - 8, y - 8, x + 8, y + 8], fill=c)
+
+    keks(crescent_mask(144, 300, 98, 54, -26, 84), ((112, 292), (132, 344), (160, 250)))
+    keks(star_mask(366, 290, 100, 48, rot=-90), ((366, 286), (330, 330), (402, 330), (366, 240)))
+    keks(star_mask(238, 410, 60, 29, rot=-72), ((238, 408), (216, 424)))
+    keks(crescent_mask(390, 410, 56, 31, -14, 47), ((384, 414), (404, 394)))
+    save(im, "ramadan_kekse")
+
+
+def ramadan_fenster():
+    """Bogenfenster mit Nachthimmel, Mondsichel und Sternen, auf dem Fensterbrett eine kleine Laterne."""
+    im, d = canvas()
+    stone, sky = (212, 164, 78, 255), (42, 52, 122, 255)
+    arch = Image.new("L", (S, S), 0)
+    ad = ImageDraw.Draw(arch)
+    ad.pieslice([100, 28, 412, 340], 180, 360, fill=255)
+    ad.rectangle([100, 184, 412, 420], fill=255)
+    paint(im, arch, stone, DKOCHRE, 7)
+    inner = Image.new("L", (S, S), 0)
+    idr = ImageDraw.Draw(inner)
+    idr.pieslice([128, 56, 384, 312], 180, 360, fill=255)
+    idr.rectangle([128, 184, 384, 420], fill=255)
+    paint(im, inner, sky, DKOCHRE, 5)
+    d = ImageDraw.Draw(im)
+    paint(im, crescent_mask(206, 168, 64, 38, -16, 54), RWARM)
+    for x, y, r in ((296, 112, 26), (172, 286, 20), (300, 232, 17), (252, 70 + 12, 0)):
+        if r:
+            star(d, x, y, r, r * 0.42, RWARM)
+    d.rounded_rectangle([66, 396, 446, 444], radius=12, fill=stone, outline=DKOCHRE, width=8)               # Fensterbrett
+    d.rectangle([92, 444, 420, 478], fill=OCHRE, outline=DKOCHRE, width=7)
+    glow(im, [262, 250, 420, 420], 100, 14)
+    fanous(im, 338, 214, 0.38)
+    save(im, "ramadan_fenster")
+
+
+def ramadan_pide():
+    """Ramazan-Pide: rundes Fladenbrot mit dickem Rand, Rautenmuster und Sesam auf einem Tuch, davor ein abgeschnittenes Stück."""
+    from PIL import ImageChops
+    im, d = canvas()
+    d.polygon([(14, 250), (256, 56), (498, 250), (256, 496)], fill=PETROL, outline=DKPETROL, width=8)           # Tuch (Raute)
+    d.polygon([(44, 250), (256, 86), (468, 250), (256, 466)], outline=(96, 190, 196, 255), width=6)
+    d.polygon([(70, 250), (256, 110), (442, 250), (256, 440)], outline=MAROON, width=9)                           # roter Streifen am Tuchrand
+    crust, crust_dk, top, lattice, crumb = (222, 150, 62, 255), (140, 84, 30, 255), (240, 184, 92, 255), (186, 112, 42, 255), (252, 236, 196, 255)
+
+    def lattice_on(clip_box, ox, oy, step=52, wd=10):
+        lat = Image.new("L", (S, S), 0)
+        ld = ImageDraw.Draw(lat)
+        for k in range(-9, 10):
+            ld.line([(ox + k * step - 220, oy - 130), (ox + k * step + 220, oy + 130)], fill=255, width=wd)
+            ld.line([(ox + k * step + 220, oy - 130), (ox + k * step - 220, oy + 130)], fill=255, width=wd)
+        clip = Image.new("L", (S, S), 0)
+        ImageDraw.Draw(clip).ellipse(clip_box, fill=255)
+        im.paste(Image.new("RGBA", (S, S), lattice), (0, 0), ImageChops.multiply(lat, clip))
+
+    cx, cy, rx, ry, th = 250, 216, 196, 108, 30                                                                    # das ganze Brot
+    d.ellipse([cx - rx, cy - ry + th, cx + rx, cy + ry + th], fill=crust_dk)
+    d.rectangle([cx - rx, cy, cx + rx, cy + th], fill=crust_dk)
+    d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=crust, outline=crust_dk, width=8)
+    d.ellipse([cx - rx + 44, cy - ry + 26, cx + rx - 44, cy + ry - 26], fill=top, outline=lattice, width=6)
+    lattice_on([cx - rx + 50, cy - ry + 31, cx + rx - 50, cy + ry - 31], cx, cy)
+    d = ImageDraw.Draw(im)
+    for x, y in ((cx - 52, cy - 26), (cx + 52, cy - 26), (cx, cy), (cx - 104, cy), (cx + 104, cy), (cx - 52, cy + 26), (cx + 52, cy + 26), (cx, cy - 52 + 4), (cx, cy + 52 - 4)):
+        oval(d, x, y, 11, 6, 20, CREAM, (200, 150, 80, 255), 2)
+    ax, ay, rr = 128, 404, 214                                                                                     # das abgeschnittene Stück
+    arc = [(ax + rr * math.cos(math.radians(t)), ay + rr * 0.50 * math.sin(math.radians(t))) for t in range(-26, 27, 4)]
+    sector = [(ax, ay)] + arc
+    for dy in range(34, 0, -3):
+        d.polygon([(x, y + dy) for x, y in sector], fill=crumb)
+    d.line([(x, y + 34) for x, y in arc], fill=crust_dk, width=6)
+    for dy in range(33, 0, -3):
+        d.line([(x, y + dy) for x, y in arc], fill=crust_dk, width=5)
+    d.line([(ax, ay + 34), (ax, ay), arc[0], (ax, ay)], fill=lattice, width=5)
+    d.polygon(sector, fill=crust, outline=crust_dk, width=7)
+    inner = [(ax + 14, ay)] + [(ax + (x - ax) * 0.88, ay + (y - ay) * 0.80) for x, y in arc]
+    d.polygon(inner, fill=top, outline=lattice, width=4)
+    for k in range(3):
+        d.line([(ax + 40 + k * 44, ay - 22 + (k % 2) * 0), (ax + 86 + k * 44, ay + 22)], fill=lattice, width=8)
+        d.line([(ax + 86 + k * 44, ay - 22), (ax + 40 + k * 44, ay + 22)], fill=lattice, width=8)
+    for x, y in ((ax + 90, ay), (ax + 134, ay + 4), (ax + 66, ay + 2)):
+        oval(d, x, y - 24, 10, 6, 20, CREAM, (200, 150, 80, 255), 2)
+    save(im, "ramadan_pide")
+
+
+def bonbon(d, cx, cy, ln, h, ang, color, stripe):
+    """Eingewickeltes Bonbon: Körper und an beiden Enden verdrehtes Papier."""
+    a = math.radians(ang)
+    ca, sa = math.cos(a), math.sin(a)
+
+    def P(x, y):
+        return (cx + x * ca - y * sa, cy + x * sa + y * ca)
+
+    for sd in (-1, 1):
+        d.polygon([P(sd * ln * 0.4, 0), P(sd * ln * 0.78, -h * 0.62), P(sd * ln * 0.78, h * 0.62)], fill=color, outline=DKVIOLET, width=5)
+    oval(d, cx, cy, ln * 0.46, h * 0.5, ang, color, DKVIOLET, 5)
+    oval(d, cx - 6 * ca, cy - 6 * sa - h * 0.1, ln * 0.30, h * 0.12, ang, stripe)
+
+
+def baklava(d, cx, cy, w, h, th):
+    """Baklava-Raute: goldene Schichten, oben mit grünen Pistaziensplittern."""
+    gold, honey, dk = (240, 176, 56, 255), (255, 214, 120, 255), (168, 108, 22, 255)
+    d.polygon([(cx - w, cy), (cx, cy + h), (cx, cy + h + th), (cx - w, cy + th)], fill=(214, 140, 36, 255), outline=dk, width=5)
+    d.polygon([(cx + w, cy), (cx, cy + h), (cx, cy + h + th), (cx + w, cy + th)], fill=(194, 122, 28, 255), outline=dk, width=5)
+    for k in (1, 2):
+        yy = th * k / 3
+        d.line([(cx - w, cy + yy), (cx, cy + h + yy)], fill=honey, width=5)
+        d.line([(cx + w, cy + yy), (cx, cy + h + yy)], fill=honey, width=5)
+    d.polygon([(cx, cy - h), (cx + w, cy), (cx, cy + h), (cx - w, cy)], fill=gold, outline=dk, width=5)
+    d.polygon([(cx, cy - h * 0.62), (cx + w * 0.62, cy), (cx, cy + h * 0.62), (cx - w * 0.62, cy)], fill=honey)
+    for dx, dy, a in ((0, -2, 20), (-w * 0.28, 4, -30), (w * 0.28, 4, 40), (0, h * 0.30, -10), (0, -h * 0.34, 60)):
+        oval(d, cx + dx, cy + dy, 13, 7, a, (112, 176, 70, 255), (66, 120, 40, 255), 3)
+
+
+def zuckerfest_suesses():
+    """Teller mit bunten eingewickelten Bonbons und Baklava-Rauten mit Pistazien."""
+    im, d = canvas()
+    d.ellipse([16, 226, 496, 496], fill=VIOLET, outline=DKVIOLET, width=9)                                      # Teller
+    d.ellipse([58, 256, 454, 462], fill=LILAC, outline=DKVIOLET, width=6)
+    d.ellipse([16, 226, 496, 496], outline=(242, 201, 76, 255), width=9)
+    colors = ((236, 84, 130, 255), (60, 188, 176, 255), (250, 150, 50, 255), (255, 220, 70, 255), (96, 150, 240, 255), (236, 84, 130, 255))
+    for (x, y, a), c in zip(((196, 286, 22), (118, 340, -22), (230, 350, -8), (136, 418, 14), (240, 430, -14)), colors):
+        bonbon(d, x, y, 118, 62, a, c, (255, 255, 255, 150))
+    baklava(d, 360, 330, 92, 56, 34)
+    baklava(d, 396, 420, 84, 50, 30)
+    star(d, 424, 84, 40, 16, (242, 201, 76, 255))
+    for x, y, r in ((90, 100, 24), (240, 70, 18), (350, 140, 16)):
+        star(d, x, y, r, r * 0.35, VIOLET, points=4, rot=0)
+    save(im, "zuckerfest_suesses")
+
+
+def zuckerfest_geschenk():
+    """Geschenkschachtel in Violett und Gold mit Masche, darüber Mondsichel und Sterne."""
+    im, d = canvas()
+    gold, dkgold = (242, 201, 76, 255), (196, 144, 40, 255)
+    front = [(72, 262), (322, 262), (322, 476), (72, 476)]
+    side = [(322, 262), (428, 216), (428, 430), (322, 476)]
+    topf = [(72, 262), (322, 262), (428, 216), (178, 216)]
+    d.polygon(front, fill=VIOLET, outline=DKVIOLET, width=8)
+    d.polygon(side, fill=DKVIOLET, outline=(70, 40, 120, 255), width=8)
+    d.polygon(topf, fill=(168, 122, 232, 255), outline=DKVIOLET, width=8)
+    d.polygon([(164, 262), (224, 262), (330, 216), (270, 216)], fill=gold, outline=dkgold, width=6)               # Band oben
+    d.rectangle([164, 262, 224, 476], fill=gold, outline=dkgold, width=6)                                          # Band vorn
+    for x, y in ((118, 320), (270, 320), (118, 424), (270, 424)):
+        star(d, x, y, 20, 8, gold, points=4, rot=0)
+    bx, by = 250, 214
+    d.polygon([(bx, by), (bx - 100, by - 74), (bx - 126, by - 14)], fill=gold, outline=dkgold, width=6)
+    d.polygon([(bx, by), (bx + 100, by - 74), (bx + 126, by - 14)], fill=gold, outline=dkgold, width=6)
+    d.polygon([(bx, by), (bx - 82, by - 56), (bx - 96, by - 20)], fill=(255, 228, 130, 255))
+    d.polygon([(bx, by), (bx + 82, by - 56), (bx + 96, by - 20)], fill=(255, 228, 130, 255))
+    d.ellipse([bx - 24, by - 36, bx + 24, by + 12], fill=gold, outline=dkgold, width=6)
+    paint(im, crescent_mask(404, 100, 62, 34, -14, 52), gold, dkgold, 6)
+    d = ImageDraw.Draw(im)
+    star(d, 330, 78, 26, 10, gold)
+    star(d, 120, 120, 34, 13, gold)
+    for x, y, r in ((60, 52, 18), (206, 54, 14), (468, 200, 16)):
+        star(d, x, y, r, r * 0.35, VIOLET, points=4, rot=0)
+    save(im, "zuckerfest_geschenk")
+
 
 if __name__ == "__main__":
     for fn in (winter, fruehling, sommer, herbst, weihnachten, ramadan, zuckerfest, geburtstag, neujahr, krippe, engel, stern,
                tanne, schneemann, geschenk, glocke, kerze, vanillekipferl, strohstern, kugel, schlitten,
-               bratapfel, faeustlinge, stiefel):
+               bratapfel, faeustlinge, stiefel,
+               ramadan_laterne, ramadan_datteln, ramadan_kalender, ramadan_girlande, ramadan_kekse, ramadan_fenster,
+               ramadan_pide, zuckerfest_suesses, zuckerfest_geschenk):
         fn()
     for n in range(1, 9):
         chanukka(n)
