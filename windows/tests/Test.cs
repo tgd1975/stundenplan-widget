@@ -64,6 +64,10 @@ class T
         Section("Info", About);
         Section("Diagnose: Regeln", DiagnoseRules);
         Section("Diagnose: Mock, SI-7", DiagnoseMock);
+        Section("Diagnose: gemeinsame Fälle", DiagnoseCases);
+        Section("Diagnose: feste Fehlertexte", DiagnoseErrorTexts);
+        Section("Diagnose: Werte aus dem Mock", DiagnoseMockValues);
+        Section("Diagnose: Kennungen", DiagnoseIds);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
@@ -744,7 +748,7 @@ class T
         o["b"] = new Dictionary<string, object>(); o["c"] = new List<object>(); o["ü"] = "Größe";
         string expected = "{\n \"a\": [\n  1,\n  \"x\\\"y\\\\z\\n\",\n  null,\n  true\n ],\n \"b\": {},\n \"c\": [],\n \"ü\": \"Größe\"\n}";
         Check("JSON-Format wie Python (Einzug 1, ohne ASCII-Zwang)", Json2(o) == expected, Json2(o).Replace("\n", "|"));
-        Check("Hinweis nach dem Speichern wie unter Linux", Diagnose.SavedMessage("C:\\x.json").Contains("Namen und Texte sind durch Platzhalter ersetzt. Bitte vor dem Weitergeben kurz durchsehen.")
+        Check("Hinweis nach dem Speichern wie unter Linux", Diagnose.SavedMessage("C:\\x.json").Contains("Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
               && Diagnose.SavedMessage("C:\\x.json").StartsWith("Gespeichert: C:\\x.json"), "");
         Check("Dateiname", Diagnose.DefaultFileName == "stundenplan-diagnose.json", "");
     }
@@ -840,9 +844,9 @@ class T
 
         // Fehlertexte ohne Server
         var down = Acc("max", "geheim"); down.Server = "http://127.0.0.1:1";
-        var entry = Diagnose.AccountEntry(1, down, DateTime.Today);
+        var entry = Diagnose.AccountEntry(1, down, DateTime.Today, new Dictionary<string, int>());
         string err = (string)entry["error"];
-        Check("Verbindungsfehler ohne Servername", err.StartsWith("0: Keine Verbindung zu <Server>") && !err.Contains("127.0.0.1"), err);
+        Check("Verbindungsfehler: fester Text mit Typname, ohne Servername", System.Text.RegularExpressions.Regex.IsMatch(err, @"^0: Keine Verbindung \([A-Za-z0-9_]+\)$"), err);
         Check("kein Passwort im Fehlerbericht", !Json2(entry).Contains("geheim"), "");
         string path = Path.Combine(Path.GetTempPath(), "stundenplan-diagnose-test-" + Guid.NewGuid().ToString("N") + ".json");
         try
@@ -852,6 +856,384 @@ class T
             Check("Datei ohne BOM, wieder lesbar", bytes.Length > 3 && bytes[0] == (byte)'{' && Json.Obj(Json.Parse(File.ReadAllText(path, Encoding.UTF8))) != null, bytes.Length + " Bytes");
         }
         finally { try { File.Delete(path); } catch { } }
+    }
+    // ------------------------------------------------------------ Diagnose: gemeinsame Fälle und feste Fehlertexte (SI-7)
+    const string DiagnoseFile = "android/app/src/test/resources/diagnose/anonymisieren.json";
+
+    static bool IsNum(object o) { return o is int || o is long || o is decimal || o is double || o is float || o is short || o is byte; }
+
+    static bool NumEq(object a, object b)
+    {
+        try { return Convert.ToDecimal(a, System.Globalization.CultureInfo.InvariantCulture) == Convert.ToDecimal(b, System.Globalization.CultureInfo.InvariantCulture); }
+        catch (OverflowException) { return Convert.ToDouble(a, System.Globalization.CultureInfo.InvariantCulture) == Convert.ToDouble(b, System.Globalization.CultureInfo.InvariantCulture); }
+    }
+
+    /// Gleich als JSON: Zahlen numerisch (1.5 = 1.5, 0.0 = 0), Objekte ohne Rücksicht auf die Reihenfolge.
+    static bool JsonEq(object a, object b, string path, out string diff)
+    {
+        diff = "";
+        if (a == null || b == null) { if (a == b) return true; diff = path + ": " + (a ?? "null") + " / " + (b ?? "null"); return false; }
+        if (a is bool || b is bool) { if (a is bool && b is bool && (bool)a == (bool)b) return true; diff = path + ": bool"; return false; }
+        if (IsNum(a) && IsNum(b)) { if (NumEq(a, b)) return true; diff = path + ": " + a + " / " + b; return false; }
+        string sa = a as string, sb = b as string;
+        if (sa != null || sb != null) { if (sa == sb) return true; diff = path + ": " + sa + " / " + sb; return false; }
+        var da = a as IDictionary<string, object>; var db = b as IDictionary<string, object>;
+        if (da != null || db != null)
+        {
+            if (da == null || db == null || da.Count != db.Count) { diff = path + ": Objekt, " + (da == null ? "-" : da.Count.ToString()) + " / " + (db == null ? "-" : db.Count.ToString()); return false; }
+            foreach (var kv in da)
+            {
+                if (!db.ContainsKey(kv.Key)) { diff = path + "/" + kv.Key + ": fehlt in erwartet"; return false; }
+                if (!JsonEq(kv.Value, db[kv.Key], path + "/" + kv.Key, out diff)) return false;
+            }
+            return true;
+        }
+        var la = a as System.Collections.IList; var lb = b as System.Collections.IList;
+        if (la == null || lb == null || la.Count != lb.Count) { diff = path + ": Liste"; return false; }
+        for (int i = 0; i < la.Count; i++) if (!JsonEq(la[i], lb[i], path + "[" + i + "]", out diff)) return false;
+        return true;
+    }
+
+    static IDictionary<string, object> LoadDiagnoseFile()
+    {
+        string file = FindInRepo(DiagnoseFile);
+        if (file == null) return null;
+        string text = File.ReadAllText(file, Encoding.UTF8);
+        try { return Json.Obj(Json.Parse(text)); }
+        catch (InvalidOperationException)
+        {
+            // Der Serializer von Mono lehnt den leeren Objektschlüssel ab (der .NET Framework nimmt ihn). Der Ersatz ist
+            // wie der leere Schlüssel weder Ziffernfolge noch Kennung noch behaltener Schlüssel, die Regeln sehen ihn gleich.
+            return Json.Obj(Json.Parse(System.Text.RegularExpressions.Regex.Replace(text, "\"\"\\s*:", "\"<leerer Schlüssel>\":")));
+        }
+    }
+
+    static void DiagnoseCases()
+    {
+        var root = LoadDiagnoseFile();
+        if (root == null) { Check("Testfälle der Diagnose gefunden (" + DiagnoseFile + "; STUNDENPLAN_REPO setzen)", false, ""); return; }
+        var cases = Json.Arr(Json.Get(root, "faelle"));
+        Check("Testfälle gelesen", Json.Int(root, "version") == 1 && cases != null && cases.Count >= 54, cases == null ? "null" : cases.Count.ToString());
+        if (cases == null) return;
+        foreach (object co in cases)
+        {
+            var c = Json.Obj(co);
+            var input = Json.Arr(Json.Get(c, "eingabe")); var expected = Json.Arr(Json.Get(c, "erwartet"));
+            var ids = new Dictionary<string, int>();   // je Fall eine leere Tabelle, alle Antworten des Falls teilen sie
+            string diff = "";
+            if (Type.GetType("Mono.Runtime") != null && Json.Str(c, "name") == "kennung_ziffernschluessel_ascii_und_nullen")
+            {
+                // Der Serializer von Mono kürzt Objektschlüssel (" 12" wird "12"); der .NET Framework nicht – der Fall läuft nur dort.
+                Check("Fall " + Json.Str(c, "name") + " (nur unter .NET Framework geprüft)", true, "Mono übersprungen");
+                continue;
+            }
+            bool ok = input != null && expected != null && input.Count == expected.Count;
+            for (int i = 0; ok && i < input.Count; i++)
+                ok = JsonEq(Diagnose.Anonymize(input[i], ids), expected[i], "[" + i + "]", out diff);
+            Check("Fall " + Json.Str(c, "name"), ok, diff);
+        }
+    }
+
+    /// Ein kleiner Server auf dem eigenen Rechner, der je Anfrage eine feste Antwort gibt (für Fehlerfälle, die der Mock nicht kennt).
+    class Reply
+    {
+        public int Status; public string Body;
+        public Reply(int status, string body) { Status = status; Body = body; }
+    }
+
+    class FakeServer : IDisposable
+    {
+        readonly System.Net.Sockets.TcpListener listener;
+        readonly System.Threading.Thread thread;
+        public Func<string, string, Reply> Handler;   // (Pfad mit Query, Inhalt) → Antwort
+        public string Url { get { return "http://127.0.0.1:" + ((IPEndPoint)listener.LocalEndpoint).Port; } }
+
+        public FakeServer()
+        {
+            listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            thread = new System.Threading.Thread(Loop);
+            thread.IsBackground = true;
+            thread.Start();
+        }
+
+        void Loop()
+        {
+            while (true)
+            {
+                System.Net.Sockets.TcpClient cl;
+                try { cl = listener.AcceptTcpClient(); } catch { return; }
+                try { Serve(cl); } catch { }
+                finally { try { cl.Close(); } catch { } }
+            }
+        }
+
+        void Serve(System.Net.Sockets.TcpClient cl)
+        {
+            var st = cl.GetStream();
+            var buf = new List<byte>();
+            var one = new byte[4096];
+            int head = -1;
+            while (head < 0)
+            {
+                int n = st.Read(one, 0, one.Length);
+                if (n <= 0) return;
+                for (int i = 0; i < n; i++) buf.Add(one[i]);
+                string t = Encoding.ASCII.GetString(buf.ToArray());
+                head = t.IndexOf("\r\n\r\n", StringComparison.Ordinal);
+            }
+            string header = Encoding.ASCII.GetString(buf.ToArray(), 0, head);
+            int length = 0;
+            foreach (string line in header.Split('\n'))
+                if (line.StartsWith("Content-Length:", StringComparison.OrdinalIgnoreCase)) int.TryParse(line.Substring(15).Trim(), out length);
+            while (buf.Count - (head + 4) < length)
+            {
+                int n = st.Read(one, 0, one.Length);
+                if (n <= 0) break;
+                for (int i = 0; i < n; i++) buf.Add(one[i]);
+            }
+            string body = Encoding.UTF8.GetString(buf.ToArray(), head + 4, Math.Max(0, buf.Count - (head + 4)));
+            string[] first = header.Split('\r')[0].Split(' ');
+            Reply r = Handler(first.Length > 1 ? first[1] : "", body);
+            byte[] data = Encoding.UTF8.GetBytes(r.Body);
+            byte[] h = Encoding.ASCII.GetBytes("HTTP/1.1 " + r.Status + " X\r\nContent-Type: application/json; charset=utf-8\r\nContent-Length: " + data.Length + "\r\nConnection: close\r\n\r\n");
+            st.Write(h, 0, h.Length);
+            st.Write(data, 0, data.Length);
+            st.Flush();
+        }
+
+        public void Dispose() { try { listener.Stop(); } catch { } }
+    }
+
+    /// Der feste Text der Diagnose zu dem, was die Aktion wirft.
+    static string Thrown(Action a)
+    {
+        try { a(); }
+        catch (Exception e) { return UntisException.ReportOf(e); }
+        return "(kein Fehler)";
+    }
+
+    static System.Text.RegularExpressions.Regex TemplateRe(string vorlage)
+    {
+        string r = System.Text.RegularExpressions.Regex.Escape(vorlage);
+        r = r.Replace("<Typname>", "[A-Za-z0-9_]+").Replace("<Status>", "-?[0-9]+").Replace("<Code>", "-?[0-9]+")
+             .Replace("<errorCode>", "[A-Za-z0-9_-]{1,40}").Replace("<messageKey>", "[A-Za-z0-9_-]{1,40}");
+        return new System.Text.RegularExpressions.Regex("^" + r + "\\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+    }
+
+    static void DiagnoseErrorTexts()
+    {
+        var root = LoadDiagnoseFile();
+        if (root == null) { Check("Fehlertexte gefunden (" + DiagnoseFile + "; STUNDENPLAN_REPO setzen)", false, ""); return; }
+        var texts = Json.Arr(Json.Get(root, "fehlertexte"));
+        Check("Fehlertexte gelesen", texts != null && texts.Count >= 28, texts == null ? "null" : texts.Count.ToString());
+        if (texts == null) return;
+
+        // Was Windows je Art erzeugt. Die Diagnose zeigt nur diese festen Texte: nichts vom Server, Zugang oder System.
+        var made = new Dictionary<string, string>();
+        const string Leak = "Max Muster";   // Text, der nirgends im Bericht stehen darf (kommt vom „Server“ oder aus der Ausnahme)
+        using (var fake = new FakeServer())
+        {
+            string mode = "";
+            fake.Handler = delegate (string path, string body)
+            {
+                if (mode == "kein_token") return new Reply(200, "<html>" + Leak + "</html>");
+                if (path.Contains("api/token/new")) return new Reply(200, "tok");
+                switch (mode)
+                {
+                    case "http_status": return new Reply(500, "{}");
+                    case "http_status_mit_errorcode": return new Reply(500, "{\"errorCode\":\"ERR_X\"}");
+                    case "http_status_errorcode_ungueltig": return new Reply(500, "{\"errorCode\":\"" + Leak + "\"}");
+                    case "http_status_errorcode_zahl": return new Reply(500, "{\"errorCode\":123}");
+                    case "http_403": return new Reply(403, "{\"errorCode\":\"FORBIDDEN\"}");
+                    case "http_404": return new Reply(404, "");
+                    case "http_umleitung": return new Reply(302, "");
+                    case "rpc_code_bekannt": return new Reply(200, "{\"jsonrpc\":\"2.0\",\"id\":\"x\",\"error\":{\"code\":-8504,\"message\":\"" + Leak + "\"}}");
+                    case "rpc_code_unbekannt": return new Reply(200, "{\"jsonrpc\":\"2.0\",\"id\":\"x\",\"error\":{\"code\":-9999,\"message\":\"" + Leak + "\"}}");
+                    case "kein_json": return new Reply(200, "<html>" + Leak + "</html>");
+                    case "unerwartete_antwort": return new Reply(200, "[\"" + Leak + "\"]");
+                    case "keine_sitzung": return new Reply(200, "{\"jsonrpc\":\"2.0\",\"id\":\"x\",\"result\":{}}");
+                    case "klasse_nicht_gefunden": return new Reply(200, "{\"jsonrpc\":\"2.0\",\"id\":\"x\",\"result\":[{\"id\":1,\"name\":\"5a\"}]}");
+                    case "messagekey_gueltig": return new Reply(200, "{\"data\":{\"error\":{\"message\":\"" + Leak + "\",\"data\":{\"messageKey\":\"not_allowed\"}}}}");
+                    case "messagekey_ungueltig": return new Reply(200, "{\"data\":{\"error\":{\"message\":\"" + Leak + "\",\"data\":{\"messageKey\":\"Fehler: " + Leak + "\"}}}}");
+                    case "messagekey_zahl": return new Reply(200, "{\"data\":{\"error\":{\"data\":{\"messageKey\":123}}}}");
+                    case "fehler_kein_objekt": return new Reply(200, "{\"data\":{\"error\":\"" + Leak + "\"}}");
+                    case "legacy_ohne_data": return new Reply(200, "{\"x\":\"" + Leak + "\"}");
+                }
+                return new Reply(200, "{}");
+            };
+            Func<string, UntisClient> client = delegate (string m) { mode = m; return new UntisClient(fake.Url, "gym-musterstadt"); };
+            Action<string> rest = delegate (string m) { client(m).Rest("GET", "api/rest/view/v1/exams", null, null, false, false); };
+            Action<string> rpc = delegate (string m) { client(m).Rpc("getKlassen", null); };
+            Action<string> legacy = delegate (string m) { client(m).Legacy("api/exams", "startDate", 20261207); };
+            foreach (string m in new[] { "http_status", "http_status_mit_errorcode", "http_status_errorcode_ungueltig", "http_status_errorcode_zahl", "http_403", "http_404", "http_umleitung" })
+                made[m] = Thrown(delegate { rest(m); });
+            foreach (string m in new[] { "rpc_code_bekannt", "rpc_code_unbekannt", "kein_json", "unerwartete_antwort" })
+                made[m] = Thrown(delegate { rpc(m); });
+            foreach (string m in new[] { "messagekey_gueltig", "messagekey_ungueltig", "messagekey_zahl", "fehler_kein_objekt", "legacy_ohne_data" })
+                made[m] = Thrown(delegate { legacy(m); });
+            made["kein_token"] = Thrown(delegate { rest("kein_token"); });
+            made["keine_sitzung"] = Thrown(delegate { client("keine_sitzung").Login("max", "geheim"); });
+            made["klasse_nicht_gefunden"] = Thrown(delegate { client("klasse_nicht_gefunden").FindClassId("9z"); });
+            made["kein_passwort"] = Thrown(delegate { client("").Login("max", ""); });
+        }
+        made["https_erforderlich"] = Thrown(delegate { new UntisClient("http://schule.example", "gym-musterstadt"); });
+        made["fremde_ausnahme"] = UntisException.ReportOf(new InvalidOperationException(Leak + " in C:\\Users\\max\\geheim.txt"));
+        var down = Acc("max", "geheim"); down.Server = "http://127.0.0.1:1";   // nichts hört dort: Verbindung abgelehnt
+        made["verbindung"] = (string)Diagnose.AccountEntry(1, down, DateTime.Today, new Dictionary<string, int>())["error"];
+        Get(Mock + "/_config?classreg=0");
+        try
+        {
+            var entry = Diagnose.AccountEntry(1, Acc("max", "geheim"), DateTime.Today, new Dictionary<string, int>());
+            var secs = (List<object>)entry["sectionErrors"];
+            string c = ((Dictionary<string, object>)secs[0]).ContainsKey("classreg") ? (string)((Dictionary<string, object>)secs[0])["classreg"] : "(kein Fehler)";
+            made["klassenbuch_nicht_freigegeben"] = c;
+        }
+        finally { Get(Mock + "/_config?classreg=1"); }
+
+        // Art → was gilt. Verbindungsfehler: Windows kennt eine Art („Keine Verbindung (<Typname der inneren Ausnahme>)“),
+        // Zertifikat und Zeitüberschreitung haben dort keinen eigenen Text. Schlüsselbund: gibt es unter Windows nicht
+        // (siehe DPAPI unten); „kein_passwort“ heißt hier wie in der Oberfläche „Kein Passwort gespeichert“.
+        var alias = new Dictionary<string, string> { { "zertifikat", "verbindung" }, { "zeitueberschreitung", "verbindung" } };
+        var noCounterpart = new List<string> { "schluesselbund_nicht_erreichbar", "schluesselbund_lesen", "schluesselbund_speichern", "schluesselbund_zugriff", "schluesselbund_werkzeug_fehlt" };
+        var ownWording = new Dictionary<string, string> { { "kein_passwort", "0: Kein Passwort gespeichert – beim Zugang neu eingeben." } };
+        var seen = new List<string>();
+        foreach (object o in texts)
+        {
+            var t = Json.Obj(o);
+            string art = Json.Str(t, "art"), vorlage = Json.Str(t, "vorlage");
+            seen.Add(art);
+            if (noCounterpart.Contains(art)) { Check("Fehlertext " + art + ": unter Windows nicht vorhanden", true, ""); continue; }
+            string key = alias.ContainsKey(art) ? alias[art] : art;
+            string text;
+            if (!made.TryGetValue(key, out text)) { Check("Fehlertext " + art + ": hat einen Test", false, "Art fehlt in den Windows-Tests"); continue; }
+            if (ownWording.ContainsKey(art)) { Check("Fehlertext " + art + ": eigener Wortlaut der Oberfläche", text == ownWording[art], text); continue; }
+            Check("Fehlertext " + art + ": " + text, TemplateRe(vorlage).IsMatch(text), "Vorlage " + vorlage);
+            string shown = art == "messagekey_gueltig" ? text.Replace("not_allowed", "") : text;   // der gültige Aufzählungswert darf stehen
+            Check("Fehlertext " + art + ": nichts vom Server oder aus der Ausnahme", !shown.Contains(Leak) && !shown.Contains("9z") && !shown.Contains("127.0.0.1")
+                  && !shown.Contains("gym-musterstadt") && !shown.Contains("geheim") && !shown.Contains("not_allowed"), text);
+        }
+        Check("Zahl als errorCode/messageKey wird nicht übernommen", made["http_status_errorcode_zahl"] == "500: HTTP-Fehler 500" && made["messagekey_zahl"] == "-1: WebUntis meldet einen Fehler",
+              made["http_status_errorcode_zahl"] + " | " + made["messagekey_zahl"]);
+        Check("Legacy ohne Feld data: feste Antwort", made["legacy_ohne_data"] == "0: Unerwartete Antwort.", made["legacy_ohne_data"]);
+
+        // Wortlaut der Anzeige bleibt ausführlich (nur die Diagnose ist fest)
+        var ex = new UntisException(0, "Klasse \"9z\" nicht gefunden.", "Klasse nicht gefunden.");
+        Check("Anzeige und Diagnose getrennt", ex.Message.Contains("9z") && ex.Report() == "0: Klasse nicht gefunden.", ex.Report());
+        Check("ohne eigenen Text gilt die Meldung", new UntisException(0, "Fest.").Report() == "0: Fest.", "");
+
+        // Windows-Verschlüsselung (DPAPI): fester Text ohne Meldung von Windows
+        var unreadable = Acc("max", ""); unreadable.PasswordUnreadable = true;
+        var de = Diagnose.AccountEntry(1, unreadable, DateTime.Today, new Dictionary<string, int>());
+        Check("Passwort nicht lesbar (DPAPI): fester Text, keine Anfrage", (string)de["error"] == "0: Windows-Verschlüsselung (DPAPI): Lesen fehlgeschlagen" && ((List<object>)de["calls"]).Count == 0, (string)de["error"]);
+        string dir = Path.Combine(Path.GetTempPath(), "spw-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        Config.DirOverride = dir;
+        try
+        {
+            File.WriteAllText(Path.Combine(dir, "config.txt"), "version=2\r\naccount.a1.server=x.example\r\naccount.a1.school=s\r\naccount.a1.user=u\r\naccount.a1.password=dpapi:AAAA\r\n"
+                              + "account.a2.server=x.example\r\naccount.a2.school=s\r\naccount.a2.user=u\r\naccount.a2.password=\r\n", new UTF8Encoding(false));
+            var cfg = Config.Load();
+            Check("Passwort nicht entschlüsselbar: vermerkt, leer", cfg.Accounts.Count == 2 && cfg.Accounts[0].PasswordUnreadable && cfg.Accounts[0].Password == ""
+                  && !cfg.Accounts[1].PasswordUnreadable && cfg.Accounts[0].Clone().PasswordUnreadable, cfg.Accounts.Count.ToString());
+        }
+        finally { Config.DirOverride = null; try { Directory.Delete(dir, true); } catch { } }
+    }
+
+    /// Werte aus tools/mock_untis.py (keine eigenen erfundenen): fiktive Geburtstage und die unbekannte Klasse.
+    static void DiagnoseMockValues()
+    {
+        string file = FindInRepo("tools/mock_untis.py");
+        if (file == null) { Check("tools/mock_untis.py gefunden (STUNDENPLAN_REPO setzen)", false, ""); return; }
+        string py = File.ReadAllText(file, Encoding.UTF8);
+        var gm = System.Text.RegularExpressions.Regex.Match(py, @"GEBURTSTAGE\s*=\s*\{([^}]*)\}");
+        var births = new List<string>();
+        if (gm.Success) foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(gm.Groups[1].Value, "\"(\\d{4}-\\d{2}-\\d{2})\"")) births.Add(m.Groups[1].Value);
+        var km = System.Text.RegularExpressions.Regex.Match(py, "KLASSE_UNBEKANNT\\s*=\\s*\"([^\"]+)\"");
+        Check("Geburtstage und unbekannte Klasse aus dem Mock gelesen", births.Count >= 3 && km.Success, births.Count + " / " + km.Success);
+        if (births.Count < 3 || !km.Success) return;
+        string unknown = km.Groups[1].Value;
+        string birth = births[0];
+        string number = birth.Replace("-", ""), dotted = birth.Substring(8, 2) + "." + birth.Substring(5, 2) + "." + birth.Substring(0, 4);
+
+        // Geburtstag in einer Serverantwort: weder Text noch Zahl noch Punktform bleibt stehen
+        using (var fake = new FakeServer())
+        {
+            fake.Handler = delegate (string path, string body)
+            {
+                return new Reply(200, "{\"jsonrpc\":\"2.0\",\"id\":\"x\",\"result\":{\"birthDate\":\"" + birth + "\",\"Birth\":" + number + ",\"geburtstag\":\"" + dotted
+                                      + "\",\"dateOfBirth\":null,\"person\":{\"id\":1234,\"birthdate\":\"" + birth + "T00:00:00\"}}}");
+            };
+            var c = new UntisClient(fake.Url, "gym-musterstadt");
+            c.Trace = new List<TraceEntry>();
+            c.Rpc("getPerson", null);
+            string json = Json2(Diagnose.Anonymize(c.Trace[0].Body));
+            Check("Geburtstag als Text und als Zahl: <Datum>", json.Contains("\"birthDate\": \"<Datum>\"") && json.Contains("\"Birth\": \"<Datum>\"") && json.Contains("\"birthdate\": \"<Datum>\"")
+                  && json.Contains("\"dateOfBirth\": null"), json.Replace("\n", "|"));
+            Check("Geburtstag steht nirgends", !json.Contains(birth) && !json.Contains(number) && !json.Contains("2012"), json.Replace("\n", "|"));
+        }
+
+        // eine unbekannte Klasse: im Widget ausführlich, in der Diagnose nur „Klasse nicht gefunden.“
+        UntisClient s = new UntisClient(Mock, "gym-musterstadt");
+        s.Login("max", "geheim");
+        UntisException e = null;
+        try { s.FindClassId(unknown); } catch (UntisException x) { e = x; }
+        s.Logout();
+        Check("Klasse nicht gefunden: Anzeige nennt die Klasse, Diagnose nicht", e != null && e.Message.Contains(unknown) && e.Report() == "0: Klasse nicht gefunden.", e == null ? "kein Fehler" : e.Message + " | " + e.Report());
+        var acc = Acc("max", "geheim"); acc.ClassName = unknown;
+        string report = Diagnose.Report(new List<Account> { acc }, new DateTime(2026, 12, 7, 21, 45, 0), DateTime.Today);
+        Check("unbekannte Klasse steht nicht im Bericht", !report.Contains(unknown), "");
+    }
+
+    static bool IsIdKeyT(string key)
+    {
+        return key == "id" || key.EndsWith("Id") || key.EndsWith("id") || key.EndsWith("ID") || key.EndsWith("Ids") || key.EndsWith("ids") || key.EndsWith("IDs");
+    }
+
+    static void WalkIds(object v, string key, List<long> numbers, List<string> keys)
+    {
+        var d = v as IDictionary<string, object>;
+        if (d != null) { foreach (var kv in d) { keys.Add(kv.Key); WalkIds(kv.Value, kv.Key, numbers, keys); } return; }
+        var l = v as System.Collections.IList;
+        if (l != null) { foreach (object x in l) WalkIds(x, key, numbers, keys); return; }
+        if (IsNum(v) && IsIdKeyT(key) && Convert.ToDecimal(v) > 0) numbers.Add(Convert.ToInt64(v));
+    }
+
+    /// Kennungen im Bericht des Mock: lückenlos ab 1, gleiche Kennung = gleiche Nummer in beiden Zugängen.
+    static void DiagnoseIds()
+    {
+        var accounts = new List<Account> { Acc("max", "geheim"), Acc("eltern", "geheim") };
+        accounts[1].Id = "t2";
+        string json = Diagnose.Report(accounts, new DateTime(2026, 12, 7, 21, 45, 0), DateTime.Today);
+        var accs = Json.Arr(Json.Get(Json.Obj(Json.Parse(json)), "accounts"));
+        var numbers = new List<long>(); var keys = new List<string>();
+        foreach (object a in accs) foreach (object c in Json.Arr(Json.Get(Json.Obj(a), "calls"))) WalkIds(Json.Get(Json.Obj(c), "body"), "", numbers, keys);
+        Check("Kennungen unter id-Schlüsseln gefunden", numbers.Count > 10, numbers.Count.ToString());
+        long max = 0; var distinct = new List<long>();
+        foreach (long n in numbers) { if (n > max) max = n; if (!distinct.Contains(n)) distinct.Add(n); }
+        bool gapless = distinct.Count == max;
+        Check("Ersatznummern lückenlos ab 1", gapless, distinct.Count + " verschieden, größte " + max);
+        bool raw = false;
+        foreach (long n in numbers) if (n == 1234 || n == 1235 || n == 900 || n == 4711) raw = true;
+        Check("keine echte Kennung als Nummer", !raw, "");
+        bool rawKey = false;
+        foreach (string k in keys) if (k == "1234" || k == "1235" || k == "900" || k == "71" || k == "52" || k == "4711") rawKey = true;
+        Check("keine echte Kennung als Schlüssel", !rawKey, "");
+        // das erste Kind des Elternkontos ist im Schülerkonto die eigene personId: dieselbe Nummer
+        long child = 0, own = 0;
+        foreach (object c in Json.Arr(Json.Get(Json.Obj(accs[0]), "calls")))
+        {
+            var cd = Json.Obj(c);
+            if (Json.Str(cd, "what") == "rpc:authenticate") own = Json.Int(Json.Obj(Json.Get(cd, "body")), "personId");
+        }
+        foreach (object c in Json.Arr(Json.Get(Json.Obj(accs[1]), "calls")))
+        {
+            var cd = Json.Obj(c);
+            if (Json.Str(cd, "what") != "api/rest/view/v1/timetable/menu") continue;
+            var deps = Json.Arr(Json.Get(Json.Obj(Json.Get(cd, "body")), "dependents"));
+            if (deps != null && deps.Count > 0) child = Json.Int(Json.Obj(Json.Get(Json.Obj(deps[0]), "resource")), "id");
+        }
+        Check("gleiche Kennung = gleiche Nummer über beide Zugänge", own > 0 && own == child, own + " / " + child);
     }
     // ------------------------------------------------------------ Anordnung (Layout.cs, wie arrange() unter Linux)
     static string Pts(List<Box> p)

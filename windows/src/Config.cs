@@ -12,6 +12,8 @@ namespace StundenplanWidget
     public class Account
     {
         public string Id = "", Server = "", School = "", User = "", Password = "", ClassName = "";
+        /// Ein gespeichertes Passwort ließ sich nicht entschlüsseln (DPAPI): neu eingeben. Nur für die Diagnose.
+        public bool PasswordUnreadable;
 
         public bool IsComplete { get { return Server.Length > 0 && School.Length > 0 && User.Length > 0; } }
         public string Label { get { return User + " @ " + School; } }
@@ -183,7 +185,7 @@ namespace StundenplanWidget
                         case "server": a.Server = v.Trim(); break;
                         case "school": a.School = v.Trim(); break;
                         case "user": a.User = v.Trim(); break;
-                        case "password": a.Password = Unprotect(v); break;
+                        case "password": a.Password = Unprotect(v, out a.PasswordUnreadable); break;
                         case "class": a.ClassName = v.Trim(); break;
                     }
                 }
@@ -289,7 +291,7 @@ namespace StundenplanWidget
             c.Migrated = true;
             var a = new Account();
             a.Server = Get(map, "server", "").Trim(); a.School = Get(map, "school", "").Trim(); a.User = Get(map, "user", "").Trim();
-            a.Password = Unprotect(Get(map, "password", "")); a.ClassName = Get(map, "class", "").Trim();
+            a.Password = Unprotect(Get(map, "password", ""), out a.PasswordUnreadable); a.ClassName = Get(map, "class", "").Trim();
             if (a.Server.Length > 0 || a.School.Length > 0 || a.User.Length > 0)
             {
                 a.Id = c.NewAccountId();
@@ -382,8 +384,12 @@ namespace StundenplanWidget
             }
         }
 
-        static string Unprotect(string stored)
+        /// Fester Text der Diagnose, wenn sich ein Passwort nicht entschlüsseln lässt (ohne Meldung von Windows).
+        public const string DpapiReadFixed = "Windows-Verschlüsselung (DPAPI): Lesen fehlgeschlagen";
+
+        static string Unprotect(string stored, out bool failed)
         {
+            failed = false;
             try
             {
                 if (stored.StartsWith("dpapi:"))
@@ -391,7 +397,7 @@ namespace StundenplanWidget
                 if (stored.StartsWith("b64:"))
                     return Encoding.UTF8.GetString(Convert.FromBase64String(stored.Substring(4)));
             }
-            catch { }
+            catch { failed = stored.Length > 0; }
             return "";
         }
 

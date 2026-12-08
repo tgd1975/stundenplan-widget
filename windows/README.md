@@ -115,11 +115,21 @@ gebaute EXE zeigt die dort stehende.
 
 **Diagnose erstellen …** (ebenfalls unter „Fehlerbehandlung“): ruft jeden Zugang einmal ab und speichert über einen
 Speichern-Dialog (Vorgabe `stundenplan-diagnose.json` in Dokumente) den Aufbau und die Statuswerte der
-Serverantworten. Namen und Texte sind durch Platzhalter ersetzt (`<Text, 12 Zeichen>`), Listen auf drei Einträge
-gekürzt, Aufzählungswerte, Zahlen und Datumsangaben bleiben. Passwort, Token und Sitzungsschlüssel kommen nie hinein.
-Regeln und JSON-Format (`version: 2`, `accounts` mit `calls`) sind die von `stundenplan.py diagnose` unter Linux
-(`anonymize` in `linux/untis.py`), eine Diagnose lässt sich also von jeder Plattform gleich auswerten. Bitte vor dem
-Weitergeben kurz durchsehen.
+Serverantworten. Regeln (SI-7), auf allen Plattformen gleich (`anonymize` in `linux/untis.py`, Testfälle in
+`android/app/src/test/resources/diagnose/anonymisieren.json`):
+
+- Texte werden zu `<Text, 12 Zeichen>` (Unicode-Codepunkte); stehen bleiben nur leere Texte, `true`/`false`,
+  Datums- und Zeitformen und Aufzählungswerte (`A-Z a-z 0-9 _ -`, höchstens 40 Zeichen) unter den bekannten Schlüsseln.
+- Kennungen (Zahlen größer 0 unter `id` und Schlüsseln, die auf `Id`/`Ids` enden, und Objektschlüssel aus Ziffern)
+  werden durch Nummern 1, 2, 3 … ersetzt, gleiche Kennung = gleiche Nummer im ganzen Bericht. Werte unter Schlüsseln mit
+  „birth“ werden `<Datum>`. Listen sind auf drei Einträge gekürzt, mehr als 12 Ebenen werden zu `…`.
+- Fehler im Bericht sind feste Texte der Form `<Code>: <fester Text>` (`error`, `sectionErrors`, `messagesError`):
+  nichts vom Server, Zugang (Server, Schule, Benutzer, Klasse) oder von Windows. Eine fremde Ausnahme steht nur als
+  `0: <Typname>`; kann Windows ein gespeichertes Passwort nicht entschlüsseln, steht `0: Windows-Verschlüsselung (DPAPI):
+  Lesen fehlgeschlagen` und es wird nicht angemeldet. Der Abruf je Aufruf heißt `rpc:<Methode>` oder der Pfad ohne Query.
+- Passwort, Token und Sitzungsschlüssel kommen nie hinein.
+
+JSON-Format (`version: 2`, `accounts` mit `calls`) wie unter Linux. Bitte vor dem Weitergeben kurz durchsehen.
 
 ## Design und Feste
 
@@ -176,10 +186,11 @@ mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinde
 Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
 Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
-Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (Anonymisierung, JSON-Format,
-gegen den Mock-Server: kein Name, Text, Passwort, Token oder Sitzungsschlüssel in der Datei).
+Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (alle Fälle und festen Fehlertexte aus
+`android/app/src/test/resources/diagnose/anonymisieren.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
+kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
 Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „… und N weitere“),
-Einstellungen (alte ohne Anordnung = frei). Rückgabewert 1, wenn ein Test fehlschlägt. Der Lizenztest sucht `LICENSE` vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
+Einstellungen (alte ohne Anordnung = frei). Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 

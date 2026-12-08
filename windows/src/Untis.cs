@@ -150,12 +150,11 @@ namespace StundenplanWidget
             catch (WebException ex)
             {
                 resp = ex.Response as HttpWebResponse;
-                if (resp == null)
-                    throw new UntisException(0, "Keine Verbindung zu " + new Uri(url).Host + " (" + ex.Message + ")");
+                if (resp == null) throw NoConnection(url, ex);
             }
             catch (IOException ex)
             {
-                throw new UntisException(0, "Keine Verbindung zu " + new Uri(url).Host + " (" + ex.Message + ")");
+                throw NoConnection(url, ex);
             }
             using (resp)
             {
@@ -168,21 +167,55 @@ namespace StundenplanWidget
             }
         }
 
+        /// Im Widget mit Server und Meldung; in der Diagnose nur der Name des Fehlertyps (die Meldung kann Adressen enthalten).
+        static UntisException NoConnection(string url, Exception ex)
+        {
+            Exception reason = ex.InnerException ?? ex;
+            return new UntisException(0, "Keine Verbindung zu " + new Uri(url).Host + " (" + ex.Message + ")",
+                                      "Keine Verbindung (" + reason.GetType().Name + ")");
+        }
+
+        public const string NoJsonFixed = "Unerwartete Antwort – kein JSON.";
+        public const string UnexpectedFixed = "Unerwartete Antwort.";
+
         static object ParseJson(string text, string what)
         {
             try { return Json.Parse(text); }
-            catch { throw new UntisException(0, "Unerwartete Antwort (" + what + ") – kein JSON."); }
+            catch { throw new UntisException(0, "Unerwartete Antwort (" + what + ") – kein JSON.", NoJsonFixed); }
         }
 
         public static UntisException HttpError(int status, string text, string what)
         {
-            string code = "";
-            try { code = Json.Str(Json.Obj(Json.Parse(text)), "errorCode"); } catch { }
+            string code = "", key = "";
+            try
+            {
+                var o = Json.Obj(Json.Parse(text));
+                code = Json.Str(o, "errorCode");
+                key = Json.EnumOr(Json.Get(o, "errorCode"));
+            }
+            catch { }
             if (status == 403) return new UntisException(403, "Keine Berechtigung (von der Schule nicht freigegeben).");
             if (status == 404) return new UntisException(404, "Von diesem WebUntis-Server nicht angeboten.");
             if (status >= 300 && status < 400)
                 return new UntisException(status, "Server leitet um (HTTP " + status + ") – Server und Schulname prüfen.");
-            return new UntisException(status, "HTTP-Fehler " + status + " bei " + what + (code.Length > 0 ? " (" + code + ")" : ""));
+            return new UntisException(status, "HTTP-Fehler " + status + " bei " + what + (code.Length > 0 ? " (" + code + ")" : ""),
+                                      "HTTP-Fehler " + status + (key.Length > 0 ? " (" + key + ")" : ""));
+        }
+
+        /// Fester Text für die Diagnose (wie RPC_ERRORS in linux/untis.py): bekannte Codes mit ihrem Text, sonst ohne Servertext.
+        public static string ErrorFixed(int code)
+        {
+            switch (code)
+            {
+                case -8500: return "Schule nicht gefunden – Schulname prüfen.";
+                case -8504: return "Benutzername oder Passwort falsch.";
+                case -8520: return "Nicht angemeldet (Sitzung abgelaufen).";
+                case -8509: return "Keine Berechtigung.";
+                case -7004:
+                case -8507: return "Datum liegt außerhalb des Schuljahres.";
+                case -6003: return "Zu viele Treffer – bitte genauer suchen.";
+            }
+            return "WebUntis-Fehler";
         }
 
         public static string ErrorText(int code, string msg)
@@ -247,16 +280,16 @@ namespace StundenplanWidget
             catch
             {
                 if (status >= 400) throw HttpError(status, text, method);
-                throw new UntisException(0, "Unerwartete Antwort (" + method + ") – kein JSON. Server-Adresse prüfen.");
+                throw new UntisException(0, "Unerwartete Antwort (" + method + ") – kein JSON. Server-Adresse prüfen.", NoJsonFixed);
             }
             var root = Json.Obj(parsed);
-            if (root == null) throw new UntisException(0, "Unerwartete Antwort (" + method + ").");
+            if (root == null) throw new UntisException(0, "Unerwartete Antwort (" + method + ").", UnexpectedFixed);
             Record("rpc:" + method, status, root.ContainsKey("result") ? root["result"] : Json.Get(root, "error"));
             var err = Json.Obj(Json.Get(root, "error"));
             if (err != null)
             {
                 int code = Json.Int(err, "code");
-                throw new UntisException(code, ErrorText(code, Json.Str(err, "message")));
+                throw new UntisException(code, ErrorText(code, Json.Str(err, "message")), ErrorFixed(code));
             }
             return Json.Get(root, "result");
         }
@@ -364,12 +397,15 @@ namespace StundenplanWidget
                 object err = Json.Get(data, "error");
                 if (Json.Truthy(err))
                 {
+                    object mkey = Json.Get(Json.Obj(Json.Get(Json.Obj(err), "data")), "messageKey");
                     string key = Json.Str(Json.Obj(Json.Get(Json.Obj(err), "data")), "messageKey");
-                    throw new UntisException(-1, "WebUntis meldet: " + (key.Length > 0 ? key : Json.Write(err)));
+                    string fixedKey = Json.EnumOr(mkey);
+                    throw new UntisException(-1, "WebUntis meldet: " + (key.Length > 0 ? key : Json.Write(err)),
+                                             "WebUntis meldet einen Fehler" + (fixedKey.Length > 0 ? " (" + fixedKey + ")" : ""));
                 }
                 return data;
             }
-            throw new UntisException(0, "Unerwartete Antwort (" + path + ").");
+            throw new UntisException(0, "Unerwartete Antwort (" + path + ").", UnexpectedFixed);
         }
 
         static string LastSegment(string path)
@@ -464,7 +500,7 @@ namespace StundenplanWidget
                     if (string.Equals(Json.Str(k, "name").Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase))
                         return Json.Int(k, "id");
                 }
-            throw new UntisException(0, "Klasse \"" + name + "\" nicht gefunden.");
+            throw new UntisException(0, "Klasse \"" + name + "\" nicht gefunden.", "Klasse nicht gefunden.");
         }
 
         public List<Lesson> GetTimetable(int elementId, int elementType, DateTime from, DateTime to)
@@ -770,20 +806,20 @@ namespace StundenplanWidget
                             kid.ClassId = id; kid.ClassName = name;
                         }
                     }
-                    catch (Exception ex) { cd.Errors["timetable"] = ex.Message; }
+                    catch (Exception ex) { cd.Errors["timetable"] = ex.Message; cd.ErrorsReport["timetable"] = UntisException.ReportOf(ex); }
                     try { cd.Homework = s.GetHomework(kid, today); }
-                    catch (Exception ex) { cd.Errors["homework"] = ex.Message; }
+                    catch (Exception ex) { cd.Errors["homework"] = ex.Message; cd.ErrorsReport["homework"] = UntisException.ReportOf(ex); }
                     try { cd.Exams = s.GetExams(kid, today); }
-                    catch (Exception ex) { cd.Errors["exams"] = ex.Message; }
+                    catch (Exception ex) { cd.Errors["exams"] = ex.Message; cd.ErrorsReport["exams"] = UntisException.ReportOf(ex); }
                     // Abwesenheiten und Klassenbucheinträge: getrennt geladen, gemeinsam in cd.Classreg
                     try { cd.Classreg.AddRange(s.GetAbsences(kid, today)); }
-                    catch (Exception ex) { cd.Errors["absences"] = ex.Message; }
+                    catch (Exception ex) { cd.Errors["absences"] = ex.Message; cd.ErrorsReport["absences"] = UntisException.ReportOf(ex); }
                     try { cd.Classreg.AddRange(s.GetClassreg(kid, today)); }
-                    catch (Exception ex) { cd.Errors["classreg"] = ex.Message; }
+                    catch (Exception ex) { cd.Errors["classreg"] = ex.Message; cd.ErrorsReport["classreg"] = UntisException.ReportOf(ex); }
                     acc.Children.Add(cd);
                 }
                 try { acc.Messages = s.GetMessages(today); }
-                catch (Exception ex) { acc.MessagesError = ex.Message; }
+                catch (Exception ex) { acc.MessagesError = ex.Message; acc.MessagesErrorReport = UntisException.ReportOf(ex); }
                 if (kids.Count == 0) acc.Error = "Für dieses Konto wurden keine Schüler gefunden.";
             }
             finally { s.Logout(); }
@@ -820,7 +856,7 @@ namespace StundenplanWidget
                     if (err != null)
                     {
                         int code = Json.Int(err, "code");
-                        throw new UntisException(code != 0 ? code : -1, ErrorText(code, Json.Str(err, "message")));
+                        throw new UntisException(code != 0 ? code : -1, ErrorText(code, Json.Str(err, "message")), ErrorFixed(code));
                     }
                     if (status >= 400) throw HttpError(status, text, "Schulsuche");
                     var list = new List<SchoolInfo>();

@@ -95,6 +95,7 @@ namespace StundenplanWidget
         public List<Homework> Homework = new List<Homework>();
         public List<Exam> Exams = new List<Exam>();
         public List<ClassregItem> Classreg = new List<ClassregItem>();
+        public Dictionary<string, string> ErrorsReport = new Dictionary<string, string>();   // Bereich → fester Text für die Diagnose
         public Dictionary<string, string> Errors = new Dictionary<string, string>();   // Bereich → Fehlermeldung
         public ChildData() { }
         public ChildData(Child c) { Child = c; }
@@ -111,6 +112,7 @@ namespace StundenplanWidget
         public List<ChildData> Children = new List<ChildData>();
         public List<MessageItem> Messages = new List<MessageItem>();
         public string MessagesError = "";
+        public string MessagesErrorReport = "";   // fester Text für die Diagnose
         public DateTime FetchedAt = DateTime.MinValue;
         public string Error = "";   // Kontofehler (Anmeldung, Netz)
         public int ErrorCode;
@@ -211,10 +213,29 @@ namespace StundenplanWidget
         public List<Lesson> Lessons = new List<Lesson>();
     }
 
+    /// Message steht im Widget, Fixed in der Diagnose (SI-7): ein fester Text ohne Werte aus dem Zugang (Server,
+    /// Schule, Benutzer, Klasse) und ohne Text vom Server. Enthält Message nichts Veränderliches, ist Fixed gleich
+    /// Message; sonst muss Fixed angegeben werden (wie UntisError in linux/untis.py).
     public class UntisException : Exception
     {
         public int Code;
-        public UntisException(int code, string message) : base(message) { Code = code; }
+        public string Fixed;
+        public UntisException(int code, string message) : this(code, message, null) { }
+        public UntisException(int code, string message, string fixedText) : base(message)
+        {
+            Code = code;
+            Fixed = fixedText ?? message;
+        }
+
+        public string Report() { return Code.ToString(CultureInfo.InvariantCulture) + ": " + Fixed; }
+
+        /// Fehlertext der Diagnose für jede Ausnahme: eigene mit festem Text, fremde nur mit dem Namen des Typs
+        /// (ihre Meldung kann Pfade, Namen oder Adressen enthalten).
+        public static string ReportOf(Exception ex)
+        {
+            var u = ex as UntisException;
+            return u != null ? u.Report() : "0: " + ex.GetType().Name;
+        }
     }
 
     // ---------------------------------------------------------------- JSON-Helfer
@@ -228,6 +249,16 @@ namespace StundenplanWidget
             return s;
         }
         public static object Parse(string json) { return Ser().DeserializeObject(json); }
+
+        /// Ein Aufzählungswert: ohne Leerzeichen, höchstens 40 Zeichen (SI-7: nie freier Text vom Server).
+        public static readonly System.Text.RegularExpressions.Regex EnumRe =
+            new System.Text.RegularExpressions.Regex(@"^[A-Za-z0-9_-]{1,40}\z", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        /// Der Wert nur, wenn er ein Text und ein Aufzählungswert ist, sonst "".
+        public static string EnumOr(object v)
+        {
+            string s = v as string;
+            return s != null && EnumRe.IsMatch(s) ? s : "";
+        }
         public static string Write(object o) { return Ser().Serialize(o); }
 
         public static IDictionary<string, object> Obj(object o) { return o as IDictionary<string, object>; }

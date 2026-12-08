@@ -30,7 +30,8 @@ import sys
 # Ein Eintrag mit „/“ am Ende ist ein Verzeichnis, sonst genau diese Datei.
 TABELLE = {
     "linux": ["linux/", "assets/decor/", "tools/mock_untis.py", "LICENSE"],
-    "windows": ["windows/", "assets/decor/", "tools/mock_untis.py", "LICENSE"],
+    # Die Tests lesen die Testfälle der Diagnose (android/app/src/test/resources/diagnose/) mit.
+    "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE"],
     "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh"],  # Build und Emulator
     # Die Kern-Tests lesen die Testdaten von Android mit.
     "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py"],
