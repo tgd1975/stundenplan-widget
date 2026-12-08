@@ -29,7 +29,7 @@ Diagnose-Datei, Demo- und Beispieldaten (fiktive Namen und Fächer), Texte in Sk
 
 Eine flache Datei: Schlüssel → Wert. Schlüssel sind `snake_case` aus `a-z`, `0-9` und `_`, ohne Umlaute
 (`hausuebungen_anzahl`). Einträge, die mit `_` beginnen, sind Anmerkungen und werden nicht erzeugt
-(`_hinweis`, `_offen`, `_abweichungen`). Ein Wert ist:
+(`_hinweis`, `_abweichungen`). Ein Wert ist:
 
 | Art | Beispiel | Bedeutung |
 | --- | --- | --- |
@@ -52,8 +52,13 @@ Eine flache Datei: Schlüssel → Wert. Schlüssel sind `snake_case` aus `a-z`, 
 - **Ausgangspunkt ist Linux** (Grundsatz 3 des Konzepts). Weicht eine Plattform ab, braucht es einen Grund
   (die Plattform kann es nicht anders, eine Vorgabe der Gestaltung oder ein belegter Fehler unter Linux).
 - Führende und abschließende Leerzeichen sind nicht erlaubt (Android-Ressourcen verlieren sie).
-- Die Anmerkung `_offen` ordnet Texte, die noch eine Entscheidung des Besitzers brauchen, einer Frage zu;
-  `_abweichungen` hält die bisherigen Fassungen der Plattformen fest, die der Wortlaut von Linux ablöst.
+- Die Anmerkung `_abweichungen` hält die bisherigen Fassungen der Plattformen fest, die der gemeinsame Wortlaut
+  (Linux, bei Texten ohne Linux-Fassung die Mehrheit der Plattformen, bei Gleichstand Android) ablöst – nur zur
+  Nachschau, sie wird nicht erzeugt und muss nicht gepflegt werden.
+- **Hauptsatz und Hinweis:** Wo eine Plattform nur den Bedienhinweis anders sagt, steht der Hauptsatz einmal und der
+  Hinweis je Plattform (`leer_kein_kind` + `hinweis_kind`, `leer_nicht_eingerichtet` + `hinweis_nicht_eingerichtet`,
+  `leer_keine_daten` + `hinweis_zum_laden`); der Code setzt beide mit einem Leerzeichen zusammen und lässt einen
+  leeren Hinweis weg.
 
 ## Die erzeugten Dateien
 

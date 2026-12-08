@@ -1,56 +1,5 @@
 {
   "_hinweis": "Alle Texte, die Nutzer sehen – eine Quelle für fünf Plattformen. Nicht von Hand in Plattform-Dateien ändern: hier ändern, dann `uv run tools/gemeinsam.py` (siehe docs/entwicklung/texte.md). Einträge mit „_“ am Anfang sind Anmerkungen und werden nicht erzeugt.",
-  "_offen": {
-    "a11y_vorheriges_kind": "F5",
-    "anordnung_frei": "F1",
-    "app_name_kurz": "F7",
-    "bereich_uebersicht": "F9",
-    "einst_aendern_tooltip": "F1",
-    "einst_anzeigename_hinweis": "F5",
-    "einst_darstellung_liste": "F5",
-    "einst_darstellung_reiter": "F5",
-    "einst_design_hinweis": "F1",
-    "einst_feste_beschreibung": "F1",
-    "einst_geburtstag_hinweis": "F1",
-    "einst_geburtstag_ungueltig": "F5",
-    "einst_hinzufuegen": "F1",
-    "einst_kind_geburtstag_zeile": "F5",
-    "einst_kinder_beschreibung": "F1",
-    "einst_klasse": "F1",
-    "einst_klasse_hinweis": "F1",
-    "einst_kuerzel_hinweis": "F1",
-    "einst_kuerzel_statt_namen": "F1",
-    "einst_login_name": "F1",
-    "einst_login_name_hinweis": "F1",
-    "einst_name": "F7",
-    "einst_ramadan_hinweis": "F1",
-    "einst_schule_suche_platzhalter": "F1",
-    "einst_schule_titel": "F1",
-    "einst_server_hinweis": "F5",
-    "einst_server_platzhalter": "F5",
-    "einst_sso_hinweis": "F5",
-    "einst_zugang_entfernen": "F5",
-    "einst_zugang_entfernen_frage": "F1",
-    "fehler_intern": "F5",
-    "fehler_programm": "F1",
-    "hausuebung_titel_vorgabe": "F4",
-    "hinweis_treffer_waehlen": "F5",
-    "hinweis_widget_hinzufuegen": "F5",
-    "hinweis_zum_laden": "F3",
-    "intervall_minuten": "F6",
-    "intervall_stunden": "F6",
-    "leer_laedt": "F2",
-    "leer_nicht_eingerichtet": "F3",
-    "menue_widget_sammel": "F9",
-    "schule_keine_gefunden": "F1",
-    "test_titel_vorgabe": "F4",
-    "widget_sammel": "F9",
-    "widgetart_hausuebungen_info": "F1",
-    "widgetart_stundenplan_info": "F1",
-    "widgetart_uebersicht_info": "F1",
-    "zugang_keine_daten": "F1",
-    "einst_neu_laden_minuten": "F6"
-  },
   "_abweichungen": {
     "fehler_programm": {
       "mac": "Interner Fehler beim Laden."
@@ -151,12 +100,58 @@
       "iphone": "Offene Hausübungen nach Fälligkeit, erledigte ausgegraut."
     },
     "einst_neu_laden_minuten": {
-      "mac": "Aktualisieren (Auswahl 15/30/60/120/240; RFB-28: der Mac wird frei wie Linux)"
+      "mac": "Aktualisieren (Auswahl 15/30/60/120/240; RFB-28: der Mac wird frei wie Linux)",
+      "windows": "Aktualisieren alle … Minuten"
+    },
+    "a11y_vorheriges_kind": {
+      "android": "Voriges Kind"
+    },
+    "einst_anzeigename_hinweis": {
+      "iphone": "Leer = Name aus WebUntis ({name}).",
+      "windows": "Leer lassen = Name aus WebUntis ({name})."
+    },
+    "einst_darstellung_liste": {
+      "android": "Liste – die Bereiche untereinander, je mit Überschrift"
+    },
+    "einst_darstellung_reiter": {
+      "android": "Reiter – ein Bereich, zum Umschalten antippen"
+    },
+    "einst_geburtstag_ungueltig": {
+      "android": "Ungültiges Datum – z. B. 14.03. oder 14.03.2015",
+      "windows": "Geburtstag nicht erkannt – bitte als TT.MM. oder TT.MM.JJJJ eingeben."
+    },
+    "einst_kind_geburtstag_zeile": {
+      "iphone": "🎂 {datum}"
+    },
+    "einst_server_hinweis": {
+      "windows": "z. B. nessa.webuntis.com – oder die komplette Adresse der WebUntis-Anmeldeseite einfügen."
+    },
+    "einst_server_platzhalter": {
+      "mac": "nessa.webuntis.com"
+    },
+    "einst_sso_hinweis": {
+      "mac": "Reine SSO-Anmeldung (Microsoft, Google, IServ) wird nicht unterstützt."
+    },
+    "einst_zugang_entfernen": {
+      "mac": "Zugang entfernen …"
+    },
+    "fehler_intern": {
+      "iphone": "Interner Fehler: {fehler}"
+    },
+    "intervall_minuten": {
+      "iphone": "alle {n} min"
+    },
+    "intervall_stunden": {
+      "iphone": "alle {n} h"
+    },
+    "widget_sammel": {
+      "mac": "Sammelwidget (Menü)",
+      "windows": "Sammelwidget"
     }
   },
   "a11y_aktualisieren": {"android+iphone": "Aktualisieren"},
   "a11y_naechstes_kind": {"android+iphone+mac": "Nächstes Kind"},
-  "a11y_vorheriges_kind": {"android": "Voriges Kind", "iphone+mac": "Vorheriges Kind"},
+  "a11y_vorheriges_kind": {"android+iphone+mac": "Vorheriges Kind"},
   "absturz_bericht_kopiert": {"android": "Bericht kopiert"},
   "absturz_hinweis": {"android": "Bitte diesen Bericht kopieren oder teilen und als Fehlermeldung schicken (github.com/tgd1975/stundenplan-widget/issues). Er enthält keine Passwörter – bitte vor dem Teilen trotzdem kurz durchsehen."},
   "absturz_titel_absturz": {"android": "Die App ist abgestürzt"},
@@ -235,7 +230,7 @@
   "einst_anordnung_titel": {"linux+mac+windows": "Anordnung der Widgets"},
   "einst_anordnung_ziehen_hinweis": {"windows": "Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“."},
   "einst_anzeigename": "Anzeigename",
-  "einst_anzeigename_hinweis": {"android": "leer = aus WebUntis: {name}", "iphone": "Leer = Name aus WebUntis ({name}).", "windows": "Leer lassen = Name aus WebUntis ({name})."},
+  "einst_anzeigename_hinweis": {"android+iphone+windows": "leer = aus WebUntis: {name}"},
   "einst_anzeigename_platzhalter": {"iphone": "Name"},
   "einst_ausrichtung": {"linux+mac+windows": "Ausrichtung"},
   "einst_autostart": {"mac": "Beim Anmelden starten", "windows": "Mit Windows starten"},
@@ -250,8 +245,8 @@
   "einst_conky_fehlt_toast": {"linux": "Conky fehlt oder keine grafische Sitzung"},
   "einst_conky_installieren": {"linux": "Installieren, z. B. sudo apt install conky-all"},
   "einst_darstellung": {"android+iphone+mac+windows": "Darstellung"},
-  "einst_darstellung_liste": {"android": "Liste – die Bereiche untereinander, je mit Überschrift", "iphone+mac+windows": "Liste"},
-  "einst_darstellung_reiter": {"android": "Reiter – ein Bereich, zum Umschalten antippen", "iphone+mac+windows": "Reiter"},
+  "einst_darstellung_liste": {"android+iphone+mac+windows": "Liste"},
+  "einst_darstellung_reiter": {"android+iphone+mac+windows": "Reiter"},
   "einst_datei_einstellungen": {"linux": "Einstellungen"},
   "einst_datei_widgets": {"linux": "Widget-Dateien (Conky)"},
   "einst_dateien_titel": {"linux": "Dateien"},
@@ -291,7 +286,7 @@
   "einst_geburtstag_beschreibung": {"iphone": "Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt."},
   "einst_geburtstag_hinweis": {"linux+windows": "TT.MM. oder TT.MM.JJJJ, leer: keiner"},
   "einst_geburtstag_platzhalter": {"linux": "TT.MM.JJJJ", "android+iphone+mac": "TT.MM. oder TT.MM.JJJJ"},
-  "einst_geburtstag_ungueltig": {"android": "Ungültiges Datum – z. B. 14.03. oder 14.03.2015", "iphone+mac": "Bitte als TT.MM. oder TT.MM.JJJJ eingeben.", "windows": "Geburtstag nicht erkannt – bitte als TT.MM. oder TT.MM.JJJJ eingeben."},
+  "einst_geburtstag_ungueltig": {"android+iphone+mac+windows": "Bitte als TT.MM. oder TT.MM.JJJJ eingeben."},
   "einst_geburtstag_zweck": {"android": "für die Ballons"},
   "einst_grunddesign": {"mac+windows": "Grunddesign"},
   "einst_grunddesign_dunkel": {"mac+windows": "Dunkel"},
@@ -327,7 +322,7 @@
   "einst_kind_alle_zusammen_klein": {"linux+mac+windows": "alle zusammen"},
   "einst_kind_bisherige_auswahl": {"android": "Bisherige Auswahl (Kind derzeit nicht gefunden)"},
   "einst_kind_dialog_titel": {"windows": "Kind – {name}"},
-  "einst_kind_geburtstag_zeile": {"android+mac+windows": "Geburtstag {datum}", "iphone": "🎂 {datum}"},
+  "einst_kind_geburtstag_zeile": {"android+iphone+mac+windows": "Geburtstag {datum}"},
   "einst_kind_hinweis": {"mac": "Anzeigename leer = Name aus WebUntis. Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt."},
   "einst_kind_klasse": {"linux+android": "Klasse {klasse}"},
   "einst_kind_mit_zusatz": {"android": "{name} ({zusatz})"},
@@ -363,7 +358,7 @@
   "einst_nach_hinten": {"linux+mac+windows": "Weiter nach hinten"},
   "einst_nach_vorn": {"linux+mac+windows": "Weiter nach vorn"},
   "einst_name": "Stundenplan-Widget",
-  "einst_neu_laden_minuten": {"linux+mac": "Daten neu laden alle … Minuten", "android": "Daten aktualisieren", "iphone": "Aktualisieren", "windows": "Aktualisieren alle … Minuten"},
+  "einst_neu_laden_minuten": {"linux+mac+windows": "Daten neu laden alle … Minuten", "android": "Daten aktualisieren", "iphone": "Aktualisieren"},
   "einst_neu_laden_tooltip": {"linux": "Daten jetzt neu laden"},
   "einst_nichts_gespeichert": {"linux": "{fehler}\nNichts gespeichert."},
   "einst_ohne_pruefung_speichern": {"linux": "Ohne erfolgreiche Prüfung speichern"},
@@ -394,14 +389,14 @@
   "einst_schule_suchen": {"windows": "Schule suchen"},
   "einst_schule_titel": {"linux+android+iphone+mac": "Schule"},
   "einst_server": {"android+mac+windows": "Server"},
-  "einst_server_hinweis": {"android": "z. B. nessa.webuntis.com – oder die komplette WebUntis-Adresse einfügen", "windows": "z. B. nessa.webuntis.com – oder die komplette Adresse der WebUntis-Anmeldeseite einfügen."},
-  "einst_server_platzhalter": {"iphone": "Server, z. B. nessa.webuntis.com", "mac": "nessa.webuntis.com"},
+  "einst_server_hinweis": {"android+windows": "z. B. nessa.webuntis.com – oder die komplette WebUntis-Adresse einfügen"},
+  "einst_server_platzhalter": {"iphone+mac": "Server, z. B. nessa.webuntis.com"},
   "einst_server_schule_hinweis": {"iphone": "Wird bei der Suche ausgefüllt. Die Adresse aus dem Browser (…/WebUntis/?school=…) kann auch komplett unter „Server“ eingefügt werden."},
   "einst_server_schule_titel": {"iphone": "Server und Schule"},
   "einst_spalten": {"linux+mac+windows": "Spalten"},
   "einst_spalten_einheit": {"windows": "bei Block"},
   "einst_speichere_schluesselbund": {"linux": "Speichere im Schlüsselbund …"},
-  "einst_sso_hinweis": {"iphone": "Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt.", "mac": "Reine SSO-Anmeldung (Microsoft, Google, IServ) wird nicht unterstützt."},
+  "einst_sso_hinweis": {"iphone+mac": "Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt."},
   "einst_suche_laeuft": "Suche …",
   "einst_suchen": "Suchen",
   "einst_teilen": {"android": "Teilen"},
@@ -431,7 +426,7 @@
   "einst_zugang_beschreibung": {"android": "Schüler- oder Eltern-Konto von WebUntis. Ein Eltern-Konto liefert alle verknüpften Kinder."},
   "einst_zugang_dialog_titel": {"windows": "Stundenplan – WebUntis-Zugang"},
   "einst_zugang_einrichten": {"android": "Zugang einrichten"},
-  "einst_zugang_entfernen": {"android+iphone": "Zugang entfernen", "mac": "Zugang entfernen …"},
+  "einst_zugang_entfernen": {"android+iphone+mac": "Zugang entfernen"},
   "einst_zugang_entfernen_detail": {"linux": "Das Passwort wird aus dem Schlüsselbund gelöscht.", "android": "{name} wird von diesem Gerät entfernt. Widgets mit einem Kind dieses Zugangs zeigen danach einen Hinweis.", "mac": "Zugang, Passwort und gespeicherte Daten werden von diesem Mac gelöscht."},
   "einst_zugang_entfernen_frage": {"linux+android+mac+windows": "{name} entfernen?"},
   "einst_zugang_entfernen_hinweis": {"iphone": "Der Zugang wird von diesem Gerät entfernt. Widgets mit einem Kind dieses Zugangs zeigen danach einen Hinweis."},
@@ -458,7 +453,7 @@
   "fehler_http_mit_code": "HTTP-Fehler {n} bei {was} ({code})",
   "fehler_http_mit_code_kurz": "HTTP-Fehler {n} ({code})",
   "fehler_http_umleitung": "Server leitet um (HTTP {n}) – Server und Schulname prüfen.",
-  "fehler_intern": {"android": "Interner Fehler: {typ}: {meldung}", "iphone": "Interner Fehler: {fehler}"},
+  "fehler_intern": {"android+iphone": "Interner Fehler: {typ}: {meldung}"},
   "fehler_kein_benutzer": "Kein Benutzername eingetragen.",
   "fehler_kein_browser": {"android": "Kein Browser gefunden: {url}"},
   "fehler_kein_json": "Unerwartete Antwort ({was}) – kein JSON.",
@@ -501,7 +496,6 @@
   "geraet_link_text": "Auf meinem Gerät geprüft",
   "hausuebung_erledigt": "✓ {fach}",
   "hausuebung_text_mit_bemerkung": "{text} ({bemerkung})",
-  "hausuebung_titel_vorgabe": {"windows": "Hausübung"},
   "hinweis_anordnung_ziehen": {"mac": "Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“."},
   "hinweis_bericht_gespeichert": {"android": "(Bericht gespeichert – er erscheint beim nächsten Öffnen der App zum Teilen.)"},
   "hinweis_kind": {"linux": "", "android+iphone": "Zum Einrichten tippen.", "mac": "Zum Einrichten klicken.", "windows": "Rechtsklick → „Kind“."},
@@ -509,6 +503,7 @@
   "hinweis_kind_alle_zusammen_uebersicht": {"android": "„Alle zusammen“ zeigt das Wichtigste aller Kinder in einer Liste, jeweils mit Vorname."},
   "hinweis_kind_antippen": {"android": "Antippen, um Anzeigenamen und Geburtstag zu ändern."},
   "hinweis_klasse_eintragen": "Ggf. beim Zugang eine Klasse eintragen.",
+  "hinweis_nicht_eingerichtet": {"linux": "im App-Menü „Stundenplan-Widget“ öffnen.", "android+iphone": "Tippen, um einen WebUntis-Zugang einzurichten.", "mac": "Klicken, um einen WebUntis-Zugang einzurichten.", "windows": "Rechtsklick → „Zugänge & Einstellungen …“, um einen WebUntis-Zugang einzutragen."},
   "hinweis_server_pruefen": "Server-Adresse prüfen.",
   "hinweis_treffer_waehlen": {"android+iphone": "bitte antippen.", "mac": "bitte anklicken.", "windows": "bitte auswählen."},
   "hinweis_widget_hinzufuegen": {"android": "Zuerst einen WebUntis-Zugang hinzufügen, dann auf dem Startbildschirm lange auf eine freie Stelle tippen → Widgets.", "iphone": "Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind (beim Sammelwidget auch Darstellung und Bereiche) wählen: lange auf das Widget drücken → „Widget bearbeiten“."},
@@ -516,9 +511,9 @@
   "hinweis_widget_kind_waehlen": {"android": "Je Widget lässt sich ein Kind wählen oder „Alle“ (mit ◀ ▶ wechseln): beim Hinzufügen oder über das Zahnrad im Widget."},
   "hinweis_zugangsdaten_eintragen": {"android+iphone+mac+windows": "Jetzt Benutzername und Passwort eintragen."},
   "hinweis_zum_laden": {"linux+windows": "", "android+iphone": "Tippen zum Laden.", "mac": "Klicken zum Laden."},
-  "intervall_minuten": {"android": "alle {n} Minuten", "iphone": "alle {n} min"},
+  "intervall_minuten": {"android+iphone": "alle {n} Minuten"},
   "intervall_stuendlich": {"android+iphone": "stündlich"},
-  "intervall_stunden": {"android": "alle {n} Stunden", "iphone": "alle {n} h"},
+  "intervall_stunden": {"android+iphone": "alle {n} Stunden"},
   "ios_app_group_fehlt": {"iphone": "Die Widgets können die Daten der App nicht lesen (App Group fehlt). Bitte die App mit AltStore installieren – siehe Anleitung."},
   "ios_datenaustausch_nicht_verfuegbar": {"iphone": "nicht verfügbar"},
   "ios_datenaustausch_ok": {"iphone": "OK"},
@@ -549,9 +544,8 @@
   "leer_kein_kind": "Kein passendes Kind gefunden.",
   "leer_keine_daten": "Noch keine Daten.",
   "leer_klassenbuch": "Keine Klassenbucheinträge in den letzten 30 Tagen.",
-  "leer_laedt": {"android+iphone+mac+windows": "Lade Daten …"},
   "leer_mitteilungen": "Keine Mitteilungen in den letzten 30 Tagen.",
-  "leer_nicht_eingerichtet": {"linux": "Noch nicht eingerichtet: im App-Menü „Stundenplan-Widget“ öffnen.", "android+iphone": "Tippen, um einen WebUntis-Zugang einzurichten.", "mac": "Klicken, um einen WebUntis-Zugang einzurichten.", "windows": "Rechtsklick → „Zugänge & Einstellungen …“, um einen WebUntis-Zugang einzutragen."},
+  "leer_nicht_eingerichtet": "Noch nicht eingerichtet:",
   "leer_stundenplan": "Keine Stunden in den nächsten zwei Wochen.",
   "leer_tests": "Keine Tests in den nächsten Wochen.",
   "leer_uebersicht": "Nichts Besonderes – keine Änderungen, Tests oder offenen Hausübungen.",
@@ -572,7 +566,6 @@
   "menue_webuntis_oeffnen": {"mac+windows": "WebUntis im Browser öffnen"},
   "menue_widerrufen": {"mac": "Widerrufen"},
   "menue_widget_hinzufuegen": {"mac+windows": "Widget hinzufügen"},
-  "menue_widget_sammel": {"mac": "Sammelwidget"},
   "menue_wiederholen": {"mac": "Wiederholen"},
   "mitteilung_nachricht_des_tages": "Nachricht des Tages",
   "mitteilung_standard": "Mitteilung",
@@ -715,7 +708,6 @@
   "test_klasse_unbekannt": "Klasse ?",
   "test_mitteilungen_nicht_verfuegbar": "Mitteilungen nicht verfügbar – {fehler}",
   "test_nicht_verfuegbar": "nicht verfügbar – {fehler}",
-  "test_titel_vorgabe": {"windows": "Test"},
   "test_verbindung_ok": "Verbindung OK.",
   "uebersicht_eintrag_detail": "{tag}: {titel}",
   "uebersicht_fach_klammer": "({fach})",
