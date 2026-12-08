@@ -487,6 +487,7 @@ class Session(server: String, school: String) {
             if (kids.isEmpty() && mine.s("type").uppercase() == "STUDENT" && r != null && truthy(r.opt("id")))
                 kids += Child(r.i("id"), Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty { "Kind ${asInt(r.opt("id"))}" })
         } catch (e: UntisException) {
+            if (e.code == 401) e.account = true
             if (e.connection || e.account) throw e
         } catch (_: Exception) {   // unerwartete Antwort: der nächste Weg
             kids.clear()
@@ -502,6 +503,7 @@ class Session(server: String, school: String) {
                     }
                 }
             } catch (e: UntisException) {
+                if (e.code == 401) e.account = true
                 if (e.connection || e.account) throw e
             } catch (_: Exception) {
                 kids.clear()
@@ -513,6 +515,7 @@ class Session(server: String, school: String) {
                 ensureApp()
                 name = Parse.nameOf(app?.obj("user")?.opt("person"), "displayName")
             } catch (e: UntisException) {
+                if (e.code == 401) e.account = true
                 if (e.connection || e.account) throw e
             } catch (_: Exception) {
                 name = ""

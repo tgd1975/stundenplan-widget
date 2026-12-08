@@ -98,6 +98,16 @@ class AbrufTest {
         }
     }
 
+    @Test fun kinderliste401NachDerNeuanmeldungIstEinFehlerDesZugangs() {
+        for (fehler in listOf("${rest}timetable/menu:401", "${rest}timetable/menu:401,${rest}app/data:401")) {
+            config("reset=1")
+            config("fehler=$fehler")
+            val e = untisFehler { abruf() }
+            assertTrue(fehler, e.code == 401 && e.account)
+            assertEquals(fehler, listOf("authenticate", "logout", "authenticate", "logout"), anmeldungen())   // nur eine Neuanmeldung
+        }
+    }
+
     @Test fun kinderlisteAbgesagtFaelltAufDieNaechsteQuelleZurueck() {
         config("fehler=${rest}timetable/menu:403")
         assertEquals(listOf("Max Muster", "Mia Muster"), abruf().children.map { it.child.name })
