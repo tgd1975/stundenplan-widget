@@ -289,6 +289,22 @@ class DateienTest(unittest.TestCase):
             self.assertEqual(len(gt.kopien(w, "windows")), 1)
             self.assertEqual(len(gt.kopien(w, "linux")), 0)
 
+    def test_kopien_ausnahme_zwischen_markierungen(self):
+        t, w = mit_beispiel()
+        with t:
+            (w / "ios").mkdir()
+            (w / "ios/A.swift").write_text(
+                '// texte-ausnahme-anfang: App Intents lesen Titel zur Übersetzungszeit\n'
+                'let a = "Noch keine Daten."\n'
+                '// texte-ausnahme-ende\n'
+                'let b = "Noch keine Daten."\n', encoding="utf-8")
+            treffer = gt.kopien(w, "apple")
+            self.assertEqual(len(treffer), 1)
+            self.assertIn("ios/A.swift:4", treffer[0])
+            (w / "ios/A.swift").write_text('// texte-ausnahme-anfang\nlet a = 1\n', encoding="utf-8")
+            with self.assertRaises(gt.TexteFehler):
+                gt.kopien(w, "apple")
+
     def test_ungueltige_texte_json_ist_ein_befund(self):
         t, w = mit_beispiel()
         with t:
