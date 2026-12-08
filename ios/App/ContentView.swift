@@ -184,11 +184,11 @@ struct ContentView: View {
             DisclosureGroup(AppInfo.licenseLink) {
                 Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
             }
-            LabeledContent("Datenaustausch mit Widgets", value: Store.isShared ? "OK" : "nicht verfügbar")
+            LabeledContent("Datenaustausch mit Widgets", value: Phone.isShared ? "OK" : "nicht verfügbar")
         } header: {
             Text("Info")
         } footer: {
-            if !Store.isShared {
+            if !Phone.isShared {
                 Text("Die Widgets können die Daten der App nicht lesen (App Group fehlt). Bitte die App mit AltStore installieren – siehe Anleitung.")
             }
         }

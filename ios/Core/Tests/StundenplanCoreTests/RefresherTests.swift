@@ -86,6 +86,35 @@ final class RefresherTests: StoreTestCase {
         }
     }
 
+    /** Nach „Passwort falsch“ (-8504/-8500) kein automatischer Abruf, die alten Daten bleiben stehen (Kontosperre vermeiden). */
+    func testRejectedCredentialsStopAutomaticFetchesAndKeepOldData() throws {
+        for code in [-8504, -8500] {
+            calls = []
+            try store.saveAccount(account(), password: "x")
+            let old = AccountData(children: [ChildData(child: Child(id: 1, name: "Max"))], fetchedAt: 1, error: "falsch", errorCode: code)
+            store.saveData(account(), old)
+            let r = refresher()
+            let later = Date().addingTimeInterval(86_400)
+            XCTAssertFalse(r.anyDue(now: later), "\(code)")
+            XCTAssertFalse(r.run(force: false, now: later), "\(code)")
+            XCTAssertEqual(calls, [], "\(code)")
+            answer = { throw UntisError(code, "falsch") }
+            XCTAssertTrue(r.run(force: true, now: later), "\(code)")      // nur von Hand
+            XCTAssertEqual(calls, ["x"], "\(code)")
+            XCTAssertEqual(store.loadData(account()).children.count, 1, "\(code)")
+            XCTAssertEqual(store.loadData(account()).errorCode, code)
+        }
+    }
+
+    /** Die Widgets des iPhones laden früher als das Intervall und fragen vorher, ob etwas fällig ist. */
+    func testMinAgeShortensTheInterval() throws {
+        try store.saveAccount(account(), password: "x")
+        let now = Date()
+        store.saveData(account(), success(now.addingTimeInterval(-26 * 60)))      // 26 Minuten alt, Intervall 30
+        XCTAssertFalse(Refresher(store: store).anyDue(now: now))
+        XCTAssertTrue(Refresher(store: store, minAge: { $0 - 5 }).anyDue(now: now))
+    }
+
     func testErrorsKeepOldDataAndRetryAfterPause() throws {
         try store.saveAccount(account(), password: "x")
         let r = refresher()

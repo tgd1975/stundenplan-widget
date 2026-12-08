@@ -213,10 +213,8 @@ struct SettingsView: View {
 
     private var display: some View {
         Section {
-            Picker("Aktualisieren", selection: model.binding(\.refreshMinutes)) {
-                ForEach(Config.refreshChoices, id: \.self) { m in
-                    Text(m < 60 ? "alle \(m) Minuten" : (m == 60 ? "stündlich" : "alle \(m / 60) Stunden")).tag(m)
-                }
+            Stepper(value: model.binding(\.refreshMinutes), in: BasicConfig.minRefresh...BasicConfig.maxRefresh, step: 5) {
+                LabeledContent("Aktualisieren alle …", value: "\(model.config.refreshMinutes) Minuten")
             }
             Picker("Grunddesign", selection: model.binding(\.appearance)) {
                 Text("Wie macOS").tag("auto")

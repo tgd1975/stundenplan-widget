@@ -62,7 +62,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         self.store = store
         self.demo = demo
         board = Board(store: store)
-        refresher = Refresher(store: store)
+        refresher = Refresher(store: store, patient: true)
         super.init()
         board.isLoading = { [refresher] in refresher.isLoading }
     }
