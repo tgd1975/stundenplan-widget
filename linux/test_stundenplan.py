@@ -873,10 +873,12 @@ class PrivateFiles(unittest.TestCase):
 
 
 FAKE_CURL = """#!/bin/sh
-out=""
+out="" proto="" tls=""
 while [ $# -gt 0 ]; do
-  case "$1" in -o) out=$2; shift 2;; --proto) shift 2;; -*) shift;; *) url=$1; shift;; esac
+  case "$1" in -o) out=$2; shift 2;; --proto) proto=$2; shift 2;; --tlsv1.2) tls=1; shift;; -*) shift;; *) url=$1; shift;; esac
 done
+# ohne diese Optionen folgte curl auch einer Weiterleitung auf http:// (SI-5)
+[ "$proto" = "=https" ] && [ -n "$tls" ] || exit 2
 case "$url" in *api.github.com*) f=$FAKE_SITE/release.json;; *) f=$FAKE_SITE/${url##*/};; esac
 [ -f "$f" ] || exit 22
 if [ -n "$out" ]; then cat "$f" > "$out"; else cat "$f"; fi
