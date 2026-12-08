@@ -30,6 +30,17 @@ import untis as u  # noqa: E402
 import stundenplan as sp  # noqa: E402
 import feste  # noqa: E402
 
+sys.path.insert(0, str(HERE.parent / "tools"))
+_argv, sys.argv = sys.argv, ["mock_untis"]   # das Modul liest beim Import einen Port aus sys.argv
+import mock_untis as mock_daten  # noqa: E402  – nur die Konstanten: Namen, Kennungen, Geburtstage, unbekannte Klasse
+sys.argv = _argv
+
+GEBURT = mock_daten.GEBURTSTAGE[1234]                      # "2012-03-14"
+GEBURT_ZAHL = int(GEBURT.replace("-", ""))                 # 20120314
+GEBURT_PUNKT = ".".join(reversed(GEBURT.split("-")))       # "14.03.2012"
+GEBURT_JAHR = int(GEBURT[:4])                              # 2012
+GEBURT_ELTERN = mock_daten.GEBURTSTAGE[900]
+
 u.ALLOW_LOCAL_HTTP = True   # nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
 
 FIX = HERE.parent / "android" / "app" / "src" / "test" / "resources"
@@ -989,11 +1000,11 @@ DIAGNOSE_FAELLE = [
     ("datumsformen_bleiben", "Datum", [{"a": "2026-12-07", "b": "2026-12-07T08:00", "c": "2026-12-07T08:00:00",
                                          "d": "2026-12-07T08:00:00+01:00", "e": "2026-12-07T08:00:00.123Z",
                                          "f": "2026-12-07 08:00", "g": "07:45", "h": "7:45", "i": "07:45:30",
-                                         "j": "2026-12-07T08:00:00-0530"}]),
+                                         "j": "2026-12-07T08:00:00-0530", "k": "2026-12-07T08:00:00.123456789"}]),
     ("datumsformen_nur_ascii_und_ganz", "Datum", [{"a": "20261207", "b": "2026-12-07x", "c": "2026-12-07\n",
                                                     "d": "12-07-2026", "e": "07.12.2026", "f": "٢٠٢٦-١٢-٠٧",
                                                     "g": "2026-12-7", "h": " 07:45", "i": "07:45\n",
-                                                    "j": "2026-12-07 0664123456789", "k": "2026-12-07T0800",
+                                                    "j": "2026-12-07 0664123456789", "k": "2026-12-07T0800", "o": "2026-12-07T08:00:00.0664123456789",
                                                     "l": "2026-12-07T08:00:00.", "m": "2026-12-07T08:00:00:00",
                                                     "n": "2026-12-07T8:00"}]),
     ("behaltener_schluessel_gueltig", "Schlüssel", [{"status": "CANCELLED", "type": "STUDENT", "code": "a-b_c-d_e",
@@ -1003,7 +1014,7 @@ DIAGNOSE_FAELLE = [
     ("behaltener_schluessel_ungueltig", "Schlüssel", [{"type": "Max Muster", "status": "Müller", "code": "a/b",
                                                         "messageKey": "Fehler: Max", "role": "ab\n", "layout": "a b",
                                                         "excuseStatus": "entschuldigt (Mia)", "icons": "<b>"}]),
-    ("behaltener_schluessel_punkt_doppelpunkt", "Schlüssel", [{"type": "max.mustermann", "status": "schule.example",
+    ("behaltener_schluessel_punkt_doppelpunkt", "Schlüssel", [{"type": "Max.Muster", "status": "schule.example",
                                                                 "code": "a:b", "messageKey": "app.error.not_allowed",
                                                                 "role": "10.0.0.1", "layout": "ok_1-2"}]),
     ("behaltener_schluessel_leer_und_datum", "Schlüssel", [{"type": "", "status": "2026-12-07", "code": "07:45",
@@ -1054,26 +1065,28 @@ DIAGNOSE_FAELLE = [
                                                                  "12 ": 4, "١٢": 5, "１２": 6, "1e3": 7, "-3": 8,
                                                                  "personId": 7}]),
     ("kennung_ziffernschluessel_nullen_zuerst", "Kennung", [{"0": {"x": 1}, "00": {"x": 2}, "5": {"x": 3}, "005": {"x": 4}}]),
-    ("geburt_text", "Geburt", [{"birthDate": "2010-05-17", "birthdate": "17.05.2010", "dateOfBirth": "x",
-                                 "Birthday": "", "BIRTH": "2010-05-17T00:00:00"}]),
-    ("geburt_zahl", "Geburt", [{"birthDate": 20100517, "birth": 0, "birthYear": 2010, "geburt": 20100517}]),
+    ("geburt_text", "Geburt", [{"birthDate": GEBURT, "birthdate": GEBURT_PUNKT, "dateOfBirth": "x",
+                                 "Birthday": "", "BIRTH": GEBURT + "T00:00:00"}]),
+    ("geburt_zahl", "Geburt", [{"birthDate": GEBURT_ZAHL, "birth": 0, "birthYear": GEBURT_JAHR, "geburt": GEBURT_ZAHL}]),
     ("geburt_null_bool_liste_objekt", "Geburt", [{"birthDate": None, "birthFlag": True, "birthOther": False,
-                                                   "birthList": ["2010-05-17", 20100517, None],
-                                                   "birthObject": {"year": 2010, "d": "x"}}]),
+                                                   "birthList": [GEBURT, GEBURT_ZAHL, None],
+                                                   "birthObject": {"year": GEBURT_JAHR, "d": "x"}}]),
     ("geburt_vor_kennung_und_schluessel", "Geburt", [{"birthId": 1234, "birthstatus": "STUDENT", "x": {"birth": 5}}]),
     ("beispiel_antwort_app_data", "Beispiel", [{
-        "tenant": {"id": 4711, "displayName": "Gymnasium Musterstadt", "name": "gym-musterstadt"},
-        "currentSchoolYear": {"id": 3, "name": "2026/2027", "dateRange": {"start": "2026-09-07", "end": "2027-07-09"}},
-        "user": {"id": 36, "name": "eltern", "locale": "de", "email": None, "roles": ["PARENT"],
+        "tenant": {"id": "4711", "displayName": "Gymnasium Musterstadt", "name": "gym-musterstadt"},
+        "currentSchoolYear": {"id": 12, "name": "2026/2027", "dateRange": {"start": "2026-09-07", "end": "2027-07-09"}},
+        "user": {"id": 77, "name": "eltern", "locale": "de", "email": None, "roles": ["PARENT"],
                  "permissions": {"views": ["TIMETABLE", "EXAMS", "MESSAGES", "ABSENCES"]},
-                 "person": {"id": 900, "displayName": "Eltern Muster", "birthDate": "1980-01-01"},
+                 "person": {"id": 900, "displayName": "Eltern Muster", "birthDate": GEBURT_ELTERN},
                  "students": [{"id": 1234, "displayName": "Max Muster"}, {"id": 1235, "displayName": "Mia Muster"}]},
         "holidays": []}]),
     ("beispiel_antwort_klassenbuch", "Beispiel", [[
         {"studentid": 1234, "surname": "Muster", "forname": "Max", "date": 20261204, "subject": "Deutsch",
-         "text": "Hausübung vergessen", "reason": "HÜ", "unread": False, "birthDate": "2010-05-17"},
-        {"studentid": 1235, "surname": "Muster", "forname": "Mia", "date": 20261203, "subject": "Mathematik",
-         "text": "", "reason": "", "unread": True}]]),
+         "text": "", "reason": "Hausübung vergessen", "unread": False, "birthDate": GEBURT},
+        {"studentid": 1235, "surname": "Muster", "forname": "Mia", "date": 20261203, "subject": "Sport",
+         "text": "", "reason": "Turnsachen vergessen", "unread": True}]]),
+    ("objektschluessel_bleiben_ausser_ziffern", "Schlüssel", [{"Eltern Muster": 1, "u1234": 5, "Max Muster": {"personId": 1234},
+                                                               "1234": {"id": 1235}, "Mia": "Mia Muster"}]),
 ]
 
 
@@ -1100,12 +1113,12 @@ def _legacy_fehler(err):
 
 def _verbindung(grund):
     with mock.patch.object(u._opener, "open", side_effect=urllib.error.URLError(grund)):
-        return _fehler(lambda: u._http("GET", "https://geheim-schule.example/x", {}))
+        return _fehler(lambda: u._http("GET", "https://schule.example/x", {}))
 
 
 def _schluesselbund(was):
-    acc = sp.Account("a1", "geheim-schule.example", "geheimschule", "max.mustermann")
-    prozess = subprocess.CompletedProcess([], 1, b"", b"Fehler mit geheimschule und max.mustermann")
+    acc = sp.Account("a1", "schule.example", "gym-musterstadt", "max")
+    prozess = subprocess.CompletedProcess([], 1, b"", b"Fehler mit gym-musterstadt und max")
     if was == "nicht_erreichbar":
         with mock.patch.object(sp.subprocess, "run", side_effect=subprocess.TimeoutExpired(["secret-tool", acc.secret_key], 15)), \
                 mock.patch.object(sp.shutil, "which", return_value="/usr/bin/secret-tool"):
@@ -1125,7 +1138,7 @@ def fehlertexte_aus_code() -> list:
     kein_json = _rpc_antwort("<html>Max Muster</html>")
     eintraege = [
         ("verbindung", "0: Keine Verbindung (<Typname>)", _verbindung(ConnectionRefusedError("Host 10.0.0.1"))),
-        ("zertifikat", "0: Keine Verbindung (<Typname>)", _verbindung(ssl.SSLCertVerificationError("Host geheim-schule.example"))),
+        ("zertifikat", "0: Keine Verbindung (<Typname>)", _verbindung(ssl.SSLCertVerificationError("Host schule.example"))),
         ("zeitueberschreitung", "0: Keine Verbindung (<Typname>)", _verbindung(TimeoutError("timed out"))),
         ("http_status", "<Status>: HTTP-Fehler <Status>", _fehler(lambda: (_ for _ in ()).throw(u.http_error(500, "", "exams")))),
         ("http_status_mit_errorcode", "<Status>: HTTP-Fehler <Status> (<errorCode>)",
@@ -1147,7 +1160,7 @@ def fehlertexte_aus_code() -> list:
          _legacy_fehler({"data": {"messageKey": "app.error: Max Muster"}})),
         ("fehler_kein_objekt", "-1: WebUntis meldet einen Fehler", _legacy_fehler("Max Muster")),
         ("klasse_nicht_gefunden", "0: Klasse nicht gefunden.",
-         _fehler(lambda: _klasse_suchen("Geheimklasse"))),
+         _fehler(lambda: _klasse_suchen(mock_daten.KLASSE_UNBEKANNT))),
         ("kein_token", "<Status>: REST-Zugang nicht möglich (kein Token).",
          _kein_token()),
         ("keine_sitzung", "0: Anmeldung fehlgeschlagen (keine Sitzung erhalten).",
@@ -1199,7 +1212,8 @@ def diagnose_faelle_json() -> str:
                            "(12345678901234567890 darf nicht überlaufen und nicht stehen bleiben); Ziffern-Schlüssel "
                            "und Zahlen teilen sich die Nummer; Ziffern nur ASCII 0-9, führende Nullen zählen nicht "
                            "(\"007\" = 7; kommen zwei Schlüssel auf dieselbe Nummer, gewinnt wie bei einem Dictionary "
-                           "der spätere). Die Reihenfolge der Schlüssel im Objekt zählt für die Nummerierung. Die "
+                           "der spätere). Alle anderen Objektschlüssel (auch Namen wie \"Eltern Muster\" oder \"u1234\") bleiben "
+                           "unverändert; ihre Werte folgen den Regeln. Die Reihenfolge der Schlüssel im Objekt zählt für die Nummerierung. Die "
                            "Ausgabe wird als JSON verglichen (1.5 = 1.5, 0.0 darf als 0 gelesen werden). fehlertexte: "
                            "die festen Fehlertexte im Bericht (error, sectionErrors, messagesError), Form "
                            "<Code>: <fester Text>; <Platzhalter> in vorlage stehen für den Wert (Typname = Name der "
@@ -1240,7 +1254,7 @@ class Diagnose(unittest.TestCase):
                          a({"studentIds": [30, 40], "klasseId": 0, "personId": -1, "n": 7}, ids={}))
         self.assertEqual({"klasseId": 1, "z": {"1": 5}}, a({"klasseId": 1234, "z": {"1234": 5}}, ids={}))
         self.assertEqual({"birthDate": "<Datum>", "Birth": "<Datum>", "x": None},
-                         a({"birthDate": 20100517, "Birth": "2010-05-17", "x": None}))
+                         a({"birthDate": GEBURT_ZAHL, "Birth": GEBURT, "x": None}))
         self.assertIs(True, a(True, "personId"))
         self.assertEqual({"1": 1}, a({"9" * 5000: 1}))   # Ziffern-Schlüssel beliebiger Länge brechen nichts ab
         self.assertEqual({"personId": 1, "klasseId": 1}, a({"personId": 1234.0, "klasseId": 1234}))
@@ -1249,7 +1263,7 @@ class Diagnose(unittest.TestCase):
 
     def test_fehlertexte_sind_fest(self):
         """Der feste Text eines Fehlers nennt weder Host noch Klasse noch Text vom Server."""
-        geheim = "Geheim-Schule Max Muster 8b"
+        geheim = "Gymnasium Musterstadt Max Muster 8b"
         cases = []
         with mock.patch.object(u, "_http", return_value=(200, json.dumps({"error": {"code": -9999, "message": geheim}}))):
             s = u.Session("https://schule.example", "x")
@@ -1279,20 +1293,20 @@ class Diagnose(unittest.TestCase):
             cases.append(e.exception)
         with mock.patch.object(u.Session, "rpc", return_value=[{"id": 1, "name": "5a"}]):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").find_class_id("Geheimklasse")
+                u.Session("https://schule.example", "x").find_class_id(mock_daten.KLASSE_UNBEKANNT)
             cases.append(e.exception)
             self.assertEqual("0: Klasse nicht gefunden.", e.exception.report())
-            self.assertIn("Geheimklasse", str(e.exception))   # die Anzeige im Widget bleibt ausführlich
-        err = urllib.error.URLError(ssl.SSLCertVerificationError("Hostname mismatch, certificate is not valid for geheim-schule.example"))
+            self.assertIn(mock_daten.KLASSE_UNBEKANNT, str(e.exception))   # die Anzeige im Widget bleibt ausführlich
+        err = urllib.error.URLError(ssl.SSLCertVerificationError("Hostname mismatch, certificate is not valid for schule.example"))
         with mock.patch.object(u._opener, "open", side_effect=err):
             with self.assertRaises(u.UntisError) as e:
-                u._http("GET", "https://geheim-schule.example/x", {})
+                u._http("GET", "https://schule.example/x", {})
             cases.append(e.exception)
             self.assertEqual("0: Keine Verbindung (SSLCertVerificationError)", e.exception.report())
-            self.assertIn("geheim-schule.example", str(e.exception))
+            self.assertIn("schule.example", str(e.exception))
         for c in cases:
             self.assertTrue(c.report().startswith(f"{c.code}: "), c.report())
-            for wort in ("Geheim", "Max", "geheim", "8b", "schule.example", "Muster"):
+            for wort in ("Gymnasium", "Max", "8b", "schule.example", "Muster"):
                 self.assertNotIn(wort, c.report())
 
     def _bericht(self, accounts, passwort="geheim", vorbereiten=None, speichern=True):
@@ -1312,8 +1326,8 @@ class Diagnose(unittest.TestCase):
                 sp.cmd_diagnose(argparse.Namespace(out=str(ziel)))
             return ziel.read_text("utf-8"), buf.getvalue()
 
-    KONTO = ("geheim-schule.example", "geheimschule", "max.mustermann")
-    TABU = ("max.mustermann", "geheimschule", "geheim-schule", "example", "secret-tool", "mustermann")
+    KONTO = ("schule.example", "gym-musterstadt", "max")
+    TABU = ("max", "gym-musterstadt", "schule.example", "secret-tool", "Musterstadt")
 
     def _ohne_konto(self, bericht, konsole, fehler):
         self.assertEqual(fehler, json.loads(bericht)["accounts"][0]["error"])
@@ -1352,7 +1366,7 @@ class Diagnose(unittest.TestCase):
     def test_schluesselbund_meldet_fehler_ohne_stderr(self):
         def ersatz(d):
             tool = Path(os.environ["PATH"]) / "secret-tool"
-            tool.write_text("#!/bin/sh\necho \"geheimschule max.mustermann $*\" >&2\nexit 2\n")
+            tool.write_text("#!/bin/sh\necho \"gym-musterstadt max $*\" >&2\nexit 2\n")
             tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
         bericht, konsole = self._bericht([sp.Account("a1", *self.KONTO)], vorbereiten=ersatz)
         self._ohne_konto(bericht, konsole, "0: Schlüsselbund: Lesen fehlgeschlagen")
@@ -1386,25 +1400,25 @@ class Diagnose(unittest.TestCase):
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
         s.close()   # niemand lauscht mehr: Verbindung abgelehnt
-        bericht, konsole = self._bericht([sp.Account("a1", f"http://127.0.0.1:{port}", "geheimschule", "geheimuser")])
+        bericht, konsole = self._bericht([sp.Account("a1", f"http://127.0.0.1:{port}", "gym-musterstadt", "max")])
         r = json.loads(bericht)
         self.assertEqual("0: Keine Verbindung (ConnectionRefusedError)", r["accounts"][0]["error"])
         for text in (bericht, konsole):
-            for wort in ("127.0.0.1", str(port), "geheimschule", "geheimuser", "Errno"):
+            for wort in ("127.0.0.1", str(port), "gym-musterstadt", "max", "Errno"):
                 self.assertNotIn(wort, text)
 
     def test_zertifikatsfehler_ohne_host(self):
-        err = urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed: Hostname mismatch, certificate is not valid for 'geheim-schule.example'"))
+        err = urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed: Hostname mismatch, certificate is not valid for 'schule.example'"))
         with mock.patch.object(u._opener, "open", side_effect=err):
-            bericht, konsole = self._bericht([sp.Account("a1", "geheim-schule.example", "geheimschule", "geheimuser")])
+            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "gym-musterstadt", "max")])
         self.assertEqual("0: Keine Verbindung (SSLCertVerificationError)", json.loads(bericht)["accounts"][0]["error"])
         for text in (bericht, konsole):
-            for wort in ("geheim", "example", "Hostname", "certificate"):
+            for wort in ("example", "Hostname", "certificate", "gym-musterstadt", "max"):
                 self.assertNotIn(wort, text)
 
     def test_fremde_ausnahme_nur_typname(self):
         with mock.patch.object(u, "fetch_account", side_effect=RuntimeError("Pfad /home/max/geheim")):
-            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "s", "geheimuser")])
+            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "s", "max")])
         self.assertEqual("0: RuntimeError", json.loads(bericht)["accounts"][0]["error"])
         for text in (bericht, konsole):
             self.assertNotIn("geheim", text)
@@ -1412,11 +1426,11 @@ class Diagnose(unittest.TestCase):
     def test_serverfehler_ohne_servertext(self):
         antwort = json.dumps({"error": {"code": -9999, "message": "Max Muster in 8b gesperrt"}})
         with mock.patch.object(u, "_http", return_value=(200, antwort)):
-            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "geheimschule", "geheimuser")])
+            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "gym-musterstadt", "max")])
         r = json.loads(bericht)
         self.assertEqual("-9999: WebUntis-Fehler", r["accounts"][0]["error"])
         for text in (bericht, konsole):
-            for wort in ("Muster", "8b", "gesperrt", "geheim"):
+            for wort in ("Muster", "8b", "gesperrt", "gym-musterstadt", "max"):
                 self.assertNotIn(wort, text)
 
 
@@ -1540,17 +1554,17 @@ class AgainstMock(unittest.TestCase):
 
     def test_diagnose_unbekannte_klasse_ohne_klassenname(self):
         """Eine eingetragene, unbekannte Klasse steht weder im Bericht noch in der Konsole (im Widget schon)."""
-        konto = sp.Account("a1", MOCK, "gym-musterstadt", "max", "Geheimklasse9z")
+        konto = sp.Account("a1", MOCK, "gym-musterstadt", "max", mock_daten.KLASSE_UNBEKANNT)
         fehler = u.UntisError(403, "Keine Berechtigung (von der Schule nicht freigegeben).")
         with mock.patch.object(u.Session, "upcoming", side_effect=fehler):
-            acc = u.fetch_account(MOCK, "gym-musterstadt", "max", "geheim", "Geheimklasse9z")
-            self.assertIn("Geheimklasse9z", acc.children[0].errors["timetable"])    # Anzeige: ausführlich
+            acc = u.fetch_account(MOCK, "gym-musterstadt", "max", "geheim", mock_daten.KLASSE_UNBEKANNT)
+            self.assertIn(mock_daten.KLASSE_UNBEKANNT, acc.children[0].errors["timetable"])    # Anzeige: ausführlich
             bericht, konsole = Diagnose._bericht(self, [konto])
         r = json.loads(bericht)
         self.assertEqual([{"timetable": "0: Klasse nicht gefunden."}], [{k: v for k, v in e.items() if k == "timetable"}
                                                                        for e in r["accounts"][0]["sectionErrors"]])
         for text in (bericht, konsole):
-            self.assertNotIn("Geheimklasse", text)
+            self.assertNotIn(mock_daten.KLASSE_UNBEKANNT, text)
 
     def test_cli_render_all_widgets(self):
         with sandbox():

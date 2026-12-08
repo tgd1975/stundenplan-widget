@@ -1048,7 +1048,7 @@ def account_from_json(d: dict) -> AccountData:
 KEEP_STRING_KEYS = {"type", "status", "code", "lstype", "cellState", "roles", "errorCode", "dateRangeType",
                     "availableTimetables", "icons", "excuseStatus", "resourceType", "lessonType", "activityType",
                     "views", "permissions", "messageKey", "role", "timetableType", "layout"}
-DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?"
+DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]{1,9})?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?"
                      r"|[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?")
 DIGITS_RE = re.compile(r"[0-9]+")
 

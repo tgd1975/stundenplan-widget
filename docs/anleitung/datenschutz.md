@@ -61,7 +61,7 @@ Einzelnen:
   Kennung hat überall dieselbe Nummer, so lassen sich Verknüpfungen nachvollziehen.
 - **Geburtsdaten** sind ersetzt.
 - **Fehlermeldungen** sind kurze, feste Sätze ohne Adresse deines Servers, ohne Schul- oder
-  Benutzernamen und ohne Text vom Server.
+  Benutzernamen und höchstens ein Fehlercode des Servers.
 - **Passwort und Sitzungsschlüssel** kommen nie hinein.
 
 Wo die Datei landet, bestimmst du; weitergegeben wird sie nur, wenn du sie selbst teilst. Sieh sie
