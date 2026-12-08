@@ -182,8 +182,15 @@ namespace StundenplanWidget
             {
                 try
                 {
-                    using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) text = sr.ReadToEnd();
+                    byte[] data;
+                    using (var rs = resp.GetResponseStream())
+                    using (var ms = new MemoryStream()) { rs.CopyTo(ms); data = ms.ToArray(); }
+                    // Weniger Bytes als angekündigt: die Verbindung brach ab (.NET wirft dabei selbst, Mono liefert den Rest stumm)
+                    if (resp.ContentLength >= 0 && data.LongLength < resp.ContentLength) throw NoConnection(url, new IOException("Antwort abgebrochen"));
+                    int skip = data.Length >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF ? 3 : 0;   // BOM wie StreamReader
+                    text = Encoding.UTF8.GetString(data, skip, data.Length - skip);
                 }
+                catch (UntisException) { throw; }
                 // Abbruch beim Lesen der Antwort ist ein Verbindungsfehler (RFE-1: letzte Daten bleiben), kein leerer Text
                 catch (WebException ex) { throw NoConnection(url, ex); }
                 catch (IOException ex) { throw NoConnection(url, ex); }

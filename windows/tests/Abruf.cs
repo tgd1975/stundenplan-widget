@@ -134,6 +134,31 @@ partial class T
         try { var x = new UntisClient(Mock, "gym-musterstadt"); x.Login("max", "falsch"); Check("bad pw", false, ""); } catch (UntisException e) { Check("bad pw", e.Code == -8504, e.Message); }
         try { var x = new UntisClient(Mock, "falsch"); x.Login("max", "geheim"); Check("bad school", false, ""); } catch (UntisException e) { Check("bad school", e.Code == -8500, e.Message); }
         try { var x = new UntisClient("http://127.0.0.1:1", "x"); x.Login("max", "geheim"); Check("no conn", false, ""); } catch (UntisException e) { Check("no conn", e.Code == 0, e.Message); }
+        // Verbindung bricht beim Lesen der Antwort ab (Kopf kommt, der Rumpf nicht): Verbindungsfehler, nicht „leere Antwort“ (RFE-1)
+        var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        int cutPort = ((IPEndPoint)listener.LocalEndpoint).Port;
+        var cutServer = new Thread(delegate ()
+        {
+            try
+            {
+                using (var cl = listener.AcceptTcpClient())
+                {
+                    var st = cl.GetStream();
+                    var buf = new byte[8192];
+                    st.Read(buf, 0, buf.Length);
+                    var head = Encoding.ASCII.GetBytes("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: 500\r\n\r\n{\"result\":");
+                    st.Write(head, 0, head.Length);
+                    st.Flush();
+                }
+            }
+            catch { }
+        });
+        cutServer.Start();
+        try { var x = new UntisClient("http://127.0.0.1:" + cutPort, "x"); x.Login("max", "geheim"); Check("Abbruch beim Lesen der Antwort", false, "kein Fehler"); }
+        catch (UntisException e) { Check("Abbruch beim Lesen der Antwort: Verbindungsfehler, nicht „kein JSON“", e.Code == 0 && e.Connection && !e.Message.Contains("kein JSON"), e.Code + " " + e.Connection + " " + e.Message); }
+        cutServer.Join(2000);
+        listener.Stop();
         var s = UntisClient.SearchSchools("Muster", Mock + "/schoolquery2"); Check("Schulsuche", s.Count == 1 && s[0].LoginName == "gym-musterstadt", s.Count > 0 ? s[0].ToString() : "");
         try { UntisClient.SearchSchools("ab"); Check("Suche zu kurz", false, ""); } catch (UntisException e) { Check("Suche zu kurz", true, e.Message); }
     }
