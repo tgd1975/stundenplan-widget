@@ -626,9 +626,9 @@ class T
         Check("parse_birthday 6.12", Feste.ParseBirthday("6.12", out d, out m, out yy) && d == 6 && m == 12 && yy == 0, d + "." + m + "." + yy);
         Check("parse_birthday 14-03-2014", Feste.ParseBirthday("14-03-2014", out d, out m, out yy) && d == 14 && m == 3 && yy == 2014, d + "." + m + "." + yy);
         Check("parse_birthday 31.02. ungültig", !Feste.ParseBirthday("31.02.", out d, out m, out yy) && !Feste.IsBirthdayValid("abc") && Feste.IsBirthdayValid("29.02."), "");
-        var hits = Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Leo", "29.02.2016") }, new DateTime(2027, 2, 28));
-        Check("29.02. am 28.02. (kein Schaltjahr)", hits.Count == 1 && hits[0] == "Leo", hits.Count.ToString());
-        Check("29.02. im Schaltjahr nicht am 28.02.", Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Leo", "29.02.2016") }, new DateTime(2028, 2, 28)).Count == 0, "");
+        var hits = Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "29.02.2016") }, new DateTime(2027, 2, 28));
+        Check("29.02. am 28.02. (kein Schaltjahr)", hits.Count == 1 && hits[0] == "Mia Muster", hits.Count.ToString());
+        Check("29.02. im Schaltjahr nicht am 28.02.", Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "29.02.2016") }, new DateTime(2028, 2, 28)).Count == 0, "");
 
         // Schmuckbilder sind in die EXE eingebettet
         var names = new List<string>(typeof(Feste).Assembly.GetManifestResourceNames());
@@ -710,6 +710,19 @@ class T
     // ------------------------------------------------------------ Diagnose
     static string Json2(object v) { return Diagnose.Format(v); }
 
+    /// Die Lehrernamen aus tools/mock_untis.py (TE), als Testwerte statt erfundener Namen (SI-7).
+    static List<object> MockTeachers()
+    {
+        var names = new List<object>();
+        string file = FindInRepo("tools/mock_untis.py");
+        if (file == null) return names;
+        var m = System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file, Encoding.UTF8), @"^TE\s*=\s*\{([^}]*)\}", System.Text.RegularExpressions.RegexOptions.Multiline);
+        if (m.Success)
+            foreach (System.Text.RegularExpressions.Match x in System.Text.RegularExpressions.Regex.Matches(m.Groups[1].Value, "\"[A-Z]+\"\\s*:\\s*\"([^\"]+)\""))
+                names.Add(x.Groups[1].Value);
+        return names;
+    }
+
     static void DiagnoseRules()
     {
         var kv = new Dictionary<string, object>();
@@ -724,9 +737,9 @@ class T
         Check("Zeichen wie in Python gezählt (Umlaut, Emoji)", (string)Diagnose.Anonymize("Größe") == "<Text, 5 Zeichen>" && (string)Diagnose.Anonymize("a\U0001F600b") == "<Text, 3 Zeichen>", (string)Diagnose.Anonymize("a\U0001F600b"));
         Check("Datum nur ganz, nicht als Teil", (string)Diagnose.Anonymize("am 2026-12-07 war es") == "<Text, 20 Zeichen>" && (string)Diagnose.Anonymize("2026-12-07x") == "<Text, 11 Zeichen>", (string)Diagnose.Anonymize("2026-12-07x"));
 
-        var five = new List<object> { "Anna", "Berta", "Cäcilie", "Dora", "Eva" };
+        var five = MockTeachers();   // die fünf Lehrernamen des Mock-Servers (tools/mock_untis.py)
         var cut = (System.Collections.IList)Diagnose.Anonymize(five);
-        Check("Liste auf 3 Einträge plus Hinweis", cut.Count == 4 && (string)cut[0] == "<Text, 4 Zeichen>" && (string)cut[3] == "… 5 Einträge insgesamt", cut.Count + " " + cut[cut.Count - 1]);
+        Check("Liste auf 3 Einträge plus Hinweis", five.Count == 5 && cut.Count == 4 && (string)cut[0] == "<Text, " + ((string)five[0]).Length + " Zeichen>" && (string)cut[3] == "… 5 Einträge insgesamt", cut.Count + " " + cut[cut.Count - 1]);
         var three = (System.Collections.IList)Diagnose.Anonymize(new List<object> { 1, 2, 3 });
         Check("drei Einträge bleiben, ohne Hinweis", three.Count == 3, three.Count.ToString());
         var roles = new Dictionary<string, object>();
@@ -777,7 +790,7 @@ class T
         Get(Mock + "/_config?examsRest=200");
         var accounts = new List<Account> { Acc("max", "geheim"), Acc("eltern", "geheim") };
         accounts[1].Id = "t2";
-        var bad = Acc("max", "Xq7-nope"); bad.Id = "t3";
+        var bad = Acc("max", "falsch"); bad.Id = "t3";
         accounts.Add(bad);
         var incomplete = new Account(); incomplete.Id = "t4";
         accounts.Add(incomplete);
@@ -824,7 +837,7 @@ class T
         bool leak = false; string leaked = "";
         foreach (string sec in secrets) if (json.Contains(sec)) { leak = true; leaked = sec.Substring(0, 6) + "…"; }
         Check("kein Token und kein Sitzungsschlüssel in der Datei", !leak, leaked);
-        string[] mockTexts = { "geheim", "Xq7-nope", "Max Muster", "Mia Muster", "Eltern Muster", "MusMax", "MusMia", "Gymnasium Musterstadt", "gym-musterstadt", "Musterstr", "Musterstadt",
+        string[] mockTexts = { "geheim", "\"falsch\"", "Max Muster", "Mia Muster", "Eltern Muster", "MusMax", "MusMia", "Gymnasium Musterstadt", "gym-musterstadt", "Musterstr", "Musterstadt",
                                "Schulfrei am Freitag", "Elternabend", "Schmidt", "Mathematik", "Deutsch", "Schularbeit", "Fortbildung", "Hausübung", "4711" };
         var found = new List<string>();
         foreach (string t in mockTexts) if (json.Contains(t)) found.Add(t);
@@ -1177,6 +1190,24 @@ class T
         Check("Zahl als errorCode/messageKey wird nicht übernommen", made["http_status_errorcode_zahl"] == "500: HTTP-Fehler 500" && made["messagekey_zahl"] == "-1: WebUntis meldet einen Fehler",
               made["http_status_errorcode_zahl"] + " | " + made["messagekey_zahl"]);
         Check("Legacy ohne Feld data: feste Antwort", made["legacy_ohne_data"] == "0: Unerwartete Antwort.", made["legacy_ohne_data"]);
+
+        // RPC mit HTTP 500 und Antwort ohne JSON: wie unter Linux „kein JSON“; Fehlerantwort im Mitschnitt auf 500 Codepunkte gekürzt
+        using (var fake = new FakeServer())
+        {
+            string emoji = "\U0001F600";
+            string longBody = new string('x', 499) + emoji + "Rest";   // das Ersatzpaar beginnt bei Zeichen 500 (Codepunkt 500)
+            fake.Handler = delegate (string path, string body)
+            {
+                if (path.Contains("api/token/new")) return new Reply(200, "tok");
+                return path.Contains("jsonrpc") ? new Reply(500, "<html>" + Leak + "</html>") : new Reply(500, longBody);
+            };
+            var cl = new UntisClient(fake.Url, "gym-musterstadt");
+            cl.Trace = new List<TraceEntry>();
+            Check("RPC mit HTTP 500 ohne JSON: kein JSON", Thrown(delegate { cl.Rpc("getKlassen", null); }) == "0: Unerwartete Antwort – kein JSON.", "");
+            Thrown(delegate { cl.Rest("GET", "api/rest/view/v1/exams", null, null, false, false); });
+            string head = cl.Trace.Count > 0 ? cl.Trace[cl.Trace.Count - 1].Body as string : null;
+            Check("Fehlerantwort im Mitschnitt: 500 Codepunkte, Ersatzpaar ganz", head != null && Diagnose.CodePoints(head) == 500 && head.EndsWith(emoji), head == null ? "null" : head.Length + " Einheiten");
+        }
 
         // Wortlaut der Anzeige bleibt ausführlich (nur die Diagnose ist fest)
         var ex = new UntisException(0, "Klasse \"9z\" nicht gefunden.", "Klasse nicht gefunden.");

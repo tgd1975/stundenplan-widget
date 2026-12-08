@@ -287,7 +287,6 @@ namespace StundenplanWidget
             try { parsed = Json.Parse(text); }
             catch
             {
-                if (status >= 400) throw HttpError(status, text, method);
                 throw new UntisException(0, "Unerwartete Antwort (" + method + ") – kein JSON. Server-Adresse prüfen.", NoJsonFixed);
             }
             var root = Json.Obj(parsed);
@@ -387,7 +386,11 @@ namespace StundenplanWidget
         static string Head(string text)
         {
             text = text ?? "";
-            return text.Length > 500 ? text.Substring(0, 500) : text;
+            // 500 Zeichen wie in Python (Unicode-Codepunkte, ein Ersatzpaar wird nicht zerschnitten)
+            int cut = 0;
+            for (int n = 0; cut < text.Length && n < 500; n++)
+                cut += char.IsHighSurrogate(text[cut]) && cut + 1 < text.Length && char.IsLowSurrogate(text[cut + 1]) ? 2 : 1;
+            return cut < text.Length ? text.Substring(0, cut) : text;
         }
 
         object Rest(string method, string path, object[] query, object body)
