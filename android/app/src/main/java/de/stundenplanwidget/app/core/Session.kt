@@ -168,7 +168,8 @@ object Untis {
                 if (truthy(root.opt("error"))) {
                     val err = root.obj("error")
                     val code = err?.i("code") ?: 0
-                    throw UntisException(if (code != 0) code else -1, RPC_ERRORS[code] ?: err?.s("message")?.ifEmpty { null } ?: "Fehler")
+                    throw UntisException(if (code != 0) code else -1, RPC_ERRORS[code] ?: err?.s("message")?.ifEmpty { null } ?: "Fehler",
+                        RPC_ERRORS[code] ?: "WebUntis-Fehler")   // fester Text für den Bericht: nie die Servermeldung
                 }
                 if (status >= 400) throw httpError(status, text, "Schulsuche")
                 return root.obj("result")?.arr("schools").objects().map {

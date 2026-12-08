@@ -34,8 +34,10 @@ class WidgetConfigActivity : Activity() {
     private val handler = Handler(Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
-            build()
-            if (Repository.isLoading(this@WidgetConfigActivity)) handler.postDelayed(this, 1500)
+            CrashLog.guard(this@WidgetConfigActivity, "Widget einrichten (anzeigen)") {   // liest Zugänge und Kinder: Fehler nur in den Bericht (SI-7)
+                build()
+                if (Repository.isLoading(this@WidgetConfigActivity)) handler.postDelayed(this, 1500)
+            }
         }
     }
 
@@ -105,7 +107,7 @@ class WidgetConfigActivity : Activity() {
         v<Button>(R.id.open_settings).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
         v<Button>(R.id.manage).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         v<Button>(R.id.cancel).setOnClickListener { finish() }
-        v<Button>(R.id.done).setOnClickListener { done() }
+        v<Button>(R.id.done).setOnClickListener { CrashLog.guard(this, "Widget einrichten (fertig)") { done() } }
     }
 
     override fun onResume() {

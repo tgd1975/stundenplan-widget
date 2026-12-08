@@ -15,6 +15,12 @@ object MockDaten {
         return iso.split("-").reversed().joinToString(".")
     }
 
+    /** Geburtstag des Schülers (STUDENTS-Kennung) als „JJJJ-MM-TT“, wie ihn WebUntis liefert. */
+    fun geburtstagIso(id: Int): String {
+        val body = Regex("""^GEBURTSTAGE = \{(.*)\}""", RegexOption.MULTILINE).find(source)!!.groupValues[1]
+        return Regex("""$id: "([^"]*)"""").find(body)!!.groupValues[1]
+    }
+
     val server: String get() = string("FIKTIVER_SERVER")
     val server2: String get() = string("FIKTIVER_SERVER_2")
     val schuleBindestrich: String get() = string("SCHULE_MIT_BINDESTRICH")

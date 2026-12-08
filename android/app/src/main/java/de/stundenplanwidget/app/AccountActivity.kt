@@ -139,7 +139,7 @@ class AccountActivity : Activity() {
                     for (s in list) {
                         val tv = layoutInflater.inflate(R.layout.school_item, results, false) as TextView
                         tv.text = if (s.address.isNotEmpty()) "${s.displayName}\n${s.address}" else s.displayName
-                        tv.setOnClickListener { pick(s) }
+                        tv.setOnClickListener { guarded("Schule wählen") { pick(s) } }
                         results.addView(tv)
                     }
                 }
@@ -217,11 +217,13 @@ class AccountActivity : Activity() {
             .setTitle("Zugang entfernen?")
             .setMessage("${acc.label} wird von diesem Gerät entfernt. Widgets mit einem Kind dieses Zugangs zeigen danach einen Hinweis.")
             .setPositiveButton("Entfernen") { _, _ ->
-                Settings.removeAccount(this, id)
-                Repository.delete(this, id)
-                Scheduler.ensurePeriodic(this)
-                CrashLog.thread(this, "Widgets zeichnen (Zugang entfernt)") { WidgetRenderer.renderAll(applicationContext) }
-                finish()
+                guarded("Zugang entfernen (bestätigt)") {
+                    Settings.removeAccount(this, id)
+                    Repository.delete(this, id)
+                    Scheduler.ensurePeriodic(this)
+                    CrashLog.thread(this, "Widgets zeichnen (Zugang entfernt)") { WidgetRenderer.renderAll(applicationContext) }
+                    finish()
+                }
             }
             .setNegativeButton("Abbrechen", null)
             .show()

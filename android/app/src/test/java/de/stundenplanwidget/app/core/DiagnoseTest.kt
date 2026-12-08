@@ -71,7 +71,7 @@ class DiagnoseTest {
 
     /** Der echte Pfad (JSONObject/JSONArray aus org.json) liefert dasselbe wie Map und List – hier ohne Abhängigkeit von der Schlüsselfolge. */
     @Test fun jsonObjectInputGivesTheSameAsMaps() {
-        val doc = JSONObject("""{"a": {"studentId": [1234, 1235, 1234, 4711, 4712]}, "birthDate": "2012-03-14", "t": [["x", 1, null], true]}""")
+        val doc = JSONObject("""{"a": {"studentId": [1234, 1235, 1234, 4711, 4712]}, "birthDate": "${MockDaten.geburtstagIso(1234)}", "t": [["x", 1, null], true]}""")
         val out = Diagnose.anonymize(doc) as JSONObject
         assertEquals("[#1e0,#2e0,#1e0,\"… 5 Einträge insgesamt\"]", Json.canon(out.getJSONObject("a").getJSONArray("studentId")))
         assertEquals("<Datum>", out.getString("birthDate"))

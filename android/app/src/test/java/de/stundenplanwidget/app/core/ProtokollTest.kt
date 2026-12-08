@@ -76,9 +76,16 @@ class ProtokollTest {
 
     @Test fun inputHandlersOnTheMainThreadAreGuarded() {
         val acc = src("java/de/stundenplanwidget/app/AccountActivity.kt")
-        for (h in listOf("doSearch()", "doTest()", "doSave()", "doRemove()", "parseServerField()"))
+        for (h in listOf("doSearch()", "doTest()", "doSave()", "doRemove()", "parseServerField()", "pick(s)"))
             assertTrue("$h ungeschützt", acc.contains("guarded(") && Regex("""guarded\("[^"]+"\)\s*\{\s*${Regex.escape(h)}""").containsMatchIn(acc))
         assertTrue(acc.contains("guarded(\"Zugang anzeigen\")"))
+        assertTrue("Bestätigen von „Entfernen“ ungeschützt", Regex("""setPositiveButton\("Entfernen"\) \{ _, _ ->\s*guarded\(""").containsMatchIn(acc))
+        // Zugang einrichten für ein Widget: Anzeige und „Fertig“
+        val cfg = src("java/de/stundenplanwidget/app/WidgetConfigActivity.kt")
+        assertTrue(cfg.contains("CrashLog.guard(this@WidgetConfigActivity, \"Widget einrichten (anzeigen)\")"))
+        assertTrue(cfg.contains("CrashLog.guard(this, \"Widget einrichten (fertig)\") { done() }"))
+        // Servermeldungen der Schulsuche gelangen nie in den festen Text für den Bericht
+        assertTrue(src("java/de/stundenplanwidget/app/core/Session.kt").contains("RPC_ERRORS[code] ?: \"WebUntis-Fehler\")"))
         // Bildschirmtext bei unerwarteten Fehlern: einer für den Wächter und den Verbindungstest (Typ und Meldung, wie auf den anderen Plattformen)
         assertEquals(3, Regex("""internalError\(""").findAll(acc).count())   // Definition und beide Aufrufer
         assertEquals(1, Regex("""Interner Fehler""").findAll(acc).count())
