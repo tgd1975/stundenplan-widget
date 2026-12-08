@@ -60,11 +60,3 @@ Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen 
 | Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen am Adventsonntag, Nikolausstiefel, im Advent täglich wechselnd Tanne, Schneemann, Geschenk, Glocke, Kerze, Lebkuchenmann, Zuckerstange, Christbaumkugel, Schlitten, Stechpalme, Fäustlinge; Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
 | Chanukka | Chanukkia mit ein bis acht Lichtern | – | Davidstern, Segenssprüche; Dreidel und Speisen bewusst nicht, damit der Leuchter zählt |
 | Ramadan und Zuckerfest | Mondsichel mit Stern und Laterne; festliche Mondsichel | – | Moschee, Kaaba, arabische Schrift, Koranverse |
-
-Der Davidstern bleibt aus demselben Grund draußen wie das Kreuz: Beide sind Zeichen eines
-Bekenntnisses, kein Festschmuck.
-
-## Offen
-
-- Mit dem Gruß entfällt die Angabe des Alters am Geburtstag. Das Geburtsjahr lässt sich weiter
-  eintragen, wird aber nicht mehr angezeigt.
