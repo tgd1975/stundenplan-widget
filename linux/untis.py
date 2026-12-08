@@ -434,6 +434,21 @@ def exams_view(exams: List[Exam], today: dt.date) -> List[Exam]:
     return sorted((e for e in exams if e.date >= t), key=lambda e: (e.date, e.start))
 
 
+def homework_due_soon(h: Homework, today: dt.date) -> bool:
+    """Hausübung, die noch offen und bis morgen fällig ist (orange hervorgehoben)."""
+    return not h.completed and h.dueDate <= to_untis(today + dt.timedelta(days=1))
+
+
+def exam_due_soon(e: Exam, today: dt.date) -> bool:
+    """Test in den nächsten drei Tagen (violett hervorgehoben)."""
+    return e.date <= to_untis(today + dt.timedelta(days=3))
+
+
+def unique_messages(messages: List[Message]) -> List[Message]:
+    """Dieselbe Mitteilung aus zwei Zugängen (Art und Nummer gleich) nur einmal; die Reihenfolge bleibt."""
+    return list({(m.kind, m.id): m for m in messages}.values())
+
+
 def classreg_view(items: List[ClassregItem], today: dt.date, days: int = 30, entries: bool = True) -> List[ClassregItem]:
     """Klassenbucheinträge (entries=True) oder Abwesenheiten/Verspätungen der letzten days Tage, neueste zuerst."""
     t = to_untis(today - dt.timedelta(days=days))
@@ -607,6 +622,8 @@ def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
             text = e.read().decode("utf-8", "replace")
         except OSError:
             text = ""
+        finally:
+            e.close()   # RFB-21: sonst bleibt die Verbindung bis zur Müllabfuhr offen
         return e.code, text
     except (http.client.InvalidURL, ValueError):
         raise UntisError(0, "Ungültige Server-Adresse.")   # TEXT-NACHTRAG: fehler_server_adresse_ungueltig (auch linux)
@@ -739,8 +756,10 @@ class Session:
     def login(self, user: str, password: str):
         if not user:
             raise UntisError(0, texte.FEHLER_KEIN_BENUTZER)
-        self._user, self._password = user, password or ""
-        res = self.rpc("authenticate", {"user": user, "password": password or "", "client": CLIENT_ID})
+        if not password:   # SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch
+            raise UntisError(0, texte.SCHLUESSEL_KEIN_PASSWORT, texte.SCHLUESSEL_KEIN_PASSWORT_KURZ)
+        self._user, self._password = user, password
+        res = self.rpc("authenticate", {"user": user, "password": password, "client": CLIENT_ID})
         if not isinstance(res, dict) or not res.get("sessionId"):
             raise UntisError(0, texte.FEHLER_ANMELDUNG)
         self.session_id = res["sessionId"]
