@@ -40,8 +40,6 @@ Während des Ramadan zeigt das Widget oben rechts jeden Tag ein anderes Bild. Te
 | Papiersterne | gebastelte Sterne aus Papier an Fäden, dazu ein Papiermond |
 | Lokum | Tellerchen mit bunten Lokum-Würfeln und Staubzucker |
 
-Im Widget steht bisher an allen Tagen das erste Bild; die 14 weiteren sind Entwürfe.
-
 Die Abbildungen am Ende dieses Dokuments zeigen alle Bilder für Ramadan und Zuckerfest sowie Widgets, wie sie an diesen Tagen aussehen (mit erfundenen Testdaten).
 
 ## Zuckerfest
@@ -54,8 +52,6 @@ An den drei Tagen nach dem Ramadan zeigt das Widget jeden Tag ein festliches Bil
 | Bilder | 1. Tag: große goldene Mondsichel mit Stern, dazu kleine violette Funkelsterne; 2. Tag: Schale mit bunten Zuckerln und Baklava; 3. Tag: Geschenk in Violett und Gold |
 | Farben | dunkles Design: Hintergrund tiefes Violett, Akzent Gold; helles Design: Hintergrund zartes Flieder-Weiß, Akzent Violett |
 | Bezeichnung in den Einstellungen | „Ramadan und Zuckerfest (Eid al-Fitr)“ |
-
-Im Widget steht bisher an allen drei Tagen die Mondsichel; Zuckerl und Geschenk sind Entwürfe.
 
 „Zuckerfest“ ist die im Deutschen verbreitete Bezeichnung, angelehnt an das türkische Şeker Bayramı. Ebenfalls gebräuchlich sind Ramadanfest, Ramazan Bayramı und Eid al-Fitr.
 
@@ -111,9 +107,9 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 
 Die 15 Bilder für den Ramadan und die drei für das Zuckerfest, oben im dunklen, unten im hellen Design.
 
-![Stundenplan-Widget am 22. Februar 2027 mit Mondsichel und Laterne](bilder/widget-ramadan.png)
+![Stundenplan-Widget am 22. Februar 2027 mit einem Tellerchen Lokum](bilder/widget-ramadan.png)
 
-Stundenplan-Widget (Linux-Fassung) am 22. Februar 2027 während des Ramadan.
+Stundenplan-Widget (Linux-Fassung) am 22. Februar 2027, dem 15. Tag des Ramadan.
 
 ![Stundenplan-Widget am 10. März 2027 mit festlicher Mondsichel](bilder/widget-zuckerfest.png)
 

@@ -172,8 +172,8 @@ Jahr. Die Widgets berechnen die Termine selbst.
 
 | Im Widget | Wann | Bild im Kopf |
 |---|---|---|
-| ![Stundenplan im Ramadan mit Mondsichel und Laterne im Kopf](../assets/bilder/android-stundenplan-ramadan-hell.png#only-light) ![Stundenplan im Ramadan mit Mondsichel und Laterne im Kopf](../assets/bilder/android-stundenplan-ramadan-dunkel.png#only-dark) | **Ramadan:** der Fastenmonat | Eine Mondsichel mit Laterne. |
-| ![Stundenplan am Zuckerfest mit festlicher Mondsichel im Kopf](../assets/bilder/android-stundenplan-zuckerfest-hell.png#only-light) ![Stundenplan am Zuckerfest mit festlicher Mondsichel im Kopf](../assets/bilder/android-stundenplan-zuckerfest-dunkel.png#only-dark) | **Zuckerfest:** die drei Tage danach | Eine festliche Mondsichel. |
+| ![Stundenplan im Ramadan mit einer Laterne im Kopf](../assets/bilder/android-stundenplan-ramadan-hell.png#only-light) ![Stundenplan im Ramadan mit einer Laterne im Kopf](../assets/bilder/android-stundenplan-ramadan-dunkel.png#only-dark) | **Ramadan:** der Fastenmonat | Jeden Tag ein anderes Bild, hier eine Laterne. Am ersten Tag ist es eine Mondsichel mit Laterne, danach zum Beispiel Datteln, Kekse oder Tee. Nach 15 Tagen geht es von vorn los. |
+| ![Stundenplan am Zuckerfest mit festlicher Mondsichel im Kopf](../assets/bilder/android-stundenplan-zuckerfest-hell.png#only-light) ![Stundenplan am Zuckerfest mit festlicher Mondsichel im Kopf](../assets/bilder/android-stundenplan-zuckerfest-dunkel.png#only-dark) | **Zuckerfest:** die drei Tage danach | Jeden Tag ein anderes Bild: eine festliche Mondsichel, dann Zuckerl und Baklava, dann ein Geschenk. |
 
 </div>
 
