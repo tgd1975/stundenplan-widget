@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import de.stundenplanwidget.app.core.AccountData
 import de.stundenplanwidget.app.core.Refresh
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -95,5 +96,35 @@ class RepositoryDeviceTest {
         val prefs = File(ctx.applicationInfo.dataDir, "shared_prefs").listFiles().orEmpty().joinToString { it.readText() }
         assertFalse(prefs.contains("v1:"))
         assertFalse(prefs.contains("attempt.rp1"))
+    }
+
+    /** Version 1 kannte einen Zugang direkt in den Einstellungen; er wird Zugang "1", das Passwort bleibt verschlüsselt, state.json entfällt. */
+    @Test
+    fun versionOneSettingsBecomeAccountOne() {
+        val enc = Crypto.encrypt("geheim-v1")
+        ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit()
+            .putString("server", mock).putString("school", "gym-musterstadt").putString("user", "eltern")
+            .putString("class", "5a").putString("password", enc).commit()
+        File(ctx.filesDir, "state.json").writeText("{}")
+        val cfg = Settings.load(ctx)
+        val acc = cfg.accounts.single()
+        assertEquals("1", acc.id)
+        assertEquals("eltern", acc.user); assertEquals("5a", acc.className); assertEquals(enc, acc.passwordEnc)
+        assertEquals("geheim-v1", Crypto.decrypt(acc.passwordEnc))
+        assertFalse(File(ctx.filesDir, "state.json").exists())
+        val p = ctx.getSharedPreferences("settings", Context.MODE_PRIVATE)
+        assertFalse(p.contains("server")); assertFalse(p.contains("password"))
+        assertEquals(1, Settings.load(ctx).accounts.size)   // ein zweites Laden übernimmt nichts doppelt
+    }
+
+    /** Ein abgebrochener Durchlauf (JobScheduler hat den Job gestoppt) holt keinen weiteren Zugang mehr. */
+    @Test
+    fun cancelledRunFetchesNothing() {
+        val acc = account("geheim")
+        UpdateJobService.run(ctx, UpdateJobService.MODE_FORCE, cancelled = { true })
+        assertEquals(AccountData(), Repository.load(ctx, acc))
+        UpdateJobService.run(ctx, UpdateJobService.MODE_FORCE)
+        assertEquals("", Repository.load(ctx, acc).error)
+        assertEquals(2, Repository.load(ctx, acc).children.size)
     }
 }

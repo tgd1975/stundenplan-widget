@@ -120,18 +120,22 @@ Mit Android Studio (Meerkat 2024.3 oder neuer) den Ordner `android/` öffnen und
 
 Die APK liegt danach in `app/build/outputs/apk/release/`.
 
-Unit-Tests: `./gradlew test`. Mit laufendem Mock-Server (`python3 ../tools/mock_untis.py 8765`)
+Unit-Tests: `./gradlew test` (Kern und App). Mit laufendem Mock-Server (`python3 ../tools/mock_untis.py 8765`)
 zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
 `./gradlew test -Duntis.mock=http://127.0.0.1:8765`.
 
 ## Technisches
 
-- Datenkern in `app/src/main/java/de/stundenplanwidget/app/core/` – ohne Android-Abhängigkeiten
-  (nur `java.*` und `org.json`), Port der Referenz `linux/untis.py` bzw. `linux/feste.py`:
-  `Session.kt` (Abruf), `Parse.kt`, `Rules.kt` (Tag, Doppelstunden, Listen, Übersicht),
-  `Feste.kt` (Design), `Present.kt` (Widget-Inhalte), `CacheJson.kt`, `Diagnose.kt` (anonymisierter
-  Bericht, Port von `anonymize` in `linux/untis.py`). Die Tests in
-  `app/src/test/` laufen auf der normalen JVM.
+- Datenkern als eigenes Modul `:core` (`core/src/main/kotlin/de/stundenplanwidget/app/core/`) – ohne
+  Android-Abhängigkeiten (nur `java.*` und `org.json`), Port der Referenz `linux/untis.py` bzw.
+  `linux/feste.py`: `Http.kt` (HTTPS, Fehler), `Session.kt` (Sitzung je Zugang), `Fetch.kt` (Abruf je Bereich),
+  `Parse.kt`, `Rules.kt` (Tag, Doppelstunden, Listen, Übersicht), `Feste.kt` (Design), `Section.kt`
+  (Bereiche), `Present.kt` (Widget-Inhalte, je Widget-Art ein Bildschirm), `Refresh.kt` (Abrufplan),
+  `CacheJson.kt`, `Diagnose.kt` (anonymisierter Bericht, Port von `anonymize` in `linux/untis.py`) und
+  `Texte.kt` (alle Texte, erzeugt aus `gemeinsam/texte.json`, siehe `docs/entwicklung/texte.md`). Die App
+  (`app/`) enthält nur, was Android braucht: Widgets, Einstellungen, Schlüsselspeicher, Hintergrundabruf.
+  Die Tests des Kerns (`core/src/test/`) laufen auf der normalen JVM und lesen die gemeinsamen Fälle in
+  `gemeinsam/faelle/`; die Schmuckbilder kopiert Gradle aus `assets/decor/` in die App.
 - Schnittstellen: WebUntis-JSON-RPC (`/WebUntis/jsonrpc.do`: Anmeldung, Stundenplan, Zeitraster,
   Klassenbucheinträge), REST (`/WebUntis/api/rest/view/v1/…` mit Bearer-Token und Tenant-Id:
   Kinder, Hausübungen, Tests, Mitteilungen) und ältere Endpunkte (`/WebUntis/api/…`) als Rückfall.
@@ -152,6 +156,12 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
 - Bei „Benutzername oder Passwort falsch“ bzw. „Schule nicht gefunden“ keine weiteren
   automatischen Anmeldeversuche (Schutz vor Kontosperre) – erst nach Änderung des Zugangs oder
   manuellem Aktualisieren.
+- Nur HTTPS (SI-5). Die einzige Ausnahme ist der Mock-Server `tools/mock_untis.py` auf dem eigenen Rechner:
+  `StundenplanApp` schaltet `Http.allowLocalHttp` nur ein, wenn die App selbst als debugbar gebaut ist
+  (`FLAG_DEBUGGABLE`, also Debug-Build für die Tests); in einer Release-APK ist das Flag nie gesetzt, und es gibt
+  keine Einstellung dafür.
+- Abrufplan (`Refresh.kt`): automatisch frühestens 5 bzw. 10 Minuten nach dem letzten Versuch (nicht erst nach
+  dem letzten Erfolg); nach einem Fehler wartet der nächste Versuch ebenfalls 5 Minuten.
 - Keine Werbung, kein Tracking, keine weiteren Server außer WebUntis.
 
 ## Einschränkungen

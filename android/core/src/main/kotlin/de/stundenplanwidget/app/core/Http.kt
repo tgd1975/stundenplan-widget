@@ -83,7 +83,7 @@ object Http {
 
     /** Liefert (Status, Text). Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück). */
     @Suppress("DEPRECATION")   // URL(String): auf der JVM ab Java 20 abgekündigt, auf Android nicht
-    internal fun http(method: String, url: String, headers: Map<String, String>, body: ByteArray? = null): Pair<Int, String> {
+    fun http(method: String, url: String, headers: Map<String, String>, body: ByteArray? = null): Pair<Int, String> {
         if (!urlAllowed(url)) throw UntisException(0, HTTPS_ONLY)
         val host = try { URL(url).host } catch (_: Exception) { url }
         val c = try { URL(url).openConnection() as HttpURLConnection } catch (_: Exception) {

@@ -65,6 +65,5 @@ class FesteTest {
         for (k in listOf("standard", "winter", "fruehling", "sommer", "herbst", "weihnachten", "chanukka", "ramadan",
             "zuckerfest", "geburtstag", "neujahr")) assertTrue(k, k in Feste.PALETTES)
         assertEquals(0xFF8EA0FF.toInt(), ThemeState("standard").palette(true).accentArgb)
-        assertEquals(0xFFFBFAF6.toInt(), ThemeState("standard").palette(false).bgArgb)
     }
 }

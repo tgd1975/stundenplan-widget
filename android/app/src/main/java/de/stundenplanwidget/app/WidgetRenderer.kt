@@ -91,7 +91,8 @@ object WidgetRenderer {
     fun isDark(ctx: Context) =
         (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    private fun build(ctx: Context, env: Env, id: Int, kind: WidgetKind): RemoteViews {
+    /** Die RemoteViews eines Widgets (internal: der Bildertest in androidTest ruft es unverändert auf). */
+    internal fun build(ctx: Context, env: Env, id: Int, kind: WidgetKind): RemoteViews {
         val spec = WidgetPrefs.load(ctx, id)
         val s = Present.screen(kind, env.accounts, env.cfg.aliases, env.cfg.display, spec, env.now, env.loading, env.cfg.look)
         drawn[id] = s

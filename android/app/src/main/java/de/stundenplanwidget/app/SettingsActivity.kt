@@ -2,7 +2,6 @@ package de.stundenplanwidget.app
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
@@ -58,12 +57,6 @@ class SettingsActivity : Activity() {
             return
         }
         setContentView(R.layout.activity_settings)
-
-        // Früher war diese Activity die Konfiguration des Widgets – ein so gestartetes Widget behalten.
-        val widgetId = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-            ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID)
-            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
 
         accounts = v(R.id.accounts)
         noAccounts = v(R.id.no_accounts)

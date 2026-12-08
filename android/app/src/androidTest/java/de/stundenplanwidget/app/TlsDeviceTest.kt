@@ -2,6 +2,7 @@ package de.stundenplanwidget.app
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import de.stundenplanwidget.app.core.Http
 import de.stundenplanwidget.app.core.Untis
 import de.stundenplanwidget.app.core.UntisException
 import org.junit.Assert.assertEquals

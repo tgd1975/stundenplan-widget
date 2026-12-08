@@ -16,13 +16,11 @@ import java.time.temporal.ChronoUnit
 /** Farben eines Designs als "RRGGBB". Textfarben bleiben die des Grunddesigns (Lesbarkeit). */
 data class Palette(val bg: String, val accent: String) {
     val accentArgb: Int get() = (0xFF000000L or accent.toLong(16)).toInt()
-    val bgArgb: Int get() = (0xFF000000L or bg.toLong(16)).toInt()
 }
 
 data class ThemeState(
     val key: String,              // Schlüssel aus Feste.PALETTES
     val ornament: String = "",    // Bildname ohne Endung (assets/decor/<ornament>.png), "" = keins
-    val candles: Int = 0,         // Chanukka: Zahl der Lichter (1–8)
 ) {
     val isStandard: Boolean get() = key == "standard"
     /** Farbvorlagen und Jahreszeiten färben auch Titel und laufende Stunde; Feste nur Akzent und Schmuck. */
@@ -237,7 +235,7 @@ object Feste {
                 val lit = ChronoUnit.DAYS.between(eve, d) + (if (now.hour >= 16) 1 else 0)
                 if (!d.isBefore(eve) && !d.isAfter(first.plusDays(7)) && lit >= 1) {
                     val n = minOf(8L, lit).toInt()
-                    return ThemeState("chanukka", "chanukka$n", n)
+                    return ThemeState("chanukka", "chanukka$n")
                 }
             }
         }

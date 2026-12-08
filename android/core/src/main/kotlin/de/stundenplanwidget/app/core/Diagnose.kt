@@ -98,7 +98,7 @@ object Diagnose {
     }
 
     /** Für Tests: der Vergleichsschlüssel einer Zahl (null: keine Zahl oder nicht endlich). */
-    internal fun valueKey(n: Any?): String? = when (n) {
+    fun valueKey(n: Any?): String? = when (n) {
         is JsonNumber -> numKey(n.text).let { (if (it.negative && !it.zero) "-" else "") + it.key }
         is Number -> numKey(n)?.let { (if (it.negative && !it.zero) "-" else "") + it.key }
         else -> null
