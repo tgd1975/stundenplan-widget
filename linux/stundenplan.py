@@ -137,7 +137,9 @@ def system_text(os_release: str = "/etc/os-release", desktop: Optional[str] = No
 
 
 def geraet_link_hier() -> str:
-    return geraet_link(PLATTFORM_LINUX, geraet_dmi(), system_text(), app_version())
+    version = app_version()
+    # „Entwicklungsstand“ (ohne VERSION-Datei) ist keine Version: das Feld bleibt dann leer
+    return geraet_link(PLATTFORM_LINUX, geraet_dmi(), system_text(), version if version[:1].isdigit() else "")
 
 
 def app_version() -> str:
