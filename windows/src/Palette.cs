@@ -7,7 +7,7 @@ namespace StundenplanWidget
     /// Schriftgrößen (pt = px × 0,75, tokens.json type.groups „Widget“), Radien und Maße des Widgets. Ein Test vergleicht sie mit tokens.json.
     public static class Gestalt
     {
-        public const float TitelPt = 13.5f, FachPt = 11.25f, EintragPt = 10.5f, TextPt = 10.5f, GrussPt = 9.75f, KleinPt = 9f, StandPt = 8.25f, PillPt = 7.5f;
+        public const float TitelPt = 13.5f, FachPt = 11.25f, EintragPt = 10.5f, TextPt = 10.5f, GrussPt = 9.75f, AbschnittPt = 9.75f, KleinPt = 9f, StandPt = 8.25f, PillPt = 7.5f;
         public const int BarWidth = 4, BarRadius = 2, BarHeight = 34, RowRadius = 10, WidgetRadius = 22, PillPadding = 6;
         /// Mindesthöhe einer Zeile: 4 px oben, der Balken, 4 px unten (space-2, Android row.xml/item.xml).
         public const int RowMinHeight = 42;

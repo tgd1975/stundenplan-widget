@@ -126,6 +126,7 @@ Größen im Widget, in px (= dp auf Android, = pt auf dem iPhone; Windows: pt = 
 | `eintrag` | 14 | Bold | Fach einer Hausübung, eines Tests, eines Eintrags |
 | `text` | 14 | Regular | Raum, Name des Kindes, Hinweis bei leerer Liste |
 | `gruss` | 13 | Regular | das Datum im Kopf in `muted` (die Grußzeile gibt es nicht mehr, der Name ist geblieben) |
+| `abschnitt` | 13 | Bold | Abschnittsüberschrift im Sammelwidget als Liste, in `accent` (wie unter Linux: Conky Bold 10 pt) |
 | `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter, „+ N weitere“, Hinweis unter einer Überschrift |
 | `stand` | 11 | Regular | „Stand 07:45“ |
 | `pill` | 10 | Bold | Entfall, Vertretung, Raum, Änderung, Prüfung |
@@ -141,7 +142,7 @@ Von oben nach unten, wie im Muster oben:
 | Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
 | Kindwahl | ◀ Name ▶ mittig in der Zeile: Pfeile in `accent` an den Rändern, Name in `text` Bold, „1/2“ in `muted` |
 | Reiter (Sammelwidget) | `klein` in `muted`; der gewählte in `accent`, Bold, auf `accent` mit 14 % Deckkraft, `radius-row` |
-| Abschnittsüberschrift (Sammelwidget als Liste) | `klein` Bold in `accent`, mit etwas Luft darüber |
+| Abschnittsüberschrift (Sammelwidget als Liste) | `abschnitt` (13 Bold) in `accent`, mit etwas Luft darüber |
 | „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
 | Trennlinie | 1 px `line` |
 | Zeile | links ein Balken 4 × 34 px, `radius-bar`, in der Statusfarbe; ohne Status kein Balken |
@@ -160,7 +161,7 @@ Zeichen: ★ und ungelesene ✉ in `accent` mit Statusbalken, gelesene ✉ in `m
 
 **Plattformgrenze iPhone (Widgets):** Die Widgets nehmen die Systemstile von SwiftUI (`headline`, `subheadline`,
 `caption`, `caption2`) und nicht die festen Größen der Tabelle: das Fach steht mit 12 (`caption`, SemiBold) statt 15, Uhrzeit,
-Lehrkraft und Datum mit 10 bis 12, der Titel mit 17 (kompakt 15). Gründe: WidgetKit gibt feste, kleine Flächen vor (klein und
+Lehrkraft und Datum mit 10 bis 12, die Abschnittsüberschrift mit 13 (`footnote`, Bold), der Titel mit 17 (kompakt 15). Gründe: WidgetKit gibt feste, kleine Flächen vor (klein und
 mittel zeigen vier, groß neun Zeilen, Widgets scrollen nicht) und die Schrift soll mit der Schriftgröße des Systems
 mitwachsen. Pill (10) und alle Abstände und Radien sind die Werte aus `tokens.json`. In den kleinen und mittleren
 Widgets steht die Kindwahl mit den Vornamen im Kopf („◀ Max 1/2 ▶“, dicht beisammen) statt in einer eigenen Zeile über die

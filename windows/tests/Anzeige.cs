@@ -71,7 +71,7 @@ partial class T
                     sizes[Json.Str(Json.Obj(st), "name")] = float.Parse(Json.Str(Json.Obj(st), "fontSize").Replace("px", ""), CultureInfo.InvariantCulture) * 0.75f;
         Check("Gestalt: Schriftgrößen wie tokens.json (px × 0,75)",
               sizes["titel"] == Gestalt.TitelPt && sizes["fach"] == Gestalt.FachPt && sizes["eintrag"] == Gestalt.EintragPt && sizes["text"] == Gestalt.TextPt
-              && sizes["gruss"] == Gestalt.GrussPt && sizes["klein"] == Gestalt.KleinPt && sizes["stand"] == Gestalt.StandPt && sizes["pill"] == Gestalt.PillPt,
+              && sizes["gruss"] == Gestalt.GrussPt && sizes["abschnitt"] == Gestalt.AbschnittPt && sizes["klein"] == Gestalt.KleinPt && sizes["stand"] == Gestalt.StandPt && sizes["pill"] == Gestalt.PillPt,
               sizes["titel"] + " " + sizes["fach"] + " " + sizes["text"] + " " + sizes["klein"] + " " + sizes["pill"]);
         var radii = new Dictionary<string, int>();
         foreach (object r in Json.Arr(Json.Get(Json.Obj(Json.Get(root, "radius")), "tokens")))
