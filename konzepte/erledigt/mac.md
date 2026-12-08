@@ -205,7 +205,7 @@ Runner-Zeit. Ein Release mit Mac-Paket entsteht ab M-4 (Paket und Release).
 | M-4 (Paket und Release) | `build.sh --paket`, Symbol, `versionen.py`, `release.yml`, `releases.md`, `bauen.md` | Release enthält `StundenplanWidget-macOS-….zip` mit Prüfsumme, Tag `mac-v2.0.0-beta.1` |
 | M-5 (Anleitung) | `docs/anleitung/mac.md` mit Bildern, Verweise in `docs/index.md`, `docs/anleitung/index.md`, `README.md`, `mkdocs.yml`, `datenschutz.md`, `entwicklung/index.md`; `mac/README.md` | Doku-Build `--strict` grün |
 | M-6 (Test auf einem echten Mac) | Besitzer installiert das Release auf einem Mac – Todo in `TODO.md`, sobald M-4 gemergt ist | Rückmeldung eingearbeitet |
-| M-7 (feste Signatur) | selbst signiertes Code-Signing-Zertifikat als Secrets `MAC_SIGN_P12_BASE64`/`MAC_SIGN_PASSWORD`; `build.sh` signiert damit, sonst ad hoc; Anleitung zum Erzeugen in `releases.md` | Update ohne Schlüsselbund-Abfrage (auf dem echten Mac bestätigt) |
+| M-7 (feste Signatur) | selbst signiertes Code-Signing-Zertifikat als Secrets `MAC_SIGN_KEY_PEM`/`MAC_SIGN_CERT_PEM`; `build.sh` signiert damit, sonst ad hoc; Anleitung zum Erzeugen in `releases.md` | Update ohne Schlüsselbund-Abfrage (auf dem echten Mac bestätigt) |
 
 ## Was offen bleibt
 
