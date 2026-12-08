@@ -51,7 +51,7 @@ Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung. Er
 
 Weil eine Familie höchstens ein Fest wählt, erscheinen Chanukka und Weihnachten nie gemeinsam. Wer Chanukka gewählt hat, sieht es an allen acht Tagen – auch 2027, wenn das erste Licht am Abend des 24. Dezember brennt.
 
-Zwei Dinge gehen vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und vom 31. Dezember bis 2. Januar zeigt jedes Widget das Feuerwerk für Silvester und Neujahr – unabhängig vom gewählten Fest. Das trifft Chanukka selten: am 31. Dezember 2027 und 1. Januar 2028 sowie vom 31. Dezember 2035 bis 2. Januar 2036 stünden sonst die letzten Lichter.
+Zwei Dinge gehen vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und am 31. Dezember und 1. Januar zeigt jedes Widget das Feuerwerk für Silvester und Neujahr – unabhängig vom gewählten Fest. Das trifft Chanukka selten: am 31. Dezember 2027 und 1. Januar 2028 sowie am 31. Dezember 2035 und 1. Januar 2036 stünden sonst die letzten Lichter. Am 2. Januar 2036, dem letzten Tag, steht wieder der Leuchter mit dem 8. Licht.
 
 ## Bewusste Entscheidungen
 

@@ -1,7 +1,7 @@
 """stundenplan-widget – Jahreszeiten- und Feste-Design (Referenzimplementierung).
 
 Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewählte Fest oder die
-Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember bis 2. Januar) gelten immer,
+Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember und 1. Januar) gelten immer,
 unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text
 (Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar; im Advent am
 Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Tannenbaum,
@@ -219,7 +219,7 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
     if birthday_today(list(birthdays), d):
         return ThemeState("geburtstag", "geburtstag")
 
-    if (d.month, d.day) == (12, 31) or (d.month == 1 and d.day <= 2):   # Silvester und Neujahr: unabhängig vom Fest
+    if (d.month, d.day) == (12, 31) or (d.month == 1 and d.day == 1):   # Silvester und Neujahr: unabhängig vom Fest
         return ThemeState("neujahr", "neujahr")
 
     if fest == "weihnachten":

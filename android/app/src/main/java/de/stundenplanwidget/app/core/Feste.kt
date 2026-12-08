@@ -205,7 +205,7 @@ object Feste {
 
         if (birthdayToday(birthdays, d).isNotEmpty()) return ThemeState("geburtstag", "geburtstag")
 
-        if ((d.monthValue == 12 && d.dayOfMonth == 31) || (d.monthValue == 1 && d.dayOfMonth <= 2))
+        if ((d.monthValue == 12 && d.dayOfMonth == 31) || (d.monthValue == 1 && d.dayOfMonth == 1))
             return ThemeState("neujahr", "neujahr")   // Silvester und Neujahr: unabhängig vom Fest
 
         if (fest == "weihnachten") {

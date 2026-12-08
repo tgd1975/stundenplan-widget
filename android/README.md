@@ -50,7 +50,7 @@ Akzentfarbe; Text zeigen sie keinen.
   Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
-- Silvester und Neujahr (31. Dezember bis 2. Januar): Feuerwerk, unabhängig vom gewählten Fest.
+- Silvester und Neujahr (31. Dezember und 1. Januar): Feuerwerk, unabhängig vom gewählten Fest.
 - Geburtstage: Ballons für das gerade angezeigte Kind; bei der Übersicht für alle gewählten Kinder.
 - Textfarben bleiben die des Grunddesigns (Lesbarkeit).
 
