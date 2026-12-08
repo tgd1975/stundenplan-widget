@@ -61,37 +61,44 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
 
 ## Farbvorlagen
 
-**Standard** ist das Königsblau des Widgets. Daneben gibt es sechs Farben zum Aussuchen:
+**Standard** ist das Königsblau des Widgets. Daneben gibt es sechs Farben zum Aussuchen. Jede
+Farbe gibt es hell und dunkel, je nachdem, wie dein Gerät eingestellt ist: links hell, rechts
+dunkel.
 
-<div class="sw-reihe" markdown>
+<div class="sw-vorlagen" markdown>
 <figure markdown="span">
-![Stundenplan in der Farbvorlage Weltraum: Violett, am dunklen Gerät mit gelben Sternfarben](../assets/bilder/android-stundenplan-weltraum-hell.png#only-light)
-![Stundenplan in der Farbvorlage Weltraum: Violett, am dunklen Gerät mit gelben Sternfarben](../assets/bilder/android-stundenplan-weltraum-dunkel.png#only-dark)
+![Standard, helles Gerät: Königsblau](../assets/bilder/android-stundenplan-standard-hell.png){ .sw-hell }
+![Standard, dunkles Gerät: Königsblau](../assets/bilder/android-stundenplan-standard-dunkel.png){ .sw-dunkel }
+<figcaption><strong>Standard</strong></figcaption>
+</figure>
+<figure markdown="span">
+![Weltraum, helles Gerät: Violett](../assets/bilder/android-stundenplan-weltraum-hell.png){ .sw-hell }
+![Weltraum, dunkles Gerät: Violett mit gelben Sternfarben](../assets/bilder/android-stundenplan-weltraum-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Weltraum</strong></figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in der Farbvorlage Ozean: Türkis](../assets/bilder/android-stundenplan-ozean-hell.png#only-light)
-![Stundenplan in der Farbvorlage Ozean: Türkis](../assets/bilder/android-stundenplan-ozean-dunkel.png#only-dark)
+![Ozean, helles Gerät: Türkis](../assets/bilder/android-stundenplan-ozean-hell.png){ .sw-hell }
+![Ozean, dunkles Gerät: Türkis](../assets/bilder/android-stundenplan-ozean-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Ozean</strong></figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in der Farbvorlage Dschungel: Grün](../assets/bilder/android-stundenplan-dschungel-hell.png#only-light)
-![Stundenplan in der Farbvorlage Dschungel: Grün](../assets/bilder/android-stundenplan-dschungel-dunkel.png#only-dark)
+![Dschungel, helles Gerät: Grün](../assets/bilder/android-stundenplan-dschungel-hell.png){ .sw-hell }
+![Dschungel, dunkles Gerät: Grün](../assets/bilder/android-stundenplan-dschungel-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Dschungel</strong></figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in der Farbvorlage Einhorn: Pink](../assets/bilder/android-stundenplan-einhorn-hell.png#only-light)
-![Stundenplan in der Farbvorlage Einhorn: Pink](../assets/bilder/android-stundenplan-einhorn-dunkel.png#only-dark)
+![Einhorn, helles Gerät: Pink](../assets/bilder/android-stundenplan-einhorn-hell.png){ .sw-hell }
+![Einhorn, dunkles Gerät: Pink](../assets/bilder/android-stundenplan-einhorn-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Einhorn</strong></figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in der Farbvorlage Lava: glühendes Orange](../assets/bilder/android-stundenplan-lava-hell.png#only-light)
-![Stundenplan in der Farbvorlage Lava: glühendes Orange](../assets/bilder/android-stundenplan-lava-dunkel.png#only-dark)
+![Lava, helles Gerät: glühendes Orange](../assets/bilder/android-stundenplan-lava-hell.png){ .sw-hell }
+![Lava, dunkles Gerät: glühendes Orange](../assets/bilder/android-stundenplan-lava-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Lava</strong></figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in der Farbvorlage Goth: Schwarz mit Silber](../assets/bilder/android-stundenplan-goth-hell.png#only-light)
-![Stundenplan in der Farbvorlage Goth: Schwarz mit Silber](../assets/bilder/android-stundenplan-goth-dunkel.png#only-dark)
+![Goth, helles Gerät: Schwarz mit Silber](../assets/bilder/android-stundenplan-goth-hell.png){ .sw-hell }
+![Goth, dunkles Gerät: Schwarz mit Silber](../assets/bilder/android-stundenplan-goth-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Goth</strong></figcaption>
 </figure>
 </div>
@@ -127,41 +134,73 @@ Mit dem Design **Jahreszeiten** wechseln Farben und ein kleines Bild von selbst 
 
 ## Feste
 
-Du wählst höchstens ein Fest. Es gilt zu jedem Design. Silvester und Neujahr gelten auch ohne diese Wahl.
+Du wählst höchstens eines der drei Feste. Es gilt zu jedem Design.
+
+### Weihnachten
+
+Weihnachten beginnt mit dem Advent und endet am 6. Januar. Das Bild im Kopf wechselt in dieser Zeit.
 
 <div class="sw-zeichen sw-feste" markdown>
 
-| Im Widget | Fest und Zeit | Bild im Kopf |
+| Im Widget | Wann | Bild im Kopf |
 |---|---|---|
-| ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-hell.png#only-light) ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-dunkel.png#only-dark) | **Weihnachten, am Adventsonntag** | Der Adventkranz. Es brennen so viele Kerzen, wie Advent ist. |
-| ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-hell.png#only-light) ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-dunkel.png#only-dark) | **Weihnachten, sonst bis 23. Dezember** | Jeden Tag ein anderes Bild, hier ein Geschenk. Am 6. Dezember ist es ein Nikolausstiefel. |
-| ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-hell.png#only-light) ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-dunkel.png#only-dark) | **Weihnachten, 24. Dezember bis 6. Januar** | Der Tannenbaum. Am 24. Dezember die Krippe, am 26. ein Engel, am 6. Januar ein Stern. |
-| ![Tests am 1. Januar mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-hell.png#only-light) ![Tests am 1. Januar mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-dunkel.png#only-dark) | **Silvester und Neujahr:** 31. Dezember bis 2. Januar | Ein Feuerwerk. Das sehen alle, auch ohne gewähltes Fest. |
-| ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-hell.png#only-light) ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-dunkel.png#only-dark) | **Chanukka:** acht Tage im November oder Dezember | Der Leuchter mit den Lichtern des Abends. Ab 16 Uhr kommt das nächste dazu. |
+| ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-hell.png#only-light) ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-dunkel.png#only-dark) | **Adventsonntage** | Der Adventkranz. Es brennen so viele Kerzen, wie Advent ist. |
+| ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-hell.png#only-light) ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-dunkel.png#only-dark) | **Die anderen Tage im Advent**, bis 23. Dezember | Jeden Tag ein anderes Bild, hier ein Geschenk. Am 6. Dezember ist es ein Nikolausstiefel. |
+| ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-hell.png#only-light) ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-dunkel.png#only-dark) | **24. Dezember bis 6. Januar** | Der Tannenbaum. Am 24. Dezember die Krippe, am 26. ein Engel, am 6. Januar ein Stern. |
+
+</div>
+
+### Chanukka
+
+Chanukka wandert durchs Jahr. Die Widgets berechnen den Termin selbst.
+
+<div class="sw-zeichen sw-feste" markdown>
+
+| Im Widget | Wann | Bild im Kopf |
+|---|---|---|
+| ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-hell.png#only-light) ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-dunkel.png#only-dark) | **Acht Tage** im November oder Dezember | Der Leuchter mit den Lichtern des Abends. Ab 16 Uhr kommt das nächste dazu. |
+
+</div>
+
+### Ramadan und Zuckerfest
+
+In der Auswahl heißt es **Ramadan und Zuckerfest**. Du bekommst immer beides. Beide wandern durchs
+Jahr. Die Widgets berechnen die Termine selbst.
+
+<div class="sw-zeichen sw-feste" markdown>
+
+| Im Widget | Wann | Bild im Kopf |
+|---|---|---|
 | ![Stundenplan im Ramadan mit Mondsichel und Laterne im Kopf](../assets/bilder/android-stundenplan-ramadan-hell.png#only-light) ![Stundenplan im Ramadan mit Mondsichel und Laterne im Kopf](../assets/bilder/android-stundenplan-ramadan-dunkel.png#only-dark) | **Ramadan:** der Fastenmonat | Eine Mondsichel mit Laterne. |
 | ![Stundenplan am Zuckerfest mit festlicher Mondsichel im Kopf](../assets/bilder/android-stundenplan-zuckerfest-hell.png#only-light) ![Stundenplan am Zuckerfest mit festlicher Mondsichel im Kopf](../assets/bilder/android-stundenplan-zuckerfest-dunkel.png#only-dark) | **Zuckerfest:** die drei Tage danach | Eine festliche Mondsichel. |
 
 </div>
 
-Chanukka, Ramadan und Zuckerfest wandern durchs Jahr. Die Widgets berechnen die Termine selbst.
-
-??? info "Die Bilder im Kopf, größer"
-
-    <div class="sw-schmuck" markdown>
-    ![Von links: Schneeflocke, Blume, Sonne, Laub, Adventkranz, Krippe, Tannenbaum, Engel, Stern, zwei Leuchter, Mondsichel mit Laterne, festliche Mondsichel, Ballons und Feuerwerk](../assets/bilder/schmuck.png)
-    </div>
-
-## Wenn Ramadan bei euch an einem anderen Tag beginnt
+#### Wenn Ramadan bei euch an einem anderen Tag beginnt
 
 Ramadan und Zuckerfest beginnen mit der Sichtung der Mondsichel. Je nach Land und Gemeinde weicht
 der Tag deshalb ab. Du kannst beide um bis zu zwei Tage verschieben.
 
-Die Einstellung erscheint, sobald du **Ramadan und Zuckerfest** gewählt hast. So sieht sie auf
-Android aus:
+Die Einstellung erscheint, sobald du dieses Fest gewählt hast. So sieht sie auf Android aus:
 
 <div class="sw-einstellung" markdown>
 ![Einstellung zum Verschieben von Ramadan und Zuckerfest](../assets/bilder/android-einstellung_verschiebung-standard-hell.png#only-light)
 ![Einstellung zum Verschieben von Ramadan und Zuckerfest](../assets/bilder/android-einstellung_verschiebung-standard-dunkel.png#only-dark)
+</div>
+
+## Silvester und Neujahr
+
+<div class="sw-widget" markdown>
+<div class="sw-bild" markdown>
+![Tests am 1. Januar mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-hell.png#only-light)
+![Tests am 1. Januar mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-dunkel.png#only-dark)
+</div>
+<div class="sw-erklaerung" markdown>
+
+Vom 31. Dezember bis 2. Januar zeigt das Widget ein Feuerwerk. Das ist kein Fest zum Wählen:
+Alle sehen es, auch ohne gewähltes Fest.
+
+</div>
 </div>
 
 ## Geburtstage
@@ -183,6 +222,12 @@ Wer am 29. Februar geboren ist, sieht die Ballons in anderen Jahren am 28. Febru
 
 </div>
 </div>
+
+??? info "Die Bilder im Kopf, größer"
+
+    <div class="sw-schmuck" markdown>
+    ![Von links: Schneeflocke, Blume, Sonne, Laub, Adventkranz, Krippe, Tannenbaum, Engel, Stern, zwei Leuchter, Mondsichel mit Laterne, festliche Mondsichel, Ballons und Feuerwerk](../assets/bilder/schmuck.png)
+    </div>
 
 ## Was gilt, wenn mehreres zusammenfällt?
 
