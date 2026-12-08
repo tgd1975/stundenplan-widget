@@ -80,7 +80,9 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
 
 ## Erledigt
 
-- [x] TD-58 - **Nachziehen Android (Meldung beim Speichern):** eigene Meldung mit Abhilfe, wenn der Keystore\n  das Passwort ablehnt, mit Tests (fix/td58-keystore-meldung). [2026-12-08]\n- [x] TD-35 - **RB-6 (Erstes Release über `release`):** `v2.0.0-beta.12` über #92 veröffentlicht, alle
+- [x] TD-58 - **Nachziehen Android (Meldung beim Speichern):** eigene Meldung mit Abhilfe, wenn der Keystore
+  das Passwort ablehnt, mit Tests (fix/td58-keystore-meldung). [2026-12-08]
+- [x] TD-35 - **RB-6 (Erstes Release über `release`):** `v2.0.0-beta.12` über #92 veröffentlicht, alle
   Tags gesetzt, Versionen wie geplant (15366b1). [2026-12-08]
 - [x] TD-56 - **Ramadan und Zuckerfest mit täglich wechselnden Bildern:** 15 Bilder im Ramadan der
   Reihe nach ab dem 1. Ramadan, drei am Zuckerfest; `ramadan` und `zuckerfest` im Stil der neuen
