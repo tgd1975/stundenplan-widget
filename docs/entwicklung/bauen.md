@@ -5,6 +5,7 @@ Daten:
 
 ```bash
 python3 tools/mock_untis.py 8765
+python3 tools/mock_untis.py --port 8765 --warten   # im Hintergrund; kehrt zurück, sobald er antwortet (CI: tools/ci/mock_starten.sh)
 ```
 
 | Konto | Passwort | Kinder |

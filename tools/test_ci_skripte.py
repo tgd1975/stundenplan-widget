@@ -49,6 +49,28 @@ class LintTest(unittest.TestCase):
             self.assertEqual(lint_pruefen.main(["/gibt/es/nicht.xml"]), 2)
 
 
+class MockArgumenteTest(unittest.TestCase):
+    """mock_untis.py: Port als Zahl oder --port, --warten (RFB-51)."""
+
+    @staticmethod
+    def argumente(*argv):
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        alt = sys.argv
+        sys.argv = ["mock_untis.py"]
+        try:
+            import mock_untis
+        finally:
+            sys.argv = alt
+        return mock_untis._argumente(argv)
+
+    def test_port_und_warten(self):
+        self.assertEqual((8765, False), self.argumente())
+        self.assertEqual((9000, False), self.argumente("9000"))
+        self.assertEqual((9001, False), self.argumente("--port", "9001"))
+        self.assertEqual((9002, True), self.argumente("--port", "9002", "--warten"))
+        self.assertEqual((8765, True), self.argumente("--warten"))
+
+
 class IosFotosTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()

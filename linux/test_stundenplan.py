@@ -2379,6 +2379,26 @@ class AbrufRobust(unittest.TestCase):
             self.assertTrue(data.children[0].homework)
             self.assertTrue(sp.needs_refresh(sp.Config(), data) or data.fetchedAt)   # später wieder (5 min)
 
+    def test_kinderliste_401_nach_der_neuanmeldung_ist_ein_fehler_des_zugangs(self):
+        for fehler in (f"{self.REST}timetable/menu:401", f"{self.REST}timetable/menu:401,{self.REST}app/data:401"):
+            self.config("reset=1")
+            self.config(f"fehler={fehler}")
+            with self.assertRaises(u.UntisError) as e:
+                self.abruf()
+            self.assertEqual((401, True), (e.exception.code, e.exception.account), fehler)
+            self.assertEqual(["authenticate", "logout", "authenticate", "logout"], self.anmeldungen())   # nur eine Neuanmeldung
+
+    def test_kinderliste_401_laesst_die_alten_daten_stehen(self):
+        konto = sp.Account("a1", MOCK, "gym-musterstadt", "eltern")
+        with sandbox():
+            sp.store_password(konto, "geheim")
+            sp.refresh_account(konto)
+            self.config(f"fehler={self.REST}timetable/menu:401,{self.REST}app/data:401")
+            data = sp.refresh_account(konto)
+            self.assertEqual(401, data.errorCode)
+            self.assertEqual(["Max Muster", "Mia Muster"], [c.child.name for c in data.children])   # nicht leer, nicht überschrieben
+            self.assertTrue(data.children[0].homework)
+
     def test_kinderliste_abgesagt_faellt_auf_die_naechste_quelle_zurueck(self):
         self.config(f"fehler={self.REST}timetable/menu:403")
         acc = self.abruf()

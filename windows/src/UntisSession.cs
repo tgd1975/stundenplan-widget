@@ -93,7 +93,7 @@ namespace StundenplanWidget
             School = (school ?? "").Trim();
             if (BaseUrl.Length == 0)
             {
-                if ((server ?? "").Trim().Length > 0) throw new UntisException(0, "Ungültige Server-Adresse.");   // TEXT-NACHTRAG: fehler_server_adresse_ungueltig
+                if ((server ?? "").Trim().Length > 0) throw new UntisException(0, Texte.FehlerServerAdresseUngueltig);
                 throw new UntisException(0, Texte.FehlerKeinServer);
             }
             if (!UrlAllowed(BaseUrl)) throw new UntisException(0, HttpsOnly);

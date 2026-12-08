@@ -257,6 +257,7 @@ namespace StundenplanWidget
         }
         public const string FehlerNurHttps = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz. Server-Adresse ohne „http://“ eingeben.";
         public const string FehlerRestToken = "REST-Zugang nicht möglich (kein Token).";
+        public const string FehlerServerAdresseUngueltig = "Ungültige Server-Adresse.";
         public const string FehlerSucheNichtErreichbar = "Schulsuche nicht erreichbar.";
         public const string FehlerSucheZuKurz = "Bitte mindestens 3 Zeichen eingeben.";
         public const string FehlerUnbekannt = "Unbekannter Fehler";
