@@ -259,4 +259,15 @@ class RulesTest {
         assertTrue(Rules.childSummary(ChildData(Child(1, "Max Muster"))).startsWith("Max Muster (Klasse ?): 0 Stunden"))
         assertTrue(Rules.childSummary(ChildData(Child(1234, "Max Muster", 71, "8b"))).startsWith("Max Muster (8b): "))
     }
+
+    /** Sammelwidget als Liste – dasselbe Beispiel wie list_cut in linux/test_stundenplan.py. */
+    @Test fun listCutRule() {
+        assertEquals(8 to 0, Rules.listCut("timetable", 8))
+        assertEquals(3 to 2, Rules.listCut("homework", 5))
+        assertEquals(3 to 0, Rules.listCut("exams", 3))
+        assertEquals(2 to 0, Rules.listCut("classreg", 2))
+        assertEquals(3 to 1, Rules.listCut("messages", 4))
+        assertEquals(0 to 0, Rules.listCut("absences", 0))
+        assertEquals("+ 2 weitere", Rules.moreText(2))
+    }
 }

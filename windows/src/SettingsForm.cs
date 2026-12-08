@@ -184,7 +184,7 @@ namespace StundenplanWidget
             AddRow("Höhe", cHeight, null);
             nHeight = Num(Config.MinHeight, Config.MaxHeight, Config.DefaultFixedHeight); nHeight.Increment = 10;
             AddRow("Feste Höhe in px", nHeight, null);
-            Hint("Was nicht hineinpasst, wird gekürzt („… und 3 weitere“).");
+            Hint("Was nicht hineinpasst, wird gekürzt („+ 3 weitere“).");
 
             Heading("Anordnung der Widgets");
             cLayout = new ComboBox(); cLayout.DropDownStyle = ComboBoxStyle.DropDownList;

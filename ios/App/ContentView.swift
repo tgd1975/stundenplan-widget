@@ -156,7 +156,7 @@ struct ContentView: View {
         } header: {
             Text("Widgets")
         } footer: {
-            Text("Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind (beim Sammelwidget auch die Reiter) wählen: lange auf das Widget drücken → „Widget bearbeiten“.")
+            Text("Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind (beim Sammelwidget auch Darstellung und Bereiche) wählen: lange auf das Widget drücken → „Widget bearbeiten“.")
         }
     }
 

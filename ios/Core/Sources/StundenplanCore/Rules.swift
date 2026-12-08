@@ -15,6 +15,21 @@ enum Rules {
         "classreg": "Klassenbucheinträge", "absences": "Abwesenheiten", "messages": "Mitteilungen",
     ]
 
+    /**
+     * Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens `listLimit` Einträge, dann
+     * „+ N weitere“ (list_cut und more_text in linux/untis.py). Gibt (gezeigt, weitere) zurück.
+     */
+    static let listLimit = 3
+
+    static func listCut(_ section: String, _ count: Int) -> (shown: Int, more: Int) {
+        let n = max(0, count)
+        if section == "timetable" { return (n, 0) }
+        let shown = min(n, listLimit)
+        return (shown, n - shown)
+    }
+
+    static func moreText(_ more: Int) -> String { "+ \(more) weitere" }
+
     /** Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“. */
     static func countText(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
 

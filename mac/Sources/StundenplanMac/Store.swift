@@ -41,8 +41,9 @@ struct WidgetDef: Codable, Equatable, Identifiable {
     var id: String
     var kind: String = WidgetKind.timetable.key
     var kid: String = WidgetSpec.all        // "alle" oder "zugang:schülerId"
-    var section: String = "timetable"       // Sammel: aktiver Reiter
-    var tabs: [String] = []                 // Sammel: gezeigte Reiter, leer = alle
+    var section: String = "timetable"       // Sammel: aktiver Reiter (Darstellung „Reiter“)
+    var tabs: [String] = []                 // Sammel: gezeigte Bereiche, leer = alle
+    var layout: String = WidgetSpec.list    // Sammel: Darstellung, "list" (Vorgabe) oder "tabs"
     var x: Double? = nil                    // linke obere Ecke in Bildschirmkoordinaten, nil = noch kein Platz
     var y: Double? = nil
     var width: Int = Config.standardWidth
@@ -64,7 +65,10 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         kid = (try? c.decodeIfPresent(String.self, forKey: .kid)) ?? WidgetSpec.all
         let s = (try? c.decodeIfPresent(String.self, forKey: .section)) ?? ""
         section = Rules.sections.contains(s) ? s : "timetable"
-        // ältere Einstellungen ohne tabs: alle Reiter
+        // ältere Einstellungen ohne layout: Liste
+        let l = (try? c.decodeIfPresent(String.self, forKey: .layout)) ?? WidgetSpec.list
+        layout = l == WidgetSpec.tabsLayout ? l : WidgetSpec.list
+        // ältere Einstellungen ohne tabs: alle Bereiche
         let t = (try? c.decodeIfPresent([String].self, forKey: .tabs)) ?? []
         tabs = Rules.sections.filter { t.contains($0) }
         x = try? c.decodeIfPresent(Double.self, forKey: .x)

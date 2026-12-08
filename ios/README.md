@@ -8,7 +8,7 @@ ohne Zusatzbibliotheken). Regeln und Datenquellen wie auf den anderen Plattforme
 | Ordner | Inhalt |
 |---|---|
 | `Core/` | Datenkern als Swift-Paket (Port von `android/…/core`): `Untis.swift` (Abruf), `Parse.swift`, `Rules.swift`, `Feste.swift`, `Present.swift` (Widget-Inhalte), `JSON.swift`, `Day.swift`, `Diagnose.swift` (Mitschnitt und Anonymisierung der Serverantworten), `AppInfo.swift` (Texte und Links der Info, auch die vorausgefüllte Vorlage „Auf meinem Gerät geprüft“; Apple-Grenzen: als Gerät steht die Modellkennung wie „iPhone15,2“ oder „Mac14,2“, weil es den Verkaufsnamen nicht öffentlich gibt, und die Version ohne `-beta.N`, weil `CFBundleShortVersionString` nur Zahlen kennt). Tests in `Core/Tests` (gleiche Fixtures wie Android, Mock-Server) |
-| `Shared/` | App und Widgets gemeinsam: `Store.swift` (Einstellungen, Zwischenspeicher, Schlüsselbund, Sperre), `Refresher.swift` (Abruf), `Intents.swift` (Kindwahl, ◀ ▶, Reiter, ⟳), `WidgetViews.swift` (Darstellung), `Demo.swift` (Beispieldaten) |
+| `Shared/` | App und Widgets gemeinsam: `Store.swift` (Einstellungen, Zwischenspeicher, Schlüsselbund, Sperre), `Refresher.swift` (Abruf), `Intents.swift` (Kindwahl, Darstellung und Bereiche des Sammelwidgets, ◀ ▶, Reiter, ⟳), `WidgetViews.swift` (Darstellung), `Demo.swift` (Beispieldaten) |
 | `App/` | Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder, Anzeige, Design, Vorschau, Info mit Fehlerbehandlung (Diagnose über den Teilen-Dialog); `Brand.swift`: Farben der Einstellungen (Schalter `tinte`, Akzent `accent`, Fehler `cancel`) |
 | `Widgets/` | Widget-Erweiterung: acht Widgets, Timeline mit Einträgen zu jedem Stundenwechsel |
 | `project.yml` | Xcode-Projekt für XcodeGen |
@@ -35,6 +35,6 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   Teilen-Dialog weitergegeben. Der Abruf läuft unter derselben Sperre wie die Widgets.
   Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `android/app/src/test/resources/diagnose/anonymisieren.json`.
 - **Widget-Zustand:** WidgetKit kennt keine Widget-IDs. Position (◀ ▶) und Reiter hängen an
-  Art + Kindwahl + gewählten Reitern (Sammel); zwei gleich eingerichtete Widgets teilen sie sich.
+  Art + Kindwahl + gewählten Bereichen (Sammel); zwei gleich eingerichtete Widgets teilen sie sich.
 - **Verteilung:** Die CI baut eine unsignierte, ad hoc mit Entitlements versehene IPA. Signiert
   wird beim Installieren mit AltStore/Sideloadly (kostenlose Apple-ID, 7 Tage gültig).

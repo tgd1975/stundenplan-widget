@@ -54,4 +54,4 @@ Das Widget zeigt die Nachrichten des Tages und die Mitteilungen der Schule.
 
 === "Linux"
 
-    Hat das Widget eine feste Höhe, steht unten „… und 3 weitere“.
+    Hat das Widget eine feste Höhe, steht unten „+ 3 weitere“.

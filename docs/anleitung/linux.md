@@ -86,7 +86,7 @@ einer zweiten Zeile oder Spalte weiter. Der Block hat dann weniger Spalten.
 Wechselst du zu **Frei**, rührt sich kein Widget. Linux kennt kein Ziehen der Widgets mit der Maus.
 Einen anderen Platz wählst du auf der Seite **Widgets** bei **Ecke**.
 
-Die **Höhe** kann fest sein, dann steht am Ende „… und 3 weitere“. Oder sie richtet sich nach dem
+Die **Höhe** kann fest sein, dann steht am Ende „+ 3 weitere“. Oder sie richtet sich nach dem
 Inhalt, dann rücken die Widgets nach.
 
 ## So geht es im Terminal

@@ -53,4 +53,4 @@ stehen im eigenen Widget [Abwesenheiten](abwesenheiten.md).
 === "Linux"
 
     Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
-    „… und 3 weitere“.
+    „+ 3 weitere“.

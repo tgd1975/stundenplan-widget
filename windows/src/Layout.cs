@@ -137,7 +137,7 @@ namespace StundenplanWidget
     public static class Fit
     {
         /// Bei fester Höhe: wie viele ganze Einträge bleiben. Passt alles hinein, alle (und kein Hinweis);
-        /// sonst so viele, dass dazu noch die Zeile „… und N weitere“ (moreHeight) hineinpasst, mindestens null.
+        /// sonst so viele, dass dazu noch die Zeile „+ N weitere“ (moreHeight) hineinpasst, mindestens null.
         /// fixedPart: alles außer den Einträgen (Kopf, Fehler, Stand).
         public static int KeepCount(int[] entryHeights, int fixedPart, int moreHeight, int maxHeight)
         {
@@ -153,6 +153,6 @@ namespace StundenplanWidget
             return keep;
         }
 
-        public static string MoreText(int dropped) { return "… und " + dropped + " weitere"; }
+        public static string MoreText(int dropped) { return "+ " + dropped + " weitere"; }
     }
 }
