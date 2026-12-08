@@ -50,24 +50,30 @@ data class Kid(val accountId: String, val user: String, val data: ChildData, val
 
 /**
  * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln, aktiver Reiter
- * und gewählte Reiter des Sammel-Widgets (leer = alle).
+ * und gewählte Bereiche des Sammel-Widgets (leer = alle) sowie dessen Darstellung (Liste oder Reiter).
  */
 data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val section: String = "timetable",
-                      val tabs: List<String> = emptyList()) {
+                      val tabs: List<String> = emptyList(), val layout: String = LIST) {
     val isAll: Boolean get() = kid.trim().lowercase() in setOf("", "alle", "all", "*")
+
+    /** Darstellung des Sammel-Widgets: Reiter nur bei "tabs"; fehlt der Wert oder ist er unbekannt, gilt die Liste. */
+    val isTabs: Boolean get() = layout.trim().lowercase() == TABS
 
     /** Reiter des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle. */
     val shownTabs: List<String> get() = Rules.SECTIONS.filter { it in tabs }.ifEmpty { Rules.SECTIONS }
 
     companion object {
         const val ALL = "alle"
+        const val LIST = "list"
+        const val TABS = "tabs"
     }
 }
 
 /** Gestaltung über das Grunddesign hinaus (Design „Jahreszeiten & Feste“). */
 data class Look(val theme: ThemeSettings = ThemeSettings(), val birthdays: Map<String, String> = emptyMap())
 
-enum class RowType { LESSON, ITEM }
+/** SECTION: Abschnittsüberschrift der Liste (Sammel), MORE: „+ N weitere“, NOTE: Hinweis eines Abschnitts (leer, Fehler). */
+enum class RowType { LESSON, ITEM, SECTION, MORE, NOTE }
 
 /** Was Tippen auf den Hinweistext (leere Liste) bewirkt. */
 enum class EmptyAction { REFRESH, SETUP, CONFIGURE }
@@ -98,6 +104,7 @@ data class Row(
     val pill: String = "",
     val pillAccent: Accent = Accent.NONE,
     val accountId: String = "",         // Tippen öffnet WebUntis dieses Zugangs
+    val count: Int = 0,                 // MORE: wie viele Einträge weggelassen sind
 )
 
 data class Screen(
@@ -223,57 +230,59 @@ object Present {
             return Screen(kind.title, if (kind == WidgetKind.TIMETABLE) "" else todayText,
                 empty = if (missing) "Kind nicht gefunden – zum Einrichten tippen." else noData,
                 action = if (missing) EmptyAction.CONFIGURE else EmptyAction.REFRESH,
-                section = if (kind == WidgetKind.COMBINED) section(spec) else "",
-                tabs = if (kind == WidgetKind.COMBINED) spec.shownTabs else emptyList(),
+                section = if (kind == WidgetKind.COMBINED && spec.isTabs) section(spec) else "",
+                tabs = if (kind == WidgetKind.COMBINED && spec.isTabs) spec.shownTabs else emptyList(),
                 error = error, status = status, theme = theme)
         }
 
         val idx = Math.floorMod(spec.index, kids.size)
         val kid = kids[idx]
-        val section = if (kind == WidgetKind.COMBINED) section(spec) else kind.key
-        var title: String
-        var date = todayText
-        val rows: List<Row>
-        var empty: String
-        when (section) {
-            "timetable" -> {
-                val view = Rules.pickDay(kid.data.lessons, now)
-                title = view?.title ?: "Stundenplan"
-                date = view?.dateText ?: ""
-                rows = timetableRows(view, display, now, kid.accountId)
-                empty = "Keine Stunden in den nächsten zwei Wochen."
+        val kidName = if (all.size > 1) kid.name else ""
+        val kidPos = if (kids.size > 1) "${idx + 1}/${kids.size}" else ""
+        if (kind == WidgetKind.COMBINED && !spec.isTabs) {
+            // Liste: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux)
+            val rows = ArrayList<Row>()
+            var err = error
+            for (sec in spec.shownTabs) {
+                val d = sectionData(sec, kid, accounts, display, now)
+                var empty = d.empty
+                var emptyIsError = false
+                val sectionError = sectionError(sec, kid, accounts)
+                val problems = ArrayList<String>()
+                if (sectionError == Rules.CLASSREG_NOT_OFFERED) {
+                    empty = sectionError   // kein Fehler, und „keine Einträge“ wüssten wir nicht
+                } else if (!sectionError.isNullOrEmpty()) {
+                    val msg = "⚠ ${Rules.SECTION_TITLES[sec]}: $sectionError"
+                    if (d.rows.isEmpty()) {
+                        empty = msg
+                        emptyIsError = true
+                    } else problems += msg
+                }
+                rows += Row(RowType.SECTION, d.heading, titleAccent = Accent.BLUE)
+                if (d.rows.isEmpty()) {
+                    rows += Row(RowType.NOTE, empty, titleAccent = if (emptyIsError) Accent.RED else Accent.GRAY,
+                        accountId = kid.accountId)
+                } else {
+                    val (shown, more) = Rules.listCut(sec, d.rows.size)
+                    rows += d.rows.take(shown)
+                    if (more > 0) rows += Row(RowType.MORE, Rules.moreText(more), accountId = kid.accountId, count = more)
+                }
+                if (problems.isNotEmpty()) err = (problems + err).filter { it.isNotEmpty() }.joinToString("\n")
             }
-            "homework" -> {
-                title = "Hausübungen"
-                rows = homeworkRows(kid, now)
-                empty = "Keine offenen Hausübungen."
-            }
-            "exams" -> {
-                title = "Tests"
-                rows = examRows(kid, now)
-                empty = "Keine Tests in den nächsten Wochen."
-            }
-            "absences" -> {
-                title = "Abwesenheiten"
-                rows = absenceRows(kid, now)
-                empty = "Keine Abwesenheiten in den letzten 30 Tagen."
-            }
-            "messages" -> {
-                title = "Mitteilungen"
-                val acc = accounts.first { it.id == kid.accountId }
-                rows = messageRows(acc.data.messages, now, kid.accountId)
-                empty = "Keine Mitteilungen in den letzten 30 Tagen."
-            }
-            else -> {
-                title = "Klassenbucheinträge"
-                rows = classregRows(kid, now)
-                empty = "Keine Klassenbucheinträge in den letzten 30 Tagen."
-            }
+            return Screen(
+                kid.firstName, todayText, kidName = kidName, kidPos = kidPos, canSwitch = kids.size > 1,
+                rows = rows, error = err, status = status, theme = theme, kidIndex = idx, kidCount = kids.size,
+            )
         }
+        val section = if (kind == WidgetKind.COMBINED) section(spec) else kind.key
+        val d = sectionData(section, kid, accounts, display, now)
+        val title = d.title
+        val date = d.date.ifEmpty { if (section == "timetable") "" else todayText }
+        val rows = d.rows
+        var empty = d.empty
         var err = error
         var emptyIsError = false
-        val sectionError = if (section == "messages") accounts.first { it.id == kid.accountId }.data.messagesError
-            else kid.data.errors[section]
+        val sectionError = sectionError(section, kid, accounts)
         if (sectionError == Rules.CLASSREG_NOT_OFFERED) {
             empty = sectionError   // kein Fehler, und „keine Einträge“ wüssten wir nicht
         } else sectionError?.takeIf { it.isNotEmpty() }?.let { e ->
@@ -287,8 +296,8 @@ object Present {
         }
         return Screen(
             title, date,
-            kidName = if (all.size > 1) kid.name else "",
-            kidPos = if (kids.size > 1) "${idx + 1}/${kids.size}" else "",
+            kidName = kidName,
+            kidPos = kidPos,
             canSwitch = kids.size > 1,
             section = if (kind == WidgetKind.COMBINED) section else "",
             tabs = if (kind == WidgetKind.COMBINED) spec.shownTabs else emptyList(),
@@ -296,6 +305,37 @@ object Present {
             theme = theme, kidIndex = idx, kidCount = kids.size,
         )
     }
+
+    /** Inhalt eines Bereichs für ein Kind: Kopf, Zeilen, Text ohne Einträge; heading = Überschrift in der Liste. */
+    private class SectionData(val title: String, val date: String, val rows: List<Row>, val empty: String,
+                              val heading: String)
+
+    private fun sectionData(section: String, kid: Kid, accounts: List<AccountView>, display: Display,
+                            now: LocalDateTime): SectionData {
+        val head = Rules.SECTION_TITLES[section] ?: section
+        return when (section) {
+            "timetable" -> {
+                val view = Rules.pickDay(kid.data.lessons, now)
+                SectionData(view?.title ?: "Stundenplan", view?.dateText ?: "",
+                    timetableRows(view, display, now, kid.accountId), "Keine Stunden in den nächsten zwei Wochen.",
+                    if (view != null) "$head – ${view.title} (${view.dateText})" else head)
+            }
+            "homework" -> SectionData(head, "", homeworkRows(kid, now), "Keine offenen Hausübungen.", head)
+            "exams" -> SectionData(head, "", examRows(kid, now), "Keine Tests in den nächsten Wochen.", head)
+            "absences" -> SectionData(head, "", absenceRows(kid, now), "Keine Abwesenheiten in den letzten 30 Tagen.", head)
+            "messages" -> {
+                val acc = accounts.first { it.id == kid.accountId }
+                SectionData(head, "", messageRows(acc.data.messages, now, kid.accountId),
+                    "Keine Mitteilungen in den letzten 30 Tagen.", head)
+            }
+            else -> SectionData("Klassenbucheinträge", "", classregRows(kid, now),
+                "Keine Klassenbucheinträge in den letzten 30 Tagen.", "Klassenbucheinträge")
+        }
+    }
+
+    private fun sectionError(section: String, kid: Kid, accounts: List<AccountView>): String? =
+        if (section == "messages") accounts.first { it.id == kid.accountId }.data.messagesError
+        else kid.data.errors[section]
 
     /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */
     private fun section(spec: WidgetSpec) = spec.section.takeIf { it in spec.shownTabs } ?: spec.shownTabs.first()

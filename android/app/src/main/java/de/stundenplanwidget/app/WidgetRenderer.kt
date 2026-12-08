@@ -110,8 +110,9 @@ object WidgetRenderer {
         }
 
         // Reiter (Sammel)
-        rv.setViewVisibility(R.id.tabs, vis(kind == WidgetKind.COMBINED))
-        if (kind == WidgetKind.COMBINED) {
+        val tabsShown = kind == WidgetKind.COMBINED && s.tabs.isNotEmpty()   // nur in der Darstellung „Reiter“
+        rv.setViewVisibility(R.id.tabs, vis(tabsShown))
+        if (tabsShown) {
             for ((section, label) in Present.TABS) {
                 val tab = tabId(section)
                 rv.setViewVisibility(tab, vis(section in s.tabs))
@@ -137,7 +138,7 @@ object WidgetRenderer {
         val svc = Intent(ctx, WidgetListService::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(WidgetListService.EXTRA_KIND, kind.key)
-        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}/${Uri.encode(spec.kid)}/${spec.index}/${spec.section}")
+        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}/${Uri.encode(spec.kid)}/${spec.index}/${spec.section}/${spec.layout}/${spec.tabs.joinToString(",")}")
         @Suppress("DEPRECATION")
         rv.setRemoteAdapter(R.id.list, svc)
         rv.setEmptyView(R.id.list, R.id.empty)

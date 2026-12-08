@@ -21,6 +21,7 @@ import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Row
 import de.stundenplanwidget.app.core.Untis
 import de.stundenplanwidget.app.core.WidgetKind
+import de.stundenplanwidget.app.core.WidgetSpec
 import org.junit.Assume.assumeTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -34,7 +35,7 @@ import java.time.ZoneId
  * Bilder der Android-Widgets für die Website, gegen tools/mock_untis.py. Läuft nur mit den
  * Argumenten bilder=hell|dunkel und motive=<design>@<JJJJ-MM-TT>T<hh:mm>[,…]; aufgerufen von
  * tools/android_bilder.sh. Je Motiv entsteht files/bilder/android-<widget>-<design>-<hell|dunkel>.png,
- * beim Design „standard“ für alle sechs Widgets samt den Ausschnitten für „Farben und Zeichen“
+ * beim Design „standard“ für alle sechs Widgets (das Sammelwidget als Liste und als Reiter) samt den Ausschnitten für „Farben und Zeichen“
  * (android-<widget>_<zeichen>-…) und die Einstellung „Design“ der App, sonst für den Stundenplan
  * (Weihnachten und Neujahr: für die Tests).
  *
@@ -48,7 +49,8 @@ class WidgetBilder {
     private val mock: String get() = args.getString("mock") ?: "http://10.0.2.2:8765"
 
     /** Name im Dateinamen, Art, größte Höhe in dp, Ausschnitte: Zeichen → passende Zeile. */
-    private class Motiv(val name: String, val art: WidgetKind, val hoehe: Int = HOCH, val zeichen: Map<String, (Row) -> Boolean> = emptyMap())
+    private class Motiv(val name: String, val art: WidgetKind, val hoehe: Int = HOCH, val zeichen: Map<String, (Row) -> Boolean> = emptyMap(),
+                        val darstellung: String? = null)
 
     private val widgets = listOf(
         Motiv("stundenplan", WidgetKind.TIMETABLE, zeichen = mapOf(
@@ -68,7 +70,9 @@ class WidgetBilder {
             "nachricht" to { r -> r.icon == "★" }, "ungelesen" to { r -> r.icon == "✉" && r.bar == Accent.BLUE },
             "gelesen" to { r -> r.icon == "✉" && r.bar == Accent.NONE },
         )),
-        Motiv("sammelwidget", WidgetKind.COMBINED),
+        // Das Sammelwidget in beiden Darstellungen; die Liste ist lang, das Bild zeigt nur, was in 560 dp passt.
+        Motiv("sammelwidget", WidgetKind.COMBINED, hoehe = 1500, darstellung = WidgetSpec.LIST),
+        Motiv("sammelwidget_reiter", WidgetKind.COMBINED, darstellung = WidgetSpec.TABS),
         // Die Übersicht ist lang: Das Bild zeigt nur die Zeilen, die in 520 dp passen; die Ausschnitte
         // kommen aus der ganzen Liste.
         Motiv("uebersicht", WidgetKind.OVERVIEW, hoehe = 520, zeichen = mapOf(
@@ -127,6 +131,7 @@ class WidgetBilder {
         val einzeln = if (design == "weihnachten" || design == "neujahr") "tests" else "stundenplan"
         val auswahl = if (design == "standard") widgets else widgets.filter { it.name == einzeln }
         for ((i, m) in auswahl.withIndex()) {
+            m.darstellung?.let { WidgetPrefs.save(ctx, 9000 + i, WidgetSpec(layout = it)) }
             val screen = WidgetRenderer.screen(ctx, env, 9000 + i, m.art)
             val erwartet = if (design == "advent") "weihnachten" else design
             check(screen.theme.key == erwartet) { "$design am $jetzt zeigt das Design ${screen.theme.key}" }
@@ -193,8 +198,8 @@ class WidgetBilder {
                 check(i >= 0) { "${m.name}: keine Zeile für „$name“" }
                 speichern(ausschnitt(ganz, parent, liste.getChildAt(i)), ordner, "android-${m.name}_$name-$ende")
             }
-            if (m.art == WidgetKind.COMBINED && ende.startsWith("standard-"))
-                speichern(ausschnitt(ganz, parent, view.findViewById(R.id.tabs)), ordner, "android-${m.name}_reiter-$ende")
+            if (m.art == WidgetKind.COMBINED && screen.tabs.isNotEmpty() && ende.startsWith("standard-"))
+                speichern(ausschnitt(ganz, parent, view.findViewById(R.id.tabs)), ordner, "android-sammelwidget_reiterleiste-$ende")
 
             // So hoch wie die Zeilen, die ganz unter die größte Höhe passen
             val rahmen = (HOCH * dp).toInt() - liste.height   // Kopf, Reiter, „Stand“ und Rand
