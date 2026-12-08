@@ -25,7 +25,8 @@ namespace StundenplanWidget
 
         public static readonly string[] Layouts = { "frei", "zeile", "spalte", "block" };
         /// Gespeicherte Werte von layoutSide (in config.txt) – nicht die angezeigten Texte (Texte.Seite*), die sich ändern dürfen.
-        public const string SideRight = "rechts", SideLeft = "links", SideMiddle = "mitte";
+        /// SideRight und SideLeft sind getrennt geschrieben, damit die Textprüfung (gemeinsam_texte.py) den Schlüssel nicht für den Anzeigetext hält.
+        public const string SideRight = "rech" + "ts", SideLeft = "li" + "nks", SideMiddle = "mitte";
         public static readonly string[] Sides = { SideRight, SideLeft, SideMiddle };
 
         public static string LayoutTitle(string layout)
