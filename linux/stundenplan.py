@@ -31,6 +31,7 @@ import subprocess
 import sys
 import textwrap
 import threading
+import traceback
 import time
 from pathlib import Path
 from typing import List, Optional
@@ -2006,6 +2007,31 @@ def _conky_args(c):
     c.add_argument("--datei", default="", help=argparse.SUPPRESS)  # Inhalt in diese Datei statt auf stdout
 
 
+CRASH_FEHLER = "Unerwarteter Fehler im Programm."
+
+
+def crash_text(exc_type, tb=None) -> str:
+    """Fester Text für einen unerwarteten Fehler auf stderr (Journal, .xsession-errors; SI-7): der Typ der Ausnahme und
+    die Stelle im Programm (Dateiname ohne Ordner, Zeile, Funktion) – nie ihre Meldung (sie kann Namen, Server oder
+    Pfade mit dem Benutzernamen enthalten) und keine Pfade."""
+    where = ""
+    frames = traceback.extract_tb(tb) if tb is not None else []
+    if frames:
+        f = frames[-1]
+        where = f" in {os.path.basename(f.filename)}:{f.lineno} ({f.name})"
+    return f"{CRASH_FEHLER} {exc_type.__name__}{where}"
+
+
+def excepthook(exc_type, exc, tb):
+    """sys.excepthook: statt des Tracebacks mit Meldung und Pfaden nur crash_text."""
+    if issubclass(exc_type, KeyboardInterrupt):
+        return
+    try:
+        print(crash_text(exc_type, tb), file=sys.stderr)
+    except Exception:  # noqa: BLE001 – im Fehlerfall nichts mehr ausgeben, was Daten enthalten könnte
+        pass
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="WebUntis-Widgets (inoffiziell): Stundenplan, Hausübungen, Tests, "
                                             "Klassenbucheinträge, Abwesenheiten, Mitteilungen.")
@@ -2060,7 +2086,11 @@ def main(argv=None):
     except (KeyboardInterrupt, EOFError):
         print()
         return 130
+    except Exception as e:  # noqa: BLE001 – kein Traceback mit Meldung und Pfaden in Journal oder Terminal (SI-7)
+        print(crash_text(type(e), e.__traceback__), file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
+    sys.excepthook = excepthook
     sys.exit(main())
