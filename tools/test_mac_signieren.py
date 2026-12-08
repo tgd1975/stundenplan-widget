@@ -30,7 +30,8 @@ case "$1" in
       shift
     done
     cp "$datei" "$LOG.import.$typ"
-    if [ -n "${IMPORT_OPENSSL_FEHLER:-}" ] && [ "$typ" = priv ] && [ "$form" = openssl ]; then exit 1; fi ;;
+    if [ -n "${IMPORT_OPENSSL_FEHLER:-}" ] && [ "$typ" = priv ] && [ "$form" = openssl ]; then exit 1; fi
+    if [ -n "${IMPORT_PRIV_FEHLER:-}" ] && [ "$typ" = priv ]; then exit 1; fi ;;
   find-identity) [ -n "${KEINE_IDENTITAET:-}" ] || printf '  1) %s "Probe" (CSSMERR_TP_NOT_TRUSTED)\\n     1 identities found\\n' "$KENNUNG" ;;
   delete-keychain) rm -f "$2" ;;
 esac
@@ -127,6 +128,17 @@ class SignierenTest(Attrappen):
         self.assertEqual(len(privat), 2)
         self.assertIn("-f openssl", privat[0])
         self.assertIn("-f pkcs8", privat[1])
+
+    def test_schluessel_in_keiner_form_angenommen(self):
+        # Auch die Umwandlungen mit openssl scheitern an dem Attrappen-Schlüssel; das Skript bricht ab und räumt auf
+        p, log = self.laufen(IMPORT_PRIV_FEHLER="1", **SECRETS)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("keiner Form", p.stderr)
+        self.assertFalse(any(z.startswith("codesign") for z in log))
+        self.assertTrue(any("delete-keychain" in z for z in log))
+        self.assertEqual(list(self.tmp.iterdir()), [])
+        for geheim in ("GEHEIM", "PRIVATE KEY"):
+            self.assertNotIn(geheim, p.stdout + p.stderr)
 
     def test_nichts_geheimes_in_der_ausgabe(self):
         p, _ = self.laufen(**SECRETS)

@@ -44,12 +44,54 @@ printf '%s\n' "$zertifikat" > "$arbeit/zertifikat.pem"
 security create-keychain -p "$kbpasswort" "$schluesselbund"
 security set-keychain-settings -lut 3600 "$schluesselbund"
 security unlock-keychain -p "$kbpasswort" "$schluesselbund"
-# Der Schlüssel ist unverschlüsselt (er liegt nur als Secret und in der Sicherung des Besitzers);
-# `openssl req` schreibt PKCS#8, ältere Werkzeuge das klassische Format – beides wird angenommen.
-if ! security import "$arbeit/schluessel.pem" -k "$schluesselbund" -t priv -f openssl -T /usr/bin/codesign; then
-  security import "$arbeit/schluessel.pem" -k "$schluesselbund" -t priv -f pkcs8 -T /usr/bin/codesign
+# Der Schlüssel ist unverschlüsselt (er liegt nur als Secret). `security import` liest je nach macOS-Version das
+# PEM von `openssl req` (PKCS#8, „BEGIN PRIVATE KEY“) nicht und meldet „Unknown format in import“; deshalb der Reihe
+# nach: das PEM, wie es ist (zwei Formate), dann dasselbe klassisch als RSA-PEM und als DER, umgewandelt mit dem
+# `openssl` des Systems. Welche Form angenommen wurde, steht in der Ausgabe (nichts Geheimes).
+importieren() {   # Art Datei Format [weitere Argumente]
+  security import "$2" -k "$schluesselbund" -t "$1" -f "$3" ${4:+"$4"} ${5:+"$5"} > /dev/null
+}
+schluessel_import=""
+for versuch in pem-openssl pem-pkcs8 rsa-pem rsa-der pkcs8-der; do
+  case "$versuch" in
+    pem-openssl) datei="$arbeit/schluessel.pem"; format=openssl ;;
+    pem-pkcs8) datei="$arbeit/schluessel.pem"; format=pkcs8 ;;
+    rsa-pem) datei="$arbeit/schluessel-rsa.pem"; format=openssl
+      # OpenSSL 3 schreibt ohne -traditional wieder PKCS#8; LibreSSL und 1.1 kennen die Option nicht und schreiben klassisch
+      { openssl rsa -traditional -in "$arbeit/schluessel.pem" -out "$datei" || openssl rsa -in "$arbeit/schluessel.pem" -out "$datei"; } > /dev/null 2>&1 || continue ;;
+    rsa-der) datei="$arbeit/schluessel-rsa.der"; format=openssl
+      openssl rsa -in "$arbeit/schluessel.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
+    pkcs8-der) datei="$arbeit/schluessel-pkcs8.der"; format=pkcs8
+      openssl pkcs8 -topk8 -nocrypt -in "$arbeit/schluessel.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
+  esac
+  if importieren priv "$datei" "$format" -T /usr/bin/codesign; then
+    schluessel_import=$versuch
+    break
+  fi
+done
+if [ -z "$schluessel_import" ]; then
+  echo "macOS hat den Schlüssel in keiner Form angenommen (PEM, RSA-PEM, DER)." >&2
+  exit 1
 fi
-security import "$arbeit/zertifikat.pem" -k "$schluesselbund" -t cert -f openssl
+echo "Schlüssel importiert als: $schluessel_import"
+zertifikat_import=""
+for versuch in pem-openssl pem-x509 der-x509; do
+  case "$versuch" in
+    pem-openssl) datei="$arbeit/zertifikat.pem"; format=openssl ;;
+    pem-x509) datei="$arbeit/zertifikat.pem"; format=x509 ;;
+    der-x509) datei="$arbeit/zertifikat.der"; format=x509
+      openssl x509 -in "$arbeit/zertifikat.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
+  esac
+  if importieren cert "$datei" "$format"; then
+    zertifikat_import=$versuch
+    break
+  fi
+done
+if [ -z "$zertifikat_import" ]; then
+  echo "macOS hat das Zertifikat in keiner Form angenommen (PEM, DER)." >&2
+  exit 1
+fi
+echo "Zertifikat importiert als: $zertifikat_import"
 # codesign darf den Schlüssel ohne Abfrage benutzen (im Runner gibt es niemanden, der sie bestätigt)
 security set-key-partition-list -S apple-tool:,apple: -s -k "$kbpasswort" "$schluesselbund" > /dev/null
 

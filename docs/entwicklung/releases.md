@@ -364,8 +364,9 @@ ersten Öffnen ändert es nichts.
   Pull Requests und Läufe auf `main` kennen sie nicht (RF-4, SI-8).
 - `signieren.sh` legt einen eigenen Schlüsselbund mit Zufallspasswort an, importiert Schlüssel und
   Zertifikat einzeln als PEM (`security import`), signiert mit `codesign` und löscht Schlüsselbund und
-  Arbeitsordner danach – auch bei einem Fehler oder Abbruch. Es braucht nur `security` und `codesign` des
-  Systems, kein `.p12` und kein Passwort (SI-10). Ist nur eines der beiden Secrets gesetzt, bricht es ab; sind
+  Arbeitsordner danach – auch bei einem Fehler oder Abbruch. Es braucht nur Werkzeuge des
+  Systems (`security`, `codesign`, notfalls `openssl` zum Umwandeln des PEM, wenn macOS das PKCS#8-PEM von
+  `openssl req` nicht liest), kein `.p12` und kein Passwort (SI-10). Ist nur eines der beiden Secrets gesetzt, bricht es ab; sind
   beide leer, bleibt es bei ad hoc, und der Release-Lauf warnt (`::warning::`).
 - Bei **jedem** Lauf des Mac-Jobs läuft davor die „Signierprobe“ (`tools/ci/mac_signierprobe.sh`): ein
   Wegwerf-Zertifikat, in dem Lauf mit `openssl` erzeugt, geht durch `signieren.sh` auf einer Kopie der App,
