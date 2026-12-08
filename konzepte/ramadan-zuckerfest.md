@@ -19,7 +19,7 @@ Während des Ramadan zeigt das Widget oben rechts jeden Tag ein anderes Bild. Te
 | Element | Umsetzung |
 | --- | --- |
 | Zeitraum | vom 1. Ramadan bis zum letzten Ramadan-Tag, jeweils ganztägig ab 0 Uhr |
-| Bilder | acht Motive, der Reihe nach ab dem 1. Ramadan, danach wieder von vorn: Mondsichel mit Stern und Laterne, große Laterne (Fanous), Schale mit Datteln, Ramadankalender, Lichterkette mit Sternen und Monden, Kekse in Mond- und Sternform, Fenster mit Mond und Sternen, Ramazan-Pide |
+| Bilder | 15 Motive, der Reihe nach ab dem 1. Ramadan, danach wieder von vorn – in 30 Tagen kommt jedes zweimal: Mondsichel mit Stern und Laterne, große Laterne (Fanous), Schale mit Datteln, Ramadankalender, Lichterkette mit Sternen und Monden, Kekse in Mond- und Sternform, Fenster mit Mond und Sternen, Ramazan-Pide, Vollmond, Tee, Suppe, Kaffee, drei Laternen, Papiersterne, Lokum |
 | Farben | dunkles Design: Hintergrund Nachtindigo, Akzent Gold; helles Design: Hintergrund warmes Weiß, Akzent Ocker. Die Schriftfarben bleiben unverändert, damit alles lesbar bleibt. |
 
 | Bild | Beschreibung |
@@ -31,9 +31,16 @@ Während des Ramadan zeigt das Widget oben rechts jeden Tag ein anderes Bild. Te
 | Lichterkette | Kette im Bogen mit Sternen und Mondsicheln, einige leuchten |
 | Kekse | Kekse in Mond- und Sternform auf einem Teller |
 | Fenster | Fenster mit Bogen, dahinter Mondsichel und Sterne, am Fensterbrett eine kleine Laterne |
-| Ramazan-Pide | rundes Fladenbrot mit Rautenmuster und Sesam |
+| Ramazan-Pide | Brotkorb mit Tuch und runden Fladenbroten mit Rautenmuster und Sesam |
+| Vollmond | großer Vollmond mit Sternen und einer kleinen Wolke |
+| Tee | Teeglas in Tulpenform auf der Untertasse, dahinter eine kleine Teekanne |
+| Suppe | dampfende Schüssel Linsensuppe mit Löffel und Zitronenspalte |
+| Kaffee | Kaffeekännchen aus Kupfer mit langem Stiel (Džezva, Cezve) und ein kleines Tasserl |
+| Drei Laternen | drei kleine hängende Laternen in Gold, Petrol und Dunkelrot |
+| Papiersterne | gebastelte Sterne aus Papier an Fäden, dazu ein Papiermond |
+| Lokum | Tellerchen mit bunten Lokum-Würfeln und Staubzucker |
 
-Im Widget steht bisher an allen Tagen das erste Bild; die sieben weiteren sind Entwürfe.
+Im Widget steht bisher an allen Tagen das erste Bild; die 14 weiteren sind Entwürfe.
 
 Die Abbildungen am Ende dieses Dokuments zeigen alle Bilder für Ramadan und Zuckerfest sowie Widgets, wie sie an diesen Tagen aussehen (mit erfundenen Testdaten).
 
@@ -60,6 +67,7 @@ Gezeigt wird, was Familien zu Hause schmücken, backen, essen und schenken. Eine
 - **Ramadankalender:** im deutschsprachigen Raum entstanden und in Supermärkten verbreitet ([SRF](https://www.srf.ch/kultur/gesellschaft-religion/inspiriert-vom-adventskalender-jeden-tag-ein-tuerchen-oeffnen-zu-ramadan)).
 - **Datteln, Kekse, Fensterbilder:** Ideen für Familien mit Kindern ([Kribbelbunt](https://www.kribbelbunt.de/artikel/news/ramadan-mit-kindern-erleben-bedeutung-und-kreative-ideen-fuer-die-ganze-familie/)).
 - **Ramazan-Pide:** türkisches Fladenbrot, das nur im Ramadan gebacken wird ([Wikipedia](https://en.wikipedia.org/wiki/Ramazan_pidesi)); in Bosnien gehört der Somun auf den Tisch ([Interreg Danube](https://interreg-danube.eu/projects/srest/news/ramadan-traditions-and-dishes-in-bosnia-and-herzegovina-preserving-culinary-heritage)).
+- **Tee, Suppe, Kaffee, Lokum, Vollmond, Papiersterne:** unsere Auswahl aus dem Alltag am Abend und aus Bastelideen, ohne eigene Quelle als Ramadan-Brauch – Kaffee am Ende des Iftar ist für Bosnien belegt (Interreg Danube, wie oben). Dazu die Frage 2 unten.
 - **Süßes und Geschenke am Zuckerfest:** Kinder bekommen Süßigkeiten, kleine Geschenke und Taschengeld; Baklava steht für Gäste bereit ([Stuttgarter Zeitung](https://www.stuttgarter-zeitung.de/wissen/was-schenkt-man-zum-zuckerfest-ramadan-ende-2025-78982783.html), [familie.de](https://www.familie.de/feiern/eid-mubarak-so-feierst-du-das-zuckerfest-mit-deinen-muslimischen-freunden--01H12286GDH4H946HYP8AXMX9K)).
 
 ## Wie die Daten bestimmt werden
@@ -82,7 +90,7 @@ Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berech
 ## Bewusste Entscheidungen
 
 - **Eine gemeinsame Wahl.** Ramadan und Zuckerfest werden zusammen ausgewählt – der Ramadan als Zeit vor dem Fest, vergleichbar mit dem Advent vor Weihnachten.
-- **Jeden Tag ein anderes Bild.** Acht Motive wechseln im Ramadan der Reihe nach, drei am Zuckerfest – das macht Kindern Freude und ersetzt den Text.
+- **Jeden Tag ein anderes Bild.** 15 Motive wechseln im Ramadan der Reihe nach, drei am Zuckerfest – das macht Kindern Freude und ersetzt den Text.
 - **Schmuck und Brauchtum von zu Hause.** Mond, Sterne, Laternen, Süßes und Gebäck – keine Moschee, keine Kaaba, keine arabische Schrift oder Koranverse, damit nichts Heiliges als Dekoration dient.
 - **Tageswechsel um Mitternacht.** Islamische Tage beginnen mit dem Sonnenuntergang. Das Widget wechselt der Einfachheit halber um 0 Uhr.
 - **Verschiebung statt fester Tabelle.** Unterschiede zwischen Gemeinden gleicht die Einstellung ±2 Tage aus.
@@ -92,16 +100,16 @@ Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berech
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
 1. **Name Zuckerfest:** Ist „Zuckerfest“ als Bezeichnung in den Einstellungen in Ordnung, oder wäre „Ramadanfest“ bzw. „Bayram“ besser?
-2. **Bilder:** Passen die acht Bilder für den Ramadan und die drei für das Zuckerfest? Kennt ihr sie von zu Hause, wirkt eines unpassend – etwa Datteln und Pide, die zum Fastenbrechen gehören? Welche weiteren Bilder wären schön?
+2. **Bilder:** Passen die 15 Bilder für den Ramadan und die drei für das Zuckerfest? Kennt ihr sie von zu Hause, wirkt eines unpassend – etwa Datteln, Pide, Suppe und Tee, die zum Fastenbrechen gehören? Welche weiteren Bilder wären schön?
 3. **Farben:** Passen Nachtindigo und Gold für den Ramadan sowie Violett und Gold für das Zuckerfest?
 4. **Termine:** Reicht die Berechnung mit einer Verschiebung von ±2 Tagen?
 5. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
 
 ## Abbildungen
 
-![Acht Bilder für den Ramadan und drei für das Zuckerfest im dunklen und hellen Design](bilder/ramadan-zuckerfest-bilder.png)
+![15 Bilder für den Ramadan und drei für das Zuckerfest im dunklen und hellen Design](bilder/ramadan-zuckerfest-bilder.png)
 
-Die acht Bilder für den Ramadan und die drei für das Zuckerfest, oben im dunklen, unten im hellen Design.
+Die 15 Bilder für den Ramadan und die drei für das Zuckerfest, oben im dunklen, unten im hellen Design.
 
 ![Stundenplan-Widget am 22. Februar 2027 mit Mondsichel und Laterne](bilder/widget-ramadan.png)
 

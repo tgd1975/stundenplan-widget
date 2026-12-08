@@ -794,54 +794,6 @@ def ramadan_fenster():
     save(im, "ramadan_fenster")
 
 
-def ramadan_pide():
-    """Ramazan-Pide: rundes Fladenbrot mit dickem Rand, Rautenmuster und Sesam auf einem Tuch, davor ein abgeschnittenes Stück."""
-    from PIL import ImageChops
-    im, d = canvas()
-    d.polygon([(14, 250), (256, 56), (498, 250), (256, 496)], fill=PETROL, outline=DKPETROL, width=8)           # Tuch (Raute)
-    d.polygon([(44, 250), (256, 86), (468, 250), (256, 466)], outline=(96, 190, 196, 255), width=6)
-    d.polygon([(70, 250), (256, 110), (442, 250), (256, 440)], outline=MAROON, width=9)                           # roter Streifen am Tuchrand
-    crust, crust_dk, top, lattice, crumb = (222, 150, 62, 255), (140, 84, 30, 255), (240, 184, 92, 255), (186, 112, 42, 255), (252, 236, 196, 255)
-
-    def lattice_on(clip_box, ox, oy, step=52, wd=10):
-        lat = Image.new("L", (S, S), 0)
-        ld = ImageDraw.Draw(lat)
-        for k in range(-9, 10):
-            ld.line([(ox + k * step - 220, oy - 130), (ox + k * step + 220, oy + 130)], fill=255, width=wd)
-            ld.line([(ox + k * step + 220, oy - 130), (ox + k * step - 220, oy + 130)], fill=255, width=wd)
-        clip = Image.new("L", (S, S), 0)
-        ImageDraw.Draw(clip).ellipse(clip_box, fill=255)
-        im.paste(Image.new("RGBA", (S, S), lattice), (0, 0), ImageChops.multiply(lat, clip))
-
-    cx, cy, rx, ry, th = 250, 216, 196, 108, 30                                                                    # das ganze Brot
-    d.ellipse([cx - rx, cy - ry + th, cx + rx, cy + ry + th], fill=crust_dk)
-    d.rectangle([cx - rx, cy, cx + rx, cy + th], fill=crust_dk)
-    d.ellipse([cx - rx, cy - ry, cx + rx, cy + ry], fill=crust, outline=crust_dk, width=8)
-    d.ellipse([cx - rx + 44, cy - ry + 26, cx + rx - 44, cy + ry - 26], fill=top, outline=lattice, width=6)
-    lattice_on([cx - rx + 50, cy - ry + 31, cx + rx - 50, cy + ry - 31], cx, cy)
-    d = ImageDraw.Draw(im)
-    for x, y in ((cx - 52, cy - 26), (cx + 52, cy - 26), (cx, cy), (cx - 104, cy), (cx + 104, cy), (cx - 52, cy + 26), (cx + 52, cy + 26), (cx, cy - 52 + 4), (cx, cy + 52 - 4)):
-        oval(d, x, y, 11, 6, 20, CREAM, (200, 150, 80, 255), 2)
-    ax, ay, rr = 128, 404, 214                                                                                     # das abgeschnittene Stück
-    arc = [(ax + rr * math.cos(math.radians(t)), ay + rr * 0.50 * math.sin(math.radians(t))) for t in range(-26, 27, 4)]
-    sector = [(ax, ay)] + arc
-    for dy in range(34, 0, -3):
-        d.polygon([(x, y + dy) for x, y in sector], fill=crumb)
-    d.line([(x, y + 34) for x, y in arc], fill=crust_dk, width=6)
-    for dy in range(33, 0, -3):
-        d.line([(x, y + dy) for x, y in arc], fill=crust_dk, width=5)
-    d.line([(ax, ay + 34), (ax, ay), arc[0], (ax, ay)], fill=lattice, width=5)
-    d.polygon(sector, fill=crust, outline=crust_dk, width=7)
-    inner = [(ax + 14, ay)] + [(ax + (x - ax) * 0.88, ay + (y - ay) * 0.80) for x, y in arc]
-    d.polygon(inner, fill=top, outline=lattice, width=4)
-    for k in range(3):
-        d.line([(ax + 40 + k * 44, ay - 22 + (k % 2) * 0), (ax + 86 + k * 44, ay + 22)], fill=lattice, width=8)
-        d.line([(ax + 86 + k * 44, ay - 22), (ax + 40 + k * 44, ay + 22)], fill=lattice, width=8)
-    for x, y in ((ax + 90, ay), (ax + 134, ay + 4), (ax + 66, ay + 2)):
-        oval(d, x, y - 24, 10, 6, 20, CREAM, (200, 150, 80, 255), 2)
-    save(im, "ramadan_pide")
-
-
 def bonbon(d, cx, cy, ln, h, ang, color, stripe):
     """Eingewickeltes Bonbon: Körper und an beiden Enden verdrehtes Papier."""
     a = math.radians(ang)
@@ -916,13 +868,315 @@ def zuckerfest_geschenk():
         star(d, x, y, r, r * 0.35, VIOLET, points=4, rot=0)
     save(im, "zuckerfest_geschenk")
 
+def wiggle(d, x, y_from, y_to, color, w=14, amp=14, periods=1.5):
+    """Dampfkringel: eine Schlangenlinie von unten nach oben."""
+    n = 24
+    pts = [(x + amp * math.sin(i / n * periods * 2 * math.pi), y_from + (y_to - y_from) * i / n) for i in range(n + 1)]
+    d.line(pts, fill=color, width=w, joint="curve")
+    for px, py in (pts[0], pts[-1]):
+        d.ellipse([px - w / 2, py - w / 2, px + w / 2, py + w / 2], fill=color)
+
+
+STEAM = (176, 184, 212, 255)
+
+
+def ramadan_vollmond():
+    """Großer Vollmond mit sanften Flecken, Sternen und einer kleinen Wolke."""
+    im, d = canvas()
+    glow(im, [60, 90, 402, 432], 80, 22, (255, 236, 170))
+    d = ImageDraw.Draw(im)
+    moon, spot, edge = (250, 230, 150, 255), (232, 200, 112, 255), (200, 160, 66, 255)
+    d.ellipse([46, 76, 416, 446], fill=moon, outline=edge, width=9)
+    for x, y, rx, ry, a in ((190, 190, 52, 40, 20), (310, 250, 40, 30, -10), (170, 330, 36, 28, 0), (280, 360, 30, 24, 30), (238, 130, 22, 16, 0), (350, 150, 18, 14, 0)):
+        oval(d, x, y, rx, ry, a, spot)
+    for x, y, r in ((450, 90, 36), (80, 40, 20), (470, 270, 18)):
+        star(d, x, y, r, r * 0.42, RGOLD)
+    for x, y, r in ((466, 180, 16), (30, 456, 14)):
+        star(d, x, y, r, r * 0.35, RGOLD, points=4, rot=0)
+    cl, cl_e = (176, 190, 226, 255), (104, 118, 170, 255)                                 # Wolke vor dem Mond
+    puffs = ((300, 420, 48), (366, 396, 62), (440, 424, 46), (356, 440, 56))
+    for x, y, r in puffs:
+        d.ellipse([x - r - 5, y - r - 5, x + r + 5, y + r + 5], fill=cl_e)
+    d.rectangle([296, 414, 440, 478], fill=cl_e)
+    for x, y, r in puffs:
+        d.ellipse([x - r, y - r, x + r, y + r], fill=cl)
+    d.rectangle([302, 420, 436, 472], fill=cl)
+    save(im, "ramadan_vollmond")
+
+
+def ramadan_tee():
+    """Teeglas in Tulpenform mit rotbraunem Tee auf Untertasse, dahinter eine kleine Teekanne, Dampf."""
+    im, d = canvas()
+    # Kanne
+    d.line([(78, 330), (46, 310), (50, 262), (96, 248)], fill=DKOCHRE, width=14, joint="curve")                # Henkel
+    d.polygon([(206, 300), (270, 232), (288, 248), (226, 340)], fill=PETROL, outline=DKPETROL, width=7)        # Tülle
+    d.ellipse([70, 236, 230, 392], fill=PETROL, outline=DKPETROL, width=8)
+    d.rectangle([86, 322, 214, 338], fill=RGOLD)
+    d.rounded_rectangle([104, 214, 196, 252], radius=14, fill=RGOLD, outline=DKOCHRE, width=7)               # Deckel
+    d.ellipse([136, 190, 164, 218], fill=RGOLD, outline=DKOCHRE, width=6)
+    d.ellipse([96, 274, 124, 296], fill=(96, 190, 196, 255))
+    # Glas
+    half = ((38, 404), (48, 374), (64, 332), (70, 288), (64, 246), (58, 214))
+    left = [(330 - w, y) for w, y in half]
+    right = [(330 + w, y) for w, y in reversed(half)]
+    glass = left + right
+    gm, gd = mask_layer()
+    gd.polygon(glass, fill=255)
+    tea, tm = mask_layer()
+    tm.rectangle([0, 250, S, S], fill=255)
+    from PIL import ImageChops
+    tea = ImageChops.multiply(gm, tea)
+    paint(im, gm, (232, 244, 250, 255), (96, 130, 156, 255), 7)
+    paint(im, shrink(tea, 3), (176, 62, 30, 255))
+    d = ImageDraw.Draw(im)
+    d.line([(330 - 70, 250), (330 + 70, 250)], fill=(226, 120, 60, 255), width=5)
+    d.line([(296, 280), (292, 360)], fill=(240, 160, 110, 255), width=8)                                        # Glanzlicht
+    d.rounded_rectangle([262, 398, 398, 410], radius=6, fill=RGOLD)
+    d.ellipse([236, 396, 424, 448], fill=RGOLD, outline=DKOCHRE, width=8)                                       # Untertasse
+    d.ellipse([268, 406, 392, 434], fill=(250, 232, 170, 255), outline=DKOCHRE, width=5)
+    d.polygon([(298, 404), (362, 404), (356, 414), (304, 414)], fill=(250, 232, 170, 255))
+    wiggle(d, 306, 190, 82, STEAM, 12, 12)
+    wiggle(d, 352, 170, 56, STEAM, 12, 12)
+    save(im, "ramadan_tee")
+
+
+def ramadan_suppe():
+    """Dampfende Schüssel mit Linsensuppe, Löffel und Zitronenspalte."""
+    im, d = canvas()
+    d.pieslice([44, 276 - 180, 396, 276 + 180], 0, 180, fill=MAROON, outline=DKMAROON, width=8)                              # Schüssel
+    d.rounded_rectangle([24, 252, 416, 296], radius=22, fill=RGOLD, outline=DKOCHRE, width=8)                   # Rand
+    d.ellipse([60, 246, 380, 330], fill=(244, 170, 56, 255), outline=DKOCHRE, width=7)                          # Suppe
+    for x, y, a in ((120, 286, 10), (190, 304, -10), (258, 276, 20), (320, 300, 0), (160, 270, 0), (230, 316, 20), (300, 272, 0)):
+        oval(d, x, y, 14, 7, a, (214, 112, 34, 255))
+    for x, y in ((140, 300), (280, 292), (214, 280)):
+        d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=(255, 224, 130, 255))
+    d.rounded_rectangle([120, 404, 320, 424], radius=8, fill=RGOLD, outline=DKOCHRE, width=6)
+    d.rounded_rectangle([170, 428, 270, 446], radius=8, fill=RGOLD, outline=DKOCHRE, width=6)
+    # Löffel
+    d.line([(322, 286), (472, 126)], fill=(110, 118, 150, 255), width=30)
+    d.line([(322, 286), (472, 126)], fill=(220, 226, 240, 255), width=18)
+    oval(d, 312, 296, 52, 32, -46, (220, 226, 240, 255), (110, 118, 150, 255), 7)
+    # Zitronenspalte
+    lem, lem_dk = (250, 226, 90, 255), (200, 160, 30, 255)
+    d.pieslice([340, 360, 496, 516], 180, 360, fill=lem, outline=lem_dk, width=8)
+    d.rectangle([340, 436, 496, 452], fill=lem, outline=lem_dk, width=6)
+    d.pieslice([356, 376, 480, 500], 180, 360, fill=(255, 244, 170, 255))
+    for a in (210, 250, 290, 330):
+        cx2, cy2 = 418, 440
+        d.line([(cx2, cy2), (cx2 + 60 * math.cos(math.radians(a)), cy2 + 60 * math.sin(math.radians(a)))], fill=lem, width=7)
+    wiggle(d, 150, 232, 92, STEAM, 14, 14)
+    wiggle(d, 240, 220, 64, STEAM, 14, 14)
+    save(im, "ramadan_suppe")
+
+
+def ramadan_kaffee():
+    """Kupferne Džezva mit langem Stiel und ein henkelloses Tasserl mit Untertasse."""
+    im, d = canvas()
+    cu, cu_dk, cu_lt = (206, 116, 62, 255), (134, 66, 30, 255), (240, 168, 108, 255)
+    body = [(84, 424), (282, 424), (264, 336), (254, 264), (284, 226), (100, 226), (122, 264), (110, 336)]
+    d.polygon([(100, 232), (56, 196), (46, 214), (118, 268)], fill=cu, outline=cu_dk, width=7)                # Schnabel
+    d.line([(258, 300), (478, 186)], fill=(96, 56, 34, 255), width=24)                                         # langer Stiel
+    d.ellipse([456, 168, 496, 208], fill=(96, 56, 34, 255))
+    d.rectangle([252, 284, 292, 322], fill=cu_dk)
+    d.polygon(body, fill=cu, outline=cu_dk, width=8)
+    d.polygon([(130, 250), (150, 250), (138, 336), (128, 408), (106, 408), (120, 336)], fill=cu_lt)            # Glanz
+    d.rectangle([108, 352, 280, 370], fill=cu_dk)
+    for x in range(122, 270, 30):
+        d.polygon([(x, 361 - 7), (x + 7, 361), (x, 361 + 7), (x - 7, 361)], fill=RGOLD)
+    d.ellipse([100, 212, 284, 244], fill=(70, 38, 24, 255), outline=cu_dk, width=7)                             # Kaffee oben
+    # Tasserl
+    d.ellipse([310, 424, 480, 470], fill=PETROL, outline=DKPETROL, width=7)
+    d.polygon([(338, 360), (452, 360), (436, 438), (354, 438)], fill=CREAM, outline=(176, 150, 100, 255), width=7)
+    d.polygon([(341, 392), (449, 392), (444, 412), (346, 412)], fill=PETROL)
+    d.ellipse([336, 346, 454, 376], fill=(70, 38, 24, 255), outline=(176, 150, 100, 255), width=6)
+    wiggle(d, 190, 200, 88, STEAM, 14, 14)
+    wiggle(d, 396, 330, 250, STEAM, 12, 10, 1.2)
+    save(im, "ramadan_kaffee")
+
+
+def ramadan_laternen():
+    """Drei hängende Laternen (Gold, Petrol, Dunkelrot) in verschiedenen Formen und Höhen an einer Stange."""
+    im, d = canvas()
+    d.line([(16, 18), (496, 18)], fill=DKOCHRE, width=14)
+    d.ellipse([2, 6, 30, 34], fill=OCHRE)
+    d.ellipse([482, 6, 510, 34], fill=OCHRE)
+    glass = (255, 228, 140, 255)
+    # links: kleine Fanous in Gold
+    d.line([(102, 18), (102, 118)], fill=DKOCHRE, width=7)
+    glow(im, [20, 150, 186, 330], 80, 14)
+    fanous(im, 102, 112, 0.46)
+    d = ImageDraw.Draw(im)
+    # Mitte: runde Kugellaterne in Petrol, hängt am tiefsten
+    d.line([(256, 18), (256, 210)], fill=DKOCHRE, width=7)
+    glow(im, [170, 260, 342, 440], 80, 14)
+    d = ImageDraw.Draw(im)
+    d.polygon([(226, 252), (286, 252), (300, 282), (212, 282)], fill=RGOLD, outline=DKOCHRE, width=6)
+    d.ellipse([240, 214, 272, 256], outline=DKOCHRE, width=8)
+    d.ellipse([176, 274, 336, 430], fill=PETROL, outline=DKPETROL, width=8)
+    for hw in (58, 20):
+        d.ellipse([256 - hw, 292, 256 + hw, 414], fill=glass, outline=DKPETROL, width=5)
+    d.ellipse([240, 330, 272, 380], fill=(238, 112, 40, 255))
+    d.rectangle([226, 428, 286, 446], fill=RGOLD, outline=DKOCHRE, width=5)
+    d.ellipse([244, 444, 268, 474], fill=RGOLD, outline=DKOCHRE, width=5)
+    # rechts: eckige Laterne in Dunkelrot mit Kuppel, hängt höher
+    d.line([(410, 18), (410, 74)], fill=DKOCHRE, width=7)
+    glow(im, [336, 110, 486, 330], 80, 14)
+    d = ImageDraw.Draw(im)
+    d.ellipse([396, 62, 424, 96], outline=DKOCHRE, width=7)
+    d.pieslice([354, 90, 466, 190], 180, 360, fill=RGOLD, outline=DKOCHRE, width=6)
+    d.rectangle([346, 140, 474, 160], fill=RGOLD, outline=DKOCHRE, width=6)
+    d.rectangle([358, 160, 462, 310], fill=MAROON, outline=DKMAROON, width=7)
+    for x in (376, 424):
+        d.pieslice([x - 2, 172, x + 34, 208], 180, 360, fill=glass)
+        d.rectangle([x - 2, 190, x + 34, 286], fill=glass, outline=DKMAROON, width=4)
+    d.rectangle([346, 306, 474, 326], fill=RGOLD, outline=DKOCHRE, width=6)
+    d.polygon([(380, 326), (440, 326), (410, 366)], fill=RGOLD, outline=DKOCHRE, width=6)
+    for x, y, r in ((70, 440, 22), (440, 430, 18), (360, 400, 12)):
+        star(d, x, y, r, r * 0.4, RGOLD)
+    save(im, "ramadan_laternen")
+
+
+def papierstern(im, cx, cy, R, light, dark, edge):
+    """Gefalteter Papierstern: jede Zacke hat eine helle und eine dunkle Hälfte."""
+    d = ImageDraw.Draw(im)
+    r_in = R * 0.45
+    tips = [math.radians(-90 + 72 * k) for k in range(5)]
+
+    def pt(a, r):
+        return (cx + r * math.cos(a), cy + r * math.sin(a))
+
+    outline = []
+    for a in tips:
+        outline += [pt(a, R), pt(a + math.radians(36), r_in)]
+    d.polygon(outline, fill=dark, outline=edge, width=6)
+    for a in tips:
+        d.polygon([pt(a, R), pt(a - math.radians(36), r_in), (cx, cy)], fill=light)
+        d.polygon([pt(a, R), pt(a + math.radians(36), r_in), (cx, cy)], fill=dark)
+        d.line([pt(a, R * 0.98), (cx, cy)], fill=edge, width=3)
+    d.polygon(outline, outline=edge, width=6)
+
+
+def ramadan_sterne():
+    """Gebastelte Papiersterne und ein Papiermond an Fäden."""
+    im, d = canvas()
+    thread = (150, 130, 100, 255)
+    items = ((108, 252, 96, (250, 214, 120, 255), (206, 152, 48, 255), DKOCHRE),
+             (250, 156, 66, (84, 184, 194, 255), (30, 110, 124, 255), DKPETROL),
+             (296, 352, 84, (226, 96, 106, 255), (148, 40, 54, 255), DKMAROON))
+    d.line([(430, 0), (430, 144)], fill=thread, width=6)
+    for cx, cy, R, *_ in items:
+        d.line([(cx, 0), (cx, cy - R)], fill=thread, width=6)
+    d.line([(430, 236), (430, 380)], fill=thread, width=6)
+    for cx, cy, R, light, dark, edge in items:
+        papierstern(im, cx, cy, R, light, dark, edge)
+    papierstern(im, 430, 410, 46, (252, 236, 190, 255), (214, 170, 80, 255), DKOCHRE)
+    # Papiermond: halb hell, halb dunkel gefaltet
+    m = crescent_mask(430, 192, 70, 40, -18, 56)
+    paint(im, m, (214, 170, 80, 255), DKOCHRE, 6)
+    half = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(half).polygon([(360, 110), (430, 120), (380, 260), (350, 260)], fill=255)
+    from PIL import ImageChops
+    im.paste(Image.new("RGBA", (S, S), (252, 236, 190, 255)), (0, 0), ImageChops.multiply(m, half))
+    save(im, "ramadan_sterne")
+
+
+def lokum_wuerfel(im, cx, cy, s, top, left, right, edge):
+    """Isometrischer Würfel mit Staubzucker (cx, cy = Mitte der Oberseite)."""
+    d = ImageDraw.Draw(im)
+    h = s * 0.55
+    t = [(cx, cy - h), (cx + s, cy), (cx, cy + h), (cx - s, cy)]
+    d.polygon([(cx - s, cy), (cx, cy + h), (cx, cy + h + s * 0.95), (cx - s, cy + s * 0.95)], fill=left, outline=edge, width=6)
+    d.polygon([(cx + s, cy), (cx, cy + h), (cx, cy + h + s * 0.95), (cx + s, cy + s * 0.95)], fill=right, outline=edge, width=6)
+    d.polygon(t, fill=top, outline=edge, width=6)
+    sug = Image.new("L", (S, S), 0)
+    sd = ImageDraw.Draw(sug)
+    sd.polygon([(cx, cy - h * 0.7), (cx + s * 0.7, cy), (cx, cy + h * 0.7), (cx - s * 0.7, cy)], fill=170)
+    for dx, dy in ((-0.8, 0.5), (0.7, 0.55), (0.3, 0.8), (-0.4, 0.75)):
+        r = s * 0.07
+        sd.ellipse([cx + dx * s - r, cy + h + dy * s * 0.5 - r, cx + dx * s + r, cy + h + dy * s * 0.5 + r], fill=210)
+    sug = sug.filter(ImageFilter.GaussianBlur(4))
+    im.paste(Image.new("RGBA", (S, S), (255, 255, 255, 255)), (0, 0), sug)
+
+
+def ramadan_lokum():
+    """Tellerchen mit Lokum-Würfeln in Rosa, Gelb und Grün, mit Staubzucker."""
+    im, d = canvas()
+    d.ellipse([22, 240, 490, 490], fill=RGOLD, outline=DKOCHRE, width=9)
+    d.ellipse([64, 266, 448, 462], fill=PETROL, outline=DKPETROL, width=7)
+    pink = ((252, 168, 200, 255), (232, 120, 164, 255), (196, 82, 128, 255), (150, 50, 92, 255))
+    yellow = ((255, 226, 100, 255), (242, 196, 56, 255), (206, 152, 32, 255), (150, 104, 16, 255))
+    green = ((150, 218, 150, 255), (96, 184, 116, 255), (62, 142, 84, 255), (30, 96, 52, 255))
+    for cx, cy, s, c in ((338, 262, 64, pink), (206, 250, 66, green), (112, 322, 62, yellow), (258, 336, 72, pink), (400, 360, 64, yellow)):
+        lokum_wuerfel(im, cx, cy, s, c[0], c[1], c[2], c[3])
+    d = ImageDraw.Draw(im)
+    for x, y in ((90, 420), (180, 440), (300, 450), (430, 330), (70, 300), (420, 450), (350, 436)):
+        d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=(255, 255, 255, 255))
+    save(im, "ramadan_lokum")
+
+
+def pide_fladen(im, cx, cy, r):
+    """Runder Fladen von vorn: dicker Rand, Rautenmuster, Sesam."""
+    from PIL import ImageChops
+    d = ImageDraw.Draw(im)
+    crust, crust_dk, top, lattice = (218, 150, 70, 255), (136, 82, 32, 255), (240, 196, 118, 255), (190, 120, 52, 255)
+    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=crust, outline=crust_dk, width=8)
+    d.ellipse([cx - r * 0.78, cy - r * 0.78, cx + r * 0.78, cy + r * 0.78], fill=top, outline=lattice, width=5)
+    lat = Image.new("L", (S, S), 0)
+    ld = ImageDraw.Draw(lat)
+    step = r * 0.5
+    for k in range(-6, 7):
+        ld.line([(cx + k * step - r, cy - r), (cx + k * step + r, cy + r)], fill=255, width=11)
+        ld.line([(cx + k * step + r, cy - r), (cx + k * step - r, cy + r)], fill=255, width=11)
+    clip = Image.new("L", (S, S), 0)
+    ImageDraw.Draw(clip).ellipse([cx - r * 0.72, cy - r * 0.72, cx + r * 0.72, cy + r * 0.72], fill=255)
+    im.paste(Image.new("RGBA", (S, S), lattice), (0, 0), ImageChops.multiply(lat, clip))
+    d = ImageDraw.Draw(im)
+    for k in range(-2, 3):                                                 # Sesam in den Rauten
+        for l in range(-2, 3):
+            if (k + l) % 2 == 0:
+                continue
+            x, y = cx + k * step, cy + l * step
+            if (x - cx) ** 2 + (y - cy) ** 2 < (r * 0.62) ** 2:
+                for dx, dy, a in ((-9, -4, 20), (8, -8, 70), (4, 9, 120)):
+                    oval(d, x + dx, y + dy, 7, 4, a, CREAM)
+    for k in range(14):                                                    # Sesam auf dem Rand
+        a = math.radians(k * 360 / 14 + 8)
+        oval(d, cx + r * 0.89 * math.cos(a), cy + r * 0.89 * math.sin(a), 8, 4.5, math.degrees(a) + 90, CREAM)
+
+
+def ramadan_pide():
+    """Ramazan-Pide: Brotkorb mit Tuch, darin runde Fladenbrote mit Rautenmuster und Sesam."""
+    im, d = canvas()
+    pide_fladen(im, 142, 214, 108)
+    pide_fladen(im, 372, 218, 108)
+    pide_fladen(im, 256, 190, 116)
+    d = ImageDraw.Draw(im)
+    straw, straw_dk, straw_lt = (196, 146, 72, 255), (124, 82, 34, 255), (222, 176, 100, 255)
+    d.polygon([(50, 322), (462, 322), (424, 490), (88, 490)], fill=straw, outline=straw_dk, width=8)             # Korb
+    for k in range(5):                                                                                           # Flechtmuster
+        y = 352 + k * 28
+        d.line([(60 + k * 8, y), (452 - k * 8, y)], fill=straw_dk, width=5)
+    for x in range(80, 440, 36):
+        d.line([(x, 324), (x + (256 - x) * 0.12, 488)], fill=straw_dk, width=4)
+    for k in range(5):
+        for x in range(98, 430, 72):
+            xx = x + (36 if k % 2 else 0)
+            d.rounded_rectangle([xx - 18, 352 + k * 28 - 10, xx + 18, 352 + k * 28 + 10], radius=5, fill=straw_lt) if 70 < xx < 440 else None
+    d.rounded_rectangle([38, 304, 474, 344], radius=20, fill=straw_lt, outline=straw_dk, width=8)               # Rand
+    cloth = [(262, 330), (466, 330), (466, 436)] + [(466 - 34 * k, 436 + (14 if k % 2 else 0)) for k in range(1, 6)] + [(262, 436)]
+    d.polygon(cloth, fill=MAROON, outline=DKMAROON, width=7)                                                      # Tuch über dem Korbrand
+    for y in (360, 392):
+        d.line([(268, y), (460, y)], fill=CREAM, width=9)
+    save(im, "ramadan_pide")
+
 
 if __name__ == "__main__":
     for fn in (winter, fruehling, sommer, herbst, weihnachten, ramadan, zuckerfest, geburtstag, neujahr, krippe, engel, stern,
                tanne, schneemann, geschenk, glocke, kerze, vanillekipferl, strohstern, kugel, schlitten,
                bratapfel, faeustlinge, stiefel,
                ramadan_laterne, ramadan_datteln, ramadan_kalender, ramadan_girlande, ramadan_kekse, ramadan_fenster,
-               ramadan_pide, zuckerfest_suesses, zuckerfest_geschenk):
+               ramadan_pide, zuckerfest_suesses, zuckerfest_geschenk,
+               ramadan_vollmond, ramadan_tee, ramadan_suppe, ramadan_kaffee, ramadan_laternen, ramadan_sterne, ramadan_lokum):
         fn()
     for n in range(1, 9):
         chanukka(n)
