@@ -36,13 +36,13 @@ class DiagnoseDeviceTest {
     }
 
     /**
-     * Die Fälle aus anonymisieren.json (dieselbe Datei wie in den JVM-Tests), hier mit den Typen des Systems: ICU-Regex
+     * Die Fälle aus diagnose.json (dieselbe Datei wie in den JVM-Tests), hier mit den Typen des Systems: ICU-Regex
      * und Androids org.json für die Ausgabe. Die Eingabe liest wie in der App [ExactJson] (Zahlen mit Rohtext).
      */
     @Test
     fun sharedCasesOnDevice() {
         @Suppress("UNCHECKED_CAST")
-        val doc = ExactJson.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>
+        val doc = ExactJson.parse(javaClass.getResource("/faelle/diagnose.json")!!.readText()) as Map<String, Any?>
         @Suppress("UNCHECKED_CAST")
         val cases = doc["faelle"] as List<Map<String, Any?>>
         assertTrue("Fälle gelesen: ${cases.size}", cases.size >= 61)
@@ -72,7 +72,7 @@ class DiagnoseDeviceTest {
     @Test
     fun keystoreTextsMatchTheSharedTemplates() {
         @Suppress("UNCHECKED_CAST")
-        val texts = (ExactJson.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>)["fehlertexte"]
+        val texts = (ExactJson.parse(javaClass.getResource("/faelle/diagnose.json")!!.readText()) as Map<String, Any?>)["fehlertexte"]
             as List<Map<String, Any?>>
         fun vorlage(art: String): String = texts.first { it["art"] == art }["vorlage"].toString().replace("Schlüsselbund", "Android-Keystore")
         // Lesen: ein Eintrag, den der Keystore nicht entschlüsseln kann

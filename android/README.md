@@ -88,7 +88,7 @@ und Schlüssel aus Ziffern) durch fortlaufende Nummern 1, 2, 3 …, Geburtsdaten
 auf drei Einträge gekürzt. Fehler stehen nur als fester Text „<Code>: <Text>“ da, ohne Server, Schule,
 Benutzer, Klasse und ohne Text der Schule; Passwort, Token und Sitzungsschlüssel kommen nicht hinein.
 Der Bericht erscheint zur Durchsicht und lässt sich über den Teilen-Dialog des Systems weitergeben.
-Es entsteht keine Datei. Die Testfälle der Regeln (`app/src/test/resources/diagnose/anonymisieren.json`)
+Es entsteht keine Datei. Die Testfälle der Regeln (`gemeinsam/faelle/diagnose.json`)
 teilen sich alle Plattformen; sie laufen in `DiagnoseTest` (JVM) und `DiagnoseDeviceTest` (Gerät).
 Zahlen werden für die Diagnose exakt gelesen (`ExactJson`, Rohtext statt `Long`/`Double` von
 `org.json`): jede Zahl über 0 unter einem Kennungsschlüssel wird zur Ersatznummer, in jeder
