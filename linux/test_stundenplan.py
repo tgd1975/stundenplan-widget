@@ -152,6 +152,18 @@ class Verbindungstest(unittest.TestCase):
         self.assertEqual(["0 Mitteilungen/Nachrichten", "1 Mitteilung/Nachricht", "2 Mitteilungen/Nachrichten"],
                          [u.messages_summary(n) for n in (0, 1, 2)])
 
+    def test_fenstertext_wie_auf_den_anderen_plattformen(self):
+        """Verbindungstest im Einstellungsfenster: Kopfzeile, Kind, gesperrter Bereich, Mitteilungen, Fehler."""
+        cd = self.kind(2, 1, 0, 1, 0)
+        cd.errors["absences"] = "Keine Berechtigung (von der Schule nicht freigegeben)."
+        data = u.AccountData([cd], [object()], error="Dies ist ein Fehler")
+        self.assertEqual("Verbindung OK.\n\n"
+                         "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
+                         "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
+                         "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler", u.connection_report(data))
+        self.assertEqual("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.",
+                         u.connection_report(u.AccountData([], [], messagesError="Keine Berechtigung.")))
+
     def test_klasse_unbekannt(self):
         cd = self.kind()
         cd.child.className = ""
