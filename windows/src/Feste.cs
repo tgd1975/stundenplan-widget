@@ -250,18 +250,18 @@ namespace StundenplanWidget
 
         public static bool IsBirthdayValid(string s) { int d, m, y; return ParseBirthday(s, out d, out m, out y); }
 
-        /// Kinder (Name, Alter oder 0) mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
+        /// Namen der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
         /// in Nicht-Schaltjahren mit. birthdays: Paare aus Name und Angabe.
-        public static List<KeyValuePair<string, int>> BirthdayToday(List<KeyValuePair<string, string>> birthdays, DateTime d)
+        public static List<string> BirthdayToday(List<KeyValuePair<string, string>> birthdays, DateTime d)
         {
-            var list = new List<KeyValuePair<string, int>>();
+            var list = new List<string>();
             foreach (var b in birthdays)
             {
                 int day, month, year;
                 if (!ParseBirthday(b.Value, out day, out month, out year)) continue;
                 bool hit = d.Day == day && d.Month == month;
                 if (day == 29 && month == 2 && !DateTime.IsLeapYear(d.Year)) hit = d.Day == 28 && d.Month == 2;
-                if (hit) list.Add(new KeyValuePair<string, int>(b.Key, year != 0 ? d.Year - year : 0));
+                if (hit) list.Add(b.Key);
             }
             return list;
         }

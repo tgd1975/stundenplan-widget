@@ -51,6 +51,9 @@ namespace StundenplanWidget
         float scale = 1f;
         Font fTitle, fDate, fName, fSubject, fSubjectStrike, fSmall, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel;
         bool dragging, moved, resizing;
+        // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
+        readonly List<int> entryHeights = new List<int>();
+        int entryLimit = -1, entriesDropped;
         Point dragStart, formStart;
         int widthStart;
         readonly ContextMenuStrip menu;
@@ -166,7 +169,7 @@ namespace StundenplanWidget
             if (Def.X == int.MinValue || !OnSomeScreen(new Point(Def.X, Def.Y)))
             {
                 Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-                p = new Point(wa.Right - Width - S(16), wa.Top + S(16));
+                p = new Point(wa.Right - Width - S(Arranger.Edge), wa.Top + S(Arranger.Edge));
             }
             else p = new Point(Def.X, Def.Y);
             Location = p;
@@ -188,6 +191,14 @@ namespace StundenplanWidget
             Invalidate();
         }
 
+        /// Nach einer Änderung des eigenen Inhalts (Kind, Reiter, Bereich): neu zeichnen, und weil das Widget dabei
+        /// höher oder niedriger werden kann, gleich neu anordnen.
+        void ReflowAndArrange()
+        {
+            Reflow();
+            app.ArrangeAll();
+        }
+
         void UpdateTheme(DateTime now)
         {
             string t = app.Cfg.Theme;
@@ -205,9 +216,54 @@ namespace StundenplanWidget
             int w = S(Def.Width);
             if (ClientSize.Width != w) ClientSize = new Size(w, Math.Max(ClientSize.Height, S(80)));
             int h;
-            using (var g = CreateGraphics()) h = Render(g, false);
+            entryLimit = -1;
+            using (var g = CreateGraphics())
+            {
+                h = Render(g, false);
+                if (Def.Height > 0)
+                {
+                    // feste Höhe: nur ganze Einträge, die mit „… und N weitere“ hineinpassen
+                    int target = S(Def.Height);
+                    if (h > target)
+                    {
+                        int sum = 0;
+                        foreach (int e in entryHeights) sum += e;
+                        entryLimit = Fit.KeepCount(entryHeights.ToArray(), h - sum, MoreHeight(), target);
+                        Render(g, false);
+                    }
+                    h = target;
+                }
+            }
             if (ClientSize.Height != h) ClientSize = new Size(w, h);
         }
+
+        int MoreHeight() { return fSmall.Height + S(6); }
+
+        /// Zählt einen Eintrag der Liste; false, wenn er bei fester Höhe nicht mehr hineinpasst.
+        bool TakeEntry(int height)
+        {
+            entryHeights.Add(height);
+            if (entryLimit >= 0 && entryHeights.Count > entryLimit) { entriesDropped++; return false; }
+            return true;
+        }
+
+        /// „… und N weitere“ nach den gezeigten Einträgen, wenn welche wegfielen.
+        int MoreLine(Graphics g, bool draw, int y, int pad, int inner)
+        {
+            if (entriesDropped == 0) return y;
+            if (draw) DrawT(g, Fit.MoreText(entriesDropped), fSmall, th.Muted, new Rectangle(pad + S(2), y + S(2), inner - S(2), fSmall.Height), TextFormatFlags.Left);
+            return y + MoreHeight();
+        }
+
+        /// Für die Anordnung: an diese Stelle setzen und merken.
+        public void MoveTo(Point p)
+        {
+            Def.X = p.X; Def.Y = p.Y;
+            if (Location != p) Location = p;
+        }
+
+        /// Gerade mit der Maus gezogen oder in der Breite geändert – dann nicht anordnen.
+        public bool Busy { get { return dragging || resizing; } }
 
         public void BringToView()
         {
@@ -236,7 +292,7 @@ namespace StundenplanWidget
         void SwitchKid(int delta)
         {
             kidIndex += delta;
-            Reflow();
+            ReflowAndArrange();
         }
 
         public Account CurrentAccount()
@@ -270,7 +326,7 @@ namespace StundenplanWidget
         {
             menu.Items.Clear();
             var kidsMenu = new ToolStripMenuItem("Kind");
-            var allItem = new ToolStripMenuItem(Together ? "Alle (gemeinsam)" : "Alle (wechseln)", null, delegate { SetChild(""); });
+            var allItem = new ToolStripMenuItem(Together ? "Alle zusammen" : "Alle (wechseln)", null, delegate { SetChild(""); });
             allItem.Checked = Def.ChildKey.Length == 0;
             kidsMenu.DropDownItems.Add(allItem);
             kidsMenu.DropDownItems.Add(new ToolStripSeparator());
@@ -323,7 +379,7 @@ namespace StundenplanWidget
             Def.ChildKey = key;
             kidIndex = 0;
             app.SaveConfig();
-            Reflow();
+            ReflowAndArrange();
         }
 
         void MarkTabs(ToolStripMenuItem tabMenu)
@@ -340,7 +396,7 @@ namespace StundenplanWidget
         {
             Def.Tabs = Views.ToggleTab(Def.Tabs, s);
             app.SaveConfig();
-            Reflow();
+            ReflowAndArrange();
         }
 
         void SetSection(string s)
@@ -348,7 +404,7 @@ namespace StundenplanWidget
             if (Def.Section == s) return;
             Def.Section = s;
             app.SaveConfig();
-            Reflow();
+            ReflowAndArrange();
         }
 
         // ------------------------------------------------------------ Maus
@@ -388,6 +444,7 @@ namespace StundenplanWidget
             if (dragging)
             {
                 if (!moved && Math.Abs(dx) + Math.Abs(dy) < 3) return;
+                if (!moved) app.LeaveLayout();   // von Hand gezogen: Anordnung „frei“, die anderen bleiben stehen
                 moved = true;
                 Location = new Point(formStart.X + dx, formStart.Y + dy);
                 return;
@@ -406,6 +463,7 @@ namespace StundenplanWidget
             if (!moved) return;
             if (!wasResize) { Def.X = Location.X; Def.Y = Location.Y; }
             app.SaveConfig();
+            if (wasResize) app.ArrangeAll();   // breiter oder schmaler: der Rest der Anordnung rückt nach
         }
 
         protected override void OnMouseDoubleClick(MouseEventArgs e)
@@ -506,6 +564,8 @@ namespace StundenplanWidget
         int Render(Graphics g, bool draw)
         {
             hits.Clear();
+            entryHeights.Clear();
+            entriesDropped = 0;
             int W = ClientSize.Width, pad = S(12), y = S(10);
             int inner = W - 2 * pad;
             DateTime now = DateTime.Now, today = now.Date;
@@ -699,19 +759,22 @@ namespace StundenplanWidget
             {
                 bool grid = false;
                 foreach (var l in view.Lessons) if (l.PeriodFrom.Length > 0) grid = true;
-                foreach (var l in view.Lessons) y = Row(g, draw, l, view, now, y, W, pad, grid);
-                return y;
+                foreach (var l in view.Lessons)
+                    if (TakeEntry(RowHeight())) y = Row(g, draw, l, view, now, y, W, pad, grid);
+                return MoreLine(g, draw, y, pad, inner);
             }
             if (kid.Data.Lessons.Count > 0 || kid.Data.Error("timetable").Length == 0)
                 return Note(g, draw, "Keine Stunden in den nächsten zwei Wochen.", th.Muted, y, pad, inner);
             return y;
         }
 
+        int RowHeight() { return fSubject.Height + fSmall.Height + S(8); }
+
         int Row(Graphics g, bool draw, Lesson l, DayView view, DateTime now, int y, int W, int pad, bool grid)
         {
             var cfg = app.Cfg;
             int l1 = fSubject.Height, l2 = fSmall.Height;
-            int h = l1 + l2 + S(8);
+            int h = RowHeight();
             if (!draw) return y + h;
 
             int nowMin = now.Hour * 60 + now.Minute;
@@ -959,6 +1022,7 @@ namespace StundenplanWidget
             {
                 int detailH = Wrapped(g, false, it.Detail, fSmall, th.Muted, xs, 0, right - xs, 2);
                 int h = S(4) + l1 + detailH + S(5);
+                if (!TakeEntry(h)) continue;
                 if (draw)
                 {
                     float fade = it.Faded ? 0.45f : 0f;
@@ -974,7 +1038,7 @@ namespace StundenplanWidget
                 }
                 y += h;
             }
-            return y;
+            return MoreLine(g, draw, y, pad, inner);
         }
 
         protected override void Dispose(bool disposing)

@@ -153,7 +153,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .sheet(item: $model.accountSheet) { AccountEditor(model: model, form: $0.form) }
         .sheet(item: $model.kidSheet) { KidEditor(model: model, key: $0.key, original: $0.original) }
-        .tint(accentColor)
+        .tint(controlAccent)
     }
 
     private var accounts: some View {
@@ -328,11 +328,7 @@ struct SettingsView: View {
             ForEach(Array(model.config.widgets.enumerated()), id: \.element.id) { index, def in
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(widgetTitle(def))
-                            Text(def.height > 0 ? "\(def.height) Punkte hoch" : "Höhe nach Inhalt")
-                                .font(.caption).foregroundStyle(.secondary)
-                        }
+                        Text(widgetTitle(def))     // die Höhe steht in der Auswahl darunter
                         Spacer()
                         Button { model.update { $0.moveWidget(def.id, by: -1) } } label: { Image(systemName: "arrow.up") }
                             .help("Weiter nach vorn").disabled(index == 0)
@@ -418,18 +414,22 @@ private let errorColor = Color(nsColor: NSColor(name: nil) { appearance in
     return NSColor(Color(rgb: dark ? 0xFF7B72 : 0xC42A22))
 })
 
+/** `tinte` (in beiden Designs gleich): Fläche des gefüllten Standardknopfs („Speichern“); weißer Text darauf hat 7,9:1, auf dem hellen `accent` des dunklen Modus nur etwa 2,4:1. */
+private let buttonTint = Color(rgb: 0x2B45D4)
+
 /**
  * `accent`, hell (#2B45D4, gleich `tinte`) und dunkel (#8EA0FF): Links und der Tint der Bedienelemente
- * (Schalter, Hauptknopf „Speichern“, Pfeile, Auswahl). `tinte` selbst hat auf dem dunklen Grund nur 2,4:1.
+ * (Schalter, Pfeile, Auswahl); der gefüllte Standardknopf nimmt dagegen `buttonTint`. `tinte` selbst hat als
+ * Text oder Zeichen auf dem dunklen Grund nur 2,4:1.
  */
-private let accentColor = Color(nsColor: NSColor(name: nil) { appearance in
+private let controlAccent = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     return NSColor(Color(rgb: dark ? 0x8EA0FF : 0x2B45D4))
 })
 
 /** Link in der Akzentfarbe (der Tint der Schalter wäre im dunklen Fenster zu dunkel für Text). */
 private func accentLink(_ title: String, _ url: URL) -> some View {
-    Link(destination: url) { Text(title).foregroundStyle(accentColor) }
+    Link(destination: url) { Text(title).foregroundStyle(controlAccent) }
 }
 
 /** Erklärtext unter einem Abschnitt. Die gruppierte Form richtet ihn sonst rechtsbündig aus. */
@@ -498,12 +498,12 @@ struct AccountEditor: View {
                 if busy { ProgressView().controlSize(.small) }
                 Button("Verbindung testen", action: doTest).disabled(busy)
                 Button("Abbrechen", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Speichern", action: doSave).keyboardShortcut(.defaultAction).disabled(busy)
+                Button("Speichern", action: doSave).keyboardShortcut(.defaultAction).tint(buttonTint).disabled(busy)
             }
             .padding(12)
         }
         .frame(width: 500, height: 600)
-        .tint(accentColor)
+        .tint(controlAccent)
         .confirmationDialog("Zugang entfernen?", isPresented: $confirmRemove) {
             Button("Entfernen", role: .destructive, action: doRemove)
         } message: {
@@ -633,12 +633,12 @@ struct KidEditor: View {
                     }
                     dismiss()
                 }
-                .keyboardShortcut(.defaultAction).disabled(!valid)
+                .keyboardShortcut(.defaultAction).tint(buttonTint).disabled(!valid)
             }
             .padding(12)
         }
         .frame(width: 420, height: 260)
-        .tint(accentColor)
+        .tint(controlAccent)
         .onAppear {
             alias = model.config.aliases[key] ?? ""
             birthday = model.config.birthdays[key] ?? ""
