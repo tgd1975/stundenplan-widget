@@ -40,12 +40,9 @@ final class DiagnoseMacTests: StoreTestCase {
         XCTAssertTrue(text.contains("\"calls\": []"))
     }
 
-    /** Die festen Texte des Schlüsselbunds sind die der gemeinsamen Datei (anonymisieren.json, fehlertexte). */
+    /** Die festen Texte des Schlüsselbunds sind die der gemeinsamen Datei (gemeinsam/faelle/diagnose.json, fehlertexte). */
     func testKeychainTextsAreThoseOfTheSharedFile() throws {
-        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
-            .deletingLastPathComponent().deletingLastPathComponent()
-        let file = root.appendingPathComponent("android/app/src/test/resources/diagnose/anonymisieren.json")
-        let text = try XCTUnwrap(try? String(contentsOf: file, encoding: .utf8), "nicht gefunden: \(file.path)")
+        let text = Gemeinsam.text("faelle/diagnose.json")
         guard case .array(let entries)? = DiagNode.parse(text)?["fehlertexte"] else { return XCTFail("fehlertexte fehlt") }
         var templates: [String: String] = [:]
         for e in entries {

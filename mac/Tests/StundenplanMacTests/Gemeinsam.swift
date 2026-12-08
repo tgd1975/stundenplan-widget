@@ -1,0 +1,1 @@
+../../../ios/Core/Tests/StundenplanCoreTests/Gemeinsam.swift
