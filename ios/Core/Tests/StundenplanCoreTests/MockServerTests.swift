@@ -18,13 +18,6 @@ final class MockServerTests: XCTestCase {
         return text
     }
 
-    /** Der Mock hat Weihnachtsferien (23.12.2026–6.1.2027); Stunden nur, wenn im Zeitraum ein Schultag liegt. */
-    private func expectLessons(_ today: Day = DateTime.now.day) -> Bool {
-        (0...13).map { today.plus($0) }.contains { d in
-            d.weekday <= 5 && (d < Day(2026, 12, 23) || d > Day(2027, 1, 6))
-        }
-    }
-
     override func setUpWithError() throws {
         try XCTSkipIf(mock.isEmpty, "Mock-Server nicht angegeben (STUNDENPLAN_MOCK)")
         Untis.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
@@ -38,10 +31,8 @@ final class MockServerTests: XCTestCase {
         XCTAssertEqual(cd.child.id, 1234); XCTAssertEqual(cd.child.name, "Max Muster")
         XCTAssertEqual(cd.errors, [:])
         XCTAssertTrue(cd.lessons.allSatisfy { !$0.periodFrom.isEmpty })
-        if expectLessons() {
-            XCTAssertFalse(cd.lessons.isEmpty)
-            XCTAssertEqual(cd.child.classId, 71); XCTAssertEqual(cd.child.className, "8b")
-        }
+        XCTAssertFalse(cd.lessons.isEmpty)
+        XCTAssertEqual(cd.child.classId, 71); XCTAssertEqual(cd.child.className, "8b")
         XCTAssertEqual(cd.homework.count, 4); XCTAssertEqual(cd.homework.filter { $0.completed }.count, 1)
         XCTAssertEqual(cd.exams.count, 2); XCTAssertEqual(cd.exams[0].subject, "Mathematik")
         XCTAssertEqual(Set(cd.classreg.map { $0.kind }), ["absence", "late", "entry"])
@@ -64,10 +55,8 @@ final class MockServerTests: XCTestCase {
         let acc = try Untis.fetchAccount(mock, school, "eltern", "geheim")
         XCTAssertEqual(acc.children.map { $0.child.name }, ["Max Muster", "Mia Muster"])
         let mia = acc.children[1]
-        if expectLessons() {
-            XCTAssertEqual(mia.child.classId, 52); XCTAssertEqual(mia.child.className, "5a")
-            XCTAssertEqual(mia.homework.count, 2)            // nur Mias Klasse
-        }
+        XCTAssertEqual(mia.child.classId, 52); XCTAssertEqual(mia.child.className, "5a")
+        XCTAssertEqual(mia.homework.count, 2)            // nur Mias Klasse
         XCTAssertEqual(mia.exams.map { $0.subject }, ["Deutsch"])
         XCTAssertEqual(mia.classreg.map { $0.kind }, ["entry"])
         XCTAssertTrue(mia.lessons.allSatisfy { $0.className == "5a" })
