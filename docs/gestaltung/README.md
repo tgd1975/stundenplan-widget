@@ -150,8 +150,11 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
       `accent`). Maße gelten in Punkten, nicht in Pixeln.
     - **Android:** Die Farbe der gefüllten Bedienelemente heißt `control`: hell `tinte`, dunkel
       `accent`; ab Android 12 gilt der Akzent des Systems.
-    - **Meldungen:** Windows zeigt „Bitte zuerst einen Zugang hinzufügen.“ und „Gespeichert …“ in
-      einem Dialogfenster (Plattformstil), die anderen Plattformen als Zeile im Fenster.
+    - **Meldungen:** Alle Plattformen zeigen „Bitte zuerst einen Zugang hinzufügen.“, „Gespeichert …“
+      und „Die Diagnose konnte nicht erstellt werden.“ als Zeile im Fenster, Fehler in `cancel`.
+    - **Fehlerbehandlung:** Reihenfolge überall wie unter Linux: Versionen, „Kopieren“, Erklärung,
+      Status, Knopf „Diagnose erstellen …“. Nur der Knopf „Schließen“ des Windows-Dialogs bleibt
+      nach Systemkonvention in der Knopfreihe unten rechts.
 - **Marke:** App-Symbol (`app-symbol.svg`) und der Name „Stundenplan-Widget“ im Fenstertitel bzw.
   Menüeintrag. Kein Logo im Dialog.
 - **Gleiche Seiten und Begriffe auf allen Plattformen:**
