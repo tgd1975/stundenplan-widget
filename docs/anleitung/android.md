@@ -64,7 +64,7 @@ Tipp in der App oben rechts auf **Info**. Die Seite zeigt:
 - Name und Version der App
 - den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
 - das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
-- Links zu Website, Anleitung für Android, Quelltext und „Problem melden“
+- Links zu Website, Anleitung für Android, Quelltext und „Problem melden“ sowie **Auf meinem Gerät geprüft**: Das öffnet im Browser das Formular für die Seite [Geprüfte Geräte](geprueft.md), schon mit Plattform, Gerät, Betriebssystem und Version der Widgets ausgefüllt (nie mit Namen, Schulen oder Zugängen). Abgeschickt wird erst dort, von dir, und du kannst vorher alles ändern.
 - die Zeile „© 2026 tgd1975 · MIT-Lizenz“ und darunter **Lizenztext anzeigen**
 
 Unter **Fehlerbehandlung** stehen die Versionen von App und Android. Namen, Schulen und Zugänge
