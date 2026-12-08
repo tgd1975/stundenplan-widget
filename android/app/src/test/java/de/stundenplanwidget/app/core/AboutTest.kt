@@ -42,6 +42,13 @@ class AboutTest {
         assertEquals("Android", Links.PLATTFORM)
     }
 
+    /** SI-7: nur die vier Felder der Vorlage, kein weiterer Parameter. */
+    @Test fun deviceLinkOnlyTemplateFields() {
+        val link = Links.geraetLink(Links.PLATTFORM, "Google Pixel 7", "Android 15", "2.0.0")
+        val names = link.substringAfter("?").split("&").map { it.substringBefore("=") }
+        assertEquals(listOf("template", "plattform", "geraet", "system", "version"), names)
+    }
+
     @Test fun deviceModel() {
         assertEquals("samsung SM-S918B", Links.geraetModell("samsung", "SM-S918B"))
         assertEquals("LENOVO 20XW", Links.geraetModell("LENOVO", "LENOVO 20XW"))
