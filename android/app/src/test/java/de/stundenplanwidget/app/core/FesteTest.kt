@@ -117,18 +117,16 @@ class FesteTest {
         assertEquals("neujahr", at("2027-01-01 10:00", ThemeSettings()).key)   // auch zum Standard
         assertEquals("winter", at("2027-01-03 10:00", hanu).key)
         assertEquals("chanukka", at("2027-12-30 10:00", hanu).key)   // 2027/28: 8. Licht am 1.1. weicht Neujahr
-        assertEquals("geburtstag", at("2027-01-01 10:00", xmas, bdays = listOf("Mia Muster" to "01.01.2015")).key)
+        assertEquals("geburtstag", at("2027-01-01 10:00", xmas, bdays = listOf("Mia Muster" to MockDaten.geburtstag(1235))).key)
     }
 
     @Test fun birthdayFormats() {
         assertEquals(Triple(6, 12, 0), Feste.parseBirthday("6.12"))
-        assertEquals(Triple(14, 3, 2014), Feste.parseBirthday("14.03.2014"))
+        assertEquals(Triple(14, 3, 2012), Feste.parseBirthday(MockDaten.geburtstag(1234)))   // Max, aus dem Mock
         assertNull(Feste.parseBirthday("31.02."))
         assertNull(Feste.parseBirthday(""))
         // Schalttag: Name aus STUDENTS, Datum aus tools/mock_untis.py (fiktiv, SI-7)
-        val leap = Regex("""^GEBURTSTAG_SCHALTTAG = "(\d{4})-(\d{2})-(\d{2})"""", RegexOption.MULTILINE)
-            .find(File("../../tools/mock_untis.py").readText())!!.groupValues.let { "${it[3]}.${it[2]}.${it[1]}" }
-        val kid = listOf("Mia" to leap)
+        val kid = listOf("Mia" to MockDaten.schalttag)
         assertEquals(listOf("Mia"), Feste.birthdayToday(kid, LocalDate.of(2027, 2, 28)))
         assertEquals(emptyList<String>(), Feste.birthdayToday(kid, LocalDate.of(2028, 2, 28)))
         assertEquals(listOf("Mia"), Feste.birthdayToday(kid, LocalDate.of(2028, 2, 29)))

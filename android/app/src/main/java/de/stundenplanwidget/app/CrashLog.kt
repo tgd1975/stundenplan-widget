@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.util.Log
+import de.stundenplanwidget.app.core.ErrorReport
 import de.stundenplanwidget.app.core.Untis
 import java.io.File
 import java.time.LocalDateTime
@@ -12,7 +13,8 @@ import java.time.LocalDateTime
 /**
  * Fehlerprotokoll für die Fehlersuche auf echten Geräten: Abstürze und abgefangene Fehler im
  * Hintergrund landen in filesDir/crash.txt und werden beim nächsten Öffnen der App angezeigt
- * (CrashActivity), damit man sie kopieren oder teilen kann. Enthält keine Zugangsdaten.
+ * (CrashActivity), damit man sie kopieren oder teilen kann. Enthält keine Zugangsdaten und keine Meldungen von
+ * Ausnahmen (SI-7): nur Typ und Aufrufe, siehe [ErrorReport]; [where] ist ein fester Text ohne Benutzer oder Schule.
  */
 object CrashLog {
     private const val MAX_CHARS = 32_000
@@ -30,12 +32,12 @@ object CrashLog {
                 append("App: ").append(DebugInfo.appVersion(ctx)).append('\n')
                 append("Android: ").append(DebugInfo.androidVersion()).append('\n')
                 append("Gerät: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append("\n\n")
-                append(e.stackTraceToString())
+                append(ErrorReport.describe(e))
             }
             val f = file(ctx)
             val old = if (f.exists()) f.readText() else ""
             f.writeText((if (old.isEmpty()) entry else "$entry\n\n────────────\n\n$old").take(MAX_CHARS))
-            Log.e("StundenplanWidget", where, e)
+            Log.e("StundenplanWidget", "$where: ${e.javaClass.name}")   // kein Throwable: Logcat würde seine Meldung ausgeben
         } catch (_: Throwable) {
         }
     }
