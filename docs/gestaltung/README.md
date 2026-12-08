@@ -150,9 +150,10 @@ Von oben nach unten, wie im Muster oben:
 | Vergangen, erledigt | ganze Zeile in `faded`; erledigte Hausübung mit ✓ vor dem Fach; das Rot eines Entfalls und die orange Raumänderung einer vergangenen Stunde bleiben (wie `room_col` unter Linux) |
 | Entfall | Fach durchgestrichen in `cancel` (Conky: „✗ “ davor), Balken und Pill in `cancel`; Uhrzeit, Lehrkraft und Raum in `faded` – das Rot wird nie mit ausgeblendet |
 | Pill | `pill` in `on-status` auf der Statusfarbe, `radius-pill`, 6 px Innenabstand seitlich |
-| Leere Liste | `text` in `muted`, mittig |
+| Leere Liste | `text` in `muted`, mittig (Linux, iPhone und Windows: oben links, siehe Plattformgrenzen) |
 | Fehlerzeile | ⚠ und Text in `klein`, `cancel`. Ein Bereich mit Fehler zeigt zuerst seinen Hinweis bzw. seine Liste und darunter die Fehlerzeile, nie die Fehlerzeile statt des Hinweises. Im Sammelwidget als Liste steht sie je Abschnitt unter dessen Hinweis bzw. Liste, nicht gesammelt am Ende. Eine Ausnahme: ein Stundenplan ohne eine einzige Stunde und mit Fehler zeigt nur die Fehlerzeile („keine Stunden“ wüssten wir nicht). Ein Bereich, den die Schule nicht freigibt, ist nie ein Fehler. |
-| Fehler der Zugänge | im Fuß über „Stand“, je ein kaputter Zugang eine Fehlerzeile (höchstens zwei), in jedem Widget – auch wenn das Widget das Kind eines anderen Zugangs zeigt |
+| Fehler der Zugänge | im Fuß über „Stand“, je ein kaputter Zugang eine Fehlerzeile (höchstens zwei), in jedem Widget – auch wenn das Widget das Kind eines anderen Zugangs zeigt. Sie sind immer sichtbar: iPhone und Linux rechnen den Platz dafür ein (bei kleinen Widgets lieber ein Eintrag weniger). Beim Einzel-Widget gilt auf Android und iPhone die Plattformgrenze unten |
+| Eine Fehlerzeile verschwindet nie | Bei fester Höhe oder gekürztem Inhalt (Linux, Windows, iPhone, Mac) bleibt die Fehlerzeile eines weggefallenen Abschnitts erhalten: sie rückt ans Ende zu den Fehlern der Zugänge (erst die der Abschnitte, dann die der Zugänge) |
 | Stand | `stand` in `muted`, rechts unten |
 
 Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent`, ✗ Entfall `cancel`,
@@ -167,6 +168,16 @@ mittel zeigen vier, groß neun Zeilen, Widgets scrollen nicht) und die Schrift s
 mitwachsen. Pill (10) und alle Abstände und Radien sind die Werte aus `tokens.json`. In den kleinen und mittleren
 Widgets steht die Kindwahl mit den Vornamen im Kopf („◀ Max 1/2 ▶“, dicht beisammen) statt in einer eigenen Zeile über die
 volle Breite; im großen Widget und am Mac steht sie über die volle Breite, Pfeile an den Rändern, Name und „1/2“ mittig.
+
+**Plattformgrenze Android und iPhone (Einzel-Widgets):** Die Fehlerzeile eines Bereichs steht beim Einzel-Widget im Fuß:
+auf Android über „Stand“, auf dem iPhone links neben „Stand“ bzw. darüber. Die Liste darüber scrollt (Android) oder wird
+gekürzt (iPhone), die Fehlerzeile bleibt stehen. Linux, Windows und Mac setzen sie unter den Hinweis bzw. die Liste des
+Bereichs (Referenz ist Linux). Im Sammelwidget steht die Fehlerzeile bei allen Plattformen je Abschnitt, außer ihr Abschnitt
+fällt bei fester Höhe weg (siehe „Eine Fehlerzeile verschwindet nie“).
+
+**Plattformgrenze Leere Liste:** Der Hinweis bei leerer Liste steht unter Linux (Referenz) und auf dem iPhone oben links
+unter der Trennlinie, ebenso Windows (linksbündig); Android und Mac setzen ihn mittig in die Fläche. Eine Änderung, die alle
+Plattformen angleicht, ist nicht beschlossen.
 
 **Plattformgrenze Linux (Conky):** Conky kennt weder abgerundete Flächen noch eine Hintergrundfarbe für Text. Statusbalken, die
 laufende Stunde und die Pills sind deshalb Rechtecke ohne `radius-bar`, `radius-row` und `radius-pill`, gezeichnet vor dem Text

@@ -72,8 +72,10 @@ struct WidgetView: View {
     static let spacing: CGFloat = 4
 
     /** Bei fester Höhe die ersten Zeilen (ohne Überschrift allein am Ende) und wie viele Einträge fehlen. */
-    private var fitted: (shown: [Row], hidden: Int) { shownRows.map { Present.fit(screen.rows, $0) } ?? (screen.rows, 0) }
+    private var fitted: (shown: [Row], hidden: Int, errors: [String]) { shownRows.map { Present.fit(screen.rows, $0) } ?? (screen.rows, 0, []) }
     private var rows: [Row] { fitted.shown }
+    /** Fehlerzeilen: erst die weggefallener Abschnitte, dann die der Zugänge – keine geht verloren. */
+    private var errorText: String { Present.footerErrors(fitted.errors, screen.error).joined(separator: "\n") }
 
     @Environment(\.colorScheme) private var scheme
 
@@ -106,8 +108,8 @@ struct WidgetView: View {
                         .frame(height: Truncation.noteHeight, alignment: .leading)
                 }
             }
-            if !screen.error.isEmpty {
-                Text(screen.error).font(.system(size: 12)).foregroundStyle(tokens.cancel)
+            if !errorText.isEmpty {
+                Text(errorText).font(.system(size: 12)).foregroundStyle(tokens.cancel)
                     .fixedSize(horizontal: false, vertical: true)
                     .hit(.error)
             }

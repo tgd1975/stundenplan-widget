@@ -199,6 +199,38 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(Present.fit(h.rows, 4).hidden, 2)
     }
 
+    /** Eine Fehlerzeile verschwindet nie: fällt ihr Abschnitt weg, kommt sie als Fehler am Fuß zurück (A5). */
+    func testFitKeepsErrorLinesOfCutSections() {
+        let err = "⚠ Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben)."
+        let rows = [
+            Row(type: .section, title: "Hausübungen", titleAccent: .blue),
+            Row(type: .item, title: "Mathe"),
+            Row(type: .section, title: "Abwesenheiten", titleAccent: .blue),
+            Row(type: .note, title: "Keine Abwesenheiten.", titleAccent: .gray),
+            Row(type: .note, title: err, titleAccent: .red),
+        ]
+        let cut = Present.fit(rows, 2)
+        XCTAssertEqual(cut.shown.map { $0.title }, ["Hausübungen", "Mathe"])
+        XCTAssertEqual(cut.errors, [err])                                 // der graue Hinweis geht, die rote Zeile nicht
+        XCTAssertEqual(Present.fit(rows, 3).errors, [err])                // Überschrift allein am Ende fällt weg
+        XCTAssertEqual(Present.fit(rows, 100).errors, [])                 // nichts weggefallen: sie steht an ihrem Abschnitt
+        // am Fuß erst die der Abschnitte, dann die der Zugänge – jede für sich
+        XCTAssertEqual(Present.footerErrors(cut.errors, "⚠ Konto a: Anmeldung abgelehnt\n⚠ Konto b: Netzfehler"),
+                       [err, "⚠ Konto a: Anmeldung abgelehnt", "⚠ Konto b: Netzfehler"])
+        XCTAssertEqual(Present.footerErrors([], ""), [])
+    }
+
+    /** Fehler der Zugänge nehmen Platz weg, statt abgeschnitten zu werden (A2): lieber ein Eintrag weniger. */
+    func testRowLimitLeavesRoomForEveryErrorLine() {
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: false, errorLines: 0), 4)
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: false, errorLines: 1), 3)
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: true, errorLines: 2), 1)
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: true, errorLines: 9), 1)    // nie unter eine Zeile
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 0), 7)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 2), 5)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 9), 3)
+    }
+
     /** Gewählte Reiter: feste Reihenfolge, aktiver Reiter fällt auf den ersten zurück. */
     func testCombinedChosenTabs() {
         let spec = WidgetSpec(section: "timetable", tabs: ["messages", "absences", "classreg", "quatsch"], layout: WidgetSpec.tabsLayout)

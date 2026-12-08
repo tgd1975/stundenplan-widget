@@ -370,18 +370,39 @@ enum Present {
      * Ein Widget, das nicht scrollt, zeigt höchstens `limit` Zeilen. Endet der Ausschnitt auf einer Abschnittsüberschrift
      * (Sammel als Liste), fällt sie weg – ohne ihren Eintrag stünde sie allein. `hidden` = die Einträge, die fehlen
      * (Stunden und Einträge einzeln, „+ N weitere“ mit seiner Zahl; Überschriften und Hinweise zählen nicht).
+     * Eine Fehlerzeile verschwindet nie: die roten Zeilen der weggefallenen Abschnitte kommen als `errors` zurück und
+     * stehen am Ende bei den Fehlern der Zugänge (wie Linux und Windows).
      */
-    static func fit(_ rows: [Row], _ limit: Int) -> (shown: [Row], hidden: Int) {
+    static func fit(_ rows: [Row], _ limit: Int) -> (shown: [Row], hidden: Int, errors: [String]) {
         var shown = Array(rows.prefix(max(0, limit)))
         if shown.last?.type == .section { shown.removeLast() }
-        let hidden = rows[shown.count...].reduce(0) { n, r in
+        let cut = rows[shown.count...]
+        let hidden = cut.reduce(0) { n, r in
             switch r.type {
             case .lesson, .item: return n + 1
             case .more: return n + r.count
             case .section, .note: return n
             }
         }
-        return (shown, hidden)
+        let errors = cut.filter { $0.type == .note && $0.titleAccent == .red }.map { $0.title }
+        return (shown, hidden, errors)
+    }
+
+    /** Die Fehlerzeilen am Fuß: zuerst die der weggefallenen Abschnitte, dann die der Zugänge – keine geht verloren. */
+    static func footerErrors(_ dropped: [String], _ error: String) -> [String] {
+        dropped + error.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
+    }
+
+    /**
+     * Wie viele Zeilen ein Widget höchstens fasst (es kann nicht scrollen). Jede Fehlerzeile am Fuß nimmt eine Zeile
+     * weg, bei kleinen Widgets (Kindwahl in der Kopfzeile, Einträge einzeilig) ebenso: lieber ein Eintrag weniger, als
+     * dass ein Fehler der Zugänge abgeschnitten wird. Mindestens eine Zeile.
+     */
+    static func rowLimit(compact: Bool, kidRow: Bool, tabs: Bool, errorLines: Int) -> Int {
+        let tab = tabs ? 1 : 0
+        if compact { return max(1, 4 - tab - errorLines) }
+        let extra = (kidRow ? 1 : 0) + tab + errorLines
+        return max(3, 9 - extra)
     }
 
     /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */

@@ -19,16 +19,9 @@ enum Links {
 
 /** Was eine Widget-Größe an Zeilen fasst (Widgets können nicht scrollen). */
 func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
-    let tabs = kind == .combined && !s.tabs.isEmpty ? 1 : 0
-    let error = s.error.isEmpty ? 0 : 1
-    switch family {
-    case .systemMedium, .systemSmall:
-        // kompakt: Kindwahl in der Kopfzeile, Einträge einzeilig
-        return 4 - tabs - error
-    default:
-        let extra = (s.kidName.isEmpty ? 0 : 1) + tabs + error
-        return max(3, 9 - extra)
-    }
+    Present.rowLimit(compact: family == .systemMedium || family == .systemSmall, kidRow: !s.kidName.isEmpty,
+                     tabs: kind == .combined && !s.tabs.isEmpty,
+                     errorLines: Present.footerErrors([], s.error).count)
 }
 
 struct ScreenView: View {
@@ -71,7 +64,7 @@ struct ScreenView: View {
 
     /** Eine Fassung mit höchstens `limit` Zeilen (mindestens eine); ohne eigene Höhe, damit `ViewThatFits` messen kann. */
     private func content(_ limit: Int) -> some View {
-        let (shown, more) = Present.fit(screen.rows, max(1, limit))
+        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit))
         return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
             if !compact && !screen.kidName.isEmpty { kidRow }
@@ -88,7 +81,7 @@ struct ScreenView: View {
                 }
             }
             Spacer(minLength: 0)
-            footer(more: compact ? more : 0)
+            footer(more: compact ? more : 0, errors: Present.footerErrors(dropped, screen.error))
         }
     }
 
@@ -193,18 +186,21 @@ struct ScreenView: View {
         }
     }
 
-    private func footer(more: Int) -> some View {
-        HStack(alignment: .bottom, spacing: 6) {
-            if !screen.error.isEmpty {
+    /** Fehlerzeilen (erst die weggefallener Abschnitte, dann die der Zugänge) – jede bleibt sichtbar, die Höhe regelt `ViewThatFits`. */
+    private func footer(more: Int, errors: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(errors.enumerated()), id: \.offset) { _, line in
                 Link(destination: Links.settings) {
-                    Text(screen.error).font(.caption2).foregroundStyle(tokens.cancel).lineLimit(compact ? 1 : 2)
+                    Text(line).font(.caption2).foregroundStyle(tokens.cancel).lineLimit(compact ? 1 : 2)
                 }
             }
-            if more > 0 {
-                Text(Texte.weitereN(more)).font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
+            HStack(alignment: .bottom, spacing: 6) {
+                if more > 0 {
+                    Text(Texte.weitereN(more)).font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
+                }
+                Spacer(minLength: 0)
+                Text(screen.status).font(.caption2).foregroundStyle(tokens.muted).lineLimit(1)
             }
-            Spacer(minLength: 0)
-            Text(screen.status).font(.caption2).foregroundStyle(tokens.muted).lineLimit(1)
         }
     }
 }
@@ -305,7 +301,7 @@ struct RowView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     if !row.icon.isEmpty {
-                        Text(row.icon).font(.caption.weight(.semibold)).foregroundStyle(tinted(row.iconAccent))
+                        Text(row.icon + "\u{FE0E}").font(.caption.weight(.semibold)).foregroundStyle(tinted(row.iconAccent))
                     }
                     Text(row.title).font(.caption.weight(.semibold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
