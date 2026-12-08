@@ -57,8 +57,6 @@ Weihnachten und Neujahr haben feste Termine. Der 4. Advent ist der Sonntag vor d
 
 2028 fällt der 4. Advent auf Heiligabend. An diesem Tag steht schon die Krippe; der Kranz mit vier Kerzen erscheint in diesem Jahr nicht.
 
-Die Termine gelten für die westlichen Kirchen (gregorianischer Kalender). Orthodoxe Kirchen, die nach dem julianischen Kalender feiern, begehen Weihnachten am 7. Januar – dann ist die Weihnachtszeit im Widget schon vorbei.
-
 ## Zusammentreffen mit Geburtstagen
 
 Weil eine Familie höchstens ein Fest wählt, erscheinen Weihnachten und Chanukka oder Ramadan nie gemeinsam. Wer Weihnachten gewählt hat, sieht es an allen Tagen vom 1. Advent bis zum 6. Januar.
@@ -73,7 +71,6 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt d
 - **Der Kranz nur am Adventsonntag.** Am 1. bis 4. Advent zeigt das Widget den Adventkranz mit der passenden Zahl brennender Kerzen. An allen Tagen dazwischen wechselt das Bild jeden Tag; Krippe und Tannenbaum kommen erst ab dem 24. Dezember.
 - **Brauchtum ja, Glaubenszeichen nein.** Kein Kreuz, keine Bibelverse. Krippe, Engel und der Stern der Sternsinger gehören als Brauchtum dazu.
 - **Tageswechsel um Mitternacht.** Heiligabend gilt ab 0 Uhr als Weihnachtstag, obwohl die Bescherung meist am Abend ist.
-- **Westlicher Termin.** Orthodoxes Weihnachten am 7. Januar ist nicht vorgesehen.
 - **Nikolaus hat ein Bild.** Am 6. Dezember steht der Nikolausstiefel – außer an einem Adventsonntag, dann geht der Kranz vor.
 
 ## Vergleich mit Chanukka, Ramadan und Zuckerfest
@@ -83,7 +80,7 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt d
 | Auswahl | eine Wahl für Advent bis 6. Januar | eine Wahl | eine gemeinsame Wahl für beide |
 | Dauer | 35 bis 40 Tage | 8 Tage | 29 oder 30 Tage, Zuckerfest 3 Tage |
 | Kalender | feste Termine, Advent nach Regel | jüdischer Kalender, exakt berechnet | arithmetischer islamischer Kalender |
-| Unterschiede zwischen Gemeinden | orthodoxes Weihnachten nicht abgebildet | keine | Verschiebung um −2 bis +2 Tage einstellbar |
+| Unterschiede zwischen Gemeinden | keine | keine | Verschiebung um −2 bis +2 Tage einstellbar |
 | Beginn des Tages | 0 Uhr, auch Heiligabend | 16 Uhr am Vorabend | 0 Uhr (eigentlich Sonnenuntergang) |
 | Was sich ändert | im Advent täglich das Bild, am Adventsonntag der Kranz mit mehr Kerzen, dann Krippe, Tannenbaum, Engel, Stern | Zahl der Lichter am Leuchter | einmal: vom Ramadan zum Zuckerfest (Bild, Farben) |
 | Bilder | zwanzig: Adventkranz mit ein bis vier brennenden Kerzen, elf Tagesmotive, Nikolausstiefel, Krippe, Tannenbaum, Engel, Stern | acht, eines je Abend | je eines |
@@ -93,7 +90,7 @@ Was daraus folgt:
 - **Bild:** Chanukka und der Advent bilden den Ablauf im Bild ab (Leuchter mit der Zahl der Lichter, Adventkranz mit der Zahl der Kerzen am Adventsonntag, dazwischen ein täglich wechselndes Bild). Bei Ramadan und Zuckerfest bleibt das Bild je Abschnitt gleich.
 - **Symbole:** Überall dieselbe Linie – Brauchtum ja, Glaubenszeichen und heilige Texte nein: kein Kreuz und keine Bibelverse, kein Davidstern, keine Moschee, Kaaba oder Koranverse.
 - **Tagesbeginn:** Nur Chanukka beginnt am Vorabend. Heiligabend und die islamischen Tage beginnen um Mitternacht.
-- **Gemeinden:** Für Ramadan und Zuckerfest gibt es eine Einstellung für abweichende Termine, für orthodoxes Weihnachten nicht.
+- **Gemeinden:** Für Ramadan und Zuckerfest gibt es eine Einstellung für abweichende Termine.
 - **Jahreswechsel:** Silvester und Neujahr gelten für alle und gehen dem gewählten Fest vor. Das trifft auch Chanukka (Jahreswechsel 2027/28 und 2035/36, sonst stünden die letzten Lichter) und den Ramadan (Jahreswechsel 2030/31 bis 2032/33).
 - **Durchsicht:** Für Chanukka, Ramadan und Zuckerfest ist eine fachkundige Durchsicht vorgesehen; Weihnachten wurde ohne eine solche umgesetzt.
 
