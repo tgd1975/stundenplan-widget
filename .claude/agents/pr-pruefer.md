@@ -18,7 +18,7 @@ keine Commits, keine Kommentare auf GitHub, kein Merge. Bash nur zum Lesen (`gh 
   (Commit-Format); `docs/entwicklung/index.md` (Grundsätze).
 - Bei Seiten und Bildern `docs/entwicklung/website.md`; bei Farben und Aussehen
   `docs/gestaltung/README.md`, `docs/gestaltung/tokens.json`, `docs/gestaltung/muster.png`;
-  bei Festen `konzepte/feste.md`; bei Regeln `docs/DESIGN.md`.
+  bei Festen `docs/feste/fest.md`; bei Regeln `docs/DESIGN.md`.
 
 ## Was du prüfst
 

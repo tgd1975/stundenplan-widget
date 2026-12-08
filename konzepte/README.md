@@ -1,19 +1,68 @@
-# Konzepte zur Durchsicht
+# Konzepte
 
-Konzepte für Teile, die fachkundige Durchsicht brauchen – vor allem zu Festen, bei denen wir
-Darstellung, Begriffe und Termine von Menschen prüfen lassen, die sich damit auskennen. Dieser
-Ordner gehört nicht zur Website.
+Konzepte mit kurzem Leben: Vorschläge, Pläne und Reviews, die entschieden und umgesetzt werden.
+Der Ordner gehört nicht zur Website und löst keinen CI-Job aus. Wie ein Konzept entsteht, steht
+im Skill `konzept` (`.claude/skills/konzept/SKILL.md`), wie es umgesetzt wird, im Skill `regie`.
 
-| Datei | Thema | Stand |
+Was dauerhaft gilt, steht nicht hier, sondern in der Dokumentation: Regeln in
+[DESIGN.md](../docs/DESIGN.md), Abläufe in [docs/entwicklung/](../docs/entwicklung/index.md),
+die Feste in [docs/feste/](../docs/feste/README.md).
+
+## Offen
+
+In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
+
+| Datei | Kürzel | Thema | Stand |
+| --- | --- | --- | --- |
+| [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11), Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
+| [mac.md](offen/mac.md) | M | Mac als fünfte Plattform: Menüleisten-App mit Widget-Fenstern | in Umsetzung, offen M-7 (feste Signatur); M-6 (Test auf einem echten Mac) ist TD-29 |
+| [website.md](offen/website.md) | W | Website neu ordnen: Befund, Navigation, Seiten der Widgets, Bilder | umgesetzt bis auf W-6 (Plattformbilder für Linux, iPhone und Windows, TD-41) |
+
+## Erledigt
+
+In [erledigt/](erledigt/): umgesetzt oder verworfen. Diese Konzepte werden nicht mehr nachgeführt;
+sie halten fest, warum etwas so ist.
+
+| Datei | Kürzel | Thema | Stand |
+| --- | --- | --- | --- |
+| [ci-sparsam.md](erledigt/ci-sparsam.md) | S | CI: nur laufen lassen, was betroffen ist | umgesetzt am 2026-12-07 |
+| [release-branch.md](erledigt/release-branch.md) | RB | Release-Branch: Apple-Jobs raus aus den Pull Requests, Release über `main` → `release` | umgesetzt am 2026-12-07; RB-6 (erstes Release) ist TD-35 |
+
+## Lebenslauf eines Konzepts
+
+1. **Neu** in `offen/<thema>.md`, mit einer Zeile in der Tabelle „Offen“ und dem Kürzel unten.
+2. **Stand-Zeile** gleich unter dem Titel: `Stand 2026-12-08, **in Umsetzung** – …`, dazu kurz,
+   wer was wann entschieden hat und was schon gebaut ist. Status: Ideensammlung, Entwurf,
+   entschieden, in Umsetzung, umgesetzt, verworfen.
+3. **Nach `erledigt/`** mit `git mv`, sobald jeder Schritt gemergt oder verworfen ist – im
+   Pull Request des letzten Schritts, nicht später; Zeile von „Offen“ nach „Erledigt“. Schritte,
+   die nur der Besitzer erledigen kann (Test auf einem echten Gerät, ein Release auslösen), halten
+   ein Konzept nicht in `offen/`; sie stehen als Todo in [TODO.md](../TODO.md).
+4. **Vorher** kommt, was dauerhaft gilt, in die Dokumentation (Anleitung, `DESIGN.md`,
+   `docs/entwicklung/`). Danach wird das erledigte Konzept nicht mehr nachgeführt.
+5. **Entscheidungen sind ein Protokoll:** Ein Review liest sie und meldet, was es findet, schreibt
+   sie aber nie um, auch nicht ihren Wortlaut. Nummern werden nie geändert oder neu vergeben.
+
+Konzepte, die dauerhaft gelten und mit ihrem Bereich weiterleben, liegen bei diesem Bereich statt
+hier – so die Feste in [docs/feste/](../docs/feste/README.md).
+
+Bilder eines Konzepts liegen in `konzepte/bilder/` (wird mit dem ersten Bild angelegt); der
+Verweis `../bilder/…` bleibt beim Verschieben nach `erledigt/` gültig.
+
+## Kürzel
+
+Jedes Konzept hat ein eigenes Kürzel. Alles Nummerierte darin trägt es: Schritte `W-1`,
+Entscheidungen `WE-1`, Befunde `WB-1`. Ein Kürzel wird nur einmal vergeben, auch wenn das Konzept
+erledigt ist. Im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
+
+| Kürzel | Konzept | Reihen |
 | --- | --- | --- |
-| [feste.md](feste.md) | Allgemeine Regeln für alle Feste: kein Text, Bilder, Symbole, Reihenfolge (Geburtstag, Silvester und Neujahr, Fest, Jahreszeit) | entschieden |
-| [chanukka.md](chanukka.md) | Chanukka: Zeitraum, Lichterzahl, Leuchter, Termine | zur Durchsicht |
-| [ramadan-zuckerfest.md](ramadan-zuckerfest.md) | Ramadan und Zuckerfest: Zeitraum, Bilder, Termine, Verschiebung | zur Durchsicht |
-| [weihnachten.md](weihnachten.md) | Weihnachten: Advent bis 6. Jänner, Bilder (Adventkranz, Christbaum) | zur Durchsicht |
-| [lehrer.md](lehrer.md) | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11), Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
-| [website.md](website.md) | Website neu ordnen: Befund, Navigation, Seiten der Widgets, Bilder | umgesetzt am 2026-12-07, offen nur die Plattformbilder für Linux, iPhone und Windows (W-6, TD-41) |
+| LW | [lehrer.md](offen/lehrer.md) | LW- Ideen; dazu LF- (Fragen) und LS- (Sicherheit) |
+| M | [mac.md](offen/mac.md) | M- Schritte |
+| RB | [release-branch.md](erledigt/release-branch.md) | RB- Schritte |
+| S | [ci-sparsam.md](erledigt/ci-sparsam.md) | S- Schritte |
+| W | [website.md](offen/website.md) | W- Schritte; dazu B-, E-, T- (Befund, Entscheidung, Texte) – vor dieser Regel vergeben, bleiben so |
 
-Rückmeldungen bitte als [Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose).
-Ergibt die Durchsicht Änderungen, betreffen sie die Referenz `linux/feste.py`, die Ports in
-`android/…/core/Feste.kt`, `windows/src/Feste.cs` und `ios/Core/Sources/StundenplanCore/Feste.swift`, die Schmuckbilder (`tools/make_decor.py`)
-und `docs/DESIGN.md`.
+Außerdem vergeben, nie für ein neues Konzept: SI (Sicherheitsregeln in
+[sicherheit.md](../docs/entwicklung/sicherheit.md)), TD (Todos in [TODO.md](../TODO.md)), VL
+(eine Reihe nur in TODO.md), B und E allein.

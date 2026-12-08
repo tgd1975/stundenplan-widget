@@ -8,7 +8,7 @@ Wir bitten um eine kurze Durchsicht: Wird Chanukka im stundenplan-widget respekt
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Auf Wunsch passen sich Farben und ein kleines Schmuckbild an ein gewähltes Fest und an Geburtstage an.
 
-Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](feste.md).
+Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](fest.md).
 
 ## Was angezeigt wird
 

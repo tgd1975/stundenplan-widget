@@ -10,7 +10,7 @@ stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schu
 
 Weihnachten heißt in den Einstellungen „Weihnachten (Advent bis 6. Jänner)“ und umfasst Adventzeit, Weihnachtstage und die Tage bis Dreikönig.
 
-Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](feste.md).
+Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](fest.md).
 
 ## Was angezeigt wird
 

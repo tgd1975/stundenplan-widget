@@ -69,7 +69,7 @@ Vorbild: Abwesenheiten, Klassenbucheinträge, Mitteilungen (Pull Request #52).
 
 Ein Fest mit Recherche, Konzept und Terminen: Skill `fest`. Hier nur, was für beide gilt.
 
-Regeln: `docs/gestaltung/README.md` (Farbvorlagen, Jahreszeiten & Feste), `konzepte/feste.md`.
+Regeln: `docs/gestaltung/README.md` (Farbvorlagen, Jahreszeiten & Feste), `docs/feste/fest.md`.
 
 - **Design und Feste sind getrennte Einstellungen.** Design: Standard, Jahreszeiten oder eine
   Farbvorlage. Feste: höchstens eines, gilt zu jedem Design. Vorrang: Geburtstag > Silvester und

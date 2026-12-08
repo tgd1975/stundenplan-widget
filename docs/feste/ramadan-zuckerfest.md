@@ -10,7 +10,7 @@ stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schu
 
 Ramadan und Zuckerfest sind eine gemeinsame Wahl.
 
-Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](feste.md).
+Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](fest.md).
 
 ## Ramadan
 

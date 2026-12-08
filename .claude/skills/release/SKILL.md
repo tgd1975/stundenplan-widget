@@ -7,7 +7,7 @@ disable-model-invocation: true
 # Release
 
 Nur der Besitzer startet diesen Ablauf (`/release`). Regeln: `docs/entwicklung/releases.md`,
-Abschnitt „Ablauf“; Hintergrund: `docs/entwicklung/release-branch.md`.
+Abschnitt „Ablauf“; Hintergrund: `konzepte/erledigt/release-branch.md`.
 
 ## 0. Was für ein Release?
 
@@ -30,7 +30,7 @@ Rote oder wartende Apple-Jobs auf `main`: melden, nicht losgehen.
 
 **Beobachteter Fehler (RB-6, erstes Release über `release`):** Ändert sich `.github/workflows/`
 auf `main`, während der Release-Lauf baut, lehnt GitHub die Tags ab
-(`docs/entwicklung/release-branch.md`, „Beobachteter Fehler“). Offene Pull Requests, die Workflows
+(`docs/entwicklung/releases.md`, „Bekannter Fehler“). Offene Pull Requests, die Workflows
 ändern, bis zum Setzen der Tags nicht mergen – den Chats Bescheid geben, denen sie gehören.
 
 ## 2. Pull Request main → release
@@ -70,8 +70,8 @@ gh run list --workflow pages.yml --limit 2            # Website neu gebaut
 Prüfen: alle Tags gesetzt (`git ls-remote --tags origin | grep <version>`), im Release je
 Plattform eine Datei und `SHA256SUMS.txt`, Website-Lauf grün. Schlägt ein Job fehl: im
 Release-Lauf **Re-run failed jobs** (schon gesetzte Tags werden übersprungen). Werden die Tags
-abgelehnt (RB-6): nichts improvisieren, Befund in `release-branch.md` dokumentieren und dem
-Besitzer die Auswege aus dem Konzept vorlegen.
+abgelehnt (RB-6): nichts improvisieren, Befund in `releases.md`, Abschnitt „Bekannter Fehler“,
+dokumentieren und dem Besitzer die Auswege von dort vorlegen.
 
 ## 5. Melden
 
