@@ -66,4 +66,4 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
 === "Linux"
 
     Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
-    „… und 3 weitere“.
+    „+ 3 weitere“.

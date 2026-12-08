@@ -7,14 +7,15 @@ stehen oder als Reiter zum Umschalten. Welche Bereiche es hat, wählst du ebenfa
 
 <div class="sw-widget" markdown>
 <div class="sw-bild" markdown>
-![Sammelwidget als Liste: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und Mitteilungen untereinander, je mit Überschrift](../assets/bilder/android-sammelwidget-standard-hell.png#only-light)
-![Sammelwidget als Liste: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und Mitteilungen untereinander, je mit Überschrift](../assets/bilder/android-sammelwidget-standard-dunkel.png#only-dark)
+![Sammelwidget als Liste: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und Mitteilungen untereinander, je mit Überschrift](../assets/bilder/android-sammelwidget-standard-hell.png#only-light){ .sw-ausblenden }
+![Sammelwidget als Liste: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und Mitteilungen untereinander, je mit Überschrift](../assets/bilder/android-sammelwidget-standard-dunkel.png#only-dark){ .sw-ausblenden }
 </div>
 <div class="sw-erklaerung" markdown>
 
 **Was du siehst,** von oben nach unten:
 
-1. **Kopf:** der Vorname des Kindes und das Datum von heute.
+1. **Kopf:** „Heute“ und das Datum von heute. Gibt es nur ein Kind oder hast du eins fest gewählt,
+   steht statt „Heute“ der Vorname des Kindes.
 2. **Name des Kindes,** wenn es mehrere gibt. Mit ◀ ▶ wechselst du das Kind. „1/2“ heißt: das
    erste von zwei.
 3. **Abschnitte:** die Bereiche, die du gewählt hast, in fester Reihenfolge: Stundenplan,
@@ -25,28 +26,7 @@ stehen oder als Reiter zum Umschalten. Welche Bereiche es hat, wählst du ebenfa
 
 Die Einträge sehen aus wie im eigenen Widget des Bereichs. Hat ein Bereich nichts zu zeigen, steht
 unter seiner Überschrift ein kurzer Hinweis, zum Beispiel „Keine Tests in den nächsten Wochen.“
-
-</div>
-</div>
-
-### Mit Reitern
-
-<div class="sw-widget" markdown>
-<div class="sw-bild" markdown>
-![Sammelwidget mit den Reitern Plan, HÜ, Tests, Einträge, Abwesend und Mitteilungen; offen ist der Stundenplan](../assets/bilder/android-sammelwidget_reiter-standard-hell.png#only-light)
-![Sammelwidget mit den Reitern Plan, HÜ, Tests, Einträge, Abwesend und Mitteilungen; offen ist der Stundenplan](../assets/bilder/android-sammelwidget_reiter-standard-dunkel.png#only-dark)
-</div>
-<div class="sw-erklaerung" markdown>
-
-Mit der Darstellung **Reiter** zeigt das Widget einen Bereich auf einmal:
-
-1. **Kopf:** wie beim gewählten Bereich, beim Stundenplan zum Beispiel „Heute“.
-2. **Name des Kindes,** wie oben.
-3. **Reiter:** Plan (Stundenplan), HÜ (Hausübungen), Tests, Einträge (Klassenbucheinträge),
-   Abwesend (Abwesenheiten) und Mitteil. (Mitteilungen). Du tippst auf den Bereich, den du sehen
-   willst.
-4. **Inhalt:** derselbe wie im eigenen Widget des Bereichs.
-5. **Stand:** unten rechts.
+Das Bild zeigt nur den oberen Teil; auf deinem Gerät folgen die übrigen Abschnitte darunter.
 
 </div>
 </div>
@@ -82,11 +62,34 @@ Alle anderen Farben und Zeichen sind dieselben wie im eigenen Widget des Bereich
 - **Kind:** ein bestimmtes Kind oder alle zum Wechseln. Wie du das einstellst, steht unter
   [Bedienung](bedienung.md).
 - **Darstellung:** **Liste** oder **Reiter**. Am Anfang ist **Liste** gewählt, auch bei
-  Sammelwidgets, die du schon hast. Jedes Sammelwidget hat seine eigene Darstellung.
+  Sammelwidgets, die du schon hast. Jedes Sammelwidget hat seine eigene Darstellung. Die Reiter
+  siehst du unten.
 - **Bereiche:** welche Bereiche das Widget hat, mindestens einer. Am Anfang sind alle sechs
   gewählt. Mit „Klassenbucheinträge“, „Abwesenheiten“ und „Mitteilungen“ wird es zum Widget für
   alles, was die Schule mitteilt; ein zweites Sammelwidget kann „Stundenplan“, „Hausübungen“ und
   „Tests“ zeigen.
+
+### Darstellung Reiter
+
+<div class="sw-widget" markdown>
+<div class="sw-bild" markdown>
+![Sammelwidget mit den Reitern Plan, HÜ, Tests, Einträge, Abwesend und Mitteilungen; offen ist der Stundenplan](../assets/bilder/android-sammelwidget_reiter-standard-hell.png#only-light)
+![Sammelwidget mit den Reitern Plan, HÜ, Tests, Einträge, Abwesend und Mitteilungen; offen ist der Stundenplan](../assets/bilder/android-sammelwidget_reiter-standard-dunkel.png#only-dark)
+</div>
+<div class="sw-erklaerung" markdown>
+
+Mit der Darstellung **Reiter** zeigt das Widget einen Bereich auf einmal:
+
+1. **Kopf:** wie beim gewählten Bereich, beim Stundenplan zum Beispiel „Heute“.
+2. **Name des Kindes,** wie oben.
+3. **Reiter:** Plan (Stundenplan), HÜ (Hausübungen), Tests, Einträge (Klassenbucheinträge),
+   Abwesend (Abwesenheiten) und Mitteil. (Mitteilungen). Du tippst auf den Bereich, den du sehen
+   willst.
+4. **Inhalt:** derselbe wie im eigenen Widget des Bereichs.
+5. **Stand:** unten rechts.
+
+</div>
+</div>
 
 ## Je Plattform
 
@@ -98,7 +101,7 @@ Alle anderen Farben und Zeichen sind dieselben wie im eigenen Widget des Bereich
 === "Windows und Mac"
 
     Hat das Widget eine feste Höhe, zeigt es nur ganze Einträge. Eine Überschrift fällt mit ihrem
-    ersten Eintrag weg. Darunter steht „… und 3 weitere“ für alles, was fehlt.
+    ersten Eintrag weg. Darunter steht „+ 3 weitere“ für alles, was fehlt.
 
 === "Linux"
 
