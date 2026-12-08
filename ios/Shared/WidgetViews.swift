@@ -44,9 +44,35 @@ struct ScreenView: View {
     private var accent: Color { tokens.accent }
     private var compact: Bool { family == .systemMedium || family == .systemSmall }
 
+    /**
+     * Wie viele Zeilen passen, bestimmt die verfügbare Höhe: `ViewThatFits` nimmt die erste Fassung mit den meisten
+     * Zeilen (höchstens `maxRows`), die samt „Stand“ in die Höhe passt; was fehlt, steht als „+ n weitere“. So bleibt
+     * „Stand“ auch bei größerer Systemschrift oder kleinerer Fläche sichtbar (TD-78). Die Fassungen stehen einzeln da,
+     * weil `ViewThatFits` kein `ForEach` auflöst; mehr als neun Zeilen fasst kein Widget (`maxRows`).
+     */
     var body: some View {
-        let (shown, more) = Present.fit(screen.rows, maxRows(family, screen, kind))
-        VStack(alignment: .leading, spacing: compact ? 3 : 4) {
+        let limit = maxRows(family, screen, kind)
+        ViewThatFits(in: .vertical) {
+            content(limit)
+            content(limit - 1)
+            content(limit - 2)
+            content(limit - 3)
+            content(limit - 4)
+            content(limit - 5)
+            content(limit - 6)
+            content(limit - 7)
+            content(limit - 8)
+        }
+        // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
+        .tint(tokens.ink)
+        .foregroundStyle(tokens.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /** Eine Fassung mit höchstens `limit` Zeilen (mindestens eine); ohne eigene Höhe, damit `ViewThatFits` messen kann. */
+    private func content(_ limit: Int) -> some View {
+        let (shown, more) = Present.fit(screen.rows, max(1, limit))
+        return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
             if !compact && !screen.kidName.isEmpty { kidRow }
             if kind == .combined && !screen.tabs.isEmpty { tabs }
@@ -64,10 +90,6 @@ struct ScreenView: View {
             Spacer(minLength: 0)
             footer(more: compact ? more : 0)
         }
-        // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
-        .tint(tokens.ink)
-        .foregroundStyle(tokens.ink)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 
     // ------------------------------------------------------------------ Teile
@@ -257,9 +279,9 @@ struct RowView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /** Abschnittsüberschrift der Liste (Sammel): fett in `accent`, mit etwas Luft darüber. */
+    /** Abschnittsüberschrift der Liste (Sammel): `abschnitt` (13, Bold; `footnote` ist 13) in `accent`, mit etwas Luft darüber. */
     private var section: some View {
-        Text(row.title).font(.caption.weight(.bold)).foregroundStyle(tokens.accent).lineLimit(1).minimumScaleFactor(0.8)
+        Text(row.title).font(.footnote.weight(.bold)).foregroundStyle(tokens.accent).lineLimit(1).minimumScaleFactor(0.8)
             .padding(.top, 3)
     }
 
