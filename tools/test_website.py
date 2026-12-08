@@ -311,17 +311,23 @@ class GeprueftTest(unittest.TestCase):
                 self.assertIsNotNone(hooks.Version.lesen(str(g["version"])), g["version"])
                 self.assertRegex(str(g["datum"]), r"^\d{4}-\d{2}-\d{2}$")
 
-    def test_alte_hauptversion_steht_getrennt(self):
+    def test_tabelle_mit_version_auf_xy_basis(self):
         e = dict(self.daten["android"])
-        e["geraete"] = [{"geraet": "Testgerät", "system": "Android 15", "version": "2.1.0", "datum": "2026-12-10"}]
-        neu, alt = hooks.Version.lesen("2.1.0"), hooks.Version.lesen("3.0.0-beta.1")
-        self.assertIn("Auf einem Gerät geprüft:", hooks.geprueft_seite({"android": e}, neu))
-        self.assertIn("Auf einem Gerät geprüft.", hooks.geprueft_zeile({"android": e}, "android", neu))
-        seite = hooks.geprueft_seite({"android": e}, alt)
-        self.assertIn("Noch nicht auf einem Gerät geprüft.", seite)
-        self.assertIn("Zuletzt mit Version 2 geprüft:", seite)
-        self.assertIn("| Testgerät | Android 15 | 2.1.0 | 10.12.2026 |", seite)
+        e["geraete"] = [{"geraet": "Testgerät", "system": "Android 15", "version": "2.1.3", "datum": "2026-12-10"}]
+        V = hooks.Version.lesen
+        seite = hooks.geprueft_seite({"android": e}, V("2.1.5"))
+        self.assertEqual(seite.count("| Plattform |"), 1)
+        self.assertIn('<span id="android"></span>', seite)
+        self.assertIn("Testgerät, Android 15<br>Version 2.1 am 10.12.2026 |", seite)   # Patch zählt nicht
+        seite = hooks.geprueft_seite({"android": e}, V("3.0.0-beta.1"), {"android": V("2.2.0")})
+        self.assertIn("Version 2.1 am 10.12.2026 – nicht die neueste Version (2.2)", seite)
+        self.assertIn("Version 3.0", seite)
         self.assertIn("Beta", seite)
+        self.assertIn("zuletzt mit Version 2.1 geprüft.", hooks.geprueft_zeile({"android": e}, "android", V("2.1.0")))
+        self.assertIn("nicht mit der neuesten.", hooks.geprueft_zeile({"android": e}, "android", V("2.2.0")))
+        e["geraete"] = []
+        self.assertIn("| noch nicht |", hooks.geprueft_seite({"android": e}, V("2.1.0")))
+        self.assertIn("Noch nicht auf einem Gerät geprüft.", hooks.geprueft_zeile({"android": e}, "android", V("2.1.0")))
 
     def test_issue_vorlage(self):
         self.assertTrue((ROOT / ".github" / "ISSUE_TEMPLATE" / "geraet.yml").is_file())

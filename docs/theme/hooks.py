@@ -68,37 +68,46 @@ def text(eintrag: dict, feld: str) -> str:
     return eintrag[feld].format(versionen=aufzaehlen(eintrag.get("versionen", [""])))
 
 
-def geraete(eintrag: dict, haupt: int, aktuell: bool) -> list[dict]:
-    """Die Geräte der aktuellen Hauptversion (aktuell) oder die älterer."""
-    return [g for g in eintrag["geraete"] if (Version.lesen(str(g["version"])).x == haupt) == aktuell]
+def xy(v: Version) -> str:
+    """Version auf x.y-Basis: Patches und Vorabstufen zählen nicht."""
+    return f"{v.x}.{v.y}"
 
 
-def tabelle_geraete(liste: list[dict]) -> list[str]:
-    zeilen = ["| Gerät | Betriebssystem | Version der Widgets | Datum |", "|---|---|---|---|"]
-    for g in sorted(liste, key=lambda g: str(g["datum"]), reverse=True):
-        jahr, monat, tag = str(g["datum"]).split("-")
-        zeilen.append(f"| {g['geraet']} | {g['system']} | {g['version']} | {tag}.{monat}.{jahr} |")
-    return zeilen
+def plattform_version(plattform: str, version: Version) -> Version:
+    """Die neueste Version dieser Plattform, ohne eigenes Release die des ganzen Projekts."""
+    return Version.lesen(artefakt_version(plattform)) or version
 
 
-def geprueft_seite(daten: dict, version: Version) -> str:
-    z = [f"Die Angaben gelten für **Version {version.x}**."]
+def geraete(eintrag: dict) -> list[dict]:
+    """Die gemeldeten Geräte, neueste Meldung zuerst."""
+    return sorted(eintrag["geraete"], key=lambda g: str(g["datum"]), reverse=True)
+
+
+def zelle_geraet(g: dict, aktuell: Version) -> str:
+    """Gerät, Betriebssystem, x.y der Widgets, Datum; ein Hinweis, wenn x.y älter ist."""
+    v = Version.lesen(str(g["version"]))
+    jahr, monat, tag = str(g["datum"]).split("-")
+    zelle = f"{g['geraet']}, {g['system']}<br>Version {xy(v)} am {tag}.{monat}.{jahr}"
+    if (v.x, v.y) < (aktuell.x, aktuell.y):
+        zelle += f" – nicht die neueste Version ({xy(aktuell)})"
+    return zelle
+
+
+def geprueft_seite(daten: dict, version: Version, aktuell: dict[str, Version] | None = None) -> str:
+    """Eine Tabelle, eine Zeile je Plattform. `aktuell`: neueste Version je Plattform (sonst `version`)."""
+    aktuell = aktuell or {}
+    z = [f"Die Angaben gelten für **Version {xy(version)}**."]
     if not version.stabil:
         z[0] += " Sie ist noch eine **Beta**, also eine Vorabversion zum Ausprobieren."
     z += ["", "Jede neue Version wird automatisch geprüft, mit einem nachgebauten WebUntis-Server und",
-          "erfundenen Daten. Ob sie auf einem echten Gerät lief, steht je Gerät darunter.", ""]
+          "erfundenen Daten. Ob sie auf einem echten Gerät lief, hängt an deinen Meldungen.", "",
+          "| Plattform | Automatisch geprüft | Auf einem Gerät geprüft |", "|---|---|---|"]
     for schluessel, e in daten.items():
-        z += [f"## {e['name']} {{ #{schluessel} }}", "", f"Unterstützt ab {e['ab']}.", "",
-              "| Automatisch geprüft | Was dabei läuft |", "|---|---|",
-              f"| {text(e, 'womit')} | {e['dabei']} |", ""]
-        neu, alt = geraete(e, version.x, True), geraete(e, version.x, False)
-        if neu:
-            z += ["**Auf einem Gerät geprüft:**", ""] + tabelle_geraete(neu) + [""]
-        else:
-            z += ["**Noch nicht auf einem Gerät geprüft.**", ""]
-        for haupt in sorted({Version.lesen(str(g["version"])).x for g in alt}, reverse=True):
-            z += [f"Zuletzt mit Version {haupt} geprüft:", ""]
-            z += tabelle_geraete([g for g in alt if Version.lesen(str(g["version"])).x == haupt]) + [""]
+        v = aktuell.get(schluessel, version)
+        liste = geraete(e)
+        auf_geraet = "<br><br>".join(zelle_geraet(g, v) for g in liste) if liste else "noch nicht"
+        z.append(f'| <span id="{schluessel}"></span>**{e["name"]}**<br>ab {e["ab"]} '
+                 f"| {text(e, 'womit')}<br>{e['dabei']} | {auf_geraet} |")
     return "\n".join(z)
 
 
@@ -110,7 +119,14 @@ def artefakt_version(plattform: str) -> str:
 
 def geprueft_zeile(daten: dict, schluessel: str, version: Version, aktuell: str = "") -> str:
     e = daten[schluessel]
-    geraet = "Auf einem Gerät geprüft." if geraete(e, version.x, True) else "Noch nicht auf einem Gerät geprüft."
+    v = Version.lesen(aktuell) or version
+    liste = geraete(e)
+    if not liste:
+        geraet = "Noch nicht auf einem Gerät geprüft."
+    else:
+        neueste = max(Version.lesen(str(g["version"])) for g in liste)
+        geraet = (f"Auf einem Gerät zuletzt mit Version {xy(neueste)} geprüft"
+                  + ("." if (neueste.x, neueste.y) >= (v.x, v.y) else ", nicht mit der neuesten."))
     zeile = (f"Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
              f"[Geprüfte Geräte](geprueft.md#{schluessel})")
     if aktuell:
@@ -125,7 +141,8 @@ def on_page_markdown(markdown, *, page, config, **kwargs):
         markdown = markdown.replace("<!-- verlauf -->", versionen.website(versionen.verlauf(), config.repo_url))
     if "<!-- geprueft" in markdown:
         daten, version = geprueft_daten(), aktuelle_version()
-        markdown = markdown.replace("<!-- geprueft -->", geprueft_seite(daten, version))
+        aktuell = {p: plattform_version(p, version) for p in daten}
+        markdown = markdown.replace("<!-- geprueft -->", geprueft_seite(daten, version, aktuell))
         markdown = re.sub(r"<!-- geprueft: (\w+) -->", lambda m: geprueft_zeile(daten, m[1], version, artefakt_version(m[1])),
                           markdown)
     return markdown
