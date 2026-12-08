@@ -44,9 +44,6 @@ Abweichungen von `docs/gestaltung/README.md`, gefunden am 2026-12-07. Jede Platt
 Farben aus `tokens.json` (hell/dunkel), die Statusfarben je Design statt einer für beide, `now`
 für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusbalken 4 px breit.
 
-- [ ] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
-  mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
-  *(Gestaltung)*
 - [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs` und `Feste.cs`; `app.ico` und Ersatzsymbol in
   `App.cs`. (Der Fehlertext in `SettingsForm.cs` ist mit TD-53 in `cancel`.) *(Gestaltung)*
 - [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
@@ -68,6 +65,9 @@ Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](
 
 ## Erledigt
 
+- [x] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
+  mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
+  *(Gestaltung)* Mit #128 (fix/td18-linux-farben). [2026-12-08]
 - [x] TD-72 - **Windows-Bilder:** Text im hellen Design zu fett und dunkel (vergangene Stunde fast `ink` statt `faded`), Pill-Text im dunklen Design verschmiert – ClearType von `TextRenderer` auf einer Bitmap. Mit einem Bildschirmfoto vom echten PC vergleichen; wenn nur die CI-Bilder betroffen sind, dort auf `Graphics.DrawString` mit `AntiAliasGridFit` umstellen. *(Refactoring, #124)* Mit #128: Text über `Graphics.DrawString` (`AntiAlias`, Segoe UI Bold, eigene Kürzung) statt `TextRenderer`; Fenster und CI-Bild zeichnen gleich. [2026-12-08]
 - [x] TD-76 - **Prüfung der Texte um Verkettungen erweitern:** `tools/gemeinsam_texte.py --pruefen` findet nur wörtlich kopierte Texte; ein Satz, den der Code aus Teilen zusammensetzt (`"⚠ " + …`, Interpolation mit dem Wortlaut aus `texte.json`), bleibt unbemerkt, auch wenn es dafür schon eine Funktion in `Texte.*` gibt. Die Prüfung auf solche Zusammensetzungen erweitern (Kotlin, Swift, C#, Python). *(Plattform-Abgleich zu #124)* Mit #128 (fix/td76-verkettungen): Prüfung findet auch zusammengesetzte Texte. [2026-12-08]
 - [x] TD-77 - **Titel der Abschnitte im Sammelwidget einheitlich:** Android und Apple zeigen die Abschnittsüberschrift mit 13 fett in `accent`, die Gestaltung (`docs/gestaltung/README.md`, Zeile „Abschnittsüberschrift“, `klein` 12) und Windows 12. Einheitlich nach Linux festlegen und auf Android, iPhone und Mac nachziehen. *(Plattform-Abgleich zu #124)* Mit #128: Stil `abschnitt` (13 Bold, accent) in tokens.json und README, Windows und iPhone nachgezogen; Android und Mac waren schon so. [2026-12-08]
