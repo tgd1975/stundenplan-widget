@@ -210,7 +210,25 @@ namespace StundenplanWidget
             if (string.IsNullOrEmpty(s) || r.Width <= 0) return;
             g.TextRenderingHint = TextRenderingHint.AntiAlias;
             using (var sf = TextFormat(extra, true))
-            using (var br = new SolidBrush(c)) g.DrawString(s, f, br, r, sf);
+            using (var br = new SolidBrush(c))
+            {
+                // Selbst kürzen: die Kürzung von GDI+ lässt rechts Platz frei; so füllt „…“ genau die Breite, die gemessen wurde
+                sf.Trimming = StringTrimming.None;
+                g.DrawString(Ellipsis(g, s, f, sf, r.Width), f, br, r, sf);
+            }
+        }
+
+        /// Kürzt s mit „…“ auf höchstens w Pixel (Breite gemessen wie gezeichnet).
+        static string Ellipsis(Graphics g, string s, Font f, StringFormat sf, int w)
+        {
+            if (Math.Ceiling(g.MeasureString(s, f, 100000, sf).Width) <= w) return s;
+            int lo = 0, hi = s.Length - 1;   // größte Länge, deren Anfang samt „…“ noch passt
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (Math.Ceiling(g.MeasureString(s.Substring(0, mid).TrimEnd() + "\u2026", f, 100000, sf).Width) <= w) lo = mid; else hi = mid - 1;
+            }
+            return s.Substring(0, lo).TrimEnd() + "\u2026";
         }
 
         static int TextW(Graphics g, string s, Font f)
