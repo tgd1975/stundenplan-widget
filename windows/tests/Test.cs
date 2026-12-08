@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Text;
+using System.Threading;
 using StundenplanWidget;
 
 class T
@@ -72,6 +73,9 @@ class T
         Section("Diagnose: feste Fehlertexte", DiagnoseErrorTexts);
         Section("Diagnose: Werte aus dem Mock", DiagnoseMockValues);
         Section("Diagnose: Kennungen", DiagnoseIds);
+        Section("Sitzung: eine je Zugang (RF-3)", Session);
+        Section("Speichern: atomar, Laden, ohne Passwort (RF-3)", SavingSafely);
+        Section("Mock-Ausnahme nur im Test-Build, TLS (RF-3)", TestBuildOnly);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
@@ -1480,6 +1484,147 @@ class T
     }
 
     /// Kennungen im Bericht des Mock: lückenlos ab 1, gleiche Kennung = gleiche Nummer in beiden Zugängen.
+    // ------------------------------------------------------------ RF-3: eine Sitzung, sicher speichern
+    static void Session()
+    {
+        // Schlüssel: derselbe WebUntis-Zugang, auch noch nicht gespeichert und in anderer Schreibweise
+        var acc = Acc("Max", "geheim");
+        Check("Sperre: Schlüssel gleich für denselben Zugang", SessionLock.Key(acc) == SessionLock.Key(Mock + "/", " Gym-Musterstadt", "max ")
+              && SessionLock.Key(acc) == SessionLock.Key(Acc("max", "anderes")), SessionLock.Key(acc));
+        Check("Sperre: anderer Benutzer, andere Schule = anderer Schlüssel", SessionLock.Key(acc) != SessionLock.Key(Acc("eltern", "x"))
+              && SessionLock.Key(acc) != SessionLock.Key(acc.Server, "andere-schule", "max"), "");
+
+        // vier gleichzeitige Aufrufe (Abruf, Verbindungstest, Diagnose …) laufen nacheinander
+        int running = 0, peak = 0; object gate = new object();
+        var threads = new List<Thread>();
+        for (int i = 0; i < 4; i++)
+        {
+            var t = new Thread(delegate ()
+            {
+                SessionLock.Run(acc, delegate ()
+                {
+                    lock (gate) { running++; if (running > peak) peak = running; }
+                    Thread.Sleep(40);
+                    lock (gate) running--;
+                    return 0;
+                });
+            });
+            threads.Add(t); t.Start();
+        }
+        foreach (var t in threads) t.Join(10000);
+        Check("Sperre: höchstens ein Aufruf je Zugang zugleich", peak == 1, peak.ToString());
+
+        // ein anderer Zugang wartet nicht
+        var holding = new ManualResetEvent(false); var release = new ManualResetEvent(false);
+        var holder = new Thread(delegate () { SessionLock.Run(acc, delegate () { holding.Set(); release.WaitOne(10000); return 0; }); });
+        holder.Start(); holding.WaitOne(5000);
+        int other = SessionLock.Run(Acc("eltern", "x"), delegate () { return 7; });
+        Check("Sperre: ein anderer Zugang läuft sofort", other == 7, "");
+
+        // Verbindungstest und Diagnose warten auf den laufenden Abruf (RFB-7)
+        bool testDone = false, diagDone = false;
+        var test = new Thread(delegate () { SessionLock.Run(acc, delegate () { testDone = true; return 0; }); });
+        var diag = new Thread(delegate ()
+        {
+            var ids = new Dictionary<string, int>();
+            Diagnose.AccountEntry(1, acc, DateTime.Today, ids);
+            diagDone = true;
+        });
+        test.Start(); diag.Start();
+        Thread.Sleep(300);
+        Check("Sperre: Test und Diagnose warten auf den Abruf", !testDone && !diagDone, testDone + "/" + diagDone);
+        release.Set();
+        holder.Join(5000); test.Join(5000); diag.Join(20000);
+        Check("Sperre: danach laufen beide", testDone && diagDone, testDone + "/" + diagDone);
+        try { SessionLock.Run<int>(acc, delegate () { throw new InvalidOperationException("Abruf scheitert"); }); } catch (InvalidOperationException) { }
+        Check("Sperre: nach einem Fehler wieder frei", SessionLock.Run(acc, delegate () { return 1; }) == 1, "");
+    }
+
+    static void SavingSafely()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "spw-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        Config.DirOverride = dir;
+        try
+        {
+            string cfg = Path.Combine(dir, "config.txt"), tmp = cfg + ".tmp";
+            var c = new Config();
+            var a = new Account(); a.Id = "a1"; a.Server = Server; a.School = "gym-musterstadt"; a.User = "max"; a.Password = "geheim";
+            c.Accounts.Add(a);
+            c.Save();
+            Check("Speichern: Datei da, keine Zwischendatei", File.Exists(cfg) && !File.Exists(tmp), "");
+            c.Accounts[0].User = "moritz";
+            c.Save();
+            Check("Speichern über eine vorhandene Datei (File.Replace)", File.Exists(cfg) && !File.Exists(tmp) && Config.Load().Accounts[0].User == "moritz", "");
+            Check("Speichern: Passwort nur mit DPAPI", File.ReadAllText(cfg).Contains(".password=dpapi:") && !File.ReadAllText(cfg).Contains("geheim"), "");
+
+            // Absturz älterer Versionen: nur die Zwischendatei ist übrig
+            string whole = File.ReadAllText(cfg);
+            File.Delete(cfg);
+            File.WriteAllText(tmp, whole, new UTF8Encoding(false));
+            var adopted = Config.Load();
+            Check("liegengebliebene .tmp wird übernommen", adopted.Accounts.Count == 1 && adopted.Accounts[0].User == "moritz" && File.Exists(cfg) && !File.Exists(tmp), adopted.Accounts.Count.ToString());
+
+            // halb geschriebene Zwischendatei (kein Zeilenende am Schluss): nicht übernehmen
+            File.Delete(cfg);
+            File.WriteAllText(tmp, whole.Substring(0, whole.Length - 4), new UTF8Encoding(false));
+            var half = Config.Load();
+            Check("halb geschriebene .tmp wird nicht übernommen", half.Accounts.Count == 0 && !File.Exists(cfg), half.Accounts.Count.ToString());
+            File.Delete(tmp);
+
+            // eine vorhandene Datei gilt; die Zwischendatei daneben ist ein unfertiger Versuch
+            c.Save();
+            File.WriteAllText(tmp, "version=2\r\naccount.zz.user=fremd\r\n", new UTF8Encoding(false));
+            var keep = Config.Load();
+            Check("Zwischendatei neben config.txt wird verworfen", keep.Accounts.Count == 1 && keep.Accounts[0].Id == "a1" && !File.Exists(tmp), "");
+
+            // Zwischenspeicher je Zugang: ebenso
+            var data = new AccountData();
+            Cache.Save(a, data);
+            Cache.Save(a, data);
+            Check("Zwischenspeicher: kein .tmp zurück", Directory.GetFiles(dir, "cache-*.tmp").Length == 0 && Directory.GetFiles(dir, "cache-*.json").Length == 1, "");
+
+            // Laden abfangen (RFB-11): gesperrte Datei -> Meldung statt Absturz, nie eine leere Konfiguration
+            using (var held = new FileStream(cfg, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                string error;
+                var started = DateTime.Now;
+                var failed = Config.TryLoad(out error);
+                Check("gesperrte Einstellungen: Meldung, keine leere Konfiguration", failed == null && error == Config.LoadFailed && error.Length > 0, error);
+            }
+            string ok;
+            Check("entsperrt: lädt wieder", Config.TryLoad(out ok) != null && ok == "", ok);
+        }
+        finally
+        {
+            Config.DirOverride = null;
+            try { Directory.Delete(dir, true); } catch { }
+        }
+
+        // Speichern ohne Passwort ablehnen (RFB-16, SI-2)
+        var none = Acc("max", ""); none.Server = Server;
+        Check("Zugang ohne Passwort wird abgelehnt", Config.Refusal(none) == Config.NoPassword, Config.Refusal(none));
+        var good = Acc("max", "geheim"); good.Server = Server;
+        Check("Zugang mit Passwort wird nicht abgelehnt", Config.Refusal(good) == "", Config.Refusal(good));
+        var plain = Acc("max", "geheim"); plain.Server = "http://" + Server;
+        Check("http:// wird weiter abgelehnt", Config.Refusal(plain) == UntisClient.HttpsOnly, Config.Refusal(plain));
+    }
+
+    static void TestBuildOnly()
+    {
+        // Dieses Programm ist der Test-Build (MOCK): nur hier gibt es die Ausnahme für den Mock-Server (RFB-15).
+        Check("Test-Build hat den Schalter für den Mock", typeof(UntisClient).GetField("AllowLocalHttp") != null, "");
+        UntisClient.AllowLocalHttp = false;
+        Check("ohne Schalter nur https://", !UntisClient.UrlAllowed("http://127.0.0.1:8765") && !UntisClient.UrlAllowed("http://localhost:8765")
+              && UntisClient.UrlAllowed("https://" + Server), "");
+        UntisClient.AllowLocalHttp = true;
+        Check("mit Schalter nur der eigene Rechner", UntisClient.UrlAllowed("http://127.0.0.1:8765") && UntisClient.UrlAllowed("http://localhost:1")
+              && !UntisClient.UrlAllowed("http://" + Server) && !UntisClient.UrlAllowed("http://127.0.0.1@" + Server), "");
+        var p = ServicePointManager.SecurityProtocol;
+        Check("TLS: Untergrenze 1.2 (ohne SSL 3, 1.0, 1.1)", (p & (SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | (SecurityProtocolType)768)) == 0
+              && (p & SecurityProtocolType.Tls12) != 0, p.ToString());
+    }
+
     static void DiagnoseIds()
     {
         var accounts = new List<Account> { Acc("max", "geheim"), Acc("eltern", "geheim") };

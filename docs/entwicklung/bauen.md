@@ -28,11 +28,12 @@ Ausprobieren ohne Installation:
 XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 linux/stundenplan.py setup
 ```
 
-Gegen den Mock-Server (`http://`) geht das nur mit dem Testschalter im Code – die Widgets selbst
-lehnen `http://` ab ([SI-5](sicherheit.md)):
+Gegen den Mock-Server (`http://`) geht das nur, indem der Aufruf die Prüfung `untis.url_allowed` selbst
+ersetzt – im Programm gibt es dafür keinen Schalter, die Widgets lehnen `http://` ab
+([SI-5](sicherheit.md)):
 
 ```bash
-XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 -c 'import sys; sys.path.insert(0, "linux"); import untis, stundenplan; untis.ALLOW_LOCAL_HTTP = True; sys.exit(stundenplan.main(["setup"]))'
+XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 -c 'import sys; sys.path.insert(0, "linux"); import untis, stundenplan; untis.url_allowed = lambda url: url.startswith("http://127.0.0.1"); sys.exit(stundenplan.main(["setup"]))'
 ```
 
 ## Windows
@@ -50,16 +51,18 @@ build.cmd
 cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs
 ```
 
-Tests (Mock-Server muss laufen):
+Tests (Mock-Server muss laufen). Sie brauchen einen eigenen Test-Build mit dem Compiler-Schalter `MOCK`: nur er
+enthält die Ausnahme für den Mock-Server (`http://127.0.0.1`, [SI-5](sicherheit.md)); das ausgelieferte Programm
+(`build.cmd`) hat sie nicht, und `build.cmd` setzt `MOCK` nie:
 
 ```bash
-cd windows && mcs -langversion:5 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cp StundenplanWidget.exe tests/ && mono tests/test.exe
+cd windows && mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -out:tests/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs && mcs -langversion:5 -out:tests/test.exe -r:tests/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && STUNDENPLAN_REPO=.. mono tests/test.exe
 ```
 
 Ohne Mono unter Linux mit dem Docker-Image (Mock-Server auf Port 8765, gebaut wird im Container):
 
 ```bash
-docker run --rm --network host -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe'
+docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe'
 ```
 
 > [!WARNING]

@@ -55,16 +55,23 @@ namespace StundenplanWidget
         }
 
         // SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS mit mindestens TLS 1.2. Einzige Ausnahme ist
-        // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests
-        // im Code, es gibt dafür keine Einstellung und keine Umgebungsvariable.
+        // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – und die gibt es nur im Test-Build
+        // (Compiler-Schalter MOCK, gesetzt allein von der CI und den lokalen Tests; build.cmd setzt ihn nie).
+        // Im ausgelieferten Programm gibt es das Feld nicht (RFB-15).
+#if MOCK
         public static bool AllowLocalHttp;
+#endif
         public const string HttpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz."
             + " Server-Adresse ohne „http://“ eingeben.";
 
         static UntisClient()
         {
             // Fest statt Systemstandard: der lässt auf älteren Windows-Versionen auch TLS 1.0 und 1.1 zu.
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            // Untergrenze TLS 1.2; TLS 1.3 dazu, wo das System es kennt (.NET Framework 4.8 unter Windows 11),
+            // sonst nur 1.2 (ein unbekannter Wert löst NotSupportedException aus).
+            const SecurityProtocolType Tls13 = (SecurityProtocolType)12288;
+            try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | Tls13; }
+            catch (NotSupportedException) { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; }
         }
 
         public static bool UrlAllowed(string url)
@@ -72,7 +79,11 @@ namespace StundenplanWidget
             Uri u;
             if (!Uri.TryCreate(url, UriKind.Absolute, out u)) return false;
             if (u.Scheme == "https") return true;
+#if MOCK
             return AllowLocalHttp && u.Scheme == "http" && (u.Host == "127.0.0.1" || u.Host == "localhost");
+#else
+            return false;
+#endif
         }
 
         public UntisClient(string server, string school)
