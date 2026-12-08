@@ -116,9 +116,9 @@ class AboutActivity : Activity() {
                         Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.passwordChecked(acc), acc.className, trace = trace)
                     }
                 })
-            } catch (e: Throwable) {
-                CrashLog.record(applicationContext, "Diagnose erstellen", e, fatal = false)
-                runOnUiThread { done(); setStatus("Die Diagnose ist fehlgeschlagen: ${e.javaClass.simpleName}", true) }
+            } catch (_: Throwable) {
+                // Fester Satz wie in der Referenz: weder Klassenname noch Text der Ausnahme (SI-7), auch nicht im Fehlerbericht
+                runOnUiThread { done(); setStatus(Diagnose.FAILED, true) }
                 return@execute
             }
             runOnUiThread { done(); showReport(report) }

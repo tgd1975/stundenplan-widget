@@ -213,6 +213,9 @@ object Diagnose {
             .put("accounts", JSONArray(accounts))
             .toString(1).replace("\\/", "/")
 
+    /** Wenn die Diagnose scheitert: dieser feste Satz, nichts aus der Ausnahme (SI-7). */
+    const val FAILED = "Die Diagnose konnte nicht erstellt werden."
+
     /** Hinweis nach dem Erstellen (Wortlaut wie unter Linux). */
     const val NOTE = "Enthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch " +
         "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen."

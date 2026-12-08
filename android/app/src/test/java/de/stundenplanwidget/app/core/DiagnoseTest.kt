@@ -301,6 +301,15 @@ class DiagnoseTest {
         assertFalse(Diagnose.report(listOf(first, second, withError)).contains("Max Muster"))
     }
 
+    /** Scheitert die Diagnose, zeigt die Info den festen Satz – ohne Klassenname, ohne Text der Ausnahme, ohne Eintrag im Fehlerbericht. */
+    @Test fun failureMessageIsFixed() {
+        assertEquals("Die Diagnose konnte nicht erstellt werden.", Diagnose.FAILED)
+        val source = File("src/main/java/de/stundenplanwidget/app/AboutActivity.kt").readText()
+        val handler = source.substringAfter("} catch (_: Throwable) {").substringBefore("return@execute")
+        assertTrue(handler, handler.contains("setStatus(Diagnose.FAILED, true)"))
+        assertFalse(handler, handler.contains("simpleName") || handler.contains("CrashLog") || handler.contains(".message"))
+    }
+
     @Test fun reportFormat() {
         val kid = ChildData(Child(1, "Max"), errors = mapOf("homework" to "Text vom Server"),
             errorsReport = mapOf("homework" to "403: Keine Berechtigung (von der Schule nicht freigegeben)."))
