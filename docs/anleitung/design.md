@@ -198,7 +198,7 @@ Die Einstellung erscheint, sobald du dieses Fest gewählt hast. So sieht sie auf
 </div>
 <div class="sw-erklaerung" markdown>
 
-Vom 31. Dezember bis 2. Januar zeigt das Widget ein Feuerwerk. Das ist kein Fest zum Wählen:
+Am 31. Dezember und 1. Januar zeigt das Widget ein Feuerwerk. Das ist kein Fest zum Wählen:
 Alle sehen es, auch ohne gewähltes Fest.
 
 </div>

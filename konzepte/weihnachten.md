@@ -12,7 +12,7 @@ Rückmeldungen gern als [GitHub-Issue](https://github.com/tgd1975/stundenplan-wi
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Auf Wunsch passen sich Farben und ein kleines Schmuckbild an ein gewähltes Fest und an Geburtstage an.
 
-Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Weihnachten heißt in den Einstellungen „Weihnachten (Advent bis 6. Januar)“ und umfasst Adventszeit, Weihnachtstage und die Tage bis Dreikönig. Silvester und Neujahr gehören nicht dazu: Vom 31. Dezember bis 2. Januar zeigt das Widget für alle ein Feuerwerk – unabhängig vom gewählten Fest, so wie die Ballons am Geburtstag.
+Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Weihnachten heißt in den Einstellungen „Weihnachten (Advent bis 6. Januar)“ und umfasst Adventszeit, Weihnachtstage und die Tage bis Dreikönig. Silvester und Neujahr gehören nicht dazu: Am 31. Dezember und 1. Januar zeigt das Widget für alle ein Feuerwerk – unabhängig vom gewählten Fest, so wie die Ballons am Geburtstag.
 
 Dargestellt werden nur Farben und Bilder – kein Text, keine Zeiten, keine Erinnerungen. Die Regeln, die für alle Feste gelten, stehen in den [allgemeinen Regeln](feste.md).
 
@@ -29,8 +29,8 @@ Das Widget zeigt oben rechts ein Bild, das sich mit der Zeit ändert. Text gibt 
 | 25. Dezember | Tannenbaum |
 | 26. Dezember | Engel |
 | 27. bis 30. Dezember | Tannenbaum |
-| 31. Dezember bis 2. Januar | Feuerwerk (Silvester und Neujahr, für alle – nicht Teil von Weihnachten) |
-| 3. bis 5. Januar | Tannenbaum |
+| 31. Dezember und 1. Januar | Feuerwerk (Silvester und Neujahr, für alle – nicht Teil von Weihnachten) |
+| 2. bis 5. Januar | Tannenbaum |
 | 6. Januar | Stern (Dreikönig) |
 
 | Element | Umsetzung |
@@ -61,12 +61,12 @@ Weihnachten und Neujahr haben feste Termine. Der 4. Advent ist der Sonntag vor d
 
 Weil eine Familie höchstens ein Fest wählt, erscheinen Weihnachten und Chanukka oder Ramadan nie gemeinsam. Wer Weihnachten gewählt hat, sieht es an allen Tagen vom 1. Advent bis zum 6. Januar.
 
-Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und vom 31. Dezember bis 2. Januar steht das Feuerwerk.
+Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und am 31. Dezember und 1. Januar steht das Feuerwerk.
 
 ## Entscheidungen und Vereinfachungen
 
 - **Eine Wahl für die ganze Zeit.** Adventszeit, Weihnachtstage und die Tage bis zum 6. Januar lassen sich nicht einzeln wählen.
-- **Neujahr ist Neujahr.** Silvester und Neujahr (31. Dezember bis 2. Januar) gelten für alle – mit eigenem Bild und eigenen Farben, unabhängig vom gewählten Fest. Nur ein Geburtstag geht vor.
+- **Neujahr ist Neujahr.** Silvester und Neujahr (31. Dezember und 1. Januar) gelten für alle – mit eigenem Bild und eigenen Farben, unabhängig vom gewählten Fest. Nur ein Geburtstag geht vor.
 - **Kein Text.** Kein „Frohe Weihnachten!“, kein „2. Advent“ – den Adventsonntag zeigt der Kranz.
 - **Der Kranz nur am Adventsonntag.** Am 1. bis 4. Advent zeigt das Widget den Adventkranz mit der passenden Zahl brennender Kerzen. An allen Tagen dazwischen wechselt das Bild jeden Tag; Krippe und Tannenbaum kommen erst ab dem 24. Dezember.
 - **Brauchtum ja, Glaubenszeichen nein.** Kein Kreuz, keine Bibelverse. Krippe, Engel und der Stern der Sternsinger gehören als Brauchtum dazu.
@@ -101,7 +101,7 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 1. **Advent:** Passt es, dass der Kranz nur an den vier Adventsonntagen erscheint und dazwischen jeden Tag ein anderes Bild?
 2. **Bild im Advent:** Passen der Adventkranz mit vier roten Kerzen und die elf Tagesmotive – oder sollten es drei violette und eine rosa Kerze sein? Krippe und Tannenbaum erst ab dem 24. Dezember?
 3. **Heiligabend:** Ist die Krippe ab 0 Uhr am 24. Dezember in Ordnung?
-4. **Neujahr:** Passt das Feuerwerk vom 31. Dezember bis 2. Januar als Bild?
+4. **Neujahr:** Passt das Feuerwerk am 31. Dezember und 1. Januar als Bild?
 5. **6. Januar:** Passt der Stern mit Schweif für Heilige Drei Könige?
 6. **Farben:** Passen dunkles Weinrot mit Gold und Cremeweiß mit Rot?
 7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg? Passen Krippe (24. Dezember) und Engel (26. Dezember), und welche weiteren Bilder wären schön?

@@ -56,7 +56,7 @@ Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berech
 
 ## Zusammentreffen mit Geburtstagen
 
-Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zuckerfest Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und vom 31. Dezember bis 2. Januar zeigt jedes Widget das Feuerwerk für Silvester und Neujahr – unabhängig vom gewählten Fest. Das trifft den Ramadan an den Jahreswechseln 2030/31, 2031/32 und 2032/33.
+Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zuckerfest Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und am 31. Dezember und 1. Januar zeigt jedes Widget das Feuerwerk für Silvester und Neujahr – unabhängig vom gewählten Fest. Das trifft den Ramadan an den Jahreswechseln 2030/31, 2031/32 und 2032/33.
 
 ## Bewusste Entscheidungen
 
