@@ -104,6 +104,11 @@ Eine Änderung an `texte.json` lässt die Jobs aller Plattformen laufen (`ci_bet
   Zeichenkette, die genau so lautet (Platzhalter beliebig), oder – bei Sätzen ab 12 Zeichen – einen Text enthält.
   Texte unter 4 Zeichen (ohne Platzhalter) werden nicht gesucht.
 
+**Gespeicherte Werte, die wie ein Text lauten** („dunkel“, „hell“, „rechts“ als Wert in `config.json` oder in einer
+Conky-Datei) sind Kennungen, keine Texte. Eine Zeile, die mit `# kennung` (Python) oder `// kennung` endet, nimmt die
+Suche aus. Nur dafür und nur dort, wo der Wert gespeichert wird; der Name, den Nutzer sehen, kommt aus der erzeugten
+Datei.
+
 Ausnahme nur dort, wo Sprache oder Gerüst Zeichenketten im Quelltext verlangen (zum Beispiel die App Intents
 von Apple, die Titel und Beschreibungen zur Übersetzungszeit lesen und keine Konstanten aus dem Code nehmen):
 ein Kommentar `texte-ausnahme-anfang: <Grund>` und weiter unten `texte-ausnahme-ende` nehmen die Zeilen dazwischen

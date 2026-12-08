@@ -597,6 +597,19 @@ def _muster(text: str):
     return re.compile("".join(re.escape(t) if a == "t" else ".+?" for a, t in teile), re.S)
 
 
+KENNUNG = re.compile(r"(#|//)\s*kennung\b")
+
+
+def _kennung_zeilen(pfad: Path) -> set[int]:
+    """Zeilen, die mit „# kennung“ (Python) oder „// kennung“ enden: dort steht ein gespeicherter Wert (Schlüssel,
+    Kennung in config.json oder einer Datei), der zufällig wie ein Anzeigetext lautet („dunkel“, „rechts“) – kein Text."""
+    try:
+        zeilen = pfad.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return set()
+    return {i for i, z in enumerate(zeilen, 1) if KENNUNG.search(z)}
+
+
 def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str]:
     """Texte der Zielplattform, die im Code noch als Zeichenkette stehen: ["pfad:zeile: Text", …].
     Ein Text zählt als kopiert, wenn eine Zeichenkette genau so lautet (Platzhalter beliebig) oder – bei
@@ -623,9 +636,10 @@ def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str
     for pfad, art in _quelldateien(wurzel, ziel):
         literale = (_literale_python(pfad) if art == "py" else _literale_xml(pfad) if art == "xml"
                     else _literale_regex(pfad))
+        kennungen = _kennung_zeilen(pfad)
         ausnahmen = _ausnahmezeilen(pfad)
         for zeile, lit in literale:
-            if zeile in ausnahmen:
+            if zeile in kennungen or zeile in ausnahmen:
                 continue
             s = lit.strip()
             for k, m, enthalten, t in kandidaten:

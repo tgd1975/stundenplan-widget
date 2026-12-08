@@ -16,11 +16,9 @@ enum LayoutKind: String, Codable, CaseIterable {
 
 /** Wo Zeile, Spalte oder Block am Bildschirm stehen. */
 enum LayoutSide: String, Codable, CaseIterable {
-    // texte-ausnahme-anfang: gespeicherte Werte der Konfiguration (config.json), kein Anzeigetext – der steht in Texte.seite*
-    case right = "rechts"
-    case left = "links"
+    case right = "rechts"   // kennung (gespeicherter Wert in config.json; der Anzeigetext steht in Texte.seite*)
+    case left = "links"   // kennung
     case center = "mitte"
-    // texte-ausnahme-ende
 }
 
 enum Arrangement {
