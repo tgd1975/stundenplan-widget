@@ -282,16 +282,15 @@ def normalize_server(server: str) -> str:
 
 
 # SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS. Einzige Ausnahme ist der Mock-Server
-# tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests im Code, es gibt
-# dafür keine Einstellung und keine Umgebungsvariable.
-ALLOW_LOCAL_HTTP = False
+# tools/mock_untis.py auf dem eigenen Rechner – und die gibt es nur in den Tests: sie ersetzen url_allowed.
+# Im ausgelieferten Code gibt es dafür keinen Schalter, keine Einstellung und keine Umgebungsvariable (RFB-15).
 HTTPS_ONLY = ("Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz."
               " Server-Adresse ohne „http://“ eingeben.")
 
 
 def url_allowed(url: str) -> bool:
     p = urllib.parse.urlsplit(url)
-    return p.scheme == "https" or (ALLOW_LOCAL_HTTP and p.scheme == "http" and p.hostname in ("127.0.0.1", "localhost"))
+    return p.scheme == "https"
 
 
 def school_from_url(url: str) -> str:

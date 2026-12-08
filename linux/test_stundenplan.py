@@ -25,6 +25,7 @@ import threading
 import time
 import unittest
 import urllib.error
+import urllib.parse
 import urllib.request
 from unittest import mock
 from pathlib import Path
@@ -66,7 +67,16 @@ GEBURT_SCHALTTAG_PUNKT = ".".join(reversed(mock_daten.GEBURTSTAG_SCHALTTAG.split
 GEBURT_SCHALTTAG_JAHR = int(mock_daten.GEBURTSTAG_SCHALTTAG[:4])
 GEBURT_ELTERN = mock_daten.GEBURTSTAGE[900]
 
-u.ALLOW_LOCAL_HTTP = True   # nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
+URL_ALLOWED_RELEASE = u.url_allowed   # die Regel des ausgelieferten Codes: nur https://
+
+
+def _url_allowed_mock(url: str) -> bool:
+    """Nur in den Tests: zusätzlich der Mock-Server auf diesem Rechner (SI-5). Im Programm gibt es das nicht."""
+    p = urllib.parse.urlsplit(url)
+    return URL_ALLOWED_RELEASE(url) or (p.scheme == "http" and p.hostname in ("127.0.0.1", "localhost"))
+
+
+u.url_allowed = _url_allowed_mock
 
 FIX = HERE.parent / "android" / "app" / "src" / "test" / "resources"
 MOCK = os.environ.get("STUNDENPLAN_MOCK")
@@ -78,6 +88,16 @@ def lessons():
     tg = json.loads((FIX / "timegrid.json").read_text("utf-8"))["result"]
     grid = [(d["day"], x["name"], x["startTime"], x["endTime"]) for d in tg for x in d["timeUnits"]]
     return u.apply_timegrid([u.parse_lesson(x) for x in tt], grid)
+
+
+def alte_conkyrc(text: str, kind: str) -> str:
+    """Conky-Datei, wie sie bis 2.x entstand: das Kind in den Kommentaren am Anfang und als -k im Befehl."""
+    import shlex
+    k = shlex.quote(kind)
+    lines = text.split("\n")
+    lines[0] += f" ({kind})"
+    lines[1] = lines[1].replace(" --position", f" -k {k} --position", 1)
+    return re.sub(r"(conky -w \S+)", lambda m: f"{m.group(1)} -k {k}", "\n".join(lines), count=1)
 
 
 FAKE_SECRET_TOOL = """#!/usr/bin/env python3
@@ -94,6 +114,8 @@ elif a[0] == "lookup":
     if k not in d: sys.exit(1)
     sys.stdout.write(d[k])
 elif a[0] == "clear":
+    if os.environ.get("FAKE_KEYRING_CLEAR_FAIL"):
+        print("Schlüsselbund gesperrt", file=sys.stderr); sys.exit(1)
     d.pop(k, None)
 json.dump(d, open(f, "w"))
 """
@@ -103,7 +125,7 @@ json.dump(d, open(f, "w"))
 def sandbox(with_secret_tool=True):
     """Eigene Konfigurations- und Cache-Ordner; secret-tool durch einen Ersatz mit JSON-Datei ersetzt."""
     with tempfile.TemporaryDirectory() as d:
-        old = {k: os.environ.get(k) for k in ("PATH", "FAKE_KEYRING", "FAKE_KEYRING_DOWN")}
+        old = {k: os.environ.get(k) for k in ("PATH", "FAKE_KEYRING", "FAKE_KEYRING_DOWN", "FAKE_KEYRING_CLEAR_FAIL")}
         saved = (sp.CONFIG_DIR, sp.CACHE_DIR, sp.CONFIG_FILE, sp.LEGACY_SECRET_FILE, sp.LOCK_FILE, sp.DATA_DIR,
                  sp.AUTOSTART_DIR)
         bin_dir = Path(d) / "bin"
@@ -774,28 +796,26 @@ class Festivals(unittest.TestCase):
 
 
 class HttpsOnly(unittest.TestCase):
-    """SI-5: http:// wird abgelehnt."""
+    """SI-5: http:// wird abgelehnt – im ausgelieferten Code ohne jede Ausnahme (RFB-15)."""
 
     def setUp(self):
-        self.addCleanup(setattr, u, "ALLOW_LOCAL_HTTP", u.ALLOW_LOCAL_HTTP)
+        patcher = mock.patch.object(u, "url_allowed", URL_ALLOWED_RELEASE)   # die Regel ohne den Ersatz der Tests
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def test_http_server_rejected(self):
-        for local in (False, True):   # auch mit Mock-Schalter nur der eigene Rechner
-            u.ALLOW_LOCAL_HTTP = local
-            for server in (f"http://{SERVER}", f"HTTP://{SERVER}", f"ftp://{SERVER}",
-                           f"http://127.0.0.1@{SERVER}", "http://10.0.2.2:8765"):
-                with self.assertRaises(u.UntisError, msg=server) as e:
-                    u.Session(server, "gym-musterstadt")
-                self.assertIn("https://", str(e.exception))
-                with self.assertRaises(u.UntisError, msg=server):
-                    u._http("POST", server + "/x", {}, b"")
+        for server in (f"http://{SERVER}", f"HTTP://{SERVER}", f"ftp://{SERVER}",
+                       f"http://127.0.0.1@{SERVER}", "http://10.0.2.2:8765", "http://127.0.0.1:8765",
+                       "http://localhost:8765"):
+            with self.assertRaises(u.UntisError, msg=server) as e:
+                u.Session(server, "gym-musterstadt")
+            self.assertIn("https://", str(e.exception))
+            with self.assertRaises(u.UntisError, msg=server):
+                u._http("POST", server + "/x", {}, b"")
 
-    def test_local_http_only_in_tests(self):
-        u.ALLOW_LOCAL_HTTP = False
-        with self.assertRaises(u.UntisError):
-            u.Session("http://127.0.0.1:8765", "gym-musterstadt")
+    def test_no_switch_for_local_http(self):
+        self.assertFalse(hasattr(u, "ALLOW_LOCAL_HTTP"))
         self.assertEqual(f"https://{SERVER}", u.Session(SERVER, "gym-musterstadt").base)
-
 
 class TerminalSetup(unittest.TestCase):
     """SI-2: Scheitert das Speichern, bleibt der Zugang beim Ändern, wie er war."""
@@ -1001,7 +1021,8 @@ class Widgets(unittest.TestCase):
         """bis 2.0.0-beta: stundenplan.conkyrc aus install.sh und add-widget-Dateien, alle auf derselben Stelle."""
         sp.widgets_dir().mkdir(parents=True)
         sp.legacy_widget_file().write_text(OLD_CONKYRC)
-        (sp.widgets_dir() / "uebersicht.conkyrc").write_text(sp.conky_text(sp.Widget("uebersicht", kind="Mia Muster")))
+        (sp.widgets_dir() / "uebersicht.conkyrc").write_text(
+            alte_conkyrc(sp.conky_text(sp.Widget("uebersicht", kind="Mia Muster")), "Mia Muster"))
         sp.AUTOSTART_DIR.mkdir(parents=True)
         (sp.AUTOSTART_DIR / "stundenplan-widget.desktop").write_text("[Desktop Entry]\n")
         sp.save_config(sp.Config())
@@ -1122,15 +1143,41 @@ class Widgets(unittest.TestCase):
         self.assertEqual([40, 416, 792], [w.gapX for w in sp.load_config().widgets])
         self.assertIn("gap_x = 792,", (sp.widgets_dir() / "c.conkyrc").read_text())
 
-    def test_child_name_is_quoted_for_the_shell(self):
+    def test_widget_files_name_no_child(self):
+        """RFB-12 (SI-6): Dateiname, Conky-Datei und Befehlszeile tragen nur die Kennung des Widgets; welches Kind es
+        zeigt, steht in config.json und wird dort unter dem Namen des Widgets gelesen."""
         import shlex
         cfg = sp.Config()
         w = sp.add_widget(cfg, "tests", kind="D'Ang; rm -rf ~")
+        self.assertEqual("tests", w.name)
         self.assertRegex(w.name, r"^[a-z0-9_-]+$")      # steht in Dateiname und Autostart-Zeile
-        line = next(ln for ln in w.file.read_text().splitlines() if "texeci" in ln)
-        args = shlex.split(line[line.index("python3"):line.index("}${catp ")])
-        self.assertEqual("D'Ang; rm -rf ~", args[args.index("-k") + 1])
-        self.assertEqual("D'Ang; rm -rf ~", sp._read_conkyrc(w.name, w.file).kind)
+        w2 = sp.add_widget(cfg, "tests", kind="Mia")
+        self.assertEqual("tests-2", w2.name)
+        for x in (w, w2):
+            text = x.file.read_text()
+            for kind in ("D'Ang", "Mia", "rm -rf"):
+                self.assertNotIn(kind, text)
+                self.assertNotIn(kind, x.file.name)
+            self.assertNotIn(" -k ", text)
+            self.assertNotIn(x.kind, sp._autostart_file(x.name).read_text())
+            line = next(ln for ln in text.splitlines() if "texeci" in ln)
+            args = shlex.split(line[line.index("python3"):line.index("}${catp ")])
+            self.assertNotIn("-k", args)
+            self.assertEqual(x.name, args[args.index("--name") + 1])
+        self.assertEqual(["D'Ang; rm -rf ~", "Mia"], [x.kind for x in sp.load_config().widgets])
+        self.assertEqual("alle", sp._read_conkyrc(w.name, w.file).kind)
+
+    def test_conky_takes_the_child_from_the_settings(self):
+        """Ohne -k nimmt `conky` das Kind des Widgets --name aus config.json."""
+        with sandbox():
+            cfg = sp.Config(accounts=[sp.Account("a1", SERVER, "gym-musterstadt", "eltern")])
+            w = sp.add_widget(cfg, "tests", kind="Mia")
+            seen = []
+            with mock.patch.object(sp, "render", side_effect=lambda *a, **k: seen.append(a[3]) or ""):
+                sp.main(["conky", "-w", "tests", "--name", w.name])
+                sp.main(["conky", "-w", "tests", "--name", "fremd"])
+                sp.main(["conky", "-w", "tests", "-k", "Max", "--name", w.name])
+            self.assertEqual(["Mia", "alle", "Max"], seen)
 
     def fake_conky(self, files):
         """Laufende „Conkys“ für diese Dateien: melden Start (.bereit) und Ende (.ende); ein neu gestartetes
@@ -1240,9 +1287,11 @@ class Widgets(unittest.TestCase):
         old = old.replace(sp._template_lines("disable_auto_reload"), "")   # Conky lud selbst neu und stürzte ab
         line = next(ln for ln in old.splitlines() if "texeci" in ln)
         old = old.replace(line, "${execpi 60 " + line[len("${texeci 60 "):line.index(" --datei ")] + "}")
+        old = alte_conkyrc(old, "Max")
         w.file.write_text(old)
         self.assertEqual(sp._read_conkyrc(w.name, w.file).kind, "Max")
         self.assertFalse(sp.render_widget_file(w.file))      # alt: neuer Inhalt nur mit Neustart
+        self.assertTrue(sp.adopt_kind_free(w.file))          # das Kind steht danach nur noch in config.json
         self.assertTrue(sp.adopt_text_line(w.file))
         self.assertTrue(sp.adopt_buffer(w.file))
         self.assertTrue(sp.adopt_auto_reload(w.file))
@@ -2227,6 +2276,351 @@ class AgainstMock(unittest.TestCase):
             self.assertIn("Elternabend", ov); self.assertIn("Schulfrei", ov)
             self.assertEqual(["Max", "Mia"], [k.name.split()[0] for k in sp.select_kids(sp.all_kids(cfg, states), "alle")])
             self.assertEqual(2, len(sp.select_kids(sp.all_kids(cfg, states), "Muster")))
+
+
+class SitzungUndSpeichern(unittest.TestCase):
+    """RF-3 (RFB-7 bis RFB-13): eine Sitzung je Konto, atomares Speichern, Passwort wirklich löschen, private Dateien."""
+
+    ACC = sp.Account("a1", SERVER, "gym-musterstadt", "eltern")
+
+    def setUp(self):
+        self.addCleanup(os.umask, os.umask(0o022))
+
+    @staticmethod
+    def mode(p: Path) -> int:
+        return stat.S_IMODE(p.stat().st_mode)
+
+    # ---- Sperre (RFB-8)
+    def test_background_run_gives_up_while_another_runs(self):
+        cfg = sp.Config(accounts=[self.ACC])
+        with sandbox(), mock.patch.object(sp, "refresh_account") as refresh:
+            with sp.session_lock() as got:
+                self.assertTrue(got)
+                self.assertTrue(sp._lock_active())
+                sp.refresh_all(cfg)                    # läuft schon einer: aufgeben, nichts löschen
+                sp.refresh_all(cfg, only_stale=True)
+                refresh.assert_not_called()
+                self.assertTrue(sp.LOCK_FILE.exists())  # die Sperre des anderen bleibt
+                self.assertTrue(sp._lock_active())
+            self.assertFalse(sp._lock_active())
+            sp.refresh_all(cfg)
+            refresh.assert_called_once()
+
+    def test_force_waits_for_the_running_fetch(self):
+        cfg = sp.Config(accounts=[self.ACC])
+        order = []
+        with sandbox(), mock.patch.object(sp, "refresh_account", side_effect=lambda a: order.append("force")):
+            holder_has_it, release = threading.Event(), threading.Event()
+
+            def holder():
+                with sp.session_lock():
+                    holder_has_it.set()
+                    release.wait(5)
+                    order.append("holder fertig")
+            t = threading.Thread(target=holder)
+            t.start()
+            holder_has_it.wait(5)
+            f = threading.Thread(target=lambda: sp.refresh_all(cfg, force=True))
+            f.start()
+            time.sleep(0.3)
+            self.assertEqual([], order)                 # force wartet, übergeht die Sperre nicht
+            release.set()
+            t.join(5)
+            f.join(5)
+            self.assertEqual(["holder fertig", "force"], order)
+            self.assertFalse(sp._lock_active())          # und räumt nichts Fremdes weg
+
+    def test_four_starts_run_one_after_the_other(self):
+        """Vorher liefen von vier gleichzeitigen Abrufen bis zu vier parallel (RFB-8)."""
+        cfg = sp.Config(accounts=[self.ACC])
+        for force in (False, True):
+            active, peak, runs = [0], [0], [0]
+            lock = threading.Lock()
+
+            def refresh(_acc):
+                with lock:
+                    active[0] += 1
+                    peak[0] = max(peak[0], active[0])
+                    runs[0] += 1
+                time.sleep(0.15)
+                with lock:
+                    active[0] -= 1
+            with sandbox(), mock.patch.object(sp, "refresh_account", side_effect=refresh):
+                ts = [threading.Thread(target=sp.refresh_all, args=(cfg, force)) for _ in range(4)]
+                for t in ts:
+                    t.start()
+                for t in ts:
+                    t.join(10)
+            self.assertEqual(1, peak[0], force)
+            self.assertEqual(4 if force else 1, runs[0] if force else min(runs[0], 1), force)
+
+    def test_connection_test_and_diagnose_run_under_the_lock(self):
+        """RFB-7: Verbindungstest und Diagnose melden sich nie neben einem Abruf an."""
+        seen = []
+
+        def fetch(*_a, **_k):
+            seen.append(sp._lock_active())
+            return u.AccountData()
+        cfg = sp.Config(accounts=[self.ACC])
+        with sandbox(), mock.patch.object(u, "fetch_account", side_effect=fetch), \
+                mock.patch.object(sp, "require_password", return_value="x"), \
+                contextlib.redirect_stdout(io.StringIO()):
+            sp._test_account(self.ACC, "x")
+            sp.write_diagnose(cfg, sp.CACHE_DIR / "d.json", say=lambda _z: None) if False else None
+            with sp.session_lock():
+                pass
+            sp.save_config(cfg)
+            sp.cmd_diagnose(argparse.Namespace(out=str(sp.CACHE_DIR / "d.json")))
+            ui.diagnose_schreiben(sp.CACHE_DIR / "d2.json")
+        self.assertEqual([True, True, True], seen)
+
+    def test_connection_test_waits_for_a_running_fetch(self):
+        with sandbox(), mock.patch.object(u, "fetch_account", return_value=u.AccountData()) as fetch, \
+                contextlib.redirect_stdout(io.StringIO()):
+            holder_has_it, release = threading.Event(), threading.Event()
+
+            def holder():
+                with sp.session_lock():
+                    holder_has_it.set()
+                    release.wait(5)
+            t = threading.Thread(target=holder)
+            t.start()
+            holder_has_it.wait(5)
+            test = threading.Thread(target=sp._test_account, args=(self.ACC, "x"))
+            test.start()
+            time.sleep(0.3)
+            fetch.assert_not_called()
+            release.set()
+            t.join(5)
+            test.join(5)
+            fetch.assert_called_once()
+
+    # ---- Zeit des letzten Versuchs (RFB-9)
+    def test_failed_fetch_waits_five_minutes_from_the_attempt(self):
+        cfg = sp.Config(refreshMinutes=30)
+        long_ago = time.time() - 3 * 3600
+        data = u.AccountData(fetchedAt=long_ago, error="Netz weg", errorCode=0)
+        self.assertTrue(sp.needs_refresh(cfg, data))                       # ohne Versuchszeit wie bisher
+        self.assertFalse(sp.needs_refresh(cfg, data, time.time() - 30))    # gerade versucht: warten
+        self.assertFalse(sp.needs_refresh(cfg, data, time.time() - 240))
+        self.assertTrue(sp.needs_refresh(cfg, data, time.time() - 301))
+        yesterday = time.time() - 26 * 3600                                 # auch ein Fehler von gestern wartet
+        self.assertFalse(sp.needs_refresh(cfg, u.AccountData(fetchedAt=yesterday, error="x"), time.time() - 60))
+
+    def test_failure_is_remembered_next_to_the_data(self):
+        cfg = sp.Config(accounts=[self.ACC])
+        with sandbox():
+            sp.save_config(cfg)
+            os.environ["FAKE_KEYRING_DOWN"] = "1"            # Schlüsselbund gesperrt: jede Minute dieselbe Frage?
+            self.assertTrue(sp.account_needs_refresh(cfg, self.ACC))
+            sp.refresh_all(cfg, only_stale=True)
+            self.assertTrue(sp.load_state(self.ACC).error)
+            self.assertGreater(sp.load_attempt(self.ACC), time.time() - 5)
+            self.assertFalse(sp.account_needs_refresh(cfg, self.ACC))      # erst nach 5 min wieder
+            self.assertEqual(0, sp.load_attempt(sp.Account("a1", SERVER, "gym-musterstadt", "anderer")))
+
+    # ---- atomares Speichern (RFB-11)
+    def test_write_is_atomic(self):
+        with sandbox():
+            f = sp.CONFIG_DIR / "x.json"
+            sp.write_private(f, "alt")
+            with mock.patch.object(os, "replace", side_effect=OSError("voll")):
+                with self.assertRaises(OSError):
+                    sp.write_private(f, "neu")
+            self.assertEqual("alt", f.read_text())             # das Original bleibt ganz
+            self.assertEqual(["x.json"], sorted(p.name for p in sp.CONFIG_DIR.iterdir()))   # keine Zwischendatei
+            sp.write_private(f, "neu")
+            self.assertEqual(["x.json"], sorted(p.name for p in sp.CONFIG_DIR.iterdir()))
+            self.assertEqual(0o600, self.mode(f))
+
+    def test_readers_never_see_half_a_file(self):
+        with sandbox():
+            cfg = sp.Config(accounts=[self.ACC], aliases={f"a1:{i}": "x" * 40 for i in range(200)})
+            sp.save_config(cfg)
+            stop, bad = threading.Event(), []
+
+            def reader():
+                while not stop.is_set():
+                    if not sp.load_config().accounts:   # leere oder halbe Datei: Config() ohne Zugänge
+                        bad.append(1)
+            ts = [threading.Thread(target=reader) for _ in range(3)]
+            for t in ts:
+                t.start()
+            for _ in range(150):
+                sp.save_config(cfg, reload=False)
+            stop.set()
+            for t in ts:
+                t.join(5)
+            self.assertEqual([], bad)
+
+    def test_two_writers_do_not_collide_in_the_state_file(self):
+        with sandbox():
+            errors = []
+
+            def writer():
+                try:
+                    for _ in range(60):
+                        sp.save_state(self.ACC, u.AccountData(fetchedAt=1))
+                except Exception as e:  # noqa: BLE001
+                    errors.append(e)
+            ts = [threading.Thread(target=writer) for _ in range(4)]
+            for t in ts:
+                t.start()
+            for t in ts:
+                t.join(10)
+            self.assertEqual([], errors)
+            self.assertEqual(1, sp.load_state(self.ACC).fetchedAt)
+
+    def test_layout_run_keeps_changes_made_in_the_window(self):
+        """RFB-11: ein Conky-Lauf mit altem Stand überschreibt beim Merken der Positionen nichts."""
+        with sandbox(), mock.patch.object(sp, "restart_widgets"):
+            cfg = sp.Config(accounts=[self.ACC])
+            sp.add_widget(cfg, "uebersicht")
+            sp.add_widget(cfg, "tests")
+            sp.set_layout(cfg, "spalte", "rechts")
+            stale = sp.load_config()                      # der Lauf startet mit diesem Stand …
+            window = sp.load_config()                     # … dann ändert das Fenster Name und Zugang
+            window.aliases = {"a1:1": "Neuer Name"}
+            window.accounts.append(sp.Account("a2", SERVER, "gym-musterstadt", "zweiter"))
+            window.widgets[0].width = 400
+            sp.save_config(window, reload=False)
+            stale.widgets[1].gapY += 1                    # die Anordnung sieht eine Änderung und speichert
+            sp.apply_layout(stale, {a.id: u.AccountData() for a in stale.accounts}, fresh=True)
+            now = sp.load_config()
+            self.assertEqual({"a1:1": "Neuer Name"}, now.aliases)
+            self.assertEqual(["a1", "a2"], [a.id for a in now.accounts])
+            self.assertEqual(400, now.widgets[0].width)
+
+    # ---- Passwort wirklich löschen (RFB-13)
+    def test_clear_failure_is_reported(self):
+        with sandbox():
+            sp.store_password(self.ACC, "geheim")
+            os.environ["FAKE_KEYRING_CLEAR_FAIL"] = "1"
+            with self.assertRaises(sp.KeyringError):
+                sp.delete_password(self.ACC)
+            self.assertEqual("geheim", sp.load_password(self.ACC))   # das Passwort liegt noch da – und wir wissen es
+            os.environ.pop("FAKE_KEYRING_CLEAR_FAIL")
+            sp.delete_password(self.ACC)
+            self.assertEqual("", sp.load_password(self.ACC))
+
+    def test_account_stays_when_password_stays(self):
+        other = sp.Account("a2", SERVER, "gym-musterstadt", "max")
+        with sandbox():
+            cfg = sp.Config(accounts=[self.ACC, other], aliases={"a1:5": "Mia", "a2:6": "Max"},
+                            birthdays={"a1:5": "01.01.", "a2:6": "02.02."})
+            sp.save_config(cfg)
+            sp.store_password(self.ACC, "geheim")
+            sp.save_state(self.ACC, u.AccountData(fetchedAt=1))
+            os.environ["FAKE_KEYRING_CLEAR_FAIL"] = "1"
+            with self.assertRaises(sp.KeyringError):
+                sp.remove_account(cfg, self.ACC)
+            self.assertEqual(["a1", "a2"], [a.id for a in cfg.accounts])
+            self.assertTrue(sp.state_file(self.ACC).exists())
+            self.assertEqual({"a1:5": "Mia", "a2:6": "Max"}, cfg.aliases)
+            os.environ.pop("FAKE_KEYRING_CLEAR_FAIL")
+            sp.remove_account(cfg, self.ACC)
+            self.assertEqual(["a2"], [a.id for a in cfg.accounts])
+            self.assertFalse(sp.state_file(self.ACC).exists())
+            self.assertEqual({"a2:6": "Max"}, cfg.aliases)           # Anzeigename und Geburtstag gehen mit
+            self.assertEqual({"a2:6": "02.02."}, cfg.birthdays)
+            self.assertEqual("", sp.load_password(self.ACC))
+
+    def test_terminal_remove_keeps_account_when_password_stays(self):
+        with sandbox():
+            cfg = sp.Config(accounts=[self.ACC])
+            sp.save_config(cfg)
+            sp.store_password(self.ACC, "geheim")
+            os.environ["FAKE_KEYRING_CLEAR_FAIL"] = "1"
+            with mock.patch.object(sp, "_ask", side_effect=["e", "1", "q"]), mock.patch.object(sp, "_yes", return_value=True), \
+                    contextlib.redirect_stdout(io.StringIO()) as out:
+                sp.cmd_setup(None)
+            self.assertEqual(["a1"], [a.id for a in sp.load_config().accounts])
+            self.assertIn("Zugang bleibt", out.getvalue())
+
+    def test_terminal_change_of_user_deletes_the_old_password(self):
+        with sandbox():
+            cfg = sp.Config(accounts=[self.ACC])
+            sp.save_config(cfg)
+            sp.store_password(self.ACC, "alt")
+
+            def setup_account(acc):
+                acc.user = "neu"
+                sp.store_password(acc, "neu-pw")
+                return True
+            with mock.patch.object(sp, "setup_account", side_effect=setup_account), \
+                    mock.patch.object(sp, "_ask", side_effect=["ä", "1", "q"]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                sp.cmd_setup(None)
+            self.assertEqual("", sp.load_password(self.ACC))                                   # das alte ist weg
+            self.assertEqual("neu-pw", sp.load_password(sp.Account("a1", SERVER, "gym-musterstadt", "neu")))
+
+    # ---- Dateien und Namen (RFB-12)
+    def test_widget_files_are_private(self):
+        with sandbox(), mock.patch.object(sp, "restart_widgets"):
+            sp.AUTOSTART_DIR.mkdir(parents=True)
+            sp.AUTOSTART_DIR.chmod(0o755)
+            other = sp.AUTOSTART_DIR / "anderes.desktop"
+            other.write_text("[Desktop Entry]\n")
+            other.chmod(0o644)
+            cfg = sp.Config()
+            w = sp.add_widget(cfg, "hausuebungen", kind="Mia")
+            self.assertEqual(0o700, self.mode(sp.widgets_dir()))
+            self.assertEqual(0o600, self.mode(w.file))
+            self.assertEqual(0o600, self.mode(sp._autostart_file(w.name)))
+            self.assertEqual(0o755, self.mode(sp.AUTOSTART_DIR))     # fremder Ordner: nicht anfassen
+            self.assertEqual(0o644, self.mode(other))
+            sp.render_widget_file(w.file)
+            self.assertEqual(0o600, self.mode(sp.output_file(w.name)))
+            self.assertEqual(0o700, self.mode(sp.CACHE_DIR))
+
+    def test_old_widget_files_are_tightened(self):
+        with sandbox():
+            sp.widgets_dir().mkdir(parents=True)
+            sp.AUTOSTART_DIR.mkdir(parents=True)
+            old = sp.widgets_dir() / "x.conkyrc"
+            old.write_text("x")
+            auto = sp.AUTOSTART_DIR / "stundenplan-widget-x.desktop"
+            auto.write_text("x")
+            other = sp.AUTOSTART_DIR / "anderes.desktop"
+            other.write_text("x")
+            for p in (sp.widgets_dir(), old, auto, other):
+                p.chmod(0o755 if p.is_dir() else 0o644)
+            sp.secure_existing()
+            self.assertEqual([0o700, 0o600, 0o600, 0o644], [self.mode(p) for p in (sp.widgets_dir(), old, auto, other)])
+
+    def test_upgrade_renames_widgets_named_after_a_child(self):
+        with sandbox(), mock.patch.object(sp, "restart_widgets"):
+            cfg = sp.Config()
+            w = sp.add_widget(cfg, "hausuebungen", kind="Mia")
+            keep = sp.add_widget(cfg, "tests", kind="alle")
+            eigen = sp.add_widget(cfg, "uebersicht", kind="Max", name="mein-widget")
+            # ein Widget, wie ältere Versionen es anlegten: Name mit Kind, Kind im Befehl
+            for x, name in ((w, "hausuebungen-mia"),):
+                x.file.unlink()
+                sp._autostart_file(x.name).unlink()
+                x.name = name
+                sp.write_widget(x)
+                x.file.write_text(alte_conkyrc(x.file.read_text(), "Mia"))
+            sp.save_config(cfg, reload=False)
+            self.assertIn("-k Mia", w.file.read_text())
+            sp.main(["upgrade"])
+            now = sp.load_config()
+            self.assertEqual(["hausuebungen", "tests", "mein-widget"], [x.name for x in now.widgets])
+            self.assertEqual(["Mia", "alle", "Max"], [x.kind for x in now.widgets])
+            names = sorted(p.name for p in sp.widgets_dir().iterdir())
+            self.assertEqual(["hausuebungen.conkyrc", "mein-widget.conkyrc", "tests.conkyrc"], names)
+            text = (sp.widgets_dir() / "hausuebungen.conkyrc").read_text()
+            self.assertNotIn("Mia", text)
+            self.assertNotIn("mia", text)
+            self.assertIn("--name hausuebungen ", text)
+            self.assertIn("Stundenplan hausuebungen'", text)
+            self.assertTrue(sp._autostart_file("hausuebungen").exists())
+            self.assertFalse(sp._autostart_file("hausuebungen-mia").exists())
+            self.assertIn("hausuebungen.conkyrc", sp._autostart_file("hausuebungen").read_text())
+            self.assertEqual(0o600, self.mode(sp.widgets_dir() / "hausuebungen.conkyrc"))
+            self.assertEqual(keep.kind, "alle")
+            sp.main(["upgrade"])                                    # ein zweites Mal: nichts mehr zu tun
+            self.assertEqual(["hausuebungen", "tests", "mein-widget"], [x.name for x in sp.load_config().widgets])
 
 
 if __name__ == "__main__":
