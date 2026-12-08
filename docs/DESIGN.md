@@ -1,7 +1,7 @@
 # Entwurf: Daten, Regeln und Widgets
 
 Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** – Android
-(`android/…/core/`), iPhone (`ios/Core/`) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
+(`android/…/core/`), iPhone und Mac (beide `ios/Core/`; der Mac nimmt denselben Kern über einen Verweis) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
 ändert sie überall (und in den Tests).
 
 ## Zugänge und Kinder
@@ -11,7 +11,7 @@ Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** –
 - **Kind** = `(Zugang, Schüler-ID)`, Anzeigename aus WebUntis (umbenennbar), Klasse aus dem Stundenplan.
 - Jedes Widget hat eine **Kindwahl**: ein bestimmtes Kind oder „alle“.
   - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbucheinträgen/Abwesenheiten/Sammel: **wechseln** zwischen den Kindern
-    (Android/Windows/iPhone: Pfeile ◀ ▶ im Kopf bzw. Tippen auf den Namen; Conky: automatisch alle N Sekunden).
+    (Android/Windows/iPhone/Mac: Pfeile ◀ ▶ im Kopf bzw. Tippen (Mac: Klicken, auch Mausrad) auf den Namen; Conky: automatisch alle N Sekunden).
   - „alle“ bei der Übersicht: alle Kinder **gemeinsam** in einer Liste, jeweils mit Vorname.
   - Mitteilungen gehören zum Zugang: „alle“ = alle Zugänge zusammen, ein Kind = sein Zugang (kein Wechsel).
 - Mehrere Widgets gleichzeitig sind möglich, z. B. eins pro Kind.
