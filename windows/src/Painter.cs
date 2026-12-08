@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Windows.Forms;
 
 namespace StundenplanWidget
@@ -48,7 +49,7 @@ namespace StundenplanWidget
             Def = def;
             Scale = scale;
 
-            // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, klein, stand, pill
+            // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, abschnitt, klein, stand, pill
             fTitle = new Font("Segoe UI Semibold", Gestalt.TitelPt, FontStyle.Bold);
             fGruss = new Font("Segoe UI", Gestalt.GrussPt);
             fDate = new Font("Segoe UI", Gestalt.TextPt);                  // Raum, Hinweis bei leerer Liste, Namen der Übersicht
@@ -57,7 +58,7 @@ namespace StundenplanWidget
             fSubjectStrike = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
             fEntry = new Font("Segoe UI Semibold", Gestalt.EintragPt, FontStyle.Bold);
             fSmall = new Font("Segoe UI", Gestalt.KleinPt);
-            fSmallBold = new Font("Segoe UI Semibold", Gestalt.KleinPt, FontStyle.Bold);   // Überschrift im Sammelwidget als Liste
+            fSmallBold = new Font("Segoe UI Semibold", Gestalt.AbschnittPt, FontStyle.Bold);   // Abschnittsüberschrift im Sammelwidget als Liste (abschnitt, 13 px)
             fStand = new Font("Segoe UI", Gestalt.StandPt);
             fPeriod = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
             fPill = new Font("Segoe UI Semibold", Gestalt.PillPt, FontStyle.Bold);
@@ -188,28 +189,47 @@ namespace StundenplanWidget
             using (var p = RoundRect(r, radius)) g.FillPath(b, p);
         }
 
-        const TextFormatFlags Line = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
+        // Text: Graphics.DrawString (GDI+) mit AntiAliasGridFit statt TextRenderer (GDI). TextRenderer zeichnet mit der
+        // ClearType-Einstellung des Systems und trifft auf einer Bitmap (CI-Bilder) auf die GDI+-Fläche der Pills und Balken:
+        // heller Text wirkte fett und dunkel, Text auf einer Pill verschmiert (TD-72). Die Fenster des Widgets
+        // und die Bitmaps der CI zeichnen so mit demselben Weg, unabhängig von der ClearType-Einstellung.
+        static StringFormat TextFormat(TextFormatFlags extra, bool single)
+        {
+            var sf = new StringFormat(StringFormat.GenericTypographic);   // ohne Innenabstand, Breite genau
+            sf.Trimming = StringTrimming.EllipsisCharacter;
+            sf.FormatFlags |= StringFormatFlags.LineLimit;
+            if (single) { sf.FormatFlags |= StringFormatFlags.NoWrap; sf.LineAlignment = StringAlignment.Center; }
+            sf.Alignment = (extra & TextFormatFlags.HorizontalCenter) != 0 ? StringAlignment.Center
+                         : (extra & TextFormatFlags.Right) != 0 ? StringAlignment.Far : StringAlignment.Near;
+            return sf;
+        }
 
         static void DrawT(Graphics g, string s, Font f, Color c, Rectangle r, TextFormatFlags extra)
         {
             if (string.IsNullOrEmpty(s) || r.Width <= 0) return;
-            TextRenderer.DrawText(g, s, f, r, c, Line | extra);
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            using (var sf = TextFormat(extra, true))
+            using (var br = new SolidBrush(c)) g.DrawString(s, f, br, r, sf);
         }
 
         static int TextW(Graphics g, string s, Font f)
         {
             if (string.IsNullOrEmpty(s)) return 0;
-            return TextRenderer.MeasureText(g, s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width;
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            using (var sf = TextFormat(TextFormatFlags.Left, true)) return (int)Math.Ceiling(g.MeasureString(s, f, 100000, sf).Width);
         }
 
         static int Wrapped(Graphics g, bool draw, string s, Font f, Color c, int x, int y, int w, int maxLines)
         {
             if (string.IsNullOrEmpty(s) || w <= 0) return 0;
-            var flags = TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
-            int h = TextRenderer.MeasureText(g, s, f, new Size(w, int.MaxValue), flags).Height;
-            h = Math.Min(h, f.Height * maxLines);
-            if (draw) TextRenderer.DrawText(g, s, f, new Rectangle(x, y, w, h), c, flags);
-            return h;
+            g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
+            using (var sf = TextFormat(TextFormatFlags.Left, false))
+            {
+                int h = (int)Math.Ceiling(g.MeasureString(s, f, w, sf).Height);
+                h = Math.Min(h, f.Height * maxLines);
+                if (draw) using (var br = new SolidBrush(c)) g.DrawString(s, f, br, new Rectangle(x, y, w, h), sf);
+                return h;
+            }
         }
 
         static Image Decor(string name)
