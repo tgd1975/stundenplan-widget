@@ -112,7 +112,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Tests der Skripte in tools/
-        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py
+        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py
       - name: Commit-Nachrichten prüfen, Versionen nach dem Merge zeigen
         run: >
           python3 tools/versionen.py pruefen --github

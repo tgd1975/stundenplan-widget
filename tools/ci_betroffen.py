@@ -40,7 +40,7 @@ TABELLE = {
     # Die Tests lesen die Testdaten von Android (android/app/src/test/resources/, Übergang bis zur Umstellung auf
     # gemeinsam/faelle/) und die Farben (docs/gestaltung/tokens.json) mit; tools/gemeinsam.py läuft in diesem Job.
     "linux": ["linux/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "tools/gemeinsam.py",
-              "LICENSE", *GEMEINSAM],
+              "tools/gemeinsam_texte.py", "LICENSE", *GEMEINSAM],
     # Die Tests lesen die Testfälle der Diagnose (android/app/src/test/resources/diagnose/), die Farben
     # (docs/gestaltung/tokens.json, Linkfarbe der Info), LICENSE und VORAB (tools/versionen.py) mit.
     "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py",
@@ -66,7 +66,7 @@ ALLE = [".github/workflows/", "tools/ci_betroffen.py", "tools/ci/"]   # tools/ci
 APPLE = ("ios", "mac")
 # Außerdem keiner: *.md im Wurzelverzeichnis (ohne README.md).
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/test_versionen.py",
-          "tools/test_ci_betroffen.py", "tools/test_ci_skripte.py", "tools/test_pr_warten.py", "tools/make_decor.py",
+          "tools/test_ci_betroffen.py", "tools/test_gemeinsam_texte.py", "tools/test_ci_skripte.py", "tools/test_pr_warten.py", "tools/make_decor.py",
           "tools/make_ios_icon.py", "tools/make_logo.py",
           "konzepte/",  # nur im Repo, nicht auf der Website
           "docs/feste/",  # Fest-Konzepte: nur im Repo (mkdocs.yml: exclude_docs), bauen die Website nicht

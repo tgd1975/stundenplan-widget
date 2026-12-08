@@ -6,7 +6,7 @@ Konzept `konzepte/offen/review.md`, RF-6).
 
 > **Regel: Ein neuer Text kommt nur über `gemeinsam/texte.json`.** Kein Text für Nutzer steht als
 > Zeichenkette im Code, in einem Layout oder in `strings.xml` einer Plattform, sobald diese Plattform eine
-> erzeugte Datei hat. `python3 tools/gemeinsam_texte.py --pruefen` (in der CI) lehnt Kopien ab; `pr-pruefer`
+> erzeugte Datei hat. `python3 tools/gemeinsam.py --pruefen` (in der CI, ruft `tools/gemeinsam_texte.py --pruefen` mit) lehnt Kopien ab; `pr-pruefer`
 > und `plattform-abgleich` prüfen es mit.
 
 ## Was hinein gehört – und was nicht
@@ -95,7 +95,7 @@ Eine Änderung an `texte.json` lässt die Jobs aller Plattformen laufen (`ci_bet
 
 ## Prüfen
 
-`python3 tools/gemeinsam_texte.py --pruefen` meldet (Exit 1):
+`python3 tools/gemeinsam_texte.py --pruefen` (in der CI als Teil von `python3 tools/gemeinsam.py --pruefen`) meldet (Exit 1):
 
 - eine erzeugte Datei, die nicht zu `texte.json` passt (auch von Hand geändert),
 - auf jeder Plattform, die schon eine erzeugte Datei hat, einen Text, der im Code noch als Zeichenkette

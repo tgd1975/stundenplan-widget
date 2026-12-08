@@ -22,6 +22,9 @@ Was erzeugt wird (WURZEL = Ordner des Repos), je Eintrag eine Funktion in ERZEUG
   gemeinsam/faelle/diagnose.json   Übergang: Kopie aus android/ (siehe UEBERGANG)
   gemeinsam/faelle/webuntis/*.json Übergang: Kopie aus android/ (Rohantworten, Eingabe der Fälle)
   tools/mock_untis.py              nur der Block zwischen den Marken „von tools/gemeinsam.py erzeugt“
+  linux/texte.py, Texte.kt, texte.xml, Texte.swift, Texte.cs
+                                   die Texte aus gemeinsam/texte.json (tools/gemeinsam_texte.py) – nur die Dateien,
+                                   die es schon gibt; eine Umstellung legt ihre Datei an
 """
 from __future__ import annotations
 
@@ -38,6 +41,8 @@ WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "linux"))
 import feste  # noqa: E402
 import untis as u  # noqa: E402
+sys.path.insert(0, str(WURZEL / "tools"))
+import gemeinsam_texte  # noqa: E402  (die Texte aus gemeinsam/texte.json, RF-6)
 
 GEMEINSAM = WURZEL / "gemeinsam"
 FAELLE = GEMEINSAM / "faelle"
@@ -588,7 +593,7 @@ def mock_quelle() -> str:
 
 # =========================================================================== Erzeugen und Prüfen
 def erzeuger() -> dict[Path, Callable[[], bytes]]:
-    """Datei → Inhalt, den sie haben soll. Weitere Erzeuger (zum Beispiel die Texte) kommen hier dazu."""
+    """Datei → Inhalt, den sie haben soll. Weitere Erzeuger kommen hier dazu."""
     soll: dict[Path, Callable[[], bytes]] = {
         FAELLE / "regeln.json": lambda: schreiben(regeln()).encode("utf-8"),
         FAELLE / "auslesen.json": lambda: schreiben(auslesen()).encode("utf-8"),
@@ -598,6 +603,14 @@ def erzeuger() -> dict[Path, Callable[[], bytes]]:
     for ziel, quelle in UEBERGANG.items():
         if quelle.exists():
             soll[WURZEL / ziel] = quelle.read_bytes
+    # Texte: die erzeugten Dateien der Plattformen, die schon eine haben (eine Umstellung legt ihre Datei selbst an,
+    # `python3 tools/gemeinsam_texte.py --anlegen <plattform>`)
+    try:
+        for pfad, inhalt in gemeinsam_texte.erzeuge(gemeinsam_texte.lade(WURZEL / gemeinsam_texte.TEXTE_JSON)).items():
+            if (WURZEL / pfad).exists():
+                soll[WURZEL / pfad] = lambda inhalt=inhalt: inhalt.encode("utf-8")
+    except gemeinsam_texte.TexteFehler as e:
+        sys.exit(str(e))
     return soll
 
 
@@ -620,6 +633,12 @@ def main(argv=None) -> int:
             datei.write_bytes(inhalt)
     rel = [str(d.relative_to(WURZEL)) for d in abweichend]
     if args.pruefen:
+        # Texte, die auf einer Plattform mit erzeugter Datei noch als Zeichenkette im Code stehen
+        kopiert = [p for p in gemeinsam_texte.pruefen(WURZEL) if "steht noch als Zeichenkette" in p]
+        if kopiert:
+            print("Texte nicht aus der erzeugten Datei:\n  " + "\n  ".join(kopiert))
+            if not rel:
+                return 1
         if rel:
             print("Nicht aktuell (mit `uv run tools/gemeinsam.py` neu erzeugen und den Diff durchsehen):\n  " + "\n  ".join(rel))
             return 1
