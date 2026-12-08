@@ -70,13 +70,12 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zucke
 
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
-1. **Gruß Ramadan:** entfällt – das Widget zeigt keinen Text mehr.
-2. **Name Zuckerfest:** Ist „Zuckerfest“ als Bezeichnung in den Einstellungen in Ordnung, oder wäre „Ramadanfest“ bzw. „Bayram“ besser?
-3. **Bilder:** Sind Mondsichel, Stern und Laterne passend? Wirkt etwas unpassend oder fehlt etwas Wichtiges?
-4. **Farben:** Passen Nachtindigo und Gold für den Ramadan sowie Violett und Gold für das Zuckerfest?
-5. **Termine:** Reicht die Berechnung mit einer Verschiebung von ±2 Tagen? Nach welchem Kalender richtet sich eure Gemeinde (z. B. Diyanet, örtliche Ankündigung, Saudi-Arabien)? Wäre eine Auswahl nach Kalender besser als eine Verschiebung in Tagen?
-6. **Tagesbeginn:** Sollte die Anzeige schon am Vorabend beginnen, also mit dem Sonnenuntergang statt um Mitternacht?
-7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
+1. **Name Zuckerfest:** Ist „Zuckerfest“ als Bezeichnung in den Einstellungen in Ordnung, oder wäre „Ramadanfest“ bzw. „Bayram“ besser?
+2. **Bilder:** Sind Mondsichel, Stern und Laterne passend? Wirkt etwas unpassend oder fehlt etwas Wichtiges?
+3. **Farben:** Passen Nachtindigo und Gold für den Ramadan sowie Violett und Gold für das Zuckerfest?
+4. **Termine:** Reicht die Berechnung mit einer Verschiebung von ±2 Tagen? Nach welchem Kalender richtet sich eure Gemeinde (z. B. Diyanet, örtliche Ankündigung, Saudi-Arabien)? Wäre eine Auswahl nach Kalender besser als eine Verschiebung in Tagen?
+5. **Tagesbeginn:** Sollte die Anzeige schon am Vorabend beginnen, also mit dem Sonnenuntergang statt um Mitternacht?
+6. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
 
 ## Abbildungen
 

@@ -66,10 +66,8 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeig
 
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
-1. **Gruß:** entfällt – das Widget zeigt keinen Text mehr.
-2. **Zählung:** entfällt – die Zahl der Lichter zeigt nur der Leuchter.
-3. **16-Uhr-Regel:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Sollten Freitag und Samstag (Schabbat) anders behandelt werden?
-4. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
-5. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger?
-6. **Symbole:** Passt es, dass nur der Leuchter gezeigt wird – ohne Dreidel, Speisen und Davidstern?
-7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
+1. **16-Uhr-Regel:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Sollten Freitag und Samstag (Schabbat) anders behandelt werden?
+2. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
+3. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger?
+4. **Symbole:** Passt es, dass nur der Leuchter gezeigt wird – ohne Dreidel, Speisen und Davidstern?
+5. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?

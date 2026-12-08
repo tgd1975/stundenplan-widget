@@ -104,12 +104,10 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 1. **Advent:** Passt es, dass der Kranz nur an den vier Adventsonntagen erscheint und dazwischen jeden Tag ein anderes Bild?
 2. **Bild im Advent:** Passen der Adventkranz mit vier roten Kerzen und die elf Tagesmotive – oder sollten es drei violette und eine rosa Kerze sein? Krippe und Tannenbaum erst ab dem 24. Dezember?
 3. **Heiligabend:** Ist die Krippe ab 0 Uhr am 24. Dezember in Ordnung?
-4. **Zwischen den Jahren:** entfällt – es gibt keinen Gruß mehr; Silvester gehört zum Feuerwerk.
-5. **Neujahr:** entschieden – das Feuerwerk steht vom 31. Dezember bis 2. Januar für alle, unabhängig vom Fest. Passt es als Bild?
-6. **6. Januar:** Passt der Stern mit Schweif für Heilige Drei Könige?
-7. **Orthodoxes Weihnachten:** Als eigenes Fest oder als Einstellung bei Weihnachten aufnehmen?
-8. **Farben:** Passen dunkles Weinrot mit Gold und Cremeweiß mit Rot?
-9. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg? Passen Krippe (24. Dezember) und Engel (26. Dezember), und welche weiteren Bilder wären schön?
+4. **Neujahr:** Passt das Feuerwerk vom 31. Dezember bis 2. Januar als Bild?
+5. **6. Januar:** Passt der Stern mit Schweif für Heilige Drei Könige?
+6. **Farben:** Passen dunkles Weinrot mit Gold und Cremeweiß mit Rot?
+7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg? Passen Krippe (24. Dezember) und Engel (26. Dezember), und welche weiteren Bilder wären schön?
 
 ## Abbildungen
 
