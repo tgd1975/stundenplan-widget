@@ -165,13 +165,13 @@ jobs:
           cp -r assets/decor "dist/$name/assets/"
           cp LICENSE "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: mock-log-linux-${{ matrix.python }}
           path: mock.log
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.python == '3.13'
         with:
           name: linux
@@ -234,7 +234,7 @@ jobs:
           Stop-Process -Id $mock.Id -Force -ErrorAction SilentlyContinue
           if ($code -ne 0) { throw "Tests fehlgeschlagen ($code)" }
       - name: Bitmaps der Widget-Arten (Artefakt)
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: windows-bilder
@@ -250,12 +250,12 @@ jobs:
           Copy-Item -Recurse windows/src "$dir/src"
           Copy-Item -Recurse assets/decor "$dir/decor"
           Compress-Archive -Path "$dir/*" -DestinationPath "dist/$name.zip"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
           path: dist/*.zip
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: mock-log-windows
@@ -320,7 +320,7 @@ jobs:
         run: ./gradlew --no-daemon lintRelease
       - name: Lint auswerten (schwere Funde lassen den Lauf scheitern)
         run: python3 tools/ci/lint_pruefen.py android/app/build/reports/lint-results-release.xml
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: android-lint
@@ -330,19 +330,19 @@ jobs:
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/*.apk "dist/StundenplanWidget-${VERSION}.apk"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: android-testberichte
           path: android/app/build/reports/tests/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: mock-log-android
           path: mock.log
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android
           path: dist/*.apk
@@ -416,7 +416,7 @@ jobs:
             shoot $look 7-gross-mitteilungen -preview large -preview-kinds messages
             shoot $look 8-feste -preview medium -preview-kinds timetable,overview,all -preview-theme saisonal
           done
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && env.FOTOS == 'true'
         with:
           name: ios-bildschirmfotos
@@ -440,12 +440,12 @@ jobs:
           cp -R "$app" dist/Payload/
           (cd dist && zip -qry "StundenplanWidget-iOS-${VERSION}.ipa" Payload && rm -rf Payload)
           ls -l dist
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ios
           path: dist/*.ipa
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: mock-log-ios
@@ -506,18 +506,18 @@ jobs:
           cat demo.log
           # Demo und Bildschirmfotos dürfen den echten Datenordner nicht anlegen
           test ! -e "$HOME/Library/Application Support/StundenplanWidget"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: mac-bildschirmfotos
           path: shots/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mac
           path: mac/dist/*.zip
           if-no-files-found: error
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: mock-log-mac
@@ -559,7 +559,7 @@ jobs:
           docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/mac \
             swift:6.1@sha256:5dae70886ecaff388f6f97d5a9448a1104171784626009d0a7b80a923cd1a91f swift test --scratch-path /tmp/build 2>&1 | tail -n 80
           exit ${PIPESTATUS[0]}
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
           name: swift-mock-log
