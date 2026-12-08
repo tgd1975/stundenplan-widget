@@ -39,7 +39,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres mit Reitern (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten. Zuerst einen WebUntis-Zugang hinzufügen, dann auf dem Startbildschirm lange auf eine freie Stelle tippen → Widgets."
+            android:text="Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres als Liste oder mit Reitern (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten. Zuerst einen WebUntis-Zugang hinzufügen, dann auf dem Startbildschirm lange auf eine freie Stelle tippen → Widgets."
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
