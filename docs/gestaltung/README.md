@@ -152,9 +152,17 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
       `accent`; ab Android 12 gilt der Akzent des Systems.
     - **Meldungen:** Alle Plattformen zeigen „Bitte zuerst einen Zugang hinzufügen.“, „Gespeichert …“
       und „Die Diagnose konnte nicht erstellt werden.“ als Zeile im Fenster, Fehler in `cancel`.
+      Android und iPhone speichern die Diagnose nicht in eine Datei, sondern teilen sie: Android mit dem
+      Dialog „Diagnose erstellt“ (Teilen), iPhone mit dem Teilen-Blatt; dort steht statt „Gespeichert …“
+      der Hinweis des Teilen-Wegs.
     - **Fehlerbehandlung:** Reihenfolge überall wie unter Linux: Versionen, „Kopieren“, Erklärung,
       Status, Knopf „Diagnose erstellen …“. Nur der Knopf „Schließen“ des Windows-Dialogs bleibt
-      nach Systemkonvention in der Knopfreihe unten rechts.
+      nach Systemkonvention in der Knopfreihe unten rechts. Unerwartete Fehler zeigt Android mit Typ und
+      Meldung wie die anderen Plattformen; der Zusatz „(Bericht gespeichert – er erscheint beim nächsten
+      Öffnen der App zum Teilen.)“ ist Android-eigen, weil nur Android den Bericht beim nächsten Start anbietet.
+    - **Zugang anlegen:** Unter Linux gibt es nur „Prüfen und speichern“; das Feld „Klasse“ erscheint erst,
+      wenn der Stundenplan für das Konto gesperrt ist. Windows, Mac, iPhone und Android haben einen eigenen
+      Knopf „Verbindung testen“ und das Feld „Klasse (optional)“ von Anfang an.
 - **Marke:** App-Symbol (`app-symbol.svg`) und der Name „Stundenplan-Widget“ im Fenstertitel bzw.
   Menüeintrag. Kein Logo im Dialog.
 - **Gleiche Seiten und Begriffe auf allen Plattformen:**
