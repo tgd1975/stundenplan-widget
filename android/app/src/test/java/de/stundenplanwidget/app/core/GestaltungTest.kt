@@ -42,7 +42,7 @@ class GestaltungTest {
         // Ressource → Token; screen_bg ist bg der App-Seiten (ohne Material You)
         val names = mapOf("bg" to "bg", "screen_bg" to "bg", "ink" to "ink", "muted" to "muted", "faded" to "faded",
             "line" to "line", "now" to "now", "accent" to "accent", "cancel" to "cancel", "change" to "change",
-            "exam" to "exam", "on_status" to "on-status")
+            "exam" to "exam", "on_status" to "on-status", "tinte" to "tinte")
         assertEquals(names.keys, light.keys)
         assertEquals(names.keys, dark.keys)
         for ((r, t) in names) {
@@ -52,12 +52,34 @@ class GestaltungTest {
         assertEquals("App-Symbol", colors.getValue("tinte").first, resColors("values", "icon.xml")["icon_bg"])
     }
 
-    /** Ab Android 12 kommen nur bg, ink, muted, now und accent aus Material You, die Statusfarben nie. */
+    /** Ab Android 12 kommen nur bg, ink, muted, now und accent aus Material You, die Statusfarben nie; im Hellen folgt control (gefüllte Bedienelemente) accent. */
     @Test fun materialYouOnlyForBaseColors() {
-        for (dir in listOf("values-v31", "values-night-v31")) {
-            val names = Regex("""<color name="(\w+)">""").findAll(File(res, "$dir/colors.xml").readText()).map { it.groupValues[1] }.toSet()
-            assertEquals(dir, setOf("bg", "ink", "muted", "now", "accent"), names)
+        val base = setOf("bg", "ink", "muted", "now", "accent")
+        fun names(dir: String) = Regex("""<color name="(\w+)">""").findAll(File(res, "$dir/colors.xml").readText()).map { it.groupValues[1] }.toSet()
+        assertEquals("values-v31", base + "control", names("values-v31"))
+        assertTrue("""<color name="control">@color/accent</color>""" in File(res, "values-v31/colors.xml").readText())
+        assertEquals("values-night-v31", base, names("values-night-v31"))   // dunkel ist control schon accent
+    }
+
+    /**
+     * Gefüllte Bedienelemente (angehakte Felder, Auswahlpunkte, Fokuslinie): hell tinte, dunkel accent (tinte hat auf dem
+     * dunklen Grund nur 2,4:1). Text und Links bleiben accent, Fehler cancel (docs/gestaltung/README.md, „Einstellungen“).
+     */
+    @Test fun filledControlsAreTinteLightAndAccentDark() {
+        for ((dir, want) in listOf("values" to "tinte", "values-night" to "accent")) {
+            assertTrue(dir, """<color name="control">@color/$want</color>""" in File(res, "$dir/colors.xml").readText())
+            val theme = File(res, "$dir/themes.xml").readText()
+            assertTrue(dir, """<item name="android:colorControlActivated">@color/control</item>""" in theme)
+            assertTrue(dir, """<item name="android:colorAccent">@color/accent</item>""" in theme)   // Text (Dialogknöpfe, Links)
         }
+    }
+
+    /** Gruppen-Überschriften der Einstellungen und der Info in der Textfarbe, Links in accent. */
+    @Test fun sectionHeadingsUseInkLinksAccent() {
+        val themes = File(res, "values/themes.xml").readText()
+        fun color(style: String) = Regex("""<style name="$style">.*?android:textColor">@color/(\w+)<""", RegexOption.DOT_MATCHES_ALL).find(themes)!!.groupValues[1]
+        assertEquals("ink", color("Section"))
+        assertEquals("accent", color("Link"))
     }
 
     @Test fun seasonalPalettesFollowTokens() {

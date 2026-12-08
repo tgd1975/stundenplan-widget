@@ -75,6 +75,24 @@ Eigenen Schlüssel einrichten: `keystore.properties.example` nach `keystore.prop
 kopieren und ausfüllen (beides wird von git ignoriert). Ohne diese Datei signiert
 `assembleRelease` mit dem Debug-Schlüssel des jeweiligen Rechners.
 
+## Info und Diagnose
+
+In der App oben rechts „Info“: Version, Hinweis auf das inoffizielle Projekt, Lizenz (MIT, Text
+anzeigbar), Links zu Website, Anleitung, Quelltext und „Problem melden“. Unter „Fehlerbehandlung“
+stehen App- und Android-Version (zum Kopieren, ohne Namen, Schulen oder Zugänge) und der Knopf
+„Diagnose erstellen …“: Er ruft jeden Zugang einmal ab und schneidet die Antworten mit. Im Bericht
+(JSON, `version: 2`, dasselbe Format und dieselben Regeln wie unter Linux mit `stundenplan.py diagnose`)
+sind Texte und Namen durch `<Text, N Zeichen>` ersetzt, Kennungen (Zahlen unter `id`/`…Id`/`…Ids`
+und Schlüssel aus Ziffern) durch fortlaufende Nummern 1, 2, 3 …, Geburtsdaten durch `<Datum>`, Listen
+auf drei Einträge gekürzt. Fehler stehen nur als fester Text „<Code>: <Text>“ da, ohne Server, Schule,
+Benutzer, Klasse und ohne Text der Schule; Passwort, Token und Sitzungsschlüssel kommen nicht hinein.
+Der Bericht erscheint zur Durchsicht und lässt sich über den Teilen-Dialog des Systems weitergeben.
+Es entsteht keine Datei. Die Testfälle der Regeln (`app/src/test/resources/diagnose/anonymisieren.json`)
+teilen sich alle Plattformen; sie laufen in `DiagnoseTest` (JVM) und `DiagnoseDeviceTest` (Gerät).
+Zahlen werden für die Diagnose exakt gelesen (`ExactJson`, Rohtext statt `Long`/`Double` von
+`org.json`): jede Zahl über 0 unter einem Kennungsschlüssel wird zur Ersatznummer, in jeder
+Schreibweise (`1234`, `1234.0`, `1.234e3`) und Größe; gleicher Wert gleiche Nummer, ohne Rundung.
+
 ## Aktualisierung & Akku
 
 - Daten werden per JobScheduler (Android-Bordmittel, keine Zusatzbibliotheken) alle 30 Minuten
@@ -110,7 +128,8 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
 - Datenkern in `app/src/main/java/de/stundenplanwidget/app/core/` – ohne Android-Abhängigkeiten
   (nur `java.*` und `org.json`), Port der Referenz `linux/untis.py` bzw. `linux/feste.py`:
   `Session.kt` (Abruf), `Parse.kt`, `Rules.kt` (Tag, Doppelstunden, Listen, Übersicht),
-  `Feste.kt` (Design), `Present.kt` (Widget-Inhalte), `CacheJson.kt`. Die Tests in
+  `Feste.kt` (Design), `Present.kt` (Widget-Inhalte), `CacheJson.kt`, `Diagnose.kt` (anonymisierter
+  Bericht, Port von `anonymize` in `linux/untis.py`). Die Tests in
   `app/src/test/` laufen auf der normalen JVM.
 - Schnittstellen: WebUntis-JSON-RPC (`/WebUntis/jsonrpc.do`: Anmeldung, Stundenplan, Zeitraster,
   Klassenbucheinträge), REST (`/WebUntis/api/rest/view/v1/…` mit Bearer-Token und Tenant-Id:

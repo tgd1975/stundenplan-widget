@@ -10,6 +10,15 @@ plugins {
 val keystoreFile = rootProject.file("keystore.properties")
 val keystoreProps = Properties().apply { if (keystoreFile.exists()) keystoreFile.inputStream().use { load(it) } }
 
+// Lizenztext der Info: res/raw/lizenz.txt entsteht beim Bauen aus ../LICENSE (eine Quelle, keine zweite Datei im Repo).
+val generatedRes = layout.buildDirectory.dir("generated/lizenz/res")
+val generateLicense = tasks.register<Copy>("generateLicense") {
+    from(rootProject.file("../LICENSE"))
+    rename { "lizenz.txt" }
+    into(generatedRes.map { it.dir("raw") })
+}
+tasks.named("preBuild") { dependsOn(generateLicense) }
+
 android {
     namespace = "de.stundenplanwidget.app"
     compileSdk = 35
@@ -43,6 +52,10 @@ android {
             signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
+
+    sourceSets.getByName("main").res.srcDir(generatedRes)
+    // Die gemeinsamen Testfälle der Diagnose (alle Plattformen) laufen auch auf dem Gerät: dort gelten ICU-Regex und Androids org.json
+    sourceSets.getByName("androidTest").resources.srcDir("src/test/resources")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

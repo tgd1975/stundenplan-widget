@@ -3,6 +3,8 @@
     <style name="AppTheme" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">@color/accent</item>
         <item name="android:colorPrimary">@color/accent</item>
+        <!-- gefüllte Bedienelemente in tinte (Text und Links bleiben accent, Fehler cancel) -->
+        <item name="android:colorControlActivated">@color/control</item>
         <item name="android:windowBackground">@color/screen_bg</item>
         <item name="android:statusBarColor">@color/screen_bg</item>
         <item name="android:windowLightStatusBar">true</item>
@@ -20,6 +22,16 @@
         <item name="android:layout_marginTop">22dp</item>
         <item name="android:textSize">16sp</item>
         <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/ink</item>
+    </style>
+    <!-- Link in der Info: Akzent-Text -->
+    <style name="Link">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">?android:attr/selectableItemBackground</item>
+        <item name="android:paddingTop">10dp</item>
+        <item name="android:paddingBottom">10dp</item>
+        <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/accent</item>
     </style>
     <!-- Reiter im Sammel-Widget (RemoteViews) -->
