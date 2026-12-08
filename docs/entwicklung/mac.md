@@ -132,7 +132,7 @@ Maßgeblich ist [sicherheit.md](sicherheit.md) (SI-1 und SI-6 haben eine Zeile �
 | SI-4 (Sitzung nur im Arbeitsspeicher) | erfüllt der Datenkern (`URLSessionConfiguration.ephemeral`, keine Cookie-Ablage, Abmelden) |
 | SI-5 (nur HTTPS) | Regel im Datenkern (`Untis.urlAllowed`); die Mac-Schicht prüft damit zusätzlich beim Speichern, beim Verbindungstest und vor jedem Abruf. Ausnahme nur in Tests: `http://127.0.0.1` für den Mock (`Untis.allowLocalHttp`, nur im Code setzbar). `Info.plist` ohne `NSAppTransportSecurity`-Ausnahmen |
 | SI-6 (privater Bereich) | `~/Library/Application Support/StundenplanWidget`: Ordner `0700`, Dateien `0600`, unabhängig von der `umask`, beim Start nachgezogen; Entfernen eines Zugangs löscht Passwort und Zwischenspeicher |
-| SI-7 (keine persönlichen Daten in Logs) | `error.log` im selben Ordner nur mit Fehlertyp und Stelle, ohne Namen, Texte, Serverantworten. Die Diagnose (Einstellungen → Info → Fehlerbehandlung, Datei über den Speichern-Dialog) zeichnet nur anonymisierte Antworten auf (`Diagnose` im Datenkern); die Rohantwort verlässt die Sitzung nie |
+| SI-7 (keine persönlichen Daten in Logs) | `error.log` im selben Ordner nur mit Fehlertyp und Stelle, ohne Namen, Texte, Serverantworten. Die Diagnose (Einstellungen → Info → Fehlerbehandlung, Datei über den Speichern-Dialog) zeichnet nur anonymisierte Antworten auf (`Diagnose` im Datenkern); die Rohantwort verlässt die Sitzung nie; die Fehlertexte sind fest, Kennungen werden Ersatznummern (Regeln und Testfälle: `android/app/src/test/resources/diagnose/anonymisieren.json`) |
 | SI-8 (keine Geheimnisse im Repo) | Signatur-Zertifikat (Schritt M-7) nur als GitHub-Secret |
 | SI-9 (Auslieferung) | ZIP in `SHA256SUMS.txt`; Download nur von der Release-Seite |
 | SI-10 (Krypto nur vom System) | nur Security.framework |
@@ -180,7 +180,7 @@ starten. Erwartet werden 3–5 Minuten statt der 12 Minuten des iPhone-Jobs.
 | `swift test` in `mac/` – Speicher | `config.json` enthält das Passwort nicht (SI-3); Ordner `0700`, Dateien `0600` auch bei `umask 022` (SI-6); Zugang entfernen löscht Passwort und Zwischenspeicher |
 | – Schlüsselbund | Schreiben, Lesen, Ersetzen, Löschen mit eigenem Test-Dienstnamen (wird aufgeräumt); Fehler beim Lesen ergibt keinen Abruf (SI-2) |
 | – HTTPS | `http://schule.example` wird abgelehnt, `https://…` und der Mock auf `127.0.0.1` (nur im Test) angenommen (SI-5) |
-| – Diagnose | kein Passwort, Name, Text, Token oder Sitzungsschlüssel im Bericht (gegen den Mock), kein Abruf ohne lesbares Passwort (SI-2), `http://` abgelehnt (SI-5) |
+| – Diagnose | alle Testfälle und festen Fehlertexte aus `anonymisieren.json`, kein Passwort, Name, Text, Token, Sitzungsschlüssel oder keine Kennung im Bericht (gegen den Mock), kein Abruf ohne lesbares Passwort (SI-2), `http://` abgelehnt (SI-5) |
 | – Abruf gegen `tools/mock_untis.py` | Schüler- und Eltern-Konto durch `Refresher`, „Passwort falsch“ stoppt automatische Wiederholungen |
 | – Widgets | Anlegen, Kindwahl, ◀ ▶, Reiter, Position/Breite speichern und laden, freier Platz für neue Widgets |
 | – Anordnung | Zeile, Spalte, Block, Ausrichtung und Umbruch gegen die Rechnung von `arrange()` in `linux/stundenplan.py`; nichts überlappt, auch wenn ein Widget höher wird; Kürzen auf ganze Einträge; ältere Einstellungen ohne Anordnung gelten als „frei“; Ziehen stellt auf „frei“ und behält alle Positionen |

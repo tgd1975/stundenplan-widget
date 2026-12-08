@@ -66,9 +66,10 @@ final class AppModel: ObservableObject {
         let accounts = config.complete
         return await Task.detached(priority: .userInitiated) {
             Store.exclusive { () -> String in
+                let ids = IdTable()   // Ersatznummern der Kennungen für den ganzen Bericht (SI-7)
                 let entries = accounts.enumerated().map { i, acc -> DiagnoseAccount in
                     Diagnose.run(index: i + 1, server: acc.server, school: acc.school, user: acc.user,
-                                 password: Store.password(acc.id), className: acc.className)
+                                 password: Store.password(acc.id), className: acc.className, ids: ids)
                 }
                 return Diagnose.report(accounts: entries)
             }

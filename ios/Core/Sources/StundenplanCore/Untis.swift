@@ -96,6 +96,11 @@ enum Untis {
      * tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests im Code.
      */
     static var allowLocalHttp = false
+    /** Kein lesbares Passwort im Schlüsselspeicher (SI-2): keine Anmeldung. */
+    static var noPassword: UntisError {
+        UntisError(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.", fixed: "Kein Passwort im Schlüsselbund")
+    }
+
     static let httpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz." +
         " Server-Adresse ohne „http://“ eingeben."
 
@@ -147,28 +152,69 @@ enum Untis {
         }
         task.resume()
         sem.wait()
-        if let e = box.error {
-            throw UntisError(0, "Keine Verbindung zu \(host) (\(e.localizedDescription))")
+        if let e = box.error { throw connectionError(e, host: host) }
+        guard let r = box.response as? HTTPURLResponse else {
+            throw UntisError(0, "Keine Verbindung zu \(host).", fixed: "Keine Verbindung (HTTPURLResponse)")
         }
-        guard let r = box.response as? HTTPURLResponse else { throw UntisError(0, "Keine Verbindung zu \(host).") }
         return (r.statusCode, String(decoding: box.data ?? Data(), as: UTF8.self))
+    }
+
+    // Fehler mit festem Text für die Diagnose (SI-7), an einer Stelle, damit die Tests sie gegen
+    // android/app/src/test/resources/diagnose/anonymisieren.json (fehlertexte) prüfen können.
+
+    static func connectionError(_ e: Error, host: String) -> UntisError {
+        UntisError(0, "Keine Verbindung zu \(host) (\(e.localizedDescription))", fixed: "Keine Verbindung (\(Diagnose.typeName(e)))")
+    }
+
+    static func unexpectedResponse(_ what: String) -> UntisError {
+        UntisError(0, "Unerwartete Antwort (\(what)).", fixed: "Unerwartete Antwort.")
+    }
+
+    static func classNotFound(_ name: String) -> UntisError {
+        UntisError(0, "Klasse \"\(name)\" nicht gefunden.", fixed: "Klasse nicht gefunden.")
+    }
+
+    static func noToken(_ status: Int) -> UntisError { UntisError(status, "REST-Zugang nicht möglich (kein Token).") }
+
+    static var noSession: UntisError { UntisError(0, "Anmeldung fehlgeschlagen (keine Sitzung erhalten).") }
+
+    /** Fehler einer JSON-RPC-Antwort (`error`): bekannte Codes mit eigenem Text, sonst der Text des Servers (nur im Widget). */
+    static func rpcError(_ err: JSON?) -> UntisError {
+        let code = err?.isObject == true ? err!.i("code") : 0
+        let msg = err?.isObject == true ? err!.s("message") : asStr(err)
+        return UntisError(code, rpcErrors[code] ?? "WebUntis-Fehler \(code): \(msg)", fixed: rpcErrors[code] ?? "WebUntis-Fehler")
+    }
+
+    /** Fehler einer Antwort der älteren Endpunkte (`data.error`); in der Diagnose nur der Aufzählungswert `messageKey`. */
+    static func legacyError(_ err: JSON?) -> UntisError {
+        let key = err?.obj("data")?.s("messageKey") ?? ""
+        var enumKey = ""
+        if case .string(let k)? = err?.obj("data")?["messageKey"], Diagnose.isEnum(k) { enumKey = k }
+        return UntisError(-1, "WebUntis meldet: " + key.ifEmpty(asStr(err)),
+                          fixed: "WebUntis meldet einen Fehler" + (enumKey.isEmpty ? "" : " (\(enumKey))"))
     }
 
     static func json(_ text: String, _ what: String) throws -> JSON {
         do {
             return try JSON.parse(text.trimmed)
         } catch {
-            throw UntisError(0, "Unerwartete Antwort (\(what)) – kein JSON.")
+            throw UntisError(0, "Unerwartete Antwort (\(what)) – kein JSON.", fixed: "Unerwartete Antwort – kein JSON.")
         }
     }
 
     static func httpError(_ status: Int, _ text: String, _ what: String) -> UntisError {
-        let code = ((try? json(text, what)) ?? .null).s("errorCode")
+        let parsed = (try? json(text, what)) ?? .null
+        let code = parsed.s("errorCode")
+        // Diagnose: errorCode nur als Aufzählungswert (kein freier Text vom Server)
+        var enumCode = ""
+        if case .string(let c)? = parsed["errorCode"], Diagnose.isEnum(c) { enumCode = c }
         switch status {
         case 403: return UntisError(403, "Keine Berechtigung (von der Schule nicht freigegeben).")
         case 404: return UntisError(404, "Von diesem WebUntis-Server nicht angeboten.")
         case 300...399: return UntisError(status, "Server leitet um (HTTP \(status)) – Server und Schulname prüfen.")
-        default: return UntisError(status, "HTTP-Fehler \(status) bei \(what)" + (code.isEmpty ? "" : " (\(code))"))
+        default:
+            return UntisError(status, "HTTP-Fehler \(status) bei \(what)" + (code.isEmpty ? "" : " (\(code))"),
+                              fixed: "HTTP-Fehler \(status)" + (enumCode.isEmpty ? "" : " (\(enumCode))"))
         }
     }
 
@@ -228,6 +274,11 @@ enum Untis {
         for k in kids {
             var kid = k
             var errors: [String: String] = [:]
+            var report: [String: String] = [:]
+            func note(_ section: String, _ e: UntisError) {
+                errors[section] = e.message
+                report[section] = e.report
+            }
             var lessons: [Lesson] = []
             do {
                 let raw: [Lesson]
@@ -244,21 +295,25 @@ enum Untis {
                     kid.className = name
                 }
             } catch let e as UntisError {
-                errors["timetable"] = e.message
+                note("timetable", e)
             }
             var homework: [Homework] = [], exams: [Exam] = [], classreg: [ClassregItem] = []
-            do { homework = try s.homework(kid, today) } catch let e as UntisError { errors["homework"] = e.message }
-            do { exams = try s.exams(kid, today) } catch let e as UntisError { errors["exams"] = e.message }
-            do { classreg += try s.classreg(kid, today) } catch let e as UntisError { errors["classreg"] = e.message }
-            do { classreg += try s.absences(kid, today) } catch let e as UntisError { errors["absences"] = e.message }
-            children.append(ChildData(child: kid, lessons: lessons, homework: homework, exams: exams, classreg: classreg, errors: errors))
+            do { homework = try s.homework(kid, today) } catch let e as UntisError { note("homework", e) }
+            do { exams = try s.exams(kid, today) } catch let e as UntisError { note("exams", e) }
+            do { classreg += try s.classreg(kid, today) } catch let e as UntisError { note("classreg", e) }
+            do { classreg += try s.absences(kid, today) } catch let e as UntisError { note("absences", e) }
+            children.append(ChildData(child: kid, lessons: lessons, homework: homework, exams: exams, classreg: classreg,
+                                      errors: errors, errorsReport: report))
         }
         var messages: [Message] = []
-        var messagesError = ""
-        do { messages = try s.messages(today) } catch let e as UntisError { messagesError = e.message }
+        var messagesError = "", messagesErrorReport = ""
+        do { messages = try s.messages(today) } catch let e as UntisError {
+            messagesError = e.message
+            messagesErrorReport = e.report
+        }
         let error = kids.isEmpty ? "Für dieses Konto wurden keine Schüler gefunden." : ""
-        return AccountData(children: children, messages: messages, messagesError: messagesError, fetchedAt: nowMillis,
-                           error: error, errorCode: 0)
+        return AccountData(children: children, messages: messages, messagesError: messagesError,
+                           messagesErrorReport: messagesErrorReport, fetchedAt: nowMillis, error: error, errorCode: 0)
     }
 }
 
@@ -309,25 +364,21 @@ final class Session {
             Data(body.serialized.utf8))
         if (300...399).contains(status) { throw Untis.httpError(status, text, method) }
         let root = try Untis.json(text, method)
-        guard root.isObject else { throw UntisError(0, "Unerwartete Antwort (\(method)).") }
-        trace?.record("rpc:\(method)", status, root.has("result") ? root["result"]! : (root["error"] ?? .null))
+        guard root.isObject else { throw Untis.unexpectedResponse(method) }
+        trace?.recordRpc(method, status, text)
         let err = root["error"]
-        if truthy(err) {
-            let code = err?.isObject == true ? err!.i("code") : 0
-            let msg = err?.isObject == true ? err!.s("message") : asStr(err)
-            throw UntisError(code, Untis.rpcErrors[code] ?? "WebUntis-Fehler \(code): \(msg)")
-        }
+        if truthy(err) { throw Untis.rpcError(err) }
         return root["result"] ?? .null
     }
 
     func login(_ user: String, _ password: String) throws {
         if user.isBlank { throw UntisError(0, "Kein Benutzername eingetragen.") }
         // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
-        if password.isEmpty { throw UntisError(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.") }
+        if password.isEmpty { throw Untis.noPassword }
         self.user = user
         self.password = password
         let res = try rpc("authenticate", ["user": .string(user), "password": .string(password), "client": .string(Untis.clientId)])
-        guard res.isObject, truthy(res["sessionId"]) else { throw UntisError(0, "Anmeldung fehlgeschlagen (keine Sitzung erhalten).") }
+        guard res.isObject, truthy(res["sessionId"]) else { throw Untis.noSession }
         sessionId = res.s("sessionId")
         personId = res.i("personId")
         personType = res.i("personType")
@@ -346,7 +397,7 @@ final class Session {
         if token != nil { return }
         let (status, text) = try Untis.http("GET", "\(base)/WebUntis/api/token/new", with(["Accept": "*/*"], cookie()))
         let tok = text.trimmed
-        if status != 200 || tok.isEmpty || tok.hasPrefix("<") { throw UntisError(status, "REST-Zugang nicht möglich (kein Token).") }
+        if status != 200 || tok.isEmpty || tok.hasPrefix("<") { throw Untis.noToken(status) }
         token = tok
     }
 
@@ -381,11 +432,11 @@ final class Session {
             return try rest(method, path, params, body: body, tenant: tenant, retry: false)
         }
         if status >= 300 {
-            trace?.record(path, status, .string(String(text.unicodeScalars.prefix(500))))
+            trace?.recordFailure(path, status, text)
             throw Untis.httpError(status, text, String(path.split(separator: "/").last ?? ""))
         }
         let result = try Untis.json(text, path)
-        trace?.record(path, status, result)
+        trace?.recordBody(path, status, text)
         return result
     }
 
@@ -394,17 +445,14 @@ final class Session {
         let url = "\(base)/WebUntis/\(path)?" + Untis.urlencode(params)
         let (status, text) = try Untis.http("GET", url, with(["Accept": "application/json"], cookie()))
         if status >= 300 {
-            trace?.record(path, status, .string(String(text.unicodeScalars.prefix(500))))
+            trace?.recordFailure(path, status, text)
             throw Untis.httpError(status, text, String(path.split(separator: "/").last ?? ""))
         }
         let root = try Untis.json(text, path)
-        trace?.record(path, status, root)
-        guard let data = root.obj("data") else { throw UntisError(0, "Unerwartete Antwort (\(path)).") }
+        trace?.recordBody(path, status, text)
+        guard let data = root.obj("data") else { throw Untis.unexpectedResponse(path) }
         let err = data["error"]
-        if truthy(err) {
-            let key = err?.obj("data")?.s("messageKey") ?? ""
-            throw UntisError(-1, "WebUntis meldet: " + key.ifEmpty(asStr(err)))
-        }
+        if truthy(err) { throw Untis.legacyError(err) }
         return data
     }
 
@@ -457,7 +505,7 @@ final class Session {
         for k in try rpc("getKlassen").arrayValue.objects where k.s("name").trimmed.lowercased() == name.trimmed.lowercased() {
             return k.i("id")
         }
-        throw UntisError(0, "Klasse \"\(name)\" nicht gefunden.")
+        throw Untis.classNotFound(name)
     }
 
     func timetable(_ elId: Int, _ elType: Int, _ start: Day, _ end: Day) throws -> [Lesson] {

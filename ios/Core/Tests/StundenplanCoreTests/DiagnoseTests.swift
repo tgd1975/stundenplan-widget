@@ -5,44 +5,209 @@ import FoundationNetworking
 #endif
 
 /**
- * Diagnose (SI-7): dieselben Regeln wie `untis.anonymize` und `cmd_diagnose` in linux/. Die erwarteten
- * Texte stammen aus der Python-Referenz. Der Teil gegen tools/mock_untis.py läuft nur mit
+ * Diagnose (SI-7): dieselben Regeln wie `anonymize` und `cmd_diagnose` in linux/. Die gemeinsamen Testfälle und
+ * die festen Fehlertexte stehen in android/app/src/test/resources/diagnose/anonymisieren.json und werden hier
+ * gelesen, nicht abgeschrieben. Der Teil gegen tools/mock_untis.py läuft nur mit
  * STUNDENPLAN_MOCK=http://127.0.0.1:<Port>.
  */
 final class DiagnoseTests: XCTestCase {
-    private func anon(_ json: String) throws -> String { Diagnose.anonymize(try JSON.parse(json)).serialized }
+    // ------------------------------------------------------------------ gemeinsame Datei
 
-    // ------------------------------------------------------------------ Regeln
+    static let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+        .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
 
-    func testAnonymizeMatchesReference() throws {
-        var deep = "\"x\""
-        for _ in 0..<14 { deep = "{\"k\":\(deep)}" }
-        let input = """
-        {"name":"Max Muster","type":"STUDENT","date":"2026-12-07","dt":"2026-12-07T08:00:00+01:00","time":"8:05",
-         "list":[1,2,3,4,5],"names":["Anna","Bob","Cem","Dora"],
-         "nested":{"roles":["PARENT","STUDENT"],"x":null,"b":true,"flag":"true","e":"","n":1.5},
-         "umlaut":"äöü€","sub":{"status":"x"},"datum":"07.12.2026","emoji":"a😀","tief":\(deep)}
-        """
-        let expected = #"{"date":"2026-12-07","datum":"<Text, 10 Zeichen>","dt":"2026-12-07T08:00:00+01:00","emoji":"<Text, 2 Zeichen>","list":[1,2,3,"… 5 Einträge insgesamt"],"name":"<Text, 10 Zeichen>","names":["<Text, 4 Zeichen>","<Text, 3 Zeichen>","<Text, 3 Zeichen>","… 4 Einträge insgesamt"],"nested":{"b":true,"e":"","flag":"true","n":1.5,"roles":["PARENT","STUDENT"],"x":null},"sub":{"status":"x"},"tief":{"k":{"k":{"k":{"k":{"k":{"k":{"k":{"k":{"k":{"k":{"k":{"k":"…"}}}}}}}}}}}},"time":"8:05","type":"STUDENT","umlaut":"<Text, 4 Zeichen>"}"#
-        XCTAssertEqual(try anon(input), expected)
+    private func shared() throws -> DiagNode {
+        let file = Self.root.appendingPathComponent("android/app/src/test/resources/diagnose/anonymisieren.json")
+        let text = try XCTUnwrap(try? String(contentsOf: file, encoding: .utf8), "nicht gefunden: \(file.path)")
+        return try XCTUnwrap(DiagNode.parse(text), "kein JSON: \(file.path)")
     }
 
-    func testTextsAreReplacedKeepKeysAreKept() throws {
-        XCTAssertEqual(try anon(#"{"subject":"Mathematik","lessonType":"Unterricht","code":"cancelled"}"#),
-                       #"{"code":"cancelled","lessonType":"Unterricht","subject":"<Text, 10 Zeichen>"}"#)
-        // Ein behaltener Schlüssel gilt auch für die Einträge einer Liste darunter
-        XCTAssertEqual(try anon(#"{"roles":["A"],"other":["A"]}"#), #"{"other":["<Text, 1 Zeichen>"],"roles":["A"]}"#)
+    private func strings(_ n: DiagNode?) -> [String: String] {
+        guard case .object(let members)? = n else { return [:] }
+        return members.reduce(into: [:]) { if case .string(let s) = $1.value { $0[$1.key] = s } }
+    }
+
+    /** Gleich als JSON: Zahlen numerisch (1234.0 = 1234, 0.0 = 0), Objekte mit derselben Reihenfolge. */
+    private func same(_ a: DiagNode, _ b: DiagNode) -> Bool {
+        switch (a, b) {
+        case (.number(let x), .number(let y)):
+            if let dx = Diagnose.DecimalValue(x), let dy = Diagnose.DecimalValue(y) { return dx.text == dy.text }
+            return x == y
+        case (.array(let x), .array(let y)): return x.count == y.count && zip(x, y).allSatisfy { same($0, $1) }
+        case (.object(let x), .object(let y)):
+            return x.count == y.count && zip(x, y).allSatisfy { $0.key == $1.key && same($0.value, $1.value) }
+        default: return a == b
+        }
+    }
+
+    func testSharedCases() throws {
+        guard case .array(let cases)? = try shared()["faelle"] else { return XCTFail("faelle fehlt") }
+        XCTAssertGreaterThanOrEqual(cases.count, 54)
+        for c in cases {
+            let name = strings(c)["name"] ?? "?"
+            guard case .array(let input)? = c["eingabe"], case .array(let expected)? = c["erwartet"] else {
+                XCTFail("\(name): eingabe/erwartet fehlt")
+                continue
+            }
+            XCTAssertEqual(input.count, expected.count, name)
+            let ids = IdTable()   // jeder Fall beginnt mit einer leeren Tabelle, alle Antworten eines Falls teilen sie
+            for (i, x) in input.enumerated() where i < expected.count {
+                let actual = Diagnose.anonymize(x, ids: ids)
+                XCTAssertTrue(same(actual, expected[i]), "\(name)[\(i)]:\n erwartet \(Diagnose.pretty(expected[i], 0))\n erhalten \(Diagnose.pretty(actual, 0))")
+            }
+        }
+    }
+
+    /** Die Datei beschreibt die Regeln; ein Fall, der nicht abgedeckt ist, würde hier nicht auffallen – daher eine Mindestmenge. */
+    func testSharedFileCoversTheRules() throws {
+        guard case .array(let cases)? = try shared()["faelle"] else { return XCTFail("faelle fehlt") }
+        let rules = Set(cases.compactMap { strings($0)["regel"] })
+        for rule in ["Text", "Werte", "Liste", "Tiefe", "Datum", "Schlüssel", "Kennung", "Geburt", "Beispiel"] {
+            XCTAssertTrue(rules.contains(rule), "Regel „\(rule)“ fehlt in der Datei")
+        }
+    }
+
+    // ------------------------------------------------------------------ feste Fehlertexte
+
+    private struct SomeError: Error {}
+
+    /** Die Fehler dieser Schicht, je `art` der Datei (Schlüsselbund-Fehler prüft der Mac). */
+    private func produced() -> [String: String] {
+        Untis.allowLocalHttp = false
+        var noJson = "", http = ""
+        do { _ = try Untis.json("<html>nicht json</html>", "x") } catch let e as UntisError { noJson = e.report } catch {}
+        do { _ = try Untis.http("GET", "http://schule.example/", [:]) } catch let e as UntisError { http = e.report } catch {}
+        return [
+            "verbindung": Untis.connectionError(URLError(.cannotConnectToHost), host: "schule.example").report,
+            "zertifikat": Untis.connectionError(URLError(.serverCertificateUntrusted), host: "schule.example").report,
+            "zeitueberschreitung": Untis.connectionError(URLError(.timedOut), host: "schule.example").report,
+            "http_status": Untis.httpError(500, "", "x").report,
+            "http_status_mit_errorcode": Untis.httpError(500, #"{"errorCode":"ERR_X"}"#, "x").report,
+            "http_status_errorcode_ungueltig": Untis.httpError(500, #"{"errorCode":"Max Muster: nicht erlaubt"}"#, "x").report,
+            "http_403": Untis.httpError(403, "", "x").report,
+            "http_404": Untis.httpError(404, "", "x").report,
+            "http_umleitung": Untis.httpError(302, "", "x").report,
+            "rpc_code_bekannt": Untis.rpcError(["code": -8504, "message": "Max Muster"]).report,
+            "rpc_code_unbekannt": Untis.rpcError(["code": -9999, "message": "Max Muster"]).report,
+            "messagekey_gueltig": Untis.legacyError(["data": ["messageKey": "not_allowed"]]).report,
+            "messagekey_ungueltig": Untis.legacyError(["data": ["messageKey": "Max Muster: nicht erlaubt"]]).report,
+            "fehler_kein_objekt": Untis.legacyError("Max Muster").report,
+            "klasse_nicht_gefunden": Untis.classNotFound("8b").report,
+            "kein_token": Untis.noToken(200).report,
+            "keine_sitzung": Untis.noSession.report,
+            "kein_json": noJson,
+            "unerwartete_antwort": Untis.unexpectedResponse("x").report,
+            "https_erforderlich": http,
+            "klassenbuch_nicht_freigegeben": UntisError(-32601, Rules.classregNotOffered).report,
+            "kein_passwort": Untis.noPassword.report,
+            "fremde_ausnahme": Diagnose.foreignReport(SomeError()),
+        ]
+    }
+
+    /** Nur auf anderen Plattformen: Schlüsselbund-Fehler des Macs (siehe DiagnoseMacTests), secret-tool unter Linux. */
+    static let macOnly: Set<String> = ["schluesselbund_lesen", "schluesselbund_speichern", "schluesselbund_zugriff"]
+    static let linuxOnly: Set<String> = ["schluesselbund_nicht_erreichbar", "schluesselbund_werkzeug_fehlt"]
+
+    /** Die Vorlage als Muster: <Typname> ein Name, <Status>/<Code> eine Zahl, <errorCode>/<messageKey> ein Aufzählungswert. */
+    static func pattern(_ template: String) -> NSRegularExpression {
+        var p = NSRegularExpression.escapedPattern(for: template)
+        for (placeholder, rx) in [("<Typname>", "[A-Za-z0-9_]+"), ("<Status>", "[0-9]+"), ("<Code>", "-?[0-9]+"),
+                                  ("<errorCode>", "[A-Za-z0-9_-]{1,40}"), ("<messageKey>", "[A-Za-z0-9_-]{1,40}")] {
+            p = p.replacingOccurrences(of: NSRegularExpression.escapedPattern(for: placeholder), with: rx)
+        }
+        return try! NSRegularExpression(pattern: "\\A" + p + "\\z")
+    }
+
+    func testFixedErrorTexts() throws {
+        guard case .array(let entries)? = try shared()["fehlertexte"] else { return XCTFail("fehlertexte fehlt") }
+        XCTAssertGreaterThanOrEqual(entries.count, 28)
+        let mine = produced()
+        var seen = Set<String>()
+        for e in entries {
+            let f = strings(e)
+            guard let art = f["art"], let template = f["vorlage"], let example = f["beispiel"] else { XCTFail("Eintrag unvollständig"); continue }
+            seen.insert(art)
+            if Self.macOnly.contains(art) || Self.linuxOnly.contains(art) { continue }
+            guard let text = mine[art] else { XCTFail("Fehlertext „\(art)“ wird nicht erzeugt"); continue }
+            XCTAssertNotNil(Self.pattern(template).firstMatch(in: text, range: NSRange(text.startIndex..., in: text)),
+                            "\(art): „\(text)“ passt nicht zu „\(template)“")
+            // ohne Typname ist der Text Wort für Wort der der Referenz
+            if !template.contains("<Typname>") || art == "verbindung" || art == "zertifikat" || art == "zeitueberschreitung" {
+                XCTAssertEqual(text, example, art)
+            }
+        }
+        XCTAssertEqual(Set(mine.keys).subtracting(seen), [], "Fehlertexte, die die Datei nicht kennt")
+    }
+
+    /** Nichts vom Zugang oder vom Server im Text: weder Servername noch Klasse noch Servermeldung. */
+    func testErrorsCarryNoValuesFromTheAccountOrTheServer() {
+        let e1 = Untis.classNotFound("9z-geheimklasse")
+        XCTAssertFalse(e1.report.contains("geheimklasse"))
+        XCTAssertTrue(e1.message.contains("geheimklasse"), "im Widget bleibt die Meldung mit Klasse")
+        let e2 = Untis.connectionError(URLError(.timedOut), host: "geheim.schule.example")
+        XCTAssertFalse(e2.report.contains("geheim"))
+        let e3 = Untis.rpcError(["code": -1, "message": "Max Muster, Klasse 8b"])
+        XCTAssertEqual(e3.report, "-1: WebUntis-Fehler")
+        let e4 = Untis.httpError(500, #"{"errorCode":"mit Leerzeichen und Namen"}"#, "x")
+        XCTAssertEqual(e4.report, "500: HTTP-Fehler 500")
+        XCTAssertEqual(Diagnose.typeName(SomeError()), "SomeError")
+    }
+
+    // ------------------------------------------------------------------ weitere Regeln
+
+    /** Geburtstage und Kennungen aus tools/mock_untis.py kommen nicht in den Bericht (H2, H4). */
+    func testBirthdaysAndIdsOfTheMockDoNotSurvive() throws {
+        let file = Self.root.appendingPathComponent("tools/mock_untis.py")
+        let source = try XCTUnwrap(try? String(contentsOf: file, encoding: .utf8))
+        let rx = try NSRegularExpression(pattern: #"([0-9]+): "([0-9]{4}-[0-9]{2}-[0-9]{2})""#)
+        let line = try XCTUnwrap(source.split(separator: "\n").first { $0.hasPrefix("GEBURTSTAGE") }.map(String.init))
+        let found = rx.matches(in: line, range: NSRange(line.startIndex..., in: line)).map { m -> (String, String) in
+            (String(line[Range(m.range(at: 1), in: line)!]), String(line[Range(m.range(at: 2), in: line)!]))
+        }
+        XCTAssertEqual(found.count, 3, "Geburtstage im Mock")
+        for (id, date) in found {
+            let input = try XCTUnwrap(DiagNode.parse(#"{"birthDate":"\#(date)","children":[{"birthday":"\#(date)","studentId":\#(id),"klasseId":71}]}"#))
+            let out = Diagnose.pretty(Diagnose.anonymize(input), 0)
+            XCTAssertFalse(out.contains(date), "Geburtsdatum im Bericht")
+            XCTAssertFalse(out.contains(id), "Kennung im Bericht")
+            XCTAssertEqual(out.components(separatedBy: "<Datum>").count - 1, 2, "beide Schlüssel mit „birth“ werden zu <Datum>")
+        }
+    }
+
+    /** Dieselbe Tabelle über die Zugänge eines Berichts: gleiche Kennung, gleiche Nummer. */
+    func testIdTableIsSharedAcrossAccounts() {
+        let ids = IdTable()
+        let a = DiagnoseTrace(ids: ids), b = DiagnoseTrace(ids: ids), alone = DiagnoseTrace()
+        a.recordBody("x", 200, #"{"personId":1234,"klasseId":71}"#)
+        b.recordBody("y", 200, #"{"studentId":71,"personId":900}"#)
+        alone.recordBody("y", 200, #"{"studentId":71,"personId":900}"#)
+        XCTAssertEqual(Diagnose.pretty(b.calls[0].body, 0), "{\n \"studentId\": 2,\n \"personId\": 3\n}")
+        XCTAssertEqual(Diagnose.pretty(alone.calls[0].body, 0), "{\n \"studentId\": 1,\n \"personId\": 2\n}")
+    }
+
+    func testTraceKeepsOnlyAnonymizedData() {
+        let t = DiagnoseTrace()
+        t.recordBody("x", 200, #"{"name":"Max Muster","id":7}"#)
+        t.recordFailure("y", 500, "Max Muster: Fehler")
+        t.recordRpc("authenticate", 200, #"{"result":{"sessionId":"abcdef","personId":1234},"id":"x"}"#)
+        t.recordRpc("logout", 200, #"{"error":{"code":-8520,"message":"Max Muster"}}"#)
+        XCTAssertEqual(t.calls.map { $0.what }, ["x", "y", "rpc:authenticate", "rpc:logout"])
+        XCTAssertEqual(Diagnose.pretty(t.calls[0].body, 0), "{\n \"name\": \"<Text, 10 Zeichen>\",\n \"id\": 1\n}")
+        XCTAssertEqual(t.calls[1].body, .string("<Text, 18 Zeichen>"))
+        XCTAssertEqual(Diagnose.pretty(t.calls[2].body, 0), "{\n \"sessionId\": \"<Text, 6 Zeichen>\",\n \"personId\": 2\n}")
+        XCTAssertEqual(Diagnose.pretty(t.calls[3].body, 0), "{\n \"code\": -8520,\n \"message\": \"<Text, 10 Zeichen>\"\n}")
     }
 
     func testReportLayoutMatchesReference() {
-        let ok = DiagnoseAccount(index: 1, error: nil, children: 2, sectionErrors: [["homework": "Keine Berechtigung"], [:]],
+        let ok = DiagnoseAccount(index: 1, error: nil, children: 2, sectionErrors: [["homework": "403: Keine Berechtigung (von der Schule nicht freigegeben)."], [:]],
                                  messagesError: "", calls: [
-            .init(what: "rpc:authenticate", status: 200, body: .object(["personId": 1234, "sessionId": "<Text, 32 Zeichen>"])),
-            .init(what: "api/x/y", status: 403, body: ["a", "…"]),
-            .init(what: "e", status: 200, body: [:]),
-            .init(what: "l", status: 200, body: []),
+            .init(what: "rpc:authenticate", status: 200, body: .object([.init(key: "personId", value: .number("1")),
+                                                                         .init(key: "sessionId", value: .string("<Text, 32 Zeichen>"))])),
+            .init(what: "api/x/y", status: 403, body: .array([.string("a"), .string("…")])),
+            .init(what: "e", status: 200, body: .object([])),
+            .init(what: "l", status: 200, body: .array([])),
         ])
-        let bad = Diagnose.failed(index: 2, code: -8504, message: "Benutzername oder Passwort falsch.")
+        let bad = Diagnose.failed(index: 2, error: "-8504: Benutzername oder Passwort falsch.")
         let text = Diagnose.report(accounts: [ok, bad], created: DateTime(2026, 12, 7, 21, 30))
         let expected = """
         {
@@ -55,7 +220,7 @@ final class DiagnoseTests: XCTestCase {
            "children": 2,
            "sectionErrors": [
             {
-             "homework": "Keine Berechtigung"
+             "homework": "403: Keine Berechtigung (von der Schule nicht freigegeben)."
             },
             {}
            ],
@@ -65,7 +230,7 @@ final class DiagnoseTests: XCTestCase {
              "what": "rpc:authenticate",
              "status": 200,
              "body": {
-              "personId": 1234,
+              "personId": 1,
               "sessionId": "<Text, 32 Zeichen>"
              }
             },
@@ -99,13 +264,6 @@ final class DiagnoseTests: XCTestCase {
         """
         XCTAssertEqual(text, expected)
         XCTAssertNotNil(try? JSON.parse(text), "Bericht ist gültiges JSON")
-    }
-
-    func testTraceKeepsOnlyAnonymizedData() {
-        let t = DiagnoseTrace()
-        t.record("x", 200, .object(["name": "Max Muster", "id": 7]))
-        XCTAssertEqual(t.calls.count, 1)
-        XCTAssertEqual(t.calls[0].body.serialized, #"{"id":7,"name":"<Text, 10 Zeichen>"}"#)
     }
 
     // ------------------------------------------------------------------ gegen den Mock-Server
@@ -149,6 +307,9 @@ final class DiagnoseTests: XCTestCase {
             let auth = x.s("auth")
             if auth.hasPrefix("Bearer ") { secrets.insert(String(auth.dropFirst(7))) }
         }
+        // Kennungen des Mocks (Schüler 1234 und 1235) sind Ersatznummern
+        let numbers = try NSRegularExpression(pattern: "(?<![0-9])(1234|1235)(?![0-9])")
+        XCTAssertNil(numbers.firstMatch(in: report, range: NSRange(report.startIndex..., in: report)), "Kennung im Bericht", file: file, line: line)
         XCTAssertFalse(secrets.isEmpty, "der Mock hat Sitzung und Token gesehen")
         for secret in secrets where secret.count >= 8 {
             XCTAssertFalse(report.contains(secret), "Bericht enthält einen Sitzungsschlüssel oder ein Token", file: file, line: line)
@@ -189,19 +350,46 @@ final class DiagnoseTests: XCTestCase {
         _ = try get("/_config?examsRest=403&classreg=0")
         let acc = Diagnose.run(index: 1, server: mock, school: school, user: "max", password: "geheim")
         XCTAssertNil(acc.error)
-        XCTAssertTrue((acc.sectionErrors ?? []).contains { $0["classreg"] != nil }, "Bereich nicht freigegeben steht als Fehler")
+        XCTAssertEqual(acc.sectionErrors?.first?["classreg"], "-32601: Klassenbucheinträge gibt die Schule für Apps nicht frei.")
         let bad = Diagnose.run(index: 2, server: mock, school: school, user: "max", password: "falsches-passwort-xyz")
-        XCTAssertTrue(bad.error?.hasPrefix("-8504:") == true, bad.error ?? "kein Fehler")
+        XCTAssertEqual(bad.error, "-8504: Benutzername oder Passwort falsch.")
         XCTAssertNil(bad.children)
         let report = Diagnose.report(accounts: [acc, bad])
         try assertClean(report)
         XCTAssertFalse(report.contains("falsches-passwort-xyz"))
     }
 
+    /** Eine Klasse, die es nicht gibt (KLASSE_UNBEKANNT im Mock): der Bericht nennt sie nicht. */
+    func testUnknownClassIsReportedWithoutItsName() throws {
+        try mockSetUp()
+        let source = try XCTUnwrap(try? String(contentsOf: Self.root.appendingPathComponent("tools/mock_untis.py"), encoding: .utf8))
+        let line = try XCTUnwrap(source.split(separator: "\n").first { $0.hasPrefix("KLASSE_UNBEKANNT") }.map(String.init))
+        let name = try XCTUnwrap(line.split(separator: "\"").dropFirst().first.map(String.init))
+        let s = try Session(mock, school)
+        try s.login("max", "geheim")
+        defer { s.logout() }
+        XCTAssertNoThrow(try s.findClassId("8b"))
+        do {
+            _ = try s.findClassId(name)
+            XCTFail("die Klasse darf es nicht geben")
+        } catch let e as UntisError {
+            XCTAssertEqual(e.report, "0: Klasse nicht gefunden.")
+            XCTAssertTrue(e.message.contains(name), "im Widget steht die Klasse")
+            XCTAssertFalse(e.report.contains(name))
+        }
+    }
+
+    /** Ohne Passwort keine Anmeldung (SI-2): fester Text, keine Aufzeichnung. */
+    func testNoPasswordMeansNoLogin() {
+        let acc = Diagnose.run(index: 1, server: "https://schule.example", school: "x", user: "u", password: "")
+        XCTAssertEqual(acc.error, "0: Kein Passwort im Schlüsselbund")
+        XCTAssertTrue(acc.calls.isEmpty)
+    }
+
     func testHttpIsRefusedAndNothingIsRecorded() {
         Untis.allowLocalHttp = false
         let acc = Diagnose.run(index: 1, server: "http://schule.example", school: "x", user: "u", password: "p")
-        XCTAssertNotNil(acc.error)
+        XCTAssertEqual(acc.error, "0: Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz. Server-Adresse ohne „http://“ eingeben.")
         XCTAssertTrue(acc.calls.isEmpty)
     }
 }

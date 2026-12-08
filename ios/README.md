@@ -32,6 +32,7 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); die Rohantwort verlässt die Sitzung nie.
   Die Datei `stundenplan-diagnose.json` liegt nur kurz im temporären Ordner der App und wird über den
   Teilen-Dialog weitergegeben. Der Abruf läuft unter derselben Sperre wie die Widgets.
+  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `android/app/src/test/resources/diagnose/anonymisieren.json`.
 - **Widget-Zustand:** WidgetKit kennt keine Widget-IDs. Position (◀ ▶) und Reiter hängen an
   Art + Kindwahl + gewählten Reitern (Sammel); zwei gleich eingerichtete Widgets teilen sie sich.
 - **Verteilung:** Die CI baut eine unsignierte, ad hoc mit Entitlements versehene IPA. Signiert

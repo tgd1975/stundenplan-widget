@@ -9,9 +9,13 @@ final class DiagnoseMacTests: StoreTestCase {
 
     func testSecretStoreFailureIsReportedWithoutLogin() throws {
         try store.saveAccount(account(), password: "sehr-geheim-123")
-        secrets.failure = SecretError(message: "Schlüsselbund nicht verfügbar – gesperrt", status: -25308)
+        secrets.failure = SecretError(message: "Schlüsselbund nicht verfügbar – gesperrt (Max Muster)", status: -25308,
+                                      fixed: SecretError.readFailed)
         let text = report()
-        XCTAssertTrue(text.contains("\"error\": \"0: Schlüsselbund nicht verfügbar – gesperrt\""), text)
+        // fester Text: nichts vom Systemtext der Meldung
+        XCTAssertTrue(text.contains("\"error\": \"0: Schlüsselbund: Lesen fehlgeschlagen\""), text)
+        XCTAssertFalse(text.contains("gesperrt"))
+        XCTAssertFalse(text.contains("Max Muster"))
         XCTAssertTrue(text.contains("\"calls\": []"))
         XCTAssertFalse(text.contains("sehr-geheim-123"))
         XCTAssertFalse(text.contains("gym-musterstadt"))
@@ -21,7 +25,7 @@ final class DiagnoseMacTests: StoreTestCase {
         try store.saveAccount(account(), password: "x")
         secrets.items["a1"] = nil
         let text = report()
-        XCTAssertTrue(text.contains("Kein Passwort gespeichert"), text)
+        XCTAssertTrue(text.contains("\"error\": \"0: Kein Passwort im Schlüsselbund\""), text)
         XCTAssertTrue(text.contains("\"calls\": []"))
     }
 
@@ -34,6 +38,23 @@ final class DiagnoseMacTests: StoreTestCase {
         let text = report()
         XCTAssertTrue(text.contains("Nur https://"), text)
         XCTAssertTrue(text.contains("\"calls\": []"))
+    }
+
+    /** Die festen Texte des Schlüsselbunds sind die der gemeinsamen Datei (anonymisieren.json, fehlertexte). */
+    func testKeychainTextsAreThoseOfTheSharedFile() throws {
+        let root = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+        let file = root.appendingPathComponent("android/app/src/test/resources/diagnose/anonymisieren.json")
+        let text = try XCTUnwrap(try? String(contentsOf: file, encoding: .utf8), "nicht gefunden: \(file.path)")
+        guard case .array(let entries)? = DiagNode.parse(text)?["fehlertexte"] else { return XCTFail("fehlertexte fehlt") }
+        var templates: [String: String] = [:]
+        for e in entries {
+            if case .string(let art)? = e["art"], case .string(let vorlage)? = e["vorlage"] { templates[art] = vorlage }
+        }
+        XCTAssertEqual(templates["schluesselbund_lesen"], "0: " + SecretError.readFailed)
+        XCTAssertEqual(templates["schluesselbund_speichern"], "0: " + SecretError.writeFailed)
+        XCTAssertEqual(templates["schluesselbund_zugriff"], "0: " + SecretError.accessFailed)
+        XCTAssertEqual(templates["kein_passwort"], Untis.noPassword.report)
     }
 
     func testNoAccountGivesEmptyReport() {
