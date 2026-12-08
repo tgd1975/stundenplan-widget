@@ -21,11 +21,12 @@ Linux die anonymisierte Datei aus `stundenplan.py diagnose`.
    Die Regeln in [Sicherheit und Verschlüsselung](sicherheit.md) sind Pflicht; wer Speicherung,
    Anmeldung, Netzwerk, Installer oder Workflows ändert, nennt im Pull Request die betroffenen
    Regeln (SI-…).
-3. Tests ergänzen (Python, C#, Kotlin) und lokal laufen lassen: [Bauen und Testen](bauen.md).
+3. Tests ergänzen (Python, C#, Kotlin, Swift) und lokal laufen lassen: [Bauen und Testen](bauen.md).
 4. Commits im Format `typ(bereich): Text`, z. B. `fix(android): …` – der Typ bestimmt die
    nächste Version: [Branches, CI und Releases](releases.md#commit-nachrichten).
-5. Pull Request auf `main` – die CI prüft alle Plattformen, die Doku und das Commit-Format und
-   zeigt, welche Versionen der Merge ergibt. Nach dem Merge entsteht das Release automatisch.
+5. Pull Request auf `main` – die CI prüft die betroffenen Plattformen (iPhone und Mac erst nach
+   dem Merge), die Doku und das Commit-Format und zeigt, welche Versionen der Merge ergibt. Ein
+   Release entsteht erst, wenn der Besitzer `main` in `release` übernimmt.
 
 ## Stil
 
