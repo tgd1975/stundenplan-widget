@@ -39,12 +39,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 - [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
 - [ ] TD-79 - **Windows-Bilder vom echten PC:** beim Test TD-49 die Einstellung „Design“ und das Menü (ersetzt `windows-menu.png`) fotografieren und im Chat abgeben – die CI fotografiert die Dialoge nicht. *(Website)*
 
-## Review und Refactoring (konzepte/erledigt/review.md)
-
-Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/erledigt/review.md#schritte)).
-
-- [ ] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** das Attribut `account` (Benutzer@Schule@Server) steht bei `secret-tool` noch in der Befehlszeile – neuer Schlüssel mit Migration, eigener Schritt (Befund der Sicherheitsprüfung zu #115). *(Refactoring)*
-
 ## Nachziehen
 
 - [ ] TD-80 - **iPhone-Widget:** eine mehrzeilige Unterzeile (z. B. Mitteilung „Wegen der Lehrerkonferenz …“ in `7-gross-mitteilungen`) steht zentriert statt linksbündig, und ✉ ist seit U+FE0E deutlich kleiner als ★ – mit der nächsten Apple-Änderung beheben, damit kein eigener macOS-Lauf nötig ist. *(Nacharbeiten)*
@@ -56,6 +50,7 @@ Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](
 - [x] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)* Mit dem Pull Request `docs/nacharbeiten-bilder`: `iphone-stundenplan-standard` und `iphone-einstellung_design-standard`, `windows-stundenplan-standard` (aus `windows-bilder`, ersetzt `windows-widgets.png`), `linux-stundenplan-standard`, `linux-einstellung_widgets-standard` und `linux-einstellung_design-standard`. Windows: die Einstellung „Design“ und das Menü fehlen noch (TD-79). [2026-12-08]
 - [x] TD-74 - **Website-Bilder mit dem Entfall im neuen Aussehen:** `android-stundenplan-standard`, das Sammelwidget und die übrigen Bilder zeigen den Entfall noch im alten Aussehen (Rest `faded`, Fach rot); aus den CI-Bildern neu aufnehmen, zusammen mit TD-22. *(Refactoring, #124)* Mit dem Pull Request `docs/nacharbeiten-bilder`: alle Android-, Mac-, iPhone-, Windows- und Linux-Bilder neu aus den Artefakten von #128. [2026-12-08]
 - [x] TD-75 - **`docs/gestaltung/muster.png` nach RFE-3 neu:** In der Zeile Entfall stehen Nummer, Uhrzeit, Lehrkraft und Raum in `faded`, das Fach durchgestrichen in `cancel`. *(Refactoring, #124)* Neu aus `docs/gestaltung/muster.html` mit `tokens.json`, gerendert von `tools/muster_bild.py`; die Prüfung steht in `tools/test_website.py`. [2026-12-08]
+- [x] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** `secret-tool` bekommt als `account` eine Kennung (HMAC mit Salz in `schluessel.salz`) statt Benutzer@Schule@Server; Einträge älterer Versionen ziehen beim ersten Zugriff um (Befund der Sicherheitsprüfung zu #115). *(Refactoring)* Mit fix/linux-schluessel-argv. [2026-12-08]
 - [x] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
   mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
   *(Gestaltung)* Mit #128 (fix/td18-linux-farben). [2026-12-08]

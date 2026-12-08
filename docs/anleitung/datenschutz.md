@@ -43,6 +43,10 @@ Jedes Gerät legt das Passwort in den geschützten Speicher, den das System daf�
     `config.unlesbar.json` im selben privaten Ordner beiseite (bei weiteren `config.unlesbar-2.json`
     usw.). Sie wird nie überschrieben und nicht vom Widget gelöscht – das tust du selbst, wenn du sie
     nicht mehr brauchst. Ein Passwort steht nie darin.
+    Der Eintrag im Schlüsselbund trägt statt Benutzer, Schule und Server eine Kennung, die das Widget aus
+    diesen Angaben und einem Zufallswert in der Datei `schluessel.salz` (im selben privaten Ordner) berechnet;
+    so steht dein Name bei keinem Aufruf des Schlüsselbund-Programms in der Prozessliste. Löschst du
+    diese Datei, musst du die Passwörter neu eingeben.
 
 ## Was auf dem Gerät gespeichert wird
 

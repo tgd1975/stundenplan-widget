@@ -72,7 +72,7 @@ class WebsiteBilderTest(unittest.TestCase):
         self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
                          sorted(f"{n}-standard-{a}.png" for n, _ in self.wb.MAC.values() for a in ("hell", "dunkel")))
         with Image.open(self.ziel / "mac-einstellung_design-standard-hell.png") as bild:
-            self.assertEqual(bild.size, (1080, 490))
+            self.assertEqual(bild.size, (1080, 505))
 
     def test_ios_ausschnitte_und_namen(self):
         try:

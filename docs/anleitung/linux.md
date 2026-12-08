@@ -6,8 +6,8 @@ neuer und deinen [WebUntis-Zugang](zugaenge.md).
 
 <!-- geprueft: linux -->
 
-![Das Stundenplan-Widget unter Linux: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/linux-stundenplan-standard-hell.png#only-light){ width="380" }
-![Das Stundenplan-Widget unter Linux: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/linux-stundenplan-standard-dunkel.png#only-dark){ width="380" }
+![Das Stundenplan-Widget unter Linux: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/linux-stundenplan-standard-hell.png#only-light){ width="378" }
+![Das Stundenplan-Widget unter Linux: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/linux-stundenplan-standard-dunkel.png#only-dark){ width="378" }
 
 ## So installierst du die Widgets
 
