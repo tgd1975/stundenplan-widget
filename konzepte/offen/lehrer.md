@@ -1,6 +1,6 @@
 # Widgets für Lehrkräfte
 
-Stand: Ideensammlung vom 2026-12-07, nichts entschieden, nichts umgesetzt. Die offenen Fragen
+Stand 2026-12-07, **Ideensammlung**: nichts entschieden, nichts umgesetzt. Die offenen Fragen
 (LF-1 bis LF-7) stehen am Ende.
 
 Heute kennen die Widgets nur Schüler- und Eltern-Konten. Dieses Konzept sammelt, was ein

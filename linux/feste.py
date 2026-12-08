@@ -3,7 +3,7 @@
 Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewählte Fest oder die
 Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember und 1. Jänner) gelten immer,
 unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text
-(Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Jänner; im Advent am
+(Regeln: docs/feste/fest.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Jänner; im Advent am
 Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Tannenbaum,
 Engel und Stern),
 Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).

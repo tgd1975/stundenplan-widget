@@ -6,7 +6,7 @@ description: Seiten und Bilder der Website von stundenplan-widget (MkDocs Materi
 # Website
 
 Verbindlich: `docs/entwicklung/website.md` – vor dem Schreiben lesen (Leser, Ton, Aufbau einer
-Seite, Bilder, Test). Hintergrund: `konzepte/website.md`.
+Seite, Bilder, Test). Hintergrund: `konzepte/offen/website.md`.
 
 ## Das Wichtigste aus den Regeln
 

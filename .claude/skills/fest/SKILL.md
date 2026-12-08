@@ -1,11 +1,11 @@
 ---
 name: fest
-description: Ein Fest oder einen besonderen Tag in stundenplan-widget neu aufnehmen oder ändern – Recherche (Agent fest-recherche), Fest-Konzept zur Durchsicht nach den allgemeinen Regeln in konzepte/feste.md, Entscheidungen des Besitzers, Terminberechnung in der Referenz und auf allen Plattformen, Palette, viele Schmuckbilder, Tests über Jahre, Bilder und Website. Verwenden bei „neues Fest“, „Feiertag“, „Weihnachten/Chanukka/Ramadan/Neujahr ändern“, „mehr Bilder für …“, „der Termin stimmt nicht“.
+description: Ein Fest oder einen besonderen Tag in stundenplan-widget neu aufnehmen oder ändern – Recherche (Agent fest-recherche), Fest-Konzept zur Durchsicht in docs/feste/ nach den allgemeinen Regeln in docs/feste/fest.md, Entscheidungen des Besitzers, Terminberechnung in der Referenz und auf allen Plattformen, Palette, viele Schmuckbilder, Tests über Jahre, Bilder und Website. Verwenden bei „neues Fest“, „Feiertag“, „Weihnachten/Chanukka/Ramadan/Neujahr ändern“, „mehr Bilder für …“, „der Termin stimmt nicht“.
 ---
 
 # Fest aufnehmen oder ändern
 
-Regeln für alle Feste: `konzepte/feste.md` – sie gehen jedem Fest-Konzept vor. Kurz: kein Text,
+Regeln für alle Feste: `docs/feste/fest.md` – sie gehen jedem Fest-Konzept vor. Kurz: kein Text,
 nur Farben und Bilder; viele verschiedene Bilder sind erwünscht (nicht sparen); Brauchtum ja,
 Glaubenszeichen nein; keine Gebets-, Fasten- oder Zündzeiten; Reihenfolge Geburtstag > Silvester
 und Neujahr > gewähltes Fest > Design; Tageswechsel um Mitternacht (Ausnahme Chanukka 16 Uhr);
@@ -19,14 +19,14 @@ Konzept; Vermutungen bleiben als solche gekennzeichnet.
 
 ## 2. Konzept zur Durchsicht
 
-`konzepte/<fest>.md` im Aufbau der vorhandenen (`chanukka.md`, `ramadan-zuckerfest.md`,
+`docs/feste/<fest>.md` im Aufbau der vorhandenen (`chanukka.md`, `ramadan-zuckerfest.md`,
 `weihnachten.md`): Worum es geht, Was angezeigt wird (Bild je Tag), Wie das Datum bestimmt wird
 (Rechnung, Termine der nächsten Jahre im Vergleich mit Quellen), Bewusste Entscheidungen, Fragen an
 die Prüferinnen und Prüfer. Nur was dieses Fest betrifft: Was für alle Feste gilt (höchstens ein
 Fest, Vorrang von Geburtstag und Silvester, nur Farben und Bilder), steht allein in
-`konzepte/feste.md`; die Folgen des Vorrangs für das neue Fest kommen dort als Zeile unter „Was gilt
-wann“. Kein Vergleich mit anderen Festen. Zeile in `konzepte/README.md` und – bei neuen Symbolen – in
-der Tabelle „Symbole“ von `konzepte/feste.md`.
+`docs/feste/fest.md`; die Folgen des Vorrangs für das neue Fest kommen dort als Zeile unter „Was gilt
+wann“. Kein Vergleich mit anderen Festen. Zeile in `docs/feste/README.md` und – bei neuen Symbolen – in
+der Tabelle „Symbole“ von `docs/feste/fest.md`.
 Entscheidungen des Besitzers gesammelt im Fragen-Formular (Skill `konzept`).
 
 ## 3. Umsetzen (nach „los“)
