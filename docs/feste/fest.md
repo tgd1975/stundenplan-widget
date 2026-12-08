@@ -1,6 +1,6 @@
 # Feste im stundenplan-widget – allgemeine Regeln
 
-Stand: 7. Dezember 2026
+Stand: 8. Dezember 2026
 
 ## Worum es geht
 
@@ -45,13 +45,13 @@ die Regeln hier.
 
 Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen für die Feste:
 
-- **Weihnachten:** Am 31. Dezember und 1. Jänner steht das Feuerwerk statt des Tannenbaums; ab dem 2. Jänner gilt wieder das gewählte Fest.
+- **Weihnachten:** Am 31. Dezember und 1. Jänner steht das Feuerwerk statt des Christbaums; ab dem 2. Jänner gilt wieder das gewählte Fest.
   Krippe (24. Dezember), Engel (26. Dezember) und Stern (6. Jänner) sind davon nicht berührt.
 - **Chanukka:** Selten fällt das Ende auf den Jahreswechsel. Am 31. Dezember 2027 und 1. Jänner 2028
   sowie am 31. Dezember 2035 und 1. Jänner 2036 steht das Feuerwerk statt des Leuchters mit den
   letzten Lichtern; am 2. Jänner 2036 steht der Leuchter mit dem 8. Licht wieder da.
 - **Ramadan:** An den Jahreswechseln 2030/31, 2031/32 und 2032/33 steht am 31. Dezember und
-  1. Jänner das Feuerwerk statt Mondsichel und Laterne.
+  1. Jänner das Feuerwerk statt des Ramadan-Bilds.
 
 ![Stundenplan-Widget am 1. Jänner 2027 mit Feuerwerk](bilder/widget-neujahr.png)
 
@@ -61,6 +61,6 @@ Stundenplan-Widget (Linux-Fassung) am 1. Jänner 2027 – Neujahr, hier ohne gew
 
 | Fest | Bilder heute | Möglich, noch nicht gezeichnet | Bleibt draußen |
 | --- | --- | --- | --- |
-| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen am Adventsonntag, Nikolausstiefel, im Advent täglich wechselnd Tanne, Schneemann, Geschenk, Glocke, Kerze, Vanillekipferl, Strohstern, Christbaumkugel, Schlitten, Bratapfel, Fäustlinge; Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
+| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen am Adventsonntag, Nikolausstiefel, im Advent täglich wechselnd Tanne, Schneemann, Geschenk, Glocke, Kerze, Vanillekipferl, Strohstern, Christbaumkugel, Schlitten, Bratapfel, Fäustlinge; Krippe, Christbaum, Engel, Stern | – | Kreuz, Bibelverse |
 | Chanukka | Chanukkia mit ein bis acht Lichtern | – | Davidstern, Segenssprüche; Dreidel und Speisen bewusst nicht, damit der Leuchter zählt |
-| Ramadan und Zuckerfest | Mondsichel mit Stern und Laterne; festliche Mondsichel | – | Moschee, Kaaba, arabische Schrift, Koranverse |
+| Ramadan und Zuckerfest | Im Ramadan täglich wechselnd Mondsichel mit Stern und Laterne, Laterne, Datteln, Ramadankalender, Lichterkette, Kekse, Fenster mit Mond, Ramazan-Pide, Vollmond, Tee, Suppe, Kaffee, drei Laternen, Papiersterne, Lokum; am Zuckerfest festliche Mondsichel, Zuckerl und Baklava, Geschenk | – | Moschee, Kaaba, arabische Schrift, Koranverse |

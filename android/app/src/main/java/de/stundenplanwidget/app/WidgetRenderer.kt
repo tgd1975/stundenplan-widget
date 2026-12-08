@@ -383,6 +383,22 @@ object Themes {
         "zuckerfest" -> R.drawable.zuckerfest
         "geburtstag" -> R.drawable.geburtstag
         "neujahr" -> R.drawable.neujahr
+        "ramadan_laterne" -> R.drawable.ramadan_laterne
+        "ramadan_datteln" -> R.drawable.ramadan_datteln
+        "ramadan_kalender" -> R.drawable.ramadan_kalender
+        "ramadan_girlande" -> R.drawable.ramadan_girlande
+        "ramadan_kekse" -> R.drawable.ramadan_kekse
+        "ramadan_fenster" -> R.drawable.ramadan_fenster
+        "ramadan_pide" -> R.drawable.ramadan_pide
+        "ramadan_vollmond" -> R.drawable.ramadan_vollmond
+        "ramadan_tee" -> R.drawable.ramadan_tee
+        "ramadan_suppe" -> R.drawable.ramadan_suppe
+        "ramadan_kaffee" -> R.drawable.ramadan_kaffee
+        "ramadan_laternen" -> R.drawable.ramadan_laternen
+        "ramadan_sterne" -> R.drawable.ramadan_sterne
+        "ramadan_lokum" -> R.drawable.ramadan_lokum
+        "zuckerfest_suesses" -> R.drawable.zuckerfest_suesses
+        "zuckerfest_geschenk" -> R.drawable.zuckerfest_geschenk
         "advent1" -> R.drawable.advent1
         "advent2" -> R.drawable.advent2
         "advent3" -> R.drawable.advent3

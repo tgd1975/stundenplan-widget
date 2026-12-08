@@ -25,7 +25,7 @@ advent_werktag@2026-12-01T09:55
 weihnachten@2026-12-29T09:55
 neujahr@2027-01-01T09:55
 chanukka@2026-12-07T09:55
-ramadan@2027-02-15T09:55
+ramadan@2027-02-09T09:55
 zuckerfest@2027-03-10T09:55
 geburtstag@2026-11-09T09:55
 weltraum@2026-11-09T09:55

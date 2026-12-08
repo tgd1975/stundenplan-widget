@@ -106,6 +106,36 @@ final class FesteTests: XCTestCase {
         }
     }
 
+    func testRamadanDailyImages() {   // jeden Tag ein anderes Bild, der Reihe nach ab dem 1. Ramadan, nach 15 Tagen von vorn
+        func orn(_ t: String, _ s: ThemeSettings? = nil) -> String { at("\(t) 10:00", s ?? ram).ornament }
+        XCTAssertEqual(["2027-02-08", "2027-02-09", "2027-02-22", "2027-02-23", "2027-02-24", "2027-03-09"].map { orn($0) },   // Tag 1, 2, 15, 16, 17, 30
+                       ["ramadan", "ramadan_laterne", "ramadan_lokum", "ramadan", "ramadan_laterne", "ramadan_lokum"])
+        XCTAssertEqual((0..<15).map { orn("2027-02-" + (8 + $0 < 10 ? "0" : "") + "\(8 + $0)") }, Feste.ramadanMotive)
+        XCTAssertEqual(orn("2027-02-17"), "ramadan_tee")   // Tag 10
+        XCTAssertEqual(["2027-03-10", "2027-03-11", "2027-03-12"].map { orn($0) }, ["zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk"])
+        XCTAssertEqual(["2027-03-10", "2027-03-11", "2027-03-12"].map { at("\($0) 10:00", ram).key }, ["zuckerfest", "zuckerfest", "zuckerfest"])
+        XCTAssertEqual(at("2027-03-13 10:00", ram).key, "fruehling")   // danach wieder das Design
+        XCTAssertEqual(at("2027-02-07 23:59", ram).key, "winter")      // Tageswechsel um Mitternacht
+        XCTAssertEqual(at("2027-02-08 00:00", ram).ornament, "ramadan")
+        for (off, start, eid) in [(1, "2027-02-09", "2027-03-11"), (-2, "2027-02-06", "2027-03-08")] {
+            let fest = ThemeSettings(theme: "saisonal", festival: "ramadan", islamicOffset: off)   // Zählung ab dem verschobenen Beginn
+            let first = Day.parse(start)!, eidTag = Day.parse(eid)!
+            XCTAssertEqual([0, 1, 14].map { orn(first.plus($0).description, fest) }, ["ramadan", "ramadan_laterne", "ramadan_lokum"])
+            let letzter = eidTag.minus(1).description
+            XCTAssertEqual(at("\(letzter) 10:00", fest).key, "ramadan"); XCTAssertEqual(orn(letzter, fest), "ramadan_lokum")   // Tag 30
+            XCTAssertEqual((0...2).map { orn(eidTag.plus($0).description, fest) }, ["zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk"])
+        }
+        XCTAssertEqual(at("2027-02-08 10:00", ThemeSettings(theme: "saisonal", festival: "ramadan", islamicOffset: 1)).key, "winter")   // +1: erst am 9. Februar
+        XCTAssertEqual(orn("2027-02-08", ThemeSettings(theme: "saisonal", festival: "ramadan", islamicOffset: -2)), "ramadan_datteln")  // -2: schon Tag 3
+        // Jahreswechsel im Ramadan 2030/31 (1. Ramadan am 26. Dezember): Feuerwerk geht vor, die Zählung läuft weiter
+        XCTAssertEqual(["2030-12-26", "2030-12-27", "2030-12-30", "2030-12-31", "2031-01-01", "2031-01-02", "2031-01-03"].map { orn($0) },
+                       ["ramadan", "ramadan_laterne", "ramadan_girlande", "neujahr", "neujahr", "ramadan_pide", "ramadan_vollmond"])
+        XCTAssertEqual([orn("2031-01-24"), orn("2031-01-25"), orn("2031-01-27"), at("2031-01-28 10:00", ram).key],
+                       ["ramadan_lokum", "zuckerfest", "zuckerfest_geschenk", "winter"])
+        let b = at("2027-02-20 10:00", ram, [("Mia Muster", "20.02.")])   // Geburtstag geht vor
+        XCTAssertEqual(b.key, "geburtstag"); XCTAssertEqual(b.ornament, "geburtstag")
+    }
+
     func testNewYearWithoutFestival() {   // Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit
         for s in [xmas, hanu, ram, ThemeSettings(theme: "saisonal")] {
             let n = at("2031-01-01 10:00", s)   // 2031: Ramadan am 1.1.

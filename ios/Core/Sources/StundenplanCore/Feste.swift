@@ -94,10 +94,22 @@ enum Feste {
     static let adventMotive = ["tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
         "bratapfel", "faeustlinge"]
 
+    /** Bilder im Ramadan, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0), danach wieder von vorn (wie RAMADAN_MOTIVE in feste.py). */
+    static let ramadanMotive = ["ramadan", "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse",
+        "ramadan_fenster", "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee",
+        "ramadan_laternen", "ramadan_sterne", "ramadan_lokum"]
+
+    /** Bilder am 1., 2. und 3. Schawwal (wie ZUCKERFEST_MOTIVE in feste.py). */
+    static let zuckerfestMotive = ["zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk"]
+
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
-    static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] +
-        (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" } +
-        ["krippe", "engel", "stern", "stiefel"] + adventMotive
+    static let ornaments: [String] = {
+        var out = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "geburtstag", "neujahr"]
+        out += (1...8).map { "chanukka\($0)" }
+        out += (1...4).map { "advent\($0)" }
+        out += ["krippe", "engel", "stern", "stiefel"]
+        return out + adventMotive + ramadanMotive + zuckerfestMotive
+    }()
 
     /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". */
     static let colorThemes: [(key: String, name: String)] = [
@@ -115,7 +127,7 @@ enum Feste {
         "herbst": (Palette("2C1D0A", "F5A443"), Palette("FDF3E3", "96480A")),
         "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
         "chanukka": (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
-        "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
+        "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "866A1E")),
         "zuckerfest": (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
         "geburtstag": (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
         "neujahr": (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
@@ -260,7 +272,7 @@ enum Feste {
                 return ThemeState(key: "weihnachten", ornament: adventMotive[tage % adventMotive.count])   // sonst jeden Tag ein anderes Bild
             }
             if (d.month == 12 && d.day >= 24) || (d.month == 1 && d.day <= 6) {
-                // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                // Krippe, Engel, Stern zu Dreikönig, sonst Christbaum
                 let bild = d.month == 12 && d.day == 24 ? "krippe" : d.month == 12 && d.day == 26 ? "engel" : d.month == 1 && d.day == 6 ? "stern" : "weihnachten"
                 return ThemeState(key: "weihnachten", ornament: bild)
             }
@@ -282,12 +294,12 @@ enum Feste {
             let off = min(2, max(-2, settings.islamicOffset))
             for y in [d.year, d.year - 1] {
                 for first in eidAlFitrDays(y, off) where d >= first && d <= first.plus(2) {
-                    return ThemeState(key: "zuckerfest", ornament: "zuckerfest")
+                    return ThemeState(key: "zuckerfest", ornament: zuckerfestMotive[first.days(to: d)])
                 }
             }
             for y in [d.year, d.year - 1] {
                 for (start, end) in ramadanRanges(y, off) where d >= start && d <= end {
-                    return ThemeState(key: "ramadan", ornament: "ramadan")
+                    return ThemeState(key: "ramadan", ornament: ramadanMotive[start.days(to: d) % ramadanMotive.count])   // jeden Tag ein anderes Bild
                 }
             }
         }
