@@ -1632,6 +1632,40 @@ class Diagnose(unittest.TestCase):
         self.assertEqual("Diagnose wird erstellt … (kann eine halbe Minute dauern)", sp.DIAGNOSE_LAEUFT)
         self.assertEqual("Bitte zuerst einen Zugang hinzufügen.", sp.DIAGNOSE_OHNE_ZUGANG)
 
+    def test_fenster_meldung_nur_feste_texte(self):
+        """Was das Fenster anzeigt: bei einem Fehler genau der feste Satz, bei Erfolg nur der Dateiname ohne Pfad."""
+        boese = RuntimeError("/home/max/geheim gym-musterstadt schule.example")
+        text, fehler = ui.diagnose_meldung(None, boese)
+        self.assertEqual((sp.DIAGNOSE_FEHLER, True), (text, fehler))
+        for err in (OSError(13, "Keine Berechtigung", "/home/max/geheim/b.json"), boese, u.UntisError(1, "gym-musterstadt schule.example", "fest")):
+            self.assertEqual((sp.DIAGNOSE_FEHLER, True), ui.diagnose_meldung("b.json", err))
+        text, fehler = ui.diagnose_meldung("/home/max/geheim/b.json", None)
+        self.assertFalse(fehler)
+        self.assertTrue(text.startswith("Gespeichert: b.json. "))
+        for wort in ("/home", "max", "geheim"):
+            self.assertNotIn(wort, text)
+
+    def test_fenster_ruft_write_diagnose_mit_stummem_say(self):
+        with sandbox() as d:
+            with mock.patch.object(sp, "write_diagnose") as w, mock.patch.object(sp, "load_config"):
+                self.assertEqual("b.json", ui.diagnose_schreiben(d / "x" / "b.json"))
+            say = w.call_args.kwargs["say"]
+            with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertIsNone(say("Zugang 1: 3 Anfragen aufgezeichnet, Fehler: geheim"))
+            self.assertEqual("", out.getvalue() + err.getvalue())
+
+    def test_ohne_passwort_keine_anmeldung(self):
+        """SI-2: ohne Passwort im Schlüsselbund meldet sich die Diagnose nicht an."""
+        with sandbox() as d:
+            cfg = sp.Config(accounts=[sp.Account("a1", *self.KONTO)])
+            sp.save_config(cfg)   # kein store_password
+            ziel = d / "b.json"
+            with mock.patch.object(u, "fetch_account") as f:
+                sp.write_diagnose(sp.load_config(), ziel, say=lambda _z: None)
+            self.assertEqual(0, f.call_count)
+            self.assertEqual("0: Kein Passwort im Schlüsselbund",
+                             json.loads(ziel.read_text("utf-8"))["accounts"][0]["error"])
+
 
 class Schutz(unittest.TestCase):
     """Die Tests laufen nie gegen die echte Konfiguration des Benutzers."""
@@ -1648,10 +1682,14 @@ class Schutz(unittest.TestCase):
 
     def test_bilder_ohne_eigene_ordner_brechen_ab(self):
         # einstellungen.py --bild liest und schreibt die Konfiguration: ohne eigene Ordner läuft es nicht an
-        with mock.patch.object(sp, "CONFIG_DIR", Path.home() / ".config" / sp.APP), \
+        # Der Heimatordner ist hier ein Ordner im Testordner: der echte Pfad wird nie berührt.
+        heim = TEST_HOME / "heim"
+        with mock.patch.object(Path, "home", return_value=heim), \
+                mock.patch.object(sp, "CONFIG_DIR", heim / ".config" / sp.APP), \
                 contextlib.redirect_stderr(io.StringIO()) as err:
             self.assertEqual(ui.main(["--bild", "x.png"]), 2)
         self.assertIn("eigene", err.getvalue())
+        self.assertFalse((heim / ".config").exists())
 
     def test_bilder_mit_eigenen_ordnern_laufen_an(self):
         self.assertFalse(ui.echte_ordner())

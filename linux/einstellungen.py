@@ -103,6 +103,20 @@ def in_thread(work, done):
     threading.Thread(target=run, daemon=True).start()
 
 
+def diagnose_schreiben(path) -> str:
+    """Die Diagnose in path speichern; gibt den Dateinamen zurück. Das Fenster gibt keine Zeile je Zugang aus (SI-7)."""
+    sp.write_diagnose(sp.load_config(), Path(path), say=lambda _zeile: None)
+    return Path(path).name
+
+
+def diagnose_meldung(name, err) -> tuple:
+    """(Text, ist_Fehler) für das Fenster. Nie der Text einer Ausnahme: er kann Pfade, Namen oder Adressen enthalten
+    (SI-7). Bei Erfolg nur der Dateiname, ohne Pfad."""
+    if err is not None:
+        return sp.DIAGNOSE_FEHLER, True
+    return f"Gespeichert: {Path(str(name)).name}. {sp.DIAGNOSE_NACHHER.replace(chr(10), ' ')}", False
+
+
 def debug_info() -> str:
     """Für Fehlermeldungen: Versionen und Sitzung – keine Namen, Schulen oder Zugänge."""
     def run(*cmd):
@@ -520,20 +534,14 @@ if Gtk:
             self.spinner.start()
             self.say(sp.DIAGNOSE_LAEUFT)
 
-            def work():
-                sp.write_diagnose(sp.load_config(), Path(path), say=lambda _line: None)
-                return Path(path).name
-
             def done(name, err):
                 self.busy = False
                 self.diag_btn.set_sensitive(True)
                 self.spinner.stop()
                 self.spinner.set_visible(False)
-                if err is not None:   # fester Text: eine Ausnahme kann Pfade, Namen oder Adressen enthalten (SI-7)
-                    self.say(sp.DIAGNOSE_FEHLER, error=True)
-                else:
-                    self.say(f"Gespeichert: {name}. {sp.DIAGNOSE_NACHHER.replace(chr(10), ' ')}")
-            in_thread(work, done)
+                text, fehler = diagnose_meldung(name, err)
+                self.say(text, error=fehler)
+            in_thread(lambda: diagnose_schreiben(path), done)
 
     # ------------------------------------------------------------------ Hauptfenster
     class MainWindow(Adw.ApplicationWindow):
