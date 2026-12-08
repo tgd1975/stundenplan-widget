@@ -1,7 +1,7 @@
 # stundenplan-widget – Mac
 
 Menüleisten-App mit Widget-Fenstern auf dem Schreibtisch, in Swift mit dem Datenkern der
-iPhone-App. Konzept: [docs/entwicklung/mac.md](../docs/entwicklung/mac.md).
+iPhone-App. Konzept: [konzepte/erledigt/mac.md](../konzepte/erledigt/mac.md).
 
 **Stand:** Vorabversion, im Release als `StundenplanWidget-macOS-<version>.zip` – noch nicht auf
 einem echten Mac im Alltag erprobt.

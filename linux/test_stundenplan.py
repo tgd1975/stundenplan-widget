@@ -2145,6 +2145,18 @@ class AgainstMock(unittest.TestCase):
         rest = [x for x in log if "/api/rest/" in x["path"] and not x["path"].endswith("app/data")]
         self.assertTrue(rest and all(x["tenant"] == "4711" and x["auth"].startswith("Bearer ") for x in rest[-4:]))
 
+    def test_ferien_nur_auf_wunsch(self):
+        # Standard: keine Ferien, auch an einem Tag mitten in den Weihnachtsferien des Mocks (RFB-43)
+        weihnachten = dt.date(2026, 12, 24)
+        lessons = lambda: u.fetch_account(MOCK, "gym-musterstadt", "max", "geheim", today=weihnachten).children[0].lessons
+        self.assertTrue(lessons())
+        urllib.request.urlopen(MOCK + "/_config?ferien=1").read()
+        try:
+            self.assertEqual([], lessons())
+        finally:
+            urllib.request.urlopen(MOCK + "/_config?ferien=0").read()
+        self.assertTrue(lessons())
+
     def test_parent_account_two_children(self):
         acc = u.fetch_account(MOCK, "gym-musterstadt", "eltern", "geheim")
         names = [c.child.name for c in acc.children]

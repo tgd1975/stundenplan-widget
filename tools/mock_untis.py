@@ -5,6 +5,8 @@ Start: python3 tools/mock_untis.py 8765
 Schule gym-musterstadt; Schülerkonto max / geheim, Elternkonto eltern / geheim (Kinder Max 8b, Mia 5a).
 REST-Exams auf 403 schalten (Fallback testen): GET /_config?examsRest=403
 Klassenbuch-Methode abschalten wie bei manchen Schulen (-32601): GET /_config?classreg=0
+Weihnachtsferien (23.12.2026 bis 6.1.2027, ohne Stunden) nur auf Wunsch: GET /_config?ferien=1 (Standard:
+keine Ferien, damit kein Test vom Tag abhängt, an dem er läuft). Zurück mit ferien=0.
 Für Bildschirmfotos der Website: GET /_config?bilder=1&heute=20261109 – „heute“ ist dann dieser Tag,
 Max hat an diesem Schultag (sonst am nächsten) Entfall, Vertretung, Raumänderung und Prüfung, die
 anderen Tage sind ohne Änderungen und ohne Ferien, nichts fällt auf ein Wochenende. Zurück mit
@@ -83,7 +85,7 @@ USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["S
          "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
 SESSIONS = {}   # sid -> user
 TOKENS = {}     # token -> user
-CONFIG = {"examsRest": 200, "classreg": 1}
+CONFIG = {"examsRest": 200, "classreg": 1, "ferien": 0}
 DEFAULTS = dict(CONFIG)
 IDS = {}
 def eid(kind, name):
@@ -124,7 +126,7 @@ def lessons_for(day: datetime.date, student: int = 1234):
 def to_date(i):
     return datetime.date(i // 10000, i // 100 % 100, i % 100)
 
-FERIEN = (datetime.date(2026, 12, 23), datetime.date(2027, 1, 6))   # Weihnachtsferien
+FERIEN = (datetime.date(2026, 12, 23), datetime.date(2027, 1, 6))   # Weihnachtsferien; Stunden fallen nur bei /_config?ferien=1 aus
 
 def TODAY():
     return to_date(CONFIG["heute"]) if CONFIG.get("heute") else datetime.date.today()
@@ -467,7 +469,7 @@ class H(BaseHTTPRequestHandler):
             d0, d1 = to_date(o["startDate"]), to_date(o["endDate"])
             out, d = [], d0
             while d <= d1:
-                if CONFIG.get("bilder") or not (FERIEN[0] <= d <= FERIEN[1]):
+                if CONFIG.get("bilder") or not (CONFIG.get("ferien") and FERIEN[0] <= d <= FERIEN[1]):
                     out += lessons_for(d, student)
                 d += datetime.timedelta(days=1)
             if CONFIG.get("ungueltigesDatum"):   # ein Tag, den es nicht gibt
