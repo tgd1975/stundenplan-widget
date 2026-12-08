@@ -249,8 +249,9 @@ Was daraus folgt:
   zu und GitHub vergleicht mit dem Standardzweig (`main`), kann derselbe Fehler auch mit dem
   Release-Branch auftreten – dann ohne den Ausweg „nächster Lauf“, weil ein Release nur auf Wort des
   Besitzers entsteht.
-- In RB-6 (Erstes Release) deshalb prüfen: Ändert ein Pull Request auf `main` die Workflows,
-  während der Release-Lauf auf `release` baut, und werden die Tags trotzdem gesetzt?
+- Beim ersten Release über `release` (`v2.0.0-beta.12`, 2026-12-08) wurden alle Tags gesetzt; `main`
+  bewegte sich während des Laufs nicht. Der Fall – ein Pull Request auf `main` ändert die Workflows,
+  während der Release-Lauf auf `release` baut – ist damit noch ungeprüft.
 - Schlägt das fehl, sind zwei Auswege zu bewerten: die Tags gleich nach `tools/versionen.py plan`
   setzen, also vor dem Bauen (kurzes Zeitfenster; ein gescheiterter Bau hinterlässt dann Tags ohne
   Release, was `release.yml` beim erneuten Lauf schon verträgt), oder ein Token mit dem Recht
