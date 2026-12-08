@@ -67,7 +67,7 @@ class FesteTest {
         assertEquals("winter", at("2030-12-24 10:00", ram).key)
         assertEquals("winter", at("2027-02-20 10:00", xmas).key)
         assertEquals("herbst" to "sommer", at("2027-10-01 10:00", xmas).key to at("2027-07-01 10:00", xmas).key)
-        val b = at("2026-12-06 10:00", hanu, bdays = listOf("Mia Muster" to "06.12.2015"))
+        val b = at("2026-12-06 10:00", hanu, bdays = listOf("Mia Muster" to "06.12."))
         assertEquals("geburtstag" to "geburtstag", b.key to b.ornament)
         val two = at("2026-12-06 10:00", hanu, bdays = listOf("Mia Muster" to "6.12.2015", "Max Muster" to "06.12."))
         assertEquals("geburtstag", two.key)
