@@ -139,7 +139,7 @@ Du wählst höchstens eines der drei Feste. Es gilt zu jedem Design.
 
 ### Weihnachten
 
-Weihnachten beginnt mit dem Advent und endet am 6. Januar. Das Bild im Kopf wechselt in dieser Zeit.
+Weihnachten beginnt mit dem Advent und endet am 6. Jänner. Das Bild im Kopf wechselt in dieser Zeit.
 
 <div class="sw-zeichen sw-feste" markdown>
 
@@ -147,7 +147,7 @@ Weihnachten beginnt mit dem Advent und endet am 6. Januar. Das Bild im Kopf wech
 |---|---|---|
 | ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-hell.png#only-light) ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-dunkel.png#only-dark) | **Adventsonntage** | Der Adventkranz. Es brennen so viele Kerzen, wie Advent ist. |
 | ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-hell.png#only-light) ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-dunkel.png#only-dark) | **Die anderen Tage im Advent**, bis 23. Dezember | Jeden Tag ein anderes Bild, hier ein Geschenk. Am 6. Dezember ist es ein Nikolausstiefel. |
-| ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-hell.png#only-light) ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-dunkel.png#only-dark) | **24. Dezember bis 6. Januar** | Der Tannenbaum. Am 24. Dezember die Krippe, am 26. ein Engel, am 6. Januar ein Stern. |
+| ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-hell.png#only-light) ![Tests in den Weihnachtsferien mit Tannenbaum im Kopf](../assets/bilder/android-tests-weihnachten-dunkel.png#only-dark) | **24. Dezember bis 6. Jänner** | Der Tannenbaum. Am 24. Dezember die Krippe, am 26. ein Engel, am 6. Jänner ein Stern. |
 
 </div>
 
@@ -193,12 +193,12 @@ Die Einstellung erscheint, sobald du dieses Fest gewählt hast. So sieht sie auf
 
 <div class="sw-widget" markdown>
 <div class="sw-bild" markdown>
-![Tests am 1. Januar mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-hell.png#only-light)
-![Tests am 1. Januar mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-dunkel.png#only-dark)
+![Tests am 1. Jänner mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-hell.png#only-light)
+![Tests am 1. Jänner mit Feuerwerk im Kopf](../assets/bilder/android-tests-neujahr-dunkel.png#only-dark)
 </div>
 <div class="sw-erklaerung" markdown>
 
-Am 31. Dezember und 1. Januar zeigt das Widget ein Feuerwerk. Das ist kein Fest zum Wählen:
+Am 31. Dezember und 1. Jänner zeigt das Widget ein Feuerwerk. Das ist kein Fest zum Wählen:
 Alle sehen es, auch ohne gewähltes Fest.
 
 </div>

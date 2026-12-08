@@ -46,13 +46,13 @@ Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berech
 | Jahr | Ramadan (berechnet) | Zuckerfest (berechnet) |
 | --- | --- | --- |
 | 2027 | Mo, 8. Februar – Di, 9. März | Mi, 10. – Fr, 12. März |
-| 2028 | Fr, 28. Januar – Sa, 26. Februar | So, 27. – Di, 29. Februar |
-| 2029 | Di, 16. Januar – Mi, 14. Februar | Do, 15. – Sa, 17. Februar |
-| 2030 | So, 6. Januar – Mo, 4. Februar | Di, 5. – Do, 7. Februar |
-| 2030/31 | Do, 26. Dezember 2030 – Fr, 24. Januar 2031 | Sa, 25. – Mo, 27. Januar 2031 |
-| 2031/32 | Mo, 15. Dezember 2031 – Di, 13. Januar 2032 | Mi, 14. – Fr, 16. Januar 2032 |
+| 2028 | Fr, 28. Jänner – Sa, 26. Februar | So, 27. – Di, 29. Februar |
+| 2029 | Di, 16. Jänner – Mi, 14. Februar | Do, 15. – Sa, 17. Februar |
+| 2030 | So, 6. Jänner – Mo, 4. Februar | Di, 5. – Do, 7. Februar |
+| 2030/31 | Do, 26. Dezember 2030 – Fr, 24. Jänner 2031 | Sa, 25. – Mo, 27. Jänner 2031 |
+| 2031/32 | Mo, 15. Dezember 2031 – Di, 13. Jänner 2032 | Mi, 14. – Fr, 16. Jänner 2032 |
 
-2030 beginnt der Ramadan zweimal im selben Kalenderjahr, im Januar und im Dezember.
+2030 beginnt der Ramadan zweimal im selben Kalenderjahr, im Jänner und im Dezember.
 
 ## Bewusste Entscheidungen
 

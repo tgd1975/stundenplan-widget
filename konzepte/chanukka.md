@@ -38,7 +38,7 @@ Das Datum wird nach dem jüdischen Kalender exakt berechnet: Chanukka beginnt am
 | Jahr | erstes Licht (Abend) | letzter Tag |
 | --- | --- | --- |
 | 2026 | Fr, 4. Dezember | Sa, 12. Dezember |
-| 2027 | Fr, 24. Dezember | Sa, 1. Januar 2028 |
+| 2027 | Fr, 24. Dezember | Sa, 1. Jänner 2028 |
 | 2028 | Di, 12. Dezember | Mi, 20. Dezember |
 | 2029 | Sa, 1. Dezember | So, 9. Dezember |
 | 2030 | Fr, 20. Dezember | Sa, 28. Dezember |
