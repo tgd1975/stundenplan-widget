@@ -489,6 +489,24 @@ def messages_summary(n: int) -> str:
     return count_text(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten")
 
 
+def connection_report(data: "AccountData") -> str:
+    """Ergebnis des Verbindungstests im Einstellungsfenster, auf allen Plattformen gleich aufgebaut: „Verbindung OK.“,
+    je Kind eine Zeile (mit „nicht verfügbar – …“ für gesperrte Bereiche), die Mitteilungen, ein Fehler des Zugangs.
+    Bereichsfehler und Servertexte sind Bildschirmtext (SI-7 gilt für Dateien und Protokolle)."""
+    text = "Verbindung OK."
+    for cd in data.children:
+        text += f"\n\n✓ {child_summary(cd)}"
+        errors = [f"{SECTION_TITLES.get(k, k)}: {cd.errors[k]}" for k in SECTION_TITLES if k in cd.errors]
+        errors += [f"{k}: {v}" for k, v in cd.errors.items() if k not in SECTION_TITLES]
+        if errors:
+            text += "\n   nicht verfügbar – " + "; ".join(errors)
+    text += "\n\n" + (f"Mitteilungen nicht verfügbar – {data.messagesError}" if data.messagesError
+                       else f"✓ {messages_summary(len(data.messages))}")
+    if data.error:
+        text += f"\n\n⚠ {data.error}"
+    return text
+
+
 CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
 
 RPC_ERRORS = {
