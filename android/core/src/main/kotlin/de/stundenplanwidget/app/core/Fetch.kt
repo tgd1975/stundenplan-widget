@@ -132,6 +132,7 @@ private inline fun weg(kids: MutableList<Child>, fn: () -> Unit) {
     try {
         fn()
     } catch (e: UntisException) {
+        if (e.code == 401) e.account = true   // 401 heißt: Zugang abgelehnt, auch auf den Nebenwegen
         if (e.connection || e.account) throw e
     } catch (_: Exception) {
         kids.clear()

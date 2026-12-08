@@ -498,7 +498,7 @@ namespace StundenplanWidget
                 if (kids.Count == 0 && Json.Str(mine, "type").ToUpperInvariant() == "STUDENT" && Json.Truthy(Json.Get(mr, "id")))
                     kids.Add(new Child(Json.Int(mr, "id"), KidName(Json.NameOf(mr, "displayName", "longName", "shortName"), Json.Int(mr, "id"))));
             }
-            catch (UntisException ex) { if (ex.Connection || ex.Account) throw; }
+            catch (UntisException ex) { if (ex.Code == 401) ex.Account = true; if (ex.Connection || ex.Account) throw; }
             catch (Exception) { kids.Clear(); }   // unerwartete Antwort: der nächste Weg
             if (kids.Count == 0)
             {
@@ -517,14 +517,14 @@ namespace StundenplanWidget
                             kids.Add(new Child(Json.ToInt(sid), KidName(name, Json.ToInt(sid))));
                         }
                 }
-                catch (UntisException ex) { if (ex.Connection || ex.Account) throw; }
+                catch (UntisException ex) { if (ex.Code == 401) ex.Account = true; if (ex.Connection || ex.Account) throw; }
                 catch (Exception) { kids.Clear(); }
             }
             if (kids.Count == 0 && PersonType == 5)
             {
                 string name = "";
                 try { name = Json.NameOf(Json.Get(Json.Obj(Json.Get(App(), "user")), "person"), "displayName"); }
-                catch (UntisException ex) { if (ex.Connection || ex.Account) throw; }
+                catch (UntisException ex) { if (ex.Code == 401) ex.Account = true; if (ex.Connection || ex.Account) throw; }
                 catch (Exception) { name = ""; }
                 kids.Add(new Child(PersonId, name.Length > 0 ? name : user));
             }

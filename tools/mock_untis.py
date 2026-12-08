@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Nachgebauter WebUntis-Server (JSON-RPC + Schulsuche) mit fiktiven Daten – nur für Tests.
 
-Start: python3 tools/mock_untis.py 8765
+Start: python3 tools/mock_untis.py 8765     (oder --port 8765)
+  --warten  startet den Server im Hintergrund und kehrt erst zurück, wenn er antwortet (Exit 0; nach 10 s ohne Antwort
+            Exit 1) – für Skripte und die CI: python3 tools/mock_untis.py --port 8765 --warten > mock.log 2>&1
 Schule gym-musterstadt; Schülerkonto max / geheim, Elternkonto eltern / geheim (Kinder Max 8b, Mia 5a).
 REST-Exams auf 403 schalten (Fallback testen): GET /_config?examsRest=403
 Klassenbuch-Methode abschalten wie bei manchen Schulen (-32601): GET /_config?classreg=0
@@ -32,7 +34,21 @@ from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+def _argumente(argv):
+    """(Port, warten) aus der Kommandozeile: `8765`, `--port 8765` und `--warten`."""
+    port, warten, rest = 8765, False, list(argv)
+    while rest:
+        a = rest.pop(0)
+        if a == "--warten":
+            warten = True
+        elif a == "--port" and rest:
+            port = int(rest.pop(0))
+        elif a.isdigit():
+            port = int(a)
+    return port, warten
+
+
+PORT, WARTEN = _argumente(sys.argv[1:])
 LOG = []
 FAULTS = []   # Störungen aus /_config?fehler=… (siehe Kopf)
 
@@ -481,6 +497,23 @@ class H(BaseHTTPRequestHandler):
         return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "method not found"}})
 
 
+def _im_hintergrund_starten():
+    """--warten: den Server als eigenen Prozess starten und warten, bis er antwortet."""
+    import subprocess, urllib.request
+    subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--port", str(PORT)], start_new_session=True)
+    ende = time.time() + 10
+    while time.time() < ende:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/", timeout=1).read()
+            return 0
+        except OSError:
+            time.sleep(0.25)
+    print(f"Mock-Server antwortet auf Port {PORT} nicht", file=sys.stderr)
+    return 1
+
+
 if __name__ == "__main__":
+    if WARTEN:
+        sys.exit(_im_hintergrund_starten())
     print("mock on", PORT, flush=True)
     ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()
