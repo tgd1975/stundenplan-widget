@@ -172,7 +172,7 @@ enum Untis {
     }
 
     // Fehler mit festem Text für die Diagnose (SI-7), an einer Stelle, damit die Tests sie gegen
-    // android/app/src/test/resources/diagnose/anonymisieren.json (fehlertexte) prüfen können.
+    // gemeinsam/faelle/diagnose.json (fehlertexte) prüfen können.
 
     static func connectionError(_ e: Error, host: String) -> UntisError {
         UntisError(0, Texte.fehlerKeineVerbindung(host, e.localizedDescription), fixed: Texte.fehlerKeineVerbindungKurz(Diagnose.typeName(e)),

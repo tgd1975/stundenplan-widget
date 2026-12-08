@@ -479,7 +479,7 @@
   "fehler_programm": {"linux+iphone+mac": "Unerwarteter Fehler im Programm."},
   "fehler_rest_token": "REST-Zugang nicht möglich (kein Token).",
   "fehler_server_adresse_ungueltig": {"linux+android+iphone+mac+windows": "Ungültige Server-Adresse."},
-  "fehler_sperrdatei": {"iphone": "Interner Fehler: Die Sperrdatei lässt sich nicht öffnen."},
+  "fehler_sperrdatei": {"iphone+mac": "Interner Fehler: Die Sperrdatei lässt sich nicht öffnen."},
   "fehler_suche_allgemein": {"android": "Fehler bei der Suche"},
   "fehler_suche_nicht_erreichbar": "Schulsuche nicht erreichbar.",
   "fehler_suche_zu_kurz": "Bitte mindestens 3 Zeichen eingeben.",

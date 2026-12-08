@@ -3,7 +3,7 @@ import Foundation
 /*
  * Diagnose – Port von cmd_diagnose (linux/stundenplan.py) und anonymize (linux/untis.py). Die Regeln stehen
  * in linux/untis.py (Abschnitt „Diagnose“), die gemeinsamen Testfälle in
- * android/app/src/test/resources/diagnose/anonymisieren.json.
+ * gemeinsam/faelle/diagnose.json.
  *
  * Eine Diagnose zeichnet die Antworten des WebUntis-Servers auf, damit sich ein Fehler auswerten
  * lässt, ohne dass persönliche Daten weitergegeben werden (SI-7): Aufbau und Aufzählungswerte
