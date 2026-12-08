@@ -489,6 +489,24 @@ class Sections(unittest.TestCase):
         e = self.plain("all", "max", tabs=["messages"], messages_error="Keine Berechtigung.")
         self.assertIn("⚠ Mitteilungen: Keine Berechtigung.", e)
 
+    def test_list_cut_rule(self):
+        """Sammelwidget als Liste: Stundenplan ganz, sonst höchstens 3 und „+ N weitere“ – dasselbe Beispiel in Kotlin,
+        Swift und C#."""
+        self.assertEqual((8, 0), u.list_cut("timetable", 8))
+        self.assertEqual((3, 2), u.list_cut("homework", 5))
+        self.assertEqual((3, 0), u.list_cut("exams", 3))
+        self.assertEqual((2, 0), u.list_cut("classreg", 2))
+        self.assertEqual((3, 1), u.list_cut("messages", 4))
+        self.assertEqual((0, 0), u.list_cut("absences", 0))
+        self.assertEqual("+ 2 weitere", u.more_text(2))
+
+    def test_combined_list_cuts_with_more_line(self):
+        s = self.plain("all", "max")                    # Mitteilungen: 4 Einträge, drei gezeigt
+        self.assertIn("+ 1 weitere", s)
+        self.assertEqual(1, s.count("weitere"))          # Max hat sonst höchstens drei Einträge je Bereich
+        self.assertNotIn("Alt, ungelesen", s)
+        self.assertIn("Alt, ungelesen", self.plain("messages"))   # eigenes Widget zeigt alles
+
     def test_messages_widget(self):
         cfg, states = demo()
         s = sp.render_plain(cfg, states, "messages", "alle", NOW)

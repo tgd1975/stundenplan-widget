@@ -860,7 +860,7 @@ if Gtk:
 
         def add_tab_rows(self, ex, w):
             """Bereiche des Sammel-Widgets: Mehrfachwahl, mindestens einer; alle gewählt wird als leer gespeichert."""
-            ex.add_row(row("Bereiche", "Im Widget untereinander, je höchstens drei Einträge. Mindestens einer."))
+            ex.add_row(row("Bereiche", "Im Widget untereinander: der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“. Mindestens einer."))
             chosen = set(sp.shown_tabs(w.tabs))
             for section in u.SECTIONS:
                 cb = Gtk.CheckButton(active=section in chosen)

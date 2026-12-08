@@ -556,6 +556,11 @@ class Out:
     def section(self, title: str):
         self.add(f"${{voffset 4}}{self.b(10)}{self.accent}{self.esc(title)}${{font}}${{color}}")
 
+    def more(self, n: int):
+        """Zeile „+ N weitere“ unter einer gekürzten Liste (Sammelwidget); n = 0: nichts."""
+        if n > 0:
+            self.note(u.more_text(n))
+
     def note(self, text: str, color="${color1}"):
         for ln in textwrap.wrap(text, self.chars + 10)[:3]:
             self.add(f"{self.r(9)}{color}{self.esc(ln)}${{font}}${{color}}")
@@ -684,30 +689,40 @@ def render_timetable(o: Out, cfg: Config, kid: Kid, now: dt.datetime, compact=Fa
     return view
 
 
-def render_homework(o: Out, kid: Kid, today: dt.date, limit=12):
+def cut(section: str, items: list, compact: bool):
+    """Einträge eines Bereichs und wie viele weitere wegfallen: im Sammelwidget nach u.list_cut, sonst bis 12."""
+    shown, more = u.list_cut(section, len(items)) if compact else (min(len(items), 12), 0)
+    return items[:shown], more
+
+
+def render_homework(o: Out, kid: Kid, today: dt.date, compact=False):
     items = u.homework_view(kid.data.homework, today)
     if not items:
         o.note("Keine offenen Hausübungen.")
-    for h in items[:limit]:
+    items, more = cut("homework", items, compact)
+    for h in items:
         soon = not h.completed and h.dueDate <= u.to_untis(today + dt.timedelta(days=1))
         o.item("${color3}" if soon else "", u.day_label(h.dueDate, today), ("✓ " if h.completed else "") + h.subject,
                "", h.text + (f" ({h.remark})" if h.remark else ""),
                left_col="${color3}" if soon else "${color1}", faded=h.completed)
+    o.more(more)
 
 
-def render_exams(o: Out, kid: Kid, today: dt.date, limit=12):
+def render_exams(o: Out, kid: Kid, today: dt.date, compact=False):
     items = u.exams_view(kid.data.exams, today)
     if not items:
         o.note("Keine Tests in den nächsten Wochen.")
-    for e in items[:limit]:
+    items, more = cut("exams", items, compact)
+    for e in items:
         soon = e.date <= u.to_untis(today + dt.timedelta(days=3))
         right = u.hhmm(e.start) if e.start else ""
         o.item("${color5}" if soon else "", u.day_label(e.date, today), f"{e.subject}", right,
                " · ".join(x for x in (e.kind, e.text or e.name, e.rooms) if x),
                left_col="${color5}" if soon else "${color1}")
+    o.more(more)
 
 
-def render_classreg(o: Out, kid: Kid, today: dt.date, limit=12):
+def render_classreg(o: Out, kid: Kid, today: dt.date, compact=False):
     """Klassenbucheinträge der letzten 30 Tage."""
     if kid.data.errors.get("classreg") == u.CLASSREG_NOT_OFFERED:
         o.note(u.CLASSREG_NOT_OFFERED)   # kein Fehler, und „keine Einträge“ wüssten wir nicht
@@ -715,24 +730,28 @@ def render_classreg(o: Out, kid: Kid, today: dt.date, limit=12):
     items = u.classreg_view(kid.data.classreg, today)
     if not items:
         o.note("Keine Klassenbucheinträge in den letzten 30 Tagen.")
-    for c in items[:limit]:
+    items, more = cut("classreg", items, compact)
+    for c in items:
         o.item("", u.day_label(c.date, today), c.title or "Eintrag", c.subject, c.text)
+    o.more(more)
 
 
-def render_absences(o: Out, kid: Kid, today: dt.date, limit=12):
+def render_absences(o: Out, kid: Kid, today: dt.date, compact=False):
     """Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot."""
     items = u.classreg_view(kid.data.classreg, today, entries=False)
     if not items:
         o.note("Keine Abwesenheiten in den letzten 30 Tagen.")
-    for c in items[:limit]:
+    items, more = cut("absences", items, compact)
+    for c in items:
         col = "${color2}" if c.excused is False else "${color1}"
         time_txt = f"{u.hhmm(c.start)}–{u.hhmm(c.end)}" if c.start else ""
         o.item(col if c.excused is False else "", u.day_label(c.date, today),
                ("Verspätung" if c.kind == "late" else "Abwesend") + (f": {c.title}" if c.title and c.title != "Verspätung" else ""),
                c.status, " · ".join(x for x in (time_txt, c.text) if x), right_col=col)
+    o.more(more)
 
 
-def render_messages(o: Out, messages: List[u.Message], today: dt.date, limit=12, error=""):
+def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=False, error=""):
     """Nachrichten des Tages (★) und Mitteilungen (✉); Nachrichten und Ungelesenes mit Balken in Blau (color4).
     error (Fehler beim Laden): ohne Zeilen statt des Leertexts, sonst über der Liste."""
     items = u.messages_view(messages, today)
@@ -740,12 +759,14 @@ def render_messages(o: Out, messages: List[u.Message], today: dt.date, limit=12,
         o.note(line, "${color2}")
     if not items and not error:
         o.note("Keine Mitteilungen in den letzten 30 Tagen.")
-    for m in items[:limit]:
+    items, more = cut("messages", items, compact)
+    for m in items:
         news = m.kind == "news"
         col = "${color4}" if news or m.unread else ""
         o.item(col, u.day_label(m.date, today), m.subject or ("Nachricht des Tages" if news else "Mitteilung"),
                m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, "✉"),
                icon_col=col or "${color1}")
+    o.more(more)
 
 
 def messages_error(accounts: List[Account], states: dict, multi: bool) -> str:
@@ -831,17 +852,17 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
                 render_timetable(o, cfg, kid, now)
             elif widget == "all":
                 o.header(kid.name.split()[0] + pos, f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}")
-                for s in shown_tabs(tabs):   # gewählte Bereiche untereinander, je höchstens drei Einträge
+                for s in shown_tabs(tabs):   # gewählte Bereiche untereinander: Stundenplan ganz, sonst u.list_cut
                     if s == "timetable":
                         view = u.pick_day(kid.data.lessons, now)
                         o.section(f"Stundenplan – {view.title} ({view.date_text})" if view else "Stundenplan")
                         render_timetable(o, cfg, kid, now, compact=True)
                     elif s == "messages":   # Mitteilungen des Zugangs des gezeigten Kindes
                         o.section(u.SECTION_TITLES[s])
-                        render_messages(o, states[kid.acc.id].messages, today, limit=3)
+                        render_messages(o, states[kid.acc.id].messages, today, compact=True)
                     else:
                         o.section(u.SECTION_TITLES[s])
-                        SECTION_RENDER[s](o, kid, today, limit=3)
+                        SECTION_RENDER[s](o, kid, today, compact=True)
             else:
                 o.header(titles[widget], f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}", sub)
                 SECTION_RENDER[widget](o, kid, today)

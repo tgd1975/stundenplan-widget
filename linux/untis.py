@@ -25,7 +25,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Tuple
 
 CLIENT_ID = "StundenplanWidget"
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) StundenplanWidget/2.0"
@@ -39,6 +39,24 @@ DAY_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
 SECTIONS = ("timetable", "homework", "exams", "classreg", "absences", "messages")
 SECTION_TITLES = {"timetable": "Stundenplan", "homework": "Hausübungen", "exams": "Tests",
                   "classreg": "Klassenbucheinträge", "absences": "Abwesenheiten", "messages": "Mitteilungen"}
+
+# Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens LIST_LIMIT Einträge, dann
+# „+ N weitere“. Dieselbe Regel in Kotlin, Swift und C# (Rules.listCut / Rules.moreText), geprüft am selben Beispiel.
+LIST_LIMIT = 3
+
+
+def list_cut(section: str, count: int) -> Tuple[int, int]:
+    """(gezeigt, weitere) für einen Bereich mit count Einträgen in der Liste des Sammelwidgets."""
+    count = max(0, count)
+    if section == "timetable":
+        return count, 0
+    shown = min(count, LIST_LIMIT)
+    return shown, count - shown
+
+
+def more_text(more: int) -> str:
+    return f"+ {more} weitere"
+
 
 # Zeiträume (Tage relativ zu heute)
 TIMETABLE_DAYS = 13
