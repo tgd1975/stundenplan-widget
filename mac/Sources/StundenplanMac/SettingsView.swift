@@ -153,7 +153,7 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .sheet(item: $model.accountSheet) { AccountEditor(model: model, form: $0.form) }
         .sheet(item: $model.kidSheet) { KidEditor(model: model, key: $0.key, original: $0.original) }
-        .tint(accentColor)
+        .tint(controlAccent)
     }
 
     private var accounts: some View {
@@ -422,14 +422,14 @@ private let errorColor = Color(nsColor: NSColor(name: nil) { appearance in
  * `accent`, hell (#2B45D4, gleich `tinte`) und dunkel (#8EA0FF): Links und der Tint der Bedienelemente
  * (Schalter, Hauptknopf „Speichern“, Pfeile, Auswahl). `tinte` selbst hat auf dem dunklen Grund nur 2,4:1.
  */
-private let accentColor = Color(nsColor: NSColor(name: nil) { appearance in
+private let controlAccent = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
     return NSColor(Color(rgb: dark ? 0x8EA0FF : 0x2B45D4))
 })
 
 /** Link in der Akzentfarbe (der Tint der Schalter wäre im dunklen Fenster zu dunkel für Text). */
 private func accentLink(_ title: String, _ url: URL) -> some View {
-    Link(destination: url) { Text(title).foregroundStyle(accentColor) }
+    Link(destination: url) { Text(title).foregroundStyle(controlAccent) }
 }
 
 /** Erklärtext unter einem Abschnitt. Die gruppierte Form richtet ihn sonst rechtsbündig aus. */
@@ -503,7 +503,7 @@ struct AccountEditor: View {
             .padding(12)
         }
         .frame(width: 500, height: 600)
-        .tint(accentColor)
+        .tint(controlAccent)
         .confirmationDialog("Zugang entfernen?", isPresented: $confirmRemove) {
             Button("Entfernen", role: .destructive, action: doRemove)
         } message: {
@@ -638,7 +638,7 @@ struct KidEditor: View {
             .padding(12)
         }
         .frame(width: 420, height: 260)
-        .tint(accentColor)
+        .tint(controlAccent)
         .onAppear {
             alias = model.config.aliases[key] ?? ""
             birthday = model.config.birthdays[key] ?? ""
