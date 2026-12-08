@@ -507,7 +507,7 @@ struct AccountEditor: View {
         }
         .frame(width: 500, height: 600)
         .tint(controlAccent)
-        .confirmationDialog(Texte.einstZugangEntfernenFrage, isPresented: $confirmRemove) {
+        .confirmationDialog(Texte.einstZugangEntfernenFrage(form.user), isPresented: $confirmRemove) {
             Button(Texte.einstEntfernen, role: .destructive, action: doRemove)
         } message: {
             Text(Texte.einstZugangEntfernenDetail)
