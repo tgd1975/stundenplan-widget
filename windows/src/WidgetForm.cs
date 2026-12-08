@@ -186,8 +186,8 @@ namespace StundenplanWidget
         void BuildMenu()
         {
             menu.Items.Clear();
-            var kidsMenu = new ToolStripMenuItem("Kind");
-            var allItem = new ToolStripMenuItem(painter.Together ? "Alle zusammen" : "Alle (wechseln)", null, delegate { SetChild(""); });
+            var kidsMenu = new ToolStripMenuItem(Texte.EinstKind);
+            var allItem = new ToolStripMenuItem(painter.Together ? Texte.EinstKindAlleZusammen : Texte.EinstKindAlleKinder, null, delegate { SetChild(""); });
             allItem.Checked = Def.ChildKey.Length == 0;
             kidsMenu.DropDownItems.Add(allItem);
             kidsMenu.DropDownItems.Add(new ToolStripSeparator());
@@ -202,7 +202,7 @@ namespace StundenplanWidget
             }
             if (kids.Count == 0)
             {
-                var none = new ToolStripMenuItem("noch keine Kinder geladen");
+                var none = new ToolStripMenuItem(Texte.EinstKinderKeine);
                 none.Enabled = false;
                 kidsMenu.DropDownItems.Add(none);
             }
@@ -210,17 +210,17 @@ namespace StundenplanWidget
             if (Def.Kind == "all")
             {
                 // Bereiche des Sammelwidgets: Mehrfachwahl, mindestens einer; das Menü bleibt dafür offen
-                var layoutMenu = new ToolStripMenuItem("Darstellung");
+                var layoutMenu = new ToolStripMenuItem(Texte.EinstDarstellung);
                 foreach (string mode in new string[] { Views.PresentationList, Views.PresentationTabs })
                 {
                     string m = mode;
-                    var li = new ToolStripMenuItem(m == Views.PresentationTabs ? "Reiter" : "Liste");
+                    var li = new ToolStripMenuItem(m == Views.PresentationTabs ? Texte.EinstDarstellungReiter : Texte.EinstDarstellungListe);
                     li.Checked = Views.IsTabs(Def.Presentation) == (m == Views.PresentationTabs);
                     li.Click += delegate { SetPresentation(m); };
                     layoutMenu.DropDownItems.Add(li);
                 }
                 menu.Items.Add(layoutMenu);
-                var tabMenu = new ToolStripMenuItem("Bereiche");
+                var tabMenu = new ToolStripMenuItem(Texte.EinstBereiche);
                 foreach (string s in Views.Sections)
                 {
                     string sec = s;
@@ -236,11 +236,11 @@ namespace StundenplanWidget
                 };
                 menu.Items.Add(tabMenu);
             }
-            var top = new ToolStripMenuItem("Immer im Vordergrund");
+            var top = new ToolStripMenuItem(Texte.MenueImmerImVordergrund);
             top.Checked = Def.TopMost;
             top.Click += delegate { Def.TopMost = !Def.TopMost; app.SaveConfig(); ApplyConfig(); };
             menu.Items.Add(top);
-            menu.Items.Add("Widget entfernen", null, delegate { app.RemoveWidget(this); });
+            menu.Items.Add(Texte.EinstWidgetEntfernen, null, delegate { app.RemoveWidget(this); });
             menu.Items.Add(new ToolStripSeparator());
             app.AddGlobalItems(menu.Items, this);
         }

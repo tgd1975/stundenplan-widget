@@ -303,17 +303,17 @@ namespace StundenplanWidget
             // ---- Kopf
             DayView view = null;
             string title, right;
-            if (overview) { title = "Übersicht"; right = Views.DateShort(today); }
+            if (overview) { title = Texte.BereichUebersicht; right = Views.DateShort(today); }
             else if (listMode)
             {
                 // Mit Kinderzeile (◀ 1/2 ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
-                title = kid == null ? "Sammel" : Views.ListTitle(total > 1 || switchable, kid.FirstName);
+                title = kid == null ? Texte.WidgetSammel : Views.ListTitle(total > 1 || switchable, kid.FirstName);
                 right = Views.DateShort(today);
             }
             else if (section == "timetable")
             {
                 view = kid != null ? Timetable.PickDay(kid.Data.Lessons, now) : null;
-                title = view != null && view.HasDay ? view.Title : "Stundenplan";
+                title = view != null && view.HasDay ? view.Title : Texte.AppNameKurz;
                 right = view != null && view.HasDay ? view.DateText : "";
             }
             else { title = Views.SectionTitle(section); right = Views.DateShort(today); }
@@ -400,7 +400,7 @@ namespace StundenplanWidget
                 bool anyData = false;
                 foreach (var a in cfg.Accounts) if (board.State(a).HasData) anyData = true;
                 string msg = Def.ChildKey.Length > 0 && anyData ? "Das gewählte Kind wurde nicht gefunden. Rechtsklick → „Kind“."
-                           : board.Loading ? "Lade Daten …" : "Noch keine Daten.";
+                           : board.Loading ? "Lade Daten …" : Texte.LeerKeineDaten;
                 y = Note(g, draw, msg, th.Muted, y, pad, inner);
             }
             else if (listMode)
@@ -412,16 +412,16 @@ namespace StundenplanWidget
                 switch (section)
                 {
                     case "timetable": y = RenderTimetable(g, draw, kid, view, now, y, W, pad); break;
-                    case "homework": y = RenderItems(g, draw, HomeworkItems(kid, today, 12), "Keine offenen Hausübungen.", y, W, pad); break;
-                    case "exams": y = RenderItems(g, draw, ExamItems(kid, today, 12), "Keine Tests in den nächsten Wochen.", y, W, pad); break;
+                    case "homework": y = RenderItems(g, draw, HomeworkItems(kid, today, 12), Texte.LeerHausuebungen, y, W, pad); break;
+                    case "exams": y = RenderItems(g, draw, ExamItems(kid, today, 12), Texte.LeerTests, y, W, pad); break;
                     case "classreg":
                         if (kid.Data.Error(section) == Views.ClassregNotOffered)   // kein Fehler, „keine Einträge“ wüssten wir nicht
                             y = Note(g, draw, Views.ClassregNotOffered, th.Muted, y, pad, inner);
                         else
-                            y = RenderItems(g, draw, Items(Views.ClassregRows(kid.Data.Classreg, today, 12)), "Keine Klassenbucheinträge in den letzten 30 Tagen.", y, W, pad);
+                            y = RenderItems(g, draw, Items(Views.ClassregRows(kid.Data.Classreg, today, 12)), Texte.LeerKlassenbuch, y, W, pad);
                         break;
-                    case "absences": y = RenderItems(g, draw, Items(Views.AbsenceRows(kid.Data.Classreg, today, 12)), "Keine Abwesenheiten in den letzten 30 Tagen.", y, W, pad); break;
-                    case "messages": y = RenderItems(g, draw, Items(Views.MessageRows(board.State(kid.Acc).Messages, today, 12)), "Keine Mitteilungen in den letzten 30 Tagen.", y, W, pad); break;
+                    case "absences": y = RenderItems(g, draw, Items(Views.AbsenceRows(kid.Data.Classreg, today, 12)), Texte.LeerAbwesenheiten, y, W, pad); break;
+                    case "messages": y = RenderItems(g, draw, Items(Views.MessageRows(board.State(kid.Acc).Messages, today, 12)), Texte.LeerMitteilungen, y, W, pad); break;
                 }
                 // Mitteilungen gehören zum Zugang des Kindes, die anderen Bereiche zum Kind
                 string err = section == "messages" ? board.State(kid.Acc).MessagesError : kid.Data.Error(section);
@@ -443,7 +443,7 @@ namespace StundenplanWidget
                 y += Wrapped(g, draw, e, fSmall, th.Red, pad, y, inner, 3) + S(2);
                 shownErrors++;
             }
-            string status = board.Loading ? "Aktualisiere …" : oldest == DateTime.MaxValue ? ""
+            string status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? ""
                           : "Stand " + oldest.ToString(oldest.Date == today ? "HH:mm" : "dd.MM. HH:mm");
             if (status.Length > 0)
             {
@@ -496,7 +496,7 @@ namespace StundenplanWidget
                 return MoreLine(g, draw, y, pad, inner);
             }
             if (kid.Data.Lessons.Count > 0 || kid.Data.Error("timetable").Length == 0)
-                return Note(g, draw, "Keine Stunden in den nächsten zwei Wochen.", th.Muted, y, pad, inner);
+                return Note(g, draw, Texte.LeerStundenplan, th.Muted, y, pad, inner);
             return y;
         }
 
@@ -540,8 +540,8 @@ namespace StundenplanWidget
                                             : (l.SubjectLong.Length > 0 ? l.SubjectLong : l.Subject);
             DrawT(g, subject, l.Cancelled ? fSubjectStrike : fSubject, fg, new Rectangle(xs, ty, right - roomW - S(8) - xs, l1), TextFormatFlags.Left);
 
-            string pill = l.Cancelled ? "Entfall" : l.Exam ? "Prüfung" : l.TeacherChanged ? "Vertretung"
-                        : l.RoomChanged ? "Raum" : l.Irregular ? "Änderung" : null;
+            string pill = l.Cancelled ? Texte.TagEntfall : l.Exam ? Texte.TagPruefung : l.TeacherChanged ? Texte.TagVertretung
+                        : l.RoomChanged ? Texte.StundeMarkeRaumKurz : l.Irregular ? Texte.TagAenderung : null;
             int pillW = 0;
             if (pill != null)
             {
@@ -637,7 +637,7 @@ namespace StundenplanWidget
                 var it = NewItem();
                 if (soon) { it.Bar = th.Purple; it.LeftCol = th.Purple; }
                 it.Left = Views.DayLabel(e.Date, today);
-                it.Title = e.Subject.Length > 0 ? e.Subject : e.Name.Length > 0 ? e.Name : "Test";
+                it.Title = e.Subject.Length > 0 ? e.Subject : e.Name.Length > 0 ? e.Name : Texte.UebersichtTestVorgabe;
                 it.Right = e.Start != 0 ? Timetable.Hhmm(e.Start) : "";
                 it.Detail = Views.JoinParts(e.Kind, e.Text.Length > 0 ? e.Text : e.Name, e.Rooms);
                 list.Add(it);
@@ -689,8 +689,8 @@ namespace StundenplanWidget
             }
             bool anyData = false;
             foreach (var a in accounts) if (board.State(a).HasData) anyData = true;
-            string empty = kids.Count == 0 && board.Loading ? "Lade Daten …" : !anyData ? "Noch keine Daten."
-                         : "Nichts Besonderes – keine Änderungen, Tests oder offenen Hausübungen.";
+            string empty = kids.Count == 0 && board.Loading ? "Lade Daten …" : !anyData ? Texte.LeerKeineDaten
+                         : Texte.LeerUebersicht;
             return RenderItems(g, draw, list, empty, y, W, pad);
         }
 
@@ -706,7 +706,7 @@ namespace StundenplanWidget
                 bool known = false;
                 foreach (var a in cfg.Accounts) if (board.State(a).HasData) known = true;
                 string msg = known ? "Das gewählte Kind wurde nicht gefunden. Rechtsklick → „Kind“."
-                           : board.Loading ? "Lade Daten …" : "Noch keine Daten.";
+                           : board.Loading ? "Lade Daten …" : Texte.LeerKeineDaten;
                 return Note(g, draw, msg, th.Muted, y, pad, inner);
             }
             var accounts = new List<Account>();
@@ -728,7 +728,7 @@ namespace StundenplanWidget
             if (items.Count == 0)
             {
                 if (err.Length > 0) return Note(g, draw, err, th.Red, y, pad, inner);
-                string empty = !anyData ? (board.Loading ? "Lade Daten …" : "Noch keine Daten.") : "Keine Mitteilungen in den letzten 30 Tagen.";
+                string empty = !anyData ? (board.Loading ? "Lade Daten …" : Texte.LeerKeineDaten) : Texte.LeerMitteilungen;
                 return Note(g, draw, empty, th.Muted, y, pad, inner);
             }
             if (err.Length > 0) y += Wrapped(g, draw, err, fSmall, th.Red, pad, y, inner, 3) + S(4);
@@ -755,14 +755,14 @@ namespace StundenplanWidget
                         view = Timetable.PickDay(kid.Data.Lessons, now);
                         n = view != null && view.HasDay ? view.Lessons.Count : 0;
                         break;
-                    case "homework": items = HomeworkItems(kid, today, int.MaxValue); empty = "Keine offenen Hausübungen."; n = items.Count; break;
-                    case "exams": items = ExamItems(kid, today, int.MaxValue); empty = "Keine Tests in den nächsten Wochen."; n = items.Count; break;
+                    case "homework": items = HomeworkItems(kid, today, int.MaxValue); empty = Texte.LeerHausuebungen; n = items.Count; break;
+                    case "exams": items = ExamItems(kid, today, int.MaxValue); empty = Texte.LeerTests; n = items.Count; break;
                     case "classreg":
                         notOffered = kid.Data.Error(sec) == Views.ClassregNotOffered;   // kein Fehler, „keine Einträge“ wüssten wir nicht
                         items = notOffered ? new List<Item>() : Items(Views.ClassregRows(kid.Data.Classreg, today, int.MaxValue));
-                        empty = notOffered ? Views.ClassregNotOffered : "Keine Klassenbucheinträge in den letzten 30 Tagen."; n = items.Count; break;
-                    case "absences": items = Items(Views.AbsenceRows(kid.Data.Classreg, today, int.MaxValue)); empty = "Keine Abwesenheiten in den letzten 30 Tagen."; n = items.Count; break;
-                    default: items = Items(Views.MessageRows(board.State(kid.Acc).Messages, today, int.MaxValue)); empty = "Keine Mitteilungen in den letzten 30 Tagen."; n = items.Count; break;
+                        empty = notOffered ? Views.ClassregNotOffered : Texte.LeerKlassenbuch; n = items.Count; break;
+                    case "absences": items = Items(Views.AbsenceRows(kid.Data.Classreg, today, int.MaxValue)); empty = Texte.LeerAbwesenheiten; n = items.Count; break;
+                    default: items = Items(Views.MessageRows(board.State(kid.Acc).Messages, today, int.MaxValue)); empty = Texte.LeerMitteilungen; n = items.Count; break;
                 }
                 int more;
                 int shown = Views.ListCut(sec, n, out more);
@@ -786,7 +786,7 @@ namespace StundenplanWidget
                             if (TakeEntry(RowHeight())) y = Row(g, draw, l, view, now, y, W, pad, grid);
                     }
                     else if (kid.Data.Lessons.Count > 0 || kid.Data.Error("timetable").Length == 0)
-                        y = Note(g, draw, "Keine Stunden in den nächsten zwei Wochen.", th.Muted, y, pad, inner);
+                        y = Note(g, draw, Texte.LeerStundenplan, th.Muted, y, pad, inner);
                 }
                 else y = RenderItems(g, draw, items, empty, y, W, pad);
                 pendingExtra = 0;

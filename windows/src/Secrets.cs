@@ -31,7 +31,7 @@ namespace StundenplanWidget
         }
 
         /// Fester Text der Diagnose, wenn sich ein Passwort nicht entschlüsseln lässt (ohne Meldung von Windows).
-        public const string ReadFixed = "Windows-Verschlüsselung (DPAPI): Lesen fehlgeschlagen";
+        public const string ReadFixed = Texte.WinDpapiLesenFehlgeschlagen;
 
         /// Das gespeicherte Passwort lesen („dpapi:…“; „b64:…“ nur von Altdaten, wird beim Speichern verschlüsselt).
         public static string Unprotect(string stored, out bool failed)

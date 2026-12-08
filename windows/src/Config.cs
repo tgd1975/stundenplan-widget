@@ -64,7 +64,7 @@ namespace StundenplanWidget
         public int IslamicOffset = 0;
         // Anordnung aller Widgets (Layout.cs): frei = jedes bleibt, wo es steht (auch bei Einstellungen ohne diese Zeilen)
         public string Layout = "frei";         // eines aus Arranger.Layouts
-        public string LayoutSide = "rechts";   // eines aus Arranger.Sides
+        public string LayoutSide = Texte.SeiteRechts;   // eines aus Arranger.Sides
         public int LayoutColumns = 2;          // Spalten bei „block“ (1–6)
         public bool Migrated;                  // beim Laden aus Version 1 übernommen
 
@@ -77,14 +77,14 @@ namespace StundenplanWidget
         {
             switch (kind)
             {
-                case "timetable": return "Stundenplan";
-                case "homework": return "Hausübungen";
-                case "exams": return "Tests";
-                case "classreg": return "Klassenbucheinträge";
-                case "absences": return "Abwesenheiten";
-                case "messages": return "Mitteilungen";
+                case "timetable": return Texte.AppNameKurz;
+                case "homework": return Texte.BereichHausuebungen;
+                case "exams": return Texte.BereichTests;
+                case "classreg": return Texte.BereichKlassenbuch;
+                case "absences": return Texte.BereichAbwesenheiten;
+                case "messages": return Texte.BereichMitteilungen;
                 case "all": return "Sammelwidget";
-                case "overview": return "Übersicht";
+                case "overview": return Texte.BereichUebersicht;
             }
             return kind;
         }
@@ -280,8 +280,8 @@ namespace StundenplanWidget
             IslamicOffset = Clamp(ToInt(Get(map, "islamicOffset", ""), 0), -2, 2);
             Layout = Get(map, "layout", "frei").Trim();
             if (Array.IndexOf(Arranger.Layouts, Layout) < 0) Layout = "frei";
-            LayoutSide = Get(map, "layoutSide", "rechts").Trim();
-            if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = "rechts";
+            LayoutSide = Get(map, "layoutSide", Texte.SeiteRechts).Trim();
+            if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = Texte.SeiteRechts;
             LayoutColumns = Clamp(ToInt(Get(map, "layoutColumns", ""), 2), 1, 6);
         }
 
@@ -378,7 +378,7 @@ namespace StundenplanWidget
             try
             {
                 if (!File.Exists(tmp)) return;
-                if (File.Exists(FilePath)) { File.Delete(tmp); return; }
+                if (File.Exists(FilePath)) { try { Wipe(tmp); } catch { } File.Delete(tmp); return; }   // erst überschreiben: SI-11, falls alter Klartext darin liegt
                 string text = File.ReadAllText(tmp, Encoding.UTF8);
                 if (text.StartsWith("version=") && text.EndsWith("\n")) File.Move(tmp, FilePath);
             }
@@ -407,7 +407,7 @@ namespace StundenplanWidget
         public const string LoadFailed = "Die Einstellungen (config.txt im Ordner %APPDATA%\\StundenplanWidget) lassen sich nicht lesen – "
             + "die Datei ist gesperrt oder beschädigt. Es wurde nichts verändert. Bitte das Programm später noch einmal starten.";
 
-        public const string NoPassword = "Bitte das Passwort eingeben.";
+        public const string NoPassword = Texte.EinstPasswortFehlt;
 
         /// "" oder warum dieser Zugang nicht benutzt oder gespeichert werden darf (SI-2, SI-5).
         public static string Refusal(Account a)

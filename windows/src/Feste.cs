@@ -67,9 +67,9 @@ namespace StundenplanWidget
         {
             switch (f)
             {
-                case "weihnachten": return "Weihnachten (Advent bis 6. Jänner)";
-                case "chanukka": return "Chanukka";
-                case "ramadan": return "Ramadan und Zuckerfest (Eid al-Fitr)";
+                case "weihnachten": return Texte.FestWeihnachten;
+                case "chanukka": return Texte.FestChanukka;
+                case "ramadan": return Texte.FestRamadan;
             }
             return f;
         }
@@ -100,7 +100,7 @@ namespace StundenplanWidget
 
         // Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
         public static readonly string[] ColorThemes = { "weltraum", "ozean", "dschungel", "einhorn", "lava", "goth" };
-        public static readonly string[] ColorThemeNames = { "Weltraum", "Ozean", "Dschungel", "Einhorn", "Lava", "Goth" };
+        public static readonly string[] ColorThemeNames = { Texte.DesignWeltraum, Texte.DesignOzean, Texte.DesignDschungel, Texte.DesignEinhorn, Texte.DesignLava, Texte.DesignGoth };
         public static readonly string[] Designs = { "standard", "saisonal", "weltraum", "ozean", "dschungel", "einhorn", "lava", "goth" };
 
         public static bool IsAlwaysDark(string key) { return key == "goth"; }

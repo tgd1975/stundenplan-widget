@@ -91,9 +91,9 @@ namespace StundenplanWidget
         {
             BaseUrl = NormalizeServer(server);
             School = (school ?? "").Trim();
-            if (BaseUrl.Length == 0) throw new UntisException(0, "Kein Server eingetragen.");
+            if (BaseUrl.Length == 0) throw new UntisException(0, Texte.FehlerKeinServer);
             if (!UrlAllowed(BaseUrl)) throw new UntisException(0, HttpsOnly);
-            if (School.Length == 0) throw new UntisException(0, "Kein Schulname eingetragen.");
+            if (School.Length == 0) throw new UntisException(0, Texte.FehlerKeinSchulname);
         }
 
         /// Akzeptiert "nessa.webuntis.com" oder eine komplette WebUntis-URL.
@@ -195,8 +195,8 @@ namespace StundenplanWidget
                                       "Keine Verbindung (" + reason.GetType().Name + ")", true);
         }
 
-        public const string NoJsonFixed = "Unerwartete Antwort – kein JSON.";
-        public const string UnexpectedFixed = "Unerwartete Antwort.";
+        public const string NoJsonFixed = Texte.FehlerKeinJsonKurz;
+        public const string UnexpectedFixed = Texte.FehlerUnerwartetKurz;
 
         /// Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3).
         public static UntisException Unexpected() { return new UntisException(0, UnexpectedFixed); }
@@ -236,8 +236,8 @@ namespace StundenplanWidget
                 key = Json.EnumOr(Json.Get(o, "errorCode"));
             }
             catch { }
-            if (status == 403) return new UntisException(403, "Keine Berechtigung (von der Schule nicht freigegeben).");
-            if (status == 404) return new UntisException(404, "Von diesem WebUntis-Server nicht angeboten.");
+            if (status == 403) return new UntisException(403, Texte.FehlerHttp403);
+            if (status == 404) return new UntisException(404, Texte.FehlerHttp404);
             if (status >= 300 && status < 400)
                 return new UntisException(status, "Server leitet um (HTTP " + status + ") – Server und Schulname prüfen.");
             return new UntisException(status, "HTTP-Fehler " + status + " bei " + what + (code.Length > 0 ? " (" + code + ")" : ""),
@@ -249,30 +249,30 @@ namespace StundenplanWidget
         {
             switch (code)
             {
-                case -8500: return "Schule nicht gefunden – Schulname prüfen.";
-                case -8504: return "Benutzername oder Passwort falsch.";
-                case -8520: return "Nicht angemeldet (Sitzung abgelaufen).";
-                case -8509: return "Keine Berechtigung.";
+                case -8500: return Texte.Rpc8500;
+                case -8504: return Texte.Rpc8504;
+                case -8520: return Texte.Rpc8520;
+                case -8509: return Texte.Rpc8509;
                 case -7004:
-                case -8507: return "Datum liegt außerhalb des Schuljahres.";
-                case -6003: return "Zu viele Treffer – bitte genauer suchen.";
+                case -8507: return Texte.Rpc7004;
+                case -6003: return Texte.Rpc6003;
             }
-            return "WebUntis-Fehler";
+            return Texte.FehlerWebuntisKurz;
         }
 
         public static string ErrorText(int code, string msg)
         {
             switch (code)
             {
-                case -8500: return "Schule nicht gefunden – Schulname prüfen.";
-                case -8504: return "Benutzername oder Passwort falsch.";
-                case -8520: return "Nicht angemeldet (Sitzung abgelaufen).";
-                case -8509: return "Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen.";
+                case -8500: return Texte.Rpc8500;
+                case -8504: return Texte.Rpc8504;
+                case -8520: return Texte.Rpc8520;
+                case -8509: return Texte.Rpc8509 + " " + Texte.HinweisKlasseEintragen;
                 case -7004:
-                case -8507: return "Datum liegt außerhalb des Schuljahres.";
-                case -6003: return "Zu viele Treffer – bitte genauer suchen.";
+                case -8507: return Texte.Rpc7004;
+                case -6003: return Texte.Rpc6003;
             }
-            return "WebUntis-Fehler " + code + (string.IsNullOrEmpty(msg) ? "" : ": " + msg);
+            return string.IsNullOrEmpty(msg) ? Texte.FehlerWebuntisCodeOhneMeldung(code.ToString()) : Texte.FehlerWebuntisCode(code.ToString(), msg);
         }
 
         static string Query(params object[] kv)
@@ -322,7 +322,7 @@ namespace StundenplanWidget
             catch
             {
                 if (status >= 500) throw HttpError(status, text, method);   // Seite des Servers statt JSON
-                throw new UntisException(0, "Unerwartete Antwort (" + method + ") – kein JSON. Server-Adresse prüfen.", NoJsonFixed);
+                throw new UntisException(0, Texte.FehlerKeinJson(method) + " " + Texte.HinweisServerPruefen, NoJsonFixed);
             }
             var root = Json.Obj(parsed);
             if (root == null) throw new UntisException(0, "Unerwartete Antwort (" + method + ").", UnexpectedFixed);
@@ -343,15 +343,15 @@ namespace StundenplanWidget
 
         public void Login(string user, string password)
         {
-            if (string.IsNullOrEmpty(user)) throw new UntisException(0, "Kein Benutzername eingetragen.");
+            if (string.IsNullOrEmpty(user)) throw new UntisException(0, Texte.FehlerKeinBenutzer);
             // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
-            if (string.IsNullOrEmpty(password)) throw new UntisException(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.");
+            if (string.IsNullOrEmpty(password)) throw new UntisException(0, Texte.SchluesselKeinPasswort);
             this.user = user; this.password = password ?? "";
             var p = new Dictionary<string, object>();
             p["user"] = user; p["password"] = password ?? ""; p["client"] = ClientId;
             var res = Json.Obj(Rpc("authenticate", p));
             if (res == null || Json.Str(res, "sessionId").Length == 0)
-                throw new UntisException(0, "Anmeldung fehlgeschlagen (keine Sitzung erhalten).");
+                throw new UntisException(0, Texte.FehlerAnmeldung);
             sessionId = Json.Str(res, "sessionId");
             PersonId = Json.Int(res, "personId");
             PersonType = Json.Int(res, "personType");
@@ -376,7 +376,7 @@ namespace StundenplanWidget
             int status = Http("GET", BaseUrl + "/WebUntis/api/token/new", Headers("*/*"), null, out text);
             string tok = (text ?? "").Trim();
             if (status != 200 || tok.Length == 0 || tok.StartsWith("<"))
-                throw new UntisException(status, "REST-Zugang nicht möglich (kein Token).");
+                throw new UntisException(status, Texte.FehlerRestToken);
             token = tok;
         }
 
@@ -461,7 +461,7 @@ namespace StundenplanWidget
                     string key = Json.Str(Json.Obj(Json.Get(Json.Obj(err), "data")), "messageKey");
                     string fixedKey = Json.EnumOr(mkey);
                     throw new UntisException(-1, "WebUntis meldet: " + (key.Length > 0 ? key : Json.Write(err)),
-                                             "WebUntis meldet einen Fehler" + (fixedKey.Length > 0 ? " (" + fixedKey + ")" : ""));
+                                             Texte.FehlerWebuntisMeldetKurz + (fixedKey.Length > 0 ? " (" + fixedKey + ")" : ""));
                 }
                 return data;
             }

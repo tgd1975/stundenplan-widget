@@ -35,7 +35,7 @@ namespace StundenplanWidget
             var loaded = Config.TryLoad(out loadError);
             if (loaded == null)   // nicht mit leeren Einstellungen weitermachen: das nächste Speichern überschriebe die Zugänge
             {
-                MessageBox.Show(loadError, "Stundenplan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(loadError, Texte.AppNameKurz, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Environment.Exit(1);
             }
             Board = new Board(loaded);
@@ -52,7 +52,7 @@ namespace StundenplanWidget
             try
             {
                 tray = new NotifyIcon();
-                tray.Text = "Stundenplan";
+                tray.Text = Texte.AppNameKurz;
                 tray.Icon = AppIcon();
                 tray.ContextMenuStrip = trayMenu;
                 tray.DoubleClick += delegate { BringAllToView(); };
@@ -191,7 +191,7 @@ namespace StundenplanWidget
             f.Close();
             ArrangeAll();   // in Zeile, Spalte und Block rücken die übrigen nach
             if (forms.Count == 0 && tray != null)
-                try { tray.ShowBalloonTip(5000, "Stundenplan", "Alle Widgets entfernt. Neue über dieses Symbol: „Widget hinzufügen“.", ToolTipIcon.Info); } catch { }
+                try { tray.ShowBalloonTip(5000, Texte.AppNameKurz, Texte.MeldungAlleWidgetsEntfernt + " " + Texte.HinweisWidgetHinzufuegenSymbol, ToolTipIcon.Info); } catch { }
         }
 
         public void SaveConfig()
@@ -220,7 +220,7 @@ namespace StundenplanWidget
         /// Gemeinsame Einträge für das Symbol im Infobereich und das Kontextmenü der Widgets.
         public void AddGlobalItems(ToolStripItemCollection items, WidgetForm source)
         {
-            var add = new ToolStripMenuItem("Widget hinzufügen");
+            var add = new ToolStripMenuItem(Texte.MenueWidgetHinzufuegen);
             foreach (string kind in Config.Kinds)
             {
                 string k = kind;
@@ -228,25 +228,25 @@ namespace StundenplanWidget
             }
             items.Add(add);
             items.Add("Zugänge && Einstellungen …", null, delegate { OpenSettings(); });   // && = ein „&“ im Menü
-            items.Add("Jetzt aktualisieren", null, delegate { RefreshNow(true); });
+            items.Add(Texte.EinstJetztAktualisieren, null, delegate { RefreshNow(true); });
             if (source != null)
             {
                 Account acc = source.CurrentAccount();
-                var web = new ToolStripMenuItem("WebUntis im Browser öffnen", null, delegate { OpenWeb(acc); });
+                var web = new ToolStripMenuItem(Texte.MenueWebuntisOeffnen, null, delegate { OpenWeb(acc); });
                 web.Enabled = acc != null && acc.IsComplete;
                 items.Add(web);
             }
-            var auto = new ToolStripMenuItem("Mit Windows starten");
+            var auto = new ToolStripMenuItem(Texte.EinstAutostart);
             auto.Checked = Config.AutostartEnabled;
             auto.Click += delegate
             {
                 try { Config.AutostartEnabled = !Config.AutostartEnabled; }
-                catch (Exception ex) { MessageBox.Show("Autostart konnte nicht geändert werden: " + ex.Message, "Stundenplan"); }
+                catch (Exception ex) { MessageBox.Show("Autostart konnte nicht geändert werden: " + ex.Message, Texte.AppNameKurz); }
             };
             items.Add(auto);
             items.Add(new ToolStripSeparator());
-            items.Add("Info", null, delegate { OpenAbout(); });
-            items.Add("Beenden", null, delegate { Exit(); });
+            items.Add(Texte.EinstInfo, null, delegate { OpenAbout(); });
+            items.Add(Texte.MenueBeenden, null, delegate { Exit(); });
         }
 
         public void OpenWeb(Account a)
@@ -425,7 +425,7 @@ namespace StundenplanWidget
             else
             {
                 st = State(a);
-                st.Error = err ?? "Unbekannter Fehler";
+                st.Error = err ?? Texte.FehlerUnbekannt;
                 st.ErrorCode = code;
             }
             States[a.Id] = st;

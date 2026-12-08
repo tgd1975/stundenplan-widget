@@ -210,11 +210,11 @@ namespace StundenplanWidget
             c.Start = Time(Json.Get(x, "startTime"));
             c.End = Time(Json.Get(x, "endTime"));
             c.EndDate = Date(Json.Get(x, "endDate"));
-            c.Title = reason.Length > 0 ? reason : "Abwesenheit";
+            c.Title = reason.Length > 0 ? reason : Texte.AbwesenheitVorgabe;
             c.Text = StripHtml(Json.Text(Json.Get(x, "text")));
             c.Status = Json.Text(Json.Get(x, "excuseStatus"));
             if (c.Status.Length == 0)
-                c.Status = Json.Truthy(excused) ? "entschuldigt" : (excused is bool && !(bool)excused) ? "offen" : "";
+                c.Status = Json.Truthy(excused) ? Texte.AbwesenheitEntschuldigt : (excused is bool && !(bool)excused) ? Texte.AbwesenheitOffen : "";
             c.Excused = excused is bool ? (bool?)(bool)excused : null;
             return c;
         }

@@ -14,29 +14,29 @@ namespace StundenplanWidget
     /// Texte, Links und Versionsangaben der Info. Alles ohne Namen, Schulen oder Zugänge.
     public static class AboutInfo
     {
-        public const string Name = "Stundenplan-Widget";
+        public const string Name = Texte.EinstName;
         public const string Copyright = "© 2026 tgd1975";
-        public const string Description = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch."
-            + "\n\nInoffizielles Projekt, nicht mit der Untis GmbH verbunden.";
-        public const string Promise = "Keine Werbung, kein Tracking, keine Server außer WebUntis.";
-        public const string DebugHint = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge.";
-        public const string DiagnoseHint = "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.";
-        public const string Copy = "Kopieren";
-        public const string Copied = "Kopiert";
+        public const string Description = Texte.EinstInfoBeschreibung
+            + "\n\n" + Texte.EinstInfoInoffiziell;
+        public const string Promise = Texte.EinstInfoVersprechen;
+        public const string DebugHint = Texte.EinstInfoVersionen;
+        public const string DiagnoseHint = Texte.DiagnoseVorher;
+        public const string Copy = Texte.EinstKopieren;
+        public const string Copied = Texte.EinstKopiert;
         public const int CopiedMs = 2000;
         public const string CopyrightLine = Copyright + " · MIT-Lizenz";
         /// Fester Text, wenn die Diagnose scheitert: nie Text oder Typ einer Ausnahme (SI-7), wie linux DIAGNOSE_FEHLER.
-        public const string DiagnoseFailed = "Die Diagnose konnte nicht erstellt werden.";
-        public const string NoAccount = "Bitte zuerst einen Zugang hinzufügen.";
-        public const string DiagnoseRunning = "Diagnose wird erstellt … (kann eine halbe Minute dauern)";
+        public const string DiagnoseFailed = Texte.DiagnoseFehler;
+        public const string NoAccount = Texte.DiagnoseOhneZugang;
+        public const string DiagnoseRunning = Texte.DiagnoseLaeuft;
         public const string Website = "https://tgd1975.github.io/stundenplan-widget/";
         public const string Guide = "https://tgd1975.github.io/stundenplan-widget/anleitung/windows/";
         public const string Source = "https://github.com/tgd1975/stundenplan-widget";
         public const string Issues = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose";
-        public const string DeviceLinkText = "Auf meinem Gerät geprüft";
+        public const string DeviceLinkText = Texte.GeraetLinkText;
         public const string DeviceTemplate = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml";
         /// Wert des Felds „Plattform“ in .github/ISSUE_TEMPLATE/geraet.yml (wie im Platzhalter dort).
-        public const string Platform = "Windows";
+        public const string Platform = Texte.PlattformWindows;
 
         /// Bezeichnung der Vorabversion in X.Y.Z.N – wie VORAB in tools/versionen.py (die CI trägt „X.Y.Z-beta.N“ als X.Y.Z.N ein).
         public const string PreRelease = "beta";
@@ -98,11 +98,11 @@ SOFTWARE.";
         public static string WindowsText(string build, string ubr, string display, bool is64)
         {
             int b;
-            if (!int.TryParse(build, NumberStyles.Integer, CultureInfo.InvariantCulture, out b) || b <= 0) return "Windows (Version nicht lesbar)";
-            string name = b >= 22000 ? "Windows 11" : b >= 10240 ? "Windows 10" : "Windows";
+            if (!int.TryParse(build, NumberStyles.Integer, CultureInfo.InvariantCulture, out b) || b <= 0) return Texte.WinDebugWindowsUnlesbar;
+            string name = b >= 22000 ? Texte.WinNameWindows11 : b >= 10240 ? Texte.WinNameWindows10 : Texte.PlattformWindows;
             string text = name + (string.IsNullOrEmpty(display) ? "" : " " + display)
                         + ", Build " + b + (string.IsNullOrEmpty(ubr) ? "" : "." + ubr);
-            return text + ", " + (is64 ? "64-Bit" : "32-Bit");
+            return text + ", " + (is64 ? Texte.WinBit64 : Texte.WinBit32);
         }
 
         /// Adresse der Issue-Vorlage geraet.yml, schon ausgefüllt (wie geraet_link in linux/stundenplan.py; die Namen sind die
@@ -146,8 +146,8 @@ SOFTWARE.";
         public static string SystemShort(string build, string display)
         {
             int b;
-            if (!int.TryParse(build, NumberStyles.Integer, CultureInfo.InvariantCulture, out b) || b <= 0) return "Windows";
-            string name = b >= 22000 ? "Windows 11" : b >= 10240 ? "Windows 10" : "Windows";
+            if (!int.TryParse(build, NumberStyles.Integer, CultureInfo.InvariantCulture, out b) || b <= 0) return Texte.PlattformWindows;
+            string name = b >= 22000 ? Texte.WinNameWindows11 : b >= 10240 ? Texte.WinNameWindows10 : Texte.PlattformWindows;
             return name + (string.IsNullOrEmpty(display) ? "" : " " + display);
         }
 
@@ -205,7 +205,7 @@ SOFTWARE.";
         readonly Label lStatus;
         readonly System.Windows.Forms.Timer copyTimer;
 
-        public AboutForm(Config c) : base("Info zu Stundenplan-Widget")
+        public AboutForm(Config c) : base(Texte.EinstInfoTitel)
         {
             cfg = c;
             table.ColumnStyles[1].Width = 420;
@@ -229,19 +229,19 @@ SOFTWARE.";
             var promise = Lbl(AboutInfo.Promise); promise.MaximumSize = new Size(420, 0); promise.Margin = new Padding(0, 0, 0, 8);
             AddWide(promise);
 
-            AddWide(Link("Website", delegate { AboutInfo.Open(AboutInfo.Website); }));
-            AddWide(Link("Anleitung für Windows", delegate { AboutInfo.Open(AboutInfo.Guide); }));
-            AddWide(Link("Quelltext", delegate { AboutInfo.Open(AboutInfo.Source); }));
-            AddWide(Link("Problem melden", delegate { AboutInfo.Open(AboutInfo.Issues); }));
+            AddWide(Link(Texte.EinstLinkWebsite, delegate { AboutInfo.Open(AboutInfo.Website); }));
+            AddWide(Link(Texte.EinstLinkAnleitung, delegate { AboutInfo.Open(AboutInfo.Guide); }));
+            AddWide(Link(Texte.EinstLinkQuelltext, delegate { AboutInfo.Open(AboutInfo.Source); }));
+            AddWide(Link(Texte.EinstLinkProblemMelden, delegate { AboutInfo.Open(AboutInfo.Issues); }));
             AddWide(Link(AboutInfo.DeviceLinkText, delegate { AboutInfo.Open(AboutInfo.DeviceLinkHere()); }));
 
             var legal = new FlowLayoutPanel(); legal.AutoSize = true; legal.WrapContents = false; legal.Margin = new Padding(0, 8, 0, 0);
             var cr = Lbl(AboutInfo.CopyrightLine); cr.Margin = new Padding(0, 0, 8, 0);
             legal.Controls.Add(cr);
-            legal.Controls.Add(Link("Lizenztext anzeigen", delegate { ShowLicense(); }));
+            legal.Controls.Add(Link(Texte.EinstLizenzAnzeigen, delegate { ShowLicense(); }));
             AddWide(legal);
 
-            Heading("Fehlerbehandlung");
+            Heading(Texte.EinstFehlerbehandlungTitel);
             var hint = Lbl(AboutInfo.DebugHint);
             hint.ForeColor = SystemColors.GrayText; hint.MaximumSize = new Size(420, 0); hint.Margin = new Padding(0, 0, 0, 6);
             AddWide(hint);
@@ -253,7 +253,7 @@ SOFTWARE.";
 
             // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, „Diagnose erstellen …“.
             // „Schließen“ bleibt nach Systemkonvention unten rechts (docs/gestaltung/README.md, Plattformgrenzen).
-            var bClose = Btn("Schließen"); var bCopy = Btn(AboutInfo.Copy); bDiag = Btn("Diagnose erstellen …");
+            var bClose = Btn(Texte.EinstSchliessen); var bCopy = Btn(AboutInfo.Copy); bDiag = Btn(Texte.EinstDiagnoseErstellen);
             bClose.DialogResult = DialogResult.Cancel; AcceptButton = bClose; CancelButton = bClose;
             copyTimer = new System.Windows.Forms.Timer(); copyTimer.Interval = AboutInfo.CopiedMs;
             copyTimer.Tick += delegate { copyTimer.Stop(); bCopy.Text = AboutInfo.Copy; };
@@ -294,8 +294,8 @@ SOFTWARE.";
             string path;
             using (var dlg = new SaveFileDialog())
             {
-                dlg.Title = "Diagnose speichern";
-                dlg.Filter = "JSON-Datei (*.json)|*.json";
+                dlg.Title = Texte.EinstDiagnoseSpeichernTitel;
+                dlg.Filter = Texte.EinstDateifilterJson + "|*.json";
                 dlg.FileName = Diagnose.DefaultFileName;
                 dlg.InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
                 dlg.OverwritePrompt = true;
@@ -347,7 +347,7 @@ SOFTWARE.";
         /// Der Text der MIT-Lizenz zum Lesen.
         class LicenseForm : DialogBase
         {
-            public LicenseForm() : base("MIT-Lizenz")
+            public LicenseForm() : base(Texte.DialogLizenzTitel)
             {
                 table.ColumnStyles[1].Width = 460;
                 var box = new TextBox();
@@ -355,7 +355,7 @@ SOFTWARE.";
                 box.Text = AboutInfo.License.Replace("\r\n", "\n").Replace("\n", "\r\n");
                 AddWide(box);
                 Shown += delegate { box.Select(0, 0); };
-                var close = Btn("Schließen");
+                var close = Btn(Texte.EinstSchliessen);
                 close.DialogResult = DialogResult.Cancel; CancelButton = close; AcceptButton = close;
                 AddWide(ButtonRow(close));
                 Controls.Add(table);

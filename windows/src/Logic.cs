@@ -11,8 +11,16 @@ namespace StundenplanWidget
         public static int Minutes(int hmm) { return hmm / 100 * 60 + hmm % 100; }
         public static string Hhmm(int hmm) { return string.Format("{0:00}:{1:00}", hmm / 100, hmm % 100); }
 
-        public static readonly string[] DayNames = { "Sonntag", "Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag" };
-        public static readonly string[] DayShort = { "So", "Mo", "Di", "Mi", "Do", "Fr", "Sa" };
+        public static readonly string[] DayNames = SundayFirst(Texte.Wochentage);
+        public static readonly string[] DayShort = SundayFirst(Texte.WochentageKurz);
+
+        /// Die Wochentage aus Texte beginnen mit Montag; DayOfWeek zählt ab Sonntag.
+        static string[] SundayFirst(string[] mondayFirst)
+        {
+            var list = new string[7];
+            for (int i = 0; i < 7; i++) list[(i + 1) % 7] = mondayFirst[i];
+            return list;
+        }
 
         /// Ordnet Stundennummern zu (über das Zeitraster der Schule).
         public static void ApplyTimegrid(List<Lesson> lessons, List<TimeUnit> grid)
@@ -118,7 +126,7 @@ namespace StundenplanWidget
             if (!view.HasDay) return view;
             int diff = (int)(view.Date - now.Date).TotalDays;
             view.IsToday = diff == 0;
-            view.Title = diff == 0 ? "Heute" : diff == 1 ? "Morgen" : DayNames[(int)view.Date.DayOfWeek];
+            view.Title = diff == 0 ? Texte.TagtitelHeute : diff == 1 ? Texte.TagtitelMorgen : DayNames[(int)view.Date.DayOfWeek];
             view.DateText = DayShort[(int)view.Date.DayOfWeek] + ", " + view.Date.ToString("dd.MM.", CultureInfo.InvariantCulture);
             if (diff > 6) view.DateText = view.Date.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
             return view;
@@ -126,8 +134,8 @@ namespace StundenplanWidget
 
         public static string LessonTag(Lesson l)
         {
-            return l.Cancelled ? "Entfall" : l.Exam ? "Prüfung" : l.TeacherChanged ? "Vertretung"
-                 : l.RoomChanged ? "Raumänderung" : l.Irregular ? "Änderung" : "";
+            return l.Cancelled ? Texte.TagEntfall : l.Exam ? Texte.TagPruefung : l.TeacherChanged ? Texte.TagVertretung
+                 : l.RoomChanged ? Texte.TagRaumaenderung : l.Irregular ? Texte.TagAenderung : "";
         }
     }
 
@@ -154,10 +162,10 @@ namespace StundenplanWidget
         {
             int entries = 0;
             foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
-            return cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : "Klasse ?") + "): "
-                + CountText(cd.Lessons.Count, "Stunde", "Stunden") + ", " + CountText(cd.Homework.Count, "Hausübung", "Hausübungen") + ", "
-                + CountText(cd.Exams.Count, "Test", "Tests") + ", " + CountText(entries, "Klassenbucheintrag", "Klassenbucheinträge") + ", "
-                + CountText(cd.Classreg.Count - entries, "Abwesenheit", "Abwesenheiten");
+            return cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : Texte.TestKlasseUnbekannt) + "): "
+                + CountText(cd.Lessons.Count, "Stunde", "Stunden") + ", " + CountText(cd.Homework.Count, "Hausübung", Texte.BereichHausuebungen) + ", "
+                + CountText(cd.Exams.Count, Texte.UebersichtTestVorgabe, Texte.BereichTests) + ", " + CountText(entries, Texte.UebersichtKlassenbucheintrag, Texte.BereichKlassenbuch) + ", "
+                + CountText(cd.Classreg.Count - entries, Texte.AbwesenheitVorgabe, Texte.BereichAbwesenheiten);
         }
 
         /// Rot nur bei einem Fehler des Zugangs (Anmeldung, Netz), wie auf den anderen Plattformen; keine Kinder allein ist kein Fehler.
@@ -168,7 +176,7 @@ namespace StundenplanWidget
         /// die Mitteilungen, ein Fehler des Zugangs.
         public static string Describe(AccountData d)
         {
-            var text = new StringBuilder("Verbindung OK.");
+            var text = new StringBuilder(Texte.TestVerbindungOk);
             foreach (var cd in d.Children)
             {
                 text.Append("\n\n✓ ").Append(Views.ChildSummary(cd));
@@ -197,18 +205,18 @@ namespace StundenplanWidget
 
         /// getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
         /// Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
-        public const string ClassregNotOffered = "Klassenbucheinträge gibt die Schule für Apps nicht frei.";
+        public const string ClassregNotOffered = Texte.FehlerKlassenbuchNichtFreigegeben;
 
         public static string SectionTitle(string s)
         {
             switch (s)
             {
-                case "timetable": return "Stundenplan";
-                case "homework": return "Hausübungen";
-                case "exams": return "Tests";
-                case "classreg": return "Klassenbucheinträge";
-                case "absences": return "Abwesenheiten";
-                case "messages": return "Mitteilungen";
+                case "timetable": return Texte.AppNameKurz;
+                case "homework": return Texte.BereichHausuebungen;
+                case "exams": return Texte.BereichTests;
+                case "classreg": return Texte.BereichKlassenbuch;
+                case "absences": return Texte.BereichAbwesenheiten;
+                case "messages": return Texte.BereichMitteilungen;
             }
             return s;
         }
@@ -218,12 +226,12 @@ namespace StundenplanWidget
         {
             switch (s)
             {
-                case "timetable": return "Plan";
+                case "timetable": return Texte.ReiterStundenplan;
                 case "homework": return "HÜ";
-                case "exams": return "Tests";
-                case "classreg": return "Einträge";
-                case "absences": return "Abwesend";
-                case "messages": return "Mitteil.";
+                case "exams": return Texte.BereichTests;
+                case "classreg": return Texte.ReiterKlassenbuch;
+                case "absences": return Texte.AbwesenheitAbwesend;
+                case "messages": return Texte.ReiterMitteilungen;
             }
             return s;
         }
@@ -259,7 +267,7 @@ namespace StundenplanWidget
         public static string ListMoreText(int more) { return "+ " + more + " weitere"; }
 
         /// Kopf der Liste: mit Kinderzeile (◀ Name n/m ▶) „Heute“ (der Name steht nur dort), sonst der Vorname.
-        public static string ListTitle(bool kidRow, string firstName) { return kidRow ? "Heute" : firstName; }
+        public static string ListTitle(bool kidRow, string firstName) { return kidRow ? Texte.TagtitelHeute : firstName; }
 
         /// Überschrift eines Bereichs in der Liste; beim Stundenplan mit dem gezeigten Tag („Stundenplan – Heute (Mo, 09.11.)“).
         public static string ListHeading(string section, string dayTitle, string dateText)
@@ -295,9 +303,9 @@ namespace StundenplanWidget
             DateTime day;
             try { day = UntisClient.FromUntisDate(d); } catch { return ""; }
             int diff = (int)(day - today.Date).TotalDays;
-            if (diff == 0) return "heute";
-            if (diff == 1) return "morgen";
-            if (diff == -1) return "gestern";
+            if (diff == 0) return Texte.RelativHeute;
+            if (diff == 1) return Texte.RelativMorgen;
+            if (diff == -1) return Texte.RelativGestern;
             return Timetable.DayShort[(int)day.DayOfWeek] + " " + day.ToString("dd.MM.", CultureInfo.InvariantCulture);
         }
 
@@ -401,7 +409,7 @@ namespace StundenplanWidget
                 if (list.Count >= limit) break;
                 var r = new ListRow();
                 r.Left = DayLabel(c.Date, today);
-                r.Title = c.Title.Length > 0 ? c.Title : "Eintrag";
+                r.Title = c.Title.Length > 0 ? c.Title : Texte.KlassenbuchEintragStandard;
                 r.Right = c.Subject;
                 r.Detail = c.Text;
                 list.Add(r);
@@ -419,7 +427,7 @@ namespace StundenplanWidget
                 var r = new ListRow();
                 if (c.Excused.HasValue && !c.Excused.Value) { r.Accent = "red"; r.RightMarked = true; }
                 r.Left = DayLabel(c.Date, today);
-                r.Title = (c.Kind == "late" ? "Verspätung" : "Abwesend") + (c.Title.Length > 0 && c.Title != "Verspätung" ? ": " + c.Title : "");
+                r.Title = (c.Kind == "late" ? Texte.AbwesenheitVerspaetung : Texte.AbwesenheitAbwesend) + (c.Title.Length > 0 && c.Title != Texte.AbwesenheitVerspaetung ? ": " + c.Title : "");
                 r.Right = c.Status;
                 r.Detail = JoinParts(c.Start != 0 ? Timetable.Hhmm(c.Start) + "–" + Timetable.Hhmm(c.End) : "", c.Text);
                 list.Add(r);
@@ -439,7 +447,7 @@ namespace StundenplanWidget
                 if (news || m.Unread) { r.Accent = "accent"; r.LeftMarked = true; r.SymbolMarked = true; }
                 r.Symbol = news ? "★" : "✉";
                 r.Left = DayLabel(m.Date, today);
-                r.Title = m.Subject.Length > 0 ? m.Subject : news ? "Nachricht des Tages" : "Mitteilung";
+                r.Title = m.Subject.Length > 0 ? m.Subject : news ? Texte.MitteilungNachrichtDesTages : Texte.MitteilungStandard;
                 r.Right = m.Sender;
                 r.Detail = m.Preview;
                 list.Add(r);
@@ -504,7 +512,7 @@ namespace StundenplanWidget
                 foreach (var e in ExamsView(cd.Exams, today))
                 {
                     if (e.Date > examHorizon) break;
-                    outList.Add(new OverviewItem(e.Date, e.Start, 2, "exam", ((e.Kind.Length > 0 ? e.Kind : "Test") + " " + e.Subject).Trim(),
+                    outList.Add(new OverviewItem(e.Date, e.Start, 2, "exam", ((e.Kind.Length > 0 ? e.Kind : Texte.UebersichtTestVorgabe) + " " + e.Subject).Trim(),
                         DayLabel(e.Date, today) + (e.Start != 0 ? ", " + Timetable.Hhmm(e.Start) : "") + (e.Text.Length > 0 ? " · " + e.Text : ""), who));
                 }
                 foreach (var h in cd.Homework)
@@ -516,7 +524,7 @@ namespace StundenplanWidget
                 foreach (var c in cd.Classreg)
                 {
                     if (c.Date < regFrom) continue;
-                    string title = c.Kind == "absence" ? "Abwesend" : c.Kind == "late" ? "Verspätet" : "Klassenbucheintrag";
+                    string title = c.Kind == "absence" ? Texte.AbwesenheitAbwesend : c.Kind == "late" ? Texte.UebersichtVerspaetet : Texte.UebersichtKlassenbucheintrag;
                     string detail = DayLabel(c.Date, today) + ": " + c.Title + (c.Subject.Length > 0 ? " (" + c.Subject + ")" : "");
                     if (c.Kind != "entry" && c.Status.Length > 0) detail += " – " + c.Status;
                     outList.Add(new OverviewItem(c.Date, c.Start, 4, c.Kind == "entry" ? "entry" : "absence", title, detail, who));

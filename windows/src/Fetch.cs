@@ -111,7 +111,7 @@ namespace StundenplanWidget
                 if (previous != null) foreach (var m in previous.Messages) if (m.Kind == "message") kept.Add(m);
                 acc.Messages = s.GetMessages(today, previous != null ? kept : null, out messagesError);
                 if (messagesError != null) { acc.MessagesError = messagesError.Message; acc.MessagesErrorReport = messagesError.Report(); }
-                if (kids.Count == 0) acc.Error = "Für dieses Konto wurden keine Schüler gefunden.";
+                if (kids.Count == 0) acc.Error = Texte.FehlerKeineSchueler;
             }
             finally { s.Logout(); }
             return acc;

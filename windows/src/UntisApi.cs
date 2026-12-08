@@ -71,7 +71,7 @@ namespace StundenplanWidget
         }
 
         /// Hat WebUntis keinen Namen geliefert: „Kind“ und die Nummer (RFB-5).
-        static string KidName(string name, int id) { return name.Length > 0 ? name : "Kind " + id; }
+        static string KidName(string name, int id) { return name.Length > 0 ? name : Texte.KindNameVorgabe(id.ToString()); }
 
         // ------------------------------------------------------------ Stundenplan
         public List<TimeUnit> GetTimegrid()
@@ -107,7 +107,7 @@ namespace StundenplanWidget
                     if (string.Equals(Json.Str(k, "name").Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase))
                         return Json.Int(k, "id");
                 }
-            throw new UntisException(0, "Klasse \"" + name + "\" nicht gefunden.", "Klasse nicht gefunden.");
+            throw new UntisException(0, "Klasse \"" + name + "\" nicht gefunden.", Texte.FehlerKlasseNichtGefundenKurz);
         }
 
         public List<Lesson> GetTimetable(int elementId, int elementType, DateTime from, DateTime to)
@@ -369,7 +369,7 @@ namespace StundenplanWidget
         public static List<SchoolInfo> SearchSchools(string query, params string[] extraUrls)
         {
             string q = (query ?? "").Trim();
-            if (q.Length < 3) throw new UntisException(-6003, "Bitte mindestens 3 Zeichen eingeben.");
+            if (q.Length < 3) throw new UntisException(-6003, Texte.FehlerSucheZuKurz);
             var urls = new List<string>(extraUrls);
             urls.Add("https://schoolsearch.webuntis.com/schoolquery2");
             urls.Add("https://mobile.webuntis.com/ms/schoolquery2");
@@ -418,7 +418,7 @@ namespace StundenplanWidget
                     last = ex;
                 }
             }
-            throw last ?? new UntisException(0, "Schulsuche nicht erreichbar.");
+            throw last ?? new UntisException(0, Texte.FehlerSucheNichtErreichbar);
         }
     }
 }

@@ -54,7 +54,7 @@ namespace StundenplanWidget
     {
         public int Id, Date, Start, End;
         public string Subject = "";
-        public string Kind = "";    // z. B. "Schularbeit", "Test"
+        public string Kind = "";    // z. B. "Schularbeit", Texte.UebersichtTestVorgabe
         public string Name = "", Text = "", Rooms = "", Teachers = "";
     }
 
@@ -64,7 +64,7 @@ namespace StundenplanWidget
         public int Date, Start, End, EndDate;
         public string Title = "";   // Grund / Kategorie
         public string Text = "", Subject = "";
-        public string Status = "";  // "entschuldigt", "offen", … (nur Abwesenheiten)
+        public string Status = "";  // Texte.AbwesenheitEntschuldigt, Texte.AbwesenheitOffen, … (nur Abwesenheiten)
         public bool? Excused;
     }
 
@@ -208,7 +208,7 @@ namespace StundenplanWidget
         public DateTime Date;
         public bool HasDay;
         public bool IsToday;
-        public string Title = "";      // "Heute", "Morgen", "Montag"
+        public string Title = "";      // Texte.TagtitelHeute, Texte.TagtitelMorgen, Wochentag
         public string DateText = "";   // "Mo, 30.11."
         public List<Lesson> Lessons = new List<Lesson>();
     }
@@ -253,7 +253,7 @@ namespace StundenplanWidget
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(now.ToString("s", CultureInfo.InvariantCulture)).Append("  ");
-            if (ex == null) return sb.Append("Unbekannter Fehler").Append("\r\n\r\n").ToString();
+            if (ex == null) return sb.Append(Texte.FehlerUnbekannt).Append("\r\n\r\n").ToString();
             for (int depth = 0; ex != null && depth < 5; ex = ex.InnerException, depth++)
             {
                 if (depth > 0) sb.Append("\r\n  innere Ausnahme: ");

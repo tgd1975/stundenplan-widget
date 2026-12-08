@@ -174,7 +174,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   Eine `config.txt` der Version 1 (ein Zugang, ein Fenster) wird beim ersten Start übernommen –
   ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt ohne das
   Passwort als `config-v1.txt` erhalten.
-- Verbindungen nur über `https://` (TLS 1.2); eine Adresse mit `http://` wird abgelehnt.
+- Verbindungen nur über `https://` (TLS 1.2 und 1.3); eine Adresse mit `http://` wird abgelehnt.
 - Letzter Stand je Zugang in `cache-<id>.json` → Anzeige auch offline nach Neustart.
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
@@ -204,27 +204,16 @@ Mock-Server starten (Repository-Wurzel):
 python3 tools/mock_untis.py 8765
 ```
 
-Unter Windows:
+Unter Windows (baut einen eigenen Test-Build mit `/define:MOCK`, kompiliert alle `tests\*.cs` und führt sie aus; die
+ausgelieferte `StundenplanWidget.exe` enthält die Ausnahme für `http://127.0.0.1` nicht, SI-5):
 
 ```bat
 cd windows
-build.cmd /ci
-%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /codepage:65001 /out:tests\test.exe /r:StundenplanWidget.exe /r:System.Web.Extensions.dll tests\Test.cs
-copy StundenplanWidget.exe tests\ && tests\test.exe
+tests\ci.cmd
 ```
 
-Mit Mono (Linux/macOS):
-
-```bash
-cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:StundenplanWidget.exe \
-  -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll \
-  $(for f in ../assets/decor/*.png; do printf -- '-resource:%s,decor.%s ' "$f" "$(basename "$f")"; done) src/*.cs
-```
-
-```bash
-cd windows && mcs -langversion:5 -codepage:utf8 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/*.cs \
-  && cp StundenplanWidget.exe tests/ && mono tests/test.exe
-```
+Mit Mono (Linux/macOS) und in Docker: Test-Build mit `-define:MOCK` nach `tests/StundenplanWidget.exe`, dann alle
+`tests/*.cs` gegen ihn übersetzen – genaue Befehle in `docs/entwicklung/bauen.md`.
 
 ## Einschränkungen
 
