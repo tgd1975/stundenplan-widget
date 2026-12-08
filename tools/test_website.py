@@ -344,7 +344,15 @@ class GeprueftTest(unittest.TestCase):
         ausloeser = pages[True]   # YAML liest den Schlüssel „on“ als wahr
         self.assertEqual(ausloeser["workflow_run"]["workflows"], [release["name"]])
         schritte = pages["jobs"]["build"]["steps"]
-        self.assertEqual((schritte[0]["with"]["ref"], schritte[0]["with"]["fetch-depth"]), ("release", 0))
+        self.assertEqual((schritte[0]["with"]["ref"], schritte[0]["with"]["fetch-depth"]), ("main", 0))
+
+    def test_website_wird_von_main_gebaut(self):
+        # Besitzer, 2026-12-08: die Website zeigt den Stand von main, nicht den von release
+        pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+        push = pages[True]["push"]
+        self.assertEqual(push["branches"], ["main"])
+        for pfad in ("docs/**", "mkdocs.yml", "tools/versionen.py"):
+            self.assertIn(pfad, push["paths"])
 
     def test_website_bau_holt_nur_die_tags_dazu(self):
         # SI-8: Der Workflow der Website braucht für die Tags keine weiteren Rechte
