@@ -18,6 +18,8 @@ Vorbeigehen auf dem Startbildschirm. Die Gestaltung nimmt, was auf jedem Schreib
 - **Rotstift** – Rot für das, was ausfällt oder fehlt.
 - **Heftpapier** – ein warmes Weiß statt Grau; dunkel ein Tintenblau statt Schwarz.
 
+Das gilt für die Widgets und Apps. Die Website trägt Lektüre-Gelb und Graphit ([Website](#website)).
+
 Freundlich, nicht kindlich: runde Formen und eine klare Schrift, keine Comicfiguren, keine
 Emojis in der Oberfläche. Was zählt, ist auf einen Blick lesbar.
 
@@ -34,7 +36,8 @@ werden sie nicht geändert.
 | `logo.svg`, `logo-dunkel.svg` | Bildmarke und Wortmarke auf hellem / dunklem Grund – das Logo |
 | `logo-schwarz.svg`, `logo-weiss.svg` | Einfarbig: Druck, Stempel, Aufkleber, Fotos |
 | `bildmarke.svg`, `bildmarke-dunkel.svg` | Bildmarke allein, farbig |
-| `bildmarke-auf-tinte.svg` | Bildmarke auf `tinte`: Kopf der Website |
+| `bildmarke-auf-tinte.svg` | Bildmarke auf `tinte`: Flächen in der Projektfarbe |
+| `bildmarke-auf-gelb.svg`, `bildmarke-gelb.svg` | Kopf der Website: einfarbig `graphit` auf `gelb` (hell), `gelb` auf `web-surface` (dunkel) |
 | `bildmarke-schwarz.svg`, `bildmarke-weiss.svg` | Bildmarke einfarbig; der Marker als Fläche, die Zeile ausgespart |
 | `wortmarke.svg`, `wortmarke-dunkel.svg`, `wortmarke-weiss.svg` | Wortmarke allein |
 | `app-symbol.svg` | Bildmarke auf `tinte`-Quadrat: App-Symbol, Avatar, Vorschaubild |
@@ -43,13 +46,14 @@ werden sie nicht geändert.
 - Schutzzone: eine Zeilenhöhe der Bildmarke auf jeder Seite. Kleinste Bildmarke: 24 px hoch,
   darunter das Favicon.
 - Nicht: die Bildmarke drehen oder spiegeln, den Marker in einer anderen Farbe als `marker`, die
-  farbige Bildmarke auf `tinte` (dort `bildmarke-auf-tinte.svg`), die Wortmarke in einer anderen
-  Schrift setzen.
+  farbige Bildmarke auf `tinte` oder `gelb` (dort `bildmarke-auf-tinte.svg`,
+  `bildmarke-auf-gelb.svg`), die Wortmarke in einer anderen Schrift setzen.
 
 ## Farben
 
 `tokens.json` hält jede Farbe für das helle und das dunkle Design, dazu Schrift, Abstände und
-Radien. Die Namen gelten überall: in der Website (`stundenplan.css`), in den Widgets und in Bildern.
+Radien. Die Namen gelten überall: in den Widgets, in Bildern und in der Website (`stundenplan.css`), die
+dazu eigene Farben hat ([Website](#website)).
 
 | Token | Hell | Dunkel | Wofür |
 | --- | --- | --- | --- |
@@ -77,6 +81,33 @@ Radien. Die Namen gelten überall: in der Website (`stundenplan.css`), in den Wi
   Test die Pill „Prüfung“, Erledigtes ein ✓. Wer Rot und Orange nicht unterscheidet, liest den Text.
 - **Android ab 12** nimmt für `bg`, `ink`, `muted`, `now` und `accent` die Farben des
   Hintergrundbilds (Material You). Die Statusfarben bleiben die der Tabelle.
+
+### Website
+
+Die Website trägt **Lektüre-Gelb und Graphit**, wie die gelben Lektürehefte und der Bleistift.
+Königsblau als Kopf las sich wie Buchhaltungssoftware, nicht wie Schule. Die Widgets behalten ihre
+Farben, auch auf ihren Bildern in der Website.
+
+| Token | Hell | Dunkel | Wofür |
+| --- | --- | --- | --- |
+| `gelb` | #f5c400 | gleich | Kopf (hell); Schrift im Kopf und Links (dunkel); Markerstrich unter Links |
+| `graphit` | #1d1d1b | gleich | Schrift und Bildmarke auf `gelb`; Links (hell) |
+| `web-bg` | #fbf9f3 | #1b1b19 | Hintergrund |
+| `web-surface` | #ffffff | #252522 | Code und Flächen; dunkel der Kopf |
+| `web-ink` | #1d1d1b | #f1eee4 | Text |
+| `web-muted` | #5c5a54 | #a8a59c | Navigation, Inhaltsverzeichnis, Suche |
+| `web-line` | #e6e2d6 | #34332f | Trennlinien, Rahmen – nie Text |
+
+- **Kopf:** hell `gelb` mit Schrift und `bildmarke-auf-gelb.svg` in `graphit`, dunkel `web-surface`
+  mit Schrift und `bildmarke-gelb.svg` in `gelb`. Der gewählte Reiter ist unterstrichen.
+- **Links:** im Text dünn unterstrichen, damit sie nicht nur an der Farbe zu erkennen sind. Hell
+  `graphit` mit einem Markerstrich in `gelb`, beim Zeigen ganz markiert – Gelb ist als Schrift auf
+  hellem Grund nicht lesbar (1,6:1). Dunkel sind Links `gelb`. Knöpfe in der Linkfarbe.
+- **Gelb nur auf der Website:** In den Widgets heißt Gelb „läuft jetzt“ (`now`). Als Akzent der
+  Widgets kommt es deshalb nicht in Frage.
+- `<mark>`, die Marken in „Was ist neu“ und die Statusfarben nehmen weiter `now`, `change` und
+  `on-status`. Favicon und App-Symbol bleiben in `tinte`, sie stehen für die Apps.
+  `tools/test_website.py` rechnet die Kontraste nach.
 
 ## Schrift
 
@@ -227,6 +258,7 @@ mit `tools/make_decor.py`.
 
 ## Stand der Umsetzung
 
-Diese Seite beschreibt das Ziel. Die Website folgt ihr; die Widgets und App-Symbole tragen noch die
-alte Gestaltung (Blau #1a73e8, graues Dunkel, kalenderförmiges Symbol). Die Umstellung je Plattform
-steht in [TODO.md](../../TODO.md). Bis dahin gilt: Neue Oberfläche entsteht schon nach dieser Seite.
+Diese Seite beschreibt das Ziel. Die Website folgt ihr, mit eigenen Farben ([Website](#website));
+die Widgets und App-Symbole tragen noch die alte Gestaltung (Blau #1a73e8, graues Dunkel,
+kalenderförmiges Symbol). Die Umstellung je Plattform steht in [TODO.md](../../TODO.md). Bis dahin
+gilt: Neue Oberfläche entsteht schon nach dieser Seite.

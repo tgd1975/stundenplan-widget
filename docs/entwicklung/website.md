@@ -25,8 +25,10 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
 ## Aussehen
 
 - **Theme Material in den Farben der Gestaltung:** `primary` und `accent` stehen auf `custom`, die
-  Werte setzt `docs/gestaltung/stundenplan.css`. Kopf: `bildmarke-auf-tinte.svg`, Tab:
-  `favicon.svg`, Schrift Lexend, Code Roboto Mono.
+  Werte setzt `docs/gestaltung/stundenplan.css`: Lektüre-Gelb und Graphit
+  ([Gestaltung](../gestaltung/README.md#website)). Kopf: `bildmarke-auf-gelb.svg`, dunkel
+  `bildmarke-gelb.svg` (Vorlage `docs/theme/partials/logo.html`), Tab: `favicon.svg`, Schrift
+  Lexend, Code Roboto Mono.
 - **Eine Farbe ändert sich zuerst in `tokens.json`,** dann in `stundenplan.css`. Danach bekommt die
   CSS-Datei in `mkdocs.yml` einen neuen Hash (`sha256sum docs/gestaltung/stundenplan.css | cut -c1-8`),
   damit Browser die alten Stile nicht aus dem Cache nehmen. Der Test nennt den richtigen Wert.
