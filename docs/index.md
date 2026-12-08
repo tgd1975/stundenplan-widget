@@ -50,6 +50,10 @@ steht unter [Geprüfte Geräte](anleitung/geprueft.md). Manches in WebUntis ist 
 beschrieben. Fehlt bei dir etwas, hilft eine
 [Rückmeldung](anleitung/faq.md#etwas-fehlt-oder-stimmt-nicht).
 
+stundenplan-widget ist ein Open-Source-Projekt und lebt von deiner Mithilfe. Ob die Widgets auf
+deinem Gerät laufen, wissen wir nur von dir.
+[Melde dein Gerät](anleitung/geprueft.md#dein-gerat-fehlt).
+
 !!! info "Inoffizielles Projekt"
     stundenplan-widget gehört nicht zur Untis GmbH und wird nicht von ihr unterstützt. „Untis“
     und „WebUntis“ sind Marken der Untis GmbH. Die Widgets nutzen deinen eigenen WebUntis-Zugang.
