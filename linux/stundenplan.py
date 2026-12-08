@@ -1920,7 +1920,11 @@ def cmd_diagnose(args):
             entry["error"] = e.report()   # fester Text: nichts vom Zugang oder vom Server
         except Exception as e:  # noqa: BLE001 – fremde Meldungen können Pfade, Namen oder Adressen enthalten
             entry["error"] = report_foreign_error(e)
-        entry["calls"] = [{"what": w, "status": st, "body": u.anonymize(body, ids=ids)} for w, st, body in trace]
+        try:
+            entry["calls"] = [{"what": w, "status": st, "body": u.anonymize(body, ids=ids)} for w, st, body in trace]
+        except Exception as e:  # noqa: BLE001 – kein Inhalt in die Meldung; die übrigen Zugänge laufen weiter
+            entry["calls"] = []
+            entry["error"] = entry["error"] or report_foreign_error(e)
         report["accounts"].append(entry)
         print(f"Zugang {i + 1}: {len(trace)} Anfragen aufgezeichnet" + (f", Fehler: {entry['error']}" if entry["error"] else ""))
     out = Path(args.out).expanduser()
