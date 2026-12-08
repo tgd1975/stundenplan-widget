@@ -98,7 +98,7 @@ dort, und das Programm startet sie nur.
 | Position | Anordnung für alle Widgets (Einstellungen): **frei** (je Widget gespeichert, Bildschirmkoordinaten; liegt sie nach einem Bildschirmwechsel außerhalb, rückt das Fenster in den sichtbaren Bereich; neue Widgets oben rechts beginnend an einen freien Platz, mit 24 Punkten Abstand zu jedem Fenster und bündig neben ihm), **Zeile**, **Spalte** oder **Block** (Ausrichtung rechts, links, mittig; Spaltenzahl) in der Reihenfolge der Widget-Liste, 24 Punkte Abstand im sichtbaren Bereich des Bildschirms mit der Menüleiste; zu breite Zeilen und zu hohe Spalten brechen um; wird ein Widget höher oder niedriger, ordnet sich der Rest neu. Zieht man ein Widget mit der Maus, stellt das die Anordnung auf „frei“: es bleibt, wo es losgelassen wird, die anderen bleiben stehen. Einstellungen ohne Anordnung gelten als „frei“, die Positionen bleiben |
 | Hell/Dunkel | Grunddesign „Wie macOS“ folgt dem System sofort (`NSApp.effectiveAppearance`), sonst fest; Deckkraft einstellbar |
 | Neu zeichnen | nach jedem Abruf, zu jedem Stundenwechsel, beim Tageswechsel |
-| Einstellungsfenster | Bedienelemente und Hintergründe vom System; Schalter und „Speichern“ in `tinte`, Links in `accent` (hell/dunkel), Fehler in `cancel` – Werte aus `docs/gestaltung/tokens.json`, wie unter Linux |
+| Einstellungsfenster | Bedienelemente und Hintergründe vom System; Schalter, Pfeile, Auswahl und Links hell `tinte`, dunkel `accent`; der gefüllte Standardknopf („Speichern“) in beiden Modi `tinte` mit weißer Schrift (macOS färbt die Schrift nicht um); Fehler in `cancel` – Werte aus `docs/gestaltung/tokens.json`, wie unter Linux |
 
 ### Abruf
 

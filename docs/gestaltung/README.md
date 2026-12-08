@@ -150,6 +150,8 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
       `accent`). Maße gelten in Punkten, nicht in Pixeln.
     - **Android:** Die Farbe der gefüllten Bedienelemente heißt `control`: hell `tinte`, dunkel
       `accent`; ab Android 12 gilt der Akzent des Systems.
+    - **Meldungen:** Windows zeigt „Bitte zuerst einen Zugang hinzufügen.“ und „Gespeichert …“ in
+      einem Dialogfenster (Plattformstil), die anderen Plattformen als Zeile im Fenster.
 - **Marke:** App-Symbol (`app-symbol.svg`) und der Name „Stundenplan-Widget“ im Fenstertitel bzw.
   Menüeintrag. Kein Logo im Dialog.
 - **Gleiche Seiten und Begriffe auf allen Plattformen:**
@@ -169,6 +171,9 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
 - **Anordnung und Rand:** Zwischen Widgets und zum Rand des Bildschirms sind es 24 px. Oben bleibt
   die Leiste des Desktops frei. „Frei“ lässt jedes Widget an seinem Platz; Zeile, Spalte und
   Block brechen um, wenn sie zu breit oder hoch werden.
+  Die Auswahl heißt auf Windows und Mac „Frei (jedes Widget, wo du es hinziehst)“, unter Linux
+  „Frei (jedes Widget bleibt an seinem Platz)“, weil sich Conky-Widgets nicht ziehen lassen. Der
+  Hinweis, dass das Ziehen mit der Maus die Anordnung auf „Frei“ stellt, entfällt unter Linux.
 
 Stand: Linux folgt dem (`linux/einstellungen.py`). Windows und Mac heißen noch „Zugänge &
 Einstellungen“; die Begriffe dort werden beim nächsten Umbau angeglichen.
