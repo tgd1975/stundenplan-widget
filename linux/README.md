@@ -119,7 +119,7 @@ Bildschirm, nicht von der Arbeitsfläche. Das Skript liest die Höhe der Leiste 
 
 Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (Seite „Widgets“: ↑ ↓ oder am Griff ziehen).
 
-**Höhe:** je Widget fest (in px; was nicht hineinpasst, wird gekürzt: „… und 3 weitere“) oder so
+**Höhe:** je Widget fest (in px; was nicht hineinpasst, wird gekürzt: „+ 3 weitere“) oder so
 hoch wie der Inhalt. Für Spalte und Block berechnet das Skript die Höhe aus dem Inhalt, bei
 wechselnden Kindern die größte. Es vergleicht sie mit dem echten Fenster (`xwininfo`) und rückt die
 Widgets nach, wenn sich der Inhalt ändert. Den Bildschirm liest es mit `xrandr`.

@@ -585,10 +585,10 @@ class Out:
         self.end_entries()
 
     def fit(self):
-        """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „… und N weitere“."""
+        """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „+ N weitere“."""
         if not self.max_height or text_height(self.lines) <= self.max_height:
             return
-        more = f"{self.r(9)}${{color1}}… und {{n}} weitere${{font}}${{color}}"
+        more = f"{self.r(9)}${{color1}}+ {{n}} weitere${{font}}${{color}}"
         dropped = set()
         while any(g is not None and g not in dropped for g in self.groups):
             dropped.add(max(g for g in self.groups if g is not None and g not in dropped))

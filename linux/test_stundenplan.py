@@ -1007,7 +1007,7 @@ class Widgets(unittest.TestCase):
         text = o.text()
         self.assertLessEqual(sp.text_height(text.split("\n")), 150)
         self.assertIn("weitere", text)
-        n = int(text.split("… und ")[1].split()[0])
+        n = int(text.split("+ ")[1].split()[0])
         self.assertEqual(10, n + sum(f"Fach {i}" in text for i in range(10)))   # nur ganze Einträge
         self.assertTrue(text.rstrip().endswith("Stand 10:00"))
 

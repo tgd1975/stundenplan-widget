@@ -819,7 +819,7 @@ if Gtk:
                     spin = Gtk.SpinButton.new_with_range(120, 1600, 10)
                     spin.set_value(w.height)
                     spin.connect("value-changed", lambda s, w=w: self.height_soon(w, int(s.get_value())))
-                    ex.add_row(row("Feste Höhe in px", "Was nicht hineinpasst, wird gekürzt („… und 3 weitere“).",
+                    ex.add_row(row("Feste Höhe in px", "Was nicht hineinpasst, wird gekürzt („+ 3 weitere“).",
                                    spin))
                 ex.add_row(combo("Hintergrund", ["dunkel", "hell"], 1 if w.theme == "hell" else 0,
                                  lambda i, w=w: self.change_widget(w, theme=["dunkel", "hell"][i])))
