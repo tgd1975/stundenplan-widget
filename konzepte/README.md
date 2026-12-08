@@ -15,8 +15,6 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11), Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
-| [mac.md](offen/mac.md) | M | Mac als fünfte Plattform: Menüleisten-App mit Widget-Fenstern | in Umsetzung, offen M-7 (feste Signatur); M-6 (Test auf einem echten Mac) ist TD-29 |
-| [website.md](offen/website.md) | W | Website neu ordnen: Befund, Navigation, Seiten der Widgets, Bilder | umgesetzt bis auf W-6 (Plattformbilder für Linux, iPhone und Windows, TD-41) |
 
 ## Erledigt
 
@@ -26,7 +24,9 @@ sie halten fest, warum etwas so ist.
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
 | [ci-sparsam.md](erledigt/ci-sparsam.md) | S | CI: nur laufen lassen, was betroffen ist | umgesetzt am 2026-12-07 |
+| [mac.md](erledigt/mac.md) | M | Mac als fünfte Plattform: Menüleisten-App mit Widget-Fenstern | umgesetzt bis M-5; M-7 (feste Signatur) ist TD-57, M-6 (Test auf einem echten Mac) TD-29 |
 | [release-branch.md](erledigt/release-branch.md) | RB | Release-Branch: Apple-Jobs raus aus den Pull Requests, Release über `main` → `release` | umgesetzt am 2026-12-07; RB-6 (erstes Release) ist TD-35 |
+| [website.md](erledigt/website.md) | W | Website neu ordnen: Befund, Navigation, Seiten der Widgets, Bilder | umgesetzt am 2026-12-07; W-6 (Plattformbilder für Linux, iPhone und Windows) ist TD-41 |
 
 ## Lebenslauf eines Konzepts
 
@@ -34,10 +34,11 @@ sie halten fest, warum etwas so ist.
 2. **Stand-Zeile** gleich unter dem Titel: `Stand 2026-12-08, **in Umsetzung** – …`, dazu kurz,
    wer was wann entschieden hat und was schon gebaut ist. Status: Ideensammlung, Entwurf,
    entschieden, in Umsetzung, umgesetzt, verworfen.
-3. **Nach `erledigt/`** mit `git mv`, sobald jeder Schritt gemergt oder verworfen ist – im
-   Pull Request des letzten Schritts, nicht später; Zeile von „Offen“ nach „Erledigt“. Schritte,
-   die nur der Besitzer erledigen kann (Test auf einem echten Gerät, ein Release auslösen), halten
-   ein Konzept nicht in `offen/`; sie stehen als Todo in [TODO.md](../TODO.md).
+3. **Nach `erledigt/`** mit `git mv`, sobald der Kern umgesetzt ist – im Pull Request dieses
+   Schritts, nicht später; Zeile von „Offen“ nach „Erledigt“. Was dann noch fehlt – ein Schritt,
+   der an anderer Arbeit hängt, oder einer, den nur der Besitzer erledigen kann (Test auf einem
+   echten Gerät, ein Release auslösen) –, steht als eigene Todo-Zeile in [TODO.md](../TODO.md)
+   und in der Stand-Zeile; es hält das Konzept nicht in `offen/` (Besitzer 2026-12-08).
 4. **Vorher** kommt, was dauerhaft gilt, in die Dokumentation (Anleitung, `DESIGN.md`,
    `docs/entwicklung/`). Danach wird das erledigte Konzept nicht mehr nachgeführt.
 5. **Entscheidungen sind ein Protokoll:** Ein Review liest sie und meldet, was es findet, schreibt
@@ -58,10 +59,10 @@ erledigt ist. Im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
 | Kürzel | Konzept | Reihen |
 | --- | --- | --- |
 | LW | [lehrer.md](offen/lehrer.md) | LW- Ideen; dazu LF- (Fragen) und LS- (Sicherheit) |
-| M | [mac.md](offen/mac.md) | M- Schritte |
+| M | [mac.md](erledigt/mac.md) | M- Schritte |
 | RB | [release-branch.md](erledigt/release-branch.md) | RB- Schritte |
 | S | [ci-sparsam.md](erledigt/ci-sparsam.md) | S- Schritte |
-| W | [website.md](offen/website.md) | W- Schritte; dazu B-, E-, T- (Befund, Entscheidung, Texte) – vor dieser Regel vergeben, bleiben so |
+| W | [website.md](erledigt/website.md) | W- Schritte; dazu B-, E-, T- (Befund, Entscheidung, Texte) – vor dieser Regel vergeben, bleiben so |
 
 Außerdem vergeben, nie für ein neues Konzept: SI (Sicherheitsregeln in
 [sicherheit.md](../docs/entwicklung/sicherheit.md)), TD (Todos in [TODO.md](../TODO.md)), VL

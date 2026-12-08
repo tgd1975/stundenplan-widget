@@ -138,7 +138,7 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
   `docs/gestaltung/`.
 
 Ältere Seiten und Bilder werden Schritt für Schritt angepasst
-([Konzept](../../konzepte/offen/website.md)).
+([Konzept](../../konzepte/erledigt/website.md)).
 
 ## Geprüfte Geräte
 

@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-57
+Nächste Kennung: TD-58
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -51,7 +51,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
   *(Gestaltung)*
 - [ ] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
   Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
-  beides ([Konzept](konzepte/offen/mac.md)). *(Gestaltung)*
+  beides ([Konzept](konzepte/erledigt/mac.md)). *(Gestaltung)*
 - [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
   `Color.Firebrick`) in `cancel`, `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. *(Gestaltung)*
 - [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
@@ -59,9 +59,18 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Website
 
-Schritte aus [konzepte/offen/website.md](konzepte/offen/website.md), je ein Pull Request.
+Rest aus [konzepte/erledigt/website.md](konzepte/erledigt/website.md).
 
 - [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
+
+## Mac
+
+Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
+
+- [ ] TD-57 - **M-7 (feste Signatur):** selbst signiertes Code-Signing-Zertifikat als Secrets
+  `MAC_SIGN_P12_BASE64`/`MAC_SIGN_PASSWORD`, `build.sh` signiert damit, sonst ad hoc; Anleitung zum
+  Erzeugen in `releases.md` – bis dahin fragt der Schlüsselbund nach jedem Update. Fertig, wenn ein
+  Update auf dem echten Mac ohne Abfrage läuft. *(Konzepte ordnen)*
 
 ## Nachziehen
 
@@ -71,7 +80,7 @@ Schritte aus [konzepte/offen/website.md](konzepte/offen/website.md), je ein Pull
   sammelt die Fehler am Widget-Ende. Das war schon vor der Liste so und ist nicht Teil davon. Zuerst
   festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
   angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
-- [ ] TD-55 - **Verweise auf verschobene Konzepte in Kommentaren:** `tools/ci_betroffen.py` (Kopf: `docs/entwicklung/ci-sparsam.md`, `release-branch.md` → `konzepte/erledigt/`) `mac/Package.swift` und den Link in `mac/README.md` (`docs/entwicklung/mac.md` → `konzepte/offen/mac.md`) im nächsten Pull Request nachziehen, der die Datei ohnehin ändert – allein ausgelöst kostete das alle CI-Jobs bzw. den Mac-Job. *(Konzepte ordnen)*
+- [ ] TD-55 - **Konzepte und Feste aus der CI nehmen, Verweise nachziehen:** `docs/feste/` in `tools/ci_betroffen.py` ohne Job (wie `konzepte/`) und in `pages.yml` als Auslöser ausnehmen – sonst startet jede Änderung an einem Fest-Konzept den Job „Dokumentation“ und baut nach dem Merge die Website neu; dabei die Verweise auf verschobene Konzepte nachziehen: Kopf von `tools/ci_betroffen.py` (`docs/entwicklung/ci-sparsam.md`, `release-branch.md` → `konzepte/erledigt/`), `mac/Package.swift` und der Link in `mac/README.md` (`docs/entwicklung/mac.md` → `konzepte/erledigt/mac.md`). Im nächsten Pull Request, der `ci_betroffen.py` bzw. `mac/` ohnehin ändert – allein kostete das alle CI-Jobs bzw. den Mac-Job. *(Konzepte ordnen)*
 
 ## Erledigt
 

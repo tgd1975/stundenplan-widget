@@ -1,7 +1,7 @@
 # Mac: Konzept
 
-Stand 2026-12-08, **in Umsetzung** (Schritte [unten](#schritte)): offen M-7 (feste Signatur); M-6 (Test auf
-einem echten Mac) liegt beim Besitzer (TD-29). Fünfte Plattform neben Windows, Android, iPhone und Linux.
+Stand 2026-12-08, **umgesetzt** bis M-5 (Schritte [unten](#schritte)); der Rest steht in `TODO.md`: M-7 (feste
+Signatur) als TD-57, M-6 (Test auf einem echten Mac) beim Besitzer als TD-29. Fünfte Plattform neben Windows, Android, iPhone und Linux.
 
 ## Entscheidung in Kürze
 
