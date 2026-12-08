@@ -54,6 +54,8 @@ android {
     }
 
     sourceSets.getByName("main").res.srcDir(generatedRes)
+    // Die gemeinsamen Testfälle der Diagnose (alle Plattformen) laufen auch auf dem Gerät: dort gelten ICU-Regex und Androids org.json
+    sourceSets.getByName("androidTest").resources.srcDir("src/test/resources")
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

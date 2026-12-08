@@ -8,6 +8,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.stundenplanwidget.app.core.Diagnose
+import de.stundenplanwidget.app.core.Session
 import de.stundenplanwidget.app.core.Untis
 import org.json.JSONArray
 import org.json.JSONObject
@@ -32,27 +33,71 @@ class DiagnoseDeviceTest {
         assertFalse("Fehlerbericht vorhanden:\n" + CrashLog.read(ctx), CrashLog.exists(ctx))
     }
 
+    /**
+     * Die Fälle aus anonymisieren.json (dieselbe Datei wie in den JVM-Tests), hier mit den Typen des Systems:
+     * Androids org.json (LinkedHashMap, Zahlen über Long hinaus als Double) und die ICU-Regex.
+     * Nur kennung_sehr_gross entfällt: Androids org.json liest 12345678901234567890 als Double – es ist dann nicht
+     * mehr dieselbe Zahl wie der Ziffern-Schlüssel "12345678901234567890" (SI-7 gilt trotzdem: die Zahl steht
+     * nie im Bericht, nur die Gleichheit mit dem Schlüssel geht verloren).
+     */
     @Test
-    fun anonymizeOnDevice() {
-        assertEquals("2026-12-07", Diagnose.anonymize("2026-12-07", "dueDate"))
-        assertEquals("2026-12-07T08:00:00+01:00", Diagnose.anonymize("2026-12-07T08:00:00+01:00", "start"))
-        assertEquals("08:45", Diagnose.anonymize("08:45", "x"))
-        assertEquals("STUDENT", Diagnose.anonymize("STUDENT", "type"))
-        assertEquals("<Text, 10 Zeichen>", Diagnose.anonymize("Max Muster", "displayName"))
-        val list = Diagnose.anonymize(JSONArray(listOf("a", "b", "c", "d")), "x") as JSONArray
-        assertEquals("… 4 Einträge insgesamt", list.getString(3))
+    fun sharedCasesOnDevice() {
+        val doc = JSONObject(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText())
+        val cases = doc.getJSONArray("faelle")
+        assertTrue("Fälle gelesen: ${cases.length()}", cases.length() >= 54)
+        var run = 0
+        for (n in 0 until cases.length()) {
+            val c = cases.getJSONObject(n)
+            if (c.getString("name") == "kennung_sehr_gross") continue
+            val ids = HashMap<String, Int>()
+            val input = c.getJSONArray("eingabe")
+            val expected = c.getJSONArray("erwartet")
+            for (i in 0 until input.length())
+                assertEquals("${c.getString("name")} [$i]", canon(expected.opt(i)), canon(Diagnose.anonymize(input.opt(i), ids = ids)))
+            run++
+        }
+        assertTrue("Fälle geprüft: $run", run >= 53)
+    }
+
+    /** Vergleichbare Form: Schlüssel sortiert, Zahlen als Dezimaltext (0.0 = 0). */
+    private fun canon(v: Any?): String = when (v) {
+        is JSONObject -> v.keys().asSequence().sorted().joinToString(",", "{", "}") { "\"$it\":" + canon(v.opt(it)) }
+        is JSONArray -> (0 until v.length()).joinToString(",", "[", "]") { canon(v.opt(it)) }
+        is String -> "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
+        null, JSONObject.NULL -> "null"
+        is Number -> java.math.BigDecimal(v.toString()).let { if (it.signum() == 0) "0" else it.stripTrailingZeros().toPlainString() }
+        else -> v.toString()
+    }
+
+    /** Die festen Texte des Keystores: analog zu den Schlüsselbund-Einträgen der Datei, ohne Text des Systems. */
+    @Test
+    fun keystoreTextsMatchTheSharedTemplates() {
+        val texts = JSONObject(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()).getJSONArray("fehlertexte")
+        fun vorlage(art: String): String =
+            (0 until texts.length()).map { texts.getJSONObject(it) }.first { it.getString("art") == art }
+                .getString("vorlage").replace("Schlüsselbund", "Android-Keystore")
+        // Lesen: ein Eintrag, den der Keystore nicht entschlüsseln kann
+        val read = try { Crypto.decryptChecked("v1:AAAA"); null } catch (e: de.stundenplanwidget.app.core.UntisException) { e }!!
+        assertEquals(vorlage("schluesselbund_lesen"), read.report())
+        assertEquals("", Crypto.decrypt("v1:AAAA"))   // die App selbst zeigt dann wie bisher „kein Passwort“
+        // Kein Passwort gespeichert
+        val none = try { Session("https://schule.example", "x").login("max", ""); null } catch (e: de.stundenplanwidget.app.core.UntisException) { e }!!
+        assertEquals(vorlage("kein_passwort"), none.report())
     }
 
     @Test
     fun reportAgainstMockOnDevice() {
         Untis.allowLocalHttp = true
-        val entry = Diagnose.accountEntry(1) { trace -> Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", trace = trace) }
+        val ids = HashMap<String, Int>()
+        val entry = Diagnose.accountEntry(1, ids) { trace -> Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", trace = trace) }
         val report = Diagnose.report(listOf(entry))
         for (w in listOf("Max Muster", "Mia Muster", "geheim", "Gymnasium Musterstadt")) assertFalse("im Bericht: $w", report.contains(w))
         val a = JSONObject(report).getJSONArray("accounts").getJSONObject(0)
         assertTrue(a.isNull("error"))
         assertEquals(2, a.getInt("children"))
         assertTrue(a.getJSONArray("calls").length() > 5)
+        assertFalse("Schrägstriche ohne Maskierung", report.contains("\\/"))
+        assertTrue("Ersatznummern", ids.size >= 3 && ids.values.toSortedSet().toList() == (1..ids.size).toList())
     }
 
     @Test

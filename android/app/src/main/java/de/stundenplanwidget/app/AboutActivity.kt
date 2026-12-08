@@ -109,10 +109,11 @@ class AboutActivity : Activity() {
         diagnose.isEnabled = false
         setStatus("Diagnose wird erstellt … (kann eine halbe Minute dauern)", false)
         io.execute {
+            val ids = HashMap<String, Int>()   // Kennung → Ersatznummer, für den ganzen Bericht (SI-7)
             val entries = try {
                 accounts.mapIndexed { i, acc ->
-                    Diagnose.accountEntry(i + 1) { trace ->
-                        Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.password(acc), acc.className, trace = trace)
+                    Diagnose.accountEntry(i + 1, ids) { trace ->
+                        Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.passwordChecked(acc), acc.className, trace = trace)
                     }
                 }
             } catch (e: Throwable) {

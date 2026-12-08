@@ -81,10 +81,17 @@ In der App oben rechts „Info“: Version, Hinweis auf das inoffizielle Projekt
 anzeigbar), Links zu Website, Anleitung, Quelltext und „Problem melden“. Unter „Fehlerbehandlung“
 stehen App- und Android-Version (zum Kopieren, ohne Namen, Schulen oder Zugänge) und der Knopf
 „Diagnose erstellen“: Er ruft jeden Zugang einmal ab und schneidet die Antworten mit. Im Bericht
-(JSON, `version: 2`, dasselbe Format wie unter Linux mit `stundenplan.py diagnose`) sind Texte und
-Namen durch `<Text, N Zeichen>` ersetzt, Listen auf drei Einträge gekürzt; Passwort, Token und
-Sitzungsschlüssel kommen nicht hinein. Der Bericht erscheint zur Durchsicht und lässt sich über den
-Teilen-Dialog des Systems weitergeben. Es entsteht keine Datei.
+(JSON, `version: 2`, dasselbe Format und dieselben Regeln wie unter Linux mit `stundenplan.py diagnose`)
+sind Texte und Namen durch `<Text, N Zeichen>` ersetzt, Kennungen (Zahlen unter `id`/`…Id`/`…Ids`
+und Schlüssel aus Ziffern) durch fortlaufende Nummern 1, 2, 3 …, Geburtsdaten durch `<Datum>`, Listen
+auf drei Einträge gekürzt. Fehler stehen nur als fester Text „<Code>: <Text>“ da, ohne Server, Schule,
+Benutzer, Klasse und ohne Text der Schule; Passwort, Token und Sitzungsschlüssel kommen nicht hinein.
+Der Bericht erscheint zur Durchsicht und lässt sich über den Teilen-Dialog des Systems weitergeben.
+Es entsteht keine Datei. Die Testfälle der Regeln (`app/src/test/resources/diagnose/anonymisieren.json`)
+teilen sich alle Plattformen; sie laufen in `DiagnoseTest` (JVM) und `DiagnoseDeviceTest` (Gerät).
+Eine Ausnahme auf dem Gerät: Androids `org.json` liest Zahlen über 2^63 als Gleitkommazahl; ein
+solcher Wert und ein gleich großer Ziffern-Schlüssel bekommen dort verschiedene Nummern (der Wert
+steht trotzdem nie im Bericht).
 
 ## Aktualisierung & Akku
 

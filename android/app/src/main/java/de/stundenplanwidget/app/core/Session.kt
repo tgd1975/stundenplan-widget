@@ -116,7 +116,8 @@ object Untis {
             val text = stream?.use { String(it.readBytes(), Charsets.UTF_8) } ?: ""
             return status to text
         } catch (e: IOException) {
-            throw UntisException(0, "Keine Verbindung zu $host (${e.javaClass.simpleName}: ${e.message})")
+            throw UntisException(0, "Keine Verbindung zu $host (${e.javaClass.simpleName}: ${e.message})",
+                "Keine Verbindung (${e.javaClass.simpleName})")
         } finally {
             c.disconnect()
         }
@@ -136,7 +137,7 @@ object Untis {
                 Regex("-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?").matches(t) -> return t.toLongOrNull() ?: t.toDouble()
             }
         } catch (_: Exception) { }
-        throw UntisException(0, "Unerwartete Antwort ($what) – kein JSON.")
+        throw UntisException(0, "Unerwartete Antwort ($what) – kein JSON.", "Unerwartete Antwort – kein JSON.")
     }
 
     internal fun httpError(status: Int, text: String, what: String): UntisException {
@@ -145,7 +146,8 @@ object Untis {
             status == 403 -> UntisException(403, "Keine Berechtigung (von der Schule nicht freigegeben).")
             status == 404 -> UntisException(404, "Von diesem WebUntis-Server nicht angeboten.")
             status in 300..399 -> UntisException(status, "Server leitet um (HTTP $status) – Server und Schulname prüfen.")
-            else -> UntisException(status, "HTTP-Fehler $status bei $what" + if (code.isNotEmpty()) " ($code)" else "")
+            else -> UntisException(status, "HTTP-Fehler $status bei $what" + if (code.isNotEmpty()) " ($code)" else "",
+                "HTTP-Fehler $status" + Diagnose.enumOr(code).let { if (it.isNotEmpty()) " ($it)" else "" })
         }
     }
 
@@ -200,6 +202,7 @@ object Untis {
             for (k in kids) {
                 var kid = k
                 val errors = LinkedHashMap<String, String>()
+                val report = LinkedHashMap<String, String>()   // Bereich → fester Text für die Diagnose
                 var lessons = emptyList<Lesson>()
                 try {
                     val raw = try {
@@ -214,22 +217,28 @@ object Untis {
                         kid = kid.copy(classId = id, className = name)
                     }
                 } catch (e: UntisException) {
-                    errors["timetable"] = e.message.orEmpty()
+                    errors["timetable"] = e.message.orEmpty(); report["timetable"] = e.report()
                 }
                 var homework = emptyList<Homework>()
                 var exams = emptyList<Exam>()
                 val classreg = ArrayList<ClassregItem>()
-                try { homework = s.homework(kid, today) } catch (e: UntisException) { errors["homework"] = e.message.orEmpty() }
-                try { exams = s.exams(kid, today) } catch (e: UntisException) { errors["exams"] = e.message.orEmpty() }
-                try { classreg += s.classreg(kid, today) } catch (e: UntisException) { errors["classreg"] = e.message.orEmpty() }
-                try { classreg += s.absences(kid, today) } catch (e: UntisException) { errors["absences"] = e.message.orEmpty() }
-                children += ChildData(kid, lessons, homework, exams, classreg, errors)
+                try { homework = s.homework(kid, today) } catch (e: UntisException) { errors["homework"] = e.message.orEmpty(); report["homework"] = e.report() }
+                try { exams = s.exams(kid, today) } catch (e: UntisException) { errors["exams"] = e.message.orEmpty(); report["exams"] = e.report() }
+                try { classreg += s.classreg(kid, today) } catch (e: UntisException) { errors["classreg"] = e.message.orEmpty(); report["classreg"] = e.report() }
+                try { classreg += s.absences(kid, today) } catch (e: UntisException) { errors["absences"] = e.message.orEmpty(); report["absences"] = e.report() }
+                children += ChildData(kid, lessons, homework, exams, classreg, errors, report)
             }
             var messages = emptyList<Message>()
             var messagesError = ""
-            try { messages = s.messages(today) } catch (e: UntisException) { messagesError = e.message.orEmpty() }
+            var messagesErrorReport = ""
+            try {
+                messages = s.messages(today)
+            } catch (e: UntisException) {
+                messagesError = e.message.orEmpty()
+                messagesErrorReport = e.report()
+            }
             val error = if (kids.isEmpty()) "Für dieses Konto wurden keine Schüler gefunden." else ""
-            return AccountData(children, messages, messagesError, nowMillis, error, 0)
+            return AccountData(children, messages, messagesError, messagesErrorReport, nowMillis, error, 0)
         } finally {
             s.logout()
         }
@@ -289,13 +298,14 @@ class Session(server: String, school: String) {
             mapOf("Content-Type" to "application/json; charset=UTF-8", "Accept" to "application/json") + cookie(),
             body.toString().toByteArray(Charsets.UTF_8))
         if (status in 300..399) throw Untis.httpError(status, text, method)
-        val root = Untis.json(text, method) as? JSONObject ?: throw UntisException(0, "Unerwartete Antwort ($method).")
+        val root = Untis.json(text, method) as? JSONObject ?: throw UntisException(0, "Unerwartete Antwort ($method).", "Unerwartete Antwort.")
         record("rpc:$method", status, if (root.has("result")) root.opt("result") else root.opt("error"))
         val err = root.opt("error")
         if (truthy(err)) {
             val e = err as? JSONObject
             val code = e?.i("code") ?: 0
-            throw UntisException(code, Untis.RPC_ERRORS[code] ?: "WebUntis-Fehler $code: ${e?.s("message") ?: asStr(err)}")
+            throw UntisException(code, Untis.RPC_ERRORS[code] ?: "WebUntis-Fehler $code: ${e?.s("message") ?: asStr(err)}",
+                Untis.RPC_ERRORS[code] ?: "WebUntis-Fehler")
         }
         return root.opt("result").takeUnless { it == JSONObject.NULL }
     }
@@ -303,7 +313,8 @@ class Session(server: String, school: String) {
     fun login(user: String, password: String) {
         if (user.isBlank()) throw UntisException(0, "Kein Benutzername eingetragen.")
         // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
-        if (password.isEmpty()) throw UntisException(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.")
+        if (password.isEmpty())
+            throw UntisException(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.", "Kein Passwort im Android-Keystore")
         this.user = user
         this.password = password
         val res = rpc("authenticate", JSONObject().put("user", user).put("password", password).put("client", Untis.CLIENT_ID))
@@ -385,11 +396,12 @@ class Session(server: String, school: String) {
         }
         val root = Untis.json(text, path)
         record(path, status, root)
-        val data = (root as? JSONObject)?.obj("data") ?: throw UntisException(0, "Unerwartete Antwort ($path).")
+        val data = (root as? JSONObject)?.obj("data") ?: throw UntisException(0, "Unerwartete Antwort ($path).", "Unerwartete Antwort.")
         val err = data.opt("error")
         if (truthy(err)) {
             val key = (err as? JSONObject)?.obj("data")?.s("messageKey").orEmpty()
-            throw UntisException(-1, "WebUntis meldet: " + key.ifEmpty { asStr(err) })
+            throw UntisException(-1, "WebUntis meldet: " + key.ifEmpty { asStr(err) },
+                "WebUntis meldet einen Fehler" + Diagnose.enumOr(key).let { if (it.isNotEmpty()) " ($it)" else "" })
         }
         return data
     }
@@ -447,7 +459,7 @@ class Session(server: String, school: String) {
     fun findClassId(name: String): Int {
         for (k in (rpc("getKlassen") as? JSONArray).objects())
             if (k.s("name").trim().lowercase() == name.trim().lowercase()) return k.i("id")
-        throw UntisException(0, "Klasse \"$name\" nicht gefunden.")
+        throw UntisException(0, "Klasse \"$name\" nicht gefunden.", "Klasse nicht gefunden.")
     }
 
     fun timetable(elId: Int, elType: Int, start: LocalDate, end: LocalDate): List<Lesson> {

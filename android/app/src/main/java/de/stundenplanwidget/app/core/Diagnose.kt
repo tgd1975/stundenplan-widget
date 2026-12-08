@@ -2,6 +2,8 @@ package de.stundenplanwidget.app.core
 
 import org.json.JSONArray
 import org.json.JSONObject
+import java.math.BigDecimal
+import java.math.BigInteger
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
 
@@ -9,14 +11,23 @@ import java.time.temporal.ChronoUnit
 class TraceEntry(val what: String, val status: Int, val payload: Any?)
 
 /*
- * Diagnose – Port von cmd_diagnose (linux/stundenplan.py) und anonymize, KEEP_STRING_KEYS, DATE_RE
- * (linux/untis.py, Abschnitt „Diagnose“). Dieselben Regeln und dasselbe JSON-Format (version 2),
- * damit sich eine Diagnose von jeder Plattform gleich auswerten lässt.
+ * Diagnose – Port von cmd_diagnose (linux/stundenplan.py) und anonymize, KEEP_STRING_KEYS, ENUM_RE, DATE_RE
+ * (linux/untis.py, Abschnitt „Diagnose“). Dieselben Regeln und dasselbe JSON-Format (version 2), damit sich eine
+ * Diagnose von jeder Plattform gleich auswerten lässt. Testfälle für alle Plattformen:
+ * src/test/resources/diagnose/anonymisieren.json.
  *
- * SI-7: Der Bericht enthält nur Aufbau und Aufzählungswerte der Serverantworten. Texte und Namen
- * werden durch „<Text, N Zeichen>“ ersetzt, Listen auf 3 Einträge gekürzt. Weder Passwort noch
- * Token noch Sitzungsschlüssel kommen hinein (sie stehen nicht in den aufgezeichneten Antworten
- * oder werden als Text ersetzt).
+ * SI-7: Der Bericht enthält nur Aufbau und Aufzählungswerte der Serverantworten.
+ *  1. Texte werden zu „<Text, N Zeichen>“ (N = Unicode-Codepunkte); behalten werden nur "", "true", "false",
+ *     Datums- und Zeitformen (DATE_RE) und Aufzählungswerte unter KEEP_STRING_KEYS (ENUM_RE).
+ *  2. Zahlen > 0 unter "id" oder unter Schlüsseln, die auf Id/id/ID/Ids/ids/IDs enden, und Objektschlüssel aus nur
+ *     ASCII-Ziffern werden durch Ersatznummern 1, 2, 3 … ersetzt (gleiche Zahl = gleiche Nummer im ganzen
+ *     Bericht). Zahlen bis 0 bleiben.
+ *  3. Werte unter Schlüsseln mit „birth“ werden „<Datum>“ (null, true, false bleiben).
+ *  4. Listen: die ersten 3 Einträge, dann „… N Einträge insgesamt“; tiefer als 12 Ebenen: „…“.
+ * Fehler stehen nur als fester Text „<Code>: <fester Text>“ im Bericht (UntisException.report), nie als Text vom
+ * Server, aus der Ausnahme oder mit Werten aus dem Zugang. Weder Passwort noch Token noch Sitzungsschlüssel
+ * kommen hinein. Es wird keine Datei geschrieben (SI-6): der Bericht steht nur im Dialog und geht auf Wunsch
+ * über „Teilen“ weiter.
  */
 object Diagnose {
     const val VERSION = 2
@@ -28,11 +39,18 @@ object Diagnose {
         "views", "permissions", "messageKey", "role", "timetableType", "layout",
     )
 
-    /**
-     * Datum, Datum mit Uhrzeit und Zone, Uhrzeit. `\p{Nd}` statt `\d`: dieselben Ziffern wie in Python, auf der
-     * JVM wie unter Android (dessen ICU-Regex kennt `(?U)` nicht); `\n?`: Pythons `$` erlaubt ein Zeilenende.
-     */
-    private val DATE_RE = Regex("""(?:\p{Nd}{4}-\p{Nd}{2}-\p{Nd}{2}(?:[T ][\p{Nd}:.]+)?(?:Z|[+-]\p{Nd}{2}:?\p{Nd}{2})?|\p{Nd}{1,2}:\p{Nd}{2}(?::\p{Nd}{2})?)\n?""")
+    /** Ein Aufzählungswert: nur A-Z a-z 0-9 _ -, 1 bis 40 Zeichen (kein Punkt, kein Doppelpunkt, kein Leerzeichen). */
+    private val ENUM_RE = Regex("[A-Za-z0-9_-]{1,40}")
+
+    /** Den Wert nur zurückgeben, wenn er ein Aufzählungswert ist (SI-7: nie freier Text vom Server), sonst "". */
+    fun enumOr(v: String?): String = if (v != null && ENUM_RE.matches(v)) v else ""
+
+    /** Datum, Datum mit Uhrzeit und Zone, Uhrzeit – nur ASCII-Ziffern, der ganze Text (Sekundenbruchteil 1 bis 9 Stellen). */
+    private val DATE_RE = Regex(
+        "[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\\.[0-9]{1,9})?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?" +
+            "|[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?"
+    )
+    private val DIGITS_RE = Regex("[0-9]+")
 
     private const val HEAD_CHARS = 500
 
@@ -42,55 +60,103 @@ object Diagnose {
         return if (n <= HEAD_CHARS) text else text.substring(0, text.offsetByCodePoints(0, HEAD_CHARS))
     }
 
+    private fun isIdKey(key: String): Boolean =
+        key == "id" || listOf("Id", "id", "ID", "Ids", "ids", "IDs").any { key.endsWith(it) }
+
+    /** Die Zahl als Dezimaltext: 1234.0 und 1234 sind gleich, beliebig groß, ohne Überlauf. */
+    private fun numberText(n: Number): String = when (n) {
+        is BigInteger -> n.toString()
+        is BigDecimal -> decimalText(n)
+        is Double, is Float -> decimalText(BigDecimal(n.toDouble().toString()))
+        else -> n.toLong().toString()
+    }
+
+    private fun decimalText(d: BigDecimal): String {
+        val s = d.stripTrailingZeros()
+        return if (s.signum() == 0) "0" else if (s.scale() <= 0) s.toBigIntegerExact().toString() else s.toPlainString()
+    }
+
+    /** endlich und > 0 */
+    private fun isPositive(n: Number): Boolean = when (n) {
+        is BigInteger -> n.signum() > 0
+        is BigDecimal -> n.signum() > 0
+        is Double, is Float -> n.toDouble().isFinite() && n.toDouble() > 0
+        else -> n.toLong() > 0
+    }
+
     /**
-     * Struktur und Aufzählungswerte behalten, Texte und Namen durch Platzhalter ersetzen, Listen auf
-     * 3 Einträge kürzen – so lässt sich die Antwort auswerten, ohne persönliche Daten.
-     * Liefert JSONObject, JSONArray, String, Zahl, Boolean oder JSONObject.NULL.
+     * Struktur und Aufzählungswerte behalten, Texte, Namen und Kennungen ersetzen, Listen auf 3 Einträge kürzen –
+     * so lässt sich die Antwort auswerten, ohne persönliche Daten. [ids] ordnet Kennungen ihren Ersatznummern zu;
+     * für einen ganzen Bericht dieselbe Tabelle übergeben (sonst beginnt jeder Aufruf bei 1).
+     * Eingabe: JSONObject, JSONArray, Map, List, String, Zahl, Boolean oder null/JSONObject.NULL (Map und List
+     * erlauben Tests mit geordneten Objekten auf der JVM). Ausgabe: JSONObject, JSONArray, String, Zahl, Boolean
+     * oder JSONObject.NULL.
      */
-    fun anonymize(v: Any?, key: String = "", depth: Int = 0): Any {
+    fun anonymize(v: Any?, key: String = "", depth: Int = 0, ids: MutableMap<String, Int> = HashMap()): Any {
+        fun alias(text: String): Int = ids.getOrPut(text) { ids.size + 1 }
+        // Ein Objektschlüssel aus nur ASCII-Ziffern ist eine Kennung (führende Nullen zählen nicht).
+        fun newKey(k: String): String =
+            if (DIGITS_RE.matches(k)) alias(k.trimStart('0').ifEmpty { "0" }).toString() else k
+
         if (depth > 12) return "…"
-        return when (v) {
-            null, JSONObject.NULL -> JSONObject.NULL
-            is JSONObject -> JSONObject().also { out ->
-                for (k in v.keys()) out.put(k, anonymize(v.opt(k), k, depth + 1))
+        val isNull = v == null || v == JSONObject.NULL
+        if ("birth" in key.lowercase() && !isNull && v !is Boolean) return "<Datum>"
+        return when {
+            isNull -> JSONObject.NULL
+            v is JSONObject -> JSONObject().also { out ->
+                for (k in v.keys()) { val nk = newKey(k); out.put(nk, anonymize(v.opt(k), k, depth + 1, ids)) }
             }
-            is JSONArray -> JSONArray().also { out ->
-                for (i in 0 until minOf(v.length(), 3)) out.put(anonymize(v.opt(i), key, depth + 1))
+            v is Map<*, *> -> JSONObject().also { out ->
+                for ((k, x) in v) { val nk = newKey(k.toString()); out.put(nk, anonymize(x, k.toString(), depth + 1, ids)) }
+            }
+            v is JSONArray -> JSONArray().also { out ->
+                for (i in 0 until minOf(v.length(), 3)) out.put(anonymize(v.opt(i), key, depth + 1, ids))
                 if (v.length() > 3) out.put("… ${v.length()} Einträge insgesamt")
             }
-            is String ->
-                if (key in KEEP_STRING_KEYS || DATE_RE.matches(v) || v == "" || v == "true" || v == "false") v
+            v is List<*> -> JSONArray().also { out ->
+                for (x in v.take(3)) out.put(anonymize(x, key, depth + 1, ids))
+                if (v.size > 3) out.put("… ${v.size} Einträge insgesamt")
+            }
+            v is String ->
+                if ((key in KEEP_STRING_KEYS && ENUM_RE.matches(v)) || DATE_RE.matches(v) || v == "" || v == "true" || v == "false") v
                 else "<Text, ${v.codePointCount(0, v.length)} Zeichen>"
-            else -> v   // Zahlen und Wahrheitswerte
+            v is Number && isPositive(v) && isIdKey(key) -> alias(numberText(v))
+            else -> v!!   // Zahlen bis 0, Wahrheitswerte
         }
     }
 
     /**
      * Ein Zugang im Bericht. [fetch] ruft den Zugang ab und füllt dabei die Liste mit den Antworten;
-     * Fehler werden – wie unter Linux – als Eintrag „error“ festgehalten, die bis dahin
-     * aufgezeichneten Antworten bleiben im Bericht. Bei unerwarteten Fehlern steht nur der Name
-     * der Fehlerklasse da, nie ihre Nachricht (SI-7).
+     * Fehler werden – wie unter Linux – als Eintrag „error“ festgehalten, die bis dahin aufgezeichneten
+     * Antworten bleiben im Bericht. Ein Fehler steht nur als fester Text da (UntisException.report); bei jedem
+     * anderen nur der Name der Fehlerklasse, nie ihre Nachricht (SI-7).
+     * [ids]: dieselbe Tabelle für alle Zugänge eines Berichts.
      */
-    fun accountEntry(number: Int, fetch: (MutableList<TraceEntry>) -> AccountData): JSONObject {
+    fun accountEntry(
+        number: Int, ids: MutableMap<String, Int>, fetch: (MutableList<TraceEntry>) -> AccountData,
+    ): JSONObject {
         val trace = ArrayList<TraceEntry>()
         val entry = JSONObject().put("account", number).put("error", JSONObject.NULL)
         try {
             val data = fetch(trace)
             entry.put("children", data.children.size)
             entry.put("sectionErrors", JSONArray().also { list ->
-                for (cd in data.children) list.put(JSONObject().also { o -> for ((k, v) in cd.errors) o.put(k, v) })
+                for (cd in data.children) list.put(JSONObject().also { o -> for ((k, v) in cd.errorsReport) o.put(k, v) })
             })
-            entry.put("messagesError", data.messagesError)
+            entry.put("messagesError", data.messagesErrorReport)
         } catch (e: UntisException) {
-            entry.put("error", "${e.code}: ${e.message}")
+            entry.put("error", e.report())
         } catch (e: Exception) {
-            entry.put("error", "Interner Fehler: ${e.javaClass.simpleName}")
+            entry.put("error", foreignError(e))
         }
         entry.put("calls", JSONArray().also { calls ->
-            for (t in trace) calls.put(JSONObject().put("what", t.what).put("status", t.status).put("body", anonymize(t.payload)))
+            for (t in trace) calls.put(JSONObject().put("what", t.what).put("status", t.status).put("body", anonymize(t.payload, ids = ids)))
         })
         return entry
     }
+
+    /** Fehlertext der Diagnose für eine fremde Ausnahme: nur der Name des Typs (SI-7). */
+    fun foreignError(e: Exception): String = "0: ${e.javaClass.simpleName}"
 
     /**
      * Der ganze Bericht als Text (Einrückung 1 wie unter Linux). Androids org.json schreibt jeden
@@ -105,5 +171,5 @@ object Diagnose {
 
     /** Hinweis nach dem Erstellen (Wortlaut wie unter Linux). */
     const val NOTE = "Enthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch " +
-        "Platzhalter ersetzt. Bitte vor dem Weitergeben kurz durchsehen."
+        "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen."
 }

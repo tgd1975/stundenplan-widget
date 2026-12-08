@@ -9,6 +9,7 @@ import de.stundenplanwidget.app.core.Display
 import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Look
 import de.stundenplanwidget.app.core.ThemeSettings
+import de.stundenplanwidget.app.core.UntisException
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
@@ -133,6 +134,9 @@ object Settings {
 
     fun password(acc: Account): String = Crypto.decrypt(acc.passwordEnc)
 
+    /** Wie [password], aber ein Fehler des Keystores wird geworfen (für die Diagnose: fester Text, SI-7). */
+    fun passwordChecked(acc: Account): String = Crypto.decryptChecked(acc.passwordEnc)
+
     /** Neuen Zugang anlegen oder bestehenden ersetzen (gleiche id). Liefert den gespeicherten Zugang. */
     fun saveAccount(ctx: Context, acc: Account, password: String): Account = synchronized(lock) {
         val cfg = load(ctx)
@@ -206,13 +210,22 @@ object Crypto {
         return "v1:" + Base64.encodeToString(data, Base64.NO_WRAP)
     }
 
-    fun decrypt(stored: String): String {
+    fun decrypt(stored: String): String = try { decryptChecked(stored) } catch (_: UntisException) { "" }
+
+    /**
+     * Wie [decrypt], aber ein Fehler beim Lesen kommt als UntisException mit festem Text (ohne Text des Systems:
+     * Meldungen des Keystores können Aliasse oder Pfade enthalten) – die Diagnose unterscheidet so „Keystore
+     * antwortet nicht“ von „kein Passwort gespeichert“.
+     */
+    fun decryptChecked(stored: String): String {
         if (!stored.startsWith("v1:")) return ""
         return try {
             val data = Base64.decode(stored.substring(3), Base64.NO_WRAP)
             val c = Cipher.getInstance("AES/GCM/NoPadding")
             c.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, data, 0, 12))
             String(c.doFinal(data, 12, data.size - 12), Charsets.UTF_8)
-        } catch (_: Exception) { "" }
+        } catch (_: Exception) {
+            throw UntisException(0, "Android-Keystore: Lesen fehlgeschlagen")
+        }
     }
 }
