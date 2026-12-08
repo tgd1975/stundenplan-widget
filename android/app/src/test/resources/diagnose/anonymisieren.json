@@ -1,5 +1,5 @@
 {
- "beschreibung": "Gemeinsame Testfälle der Diagnose (SI-7). faelle: je Fall ist eingabe die Liste der Antworten eines Berichts (in dieser Reihenfolge, alle mit derselben Ersatznummern-Tabelle, jeder Fall beginnt mit einer leeren Tabelle); erwartet[i] ist anonymize(eingabe[i]) mit Schlüssel \"\" (leerer Text, nicht null) und Tiefe 0. Zeichen in <Text, N Zeichen> sind Unicode-Codepunkte (nicht UTF-16-Einheiten, nicht Grapheme). Zahlen werden numerisch verglichen (1234.0 = 1234; Zahl > 0 und endlich) und können beliebig groß sein (12345678901234567890 darf nicht überlaufen und nicht stehen bleiben); Ziffern-Schlüssel und Zahlen teilen sich die Nummer; Ziffern nur ASCII 0-9, führende Nullen zählen nicht (\"007\" = 7; kommen zwei Schlüssel auf dieselbe Nummer, gewinnt wie bei einem Dictionary der spätere). Alle anderen Objektschlüssel (auch Namen wie \"Eltern Muster\" oder \"u1234\") bleiben unverändert; ihre Werte folgen den Regeln. Die Reihenfolge der Schlüssel im Objekt zählt für die Nummerierung. Die Ausgabe wird als JSON verglichen (1.5 = 1.5, 0.0 darf als 0 gelesen werden). fehlertexte: die festen Fehlertexte im Bericht (error, sectionErrors, messagesError), Form <Code>: <fester Text>; <Platzhalter> in vorlage stehen für den Wert (Typname = Name der Ausnahmeklasse der Plattform, Status/Code = Zahl, errorCode/messageKey nur wenn [A-Za-z0-9_-]{1,40}), alles andere Wort für Wort; beispiel ist die Ausgabe der Python-Referenz. Die Ports prüfen ihre eigenen Fehler gegen die Vorlagen. what im Bericht ist rpc:<Methode> oder der feste Pfad ohne Query. Quelle: linux/untis.py anonymize; erzeugt von linux/test_stundenplan.py (DIAGNOSE_FAELLE, fehlertexte_aus_code).",
+ "beschreibung": "Gemeinsame Testfälle der Diagnose (SI-7). faelle: je Fall ist eingabe die Liste der Antworten eines Berichts (in dieser Reihenfolge, alle mit derselben Ersatznummern-Tabelle, jeder Fall beginnt mit einer leeren Tabelle); erwartet[i] ist anonymize(eingabe[i]) mit Schlüssel \"\" (leerer Text, nicht null) und Tiefe 0. Zeichen in <Text, N Zeichen> sind Unicode-Codepunkte (nicht UTF-16-Einheiten, nicht Grapheme). Zahlen werden numerisch verglichen und können beliebig groß sein: jede JSON-Zahl > 0 unter einem Kennungsschlüssel wird zur Ersatznummer, in jeder Schreibweise (Exponent, Nachkommastellen, führende Nullen im Exponenten) und Größe, auch außerhalb von double und Int64; Zahlen <= 0 bleiben. Gleiche Nummer genau dann, wenn der Wert mathematisch gleich ist, ohne Rundung (1234 = 1234.0 = 1234e0 = 1234e0000000 = 1.234e3 = 12340e-1 = Schlüssel \"1234\" = \"01234\"; 1.5 ist nicht 1.50000000000000000001). Intern vergleichen als (Ziffern ohne führende und nachgestellte Nullen, Exponent), nie als ausgeschriebene Zahl (1e999999999). Die Zahlen der Fälle exakt lesen (nicht über double). Zahlen, die nicht ersetzt werden, bleiben Zahlen (als Wert vergleichen, 0e5 = 0.0 = 0). Zahlen außerhalb von Kennungen jenseits von double sind nicht festgelegt. Ziffern-Schlüssel und Zahlen teilen sich die Nummer; Ziffern nur ASCII 0-9, führende Nullen zählen nicht (\"007\" = 7; kommen zwei Schlüssel auf dieselbe Nummer, gewinnt wie bei einem Dictionary der spätere). Alle anderen Objektschlüssel (auch Namen wie \"Eltern Muster\" oder \"u1234\") bleiben unverändert; ihre Werte folgen den Regeln. Die Reihenfolge der Schlüssel im Objekt zählt für die Nummerierung. Die Ausgabe wird als JSON verglichen (1.5 = 1.5, 0.0 darf als 0 gelesen werden). fehlertexte: die festen Fehlertexte im Bericht (error, sectionErrors, messagesError), Form <Code>: <fester Text>; <Platzhalter> in vorlage stehen für den Wert (Typname = Name der Ausnahmeklasse der Plattform, Status/Code = Zahl, errorCode/messageKey nur wenn [A-Za-z0-9_-]{1,40}), alles andere Wort für Wort; beispiel ist die Ausgabe der Python-Referenz. Die Ports prüfen ihre eigenen Fehler gegen die Vorlagen. what im Bericht ist rpc:<Methode> oder der feste Pfad ohne Query. Quelle: linux/untis.py anonymize; erzeugt von linux/test_stundenplan.py (DIAGNOSE_FAELLE, fehlertexte_aus_code).",
  "version": 1,
  "faelle": [
   {
@@ -1881,6 +1881,194 @@
    "erwartet": [
     {
      "id": 1
+    }
+   ]
+  },
+  {
+   "name": "kennung_schreibweisen_gleich",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "personId": 1234e0000000,
+     "klasseId": 1234,
+     "id": 1.234e3,
+     "x": {
+      "personId": 12340e-1
+     },
+     "lessonId": 1234E0,
+     "studentId": [
+      1234.000,
+      0.1234e4,
+      123400e-2
+     ]
+    }
+   ],
+   "erwartet": [
+    {
+     "personId": 1,
+     "klasseId": 1,
+     "id": 1,
+     "x": {
+      "personId": 1
+     },
+     "lessonId": 1,
+     "studentId": [
+      1,
+      1,
+      1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "kennung_schreibweisen_ziffernschluessel",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "1234": 1,
+     "01234": 2,
+     "studentId": 1234e0,
+     "1200": 3,
+     "12": {
+      "id": 1.2e3
+     },
+     "personId": 12e2
+    }
+   ],
+   "erwartet": [
+    {
+     "1": 2,
+     "studentId": 1,
+     "2": 3,
+     "3": {
+      "id": 2
+     },
+     "personId": 2
+    }
+   ]
+  },
+  {
+   "name": "kennung_exponent_ausserhalb_double",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "id": 123456789e400
+    },
+    {
+     "id": 1e-400
+    },
+    {
+     "id": 0e5
+    },
+    {
+     "id": 123456789e400,
+     "klasseId": 1.23456789e408
+    }
+   ],
+   "erwartet": [
+    {
+     "id": 1
+    },
+    {
+     "id": 2
+    },
+    {
+     "id": 0.0
+    },
+    {
+     "id": 1,
+     "klasseId": 1
+    }
+   ]
+  },
+  {
+   "name": "kennung_exponent_riesig",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "id": 1e999999999,
+     "klasseId": 10e999999998,
+     "personId": 1e-999999999
+    }
+   ],
+   "erwartet": [
+    {
+     "id": 1,
+     "klasseId": 1,
+     "personId": 2
+    }
+   ]
+  },
+  {
+   "name": "kennung_400_stellen",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "id": 7777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777,
+     "personId": 7777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777,
+     "klasseId": 7777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778,
+     "7777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777": {
+      "a": 1
+     },
+     "07777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777": {
+      "b": 2
+     },
+     "7777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777777778": {
+      "c": 3
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "id": 1,
+     "personId": 1,
+     "klasseId": 2,
+     "1": {
+      "b": 2
+     },
+     "2": {
+      "c": 3
+     }
+    }
+   ]
+  },
+  {
+   "name": "kennung_dezimal_nicht_gleich",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "id": 1.5,
+     "personId": 1.50000000000000000001,
+     "klasseId": 1.50,
+     "studentid": 15e-1
+    }
+   ],
+   "erwartet": [
+    {
+     "id": 1,
+     "personId": 2,
+     "klasseId": 1,
+     "studentid": 1
+    }
+   ]
+  },
+  {
+   "name": "kennung_null_in_schreibweisen",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "id": 0e5,
+     "personId": 0.0,
+     "klasseId": -0,
+     "userId": 0e-999999999
+    }
+   ],
+   "erwartet": [
+    {
+     "id": 0.0,
+     "personId": 0.0,
+     "klasseId": -0.0,
+     "userId": 0.0
     }
    ]
   },
