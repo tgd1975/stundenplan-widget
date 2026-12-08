@@ -1204,9 +1204,13 @@ def _autostart_file(name: str) -> Path:
 POSITIONS = {"top_right": "oben rechts", "top_left": "oben links", "top_middle": "oben Mitte",
              "bottom_right": "unten rechts", "bottom_left": "unten links", "bottom_middle": "unten Mitte",
              "middle_right": "Mitte rechts", "middle_left": "Mitte links", "middle_middle": "Mitte"}
-EDGE_GAP, EDGE_TOP, SLOT_GAP = 40, 70, 24   # Abstand zum Rand (seitlich, oben) und sichtbarer Abstand dazwischen
+RAND, SLOT_GAP = 24, 24   # sichtbarer Abstand der Widgets zum Rand und zueinander (wie unter Windows und auf dem Mac)
+CONKY_VERSATZ = 16        # Conky setzt das Fenster so weit außerhalb des gap_x/gap_y (Außenrand): gemessen 15 bis 16 px
+EDGE_GAP = RAND + CONKY_VERSATZ   # gap_x und gap_y zum Rand, damit der sichtbare Abstand RAND beträgt
+EDGE_TOP = 70                     # gap_y oben, wenn die Höhe der Leiste unbekannt ist (siehe top_edge)
+MAX_PANEL = 150                   # höher ist keine Leiste: dann passt die Arbeitsfläche nicht zum Bildschirm
 WINDOW_EXTRA_W, WINDOW_EXTRA_H = 32, 34      # Conky-Fenster minus Inhalt (Rand 2 × 14, Rahmen); gemessen
-LAYOUTS = {"frei": "Frei (jedes Widget in seiner Ecke)", "zeile": "Zeile (nebeneinander)",
+LAYOUTS = {"frei": "Frei (bleibt stehen)", "zeile": "Zeile (nebeneinander)",
            "spalte": "Spalte (untereinander)", "block": "Block (Raster)"}
 SIDES = {"rechts": "rechts", "links": "links", "mitte": "mittig"}
 
@@ -1232,7 +1236,7 @@ def free_gap_x(widgets: List[Widget], position: str, width: int, ignore: Optiona
 
 
 def default_gap_y(position: str) -> int:
-    return EDGE_TOP if position.startswith("top") else (EDGE_GAP if position.startswith("bottom") else 0)
+    return top_edge() if position.startswith("top") else (EDGE_GAP if position.startswith("bottom") else 0)
 
 
 def move_to_free_place(widgets: List[Widget], w: Widget):
@@ -1306,8 +1310,8 @@ def learn_height(name: str, printed_height: int):
     write_private(f, json.dumps(d))
 
 
-def screen_size() -> Optional[tuple]:
-    """Breite und Höhe des Hauptbildschirms (an ihm richtet Conky die Widgets aus), None wenn unbekannt."""
+def primary_monitor() -> Optional[tuple]:
+    """(Breite, Höhe, x, y) des Hauptbildschirms (an ihm richtet Conky die Widgets aus), None wenn unbekannt."""
     import re
     if not shutil.which("xrandr") or not os.environ.get("DISPLAY"):
         return None
@@ -1315,18 +1319,54 @@ def screen_size() -> Optional[tuple]:
         out = subprocess.run(["xrandr", "--listmonitors"], capture_output=True, text=True, timeout=3).stdout
     except (OSError, subprocess.SubprocessError):
         return None
-    mons = re.findall(r"^\s*\d+: \+(\*?)\S+ (\d+)/\d+x(\d+)/", out, re.M)
+    mons = re.findall(r"^\s*\d+: \+(\*?)\S+ (\d+)/\d+x(\d+)/\d+\+(-?\d+)\+(-?\d+)", out, re.M)
     mon = next((m for m in mons if m[0]), mons[0] if mons else None)
-    return (int(mon[1]), int(mon[2])) if mon else None
+    return tuple(int(v) for v in mon[1:]) if mon else None
 
 
-def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None):
+def screen_size() -> Optional[tuple]:
+    """Breite und Höhe des Hauptbildschirms, None wenn unbekannt."""
+    mon = primary_monitor()
+    return mon[:2] if mon else None
+
+
+def panel_height(workarea: str, monitor_y: int) -> Optional[int]:
+    """Höhe der Leiste oben aus _NET_WORKAREA (Ausgabe von xprop: x, y, Breite, Höhe der ersten Arbeitsfläche) und
+    der oberen Kante des Hauptbildschirms. None, wenn der Wert fehlt oder nicht zu einer Leiste passt, 0 ohne Leiste."""
+    import re
+    nums = [int(n) for n in re.findall(r"-?\d+", workarea.partition("=")[2])]
+    if len(nums) < 4:
+        return None
+    inset = nums[1] - monitor_y
+    return inset if 0 <= inset <= MAX_PANEL else None
+
+
+def top_edge() -> int:
+    """gap_y oben. Conky rechnet es vom Bildschirm, nicht von der Arbeitsfläche (die Leiste des Desktops würde
+    überdeckt; gemessen mit Conky 1.22): Leistenhöhe + EDGE_GAP, sichtbar 24 px unter der Leiste. Ist die Höhe nicht zu
+    ermitteln oder meldet der Desktop keine Leiste (Wayland-Compositor ohne Angaben an XWayland), bleibt es bei EDGE_TOP."""
+    mon = primary_monitor()
+    if mon and shutil.which("xprop"):
+        try:
+            out = subprocess.run(["xprop", "-root", "_NET_WORKAREA"], capture_output=True, text=True,
+                                 timeout=3).stdout
+        except (OSError, subprocess.SubprocessError):
+            out = ""
+        inset = panel_height(out, mon[3])
+        if inset:
+            return inset + EDGE_GAP
+    return EDGE_TOP
+
+
+def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None, top: Optional[int] = None):
     """Position aller Widgets nach cfg.layout. Conky rechnet je Ecke vom Rand aus; bei „mitte“ von der
-    Bildschirmmitte, dabei schiebt ein positives gap_x nach links. Passt eine Zeile nicht in die Breite oder eine
-    Spalte nicht in die Höhe des Bildschirms, bricht sie um – sonst schöbe Conky die Fenster übereinander."""
+    Bildschirmmitte, dabei schiebt ein positives gap_x nach links. Passt eine Zeile oder ein Block nicht in die Breite
+    oder eine Spalte nicht in die Höhe des Bildschirms, bricht sie um – sonst schöbe Conky die Fenster übereinander.
+    top: Abstand zur oberen Bildschirmkante (Leiste + Rand, siehe top_edge), sonst EDGE_TOP."""
     ws = cfg.widgets or []
     if cfg.layout == "frei" or not ws:
         return
+    top = EDGE_TOP if top is None else top
     side = cfg.layoutSide if cfg.layoutSide in SIDES else "rechts"
     corner = {"rechts": "top_right", "links": "top_left", "mitte": "top_middle"}[side]
     sw, sh = screen or (0, 0)
@@ -1336,14 +1376,14 @@ def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None):
     if cfg.layout == "spalte":
         x = y = col_w = 0
         for i in range(len(ws)):
-            if y and sh and EDGE_TOP + y + hs[i] > sh - EDGE_GAP:
+            if y and sh and top + y + hs[i] > sh - EDGE_GAP:
                 x, y, col_w = x + col_w + SLOT_GAP, 0, 0
             cells.append((x, y))
             y += hs[i] + SLOT_GAP
             col_w = max(col_w, outer[i])
     else:
         cols = len(ws) if cfg.layout == "zeile" else max(1, cfg.layoutColumns)
-        if cfg.layout == "zeile" and sw:
+        if sw:   # Zeile und Block: höchstens so viele Spalten, wie in die Breite passen
             cols = max(1, min(cols, (sw - 2 * EDGE_GAP + SLOT_GAP) // (max(outer) + SLOT_GAP)))
         col_w = [max(outer[i] for i in range(c, len(ws), cols)) for c in range(min(cols, len(ws)))]
         row_h = [max(hs[r:r + cols]) for r in range(0, len(ws), cols)]
@@ -1354,7 +1394,7 @@ def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None):
     for i, w in enumerate(ws):
         x, y = cells[i]
         w.gapX = -(-total_w // 2 + x + outer[i] // 2) if side == "mitte" else EDGE_GAP + x
-        w.gapY = EDGE_TOP + y
+        w.gapY = top + y
         w.position = corner
 
 
@@ -1379,7 +1419,7 @@ def _arrange_files(cfg: Config, states: Optional[dict] = None, now_: Optional[dt
             return []
         states = states if states is not None else {a.id: load_state(a) for a in cfg.accounts}
         t = now_ or now()
-        arrange(cfg, {w.name: widget_height(cfg, states, w, t) for w in cfg.widgets}, screen_size())
+        arrange(cfg, {w.name: widget_height(cfg, states, w, t) for w in cfg.widgets}, screen_size(), top_edge())
         changed = []
         for w in cfg.widgets:
             try:
@@ -1725,19 +1765,13 @@ def move_widget(cfg: Config, w: Widget, delta: int):
 
 
 def set_layout(cfg: Config, layout: str, side: str = "", columns: int = 0) -> int:
-    """Anordnung wählen und gleich anwenden. Zurück zu „frei“: jedes Widget auf einen freien Platz seiner Seite."""
+    """Anordnung wählen und gleich anwenden. „frei“ lässt alle Widgets, wo sie sind: Position und Platz stehen in
+    ihren Dateien und in den Einstellungen, es muss nichts neu gestartet werden."""
     cfg.layout = layout if layout in LAYOUTS else "frei"
     cfg.layoutSide = side if side in SIDES else cfg.layoutSide
     cfg.layoutColumns = max(1, columns) if columns else cfg.layoutColumns
     save_config(cfg, reload=False)
-    if cfg.layout != "frei":
-        return apply_layout(cfg)
-    ws = cfg.widgets or []
-    for i, w in enumerate(ws):
-        move_to_free_place(ws[:i], w)
-        write_widget(w)
-    save_config(cfg, reload=False)
-    return restart_widgets([w.file for w in ws])
+    return apply_layout(cfg) if cfg.layout != "frei" else 0
 
 
 def cmd_add_widget(args):
@@ -1901,11 +1935,20 @@ def report_foreign_error(e: Exception) -> str:
     return f"0: {type(e).__name__}"
 
 
-def cmd_diagnose(args):
-    cfg = load_config()
-    if not cfg.complete:
-        print("Noch nicht eingerichtet: stundenplan.py setup", file=sys.stderr)
-        return 1
+DIAGNOSE_VORHER = ("Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch "
+                   "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. "
+                   "Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.")
+DIAGNOSE_NACHHER = ("Enthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch\n"
+                    "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
+DIAGNOSE_DATEI = "stundenplan-diagnose.json"
+DIAGNOSE_OHNE_ZUGANG = "Bitte zuerst einen Zugang hinzufügen."
+DIAGNOSE_LAEUFT = "Diagnose wird erstellt … (kann eine halbe Minute dauern)"
+DIAGNOSE_FEHLER = "Die Diagnose konnte nicht erstellt werden."   # fest: nie Text einer Ausnahme (SI-7)
+
+
+def write_diagnose(cfg: Config, out: Path, say=print):
+    """Alle vollständigen Zugänge abrufen, die Antworten anonymisieren und in out speichern. say meldet je Zugang eine
+    Zeile (das Fenster gibt keine aus: nichts davon gehört in die Oberfläche)."""
     report = {"version": 2, "created": dt.datetime.now().isoformat(timespec="minutes"), "accounts": []}
     ids: dict = {}   # Kennung → Ersatznummer, für den ganzen Bericht (SI-7)
     for i, acc in enumerate(a for a in cfg.accounts if a.complete):
@@ -1926,11 +1969,18 @@ def cmd_diagnose(args):
             entry["calls"] = []
             entry["error"] = entry["error"] or report_foreign_error(e)
         report["accounts"].append(entry)
-        print(f"Zugang {i + 1}: {len(trace)} Anfragen aufgezeichnet" + (f", Fehler: {entry['error']}" if entry["error"] else ""))
-    out = Path(args.out).expanduser()
+        say(f"Zugang {i + 1}: {len(trace)} Anfragen aufgezeichnet" + (f", Fehler: {entry['error']}" if entry["error"] else ""))
     out.write_text(json.dumps(report, indent=1, ensure_ascii=False), "utf-8")
-    print(f"\nGespeichert: {out}\nEnthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch\n"
-          "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
+
+
+def cmd_diagnose(args):
+    cfg = load_config()
+    if not cfg.complete:
+        print("Noch nicht eingerichtet: stundenplan.py setup", file=sys.stderr)
+        return 1
+    out = Path(args.out).expanduser()
+    write_diagnose(cfg, out)
+    print(f"\nGespeichert: {out}\n{DIAGNOSE_NACHHER}")
     return 0
 
 
@@ -2001,7 +2051,7 @@ def main(argv=None):
     up.add_argument("--start", action="store_true")
     up.set_defaults(fn=cmd_upgrade)
     dg = sub.add_parser("diagnose", help="anonymisierte Serverantworten speichern")
-    dg.add_argument("--out", default="~/stundenplan-diagnose.json")
+    dg.add_argument("--out", default="~/" + DIAGNOSE_DATEI)
     dg.set_defaults(fn=cmd_diagnose)
     args = p.parse_args(argv)
     secure_existing()

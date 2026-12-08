@@ -16,7 +16,7 @@ und was `tools/test_website.py` prüft. Logo, Farben und Schrift stehen in der
 | `docs/wichtigstes/` | „Das Wichtigste“ je stabiler Version, für „Was ist neu“ |
 | `docs/gestaltung/` | Logo, Favicon, `stundenplan.css`; `README.md` und `tokens.json` bleiben im Repo |
 | `mkdocs.yml` | Navigation, Theme, Plugins |
-| `.github/workflows/pages.yml` | baut und veröffentlicht den Stand von `release`, nach jedem Release erneut |
+| `.github/workflows/pages.yml` | baut und veröffentlicht den Stand von `main` nach jedem Merge, der die Website betrifft, und nach jedem Release erneut |
 
 `docs/entwicklung/`, `docs/DESIGN.md` und `docs/gestaltung/README.md` sind Entwickler-Doku: Sie
 stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der CI-Job

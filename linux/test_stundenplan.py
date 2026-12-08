@@ -3,6 +3,7 @@ Start: python3 -m unittest linux/test_stundenplan.py
 Mit laufendem Mock-Server (tools/mock_untis.py) zusätzlich: STUNDENPLAN_MOCK=http://127.0.0.1:8765
 """
 import argparse
+import atexit
 import contextlib
 import decimal
 import datetime as dt
@@ -13,6 +14,7 @@ import os
 import re
 import secrets
 import shutil
+import pwd
 import socket
 import ssl
 import stat
@@ -27,10 +29,25 @@ from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+# Schutz der echten Konfiguration: stundenplan.py rechnet seine Ordner beim Import aus den XDG-Variablen. Sie zeigen
+# deshalb VOR dem Import auf einen eigenen, am Ende gelöschten Ordner – kein Test kommt an ~/.config, ~/.cache oder
+# ~/.local/share des Benutzers.
+TEST_HOME = Path(tempfile.mkdtemp(prefix="stundenplan-test-")).resolve()
+atexit.register(shutil.rmtree, TEST_HOME, ignore_errors=True)
+for _var, _sub in (("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache"), ("XDG_DATA_HOME", "data"),
+                   ("XDG_RUNTIME_DIR", "run")):
+    os.environ[_var] = str(TEST_HOME / _sub)
+    (TEST_HOME / _sub).mkdir()
+
 sys.path.insert(0, str(HERE))
 import untis as u  # noqa: E402
 import stundenplan as sp  # noqa: E402
+
+for _dir in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR, sp.AUTOSTART_DIR):
+    assert _dir.resolve().is_relative_to(TEST_HOME), f"Testlauf abgebrochen: {_dir} liegt nicht im Testordner"
 import feste  # noqa: E402
+import einstellungen as ui  # noqa: E402  – ohne GTK nur die Texte
 
 sys.path.insert(0, str(HERE.parent / "tools"))
 _argv, sys.argv = sys.argv, ["mock_untis"]   # das Modul liest beim Import einen Port aus sys.argv
@@ -651,6 +668,9 @@ ${execpi 60 python3 '/x/stundenplan.py' conky --font 'DejaVu Sans' --width 320}
 """
 
 
+WORKAREA = "_NET_WORKAREA(CARDINAL) = 0, 32, 4480, 1408, 0, 32, 4480, 1408"   # GNOME, Leiste 32 px
+
+
 class Widgets(unittest.TestCase):
     """Mehrere Widgets: freier Platz statt übereinander, Übernahme alter Dateien, Neuladen nach dem Speichern."""
 
@@ -741,8 +761,56 @@ class Widgets(unittest.TestCase):
         self.assertIn("minimum_height = 268,", b.file.read_text())        # 300 − 32
         self.assertIn("--height 300", b.file.read_text())
         self.assertEqual(0, sp.apply_layout(cfg))                          # unverändert: nichts neu schreiben
-        sp.set_layout(cfg, "frei")
-        self.assertEqual([("top_right", 40), ("top_right", 416)], [(w.position, w.gapX) for w in cfg.widgets])
+        gesehen = [(w.position, w.gapX, w.gapY) for w in cfg.widgets]
+        dateien = [w.file.read_text() for w in cfg.widgets]
+        with mock.patch.object(sp, "restart_widgets") as neustart:
+            self.assertEqual(0, sp.set_layout(cfg, "frei"))
+        neustart.assert_not_called()                                       # „frei“ lässt alles, wie es ist
+        self.assertEqual(gesehen, [(w.position, w.gapX, w.gapY) for w in cfg.widgets])
+        self.assertEqual(dateien, [w.file.read_text() for w in cfg.widgets])
+        self.assertEqual(gesehen, [(w.position, w.gapX, w.gapY) for w in sp.load_config_with_widgets().widgets])
+        self.assertEqual("Frei (bleibt stehen)", sp.LAYOUTS["frei"])
+
+    def test_block_wraps_like_row(self):
+        """Ein Block mit mehr Spalten, als in die Breite des Bildschirms passen, bricht um (wie die Zeile)."""
+        cfg = sp.Config(layout="block", layoutSide="rechts", layoutColumns=4)
+        ws = cfg.widgets = [sp.Widget(n, width=320) for n in ("a", "b", "c", "d", "e")]
+        h = {w.name: 200 for w in ws}
+        sp.arrange(cfg, h, screen=(1200, 1440))   # (1200 − 48 + 24) # (352 + 24) = 3 Spalten
+        self.assertEqual([(40, 70), (416, 70), (792, 70), (40, 294), (416, 294)], [(w.gapX, w.gapY) for w in ws])
+        sp.arrange(cfg, h, screen=(3000, 1440))   # alle vier nebeneinander
+        self.assertEqual([(40, 70), (416, 70), (792, 70), (1168, 70), (40, 294)], [(w.gapX, w.gapY) for w in ws])
+        sp.arrange(cfg, h)                         # Bildschirm unbekannt: nicht kürzen
+        self.assertEqual(1168, ws[3].gapX)
+
+    def test_top_edge_follows_panel(self):
+        """Conky rechnet gap_y vom Bildschirm: oben bleibt die Leiste des Desktops frei. Sichtbarer Rand 24 px."""
+        self.assertEqual((24, 24), (sp.RAND, sp.SLOT_GAP))
+        self.assertEqual(24, sp.EDGE_GAP - sp.CONKY_VERSATZ)               # gap 40 = 24 px Rand: Conky setzt 16 px weiter außen
+        cfg = sp.Config(layout="spalte", layoutSide="rechts")
+        ws = cfg.widgets = [sp.Widget(n, width=320) for n in ("a", "b")]
+        sp.arrange(cfg, {"a": 300, "b": 200}, top=56)
+        self.assertEqual([56, 380], [w.gapY for w in ws])
+        self.assertEqual("_NET_WORKAREA(CARDINAL) = 0, 32, 4480, 1408, 0, 32, 4480, 1408", WORKAREA)
+        self.assertEqual(32, sp.panel_height(WORKAREA, 0))
+        self.assertEqual(0, sp.panel_height(WORKAREA, 32))                 # Bildschirm beginnt erst dort: keine Leiste
+        self.assertIsNone(sp.panel_height(WORKAREA, 240))                  # Arbeitsfläche beginnt über dem Bildschirm
+        self.assertIsNone(sp.panel_height(WORKAREA.replace("32", "400"), 0))   # keine Leiste, sondern etwas anderes
+        self.assertIsNone(sp.panel_height("_NET_WORKAREA:  no such atom on any window.", 0))
+        self.assertIsNone(sp.panel_height("", 0))
+
+        def run(cmd, **_kw):
+            out = {"xrandr": "Monitors: 1\n 0: +*DP-3 2560/600x1440/340+0+0  DP-3\n", "xprop": WORKAREA + "\n"}
+            return subprocess.CompletedProcess(cmd, 0, stdout=out[cmd[0]])
+        with mock.patch.dict(os.environ, {"DISPLAY": ":0"}), mock.patch.object(sp.shutil, "which", return_value="/x"), \
+                mock.patch.object(sp.subprocess, "run", side_effect=run):
+            self.assertEqual((2560, 1440, 0, 0), sp.primary_monitor())
+            self.assertEqual((2560, 1440), sp.screen_size())
+            self.assertEqual(32 + 24 + sp.CONKY_VERSATZ, sp.top_edge())    # Leiste + 24 px sichtbar (+ Versatz von Conky)
+            self.assertEqual(sp.EDGE_GAP + 32, sp.default_gap_y("top_right"))
+            self.assertEqual(sp.EDGE_GAP, sp.default_gap_y("bottom_left"))
+        with mock.patch.dict(os.environ, {"DISPLAY": ""}):
+            self.assertEqual(sp.EDGE_TOP, sp.top_edge())                   # 70
 
     def test_fixed_height_cuts_whole_entries(self):
         o = sp.Out("DejaVu Sans", 320, max_height=150)
@@ -1539,6 +1607,122 @@ class Diagnose(unittest.TestCase):
             for wort in ("Muster", "8b", "gesperrt", "gym-musterstadt", "max"):
                 self.assertNotIn(wort, text)
 
+
+    def test_fenster_ruft_ohne_ausgabe_und_ohne_fremden_text(self):
+        """Das Einstellungsfenster ruft write_diagnose; es gibt keine Zeile aus und kein Text einer Ausnahme gelangt in
+        die Oberfläche (fester Text, SI-7)."""
+        with sandbox() as d:
+            cfg = sp.Config(accounts=[sp.Account("a1", *self.KONTO)])
+            sp.save_config(cfg)
+            sp.store_password(cfg.accounts[0], "geheim")
+            ziel = d / "b.json"
+            zeilen = []
+            with mock.patch.object(u, "fetch_account", side_effect=RuntimeError("Pfad /home/max/geheim")):
+                sp.write_diagnose(sp.load_config(), ziel, say=zeilen.append)
+            self.assertEqual("0: RuntimeError", json.loads(ziel.read_text("utf-8"))["accounts"][0]["error"])
+            self.assertEqual(1, len(zeilen))
+            with self.assertRaises(OSError):   # nicht beschreibbar: das Fenster zeigt DIAGNOSE_FEHLER, nie den Text
+                sp.write_diagnose(sp.load_config(), d / "fehlt" / "b.json", say=zeilen.append)
+        for text in (sp.DIAGNOSE_VORHER, sp.DIAGNOSE_NACHHER, sp.DIAGNOSE_OHNE_ZUGANG, sp.DIAGNOSE_LAEUFT,
+                     sp.DIAGNOSE_FEHLER):
+            for wort in ("max", "Muster", "geheim", "/home"):
+                self.assertNotIn(wort, text)
+        self.assertIn("Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; "
+                      "Passwörter kommen nie hinein.", sp.DIAGNOSE_VORHER)
+        self.assertEqual("Diagnose wird erstellt … (kann eine halbe Minute dauern)", sp.DIAGNOSE_LAEUFT)
+        self.assertEqual("Bitte zuerst einen Zugang hinzufügen.", sp.DIAGNOSE_OHNE_ZUGANG)
+
+    def test_fenster_meldung_nur_feste_texte(self):
+        """Was das Fenster anzeigt: bei einem Fehler genau der feste Satz, bei Erfolg nur der Dateiname ohne Pfad."""
+        boese = RuntimeError("/home/max/geheim gym-musterstadt schule.example")
+        text, fehler = ui.diagnose_meldung(None, boese)
+        self.assertEqual((sp.DIAGNOSE_FEHLER, True), (text, fehler))
+        for err in (OSError(13, "Keine Berechtigung", "/home/max/geheim/b.json"), boese, u.UntisError(1, "gym-musterstadt schule.example", "fest")):
+            self.assertEqual((sp.DIAGNOSE_FEHLER, True), ui.diagnose_meldung("b.json", err))
+        text, fehler = ui.diagnose_meldung("/home/max/geheim/b.json", None)
+        self.assertFalse(fehler)
+        self.assertTrue(text.startswith("Gespeichert: b.json. "))
+        for wort in ("/home", "max", "geheim"):
+            self.assertNotIn(wort, text)
+
+    def test_fenster_ruft_write_diagnose_mit_stummem_say(self):
+        with sandbox() as d:
+            with mock.patch.object(sp, "write_diagnose") as w, mock.patch.object(sp, "load_config"):
+                self.assertEqual("b.json", ui.diagnose_schreiben(d / "x" / "b.json"))
+            say = w.call_args.kwargs["say"]
+            with contextlib.redirect_stdout(io.StringIO()) as out, contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertIsNone(say("Zugang 1: 3 Anfragen aufgezeichnet, Fehler: geheim"))
+            self.assertEqual("", out.getvalue() + err.getvalue())
+
+    def test_ohne_passwort_keine_anmeldung(self):
+        """SI-2: ohne Passwort im Schlüsselbund meldet sich die Diagnose nicht an."""
+        with sandbox() as d:
+            cfg = sp.Config(accounts=[sp.Account("a1", *self.KONTO)])
+            sp.save_config(cfg)   # kein store_password
+            ziel = d / "b.json"
+            with mock.patch.object(u, "fetch_account") as f:
+                sp.write_diagnose(sp.load_config(), ziel, say=lambda _z: None)
+            self.assertEqual(0, f.call_count)
+            self.assertEqual("0: Kein Passwort im Schlüsselbund",
+                             json.loads(ziel.read_text("utf-8"))["accounts"][0]["error"])
+
+
+class Schutz(unittest.TestCase):
+    """Die Tests laufen nie gegen die echte Konfiguration des Benutzers."""
+
+    def test_ordner_liegen_im_testordner(self):
+        for d in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR, sp.AUTOSTART_DIR):
+            self.assertTrue(d.resolve().is_relative_to(TEST_HOME), d)
+
+    def test_nicht_die_echten_ordner(self):
+        echt = Path(pwd.getpwuid(os.getuid()).pw_dir)   # nicht $HOME: das kann ein Test umbiegen
+        for d in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR):
+            self.assertNotIn(d.resolve(), (echt / ".config" / sp.APP, echt / ".cache" / sp.APP,
+                                           echt / ".local" / "share" / sp.APP))
+
+    def test_bilder_ohne_eigene_ordner_brechen_ab(self):
+        # einstellungen.py --bild liest und schreibt die Konfiguration: ohne eigene Ordner läuft es nicht an
+        # Der Heimatordner ist hier ein Ordner im Testordner: der echte Pfad wird nie berührt.
+        heim = TEST_HOME / "heim"
+        with mock.patch.object(Path, "home", return_value=heim), \
+                mock.patch.object(sp, "CONFIG_DIR", heim / ".config" / sp.APP), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(ui.main(["--bild", "x.png"]), 2)
+        self.assertIn("eigene", err.getvalue())
+        self.assertFalse((heim / ".config").exists())
+
+    def test_bilder_mit_eigenen_ordnern_laufen_an(self):
+        self.assertFalse(ui.echte_ordner())
+
+
+class Info(unittest.TestCase):
+    """Texte der Info und Farben des Einstellungsfensters (ohne Fenster; GTK nur, wo es da ist)."""
+
+    def test_lizenztext_gleich_datei(self):
+        self.assertEqual((HERE.parent / "LICENSE").read_text("utf-8"), ui.LIZENZ)
+
+    def test_texte_und_links(self):
+        self.assertEqual("Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.", ui.INFO_INOFFIZIELL)
+        self.assertEqual("Keine Werbung, kein Tracking, keine Server außer WebUntis.", ui.INFO_VERSPRECHEN)
+        self.assertEqual("© 2026 tgd1975 · MIT-Lizenz", ui.INFO_COPYRIGHT)
+        self.assertEqual(["Website", "Anleitung für Linux", "Quelltext", "Problem melden"], [t for t, _ in ui.INFO_LINKS])
+        self.assertTrue(all(url.startswith("https://") for _, url in ui.INFO_LINKS))
+
+    @unittest.skipUnless(ui.Gtk, "GTK 4 und libadwaita fehlen")
+    def test_farben_hell_tinte_dunkel_accent(self):
+        """Gefüllte Flächen (Schalter, Häkchen, Auswahlpunkte): hell tinte #2B45D4, dunkel accent #8EA0FF."""
+        tokens = json.loads((HERE.parent / "docs" / "gestaltung" / "tokens.json").read_text("utf-8"))
+        farben = {k["name"]: k["value"] for k in tokens["color"]["tokens"]}
+        hell, dunkel = ui.brand_css(False), ui.brand_css(True)
+        self.assertIn("--accent-bg-color: #2b45d4;", hell)
+        self.assertIn("--accent-color: #2b45d4;", hell)
+        self.assertIn("--accent-bg-color: #8ea0ff;", dunkel)
+        self.assertIn("--accent-color: #8ea0ff;", dunkel)
+        self.assertIn("--accent-fg-color: #151931;", dunkel)   # on-status dunkel: Text auf der hellen Fläche
+        self.assertIn("@define-color accent_bg_color #8ea0ff;", dunkel)   # libadwaita < 1.6
+        self.assertNotIn("#2b45d4", dunkel)
+        self.assertEqual(("#2b45d4", "#8ea0ff"), (farben["accent"]["light"].lower(), farben["accent"]["dark"].lower()))
+        self.assertEqual("#151931", farben["on-status"]["dark"].lower())
 
 
 @unittest.skipUnless(MOCK, "Mock-Server nicht angegeben")

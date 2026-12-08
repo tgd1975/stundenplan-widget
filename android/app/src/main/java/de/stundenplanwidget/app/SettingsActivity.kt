@@ -118,6 +118,7 @@ class SettingsActivity : Activity() {
         islamicOffset.onItemSelectedListener = selected { saveTheme() }
         for (rb in designButtons.values) rb.setOnCheckedChangeListener { _, checked -> if (checked) saveTheme() }
 
+        v<Button>(R.id.about).setOnClickListener { startActivity(Intent(this, AboutActivity::class.java)) }
         v<Button>(R.id.add_account).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
         v<Button>(R.id.refresh_now).setOnClickListener {
             if (!Settings.load(this).isComplete) {

@@ -8,8 +8,18 @@ import java.time.LocalDate
  * Datumsangaben als yyyymmdd (Int), Uhrzeiten als hmm (Int, z. B. 745).
  */
 
-/** Fehler von WebUntis oder der Verbindung. code: JSON-RPC-Fehlercode, HTTP-Status oder 0. */
-class UntisException(val code: Int, message: String) : Exception(message)
+/**
+ * Fehler von WebUntis oder der Verbindung. code: JSON-RPC-Fehlercode, HTTP-Status oder 0.
+ * [message] wird in der App angezeigt, [fixed] steht in der Diagnose (SI-7): ein fester Text ohne Werte aus dem
+ * Zugang (Server, Schule, Benutzer, Klasse) und ohne Text vom Server. Enthält message nichts Veränderliches,
+ * ist fixed gleich message; sonst muss es angegeben werden (wie UntisError in linux/untis.py).
+ */
+class UntisException(val code: Int, message: String, fixed: String? = null) : Exception(message) {
+    val fixed: String = fixed ?: message
+
+    /** Der Fehlertext im Bericht der Diagnose: "<Code>: <fester Text>". */
+    fun report(): String = "$code: $fixed"
+}
 
 data class Lesson(
     val date: Int,
@@ -106,12 +116,14 @@ data class ChildData(
     val exams: List<Exam> = emptyList(),
     val classreg: List<ClassregItem> = emptyList(),
     val errors: Map<String, String> = emptyMap(),   // Bereich → Fehlermeldung
+    val errorsReport: Map<String, String> = emptyMap(),   // Bereich → fester Text für die Diagnose
 )
 
 data class AccountData(
     val children: List<ChildData> = emptyList(),
     val messages: List<Message> = emptyList(),
     val messagesError: String = "",
+    val messagesErrorReport: String = "",   // fester Text für die Diagnose
     val fetchedAt: Long = 0,    // Millisekunden seit 1970 (Python: Sekunden)
     val error: String = "",     // Kontofehler (Anmeldung, Netz)
     val errorCode: Int = 0,

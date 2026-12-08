@@ -138,9 +138,10 @@ bisherigen Version neu gebaut.
 ## Ablauf
 
 ```text
-Branch ──PR──► main ──PR (nur auf Wort des Besitzers)──► release ──► Tags, GitHub-Release, Website
+Branch ──PR──► main ──PR (nur auf Wort des Besitzers)──► release ──► Tags, GitHub-Release
         ohne Apple    danach Apple-Jobs,                 alles Pflicht
-                      nicht blockierend
+                      nicht blockierend,
+                      Website
 ```
 
 Release in vier Schritten:
@@ -152,14 +153,15 @@ Release in vier Schritten:
    nicht löschen. Schlägt etwas fehl, wird es auf `main` behoben; der offene Release-Pull-Request
    zieht den neuen Stand von selbst nach.
 4. Der Release-Workflow berechnet die Versionen, baut und testet damit, setzt die Tags und legt
-   das GitHub-Release an. Die Website wird von `release` gebaut.
+   das GitHub-Release an. Danach baut `pages.yml` die Website neu, damit „Was ist neu“ die neuen Tags
+   kennt.
 
 | Datei | Wann | Was |
 |---|---|---|
 | `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist; im PR auf `release` immer) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der letzte Job fasst zusammen |
 | `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release` | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
-| `.github/workflows/pages.yml` | Push auf `release` mit Änderungen an `docs/` oder `mkdocs.yml` | baut die Website (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
+| `.github/workflows/pages.yml` | Merge auf `main` mit Änderungen an `docs/`, `mkdocs.yml` oder `tools/versionen.py`; nach jedem erfolgreichen Release; von Hand | baut die Website aus `main` (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
 
 Pflichtprüfungen:
 

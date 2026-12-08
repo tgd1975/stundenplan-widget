@@ -184,15 +184,14 @@ object Feste {
 
     fun isLeap(y: Int) = y % 4 == 0 && (y % 100 != 0 || y % 400 == 0)
 
-    /** [(Name, Alter oder 0)] der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
-     *  in Nicht-Schaltjahren mit. */
-    fun birthdayToday(birthdays: List<Pair<String, String>>, d: LocalDate): List<Pair<String, Int>> {
-        val out = ArrayList<Pair<String, Int>>()
+    /** Namen der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder in Nicht-Schaltjahren mit. */
+    fun birthdayToday(birthdays: List<Pair<String, String>>, d: LocalDate): List<String> {
+        val out = ArrayList<String>()
         for ((name, spec) in birthdays) {
-            val (day, month, year) = parseBirthday(spec) ?: continue
+            val (day, month, _) = parseBirthday(spec) ?: continue
             var hit = d.dayOfMonth == day && d.monthValue == month
             if (day == 29 && month == 2 && !isLeap(d.year)) hit = d.dayOfMonth == 28 && d.monthValue == 2
-            if (hit) out += name to (if (year != 0) d.year - year else 0)
+            if (hit) out += name
         }
         return out
     }

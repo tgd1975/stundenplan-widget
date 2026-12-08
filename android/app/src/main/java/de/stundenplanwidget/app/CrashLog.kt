@@ -24,12 +24,11 @@ object CrashLog {
 
     fun record(ctx: Context, where: String, e: Throwable, fatal: Boolean) {
         try {
-            val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
             val entry = buildString {
                 append(if (fatal) "Absturz" else "Fehler (abgefangen)").append(" – ").append(where).append('\n')
                 append("Zeit: ").append(LocalDateTime.now().withNano(0)).append('\n')
-                append("App: ").append(version ?: "?").append('\n')
-                append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
+                append("App: ").append(DebugInfo.appVersion(ctx)).append('\n')
+                append("Android: ").append(DebugInfo.androidVersion()).append('\n')
                 append("Gerät: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append("\n\n")
                 append(e.stackTraceToString())
             }

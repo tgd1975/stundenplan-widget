@@ -23,6 +23,16 @@ Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 
     Wenn du das Programm selbst baust, kommt die Meldung nicht. Mach dazu im entpackten Ordner
     einen Doppelklick auf `build.cmd`. Das nötige Werkzeug ist in Windows schon enthalten.
 
+## So aktualisierst du das Programm
+
+1. Wähl im Menü des Symbols im Infobereich **Beenden**.
+2. Lade auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) die neue
+   ZIP-Datei.
+3. Entpack sie in denselben Ordner wie die alte. Ersetz die vorhandenen Dateien.
+4. Starte `StundenplanWidget.exe`.
+
+Deine Zugänge, Passwörter und Widgets bleiben. Sie liegen nicht im Programmordner.
+
 ## So richtest du deinen Zugang ein
 
 Beim ersten Start öffnet sich das Fenster für deinen Zugang.
@@ -51,6 +61,73 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 Du verschiebst ein Widget, indem du es mit der linken Maustaste ziehst. Am rechten Rand ziehst du
 es breiter. Es merkt sich Platz und Breite.
 
+## So stellst du alles ein
+
+Wähl im Menü des Symbols **Zugänge & Einstellungen …**. Das Fenster hat diese Abschnitte:
+
+- **WebUntis-Zugänge** und **Kinder:** Zugänge hinzufügen, ändern und entfernen. Dazu Anzeigename
+  und Geburtstag jedes Kindes.
+- **Widgets:** Reihenfolge und Höhe jedes Widgets
+- **Anordnung der Widgets:** siehe unten
+- **Anzeige:** wie oft die Daten laden, Grunddesign, Breite neuer Widgets, Deckkraft, Kürzel,
+  Lehrkraft und **Mit Windows starten**
+- **Design** und **Feste:** siehe [Design & Feste](design.md)
+
+Eine Änderung gilt, sobald du auf **Speichern** klickst. Unten liegt der Knopf **Info**.
+
+## So ordnest du die Widgets an
+
+Unter **Anordnung der Widgets** wählst du die **Anordnung** für alle Widgets:
+
+- **Frei:** Jedes Widget steht, wo du es hinziehst.
+- **Zeile:** Alle stehen nebeneinander, rechts, links oder mittig.
+- **Spalte:** Alle stehen untereinander.
+- **Block:** Sie stehen in einem Raster, die Zahl der Spalten wählst du.
+
+Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 px. Passt eine Zeile, eine Spalte
+oder ein Block nicht auf den Bildschirm, bricht sie um. Zeile, Spalte und Block ordnen in der
+Reihenfolge der Liste unter **Widgets** an. Ändere sie mit den Pfeilen.
+
+Ziehst du ein Widget in einer Zeile, Spalte oder einem Block mit der Maus, wechselt die Anordnung
+auf **Frei**. Das Widget bleibt, wo du es loslässt. Die anderen bleiben stehen.
+
+Unter **Widgets** wählst du auch die **Höhe** jedes Widgets: **so hoch wie der Inhalt** oder
+**fest**. Eine feste Höhe liegt zwischen 120 und 1600 Pixeln. Was nicht hineinpasst, wird gekürzt.
+Am Ende steht dann „… und 3 weitere“.
+
+## So öffnest du die Info
+
+Wähl im Menü des Symbols **Info**. Du erreichst sie auch im Einstellungsfenster mit dem Knopf
+**Info**. Das Fenster zeigt:
+
+- Name und Version des Programms
+- den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
+- das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
+- Links zu Website, Anleitung für Windows, Quelltext und „Problem melden“
+- die Zeile „© 2026 tgd1975 · MIT-Lizenz“ und daneben **Lizenztext anzeigen**
+
+Unter **Fehlerbehandlung** stehen die Versionen von Programm, Windows und .NET Framework. Namen,
+Schulen und Zugänge stehen nicht darin. Mit **Kopieren** legst du den Text in die Zwischenablage.
+Füg ihn in eine Fehlermeldung ein.
+
+## So erstellst du eine Diagnose
+
+Fehlt ein Eintrag oder stimmt etwas nicht? Dann hilft eine Diagnose-Datei. Sie zeigt, wie WebUntis
+auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
+
+1. Öffne die **Info** und such **Fehlerbehandlung**.
+2. Klick auf **Diagnose erstellen …**.
+3. Wähl im Speichern-Dialog Ordner und Namen. Vorgeschlagen wird `stundenplan-diagnose.json` im
+   Ordner Dokumente.
+4. Warte kurz. Das Fenster zeigt „Diagnose wird erstellt … (kann eine halbe Minute dauern)“.
+5. Ein Fenster meldet danach, wo die Datei liegt.
+
+Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
+Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
+[Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
+
+Meldet das Programm „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang.
+
 ## So entfernst du das Programm
 
 1. Schalte im Menü **Mit Windows starten** aus und beende das Programm.
@@ -64,6 +141,12 @@ es breiter. Es merkt sich Platz und Breite.
     - Nach einem Absturz: `%APPDATA%\StundenplanWidget\error.log`
     - Einstellungen aus Version 1 übernimmt das Programm von selbst. Die alte Datei bleibt ohne
       das Passwort als `config-v1.txt` erhalten.
+
+## Wenn etwas nicht geht
+
+Such zuerst in den [Häufigen Fragen](faq.md). Zeigt ein Widget alte Daten, wähl im Menü des Symbols
+**Jetzt aktualisieren**. Hilft das nicht, erstell eine [Diagnose](#so-erstellst-du-eine-diagnose).
+Nach einem Absturz steht eine Datei `error.log` im Ordner `%APPDATA%\StundenplanWidget`.
 
 ## Weiter
 

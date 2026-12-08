@@ -78,6 +78,24 @@ Das Fenster **Stundenplan-Widget** (App-Menü, oder `python3 ~/.local/share/stun
 Jede Änderung gilt sofort, auch nach `setup` im Terminal. Der Knopf oben links lädt die Daten
 sofort neu.
 
+**Info** (Hauptmenü ☰ → „Info zu Stundenplan-Widget“, ein eigenes Fenster, weil der Standard-Dialog
+von libadwaita keine Knöpfe kennt): Symbol, Name und Version, Beschreibung („Inoffizielles Projekt,
+nicht mit der Untis GmbH verbunden.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“),
+Links (Website, Anleitung für Linux, Quelltext, Problem melden), „© 2026 tgd1975 · MIT-Lizenz“ mit
+dem Lizenztext zum Aufklappen (gleich `LICENSE`, ein Test vergleicht beide). Unter **Fehlerbehandlung**
+stehen die Versionen (Widget, Python, GTK, libadwaita, Sitzung, Conky, `secret-tool`; ohne Namen,
+Schulen oder Zugänge) mit „Kopieren“ und der Knopf **Diagnose erstellen …**: Er fragt im Speichern-Dialog
+nach der Datei (Vorgabe `stundenplan-diagnose.json`), ruft dann jeden Zugang einmal ab (im Hintergrund,
+das Fenster bleibt bedienbar; „Diagnose wird erstellt … (kann eine halbe Minute dauern)“) und
+speichert denselben Bericht wie `stundenplan.py diagnose` (`write_diagnose`, Regeln siehe unten).
+Ohne Zugang steht dort „Bitte zuerst einen Zugang hinzufügen.“. Misslingt es, steht ein fester Satz
+da („Die Diagnose konnte nicht erstellt werden.“) – nie der Text einer Ausnahme, ein Pfad oder
+etwas vom Zugang (SI-7).
+
+Farben: Schalter, Häkchen, Auswahlpunkte und der Hauptknopf sind hell in `tinte` (#2B45D4), dunkel
+in `accent` (#8EA0FF) mit `on-status` als Schrift darauf; Links und Fokus in `accent`; die
+Überschriften der Gruppen bleiben in der Systemfarbe (`brand_css` in `einstellungen.py`).
+
 So bleibt das Bild ruhig: Das Skript schreibt den fertigen Inhalt jedes Widgets in eine Datei
 (`~/.cache/stundenplan-widget/anzeige/`), Conky liest sie alle 2 s (`catp`) und rechnet selbst
 nichts (`texeci` im Hintergrund, jede Minute). Neue Daten, Namen und Designs erscheinen so ohne
@@ -86,14 +104,18 @@ betroffene Widget neu, und zwar nahtlos: Erst steht das neue Fenster mit seinem 
 das alte. (`SIGUSR1` baut das Fenster ebenso neu auf.) Ein Update übernimmt das in vorhandene
 Widget-Dateien; eine von Hand geänderte Inhaltszeile bleibt, wie sie ist.
 
-**Mehrere Widgets:** Jedes ist ein eigenes Conky-Fenster, zwischen zwei Widgets bleiben 24 px.
+**Mehrere Widgets:** Jedes ist ein eigenes Conky-Fenster, zwischen zwei Widgets und zum Rand des
+Bildschirms bleiben 24 px (sichtbar; Conky setzt ein Fenster 16 px weiter außen als `gap_x` und
+`gap_y`, darum steht dort 40). Oben bleibt die Leiste des Desktops frei: Conky rechnet `gap_y` vom
+Bildschirm, nicht von der Arbeitsfläche. Das Skript liest die Höhe der Leiste aus `_NET_WORKAREA`
+(`xprop`) und setzt die Widgets 24 px darunter; ist sie nicht zu ermitteln, bleibt es bei `gap_y = 70`.
 
 | Anordnung | Wirkung |
 |---|---|
-| frei | jedes Widget in seiner Ecke; Widgets einer Seite stehen nebeneinander, ein neues nimmt den ersten freien Platz |
+| frei | jedes Widget bleibt an seinem Platz (auch beim Wechsel von Zeile, Spalte oder Block); ein neues nimmt den ersten freien Platz seiner Ecke |
 | Zeile | alle nebeneinander oben, rechts, links oder mittig; zu breit: weiter in einer zweiten Zeile |
 | Spalte | alle untereinander, rechts, links oder mittig; zu hoch: weiter in einer zweiten Spalte |
-| Block | Raster mit wählbarer Spaltenzahl, zeilenweise gefüllt |
+| Block | Raster mit wählbarer Spaltenzahl, zeilenweise gefüllt; zu breit: weniger Spalten (wie bei der Zeile) |
 
 Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (Seite „Widgets“: ↑ ↓ oder am Griff ziehen).
 
@@ -162,7 +184,8 @@ erschlossen. Zeigt ein Widget „nicht verfügbar“ oder fehlen Einträge:
 python3 ~/.local/share/stundenplan-widget/stundenplan.py diagnose
 ```
 
-Das speichert `~/stundenplan-diagnose.json` mit dem **Aufbau** der Serverantworten
+Dasselbe geht im Fenster: **Info** → **Fehlerbehandlung** → **Diagnose erstellen …**. Der Befehl
+speichert `~/stundenplan-diagnose.json` (oder `--out DATEI`) mit dem **Aufbau** der Serverantworten
 (Felder, Statuswerte, Datumsangaben). Ersetzt sind (SI-7):
 
 - Namen und Texte durch `<Text, N Zeichen>`; Texte unter Aufzählungs-Schlüsseln (`status`, `type`, `role` …)
