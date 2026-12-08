@@ -151,7 +151,7 @@ jobs:
         run: python -m unittest discover -v -s linux -p "test_*.py"
       - name: Shell-Skripte prüfen (shellcheck)
         if: matrix.python == '3.13'
-        run: shellcheck linux/get.sh linux/install.sh tools/android_bilder.sh tools/ci/mock_starten.sh
+        run: shellcheck linux/get.sh linux/install.sh tools/android_bilder.sh tools/ci/*.sh
       - name: Linux-Paket
         if: matrix.python == '3.13'
         run: |

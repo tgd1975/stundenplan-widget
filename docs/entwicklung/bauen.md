@@ -140,6 +140,13 @@ cd android && ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationR
 HTTP (`app/src/debug/`). Stürzt die App ab, steht der Bericht in `files/crash.txt` und erscheint
 beim nächsten Öffnen der App.
 
+So wie in der CI, mit schon gebauten APKs und ohne Gradle im Emulator:
+
+```bash
+cd android && ./gradlew assembleDebug assembleDebugAndroidTest && cd ..
+tools/ci/android_tests.sh android/app/build/outputs/apk http://10.0.2.2:8765 android/app/build/reports/androidTests
+```
+
 ### Emulator ohne Android Studio
 
 Voraussetzungen: Android-SDK mit `emulator`, `platform-tools` und einem System-Image, z. B.
