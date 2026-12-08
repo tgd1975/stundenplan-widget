@@ -1,6 +1,7 @@
 package de.stundenplanwidget.app.core
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -112,9 +113,13 @@ class FesteTest {
         for (s in listOf(xmas, hanu, ram, ThemeSettings("saisonal"))) {
             val n = at("2031-01-01 10:00", s)   // 2031: Ramadan am 1.1.
             assertEquals("neujahr" to "neujahr", n.key to n.ornament)
-            assertEquals(listOf("neujahr", "neujahr"), listOf("2026-12-31 00:00", "2027-01-02 23:59").map { at(it, s).key })
+            assertEquals(listOf("neujahr", "neujahr"), listOf("2026-12-31 00:00", "2027-01-01 23:59").map { at(it, s).key })
+            assertNotEquals("neujahr", at("2027-01-02 00:00", s).key)   // am 2. Januar gilt wieder das gewählte Fest
         }
         assertEquals("neujahr", at("2027-01-01 10:00", ThemeSettings()).key)   // auch zum Standard
+        assertEquals("weihnachten" to "weihnachten", at("2027-01-02 10:00", xmas).let { it.key to it.ornament })   // 2. Januar: Weihnachten, kein Feuerwerk
+        assertNotEquals("neujahr", at("2027-01-02 10:00", ThemeSettings()).key)   // ohne Fest kein Feuerwerk mehr
+        assertEquals(listOf("neujahr", "chanukka"), listOf("2036-01-01 10:00", "2036-01-02 10:00").map { at(it, hanu).key })   // 2035/36: 8. Licht am 2.1. wieder da
         assertEquals("winter", at("2027-01-03 10:00", hanu).key)
         assertEquals("chanukka", at("2027-12-30 10:00", hanu).key)   // 2027/28: 8. Licht am 1.1. weicht Neujahr
         assertEquals("geburtstag", at("2027-01-01 10:00", xmas, bdays = listOf("Mia Muster" to MockDaten.geburtstag(1235))).key)

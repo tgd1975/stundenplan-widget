@@ -277,7 +277,7 @@ namespace StundenplanWidget
             if (BirthdayToday(birthdays ?? new List<KeyValuePair<string, string>>(), d).Count > 0)
                 return new ThemeState("geburtstag", "geburtstag", 0);
 
-            if ((d.Month == 12 && d.Day == 31) || (d.Month == 1 && d.Day <= 2))   // Silvester und Neujahr: unabhängig vom Fest
+            if ((d.Month == 12 && d.Day == 31) || (d.Month == 1 && d.Day == 1))   // Silvester und Neujahr: unabhängig vom Fest
                 return new ThemeState("neujahr", "neujahr", 0);
 
             if (fest == "weihnachten")

@@ -39,19 +39,19 @@ die Regeln hier.
 | Rang | Was | Wann | Für wen | Bild |
 | --- | --- | --- | --- | --- |
 | 1 | Geburtstag | am Geburtstag des angezeigten Kindes (29. Februar: in anderen Jahren am 28.) | alle, die einen Geburtstag eingetragen haben | Ballons |
-| 2 | Silvester und Neujahr | 31. Dezember bis 2. Januar | alle | Feuerwerk |
+| 2 | Silvester und Neujahr | 31. Dezember und 1. Januar | alle | Feuerwerk |
 | 3 | das gewählte Fest | siehe Konzept des Fests | wer es gewählt hat | je nach Fest und Tag |
 | 4 | gewähltes Design | sonst | alle | nur bei Jahreszeiten: Schneeflocke, Blume, Sonne, Laub |
 
 Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen für die Feste:
 
-- **Weihnachten:** Vom 31. Dezember bis 2. Januar steht das Feuerwerk statt des Tannenbaums.
+- **Weihnachten:** Am 31. Dezember und 1. Januar steht das Feuerwerk statt des Tannenbaums; ab dem 2. Januar gilt wieder das gewählte Fest.
   Krippe (24. Dezember), Engel (26. Dezember) und Stern (6. Januar) sind davon nicht berührt.
 - **Chanukka:** Selten fällt das Ende auf den Jahreswechsel. Am 31. Dezember 2027 und 1. Januar 2028
-  sowie vom 31. Dezember 2035 bis 2. Januar 2036 steht das Feuerwerk statt des Leuchters mit den
-  letzten Lichtern.
-- **Ramadan:** An den Jahreswechseln 2030/31, 2031/32 und 2032/33 steht vom 31. Dezember bis
-  2. Januar das Feuerwerk statt Mondsichel und Laterne.
+  sowie am 31. Dezember 2035 und 1. Januar 2036 steht das Feuerwerk statt des Leuchters mit den
+  letzten Lichtern; am 2. Januar 2036 steht der Leuchter mit dem 8. Licht wieder da.
+- **Ramadan:** An den Jahreswechseln 2030/31, 2031/32 und 2032/33 steht am 31. Dezember und
+  1. Januar das Feuerwerk statt Mondsichel und Laterne.
 
 ## Symbole
 
