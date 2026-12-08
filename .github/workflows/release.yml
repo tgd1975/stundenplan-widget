@@ -56,12 +56,14 @@ jobs:
       linux_version: ${{ needs.plan.outputs.linux }}
       ios_version: ${{ needs.plan.outputs.ios }}
       mac_version: ${{ needs.plan.outputs.mac }}
-    # Nur diese vier, unter eigenen Namen: kein „secrets: inherit“ (SI-8, SI-9)
+    # Nur diese sechs, unter eigenen Namen: kein „secrets: inherit“ (SI-8, SI-9)
     secrets:
       signatur_keystore_base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
       signatur_keystore_passwort: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       signatur_schluessel_name: ${{ secrets.ANDROID_KEY_ALIAS }}
       signatur_schluessel_passwort: ${{ secrets.ANDROID_KEY_PASSWORD }}
+      signatur_mac_p12_base64: ${{ secrets.MAC_SIGN_P12_BASE64 }}
+      signatur_mac_passwort: ${{ secrets.MAC_SIGN_PASSWORD }}
 
   release:
     name: Release anlegen

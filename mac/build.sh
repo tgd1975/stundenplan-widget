@@ -4,7 +4,7 @@
 #   mac/build.sh            für den eigenen Mac
 #   mac/build.sh --paket    für Apple Silicon und Intel, dazu das ZIP für das Release
 #
-# VERSION (z. B. 2.0.0-beta.1) und BUILD (Laufnummer) setzt die CI.
+# VERSION (z. B. 2.0.0-beta.1) und BUILD (Laufnummer) setzt die CI. Signatur: siehe signieren.sh.
 set -eu
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(dirname "$here")
@@ -52,8 +52,9 @@ done
 iconutil -c icns "$icons" -o "$app/Contents/Resources/AppIcon.icns"
 rm -rf "$icons"
 
-# Ad-hoc-Signatur: Apple Silicon startet nur signierte Programme
-codesign --force --sign - "$app"
+# Apple Silicon startet nur signierte Programme: mit dem festen Zertifikat, wenn MAC_SIGN_P12_BASE64 und
+# MAC_SIGN_PASSWORD gesetzt sind (nur im Release-Lauf), sonst ad hoc
+sh "$here/signieren.sh" "$app"
 echo "Fertig: $app"
 
 if [ -n "$paket" ]; then

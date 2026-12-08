@@ -273,7 +273,7 @@ Was daraus folgt:
 | `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe`, Quellcode, `build.cmd`, Anleitung |
 | `stundenplan-widget-linux-<linux-version>.tar.gz` | `linux/` mit Schmuckbildern, `install.sh` und `VERSION` |
 | `StundenplanWidget-iOS-<ios-version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
-| `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, ad hoc signiert, nicht bei Apple beglaubigt |
+| `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, mit eigenem Zertifikat signiert (ohne hinterlegtes Zertifikat ad hoc), nicht bei Apple beglaubigt |
 | `SHA256SUMS.txt` | Prüfsummen |
 
 ### Herkunftsnachweis
@@ -333,6 +333,72 @@ Fehler. Pull Requests kennen die Secrets nicht: ihre APK trägt immer den Debug-
 
 Den Keystore sicher aufbewahren (Passwortmanager/Backup) – geht er verloren, können Nutzer nur
 nach Deinstallation updaten.
+
+## Signatur der Mac-App
+
+macOS knüpft die Erlaubnis „StundenplanWidget darf auf den Schlüsselbund zugreifen“ an die Signatur der
+App. Eine Ad-hoc-Signatur ist bei jedem Bau anders – nach jedem Update fragt macOS wieder, einmal je
+Zugang. Mit einem festen, selbst erzeugten Zertifikat bleibt die Signatur gleich, und die Abfrage
+entfällt. Das Zertifikat kostet nichts, ist aber nicht bei Apple beglaubigt – an der Warnung beim
+ersten Öffnen ändert es nichts.
+
+`mac/build.sh` ruft `mac/signieren.sh` auf. Sind die Secrets `MAC_SIGN_P12_BASE64` und
+`MAC_SIGN_PASSWORD` gesetzt, entpackt es das Zertifikat in einen eigenen, zufällig benannten
+Schlüsselbund im Runner, signiert damit und löscht Schlüsselbund und Datei danach, auch bei einem
+Fehler. Sonst signiert es ad hoc wie bisher. Ist nur eines der beiden gesetzt, bricht der Bau ab (ein
+Tippfehler beim Eintragen soll kein Paket ohne feste Signatur ausliefern).
+
+Wie beim Android-Schlüssel (RF-4) kennt nur der Release-Lauf die Secrets: `release.yml` reicht sie
+einzeln unter den Namen `signatur_mac_*` an `ci.yml` weiter (kein `secrets: inherit`), und nur der
+Schritt „Paket bauen“ des Mac-Jobs bekommt sie. Pull Requests und Läufe auf `main` signieren ad hoc.
+Im Release-Lauf prüft der Schritt „Paket prüfen“, dass die Signatur nicht ad hoc ist.
+
+**Einmalig anlegen** (auf Linux, ohne Mac; `openssl` genügt). In einem eigenen, leeren Ordner außerhalb
+des Repos:
+
+```bash
+umask 077
+openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout schluessel.pem -out zertifikat.pem \
+  -subj "/CN=Stundenplan Widget Mac" -addext "basicConstraints=critical,CA:false" \
+  -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning"
+```
+
+Dann als `.p12` verpacken. Das Passwort wird zufällig erzeugt und über die Umgebung übergeben, nicht
+als Argument; die Verfahren `PBE-SHA1-3DES` und `sha1` braucht macOS, das neuere OpenSSL-Standardwerte
+(AES, SHA-256) nicht liest („MAC verification failed“):
+
+```bash
+export P12PW="$(openssl rand -base64 18)"
+openssl pkcs12 -export -inkey schluessel.pem -in zertifikat.pem -name "Stundenplan Widget Mac" \
+  -certpbe PBE-SHA1-3DES -keypbe PBE-SHA1-3DES -macalg sha1 -passout env:P12PW -out zertifikat.p12
+base64 -w0 zertifikat.p12 > zertifikat.b64
+echo "$P12PW"
+```
+
+Unter **Settings → Secrets and variables → Actions** anlegen:
+
+| Secret | Wert |
+|---|---|
+| `MAC_SIGN_P12_BASE64` | Inhalt von `zertifikat.b64` |
+| `MAC_SIGN_PASSWORD` | das ausgegebene Passwort (`$P12PW`) |
+
+Danach `zertifikat.p12` und das Passwort im Passwortmanager sichern und `schluessel.pem`,
+`zertifikat.pem`, `zertifikat.b64` löschen (`shred -u` oder `rm`); der Ordner darf nie ins Repo.
+(Auf einem Mac geht dasselbe mit der Schlüsselbundverwaltung: **Zertifikatsassistent → Zertifikat
+erstellen**, Typ „Codesignatur“, Selbstsigniert; dann das Zertifikat mit Schlüssel als `.p12` exportieren
+und wie oben mit `base64 -i zertifikat.p12` ins Secret legen. Der Weg über `openssl` ist der
+nachvollziehbare.)
+
+**Zertifikat wechseln:** Die Erlaubnis hängt am Zertifikat. Wird es erneuert (Ablauf nach zehn Jahren,
+Schlüssel verloren, Secrets neu angelegt), fragt der Schlüsselbund beim ersten Update danach einmal je
+Zugang wieder; danach bleibt es still. Deshalb das `.p12` aufbewahren und das Zertifikat nur ersetzen,
+wenn es sein muss.
+
+**Prüfen** (nach dem ersten Release mit Zertifikat, auf einem Mac): `codesign -dvv StundenplanWidget.app`
+zeigt `Authority=Stundenplan Widget Mac` und kein `Signature=adhoc`; ein Update über die App fragt nicht
+mehr nach dem Schlüsselbund. Erst dann gilt M-7 als bestätigt – die CI prüft nur die Logik des Skripts
+(`tools/test_mac_signieren.py`) und dass die Signatur nicht ad hoc ist, nicht das Verhalten des
+Schlüsselbunds.
 
 ## Windows-Signatur
 

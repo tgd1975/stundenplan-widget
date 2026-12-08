@@ -48,6 +48,10 @@ on:
         required: false
       signatur_schluessel_passwort:
         required: false
+      signatur_mac_p12_base64:
+        required: false
+      signatur_mac_passwort:
+        required: false
 
 permissions:
   contents: read
@@ -112,7 +116,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Tests der Skripte in tools/
-        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py
+        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py tools/test_mac_signieren.py
       - name: Commit-Nachrichten prüfen, Versionen nach dem Merge zeigen
         run: >
           python3 tools/versionen.py pruefen --github
@@ -151,7 +155,7 @@ jobs:
         run: python -m unittest discover -v -s linux -p "test_*.py"
       - name: Shell-Skripte prüfen (shellcheck)
         if: matrix.python == '3.13'
-        run: shellcheck linux/get.sh linux/install.sh tools/android_bilder.sh tools/ci/*.sh
+        run: shellcheck linux/get.sh linux/install.sh tools/android_bilder.sh tools/ci/*.sh mac/*.sh
       - name: Linux-Paket
         if: matrix.python == '3.13'
         run: |
@@ -477,16 +481,27 @@ jobs:
         run: |
           set -o pipefail
           swift test 2>&1 | tail -n 120
+      # Nur der Release-Lauf bekommt das Zertifikat (Secrets signatur_mac_*, im Pull Request leer); dann
+      # signiert build.sh damit, sonst ad hoc. Nur dieser Schritt kennt sie.
       - name: Paket bauen (build.sh --paket)
         env:
           BUILD: ${{ github.run_number }}
-        run: mac/build.sh --paket
+          MAC_SIGN_P12_BASE64: ${{ secrets.signatur_mac_p12_base64 }}
+          MAC_SIGN_PASSWORD: ${{ secrets.signatur_mac_passwort }}
+        run: |
+          mac/build.sh --paket
+          if [ -n "$MAC_SIGN_P12_BASE64" ]; then echo "FESTE_SIGNATUR=1" >> "$GITHUB_ENV"; fi
       - name: Paket prüfen (Signatur, beide Architekturen, Version)
         run: |
           mkdir entpackt
           ditto -x -k "mac/dist/StundenplanWidget-macOS-$VERSION.zip" entpackt
           app=entpackt/StundenplanWidget.app
           codesign --verify --strict --verbose=2 "$app"
+          codesign -dvv "$app" 2>&1 | grep -E '^(Identifier|Signature|Authority|CDHash)' || true
+          # Mit hinterlegtem Zertifikat darf die Signatur nicht ad hoc sein (sonst fragt der Schlüsselbund wieder)
+          if [ -n "${FESTE_SIGNATUR:-}" ]; then
+            ! codesign -dv "$app" 2>&1 | grep -q 'Signature=adhoc'
+          fi
           lipo -archs "$app/Contents/MacOS/StundenplanWidget" | tee archs
           grep -qw arm64 archs
           grep -qw x86_64 archs
