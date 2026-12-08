@@ -203,7 +203,7 @@ betroffen ist.
 | Swift (Linux) | `ios/Core/`, `mac/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE`, `gemeinsam/`, `docs/gestaltung/tokens.json` (Kern und Mac ohne Schlüsselbund und Oberfläche, mit Prüfung des Verweises von mac/ auf den Kern) |
 | Dokumentation | `docs/`, `mkdocs.yml`, `README.md`, `.github/ISSUE_TEMPLATE/geraet.yml`, `tools/test_website.py`, `tools/versionen.py`, `tools/website_bilder.py`, `tools/test_website_bilder.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py`, `tools/ci/` (Schritte der Workflows) und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/test_gemeinsam_texte.py`, `tools/test_ci_skripte.py`, `tools/test_pr_warten.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `.claude/` (Skills und Agents), `tools/pr_warten.py` |
+| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/test_gemeinsam_texte.py`, `tools/test_ci_skripte.py`, `tools/test_pr_warten.py`, `tools/test_mac_signieren.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `.claude/` (Skills und Agents), `tools/pr_warten.py` |
 
 Steht eine Datei in einer Zeile und in „keiner“, gilt der genauere (längere) Eintrag: `docs/feste/` löst
 nichts aus, `docs/` sonst die Dokumentation. `tools/test_ci_betroffen.py` vergleicht diese Tabelle mit
