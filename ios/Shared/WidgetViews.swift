@@ -71,7 +71,7 @@ struct ScreenView: View {
                     Link(destination: Links.open(row.accountId)) { RowView(row: row, accent: accent, compact: compact) }
                 }
                 if !compact && more > 0 {
-                    Text("+ \(more) weitere").font(.caption2).foregroundStyle(.secondary)
+                    Text("+ \(more) weitere").font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 0)
@@ -193,7 +193,7 @@ struct ScreenView: View {
                 }
             }
             if more > 0 {
-                Text("+ \(more) weitere").font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                Text("+ \(more) weitere").font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             }
             Spacer(minLength: 0)
             Text(screen.status).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -265,7 +265,7 @@ struct RowView: View {
 
     /** „+ N weitere“ und Hinweise unter einer Überschrift: `klein` in `muted`, Fehler in `cancel`. */
     private var note: some View {
-        Text(row.title).font(.caption2)
+        Text(row.title).font(.caption)
             .foregroundStyle(row.titleAccent == .red ? AnyShapeStyle(Accent.red.color!) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
             .lineLimit(2).padding(.leading, 9)
     }

@@ -172,7 +172,7 @@ struct CombinedWidget: Widget {
             EntryView(entry: $0)
         }
         .configurationDisplayName("Sammel")
-        .description("Mehrere Bereiche mit Reitern zum Umschalten – du wählst, welche.")
+        .description("Mehrere Bereiche an einem Platz, als Liste oder mit Reitern – du wählst, welche.")
         .supportedFamilies(families)
     }
 }
