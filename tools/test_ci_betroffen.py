@@ -293,6 +293,27 @@ class WorkflowTest(unittest.TestCase):
                           "signatur_schluessel_passwort"})
         self.assertRegex(android, r"if: inputs\.android_version != ''\n\s+env:\n\s+KEYSTORE_BASE64")
 
+    def test_linux_paket_nimmt_alle_module_ausser_tests_mit(self):
+        # RF-7 und L6 legen neue Module in linux/ an: weder ci.yml noch install.sh dürfen sie einzeln aufzählen
+        text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        schritt = text.split("- name: Linux-Paket", 1)[1].split("\n      - ", 1)[0]
+        zeile = next(z.strip() for z in schritt.splitlines() if z.strip().startswith("find linux"))
+        install = (WURZEL / "linux/install.sh").read_text(encoding="utf-8")
+        schleife = install[install.index('for f in "$SRC"/*.py'):].split("\ndone", 1)[0] + "\ndone"
+        with tempfile.TemporaryDirectory() as d:
+            d = Path(d)
+            (d / "linux").mkdir()
+            for name in ("untis.py", "feste.py", "stundenplan.py", "einstellungen.py", "texte.py", "neu.py",
+                         "test_stundenplan.py", "test_neu.py", "README.md"):
+                (d / "linux" / name).write_text("", encoding="utf-8")
+            erwartet = {"untis.py", "feste.py", "stundenplan.py", "einstellungen.py", "texte.py", "neu.py"}
+            (d / "paket").mkdir()
+            subprocess.run(["bash", "-c", zeile.replace('"dist/$name/linux/"', "paket/")], cwd=d, check=True)
+            self.assertEqual(erwartet, {p.name for p in (d / "paket").iterdir()})
+            (d / "ziel").mkdir()
+            subprocess.run(["sh", "-c", schleife], cwd=d, check=True, env={"SRC": str(d / "linux"), "DEST": str(d / "ziel"), "PATH": os.environ["PATH"]})
+            self.assertEqual(erwartet, {p.name for p in (d / "ziel").iterdir()})
+
     def test_verweis_des_mac_auf_den_kern(self):
         # Der Job „Swift (Linux)“ prüft ihn in der CI; hier derselbe Stand im Arbeitsordner
         verweis = WURZEL / "mac/Sources/StundenplanMac/Core"
