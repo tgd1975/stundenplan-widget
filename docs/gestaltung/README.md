@@ -147,7 +147,7 @@ Von oben nach unten, wie im Muster oben:
 | Zeile | links ein Balken 4 × 34 px, `radius-bar`, in der Statusfarbe; ohne Status kein Balken |
 | Laufende Stunde | Zeile auf `now`, `radius-row`; Balken und Uhrzeit in `accent` |
 | Vergangen, erledigt | ganze Zeile in `faded`; erledigte Hausübung mit ✓ vor dem Fach |
-| Entfall | Fach durchgestrichen in `cancel`, Balken und Pill in `cancel` |
+| Entfall | Fach durchgestrichen in `cancel`, Balken und Pill in `cancel`; Nummer, Uhrzeit, Lehrkraft und Raum in `faded`. Liegt die entfallene Stunde schon in der Vergangenheit, bleibt das Fach rot (wie unter Linux), der Rest bleibt `faded` |
 | Pill | `pill` in `on-status` auf der Statusfarbe, `radius-pill`, 6 px Innenabstand seitlich |
 | Leere Liste | `text` in `muted`, mittig; ist es ein Fehler, in `cancel` |
 | Fehlerzeile | ⚠ und Text in `klein`, `cancel` |

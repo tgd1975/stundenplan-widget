@@ -83,12 +83,14 @@ Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](
 
 ## Nachziehen
 
-- [ ] TD-54 - **Gesperrter oder fehlerhafter Bereich im Sammelwidget (Liste) angleichen:** die
-  Plattformen zeigen ihn verschieden – Android, iPhone und Mac ersetzen den Hinweis durch eine rote
-  Zeile „⚠ …“, Windows zeigt den Hinweis und darunter die Fehlerzeile, Linux zeigt den Hinweis und
-  sammelt die Fehler am Widget-Ende. Das war schon vor der Liste so und ist nicht Teil davon. Zuerst
-  festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
-  angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
+- [ ] TD-54 - **Gesperrter oder fehlerhafter Bereich angleichen (alle Bereiche, nicht nur das Sammelwidget):**
+  die Plattformen zeigen ihn verschieden – Android, iPhone und Mac ersetzen den Leertext durch die rote
+  Fehlerzeile „⚠ …“, Windows zeigt den Hinweis und darunter die Fehlerzeile, Linux zeigt Leertext und
+  Fehlerzeile (und sammelt in der Liste die Fehler am Widget-Ende). Das war schon vor der Liste so und gilt für
+  jedes Widget mit einem Fehler. Dazu der Fuß mit den Zugangsfehlern je Zugang: Windows zeigt nur die des
+  gewählten Kindes – mitentscheiden. Zuerst festlegen, welche
+  Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen angleichen. Ein gesperrter
+  Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
 
 ## Erledigt
 
