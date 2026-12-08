@@ -103,7 +103,7 @@ die Klasse, den Server oder den Fehlertext von WebUntis. Es verlässt das Gerät
 dem die Anzeige liest (OK des Besitzers, 2026-12-08). Die Diagnose auf allen Plattformen
 (`stundenplan.py diagnose`, Info → „Diagnose erstellen …“) schreibt nur anonymisierte Antworten
 nach den Regeln von `untis.anonymize` und der gemeinsamen Testdatei
-`android/app/src/test/resources/diagnose/anonymisieren.json`. Tests,
+`gemeinsam/faelle/diagnose.json`. Tests,
 Bildschirmfotos und Beispiele nutzen ausschließlich die fiktiven Daten aus `tools/mock_untis.py`.
 
 ### SI-8 (Keine Geheimnisse im Repo)

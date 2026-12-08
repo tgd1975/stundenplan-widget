@@ -356,7 +356,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
     private func globalItems(for widget: WidgetDef?) -> [NSMenuItem] {
         var items: [NSMenuItem] = [
             submenu(Texte.menueWidgetHinzufuegen, WidgetKind.allCases.map { kind in
-                ActionItem(kind == .combined ? "Sammelwidget" : kind.title) { [weak self] in self?.addWidget(kind) }
+                ActionItem(kind == .combined ? Texte.widgetSammel : kind.title) { [weak self] in self?.addWidget(kind) }
             }),
             ActionItem(Texte.menueEinstellungen) { [weak self] in self?.settings.show() },
             ActionItem(Texte.einstJetztAktualisieren) { [weak self] in self?.refresh(force: true) },
