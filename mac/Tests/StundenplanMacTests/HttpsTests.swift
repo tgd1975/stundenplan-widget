@@ -31,7 +31,7 @@ final class HttpsTests: StoreTestCase {
         try store.updateConfig { $0.accounts = [self.account(server: "http://\(MockDaten.server)")] }
         secrets.items = ["a1": "x"]
         var calls = 0
-        let refresher = Refresher(store: store) { _, _ in calls += 1; return AccountData() }
+        let refresher = Refresher(store: store) { _, _, _ in calls += 1; return AccountData() }
         refresher.run(force: true)
         XCTAssertEqual(calls, 0)
         XCTAssertEqual(secrets.reads, 0)

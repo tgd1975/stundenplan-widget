@@ -72,6 +72,7 @@ class T
         Section("Diagnose: feste Fehlertexte", DiagnoseErrorTexts);
         Section("Diagnose: Werte aus dem Mock", DiagnoseMockValues);
         Section("Diagnose: Kennungen", DiagnoseIds);
+        Section("Mock: Abruf robust (RF-2)", AbrufRobust);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
@@ -1325,7 +1326,7 @@ class T
                 return new Reply(200, "{}");
             };
             Func<string, UntisClient> client = delegate (string m) { mode = m; return new UntisClient(fake.Url, "gym-musterstadt"); };
-            Action<string> rest = delegate (string m) { client(m).Rest("GET", "api/rest/view/v1/exams", null, null, false, false); };
+            Action<string> rest = delegate (string m) { client(m).Rest("GET", "api/rest/view/v1/exams", null, null, false); };
             Action<string> rpc = delegate (string m) { client(m).Rpc("getKlassen", null); };
             Action<string> legacy = delegate (string m) { client(m).Legacy("api/exams", "startDate", 20261207); };
             foreach (string m in new[] { "http_status", "http_status_mit_errorcode", "http_status_errorcode_ungueltig", "http_status_errorcode_zahl", "http_403", "http_404", "http_umleitung" })
@@ -1391,8 +1392,8 @@ class T
             };
             var cl = new UntisClient(fake.Url, "gym-musterstadt");
             cl.Trace = new List<TraceEntry>();
-            Check("RPC mit HTTP 500 ohne JSON: kein JSON", Thrown(delegate { cl.Rpc("getKlassen", null); }) == "0: Unerwartete Antwort – kein JSON.", "");
-            Thrown(delegate { cl.Rest("GET", "api/rest/view/v1/exams", null, null, false, false); });
+            Check("RPC mit HTTP 500 ohne JSON: HTTP-Fehler (Seite des Servers)", Thrown(delegate { cl.Rpc("getKlassen", null); }) == "500: HTTP-Fehler 500", "");
+            Thrown(delegate { cl.Rest("GET", "api/rest/view/v1/exams", null, null, false); });
             string head = cl.Trace.Count > 0 ? cl.Trace[cl.Trace.Count - 1].Body as string : null;
             Check("Fehlerantwort im Mitschnitt: 500 Codepunkte, Ersatzpaar ganz", head != null && Diagnose.CodePoints(head) == 500 && head.EndsWith(emoji), head == null ? "null" : head.Length + " Einheiten");
         }
@@ -1655,5 +1656,253 @@ class T
             Config.DirOverride = null;
             try { Directory.Delete(dir, true); } catch { }
         }
+    }
+
+    // ------------------------------------------------------------ Abruf robust (Konzept review.md, Inhalt 2, RF-2)
+    // Dieselben Fälle prüfen Linux (AbrufRobust), Android (AbrufTest) und iPhone/Mac (AbrufTests); die Fälle schaltet
+    // /_config?fehler=… am Mock ein (Kopf von tools/mock_untis.py).
+    const string RestPath = "rest/view/v1/";
+    static List<IDictionary<string, object>> trail;
+
+    static List<IDictionary<string, object>> MockLog()
+    {
+        var list = new List<IDictionary<string, object>>();
+        foreach (object o in Json.Arr(Json.Parse(Get(Mock + "/_log")))) list.Add(Json.Obj(o));
+        return list;
+    }
+
+    static void MockConfig(string query) { Get(Mock + "/_config?" + query); }
+
+    /// Ein Abruf mit festem „heute“ (ein Montag vor den Ferien des Mocks); trail ist danach der Verlauf dieses Abrufs.
+    static AccountData Abruf(string user, AccountData previous)
+    {
+        MockConfig("heute=20261207");
+        int n = MockLog().Count;
+        try { return UntisClient.FetchAccount(Mock, "gym-musterstadt", user, "geheim", "", new DateTime(2026, 12, 7), null, previous); }
+        finally { var all = MockLog(); trail = all.GetRange(Math.Min(n, all.Count), all.Count - Math.Min(n, all.Count)); }
+    }
+
+    static List<IDictionary<string, object>> Calls(string method)
+    {
+        var list = new List<IDictionary<string, object>>();
+        foreach (var e in trail) if (Json.Str(e, "method") == method) list.Add(e);
+        return list;
+    }
+
+    static int PathCount(string ending)
+    {
+        int n = 0;
+        foreach (var e in trail) if (Json.Str(e, "path").EndsWith(ending, StringComparison.Ordinal)) n++;
+        return n;
+    }
+
+    static string Logins()
+    {
+        var parts = new List<string>();
+        foreach (var e in trail) { string m = Json.Str(e, "method"); if (m == "authenticate" || m == "logout") parts.Add(m); }
+        return string.Join(",", parts.ToArray());
+    }
+
+    static string Keys(IDictionary<string, string> d) { return string.Join(",", new List<string>(d.Keys).ToArray()); }
+
+    static string Snapshot<X>(List<X> list)
+    {
+        var parts = new List<string>();
+        foreach (X x in list) parts.Add(Json.Write(Json.Fields(x)));
+        return string.Join("|", parts.ToArray());
+    }
+
+    static UntisException Fault(Action a)
+    {
+        try { a(); }
+        catch (UntisException e) { return e; }
+        return null;
+    }
+
+    static string Kinds(List<ClassregItem> list)
+    {
+        var kinds = new List<string>();
+        foreach (var c in list) kinds.Add(c.Kind);
+        kinds.Sort(StringComparer.Ordinal);
+        return string.Join(",", kinds.ToArray());
+    }
+
+    static void AbrufRobust()
+    {
+        MockConfig("reset=1");
+        try
+        {
+            // 401: einmal je Sitzung abmelden und neu anmelden
+            MockConfig("fehler=" + RestPath + "exams:401:1");
+            var acc = Abruf("eltern", null);
+            Check("401 einmal: abmelden und neu anmelden", Logins() == "authenticate,logout,authenticate,logout", Logins());
+            Check("401 einmal: Tests da, keine Fehler", acc.Children.Count == 2 && acc.Children[0].Exams.Count == 2 && acc.Children[0].Errors.Count == 0 && acc.Children[1].Errors.Count == 0, "");
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:401");
+            acc = Abruf("eltern", null);
+            int anmeldungen = 0; foreach (var e in trail) if (Json.Str(e, "method") == "authenticate") anmeldungen++;
+            Check("401 danach: nur eine weitere Anmeldung", anmeldungen == 2, anmeldungen.ToString());
+            bool ok = acc.Children.Count == 2 && acc.Error == "";
+            foreach (var cd in acc.Children)
+                ok = ok && cd.Errors.ContainsKey("exams") && cd.Errors["exams"].StartsWith("HTTP-Fehler 401") && Keys(cd.Errors) == "exams" && cd.Homework.Count > 0;
+            Check("401 danach: Fehler des Bereichs, Rest bleibt", ok, "");
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:401:1,authenticate:rpc-8504:-1:1");
+            var fail = Fault(delegate { Abruf("eltern", null); });
+            Check("Neuanmeldung gescheitert: Fehler des Zugangs", fail != null && fail.Code == -8504 && fail.Account && !fail.Connection, fail == null ? "kein Fehler" : fail.Report());
+            Check("Neuanmeldung gescheitert: nur eine Wiederholung", Logins() == "authenticate,logout,authenticate", Logins());
+
+            // Kinderliste ohne Antwort: Fehler des Zugangs, die alten Daten bleiben
+            foreach (string art in new[] { "abbruch", "503" })
+            {
+                MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "timetable/menu:" + art);
+                fail = Fault(delegate { Abruf("eltern", null); });
+                Check("Kinderliste " + art + ": Fehler des Zugangs", fail != null && fail.Connection && !fail.Account && Logins() == "authenticate,logout", fail == null ? "kein Fehler" : fail.Report() + " " + Logins());
+            }
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "timetable/menu:403");
+            acc = Abruf("eltern", null);
+            Check("Kinderliste 403: nächste Quelle", Join(acc.Children, delegate (ChildData c) { return c.Child.Name; }) == "Max Muster,Mia Muster", "");
+
+            // unerwartete Antworten: fester Text, nur dieser Bereich
+            MockConfig("reset=1"); MockConfig("fehler=rest/view/v1/classreg/homework/list:kaputt");
+            acc = Abruf("eltern", null);
+            ok = acc.Error == "";
+            foreach (var cd in acc.Children)
+                ok = ok && Keys(cd.Errors) == "homework" && cd.Errors["homework"] == "Unerwartete Antwort." && cd.ErrorsReport["homework"] == "0: Unerwartete Antwort."
+                     && cd.Lessons.Count > 0 && cd.Exams.Count > 0;
+            Check("kaputte Antwort: „Unerwartete Antwort.“ nur im Bereich", ok, "");
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:keinjson");
+            var cd0 = Abruf("eltern", null).Children[0];
+            Check("HTML statt JSON: Fehler des Bereichs", Keys(cd0.Errors) == "exams" && cd0.Errors["exams"].StartsWith("Unerwartete Antwort") && cd0.Homework.Count > 0, Keys(cd0.Errors));
+            MockConfig("reset=1"); MockConfig("fehler=getClassregEvents:kaputt");
+            cd0 = Abruf("eltern", null).Children[0];
+            Check("Text statt Liste im RPC: Fehler des Bereichs", Keys(cd0.Errors) == "classreg" && cd0.Lessons.Count > 0, Keys(cd0.Errors));
+            UntisException err;
+            int nichts = UntisClient.Guarded<int>(delegate { throw new InvalidOperationException("x"); }, out err);
+            Check("Ausnahme beim Auslesen: fester Text", nichts == 0 && err != null && err.Message == "Unerwartete Antwort." && err.Report() == "0: Unerwartete Antwort.", "");
+            var account = new UntisException(-8504, "x"); account.Account = true;
+            Check("Guarded: Fehler des Zugangs geht weiter", Fault(delegate { UntisClient.Guarded<int>(delegate { throw account; }, out err); }) == account, "");
+
+            // Tage, die es nicht gibt
+            MockConfig("reset=1"); MockConfig("ungueltigesDatum=1");
+            cd0 = Abruf("max", null).Children[0];
+            bool bad = false; foreach (var l in cd0.Lessons) if (l.Date == 20261345) bad = true;
+            Check("unmögliche Tage zählen nicht", cd0.Errors.Count == 0 && cd0.Homework.Count == 4 && !bad, Keys(cd0.Errors) + " " + cd0.Homework.Count);
+            Check("Parse.Date: Kalender, Schalttag, Überlauf", Parse.Date("2026-02-30") == 0 && Parse.Date(20261345) == 0 && Parse.Date("20261301") == 0
+                  && Parse.Date(double.NaN) == 0 && Parse.Date(1e19) == 0 && Parse.Date("2024-02-29") == 20240229, "");
+            Check("Parse.Time: Überlauf", Parse.Time(double.NaN) == 0 && Parse.Time(1e19) == 0, "");
+
+            // Verbindungsfehler im Bereich: die letzten Daten bleiben
+            MockConfig("reset=1");
+            var gut = Abruf("eltern", null);
+            string[][] faelle = {
+                new[] { RestPath + "exams", "abbruch", "exams" },
+                new[] { "rest/view/v1/classreg/homework/list", "503", "homework" },
+                new[] { "getTimetable", "503", "timetable" },
+                new[] { "rest/view/v1/classreg/homework/list", "502", "homework" } };
+            foreach (string[] f in faelle)
+            {
+                MockConfig("reset=1"); MockConfig("fehler=" + f[0] + ":" + f[1]);
+                acc = Abruf("eltern", gut);
+                ok = acc.Children.Count == gut.Children.Count && acc.Error == "";
+                for (int i = 0; ok && i < acc.Children.Count; i++)
+                {
+                    ChildData neu = acc.Children[i], alt = gut.Children[i];
+                    string a = f[2] == "exams" ? Snapshot(alt.Exams) : f[2] == "homework" ? Snapshot(alt.Homework) : Snapshot(alt.Lessons);
+                    string b = f[2] == "exams" ? Snapshot(neu.Exams) : f[2] == "homework" ? Snapshot(neu.Homework) : Snapshot(neu.Lessons);
+                    ok = a == b && a.Length > 0 && Keys(neu.Errors) == f[2] && neu.Child.ClassId == alt.Child.ClassId && neu.Child.ClassName == alt.Child.ClassName;
+                }
+                string text = acc.Children[0].Errors.ContainsKey(f[2]) ? acc.Children[0].Errors[f[2]] : "";
+                Check("Verbindungsfehler " + f[1] + " bei " + f[2] + ": letzte Daten bleiben, Fehler dabei", ok && (text.StartsWith("Keine Verbindung") || text.StartsWith("HTTP-Fehler 50")), text);
+                var leer = Abruf("eltern", null).Children[0];
+                int n = f[2] == "exams" ? leer.Exams.Count : f[2] == "homework" ? leer.Homework.Count : leer.Lessons.Count;
+                Check("  ohne letzte Daten: leer, dazu der Fehler", n == 0 && leer.Errors.ContainsKey(f[2]), f[2] + " " + n);
+            }
+            MockConfig("reset=1"); MockConfig("fehler=classreg/absences:abbruch");
+            acc = Abruf("eltern", gut);
+            Check("Abwesenheiten ohne Antwort: Klassenbuch und Abwesenheiten bleiben", Kinds(acc.Children[0].Classreg) == Kinds(gut.Children[0].Classreg) && Keys(acc.Children[0].Errors) == "absences", Keys(acc.Children[0].Errors));
+            MockConfig("reset=1"); MockConfig("fehler=getClassregEvents:abbruch");
+            acc = Abruf("eltern", gut);
+            Check("Klassenbuch ohne Antwort: beide Arten bleiben", Kinds(acc.Children[0].Classreg) == Kinds(gut.Children[0].Classreg) && Keys(acc.Children[0].Errors) == "classreg", Keys(acc.Children[0].Errors));
+            MockConfig("reset=1"); MockConfig("fehler=classreg/absences:403");
+            cd0 = Abruf("eltern", gut).Children[0];
+            Check("Absage des Servers leert den Bereich wie bisher", Keys(cd0.Errors) == "absences" && Kinds(cd0.Classreg) == "entry,entry", Keys(cd0.Errors) + " " + Kinds(cd0.Classreg));
+
+            // Mitteilungen
+            MockConfig("reset=1"); MockConfig("messagesRest=403");
+            acc = Abruf("max", null);
+            Check("Mitteilungen gescheitert: Nachrichten des Tages kommen", acc.MessagesError == "Keine Berechtigung (von der Schule nicht freigegeben)." && Join(acc.Messages, delegate (MessageItem m) { return m.Kind; }) == "news", acc.MessagesError);
+            MockConfig("reset=1"); MockConfig("news=404");
+            acc = Abruf("max", null);
+            Check("Nachrichten des Tages fehlen: kein Fehler", acc.MessagesError == "" && Join(acc.Messages, delegate (MessageItem m) { return m.Kind; }) == "message,message", acc.MessagesError);
+            MockConfig("reset=1"); MockConfig("messagesRest=403&news=403");
+            acc = Abruf("max", null);
+            Check("beide Quellen gescheitert: Fehler, keine Einträge", acc.MessagesError.Length > 0 && acc.Messages.Count == 0, acc.MessagesError);
+            MockConfig("reset=1");
+            var gutMax = Abruf("max", null);
+            MockConfig("fehler=" + RestPath + "messages:abbruch");
+            acc = Abruf("max", gutMax);
+            var kept = new List<string>(); foreach (var m in acc.Messages) if (m.Kind == "message") kept.Add(m.Subject);
+            var before = new List<string>(); foreach (var m in gutMax.Messages) if (m.Kind == "message") before.Add(m.Subject);
+            Check("Mitteilungen ohne Antwort: letzte bleiben, Nachrichten des Tages frisch",
+                  acc.MessagesError.StartsWith("Keine Verbindung") && kept.Count > 0 && string.Join("|", kept.ToArray()) == string.Join("|", before.ToArray())
+                  && Join(acc.Messages, delegate (MessageItem m) { return m.Kind; }).StartsWith("news"), acc.MessagesError);
+
+            // leere Namen
+            MockConfig("reset=1"); MockConfig("namenLeer=1");
+            acc = Abruf("eltern", null);
+            Check("leerer Name: „Kind“ mit Nummer", Join(acc.Children, delegate (ChildData c) { return c.Child.Name; }) == "Kind 1234,Kind 1235", "");
+            Check("Vorname: leer, ein Wort, Leerzeichen am Rand", Views.FirstName("") == "" && Views.FirstName("Max Muster") == "Max" && Views.FirstName("  Max  ") == "Max", "");
+            Views.Overview(new List<ChildData> { new ChildData(new Child(1, "")), new ChildData(new Child(2, "  ")) }, null, new List<MessageItem>(), new DateTime(2026, 12, 7, 8, 0, 0), 12);
+            Check("Übersicht mit leerem Namen stürzt nicht ab", true, "");
+
+            // Rückfälle
+            foreach (int status in new[] { 400, 403, 404, 405 })
+            {
+                MockConfig("reset=1"); MockConfig("homeworkRest=" + status);
+                cd0 = Abruf("max", null).Children[0];
+                Check("Hausübungen: Rückfall bei " + status, cd0.Errors.Count == 0 && cd0.Homework.Count == 4 && PathCount("api/homeworks/lessons") > 0, Keys(cd0.Errors));
+            }
+            MockConfig("reset=1"); MockConfig("homeworkRest=500");
+            cd0 = Abruf("max", null).Children[0];
+            Check("Hausübungen: kein Rückfall bei 500", cd0.Errors.ContainsKey("homework") && cd0.Errors["homework"].StartsWith("HTTP-Fehler 500") && PathCount("api/homeworks/lessons") == 0, "");
+
+            // Zeitraum bei -7004 und -8507
+            MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-7004:1");
+            cd0 = Abruf("max", null).Children[0];
+            Check("-7004: Zeitraum 13, dann 6", cd0.Lessons.Count > 0 && Spans() == "13,6", Spans());
+            MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-8507:2");
+            cd0 = Abruf("max", null).Children[0];
+            Check("-8507: Zeitraum 13, 6, dann 2", cd0.Lessons.Count > 0 && Spans() == "13,6,2", Spans());
+            MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-7004");
+            cd0 = Abruf("max", null).Children[0];
+            Check("-7004 immer: 13, 6, 2, 0, dann Ferien ohne Fehler", cd0.Lessons.Count == 0 && cd0.Errors.Count == 0 && Spans() == "13,6,2,0", Spans());
+
+            // Klassenbuch ohne Element bei -32602, gelöschte Tests, Reihenfolge
+            MockConfig("reset=1"); MockConfig("classregElement=0");
+            cd0 = Abruf("max", null).Children[0];
+            var elements = new List<string>(); foreach (var e in Calls("getClassregEvents")) elements.Add(Json.Bool(e, "element") ? "mit" : "ohne");
+            int entries = 0; foreach (var c in cd0.Classreg) if (c.Kind == "entry") entries++;
+            Check("getClassregEvents: -32602 mit Element, dann ohne", string.Join(",", elements.ToArray()) == "mit,ohne" && entries == 2 && cd0.Errors.Count == 0, string.Join(",", elements.ToArray()));
+            MockConfig("reset=1"); MockConfig("examsDeleted=1");
+            cd0 = Abruf("max", null).Children[0];
+            bool geloescht = false; foreach (var x in cd0.Exams) if (x.Name == "Gelöscht") geloescht = true;
+            Check("gelöschte Tests bleiben weg", cd0.Exams.Count == 2 && !geloescht, cd0.Exams.Count.ToString());
+            MockConfig("reset=1");
+            Abruf("max", null);
+            int ixClass = -1, ixAbs = -1;
+            for (int i = 0; i < trail.Count; i++)
+            {
+                if (ixClass < 0 && Json.Str(trail[i], "method") == "getClassregEvents") ixClass = i;
+                if (ixAbs < 0 && Json.Str(trail[i], "path").EndsWith("absences/students", StringComparison.Ordinal)) ixAbs = i;
+            }
+            Check("Klassenbucheinträge vor den Abwesenheiten", ixClass >= 0 && ixAbs > ixClass, ixClass + " " + ixAbs);
+        }
+        finally { MockConfig("reset=1"); }
+    }
+
+    static string Spans()
+    {
+        var parts = new List<string>();
+        foreach (var e in Calls("getTimetable")) parts.Add(Json.Int(e, "span").ToString());
+        return string.Join(",", parts.ToArray());
     }
 }

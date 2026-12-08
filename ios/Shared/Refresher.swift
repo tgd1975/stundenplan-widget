@@ -33,7 +33,7 @@ enum Refresher {
         let password = Store.password(acc.id)
         var new: AccountData
         do {
-            new = try Untis.fetchAccount(acc.server, acc.school, acc.user, password, className: acc.className)
+            new = try Untis.fetchAccount(acc.server, acc.school, acc.user, password, className: acc.className, previous: old)
         } catch let e as UntisError {
             new = old
             new.error = e.message

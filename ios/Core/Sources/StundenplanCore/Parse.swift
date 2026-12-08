@@ -77,19 +77,27 @@ enum Parse {
         "Eacute": "É", "Ccedil": "Ç", "scaron": "š", "Scaron": "Š", "zcaron": "ž", "Zcaron": "Ž",
     ]
 
-    /** Beliebige WebUntis-Datumsangabe → yyyymmdd (0 = unbekannt).
+    /** Beliebige WebUntis-Datumsangabe → yyyymmdd (0 = unbekannt, auch ein Tag, den es nicht gibt).
      *  Akzeptiert 20261207, "20261207", "2026-12-07", "2026-12-07T08:00[:00][Z|+01:00]". */
     static func date(_ v: JSON?) -> Int {
         switch v {
         case nil, .null?, .bool?: return 0
-        case .int(let i)?: return (19000101...29991231).contains(i) ? Int(i) : 0
-        case .double(let d)?: return date(.int(Int64(d)))
+        case .int(let i)?: return (19000101...29991231).contains(i) && validDate(Int(i)) ? Int(i) : 0
+        case .double?: return date(.int(asLong(v)))   // asLong: nie ein Absturz bei NaN, Infinity oder 1e19 (RFB-6)
         case .string(let s)?:
             if s.isEmpty { return 0 }
-            guard let m = dateRe.find(s.trimmed) else { return 0 }
-            return Int(m[1] + m[2] + m[3]) ?? 0
+            guard let m = dateRe.find(s.trimmed), let i = Int(m[1] + m[2] + m[3]) else { return 0 }
+            return validDate(i) ? i : 0
         default: return 0
         }
+    }
+
+    /** Ist yyyymmdd ein Tag im Kalender? (20261345 nicht – damit rechnet nichts weiter.) */
+    static func validDate(_ i: Int) -> Bool {
+        let (y, m, d) = (i / 10000, i / 100 % 100, i % 100)
+        guard y >= 1, (1...12).contains(m), d >= 1 else { return false }
+        let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0
+        return d <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]
     }
 
     /** Uhrzeit → hmm (z. B. 745). Akzeptiert 745, "0745", "07:45", "2026-12-07T07:45". */
@@ -98,7 +106,7 @@ enum Parse {
         case nil, .null?: return 0
         case .bool(let b)?: return b ? 1 : 0
         case .int(let i)?: return Int(i)
-        case .double(let d)?: return Int(d)
+        case .double?: return Int(truncatingIfNeeded: asLong(v))   // nie ein Absturz bei NaN, Infinity oder 1e19 (RFB-6)
         case .string(let s)?:
             if s.isEmpty { return 0 }
             if let m = tTimeRe.find(s) ?? timeRe.find(s) { return (Int(m[1]) ?? 0) * 100 + (Int(m[2]) ?? 0) }
@@ -167,7 +175,9 @@ enum Parse {
     }
 
     static func lesson(_ v: JSON?) -> Lesson? {
-        guard let d = v, d.isObject, truthy(d["date"]) else { return nil }
+        guard let d = v, d.isObject else { return nil }
+        let date = Parse.date(d["date"])
+        if date == 0 { return nil }   // fehlt oder gibt es nicht (20261345)
         let su = names(d["su"]), te = names(d["te"]), ro = names(d["ro"])
         var subject = su.short
         var subjectLong = su.long
@@ -182,7 +192,7 @@ enum Parse {
         }
         let kl = d.arr("kl").objects.first
         return Lesson(
-            date: d.i("date"), start: d.i("startTime"), end: d.i("endTime"),
+            date: date, start: d.i("startTime"), end: d.i("endTime"),
             subject: subject, subjectLong: subjectLong,
             teacher: te.short, teacherLong: te.long, teacherOrg: te.org, teacherChanged: te.changed,
             room: ro.short, roomLong: ro.long, roomOrg: ro.org, roomChanged: ro.changed,

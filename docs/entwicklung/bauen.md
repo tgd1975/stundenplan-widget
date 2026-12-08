@@ -16,6 +16,12 @@ Schule `gym-musterstadt`, Server `http://127.0.0.1:8765`. Hilfsendpunkte: `GET /
 Anfragen mit Headern), `GET /_config?examsRest=403` (REST-Tests abschalten → Rückfall prüfen).
 Hausübungen und Tests liegen relativ zum heutigen Datum.
 
+Fehlerfälle für die Tests des Abrufs schaltet `GET /_config?…` ein, zurück mit `reset=1`; die Liste steht im Kopf
+von `tools/mock_untis.py`. Zum Beispiel `fehler=rest/view/v1/exams:401:1` (ein 401 auf diesen Pfad), `fehler=getTimetable:rpc-7004`
+(JSON-RPC-Fehler), `fehler=…:abbruch` (Verbindung ohne Antwort), `homeworkRest=403`, `messagesRest=403`, `news=404`,
+`examsDeleted=1`, `namenLeer=1`, `classregElement=0`, `ungueltigesDatum=1`; `/_log` nennt je `getTimetable` den
+Zeitraum (`span`) und je `getClassregEvents`, ob ein Element dabei war (`element`).
+
 ## Linux
 
 ```bash

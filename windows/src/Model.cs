@@ -220,11 +220,17 @@ namespace StundenplanWidget
     {
         public int Code;
         public string Fixed;
+        /// Keine Antwort, Zeitüberschreitung oder 5xx: die letzten Daten des Bereichs bleiben stehen (RFE-1).
+        public bool Connection;
+        /// Fehler des ganzen Zugangs (Neuanmeldung gescheitert), nicht eines Bereichs.
+        public bool Account;
         public UntisException(int code, string message) : this(code, message, null) { }
-        public UntisException(int code, string message, string fixedText) : base(message)
+        public UntisException(int code, string message, string fixedText) : this(code, message, fixedText, false) { }
+        public UntisException(int code, string message, string fixedText, bool connection) : base(message)
         {
             Code = code;
             Fixed = fixedText ?? message;
+            Connection = connection;
         }
 
         public string Report() { return Code.ToString(CultureInfo.InvariantCulture) + ": " + Fixed; }

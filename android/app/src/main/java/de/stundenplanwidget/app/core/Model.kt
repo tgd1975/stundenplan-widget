@@ -14,8 +14,11 @@ import java.time.LocalDate
  * Zugang (Server, Schule, Benutzer, Klasse) und ohne Text vom Server. Enthält message nichts Veränderliches,
  * ist fixed gleich message; sonst muss es angegeben werden (wie UntisError in linux/untis.py).
  */
-class UntisException(val code: Int, message: String, fixed: String? = null) : Exception(message) {
+class UntisException(val code: Int, message: String, fixed: String? = null, val connection: Boolean = false,
+                     var account: Boolean = false) : Exception(message) {
     val fixed: String = fixed ?: message
+    // connection: keine Antwort, Zeitüberschreitung oder 5xx – die letzten Daten bleiben (RFE-1).
+    // account: Fehler des ganzen Zugangs (Anmeldung), nicht eines Bereichs.
 
     /** Der Fehlertext im Bericht der Diagnose: "<Code>: <fester Text>". */
     fun report(): String = "$code: $fixed"

@@ -6,7 +6,7 @@ final class RefresherTests: StoreTestCase {
     private var answer: () throws -> AccountData = { AccountData() }
 
     private func refresher() -> Refresher {
-        Refresher(store: store) { [unowned self] _, password in
+        Refresher(store: store) { [unowned self] _, password, _ in
             calls.append(password)
             return try answer()
         }
