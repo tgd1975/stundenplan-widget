@@ -635,9 +635,13 @@ class Festivals(unittest.TestCase):
         for s in (self.XMAS, self.HANUKKAH, self.RAMADAN, feste.ThemeSettings("saisonal")):   # Silvester und Neujahr immer, vor dem Fest
             n = self.at("2031-01-01 10:00", s)                                               # (2031: Ramadan am 1.1.)
             self.assertEqual(("neujahr", "neujahr"), (n.key, n.ornament))
-            self.assertEqual(["neujahr", "neujahr"], [self.at(t, s).key for t in ("2026-12-31 00:00", "2027-01-02 23:59")])
+            self.assertEqual(["neujahr", "neujahr"], [self.at(t, s).key for t in ("2026-12-31 00:00", "2027-01-01 23:59")])
+            self.assertNotEqual("neujahr", self.at("2027-01-02 00:00", s).key)   # am 2. Januar gilt wieder das gewählte Fest
         self.assertEqual("chanukka", self.at("2027-12-30 10:00", self.HANUKKAH).key)   # 2027/28: 8. Licht am 1.1. weicht Neujahr
         self.assertEqual("neujahr", self.at("2027-01-01 10:00", feste.ThemeSettings()).key)   # auch zum Standard
+        self.assertEqual(("weihnachten", "weihnachten"), (self.at("2027-01-02 10:00", self.XMAS).key, self.at("2027-01-02 10:00", self.XMAS).ornament))   # 2. Januar: Weihnachten, kein Feuerwerk
+        self.assertNotEqual("neujahr", self.at("2027-01-02 10:00", feste.ThemeSettings()).key)   # ohne Fest kein Feuerwerk mehr
+        self.assertEqual(["neujahr", "chanukka"], [self.at(t, self.HANUKKAH).key for t in ("2036-01-01 10:00", "2036-01-02 10:00")])   # 2035/36: 8. Licht am 2.1. wieder da
         self.assertEqual(["weihnachten", "weihnachten", "stern"], [self.at(t, self.XMAS).ornament for t in ("2026-12-30 10:00", "2027-01-03 10:00", "2027-01-06 10:00")])
         self.assertEqual("weihnachten", self.at("2027-01-06 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2027-01-07 10:00", self.XMAS).key)
