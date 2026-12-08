@@ -109,7 +109,8 @@ object Diagnose {
         if (n !is JsonNumber) return n
         return try {
             val d = BigDecimal(n.text)
-            if (d.toDouble().isFinite()) d else n.text
+            val f = d.toDouble()
+            if (f.isFinite() && (f != 0.0 || d.signum() == 0)) d else n.text   // wie die Referenz: sonst der Text des Wertes
         } catch (_: NumberFormatException) { n.text }
     }
 

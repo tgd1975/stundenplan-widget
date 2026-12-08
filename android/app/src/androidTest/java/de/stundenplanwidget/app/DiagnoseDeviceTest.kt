@@ -45,7 +45,7 @@ class DiagnoseDeviceTest {
         val doc = ExactJson.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>
         @Suppress("UNCHECKED_CAST")
         val cases = doc["faelle"] as List<Map<String, Any?>>
-        assertTrue("Fälle gelesen: ${cases.size}", cases.size >= 54)
+        assertTrue("Fälle gelesen: ${cases.size}", cases.size >= 61)
         for (c in cases) {
             val ids = HashMap<String, Int>()
             val input = c["eingabe"] as List<*>
@@ -71,10 +71,10 @@ class DiagnoseDeviceTest {
     /** Die festen Texte des Keystores: analog zu den Schlüsselbund-Einträgen der Datei, ohne Text des Systems. */
     @Test
     fun keystoreTextsMatchTheSharedTemplates() {
-        val texts = JSONObject(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()).getJSONArray("fehlertexte")
-        fun vorlage(art: String): String =
-            (0 until texts.length()).map { texts.getJSONObject(it) }.first { it.getString("art") == art }
-                .getString("vorlage").replace("Schlüsselbund", "Android-Keystore")
+        @Suppress("UNCHECKED_CAST")
+        val texts = (ExactJson.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>)["fehlertexte"]
+            as List<Map<String, Any?>>
+        fun vorlage(art: String): String = texts.first { it["art"] == art }["vorlage"].toString().replace("Schlüsselbund", "Android-Keystore")
         // Lesen: ein Eintrag, den der Keystore nicht entschlüsseln kann
         val read = try { Crypto.decryptChecked("v1:AAAA"); null } catch (e: de.stundenplanwidget.app.core.UntisException) { e }!!
         assertEquals(vorlage("schluesselbund_lesen"), read.report())

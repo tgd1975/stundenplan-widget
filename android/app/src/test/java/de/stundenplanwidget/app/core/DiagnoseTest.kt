@@ -58,7 +58,7 @@ class DiagnoseTest {
     /** Alle Fälle der Datei: jede Antwort eines Falls durch anonymize, alle mit einer Tabelle (leer am Anfang des Falls). */
     @Test fun sharedCases() {
         val cases = list("faelle")
-        assertTrue("Fälle gelesen: ${cases.size}", cases.size >= 54)
+        assertTrue("Fälle gelesen: ${cases.size}", cases.size >= 61)
         for (c in cases) {
             val ids = HashMap<String, Int>()
             val input = c["eingabe"] as List<*>
