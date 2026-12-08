@@ -549,6 +549,8 @@ def _quelldateien(wurzel: Path, ziel: str) -> list[tuple[Path, str]]:
                 continue
             if rel in ausser or p.name.startswith("test_"):
                 continue
+            if p.name.startswith("widget_preview"):   # Vorschau der Widget-Auswahl: Beispieldaten, keine Texte (texte.md)
+                continue
             out.append((p, art))
         return out
     erzeugt = set(sum((z[1] for z in ZIELE.values()), []))

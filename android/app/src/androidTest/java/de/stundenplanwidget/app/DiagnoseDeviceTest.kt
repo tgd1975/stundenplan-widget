@@ -86,7 +86,7 @@ class DiagnoseDeviceTest {
 
     @Test
     fun reportAgainstMockOnDevice() {
-        Untis.allowLocalHttp = true
+        Http.allowLocalHttp = true
         val ids = HashMap<String, Int>()
         val entry = Diagnose.accountEntry(1, ids) { trace -> Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", trace = trace) }
         val report = Diagnose.report(listOf(entry))

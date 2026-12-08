@@ -20,7 +20,8 @@ class QuellenTest {
     @Test fun nobodyLogsExceptionsButCrashLog() {
         val log = File("src/main/java/de/stundenplanwidget/app/CrashLog.kt").readText()
         assertTrue(log.contains("ErrorReport.describe(e)"))
-        assertTrue("der Handler gibt nie die Ausnahme selbst weiter", log.contains("uncaughtException(t, ErrorReport.sanitized(e))"))
+        val app = File("src/main/java/de/stundenplanwidget/app/App.kt").readText()
+        assertTrue("der Handler gibt nie die Ausnahme selbst weiter", app.contains("uncaughtException(t, ErrorReport.sanitized(e))"))
         assertFalse("stackTraceToString schreibt die Meldung", log.contains("stackTraceToString"))
         val logLine = log.lines().first { "Log.e(" in it }
         assertFalse("Logcat: kein Throwable (seine Meldung stünde im Protokoll): $logLine", Regex("""Log\.e\([^)]*,\s*e\)""").containsMatchIn(logLine))

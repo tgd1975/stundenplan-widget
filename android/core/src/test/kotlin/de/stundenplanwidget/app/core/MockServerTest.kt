@@ -9,7 +9,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import java.net.URL
-import java.time.LocalDateTime
 
 /**
  * Gegen tools/mock_untis.py (entspricht AgainstMock in linux/test_stundenplan.py).
@@ -23,7 +22,7 @@ class MockServerTest {
 
     @Before fun setUp() {
         assumeTrue("Mock-Server nicht angegeben", mock.isNotEmpty())
-        Untis.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
+        Http.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         get("/_config?examsRest=200")
     }
 
@@ -95,13 +94,20 @@ class MockServerTest {
         try { Untis.searchSchools("ab", listOf("$mock/schoolquery2")); fail() } catch (e: UntisException) { assertEquals(-6003, e.code) }
     }
 
-    /** Alle sechs Widget-Arten mit echten (Mock-)Daten, entspricht test_cli_render_all_widgets. */
+    /** Der Tag des Mocks (`/_config?heute=…`), sonst der echte: die Daten des Mocks rechnen von diesem Tag aus (RFB-49). */
+    private fun mockToday(): java.time.LocalDate {
+        val heute = org.json.JSONObject(get("/_config")).optInt("heute")
+        return if (heute > 0) Rules.fromUntis(heute) else java.time.LocalDate.now()
+    }
+
+    /** Alle acht Widget-Arten mit echten (Mock-)Daten, entspricht test_cli_render_all_widgets. */
     @Test fun renderAllWidgets() {
-        val acc = Untis.fetchAccount(mock, school, "eltern", "geheim")
+        val today = mockToday()
+        val acc = Untis.fetchAccount(mock, school, "eltern", "geheim", today = today)
         val data = CacheJson.fromJson(CacheJson.toJson(acc))   // über den Zwischenspeicher
         assertEquals(acc, data)
         val accounts = listOf(AccountView("a1", "eltern", data))
-        val now = LocalDateTime.now()
+        val now = today.atTime(7, 0)
         for (kind in WidgetKind.values()) {
             for (kid in listOf("alle", "mia", "1234", "a1:1235")) {
                 val s = Present.screen(kind, accounts, emptyMap(), Display(), WidgetSpec(kid), now)
@@ -119,6 +125,6 @@ class MockServerTest {
         assertEquals(listOf("Max", "Mia"), kids.map { it.firstName })
         assertEquals(2, Present.selectKids(Present.allKids(accounts, emptyMap()), "Muster").size)
         val combined = Present.screen(WidgetKind.COMBINED, accounts, emptyMap(), Display(), WidgetSpec(index = 1, section = "homework", layout = WidgetSpec.TABS), now)
-        assertEquals("Mia Muster", combined.kidName); assertEquals("2/2", combined.kidPos); assertEquals("homework", combined.section)
+        assertEquals("Mia Muster", combined.kidName); assertEquals("2/2", combined.kidPos); assertEquals(Section.HOMEWORK, combined.section)
     }
 }

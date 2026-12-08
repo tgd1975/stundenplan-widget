@@ -55,7 +55,7 @@ class TlsDeviceTest {
             }
         }
         try {
-            Untis.http("GET", "https://127.0.0.1:${server.localPort}/", emptyMap())
+            Http.http("GET", "https://127.0.0.1:${server.localPort}/", emptyMap())
             throw AssertionError("Verbindung ohne Zertifikat darf nicht gelingen")
         } catch (_: UntisException) {
         } finally {
@@ -82,7 +82,7 @@ class TlsDeviceTest {
         assumeTrue(InstrumentationRegistry.getArguments().getString("echt") != null)
         val schools = Untis.searchSchools("akademisches gymnasium")
         assertTrue(schools.isNotEmpty())
-        val (status, _) = Untis.http("GET", "https://${schools.first().server}/WebUntis/", emptyMap())
+        val (status, _) = Http.http("GET", "https://${schools.first().server}/WebUntis/", emptyMap())
         assertTrue("HTTP $status", status in 200..399)
     }
 }

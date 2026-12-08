@@ -31,7 +31,7 @@ class AbrufTest {
 
     @Before fun setUp() {
         assumeTrue("Mock-Server nicht angegeben", mock.isNotEmpty())
-        Untis.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
+        Http.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         config("reset=1")
     }
 
@@ -109,8 +109,8 @@ class AbrufTest {
         config("fehler=rest/view/v1/classreg/homework/list:kaputt")
         val acc = abruf()
         for (cd in acc.children) {
-            assertEquals(mapOf("homework" to Untis.UNEXPECTED), cd.errors)
-            assertEquals(mapOf("homework" to "0: ${Untis.UNEXPECTED}"), cd.errorsReport)
+            assertEquals(mapOf("homework" to Http.UNEXPECTED), cd.errors)
+            assertEquals(mapOf("homework" to "0: ${Http.UNEXPECTED}"), cd.errorsReport)
             assertTrue(cd.lessons.isNotEmpty() && cd.exams.isNotEmpty())
         }
         assertEquals("", acc.error)
@@ -132,12 +132,12 @@ class AbrufTest {
     }
 
     @Test fun ausnahmeBeimAuslesenIstEinFehlerDesBereichs() {
-        val (wert, fehler) = Untis.guarded<Int> { throw IllegalStateException("x") }
+        val (wert, fehler) = Http.guarded<Int> { throw IllegalStateException("x") }
         assertEquals(null, wert)
-        assertEquals(Untis.UNEXPECTED, fehler!!.message)
-        assertEquals("0: ${Untis.UNEXPECTED}", fehler.report())
+        assertEquals(Http.UNEXPECTED, fehler!!.message)
+        assertEquals("0: ${Http.UNEXPECTED}", fehler.report())
         // ein Fehler des Zugangs geht weiter
-        untisFehler { Untis.guarded<Int> { throw UntisException(-8504, "x", account = true) } }
+        untisFehler { Http.guarded<Int> { throw UntisException(-8504, "x", account = true) } }
     }
 
     @Test fun unmoeglicheTageZaehlenNicht() {

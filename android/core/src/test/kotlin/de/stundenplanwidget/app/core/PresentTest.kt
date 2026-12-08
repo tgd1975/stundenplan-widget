@@ -2,6 +2,7 @@ package de.stundenplanwidget.app.core
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
@@ -34,7 +35,10 @@ class PresentTest {
         assertEquals("Mia Muster", screen(WidgetKind.TIMETABLE, WidgetSpec(index = -1)).kidName)
     }
 
-    /** Gestaltung: Entfall in cancel, durchgestrichen, nicht ausgegraut; laufende Stunde mit Balken in accent. */
+    /**
+     * Entfall (RFE-3, wie unter Linux): Fach durchgestrichen und rot, Balken und Pill rot, der Rest der Zeile in faded –
+     * auch wenn die Stunde schon vorbei ist, das Rot bleibt. Laufende Stunde mit Balken in accent.
+     */
     @Test fun cancelledAndCurrentLessons() {
         val day = DayView(java.time.LocalDate.of(2026, 12, 7), true, "Heute", "", listOf(
             Lesson(20261207, 800, 845, "D", "Deutsch", periodFrom = "1"),
@@ -45,9 +49,11 @@ class PresentTest {
         val (past, current, cancelled, pastCancelled) = rows
         assertTrue(past.faded); assertEquals(Accent.NONE, past.bar)
         assertTrue(current.current); assertFalse(current.faded); assertEquals(Accent.BLUE, current.bar)
-        assertFalse(cancelled.faded); assertTrue(cancelled.strike); assertEquals(Accent.RED, cancelled.titleAccent)
+        assertTrue(cancelled.faded); assertTrue(cancelled.strike); assertEquals(Accent.RED, cancelled.titleAccent)
         assertEquals(Accent.RED, cancelled.bar); assertEquals("Entfall" to Accent.RED, cancelled.pill to cancelled.pillAccent)
-        assertTrue(pastCancelled.faded); assertTrue(pastCancelled.strike); assertEquals(Accent.NONE, pastCancelled.titleAccent)
+        assertTrue(pastCancelled.faded); assertTrue(pastCancelled.strike); assertEquals(Accent.RED, pastCancelled.titleAccent)
+        assertEquals(Accent.RED, pastCancelled.bar); assertEquals(Accent.RED, pastCancelled.pillAccent)
+        assertEquals(Accent.NONE, cancelled.detailAccent); assertEquals(Accent.NONE, cancelled.rightAccent)
     }
 
     @Test fun fixedChildHasNoArrows() {
@@ -74,15 +80,15 @@ class PresentTest {
     }
 
     @Test fun combinedTabs() {
-        assertEquals("timetable", screen(WidgetKind.COMBINED, TABS).section)
-        assertEquals(Rules.SECTIONS, screen(WidgetKind.COMBINED, TABS).tabs)
+        assertEquals(Section.TIMETABLE, screen(WidgetKind.COMBINED, TABS).section)
+        assertEquals(Section.values().toList(), screen(WidgetKind.COMBINED, TABS).tabs)
         val s = screen(WidgetKind.COMBINED, WidgetSpec(section = "classreg", layout = WidgetSpec.TABS))
-        assertEquals("classreg", s.section); assertEquals("Klassenbucheinträge", s.title)
+        assertEquals(Section.CLASSREG, s.section); assertEquals("Klassenbucheinträge", s.title)
         assertEquals(listOf("Hausübung vergessen"), s.rows.map { it.title })
         val a = screen(WidgetKind.COMBINED, WidgetSpec(section = "absences", layout = WidgetSpec.TABS))
         assertEquals("Abwesenheiten", a.title); assertEquals(listOf("Abwesend: Krankheit"), a.rows.map { it.title })
         assertEquals(Accent.RED, a.rows[0].rightAccent); assertEquals("08:00–13:10", a.rows[0].detail)
-        assertEquals("timetable", screen(WidgetKind.COMBINED, WidgetSpec(section = "quatsch", layout = WidgetSpec.TABS)).section)
+        assertEquals(Section.TIMETABLE, screen(WidgetKind.COMBINED, WidgetSpec(section = "quatsch", layout = WidgetSpec.TABS)).section)
     }
 
     /** Darstellung: ohne Angabe (auch in alten Einstellungen) und bei Unbekanntem die Liste, nur "tabs" die Reiter. */
@@ -90,7 +96,7 @@ class PresentTest {
         assertFalse(WidgetSpec().isTabs); assertFalse(WidgetSpec(layout = "quatsch").isTabs)
         assertTrue(WidgetSpec(layout = "tabs").isTabs)
         val s = screen(WidgetKind.COMBINED)
-        assertEquals("", s.section); assertTrue(s.tabs.isEmpty())
+        assertNull(s.section); assertTrue(s.tabs.isEmpty())
     }
 
     /** Liste: Überschrift je Bereich, Stundenplan ganz, sonst höchstens drei und „+ N weitere“; Kopf mit Vorname und Datum. */
@@ -141,10 +147,10 @@ class PresentTest {
     @Test fun combinedChosenTabs() {
         val spec = WidgetSpec(section = "timetable", tabs = listOf("messages", "absences", "classreg", "quatsch"), layout = WidgetSpec.TABS)
         val s = screen(WidgetKind.COMBINED, spec)
-        assertEquals(listOf("classreg", "absences", "messages"), s.tabs); assertEquals("classreg", s.section)
+        assertEquals(listOf(Section.CLASSREG, Section.ABSENCES, Section.MESSAGES), s.tabs); assertEquals(Section.CLASSREG, s.section)
         val m = screen(WidgetKind.COMBINED, spec.copy(section = "messages"))
         assertEquals("Mitteilungen", m.title); assertEquals(listOf("Elternabend"), m.rows.map { it.title })
-        assertEquals(Rules.SECTIONS, WidgetSpec(tabs = listOf("quatsch")).shownTabs)
+        assertEquals(Section.values().toList(), WidgetSpec(tabs = listOf("quatsch")).shownTabs)
     }
 
     @Test fun classregAndAbsencesSeparate() {
@@ -213,6 +219,45 @@ class PresentTest {
         // Zugang des Kindes noch ohne Daten: nicht "nicht gefunden", sondern laden
         val pending = screen(WidgetKind.EXAMS, WidgetSpec("b:1234"), accounts = listOf(eltern, broken))
         assertEquals(EmptyAction.REFRESH, pending.action)
+    }
+
+    /** Leer- und Hinweistexte: Hauptsatz und Bedienhinweis je Plattform, mit einem Leerzeichen (RFB-27). */
+    @Test fun emptyTextsHaveHintAfterMainSentence() {
+        assertEquals("Noch nicht eingerichtet: tippen, um einen WebUntis-Zugang einzurichten.",
+            screen(WidgetKind.TIMETABLE, accounts = emptyList()).empty)
+        assertEquals("Kein passendes Kind gefunden. Zum Einrichten tippen.", screen(WidgetKind.EXAMS, WidgetSpec("a1:9999")).empty)
+        // nichts da: immer derselbe Satz – ob der Abruf läuft, fehlschlug oder nie stattfand
+        val none = AccountView("n", "max", AccountData())
+        val expected = "Noch keine Daten. Tippen zum Laden."
+        assertEquals(expected, screen(WidgetKind.EXAMS, accounts = listOf(none)).empty)
+        assertEquals(expected, screen(WidgetKind.EXAMS, accounts = listOf(none), loading = true).empty)
+        val failed = AccountView("n", "max", AccountData(error = "Keine Verbindung", errorCode = 0))
+        assertEquals(expected, screen(WidgetKind.EXAMS, accounts = listOf(failed)).empty)
+    }
+
+    /** RFB-22: Übersicht und Mitteilungen geben jeder Zeile den Zugang, aus dem sie kommt – nicht den ersten. */
+    @Test fun rowsCarryTheirOwnAccount() {
+        val other = AccountView("a2", "mutter", AccountData(listOf(ChildData(Child(77, "Lea Muster", 9, "3c"))),
+            listOf(Message(5, "message", 20261129, subject = "Ausflug", unread = true)), fetchedAt = 1))
+        val both = listOf(eltern, other)
+        val msgs = screen(WidgetKind.MESSAGES, accounts = both)
+        assertEquals(mapOf("Elternabend" to "a1", "Ausflug" to "a2"), msgs.rows.associate { it.title to it.accountId })
+        val overview = screen(WidgetKind.OVERVIEW, accounts = both)
+        assertEquals(mapOf("Elternabend" to "a1", "Ausflug" to "a2"),
+            overview.rows.filter { it.icon == "✉" }.associate { it.title to it.accountId })
+        assertTrue(overview.rows.all { it.accountId.isNotEmpty() })
+        // Einträge eines Kindes gehören zu dessen Zugang
+        assertTrue(overview.rows.filter { it.left == "Max" }.all { it.accountId == "a1" })
+    }
+
+    /** RFB-22: Fehlt das fest gewählte Kind, zeigen Übersicht und Mitteilungen den Hinweis – nicht die Einträge aller Zugänge. */
+    @Test fun missingKidShowsHintInOverviewAndMessages() {
+        for (kind in listOf(WidgetKind.OVERVIEW, WidgetKind.MESSAGES)) {
+            val s = screen(kind, WidgetSpec("a1:9999"))
+            assertTrue("$kind", s.rows.isEmpty())
+            assertEquals("$kind", "Kein passendes Kind gefunden. Zum Einrichten tippen.", s.empty)
+            assertEquals("$kind", EmptyAction.CONFIGURE, s.action)
+        }
     }
 
     @Test fun themeFollowsDisplayedChild() {

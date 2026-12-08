@@ -6,18 +6,8 @@ import java.time.temporal.ChronoUnit
 
 /** Regeln für Stundenplan und Listen (wie linux/untis.py, siehe docs/DESIGN.md). */
 object Rules {
-    val DAY_NAMES = arrayOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
-    val DAY_SHORT = arrayOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
-
-    /**
-     * Bereiche (Reiter des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
-     * Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
-     */
-    val SECTIONS = listOf("timetable", "homework", "exams", "classreg", "absences", "messages")
-    val SECTION_TITLES = mapOf(
-        "timetable" to "Stundenplan", "homework" to "Hausübungen", "exams" to "Tests",
-        "classreg" to "Klassenbucheinträge", "absences" to "Abwesenheiten", "messages" to "Mitteilungen",
-    )
+    private val DAY_NAMES = Texte.wochentage
+    private val DAY_SHORT = Texte.wochentageKurz
 
     /**
      * Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens LIST_LIMIT Einträge, dann
@@ -32,21 +22,18 @@ object Rules {
         return shown to n - shown
     }
 
-    fun moreText(more: Int) = "+ $more weitere"
-
-    /** Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“. */
-    fun countText(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+    fun moreText(more: Int) = Texte.weitereN(more)
 
     /** Zeile des Verbindungstests je Kind (wie child_summary in linux/untis.py). */
     fun childSummary(cd: ChildData): String {
         val entries = cd.classreg.count { it.kind == "entry" }
-        return "${cd.child.name} (${cd.child.className.ifEmpty { "Klasse ?" }}): " +
-            "${countText(cd.lessons.size, "Stunde", "Stunden")}, ${countText(cd.homework.size, "Hausübung", "Hausübungen")}, " +
-            "${countText(cd.exams.size, "Test", "Tests")}, ${countText(entries, "Klassenbucheintrag", "Klassenbucheinträge")}, " +
-            countText(cd.classreg.size - entries, "Abwesenheit", "Abwesenheiten")
+        return Texte.testKindZeile(cd.child.name, cd.child.className.ifEmpty { Texte.testKlasseUnbekannt },
+            listOf(Texte.zaehlStunden(cd.lessons.size), Texte.zaehlHausuebungen(cd.homework.size),
+                Texte.zaehlTests(cd.exams.size), Texte.zaehlKlassenbucheintraege(entries),
+                Texte.zaehlAbwesenheiten(cd.classreg.size - entries)).joinToString(", "))
     }
 
-    fun messagesSummary(n: Int) = countText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten")
+    fun messagesSummary(n: Int) = Texte.zaehlMitteilungen(n)
 
     /**
      * Ergebnis des Verbindungstests, Aufbau wie connection_report in linux/untis.py: Kopfzeile, je Kind ein Block mit Leerzeile davor
@@ -54,16 +41,17 @@ object Rules {
      * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
      */
     fun connectionReport(data: AccountData): String {
-        val sb = StringBuilder("Verbindung OK.")
+        val sb = StringBuilder(Texte.testVerbindungOk)
         for (cd in data.children) {
-            sb.append("\n\n✓ ").append(childSummary(cd))
-            val errors = SECTIONS.filter { it in cd.errors }.map { "${SECTION_TITLES[it]}: ${cd.errors[it]}" } +
-                cd.errors.filterKeys { it !in SECTIONS }.map { "${it.key}: ${it.value}" }
-            if (errors.isNotEmpty()) sb.append("\n   nicht verfügbar – ").append(errors.joinToString("; "))
+            sb.append("\n\n").append(Texte.testHaken(childSummary(cd)))
+            val keys = Section.values().map { it.key }
+            val errors = Section.values().filter { it.key in cd.errors }.map { Texte.setupBereichsfehlerEintrag(it.title, cd.errors[it.key].orEmpty()) } +
+                cd.errors.filterKeys { it !in keys }.map { Texte.setupBereichsfehlerEintrag(it.key, it.value) }
+            if (errors.isNotEmpty()) sb.append("\n   ").append(Texte.testNichtVerfuegbar(errors.joinToString("; ")))
         }
-        sb.append("\n\n").append(if (data.messagesError.isNotEmpty()) "Mitteilungen nicht verfügbar – ${data.messagesError}"
-        else "✓ ${messagesSummary(data.messages.size)}")
-        if (data.error.isNotEmpty()) sb.append("\n\n⚠ ").append(data.error)
+        sb.append("\n\n").append(if (data.messagesError.isNotEmpty()) Texte.testMitteilungenNichtVerfuegbar(data.messagesError)
+        else Texte.testHaken(messagesSummary(data.messages.size)))
+        if (data.error.isNotEmpty()) sb.append("\n\n").append(Texte.fehlerZeile(data.error))
         return sb.toString()
     }
 
@@ -71,7 +59,7 @@ object Rules {
      * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
      * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
      */
-    const val CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
+    const val CLASSREG_NOT_OFFERED = Texte.fehlerKlassenbuchNichtFreigegeben
 
     // Zeiträume (Tage relativ zu heute)
     const val TIMETABLE_DAYS = 13L
@@ -90,17 +78,17 @@ object Rules {
     fun untisWeekday(d: LocalDate) = d.dayOfWeek.value % 7 + 1
 
     /** "So, 06.12." */
-    fun shortDate(d: LocalDate) = "${DAY_SHORT[d.dayOfWeek.value - 1]}, ${pad2(d.dayOfMonth)}.${pad2(d.monthValue)}."
+    fun shortDate(d: LocalDate) = Texte.kopfWochentagDatum(DAY_SHORT[d.dayOfWeek.value - 1], "${pad2(d.dayOfMonth)}.${pad2(d.monthValue)}.")
 
     /** 'heute', 'morgen', 'gestern' oder 'Mo 07.12.'. */
     fun dayLabel(d: Int, today: LocalDate): String {
         if (d == 0) return ""
         val day = fromUntis(d)
         return when (ChronoUnit.DAYS.between(today, day)) {
-            0L -> "heute"
-            1L -> "morgen"
-            -1L -> "gestern"
-            else -> "${DAY_SHORT[day.dayOfWeek.value - 1]} ${pad2(day.dayOfMonth)}.${pad2(day.monthValue)}."
+            0L -> Texte.relativHeute
+            1L -> Texte.relativMorgen
+            -1L -> Texte.relativGestern
+            else -> Texte.relativWochentagDatum(DAY_SHORT[day.dayOfWeek.value - 1], "${pad2(day.dayOfMonth)}.${pad2(day.monthValue)}.")
         }
     }
 
@@ -157,8 +145,8 @@ object Rules {
             val d = fromUntis(date)
             val diff = ChronoUnit.DAYS.between(now.toLocalDate(), d)
             val title = when (diff) {
-                0L -> "Heute"
-                1L -> "Morgen"
+                0L -> Texte.tagtitelHeute
+                1L -> Texte.tagtitelMorgen
                 else -> DAY_NAMES[d.dayOfWeek.value - 1]
             }
             val text = if (diff > 6) "${pad2(d.dayOfMonth)}.${pad2(d.monthValue)}.${d.year}" else shortDate(d)
@@ -168,11 +156,11 @@ object Rules {
     }
 
     fun lessonTag(l: Lesson) = when {
-        l.cancelled -> "Entfall"
-        l.exam -> "Prüfung"
-        l.teacherChanged -> "Vertretung"
-        l.roomChanged -> "Raumänderung"
-        l.irregular -> "Änderung"
+        l.cancelled -> Texte.tagEntfall
+        l.exam -> Texte.tagPruefung
+        l.teacherChanged -> Texte.tagVertretung
+        l.roomChanged -> Texte.tagRaumaenderung
+        l.irregular -> Texte.tagAenderung
         else -> ""
     }
 
@@ -222,11 +210,15 @@ object Rules {
     }
 
     /** Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten [days] Tage. */
-    fun messagesView(messages: List<Message>, today: LocalDate, days: Long = 30): List<Message> {
+    fun messagesView(messages: List<Message>, today: LocalDate, days: Long = 30): List<Message> =
+        messagesViewOf(messages, today, days) { it }
+
+    /** Wie [messagesView] für Einträge, die eine Nachricht tragen (zum Beispiel mit ihrem Zugang, RFB-22). */
+    fun <T> messagesViewOf(items: List<T>, today: LocalDate, days: Long = 30, message: (T) -> Message): List<T> {
         val t = toUntis(today.minusDays(days))
-        return messages.filter { it.kind == "news" || it.unread || it.date >= t }
-            .distinctBy { it.kind to it.id }
-            .sortedWith(compareBy({ if (it.kind == "news") 0 else 1 }, { -it.date }, { -it.time }))
+        return items.filter { val m = message(it); m.kind == "news" || m.unread || m.date >= t }
+            .distinctBy { val m = message(it); m.kind to m.id }
+            .sortedWith(compareBy({ if (message(it).kind == "news") 0 else 1 }, { -message(it).date }, { -message(it).time }))
     }
 
     /**
@@ -235,7 +227,10 @@ object Rules {
      * vorbei) bis +3 Tage, Tests bis +14 Tage, offene Hausübungen bis +3 Tage, Klassenbucheinträge und
      * Abwesenheiten der letzten 7 Tage. Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit), Vergangenes danach.
      */
-    fun overview(data: List<ChildData>, messages: List<Message>, now: LocalDateTime, limit: Int = 12): List<OverviewItem> {
+    fun overview(
+        data: List<ChildData>, messages: List<Message>, now: LocalDateTime, limit: Int = 12,
+        sourceOfChild: (ChildData) -> String = { "" }, sourceOfMessage: (Message) -> String = { "" },
+    ): List<OverviewItem> {
         val today = now.toLocalDate()
         val t = toUntis(today)
         val nowMin = now.hour * 60 + now.minute
@@ -243,48 +238,54 @@ object Rules {
         val out = ArrayList<OverviewItem>()
         for (m in messages) {
             if (m.kind == "news" && (m.date == 0 || m.date == t))
-                out += OverviewItem(t, 0, 0, "news", m.subject, cut(m.preview, 120))
+                out += OverviewItem(t, 0, 0, "news", m.subject, cut(m.preview, 120), source = sourceOfMessage(m))
             else if (m.kind == "message" && m.unread)
-                out += OverviewItem(t, 0, 1, "message", m.subject, if (m.sender.isNotEmpty()) "von ${m.sender}" else "")
+                out += OverviewItem(t, 0, 1, "message", m.subject, if (m.sender.isNotEmpty()) Texte.uebersichtVonAbsender(m.sender) else "",
+                    source = sourceOfMessage(m))
         }
         for (cd in data) {
             val who = if (multi) firstName(cd.child.name) else ""
+            val source = sourceOfChild(cd)
             val horizon = toUntis(today.plusDays(3))
             for (l in merge(cd.lessons)) {
                 if (l.date < t || l.date > horizon || !(l.cancelled || l.changed)) continue
                 if (l.date == t && minutes(l.end) <= nowMin) continue
                 val per = if (l.periodFrom.isNotEmpty()) {
-                    if (l.periodFrom == l.periodTo || l.periodTo.isEmpty()) "${l.periodFrom}. Std"
-                    else "${l.periodFrom}.–${l.periodTo}. Std"
+                    if (l.periodFrom == l.periodTo || l.periodTo.isEmpty()) Texte.uebersichtStundeEine(l.periodFrom)
+                    else Texte.uebersichtStundeBereich(l.periodFrom, l.periodTo)
                 } else hhmm(l.start)
                 var detail = lessonTag(l)
                 if (l.teacherChanged && l.teacherOrg.isNotEmpty())
-                    detail += " (${l.teacherLong.ifEmpty { l.teacher }} statt ${l.teacherOrg})"
+                    detail += " " + Texte.uebersichtVertretungStatt(l.teacherLong.ifEmpty { l.teacher }, l.teacherOrg)
                 else if (l.roomChanged && l.room.isNotEmpty())
-                    detail += " (Raum ${l.room}" + (if (l.roomOrg.isNotEmpty() && l.roomOrg != l.room) " statt ${l.roomOrg})" else ")")
+                    detail += " " + (if (l.roomOrg.isNotEmpty() && l.roomOrg != l.room) Texte.uebersichtRaumStatt(l.room, l.roomOrg)
+                        else Texte.uebersichtRaum(l.room))
                 out += OverviewItem(l.date, l.start, if (l.cancelled) 2 else 3, if (l.cancelled) "cancel" else "change",
-                    "${dayLabel(l.date, today)} $per ${l.subjectLong.ifEmpty { l.subject }}", detail, who)
+                    "${dayLabel(l.date, today)} $per ${l.subjectLong.ifEmpty { l.subject }}", detail, who, source)
             }
             val examHorizon = toUntis(today.plusDays(14))
             for (e in examsView(cd.exams, today)) {
                 if (e.date > examHorizon) break
-                out += OverviewItem(e.date, e.start, 2, "exam", "${e.kind.ifEmpty { "Test" }} ${e.subject}".trim(),
+                out += OverviewItem(e.date, e.start, 2, "exam", "${e.kind.ifEmpty { Texte.uebersichtTestVorgabe }} ${e.subject}".trim(),
                     dayLabel(e.date, today) + (if (e.start != 0) ", ${hhmm(e.start)}" else "") +
-                        (if (e.text.isNotEmpty()) " · ${e.text}" else ""), who)
+                        (if (e.text.isNotEmpty()) " · ${e.text}" else ""), who, source)
             }
             val hwHorizon = toUntis(today.plusDays(3))
             for (h in cd.homework) {
                 if (h.completed || h.dueDate < t || h.dueDate > hwHorizon) continue
-                out += OverviewItem(h.dueDate, 0, 3, "homework", "HÜ ${h.subject}".trim(),
-                    "bis ${dayLabel(h.dueDate, today)}: ${h.text}", who)
+                out += OverviewItem(h.dueDate, 0, 3, "homework", Texte.uebersichtHausuebungTitel(h.subject).trim(),
+                    Texte.uebersichtHausuebungDetail(dayLabel(h.dueDate, today), h.text), who, source)
             }
             val since = toUntis(today.minusDays(7))
             for (c in cd.classreg) {
                 if (c.date < since) continue
-                val title = when (c.kind) { "absence" -> "Abwesend"; "late" -> "Verspätet"; else -> "Klassenbucheintrag" }
-                var detail = "${dayLabel(c.date, today)}: ${c.title}" + (if (c.subject.isNotEmpty()) " (${c.subject})" else "")
-                if (c.kind != "entry" && c.status.isNotEmpty()) detail += " – ${c.status}"
-                out += OverviewItem(c.date, c.start, 4, if (c.kind == "entry") "entry" else "absence", title, detail, who)
+                val title = when (c.kind) {
+                    "absence" -> Texte.abwesenheitAbwesend; "late" -> Texte.uebersichtVerspaetet; else -> Texte.uebersichtKlassenbucheintrag
+                }
+                var detail = Texte.uebersichtEintragDetail(dayLabel(c.date, today), c.title) +
+                    (if (c.subject.isNotEmpty()) " " + Texte.uebersichtFachKlammer(c.subject) else "")
+                if (c.kind != "entry" && c.status.isNotEmpty()) detail += " " + Texte.uebersichtStatus(c.status)
+                out += OverviewItem(c.date, c.start, 4, if (c.kind == "entry") "entry" else "absence", title, detail, who, source)
             }
         }
         // Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbuch) danach, neueste zuerst

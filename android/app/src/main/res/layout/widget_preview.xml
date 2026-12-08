@@ -20,7 +20,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:text="Morgen"
+            android:text="@string/tagtitel_morgen"
             android:textColor="@color/ink"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -42,7 +42,7 @@
             android:id="@+id/refresh"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:contentDescription="Aktualisieren"
+            android:contentDescription="@string/a11y_aktualisieren"
             android:padding="6dp"
             android:src="@drawable/ic_refresh" />
 
@@ -81,14 +81,14 @@
  <TextView android:layout_width="34dp" android:layout_height="wrap_content" android:text="3" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
  <LinearLayout android:layout_width="44dp" android:layout_height="wrap_content" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="09:50" android:textColor="@color/muted" android:textSize="12sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10:35" android:textColor="@color/muted" android:textSize="12sp" /></LinearLayout>
  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="Deutsch" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" /><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="Schmidt" android:textColor="@color/muted" android:textSize="12sp" /></LinearLayout>
- <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:orientation="vertical" android:paddingStart="6dp"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="101" android:textColor="@color/muted" android:textSize="14sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/pill_cancel" android:paddingStart="6dp" android:paddingEnd="6dp" android:text="Entfall" android:textColor="@color/on_status" android:textSize="10sp" android:textStyle="bold" /></LinearLayout>
+ <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:orientation="vertical" android:paddingStart="6dp"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="101" android:textColor="@color/muted" android:textSize="14sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/pill_cancel" android:paddingStart="6dp" android:paddingEnd="6dp" android:text="@string/tag_entfall" android:textColor="@color/on_status" android:textSize="10sp" android:textStyle="bold" /></LinearLayout>
 </LinearLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="46dp" android:orientation="horizontal" android:paddingTop="4dp" android:paddingBottom="4dp" android:paddingEnd="8dp">
  <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" android:src="@drawable/bar_change" />
  <TextView android:layout_width="34dp" android:layout_height="wrap_content" android:text="4" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" />
  <LinearLayout android:layout_width="44dp" android:layout_height="wrap_content" android:orientation="vertical"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="10:35" android:textColor="@color/muted" android:textSize="12sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="11:20" android:textColor="@color/muted" android:textSize="12sp" /></LinearLayout>
  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="Englisch" android:textColor="@color/ink" android:textSize="15sp" android:textStyle="bold" /><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="Weber · Raum statt 101" android:textColor="@color/muted" android:textSize="12sp" /></LinearLayout>
- <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:orientation="vertical" android:paddingStart="6dp"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="203" android:textColor="@color/muted" android:textSize="14sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/pill_change" android:paddingStart="6dp" android:paddingEnd="6dp" android:text="Raum" android:textColor="@color/on_status" android:textSize="10sp" android:textStyle="bold" /></LinearLayout>
+ <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:gravity="end" android:orientation="vertical" android:paddingStart="6dp"><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="203" android:textColor="@color/muted" android:textSize="14sp" /><TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="@drawable/pill_change" android:paddingStart="6dp" android:paddingEnd="6dp" android:text="@string/stunde_marke_raum_kurz" android:textColor="@color/on_status" android:textSize="10sp" android:textStyle="bold" /></LinearLayout>
 </LinearLayout>
 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="46dp" android:orientation="horizontal" android:paddingTop="4dp" android:paddingBottom="4dp" android:paddingEnd="8dp">
  <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" />

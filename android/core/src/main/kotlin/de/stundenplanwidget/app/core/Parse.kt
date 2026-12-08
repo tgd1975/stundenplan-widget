@@ -217,12 +217,12 @@ object Parse {
         val late = "versp" in low || "late" in low
         val excused = x.opt("isExcused")
         val status = x.s("excuseStatus").ifEmpty {
-            if (truthy(excused)) "entschuldigt" else if (excused == false) "offen" else ""
+            if (truthy(excused)) Texte.abwesenheitEntschuldigt else if (excused == false) Texte.abwesenheitOffen else ""
         }
         return ClassregItem(
             kind = if (late) "late" else "absence", date = date(x.opt("startDate")),
             start = time(x.opt("startTime")), end = time(x.opt("endTime")), endDate = date(x.opt("endDate")),
-            title = reason.ifEmpty { "Abwesenheit" }, text = stripHtml(x.s("text")), subject = "",
+            title = reason.ifEmpty { Texte.abwesenheitVorgabe }, text = stripHtml(x.s("text")), subject = "",
             status = status, excused = excused as? Boolean,
         )
     }

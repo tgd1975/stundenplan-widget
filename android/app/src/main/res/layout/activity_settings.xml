@@ -21,7 +21,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Stundenplan"
+                android:text="@string/app_name_kurz"
                 android:textColor="@color/ink"
                 android:textSize="24sp"
                 android:textStyle="bold" />
@@ -31,19 +31,20 @@
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:contentDescription="Info zu Stundenplan-Widget"
-                android:text="Info" />
+                android:contentDescription="@string/einst_info_titel"
+                android:text="@string/einst_info" />
         </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres als Liste oder mit Reitern (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten. Zuerst einen WebUntis-Zugang hinzufügen, dann auf dem Startbildschirm lange auf eine freie Stelle tippen → Widgets."
+            android:id="@+id/intro"
+            android:text="@string/einst_einleitung"
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
-        <TextView style="@style/Section" android:text="Zugänge" />
+        <TextView style="@style/Section" android:text="@string/einst_reiter_zugaenge" />
 
         <LinearLayout
             android:id="@+id/accounts"
@@ -57,7 +58,7 @@
             android:layout_height="wrap_content"
             android:paddingTop="8dp"
             android:paddingBottom="8dp"
-            android:text="Noch kein Zugang eingerichtet."
+            android:text="@string/einst_zugang_keiner"
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
@@ -65,7 +66,7 @@
             android:id="@+id/add_account"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Zugang hinzufügen" />
+            android:text="@string/einst_zugang_hinzufuegen_titel" />
 
         <LinearLayout
             android:id="@+id/kids_box"
@@ -73,12 +74,12 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView style="@style/Section" android:text="Kinder" />
+            <TextView style="@style/Section" android:text="@string/einst_reiter_kinder" />
 
             <TextView
                 style="@style/Label"
                 android:layout_marginTop="2dp"
-                android:text="Antippen, um Anzeigenamen und Geburtstag zu ändern." />
+                android:text="@string/hinweis_kind_antippen" />
 
             <LinearLayout
                 android:id="@+id/kids"
@@ -87,9 +88,9 @@
                 android:orientation="vertical" />
         </LinearLayout>
 
-        <TextView style="@style/Section" android:text="Anzeige" />
+        <TextView style="@style/Section" android:text="@string/einst_reiter_anzeige" />
 
-        <TextView style="@style/Label" android:text="Daten aktualisieren" />
+        <TextView style="@style/Label" android:text="@string/einst_neu_laden_minuten" />
         <Spinner
             android:id="@+id/interval"
             android:layout_width="match_parent"
@@ -100,15 +101,15 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:text="Kürzel statt Namen (Fach, Lehrkraft)" />
+            android:text="@string/einst_kuerzel_statt_namen" />
 
         <CheckBox
             android:id="@+id/show_teacher"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Lehrkraft anzeigen" />
+            android:text="@string/einst_lehrkraft_anzeigen" />
 
-        <TextView style="@style/Section" android:text="Design" />
+        <TextView style="@style/Section" android:text="@string/einst_design" />
 
         <RadioGroup
             android:id="@+id/theme_group"
@@ -120,13 +121,13 @@
                 android:id="@+id/theme_standard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Standard" />
+                android:text="@string/design_standard" />
 
             <RadioButton
                 android:id="@+id/theme_seasonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Jahreszeiten" />
+                android:text="@string/design_saisonal" />
         </RadioGroup>
 
         <LinearLayout
@@ -135,11 +136,11 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView style="@style/Section" android:text="Feste" />
+            <TextView style="@style/Section" android:text="@string/einst_feste_titel" />
 
             <TextView
                 style="@style/Label"
-                android:text="Höchstens eines, zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer." />
+                android:text="@string/einst_feste_beschreibung" />
 
             <RadioGroup
                 android:id="@+id/festivals"
@@ -154,8 +155,9 @@
                 android:orientation="vertical">
 
                 <TextView
+                    android:id="@+id/islamic_offset_label"
                     style="@style/Label"
-                    android:text="Ramadan und Zuckerfest verschieben (berechnet; die Mondsichtung kann 1–2 Tage abweichen)" />
+                    android:text="@string/einst_ramadan_verschieben" />
 
                 <Spinner
                     android:id="@+id/islamic_offset"
@@ -179,13 +181,14 @@
             android:layout_height="wrap_content"
             android:layout_gravity="end"
             android:layout_marginTop="8dp"
-            android:text="Jetzt aktualisieren" />
+            android:text="@string/einst_jetzt_aktualisieren" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:text="Je Widget lässt sich ein Kind wählen oder „Alle“ (mit ◀ ▶ wechseln): beim Hinzufügen oder über das Zahnrad im Widget. Die Zugangsdaten bleiben auf diesem Gerät; Passwörter werden mit einem Schlüssel aus dem Android-Keystore verschlüsselt."
+            android:id="@+id/footer"
+            android:text="@string/hinweis_widget_kind_waehlen"
             android:textColor="@color/muted"
             android:textSize="12sp" />
     </LinearLayout>

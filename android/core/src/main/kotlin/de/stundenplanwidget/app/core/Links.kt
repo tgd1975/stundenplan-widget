@@ -7,10 +7,9 @@ object Links {
     const val QUELLTEXT = "https://github.com/tgd1975/stundenplan-widget"
     const val PROBLEM = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
 
-    const val GERAET_TEXT = "Auf meinem Gerät geprüft"
     const val GERAET_VORLAGE = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml"
     /** Wert des Felds „Plattform“ in .github/ISSUE_TEMPLATE/geraet.yml (wie im Platzhalter dort). */
-    const val PLATTFORM = "Android"
+    const val PLATTFORM = Texte.plattformAndroid
 
     /**
      * Adresse der Issue-Vorlage geraet.yml, schon ausgefüllt (wie geraet_link in linux/stundenplan.py; die Namen sind die

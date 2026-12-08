@@ -41,8 +41,7 @@ object Feste {
     /** Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest. */
     val FESTIVALS = listOf("weihnachten", "chanukka", "ramadan")
     val FESTIVAL_NAMES = mapOf(
-        "weihnachten" to "Weihnachten (Advent bis 6. Jänner)", "chanukka" to "Chanukka",
-        "ramadan" to "Ramadan und Zuckerfest (Eid al-Fitr)",
+        "weihnachten" to Texte.festWeihnachten, "chanukka" to Texte.festChanukka, "ramadan" to Texte.festRamadan,
     )
 
     /** Auswahl älterer Versionen (Liste, mehrere Feste) → ein Fest: das erste der Liste,
@@ -69,8 +68,8 @@ object Feste {
 
     /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". Schlüssel → Name. */
     val COLOR_THEMES: Map<String, String> = linkedMapOf(
-        "weltraum" to "Weltraum", "ozean" to "Ozean", "dschungel" to "Dschungel", "einhorn" to "Einhorn", "lava" to "Lava",
-        "goth" to "Goth",
+        "weltraum" to Texte.designWeltraum, "ozean" to Texte.designOzean, "dschungel" to Texte.designDschungel,
+        "einhorn" to Texte.designEinhorn, "lava" to Texte.designLava, "goth" to Texte.designGoth,
     )
 
     /** Schwarz, auch wenn das Gerät auf hell steht: Texte und Status mit den dunklen Farben. */

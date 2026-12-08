@@ -15,7 +15,7 @@
             android:id="@+id/heading"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Widget einrichten"
+            android:text="@string/widget_einrichten"
             android:textColor="@color/ink"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -39,7 +39,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="20dp"
-                android:text="Es ist noch kein WebUntis-Zugang eingerichtet. Zuerst Schule und Zugangsdaten eintragen – danach hier das Kind wählen. Mit „Fertig“ lässt sich das Widget auch jetzt schon ablegen."
+                android:text="@string/einst_widget_kein_zugang"
                 android:textColor="@color/ink"
                 android:textSize="15sp" />
 
@@ -48,7 +48,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:text="Zugang einrichten" />
+                android:text="@string/einst_zugang_einrichten" />
         </LinearLayout>
 
         <LinearLayout
@@ -57,7 +57,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView style="@style/Section" android:text="Kind" />
+            <TextView style="@style/Section" android:text="@string/einst_kind" />
 
             <TextView
                 android:id="@+id/kid_hint"
@@ -77,7 +77,7 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <TextView style="@style/Section" android:text="Darstellung" />
+                <TextView style="@style/Section" android:text="@string/einst_darstellung" />
 
                 <RadioGroup
                     android:id="@+id/layout_choice"
@@ -89,16 +89,16 @@
                         android:id="@+id/layout_list"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Liste – die Bereiche untereinander, je mit Überschrift" />
+                        android:text="@string/einst_darstellung_liste" />
 
                     <RadioButton
                         android:id="@+id/layout_tabs"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="Reiter – ein Bereich, zum Umschalten antippen" />
+                        android:text="@string/einst_darstellung_reiter" />
                 </RadioGroup>
 
-                <TextView style="@style/Section" android:text="Bereiche" />
+                <TextView style="@style/Section" android:text="@string/einst_bereiche" />
 
                 <LinearLayout
                     android:id="@+id/sections"
@@ -131,20 +131,20 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:gravity="start|center_vertical"
-                android:text="Zugänge &amp; Anzeige" />
+                android:text="@string/einst_zugaenge_anzeige" />
 
             <Button
                 android:id="@+id/cancel"
                 style="?android:attr/borderlessButtonStyle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Abbrechen" />
+                android:text="@string/einst_abbrechen" />
 
             <Button
                 android:id="@+id/done"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Fertig" />
+                android:text="@string/einst_fertig" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

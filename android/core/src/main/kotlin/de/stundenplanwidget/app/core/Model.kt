@@ -74,7 +74,7 @@ data class Exam(
     val start: Int = 0,
     val end: Int = 0,
     val subject: String = "",
-    val kind: String = "",      // z. B. "Schularbeit", "Test"
+    val kind: String = "",      // Art laut Schule, z. B. Schularbeit
     val name: String = "",
     val text: String = "",
     val rooms: String = "",
@@ -90,7 +90,7 @@ data class ClassregItem(
     val title: String = "",     // Grund / Kategorie
     val text: String = "",
     val subject: String = "",
-    val status: String = "",    // "entschuldigt", "offen", … (nur Abwesenheiten)
+    val status: String = "",    // Text laut Texte: entschuldigt, offen (nur Abwesenheiten)
     val excused: Boolean? = null,
 )
 
@@ -143,6 +143,7 @@ data class OverviewItem(
     val title: String,
     val detail: String = "",
     val child: String = "",
+    val source: String = "",    // Zugang, aus dem der Eintrag kommt (RFB-22); "" = unbekannt
 )
 
 data class DayView(

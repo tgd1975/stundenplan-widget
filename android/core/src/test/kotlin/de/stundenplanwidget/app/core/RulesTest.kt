@@ -68,22 +68,22 @@ class RulesTest {
 
     /** SI-5: http:// wird abgelehnt. */
     @Test fun httpIsRejected() {
-        val before = Untis.allowLocalHttp
+        val before = Http.allowLocalHttp
         try {
             for (local in listOf(false, true)) {   // auch mit Mock-Schalter nur der eigene Rechner
-                Untis.allowLocalHttp = local
+                Http.allowLocalHttp = local
                 for (server in listOf("http://${Faelle.Fiktiv.server}", "HTTP://${Faelle.Fiktiv.server}", "ftp://${Faelle.Fiktiv.server}",
                         "http://127.0.0.1@${Faelle.Fiktiv.server}", "http://192.168.0.2:8765")) {
                     try { Session(server, "gym-musterstadt"); fail(server) } catch (e: UntisException) { assertTrue(server, "https://" in e.message!!) }
-                    try { Untis.http("POST", "$server/x", emptyMap()); fail(server) } catch (e: UntisException) { assertEquals(0, e.code) }
-                    assertEquals("", Untis.webUrl(server, "gym-musterstadt"))
+                    try { Http.http("POST", "$server/x", emptyMap()); fail(server) } catch (e: UntisException) { assertEquals(0, e.code) }
+                    assertEquals("", Http.webUrl(server, "gym-musterstadt"))
                 }
             }
-            Untis.allowLocalHttp = false
+            Http.allowLocalHttp = false
             try { Session("http://10.0.2.2:8765", "gym-musterstadt"); fail() } catch (_: UntisException) { }
             assertEquals("https://${Faelle.Fiktiv.server}", Session(Faelle.Fiktiv.server, "gym-musterstadt").base)
         } finally {
-            Untis.allowLocalHttp = before
+            Http.allowLocalHttp = before
         }
     }
 
@@ -94,15 +94,15 @@ class RulesTest {
     }
 
     @Test fun urlParsing() {
-        assertEquals("https://${Faelle.Fiktiv.server}", Untis.normalizeServer("https://${Faelle.Fiktiv.server}/WebUntis/?school=x#/basic/login"))
-        assertEquals("https://${Faelle.Fiktiv.server}", Untis.normalizeServer(Faelle.Fiktiv.server))
-        assertEquals("http://127.0.0.1:8765", Untis.normalizeServer("http://127.0.0.1:8765/"))
-        assertEquals("", Untis.normalizeServer("  "))
+        assertEquals("https://${Faelle.Fiktiv.server}", Http.normalizeServer("https://${Faelle.Fiktiv.server}/WebUntis/?school=x#/basic/login"))
+        assertEquals("https://${Faelle.Fiktiv.server}", Http.normalizeServer(Faelle.Fiktiv.server))
+        assertEquals("http://127.0.0.1:8765", Http.normalizeServer("http://127.0.0.1:8765/"))
+        assertEquals("", Http.normalizeServer("  "))
         val coded = Faelle.Fiktiv.schuleBindestrich.replace(" ", "+").replace("-", "%2D")   // wie ein Browser Leerzeichen und Strich schreibt
-        assertEquals(Faelle.Fiktiv.schuleBindestrich, Untis.schoolFromUrl("https://${Faelle.Fiktiv.server}/WebUntis/?school=$coded#/basic/login"))
-        assertEquals("", Untis.schoolFromUrl(Faelle.Fiktiv.server))
+        assertEquals(Faelle.Fiktiv.schuleBindestrich, Http.schoolFromUrl("https://${Faelle.Fiktiv.server}/WebUntis/?school=$coded#/basic/login"))
+        assertEquals("", Http.schoolFromUrl(Faelle.Fiktiv.server))
         assertEquals("https://${Faelle.Fiktiv.server2}/WebUntis/?school=${Faelle.Fiktiv.schuleLeerzeichen.replace(" ", "%20")}",
-            Untis.webUrl(Faelle.Fiktiv.server2, Faelle.Fiktiv.schuleLeerzeichen))
+            Http.webUrl(Faelle.Fiktiv.server2, Faelle.Fiktiv.schuleLeerzeichen))
     }
 
     /** Ganzer Text des Verbindungstests, Zeichen für Zeichen wie linux/test_stundenplan.py test_fenstertext_wie_auf_den_anderen_plattformen. */

@@ -4,7 +4,7 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import de.stundenplanwidget.app.core.Untis
+import de.stundenplanwidget.app.core.Http
 
 /** Unsichtbare Zwischen-Activity: öffnet die Untis-Mobile-App oder WebUntis (des Zugangs der Zeile) im Browser. */
 class OpenUntisActivity : Activity() {
@@ -18,7 +18,7 @@ class OpenUntisActivity : Activity() {
                 val cfg = Settings.load(this)
                 val acc = cfg.account(intent?.getStringExtra(EXTRA_ACCOUNT))?.takeIf { it.isComplete } ?: cfg.complete.firstOrNull()
                 if (acc != null) {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Untis.webUrl(acc.server, acc.school))))
+                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(Http.webUrl(acc.server, acc.school))))
                 } else {
                     startActivity(Intent(this, SettingsActivity::class.java))
                 }

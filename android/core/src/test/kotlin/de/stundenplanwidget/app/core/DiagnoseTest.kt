@@ -115,7 +115,7 @@ class DiagnoseTest {
 
     private var server: ServerSocket? = null
 
-    @After fun stopServer() { server?.close(); server = null; Untis.allowLocalHttp = false }
+    @After fun stopServer() { server?.close(); server = null; Http.allowLocalHttp = false }
 
     /** Ein Server auf diesem Rechner, der jede Anfrage mit Status 200 und diesem Text beantwortet (nur für Fehlerfälle). */
     private fun canned(body: String): String {
@@ -144,7 +144,7 @@ class DiagnoseTest {
                 } catch (_: java.io.IOException) { }
             }
         }.apply { isDaemon = true }.start()
-        Untis.allowLocalHttp = true
+        Http.allowLocalHttp = true
         return "http://127.0.0.1:${s.localPort}"
     }
 
@@ -156,14 +156,14 @@ class DiagnoseTest {
 
     /** Die Art eines Fehlertextes in diagnose.json → der Text, den diese App dafür in den Bericht schreibt. */
     private fun produced(art: String): String? = when (art) {
-        "verbindung" -> { Untis.allowLocalHttp = true; failure { Untis.http("GET", "http://127.0.0.1:1/x", emptyMap()) } }
+        "verbindung" -> { Http.allowLocalHttp = true; failure { Http.http("GET", "http://127.0.0.1:1/x", emptyMap()) } }
         "zertifikat", "zeitueberschreitung" -> null   // derselbe Weg wie „verbindung“ (IOException → Typname), hier nicht herzustellen
-        "http_status" -> Untis.httpError(500, "", "exams").report()
-        "http_status_mit_errorcode" -> Untis.httpError(500, JSONObject().put("errorCode", "ERR_X").toString(), "exams").report()
-        "http_status_errorcode_ungueltig" -> Untis.httpError(500, JSONObject().put("errorCode", "Max Muster").toString(), "exams").report()
-        "http_403" -> Untis.httpError(403, "", "exams").report()
-        "http_404" -> Untis.httpError(404, "", "exams").report()
-        "http_umleitung" -> Untis.httpError(302, "", "exams").report()
+        "http_status" -> Http.httpError(500, "", "exams").report()
+        "http_status_mit_errorcode" -> Http.httpError(500, JSONObject().put("errorCode", "ERR_X").toString(), "exams").report()
+        "http_status_errorcode_ungueltig" -> Http.httpError(500, JSONObject().put("errorCode", "Max Muster").toString(), "exams").report()
+        "http_403" -> Http.httpError(403, "", "exams").report()
+        "http_404" -> Http.httpError(404, "", "exams").report()
+        "http_umleitung" -> Http.httpError(302, "", "exams").report()
         "rpc_code_bekannt" -> failure { Session(canned("""{"error": {"code": -8504, "message": "Max Muster"}}"""), "x").rpc("getKlassen") }
         "rpc_code_unbekannt" -> failure { Session(canned("""{"error": {"code": -9999, "message": "Max Muster"}}"""), "x").rpc("getKlassen") }
         "messagekey_gueltig" -> failure {
@@ -181,7 +181,7 @@ class DiagnoseTest {
         "keine_sitzung" -> failure { Session(canned("""{"result": {"personId": 1}}"""), "x").login("max", "geheim") }
         "kein_json" -> failure { Session(canned("<html>Max Muster</html>"), "x").rpc("getKlassen") }
         "unerwartete_antwort" -> failure { Session(canned("[1, 2]"), "x").rpc("getKlassen") }
-        "https_erforderlich" -> { Untis.allowLocalHttp = false; failure { Session("http://${Faelle.Fiktiv.server}", "x") } }
+        "https_erforderlich" -> { Http.allowLocalHttp = false; failure { Session("http://${Faelle.Fiktiv.server}", "x") } }
         "klassenbuch_nicht_freigegeben" -> failure {
             Session(canned("""{"error": {"code": -32601, "message": "Max Muster"}}"""), "x").classreg(Child(1234, "Max"), LocalDate.of(2026, 12, 7))
         }
@@ -228,8 +228,8 @@ class DiagnoseTest {
 
     /** Ein Fehler beim Verbinden nennt nur den Typ der Ausnahme, nie Host oder Text des Systems. */
     @Test fun connectionErrorKeepsOnlyTheType() {
-        Untis.allowLocalHttp = true
-        val e = try { Untis.http("GET", "http://127.0.0.1:1/x", emptyMap()); null } catch (x: UntisException) { x }!!
+        Http.allowLocalHttp = true
+        val e = try { Http.http("GET", "http://127.0.0.1:1/x", emptyMap()); null } catch (x: UntisException) { x }!!
         assertTrue(e.message!!.contains("127.0.0.1"))   // die Anzeige in der App bleibt ausführlich
         assertTrue(e.report(), Regex("""0: Keine Verbindung \([A-Za-z]+\)""").matches(e.report()))
     }
@@ -339,7 +339,7 @@ class DiagnoseTest {
 
     @Before fun setUp() {
         if (mock.isEmpty()) return
-        Untis.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
+        Http.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         get("/_config?examsRest=200")
     }
 

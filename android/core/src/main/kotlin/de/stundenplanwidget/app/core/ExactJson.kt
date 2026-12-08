@@ -75,7 +75,7 @@ object ExactJson {
             while (true) {
                 l += value(depth + 1)
                 ws()
-                when (peek()) { ',' -> i++; ']' -> { i++; return l }; else -> throw IllegalArgumentException("Liste") }
+                when (peek()) { ',' -> i++; ']' -> { i++; return l }; else -> throw IllegalArgumentException("Array") }
             }
         }
 
