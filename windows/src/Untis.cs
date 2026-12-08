@@ -35,6 +35,7 @@ namespace StundenplanWidget
         string sessionId, token, tenantId, user = "", password = "";
         IDictionary<string, object> app;
         bool appLoaded;
+        bool relogged;   // höchstens eine Neuanmeldung je Sitzung (401)
         public int PersonId, PersonType;
 
         /// Für die Diagnose: Mitschnitt der Antworten (Aufruf, Status, Inhalt) – nur im Arbeitsspeicher, Diagnose.cs
@@ -55,16 +56,23 @@ namespace StundenplanWidget
         }
 
         // SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS mit mindestens TLS 1.2. Einzige Ausnahme ist
-        // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests
-        // im Code, es gibt dafür keine Einstellung und keine Umgebungsvariable.
+        // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – und die gibt es nur im Test-Build
+        // (Compiler-Schalter MOCK, gesetzt allein von der CI und den lokalen Tests; build.cmd setzt ihn nie).
+        // Im ausgelieferten Programm gibt es das Feld nicht (RFB-15).
+#if MOCK
         public static bool AllowLocalHttp;
+#endif
         public const string HttpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz."
             + " Server-Adresse ohne „http://“ eingeben.";
 
         static UntisClient()
         {
             // Fest statt Systemstandard: der lässt auf älteren Windows-Versionen auch TLS 1.0 und 1.1 zu.
-            ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
+            // Untergrenze TLS 1.2; TLS 1.3 dazu, wo das System es kennt (.NET Framework 4.8 unter Windows 11),
+            // sonst nur 1.2 (ein unbekannter Wert löst NotSupportedException aus).
+            const SecurityProtocolType Tls13 = (SecurityProtocolType)12288;
+            try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | Tls13; }
+            catch (NotSupportedException) { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; }
         }
 
         public static bool UrlAllowed(string url)
@@ -72,7 +80,11 @@ namespace StundenplanWidget
             Uri u;
             if (!Uri.TryCreate(url, UriKind.Absolute, out u)) return false;
             if (u.Scheme == "https") return true;
+#if MOCK
             return AllowLocalHttp && u.Scheme == "http" && (u.Host == "127.0.0.1" || u.Host == "localhost");
+#else
+            return false;
+#endif
         }
 
         public UntisClient(string server, string school)
@@ -180,11 +192,33 @@ namespace StundenplanWidget
         {
             Exception reason = ex.InnerException ?? ex;
             return new UntisException(0, "Keine Verbindung zu " + new Uri(url).Host + " (" + ex.Message + ")",
-                                      "Keine Verbindung (" + reason.GetType().Name + ")");
+                                      "Keine Verbindung (" + reason.GetType().Name + ")", true);
         }
 
         public const string NoJsonFixed = "Unerwartete Antwort – kein JSON.";
         public const string UnexpectedFixed = "Unerwartete Antwort.";
+
+        /// Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3).
+        public static UntisException Unexpected() { return new UntisException(0, UnexpectedFixed); }
+
+        /// Ein Bereich in einem Aufruf: das Ergebnis, oder der Fehler des Bereichs in err. Fehler des Zugangs (Account)
+        /// gehen weiter; jede andere Ausnahme beim Auslesen ist ein Fehler des Bereichs mit festem Text (RFB-3).
+        public static T Guarded<T>(Func<T> fn, out UntisException err)
+        {
+            err = null;
+            try { return fn(); }
+            catch (UntisException ex)
+            {
+                if (ex.Account) throw;
+                err = ex;
+            }
+            catch (Exception) { err = Unexpected(); }
+            return default(T);
+        }
+
+        /// Antwort ist weder leer noch eine Liste (bzw. kein Objekt): „Unerwartete Antwort.“
+        static void ExpectList(object res) { if (Json.Truthy(res) && !(res is IList)) throw Unexpected(); }
+        static void ExpectObject(object res) { if (Json.Truthy(res) && !(res is IDictionary<string, object>)) throw Unexpected(); }
 
         static object ParseJson(string text, string what)
         {
@@ -207,7 +241,7 @@ namespace StundenplanWidget
             if (status >= 300 && status < 400)
                 return new UntisException(status, "Server leitet um (HTTP " + status + ") – Server und Schulname prüfen.");
             return new UntisException(status, "HTTP-Fehler " + status + " bei " + what + (code.Length > 0 ? " (" + code + ")" : ""),
-                                      "HTTP-Fehler " + status + (key.Length > 0 ? " (" + key + ")" : ""));
+                                      "HTTP-Fehler " + status + (key.Length > 0 ? " (" + key + ")" : ""), status >= 500);
         }
 
         /// Fester Text für die Diagnose (wie RPC_ERRORS in linux/untis.py): bekannte Codes mit ihrem Text, sonst ohne Servertext.
@@ -287,10 +321,12 @@ namespace StundenplanWidget
             try { parsed = Json.Parse(text); }
             catch
             {
+                if (status >= 500) throw HttpError(status, text, method);   // Seite des Servers statt JSON
                 throw new UntisException(0, "Unerwartete Antwort (" + method + ") – kein JSON. Server-Adresse prüfen.", NoJsonFixed);
             }
             var root = Json.Obj(parsed);
             if (root == null) throw new UntisException(0, "Unerwartete Antwort (" + method + ").", UnexpectedFixed);
+            if (status >= 500 && !root.ContainsKey("result") && !root.ContainsKey("error")) throw HttpError(status, text, method);
             if (Trace != null)
             {
                 var traced = Json.Obj(RawTree(text, root)) ?? root;
@@ -344,11 +380,21 @@ namespace StundenplanWidget
             token = tok;
         }
 
+        /// Sitzung verloren (REST antwortet 401): einmal je Sitzung abmelden und neu anmelden (RFB-1). Scheitert die
+        /// Anmeldung (Passwort geändert, Schule), ist das ein Fehler des Zugangs – kein Bereich versucht es noch einmal.
+        void Relogin()
+        {
+            relogged = true;
+            Logout();
+            try { Login(user, password); }
+            catch (UntisException ex) { ex.Account = true; throw; }
+        }
+
         IDictionary<string, object> App()
         {
             if (!appLoaded)
             {
-                app = Json.Obj(Rest("GET", "api/rest/view/v1/app/data", null, null, false, true));
+                app = Json.Obj(Rest("GET", "api/rest/view/v1/app/data", null, null, false));
                 appLoaded = true;
                 string t = Json.Str(Json.Obj(Json.Get(app, "tenant")), "id");
                 tenantId = t.Length > 0 ? t : null;
@@ -358,7 +404,7 @@ namespace StundenplanWidget
 
         /// Aufruf der REST-Schnittstelle. path relativ zu /WebUntis/, z. B. "api/rest/view/v1/exams".
         /// query: abwechselnd Name und Wert.
-        public object Rest(string method, string path, object[] query, object body, bool tenant, bool retry)
+        public object Rest(string method, string path, object[] query, object body, bool tenant)
         {
             EnsureToken();
             if (tenant) App();
@@ -370,11 +416,10 @@ namespace StundenplanWidget
             if (body != null) { h["Content-Type"] = "application/json"; data = Json.Write(body); }
             string text;
             int status = Http(method, url, h, data, out text);
-            if (status == 401 && retry)
+            if (status == 401 && !relogged)
             {
-                // Sitzung verloren: einmal neu anmelden und wiederholen
-                Login(user, password);
-                return Rest(method, path, query, body, tenant, false);
+                Relogin();
+                return Rest(method, path, query, body, tenant);
             }
             if (status >= 300) { Record(path, status, Head(text)); throw HttpError(status, text, LastSegment(path)); }
             object result = ParseJson(text, path);
@@ -395,7 +440,7 @@ namespace StundenplanWidget
 
         object Rest(string method, string path, object[] query, object body)
         {
-            return Rest(method, path, query, body, true, true);
+            return Rest(method, path, query, body, true);
         }
 
         /// Ältere Endpunkte unter /WebUntis/api/… (Sitzungs-Cookie). Liefert das Feld "data".
@@ -430,7 +475,9 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Kinder
-        /// Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder.
+        /// Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder. Kein Weg ist Pflicht: fehlt einer (403,
+        /// 404, unerwartete Antwort), gilt der nächste. Kein Netz, 5xx und ein Fehler der Anmeldung dagegen sind ein
+        /// Fehler des Zugangs – sonst wäre die Kinderliste leer und der Zwischenspeicher überschrieben (RFB-2).
         public List<Child> Children()
         {
             var kids = new List<Child>();
@@ -444,14 +491,15 @@ namespace StundenplanWidget
                         var dep = Json.Obj(o);
                         var r = Json.Obj(Json.Get(dep, "resource"));
                         if (Json.Str(dep, "type").ToUpperInvariant() == "STUDENT" && Json.Truthy(Json.Get(r, "id")))
-                            kids.Add(new Child(Json.Int(r, "id"), Json.NameOf(r, "displayName", "longName", "shortName")));
+                            kids.Add(new Child(Json.Int(r, "id"), KidName(Json.NameOf(r, "displayName", "longName", "shortName"), Json.Int(r, "id"))));
                     }
                 var mine = Json.Obj(Json.Get(menu, "myTimetable"));
                 var mr = Json.Obj(Json.Get(mine, "resource"));
                 if (kids.Count == 0 && Json.Str(mine, "type").ToUpperInvariant() == "STUDENT" && Json.Truthy(Json.Get(mr, "id")))
-                    kids.Add(new Child(Json.Int(mr, "id"), Json.NameOf(mr, "displayName", "longName", "shortName")));
+                    kids.Add(new Child(Json.Int(mr, "id"), KidName(Json.NameOf(mr, "displayName", "longName", "shortName"), Json.Int(mr, "id"))));
             }
-            catch (UntisException) { }
+            catch (UntisException ex) { if (ex.Code == 401) ex.Account = true; if (ex.Connection || ex.Account) throw; }
+            catch (Exception) { kids.Clear(); }   // unerwartete Antwort: der nächste Weg
             if (kids.Count == 0)
             {
                 try
@@ -466,20 +514,25 @@ namespace StundenplanWidget
                             if (!Json.Truthy(sid)) sid = Json.Get(s, "studentId");
                             if (!Json.Truthy(sid)) continue;
                             string name = Json.NameOf(s, "displayName", "name", "longName");
-                            kids.Add(new Child(Json.ToInt(sid), name.Length > 0 ? name : "Kind " + Json.ToInt(sid)));
+                            kids.Add(new Child(Json.ToInt(sid), KidName(name, Json.ToInt(sid))));
                         }
                 }
-                catch (UntisException) { }
+                catch (UntisException ex) { if (ex.Code == 401) ex.Account = true; if (ex.Connection || ex.Account) throw; }
+                catch (Exception) { kids.Clear(); }
             }
             if (kids.Count == 0 && PersonType == 5)
             {
                 string name = "";
                 try { name = Json.NameOf(Json.Get(Json.Obj(Json.Get(App(), "user")), "person"), "displayName"); }
-                catch (UntisException) { }
+                catch (UntisException ex) { if (ex.Code == 401) ex.Account = true; if (ex.Connection || ex.Account) throw; }
+                catch (Exception) { name = ""; }
                 kids.Add(new Child(PersonId, name.Length > 0 ? name : user));
             }
             return kids;
         }
+
+        /// Hat WebUntis keinen Namen geliefert: „Kind“ und die Nummer (RFB-5).
+        static string KidName(string name, int id) { return name.Length > 0 ? name : "Kind " + id; }
 
         // ------------------------------------------------------------ Stundenplan
         public List<TimeUnit> GetTimegrid()
@@ -532,7 +585,9 @@ namespace StundenplanWidget
             o["klasseFields"] = fields; o["roomFields"] = fields; o["subjectFields"] = fields; o["teacherFields"] = fields;
             var p = new Dictionary<string, object>();
             p["options"] = o;
-            var arr = Json.Arr(Rpc("getTimetable", p));
+            object res = Rpc("getTimetable", p);
+            ExpectList(res);
+            var arr = Json.Arr(res);
             var list = new List<Lesson>();
             if (arr == null) return list;
             foreach (object item in arr)
@@ -574,7 +629,9 @@ namespace StundenplanWidget
                 body["classId"] = child.ClassId != 0 ? (object)child.ClassId : null;
                 body["teacherId"] = null; body["subjectId"] = null;
                 body["dateRange"] = range; body["dateRangeType"] = "WEEK";
-                var res = Json.Obj(Rest("POST", "api/rest/view/v1/classreg/homework/list", null, body));
+                object raw = Rest("POST", "api/rest/view/v1/classreg/homework/list", null, body);
+                ExpectObject(raw);
+                var res = Json.Obj(raw);
                 var arr = Json.Arr(Json.Get(res, "homeworkList"));
                 if (arr != null) foreach (object x in arr) { var h = Parse.Homework(Json.Obj(x)); if (h != null) list.Add(h); }
                 return list;
@@ -621,8 +678,10 @@ namespace StundenplanWidget
             var list = new List<Exam>();
             try
             {
-                var res = Json.Obj(Rest("GET", "api/rest/view/v1/exams",
-                    new object[] { "start", Iso(start), "end", Iso(end), "withDeleted", "false" }, null));
+                object raw = Rest("GET", "api/rest/view/v1/exams",
+                    new object[] { "start", Iso(start), "end", Iso(end), "withDeleted", "false" }, null);
+                ExpectObject(raw);
+                var res = Json.Obj(raw);
                 var arr = Json.Arr(Json.Get(res, "exams"));
                 if (arr != null)
                     foreach (object o in arr)
@@ -694,6 +753,7 @@ namespace StundenplanWidget
                 if (ex.Code == -32601) throw new UntisException(ex.Code, Views.ClassregNotOffered);
                 throw;
             }
+            ExpectList(res);
             var arr = Json.Arr(res);
             if (arr != null)
                 foreach (object o in arr)
@@ -711,12 +771,17 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Mitteilungen
-        public List<MessageItem> GetMessages(DateTime today)
+        /// Nachrichten des Tages und Mitteilungen; error: der Fehler der Mitteilungen (RFB-4). Scheitern die Mitteilungen,
+        /// kommen die Nachrichten des Tages trotzdem; bei einem Verbindungsfehler bleiben die letzten Mitteilungen
+        /// (previous, RFE-1). Die Nachrichten des Tages gelten nur für heute und bleiben nie stehen; fehlen sie, ist das
+        /// kein Fehler – nicht jede Schule bietet sie an.
+        public List<MessageItem> GetMessages(DateTime today, List<MessageItem> previous, out UntisException error)
         {
             var list = new List<MessageItem>();
-            var errors = new List<UntisException>();
-            try
+            UntisException ignored;
+            var news = Guarded<List<MessageItem>>(delegate
             {
+                var found = new List<MessageItem>();
                 var data = Legacy("api/public/news/newsWidgetData", "date", ToUntisDate(today));
                 var arr = Json.Arr(Json.Get(data, "messagesOfDay"));
                 if (arr != null)
@@ -728,14 +793,17 @@ namespace StundenplanWidget
                         m.Id = Json.Int(x, "id"); m.Kind = "news"; m.Date = ToUntisDate(today);
                         m.Subject = Parse.StripHtml(Json.Text(Json.Get(x, "subject")));
                         m.Preview = Parse.StripHtml(Json.Text(Json.Get(x, "text")));
-                        list.Add(m);
+                        found.Add(m);
                     }
-            }
-            catch (UntisException ex) { errors.Add(ex); }
-            try
+                return found;
+            }, out ignored);
+            if (news != null) list.AddRange(news);
+            var messages = Guarded<List<MessageItem>>(delegate
             {
-                var res = Json.Obj(Rest("GET", "api/rest/view/v1/messages", null, null));
-                var arr = Json.Arr(Json.Get(res, "incomingMessages"));
+                var found = new List<MessageItem>();
+                object raw = Rest("GET", "api/rest/view/v1/messages", null, null);
+                ExpectObject(raw);
+                var arr = Json.Arr(Json.Get(Json.Obj(raw), "incomingMessages"));
                 if (arr != null)
                     foreach (object o in arr)
                     {
@@ -748,11 +816,12 @@ namespace StundenplanWidget
                         m.Sender = Json.NameOf(Json.Get(x, "sender"), "displayName");
                         m.Preview = Parse.StripHtml(Json.Text(Json.Get(x, "contentPreview")));
                         m.Unread = !Json.Truthy(Json.Get(x, "isMessageRead"));
-                        list.Add(m);
+                        found.Add(m);
                     }
-            }
-            catch (UntisException ex) { errors.Add(ex); }
-            if (errors.Count == 2) throw errors[1];
+                return found;
+            }, out error);
+            if (messages != null) list.AddRange(messages);
+            else if (error != null && error.Connection && previous != null) list.AddRange(previous);
             return list;
         }
 
@@ -779,8 +848,10 @@ namespace StundenplanWidget
             }
         }
 
-        /// Alles für einen Zugang holen. Fehler einzelner Bereiche landen in ChildData.Errors,
-        /// Anmeldefehler werden als UntisException geworfen.
+        /// Alles für einen Zugang holen. Fehler einzelner Bereiche landen in ChildData.Errors, jede unerwartete Antwort
+        /// als „Unerwartete Antwort.“ (RFB-3). Anmeldefehler und Fehler des ganzen Zugangs (keine Antwort bei der
+        /// Kinderliste, Neuanmeldung gescheitert) werden als UntisException geworfen; der Aufrufer behält dann seine
+        /// alten Daten.
         public static AccountData FetchAccount(string server, string school, string user, string password, string className, DateTime today)
         {
             return FetchAccount(server, school, user, password, className, today, null);
@@ -788,6 +859,15 @@ namespace StundenplanWidget
 
         /// trace: Mitschnitt für die Diagnose (null = keiner).
         public static AccountData FetchAccount(string server, string school, string user, string password, string className, DateTime today, List<TraceEntry> trace)
+        {
+            return FetchAccount(server, school, user, password, className, today, trace, null);
+        }
+
+        /// previous: die letzten Daten – bei einem Verbindungsfehler (keine Antwort, Zeitüberschreitung, 5xx) bleiben die
+        /// letzten Daten dieses Bereichs stehen, dazu der Fehler (RFE-1). Eine Absage des Servers (403, nicht freigegeben)
+        /// leert den Bereich wie bisher.
+        public static AccountData FetchAccount(string server, string school, string user, string password, string className, DateTime today,
+                                               List<TraceEntry> trace, AccountData previous)
         {
             var s = new UntisClient(server, school);
             s.Trace = trace;
@@ -797,48 +877,74 @@ namespace StundenplanWidget
             try
             {
                 var kids = s.Children();
-                List<TimeUnit> grid;
-                try { grid = s.GetTimegrid(); }
-                catch (UntisException) { grid = new List<TimeUnit>(); }
+                UntisException ignored;
+                var grid = Guarded<List<TimeUnit>>(s.GetTimegrid, out ignored) ?? new List<TimeUnit>();
                 foreach (var kid in kids)
                 {
                     var cd = new ChildData(kid);
-                    try
+                    ChildData old = null;
+                    if (previous != null)
+                        foreach (var c in previous.Children) if (c.Child.Id == kid.Id) { old = c; break; }
+                    Child k = kid;
+                    ChildData old2 = old;
+                    cd.Lessons = Section(cd, "timetable", old != null, delegate
                     {
                         List<Lesson> lessons;
-                        try { lessons = s.GetUpcoming(kid.Id, 5, today); }
-                        catch (UntisException)
+                        try { lessons = s.GetUpcoming(k.Id, 5, today); }
+                        catch (UntisException ex)
                         {
-                            if ((className ?? "").Trim().Length == 0) throw;
+                            if (ex.Account || (className ?? "").Trim().Length == 0) throw;
                             lessons = s.GetUpcoming(s.FindClassId(className), 1, today);
                         }
                         Timetable.ApplyTimegrid(lessons, grid);
-                        cd.Lessons = lessons;
                         if (lessons.Count > 0)
                         {
                             int id; string name;
                             MostCommonClass(lessons, out id, out name);
-                            kid.ClassId = id; kid.ClassName = name;
+                            k.ClassId = id; k.ClassName = name;
                         }
-                    }
-                    catch (Exception ex) { cd.Errors["timetable"] = ex.Message; cd.ErrorsReport["timetable"] = UntisException.ReportOf(ex); }
-                    try { cd.Homework = s.GetHomework(kid, today); }
-                    catch (Exception ex) { cd.Errors["homework"] = ex.Message; cd.ErrorsReport["homework"] = UntisException.ReportOf(ex); }
-                    try { cd.Exams = s.GetExams(kid, today); }
-                    catch (Exception ex) { cd.Errors["exams"] = ex.Message; cd.ErrorsReport["exams"] = UntisException.ReportOf(ex); }
-                    // Abwesenheiten und Klassenbucheinträge: getrennt geladen, gemeinsam in cd.Classreg
-                    try { cd.Classreg.AddRange(s.GetAbsences(kid, today)); }
-                    catch (Exception ex) { cd.Errors["absences"] = ex.Message; cd.ErrorsReport["absences"] = UntisException.ReportOf(ex); }
-                    try { cd.Classreg.AddRange(s.GetClassreg(kid, today)); }
-                    catch (Exception ex) { cd.Errors["classreg"] = ex.Message; cd.ErrorsReport["classreg"] = UntisException.ReportOf(ex); }
+                        return lessons;
+                    }, delegate
+                    {
+                        k.ClassId = old2.Child.ClassId; k.ClassName = old2.Child.ClassName;
+                        return old2.Lessons;
+                    });
+                    cd.Homework = Section(cd, "homework", old != null, delegate { return s.GetHomework(k, today); }, delegate { return old2.Homework; });
+                    cd.Exams = Section(cd, "exams", old != null, delegate { return s.GetExams(k, today); }, delegate { return old2.Exams; });
+                    // Klassenbucheinträge und Abwesenheiten: zwei Abrufe mit eigenem Fehler, eine Liste (Zwischenspeicher)
+                    cd.Classreg.AddRange(Section(cd, "classreg", old != null, delegate { return s.GetClassreg(k, today); },
+                                                 delegate { return ClassregOf(old2, true); }));
+                    cd.Classreg.AddRange(Section(cd, "absences", old != null, delegate { return s.GetAbsences(k, today); },
+                                                 delegate { return ClassregOf(old2, false); }));
                     acc.Children.Add(cd);
                 }
-                try { acc.Messages = s.GetMessages(today); }
-                catch (Exception ex) { acc.MessagesError = ex.Message; acc.MessagesErrorReport = UntisException.ReportOf(ex); }
+                UntisException messagesError;
+                var kept = new List<MessageItem>();
+                if (previous != null) foreach (var m in previous.Messages) if (m.Kind == "message") kept.Add(m);
+                acc.Messages = s.GetMessages(today, previous != null ? kept : null, out messagesError);
+                if (messagesError != null) { acc.MessagesError = messagesError.Message; acc.MessagesErrorReport = messagesError.Report(); }
                 if (kids.Count == 0) acc.Error = "Für dieses Konto wurden keine Schüler gefunden.";
             }
             finally { s.Logout(); }
             return acc;
+        }
+
+        /// Einen Bereich abrufen; bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1).
+        static List<T> Section<T>(ChildData cd, string section, bool hasOld, Func<List<T>> fn, Func<List<T>> last)
+        {
+            UntisException err;
+            var value = Guarded<List<T>>(fn, out err);
+            if (err == null) return value ?? new List<T>();
+            cd.Errors[section] = err.Message; cd.ErrorsReport[section] = err.Report();
+            return err.Connection && hasOld ? last() : new List<T>();
+        }
+
+        /// Klassenbucheinträge (entries) oder Abwesenheiten und Verspätungen aus den letzten Daten.
+        static List<ClassregItem> ClassregOf(ChildData old, bool entries)
+        {
+            var list = new List<ClassregItem>();
+            foreach (var c in old.Classreg) if ((c.Kind == "entry") == entries) list.Add(c);
+            return list;
         }
 
         // ------------------------------------------------------------ Schulsuche
@@ -914,20 +1020,38 @@ namespace StundenplanWidget
         public static int Date(object v)
         {
             if (v == null || (v is string && ((string)v).Length == 0)) return 0;
+            int n;
             if (Json.IsNumber(v))
             {
-                long i = (long)Convert.ToDecimal(v, CultureInfo.InvariantCulture);
-                return i >= 19000101 && i <= 29991231 ? (int)i : 0;
+                long i;
+                try { i = (long)Convert.ToDecimal(v, CultureInfo.InvariantCulture); }
+                catch (OverflowException) { return 0; }   // zu groß (1e300)
+                n = i >= 19000101 && i <= 29991231 ? (int)i : 0;
             }
-            var m = DateRe.Match(Convert.ToString(v, CultureInfo.InvariantCulture).Trim());
-            return m.Success ? int.Parse(m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value, CultureInfo.InvariantCulture) : 0;
+            else
+            {
+                var m = DateRe.Match(Convert.ToString(v, CultureInfo.InvariantCulture).Trim());
+                n = m.Success ? int.Parse(m.Groups[1].Value + m.Groups[2].Value + m.Groups[3].Value, CultureInfo.InvariantCulture) : 0;
+            }
+            return n != 0 && ValidDate(n) ? n : 0;
+        }
+
+        /// Ist yyyymmdd ein Tag im Kalender? (20261345 nicht – damit rechnet nichts weiter.)
+        public static bool ValidDate(int d)
+        {
+            int y = d / 10000, mo = d / 100 % 100, day = d % 100;
+            return y >= 1 && y <= 9999 && mo >= 1 && mo <= 12 && day >= 1 && day <= DateTime.DaysInMonth(y, mo);
         }
 
         /// Uhrzeit → hmm (z. B. 745). Akzeptiert 745, "0745", "07:45", "2026-12-07T07:45".
         public static int Time(object v)
         {
             if (v == null || (v is string && ((string)v).Length == 0)) return 0;
-            if (Json.IsNumber(v)) return (int)Convert.ToDecimal(v, CultureInfo.InvariantCulture);
+            if (Json.IsNumber(v))
+            {
+                try { return (int)Convert.ToDecimal(v, CultureInfo.InvariantCulture); }
+                catch (OverflowException) { return 0; }   // zu groß (1e300)
+            }
             string s = Convert.ToString(v, CultureInfo.InvariantCulture);
             var m = TimeT.Match(s);
             if (!m.Success) m = TimeColon.Match(s);
@@ -970,9 +1094,11 @@ namespace StundenplanWidget
 
         public static Lesson Lesson(IDictionary<string, object> d)
         {
-            if (d == null || !Json.Truthy(Json.Get(d, "date"))) return null;
+            if (d == null) return null;
+            int date = Date(Json.Get(d, "date"));
+            if (date == 0) return null;   // fehlt oder gibt es nicht (20261345)
             var l = new Lesson();
-            l.Date = Json.Int(d, "date"); l.Start = Json.Int(d, "startTime"); l.End = Json.Int(d, "endTime");
+            l.Date = date; l.Start = Json.Int(d, "startTime"); l.End = Json.Int(d, "endTime");
             bool dummy;
             string org;
             Names(Json.Arr(Json.Get(d, "su")), out l.Subject, out l.SubjectLong, out org, out dummy);

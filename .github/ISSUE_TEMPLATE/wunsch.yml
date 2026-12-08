@@ -1,6 +1,6 @@
 name: Wunsch / Idee
 description: Neues Widget, neues Fest, bessere Bedienung …
-labels: ["wunsch"]
+labels: ["enhancement"]
 body:
   - type: textarea
     id: wunsch
@@ -13,4 +13,4 @@ body:
     attributes:
       label: Plattform
       multiple: true
-      options: [Windows, Mac, Android, Linux (Conky), alle]
+      options: [Windows, Mac, Android, iPhone, Linux (Conky), alle]

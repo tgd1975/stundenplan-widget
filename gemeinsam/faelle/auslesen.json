@@ -1,0 +1,1865 @@
+{
+ "beschreibung": "Auslesen der Antworten von WebUntis (linux/untis.py parse_*). eingabe ist der JSON-Wert, wie er in der Antwort steht (Zahl, Text, null, Objekt); ergebnis das Modell, null = „nichts“. Fehlende Felder des Modells sind 0, \"\", false, [] (excused: null). Erzeugt von tools/gemeinsam.py – nicht von Hand ändern.",
+ "version": 1,
+ "parse_date": [
+  {"eingabe": 20261207, "ergebnis": 20261207},
+  {"eingabe": "20261207", "ergebnis": 20261207},
+  {"eingabe": "2026-12-07", "ergebnis": 20261207},
+  {"eingabe": "2026-12-07T08:00", "ergebnis": 20261207},
+  {"eingabe": "2026-12-07T08:00:00", "ergebnis": 20261207},
+  {"eingabe": "2026-12-07T08:00:00Z", "ergebnis": 20261207},
+  {"eingabe": "2026-12-07T08:00:00+01:00", "ergebnis": 20261207},
+  {"eingabe": "2026-12-07T08:00:00.123+01:00", "ergebnis": 20261207},
+  {"eingabe": " 2026-12-07 ", "ergebnis": 20261207},
+  {"eingabe": 20261207.0, "ergebnis": 20261207},
+  {"eingabe": 19000101, "ergebnis": 19000101},
+  {"eingabe": 29991231, "ergebnis": 29991231},
+  {"eingabe": 18991231, "ergebnis": 0},
+  {"eingabe": 30000101, "ergebnis": 0},
+  {"eingabe": 0, "ergebnis": 0},
+  {"eingabe": -20261207, "ergebnis": 0},
+  {"eingabe": null, "ergebnis": 0},
+  {"eingabe": "", "ergebnis": 0},
+  {"eingabe": "abc", "ergebnis": 0},
+  {"eingabe": "2026", "ergebnis": 0},
+  {"eingabe": "12.07.2026", "ergebnis": 0},
+  {"eingabe": true, "ergebnis": 0},
+  {"eingabe": 9.3e+18, "ergebnis": 0},
+  {"eingabe": 1e+30, "ergebnis": 0},
+  {"eingabe": "99999999999999999999", "ergebnis": 0},
+  {"eingabe": "2026-12-07x", "ergebnis": 20261207},
+  {"eingabe": "20261207abc", "ergebnis": 20261207},
+  {"eingabe": "2026-02-30", "ergebnis": 0},
+  {"eingabe": 20261345, "ergebnis": 0},
+  {"eingabe": "20261301", "ergebnis": 0},
+  {"eingabe": "2026-13-01", "ergebnis": 0},
+  {"eingabe": "2026-04-31", "ergebnis": 0},
+  {"eingabe": 20260231, "ergebnis": 0},
+  {"eingabe": "2026-12-00", "ergebnis": 0},
+  {"eingabe": "2026-00-10", "ergebnis": 0},
+  {"eingabe": "2023-02-29", "ergebnis": 0},
+  {"eingabe": "2024-02-29", "ergebnis": 20240229},
+  {"eingabe": 20240229, "ergebnis": 20240229},
+  {"eingabe": "1900-02-29", "ergebnis": 0},
+  {"eingabe": "2000-02-29", "ergebnis": 20000229}
+ ],
+ "parse_time": [
+  {"eingabe": 745, "ergebnis": 745},
+  {"eingabe": "0745", "ergebnis": 745},
+  {"eingabe": "07:45", "ergebnis": 745},
+  {"eingabe": "7:45", "ergebnis": 745},
+  {"eingabe": "2026-12-07T07:45", "ergebnis": 745},
+  {"eingabe": "2026-12-07T07:45:30", "ergebnis": 745},
+  {"eingabe": "2026-12-07T23:59", "ergebnis": 2359},
+  {"eingabe": "1530", "ergebnis": 1530},
+  {"eingabe": 1530, "ergebnis": 1530},
+  {"eingabe": 0, "ergebnis": 0},
+  {"eingabe": 945.0, "ergebnis": 945},
+  {"eingabe": null, "ergebnis": 0},
+  {"eingabe": "", "ergebnis": 0},
+  {"eingabe": "abc", "ergebnis": 0},
+  {"eingabe": "07:45:10", "ergebnis": 745},
+  {"eingabe": "0", "ergebnis": 0},
+  {"eingabe": "12", "ergebnis": 12},
+  {"eingabe": 2147483647, "ergebnis": 2147483647},
+  {"eingabe": "2147483647", "ergebnis": 2147483647},
+  {"eingabe": 1e-05, "ergebnis": 0},
+  {"eingabe": 745.9, "ergebnis": 745},
+  {"eingabe": true, "ergebnis": 1},
+  {"eingabe": -5, "ergebnis": -5}
+ ],
+ "strip_html": [
+  {"eingabe": "<p>Wegen der <b>Lehrerkonferenz</b> ist frei.</p>", "ergebnis": "Wegen der Lehrerkonferenz ist frei."},
+  {"eingabe": "a<br>b", "ergebnis": "a\nb"},
+  {"eingabe": "a<br/>b<br />c", "ergebnis": "a\nb\nc"},
+  {"eingabe": "<div>x</div><div>y</div>", "ergebnis": "x\ny"},
+  {"eingabe": "<ul><li>eins</li><li>zwei</li></ul>", "ergebnis": "eins\nzwei"},
+  {"eingabe": "Müller &amp; Söhne", "ergebnis": "Müller & Söhne"},
+  {"eingabe": "&lt;kein Tag&gt;", "ergebnis": "<kein Tag>"},
+  {"eingabe": "x&nbsp;y", "ergebnis": "x y"},
+  {"eingabe": "&#252;ber &#x44;", "ergebnis": "über D"},
+  {"eingabe": "  viele   Leerzeichen\t\tund Tabs ", "ergebnis": "viele Leerzeichen und Tabs"},
+  {"eingabe": "", "ergebnis": ""},
+  {"eingabe": null, "ergebnis": ""},
+  {"eingabe": "<p></p>", "ergebnis": ""},
+  {"eingabe": "<script>alert(1)</script>Text", "ergebnis": "alert(1)Text"},
+  {"eingabe": "Zeile 1\n\nZeile 2", "ergebnis": "Zeile 1\n\nZeile 2"},
+  {"eingabe": "a <3 b > c", "ergebnis": "a c"},
+  {"eingabe": "&unbekannt; bleibt", "ergebnis": "&unbekannt; bleibt"}
+ ],
+ "parse_lesson": [
+  {
+   "name": "normal",
+   "eingabe": {
+    "id": 1,
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "kl": [
+     {
+      "id": 71,
+      "name": "8b",
+      "longname": "Klasse 8b"
+     }
+    ],
+    "su": [
+     {
+      "id": 1,
+      "name": "M",
+      "longname": "Mathematik"
+     }
+    ],
+    "te": [
+     {
+      "id": 1,
+      "name": "MUE",
+      "longname": "Müller"
+     }
+    ],
+    "ro": [
+     {
+      "id": 1,
+      "name": "101",
+      "longname": "Raum 101"
+     }
+    ]
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "classId": 71,
+    "className": "8b"
+   }
+  },
+  {
+   "name": "vertretung_und_raumaenderung",
+   "eingabe": {
+    "date": 20261208,
+    "startTime": 845,
+    "endTime": 930,
+    "code": "irregular",
+    "substText": "Vertretung",
+    "su": [
+     {
+      "name": "PH",
+      "longname": "Physik"
+     }
+    ],
+    "te": [
+     {
+      "name": "BEC",
+      "longname": "Becker",
+      "orgid": 5,
+      "orgname": "WEB"
+     }
+    ],
+    "ro": [
+     {
+      "id": 1,
+      "name": "PH2",
+      "longname": "Raum PH2",
+      "orgid": 3,
+      "orgname": "101"
+     }
+    ]
+   },
+   "ergebnis": {
+    "date": 20261208,
+    "start": 845,
+    "end": 930,
+    "subject": "PH",
+    "subjectLong": "Physik",
+    "teacher": "BEC",
+    "teacherLong": "Becker",
+    "teacherOrg": "WEB",
+    "teacherChanged": true,
+    "room": "PH2",
+    "roomLong": "Raum PH2",
+    "roomOrg": "101",
+    "roomChanged": true,
+    "code": "irregular",
+    "info": "Vertretung"
+   }
+  },
+  {
+   "name": "entfall_mit_text",
+   "eingabe": {
+    "date": 20261208,
+    "startTime": 950,
+    "endTime": 1035,
+    "code": "cancelled",
+    "substText": "Entfall wegen Fortbildung",
+    "su": [
+     {
+      "name": "D",
+      "longname": "Deutsch"
+     }
+    ],
+    "te": [],
+    "ro": []
+   },
+   "ergebnis": {
+    "date": 20261208,
+    "start": 950,
+    "end": 1035,
+    "subject": "D",
+    "subjectLong": "Deutsch",
+    "code": "cancelled",
+    "info": "Entfall wegen Fortbildung"
+   }
+  },
+  {
+   "name": "pruefung",
+   "eingabe": {
+    "date": 20261209,
+    "startTime": 800,
+    "endTime": 930,
+    "lstype": "ex",
+    "info": "Schularbeit",
+    "su": [
+     {
+      "name": "M"
+     }
+    ]
+   },
+   "ergebnis": {
+    "date": 20261209,
+    "start": 800,
+    "end": 930,
+    "subject": "M",
+    "subjectLong": "M",
+    "lsType": "ex",
+    "info": "Schularbeit"
+   }
+  },
+  {"name": "ohne_datum", "eingabe": {"startTime": 800, "endTime": 845, "su": [{"name": "M"}]}, "ergebnis": null},
+  {"name": "datum_null", "eingabe": {"date": 0, "startTime": 800, "su": [{"name": "M"}]}, "ergebnis": null},
+  {"name": "kein_objekt_text", "eingabe": "Stunde", "ergebnis": null},
+  {"name": "kein_objekt_null", "eingabe": null, "ergebnis": null},
+  {
+   "name": "ohne_fach_mit_lstext",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "lstext": "Ausflug"
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "Ausflug",
+    "subjectLong": "Ausflug"
+   }
+  },
+  {
+   "name": "ohne_fach_mit_art",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "activityType": "Veranstaltung"
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "Veranstaltung",
+    "subjectLong": "Veranstaltung"
+   }
+  },
+  {"name": "ohne_alles", "eingabe": {"date": 20261207}, "ergebnis": {"date": 20261207, "start": 0, "end": 0}},
+  {
+   "name": "mehrere_faecher_und_lehrer",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "su": [
+     {
+      "name": "M",
+      "longname": "Mathematik"
+     },
+     {
+      "name": "D",
+      "longname": "Deutsch"
+     }
+    ],
+    "te": [
+     {
+      "name": "MUE"
+     },
+     {
+      "name": "SCH",
+      "longname": "Schmidt"
+     }
+    ]
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M, D",
+    "subjectLong": "Mathematik, Deutsch",
+    "teacher": "MUE, SCH",
+    "teacherLong": "MUE, Schmidt"
+   }
+  },
+  {
+   "name": "infos_ohne_doppelte",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "su": [
+     {
+      "name": "M"
+     }
+    ],
+    "substText": "Aufgaben",
+    "lstext": "Aufgaben",
+    "info": " Klassenarbeit "
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "M",
+    "info": "Aufgaben · Klassenarbeit"
+   }
+  },
+  {
+   "name": "info_gleich_fach_entfaellt",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "su": [
+     {
+      "name": "M"
+     }
+    ],
+    "lstext": "M"
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "M"
+   }
+  },
+  {
+   "name": "klasse_nicht_objekt",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "su": [
+     {
+      "name": "M"
+     }
+    ],
+    "kl": [
+     "8b",
+     {
+      "id": 71,
+      "name": "8b"
+     }
+    ]
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "M",
+    "classId": 71,
+    "className": "8b"
+   }
+  },
+  {
+   "name": "fach_ohne_kurznamen",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "su": [
+     {
+      "longname": "Mathematik"
+     }
+    ]
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845
+   }
+  },
+  {
+   "name": "lehrer_nur_langname",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "su": [
+     {
+      "name": "M"
+     }
+    ],
+    "te": [
+     {
+      "longname": "Müller"
+     }
+    ]
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "M",
+    "teacherLong": "Müller"
+   }
+  },
+  {"name": "unmoegliches_datum", "eingabe": {"date": 20261345, "startTime": 800, "endTime": 845, "su": [{"name": "M"}]}, "ergebnis": null},
+  {"name": "unmoegliches_datum_text", "eingabe": {"date": "2026-02-30", "startTime": 800, "su": [{"name": "M"}]}, "ergebnis": null},
+  {
+   "name": "org_ohne_namen",
+   "eingabe": {
+    "date": 20261207,
+    "startTime": 800,
+    "endTime": 845,
+    "su": [
+     {
+      "name": "M"
+     }
+    ],
+    "ro": [
+     {
+      "name": "101",
+      "orgid": 7
+     }
+    ]
+   },
+   "ergebnis": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "M",
+    "room": "101",
+    "roomLong": "101",
+    "roomChanged": true
+   }
+  }
+ ],
+ "parse_homework": [
+  {
+   "name": "normal",
+   "eingabe": {
+    "id": 5,
+    "date": "2026-12-05",
+    "dueDate": "2026-12-09",
+    "homework": "Aufgaben 1–6",
+    "remark": "",
+    "completed": false,
+    "subject": {
+     "name": "Mathematik",
+     "nameShort": "M"
+    }
+   },
+   "ergebnis": {
+    "id": 5,
+    "subject": "Mathematik",
+    "dueDate": 20261209,
+    "date": 20261205,
+    "text": "Aufgaben 1–6"
+   }
+  },
+  {
+   "name": "erledigt_mit_html",
+   "eingabe": {
+    "id": 6,
+    "date": 20261205,
+    "dueDate": 20261210,
+    "homework": "<p>Lesen <b>S. 4</b></p>",
+    "remark": "&amp;mehr",
+    "completed": true,
+    "subject": {
+     "nameShort": "D"
+    }
+   },
+   "ergebnis": {
+    "id": 6,
+    "subject": "D",
+    "dueDate": 20261210,
+    "date": 20261205,
+    "text": "Lesen S. 4",
+    "remark": "&mehr",
+    "completed": true
+   }
+  },
+  {
+   "name": "fach_als_text",
+   "eingabe": {
+    "id": 7,
+    "dueDate": "2026-12-09T08:00:00",
+    "text": "alt",
+    "subject": "Englisch"
+   },
+   "ergebnis": {
+    "id": 7,
+    "subject": "Englisch",
+    "dueDate": 20261209,
+    "text": "alt"
+   }
+  },
+  {
+   "name": "fach_reihenfolge_der_namen",
+   "eingabe": {
+    "id": 8,
+    "dueDate": 20261209,
+    "subject": {
+     "longName": "Lang",
+     "displayName": "Anzeige",
+     "nameShort": "K"
+    }
+   },
+   "ergebnis": {
+    "id": 8,
+    "subject": "Lang",
+    "dueDate": 20261209
+   }
+  },
+  {"name": "ohne_faelligkeit", "eingabe": {"id": 9, "homework": "x"}, "ergebnis": null},
+  {"name": "faelligkeit_leer", "eingabe": {"id": 10, "dueDate": "", "homework": "x"}, "ergebnis": null},
+  {"name": "faelligkeit_unmoeglich", "eingabe": {"id": 11, "dueDate": "2026-02-30", "homework": "x"}, "ergebnis": null},
+  {"name": "faelligkeit_unmoeglich_zahl", "eingabe": {"id": 12, "dueDate": 20261345, "homework": "x"}, "ergebnis": null},
+  {"name": "kein_objekt", "eingabe": "x", "ergebnis": null},
+  {"name": "kein_objekt_null", "eingabe": null, "ergebnis": null},
+  {"name": "ohne_fach_und_kennung", "eingabe": {"dueDate": 20261209}, "ergebnis": {"id": 0, "subject": "", "dueDate": 20261209}},
+  {"name": "completed_null", "eingabe": {"dueDate": 20261209, "completed": null}, "ergebnis": {"id": 0, "subject": "", "dueDate": 20261209}}
+ ],
+ "parse_exam_rest": [
+  {
+   "name": "normal",
+   "eingabe": {
+    "examId": 4,
+    "examName": "Schularbeit Mathematik",
+    "examText": "<p>Bruchrechnen</p>",
+    "examStart": "2026-12-10T08:00:00",
+    "examEnd": "2026-12-10T09:30:00",
+    "subject": {
+     "shortName": "M",
+     "longName": "Mathematik",
+     "displayName": "Mathe"
+    },
+    "examType": {
+     "shortName": "SA",
+     "longName": "Schularbeit",
+     "displayName": "Schularbeit"
+    },
+    "rooms": [
+     {
+      "shortName": "101",
+      "displayName": "Raum 101"
+     },
+     {
+      "shortName": "102"
+     }
+    ],
+    "teachers": [
+     {
+      "displayName": "Müller",
+      "shortName": "MUE"
+     },
+     {
+      "shortName": "SCH"
+     }
+    ]
+   },
+   "ergebnis": {
+    "id": 4,
+    "date": 20261210,
+    "start": 800,
+    "end": 930,
+    "subject": "Mathematik",
+    "kind": "Schularbeit",
+    "name": "Schularbeit Mathematik",
+    "text": "Bruchrechnen",
+    "rooms": "101, 102",
+    "teachers": "Müller, SCH"
+   }
+  },
+  {
+   "name": "nur_id_und_zeit",
+   "eingabe": {
+    "id": 9,
+    "examStart": "2026-12-10T08:00",
+    "examEnd": "2026-12-10T08:45"
+   },
+   "ergebnis": {
+    "id": 9,
+    "date": 20261210,
+    "start": 800,
+    "end": 845
+   }
+  },
+  {"name": "leer", "eingabe": {}, "ergebnis": {"id": 0, "date": 0}},
+  {
+   "name": "ohne_namen",
+   "eingabe": {
+    "examId": 1,
+    "examStart": 20261210,
+    "subject": null,
+    "examType": "x",
+    "rooms": null,
+    "teachers": []
+   },
+   "ergebnis": {
+    "id": 1,
+    "date": 20261210,
+    "start": 20261210,
+    "kind": "x"
+   }
+  },
+  {
+   "name": "datum_unmoeglich",
+   "eingabe": {
+    "examId": 2,
+    "examStart": "2026-02-30T08:00:00",
+    "examEnd": "2026-02-30T09:30:00"
+   },
+   "ergebnis": {
+    "id": 2,
+    "date": 0,
+    "start": 800,
+    "end": 930
+   }
+  },
+  {
+   "name": "fach_nur_kurzname",
+   "eingabe": {
+    "examId": 1,
+    "examStart": "2026-12-10T08:00",
+    "subject": {
+     "shortName": "M"
+    }
+   },
+   "ergebnis": {
+    "id": 1,
+    "date": 20261210,
+    "start": 800,
+    "subject": "M"
+   }
+  }
+ ],
+ "parse_exam_legacy": [
+  {
+   "name": "normal",
+   "eingabe": {
+    "id": 3,
+    "examDate": 20261210,
+    "startTime": 800,
+    "endTime": 930,
+    "subject": "Mathematik",
+    "examType": "Schularbeit",
+    "name": "Schularbeit Mathematik",
+    "text": "<p>Bruchrechnen</p>",
+    "rooms": [
+     "101",
+     "102"
+    ],
+    "teachers": [
+     "MUE",
+     "SCH"
+    ]
+   },
+   "ergebnis": {
+    "id": 3,
+    "date": 20261210,
+    "start": 800,
+    "end": 930,
+    "subject": "Mathematik",
+    "kind": "Schularbeit",
+    "name": "Schularbeit Mathematik",
+    "text": "Bruchrechnen",
+    "rooms": "101, 102",
+    "teachers": "MUE, SCH"
+   }
+  },
+  {
+   "name": "zeiten_als_text",
+   "eingabe": {
+    "id": 3,
+    "examDate": "2026-12-10",
+    "startTime": "0800",
+    "endTime": "09:30"
+   },
+   "ergebnis": {
+    "id": 3,
+    "date": 20261210,
+    "start": 800,
+    "end": 930
+   }
+  },
+  {"name": "leer", "eingabe": {}, "ergebnis": {"id": 0, "date": 0}},
+  {"name": "datum_unmoeglich", "eingabe": {"id": 4, "examDate": 20261345, "startTime": 800}, "ergebnis": {"id": 4, "date": 0, "start": 800}},
+  {
+   "name": "listen_mit_zahlen",
+   "eingabe": {
+    "examDate": 20261210,
+    "rooms": [
+     101,
+     102
+    ],
+    "teachers": []
+   },
+   "ergebnis": {
+    "id": 0,
+    "date": 20261210,
+    "rooms": "101, 102"
+   }
+  }
+ ],
+ "parse_absence": [
+  {
+   "name": "entschuldigt",
+   "eingabe": {
+    "startDate": 20261204,
+    "startTime": 800,
+    "endDate": 20261204,
+    "endTime": 1310,
+    "reason": "Krankheit",
+    "isExcused": true,
+    "text": "<p>Grippe</p>"
+   },
+   "ergebnis": {
+    "kind": "absence",
+    "date": 20261204,
+    "start": 800,
+    "end": 1310,
+    "endDate": 20261204,
+    "title": "Krankheit",
+    "text": "Grippe",
+    "status": "entschuldigt",
+    "excused": true
+   }
+  },
+  {
+   "name": "offen",
+   "eingabe": {
+    "startDate": 20261204,
+    "startTime": 800,
+    "endTime": 1310,
+    "reason": "Krankheit",
+    "isExcused": false
+   },
+   "ergebnis": {
+    "kind": "absence",
+    "date": 20261204,
+    "start": 800,
+    "end": 1310,
+    "title": "Krankheit",
+    "status": "offen",
+    "excused": false
+   }
+  },
+  {
+   "name": "status_vom_server",
+   "eingabe": {
+    "startDate": 20261204,
+    "reason": "Arzt",
+    "excuseStatus": "ausstehend",
+    "isExcused": false
+   },
+   "ergebnis": {
+    "kind": "absence",
+    "date": 20261204,
+    "title": "Arzt",
+    "status": "ausstehend",
+    "excused": false
+   }
+  },
+  {"name": "ohne_angabe", "eingabe": {"startDate": 20261204}, "ergebnis": {"kind": "absence", "date": 20261204, "title": "Abwesenheit"}},
+  {
+   "name": "verspaetung_deutsch",
+   "eingabe": {
+    "startDate": 20261204,
+    "startTime": 805,
+    "reason": "Verspätung"
+   },
+   "ergebnis": {
+    "kind": "late",
+    "date": 20261204,
+    "start": 805,
+    "title": "Verspätung"
+   }
+  },
+  {
+   "name": "verspaetung_englisch",
+   "eingabe": {
+    "startDate": 20261204,
+    "reason": "Late arrival"
+   },
+   "ergebnis": {
+    "kind": "late",
+    "date": 20261204,
+    "title": "Late arrival"
+   }
+  },
+  {
+   "name": "verspaetung_gross",
+   "eingabe": {
+    "startDate": 20261204,
+    "reason": "VERSPÄTET"
+   },
+   "ergebnis": {
+    "kind": "late",
+    "date": 20261204,
+    "title": "VERSPÄTET"
+   }
+  },
+  {
+   "name": "ohne_grund",
+   "eingabe": {
+    "startDate": "2026-12-04T08:00:00",
+    "endDate": "2026-12-05"
+   },
+   "ergebnis": {
+    "kind": "absence",
+    "date": 20261204,
+    "endDate": 20261205,
+    "title": "Abwesenheit"
+   }
+  },
+  {
+   "name": "datum_unmoeglich",
+   "eingabe": {
+    "startDate": 20261345,
+    "endDate": "2026-04-31",
+    "reason": "Krankheit"
+   },
+   "ergebnis": {
+    "kind": "absence",
+    "date": 0,
+    "title": "Krankheit"
+   }
+  },
+  {"name": "kein_objekt", "eingabe": "x", "ergebnis": null},
+  {"name": "kein_objekt_null", "eingabe": null, "ergebnis": null}
+ ],
+ "webuntis_stunden": [
+  {
+   "stundenplan": "webuntis/timetable.json",
+   "stundenraster": "webuntis/timegrid.json",
+   "ergebnis": [
+    {
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261130,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261130,
+     "start": 950,
+     "end": 1035,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "code": "cancelled",
+     "lsType": "ls",
+     "info": "Entfall wegen Fortbildung",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261130,
+     "start": 1035,
+     "end": 1120,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "203",
+     "roomLong": "Raum 203",
+     "roomOrg": "101",
+     "roomChanged": true,
+     "code": "irregular",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261130,
+     "start": 1140,
+     "end": 1225,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "room": "BIO1",
+     "roomLong": "Raum BIO1",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261130,
+     "start": 1225,
+     "end": 1310,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "room": "BIO1",
+     "roomLong": "Raum BIO1",
+     "lsType": "ls",
+     "periodFrom": "6",
+     "periodTo": "6",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261130,
+     "start": 1400,
+     "end": 1445,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "TH",
+     "roomLong": "Raum TH",
+     "lsType": "ls",
+     "periodFrom": "7",
+     "periodTo": "7",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261130,
+     "start": 1445,
+     "end": 1530,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "TH",
+     "roomLong": "Raum TH",
+     "lsType": "ls",
+     "periodFrom": "8",
+     "periodTo": "8",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261201,
+     "start": 800,
+     "end": 845,
+     "subject": "GE",
+     "subjectLong": "Geschichte",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "105",
+     "roomLong": "Raum 105",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261201,
+     "start": 845,
+     "end": 930,
+     "subject": "PH",
+     "subjectLong": "Physik",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "teacherOrg": "WEB",
+     "teacherChanged": true,
+     "room": "PH2",
+     "roomLong": "Raum PH2",
+     "code": "irregular",
+     "lsType": "ls",
+     "info": "Vertretung",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261201,
+     "start": 950,
+     "end": 1035,
+     "subject": "PH",
+     "subjectLong": "Physik",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "teacherOrg": "WEB",
+     "teacherChanged": true,
+     "room": "PH2",
+     "roomLong": "Raum PH2",
+     "code": "irregular",
+     "lsType": "ls",
+     "info": "Vertretung",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261201,
+     "start": 1035,
+     "end": 1120,
+     "subject": "KU",
+     "subjectLong": "Kunst",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "KU1",
+     "roomLong": "Raum KU1",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261201,
+     "start": 1140,
+     "end": 1225,
+     "subject": "KU",
+     "subjectLong": "Kunst",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "KU1",
+     "roomLong": "Raum KU1",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261201,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "info": "Hausaufgaben S. 42 mitbringen",
+     "periodFrom": "6",
+     "periodTo": "6",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261202,
+     "start": 800,
+     "end": 845,
+     "subject": "INF",
+     "subjectLong": "Informatik",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "PC1",
+     "roomLong": "Raum PC1",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261202,
+     "start": 845,
+     "end": 930,
+     "subject": "INF",
+     "subjectLong": "Informatik",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "PC1",
+     "roomLong": "Raum PC1",
+     "lsType": "ls",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261202,
+     "start": 950,
+     "end": 1035,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "203",
+     "roomLong": "Raum 203",
+     "lsType": "ls",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261202,
+     "start": 1035,
+     "end": 1120,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "203",
+     "roomLong": "Raum 203",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261202,
+     "start": 1140,
+     "end": 1225,
+     "subject": "MU",
+     "subjectLong": "Musik",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "MU1",
+     "roomLong": "Raum MU1",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261203,
+     "start": 845,
+     "end": 930,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261203,
+     "start": 950,
+     "end": 1035,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261203,
+     "start": 1035,
+     "end": 1120,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "room": "BIO1",
+     "roomLong": "Raum BIO1",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261203,
+     "start": 1140,
+     "end": 1225,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "TH",
+     "roomLong": "Raum TH",
+     "code": "cancelled",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261203,
+     "start": 1225,
+     "end": 1310,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "TH",
+     "roomLong": "Raum TH",
+     "code": "cancelled",
+     "lsType": "ls",
+     "periodFrom": "6",
+     "periodTo": "6",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "203",
+     "roomLong": "Raum 203",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261204,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "info": "Klassenarbeit",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261204,
+     "start": 950,
+     "end": 1035,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "info": "Klassenarbeit",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261204,
+     "start": 1035,
+     "end": 1120,
+     "subject": "GE",
+     "subjectLong": "Geschichte",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "105",
+     "roomLong": "Raum 105",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261204,
+     "start": 1140,
+     "end": 1225,
+     "subject": "GE",
+     "subjectLong": "Geschichte",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "105",
+     "roomLong": "Raum 105",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261207,
+     "start": 950,
+     "end": 1035,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "code": "cancelled",
+     "lsType": "ls",
+     "info": "Entfall wegen Fortbildung",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261207,
+     "start": 1035,
+     "end": 1120,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "203",
+     "roomLong": "Raum 203",
+     "roomOrg": "101",
+     "roomChanged": true,
+     "code": "irregular",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "room": "BIO1",
+     "roomLong": "Raum BIO1",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "room": "BIO1",
+     "roomLong": "Raum BIO1",
+     "lsType": "ls",
+     "periodFrom": "6",
+     "periodTo": "6",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "TH",
+     "roomLong": "Raum TH",
+     "lsType": "ls",
+     "periodFrom": "7",
+     "periodTo": "7",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "TH",
+     "roomLong": "Raum TH",
+     "lsType": "ls",
+     "periodFrom": "8",
+     "periodTo": "8",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "GE",
+     "subjectLong": "Geschichte",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "105",
+     "roomLong": "Raum 105",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261208,
+     "start": 845,
+     "end": 930,
+     "subject": "PH",
+     "subjectLong": "Physik",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "teacherOrg": "WEB",
+     "teacherChanged": true,
+     "room": "PH2",
+     "roomLong": "Raum PH2",
+     "code": "irregular",
+     "lsType": "ls",
+     "info": "Vertretung",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261208,
+     "start": 950,
+     "end": 1035,
+     "subject": "PH",
+     "subjectLong": "Physik",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "teacherOrg": "WEB",
+     "teacherChanged": true,
+     "room": "PH2",
+     "roomLong": "Raum PH2",
+     "code": "irregular",
+     "lsType": "ls",
+     "info": "Vertretung",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261208,
+     "start": 1035,
+     "end": 1120,
+     "subject": "KU",
+     "subjectLong": "Kunst",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "KU1",
+     "roomLong": "Raum KU1",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261208,
+     "start": 1140,
+     "end": 1225,
+     "subject": "KU",
+     "subjectLong": "Kunst",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "KU1",
+     "roomLong": "Raum KU1",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261208,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "info": "Hausaufgaben S. 42 mitbringen",
+     "periodFrom": "6",
+     "periodTo": "6",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261209,
+     "start": 800,
+     "end": 845,
+     "subject": "INF",
+     "subjectLong": "Informatik",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "PC1",
+     "roomLong": "Raum PC1",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261209,
+     "start": 845,
+     "end": 930,
+     "subject": "INF",
+     "subjectLong": "Informatik",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "PC1",
+     "roomLong": "Raum PC1",
+     "lsType": "ls",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261209,
+     "start": 950,
+     "end": 1035,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "203",
+     "roomLong": "Raum 203",
+     "lsType": "ls",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261209,
+     "start": 1035,
+     "end": 1120,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "203",
+     "roomLong": "Raum 203",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261209,
+     "start": 1140,
+     "end": 1225,
+     "subject": "MU",
+     "subjectLong": "Musik",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "MU1",
+     "roomLong": "Raum MU1",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261210,
+     "start": 800,
+     "end": 845,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261210,
+     "start": 845,
+     "end": 930,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261210,
+     "start": 950,
+     "end": 1035,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261210,
+     "start": 1035,
+     "end": 1120,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "BEC",
+     "teacherLong": "Becker",
+     "room": "BIO1",
+     "roomLong": "Raum BIO1",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261210,
+     "start": 1140,
+     "end": 1225,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "TH",
+     "roomLong": "Raum TH",
+     "code": "cancelled",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261210,
+     "start": 1225,
+     "end": 1310,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HOF",
+     "teacherLong": "Hoffmann",
+     "room": "TH",
+     "roomLong": "Raum TH",
+     "code": "cancelled",
+     "lsType": "ls",
+     "periodFrom": "6",
+     "periodTo": "6",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "203",
+     "roomLong": "Raum 203",
+     "lsType": "ls",
+     "periodFrom": "1",
+     "periodTo": "1",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261211,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "info": "Klassenarbeit",
+     "periodFrom": "2",
+     "periodTo": "2",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261211,
+     "start": 950,
+     "end": 1035,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "101",
+     "roomLong": "Raum 101",
+     "lsType": "ls",
+     "info": "Klassenarbeit",
+     "periodFrom": "3",
+     "periodTo": "3",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261211,
+     "start": 1035,
+     "end": 1120,
+     "subject": "GE",
+     "subjectLong": "Geschichte",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "105",
+     "roomLong": "Raum 105",
+     "lsType": "ls",
+     "periodFrom": "4",
+     "periodTo": "4",
+     "classId": 71,
+     "className": "8b"
+    },
+    {
+     "date": 20261211,
+     "start": 1140,
+     "end": 1225,
+     "subject": "GE",
+     "subjectLong": "Geschichte",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "105",
+     "roomLong": "Raum 105",
+     "lsType": "ls",
+     "periodFrom": "5",
+     "periodTo": "5",
+     "classId": 71,
+     "className": "8b"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,5014 @@
+{
+ "beschreibung": "Regeln der Referenz (linux/untis.py) mit festem jetzt. Modelle ohne Standardwerte: fehlende Felder sind 0, \"\", false, [] oder {} (excused: null). Zeiten hmm = Stunde*100+Minute, Daten yyyymmdd. Erzeugt von tools/gemeinsam.py – nicht von Hand ändern.",
+ "version": 1,
+ "list_cut": [
+  {"bereich": "timetable", "anzahl": 8, "ergebnis": [8, 0]},
+  {"bereich": "timetable", "anzahl": 0, "ergebnis": [0, 0]},
+  {"bereich": "homework", "anzahl": 5, "ergebnis": [3, 2]},
+  {"bereich": "homework", "anzahl": 4, "ergebnis": [3, 1]},
+  {"bereich": "homework", "anzahl": 3, "ergebnis": [3, 0]},
+  {"bereich": "homework", "anzahl": 0, "ergebnis": [0, 0]},
+  {"bereich": "exams", "anzahl": 3, "ergebnis": [3, 0]},
+  {"bereich": "exams", "anzahl": 7, "ergebnis": [3, 4]},
+  {"bereich": "classreg", "anzahl": 2, "ergebnis": [2, 0]},
+  {"bereich": "classreg", "anzahl": 3, "ergebnis": [3, 0]},
+  {"bereich": "messages", "anzahl": 4, "ergebnis": [3, 1]},
+  {"bereich": "absences", "anzahl": 0, "ergebnis": [0, 0]},
+  {"bereich": "absences", "anzahl": 1, "ergebnis": [1, 0]},
+  {"bereich": "timetable", "anzahl": -1, "ergebnis": [0, 0]},
+  {"bereich": "homework", "anzahl": -2, "ergebnis": [0, 0]}
+ ],
+ "more_text": [
+  {"weitere": 0, "ergebnis": "+ 0 weitere"},
+  {"weitere": 1, "ergebnis": "+ 1 weitere"},
+  {"weitere": 2, "ergebnis": "+ 2 weitere"},
+  {"weitere": 12, "ergebnis": "+ 12 weitere"},
+  {"weitere": 100, "ergebnis": "+ 100 weitere"}
+ ],
+ "day_label": [
+  {"datum": 0, "heute": "2026-12-07", "ergebnis": ""},
+  {"datum": 20261207, "heute": "2026-12-07", "ergebnis": "heute"},
+  {"datum": 20261208, "heute": "2026-12-07", "ergebnis": "morgen"},
+  {"datum": 20261206, "heute": "2026-12-07", "ergebnis": "gestern"},
+  {"datum": 20261209, "heute": "2026-12-07", "ergebnis": "Mi 09.12."},
+  {"datum": 20261205, "heute": "2026-12-07", "ergebnis": "Sa 05.12."},
+  {"datum": 20261214, "heute": "2026-12-07", "ergebnis": "Mo 14.12."},
+  {"datum": 20261231, "heute": "2026-12-07", "ergebnis": "Do 31.12."},
+  {"datum": 20270101, "heute": "2026-12-07", "ergebnis": "Fr 01.01."},
+  {"datum": 20260101, "heute": "2026-12-07", "ergebnis": "Do 01.01."},
+  {"datum": 20280229, "heute": "2026-12-07", "ergebnis": "Di 29.02."},
+  {"datum": 20261231, "heute": "2026-12-31", "ergebnis": "heute"},
+  {"datum": 20270101, "heute": "2026-12-31", "ergebnis": "morgen"},
+  {"datum": 20261230, "heute": "2026-12-31", "ergebnis": "gestern"},
+  {"datum": 20280229, "heute": "2026-12-31", "ergebnis": "Di 29.02."},
+  {"datum": 20280301, "heute": "2026-12-31", "ergebnis": "Mi 01.03."},
+  {"datum": 20280228, "heute": "2026-12-31", "ergebnis": "Mo 28.02."},
+  {"datum": 20261231, "heute": "2028-02-28", "ergebnis": "Do 31.12."},
+  {"datum": 20270101, "heute": "2028-02-28", "ergebnis": "Fr 01.01."},
+  {"datum": 20261230, "heute": "2028-02-28", "ergebnis": "Mi 30.12."},
+  {"datum": 20280229, "heute": "2028-02-28", "ergebnis": "morgen"},
+  {"datum": 20280301, "heute": "2028-02-28", "ergebnis": "Mi 01.03."},
+  {"datum": 20280228, "heute": "2028-02-28", "ergebnis": "heute"}
+ ],
+ "merge": [
+  {"name": "leer", "eingabe": [], "ergebnis": []},
+  {
+   "name": "doppelstunde",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "2"
+    }
+   ]
+  },
+  {
+   "name": "pause_25_minuten_wird_zusammengefasst",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 910,
+     "end": 955,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 955,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "2"
+    }
+   ]
+  },
+  {
+   "name": "pause_26_minuten_nicht",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 911,
+     "end": 955,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 911,
+     "end": 955,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    }
+   ]
+  },
+  {
+   "name": "drei_stunden_in_folge",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 950,
+     "end": 1035,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 1035,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "3"
+    }
+   ]
+  },
+  {
+   "name": "unsortiert_wird_sortiert",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 950,
+     "end": 1035,
+     "subject": "D"
+    },
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "E"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 950,
+     "end": 1035,
+     "subject": "D"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "E"
+    }
+   ]
+  },
+  {
+   "name": "gleiche_stunde_doppelt_einmal",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ]
+  },
+  {
+   "name": "anderer_raum_nicht",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "room": "101"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "room": "102"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "room": "101"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "room": "102"
+    }
+   ]
+  },
+  {
+   "name": "andere_lehrkraft_nicht",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "teacher": "MUE"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "teacher": "WEB"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "teacher": "MUE"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "teacher": "WEB"
+    }
+   ]
+  },
+  {
+   "name": "entfall_und_normal_nicht",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "code": "cancelled"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "code": "cancelled"
+    }
+   ]
+  },
+  {
+   "name": "beide_entfallen",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "code": "cancelled"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "code": "cancelled"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 930,
+     "subject": "M",
+     "code": "cancelled"
+    }
+   ]
+  },
+  {
+   "name": "vertretung_gleich_zusammen",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "teacher": "WEB",
+     "teacherOrg": "MUE",
+     "teacherChanged": true,
+     "code": "irregular"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "teacher": "WEB",
+     "teacherOrg": "MUE",
+     "teacherChanged": true,
+     "code": "irregular"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 930,
+     "subject": "M",
+     "teacher": "WEB",
+     "teacherOrg": "MUE",
+     "teacherChanged": true,
+     "code": "irregular"
+    }
+   ]
+  },
+  {
+   "name": "andere_info_nicht",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "info": "Test"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "info": "Test"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M"
+    }
+   ]
+  },
+  {
+   "name": "pruefung_und_stunde_nicht",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "lsType": "ex"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "lsType": "ex"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M"
+    }
+   ]
+  },
+  {
+   "name": "anderer_tag_nicht",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ]
+  },
+  {
+   "name": "ohne_stundennummer",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 930,
+     "subject": "M"
+    }
+   ]
+  },
+  {
+   "name": "zweite_hat_keine_nummer",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    }
+   ]
+  },
+  {
+   "name": "ueberlappend_gleich_zusammen",
+   "eingabe": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 930,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 930,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M"
+    }
+   ]
+  }
+ ],
+ "pick_day": [
+  {
+   "name": "heute_morgens",
+   "jetzt": "2026-12-07T07:00",
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1100,
+     "subject": "D",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-07",
+    "ist_heute": true,
+    "titel": "Heute",
+    "datum_text": "Mo, 07.12.",
+    "stunden": [
+     {
+      "date": 20261207,
+      "start": 800,
+      "end": 930,
+      "subject": "M",
+      "periodFrom": "1",
+      "periodTo": "2"
+     },
+     {
+      "date": 20261207,
+      "start": 1000,
+      "end": 1100,
+      "subject": "D",
+      "periodFrom": "3",
+      "periodTo": "3"
+     }
+    ]
+   }
+  },
+  {
+   "name": "heute_vor_dem_ende_der_letzten",
+   "jetzt": "2026-12-07T10:59",
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1100,
+     "subject": "D",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-07",
+    "ist_heute": true,
+    "titel": "Heute",
+    "datum_text": "Mo, 07.12.",
+    "stunden": [
+     {
+      "date": 20261207,
+      "start": 800,
+      "end": 930,
+      "subject": "M",
+      "periodFrom": "1",
+      "periodTo": "2"
+     },
+     {
+      "date": 20261207,
+      "start": 1000,
+      "end": 1100,
+      "subject": "D",
+      "periodFrom": "3",
+      "periodTo": "3"
+     }
+    ]
+   }
+  },
+  {
+   "name": "minute_des_endes_wechselt",
+   "jetzt": "2026-12-07T11:00",
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1100,
+     "subject": "D",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-08",
+    "ist_heute": false,
+    "titel": "Morgen",
+    "datum_text": "Di, 08.12.",
+    "stunden": [
+     {
+      "date": 20261208,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {
+   "name": "nach_der_letzten_morgen",
+   "jetzt": "2026-12-07T15:30",
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1100,
+     "subject": "D",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-08",
+    "ist_heute": false,
+    "titel": "Morgen",
+    "datum_text": "Di, 08.12.",
+    "stunden": [
+     {
+      "date": 20261208,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {
+   "name": "entfallene_letzte_wird_ignoriert",
+   "jetzt": "2026-12-07T09:30",
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 900,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1100,
+     "subject": "D",
+     "code": "cancelled"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-08",
+    "ist_heute": false,
+    "titel": "Morgen",
+    "datum_text": "Di, 08.12.",
+    "stunden": [
+     {
+      "date": 20261208,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {
+   "name": "entfallene_letzte_noch_vor_dem_ende_der_vorigen",
+   "jetzt": "2026-12-07T08:59",
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 900,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1100,
+     "subject": "D",
+     "code": "cancelled"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-07",
+    "ist_heute": true,
+    "titel": "Heute",
+    "datum_text": "Mo, 07.12.",
+    "stunden": [
+     {
+      "date": 20261207,
+      "start": 800,
+      "end": 900,
+      "subject": "M"
+     },
+     {
+      "date": 20261207,
+      "start": 1000,
+      "end": 1100,
+      "subject": "D",
+      "code": "cancelled"
+     }
+    ]
+   }
+  },
+  {
+   "name": "alles_entfallen_zaehlt_das_ende_aller",
+   "jetzt": "2026-12-07T10:30",
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 900,
+     "subject": "M",
+     "code": "cancelled"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1100,
+     "subject": "D",
+     "code": "cancelled"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-07",
+    "ist_heute": true,
+    "titel": "Heute",
+    "datum_text": "Mo, 07.12.",
+    "stunden": [
+     {
+      "date": 20261207,
+      "start": 800,
+      "end": 900,
+      "subject": "M",
+      "code": "cancelled"
+     },
+     {
+      "date": 20261207,
+      "start": 1000,
+      "end": 1100,
+      "subject": "D",
+      "code": "cancelled"
+     }
+    ]
+   }
+  },
+  {
+   "name": "alles_entfallen_danach",
+   "jetzt": "2026-12-07T11:00",
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 900,
+     "subject": "M",
+     "code": "cancelled"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1100,
+     "subject": "D",
+     "code": "cancelled"
+    },
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-08",
+    "ist_heute": false,
+    "titel": "Morgen",
+    "datum_text": "Di, 08.12.",
+    "stunden": [
+     {
+      "date": 20261208,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {
+   "name": "freitag_nach_schulschluss_montag",
+   "jetzt": "2026-12-11T12:00",
+   "stunden": [
+    {
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261214,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-14",
+    "ist_heute": false,
+    "titel": "Montag",
+    "datum_text": "Mo, 14.12.",
+    "stunden": [
+     {
+      "date": 20261214,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {
+   "name": "tag_in_3_tagen_heisst_wie_der_wochentag",
+   "jetzt": "2026-12-07T12:00",
+   "stunden": [
+    {
+     "date": 20261210,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-10",
+    "ist_heute": false,
+    "titel": "Donnerstag",
+    "datum_text": "Do, 10.12.",
+    "stunden": [
+     {
+      "date": 20261210,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {
+   "name": "tag_in_6_tagen",
+   "jetzt": "2026-12-07T12:00",
+   "stunden": [
+    {
+     "date": 20261213,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-13",
+    "ist_heute": false,
+    "titel": "Sonntag",
+    "datum_text": "So, 13.12.",
+    "stunden": [
+     {
+      "date": 20261213,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {
+   "name": "tag_in_7_tagen_mit_vollem_datum",
+   "jetzt": "2026-12-07T12:00",
+   "stunden": [
+    {
+     "date": 20261214,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2026-12-14",
+    "ist_heute": false,
+    "titel": "Montag",
+    "datum_text": "14.12.2026",
+    "stunden": [
+     {
+      "date": 20261214,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {"name": "nur_vergangenes", "jetzt": "2026-12-07T12:00", "stunden": [{"date": 20261204, "start": 800, "end": 845, "subject": "M"}], "ergebnis": null},
+  {"name": "keine_stunden", "jetzt": "2026-12-07T12:00", "stunden": [], "ergebnis": null},
+  {
+   "name": "jahreswechsel",
+   "jetzt": "2026-12-31T13:00",
+   "stunden": [
+    {
+     "date": 20261231,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20270104,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "datum": "2027-01-04",
+    "ist_heute": false,
+    "titel": "Montag",
+    "datum_text": "Mo, 04.01.",
+    "stunden": [
+     {
+      "date": 20270104,
+      "start": 800,
+      "end": 845,
+      "subject": "M"
+     }
+    ]
+   }
+  },
+  {
+   "name": "webuntis_montag_morgens",
+   "jetzt": "2026-11-30T07:00",
+   "quelle": "webuntis",
+   "ergebnis": {
+    "datum": "2026-11-30",
+    "ist_heute": true,
+    "titel": "Heute",
+    "datum_text": "Mo, 30.11.",
+    "stunden": [
+     {
+      "date": 20261130,
+      "start": 800,
+      "end": 930,
+      "subject": "M",
+      "subjectLong": "Mathematik",
+      "teacher": "MUE",
+      "teacherLong": "Müller",
+      "room": "101",
+      "roomLong": "Raum 101",
+      "lsType": "ls",
+      "periodFrom": "1",
+      "periodTo": "2",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261130,
+      "start": 950,
+      "end": 1035,
+      "subject": "D",
+      "subjectLong": "Deutsch",
+      "teacher": "SCH",
+      "teacherLong": "Schmidt",
+      "room": "101",
+      "roomLong": "Raum 101",
+      "code": "cancelled",
+      "lsType": "ls",
+      "info": "Entfall wegen Fortbildung",
+      "periodFrom": "3",
+      "periodTo": "3",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261130,
+      "start": 1035,
+      "end": 1120,
+      "subject": "E",
+      "subjectLong": "Englisch",
+      "teacher": "WEB",
+      "teacherLong": "Weber",
+      "room": "203",
+      "roomLong": "Raum 203",
+      "roomOrg": "101",
+      "roomChanged": true,
+      "code": "irregular",
+      "lsType": "ls",
+      "periodFrom": "4",
+      "periodTo": "4",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261130,
+      "start": 1140,
+      "end": 1310,
+      "subject": "BIO",
+      "subjectLong": "Biologie",
+      "teacher": "BEC",
+      "teacherLong": "Becker",
+      "room": "BIO1",
+      "roomLong": "Raum BIO1",
+      "lsType": "ls",
+      "periodFrom": "5",
+      "periodTo": "6",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261130,
+      "start": 1400,
+      "end": 1530,
+      "subject": "SP",
+      "subjectLong": "Sport",
+      "teacher": "HOF",
+      "teacherLong": "Hoffmann",
+      "room": "TH",
+      "roomLong": "Raum TH",
+      "lsType": "ls",
+      "periodFrom": "7",
+      "periodTo": "8",
+      "classId": 71,
+      "className": "8b"
+     }
+    ]
+   }
+  },
+  {
+   "name": "webuntis_montag_vor_dem_ende",
+   "jetzt": "2026-11-30T15:29",
+   "quelle": "webuntis",
+   "ergebnis": {
+    "datum": "2026-11-30",
+    "ist_heute": true,
+    "titel": "Heute",
+    "datum_text": "Mo, 30.11.",
+    "stunden": [
+     {
+      "date": 20261130,
+      "start": 800,
+      "end": 930,
+      "subject": "M",
+      "subjectLong": "Mathematik",
+      "teacher": "MUE",
+      "teacherLong": "Müller",
+      "room": "101",
+      "roomLong": "Raum 101",
+      "lsType": "ls",
+      "periodFrom": "1",
+      "periodTo": "2",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261130,
+      "start": 950,
+      "end": 1035,
+      "subject": "D",
+      "subjectLong": "Deutsch",
+      "teacher": "SCH",
+      "teacherLong": "Schmidt",
+      "room": "101",
+      "roomLong": "Raum 101",
+      "code": "cancelled",
+      "lsType": "ls",
+      "info": "Entfall wegen Fortbildung",
+      "periodFrom": "3",
+      "periodTo": "3",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261130,
+      "start": 1035,
+      "end": 1120,
+      "subject": "E",
+      "subjectLong": "Englisch",
+      "teacher": "WEB",
+      "teacherLong": "Weber",
+      "room": "203",
+      "roomLong": "Raum 203",
+      "roomOrg": "101",
+      "roomChanged": true,
+      "code": "irregular",
+      "lsType": "ls",
+      "periodFrom": "4",
+      "periodTo": "4",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261130,
+      "start": 1140,
+      "end": 1310,
+      "subject": "BIO",
+      "subjectLong": "Biologie",
+      "teacher": "BEC",
+      "teacherLong": "Becker",
+      "room": "BIO1",
+      "roomLong": "Raum BIO1",
+      "lsType": "ls",
+      "periodFrom": "5",
+      "periodTo": "6",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261130,
+      "start": 1400,
+      "end": 1530,
+      "subject": "SP",
+      "subjectLong": "Sport",
+      "teacher": "HOF",
+      "teacherLong": "Hoffmann",
+      "room": "TH",
+      "roomLong": "Raum TH",
+      "lsType": "ls",
+      "periodFrom": "7",
+      "periodTo": "8",
+      "classId": 71,
+      "className": "8b"
+     }
+    ]
+   }
+  },
+  {
+   "name": "webuntis_montag_nach_dem_ende",
+   "jetzt": "2026-11-30T15:30",
+   "quelle": "webuntis",
+   "ergebnis": {
+    "datum": "2026-12-01",
+    "ist_heute": false,
+    "titel": "Morgen",
+    "datum_text": "Di, 01.12.",
+    "stunden": [
+     {
+      "date": 20261201,
+      "start": 800,
+      "end": 845,
+      "subject": "GE",
+      "subjectLong": "Geschichte",
+      "teacher": "SCH",
+      "teacherLong": "Schmidt",
+      "room": "105",
+      "roomLong": "Raum 105",
+      "lsType": "ls",
+      "periodFrom": "1",
+      "periodTo": "1",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261201,
+      "start": 845,
+      "end": 1035,
+      "subject": "PH",
+      "subjectLong": "Physik",
+      "teacher": "BEC",
+      "teacherLong": "Becker",
+      "teacherOrg": "WEB",
+      "teacherChanged": true,
+      "room": "PH2",
+      "roomLong": "Raum PH2",
+      "code": "irregular",
+      "lsType": "ls",
+      "info": "Vertretung",
+      "periodFrom": "2",
+      "periodTo": "3",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261201,
+      "start": 1035,
+      "end": 1225,
+      "subject": "KU",
+      "subjectLong": "Kunst",
+      "teacher": "HOF",
+      "teacherLong": "Hoffmann",
+      "room": "KU1",
+      "roomLong": "Raum KU1",
+      "lsType": "ls",
+      "periodFrom": "4",
+      "periodTo": "5",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261201,
+      "start": 1225,
+      "end": 1310,
+      "subject": "M",
+      "subjectLong": "Mathematik",
+      "teacher": "MUE",
+      "teacherLong": "Müller",
+      "room": "101",
+      "roomLong": "Raum 101",
+      "lsType": "ls",
+      "info": "Hausaufgaben S. 42 mitbringen",
+      "periodFrom": "6",
+      "periodTo": "6",
+      "classId": 71,
+      "className": "8b"
+     }
+    ]
+   }
+  },
+  {
+   "name": "webuntis_donnerstag_letzte_entfallen",
+   "jetzt": "2026-12-03T11:20",
+   "quelle": "webuntis",
+   "ergebnis": {
+    "datum": "2026-12-04",
+    "ist_heute": false,
+    "titel": "Morgen",
+    "datum_text": "Fr, 04.12.",
+    "stunden": [
+     {
+      "date": 20261204,
+      "start": 800,
+      "end": 845,
+      "subject": "E",
+      "subjectLong": "Englisch",
+      "teacher": "WEB",
+      "teacherLong": "Weber",
+      "room": "203",
+      "roomLong": "Raum 203",
+      "lsType": "ls",
+      "periodFrom": "1",
+      "periodTo": "1",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261204,
+      "start": 845,
+      "end": 1035,
+      "subject": "M",
+      "subjectLong": "Mathematik",
+      "teacher": "MUE",
+      "teacherLong": "Müller",
+      "room": "101",
+      "roomLong": "Raum 101",
+      "lsType": "ls",
+      "info": "Klassenarbeit",
+      "periodFrom": "2",
+      "periodTo": "3",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261204,
+      "start": 1035,
+      "end": 1225,
+      "subject": "GE",
+      "subjectLong": "Geschichte",
+      "teacher": "SCH",
+      "teacherLong": "Schmidt",
+      "room": "105",
+      "roomLong": "Raum 105",
+      "lsType": "ls",
+      "periodFrom": "4",
+      "periodTo": "5",
+      "classId": 71,
+      "className": "8b"
+     }
+    ]
+   }
+  },
+  {
+   "name": "webuntis_freitag_zu_montag",
+   "jetzt": "2026-12-04T12:25",
+   "quelle": "webuntis",
+   "ergebnis": {
+    "datum": "2026-12-07",
+    "ist_heute": false,
+    "titel": "Montag",
+    "datum_text": "Mo, 07.12.",
+    "stunden": [
+     {
+      "date": 20261207,
+      "start": 800,
+      "end": 930,
+      "subject": "M",
+      "subjectLong": "Mathematik",
+      "teacher": "MUE",
+      "teacherLong": "Müller",
+      "room": "101",
+      "roomLong": "Raum 101",
+      "lsType": "ls",
+      "periodFrom": "1",
+      "periodTo": "2",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261207,
+      "start": 950,
+      "end": 1035,
+      "subject": "D",
+      "subjectLong": "Deutsch",
+      "teacher": "SCH",
+      "teacherLong": "Schmidt",
+      "room": "101",
+      "roomLong": "Raum 101",
+      "code": "cancelled",
+      "lsType": "ls",
+      "info": "Entfall wegen Fortbildung",
+      "periodFrom": "3",
+      "periodTo": "3",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261207,
+      "start": 1035,
+      "end": 1120,
+      "subject": "E",
+      "subjectLong": "Englisch",
+      "teacher": "WEB",
+      "teacherLong": "Weber",
+      "room": "203",
+      "roomLong": "Raum 203",
+      "roomOrg": "101",
+      "roomChanged": true,
+      "code": "irregular",
+      "lsType": "ls",
+      "periodFrom": "4",
+      "periodTo": "4",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261207,
+      "start": 1140,
+      "end": 1310,
+      "subject": "BIO",
+      "subjectLong": "Biologie",
+      "teacher": "BEC",
+      "teacherLong": "Becker",
+      "room": "BIO1",
+      "roomLong": "Raum BIO1",
+      "lsType": "ls",
+      "periodFrom": "5",
+      "periodTo": "6",
+      "classId": 71,
+      "className": "8b"
+     },
+     {
+      "date": 20261207,
+      "start": 1400,
+      "end": 1530,
+      "subject": "SP",
+      "subjectLong": "Sport",
+      "teacher": "HOF",
+      "teacherLong": "Hoffmann",
+      "room": "TH",
+      "roomLong": "Raum TH",
+      "lsType": "ls",
+      "periodFrom": "7",
+      "periodTo": "8",
+      "classId": 71,
+      "className": "8b"
+     }
+    ]
+   }
+  }
+ ],
+ "homework_view": [
+  {"name": "leer", "heute": "2026-12-07", "eingabe": [], "ergebnis": []},
+  {
+   "name": "offene_zuerst_dann_erledigte",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208,
+     "completed": true
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261208
+    },
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261210,
+     "completed": true
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261208
+    },
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208,
+     "completed": true
+    },
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261210,
+     "completed": true
+    }
+   ]
+  },
+  {
+   "name": "vergangene_fehlen_heute_zaehlt",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261206
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261207
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261207,
+     "completed": true
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261207
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261207,
+     "completed": true
+    }
+   ]
+  },
+  {
+   "name": "gleicher_tag_nach_fach",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209
+    },
+    {
+     "id": 2,
+     "subject": "BIO",
+     "dueDate": 20261209
+    },
+    {
+     "id": 3,
+     "subject": "D",
+     "dueDate": 20261209
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 2,
+     "subject": "BIO",
+     "dueDate": 20261209
+    },
+    {
+     "id": 3,
+     "subject": "D",
+     "dueDate": 20261209
+    },
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209
+    }
+   ]
+  },
+  {
+   "name": "gleiches_fach_bleibt_stabil",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 2,
+     "subject": "M",
+     "dueDate": 20261209,
+     "text": "zweite"
+    },
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209,
+     "text": "erste"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 2,
+     "subject": "M",
+     "dueDate": 20261209,
+     "text": "zweite"
+    },
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209,
+     "text": "erste"
+    }
+   ]
+  },
+  {
+   "name": "ohne_fach",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "",
+     "dueDate": 20261209
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261209
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 1,
+     "subject": "",
+     "dueDate": 20261209
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261209
+    }
+   ]
+  }
+ ],
+ "exams_view": [
+  {"name": "leer", "heute": "2026-12-07", "eingabe": [], "ergebnis": []},
+  {
+   "name": "nach_datum_und_beginn",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261210,
+     "start": 950,
+     "end": 1035,
+     "subject": "E"
+    },
+    {
+     "id": 2,
+     "date": 20261210,
+     "start": 800,
+     "end": 930,
+     "subject": "M"
+    },
+    {
+     "id": 3,
+     "date": 20261208,
+     "start": 1400,
+     "end": 1445,
+     "subject": "D"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 3,
+     "date": 20261208,
+     "start": 1400,
+     "end": 1445,
+     "subject": "D"
+    },
+    {
+     "id": 2,
+     "date": 20261210,
+     "start": 800,
+     "end": 930,
+     "subject": "M"
+    },
+    {
+     "id": 1,
+     "date": 20261210,
+     "start": 950,
+     "end": 1035,
+     "subject": "E"
+    }
+   ]
+  },
+  {
+   "name": "vergangene_fehlen_heute_zaehlt",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261206,
+     "start": 800,
+     "end": 930
+    },
+    {
+     "id": 2,
+     "date": 20261207,
+     "start": 800,
+     "end": 930
+    },
+    {
+     "id": 3,
+     "date": 20261207
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 3,
+     "date": 20261207
+    },
+    {
+     "id": 2,
+     "date": 20261207,
+     "start": 800,
+     "end": 930
+    }
+   ]
+  }
+ ],
+ "classreg_view": [
+  {
+   "name": "eintraege_30_tage",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "eintraege": true,
+   "eingabe": [
+    {
+     "kind": "entry",
+     "date": 20261201
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261204,
+     "start": 1000
+    },
+    {
+     "kind": "entry",
+     "date": 20261001
+    },
+    {
+     "kind": "entry",
+     "date": 20261107,
+     "start": 900
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261207,
+     "start": 745
+    },
+    {
+     "kind": "entry",
+     "date": 20261201,
+     "start": 1100
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "entry",
+     "date": 20261201,
+     "start": 1100
+    },
+    {
+     "kind": "entry",
+     "date": 20261201
+    },
+    {
+     "kind": "entry",
+     "date": 20261107,
+     "start": 900
+    }
+   ]
+  },
+  {
+   "name": "abwesenheiten_30_tage",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "eintraege": false,
+   "eingabe": [
+    {
+     "kind": "entry",
+     "date": 20261201
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261204,
+     "start": 1000
+    },
+    {
+     "kind": "entry",
+     "date": 20261001
+    },
+    {
+     "kind": "entry",
+     "date": 20261107,
+     "start": 900
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261207,
+     "start": 745
+    },
+    {
+     "kind": "entry",
+     "date": 20261201,
+     "start": 1100
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "late",
+     "date": 20261207,
+     "start": 745
+    },
+    {
+     "kind": "late",
+     "date": 20261204,
+     "start": 1000
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800
+    }
+   ]
+  },
+  {
+   "name": "eintraege_7_tage",
+   "heute": "2026-12-07",
+   "tage": 7,
+   "eintraege": true,
+   "eingabe": [
+    {
+     "kind": "entry",
+     "date": 20261201
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261204,
+     "start": 1000
+    },
+    {
+     "kind": "entry",
+     "date": 20261001
+    },
+    {
+     "kind": "entry",
+     "date": 20261107,
+     "start": 900
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261207,
+     "start": 745
+    },
+    {
+     "kind": "entry",
+     "date": 20261201,
+     "start": 1100
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "entry",
+     "date": 20261201,
+     "start": 1100
+    },
+    {
+     "kind": "entry",
+     "date": 20261201
+    }
+   ]
+  },
+  {
+   "name": "abwesenheiten_7_tage",
+   "heute": "2026-12-07",
+   "tage": 7,
+   "eintraege": false,
+   "eingabe": [
+    {
+     "kind": "entry",
+     "date": 20261201
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261204,
+     "start": 1000
+    },
+    {
+     "kind": "entry",
+     "date": 20261001
+    },
+    {
+     "kind": "entry",
+     "date": 20261107,
+     "start": 900
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261207,
+     "start": 745
+    },
+    {
+     "kind": "entry",
+     "date": 20261201,
+     "start": 1100
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "late",
+     "date": 20261207,
+     "start": 745
+    },
+    {
+     "kind": "late",
+     "date": 20261204,
+     "start": 1000
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800
+    }
+   ]
+  },
+  {
+   "name": "eintraege_0_tage",
+   "heute": "2026-12-07",
+   "tage": 0,
+   "eintraege": true,
+   "eingabe": [
+    {
+     "kind": "entry",
+     "date": 20261201
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261204,
+     "start": 1000
+    },
+    {
+     "kind": "entry",
+     "date": 20261001
+    },
+    {
+     "kind": "entry",
+     "date": 20261107,
+     "start": 900
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800
+    },
+    {
+     "kind": "late",
+     "date": 20261207,
+     "start": 745
+    },
+    {
+     "kind": "entry",
+     "date": 20261201,
+     "start": 1100
+    }
+   ],
+   "ergebnis": []
+  },
+  {"name": "leer", "heute": "2026-12-07", "tage": 30, "eintraege": true, "eingabe": [], "ergebnis": []}
+ ],
+ "messages_view": [
+  {
+   "name": "30_tage",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "eingabe": [
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag"
+    },
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 20,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "Alt und gelesen"
+    },
+    {
+     "id": 19,
+     "kind": "message",
+     "date": 20260901,
+     "time": 800,
+     "subject": "Alt, ungelesen",
+     "unread": true
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "Nachricht von letzter Woche"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "subject": "Nachricht ohne Datum"
+    },
+    {
+     "id": 31,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "gleiche Nummer, andere Art"
+    },
+    {
+     "id": 40,
+     "kind": "message",
+     "date": 20261107,
+     "time": 800,
+     "subject": "genau 30 Tage her"
+    },
+    {
+     "id": 41,
+     "kind": "message",
+     "date": 20261106,
+     "time": 800,
+     "subject": "31 Tage her"
+    },
+    {
+     "id": 42,
+     "kind": "message",
+     "date": 20261206,
+     "time": 900,
+     "subject": "später am selben Tag"
+    },
+    {
+     "id": 43,
+     "kind": "message",
+     "date": 20261206,
+     "time": 800,
+     "subject": "früher"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei"
+    },
+    {
+     "id": 31,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "gleiche Nummer, andere Art"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "Nachricht von letzter Woche"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "subject": "Nachricht ohne Datum"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 42,
+     "kind": "message",
+     "date": 20261206,
+     "time": 900,
+     "subject": "später am selben Tag"
+    },
+    {
+     "id": 43,
+     "kind": "message",
+     "date": 20261206,
+     "time": 800,
+     "subject": "früher"
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag"
+    },
+    {
+     "id": 40,
+     "kind": "message",
+     "date": 20261107,
+     "time": 800,
+     "subject": "genau 30 Tage her"
+    },
+    {
+     "id": 19,
+     "kind": "message",
+     "date": 20260901,
+     "time": 800,
+     "subject": "Alt, ungelesen",
+     "unread": true
+    }
+   ]
+  },
+  {
+   "name": "7_tage",
+   "heute": "2026-12-07",
+   "tage": 7,
+   "eingabe": [
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag"
+    },
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 20,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "Alt und gelesen"
+    },
+    {
+     "id": 19,
+     "kind": "message",
+     "date": 20260901,
+     "time": 800,
+     "subject": "Alt, ungelesen",
+     "unread": true
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "Nachricht von letzter Woche"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "subject": "Nachricht ohne Datum"
+    },
+    {
+     "id": 31,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "gleiche Nummer, andere Art"
+    },
+    {
+     "id": 40,
+     "kind": "message",
+     "date": 20261107,
+     "time": 800,
+     "subject": "genau 30 Tage her"
+    },
+    {
+     "id": 41,
+     "kind": "message",
+     "date": 20261106,
+     "time": 800,
+     "subject": "31 Tage her"
+    },
+    {
+     "id": 42,
+     "kind": "message",
+     "date": 20261206,
+     "time": 900,
+     "subject": "später am selben Tag"
+    },
+    {
+     "id": 43,
+     "kind": "message",
+     "date": 20261206,
+     "time": 800,
+     "subject": "früher"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei"
+    },
+    {
+     "id": 31,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "gleiche Nummer, andere Art"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "Nachricht von letzter Woche"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "subject": "Nachricht ohne Datum"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 42,
+     "kind": "message",
+     "date": 20261206,
+     "time": 900,
+     "subject": "später am selben Tag"
+    },
+    {
+     "id": 43,
+     "kind": "message",
+     "date": 20261206,
+     "time": 800,
+     "subject": "früher"
+    },
+    {
+     "id": 19,
+     "kind": "message",
+     "date": 20260901,
+     "time": 800,
+     "subject": "Alt, ungelesen",
+     "unread": true
+    }
+   ]
+  },
+  {
+   "name": "0_tage",
+   "heute": "2026-12-07",
+   "tage": 0,
+   "eingabe": [
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag"
+    },
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 20,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "Alt und gelesen"
+    },
+    {
+     "id": 19,
+     "kind": "message",
+     "date": 20260901,
+     "time": 800,
+     "subject": "Alt, ungelesen",
+     "unread": true
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "Nachricht von letzter Woche"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "subject": "Nachricht ohne Datum"
+    },
+    {
+     "id": 31,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "gleiche Nummer, andere Art"
+    },
+    {
+     "id": 40,
+     "kind": "message",
+     "date": 20261107,
+     "time": 800,
+     "subject": "genau 30 Tage her"
+    },
+    {
+     "id": 41,
+     "kind": "message",
+     "date": 20261106,
+     "time": 800,
+     "subject": "31 Tage her"
+    },
+    {
+     "id": 42,
+     "kind": "message",
+     "date": 20261206,
+     "time": 900,
+     "subject": "später am selben Tag"
+    },
+    {
+     "id": 43,
+     "kind": "message",
+     "date": 20261206,
+     "time": 800,
+     "subject": "früher"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei"
+    },
+    {
+     "id": 31,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "gleiche Nummer, andere Art"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "Nachricht von letzter Woche"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "subject": "Nachricht ohne Datum"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 19,
+     "kind": "message",
+     "date": 20260901,
+     "time": 800,
+     "subject": "Alt, ungelesen",
+     "unread": true
+    }
+   ]
+  },
+  {"name": "leer", "heute": "2026-12-07", "tage": 30, "eingabe": [], "ergebnis": []}
+ ],
+ "overview": [
+  {
+   "name": "ein_kind",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1,
+      "name": "Max Muster"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathe",
+       "code": "cancelled",
+       "periodFrom": "1",
+       "periodTo": "1"
+      },
+      {
+       "date": 20261207,
+       "start": 845,
+       "end": 930,
+       "subject": "D",
+       "subjectLong": "Deutsch"
+      }
+     ],
+     "homework": [
+      {
+       "id": 1,
+       "subject": "Englisch",
+       "dueDate": 20261208,
+       "text": "Vokabeln"
+      },
+      {
+       "id": 2,
+       "subject": "Bio",
+       "dueDate": 20261208,
+       "completed": true
+      }
+     ],
+     "exams": [
+      {
+       "id": 1,
+       "date": 20261209,
+       "start": 800,
+       "end": 930,
+       "subject": "Mathe",
+       "kind": "Schularbeit"
+      }
+     ],
+     "classreg": [
+      {
+       "kind": "entry",
+       "date": 20261204,
+       "title": "Hausübung vergessen",
+       "subject": "Deutsch"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261206,
+     "subject": "Elternabend",
+     "unread": true
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261201,
+     "subject": "alt"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend"
+    },
+    {
+     "date": 20261207,
+     "time": 800,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 1. Std Mathe",
+     "detail": "Entfall"
+    },
+    {
+     "date": 20261208,
+     "time": 0,
+     "prio": 3,
+     "kind": "homework",
+     "title": "HÜ Englisch",
+     "detail": "bis morgen: Vokabeln"
+    },
+    {
+     "date": 20261209,
+     "time": 800,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Schularbeit Mathe",
+     "detail": "Mi 09.12., 08:00"
+    },
+    {
+     "date": 20261204,
+     "time": 0,
+     "prio": 4,
+     "kind": "entry",
+     "title": "Klassenbucheintrag",
+     "detail": "Fr 04.12.: Hausübung vergessen (Deutsch)"
+    }
+   ]
+  },
+  {"name": "nichts", "jetzt": "2026-12-07T07:00", "kinder": [{"child": {"id": 1, "name": "Max Muster"}}], "nachrichten": [], "ergebnis": []},
+  {
+   "name": "zwei_kinder_mit_allem",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1234,
+      "name": "Max Muster",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "teacher": "MUE",
+       "teacherLong": "Müller",
+       "room": "101",
+       "roomLong": "Raum 101",
+       "code": "cancelled",
+       "periodFrom": "1",
+       "periodTo": "1",
+       "classId": 71,
+       "className": "8b"
+      },
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "PH",
+       "subjectLong": "Physik",
+       "teacher": "BEC",
+       "teacherLong": "Becker",
+       "teacherOrg": "WEB",
+       "teacherChanged": true,
+       "room": "PH2",
+       "roomLong": "Raum PH2",
+       "code": "irregular",
+       "periodFrom": "3",
+       "periodTo": "4"
+      },
+      {
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "E",
+       "subjectLong": "Englisch",
+       "teacher": "WEB",
+       "teacherLong": "Weber",
+       "room": "203",
+       "roomLong": "Raum 203",
+       "roomOrg": "101",
+       "roomChanged": true,
+       "code": "irregular",
+       "periodFrom": "2",
+       "periodTo": "2"
+      },
+      {
+       "date": 20261209,
+       "start": 800,
+       "end": 845,
+       "subject": "D",
+       "subjectLong": "Deutsch",
+       "teacher": "SCH",
+       "teacherLong": "Schmidt",
+       "room": "012",
+       "roomLong": "Raum 012",
+       "lsType": "ex",
+       "periodFrom": "1",
+       "periodTo": "1"
+      },
+      {
+       "date": 20261210,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261211,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261207,
+       "start": 700,
+       "end": 745,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "0",
+       "periodTo": "0"
+      }
+     ],
+     "homework": [
+      {
+       "id": 1,
+       "subject": "M",
+       "dueDate": 20261210,
+       "text": "Aufgaben 1–6"
+      },
+      {
+       "id": 2,
+       "subject": "D",
+       "dueDate": 20261211,
+       "text": "zu spät fällig"
+      },
+      {
+       "id": 3,
+       "subject": "E",
+       "dueDate": 20261207,
+       "text": "heute fällig"
+      },
+      {
+       "id": 4,
+       "subject": "BIO",
+       "dueDate": 20261208,
+       "completed": true
+      },
+      {
+       "id": 5,
+       "subject": "",
+       "dueDate": 20261209,
+       "text": "ohne Fach"
+      }
+     ],
+     "exams": [
+      {
+       "id": 1,
+       "date": 20261207,
+       "start": 800,
+       "end": 930,
+       "subject": "Mathematik",
+       "kind": "Schularbeit",
+       "text": "Bruchrechnen"
+      },
+      {
+       "id": 2,
+       "date": 20261221,
+       "start": 800,
+       "end": 930,
+       "subject": "Deutsch"
+      },
+      {
+       "id": 3,
+       "date": 20261214,
+       "subject": "Englisch",
+       "kind": "Test"
+      },
+      {
+       "id": 4,
+       "date": 20261215,
+       "subject": "Physik"
+      }
+     ],
+     "classreg": [
+      {
+       "kind": "absence",
+       "date": 20261204,
+       "start": 800,
+       "end": 1310,
+       "title": "Krankheit",
+       "status": "offen",
+       "excused": false
+      },
+      {
+       "kind": "late",
+       "date": 20261207,
+       "start": 805,
+       "end": 805,
+       "title": "Verspätung",
+       "status": "entschuldigt",
+       "excused": true
+      },
+      {
+       "kind": "entry",
+       "date": 20261130,
+       "title": "Hausübung vergessen",
+       "subject": "Deutsch"
+      },
+      {
+       "kind": "entry",
+       "date": 20261129,
+       "title": "zu alt"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 700,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 0. Std Mathematik",
+     "detail": "Entfall",
+     "child": "Max"
+    },
+    {
+     "date": 20261207,
+     "time": 800,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 1. Std Mathematik",
+     "detail": "Entfall",
+     "child": "Max"
+    },
+    {
+     "date": 20261207,
+     "time": 800,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Schularbeit Mathematik",
+     "detail": "heute, 08:00 · Bruchrechnen",
+     "child": "Max"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 3,
+     "kind": "homework",
+     "title": "HÜ E",
+     "detail": "bis heute: heute fällig",
+     "child": "Max"
+    },
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 3,
+     "kind": "change",
+     "title": "heute 3.–4. Std Physik",
+     "detail": "Vertretung (Becker statt WEB)",
+     "child": "Max"
+    },
+    {
+     "date": 20261207,
+     "time": 805,
+     "prio": 4,
+     "kind": "absence",
+     "title": "Verspätet",
+     "detail": "heute: Verspätung – entschuldigt",
+     "child": "Max"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "morgen, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "morgen 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    }
+   ]
+  },
+  {
+   "name": "zwei_kinder_nach_dem_ende_heutiger_stunden",
+   "jetzt": "2026-12-07T10:30",
+   "kinder": [
+    {
+     "child": {
+      "id": 1234,
+      "name": "Max Muster",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "teacher": "MUE",
+       "teacherLong": "Müller",
+       "room": "101",
+       "roomLong": "Raum 101",
+       "code": "cancelled",
+       "periodFrom": "1",
+       "periodTo": "1",
+       "classId": 71,
+       "className": "8b"
+      },
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "PH",
+       "subjectLong": "Physik",
+       "teacher": "BEC",
+       "teacherLong": "Becker",
+       "teacherOrg": "WEB",
+       "teacherChanged": true,
+       "room": "PH2",
+       "roomLong": "Raum PH2",
+       "code": "irregular",
+       "periodFrom": "3",
+       "periodTo": "4"
+      },
+      {
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "E",
+       "subjectLong": "Englisch",
+       "teacher": "WEB",
+       "teacherLong": "Weber",
+       "room": "203",
+       "roomLong": "Raum 203",
+       "roomOrg": "101",
+       "roomChanged": true,
+       "code": "irregular",
+       "periodFrom": "2",
+       "periodTo": "2"
+      },
+      {
+       "date": 20261209,
+       "start": 800,
+       "end": 845,
+       "subject": "D",
+       "subjectLong": "Deutsch",
+       "teacher": "SCH",
+       "teacherLong": "Schmidt",
+       "room": "012",
+       "roomLong": "Raum 012",
+       "lsType": "ex",
+       "periodFrom": "1",
+       "periodTo": "1"
+      },
+      {
+       "date": 20261210,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261211,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261207,
+       "start": 700,
+       "end": 745,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "0",
+       "periodTo": "0"
+      }
+     ],
+     "homework": [
+      {
+       "id": 1,
+       "subject": "M",
+       "dueDate": 20261210,
+       "text": "Aufgaben 1–6"
+      },
+      {
+       "id": 2,
+       "subject": "D",
+       "dueDate": 20261211,
+       "text": "zu spät fällig"
+      },
+      {
+       "id": 3,
+       "subject": "E",
+       "dueDate": 20261207,
+       "text": "heute fällig"
+      },
+      {
+       "id": 4,
+       "subject": "BIO",
+       "dueDate": 20261208,
+       "completed": true
+      },
+      {
+       "id": 5,
+       "subject": "",
+       "dueDate": 20261209,
+       "text": "ohne Fach"
+      }
+     ],
+     "exams": [
+      {
+       "id": 1,
+       "date": 20261207,
+       "start": 800,
+       "end": 930,
+       "subject": "Mathematik",
+       "kind": "Schularbeit",
+       "text": "Bruchrechnen"
+      },
+      {
+       "id": 2,
+       "date": 20261221,
+       "start": 800,
+       "end": 930,
+       "subject": "Deutsch"
+      },
+      {
+       "id": 3,
+       "date": 20261214,
+       "subject": "Englisch",
+       "kind": "Test"
+      },
+      {
+       "id": 4,
+       "date": 20261215,
+       "subject": "Physik"
+      }
+     ],
+     "classreg": [
+      {
+       "kind": "absence",
+       "date": 20261204,
+       "start": 800,
+       "end": 1310,
+       "title": "Krankheit",
+       "status": "offen",
+       "excused": false
+      },
+      {
+       "kind": "late",
+       "date": 20261207,
+       "start": 805,
+       "end": 805,
+       "title": "Verspätung",
+       "status": "entschuldigt",
+       "excused": true
+      },
+      {
+       "kind": "entry",
+       "date": 20261130,
+       "title": "Hausübung vergessen",
+       "subject": "Deutsch"
+      },
+      {
+       "kind": "entry",
+       "date": 20261129,
+       "title": "zu alt"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 800,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Schularbeit Mathematik",
+     "detail": "heute, 08:00 · Bruchrechnen",
+     "child": "Max"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 3,
+     "kind": "homework",
+     "title": "HÜ E",
+     "detail": "bis heute: heute fällig",
+     "child": "Max"
+    },
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 3,
+     "kind": "change",
+     "title": "heute 3.–4. Std Physik",
+     "detail": "Vertretung (Becker statt WEB)",
+     "child": "Max"
+    },
+    {
+     "date": 20261207,
+     "time": 805,
+     "prio": 4,
+     "kind": "absence",
+     "title": "Verspätet",
+     "detail": "heute: Verspätung – entschuldigt",
+     "child": "Max"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "morgen, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "morgen 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 3,
+     "kind": "change",
+     "title": "morgen 2. Std Englisch",
+     "detail": "Raumänderung (Raum 203 statt 101)",
+     "child": "Max"
+    },
+    {
+     "date": 20261209,
+     "time": 0,
+     "prio": 3,
+     "kind": "homework",
+     "title": "HÜ",
+     "detail": "bis Mi 09.12.: ohne Fach",
+     "child": "Max"
+    }
+   ]
+  },
+  {
+   "name": "zwei_kinder_mit_limit_5",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1234,
+      "name": "Max Muster",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "teacher": "MUE",
+       "teacherLong": "Müller",
+       "room": "101",
+       "roomLong": "Raum 101",
+       "code": "cancelled",
+       "periodFrom": "1",
+       "periodTo": "1",
+       "classId": 71,
+       "className": "8b"
+      },
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "PH",
+       "subjectLong": "Physik",
+       "teacher": "BEC",
+       "teacherLong": "Becker",
+       "teacherOrg": "WEB",
+       "teacherChanged": true,
+       "room": "PH2",
+       "roomLong": "Raum PH2",
+       "code": "irregular",
+       "periodFrom": "3",
+       "periodTo": "4"
+      },
+      {
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "E",
+       "subjectLong": "Englisch",
+       "teacher": "WEB",
+       "teacherLong": "Weber",
+       "room": "203",
+       "roomLong": "Raum 203",
+       "roomOrg": "101",
+       "roomChanged": true,
+       "code": "irregular",
+       "periodFrom": "2",
+       "periodTo": "2"
+      },
+      {
+       "date": 20261209,
+       "start": 800,
+       "end": 845,
+       "subject": "D",
+       "subjectLong": "Deutsch",
+       "teacher": "SCH",
+       "teacherLong": "Schmidt",
+       "room": "012",
+       "roomLong": "Raum 012",
+       "lsType": "ex",
+       "periodFrom": "1",
+       "periodTo": "1"
+      },
+      {
+       "date": 20261210,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261211,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261207,
+       "start": 700,
+       "end": 745,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "0",
+       "periodTo": "0"
+      }
+     ],
+     "homework": [
+      {
+       "id": 1,
+       "subject": "M",
+       "dueDate": 20261210,
+       "text": "Aufgaben 1–6"
+      },
+      {
+       "id": 2,
+       "subject": "D",
+       "dueDate": 20261211,
+       "text": "zu spät fällig"
+      },
+      {
+       "id": 3,
+       "subject": "E",
+       "dueDate": 20261207,
+       "text": "heute fällig"
+      },
+      {
+       "id": 4,
+       "subject": "BIO",
+       "dueDate": 20261208,
+       "completed": true
+      },
+      {
+       "id": 5,
+       "subject": "",
+       "dueDate": 20261209,
+       "text": "ohne Fach"
+      }
+     ],
+     "exams": [
+      {
+       "id": 1,
+       "date": 20261207,
+       "start": 800,
+       "end": 930,
+       "subject": "Mathematik",
+       "kind": "Schularbeit",
+       "text": "Bruchrechnen"
+      },
+      {
+       "id": 2,
+       "date": 20261221,
+       "start": 800,
+       "end": 930,
+       "subject": "Deutsch"
+      },
+      {
+       "id": 3,
+       "date": 20261214,
+       "subject": "Englisch",
+       "kind": "Test"
+      },
+      {
+       "id": 4,
+       "date": 20261215,
+       "subject": "Physik"
+      }
+     ],
+     "classreg": [
+      {
+       "kind": "absence",
+       "date": 20261204,
+       "start": 800,
+       "end": 1310,
+       "title": "Krankheit",
+       "status": "offen",
+       "excused": false
+      },
+      {
+       "kind": "late",
+       "date": 20261207,
+       "start": 805,
+       "end": 805,
+       "title": "Verspätung",
+       "status": "entschuldigt",
+       "excused": true
+      },
+      {
+       "kind": "entry",
+       "date": 20261130,
+       "title": "Hausübung vergessen",
+       "subject": "Deutsch"
+      },
+      {
+       "kind": "entry",
+       "date": 20261129,
+       "title": "zu alt"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "limit": 5,
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 700,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 0. Std Mathematik",
+     "detail": "Entfall",
+     "child": "Max"
+    }
+   ]
+  },
+  {
+   "name": "limit_1",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1234,
+      "name": "Max Muster",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "teacher": "MUE",
+       "teacherLong": "Müller",
+       "room": "101",
+       "roomLong": "Raum 101",
+       "code": "cancelled",
+       "periodFrom": "1",
+       "periodTo": "1",
+       "classId": 71,
+       "className": "8b"
+      },
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "PH",
+       "subjectLong": "Physik",
+       "teacher": "BEC",
+       "teacherLong": "Becker",
+       "teacherOrg": "WEB",
+       "teacherChanged": true,
+       "room": "PH2",
+       "roomLong": "Raum PH2",
+       "code": "irregular",
+       "periodFrom": "3",
+       "periodTo": "4"
+      },
+      {
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "E",
+       "subjectLong": "Englisch",
+       "teacher": "WEB",
+       "teacherLong": "Weber",
+       "room": "203",
+       "roomLong": "Raum 203",
+       "roomOrg": "101",
+       "roomChanged": true,
+       "code": "irregular",
+       "periodFrom": "2",
+       "periodTo": "2"
+      },
+      {
+       "date": 20261209,
+       "start": 800,
+       "end": 845,
+       "subject": "D",
+       "subjectLong": "Deutsch",
+       "teacher": "SCH",
+       "teacherLong": "Schmidt",
+       "room": "012",
+       "roomLong": "Raum 012",
+       "lsType": "ex",
+       "periodFrom": "1",
+       "periodTo": "1"
+      },
+      {
+       "date": 20261210,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261211,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261207,
+       "start": 700,
+       "end": 745,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "0",
+       "periodTo": "0"
+      }
+     ],
+     "homework": [
+      {
+       "id": 1,
+       "subject": "M",
+       "dueDate": 20261210,
+       "text": "Aufgaben 1–6"
+      },
+      {
+       "id": 2,
+       "subject": "D",
+       "dueDate": 20261211,
+       "text": "zu spät fällig"
+      },
+      {
+       "id": 3,
+       "subject": "E",
+       "dueDate": 20261207,
+       "text": "heute fällig"
+      },
+      {
+       "id": 4,
+       "subject": "BIO",
+       "dueDate": 20261208,
+       "completed": true
+      },
+      {
+       "id": 5,
+       "subject": "",
+       "dueDate": 20261209,
+       "text": "ohne Fach"
+      }
+     ],
+     "exams": [
+      {
+       "id": 1,
+       "date": 20261207,
+       "start": 800,
+       "end": 930,
+       "subject": "Mathematik",
+       "kind": "Schularbeit",
+       "text": "Bruchrechnen"
+      },
+      {
+       "id": 2,
+       "date": 20261221,
+       "start": 800,
+       "end": 930,
+       "subject": "Deutsch"
+      },
+      {
+       "id": 3,
+       "date": 20261214,
+       "subject": "Englisch",
+       "kind": "Test"
+      },
+      {
+       "id": 4,
+       "date": 20261215,
+       "subject": "Physik"
+      }
+     ],
+     "classreg": [
+      {
+       "kind": "absence",
+       "date": 20261204,
+       "start": 800,
+       "end": 1310,
+       "title": "Krankheit",
+       "status": "offen",
+       "excused": false
+      },
+      {
+       "kind": "late",
+       "date": 20261207,
+       "start": 805,
+       "end": 805,
+       "title": "Verspätung",
+       "status": "entschuldigt",
+       "excused": true
+      },
+      {
+       "kind": "entry",
+       "date": 20261130,
+       "title": "Hausübung vergessen",
+       "subject": "Deutsch"
+      },
+      {
+       "kind": "entry",
+       "date": 20261129,
+       "title": "zu alt"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "limit": 1,
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    }
+   ]
+  },
+  {
+   "name": "am_naechsten_tag",
+   "jetzt": "2026-12-08T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1234,
+      "name": "Max Muster",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "teacher": "MUE",
+       "teacherLong": "Müller",
+       "room": "101",
+       "roomLong": "Raum 101",
+       "code": "cancelled",
+       "periodFrom": "1",
+       "periodTo": "1",
+       "classId": 71,
+       "className": "8b"
+      },
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "PH",
+       "subjectLong": "Physik",
+       "teacher": "BEC",
+       "teacherLong": "Becker",
+       "teacherOrg": "WEB",
+       "teacherChanged": true,
+       "room": "PH2",
+       "roomLong": "Raum PH2",
+       "code": "irregular",
+       "periodFrom": "3",
+       "periodTo": "4"
+      },
+      {
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "E",
+       "subjectLong": "Englisch",
+       "teacher": "WEB",
+       "teacherLong": "Weber",
+       "room": "203",
+       "roomLong": "Raum 203",
+       "roomOrg": "101",
+       "roomChanged": true,
+       "code": "irregular",
+       "periodFrom": "2",
+       "periodTo": "2"
+      },
+      {
+       "date": 20261209,
+       "start": 800,
+       "end": 845,
+       "subject": "D",
+       "subjectLong": "Deutsch",
+       "teacher": "SCH",
+       "teacherLong": "Schmidt",
+       "room": "012",
+       "roomLong": "Raum 012",
+       "lsType": "ex",
+       "periodFrom": "1",
+       "periodTo": "1"
+      },
+      {
+       "date": 20261210,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261211,
+       "start": 800,
+       "end": 845,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled"
+      },
+      {
+       "date": 20261207,
+       "start": 700,
+       "end": 745,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "0",
+       "periodTo": "0"
+      }
+     ],
+     "homework": [
+      {
+       "id": 1,
+       "subject": "M",
+       "dueDate": 20261210,
+       "text": "Aufgaben 1–6"
+      },
+      {
+       "id": 2,
+       "subject": "D",
+       "dueDate": 20261211,
+       "text": "zu spät fällig"
+      },
+      {
+       "id": 3,
+       "subject": "E",
+       "dueDate": 20261207,
+       "text": "heute fällig"
+      },
+      {
+       "id": 4,
+       "subject": "BIO",
+       "dueDate": 20261208,
+       "completed": true
+      },
+      {
+       "id": 5,
+       "subject": "",
+       "dueDate": 20261209,
+       "text": "ohne Fach"
+      }
+     ],
+     "exams": [
+      {
+       "id": 1,
+       "date": 20261207,
+       "start": 800,
+       "end": 930,
+       "subject": "Mathematik",
+       "kind": "Schularbeit",
+       "text": "Bruchrechnen"
+      },
+      {
+       "id": 2,
+       "date": 20261221,
+       "start": 800,
+       "end": 930,
+       "subject": "Deutsch"
+      },
+      {
+       "id": 3,
+       "date": 20261214,
+       "subject": "Englisch",
+       "kind": "Test"
+      },
+      {
+       "id": 4,
+       "date": 20261215,
+       "subject": "Physik"
+      }
+     ],
+     "classreg": [
+      {
+       "kind": "absence",
+       "date": 20261204,
+       "start": 800,
+       "end": 1310,
+       "title": "Krankheit",
+       "status": "offen",
+       "excused": false
+      },
+      {
+       "kind": "late",
+       "date": 20261207,
+       "start": 805,
+       "end": 805,
+       "title": "Verspätung",
+       "status": "entschuldigt",
+       "excused": true
+      },
+      {
+       "kind": "entry",
+       "date": 20261130,
+       "title": "Hausübung vergessen",
+       "subject": "Deutsch"
+      },
+      {
+       "kind": "entry",
+       "date": 20261129,
+       "title": "zu alt"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261208,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261208,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261208,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "heute, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 3,
+     "kind": "change",
+     "title": "heute 2. Std Englisch",
+     "detail": "Raumänderung (Raum 203 statt 101)",
+     "child": "Max"
+    },
+    {
+     "date": 20261209,
+     "time": 0,
+     "prio": 3,
+     "kind": "homework",
+     "title": "HÜ",
+     "detail": "bis morgen: ohne Fach",
+     "child": "Max"
+    },
+    {
+     "date": 20261210,
+     "time": 800,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "Do 10.12. 08:00 Mathematik",
+     "detail": "Entfall",
+     "child": "Max"
+    },
+    {
+     "date": 20261210,
+     "time": 0,
+     "prio": 3,
+     "kind": "homework",
+     "title": "HÜ M",
+     "detail": "bis Do 10.12.: Aufgaben 1–6",
+     "child": "Max"
+    },
+    {
+     "date": 20261211,
+     "time": 800,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "Fr 11.12. 08:00 Mathematik",
+     "detail": "Entfall",
+     "child": "Max"
+    },
+    {
+     "date": 20261211,
+     "time": 0,
+     "prio": 3,
+     "kind": "homework",
+     "title": "HÜ D",
+     "detail": "bis Fr 11.12.: zu spät fällig",
+     "child": "Max"
+    },
+    {
+     "date": 20261214,
+     "time": 0,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Englisch",
+     "detail": "Mo 14.12.",
+     "child": "Max"
+    }
+   ]
+  },
+  {
+   "name": "leerer_kindname_bei_zwei_kindern",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1236,
+      "name": "",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "3",
+       "periodTo": "4"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 3.–4. Std Mathematik",
+     "detail": "Entfall"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "morgen, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "morgen 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    }
+   ]
+  },
+  {
+   "name": "ersatzname_kind_nummer",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1236,
+      "name": "Kind 1236",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "3",
+       "periodTo": "4"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 3.–4. Std Mathematik",
+     "detail": "Entfall",
+     "child": "Kind"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "morgen, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "morgen 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    }
+   ]
+  },
+  {
+   "name": "leerer_kindname_allein",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1236,
+      "name": "",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "3",
+       "periodTo": "4"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 3.–4. Std Mathematik",
+     "detail": "Entfall"
+    }
+   ]
+  },
+  {
+   "name": "name_nur_leerzeichen",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1236,
+      "name": "  ",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "3",
+       "periodTo": "4"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 3.–4. Std Mathematik",
+     "detail": "Entfall"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "morgen, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "morgen 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    }
+   ]
+  }
+ ]
+}

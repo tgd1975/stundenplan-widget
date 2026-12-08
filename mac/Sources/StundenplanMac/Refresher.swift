@@ -5,7 +5,8 @@ import Foundation
  * Regeln wie ios/Shared/Refresher.swift bzw. windows/src/App.cs.
  */
 final class Refresher {
-    typealias Fetch = (_ acc: Account, _ password: String) throws -> AccountData
+    /** previous: die letzten Daten des Zugangs – bei einem Verbindungsfehler in einem Bereich bleiben sie stehen. */
+    typealias Fetch = (_ acc: Account, _ password: String, _ previous: AccountData) throws -> AccountData
 
     /** Erfolglose Abrufe frühestens nach 5 Minuten erneut. */
     static let retryPause: TimeInterval = 300
@@ -13,8 +14,8 @@ final class Refresher {
     let store: Store
     private let fetcher: Fetch
     private let lock = NSLock()
-    /** Eine Sitzung je Konto: Abruf und Diagnose laufen nie gleichzeitig. */
-    private let sessionLock = NSLock()
+    /** Eine Sitzung je Konto: Abruf, Verbindungstest und Diagnose laufen nie gleichzeitig (die Sperre gehört dem Store). */
+    private var sessionLock: NSLock { store.sessionLock }
     private var lastAttempt: [String: Date] = [:]
     private var denied: Set<String> = []     // Schlüsselbund-Abfrage abgelehnt: nicht von selbst erneut fragen
     private var woke: Set<String> = []
@@ -26,8 +27,8 @@ final class Refresher {
         self.fetcher = fetcher
     }
 
-    static func webUntis(_ acc: Account, _ password: String) throws -> AccountData {
-        try Untis.fetchAccount(acc.server, acc.school, acc.user, password, className: acc.className)
+    static func webUntis(_ acc: Account, _ password: String, _ previous: AccountData) throws -> AccountData {
+        try Untis.fetchAccount(acc.server, acc.school, acc.user, password, className: acc.className, previous: previous)
     }
 
     private func locked<T>(_ f: () -> T) -> T {
@@ -87,7 +88,7 @@ final class Refresher {
             guard let password = try store.secrets.get(acc.id), !password.isEmpty else {
                 throw Untis.noPassword
             }
-            result = try fetcher(acc, password)
+            result = try fetcher(acc, password, result)
         } catch let e as SecretError {
             if e.denied { locked { _ = denied.insert(acc.id) } }
             fail(e.message, 0)

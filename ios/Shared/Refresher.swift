@@ -33,7 +33,7 @@ enum Refresher {
         let password = Store.password(acc.id)
         var new: AccountData
         do {
-            new = try Untis.fetchAccount(acc.server, acc.school, acc.user, password, className: acc.className)
+            new = try Untis.fetchAccount(acc.server, acc.school, acc.user, password, className: acc.className, previous: old)
         } catch let e as UntisError {
             new = old
             new.error = e.message
@@ -59,7 +59,7 @@ enum Refresher {
      */
     @discardableResult
     static func run(force: Bool) -> Bool {
-        Store.exclusive {
+        let work: () -> Bool = {
             let cfg = Store.loadConfig()
             if !force, Date().timeIntervalSince1970 - Store.lastAttempt < retryPause { return false }
             let todo = cfg.complete.filter { due(Store.loadData($0), minAgeMillis: minAge(cfg), force: force) }
@@ -69,6 +69,9 @@ enum Refresher {
             for acc in todo { fetch(acc) }
             return true
         }
+        // Manuell (force) wartet auf einen laufenden Abruf; eine Timeline der Widgets wartet nicht – höchstens acht
+        // Widgets blockierten sonst, und der laufende Abruf lädt alle Timelines ohnehin neu (RFB-10).
+        return (force ? Store.exclusive(work) : Store.tryExclusive(work)) ?? false
     }
 
     /** Abruf außerhalb des Haupt-Threads, danach (wenn geladen wurde) alle Widgets neu zeichnen. */

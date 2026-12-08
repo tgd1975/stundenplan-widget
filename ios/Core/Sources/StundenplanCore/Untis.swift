@@ -52,6 +52,11 @@ enum Untis {
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         c.timeoutIntervalForRequest = 20
         c.timeoutIntervalForResource = 45
+        // SI-5: mindestens TLS 1.2 – ausdrücklich, nicht nur über App Transport Security (die für ein mit SwiftPM
+        // gebautes Mac-Programm nicht sicher greift, RFB-15)
+        #if canImport(Darwin)
+        c.tlsMinimumSupportedProtocolVersion = .TLSv12
+        #endif
         return URLSession(configuration: c, delegate: NoRedirect(), delegateQueue: nil)
     }()
 
@@ -93,9 +98,12 @@ enum Untis {
 
     /*
      * SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS. Einzige Ausnahme ist der Mock-Server
-     * tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests im Code.
+     * tools/mock_untis.py auf dem eigenen Rechner – und die gibt es nur in Debug-Builds (Tests):
+     * im ausgelieferten Programm (Release) gibt es den Schalter nicht (RFB-15).
      */
+    #if DEBUG
     static var allowLocalHttp = false
+    #endif
     /** Kein lesbares Passwort im Schlüsselspeicher (SI-2): keine Anmeldung. */
     static var noPassword: UntisError {
         UntisError(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.", fixed: "Kein Passwort im Schlüsselbund")
@@ -107,7 +115,11 @@ enum Untis {
     static func urlAllowed(_ url: String) -> Bool {
         guard let u = URL(string: url), let scheme = u.scheme?.lowercased() else { return false }
         if scheme == "https" { return true }
+        #if DEBUG
         return allowLocalHttp && scheme == "http" && ["127.0.0.1", "localhost"].contains(u.host ?? "")
+        #else
+        return false
+        #endif
     }
 
     /** Liest den Parameter "school" aus einer WebUntis-URL. */
@@ -154,7 +166,7 @@ enum Untis {
         sem.wait()
         if let e = box.error { throw connectionError(e, host: host) }
         guard let r = box.response as? HTTPURLResponse else {
-            throw UntisError(0, "Keine Verbindung zu \(host).", fixed: "Keine Verbindung (HTTPURLResponse)")
+            throw UntisError(0, "Keine Verbindung zu \(host).", fixed: "Keine Verbindung (HTTPURLResponse)", connection: true)
         }
         return (r.statusCode, String(decoding: box.data ?? Data(), as: UTF8.self))
     }
@@ -163,11 +175,31 @@ enum Untis {
     // android/app/src/test/resources/diagnose/anonymisieren.json (fehlertexte) prüfen können.
 
     static func connectionError(_ e: Error, host: String) -> UntisError {
-        UntisError(0, "Keine Verbindung zu \(host) (\(e.localizedDescription))", fixed: "Keine Verbindung (\(Diagnose.typeName(e)))")
+        UntisError(0, "Keine Verbindung zu \(host) (\(e.localizedDescription))", fixed: "Keine Verbindung (\(Diagnose.typeName(e)))",
+                   connection: true)
     }
 
     static func unexpectedResponse(_ what: String) -> UntisError {
         UntisError(0, "Unerwartete Antwort (\(what)).", fixed: "Unerwartete Antwort.")
+    }
+
+    /** Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3). */
+    static let unexpectedText = "Unerwartete Antwort."
+    static var unexpected: UntisError { UntisError(0, unexpectedText) }
+
+    /**
+     * Ein Bereich in einem Aufruf: Ergebnis oder Fehler des Bereichs. Fehler des Zugangs (account) gehen weiter;
+     * jede andere Ausnahme beim Auslesen ist ein Fehler des Bereichs mit festem Text (RFB-3).
+     */
+    static func guarded<T>(_ fn: () throws -> T) throws -> (T?, UntisError?) {
+        do {
+            return (try fn(), nil)
+        } catch let e as UntisError {
+            if e.account { throw e }
+            return (nil, e)
+        } catch {
+            return (nil, unexpected)
+        }
     }
 
     static func classNotFound(_ name: String) -> UntisError {
@@ -214,7 +246,8 @@ enum Untis {
         case 300...399: return UntisError(status, "Server leitet um (HTTP \(status)) – Server und Schulname prüfen.")
         default:
             return UntisError(status, "HTTP-Fehler \(status) bei \(what)" + (code.isEmpty ? "" : " (\(code))"),
-                              fixed: "HTTP-Fehler \(status)" + (enumCode.isEmpty ? "" : " (\(enumCode))"))
+                              fixed: "HTTP-Fehler \(status)" + (enumCode.isEmpty ? "" : " (\(enumCode))"),
+                              connection: status >= 500)
         }
     }
 
@@ -259,62 +292,69 @@ enum Untis {
 
     /**
      * Alles für einen Zugang holen (eine Sitzung, seriell). Fehler einzelner Bereiche landen in
-     * ChildData.errors, Anmeldefehler werden als UntisError geworfen.
+     * ChildData.errors, jede unerwartete Antwort als „Unerwartete Antwort.“ (RFB-3). Anmeldefehler und Fehler des
+     * ganzen Zugangs (keine Antwort bei der Kinderliste, Neuanmeldung gescheitert) werden als UntisError geworfen;
+     * der Aufrufer behält dann seine alten Daten. previous: die letzten Daten – bei einem Verbindungsfehler (keine
+     * Antwort, Zeitüberschreitung, 5xx) bleiben die letzten Daten dieses Bereichs stehen, dazu der Fehler (RFE-1);
+     * eine Absage des Servers (403, nicht freigegeben) leert den Bereich wie bisher.
      */
     static func fetchAccount(_ server: String, _ school: String, _ user: String, _ password: String, className: String = "",
                              today: Day = DateTime.now.day,
                              nowMillis: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
-                             trace: DiagnoseTrace? = nil) throws -> AccountData {
+                             trace: DiagnoseTrace? = nil, previous: AccountData? = nil) throws -> AccountData {
         let s = try Session(server, school)
         s.trace = trace
         try s.login(user, password)
         defer { s.logout() }
-        let kids = s.children()
-        let grid = (try? s.timegrid()) ?? []
+        let kids = try s.children()
+        let grid = try guarded { try s.timegrid() }.0 ?? []
         var children: [ChildData] = []
         for k in kids {
             var kid = k
+            let old = previous?.children.first { $0.child.id == k.id }
             var errors: [String: String] = [:]
             var report: [String: String] = [:]
-            func note(_ section: String, _ e: UntisError) {
+            /** Einen Bereich abrufen; bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1). */
+            func bereich<T>(_ section: String, last: () -> [T], _ fn: () throws -> [T]) throws -> [T] {
+                let (value, err) = try guarded(fn)
+                guard let e = err else { return value ?? [] }
                 errors[section] = e.message
                 report[section] = e.report
+                return e.connection && old != nil ? last() : []
             }
-            var lessons: [Lesson] = []
-            do {
+            let lessons: [Lesson] = try bereich("timetable", last: {
+                kid.classId = old!.child.classId
+                kid.className = old!.child.className
+                return old!.lessons
+            }) {
                 let raw: [Lesson]
                 do {
                     raw = try s.upcoming(kid.id, 5, today)
                 } catch let e as UntisError {
-                    if className.isBlank { throw e }
+                    if e.account || className.isBlank { throw e }
                     raw = try s.upcoming(try s.findClassId(className), 1, today)
                 }
-                lessons = Rules.applyTimegrid(raw, grid)
-                if !lessons.isEmpty {
-                    let (id, name) = Rules.mostCommonClass(lessons)
+                let l = Rules.applyTimegrid(raw, grid)
+                if !l.isEmpty {
+                    let (id, name) = Rules.mostCommonClass(l)
                     kid.classId = id
                     kid.className = name
                 }
-            } catch let e as UntisError {
-                note("timetable", e)
+                return l
             }
-            var homework: [Homework] = [], exams: [Exam] = [], classreg: [ClassregItem] = []
-            do { homework = try s.homework(kid, today) } catch let e as UntisError { note("homework", e) }
-            do { exams = try s.exams(kid, today) } catch let e as UntisError { note("exams", e) }
-            do { classreg += try s.classreg(kid, today) } catch let e as UntisError { note("classreg", e) }
-            do { classreg += try s.absences(kid, today) } catch let e as UntisError { note("absences", e) }
+            let homework: [Homework] = try bereich("homework", last: { old!.homework }) { try s.homework(kid, today) }
+            let exams: [Exam] = try bereich("exams", last: { old!.exams }) { try s.exams(kid, today) }
+            // Klassenbucheinträge und Abwesenheiten: zwei Abrufe mit eigenem Fehler, eine Liste (Zwischenspeicher)
+            var classreg: [ClassregItem] = []
+            classreg += try bereich("classreg", last: { old!.classreg.filter { $0.kind == "entry" } }) { try s.classreg(kid, today) }
+            classreg += try bereich("absences", last: { old!.classreg.filter { $0.kind != "entry" } }) { try s.absences(kid, today) }
             children.append(ChildData(child: kid, lessons: lessons, homework: homework, exams: exams, classreg: classreg,
                                       errors: errors, errorsReport: report))
         }
-        var messages: [Message] = []
-        var messagesError = "", messagesErrorReport = ""
-        do { messages = try s.messages(today) } catch let e as UntisError {
-            messagesError = e.message
-            messagesErrorReport = e.report
-        }
+        let msgs = try s.messages(today, previous: previous?.messages.filter { $0.kind == "message" })
         let error = kids.isEmpty ? "Für dieses Konto wurden keine Schüler gefunden." : ""
-        return AccountData(children: children, messages: messages, messagesError: messagesError,
-                           messagesErrorReport: messagesErrorReport, fetchedAt: nowMillis, error: error, errorCode: 0)
+        return AccountData(children: children, messages: msgs.messages, messagesError: msgs.error?.message ?? "",
+                           messagesErrorReport: msgs.error?.report ?? "", fetchedAt: nowMillis, error: error, errorCode: 0)
     }
 }
 
@@ -335,6 +375,7 @@ final class Session {
     private var appLoaded = false
     private var user = ""
     private var password = ""
+    private var relogged = false   // höchstens eine Neuanmeldung je Sitzung (401)
     /** Für die Diagnose: zeichnet nur anonymisierte Antworten auf (SI-7), nie Rohdaten. */
     var trace: DiagnoseTrace?
 
@@ -364,8 +405,15 @@ final class Session {
             with(["Content-Type": "application/json; charset=UTF-8", "Accept": "application/json"], cookie()),
             Data(body.serialized.utf8))
         if (300...399).contains(status) { throw Untis.httpError(status, text, method) }
-        let root = try Untis.json(text, method)
+        let root: JSON
+        do {
+            root = try Untis.json(text, method)
+        } catch let e as UntisError {
+            if status >= 500 { throw Untis.httpError(status, text, method) }   // Seite des Servers statt JSON
+            throw e
+        }
         guard root.isObject else { throw Untis.unexpectedResponse(method) }
+        if status >= 500 && !root.has("result") && !root.has("error") { throw Untis.httpError(status, text, method) }
         trace?.recordRpc(method, status, text)
         let err = root["error"]
         if truthy(err) { throw Untis.rpcError(err) }
@@ -411,9 +459,24 @@ final class Session {
         tenantId = truthy(tid) ? asStr(tid) : nil
     }
 
+    /**
+     * Sitzung verloren (REST antwortet 401): einmal je Sitzung abmelden und neu anmelden (RFB-1). Scheitert die
+     * Anmeldung (Passwort geändert, Schule), ist das ein Fehler des Zugangs – kein Bereich versucht es noch einmal.
+     */
+    private func relogin() throws {
+        relogged = true
+        logout()
+        do {
+            try login(user, password)
+        } catch var e as UntisError {
+            e.account = true
+            throw e
+        }
+    }
+
     /** Aufruf der REST-Schnittstelle. path relativ zu /WebUntis/, z. B. "api/rest/view/v1/exams". */
     func rest(_ method: String, _ path: String, _ params: [(String, JSON)]? = nil, body: JSON? = nil,
-              tenant: Bool = true, retry: Bool = true) throws -> JSON {
+              tenant: Bool = true) throws -> JSON {
         try ensureToken()
         if tenant { try ensureApp() }
         var url = "\(base)/WebUntis/\(path)"
@@ -427,10 +490,9 @@ final class Session {
             data = Data(b.serialized.utf8)
         }
         let (status, text) = try Untis.http(method, url, headers, data)
-        if status == 401 && retry {
-            // Sitzung verloren: einmal neu anmelden und wiederholen
-            try login(user, password)
-            return try rest(method, path, params, body: body, tenant: tenant, retry: false)
+        if status == 401 && !relogged {
+            try relogin()
+            return try rest(method, path, params, body: body, tenant: tenant)
         }
         if status >= 300 {
             trace?.recordFailure(path, status, text)
@@ -459,32 +521,55 @@ final class Session {
 
     // ---------------------------------------------------------------- Kinder
 
-    /** Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder. */
-    func children() -> [Child] {
+    /**
+     * Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder. Kein Weg ist Pflicht: fehlt einer (403,
+     * 404, unerwartete Antwort), gilt der nächste. Kein Netz, 5xx und ein Fehler der Anmeldung dagegen sind ein Fehler
+     * des Zugangs – sonst wäre die Kinderliste leer und der Zwischenspeicher überschrieben (RFB-2).
+     */
+    func children() throws -> [Child] {
         var kids: [Child] = []
-        if let menu = try? rest("GET", "api/rest/view/v1/timetable/menu") {
+        do {
+            let menu = try rest("GET", "api/rest/view/v1/timetable/menu")
             for dep in menu.arr("dependents").objects {
                 let r = dep.obj("resource") ?? [:]
                 if dep.s("type").uppercased() == "STUDENT" && truthy(r["id"]) {
-                    kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName")))
+                    kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty("Kind \(r.i("id"))")))
                 }
             }
             let mine = menu.obj("myTimetable") ?? [:]
             if kids.isEmpty, mine.s("type").uppercased() == "STUDENT", let r = mine.obj("resource"), truthy(r["id"]) {
-                kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName")))
+                kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty("Kind \(r.i("id"))")))
             }
+        } catch let e as UntisError {
+            var z = e
+            if z.code == 401 { z.account = true }
+            if z.connection || z.account { throw z }
         }
-        if kids.isEmpty, (try? ensureApp()) != nil {
-            for st in (app?.obj("user")?.arr("students")).objects {
-                if let sid = ["id", "personId", "studentId"].map({ st[$0] }).first(where: { truthy($0) }) {
-                    let id = asInt(sid)
-                    kids.append(Child(id: id, name: Parse.nameOf(st, "displayName", "name", "longName").ifEmpty("Kind \(id)")))
+        if kids.isEmpty {
+            do {
+                try ensureApp()
+                for st in (app?.obj("user")?.arr("students")).objects {
+                    if let sid = ["id", "personId", "studentId"].map({ st[$0] }).first(where: { truthy($0) }) {
+                        let id = asInt(sid)
+                        kids.append(Child(id: id, name: Parse.nameOf(st, "displayName", "name", "longName").ifEmpty("Kind \(id)")))
+                    }
                 }
+            } catch let e as UntisError {
+                var z = e
+                if z.code == 401 { z.account = true }
+                if z.connection || z.account { throw z }
             }
         }
         if kids.isEmpty && personType == 5 {
             var name = ""
-            if (try? ensureApp()) != nil { name = Parse.nameOf(app?.obj("user")?["person"], "displayName") }
+            do {
+                try ensureApp()
+                name = Parse.nameOf(app?.obj("user")?["person"], "displayName")
+            } catch let e as UntisError {
+                var z = e
+                if z.code == 401 { z.account = true }
+                if z.connection || z.account { throw z }
+            }
             kids.append(Child(id: personId, name: name.ifEmpty(user)))
         }
         return kids
@@ -517,7 +602,9 @@ final class Session {
             "showInfo": true, "showSubstText": true, "showLsText": true, "showBooking": true, "showStudentgroup": true,
             "klasseFields": fields, "roomFields": fields, "subjectFields": fields, "teacherFields": fields,
         ]
-        return try rpc("getTimetable", ["options": opts]).arrayValue.values.compactMap { Parse.lesson($0) }
+        let res = try rpc("getTimetable", ["options": opts])
+        if truthy(res) && res.arrayValue == nil { throw Untis.unexpected }
+        return res.arrayValue.values.compactMap { Parse.lesson($0) }
     }
 
     /** Heute + 13 Tage; reicht der Zeitraum über das Schuljahr hinaus, wird er verkleinert. */
@@ -545,6 +632,7 @@ final class Session {
                 "dateRangeType": "WEEK",
             ]
             let res = try rest("POST", "api/rest/view/v1/classreg/homework/list", body: body)
+            if truthy(res) && !res.isObject { throw Untis.unexpected }
             return res.arr("homeworkList").values.compactMap { Parse.homework($0) }
         } catch let e as UntisError {
             if ![400, 403, 404, 405].contains(e.code) { throw e }
@@ -569,6 +657,7 @@ final class Session {
         do {
             let res = try rest("GET", "api/rest/view/v1/exams",
                                [("start", .string(start.description)), ("end", .string(end.description)), ("withDeleted", "false")])
+            if truthy(res) && !res.isObject { throw Untis.unexpected }
             var out: [Exam] = []
             for x in res.arr("exams").objects {
                 if truthy(x["deleted"]) { continue }
@@ -622,6 +711,7 @@ final class Session {
         } catch let e as UntisError where e.code == -32601 {
             throw UntisError(e.code, Rules.classregNotOffered)
         }
+        if truthy(res) && res.arrayValue == nil { throw Untis.unexpected }
         for x in res.arrayValue.objects {
             if truthy(x["studentid"]) && x.i("studentid") != child.id { continue }
             out.append(ClassregItem(kind: "entry", date: Parse.date(x["date"]), title: x.s("reason"), text: x.s("text"),
@@ -632,29 +722,31 @@ final class Session {
 
     // ---------------------------------------------------------------- Mitteilungen
 
-    func messages(_ today: Day) throws -> [Message] {
+    /**
+     * Nachrichten des Tages und Mitteilungen; error: der Fehler der Mitteilungen (RFB-4). Scheitern die Mitteilungen,
+     * kommen die Nachrichten des Tages trotzdem; bei einem Verbindungsfehler bleiben die letzten Mitteilungen
+     * (previous, RFE-1). Die Nachrichten des Tages gelten nur für heute und bleiben nie stehen; fehlen sie, ist das
+     * kein Fehler – nicht jede Schule bietet sie an.
+     */
+    func messages(_ today: Day, previous: [Message]? = nil) throws -> (messages: [Message], error: UntisError?) {
         var out: [Message] = []
-        var errors: [UntisError] = []
-        do {
+        out += try Untis.guarded { () throws -> [Message] in
             let data = try legacy("api/public/news/newsWidgetData", [("date", .int(Int64(today.untis)))])
-            for x in data.arr("messagesOfDay").objects {
-                out.append(Message(id: x.l("id"), kind: "news", date: today.untis, time: 0, subject: Parse.stripHtml(x.s("subject")),
-                                   sender: "", preview: Parse.stripHtml(x.s("text"))))
+            return data.arr("messagesOfDay").objects.map { x in
+                Message(id: x.l("id"), kind: "news", date: today.untis, time: 0, subject: Parse.stripHtml(x.s("subject")),
+                        sender: "", preview: Parse.stripHtml(x.s("text")))
             }
-        } catch let e as UntisError {
-            errors.append(e)
-        }
-        do {
+        }.0 ?? []
+        let (found, error) = try Untis.guarded { () throws -> [Message] in
             let res = try rest("GET", "api/rest/view/v1/messages")
-            for x in res.arr("incomingMessages").objects {
-                out.append(Message(id: x.l("id"), kind: "message", date: Parse.date(x["sentDateTime"]), time: Parse.time(x["sentDateTime"]),
-                                   subject: x.s("subject"), sender: Parse.nameOf(x["sender"], "displayName"),
-                                   preview: Parse.stripHtml(x.s("contentPreview")), unread: !truthy(x["isMessageRead"])))
+            if truthy(res) && !res.isObject { throw Untis.unexpected }
+            return res.arr("incomingMessages").objects.map { x in
+                Message(id: x.l("id"), kind: "message", date: Parse.date(x["sentDateTime"]), time: Parse.time(x["sentDateTime"]),
+                        subject: x.s("subject"), sender: Parse.nameOf(x["sender"], "displayName"),
+                        preview: Parse.stripHtml(x.s("contentPreview")), unread: !truthy(x["isMessageRead"]))
             }
-        } catch let e as UntisError {
-            errors.append(e)
         }
-        if errors.count == 2 { throw errors[1] }
-        return out
+        out += found ?? (error?.connection == true ? previous ?? [] : [])
+        return (out, error)
     }
 }

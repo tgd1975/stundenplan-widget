@@ -1,0 +1,291 @@
+"""Die gemeinsamen Testfälle in gemeinsam/faelle/ gegen die Python-Referenz (linux/untis.py, linux/feste.py).
+
+Start: python3 -m unittest linux/test_gemeinsam.py   (kein Mock-Server nötig)
+
+Die Dateien erzeugt tools/gemeinsam.py aus genau diesem Code. Dieser Test liest sie wie jede andere Plattform
+und rechnet ohne den Erzeuger nach; er schlägt an, wenn Datei und Code auseinanderlaufen oder wenn jemand eine
+Datei von Hand ändert. Ein leerer Abschnitt gilt als Fehler (sonst bliebe ein Test grün, der nichts prüft).
+Der Test liest nur aus dem Repo und schreibt nirgends hin.
+"""
+import datetime as dt
+import decimal
+import json
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+WURZEL = HERE.parent
+FAELLE = WURZEL / "gemeinsam" / "faelle"
+sys.path.insert(0, str(HERE))
+import feste  # noqa: E402
+import untis as u  # noqa: E402
+
+
+def laden(name: str, **kw):
+    return json.loads((FAELLE / name).read_text("utf-8"), **kw)
+
+
+def abschnitt(doc: dict, name: str, mindestens: int = 1) -> list:
+    liste = doc[name]
+    assert len(liste) >= mindestens, f"{name}: weniger als {mindestens} Fälle"
+    return liste
+
+
+# --- JSON → Modell: fehlende Felder haben den Standardwert des Modells
+def lesson(d): return u.Lesson(**d)
+def lessons(ds): return [lesson(d) for d in ds]
+def homework(d): return u.Homework(**d)
+def exam(d): return u.Exam(**d)
+def classreg(d): return u.ClassregItem(**d)
+def message(d): return u.Message(**d)
+
+
+def kind(d):
+    return u.ChildData(u.Child(**d["child"]), lessons(d.get("lessons", [])), [homework(x) for x in d.get("homework", [])],
+                       [exam(x) for x in d.get("exams", [])], [classreg(x) for x in d.get("classreg", [])])
+
+
+def tag(s: str) -> dt.date:
+    return dt.date.fromisoformat(s)
+
+
+class Regeln(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = laden("regeln.json")
+
+    def test_list_cut_und_more_text(self):
+        for f in abschnitt(self.doc, "list_cut"):
+            with self.subTest(f=f):
+                self.assertEqual(f["ergebnis"], list(u.list_cut(f["bereich"], f["anzahl"])))
+        for f in abschnitt(self.doc, "more_text"):
+            self.assertEqual(f["ergebnis"], u.more_text(f["weitere"]))
+
+    def test_day_label(self):
+        for f in abschnitt(self.doc, "day_label"):
+            with self.subTest(f=f):
+                self.assertEqual(f["ergebnis"], u.day_label(f["datum"], tag(f["heute"])))
+
+    def test_merge(self):
+        for f in abschnitt(self.doc, "merge"):
+            with self.subTest(f["name"]):
+                self.assertEqual(lessons(f["ergebnis"]), u.merge(lessons(f["eingabe"])))
+
+    def test_pick_day(self):
+        for f in abschnitt(self.doc, "pick_day"):
+            with self.subTest(f["name"]):
+                stunden = (webuntis_stunden() if f.get("quelle") == "webuntis" else lessons(f["stunden"]))
+                v = u.pick_day(stunden, dt.datetime.fromisoformat(f["jetzt"]))
+                soll = f["ergebnis"]
+                if soll is None:
+                    self.assertIsNone(v)
+                    continue
+                self.assertEqual((soll["datum"], soll["ist_heute"], soll["titel"], soll["datum_text"]),
+                                 (v.date.isoformat(), v.is_today, v.title, v.date_text))
+                self.assertEqual(lessons(soll["stunden"]), v.lessons)
+
+    def test_listen_der_widgets(self):
+        for f in abschnitt(self.doc, "homework_view"):
+            with self.subTest(f["name"]):
+                self.assertEqual([homework(x) for x in f["ergebnis"]],
+                                 u.homework_view([homework(x) for x in f["eingabe"]], tag(f["heute"])))
+        for f in abschnitt(self.doc, "exams_view"):
+            with self.subTest(f["name"]):
+                self.assertEqual([exam(x) for x in f["ergebnis"]],
+                                 u.exams_view([exam(x) for x in f["eingabe"]], tag(f["heute"])))
+        for f in abschnitt(self.doc, "classreg_view"):
+            with self.subTest(f["name"]):
+                self.assertEqual([classreg(x) for x in f["ergebnis"]],
+                                 u.classreg_view([classreg(x) for x in f["eingabe"]], tag(f["heute"]), f["tage"], f["eintraege"]))
+        for f in abschnitt(self.doc, "messages_view"):
+            with self.subTest(f["name"]):
+                self.assertEqual([message(x) for x in f["ergebnis"]],
+                                 u.messages_view([message(x) for x in f["eingabe"]], tag(f["heute"]), f["tage"]))
+
+    def test_overview(self):
+        for f in abschnitt(self.doc, "overview"):
+            with self.subTest(f["name"]):
+                args = ([kind(k) for k in f["kinder"]], [message(m) for m in f["nachrichten"]],
+                        dt.datetime.fromisoformat(f["jetzt"]))
+                if "limit" in f:
+                    args += (f["limit"],)
+                self.assertEqual([u.OverviewItem(**x) for x in f["ergebnis"]], u.overview(*args))
+
+
+def webuntis_stunden():
+    tt = laden("webuntis/timetable.json")["result"]
+    tg = laden("webuntis/timegrid.json")["result"]
+    raster = [(d["day"], x["name"], x["startTime"], x["endTime"]) for d in tg for x in d["timeUnits"]]
+    return u.apply_timegrid([u.parse_lesson(x) for x in tt], raster)
+
+
+class Auslesen(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = laden("auslesen.json")
+
+    def vergleich(self, abschnitt_name, funktion, modell):
+        for f in abschnitt(self.doc, abschnitt_name):
+            with self.subTest(f"{abschnitt_name}: {f.get('name', f.get('eingabe'))}"):
+                ist = funktion(f["eingabe"])
+                soll = f["ergebnis"]
+                self.assertEqual(None if soll is None else modell(soll), ist)
+
+    def test_parse_date(self):
+        self.vergleich("parse_date", u.parse_date, lambda x: x)
+
+    def test_parse_time(self):
+        self.vergleich("parse_time", u.parse_time, lambda x: x)
+
+    def test_strip_html(self):
+        self.vergleich("strip_html", u.strip_html, lambda x: x)
+
+    def test_parse_lesson(self):
+        self.vergleich("parse_lesson", u.parse_lesson, lesson)
+
+    def test_parse_homework(self):
+        self.vergleich("parse_homework", u.parse_homework, homework)
+
+    def test_parse_exam_rest(self):
+        self.vergleich("parse_exam_rest", u.parse_exam_rest, exam)
+
+    def test_parse_exam_legacy(self):
+        self.vergleich("parse_exam_legacy", u.parse_exam_legacy, exam)
+
+    def test_parse_absence(self):
+        self.vergleich("parse_absence", u.parse_absence, classreg)
+
+    def test_stunden_aus_den_rohantworten(self):
+        f = abschnitt(self.doc, "webuntis_stunden")[0]
+        self.assertEqual(lessons(f["ergebnis"]), webuntis_stunden())
+        self.assertGreater(len(f["ergebnis"]), 10)
+
+
+class Feste(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = laden("feste.json")
+
+    def test_kalender(self):
+        jahre = abschnitt(self.doc, "kalender", 13)
+        self.assertEqual(list(range(2023, 2036)), [k["jahr"] for k in jahre])
+        for k in jahre:
+            j = k["jahr"]
+            with self.subTest(j):
+                self.assertEqual(k["advent"], [feste.advent_sunday(j, n).isoformat() for n in range(1, 5)])
+                self.assertEqual(k["chanukka_erster_tag"], feste.hanukkah_first_day(j).isoformat())
+                self.assertEqual(k["ramadan"], [[a.isoformat(), b.isoformat()] for a, b in feste.ramadan_ranges(j)])
+                self.assertEqual(k["zuckerfest_erster_tag"], [d.isoformat() for d in feste.eid_al_fitr_days(j)])
+
+    def test_geburtstage(self):
+        for f in abschnitt(self.doc, "geburtstage"):
+            with self.subTest(f):
+                ist = feste.birthday_today([tuple(k) for k in f["kinder"]], tag(f["tag"]))
+                self.assertEqual(f["ergebnis"], [list(x) for x in ist])
+        for f in abschnitt(self.doc, "design_am_geburtstag"):
+            with self.subTest(f):
+                t = feste.theme_for(dt.datetime.fromisoformat(f["tag"] + "T12:00"), feste.ThemeSettings("saisonal", f["fest"]),
+                                    [tuple(k) for k in f["kinder"]])
+                self.assertEqual(f["ergebnis"], [t.key, t.ornament])
+
+    def test_verlaeufe_tag_fuer_tag(self):
+        verlaeufe = abschnitt(self.doc, "verlaeufe", 9)
+        for v in verlaeufe:
+            with self.subTest(v["name"]):
+                einst = feste.ThemeSettings(v["design"], v["fest"], v["versatz"])
+                stunde = int(v["uhrzeit"][:2])
+                erwartet = tag("2023-01-01")
+                for von, bis, design, bild in v["zeitraeume"]:
+                    self.assertEqual(erwartet, tag(von), "Lücke oder Überlappung")
+                    d = tag(von)
+                    while d <= tag(bis):
+                        t = feste.theme_for(dt.datetime.combine(d, dt.time(stunde)), einst)
+                        self.assertEqual((design, bild), (t.key, t.ornament), d.isoformat())
+                        d += dt.timedelta(days=1)
+                    erwartet = d
+                self.assertEqual(tag("2036-01-01"), erwartet, "die Zeiträume enden nicht am 31.12.2035")
+
+    def test_jedes_bild_existiert(self):
+        bilder = {p.stem for p in (WURZEL / "assets" / "decor").glob("*.png")}
+        fehlt = {b for v in self.doc["verlaeufe"] for _, _, _, b in v["zeitraeume"] if b and b not in bilder}
+        self.assertEqual(set(), fehlt)
+
+
+class Diagnose(unittest.TestCase):
+    def test_anonymisieren(self):
+        """Eingaben exakt lesen (Decimal), erwartete Ausgabe als gewöhnliche Zahlen; die Plattformen lesen ebenso."""
+        text = (FAELLE / "diagnose.json").read_text("utf-8")
+        eingaben = json.loads(text, parse_float=decimal.Decimal)
+        erwartet = json.loads(text)
+        faelle = abschnitt(eingaben, "faelle", 50)
+        for f, e in zip(faelle, erwartet["faelle"]):
+            with self.subTest(f["name"]):
+                ids: dict = {}
+                self.assertEqual(e["erwartet"], [u.anonymize(x, ids=ids) for x in f["eingabe"]])
+
+
+class Texte(unittest.TestCase):
+    """Die Texte (gemeinsam/texte.json) hängen im Erzeuger tools/gemeinsam.py (RF-6)."""
+
+    def test_erzeuger_kennt_die_texte(self):
+        sys.path.insert(0, str(WURZEL / "tools"))
+        import gemeinsam
+        import gemeinsam_texte
+        soll = gemeinsam.erzeuger()
+        # nur Dateien, die es schon gibt (eine Umstellung legt ihre Datei an); jede muss dann aktuell sein
+        for pfad in gemeinsam_texte.erzeuge(gemeinsam_texte.lade()):
+            self.assertEqual((WURZEL / pfad).exists(), (WURZEL / pfad) in soll, pfad)
+        self.assertEqual([], [p for p in gemeinsam_texte.pruefen(WURZEL)])
+
+
+class FiktiveDaten(unittest.TestCase):
+    """fiktiv.json ist die Quelle der fiktiven Namen; der Mock liest sie und schreibt die Zeilen, die Kotlin, Swift
+    und C# noch mit einem regulären Ausdruck lesen (Übergang)."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.f = json.loads((WURZEL / "gemeinsam" / "fiktiv.json").read_text("utf-8"))
+        sys.path.insert(0, str(WURZEL / "tools"))
+        argv, sys.argv = sys.argv, ["mock_untis"]   # das Modul liest beim Import einen Port aus sys.argv
+        try:
+            import mock_untis
+        finally:
+            sys.argv = argv
+        cls.mock = mock_untis
+
+    def test_mock_liest_fiktiv_json(self):
+        m, f = self.mock, self.f
+        self.assertEqual(f["faecher"], m.SU)
+        self.assertEqual(f["lehrer"], m.TE)
+        for k, v in f["schueler"].items():
+            s = m.STUDENTS[int(k)]
+            self.assertEqual((v["name"], v["kuerzel"], (v["klasse_id"], v["klasse"])), (s["name"], s["short"], s["klasse"]))
+        self.assertEqual(f["klasse_unbekannt"], m.KLASSE_UNBEKANNT)
+
+    def test_uebergangszeilen_im_mock(self):
+        m, f = self.mock, self.f
+        self.assertEqual({int(k): v["geburtstag"] for k, v in {**f["schueler"], **f["eltern"]}.items()}, m.GEBURTSTAGE)
+        self.assertEqual(f["geburtstag_schalttag"], m.GEBURTSTAG_SCHALTTAG)
+        self.assertEqual((f["server"], f["server_2"]), (m.FIKTIVER_SERVER, m.FIKTIVER_SERVER_2))
+        self.assertEqual((f["schule_mit_bindestrich"], f["schule_mit_leerzeichen"]),
+                         (m.SCHULE_MIT_BINDESTRICH, m.SCHULE_MIT_LEERZEICHEN))
+
+    def test_namen_fuer_die_tests_der_diagnose_stehen_im_mock_text(self):
+        """Kotlin, Swift und C# lesen Lehrer, Fächer, Klasse und Namen noch mit einem regulären Ausdruck aus dem
+        Quelltext des Mocks (Übergang): die Zeilen müssen dort stehen."""
+        quelle = (WURZEL / "tools" / "mock_untis.py").read_text("utf-8")
+        f = self.f
+        for name in (*f["faecher"].values(), *f["lehrer"].values(),
+                     *(x for v in f["schueler"].values() for x in (v["name"], v["kuerzel"]))):
+            self.assertIn(name, quelle)
+        self.assertRegex(quelle, r'(?m)^TE = \{[^}]*"Müller"[^}]*\}')
+        self.assertRegex(quelle, r'(?m)^KLASSE_UNBEKANNT = "' + f["klasse_unbekannt"] + '"')
+
+    def test_nur_fiktive_server(self):
+        for s in (self.f["server"], self.f["server_2"]):
+            self.assertTrue(s.endswith(".example"), s)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -119,30 +119,56 @@ enum Store {
         return try? JSONDecoder().decode(type, from: d)
     }
 
-    private static func write<T: Encodable>(_ value: T, _ name: String) {
-        guard let d = try? JSONEncoder().encode(value) else { return }
-        try? d.write(to: file(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    /** Atomar (Zwischendatei, dann Umbenennen); ein Fehler wird geworfen, nicht verschluckt (RFB-11). */
+    private static func write<T: Encodable>(_ value: T, _ name: String) throws {
+        let d = try JSONEncoder().encode(value)
+        do { try d.write(to: file(name), options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]) }
+        catch { throw WriteFailedError() }
     }
 
     private static let lock = NSLock()
 
     // ------------------------------------------------------------------ Einstellungen
 
+    /**
+     * Die Einstellungen. Eine beschädigte config.json wird zur Seite gelegt (config.unlesbar.json) und nie überschrieben;
+     * eine, die sich gerade nicht lesen lässt (Dateischutz vor dem ersten Entsperren), bleibt, wie sie ist (RFB-11).
+     * Ohne gültige Datei gilt Config(); gespeichert wird dann nur über updateConfig, das in dem Fall nichts schreibt.
+     */
+    private static func readConfig() -> (config: Config, writable: Bool) {
+        switch SafeFile.load(Config.self, from: file("config.json")) {
+        case .value(let c): return (c, true)
+        case .missing: return (Config(), true)
+        case .corrupt:
+            SafeFile.setAside(file("config.json"))
+            return (Config(), true)
+        case .unavailable: return (Config(), false)
+        }
+    }
+
     static func loadConfig() -> Config {
         lock.lock(); defer { lock.unlock() }
-        return read(Config.self, "config.json") ?? Config()
+        return readConfig().config
     }
 
-    static func saveConfig(_ c: Config) {
-        lock.lock(); defer { lock.unlock() }
-        write(c, "config.json")
+    /** Die Einstellungen waren nicht lesbar und liegen zur Seite: dem Benutzer sagen (bis wieder ein Zugang da ist). */
+    static var setAsideNote: String? {
+        SafeFile.asideFiles(of: file("config.json")).isEmpty ? nil : SafeFile.unreadableNote
     }
 
-    static func updateConfig(_ f: (inout Config) throws -> Void) rethrows {
+    static func saveConfig(_ c: Config) throws {
         lock.lock(); defer { lock.unlock() }
-        var c = read(Config.self, "config.json") ?? Config()
+        guard readConfig().writable else { throw UnreadableStoreError() }
+        try write(c, "config.json")
+    }
+
+    static func updateConfig(_ f: (inout Config) throws -> Void) throws {
+        lock.lock(); defer { lock.unlock() }
+        let current = readConfig()
+        guard current.writable else { throw UnreadableStoreError() }
+        var c = current.config
         try f(&c)
-        write(c, "config.json")
+        try write(c, "config.json")
     }
 
     static func newAccountId(_ cfg: Config) -> String {
@@ -163,8 +189,8 @@ enum Store {
         }
     }
 
-    static func removeAccount(_ id: String) {
-        updateConfig { c in
+    static func removeAccount(_ id: String) throws {
+        try updateConfig { c in
             c.accounts.removeAll { $0.id == id }
             c.aliases = c.aliases.filter { !$0.key.hasPrefix("\(id):") }
             c.birthdays = c.birthdays.filter { !$0.key.hasPrefix("\(id):") }
@@ -187,7 +213,8 @@ enum Store {
         return c.data
     }
 
-    static func saveData(_ acc: Account, _ data: AccountData) { write(Cached(key: acc.cacheKey, data: data), "state-\(acc.id).json") }
+    /** Zwischenspeicher: geht ein Schreiben schief, bleibt der alte Stand (und der nächste Abruf lädt neu). */
+    static func saveData(_ acc: Account, _ data: AccountData) { try? write(Cached(key: acc.cacheKey, data: data), "state-\(acc.id).json") }
 
     static func deleteData(_ id: String) { try? FileManager.default.removeItem(at: file("state-\(id).json")) }
 
@@ -209,7 +236,7 @@ enum Store {
         var s = all[key] ?? WidgetState()
         f(&s)
         all[key] = s
-        write(all, "widgets.json")
+        try? write(all, "widgets.json")
     }
 
     // ------------------------------------------------------------------ Laden-Anzeige
@@ -225,7 +252,7 @@ enum Store {
         let now = Date().timeIntervalSince1970
         r.loadingSince = on ? now : 0
         if on { r.lastAttempt = now }
-        write(r, "runtime.json")
+        try? write(r, "runtime.json")
     }
 
     static var isLoading: Bool {
@@ -237,16 +264,15 @@ enum Store {
 
     // ------------------------------------------------------------------ Sperre über Prozesse (App + Widgets)
 
-    /** Führt f aus, während keine andere App-/Widget-Instanz abruft (WebUntis: eine Sitzung je Konto). */
-    static func exclusive<T>(_ f: () -> T) -> T {
-        let path = file("refresh.lock").path
-        let fd = open(path, O_CREAT | O_RDWR, 0o600)
-        if fd < 0 { return f() }
-        defer { close(fd) }
-        flock(fd, LOCK_EX)
-        defer { flock(fd, LOCK_UN) }
-        return f()
-    }
+    /**
+     * Führt f aus, während keine andere App-/Widget-Instanz abruft (WebUntis: eine Sitzung je Konto) – Abruf,
+     * Verbindungstest und Diagnose. Wartet auf die Sperre. nil nur, wenn sich die Sperrdatei nicht öffnen lässt:
+     * dann wird nicht ohne Sperre abgerufen (RFB-7, RFB-10).
+     */
+    static func exclusive<T>(_ f: () -> T) -> T? { FileLock.run(file("refresh.lock").path, wait: true, f) }
+
+    /** Wie exclusive, wartet aber nicht: nil, wenn schon ein Abruf läuft (Widgets – der laufende lädt die Timelines neu). */
+    static func tryExclusive<T>(_ f: () -> T) -> T? { FileLock.run(file("refresh.lock").path, wait: false, f) }
 }
 
 struct KeychainError: LocalizedError {
@@ -268,17 +294,20 @@ enum Keychain {
         return q
     }
 
-    /** Ersetzen = löschen und neu anlegen; ein leeres Passwort bekommt keinen Eintrag. */
+    /**
+     * Ändern mit SecItemUpdate, nur ein neuer Eintrag mit SecItemAdd: scheitert das Speichern, bleibt das alte Passwort
+     * (RFB-14, SI-2). Ein leeres Passwort bekommt keinen Eintrag.
+     */
     static func set(_ password: String, for id: String) throws {
-        remove(id)
-        if password.isEmpty { return }
+        if password.isEmpty { remove(id); return }
         var status = errSecSuccess
         for group in [Store.group, nil] {
-            var q = query(id, group: group)
-            q[kSecValueData as String] = Data(password.utf8)
+            let q = query(id, group: group)
             // Widgets laden auch bei gesperrtem Gerät (nach dem ersten Entsperren)
-            q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            status = SecItemAdd(q as CFDictionary, nil)
+            let attributes: [String: Any] = [kSecValueData as String: Data(password.utf8),
+                                             kSecAttrAccessible as String: kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly]
+            status = SecItemUpdate(q as CFDictionary, attributes as CFDictionary)
+            if status == errSecItemNotFound { status = SecItemAdd(q.merging(attributes) { $1 } as CFDictionary, nil) }
             if status == errSecSuccess { return }
         }
         throw KeychainError(status: status)

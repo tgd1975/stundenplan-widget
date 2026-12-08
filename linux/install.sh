@@ -10,7 +10,10 @@ APPS="$DATA/applications"
 ICONS="$DATA/icons/hicolor/scalable/apps"
 
 mkdir -p "$DEST" "$APPS" "$ICONS"
-cp "$SRC/stundenplan.py" "$SRC/untis.py" "$SRC/feste.py" "$SRC/einstellungen.py" "$DEST/"
+# alle Module der Referenz (nicht die Tests): neue Module brauchen hier keine Zeile
+for f in "$SRC"/*.py; do
+  case "${f##*/}" in test_*) ;; *) cp "$f" "$DEST/" ;; esac
+done
 mkdir -p "$DEST/decor" && cp "$SRC/../assets/decor/"*.png "$DEST/decor/"
 chmod +x "$DEST/stundenplan.py" "$DEST/einstellungen.py"
 cp "$SRC/stundenplan-widget.svg" "$ICONS/stundenplan-widget.svg"

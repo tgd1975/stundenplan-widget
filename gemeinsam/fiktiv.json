@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "faecher": {"M": "Mathematik", "D": "Deutsch", "E": "Englisch", "BIO": "Biologie", "SP": "Sport",
+              "GE": "Geschichte", "PH": "Physik", "KU": "Kunst", "INF": "Informatik", "MU": "Musik"},
+  "lehrer": {"MUE": "Müller", "SCH": "Schmidt", "WEB": "Weber", "BEC": "Becker", "HOF": "Hoffmann"},
+  "schueler": {
+    "1234": {"name": "Max Muster", "kuerzel": "MusMax", "klasse_id": 71, "klasse": "8b", "geburtstag": "2012-03-14"},
+    "1235": {"name": "Mia Muster", "kuerzel": "MusMia", "klasse_id": 52, "klasse": "5a", "geburtstag": "2015-01-01"}
+  },
+  "eltern": {
+    "900": {"geburtstag": "1985-06-15"}
+  },
+  "klasse_unbekannt": "9z",
+  "geburtstag_schalttag": "2016-02-29",
+  "server": "schule.example",
+  "server_2": "x.example",
+  "schule_mit_bindestrich": "s t-u",
+  "schule_mit_leerzeichen": "s t"
+}

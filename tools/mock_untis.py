@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Nachgebauter WebUntis-Server (JSON-RPC + Schulsuche) mit fiktiven Daten – nur für Tests.
 
-Start: python3 tools/mock_untis.py 8765
+Start: python3 tools/mock_untis.py 8765     (oder --port 8765)
+  --warten  startet den Server im Hintergrund und kehrt erst zurück, wenn er antwortet (Exit 0; nach 10 s ohne Antwort
+            Exit 1) – für Skripte und die CI: python3 tools/mock_untis.py --port 8765 --warten > mock.log 2>&1
 Schule gym-musterstadt; Schülerkonto max / geheim, Elternkonto eltern / geheim (Kinder Max 8b, Mia 5a).
 REST-Exams auf 403 schalten (Fallback testen): GET /_config?examsRest=403
 Klassenbuch-Methode abschalten wie bei manchen Schulen (-32601): GET /_config?classreg=0
@@ -11,19 +13,50 @@ Für Bildschirmfotos der Website: GET /_config?bilder=1&heute=20261109 – „he
 Max hat an diesem Schultag (sonst am nächsten) Entfall, Vertretung, Raumänderung und Prüfung, die
 anderen Tage sind ohne Änderungen und ohne Ferien, nichts fällt auf ein Wochenende. Zurück mit
 bilder=0&heute=0.
+
+Fehlerfälle für die Tests des Abrufs (Konzept review.md, RF-2); alles über /_config, zurück mit reset=1:
+  fehler=<Ziel>:<Art>[:<Anzahl>[:<nach>]][,…]  Störung für Anfragen, deren Pfad <Ziel> enthält oder deren
+      JSON-RPC-Methode <Ziel> heißt (zum Beispiel rest/view/v1/exams, getTimetable, authenticate, logout).
+      Art: eine Zahl = HTTP-Status ohne Inhalt (401, 403, 503 …) | rpc-7004 = JSON-RPC-Fehler mit diesem Code |
+      abbruch = Verbindung ohne Antwort schließen | kaputt = 200 mit einem Text statt eines Objekts |
+      keinjson = 200 mit einer HTML-Seite. Anzahl: wie oft (Standard: immer); nach: so viele passende Anfragen
+      zuerst normal beantworten (zum Beispiel authenticate:rpc-8504:-1:1 = die erste Anmeldung klappt, die
+      weiteren nicht). Beispiel: fehler=rest/view/v1/exams:401:1
+  homeworkRest=<Status>  Hausübungen per REST (Rückfall auf die alte Schnittstelle bei 400, 403, 404, 405)
+  messagesRest=<Status>, news=<Status>  die beiden Quellen der Mitteilungen
+  examsDeleted=1  ein gelöschter Test in der Antwort | namenLeer=1  Kinder ohne Namen im Menü
+  classregElement=0  getClassregEvents mit Element antwortet -32602 (nur ohne Element klappt es)
+  ungueltigesDatum=1  ein Stundenplaneintrag am 20261345 und eine Hausübung fällig am 2026-02-30
+  /_log nennt je getTimetable-Aufruf "span" (Tage von bis) und je getClassregEvents "element" (mit Element).
 """
 import json, sys, datetime, uuid, base64, time
+from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlparse, parse_qs
 
-PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
+def _argumente(argv):
+    """(Port, warten) aus der Kommandozeile: `8765`, `--port 8765` und `--warten`."""
+    port, warten, rest = 8765, False, list(argv)
+    while rest:
+        a = rest.pop(0)
+        if a == "--warten":
+            warten = True
+        elif a == "--port" and rest:
+            port = int(rest.pop(0))
+        elif a.isdigit():
+            port = int(a)
+    return port, warten
+
+
+PORT, WARTEN = _argumente(sys.argv[1:])
 LOG = []
+FAULTS = []   # Störungen aus /_config?fehler=… (siehe Kopf)
 
 GRID = [("1", 800, 845), ("2", 845, 930), ("3", 950, 1035), ("4", 1035, 1120),
         ("5", 1140, 1225), ("6", 1225, 1310), ("7", 1400, 1445), ("8", 1445, 1530)]
-SU = {"M": "Mathematik", "D": "Deutsch", "E": "Englisch", "BIO": "Biologie", "SP": "Sport",
-      "GE": "Geschichte", "PH": "Physik", "KU": "Kunst", "INF": "Informatik", "MU": "Musik"}
-TE = {"MUE": "Müller", "SCH": "Schmidt", "WEB": "Weber", "BEC": "Becker", "HOF": "Hoffmann"}
+# Namen, Klassen und Fächer stehen in gemeinsam/fiktiv.json (alle Plattformen lesen dieselbe Datei, SI-7)
+FIKTIV = json.loads((Path(__file__).resolve().parent.parent / "gemeinsam" / "fiktiv.json").read_text("utf-8"))
+# SU (Fächer) und TE (Lehrer) aus fiktiv.json stehen im erzeugten Block unten
 # weekday (0=Mon) -> list of (periodIdx from, periodIdx to, subject, teacher, room, extra)
 PLAN = {
     0: [(0, 1, "M", "MUE", "101", {}), (2, 2, "D", "SCH", "101", {"code": "cancelled", "substText": "Entfall wegen Fortbildung"}),
@@ -49,25 +82,37 @@ PLAN_BILDER = [(0, 0, "M", "MUE", "101", {}), (1, 1, "D", "SCH", "101", {}), (2,
                (4, 4, "PH", "BEC", "PH2", {"te_org": "WEB", "code": "irregular"}),
                (5, 5, "BIO", "BEC", "BIO1", {"ro_org": "101", "code": "irregular"}),
                (6, 6, "M", "MUE", "101", {"lstype": "ex", "info": "Schularbeit"})]
-STUDENTS = {1234: {"name": "Max Muster", "short": "MusMax", "klasse": (71, "8b"), "plan": None},
-            1235: {"name": "Mia Muster", "short": "MusMia", "klasse": (52, "5a"), "plan": "mia"}}
-KLASSE_UNBEKANNT = "9z"   # eine Klasse, die es hier nicht gibt (Test „Klasse nicht gefunden“)
-# Fiktive Geburtstage, nur für die Tests der Diagnose (SI-7); die Antworten des Mocks enthalten sie nicht.
+STUDENTS = {int(k): {"name": v["name"], "short": v["kuerzel"], "klasse": (v["klasse_id"], v["klasse"]),
+                     "plan": "mia" if k == "1235" else None} for k, v in FIKTIV["schueler"].items()}
+# Die folgenden Zeilen schreibt tools/gemeinsam.py aus gemeinsam/fiktiv.json (SI-7: fiktive Geburtstage, nur für die
+# Tests der Diagnose; „.example“ ist für Beispiele reserviert). Kotlin, Swift und C# lesen sie noch mit einem regulären
+# Ausdruck von hier; sobald sie fiktiv.json selbst lesen, fällt dieser Block weg.
+# --- von tools/gemeinsam.py erzeugt (Anfang) ---
 GEBURTSTAGE = {1234: "2012-03-14", 1235: "2015-01-01", 900: "1985-06-15"}
-GEBURTSTAG_SCHALTTAG = "2016-02-29"   # fiktiv, nur für die Schalttag-Regel der Geburtstage
-# Fiktive Server und Schulnamen für Tests ohne Mock-Aufruf (SI-7; „.example“ ist für Beispiele reserviert). Die Tests lesen sie von hier.
+GEBURTSTAG_SCHALTTAG = "2016-02-29"
 FIKTIVER_SERVER = "schule.example"
 FIKTIVER_SERVER_2 = "x.example"
 SCHULE_MIT_BINDESTRICH = "s t-u"
 SCHULE_MIT_LEERZEICHEN = "s t"
+KLASSE_UNBEKANNT = "9z"
+SU = {"M": "Mathematik", "D": "Deutsch", "E": "Englisch", "BIO": "Biologie", "SP": "Sport", "GE": "Geschichte", "PH": "Physik", "KU": "Kunst", "INF": "Informatik", "MU": "Musik"}
+TE = {"MUE": "Müller", "SCH": "Schmidt", "WEB": "Weber", "BEC": "Becker", "HOF": "Hoffmann"}
+FIKTIVE_SCHUELER = ["Max Muster", "MusMax", "Mia Muster", "MusMia"]
+# --- von tools/gemeinsam.py erzeugt (Ende) ---
 USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["STUDENT"], "children": [1234]},
          "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
 SESSIONS = {}   # sid -> user
 TOKENS = {}     # token -> user
 CONFIG = {"examsRest": 200, "classreg": 1, "ferien": 0}
+DEFAULTS = dict(CONFIG)
 IDS = {}
 def eid(kind, name):
     return IDS.setdefault((kind, name), len(IDS) + 10)
+
+def kname(c):
+    """Name eines Kindes im Menü und in app/data; mit namenLeer=1 leer."""
+    return "" if CONFIG.get("namenLeer") else STUDENTS[c]["name"]
+
 
 def lessons_for(day: datetime.date, student: int = 1234):
     out = []
@@ -126,9 +171,11 @@ def homework_items(student):
     if CONFIG.get("bilder"):   # eine erledigte Hausübung ist nur zu sehen, solange sie noch fällig ist
         base = [(su, text, abs(due) + 1 if done else due, done) for su, text, due, done in base]
     out = []
+    if CONFIG.get("ungueltigesDatum"):
+        base = base + [("M", "Datum gibt es nicht", 0, False)]
     for i, (su, text, due, done) in enumerate(base):
         out.append({"id": student * 100 + i, "lessonId": 5000 + i, "date": iso(t - datetime.timedelta(days=2)),
-                    "dueDate": iso(tag(due)), "homework": text, "remark": "",
+                    "dueDate": "2026-02-30" if text == "Datum gibt es nicht" else iso(tag(due)), "homework": text, "remark": "",
                     "completed": done, "createdByUser": "MUE", "attachments": [], "classId": kid,
                     "subject": {"id": eid("su", su), "name": SU[su], "nameShort": su}})
     return out
@@ -218,6 +265,31 @@ class H(BaseHTTPRequestHandler):
                     "auth": self.headers.get("Authorization"), "tenant": self.headers.get("Tenant-Id"),
                     "ua": self.headers.get("User-Agent")})
 
+    def _stoerung(self, path, method, rid=None):
+        """Beantwortet die Anfrage mit der ersten passenden Störung (/_config?fehler=…); True, wenn das geschehen ist."""
+        for f in FAULTS:
+            if f["ziel"] not in path and f["ziel"] != method:
+                continue
+            f["gesehen"] += 1
+            if f["gesehen"] <= f["nach"] or (f["anzahl"] >= 0 and f["verbraucht"] >= f["anzahl"]):
+                continue
+            f["verbraucht"] += 1
+            art = f["art"]
+            if art == "abbruch":
+                self.close_connection = True
+            elif art == "kaputt":
+                self._send("kaputt")
+            elif art == "keinjson":
+                body = b"<html>kaputt</html>"
+                self.send_response(200); self.send_header("Content-Type", "text/html")
+                self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+            elif art.startswith("rpc"):
+                self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": int(art[3:]), "message": "Störung"}})
+            else:
+                self._send({"errorCode": "UNAUTHORIZED" if art == "401" else "SERVER_ERROR"}, status=int(art))
+            return True
+        return False
+
     # ------------------------------------------------------------------ GET
     def do_GET(self):
         u = urlparse(self.path); q = {k: v[0] for k, v in parse_qs(u.query).items()}
@@ -225,8 +297,19 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/_log":
             return self._send(LOG)
         if u.path == "/_config":
-            for k, v in q.items(): CONFIG[k] = int(v)
+            if q.pop("reset", "0") == "1":
+                CONFIG.clear(); CONFIG.update(DEFAULTS); FAULTS.clear()
+            for k, v in q.items():
+                if k == "fehler":
+                    for spec in v.split(","):
+                        ziel, art, *rest = spec.split(":")
+                        zahlen = [int(x) for x in rest] + [-1, 0][len(rest):]
+                        FAULTS.append({"ziel": ziel, "art": art, "anzahl": zahlen[0], "nach": zahlen[1],
+                                       "gesehen": 0, "verbraucht": 0})
+                else:
+                    CONFIG[k] = int(v)
             return self._send(CONFIG)
+        if self._stoerung(u.path, None): return
         if u.path == "/WebUntis/api/token/new":
             user, _ = self._session_user()
             if not user:
@@ -238,21 +321,21 @@ class H(BaseHTTPRequestHandler):
             user = self._rest_user(need_tenant=False)
             if not user: return
             uinfo = USERS[user]
-            person = ({"id": uinfo["personId"], "displayName": STUDENTS[uinfo["personId"]]["name"], "imageUrl": None}
+            person = ({"id": uinfo["personId"], "displayName": kname(uinfo["personId"]), "imageUrl": None}
                       if uinfo["personType"] == 5 else {"id": 900, "displayName": "Eltern Muster", "imageUrl": None})
             data = {"tenant": {"id": "4711", "displayName": "Gymnasium Musterstadt", "name": "gym-musterstadt"},
                     "currentSchoolYear": {"id": 12, "name": "2026/2027", "dateRange": {"start": "2026-09-07", "end": "2027-07-09"}},
                     "user": {"id": 77, "name": user, "locale": "de", "email": None, "roles": uinfo["roles"],
                              "permissions": {"views": []}, "person": person,
-                             "students": [{"id": c, "displayName": STUDENTS[c]["name"]} for c in uinfo["children"]] if uinfo["personType"] != 5 else []},
+                             "students": [{"id": c, "displayName": kname(c)} for c in uinfo["children"]] if uinfo["personType"] != 5 else []},
                     "permissions": [], "settings": [], "holidays": []}
             return self._send(data)
         if u.path == "/WebUntis/api/rest/view/v1/timetable/menu":
             user = self._rest_user()
             if not user: return
             uinfo = USERS[user]
-            res = lambda c: {"type": "STUDENT", "resource": {"id": c, "shortName": STUDENTS[c]["short"], "longName": STUDENTS[c]["name"],
-                                                             "displayName": STUDENTS[c]["name"]}, "imageUrl": None}
+            res = lambda c: {"type": "STUDENT", "resource": {"id": c, "shortName": "" if CONFIG.get("namenLeer") else STUDENTS[c]["short"],
+                                                             "longName": kname(c), "displayName": kname(c)}, "imageUrl": None}
             if uinfo["personType"] == 5:
                 return self._send({"myTimetable": res(uinfo["personId"]), "dependents": [], "availableTimetables": ["MY_TIMETABLE", "CLASS"]})
             return self._send({"myTimetable": None, "dependents": [res(c) for c in uinfo["children"]], "availableTimetables": ["MY_TIMETABLE"]})
@@ -262,6 +345,8 @@ class H(BaseHTTPRequestHandler):
             if CONFIG["examsRest"] != 200:
                 return self._send({"errorCode": "FORBIDDEN"}, status=CONFIG["examsRest"])
             ex = [dict((k, v) for k, v in e.items() if k != "_old") for c in USERS[user]["children"] for e in exam_items(c)]
+            if CONFIG.get("examsDeleted"):   # ein gelöschter Test, sonst wie der erste
+                ex.append(dict(ex[0], examId=999, examName="Gelöscht", deleted=True))
             return self._send({"withDeleted": False, "exams": ex})
         if u.path == "/WebUntis/api/exams":   # alte Variante
             user, _ = self._session_user()
@@ -289,6 +374,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/WebUntis/api/rest/view/v1/messages":
             user = self._rest_user()
             if not user: return
+            if CONFIG.get("messagesRest", 200) != 200:
+                return self._send({"errorCode": "FORBIDDEN"}, status=CONFIG["messagesRest"])
             t = TODAY()
             return self._send({"incomingMessages": [
                 {"id": 31, "subject": "Elternabend am Donnerstag", "contentPreview": "Liebe Eltern, …", "sentDateTime": f"{iso(t - datetime.timedelta(days=1))}T10:15",
@@ -301,6 +388,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/WebUntis/api/public/news/newsWidgetData":
             user, _ = self._session_user()
             if not user: return self._send({"errorCode": "UNAUTHORIZED"}, status=401)
+            if CONFIG.get("news", 200) != 200:
+                return self._send({"errorCode": "FORBIDDEN"}, status=CONFIG["news"])
             return self._send({"data": {"messagesOfDay": [{"id": 1, "subject": "Schulfrei am Freitag",
                                                            "text": "<p>Wegen der <b>Lehrerkonferenz</b> ist am Freitag schulfrei.</p>",
                                                            "isExpanded": False, "attachments": []}], "systemMessage": None, "rssUrl": ""}})
@@ -321,6 +410,16 @@ class H(BaseHTTPRequestHandler):
         rid = req.get("id") if isinstance(req, dict) else None
         self._log(u.path, m or "POST")
         LOG[-1]["school"] = q.get("school", [None])[0]
+        params = req.get("params") if isinstance(req, dict) else None
+        if m == "getTimetable" and isinstance(params, dict):
+            o = params.get("options") or {}
+            try:
+                LOG[-1]["span"] = (to_date(o["endDate"]) - to_date(o["startDate"])).days
+            except (KeyError, ValueError, TypeError):
+                pass
+        if m == "getClassregEvents" and isinstance(params, dict):
+            LOG[-1]["element"] = bool((params.get("options") or params).get("element"))
+        if self._stoerung(u.path, m, rid): return
         if u.path.endswith("/schoolquery2"):
             s = (req.get("params") or [{}])[0].get("search", "")
             if len(s) < 3:
@@ -336,6 +435,8 @@ class H(BaseHTTPRequestHandler):
         if u.path == "/WebUntis/api/rest/view/v1/classreg/homework/list":
             user = self._rest_user()
             if not user: return
+            if CONFIG.get("homeworkRest", 200) != 200:
+                return self._send({"errorCode": "FORBIDDEN"}, status=CONFIG["homeworkRest"])
             cid = req.get("classId")
             hws = [h for c in USERS[user]["children"] for h in homework_items(c) if cid in (None, STUDENTS[c]["klasse"][0])]
             return self._send({"homeworkList": [dict((k, v) for k, v in h.items() if k != "classId") for h in hws]})
@@ -367,6 +468,8 @@ class H(BaseHTTPRequestHandler):
         if m == "getClassregEvents":
             p = req.get("params") or {}
             el = (p.get("options") or p).get("element") or {}
+            if el and CONFIG.get("classregElement", 1) == 0:
+                return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -32602, "message": "invalid params"}})
             kids = [el["id"]] if el.get("id") else uinfo["children"]
             if any(k not in uinfo["children"] for k in kids):
                 return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -8509, "message": "no right"}})
@@ -387,10 +490,30 @@ class H(BaseHTTPRequestHandler):
                 if CONFIG.get("bilder") or not (CONFIG.get("ferien") and FERIEN[0] <= d <= FERIEN[1]):
                     out += lessons_for(d, student)
                 d += datetime.timedelta(days=1)
+            if CONFIG.get("ungueltigesDatum"):   # ein Tag, den es nicht gibt
+                out.append(dict(lessons_for(d0, student)[0], date=20261345) if lessons_for(d0, student) else
+                           {"date": 20261345, "startTime": 800, "endTime": 845, "su": [{"name": "M"}]})
             return self._send({"jsonrpc": "2.0", "id": rid, "result": out})
         return self._send({"jsonrpc": "2.0", "id": rid, "error": {"code": -32601, "message": "method not found"}})
 
 
+def _im_hintergrund_starten():
+    """--warten: den Server als eigenen Prozess starten und warten, bis er antwortet."""
+    import subprocess, urllib.request
+    subprocess.Popen([sys.executable, str(Path(__file__).resolve()), "--port", str(PORT)], start_new_session=True)
+    ende = time.time() + 10
+    while time.time() < ende:
+        try:
+            urllib.request.urlopen(f"http://127.0.0.1:{PORT}/", timeout=1).read()
+            return 0
+        except OSError:
+            time.sleep(0.25)
+    print(f"Mock-Server antwortet auf Port {PORT} nicht", file=sys.stderr)
+    return 1
+
+
 if __name__ == "__main__":
+    if WARTEN:
+        sys.exit(_im_hintergrund_starten())
     print("mock on", PORT, flush=True)
     ThreadingHTTPServer(("127.0.0.1", PORT), H).serve_forever()

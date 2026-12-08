@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["pillow"]
+# dependencies = ["pillow==11.3.0"]
 # ///
 """Erzeugt das App-Symbol für iOS (ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png).
 
-Gleiches Motiv wie das Android-Symbol (android/…/drawable/ic_launcher_foreground.xml auf #1A73E8),
-ohne Transparenz (iOS rundet die Ecken selbst). Entwickler-Werkzeug; das PNG liegt im Repo.
+Zeichnet noch das alte Motiv (android/…/drawable/ic_launcher_foreground.xml auf #1A73E8), nicht das
+aktuelle Android-Symbol; die Umstellung gehört zu TD-20. Ohne Transparenz (iOS rundet die Ecken selbst). Entwickler-Werkzeug; das PNG liegt im Repo.
 Start: uv run tools/make_ios_icon.py
 """
 from pathlib import Path

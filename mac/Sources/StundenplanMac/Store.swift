@@ -163,6 +163,8 @@ final class Store {
     let secrets: SecretStore
     let errors: ErrorLog
     private let lock = NSRecursiveLock()
+    /** Eine Sitzung je Konto: Abruf, Verbindungstest und Diagnose laufen nie gleichzeitig (RFB-7). */
+    let sessionLock = NSLock()
     private var revisions: [String: Int] = [:]
 
     static var defaultDir: URL {
@@ -195,13 +197,35 @@ final class Store {
 
     // ------------------------------------------------------------------ Einstellungen
 
+    /**
+     * Die Einstellungen. Eine beschädigte config.json wird zur Seite gelegt (config.unlesbar.json) und nie überschrieben;
+     * eine, die sich gerade nicht lesen lässt, bleibt, wie sie ist (RFB-11). Ohne gültige Datei gilt Config().
+     */
+    private func readConfig() -> (config: Config, writable: Bool) {
+        switch SafeFile.load(Config.self, from: file("config.json")) {
+        case .value(let c): return (c, true)
+        case .missing: return (Config(), true)
+        case .corrupt:
+            SafeFile.setAside(file("config.json"))
+            return (Config(), true)
+        case .unavailable: return (Config(), false)
+        }
+    }
+
     func loadConfig() -> Config {
-        locked { read(Config.self, "config.json") ?? Config() }
+        locked { readConfig().config }
+    }
+
+    /** Die Einstellungen waren nicht lesbar und liegen zur Seite: dem Benutzer sagen (bis wieder ein Zugang da ist). */
+    var setAsideNote: String? {
+        SafeFile.asideFiles(of: file("config.json")).isEmpty ? nil : SafeFile.unreadableNote
     }
 
     func updateConfig(_ f: (inout Config) -> Void) throws {
         try locked {
-            var c = loadConfig()
+            let current = readConfig()
+            guard current.writable else { throw UnreadableStoreError() }
+            var c = current.config
             f(&c)
             try write(c, "config.json")
         }

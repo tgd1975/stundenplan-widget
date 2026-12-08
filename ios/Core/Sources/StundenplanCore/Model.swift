@@ -15,11 +15,17 @@ struct UntisError: Error, LocalizedError, Equatable {
      * Text vom Server. Enthält `message` nichts Veränderliches, gilt sie selbst.
      */
     let fixed: String
+    /** Keine Antwort, Zeitüberschreitung oder 5xx: die letzten Daten bleiben (RFE-1). */
+    let connection: Bool
+    /** Fehler des ganzen Zugangs (Anmeldung), nicht eines Bereichs. */
+    var account: Bool
 
-    init(_ code: Int, _ message: String, fixed: String? = nil) {
+    init(_ code: Int, _ message: String, fixed: String? = nil, connection: Bool = false, account: Bool = false) {
         self.code = code
         self.message = message
         self.fixed = fixed ?? message
+        self.connection = connection
+        self.account = account
     }
 
     /** Fehlertext im Diagnose-Bericht: „<Code>: <fester Text>“ (wie `UntisError.report` in linux/untis.py). */

@@ -291,6 +291,25 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(try Session(MockDaten.server, "gym-musterstadt").base, "https://\(MockDaten.server)")
     }
 
+    /** SI-5 (RFB-15): Die Ausnahme für den Mock-Server steht nur in Debug-Builds, nie im ausgelieferten Programm. */
+    func testMockSwitchExistsOnlyInDebugBuilds() throws {
+        let source = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().appendingPathComponent("Sources/StundenplanCore/Untis.swift")
+        let lines = try String(contentsOf: source, encoding: .utf8).components(separatedBy: "\n")
+        var inDebug = false
+        var found = 0
+        for line in lines {
+            let t = line.trimmingCharacters(in: .whitespaces)
+            if t == "#if DEBUG" { inDebug = true } else if t == "#else" || t == "#endif" { inDebug = false }
+            // Kommentare dürfen den Namen nennen, Code nicht
+            if t.contains("allowLocalHttp") && !t.hasPrefix("*") && !t.hasPrefix("//") && !t.hasPrefix("/*") {
+                found += 1
+                XCTAssertTrue(inDebug, "allowLocalHttp außerhalb von #if DEBUG: \(t)")
+            }
+        }
+        XCTAssertGreaterThan(found, 0)
+    }
+
     /** SI-2: ohne Passwort wird nicht angemeldet. */
     func testNoLoginWithoutPassword() throws {
         XCTAssertThrowsError(try Session(MockDaten.server, "gym-musterstadt").login("max", "")) {

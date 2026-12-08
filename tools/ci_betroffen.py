@@ -33,35 +33,40 @@ import subprocess
 import sys
 
 # Ein Eintrag mit „/“ am Ende ist ein Verzeichnis, sonst genau diese Datei.
+# gemeinsam/ (Testfälle, fiktive Daten, später die Texte) und die Gestaltungswerte docs/gestaltung/tokens.json lesen
+# die Tests aller Plattformen; tools/gemeinsam.py erzeugt sie und läuft im Linux-Job.
+GEMEINSAM = ["gemeinsam/", "docs/gestaltung/tokens.json"]
 TABELLE = {
-    # Die Tests lesen die Testdaten von Android (android/app/src/test/resources/) und die Farben
-    # (docs/gestaltung/tokens.json) mit.
-    "linux": ["linux/", "assets/decor/", "android/app/src/test/resources/", "docs/gestaltung/tokens.json",
-              "tools/mock_untis.py", "LICENSE"],
+    # Die Tests lesen die Testdaten von Android (android/app/src/test/resources/, Übergang bis zur Umstellung auf
+    # gemeinsam/faelle/) und die Farben (docs/gestaltung/tokens.json) mit; tools/gemeinsam.py läuft in diesem Job.
+    "linux": ["linux/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "tools/gemeinsam.py",
+              "tools/gemeinsam_texte.py", "LICENSE", *GEMEINSAM],
     # Die Tests lesen die Testfälle der Diagnose (android/app/src/test/resources/diagnose/), die Farben
     # (docs/gestaltung/tokens.json, Linkfarbe der Info), LICENSE und VORAB (tools/versionen.py) mit.
-    "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "docs/gestaltung/tokens.json",
-                "tools/mock_untis.py", "tools/versionen.py", "LICENSE"],
+    "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py",
+                "tools/versionen.py", "LICENSE", *GEMEINSAM],
     # Build und Emulator; die Tests lesen tokens.json, der Bau LICENSE (Info) mit.
-    "android": ["android/", "docs/gestaltung/tokens.json", "tools/mock_untis.py", "tools/android_bilder.sh", "LICENSE"],
+    "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh", "LICENSE", *GEMEINSAM,
+                "tools/versionen.py"],   # der Bau rechnet versionCode und versionName damit
     # Die Kern-Tests lesen die Testdaten von Android und LICENSE mit.
-    "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE"],
+    "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE", *GEMEINSAM],
     # Der Mac übersetzt die Quelltexte des Datenkerns mit.
     "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
-            "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"],   # App-Symbol
+            "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png", *GEMEINSAM],   # App-Symbol
     # Kern und Mac ohne Schlüsselbund und Oberfläche unter Linux; läuft im Pull Request (iPhone und Mac erst nach dem Merge).
-    "swift": ["ios/Core/", "mac/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE"],
+    "swift": ["ios/Core/", "mac/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
+              *GEMEINSAM],
     # Die Website-Tests lesen README.md und die Vorlage für geprüfte Geräte mit.
     "docs": ["docs/", "mkdocs.yml", "README.md", ".github/ISSUE_TEMPLATE/geraet.yml", "tools/test_website.py",
              "tools/versionen.py",    # die Website nutzt die Versionsrechnung
-             "tools/website_bilder.py"],
+             "tools/website_bilder.py", "tools/test_website_bilder.py"],
 }
-ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
+ALLE = [".github/workflows/", "tools/ci_betroffen.py", "tools/ci/"]   # tools/ci/: Schritte der Workflows
 # Laufen auf macOS: nicht im Pull Request auf main, sondern erst nach dem Merge und im Release.
 APPLE = ("ios", "mac")
 # Außerdem keiner: *.md im Wurzelverzeichnis (ohne README.md).
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/test_versionen.py",
-          "tools/test_ci_betroffen.py", "tools/make_decor.py",
+          "tools/test_ci_betroffen.py", "tools/test_gemeinsam_texte.py", "tools/test_ci_skripte.py", "tools/test_pr_warten.py", "tools/make_decor.py",
           "tools/make_ios_icon.py", "tools/make_logo.py",
           "konzepte/",  # nur im Repo, nicht auf der Website
           "docs/feste/",  # Fest-Konzepte: nur im Repo (mkdocs.yml: exclude_docs), bauen die Website nicht

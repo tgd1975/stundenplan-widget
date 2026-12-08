@@ -146,6 +146,7 @@ namespace StundenplanWidget
         // ------------------------------------------------------------ Laden
         public static Config Load()
         {
+            AdoptLeftover();
             CleanBackup();
             if (!File.Exists(FilePath)) return new Config();
             var lines = new List<KeyValuePair<string, string>>();
@@ -355,13 +356,56 @@ namespace StundenplanWidget
             }
             string tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
-            if (File.Exists(FilePath))
-            {
-                if (File.ReadAllText(FilePath).Contains("password=b64:")) Wipe(FilePath);   // SI-11: alten Klartext überschreiben
-                File.Delete(FilePath);
-            }
-            File.Move(tmp, FilePath);
+            if (File.Exists(FilePath) && File.ReadAllText(FilePath).Contains("password=b64:")) Wipe(FilePath);   // SI-11: alten Klartext überschreiben
+            ReplaceFile(tmp, FilePath);
         }
+
+        /// Die neue Datei an die Stelle der alten setzen, ohne dass die alte vorher fehlt: File.Replace tauscht in einem
+        /// Zug, ein Absturz dazwischen lässt entweder die alte oder die neue Datei ganz da (RFB-11). Gibt es die alte
+        /// noch nicht, genügt Move.
+        public static void ReplaceFile(string tmp, string target)
+        {
+            if (File.Exists(target)) File.Replace(tmp, target, null);
+            else File.Move(tmp, target);
+        }
+
+        /// Ein Absturz älterer Versionen zwischen „alte Datei löschen“ und „neue umbenennen“ ließ nur config.txt.tmp
+        /// zurück: diese Datei wird übernommen, wenn sie ganz geschrieben ist (letzte Zeile endet mit Zeilenende) und
+        /// config.txt fehlt. Eine Zwischendatei neben einer vorhandenen config.txt ist ein unfertiger Schreibversuch.
+        static void AdoptLeftover()
+        {
+            string tmp = FilePath + ".tmp";
+            try
+            {
+                if (!File.Exists(tmp)) return;
+                if (File.Exists(FilePath)) { File.Delete(tmp); return; }
+                string text = File.ReadAllText(tmp, Encoding.UTF8);
+                if (text.StartsWith("version=") && text.EndsWith("\n")) File.Move(tmp, FilePath);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+
+        /// Laden mit Meldung statt Absturz: Ist config.txt gesperrt (Virenscanner, Synchronisierung), wird kurz neu
+        /// versucht; gelingt es nicht, steht in LoadError, was zu sagen ist, und das Ergebnis ist null – nie eine leere
+        /// Konfiguration, die beim nächsten Speichern alle Zugänge überschriebe (RFB-11).
+        public static Config TryLoad(out string error)
+        {
+            error = "";
+            for (int attempt = 1; ; attempt++)
+            {
+                try { return Load(); }
+                catch (Exception ex)
+                {
+                    if ((ex is IOException || ex is UnauthorizedAccessException) && attempt < 4) { System.Threading.Thread.Sleep(250); continue; }
+                    error = LoadFailed;
+                    return null;
+                }
+            }
+        }
+
+        public const string LoadFailed = "Die Einstellungen (config.txt im Ordner %APPDATA%\\StundenplanWidget) lassen sich nicht lesen – "
+            + "die Datei ist gesperrt oder beschädigt. Es wurde nichts verändert. Bitte das Programm später noch einmal starten.";
 
         static readonly byte[] Entropy = Encoding.UTF8.GetBytes("StundenplanWidget.v1");
 
@@ -374,6 +418,18 @@ namespace StundenplanWidget
             if (DpapiUnavailable) throw new CryptographicException("DPAPI nicht verfügbar");
             byte[] enc = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser);
             return "dpapi:" + Convert.ToBase64String(enc);
+        }
+
+        public const string NoPassword = "Bitte das Passwort eingeben.";
+
+        /// "" oder warum dieser Zugang nicht benutzt oder gespeichert werden darf (SI-2, SI-5).
+        public static string Refusal(Account a)
+        {
+            string server = UntisClient.NormalizeServer(a.Server);
+            if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return UntisClient.HttpsOnly;
+            // nie ein Zugang ohne Passwort: der Abruf meldete sonst alle 5 min „Kein Passwort gespeichert“ (RFB-16)
+            if (string.IsNullOrEmpty(a.Password)) return NoPassword;
+            return StorageProblem(a.Password);
         }
 
         /// "" wenn sich das Passwort verschlüsseln lässt, sonst die Meldung für den Benutzer.
@@ -456,8 +512,7 @@ namespace StundenplanWidget
                 root["data"] = data.ToDict();
                 string f = PathFor(a.Id), tmp = f + ".tmp";
                 File.WriteAllText(tmp, Json.Write(root), new UTF8Encoding(false));
-                if (File.Exists(f)) File.Delete(f);
-                File.Move(tmp, f);
+                Config.ReplaceFile(tmp, f);
             }
             catch { }
         }

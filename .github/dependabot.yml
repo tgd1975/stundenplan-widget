@@ -1,0 +1,15 @@
+# Aktionen sind auf Commit-SHA gepinnt (Version als Kommentar). Dependabot schlägt neue Versionen
+# vor – ein Pull Request je Aktion, den die CI wie jeden anderen prüft. Aktualisieren heißt:
+# neue SHA lesen, die Änderungen der Aktion ansehen, dann mergen (docs/entwicklung/releases.md).
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    commit-message:
+      # Das Commit-Format der CI verlangt „typ(bereich): Text“ (CLAUDE.md); „ci(actions): Bump …“ passt.
+      prefix: ci
+      include: scope

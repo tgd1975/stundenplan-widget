@@ -26,7 +26,9 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
 - **Abruf:** Die Timeline jedes Widgets lädt fällige Zugänge selbst (iOS bestimmt, wie oft
   Timelines angefordert werden). Eine Dateisperre (`flock`) verhindert gleichzeitige Abrufe von
   App und Widgets – eine Sitzung je Konto, ob WebUntis mehrere zur selben Zeit zulässt, ist
-  ungeprüft. Erfolglose Abrufe werden
+  ungeprüft. Die Timeline eines Widgets wartet nicht auf die Sperre (läuft schon ein Abruf, überspringt sie
+  ihren: der laufende lädt alle Timelines neu); „Verbindung testen“, „Diagnose erstellen“ und der manuelle
+  Abruf warten auf sie, und lässt sich die Sperrdatei nicht öffnen, wird nicht abgerufen. Erfolglose Abrufe werden
   frühestens nach 5 Minuten wiederholt, bei „Passwort falsch“/„Schule nicht gefunden“ gar nicht
   automatisch.
 - **Diagnose (SI-7):** Fehlerbehandlung → „Diagnose erstellen“ zeichnet die Antworten von WebUntis auf und ersetzt
@@ -34,6 +36,12 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   Die Datei `stundenplan-diagnose.json` liegt nur kurz im temporären Ordner der App und wird über den
   Teilen-Dialog weitergegeben. Der Abruf läuft unter derselben Sperre wie die Widgets.
   Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `android/app/src/test/resources/diagnose/anonymisieren.json`.
+- **Einstellungen sichern:** `config.json` wird atomar geschrieben, ein Schreibfehler wird gemeldet. Eine
+  beschädigte Datei wird nie überschrieben, sondern als `config.unlesbar.json` zur Seite gelegt (die App sagt es,
+  bis wieder ein Zugang da ist); eine, die sich gerade nicht lesen lässt (Dateischutz vor dem ersten Entsperren),
+  bleibt unberührt, und es wird nichts gespeichert. Das Passwort ändert `SecItemUpdate`; ein neuer Eintrag entsteht
+  nur mit `SecItemAdd` – scheitert das Speichern, bleibt das alte Passwort. Die Ausnahme für den Mock-Server
+  (`allowLocalHttp`) gibt es nur in Debug-Builds; ausgeliefert wird Release.
 - **Widget-Zustand:** WidgetKit kennt keine Widget-IDs. Position (◀ ▶) und Reiter hängen an
   Art + Kindwahl + gewählten Bereichen (Sammel); zwei gleich eingerichtete Widgets teilen sie sich.
 - **Verteilung:** Die CI baut eine unsignierte, ad hoc mit Entitlements versehene IPA. Signiert

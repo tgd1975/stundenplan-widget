@@ -36,16 +36,19 @@ final class AppModel: ObservableObject {
     @Published private(set) var config = Store.loadConfig()
     @Published private(set) var data: [String: AccountData] = [:]
     @Published var refreshing = false
+    /** Meldung zu Einstellungen, die sich nicht lesen oder speichern ließen (RFB-11). */
+    @Published var problem: String?
 
     init() { reload() }
 
     func reload() {
         config = Store.loadConfig()
+        if config.accounts.isEmpty, let note = Store.setAsideNote { problem = note }   // beschädigte Datei zur Seite gelegt
         data = Dictionary(uniqueKeysWithValues: config.accounts.map { ($0.id, Store.loadData($0)) })
     }
 
     func save(_ f: (inout Config) -> Void) {
-        Store.updateConfig(f)
+        do { try Store.updateConfig(f); problem = nil } catch { problem = error.localizedDescription }
         reload()
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -65,7 +68,7 @@ final class AppModel: ObservableObject {
     func diagnose() async -> String {
         let accounts = config.complete
         return await Task.detached(priority: .userInitiated) {
-            Store.exclusive { () -> String in
+            let report: String? = Store.exclusive { () -> String in
                 let ids = IdTable()   // Ersatznummern der Kennungen für den ganzen Bericht (SI-7)
                 let entries = accounts.enumerated().map { i, acc -> DiagnoseAccount in
                     Diagnose.run(index: i + 1, server: acc.server, school: acc.school, user: acc.user,
@@ -73,6 +76,7 @@ final class AppModel: ObservableObject {
                 }
                 return Diagnose.report(accounts: entries)
             }
+            return report ?? AppInfo.diagnoseFailed   // Sperrdatei nicht zu öffnen: lieber keine Diagnose als zwei Sitzungen
         }.value
     }
 

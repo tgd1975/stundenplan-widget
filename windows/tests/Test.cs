@@ -6,6 +6,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Text;
+using System.Threading;
 using StundenplanWidget;
 
 class T
@@ -72,6 +73,10 @@ class T
         Section("Diagnose: feste Fehlertexte", DiagnoseErrorTexts);
         Section("Diagnose: Werte aus dem Mock", DiagnoseMockValues);
         Section("Diagnose: Kennungen", DiagnoseIds);
+        Section("Mock: Abruf robust (RF-2)", AbrufRobust);
+        Section("Sitzung: eine je Zugang (RF-3)", Session);
+        Section("Speichern: atomar, Laden, ohne Passwort (RF-3)", SavingSafely);
+        Section("Mock-Ausnahme nur im Test-Build, TLS (RF-3)", TestBuildOnly);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
@@ -1325,7 +1330,7 @@ class T
                 return new Reply(200, "{}");
             };
             Func<string, UntisClient> client = delegate (string m) { mode = m; return new UntisClient(fake.Url, "gym-musterstadt"); };
-            Action<string> rest = delegate (string m) { client(m).Rest("GET", "api/rest/view/v1/exams", null, null, false, false); };
+            Action<string> rest = delegate (string m) { client(m).Rest("GET", "api/rest/view/v1/exams", null, null, false); };
             Action<string> rpc = delegate (string m) { client(m).Rpc("getKlassen", null); };
             Action<string> legacy = delegate (string m) { client(m).Legacy("api/exams", "startDate", 20261207); };
             foreach (string m in new[] { "http_status", "http_status_mit_errorcode", "http_status_errorcode_ungueltig", "http_status_errorcode_zahl", "http_403", "http_404", "http_umleitung" })
@@ -1391,8 +1396,8 @@ class T
             };
             var cl = new UntisClient(fake.Url, "gym-musterstadt");
             cl.Trace = new List<TraceEntry>();
-            Check("RPC mit HTTP 500 ohne JSON: kein JSON", Thrown(delegate { cl.Rpc("getKlassen", null); }) == "0: Unerwartete Antwort – kein JSON.", "");
-            Thrown(delegate { cl.Rest("GET", "api/rest/view/v1/exams", null, null, false, false); });
+            Check("RPC mit HTTP 500 ohne JSON: HTTP-Fehler (Seite des Servers)", Thrown(delegate { cl.Rpc("getKlassen", null); }) == "500: HTTP-Fehler 500", "");
+            Thrown(delegate { cl.Rest("GET", "api/rest/view/v1/exams", null, null, false); });
             string head = cl.Trace.Count > 0 ? cl.Trace[cl.Trace.Count - 1].Body as string : null;
             Check("Fehlerantwort im Mitschnitt: 500 Codepunkte, Ersatzpaar ganz", head != null && Diagnose.CodePoints(head) == 500 && head.EndsWith(emoji), head == null ? "null" : head.Length + " Einheiten");
         }
@@ -1480,6 +1485,147 @@ class T
     }
 
     /// Kennungen im Bericht des Mock: lückenlos ab 1, gleiche Kennung = gleiche Nummer in beiden Zugängen.
+    // ------------------------------------------------------------ RF-3: eine Sitzung, sicher speichern
+    static void Session()
+    {
+        // Schlüssel: derselbe WebUntis-Zugang, auch noch nicht gespeichert und in anderer Schreibweise
+        var acc = Acc("Max", "geheim");
+        Check("Sperre: Schlüssel gleich für denselben Zugang", SessionLock.Key(acc) == SessionLock.Key(Mock + "/", " Gym-Musterstadt", "max ")
+              && SessionLock.Key(acc) == SessionLock.Key(Acc("max", "anderes")), SessionLock.Key(acc));
+        Check("Sperre: anderer Benutzer, andere Schule = anderer Schlüssel", SessionLock.Key(acc) != SessionLock.Key(Acc("eltern", "x"))
+              && SessionLock.Key(acc) != SessionLock.Key(acc.Server, "andere-schule", "max"), "");
+
+        // vier gleichzeitige Aufrufe (Abruf, Verbindungstest, Diagnose …) laufen nacheinander
+        int running = 0, peak = 0; object gate = new object();
+        var threads = new List<Thread>();
+        for (int i = 0; i < 4; i++)
+        {
+            var t = new Thread(delegate ()
+            {
+                SessionLock.Run(acc, delegate ()
+                {
+                    lock (gate) { running++; if (running > peak) peak = running; }
+                    Thread.Sleep(40);
+                    lock (gate) running--;
+                    return 0;
+                });
+            });
+            threads.Add(t); t.Start();
+        }
+        foreach (var t in threads) t.Join(10000);
+        Check("Sperre: höchstens ein Aufruf je Zugang zugleich", peak == 1, peak.ToString());
+
+        // ein anderer Zugang wartet nicht
+        var holding = new ManualResetEvent(false); var release = new ManualResetEvent(false);
+        var holder = new Thread(delegate () { SessionLock.Run(acc, delegate () { holding.Set(); release.WaitOne(10000); return 0; }); });
+        holder.Start(); holding.WaitOne(5000);
+        int other = SessionLock.Run(Acc("eltern", "x"), delegate () { return 7; });
+        Check("Sperre: ein anderer Zugang läuft sofort", other == 7, "");
+
+        // Verbindungstest und Diagnose warten auf den laufenden Abruf (RFB-7)
+        bool testDone = false, diagDone = false;
+        var test = new Thread(delegate () { SessionLock.Run(acc, delegate () { testDone = true; return 0; }); });
+        var diag = new Thread(delegate ()
+        {
+            var ids = new Dictionary<string, int>();
+            Diagnose.AccountEntry(1, acc, DateTime.Today, ids);
+            diagDone = true;
+        });
+        test.Start(); diag.Start();
+        Thread.Sleep(300);
+        Check("Sperre: Test und Diagnose warten auf den Abruf", !testDone && !diagDone, testDone + "/" + diagDone);
+        release.Set();
+        holder.Join(5000); test.Join(5000); diag.Join(20000);
+        Check("Sperre: danach laufen beide", testDone && diagDone, testDone + "/" + diagDone);
+        try { SessionLock.Run<int>(acc, delegate () { throw new InvalidOperationException("Abruf scheitert"); }); } catch (InvalidOperationException) { }
+        Check("Sperre: nach einem Fehler wieder frei", SessionLock.Run(acc, delegate () { return 1; }) == 1, "");
+    }
+
+    static void SavingSafely()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "spw-test-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        Config.DirOverride = dir;
+        try
+        {
+            string cfg = Path.Combine(dir, "config.txt"), tmp = cfg + ".tmp";
+            var c = new Config();
+            var a = new Account(); a.Id = "a1"; a.Server = Server; a.School = "gym-musterstadt"; a.User = "max"; a.Password = "geheim";
+            c.Accounts.Add(a);
+            c.Save();
+            Check("Speichern: Datei da, keine Zwischendatei", File.Exists(cfg) && !File.Exists(tmp), "");
+            c.Accounts[0].User = "moritz";
+            c.Save();
+            Check("Speichern über eine vorhandene Datei (File.Replace)", File.Exists(cfg) && !File.Exists(tmp) && Config.Load().Accounts[0].User == "moritz", "");
+            Check("Speichern: Passwort nur mit DPAPI", File.ReadAllText(cfg).Contains(".password=dpapi:") && !File.ReadAllText(cfg).Contains("geheim"), "");
+
+            // Absturz älterer Versionen: nur die Zwischendatei ist übrig
+            string whole = File.ReadAllText(cfg);
+            File.Delete(cfg);
+            File.WriteAllText(tmp, whole, new UTF8Encoding(false));
+            var adopted = Config.Load();
+            Check("liegengebliebene .tmp wird übernommen", adopted.Accounts.Count == 1 && adopted.Accounts[0].User == "moritz" && File.Exists(cfg) && !File.Exists(tmp), adopted.Accounts.Count.ToString());
+
+            // halb geschriebene Zwischendatei (kein Zeilenende am Schluss): nicht übernehmen
+            File.Delete(cfg);
+            File.WriteAllText(tmp, whole.Substring(0, whole.Length - 4), new UTF8Encoding(false));
+            var half = Config.Load();
+            Check("halb geschriebene .tmp wird nicht übernommen", half.Accounts.Count == 0 && !File.Exists(cfg), half.Accounts.Count.ToString());
+            File.Delete(tmp);
+
+            // eine vorhandene Datei gilt; die Zwischendatei daneben ist ein unfertiger Versuch
+            c.Save();
+            File.WriteAllText(tmp, "version=2\r\naccount.zz.user=fremd\r\n", new UTF8Encoding(false));
+            var keep = Config.Load();
+            Check("Zwischendatei neben config.txt wird verworfen", keep.Accounts.Count == 1 && keep.Accounts[0].Id == "a1" && !File.Exists(tmp), "");
+
+            // Zwischenspeicher je Zugang: ebenso
+            var data = new AccountData();
+            Cache.Save(a, data);
+            Cache.Save(a, data);
+            Check("Zwischenspeicher: kein .tmp zurück", Directory.GetFiles(dir, "cache-*.tmp").Length == 0 && Directory.GetFiles(dir, "cache-*.json").Length == 1, "");
+
+            // Laden abfangen (RFB-11): gesperrte Datei -> Meldung statt Absturz, nie eine leere Konfiguration
+            using (var held = new FileStream(cfg, FileMode.Open, FileAccess.Read, FileShare.None))
+            {
+                string error;
+                var started = DateTime.Now;
+                var failed = Config.TryLoad(out error);
+                Check("gesperrte Einstellungen: Meldung, keine leere Konfiguration", failed == null && error == Config.LoadFailed && error.Length > 0, error);
+            }
+            string ok;
+            Check("entsperrt: lädt wieder", Config.TryLoad(out ok) != null && ok == "", ok);
+        }
+        finally
+        {
+            Config.DirOverride = null;
+            try { Directory.Delete(dir, true); } catch { }
+        }
+
+        // Speichern ohne Passwort ablehnen (RFB-16, SI-2)
+        var none = Acc("max", ""); none.Server = Server;
+        Check("Zugang ohne Passwort wird abgelehnt", Config.Refusal(none) == Config.NoPassword, Config.Refusal(none));
+        var good = Acc("max", "geheim"); good.Server = Server;
+        Check("Zugang mit Passwort wird nicht abgelehnt", Config.Refusal(good) == "", Config.Refusal(good));
+        var plain = Acc("max", "geheim"); plain.Server = "http://" + Server;
+        Check("http:// wird weiter abgelehnt", Config.Refusal(plain) == UntisClient.HttpsOnly, Config.Refusal(plain));
+    }
+
+    static void TestBuildOnly()
+    {
+        // Dieses Programm ist der Test-Build (MOCK): nur hier gibt es die Ausnahme für den Mock-Server (RFB-15).
+        Check("Test-Build hat den Schalter für den Mock", typeof(UntisClient).GetField("AllowLocalHttp") != null, "");
+        UntisClient.AllowLocalHttp = false;
+        Check("ohne Schalter nur https://", !UntisClient.UrlAllowed("http://127.0.0.1:8765") && !UntisClient.UrlAllowed("http://localhost:8765")
+              && UntisClient.UrlAllowed("https://" + Server), "");
+        UntisClient.AllowLocalHttp = true;
+        Check("mit Schalter nur der eigene Rechner", UntisClient.UrlAllowed("http://127.0.0.1:8765") && UntisClient.UrlAllowed("http://localhost:1")
+              && !UntisClient.UrlAllowed("http://" + Server) && !UntisClient.UrlAllowed("http://127.0.0.1@" + Server), "");
+        var p = ServicePointManager.SecurityProtocol;
+        Check("TLS: Untergrenze 1.2 (ohne SSL 3, 1.0, 1.1)", (p & (SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | (SecurityProtocolType)768)) == 0
+              && (p & SecurityProtocolType.Tls12) != 0, p.ToString());
+    }
+
     static void DiagnoseIds()
     {
         var accounts = new List<Account> { Acc("max", "geheim"), Acc("eltern", "geheim") };
@@ -1655,5 +1801,261 @@ class T
             Config.DirOverride = null;
             try { Directory.Delete(dir, true); } catch { }
         }
+    }
+
+    // ------------------------------------------------------------ Abruf robust (Konzept review.md, Inhalt 2, RF-2)
+    // Dieselben Fälle prüfen Linux (AbrufRobust), Android (AbrufTest) und iPhone/Mac (AbrufTests); die Fälle schaltet
+    // /_config?fehler=… am Mock ein (Kopf von tools/mock_untis.py).
+    const string RestPath = "rest/view/v1/";
+    static List<IDictionary<string, object>> trail;
+
+    static List<IDictionary<string, object>> MockLog()
+    {
+        var list = new List<IDictionary<string, object>>();
+        foreach (object o in Json.Arr(Json.Parse(Get(Mock + "/_log")))) list.Add(Json.Obj(o));
+        return list;
+    }
+
+    static void MockConfig(string query) { Get(Mock + "/_config?" + query); }
+
+    /// Ein Abruf mit festem „heute“ (ein Montag vor den Ferien des Mocks); trail ist danach der Verlauf dieses Abrufs.
+    static AccountData Abruf(string user, AccountData previous)
+    {
+        MockConfig("heute=20261207");
+        int n = MockLog().Count;
+        try { return UntisClient.FetchAccount(Mock, "gym-musterstadt", user, "geheim", "", new DateTime(2026, 12, 7), null, previous); }
+        finally { var all = MockLog(); trail = all.GetRange(Math.Min(n, all.Count), all.Count - Math.Min(n, all.Count)); }
+    }
+
+    static List<IDictionary<string, object>> Calls(string method)
+    {
+        var list = new List<IDictionary<string, object>>();
+        foreach (var e in trail) if (Json.Str(e, "method") == method) list.Add(e);
+        return list;
+    }
+
+    static int PathCount(string ending)
+    {
+        int n = 0;
+        foreach (var e in trail) if (Json.Str(e, "path").EndsWith(ending, StringComparison.Ordinal)) n++;
+        return n;
+    }
+
+    static string Logins()
+    {
+        var parts = new List<string>();
+        foreach (var e in trail) { string m = Json.Str(e, "method"); if (m == "authenticate" || m == "logout") parts.Add(m); }
+        return string.Join(",", parts.ToArray());
+    }
+
+    static string Keys(IDictionary<string, string> d) { return string.Join(",", new List<string>(d.Keys).ToArray()); }
+
+    static string Snapshot<X>(List<X> list)
+    {
+        var parts = new List<string>();
+        foreach (X x in list) parts.Add(Json.Write(Json.Fields(x)));
+        return string.Join("|", parts.ToArray());
+    }
+
+    static UntisException Fault(Action a)
+    {
+        try { a(); }
+        catch (UntisException e) { return e; }
+        return null;
+    }
+
+    static string Kinds(List<ClassregItem> list)
+    {
+        var kinds = new List<string>();
+        foreach (var c in list) kinds.Add(c.Kind);
+        kinds.Sort(StringComparer.Ordinal);
+        return string.Join(",", kinds.ToArray());
+    }
+
+    static void AbrufRobust()
+    {
+        MockConfig("reset=1");
+        try
+        {
+            // 401: einmal je Sitzung abmelden und neu anmelden
+            MockConfig("fehler=" + RestPath + "exams:401:1");
+            var acc = Abruf("eltern", null);
+            Check("401 einmal: abmelden und neu anmelden", Logins() == "authenticate,logout,authenticate,logout", Logins());
+            Check("401 einmal: Tests da, keine Fehler", acc.Children.Count == 2 && acc.Children[0].Exams.Count == 2 && acc.Children[0].Errors.Count == 0 && acc.Children[1].Errors.Count == 0, "");
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:401");
+            acc = Abruf("eltern", null);
+            int anmeldungen = 0; foreach (var e in trail) if (Json.Str(e, "method") == "authenticate") anmeldungen++;
+            Check("401 danach: nur eine weitere Anmeldung", anmeldungen == 2, anmeldungen.ToString());
+            bool ok = acc.Children.Count == 2 && acc.Error == "";
+            foreach (var cd in acc.Children)
+                ok = ok && cd.Errors.ContainsKey("exams") && cd.Errors["exams"].StartsWith("HTTP-Fehler 401") && Keys(cd.Errors) == "exams" && cd.Homework.Count > 0;
+            Check("401 danach: Fehler des Bereichs, Rest bleibt", ok, "");
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:401:1,authenticate:rpc-8504:-1:1");
+            var fail = Fault(delegate { Abruf("eltern", null); });
+            Check("Neuanmeldung gescheitert: Fehler des Zugangs", fail != null && fail.Code == -8504 && fail.Account && !fail.Connection, fail == null ? "kein Fehler" : fail.Report());
+            Check("Neuanmeldung gescheitert: nur eine Wiederholung", Logins() == "authenticate,logout,authenticate", Logins());
+
+            // Kinderliste ohne Antwort: Fehler des Zugangs, die alten Daten bleiben
+            foreach (string art in new[] { "abbruch", "503" })
+            {
+                MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "timetable/menu:" + art);
+                fail = Fault(delegate { Abruf("eltern", null); });
+                Check("Kinderliste " + art + ": Fehler des Zugangs", fail != null && fail.Connection && !fail.Account && Logins() == "authenticate,logout", fail == null ? "kein Fehler" : fail.Report() + " " + Logins());
+            }
+            // 401 bleibt auch nach der einen Neuanmeldung: Fehler des Zugangs, nicht eine leere Kinderliste
+            foreach (string fehler in new[] { RestPath + "timetable/menu:401", RestPath + "timetable/menu:401," + RestPath + "app/data:401" })
+            {
+                MockConfig("reset=1"); MockConfig("fehler=" + fehler);
+                fail = Fault(delegate { Abruf("eltern", null); });
+                Check("Kinderliste 401 danach: Fehler des Zugangs", fail != null && fail.Code == 401 && fail.Account && Logins() == "authenticate,logout,authenticate,logout",
+                      fail == null ? "kein Fehler" : fail.Report() + " " + Logins());
+            }
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "timetable/menu:403");
+            acc = Abruf("eltern", null);
+            Check("Kinderliste 403: nächste Quelle", Join(acc.Children, delegate (ChildData c) { return c.Child.Name; }) == "Max Muster,Mia Muster", "");
+
+            // unerwartete Antworten: fester Text, nur dieser Bereich
+            MockConfig("reset=1"); MockConfig("fehler=rest/view/v1/classreg/homework/list:kaputt");
+            acc = Abruf("eltern", null);
+            ok = acc.Error == "";
+            foreach (var cd in acc.Children)
+                ok = ok && Keys(cd.Errors) == "homework" && cd.Errors["homework"] == "Unerwartete Antwort." && cd.ErrorsReport["homework"] == "0: Unerwartete Antwort."
+                     && cd.Lessons.Count > 0 && cd.Exams.Count > 0;
+            Check("kaputte Antwort: „Unerwartete Antwort.“ nur im Bereich", ok, "");
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:keinjson");
+            var cd0 = Abruf("eltern", null).Children[0];
+            Check("HTML statt JSON: Fehler des Bereichs", Keys(cd0.Errors) == "exams" && cd0.Errors["exams"].StartsWith("Unerwartete Antwort") && cd0.Homework.Count > 0, Keys(cd0.Errors));
+            MockConfig("reset=1"); MockConfig("fehler=getClassregEvents:kaputt");
+            cd0 = Abruf("eltern", null).Children[0];
+            Check("Text statt Liste im RPC: Fehler des Bereichs", Keys(cd0.Errors) == "classreg" && cd0.Lessons.Count > 0, Keys(cd0.Errors));
+            UntisException err;
+            int nichts = UntisClient.Guarded<int>(delegate { throw new InvalidOperationException("x"); }, out err);
+            Check("Ausnahme beim Auslesen: fester Text", nichts == 0 && err != null && err.Message == "Unerwartete Antwort." && err.Report() == "0: Unerwartete Antwort.", "");
+            var account = new UntisException(-8504, "x"); account.Account = true;
+            Check("Guarded: Fehler des Zugangs geht weiter", Fault(delegate { UntisClient.Guarded<int>(delegate { throw account; }, out err); }) == account, "");
+
+            // Tage, die es nicht gibt
+            MockConfig("reset=1"); MockConfig("ungueltigesDatum=1");
+            cd0 = Abruf("max", null).Children[0];
+            bool bad = false; foreach (var l in cd0.Lessons) if (l.Date == 20261345) bad = true;
+            Check("unmögliche Tage zählen nicht", cd0.Errors.Count == 0 && cd0.Homework.Count == 4 && !bad, Keys(cd0.Errors) + " " + cd0.Homework.Count);
+            Check("Parse.Date: Kalender, Schalttag, Überlauf", Parse.Date("2026-02-30") == 0 && Parse.Date(20261345) == 0 && Parse.Date("20261301") == 0
+                  && Parse.Date(double.NaN) == 0 && Parse.Date(1e19) == 0 && Parse.Date("2024-02-29") == 20240229, "");
+            Check("Parse.Time: Überlauf", Parse.Time(double.NaN) == 0 && Parse.Time(1e19) == 0, "");
+
+            // Verbindungsfehler im Bereich: die letzten Daten bleiben
+            MockConfig("reset=1");
+            var gut = Abruf("eltern", null);
+            string[][] faelle = {
+                new[] { RestPath + "exams", "abbruch", "exams" },
+                new[] { "rest/view/v1/classreg/homework/list", "503", "homework" },
+                new[] { "getTimetable", "503", "timetable" },
+                new[] { "rest/view/v1/classreg/homework/list", "502", "homework" } };
+            foreach (string[] f in faelle)
+            {
+                MockConfig("reset=1"); MockConfig("fehler=" + f[0] + ":" + f[1]);
+                acc = Abruf("eltern", gut);
+                ok = acc.Children.Count == gut.Children.Count && acc.Error == "";
+                for (int i = 0; ok && i < acc.Children.Count; i++)
+                {
+                    ChildData neu = acc.Children[i], alt = gut.Children[i];
+                    string a = f[2] == "exams" ? Snapshot(alt.Exams) : f[2] == "homework" ? Snapshot(alt.Homework) : Snapshot(alt.Lessons);
+                    string b = f[2] == "exams" ? Snapshot(neu.Exams) : f[2] == "homework" ? Snapshot(neu.Homework) : Snapshot(neu.Lessons);
+                    ok = a == b && a.Length > 0 && Keys(neu.Errors) == f[2] && neu.Child.ClassId == alt.Child.ClassId && neu.Child.ClassName == alt.Child.ClassName;
+                }
+                string text = acc.Children[0].Errors.ContainsKey(f[2]) ? acc.Children[0].Errors[f[2]] : "";
+                Check("Verbindungsfehler " + f[1] + " bei " + f[2] + ": letzte Daten bleiben, Fehler dabei", ok && (text.StartsWith("Keine Verbindung") || text.StartsWith("HTTP-Fehler 50")), text);
+                var leer = Abruf("eltern", null).Children[0];
+                int n = f[2] == "exams" ? leer.Exams.Count : f[2] == "homework" ? leer.Homework.Count : leer.Lessons.Count;
+                Check("  ohne letzte Daten: leer, dazu der Fehler", n == 0 && leer.Errors.ContainsKey(f[2]), f[2] + " " + n);
+            }
+            MockConfig("reset=1"); MockConfig("fehler=classreg/absences:abbruch");
+            acc = Abruf("eltern", gut);
+            Check("Abwesenheiten ohne Antwort: Klassenbuch und Abwesenheiten bleiben", Kinds(acc.Children[0].Classreg) == Kinds(gut.Children[0].Classreg) && Keys(acc.Children[0].Errors) == "absences", Keys(acc.Children[0].Errors));
+            MockConfig("reset=1"); MockConfig("fehler=getClassregEvents:abbruch");
+            acc = Abruf("eltern", gut);
+            Check("Klassenbuch ohne Antwort: beide Arten bleiben", Kinds(acc.Children[0].Classreg) == Kinds(gut.Children[0].Classreg) && Keys(acc.Children[0].Errors) == "classreg", Keys(acc.Children[0].Errors));
+            MockConfig("reset=1"); MockConfig("fehler=classreg/absences:403");
+            cd0 = Abruf("eltern", gut).Children[0];
+            Check("Absage des Servers leert den Bereich wie bisher", Keys(cd0.Errors) == "absences" && Kinds(cd0.Classreg) == "entry,entry", Keys(cd0.Errors) + " " + Kinds(cd0.Classreg));
+
+            // Mitteilungen
+            MockConfig("reset=1"); MockConfig("messagesRest=403");
+            acc = Abruf("max", null);
+            Check("Mitteilungen gescheitert: Nachrichten des Tages kommen", acc.MessagesError == "Keine Berechtigung (von der Schule nicht freigegeben)." && Join(acc.Messages, delegate (MessageItem m) { return m.Kind; }) == "news", acc.MessagesError);
+            MockConfig("reset=1"); MockConfig("news=404");
+            acc = Abruf("max", null);
+            Check("Nachrichten des Tages fehlen: kein Fehler", acc.MessagesError == "" && Join(acc.Messages, delegate (MessageItem m) { return m.Kind; }) == "message,message", acc.MessagesError);
+            MockConfig("reset=1"); MockConfig("messagesRest=403&news=403");
+            acc = Abruf("max", null);
+            Check("beide Quellen gescheitert: Fehler, keine Einträge", acc.MessagesError.Length > 0 && acc.Messages.Count == 0, acc.MessagesError);
+            MockConfig("reset=1");
+            var gutMax = Abruf("max", null);
+            MockConfig("fehler=" + RestPath + "messages:abbruch");
+            acc = Abruf("max", gutMax);
+            var kept = new List<string>(); foreach (var m in acc.Messages) if (m.Kind == "message") kept.Add(m.Subject);
+            var before = new List<string>(); foreach (var m in gutMax.Messages) if (m.Kind == "message") before.Add(m.Subject);
+            Check("Mitteilungen ohne Antwort: letzte bleiben, Nachrichten des Tages frisch",
+                  acc.MessagesError.StartsWith("Keine Verbindung") && kept.Count > 0 && string.Join("|", kept.ToArray()) == string.Join("|", before.ToArray())
+                  && Join(acc.Messages, delegate (MessageItem m) { return m.Kind; }).StartsWith("news"), acc.MessagesError);
+
+            // leere Namen
+            MockConfig("reset=1"); MockConfig("namenLeer=1");
+            acc = Abruf("eltern", null);
+            Check("leerer Name: „Kind“ mit Nummer", Join(acc.Children, delegate (ChildData c) { return c.Child.Name; }) == "Kind 1234,Kind 1235", "");
+            Check("Vorname: leer, ein Wort, Leerzeichen am Rand", Views.FirstName("") == "" && Views.FirstName("Max Muster") == "Max" && Views.FirstName("  Max  ") == "Max", "");
+            Views.Overview(new List<ChildData> { new ChildData(new Child(1, "")), new ChildData(new Child(2, "  ")) }, null, new List<MessageItem>(), new DateTime(2026, 12, 7, 8, 0, 0), 12);
+            Check("Übersicht mit leerem Namen stürzt nicht ab", true, "");
+
+            // Rückfälle
+            foreach (int status in new[] { 400, 403, 404, 405 })
+            {
+                MockConfig("reset=1"); MockConfig("homeworkRest=" + status);
+                cd0 = Abruf("max", null).Children[0];
+                Check("Hausübungen: Rückfall bei " + status, cd0.Errors.Count == 0 && cd0.Homework.Count == 4 && PathCount("api/homeworks/lessons") > 0, Keys(cd0.Errors));
+            }
+            MockConfig("reset=1"); MockConfig("homeworkRest=500");
+            cd0 = Abruf("max", null).Children[0];
+            Check("Hausübungen: kein Rückfall bei 500", cd0.Errors.ContainsKey("homework") && cd0.Errors["homework"].StartsWith("HTTP-Fehler 500") && PathCount("api/homeworks/lessons") == 0, "");
+
+            // Zeitraum bei -7004 und -8507
+            MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-7004:1");
+            cd0 = Abruf("max", null).Children[0];
+            Check("-7004: Zeitraum 13, dann 6", cd0.Lessons.Count > 0 && Spans() == "13,6", Spans());
+            MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-8507:2");
+            cd0 = Abruf("max", null).Children[0];
+            Check("-8507: Zeitraum 13, 6, dann 2", cd0.Lessons.Count > 0 && Spans() == "13,6,2", Spans());
+            MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-7004");
+            cd0 = Abruf("max", null).Children[0];
+            Check("-7004 immer: 13, 6, 2, 0, dann Ferien ohne Fehler", cd0.Lessons.Count == 0 && cd0.Errors.Count == 0 && Spans() == "13,6,2,0", Spans());
+
+            // Klassenbuch ohne Element bei -32602, gelöschte Tests, Reihenfolge
+            MockConfig("reset=1"); MockConfig("classregElement=0");
+            cd0 = Abruf("max", null).Children[0];
+            var elements = new List<string>(); foreach (var e in Calls("getClassregEvents")) elements.Add(Json.Bool(e, "element") ? "mit" : "ohne");
+            int entries = 0; foreach (var c in cd0.Classreg) if (c.Kind == "entry") entries++;
+            Check("getClassregEvents: -32602 mit Element, dann ohne", string.Join(",", elements.ToArray()) == "mit,ohne" && entries == 2 && cd0.Errors.Count == 0, string.Join(",", elements.ToArray()));
+            MockConfig("reset=1"); MockConfig("examsDeleted=1");
+            cd0 = Abruf("max", null).Children[0];
+            bool geloescht = false; foreach (var x in cd0.Exams) if (x.Name == "Gelöscht") geloescht = true;
+            Check("gelöschte Tests bleiben weg", cd0.Exams.Count == 2 && !geloescht, cd0.Exams.Count.ToString());
+            MockConfig("reset=1");
+            Abruf("max", null);
+            int ixClass = -1, ixAbs = -1;
+            for (int i = 0; i < trail.Count; i++)
+            {
+                if (ixClass < 0 && Json.Str(trail[i], "method") == "getClassregEvents") ixClass = i;
+                if (ixAbs < 0 && Json.Str(trail[i], "path").EndsWith("absences/students", StringComparison.Ordinal)) ixAbs = i;
+            }
+            Check("Klassenbucheinträge vor den Abwesenheiten", ixClass >= 0 && ixAbs > ixClass, ixClass + " " + ixAbs);
+        }
+        finally { MockConfig("reset=1"); }
+    }
+
+    static string Spans()
+    {
+        var parts = new List<string>();
+        foreach (var e in Calls("getTimetable")) parts.Add(Json.Int(e, "span").ToString());
+        return string.Join(",", parts.ToArray());
     }
 }

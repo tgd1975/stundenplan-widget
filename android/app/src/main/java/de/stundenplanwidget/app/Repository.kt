@@ -88,7 +88,7 @@ object Repository {
     fun refresh(ctx: Context, acc: Account): AccountData {
         val old = load(ctx, acc)
         val new = try {
-            Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.password(acc), acc.className)
+            Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.password(acc), acc.className, previous = old)
         } catch (e: UntisException) {
             old.copy(error = e.message.orEmpty(), errorCode = e.code)
         } catch (e: Throwable) {

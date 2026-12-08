@@ -112,7 +112,8 @@ def in_thread(work, done):
 
 def diagnose_schreiben(path) -> str:
     """Die Diagnose in path speichern; gibt den Dateinamen zurück. Das Fenster gibt keine Zeile je Zugang aus (SI-7)."""
-    sp.write_diagnose(sp.load_config(), Path(path), say=lambda _zeile: None)
+    with sp.session_lock():   # wartet auf einen laufenden Abruf: nur eine Sitzung je Konto (RFB-7)
+        sp.write_diagnose(sp.load_config(), Path(path), say=lambda _zeile: None)
     return Path(path).name
 
 
@@ -342,8 +343,9 @@ if Gtk:
                 password = pw or old
                 if not password:
                     raise u.UntisError(0, "Bitte das Passwort eingeben.")
-                return password, u.fetch_account(self.acc.server, self.acc.school, self.acc.user, password,
-                                                 self.acc.className)
+                with sp.session_lock():   # nicht neben einem Abruf (RFB-7)
+                    return password, u.fetch_account(self.acc.server, self.acc.school, self.acc.user, password,
+                                                     self.acc.className)
             in_thread(work, self.tested)
 
         def tested(self, res, err):
@@ -376,17 +378,24 @@ if Gtk:
 
             def work():
                 sp.store_password(acc, pw)
+                left = ""
                 if self.original and self.original.secret_key != acc.secret_key:
-                    sp.delete_password(self.original)   # erst nach dem Speichern des neuen
+                    try:
+                        sp.delete_password(self.original)   # erst nach dem Speichern des neuen
+                    except sp.KeyringError as e:
+                        left = str(e)   # das neue Passwort ist gespeichert: nicht als „nichts gespeichert“ melden
                 if data is not None:
                     sp.save_state(acc, data)
-            in_thread(work, lambda _r, err: self.stored(err))
+                return left
+            in_thread(work, lambda left, err: self.stored(err, left))
 
-        def stored(self, err):
+        def stored(self, err, left=""):
             if err:
                 self.say(f"{err}\nNichts gespeichert.", error=True)
                 return True
             self.main.account_saved(self.acc, self.original)
+            if left:
+                self.main.toast(f"Altes Passwort nicht entfernt: {left}")
             self.close()
             return True
 
@@ -974,14 +983,10 @@ if Gtk:
 
         def remove_account(self, a):
             try:
-                sp.delete_password(a)
+                sp.remove_account(self.cfg, a)   # erst das Passwort; bleibt es, bleibt auch der Zugang (RFB-13)
             except sp.KeyringError as e:
-                self.toast(f"Passwort nicht entfernt: {e}")
-            sp.state_file(a).unlink(missing_ok=True)
-            self.cfg.accounts.remove(a)
-            for key in [k for k in (*self.cfg.aliases, *self.cfg.birthdays) if k.startswith(a.id + ":")]:
-                self.cfg.aliases.pop(key, None)
-                self.cfg.birthdays.pop(key, None)
+                self.toast(f"Passwort nicht entfernt, Zugang bleibt: {e}")
+                return
             self.save_now("Zugang entfernt")
             self.rebuild()
 

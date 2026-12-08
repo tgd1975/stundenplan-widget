@@ -51,9 +51,9 @@ rechnet dann mit dem 23.12.2026) – alles muss grün bleiben. Der Mock hat Weih
 
 | Plattform | Befehl (aus dem Worktree) |
 |---|---|
-| Linux | `STUNDENPLAN_MOCK=http://127.0.0.1:$PORT python3 -m unittest linux/test_stundenplan.py` |
+| Linux | `STUNDENPLAN_MOCK=http://127.0.0.1:$PORT python3 -m unittest discover -s linux -p "test_*.py"` |
 | Installer | `uvx --from shellcheck-py shellcheck linux/get.sh linux/install.sh 2>&1 \| cat` |
-| Werkzeuge | `python3 -m unittest tools/test_versionen.py tools/test_ci_betroffen.py` |
+| Werkzeuge | `python3 -m unittest tools/test_versionen.py tools/test_ci_betroffen.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py tools/test_gemeinsam_texte.py` |
 | Android | `cd android && ANDROID_HOME=/opt/Android/Sdk ./gradlew --no-daemon test assembleDebug lintDebug -Duntis.mock=http://127.0.0.1:$PORT 2>&1 \| grep -vE '^\s*$\|^> Task' \| tail -30` |
 | Swift-Kern (iPhone und Mac) | `docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:$PORT -v "$PWD:/repo:ro" -w /repo/ios/Core swift:6.1 swift test --scratch-path /tmp/build 2>&1 \| grep -E 'error:\|Executed\|failed' \| tail` |
 | Mac (ohne Schlüsselbund und Oberfläche) | wie Swift-Kern, mit `-w /repo/mac` |
@@ -67,10 +67,11 @@ rechnet dann mit dem 23.12.2026) – alles muss grün bleiben. Der Mock hat Weih
 Container. So legt Docker keine Dateien von root im Worktree an (am 2026-12-07 mit Swift-Kern,
 Mac und Mono geprüft).
 
-Windows (C# 5 mit Mono, Mock-Server auf 8765):
+Windows (C# 5 mit Mono, Mock-Server auf 8765; `-define:MOCK` baut die Ausnahme für den Mock-Server nur in
+diesen Test-Build, SI-5):
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe' 2>&1 | grep -vE '^PASS' | tail
+docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe' 2>&1 | grep -vE '^PASS' | tail
 ```
 
 Ohne `STUNDENPLAN_REPO` finden die Tests `LICENSE`, `tokens.json` und den Mock-Quelltext nicht (rund 50 Fehler). Belegt

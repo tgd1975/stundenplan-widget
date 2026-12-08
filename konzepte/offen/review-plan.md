@@ -94,3 +94,31 @@ Zum Vergleich: Konzept-Tabelle mit RF-7 bis RF-10 nebeneinander ≈ 14, rein nac
 | RF-3 ist groß und das Tor; verzögert es sich, steht Welle 2. | Welle 2 erst nach dem Merge von RF-3 beauftragen; G1 und G2 ohne Dateien von RF-3 halten. Überschneidet sich G1 in `ci.yml` mit RF-3, wandert dieser Teil in L6. |
 | `texte.json` als versteckte gemeinsame Datei: Lücken in der Bestandsaufnahme zwingen die Umstellungen hintereinander. | G2 nimmt alle fünf Plattformen auf und gleicht nach RF-3 ab; Umstellungen ergänzen nur Texte ihrer eigenen Plattform; gemeinsame Nachträge sammelt die Regie. |
 | Gemeinsame Fälle decken Drift auf (Advent, Ramadan ±2, `pick_day`, HTML); ist dabei Linux falsch, müsste ein Plattform-Teil die Referenz ändern. | In Leser-Teilen an Linux angleichen. Ist Linux belegt falsch: Fall als „bekannt abweichend“ markieren, Fix in der Referenz über L6 oder RF-7; nach L6 und RF-7 jeweils `linux-lokal`. |
+
+## Nachtrag 2026-12-08: weniger Pull Requests
+
+Der Besitzer: „vergiss nicht, dass ci zeitlich nicht gratis ist ... vor allem mac und iphone können
+mehr als eine stunde verzögerung durch warten bedeuten ... also versuch bitte die prs nach main zu
+minimieren“. Die macOS-Jobs laufen nach jedem Merge, der `.github/workflows/`, `tools/ci_betroffen.py`,
+`tools/mock_untis.py`, `android/app/src/test/resources/`, `ios/` oder `mac/` ändert. Deshalb gilt statt
+der Wellen oben:
+
+| Pull Request | Inhalt | macOS nach dem Merge |
+| --- | --- | --- |
+| #113 | RF-1 (Testgrundlage) | ja |
+| Sammel-PR | RF-2, RF-3, RF-4, G1 (gemeinsam-Gerüst), G2 (Texte-Gerüst) – parallel lokal umgesetzt, gebündelt zusammengeführt; dazu die CI-Haken für die Plattform-PRs | ja |
+| Linux | L6 + RF-7 | nein |
+| Android | A5 + A6 + RF-8 | nein |
+| Windows | W5 + W6 + RF-9 (RFB-24 erst mit TD-49) | nein |
+| Apple | S5 + S6 + RF-10 + TD-20; löscht die alten Kopien unter `android/app/src/test/resources/` | ja, dazu vorher einmal `workflow_dispatch` auf dem Branch |
+
+Die vier Plattform-PRs laufen nebeneinander und ändern keine der Dateien, die macOS auslösen, und
+`gemeinsam/texte.json` nicht (fehlende gemeinsame Texte sammelt die Regie). Die CI-Haken dafür
+(Linux-Tests über `discover`, Windows über `windows/tests/ci.cmd` mit Bilder-Artefakt) kommen mit dem
+Sammel-PR. Kein Release, bevor die vier Plattform-PRs gemergt sind.
+
+Entscheidungen zu den Texten (Besitzer 2026-12-08, Formular): Linux-Wortlaut überall, wo eine Plattform
+abweicht (Plattformwörter wie Tippen/Klicken bleiben); Texte ohne Linux-Fassung: die Mehrheit der
+Plattformen gilt, bei Gleichstand Android; App-Name bleibt („Stundenplan-Widget“ auf der Info-Seite,
+„Stundenplan“ kurz); die Widget-Art heißt überall „Sammel“. Wortlaut der neuen Meldungen aus RF-3 wie
+vorgeschlagen bestätigt.

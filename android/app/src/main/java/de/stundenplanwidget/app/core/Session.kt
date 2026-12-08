@@ -117,10 +117,28 @@ object Untis {
             return status to text
         } catch (e: IOException) {
             throw UntisException(0, "Keine Verbindung zu $host (${e.javaClass.simpleName}: ${e.message})",
-                "Keine Verbindung (${e.javaClass.simpleName})")
+                "Keine Verbindung (${e.javaClass.simpleName})", connection = true)
         } finally {
             c.disconnect()
         }
+    }
+
+    /** Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3). */
+    const val UNEXPECTED = "Unerwartete Antwort."
+
+    fun unexpected() = UntisException(0, UNEXPECTED)
+
+    /**
+     * Ein Bereich in einem Aufruf: Ergebnis oder Fehler des Bereichs. Fehler des Zugangs (account) gehen weiter; jede
+     * andere Ausnahme beim Auslesen ist ein Fehler des Bereichs mit festem Text (RFB-3).
+     */
+    internal fun <T> guarded(fn: () -> T): Pair<T?, UntisException?> = try {
+        fn() to null
+    } catch (e: UntisException) {
+        if (e.account) throw e
+        null to e
+    } catch (_: Exception) {
+        null to unexpected()
     }
 
     /** json.loads: Objekt, Liste, String, Zahl, Wahrheitswert oder null; sonst Fehler. */
@@ -136,7 +154,9 @@ object Untis {
                 t.startsWith("\"") -> return JSONTokener(t).nextValue()
                 Regex("-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?").matches(t) -> return t.toLongOrNull() ?: t.toDouble()
             }
-        } catch (_: Exception) { }
+        } catch (_: Exception) {
+        } catch (_: StackOverflowError) {   // zu tief verschachtelt: wie kein JSON
+        }
         throw UntisException(0, "Unerwartete Antwort ($what) – kein JSON.", "Unerwartete Antwort – kein JSON.")
     }
 
@@ -147,7 +167,8 @@ object Untis {
             status == 404 -> UntisException(404, "Von diesem WebUntis-Server nicht angeboten.")
             status in 300..399 -> UntisException(status, "Server leitet um (HTTP $status) – Server und Schulname prüfen.")
             else -> UntisException(status, "HTTP-Fehler $status bei $what" + if (code.isNotEmpty()) " ($code)" else "",
-                "HTTP-Fehler $status" + Diagnose.enumOr(code).let { if (it.isNotEmpty()) " ($it)" else "" })
+                "HTTP-Fehler $status" + Diagnose.enumOr(code).let { if (it.isNotEmpty()) " ($it)" else "" },
+                connection = status >= 500)
         }
     }
 
@@ -185,61 +206,65 @@ object Untis {
 
     /**
      * Alles für einen Zugang holen (eine Sitzung, seriell). Fehler einzelner Bereiche landen in
-     * ChildData.errors, Anmeldefehler werden als UntisException geworfen. Mit [trace] landen die
+     * ChildData.errors, jede unerwartete Antwort als „Unerwartete Antwort.“ (RFB-3). Anmeldefehler und Fehler des
+     * ganzen Zugangs (keine Antwort bei der Kinderliste, Neuanmeldung gescheitert) werden als UntisException geworfen;
+     * der Aufrufer behält dann seine alten Daten. [previous]: die letzten Daten – bei einem Verbindungsfehler
+     * (keine Antwort, Zeitüberschreitung, 5xx) bleiben die letzten Daten dieses Bereichs stehen, dazu der Fehler
+     * (RFE-1); eine Absage des Servers (403, nicht freigegeben) leert den Bereich wie bisher. Mit [trace] landen die
      * Antworten für die Diagnose (Diagnose.kt) in der Liste – dort werden sie anonymisiert.
      */
     fun fetchAccount(
         server: String, school: String, user: String, password: String, className: String = "",
         today: LocalDate = LocalDate.now(), nowMillis: Long = System.currentTimeMillis(),
-        trace: MutableList<TraceEntry>? = null,
+        trace: MutableList<TraceEntry>? = null, previous: AccountData? = null,
     ): AccountData {
         val s = Session(server, school)
         s.trace = trace
         s.login(user, password)
         try {
             val kids = s.children()
-            val grid = try { s.timegrid() } catch (_: UntisException) { emptyList() }
+            val grid = guarded { s.timegrid() }.first.orEmpty()
             val children = ArrayList<ChildData>()
             for (k in kids) {
                 var kid = k
+                val old = previous?.children?.firstOrNull { it.child.id == k.id }
                 val errors = LinkedHashMap<String, String>()
                 val report = LinkedHashMap<String, String>()   // Bereich → fester Text für die Diagnose
-                var lessons = emptyList<Lesson>()
-                try {
+                /** Einen Bereich abrufen; bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1). */
+                fun <T> bereich(section: String, last: () -> List<T>, fn: () -> List<T>): List<T> {
+                    val (value, err) = guarded(fn)
+                    if (err == null) return value.orEmpty()
+                    errors[section] = err.message.orEmpty(); report[section] = err.report()
+                    return if (err.connection && old != null) last() else emptyList()
+                }
+                val lessons = bereich("timetable", {
+                    kid = kid.copy(classId = old!!.child.classId, className = old.child.className)
+                    old.lessons
+                }) {
                     val raw = try {
                         s.upcoming(kid.id, 5, today)
                     } catch (e: UntisException) {
-                        if (className.isBlank()) throw e
+                        if (e.account || className.isBlank()) throw e
                         s.upcoming(s.findClassId(className), 1, today)
                     }
-                    lessons = Rules.applyTimegrid(raw, grid)
-                    if (lessons.isNotEmpty()) {
-                        val (id, name) = Rules.mostCommonClass(lessons)
+                    val l = Rules.applyTimegrid(raw, grid)
+                    if (l.isNotEmpty()) {
+                        val (id, name) = Rules.mostCommonClass(l)
                         kid = kid.copy(classId = id, className = name)
                     }
-                } catch (e: UntisException) {
-                    errors["timetable"] = e.message.orEmpty(); report["timetable"] = e.report()
+                    l
                 }
-                var homework = emptyList<Homework>()
-                var exams = emptyList<Exam>()
+                val homework = bereich("homework", { old!!.homework }) { s.homework(kid, today) }
+                val exams = bereich("exams", { old!!.exams }) { s.exams(kid, today) }
+                // Klassenbucheinträge und Abwesenheiten: zwei Abrufe mit eigenem Fehler, eine Liste (Zwischenspeicher)
                 val classreg = ArrayList<ClassregItem>()
-                try { homework = s.homework(kid, today) } catch (e: UntisException) { errors["homework"] = e.message.orEmpty(); report["homework"] = e.report() }
-                try { exams = s.exams(kid, today) } catch (e: UntisException) { errors["exams"] = e.message.orEmpty(); report["exams"] = e.report() }
-                try { classreg += s.classreg(kid, today) } catch (e: UntisException) { errors["classreg"] = e.message.orEmpty(); report["classreg"] = e.report() }
-                try { classreg += s.absences(kid, today) } catch (e: UntisException) { errors["absences"] = e.message.orEmpty(); report["absences"] = e.report() }
+                classreg += bereich("classreg", { old!!.classreg.filter { it.kind == "entry" } }) { s.classreg(kid, today) }
+                classreg += bereich("absences", { old!!.classreg.filter { it.kind != "entry" } }) { s.absences(kid, today) }
                 children += ChildData(kid, lessons, homework, exams, classreg, errors, report)
             }
-            var messages = emptyList<Message>()
-            var messagesError = ""
-            var messagesErrorReport = ""
-            try {
-                messages = s.messages(today)
-            } catch (e: UntisException) {
-                messagesError = e.message.orEmpty()
-                messagesErrorReport = e.report()
-            }
+            val msgs = s.messages(today, previous?.messages?.filter { it.kind == "message" })
             val error = if (kids.isEmpty()) "Für dieses Konto wurden keine Schüler gefunden." else ""
-            return AccountData(children, messages, messagesError, messagesErrorReport, nowMillis, error, 0)
+            return AccountData(children, msgs.messages, msgs.error?.message.orEmpty(), msgs.error?.report().orEmpty(), nowMillis, error, 0)
         } finally {
             s.logout()
         }
@@ -267,6 +292,7 @@ class Session(server: String, school: String) {
     private var appLoaded = false
     private var user = ""
     private var password = ""
+    private var relogged = false   // höchstens eine Neuanmeldung je Sitzung (401)
 
     /** Für die Diagnose: jede Antwort (Was, Status, Inhalt) – nur im Arbeitsspeicher, anonymisiert wird erst beim Bericht. */
     var trace: MutableList<TraceEntry>? = null
@@ -311,7 +337,14 @@ class Session(server: String, school: String) {
             mapOf("Content-Type" to "application/json; charset=UTF-8", "Accept" to "application/json") + cookie(),
             body.toString().toByteArray(Charsets.UTF_8))
         if (status in 300..399) throw Untis.httpError(status, text, method)
-        val root = Untis.json(text, method) as? JSONObject ?: throw UntisException(0, "Unerwartete Antwort ($method).", "Unerwartete Antwort.")
+        val parsed = try {
+            Untis.json(text, method)
+        } catch (e: UntisException) {
+            if (status >= 500) throw Untis.httpError(status, text, method)   // Seite des Servers statt JSON
+            throw e
+        }
+        val root = parsed as? JSONObject ?: throw UntisException(0, "Unerwartete Antwort ($method).", "Unerwartete Antwort.")
+        if (status >= 500 && !root.has("result") && !root.has("error")) throw Untis.httpError(status, text, method)
         recordText("rpc:$method", status, text, if (root.has("result")) root.opt("result") else root.opt("error"), pick = true)
         val err = root.opt("error")
         if (truthy(err)) {
@@ -367,9 +400,24 @@ class Session(server: String, school: String) {
         tenantId = app?.obj("tenant")?.opt("id")?.let { if (truthy(it)) asStr(it) else null }
     }
 
+    /**
+     * Sitzung verloren (REST antwortet 401): einmal je Sitzung abmelden und neu anmelden (RFB-1). Scheitert die
+     * Anmeldung (Passwort geändert, Schule), ist das ein Fehler des Zugangs – kein Bereich versucht es noch einmal.
+     */
+    private fun relogin() {
+        relogged = true
+        logout()
+        try {
+            login(user, password)
+        } catch (e: UntisException) {
+            e.account = true
+            throw e
+        }
+    }
+
     /** Aufruf der REST-Schnittstelle. path relativ zu /WebUntis/, z. B. "api/rest/view/v1/exams". */
     fun rest(method: String, path: String, params: List<Pair<String, Any?>>? = null, body: Any? = null,
-             tenant: Boolean = true, retry: Boolean = true): Any? {
+             tenant: Boolean = true): Any? {
         ensureToken()
         if (tenant) ensureApp()
         var url = "$base/WebUntis/$path"
@@ -385,10 +433,9 @@ class Session(server: String, school: String) {
             data = body.toString().toByteArray(Charsets.UTF_8)
         }
         val (status, text) = Untis.http(method, url, headers, data)
-        if (status == 401 && retry) {
-            // Sitzung verloren: einmal neu anmelden und wiederholen
-            login(user, password)
-            return rest(method, path, params, body, tenant, retry = false)
+        if (status == 401 && !relogged) {
+            relogin()
+            return rest(method, path, params, body, tenant)
         }
         if (status >= 300) {
             record(path, status, Diagnose.head(text))
@@ -421,7 +468,11 @@ class Session(server: String, school: String) {
 
     // ---------------------------------------------------------------- Kinder
 
-    /** Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder. */
+    /**
+     * Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder. Kein Weg ist Pflicht: fehlt einer (403,
+     * 404, unerwartete Antwort), gilt der nächste. Kein Netz, 5xx und ein Fehler der Anmeldung dagegen sind ein Fehler
+     * des Zugangs – sonst wäre die Kinderliste leer und der Zwischenspeicher überschrieben (RFB-2).
+     */
     fun children(): List<Child> {
         val kids = ArrayList<Child>()
         try {
@@ -429,13 +480,18 @@ class Session(server: String, school: String) {
             for (dep in menu.arr("dependents").objects()) {
                 val r = dep.obj("resource") ?: JSONObject()
                 if (dep.s("type").uppercase() == "STUDENT" && truthy(r.opt("id")))
-                    kids += Child(r.i("id"), Parse.nameOf(r, "displayName", "longName", "shortName"))
+                    kids += Child(r.i("id"), Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty { "Kind ${asInt(r.opt("id"))}" })
             }
             val mine = menu.obj("myTimetable") ?: JSONObject()
             val r = mine.obj("resource")
             if (kids.isEmpty() && mine.s("type").uppercase() == "STUDENT" && r != null && truthy(r.opt("id")))
-                kids += Child(r.i("id"), Parse.nameOf(r, "displayName", "longName", "shortName"))
-        } catch (_: UntisException) { }
+                kids += Child(r.i("id"), Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty { "Kind ${asInt(r.opt("id"))}" })
+        } catch (e: UntisException) {
+            if (e.code == 401) e.account = true
+            if (e.connection || e.account) throw e
+        } catch (_: Exception) {   // unerwartete Antwort: der nächste Weg
+            kids.clear()
+        }
         if (kids.isEmpty()) {
             try {
                 ensureApp()
@@ -446,14 +502,24 @@ class Session(server: String, school: String) {
                         kids += Child(id, Parse.nameOf(st, "displayName", "name", "longName").ifEmpty { "Kind $id" })
                     }
                 }
-            } catch (_: UntisException) { }
+            } catch (e: UntisException) {
+                if (e.code == 401) e.account = true
+                if (e.connection || e.account) throw e
+            } catch (_: Exception) {
+                kids.clear()
+            }
         }
         if (kids.isEmpty() && personType == 5) {
             var name = ""
             try {
                 ensureApp()
                 name = Parse.nameOf(app?.obj("user")?.opt("person"), "displayName")
-            } catch (_: UntisException) { }
+            } catch (e: UntisException) {
+                if (e.code == 401) e.account = true
+                if (e.connection || e.account) throw e
+            } catch (_: Exception) {
+                name = ""
+            }
             kids += Child(personId, name.ifEmpty { user })
         }
         return kids
@@ -484,7 +550,9 @@ class Session(server: String, school: String) {
             .put("showBooking", true).put("showStudentgroup", true)
             .put("klasseFields", fields).put("roomFields", fields)
             .put("subjectFields", fields).put("teacherFields", fields)
-        return (rpc("getTimetable", JSONObject().put("options", opts)) as? JSONArray).values().mapNotNull { Parse.lesson(it) }
+        val res = rpc("getTimetable", JSONObject().put("options", opts))
+        if (truthy(res) && res !is JSONArray) throw Untis.unexpected()
+        return (res as? JSONArray).values().mapNotNull { Parse.lesson(it) }
     }
 
     /** Heute + 13 Tage; reicht der Zeitraum über das Schuljahr hinaus, wird er verkleinert. */
@@ -510,8 +578,9 @@ class Session(server: String, school: String) {
                 .put("teacherId", JSONObject.NULL).put("subjectId", JSONObject.NULL)
                 .put("dateRange", JSONObject().put("start", start.toString()).put("end", end.toString()))
                 .put("dateRangeType", "WEEK")
-            val res = rest("POST", "api/rest/view/v1/classreg/homework/list", body = body) as? JSONObject
-            return res?.arr("homeworkList").values().mapNotNull { Parse.homework(it) }
+            val res = rest("POST", "api/rest/view/v1/classreg/homework/list", body = body)
+            if (truthy(res) && res !is JSONObject) throw Untis.unexpected()
+            return (res as? JSONObject)?.arr("homeworkList").values().mapNotNull { Parse.homework(it) }
         } catch (e: UntisException) {
             if (e.code !in intArrayOf(400, 403, 404, 405)) throw e
         }
@@ -533,9 +602,10 @@ class Session(server: String, school: String) {
         val end = today.plusDays(Rules.EXAMS_TO)
         try {
             val res = rest("GET", "api/rest/view/v1/exams",
-                listOf("start" to start.toString(), "end" to end.toString(), "withDeleted" to "false")) as? JSONObject
+                listOf("start" to start.toString(), "end" to end.toString(), "withDeleted" to "false"))
+            if (truthy(res) && res !is JSONObject) throw Untis.unexpected()
             val out = ArrayList<Exam>()
-            for (x in res?.arr("exams").objects()) {
+            for (x in (res as? JSONObject)?.arr("exams").objects()) {
                 if (truthy(x.opt("deleted"))) continue
                 val ids = x.arr("students").objects().map { it.l("id") }
                 val classes = x.arr("classes").objects().map { it.l("id") }
@@ -585,6 +655,7 @@ class Session(server: String, school: String) {
             if (e.code == -32601) throw UntisException(e.code, Rules.CLASSREG_NOT_OFFERED)
             throw e
         }
+        if (truthy(res) && res !is JSONArray) throw Untis.unexpected()
         for (x in (res as? JSONArray).objects()) {
             if (truthy(x.opt("studentid")) && x.i("studentid") != child.id) continue
             out += ClassregItem("entry", Parse.date(x.opt("date")), title = x.s("reason"), text = x.s("text"), subject = x.s("subject"))
@@ -594,26 +665,33 @@ class Session(server: String, school: String) {
 
     // ---------------------------------------------------------------- Mitteilungen
 
-    fun messages(today: LocalDate): List<Message> {
+    /** Mitteilungen und Nachrichten des Tages; [error]: der Fehler der Mitteilungen (RFB-4). */
+    class MessagesResult(val messages: List<Message>, val error: UntisException?)
+
+    /**
+     * Nachrichten des Tages und Mitteilungen. Scheitern die Mitteilungen, kommen die Nachrichten des Tages trotzdem
+     * (RFB-4); bei einem Verbindungsfehler bleiben die letzten Mitteilungen ([previous], RFE-1). Die Nachrichten des
+     * Tages gelten nur für heute und bleiben nie stehen; fehlen sie, ist das kein Fehler – nicht jede Schule bietet
+     * sie an.
+     */
+    fun messages(today: LocalDate, previous: List<Message>? = null): MessagesResult {
         val out = ArrayList<Message>()
-        val errors = ArrayList<UntisException>()
-        try {
+        out += Untis.guarded {
             val data = legacy("api/public/news/newsWidgetData", listOf("date" to Rules.toUntis(today)))
-            for (x in data.arr("messagesOfDay").objects())
-                out += Message(x.l("id"), "news", Rules.toUntis(today), 0, Parse.stripHtml(x.s("subject")), "", Parse.stripHtml(x.s("text")))
-        } catch (e: UntisException) {
-            errors += e
-        }
-        try {
-            val res = rest("GET", "api/rest/view/v1/messages") as? JSONObject ?: JSONObject()
-            for (x in res.arr("incomingMessages").objects())
-                out += Message(x.l("id"), "message", Parse.date(x.opt("sentDateTime")), Parse.time(x.opt("sentDateTime")),
+            data.arr("messagesOfDay").objects().map { x ->
+                Message(x.l("id"), "news", Rules.toUntis(today), 0, Parse.stripHtml(x.s("subject")), "", Parse.stripHtml(x.s("text")))
+            }
+        }.first.orEmpty()
+        val (found, error) = Untis.guarded {
+            val res = rest("GET", "api/rest/view/v1/messages")
+            if (truthy(res) && res !is JSONObject) throw Untis.unexpected()
+            ((res as? JSONObject) ?: JSONObject()).arr("incomingMessages").objects().map { x ->
+                Message(x.l("id"), "message", Parse.date(x.opt("sentDateTime")), Parse.time(x.opt("sentDateTime")),
                     x.s("subject"), Parse.nameOf(x.opt("sender"), "displayName"), Parse.stripHtml(x.s("contentPreview")),
                     !truthy(x.opt("isMessageRead")))
-        } catch (e: UntisException) {
-            errors += e
+            }
         }
-        if (errors.size == 2) throw errors[1]
-        return out
+        out += found ?: (if (error?.connection == true) previous.orEmpty() else emptyList())
+        return MessagesResult(out, error)
     }
 }
