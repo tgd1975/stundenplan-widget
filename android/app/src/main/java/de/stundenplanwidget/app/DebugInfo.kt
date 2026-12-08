@@ -23,7 +23,9 @@ object DebugInfo {
     /** Hersteller und Modell, z. B. „Google Pixel 7“; fehlt etwas, bleibt es leer. */
     fun deviceModel(): String = Links.geraetModell(Build.MANUFACTURER, Build.MODEL)
 
-    fun geraetLink(ctx: Context): String = Links.geraetLink(Links.PLATTFORM, deviceModel(), systemShort(), appVersion(ctx))
+    /** Wie geraet_link_hier() unter Linux: eine nicht lesbare Version („?“) bleibt leer. */
+    fun geraetLink(ctx: Context): String =
+        Links.geraetLink(Links.PLATTFORM, deviceModel(), systemShort(), appVersion(ctx).takeIf { it.firstOrNull()?.isDigit() == true }.orEmpty())
 
     fun text(app: String, android: String): String = "Stundenplan-Widget $app\nAndroid $android"
 }
