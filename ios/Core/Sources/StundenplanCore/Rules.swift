@@ -53,7 +53,7 @@ enum Rules {
         }
         s += "\n\n" + (data.messagesError.isEmpty ? Texte.testHaken(messagesSummary(data.messages.count))
                                                  : Texte.testMitteilungenNichtVerfuegbar(data.messagesError))
-        if !data.error.isEmpty { s += "\n\n⚠ " + data.error }
+        if !data.error.isEmpty { s += "\n\n" + Texte.fehlerZeile(data.error) }
         return s
     }
 

@@ -515,6 +515,6 @@ enum Present {
         let accent = kindAccent[it.kind] ?? .gray
         // Symbol in der Farbe seiner Art (Gestaltung: „Symbole der Übersicht, in ihrer Farbe“), nicht Teil des Titels
         return Row(type: .item, title: it.title, bar: accent, left: Rules.cut(it.child, 7), leftAccent: accent, detail: it.detail,
-                   icon: icons[it.kind] ?? "•", iconAccent: accent, accountId: accountId)
+                   icon: icons[it.kind] ?? Texte.symbolStandard, iconAccent: accent, accountId: accountId)
     }
 }

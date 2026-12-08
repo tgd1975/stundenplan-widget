@@ -427,8 +427,9 @@ namespace StundenplanWidget
 
         static readonly Dictionary<string, string> Icons = new Dictionary<string, string>
         {
-            { "news", "★" }, { "message", "✉" }, { "cancel", "✗" }, { "change", "⇄" },
-            { "exam", "✎" }, { "homework", "☐" }, { "absence", "⚑" }, { "entry", "☰" },
+            { "news", Texte.SymbolNachrichtDesTages }, { "message", Texte.SymbolMitteilung }, { "cancel", Texte.SymbolEntfall },
+            { "change", Texte.SymbolAenderung }, { "exam", Texte.SymbolTest }, { "homework", Texte.SymbolHausuebung },
+            { "absence", Texte.SymbolAbwesenheit }, { "entry", Texte.SymbolEintrag },
         };
 
         /// Zugänge, aus denen Übersicht und Mitteilungen ihre Mitteilungen nehmen: bei „alle“ alle, sonst die der gewählten Kinder.
@@ -467,7 +468,7 @@ namespace StundenplanWidget
                 var it = new Entry();
                 it.Bar = t; it.SymbolTone = t;
                 string sym;
-                it.Symbol = Icons.TryGetValue(o.Kind, out sym) ? sym : "•";
+                it.Symbol = Icons.TryGetValue(o.Kind, out sym) ? sym : Texte.SymbolStandard;
                 it.Title = o.Title; it.Detail = o.Detail;
                 it.Left = Views.Cut(o.Child, 7); it.LeftTone = t;   // der Kindname links in der Statusfarbe, auf 7 Zeichen gekürzt (wie Linux)
                 b.Entries.Add(it);

@@ -269,6 +269,7 @@ object Texte {
     const val symbolKindZurueck = "◀"
     const val symbolMitteilung = "✉"
     const val symbolNachrichtDesTages = "★"
+    const val symbolStandard = "•"
     const val symbolTest = "✎"
     const val tagAenderung = "Änderung"
     const val tagEntfall = "Entfall"

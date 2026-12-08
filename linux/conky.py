@@ -16,8 +16,9 @@ import feste
 import texte
 
 
-ICONS = {"news": "★", "message": "✉", "cancel": "✗", "change": "⇄", "exam": "✎",
-         "homework": "☐", "absence": "⚑", "entry": "☰"}
+ICONS = {"news": texte.SYMBOL_NACHRICHT_DES_TAGES, "message": texte.SYMBOL_MITTEILUNG, "cancel": texte.SYMBOL_ENTFALL,
+         "change": texte.SYMBOL_AENDERUNG, "exam": texte.SYMBOL_TEST, "homework": texte.SYMBOL_HAUSUEBUNG,
+         "absence": texte.SYMBOL_ABWESENHEIT, "entry": texte.SYMBOL_EINTRAG}
 
 
 # =========================================================================== Ausgabe (Conky)
@@ -113,7 +114,8 @@ class Out:
         if not self.max_height or text_height(self.lines) <= self.max_height:
             return
         sectioned = bool(self.heads)
-        more = f"{self.r(9)}${{color1}}+ {{n}} weitere${{font}}${{color}}"
+        def more(n):
+            return f"{self.r(9)}${{color1}}{self.esc(texte.weitere_n(n))}${{font}}${{color}}"
         sect_groups: dict = {}
         for g, sc in self.group_sect.items():
             sect_groups.setdefault(sc, set()).add(g)
@@ -135,7 +137,7 @@ class Out:
         dropped = set()
         while any(g is not None and g not in dropped for g in self.groups):
             dropped.add(max(g for g in self.groups if g is not None and g not in dropped))
-            if text_height([ln for _, ln, _ in kept(dropped)]) + line_height(more) <= self.max_height:
+            if text_height([ln for _, ln, _ in kept(dropped)]) + line_height(more(0)) <= self.max_height:
                 break
         rest = kept(dropped)
         total = len(dropped) + already
@@ -148,13 +150,13 @@ class Out:
         lines, groups, put = [], [], False
         for i, ln, g in rest:
             if i > last and not put:
-                lines.append(more.replace("{n}", str(total)))
+                lines.append(more(total))
                 groups.append(None)
                 put = True
             lines.append(ln)
             groups.append(g)
         if not put:
-            lines.append(more.replace("{n}", str(total)))
+            lines.append(more(total))
             groups.append(None)
         self.lines, self.groups = lines, groups
 
@@ -314,7 +316,7 @@ def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=F
         news = m.kind == "news"
         col = "${color4}" if news or m.unread else ""
         o.item(col, u.day_label(m.date, today), m.subject or (texte.MITTEILUNG_NACHRICHT_DES_TAGES if news else texte.MITTEILUNG_STANDARD),
-               m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, "✉"),
+               m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, texte.SYMBOL_MITTEILUNG),
                icon_col=col or "${color1}")
     o.more(more)
 
@@ -337,7 +339,7 @@ def render_overview(o: Out, items: List[u.OverviewItem], today: dt.date):
               "exam": "${color5}", "homework": "${color3}", "absence": "${color2}", "entry": "${color1}"}
     for it in items:
         col = colors.get(it.kind, "${color1}")
-        title = f"{ICONS.get(it.kind, '•')} {it.title}"
+        title = f"{ICONS.get(it.kind, texte.SYMBOL_STANDARD)} {it.title}"
         o.item(col, u._cut(it.child, 7), title, "", it.detail, left_col=col)
 
 
