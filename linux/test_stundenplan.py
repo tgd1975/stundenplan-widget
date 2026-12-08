@@ -954,6 +954,14 @@ def _tief(n, blatt):
     return v
 
 
+def _tief_liste(n, blatt):
+    """n verschachtelte Listen [[… blatt]] (je Ebene ein Eintrag)."""
+    v = blatt
+    for _ in range(n):
+        v = [v]
+    return v
+
+
 # Gemeinsame Testfälle der Diagnose (SI-7) für alle Plattformen: (Name, Regel, Eingabe = Antworten eines Berichts).
 # Erwartet wird u.anonymize je Antwort mit gemeinsamer Ersatznummern-Tabelle. Die Datei
 # android/app/src/test/resources/diagnose/anonymisieren.json entsteht daraus:
@@ -963,6 +971,9 @@ DIAGNOSE_FAELLE = [
     ("text_wird_platzhalter", "Text", [{"displayName": "Max Muster", "note": "Müller, Größe ß", "x": "a"}]),
     ("text_leer_true_false_bleiben", "Text", [{"a": "", "b": "true", "c": "false", "d": "True", "e": "nein"}]),
     ("text_zeichen_nach_codepunkten", "Text", [{"note": "Hallo 😀", "umlaut": "äöü"}]),
+    ("text_zeichen_zerlegt_flagge_familie", "Text", [{"zerlegt": "e\u0301", "vorn": "\u00e9", "flagge": "\U0001F1E6\U0001F1F9",
+                                                       "familie": "\U0001F468\u200d\U0001F469\u200d\U0001F467",
+                                                       "nbsp": "a\u00a0b", "null": "\u0000"}]),
     ("text_in_liste_ohne_schluessel", "Text", [["Max", "Mia", "2026-12-07"], "Einzeltext", ""]),
     ("zahlen_bool_null_bleiben", "Werte", [{"a": 5, "b": 0, "c": -3, "d": 1.5, "e": 20261207, "f": True, "g": False,
                                             "h": None, "unread": True, "personType": 12, "status": 200}]),
@@ -972,6 +983,8 @@ DIAGNOSE_FAELLE = [
     ("liste_oberste_ebene", "Liste", [[{"n": "x"}, {"n": "y"}, {"n": "z"}, {"n": "w"}]]),
     ("liste_verschachtelt", "Liste", [{"a": [[1, 2, 3, 4], [5], [6], [7]]}]),
     ("tiefe_12_bleibt", "Tiefe", [_tief(12, "Text"), _tief(12, 7)]),
+    ("tiefe_listen_12_bleibt", "Tiefe", [_tief_liste(12, "Text"), _tief_liste(12, 5)]),
+    ("tiefe_listen_13_und_14", "Tiefe", [_tief_liste(13, "Text"), _tief_liste(14, 5), {"a": _tief_liste(13, 1)}]),
     ("tiefe_13_wird_punkte", "Tiefe", [_tief(13, "Text"), _tief(13, {"a": 1}), _tief(14, [1, 2])]),
     ("datumsformen_bleiben", "Datum", [{"a": "2026-12-07", "b": "2026-12-07T08:00", "c": "2026-12-07T08:00:00",
                                          "d": "2026-12-07T08:00:00+01:00", "e": "2026-12-07T08:00:00.123Z",
@@ -979,14 +992,20 @@ DIAGNOSE_FAELLE = [
                                          "j": "2026-12-07T08:00:00-0530"}]),
     ("datumsformen_nur_ascii_und_ganz", "Datum", [{"a": "20261207", "b": "2026-12-07x", "c": "2026-12-07\n",
                                                     "d": "12-07-2026", "e": "07.12.2026", "f": "٢٠٢٦-١٢-٠٧",
-                                                    "g": "2026-12-7", "h": " 07:45", "i": "07:45\n"}]),
-    ("behaltener_schluessel_gueltig", "Schlüssel", [{"status": "CANCELLED", "type": "STUDENT", "code": "a:b.c-d_e",
-                                                      "messageKey": "app.error.not_allowed", "role": "PARENT",
+                                                    "g": "2026-12-7", "h": " 07:45", "i": "07:45\n",
+                                                    "j": "2026-12-07 0664123456789", "k": "2026-12-07T0800",
+                                                    "l": "2026-12-07T08:00:00.", "m": "2026-12-07T08:00:00:00",
+                                                    "n": "2026-12-07T8:00"}]),
+    ("behaltener_schluessel_gueltig", "Schlüssel", [{"status": "CANCELLED", "type": "STUDENT", "code": "a-b_c-d_e",
+                                                      "messageKey": "not_allowed", "role": "PARENT",
                                                       "activityType": "Unterricht", "lstype": "ls", "layout": "ABC123"}]),
     ("behaltener_schluessel_laenge", "Schlüssel", [{"status": "A" * 40, "type": "A" * 41, "code": "x"}]),
     ("behaltener_schluessel_ungueltig", "Schlüssel", [{"type": "Max Muster", "status": "Müller", "code": "a/b",
                                                         "messageKey": "Fehler: Max", "role": "ab\n", "layout": "a b",
                                                         "excuseStatus": "entschuldigt (Mia)", "icons": "<b>"}]),
+    ("behaltener_schluessel_punkt_doppelpunkt", "Schlüssel", [{"type": "max.mustermann", "status": "schule.example",
+                                                                "code": "a:b", "messageKey": "app.error.not_allowed",
+                                                                "role": "10.0.0.1", "layout": "ok_1-2"}]),
     ("behaltener_schluessel_leer_und_datum", "Schlüssel", [{"type": "", "status": "2026-12-07", "code": "07:45",
                                                              "role": "true", "layout": "false"}]),
     ("schluessel_nicht_in_liste", "Schlüssel", [{"name": "STUDENT", "kind": "CANCELLED", "Type": "STUDENT",
@@ -1024,6 +1043,17 @@ DIAGNOSE_FAELLE = [
     ("kennung_hinter_dem_kuerzen_unnummeriert", "Kennung", [{"studentId": [10, 20, 30, 40, 50], "klasseId": 60}]),
     ("kennung_ziffernschluessel_vor_wert", "Kennung", [{"900": {"id": 901, "x": "y"}, "klasseId": 900}]),
     ("kennung_tiefe_nicht_nummeriert", "Kennung", [_tief(13, 1), {"personId": 1234, "x": _tief(13, {"id": 77})}]),
+    ("kennung_dezimal_numerisch", "Kennung", [{"personId": 1234.0, "klasseId": 1234, "id": 1.5, "studentid": 1.5,
+                                                "userId": 1e3, "elementId": 1000, "lessonId": 0.25}]),
+    ("kennung_dezimal_gleich_ganzzahl", "Kennung", [{"personId": 1234.0, "klasseId": 1234}]),
+    ("kennung_dezimal_allein", "Kennung", [{"id": 1.5}]),
+    ("kennung_sehr_gross", "Kennung", [{"personId": 12345678901234567890, "klasseId": 12345678901234567890,
+                                         "12345678901234567890": {"id": 18446744073709551616},
+                                         "99999999999999999999999999999999": 1}]),
+    ("kennung_ziffernschluessel_ascii_und_nullen", "Kennung", [{"7": "a", "007": "b", "8": "c", "+12": 1, "1.5": 2, " 12": 3,
+                                                                 "12 ": 4, "١٢": 5, "１２": 6, "1e3": 7, "-3": 8,
+                                                                 "personId": 7}]),
+    ("kennung_ziffernschluessel_nullen_zuerst", "Kennung", [{"0": {"x": 1}, "00": {"x": 2}, "5": {"x": 3}, "005": {"x": 4}}]),
     ("geburt_text", "Geburt", [{"birthDate": "2010-05-17", "birthdate": "17.05.2010", "dateOfBirth": "x",
                                  "Birthday": "", "BIRTH": "2010-05-17T00:00:00"}]),
     ("geburt_zahl", "Geburt", [{"birthDate": 20100517, "birth": 0, "birthYear": 2010, "geburt": 20100517}]),
@@ -1034,17 +1064,123 @@ DIAGNOSE_FAELLE = [
     ("beispiel_antwort_app_data", "Beispiel", [{
         "tenant": {"id": 4711, "displayName": "Gymnasium Musterstadt", "name": "gym-musterstadt"},
         "currentSchoolYear": {"id": 3, "name": "2026/2027", "dateRange": {"start": "2026-09-07", "end": "2027-07-09"}},
-        "user": {"id": 36, "name": "eltern", "locale": "de", "email": "eltern@example.org", "roles": ["PARENT"],
+        "user": {"id": 36, "name": "eltern", "locale": "de", "email": None, "roles": ["PARENT"],
                  "permissions": {"views": ["TIMETABLE", "EXAMS", "MESSAGES", "ABSENCES"]},
-                 "person": {"id": 900, "displayName": "Erika Muster", "birthDate": "1980-01-01"},
+                 "person": {"id": 900, "displayName": "Eltern Muster", "birthDate": "1980-01-01"},
                  "students": [{"id": 1234, "displayName": "Max Muster"}, {"id": 1235, "displayName": "Mia Muster"}]},
-        "holidays": [{"name": "Weihnachtsferien", "start": "2026-12-24", "end": "2027-01-06"}]}]),
+        "holidays": []}]),
     ("beispiel_antwort_klassenbuch", "Beispiel", [[
         {"studentid": 1234, "surname": "Muster", "forname": "Max", "date": 20261204, "subject": "Deutsch",
          "text": "Hausübung vergessen", "reason": "HÜ", "unread": False, "birthDate": "2010-05-17"},
         {"studentid": 1235, "surname": "Muster", "forname": "Mia", "date": 20261203, "subject": "Mathematik",
          "text": "", "reason": "", "unread": True}]]),
 ]
+
+
+def _fehler(fn) -> str:
+    """Der Fehlertext der Diagnose (`<Code>: <fester Text>`) des Fehlers, den fn auslöst."""
+    try:
+        fn()
+    except u.UntisError as e:
+        return e.report()
+    except Exception as e:  # noqa: BLE001
+        return sp.report_foreign_error(e)
+    raise AssertionError("kein Fehler")
+
+
+def _rpc_antwort(antwort, methode="getKlassen"):
+    with mock.patch.object(u, "_http", return_value=(200, antwort if isinstance(antwort, str) else json.dumps(antwort))):
+        return _fehler(lambda: u.Session("https://schule.example", "x").rpc(methode))
+
+
+def _legacy_fehler(err):
+    with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": err}}))):
+        return _fehler(lambda: u.Session("https://schule.example", "x").legacy("api/exams", {}))
+
+
+def _verbindung(grund):
+    with mock.patch.object(u._opener, "open", side_effect=urllib.error.URLError(grund)):
+        return _fehler(lambda: u._http("GET", "https://geheim-schule.example/x", {}))
+
+
+def _schluesselbund(was):
+    acc = sp.Account("a1", "geheim-schule.example", "geheimschule", "max.mustermann")
+    prozess = subprocess.CompletedProcess([], 1, b"", b"Fehler mit geheimschule und max.mustermann")
+    if was == "nicht_erreichbar":
+        with mock.patch.object(sp.subprocess, "run", side_effect=subprocess.TimeoutExpired(["secret-tool", acc.secret_key], 15)), \
+                mock.patch.object(sp.shutil, "which", return_value="/usr/bin/secret-tool"):
+            return _fehler(lambda: sp.load_password(acc))
+    if was == "werkzeug_fehlt":
+        with mock.patch.object(sp.shutil, "which", return_value=None):
+            return _fehler(lambda: sp.load_password(acc))
+    if was == "kein_passwort":
+        with mock.patch.object(sp, "load_password", return_value=""):
+            return _fehler(lambda: sp.require_password(acc))
+    wort = {"lesen": "Lesen", "speichern": "Speichern", "zugriff": "Zugriff"}[was]
+    return _fehler(lambda: (_ for _ in ()).throw(sp._keyring_failed(prozess, wort)))
+
+
+def fehlertexte_aus_code() -> list:
+    """Die festen Fehlertexte der Diagnose je Fehlerart: Vorlage von Hand (<…> = Platzhalter), Beispiel aus dem Code."""
+    kein_json = _rpc_antwort("<html>Max Muster</html>")
+    eintraege = [
+        ("verbindung", "0: Keine Verbindung (<Typname>)", _verbindung(ConnectionRefusedError("Host 10.0.0.1"))),
+        ("zertifikat", "0: Keine Verbindung (<Typname>)", _verbindung(ssl.SSLCertVerificationError("Host geheim-schule.example"))),
+        ("zeitueberschreitung", "0: Keine Verbindung (<Typname>)", _verbindung(TimeoutError("timed out"))),
+        ("http_status", "<Status>: HTTP-Fehler <Status>", _fehler(lambda: (_ for _ in ()).throw(u.http_error(500, "", "exams")))),
+        ("http_status_mit_errorcode", "<Status>: HTTP-Fehler <Status> (<errorCode>)",
+         _fehler(lambda: (_ for _ in ()).throw(u.http_error(500, json.dumps({"errorCode": "ERR_X"}), "exams")))),
+        ("http_status_errorcode_ungueltig", "<Status>: HTTP-Fehler <Status>",
+         _fehler(lambda: (_ for _ in ()).throw(u.http_error(500, json.dumps({"errorCode": "Max Muster"}), "exams")))),
+        ("http_403", "403: Keine Berechtigung (von der Schule nicht freigegeben).",
+         _fehler(lambda: (_ for _ in ()).throw(u.http_error(403, "", "exams")))),
+        ("http_404", "404: Von diesem WebUntis-Server nicht angeboten.",
+         _fehler(lambda: (_ for _ in ()).throw(u.http_error(404, "", "exams")))),
+        ("http_umleitung", "<Status>: Server leitet um (HTTP <Status>) – Server und Schulname prüfen.",
+         _fehler(lambda: (_ for _ in ()).throw(u.http_error(302, "", "exams")))),
+        ("rpc_code_bekannt", "-8504: Benutzername oder Passwort falsch.",
+         _rpc_antwort({"error": {"code": -8504, "message": "Max Muster"}})),
+        ("rpc_code_unbekannt", "<Code>: WebUntis-Fehler", _rpc_antwort({"error": {"code": -9999, "message": "Max Muster"}})),
+        ("messagekey_gueltig", "-1: WebUntis meldet einen Fehler (<messageKey>)",
+         _legacy_fehler({"data": {"messageKey": "not_allowed"}, "message": "Max Muster"})),
+        ("messagekey_ungueltig", "-1: WebUntis meldet einen Fehler",
+         _legacy_fehler({"data": {"messageKey": "app.error: Max Muster"}})),
+        ("fehler_kein_objekt", "-1: WebUntis meldet einen Fehler", _legacy_fehler("Max Muster")),
+        ("klasse_nicht_gefunden", "0: Klasse nicht gefunden.",
+         _fehler(lambda: _klasse_suchen("Geheimklasse"))),
+        ("kein_token", "<Status>: REST-Zugang nicht möglich (kein Token).",
+         _kein_token()),
+        ("keine_sitzung", "0: Anmeldung fehlgeschlagen (keine Sitzung erhalten).",
+         _anmeldung_ohne_sitzung()),
+        ("kein_json", "0: Unerwartete Antwort – kein JSON.", kein_json),
+        ("unerwartete_antwort", "0: Unerwartete Antwort.", _rpc_antwort([1, 2])),
+        ("https_erforderlich", "0: " + u.HTTPS_ONLY,
+         _fehler(lambda: u.Session("http://schule.example", "x"))),
+        ("klassenbuch_nicht_freigegeben", "-32601: " + u.CLASSREG_NOT_OFFERED, "-32601: " + u.CLASSREG_NOT_OFFERED),
+        ("schluesselbund_nicht_erreichbar", "0: Schlüsselbund nicht erreichbar (<Typname>)", _schluesselbund("nicht_erreichbar")),
+        ("schluesselbund_lesen", "0: Schlüsselbund: Lesen fehlgeschlagen", _schluesselbund("lesen")),
+        ("schluesselbund_speichern", "0: Schlüsselbund: Speichern fehlgeschlagen", _schluesselbund("speichern")),
+        ("schluesselbund_zugriff", "0: Schlüsselbund: Zugriff fehlgeschlagen", _schluesselbund("zugriff")),
+        ("schluesselbund_werkzeug_fehlt", "0: Schlüsselbund-Werkzeug fehlt", _schluesselbund("werkzeug_fehlt")),
+        ("kein_passwort", "0: Kein Passwort im Schlüsselbund", _schluesselbund("kein_passwort")),
+        ("fremde_ausnahme", "0: <Typname>", sp.report_foreign_error(RuntimeError("Pfad /home/max"))),
+    ]
+    return [{"art": a, "vorlage": v, "beispiel": b} for a, v, b in eintraege]
+
+
+def _klasse_suchen(name):
+    with mock.patch.object(u.Session, "rpc", return_value=[{"id": 1, "name": "5a"}]):
+        u.Session("https://schule.example", "x").find_class_id(name)
+
+
+def _kein_token():
+    with mock.patch.object(u, "_http", return_value=(200, "<html>Max Muster</html>")):
+        return _fehler(lambda: u.Session("https://schule.example", "x")._ensure_token())
+
+
+def _anmeldung_ohne_sitzung():
+    with mock.patch.object(u.Session, "rpc", return_value={"personId": 1}):
+        return _fehler(lambda: u.Session("https://schule.example", "x").login("benutzer", "pw"))
 
 
 def diagnose_faelle_json() -> str:
@@ -1054,12 +1190,26 @@ def diagnose_faelle_json() -> str:
         ids: dict = {}
         faelle.append({"name": name, "regel": regel, "eingabe": eingabe,
                        "erwartet": [u.anonymize(x, ids=ids) for x in eingabe]})
-    doc = {"beschreibung": "Gemeinsame Testfälle der Diagnose (SI-7). Je Fall: eingabe = Antworten eines Berichts "
-                           "(in dieser Reihenfolge, mit gemeinsamer Ersatznummern-Tabelle für Kennungen), "
-                           "erwartet = Ausgabe von anonymize je Antwort (Schlüssel null, Tiefe 0). Die Reihenfolge "
-                           "der Schlüssel im Objekt zählt für die Nummerierung. Quelle: linux/untis.py anonymize; "
-                           "erzeugt von linux/test_stundenplan.py (DIAGNOSE_FAELLE).",
-           "version": 1, "faelle": faelle}
+    doc = {"beschreibung": "Gemeinsame Testfälle der Diagnose (SI-7). faelle: je Fall ist eingabe die Liste der "
+                           "Antworten eines Berichts (in dieser Reihenfolge, alle mit derselben Ersatznummern-Tabelle, "
+                           "jeder Fall beginnt mit einer leeren Tabelle); erwartet[i] ist anonymize(eingabe[i]) mit "
+                           "Schlüssel \"\" (leerer Text, nicht null) und Tiefe 0. Zeichen in <Text, N Zeichen> sind "
+                           "Unicode-Codepunkte (nicht UTF-16-Einheiten, nicht Grapheme). Zahlen werden numerisch "
+                           "verglichen (1234.0 = 1234; Zahl > 0 und endlich) und können beliebig groß sein "
+                           "(12345678901234567890 darf nicht überlaufen und nicht stehen bleiben); Ziffern-Schlüssel "
+                           "und Zahlen teilen sich die Nummer; Ziffern nur ASCII 0-9, führende Nullen zählen nicht "
+                           "(\"007\" = 7; kommen zwei Schlüssel auf dieselbe Nummer, gewinnt wie bei einem Dictionary "
+                           "der spätere). Die Reihenfolge der Schlüssel im Objekt zählt für die Nummerierung. Die "
+                           "Ausgabe wird als JSON verglichen (1.5 = 1.5, 0.0 darf als 0 gelesen werden). fehlertexte: "
+                           "die festen Fehlertexte im Bericht (error, sectionErrors, messagesError), Form "
+                           "<Code>: <fester Text>; <Platzhalter> in vorlage stehen für den Wert (Typname = Name der "
+                           "Ausnahmeklasse der Plattform, Status/Code = Zahl, errorCode/messageKey nur wenn "
+                           "[A-Za-z0-9_-]{1,40}), alles andere Wort für Wort; beispiel ist die Ausgabe der Python-"
+                           "Referenz. Die Ports prüfen ihre eigenen Fehler gegen die Vorlagen. what im Bericht ist "
+                           "rpc:<Methode> oder der feste Pfad ohne Query. Quelle: linux/untis.py anonymize; erzeugt "
+                           "von linux/test_stundenplan.py (DIAGNOSE_FAELLE, fehlertexte_aus_code).",
+           "version": 1, "faelle": faelle,
+           "fehlertexte": fehlertexte_aus_code()}
     return json.dumps(doc, indent=1, ensure_ascii=False) + "\n"
 
 
@@ -1092,6 +1242,9 @@ class Diagnose(unittest.TestCase):
         self.assertEqual({"birthDate": "<Datum>", "Birth": "<Datum>", "x": None},
                          a({"birthDate": 20100517, "Birth": "2010-05-17", "x": None}))
         self.assertIs(True, a(True, "personId"))
+        self.assertEqual({"1": 1}, a({"9" * 5000: 1}))   # Ziffern-Schlüssel beliebiger Länge brechen nichts ab
+        self.assertEqual({"personId": 1, "klasseId": 1}, a({"personId": 1234.0, "klasseId": 1234}))
+        self.assertEqual({"personId": float("inf")}, a({"personId": float("inf")}))   # nicht endlich: bleibt
         self.assertEqual("…", a({"a": 1}, "k", 13))
 
     def test_fehlertexte_sind_fest(self):
@@ -1103,11 +1256,11 @@ class Diagnose(unittest.TestCase):
             with self.assertRaises(u.UntisError) as e:
                 s.rpc("getKlassen")
             cases.append(e.exception)
-        with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": {"data": {"messageKey": "app.error.x"}}}}))):
+        with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": {"data": {"messageKey": "app_error_x"}}}}))):
             with self.assertRaises(u.UntisError) as e:
                 u.Session("https://schule.example", "x").legacy("api/exams", {})
             cases.append(e.exception)
-            self.assertEqual("-1: WebUntis meldet einen Fehler (app.error.x)", e.exception.report())
+            self.assertEqual("-1: WebUntis meldet einen Fehler (app_error_x)", e.exception.report())
         with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": {"data": {"messageKey": geheim}, "message": geheim}}}))):
             with self.assertRaises(u.UntisError) as e:
                 u.Session("https://schule.example", "x").legacy("api/exams", {})
@@ -1116,6 +1269,9 @@ class Diagnose(unittest.TestCase):
         cases.append(u.http_error(500, json.dumps({"errorCode": geheim}), "exams"))
         cases.append(u.http_error(500, json.dumps({"errorCode": "ERR_X"}), "exams"))
         self.assertEqual("500: HTTP-Fehler 500 (ERR_X)", cases[-1].report())
+        cases.append(u.http_error(500, json.dumps({"errorCode": "ERR.X"}), "exams"))   # Punkt: kein Aufzählungswert
+        self.assertEqual("500: HTTP-Fehler 500", cases[-1].report())
+        cases.append(u.http_error(500, json.dumps([1]), "exams"))
         cases.append(u.http_error(302, "", "exams"))
         with mock.patch.object(u, "_http", return_value=(200, "<html>Max Muster</html>")):
             with self.assertRaises(u.UntisError) as e:
@@ -1139,18 +1295,91 @@ class Diagnose(unittest.TestCase):
             for wort in ("Geheim", "Max", "geheim", "8b", "schule.example", "Muster"):
                 self.assertNotIn(wort, c.report())
 
-    def _bericht(self, accounts, passwort="geheim", out=None):
-        """cmd_diagnose mit diesen Zugängen; liefert (Text des Berichts, Ausgabe auf der Konsole)."""
+    def _bericht(self, accounts, passwort="geheim", vorbereiten=None, speichern=True):
+        """cmd_diagnose mit diesen Zugängen; liefert (Text des Berichts, Ausgabe auf der Konsole).
+        vorbereiten(Ordner) läuft nach dem Speichern der Passwörter, innerhalb der Sandbox."""
         with sandbox() as d:
             cfg = sp.Config(accounts=accounts)
             sp.save_config(cfg)
-            for a in accounts:
-                sp.store_password(a, passwort)
+            if speichern:
+                for a in accounts:
+                    sp.store_password(a, passwort)
+            if vorbereiten:
+                vorbereiten(d)
             ziel = d / "bericht.json"
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 sp.cmd_diagnose(argparse.Namespace(out=str(ziel)))
             return ziel.read_text("utf-8"), buf.getvalue()
+
+    KONTO = ("geheim-schule.example", "geheimschule", "max.mustermann")
+    TABU = ("max.mustermann", "geheimschule", "geheim-schule", "example", "secret-tool", "mustermann")
+
+    def _ohne_konto(self, bericht, konsole, fehler):
+        self.assertEqual(fehler, json.loads(bericht)["accounts"][0]["error"])
+        for text in (bericht, konsole):
+            for wort in self.TABU:
+                self.assertNotIn(wort, text)
+
+    def test_schluesselbund_zeitueberschreitung_lesen(self):
+        echt = subprocess.run
+
+        def lauf(cmd, *a, **k):
+            if cmd[:2] == ["secret-tool", "lookup"]:
+                raise subprocess.TimeoutExpired(cmd, 15)   # die Meldung nennt den Befehl samt Konto
+            return echt(cmd, *a, **k)
+        with mock.patch.object(sp.subprocess, "run", side_effect=lauf):
+            bericht, konsole = self._bericht([sp.Account("a1", *self.KONTO)])
+        self._ohne_konto(bericht, konsole, "0: Schlüsselbund nicht erreichbar (TimeoutExpired)")
+
+    def test_schluesselbund_zeitueberschreitung_speichern_altdaten(self):
+        """Das Passwort steht noch in der alten Klartextdatei und soll in den Schlüsselbund: Speichern hängt."""
+        acc = sp.Account("a1", *self.KONTO)
+        echt = subprocess.run
+
+        def lauf(cmd, *a, **k):
+            if cmd[:2] == ["secret-tool", "store"]:
+                raise subprocess.TimeoutExpired(cmd, 15)
+            return echt(cmd, *a, **k)
+
+        def altdaten(d):
+            sp.LEGACY_SECRET_FILE.parent.mkdir(parents=True, exist_ok=True)
+            sp.LEGACY_SECRET_FILE.write_text(json.dumps({acc.secret_key: "geheim"}))
+        with mock.patch.object(sp.subprocess, "run", side_effect=lauf):
+            bericht, konsole = self._bericht([acc], vorbereiten=altdaten, speichern=False)
+        self._ohne_konto(bericht, konsole, "0: Schlüsselbund nicht erreichbar (TimeoutExpired)")
+
+    def test_schluesselbund_meldet_fehler_ohne_stderr(self):
+        def ersatz(d):
+            tool = Path(os.environ["PATH"]) / "secret-tool"
+            tool.write_text("#!/bin/sh\necho \"geheimschule max.mustermann $*\" >&2\nexit 2\n")
+            tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
+        bericht, konsole = self._bericht([sp.Account("a1", *self.KONTO)], vorbereiten=ersatz)
+        self._ohne_konto(bericht, konsole, "0: Schlüsselbund: Lesen fehlgeschlagen")
+
+    def test_schluesselbund_nicht_erreichbar_fake(self):
+        def aus(d):
+            os.environ["FAKE_KEYRING_DOWN"] = "1"
+        bericht, konsole = self._bericht([sp.Account("a1", *self.KONTO)], vorbereiten=aus)
+        self._ohne_konto(bericht, konsole, "0: Schlüsselbund: Lesen fehlgeschlagen")
+
+    def test_schluesselbund_werkzeug_fehlt(self):
+        with mock.patch.object(sp.shutil, "which", return_value=None):
+            with sandbox() as d:
+                sp.save_config(sp.Config(accounts=[sp.Account("a1", *self.KONTO)]))
+                buf = io.StringIO()
+                with contextlib.redirect_stdout(buf):
+                    sp.cmd_diagnose(argparse.Namespace(out=str(d / "b.json")))
+                bericht = (d / "b.json").read_text("utf-8")
+        self._ohne_konto(bericht, buf.getvalue(), "0: Schlüsselbund-Werkzeug fehlt")
+
+    def test_fehlertexte_vorlagen_passen_zu_beispielen(self):
+        """Die Vorlagen der Datei (<Platzhalter>) und die Beispiele aus dem Code gehören zusammen."""
+        for e in fehlertexte_aus_code():
+            muster = "".join(".+" if t.startswith("<") and t.endswith(">") else re.escape(t)
+                             for t in re.split(r"(<[A-Za-z]+>)", e["vorlage"]))
+            self.assertTrue(re.fullmatch(muster, e["beispiel"]), e)
+            self.assertTrue(re.match(r"^-?\d+: \S", e["beispiel"]), e)
 
     def test_verbindungsfehler_ohne_host(self):
         s = socket.socket()
@@ -1255,7 +1484,22 @@ class AgainstMock(unittest.TestCase):
     def test_diagnose_ohne_mock_inhalte(self):
         """Zwei Zugänge am Mock-Server: kein Name, kein Text, keine Kennung, kein Passwort im Bericht."""
         konten = [sp.Account("a1", MOCK, "gym-musterstadt", "eltern"), sp.Account("a2", MOCK, "gym-musterstadt", "max")]
-        bericht, konsole = Diagnose._bericht(self, konten)
+        echte = []   # die echten Sitzungskennungen und Token dieses Laufs (SI-4): dürfen nirgends im Bericht stehen
+        login, token = u.Session.login, u.Session._ensure_token
+
+        def login_merken(sess, *a, **k):
+            login(sess, *a, **k)
+            echte.append(sess.session_id)
+
+        def token_merken(sess):
+            token(sess)
+            echte.append(sess.token)
+        with mock.patch.object(u.Session, "login", login_merken), mock.patch.object(u.Session, "_ensure_token", token_merken):
+            bericht, konsole = Diagnose._bericht(self, konten)
+        self.assertGreaterEqual(len([x for x in echte if x and len(x) >= 16]), 4)   # je Zugang Sitzung und Token
+        for geheim in echte:
+            self.assertNotIn(geheim, bericht)
+            self.assertNotIn(geheim, konsole)
         r = json.loads(bericht)
         erlaubt = (re.compile(r"<Text, \d+ Zeichen>"), re.compile(r"<Datum>"), u.DATE_RE,
                    re.compile(r"… \d+ Einträge insgesamt"), u.ENUM_RE)

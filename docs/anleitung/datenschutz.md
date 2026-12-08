@@ -51,8 +51,10 @@ du es auslöst: mit dem Diagnose-Knopf in der App, unter Linux mit dem Befehl `d
 deinen Auftrag schreiben die Widgets sie nie.
 
 Die Datei zeigt, wie die Antworten von WebUntis aufgebaut sind: welche Felder es gibt, welche
-Statuswerte und welche Datumsangaben. Alles, was dich oder deine Schule erkennbar macht, ist
-ersetzt:
+Statuswerte und welche Datumsangaben. Ersetzt ist, was dich direkt erkennbar macht (Namen, Texte,
+Kennungen, Geburtsdaten, Angaben aus deinem Zugang). Stehen bleiben Datums- und Uhrzeitangaben (Tage
+von Tests und Abwesenheiten, Schuljahr, Ferien, Unterrichtszeiten) und die Länge von Texten. Im
+Einzelnen:
 
 - **Namen und Texte** stehen nicht darin, nur ein Platzhalter mit der Länge des Textes.
 - **Kennungen** (zum Beispiel von Schülern oder Klassen) sind durch Nummern 1, 2, 3 ersetzt. Dieselbe

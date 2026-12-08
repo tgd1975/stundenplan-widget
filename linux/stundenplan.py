@@ -240,9 +240,10 @@ KEYRING_INSTALL = "sudo apt install libsecret-tools (Fedora: sudo dnf install li
 
 
 class KeyringError(u.UntisError):
-    """Schlüsselbund fehlt oder ist nicht erreichbar. Code 0: kein Anmeldefehler, später neu versuchen."""
-    def __init__(self, message: str):
-        super().__init__(0, message)
+    """Schlüsselbund fehlt oder ist nicht erreichbar. Code 0: kein Anmeldefehler, später neu versuchen.
+    fixed ist Pflicht: ein fester Text für die Diagnose, ohne Befehl, Konto (Benutzer, Schule, Server) und stderr."""
+    def __init__(self, message: str, fixed: str):
+        super().__init__(0, message, fixed)
 
 
 def host_env() -> dict:
@@ -253,18 +254,20 @@ def host_env() -> dict:
 
 def _secret_tool(*args, data: Optional[str] = None) -> subprocess.CompletedProcess:
     if not shutil.which("secret-tool"):
-        raise KeyringError(f"secret-tool fehlt – installieren: {KEYRING_INSTALL}")
+        raise KeyringError(f"secret-tool fehlt – installieren: {KEYRING_INSTALL}", "Schlüsselbund-Werkzeug fehlt")
     try:
         return subprocess.run(["secret-tool", *args], input=(data or "").encode(), capture_output=True, timeout=15,
                               env=host_env())
     except (OSError, subprocess.SubprocessError) as e:
-        raise KeyringError(f"Schlüsselbund nicht erreichbar: {e}") from e
+        raise KeyringError(f"Schlüsselbund nicht erreichbar: {e}",
+                           f"Schlüsselbund nicht erreichbar ({type(e).__name__})") from e
 
 
 def _keyring_failed(r: subprocess.CompletedProcess, what: str) -> KeyringError:
     detail = r.stderr.decode("utf-8", "replace").strip()
     return KeyringError(f"Schlüsselbund: {what} fehlgeschlagen" + (f" ({detail})" if detail else "")
-                        + " – läuft GNOME-Schlüsselbund, KWallet oder KeePassXC, und ist er entsperrt?")
+                        + " – läuft GNOME-Schlüsselbund, KWallet oder KeePassXC, und ist er entsperrt?",
+                        f"Schlüsselbund: {what} fehlgeschlagen")
 
 
 def _legacy_entries() -> dict:
@@ -322,7 +325,8 @@ def check_keyring():
 def require_password(acc: Account) -> str:
     pw = load_password(acc)
     if not pw:   # nicht mit leerem Passwort anmelden – das zählt als Fehlversuch
-        raise KeyringError("Kein Passwort im Schlüsselbund – neu eingeben unter „Stundenplan-Widget“ → Zugänge")
+        raise KeyringError("Kein Passwort im Schlüsselbund – neu eingeben unter „Stundenplan-Widget“ → Zugänge",
+                           "Kein Passwort im Schlüsselbund")
     return pw
 
 
@@ -1892,6 +1896,11 @@ def cmd_upgrade(args):
     return 0
 
 
+def report_foreign_error(e: Exception) -> str:
+    """Fehlertext der Diagnose für eine fremde Ausnahme: nur der Name des Typs (SI-7)."""
+    return f"0: {type(e).__name__}"
+
+
 def cmd_diagnose(args):
     cfg = load_config()
     if not cfg.complete:
@@ -1910,7 +1919,7 @@ def cmd_diagnose(args):
         except u.UntisError as e:
             entry["error"] = e.report()   # fester Text: nichts vom Zugang oder vom Server
         except Exception as e:  # noqa: BLE001 – fremde Meldungen können Pfade, Namen oder Adressen enthalten
-            entry["error"] = f"0: {type(e).__name__}"
+            entry["error"] = report_foreign_error(e)
         entry["calls"] = [{"what": w, "status": st, "body": u.anonymize(body, ids=ids)} for w, st, body in trace]
         report["accounts"].append(entry)
         print(f"Zugang {i + 1}: {len(trace)} Anfragen aufgezeichnet" + (f", Fehler: {entry['error']}" if entry["error"] else ""))

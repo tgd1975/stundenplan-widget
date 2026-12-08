@@ -18,6 +18,7 @@ import dataclasses
 import datetime as dt
 import html
 import json
+import math
 import re
 import time
 import urllib.error
@@ -164,7 +165,7 @@ class AccountData:
     errorCode: int = 0
 
 
-ENUM_RE = re.compile(r"[A-Za-z0-9_.:-]{1,40}")   # ein Aufzählungswert: ohne Leerzeichen, höchstens 40 Zeichen
+ENUM_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")   # ein Aufzählungswert: ohne Leerzeichen, höchstens 40 Zeichen
 
 
 def enum_or(v, default: str = "") -> str:
@@ -683,8 +684,9 @@ class Session:
             err = root["data"].get("error")
             if err:
                 data_ = err.get("data") if isinstance(err, dict) else None
-                key = enum_or(data_.get("messageKey") if isinstance(data_, dict) else None)
-                raise UntisError(-1, f"WebUntis meldet: {err.get('data', {}).get('messageKey') or err}",
+                mkey = data_.get("messageKey") if isinstance(data_, dict) else None
+                key = enum_or(mkey)
+                raise UntisError(-1, f"WebUntis meldet: {mkey or err}",
                                  "WebUntis meldet einen Fehler" + (f" ({key})" if key else ""))
             return root["data"]
         raise UntisError(0, f"Unerwartete Antwort ({path}).", "Unerwartete Antwort.")
@@ -1032,18 +1034,22 @@ def account_from_json(d: dict) -> AccountData:
 # Regeln der Diagnose (SI-7), auf allen Plattformen gleich; Testfälle: android/app/src/test/resources/diagnose/
 # anonymisieren.json (erzeugt und geprüft von linux/test_stundenplan.py).
 #  1. Texte werden zu "<Text, N Zeichen>"; behalten werden nur "", "true", "false", Datums- und Zeitformen (DATE_RE)
-#     und Aufzählungswerte unter KEEP_STRING_KEYS (ENUM_RE: ohne Leerzeichen, höchstens 40 Zeichen).
+#     und Aufzählungswerte unter KEEP_STRING_KEYS (ENUM_RE: nur A-Z a-z 0-9 _ -, 1 bis 40 Zeichen, also kein
+#     Punkt, kein Doppelpunkt, kein Leerzeichen). Die Zeichenzahl zählt Unicode-Codepunkte.
 #  2. Zahlen größer als 0 unter "id" oder unter Schlüsseln, die auf Id, id, ID, Ids, ids oder IDs enden (auch jede
 #     Zahl einer Liste darunter), und Objektschlüssel aus nur Ziffern werden durch Ersatznummern 1, 2, 3 …
 #     ersetzt, in der Reihenfolge des ersten Auftretens (Schlüssel vor seinem Wert), gleiche Zahl = gleiche Nummer
-#     im ganzen Bericht. Zahlen bis 0 (0, -1 = "nicht gesetzt") bleiben und verbrauchen keine Nummer.
+#     im ganzen Bericht. Zahlen bis 0 (0, -1 = "nicht gesetzt") bleiben und verbrauchen keine Nummer. Zahlen werden
+#     numerisch verglichen (1234.0 = 1234), beliebig große Zahlen und Ziffernfolgen sind erlaubt ("007" = 7);
+#     als Ziffern-Schlüssel gelten nur ASCII-Ziffern.
 #  3. Werte (Text, Zahl, Liste, Objekt) unter Schlüsseln mit "birth" (ohne Groß/klein) werden "<Datum>";
 #     null, true und false bleiben.
 #  4. Listen: die ersten 3 Einträge, dann "… N Einträge insgesamt"; mehr als 12 Ebenen tief: "…".
 KEEP_STRING_KEYS = {"type", "status", "code", "lstype", "cellState", "roles", "errorCode", "dateRangeType",
                     "availableTimetables", "icons", "excuseStatus", "resourceType", "lessonType", "activityType",
                     "views", "permissions", "messageKey", "role", "timetableType", "layout"}
-DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9:.]+)?(Z|[+-][0-9]{2}:?[0-9]{2})?|[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?")
+DATE_RE = re.compile(r"[0-9]{4}-[0-9]{2}-[0-9]{2}([T ][0-9]{2}:[0-9]{2}(:[0-9]{2}(\.[0-9]+)?)?)?(Z|[+-][0-9]{2}:?[0-9]{2})?"
+                     r"|[0-9]{1,2}:[0-9]{2}(:[0-9]{2})?")
 DIGITS_RE = re.compile(r"[0-9]+")
 
 
@@ -1059,6 +1065,13 @@ def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
         ids = {}
 
     def alias(n):
+        """Ersatznummer; die Tabelle führt die Kennung als Dezimaltext ohne führende Nullen (kein int(): beliebig lang)."""
+        if isinstance(n, float):
+            n = str(int(n)) if n.is_integer() else repr(n)
+        elif isinstance(n, int):
+            n = str(n)
+        else:
+            n = n.lstrip("0") or "0"
         return ids.setdefault(n, len(ids) + 1)
 
     if depth > 12:
@@ -1068,7 +1081,7 @@ def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
     if isinstance(v, dict):
         out = {}
         for k, x in v.items():
-            nk = str(alias(int(k))) if DIGITS_RE.fullmatch(k) else k
+            nk = str(alias(k)) if DIGITS_RE.fullmatch(k) else k
             out[nk] = anonymize(x, k, depth + 1, ids)
         return out
     if isinstance(v, list):
@@ -1078,6 +1091,6 @@ def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
         if (key in KEEP_STRING_KEYS and ENUM_RE.fullmatch(v)) or DATE_RE.fullmatch(v) or v in ("", "true", "false"):
             return v
         return f"<Text, {len(v)} Zeichen>"
-    if isinstance(v, (int, float)) and not isinstance(v, bool) and v > 0 and is_id_key(key):
+    if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0 and is_id_key(key):
         return alias(v)
     return v

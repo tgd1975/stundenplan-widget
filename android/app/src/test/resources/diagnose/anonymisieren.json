@@ -1,5 +1,5 @@
 {
- "beschreibung": "Gemeinsame Testfälle der Diagnose (SI-7). Je Fall: eingabe = Antworten eines Berichts (in dieser Reihenfolge, mit gemeinsamer Ersatznummern-Tabelle für Kennungen), erwartet = Ausgabe von anonymize je Antwort (Schlüssel null, Tiefe 0). Die Reihenfolge der Schlüssel im Objekt zählt für die Nummerierung. Quelle: linux/untis.py anonymize; erzeugt von linux/test_stundenplan.py (DIAGNOSE_FAELLE).",
+ "beschreibung": "Gemeinsame Testfälle der Diagnose (SI-7). faelle: je Fall ist eingabe die Liste der Antworten eines Berichts (in dieser Reihenfolge, alle mit derselben Ersatznummern-Tabelle, jeder Fall beginnt mit einer leeren Tabelle); erwartet[i] ist anonymize(eingabe[i]) mit Schlüssel \"\" (leerer Text, nicht null) und Tiefe 0. Zeichen in <Text, N Zeichen> sind Unicode-Codepunkte (nicht UTF-16-Einheiten, nicht Grapheme). Zahlen werden numerisch verglichen (1234.0 = 1234; Zahl > 0 und endlich) und können beliebig groß sein (12345678901234567890 darf nicht überlaufen und nicht stehen bleiben); Ziffern-Schlüssel und Zahlen teilen sich die Nummer; Ziffern nur ASCII 0-9, führende Nullen zählen nicht (\"007\" = 7; kommen zwei Schlüssel auf dieselbe Nummer, gewinnt wie bei einem Dictionary der spätere). Die Reihenfolge der Schlüssel im Objekt zählt für die Nummerierung. Die Ausgabe wird als JSON verglichen (1.5 = 1.5, 0.0 darf als 0 gelesen werden). fehlertexte: die festen Fehlertexte im Bericht (error, sectionErrors, messagesError), Form <Code>: <fester Text>; <Platzhalter> in vorlage stehen für den Wert (Typname = Name der Ausnahmeklasse der Plattform, Status/Code = Zahl, errorCode/messageKey nur wenn [A-Za-z0-9_-]{1,40}), alles andere Wort für Wort; beispiel ist die Ausgabe der Python-Referenz. Die Ports prüfen ihre eigenen Fehler gegen die Vorlagen. what im Bericht ist rpc:<Methode> oder der feste Pfad ohne Query. Quelle: linux/untis.py anonymize; erzeugt von linux/test_stundenplan.py (DIAGNOSE_FAELLE, fehlertexte_aus_code).",
  "version": 1,
  "faelle": [
   {
@@ -55,6 +55,30 @@
     {
      "note": "<Text, 7 Zeichen>",
      "umlaut": "<Text, 3 Zeichen>"
+    }
+   ]
+  },
+  {
+   "name": "text_zeichen_zerlegt_flagge_familie",
+   "regel": "Text",
+   "eingabe": [
+    {
+     "zerlegt": "é",
+     "vorn": "é",
+     "flagge": "🇦🇹",
+     "familie": "👨‍👩‍👧",
+     "nbsp": "a b",
+     "null": "\u0000"
+    }
+   ],
+   "erwartet": [
+    {
+     "zerlegt": "<Text, 2 Zeichen>",
+     "vorn": "<Text, 1 Zeichen>",
+     "flagge": "<Text, 2 Zeichen>",
+     "familie": "<Text, 5 Zeichen>",
+     "nbsp": "<Text, 3 Zeichen>",
+     "null": "<Text, 1 Zeichen>"
     }
    ]
   },
@@ -384,6 +408,288 @@
    ]
   },
   {
+   "name": "tiefe_listen_12_bleibt",
+   "regel": "Tiefe",
+   "eingabe": [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                "Text"
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                5
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ],
+   "erwartet": [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                "<Text, 4 Zeichen>"
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                5
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ]
+   ]
+  },
+  {
+   "name": "tiefe_listen_13_und_14",
+   "regel": "Tiefe",
+   "eingabe": [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 "Text"
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  5
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ],
+    {
+     "a": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 [
+                  1
+                 ]
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   ],
+   "erwartet": [
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 "…"
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ],
+    [
+     [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 "…"
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    ],
+    {
+     "a": [
+      [
+       [
+        [
+         [
+          [
+           [
+            [
+             [
+              [
+               [
+                [
+                 "…"
+                ]
+               ]
+              ]
+             ]
+            ]
+           ]
+          ]
+         ]
+        ]
+       ]
+      ]
+     ]
+    }
+   ]
+  },
+  {
    "name": "tiefe_13_wird_punkte",
    "regel": "Tiefe",
    "eingabe": [
@@ -605,7 +911,12 @@
      "f": "٢٠٢٦-١٢-٠٧",
      "g": "2026-12-7",
      "h": " 07:45",
-     "i": "07:45\n"
+     "i": "07:45\n",
+     "j": "2026-12-07 0664123456789",
+     "k": "2026-12-07T0800",
+     "l": "2026-12-07T08:00:00.",
+     "m": "2026-12-07T08:00:00:00",
+     "n": "2026-12-07T8:00"
     }
    ],
    "erwartet": [
@@ -618,7 +929,12 @@
      "f": "<Text, 10 Zeichen>",
      "g": "<Text, 9 Zeichen>",
      "h": "<Text, 6 Zeichen>",
-     "i": "<Text, 6 Zeichen>"
+     "i": "<Text, 6 Zeichen>",
+     "j": "<Text, 24 Zeichen>",
+     "k": "<Text, 15 Zeichen>",
+     "l": "<Text, 20 Zeichen>",
+     "m": "<Text, 22 Zeichen>",
+     "n": "<Text, 15 Zeichen>"
     }
    ]
   },
@@ -629,8 +945,8 @@
     {
      "status": "CANCELLED",
      "type": "STUDENT",
-     "code": "a:b.c-d_e",
-     "messageKey": "app.error.not_allowed",
+     "code": "a-b_c-d_e",
+     "messageKey": "not_allowed",
      "role": "PARENT",
      "activityType": "Unterricht",
      "lstype": "ls",
@@ -641,8 +957,8 @@
     {
      "status": "CANCELLED",
      "type": "STUDENT",
-     "code": "a:b.c-d_e",
-     "messageKey": "app.error.not_allowed",
+     "code": "a-b_c-d_e",
+     "messageKey": "not_allowed",
      "role": "PARENT",
      "activityType": "Unterricht",
      "lstype": "ls",
@@ -693,6 +1009,30 @@
      "layout": "<Text, 3 Zeichen>",
      "excuseStatus": "<Text, 18 Zeichen>",
      "icons": "<Text, 3 Zeichen>"
+    }
+   ]
+  },
+  {
+   "name": "behaltener_schluessel_punkt_doppelpunkt",
+   "regel": "Schlüssel",
+   "eingabe": [
+    {
+     "type": "max.mustermann",
+     "status": "schule.example",
+     "code": "a:b",
+     "messageKey": "app.error.not_allowed",
+     "role": "10.0.0.1",
+     "layout": "ok_1-2"
+    }
+   ],
+   "erwartet": [
+    {
+     "type": "<Text, 14 Zeichen>",
+     "status": "<Text, 14 Zeichen>",
+     "code": "<Text, 3 Zeichen>",
+     "messageKey": "<Text, 21 Zeichen>",
+     "role": "<Text, 8 Zeichen>",
+     "layout": "ok_1-2"
     }
    ]
   },
@@ -1485,6 +1825,151 @@
    ]
   },
   {
+   "name": "kennung_dezimal_numerisch",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "personId": 1234.0,
+     "klasseId": 1234,
+     "id": 1.5,
+     "studentid": 1.5,
+     "userId": 1000.0,
+     "elementId": 1000,
+     "lessonId": 0.25
+    }
+   ],
+   "erwartet": [
+    {
+     "personId": 1,
+     "klasseId": 1,
+     "id": 2,
+     "studentid": 2,
+     "userId": 3,
+     "elementId": 3,
+     "lessonId": 4
+    }
+   ]
+  },
+  {
+   "name": "kennung_dezimal_gleich_ganzzahl",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "personId": 1234.0,
+     "klasseId": 1234
+    }
+   ],
+   "erwartet": [
+    {
+     "personId": 1,
+     "klasseId": 1
+    }
+   ]
+  },
+  {
+   "name": "kennung_dezimal_allein",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "id": 1.5
+    }
+   ],
+   "erwartet": [
+    {
+     "id": 1
+    }
+   ]
+  },
+  {
+   "name": "kennung_sehr_gross",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "personId": 12345678901234567890,
+     "klasseId": 12345678901234567890,
+     "12345678901234567890": {
+      "id": 18446744073709551616
+     },
+     "99999999999999999999999999999999": 1
+    }
+   ],
+   "erwartet": [
+    {
+     "personId": 1,
+     "klasseId": 1,
+     "1": {
+      "id": 2
+     },
+     "3": 1
+    }
+   ]
+  },
+  {
+   "name": "kennung_ziffernschluessel_ascii_und_nullen",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "7": "a",
+     "007": "b",
+     "8": "c",
+     "+12": 1,
+     "1.5": 2,
+     " 12": 3,
+     "12 ": 4,
+     "١٢": 5,
+     "１２": 6,
+     "1e3": 7,
+     "-3": 8,
+     "personId": 7
+    }
+   ],
+   "erwartet": [
+    {
+     "1": "<Text, 1 Zeichen>",
+     "2": "<Text, 1 Zeichen>",
+     "+12": 1,
+     "1.5": 2,
+     " 12": 3,
+     "12 ": 4,
+     "١٢": 5,
+     "１２": 6,
+     "1e3": 7,
+     "-3": 8,
+     "personId": 1
+    }
+   ]
+  },
+  {
+   "name": "kennung_ziffernschluessel_nullen_zuerst",
+   "regel": "Kennung",
+   "eingabe": [
+    {
+     "0": {
+      "x": 1
+     },
+     "00": {
+      "x": 2
+     },
+     "5": {
+      "x": 3
+     },
+     "005": {
+      "x": 4
+     }
+    }
+   ],
+   "erwartet": [
+    {
+     "1": {
+      "x": 2
+     },
+     "2": {
+      "x": 4
+     }
+    }
+   ]
+  },
+  {
    "name": "geburt_text",
    "regel": "Geburt",
    "eingabe": [
@@ -1599,7 +2084,7 @@
       "id": 36,
       "name": "eltern",
       "locale": "de",
-      "email": "eltern@example.org",
+      "email": null,
       "roles": [
        "PARENT"
       ],
@@ -1613,7 +2098,7 @@
       },
       "person": {
        "id": 900,
-       "displayName": "Erika Muster",
+       "displayName": "Eltern Muster",
        "birthDate": "1980-01-01"
       },
       "students": [
@@ -1627,13 +2112,7 @@
        }
       ]
      },
-     "holidays": [
-      {
-       "name": "Weihnachtsferien",
-       "start": "2026-12-24",
-       "end": "2027-01-06"
-      }
-     ]
+     "holidays": []
     }
    ],
    "erwartet": [
@@ -1655,7 +2134,7 @@
       "id": 3,
       "name": "<Text, 6 Zeichen>",
       "locale": "<Text, 2 Zeichen>",
-      "email": "<Text, 18 Zeichen>",
+      "email": null,
       "roles": [
        "PARENT"
       ],
@@ -1669,7 +2148,7 @@
       },
       "person": {
        "id": 4,
-       "displayName": "<Text, 12 Zeichen>",
+       "displayName": "<Text, 13 Zeichen>",
        "birthDate": "<Datum>"
       },
       "students": [
@@ -1683,13 +2162,7 @@
        }
       ]
      },
-     "holidays": [
-      {
-       "name": "<Text, 16 Zeichen>",
-       "start": "2026-12-24",
-       "end": "2027-01-06"
-      }
-     ]
+     "holidays": []
     }
    ]
   },
@@ -1746,6 +2219,148 @@
      }
     ]
    ]
+  }
+ ],
+ "fehlertexte": [
+  {
+   "art": "verbindung",
+   "vorlage": "0: Keine Verbindung (<Typname>)",
+   "beispiel": "0: Keine Verbindung (ConnectionRefusedError)"
+  },
+  {
+   "art": "zertifikat",
+   "vorlage": "0: Keine Verbindung (<Typname>)",
+   "beispiel": "0: Keine Verbindung (SSLCertVerificationError)"
+  },
+  {
+   "art": "zeitueberschreitung",
+   "vorlage": "0: Keine Verbindung (<Typname>)",
+   "beispiel": "0: Keine Verbindung (TimeoutError)"
+  },
+  {
+   "art": "http_status",
+   "vorlage": "<Status>: HTTP-Fehler <Status>",
+   "beispiel": "500: HTTP-Fehler 500"
+  },
+  {
+   "art": "http_status_mit_errorcode",
+   "vorlage": "<Status>: HTTP-Fehler <Status> (<errorCode>)",
+   "beispiel": "500: HTTP-Fehler 500 (ERR_X)"
+  },
+  {
+   "art": "http_status_errorcode_ungueltig",
+   "vorlage": "<Status>: HTTP-Fehler <Status>",
+   "beispiel": "500: HTTP-Fehler 500"
+  },
+  {
+   "art": "http_403",
+   "vorlage": "403: Keine Berechtigung (von der Schule nicht freigegeben).",
+   "beispiel": "403: Keine Berechtigung (von der Schule nicht freigegeben)."
+  },
+  {
+   "art": "http_404",
+   "vorlage": "404: Von diesem WebUntis-Server nicht angeboten.",
+   "beispiel": "404: Von diesem WebUntis-Server nicht angeboten."
+  },
+  {
+   "art": "http_umleitung",
+   "vorlage": "<Status>: Server leitet um (HTTP <Status>) – Server und Schulname prüfen.",
+   "beispiel": "302: Server leitet um (HTTP 302) – Server und Schulname prüfen."
+  },
+  {
+   "art": "rpc_code_bekannt",
+   "vorlage": "-8504: Benutzername oder Passwort falsch.",
+   "beispiel": "-8504: Benutzername oder Passwort falsch."
+  },
+  {
+   "art": "rpc_code_unbekannt",
+   "vorlage": "<Code>: WebUntis-Fehler",
+   "beispiel": "-9999: WebUntis-Fehler"
+  },
+  {
+   "art": "messagekey_gueltig",
+   "vorlage": "-1: WebUntis meldet einen Fehler (<messageKey>)",
+   "beispiel": "-1: WebUntis meldet einen Fehler (not_allowed)"
+  },
+  {
+   "art": "messagekey_ungueltig",
+   "vorlage": "-1: WebUntis meldet einen Fehler",
+   "beispiel": "-1: WebUntis meldet einen Fehler"
+  },
+  {
+   "art": "fehler_kein_objekt",
+   "vorlage": "-1: WebUntis meldet einen Fehler",
+   "beispiel": "-1: WebUntis meldet einen Fehler"
+  },
+  {
+   "art": "klasse_nicht_gefunden",
+   "vorlage": "0: Klasse nicht gefunden.",
+   "beispiel": "0: Klasse nicht gefunden."
+  },
+  {
+   "art": "kein_token",
+   "vorlage": "<Status>: REST-Zugang nicht möglich (kein Token).",
+   "beispiel": "200: REST-Zugang nicht möglich (kein Token)."
+  },
+  {
+   "art": "keine_sitzung",
+   "vorlage": "0: Anmeldung fehlgeschlagen (keine Sitzung erhalten).",
+   "beispiel": "0: Anmeldung fehlgeschlagen (keine Sitzung erhalten)."
+  },
+  {
+   "art": "kein_json",
+   "vorlage": "0: Unerwartete Antwort – kein JSON.",
+   "beispiel": "0: Unerwartete Antwort – kein JSON."
+  },
+  {
+   "art": "unerwartete_antwort",
+   "vorlage": "0: Unerwartete Antwort.",
+   "beispiel": "0: Unerwartete Antwort."
+  },
+  {
+   "art": "https_erforderlich",
+   "vorlage": "0: Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz. Server-Adresse ohne „http://“ eingeben.",
+   "beispiel": "0: Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz. Server-Adresse ohne „http://“ eingeben."
+  },
+  {
+   "art": "klassenbuch_nicht_freigegeben",
+   "vorlage": "-32601: Klassenbucheinträge gibt die Schule für Apps nicht frei.",
+   "beispiel": "-32601: Klassenbucheinträge gibt die Schule für Apps nicht frei."
+  },
+  {
+   "art": "schluesselbund_nicht_erreichbar",
+   "vorlage": "0: Schlüsselbund nicht erreichbar (<Typname>)",
+   "beispiel": "0: Schlüsselbund nicht erreichbar (TimeoutExpired)"
+  },
+  {
+   "art": "schluesselbund_lesen",
+   "vorlage": "0: Schlüsselbund: Lesen fehlgeschlagen",
+   "beispiel": "0: Schlüsselbund: Lesen fehlgeschlagen"
+  },
+  {
+   "art": "schluesselbund_speichern",
+   "vorlage": "0: Schlüsselbund: Speichern fehlgeschlagen",
+   "beispiel": "0: Schlüsselbund: Speichern fehlgeschlagen"
+  },
+  {
+   "art": "schluesselbund_zugriff",
+   "vorlage": "0: Schlüsselbund: Zugriff fehlgeschlagen",
+   "beispiel": "0: Schlüsselbund: Zugriff fehlgeschlagen"
+  },
+  {
+   "art": "schluesselbund_werkzeug_fehlt",
+   "vorlage": "0: Schlüsselbund-Werkzeug fehlt",
+   "beispiel": "0: Schlüsselbund-Werkzeug fehlt"
+  },
+  {
+   "art": "kein_passwort",
+   "vorlage": "0: Kein Passwort im Schlüsselbund",
+   "beispiel": "0: Kein Passwort im Schlüsselbund"
+  },
+  {
+   "art": "fremde_ausnahme",
+   "vorlage": "0: <Typname>",
+   "beispiel": "0: RuntimeError"
   }
  ]
 }

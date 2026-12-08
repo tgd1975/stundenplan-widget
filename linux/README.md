@@ -166,7 +166,8 @@ Das speichert `~/stundenplan-diagnose.json` mit dem **Aufbau** der Serverantwort
 (Felder, Statuswerte, Datumsangaben). Ersetzt sind (SI-7):
 
 - Namen und Texte durch `<Text, N Zeichen>`; Texte unter Aufzählungs-Schlüsseln (`status`, `type`, `role` …)
-  bleiben nur, wenn sie ein einzelnes Wort aus `A–Z a–z 0–9 _ . : -` mit höchstens 40 Zeichen sind;
+  bleiben nur, wenn sie ein einzelnes Wort aus `A–Z a–z 0–9 _ -` mit höchstens 40 Zeichen sind (kein
+  Punkt, kein Doppelpunkt, kein Leerzeichen);
 - Kennungen (Zahlen größer als 0 unter `id` oder unter Schlüsseln, die auf `Id`, `id`, `ID`, `Ids`, `ids`
   oder `IDs` enden, auch in Listen, und Ziffern-Schlüssel) durch Nummern 1, 2, 3 …; 0 und negative Werte
   („nicht gesetzt“) bleiben; dieselbe Kennung hat im ganzen Bericht dieselbe Nummer,
