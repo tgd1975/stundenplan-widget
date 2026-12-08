@@ -67,7 +67,7 @@
     <string name="einst_feste_beschreibung">Gelten zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer.</string>
     <string name="einst_feste_titel">Feste</string>
     <string name="einst_geburtstag">Geburtstag</string>
-    <string name="einst_geburtstag_platzhalter">TT.MM.JJJJ</string>
+    <string name="einst_geburtstag_platzhalter">TT.MM. oder TT.MM.JJJJ</string>
     <string name="einst_geburtstag_ungueltig">Bitte als TT.MM. oder TT.MM.JJJJ eingeben.</string>
     <string name="einst_geburtstag_zweck">für die Ballons</string>
     <string name="einst_grunddesign">Hintergrund</string>

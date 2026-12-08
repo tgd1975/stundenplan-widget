@@ -69,7 +69,7 @@ object Texte {
     const val einstFesteBeschreibung = "Gelten zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer."
     const val einstFesteTitel = "Feste"
     const val einstGeburtstag = "Geburtstag"
-    const val einstGeburtstagPlatzhalter = "TT.MM.JJJJ"
+    const val einstGeburtstagPlatzhalter = "TT.MM. oder TT.MM.JJJJ"
     const val einstGeburtstagUngueltig = "Bitte als TT.MM. oder TT.MM.JJJJ eingeben."
     const val einstGeburtstagZweck = "für die Ballons"
     const val einstGrunddesign = "Hintergrund"

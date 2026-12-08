@@ -132,7 +132,7 @@ enum Texte {
     #if !os(macOS)
     static let einstGeburtstagBeschreibung = "Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt."
     #endif
-    static let einstGeburtstagPlatzhalter = "TT.MM.JJJJ"
+    static let einstGeburtstagPlatzhalter = "TT.MM. oder TT.MM.JJJJ"
     static let einstGeburtstagUngueltig = "Bitte als TT.MM. oder TT.MM.JJJJ eingeben."
     static let einstGrunddesign = "Hintergrund"
     #if !os(iOS)

@@ -158,9 +158,7 @@
       "android": "Bitte zuerst einen Zugang hinzufügen."
     },
     "einst_geburtstag_platzhalter": {
-      "android": "TT.MM. oder TT.MM.JJJJ",
-      "iphone": "TT.MM. oder TT.MM.JJJJ",
-      "mac": "TT.MM. oder TT.MM.JJJJ"
+      "grund": "Android, iPhone und Mac haben keinen eigenen Hinweis (einst_geburtstag_hinweis nur Linux und Windows): ohne Hinweis muss der Platzhalter beide Formen nennen"
     },
     "einst_grunddesign": {
       "mac": "Grunddesign",
@@ -337,7 +335,7 @@
   "einst_geburtstag": "Geburtstag",
   "einst_geburtstag_beschreibung": {"iphone": "Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt."},
   "einst_geburtstag_hinweis": {"linux+windows": "TT.MM. oder TT.MM.JJJJ, leer: keiner"},
-  "einst_geburtstag_platzhalter": "TT.MM.JJJJ",
+  "einst_geburtstag_platzhalter": {"linux+windows": "TT.MM.JJJJ", "android+iphone+mac": "TT.MM. oder TT.MM.JJJJ"},
   "einst_geburtstag_ungueltig": {"android+iphone+mac+windows": "Bitte als TT.MM. oder TT.MM.JJJJ eingeben."},
   "einst_geburtstag_zweck": {"android": "für die Ballons"},
   "einst_grunddesign": "Hintergrund",
