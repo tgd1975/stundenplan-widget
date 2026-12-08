@@ -258,6 +258,9 @@ namespace StundenplanWidget
 
         public static string ListMoreText(int more) { return "+ " + more + " weitere"; }
 
+        /// Kopf der Liste: mit Kinderzeile (◀ Name n/m ▶) „Heute“ (der Name steht nur dort), sonst der Vorname.
+        public static string ListTitle(bool kidRow, string firstName) { return kidRow ? "Heute" : firstName; }
+
         /// Überschrift eines Bereichs in der Liste; beim Stundenplan mit dem gezeigten Tag („Stundenplan – Heute (Mo, 09.11.)“).
         public static string ListHeading(string section, string dayTitle, string dateText)
         {

@@ -55,7 +55,7 @@ namespace StundenplanWidget
         readonly List<int> entryHeights = new List<int>();
         int entryLimit = -1, entriesDropped;
         int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
-        bool listMode, listEnd;   // Sammelwidget als Liste: „… und N weitere“ gibt es nur einmal, am Ende
+        bool listMode, listEnd;   // Sammelwidget als Liste: „+ N weitere“ gibt es nur einmal, am Ende
         Point dragStart, formStart;
         int widthStart;
         readonly ContextMenuStrip menu;
@@ -224,7 +224,7 @@ namespace StundenplanWidget
                 h = Render(g, false);
                 if (Def.Height > 0)
                 {
-                    // feste Höhe: nur ganze Einträge, die mit „… und N weitere“ hineinpassen
+                    // feste Höhe: nur ganze Einträge, die mit „+ N weitere“ hineinpassen
                     int target = S(Def.Height);
                     if (h > target)
                     {
@@ -250,7 +250,7 @@ namespace StundenplanWidget
             return true;
         }
 
-        /// „… und N weitere“ nach den gezeigten Einträgen, wenn welche wegfielen.
+        /// „+ N weitere“ nach den gezeigten Einträgen, wenn welche wegfielen.
         int MoreLine(Graphics g, bool draw, int y, int pad, int inner)
         {
             if (entriesDropped == 0 || (listMode && !listEnd)) return y;
@@ -606,7 +606,12 @@ namespace StundenplanWidget
             DayView view = null;
             string title, right;
             if (overview) { title = "Übersicht"; right = Views.DateShort(today); }
-            else if (listMode) { title = kid != null ? kid.FirstName : "Sammel"; right = Views.DateShort(today); }
+            else if (listMode)
+            {
+                // Mit Kinderzeile (◀ 1/2 ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
+                title = kid == null ? "Sammel" : Views.ListTitle(total > 1 || switchable, kid.FirstName);
+                right = Views.DateShort(today);
+            }
             else if (section == "timetable")
             {
                 view = kid != null ? Timetable.PickDay(kid.Data.Lessons, now) : null;
@@ -1034,7 +1039,7 @@ namespace StundenplanWidget
 
         /// Sammelwidget als Liste: die gewählten Bereiche untereinander, je mit Überschrift. Der Stundenplan ganz, jeder andere
         /// Bereich höchstens Views.ListLimit Einträge, darunter „+ N weitere“ (Views.ListCut). Bei fester Höhe fällt die
-        /// Überschrift mit ihrem ersten Eintrag weg; was fehlt, steht gezählt in „… und N weitere“ am Ende.
+        /// Überschrift mit ihrem ersten Eintrag weg; was fehlt, steht gezählt in „+ N weitere“ am Ende.
         int RenderList(Graphics g, bool draw, Kid kid, DateTime now, DateTime today, int y, int W, int pad)
         {
             int inner = W - 2 * pad;

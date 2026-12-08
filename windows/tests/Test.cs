@@ -275,6 +275,7 @@ class T
         Check("Überschriften wie unter Linux", Views.ListHeading("timetable", "Heute", "Mo, 09.11.") == "Stundenplan – Heute (Mo, 09.11.)"
               && Views.ListHeading("timetable", "", "") == "Stundenplan" && Views.ListHeading("classreg", "", "") == "Klassenbucheinträge"
               && Views.ListHeading("messages", "", "") == "Mitteilungen", Views.ListHeading("timetable", "Heute", "Mo, 09.11."));
+        Check("Kopf der Liste: mit Kinderzeile „Heute“, sonst der Vorname", Views.ListTitle(true, "Max") == "Heute" && Views.ListTitle(false, "Max") == "Max", "");
         Check("Darstellung: nur „tabs“ sind Reiter", Views.IsTabs("tabs") && Views.IsTabs(" Tabs ") && !Views.IsTabs("list") && !Views.IsTabs("quatsch")
               && !Views.IsTabs("") && !Views.IsTabs(null), "");
         Check("neues Widget: Liste", new WidgetDef().Presentation == Views.PresentationList, new WidgetDef().Presentation);
@@ -1562,7 +1563,7 @@ class T
         Check("kein Platz: versetzt im Arbeitsbereich", clear && q.X >= 0 && q.Y >= 0, q.X + "," + q.Y);
     }
 
-    // ------------------------------------------------------------ Feste Höhe: ganze Einträge, „… und N weitere“
+    // ------------------------------------------------------------ Feste Höhe: ganze Einträge, „+ N weitere“
     static void FixedHeight()
     {
         int[] e = { 50, 50, 50, 50 };
@@ -1573,9 +1574,9 @@ class T
         Check("nichts passt: null Einträge", Fit.KeepCount(e, 100, 20, 150) == 0 && Fit.KeepCount(e, 100, 20, 0) == 0, "");
         Check("keine Einträge", Fit.KeepCount(new int[0], 100, 20, 50) == 0, "");
         Check("unterschiedlich hohe Einträge von vorn", Fit.KeepCount(new[] { 30, 80, 20, 20 }, 40, 15, 170) == 2 && Fit.KeepCount(new[] { 30, 80, 20, 20 }, 40, 15, 185) == 3, "");
-        Check("Hinweis „… und N weitere“", Fit.MoreText(3) == "… und 3 weitere" && Fit.MoreText(1) == "… und 1 weitere", Fit.MoreText(3));
+        Check("Hinweis „+ N weitere“", Fit.MoreText(3) == "+ 3 weitere" && Fit.MoreText(1) == "+ 1 weitere", Fit.MoreText(3));
         int shown = Fit.KeepCount(e, 100, 20, 270);
-        Check("gezeigt + weggelassen = alle", shown + (e.Length - shown) == 4 && Fit.MoreText(e.Length - shown) == "… und 1 weitere", "");
+        Check("gezeigt + weggelassen = alle", shown + (e.Length - shown) == 4 && Fit.MoreText(e.Length - shown) == "+ 1 weitere", "");
     }
 
     // ------------------------------------------------------------ Einstellungen: Anordnung, Reihenfolge, Höhe
