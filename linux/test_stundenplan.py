@@ -1705,8 +1705,47 @@ class Info(unittest.TestCase):
         self.assertEqual("Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.", ui.INFO_INOFFIZIELL)
         self.assertEqual("Keine Werbung, kein Tracking, keine Server außer WebUntis.", ui.INFO_VERSPRECHEN)
         self.assertEqual("© 2026 tgd1975 · MIT-Lizenz", ui.INFO_COPYRIGHT)
-        self.assertEqual(["Website", "Anleitung für Linux", "Quelltext", "Problem melden"], [t for t, _ in ui.INFO_LINKS])
-        self.assertTrue(all(url.startswith("https://") for _, url in ui.INFO_LINKS))
+        links = ui.info_links()
+        self.assertEqual(["Website", "Anleitung für Linux", "Quelltext", "Problem melden", "Auf meinem Gerät geprüft"],
+                         [t for t, _ in links])
+        self.assertTrue(all(url.startswith("https://") for _, url in links))
+        self.assertTrue(links[-1][1].startswith(sp.GERAET_VORLAGE + "&plattform=Linux%20%28Conky%29"))
+
+    # dasselbe Beispiel in allen Tests der Plattformen (Android AboutTest, Swift AppInfoTests, Windows Test.cs)
+    BEISPIEL = ("https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29"
+                "&geraet=M%C3%BCller%20Laptop%20X1&system=Ubuntu%2024.04.1%20LTS%2C%20GNOME%20%28wayland%29&version=2.0.0-beta.7")
+
+    def test_geraet_link_beispiel(self):
+        self.assertEqual(self.BEISPIEL, sp.geraet_link("Linux (Conky)", "Müller Laptop X1", "Ubuntu 24.04.1 LTS, GNOME (wayland)", "2.0.0-beta.7"))
+
+    def test_geraet_link_leere_werte_und_sonderzeichen(self):
+        self.assertEqual(sp.GERAET_VORLAGE + "&plattform=Android&system=Android%2015&version=2.0.0",
+                         sp.geraet_link("Android", "  ", "Android 15", " 2.0.0 "))
+        self.assertEqual(sp.GERAET_VORLAGE + "&plattform=iPhone%20oder%20iPad&geraet=a%26b%3Dc%2Bd%2Fe%25%23%27%2A~_.-",
+                         sp.geraet_link("iPhone oder iPad", "a&b=c+d/e%#'*~_.-", "", ""))
+        self.assertTrue(sp.geraet_link("Mac", "Mac14,2", "macOS 15.1", "2.0.0").startswith("https://"))   # SI-5
+        self.assertEqual(sp.GERAET_VORLAGE + "&plattform=Mac", sp.geraet_link("Mac", "", "", ""))
+
+    def test_geraet_modell(self):
+        self.assertEqual("samsung SM-S918B", sp.geraet_modell("samsung", "SM-S918B"))
+        self.assertEqual("LENOVO 20XW", sp.geraet_modell("LENOVO", "LENOVO 20XW"))
+        self.assertEqual("Pixel 7", sp.geraet_modell("", "Pixel 7"))
+        self.assertEqual("Dell", sp.geraet_modell("Dell", ""))
+        self.assertEqual("", sp.geraet_modell("", ""))
+
+    def test_geraet_und_system_aus_dateien(self):
+        with tempfile.TemporaryDirectory() as t:
+            dmi = Path(t) / "dmi"; dmi.mkdir()
+            (dmi / "sys_vendor").write_text("LENOVO\n"); (dmi / "product_name").write_text("83DJ\n")
+            self.assertEqual("LENOVO 83DJ", sp.geraet_dmi(str(dmi)))
+            self.assertEqual("", sp.geraet_dmi(str(Path(t) / "fehlt")))
+            osr = Path(t) / "os-release"
+            osr.write_text('NAME="Ubuntu"\nPRETTY_NAME="Ubuntu 24.04.1 LTS"\n')
+            self.assertEqual("Ubuntu 24.04.1 LTS, GNOME (wayland)", sp.system_text(str(osr), "ubuntu:GNOME", "wayland"))
+            self.assertEqual("Ubuntu 24.04.1 LTS, KDE", sp.system_text(str(osr), "KDE", ""))
+            self.assertEqual("Ubuntu 24.04.1 LTS", sp.system_text(str(osr), "", ""))
+            self.assertEqual("GNOME (x11)", sp.system_text(str(Path(t) / "fehlt"), "GNOME", "x11"))
+            self.assertEqual("", sp.system_text(str(Path(t) / "fehlt"), "", ""))
 
     @unittest.skipUnless(ui.Gtk, "GTK 4 und libadwaita fehlen")
     def test_farben_hell_tinte_dunkel_accent(self):
