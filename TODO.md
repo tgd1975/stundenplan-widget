@@ -70,7 +70,6 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
 
 Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/erledigt/review.md#schritte)).
 
-- [ ] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** das Attribut `account` (Benutzer@Schule@Server) steht bei `secret-tool` noch in der Befehlszeile – neuer Schlüssel mit Migration, eigener Schritt (Befund der Sicherheitsprüfung zu #115). *(Refactoring)*
 - [ ] TD-72 - **Windows-Bilder:** Text im hellen Design zu fett und dunkel (vergangene Stunde fast `ink` statt `faded`), Pill-Text im dunklen Design verschmiert – ClearType von `TextRenderer` auf einer Bitmap. Mit einem Bildschirmfoto vom echten PC vergleichen; wenn nur die CI-Bilder betroffen sind, dort auf `Graphics.DrawString` mit `AntiAliasGridFit` umstellen. *(Refactoring, #124)*
 - [ ] TD-73 - **Android: Hinweis „höchstens eines“ bei den Festen:** `einst_fest_hinweis` gilt in `texte.json` nur für Linux; Android hat dafür eine Radio-Auswahl. Tag `android` ergänzen und den Hinweis im Layout zeigen, wenn er dort gewollt ist. *(Refactoring, #124)*
 - [ ] TD-74 - **Website-Bilder mit dem Entfall im neuen Aussehen:** `android-stundenplan-standard`, das Sammelwidget und die übrigen Bilder zeigen den Entfall noch im alten Aussehen (Rest `faded`, Fach rot); aus den CI-Bildern neu aufnehmen, zusammen mit TD-22. *(Refactoring, #124)*
@@ -92,6 +91,7 @@ Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](
 
 ## Erledigt
 
+- [x] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** `secret-tool` bekommt als `account` eine Kennung (HMAC mit Salz in `schluessel.salz`) statt Benutzer@Schule@Server; Einträge älterer Versionen ziehen beim ersten Zugriff um (Befund der Sicherheitsprüfung zu #115). *(Refactoring)* Mit fix/linux-schluessel-argv. [2026-12-08]
 - [x] TD-70 - **RF-4 Rest (RFB-50):** App und Test-APK entstehen einmal im Job „App und Test-APK bauen“, die drei Emulator-Jobs installieren sie ohne Gradle; ob die Tests grün sind, entscheidet `tools/ci/instrument_pruefen.py`. *(Refactoring)* Mit ci/td70-apk-einmal. [2026-12-08]
 - [x] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. Im Nachtrag (review-plan.md) zusammen mit S5, S6 und TD-20 in einem Pull Request; löscht die alten Kopien unter `android/app/src/test/resources/`; vorher einmal `workflow_dispatch` auf dem Branch. *(Refactoring)* Mit #124 (Apple). [2026-12-08]
 - [x] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit W5 und W6 (Leser, Texte) in einem Pull Request. *(Refactoring)* Mit #123 (Windows); RFB-24 bleibt bei TD-49. [2026-12-08]

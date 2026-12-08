@@ -92,6 +92,9 @@ import json, os, sys
 f = os.environ["FAKE_KEYRING"]
 if os.environ.get("FAKE_KEYRING_DOWN"):
     print("Cannot autolaunch D-Bus without X11 $DISPLAY", file=sys.stderr); sys.exit(1)
+if os.environ.get("FAKE_KEYRING_LOG"):   # jeder Aufruf mit seiner Befehlszeile: was ein anderer Benutzer in ps sähe
+    with open(os.environ["FAKE_KEYRING_LOG"], "a") as log:
+        log.write(json.dumps(sys.argv[1:]) + "\\n")
 a = [x for x in sys.argv[1:] if not x.startswith("--")]
 d = json.load(open(f)) if os.path.exists(f) else {}
 k = "|".join(a[1:])
@@ -100,10 +103,20 @@ if a[0] == "store":
 elif a[0] == "lookup":
     if k not in d: sys.exit(1)
     sys.stdout.write(d[k])
+elif a[0] == "search":   # wie libsecret: ein Block je Treffer, Attribute zeilenweise; ohne Treffer Exit 0 und keine Ausgabe
+    want = list(zip(a[1::2], a[2::2]))
+    for key, pw in d.items():
+        have = key.split("|")
+        if all(w in list(zip(have[0::2], have[1::2])) for w in want):
+            print("[/1]\\nlabel = Stundenplan-Widget\\nsecret = " + pw + "\\nschema = org.freedesktop.Secret.Generic")
+            for n, v in zip(have[0::2], have[1::2]):   # libsecret 0.21: die Attribute stehen auf stderr
+                print("attribute." + n + " = " + v, file=sys.stderr)
+    sys.exit(0)
 elif a[0] == "clear":
     if os.environ.get("FAKE_KEYRING_CLEAR_FAIL"):
         print("Schlüsselbund gesperrt", file=sys.stderr); sys.exit(1)
-    d.pop(k, None)
+    if d.pop(k, None) is None:   # libsecret 0.21: ohne Treffer Exit 1 und keine Meldung
+        sys.exit(1)
 json.dump(d, open(f, "w"))
 """
 
@@ -112,7 +125,7 @@ json.dump(d, open(f, "w"))
 def sandbox(with_secret_tool=True):
     """Eigene Konfigurations- und Cache-Ordner; secret-tool durch einen Ersatz mit JSON-Datei ersetzt."""
     with tempfile.TemporaryDirectory() as d:
-        old = {k: os.environ.get(k) for k in ("PATH", "FAKE_KEYRING", "FAKE_KEYRING_DOWN", "FAKE_KEYRING_CLEAR_FAIL")}
+        old = {k: os.environ.get(k) for k in ("PATH", "FAKE_KEYRING", "FAKE_KEYRING_LOG", "FAKE_KEYRING_DOWN", "FAKE_KEYRING_CLEAR_FAIL")}
         bin_dir = Path(d) / "bin"
         bin_dir.mkdir()
         if with_secret_tool:
@@ -121,6 +134,7 @@ def sandbox(with_secret_tool=True):
             tool.chmod(tool.stat().st_mode | stat.S_IXUSR)
         os.environ["PATH"] = str(bin_dir)
         os.environ["FAKE_KEYRING"] = str(Path(d) / "keyring.json")
+        os.environ["FAKE_KEYRING_LOG"] = str(Path(d) / "keyring-aufrufe.log")
         alt = konfig.pfade
         konfig.pfade = konfig.Pfade.aus_ordnern(Path(d) / "c" / konfig.APP, Path(d) / "k" / konfig.APP,
                                                 Path(d) / "d" / konfig.APP, Path(d) / "c" / "autostart")
