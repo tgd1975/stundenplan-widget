@@ -23,7 +23,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="12dp"
             android:gravity="center"
-            android:text="Stundenplan-Widget"
+            android:text="@string/einst_name"
             android:textColor="@color/ink"
             android:textSize="24sp"
             android:textStyle="bold" />
@@ -42,58 +42,59 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:gravity="center"
-            android:text="Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Startbildschirm.\n\nInoffizielles Projekt, nicht mit der Untis GmbH verbunden. Keine Werbung, kein Tracking, keine Server außer WebUntis."
+            android:id="@+id/description"
+            android:text="@string/einst_info_beschreibung"
             android:textColor="@color/ink"
             android:textSize="14sp" />
 
-        <TextView style="@style/Section" android:text="Links" />
+        <TextView style="@style/Section" android:text="@string/einst_info_links_titel" />
 
         <TextView
             android:id="@+id/link_website"
             style="@style/Link"
-            android:text="Website" />
+            android:text="@string/einst_link_website" />
 
         <TextView
             android:id="@+id/link_guide"
             style="@style/Link"
-            android:text="Anleitung für Android" />
+            android:text="@string/einst_link_anleitung" />
 
         <TextView
             android:id="@+id/link_source"
             style="@style/Link"
-            android:text="Quelltext" />
+            android:text="@string/einst_link_quelltext" />
 
         <TextView
             android:id="@+id/link_issue"
             style="@style/Link"
-            android:text="Problem melden" />
+            android:text="@string/einst_link_problem_melden" />
 
         <TextView
             android:id="@+id/link_device"
             style="@style/Link"
-            android:text="Auf meinem Gerät geprüft" />
+            android:text="@string/geraet_link_text" />
 
-        <TextView style="@style/Section" android:text="Lizenz" />
+        <TextView style="@style/Section" android:text="@string/einst_lizenz_titel" />
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:text="© 2026 tgd1975 · MIT-Lizenz"
+            android:text="@string/einst_info_copyright"
             android:textColor="@color/ink"
             android:textSize="14sp" />
 
         <TextView
             android:id="@+id/link_license"
             style="@style/Link"
-            android:text="Lizenztext anzeigen" />
+            android:text="@string/einst_lizenz_anzeigen" />
 
-        <TextView style="@style/Section" android:text="Fehlerbehandlung" />
+        <TextView style="@style/Section" android:text="@string/einst_fehlerbehandlung_titel" />
 
         <TextView
             style="@style/Label"
             android:layout_marginTop="6dp"
-            android:text="Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge." />
+            android:text="@string/einst_info_versionen" />
 
         <TextView
             android:id="@+id/debug_info"
@@ -110,11 +111,11 @@
             style="?android:attr/borderlessButtonStyle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Kopieren" />
+            android:text="@string/einst_kopieren" />
 
         <TextView
             style="@style/Label"
-            android:text="Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen." />
+            android:text="@string/diagnose_vorher" />
 
         <TextView
             android:id="@+id/status"
@@ -128,6 +129,6 @@
             android:id="@+id/diagnose"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Diagnose erstellen …" />
+            android:text="@string/einst_diagnose_erstellen" />
     </LinearLayout>
 </ScrollView>

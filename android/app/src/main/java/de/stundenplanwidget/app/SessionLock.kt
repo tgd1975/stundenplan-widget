@@ -1,6 +1,6 @@
 package de.stundenplanwidget.app
 
-import de.stundenplanwidget.app.core.Untis
+import de.stundenplanwidget.app.core.Http
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.locks.ReentrantLock
 
@@ -15,7 +15,7 @@ object SessionLock {
 
     /** Schlüssel des WebUntis-Kontos: Server, Schule und Benutzer – so, wie sie auch ein noch nicht gespeicherter Zugang hat. */
     fun key(server: String, school: String, user: String): String =
-        listOf(Untis.normalizeServer(server).lowercase(), school.trim().lowercase(), user.trim().lowercase()).joinToString("|")
+        listOf(Http.normalizeServer(server).lowercase(), school.trim().lowercase(), user.trim().lowercase()).joinToString("|")
 
     fun key(acc: Account): String = key(acc.server, acc.school, acc.user)
 

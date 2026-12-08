@@ -17,7 +17,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:singleLine="true"
-            android:text="Übersicht"
+            android:text="@string/bereich_uebersicht"
             android:textColor="@color/ink"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -81,7 +81,7 @@
                 <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
                     <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="✗ heute 3. Std Deutsch" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
                 </LinearLayout>
-                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="Entfall" android:textColor="@color/muted" android:textSize="12sp" />
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="@string/tag_entfall" android:textColor="@color/muted" android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="42dp" android:orientation="horizontal" android:paddingTop="4dp" android:paddingEnd="6dp" android:paddingBottom="4dp">

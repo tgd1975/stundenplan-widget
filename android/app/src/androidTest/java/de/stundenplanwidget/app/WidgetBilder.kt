@@ -35,7 +35,7 @@ import java.time.ZoneId
  * Bilder der Android-Widgets für die Website, gegen tools/mock_untis.py. Läuft nur mit den
  * Argumenten bilder=hell|dunkel und motive=<design>@<JJJJ-MM-TT>T<hh:mm>[,…]; aufgerufen von
  * tools/android_bilder.sh. Je Motiv entsteht files/bilder/android-<widget>-<design>-<hell|dunkel>.png,
- * beim Design „standard“ für alle sechs Widgets (das Sammelwidget als Liste und als Reiter) samt den Ausschnitten für „Farben und Zeichen“
+ * beim Design „standard“ für alle acht Widgets (das Sammelwidget als Liste und als Reiter) samt den Ausschnitten für „Farben und Zeichen“
  * (android-<widget>_<zeichen>-…) und die Einstellung „Design“ der App, sonst für den Stundenplan
  * (Weihnachten und Neujahr: für die Tests).
  *
@@ -169,11 +169,7 @@ class WidgetBilder {
     private fun zeichnen(env: WidgetRenderer.Env, id: Int, m: Motiv, zeichen: Map<String, (Row) -> Boolean>,
                          ende: String, ordner: File) {
         val screen = WidgetRenderer.screen(ctx, env, id, m.art)
-        // WidgetRenderer.build ist privat; der Test nutzt es unverändert über Reflection.
-        val build = WidgetRenderer::class.java.getDeclaredMethod(
-            "build", Context::class.java, WidgetRenderer.Env::class.java, Int::class.javaPrimitiveType, WidgetKind::class.java,
-        ).apply { isAccessible = true }
-        val rv = build.invoke(WidgetRenderer, ctx, env, id, m.art) as RemoteViews
+        val rv = WidgetRenderer.build(ctx, env, id, m.art)
 
         val dp = ctx.resources.displayMetrics.density
         InstrumentationRegistry.getInstrumentation().runOnMainSync {

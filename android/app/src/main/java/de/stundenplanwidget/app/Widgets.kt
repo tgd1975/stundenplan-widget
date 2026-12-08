@@ -6,7 +6,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import de.stundenplanwidget.app.core.Present
-import de.stundenplanwidget.app.core.Rules
+import de.stundenplanwidget.app.core.Section
 import de.stundenplanwidget.app.core.WidgetKind
 import de.stundenplanwidget.app.core.WidgetSpec
 
@@ -35,8 +35,17 @@ abstract class BaseWidget : AppWidgetProvider() {
         if (!Widgets.anyPlaced(ctx)) Scheduler.cancelAll(ctx)
     }
 
+    /**
+     * Die Arbeit läuft nicht im Hauptthread (goAsync): nach dem Ende des Prozesses liest das Zeichnen alle
+     * Zwischenspeicher von der Platte (RFB-23).
+     */
     override fun onReceive(ctx: Context, intent: Intent) {
-        CrashLog.guard(ctx, "Widget ${kind.name}: ${intent.action}") { handle(ctx, intent) }
+        val pending = goAsync()
+        val work = { CrashLog.guard(ctx, "Widget ${kind.name}: ${intent.action}") { handle(ctx, intent) } }
+        if (pending == null) { work(); return }
+        Thread {
+            try { work() } finally { pending.finish() }
+        }.start()
     }
 
     private fun handle(ctx: Context, intent: Intent) {
@@ -52,7 +61,7 @@ abstract class BaseWidget : AppWidgetProvider() {
             }
             ACTION_SECTION -> if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 val section = intent.getStringExtra(EXTRA_SECTION).orEmpty()
-                if (section in WidgetPrefs.load(ctx, id).shownTabs) {
+                if (Section.of(section) in WidgetPrefs.load(ctx, id).shownTabs) {
                     WidgetPrefs.save(ctx, id, WidgetPrefs.load(ctx, id).copy(section = section))
                     WidgetRenderer.renderOne(ctx, id, kind)
                 }
@@ -131,7 +140,7 @@ object WidgetPrefs {
         return WidgetSpec(
             kid = p.getString("$id.kid", null) ?: WidgetSpec.ALL,
             index = p.getInt("$id.index", 0),
-            section = p.getString("$id.section", null) ?: "timetable",
+            section = p.getString("$id.section", null) ?: Section.TIMETABLE.key,
             tabs = p.getString("$id.tabs", null).orEmpty().split(',').filter { it.isNotEmpty() },
             layout = p.getString("$id.layout", null) ?: WidgetSpec.LIST,   // fehlt in älteren Einstellungen: Liste
         )
@@ -145,6 +154,7 @@ object WidgetPrefs {
 
     fun delete(ctx: Context, ids: IntArray) {
         val e = prefs(ctx).edit()
+        for (id in ids) WidgetRenderer.forget(id)
         for (id in ids) e.remove("$id.kid").remove("$id.index").remove("$id.section").remove("$id.tabs").remove("$id.layout")
         e.commit()
     }

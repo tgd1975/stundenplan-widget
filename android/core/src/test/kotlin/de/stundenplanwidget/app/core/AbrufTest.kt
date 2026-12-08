@@ -1,0 +1,317 @@
+package de.stundenplanwidget.app.core
+
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Before
+import org.junit.Test
+import java.net.URL
+import java.time.LocalDate
+
+/**
+ * Sollverhalten des Abrufs (Konzept review.md, Inhalt 2, RF-2) gegen tools/mock_untis.py; die Fälle schaltet
+ * /_config?fehler=… ein (Kopf des Mocks). Dieselben Fälle prüfen Linux (AbrufRobust), iPhone/Mac und Windows.
+ * Läuft nur mit -Duntis.mock=http://127.0.0.1:8765.
+ */
+class AbrufTest {
+    private val mock: String = System.getProperty("untis.mock").orEmpty()
+    private val school = "gym-musterstadt"
+    private val heute = LocalDate.of(2026, 12, 7)   // ein Montag vor den Ferien des Mocks: nichts hängt vom Tag des Laufs ab
+    private val rest = "rest/view/v1/"
+    private var verlauf = emptyList<JSONObject>()
+
+    private fun get(path: String) = URL(mock + path).readText()
+    private fun config(query: String) { get("/_config?$query") }
+    private fun log(): List<JSONObject> = JSONArray(get("/_log")).let { a -> (0 until a.length()).map { a.getJSONObject(it) } }
+
+    @Before fun setUp() {
+        assumeTrue("Mock-Server nicht angegeben", mock.isNotEmpty())
+        Http.allowLocalHttp = true   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
+        config("reset=1")
+    }
+
+    @After fun tearDown() { if (mock.isNotEmpty()) config("reset=1") }
+
+    private fun abruf(user: String = "eltern", previous: AccountData? = null): AccountData {
+        config("heute=20261207")
+        val n = log().size
+        try {
+            return Untis.fetchAccount(mock, school, user, "geheim", today = heute, previous = previous)
+        } finally {
+            verlauf = log().drop(n)
+        }
+    }
+
+    private fun untisFehler(block: () -> Unit): UntisException {
+        try { block() } catch (e: UntisException) { return e }
+        throw AssertionError("kein UntisException")
+    }
+
+    private fun anmeldungen() = verlauf.map { it.getString("method") }.filter { it == "authenticate" || it == "logout" }
+    private fun methoden(name: String) = verlauf.filter { it.getString("method") == name }
+    private fun pfade(ende: String) = verlauf.filter { it.getString("path").endsWith(ende) }
+
+    // ------------------------------------------------------------------ 401
+
+    @Test fun neuanmeldungEinmalJeSitzungAbmeldenUndNeuAnmelden() {
+        config("fehler=${rest}exams:401:1")
+        val acc = abruf()
+        assertEquals(listOf("authenticate", "logout", "authenticate", "logout"), anmeldungen())
+        assertEquals(listOf(emptyMap<String, String>(), emptyMap()), acc.children.map { it.errors })
+        assertEquals(2, acc.children[0].exams.size)
+    }
+
+    @Test fun danachIstEs401EinFehlerDesBereichs() {
+        config("fehler=${rest}exams:401")
+        val acc = abruf()
+        assertEquals(2, anmeldungen().count { it == "authenticate" })   // nicht je Kind und Bereich eine weitere
+        for (cd in acc.children) {
+            assertTrue(cd.errors.toString(), cd.errors["exams"]!!.startsWith("HTTP-Fehler 401"))
+            assertEquals(listOf("exams"), cd.errors.keys.toList())
+            assertTrue(cd.homework.isNotEmpty())
+        }
+        assertEquals("", acc.error)
+    }
+
+    @Test fun neuanmeldungGescheitertIstEinFehlerDesZugangs() {
+        config("fehler=${rest}exams:401:1,authenticate:rpc-8504:-1:1")
+        val e = untisFehler { abruf() }
+        assertEquals(-8504, e.code)
+        assertTrue(e.account)
+        assertEquals(listOf("authenticate", "logout", "authenticate"), anmeldungen())
+    }
+
+    // ------------------------------------------------------------------ Kinderliste
+
+    @Test fun kinderlisteOhneAntwortIstEinFehlerDesZugangs() {
+        for (art in listOf("abbruch", "503")) {
+            config("reset=1")
+            config("fehler=${rest}timetable/menu:$art")
+            val e = untisFehler { abruf() }
+            assertTrue(art, e.connection && !e.account)
+            assertEquals(art, listOf("authenticate", "logout"), anmeldungen())
+        }
+    }
+
+    @Test fun kinderliste401NachDerNeuanmeldungIstEinFehlerDesZugangs() {
+        for (fehler in listOf("${rest}timetable/menu:401", "${rest}timetable/menu:401,${rest}app/data:401")) {
+            config("reset=1")
+            config("fehler=$fehler")
+            val e = untisFehler { abruf() }
+            assertTrue(fehler, e.code == 401 && e.account)
+            assertEquals(fehler, listOf("authenticate", "logout", "authenticate", "logout"), anmeldungen())   // nur eine Neuanmeldung
+        }
+    }
+
+    @Test fun kinderlisteAbgesagtFaelltAufDieNaechsteQuelleZurueck() {
+        config("fehler=${rest}timetable/menu:403")
+        assertEquals(listOf("Max Muster", "Mia Muster"), abruf().children.map { it.child.name })
+    }
+
+    // ------------------------------------------------------------------ unerwartete Antworten
+
+    @Test fun bereichMitUnerwarteterAntwort() {
+        config("fehler=rest/view/v1/classreg/homework/list:kaputt")
+        val acc = abruf()
+        for (cd in acc.children) {
+            assertEquals(mapOf("homework" to Http.UNEXPECTED), cd.errors)
+            assertEquals(mapOf("homework" to "0: ${Http.UNEXPECTED}"), cd.errorsReport)
+            assertTrue(cd.lessons.isNotEmpty() && cd.exams.isNotEmpty())
+        }
+        assertEquals("", acc.error)
+    }
+
+    @Test fun bereichMitHtmlStattJson() {
+        config("fehler=${rest}exams:keinjson")
+        val cd = abruf().children[0]
+        assertEquals(listOf("exams"), cd.errors.keys.toList())
+        assertTrue(cd.errors["exams"]!!.endsWith(" – kein JSON. Server-Adresse prüfen."))
+        assertTrue(cd.homework.isNotEmpty())
+    }
+
+    /** RFE-2: Bei „Keine Berechtigung“ (-8509) steht der Hinweis auf die Klasse dabei, in der Kurzfassung nicht. */
+    @Test fun keineBerechtigungNenntDieKlasse() {
+        config("fehler=getClassregEvents:rpc-8509")
+        val cd = abruf().children[0]
+        assertEquals("Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen.", cd.errors["classreg"])
+        assertEquals("Keine Berechtigung.", Http.RPC_ERRORS[-8509])
+        assertEquals("Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen.", Http.rpcText(-8509))
+        assertEquals(Http.RPC_ERRORS[-8500], Http.rpcText(-8500))
+    }
+
+    @Test fun bereichMitTextStattListeImRpc() {
+        config("fehler=getClassregEvents:kaputt")
+        val cd = abruf().children[0]
+        assertEquals(listOf("classreg"), cd.errors.keys.toList())
+        assertTrue(cd.lessons.isNotEmpty())
+    }
+
+    @Test fun ausnahmeBeimAuslesenIstEinFehlerDesBereichs() {
+        val (wert, fehler) = Http.guarded<Int> { throw IllegalStateException("x") }
+        assertEquals(null, wert)
+        assertEquals(Http.UNEXPECTED, fehler!!.message)
+        assertEquals("0: ${Http.UNEXPECTED}", fehler.report())
+        // ein Fehler des Zugangs geht weiter
+        untisFehler { Http.guarded<Int> { throw UntisException(-8504, "x", account = true) } }
+    }
+
+    @Test fun unmoeglicheTageZaehlenNicht() {
+        config("ungueltigesDatum=1")
+        val cd = abruf("max").children[0]
+        assertEquals(emptyMap<String, String>(), cd.errors)
+        assertEquals(4, cd.homework.size)
+        assertFalse(cd.lessons.any { it.date == 20261345 })
+        assertEquals(listOf(0, 0, 0, 0), listOf("2026-02-30", 20261345, "20261301", Double.NaN).map { Parse.date(it) })
+        assertEquals(0, Parse.date(1e19))
+        assertEquals(20240229, Parse.date("2024-02-29"))   // Schalttag
+    }
+
+    // ------------------------------------------------------------------ Verbindungsfehler im Bereich
+
+    @Test fun verbindungsfehlerImBereichBehaeltDieLetztenDaten() {
+        val gut = abruf()
+        data class Fall(val ziel: String, val art: String, val bereich: String)
+        for (f in listOf(Fall("${rest}exams", "abbruch", "exams"), Fall("rest/view/v1/classreg/homework/list", "503", "homework"),
+            Fall("getTimetable", "503", "timetable"), Fall("rest/view/v1/classreg/homework/list", "502", "homework"))) {
+            config("reset=1")
+            config("fehler=${f.ziel}:${f.art}")
+            val acc = abruf(previous = gut)
+            fun inhalt(cd: ChildData): List<Any> = when (f.bereich) { "exams" -> cd.exams; "homework" -> cd.homework; else -> cd.lessons }
+            for ((neu, alt) in acc.children.zip(gut.children)) {
+                assertEquals(f.ziel, inhalt(alt), inhalt(neu))
+                assertEquals(f.ziel, listOf(f.bereich), neu.errors.keys.toList())
+                assertEquals(alt.child.classId to alt.child.className, neu.child.classId to neu.child.className)
+            }
+            assertTrue(acc.children[0].errors[f.bereich]!!.let { it.startsWith("Keine Verbindung") || it.startsWith("HTTP-Fehler 50") })
+            assertEquals("", acc.error)
+            // ohne letzte Daten: leer, dazu der Fehler (wie bisher)
+            assertEquals(emptyList<Any>(), inhalt(abruf().children[0]))
+        }
+    }
+
+    @Test fun klassenbuchUndAbwesenheitenBleibenGetrenntErhalten() {
+        val gut = abruf()
+        val arten = { a: AccountData -> a.children[0].classreg.map { it.kind }.sorted() }
+        config("fehler=classreg/absences:abbruch")
+        var acc = abruf(previous = gut)
+        assertEquals(arten(gut), arten(acc))
+        assertEquals(listOf("absences"), acc.children[0].errors.keys.toList())
+        config("reset=1")
+        config("fehler=getClassregEvents:abbruch")
+        acc = abruf(previous = gut)
+        assertEquals(arten(gut), arten(acc))
+        assertEquals(listOf("classreg"), acc.children[0].errors.keys.toList())
+    }
+
+    @Test fun absageDesServersLeertDenBereichWieBisher() {
+        val gut = abruf()
+        config("fehler=classreg/absences:403")
+        val cd = abruf(previous = gut).children[0]
+        assertEquals(listOf("absences"), cd.errors.keys.toList())
+        assertEquals(listOf("entry", "entry"), cd.classreg.map { it.kind })   // die Abwesenheiten sind weg, nicht erhalten
+    }
+
+    // ------------------------------------------------------------------ Mitteilungen
+
+    @Test fun mitteilungenGescheitertNachrichtenDesTagesKommen() {
+        config("messagesRest=403")
+        val acc = abruf("max")
+        assertEquals("Keine Berechtigung (von der Schule nicht freigegeben).", acc.messagesError)
+        assertEquals(listOf("news"), acc.messages.map { it.kind })
+    }
+
+    @Test fun nachrichtenDesTagesFehlenIstKeinFehler() {
+        config("news=404")
+        val acc = abruf("max")
+        assertEquals("", acc.messagesError)
+        assertEquals(listOf("message", "message"), acc.messages.map { it.kind })
+    }
+
+    @Test fun beideQuellenGescheitert() {
+        config("messagesRest=403&news=403")
+        val acc = abruf("max")
+        assertNotEquals("", acc.messagesError)
+        assertEquals(emptyList<Message>(), acc.messages)
+    }
+
+    @Test fun mitteilungenOhneAntwortBehaltenDieLetzten() {
+        val gut = abruf("max")
+        config("fehler=${rest}messages:abbruch")
+        val acc = abruf("max", gut)
+        assertTrue(acc.messagesError.startsWith("Keine Verbindung"))
+        assertEquals(gut.messages.filter { it.kind == "message" }.map { it.subject }, acc.messages.filter { it.kind == "message" }.map { it.subject })
+        assertEquals(listOf("news"), acc.messages.filter { it.kind == "news" }.map { it.kind })   // frisch, nicht von gestern
+    }
+
+    // ------------------------------------------------------------------ Namen
+
+    @Test fun leererNameWirdKindMitNummer() {
+        config("namenLeer=1")
+        val acc = abruf()
+        assertEquals(listOf("Kind 1234", "Kind 1235"), acc.children.map { it.child.name })
+        assertEquals("Kind", Rules.firstName(acc.children[0].child.name))
+        assertEquals(listOf("", "Max", "Max"), listOf(Rules.firstName(""), Rules.firstName("Max Muster"), Rules.firstName("  Max  ")))
+        // die Übersicht stürzt auch bei einem leeren Namen nicht ab
+        val kinder = listOf(ChildData(Child(1, "")), ChildData(Child(2, "  ")))
+        assertEquals(emptyList<OverviewItem>(), Rules.overview(kinder, emptyList(), java.time.LocalDateTime.of(2026, 12, 7, 8, 0)))
+    }
+
+    // ------------------------------------------------------------------ Rückfälle
+
+    @Test fun hausuebungenRueckfallBei400403404405() {
+        for (status in listOf(400, 403, 404, 405)) {
+            config("homeworkRest=$status")
+            val cd = abruf("max").children[0]
+            assertEquals(status.toString(), emptyMap<String, String>(), cd.errors)
+            assertEquals(status.toString(), 4, cd.homework.size)
+            assertTrue(status.toString(), pfade("api/homeworks/lessons").isNotEmpty())
+        }
+    }
+
+    @Test fun hausuebungenOhneRueckfallBei5xx() {
+        config("homeworkRest=500")
+        val cd = abruf("max").children[0]
+        assertTrue(cd.errors["homework"]!!.startsWith("HTTP-Fehler 500"))
+        assertTrue(pfade("api/homeworks/lessons").isEmpty())
+    }
+
+    @Test fun zeitraumWirdBei7004Und8507Kleiner() {
+        val spans = { methoden("getTimetable").map { it.getInt("span") } }
+        config("fehler=getTimetable:rpc-7004:1")
+        assertTrue(abruf("max").children[0].lessons.isNotEmpty())
+        assertEquals(listOf(13, 6), spans())
+        config("reset=1"); config("fehler=getTimetable:rpc-8507:2")
+        assertTrue(abruf("max").children[0].lessons.isNotEmpty())
+        assertEquals(listOf(13, 6, 2), spans())
+        config("reset=1"); config("fehler=getTimetable:rpc-7004")
+        val cd = abruf("max").children[0]
+        assertEquals(listOf(13, 6, 2, 0), spans())
+        assertEquals(emptyList<Lesson>() to emptyMap<String, String>(), cd.lessons to cd.errors)   // Ferien: kein Fehler
+    }
+
+    @Test fun klassenbuchOhneElementBei32602() {
+        config("classregElement=0")
+        val cd = abruf("max").children[0]
+        assertEquals(listOf(true, false), methoden("getClassregEvents").map { it.getBoolean("element") })
+        assertEquals(2, cd.classreg.count { it.kind == "entry" })
+        assertEquals(emptyMap<String, String>(), cd.errors)
+    }
+
+    @Test fun geloeschteTestsBleibenWeg() {
+        config("examsDeleted=1")
+        val cd = abruf("max").children[0]
+        assertEquals(2, cd.exams.size)
+        assertFalse(cd.exams.any { it.name == "Gelöscht" })
+    }
+
+    @Test fun klassenbucheintraegeVorAbwesenheiten() {
+        abruf("max")
+        val wege = verlauf.map { if (it.getString("method") == "getClassregEvents") "getClassregEvents" else it.getString("path") }
+        assertTrue(wege.indexOf("getClassregEvents") < wege.indexOfFirst { it.endsWith("absences/students") })
+    }
+}
