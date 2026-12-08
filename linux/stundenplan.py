@@ -182,6 +182,9 @@ def write_private(path: Path, text: str):
         f.write(text)
 
 
+SECURE_FEHLER = "Die Rechte einer Datei im privaten Ordner konnten nicht gesetzt werden."
+
+
 def secure_existing():
     """Rechte von Dateien älterer Versionen nachziehen."""
     for top in (CONFIG_DIR, CACHE_DIR):
@@ -193,8 +196,8 @@ def secure_existing():
                     p.chmod(0o700 if p.is_dir() else 0o600)
             except FileNotFoundError:
                 pass   # inzwischen gelöscht (Zwischendatei)
-            except OSError as e:
-                print(f"Rechte nicht gesetzt: {p} ({e.strerror})", file=sys.stderr)
+            except OSError:
+                print(SECURE_FEHLER, file=sys.stderr)   # fest: kein Pfad (Benutzername), kein Text der Ausnahme (SI-7)
 
 
 def load_config() -> Config:
@@ -871,16 +874,13 @@ def _test_account(acc: Account, pw: str):
     data = u.fetch_account(acc.server, acc.school, acc.user, pw, acc.className)
     for cd in data.children:
         err = ", ".join(f"{u.SECTION_TITLES[k]}: {v}" for k, v in cd.errors.items())
-        print(f"  ✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
-              f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, "
-              f"{sum(c.kind == 'entry' for c in cd.classreg)} Klassenbucheinträge, "
-              f"{sum(c.kind != 'entry' for c in cd.classreg)} Abwesenheiten")
+        print(f"  ✓ {u.child_summary(cd)}")
         if err:
             print(f"    nicht verfügbar – {err}")
     if data.messagesError:
         print(f"  Mitteilungen nicht verfügbar – {data.messagesError}")
     else:
-        print(f"  ✓ {len(data.messages)} Mitteilungen/Nachrichten")
+        print(f"  ✓ {u.messages_summary(len(data.messages))}")
     if data.error:
         print(f"  ⚠ {data.error}")
     return data

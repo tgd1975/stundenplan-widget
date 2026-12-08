@@ -355,10 +355,7 @@ if Gtk:
                 self.say("Der Stundenplan ist für dieses Konto gesperrt. Mit der Klasse lässt sich stattdessen der "
                          "Klassenplan zeigen – eintragen und nochmal speichern (oder leer lassen).")
                 return True
-            lines = [f"✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
-                     f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, "
-                     f"{sum(c.kind == 'entry' for c in cd.classreg)} Klassenbucheinträge, "
-                     f"{sum(c.kind != 'entry' for c in cd.classreg)} Abwesenheiten" for cd in data.children]
+            lines = [f"✓ {u.child_summary(cd)}" for cd in data.children]
             self.say("\n".join(lines) or "Verbunden.")
             self.store(data)
             return True
