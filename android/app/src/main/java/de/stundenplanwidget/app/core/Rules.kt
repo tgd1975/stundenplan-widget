@@ -19,6 +19,20 @@ object Rules {
         "classreg" to "Klassenbucheinträge", "absences" to "Abwesenheiten", "messages" to "Mitteilungen",
     )
 
+    /** Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“. */
+    fun countText(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+
+    /** Zeile des Verbindungstests je Kind (wie child_summary in linux/untis.py). */
+    fun childSummary(cd: ChildData): String {
+        val entries = cd.classreg.count { it.kind == "entry" }
+        return "${cd.child.name} (${cd.child.className.ifEmpty { "Klasse ?" }}): " +
+            "${countText(cd.lessons.size, "Stunde", "Stunden")}, ${countText(cd.homework.size, "Hausübung", "Hausübungen")}, " +
+            "${countText(cd.exams.size, "Test", "Tests")}, ${countText(entries, "Klassenbucheintrag", "Klassenbucheinträge")}, " +
+            countText(cd.classreg.size - entries, "Abwesenheit", "Abwesenheiten")
+    }
+
+    fun messagesSummary(n: Int) = countText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten")
+
     /**
      * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
      * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.

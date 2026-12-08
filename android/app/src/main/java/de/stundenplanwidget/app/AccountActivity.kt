@@ -163,15 +163,12 @@ class AccountActivity : Activity() {
     private fun summary(data: AccountData): String {
         val sb = StringBuilder("Verbindung OK.")
         for (cd in data.children) {
-            sb.append("\n\n✓ ${cd.child.name} (${cd.child.className.ifEmpty { "Klasse ?" }}): ")
-                .append("${cd.lessons.size} Stunden, ${cd.homework.size} Hausübungen, ${cd.exams.size} Tests, ")
-                .append("${cd.classreg.count { it.kind == "entry" }} Klassenbucheinträge, ")
-                .append("${cd.classreg.count { it.kind != "entry" }} Abwesenheiten")
+            sb.append("\n\n✓ ").append(Rules.childSummary(cd))
             if (cd.errors.isNotEmpty())
                 sb.append("\n   nicht verfügbar – ").append(cd.errors.entries.joinToString("; ") { "${Rules.SECTION_TITLES[it.key] ?: it.key}: ${it.value}" })
         }
         sb.append("\n\n").append(if (data.messagesError.isNotEmpty()) "Mitteilungen nicht verfügbar – ${data.messagesError}"
-        else "✓ ${data.messages.size} Mitteilungen/Nachrichten")
+        else "✓ ${Rules.messagesSummary(data.messages.size)}")
         if (data.error.isNotEmpty()) sb.append("\n\n⚠ ").append(data.error)
         return sb.toString()
     }

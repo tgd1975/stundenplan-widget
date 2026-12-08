@@ -200,16 +200,16 @@ class RulesTest {
         try {
             for (local in listOf(false, true)) {   // auch mit Mock-Schalter nur der eigene Rechner
                 Untis.allowLocalHttp = local
-                for (server in listOf("http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
-                        "http://127.0.0.1@nessa.webuntis.com", "http://192.168.0.2:8765")) {
-                    try { Session(server, "gym"); fail(server) } catch (e: UntisException) { assertTrue(server, "https://" in e.message!!) }
+                for (server in listOf("http://schule.example", "HTTP://schule.example", "ftp://schule.example",
+                        "http://127.0.0.1@schule.example", "http://192.168.0.2:8765")) {
+                    try { Session(server, "gym-musterstadt"); fail(server) } catch (e: UntisException) { assertTrue(server, "https://" in e.message!!) }
                     try { Untis.http("POST", "$server/x", emptyMap()); fail(server) } catch (e: UntisException) { assertEquals(0, e.code) }
-                    assertEquals("", Untis.webUrl(server, "gym"))
+                    assertEquals("", Untis.webUrl(server, "gym-musterstadt"))
                 }
             }
             Untis.allowLocalHttp = false
-            try { Session("http://10.0.2.2:8765", "gym"); fail() } catch (_: UntisException) { }
-            assertEquals("https://nessa.webuntis.com", Session("nessa.webuntis.com", "gym").base)
+            try { Session("http://10.0.2.2:8765", "gym-musterstadt"); fail() } catch (_: UntisException) { }
+            assertEquals("https://schule.example", Session("schule.example", "gym-musterstadt").base)
         } finally {
             Untis.allowLocalHttp = before
         }
@@ -217,17 +217,17 @@ class RulesTest {
 
     /** SI-2: ohne Passwort wird nicht angemeldet. */
     @Test fun noLoginWithoutPassword() {
-        try { Session("nessa.webuntis.com", "gym").login("max", ""); fail() }
+        try { Session("schule.example", "gym-musterstadt").login("max", ""); fail() }
         catch (e: UntisException) { assertTrue("Kein Passwort" in e.message!!) }
     }
 
     @Test fun urlParsing() {
-        assertEquals("https://nessa.webuntis.com", Untis.normalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/basic/login"))
-        assertEquals("https://nessa.webuntis.com", Untis.normalizeServer("nessa.webuntis.com"))
+        assertEquals("https://schule.example", Untis.normalizeServer("https://schule.example/WebUntis/?school=x#/basic/login"))
+        assertEquals("https://schule.example", Untis.normalizeServer("schule.example"))
         assertEquals("http://127.0.0.1:8765", Untis.normalizeServer("http://127.0.0.1:8765/"))
         assertEquals("", Untis.normalizeServer("  "))
-        assertEquals("gym abc-x", Untis.schoolFromUrl("https://nessa.webuntis.com/WebUntis/?school=gym+abc%2Dx#/basic/login"))
-        assertEquals("", Untis.schoolFromUrl("nessa.webuntis.com"))
-        assertEquals("https://x.webuntis.com/WebUntis/?school=gym%20a", Untis.webUrl("x.webuntis.com", "gym a"))
+        assertEquals("s t-u", Untis.schoolFromUrl("https://schule.example/WebUntis/?school=s+t%2Du#/basic/login"))
+        assertEquals("", Untis.schoolFromUrl("schule.example"))
+        assertEquals("https://x.example/WebUntis/?school=s%20t", Untis.webUrl("x.example", "s t"))
     }
 }
