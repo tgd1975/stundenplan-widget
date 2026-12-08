@@ -25,7 +25,7 @@ sie halten fest, warum etwas so ist.
 | --- | --- | --- | --- |
 | [ci-sparsam.md](erledigt/ci-sparsam.md) | S | CI: nur laufen lassen, was betroffen ist | umgesetzt am 2026-12-07 |
 | [mac.md](erledigt/mac.md) | M | Mac als fünfte Plattform: Menüleisten-App mit Widget-Fenstern | umgesetzt bis M-5; M-7 (feste Signatur) ist TD-57, M-6 (Test auf einem echten Mac) TD-29 |
-| [release-branch.md](erledigt/release-branch.md) | RB | Release-Branch: Apple-Jobs raus aus den Pull Requests, Release über `main` → `release` | umgesetzt am 2026-12-07; RB-6 (erstes Release) ist TD-35 |
+| [release-branch.md](erledigt/release-branch.md) | RB | Release-Branch: Apple-Jobs raus aus den Pull Requests, Release über `main` → `release` | umgesetzt am 2026-12-07; RB-6 (erstes Release) am 2026-12-08 erledigt |
 | [website.md](erledigt/website.md) | W | Website neu ordnen: Befund, Navigation, Seiten der Widgets, Bilder | umgesetzt am 2026-12-07; W-6 (Plattformbilder für Linux, iPhone und Windows) ist TD-41 |
 
 ## Lebenslauf eines Konzepts

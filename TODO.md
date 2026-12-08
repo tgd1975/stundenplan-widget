@@ -35,10 +35,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Zugang bleibt nach Neustart erhalten, „Mit Windows starten“ nach neuem Anmelden, Skalierung über
   100 % und mehrere Bildschirme – bisher lief das Programm nur in der CI. Fehler mit Bildschirmfoto
   im Windows-Chat melden. *(Plattformtests)*
-- [ ] TD-35 - **RB-6 (Erstes Release über `release`):** sag einem Chat „Release“, wenn der neue Stand
-  hinaus soll (Ablauf: `docs/entwicklung/releases.md#ablauf`) – seit der Umstellung entsteht keines
-  mehr von selbst. Dabei prüfen, ob die Tags gesetzt werden (`docs/entwicklung/releases.md`,
-  „Bekannter Fehler“). *(Release-Branch)*
 
 ## Gestaltung
 
@@ -84,6 +80,8 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
 
 ## Erledigt
 
+- [x] TD-35 - **RB-6 (Erstes Release über `release`):** `v2.0.0-beta.12` über #92 veröffentlicht, alle
+  Tags gesetzt, Versionen wie geplant (15366b1). [2026-12-08]
 - [x] TD-56 - **Ramadan und Zuckerfest mit täglich wechselnden Bildern:** 15 Bilder im Ramadan der
   Reihe nach ab dem 1. Ramadan, drei am Zuckerfest; `ramadan` und `zuckerfest` im Stil der neuen
   Bilder nachgezeichnet; Referenz, Android, Swift-Kern (iPhone und Mac) und Windows mit denselben
