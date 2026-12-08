@@ -409,7 +409,9 @@ enum Texte {
     static let fehlerProgramm = "Unerwarteter Fehler im Programm."
     static let fehlerRestToken = "REST-Zugang nicht möglich (kein Token)."
     static let fehlerServerAdresseUngueltig = "Ungültige Server-Adresse."
+    #if !os(macOS)
     static let fehlerSperrdatei = "Interner Fehler: Die Sperrdatei lässt sich nicht öffnen."
+    #endif
     static let fehlerSucheNichtErreichbar = "Schulsuche nicht erreichbar."
     static let fehlerSucheZuKurz = "Bitte mindestens 3 Zeichen eingeben."
     static func fehlerUnerwartet(_ was: String) -> String {

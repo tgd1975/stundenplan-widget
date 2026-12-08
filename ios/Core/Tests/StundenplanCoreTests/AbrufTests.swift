@@ -88,6 +88,17 @@ final class AbrufTests: XCTestCase {
         }
     }
 
+    func testKinderliste401NachDerNeuanmeldungIstEinFehlerDesZugangs() throws {
+        for fehler in ["\(rest)timetable/menu:401", "\(rest)timetable/menu:401,\(rest)app/data:401"] {
+            config("reset=1")
+            config("fehler=\(fehler)")
+            let e = untisFehler { try self.abruf() }
+            XCTAssertEqual(e?.code, 401, fehler)
+            XCTAssertEqual(e?.account, true, fehler)
+            XCTAssertEqual(anmeldungen, ["authenticate", "logout", "authenticate", "logout"], fehler)   // nur eine Neuanmeldung
+        }
+    }
+
     func testKinderlisteAbgesagtFaelltAufDieNaechsteQuelleZurueck() throws {
         config("fehler=\(rest)timetable/menu:403")
         XCTAssertEqual(try abruf().children.map { $0.child.name }, ["Max Muster", "Mia Muster"])

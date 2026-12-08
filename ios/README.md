@@ -35,13 +35,13 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); die Rohantwort verlässt die Sitzung nie.
   Die Datei `stundenplan-diagnose.json` liegt nur kurz im temporären Ordner der App und wird über den
   Teilen-Dialog weitergegeben. Der Abruf läuft unter derselben Sperre wie die Widgets.
+  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `android/app/src/test/resources/diagnose/anonymisieren.json`.
 - **Einstellungen sichern:** `config.json` wird atomar geschrieben, ein Schreibfehler wird gemeldet. Eine
   beschädigte Datei wird nie überschrieben, sondern als `config.unlesbar.json` zur Seite gelegt (die App sagt es,
   bis wieder ein Zugang da ist); eine, die sich gerade nicht lesen lässt (Dateischutz vor dem ersten Entsperren),
   bleibt unberührt, und es wird nichts gespeichert. Das Passwort ändert `SecItemUpdate`; ein neuer Eintrag entsteht
   nur mit `SecItemAdd` – scheitert das Speichern, bleibt das alte Passwort. Die Ausnahme für den Mock-Server
   (`allowLocalHttp`) gibt es nur in Debug-Builds; ausgeliefert wird Release.
-  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `gemeinsam/faelle/diagnose.json`.
 - **Widget-Zustand:** WidgetKit kennt keine Widget-IDs. Position (◀ ▶) und Reiter hängen an
   Art + Kindwahl + gewählten Bereichen (Sammel); zwei gleich eingerichtete Widgets teilen sie sich.
 - **Verteilung:** Die CI baut eine unsignierte, ad hoc mit Entitlements versehene IPA. Signiert

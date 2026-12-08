@@ -541,7 +541,9 @@ final class Session {
                 kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty(Texte.kindNameVorgabe("\(r.i("id"))"))))
             }
         } catch let e as UntisError {
-            if e.connection || e.account { throw e }
+            var z = e
+            if z.code == 401 { z.account = true }
+            if z.connection || z.account { throw z }
         }
         if kids.isEmpty {
             do {
@@ -553,7 +555,9 @@ final class Session {
                     }
                 }
             } catch let e as UntisError {
-                if e.connection || e.account { throw e }
+                var z = e
+                if z.code == 401 { z.account = true }
+                if z.connection || z.account { throw z }
             }
         }
         if kids.isEmpty && personType == 5 {
@@ -562,7 +566,9 @@ final class Session {
                 try ensureApp()
                 name = Parse.nameOf(app?.obj("user")?["person"], "displayName")
             } catch let e as UntisError {
-                if e.connection || e.account { throw e }
+                var z = e
+                if z.code == 401 { z.account = true }
+                if z.connection || z.account { throw z }
             }
             kids.append(Child(id: personId, name: name.ifEmpty(user)))
         }
