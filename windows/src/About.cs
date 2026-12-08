@@ -27,6 +27,10 @@ namespace StundenplanWidget
         public const string Guide = "https://tgd1975.github.io/stundenplan-widget/anleitung/windows/";
         public const string Source = "https://github.com/tgd1975/stundenplan-widget";
         public const string Issues = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose";
+        public const string DeviceLinkText = "Auf meinem Gerät geprüft";
+        public const string DeviceTemplate = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml";
+        /// Wert der Auswahl „Plattform“ in .github/ISSUE_TEMPLATE/geraet.yml.
+        public const string Platform = "Windows";
 
         /// Bezeichnung der Vorabversion in X.Y.Z.N – wie VORAB in tools/versionen.py (die CI trägt „X.Y.Z-beta.N“ als X.Y.Z.N ein).
         public const string PreRelease = "beta";
@@ -93,6 +97,63 @@ SOFTWARE.";
             string text = name + (string.IsNullOrEmpty(display) ? "" : " " + display)
                         + ", Build " + b + (string.IsNullOrEmpty(ubr) ? "" : "." + ubr);
             return text + ", " + (is64 ? "64-Bit" : "32-Bit");
+        }
+
+        /// Adresse der Issue-Vorlage geraet.yml, schon ausgefüllt (wie geraet_link in linux/stundenplan.py; die Namen sind die
+        /// ids der Felder). Werte getrimmt, UTF-8, jedes Byte außer A-Z a-z 0-9 - . _ ~ als %XX; ein leerer Wert fällt weg.
+        /// Nie Rechner-, Benutzername, Seriennummer oder Zugang (SI-7).
+        public static string DeviceLink(string platform, string device, string system, string version)
+        {
+            var sb = new System.Text.StringBuilder(DeviceTemplate);
+            string[] names = { "plattform", "geraet", "system", "version" };
+            string[] values = { platform, device, system, version };
+            for (int i = 0; i < names.Length; i++)
+            {
+                string v = (values[i] ?? "").Trim();
+                if (v.Length > 0) sb.Append('&').Append(names[i]).Append('=').Append(Percent(v));
+            }
+            return sb.ToString();
+        }
+
+        /// Eigene Kodierung statt Uri.EscapeDataString: deren Ergebnis hängt von der .NET-Version ab.
+        static string Percent(string text)
+        {
+            var sb = new System.Text.StringBuilder();
+            foreach (byte b in System.Text.Encoding.UTF8.GetBytes(text))
+            {
+                char c = (char)b;
+                if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '-' || c == '.' || c == '_' || c == '~') sb.Append(c);
+                else sb.Append('%').Append("0123456789ABCDEF"[b >> 4]).Append("0123456789ABCDEF"[b & 15]);
+            }
+            return sb.ToString();
+        }
+
+        /// Hersteller und Modell zu einem Gerätenamen; steht der Hersteller schon am Anfang des Modells, nicht doppelt.
+        public static string DeviceModel(string vendor, string product)
+        {
+            string v = (vendor ?? "").Trim(), p = (product ?? "").Trim();
+            if (v.Length == 0 || p.StartsWith(v, StringComparison.OrdinalIgnoreCase)) return p;
+            return (v + " " + p).Trim();
+        }
+
+        /// „Windows 11 23H2“ für die Vorlage; ohne lesbare Buildnummer nur „Windows“.
+        public static string SystemShort(string build, string display)
+        {
+            int b;
+            if (!int.TryParse(build, NumberStyles.Integer, CultureInfo.InvariantCulture, out b) || b <= 0) return "Windows";
+            string name = b >= 22000 ? "Windows 11" : b >= 10240 ? "Windows 10" : "Windows";
+            return name + (string.IsNullOrEmpty(display) ? "" : " " + display);
+        }
+
+        /// Die Vorlage für diesen Rechner: Gerät aus der Firmware (BIOS-Angaben), kein Rechner- oder Benutzername.
+        public static string DeviceLinkHere()
+        {
+            const string nt = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
+            string display = RegString(nt, "DisplayVersion");
+            if (display.Length == 0) display = RegString(nt, "ReleaseId");
+            const string bios = @"HARDWARE\DESCRIPTION\System\BIOS";
+            return DeviceLink(Platform, DeviceModel(RegString(bios, "SystemManufacturer"), RegString(bios, "SystemProductName")),
+                SystemShort(RegString(nt, "CurrentBuildNumber"), display), Version());
         }
 
         static string RegString(string path, string name)
@@ -165,6 +226,7 @@ SOFTWARE.";
             AddWide(Link("Anleitung für Windows", delegate { AboutInfo.Open(AboutInfo.Guide); }));
             AddWide(Link("Quelltext", delegate { AboutInfo.Open(AboutInfo.Source); }));
             AddWide(Link("Problem melden", delegate { AboutInfo.Open(AboutInfo.Issues); }));
+            AddWide(Link(AboutInfo.DeviceLinkText, delegate { AboutInfo.Open(AboutInfo.DeviceLinkHere()); }));
 
             var legal = new FlowLayoutPanel(); legal.AutoSize = true; legal.WrapContents = false; legal.Margin = new Padding(0, 8, 0, 0);
             var cr = Lbl(AboutInfo.Copyright + " · MIT-Lizenz"); cr.Margin = new Padding(0, 0, 8, 0);
