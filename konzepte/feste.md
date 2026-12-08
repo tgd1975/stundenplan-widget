@@ -53,6 +53,10 @@ Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen 
 - **Ramadan:** An den Jahreswechseln 2030/31, 2031/32 und 2032/33 steht am 31. Dezember und
   1. Januar das Feuerwerk statt Mondsichel und Laterne.
 
+![Stundenplan-Widget am 1. Januar 2027 mit Feuerwerk](bilder/widget-neujahr.png)
+
+Stundenplan-Widget (Linux-Fassung) am 1. Januar 2027 – Neujahr, hier ohne gewähltes Fest. Das Widget zeigt schon den nächsten Schultag, den 7. Januar. Unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt.
+
 ## Symbole
 
 | Fest | Bilder heute | Möglich, noch nicht gezeichnet | Bleibt draußen |

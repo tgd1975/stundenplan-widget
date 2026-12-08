@@ -4,17 +4,13 @@ Stand: 7. Dezember 2026
 
 ## Worum es geht
 
-Dieses Konzept beschreibt Weihnachten im selben Aufbau wie die Konzepte zu
-[Chanukka](chanukka.md) sowie [Ramadan und Zuckerfest](ramadan-zuckerfest.md). So lässt sich
-vergleichen, wie genau die Feste jeweils umgesetzt sind. Die Unterschiede stehen gesammelt im
-Abschnitt [Vergleich mit Chanukka, Ramadan und Zuckerfest](#vergleich-mit-chanukka-ramadan-und-zuckerfest).
 Rückmeldungen gern als [GitHub-Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose) oder direkt an die Projektbetreuung.
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Auf Wunsch passen sich Farben und ein kleines Schmuckbild an ein gewähltes Fest und an Geburtstage an.
 
-Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Weihnachten heißt in den Einstellungen „Weihnachten (Advent bis 6. Januar)“ und umfasst Adventszeit, Weihnachtstage und die Tage bis Dreikönig. Silvester und Neujahr gehören nicht dazu: Am 31. Dezember und 1. Januar zeigt das Widget für alle ein Feuerwerk – unabhängig vom gewählten Fest, so wie die Ballons am Geburtstag.
+Weihnachten heißt in den Einstellungen „Weihnachten (Advent bis 6. Januar)“ und umfasst Adventszeit, Weihnachtstage und die Tage bis Dreikönig.
 
-Dargestellt werden nur Farben und Bilder – kein Text, keine Zeiten, keine Erinnerungen. Die Regeln, die für alle Feste gelten, stehen in den [allgemeinen Regeln](feste.md).
+Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](feste.md).
 
 ## Was angezeigt wird
 
@@ -28,9 +24,7 @@ Das Widget zeigt oben rechts ein Bild, das sich mit der Zeit ändert. Text gibt 
 | 24. Dezember | Krippe |
 | 25. Dezember | Tannenbaum |
 | 26. Dezember | Engel |
-| 27. bis 30. Dezember | Tannenbaum |
-| 31. Dezember und 1. Januar | Feuerwerk (Silvester und Neujahr, für alle – nicht Teil von Weihnachten) |
-| 2. bis 5. Januar | Tannenbaum |
+| 27. Dezember bis 5. Januar | Tannenbaum |
 | 6. Januar | Stern (Dreikönig) |
 
 | Element | Umsetzung |
@@ -57,42 +51,14 @@ Weihnachten und Neujahr haben feste Termine. Der 4. Advent ist der Sonntag vor d
 
 2028 fällt der 4. Advent auf Heiligabend. An diesem Tag steht schon die Krippe; der Kranz mit vier Kerzen erscheint in diesem Jahr nicht.
 
-## Zusammentreffen mit Geburtstagen
-
-Weil eine Familie höchstens ein Fest wählt, erscheinen Weihnachten und Chanukka oder Ramadan nie gemeinsam. Wer Weihnachten gewählt hat, sieht es an allen Tagen vom 1. Advent bis zum 6. Januar.
-
-Zwei Dinge gehen vor: Hat das angezeigte Kind in dieser Zeit Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und am 31. Dezember und 1. Januar steht das Feuerwerk.
-
 ## Entscheidungen und Vereinfachungen
 
 - **Eine Wahl für die ganze Zeit.** Adventszeit, Weihnachtstage und die Tage bis zum 6. Januar lassen sich nicht einzeln wählen.
-- **Neujahr ist Neujahr.** Silvester und Neujahr (31. Dezember und 1. Januar) gelten für alle – mit eigenem Bild und eigenen Farben, unabhängig vom gewählten Fest. Nur ein Geburtstag geht vor.
 - **Kein Text.** Kein „Frohe Weihnachten!“, kein „2. Advent“ – den Adventsonntag zeigt der Kranz.
 - **Der Kranz nur am Adventsonntag.** Am 1. bis 4. Advent zeigt das Widget den Adventkranz mit der passenden Zahl brennender Kerzen. An allen Tagen dazwischen wechselt das Bild jeden Tag; Krippe und Tannenbaum kommen erst ab dem 24. Dezember.
 - **Brauchtum ja, Glaubenszeichen nein.** Kein Kreuz, keine Bibelverse. Krippe, Engel und der Stern der Sternsinger gehören als Brauchtum dazu.
 - **Tageswechsel um Mitternacht.** Heiligabend gilt ab 0 Uhr als Weihnachtstag, obwohl die Bescherung meist am Abend ist.
 - **Nikolaus hat ein Bild.** Am 6. Dezember steht der Nikolausstiefel – außer an einem Adventsonntag, dann geht der Kranz vor.
-
-## Vergleich mit Chanukka, Ramadan und Zuckerfest
-
-| | Weihnachten | Chanukka | Ramadan und Zuckerfest |
-| --- | --- | --- | --- |
-| Auswahl | eine Wahl für Advent bis 6. Januar | eine Wahl | eine gemeinsame Wahl für beide |
-| Dauer | 35 bis 40 Tage | 8 Tage | 29 oder 30 Tage, Zuckerfest 3 Tage |
-| Kalender | feste Termine, Advent nach Regel | jüdischer Kalender, exakt berechnet | arithmetischer islamischer Kalender |
-| Unterschiede zwischen Gemeinden | keine | keine | Verschiebung um −2 bis +2 Tage einstellbar |
-| Beginn des Tages | 0 Uhr, auch Heiligabend | 16 Uhr am Vorabend | 0 Uhr (eigentlich Sonnenuntergang) |
-| Was sich ändert | im Advent täglich das Bild, am Adventsonntag der Kranz mit mehr Kerzen, dann Krippe, Tannenbaum, Engel, Stern | Zahl der Lichter am Leuchter | einmal: vom Ramadan zum Zuckerfest (Bild, Farben) |
-| Bilder | zwanzig: Adventkranz mit ein bis vier brennenden Kerzen, elf Tagesmotive, Nikolausstiefel, Krippe, Tannenbaum, Engel, Stern | acht, eines je Abend | je eines |
-
-Was daraus folgt:
-
-- **Bild:** Chanukka und der Advent bilden den Ablauf im Bild ab (Leuchter mit der Zahl der Lichter, Adventkranz mit der Zahl der Kerzen am Adventsonntag, dazwischen ein täglich wechselndes Bild). Bei Ramadan und Zuckerfest bleibt das Bild je Abschnitt gleich.
-- **Symbole:** Überall dieselbe Linie – Brauchtum ja, Glaubenszeichen und heilige Texte nein: kein Kreuz und keine Bibelverse, kein Davidstern, keine Moschee, Kaaba oder Koranverse.
-- **Tagesbeginn:** Nur Chanukka beginnt am Vorabend. Heiligabend und die islamischen Tage beginnen um Mitternacht.
-- **Gemeinden:** Für Ramadan und Zuckerfest gibt es eine Einstellung für abweichende Termine.
-- **Jahreswechsel:** Silvester und Neujahr gelten für alle und gehen dem gewählten Fest vor. Das trifft auch Chanukka (Jahreswechsel 2027/28 und 2035/36, sonst stünden die letzten Lichter) und den Ramadan (Jahreswechsel 2030/31 bis 2032/33).
-- **Durchsicht:** Für Chanukka, Ramadan und Zuckerfest ist eine fachkundige Durchsicht vorgesehen; Weihnachten wurde ohne eine solche umgesetzt.
 
 ## Fragen an die Prüferinnen und Prüfer
 
@@ -101,17 +67,12 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 1. **Advent:** Passt es, dass der Kranz nur an den vier Adventsonntagen erscheint und dazwischen jeden Tag ein anderes Bild?
 2. **Bild im Advent:** Passen der Adventkranz mit vier roten Kerzen und die elf Tagesmotive – oder sollten es drei violette und eine rosa Kerze sein? Krippe und Tannenbaum erst ab dem 24. Dezember?
 3. **Heiligabend:** Ist die Krippe ab 0 Uhr am 24. Dezember in Ordnung?
-4. **Neujahr:** Passt das Feuerwerk am 31. Dezember und 1. Januar als Bild?
-5. **6. Januar:** Passt der Stern mit Schweif für Heilige Drei Könige?
-6. **Farben:** Passen dunkles Weinrot mit Gold und Cremeweiß mit Rot?
-7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg? Passen Krippe (24. Dezember) und Engel (26. Dezember), und welche weiteren Bilder wären schön?
+4. **6. Januar:** Passt der Stern mit Schweif für Heilige Drei Könige?
+5. **Farben:** Passen dunkles Weinrot mit Gold und Cremeweiß mit Rot?
+6. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg? Passen Krippe (24. Dezember) und Engel (26. Dezember), und welche weiteren Bilder wären schön?
 
 ## Abbildungen
 
 ![Alle Weihnachtsbilder: Adventkranz mit einer bis vier brennenden Kerzen, elf Tagesmotive, Nikolausstiefel, Krippe, Tannenbaum, Engel und Stern im dunklen und hellen Design](bilder/weihnachten-bild.png)
 
 Die Bilder für die Weihnachtszeit, oben im dunklen, unten im hellen Design: der Kranz an den vier Adventsonntagen, die elf Tagesmotive dazwischen, der Nikolausstiefel, dann Krippe, Tannenbaum, Engel und Stern.
-
-![Stundenplan-Widget am 1. Januar 2027 mit Feuerwerk](bilder/widget-neujahr.png)
-
-Stundenplan-Widget (Linux-Fassung) am 1. Januar 2027 – Neujahr, hier ohne gewähltes Weihnachten. Das Widget zeigt schon den nächsten Schultag, den 7. Januar. Unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt.

@@ -8,9 +8,9 @@ Wir bitten um eine kurze Durchsicht: Werden Ramadan und Zuckerfest im stundenpla
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Auf Wunsch passen sich Farben und ein kleines Schmuckbild an ein gewähltes Fest und an Geburtstage an.
 
-Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Ramadan und Zuckerfest sind eine gemeinsame Wahl, so wie Weihnachten die Adventszeit umfasst.
+Ramadan und Zuckerfest sind eine gemeinsame Wahl.
 
-Dargestellt werden nur Farben und Bilder – kein Text, keine Zeiten, keine Erinnerungen. Die Regeln, die für alle Feste gelten, stehen in den [allgemeinen Regeln](feste.md).
+Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](feste.md).
 
 ## Ramadan
 
@@ -52,11 +52,7 @@ Verglichen mit den 2024 bis 2026 tatsächlich gefeierten Terminen lag die Berech
 | 2030/31 | Do, 26. Dezember 2030 – Fr, 24. Januar 2031 | Sa, 25. – Mo, 27. Januar 2031 |
 | 2031/32 | Mo, 15. Dezember 2031 – Di, 13. Januar 2032 | Mi, 14. – Fr, 16. Januar 2032 |
 
-2030 beginnt der Ramadan zweimal im selben Kalenderjahr, im Januar und im Dezember. Ab 2030 fällt er in die Advents- und Weihnachtszeit; da eine Familie höchstens ein Fest wählt, kommen sich die Feste im Widget nicht in die Quere.
-
-## Zusammentreffen mit Geburtstagen
-
-Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zuckerfest Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und am 31. Dezember und 1. Januar zeigt jedes Widget das Feuerwerk für Silvester und Neujahr – unabhängig vom gewählten Fest. Das trifft den Ramadan an den Jahreswechseln 2030/31, 2031/32 und 2032/33.
+2030 beginnt der Ramadan zweimal im selben Kalenderjahr, im Januar und im Dezember.
 
 ## Bewusste Entscheidungen
 
