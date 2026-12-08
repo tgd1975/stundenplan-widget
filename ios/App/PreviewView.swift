@@ -26,13 +26,13 @@ struct PreviewView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Picker("Größe", selection: $large) {
-                    Text("Mittel").tag(false)
-                    Text("Groß").tag(true)
+                Picker(Texte.iosVorschauGroesse, selection: $large) {
+                    Text(Texte.iosVorschauGroesseMittel).tag(false)
+                    Text(Texte.iosVorschauGroesseGross).tag(true)
                 }
                 .pickerStyle(.segmented)
                 if demo {
-                    Text("Beispieldaten – nach dem Einrichten eines Zugangs erscheinen hier die eigenen.")
+                    Text(Texte.iosVorschauBeispieldaten)
                         .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ForEach(kinds, id: \.self) { kind in
@@ -45,7 +45,7 @@ struct PreviewView: View {
             .padding()
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Vorschau")
+        .navigationTitle(Texte.iosVorschauTitel)
         .navigationBarTitleDisplayMode(.inline)
     }
 }

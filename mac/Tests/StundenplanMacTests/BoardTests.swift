@@ -111,9 +111,13 @@ final class BoardTests: StoreTestCase {
     func testTextsSpeakOfClicking() throws {
         try store.removeAccount("demo")
         let s = screen(board.add(.timetable).id)
-        XCTAssertEqual(s.empty, "Klicken, um einen WebUntis-Zugang einzurichten.")
+        XCTAssertEqual(s.empty, Texte.hinweisZugangEinrichten)
         XCTAssertEqual(s.action, .setup)
-        XCTAssertEqual(Board.forMouse("Kind nicht gefunden – zum Einrichten tippen."), "Kind nicht gefunden – zum Einrichten klicken.")
+        #if os(macOS)
+        // Am Mac wird geklickt (RFB-26): das Verb kommt aus texte.json, nicht aus einer Ersetzung im Code
+        XCTAssertEqual(s.empty, "Klicken, um einen WebUntis-Zugang einzurichten.")
+        XCTAssertEqual(Texte.kindNichtGefunden, "Kind nicht gefunden – zum Einrichten klicken.")
+        #endif
     }
 }
 

@@ -6,6 +6,7 @@ import WidgetKit
  * (◀ ▶, Reiter, ⟳). Ab iOS 17 laufen die Knöpfe direkt im Widget, ohne die App zu öffnen.
  */
 
+// texte-ausnahme-anfang: App Intents lesen Titel und Beschreibungen als Zeichenketten im Quelltext (Übersetzungszeit); Wortlaute stehen auch in gemeinsam/texte.json (ios_intent_*, einst_*)
 // ---------------------------------------------------------------------- Kindwahl
 
 struct KidEntity: AppEntity, Identifiable, Hashable {
@@ -177,3 +178,4 @@ struct RefreshIntent: AppIntent {
         return .result()
     }
 }
+// texte-ausnahme-ende

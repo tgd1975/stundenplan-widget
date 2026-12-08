@@ -23,11 +23,11 @@ struct AccountEditView: View {
         Form {
             Section {
                 HStack {
-                    TextField("Name oder Ort der Schule", text: $search)
+                    TextField(Texte.einstSchuleSuchePlatzhalter, text: $search)
                         .autocorrectionDisabled()
                         .submitLabel(.search)
                         .onSubmit(doSearch)
-                    Button("Suchen", action: doSearch).disabled(busy || search.trimmed.count < 3)
+                    Button(Texte.einstSuchen, action: doSearch).disabled(busy || search.trimmed.count < 3)
                 }
                 ForEach(results) { s in
                     Button { pick(s) } label: {
@@ -38,31 +38,31 @@ struct AccountEditView: View {
                     }
                 }
             } header: {
-                Text("Schule suchen")
+                Text(Texte.einstSchuleTitel)
             }
 
             Section {
-                TextField("Server, z. B. nessa.webuntis.com", text: $form.server)
+                TextField(Texte.einstServerPlatzhalter, text: $form.server)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().keyboardType(.URL)
                     .onSubmit { form.parseServerField() }
-                TextField("Schulname (Login-Name)", text: $form.school)
+                TextField(Texte.einstLoginName, text: $form.school)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
             } header: {
-                Text("Server und Schule")
+                Text(Texte.einstServerSchuleTitel)
             } footer: {
-                Text("Wird bei der Suche ausgefüllt. Die Adresse aus dem Browser (…/WebUntis/?school=…) kann auch komplett unter „Server“ eingefügt werden.")
+                Text(Texte.einstServerSchuleHinweis)
             }
 
             Section {
-                TextField("Benutzername", text: $form.user)
+                TextField(Texte.einstBenutzername, text: $form.user)
                     .textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username)
-                SecureField("Passwort", text: $form.password, prompt: Text(form.id == nil ? "" : Texte.einstPasswortUnveraendert)).textContentType(.password)
-                TextField("Klasse (optional, z. B. 5a)", text: $form.className)
+                SecureField(Texte.passwort, text: $form.password, prompt: Text(form.id == nil ? "" : Texte.einstPasswortUnveraendert)).textContentType(.password)
+                TextField(Texte.einstKlassePlatzhalter, text: $form.className)
                     .textInputAutocapitalization(.never).autocorrectionDisabled()
             } header: {
-                Text("Anmeldung")
+                Text(Texte.einstAnmeldungTitel)
             } footer: {
-                Text("Klasse nur eintragen, wenn die Schule den persönlichen Stundenplan sperrt – dann wird der Klassenplan gezeigt. Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt.")
+                Text(Texte.einstKlasseHinweis + " " + Texte.einstSsoHinweis)
             }
 
             if !status.isEmpty || busy {
@@ -75,23 +75,23 @@ struct AccountEditView: View {
             }
 
             Section {
-                Button("Verbindung testen", action: doTest).disabled(busy)
-                Button("Speichern", action: doSave).fontWeight(.semibold).disabled(busy)
+                Button(Texte.einstVerbindungTesten, action: doTest).disabled(busy)
+                Button(Texte.speichern, action: doSave).fontWeight(.semibold).disabled(busy)
             }
 
             if accountId != nil {
                 Section {
-                    Button("Zugang entfernen", role: .destructive) { confirmRemove = true }
+                    Button(Texte.einstZugangEntfernen, role: .destructive) { confirmRemove = true }
                 }
             }
         }
-        .navigationTitle(accountId == nil ? "Zugang hinzufügen" : "Zugang ändern")
+        .navigationTitle(accountId == nil ? Texte.einstZugangHinzufuegenTitel : Texte.einstZugangAendernTitel)
         .navigationBarTitleDisplayMode(.inline)
         .onAppear(perform: load)
-        .confirmationDialog("Zugang entfernen?", isPresented: $confirmRemove, titleVisibility: .visible) {
-            Button("Entfernen", role: .destructive, action: doRemove)
+        .confirmationDialog(Texte.einstZugangEntfernenTitel, isPresented: $confirmRemove, titleVisibility: .visible) {
+            Button(Texte.einstEntfernen, role: .destructive, action: doRemove)
         } message: {
-            Text("Der Zugang wird von diesem Gerät entfernt. Widgets mit einem Kind dieses Zugangs zeigen danach einen Hinweis.")
+            Text(Texte.einstZugangEntfernenHinweis)
         }
     }
 
@@ -113,14 +113,14 @@ struct AccountEditView: View {
         let q = search
         if q.trimmed.count < 3 { return }
         busy = true
-        setStatus("Suche …", error: false)
+        setStatus(Texte.einstSucheLaeuft, error: false)
         Task {
             let res = await Task.detached { Result { try Untis.searchSchools(q) } }.value
             busy = false
             switch res {
             case .success(let list):
                 results = list
-                setStatus(list.isEmpty ? "Keine Schule gefunden." : "\(list.count) Treffer – bitte antippen.", error: list.isEmpty)
+                setStatus(list.isEmpty ? Texte.schuleKeineGefunden : Texte.schuleTreffer(list.count) + " – " + Texte.hinweisTrefferWaehlen, error: list.isEmpty)
             case .failure(let e):
                 results = []
                 setStatus(e.localizedDescription, error: true)
@@ -131,14 +131,14 @@ struct AccountEditView: View {
     private func pick(_ s: SchoolInfo) {
         form.pick(s)
         results = []
-        setStatus("Ausgewählt: \(s.displayName). Jetzt Benutzername und Passwort eintragen.", error: false)
+        setStatus(Texte.einstSchuleAusgewaehlt(s.displayName) + " " + Texte.hinweisZugangsdatenEintragen, error: false)
     }
 
     private func doTest() {
         form.parseServerField()
         let input = form
         busy = true
-        setStatus("Verbinde …", error: false)
+        setStatus(Texte.einstVerbinde, error: false)
         Task {
             // wartet auf einen laufenden Abruf (App oder Widget): nur eine Sitzung je Konto (RFB-7)
             let res = await Task.detached { Result { try input.test(Phone.store) } }.value

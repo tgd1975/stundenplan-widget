@@ -142,13 +142,13 @@ struct WidgetView: View {
     /** ◀ Name 1/2 ▶ – bei der Übersicht die Vornamen der Kinder. */
     private var kidRow: some View {
         HStack(spacing: 4) {
-            if screen.canSwitch { arrow("chevron.left", "Vorheriges Kind", .previousKid) }
+            if screen.canSwitch { arrow("chevron.left", Texte.a11yVorherigesKind, .previousKid) }
             HStack(spacing: 5) {
                 Text(screen.kidName).font(.system(size: 14, weight: .bold)).lineLimit(1)
                 if !screen.kidPos.isEmpty { Text(screen.kidPos).font(.system(size: 12)).foregroundStyle(tokens.muted) }
             }
             .modifier(NameHit(active: screen.canSwitch))
-            if screen.canSwitch { arrow("chevron.right", "Nächstes Kind", .nextKid) }
+            if screen.canSwitch { arrow("chevron.right", Texte.a11yNaechstesKind, .nextKid) }
         }
     }
 

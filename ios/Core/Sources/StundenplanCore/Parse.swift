@@ -275,11 +275,11 @@ enum Parse {
         let excused = x["isExcused"]
         var excusedBool: Bool? = nil
         if case .bool(let b)? = excused { excusedBool = b }
-        let status = x.s("excuseStatus").ifEmpty(truthy(excused) ? "entschuldigt" : (excusedBool == false ? "offen" : ""))
+        let status = x.s("excuseStatus").ifEmpty(truthy(excused) ? Texte.abwesenheitEntschuldigt : (excusedBool == false ? Texte.abwesenheitOffen : ""))
         return ClassregItem(
             kind: late ? "late" : "absence", date: date(x["startDate"]),
             start: time(x["startTime"]), end: time(x["endTime"]), endDate: date(x["endDate"]),
-            title: reason.ifEmpty("Abwesenheit"), text: stripHtml(x.s("text")), subject: "",
+            title: reason.ifEmpty(Texte.abwesenheitVorgabe), text: stripHtml(x.s("text")), subject: "",
             status: status, excused: excusedBool
         )
     }

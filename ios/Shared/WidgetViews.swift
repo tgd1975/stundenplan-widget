@@ -58,7 +58,7 @@ struct ScreenView: View {
                     Link(destination: Links.open(row.accountId)) { RowView(row: row, tokens: tokens, compact: compact) }
                 }
                 if !compact && more > 0 {
-                    Text("+ \(more) weitere").font(.caption).foregroundStyle(tokens.muted)
+                    Text(Texte.weitereN(more)).font(.caption).foregroundStyle(tokens.muted)
                 }
             }
             Spacer(minLength: 0)
@@ -102,7 +102,7 @@ struct ScreenView: View {
             }
             tap(RefreshIntent()) {
                 Image(systemName: "arrow.clockwise").font(.caption.weight(.semibold)).foregroundStyle(tokens.muted)
-                    .accessibilityLabel("Aktualisieren")
+                    .accessibilityLabel(Texte.a11yAktualisieren)
             }
         }
     }
@@ -121,7 +121,7 @@ struct ScreenView: View {
             if screen.canSwitch {
                 tap(SwitchKidIntent(key: stateKey, delta: -1)) {
                     Image(systemName: "chevron.left").font(.caption.weight(.bold)).foregroundStyle(accent)
-                        .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel("Vorheriges Kind")
+                        .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel(Texte.a11yVorherigesKind)
                 }
             }
             tap(SwitchKidIntent(key: stateKey, delta: 1)) {
@@ -134,7 +134,7 @@ struct ScreenView: View {
             if screen.canSwitch {
                 tap(SwitchKidIntent(key: stateKey, delta: 1)) {
                     Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(accent)
-                        .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel("Nächstes Kind")
+                        .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel(Texte.a11yNaechstesKind)
                 }
             }
         }
@@ -179,7 +179,7 @@ struct ScreenView: View {
                 }
             }
             if more > 0 {
-                Text("+ \(more) weitere").font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
+                Text(Texte.weitereN(more)).font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
             }
             Spacer(minLength: 0)
             Text(screen.status).font(.caption2).foregroundStyle(tokens.muted).lineLimit(1)

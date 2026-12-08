@@ -70,7 +70,7 @@ legt der Schritt an, der sie umstellt (`python3 tools/gemeinsam_texte.py --anleg
 | --- | --- | --- |
 | Linux | `linux/texte.py` | `texte.NOCH_KEINE_DATEN`, `texte.hausuebungen_anzahl(n)` |
 | Android | `android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt` und `res/values/texte.xml` (Layouts, Manifest, Widget-Auswahl) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)`, `@string/noch_keine_daten`, `@plurals/hausuebungen_anzahl` |
-| iPhone, Mac | `ios/Core/Sources/StundenplanCore/Texte.swift` (der Mac über den Verweis auf den Kern; Fassungen je Gerät mit `#if os(macOS)`) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)` |
+| iPhone, Mac | `ios/Core/Sources/StundenplanCore/Texte.swift` (der Mac über den Verweis auf den Kern; Fassungen je Gerät mit `#if os(macOS)`; Texte nur für den Mac mit `#if !os(iOS)`, weil der Mac-Code auch unter Linux übersetzt und getestet wird) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)` |
 | Windows | `windows/src/Texte.cs` (C# 5: kein `$"…"`, Platzhalter mit `+`) | `Texte.NochKeineDaten`, `Texte.HausuebungenAnzahl(n)` |
 
 `texte.xml` enthält alle Texte von Android, auch die, die der Code über `Texte.kt` liest; ungenutzte
@@ -102,6 +102,12 @@ Eine Änderung an `texte.json` lässt die Jobs aller Plattformen laufen (`ci_bet
   steht. Gesucht wird in den Quelldateien der Plattform ohne Tests und ohne die erzeugten Dateien: eine
   Zeichenkette, die genau so lautet (Platzhalter beliebig), oder – bei Sätzen ab 12 Zeichen – einen Text enthält.
   Texte unter 4 Zeichen (ohne Platzhalter) werden nicht gesucht.
+
+Ausnahme nur dort, wo Sprache oder Gerüst Zeichenketten im Quelltext verlangen (zum Beispiel die App Intents
+von Apple, die Titel und Beschreibungen zur Übersetzungszeit lesen und keine Konstanten aus dem Code nehmen):
+ein Kommentar `texte-ausnahme-anfang: <Grund>` und weiter unten `texte-ausnahme-ende` nehmen die Zeilen dazwischen
+aus der Suche. Ohne Grund ist der Anfang ein Fehler. Die Wortlaute dort stehen weiterhin in `texte.json`
+(zum Beispiel `ios_intent_*`) und werden von Hand angeglichen.
 
 `--kopien <plattform>` zeigt dieselbe Suche auch ohne erzeugte Datei: die Arbeitsliste, wenn eine Plattform
 umgestellt wird.

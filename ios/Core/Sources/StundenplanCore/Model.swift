@@ -96,7 +96,7 @@ struct Exam: Codable, Equatable {
     var start: Int = 0
     var end: Int = 0
     var subject: String = ""
-    var kind: String = ""        // z. B. "Schularbeit", "Test"
+    var kind: String = ""        // Art des Eintrags (Schularbeit, Test, …)
     var name: String = ""
     var text: String = ""
     var rooms: String = ""
@@ -112,7 +112,7 @@ struct ClassregItem: Codable, Equatable {
     var title: String = ""       // Grund / Kategorie
     var text: String = ""
     var subject: String = ""
-    var status: String = ""      // "entschuldigt", "offen", … (nur Abwesenheiten)
+    var status: String = ""      // Status der Abwesenheit (nur Abwesenheiten)
     var excused: Bool? = nil
 }
 

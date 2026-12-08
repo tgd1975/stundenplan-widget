@@ -81,5 +81,5 @@ struct UnreadableStoreError: LocalizedError {
     var errorDescription: String? { SafeFile.unavailableNote }
 }
 struct WriteFailedError: LocalizedError {
-    var errorDescription: String? { "Die Einstellungen konnten nicht gespeichert werden (Speicher voll oder gesperrt)." }
+    var errorDescription: String? { Texte.einstSpeichernFehlgeschlagen }
 }

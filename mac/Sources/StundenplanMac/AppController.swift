@@ -71,8 +71,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: "Stundenplan")
-        item.button?.toolTip = "Stundenplan"
+        item.button?.image = NSImage(systemSymbolName: "calendar", accessibilityDescription: Texte.appNameKurz)
+        item.button?.toolTip = Texte.appNameKurz
         let menu = NSMenu()
         menu.delegate = self
         item.menu = menu
@@ -305,7 +305,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         let menu = NSMenu()
         guard let def = board.widget(id) else { return menu }
         let kids = board.kids()
-        let all = (def.widgetKind == .overview || def.widgetKind == .messages) ? "Alle zusammen" : "Alle (wechseln)"
+        let all = (def.widgetKind == .overview || def.widgetKind == .messages) ? Texte.einstKindAlleZusammen : Texte.einstKindAlleKinder
         var children: [NSMenuItem] = [ActionItem(all, checked: def.kid == WidgetSpec.all) { [weak self] in
             self?.choose(id, WidgetSpec.all)
         }, .separator()]
@@ -313,35 +313,35 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
             let name = kid.name + (kid.data.child.className.isEmpty ? "" : " (\(kid.data.child.className))")
             return ActionItem(name, checked: def.kid == kid.key) { [weak self] in self?.choose(id, kid.key) }
         }
-        if kids.isEmpty { children.append(NSMenuItem(title: "noch keine Kinder geladen", action: nil, keyEquivalent: "")) }
-        menu.addItem(submenu("Kind", children))
+        if kids.isEmpty { children.append(NSMenuItem(title: Texte.einstKinderKeine, action: nil, keyEquivalent: "")) }
+        menu.addItem(submenu(Texte.einstKind, children))
         if def.widgetKind == .combined {
             // Darstellung: Liste (Vorgabe) oder Reiter
             let isTabs = WidgetSpec(layout: def.layout).isTabs
-            menu.addItem(submenu("Darstellung", [
-                ActionItem("Liste", checked: !isTabs) { [weak self] in
+            menu.addItem(submenu(Texte.einstDarstellung, [
+                ActionItem(Texte.einstDarstellungListe, checked: !isTabs) { [weak self] in
                     self?.board.setLayout(id, WidgetSpec.list)
                     self?.redraw()
                 },
-                ActionItem("Reiter", checked: isTabs) { [weak self] in
+                ActionItem(Texte.einstDarstellungReiter, checked: isTabs) { [weak self] in
                     self?.board.setLayout(id, WidgetSpec.tabsLayout)
                     self?.redraw()
                 },
             ]))
             // abhakbar: welche Bereiche das Widget zeigt (mindestens einer)
             let shown = WidgetSpec(tabs: def.tabs).shownTabs
-            menu.addItem(submenu("Bereiche", Rules.sections.map { section in
+            menu.addItem(submenu(Texte.einstBereiche, Rules.sections.map { section in
                 ActionItem(Rules.sectionTitles[section] ?? section, checked: shown.contains(section)) { [weak self] in
                     self?.board.toggleTab(id, section)
                     self?.redraw()
                 }
             }))
         }
-        menu.addItem(ActionItem("Immer im Vordergrund", checked: def.topMost) { [weak self] in
+        menu.addItem(ActionItem(Texte.menueImmerImVordergrund, checked: def.topMost) { [weak self] in
             self?.board.toggleTopMost(id)
             self?.redraw()
         })
-        menu.addItem(ActionItem("Widget entfernen") { [weak self] in self?.removeWidget(id) })
+        menu.addItem(ActionItem(Texte.einstWidgetEntfernen) { [weak self] in self?.removeWidget(id) })
         menu.addItem(.separator())
         globalItems(for: def).forEach(menu.addItem)
         return menu
@@ -355,26 +355,26 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
     /** Gemeinsame Einträge für das Symbol in der Menüleiste und das Kontextmenü der Widgets. */
     private func globalItems(for widget: WidgetDef?) -> [NSMenuItem] {
         var items: [NSMenuItem] = [
-            submenu("Widget hinzufügen", WidgetKind.allCases.map { kind in
+            submenu(Texte.menueWidgetHinzufuegen, WidgetKind.allCases.map { kind in
                 ActionItem(kind == .combined ? "Sammelwidget" : kind.title) { [weak self] in self?.addWidget(kind) }
             }),
-            ActionItem("Zugänge & Einstellungen …") { [weak self] in self?.settings.show() },
-            ActionItem("Jetzt aktualisieren") { [weak self] in self?.refresh(force: true) },
+            ActionItem(Texte.menueEinstellungen) { [weak self] in self?.settings.show() },
+            ActionItem(Texte.einstJetztAktualisieren) { [weak self] in self?.refresh(force: true) },
         ]
         if let def = widget, board.webUrl(board.currentAccount(def)) != nil {
-            items.append(ActionItem("WebUntis im Browser öffnen") { [weak self] in
+            items.append(ActionItem(Texte.menueWebuntisOeffnen) { [weak self] in
                 self?.openWeb(self?.board.currentAccount(def))
             })
         }
         if !demo {
             let on = autostart.isEnabled
-            items.append(ActionItem("Beim Anmelden starten", checked: on) { [weak self] in
+            items.append(ActionItem(Texte.einstAutostart, checked: on) { [weak self] in
                 self?.settings.model.setStartsAtLogin(!on)
                 if let problem = self?.settings.model.problem, !problem.isEmpty { self?.settings.show() }
             })
         }
         items.append(.separator())
-        items.append(ActionItem("Beenden") { NSApp.terminate(nil) })
+        items.append(ActionItem(Texte.menueBeenden) { NSApp.terminate(nil) })
         return items
     }
 }

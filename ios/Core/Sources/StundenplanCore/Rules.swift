@@ -2,8 +2,8 @@ import Foundation
 
 /** Regeln für Stundenplan und Listen (wie linux/untis.py bzw. Rules.kt, siehe docs/DESIGN.md). */
 enum Rules {
-    static let dayNames = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
-    static let dayShort = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    static let dayNames = Texte.wochentage
+    static let dayShort = Texte.wochentageKurz
 
     /**
      * Bereiche (Reiter des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
@@ -11,8 +11,8 @@ enum Rules {
      */
     static let sections = ["timetable", "homework", "exams", "classreg", "absences", "messages"]
     static let sectionTitles = [
-        "timetable": "Stundenplan", "homework": "Hausübungen", "exams": "Tests",
-        "classreg": "Klassenbucheinträge", "absences": "Abwesenheiten", "messages": "Mitteilungen",
+        "timetable": Texte.bereichStundenplan, "homework": Texte.bereichHausuebungen, "exams": Texte.bereichTests,
+        "classreg": Texte.bereichKlassenbuch, "absences": Texte.bereichAbwesenheiten, "messages": Texte.bereichMitteilungen,
     ]
 
     /**
@@ -28,7 +28,7 @@ enum Rules {
         return (shown, n - shown)
     }
 
-    static func moreText(_ more: Int) -> String { "+ \(more) weitere" }
+    static func moreText(_ more: Int) -> String { Texte.weitereN(more) }
 
     /** Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“. */
     static func countText(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
@@ -37,9 +37,9 @@ enum Rules {
     static func childSummary(_ cd: ChildData) -> String {
         let entries = cd.classreg.filter { $0.kind == "entry" }.count
         return "\(cd.child.name) (\(cd.child.className.ifEmpty("Klasse ?"))): "
-            + [countText(cd.lessons.count, "Stunde", "Stunden"), countText(cd.homework.count, "Hausübung", "Hausübungen"),
-               countText(cd.exams.count, "Test", "Tests"), countText(entries, "Klassenbucheintrag", "Klassenbucheinträge"),
-               countText(cd.classreg.count - entries, "Abwesenheit", "Abwesenheiten")].joined(separator: ", ")
+            + [countText(cd.lessons.count, "Stunde", "Stunden"), countText(cd.homework.count, "Hausübung", Texte.bereichHausuebungen),
+               countText(cd.exams.count, Texte.uebersichtTestVorgabe, Texte.bereichTests), countText(entries, Texte.uebersichtKlassenbucheintrag, Texte.bereichKlassenbuch),
+               countText(cd.classreg.count - entries, Texte.abwesenheitVorgabe, Texte.bereichAbwesenheiten)].joined(separator: ", ")
     }
 
     /**
@@ -48,15 +48,15 @@ enum Rules {
      * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
      */
     static func connectionReport(_ data: AccountData) -> String {
-        var s = "Verbindung OK."
+        var s = Texte.testVerbindungOk
         for cd in data.children {
             s += "\n\n✓ " + childSummary(cd)
             let known = sections.filter { cd.errors[$0] != nil }.map { "\(sectionTitles[$0] ?? $0): \(cd.errors[$0] ?? "")" }
             let other = cd.errors.keys.filter { !sections.contains($0) }.sorted().map { "\($0): \(cd.errors[$0] ?? "")" }
-            if !(known + other).isEmpty { s += "\n   nicht verfügbar – " + (known + other).joined(separator: "; ") }
+            if !(known + other).isEmpty { s += "\n   " + Texte.testNichtVerfuegbar((known + other).joined(separator: "; ")) }
         }
         s += "\n\n" + (data.messagesError.isEmpty ? "✓ " + messagesSummary(data.messages.count)
-                                                 : "Mitteilungen nicht verfügbar – \(data.messagesError)")
+                                                 : Texte.testMitteilungenNichtVerfuegbar(data.messagesError))
         if !data.error.isEmpty { s += "\n\n⚠ " + data.error }
         return s
     }
@@ -67,7 +67,7 @@ enum Rules {
      * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
      * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
      */
-    static let classregNotOffered = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
+    static let classregNotOffered = Texte.fehlerKlassenbuchNichtFreigegeben
 
     // Zeiträume (Tage relativ zu heute)
     static let timetableDays = 13
@@ -91,9 +91,9 @@ enum Rules {
         if d == 0 { return "" }
         let day = Day(untis: d)
         switch today.days(to: day) {
-        case 0: return "heute"
-        case 1: return "morgen"
-        case -1: return "gestern"
+        case 0: return Texte.relativHeute
+        case 1: return Texte.relativMorgen
+        case -1: return Texte.relativGestern
         default: return "\(dayShort[day.weekday - 1]) \(pad2(day.day)).\(pad2(day.month))."
         }
     }
@@ -168,8 +168,8 @@ enum Rules {
             let diff = now.day.days(to: d)
             let title: String
             switch diff {
-            case 0: title = "Heute"
-            case 1: title = "Morgen"
+            case 0: title = Texte.tagtitelHeute
+            case 1: title = Texte.tagtitelMorgen
             default: title = dayNames[d.weekday - 1]
             }
             let text = diff > 6 ? "\(pad2(d.day)).\(pad2(d.month)).\(d.year)" : shortDate(d)
@@ -179,11 +179,11 @@ enum Rules {
     }
 
     static func lessonTag(_ l: Lesson) -> String {
-        if l.cancelled { return "Entfall" }
-        if l.exam { return "Prüfung" }
-        if l.teacherChanged { return "Vertretung" }
-        if l.roomChanged { return "Raumänderung" }
-        if l.irregular { return "Änderung" }
+        if l.cancelled { return Texte.tagEntfall }
+        if l.exam { return Texte.tagPruefung }
+        if l.teacherChanged { return Texte.tagVertretung }
+        if l.roomChanged { return Texte.tagRaumaenderung }
+        if l.irregular { return Texte.tagAenderung }
         return ""
     }
 
@@ -275,15 +275,15 @@ enum Rules {
                 if l.date == t && minutes(l.end) <= nowMin { continue }
                 let per: String
                 if !l.periodFrom.isEmpty {
-                    per = (l.periodFrom == l.periodTo || l.periodTo.isEmpty) ? "\(l.periodFrom). Std" : "\(l.periodFrom).–\(l.periodTo). Std"
+                    per = (l.periodFrom == l.periodTo || l.periodTo.isEmpty) ? Texte.uebersichtStundeEine(l.periodFrom) : Texte.uebersichtStundeBereich(l.periodFrom, l.periodTo)
                 } else {
                     per = hhmm(l.start)
                 }
                 var detail = lessonTag(l)
                 if l.teacherChanged && !l.teacherOrg.isEmpty {
-                    detail += " (\(l.teacherLong.ifEmpty(l.teacher)) statt \(l.teacherOrg))"
+                    detail += " " + Texte.uebersichtVertretungStatt(l.teacherLong.ifEmpty(l.teacher), l.teacherOrg)
                 } else if l.roomChanged && !l.room.isEmpty {
-                    detail += " (Raum \(l.room)" + ((!l.roomOrg.isEmpty && l.roomOrg != l.room) ? " statt \(l.roomOrg))" : ")")
+                    detail += (!l.roomOrg.isEmpty && l.roomOrg != l.room) ? " " + Texte.uebersichtRaumStatt(l.room, l.roomOrg) : " " + Texte.uebersichtRaum(l.room)
                 }
                 out.append(OverviewItem(date: l.date, time: l.start, prio: l.cancelled ? 2 : 3, kind: l.cancelled ? "cancel" : "change",
                                         title: "\(dayLabel(l.date, today)) \(per) \(l.subjectLong.ifEmpty(l.subject))",
@@ -293,7 +293,7 @@ enum Rules {
             for e in examsView(cd.exams, today) {
                 if e.date > examHorizon { break }
                 out.append(OverviewItem(date: e.date, time: e.start, prio: 2, kind: "exam",
-                                        title: "\(e.kind.ifEmpty("Test")) \(e.subject)".trimmed,
+                                        title: "\(e.kind.ifEmpty(Texte.uebersichtTestVorgabe)) \(e.subject)".trimmed,
                                         detail: dayLabel(e.date, today) + (e.start != 0 ? ", \(hhmm(e.start))" : "") +
                                             (e.text.isEmpty ? "" : " · \(e.text)"),
                                         child: who))
@@ -302,15 +302,15 @@ enum Rules {
             for h in cd.homework {
                 if h.completed || h.dueDate < t || h.dueDate > hwHorizon { continue }
                 out.append(OverviewItem(date: h.dueDate, time: 0, prio: 3, kind: "homework", title: "HÜ \(h.subject)".trimmed,
-                                        detail: "bis \(dayLabel(h.dueDate, today)): \(h.text)", child: who))
+                                        detail: Texte.uebersichtHausuebungDetail(dayLabel(h.dueDate, today), h.text), child: who))
             }
             let since = today.minus(7).untis
             for c in cd.classreg where c.date >= since {
                 let title: String
                 switch c.kind {
-                case "absence": title = "Abwesend"
-                case "late": title = "Verspätet"
-                default: title = "Klassenbucheintrag"
+                case "absence": title = Texte.abwesenheitAbwesend
+                case "late": title = Texte.uebersichtVerspaetet
+                default: title = Texte.uebersichtKlassenbucheintrag
                 }
                 var detail = "\(dayLabel(c.date, today)): \(c.title)" + (c.subject.isEmpty ? "" : " (\(c.subject))")
                 if c.kind != "entry" && !c.status.isEmpty { detail += " – \(c.status)" }

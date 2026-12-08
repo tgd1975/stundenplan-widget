@@ -34,13 +34,13 @@ enum Untis {
     static let searchUrls = ["https://schoolsearch.webuntis.com/schoolquery2", "https://mobile.webuntis.com/ms/schoolquery2"]
 
     static let rpcErrors: [Int: String] = [
-        -8500: "Schule nicht gefunden – Schulname prüfen.",
-        -8504: "Benutzername oder Passwort falsch.",
-        -8520: "Nicht angemeldet (Sitzung abgelaufen).",
-        -8509: "Keine Berechtigung.",
-        -7004: "Datum liegt außerhalb des Schuljahres.",
-        -8507: "Datum liegt außerhalb des Schuljahres.",
-        -6003: "Zu viele Treffer – bitte genauer suchen.",
+        -8500: Texte.rpc8500,
+        -8504: Texte.rpc8504,
+        -8520: Texte.rpc8520,
+        -8509: Texte.rpc8509,
+        -7004: Texte.rpc7004,
+        -8507: Texte.rpc8507,
+        -6003: Texte.rpc6003,
     ]
 
     private static let session: URLSession = {
@@ -106,7 +106,7 @@ enum Untis {
     #endif
     /** Kein lesbares Passwort im Schlüsselspeicher (SI-2): keine Anmeldung. */
     static var noPassword: UntisError {
-        UntisError(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.", fixed: "Kein Passwort im Schlüsselbund")
+        UntisError(0, Texte.schluesselKeinPasswort, fixed: Texte.schluesselKeinPasswortKurz)
     }
 
     static let httpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz." +
@@ -145,7 +145,7 @@ enum Untis {
     /** Liefert (Status, Text). Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück). */
     static func http(_ method: String, _ url: String, _ headers: [String: String], _ body: Data? = nil) throws -> (Int, String) {
         if !urlAllowed(url) { throw UntisError(0, httpsOnly) }
-        guard let u = URL(string: url), let host = u.host, !host.isEmpty else { throw UntisError(0, "Ungültige Server-Adresse.") }
+        guard let u = URL(string: url), let host = u.host, !host.isEmpty else { throw UntisError(0, Texte.fehlerServerAdresseUngueltig) }
         var req = URLRequest(url: u, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
         req.httpMethod = method
         req.setValue(userAgent, forHTTPHeaderField: "User-Agent")
@@ -166,7 +166,7 @@ enum Untis {
         sem.wait()
         if let e = box.error { throw connectionError(e, host: host) }
         guard let r = box.response as? HTTPURLResponse else {
-            throw UntisError(0, "Keine Verbindung zu \(host).", fixed: "Keine Verbindung (HTTPURLResponse)", connection: true)
+            throw UntisError(0, Texte.fehlerKeineVerbindungOhneGrund(host), fixed: Texte.fehlerKeineVerbindungKurz("HTTPURLResponse"), connection: true)
         }
         return (r.statusCode, String(decoding: box.data ?? Data(), as: UTF8.self))
     }
@@ -175,16 +175,16 @@ enum Untis {
     // android/app/src/test/resources/diagnose/anonymisieren.json (fehlertexte) prüfen können.
 
     static func connectionError(_ e: Error, host: String) -> UntisError {
-        UntisError(0, "Keine Verbindung zu \(host) (\(e.localizedDescription))", fixed: "Keine Verbindung (\(Diagnose.typeName(e)))",
+        UntisError(0, Texte.fehlerKeineVerbindung(host, e.localizedDescription), fixed: Texte.fehlerKeineVerbindungKurz(Diagnose.typeName(e)),
                    connection: true)
     }
 
     static func unexpectedResponse(_ what: String) -> UntisError {
-        UntisError(0, "Unerwartete Antwort (\(what)).", fixed: "Unerwartete Antwort.")
+        UntisError(0, Texte.fehlerUnerwartet(what), fixed: Texte.fehlerUnerwartetKurz)
     }
 
     /** Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3). */
-    static let unexpectedText = "Unerwartete Antwort."
+    static let unexpectedText = Texte.fehlerUnerwartetKurz
     static var unexpected: UntisError { UntisError(0, unexpectedText) }
 
     /**
@@ -203,18 +203,18 @@ enum Untis {
     }
 
     static func classNotFound(_ name: String) -> UntisError {
-        UntisError(0, "Klasse \"\(name)\" nicht gefunden.", fixed: "Klasse nicht gefunden.")
+        UntisError(0, Texte.fehlerKlasseNichtGefunden(name), fixed: Texte.fehlerKlasseNichtGefundenKurz)
     }
 
-    static func noToken(_ status: Int) -> UntisError { UntisError(status, "REST-Zugang nicht möglich (kein Token).") }
+    static func noToken(_ status: Int) -> UntisError { UntisError(status, Texte.fehlerRestToken) }
 
-    static var noSession: UntisError { UntisError(0, "Anmeldung fehlgeschlagen (keine Sitzung erhalten).") }
+    static var noSession: UntisError { UntisError(0, Texte.fehlerAnmeldung) }
 
     /** Fehler einer JSON-RPC-Antwort (`error`): bekannte Codes mit eigenem Text, sonst der Text des Servers (nur im Widget). */
     static func rpcError(_ err: JSON?) -> UntisError {
         let code = err?.isObject == true ? err!.i("code") : 0
         let msg = err?.isObject == true ? err!.s("message") : asStr(err)
-        return UntisError(code, rpcErrors[code] ?? "WebUntis-Fehler \(code): \(msg)", fixed: rpcErrors[code] ?? "WebUntis-Fehler")
+        return UntisError(code, rpcErrors[code] ?? Texte.fehlerWebuntisCode(String(code), msg), fixed: rpcErrors[code] ?? Texte.fehlerWebuntisKurz)
     }
 
     /** Fehler einer Antwort der älteren Endpunkte (`data.error`); in der Diagnose nur der Aufzählungswert `messageKey`. */
@@ -223,14 +223,14 @@ enum Untis {
         var enumKey = ""
         if case .string(let k)? = err?.obj("data")?["messageKey"], Diagnose.isEnum(k) { enumKey = k }
         return UntisError(-1, "WebUntis meldet: " + key.ifEmpty(asStr(err)),
-                          fixed: "WebUntis meldet einen Fehler" + (enumKey.isEmpty ? "" : " (\(enumKey))"))
+                          fixed: Texte.fehlerWebuntisMeldetKurz + (enumKey.isEmpty ? "" : " (\(enumKey))"))
     }
 
     static func json(_ text: String, _ what: String) throws -> JSON {
         do {
             return try JSON.parse(text.trimmed)
         } catch {
-            throw UntisError(0, "Unerwartete Antwort (\(what)) – kein JSON.", fixed: "Unerwartete Antwort – kein JSON.")
+            throw UntisError(0, Texte.fehlerKeinJson(what), fixed: Texte.fehlerKeinJsonKurz)
         }
     }
 
@@ -241,12 +241,12 @@ enum Untis {
         var enumCode = ""
         if case .string(let c)? = parsed["errorCode"], Diagnose.isEnum(c) { enumCode = c }
         switch status {
-        case 403: return UntisError(403, "Keine Berechtigung (von der Schule nicht freigegeben).")
-        case 404: return UntisError(404, "Von diesem WebUntis-Server nicht angeboten.")
-        case 300...399: return UntisError(status, "Server leitet um (HTTP \(status)) – Server und Schulname prüfen.")
+        case 403: return UntisError(403, Texte.fehlerHttp403)
+        case 404: return UntisError(404, Texte.fehlerHttp404)
+        case 300...399: return UntisError(status, Texte.fehlerHttpUmleitung(status))
         default:
-            return UntisError(status, "HTTP-Fehler \(status) bei \(what)" + (code.isEmpty ? "" : " (\(code))"),
-                              fixed: "HTTP-Fehler \(status)" + (enumCode.isEmpty ? "" : " (\(enumCode))"),
+            return UntisError(status, Texte.fehlerHttp(status, what) + (code.isEmpty ? "" : " (\(code))"),
+                              fixed: Texte.fehlerHttpKurz(status) + (enumCode.isEmpty ? "" : " (\(enumCode))"),
                               connection: status >= 500)
         }
     }
@@ -255,7 +255,7 @@ enum Untis {
 
     static func searchSchools(_ query: String, extraUrls: [String] = []) throws -> [SchoolInfo] {
         let q = query.trimmed
-        if q.count < 3 { throw UntisError(-6003, "Bitte mindestens 3 Zeichen eingeben.") }
+        if q.count < 3 { throw UntisError(-6003, Texte.fehlerSucheZuKurz) }
         let body: JSON = [
             "id": .string("wu_schulsuche-\(Int64(Date().timeIntervalSince1970 * 1000))"),
             "method": "searchSchool",
@@ -268,12 +268,12 @@ enum Untis {
                 let (status, text) = try http("POST", url, ["Content-Type": "application/json", "Accept": "application/json"],
                                               Data(body.serialized.utf8))
                 let root = try json(text, "Schulsuche")
-                guard root.isObject else { throw UntisError(0, "Unerwartete Antwort (Schulsuche).") }
+                guard root.isObject else { throw UntisError(0, Texte.fehlerUnerwartet("Schulsuche")) }
                 if truthy(root["error"]) {
                     let err = root.obj("error")
                     let code = err?.i("code") ?? 0
-                    throw UntisError(code != 0 ? code : -1, rpcErrors[code] ?? err?.s("message").ifEmpty("Fehler") ?? "Fehler",
-                                     fixed: rpcErrors[code] ?? "WebUntis-Fehler")   // fester Text für den Bericht: nie die Servermeldung
+                    throw UntisError(code != 0 ? code : -1, rpcErrors[code] ?? err?.s("message").ifEmpty(Texte.fehlerWebuntisStandard) ?? Texte.fehlerWebuntisStandard,
+                                     fixed: rpcErrors[code] ?? Texte.fehlerWebuntisKurz)   // fester Text für den Bericht: nie die Servermeldung
                 }
                 if status >= 400 { throw httpError(status, text, "Schulsuche") }
                 return root.obj("result")?.arr("schools").objects.map {
@@ -285,7 +285,7 @@ enum Untis {
                 last = e
             }
         }
-        throw last ?? UntisError(0, "Schulsuche nicht erreichbar.")
+        throw last ?? UntisError(0, Texte.fehlerSucheNichtErreichbar)
     }
 
     // ------------------------------------------------------------------ Abruf eines Zugangs
@@ -352,7 +352,7 @@ enum Untis {
                                       errors: errors, errorsReport: report))
         }
         let msgs = try s.messages(today, previous: previous?.messages.filter { $0.kind == "message" })
-        let error = kids.isEmpty ? "Für dieses Konto wurden keine Schüler gefunden." : ""
+        let error = kids.isEmpty ? Texte.fehlerKeineSchueler : ""
         return AccountData(children: children, messages: msgs.messages, messagesError: msgs.error?.message ?? "",
                            messagesErrorReport: msgs.error?.report ?? "", fetchedAt: nowMillis, error: error, errorCode: 0)
     }
@@ -382,9 +382,9 @@ final class Session {
     init(_ server: String, _ school: String) throws {
         base = Untis.normalizeServer(server)
         self.school = school.trimmed
-        if base.isEmpty { throw UntisError(0, "Kein Server eingetragen.") }
+        if base.isEmpty { throw UntisError(0, Texte.fehlerKeinServer) }
         if !Untis.urlAllowed(base) { throw UntisError(0, Untis.httpsOnly) }
-        if self.school.isEmpty { throw UntisError(0, "Kein Schulname eingetragen.") }
+        if self.school.isEmpty { throw UntisError(0, Texte.fehlerKeinSchulname) }
     }
 
     private func cookie() -> [String: String] {
@@ -421,7 +421,7 @@ final class Session {
     }
 
     func login(_ user: String, _ password: String) throws {
-        if user.isBlank { throw UntisError(0, "Kein Benutzername eingetragen.") }
+        if user.isBlank { throw UntisError(0, Texte.fehlerKeinBenutzer) }
         // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
         if password.isEmpty { throw Untis.noPassword }
         self.user = user
@@ -533,12 +533,12 @@ final class Session {
             for dep in menu.arr("dependents").objects {
                 let r = dep.obj("resource") ?? [:]
                 if dep.s("type").uppercased() == "STUDENT" && truthy(r["id"]) {
-                    kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty("Kind \(r.i("id"))")))
+                    kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty(Texte.kindNameVorgabe("\(r.i("id"))"))))
                 }
             }
             let mine = menu.obj("myTimetable") ?? [:]
             if kids.isEmpty, mine.s("type").uppercased() == "STUDENT", let r = mine.obj("resource"), truthy(r["id"]) {
-                kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty("Kind \(r.i("id"))")))
+                kids.append(Child(id: r.i("id"), name: Parse.nameOf(r, "displayName", "longName", "shortName").ifEmpty(Texte.kindNameVorgabe("\(r.i("id"))"))))
             }
         } catch let e as UntisError {
             if e.connection || e.account { throw e }
@@ -549,7 +549,7 @@ final class Session {
                 for st in (app?.obj("user")?.arr("students")).objects {
                     if let sid = ["id", "personId", "studentId"].map({ st[$0] }).first(where: { truthy($0) }) {
                         let id = asInt(sid)
-                        kids.append(Child(id: id, name: Parse.nameOf(st, "displayName", "name", "longName").ifEmpty("Kind \(id)")))
+                        kids.append(Child(id: id, name: Parse.nameOf(st, "displayName", "name", "longName").ifEmpty(Texte.kindNameVorgabe("\(id)"))))
                     }
                 }
             } catch let e as UntisError {

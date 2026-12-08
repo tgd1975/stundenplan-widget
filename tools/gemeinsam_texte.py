@@ -399,7 +399,8 @@ def erzeuge_swift(texte: dict) -> str:
             if ip is not None and mac is not None:
                 out += ["    #if os(macOS)"] + _eintrag_swift(k, mac) + ["    #else"] + _eintrag_swift(k, ip)
             elif mac is not None:
-                out += ["    #if os(macOS)"] + _eintrag_swift(k, mac)
+                # nicht `os(macOS)`: Der Mac-Code wird auch unter Linux übersetzt und getestet (Docker, swift:6.1)
+                out += ["    #if !os(iOS)"] + _eintrag_swift(k, mac)
             else:
                 out += ["    #if !os(macOS)"] + _eintrag_swift(k, ip)
             out.append("    #endif")
@@ -563,6 +564,28 @@ def _quelldateien(wurzel: Path, ziel: str) -> list[tuple[Path, str]]:
     return [(p, a) for p, a in quellen if p.relative_to(wurzel).as_posix() not in erzeugt]
 
 
+AUSNAHME_ANFANG = "texte-ausnahme-anfang"
+AUSNAHME_ENDE = "texte-ausnahme-ende"
+
+
+def _ausnahmezeilen(pfad: Path) -> set[int]:
+    """Zeilen zwischen `texte-ausnahme-anfang: Grund` und `texte-ausnahme-ende` (in einem Kommentar). Gedacht für
+    Stellen, an denen die Sprache oder das Gerüst nur Zeichenketten im Quelltext zulässt (zum Beispiel die
+    App Intents von Apple, die ihre Titel zur Übersetzungszeit lesen). Ein Anfang braucht einen Grund."""
+    aus: set[int] = set()
+    offen = False
+    for n, zeile in enumerate(pfad.read_text(encoding="utf-8").splitlines(), 1):
+        if AUSNAHME_ANFANG in zeile:
+            if not re.search(AUSNAHME_ANFANG + r":\s*\S", zeile):
+                raise TexteFehler(f"{pfad}:{n}: {AUSNAHME_ANFANG} braucht einen Grund („{AUSNAHME_ANFANG}: Grund“)")
+            offen = True
+        elif AUSNAHME_ENDE in zeile:
+            offen = False
+        if offen:
+            aus.add(n)
+    return aus
+
+
 def _muster(text: str):
     """Regex für einen Text mit Platzhaltern oder None, wenn er zu kurz ist, um eindeutig zu sein."""
     teile = _teile(text)
@@ -597,7 +620,10 @@ def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str
     for pfad, art in _quelldateien(wurzel, ziel):
         literale = (_literale_python(pfad) if art == "py" else _literale_xml(pfad) if art == "xml"
                     else _literale_regex(pfad))
+        ausnahmen = _ausnahmezeilen(pfad)
         for zeile, lit in literale:
+            if zeile in ausnahmen:
+                continue
             s = lit.strip()
             for k, m, enthalten, t in kandidaten:
                 if m.fullmatch(s) or (enthalten and t in lit):

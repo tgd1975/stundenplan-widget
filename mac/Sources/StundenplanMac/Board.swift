@@ -29,15 +29,8 @@ final class Board {
 
     func screen(_ def: WidgetDef, now: DateTime) -> Screen {
         let cfg = config
-        var s = Present.screen(def.widgetKind, store.views(cfg), cfg.aliases, cfg.display, spec(def), now,
-                               loading: isLoading(), look: cfg.look)
-        s.empty = Board.forMouse(s.empty)
-        return s
-    }
-
-    /** Die Texte des Datenkerns sprechen vom Tippen – am Mac wird geklickt. */
-    static func forMouse(_ text: String) -> String {
-        text.replacingOccurrences(of: "Tippen", with: "Klicken").replacingOccurrences(of: "tippen", with: "klicken")
+        return Present.screen(def.widgetKind, store.views(cfg), cfg.aliases, cfg.display, spec(def), now,
+                              loading: isLoading(), look: cfg.look)
     }
 
     private func update(_ id: String, _ f: (inout WidgetDef) -> Void) {

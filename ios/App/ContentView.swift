@@ -34,7 +34,7 @@ struct ContentView: View {
                 info
                 troubleshooting
             }
-            .navigationTitle("Stundenplan")
+            .navigationTitle(Texte.appNameKurz)
             .refreshable { await model.refresh(force: true) }
             .sheet(item: $sharedFile, onDismiss: removeDiagnosisFile) { file in
                 ShareSheet(url: file.url)
@@ -62,26 +62,26 @@ struct ContentView: View {
                     }
                 }
             }
-            NavigationLink(value: Route.newAccount) { Label("Zugang hinzufügen", systemImage: "plus.circle") }
+            NavigationLink(value: Route.newAccount) { Label(Texte.einstZugangHinzufuegenTitel, systemImage: "plus.circle") }
             if model.config.isComplete {
                 Button {
                     Task { await model.refresh(force: true) }
                 } label: {
-                    Label(model.refreshing ? "Aktualisiere …" : "Jetzt aktualisieren", systemImage: "arrow.clockwise")
+                    Label(model.refreshing ? Texte.statusAktualisiere : Texte.einstJetztAktualisieren, systemImage: "arrow.clockwise")
                 }
                 .disabled(model.refreshing)
             }
         } header: {
-            Text("Zugänge")
+            Text(Texte.einstReiterZugaenge)
         } footer: {
-            Text("Ein Schülerkonto liefert ein Kind, ein Eltern-Konto alle verknüpften Kinder. Die Zugangsdaten bleiben auf diesem Gerät.")
+            Text(Texte.einstZugaengeBeschreibung + " " + Texte.einstZugangsdatenLokal)
         }
     }
 
     private func accountStatus(_ acc: Account) -> Text {
         let d = model.data[acc.id] ?? AccountData()
         if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(Brand.cancel) }
-        if d.fetchedAt == 0 { return Text("Noch nicht geladen").foregroundColor(.secondary) }
+        if d.fetchedAt == 0 { return Text(Texte.zugangKeineDaten).foregroundColor(.secondary) }
         let names = d.children.map { $0.child.name }.joined(separator: ", ")
         return Text("\(Present.status([AccountView(id: acc.id, user: acc.user, data: d)], .now, false)) · \(names)").foregroundColor(.secondary)
     }
@@ -97,9 +97,9 @@ struct ContentView: View {
                 }
             }
         } header: {
-            Text("Kinder")
+            Text(Texte.einstReiterKinder)
         } footer: {
-            Text("Anzeigename und Geburtstag (für die Ballons).")
+            Text(Texte.einstKinderBeschreibung)
         }
     }
 
@@ -108,12 +108,12 @@ struct ContentView: View {
     }
 
     private var display: some View {
-        Section("Anzeige") {
-            Toggle("Kurze Fachnamen (M, D …)", isOn: binding(\.shortNames))
-            Toggle("Lehrkraft anzeigen", isOn: binding(\.showTeacher))
-            Picker("Aktualisieren", selection: binding(\.refreshMinutes)) {
+        Section(Texte.einstReiterAnzeige) {
+            Toggle(Texte.einstKuerzelStattNamen, isOn: binding(\.shortNames))
+            Toggle(Texte.einstLehrkraftAnzeigen, isOn: binding(\.showTeacher))
+            Picker(Texte.einstNeuLadenMinuten, selection: binding(\.refreshMinutes)) {
                 ForEach(Config.refreshChoices, id: \.self) { m in
-                    Text(m < 60 ? "alle \(m) min" : (m == 60 ? "stündlich" : "alle \(m / 60) h")).tag(m)
+                    Text(m < 60 ? Texte.intervallMinuten(m) : (m == 60 ? Texte.intervallStuendlich : "alle \(m / 60) h")).tag(m)
                 }
             }
         }
@@ -121,21 +121,21 @@ struct ContentView: View {
 
     @ViewBuilder private var design: some View {
         Section {
-            Picker("Design", selection: binding(\.theme.theme)) {
-                Text("Standard").tag("standard")
-                Text("Jahreszeiten").tag("saisonal")
+            Picker(Texte.einstDesign, selection: binding(\.theme.theme)) {
+                Text(Texte.designStandard).tag("standard")
+                Text(Texte.designSaisonal).tag("saisonal")
                 ForEach(Feste.colorThemes, id: \.key) { t in
                     Text(t.name).tag(t.key)
                 }
             }
         } header: {
-            Text("Design")
+            Text(Texte.einstDesign)
         } footer: {
-            Text("Farben der Widgets.")
+            Text(Texte.einstDesignHinweis)
         }
         Section {
-            Picker("Fest", selection: binding(\.theme.festival)) {
-                Text("keines").tag("")
+            Picker(Texte.einstFest, selection: binding(\.theme.festival)) {
+                Text(Texte.einstFestKeines).tag("")
                 ForEach(Feste.festivals, id: \.self) { f in
                     Text(Feste.festivalNames[f] ?? f).tag(f)
                 }
@@ -143,23 +143,23 @@ struct ContentView: View {
             if model.config.theme.festival == "ramadan" {
                 Stepper(value: binding(\.theme.islamicOffset), in: -2...2) {
                     let o = model.config.theme.islamicOffset
-                    Text("Ramadan und Zuckerfest: " + (o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
+                    Text("Ramadan und Zuckerfest: " + (o == 0 ? Texte.einstRamadanWieBerechnet : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
                 }
             }
         } header: {
-            Text("Feste")
+            Text(Texte.einstFesteTitel)
         } footer: {
-            Text("Höchstens eines, es gilt zu jedem Design. Geburtstage (Ballons) sowie Silvester und Neujahr (Feuerwerk) erscheinen immer.")
+            Text(Texte.einstFesteBeschreibung)
         }
     }
 
     private var widgets: some View {
         Section {
-            NavigationLink(value: Route.preview) { Label("Vorschau der Widgets", systemImage: "rectangle.3.group") }
+            NavigationLink(value: Route.preview) { Label(Texte.iosVorschauWidgets, systemImage: "rectangle.3.group") }
         } header: {
-            Text("Widgets")
+            Text(Texte.einstReiterWidgets)
         } footer: {
-            Text("Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind (beim Sammelwidget auch Darstellung und Bereiche) wählen: lange auf das Widget drücken → „Widget bearbeiten“.")
+            Text(Texte.hinweisWidgetHinzufuegen)
         }
     }
 
@@ -169,27 +169,27 @@ struct ContentView: View {
                 AppIconView()
                 VStack(alignment: .leading, spacing: 2) {
                     Text(AppInfo.name).font(.headline)
-                    Text("Version \(AppInfo.version)").font(.subheadline).foregroundStyle(.secondary)
+                    Text(Texte.einstInfoVersion(AppInfo.version)).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
             Text(AppInfo.about(platform: "iphone")).font(.subheadline)
             Text(AppInfo.unofficial).font(.subheadline)
             Text(AppInfo.noTracking).font(.subheadline)
-            Link("Website", destination: AppInfo.website)
-            Link("Anleitung für iPhone", destination: AppInfo.guide("iphone"))
-            Link("Quelltext", destination: AppInfo.source)
-            Link("Problem melden", destination: AppInfo.issues)
+            Link(Texte.einstLinkWebsite, destination: AppInfo.website)
+            Link(Texte.einstLinkAnleitung, destination: AppInfo.guide("iphone"))
+            Link(Texte.einstLinkQuelltext, destination: AppInfo.source)
+            Link(Texte.einstLinkProblemMelden, destination: AppInfo.issues)
             Link(AppInfo.deviceLinkText, destination: AppInfo.deviceLink(system: "iOS"))
             Text(AppInfo.licenseLine).font(.subheadline)
             DisclosureGroup(AppInfo.licenseLink) {
                 Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
             }
-            LabeledContent("Datenaustausch mit Widgets", value: Phone.isShared ? "OK" : "nicht verfügbar")
+            LabeledContent(Texte.iosDatenaustauschWidgets, value: Phone.isShared ? "OK" : Texte.iosDatenaustauschNichtVerfuegbar)
         } header: {
-            Text("Info")
+            Text(Texte.einstInfo)
         } footer: {
             if !Phone.isShared {
-                Text("Die Widgets können die Daten der App nicht lesen (App Group fehlt). Bitte die App mit AltStore installieren – siehe Anleitung.")
+                Text(Texte.iosAppGroupFehlt)
             }
         }
     }
@@ -198,7 +198,7 @@ struct ContentView: View {
         Section {
             Text(AppInfo.debugExplanation).font(.footnote).foregroundStyle(.secondary)
             Text(AppInfo.debugInfo(system: "iOS")).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
-            Button(copied ? AppInfo.copied : "Kopieren") { copyDebugInfo() }
+            Button(copied ? AppInfo.copied : Texte.einstKopieren) { copyDebugInfo() }
             Text(AppInfo.diagnoseExplanation(platform: "iphone")).font(.footnote).foregroundStyle(.secondary)
             // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, Knopf
             if diagnosing { Text(AppInfo.diagnosing).font(.footnote).foregroundStyle(.secondary) }
@@ -216,7 +216,7 @@ struct ContentView: View {
             }
             .disabled(diagnosing)
         } header: {
-            Text("Fehlerbehandlung")
+            Text(Texte.einstFehlerbehandlungTitel)
         }
     }
 
@@ -274,22 +274,22 @@ struct KidEditView: View {
     var body: some View {
         Form {
             Section {
-                TextField(kid?.data.child.name ?? "Name", text: $alias)
+                TextField(kid?.data.child.name ?? Texte.einstAnzeigenamePlatzhalter, text: $alias)
             } header: {
-                Text("Anzeigename")
+                Text(Texte.einstAnzeigename)
             } footer: {
-                Text("Leer = Name aus WebUntis (\(kid?.data.child.name ?? "")).")
+                Text(Texte.einstAnzeigenameHinweis(kid?.data.child.name ?? ""))
             }
             Section {
-                TextField("TT.MM. oder TT.MM.JJJJ", text: $birthday).keyboardType(.numbersAndPunctuation)
-                if !birthdayValid { Text("Bitte als TT.MM. oder TT.MM.JJJJ eingeben.").foregroundStyle(Brand.cancel).font(.caption) }
+                TextField(Texte.einstGeburtstagPlatzhalter, text: $birthday).keyboardType(.numbersAndPunctuation)
+                if !birthdayValid { Text(Texte.einstGeburtstagUngueltig).foregroundStyle(Brand.cancel).font(.caption) }
             } header: {
-                Text("Geburtstag")
+                Text(Texte.einstGeburtstag)
             } footer: {
-                Text("Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt.")
+                Text(Texte.einstGeburtstagBeschreibung)
             }
             Section {
-                Button("Speichern") {
+                Button(Texte.speichern) {
                     model.save { c in
                         if alias.isBlank { c.aliases.removeValue(forKey: key) } else { c.aliases[key] = alias.trimmed }
                         if birthday.isBlank { c.birthdays.removeValue(forKey: key) } else { c.birthdays[key] = birthday.trimmed }
@@ -299,7 +299,7 @@ struct KidEditView: View {
                 .disabled(!birthdayValid)
             }
         }
-        .navigationTitle(kid?.name ?? "Kind")
+        .navigationTitle(kid?.name ?? Texte.einstKind)
         .onAppear {
             alias = model.config.aliases[key] ?? ""
             birthday = model.config.birthdays[key] ?? ""

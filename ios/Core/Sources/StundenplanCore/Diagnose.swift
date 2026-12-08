@@ -185,7 +185,7 @@ struct DiagnoseAccount {
 
 enum Diagnose {
     /** Hinweis nach dem Erstellen (Wortlaut wie unter Linux). */
-    static let hint = "Enthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen."
+    static let hint = Texte.diagnoseNachher
 
     static let keepStringKeys: Set<String> = [
         "type", "status", "code", "lstype", "cellState", "roles", "errorCode", "dateRangeType",

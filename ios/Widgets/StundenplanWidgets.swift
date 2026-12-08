@@ -94,8 +94,8 @@ struct TimetableWidget: Widget {
         AppIntentConfiguration(kind: "timetable", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .timetable)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Stundenplan")
-        .description("Heutiger Schultag – nach der letzten Stunde der nächste. Änderungen farbig.")
+        .configurationDisplayName(Texte.bereichStundenplan)
+        .description(Texte.widgetartStundenplanInfo)
         .supportedFamilies(families)
     }
 }
@@ -105,8 +105,8 @@ struct HomeworkWidget: Widget {
         AppIntentConfiguration(kind: "homework", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .homework)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Hausübungen")
-        .description("Offene Hausübungen nach Fälligkeit, erledigte ausgegraut.")
+        .configurationDisplayName(Texte.bereichHausuebungen)
+        .description(Texte.widgetartHausuebungenInfo)
         .supportedFamilies(families)
     }
 }
@@ -116,8 +116,8 @@ struct ExamsWidget: Widget {
         AppIntentConfiguration(kind: "exams", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .exams)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Tests")
-        .description("Tests und Schularbeiten der nächsten sechs Wochen.")
+        .configurationDisplayName(Texte.bereichTests)
+        .description(Texte.widgetartTestsInfo)
         .supportedFamilies(families)
     }
 }
@@ -127,8 +127,8 @@ struct ClassregWidget: Widget {
         AppIntentConfiguration(kind: "classreg", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .classreg)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Klassenbucheinträge")
-        .description("Klassenbucheinträge der letzten 30 Tage.")
+        .configurationDisplayName(Texte.bereichKlassenbuch)
+        .description(Texte.widgetartKlassenbuchInfo)
         .supportedFamilies(families)
     }
 }
@@ -138,8 +138,8 @@ struct AbsencesWidget: Widget {
         AppIntentConfiguration(kind: "absences", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .absences)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Abwesenheiten")
-        .description("Abwesenheiten und Verspätungen der letzten 30 Tage.")
+        .configurationDisplayName(Texte.bereichAbwesenheiten)
+        .description(Texte.widgetartAbwesenheitenInfo)
         .supportedFamilies(families)
     }
 }
@@ -150,8 +150,8 @@ struct MessagesWidget: Widget {
         AppIntentConfiguration(kind: "messages", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .messages)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Mitteilungen")
-        .description("Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage.")
+        .configurationDisplayName(Texte.bereichMitteilungen)
+        .description(Texte.widgetartMitteilungenInfo)
         .supportedFamilies(families)
     }
 }
@@ -161,8 +161,8 @@ struct CombinedWidget: Widget {
         AppIntentConfiguration(kind: "all", intent: CombinedConfigIntent.self, provider: Provider<CombinedConfigIntent>(kind: .combined)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Sammel")
-        .description("Mehrere Bereiche an einem Platz, als Liste oder mit Reitern – du wählst, welche.")
+        .configurationDisplayName(Texte.widgetSammel)
+        .description(Texte.widgetartSammelInfo)
         .supportedFamilies(families)
     }
 }
@@ -172,8 +172,8 @@ struct OverviewWidget: Widget {
         AppIntentConfiguration(kind: "overview", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .overview)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Übersicht")
-        .description("Das Wichtigste auf einen Blick: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten.")
+        .configurationDisplayName(Texte.bereichUebersicht)
+        .description(Texte.widgetartUebersichtInfo)
         .supportedFamilies(families)
     }
 }

@@ -82,8 +82,8 @@ enum Feste {
     /** Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest. */
     static let festivals = ["weihnachten", "chanukka", "ramadan"]
     static let festivalNames = [
-        "weihnachten": "Weihnachten (Advent bis 6. Jänner)", "chanukka": "Chanukka",
-        "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)",
+        "weihnachten": Texte.festWeihnachten, "chanukka": Texte.festChanukka,
+        "ramadan": Texte.festRamadan,
     ]
 
     /** Auswahl älterer Versionen (Liste, mehrere Feste) → ein Fest: das erste der Liste,
@@ -119,7 +119,7 @@ enum Feste {
 
     /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". */
     static let colorThemes: [(key: String, name: String)] = [
-        ("weltraum", "Weltraum"), ("ozean", "Ozean"), ("dschungel", "Dschungel"), ("einhorn", "Einhorn"), ("lava", "Lava"), ("goth", "Goth"),
+        ("weltraum", Texte.designWeltraum), ("ozean", Texte.designOzean), ("dschungel", Texte.designDschungel), ("einhorn", Texte.designEinhorn), ("lava", Texte.designLava), ("goth", Texte.designGoth),
     ]
     static let seasons = ["winter", "fruehling", "sommer", "herbst"]
     static var designs: [String] { ["standard", "saisonal"] + colorThemes.map { $0.key } }

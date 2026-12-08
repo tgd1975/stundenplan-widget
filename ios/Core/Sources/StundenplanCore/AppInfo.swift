@@ -6,7 +6,7 @@ import Foundation
  * dasselbe zeigen.
  */
 enum AppInfo {
-    static let name = "Stundenplan-Widget"
+    static let name = Texte.einstName
     static let copyright = "© 2026 tgd1975"
     static let licenseName = "MIT-Lizenz"
 
@@ -15,33 +15,33 @@ enum AppInfo {
         "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis "
             + (platform == "iphone" ? "als Widgets auf dem Home-Bildschirm." : "als Widgets auf dem Schreibtisch.")
     }
-    static let unofficial = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden."
-    static let noTracking = "Keine Werbung, kein Tracking, keine Server außer WebUntis."
+    static let unofficial = Texte.einstInfoInoffiziell
+    static let noTracking = Texte.einstInfoVersprechen
 
     /** Zeile über dem Lizenztext: "© 2026 tgd1975 · MIT-Lizenz". */
     static var licenseLine: String { "\(copyright) · \(licenseName)" }
-    static let licenseLink = "Lizenztext anzeigen"
+    static let licenseLink = Texte.einstLizenzAnzeigen
 
     /** Erklärtexte unter "Fehlerbehandlung". */
-    static let debugExplanation = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
+    static let debugExplanation = Texte.einstInfoVersionen
     static func diagnoseExplanation(platform: String) -> String {
         "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. "
             + (platform == "iphone" ? "Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen."
                                       : "Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.")
     }
-    static let noAccountForDiagnosis = "Bitte zuerst einen Zugang hinzufügen."
-    static let diagnosing = "Diagnose wird erstellt … (kann eine halbe Minute dauern)"
-    static let copied = "Kopiert"
-    static let diagnoseButton = "Diagnose erstellen …"
+    static let noAccountForDiagnosis = Texte.diagnoseOhneZugang
+    static let diagnosing = Texte.diagnoseLaeuft
+    static let copied = Texte.einstKopiert
+    static let diagnoseButton = Texte.einstDiagnoseErstellen
     /** Fester Text, wenn die Diagnose scheitert: nie Text oder Typ einer Ausnahme (SI-7), wie DIAGNOSE_FEHLER unter Linux. */
-    static let diagnoseFailed = "Die Diagnose konnte nicht erstellt werden."
+    static let diagnoseFailed = Texte.diagnoseFehler
 
     static let website = URL(string: "https://tgd1975.github.io/stundenplan-widget/")!
     static let source = URL(string: "https://github.com/tgd1975/stundenplan-widget")!
     static let issues = URL(string: "https://github.com/tgd1975/stundenplan-widget/issues/new/choose")!
 
     /** Text des Links, der die Vorlage „Auf meinem Gerät geprüft“ schon ausgefüllt öffnet. */
-    static let deviceLinkText = "Auf meinem Gerät geprüft"
+    static let deviceLinkText = Texte.geraetLinkText
     static let deviceTemplate = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml"
 
     /**
@@ -94,7 +94,7 @@ enum AppInfo {
 
     /** Die Vorlage für dieses Gerät; `system` ist "macOS" oder "iOS". */
     static func deviceLink(system: String) -> URL {
-        let platform = system == "macOS" ? "Mac" : "iPhone oder iPad"
+        let platform = system == "macOS" ? "Mac" : Texte.plattformIos
         let v = version == "?" ? "" : version
         return URL(string: deviceLinkString(platform: platform, device: deviceIdentifier(), system: systemShort(system: system), version: v))!
     }
