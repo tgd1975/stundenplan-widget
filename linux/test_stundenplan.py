@@ -651,7 +651,7 @@ class Festivals(unittest.TestCase):
             eid = feste.eid_al_fitr_days(y)[0]
             self.assertLessEqual(abs((start - dt.date.fromisoformat(r)).days), 1)
             self.assertLessEqual(abs((eid - dt.date.fromisoformat(e)).days), 1)
-        self.assertEqual(2, len(feste.ramadan_ranges(2030)))   # Januar und Dezember 2030
+        self.assertEqual(2, len(feste.ramadan_ranges(2030)))   # Jänner und Dezember 2030
 
     def test_advent(self):
         self.assertEqual(dt.date(2026, 11, 29), feste.advent_sunday(2026, 1))
@@ -668,7 +668,7 @@ class Festivals(unittest.TestCase):
         self.assertEqual(("chanukka", 2), (self.at("2027-12-26 10:00", self.HANUKKAH).key, self.at("2027-12-26 10:00", self.HANUKKAH).candles))
         self.assertEqual("weihnachten", self.at("2027-12-26 10:00", self.XMAS).key)
         self.assertEqual("advent2", self.at("2026-12-06 10:00", self.XMAS).ornament)   # kein Chanukka bei Weihnachten
-        self.assertEqual(["advent1", "zuckerstange", "advent2", "geschenk", "krippe", "weihnachten", "engel", "weihnachten"],   # Kranz nur am Adventsonntag, sonst ein Tagesbild, dann Krippe, Baum, Engel
+        self.assertEqual(["advent1", "strohstern", "advent2", "geschenk", "krippe", "weihnachten", "engel", "weihnachten"],   # Kranz nur am Adventsonntag, sonst ein Tagesbild, dann Krippe, Baum, Engel
                          [self.at(f"2026-{t} 10:00", self.XMAS).ornament for t in ("11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28")])
         self.assertEqual(("weihnachten", "krippe"), (self.at("2026-12-06 10:00", self.XMAS).key, self.at("2028-12-24 10:00", self.XMAS).ornament))
         self.assertEqual("weihnachten", self.at("2027-12-30 10:00", self.XMAS).ornament)
@@ -678,10 +678,10 @@ class Festivals(unittest.TestCase):
             n = self.at("2031-01-01 10:00", s)                                               # (2031: Ramadan am 1.1.)
             self.assertEqual(("neujahr", "neujahr"), (n.key, n.ornament))
             self.assertEqual(["neujahr", "neujahr"], [self.at(t, s).key for t in ("2026-12-31 00:00", "2027-01-01 23:59")])
-            self.assertNotEqual("neujahr", self.at("2027-01-02 00:00", s).key)   # am 2. Januar gilt wieder das gewählte Fest
+            self.assertNotEqual("neujahr", self.at("2027-01-02 00:00", s).key)   # am 2. Jänner gilt wieder das gewählte Fest
         self.assertEqual("chanukka", self.at("2027-12-30 10:00", self.HANUKKAH).key)   # 2027/28: 8. Licht am 1.1. weicht Neujahr
         self.assertEqual("neujahr", self.at("2027-01-01 10:00", feste.ThemeSettings()).key)   # auch zum Standard
-        self.assertEqual(("weihnachten", "weihnachten"), (self.at("2027-01-02 10:00", self.XMAS).key, self.at("2027-01-02 10:00", self.XMAS).ornament))   # 2. Januar: Weihnachten, kein Feuerwerk
+        self.assertEqual(("weihnachten", "weihnachten"), (self.at("2027-01-02 10:00", self.XMAS).key, self.at("2027-01-02 10:00", self.XMAS).ornament))   # 2. Jänner: Weihnachten, kein Feuerwerk
         self.assertNotEqual("neujahr", self.at("2027-01-02 10:00", feste.ThemeSettings()).key)   # ohne Fest kein Feuerwerk mehr
         self.assertEqual(["neujahr", "chanukka"], [self.at(t, self.HANUKKAH).key for t in ("2036-01-01 10:00", "2036-01-02 10:00")])   # 2035/36: 8. Licht am 2.1. wieder da
         self.assertEqual(["weihnachten", "weihnachten", "stern"], [self.at(t, self.XMAS).ornament for t in ("2026-12-30 10:00", "2027-01-03 10:00", "2027-01-06 10:00")])
@@ -700,12 +700,12 @@ class Festivals(unittest.TestCase):
 
     def test_advent_daily_images(self):
         ornament = lambda t: self.at(f"{t} 10:00", self.XMAS).ornament
-        self.assertEqual(["advent1", "schneemann", "advent2", "schlitten", "advent3", "lebkuchen", "advent4", "schneemann", "geschenk"],
+        self.assertEqual(["advent1", "schneemann", "advent2", "schlitten", "advent3", "vanillekipferl", "advent4", "schneemann", "geschenk"],
                          [ornament(t) for t in ("2026-11-29", "2026-11-30", "2026-12-06", "2026-12-07", "2026-12-13", "2026-12-15", "2026-12-20", "2026-12-22", "2026-12-23")])
-        self.assertEqual("zuckerstange", ornament("2026-12-05"))
+        self.assertEqual("strohstern", ornament("2026-12-05"))
         self.assertEqual("stiefel", ornament("2027-12-06"))                       # Nikolaus (Montag), kein Adventsonntag
         self.assertEqual("advent2", ornament("2026-12-06"))                       # Nikolaus am Adventsonntag: Kranz
-        self.assertEqual(("krippe", "stechpalme"), (ornament("2028-12-24"), ornament("2028-12-23")))   # 4. Advent = Heiligabend
+        self.assertEqual(("krippe", "bratapfel"), (ornament("2028-12-24"), ornament("2028-12-23")))   # 4. Advent = Heiligabend
         self.assertEqual("advent1", ornament("2028-12-03"))
         for y in (2026, 2027, 2028, 2029):                                        # jeden Tag ein anderes Bild
             first = feste.advent_sunday(y, 1)

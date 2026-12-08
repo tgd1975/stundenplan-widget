@@ -56,7 +56,7 @@ Kein root nötig (außer für die Paketinstallation).
 Im Fenster unter **Anzeige** (Design, Feste) und **Kinder** (Geburtstage):
 - Design: Standard, Jahreszeiten (Farben und Schmuck wechseln: ❄ Winter, Blume, Sonne, Blatt) oder eine
   Farbvorlage – Weltraum, Ozean, Dschungel, Einhorn, Lava, Goth (auch bei einem hellen Widget schwarz).
-- Ein Fest nach Wahl (höchstens eines, zu jedem Design): Weihnachten (Advent bis 6. Januar), Chanukka (Leuchter mit
+- Ein Fest nach Wahl (höchstens eines, zu jedem Design): Weihnachten (Advent bis 6. Jänner), Chanukka (Leuchter mit
   der Zahl der Lichter des Abends) oder Ramadan und Zuckerfest. Ramadan und Zuckerfest lassen sich
   um ±1–2 Tage verschieben, weil der Beginn von der Mondsichtung abhängt.
 - Geburtstage der Kinder: am Geburtstag Ballons. Silvester und Neujahr: Feuerwerk.

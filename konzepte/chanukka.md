@@ -8,9 +8,7 @@ Wir bitten um eine kurze Durchsicht: Wird Chanukka im stundenplan-widget respekt
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Auf Wunsch passen sich Farben und ein kleines Schmuckbild an ein gewähltes Fest und an Geburtstage an.
 
-Jede Familie wählt höchstens ein Fest; voreingestellt ist keines. Zur Auswahl stehen Weihnachten, Chanukka sowie Ramadan und Zuckerfest. Chanukka sehen also nur Familien, die es ausdrücklich auswählen.
-
-Dargestellt werden nur Farben und Bilder – kein Text, keine Zeiten, keine Erinnerungen. Die Regeln, die für alle Feste gelten, stehen in den [allgemeinen Regeln](feste.md).
+Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben und Bilder, Geburtstag sowie Silvester und Neujahr gehen vor –, steht in den [allgemeinen Regeln](feste.md).
 
 ## Was angezeigt wird
 
@@ -40,18 +38,12 @@ Das Datum wird nach dem jüdischen Kalender exakt berechnet: Chanukka beginnt am
 | Jahr | erstes Licht (Abend) | letzter Tag |
 | --- | --- | --- |
 | 2026 | Fr, 4. Dezember | Sa, 12. Dezember |
-| 2027 | Fr, 24. Dezember | Sa, 1. Januar 2028 |
+| 2027 | Fr, 24. Dezember | Sa, 1. Jänner 2028 |
 | 2028 | Di, 12. Dezember | Mi, 20. Dezember |
 | 2029 | Sa, 1. Dezember | So, 9. Dezember |
 | 2030 | Fr, 20. Dezember | Sa, 28. Dezember |
 
 Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung. Er berücksichtigt weder die tatsächliche Dunkelheit am Wohnort noch Schabbat (Zünden am Freitag vor Schabbatbeginn, am Samstag erst nach Hawdala).
-
-## Zusammentreffen mit Geburtstagen
-
-Weil eine Familie höchstens ein Fest wählt, erscheinen Chanukka und Weihnachten nie gemeinsam. Wer Chanukka gewählt hat, sieht es an allen acht Tagen – auch 2027, wenn das erste Licht am Abend des 24. Dezember brennt.
-
-Zwei Dinge gehen vor: Hat das angezeigte Kind während Chanukka Geburtstag, zeigt das Widget an diesem Tag die Ballons. Und am 31. Dezember und 1. Januar zeigt jedes Widget das Feuerwerk für Silvester und Neujahr – unabhängig vom gewählten Fest. Das trifft Chanukka selten: am 31. Dezember 2027 und 1. Januar 2028 sowie am 31. Dezember 2035 und 1. Januar 2036 stünden sonst die letzten Lichter. Am 2. Januar 2036, dem letzten Tag, steht wieder der Leuchter mit dem 8. Licht.
 
 ## Bewusste Entscheidungen
 

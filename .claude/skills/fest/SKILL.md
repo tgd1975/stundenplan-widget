@@ -21,9 +21,12 @@ Konzept; Vermutungen bleiben als solche gekennzeichnet.
 
 `konzepte/<fest>.md` im Aufbau der vorhandenen (`chanukka.md`, `ramadan-zuckerfest.md`,
 `weihnachten.md`): Worum es geht, Was angezeigt wird (Bild je Tag), Wie das Datum bestimmt wird
-(Rechnung, Termine der nächsten Jahre im Vergleich mit Quellen), Zusammentreffen mit Geburtstag und
-Jahreswechsel, Bewusste Entscheidungen, Fragen an die Prüferinnen und Prüfer. Zeile in
-`konzepte/README.md` und – bei neuen Symbolen – in der Tabelle „Symbole“ von `konzepte/feste.md`.
+(Rechnung, Termine der nächsten Jahre im Vergleich mit Quellen), Bewusste Entscheidungen, Fragen an
+die Prüferinnen und Prüfer. Nur was dieses Fest betrifft: Was für alle Feste gilt (höchstens ein
+Fest, Vorrang von Geburtstag und Silvester, nur Farben und Bilder), steht allein in
+`konzepte/feste.md`; die Folgen des Vorrangs für das neue Fest kommen dort als Zeile unter „Was gilt
+wann“. Kein Vergleich mit anderen Festen. Zeile in `konzepte/README.md` und – bei neuen Symbolen – in
+der Tabelle „Symbole“ von `konzepte/feste.md`.
 Entscheidungen des Besitzers gesammelt im Fragen-Formular (Skill `konzept`).
 
 ## 3. Umsetzen (nach „los“)

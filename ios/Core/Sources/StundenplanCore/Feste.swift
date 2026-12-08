@@ -76,7 +76,7 @@ enum Feste {
     /** Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest. */
     static let festivals = ["weihnachten", "chanukka", "ramadan"]
     static let festivalNames = [
-        "weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka": "Chanukka",
+        "weihnachten": "Weihnachten (Advent bis 6. Jänner)", "chanukka": "Chanukka",
         "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)",
     ]
 
@@ -91,8 +91,8 @@ enum Feste {
     }
 
     /** Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py). */
-    static let adventMotive = ["tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
-        "stechpalme", "faeustlinge"]
+    static let adventMotive = ["tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
+        "bratapfel", "faeustlinge"]
 
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
     static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] +
@@ -127,7 +127,7 @@ enum Feste {
         "goth": (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
     ]
 
-    /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
+    /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Jänner 1). */
     private static let ordinal1970 = 719163
     static func fromOrdinal(_ rd: Int) -> Day { Day(epochDay: rd - ordinal1970) }
     static func toOrdinal(_ d: Day) -> Int { d.epochDay + ordinal1970 }

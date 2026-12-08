@@ -619,11 +619,11 @@ class T
         Check("Herbst und Sommer", At("2027-10-01 10:00", xmas, null).Key == "herbst" && At("2027-07-01 10:00", xmas, null).Key == "sommer", "");
         Check("Frühling", At("2027-04-15 10:00", xmas, null).Key == "fruehling" && At("2027-04-15 10:00", xmas, null).Ornament == "fruehling", "");
         Check("Adventsonntage: Kranz, dazwischen Tagesbild", At("2026-12-06 10:00", xmas, null).Ornament == "advent2" && At("2026-12-13 10:00", xmas, null).Ornament == "advent3"
-              && At("2026-12-20 10:00", xmas, null).Ornament == "advent4" && At("2026-12-08 10:00", xmas, null).Ornament == "stechpalme"
-              && At("2026-12-05 10:00", xmas, null).Ornament == "zuckerstange" && At("2026-12-07 10:00", xmas, null).Ornament == "schlitten"
-              && At("2026-12-15 10:00", xmas, null).Ornament == "lebkuchen" && At("2026-12-22 10:00", xmas, null).Ornament == "schneemann", At("2026-12-08 10:00", xmas, null).Ornament);
+              && At("2026-12-20 10:00", xmas, null).Ornament == "advent4" && At("2026-12-08 10:00", xmas, null).Ornament == "bratapfel"
+              && At("2026-12-05 10:00", xmas, null).Ornament == "strohstern" && At("2026-12-07 10:00", xmas, null).Ornament == "schlitten"
+              && At("2026-12-15 10:00", xmas, null).Ornament == "vanillekipferl" && At("2026-12-22 10:00", xmas, null).Ornament == "schneemann", At("2026-12-08 10:00", xmas, null).Ornament);
         Check("Nikolaus: Stiefel, am Adventsonntag Kranz", At("2027-12-06 10:00", xmas, null).Ornament == "stiefel" && At("2026-12-06 10:00", xmas, null).Ornament == "advent2"
-              && At("2028-12-23 10:00", xmas, null).Ornament == "stechpalme" && At("2028-12-24 10:00", xmas, null).Ornament == "krippe", At("2027-12-06 10:00", xmas, null).Ornament);
+              && At("2028-12-23 10:00", xmas, null).Ornament == "bratapfel" && At("2028-12-24 10:00", xmas, null).Ornament == "krippe", At("2027-12-06 10:00", xmas, null).Ornament);
         Check("1. Advent im November", At("2026-11-29 10:00", xmas, null).Ornament == "advent1" && At("2026-11-30 10:00", xmas, null).Ornament == "schneemann"
               && At("2026-11-28 10:00", xmas, null).Key == "herbst", At("2026-11-29 10:00", xmas, null).Ornament);
         Check("Adventkranz, dann Krippe, Baum, Engel", At("2026-11-29 10:00", xmas, null).Ornament == "advent1" && At("2026-12-06 10:00", xmas, null).Ornament == "advent2"
@@ -635,7 +635,7 @@ class T
         foreach (var s in new[] { xmas, hanu, ram, new ThemeSettings("saisonal") })   // Silvester und Neujahr immer, vor dem Fest (2031: Ramadan am 1.1.)
         {
             var n = At("2031-01-01 10:00", s, null);
-            neujahr = neujahr && n.Key == "neujahr" && n.Ornament == "neujahr" && At("2026-12-31 00:00", s, null).Key == "neujahr" && At("2027-01-01 23:59", s, null).Key == "neujahr" && At("2027-01-02 00:00", s, null).Key != "neujahr";   // am 2. Januar gilt wieder das gewählte Fest
+            neujahr = neujahr && n.Key == "neujahr" && n.Ornament == "neujahr" && At("2026-12-31 00:00", s, null).Key == "neujahr" && At("2027-01-01 23:59", s, null).Key == "neujahr" && At("2027-01-02 00:00", s, null).Key != "neujahr";   // am 2. Jänner gilt wieder das gewählte Fest
         }
         Check("Silvester und Neujahr unabhängig vom Fest", neujahr && At("2027-01-03 10:00", hanu, null).Key == "winter" && At("2027-12-30 10:00", hanu, null).Key == "chanukka", At("2031-01-01 10:00", ram, null).Key);
         Check("Weihnachten am 2.1. (kein Feuerwerk), mit und ohne Fest", At("2027-01-02 10:00", xmas, null).Key == "weihnachten" && At("2027-01-02 10:00", xmas, null).Ornament == "weihnachten"
