@@ -8,11 +8,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Für dich
 
-- [ ] TD-1 - **Android-Signaturschlüssel anlegen und als Secrets hinterlegen** (Anleitung:
-  `docs/entwicklung/releases.md#signaturschlüssel-für-android`) – ohne ihn hat jede APK einen
-  neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
-  spätestens vor dem ersten stabilen Release 2.0.0, danach wäre ein Schlüsselwechsel eine
-  inkompatible Änderung. *(Branching/Releases)*
 - [ ] TD-7 - **iPhone-App auf einem echten iPhone testen:** `StundenplanWidget-iOS-….ipa` vom
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
@@ -45,6 +40,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Erledigt
 
+- [x] TD-1 - **Android-Signaturschlüssel angelegt und als Secrets hinterlegt:** Keystore (PKCS12, Alias `stundenplan`) liegt beim Besitzer, die vier Secrets `ANDROID_KEY*` sind im Repo; der nächste Release-Lauf signiert damit (Log: „Signiert mit dem hinterlegten Schlüssel.“). *(Branching/Releases)* [2026-12-08]
 - [x] TD-21 - **Windows:** Farben in `WidgetForm.cs` und `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. (Der Fehlertext in `SettingsForm.cs` ist mit TD-53 in `cancel`.) *(Gestaltung)* Schon umgesetzt: `Palette.cs` (Grunddesign und alle Designs, Test gegen `tokens.json` in `windows/tests/Anzeige.cs`), `app.ico` und Ersatzsymbol in `App.cs` mit #123 (Commits 6d9b93f, 0869530, 66831b2). [2026-12-08]
 - [x] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind (`docs/entwicklung/website.md`, Abschnitt Bilder). *(Gestaltung)* Mit dem Pull Request `docs/nacharbeiten-bilder`: Android, Mac, iPhone, Windows aus den CI-Artefakten von #128, Linux mit Conky im Xvfb und `einstellungen.py --bild` gegen den Mock mit eigenen Ordnern; `tools/website_bilder.py` mit `--ios`, `--windows`, `--fertig`. [2026-12-08]
 - [x] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)* Mit dem Pull Request `docs/nacharbeiten-bilder`: `iphone-stundenplan-standard` und `iphone-einstellung_design-standard`, `windows-stundenplan-standard` (aus `windows-bilder`, ersetzt `windows-widgets.png`), `linux-stundenplan-standard`, `linux-einstellung_widgets-standard` und `linux-einstellung_design-standard`. Windows: die Einstellung „Design“ und das Menü fehlen noch (TD-79). [2026-12-08]
