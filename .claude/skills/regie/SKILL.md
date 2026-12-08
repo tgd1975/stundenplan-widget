@@ -49,8 +49,16 @@ Meldet der Umsetzer „Halt 1“ (Pull Request grün):
    Plattformen gleich, wo es möglich und sinnvoll ist). Diese Prüfer können parallel laufen.
 2. Die Befunde selbst gegenlesen – das Urteil bleibt bei der Regie. Bilder selbst ansehen, wenn
    der Besitzer sie sehen wollte („Zeig mir die Bilder neben muster.png, bevor du mergst“).
-3. Befunde an den Umsetzer: `SendMessage` an seine Agent-ID, nummeriert, mit Fundstelle. Bei
-   Freigabe: „Freigabe, mergen.“ Er mergt, räumt auf und meldet.
+3. Befunde an den Umsetzer: `SendMessage` an seine Agent-ID, nummeriert, mit Fundstelle – alle
+   Prüfer zuerst abwarten, dann eine Nachricht. Bei Freigabe: „Freigabe, mergen.“ Er mergt,
+   räumt auf und meldet.
+4. **Wenige Pull Requests, wenige Runden** (Besitzer, 2026-12-08: „das dauert ewig“): ein
+   Auftrag, ein Pull Request. Korrekturen aus der Prüfung und kleine Reste gehen in den offenen
+   Pull Request, nicht in einen neuen. Seine Zeile in `TODO.md` hakt der Umsetzer im selben Pull
+   Request ab, mit dem letzten Push vor Halt 1 – kein eigener Pull Request fürs Abhaken. Nach
+   den Korrekturen keine neue volle Prüfrunde: die Regie liest das Delta selbst gegen, höchstens
+   ein Prüfer eng auf die offenen Punkte. Eigene Pull Requests nur, wo eine Regel es verlangt
+   (Regeltext in `sicherheit.md`).
 
 Fragen des Umsetzers, die nur der Besitzer beantworten kann: sammeln und in einem Formular stellen
 (AskUserQuestion), die Antwort wörtlich weitergeben.

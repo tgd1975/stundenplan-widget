@@ -26,6 +26,10 @@ Nie im Haupt-Checkout arbeiten (bleibt auf `main`, ohne Änderungen), nie unter 
 - Commit-Zeile `typ(bereich): Text` auf Deutsch; `feat` hebt Minor, `!` Major, alles andere
   Patch. Ändert ein Pull Request mehrere Plattformen, ein Commit je Plattform
   (`feat(android): …`, `feat(ios): …`), damit die Release-Notizen je Artefakt stimmen.
+- Einen Commit zurücknehmen mit eigenem Betreff: `git revert --no-commit <sha>` und
+  `git commit -m "revert(bereich): …"`. Der Betreff, den `git revert` selbst schreibt
+  („Revert „…““), lehnt die Prüfung „Versionen“ ab, und ohne Force-Push bleibt er im Pull
+  Request (2026-12-08, #83).
 - TODO.md im selben Pull Request pflegen (Schritt eintragen oder abhaken) – `main` ist geschützt,
   später geht es nur mit einem neuen Pull Request.
 - **Gleich auf allen Plattformen, möglichst wenig Drift:** Ändert der Pull Request, was Nutzer

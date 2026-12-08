@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-53
+Nächste Kennung: TD-54
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -9,10 +9,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 ## Für dich
 
 - [ ] TD-52 - **Vorausgefülltes Gerätformular prüfen:** angemeldet bei GitHub diese Adresse öffnen: https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29&geraet=Testger%C3%A4t&system=Ubuntu%2024.04&version=2.0.0 – stehen Plattform (Auswahl), Gerät, System und Version schon drin? Nicht abschicken. Für die Auswahl ist das Vorausfüllen bei GitHub nicht beschrieben; wenn sie leer bleibt, im Knopf-Chat melden. *(Geprüfte Geräte)*
-- [ ] TD-50 - **Linux-Widgets neu einstellen:** im App-Menü *Stundenplan-Widget* Namen und
-  Geburtstage der Kinder, Design, Fest, Kürzel, Lehrkraft, „Daten neu laden“ und die Anordnung
-  wieder eintragen – ein Testskript hat am 2026-12-08 die Einstellungen auf Standard gesetzt (Zugang
-  und Passwort blieben, die neue Version ist installiert). *(Von Linux)*
 - [ ] TD-1 - **Android-Signaturschlüssel anlegen und als Secrets hinterlegen** (Anleitung:
   `docs/entwicklung/releases.md#signaturschlüssel-für-android`) – ohne ihn hat jede APK einen
   neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
@@ -68,19 +64,20 @@ Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
 - [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
 
-## Von Linux übernehmen
-
-Was Linux schon hat und die anderen Plattformen nachziehen (Auswahl vom 2026-12-07), je Zeile ein
-Pull Request. Entschieden: Ziehen eines Widgets in Zeile, Spalte oder Block stellt die Anordnung
-auf „frei“; die Diagnose steht in der Info unter „Fehlerbehandlung“, auf jeder Plattform.
-
-- [ ] TD-51 - **Nachziehen nach VL-1 bis VL-4:** fester Fehlertext der Diagnose auf Windows, Mac
-  und iPhone, „Diagnose erstellen …“ auf dem iPhone, „Kopiert“ auf Windows, Einzahl im
-  Verbindungstest, Testdaten nur aus dem Mock, Protokolle und Absturzdateien nur mit festen Texten
-  (SI-7), Android `dataExtractionRules` (Branch `fix/vl-nachziehen`). *(Von Linux)*
-
 ## Erledigt
 
+- [x] TD-53 - **Nachziehen Windows-Fehlerfarbe:** Fehler im Einstellungsfenster in `cancel` statt
+  `Color.Firebrick`, rot nur bei Zugangsfehler (nicht bei null Kindern), Hinweis „Kopieren nicht
+  möglich“ in `docs/gestaltung/README.md` (#89). [2026-12-08]
+- [x] TD-51 - **Nachziehen nach VL-1 bis VL-4:** fester Fehlertext der Diagnose überall, „Diagnose
+  erstellen …“ auf dem iPhone, „Kopiert“ nach 2 s auf Windows und Android, Einzahl im Verbindungstest,
+  Text nach dem Verbindungstest auf allen Plattformen zeichengleich, Reihenfolge „Fehlerbehandlung“
+  wie Linux, Testdaten nur aus dem Mock, Protokolle, Absturzdateien und stderr nur mit festen Texten
+  (SI-7, unter Linux auch Threads), Android ohne Sicherung und Gerätewechsel (#85, ersetzt #83); SI-7
+  nennt den Zwischenspeicher der Anzeige (#86). [2026-12-08]
+- [x] TD-50 - **Linux-Widgets neu eingestellt:** Namen, Geburtstage, Design, Fest, Kürzel, Lehrkraft
+  und Anordnung wieder eingetragen; die Installation aus `main` (3081c9a) ließ die Einstellungen
+  unverändert. [2026-12-08]
 - [x] TD-48 - **VL-4 (Linux und Anleitungen):** Linux: Info als eigenes Fenster mit „Keine Werbung …“, Lizenztext und „Diagnose erstellen …“ unter „Fehlerbehandlung“, Bedienelemente dunkel in `accent`, Rand sichtbar 24 px, Leiste oben frei, Block bricht um, „Frei (bleibt stehen)“ lässt die Widgets stehen, Tests nie gegen die echte Konfiguration; Anleitungen aller Plattformen und `docs/gestaltung/README.md` (#77). [2026-12-08]
 - [x] TD-47 - **VL-3 (Mac und iPhone):** Diagnose im Swift-Kern nach den Regeln der Referenz (#72, #74), Info mit Diagnose auf beiden; Mac: Anordnungen mit Reihenfolge und Höhe je Widget, Bedienelemente hell `tinte`, dunkel `accent`, Hauptknopf `tinte`; Altersberechnung weg (#70, #75, #78). [2026-12-08]
 - [x] TD-46 - **VL-2 (Android):** Info mit Lizenztext und Diagnose (Teilen), gefüllte Bedienelemente hell `tinte`, dunkel `accent` (`control`), Überschriften in Systemfarbe, Altersberechnung weg (#71). [2026-12-08]
