@@ -53,7 +53,7 @@
       
     
     
-      <link rel="stylesheet" href="../../gestaltung/stundenplan.css?v=5382e94c">
+      <link rel="stylesheet" href="../../gestaltung/stundenplan.css?v=a78bb301">
     
     <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
@@ -1201,61 +1201,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#android" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Android
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#iphone" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        iPhone und iPad
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#windows" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Windows
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#mac" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Mac
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#linux" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Linux
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#dein-gerat-fehlt" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1365,61 +1310,6 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#android" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Android
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#iphone" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        iPhone und iPad
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#windows" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Windows
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#mac" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Mac
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
-  <a href="#linux" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        Linux
-      
-    </span>
-  </a>
-  
-</li>
-      
-        <li class="md-nav__item">
   <a href="#dein-gerat-fehlt" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -1452,117 +1342,61 @@
 
 <h1 id="geprufte-gerate">Geprüfte Geräte<a class="headerlink" href="#geprufte-gerate" title="Permanent link">&para;</a></h1>
 <p>Hier siehst du, auf welchen Geräten die Widgets laufen sollten und was davon geprüft ist.</p>
-<p>Die Angaben gelten für <strong>Version 2</strong>. Sie ist noch eine <strong>Beta</strong>, also eine Vorabversion zum Ausprobieren.</p>
+<p>Die Angaben gelten für <strong>Version 2.0</strong>. Sie ist noch eine <strong>Beta</strong>, also eine Vorabversion zum Ausprobieren.</p>
 <p>Jede neue Version wird automatisch geprüft, mit einem nachgebauten WebUntis-Server und
-erfundenen Daten. Ob sie auf einem echten Gerät lief, steht je Gerät darunter.</p>
-<h2 id="android">Android<a class="headerlink" href="#android" title="Permanent link">&para;</a></h2>
-<p>Unterstützt ab Android 8.</p>
+erfundenen Daten. Ob sie auf einem echten Gerät lief, hängt an deinen Meldungen.</p>
 <table>
 <thead>
 <tr>
+<th>Plattform</th>
 <th>Automatisch geprüft</th>
-<th>Was dabei läuft</th>
+<th>Auf einem Gerät geprüft</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Android 8, 11 und 15 im Emulator</td>
-<td>die Widgets selbst</td>
+<td><span id="android"></span><strong>Android</strong><br>ab Android 8</td>
+<td>Android 8, 11 und 15 im Emulator<br>Die Widgets selbst laufen.</td>
+<td>noch nicht</td>
 </tr>
-</tbody>
-</table>
-<p><strong>Noch nicht auf einem Gerät geprüft.</strong></p>
-<h2 id="iphone">iPhone und iPad<a class="headerlink" href="#iphone" title="Permanent link">&para;</a></h2>
-<p>Unterstützt ab iOS 17.</p>
-<table>
-<thead>
 <tr>
-<th>Automatisch geprüft</th>
-<th>Was dabei läuft</th>
+<td><span id="iphone"></span><strong>iPhone und iPad</strong><br>ab iOS 17</td>
+<td>im Simulator unter macOS 15<br>Die App wird gebaut und fotografiert, die Daten dahinter werden getestet.</td>
+<td>noch nicht</td>
 </tr>
-</thead>
-<tbody>
 <tr>
-<td>im Simulator unter macOS 15</td>
-<td>Die App wird gebaut und fotografiert, die Daten dahinter werden getestet.</td>
+<td><span id="windows"></span><strong>Windows</strong><br>ab Windows 10</td>
+<td>Windows Server, also nicht Windows 10 oder 11<br>Das Programm wird gebaut und getestet.</td>
+<td>noch nicht</td>
 </tr>
-</tbody>
-</table>
-<p><strong>Noch nicht auf einem Gerät geprüft.</strong></p>
-<h2 id="windows">Windows<a class="headerlink" href="#windows" title="Permanent link">&para;</a></h2>
-<p>Unterstützt ab Windows 10.</p>
-<table>
-<thead>
 <tr>
-<th>Automatisch geprüft</th>
-<th>Was dabei läuft</th>
+<td><span id="mac"></span><strong>Mac</strong><br>ab macOS 13</td>
+<td>macOS 15<br>Die App wird gebaut, getestet und fotografiert.</td>
+<td>noch nicht</td>
 </tr>
-</thead>
-<tbody>
 <tr>
-<td>Windows Server, also nicht Windows 10 oder 11</td>
-<td>Das Programm wird gebaut und getestet.</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Noch nicht auf einem Gerät geprüft.</strong></p>
-<h2 id="mac">Mac<a class="headerlink" href="#mac" title="Permanent link">&para;</a></h2>
-<p>Unterstützt ab macOS 13.</p>
-<table>
-<thead>
-<tr>
-<th>Automatisch geprüft</th>
-<th>Was dabei läuft</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>macOS 15</td>
-<td>Die App wird gebaut, getestet und fotografiert.</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Noch nicht auf einem Gerät geprüft.</strong></p>
-<h2 id="linux">Linux<a class="headerlink" href="#linux" title="Permanent link">&para;</a></h2>
-<p>Unterstützt ab Python 3.10.</p>
-<table>
-<thead>
-<tr>
-<th>Automatisch geprüft</th>
-<th>Was dabei läuft</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Ubuntu mit Python 3.10 und 3.13</td>
-<td>nur die Daten, nicht die Anzeige in Conky</td>
-</tr>
-</tbody>
-</table>
-<p><strong>Auf einem Gerät geprüft:</strong></p>
-<table>
-<thead>
-<tr>
-<th>Gerät</th>
-<th>Betriebssystem</th>
-<th>Version der Widgets</th>
-<th>Datum</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Lenovo Yoga 7 2-in-1 (Laptop)</td>
-<td>Ubuntu 26.10 mit GNOME (Wayland)</td>
-<td>2.0.0-beta.7</td>
-<td>07.12.2026</td>
+<td><span id="linux"></span><strong>Linux</strong><br>ab Python 3.10</td>
+<td>Ubuntu mit Python 3.10 und 3.13<br>Nur die Daten werden getestet, nicht die Anzeige in Conky.</td>
+<td>Lenovo Yoga 7 2-in-1 (Laptop), Ubuntu 26.10 mit GNOME (Wayland)<br>Version 2.0 am 07.12.2026</td>
 </tr>
 </tbody>
 </table>
 <h2 id="dein-gerat-fehlt">Dein Gerät fehlt?<a class="headerlink" href="#dein-gerat-fehlt" title="Permanent link">&para;</a></h2>
 <p>Probier die Widgets aus und melde, was ging und was nicht:
 <a href="https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml">Auf meinem Gerät geprüft</a>.
-Dafür brauchst du ein Konto bei GitHub. Aus der Meldung wird eine Zeile in der Tabelle, ohne
-deinen Namen.</p>
+Aus der App geht es am kürzesten: In der <strong>Info</strong> tippst oder klickst du auf <strong>Auf meinem Gerät
+geprüft</strong>, dann sind Gerät, Betriebssystem und Version schon eingetragen. Du brauchst ein Konto bei
+GitHub. Aus der Meldung wird eine Zeile in der Tabelle, ohne
+deinen Namen. Auch eine Meldung zu einem Gerät, das schon in der Tabelle steht, hilft: Jede neue
+Version sollte wieder auf echten Geräten laufen.</p>
+<div class="admonition info">
+<p class="admonition-title">Ein Projekt zum Mitmachen</p>
+<p>stundenplan-widget ist Open Source: Der Quelltext ist frei, jede und jeder darf ihn ansehen
+und verbessern. Niemand verdient daran, und es gibt kein Team mit einem Regal voller Geräte.
+Ob die Widgets auf deinem Gerät laufen, wissen wir nur von dir. Deshalb ist das Projekt auf
+deine Mithilfe angewiesen: Geräte melden, Fehler melden, Wünsche schreiben.
+<a href="https://github.com/tgd1975/stundenplan-widget/issues/new/choose">So machst du mit</a></p>
+</div>
 
 
 
