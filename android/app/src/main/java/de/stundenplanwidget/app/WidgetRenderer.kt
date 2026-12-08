@@ -25,9 +25,11 @@ import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Present
 import de.stundenplanwidget.app.core.Rules
 import de.stundenplanwidget.app.core.Screen
+import de.stundenplanwidget.app.core.Section
 import de.stundenplanwidget.app.core.ThemeState
 import de.stundenplanwidget.app.core.WidgetKind
 import java.time.LocalDateTime
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Setzt core.Screen in RemoteViews um. Alle Farben kommen aus den Ressourcen (values…/colors.xml,
@@ -46,9 +48,19 @@ object WidgetRenderer {
         Present.screen(kind, env.accounts, env.cfg.aliases, env.cfg.display, WidgetPrefs.load(ctx, id), env.now,
             env.loading, env.cfg.look)
 
-    /** Alle Widgets aller sechs Arten neu zeichnen und den nächsten Weckzeitpunkt setzen. */
+    /**
+     * Ein Ergebnis je Durchlauf (RFB-23): Kopf und Liste eines Widgets kommen aus demselben [Screen]. Das Zeichnen legt
+     * ihn hier ab, die Liste (WidgetListService) nimmt ihn einmal – nur ohne ihn (frischer Prozess) rechnet sie selbst.
+     */
+    private val drawn = ConcurrentHashMap<Int, Screen>()
+    private val drawLock = Any()
+
+    fun takeScreen(id: Int): Screen? = drawn.remove(id)
+    fun forget(id: Int) { drawn.remove(id) }
+
+    /** Alle Widgets aller acht Arten neu zeichnen und den nächsten Weckzeitpunkt setzen. */
     @Suppress("DEPRECATION")   // Sammlungen per RemoteViewsService: ab API 35 abgekündigt, funktioniert weiter (minSdk 26)
-    fun renderAll(ctx: Context) {
+    fun renderAll(ctx: Context) = synchronized(drawLock) {
         val mgr = AppWidgetManager.getInstance(ctx)
         val env = env(ctx)
         var placed = false
@@ -69,7 +81,7 @@ object WidgetRenderer {
 
     /** Ein Widget neu zeichnen (nach Kind- oder Reiterwechsel, nach der Einrichtung). */
     @Suppress("DEPRECATION")
-    fun renderOne(ctx: Context, id: Int, kind: WidgetKind? = Widgets.kindOf(ctx, id)) {
+    fun renderOne(ctx: Context, id: Int, kind: WidgetKind? = Widgets.kindOf(ctx, id)): Unit = synchronized(drawLock) {
         val k = kind ?: return
         val mgr = AppWidgetManager.getInstance(ctx)
         mgr.updateAppWidget(id, build(ctx, env(ctx), id, k))
@@ -79,9 +91,11 @@ object WidgetRenderer {
     fun isDark(ctx: Context) =
         (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
-    private fun build(ctx: Context, env: Env, id: Int, kind: WidgetKind): RemoteViews {
+    /** Die RemoteViews eines Widgets (internal: der Bildertest in androidTest ruft es unverändert auf). */
+    internal fun build(ctx: Context, env: Env, id: Int, kind: WidgetKind): RemoteViews {
         val spec = WidgetPrefs.load(ctx, id)
         val s = Present.screen(kind, env.accounts, env.cfg.aliases, env.cfg.display, spec, env.now, env.loading, env.cfg.look)
+        drawn[id] = s
         val rv = RemoteViews(ctx.packageName, R.layout.widget)
         val dark = isDark(ctx)
 
@@ -113,13 +127,13 @@ object WidgetRenderer {
         val tabsShown = kind == WidgetKind.COMBINED && s.tabs.isNotEmpty()   // nur in der Darstellung „Reiter“
         rv.setViewVisibility(R.id.tabs, vis(tabsShown))
         if (tabsShown) {
-            for ((section, label) in Present.TABS) {
+            for (section in Section.values()) {
                 val tab = tabId(section)
                 rv.setViewVisibility(tab, vis(section in s.tabs))
                 if (section !in s.tabs) continue
                 val selected = section == s.section
-                if (selected) accentText(rv, tab, label, s.theme, dark, bold = true)
-                else plainText(ctx, rv, tab, label, s.theme)
+                if (selected) accentText(rv, tab, section.tab, s.theme, dark, bold = true)
+                else plainText(ctx, rv, tab, section.tab, s.theme)
                 rv.setInt(tab, "setBackgroundResource", if (selected) R.drawable.tab_selected else 0)
                 if (selected && Build.VERSION.SDK_INT >= 31) {
                     // Reiter auf dem Akzent des Designs (14 % Deckkraft aus tab_selected); Standard: ohne Tönung
@@ -128,8 +142,8 @@ object WidgetRenderer {
                         ColorStateList.valueOf(s.theme.palette(false).accentArgb),
                         ColorStateList.valueOf(s.theme.palette(true).accentArgb))
                 }
-                rv.setOnClickPendingIntent(tab, broadcast(ctx, kind, id, BaseWidget.ACTION_SECTION, "section/$section") {
-                    it.putExtra(BaseWidget.EXTRA_SECTION, section)
+                rv.setOnClickPendingIntent(tab, broadcast(ctx, kind, id, BaseWidget.ACTION_SECTION, "section/${section.key}") {
+                    it.putExtra(BaseWidget.EXTRA_SECTION, section.key)
                 })
             }
         }
@@ -251,13 +265,14 @@ object WidgetRenderer {
 
     private fun vis(b: Boolean) = if (b) View.VISIBLE else View.GONE
 
-    private fun tabId(section: String) = when (section) {
-        "homework" -> R.id.tab_homework
-        "exams" -> R.id.tab_exams
-        "classreg" -> R.id.tab_classreg
-        "absences" -> R.id.tab_absences
-        "messages" -> R.id.tab_messages
-        else -> R.id.tab_timetable
+    /** Die Reiter-Schaltfläche eines Bereichs – ein neuer Bereich ohne Zweig lässt den Bau scheitern. */
+    private fun tabId(section: Section) = when (section) {
+        Section.TIMETABLE -> R.id.tab_timetable
+        Section.HOMEWORK -> R.id.tab_homework
+        Section.EXAMS -> R.id.tab_exams
+        Section.CLASSREG -> R.id.tab_classreg
+        Section.ABSENCES -> R.id.tab_absences
+        Section.MESSAGES -> R.id.tab_messages
     }
 
     /** Text mit optionaler Farbe (0 = aus dem Layout), fett, durchgestrichen. */
@@ -286,146 +301,4 @@ object WidgetRenderer {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
-}
-
-/** Farben und Formen der Gestaltung (docs/gestaltung/README.md) als Ressourcen. */
-object Stil {
-    /** Farbressource eines Status, `default` ohne Status. */
-    fun color(accent: Accent, default: Int): Int = when (accent) {
-        Accent.RED -> R.color.cancel
-        Accent.ORANGE -> R.color.change
-        Accent.PURPLE -> R.color.exam
-        Accent.BLUE -> R.color.accent
-        Accent.GRAY -> R.color.muted
-        Accent.NONE -> default
-    }
-
-    /** Statusbalken (4 × 34 dp, radius-bar), 0 = keiner. */
-    fun bar(accent: Accent): Int = when (accent) {
-        Accent.RED -> R.drawable.bar_cancel
-        Accent.ORANGE -> R.drawable.bar_change
-        Accent.PURPLE -> R.drawable.bar_exam
-        Accent.BLUE -> R.drawable.bar_accent
-        Accent.GRAY -> R.drawable.bar_muted
-        Accent.NONE -> 0
-    }
-
-    /** Pill: gefüllt in der Statusfarbe, Text in on_status, 0 = keine. `dark`: dunkle Werte auch am hellen Gerät. */
-    fun pill(accent: Accent, dark: Boolean = false): Int = when (accent) {
-        Accent.RED -> if (dark) R.drawable.pill_dark_cancel else R.drawable.pill_cancel
-        Accent.ORANGE -> if (dark) R.drawable.pill_dark_change else R.drawable.pill_change
-        Accent.PURPLE -> if (dark) R.drawable.pill_dark_exam else R.drawable.pill_exam
-        else -> 0
-    }
-
-    /** Context, der die Farben des dunklen Designs liefert. */
-    fun night(ctx: Context): Context = ctx.createConfigurationContext(Configuration(ctx.resources.configuration).apply {
-        uiMode = (uiMode and Configuration.UI_MODE_NIGHT_MASK.inv()) or Configuration.UI_MODE_NIGHT_YES
-    })
-
-    /**
-     * Textfarbe aus einer Ressource. Ab Android 12 löst der Startbildschirm sie auf (folgt Hell/Dunkel
-     * ohne neues Zeichnen), davor die App beim Zeichnen. `dark`: fest der dunkle Wert (Goth).
-     */
-    fun text(ctx: Context, rv: RemoteViews, viewId: Int, colorRes: Int, dark: Boolean) {
-        if (dark) rv.setTextColor(viewId, night(ctx).getColor(colorRes))
-        else if (Build.VERSION.SDK_INT >= 31) rv.setColorStateList(viewId, "setTextColor", colorRes)
-        else rv.setTextColor(viewId, ctx.getColor(colorRes))
-    }
-}
-
-/** Ressourcen des Designs „Jahreszeiten & Feste“. */
-object Themes {
-    /** Getönter Hintergrund je Design (drawable/ = hell, drawable-night/ = dunkel). */
-    fun background(key: String): Int = when (key) {
-        "winter" -> R.drawable.bg_winter
-        "fruehling" -> R.drawable.bg_fruehling
-        "sommer" -> R.drawable.bg_sommer
-        "herbst" -> R.drawable.bg_herbst
-        "weihnachten" -> R.drawable.bg_weihnachten
-        "chanukka" -> R.drawable.bg_chanukka
-        "ramadan" -> R.drawable.bg_ramadan
-        "zuckerfest" -> R.drawable.bg_zuckerfest
-        "geburtstag" -> R.drawable.bg_geburtstag
-        "neujahr" -> R.drawable.bg_neujahr
-        "weltraum" -> R.drawable.bg_weltraum
-        "ozean" -> R.drawable.bg_ozean
-        "dschungel" -> R.drawable.bg_dschungel
-        "einhorn" -> R.drawable.bg_einhorn
-        "lava" -> R.drawable.bg_lava
-        "goth" -> R.drawable.bg_goth
-        else -> R.drawable.widget_bg
-    }
-
-    /** Hintergrund der laufenden Stunde: Farbvorlagen und Jahreszeiten haben ihren eigenen, sonst `now`. */
-    fun current(key: String): Int = when (key) {
-        "weltraum" -> R.drawable.row_current_weltraum
-        "ozean" -> R.drawable.row_current_ozean
-        "dschungel" -> R.drawable.row_current_dschungel
-        "einhorn" -> R.drawable.row_current_einhorn
-        "lava" -> R.drawable.row_current_lava
-        "goth" -> R.drawable.row_current_goth
-        "winter" -> R.drawable.row_current_winter
-        "fruehling" -> R.drawable.row_current_fruehling
-        "sommer" -> R.drawable.row_current_sommer
-        "herbst" -> R.drawable.row_current_herbst
-        else -> R.drawable.row_current
-    }
-
-    /** Schmuckbild (drawable-nodpi/<name>.png), 0 = keins. */
-    fun ornament(name: String): Int = when (name) {
-        "winter" -> R.drawable.winter
-        "fruehling" -> R.drawable.fruehling
-        "sommer" -> R.drawable.sommer
-        "herbst" -> R.drawable.herbst
-        "weihnachten" -> R.drawable.weihnachten
-        "ramadan" -> R.drawable.ramadan
-        "zuckerfest" -> R.drawable.zuckerfest
-        "geburtstag" -> R.drawable.geburtstag
-        "neujahr" -> R.drawable.neujahr
-        "ramadan_laterne" -> R.drawable.ramadan_laterne
-        "ramadan_datteln" -> R.drawable.ramadan_datteln
-        "ramadan_kalender" -> R.drawable.ramadan_kalender
-        "ramadan_girlande" -> R.drawable.ramadan_girlande
-        "ramadan_kekse" -> R.drawable.ramadan_kekse
-        "ramadan_fenster" -> R.drawable.ramadan_fenster
-        "ramadan_pide" -> R.drawable.ramadan_pide
-        "ramadan_vollmond" -> R.drawable.ramadan_vollmond
-        "ramadan_tee" -> R.drawable.ramadan_tee
-        "ramadan_suppe" -> R.drawable.ramadan_suppe
-        "ramadan_kaffee" -> R.drawable.ramadan_kaffee
-        "ramadan_laternen" -> R.drawable.ramadan_laternen
-        "ramadan_sterne" -> R.drawable.ramadan_sterne
-        "ramadan_lokum" -> R.drawable.ramadan_lokum
-        "zuckerfest_suesses" -> R.drawable.zuckerfest_suesses
-        "zuckerfest_geschenk" -> R.drawable.zuckerfest_geschenk
-        "advent1" -> R.drawable.advent1
-        "advent2" -> R.drawable.advent2
-        "advent3" -> R.drawable.advent3
-        "advent4" -> R.drawable.advent4
-        "krippe" -> R.drawable.krippe
-        "engel" -> R.drawable.engel
-        "stern" -> R.drawable.stern
-        "stiefel" -> R.drawable.stiefel
-        "tanne" -> R.drawable.tanne
-        "schneemann" -> R.drawable.schneemann
-        "geschenk" -> R.drawable.geschenk
-        "glocke" -> R.drawable.glocke
-        "kerze" -> R.drawable.kerze
-        "vanillekipferl" -> R.drawable.vanillekipferl
-        "strohstern" -> R.drawable.strohstern
-        "kugel" -> R.drawable.kugel
-        "schlitten" -> R.drawable.schlitten
-        "bratapfel" -> R.drawable.bratapfel
-        "faeustlinge" -> R.drawable.faeustlinge
-        "chanukka1" -> R.drawable.chanukka1
-        "chanukka2" -> R.drawable.chanukka2
-        "chanukka3" -> R.drawable.chanukka3
-        "chanukka4" -> R.drawable.chanukka4
-        "chanukka5" -> R.drawable.chanukka5
-        "chanukka6" -> R.drawable.chanukka6
-        "chanukka7" -> R.drawable.chanukka7
-        "chanukka8" -> R.drawable.chanukka8
-        else -> 0
-    }
 }

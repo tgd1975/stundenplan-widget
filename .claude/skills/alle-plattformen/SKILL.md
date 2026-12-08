@@ -18,7 +18,7 @@ in den Tests. Regeln: `docs/DESIGN.md`; Grundsätze: `docs/entwicklung/index.md`
 | Einstellungen | `linux/einstellungen.py`, `stundenplan.py setup` | `SettingsActivity.kt`, `WidgetConfigActivity.kt` | `ios/App/`, `ios/Shared/Intents.swift`; `mac/…/SettingsView.swift` | `src/SettingsForm.cs`, `Config.cs` |
 | Feste, Paletten | `linux/feste.py` | `core/Feste.kt`, `res/drawable*/bg_*.xml`, `row_current_*.xml`, `res/values*/colors.xml` | `Feste.swift` | `src/Feste.cs` |
 | Texte | `gemeinsam/texte.json` → `linux/texte.py` | → `core/Texte.kt`, `res/values/texte.xml` | → `Core/…/Texte.swift` | → `src/Texte.cs` |
-| Tests | `linux/test_stundenplan.py` | `android/app/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/Test.cs` |
+| Tests | `linux/test_stundenplan.py` | `android/core/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/Test.cs` |
 
 Android unter `android/app/src/main/java/de/stundenplanwidget/app/`, Swift-Kern unter
 `ios/Core/Sources/StundenplanCore/` – der Mac nutzt ihn über den Link

@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "StundenplanWidget"
-include(":app")
+include(":app", ":core")

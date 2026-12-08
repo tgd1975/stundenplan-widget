@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.stundenplanwidget.app.core.Diagnose
 import de.stundenplanwidget.app.core.ExactJson
+import de.stundenplanwidget.app.core.Http
 import de.stundenplanwidget.app.core.JsonNumber
 import de.stundenplanwidget.app.core.Session
 import de.stundenplanwidget.app.core.Untis
@@ -36,13 +37,13 @@ class DiagnoseDeviceTest {
     }
 
     /**
-     * Die Fälle aus anonymisieren.json (dieselbe Datei wie in den JVM-Tests), hier mit den Typen des Systems: ICU-Regex
+     * Die Fälle aus diagnose.json (dieselbe Datei wie in den JVM-Tests), hier mit den Typen des Systems: ICU-Regex
      * und Androids org.json für die Ausgabe. Die Eingabe liest wie in der App [ExactJson] (Zahlen mit Rohtext).
      */
     @Test
     fun sharedCasesOnDevice() {
         @Suppress("UNCHECKED_CAST")
-        val doc = ExactJson.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>
+        val doc = ExactJson.parse(javaClass.getResource("/faelle/diagnose.json")!!.readText()) as Map<String, Any?>
         @Suppress("UNCHECKED_CAST")
         val cases = doc["faelle"] as List<Map<String, Any?>>
         assertTrue("Fälle gelesen: ${cases.size}", cases.size >= 61)
@@ -72,7 +73,7 @@ class DiagnoseDeviceTest {
     @Test
     fun keystoreTextsMatchTheSharedTemplates() {
         @Suppress("UNCHECKED_CAST")
-        val texts = (ExactJson.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>)["fehlertexte"]
+        val texts = (ExactJson.parse(javaClass.getResource("/faelle/diagnose.json")!!.readText()) as Map<String, Any?>)["fehlertexte"]
             as List<Map<String, Any?>>
         fun vorlage(art: String): String = texts.first { it["art"] == art }["vorlage"].toString().replace("Schlüsselbund", "Android-Keystore")
         // Lesen: ein Eintrag, den der Keystore nicht entschlüsseln kann
@@ -86,7 +87,7 @@ class DiagnoseDeviceTest {
 
     @Test
     fun reportAgainstMockOnDevice() {
-        Untis.allowLocalHttp = true
+        Http.allowLocalHttp = true
         val ids = HashMap<String, Int>()
         val entry = Diagnose.accountEntry(1, ids) { trace -> Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", trace = trace) }
         val report = Diagnose.report(listOf(entry))

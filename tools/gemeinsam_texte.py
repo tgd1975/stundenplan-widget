@@ -34,7 +34,7 @@ PLATTFORMEN = ("linux", "android", "iphone", "mac", "windows")
 # Zielplattform -> (Plattformen der Texte, erzeugte Dateien)
 ZIELE = {
     "linux": (("linux",), ["linux/texte.py"]),
-    "android": (("android",), ["android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt",
+    "android": (("android",), ["android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt",
                                "android/app/src/main/res/values/texte.xml"]),
     "apple": (("iphone", "mac"), ["ios/Core/Sources/StundenplanCore/Texte.swift"]),
     "windows": (("windows",), ["windows/src/Texte.cs"]),
@@ -442,7 +442,7 @@ def erzeuge(texte: dict) -> dict[str, str]:
     """Inhalt aller erzeugten Dateien: {Pfad relativ zur Wurzel: Text}."""
     return {
         "linux/texte.py": erzeuge_python(texte),
-        "android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt": erzeuge_kotlin(texte),
+        "android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt": erzeuge_kotlin(texte),
         "android/app/src/main/res/values/texte.xml": erzeuge_xml(texte),
         "ios/Core/Sources/StundenplanCore/Texte.swift": erzeuge_swift(texte),
         "windows/src/Texte.cs": erzeuge_csharp(texte),
@@ -550,13 +550,16 @@ def _quelldateien(wurzel: Path, ziel: str) -> list[tuple[Path, str]]:
                 continue
             if rel in ausser or p.name.startswith("test_"):
                 continue
+            if p.name.startswith("widget_preview"):   # Vorschau der Widget-Auswahl: Beispieldaten, keine Texte (texte.md)
+                continue
             out.append((p, art))
         return out
     erzeugt = set(sum((z[1] for z in ZIELE.values()), []))
     if ziel == "linux":
         quellen = lauf("linux", "*.py", "py")
     elif ziel == "android":
-        quellen = lauf("android/app/src/main", "*.kt", "regex") + lauf("android/app/src/main", "*.xml", "xml")
+        quellen = (lauf("android/app/src/main", "*.kt", "regex") + lauf("android/app/src/main", "*.xml", "xml")
+                   + lauf("android/core/src/main", "*.kt", "regex"))
     elif ziel == "apple":
         quellen = lauf("ios", "*.swift", "regex") + lauf("mac/Sources", "*.swift", "regex")
     else:
