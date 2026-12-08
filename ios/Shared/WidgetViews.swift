@@ -163,7 +163,7 @@ struct ScreenView: View {
 
     @ViewBuilder
     private var empty: some View {
-        let text = Text(screen.empty).font(.caption).foregroundStyle(screen.emptyIsError ? tokens.cancel : tokens.muted)
+        let text = Text(screen.empty).font(.caption).foregroundStyle(tokens.muted)
             .multilineTextAlignment(.leading)
         switch screen.action {
         case .refresh: tap(RefreshIntent()) { text }
