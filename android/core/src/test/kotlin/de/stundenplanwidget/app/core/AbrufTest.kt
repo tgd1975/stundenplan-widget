@@ -130,8 +130,18 @@ class AbrufTest {
         config("fehler=${rest}exams:keinjson")
         val cd = abruf().children[0]
         assertEquals(listOf("exams"), cd.errors.keys.toList())
-        assertTrue(cd.errors["exams"]!!.startsWith("Unerwartete Antwort"))
+        assertTrue(cd.errors["exams"]!!.endsWith(" – kein JSON. Server-Adresse prüfen."))
         assertTrue(cd.homework.isNotEmpty())
+    }
+
+    /** RFE-2: Bei „Keine Berechtigung“ (-8509) steht der Hinweis auf die Klasse dabei, in der Kurzfassung nicht. */
+    @Test fun keineBerechtigungNenntDieKlasse() {
+        config("fehler=getClassregEvents:rpc-8509")
+        val cd = abruf().children[0]
+        assertEquals("Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen.", cd.errors["classreg"])
+        assertEquals("Keine Berechtigung.", Http.RPC_ERRORS[-8509])
+        assertEquals("Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen.", Http.rpcText(-8509))
+        assertEquals(Http.RPC_ERRORS[-8500], Http.rpcText(-8500))
     }
 
     @Test fun bereichMitTextStattListeImRpc() {

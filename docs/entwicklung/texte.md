@@ -22,7 +22,8 @@ Hinein: alles, was ein Nutzer auf dem Bildschirm liest.
 
 Nicht hinein: Protokollzeilen und Meldungen nur für Entwickler, `help=` der Kommandozeile, Conky-Konfiguration,
 reguläre Ausdrücke, Schlüssel und Dateinamen, HTTP-Kopfzeilen, Schriftnamen, Farbcodes, der Inhalt der
-Diagnose-Datei, Demo- und Beispieldaten (fiktive Namen und Fächer), Texte in Skripten (`build.cmd`,
+Diagnose-Datei, Demo- und Beispieldaten (fiktive Namen und Fächer; auch die Beispieldaten der
+Vorschau-Layouts `widget_preview*` der Widget-Auswahl), Texte in Skripten (`build.cmd`,
 `install.sh`), Tests.
 
 ## Format

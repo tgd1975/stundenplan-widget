@@ -390,7 +390,8 @@ object Present {
 
     /**
      * Stunden. Entfall (RFE-3, wie unter Linux): Fach durchgestrichen und rot, Balken und Pill rot, der Rest der Zeile
-     * (Uhrzeit, Lehrkraft, Raum) in faded; vergangene Stunden ebenso, ohne Rot.
+     * (Uhrzeit, Lehrkraft, Raum) in faded; das Fach einer entfallenen, schon vergangenen Stunde bleibt rot. Sonst
+     * vergangene Stunden: die Zeile in faded, nur die Raumänderung bleibt orange (wie room_col unter Linux).
      */
     fun timetableRows(view: DayView?, display: Display, now: LocalDateTime, accountId: String = ""): List<Row> {
         val v = view ?: return emptyList()

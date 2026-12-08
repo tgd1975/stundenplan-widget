@@ -15,7 +15,7 @@ object Refresh {
      * Muss der Zugang neu geladen werden? [attemptedAt]: Zeit des letzten Versuchs (0 = keiner bekannt). Bei falschen
      * Zugangsdaten (-8504/-8500) nie automatisch (Kontosperre vermeiden) – nur bei [force] (manuelles Aktualisieren).
      * Nach einem Fehler gilt die Pause von [RETRY_MILLIS] ab dem Versuch: ab dem letzten Erfolg wäre sie sofort um, und
-     * jedes Widget-Update stieße den Abruf neu an. Sonst: älter als [minAgeMillis] oder von einem anderen Tag.
+     * jedes Widget-Update stieße den Abruf neu an. Ist kein Versuch bekannt, zählen die 5 min ab dem letzten Erfolg. Sonst: älter als [minAgeMillis] oder von einem anderen Tag.
      */
     fun due(
         data: AccountData, attemptedAt: Long, minAgeMillis: Long, force: Boolean = false,
@@ -26,7 +26,8 @@ object Refresh {
         if (data.error.isNotEmpty() && attemptedAt > 0) return now - attemptedAt >= RETRY_MILLIS
         if (data.fetchedAt <= 0) return true
         val otherDay = Instant.ofEpochMilli(data.fetchedAt).atZone(zone).toLocalDate() != Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        return now - data.fetchedAt >= minAgeMillis || otherDay
+        // Fehler ohne bekannten Versuch (Zwischenspeicher aus Version 1): 5 min ab dem letzten Erfolg, wie Linux (retry = 300)
+        return now - data.fetchedAt >= (if (data.error.isNotEmpty()) RETRY_MILLIS else minAgeMillis) || otherDay
     }
 
     /**

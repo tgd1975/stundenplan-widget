@@ -47,8 +47,11 @@ class RefreshTest {
         assertFalse(due(failed, ms(9, 0), ms(9, 4)))
         assertTrue(due(failed, ms(9, 0), ms(9, 5)))
         assertEquals(5 * minute, Refresh.RETRY_MILLIS)
-        // ohne bekannten Versuch (alter Zwischenspeicher): wie ohne Fehler
+        // ohne bekannten Versuch (Zwischenspeicher aus Version 1): 5 min ab dem letzten Erfolg, wie Linux (retry = 300)
         assertTrue(due(failed, 0, ms(9, 0)))
+        val failedRecently = failed.copy(fetchedAt = ms(9, 0))
+        assertFalse(due(failedRecently, 0, ms(9, 4), minAge = 30 * minute))
+        assertTrue(due(failedRecently, 0, ms(9, 5), minAge = 30 * minute))
         // ein erster Abruf, der scheitert, wird nicht sofort wiederholt
         assertFalse(due(AccountData(error = "Keine Verbindung"), ms(9, 0), ms(9, 1)))
     }

@@ -31,6 +31,10 @@ object Http {
         -6003 to Texte.rpc6003,
     )
 
+    /** Text zu einem RPC-Code für die Anzeige; „Keine Berechtigung“ mit Hinweis auf die Klasse (nicht in der Schulsuche, dort ohne). */
+    fun rpcText(code: Int): String? =
+        if (code == -8509) Texte.rpc8509 + " " + Texte.hinweisKlasseEintragen else RPC_ERRORS[code]
+
     /** quote(): Leerzeichen als %20 (für Pfad/Cookie). */
     internal fun quote(s: String): String = URLEncoder.encode(s, "UTF-8").replace("+", "%20")
 
@@ -151,7 +155,7 @@ object Http {
         } catch (_: Exception) {
         } catch (_: StackOverflowError) {   // zu tief verschachtelt: wie kein JSON
         }
-        throw UntisException(0, Texte.fehlerKeinJson(what), Texte.fehlerKeinJsonKurz)
+        throw UntisException(0, Texte.fehlerKeinJson(what) + " " + Texte.hinweisServerPruefen, Texte.fehlerKeinJsonKurz)
     }
 
     internal fun httpError(status: Int, text: String, what: String): UntisException {

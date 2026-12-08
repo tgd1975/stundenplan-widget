@@ -50,7 +50,7 @@
             android:id="@+id/settings"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:contentDescription="Einstellungen"
+            android:contentDescription="@string/widget_einrichten"
             android:padding="6dp"
             android:src="@drawable/ic_settings" />
     </LinearLayout>

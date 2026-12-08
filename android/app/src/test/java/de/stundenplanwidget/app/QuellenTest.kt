@@ -56,4 +56,15 @@ class QuellenTest {
             assertTrue(excluded.all { it.attributes.getNamedItem("path").nodeValue == "." })
         }
     }
+
+    /** SI-5 (Nachweis für SI-12): Der Schalter für http:// zum Mock-Server wird in genau einer Stelle gesetzt, nur bei FLAG_DEBUGGABLE. */
+    @Test fun httpExceptionIsSetOnlyForDebuggableBuilds() {
+        val treffer = kotlinDateien().flatMap { f -> f.readLines().filter { Regex("""\ballowLocalHttp\s*=[^=]""").containsMatchIn(it) }.map { f.name to it } }
+        assertEquals(treffer.toString(), 2, treffer.size)   // Http.kt (Vorgabe false) und App.kt
+        val (app, http) = treffer.partition { it.first == "App.kt" }
+        assertEquals(treffer.toString(), 1, app.size)
+        assertTrue(app.single().second, "FLAG_DEBUGGABLE" in app.single().second)
+        assertEquals(treffer.toString(), "Http.kt", http.single().first)
+        assertTrue(http.single().second, Regex("""var allowLocalHttp\s*=\s*false\b""").containsMatchIn(http.single().second))
+    }
 }

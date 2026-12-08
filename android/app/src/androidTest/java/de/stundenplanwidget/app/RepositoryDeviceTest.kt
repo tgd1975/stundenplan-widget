@@ -55,6 +55,18 @@ class RepositoryDeviceTest {
         assertTrue(Repository.due(ctx, acc, minAgeMillis = 0, force = true))
     }
 
+    /** Nach -8500 (Schule nicht gefunden) ebenso: kein automatischer Abruf mehr, nur der manuelle (Schutz vor Kontosperre). */
+    @Test
+    fun unknownSchoolStopsAutomaticRefresh() {
+        val acc = Settings.saveAccount(ctx, Account("rp2", mock, "gibt-es-nicht", "eltern"), "geheim")
+        val failed = Repository.refresh(ctx, acc)
+        assertEquals(-8500, failed.errorCode)
+        assertTrue(failed.error.isNotEmpty())
+        assertEquals(failed, Repository.load(ctx, acc))
+        assertFalse(Repository.due(ctx, acc, minAgeMillis = 0))
+        assertTrue(Repository.due(ctx, acc, minAgeMillis = 0, force = true))
+    }
+
     /** Nach einem anderen Fehler (Server nicht erreichbar) wartet der Abruf 5 min ab dem Versuch (RFB-9). */
     @Test
     fun failedAttemptWaitsBeforeNextAutomaticRefresh() {

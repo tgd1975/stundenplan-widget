@@ -80,12 +80,15 @@ object Repository {
     /** Netzabruf eines Zugangs (blockierend, nicht im UI-Thread) + Speichern. Fehler behalten die alten Daten. */
     fun refresh(ctx: Context, acc: Account): AccountData {
         val old = load(ctx, acc)
-        runtime(ctx).edit().putLong("attempt.${acc.id}", System.currentTimeMillis()).commit()
+        // Die Versuchszeit nur für einen Zugang, den es noch gibt (sonst bliebe sie nach dem Entfernen liegen).
+        if (Settings.load(ctx).account(acc.id) != null) runtime(ctx).edit().putLong("attempt.${acc.id}", System.currentTimeMillis()).commit()
         val new = Refresh.attempt(old, {
-            Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.password(acc), acc.className, previous = old)
+            // passwordChecked: ein Fehler des Schlüsselspeichers meldet sich selbst, nicht als „Kein Passwort gespeichert“
+            Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.passwordChecked(acc), acc.className, previous = old)
         }) { CrashLog.record(ctx, "Abruf", it, fatal = false) }
         // Wurde der Zugang währenddessen geändert oder entfernt, Ergebnis verwerfen.
         val current = Settings.load(ctx).account(acc.id)
+        if (current == null) runtime(ctx).edit().remove("attempt.${acc.id}").commit()
         if (current != null && current.cacheKey == acc.cacheKey && current.passwordEnc == acc.passwordEnc) save(ctx, acc, new)
         return new
     }

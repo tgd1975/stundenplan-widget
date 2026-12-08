@@ -18,24 +18,25 @@ import java.time.ZoneId
  * und zeichnet danach alle Widgets neu.
  */
 class UpdateJobService : JobService() {
-    /** Das System hat den Job beendet: der Arbeitsthread hört vor dem nächsten Zugang auf (RFB-23). */
-    @Volatile private var stopped = false
+    /** Jobs (JOB_PERIODIC, JOB_NOW), die das System beendet hat: ihr Arbeitsthread hört vor dem nächsten Zugang auf (RFB-23). */
+    private val stopped: MutableSet<Int> = java.util.concurrent.ConcurrentHashMap.newKeySet()
 
     override fun onStartJob(params: JobParameters): Boolean {
         val mode = params.extras.getInt(EXTRA_MODE, MODE_PERIODIC)
-        stopped = false
+        val id = params.jobId
+        stopped.remove(id)
         Thread {
             try {
-                CrashLog.guard(applicationContext, "Hintergrundabruf") { run(applicationContext, mode) { stopped } }
+                CrashLog.guard(applicationContext, "Hintergrundabruf") { run(applicationContext, mode) { id in stopped } }
             } finally {
-                if (!stopped) jobFinished(params, false)   // nach dem Abbruch gilt der Job dem System schon als beendet
+                if (id !in stopped) jobFinished(params, false)   // nach dem Abbruch gilt der Job dem System schon als beendet
             }
         }.start()
         return true
     }
 
     override fun onStopJob(params: JobParameters): Boolean {
-        stopped = true
+        stopped.add(params.jobId)
         return true   // abgebrochen → später erneut versuchen
     }
 
