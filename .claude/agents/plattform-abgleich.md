@@ -22,7 +22,7 @@ Erlaubt ist nur, was dokumentiert ist:
 - `docs/gestaltung/README.md` (zum Beispiel Material You unter Android ab 12 für `bg`, `ink`,
   `muted`, `now`, `accent`; „Stand der Umsetzung“ und die offenen TD-Einträge im Abschnitt
   „Gestaltung“ von `TODO.md`),
-- die README der Plattform und `konzepte/offen/mac.md`.
+- die README der Plattform und `konzepte/erledigt/mac.md`.
 
 Eine Plattform darf vorausgehen, wenn die anderen nachgezogen werden: Steht für die fehlende
 Plattform eine offene Zeile „Nachziehen“ in `TODO.md`, ist das **voraus** (kein Fehler, aber Drift –

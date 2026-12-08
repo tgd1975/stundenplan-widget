@@ -28,7 +28,7 @@ Fachliche; Worktree, Commit-Format, Sicherheit, Ablauf und Bericht stehen in der
 Agents.
 
 ```text
-Schritt: W-3 (Widget-Seiten) aus konzepte/offen/website.md, Abschnitte „Reiter Widgets“ und „Bilder“.
+Schritt: W-3 (Widget-Seiten) aus konzepte/erledigt/website.md, Abschnitte „Reiter Widgets“ und „Bilder“.
 Ziel – fertig, wenn: …
 Schon entschieden, nicht neu aufrollen: E-1 (je Widget eine Seite), …
 Grenzen: keine Änderung am App-Code; Feste nur auf anleitung/design.md; …
@@ -83,7 +83,8 @@ Schritte ein (ein `umsetzer` je Plattform oder einer für alle übrigen) und hak
   und das Konzept anpassen.
 - „status?“ mit dem Skill `stand` beantworten. Nie „läuft beim Umsetzer, hier fertig“ sagen,
   solange das Ziel nicht erreicht ist.
-- Am Ende, im Pull Request des letzten Schritts: Schritte in `TODO.md` abgehakt, was dauerhaft
+- Am Ende, im Pull Request, der den Kern abschließt (Reste, die an anderer Arbeit hängen, als
+  eigene Todo-Zeilen): Schritte in `TODO.md` abgehakt, was dauerhaft
   gilt in der Dokumentation, Konzept auf „umgesetzt“ und mit `git mv` nach `konzepte/erledigt/`
   (Zeile in `konzepte/README.md` mitnehmen), offene Punkte für den Besitzer unter „Für dich“
   (zum Beispiel Release, Test auf einem echten Gerät) – sie halten das Konzept nicht in `offen/`.

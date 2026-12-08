@@ -23,7 +23,7 @@ einer Zeile in der Tabelle „Offen“ und seinem Kürzel in der Tabelle „Kür
 
 ## Aufbau
 
-Vorlagen zum Ansehen: `konzepte/offen/website.md`, `konzepte/offen/mac.md`,
+Vorlagen zum Ansehen: `konzepte/erledigt/website.md`, `konzepte/erledigt/mac.md`,
 `konzepte/erledigt/release-branch.md` (deren Nummern stammen noch aus der Zeit vor den Kürzeln je
 Konzept).
 
@@ -55,7 +55,7 @@ Kennungen im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
 ## Danach
 
 Sagt der Besitzer „umsetzen“: Skill `regie`. Steht das Konzept auf „entschieden“, aber noch nicht
-in Umsetzung, kommen die Schritte noch nicht in `TODO.md`. Der Pull Request des letzten Schritts
-bringt, was dauerhaft gilt, in die Dokumentation, verschiebt das Konzept mit `git mv` nach
+in Umsetzung, kommen die Schritte noch nicht in `TODO.md`. Der Pull Request, der den Kern
+abschließt, trägt jeden noch offenen Schritt als eigene Todo-Zeile in `TODO.md` ein, bringt, was dauerhaft gilt, in die Dokumentation, verschiebt das Konzept mit `git mv` nach
 `konzepte/erledigt/` und setzt die Stand-Zeile auf „umgesetzt“ (`konzepte/README.md`,
 „Lebenslauf eines Konzepts“).
