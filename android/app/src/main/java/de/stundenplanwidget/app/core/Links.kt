@@ -9,7 +9,7 @@ object Links {
 
     const val GERAET_TEXT = "Auf meinem Gerät geprüft"
     const val GERAET_VORLAGE = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml"
-    /** Wert der Auswahl „Plattform“ in .github/ISSUE_TEMPLATE/geraet.yml. */
+    /** Wert des Felds „Plattform“ in .github/ISSUE_TEMPLATE/geraet.yml (wie im Platzhalter dort). */
     const val PLATTFORM = "Android"
 
     /**

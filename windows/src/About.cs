@@ -35,7 +35,7 @@ namespace StundenplanWidget
         public const string Issues = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose";
         public const string DeviceLinkText = "Auf meinem Gerät geprüft";
         public const string DeviceTemplate = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml";
-        /// Wert der Auswahl „Plattform“ in .github/ISSUE_TEMPLATE/geraet.yml.
+        /// Wert des Felds „Plattform“ in .github/ISSUE_TEMPLATE/geraet.yml (wie im Platzhalter dort).
         public const string Platform = "Windows";
 
         /// Bezeichnung der Vorabversion in X.Y.Z.N – wie VORAB in tools/versionen.py (die CI trägt „X.Y.Z-beta.N“ als X.Y.Z.N ein).
