@@ -54,6 +54,8 @@ _argv, sys.argv = sys.argv, ["mock_untis"]   # das Modul liest beim Import einen
 import mock_untis as mock_daten  # noqa: E402  – nur die Konstanten: Namen, Kennungen, Geburtstage, unbekannte Klasse
 sys.argv = _argv
 
+SERVER = mock_daten.FIKTIVER_SERVER                         # fiktiver Server, nur dort geschrieben (SI-7)
+
 GEBURT = mock_daten.GEBURTSTAGE[1234]                      # "2012-03-14"
 GEBURT_ZAHL = int(GEBURT.replace("-", ""))                 # 20120314
 GEBURT_PUNKT = ".".join(reversed(GEBURT.split("-")))       # "14.03.2012"
@@ -172,7 +174,7 @@ class Verbindungstest(unittest.TestCase):
 
 class Abstuerze(unittest.TestCase):
     """SI-7: Ein unerwarteter Fehler zeigt auf stderr (Journal) nur Typ und Stelle – keine Meldung, keinen Pfad."""
-    GEHEIM = "Max Muster eltern@gym-musterstadt schule.example /home/max/.config/stundenplan-widget/config.json"
+    GEHEIM = f"Max Muster eltern@gym-musterstadt {SERVER} /home/max/.config/stundenplan-widget/config.json"
 
     def _wirf(self):
         raise ValueError(self.GEHEIM)
@@ -180,7 +182,7 @@ class Abstuerze(unittest.TestCase):
     def _pruefe(self, text):
         self.assertIn(sp.CRASH_FEHLER, text)
         self.assertIn("ValueError in test_stundenplan.py:", text)   # Typ und Stelle (nur der Dateiname)
-        for wort in ("Max", "Muster", "eltern", "gym-musterstadt", "schule.example", "/home", ".config", "config.json"):
+        for wort in ("Max", "Muster", "eltern", "gym-musterstadt", SERVER, "/home", ".config", "config.json"):
             self.assertNotIn(wort, text)
 
     def test_main_faengt_unerwartete_fehler(self):
@@ -213,7 +215,7 @@ class Abstuerze(unittest.TestCase):
 
 
 class Keyring(unittest.TestCase):
-    ACC = sp.Account("a1", "schule.example", "gym-musterstadt", "eltern")
+    ACC = sp.Account("a1", SERVER, "gym-musterstadt", "eltern")
 
     def test_store_and_load(self):
         with sandbox():
@@ -252,7 +254,7 @@ class Keyring(unittest.TestCase):
             self.assertFalse(sp.CONFIG_DIR.exists())
 
     def test_legacy_file_moves_into_keyring(self):
-        other = sp.Account("a2", "schule.example", "gym-musterstadt", "max")
+        other = sp.Account("a2", SERVER, "gym-musterstadt", "max")
         with sandbox():
             sp.CONFIG_DIR.mkdir(parents=True)
             sp.LEGACY_SECRET_FILE.write_text(json.dumps({self.ACC.secret_key: "alt", other.secret_key: "alt2"}))
@@ -372,10 +374,10 @@ def demo(max_errors=None, messages_error="", second_account=False):
             u.Message(30, "message", 20261121, 800, "Wandertag", "Direktion", "Schuhe"),
             u.Message(20, "message", 20261001, 800, "Alt und gelesen", "Direktion"),
             u.Message(19, "message", 20260901, 800, "Alt, ungelesen", "Direktion", unread=True)]
-    cfg = sp.Config(accounts=[sp.Account("a1", "schule.example", "gym-musterstadt", "eltern")])
+    cfg = sp.Config(accounts=[sp.Account("a1", SERVER, "gym-musterstadt", "eltern")])
     states = {"a1": u.AccountData([max_, mia], msgs, messagesError=messages_error)}
     if second_account:
-        cfg.accounts.append(sp.Account("a2", "schule.example", "gym-musterstadt", "max"))
+        cfg.accounts.append(sp.Account("a2", SERVER, "gym-musterstadt", "max"))
         states["a2"] = u.AccountData([], [], messagesError="Keine Berechtigung.")
     return cfg, states
 
@@ -644,8 +646,8 @@ class HttpsOnly(unittest.TestCase):
     def test_http_server_rejected(self):
         for local in (False, True):   # auch mit Mock-Schalter nur der eigene Rechner
             u.ALLOW_LOCAL_HTTP = local
-            for server in ("http://schule.example", "HTTP://schule.example", "ftp://schule.example",
-                           "http://127.0.0.1@schule.example", "http://10.0.2.2:8765"):
+            for server in (f"http://{SERVER}", f"HTTP://{SERVER}", f"ftp://{SERVER}",
+                           f"http://127.0.0.1@{SERVER}", "http://10.0.2.2:8765"):
                 with self.assertRaises(u.UntisError, msg=server) as e:
                     u.Session(server, "gym-musterstadt")
                 self.assertIn("https://", str(e.exception))
@@ -656,7 +658,7 @@ class HttpsOnly(unittest.TestCase):
         u.ALLOW_LOCAL_HTTP = False
         with self.assertRaises(u.UntisError):
             u.Session("http://127.0.0.1:8765", "gym-musterstadt")
-        self.assertEqual("https://schule.example", u.Session("schule.example", "gym-musterstadt").base)
+        self.assertEqual(f"https://{SERVER}", u.Session(SERVER, "gym-musterstadt").base)
 
 
 class PrivateFiles(unittest.TestCase):
@@ -669,7 +671,7 @@ class PrivateFiles(unittest.TestCase):
         return stat.S_IMODE(p.stat().st_mode)
 
     def test_new_files(self):
-        acc = sp.Account("a1", "schule.example", "gym-musterstadt", "eltern")
+        acc = sp.Account("a1", SERVER, "gym-musterstadt", "eltern")
         with sandbox():
             sp.save_config(sp.Config(accounts=[acc]))
             sp.save_state(acc, u.AccountData())
@@ -1206,7 +1208,7 @@ DIAGNOSE_FAELLE = [
     ("behaltener_schluessel_ungueltig", "Schlüssel", [{"type": "Max Muster", "status": "Müller", "code": "a/b",
                                                         "messageKey": "Fehler: Max", "role": "ab\n", "layout": "a b",
                                                         "excuseStatus": "entschuldigt (Mia)", "icons": "<b>"}]),
-    ("behaltener_schluessel_punkt_doppelpunkt", "Schlüssel", [{"type": "Max.Muster", "status": "schule.example",
+    ("behaltener_schluessel_punkt_doppelpunkt", "Schlüssel", [{"type": "Max.Muster", "status": SERVER,
                                                                 "code": "a:b", "messageKey": "app.error.not_allowed",
                                                                 "role": "10.0.0.1", "layout": "ok_1-2"}]),
     ("behaltener_schluessel_leer_und_datum", "Schlüssel", [{"type": "", "status": "2026-12-07", "code": "07:45",
@@ -1311,21 +1313,21 @@ def _fehler(fn) -> str:
 
 def _rpc_antwort(antwort, methode="getKlassen"):
     with mock.patch.object(u, "_http", return_value=(200, antwort if isinstance(antwort, str) else json.dumps(antwort))):
-        return _fehler(lambda: u.Session("https://schule.example", "x").rpc(methode))
+        return _fehler(lambda: u.Session(f"https://{SERVER}", "x").rpc(methode))
 
 
 def _legacy_fehler(err):
     with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": err}}))):
-        return _fehler(lambda: u.Session("https://schule.example", "x").legacy("api/exams", {}))
+        return _fehler(lambda: u.Session(f"https://{SERVER}", "x").legacy("api/exams", {}))
 
 
 def _verbindung(grund):
     with mock.patch.object(u._opener, "open", side_effect=urllib.error.URLError(grund)):
-        return _fehler(lambda: u._http("GET", "https://schule.example/x", {}))
+        return _fehler(lambda: u._http("GET", f"https://{SERVER}/x", {}))
 
 
 def _schluesselbund(was):
-    acc = sp.Account("a1", "schule.example", "gym-musterstadt", "max")
+    acc = sp.Account("a1", SERVER, "gym-musterstadt", "max")
     prozess = subprocess.CompletedProcess([], 1, b"", b"Fehler mit gym-musterstadt und max")
     if was == "nicht_erreichbar":
         with mock.patch.object(sp.subprocess, "run", side_effect=subprocess.TimeoutExpired(["secret-tool", acc.secret_key], 15)), \
@@ -1346,7 +1348,7 @@ def fehlertexte_aus_code() -> list:
     kein_json = _rpc_antwort("<html>Max Muster</html>")
     eintraege = [
         ("verbindung", "0: Keine Verbindung (<Typname>)", _verbindung(ConnectionRefusedError("Host 10.0.0.1"))),
-        ("zertifikat", "0: Keine Verbindung (<Typname>)", _verbindung(ssl.SSLCertVerificationError("Host schule.example"))),
+        ("zertifikat", "0: Keine Verbindung (<Typname>)", _verbindung(ssl.SSLCertVerificationError(f"Host {SERVER}"))),
         ("zeitueberschreitung", "0: Keine Verbindung (<Typname>)", _verbindung(TimeoutError("timed out"))),
         ("http_status", "<Status>: HTTP-Fehler <Status>", _fehler(lambda: (_ for _ in ()).throw(u.http_error(500, "", "exams")))),
         ("http_status_mit_errorcode", "<Status>: HTTP-Fehler <Status> (<errorCode>)",
@@ -1376,7 +1378,7 @@ def fehlertexte_aus_code() -> list:
         ("kein_json", "0: Unerwartete Antwort – kein JSON.", kein_json),
         ("unerwartete_antwort", "0: Unerwartete Antwort.", _rpc_antwort([1, 2])),
         ("https_erforderlich", "0: " + u.HTTPS_ONLY,
-         _fehler(lambda: u.Session("http://schule.example", "x"))),
+         _fehler(lambda: u.Session(f"http://{SERVER}", "x"))),
         ("klassenbuch_nicht_freigegeben", "-32601: " + u.CLASSREG_NOT_OFFERED, "-32601: " + u.CLASSREG_NOT_OFFERED),
         ("schluesselbund_nicht_erreichbar", "0: Schlüsselbund nicht erreichbar (<Typname>)", _schluesselbund("nicht_erreichbar")),
         ("schluesselbund_lesen", "0: Schlüsselbund: Lesen fehlgeschlagen", _schluesselbund("lesen")),
@@ -1391,17 +1393,17 @@ def fehlertexte_aus_code() -> list:
 
 def _klasse_suchen(name):
     with mock.patch.object(u.Session, "rpc", return_value=[{"id": 1, "name": "5a"}]):
-        u.Session("https://schule.example", "x").find_class_id(name)
+        u.Session(f"https://{SERVER}", "x").find_class_id(name)
 
 
 def _kein_token():
     with mock.patch.object(u, "_http", return_value=(200, "<html>Max Muster</html>")):
-        return _fehler(lambda: u.Session("https://schule.example", "x")._ensure_token())
+        return _fehler(lambda: u.Session(f"https://{SERVER}", "x")._ensure_token())
 
 
 def _anmeldung_ohne_sitzung():
     with mock.patch.object(u.Session, "rpc", return_value={"personId": 1}):
-        return _fehler(lambda: u.Session("https://schule.example", "x").login("benutzer", "pw"))
+        return _fehler(lambda: u.Session(f"https://{SERVER}", "x").login("benutzer", "pw"))
 
 
 def diagnose_faelle_json() -> str:
@@ -1483,7 +1485,7 @@ class Diagnose(unittest.TestCase):
         antwort = ('{"result": {"personId": 123456789e400, "klasseId": 1234e0000000, "id": 1234, "userId": 1.234e3, '
                    '"x": ' + "9" * 400 + ', "y": NaN, "elementId": ' + "9" * 400 + '}}')
         with mock.patch.object(u, "_http", return_value=(200, antwort)):
-            s = u.Session("https://schule.example", "x")
+            s = u.Session(f"https://{SERVER}", "x")
             s.trace = []
             s.rpc("authenticate")
         ids: dict = {}
@@ -1511,8 +1513,8 @@ class Diagnose(unittest.TestCase):
         self.assertEqual(a, json.loads(json.dumps(a, allow_nan=False)))
 
     def test_fehler_beim_anonymisieren_bricht_die_diagnose_nicht_ab(self):
-        konten = [sp.Account("a1", "schule.example", "gym-musterstadt", "max"),
-                  sp.Account("a2", "schule.example", "gym-musterstadt", "eltern")]
+        konten = [sp.Account("a1", SERVER, "gym-musterstadt", "max"),
+                  sp.Account("a2", SERVER, "gym-musterstadt", "eltern")]
 
         def abruf(server, school, user, pw, klasse, trace=None):
             trace.append(("rpc:x", 200, {"id": 1}))
@@ -1539,18 +1541,18 @@ class Diagnose(unittest.TestCase):
         geheim = "Gymnasium Musterstadt Max Muster 8b"
         cases = []
         with mock.patch.object(u, "_http", return_value=(200, json.dumps({"error": {"code": -9999, "message": geheim}}))):
-            s = u.Session("https://schule.example", "x")
+            s = u.Session(f"https://{SERVER}", "x")
             with self.assertRaises(u.UntisError) as e:
                 s.rpc("getKlassen")
             cases.append(e.exception)
         with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": {"data": {"messageKey": "app_error_x"}}}}))):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").legacy("api/exams", {})
+                u.Session(f"https://{SERVER}", "x").legacy("api/exams", {})
             cases.append(e.exception)
             self.assertEqual("-1: WebUntis meldet einen Fehler (app_error_x)", e.exception.report())
         with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": {"data": {"messageKey": geheim}, "message": geheim}}}))):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").legacy("api/exams", {})
+                u.Session(f"https://{SERVER}", "x").legacy("api/exams", {})
             cases.append(e.exception)
             self.assertEqual("-1: WebUntis meldet einen Fehler", e.exception.report())
         cases.append(u.http_error(500, json.dumps({"errorCode": geheim}), "exams"))
@@ -1562,24 +1564,24 @@ class Diagnose(unittest.TestCase):
         cases.append(u.http_error(302, "", "exams"))
         with mock.patch.object(u, "_http", return_value=(200, "<html>Max Muster</html>")):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").rpc("getKlassen")
+                u.Session(f"https://{SERVER}", "x").rpc("getKlassen")
             cases.append(e.exception)
         with mock.patch.object(u.Session, "rpc", return_value=[{"id": 1, "name": "5a"}]):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").find_class_id(mock_daten.KLASSE_UNBEKANNT)
+                u.Session(f"https://{SERVER}", "x").find_class_id(mock_daten.KLASSE_UNBEKANNT)
             cases.append(e.exception)
             self.assertEqual("0: Klasse nicht gefunden.", e.exception.report())
             self.assertIn(mock_daten.KLASSE_UNBEKANNT, str(e.exception))   # die Anzeige im Widget bleibt ausführlich
-        err = urllib.error.URLError(ssl.SSLCertVerificationError("Hostname mismatch, certificate is not valid for schule.example"))
+        err = urllib.error.URLError(ssl.SSLCertVerificationError(f"Hostname mismatch, certificate is not valid for {SERVER}"))
         with mock.patch.object(u._opener, "open", side_effect=err):
             with self.assertRaises(u.UntisError) as e:
-                u._http("GET", "https://schule.example/x", {})
+                u._http("GET", f"https://{SERVER}/x", {})
             cases.append(e.exception)
             self.assertEqual("0: Keine Verbindung (SSLCertVerificationError)", e.exception.report())
-            self.assertIn("schule.example", str(e.exception))
+            self.assertIn(SERVER, str(e.exception))
         for c in cases:
             self.assertTrue(c.report().startswith(f"{c.code}: "), c.report())
-            for wort in ("Gymnasium", "Max", "8b", "schule.example", "Muster"):
+            for wort in ("Gymnasium", "Max", "8b", SERVER, "Muster"):
                 self.assertNotIn(wort, c.report())
 
     def _bericht(self, accounts, passwort="geheim", vorbereiten=None, speichern=True):
@@ -1600,8 +1602,8 @@ class Diagnose(unittest.TestCase):
             # der zufällige Name des Testordners soll kurze Suchwörter („8b“, „max“) nicht zufällig treffen
             return ziel.read_text("utf-8"), buf.getvalue().replace(str(ziel), "<Datei>")
 
-    KONTO = ("schule.example", "gym-musterstadt", "max")
-    TABU = ("max", "gym-musterstadt", "schule.example", "secret-tool", "Musterstadt")
+    KONTO = (SERVER, "gym-musterstadt", "max")
+    TABU = ("max", "gym-musterstadt", SERVER, "secret-tool", "Musterstadt")
 
     def _ohne_konto(self, bericht, konsole, fehler):
         self.assertEqual(fehler, json.loads(bericht)["accounts"][0]["error"])
@@ -1683,9 +1685,9 @@ class Diagnose(unittest.TestCase):
                 self.assertNotIn(wort, text)
 
     def test_zertifikatsfehler_ohne_host(self):
-        err = urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed: Hostname mismatch, certificate is not valid for 'schule.example'"))
+        err = urllib.error.URLError(ssl.SSLCertVerificationError(f"certificate verify failed: Hostname mismatch, certificate is not valid for '{SERVER}'"))
         with mock.patch.object(u._opener, "open", side_effect=err):
-            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "gym-musterstadt", "max")])
+            bericht, konsole = self._bericht([sp.Account("a1", SERVER, "gym-musterstadt", "max")])
         self.assertEqual("0: Keine Verbindung (SSLCertVerificationError)", json.loads(bericht)["accounts"][0]["error"])
         for text in (bericht, konsole):
             for wort in ("example", "Hostname", "certificate", "gym-musterstadt", "max"):
@@ -1693,7 +1695,7 @@ class Diagnose(unittest.TestCase):
 
     def test_fremde_ausnahme_nur_typname(self):
         with mock.patch.object(u, "fetch_account", side_effect=RuntimeError("Pfad /home/max/geheim")):
-            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "s", "max")])
+            bericht, konsole = self._bericht([sp.Account("a1", SERVER, "s", "max")])
         self.assertEqual("0: RuntimeError", json.loads(bericht)["accounts"][0]["error"])
         for text in (bericht, konsole):
             self.assertNotIn("geheim", text)
@@ -1701,7 +1703,7 @@ class Diagnose(unittest.TestCase):
     def test_serverfehler_ohne_servertext(self):
         antwort = json.dumps({"error": {"code": -9999, "message": "Max Muster in 8b gesperrt"}})
         with mock.patch.object(u, "_http", return_value=(200, antwort)):
-            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "gym-musterstadt", "max")])
+            bericht, konsole = self._bericht([sp.Account("a1", SERVER, "gym-musterstadt", "max")])
         r = json.loads(bericht)
         self.assertEqual("-9999: WebUntis-Fehler", r["accounts"][0]["error"])
         for text in (bericht, konsole):
@@ -1735,10 +1737,10 @@ class Diagnose(unittest.TestCase):
 
     def test_fenster_meldung_nur_feste_texte(self):
         """Was das Fenster anzeigt: bei einem Fehler genau der feste Satz, bei Erfolg nur der Dateiname ohne Pfad."""
-        boese = RuntimeError("/home/max/geheim gym-musterstadt schule.example")
+        boese = RuntimeError(f"/home/max/geheim gym-musterstadt {SERVER}")
         text, fehler = ui.diagnose_meldung(None, boese)
         self.assertEqual((sp.DIAGNOSE_FEHLER, True), (text, fehler))
-        for err in (OSError(13, "Keine Berechtigung", "/home/max/geheim/b.json"), boese, u.UntisError(1, "gym-musterstadt schule.example", "fest")):
+        for err in (OSError(13, "Keine Berechtigung", "/home/max/geheim/b.json"), boese, u.UntisError(1, f"gym-musterstadt {SERVER}", "fest")):
             self.assertEqual((sp.DIAGNOSE_FEHLER, True), ui.diagnose_meldung("b.json", err))
         text, fehler = ui.diagnose_meldung("/home/max/geheim/b.json", None)
         self.assertFalse(fehler)
