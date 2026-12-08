@@ -13,8 +13,10 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import de.stundenplanwidget.app.core.AccountData
+import de.stundenplanwidget.app.core.Http
 import de.stundenplanwidget.app.core.Rules
 import de.stundenplanwidget.app.core.SchoolInfo
+import de.stundenplanwidget.app.core.Texte
 import de.stundenplanwidget.app.core.Untis
 import java.util.concurrent.Executors
 
@@ -47,18 +49,22 @@ class AccountActivity : Activity() {
         password = v(R.id.password)
         klasse = v(R.id.klasse)
         status = v(R.id.status)
+        // Beschriftung und Hinweis sind zwei Texte (Texte.einst…Hinweis), hier in einer Zeile wie bisher
+        v<TextView>(R.id.server_label).text = Texte.einstServer + " (" + Texte.einstServerHinweis + ")"
+        v<TextView>(R.id.school_label).text = Texte.einstLoginName + " (" + Texte.einstLoginNameHinweis + ")"
+        v<TextView>(R.id.klasse_label).text = Texte.einstKlasse + " (" + Texte.einstKlasseHinweis + ")"
 
         guarded("Zugang anzeigen") {
             val acc = Settings.load(this).account(intent?.getStringExtra(EXTRA_ACCOUNT))
             accountId = acc?.id
-            v<TextView>(R.id.heading).text = if (acc == null) "Zugang hinzufügen" else "Zugang ändern"
+            v<TextView>(R.id.heading).text = if (acc == null) Texte.einstZugangHinzufuegenTitel else Texte.einstZugangAendernTitel
             if (acc != null) {
                 server.setText(acc.server)
                 school.setText(acc.school)
                 user.setText(acc.user)
                 // Das Passwort kommt nicht zurück ins Feld (RFB-16): ein verdecktes Feld liegt sonst im Instance-State.
                 // Leer lassen heißt „unverändert“.
-                password.hint = "unverändert"
+                password.hint = Texte.einstPasswortUnveraendert
                 klasse.setText(acc.className)
                 v<Button>(R.id.remove).visibility = View.VISIBLE
             }
@@ -69,9 +75,9 @@ class AccountActivity : Activity() {
             if (action == EditorInfo.IME_ACTION_SEARCH || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { guarded("Schule suchen") { doSearch() }; true } else false
         }
         server.setOnFocusChangeListener { _, has -> if (!has) guarded("Server lesen") { parseServerField() } }
-        v<Button>(R.id.test).setOnClickListener { guarded("Verbindung testen") { doTest() } }
+        v<Button>(R.id.test).setOnClickListener { guarded("Zugang testen") { doTest() } }
         v<Button>(R.id.save).setOnClickListener { guarded("Zugang speichern") { doSave() } }
-        v<Button>(R.id.remove).setOnClickListener { guarded("Zugang entfernen") { doRemove() } }
+        v<Button>(R.id.remove).setOnClickListener { guarded("Zugang löschen") { doRemove() } }
     }
 
     /**
@@ -92,7 +98,7 @@ class AccountActivity : Activity() {
      * Protokolle, nicht für den Bildschirm des Besitzers); der Hinweis auf den Bericht ist Android-eigen (Plattformgrenze).
      */
     private fun internalError(e: Throwable) =
-        "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}\n(Bericht gespeichert – er erscheint beim nächsten Öffnen der App zum Teilen.)"
+        Texte.fehlerIntern(e.javaClass.simpleName, e.message.orEmpty()) + "\n" + Texte.hinweisBerichtGespeichert
 
     override fun onDestroy() {
         io.shutdownNow()
@@ -110,9 +116,9 @@ class AccountActivity : Activity() {
     private fun parseServerField() {
         val raw = server.text.toString().trim()
         if (raw.isEmpty()) return
-        val s = Untis.schoolFromUrl(raw)
+        val s = Http.schoolFromUrl(raw)
         if (s.isNotEmpty()) school.setText(s)
-        val norm = Untis.normalizeServer(raw)
+        val norm = Http.normalizeServer(raw)
         if (norm.isNotEmpty()) server.setText(norm.removePrefix("https://"))
     }
 
@@ -137,15 +143,15 @@ class AccountActivity : Activity() {
 
     private fun doSearch() {
         val q = search.text.toString()
-        setStatus("Suche …", false)
+        setStatus(Texte.einstSucheLaeuft, false)
         io.execute {
             val res = runCatching { Untis.searchSchools(q) }
             runOnUiThread {
                 if (isFinishing) return@runOnUiThread
                 results.removeAllViews()
-                res.onFailure { setStatus(it.message ?: "Fehler bei der Suche", true) }
+                res.onFailure { setStatus(it.message ?: Texte.fehlerSucheAllgemein, true) }
                 res.onSuccess { list ->
-                    setStatus(if (list.isEmpty()) "Keine Schule gefunden." else "${list.size} Treffer – bitte antippen.", list.isEmpty())
+                    setStatus(if (list.isEmpty()) Texte.schuleKeineGefunden else Texte.schuleTreffer(list.size) + " – " + Texte.hinweisTrefferWaehlen, list.isEmpty())
                     for (s in list) {
                         val tv = layoutInflater.inflate(R.layout.school_item, results, false) as TextView
                         tv.text = if (s.address.isNotEmpty()) "${s.displayName}\n${s.address}" else s.displayName
@@ -158,11 +164,11 @@ class AccountActivity : Activity() {
     }
 
     private fun pick(s: SchoolInfo) {
-        val srv = if (s.serverUrl.isNotEmpty()) Untis.normalizeServer(s.serverUrl) else s.server
+        val srv = if (s.serverUrl.isNotEmpty()) Http.normalizeServer(s.serverUrl) else s.server
         server.setText(srv.removePrefix("https://"))
         school.setText(s.loginName)
         results.removeAllViews()
-        setStatus("Ausgewählt: ${s.displayName}. Jetzt Benutzername und Passwort eintragen.", false)
+        setStatus(Texte.einstSchuleAusgewaehlt(s.displayName) + " " + Texte.hinweisZugangsdatenEintragen, false)
         user.requestFocus()
     }
 
@@ -170,14 +176,14 @@ class AccountActivity : Activity() {
         val acc = collect()
         val pw = effectivePassword()
         if (!acc.isComplete) {
-            setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", true)
+            setStatus(Texte.einstAngabenFehlen, true)
             return
         }
         if (pw.isEmpty()) {
-            setStatus("Bitte das Passwort eingeben.", true)
+            setStatus(Texte.einstPasswortFehlt, true)
             return
         }
-        setStatus("Verbinde …", false)
+        setStatus(Texte.einstVerbinde, false)
         io.execute {
             val result = try {
                 // nicht neben einem Abruf oder einer Diagnose dieses Zugangs: sonst zwei Sitzungen (RFB-7)
@@ -186,9 +192,9 @@ class AccountActivity : Activity() {
                 Rules.connectionReport(data) to (data.error.isNotEmpty())
             } catch (e: Throwable) {
                 tested = null
-                if (e is UntisException) (e.message ?: "Fehler") to true
+                if (e is UntisException) (e.message ?: Texte.fehlerWebuntisStandard) to true
                 else {
-                    CrashLog.record(applicationContext, "Verbindung testen", e, fatal = false)
+                    CrashLog.record(applicationContext, "Zugang testen", e, fatal = false)
                     internalError(e) to true
                 }
             }
@@ -200,16 +206,16 @@ class AccountActivity : Activity() {
         val input = collect()
         val pw = effectivePassword()
         if (!input.isComplete) {
-            setStatus("Bitte Server, Schulname und Benutzername ausfüllen.", true)
+            setStatus(Texte.einstAngabenFehlen, true)
             return
         }
-        if (pw.isEmpty()) {   // SI-2: nie ein Zugang ohne Passwort (der Abruf meldete sonst alle 5 min „Kein Passwort“)
-            setStatus("Bitte das Passwort eingeben.", true)
+        if (pw.isEmpty()) {   // SI-2: nie ein Zugang ohne Passwort (der Abruf meldete sonst alle 5 min die Meldung „Kein Passwort“)
+            setStatus(Texte.einstPasswortFehlt, true)
             return
         }
-        val address = Untis.normalizeServer(input.server)
-        if (address.isNotEmpty() && !Untis.urlAllowed(address)) {
-            setStatus(Untis.HTTPS_ONLY, true)
+        val address = Http.normalizeServer(input.server)
+        if (address.isNotEmpty() && !Http.urlAllowed(address)) {
+            setStatus(Http.HTTPS_ONLY, true)
             return
         }
         val old = Settings.load(this).account(accountId)
@@ -238,10 +244,10 @@ class AccountActivity : Activity() {
         val id = accountId ?: return
         val acc = Settings.load(this).account(id) ?: return
         AlertDialog.Builder(this)
-            .setTitle("Zugang entfernen?")
-            .setMessage("${acc.label} wird von diesem Gerät entfernt. Widgets mit einem Kind dieses Zugangs zeigen danach einen Hinweis.")
-            .setPositiveButton("Entfernen") { _, _ ->
-                guarded("Zugang entfernen (bestätigt)") {
+            .setTitle(Texte.einstZugangEntfernenFrage(acc.label))
+            .setMessage(Texte.einstZugangEntfernenDetail(acc.label))
+            .setPositiveButton(Texte.einstEntfernen) { _, _ ->
+                guarded("Zugang löschen (bestätigt)") {
                     Settings.removeAccount(this, id)
                     Repository.delete(this, id)
                     Scheduler.ensurePeriodic(this)
@@ -249,7 +255,7 @@ class AccountActivity : Activity() {
                     finish()
                 }
             }
-            .setNegativeButton("Abbrechen", null)
+            .setNegativeButton(Texte.einstAbbrechen, null)
             .show()
     }
 

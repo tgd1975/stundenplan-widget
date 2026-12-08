@@ -29,7 +29,9 @@ class WidgetListService : RemoteViewsService() {
         override fun onDestroy() {}
         override fun onDataSetChanged() {
             rows = try {
-                WidgetRenderer.screen(ctx, WidgetRenderer.env(ctx), id, kind).also { theme = it.theme }.rows
+                // Das Ergebnis des letzten Zeichnens (ein Ergebnis je Durchlauf); frischer Prozess: selbst rechnen
+                (WidgetRenderer.takeScreen(id) ?: WidgetRenderer.screen(ctx, WidgetRenderer.env(ctx), id, kind))
+                    .also { theme = it.theme }.rows
             } catch (e: Throwable) {
                 CrashLog.record(ctx, "Widget-Liste ${kind.name}", e, fatal = false)
                 emptyList()
@@ -37,7 +39,7 @@ class WidgetListService : RemoteViewsService() {
         }
         override fun getCount() = rows.size
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 6   // row, row_faded, item, item_faded, section, note
+        override fun getViewTypeCount() = 4   // row, item, section, note
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = false
         override fun getViewAt(position: Int): RemoteViews =
@@ -86,10 +88,11 @@ object RowViews {
 
     /**
      * Farben einer Zeile setzen; jede Zeile setzt alle, damit beim Wiederverwenden keine Farbe
-     * hängen bleibt. Ausgegraute Zeilen (row_faded, item_faded) sind ganz `faded`.
+     * hängen bleibt. Bei einer ausgegrauten Zeile (`faded`) ist alles `faded`, was keinen Status trägt – Fach,
+     * Balken und Pill eines Entfalls behalten ihr Rot (RFE-3).
      */
     private fun color(ctx: Context, rv: RemoteViews, r: Row, viewId: Int, accent: Accent, default: Int, dark: Boolean) {
-        Stil.text(ctx, rv, viewId, if (r.faded) R.color.faded else Stil.color(accent, default), dark)
+        Stil.text(ctx, rv, viewId, if (accent == Accent.NONE && r.faded) R.color.faded else Stil.color(accent, default), dark)
     }
 
     private fun bar(rv: RemoteViews, accent: Accent) {
@@ -128,7 +131,7 @@ object RowViews {
 
     /** Stunde: Balken | Nummer | Beginn/Ende | Fach/Detail | Raum/Pill. */
     private fun lesson(ctx: Context, r: Row, dark: Boolean): RemoteViews {
-        val rv = RemoteViews(ctx.packageName, if (r.faded) R.layout.row_faded else R.layout.row)
+        val rv = RemoteViews(ctx.packageName, R.layout.row)
         rv.setInt(R.id.row, "setBackgroundResource", if (r.current) R.drawable.row_current else 0)
         bar(rv, r.bar)
         if (r.period != null) {
@@ -163,7 +166,7 @@ object RowViews {
 
     /** Eintrag: Balken | links (Datum/Name) | Symbol | Titel … rechts / Detail. */
     private fun item(ctx: Context, r: Row, dark: Boolean): RemoteViews {
-        val rv = RemoteViews(ctx.packageName, if (r.faded) R.layout.item_faded else R.layout.item)
+        val rv = RemoteViews(ctx.packageName, R.layout.item)
         bar(rv, r.bar)
         rv.setTextViewText(R.id.left, r.left)
         rv.setViewVisibility(R.id.left, if (r.left.isNotEmpty()) View.VISIBLE else View.GONE)

@@ -21,7 +21,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:text="Stundenplan"
+            android:text="@string/bereich_stundenplan"
             android:textColor="@color/ink"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -59,7 +59,7 @@
             android:id="@+id/refresh"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:contentDescription="Aktualisieren"
+            android:contentDescription="@string/a11y_aktualisieren"
             android:padding="6dp"
             android:src="@drawable/ic_refresh" />
 
@@ -67,7 +67,7 @@
             android:id="@+id/settings"
             android:layout_width="32dp"
             android:layout_height="32dp"
-            android:contentDescription="Widget einrichten"
+            android:contentDescription="@string/widget_einrichten"
             android:padding="6dp"
             android:src="@drawable/ic_settings" />
     </LinearLayout>
@@ -86,9 +86,9 @@
             android:id="@+id/kid_prev"
             android:layout_width="36dp"
             android:layout_height="28dp"
-            android:contentDescription="Voriges Kind"
+            android:contentDescription="@string/a11y_vorheriges_kind"
             android:gravity="center"
-            android:text="◀"
+            android:text="@string/symbol_kind_zurueck"
             android:textColor="@color/accent"
             android:textSize="14sp" />
 
@@ -124,9 +124,9 @@
             android:id="@+id/kid_next"
             android:layout_width="36dp"
             android:layout_height="28dp"
-            android:contentDescription="Nächstes Kind"
+            android:contentDescription="@string/a11y_naechstes_kind"
             android:gravity="center"
-            android:text="▶"
+            android:text="@string/symbol_kind_weiter"
             android:textColor="@color/accent"
             android:textSize="14sp" />
     </LinearLayout>
@@ -143,32 +143,32 @@
         <TextView
             android:id="@+id/tab_timetable"
             style="@style/WidgetTab"
-            android:text="Plan" />
+            android:text="@string/reiter_stundenplan" />
 
         <TextView
             android:id="@+id/tab_homework"
             style="@style/WidgetTab"
-            android:text="HÜ" />
+            android:text="@string/reiter_hausuebungen" />
 
         <TextView
             android:id="@+id/tab_exams"
             style="@style/WidgetTab"
-            android:text="Tests" />
+            android:text="@string/reiter_tests" />
 
         <TextView
             android:id="@+id/tab_classreg"
             style="@style/WidgetTab"
-            android:text="Einträge" />
+            android:text="@string/reiter_klassenbuch" />
 
         <TextView
             android:id="@+id/tab_absences"
             style="@style/WidgetTab"
-            android:text="Abwesend" />
+            android:text="@string/reiter_abwesenheiten" />
 
         <TextView
             android:id="@+id/tab_messages"
             style="@style/WidgetTab"
-            android:text="Mitteil." />
+            android:text="@string/reiter_mitteilungen" />
     </LinearLayout>
 
     <ImageView

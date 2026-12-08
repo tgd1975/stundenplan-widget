@@ -16,7 +16,7 @@
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+        android:label="@string/app_name_kurz"
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
@@ -67,7 +67,7 @@
         <receiver
             android:name=".TimetableWidget"
             android:exported="true"
-            android:label="@string/widget_name">
+            android:label="@string/bereich_stundenplan">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -83,7 +83,7 @@
         <receiver
             android:name=".HomeworkWidget"
             android:exported="true"
-            android:label="@string/widget_homework_name">
+            android:label="@string/bereich_hausuebungen">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -95,7 +95,7 @@
         <receiver
             android:name=".ExamsWidget"
             android:exported="true"
-            android:label="@string/widget_exams_name">
+            android:label="@string/bereich_tests">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -107,7 +107,7 @@
         <receiver
             android:name=".ClassregWidget"
             android:exported="true"
-            android:label="@string/widget_classreg_name">
+            android:label="@string/bereich_klassenbuch">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -119,7 +119,7 @@
         <receiver
             android:name=".AbsencesWidget"
             android:exported="true"
-            android:label="@string/widget_absences_name">
+            android:label="@string/bereich_abwesenheiten">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -131,7 +131,7 @@
         <receiver
             android:name=".MessagesWidget"
             android:exported="true"
-            android:label="@string/widget_messages_name">
+            android:label="@string/bereich_mitteilungen">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -143,7 +143,7 @@
         <receiver
             android:name=".CombinedWidget"
             android:exported="true"
-            android:label="@string/widget_combined_name">
+            android:label="@string/widget_sammel">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>
@@ -155,7 +155,7 @@
         <receiver
             android:name=".OverviewWidget"
             android:exported="true"
-            android:label="@string/widget_overview_name">
+            android:label="@string/bereich_uebersicht">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
             </intent-filter>

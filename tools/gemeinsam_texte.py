@@ -34,7 +34,7 @@ PLATTFORMEN = ("linux", "android", "iphone", "mac", "windows")
 # Zielplattform -> (Plattformen der Texte, erzeugte Dateien)
 ZIELE = {
     "linux": (("linux",), ["linux/texte.py"]),
-    "android": (("android",), ["android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt",
+    "android": (("android",), ["android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt",
                                "android/app/src/main/res/values/texte.xml"]),
     "apple": (("iphone", "mac"), ["ios/Core/Sources/StundenplanCore/Texte.swift"]),
     "windows": (("windows",), ["windows/src/Texte.cs"]),
@@ -441,7 +441,7 @@ def erzeuge(texte: dict) -> dict[str, str]:
     """Inhalt aller erzeugten Dateien: {Pfad relativ zur Wurzel: Text}."""
     return {
         "linux/texte.py": erzeuge_python(texte),
-        "android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt": erzeuge_kotlin(texte),
+        "android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt": erzeuge_kotlin(texte),
         "android/app/src/main/res/values/texte.xml": erzeuge_xml(texte),
         "ios/Core/Sources/StundenplanCore/Texte.swift": erzeuge_swift(texte),
         "windows/src/Texte.cs": erzeuge_csharp(texte),
@@ -549,18 +549,43 @@ def _quelldateien(wurzel: Path, ziel: str) -> list[tuple[Path, str]]:
                 continue
             if rel in ausser or p.name.startswith("test_"):
                 continue
+            if p.name.startswith("widget_preview"):   # Vorschau der Widget-Auswahl: Beispieldaten, keine Texte (texte.md)
+                continue
             out.append((p, art))
         return out
     erzeugt = set(sum((z[1] for z in ZIELE.values()), []))
     if ziel == "linux":
         quellen = lauf("linux", "*.py", "py")
     elif ziel == "android":
-        quellen = lauf("android/app/src/main", "*.kt", "regex") + lauf("android/app/src/main", "*.xml", "xml")
+        quellen = (lauf("android/app/src/main", "*.kt", "regex") + lauf("android/app/src/main", "*.xml", "xml")
+                   + lauf("android/core/src/main", "*.kt", "regex"))
     elif ziel == "apple":
         quellen = lauf("ios", "*.swift", "regex") + lauf("mac/Sources", "*.swift", "regex")
     else:
         quellen = lauf("windows/src", "*.cs", "regex")
     return [(p, a) for p, a in quellen if p.relative_to(wurzel).as_posix() not in erzeugt]
+
+
+AUSNAHME_ANFANG = "texte-ausnahme-anfang"
+AUSNAHME_ENDE = "texte-ausnahme-ende"
+
+
+def _ausnahmezeilen(pfad: Path) -> set[int]:
+    """Zeilen zwischen `texte-ausnahme-anfang: Grund` und `texte-ausnahme-ende` (in einem Kommentar). Gedacht für
+    Stellen, an denen die Sprache oder das Gerüst nur Zeichenketten im Quelltext zulässt (zum Beispiel die
+    App Intents von Apple, die ihre Titel zur Übersetzungszeit lesen). Ein Anfang braucht einen Grund."""
+    aus: set[int] = set()
+    offen = False
+    for n, zeile in enumerate(pfad.read_text(encoding="utf-8").splitlines(), 1):
+        if AUSNAHME_ANFANG in zeile:
+            if not re.search(AUSNAHME_ANFANG + r":\s*\S", zeile):
+                raise TexteFehler(f"{pfad}:{n}: {AUSNAHME_ANFANG} braucht einen Grund („{AUSNAHME_ANFANG}: Grund“)")
+            offen = True
+        elif AUSNAHME_ENDE in zeile:
+            offen = False
+        if offen:
+            aus.add(n)
+    return aus
 
 
 def _muster(text: str):
@@ -569,6 +594,19 @@ def _muster(text: str):
     if len("".join(t for a, t in teile if a == "t").strip()) < 4:
         return None
     return re.compile("".join(re.escape(t) if a == "t" else ".+?" for a, t in teile), re.S)
+
+
+KENNUNG = re.compile(r"(#|//)\s*kennung\b")
+
+
+def _kennung_zeilen(pfad: Path) -> set[int]:
+    """Zeilen, die mit „# kennung“ (Python) oder „// kennung“ enden: dort steht ein gespeicherter Wert (Schlüssel,
+    Kennung in config.json oder einer Datei), der zufällig wie ein Anzeigetext lautet („dunkel“, „rechts“) – kein Text."""
+    try:
+        zeilen = pfad.read_text(encoding="utf-8-sig").splitlines()
+    except OSError:
+        return set()
+    return {i for i, z in enumerate(zeilen, 1) if KENNUNG.search(z)}
 
 
 def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str]:
@@ -597,7 +635,11 @@ def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str
     for pfad, art in _quelldateien(wurzel, ziel):
         literale = (_literale_python(pfad) if art == "py" else _literale_xml(pfad) if art == "xml"
                     else _literale_regex(pfad))
+        kennungen = _kennung_zeilen(pfad)
+        ausnahmen = _ausnahmezeilen(pfad)
         for zeile, lit in literale:
+            if zeile in kennungen or zeile in ausnahmen:
+                continue
             s = lit.strip()
             for k, m, enthalten, t in kandidaten:
                 if m.fullmatch(s) or (enthalten and t in lit):

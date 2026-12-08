@@ -17,6 +17,7 @@ import android.widget.TextView
 import android.widget.Toast
 import de.stundenplanwidget.app.core.Diagnose
 import de.stundenplanwidget.app.core.Links
+import de.stundenplanwidget.app.core.Texte
 import de.stundenplanwidget.app.core.Untis
 import java.util.concurrent.Executors
 
@@ -38,7 +39,9 @@ class AboutActivity : Activity() {
         diagnose = findViewById(R.id.diagnose)
         status = findViewById(R.id.status)
 
-        findViewById<TextView>(R.id.version).text = "Version ${DebugInfo.appVersion(this)}"
+        findViewById<TextView>(R.id.description).text =
+            Texte.einstInfoBeschreibung + "\n\n" + Texte.einstInfoInoffiziell + " " + Texte.einstInfoVersprechen
+        findViewById<TextView>(R.id.version).text = Texte.einstInfoVersion(DebugInfo.appVersion(this))
         findViewById<TextView>(R.id.debug_info).text = DebugInfo.text(this)
 
         link(R.id.link_website, Links.WEBSITE)
@@ -49,10 +52,10 @@ class AboutActivity : Activity() {
         findViewById<View>(R.id.link_license).setOnClickListener { showLicense() }
 
         val copy = findViewById<Button>(R.id.copy_info)
-        val reset = Runnable { copy.text = Diagnose.COPY }
+        val reset = Runnable { copy.text = Texte.einstKopieren }
         copy.setOnClickListener {
-            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Versionen", DebugInfo.text(this)))
-            copy.text = Diagnose.COPIED
+            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(Texte.einstInfoVersionen, DebugInfo.text(this)))
+            copy.text = Texte.einstKopiert
             copy.removeCallbacks(reset)
             copy.postDelayed(reset, Diagnose.COPIED_MS)   // nach 2 s wieder „Kopieren“
         }
@@ -69,7 +72,7 @@ class AboutActivity : Activity() {
             try {
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
             } catch (_: ActivityNotFoundException) {
-                Toast.makeText(this, "Kein Browser gefunden: $url", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, Texte.fehlerKeinBrowser(url), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -94,7 +97,7 @@ class AboutActivity : Activity() {
                 setTextColor(getColor(R.color.ink))
             })
         }
-        AlertDialog.Builder(this).setTitle("MIT-Lizenz").setView(box).setPositiveButton("Schließen", null).show()
+        AlertDialog.Builder(this).setTitle(Texte.dialogLizenzTitel).setView(box).setPositiveButton(Texte.einstSchliessen, null).show()
     }
 
     private fun setStatus(text: String, error: Boolean) {
@@ -108,11 +111,11 @@ class AboutActivity : Activity() {
         val cfg = Settings.load(this)
         val accounts = cfg.complete
         if (accounts.isEmpty()) {
-            setStatus("Bitte zuerst einen Zugang hinzufügen.", true)
+            setStatus(Texte.diagnoseOhneZugang, true)
             return
         }
         diagnose.isEnabled = false
-        setStatus("Diagnose wird erstellt … (kann eine halbe Minute dauern)", false)
+        setStatus(Texte.diagnoseLaeuft, false)
         io.execute {
             val ids = HashMap<String, Int>()   // Kennung → Ersatznummer, für den ganzen Bericht (SI-7)
             val report = try {
@@ -126,7 +129,7 @@ class AboutActivity : Activity() {
                 })
             } catch (_: Throwable) {
                 // Fester Satz wie in der Referenz: weder Klassenname noch Text der Ausnahme (SI-7), auch nicht im Fehlerbericht
-                runOnUiThread { done(); setStatus(Diagnose.FAILED, true) }
+                runOnUiThread { done(); setStatus(Texte.diagnoseFehler, true) }
                 return@execute
             }
             runOnUiThread { done(); showReport(report) }
@@ -146,7 +149,7 @@ class AboutActivity : Activity() {
             addView(android.widget.LinearLayout(this@AboutActivity).apply {
                 orientation = android.widget.LinearLayout.VERTICAL
                 addView(TextView(this@AboutActivity).apply {
-                    text = Diagnose.NOTE
+                    text = Texte.diagnoseNachher
                     textSize = 14f
                     setTextColor(getColor(R.color.ink))
                     setPadding(0, 0, 0, dp(12))
@@ -155,15 +158,15 @@ class AboutActivity : Activity() {
             })
         }
         AlertDialog.Builder(this)
-            .setTitle("Diagnose erstellt")
+            .setTitle(Texte.dialogDiagnoseTitel)
             .setView(box)
-            .setPositiveButton("Teilen") { _, _ ->
+            .setPositiveButton(Texte.einstTeilen) { _, _ ->
                 val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                    .putExtra(Intent.EXTRA_SUBJECT, "Stundenplan-Widget: Diagnose")
+                    .putExtra(Intent.EXTRA_SUBJECT, Texte.teilenBetreffDiagnose)
                     .putExtra(Intent.EXTRA_TEXT, report)
-                startActivity(Intent.createChooser(send, "Diagnose teilen"))
+                startActivity(Intent.createChooser(send, Texte.teilenTitelDiagnose))
             }
-            .setNegativeButton("Schließen", null)
+            .setNegativeButton(Texte.einstSchliessen, null)
             .show()
     }
 }

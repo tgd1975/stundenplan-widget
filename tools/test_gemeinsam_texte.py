@@ -120,7 +120,7 @@ class ErzeugerTest(unittest.TestCase):
         self.assertIn('f"Zahl {n}"', code)
 
     def test_kotlin(self):
-        k = self.ausgabe["android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt"]
+        k = self.ausgabe["android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt"]
         self.assertIn("package de.stundenplanwidget.app.core", k)
         self.assertIn('const val nochKeineDaten = "Noch keine Daten."', k)
         self.assertIn('fun unerwarteteAntwortBei(wo: String): String = "Unerwartete Antwort (${wo})."', k)
@@ -215,8 +215,8 @@ class DateienTest(unittest.TestCase):
         t, w = mit_beispiel()
         with t:
             self.assertEqual(sorted(gt.erzeugen(w, "android")),
-                             ["android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt",
-                              "android/app/src/main/res/values/texte.xml"])
+                             ["android/app/src/main/res/values/texte.xml",
+                              "android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt"])
             self.assertEqual(gt.plattformen_mit_datei(w), ["android"])
             self.assertEqual(gt.erzeugen(w, "mac"), ["ios/Core/Sources/StundenplanCore/Texte.swift"])
             self.assertEqual(gt.pruefen(w), [])
@@ -260,6 +260,18 @@ class DateienTest(unittest.TestCase):
             self.assertEqual(len(treffer), 1)
             self.assertIn("linux/a.py:2", treffer[0])
 
+    def test_kennung_zeile_ist_ausgenommen(self):
+        t, w = mit_beispiel()
+        with t:
+            (w / "linux").mkdir()
+            (w / "linux/a.py").write_text('A = "Noch keine Daten."   # kennung\nB = "Noch keine Daten."\n',
+                                          encoding="utf-8")
+            (w / "windows/src").mkdir(parents=True)
+            (w / "windows/src/A.cs").write_text('string a = "Noch keine Daten.";   // kennung\n', encoding="utf-8")
+            self.assertEqual(len(gt.kopien(w, "linux")), 1)
+            self.assertIn("linux/a.py:2", gt.kopien(w, "linux")[0])
+            self.assertEqual(gt.kopien(w, "windows"), [])
+
     def test_kopien_in_kotlin_swift_csharp_und_xml(self):
         t, w = mit_beispiel()
         with t:
@@ -276,6 +288,22 @@ class DateienTest(unittest.TestCase):
             self.assertEqual(len(gt.kopien(w, "apple")), 1)
             self.assertEqual(len(gt.kopien(w, "windows")), 1)
             self.assertEqual(len(gt.kopien(w, "linux")), 0)
+
+    def test_kopien_ausnahme_zwischen_markierungen(self):
+        t, w = mit_beispiel()
+        with t:
+            (w / "ios").mkdir()
+            (w / "ios/A.swift").write_text(
+                '// texte-ausnahme-anfang: App Intents lesen Titel zur Übersetzungszeit\n'
+                'let a = "Noch keine Daten."\n'
+                '// texte-ausnahme-ende\n'
+                'let b = "Noch keine Daten."\n', encoding="utf-8")
+            treffer = gt.kopien(w, "apple")
+            self.assertEqual(len(treffer), 1)
+            self.assertIn("ios/A.swift:4", treffer[0])
+            (w / "ios/A.swift").write_text('// texte-ausnahme-anfang\nlet a = 1\n', encoding="utf-8")
+            with self.assertRaises(gt.TexteFehler):
+                gt.kopien(w, "apple")
 
     def test_ungueltige_texte_json_ist_ein_befund(self):
         t, w = mit_beispiel()

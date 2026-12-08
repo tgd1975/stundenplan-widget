@@ -4,8 +4,8 @@
 
 ```text
 android/        Android-App (Kotlin, Framework-APIs, keine Abhängigkeiten)
-  app/src/main/java/de/stundenplanwidget/app/core/   Datenkern ohne android.* (JVM-testbar)
-  app/src/main/java/de/stundenplanwidget/app/        Widgets, Einstellungen, Hintergrundabruf
+  core/src/main/kotlin/de/stundenplanwidget/app/core/   Datenkern ohne android.* (Modul :core, JVM-testbar)
+  app/src/main/java/de/stundenplanwidget/app/           Widgets, Einstellungen, Hintergrundabruf
 ios/            iPhone-App mit Widgets (Swift, SwiftUI/WidgetKit, ab iOS 17)
   Core/         Datenkern als Swift-Paket ohne UIKit (swift test, auch unter Linux)
   App/ Widgets/ Shared/   App, Widget-Erweiterung, gemeinsamer Speicher und Darstellung
@@ -17,7 +17,10 @@ windows/        Windows-Widget (C# 5 / WinForms, .NET Framework 4.x)
 linux/          Conky-Widgets (Python ≥ 3.10, nur Standardbibliothek)
   untis.py      Datenkern – Referenzimplementierung
   feste.py      Jahreszeiten, Feste, Geburtstage – Referenzimplementierung
-  stundenplan.py  Kommandozeile, Conky-Ausgabe, Widget-Verwaltung
+  stundenplan.py  Kommandozeile und Einrichtungsdialog
+  konfig.py, schluessel.py, abruf.py, conky.py, widgets.py, diagnose.py  Einstellungen, Schlüsselspeicher, Abruf,
+                Darstellung, Widget-Verwaltung, Diagnose (Aufbau: linux/README.md)
+  texte.py      erzeugt aus gemeinsam/texte.json
 assets/decor/   Schmuckbilder (erzeugt mit tools/make_decor.py)
 gemeinsam/      Testfälle, fiktive Daten und alle sichtbaren Texte für alle Plattformen (erzeugt mit tools/gemeinsam.py
                 und tools/gemeinsam_texte.py; README.md, texte.md)

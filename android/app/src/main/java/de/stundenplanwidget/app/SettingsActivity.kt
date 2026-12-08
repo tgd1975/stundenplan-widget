@@ -2,7 +2,6 @@ package de.stundenplanwidget.app
 
 import android.app.Activity
 import android.app.AlertDialog
-import android.appwidget.AppWidgetManager
 import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
@@ -25,6 +24,7 @@ import android.widget.TextView
 import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Kid
 import de.stundenplanwidget.app.core.Present
+import de.stundenplanwidget.app.core.Texte
 import java.util.concurrent.Executors
 
 /** Zugänge (Liste), Kinder (Anzeigename, Geburtstag), Anzeige und Design. */
@@ -58,12 +58,6 @@ class SettingsActivity : Activity() {
         }
         setContentView(R.layout.activity_settings)
 
-        // Früher war diese Activity die Konfiguration des Widgets – ein so gestartetes Widget behalten.
-        val widgetId = intent?.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
-            ?: AppWidgetManager.INVALID_APPWIDGET_ID
-        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID)
-            setResult(RESULT_OK, Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId))
-
         accounts = v(R.id.accounts)
         noAccounts = v(R.id.no_accounts)
         kidsBox = v(R.id.kids_box)
@@ -76,10 +70,15 @@ class SettingsActivity : Activity() {
         offsetBox = v(R.id.offset_box)
         islamicOffset = v(R.id.islamic_offset)
         status = v(R.id.status)
+        // Sätze aus zwei Texten (Hauptsatz und Hinweis), mit einem Leerzeichen angehängt
+        v<TextView>(R.id.intro).text = Texte.einstEinleitung + " " + Texte.hinweisWidgetHinzufuegen
+        v<TextView>(R.id.footer).text = Texte.hinweisWidgetKindWaehlen + " " + Texte.einstZugangsdatenGeraet
+        shortNames.text = Texte.einstKuerzelStattNamen + " (" + Texte.einstKuerzelHinweis + ")"
+        v<TextView>(R.id.islamic_offset_label).text = Texte.einstRamadanVerschieben + " (" + Texte.einstRamadanHinweis + ")"
 
         val cfg = Settings.load(this)
         interval.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-            intervals.map { if (it < 60) "alle $it Minuten" else if (it == 60) "stündlich" else "alle ${it / 60} Stunden" })
+            intervals.map { if (it < 60) Texte.intervallMinuten(it) else if (it == 60) Texte.intervallStuendlich else Texte.intervallStunden(it / 60) })
         interval.setSelection(intervals.indexOfFirst { it >= cfg.refreshMinutes }.let { if (it < 0) 1 else it })
         shortNames.isChecked = cfg.shortNames
         showTeacher.isChecked = cfg.showTeacher
@@ -88,15 +87,14 @@ class SettingsActivity : Activity() {
         for (f in listOf("") + Feste.FESTIVALS) {
             val rb = RadioButton(this)
             rb.id = View.generateViewId()
-            rb.text = if (f.isEmpty()) "keines" else Feste.FESTIVAL_NAMES[f]
+            rb.text = if (f.isEmpty()) Texte.einstFestKeines else Feste.FESTIVAL_NAMES[f]
             festivals.addView(rb)
             festivalButtons[f] = rb
         }
         (festivalButtons[cfg.festival] ?: festivalButtons.getValue("")).isChecked = true
         for (rb in festivalButtons.values) rb.setOnCheckedChangeListener { _, checked -> if (checked) saveTheme() }
         islamicOffset.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item,
-            offsets.map { when { it == 0 -> "nicht verschieben"; it == 1 -> "1 Tag später"; it == -1 -> "1 Tag früher"
-                it > 0 -> "$it Tage später"; else -> "${-it} Tage früher" } })
+            offsets.map { when { it == 0 -> Texte.verschiebungKeine; it > 0 -> Texte.verschiebungSpaeter(it); else -> Texte.verschiebungFrueher(-it) } })
         islamicOffset.setSelection(offsets.indexOf(cfg.islamicOffset).coerceAtLeast(0))
         val designs = themeStandard.parent as RadioGroup
         designButtons["standard"] = themeStandard
@@ -121,12 +119,12 @@ class SettingsActivity : Activity() {
         v<Button>(R.id.about).setOnClickListener { startActivity(Intent(this, AboutActivity::class.java)) }
         v<Button>(R.id.add_account).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
         v<Button>(R.id.refresh_now).setOnClickListener {
-            CrashLog.guard(this, "Jetzt aktualisieren") {
+            CrashLog.guard(this, "Sofort abrufen") {
                 if (!Settings.load(this).isComplete) {
-                    setStatus("Bitte zuerst einen Zugang hinzufügen.", true)
+                    setStatus(Texte.diagnoseOhneZugang, true)
                 } else {
                     Scheduler.refreshNow(this, true)
-                    setStatus("Aktualisiere im Hintergrund …", false)
+                    setStatus(Texte.einstLadeNeu, false)
                     render()
                 }
             }
@@ -141,7 +139,7 @@ class SettingsActivity : Activity() {
             showAccounts()
         } catch (e: Throwable) {
             CrashLog.record(this, "Einstellungen anzeigen", e, fatal = false)
-            setStatus("Fehler beim Anzeigen: ${e.javaClass.simpleName}: ${e.message.orEmpty()}", true)
+            setStatus(Texte.fehlerAnzeigen(e.javaClass.simpleName, e.message.orEmpty()), true)
         }
     }
 
@@ -210,12 +208,12 @@ class SettingsActivity : Activity() {
         for (acc in cfg.accounts) {
             val data = Repository.load(this, acc)
             val sub = when {
-                data.error.isNotEmpty() -> "⚠ " + data.error
+                data.error.isNotEmpty() -> Texte.fehlerZeile(data.error)
                 data.children.isNotEmpty() -> data.children.joinToString(", ") { c ->
-                    (cfg.aliases["${acc.id}:${c.child.id}"] ?: c.child.name) + if (c.child.className.isNotEmpty()) " (${c.child.className})" else ""
+                    (cfg.aliases["${acc.id}:${c.child.id}"] ?: c.child.name).let { n -> if (c.child.className.isNotEmpty()) Texte.einstKindMitZusatz(n, c.child.className) else n }
                 }
-                data.fetchedAt > 0 -> "keine Kinder gefunden"
-                else -> "noch nicht geladen"
+                data.fetchedAt > 0 -> Texte.zugangKeineKinder
+                else -> Texte.zugangKeineDaten
             }
             listItem(accounts, acc.label, sub, data.error.isNotEmpty()) {
                 startActivity(Intent(this, AccountActivity::class.java).putExtra(AccountActivity.EXTRA_ACCOUNT, acc.id))
@@ -228,10 +226,10 @@ class SettingsActivity : Activity() {
         for (k in all) {
             val bday = cfg.birthdays[k.key].orEmpty()
             val sub = listOfNotNull(
-                k.data.child.className.takeIf { it.isNotEmpty() }?.let { "Klasse $it" },
+                k.data.child.className.takeIf { it.isNotEmpty() }?.let { Texte.einstKindKlasse(it) },
                 k.data.child.name.takeIf { it != k.name },
                 cfg.account(k.accountId)?.label?.takeIf { cfg.accounts.size > 1 },
-                bday.takeIf { it.isNotEmpty() }?.let { "Geburtstag $it" },
+                bday.takeIf { it.isNotEmpty() }?.let { Texte.einstKindGeburtstagZeile(it) },
             ).joinToString(" · ")
             listItem(kids, k.name, sub, false) { editKid(k) }
         }
@@ -254,25 +252,25 @@ class SettingsActivity : Activity() {
         }
         val bday = EditText(this).apply {
             setText(cfg.birthdays[k.key] ?: "")
-            hint = "TT.MM. oder TT.MM.JJJJ"
+            hint = Texte.einstGeburtstagPlatzhalter
             inputType = InputType.TYPE_CLASS_DATETIME or InputType.TYPE_DATETIME_VARIATION_DATE
             isSingleLine = true
         }
-        box.addView(label("Anzeigename (leer = aus WebUntis: ${k.data.child.name})"))
+        box.addView(label(Texte.einstAnzeigename + " (" + Texte.einstAnzeigenameHinweis(k.data.child.name) + ")"))
         box.addView(name)
-        box.addView(label("Geburtstag (für die Ballons)"))
+        box.addView(label(Texte.einstGeburtstag + " (" + Texte.einstGeburtstagZweck + ")"))
         box.addView(bday)
         val dialog = AlertDialog.Builder(this)
             .setTitle(k.name)
             .setView(box)
-            .setPositiveButton("Speichern", null)
-            .setNegativeButton("Abbrechen", null)
+            .setPositiveButton(Texte.speichern, null)
+            .setNegativeButton(Texte.einstAbbrechen, null)
             .create()
         dialog.setOnShowListener {
             dialog.getButton(AlertDialog.BUTTON_POSITIVE)?.setOnClickListener {
                 val b = bday.text.toString().trim()
                 if (b.isNotEmpty() && Feste.parseBirthday(b) == null) {
-                    bday.error = "Ungültiges Datum – z. B. 14.03. oder 14.03.2015"
+                    bday.error = Texte.einstGeburtstagUngueltig
                     return@setOnClickListener
                 }
                 val alias = name.text.toString().trim().takeIf { it != k.data.child.name }
