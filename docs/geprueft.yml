@@ -5,8 +5,9 @@
 # Ein gemeldetes Gerät kommt unter „geraete“, ohne Namen von Personen:
 #   geraete:
 #     - { geraet: Pixel 7, system: Android 15, version: 2.0.0-beta.7, datum: 2026-12-10 }
-# „version“ ist die Version der Widgets auf diesem Gerät. Nach einer neuen Hauptversion zeigt die
-# Seite ältere Zeilen von selbst getrennt.
+# „version“ ist die Version der Widgets auf diesem Gerät. Die Seite zeigt sie als x.y und vermerkt
+# von selbst, wenn es nicht die neueste Version der Plattform ist (Patches zählen nicht).
+# „dabei“ ist ein ganzer Satz; er steht in der Tabelle unter „womit“.
 
 android:
   name: Android
@@ -14,7 +15,7 @@ android:
   versionen: ["8.0", "11", "15"]
   womit: "Android {versionen} im Emulator"
   zeile: "mit Android {versionen}"
-  dabei: die Widgets selbst
+  dabei: Die Widgets selbst laufen.
   geraete: []
 
 iphone:
@@ -51,6 +52,6 @@ linux:
   versionen: ["3.10", "3.13"]
   womit: "Ubuntu mit Python {versionen}"
   zeile: "mit Python {versionen}, ohne die Anzeige in Conky"
-  dabei: nur die Daten, nicht die Anzeige in Conky
+  dabei: Nur die Daten werden getestet, nicht die Anzeige in Conky.
   geraete:
     - { geraet: Lenovo Yoga 7 2-in-1 (Laptop), system: Ubuntu 26.10 mit GNOME (Wayland), version: 2.0.0-beta.7, datum: 2026-12-07 }
