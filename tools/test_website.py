@@ -76,6 +76,10 @@ class AussehenTest(unittest.TestCase):
     def test_theme_in_den_farben_der_gestaltung(self):
         theme = config()["theme"]
         self.assertTrue((DOCS / theme["logo"]).is_file())
+        # dunkel die gelbe Bildmarke aus der eigenen Vorlage
+        logo = (ROOT / config()["theme"]["custom_dir"] / "partials" / "logo.html").read_text(encoding="utf-8")
+        self.assertIn("gestaltung/bildmarke-gelb.svg", logo)
+        self.assertTrue((GESTALTUNG / "bildmarke-gelb.svg").is_file())
         self.assertTrue((DOCS / theme["favicon"]).is_file())
         self.assertEqual(theme["font"]["text"], "Lexend")
         for p in theme["palette"]:
@@ -133,6 +137,25 @@ class KontrastTest(unittest.TestCase):
                 k = kontrast(farbe("on-status", thema), farbe(status, thema))
                 self.assertGreaterEqual(k, 4.5, f"on-status auf {status} ({thema}): {k:.2f}")
         self.assertGreaterEqual(kontrast(farbe("on-tinte", "light"), farbe("tinte", "light")), 4.5)
+
+    def test_website(self):
+        """Lektüre-Gelb und Graphit: Text auf den Gründen der Website, Schrift im Kopf, Links, Marke „Stabil“."""
+        for thema in ("light", "dark"):
+            for grund in ("web-bg", "web-surface"):
+                for text in ("web-ink", "web-muted", "change"):
+                    k = kontrast(farbe(text, thema), farbe(grund, thema))
+                    self.assertGreaterEqual(k, 4.5, f"{text} auf {grund} ({thema}): {k:.2f}")
+            self.assertGreaterEqual(kontrast(farbe("web-ink", thema), farbe("now", thema)), 4.5, f"<mark> ({thema})")
+        paare = {   # Schrift, Grund
+            "Kopf hell": (farbe("graphit", "light"), farbe("gelb", "light")),
+            "Links hell": (farbe("graphit", "light"), farbe("web-bg", "light")),
+            "Kopf dunkel": (farbe("gelb", "dark"), farbe("web-surface", "dark")),
+            "Links dunkel": (farbe("gelb", "dark"), farbe("web-bg", "dark")),
+            "Stabil hell": (farbe("on-status", "light"), farbe("graphit", "light")),
+            "Stabil dunkel": (farbe("on-status", "dark"), farbe("gelb", "dark")),
+        }
+        for name, (text, grund) in paare.items():
+            self.assertGreaterEqual(kontrast(text, grund), 4.5, f"{name}: {kontrast(text, grund):.2f}")
 
     def test_farbvorlagen(self):
         for name, v in tokens()["templates"]["palettes"].items():

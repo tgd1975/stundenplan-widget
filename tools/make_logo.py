@@ -120,6 +120,9 @@ def main() -> None:
         "bildmarke-auf-tinte": zeichen(hell["on-tinte"], hell["tinte"], hell["marker"]),
         "bildmarke-schwarz": zeichen_einfarbig(hell["ink"], "loch-schwarz"),
         "bildmarke-weiss": zeichen_einfarbig("#ffffff", "loch-weiss"),
+        # Kopf der Website: hell graphit auf gelb, dunkel gelb auf graphit; die Zeile im Marker ausgespart
+        "bildmarke-auf-gelb": zeichen_einfarbig(hell["graphit"], "loch-auf-gelb"),
+        "bildmarke-gelb": zeichen_einfarbig(hell["gelb"], "loch-gelb"),
     }
     for name, inhalt in bild.items():
         dateien[name] = svg(z, z[2] * 2, z[3] * 2, inhalt, "stundenplan-widget")
