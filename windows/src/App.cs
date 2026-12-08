@@ -439,12 +439,17 @@ namespace StundenplanWidget
             foreach (var a in jobs) lastAttempt[a.Id] = now;
             RepaintAll();
             DateTime today = DateTime.Today;
+            // Die letzten Daten je Zugang: bei einem Verbindungsfehler bleiben sie stehen (RFE-1).
+            var previous = new Dictionary<string, AccountData>();
+            foreach (var a in jobs) { var last = State(a); if (last.HasData) previous[a.Id] = last; }
             ThreadPool.QueueUserWorkItem(delegate
             {
                 foreach (var a in jobs)
                 {
                     AccountData res = null; string err = null; int code = 0;
-                    try { res = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today); }
+                    AccountData old;
+                    previous.TryGetValue(a.Id, out old);
+                    try { res = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today, null, old); }
                     catch (UntisException ex) { err = ex.Message; code = ex.Code; }
                     catch (Exception ex) { err = ex.GetType().Name + ": " + ex.Message; }
                     Account job = a; AccountData r = res; string e = err; int c = code;
