@@ -303,11 +303,9 @@ def render_absences(o: Out, kid: abruf.Kid, today: dt.date, compact=False):
 
 def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=False, error=""):
     """Nachrichten des Tages (★) und Mitteilungen (✉); Nachrichten und Ungelesenes mit Balken in Blau (color4).
-    error (Fehler beim Laden): ohne Zeilen statt des Leertexts, sonst über der Liste."""
+    error (Fehler beim Laden): rote Zeilen unter dem Hinweis bzw. der Liste, wie in jedem Bereich (TD-54)."""
     items = u.messages_view(messages, today)
-    for line in error.splitlines():
-        o.note(line, "${color2}")
-    if not items and not error:
+    if not items:
         o.note(texte.LEER_MITTEILUNGEN)
     items, more = cut("messages", items, compact)
     for m in items:
@@ -317,6 +315,19 @@ def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=F
                m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, "✉"),
                icon_col=col or "${color1}")
     o.more(more)
+    error_lines(o, error)
+
+
+def error_lines(o: Out, error: str):
+    """Rote Fehlerzeilen eines Bereichs, direkt unter seinem Hinweis bzw. seiner Liste (TD-54)."""
+    for line in error.splitlines():
+        o.note(line, "${color2}")
+
+
+def section_error(kid: abruf.Kid, states: dict, section: str) -> str:
+    """Fehlerzeile eines Bereichs („⚠ Hausübungen: …“) oder leer; „von der Schule nicht angeboten“ ist kein Fehler."""
+    e = states[kid.acc.id].messagesError if section == "messages" else kid.data.errors.get(section)
+    return texte.fehler_bereich_zeile(u.SECTION_TITLES[section], e) if e and e != u.CLASSREG_NOT_OFFERED else ""
 
 
 def messages_error(accounts: List[konfig.Account], states: dict, multi: bool) -> str:
@@ -408,6 +419,7 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                 view = u.pick_day(kid.data.lessons, now)
                 o.header(view.title if view else texte.BEREICH_STUNDENPLAN, view.date_text if view else "", sub)
                 render_timetable(o, cfg, kid, now)
+                error_lines(o, section_error(kid, states, widget))
             elif widget == "all":
                 o.header(u.first_name(kid.name) + pos, tag_datum(today))
                 for s in konfig.shown_tabs(tabs):   # gewählte Bereiche untereinander: Stundenplan ganz, sonst u.list_cut
@@ -416,19 +428,19 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                         o.section(texte.sammel_stundenplan_titel(view.title, view.date_text) if view
                                   else texte.BEREICH_STUNDENPLAN)
                         render_timetable(o, cfg, kid, now, compact=True)
+                        error_lines(o, section_error(kid, states, s))
                     elif s == "messages":   # Mitteilungen des Zugangs des gezeigten Kindes
                         o.section(u.SECTION_TITLES[s])
-                        render_messages(o, states[kid.acc.id].messages, today, compact=True)
+                        render_messages(o, states[kid.acc.id].messages, today, compact=True,
+                                        error=section_error(kid, states, s))
                     else:
                         o.section(u.SECTION_TITLES[s])
                         SECTION_RENDER[s](o, kid, today, compact=True)
+                        error_lines(o, section_error(kid, states, s))   # TD-54: je Bereich unter seinem Hinweis
             else:
                 o.header(titles[widget], tag_datum(today), sub)
                 SECTION_RENDER[widget](o, kid, today)
-            for s in konfig.shown_tabs(tabs) if widget == "all" else [widget]:
-                e = states[kid.acc.id].messagesError if s == "messages" else kid.data.errors.get(s)
-                if e and e != u.CLASSREG_NOT_OFFERED:   # steht schon als Hinweis im Bereich
-                    o.note(texte.fehler_bereich_zeile(u.SECTION_TITLES[s], e), "${color2}")
+                error_lines(o, section_error(kid, states, widget))
     for e in acc_errors[:2]:
         o.note(e, "${color2}")
     fetched = [states[a.id].fetchedAt for a in cfg.accounts if states[a.id].fetchedAt]
