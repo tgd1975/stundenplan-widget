@@ -88,7 +88,7 @@ Die **Info** steht in der App ganz unten, unter den Einstellungen. Sie zeigt:
 - Name und Version der App
 - den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
 - das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
-- Links zu Website, Anleitung für iPhone, Quelltext und „Problem melden“ sowie **Auf meinem Gerät geprüft**: Das öffnet im Browser das Formular für die Seite [Geprüfte Geräte](geprueft.md), schon mit Plattform, Gerät, Betriebssystem und Version der Widgets ausgefüllt (nie mit Namen, Schulen oder Zugängen). Abgeschickt wird erst dort, von dir, und du kannst vorher alles ändern.
+- Links zu Website, Anleitung für iPhone, Quelltext und „Problem melden“ sowie **Auf meinem Gerät geprüft**: Das öffnet im Browser das Formular für die Seite [Geprüfte Geräte](geprueft.md), schon mit Plattform, Gerät, Betriebssystem und Version der Widgets ausgefüllt (nie mit Namen, Schulen oder Zugängen). GitHub sieht diese Angaben schon beim Öffnen. Ein Eintrag entsteht erst, wenn du abschickst; vorher kannst du alles ändern. [Mehr dazu](datenschutz.md#die-meldung-auf-meinem-gerat-gepruft)
 - die Zeile „© 2026 tgd1975 · MIT-Lizenz“ und darunter **Lizenztext anzeigen**
 - **Datenaustausch mit Widgets**, wie oben beschrieben
 
