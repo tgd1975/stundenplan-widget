@@ -82,7 +82,7 @@ namespace StundenplanWidget
                 case "classreg": return Texte.BereichKlassenbuch;
                 case "absences": return Texte.BereichAbwesenheiten;
                 case "messages": return Texte.BereichMitteilungen;
-                case "all": return "Sammelwidget";   // dokumentierte Abweichung (texte.json, _abweichungen.widget_sammel)
+                case "all": return Texte.WidgetSammel;
                 case "overview": return Texte.BereichUebersicht;
             }
             return kind;

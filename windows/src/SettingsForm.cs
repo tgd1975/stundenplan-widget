@@ -159,13 +159,13 @@ namespace StundenplanWidget
             Heading(Texte.EinstUeberschriftZugaenge);
             lAccounts = new ListBox(); lAccounts.Height = 84; lAccounts.Dock = DockStyle.Fill; lAccounts.IntegralHeight = false;
             var accButtons = new FlowLayoutPanel(); accButtons.FlowDirection = FlowDirection.TopDown; accButtons.WrapContents = false; accButtons.AutoSize = true; accButtons.Margin = new Padding(0);
-            bAdd = Btn(Texte.EinstHinzufuegen + " …"); bEdit = Btn("Bearbeiten …");   // TEXT-NACHTRAG: einst_bearbeiten bRemove = Btn(Texte.EinstEntfernen);
+            bAdd = Btn(Texte.EinstHinzufuegen); bEdit = Btn(Texte.EinstAendernTooltip); bRemove = Btn(Texte.EinstEntfernen);
             foreach (var b in new[] { bAdd, bEdit, bRemove }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(110, 0); accButtons.Controls.Add(b); }
             AddRow(Texte.EinstReiterZugaenge, lAccounts, accButtons);
             Hint(Texte.EinstZugaengeBeschreibung);
 
             lKids = new ListBox(); lKids.Height = 64; lKids.Dock = DockStyle.Fill; lKids.IntegralHeight = false;
-            bKid = Btn("Bearbeiten …");   // TEXT-NACHTRAG: einst_bearbeiten bKid.MinimumSize = new Size(110, 0);
+            bKid = Btn(Texte.EinstAendernTooltip); bKid.MinimumSize = new Size(110, 0);
             AddRow(Texte.EinstReiterKinder, lKids, bKid);
             Hint(Texte.EinstKinderBeschreibung);
 
