@@ -58,6 +58,9 @@ GEBURT = mock_daten.GEBURTSTAGE[1234]                      # "2012-03-14"
 GEBURT_ZAHL = int(GEBURT.replace("-", ""))                 # 20120314
 GEBURT_PUNKT = ".".join(reversed(GEBURT.split("-")))       # "14.03.2012"
 GEBURT_JAHR = int(GEBURT[:4])                              # 2012
+GEBURT_MIA_PUNKT = ".".join(reversed(mock_daten.GEBURTSTAGE[1235].split("-")))   # "01.01.2015"
+GEBURT_SCHALTTAG_PUNKT = ".".join(reversed(mock_daten.GEBURTSTAG_SCHALTTAG.split("-")))   # "29.02.2016"
+GEBURT_SCHALTTAG_JAHR = int(mock_daten.GEBURTSTAG_SCHALTTAG[:4])
 GEBURT_ELTERN = mock_daten.GEBURTSTAGE[900]
 
 u.ALLOW_LOCAL_HTTP = True   # nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
@@ -124,8 +127,39 @@ def sandbox(with_secret_tool=True):
                     os.environ[k] = v
 
 
+class Verbindungstest(unittest.TestCase):
+    """Zusammenfassung im Verbindungstest: bei genau 1 die Einzahl."""
+
+    @staticmethod
+    def kind(lessons=0, homework=0, exams=0, entries=0, absences=0):
+        cd = u.ChildData(u.Child(1235, "Mia Muster", 52, "5a"))
+        cd.lessons = [object()] * lessons
+        cd.homework = [object()] * homework
+        cd.exams = [object()] * exams
+        cd.classreg = [u.ClassregItem("entry", 0) for _ in range(entries)] + \
+                      [u.ClassregItem("absence", 0) for _ in range(absences)]
+        return cd
+
+    def test_mehrzahl_und_null(self):
+        self.assertEqual("Mia Muster (5a): 0 Stunden, 2 Hausübungen, 3 Tests, 0 Klassenbucheinträge, 2 Abwesenheiten",
+                         u.child_summary(self.kind(0, 2, 3, 0, 2)))
+
+    def test_einzahl_bei_genau_eins(self):
+        self.assertEqual("Mia Muster (5a): 1 Stunde, 1 Hausübung, 1 Test, 1 Klassenbucheintrag, 1 Abwesenheit",
+                         u.child_summary(self.kind(1, 1, 1, 1, 1)))
+
+    def test_mitteilungen(self):
+        self.assertEqual(["0 Mitteilungen/Nachrichten", "1 Mitteilung/Nachricht", "2 Mitteilungen/Nachrichten"],
+                         [u.messages_summary(n) for n in (0, 1, 2)])
+
+    def test_klasse_unbekannt(self):
+        cd = self.kind()
+        cd.child.className = ""
+        self.assertIn("(Klasse ?)", u.child_summary(cd))
+
+
 class Keyring(unittest.TestCase):
-    ACC = sp.Account("a1", "nessa.webuntis.com", "gym", "eltern")
+    ACC = sp.Account("a1", "schule.example", "gym-musterstadt", "eltern")
 
     def test_store_and_load(self):
         with sandbox():
@@ -164,7 +198,7 @@ class Keyring(unittest.TestCase):
             self.assertFalse(sp.CONFIG_DIR.exists())
 
     def test_legacy_file_moves_into_keyring(self):
-        other = sp.Account("a2", "nessa.webuntis.com", "gym", "schueler")
+        other = sp.Account("a2", "schule.example", "gym-musterstadt", "max")
         with sandbox():
             sp.CONFIG_DIR.mkdir(parents=True)
             sp.LEGACY_SECRET_FILE.write_text(json.dumps({self.ACC.secret_key: "alt", other.secret_key: "alt2"}))
@@ -284,10 +318,10 @@ def demo(max_errors=None, messages_error="", second_account=False):
             u.Message(30, "message", 20261121, 800, "Wandertag", "Direktion", "Schuhe"),
             u.Message(20, "message", 20261001, 800, "Alt und gelesen", "Direktion"),
             u.Message(19, "message", 20260901, 800, "Alt, ungelesen", "Direktion", unread=True)]
-    cfg = sp.Config(accounts=[sp.Account("a1", "x.webuntis.com", "schule", "eltern")])
+    cfg = sp.Config(accounts=[sp.Account("a1", "schule.example", "gym-musterstadt", "eltern")])
     states = {"a1": u.AccountData([max_, mia], msgs, messagesError=messages_error)}
     if second_account:
-        cfg.accounts.append(sp.Account("a2", "x.webuntis.com", "schule", "max"))
+        cfg.accounts.append(sp.Account("a2", "schule.example", "gym-musterstadt", "max"))
         states["a2"] = u.AccountData([], [], messagesError="Keine Berechtigung.")
     return cfg, states
 
@@ -496,14 +530,14 @@ class Festivals(unittest.TestCase):
         self.assertEqual("weihnachten", self.at("2027-01-06 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2027-01-07 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2027-01-03 10:00", self.HANUKKAH).key)
-        self.assertEqual("geburtstag", self.at("2027-01-01 10:00", self.XMAS, bdays=[("Mia Muster", "01.01.2015")]).key)
+        self.assertEqual("geburtstag", self.at("2027-01-01 10:00", self.XMAS, bdays=[("Mia Muster", GEBURT_MIA_PUNKT)]).key)
         self.assertEqual("zuckerfest", self.at("2027-03-10 10:00", self.RAMADAN).key)
         self.assertEqual("ramadan", self.at("2027-02-20 10:00", self.RAMADAN).key)
         self.assertEqual("ramadan", self.at("2031-01-03 10:00", self.RAMADAN).key)
         self.assertEqual("winter", self.at("2027-02-20 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2030-12-24 10:00", self.RAMADAN).key)
         self.assertEqual(("herbst", "sommer"), (self.at("2027-10-01 10:00", self.XMAS).key, self.at("2027-07-01 10:00", self.XMAS).key))
-        b = self.at("2026-12-06 10:00", self.HANUKKAH, bdays=[("Mia Muster", "06.12.2015")])
+        b = self.at("2026-12-06 10:00", self.HANUKKAH, bdays=[("Mia Muster", "06.12.")])
         self.assertEqual(("geburtstag", "geburtstag"), (b.key, b.ornament))
 
     def test_advent_daily_images(self):
@@ -539,8 +573,8 @@ class Festivals(unittest.TestCase):
     def test_birthday_formats(self):
         self.assertEqual((6, 12, 0), feste.parse_birthday("6.12"))
         self.assertIsNone(feste.parse_birthday("31.02."))
-        hits = feste.birthday_today([("Leo", "29.02.2016")], dt.date(2027, 2, 28))
-        self.assertEqual([("Leo", 11)], hits)
+        hits = feste.birthday_today([("Mia", GEBURT_SCHALTTAG_PUNKT)], dt.date(2027, 2, 28))   # kein 29.02.: der Vortag
+        self.assertEqual([("Mia", 2027 - GEBURT_SCHALTTAG_JAHR)], hits)
 
     def test_all_ornaments_exist(self):
         for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] + [f"chanukka{i}" for i in range(1, 9)] + [f"advent{i}" for i in range(1, 5)] + ["krippe", "engel", "stern", "stiefel"] + list(feste.ADVENT_MOTIVE):
@@ -556,10 +590,10 @@ class HttpsOnly(unittest.TestCase):
     def test_http_server_rejected(self):
         for local in (False, True):   # auch mit Mock-Schalter nur der eigene Rechner
             u.ALLOW_LOCAL_HTTP = local
-            for server in ("http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
-                           "http://127.0.0.1@nessa.webuntis.com", "http://10.0.2.2:8765"):
+            for server in ("http://schule.example", "HTTP://schule.example", "ftp://schule.example",
+                           "http://127.0.0.1@schule.example", "http://10.0.2.2:8765"):
                 with self.assertRaises(u.UntisError, msg=server) as e:
-                    u.Session(server, "gym")
+                    u.Session(server, "gym-musterstadt")
                 self.assertIn("https://", str(e.exception))
                 with self.assertRaises(u.UntisError, msg=server):
                     u._http("POST", server + "/x", {}, b"")
@@ -567,8 +601,8 @@ class HttpsOnly(unittest.TestCase):
     def test_local_http_only_in_tests(self):
         u.ALLOW_LOCAL_HTTP = False
         with self.assertRaises(u.UntisError):
-            u.Session("http://127.0.0.1:8765", "gym")
-        self.assertEqual("https://nessa.webuntis.com", u.Session("nessa.webuntis.com", "gym").base)
+            u.Session("http://127.0.0.1:8765", "gym-musterstadt")
+        self.assertEqual("https://schule.example", u.Session("schule.example", "gym-musterstadt").base)
 
 
 class PrivateFiles(unittest.TestCase):
@@ -581,7 +615,7 @@ class PrivateFiles(unittest.TestCase):
         return stat.S_IMODE(p.stat().st_mode)
 
     def test_new_files(self):
-        acc = sp.Account("a1", "nessa.webuntis.com", "gym", "eltern")
+        acc = sp.Account("a1", "schule.example", "gym-musterstadt", "eltern")
         with sandbox():
             sp.save_config(sp.Config(accounts=[acc]))
             sp.save_state(acc, u.AccountData())
@@ -601,6 +635,19 @@ class PrivateFiles(unittest.TestCase):
                 sp.main(["list-widgets"])
             self.assertEqual([0o700, 0o600], [self.mode(sp.CONFIG_DIR), self.mode(sp.CONFIG_FILE)])
             self.assertEqual([0o700, 0o600], [self.mode(sp.CACHE_DIR), self.mode(sp.CACHE_DIR / "state-a1.json")])
+
+    def test_rechtefehler_nennt_weder_pfad_noch_text(self):
+        """SI-7: Die Meldung auf der Konsole ist fest – kein Pfad mit dem Benutzernamen, kein Text der Ausnahme."""
+        with sandbox():
+            sp.CONFIG_DIR.mkdir(parents=True)
+            (sp.CONFIG_DIR / "max-gym-musterstadt.json").write_text("{}")
+            err = io.StringIO()
+            with mock.patch.object(Path, "chmod", side_effect=PermissionError(1, "Operation not permitted: max")), \
+                    contextlib.redirect_stderr(err):
+                sp.secure_existing()
+            self.assertIn(sp.SECURE_FEHLER, err.getvalue())
+            for wort in ("max", "gym-musterstadt", str(sp.CONFIG_DIR), "Operation"):
+                self.assertNotIn(wort, err.getvalue().replace("Dateien", ""))
 
 
 FAKE_CURL = """#!/bin/sh
@@ -711,12 +758,12 @@ class Widgets(unittest.TestCase):
         """bis 2.0.0-beta: stundenplan.conkyrc aus install.sh und add-widget-Dateien, alle auf derselben Stelle."""
         sp.widgets_dir().mkdir(parents=True)
         sp.legacy_widget_file().write_text(OLD_CONKYRC)
-        (sp.widgets_dir() / "uebersicht.conkyrc").write_text(sp.conky_text(sp.Widget("uebersicht", kind="Mia Maier")))
+        (sp.widgets_dir() / "uebersicht.conkyrc").write_text(sp.conky_text(sp.Widget("uebersicht", kind="Mia Muster")))
         sp.AUTOSTART_DIR.mkdir(parents=True)
         (sp.AUTOSTART_DIR / "stundenplan-widget.desktop").write_text("[Desktop Entry]\n")
         sp.save_config(sp.Config())
         cfg = sp.load_config_with_widgets()
-        self.assertEqual([("stundenplan", "stundenplan", "alle", 40), ("uebersicht", "uebersicht", "Mia Maier", 416)],
+        self.assertEqual([("stundenplan", "stundenplan", "alle", 40), ("uebersicht", "uebersicht", "Mia Muster", 416)],
                          [(w.name, w.widget, w.kind, w.gapX) for w in cfg.widgets])
         self.assertFalse(sp.legacy_widget_file().exists())
         self.assertFalse((sp.AUTOSTART_DIR / "stundenplan-widget.desktop").exists())

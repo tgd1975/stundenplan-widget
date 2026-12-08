@@ -471,6 +471,24 @@ _opener = urllib.request.build_opener(_NoRedirect)
 
 # getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die Schule
 # gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+def count_text(n: int, one: str, many: str) -> str:
+    """Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“."""
+    return f"{n} {one if n == 1 else many}"
+
+
+def child_summary(cd: "ChildData") -> str:
+    """Zeile des Verbindungstests je Kind: Zahl der gefundenen Einträge je Bereich, bei 1 in der Einzahl."""
+    entries = sum(c.kind == "entry" for c in cd.classreg)
+    return (f"{cd.child.name} ({cd.child.className or 'Klasse ?'}): {count_text(len(cd.lessons), 'Stunde', 'Stunden')}, "
+            f"{count_text(len(cd.homework), 'Hausübung', 'Hausübungen')}, {count_text(len(cd.exams), 'Test', 'Tests')}, "
+            f"{count_text(entries, 'Klassenbucheintrag', 'Klassenbucheinträge')}, "
+            f"{count_text(len(cd.classreg) - entries, 'Abwesenheit', 'Abwesenheiten')}")
+
+
+def messages_summary(n: int) -> str:
+    return count_text(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten")
+
+
 CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
 
 RPC_ERRORS = {
