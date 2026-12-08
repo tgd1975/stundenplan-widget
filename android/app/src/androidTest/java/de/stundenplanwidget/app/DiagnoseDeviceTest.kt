@@ -8,6 +8,8 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import de.stundenplanwidget.app.core.Diagnose
+import de.stundenplanwidget.app.core.ExactJson
+import de.stundenplanwidget.app.core.JsonNumber
 import de.stundenplanwidget.app.core.Session
 import de.stundenplanwidget.app.core.Untis
 import org.json.JSONArray
@@ -34,38 +36,35 @@ class DiagnoseDeviceTest {
     }
 
     /**
-     * Die Fälle aus anonymisieren.json (dieselbe Datei wie in den JVM-Tests), hier mit den Typen des Systems:
-     * Androids org.json (LinkedHashMap, Zahlen über Long hinaus als Double) und die ICU-Regex.
-     * Nur kennung_sehr_gross entfällt: Androids org.json liest 12345678901234567890 als Double – es ist dann nicht
-     * mehr dieselbe Zahl wie der Ziffern-Schlüssel "12345678901234567890" (SI-7 gilt trotzdem: die Zahl steht
-     * nie im Bericht, nur die Gleichheit mit dem Schlüssel geht verloren).
+     * Die Fälle aus anonymisieren.json (dieselbe Datei wie in den JVM-Tests), hier mit den Typen des Systems: ICU-Regex
+     * und Androids org.json für die Ausgabe. Die Eingabe liest wie in der App [ExactJson] (Zahlen mit Rohtext).
      */
     @Test
     fun sharedCasesOnDevice() {
-        val doc = JSONObject(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText())
-        val cases = doc.getJSONArray("faelle")
-        assertTrue("Fälle gelesen: ${cases.length()}", cases.length() >= 54)
-        var run = 0
-        for (n in 0 until cases.length()) {
-            val c = cases.getJSONObject(n)
-            if (c.getString("name") == "kennung_sehr_gross") continue
+        @Suppress("UNCHECKED_CAST")
+        val doc = ExactJson.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>
+        @Suppress("UNCHECKED_CAST")
+        val cases = doc["faelle"] as List<Map<String, Any?>>
+        assertTrue("Fälle gelesen: ${cases.size}", cases.size >= 54)
+        for (c in cases) {
             val ids = HashMap<String, Int>()
-            val input = c.getJSONArray("eingabe")
-            val expected = c.getJSONArray("erwartet")
-            for (i in 0 until input.length())
-                assertEquals("${c.getString("name")} [$i]", canon(expected.opt(i)), canon(Diagnose.anonymize(input.opt(i), ids = ids)))
-            run++
+            val input = c["eingabe"] as List<*>
+            val expected = c["erwartet"] as List<*>
+            for (i in input.indices)
+                assertEquals("${c["name"]} [$i]", canon(expected[i]), canon(Diagnose.anonymize(input[i], ids = ids)))
         }
-        assertTrue("Fälle geprüft: $run", run >= 53)
     }
 
-    /** Vergleichbare Form: Schlüssel sortiert, Zahlen als Dezimaltext (0.0 = 0). */
+    /** Vergleichbare Form: Schlüssel sortiert, Zahlen nach ihrem Wert (0.0 = 0). */
     private fun canon(v: Any?): String = when (v) {
+        is Map<*, *> -> v.entries.map { it.key.toString() to it.value }.sortedBy { it.first }
+            .joinToString(",", "{", "}") { "\"${it.first}\":" + canon(it.second) }
         is JSONObject -> v.keys().asSequence().sorted().joinToString(",", "{", "}") { "\"$it\":" + canon(v.opt(it)) }
+        is List<*> -> v.joinToString(",", "[", "]") { canon(it) }
         is JSONArray -> (0 until v.length()).joinToString(",", "[", "]") { canon(v.opt(it)) }
         is String -> "\"" + v.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", "\\n") + "\""
         null, JSONObject.NULL -> "null"
-        is Number -> java.math.BigDecimal(v.toString()).let { if (it.signum() == 0) "0" else it.stripTrailingZeros().toPlainString() }
+        is Number, is JsonNumber -> "#" + Diagnose.valueKey(v)
         else -> v.toString()
     }
 

@@ -63,25 +63,54 @@ object Diagnose {
     private fun isIdKey(key: String): Boolean =
         key == "id" || listOf("Id", "id", "ID", "Ids", "ids", "IDs").any { key.endsWith(it) }
 
-    /** Die Zahl als Dezimaltext: 1234.0 und 1234 sind gleich, beliebig groß, ohne Überlauf. */
-    private fun numberText(n: Number): String = when (n) {
-        is BigInteger -> n.toString()
-        is BigDecimal -> decimalText(n)
-        is Double, is Float -> decimalText(BigDecimal(n.toDouble().toString()))
-        else -> n.toLong().toString()
+    /**
+     * Der Wert einer Zahl als Vergleichsschlüssel: Ziffern ohne führende und nachgestellte Nullen, dazu der Zehnerexponent
+     * ("1234", 1234.0, 1234e0, 1.234e3 und der Ziffern-Schlüssel "01234" sind alle "1234e0"; 1.5 ist "15e-1", Null "0").
+     * Nie ausgeschrieben: 1e999999999 bleibt "1e999999999". Gleicher Schlüssel genau dann, wenn der Wert
+     * mathematisch gleich ist (ohne Rundung). [positive]: größer als 0.
+     */
+    private class NumKey(val negative: Boolean, digits: String, exp: BigInteger) {
+        val zero: Boolean
+        val key: String
+        init {
+            val d = digits.trimStart('0')
+            val t = d.trimEnd('0')
+            zero = t.isEmpty()
+            key = if (zero) "0" else "${t}e${exp.add(BigInteger.valueOf((d.length - t.length).toLong()))}"
+        }
+        val positive: Boolean get() = !negative && !zero
     }
 
-    private fun decimalText(d: BigDecimal): String {
-        val s = d.stripTrailingZeros()
-        return if (s.signum() == 0) "0" else if (s.scale() <= 0) s.toBigIntegerExact().toString() else s.toPlainString()
+    /** Aus dem Text einer JSON-Zahl oder einer Ziffernfolge ("-12.5e3", "007"). */
+    private fun numKey(text: String): NumKey {
+        val m = Regex("(-?)([0-9]*)(?:\\.([0-9]*))?(?:[eE]([+-]?[0-9]+))?").matchEntire(text)!!
+        val frac = m.groupValues[3]
+        val exp = (m.groupValues[4].ifEmpty { "0" }.removePrefix("+")).let { BigInteger(it) }
+        return NumKey(m.groupValues[1] == "-", m.groupValues[2] + frac, exp.subtract(BigInteger.valueOf(frac.length.toLong())))
     }
 
-    /** endlich und > 0 */
-    private fun isPositive(n: Number): Boolean = when (n) {
-        is BigInteger -> n.signum() > 0
-        is BigDecimal -> n.signum() > 0
-        is Double, is Float -> n.toDouble().isFinite() && n.toDouble() > 0
-        else -> n.toLong() > 0
+    private fun numKey(n: Number): NumKey? = when (n) {
+        is JsonNumber -> numKey(n.text)
+        is BigInteger -> NumKey(n.signum() < 0, n.abs().toString(), BigInteger.ZERO)
+        is BigDecimal -> NumKey(n.signum() < 0, n.unscaledValue().abs().toString(), BigInteger.valueOf(-n.scale().toLong()))
+        is Double, is Float -> if (n.toDouble().isFinite()) numKey(BigDecimal(n.toDouble().toString())) else null
+        else -> numKey(BigDecimal.valueOf(n.toLong()))
+    }
+
+    /** Für Tests: der Vergleichsschlüssel einer Zahl (null: keine Zahl oder nicht endlich). */
+    internal fun valueKey(n: Any?): String? = when (n) {
+        is JsonNumber -> numKey(n.text).let { (if (it.negative && !it.zero) "-" else "") + it.key }
+        is Number -> numKey(n)?.let { (if (it.negative && !it.zero) "-" else "") + it.key }
+        else -> null
+    }
+
+    /** Eine Zahl, die nicht ersetzt wird, wie org.json sie schreiben kann (dort ist alles außerhalb von double verboten). */
+    private fun keepNumber(n: Any): Any {
+        if (n !is JsonNumber) return n
+        return try {
+            val d = BigDecimal(n.text)
+            if (d.toDouble().isFinite()) d else n.text
+        } catch (_: NumberFormatException) { n.text }
     }
 
     /**
@@ -96,7 +125,7 @@ object Diagnose {
         fun alias(text: String): Int = ids.getOrPut(text) { ids.size + 1 }
         // Ein Objektschlüssel aus nur ASCII-Ziffern ist eine Kennung (führende Nullen zählen nicht).
         fun newKey(k: String): String =
-            if (DIGITS_RE.matches(k)) alias(k.trimStart('0').ifEmpty { "0" }).toString() else k
+            if (DIGITS_RE.matches(k)) alias(numKey(k).key).toString() else k
 
         if (depth > 12) return "…"
         val isNull = v == null || v == JSONObject.NULL
@@ -120,8 +149,11 @@ object Diagnose {
             v is String ->
                 if ((key in KEEP_STRING_KEYS && ENUM_RE.matches(v)) || DATE_RE.matches(v) || v == "" || v == "true" || v == "false") v
                 else "<Text, ${v.codePointCount(0, v.length)} Zeichen>"
-            v is Number && isPositive(v) && isIdKey(key) -> alias(numberText(v))
-            else -> v!!   // Zahlen bis 0, Wahrheitswerte
+            v is Number || v is JsonNumber -> {
+                val k = if (v is JsonNumber) numKey(v.text) else numKey(v as Number)
+                if (k != null && k.positive && isIdKey(key)) alias(k.key) else keepNumber(v)   // Zahlen bis 0 bleiben
+            }
+            else -> v!!   // Wahrheitswerte
         }
     }
 

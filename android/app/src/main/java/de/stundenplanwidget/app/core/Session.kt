@@ -274,6 +274,18 @@ class Session(server: String, school: String) {
         trace?.add(TraceEntry(what, status, payload))
     }
 
+    /**
+     * Eine Antwort mit ihrem Text aufzeichnen: für die Diagnose wird der Text noch einmal genau gelesen
+     * ([ExactJson]: Reihenfolge der Schlüssel, Zahlen mit Rohtext), weil org.json große und
+     * Exponentzahlen zu Double macht (SI-7: gleiche Kennungen müssen gleiche Nummern bekommen).
+     * [pick]: bei JSON-RPC nur "result", sonst "error". Lässt sich der Text so nicht lesen, gilt [parsed].
+     */
+    private fun recordText(what: String, status: Int, text: String, parsed: Any?, pick: Boolean = false) {
+        if (trace == null) return
+        val exact = try { ExactJson.parse(text) } catch (_: Exception) { record(what, status, parsed); return }
+        record(what, status, if (pick && exact is Map<*, *>) (if (exact.containsKey("result")) exact["result"] else exact["error"]) else exact)
+    }
+
     init {
         if (base.isEmpty()) throw UntisException(0, "Kein Server eingetragen.")
         if (!Untis.urlAllowed(base)) throw UntisException(0, Untis.HTTPS_ONLY)
@@ -299,7 +311,7 @@ class Session(server: String, school: String) {
             body.toString().toByteArray(Charsets.UTF_8))
         if (status in 300..399) throw Untis.httpError(status, text, method)
         val root = Untis.json(text, method) as? JSONObject ?: throw UntisException(0, "Unerwartete Antwort ($method).", "Unerwartete Antwort.")
-        record("rpc:$method", status, if (root.has("result")) root.opt("result") else root.opt("error"))
+        recordText("rpc:$method", status, text, if (root.has("result")) root.opt("result") else root.opt("error"), pick = true)
         val err = root.opt("error")
         if (truthy(err)) {
             val e = err as? JSONObject
@@ -382,7 +394,7 @@ class Session(server: String, school: String) {
             throw Untis.httpError(status, text, path.substringAfterLast('/'))
         }
         val result = Untis.json(text, path)
-        record(path, status, result)
+        recordText(path, status, text, result)
         return result
     }
 
@@ -395,7 +407,7 @@ class Session(server: String, school: String) {
             throw Untis.httpError(status, text, path.substringAfterLast('/'))
         }
         val root = Untis.json(text, path)
-        record(path, status, root)
+        recordText(path, status, text, root)
         val data = (root as? JSONObject)?.obj("data") ?: throw UntisException(0, "Unerwartete Antwort ($path).", "Unerwartete Antwort.")
         val err = data.opt("error")
         if (truthy(err)) {

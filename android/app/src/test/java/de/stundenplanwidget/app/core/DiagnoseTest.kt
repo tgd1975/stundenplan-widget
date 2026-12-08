@@ -12,7 +12,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.File
-import java.math.BigDecimal
 import java.net.InetAddress
 import java.net.ServerSocket
 import java.net.URL
@@ -50,7 +49,7 @@ class DiagnoseTest {
 
     private val shared: Map<String, Any?> by lazy {
         @Suppress("UNCHECKED_CAST")
-        Json.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>
+        ExactJson.parse(javaClass.getResource("/diagnose/anonymisieren.json")!!.readText()) as Map<String, Any?>
     }
 
     @Suppress("UNCHECKED_CAST")
@@ -74,9 +73,40 @@ class DiagnoseTest {
     @Test fun jsonObjectInputGivesTheSameAsMaps() {
         val doc = JSONObject("""{"a": {"studentId": [1234, 1235, 1234, 4711, 4712]}, "birthDate": "2012-03-14", "t": [["x", 1, null], true]}""")
         val out = Diagnose.anonymize(doc) as JSONObject
-        assertEquals("[1,2,1,\"… 5 Einträge insgesamt\"]", Json.canon(out.getJSONObject("a").getJSONArray("studentId")))
+        assertEquals("[#1e0,#2e0,#1e0,\"… 5 Einträge insgesamt\"]", Json.canon(out.getJSONObject("a").getJSONArray("studentId")))
         assertEquals("<Datum>", out.getString("birthDate"))
-        assertEquals("[[\"<Text, 1 Zeichen>\",1,null],true]", Json.canon(out.getJSONArray("t")))
+        assertEquals("[[\"<Text, 1 Zeichen>\",#1e0,null],true]", Json.canon(out.getJSONArray("t")))
+    }
+
+    /** Jede Zahl > 0 unter einem Kennungsschlüssel wird zur Ersatznummer, in jeder Schreibweise und Größe; gleicher Wert = gleiche Nummer. */
+    @Test fun exactNumbers() {
+        fun run(json: String) = Diagnose.anonymize(ExactJson.parse(json)) as JSONObject
+        // gleicher Wert in allen Schreibweisen, auch als Ziffern-Schlüssel
+        val same = run("""{"personId": 1234, "a": {"studentId": 1234.0, "klasseId": 1234e0, "x": {"elementId": 1.234e3, "lessonId": 12340e-1,
+            "userId": 1234E+0000, "id": 0.1234e4, "tenantId": 1234e0000000}}, "1234": 5, "01234": 6, "12340e-1": 7}""")
+        assertEquals(1, same.getInt("personId"))
+        val a = same.getJSONObject("a")
+        for (k in listOf("studentId", "klasseId")) assertEquals(k, 1, a.getInt(k))
+        for (k in listOf("elementId", "lessonId", "userId", "id", "tenantId")) assertEquals(k, 1, a.getJSONObject("x").getInt(k))
+        assertEquals(setOf("personId", "a", "1", "12340e-1"), same.keys().asSequence().toSet())   // "1234" und "01234" fallen zusammen
+        // verschiedene Werte, auch wenn sie als double gleich wären (keine Rundung)
+        val diff = run("""{"personId": 1.5, "klasseId": 1.50000000000000000001, "studentId": 1.5000, "elementId": 12345678901234567890,
+            "lessonId": 12345678901234567891, "userId": 1e-400, "id": 10e-401, "tenantId": 2e-400}""")
+        assertEquals(listOf(1, 2, 1, 3, 4, 5, 5, 6), listOf("personId", "klasseId", "studentId", "elementId", "lessonId", "userId", "id", "tenantId").map { diff.getInt(it) })
+        // außerhalb von double und Long, nie als Rohtext durchgereicht, nie ausgeschrieben
+        val big = "9".repeat(400)
+        val out = run("""{"personId": 123456789e400, "klasseId": 1.23456789e408, "studentId": $big, "elementId": ${big}0e-1, "lessonId": 1e999999999,
+            "userId": 10e999999998, "id": 1e99999999999999999999, "tenantId": -1e400, "x": 0e400, "y": -0}""")
+        assertEquals(listOf(1, 1, 2, 2, 3, 3, 4), listOf("personId", "klasseId", "studentId", "elementId", "lessonId", "userId", "id").map { out.getInt(it) })
+        assertEquals("-1e400", out.getString("tenantId").lowercase().replace("+", ""))   // negativ: bleibt (nur als Text, org.json kennt keine solche Zahl)
+        assertEquals(0, out.getInt("x"))
+        val text = out.toString()
+        assertFalse(text, text.contains("123456789") || text.contains("99999999"))
+        // Nullen, negative Zahlen und Zahlen, die keine Kennung sind, bleiben
+        val keep = run("""{"personId": 0, "klasseId": 0.0, "studentId": -1, "elementId": -0.5, "lessonId": 0e5, "count": 12, "time": 745, "ratio": 2.5}""")
+        val expected = mapOf("personId" to "0", "klasseId" to "0", "studentId" to "-1e0", "elementId" to "-5e-1", "lessonId" to "0",
+            "count" to "12e0", "time" to "745e0", "ratio" to "25e-1")
+        for ((k, e) in expected) assertEquals(k, "#$e", Json.canon(keep.opt(k)))
     }
 
     @Test fun keepKeysAreTheLinuxOnes() {
@@ -413,85 +443,8 @@ class DiagnoseTest {
     }
 }
 
-/**
- * Ein kleiner JSON-Leser, der die Reihenfolge der Schlüssel behält (LinkedHashMap) und Zahlen als BigDecimal liest
- * (beliebig groß, ohne Überlauf): Die Fälle in anonymisieren.json hängen von beidem ab, org.json auf der JVM
- * bietet beides nicht. null bleibt null, Wahrheitswerte Boolean.
- */
+/** Vergleichbare Form für die Tests: Objektschlüssel sortiert, Zahlen nach ihrem Wert (0.0 = 0, 1234.0 = 1234e0 = 1.234e3). */
 internal object Json {
-    fun parse(text: String): Any? {
-        val p = Parser(text)
-        val v = p.value()
-        p.ws()
-        check(p.i == text.length) { "Rest nach dem JSON: ${text.substring(p.i).take(20)}" }
-        return v
-    }
-
-    private class Parser(val s: String) {
-        var i = 0
-
-        fun ws() { while (i < s.length && s[i] in " \t\r\n") i++ }
-
-        fun value(): Any? {
-            ws()
-            return when (val c = s[i]) {
-                '{' -> obj()
-                '[' -> arr()
-                '"' -> str()
-                't' -> lit("true", true)
-                'f' -> lit("false", false)
-                'n' -> lit("null", null)
-                else -> if (c == '-' || c in '0'..'9') num() else error("Zeichen $c an $i")
-            }
-        }
-
-        private fun lit(word: String, v: Any?): Any? { check(s.startsWith(word, i)); i += word.length; return v }
-
-        private fun obj(): Map<String, Any?> {
-            val m = LinkedHashMap<String, Any?>()
-            i++; ws()
-            if (s[i] == '}') { i++; return m }
-            while (true) {
-                ws(); val k = str(); ws(); check(s[i++] == ':'); m[k] = value(); ws()
-                when (s[i++]) { ',' -> continue; '}' -> return m; else -> error("Objekt an $i") }
-            }
-        }
-
-        private fun arr(): List<Any?> {
-            val l = ArrayList<Any?>()
-            i++; ws()
-            if (s[i] == ']') { i++; return l }
-            while (true) {
-                l += value(); ws()
-                when (s[i++]) { ',' -> continue; ']' -> return l; else -> error("Liste an $i") }
-            }
-        }
-
-        private fun str(): String {
-            check(s[i++] == '"')
-            val b = StringBuilder()
-            while (true) {
-                when (val c = s[i++]) {
-                    '"' -> return b.toString()
-                    '\\' -> when (val e = s[i++]) {
-                        'n' -> b.append('\n'); 't' -> b.append('\t'); 'r' -> b.append('\r'); 'b' -> b.append('\b')
-                        'f' -> b.append('\u000c'); '/' -> b.append('/'); '\\' -> b.append('\\'); '"' -> b.append('"')
-                        'u' -> { b.append(s.substring(i, i + 4).toInt(16).toChar()); i += 4 }
-                        else -> error("Escape $e")
-                    }
-                    else -> b.append(c)
-                }
-            }
-        }
-
-        private fun num(): BigDecimal {
-            val start = i
-            while (i < s.length && s[i] in "+-0123456789.eE") i++
-            return BigDecimal(s.substring(start, i))
-        }
-    }
-
-    /** Vergleichbare Form: Objektschlüssel sortiert, Zahlen als Dezimaltext (0.0 = 0, 1234.0 = 1234). */
     fun canon(v: Any?): String = when (v) {
         is Map<*, *> -> v.entries.map { it.key.toString() to it.value }.sortedBy { it.first }
             .joinToString(",", "{", "}") { "${quote(it.first)}:${canon(it.second)}" }
@@ -500,7 +453,7 @@ internal object Json {
         is JSONArray -> (0 until v.length()).joinToString(",", "[", "]") { canon(v.opt(it)) }
         is String -> quote(v)
         null, JSONObject.NULL -> "null"
-        is Number -> BigDecimal(v.toString()).let { if (it.signum() == 0) "0" else it.stripTrailingZeros().toPlainString() }
+        is Number, is JsonNumber -> "#" + Diagnose.valueKey(v)
         else -> v.toString()
     }
 

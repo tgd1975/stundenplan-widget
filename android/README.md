@@ -89,9 +89,9 @@ Benutzer, Klasse und ohne Text der Schule; Passwort, Token und Sitzungsschlüsse
 Der Bericht erscheint zur Durchsicht und lässt sich über den Teilen-Dialog des Systems weitergeben.
 Es entsteht keine Datei. Die Testfälle der Regeln (`app/src/test/resources/diagnose/anonymisieren.json`)
 teilen sich alle Plattformen; sie laufen in `DiagnoseTest` (JVM) und `DiagnoseDeviceTest` (Gerät).
-Eine Ausnahme auf dem Gerät: Androids `org.json` liest Zahlen über 2^63 als Gleitkommazahl; ein
-solcher Wert und ein gleich großer Ziffern-Schlüssel bekommen dort verschiedene Nummern (der Wert
-steht trotzdem nie im Bericht).
+Zahlen werden für die Diagnose exakt gelesen (`ExactJson`, Rohtext statt `Long`/`Double` von
+`org.json`): jede Zahl über 0 unter einem Kennungsschlüssel wird zur Ersatznummer, in jeder
+Schreibweise (`1234`, `1234.0`, `1.234e3`) und Größe; gleicher Wert gleiche Nummer, ohne Rundung.
 
 ## Aktualisierung & Akku
 

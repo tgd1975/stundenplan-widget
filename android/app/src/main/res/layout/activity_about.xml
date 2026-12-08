@@ -109,7 +109,7 @@
 
         <TextView
             style="@style/Label"
-            android:text="Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Passwörter kommen nie hinein. Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen." />
+            android:text="Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen." />
 
         <TextView
             android:id="@+id/status"
