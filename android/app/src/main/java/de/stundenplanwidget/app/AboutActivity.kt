@@ -47,9 +47,13 @@ class AboutActivity : Activity() {
         link(R.id.link_issue, Links.PROBLEM)
         findViewById<View>(R.id.link_license).setOnClickListener { showLicense() }
 
-        findViewById<Button>(R.id.copy_info).setOnClickListener {
+        val copy = findViewById<Button>(R.id.copy_info)
+        val reset = Runnable { copy.text = Diagnose.COPY }
+        copy.setOnClickListener {
             getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Versionen", DebugInfo.text(this)))
-            Toast.makeText(this, "Versionen kopiert", Toast.LENGTH_SHORT).show()
+            copy.text = Diagnose.COPIED
+            copy.removeCallbacks(reset)
+            copy.postDelayed(reset, Diagnose.COPIED_MS)   // nach 2 s wieder „Kopieren“
         }
         diagnose.setOnClickListener { createDiagnose() }
     }

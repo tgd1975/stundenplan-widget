@@ -81,6 +81,11 @@ class ProtokollTest {
         assertTrue(about.contains("\"Diagnose wird erstellt … (kann eine halbe Minute dauern)\""))
         assertTrue(about.contains("\"Bitte zuerst einen Zugang hinzufügen.\""))
         assertTrue(about.contains("setStatus(Diagnose.FAILED, true)"))
+        // „Kopieren“ wird für 2 s zu „Kopiert“, kein Toast
+        assertEquals(listOf("Kopieren", "Kopiert", 2000L), listOf(Diagnose.COPY, Diagnose.COPIED, Diagnose.COPIED_MS))
+        assertTrue(layout.contains("android:text=\"${Diagnose.COPY}\""))
+        assertTrue(about.contains("copy.text = Diagnose.COPIED") && about.contains("copy.postDelayed(reset, Diagnose.COPIED_MS)"))
+        assertFalse(about.contains("Versionen kopiert"))
     }
 
     /** SI-3, SI-6: keine Sicherung und keine Übertragung auf ein anderes Gerät – auch nicht über die Regeln ab Android 12. */
