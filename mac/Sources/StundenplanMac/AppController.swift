@@ -316,9 +316,21 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         if kids.isEmpty { children.append(NSMenuItem(title: "noch keine Kinder geladen", action: nil, keyEquivalent: "")) }
         menu.addItem(submenu("Kind", children))
         if def.widgetKind == .combined {
-            // abhakbar: welche Reiter das Widget zeigt (mindestens einer)
+            // Darstellung: Liste (Vorgabe) oder Reiter
+            let isTabs = WidgetSpec(layout: def.layout).isTabs
+            menu.addItem(submenu("Darstellung", [
+                ActionItem("Liste", checked: !isTabs) { [weak self] in
+                    self?.board.setLayout(id, WidgetSpec.list)
+                    self?.redraw()
+                },
+                ActionItem("Reiter", checked: isTabs) { [weak self] in
+                    self?.board.setLayout(id, WidgetSpec.tabsLayout)
+                    self?.redraw()
+                },
+            ]))
+            // abhakbar: welche Bereiche das Widget zeigt (mindestens einer)
             let shown = WidgetSpec(tabs: def.tabs).shownTabs
-            menu.addItem(submenu("Reiter", Rules.sections.map { section in
+            menu.addItem(submenu("Bereiche", Rules.sections.map { section in
                 ActionItem(Rules.sectionTitles[section] ?? section, checked: shown.contains(section)) { [weak self] in
                     self?.board.toggleTab(id, section)
                     self?.redraw()

@@ -118,7 +118,9 @@ struct WidgetView: View {
     static let padding: CGFloat = 12
     static let spacing: CGFloat = 4
 
-    private var rows: [Row] { shownRows.map { Array(screen.rows.prefix($0)) } ?? screen.rows }
+    /** Bei fester Höhe die ersten Zeilen (ohne Überschrift allein am Ende) und wie viele Einträge fehlen. */
+    private var fitted: (shown: [Row], hidden: Int) { shownRows.map { Present.fit(screen.rows, $0) } ?? (screen.rows, 0) }
+    private var rows: [Row] { fitted.shown }
 
     @Environment(\.colorScheme) private var scheme
 
@@ -134,7 +136,7 @@ struct WidgetView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .hit(.header)
             Rectangle().fill(tokens.line).frame(height: 1).padding(.vertical, 2)
-            if kind == .combined { tabs }
+            if kind == .combined && !screen.tabs.isEmpty { tabs }
             if screen.rows.isEmpty {
                 Text(screen.empty).font(.system(size: 14))
                     .foregroundStyle(screen.emptyIsError ? tokens.cancel : tokens.muted)
@@ -146,8 +148,8 @@ struct WidgetView: View {
                 ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     WidgetRow(row: row, tokens: tokens)
                 }
-                if rows.count < screen.rows.count {
-                    Text(Truncation.note(screen.rows.count - rows.count)).font(.system(size: 11)).foregroundStyle(tokens.muted)
+                if rows.count < screen.rows.count && fitted.hidden > 0 {
+                    Text(Truncation.note(fitted.hidden)).font(.system(size: 11)).foregroundStyle(tokens.muted)
                         .frame(height: Truncation.noteHeight, alignment: .leading)
                 }
             }
@@ -255,7 +257,12 @@ struct WidgetRow: View {
 
     var body: some View {
         Group {
-            if row.type == .lesson { lesson } else { item }
+            switch row.type {
+            case .lesson: lesson
+            case .item: item
+            case .section: section
+            case .more, .note: note
+            }
         }
         .padding(.vertical, 2)
         .background(row.current ? tokens.now : .clear, in: RoundedRectangle(cornerRadius: 10))
@@ -292,6 +299,18 @@ struct WidgetRow: View {
             Text(row.right).font(.system(size: 14)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /** Abschnittsüberschrift der Liste (Sammel): fett in `accent`, mit Luft darüber. */
+    private var section: some View {
+        Text(row.title).font(.system(size: 13, weight: .bold)).foregroundStyle(tokens.accent).lineLimit(1)
+            .padding(.top, 6).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /** „+ N weitere“ und Hinweise unter einer Überschrift: in `muted`, Fehler in `cancel`. */
+    private var note: some View {
+        Text(row.title).font(.system(size: 12)).foregroundStyle(row.titleAccent == .red ? tokens.cancel : tokens.muted)
+            .fixedSize(horizontal: false, vertical: true).padding(.leading, 10).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var item: some View {

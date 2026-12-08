@@ -17,6 +17,7 @@ final class BoardTests: StoreTestCase {
 
     func testAddSwitchKidAndSection() throws {
         let def = board.add(.combined)
+        board.setLayout(def.id, WidgetSpec.tabsLayout)   // den aktiven Reiter gibt es nur in der Darstellung „Reiter“
         XCTAssertEqual(def.width, 300)
         XCTAssertEqual(screen(def.id).kidName, "Max Muster")
         XCTAssertEqual(screen(def.id).kidPos, "1/2")
@@ -36,6 +37,7 @@ final class BoardTests: StoreTestCase {
     /** Reiter abhaken: feste Reihenfolge, mindestens einer, alle = leer; aktiver Reiter nur aus den gezeigten. */
     func testChooseTabs() throws {
         let def = board.add(.combined)
+        board.setLayout(def.id, WidgetSpec.tabsLayout)
         XCTAssertEqual(screen(def.id).tabs, Rules.sections)
         board.toggleTab(def.id, "timetable")
         board.toggleTab(def.id, "homework")
@@ -53,6 +55,21 @@ final class BoardTests: StoreTestCase {
         for section in ["timetable", "homework", "exams", "classreg", "absences"] { board.toggleTab(def.id, section) }
         XCTAssertEqual(board.widget(def.id)?.tabs, [])            // alle gewählt = leer
         XCTAssertEqual(screen(def.id).tabs, Rules.sections)
+    }
+
+    /** Darstellung des Sammelwidgets: Liste ist die Vorgabe, Reiter die Alternative; beides bleibt gespeichert. */
+    func testChooseLayout() throws {
+        let def = board.add(.combined)
+        XCTAssertEqual(board.widget(def.id)?.layout, WidgetSpec.list)
+        let list = screen(def.id)
+        XCTAssertTrue(list.tabs.isEmpty); XCTAssertEqual(list.section, "")
+        XCTAssertEqual(list.rows[0].type, .section)
+        XCTAssertEqual(list.rows.filter { $0.type == .section }.count, Rules.sections.count)
+        board.setLayout(def.id, WidgetSpec.tabsLayout)
+        XCTAssertEqual(store.loadConfig().widgets.first { $0.id == def.id }?.layout, "tabs")
+        XCTAssertEqual(screen(def.id).tabs, Rules.sections)
+        board.setLayout(def.id, "quatsch")
+        XCTAssertEqual(board.widget(def.id)?.layout, WidgetSpec.list)
     }
 
     func testChosenKidAndPositionSurviveRestart() throws {
