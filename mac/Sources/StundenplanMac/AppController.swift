@@ -305,7 +305,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         let menu = NSMenu()
         guard let def = board.widget(id) else { return menu }
         let kids = board.kids()
-        let all = (def.widgetKind == .overview || def.widgetKind == .messages) ? "Alle (gemeinsam)" : "Alle (wechseln)"
+        let all = (def.widgetKind == .overview || def.widgetKind == .messages) ? "Alle zusammen" : "Alle (wechseln)"
         var children: [NSMenuItem] = [ActionItem(all, checked: def.kid == WidgetSpec.all) { [weak self] in
             self?.choose(id, WidgetSpec.all)
         }, .separator()]

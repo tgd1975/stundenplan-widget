@@ -33,7 +33,7 @@ namespace StundenplanWidget
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
         NotifyIcon tray;
         ContextMenuStrip trayMenu;
-        bool pendingForce, resumed, settingsOpen, exiting;
+        bool pendingForce, resumed, settingsOpen, aboutOpen, exiting, arranging;
 
         public WidgetApp()
         {
@@ -67,7 +67,8 @@ namespace StundenplanWidget
                 Cfg.Widgets.Add(NewWidgetDef("timetable"));
                 SaveConfig();
             }
-            foreach (var w in Cfg.Widgets) OpenForm(w);
+            foreach (var w in Cfg.Widgets) OpenForm(w).Show();
+            ArrangeAll();
 
             timer.Interval = 15000;
             timer.Tick += delegate { Tick(); };
@@ -141,50 +142,88 @@ namespace StundenplanWidget
             return w;
         }
 
-        void OpenForm(WidgetDef w)
+        WidgetForm OpenForm(WidgetDef w)
         {
             var f = new WidgetForm(this, w);
             forms.Add(f);
             f.FormClosed += delegate { forms.Remove(f); };
-            f.Show();
+            return f;
         }
 
+        static Box ToBox(Rectangle r) { return new Box(r.X, r.Y, r.Width, r.Height); }
+
+        float Scale()
+        {
+            using (var g = invoker.CreateGraphics()) return g.DpiX / 96f;
+        }
+
+        /// Arbeitsbereich des Hauptbildschirms und Abstände (Rand, Abstand zwischen Widgets) in Pixeln dieses Bildschirms.
+        void Metrics(out Box area, out int gap, out int edge)
+        {
+            float scale = Scale();
+            area = ToBox(Screen.PrimaryScreen.WorkingArea);
+            gap = (int)(Arranger.Gap * scale);
+            edge = (int)(Arranger.Edge * scale);
+        }
+
+        /// Neues Widget: bei „frei“ auf den ersten freien Platz (mit seiner echten Höhe), sonst ans Ende der
+        /// Reihenfolge – dann ordnet die Anordnung es ein.
         public void AddWidget(string kind)
         {
             var w = NewWidgetDef(kind);
-            // ersten freien Platz suchen: oben von rechts nach links, sonst unter vorhandenen Widgets
-            Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-            float scale = 1f;
-            using (var g = invoker.CreateGraphics()) scale = g.DpiX / 96f;
-            int width = (int)(w.Width * scale), height = (int)(220 * scale), gap = (int)(16 * scale), step = (int)(20 * scale);
-            var rows = new List<int>();
-            rows.Add(wa.Top + gap);
-            foreach (var f in forms) rows.Add(f.Bottom + gap);
-            rows.Sort();
-            Point? spot = null;
-            foreach (int y in rows)
-            {
-                for (int x = wa.Right - gap - width; x >= wa.Left && spot == null; x -= step)
-                {
-                    var r = new Rectangle(x, y, width, height);
-                    if (r.Bottom > wa.Bottom) break;
-                    bool free = true;
-                    foreach (var f in forms)
-                    {
-                        var b = f.Bounds;
-                        b.Inflate(gap / 2, gap / 2);
-                        if (b.IntersectsWith(r)) { free = false; break; }
-                    }
-                    if (free) spot = new Point(x, y);
-                }
-                if (spot != null) break;
-            }
-            if (spot == null) spot = new Point(wa.Right - gap - width - forms.Count * (int)(24 * scale), wa.Top + gap + forms.Count * (int)(24 * scale));
-            w.X = Math.Max(wa.Left, spot.Value.X);
-            w.Y = Math.Max(wa.Top, spot.Value.Y);
             Cfg.Widgets.Add(w);
+            var f = OpenForm(w);
+            if (Cfg.Layout == "frei")
+            {
+                Box area; int gap, edge;
+                Metrics(out area, out gap, out edge);
+                var taken = new List<Box>();
+                foreach (var o in forms) if (o != f) taken.Add(ToBox(o.Bounds));
+                Box spot = Arranger.FreeSpot(area, edge, gap, (int)(20 * Scale()), ToBox(f.Bounds), taken);
+                f.MoveTo(new Point(spot.X, spot.Y));
+            }
+            f.Show();
+            if (Cfg.Layout != "frei") ArrangeAll();
             SaveConfig();
-            OpenForm(w);
+        }
+
+        /// Alle Widgets nach der gewählten Anordnung setzen (Zeile, Spalte, Block in der Reihenfolge der Liste).
+        /// Bei „frei“ bleibt jedes, wo es ist. Wird ein Widget höher oder niedriger, ordnet sich der Rest neu.
+        public void ArrangeAll()
+        {
+            if (Cfg.Layout == "frei" || arranging || exiting) return;
+            foreach (var f in forms) if (f.Busy) return;
+            var order = new List<WidgetForm>();
+            foreach (var w in Cfg.Widgets)
+                foreach (var f in forms) if (f.Def == w) { order.Add(f); break; }
+            var sizes = new List<Box>();
+            foreach (var f in order) sizes.Add(ToBox(f.Bounds));
+            Box area; int gap, edge;
+            Metrics(out area, out gap, out edge);
+            var pos = Arranger.Arrange(Cfg.Layout, Cfg.LayoutSide, Cfg.LayoutColumns, sizes, area, gap, edge);
+            if (pos == null) return;
+            arranging = true;
+            try
+            {
+                bool changed = false;
+                for (int i = 0; i < order.Count; i++)
+                {
+                    var p = new Point(pos[i].X, pos[i].Y);
+                    if (order[i].Def.X == p.X && order[i].Def.Y == p.Y && order[i].Location == p) continue;
+                    order[i].MoveTo(p);
+                    changed = true;
+                }
+                if (changed) SaveConfig();
+            }
+            finally { arranging = false; }
+        }
+
+        /// Ein Widget wurde mit der Maus gezogen: die Anordnung ist „frei“; alle bleiben, wo sie gerade stehen.
+        public void LeaveLayout()
+        {
+            if (Cfg.Layout == "frei") return;
+            Cfg.Layout = "frei";
+            SaveConfig();
         }
 
         public void RemoveWidget(WidgetForm f)
@@ -193,6 +232,7 @@ namespace StundenplanWidget
             SaveConfig();
             f.AllowClose = true;
             f.Close();
+            ArrangeAll();   // in Zeile, Spalte und Block rücken die übrigen nach
             if (forms.Count == 0 && tray != null)
                 try { tray.ShowBalloonTip(5000, "Stundenplan", "Alle Widgets entfernt. Neue über dieses Symbol: „Widget hinzufügen“.", ToolTipIcon.Info); } catch { }
         }
@@ -206,6 +246,7 @@ namespace StundenplanWidget
         public void RepaintAll()
         {
             foreach (var f in forms.ToArray()) f.Reflow();
+            ArrangeAll();
         }
 
         void ApplyAll()
@@ -247,6 +288,7 @@ namespace StundenplanWidget
             };
             items.Add(auto);
             items.Add(new ToolStripSeparator());
+            items.Add("Info", null, delegate { OpenAbout(); });
             items.Add("Beenden", null, delegate { Exit(); });
         }
 
@@ -290,12 +332,25 @@ namespace StundenplanWidget
             finally { settingsOpen = false; }
         }
 
+        public void OpenAbout()
+        {
+            if (aboutOpen) return;
+            aboutOpen = true;
+            try { using (var f = new AboutForm(Cfg)) f.ShowDialog(); }
+            finally { aboutOpen = false; }
+        }
+
         void ApplySettings(Config result, Dictionary<string, AccountData> tested)
         {
             var old = Cfg;
             var refresh = new List<string>();
-            // Fensterpositionen, die sich inzwischen geändert haben, übernehmen
-            result.Widgets = old.Widgets;
+            // Die Fenster (und ihre Positionen) bleiben die alten; aus dem Dialog kommen Reihenfolge und Höhe.
+            var ordered = new List<WidgetDef>();
+            foreach (var edited in result.Widgets)
+                foreach (var o in old.Widgets)
+                    if (o.Id == edited.Id) { o.Height = edited.Height; ordered.Add(o); break; }
+            foreach (var o in old.Widgets) if (!ordered.Contains(o)) ordered.Add(o);
+            result.Widgets = ordered;
             foreach (var a in result.Accounts)
             {
                 var prev = old.FindAccount(a.Id);

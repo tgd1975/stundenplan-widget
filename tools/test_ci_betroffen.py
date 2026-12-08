@@ -29,6 +29,10 @@ class TabelleTest(unittest.TestCase):
 
     def test_windows(self):
         self.pruefen({"windows/src/App.cs": ["windows"], "windows/tests/Test.cs": ["windows"]})
+        # die Tests lesen die Testfälle der Diagnose von Android
+        self.pruefen({"android/app/src/test/resources/diagnose/anonymisieren.json": ["windows", "android", "ios", "mac"]})
+        # und die Farben der Gestaltung
+        self.pruefen({"docs/gestaltung/tokens.json": ["windows", "docs"]})
 
     def test_android(self):
         self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"],
@@ -37,7 +41,7 @@ class TabelleTest(unittest.TestCase):
     def test_ios(self):
         self.pruefen({"ios/App/App.swift": ["ios"], "ios/Core/Tests/StundenplanCoreTests/RulesTests.swift": ["ios", "mac"],
                       "ios/Core/Sources/StundenplanCore/Untis.swift": ["ios", "mac"],
-                      "android/app/src/test/resources/regeln.json": ["android", "ios", "mac"]})
+                      "android/app/src/test/resources/regeln.json": ["windows", "android", "ios", "mac"]})
 
     def test_mac(self):
         self.pruefen({"mac/Package.swift": ["mac"], "mac/Tests/StundenplanMacTests/StoreTests.swift": ["mac"],
