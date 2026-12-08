@@ -67,7 +67,9 @@ class StundenplanApp : Application() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             CrashLog.record(this, "Thread „${t.name}“", e, fatal = true)
-            previous?.uncaughtException(t, e)
+            // Android schreibt die Ausnahme, die es hier bekommt, in Logcat und an DropBox: nur Typ und Stapel, nie die Meldung (SI-7).
+            // Die Zeile „FATAL EXCEPTION“ mit der echten Meldung schreibt das System selbst, bevor dieser Handler läuft.
+            previous?.uncaughtException(t, ErrorReport.sanitized(e))
         }
     }
 }

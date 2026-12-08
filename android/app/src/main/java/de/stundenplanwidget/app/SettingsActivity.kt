@@ -121,12 +121,14 @@ class SettingsActivity : Activity() {
         v<Button>(R.id.about).setOnClickListener { startActivity(Intent(this, AboutActivity::class.java)) }
         v<Button>(R.id.add_account).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
         v<Button>(R.id.refresh_now).setOnClickListener {
-            if (!Settings.load(this).isComplete) {
-                setStatus("Bitte zuerst einen Zugang hinzufügen.", true)
-            } else {
-                Scheduler.refreshNow(this, true)
-                setStatus("Aktualisiere im Hintergrund …", false)
-                render()
+            CrashLog.guard(this, "Jetzt aktualisieren") {
+                if (!Settings.load(this).isComplete) {
+                    setStatus("Bitte zuerst einen Zugang hinzufügen.", true)
+                } else {
+                    Scheduler.refreshNow(this, true)
+                    setStatus("Aktualisiere im Hintergrund …", false)
+                    render()
+                }
             }
         }
         ready = true

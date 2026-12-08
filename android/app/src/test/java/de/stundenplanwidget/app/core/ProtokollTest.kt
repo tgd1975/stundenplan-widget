@@ -58,6 +58,30 @@ class ProtokollTest {
             assertFalse("${f.name} ruft Log auf", Regex("""\bLog\.[a-z]\(|printStackTrace|stackTraceToString""").containsMatchIn(f.readText()))
     }
 
+    @Test fun systemGetsOnlyTypeAndStackNotTheMessage() {
+        val e = inner()
+        val s = ErrorReport.sanitized(e)
+        val full = s.stackTraceToString()
+        assertEquals("java.lang.RuntimeException", s.javaClass.superclass?.name)
+        assertTrue(full, "java.lang.RuntimeException" in full)   // Typ des Originals
+        assertTrue(full, "ProtokollTest" in full)                // Stapel des Originals
+        assertEquals(null, s.cause)
+        for (w in tabu + "außen") assertFalse("$w in: $full", w in full)
+        val untis = ErrorReport.sanitized(UntisException(-8504, "Falsches Passwort für eltern", "Benutzername oder Passwort falsch."))
+        assertTrue(untis.message!!, "Benutzername oder Passwort falsch." in untis.message!!)
+        assertFalse(untis.message!!, "eltern" in untis.message!!)
+        // der Handler der App gibt nie die Ausnahme selbst weiter
+        assertTrue(src("java/de/stundenplanwidget/app/CrashLog.kt").contains("uncaughtException(t, ErrorReport.sanitized(e))"))
+    }
+
+    @Test fun inputHandlersOnTheMainThreadAreGuarded() {
+        val acc = src("java/de/stundenplanwidget/app/AccountActivity.kt")
+        for (h in listOf("doSearch()", "doTest()", "doSave()", "doRemove()", "parseServerField()"))
+            assertTrue("$h ungeschützt", acc.contains("guarded(") && Regex("""guarded\("[^"]+"\)\s*\{\s*${Regex.escape(h)}""").containsMatchIn(acc))
+        assertTrue(acc.contains("guarded(\"Zugang anzeigen\")"))
+        assertTrue(src("java/de/stundenplanwidget/app/SettingsActivity.kt").contains("CrashLog.guard(this, \"Jetzt aktualisieren\")"))
+    }
+
     @Test fun singularForExactlyOne() {
         fun kid(l: Int, h: Int, e: Int, entries: Int, abs: Int) = ChildData(
             Child(1235, "Mia Muster", 52, "5a"),
@@ -102,7 +126,7 @@ class ProtokollTest {
             val excluded = nodes.item(0).childNodes.let { list -> (0 until list.length).map { list.item(it) }.filter { it.nodeName == "exclude" } }
             assertEquals("$section: nichts ist erlaubt", 0, nodes.item(0).childNodes.let { l -> (0 until l.length).count { l.item(it).nodeName == "include" } })
             val domains = excluded.map { it.attributes.getNamedItem("domain").nodeValue }.toSet()
-            for (d in listOf("root", "file", "database", "sharedpref", "external")) assertTrue("$section schließt $d aus", d in domains)
+            for (d in listOf("root", "file", "database", "sharedpref", "external", "device_root", "device_file", "device_database", "device_sharedpref")) assertTrue("$section schließt $d aus", d in domains)
             assertTrue(excluded.all { it.attributes.getNamedItem("path").nodeValue == "." })
         }
     }

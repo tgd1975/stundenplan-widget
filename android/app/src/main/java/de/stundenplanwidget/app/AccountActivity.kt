@@ -48,26 +48,41 @@ class AccountActivity : Activity() {
         klasse = v(R.id.klasse)
         status = v(R.id.status)
 
-        val acc = Settings.load(this).account(intent?.getStringExtra(EXTRA_ACCOUNT))
-        accountId = acc?.id
-        v<TextView>(R.id.heading).text = if (acc == null) "Zugang hinzufügen" else "Zugang ändern"
-        if (acc != null) {
-            server.setText(acc.server)
-            school.setText(acc.school)
-            user.setText(acc.user)
-            password.setText(Settings.password(acc))
-            klasse.setText(acc.className)
-            v<Button>(R.id.remove).visibility = View.VISIBLE
+        guarded("Zugang anzeigen") {
+            val acc = Settings.load(this).account(intent?.getStringExtra(EXTRA_ACCOUNT))
+            accountId = acc?.id
+            v<TextView>(R.id.heading).text = if (acc == null) "Zugang hinzufügen" else "Zugang ändern"
+            if (acc != null) {
+                server.setText(acc.server)
+                school.setText(acc.school)
+                user.setText(acc.user)
+                password.setText(Settings.password(acc))
+                klasse.setText(acc.className)
+                v<Button>(R.id.remove).visibility = View.VISIBLE
+            }
         }
 
-        v<Button>(R.id.search_btn).setOnClickListener { doSearch() }
+        v<Button>(R.id.search_btn).setOnClickListener { guarded("Schule suchen") { doSearch() } }
         search.setOnEditorActionListener { _, action, ev ->
-            if (action == EditorInfo.IME_ACTION_SEARCH || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { doSearch(); true } else false
+            if (action == EditorInfo.IME_ACTION_SEARCH || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { guarded("Schule suchen") { doSearch() }; true } else false
         }
-        server.setOnFocusChangeListener { _, has -> if (!has) parseServerField() }
-        v<Button>(R.id.test).setOnClickListener { doTest() }
-        v<Button>(R.id.save).setOnClickListener { doSave() }
-        v<Button>(R.id.remove).setOnClickListener { doRemove() }
+        server.setOnFocusChangeListener { _, has -> if (!has) guarded("Server lesen") { parseServerField() } }
+        v<Button>(R.id.test).setOnClickListener { guarded("Verbindung testen") { doTest() } }
+        v<Button>(R.id.save).setOnClickListener { guarded("Zugang speichern") { doSave() } }
+        v<Button>(R.id.remove).setOnClickListener { guarded("Zugang entfernen") { doRemove() } }
+    }
+
+    /**
+     * Code auf dem Hauptthread, der Eingaben oder Zugangsdaten anfasst: ein Fehler stürzt die App nicht ab (Android
+     * schriebe seine Meldung mit Server oder Benutzer in Logcat), sondern kommt als fester Bericht ins Protokoll (SI-7).
+     */
+    private fun guarded(where: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            CrashLog.record(applicationContext, where, e, fatal = false)
+            setStatus("Interner Fehler (${e.javaClass.simpleName}). Der Bericht erscheint beim nächsten Öffnen der App zum Teilen.", true)
+        }
     }
 
     override fun onDestroy() {

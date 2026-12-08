@@ -9,6 +9,14 @@ object ErrorReport {
     private const val MAX_FRAMES = 40
     private const val MAX_CAUSES = 5
 
+    /** Ersatz für eine Ausnahme, die ans System weitergegeben wird: Typ im Text, Stapel von [e], keine Meldung, keine Ursache. */
+    class Sanitized(typeName: String) : RuntimeException(typeName)
+
+    fun sanitized(e: Throwable): Throwable {
+        val name = e.javaClass.name + (if (e is UntisException) " (${e.report()})" else "")
+        return Sanitized(name).also { it.stackTrace = e.stackTrace }
+    }
+
     fun describe(e: Throwable): String = buildString {
         var cur: Throwable? = e
         var depth = 0
