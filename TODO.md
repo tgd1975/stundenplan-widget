@@ -71,7 +71,7 @@ Schritte aus [konzepte/offen/website.md](konzepte/offen/website.md), je ein Pull
   sammelt die Fehler am Widget-Ende. Das war schon vor der Liste so und ist nicht Teil davon. Zuerst
   festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
   angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
-- [ ] TD-55 - **Verweise auf verschobene Konzepte in Kommentaren:** `tools/ci_betroffen.py` (Kopf: `docs/entwicklung/ci-sparsam.md`, `release-branch.md` → `konzepte/erledigt/`) `mac/Package.swift` und den Link in `mac/README.md` (`docs/entwicklung/mac.md` → `konzepte/offen/mac.md`) im nächsten Pull Request nachziehen, der die Datei ohnehin ändert – allein ausgelöst kostete das alle CI-Jobs bzw. den Mac-Job. *(Konzepte ordnen)*
+- [ ] TD-55 - **Konzepte und Feste aus der CI nehmen, Verweise nachziehen:** `docs/feste/` in `tools/ci_betroffen.py` ohne Job (wie `konzepte/`) und in `pages.yml` als Auslöser ausnehmen – sonst startet jede Änderung an einem Fest-Konzept den Job „Dokumentation“ und baut nach dem Merge die Website neu; dabei die Verweise auf verschobene Konzepte nachziehen: Kopf von `tools/ci_betroffen.py` (`docs/entwicklung/ci-sparsam.md`, `release-branch.md` → `konzepte/erledigt/`), `mac/Package.swift` und der Link in `mac/README.md` (`docs/entwicklung/mac.md` → `konzepte/offen/mac.md`). Im nächsten Pull Request, der `ci_betroffen.py` bzw. `mac/` ohnehin ändert – allein kostete das alle CI-Jobs bzw. den Mac-Job. *(Konzepte ordnen)*
 
 ## Erledigt
 
