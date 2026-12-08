@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-49
+Nächste Kennung: TD-50
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -28,6 +28,13 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Fenstern auf dem Schreibtisch (auch nach Klick auf den Hintergrund), Klicken und Ziehen, Abfrage
   des Schlüsselbunds, „Beim Anmelden starten“ nach neuem Anmelden, mehrere Bildschirme – bisher lief
   die App nur in der CI. Rückmeldung im Mac-Chat. *(Mac)*
+- [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
+  Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
+  Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang
+  einrichten. Prüfen: Widgets liegen auf dem Desktop hinter allen Fenstern, Klicken und Ziehen,
+  Zugang bleibt nach Neustart erhalten, „Mit Windows starten“ nach neuem Anmelden, Skalierung über
+  100 % und mehrere Bildschirme – bisher lief das Programm nur in der CI. Fehler mit Bildschirmfoto
+  im Windows-Chat melden. *(Plattformtests)*
 - [ ] TD-35 - **RB-6 (Erstes Release über `release`):** sag einem Chat „Release“, wenn der neue Stand
   hinaus soll (Ablauf: `docs/entwicklung/releases.md#ablauf`) – seit der Umstellung entsteht keines
   mehr von selbst. Dabei prüfen, ob die Tags gesetzt werden (`docs/entwicklung/release-branch.md`,
