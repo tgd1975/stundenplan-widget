@@ -219,37 +219,6 @@ def crescent(d, cx, cy, r, color, cut_dx, cut_dy, bg=(0, 0, 0, 0)):
     d.ellipse([cx - r + cut_dx, cy - r + cut_dy, cx + r + cut_dx, cy + r + cut_dy], fill=bg)
 
 
-def ramadan():
-    im, d = canvas()
-    gold, warm = (226, 186, 90, 255), (250, 214, 120, 255)
-    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    crescent(ImageDraw.Draw(layer), 175, 175, 130, gold, 60, -35)
-    im.alpha_composite(layer)
-    d = ImageDraw.Draw(im)
-    star(d, 225, 95, 30, 13, gold)
-    d.line([(380, 40), (380, 190)], fill=gold, width=8)     # Laterne an Kette
-    d.polygon([(350, 190), (410, 190), (430, 225), (330, 225)], fill=gold)
-    d.rectangle([338, 225, 422, 375], fill=(170, 125, 45, 255))
-    d.rectangle([352, 240, 408, 360], fill=warm)
-    d.line([(380, 240), (380, 360)], fill=(170, 125, 45, 255), width=8)
-    d.polygon([(330, 375), (430, 375), (405, 410), (355, 410)], fill=gold)
-    d.ellipse([368, 410, 392, 440], fill=gold)
-    save(im, "ramadan")
-
-
-def zuckerfest():
-    im, d = canvas()
-    gold, purple = (242, 201, 76, 255), (155, 93, 229, 255)
-    layer = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    crescent(ImageDraw.Draw(layer), 235, 270, 185, gold, 85, -55)
-    im.alpha_composite(layer)
-    d = ImageDraw.Draw(im)
-    star(d, 330, 190, 48, 20, gold)
-    for x, y, r in ((420, 110, 26), (110, 90, 20), (430, 390, 22), (380, 300, 14)):
-        star(d, x, y, r, r * 0.35, purple, points=4, rot=0)
-    save(im, "zuckerfest")
-
-
 def geburtstag():
     im, d = canvas()
     for x, y, col in ((170, 190, (255, 107, 139, 255)), (330, 160, (92, 160, 255, 255)), (255, 260, (246, 201, 69, 255))):
@@ -592,6 +561,14 @@ def glow(im, box, alpha=80, blur=20, color=(255, 226, 130)):
     im.alpha_composite(layer)
 
 
+def glow_mask(im, mask, alpha=70, blur=18, color=(255, 226, 130)):
+    """Lichtschein, der der Form einer Maske folgt (zum Beispiel einer Mondsichel)."""
+    m = mask.point(lambda v: alpha if v else 0).filter(ImageFilter.GaussianBlur(blur))
+    layer = Image.new("RGBA", (S, S), color + (0,))
+    layer.putalpha(m)
+    im.alpha_composite(layer)
+
+
 def oval(d, cx, cy, rx, ry, ang, fill, edge=None, w=0):
     pts = []
     a = math.radians(ang)
@@ -642,6 +619,33 @@ def fanous(im, cx, y0, s):
     poly([(166, 416), (346, 416), (326, 452), (186, 452)], RGOLD)                                           # Sockel
     poly([(196, 452), (316, 452), (336, 478), (176, 478)], OCHRE)
     d.ellipse([*P(244, 478), *P(268, 506)], fill=RGOLD, outline=DKOCHRE, width=max(2, round(6 * s)))       # Troddel
+
+
+def ramadan():
+    """Mondsichel mit kleinem Stern und hängender Fanous-Laterne mit warmem Licht (Bild am 1. Ramadan)."""
+    im, d = canvas()
+    mond = crescent_mask(172, 196, 142, 66, -34, 118)
+    glow_mask(im, mond, 90, 16)
+    paint(im, mond, RGOLD, DKOCHRE, 7)
+    paint(im, star_mask(250, 112, 38, 16), RWARM, DKOCHRE, 6)
+    d = ImageDraw.Draw(im)
+    d.line([(384, 8), (384, 120)], fill=DKOCHRE, width=9)                                                    # Kette
+    glow(im, [296, 120, 472, 430], 95, 20)
+    fanous(im, 384, 108, 0.62)
+    save(im, "ramadan")
+
+
+def zuckerfest():
+    """Große festliche Mondsichel mit Stern und violetten Funkelsternen (Bild am 1. Schawwal)."""
+    im, d = canvas()
+    gold, dkgold = (242, 201, 76, 255), (196, 144, 40, 255)
+    mond = crescent_mask(228, 280, 190, 92, -56, 156)
+    glow_mask(im, mond, 90, 18)
+    paint(im, mond, gold, dkgold, 8)
+    paint(im, star_mask(338, 190, 52, 22), (255, 228, 130, 255), dkgold, 7)
+    for x, y, r in ((428, 108, 30), (106, 92, 24), (436, 396, 26), (386, 306, 17), (176, 40, 14)):
+        paint(im, star_mask(x, y, r, r * 0.36, 4, 0), VIOLET, DKVIOLET, 4)
+    save(im, "zuckerfest")
 
 
 def ramadan_laterne():
