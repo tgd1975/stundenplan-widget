@@ -26,7 +26,8 @@ ICONS = {"news": "★", "message": "✉", "cancel": "✗", "change": "⇄", "exa
 BAR_W, BAR_H = 4, 34              # Statusbalken: zwei Zeilen zu je LINE_H
 PILL_H, PILL_PAD = 15, 6          # Höhe und Innenabstand seitlich (README: 6 px)
 PILL_SIZE = 9                     # pt wie die Zeile; README: 10 px. Eine kleinere Schrift in der Zeile macht sie 2 bis 3 px höher
-PILL_DY = 1                       # Feinabstimmung der Pill gegen die Grundlinie des Textes
+PILL_DY = -2                      # `hr` liegt mit der Mitte 9 px unter dem Zeilenanfang; die Pill mittig zum Text
+FIT_RESERVE = 12                  # px, die bei fester Höhe unter der letzten Zeile frei bleiben (Out.fit)
 LINE_H = 17                       # Höhe einer Zeile in Standardschrift (line_height)
 
 # Breite der Zeichen von DejaVu Sans Bold in Tausendstel der Schriftgröße. Conky kennt die Breite eines Textes nicht, die
@@ -93,11 +94,12 @@ class Out:
 
     def pill(self, col: str, text: str, size: int = PILL_SIZE) -> str:
         """Pill am rechten Rand: Rechteck in der Statusfarbe, Schrift in `on-status` (color9) mit PILL_PAD px Abstand
-        seitlich. Ersetzt `${alignr}` und Text in der Zeile."""
+        seitlich. Ersetzt `${alignr}` und Text in der Zeile. Die Fläche ist ein `hr`, das ab `goto` bis zum rechten Rand
+        reicht: anders als `execbar` ist es vom ersten Bild an gefüllt (Conky liest den Wert eines `execbar` erst im
+        zweiten Durchlauf, bis dahin stünde die Schrift in `on-status` auf leerem Grund)."""
         w = text_width(text, size) + 2 * PILL_PAD
         x = self.width - w
-        dy = round((PILL_H - 1) / 2 - 6.5) + PILL_DY
-        return (f"${{goto {x}}}${{voffset {dy}}}{col}${{execbar {PILL_H - 1},{w - 1} echo 100}}${{voffset {-dy}}}"
+        return (f"${{goto {x}}}${{voffset {PILL_DY}}}{col}${{hr {PILL_H}}}${{voffset {-PILL_DY}}}"
                 f"${{goto {x + PILL_PAD}}}{self.b(size)}${{color9}}{self.esc(text)}${{font}}${{color}}")
 
     def entry(self):
@@ -160,8 +162,11 @@ class Out:
     def fit(self):
         """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „+ N weitere“.
         Im Sammelwidget fällt eine Überschrift mit ihrem letzten Eintrag weg, die Zeilen „+ N weitere“ der
-        einzelnen Bereiche gehen in eine einzige Zeile am Ende ein, die alles zählt, was fehlt."""
-        if not self.max_height or text_height(self.lines) <= self.max_height:
+        einzelnen Bereiche gehen in eine einzige Zeile am Ende ein, die alles zählt, was fehlt.
+        FIT_RESERVE bleibt frei: Conky setzt die Zeilen etwas höher, als line_height rechnet; gemessen reichte das bis
+        zu 11 px, dann stand „Stand“ im unteren Rand des Fensters und wurde angeschnitten."""
+        limit = self.max_height - FIT_RESERVE
+        if not self.max_height or text_height(self.lines) <= limit:
             return
         sectioned = bool(self.heads)
         more = f"{self.r(9)}${{color1}}+ {{n}} weitere${{font}}${{color}}"
@@ -186,7 +191,7 @@ class Out:
         dropped = set()
         while any(g is not None and g not in dropped for g in self.groups):
             dropped.add(max(g for g in self.groups if g is not None and g not in dropped))
-            if text_height([ln for _, ln, _ in kept(dropped)]) + line_height(more) <= self.max_height:
+            if text_height([ln for _, ln, _ in kept(dropped)]) + line_height(more) <= limit:
                 break
         rest = kept(dropped)
         total = len(dropped) + already

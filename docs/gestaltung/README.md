@@ -171,8 +171,9 @@ laufende Stunde und die Pills sind deshalb Rechtecke ohne `radius-bar`, `radius-
 (`execbar`, `hr`). Der Statusbalken ist 4 px breit und besteht aus einem Stück je Zeile (zwei Zeilen: 34 px); die laufende
 Stunde liegt über die ganze Breite auf `now`. Die Pill hat die Schrift der Zeile (9 pt statt 10 px): eine kleinere Schrift macht
 die Zeile in Conky höher. Im Sammelwidget steht „Entfall“ in der Stundenzeile als Text in `cancel` ohne Fläche, weil dort
-die Zeile den Raum rechts trägt und Conky die Breite des Textes davor nicht kennt. Beim Start eines Widgets zeigen die Flächen für einen Takt (bis 2 s) nur den Rahmen,
-bis Conky ihren Wert gelesen hat.
+die Zeile den Raum rechts trägt und Conky die Breite des Textes davor nicht kennt. Beim Start eines Widgets zeigen die Statusbalken für einen Takt (bis 2 s) nur den Rahmen,
+bis Conky ihren Wert gelesen hat; Pills und laufende Stunde sind sofort gefüllt. Bei fester Höhe bleiben 12 px unter der
+letzten Zeile frei (`FIT_RESERVE`), damit „Stand“ nicht angeschnitten wird.
 
 ## Einstellungen
 
