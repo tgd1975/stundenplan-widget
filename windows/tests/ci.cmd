@@ -37,7 +37,7 @@ if not "%RC%"=="0" (
   echo Der Kern liess sich ohne System.Drawing und System.Windows.Forms nicht uebersetzen.
   exit /b 1
 )
-"%CSC%" /nologo /codepage:65001 /out:tests\test.exe /r:tests\StundenplanWidget.exe /r:System.Web.Extensions.dll tests\*.cs
+"%CSC%" /nologo /codepage:65001 /out:tests\test.exe /r:tests\StundenplanWidget.exe /r:System.Web.Extensions.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll tests\*.cs
 if errorlevel 1 (
   echo Tests liessen sich nicht kompilieren.
   exit /b 1

@@ -88,13 +88,25 @@ enthält die Ausnahme für den Mock-Server (`http://127.0.0.1`, [SI-5](sicherhei
 (`build.cmd`) hat sie nicht, und `build.cmd` setzt `MOCK` nie:
 
 ```bash
-cd windows && mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -out:tests/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs && mcs -langversion:5 -out:tests/test.exe -r:tests/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/*.cs && STUNDENPLAN_REPO=.. mono tests/test.exe
+cd windows && mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -out:tests/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs && mcs -langversion:5 -out:tests/test.exe -r:tests/StundenplanWidget.exe -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll tests/*.cs && STUNDENPLAN_REPO=.. mono tests/test.exe   # ohne Bildschirm: xvfb-run mono tests/test.exe
 ```
 
-Ohne Mono unter Linux mit dem Docker-Image (Mock-Server auf Port 8765, gebaut wird im Container):
+Die Tests zeichnen Widgets (`tests/Bilder.cs`, `Present`/`Painter`); `System.Windows.Forms` braucht unter Mono dafür einen
+X-Server, und `-r:System.Drawing.dll -r:System.Windows.Forms.dll` gehören auch in den Befehl für `tests/*.cs`. Das Image
+`mono:6.12` hat keinen; ein lokales Image `mono-xvfb` (einmal bauen, `docker build -t mono-xvfb .` in einem leeren Ordner):
+
+```dockerfile
+FROM mono:6.12
+RUN sed -i 's|deb.debian.org|archive.debian.org|g; s|security.debian.org|archive.debian.org|g; /buster-updates/d' /etc/apt/sources.list \
+ && rm -f /etc/apt/sources.list.d/*mono* ; apt-get -o Acquire::Check-Valid-Until=false update \
+ && apt-get install -y --no-install-recommends xvfb xauth fonts-dejavu-core fontconfig
+```
+
+Ohne Mono unter Linux mit dem Docker-Image `mono-xvfb` (Mock-Server auf Port 8765, gebaut wird im Container; Bilder
+gehen mit `-e STUNDENPLAN_BILDER=/bilder -v <Ordner>:/bilder` in einen Ordner):
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/*.cs && cd /tmp/w && mono test.exe'
+docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono-xvfb sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll tests/*.cs && cd /tmp/w && xvfb-run -n 137 -s "-screen 0 1280x1024x24 -nolisten unix" mono test.exe'
 ```
 
 > [!WARNING]
