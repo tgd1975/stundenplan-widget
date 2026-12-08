@@ -51,13 +51,15 @@ struct Keychain: SecretStore {
         return SecretError(message: "Schlüsselbund nicht verfügbar – \(help) (\(text))", status: status, denied: denied, fixed: fixed)
     }
 
-    /** Ersetzen = löschen und neu anlegen, damit die Zugriffsliste zur laufenden App passt. */
+    /**
+     * Ändern mit SecItemUpdate, nur ein neuer Eintrag mit SecItemAdd: scheitert das Speichern, bleibt das alte Passwort
+     * (RFB-14, SI-2).
+     */
     func set(_ password: String, for id: String) throws {
-        try remove(id)
-        var q = query(id)
-        q[kSecAttrLabel as String] = "StundenplanWidget (WebUntis)"
-        q[kSecValueData as String] = Data(password.utf8)
-        let status = SecItemAdd(q as CFDictionary, nil)
+        let attributes: [String: Any] = [kSecAttrLabel as String: "StundenplanWidget (WebUntis)",
+                                         kSecValueData as String: Data(password.utf8)]
+        var status = SecItemUpdate(query(id) as CFDictionary, attributes as CFDictionary)
+        if status == errSecItemNotFound { status = SecItemAdd(query(id).merging(attributes) { $1 } as CFDictionary, nil) }
         if status != errSecSuccess { throw error(status, fixed: SecretError.writeFailed) }
     }
 
