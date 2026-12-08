@@ -50,8 +50,14 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
   `de.stundenplanwidget.mac.password`, ohne iCloud-Abgleich. Ist er nicht lesbar, wird nicht
   angemeldet; nach einer abgelehnten Abfrage fragt die App erst wieder bei „Jetzt aktualisieren“
   oder nach einem Neustart.
-- **Nur HTTPS (SI-5):** Prüfung beim Speichern und vor jedem Abruf. Den Mock-Server auf dem
-  eigenen Rechner geben nur die Tests im Code frei.
+- **Nur HTTPS (SI-5):** Prüfung beim Speichern und vor jedem Abruf, mindestens TLS 1.2 (ausdrücklich gesetzt).
+  Den Mock-Server auf dem eigenen Rechner geben nur die Tests frei: der Schalter (`allowLocalHttp`) steht im
+  Datenkern nur in Debug-Builds (`#if DEBUG`), nie im ausgelieferten Programm.
+- **Eine Sitzung je Konto:** Abruf, „Verbindung testen“ und „Diagnose erstellen …“ nehmen dieselbe Sperre
+  (`Store.sessionLock`) und warten aufeinander.
+- **Einstellungen sichern:** Eine beschädigte `config.json` wird nie überschrieben, sondern als
+  `config.unlesbar.json` zur Seite gelegt und gemeldet; eine, die sich gerade nicht lesen lässt, bleibt unberührt
+  (Speichern wird abgelehnt). Das Passwort ändert `SecItemUpdate`, ein neuer Eintrag entsteht mit `SecItemAdd`.
 - **Dateien (SI-6, SI-7):** `~/Library/Application Support/StundenplanWidget`, Ordner `0700`,
   Dateien `0600`; `error.log` nur mit Fehlertyp und Stelle.
 - **Diagnose (SI-7):** Einstellungen → Fehlerbehandlung → „Diagnose erstellen …“ fragt zuerst im Speichern-Dialog nach
