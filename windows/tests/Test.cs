@@ -9,7 +9,7 @@ using System.Text;
 using System.Threading;
 using StundenplanWidget;
 
-class T
+partial class T
 {
     const string Mock = "http://127.0.0.1:8765";
     static int fails = 0, passes = 0;
@@ -77,6 +77,7 @@ class T
         Section("Sitzung: eine je Zugang (RF-3)", Session);
         Section("Speichern: atomar, Laden, ohne Passwort (RF-3)", SavingSafely);
         Section("Mock-Ausnahme nur im Test-Build, TLS (RF-3)", TestBuildOnly);
+        Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
@@ -546,8 +547,8 @@ class T
                   && !File.ReadAllText(cfg).Contains("b64:"), "");
             Check("Altdaten: Sicherung ohne Passwort", File.ReadAllText(backup).Contains("server=x") && !File.ReadAllText(backup).Contains("password"), "");
 
-            Config.DpapiUnavailable = true;
-            Check("ohne DPAPI: Meldung", Config.StorageProblem("geheim").Contains("nichts gespeichert"), Config.StorageProblem("geheim"));
+            Secrets.Unavailable = true;
+            Check("ohne DPAPI: Meldung", Secrets.Problem("geheim").Contains("nichts gespeichert"), Secrets.Problem("geheim"));
             string before = File.ReadAllText(cfg);
             c.Accounts[0].Password = "neu";
             try { c.Save(); Check("ohne DPAPI: nichts gespeichert (SI-2)", false, "gespeichert"); }
@@ -558,7 +559,7 @@ class T
         }
         finally
         {
-            Config.DpapiUnavailable = false;
+            Secrets.Unavailable = false;
             Config.DirOverride = null;
             try { Directory.Delete(dir, true); } catch { }
         }

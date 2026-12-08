@@ -187,7 +187,7 @@ namespace StundenplanWidget
                         case "server": a.Server = v.Trim(); break;
                         case "school": a.School = v.Trim(); break;
                         case "user": a.User = v.Trim(); break;
-                        case "password": a.Password = Unprotect(v, out a.PasswordUnreadable); break;
+                        case "password": a.Password = Secrets.Unprotect(v, out a.PasswordUnreadable); break;
                         case "class": a.ClassName = v.Trim(); break;
                     }
                 }
@@ -294,7 +294,7 @@ namespace StundenplanWidget
             c.Migrated = true;
             var a = new Account();
             a.Server = Get(map, "server", "").Trim(); a.School = Get(map, "school", "").Trim(); a.User = Get(map, "user", "").Trim();
-            a.Password = Unprotect(Get(map, "password", ""), out a.PasswordUnreadable); a.ClassName = Get(map, "class", "").Trim();
+            a.Password = Secrets.Unprotect(Get(map, "password", ""), out a.PasswordUnreadable); a.ClassName = Get(map, "class", "").Trim();
             if (a.Server.Length > 0 || a.School.Length > 0 || a.User.Length > 0)
             {
                 a.Id = c.NewAccountId();
@@ -344,7 +344,7 @@ namespace StundenplanWidget
             {
                 string p = "account." + a.Id + ".";
                 w(p + "server", a.Server); w(p + "school", a.School); w(p + "user", a.User);
-                w(p + "password", Protect(a.Password)); w(p + "class", a.ClassName);
+                w(p + "password", Secrets.Protect(a.Password)); w(p + "class", a.ClassName);
             }
             foreach (var kv in Aliases) w("alias." + kv.Key, kv.Value);
             foreach (var kv in Birthdays) w("birthday." + kv.Key, kv.Value);
@@ -407,19 +407,6 @@ namespace StundenplanWidget
         public const string LoadFailed = "Die Einstellungen (config.txt im Ordner %APPDATA%\\StundenplanWidget) lassen sich nicht lesen – "
             + "die Datei ist gesperrt oder beschädigt. Es wurde nichts verändert. Bitte das Programm später noch einmal starten.";
 
-        static readonly byte[] Entropy = Encoding.UTF8.GetBytes("StundenplanWidget.v1");
-
-        public static bool DpapiUnavailable;   // nur Tests: Ausfall der Windows-Verschlüsselung
-
-        /// SI-1/SI-2: nur DPAPI, kein Rückfall – ohne sie wird nichts gespeichert.
-        static string Protect(string plain)
-        {
-            if (string.IsNullOrEmpty(plain)) return "";
-            if (DpapiUnavailable) throw new CryptographicException("DPAPI nicht verfügbar");
-            byte[] enc = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser);
-            return "dpapi:" + Convert.ToBase64String(enc);
-        }
-
         public const string NoPassword = "Bitte das Passwort eingeben.";
 
         /// "" oder warum dieser Zugang nicht benutzt oder gespeichert werden darf (SI-2, SI-5).
@@ -429,34 +416,7 @@ namespace StundenplanWidget
             if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return UntisClient.HttpsOnly;
             // nie ein Zugang ohne Passwort: der Abruf meldete sonst alle 5 min „Kein Passwort gespeichert“ (RFB-16)
             if (string.IsNullOrEmpty(a.Password)) return NoPassword;
-            return StorageProblem(a.Password);
-        }
-
-        /// "" wenn sich das Passwort verschlüsseln lässt, sonst die Meldung für den Benutzer.
-        public static string StorageProblem(string password)
-        {
-            try { Protect(password); return ""; }
-            catch (CryptographicException ex)
-            {
-                return "Windows kann das Passwort nicht verschlüsseln (DPAPI): " + ex.Message + " – nichts gespeichert.";
-            }
-        }
-
-        /// Fester Text der Diagnose, wenn sich ein Passwort nicht entschlüsseln lässt (ohne Meldung von Windows).
-        public const string DpapiReadFixed = "Windows-Verschlüsselung (DPAPI): Lesen fehlgeschlagen";
-
-        static string Unprotect(string stored, out bool failed)
-        {
-            failed = false;
-            try
-            {
-                if (stored.StartsWith("dpapi:"))
-                    return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(stored.Substring(6)), Entropy, DataProtectionScope.CurrentUser));
-                if (stored.StartsWith("b64:"))
-                    return Encoding.UTF8.GetString(Convert.FromBase64String(stored.Substring(4)));
-            }
-            catch { failed = stored.Length > 0; }
-            return "";
+            return Secrets.Problem(a.Password);
         }
 
         // ------------------------------------------------------------ Autostart
@@ -478,7 +438,7 @@ namespace StundenplanWidget
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (value) k.SetValue(RunName, "\"" + System.Windows.Forms.Application.ExecutablePath + "\"");
+                    if (value) k.SetValue(RunName, "\"" + System.Reflection.Assembly.GetEntryAssembly().Location + "\"");
                     else if (k.GetValue(RunName) != null) k.DeleteValue(RunName);
                 }
             }
@@ -495,44 +455,6 @@ namespace StundenplanWidget
                 }
             }
             catch { return false; }
-        }
-    }
-
-    /// Zwischenspeicher je Zugang (cache-<id>.json) – Anzeige auch offline nach Neustart.
-    public static class Cache
-    {
-        static string PathFor(string accountId) { return Path.Combine(Config.Dir, "cache-" + accountId + ".json"); }
-
-        public static void Save(Account a, AccountData data)
-        {
-            try
-            {
-                var root = new Dictionary<string, object>();
-                root["key"] = a.CacheKey;
-                root["data"] = data.ToDict();
-                string f = PathFor(a.Id), tmp = f + ".tmp";
-                File.WriteAllText(tmp, Json.Write(root), new UTF8Encoding(false));
-                Config.ReplaceFile(tmp, f);
-            }
-            catch { }
-        }
-
-        public static AccountData Load(Account a)
-        {
-            try
-            {
-                string f = PathFor(a.Id);
-                if (!File.Exists(f)) return new AccountData();
-                var root = Json.Obj(Json.Parse(File.ReadAllText(f, Encoding.UTF8)));
-                if (Json.Str(root, "key") != a.CacheKey) return new AccountData();
-                return AccountData.FromDict(Json.Obj(Json.Get(root, "data")));
-            }
-            catch { return new AccountData(); }
-        }
-
-        public static void Delete(string accountId)
-        {
-            try { File.Delete(PathFor(accountId)); } catch { }
         }
     }
 }

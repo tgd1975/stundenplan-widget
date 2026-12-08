@@ -1,0 +1,477 @@
+﻿// Stundenplan-Widget für Windows – WebUntis-Client (Portierung von linux/untis.py).
+// Eine Sitzung pro Zugang: JSON-RPC-Anmeldung, daraus Bearer-Token für die REST-Schnittstelle
+// (api/token/new) samt Tenant-Id (api/rest/view/v1/app/data) und ältere Endpunkte (/WebUntis/api/…)
+// mit dem Sitzungs-Cookie. Regeln und Rückfälle: docs/DESIGN.md.
+using System;
+using System.Collections;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Net;
+using System.Text;
+using System.Text.RegularExpressions;
+
+namespace StundenplanWidget
+{
+    /// Eine aufgezeichnete Antwort: was abgerufen wurde, HTTP-Status, Inhalt (roh, nur im Arbeitsspeicher).
+    public class TraceEntry
+    {
+        public readonly string What;
+        public readonly int Status;
+        public readonly object Body;
+        public TraceEntry(string what, int status, object body) { What = what; Status = status; Body = body; }
+    }
+
+    public partial class UntisClient
+    {
+        public const string UserAgent = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) StundenplanWidget/2.0";
+        const string ClientId = "StundenplanWidget";
+
+        // Zeiträume (Tage relativ zu heute), wie in untis.py
+        public const int TimetableDays = 13, HomeworkFrom = -7, HomeworkTo = 28, ExamsTo = 42, ClassregFrom = -60;
+
+        public readonly string BaseUrl;   // z. B. https://nessa.webuntis.com
+        public readonly string School;
+        string sessionId, token, tenantId, user = "", password = "";
+        IDictionary<string, object> app;
+        bool appLoaded;
+        bool relogged;   // höchstens eine Neuanmeldung je Sitzung (401)
+        public int PersonId, PersonType;
+
+        /// Für die Diagnose: Mitschnitt der Antworten (Aufruf, Status, Inhalt) – nur im Arbeitsspeicher, Diagnose.cs
+        /// anonymisiert ihn, bevor etwas geschrieben wird (SI-7). Ohne Mitschnitt (null) wird nichts gemerkt.
+        public List<TraceEntry> Trace;
+
+        void Record(string what, int status, object body)
+        {
+            if (Trace != null) Trace.Add(new TraceEntry(what, status, body));
+        }
+
+        /// Für die Diagnose: die Antwort noch einmal lesen, mit Zahlen als Rohtext (RawJson); gelingt das nicht, der
+        /// schon gelesene Baum. Nur mit Mitschnitt aufrufen.
+        static object RawTree(string text, object fallback)
+        {
+            try { return RawJson.Parse(text); }
+            catch (FormatException) { return fallback; }
+        }
+
+        // SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS mit mindestens TLS 1.2. Einzige Ausnahme ist
+        // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – und die gibt es nur im Test-Build
+        // (Compiler-Schalter MOCK, gesetzt allein von der CI und den lokalen Tests; build.cmd setzt ihn nie).
+        // Im ausgelieferten Programm gibt es das Feld nicht (RFB-15).
+#if MOCK
+        public static bool AllowLocalHttp;
+#endif
+        public const string HttpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz."
+            + " Server-Adresse ohne „http://“ eingeben.";
+
+        static UntisClient()
+        {
+            // Fest statt Systemstandard: der lässt auf älteren Windows-Versionen auch TLS 1.0 und 1.1 zu.
+            // Untergrenze TLS 1.2; TLS 1.3 dazu, wo das System es kennt (.NET Framework 4.8 unter Windows 11),
+            // sonst nur 1.2 (ein unbekannter Wert löst NotSupportedException aus).
+            const SecurityProtocolType Tls13 = (SecurityProtocolType)12288;
+            try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | Tls13; }
+            catch (NotSupportedException) { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; }
+        }
+
+        public static bool UrlAllowed(string url)
+        {
+            Uri u;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out u)) return false;
+            if (u.Scheme == "https") return true;
+#if MOCK
+            return AllowLocalHttp && u.Scheme == "http" && (u.Host == "127.0.0.1" || u.Host == "localhost");
+#else
+            return false;
+#endif
+        }
+
+        public UntisClient(string server, string school)
+        {
+            BaseUrl = NormalizeServer(server);
+            School = (school ?? "").Trim();
+            if (BaseUrl.Length == 0) throw new UntisException(0, "Kein Server eingetragen.");
+            if (!UrlAllowed(BaseUrl)) throw new UntisException(0, HttpsOnly);
+            if (School.Length == 0) throw new UntisException(0, "Kein Schulname eingetragen.");
+        }
+
+        /// Akzeptiert "nessa.webuntis.com" oder eine komplette WebUntis-URL.
+        public static string NormalizeServer(string server)
+        {
+            string s = (server ?? "").Trim();
+            if (s.Length == 0) return "";
+            if (s.IndexOf("://", StringComparison.Ordinal) < 0) s = "https://" + s.TrimStart('/');
+            Uri u;
+            if (!Uri.TryCreate(s, UriKind.Absolute, out u)) return "";
+            return u.GetLeftPart(UriPartial.Authority);
+        }
+
+        /// Liest den Parameter "school" aus einer WebUntis-URL (oder "").
+        public static string SchoolFromUrl(string url)
+        {
+            string s = url ?? "";
+            int q = s.IndexOf('?');
+            if (q < 0) return "";
+            string query = s.Substring(q + 1);
+            int hash = query.IndexOf('#');
+            if (hash >= 0) query = query.Substring(0, hash);
+            foreach (string part in query.Split('&'))
+            {
+                int eq = part.IndexOf('=');
+                if (eq > 0 && part.Substring(0, eq).ToLowerInvariant() == "school")
+                    return Uri.UnescapeDataString(part.Substring(eq + 1).Replace('+', ' ')).Trim();
+            }
+            return "";
+        }
+
+        public string WebUrl()
+        {
+            return BaseUrl + "/WebUntis/?school=" + Uri.EscapeDataString(School);
+        }
+
+        public static int ToUntisDate(DateTime d) { return d.Year * 10000 + d.Month * 100 + d.Day; }
+        public static DateTime FromUntisDate(int d) { return new DateTime(d / 10000, d / 100 % 100, d % 100); }
+        static string Iso(DateTime d) { return d.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture); }
+
+        // ------------------------------------------------------------ HTTP
+        /// Liefert den HTTP-Status und den Text. Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück).
+        static int Http(string method, string url, Dictionary<string, string> headers, string body, out string text)
+        {
+            if (!UrlAllowed(url)) throw new UntisException(0, HttpsOnly);
+            var req = (HttpWebRequest)WebRequest.Create(url);
+            req.Method = method;
+            req.UserAgent = UserAgent;
+            req.AllowAutoRedirect = false;
+            req.Timeout = 20000;
+            req.ReadWriteTimeout = 20000;
+            req.Headers["Cache-Control"] = "no-cache";
+            req.Headers["Pragma"] = "no-cache";
+            req.Headers["X-Requested-With"] = "XMLHttpRequest";
+            try { req.ServicePoint.Expect100Continue = false; } catch { }
+            if (headers != null)
+                foreach (var kv in headers)
+                {
+                    if (kv.Key == "Accept") req.Accept = kv.Value;
+                    else if (kv.Key == "Content-Type") req.ContentType = kv.Value;
+                    else req.Headers[kv.Key] = kv.Value;
+                }
+            HttpWebResponse resp;
+            try
+            {
+                if (body != null)
+                {
+                    byte[] data = Encoding.UTF8.GetBytes(body);
+                    req.ContentLength = data.Length;
+                    using (Stream rs = req.GetRequestStream()) rs.Write(data, 0, data.Length);
+                }
+                resp = (HttpWebResponse)req.GetResponse();
+            }
+            catch (WebException ex)
+            {
+                resp = ex.Response as HttpWebResponse;
+                if (resp == null) throw NoConnection(url, ex);
+            }
+            catch (IOException ex)
+            {
+                throw NoConnection(url, ex);
+            }
+            using (resp)
+            {
+                try
+                {
+                    using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) text = sr.ReadToEnd();
+                }
+                catch (Exception) { text = ""; }
+                return (int)resp.StatusCode;
+            }
+        }
+
+        /// Im Widget mit Server und Meldung; in der Diagnose nur der Name des Fehlertyps (die Meldung kann Adressen enthalten).
+        static UntisException NoConnection(string url, Exception ex)
+        {
+            Exception reason = ex.InnerException ?? ex;
+            return new UntisException(0, "Keine Verbindung zu " + new Uri(url).Host + " (" + ex.Message + ")",
+                                      "Keine Verbindung (" + reason.GetType().Name + ")", true);
+        }
+
+        public const string NoJsonFixed = "Unerwartete Antwort – kein JSON.";
+        public const string UnexpectedFixed = "Unerwartete Antwort.";
+
+        /// Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3).
+        public static UntisException Unexpected() { return new UntisException(0, UnexpectedFixed); }
+
+        /// Ein Bereich in einem Aufruf: das Ergebnis, oder der Fehler des Bereichs in err. Fehler des Zugangs (Account)
+        /// gehen weiter; jede andere Ausnahme beim Auslesen ist ein Fehler des Bereichs mit festem Text (RFB-3).
+        public static T Guarded<T>(Func<T> fn, out UntisException err)
+        {
+            err = null;
+            try { return fn(); }
+            catch (UntisException ex)
+            {
+                if (ex.Account) throw;
+                err = ex;
+            }
+            catch (Exception) { err = Unexpected(); }
+            return default(T);
+        }
+
+        /// Antwort ist weder leer noch eine Liste (bzw. kein Objekt): „Unerwartete Antwort.“
+        static void ExpectList(object res) { if (Json.Truthy(res) && !(res is IList)) throw Unexpected(); }
+        static void ExpectObject(object res) { if (Json.Truthy(res) && !(res is IDictionary<string, object>)) throw Unexpected(); }
+
+        static object ParseJson(string text, string what)
+        {
+            try { return Json.Parse(text); }
+            catch { throw new UntisException(0, "Unerwartete Antwort (" + what + ") – kein JSON.", NoJsonFixed); }
+        }
+
+        public static UntisException HttpError(int status, string text, string what)
+        {
+            string code = "", key = "";
+            try
+            {
+                var o = Json.Obj(Json.Parse(text));
+                code = Json.Str(o, "errorCode");
+                key = Json.EnumOr(Json.Get(o, "errorCode"));
+            }
+            catch { }
+            if (status == 403) return new UntisException(403, "Keine Berechtigung (von der Schule nicht freigegeben).");
+            if (status == 404) return new UntisException(404, "Von diesem WebUntis-Server nicht angeboten.");
+            if (status >= 300 && status < 400)
+                return new UntisException(status, "Server leitet um (HTTP " + status + ") – Server und Schulname prüfen.");
+            return new UntisException(status, "HTTP-Fehler " + status + " bei " + what + (code.Length > 0 ? " (" + code + ")" : ""),
+                                      "HTTP-Fehler " + status + (key.Length > 0 ? " (" + key + ")" : ""), status >= 500);
+        }
+
+        /// Fester Text für die Diagnose (wie RPC_ERRORS in linux/untis.py): bekannte Codes mit ihrem Text, sonst ohne Servertext.
+        public static string ErrorFixed(int code)
+        {
+            switch (code)
+            {
+                case -8500: return "Schule nicht gefunden – Schulname prüfen.";
+                case -8504: return "Benutzername oder Passwort falsch.";
+                case -8520: return "Nicht angemeldet (Sitzung abgelaufen).";
+                case -8509: return "Keine Berechtigung.";
+                case -7004:
+                case -8507: return "Datum liegt außerhalb des Schuljahres.";
+                case -6003: return "Zu viele Treffer – bitte genauer suchen.";
+            }
+            return "WebUntis-Fehler";
+        }
+
+        public static string ErrorText(int code, string msg)
+        {
+            switch (code)
+            {
+                case -8500: return "Schule nicht gefunden – Schulname prüfen.";
+                case -8504: return "Benutzername oder Passwort falsch.";
+                case -8520: return "Nicht angemeldet (Sitzung abgelaufen).";
+                case -8509: return "Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen.";
+                case -7004:
+                case -8507: return "Datum liegt außerhalb des Schuljahres.";
+                case -6003: return "Zu viele Treffer – bitte genauer suchen.";
+            }
+            return "WebUntis-Fehler " + code + (string.IsNullOrEmpty(msg) ? "" : ": " + msg);
+        }
+
+        static string Query(params object[] kv)
+        {
+            var sb = new StringBuilder();
+            for (int i = 0; i + 1 < kv.Length; i += 2)
+            {
+                sb.Append(sb.Length == 0 ? "?" : "&");
+                sb.Append(Uri.EscapeDataString(Convert.ToString(kv[i], CultureInfo.InvariantCulture))).Append('=')
+                  .Append(Uri.EscapeDataString(Convert.ToString(kv[i + 1], CultureInfo.InvariantCulture)));
+            }
+            return sb.ToString();
+        }
+
+        // ------------------------------------------------------------ JSON-RPC
+        string Cookie()
+        {
+            if (sessionId == null) return null;
+            string b64 = "_" + Convert.ToBase64String(Encoding.UTF8.GetBytes(School));
+            return "JSESSIONID=" + sessionId + "; schoolname=" + Uri.EscapeDataString(b64);
+        }
+
+        Dictionary<string, string> Headers(string accept)
+        {
+            var h = new Dictionary<string, string>();
+            h["Accept"] = accept;
+            string c = Cookie();
+            if (c != null) h["Cookie"] = c;
+            return h;
+        }
+
+        public object Rpc(string method, object parameters)
+        {
+            var body = new Dictionary<string, object>();
+            body["id"] = ClientId;
+            body["method"] = method;
+            body["params"] = parameters ?? new Dictionary<string, object>();
+            body["jsonrpc"] = "2.0";
+            string url = BaseUrl + "/WebUntis/jsonrpc.do?school=" + Uri.EscapeDataString(School);
+            var h = Headers("application/json");
+            h["Content-Type"] = "application/json; charset=UTF-8";
+            string text;
+            int status = Http("POST", url, h, Json.Write(body), out text);
+            if (status >= 300 && status < 400) throw HttpError(status, text, method);
+            object parsed;
+            try { parsed = Json.Parse(text); }
+            catch
+            {
+                if (status >= 500) throw HttpError(status, text, method);   // Seite des Servers statt JSON
+                throw new UntisException(0, "Unerwartete Antwort (" + method + ") – kein JSON. Server-Adresse prüfen.", NoJsonFixed);
+            }
+            var root = Json.Obj(parsed);
+            if (root == null) throw new UntisException(0, "Unerwartete Antwort (" + method + ").", UnexpectedFixed);
+            if (status >= 500 && !root.ContainsKey("result") && !root.ContainsKey("error")) throw HttpError(status, text, method);
+            if (Trace != null)
+            {
+                var traced = Json.Obj(RawTree(text, root)) ?? root;
+                Record("rpc:" + method, status, traced.ContainsKey("result") ? traced["result"] : Json.Get(traced, "error"));
+            }
+            var err = Json.Obj(Json.Get(root, "error"));
+            if (err != null)
+            {
+                int code = Json.Int(err, "code");
+                throw new UntisException(code, ErrorText(code, Json.Str(err, "message")), ErrorFixed(code));
+            }
+            return Json.Get(root, "result");
+        }
+
+        public void Login(string user, string password)
+        {
+            if (string.IsNullOrEmpty(user)) throw new UntisException(0, "Kein Benutzername eingetragen.");
+            // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
+            if (string.IsNullOrEmpty(password)) throw new UntisException(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.");
+            this.user = user; this.password = password ?? "";
+            var p = new Dictionary<string, object>();
+            p["user"] = user; p["password"] = password ?? ""; p["client"] = ClientId;
+            var res = Json.Obj(Rpc("authenticate", p));
+            if (res == null || Json.Str(res, "sessionId").Length == 0)
+                throw new UntisException(0, "Anmeldung fehlgeschlagen (keine Sitzung erhalten).");
+            sessionId = Json.Str(res, "sessionId");
+            PersonId = Json.Int(res, "personId");
+            PersonType = Json.Int(res, "personType");
+            token = null;
+        }
+
+        public void Logout()
+        {
+            if (sessionId != null)
+            {
+                try { Rpc("logout", null); } catch { }
+            }
+            sessionId = null;
+            token = null;
+        }
+
+        // ------------------------------------------------------------ REST
+        void EnsureToken()
+        {
+            if (token != null) return;
+            string text;
+            int status = Http("GET", BaseUrl + "/WebUntis/api/token/new", Headers("*/*"), null, out text);
+            string tok = (text ?? "").Trim();
+            if (status != 200 || tok.Length == 0 || tok.StartsWith("<"))
+                throw new UntisException(status, "REST-Zugang nicht möglich (kein Token).");
+            token = tok;
+        }
+
+        /// Sitzung verloren (REST antwortet 401): einmal je Sitzung abmelden und neu anmelden (RFB-1). Scheitert die
+        /// Anmeldung (Passwort geändert, Schule), ist das ein Fehler des Zugangs – kein Bereich versucht es noch einmal.
+        void Relogin()
+        {
+            relogged = true;
+            Logout();
+            try { Login(user, password); }
+            catch (UntisException ex) { ex.Account = true; throw; }
+        }
+
+        IDictionary<string, object> App()
+        {
+            if (!appLoaded)
+            {
+                app = Json.Obj(Rest("GET", "api/rest/view/v1/app/data", null, null, false));
+                appLoaded = true;
+                string t = Json.Str(Json.Obj(Json.Get(app, "tenant")), "id");
+                tenantId = t.Length > 0 ? t : null;
+            }
+            return app;
+        }
+
+        /// Aufruf der REST-Schnittstelle. path relativ zu /WebUntis/, z. B. "api/rest/view/v1/exams".
+        /// query: abwechselnd Name und Wert.
+        public object Rest(string method, string path, object[] query, object body, bool tenant)
+        {
+            EnsureToken();
+            if (tenant) App();
+            string url = BaseUrl + "/WebUntis/" + path + (query != null ? Query(query) : "");
+            var h = Headers("application/json, text/plain, */*");
+            h["Authorization"] = "Bearer " + token;
+            if (tenant && tenantId != null) h["Tenant-Id"] = tenantId;
+            string data = null;
+            if (body != null) { h["Content-Type"] = "application/json"; data = Json.Write(body); }
+            string text;
+            int status = Http(method, url, h, data, out text);
+            if (status == 401 && !relogged)
+            {
+                Relogin();
+                return Rest(method, path, query, body, tenant);
+            }
+            if (status >= 300) { Record(path, status, Head(text)); throw HttpError(status, text, LastSegment(path)); }
+            object result = ParseJson(text, path);
+            if (Trace != null) Record(path, status, RawTree(text, result));
+            return result;
+        }
+
+        /// Die ersten 500 Zeichen einer Fehlerantwort für den Mitschnitt.
+        static string Head(string text)
+        {
+            text = text ?? "";
+            // 500 Zeichen wie in Python (Unicode-Codepunkte, ein Ersatzpaar wird nicht zerschnitten)
+            int cut = 0;
+            for (int n = 0; cut < text.Length && n < 500; n++)
+                cut += char.IsHighSurrogate(text[cut]) && cut + 1 < text.Length && char.IsLowSurrogate(text[cut + 1]) ? 2 : 1;
+            return cut < text.Length ? text.Substring(0, cut) : text;
+        }
+
+        object Rest(string method, string path, object[] query, object body)
+        {
+            return Rest(method, path, query, body, true);
+        }
+
+        /// Ältere Endpunkte unter /WebUntis/api/… (Sitzungs-Cookie). Liefert das Feld "data".
+        public IDictionary<string, object> Legacy(string path, params object[] query)
+        {
+            string text;
+            int status = Http("GET", BaseUrl + "/WebUntis/" + path + Query(query), Headers("application/json"), null, out text);
+            if (status >= 300) { Record(path, status, Head(text)); throw HttpError(status, text, LastSegment(path)); }
+            var root = Json.Obj(ParseJson(text, path));
+            if (Trace != null) Record(path, status, RawTree(text, root));
+            var data = Json.Obj(Json.Get(root, "data"));
+            if (data != null)
+            {
+                object err = Json.Get(data, "error");
+                if (Json.Truthy(err))
+                {
+                    object mkey = Json.Get(Json.Obj(Json.Get(Json.Obj(err), "data")), "messageKey");
+                    string key = Json.Str(Json.Obj(Json.Get(Json.Obj(err), "data")), "messageKey");
+                    string fixedKey = Json.EnumOr(mkey);
+                    throw new UntisException(-1, "WebUntis meldet: " + (key.Length > 0 ? key : Json.Write(err)),
+                                             "WebUntis meldet einen Fehler" + (fixedKey.Length > 0 ? " (" + fixedKey + ")" : ""));
+                }
+                return data;
+            }
+            throw new UntisException(0, "Unerwartete Antwort (" + path + ").", UnexpectedFixed);
+        }
+
+        static string LastSegment(string path)
+        {
+            int i = path.LastIndexOf('/');
+            return i >= 0 ? path.Substring(i + 1) : path;
+        }
+    }
+}

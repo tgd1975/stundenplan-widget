@@ -217,7 +217,7 @@ namespace StundenplanWidget
             entry["account"] = number;
             entry["error"] = null;
             if (a.PasswordUnreadable && string.IsNullOrEmpty(a.Password))
-                entry["error"] = "0: " + Config.DpapiReadFixed;   // gar nicht erst anmelden: ein leeres Passwort zählt beim Server als Fehlversuch
+                entry["error"] = "0: " + Secrets.ReadFixed;   // gar nicht erst anmelden: ein leeres Passwort zählt beim Server als Fehlversuch
             else
                 try
                 {

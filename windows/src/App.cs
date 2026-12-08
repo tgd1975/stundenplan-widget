@@ -10,23 +10,14 @@ using Microsoft.Win32;
 
 namespace StundenplanWidget
 {
-    /// Ein Kind aus einem Zugang, mit Anzeigename.
-    public class Kid
-    {
-        public Account Acc;
-        public ChildData Data;
-        public string Name = "";
-        public string Key { get { return Acc.Id + ":" + Data.Child.Id; } }
-        public string FirstName { get { string f = Views.FirstName(Name); return f.Length > 0 ? f : Name; } }
-    }
-
     /// Ein Prozess, ein Symbol im Infobereich, ein gemeinsamer Abruf aller Zugänge (nacheinander);
     /// danach zeichnen sich alle Widget-Fenster neu.
     public class WidgetApp : ApplicationContext
     {
-        public Config Cfg;
-        public readonly Dictionary<string, AccountData> States = new Dictionary<string, AccountData>();
-        public bool Loading;
+        public readonly Board Board;
+        public Config Cfg { get { return Board.Cfg; } }
+        public Dictionary<string, AccountData> States { get { return Board.States; } }
+        public bool Loading { get { return Board.Loading; } set { Board.Loading = value; } }
         readonly Dictionary<string, DateTime> lastAttempt = new Dictionary<string, DateTime>();
         readonly List<WidgetForm> forms = new List<WidgetForm>();
         readonly Control invoker;
@@ -41,12 +32,13 @@ namespace StundenplanWidget
             invoker.CreateControl();
             IntPtr h = invoker.Handle;   // Fenster-Handle für BeginInvoke anlegen
             string loadError;
-            Cfg = Config.TryLoad(out loadError);
-            if (Cfg == null)   // nicht mit leeren Einstellungen weitermachen: das nächste Speichern überschriebe die Zugänge
+            var loaded = Config.TryLoad(out loadError);
+            if (loaded == null)   // nicht mit leeren Einstellungen weitermachen: das nächste Speichern überschriebe die Zugänge
             {
                 MessageBox.Show(loadError, "Stundenplan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Environment.Exit(1);
             }
+            Board = new Board(loaded);
             foreach (var a in Cfg.Accounts) States[a.Id] = Cache.Load(a);
 
             trayMenu = new ContextMenuStrip();
@@ -94,49 +86,8 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Kinder
-        public AccountData State(Account a)
-        {
-            AccountData d;
-            if (!States.TryGetValue(a.Id, out d)) { d = new AccountData(); States[a.Id] = d; }
-            return d;
-        }
-
-        public List<Kid> AllKids()
-        {
-            var list = new List<Kid>();
-            foreach (var a in Cfg.Accounts)
-                foreach (var cd in State(a).Children)
-                {
-                    var k = new Kid();
-                    k.Acc = a; k.Data = cd;
-                    string alias;
-                    k.Name = Cfg.Aliases.TryGetValue(a.Id + ":" + cd.Child.Id, out alias) && alias.Length > 0 ? alias : cd.Child.Name;
-                    list.Add(k);
-                }
-            return list;
-        }
-
-        /// "" = alle Kinder, sonst das eine gewählte (leer, wenn es nicht/noch nicht da ist).
-        public List<Kid> KidsFor(WidgetDef w)
-        {
-            var all = AllKids();
-            if (w.ChildKey.Length == 0) return all;
-            var list = new List<Kid>();
-            foreach (var k in all) if (k.Key == w.ChildKey) list.Add(k);
-            return list;
-        }
-
-        /// Design „Jahreszeiten & Feste“ für die angezeigten Kinder.
-        public ThemeState ThemeFor(List<Kid> shown, DateTime now)
-        {
-            var bdays = new List<KeyValuePair<string, string>>();
-            foreach (var k in shown)
-            {
-                string b;
-                if (Cfg.Birthdays.TryGetValue(k.Key, out b) && b.Length > 0) bdays.Add(new KeyValuePair<string, string>(k.Name, b));
-            }
-            return Feste.ThemeFor(now, Cfg.ThemeSettings(), bdays);
-        }
+        public AccountData State(Account a) { return Board.State(a); }
+        public List<Kid> AllKids() { return Board.AllKids(); }
 
         // ------------------------------------------------------------ Widgets
         WidgetDef NewWidgetDef(string kind)
@@ -375,7 +326,7 @@ namespace StundenplanWidget
                 foreach (var w in result.Widgets)
                     if (w.ChildKey.StartsWith(a.Id + ":")) w.ChildKey = "";
             }
-            Cfg = result;
+            Board.Cfg = result;
             SaveConfig();
             ApplyAll();
             RepaintAll();
@@ -503,7 +454,7 @@ namespace StundenplanWidget
                 using (var g = Graphics.FromImage(bmp))
                 {
                     g.SmoothingMode = SmoothingMode.AntiAlias;
-                    WidgetForm.FillRound(g, Color.FromArgb(26, 115, 232), new Rectangle(1, 3, 30, 28), 5);
+                    Painter.FillRound(g, Color.FromArgb(26, 115, 232), new Rectangle(1, 3, 30, 28), 5);
                     using (var b = new SolidBrush(Color.White)) g.FillRectangle(b, 5, 11, 22, 16);
                 }
                 return Icon.FromHandle(bmp.GetHicon());
