@@ -77,13 +77,13 @@ namespace StundenplanWidget
         // Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py).
         static readonly string[] AdventMotive = {
             "tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
-            "stechpalme", "faeustlinge" };
+            "bratapfel", "faeustlinge" };
 
         public static readonly string[] Ornaments = {
             "winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr",
             "advent1", "advent2", "advent3", "advent4", "krippe", "engel", "stern", "stiefel",
             "tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
-            "stechpalme", "faeustlinge",
+            "bratapfel", "faeustlinge",
             "chanukka1", "chanukka2", "chanukka3", "chanukka4", "chanukka5", "chanukka6", "chanukka7", "chanukka8" };
 
         // Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
