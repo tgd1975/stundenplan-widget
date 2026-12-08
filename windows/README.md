@@ -150,6 +150,10 @@ Reiter, Trennlinie) und ein Schmuckbild oben rechts – ohne Text. Zu jedem Desi
   Fest wählbar. Ramadan und Zuckerfest richten sich nach der Mondsichtung; dafür lässt sich der Beginn
   um −2 … +2 Tage verschieben.
 
+Maße und Schriften folgen `docs/gestaltung/tokens.json` (Schriftgrößen in pt = px × 0,75, Balken 4 × 34 px, Pill mit 6 px Innenabstand);
+`tests/Anzeige.cs` vergleicht sie damit. **Plattformgrenze:** Das Fenster hat eckige Ecken mit 1-px-Rand, `radius-widget` (22 px) gilt
+unter Windows nicht – eine Region hätte harte Treppen, glatte Ecken bräuchten ein Fenster mit Alphakanal.
+
 Angezeigt ist bei einem Widget für ein bestimmtes Kind dieses Kind, bei „alle“ das gerade gezeigte,
 bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grunddesigns (Dunkel/Hell).
 

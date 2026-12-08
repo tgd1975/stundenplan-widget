@@ -229,6 +229,11 @@ Abstände im 2er- und 4er-Raster: `space-1` 2 px, `space-2` 4 px, `space-3` 8 px
 (Rand des Widgets), `space-5` 16 px. Radien: `radius-bar` 2 px, `radius-row` 10 px, `radius-card`
 14 px (Website), `radius-widget` 22 px, wo die App die Ecken selbst zeichnet, `radius-pill` ganz rund.
 
+**Plattformgrenze Windows:** Das Widget-Fenster hat eckige Ecken mit einem 1-px-Rand in `line`; `radius-widget` gilt dort
+nicht. Ein WinForms-Fenster lässt sich nur mit einer Region runden, und die hat harte Treppen statt glatter Kanten; glatte
+Ecken gingen nur mit einem Fenster mit Alphakanal (`UpdateLayeredWindow`), das ist eine eigene Aufgabe. Bis dahin bleibt
+es bei eckigen Fenstern; was Windows 11 an Ecken selbst zeichnet, ist nicht geprüft.
+
 ## Farbvorlagen
 
 Sechs Designs zum Aussuchen, vor allem für die Kinder. Die Werte stehen in `tokens.json` unter
