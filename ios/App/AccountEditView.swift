@@ -73,7 +73,7 @@ struct AccountEditView: View {
                 Section {
                     HStack(alignment: .top) {
                         if busy { ProgressView().padding(.trailing, 4) }
-                        Text(status).font(.callout).foregroundStyle(statusError ? .red : .primary)
+                        Text(status).font(.callout).foregroundStyle(statusError ? Brand.cancel : Color.primary)
                     }
                 }
             }

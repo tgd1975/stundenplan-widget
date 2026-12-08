@@ -92,6 +92,26 @@ final class Board {
         }
     }
 
+    /**
+     * Alle Widgets bleiben, wo sie stehen, und die Anordnung steht auf „frei“ – nach dem Ziehen eines Widgets in
+     * Zeile, Spalte oder Block und beim Wechsel zu „frei“. `corners`: linke obere Ecke je Widget.
+     */
+    func freeze(_ corners: [String: CGPoint]) {
+        do {
+            try store.updateConfig { c in
+                for i in c.widgets.indices {
+                    if let p = corners[c.widgets[i].id] {
+                        c.widgets[i].x = Double(p.x)
+                        c.widgets[i].y = Double(p.y)
+                    }
+                }
+                c.layout = .free
+            }
+        } catch {
+            store.errors.log(error)
+        }
+    }
+
     func resize(_ id: String, width: Int) { update(id) { $0.width = Config.clampWidth(width) } }
 
     @discardableResult
