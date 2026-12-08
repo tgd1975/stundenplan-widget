@@ -166,6 +166,22 @@ class Verbindungstest(unittest.TestCase):
         self.assertEqual("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.",
                          u.connection_report(u.AccountData([], [], messagesError="Keine Berechtigung.")))
 
+    def test_gesperrte_bereiche_wie_die_reiter(self):
+        """Zwei gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach."""
+        cd = self.kind()
+        cd.errors["absences"] = "A."
+        cd.errors["zeug"] = "Z."
+        cd.errors["homework"] = "H."
+        text = u.connection_report(u.AccountData([cd], []))
+        self.assertIn("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n", text)
+
+    def test_fenster_sagt_verbinde_und_meldet_fehler_ohne_praefix(self):
+        """Status und Fehler im Einstellungsfenster wie auf den anderen Plattformen (GTK läuft hier nicht: Quelltext)."""
+        src = (HERE / "einstellungen.py").read_text("utf-8")
+        self.assertIn('self.say("Verbinde …", busy=True)', src)
+        self.assertNotIn("Teste Verbindung", src)
+        self.assertNotIn('self.say(f"Fehler: {err}"', src)
+
     def test_klasse_unbekannt(self):
         cd = self.kind()
         cd.child.className = ""

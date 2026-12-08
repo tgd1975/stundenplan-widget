@@ -328,7 +328,7 @@ if Gtk:
                 return
             pw = self.password.get_text()
             self.anyway_btn.set_visible(False)
-            self.say("Teste Verbindung …", busy=True)
+            self.say("Verbinde …", busy=True)
 
             def work():
                 old = sp.load_password(self.original) if (not pw and self.original) else ""
@@ -342,7 +342,7 @@ if Gtk:
         def tested(self, res, err):
             self.say("")
             if err:
-                self.say(f"Fehler: {err}", error=True)
+                self.say(str(err), error=True)
                 if isinstance(err, u.UntisError) and err.code != 0 and self.password.get_text():
                     self.anyway_btn.set_visible(True)
                 return True
