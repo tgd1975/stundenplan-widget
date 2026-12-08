@@ -15,5 +15,10 @@ object MockDaten {
         return iso.split("-").reversed().joinToString(".")
     }
 
+    val server: String get() = string("FIKTIVER_SERVER")
+    val server2: String get() = string("FIKTIVER_SERVER_2")
+    val schuleBindestrich: String get() = string("SCHULE_MIT_BINDESTRICH")
+    val schuleLeerzeichen: String get() = string("SCHULE_MIT_LEERZEICHEN")
+
     val schalttag: String get() = string("GEBURTSTAG_SCHALTTAG").split("-").reversed().joinToString(".")
 }

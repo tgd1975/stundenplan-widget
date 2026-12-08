@@ -137,7 +137,9 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
   Schulsuche über `schoolsearch.webuntis.com`.
 - Zwischenspeicher je Zugang in `state-<id>.json` (App-Daten); Widget-Einstellungen
   (Kind, Position, Reiter) je Widget in den SharedPreferences.
-- Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert.
+- Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert
+  (`allowBackup=false` und `data_extraction_rules.xml`: weder Cloud-Sicherung noch Gerätewechsel
+  nehmen App-Daten mit; die Zugänge werden auf dem neuen Gerät neu eingegeben).
 - Bei „Benutzername oder Passwort falsch“ bzw. „Schule nicht gefunden“ keine weiteren
   automatischen Anmeldeversuche (Schutz vor Kontosperre) – erst nach Änderung des Zugangs oder
   manuellem Aktualisieren.

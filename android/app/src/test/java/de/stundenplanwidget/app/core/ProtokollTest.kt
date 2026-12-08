@@ -13,8 +13,8 @@ import javax.xml.parsers.DocumentBuilderFactory
  * Arbeitsverzeichnis ist app/ (Gradle), wie bei AboutTest.
  */
 class ProtokollTest {
-    private val geheim = "Max Muster eltern@gym-musterstadt schule.example 8b /data/user/0/de.stundenplanwidget.app/files/Max"
-    private val tabu = listOf("Max", "Muster", "eltern", "gym-musterstadt", "schule.example", "8b", "/data/user")
+    private val geheim = "Max Muster eltern@gym-musterstadt ${MockDaten.server} 8b /data/user/0/de.stundenplanwidget.app/files/Max"
+    private val tabu = listOf("Max", "Muster", "eltern", "gym-musterstadt", MockDaten.server, "8b", "/data/user")
 
     private fun src(path: String) = File("src/main/$path").readText()
 
