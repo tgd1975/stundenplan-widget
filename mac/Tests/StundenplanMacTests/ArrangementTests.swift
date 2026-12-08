@@ -91,7 +91,7 @@ final class ArrangementTests: XCTestCase {
         XCTAssertEqual(Truncation.entriesThatFit(heights: [30, 30, 30], fixed: 60, spacing: 4, limit: 60 + 3 * 34), 3)
     }
 
-    /** Nur ganze Einträge, dazu Platz für „… und N weitere“. */
+    /** Nur ganze Einträge, dazu Platz für „+ N weitere“. */
     func testOnlyWholeEntriesAndRoomForTheNote() {
         let heights: [CGFloat] = [30, 50, 30, 30]
         // alle: 60 + 34 + 54 + 34 + 34 = 216 > 200 → Hinweis (4 + 14) dazu: 60 + 18 = 78; +34 = 112; +54 = 166; +34 = 200
@@ -99,7 +99,7 @@ final class ArrangementTests: XCTestCase {
         XCTAssertEqual(Truncation.entriesThatFit(heights: heights, fixed: 60, spacing: 4, limit: 199), 2)
         XCTAssertEqual(Truncation.entriesThatFit(heights: heights, fixed: 60, spacing: 4, limit: 111), 0)
         XCTAssertEqual(Truncation.entriesThatFit(heights: heights, fixed: 60, spacing: 4, limit: 10), 0)   // der Hinweis bleibt
-        XCTAssertEqual(Truncation.note(3), "… und 3 weitere")
+        XCTAssertEqual(Truncation.note(3), "+ 3 weitere")
     }
 
     /** Ein hoher Eintrag in der Mitte hält die späteren nicht auf: gezeigt wird nur ein Anfang der Liste. */

@@ -76,17 +76,17 @@ enum Arrangement {
     }
 }
 
-/** Fenster mit fester Höhe: nur ganze Einträge, am Ende „… und N weitere“. */
+/** Fenster mit fester Höhe: nur ganze Einträge, am Ende „+ N weitere“. */
 enum Truncation {
-    /** Höhe der Zeile „… und N weitere“. */
+    /** Höhe der Zeile „+ N weitere“. */
     static let noteHeight: CGFloat = 14
 
     /** Text der letzten Zeile. */
-    static func note(_ hidden: Int) -> String { "… und \(hidden) weitere" }
+    static func note(_ hidden: Int) -> String { "+ \(hidden) weitere" }
 
     /**
      * Wie viele der ersten Einträge passen in `limit`? `fixed` ist die Höhe des Widgets ohne Einträge,
-     * `spacing` der Abstand vor jedem Eintrag und vor der Zeile „… und N weitere“, die erscheint,
+     * `spacing` der Abstand vor jedem Eintrag und vor der Zeile „+ N weitere“, die erscheint,
      * sobald nicht alle passen. Passt kein Eintrag, ist das Ergebnis 0 (der Hinweis bleibt trotzdem).
      */
     static func entriesThatFit(heights: [CGFloat], fixed: CGFloat, spacing: CGFloat, limit: CGFloat) -> Int {

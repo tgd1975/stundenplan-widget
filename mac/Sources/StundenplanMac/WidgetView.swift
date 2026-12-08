@@ -110,7 +110,7 @@ struct WidgetView: View {
     let width: CGFloat
     /** Feste Höhe in Punkten (das Fenster ist genau so hoch), nil = so hoch wie der Inhalt. */
     var height: CGFloat? = nil
-    /** Bei fester Höhe: nur die ersten Einträge, dazu „… und N weitere“. nil = alle. */
+    /** Bei fester Höhe: nur die ersten Einträge, dazu „+ N weitere“. nil = alle. */
     var shownRows: Int? = nil
     var onHitAreas: ([HitArea]) -> Void = { _ in }
 
@@ -360,7 +360,7 @@ enum WidgetFit {
         let n = screen.rows.count
         if n == 0 { return nil }
         func view(_ shown: Int?) -> WidgetView { WidgetView(screen: screen, kind: kind, width: width, shownRows: shown) }
-        // ohne Einträge, aber mit der Zeile „… und N weitere“ gemessen
+        // ohne Einträge, aber mit der Zeile „+ N weitere“ gemessen
         let fixed = height(of: view(0)) - WidgetView.spacing - Truncation.noteHeight
         var kept = Truncation.entriesThatFit(heights: screen.rows.map { rowHeight($0, width: width) }, fixed: fixed,
                                              spacing: WidgetView.spacing, limit: limit)
