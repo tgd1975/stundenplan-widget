@@ -170,6 +170,48 @@ class Verbindungstest(unittest.TestCase):
         self.assertIn("(Klasse ?)", u.child_summary(cd))
 
 
+class Abstuerze(unittest.TestCase):
+    """SI-7: Ein unerwarteter Fehler zeigt auf stderr (Journal) nur Typ und Stelle – keine Meldung, keinen Pfad."""
+    GEHEIM = "Max Muster eltern@gym-musterstadt schule.example /home/max/.config/stundenplan-widget/config.json"
+
+    def _wirf(self):
+        raise ValueError(self.GEHEIM)
+
+    def _pruefe(self, text):
+        self.assertIn(sp.CRASH_FEHLER, text)
+        self.assertIn("ValueError in test_stundenplan.py:", text)   # Typ und Stelle (nur der Dateiname)
+        for wort in ("Max", "Muster", "eltern", "gym-musterstadt", "schule.example", "/home", ".config", "config.json"):
+            self.assertNotIn(wort, text)
+
+    def test_main_faengt_unerwartete_fehler(self):
+        err = io.StringIO()
+        with sandbox(), mock.patch.object(sp, "cmd_list_widgets", side_effect=lambda a: self._wirf()), \
+                contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(1, sp.main(["list-widgets"]))
+        self._pruefe(err.getvalue())
+
+    def test_excepthook_gibt_nur_typ_und_stelle_aus(self):
+        err = io.StringIO()
+        try:
+            self._wirf()
+        except ValueError as e:
+            with contextlib.redirect_stderr(err):
+                sp.excepthook(type(e), e, e.__traceback__)
+        self._pruefe(err.getvalue())
+
+    def test_einstellungsfenster_setzt_den_haken(self):
+        with mock.patch.object(sys, "excepthook", sys.excepthook), mock.patch.object(ui, "Gtk", None), \
+                mock.patch.object(ui, "open_terminal_setup", return_value=0):
+            ui.main([])
+            self.assertIs(sp.excepthook, sys.excepthook)
+
+    def test_strg_c_bleibt_still(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            sp.excepthook(KeyboardInterrupt, KeyboardInterrupt(), None)
+        self.assertEqual("", err.getvalue())
+
+
 class Keyring(unittest.TestCase):
     ACC = sp.Account("a1", "schule.example", "gym-musterstadt", "eltern")
 

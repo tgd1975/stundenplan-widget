@@ -1077,6 +1077,7 @@ def echte_ordner() -> bool:
 
 
 def main(argv=None) -> int:
+    sys.excepthook = sp.excepthook   # auch Fehler in GTK-Rückrufen: fester Text statt Traceback mit Meldung (SI-7)
     p = argparse.ArgumentParser(description="Einstellungen für stundenplan-widget")
     p.add_argument("--seite", default="zugaenge", choices=["zugaenge", "kinder", "anzeige", "widgets"])
     p.add_argument("--bild", help=argparse.SUPPRESS)

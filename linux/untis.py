@@ -469,8 +469,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 _opener = urllib.request.build_opener(_NoRedirect)
 
-# getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die Schule
-# gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+
 def count_text(n: int, one: str, many: str) -> str:
     """Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“."""
     return f"{n} {one if n == 1 else many}"
@@ -507,6 +506,8 @@ def connection_report(data: "AccountData") -> str:
     return text
 
 
+# getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die Schule
+# gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
 CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
 
 RPC_ERRORS = {
