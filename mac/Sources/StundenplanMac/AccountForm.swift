@@ -94,16 +94,13 @@ struct AccountForm {
     static func summary(_ data: AccountData) -> String {
         var s = "Verbindung OK."
         for cd in data.children {
-            let entries = cd.classreg.filter { $0.kind == "entry" }.count
-            let absences = cd.classreg.count - entries
-            s += "\n\n✓ \(cd.child.name) (\(cd.child.className.ifEmpty("Klasse ?"))): \(cd.lessons.count) Stunden, " +
-                "\(cd.homework.count) Hausübungen, \(cd.exams.count) Tests, \(entries) Klassenbucheinträge, \(absences) Abwesenheiten"
+            s += "\n\n✓ " + Rules.childSummary(cd)
             if !cd.errors.isEmpty {
                 s += "\n   nicht verfügbar – " + cd.errors.sorted { $0.key < $1.key }
                     .map { "\(Rules.sectionTitles[$0.key] ?? $0.key): \($0.value)" }.joined(separator: "; ")
             }
         }
-        s += "\n\n" + (data.messagesError.isEmpty ? "✓ \(data.messages.count) Mitteilungen/Nachrichten"
+        s += "\n\n" + (data.messagesError.isEmpty ? "✓ " + Rules.messagesSummary(data.messages.count)
                                                  : "Mitteilungen nicht verfügbar – \(data.messagesError)")
         if !data.error.isEmpty { s += "\n\n⚠ " + data.error }
         return s

@@ -72,6 +72,20 @@ final class RefresherTests: StoreTestCase {
         }
     }
 
+    /** SI-7: Ein unerwarteter Fehler zeigt im Widget einen festen Satz; im Protokoll stehen weder Text noch Zugang. */
+    func testUnexpectedErrorLeavesNoNamesInTheLog() throws {
+        struct Fremd: Error, CustomStringConvertible { var description: String { "Max Muster eltern@gym-musterstadt schule.example" } }
+        try store.saveAccount(account(user: "eltern"), password: "x")
+        answer = { throw Fremd() }
+        refresher().run(force: true)
+        XCTAssertEqual(store.loadData(account(user: "eltern")).error, "Interner Fehler beim Laden.")
+        let log = try String(contentsOf: dir.appendingPathComponent("error.log"), encoding: .utf8)
+        XCTAssertTrue(log.contains("Fremd"), log)
+        for word in ["Max", "Muster", "eltern", "gym-musterstadt", "schule.example"] {
+            XCTAssertFalse(log.contains(word), "Protokoll enthält „\(word)“: \(log)")
+        }
+    }
+
     func testErrorsKeepOldDataAndRetryAfterPause() throws {
         try store.saveAccount(account(), password: "x")
         let r = refresher()
