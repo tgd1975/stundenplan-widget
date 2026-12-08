@@ -1711,6 +1711,13 @@ class Info(unittest.TestCase):
         self.assertTrue(all(url.startswith("https://") for _, url in links))
         self.assertTrue(links[-1][1].startswith(sp.GERAET_VORLAGE + "&plattform=Linux%20%28Conky%29"))
 
+    def test_geraet_link_ohne_release_ohne_version(self):
+        from unittest import mock
+        with mock.patch.object(sp, "app_version", return_value="Entwicklungsstand"):
+            self.assertNotIn("version=", sp.geraet_link_hier())
+        with mock.patch.object(sp, "app_version", return_value="2.0.0-beta.7"):
+            self.assertTrue(sp.geraet_link_hier().endswith("&version=2.0.0-beta.7"))
+
     # dasselbe Beispiel in allen Tests der Plattformen (Android AboutTest, Swift AppInfoTests, Windows Test.cs)
     BEISPIEL = ("https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29"
                 "&geraet=M%C3%BCller%20Laptop%20X1&system=Ubuntu%2024.04.1%20LTS%2C%20GNOME%20%28wayland%29&version=2.0.0-beta.7")
