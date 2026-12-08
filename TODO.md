@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-58
+Nächste Kennung: TD-59
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -77,6 +77,8 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
   festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
   angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
 - [ ] TD-55 - **Konzepte und Feste aus der CI nehmen, Verweise nachziehen:** `docs/feste/` in `tools/ci_betroffen.py` ohne Job (wie `konzepte/`) und in `pages.yml` als Auslöser ausnehmen – sonst startet jede Änderung an einem Fest-Konzept den Job „Dokumentation“ und baut nach dem Merge die Website neu; dabei die Verweise auf verschobene Konzepte nachziehen: Kopf von `tools/ci_betroffen.py` (`docs/entwicklung/ci-sparsam.md`, `release-branch.md` → `konzepte/erledigt/`), `mac/Package.swift` und der Link in `mac/README.md` (`docs/entwicklung/mac.md` → `konzepte/erledigt/mac.md`). Im nächsten Pull Request, der `ci_betroffen.py` bzw. `mac/` ohnehin ändert – allein kostete das alle CI-Jobs bzw. den Mac-Job. *(Konzepte ordnen)*
+- [ ] TD-58 - **Nachziehen Android (Meldung beim Speichern):** lehnt der Keystore das Passwort ab, steht dort nur
+  „Interner Fehler“ – eigene Meldung mit Abhilfe wie auf dem iPhone (aus #109). *(Sicherheit)*
 
 ## Erledigt
 
