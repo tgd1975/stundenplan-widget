@@ -238,8 +238,10 @@ stehen in `gemeinsam/faelle/diagnose.json`.
   an (der nächste Zugriff versucht den Umzug erneut). Scheitert nur das Löschen, räumt jeder weitere Zugriff auf, bis
   kein alter Eintrag mehr da ist.
 - Das Salz verschlüsselt nichts. Ist es unlesbar oder kaputt, meldet das Widget einen Fehler und überschreibt es
-  nie. Fehlt es, legt das nächste Speichern ein neues an und löscht dabei die Einträge, die keinem Zugang mehr
-  gehören (du gibst die Passwörter neu ein). `secret-tool clear service stundenplan-widget` räumt alle weg.
+  nie. Fehlt es, gehört kein Eintrag mehr einem Zugang: das nächste Speichern räumt sie erst weg, speichert dann und
+  legt zuletzt ein neues Salz an (scheitert ein Schritt, bleibt kein neues Passwort liegen); auch das Entfernen eines
+  Zugangs löscht sie, und scheitert das, bleibt der Zugang mit einer Fehlermeldung. Du gibst die Passwörter neu ein.
+  `secret-tool clear service stundenplan-widget` räumt alle weg.
 - Zwischenspeicher: `~/.cache/stundenplan-widget/state-<zugang>.json`
 - Widgets: `~/.local/share/stundenplan-widget/widgets/*.conkyrc`, Autostart je Widget in `~/.config/autostart/`
 - App-Menü: `~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop`, Symbol unter

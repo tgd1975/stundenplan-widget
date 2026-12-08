@@ -15,10 +15,12 @@ Lesen und zum Löschen des alten Eintrags; einen anderen Weg dorthin gibt es nic
 Kennung, bekommt der Aufrufer einen KeyringError (es wird nicht mit dem alten Eintrag weitergemacht); scheitert das
 Löschen, räumt jeder weitere Zugriff auf, bis kein alter Eintrag mehr da ist (SI-11).
 
-Ein fehlendes Salz heißt „noch nichts gespeichert“. Ein unlesbares oder kaputtes Salz wird nie überschrieben (KeyringError):
-sonst blieben alle Passwörter unauffindbar im Schlüsselbund liegen. Wird ein neues Salz angelegt, räumt das Anlegen die
-Einträge unter einer früheren Kennung weg – ohne das alte Salz gehört keiner mehr zu einem Zugang.
+Ein fehlendes Salz heißt „noch nichts gespeichert“: ohne Salz gehört kein Eintrag im Kennungsformat einem Zugang. Ein
+unlesbares oder kaputtes Salz wird nie überschrieben (KeyringError): sonst blieben alle Passwörter unauffindbar im
+Schlüsselbund liegen. Das erste Speichern ohne Salz räumt unter einer Sperre erst alle solchen Einträge weg, speichert dann
+und schreibt zuletzt das Salz; das Entfernen eines Zugangs ohne Salz löscht sie ebenfalls (scheitert es, bleibt der Zugang).
 """
+import contextlib
 import fcntl
 import hashlib
 import hmac
@@ -114,29 +116,26 @@ def _salz_lesen() -> str:
         return ""
     except (OSError, ValueError) as e:
         raise _salz_fehler() from e
-    try:
-        if not salz:
-            raise ValueError("leer")
-        bytes.fromhex(salz)
-    except ValueError as e:
-        raise _salz_fehler() from e
+    if not _KENNUNG.fullmatch(salz):   # wir schreiben immer 32 Hex-Zeichen (16 Byte)
+        raise _salz_fehler()
     return salz
 
 
-def _salz_festlegen(vorschlag: str, behalte: str) -> str:
-    """Das Salz anlegen, wenn es noch keins gibt; gibt das gültige zurück. Unter einer Sperre: Widget und
-    Einstellungsfenster legen nie zwei verschiedene an. Beim Anlegen werden die Einträge unter einer früheren Kennung
-    gelöscht (alle außer `behalte`, dem eben gespeicherten); scheitert das, bleibt das Salz ungeschrieben."""
+@contextlib.contextmanager
+def _sperre():
+    """Sperre für alles, was das Salz anlegt oder wegen eines fehlenden Salzes aufräumt: Widget und Einstellungsfenster
+    legen nie zwei verschiedene Salze an und verlieren nie ein Passwort, das gerade gespeichert wird."""
     with konfig.open_lock(konfig.pfade.config_dir / "schluessel.lock") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
-        salz = _salz_lesen()
-        if not salz:
-            for kennung in _konten_im_dienst():
-                if _KENNUNG.fullmatch(kennung) and kennung != behalte:
-                    _loeschen(kennung)
-            salz = vorschlag
-            konfig.write_private(_salz_datei(), salz)
-        return salz
+        yield
+
+
+def _verwaiste_loeschen():
+    """Alle Einträge im Kennungsformat löschen: ohne Salz gehört keiner mehr zu einem Zugang. KeyringError, wenn die
+    Suche oder ein Löschen scheitert."""
+    for kennung in _konten_im_dienst():
+        if _KENNUNG.fullmatch(kennung):
+            _loeschen(kennung)
 
 
 _KENNUNG = re.compile("[0-9a-f]{32}")
@@ -183,15 +182,35 @@ def _speichern(kennung: str, password: str):
         raise _keyring_failed(r, texte.SPEICHERN)
 
 
+def _erstes_speichern(acc: konfig.Account, password: str):
+    """Ohne Salz: unter der Sperre erst aufräumen (Suche und Löschen), dann speichern, zuletzt das Salz schreiben. Scheitert
+    ein Schritt, ist kein neues Passwort im Schlüsselbund (SI-2), und das Salz bleibt ungeschrieben."""
+    _konten_im_dienst()   # Probe: ohne Schlüsselbund bleibt nichts liegen, auch nicht die Sperrdatei im Ordner
+    with _sperre():
+        salz = _salz_lesen()
+        if salz:   # ein anderer Prozess war schneller: sein Salz gilt
+            _speichern(_kennung(acc, salz), password)
+            return
+        _verwaiste_loeschen()
+        salz = secrets.token_hex(16)
+        kennung = _kennung(acc, salz)
+        _speichern(kennung, password)
+        try:
+            konfig.write_private(_salz_datei(), salz)
+        except BaseException:
+            try:
+                _loeschen(kennung)   # ohne Salz wäre der Eintrag nicht mehr zu finden
+            except KeyringError:
+                pass
+            raise
+
+
 def store_password(acc: konfig.Account, password: str):
     salz = _salz_lesen()
-    vorschlag = salz or secrets.token_hex(16)   # erst nach dem Speichern festgehalten: ohne Schlüsselbund bleibt nichts liegen
-    kennung = _kennung(acc, vorschlag)
-    _speichern(kennung, password)
-    salz = _salz_festlegen(vorschlag, kennung)
-    if salz != vorschlag:   # ein zweiter Prozess war schneller und hat ein anderes Salz festgelegt: dorthin
+    if salz:
         _speichern(_kennung(acc, salz), password)
-        _loeschen(kennung)
+    else:
+        _erstes_speichern(acc, password)
     _alten_eintrag_loeschen(acc)   # sonst bliebe das alte Passwort unauffindbar im Schlüsselbund
     _forget_legacy(acc)
 
@@ -241,12 +260,21 @@ def require_password(acc: konfig.Account) -> str:
 
 def delete_password(acc: konfig.Account):
     """Passwort aus dem Schlüsselbund löschen. KeyringError, wenn es nicht gelöscht werden konnte (RFB-13): „kein
-    Eintrag da“ ist kein Fehler, jeder andere Rückgabewert von `secret-tool clear` schon."""
+    Eintrag da“ ist kein Fehler, jeder andere Rückgabewert von `secret-tool clear` schon. Ohne Salz gehört kein Eintrag im
+    Kennungsformat einem Zugang: sie werden alle gelöscht (unter der Sperre, ein gleichzeitiges Speichern geht nicht
+    verloren)."""
     try:
         salz = _salz_lesen()
         alte = _alte_konten()   # vor dem Löschen: ohne Antwort der Suche bleibt alles, wie es war
         if salz:
             _loeschen(_kennung(acc, salz))
+        else:
+            with _sperre():
+                salz = _salz_lesen()
+                if salz:
+                    _loeschen(_kennung(acc, salz))
+                else:
+                    _verwaiste_loeschen()
         _alten_eintrag_loeschen(acc, alte)   # noch nicht umgezogen: der alte Eintrag soll auch weg
     finally:
         _forget_legacy(acc)

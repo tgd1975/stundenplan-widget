@@ -1,6 +1,7 @@
 """linux/schluessel.py: Passwörter im Schlüsselbund (SI-1, SI-2, SI-11).
 Start: python3 -m unittest linux/test_schluessel.py
 """
+import contextlib
 import hashlib
 import json
 import os
@@ -174,17 +175,18 @@ class Eintragsname(unittest.TestCase):
             self.assertEqual(0o600, datei.stat().st_mode & 0o777)
             self.assertEqual(0o700, konfig.pfade.config_dir.stat().st_mode & 0o777)
 
-    def test_zweiter_prozess_legt_anderes_salz_fest(self):
-        """Zwei Prozesse speichern zugleich zum ersten Mal: am Ende liegt der Eintrag unter dem Salz auf der Platte."""
+    def test_zweiter_prozess_war_schneller_sein_salz_gilt(self):
+        """Zwei Prozesse speichern zugleich zum ersten Mal: der Eintrag liegt unter dem Salz auf der Platte."""
         with sandbox():
-            echt = schluessel._speichern
+            echt = schluessel._sperre
             fremd = "ab" * 16
 
-            def speichern(kennung, password):
-                echt(kennung, password)
-                if not (konfig.pfade.config_dir / "schluessel.salz").exists():
+            @contextlib.contextmanager
+            def sperre():
+                with echt():
                     konfig.write_private(konfig.pfade.config_dir / "schluessel.salz", fremd)   # der andere war schneller
-            with mock.patch.object(schluessel, "_speichern", side_effect=speichern):
+                    yield
+            with mock.patch.object(schluessel, "_sperre", sperre):
                 schluessel.store_password(self.ACC, "geheim")
             self.assertEqual([schluessel._kennung(self.ACC, fremd)], [k.split("|")[-1] for k in _keyring()])
             self.assertEqual("geheim", schluessel.load_password(self.ACC))
@@ -399,7 +401,7 @@ class Salz(unittest.TestCase):
         self._datei().write_text(inhalt)
 
     def test_kaputtes_salz_wird_nicht_ueberschrieben(self):
-        for inhalt in ("xyz", "", "  \n", "abc"):   # kein Hex, leer, leer, ungerade Länge
+        for inhalt in ("xyz", "", "  \n", "abc", "abab"):   # kein Hex, leer, leer, ungerade Länge, zu kurz
             with self.subTest(inhalt=inhalt), sandbox():
                 self._kaputt(inhalt)
                 vorher = dict(_keyring())
@@ -463,3 +465,58 @@ class Salz(unittest.TestCase):
             schluessel.store_password(self.ACC, "pw-a")
             schluessel.store_password(self.ANDERE, "pw-b")
             self.assertEqual(["pw-a", "pw-b"], sorted(_keyring().values()))
+
+    def test_zugang_entfernen_ohne_salz_loescht_sein_passwort(self):
+        """SI-6: ohne Salz gehört kein Eintrag im Kennungsformat einem Zugang; Entfernen meldet nur Erfolg, wenn er weg ist."""
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw-a")
+            schluessel.store_password(self.ANDERE, "pw-b")
+            self._datei().unlink()
+            schluessel.delete_password(self.ACC)
+            schluessel.delete_password(self.ANDERE)   # der letzte Zugang
+            self.assertEqual({}, _keyring())
+
+    def test_zugang_entfernen_ohne_salz_meldet_einen_fehler_wenn_es_scheitert(self):
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw-a")
+            self._datei().unlink()
+            os.environ["FAKE_KEYRING_CLEAR_FAIL"] = "1"
+            with self.assertRaises(schluessel.KeyringError):
+                schluessel.delete_password(self.ACC)
+            self.assertEqual(["pw-a"], list(_keyring().values()))   # der Eintrag ist noch da – und wir wissen es
+            os.environ.pop("FAKE_KEYRING_CLEAR_FAIL")
+            schluessel.delete_password(self.ACC)
+            self.assertEqual({}, _keyring())
+
+    def test_scheitert_das_aufraeumen_beim_ersten_speichern_bleibt_kein_passwort(self):
+        """SI-2: erst aufräumen, dann speichern – scheitert die Suche, liegt nichts verwaist im Schlüsselbund."""
+        with sandbox():
+            echt = schluessel._secret_tool
+
+            def tool(*a, data=None):
+                if a[0] == "search":
+                    return subprocess.CompletedProcess([], 1, b"", b"gesperrt")
+                return echt(*a, data=data)
+            with mock.patch.object(schluessel, "_secret_tool", side_effect=tool):
+                with self.assertRaises(schluessel.KeyringError):
+                    schluessel.store_password(self.ACC, "pw-a")
+            self.assertEqual({}, _keyring())
+            self.assertFalse(self._datei().exists())
+            schluessel.store_password(self.ACC, "pw-a")   # der nächste Versuch klappt
+            self.assertEqual("pw-a", schluessel.load_password(self.ACC))
+
+    def test_scheitert_das_schreiben_des_salzes_bleibt_kein_passwort(self):
+        with sandbox():
+            with mock.patch.object(konfig, "write_private", side_effect=OSError("voll")):
+                with self.assertRaises(OSError):
+                    schluessel.store_password(self.ACC, "pw-a")
+            self.assertEqual({}, _keyring())
+
+    def test_gleichzeitiges_speichern_verliert_nichts(self):
+        """Das Aufräumen ohne Salz läuft unter der Sperre: ein zweiter Prozess speichert danach unter dem neuen Salz."""
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw-a")
+            self._datei().unlink()
+            schluessel.store_password(self.ANDERE, "pw-b")   # erstes Speichern räumt auf …
+            schluessel.store_password(self.ACC, "pw-a2")      # … das zweite behält es
+            self.assertEqual(["pw-a2", "pw-b"], sorted(_keyring().values()))
