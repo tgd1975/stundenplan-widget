@@ -52,6 +52,7 @@ namespace StundenplanWidget
         public static int Time(object v)
         {
             if (v == null || (v is string && ((string)v).Length == 0)) return 0;
+            if (v is bool) return (bool)v ? 1 : 0;   // wie Python: True ist 1 (gemeinsame Fälle)
             if (Json.IsNumber(v))
             {
                 try { return (int)Convert.ToDecimal(v, CultureInfo.InvariantCulture); }

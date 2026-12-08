@@ -87,13 +87,13 @@ enthält die Ausnahme für den Mock-Server (`http://127.0.0.1`, [SI-5](sicherhei
 (`build.cmd`) hat sie nicht, und `build.cmd` setzt `MOCK` nie:
 
 ```bash
-cd windows && mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -out:tests/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs && mcs -langversion:5 -out:tests/test.exe -r:tests/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && STUNDENPLAN_REPO=.. mono tests/test.exe
+cd windows && mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -out:tests/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs && mcs -langversion:5 -out:tests/test.exe -r:tests/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/*.cs && STUNDENPLAN_REPO=.. mono tests/test.exe
 ```
 
 Ohne Mono unter Linux mit dem Docker-Image (Mock-Server auf Port 8765, gebaut wird im Container):
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe'
+docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/*.cs && cd /tmp/w && mono test.exe'
 ```
 
 > [!WARNING]

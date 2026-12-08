@@ -42,7 +42,7 @@ Abschnitt zu dokumentieren). Ziel des Besitzers: möglichst wenig Drift.
 | Einstellungen | `linux/einstellungen.py` | `SettingsActivity.kt`, `WidgetConfigActivity.kt` | `ios/App/`, `Intents.swift`; `mac/…/SettingsView.swift` | `src/SettingsForm.cs` |
 | Feste, Paletten | `linux/feste.py` | `core/Feste.kt`, `res/drawable*/`, `res/values*/colors.xml` | `Feste.swift` | `src/Feste.cs` |
 | Texte | `gemeinsam/texte.json`, erzeugt nach `linux/texte.py` | `core/Texte.kt`, `res/values/texte.xml` | `Texte.swift` | `src/Texte.cs` |
-| Tests | `linux/test_stundenplan.py` | `android/app/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/Test.cs` |
+| Tests | `linux/test_stundenplan.py` | `android/app/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/*.cs` |
 
 Android-Pfade unter `android/app/src/main/java/de/stundenplanwidget/app/`, Swift-Kern unter
 `ios/Core/Sources/StundenplanCore/` (der Mac nutzt ihn über `mac/Sources/StundenplanMac/Core`).

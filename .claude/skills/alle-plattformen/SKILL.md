@@ -18,7 +18,7 @@ in den Tests. Regeln: `docs/DESIGN.md`; Grundsätze: `docs/entwicklung/index.md`
 | Einstellungen | `linux/einstellungen.py`, `stundenplan.py setup` | `SettingsActivity.kt`, `WidgetConfigActivity.kt` | `ios/App/`, `ios/Shared/Intents.swift`; `mac/…/SettingsView.swift` | `src/SettingsForm.cs`, `Config.cs` |
 | Feste, Paletten | `linux/feste.py` | `core/Feste.kt`, `res/drawable*/bg_*.xml`, `row_current_*.xml`, `res/values*/colors.xml` | `Feste.swift` | `src/Feste.cs` |
 | Texte | `gemeinsam/texte.json` → `linux/texte.py` | → `core/Texte.kt`, `res/values/texte.xml` | → `Core/…/Texte.swift` | → `src/Texte.cs` |
-| Tests | `linux/test_stundenplan.py` | `android/app/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/Test.cs` |
+| Tests | `linux/test_stundenplan.py` | `android/app/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/*.cs` |
 
 Android unter `android/app/src/main/java/de/stundenplanwidget/app/`, Swift-Kern unter
 `ios/Core/Sources/StundenplanCore/` – der Mac nutzt ihn über den Link
@@ -96,6 +96,6 @@ Regeln: `docs/gestaltung/README.md` (Farbvorlagen, Jahreszeiten & Feste), `docs/
   `assets/decor/`; dieselben PNGs zusätzlich nach `android/app/src/main/res/drawable-nodpi/`
   kopieren (Android nimmt sie nicht von selbst). Erkennbar auf hellem und dunklem Grund.
 - Tests: `GestaltungTest`, `FesteTest` (Android), `FesteTests` (Swift), Abschnitt „Jahreszeiten &
-  Feste“ in `windows/tests/Test.cs`, `linux/test_stundenplan.py`.
+  Feste“ in `windows/tests/*.cs`, `linux/test_stundenplan.py`.
 - Bilder: Zeile in `MOTIVE` von `tools/android_bilder.sh`, Name in der Liste der Designs in
   `docs/entwicklung/website.md`, Seite `docs/anleitung/design.md`.

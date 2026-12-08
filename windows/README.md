@@ -185,7 +185,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 
 ## Tests
 
-`tests/Test.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
+`tests/*.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
 Vornamen), Klassenbucheinträge und Abwesenheiten getrennt, Mitteilungen (Auswahl, Reihenfolge,
 Markierung, Fehler je Zugang), Sammelwidget als Liste (`Views.ListCut`, Überschriften, Darstellung, ohne Angabe = Liste), Reiter des Sammelwidgets (Auswahl, Rückfall auf den ersten,
 mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche, getrennte Abrufe),
@@ -222,7 +222,7 @@ cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ic
 ```
 
 ```bash
-cd windows && mcs -langversion:5 -codepage:utf8 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs \
+cd windows && mcs -langversion:5 -codepage:utf8 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/*.cs \
   && cp StundenplanWidget.exe tests/ && mono tests/test.exe
 ```
 
