@@ -72,7 +72,38 @@ class WebsiteBilderTest(unittest.TestCase):
         self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
                          sorted(f"{n}-standard-{a}.png" for n, _ in self.wb.MAC.values() for a in ("hell", "dunkel")))
         with Image.open(self.ziel / "mac-einstellung_design-standard-hell.png") as bild:
-            self.assertEqual(bild.size, (1080, 370))
+            self.assertEqual(bild.size, (1080, 490))
+
+    def test_ios_ausschnitte_und_namen(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow fehlt")
+        ios = Path(self.tmp.name) / "ios"
+        ios.mkdir()
+        for quelle in self.wb.IOS:
+            for aussehen in ("light", "dark"):
+                Image.new("RGB", (1206, 2622), "white").save(ios / f"{quelle}-{aussehen}.png")
+        with redirect_stdout(StringIO()):
+            self.assertEqual(self.wb.ios(ios), 0)
+        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
+                         sorted(f"{n}-standard-{a}.png" for n, _ in self.wb.IOS.values() for a in ("hell", "dunkel")))
+        with Image.open(self.ziel / "iphone-stundenplan-standard-hell.png") as bild:
+            self.assertEqual(bild.size, (1158, 516))
+
+    def test_windows_und_fertig_kopieren_nach_namen(self):
+        windows = Path(self.tmp.name) / "windows"
+        windows.mkdir()
+        with redirect_stdout(StringIO()) as aus:
+            self.assertEqual(self.wb.windows(windows), 1)   # nichts da: meldet, was fehlt
+        self.assertIn("windows-stundenplan-standard-hell.png", aus.getvalue())
+        for n in ("windows-stundenplan-standard-hell.png", "windows-stundenplan-standard-dunkel.png", "windows-andere.png"):
+            (windows / n).write_bytes(b"bild")
+        with redirect_stdout(StringIO()):
+            self.assertEqual(self.wb.windows(windows), 0)
+            self.assertEqual(self.wb.fertig(windows), 0)
+        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
+                         ["windows-andere.png", "windows-stundenplan-standard-dunkel.png", "windows-stundenplan-standard-hell.png"])
 
 
 if __name__ == "__main__":

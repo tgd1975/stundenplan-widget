@@ -13,7 +13,7 @@
 :root { --space-1: 2px; --space-2: 4px; --space-3: 8px; --space-4: 12px; --space-5: 16px; --radius-bar: 2px; --radius-row: 10px; --radius-card: 14px; --radius-widget: 22px; --radius-pill: 999px; }
 /* tokens:end */
 
-/* Größen: Stile „titel“ bis „pill“ aus tokens.json (type) */
+/* Größen: Stile „titel“ bis „pill“ aus tokens.json (type); Abschnittsüberschrift = „abschnitt“ (13, Bold, accent) */
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { width: 1464px; height: 376px; background: #d9dbe4; font-family: var(--schrift, sans-serif);
        display: flex; align-items: flex-start; gap: 24px; padding: 24px; }
@@ -30,7 +30,7 @@ body { width: 1464px; height: 376px; background: #d9dbe4; font-family: var(--sch
 .kind .name { font-size: 14px; font-weight: 700; }
 .kind .nr { font-size: 12px; font-weight: 400; color: var(--muted); }
 .linie { height: 1px; background: var(--line); margin-bottom: var(--space-2); }
-.ueberschrift { font-size: 12px; font-weight: 700; color: var(--accent); margin: 8px 0 var(--space-3); line-height: 1.3; }
+.ueberschrift { font-size: 13px; font-weight: 700; color: var(--accent); margin: 8px 0 var(--space-3); line-height: 1.3; }
 
 /* Stundenplan */
 .zeile { display: flex; align-items: center; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); gap: var(--space-3); border-radius: var(--radius-row); }

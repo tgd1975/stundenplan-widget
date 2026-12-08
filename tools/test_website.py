@@ -30,8 +30,7 @@ VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "goth")
 BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/erledigt/website.md leer
-ALTE_BILDER = {"linux-einstellungen.png", "linux-stundenplan.png",
-               "schmuck.png", "windows-menu.png", "windows-widgets.png"}
+ALTE_BILDER = {"schmuck.png", "windows-menu.png"}
 UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
 
 
