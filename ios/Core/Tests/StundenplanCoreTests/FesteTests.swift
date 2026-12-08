@@ -59,9 +59,9 @@ final class FesteTests: XCTestCase {
         XCTAssertEqual(at("2030-12-24 10:00", ram).key, "winter")
         XCTAssertEqual(at("2027-02-20 10:00", xmas).key, "winter")
         XCTAssertEqual(at("2027-10-01 10:00", xmas).key, "herbst"); XCTAssertEqual(at("2027-07-01 10:00", xmas).key, "sommer")
-        let b = at("2026-12-06 10:00", hanu, [("Mia Muster", "06.12.2015")])
+        let b = at("2026-12-06 10:00", hanu, [("Mia Muster", "06.12.")])
         XCTAssertEqual(b.key, "geburtstag"); XCTAssertEqual(b.ornament, "geburtstag")
-        let two = at("2026-12-06 10:00", hanu, [("Mia Muster", "6.12.2015"), ("Max Muster", "06.12.")])
+        let two = at("2026-12-06 10:00", hanu, [("Mia Muster", "6.12."), ("Max Muster", "06.12.")])
         XCTAssertEqual(two.key, "geburtstag")
     }
 
@@ -115,17 +115,19 @@ final class FesteTests: XCTestCase {
         XCTAssertEqual(at("2027-01-01 10:00", ThemeSettings()).key, "neujahr")   // auch zum Standard
         XCTAssertEqual(at("2027-01-03 10:00", hanu).key, "winter")
         XCTAssertEqual(at("2027-12-30 10:00", hanu).key, "chanukka")   // 2027/28: 8. Licht am 1.1. weicht Neujahr
-        XCTAssertEqual(at("2027-01-01 10:00", xmas, [("Mia Muster", "01.01.2015")]).key, "geburtstag")
+        XCTAssertEqual(at("2027-01-01 10:00", xmas, [("Mia Muster", MockDaten.geburtstag(1235))]).key, "geburtstag")
     }
 
     func testBirthdayFormats() {
         XCTAssertTrue(Feste.parseBirthday("6.12")! == (6, 12, 0))
-        XCTAssertTrue(Feste.parseBirthday("14.03.2014")! == (14, 3, 2014))
+        XCTAssertTrue(Feste.parseBirthday(MockDaten.geburtstag(1234))! == (14, 3, 2012))   // Max, aus dem Mock
         XCTAssertNil(Feste.parseBirthday("31.02."))
         XCTAssertNil(Feste.parseBirthday(""))
-        let leo = Feste.birthdayToday([("Leo", "29.02.2016")], Day(2027, 2, 28))
-        XCTAssertEqual(leo, ["Leo"])
-        XCTAssertTrue(Feste.birthdayToday([("Leo", "29.02.2016")], Day(2028, 2, 28)).isEmpty)
+        // Schalttag: Name aus STUDENTS, Datum aus tools/mock_untis.py (fiktiv, SI-7)
+        let mia = Feste.birthdayToday([("Mia", MockDaten.schalttag)], Day(2027, 2, 28))
+        XCTAssertEqual(mia, ["Mia"])
+        XCTAssertTrue(Feste.birthdayToday([("Mia", MockDaten.schalttag)], Day(2028, 2, 28)).isEmpty)
+        XCTAssertEqual(Feste.birthdayToday([("Mia", MockDaten.schalttag)], Day(2028, 2, 29)), ["Mia"])
     }
 
     func testNextChangeAt16DuringHanukkah() {
