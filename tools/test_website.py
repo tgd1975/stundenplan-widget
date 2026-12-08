@@ -418,6 +418,17 @@ class WorkflowsTest(unittest.TestCase):
                     continue
                 self.assertIn("timeout-minutes", job, f"{datei.name}: Job {name} ohne timeout-minutes")
 
+    def test_gradle_cache_ohne_geschlossene_komponente(self):
+        # setup-gradle lädt ab v6 sonst ein Caching ohne offenen Quellcode, auch im Release-Lauf mit Schlüssel
+        gefunden = 0
+        for datei in self.workflows():
+            for name, job in yaml.safe_load(datei.read_text(encoding="utf-8"))["jobs"].items():
+                for schritt in job.get("steps", []):
+                    if str(schritt.get("uses", "")).startswith("gradle/actions/setup-gradle@"):
+                        gefunden += 1
+                        self.assertEqual("basic", schritt.get("with", {}).get("cache-provider"), f"{datei.name}: {name}")
+        self.assertGreater(gefunden, 0)
+
     def test_checkout_ohne_gespeicherte_anmeldung(self):
         # Nur der Job „release“ pusht (Tags); überall sonst bleibt das Token nicht im Checkout liegen
         for datei in self.workflows():
