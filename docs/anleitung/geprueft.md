@@ -8,7 +8,9 @@ Hier siehst du, auf welchen Geräten die Widgets laufen sollten und was davon ge
 
 Probier die Widgets aus und melde, was ging und was nicht:
 [Auf meinem Gerät geprüft](https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml).
-Dafür brauchst du ein Konto bei GitHub. Aus der Meldung wird eine Zeile in der Tabelle, ohne
+Aus der App geht es am kürzesten: In der **Info** tippst oder klickst du auf **Auf meinem Gerät
+geprüft**, dann sind Gerät, Betriebssystem und Version schon eingetragen. Du brauchst ein Konto bei
+GitHub. Aus der Meldung wird eine Zeile in der Tabelle, ohne
 deinen Namen. Auch eine Meldung zu einem Gerät, das schon in der Tabelle steht, hilft: Jede neue
 Version sollte wieder auf echten Geräten laufen.
 
