@@ -864,6 +864,15 @@ class Session:
         self.trace.append((what, status, payload))
 
     # ---------------------------------------------------------------- Kinder
+    @staticmethod
+    def _zugangsfehler(e: "UntisError"):
+        """Fehler, die die Kinderliste nicht überspringen darf: kein Netz, 5xx, Anmeldung – und ein 401, das auch nach der
+        einen Neuanmeldung bleibt (sonst wäre die Liste leer und der Zwischenspeicher überschrieben)."""
+        if e.code == 401:
+            e.account = True
+        if e.connection or e.account:
+            raise e
+
     def children(self) -> List[Child]:
         """Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder."""
         kids: List[Child] = []
@@ -881,8 +890,7 @@ class Session:
                 r = mine["resource"]
                 kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName") or texte.kind_name_vorgabe(r['id'])))
         except UntisError as e:
-            if e.connection or e.account:
-                raise
+            self._zugangsfehler(e)
         except Exception:  # noqa: BLE001 – unerwartete Antwort: der nächste Weg
             kids = []
         if not kids:
@@ -893,8 +901,7 @@ class Session:
                     if sid:
                         kids.append(Child(int(sid), name_of(s, "displayName", "name", "longName") or texte.kind_name_vorgabe(sid)))
             except UntisError as e:
-                if e.connection or e.account:
-                    raise
+                self._zugangsfehler(e)
             except Exception:  # noqa: BLE001
                 kids = []
         if not kids and self.person_type == 5:
@@ -903,8 +910,7 @@ class Session:
                 self._ensure_app()
                 name = name_of(((self.app or {}).get("user") or {}).get("person"), "displayName")
             except UntisError as e:
-                if e.connection or e.account:
-                    raise
+                self._zugangsfehler(e)
             except Exception:  # noqa: BLE001
                 name = ""
             kids.append(Child(self.person_id, name or self._user))

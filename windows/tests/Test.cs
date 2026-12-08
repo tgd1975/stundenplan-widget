@@ -1902,6 +1902,14 @@ class T
                 fail = Fault(delegate { Abruf("eltern", null); });
                 Check("Kinderliste " + art + ": Fehler des Zugangs", fail != null && fail.Connection && !fail.Account && Logins() == "authenticate,logout", fail == null ? "kein Fehler" : fail.Report() + " " + Logins());
             }
+            // 401 bleibt auch nach der einen Neuanmeldung: Fehler des Zugangs, nicht eine leere Kinderliste
+            foreach (string fehler in new[] { RestPath + "timetable/menu:401", RestPath + "timetable/menu:401," + RestPath + "app/data:401" })
+            {
+                MockConfig("reset=1"); MockConfig("fehler=" + fehler);
+                fail = Fault(delegate { Abruf("eltern", null); });
+                Check("Kinderliste 401 danach: Fehler des Zugangs", fail != null && fail.Code == 401 && fail.Account && Logins() == "authenticate,logout,authenticate,logout",
+                      fail == null ? "kein Fehler" : fail.Report() + " " + Logins());
+            }
             MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "timetable/menu:403");
             acc = Abruf("eltern", null);
             Check("Kinderliste 403: nächste Quelle", Join(acc.Children, delegate (ChildData c) { return c.Child.Name; }) == "Max Muster,Mia Muster", "");

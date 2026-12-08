@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-70
+Nächste Kennung: TD-71
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -73,6 +73,7 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
 
 Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/offen/review.md#schritte)).
 
+- [ ] TD-70 - **RF-4 Rest (RFB-50):** APK einmal bauen und von den drei Emulator-Jobs teilen – nur mit CI-Läufen prüfbar, bewusst aus #115 gelassen. *(Refactoring)*
 - [ ] TD-63 - **RF-5 (Gemeinsame Testfälle):** Ordner `gemeinsam/faelle/` ohne `texte.json`; RFB-41, RFB-44, Rest aus RFB-45. Nach RF-2. Gerüst mit #115 (G1: `gemeinsam/`, `tools/gemeinsam.py`, Linux-Leser); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)*
 - [ ] TD-64 - **RF-6 (Texte und Abweichungen):** `texte.json` mit `tools/gemeinsam.py`, alle sichtbaren Texte aus der erzeugten Datei; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3; TD-20 und TD-21 um RFB-32 ergänzt; danach Linux lokal neu installieren. Nach RF-5. Gerüst mit #115 (G2: `texte.json`, Erzeuger, Doku); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)*
 - [ ] TD-65 - **RF-7 (Linux entflechten):** `stundenplan.py` nur noch Befehle und Dialog; RFB-19 bis RFB-21, RFB-34, RFB-37, RFB-42, RFB-49; danach Linux lokal neu installieren. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit L6 (Linux-Texte und Leser) in einem Pull Request. *(Refactoring)*
@@ -91,7 +92,7 @@ Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](
 
 ## Erledigt
 
-- [x] TD-62 - **RF-4 (CI härten):** RFB-17, RFB-18, RFB-50 bis RFB-52, Doku aus RFB-53; Signaturschlüssel nur im Release, Aktionen gepinnt, Dependabot, Lint zählt, Zeitgrenzen. *(Refactoring)* Mit #115 (Sammel-Pull-Request, ci/rf4-ci-haerten). [2026-12-08]
+- [x] TD-62 - **RF-4 (CI härten):** RFB-17, RFB-18, RFB-50 bis RFB-52, Doku aus RFB-53; Signaturschlüssel nur im Release, Aktionen gepinnt, Dependabot, Lint zählt, Zeitgrenzen. *(Refactoring)* Mit #115 (Sammel-Pull-Request, ci/rf4-ci-haerten). Rest RFB-50 → TD-70; Windows-Entwicklungsstand behält die Nummer aus dem Quelltext (0.0.0.N erschiene als Vorab-Version). [2026-12-08]
 - [x] TD-61 - **RF-3 (Sitzung, Speichern, Sicherheit):** RFB-7 bis RFB-16; `sicherheit.md` „Stand“, `crash.txt` in der Datenschutz-Seite. *(Refactoring)* Mit #115 (Sammel-Pull-Request, fix/rf3-sitzung-speichern). [2026-12-08]
 - [x] TD-60 - **RF-2 (Abruf robust):** RFB-1 bis RFB-6, RFB-31, Mock-Fälle aus RFB-45, RFE-1; Sollverhalten auf allen Plattformen mit Tests gegen den Mock. *(Refactoring)* Mit #115 (Sammel-Pull-Request, fix/rf2-abruf-robust). [2026-12-08]
 - [x] TD-59 - **RF-1 (Testgrundlage):** Mock ohne Ferien außer mit `/_config?ferien=1`, Kopien der Ferientermine in
