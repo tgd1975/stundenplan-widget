@@ -103,6 +103,11 @@ Eine Änderung an `texte.json` lässt die Jobs aller Plattformen laufen (`ci_bet
   Zeichenkette, die genau so lautet (Platzhalter beliebig), oder – bei Sätzen ab 12 Zeichen – einen Text enthält.
   Texte unter 4 Zeichen (ohne Platzhalter) werden nicht gesucht.
 
+**Gespeicherte Werte, die wie ein Text lauten** („dunkel“, „hell“, „rechts“ als Wert in `config.json` oder in einer
+Conky-Datei) sind Kennungen, keine Texte. Eine Zeile, die mit `# kennung` (Python) oder `// kennung` endet, nimmt die
+Suche aus. Nur dafür und nur dort, wo der Wert gespeichert wird; der Name, den Nutzer sehen, kommt aus der erzeugten
+Datei.
+
 `--kopien <plattform>` zeigt dieselbe Suche auch ohne erzeugte Datei: die Arbeitsliste, wenn eine Plattform
 umgestellt wird.
 

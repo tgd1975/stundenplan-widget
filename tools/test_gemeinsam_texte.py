@@ -260,6 +260,18 @@ class DateienTest(unittest.TestCase):
             self.assertEqual(len(treffer), 1)
             self.assertIn("linux/a.py:2", treffer[0])
 
+    def test_kennung_zeile_ist_ausgenommen(self):
+        t, w = mit_beispiel()
+        with t:
+            (w / "linux").mkdir()
+            (w / "linux/a.py").write_text('A = "Noch keine Daten."   # kennung\nB = "Noch keine Daten."\n',
+                                          encoding="utf-8")
+            (w / "windows/src").mkdir(parents=True)
+            (w / "windows/src/A.cs").write_text('string a = "Noch keine Daten.";   // kennung\n', encoding="utf-8")
+            self.assertEqual(len(gt.kopien(w, "linux")), 1)
+            self.assertIn("linux/a.py:2", gt.kopien(w, "linux")[0])
+            self.assertEqual(gt.kopien(w, "windows"), [])
+
     def test_kopien_in_kotlin_swift_csharp_und_xml(self):
         t, w = mit_beispiel()
         with t:
