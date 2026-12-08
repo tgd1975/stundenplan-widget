@@ -90,24 +90,8 @@ struct AccountForm {
         return acc
     }
 
-    /** Gefundene Kinder und welche Bereiche verfügbar sind. */
-    static func summary(_ data: AccountData) -> String {
-        var s = "Verbindung OK."
-        for cd in data.children {
-            let entries = cd.classreg.filter { $0.kind == "entry" }.count
-            let absences = cd.classreg.count - entries
-            s += "\n\n✓ \(cd.child.name) (\(cd.child.className.ifEmpty("Klasse ?"))): \(cd.lessons.count) Stunden, " +
-                "\(cd.homework.count) Hausübungen, \(cd.exams.count) Tests, \(entries) Klassenbucheinträge, \(absences) Abwesenheiten"
-            if !cd.errors.isEmpty {
-                s += "\n   nicht verfügbar – " + cd.errors.sorted { $0.key < $1.key }
-                    .map { "\(Rules.sectionTitles[$0.key] ?? $0.key): \($0.value)" }.joined(separator: "; ")
-            }
-        }
-        s += "\n\n" + (data.messagesError.isEmpty ? "✓ \(data.messages.count) Mitteilungen/Nachrichten"
-                                                 : "Mitteilungen nicht verfügbar – \(data.messagesError)")
-        if !data.error.isEmpty { s += "\n\n⚠ " + data.error }
-        return s
-    }
+    /** Gefundene Kinder und welche Bereiche verfügbar sind (Aufbau wie auf allen Plattformen, siehe `Rules.connectionReport`). */
+    static func summary(_ data: AccountData) -> String { Rules.connectionReport(data) }
 
     /** Meldung zu einem Fehler beim Suchen, Testen, Speichern oder Entfernen. */
     static func message(_ error: Error) -> String {

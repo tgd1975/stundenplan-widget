@@ -80,7 +80,7 @@ class DiagnoseDeviceTest {
         assertEquals(vorlage("schluesselbund_lesen"), read.report())
         assertEquals("", Crypto.decrypt("v1:AAAA"))   // die App selbst zeigt dann wie bisher „kein Passwort“
         // Kein Passwort gespeichert
-        val none = try { Session("https://schule.example", "x").login("max", ""); null } catch (e: de.stundenplanwidget.app.core.UntisException) { e }!!
+        val none = try { Session("https://${InstrumentationRegistry.getArguments().getString("fiktiverServer")!!}", "x").login("max", ""); null } catch (e: de.stundenplanwidget.app.core.UntisException) { e }!!
         assertEquals(vorlage("kein_passwort"), none.report())
     }
 

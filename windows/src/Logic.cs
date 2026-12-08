@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 
 namespace StundenplanWidget
 {
@@ -142,6 +143,51 @@ namespace StundenplanWidget
     /// Listen für Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen und die Übersicht.
     public static class Views
     {
+        /// Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“.
+        public static string CountText(int n, string one, string many)
+        {
+            return n.ToString(CultureInfo.InvariantCulture) + " " + (n == 1 ? one : many);
+        }
+
+        /// Zeile des Verbindungstests je Kind (wie child_summary in linux/untis.py).
+        public static string ChildSummary(ChildData cd)
+        {
+            int entries = 0;
+            foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
+            return cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : "Klasse ?") + "): "
+                + CountText(cd.Lessons.Count, "Stunde", "Stunden") + ", " + CountText(cd.Homework.Count, "Hausübung", "Hausübungen") + ", "
+                + CountText(cd.Exams.Count, "Test", "Tests") + ", " + CountText(entries, "Klassenbucheintrag", "Klassenbucheinträge") + ", "
+                + CountText(cd.Classreg.Count - entries, "Abwesenheit", "Abwesenheiten");
+        }
+
+        /// Ergebnis des Verbindungstests, Aufbau wie `connection_report` in linux/untis.py: Kopfzeile, je Kind ein Block (Leerzeile davor,
+        /// bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug in der Reihenfolge der Reiter, unbekannte Schlüssel danach),
+        /// die Mitteilungen, ein Fehler des Zugangs.
+        public static string Describe(AccountData d)
+        {
+            var text = new StringBuilder("Verbindung OK.");
+            foreach (var cd in d.Children)
+            {
+                text.Append("\n\n✓ ").Append(Views.ChildSummary(cd));
+                var errs = new List<string>();
+                foreach (string s in Views.Sections)
+                {
+                    string e = cd.Error(s);
+                    if (e.Length > 0) errs.Add(Views.SectionTitle(s) + ": " + e);
+                }
+                foreach (var kv in cd.Errors)
+                    if (kv.Value.Length > 0 && Array.IndexOf(Views.Sections, kv.Key) < 0) errs.Add(kv.Key + ": " + kv.Value);
+                if (errs.Count > 0) text.Append("\n   nicht verfügbar – ").Append(string.Join("; ", errs.ToArray()));
+            }
+            text.Append("\n\n");
+            if (d.MessagesError.Length > 0) text.Append("Mitteilungen nicht verfügbar – ").Append(d.MessagesError);
+            else text.Append("✓ ").Append(Views.MessagesSummary(d.Messages.Count));
+            if (d.Error.Length > 0) text.Append("\n\n⚠ ").Append(d.Error);
+            return text.ToString();
+        }
+
+        public static string MessagesSummary(int n) { return CountText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten"); }
+
         /// Bereiche (Reiter des Sammelwidgets, Schlüssel in ChildData.Errors). Begriffe wie in WebUntis:
         /// Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
         public static readonly string[] Sections = { "timetable", "homework", "exams", "classreg", "absences", "messages" };

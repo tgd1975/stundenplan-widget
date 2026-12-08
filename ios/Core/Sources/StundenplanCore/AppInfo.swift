@@ -32,6 +32,9 @@ enum AppInfo {
     static let noAccountForDiagnosis = "Bitte zuerst einen Zugang hinzufügen."
     static let diagnosing = "Diagnose wird erstellt … (kann eine halbe Minute dauern)"
     static let copied = "Kopiert"
+    static let diagnoseButton = "Diagnose erstellen …"
+    /** Fester Text, wenn die Diagnose scheitert: nie Text oder Typ einer Ausnahme (SI-7), wie DIAGNOSE_FEHLER unter Linux. */
+    static let diagnoseFailed = "Die Diagnose konnte nicht erstellt werden."
 
     static let website = URL(string: "https://tgd1975.github.io/stundenplan-widget/")!
     static let source = URL(string: "https://github.com/tgd1975/stundenplan-widget")!

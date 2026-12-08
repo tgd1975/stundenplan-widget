@@ -31,6 +31,10 @@ android {
         versionCode = (project.findProperty("versionCode") as String?)?.toIntOrNull() ?: 2
         versionName = (project.findProperty("versionName") as String?) ?: "2.0.0-dev"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // Fiktiver Servername der Tests: aus tools/mock_untis.py, nicht noch einmal ausgeschrieben (SI-7)
+        val mockSource = rootProject.file("../tools/mock_untis.py").readText()
+        testInstrumentationRunnerArguments["fiktiverServer"] =
+            Regex("""^FIKTIVER_SERVER = "([^"]*)"""", RegexOption.MULTILINE).find(mockSource)!!.groupValues[1]
     }
 
     signingConfigs {

@@ -155,7 +155,9 @@ class DeviceSmokeTest {
         ActivityScenario.launch(CrashActivity::class.java).use { s ->
             s.onActivity { a ->
                 val text = (a.window.decorView.rootView as android.view.ViewGroup).allText()
-                assertTrue(text, text.contains("Testabsturz") && text.contains("Die App ist abgestürzt"))
+                // SI-7: Typ und Aufrufe stehen im Bericht, die Meldung der Ausnahme nicht
+                assertTrue(text, text.contains("IllegalStateException") && text.contains("Die App ist abgestürzt"))
+                assertFalse(text, text.contains("Testabsturz"))
             }
         }
         CrashLog.clear(ctx)

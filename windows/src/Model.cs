@@ -238,6 +238,36 @@ namespace StundenplanWidget
         }
     }
 
+    /// Eintrag für error.log (SI-7): nur Zeit, Typ der Ausnahme und die Aufrufe des Programms – nie ihre Meldung
+    /// (sie kann Namen, Schule, Server oder einen Pfad mit dem Benutzernamen enthalten), keine Dateipfade der
+    /// Stapelzeilen. Eine UntisException trägt zusätzlich ihren festen Berichtstext.
+    public static class ErrorLog
+    {
+        public static string Entry(Exception ex, DateTime now)
+        {
+            var sb = new System.Text.StringBuilder();
+            sb.Append(now.ToString("s", CultureInfo.InvariantCulture)).Append("  ");
+            if (ex == null) return sb.Append("Unbekannter Fehler").Append("\r\n\r\n").ToString();
+            for (int depth = 0; ex != null && depth < 5; ex = ex.InnerException, depth++)
+            {
+                if (depth > 0) sb.Append("\r\n  innere Ausnahme: ");
+                sb.Append(ex.GetType().FullName);
+                var u = ex as UntisException;
+                if (u != null) sb.Append(" (").Append(u.Report()).Append(")");
+                string trace = ex.StackTrace;
+                if (trace == null) continue;
+                foreach (string line in trace.Split('\n'))
+                {
+                    string t = line.Trim();
+                    int at = t.IndexOf(" in ", StringComparison.Ordinal);   // " in C:\…\Datei.cs:line 12" fällt weg
+                    if (at > 0) t = t.Substring(0, at);
+                    if (t.Length > 0) sb.Append("\r\n    ").Append(t);
+                }
+            }
+            return sb.Append("\r\n\r\n").ToString();
+        }
+    }
+
     // ---------------------------------------------------------------- JSON-Helfer
     public static class Json
     {

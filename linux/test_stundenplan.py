@@ -21,6 +21,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 import unittest
 import urllib.error
@@ -54,10 +55,15 @@ _argv, sys.argv = sys.argv, ["mock_untis"]   # das Modul liest beim Import einen
 import mock_untis as mock_daten  # noqa: E402  – nur die Konstanten: Namen, Kennungen, Geburtstage, unbekannte Klasse
 sys.argv = _argv
 
+SERVER = mock_daten.FIKTIVER_SERVER                         # fiktiver Server, nur dort geschrieben (SI-7)
+
 GEBURT = mock_daten.GEBURTSTAGE[1234]                      # "2012-03-14"
 GEBURT_ZAHL = int(GEBURT.replace("-", ""))                 # 20120314
 GEBURT_PUNKT = ".".join(reversed(GEBURT.split("-")))       # "14.03.2012"
 GEBURT_JAHR = int(GEBURT[:4])                              # 2012
+GEBURT_MIA_PUNKT = ".".join(reversed(mock_daten.GEBURTSTAGE[1235].split("-")))   # "01.01.2015"
+GEBURT_SCHALTTAG_PUNKT = ".".join(reversed(mock_daten.GEBURTSTAG_SCHALTTAG.split("-")))   # "29.02.2016"
+GEBURT_SCHALTTAG_JAHR = int(mock_daten.GEBURTSTAG_SCHALTTAG[:4])
 GEBURT_ELTERN = mock_daten.GEBURTSTAGE[900]
 
 u.ALLOW_LOCAL_HTTP = True   # nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
@@ -124,8 +130,148 @@ def sandbox(with_secret_tool=True):
                     os.environ[k] = v
 
 
+class Verbindungstest(unittest.TestCase):
+    """Zusammenfassung im Verbindungstest: bei genau 1 die Einzahl."""
+
+    @staticmethod
+    def kind(lessons=0, homework=0, exams=0, entries=0, absences=0):
+        cd = u.ChildData(u.Child(1235, "Mia Muster", 52, "5a"))
+        cd.lessons = [object()] * lessons
+        cd.homework = [object()] * homework
+        cd.exams = [object()] * exams
+        cd.classreg = [u.ClassregItem("entry", 0) for _ in range(entries)] + \
+                      [u.ClassregItem("absence", 0) for _ in range(absences)]
+        return cd
+
+    def test_mehrzahl_und_null(self):
+        self.assertEqual("Mia Muster (5a): 0 Stunden, 2 Hausübungen, 3 Tests, 0 Klassenbucheinträge, 2 Abwesenheiten",
+                         u.child_summary(self.kind(0, 2, 3, 0, 2)))
+
+    def test_einzahl_bei_genau_eins(self):
+        self.assertEqual("Mia Muster (5a): 1 Stunde, 1 Hausübung, 1 Test, 1 Klassenbucheintrag, 1 Abwesenheit",
+                         u.child_summary(self.kind(1, 1, 1, 1, 1)))
+
+    def test_mitteilungen(self):
+        self.assertEqual(["0 Mitteilungen/Nachrichten", "1 Mitteilung/Nachricht", "2 Mitteilungen/Nachrichten"],
+                         [u.messages_summary(n) for n in (0, 1, 2)])
+
+    def test_fenstertext_wie_auf_den_anderen_plattformen(self):
+        """Verbindungstest im Einstellungsfenster: Kopfzeile, Kind, gesperrter Bereich, Mitteilungen, Fehler."""
+        cd = self.kind(2, 1, 0, 1, 0)
+        cd.errors["absences"] = "Keine Berechtigung (von der Schule nicht freigegeben)."
+        data = u.AccountData([cd], [object()], error="Dies ist ein Fehler")
+        self.assertEqual("Verbindung OK.\n\n"
+                         "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
+                         "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
+                         "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler", u.connection_report(data))
+        self.assertEqual("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.",
+                         u.connection_report(u.AccountData([], [], messagesError="Keine Berechtigung.")))
+
+    def test_gesperrte_bereiche_wie_die_reiter(self):
+        """Zwei gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach."""
+        cd = self.kind()
+        cd.errors["absences"] = "A."
+        cd.errors["zeug"] = "Z."
+        cd.errors["homework"] = "H."
+        text = u.connection_report(u.AccountData([cd], []))
+        self.assertIn("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n", text)
+
+    def test_fenster_sagt_verbinde_und_meldet_fehler_ohne_praefix(self):
+        """Status und Fehler im Einstellungsfenster wie auf den anderen Plattformen (GTK läuft hier nicht: Quelltext)."""
+        src = (HERE / "einstellungen.py").read_text("utf-8")
+        self.assertIn('self.say("Verbinde …", busy=True)', src)
+        self.assertNotIn("Teste Verbindung", src)
+        self.assertNotIn('self.say(f"Fehler: {err}"', src)
+
+    def test_klasse_unbekannt(self):
+        cd = self.kind()
+        cd.child.className = ""
+        self.assertIn("(Klasse ?)", u.child_summary(cd))
+
+
+class Abstuerze(unittest.TestCase):
+    """SI-7: Ein unerwarteter Fehler zeigt auf stderr (Journal) nur Typ und Stelle – keine Meldung, keinen Pfad."""
+    GEHEIM = f"Max Muster eltern@gym-musterstadt {SERVER} /home/max/.config/stundenplan-widget/config.json"
+
+    def _wirf(self):
+        raise ValueError(self.GEHEIM)
+
+    def _pruefe(self, text):
+        self.assertIn(sp.CRASH_FEHLER, text)
+        self.assertIn("ValueError in test_stundenplan.py:", text)   # Typ und Stelle (nur der Dateiname)
+        for wort in ("Max", "Muster", "eltern", "gym-musterstadt", SERVER, "/home", ".config", "config.json"):
+            self.assertNotIn(wort, text)
+
+    def test_main_faengt_unerwartete_fehler(self):
+        err = io.StringIO()
+        with sandbox(), mock.patch.object(sp, "cmd_list_widgets", side_effect=lambda a: self._wirf()), \
+                contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(1, sp.main(["list-widgets"]))
+        self._pruefe(err.getvalue())
+
+    def test_excepthook_gibt_nur_typ_und_stelle_aus(self):
+        err = io.StringIO()
+        try:
+            self._wirf()
+        except ValueError as e:
+            with contextlib.redirect_stderr(err):
+                sp.excepthook(type(e), e, e.__traceback__)
+        self._pruefe(err.getvalue())
+
+    def test_thread_wirft_nur_typ_und_stelle(self):
+        """Fehler in Threads laufen über threading.excepthook (nicht sys.excepthook): hier der Thread „widgets-tauschen“."""
+        err = io.StringIO()
+        with mock.patch.object(threading, "excepthook", sp.thread_excepthook), contextlib.redirect_stderr(err):
+            t = threading.Thread(target=self._wirf, name="widgets-tauschen")
+            t.start()
+            t.join()
+        self._pruefe(err.getvalue())
+        self.assertNotIn("widgets-tauschen", err.getvalue())
+
+    def test_thread_mit_systemexit_bleibt_still(self):
+        err = io.StringIO()
+        with mock.patch.object(threading, "excepthook", sp.thread_excepthook), contextlib.redirect_stderr(err):
+            t = threading.Thread(target=lambda: sys.exit(0))
+            t.start()
+            t.join()
+        self.assertEqual("", err.getvalue())
+
+    def test_unraisable_nur_typ_und_stelle(self):
+        """Eine Ausnahme in __del__ gibt sonst Meldung, Objekt und Pfad aus."""
+        gehoert = self
+
+        class Aufraeumen:
+            def __del__(self):
+                gehoert._wirf()
+
+        err = io.StringIO()
+        with mock.patch.object(sys, "unraisablehook", sp.unraisablehook), contextlib.redirect_stderr(err):
+            Aufraeumen()   # sofort freigegeben: __del__ wirft, der Haken bekommt es
+        self._pruefe(err.getvalue())
+        self.assertNotIn("Aufraeumen", err.getvalue())
+
+    def test_einstellungsfenster_setzt_alle_haken(self):
+        with mock.patch.object(sys, "excepthook", sys.excepthook), mock.patch.object(threading, "excepthook", threading.excepthook), \
+                mock.patch.object(sys, "unraisablehook", sys.unraisablehook), mock.patch.object(ui, "Gtk", None), \
+                mock.patch.object(ui, "open_terminal_setup", return_value=0):
+            ui.main([])
+            self.assertIs(sp.excepthook, sys.excepthook)
+            self.assertIs(sp.thread_excepthook, threading.excepthook)
+            self.assertIs(sp.unraisablehook, sys.unraisablehook)
+
+    def test_programm_setzt_alle_haken_im_main_block(self):
+        src = (HERE / "stundenplan.py").read_text("utf-8")
+        self.assertIn('if __name__ == "__main__":\n    install_hooks()', src)
+
+    def test_strg_c_bleibt_still(self):
+        err = io.StringIO()
+        with contextlib.redirect_stderr(err):
+            sp.excepthook(KeyboardInterrupt, KeyboardInterrupt(), None)
+        self.assertEqual("", err.getvalue())
+
+
 class Keyring(unittest.TestCase):
-    ACC = sp.Account("a1", "nessa.webuntis.com", "gym", "eltern")
+    ACC = sp.Account("a1", SERVER, "gym-musterstadt", "eltern")
 
     def test_store_and_load(self):
         with sandbox():
@@ -164,7 +310,7 @@ class Keyring(unittest.TestCase):
             self.assertFalse(sp.CONFIG_DIR.exists())
 
     def test_legacy_file_moves_into_keyring(self):
-        other = sp.Account("a2", "nessa.webuntis.com", "gym", "schueler")
+        other = sp.Account("a2", SERVER, "gym-musterstadt", "max")
         with sandbox():
             sp.CONFIG_DIR.mkdir(parents=True)
             sp.LEGACY_SECRET_FILE.write_text(json.dumps({self.ACC.secret_key: "alt", other.secret_key: "alt2"}))
@@ -284,10 +430,10 @@ def demo(max_errors=None, messages_error="", second_account=False):
             u.Message(30, "message", 20261121, 800, "Wandertag", "Direktion", "Schuhe"),
             u.Message(20, "message", 20261001, 800, "Alt und gelesen", "Direktion"),
             u.Message(19, "message", 20260901, 800, "Alt, ungelesen", "Direktion", unread=True)]
-    cfg = sp.Config(accounts=[sp.Account("a1", "x.webuntis.com", "schule", "eltern")])
+    cfg = sp.Config(accounts=[sp.Account("a1", SERVER, "gym-musterstadt", "eltern")])
     states = {"a1": u.AccountData([max_, mia], msgs, messagesError=messages_error)}
     if second_account:
-        cfg.accounts.append(sp.Account("a2", "x.webuntis.com", "schule", "max"))
+        cfg.accounts.append(sp.Account("a2", SERVER, "gym-musterstadt", "max"))
         states["a2"] = u.AccountData([], [], messagesError="Keine Berechtigung.")
     return cfg, states
 
@@ -496,14 +642,14 @@ class Festivals(unittest.TestCase):
         self.assertEqual("weihnachten", self.at("2027-01-06 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2027-01-07 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2027-01-03 10:00", self.HANUKKAH).key)
-        self.assertEqual("geburtstag", self.at("2027-01-01 10:00", self.XMAS, bdays=[("Mia Muster", "01.01.2015")]).key)
+        self.assertEqual("geburtstag", self.at("2027-01-01 10:00", self.XMAS, bdays=[("Mia Muster", GEBURT_MIA_PUNKT)]).key)
         self.assertEqual("zuckerfest", self.at("2027-03-10 10:00", self.RAMADAN).key)
         self.assertEqual("ramadan", self.at("2027-02-20 10:00", self.RAMADAN).key)
         self.assertEqual("ramadan", self.at("2031-01-03 10:00", self.RAMADAN).key)
         self.assertEqual("winter", self.at("2027-02-20 10:00", self.XMAS).key)
         self.assertEqual("winter", self.at("2030-12-24 10:00", self.RAMADAN).key)
         self.assertEqual(("herbst", "sommer"), (self.at("2027-10-01 10:00", self.XMAS).key, self.at("2027-07-01 10:00", self.XMAS).key))
-        b = self.at("2026-12-06 10:00", self.HANUKKAH, bdays=[("Mia Muster", "06.12.2015")])
+        b = self.at("2026-12-06 10:00", self.HANUKKAH, bdays=[("Mia Muster", "06.12.")])
         self.assertEqual(("geburtstag", "geburtstag"), (b.key, b.ornament))
 
     def test_advent_daily_images(self):
@@ -539,8 +685,8 @@ class Festivals(unittest.TestCase):
     def test_birthday_formats(self):
         self.assertEqual((6, 12, 0), feste.parse_birthday("6.12"))
         self.assertIsNone(feste.parse_birthday("31.02."))
-        hits = feste.birthday_today([("Leo", "29.02.2016")], dt.date(2027, 2, 28))
-        self.assertEqual([("Leo", 11)], hits)
+        hits = feste.birthday_today([("Mia", GEBURT_SCHALTTAG_PUNKT)], dt.date(2027, 2, 28))   # kein 29.02.: der Vortag
+        self.assertEqual([("Mia", 2027 - GEBURT_SCHALTTAG_JAHR)], hits)
 
     def test_all_ornaments_exist(self):
         for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] + [f"chanukka{i}" for i in range(1, 9)] + [f"advent{i}" for i in range(1, 5)] + ["krippe", "engel", "stern", "stiefel"] + list(feste.ADVENT_MOTIVE):
@@ -556,10 +702,10 @@ class HttpsOnly(unittest.TestCase):
     def test_http_server_rejected(self):
         for local in (False, True):   # auch mit Mock-Schalter nur der eigene Rechner
             u.ALLOW_LOCAL_HTTP = local
-            for server in ("http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
-                           "http://127.0.0.1@nessa.webuntis.com", "http://10.0.2.2:8765"):
+            for server in (f"http://{SERVER}", f"HTTP://{SERVER}", f"ftp://{SERVER}",
+                           f"http://127.0.0.1@{SERVER}", "http://10.0.2.2:8765"):
                 with self.assertRaises(u.UntisError, msg=server) as e:
-                    u.Session(server, "gym")
+                    u.Session(server, "gym-musterstadt")
                 self.assertIn("https://", str(e.exception))
                 with self.assertRaises(u.UntisError, msg=server):
                     u._http("POST", server + "/x", {}, b"")
@@ -567,8 +713,8 @@ class HttpsOnly(unittest.TestCase):
     def test_local_http_only_in_tests(self):
         u.ALLOW_LOCAL_HTTP = False
         with self.assertRaises(u.UntisError):
-            u.Session("http://127.0.0.1:8765", "gym")
-        self.assertEqual("https://nessa.webuntis.com", u.Session("nessa.webuntis.com", "gym").base)
+            u.Session("http://127.0.0.1:8765", "gym-musterstadt")
+        self.assertEqual(f"https://{SERVER}", u.Session(SERVER, "gym-musterstadt").base)
 
 
 class PrivateFiles(unittest.TestCase):
@@ -581,7 +727,7 @@ class PrivateFiles(unittest.TestCase):
         return stat.S_IMODE(p.stat().st_mode)
 
     def test_new_files(self):
-        acc = sp.Account("a1", "nessa.webuntis.com", "gym", "eltern")
+        acc = sp.Account("a1", SERVER, "gym-musterstadt", "eltern")
         with sandbox():
             sp.save_config(sp.Config(accounts=[acc]))
             sp.save_state(acc, u.AccountData())
@@ -601,6 +747,19 @@ class PrivateFiles(unittest.TestCase):
                 sp.main(["list-widgets"])
             self.assertEqual([0o700, 0o600], [self.mode(sp.CONFIG_DIR), self.mode(sp.CONFIG_FILE)])
             self.assertEqual([0o700, 0o600], [self.mode(sp.CACHE_DIR), self.mode(sp.CACHE_DIR / "state-a1.json")])
+
+    def test_rechtefehler_nennt_weder_pfad_noch_text(self):
+        """SI-7: Die Meldung auf der Konsole ist fest – kein Pfad mit dem Benutzernamen, kein Text der Ausnahme."""
+        with sandbox():
+            sp.CONFIG_DIR.mkdir(parents=True)
+            (sp.CONFIG_DIR / "max-gym-musterstadt.json").write_text("{}")
+            err = io.StringIO()
+            with mock.patch.object(Path, "chmod", side_effect=PermissionError(1, "Operation not permitted: max")), \
+                    contextlib.redirect_stderr(err):
+                sp.secure_existing()
+            self.assertIn(sp.SECURE_FEHLER, err.getvalue())
+            for wort in ("max", "gym-musterstadt", str(sp.CONFIG_DIR), "Operation"):
+                self.assertNotIn(wort, err.getvalue().replace("Dateien", ""))
 
 
 FAKE_CURL = """#!/bin/sh
@@ -711,12 +870,12 @@ class Widgets(unittest.TestCase):
         """bis 2.0.0-beta: stundenplan.conkyrc aus install.sh und add-widget-Dateien, alle auf derselben Stelle."""
         sp.widgets_dir().mkdir(parents=True)
         sp.legacy_widget_file().write_text(OLD_CONKYRC)
-        (sp.widgets_dir() / "uebersicht.conkyrc").write_text(sp.conky_text(sp.Widget("uebersicht", kind="Mia Maier")))
+        (sp.widgets_dir() / "uebersicht.conkyrc").write_text(sp.conky_text(sp.Widget("uebersicht", kind="Mia Muster")))
         sp.AUTOSTART_DIR.mkdir(parents=True)
         (sp.AUTOSTART_DIR / "stundenplan-widget.desktop").write_text("[Desktop Entry]\n")
         sp.save_config(sp.Config())
         cfg = sp.load_config_with_widgets()
-        self.assertEqual([("stundenplan", "stundenplan", "alle", 40), ("uebersicht", "uebersicht", "Mia Maier", 416)],
+        self.assertEqual([("stundenplan", "stundenplan", "alle", 40), ("uebersicht", "uebersicht", "Mia Muster", 416)],
                          [(w.name, w.widget, w.kind, w.gapX) for w in cfg.widgets])
         self.assertFalse(sp.legacy_widget_file().exists())
         self.assertFalse((sp.AUTOSTART_DIR / "stundenplan-widget.desktop").exists())
@@ -1105,7 +1264,7 @@ DIAGNOSE_FAELLE = [
     ("behaltener_schluessel_ungueltig", "Schlüssel", [{"type": "Max Muster", "status": "Müller", "code": "a/b",
                                                         "messageKey": "Fehler: Max", "role": "ab\n", "layout": "a b",
                                                         "excuseStatus": "entschuldigt (Mia)", "icons": "<b>"}]),
-    ("behaltener_schluessel_punkt_doppelpunkt", "Schlüssel", [{"type": "Max.Muster", "status": "schule.example",
+    ("behaltener_schluessel_punkt_doppelpunkt", "Schlüssel", [{"type": "Max.Muster", "status": SERVER,
                                                                 "code": "a:b", "messageKey": "app.error.not_allowed",
                                                                 "role": "10.0.0.1", "layout": "ok_1-2"}]),
     ("behaltener_schluessel_leer_und_datum", "Schlüssel", [{"type": "", "status": "2026-12-07", "code": "07:45",
@@ -1210,21 +1369,21 @@ def _fehler(fn) -> str:
 
 def _rpc_antwort(antwort, methode="getKlassen"):
     with mock.patch.object(u, "_http", return_value=(200, antwort if isinstance(antwort, str) else json.dumps(antwort))):
-        return _fehler(lambda: u.Session("https://schule.example", "x").rpc(methode))
+        return _fehler(lambda: u.Session(f"https://{SERVER}", "x").rpc(methode))
 
 
 def _legacy_fehler(err):
     with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": err}}))):
-        return _fehler(lambda: u.Session("https://schule.example", "x").legacy("api/exams", {}))
+        return _fehler(lambda: u.Session(f"https://{SERVER}", "x").legacy("api/exams", {}))
 
 
 def _verbindung(grund):
     with mock.patch.object(u._opener, "open", side_effect=urllib.error.URLError(grund)):
-        return _fehler(lambda: u._http("GET", "https://schule.example/x", {}))
+        return _fehler(lambda: u._http("GET", f"https://{SERVER}/x", {}))
 
 
 def _schluesselbund(was):
-    acc = sp.Account("a1", "schule.example", "gym-musterstadt", "max")
+    acc = sp.Account("a1", SERVER, "gym-musterstadt", "max")
     prozess = subprocess.CompletedProcess([], 1, b"", b"Fehler mit gym-musterstadt und max")
     if was == "nicht_erreichbar":
         with mock.patch.object(sp.subprocess, "run", side_effect=subprocess.TimeoutExpired(["secret-tool", acc.secret_key], 15)), \
@@ -1245,7 +1404,7 @@ def fehlertexte_aus_code() -> list:
     kein_json = _rpc_antwort("<html>Max Muster</html>")
     eintraege = [
         ("verbindung", "0: Keine Verbindung (<Typname>)", _verbindung(ConnectionRefusedError("Host 10.0.0.1"))),
-        ("zertifikat", "0: Keine Verbindung (<Typname>)", _verbindung(ssl.SSLCertVerificationError("Host schule.example"))),
+        ("zertifikat", "0: Keine Verbindung (<Typname>)", _verbindung(ssl.SSLCertVerificationError(f"Host {SERVER}"))),
         ("zeitueberschreitung", "0: Keine Verbindung (<Typname>)", _verbindung(TimeoutError("timed out"))),
         ("http_status", "<Status>: HTTP-Fehler <Status>", _fehler(lambda: (_ for _ in ()).throw(u.http_error(500, "", "exams")))),
         ("http_status_mit_errorcode", "<Status>: HTTP-Fehler <Status> (<errorCode>)",
@@ -1275,7 +1434,7 @@ def fehlertexte_aus_code() -> list:
         ("kein_json", "0: Unerwartete Antwort – kein JSON.", kein_json),
         ("unerwartete_antwort", "0: Unerwartete Antwort.", _rpc_antwort([1, 2])),
         ("https_erforderlich", "0: " + u.HTTPS_ONLY,
-         _fehler(lambda: u.Session("http://schule.example", "x"))),
+         _fehler(lambda: u.Session(f"http://{SERVER}", "x"))),
         ("klassenbuch_nicht_freigegeben", "-32601: " + u.CLASSREG_NOT_OFFERED, "-32601: " + u.CLASSREG_NOT_OFFERED),
         ("schluesselbund_nicht_erreichbar", "0: Schlüsselbund nicht erreichbar (<Typname>)", _schluesselbund("nicht_erreichbar")),
         ("schluesselbund_lesen", "0: Schlüsselbund: Lesen fehlgeschlagen", _schluesselbund("lesen")),
@@ -1290,17 +1449,17 @@ def fehlertexte_aus_code() -> list:
 
 def _klasse_suchen(name):
     with mock.patch.object(u.Session, "rpc", return_value=[{"id": 1, "name": "5a"}]):
-        u.Session("https://schule.example", "x").find_class_id(name)
+        u.Session(f"https://{SERVER}", "x").find_class_id(name)
 
 
 def _kein_token():
     with mock.patch.object(u, "_http", return_value=(200, "<html>Max Muster</html>")):
-        return _fehler(lambda: u.Session("https://schule.example", "x")._ensure_token())
+        return _fehler(lambda: u.Session(f"https://{SERVER}", "x")._ensure_token())
 
 
 def _anmeldung_ohne_sitzung():
     with mock.patch.object(u.Session, "rpc", return_value={"personId": 1}):
-        return _fehler(lambda: u.Session("https://schule.example", "x").login("benutzer", "pw"))
+        return _fehler(lambda: u.Session(f"https://{SERVER}", "x").login("benutzer", "pw"))
 
 
 def diagnose_faelle_json() -> str:
@@ -1382,7 +1541,7 @@ class Diagnose(unittest.TestCase):
         antwort = ('{"result": {"personId": 123456789e400, "klasseId": 1234e0000000, "id": 1234, "userId": 1.234e3, '
                    '"x": ' + "9" * 400 + ', "y": NaN, "elementId": ' + "9" * 400 + '}}')
         with mock.patch.object(u, "_http", return_value=(200, antwort)):
-            s = u.Session("https://schule.example", "x")
+            s = u.Session(f"https://{SERVER}", "x")
             s.trace = []
             s.rpc("authenticate")
         ids: dict = {}
@@ -1410,8 +1569,8 @@ class Diagnose(unittest.TestCase):
         self.assertEqual(a, json.loads(json.dumps(a, allow_nan=False)))
 
     def test_fehler_beim_anonymisieren_bricht_die_diagnose_nicht_ab(self):
-        konten = [sp.Account("a1", "schule.example", "gym-musterstadt", "max"),
-                  sp.Account("a2", "schule.example", "gym-musterstadt", "eltern")]
+        konten = [sp.Account("a1", SERVER, "gym-musterstadt", "max"),
+                  sp.Account("a2", SERVER, "gym-musterstadt", "eltern")]
 
         def abruf(server, school, user, pw, klasse, trace=None):
             trace.append(("rpc:x", 200, {"id": 1}))
@@ -1438,18 +1597,18 @@ class Diagnose(unittest.TestCase):
         geheim = "Gymnasium Musterstadt Max Muster 8b"
         cases = []
         with mock.patch.object(u, "_http", return_value=(200, json.dumps({"error": {"code": -9999, "message": geheim}}))):
-            s = u.Session("https://schule.example", "x")
+            s = u.Session(f"https://{SERVER}", "x")
             with self.assertRaises(u.UntisError) as e:
                 s.rpc("getKlassen")
             cases.append(e.exception)
         with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": {"data": {"messageKey": "app_error_x"}}}}))):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").legacy("api/exams", {})
+                u.Session(f"https://{SERVER}", "x").legacy("api/exams", {})
             cases.append(e.exception)
             self.assertEqual("-1: WebUntis meldet einen Fehler (app_error_x)", e.exception.report())
         with mock.patch.object(u, "_http", return_value=(200, json.dumps({"data": {"error": {"data": {"messageKey": geheim}, "message": geheim}}}))):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").legacy("api/exams", {})
+                u.Session(f"https://{SERVER}", "x").legacy("api/exams", {})
             cases.append(e.exception)
             self.assertEqual("-1: WebUntis meldet einen Fehler", e.exception.report())
         cases.append(u.http_error(500, json.dumps({"errorCode": geheim}), "exams"))
@@ -1461,24 +1620,24 @@ class Diagnose(unittest.TestCase):
         cases.append(u.http_error(302, "", "exams"))
         with mock.patch.object(u, "_http", return_value=(200, "<html>Max Muster</html>")):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").rpc("getKlassen")
+                u.Session(f"https://{SERVER}", "x").rpc("getKlassen")
             cases.append(e.exception)
         with mock.patch.object(u.Session, "rpc", return_value=[{"id": 1, "name": "5a"}]):
             with self.assertRaises(u.UntisError) as e:
-                u.Session("https://schule.example", "x").find_class_id(mock_daten.KLASSE_UNBEKANNT)
+                u.Session(f"https://{SERVER}", "x").find_class_id(mock_daten.KLASSE_UNBEKANNT)
             cases.append(e.exception)
             self.assertEqual("0: Klasse nicht gefunden.", e.exception.report())
             self.assertIn(mock_daten.KLASSE_UNBEKANNT, str(e.exception))   # die Anzeige im Widget bleibt ausführlich
-        err = urllib.error.URLError(ssl.SSLCertVerificationError("Hostname mismatch, certificate is not valid for schule.example"))
+        err = urllib.error.URLError(ssl.SSLCertVerificationError(f"Hostname mismatch, certificate is not valid for {SERVER}"))
         with mock.patch.object(u._opener, "open", side_effect=err):
             with self.assertRaises(u.UntisError) as e:
-                u._http("GET", "https://schule.example/x", {})
+                u._http("GET", f"https://{SERVER}/x", {})
             cases.append(e.exception)
             self.assertEqual("0: Keine Verbindung (SSLCertVerificationError)", e.exception.report())
-            self.assertIn("schule.example", str(e.exception))
+            self.assertIn(SERVER, str(e.exception))
         for c in cases:
             self.assertTrue(c.report().startswith(f"{c.code}: "), c.report())
-            for wort in ("Gymnasium", "Max", "8b", "schule.example", "Muster"):
+            for wort in ("Gymnasium", "Max", "8b", SERVER, "Muster"):
                 self.assertNotIn(wort, c.report())
 
     def _bericht(self, accounts, passwort="geheim", vorbereiten=None, speichern=True):
@@ -1499,8 +1658,8 @@ class Diagnose(unittest.TestCase):
             # der zufällige Name des Testordners soll kurze Suchwörter („8b“, „max“) nicht zufällig treffen
             return ziel.read_text("utf-8"), buf.getvalue().replace(str(ziel), "<Datei>")
 
-    KONTO = ("schule.example", "gym-musterstadt", "max")
-    TABU = ("max", "gym-musterstadt", "schule.example", "secret-tool", "Musterstadt")
+    KONTO = (SERVER, "gym-musterstadt", "max")
+    TABU = ("max", "gym-musterstadt", SERVER, "secret-tool", "Musterstadt")
 
     def _ohne_konto(self, bericht, konsole, fehler):
         self.assertEqual(fehler, json.loads(bericht)["accounts"][0]["error"])
@@ -1582,9 +1741,9 @@ class Diagnose(unittest.TestCase):
                 self.assertNotIn(wort, text)
 
     def test_zertifikatsfehler_ohne_host(self):
-        err = urllib.error.URLError(ssl.SSLCertVerificationError("certificate verify failed: Hostname mismatch, certificate is not valid for 'schule.example'"))
+        err = urllib.error.URLError(ssl.SSLCertVerificationError(f"certificate verify failed: Hostname mismatch, certificate is not valid for '{SERVER}'"))
         with mock.patch.object(u._opener, "open", side_effect=err):
-            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "gym-musterstadt", "max")])
+            bericht, konsole = self._bericht([sp.Account("a1", SERVER, "gym-musterstadt", "max")])
         self.assertEqual("0: Keine Verbindung (SSLCertVerificationError)", json.loads(bericht)["accounts"][0]["error"])
         for text in (bericht, konsole):
             for wort in ("example", "Hostname", "certificate", "gym-musterstadt", "max"):
@@ -1592,7 +1751,7 @@ class Diagnose(unittest.TestCase):
 
     def test_fremde_ausnahme_nur_typname(self):
         with mock.patch.object(u, "fetch_account", side_effect=RuntimeError("Pfad /home/max/geheim")):
-            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "s", "max")])
+            bericht, konsole = self._bericht([sp.Account("a1", SERVER, "s", "max")])
         self.assertEqual("0: RuntimeError", json.loads(bericht)["accounts"][0]["error"])
         for text in (bericht, konsole):
             self.assertNotIn("geheim", text)
@@ -1600,7 +1759,7 @@ class Diagnose(unittest.TestCase):
     def test_serverfehler_ohne_servertext(self):
         antwort = json.dumps({"error": {"code": -9999, "message": "Max Muster in 8b gesperrt"}})
         with mock.patch.object(u, "_http", return_value=(200, antwort)):
-            bericht, konsole = self._bericht([sp.Account("a1", "schule.example", "gym-musterstadt", "max")])
+            bericht, konsole = self._bericht([sp.Account("a1", SERVER, "gym-musterstadt", "max")])
         r = json.loads(bericht)
         self.assertEqual("-9999: WebUntis-Fehler", r["accounts"][0]["error"])
         for text in (bericht, konsole):
@@ -1634,10 +1793,10 @@ class Diagnose(unittest.TestCase):
 
     def test_fenster_meldung_nur_feste_texte(self):
         """Was das Fenster anzeigt: bei einem Fehler genau der feste Satz, bei Erfolg nur der Dateiname ohne Pfad."""
-        boese = RuntimeError("/home/max/geheim gym-musterstadt schule.example")
+        boese = RuntimeError(f"/home/max/geheim gym-musterstadt {SERVER}")
         text, fehler = ui.diagnose_meldung(None, boese)
         self.assertEqual((sp.DIAGNOSE_FEHLER, True), (text, fehler))
-        for err in (OSError(13, "Keine Berechtigung", "/home/max/geheim/b.json"), boese, u.UntisError(1, "gym-musterstadt schule.example", "fest")):
+        for err in (OSError(13, "Keine Berechtigung", "/home/max/geheim/b.json"), boese, u.UntisError(1, f"gym-musterstadt {SERVER}", "fest")):
             self.assertEqual((sp.DIAGNOSE_FEHLER, True), ui.diagnose_meldung("b.json", err))
         text, fehler = ui.diagnose_meldung("/home/max/geheim/b.json", None)
         self.assertFalse(fehler)

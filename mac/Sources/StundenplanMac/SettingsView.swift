@@ -112,7 +112,7 @@ final class SettingsModel: ObservableObject {
                     self.diagnoseNote = "Gespeichert: \(url.lastPathComponent). \(Diagnose.hint)"
                 } catch {
                     self.store.errors.log(error)
-                    self.diagnoseNote = "Die Datei konnte nicht gespeichert werden."
+                    self.diagnoseNote = AppInfo.diagnoseFailed   // fest: nie Text der Ausnahme (SI-7)
                     self.diagnoseFailed = true
                 }
             }
@@ -389,17 +389,20 @@ struct SettingsView: View {
             Text(AppInfo.debugInfo(system: "macOS")).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
             Button(model.copied ? AppInfo.copied : "Kopieren") { model.copyDebugInfo() }
             note(AppInfo.diagnoseExplanation(platform: "mac"))
-            HStack {
-                if model.diagnosing {
+            // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, Knopf
+            if model.diagnosing {
+                HStack {
                     ProgressView().controlSize(.small)
                     Text(AppInfo.diagnosing).font(.caption).foregroundStyle(.secondary)
                 }
-                Spacer()
-                Button("Diagnose erstellen …") { model.createDiagnosis() }.disabled(model.diagnosing)
             }
             if !model.diagnoseNote.isEmpty {
                 Text(model.diagnoseNote).font(.caption).foregroundStyle(model.diagnoseFailed ? errorColor : Color.primary)
                     .fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
+            }
+            HStack {
+                Spacer()
+                Button(AppInfo.diagnoseButton) { model.createDiagnosis() }.disabled(model.diagnosing)
             }
         } header: {
             Text("Fehlerbehandlung")

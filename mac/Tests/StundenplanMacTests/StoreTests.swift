@@ -136,6 +136,18 @@ final class StoreTests: StoreTestCase {
         XCTAssertEqual(cfg.appearance, "auto")
     }
 
+    /** SI-7: Auch bei fremden Fehlern (mit Pfad, Name, Adresse in Text und Zusatzangaben) bleibt nur Typ, Bereich, Nummer und Stelle. */
+    func testErrorLogOfForeignErrorsHasNoUserInfo() throws {
+        let info: [String: Any] = [NSLocalizedDescriptionKey: "Max Muster bei gym-musterstadt", NSFilePathErrorKey: "/Users/max/Library/x",
+                                   NSURLErrorFailingURLStringErrorKey: "https://\(MockDaten.server)/WebUntis"]
+        store.errors.log(NSError(domain: NSCocoaErrorDomain, code: 513, userInfo: info))
+        let text = try String(contentsOf: dir.appendingPathComponent("error.log"), encoding: .utf8)
+        XCTAssertTrue(text.contains("NSCocoaErrorDomain 513"), text)
+        for word in ["Max", "Muster", "gym-musterstadt", "/Users", "max", MockDaten.server, "WebUntis"] {
+            XCTAssertFalse(text.contains(word), "Protokoll enthält „\(word)“: \(text)")
+        }
+    }
+
     /** SI-7: Im Protokoll stehen Fehlertyp und Stelle, keine Texte. */
     func testErrorLogWithoutMessages() throws {
         store.errors.log(UntisError(-8504, "Max Muster: geheimer Text"))

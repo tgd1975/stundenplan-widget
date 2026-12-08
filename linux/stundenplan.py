@@ -31,6 +31,7 @@ import subprocess
 import sys
 import textwrap
 import threading
+import traceback
 import time
 from pathlib import Path
 from typing import List, Optional
@@ -182,6 +183,9 @@ def write_private(path: Path, text: str):
         f.write(text)
 
 
+SECURE_FEHLER = "Die Rechte einer Datei im privaten Ordner konnten nicht gesetzt werden."
+
+
 def secure_existing():
     """Rechte von Dateien älterer Versionen nachziehen."""
     for top in (CONFIG_DIR, CACHE_DIR):
@@ -193,8 +197,8 @@ def secure_existing():
                     p.chmod(0o700 if p.is_dir() else 0o600)
             except FileNotFoundError:
                 pass   # inzwischen gelöscht (Zwischendatei)
-            except OSError as e:
-                print(f"Rechte nicht gesetzt: {p} ({e.strerror})", file=sys.stderr)
+            except OSError:
+                print(SECURE_FEHLER, file=sys.stderr)   # fest: kein Pfad (Benutzername), kein Text der Ausnahme (SI-7)
 
 
 def load_config() -> Config:
@@ -871,16 +875,13 @@ def _test_account(acc: Account, pw: str):
     data = u.fetch_account(acc.server, acc.school, acc.user, pw, acc.className)
     for cd in data.children:
         err = ", ".join(f"{u.SECTION_TITLES[k]}: {v}" for k, v in cd.errors.items())
-        print(f"  ✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
-              f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, "
-              f"{sum(c.kind == 'entry' for c in cd.classreg)} Klassenbucheinträge, "
-              f"{sum(c.kind != 'entry' for c in cd.classreg)} Abwesenheiten")
+        print(f"  ✓ {u.child_summary(cd)}")
         if err:
             print(f"    nicht verfügbar – {err}")
     if data.messagesError:
         print(f"  Mitteilungen nicht verfügbar – {data.messagesError}")
     else:
-        print(f"  ✓ {len(data.messages)} Mitteilungen/Nachrichten")
+        print(f"  ✓ {u.messages_summary(len(data.messages))}")
     if data.error:
         print(f"  ⚠ {data.error}")
     return data
@@ -2006,6 +2007,53 @@ def _conky_args(c):
     c.add_argument("--datei", default="", help=argparse.SUPPRESS)  # Inhalt in diese Datei statt auf stdout
 
 
+CRASH_FEHLER = "Unerwarteter Fehler im Programm."
+
+
+def crash_text(exc_type, tb=None) -> str:
+    """Fester Text für einen unerwarteten Fehler auf stderr (Journal, .xsession-errors; SI-7): der Typ der Ausnahme und
+    die Stelle im Programm (Dateiname ohne Ordner, Zeile, Funktion) – nie ihre Meldung (sie kann Namen, Server oder
+    Pfade mit dem Benutzernamen enthalten) und keine Pfade."""
+    where = ""
+    frames = traceback.extract_tb(tb) if tb is not None else []
+    if frames:
+        f = frames[-1]
+        where = f" in {os.path.basename(f.filename)}:{f.lineno} ({f.name})"
+    return f"{CRASH_FEHLER} {exc_type.__name__}{where}"
+
+
+def excepthook(exc_type, exc, tb):
+    """sys.excepthook: statt des Tracebacks mit Meldung und Pfaden nur crash_text."""
+    if issubclass(exc_type, KeyboardInterrupt):
+        return
+    try:
+        print(crash_text(exc_type, tb), file=sys.stderr)
+    except Exception:  # noqa: BLE001 – im Fehlerfall nichts mehr ausgeben, was Daten enthalten könnte
+        pass
+
+
+def thread_excepthook(args):
+    """threading.excepthook: Fehler in Threads (zum Beispiel „widgets-tauschen“) gehen nicht über sys.excepthook."""
+    if args.exc_type is SystemExit:
+        return
+    excepthook(args.exc_type, args.exc_value, args.exc_traceback)
+
+
+def unraisablehook(unraisable):
+    """sys.unraisablehook: Ausnahmen in __del__ und ähnlichen Stellen; nur Typ und Stelle, nie err_msg, Objekt oder Meldung."""
+    exc_type = unraisable.exc_type
+    if exc_type is None:
+        return
+    excepthook(exc_type, unraisable.exc_value, unraisable.exc_traceback)
+
+
+def install_hooks():
+    """Alle Wege, auf denen Python einen Traceback mit Meldung und Pfaden auf stderr schreibt (Journal; SI-7)."""
+    sys.excepthook = excepthook
+    threading.excepthook = thread_excepthook
+    sys.unraisablehook = unraisablehook
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(description="WebUntis-Widgets (inoffiziell): Stundenplan, Hausübungen, Tests, "
                                             "Klassenbucheinträge, Abwesenheiten, Mitteilungen.")
@@ -2060,7 +2108,11 @@ def main(argv=None):
     except (KeyboardInterrupt, EOFError):
         print()
         return 130
+    except Exception as e:  # noqa: BLE001 – kein Traceback mit Meldung und Pfaden in Journal oder Terminal (SI-7)
+        print(crash_text(type(e), e.__traceback__), file=sys.stderr)
+        return 1
 
 
 if __name__ == "__main__":
+    install_hooks()
     sys.exit(main())

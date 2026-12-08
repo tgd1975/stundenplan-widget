@@ -111,7 +111,7 @@ Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende N
 Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
 [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
-Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang.
+Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang. Steht dort „Die Diagnose konnte nicht erstellt werden.“, versuch es noch einmal.
 
 ## Wenn die 7 Tage ablaufen
 

@@ -62,6 +62,8 @@ class T
         Section("Feste Höhe", FixedHeight);
         Section("Anordnung: Einstellungen", LayoutConfig);
         Section("Info", About);
+        Section("Fehlerprotokoll (SI-7)", ErrorLogTests);
+        Section("Verbindungstest: Einzahl", SummaryTests);
         Section("Diagnose: Regeln", DiagnoseRules);
         Section("Diagnose: Mock, SI-7", DiagnoseMock);
         Section("Diagnose: gemeinsame Fälle", DiagnoseCases);
@@ -100,9 +102,10 @@ class T
         v = pick(new DateTime(2026, 12, 1, 7, 0, 0));
         Check("Vertretung", v.Lessons[1].TeacherChanged && v.Lessons[1].TeacherOrg == "WEB" && v.Lessons[1].Irregular, v.Lessons[1].TeacherOrg);
         try { var x = new UntisClient("127.0.0.1:8765", "gym-musterstadt"); Check("Normalize ohne Schema -> https", x.BaseUrl == "https://127.0.0.1:8765", x.BaseUrl); } catch (Exception e) { Check("Normalize", false, e.Message); }
-        string u1 = "https://nessa.webuntis.com/WebUntis/?school=gym+abc%2Dx#/basic/login";
-        Check("SchoolFromUrl", UntisClient.SchoolFromUrl(u1) == "gym abc-x", UntisClient.SchoolFromUrl(u1));
-        Check("NormalizeServer URL", UntisClient.NormalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/a") == "https://nessa.webuntis.com", UntisClient.NormalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/a"));
+        string school = MockConst("SCHULE_MIT_BINDESTRICH");
+        string u1 = "https://" + Server + "/WebUntis/?school=" + school.Replace(" ", "+").Replace("-", "%2D") + "#/basic/login";   // wie ein Browser Leerzeichen und Strich schreibt
+        Check("SchoolFromUrl", UntisClient.SchoolFromUrl(u1) == school, UntisClient.SchoolFromUrl(u1));
+        Check("NormalizeServer URL", UntisClient.NormalizeServer("https://" + Server + "/WebUntis/?school=x#/a") == "https://" + Server, UntisClient.NormalizeServer("https://" + Server + "/WebUntis/?school=x#/a"));
     }
 
     // ------------------------------------------------------------ Parser
@@ -159,9 +162,9 @@ class T
         // zwei Kinder: Vorname (Anzeigename) wird mitgeführt
         var cd2 = new ChildData(new Child(2, "Mia Muster"));
         var h3 = new Homework(); h3.Subject = "Deutsch"; h3.DueDate = 20261207; h3.Text = "Lesen"; cd2.Homework.Add(h3);
-        items = Views.Overview(new List<ChildData> { cd, cd2 }, new List<string> { "Max Muster", "Mimi Muster" }, new List<MessageItem>(), new DateTime(2026, 12, 7, 7, 0, 0), 12);
+        items = Views.Overview(new List<ChildData> { cd, cd2 }, new List<string> { "Max Muster", "Mia Muster" }, new List<MessageItem>(), new DateTime(2026, 12, 7, 7, 0, 0), 12);
         string who = Join(items, delegate (OverviewItem i) { return i.Kind + ":" + i.Child; });
-        Check("zwei Kinder mit Vorname", who == "cancel:Max,homework:Mimi,homework:Max,exam:Max,entry:Max", who);
+        Check("zwei Kinder mit Vorname", who == "cancel:Max,homework:Mia,homework:Max,exam:Max,entry:Max", who);
         Check("Limit", Views.Overview(new List<ChildData> { cd, cd2 }, null, msgs, new DateTime(2026, 12, 7, 7, 0, 0), 3).Count == 3, "");
     }
 
@@ -419,8 +422,8 @@ class T
             var w2 = new WidgetDef(); w2.Id = c2.NewWidgetId(); w2.Kind = "all"; w2.Section = "exams"; w2.ChildKey = b.Id + ":1235"; w2.X = -1200; w2.Y = 5; w2.Width = 900;
             w2.Tabs = new List<string> { "messages", "exams" };
             c2.Widgets.Add(w2);
-            c2.Aliases[b.Id + ":1235"] = "Mimi";
-            c2.Birthdays[b.Id + ":1235"] = "06.12.2015";
+            c2.Aliases[b.Id + ":1235"] = "Mia";
+            c2.Birthdays[b.Id + ":1235"] = "06.12.";
             c2.Design = "saisonal"; c2.Festival = "chanukka"; c2.IslamicOffset = -1;
             c2.Save();
             var c3 = Config.Load();
@@ -430,7 +433,7 @@ class T
                   w3.Kind + " " + w3.Section + " " + w3.ChildKey + " " + w3.Width);
             Check("v2: gewählte Reiter", string.Join(",", w3.Tabs.ToArray()) == "exams,messages" && c3.Widgets[0].Tabs.Count == 0, string.Join(",", w3.Tabs.ToArray()));
             Check("v2: Kopie mit eigener Reiterliste", c3.Clone().Widgets[1].Tabs != w3.Tabs, "");
-            Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mimi" && c3.Birthdays[b.Id + ":1235"] == "06.12.2015", "");
+            Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mia" && c3.Birthdays[b.Id + ":1235"] == "06.12.", "");
             Check("v2: Design", c3.Design == "saisonal" && c3.Festival == "chanukka" && c3.IslamicOffset == -1, c3.Festival);
             // bis 2.0.0-beta: Liste mehrerer Feste → das erste, Zuckerfest zählt als Ramadan und Zuckerfest
             string cfgFile = Path.Combine(dir, "config.txt");
@@ -483,13 +486,13 @@ class T
         foreach (bool local in new bool[] { false, true })   // auch mit Mock-Schalter nur der eigene Rechner
         {
             UntisClient.AllowLocalHttp = local;
-            foreach (string server in new string[] { "http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
-                                                     "http://127.0.0.1@nessa.webuntis.com", "http://10.0.2.2:8765" })
-                Rejected("http abgelehnt (SI-5) " + server, delegate { new UntisClient(server, "gym"); }, "https://");
+            foreach (string server in new string[] { "http://" + Server, "HTTP://" + Server, "ftp://" + Server,
+                                                     "http://127.0.0.1@" + Server, "http://10.0.2.2:8765" })
+                Rejected("http abgelehnt (SI-5) " + server, delegate { new UntisClient(server, "gym-musterstadt"); }, "https://");
         }
         UntisClient.AllowLocalHttp = false;
-        Rejected("Mock-Adresse ohne Testschalter", delegate { new UntisClient(Mock, "gym"); }, "https://");
-        Check("https bleibt", new UntisClient("nessa.webuntis.com", "gym").BaseUrl == "https://nessa.webuntis.com", "");
+        Rejected("Mock-Adresse ohne Testschalter", delegate { new UntisClient(Mock, "gym-musterstadt"); }, "https://");
+        Check("https bleibt", new UntisClient(Server, "gym-musterstadt").BaseUrl == "https://" + Server, "");
         var old = SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | (SecurityProtocolType)768;
         Check("mindestens TLS 1.2", (ServicePointManager.SecurityProtocol & old) == 0
               && (ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12) != 0, ServicePointManager.SecurityProtocol.ToString());
@@ -503,7 +506,7 @@ class T
         {
             string cfg = Path.Combine(dir, "config.txt"), backup = Path.Combine(dir, "config-v1.txt");
             string b64 = "b64:" + Convert.ToBase64String(Encoding.UTF8.GetBytes("geheim"));
-            string v2 = "version=2\r\naccount.a1.server=nessa.webuntis.com\r\naccount.a1.school=gym\r\naccount.a1.user=max\r\naccount.a1.password=" + b64 + "\r\n";
+            string v2 = "version=2\r\naccount.a1.server=" + Server + "\r\naccount.a1.school=gym-musterstadt\r\naccount.a1.user=max\r\naccount.a1.password=" + b64 + "\r\n";
             File.WriteAllText(cfg, v2);
             File.WriteAllText(backup, "server=x\r\npassword=" + b64 + "\r\nclass=\r\n");
             var c = Config.Load();
@@ -612,23 +615,24 @@ class T
               && At("2027-01-06 10:00", xmas, null).Key == "weihnachten" && At("2027-01-06 10:00", xmas, null).Ornament == "stern" && At("2027-01-07 10:00", xmas, null).Key == "winter", "");
         Check("alte Festliste", Feste.FestivalFromList(new[] { "chanukka", "weihnachten" }) == "chanukka" && Feste.FestivalFromList(new[] { "zuckerfest" }) == "ramadan"
               && Feste.FestivalFromList(new string[0]) == "" && Feste.FestivalFromList(new[] { "ostern" }) == "", "");
-        var bd = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "06.12.2015") };
+        var bd = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "06.12.") };
         var b = At("2026-12-06 10:00", hanu, bd);
         Check("Geburtstag vor allem anderen", b.Key == "geburtstag" && b.Ornament == "geburtstag", b.Key + " " + b.Ornament);
-        var two = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Max Muster", "6.12."), new KeyValuePair<string, string>("Mia Muster", "06.12.2015") };
+        var two = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Max Muster", "6.12."), new KeyValuePair<string, string>("Mia Muster", "06.12.") };
         Check("zwei Geburtstagskinder", At("2026-12-06 10:00", hanu, two).Key == "geburtstag", At("2026-12-06 10:00", hanu, two).Key);
-        Check("Geburtstag vor Neujahr", At("2027-01-01 10:00", xmas, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "01.01.2015") }).Key == "geburtstag", "");
+        Check("Geburtstag vor Neujahr", At("2027-01-01 10:00", xmas, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", MockBirth(1235, ".")) }).Key == "geburtstag", "");
         Check("Geburtstag auch im Standard", At("2026-12-06 10:00", new ThemeSettings(), bd).Key == "geburtstag", "");
         Check("Fest zu jedem Design, sonst das Design", At("2026-12-24 10:00", new ThemeSettings("goth", "weihnachten"), null).Key == "weihnachten"
               && At("2026-11-09 10:00", new ThemeSettings("goth", "weihnachten"), null).Key == "goth", "");
 
         int d, m, yy;
         Check("parse_birthday 6.12", Feste.ParseBirthday("6.12", out d, out m, out yy) && d == 6 && m == 12 && yy == 0, d + "." + m + "." + yy);
-        Check("parse_birthday 14-03-2014", Feste.ParseBirthday("14-03-2014", out d, out m, out yy) && d == 14 && m == 3 && yy == 2014, d + "." + m + "." + yy);
+        Check("parse_birthday mit Strichen (Max, aus dem Mock)", Feste.ParseBirthday(MockBirth(1234, "-"), out d, out m, out yy) && d == 14 && m == 3 && yy == 2012, d + "." + m + "." + yy);
         Check("parse_birthday 31.02. ungültig", !Feste.ParseBirthday("31.02.", out d, out m, out yy) && !Feste.IsBirthdayValid("abc") && Feste.IsBirthdayValid("29.02."), "");
-        var hits = Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "29.02.2016") }, new DateTime(2027, 2, 28));
+        string leap = MockLeapBirth();
+        var hits = Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", leap) }, new DateTime(2027, 2, 28));
         Check("29.02. am 28.02. (kein Schaltjahr)", hits.Count == 1 && hits[0] == "Mia Muster", hits.Count.ToString());
-        Check("29.02. im Schaltjahr nicht am 28.02.", Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "29.02.2016") }, new DateTime(2028, 2, 28)).Count == 0, "");
+        Check("29.02. im Schaltjahr nicht am 28.02.", Feste.BirthdayToday(new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", leap) }, new DateTime(2028, 2, 28)).Count == 0, "");
 
         // Schmuckbilder sind in die EXE eingebettet
         var names = new List<string>(typeof(Feste).Assembly.GetManifestResourceNames());
@@ -638,6 +642,35 @@ class T
     }
     // ------------------------------------------------------------ Info
     /// Datei im Repository: von STUNDENPLAN_REPO aus, sonst vom Arbeitsordner nach oben suchen.
+    /// Fiktiver Geburtstag aus tools/mock_untis.py (GEBURTSTAGE[id]) als TT<sep>MM<sep>JJJJ; "" und ein FAIL, wenn der Mock fehlt.
+    static string MockBirth(int id, string sep)
+    {
+        string file = FindInRepo("tools/mock_untis.py");
+        var m = file == null ? null : System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file, Encoding.UTF8), "GEBURTSTAGE\\s*=\\s*\\{[^}]*\\b" + id + ": \"(\\d{4})-(\\d{2})-(\\d{2})\"");
+        if (m == null || !m.Success) { Check("Geburtstag " + id + " aus dem Mock gelesen (STUNDENPLAN_REPO setzen)", false, ""); return ""; }
+        return m.Groups[3].Value + sep + m.Groups[2].Value + sep + m.Groups[1].Value;
+    }
+
+    /// Fiktive Textkonstante aus tools/mock_untis.py (FIKTIVER_SERVER, SCHULE_MIT_BINDESTRICH, ...); "" und ein FAIL, wenn sie fehlt.
+    static string MockConst(string name)
+    {
+        string file = FindInRepo("tools/mock_untis.py");
+        var m = file == null ? null : System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file, Encoding.UTF8), "(?m)^" + name + " = \"([^\"]*)\"");
+        if (m == null || !m.Success) { Check(name + " aus dem Mock gelesen (STUNDENPLAN_REPO setzen)", false, ""); return ""; }
+        return m.Groups[1].Value;
+    }
+
+    static string Server { get { return MockConst("FIKTIVER_SERVER"); } }
+
+    /// GEBURTSTAG_SCHALTTAG aus tools/mock_untis.py als TT.MM.JJJJ.
+    static string MockLeapBirth()
+    {
+        string file = FindInRepo("tools/mock_untis.py");
+        var m = file == null ? null : System.Text.RegularExpressions.Regex.Match(File.ReadAllText(file, Encoding.UTF8), "GEBURTSTAG_SCHALTTAG\\s*=\\s*\"(\\d{4})-(\\d{2})-(\\d{2})\"");
+        if (m == null || !m.Success) { Check("GEBURTSTAG_SCHALTTAG aus dem Mock gelesen (STUNDENPLAN_REPO setzen)", false, ""); return ""; }
+        return m.Groups[3].Value + "." + m.Groups[2].Value + "." + m.Groups[1].Value;
+    }
+
     static string FindInRepo(string name)
     {
         var starts = new List<string>();
@@ -651,6 +684,60 @@ class T
     }
 
     static string SettingsFormColors() { return Brand.AccentLight; }
+
+    /// error.log: nur Zeit, Typ und eigene Aufrufe – nie die Meldung der Ausnahme (SI-7).
+    static void ErrorLogTests()
+    {
+        string secret = "Max Muster gym-musterstadt " + Server + " C:\\Users\\max\\AppData 8b";
+        string text;
+        try { throw new InvalidOperationException(secret); }
+        catch (Exception ex) { text = ErrorLog.Entry(ex, new DateTime(2026, 12, 8, 7, 30, 0)); }
+        Check("Protokoll: Zeit und Typ", text.StartsWith("2026-12-08T07:30:00  System.InvalidOperationException") && text.Contains("ErrorLogTests"), text);
+        Check("Protokoll: keine Meldung der Ausnahme", !text.Contains("Max Muster") && !text.Contains("gym-musterstadt") && !text.Contains(Server)
+              && !text.Contains("Users") && !text.Contains("AppData"), text);
+        Check("Protokoll: keine Dateipfade der Stapelzeilen", !text.Contains(" in ") || !text.Contains(":line "), text);
+        try { throw new Exception("außen", new ArgumentException(secret)); }
+        catch (Exception ex) { text = ErrorLog.Entry(ex, DateTime.Now); }
+        Check("Protokoll: auch die innere Ausnahme ohne Meldung", text.Contains("System.ArgumentException") && !text.Contains("Max Muster") && !text.Contains("außen"), text);
+        try { throw new UntisException(-8504, "Falsches Passwort für max bei gym-musterstadt", "Falsche Zugangsdaten."); }
+        catch (Exception ex) { text = ErrorLog.Entry(ex, DateTime.Now); }
+        Check("Protokoll: UntisException mit festem Text", text.Contains("-8504: Falsche Zugangsdaten.") && !text.Contains("max bei") && !text.Contains("gym-musterstadt"), text);
+        Check("Protokoll: ohne Ausnahme", ErrorLog.Entry(null, new DateTime(2026, 12, 8)).Contains("Unbekannter Fehler"), "");
+    }
+
+    /// Verbindungstest: bei genau 1 die Einzahl, sonst die Mehrzahl.
+    static void SummaryTests()
+    {
+        var cd = new ChildData(); cd.Child = new Child(); cd.Child.Name = "Mia Muster"; cd.Child.ClassName = "5a";
+        Check("Verbindungstest: Null", Views.ChildSummary(cd) == "Mia Muster (5a): 0 Stunden, 0 Hausübungen, 0 Tests, 0 Klassenbucheinträge, 0 Abwesenheiten", Views.ChildSummary(cd));
+        cd.Lessons.Add(new Lesson()); cd.Homework.Add(new Homework()); cd.Exams.Add(new Exam());
+        var e = new ClassregItem(); e.Kind = "entry"; var ab = new ClassregItem(); ab.Kind = "absence";
+        cd.Classreg.Add(e); cd.Classreg.Add(ab);
+        Check("Verbindungstest: Einzahl", Views.ChildSummary(cd) == "Mia Muster (5a): 1 Stunde, 1 Hausübung, 1 Test, 1 Klassenbucheintrag, 1 Abwesenheit", Views.ChildSummary(cd));
+        cd.Lessons.Add(new Lesson()); cd.Exams.Add(new Exam());
+        Check("Verbindungstest: Mehrzahl", Views.ChildSummary(cd).StartsWith("Mia Muster (5a): 2 Stunden, 1 Hausübung, 2 Tests,"), Views.ChildSummary(cd));
+        cd.Child.ClassName = "";
+        Check("Verbindungstest: ohne Klasse „Klasse ?“", Views.ChildSummary(cd).StartsWith("Mia Muster (Klasse ?): 2 Stunden"), Views.ChildSummary(cd));
+        // vollständiger Text wie linux/test_stundenplan.py test_fenstertext_wie_auf_den_anderen_plattformen: Leerzeilen, 3 Leerzeichen Einzug
+        var mia = new ChildData(); mia.Child = new Child(); mia.Child.Name = "Mia Muster"; mia.Child.ClassName = "5a";
+        mia.Lessons.Add(new Lesson()); mia.Lessons.Add(new Lesson()); mia.Homework.Add(new Homework()); var eintrag = new ClassregItem(); eintrag.Kind = "entry"; mia.Classreg.Add(eintrag);
+        mia.Errors["absences"] = "Keine Berechtigung (von der Schule nicht freigegeben).";
+        var acc = new AccountData(); acc.Children.Add(mia); acc.Messages.Add(new MessageItem()); acc.Error = "Dies ist ein Fehler";
+        string erwartet = "Verbindung OK.\n\n"
+            + "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
+            + "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
+            + "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler";
+        Check("Verbindungstest: ganzer Text wie unter Linux", Views.Describe(acc) == erwartet, Views.Describe(acc));
+        var keineKinder = new AccountData(); keineKinder.MessagesError = "Keine Berechtigung.";
+        Check("Verbindungstest: nur Mitteilungen gesperrt", Views.Describe(keineKinder) == "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.", Views.Describe(keineKinder));
+        // gesperrte Bereiche in der Reihenfolge der Reiter, unabhängig von der Reihenfolge des Eintragens; Unbekanntes danach
+        var zwei = new ChildData(); zwei.Child = new Child(); zwei.Child.Name = "Max Muster"; zwei.Child.ClassName = "8b";
+        zwei.Errors["absences"] = "A."; zwei.Errors["zeug"] = "Z."; zwei.Errors["homework"] = "H.";
+        var acc2 = new AccountData(); acc2.Children.Add(zwei);
+        Check("Verbindungstest: Bereiche wie die Reiter", Views.Describe(acc2).Contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"), Views.Describe(acc2));
+        Check("Mitteilungen: Einzahl und Mehrzahl", Views.MessagesSummary(0) == "0 Mitteilungen/Nachrichten" && Views.MessagesSummary(1) == "1 Mitteilung/Nachricht"
+              && Views.MessagesSummary(2) == "2 Mitteilungen/Nachrichten", "");
+    }
 
     static void About()
     {
@@ -678,6 +765,19 @@ class T
               && AboutInfo.DiagnoseHint.StartsWith("Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein.")
               && AboutInfo.NoAccount == "Bitte zuerst einen Zugang hinzufügen." && AboutInfo.DiagnoseRunning == "Diagnose wird erstellt … (kann eine halbe Minute dauern)", "");
         Check("Copyright", AboutInfo.Copyright == "© 2026 tgd1975", AboutInfo.Copyright);
+        Check("Urheberzeile wie unter Linux", AboutInfo.CopyrightLine == "© 2026 tgd1975 · MIT-Lizenz", AboutInfo.CopyrightLine);
+        Check("Fester Fehlertext der Diagnose", AboutInfo.DiagnoseFailed == "Die Diagnose konnte nicht erstellt werden.", AboutInfo.DiagnoseFailed);
+        Check("„Kopiert“ springt nach 2 s zurück auf „Kopieren“", AboutInfo.Copy == "Kopieren" && AboutInfo.Copied == "Kopiert" && AboutInfo.CopiedMs == 2000, "");
+        string src = FindInRepo(Path.Combine("windows", "src", "About.cs"));
+        if (src == null) Check("About.cs gefunden (STUNDENPLAN_REPO setzen)", false, "");
+        else
+        {
+            string code = File.ReadAllText(src, Encoding.UTF8);
+            int cd = code.IndexOf("void CreateDiagnose()", StringComparison.Ordinal);
+            string body = cd < 0 ? "" : code.Substring(cd, code.IndexOf("static LinkLabel Link", cd, StringComparison.Ordinal) - cd);
+            Check("Diagnose-Fehler zeigt nur den festen Text, nie ex.Message", body.Contains("AboutInfo.DiagnoseFailed") && !body.Contains("ex.Message") && !body.Contains("error ="), "");
+            Check("„Kopiert“ nutzt den Zeitgeber", code.Contains("copyTimer.Tick") && code.Contains("AboutInfo.CopiedMs"), "");
+        }
         string versionen = FindInRepo(Path.Combine("tools", "versionen.py"));
         if (versionen == null) Check("Vorabbezeichnung wie VORAB (tools/versionen.py nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
         else
@@ -691,12 +791,14 @@ class T
         if (tokens == null) Check("Links in accent (tokens.json nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");
         else
         {
-            string accent = "";
+            string accent = "", cancel = "";
             foreach (object t in Json.Arr(Json.Get(Json.Obj(Json.Get(Json.Obj(Json.Parse(File.ReadAllText(tokens, Encoding.UTF8))), "color")), "tokens")))
             {
                 var td = Json.Obj(t);
                 if (Json.Str(td, "name") == "accent") accent = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
+                if (Json.Str(td, "name") == "cancel") cancel = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
             }
+            Check("Fehlerfarbe cancel (hell) aus tokens.json", cancel.Length == 7 && cancel == Brand.CancelLight, cancel + " / " + Brand.CancelLight);
             Check("Links in accent (hell) aus tokens.json", accent.Length == 7 && accent == SettingsFormColors(), accent + " / " + SettingsFormColors());
         }
         string file = FindInRepo("LICENSE");
@@ -762,8 +864,8 @@ class T
         o["b"] = new Dictionary<string, object>(); o["c"] = new List<object>(); o["ü"] = "Größe";
         string expected = "{\n \"a\": [\n  1,\n  \"x\\\"y\\\\z\\n\",\n  null,\n  true\n ],\n \"b\": {},\n \"c\": [],\n \"ü\": \"Größe\"\n}";
         Check("JSON-Format wie Python (Einzug 1, ohne ASCII-Zwang)", Json2(o) == expected, Json2(o).Replace("\n", "|"));
-        Check("Hinweis nach dem Speichern wie unter Linux", Diagnose.SavedMessage("C:\\x.json").Contains("Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
-              && Diagnose.SavedMessage("C:\\x.json").StartsWith("Gespeichert: C:\\x.json"), "");
+        Check("Hinweis nach dem Speichern wie unter Linux", Diagnose.SavedNote("x.json").Contains("Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
+              && Diagnose.SavedNote(Path.Combine(Path.Combine("Users", "max"), "x.json")).StartsWith("Gespeichert: x.json. Enthalten sind") && !Diagnose.SavedNote(Path.Combine(Path.Combine("Users", "max"), "x.json")).Contains("max"), "");
         Check("Dateiname", Diagnose.DefaultFileName == "stundenplan-diagnose.json", "");
     }
 
@@ -1151,7 +1253,7 @@ class T
             made["klasse_nicht_gefunden"] = Thrown(delegate { client("klasse_nicht_gefunden").FindClassId("9z"); });
             made["kein_passwort"] = Thrown(delegate { client("").Login("max", ""); });
         }
-        made["https_erforderlich"] = Thrown(delegate { new UntisClient("http://schule.example", "gym-musterstadt"); });
+        made["https_erforderlich"] = Thrown(delegate { new UntisClient("http://" + Server, "gym-musterstadt"); });
         made["fremde_ausnahme"] = UntisException.ReportOf(new InvalidOperationException(Leak + " in C:\\Users\\max\\geheim.txt"));
         var down = Acc("max", "geheim"); down.Server = "http://127.0.0.1:1";   // nichts hört dort: Verbindung abgelehnt
         made["verbindung"] = (string)Diagnose.AccountEntry(1, down, DateTime.Today, new Dictionary<string, int>())["error"];
@@ -1223,8 +1325,8 @@ class T
         Config.DirOverride = dir;
         try
         {
-            File.WriteAllText(Path.Combine(dir, "config.txt"), "version=2\r\naccount.a1.server=x.example\r\naccount.a1.school=s\r\naccount.a1.user=u\r\naccount.a1.password=dpapi:AAAA\r\n"
-                              + "account.a2.server=x.example\r\naccount.a2.school=s\r\naccount.a2.user=u\r\naccount.a2.password=\r\n", new UTF8Encoding(false));
+            File.WriteAllText(Path.Combine(dir, "config.txt"), "version=2\r\naccount.a1.server=" + MockConst("FIKTIVER_SERVER_2") + "\r\naccount.a1.school=s\r\naccount.a1.user=u\r\naccount.a1.password=dpapi:AAAA\r\n"
+                              + "account.a2.server=" + MockConst("FIKTIVER_SERVER_2") + "\r\naccount.a2.school=s\r\naccount.a2.user=u\r\naccount.a2.password=\r\n", new UTF8Encoding(false));
             var cfg = Config.Load();
             Check("Passwort nicht entschlüsselbar: vermerkt, leer", cfg.Accounts.Count == 2 && cfg.Accounts[0].PasswordUnreadable && cfg.Accounts[0].Password == ""
                   && !cfg.Accounts[1].PasswordUnreadable && cfg.Accounts[0].Clone().PasswordUnreadable, cfg.Accounts.Count.ToString());
@@ -1262,7 +1364,7 @@ class T
             string json = Json2(Diagnose.Anonymize(c.Trace[0].Body));
             Check("Geburtstag als Text und als Zahl: <Datum>", json.Contains("\"birthDate\": \"<Datum>\"") && json.Contains("\"Birth\": \"<Datum>\"") && json.Contains("\"birthdate\": \"<Datum>\"")
                   && json.Contains("\"dateOfBirth\": null"), json.Replace("\n", "|"));
-            Check("Geburtstag steht nirgends", !json.Contains(birth) && !json.Contains(number) && !json.Contains("2012"), json.Replace("\n", "|"));
+            Check("Geburtstag steht nirgends", !json.Contains(birth) && !json.Contains(number) && !json.Contains(MockBirth(1234, ".").Substring(6)), json.Replace("\n", "|"));
         }
 
         // eine unbekannte Klasse: im Widget ausführlich, in der Diagnose nur „Klasse nicht gefunden.“

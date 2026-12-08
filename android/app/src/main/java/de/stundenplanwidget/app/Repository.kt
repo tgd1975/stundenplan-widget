@@ -92,7 +92,7 @@ object Repository {
         } catch (e: UntisException) {
             old.copy(error = e.message.orEmpty(), errorCode = e.code)
         } catch (e: Throwable) {
-            CrashLog.record(ctx, "Abruf ${acc.label}", e, fatal = false)
+            CrashLog.record(ctx, "Abruf", e, fatal = false)   // fester Text: label nennt Benutzer und Schule (SI-7)
             old.copy(error = "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}", errorCode = 0)
         }
         // Wurde der Zugang währenddessen geändert oder entfernt, Ergebnis verwerfen.

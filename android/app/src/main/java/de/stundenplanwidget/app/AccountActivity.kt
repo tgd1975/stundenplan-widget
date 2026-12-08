@@ -48,27 +48,49 @@ class AccountActivity : Activity() {
         klasse = v(R.id.klasse)
         status = v(R.id.status)
 
-        val acc = Settings.load(this).account(intent?.getStringExtra(EXTRA_ACCOUNT))
-        accountId = acc?.id
-        v<TextView>(R.id.heading).text = if (acc == null) "Zugang hinzufügen" else "Zugang ändern"
-        if (acc != null) {
-            server.setText(acc.server)
-            school.setText(acc.school)
-            user.setText(acc.user)
-            password.setText(Settings.password(acc))
-            klasse.setText(acc.className)
-            v<Button>(R.id.remove).visibility = View.VISIBLE
+        guarded("Zugang anzeigen") {
+            val acc = Settings.load(this).account(intent?.getStringExtra(EXTRA_ACCOUNT))
+            accountId = acc?.id
+            v<TextView>(R.id.heading).text = if (acc == null) "Zugang hinzufügen" else "Zugang ändern"
+            if (acc != null) {
+                server.setText(acc.server)
+                school.setText(acc.school)
+                user.setText(acc.user)
+                password.setText(Settings.password(acc))
+                klasse.setText(acc.className)
+                v<Button>(R.id.remove).visibility = View.VISIBLE
+            }
         }
 
-        v<Button>(R.id.search_btn).setOnClickListener { doSearch() }
+        v<Button>(R.id.search_btn).setOnClickListener { guarded("Schule suchen") { doSearch() } }
         search.setOnEditorActionListener { _, action, ev ->
-            if (action == EditorInfo.IME_ACTION_SEARCH || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { doSearch(); true } else false
+            if (action == EditorInfo.IME_ACTION_SEARCH || ev?.keyCode == KeyEvent.KEYCODE_ENTER) { guarded("Schule suchen") { doSearch() }; true } else false
         }
-        server.setOnFocusChangeListener { _, has -> if (!has) parseServerField() }
-        v<Button>(R.id.test).setOnClickListener { doTest() }
-        v<Button>(R.id.save).setOnClickListener { doSave() }
-        v<Button>(R.id.remove).setOnClickListener { doRemove() }
+        server.setOnFocusChangeListener { _, has -> if (!has) guarded("Server lesen") { parseServerField() } }
+        v<Button>(R.id.test).setOnClickListener { guarded("Verbindung testen") { doTest() } }
+        v<Button>(R.id.save).setOnClickListener { guarded("Zugang speichern") { doSave() } }
+        v<Button>(R.id.remove).setOnClickListener { guarded("Zugang entfernen") { doRemove() } }
     }
+
+    /**
+     * Code auf dem Hauptthread, der Eingaben oder Zugangsdaten anfasst: ein Fehler stürzt die App nicht ab (Android
+     * schriebe seine Meldung mit Server oder Benutzer in Logcat), sondern kommt als fester Bericht ins Protokoll (SI-7).
+     */
+    private fun guarded(where: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            CrashLog.record(applicationContext, where, e, fatal = false)
+            setStatus(internalError(e), true)
+        }
+    }
+
+    /**
+     * Bildschirmtext zu einem unerwarteten Fehler: Typ und Meldung wie auf den anderen Plattformen (SI-7 gilt für Dateien und
+     * Protokolle, nicht für den Bildschirm des Besitzers); der Hinweis auf den Bericht ist Android-eigen (Plattformgrenze).
+     */
+    private fun internalError(e: Throwable) =
+        "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}\n(Bericht gespeichert – er erscheint beim nächsten Öffnen der App zum Teilen.)"
 
     override fun onDestroy() {
         io.shutdownNow()
@@ -117,7 +139,7 @@ class AccountActivity : Activity() {
                     for (s in list) {
                         val tv = layoutInflater.inflate(R.layout.school_item, results, false) as TextView
                         tv.text = if (s.address.isNotEmpty()) "${s.displayName}\n${s.address}" else s.displayName
-                        tv.setOnClickListener { pick(s) }
+                        tv.setOnClickListener { guarded("Schule wählen") { pick(s) } }
                         results.addView(tv)
                     }
                 }
@@ -146,34 +168,17 @@ class AccountActivity : Activity() {
             val result = try {
                 val data = Untis.fetchAccount(acc.server, acc.school, acc.user, pw, acc.className)
                 tested = Triple(acc.cacheKey, pw, data)
-                summary(data) to (data.error.isNotEmpty())
+                Rules.connectionReport(data) to (data.error.isNotEmpty())
             } catch (e: Throwable) {
                 tested = null
                 if (e is UntisException) (e.message ?: "Fehler") to true
                 else {
                     CrashLog.record(applicationContext, "Verbindung testen", e, fatal = false)
-                    "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}\n(Bericht gespeichert – er erscheint beim nächsten Öffnen der App zum Teilen.)" to true
+                    internalError(e) to true
                 }
             }
             runOnUiThread { if (!isFinishing) setStatus(result.first, result.second) }
         }
-    }
-
-    /** Gefundene Kinder und welche Bereiche verfügbar sind (wie setup in stundenplan.py). */
-    private fun summary(data: AccountData): String {
-        val sb = StringBuilder("Verbindung OK.")
-        for (cd in data.children) {
-            sb.append("\n\n✓ ${cd.child.name} (${cd.child.className.ifEmpty { "Klasse ?" }}): ")
-                .append("${cd.lessons.size} Stunden, ${cd.homework.size} Hausübungen, ${cd.exams.size} Tests, ")
-                .append("${cd.classreg.count { it.kind == "entry" }} Klassenbucheinträge, ")
-                .append("${cd.classreg.count { it.kind != "entry" }} Abwesenheiten")
-            if (cd.errors.isNotEmpty())
-                sb.append("\n   nicht verfügbar – ").append(cd.errors.entries.joinToString("; ") { "${Rules.SECTION_TITLES[it.key] ?: it.key}: ${it.value}" })
-        }
-        sb.append("\n\n").append(if (data.messagesError.isNotEmpty()) "Mitteilungen nicht verfügbar – ${data.messagesError}"
-        else "✓ ${data.messages.size} Mitteilungen/Nachrichten")
-        if (data.error.isNotEmpty()) sb.append("\n\n⚠ ").append(data.error)
-        return sb.toString()
     }
 
     private fun doSave() {
@@ -212,11 +217,13 @@ class AccountActivity : Activity() {
             .setTitle("Zugang entfernen?")
             .setMessage("${acc.label} wird von diesem Gerät entfernt. Widgets mit einem Kind dieses Zugangs zeigen danach einen Hinweis.")
             .setPositiveButton("Entfernen") { _, _ ->
-                Settings.removeAccount(this, id)
-                Repository.delete(this, id)
-                Scheduler.ensurePeriodic(this)
-                CrashLog.thread(this, "Widgets zeichnen (Zugang entfernt)") { WidgetRenderer.renderAll(applicationContext) }
-                finish()
+                guarded("Zugang entfernen (bestätigt)") {
+                    Settings.removeAccount(this, id)
+                    Repository.delete(this, id)
+                    Scheduler.ensurePeriodic(this)
+                    CrashLog.thread(this, "Widgets zeichnen (Zugang entfernt)") { WidgetRenderer.renderAll(applicationContext) }
+                    finish()
+                }
             }
             .setNegativeButton("Abbrechen", null)
             .show()

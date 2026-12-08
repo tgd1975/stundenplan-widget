@@ -162,7 +162,7 @@ class PresentTest {
     }
 
     @Test fun themeFollowsDisplayedChild() {
-        val look = Look(ThemeSettings("saisonal", ""), mapOf("a1:1235" to "30.11.2016"))
+        val look = Look(ThemeSettings("saisonal", ""), mapOf("a1:1235" to "30.11."))   // nur Tag und Monat
         assertEquals("herbst", screen(WidgetKind.TIMETABLE, look = look).theme.key)                 // Max wird gezeigt
         val mias = screen(WidgetKind.TIMETABLE, WidgetSpec(index = 1), look = look).theme
         assertEquals("geburtstag" to "geburtstag", mias.key to mias.ornament)

@@ -53,6 +53,11 @@ KLASSE_UNBEKANNT = "9z"   # eine Klasse, die es hier nicht gibt (Test „Klasse 
 # Fiktive Geburtstage, nur für die Tests der Diagnose (SI-7); die Antworten des Mocks enthalten sie nicht.
 GEBURTSTAGE = {1234: "2012-03-14", 1235: "2015-01-01", 900: "1985-06-15"}
 GEBURTSTAG_SCHALTTAG = "2016-02-29"   # fiktiv, nur für die Schalttag-Regel der Geburtstage
+# Fiktive Server und Schulnamen für Tests ohne Mock-Aufruf (SI-7; „.example“ ist für Beispiele reserviert). Die Tests lesen sie von hier.
+FIKTIVER_SERVER = "schule.example"
+FIKTIVER_SERVER_2 = "x.example"
+SCHULE_MIT_BINDESTRICH = "s t-u"
+SCHULE_MIT_LEERZEICHEN = "s t"
 USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["STUDENT"], "children": [1234]},
          "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
 SESSIONS = {}   # sid -> user
