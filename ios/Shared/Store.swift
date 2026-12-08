@@ -153,9 +153,12 @@ enum Store {
         }
     }
 
-    /** Neuen Zugang anlegen oder bestehenden ersetzen (gleiche id). */
-    static func saveAccount(_ acc: Account, password: String) {
-        Keychain.set(password, for: acc.id)
+    /**
+     * Neuen Zugang anlegen oder bestehenden ersetzen (gleiche id).
+     * Erst der Schlüsselbund: Schlägt er fehl, wird nichts gespeichert (SI-2).
+     */
+    static func saveAccount(_ acc: Account, password: String) throws {
+        try Keychain.set(password, for: acc.id)
         updateConfig { c in
             if let i = c.accounts.firstIndex(where: { $0.id == acc.id }) { c.accounts[i] = acc } else { c.accounts.append(acc) }
         }
@@ -247,6 +250,14 @@ enum Store {
     }
 }
 
+struct KeychainError: LocalizedError {
+    let status: OSStatus
+    var errorDescription: String? {
+        "Der Schlüsselbund hat das Passwort nicht angenommen (Fehler \(status)). "
+            + "iPhone neu starten und den Zugang noch einmal speichern."
+    }
+}
+
 /** Passwörter im Schlüsselbund – geteilt über die App Group, sonst nur für die App. */
 enum Keychain {
     private static let service = "de.stundenplanwidget.app.password"
@@ -258,15 +269,20 @@ enum Keychain {
         return q
     }
 
-    static func set(_ password: String, for id: String) {
+    /** Ersetzen = löschen und neu anlegen; ein leeres Passwort bekommt keinen Eintrag. */
+    static func set(_ password: String, for id: String) throws {
         remove(id)
+        if password.isEmpty { return }
+        var status = errSecSuccess
         for group in [Store.group, nil] {
             var q = query(id, group: group)
             q[kSecValueData as String] = Data(password.utf8)
             // Widgets laden auch bei gesperrtem Gerät (nach dem ersten Entsperren)
             q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-            if SecItemAdd(q as CFDictionary, nil) == errSecSuccess { return }
+            status = SecItemAdd(q as CFDictionary, nil)
+            if status == errSecSuccess { return }
         }
+        throw KeychainError(status: status)
     }
 
     static func get(_ id: String) -> String? {
