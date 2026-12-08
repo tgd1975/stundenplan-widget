@@ -797,6 +797,27 @@ class HttpsOnly(unittest.TestCase):
         self.assertEqual(f"https://{SERVER}", u.Session(SERVER, "gym-musterstadt").base)
 
 
+class TerminalSetup(unittest.TestCase):
+    """SI-2: Scheitert das Speichern, bleibt der Zugang beim Ändern, wie er war."""
+
+    def test_change_only_when_saved(self):
+        for saved, user in ((False, "alt"), (True, "neu")):
+            cfg = sp.Config(accounts=[sp.Account(id="a1", server=SERVER, school="demo", user="alt")])
+            written = []
+
+            def setup_account(acc):
+                acc.user = "neu"
+                return saved
+
+            with mock.patch.object(sp, "check_keyring"), mock.patch.object(sp, "load_config", return_value=cfg), \
+                    mock.patch.object(sp, "save_config", side_effect=lambda c: written.append(c.accounts[0].user)), \
+                    mock.patch.object(sp, "setup_account", side_effect=setup_account), \
+                    mock.patch.object(sp, "_ask", side_effect=["ä", "1", "q"]), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                sp.cmd_setup(None)
+            self.assertEqual([user, user], written)
+
+
 class PrivateFiles(unittest.TestCase):
     """SI-6: Ordner 0700, Dateien 0600, unabhängig von der umask."""
 

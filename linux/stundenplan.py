@@ -1132,7 +1132,10 @@ def cmd_setup(_args):
                         state_file(acc).unlink(missing_ok=True)
                         cfg.accounts.remove(acc)
                 else:
-                    setup_account(acc)
+                    # auf einer Kopie: ohne gespeichertes Passwort bleibt der Zugang, wie er war (SI-2)
+                    changed = dataclasses.replace(acc)
+                    if setup_account(changed):
+                        cfg.accounts[int(n) - 1] = changed
         elif c == "a":
             cfg.shortNames = _yes("Kürzel statt Namen (Fach, Lehrkraft)?", cfg.shortNames)
             cfg.showTeacher = _yes("Lehrkraft anzeigen?", cfg.showTeacher)
