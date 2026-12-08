@@ -45,6 +45,13 @@ keine Commits, keine Kommentare auf GitHub, kein Merge. Bash nur zum Lesen (`gh 
 6. **Texte für Nutzer:** Deutsch, Begriffe wie in WebUntis (Klassenbucheinträge sind keine
    Abwesenheiten, Mitteilungen keine Nachrichten des Tages); Website nach den Regeln in
    `website.md`; Dialoge in der Kommandozeile zeigen den Vorgabewert in Klammern.
+   **Neue oder geänderte Texte stehen in `gemeinsam/texte.json`** (`docs/entwicklung/texte.md`) und die
+   erzeugten Dateien (`linux/texte.py`, `Texte.kt`, `texte.xml`, `Texte.swift`, `Texte.cs`) sind daraus neu
+   erzeugt: Ein Text als Zeichenkette in Code, Layout oder `strings.xml` einer Plattform mit erzeugter Datei, eine
+   von Hand geänderte erzeugte Datei oder ein Wortlaut, der nur auf einer Plattform geändert wurde, ist
+   [blockiert]. Prüfe mit `python3 tools/gemeinsam_texte.py --pruefen` (Exit 0) und im Diff von `texte.json`:
+   Wortlaut von Linux als Ausgangspunkt, Bedienwörter nur in eigenen Hinweis-Texten je Plattform, Platzhalter
+   statt zusammengesetzter Zeichenketten.
 7. **Bilder** bei sichtbaren Änderungen: Bilder aus dem Pull Request, aus den Pfaden im Auftrag
    oder aus dem CI-Artefakt (`gh run download <id> -n android-bilder -D <scratchpad>/…`) mit Read
    ansehen, hell **und** dunkel. Farben wie `tokens.json` und `muster.png`; Datum und Titel lesbar,
