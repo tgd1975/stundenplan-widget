@@ -386,7 +386,59 @@ class GeprueftTest(unittest.TestCase):
     def test_website_bau_holt_nur_die_tags_dazu(self):
         # SI-8: Der Workflow der Website braucht für die Tags keine weiteren Rechte
         pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
-        self.assertEqual(pages["permissions"], {"contents": "read", "pages": "write", "id-token": "write"})
+        # Der Bau installiert Pakete von außen: er bekommt nur Lesen, die Rechte zum Veröffentlichen hat allein
+        # der Job „deploy“ (RFB-18).
+        self.assertEqual(pages["permissions"], {"contents": "read"})
+        self.assertNotIn("permissions", pages["jobs"]["build"])
+        self.assertEqual(pages["jobs"]["deploy"]["permissions"],
+                         {"contents": "read", "pages": "write", "id-token": "write"})
+
+
+class WorkflowsTest(unittest.TestCase):
+    """Regeln für .github/workflows/ (RFB-17, RFB-18, RFB-50; docs/entwicklung/releases.md)."""
+
+    def workflows(self):
+        return sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+
+    def test_aktionen_haengen_an_einer_commit_sha(self):
+        for datei in self.workflows():
+            for nr, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1):
+                m = re.match(r"\s*(?:- )?uses: (\S+)(.*)$", zeile)
+                if not m or m.group(1).startswith("./"):
+                    continue
+                self.assertRegex(m.group(1), r"@[0-9a-f]{40}$", f"{datei.name}:{nr} ohne SHA")
+                self.assertRegex(m.group(2), r"^ # v\d", f"{datei.name}:{nr} ohne Version als Kommentar")
+
+    def test_jeder_job_hat_eine_zeitgrenze(self):
+        for datei in self.workflows():
+            jobs = yaml.safe_load(datei.read_text(encoding="utf-8"))["jobs"]
+            for name, job in jobs.items():
+                if "uses" in job:   # ruft einen anderen Workflow auf; dessen Jobs haben ihre eigene Grenze
+                    continue
+                self.assertIn("timeout-minutes", job, f"{datei.name}: Job {name} ohne timeout-minutes")
+
+    def test_checkout_ohne_gespeicherte_anmeldung(self):
+        # Nur der Job „release“ pusht (Tags); überall sonst bleibt das Token nicht im Checkout liegen
+        for datei in self.workflows():
+            jobs = yaml.safe_load(datei.read_text(encoding="utf-8"))["jobs"]
+            for name, job in jobs.items():
+                for schritt in job.get("steps", []):
+                    if str(schritt.get("uses", "")).startswith("actions/checkout@"):
+                        erlaubt = (datei.name, name) == ("release.yml", "release")
+                        gesetzt = schritt.get("with", {}).get("persist-credentials") is False
+                        self.assertEqual(gesetzt, not erlaubt, f"{datei.name}: Job {name}")
+
+    def test_signaturschluessel_nur_im_release_lauf(self):
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+        self.assertIsInstance(release["jobs"]["build"]["secrets"], dict)   # einzeln, nicht „inherit“
+        self.assertNotIn("secrets.ANDROID_", ci)   # die Repo-Secrets liest nur der Release-Workflow
+        self.assertRegex(ci, r"if: inputs\.android_version != ''\n\s+env:\n\s+KEYSTORE_BASE64")
+        self.assertRegex(ci, r"if: always\(\)\n\s+run: rm -f android/release\.keystore")
+
+    def test_dependabot_beobachtet_die_aktionen(self):
+        d = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+        self.assertIn("github-actions", [u["package-ecosystem"] for u in d["updates"]])
 
 
 if __name__ == "__main__":

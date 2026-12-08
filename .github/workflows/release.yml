@@ -23,6 +23,7 @@ jobs:
     name: Versionen berechnen
     if: github.ref == 'refs/heads/release'   # auch ein Start von Hand gibt nur release frei
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     outputs:
       release: ${{ steps.plan.outputs.release }}
       version: ${{ steps.plan.outputs.version }}
@@ -33,12 +34,13 @@ jobs:
       mac: ${{ steps.plan.outputs.mac }}
       tags: ${{ steps.plan.outputs.tags }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - id: plan
         run: python3 tools/versionen.py plan --nur-bis --github --notizen notizen.md
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: steps.plan.outputs.release == 'true'
         with:
           name: release-notizen
@@ -54,22 +56,31 @@ jobs:
       linux_version: ${{ needs.plan.outputs.linux }}
       ios_version: ${{ needs.plan.outputs.ios }}
       mac_version: ${{ needs.plan.outputs.mac }}
-    secrets: inherit
+    # Nur diese vier, unter eigenen Namen: kein „secrets: inherit“ (SI-8, SI-9)
+    secrets:
+      signatur_keystore_base64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+      signatur_keystore_passwort: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+      signatur_schluessel_name: ${{ secrets.ANDROID_KEY_ALIAS }}
+      signatur_schluessel_passwort: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
   release:
     name: Release anlegen
     needs: [plan, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
+      id-token: write       # Herkunftsnachweis (Attestierung) signieren
+      attestations: write   # … und ablegen
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      # Als einziger Checkout behält er die Anmeldung: „Tags setzen“ pusht mit ihr
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           path: dist
           pattern: "{android,windows,linux,ios,mac}"
           merge-multiple: true
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-notizen
       - name: Prüfsummen
@@ -101,3 +112,9 @@ jobs:
             gh release create "v$VERSION" dist/* --verify-tag $flags \
               --title "stundenplan-widget $VERSION" --notes-file notizen.md
           fi
+      # Zuletzt: Ein Fehler hier lässt das Release unberührt (Tags und Dateien stehen schon); mit
+      # „Re-run failed jobs“ wird der Nachweis nachgeholt. Prüfen: docs/entwicklung/releases.md.
+      - name: Herkunftsnachweis für die Dateien
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*

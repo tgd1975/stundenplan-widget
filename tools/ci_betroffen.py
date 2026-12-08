@@ -46,7 +46,8 @@ TABELLE = {
     "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py",
                 "tools/versionen.py", "LICENSE", *GEMEINSAM],
     # Build und Emulator; die Tests lesen tokens.json, der Bau LICENSE (Info) mit.
-    "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh", "LICENSE", *GEMEINSAM],
+    "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh", "LICENSE", *GEMEINSAM,
+                "tools/versionen.py"],   # der Bau rechnet versionCode und versionName damit
     # Die Kern-Tests lesen die Testdaten von Android und LICENSE mit.
     "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE", *GEMEINSAM],
     # Der Mac übersetzt die Quelltexte des Datenkerns mit.
@@ -58,14 +59,14 @@ TABELLE = {
     # Die Website-Tests lesen README.md und die Vorlage für geprüfte Geräte mit.
     "docs": ["docs/", "mkdocs.yml", "README.md", ".github/ISSUE_TEMPLATE/geraet.yml", "tools/test_website.py",
              "tools/versionen.py",    # die Website nutzt die Versionsrechnung
-             "tools/website_bilder.py"],
+             "tools/website_bilder.py", "tools/test_website_bilder.py"],
 }
-ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
+ALLE = [".github/workflows/", "tools/ci_betroffen.py", "tools/ci/"]   # tools/ci/: Schritte der Workflows
 # Laufen auf macOS: nicht im Pull Request auf main, sondern erst nach dem Merge und im Release.
 APPLE = ("ios", "mac")
 # Außerdem keiner: *.md im Wurzelverzeichnis (ohne README.md).
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/test_versionen.py",
-          "tools/test_ci_betroffen.py", "tools/make_decor.py",
+          "tools/test_ci_betroffen.py", "tools/test_ci_skripte.py", "tools/test_pr_warten.py", "tools/make_decor.py",
           "tools/make_ios_icon.py", "tools/make_logo.py",
           "konzepte/",  # nur im Repo, nicht auf der Website
           "docs/feste/",  # Fest-Konzepte: nur im Repo (mkdocs.yml: exclude_docs), bauen die Website nicht

@@ -34,19 +34,24 @@ STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest discover -s linux -p 
 `test_gemeinsam.py` darunter prüft die Referenz gegen die gemeinsamen Testfälle (siehe unten) und braucht keinen
 Mock-Server.
 
-Ausprobieren ohne Installation:
+Ausprobieren ohne Installation – **nie mit der echten Umgebung**: `stundenplan.py` legt Einstellungen
+(`XDG_CONFIG_HOME`), Daten (`XDG_DATA_HOME`) und Zwischenspeicher (`XDG_CACHE_HOME`) unter `~` an und
+spricht den echten Schlüsselbund an. Wer nur zwei der Ordner umbiegt, überschreibt trotzdem die Daten
+einer laufenden Installation. Deshalb alles umbiegen und mit `env -i` starten – das entfernt auch
+`DBUS_SESSION_BUS_ADDRESS`, der Schlüsselbund bleibt unerreichbar, und es wird kein Passwort
+gespeichert:
 
 ```bash
-XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 linux/stundenplan.py setup
+H=$(mktemp -d)    # eigener Ordner statt des echten ~
+env -i PATH="$PATH" HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" \
+  XDG_CACHE_HOME="$H/.cache" python3 linux/stundenplan.py setup
 ```
 
-Gegen den Mock-Server (`http://`) geht das nur, indem der Aufruf die Prüfung `untis.url_allowed` selbst
-ersetzt – im Programm gibt es dafür keinen Schalter, die Widgets lehnen `http://` ab
-([SI-5](sicherheit.md)):
-
-```bash
-XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 -c 'import sys; sys.path.insert(0, "linux"); import untis, stundenplan; untis.url_allowed = lambda url: url.startswith("http://127.0.0.1"); sys.exit(stundenplan.main(["setup"]))'
-```
+Ohne Schlüsselbund speichert das Programm nichts (kein Rückfall, [SI-1](sicherheit.md)); der Befehl
+zeigt dann die Meldung dazu. Gegen den Mock-Server (`http://`) laufen nur die Tests oben: sie ersetzen
+`untis.url_allowed` selbst – im Programm gibt es dafür keinen Schalter, die Widgets lehnen `http://` ab
+([SI-5](sicherheit.md)). Wer Skripte schreibt, die das Modul importieren, prüft gleich nach dem Import mit `assert`, dass `stundenplan.CONFIG_DIR`, `DATA_DIR`
+und `CACHE_DIR` unter dem eigenen Ordner liegen.
 
 ## Gemeinsame Testfälle und fiktive Daten
 
@@ -201,7 +206,8 @@ legt Bildschirmfotos der Widget-Vorschau in hell und dunkel ab. Die Vorschau lä
 Simulator mit Startargumenten öffnen: `-preview medium|large`, `-preview-kinds timetable,all`,
 `-preview-theme saisonal`.
 
-Das App-Symbol erzeugt `uv run tools/make_ios_icon.py` (gleiches Motiv wie unter Android).
+Das App-Symbol erzeugt `uv run tools/make_ios_icon.py`. Es zeichnet noch das alte Motiv und wird mit TD-20
+(iPhone-Gestaltung) auf das aktuelle umgestellt; bis dahin weicht es vom Android-Symbol ab.
 
 ## Mac
 
@@ -245,7 +251,7 @@ DOCKER_CONFIG=/tmp/dockercfg docker pull swift:6.1
 ## Dokumentation
 
 ```bash
-pip install -r docs/requirements.txt && mkdocs serve
+uv run --with-requirements docs/requirements.txt mkdocs serve
 ```
 
 Dann <http://127.0.0.1:8000> öffnen. `mkdocs build --strict` prüft Links,
@@ -267,7 +273,7 @@ aus `docs/gestaltung/tokens.json` (Regeln: [Gestaltung](../gestaltung/README.md)
 ## Schmuckbilder
 
 ```bash
-pip install pillow && python3 tools/make_decor.py
+uv run tools/make_decor.py
 ```
 
 Schreibt `assets/decor/*.png`. Android, iPhone und Windows übernehmen die Bilder beim Bauen.

@@ -53,7 +53,7 @@ rechnet dann mit dem 23.12.2026) – alles muss grün bleiben. Der Mock hat Weih
 |---|---|
 | Linux | `STUNDENPLAN_MOCK=http://127.0.0.1:$PORT python3 -m unittest linux/test_stundenplan.py` |
 | Installer | `uvx --from shellcheck-py shellcheck linux/get.sh linux/install.sh 2>&1 \| cat` |
-| Werkzeuge | `python3 -m unittest tools/test_versionen.py tools/test_ci_betroffen.py` |
+| Werkzeuge | `python3 -m unittest tools/test_versionen.py tools/test_ci_betroffen.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py` |
 | Android | `cd android && ANDROID_HOME=/opt/Android/Sdk ./gradlew --no-daemon test assembleDebug lintDebug -Duntis.mock=http://127.0.0.1:$PORT 2>&1 \| grep -vE '^\s*$\|^> Task' \| tail -30` |
 | Swift-Kern (iPhone und Mac) | `docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:$PORT -v "$PWD:/repo:ro" -w /repo/ios/Core swift:6.1 swift test --scratch-path /tmp/build 2>&1 \| grep -E 'error:\|Executed\|failed' \| tail` |
 | Mac (ohne Schlüsselbund und Oberfläche) | wie Swift-Kern, mit `-w /repo/mac` |

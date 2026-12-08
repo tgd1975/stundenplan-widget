@@ -1,8 +1,13 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["pillow==11.3.0"]
+# ///
 """Erzeugt die Schmuckbilder für das Jahreszeiten-/Feste-Design (assets/decor/*.png).
 
-Entwickler-Werkzeug (braucht Pillow); die erzeugten PNGs liegen im Repo.
-Start: python3 tools/make_decor.py
+Entwickler-Werkzeug (braucht Pillow); die erzeugten PNGs liegen im Repo. Pillow ist festgelegt: Eine
+andere Version rundet anders und änderte alle PNGs (mit 11.3.0 und 12.0.0 kommen dieselben Bilder heraus).
+Start: uv run tools/make_decor.py
 """
 import math
 from pathlib import Path

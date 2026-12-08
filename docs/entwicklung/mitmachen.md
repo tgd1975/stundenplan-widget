@@ -6,8 +6,9 @@ WebUntis-Schnittstelle nicht dokumentiert sind.
 ## Fehler melden
 
 [Neues Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose) mit der Vorlage
-„Fehler“. Hilfreich: Plattform und Version, welches Widget, was erwartet/angezeigt wird, unter
-Linux die anonymisierte Datei aus `stundenplan.py diagnose`.
+„Fehler“. Hilfreich: Plattform und Version, welches Widget, was erwartet/angezeigt wird und die
+anonymisierte Diagnose-Datei (Knopf „Diagnose erstellen …“ in der Info der App, unter Linux auch
+`stundenplan.py diagnose`).
 
 > [!CAUTION]
 > **Keine persönlichen Daten:** Keine Passwörter, Namen von Kindern, Screenshots mit echten
@@ -16,7 +17,7 @@ Linux die anonymisierte Datei aus `stundenplan.py diagnose`.
 ## Code beitragen
 
 1. Branch `<typ>/<kurzname>` von `main` (von außen: Fork), Änderung.
-2. Regeln beachten: [Grundsätze](index.md#grundsätze) – vor allem *gleiche Logik auf allen drei
+2. Regeln beachten: [Grundsätze](index.md#grundsätze) – vor allem *gleiche Logik auf allen fünf
    Plattformen* und *keine Abhängigkeiten*.
    Die Regeln in [Sicherheit und Verschlüsselung](sicherheit.md) sind Pflicht; wer Speicherung,
    Anmeldung, Netzwerk, Installer oder Workflows ändert, nennt im Pull Request die betroffenen
@@ -37,6 +38,6 @@ Linux die anonymisierte Datei aus `stundenplan.py diagnose`.
 ## Neue Feste oder Widgets
 
 - **Fest:** Regel in `linux/feste.py` (+ Test), Farben in `PALETTES`, Schmuckbild in
-  `tools/make_decor.py`, dann Kotlin- und C#-Port, Doku unter Anleitung → Design & Feste.
+  `tools/make_decor.py`, dann Kotlin-, Swift- (iPhone und Mac) und C#-Fassung, Doku unter Anleitung → Design & Feste.
 - **Widget:** Datenquelle in `linux/untis.py` (+ Mock-Endpunkt in `tools/mock_untis.py`),
-  Darstellung in allen drei Plattformen, Regeln in `docs/DESIGN.md`.
+  Darstellung auf allen fünf Plattformen (Linux, Android, iPhone, Mac, Windows), Regeln in `docs/DESIGN.md`.

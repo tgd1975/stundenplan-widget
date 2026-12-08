@@ -1,6 +1,6 @@
 name: Fehler melden
 description: Etwas funktioniert nicht oder wird falsch angezeigt
-labels: ["fehler"]
+labels: ["bug"]
 body:
   - type: markdown
     attributes:
@@ -39,5 +39,5 @@ body:
   - type: textarea
     id: diagnose
     attributes:
-      label: Diagnose (optional, Linux)
-      description: Inhalt bzw. Anhang von `stundenplan.py diagnose` – die Datei ist anonymisiert, bitte trotzdem vorher durchsehen.
+      label: Diagnose (optional)
+      description: Die Diagnose-Datei aus der Info der App (Knopf „Diagnose erstellen …“), unter Linux auch `stundenplan.py diagnose` – Inhalt oder Anhang. Die Datei ist anonymisiert, bitte trotzdem vorher durchsehen.
