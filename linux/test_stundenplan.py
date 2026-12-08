@@ -1404,7 +1404,8 @@ class Diagnose(unittest.TestCase):
             buf = io.StringIO()
             with contextlib.redirect_stdout(buf):
                 sp.cmd_diagnose(argparse.Namespace(out=str(ziel)))
-            return ziel.read_text("utf-8"), buf.getvalue()
+            # der zufällige Name des Testordners soll kurze Suchwörter („8b“, „max“) nicht zufällig treffen
+            return ziel.read_text("utf-8"), buf.getvalue().replace(str(ziel), "<Datei>")
 
     KONTO = ("schule.example", "gym-musterstadt", "max")
     TABU = ("max", "gym-musterstadt", "schule.example", "secret-tool", "Musterstadt")
@@ -1465,7 +1466,8 @@ class Diagnose(unittest.TestCase):
                 with contextlib.redirect_stdout(buf):
                     sp.cmd_diagnose(argparse.Namespace(out=str(d / "b.json")))
                 bericht = (d / "b.json").read_text("utf-8")
-        self._ohne_konto(bericht, buf.getvalue(), "0: Schlüsselbund-Werkzeug fehlt")
+                konsole = buf.getvalue().replace(str(d / "b.json"), "<Datei>")   # Zufallsname des Ordners
+        self._ohne_konto(bericht, konsole, "0: Schlüsselbund-Werkzeug fehlt")
 
     def test_fehlertexte_vorlagen_passen_zu_beispielen(self):
         """Die Vorlagen der Datei (<Platzhalter>) und die Beispiele aus dem Code gehören zusammen."""
