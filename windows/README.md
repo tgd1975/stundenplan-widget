@@ -185,10 +185,20 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Letzter Stand je Zugang in `cache-<id>.json` → Anzeige auch offline nach Neustart.
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
-- Quelltext (C# 5, ohne Zusatzbibliotheken): `Model.cs` (Datenmodell, JSON), `Untis.cs` (WebUntis-Client,
-  Parser, Abruf eines Zugangs), `About.cs` (Info), `Diagnose.cs` (anonymisierte Diagnose), `Layout.cs` (Anordnung, Kürzen bei fester Höhe), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
-  Feste, Geburtstage), `Config.cs` (Einstellungen, Zwischenspeicher), `App.cs` (Infobereich, Abruf,
-  Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster), `SettingsForm.cs` (Dialoge).
+- Quelltext (C# 5, ohne Zusatzbibliotheken, flach in `src/`), geteilt in einen **Kern** ohne WinForms und System.Drawing
+  und die **Oberfläche**. Kern: `Model.cs` (Datenmodell, JSON), `RawJson.cs` (Zahlen der Antworten als Text),
+  `UntisSession.cs` (JSON-RPC, REST, Sitzung), `UntisApi.cs` (Abruf eines Zugangs), `Fetch.cs` (Abruf aller Zugänge),
+  `Parse.cs` (Parser), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Present.cs` (was ein Widget
+  zeigt, als reines Modell mit Tönen), `Refresh.cs` (wann geladen wird), `Palette.cs` (Farben aus
+  `docs/gestaltung/tokens.json`), `Layout.cs` (Anordnung, Kürzen bei fester Höhe), `Feste.cs` (Jahreszeiten, Feste,
+  Geburtstage), `Config.cs` (Einstellungen), `Cache.cs` (Zwischenspeicher), `Secrets.cs` (DPAPI), `SessionLock.cs`
+  (Sperre je Zugang), `Diagnose.cs` (anonymisierte Diagnose), `AboutInfo.cs` (Version, Lizenz, Systemangaben),
+  `Texte.cs` (erzeugt aus `gemeinsam/texte.json`, nicht von Hand ändern). Oberfläche: `Program.cs` (Start,
+  Fehlerprotokoll), `App.cs` (Infobereich, Abruf, Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster),
+  `Painter.cs` (zeichnet ein `Present`-Modell auf ein `Graphics`), `SettingsForm.cs` (Dialoge), `About.cs` (Info).
+- Symbol: `app.ico` stammt aus `docs/gestaltung/app-symbol.svg` (PNG in 16, 24, 32, 48, 64, 128 und 256 px); neu erzeugen
+  mit einem SVG-Renderer, der die Datei in diesen Größen als PNG schreibt, und die PNGs zu einer ICO-Datei zusammenfügen
+  (zum Beispiel `convert 16.png … 256.png app.ico`). Das Ersatzsymbol in `App.cs` (`DrawAppSymbol`) zeichnet dieselben Formen.
 
 ## Tests
 
@@ -203,7 +213,11 @@ Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnos
 `android/app/src/test/resources/diagnose/anonymisieren.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
 kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
 Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „+ N weitere“),
-Einstellungen (alte ohne Anordnung = frei). Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
+Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln, Auslesen, Feste, Diagnose;
+`tests/Gemeinsam.cs`), `Palette` gegen `docs/gestaltung/tokens.json`, `Present` (was ein Widget zeigt, Töne) und `Refresh` (wann
+geladen wird, darunter: nach „Benutzername oder Passwort falsch“ und „Schule nicht gefunden“ kein automatischer Abruf, alter Stand
+bleibt). `tests/Bilder.cs` zeichnet alle Widget-Arten (und drei Designs) hell und dunkel in Bitmaps, wenn `STUNDENPLAN_BILDER` auf
+einen Ordner zeigt; `tests\ci.cmd` übersetzt außerdem den Kern allein ohne WinForms und System.Drawing. Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 
