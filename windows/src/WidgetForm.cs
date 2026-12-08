@@ -23,7 +23,7 @@ namespace StundenplanWidget
         {
             this.app = app;
             Def = def;
-            Text = "Stundenplan – " + Config.KindTitle(def.Kind);
+            Text = Texte.FenstertitelWidget(Config.KindTitle(def.Kind));
             FormBorderStyle = FormBorderStyle.None;
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;

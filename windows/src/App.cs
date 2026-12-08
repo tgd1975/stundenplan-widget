@@ -227,7 +227,7 @@ namespace StundenplanWidget
                 add.DropDownItems.Add(Config.KindTitle(k), null, delegate { AddWidget(k); });
             }
             items.Add(add);
-            items.Add("Zugänge && Einstellungen …", null, delegate { OpenSettings(); });   // && = ein „&“ im Menü
+            items.Add(Texte.MenueEinstellungen.Replace("&", "&&"), null, delegate { OpenSettings(); });   // && = ein „&“ im Menü
             items.Add(Texte.EinstJetztAktualisieren, null, delegate { RefreshNow(true); });
             if (source != null)
             {
@@ -241,7 +241,7 @@ namespace StundenplanWidget
             auto.Click += delegate
             {
                 try { Config.AutostartEnabled = !Config.AutostartEnabled; }
-                catch (Exception ex) { MessageBox.Show("Autostart konnte nicht geändert werden: " + ex.Message, Texte.AppNameKurz); }
+                catch (Exception ex) { MessageBox.Show(Texte.FehlerAutostartAendern(ex.Message), Texte.AppNameKurz); }
             };
             items.Add(auto);
             items.Add(new ToolStripSeparator());

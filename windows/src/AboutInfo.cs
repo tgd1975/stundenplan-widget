@@ -12,7 +12,7 @@ namespace StundenplanWidget
     public static class AboutInfo
     {
         public const string Name = Texte.EinstName;
-        public const string Copyright = "© 2026 tgd1975";
+        public const string Copyright = "© 2026 tgd1975";   // Eigentümerzeile, kein übersetzter Text
         public const string Description = Texte.EinstInfoBeschreibung
             + "\n\n" + Texte.EinstInfoInoffiziell;
         public const string Promise = Texte.EinstInfoVersprechen;
@@ -97,9 +97,8 @@ SOFTWARE.";
             int b;
             if (!int.TryParse(build, NumberStyles.Integer, CultureInfo.InvariantCulture, out b) || b <= 0) return Texte.WinDebugWindowsUnlesbar;
             string name = b >= 22000 ? Texte.WinNameWindows11 : b >= 10240 ? Texte.WinNameWindows10 : Texte.PlattformWindows;
-            string text = name + (string.IsNullOrEmpty(display) ? "" : " " + display)
-                        + ", Build " + b + (string.IsNullOrEmpty(ubr) ? "" : "." + ubr);
-            return text + ", " + (is64 ? Texte.WinBit64 : Texte.WinBit32);
+            return Texte.WinDebugWindows(name + (string.IsNullOrEmpty(display) ? "" : " " + display),
+                                         b + (string.IsNullOrEmpty(ubr) ? "" : "." + ubr), is64 ? Texte.WinBit64 : Texte.WinBit32);
         }
 
         /// Adresse der Issue-Vorlage geraet.yml, schon ausgefüllt (wie geraet_link in linux/stundenplan.py; die Namen sind die
@@ -185,7 +184,7 @@ SOFTWARE.";
             int.TryParse(RegString(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full", "Release"), NumberStyles.Integer, CultureInfo.InvariantCulture, out release);
             string net = DotNetName(release);
             return Name + " " + Version() + "\r\n" + windows + "\r\n"
-                + ".NET Framework " + (net.Length > 0 ? net : Environment.Version.ToString());
+                + Texte.WinDebugDotnet(net.Length > 0 ? net : Environment.Version.ToString());
         }
 
         public static void Open(string url)

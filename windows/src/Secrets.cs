@@ -26,7 +26,7 @@ namespace StundenplanWidget
             try { Protect(password); return ""; }
             catch (CryptographicException ex)
             {
-                return "Windows kann das Passwort nicht verschlüsseln (DPAPI): " + ex.Message + " – nichts gespeichert.";
+                return Texte.WinDpapiNichtMoeglich(ex.Message);
             }
         }
 

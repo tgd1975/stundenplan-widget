@@ -159,15 +159,15 @@ namespace StundenplanWidget
             Heading(Texte.EinstUeberschriftZugaenge);
             lAccounts = new ListBox(); lAccounts.Height = 84; lAccounts.Dock = DockStyle.Fill; lAccounts.IntegralHeight = false;
             var accButtons = new FlowLayoutPanel(); accButtons.FlowDirection = FlowDirection.TopDown; accButtons.WrapContents = false; accButtons.AutoSize = true; accButtons.Margin = new Padding(0);
-            bAdd = Btn("Hinzufügen …"); bEdit = Btn("Bearbeiten …"); bRemove = Btn(Texte.EinstEntfernen);
+            bAdd = Btn(Texte.EinstHinzufuegen + " …"); bEdit = Btn("Bearbeiten …");   // TEXT-NACHTRAG: einst_bearbeiten bRemove = Btn(Texte.EinstEntfernen);
             foreach (var b in new[] { bAdd, bEdit, bRemove }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(110, 0); accButtons.Controls.Add(b); }
             AddRow(Texte.EinstReiterZugaenge, lAccounts, accButtons);
             Hint(Texte.EinstZugaengeBeschreibung);
 
             lKids = new ListBox(); lKids.Height = 64; lKids.Dock = DockStyle.Fill; lKids.IntegralHeight = false;
-            bKid = Btn("Bearbeiten …"); bKid.MinimumSize = new Size(110, 0);
+            bKid = Btn("Bearbeiten …");   // TEXT-NACHTRAG: einst_bearbeiten bKid.MinimumSize = new Size(110, 0);
             AddRow(Texte.EinstReiterKinder, lKids, bKid);
-            Hint("Anzeigename und Geburtstag (für die Ballons).");
+            Hint(Texte.EinstKinderBeschreibung);
 
             Heading(Texte.EinstReiterWidgets);
             lWidgets = new ListBox(); lWidgets.Height = 84; lWidgets.Dock = DockStyle.Fill; lWidgets.IntegralHeight = false;
@@ -201,7 +201,7 @@ namespace StundenplanWidget
             Hint(Texte.EinstAnordnungBeschreibung + " " + Texte.EinstAnordnungZiehenHinweis);
 
             Heading(Texte.EinstReiterAnzeige);
-            nRefresh = Num(5, 240, work.RefreshMinutes); AddRow("Aktualisieren alle", Pair(nRefresh, "Minuten"), null);
+            nRefresh = Num(5, 240, work.RefreshMinutes); AddRow(Texte.EinstNeuLadenMinuten, nRefresh, null);
             cTheme = new ComboBox(); cTheme.DropDownStyle = ComboBoxStyle.DropDownList;
             cTheme.Items.AddRange(new object[] { Texte.EinstGrunddesignSystem, Texte.EinstGrunddesignDunkel, Texte.EinstGrunddesignHell });
             cTheme.SelectedIndex = work.Theme == "dark" ? 1 : work.Theme == "light" ? 2 : 0;
@@ -230,8 +230,8 @@ namespace StundenplanWidget
             cFest.Width = 280;
             AddRow(Texte.EinstFest, cFest, null);
             nOffset = Num(-2, 2, work.IslamicOffset); nOffset.Width = 60;
-            AddRow("Ramadan/Zuckerfest", Pair(nOffset, "Tage verschieben"), null);
-            Hint("Der Beginn richtet sich nach der Mondsichtung und kann je nach Land/Gemeinde um einen Tag abweichen.");
+            AddRow(Texte.EinstRamadanVerschieben, nOffset, null);
+            Hint(Texte.EinstRamadanHinweis);
 
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(500, 0); lStatus.Padding = new Padding(0, 8, 0, 0);
             lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight);
@@ -303,7 +303,7 @@ namespace StundenplanWidget
             {
                 var e = new WidgetEntry();
                 e.W = w;
-                e.Text = Config.KindTitle(w.Kind) + " – " + KidText(w) + "  ·  " + (w.Height > 0 ? w.Height + " px hoch" : Texte.EinstWidgetHoeheInhalt);
+                e.Text = Texte.EinstWidgetTitel(Config.KindTitle(w.Kind), KidText(w)) + "  ·  " + (w.Height > 0 ? Texte.EinstWidgetHoehePx(w.Height) : Texte.EinstWidgetHoeheInhalt);
                 lWidgets.Items.Add(e);
             }
             if (lWidgets.Items.Count > 0) lWidgets.SelectedIndex = Math.Max(0, Math.Min(lWidgets.Items.Count - 1, sel));
@@ -331,7 +331,7 @@ namespace StundenplanWidget
             e.W.Height = cHeight.SelectedIndex == 1 ? (int)nHeight.Value : 0;
             int i = lWidgets.SelectedIndex;
             updating = true;
-            e.Text = Config.KindTitle(e.W.Kind) + " – " + KidText(e.W) + "  ·  " + (e.W.Height > 0 ? e.W.Height + " px hoch" : Texte.EinstWidgetHoeheInhalt);
+            e.Text = Texte.EinstWidgetTitel(Config.KindTitle(e.W.Kind), KidText(e.W)) + "  ·  " + (e.W.Height > 0 ? Texte.EinstWidgetHoehePx(e.W.Height) : Texte.EinstWidgetHoeheInhalt);
             lWidgets.Items[i] = e;   // Text neu lesen
             updating = false;
             UpdateButtons();
@@ -369,7 +369,7 @@ namespace StundenplanWidget
                         work.Birthdays.TryGetValue(key, out bday);
                         ke.Text = (alias ?? cd.Child.Name) + (alias != null && alias != cd.Child.Name ? "  (" + cd.Child.Name + ")" : "")
                                 + (cd.Child.ClassName.Length > 0 ? ", " + cd.Child.ClassName : "")
-                                + (!string.IsNullOrEmpty(bday) ? ", Geburtstag " + bday : "");
+                                + (!string.IsNullOrEmpty(bday) ? ", " + Texte.EinstKindGeburtstagZeile(bday) : "");
                         lKids.Items.Add(ke);
                     }
                 var ae = new AccountEntry();
@@ -448,7 +448,7 @@ namespace StundenplanWidget
         void Save()
         {
             try { if (cAutostart.Checked != Config.AutostartEnabled) Config.AutostartEnabled = cAutostart.Checked; }
-            catch (Exception ex) { lStatus.Text = "Autostart konnte nicht gesetzt werden: " + ex.Message; return; }
+            catch (Exception ex) { lStatus.Text = Texte.EinstAutostartFehler(ex.Message); return; }
             work.RefreshMinutes = (int)nRefresh.Value;
             work.Theme = cTheme.SelectedIndex == 1 ? "dark" : cTheme.SelectedIndex == 2 ? "light" : "auto";
             work.DefaultWidth = (int)nWidth.Value;
@@ -476,9 +476,9 @@ namespace StundenplanWidget
         public KidForm(string original, string alias, string birthday) : base(Texte.EinstKindDialogTitel(original))
         {
             tName = Box(alias); AddRow(Texte.EinstAnzeigename, tName, null);
-            Hint("Leer lassen = Name aus WebUntis (" + original + ").");
+            Hint(Texte.EinstAnzeigenameHinweis(original));
             tBirthday = Box(birthday); AddRow(Texte.EinstGeburtstag, tBirthday, null);
-            Hint("TT.MM. oder TT.MM.JJJJ. Leer = keiner.");
+            Hint(Texte.EinstGeburtstagHinweis);
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight); lStatus.Padding = new Padding(0, 6, 0, 0);
             AddWide(lStatus);
             var bCancel = Btn(Texte.EinstAbbrechen); var bOk = Btn("OK");
@@ -521,13 +521,13 @@ namespace StundenplanWidget
             Hint(Texte.EinstSchuleBeschreibung);
 
             tServer = Box(a.Server); AddRow(Texte.EinstServer, tServer, null);
-            Hint("z. B. nessa.webuntis.com – oder die komplette Adresse der WebUntis-Anmeldeseite einfügen.");
+            Hint(Texte.EinstServerHinweis);
             tSchool = Box(a.School); AddRow("Schulname", tSchool, null);
             tUser = Box(a.User); AddRow(Texte.EinstBenutzername, tUser, null);
             tPass = Box(a.Password); tPass.UseSystemPasswordChar = true; AddRow(Texte.Passwort, tPass, null);
             Hint(Texte.EinstAnmeldungBeschreibung);
-            tClass = Box(a.ClassName); AddRow("Klasse (optional)", tClass, null);
-            Hint("Nur nötig, wenn der Stundenplan des Kindes gesperrt ist – dann wird der Klassenplan gezeigt (z. B. 8b).");
+            tClass = Box(a.ClassName); AddRow(Texte.EinstKlasse, tClass, null);
+            Hint(Texte.EinstKlasseHinweis);
 
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(500, 0); lStatus.Padding = new Padding(0, 8, 0, 4);
             AddWide(lStatus);

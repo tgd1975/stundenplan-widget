@@ -107,7 +107,7 @@ namespace StundenplanWidget
                     if (string.Equals(Json.Str(k, "name").Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase))
                         return Json.Int(k, "id");
                 }
-            throw new UntisException(0, "Klasse \"" + name + "\" nicht gefunden.", Texte.FehlerKlasseNichtGefundenKurz);
+            throw new UntisException(0, Texte.FehlerKlasseNichtGefunden(name), Texte.FehlerKlasseNichtGefundenKurz);
         }
 
         public List<Lesson> GetTimetable(int elementId, int elementType, DateTime from, DateTime to)

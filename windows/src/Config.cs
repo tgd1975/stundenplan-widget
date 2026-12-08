@@ -404,8 +404,7 @@ namespace StundenplanWidget
             }
         }
 
-        public const string LoadFailed = "Die Einstellungen (config.txt im Ordner %APPDATA%\\StundenplanWidget) lassen sich nicht lesen – "
-            + "die Datei ist gesperrt oder beschädigt. Es wurde nichts verändert. Bitte das Programm später noch einmal starten.";
+        public const string LoadFailed = Texte.EinstLadenFehlgeschlagen;
 
         public const string NoPassword = Texte.EinstPasswortFehlt;
 

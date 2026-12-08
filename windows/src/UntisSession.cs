@@ -195,8 +195,8 @@ namespace StundenplanWidget
         static UntisException NoConnection(string url, Exception ex)
         {
             Exception reason = ex.InnerException ?? ex;
-            return new UntisException(0, "Keine Verbindung zu " + new Uri(url).Host + " (" + ex.Message + ")",
-                                      "Keine Verbindung (" + reason.GetType().Name + ")", true);
+            return new UntisException(0, Texte.FehlerKeineVerbindung(new Uri(url).Host, ex.Message),
+                                      Texte.FehlerKeineVerbindungKurz(reason.GetType().Name), true);
         }
 
         public const string NoJsonFixed = Texte.FehlerKeinJsonKurz;
@@ -227,7 +227,7 @@ namespace StundenplanWidget
         static object ParseJson(string text, string what)
         {
             try { return Json.Parse(text); }
-            catch { throw new UntisException(0, "Unerwartete Antwort (" + what + ") – kein JSON.", NoJsonFixed); }
+            catch { throw new UntisException(0, Texte.FehlerKeinJson(what), NoJsonFixed); }
         }
 
         public static UntisException HttpError(int status, string text, string what)
@@ -243,9 +243,9 @@ namespace StundenplanWidget
             if (status == 403) return new UntisException(403, Texte.FehlerHttp403);
             if (status == 404) return new UntisException(404, Texte.FehlerHttp404);
             if (status >= 300 && status < 400)
-                return new UntisException(status, "Server leitet um (HTTP " + status + ") – Server und Schulname prüfen.");
-            return new UntisException(status, "HTTP-Fehler " + status + " bei " + what + (code.Length > 0 ? " (" + code + ")" : ""),
-                                      "HTTP-Fehler " + status + (key.Length > 0 ? " (" + key + ")" : ""), status >= 500);
+                return new UntisException(status, Texte.FehlerHttpUmleitung(status));
+            return new UntisException(status, code.Length > 0 ? Texte.FehlerHttpMitCode(status, what, code) : Texte.FehlerHttp(status, what),
+                                      key.Length > 0 ? Texte.FehlerHttpMitCodeKurz(status, key) : Texte.FehlerHttpKurz(status), status >= 500);
         }
 
         /// Fester Text für die Diagnose (wie RPC_ERRORS in linux/untis.py): bekannte Codes mit ihrem Text, sonst ohne Servertext.
@@ -329,7 +329,7 @@ namespace StundenplanWidget
                 throw new UntisException(0, Texte.FehlerKeinJson(method) + " " + Texte.HinweisServerPruefen, NoJsonFixed);
             }
             var root = Json.Obj(parsed);
-            if (root == null) throw new UntisException(0, "Unerwartete Antwort (" + method + ").", UnexpectedFixed);
+            if (root == null) throw new UntisException(0, Texte.FehlerUnerwartet(method), UnexpectedFixed);
             if (status >= 500 && !root.ContainsKey("result") && !root.ContainsKey("error")) throw HttpError(status, text, method);
             if (Trace != null)
             {
@@ -464,12 +464,12 @@ namespace StundenplanWidget
                     object mkey = Json.Get(Json.Obj(Json.Get(Json.Obj(err), "data")), "messageKey");
                     string key = Json.Str(Json.Obj(Json.Get(Json.Obj(err), "data")), "messageKey");
                     string fixedKey = Json.EnumOr(mkey);
-                    throw new UntisException(-1, "WebUntis meldet: " + (key.Length > 0 ? key : Json.Write(err)),
-                                             Texte.FehlerWebuntisMeldetKurz + (fixedKey.Length > 0 ? " (" + fixedKey + ")" : ""));
+                    throw new UntisException(-1, Texte.FehlerWebuntisMeldet(key.Length > 0 ? key : Json.Write(err)),
+                                             fixedKey.Length > 0 ? Texte.FehlerWebuntisMeldetSchluesselKurz(fixedKey) : Texte.FehlerWebuntisMeldetKurz);
                 }
                 return data;
             }
-            throw new UntisException(0, "Unerwartete Antwort (" + path + ").", UnexpectedFixed);
+            throw new UntisException(0, Texte.FehlerUnerwartet(path), UnexpectedFixed);
         }
 
         static string LastSegment(string path)

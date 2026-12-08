@@ -34,7 +34,7 @@ namespace StundenplanWidget
             var names = new FlowLayoutPanel();
             names.FlowDirection = FlowDirection.TopDown; names.AutoSize = true; names.WrapContents = false; names.Margin = new Padding(0);
             var title = Lbl(AboutInfo.Name); title.Font = new Font(Font.FontFamily, 15f, FontStyle.Bold); title.Margin = new Padding(0);
-            var ver = Lbl("Version " + AboutInfo.Version()); ver.ForeColor = SystemColors.GrayText; ver.Margin = new Padding(0, 2, 0, 0);
+            var ver = Lbl(Texte.EinstInfoVersion(AboutInfo.Version())); ver.ForeColor = SystemColors.GrayText; ver.Margin = new Padding(0, 2, 0, 0);
             names.Controls.Add(title); names.Controls.Add(ver);
             head.Controls.Add(names);
             AddWide(head);
@@ -81,7 +81,7 @@ namespace StundenplanWidget
                     Clipboard.SetText(info.Text); bCopy.Text = AboutInfo.Copied;
                     copyTimer.Stop(); copyTimer.Start();   // nach 2 s wieder „Kopieren“ (wie unter Linux, Mac und iPhone)
                 }
-                catch (Exception ex) { ShowStatus("Kopieren nicht möglich: " + ex.Message, true); }   // im Fenster, nicht als Dialog
+                catch (Exception ex) { ShowStatus(Texte.EinstKopierenFehler(ex.Message), true); }   // im Fenster, nicht als Dialog
             };
             bCopy.Margin = new Padding(0, 4, 0, 0);
             AddWide(bCopy);

@@ -34,7 +34,7 @@ namespace StundenplanWidget
                 case "spalte": return Texte.AnordnungSpalte;
                 case "block": return Texte.AnordnungBlock;
             }
-            return "Frei (jedes Widget, wo du es hinziehst)";
+            return Texte.AnordnungFrei;
         }
 
         public static string SideTitle(string side)
