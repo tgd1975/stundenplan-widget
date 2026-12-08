@@ -216,6 +216,11 @@ object Diagnose {
     /** Wenn die Diagnose scheitert: dieser feste Satz, nichts aus der Ausnahme (SI-7). */
     const val FAILED = "Die Diagnose konnte nicht erstellt werden."
 
+    /** Knopf „Kopieren“ der Versionen: wird für [COPIED_MS] zu „Kopiert“ (wie unter Linux, Mac, iPhone und Windows). */
+    const val COPY = "Kopieren"
+    const val COPIED = "Kopiert"
+    const val COPIED_MS = 2000L
+
     /** Hinweis nach dem Erstellen (Wortlaut wie unter Linux). */
     const val NOTE = "Enthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch " +
         "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen."

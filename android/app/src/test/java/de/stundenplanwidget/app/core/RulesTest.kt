@@ -230,4 +230,10 @@ class RulesTest {
         assertEquals("", Untis.schoolFromUrl("schule.example"))
         assertEquals("https://x.example/WebUntis/?school=s%20t", Untis.webUrl("x.example", "s t"))
     }
+
+    /** Ohne Klasse steht im Verbindungstest „Klasse ?“ (wie test_klasse_unbekannt unter Linux). */
+    @Test fun summaryWithoutClassName() {
+        assertTrue(Rules.childSummary(ChildData(Child(1, "Max Muster"))).startsWith("Max Muster (Klasse ?): 0 Stunden"))
+        assertTrue(Rules.childSummary(ChildData(Child(1234, "Max Muster", 71, "8b"))).startsWith("Max Muster (8b): "))
+    }
 }
