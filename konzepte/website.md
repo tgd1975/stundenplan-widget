@@ -4,6 +4,9 @@ Stand: umgesetzt am 2026-12-07 (Entscheidungen E-1 bis E-6 vom Besitzer), W-1 bi
 `main`. Offen sind nur die Plattformbilder aus W-6 für Linux, iPhone und Windows (TD-41 in
 `TODO.md`).
 
+Seit 2026-12-08 baut `pages.yml` die Website aus `main` statt aus `release` (Wort des Besitzers);
+vorher stand der neue Aufbau zwar auf `main`, online aber erst mit dem nächsten Release.
+
 Die Website (<https://tgd1975.github.io/stundenplan-widget/>) soll informieren und schnell zum
 Gesuchten führen. Dieses Konzept hält fest, was an der heutigen Website stört (Befund B-1 bis
 B-10), und schlägt Navigation, Seitenaufbau, Texte und Bilder neu vor. Die drei

@@ -63,5 +63,8 @@ nie ins Repo.
 
 ## Veröffentlichen
 
-Die Website baut `pages.yml` nur vom Branch `release`. Nach dem Merge auf `main` ist sie also noch
-nicht online – erst mit dem nächsten Release (Skill `release`, nur auf Wort des Besitzers).
+Die Website baut `pages.yml` aus `main`, nach jedem Merge, der `docs/`, `mkdocs.yml` oder
+`tools/versionen.py` ändert, und nach jedem Release erneut. Nach dem eigenen Merge den Lauf
+nachsehen (`gh run list --workflow pages.yml --limit 2`). Die Anleitung kann damit Dinge
+beschreiben, die erst mit dem nächsten Release kommen – ein vom Besitzer akzeptiertes Risiko
+(2026-12-08).

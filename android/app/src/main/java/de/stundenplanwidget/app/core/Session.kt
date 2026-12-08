@@ -116,7 +116,8 @@ object Untis {
             val text = stream?.use { String(it.readBytes(), Charsets.UTF_8) } ?: ""
             return status to text
         } catch (e: IOException) {
-            throw UntisException(0, "Keine Verbindung zu $host (${e.javaClass.simpleName}: ${e.message})")
+            throw UntisException(0, "Keine Verbindung zu $host (${e.javaClass.simpleName}: ${e.message})",
+                "Keine Verbindung (${e.javaClass.simpleName})")
         } finally {
             c.disconnect()
         }
@@ -136,7 +137,7 @@ object Untis {
                 Regex("-?\\d+(\\.\\d+)?([eE][+-]?\\d+)?").matches(t) -> return t.toLongOrNull() ?: t.toDouble()
             }
         } catch (_: Exception) { }
-        throw UntisException(0, "Unerwartete Antwort ($what) – kein JSON.")
+        throw UntisException(0, "Unerwartete Antwort ($what) – kein JSON.", "Unerwartete Antwort – kein JSON.")
     }
 
     internal fun httpError(status: Int, text: String, what: String): UntisException {
@@ -145,7 +146,8 @@ object Untis {
             status == 403 -> UntisException(403, "Keine Berechtigung (von der Schule nicht freigegeben).")
             status == 404 -> UntisException(404, "Von diesem WebUntis-Server nicht angeboten.")
             status in 300..399 -> UntisException(status, "Server leitet um (HTTP $status) – Server und Schulname prüfen.")
-            else -> UntisException(status, "HTTP-Fehler $status bei $what" + if (code.isNotEmpty()) " ($code)" else "")
+            else -> UntisException(status, "HTTP-Fehler $status bei $what" + if (code.isNotEmpty()) " ($code)" else "",
+                "HTTP-Fehler $status" + Diagnose.enumOr(code).let { if (it.isNotEmpty()) " ($it)" else "" })
         }
     }
 
@@ -182,13 +184,16 @@ object Untis {
 
     /**
      * Alles für einen Zugang holen (eine Sitzung, seriell). Fehler einzelner Bereiche landen in
-     * ChildData.errors, Anmeldefehler werden als UntisException geworfen.
+     * ChildData.errors, Anmeldefehler werden als UntisException geworfen. Mit [trace] landen die
+     * Antworten für die Diagnose (Diagnose.kt) in der Liste – dort werden sie anonymisiert.
      */
     fun fetchAccount(
         server: String, school: String, user: String, password: String, className: String = "",
         today: LocalDate = LocalDate.now(), nowMillis: Long = System.currentTimeMillis(),
+        trace: MutableList<TraceEntry>? = null,
     ): AccountData {
         val s = Session(server, school)
+        s.trace = trace
         s.login(user, password)
         try {
             val kids = s.children()
@@ -197,6 +202,7 @@ object Untis {
             for (k in kids) {
                 var kid = k
                 val errors = LinkedHashMap<String, String>()
+                val report = LinkedHashMap<String, String>()   // Bereich → fester Text für die Diagnose
                 var lessons = emptyList<Lesson>()
                 try {
                     val raw = try {
@@ -211,22 +217,28 @@ object Untis {
                         kid = kid.copy(classId = id, className = name)
                     }
                 } catch (e: UntisException) {
-                    errors["timetable"] = e.message.orEmpty()
+                    errors["timetable"] = e.message.orEmpty(); report["timetable"] = e.report()
                 }
                 var homework = emptyList<Homework>()
                 var exams = emptyList<Exam>()
                 val classreg = ArrayList<ClassregItem>()
-                try { homework = s.homework(kid, today) } catch (e: UntisException) { errors["homework"] = e.message.orEmpty() }
-                try { exams = s.exams(kid, today) } catch (e: UntisException) { errors["exams"] = e.message.orEmpty() }
-                try { classreg += s.classreg(kid, today) } catch (e: UntisException) { errors["classreg"] = e.message.orEmpty() }
-                try { classreg += s.absences(kid, today) } catch (e: UntisException) { errors["absences"] = e.message.orEmpty() }
-                children += ChildData(kid, lessons, homework, exams, classreg, errors)
+                try { homework = s.homework(kid, today) } catch (e: UntisException) { errors["homework"] = e.message.orEmpty(); report["homework"] = e.report() }
+                try { exams = s.exams(kid, today) } catch (e: UntisException) { errors["exams"] = e.message.orEmpty(); report["exams"] = e.report() }
+                try { classreg += s.classreg(kid, today) } catch (e: UntisException) { errors["classreg"] = e.message.orEmpty(); report["classreg"] = e.report() }
+                try { classreg += s.absences(kid, today) } catch (e: UntisException) { errors["absences"] = e.message.orEmpty(); report["absences"] = e.report() }
+                children += ChildData(kid, lessons, homework, exams, classreg, errors, report)
             }
             var messages = emptyList<Message>()
             var messagesError = ""
-            try { messages = s.messages(today) } catch (e: UntisException) { messagesError = e.message.orEmpty() }
+            var messagesErrorReport = ""
+            try {
+                messages = s.messages(today)
+            } catch (e: UntisException) {
+                messagesError = e.message.orEmpty()
+                messagesErrorReport = e.report()
+            }
             val error = if (kids.isEmpty()) "Für dieses Konto wurden keine Schüler gefunden." else ""
-            return AccountData(children, messages, messagesError, nowMillis, error, 0)
+            return AccountData(children, messages, messagesError, messagesErrorReport, nowMillis, error, 0)
         } finally {
             s.logout()
         }
@@ -255,6 +267,25 @@ class Session(server: String, school: String) {
     private var user = ""
     private var password = ""
 
+    /** Für die Diagnose: jede Antwort (Was, Status, Inhalt) – nur im Arbeitsspeicher, anonymisiert wird erst beim Bericht. */
+    var trace: MutableList<TraceEntry>? = null
+
+    private fun record(what: String, status: Int, payload: Any?) {
+        trace?.add(TraceEntry(what, status, payload))
+    }
+
+    /**
+     * Eine Antwort mit ihrem Text aufzeichnen: für die Diagnose wird der Text noch einmal genau gelesen
+     * ([ExactJson]: Reihenfolge der Schlüssel, Zahlen mit Rohtext), weil org.json große und
+     * Exponentzahlen zu Double macht (SI-7: gleiche Kennungen müssen gleiche Nummern bekommen).
+     * [pick]: bei JSON-RPC nur "result", sonst "error". Lässt sich der Text so nicht lesen, gilt [parsed].
+     */
+    private fun recordText(what: String, status: Int, text: String, parsed: Any?, pick: Boolean = false) {
+        if (trace == null) return
+        val exact = try { ExactJson.parse(text) } catch (_: Exception) { record(what, status, parsed); return }
+        record(what, status, if (pick && exact is Map<*, *>) (if (exact.containsKey("result")) exact["result"] else exact["error"]) else exact)
+    }
+
     init {
         if (base.isEmpty()) throw UntisException(0, "Kein Server eingetragen.")
         if (!Untis.urlAllowed(base)) throw UntisException(0, Untis.HTTPS_ONLY)
@@ -279,12 +310,14 @@ class Session(server: String, school: String) {
             mapOf("Content-Type" to "application/json; charset=UTF-8", "Accept" to "application/json") + cookie(),
             body.toString().toByteArray(Charsets.UTF_8))
         if (status in 300..399) throw Untis.httpError(status, text, method)
-        val root = Untis.json(text, method) as? JSONObject ?: throw UntisException(0, "Unerwartete Antwort ($method).")
+        val root = Untis.json(text, method) as? JSONObject ?: throw UntisException(0, "Unerwartete Antwort ($method).", "Unerwartete Antwort.")
+        recordText("rpc:$method", status, text, if (root.has("result")) root.opt("result") else root.opt("error"), pick = true)
         val err = root.opt("error")
         if (truthy(err)) {
             val e = err as? JSONObject
             val code = e?.i("code") ?: 0
-            throw UntisException(code, Untis.RPC_ERRORS[code] ?: "WebUntis-Fehler $code: ${e?.s("message") ?: asStr(err)}")
+            throw UntisException(code, Untis.RPC_ERRORS[code] ?: "WebUntis-Fehler $code: ${e?.s("message") ?: asStr(err)}",
+                Untis.RPC_ERRORS[code] ?: "WebUntis-Fehler")
         }
         return root.opt("result").takeUnless { it == JSONObject.NULL }
     }
@@ -292,7 +325,8 @@ class Session(server: String, school: String) {
     fun login(user: String, password: String) {
         if (user.isBlank()) throw UntisException(0, "Kein Benutzername eingetragen.")
         // SI-2: nie mit leerem Passwort anmelden – das zählt beim Server als Fehlversuch.
-        if (password.isEmpty()) throw UntisException(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.")
+        if (password.isEmpty())
+            throw UntisException(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.", "Kein Passwort im Android-Keystore")
         this.user = user
         this.password = password
         val res = rpc("authenticate", JSONObject().put("user", user).put("password", password).put("client", Untis.CLIENT_ID))
@@ -355,21 +389,31 @@ class Session(server: String, school: String) {
             login(user, password)
             return rest(method, path, params, body, tenant, retry = false)
         }
-        if (status >= 300) throw Untis.httpError(status, text, path.substringAfterLast('/'))
-        return Untis.json(text, path)
+        if (status >= 300) {
+            record(path, status, Diagnose.head(text))
+            throw Untis.httpError(status, text, path.substringAfterLast('/'))
+        }
+        val result = Untis.json(text, path)
+        recordText(path, status, text, result)
+        return result
     }
 
     /** Ältere Endpunkte unter /WebUntis/api/… (Sitzungs-Cookie). Liefert das Feld "data". */
     fun legacy(path: String, params: List<Pair<String, Any?>>): JSONObject {
         val url = "$base/WebUntis/$path?" + Untis.urlencode(params)
         val (status, text) = Untis.http("GET", url, mapOf("Accept" to "application/json") + cookie())
-        if (status >= 300) throw Untis.httpError(status, text, path.substringAfterLast('/'))
+        if (status >= 300) {
+            record(path, status, Diagnose.head(text))
+            throw Untis.httpError(status, text, path.substringAfterLast('/'))
+        }
         val root = Untis.json(text, path)
-        val data = (root as? JSONObject)?.obj("data") ?: throw UntisException(0, "Unerwartete Antwort ($path).")
+        recordText(path, status, text, root)
+        val data = (root as? JSONObject)?.obj("data") ?: throw UntisException(0, "Unerwartete Antwort ($path).", "Unerwartete Antwort.")
         val err = data.opt("error")
         if (truthy(err)) {
             val key = (err as? JSONObject)?.obj("data")?.s("messageKey").orEmpty()
-            throw UntisException(-1, "WebUntis meldet: " + key.ifEmpty { asStr(err) })
+            throw UntisException(-1, "WebUntis meldet: " + key.ifEmpty { asStr(err) },
+                "WebUntis meldet einen Fehler" + Diagnose.enumOr(key).let { if (it.isNotEmpty()) " ($it)" else "" })
         }
         return data
     }
@@ -427,7 +471,7 @@ class Session(server: String, school: String) {
     fun findClassId(name: String): Int {
         for (k in (rpc("getKlassen") as? JSONArray).objects())
             if (k.s("name").trim().lowercase() == name.trim().lowercase()) return k.i("id")
-        throw UntisException(0, "Klasse \"$name\" nicht gefunden.")
+        throw UntisException(0, "Klasse \"$name\" nicht gefunden.", "Klasse nicht gefunden.")
     }
 
     fun timetable(elId: Int, elType: Int, start: LocalDate, end: LocalDate): List<Lesson> {

@@ -52,6 +52,7 @@ STUDENTS = {1234: {"name": "Max Muster", "short": "MusMax", "klasse": (71, "8b")
 KLASSE_UNBEKANNT = "9z"   # eine Klasse, die es hier nicht gibt (Test „Klasse nicht gefunden“)
 # Fiktive Geburtstage, nur für die Tests der Diagnose (SI-7); die Antworten des Mocks enthalten sie nicht.
 GEBURTSTAGE = {1234: "2012-03-14", 1235: "2015-01-01", 900: "1985-06-15"}
+GEBURTSTAG_SCHALTTAG = "2016-02-29"   # fiktiv, nur für die Schalttag-Regel der Geburtstage
 USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["STUDENT"], "children": [1234]},
          "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
 SESSIONS = {}   # sid -> user

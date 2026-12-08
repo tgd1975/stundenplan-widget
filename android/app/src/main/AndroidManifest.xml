@@ -33,6 +33,12 @@
             android:name=".CrashActivity"
             android:exported="false" />
 
+        <!-- Info mit Versionen und Diagnose; ein laufender Abruf übersteht das Drehen -->
+        <activity
+            android:name=".AboutActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:exported="false" />
+
         <activity
             android:name=".AccountActivity"
             android:exported="false"
