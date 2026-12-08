@@ -25,17 +25,17 @@ Widgets gehen weiter. Beim Stundenplan hilft oft das Feld **Klasse**:
 Ohne Passwort für WebUntis gehen die Widgets nicht. Manche Schulen vergeben auf Nachfrage eines.
 Frag im Sekretariat.
 
-## Werde ich in der Untis-App abgemeldet?
-
-Selten. WebUntis lässt je Konto nur eine Anmeldung zur selben Zeit zu. Die Widgets melden sich zum
-Laden kurz an und gleich wieder ab. Bist du genau dann im Browser angemeldet, musst du dich dort
-vielleicht neu anmelden.
-
 ## Warum sind die Daten alt?
 
 Meist konnte das Widget nicht laden. Unten rechts steht, wann es zuletzt geklappt hat. Prüf das
 Internet und [lade neu](../widgets/bedienung.md). Manche Android-Handys beenden Apps im
 Hintergrund. [So änderst du das](android.md#wenn-das-widget-alte-daten-zeigt).
+
+## Werde ich im Browser abgemeldet, wenn die Widgets laden?
+
+Nein. Die Widgets melden sich zum Laden kurz bei WebUntis an und gleich wieder ab. Deine Anmeldung
+im Browser läuft dabei weiter. Wir haben das ausprobiert: Elf Mal laden in dreieinhalb Minuten, und im
+Browser ging die Arbeit ohne neue Anmeldung weiter.
 
 ## Etwas fehlt oder stimmt nicht
 

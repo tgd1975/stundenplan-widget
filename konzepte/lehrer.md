@@ -269,13 +269,14 @@ erlaubt, entscheidet sie selbst, oft mit ihrer Datenschutzbeauftragten.
 
 ## Risiko: eine Sitzung pro Konto
 
-WebUntis beendet eine Sitzung, wenn sich dasselbe Konto anderswo anmeldet
-(`docs/entwicklung/schnittstellen.md`). Lehrkräfte haben WebUntis oft den ganzen Vormittag offen,
+Mit einem Elternkonto ist geprüft: Eine Anmeldung der Widgets beendet die Sitzung im Browser nicht
+(Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). Für Lehrerkonten steht der Test noch
+aus. Lehrkräfte haben WebUntis oft den ganzen Vormittag offen,
 etwa das digitale Klassenbuch auf dem Tablet. Meldet sich das Widget im Hintergrund an, könnte es
 diese Sitzung beenden, mitten in der Stunde.
 
 Ob das wirklich passiert, prüft LS-1: Klassenbuch im Browser offen lassen, Widget aktualisieren,
-im Browser weiterarbeiten. Wahrscheinlichkeit offen. Kosten, wenn es passiert: eine neue Anmeldung
+im Browser weiterarbeiten. Wahrscheinlichkeit nach dem Test mit dem Elternkonto gering. Kosten, wenn es passiert: eine neue Anmeldung
 mitten im Unterricht, also hoch. Passiert es, gibt es zwei Auswege:
 
 - Abrufe für Lehrerkonten nur außerhalb der Unterrichtszeit (vor der ersten Stunde, in Freistunden,

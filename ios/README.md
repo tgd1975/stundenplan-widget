@@ -25,7 +25,8 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   damit die Widgets auch bei gesperrtem Gerät laden können.
 - **Abruf:** Die Timeline jedes Widgets lädt fällige Zugänge selbst (iOS bestimmt, wie oft
   Timelines angefordert werden). Eine Dateisperre (`flock`) verhindert gleichzeitige Abrufe von
-  App und Widgets – WebUntis erlaubt pro Konto nur eine Sitzung. Erfolglose Abrufe werden
+  App und Widgets – eine Sitzung je Konto, ob WebUntis mehrere zur selben Zeit zulässt, ist
+  ungeprüft. Erfolglose Abrufe werden
   frühestens nach 5 Minuten wiederholt, bei „Passwort falsch“/„Schule nicht gefunden“ gar nicht
   automatisch.
 - **Diagnose (SI-7):** Fehlerbehandlung → „Diagnose erstellen“ zeichnet die Antworten von WebUntis auf und ersetzt
