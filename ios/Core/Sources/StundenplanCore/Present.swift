@@ -304,7 +304,8 @@ enum Present {
                 }
                 if !problem.isEmpty { err = [problem, err].filter { !$0.isEmpty }.joined(separator: "\n") }
             }
-            return Screen(title: kid.firstName, date: todayText, kidName: kidName, kidPos: kidPos, canSwitch: kids.count > 1,
+            // Mit Kinderzeile (◀ Name n/m ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
+            return Screen(title: kidName.isEmpty ? kid.firstName : "Heute", date: todayText, kidName: kidName, kidPos: kidPos, canSwitch: kids.count > 1,
                           rows: rows, error: err, status: status, theme: theme, kidIndex: idx, kidCount: kids.count)
         }
         let section = kind == .combined ? self.section(spec) : kind.key

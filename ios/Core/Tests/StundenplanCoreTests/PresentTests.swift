@@ -85,7 +85,7 @@ final class PresentTests: XCTestCase {
     /** Liste: Überschrift je Bereich, Stundenplan ganz, sonst höchstens drei und „+ N weitere“; Kopf mit Vorname und Datum. */
     func testCombinedList() {
         let s = screen(.combined)
-        XCTAssertEqual(s.title, "Max"); XCTAssertEqual(s.date, "Mo, 30.11."); XCTAssertEqual(s.kidName, "Max Muster")
+        XCTAssertEqual(s.title, "Heute"); XCTAssertEqual(s.date, "Mo, 30.11."); XCTAssertEqual(s.kidName, "Max Muster")
         XCTAssertEqual(s.kidPos, "1/2"); XCTAssertTrue(s.canSwitch)
         let heads = s.rows.filter { $0.type == .section }
         XCTAssertEqual(heads.map { $0.title }, ["Stundenplan – Heute (Mo, 30.11.)", "Hausübungen", "Tests", "Klassenbucheinträge",
@@ -98,7 +98,11 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(rowsOf(s, "Mitteilungen"), ["Elternabend"])
         // Mia: nichts in den Bereichen – Hinweis statt Einträge, Fehler des Bereichs in Rot
         let mia = screen(.combined, WidgetSpec(index: 1))
-        XCTAssertEqual(mia.title, "Mia")
+        XCTAssertEqual(mia.title, "Heute"); XCTAssertEqual(mia.kidName, "Mia Muster")
+        // ohne Kinderzeile (ein Kind): Vorname und das Datum von heute
+        let oneAcc = AccountView(id: "a2", user: "max", data: AccountData(children: [max], fetchedAt: 1))
+        let one = screen(.combined, accounts: [oneAcc])
+        XCTAssertEqual(one.title, "Max"); XCTAssertEqual(one.date, "Mo, 30.11."); XCTAssertEqual(one.kidName, "")
         let note = mia.rows[mia.rows.firstIndex(where: { $0.title == "Hausübungen" })! + 1]
         XCTAssertEqual(note.type, .note); XCTAssertEqual(note.titleAccent, .red)
         XCTAssertEqual(note.title, "⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).")
