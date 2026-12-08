@@ -198,7 +198,7 @@ struct ContentView: View {
             Text(AppInfo.diagnoseExplanation(platform: "iphone")).font(.footnote).foregroundStyle(.secondary)
             Button(action: createDiagnosis) {
                 HStack {
-                    Text("Diagnose erstellen")
+                    Text(AppInfo.diagnoseButton)
                     if diagnosing {
                         Spacer()
                         ProgressView()
@@ -242,7 +242,7 @@ struct ContentView: View {
                 diagnoseNote = Diagnose.hint
                 sharedFile = SharedFile(url: url)
             } catch {
-                diagnoseNote = "Die Datei konnte nicht erstellt werden."
+                diagnoseNote = AppInfo.diagnoseFailed   // fest: nie Text der Ausnahme (SI-7)
                 diagnoseFailed = true
             }
             diagnosing = false

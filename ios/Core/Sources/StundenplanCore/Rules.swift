@@ -15,6 +15,20 @@ enum Rules {
         "classreg": "Klassenbucheinträge", "absences": "Abwesenheiten", "messages": "Mitteilungen",
     ]
 
+    /** Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“. */
+    static func countText(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
+
+    /** Zeile des Verbindungstests je Kind (wie child_summary in linux/untis.py). */
+    static func childSummary(_ cd: ChildData) -> String {
+        let entries = cd.classreg.filter { $0.kind == "entry" }.count
+        return "\(cd.child.name) (\(cd.child.className.ifEmpty("Klasse ?"))): "
+            + [countText(cd.lessons.count, "Stunde", "Stunden"), countText(cd.homework.count, "Hausübung", "Hausübungen"),
+               countText(cd.exams.count, "Test", "Tests"), countText(entries, "Klassenbucheintrag", "Klassenbucheinträge"),
+               countText(cd.classreg.count - entries, "Abwesenheit", "Abwesenheiten")].joined(separator: ", ")
+    }
+
+    static func messagesSummary(_ n: Int) -> String { countText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten") }
+
     /**
      * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
      * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
