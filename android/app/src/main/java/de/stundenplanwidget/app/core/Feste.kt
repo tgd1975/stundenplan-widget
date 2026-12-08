@@ -54,10 +54,18 @@ object Feste {
     val ADVENT_MOTIVE = listOf("tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
         "bratapfel", "faeustlinge")
 
+    /** Bilder im Ramadan, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0), danach wieder von vorn (wie RAMADAN_MOTIVE in feste.py). */
+    val RAMADAN_MOTIVE = listOf("ramadan", "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse",
+        "ramadan_fenster", "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee",
+        "ramadan_laternen", "ramadan_sterne", "ramadan_lokum")
+
+    /** Bilder am 1., 2. und 3. Schawwal (wie ZUCKERFEST_MOTIVE in feste.py). */
+    val ZUCKERFEST_MOTIVE = listOf("zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk")
+
     /** Alle Schmuckbilder (assets/decor/<name>.png bzw. res/drawable-nodpi/<name>.png). */
-    val ORNAMENTS = listOf("winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr") +
+    val ORNAMENTS = listOf("winter", "fruehling", "sommer", "herbst", "weihnachten", "geburtstag", "neujahr") +
         (1..8).map { "chanukka$it" } + (1..4).map { "advent$it" } +
-        listOf("krippe", "engel", "stern", "stiefel") + ADVENT_MOTIVE
+        listOf("krippe", "engel", "stern", "stiefel") + ADVENT_MOTIVE + RAMADAN_MOTIVE + ZUCKERFEST_MOTIVE
 
     /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". Schlüssel → Name. */
     val COLOR_THEMES: Map<String, String> = linkedMapOf(
@@ -240,10 +248,13 @@ object Feste {
             for (y in intArrayOf(d.year, d.year - 1))
                 for (first in eidAlFitrDays(y, off))
                     if (!d.isBefore(first) && !d.isAfter(first.plusDays(2)))
-                        return ThemeState("zuckerfest", "zuckerfest")
+                        return ThemeState("zuckerfest", ZUCKERFEST_MOTIVE[ChronoUnit.DAYS.between(first, d).toInt()])
             for (y in intArrayOf(d.year, d.year - 1))
                 for ((start, end) in ramadanRanges(y, off))
-                    if (!d.isBefore(start) && !d.isAfter(end)) return ThemeState("ramadan", "ramadan")
+                    if (!d.isBefore(start) && !d.isAfter(end)) {
+                        val tage = ChronoUnit.DAYS.between(start, d).toInt()
+                        return ThemeState("ramadan", RAMADAN_MOTIVE[tage % RAMADAN_MOTIVE.size])   // jeden Tag ein anderes Bild
+                    }
         }
 
         if (settings.theme == "saisonal") {

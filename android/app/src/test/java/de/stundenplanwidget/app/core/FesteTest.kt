@@ -109,6 +109,36 @@ class FesteTest {
         }
     }
 
+    @Test fun ramadanDailyImages() {   // jeden Tag ein anderes Bild, der Reihe nach ab dem 1. Ramadan, nach 15 Tagen von vorn
+        fun orn(t: String, s: ThemeSettings = ram) = at("$t 10:00", s).ornament
+        assertEquals(listOf("ramadan", "ramadan_laterne", "ramadan_lokum", "ramadan", "ramadan_laterne", "ramadan_lokum"),
+            listOf("2027-02-08", "2027-02-09", "2027-02-22", "2027-02-23", "2027-02-24", "2027-03-09").map { orn(it) })   // Tag 1, 2, 15, 16, 17, 30
+        assertEquals(Feste.RAMADAN_MOTIVE, (0 until 15).map { orn("2027-02-%02d".format(8 + it)) })
+        assertEquals("ramadan_tee", orn("2027-02-17"))   // Tag 10
+        assertEquals(listOf("zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk"), listOf("2027-03-10", "2027-03-11", "2027-03-12").map { orn(it) })
+        assertEquals(listOf("zuckerfest", "zuckerfest", "zuckerfest"), listOf("2027-03-10", "2027-03-11", "2027-03-12").map { at("$it 10:00", ram).key })
+        assertEquals("fruehling", at("2027-03-13 10:00", ram).key)   // danach wieder das Design
+        assertEquals("winter", at("2027-02-07 23:59", ram).key)   // Tageswechsel um Mitternacht
+        assertEquals("ramadan", at("2027-02-08 00:00", ram).ornament)
+        for ((off, daten) in mapOf(1 to ("2027-02-09" to "2027-03-11"), -2 to ("2027-02-06" to "2027-03-08"))) {
+            val fest = ThemeSettings("saisonal", "ramadan", off)   // Zählung ab dem verschobenen Beginn
+            val (start, eid) = daten.let { LocalDate.parse(it.first) to LocalDate.parse(it.second) }
+            assertEquals(listOf("ramadan", "ramadan_laterne", "ramadan_lokum"), listOf(0L, 1L, 14L).map { orn(start.plusDays(it).toString(), fest) })
+            val letzter = eid.minusDays(1)
+            assertEquals("ramadan" to "ramadan_lokum", at("$letzter 10:00", fest).key to orn(letzter.toString(), fest))   // Tag 30
+            assertEquals(listOf("zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk"), (0L..2L).map { orn(eid.plusDays(it).toString(), fest) })
+        }
+        assertEquals("winter", at("2027-02-08 10:00", ThemeSettings("saisonal", "ramadan", 1)).key)   // +1: erst am 9. Februar
+        assertEquals("ramadan_datteln", orn("2027-02-08", ThemeSettings("saisonal", "ramadan", -2)))   // -2: schon Tag 3
+        // Jahreswechsel im Ramadan 2030/31 (1. Ramadan am 26. Dezember): Feuerwerk geht vor, die Zählung läuft weiter
+        assertEquals(listOf("ramadan", "ramadan_laterne", "ramadan_girlande", "neujahr", "neujahr", "ramadan_pide", "ramadan_vollmond"),
+            listOf("2030-12-26", "2030-12-27", "2030-12-30", "2030-12-31", "2031-01-01", "2031-01-02", "2031-01-03").map { orn(it) })
+        assertEquals(listOf("ramadan_lokum", "zuckerfest", "zuckerfest_geschenk", "winter"),
+            listOf(orn("2031-01-24"), orn("2031-01-25"), orn("2031-01-27"), at("2031-01-28 10:00", ram).key))
+        val b = at("2027-02-20 10:00", ram, bdays = listOf("Mia Muster" to "20.02."))   // Geburtstag geht vor
+        assertEquals("geburtstag" to "geburtstag", b.key to b.ornament)
+    }
+
     @Test fun newYearWithoutFestival() {   // Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit
         for (s in listOf(xmas, hanu, ram, ThemeSettings("saisonal"))) {
             val n = at("2031-01-01 10:00", s)   // 2031: Ramadan am 1.1.
