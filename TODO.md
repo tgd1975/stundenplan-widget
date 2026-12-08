@@ -8,7 +8,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Für dich
 
-- [ ] TD-52 - **Vorausgefülltes Gerätformular prüfen:** angemeldet bei GitHub diese Adresse öffnen: https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29&geraet=Testger%C3%A4t&system=Ubuntu%2024.04&version=2.0.0 – stehen Plattform (Auswahl), Gerät, System und Version schon drin? Nicht abschicken. Für die Auswahl ist das Vorausfüllen bei GitHub nicht beschrieben; wenn sie leer bleibt, im Knopf-Chat melden. *(Geprüfte Geräte)*
 - [ ] TD-1 - **Android-Signaturschlüssel anlegen und als Secrets hinterlegen** (Anleitung:
   `docs/entwicklung/releases.md#signaturschlüssel-für-android`) – ohne ihn hat jede APK einen
   neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
@@ -66,6 +65,7 @@ Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
 ## Erledigt
 
+- [x] TD-52 - **Vorausgefülltes Gerätformular prüfen:** Gerät, System und Version werden vorausgefüllt, die Auswahl „Plattform“ nicht – daraus ist ein Textfeld geworden (fix/plattform-feld). [2026-12-08]
 - [x] TD-53 - **Nachziehen Windows-Fehlerfarbe:** Fehler im Einstellungsfenster in `cancel` statt
   `Color.Firebrick`, rot nur bei Zugangsfehler (nicht bei null Kindern), Hinweis „Kopieren nicht
   möglich“ in `docs/gestaltung/README.md` (#89). [2026-12-08]
