@@ -6,10 +6,13 @@
 #   tools/android_bilder.sh                        alle Motive
 #   tools/android_bilder.sh standard chanukka      nur diese Designs
 #   PORT=18765 tools/android_bilder.sh             Mock-Server auf einem anderen Port
+#   APKS=<ordner> tools/android_bilder.sh          fertig gebaute APKs installieren statt Gradle (CI)
 #
 # Ins Repository kommen sie mit: uv run tools/website_bilder.py
 set -euo pipefail
-cd "$(dirname "$0")/../android"
+werkzeuge=$(cd "$(dirname "$0")" && pwd)
+APKS=${APKS:+$(cd "$APKS" && pwd)}
+cd "$werkzeuge/../android"
 PORT=${PORT:-8765}
 
 # Design und Zeitpunkt. „standard“ ist ein Schultag ohne Fest und Geburtstag; die anderen liegen so,
@@ -41,7 +44,11 @@ for m in $MOTIVE; do
 done
 [ -n "$wahl" ] || { echo "Kein Motiv für: $*"; exit 1; }
 
-./gradlew --no-daemon installDebug installDebugAndroidTest
+if [ -n "$APKS" ]; then
+  bash "$werkzeuge/ci/apks_installieren.sh" "$APKS"
+else
+  ./gradlew --no-daemon installDebug installDebugAndroidTest
+fi
 adb shell run-as de.stundenplanwidget.app rm -rf files/bilder
 rm -rf app/build/bilder
 mkdir -p app/build/bilder

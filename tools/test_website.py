@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -435,6 +436,43 @@ class WorkflowsTest(unittest.TestCase):
         self.assertNotIn("secrets.ANDROID_", ci)   # die Repo-Secrets liest nur der Release-Workflow
         self.assertRegex(ci, r"if: inputs\.android_version != ''\n\s+env:\n\s+KEYSTORE_BASE64")
         self.assertRegex(ci, r"if: always\(\)\n\s+run: rm -f android/release\.keystore")
+
+    def emulator_jobs(self):
+        return yaml.safe_load((ROOT / ".github/workflows/android-emulator.yml").read_text(encoding="utf-8"))["jobs"]
+
+    def test_emulator_baut_nur_einmal(self):
+        # TD-70: App und Test-APK entstehen im Job „bauen“; die Emulator-Jobs übersetzen nichts mehr
+        jobs = self.emulator_jobs()
+        text = lambda name: yaml.safe_dump(jobs[name], allow_unicode=True)
+        self.assertIn("assembleDebug assembleDebugAndroidTest", text("bauen"))
+        self.assertNotIn("gradle", text("emulator"))
+        self.assertIn("bauen", jobs["emulator"]["needs"])
+        self.assertIn("APKS=apks bash tools/android_bilder.sh", text("emulator").replace("\n", " "))
+        for name, job in jobs.items():
+            self.assertIn("permissions", job, name)
+            self.assertIn(job["permissions"], ({}, {"contents": "read"}), name)
+            self.assertNotIn("secrets.", text(name), name)
+
+    def test_emulator_pflichtpruefung(self):
+        # Der letzte Job läuft hier wirklich: übersprungene Emulator-Jobs zählen nur ohne Android-Änderung
+        ergebnis = self.emulator_jobs()["ergebnis"]
+        self.assertEqual(ergebnis["if"], "always()")
+        self.assertEqual(sorted(ergebnis["needs"]), sorted(set(self.emulator_jobs()) - {"ergebnis"}))
+        (schritt,) = ergebnis["steps"]
+
+        def gruen(pfade, android, bau, emulator):
+            env = {"PFADE": pfade, "ANDROID": android, "BAU": bau, "ERGEBNIS": emulator}
+            self.assertEqual(set(env), set(schritt["env"]))
+            return subprocess.run(["bash", "-e", "-c", schritt["run"]], env=env, capture_output=True).returncode == 0
+
+        self.assertTrue(gruen("success", "true", "success", "success"))
+        self.assertTrue(gruen("success", "false", "skipped", "skipped"))
+        for rot in (("success", "true", "failure", "skipped"), ("success", "true", "cancelled", "skipped"),
+                    ("success", "true", "skipped", "skipped"), ("success", "true", "success", "failure"),
+                    ("success", "true", "success", "cancelled"), ("success", "true", "success", "skipped"),
+                    ("success", "", "skipped", "skipped"), ("failure", "", "skipped", "skipped"),
+                    ("cancelled", "false", "skipped", "skipped")):
+            self.assertFalse(gruen(*rot), rot)
 
     def test_dependabot_beobachtet_die_aktionen(self):
         d = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
