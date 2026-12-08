@@ -62,8 +62,8 @@ jobs:
       signatur_keystore_passwort: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
       signatur_schluessel_name: ${{ secrets.ANDROID_KEY_ALIAS }}
       signatur_schluessel_passwort: ${{ secrets.ANDROID_KEY_PASSWORD }}
-      signatur_mac_p12_base64: ${{ secrets.MAC_SIGN_P12_BASE64 }}
-      signatur_mac_passwort: ${{ secrets.MAC_SIGN_PASSWORD }}
+      signatur_mac_schluessel_pem: ${{ secrets.MAC_SIGN_KEY_PEM }}
+      signatur_mac_zertifikat_pem: ${{ secrets.MAC_SIGN_CERT_PEM }}
 
   release:
     name: Release anlegen

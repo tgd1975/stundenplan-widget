@@ -48,9 +48,9 @@ on:
         required: false
       signatur_schluessel_passwort:
         required: false
-      signatur_mac_p12_base64:
+      signatur_mac_schluessel_pem:
         required: false
-      signatur_mac_passwort:
+      signatur_mac_zertifikat_pem:
         required: false
 
 permissions:
@@ -481,16 +481,28 @@ jobs:
         run: |
           set -o pipefail
           swift test 2>&1 | tail -n 120
-      # Nur der Release-Lauf bekommt das Zertifikat (Secrets signatur_mac_*, im Pull Request leer); dann
-      # signiert build.sh damit, sonst ad hoc. Nur dieser Schritt kennt sie.
-      - name: Paket bauen (build.sh --paket)
+      - name: Paket bauen (build.sh --paket, ad hoc signiert)
         env:
           BUILD: ${{ github.run_number }}
-          MAC_SIGN_P12_BASE64: ${{ secrets.signatur_mac_p12_base64 }}
-          MAC_SIGN_PASSWORD: ${{ secrets.signatur_mac_passwort }}
+        run: mac/build.sh --paket
+      # Probe bei jedem Lauf: mit einem Wegwerf-Zertifikat (hier erzeugt, nicht das echte) läuft signieren.sh
+      # echt durch – Import in einen eigenen Schlüsselbund, Signatur, Prüfung – auf einer Kopie der App.
+      - name: Signierprobe (Wegwerf-Zertifikat)
+        run: tools/ci/mac_signierprobe.sh mac/dist/StundenplanWidget.app
+      # Nur der Release-Lauf (Version gesetzt) bekommt das echte Zertifikat; Pull Requests kennen die Secrets
+      # signatur_mac_* nicht, und der Schritt läuft dort gar nicht. Nur dieser Schritt sieht sie.
+      - name: Fest signieren (nur Release, falls Zertifikat als Secret hinterlegt)
+        if: inputs.mac_version != ''
+        env:
+          MAC_SIGN_KEY_PEM: ${{ secrets.signatur_mac_schluessel_pem }}
+          MAC_SIGN_CERT_PEM: ${{ secrets.signatur_mac_zertifikat_pem }}
         run: |
-          mac/build.sh --paket
-          if [ -n "$MAC_SIGN_P12_BASE64" ]; then echo "FESTE_SIGNATUR=1" >> "$GITHUB_ENV"; fi
+          if [ -n "$MAC_SIGN_KEY_PEM" ] || [ -n "$MAC_SIGN_CERT_PEM" ]; then
+            mac/build.sh --nur-signieren
+            echo "FESTE_SIGNATUR=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Kein Mac-Zertifikat hinterlegt – die App ist ad hoc signiert (macOS fragt nach jedem Update erneut nach dem Schlüsselbund)."
+          fi
       - name: Paket prüfen (Signatur, beide Architekturen, Version)
         run: |
           mkdir entpackt

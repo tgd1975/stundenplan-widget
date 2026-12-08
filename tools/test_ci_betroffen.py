@@ -292,10 +292,16 @@ class WorkflowTest(unittest.TestCase):
                          {"signatur_keystore_base64", "signatur_keystore_passwort", "signatur_schluessel_name",
                           "signatur_schluessel_passwort"})
         self.assertRegex(android, r"if: inputs\.android_version != ''\n\s+env:\n\s+KEYSTORE_BASE64")
-        # M-7: das Mac-Zertifikat nur unter den zwei Namen des Release-Workflows, nur im Schritt „Paket bauen“
+        # M-7: das Mac-Zertifikat nur unter den zwei Namen des Release-Workflows, nur im Schritt „Fest signieren“
+        # und nur im Release-Lauf – der Bau davor und die Signierprobe sehen es nicht
         mac = next(b for b in je_job if b.startswith("mac:"))
-        self.assertEqual(set(re.findall(r"secrets\.(\w+)", mac)), {"signatur_mac_p12_base64", "signatur_mac_passwort"})
-        self.assertRegex(mac, r"- name: Paket bauen[^\n]*\n\s+env:\n\s+BUILD: [^\n]*\n\s+MAC_SIGN_P12_BASE64: \$\{\{ secrets\.signatur_mac_p12_base64 \}\}")
+        self.assertEqual(set(re.findall(r"secrets\.(\w+)", mac)),
+                         {"signatur_mac_schluessel_pem", "signatur_mac_zertifikat_pem"})
+        self.assertRegex(mac, r"if: inputs\.mac_version != ''\n\s+env:\n\s+MAC_SIGN_KEY_PEM: \$\{\{ secrets\.signatur_mac_schluessel_pem \}\}"
+                              r"\n\s+MAC_SIGN_CERT_PEM: \$\{\{ secrets\.signatur_mac_zertifikat_pem \}\}")
+        vor_dem_schritt = mac[:mac.index("- name: Fest signieren")]
+        self.assertNotIn("secrets.", vor_dem_schritt)
+        self.assertNotIn("MAC_SIGN", vor_dem_schritt)
 
     def test_linux_paket_nimmt_alle_module_ausser_tests_mit(self):
         # RF-7 und L6 legen neue Module in linux/ an: weder ci.yml noch install.sh dürfen sie einzeln aufzählen
