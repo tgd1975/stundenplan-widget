@@ -515,6 +515,10 @@ class Out:
         self.groups: List[Optional[int]] = []   # je Zeile: Nummer des Eintrags (kürzbar) oder None (bleibt)
         self.group: Optional[int] = None
         self.entries = 0
+        self.cur_sect = 0                       # Sammelwidget: Nummer des Abschnitts
+        self.heads: dict = {}                   # Zeilennummer einer Abschnittsüberschrift -> Abschnitt
+        self.group_sect: dict = {}              # Eintrag -> Abschnitt
+        self.more_n: dict = {}                  # Zeilennummer einer Zeile „+ N weitere“ (Kürzung) -> N
         self.max_height = max_height            # Höhe des Inhalts in px; 0: beliebig
         self.chars = max(14, (width - 110) // 7)
         self.theme = theme or feste.ThemeState("standard")
@@ -535,6 +539,7 @@ class Out:
         """Nächste Zeilen gehören zu einem neuen Eintrag – bei fester Höhe fallen ganze Einträge weg."""
         self.entries += 1
         self.group = self.entries
+        self.group_sect[self.group] = self.cur_sect
 
     def end_entries(self):
         self.group = None
@@ -554,11 +559,14 @@ class Out:
         self.add(f"${{voffset -4}}{hr_col}${{hr 1}}${{color}}${{voffset 2}}")
 
     def section(self, title: str):
+        self.cur_sect += 1
+        self.heads[len(self.lines)] = self.cur_sect
         self.add(f"${{voffset 4}}{self.b(10)}{self.accent}{self.esc(title)}${{font}}${{color}}")
 
     def more(self, n: int):
         """Zeile „+ N weitere“ unter einer gekürzten Liste (Sammelwidget); n = 0: nichts."""
         if n > 0:
+            self.more_n[len(self.lines)] = n
             self.note(u.more_text(n))
 
     def note(self, text: str, color="${color1}"):
@@ -585,27 +593,55 @@ class Out:
         self.end_entries()
 
     def fit(self):
-        """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „+ N weitere“."""
+        """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „+ N weitere“.
+        Im Sammelwidget fällt eine Überschrift mit ihrem letzten Eintrag weg, die Zeilen „+ N weitere“ der
+        einzelnen Bereiche gehen in eine einzige Zeile am Ende ein, die alles zählt, was fehlt."""
         if not self.max_height or text_height(self.lines) <= self.max_height:
             return
+        sectioned = bool(self.heads)
         more = f"{self.r(9)}${{color1}}+ {{n}} weitere${{font}}${{color}}"
+        sect_groups: dict = {}
+        for g, sc in self.group_sect.items():
+            sect_groups.setdefault(sc, set()).add(g)
+        already = sum(self.more_n.values()) if sectioned else 0
+
+        def kept(dropped):
+            out = []
+            for i, (ln, g) in enumerate(zip(self.lines, self.groups)):
+                if g in dropped:
+                    continue
+                if sectioned and i in self.more_n:
+                    continue
+                if sectioned and i in self.heads and sect_groups.get(self.heads[i]) \
+                        and sect_groups[self.heads[i]] <= dropped:
+                    continue
+                out.append((i, ln, g))
+            return out
+
         dropped = set()
         while any(g is not None and g not in dropped for g in self.groups):
             dropped.add(max(g for g in self.groups if g is not None and g not in dropped))
-            keep = [ln for ln, g in zip(self.lines, self.groups) if g not in dropped]
-            if text_height(keep) + line_height(more) <= self.max_height:
+            if text_height([ln for _, ln, _ in kept(dropped)]) + line_height(more) <= self.max_height:
                 break
-        last = max((i for i, g in enumerate(self.groups) if g is not None and g not in dropped), default=None)
-        if last is None:   # kein Eintrag passt: Hinweis nach der letzten festen Zeile vor den Einträgen
-            last = next((i - 1 for i, g in enumerate(self.groups) if g is not None), len(self.lines) - 1)
-        lines, groups = [], []
-        for i, (ln, g) in enumerate(zip(self.lines, self.groups)):
-            if g not in dropped:
-                lines.append(ln)
-                groups.append(g)
-            if i == last:
-                lines.append(more.replace("{n}", str(len(dropped))))
+        rest = kept(dropped)
+        total = len(dropped) + already
+        if sectioned:
+            last = len(self.lines) - 1
+        else:
+            last = max((i for i, g in enumerate(self.groups) if g is not None and g not in dropped), default=None)
+            if last is None:   # kein Eintrag passt: Hinweis nach der letzten festen Zeile vor den Einträgen
+                last = next((i - 1 for i, g in enumerate(self.groups) if g is not None), len(self.lines) - 1)
+        lines, groups, put = [], [], False
+        for i, ln, g in rest:
+            if i > last and not put:
+                lines.append(more.replace("{n}", str(total)))
                 groups.append(None)
+                put = True
+            lines.append(ln)
+            groups.append(g)
+        if not put:
+            lines.append(more.replace("{n}", str(total)))
+            groups.append(None)
         self.lines, self.groups = lines, groups
 
     def text(self):

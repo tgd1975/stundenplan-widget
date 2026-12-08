@@ -507,6 +507,30 @@ class Sections(unittest.TestCase):
         self.assertNotIn("Alt, ungelesen", s)
         self.assertIn("Alt, ungelesen", self.plain("messages"))   # eigenes Widget zeigt alles
 
+    def test_combined_fixed_height_folds_headings(self):
+        """Feste Höhe im Sammelwidget: Überschrift fällt mit ihrem letzten Eintrag weg, am Ende EINE Zeile
+        „+ N weitere“, die auch die schon auf drei gekürzten Einträge zählt."""
+        import re
+        cfg, states = demo()
+
+        def lines(height):
+            txt = sp.render(cfg, states, "all", "max", NOW, rotate=10 ** 9, height=height)
+            txt = re.sub(r"\$\{[^}]*\}", "", txt)
+            return [ln for ln in txt.splitlines() if ln.strip()]
+        voll = lines(0)
+        self.assertIn("+ 1 weitere", voll)               # Mitteilungen: 4 Einträge, drei gezeigt
+        z = lines(330)                                   # nur der erste Eintrag der Klassenbucheinträge passt
+        self.assertEqual(1, sum("weitere" in ln for ln in z))
+        self.assertEqual("+ 5 weitere", z[-1])           # 4 weggelassen + 1 schon gekürzt, am Ende
+        self.assertIn("Klassenbucheinträge", z)
+        self.assertNotIn("Abwesenheiten", z); self.assertNotIn("Mitteilungen", z)   # Überschriften fallen mit weg
+        self.assertIn("Hausübung vergessen", " ".join(z))
+        self.assertNotIn("Krankheit", " ".join(z))
+        k = lines(250)                                   # kein Eintrag passt: auch Klassenbuch ohne Überschrift
+        self.assertEqual("+ 6 weitere", k[-1])
+        self.assertNotIn("Klassenbucheinträge", k)
+        self.assertIn("Hausübungen", k)                  # Bereich ohne Einträge behält Überschrift und Hinweis
+
     def test_messages_widget(self):
         cfg, states = demo()
         s = sp.render_plain(cfg, states, "messages", "alle", NOW)
