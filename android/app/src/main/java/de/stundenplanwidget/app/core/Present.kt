@@ -269,8 +269,9 @@ object Present {
                 }
                 if (problems.isNotEmpty()) err = (problems + err).filter { it.isNotEmpty() }.joinToString("\n")
             }
+            // Mit Kinderzeile (◀ Name n/m ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
             return Screen(
-                kid.firstName, todayText, kidName = kidName, kidPos = kidPos, canSwitch = kids.size > 1,
+                if (kidName.isNotEmpty()) "Heute" else kid.firstName, todayText, kidName = kidName, kidPos = kidPos, canSwitch = kids.size > 1,
                 rows = rows, error = err, status = status, theme = theme, kidIndex = idx, kidCount = kids.size,
             )
         }

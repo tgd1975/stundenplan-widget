@@ -96,7 +96,7 @@ class PresentTest {
     /** Liste: Überschrift je Bereich, Stundenplan ganz, sonst höchstens drei und „+ N weitere“; Kopf mit Vorname und Datum. */
     @Test fun combinedList() {
         val s = screen(WidgetKind.COMBINED)
-        assertEquals("Max", s.title); assertEquals("Mo, 30.11.", s.date); assertEquals("Max Muster", s.kidName)
+        assertEquals("Heute", s.title); assertEquals("Mo, 30.11.", s.date); assertEquals("Max Muster", s.kidName)
         assertEquals("1/2", s.kidPos); assertTrue(s.canSwitch)
         val heads = s.rows.filter { it.type == RowType.SECTION }.map { it.title }
         assertEquals(listOf("Stundenplan – Heute (Mo, 30.11.)", "Hausübungen", "Tests", "Klassenbucheinträge",
@@ -109,7 +109,10 @@ class PresentTest {
         assertEquals(listOf("Elternabend"), rowsOf(s, "Mitteilungen"))
         // Mia: nichts in den Bereichen – Hinweis statt Einträge, Fehler des Bereichs in Rot
         val mia = screen(WidgetKind.COMBINED, WidgetSpec(index = 1))
-        assertEquals("Mia", mia.title)
+        assertEquals("Heute", mia.title); assertEquals("Mia Muster", mia.kidName)
+        // ohne Kinderzeile (ein Kind): Vorname und das Datum von heute
+        val one = screen(WidgetKind.COMBINED, accounts = listOf(AccountView("a2", "max", AccountData(listOf(max), fetchedAt = 1))))
+        assertEquals("Max", one.title); assertEquals("Mo, 30.11.", one.date); assertEquals("", one.kidName)
         val note = mia.rows[mia.rows.indexOfFirst { it.title == "Hausübungen" } + 1]
         assertEquals(RowType.NOTE, note.type); assertEquals(Accent.RED, note.titleAccent)
         assertEquals("⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).", note.title)

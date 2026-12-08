@@ -70,8 +70,8 @@ class WidgetBilder {
             "nachricht" to { r -> r.icon == "★" }, "ungelesen" to { r -> r.icon == "✉" && r.bar == Accent.BLUE },
             "gelesen" to { r -> r.icon == "✉" && r.bar == Accent.NONE },
         )),
-        // Das Sammelwidget in beiden Darstellungen; die Liste ist lang, das Bild zeigt nur, was in 560 dp passt.
-        Motiv("sammelwidget", WidgetKind.COMBINED, hoehe = 1500, darstellung = WidgetSpec.LIST),
+        // Das Sammelwidget in beiden Darstellungen; die Liste ist lang, das Bild zeigt nur den oberen Teil (660 dp); auf der Website blendet ihn CSS unten aus.
+        Motiv("sammelwidget", WidgetKind.COMBINED, hoehe = 660, darstellung = WidgetSpec.LIST),
         Motiv("sammelwidget_reiter", WidgetKind.COMBINED, darstellung = WidgetSpec.TABS),
         // Die Übersicht ist lang: Das Bild zeigt nur die Zeilen, die in 520 dp passen; die Ausschnitte
         // kommen aus der ganzen Liste.
