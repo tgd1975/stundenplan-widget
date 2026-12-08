@@ -112,7 +112,7 @@ final class SettingsModel: ObservableObject {
                     self.diagnoseNote = "Gespeichert: \(url.lastPathComponent). \(Diagnose.hint)"
                 } catch {
                     self.store.errors.log(error)
-                    self.diagnoseNote = "Die Datei konnte nicht gespeichert werden."
+                    self.diagnoseNote = AppInfo.diagnoseFailed   // fest: nie Text der Ausnahme (SI-7)
                     self.diagnoseFailed = true
                 }
             }
@@ -395,7 +395,7 @@ struct SettingsView: View {
                     Text(AppInfo.diagnosing).font(.caption).foregroundStyle(.secondary)
                 }
                 Spacer()
-                Button("Diagnose erstellen …") { model.createDiagnosis() }.disabled(model.diagnosing)
+                Button(AppInfo.diagnoseButton) { model.createDiagnosis() }.disabled(model.diagnosing)
             }
             if !model.diagnoseNote.isEmpty {
                 Text(model.diagnoseNote).font(.caption).foregroundStyle(model.diagnoseFailed ? errorColor : Color.primary)
