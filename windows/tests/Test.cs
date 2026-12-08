@@ -614,6 +614,36 @@ class T
         Check("Weihnachten ohne Chanukka", At("2026-12-06 10:00", xmas, null).Ornament == "advent2" && At("2027-12-29 10:00", xmas, null).Key == "weihnachten", At("2026-12-06 10:00", xmas, null).Ornament);
         Check("Zuckerfest", At("2027-03-10 10:00", ram, null).Key == "zuckerfest", At("2027-03-10 10:00", ram, null).Key);
         Check("Ramadan", At("2027-02-20 10:00", ram, null).Key == "ramadan" && At("2031-01-03 10:00", ram, null).Key == "ramadan", At("2027-02-20 10:00", ram, null).Key);
+        // Ramadan und Zuckerfest: jeden Tag ein anderes Bild, der Reihe nach ab dem 1. Ramadan, nach 15 Tagen von vorn
+        {
+            string[] r1 = { "2027-02-08", "2027-02-09", "2027-02-22", "2027-02-23", "2027-02-24", "2027-03-09" };   // Tag 1, 2, 15, 16, 17, 30
+            string[] w1 = { "ramadan", "ramadan_laterne", "ramadan_lokum", "ramadan", "ramadan_laterne", "ramadan_lokum" };
+            bool ok = true; string got = "";
+            for (int i = 0; i < r1.Length; i++) { string o = At(r1[i] + " 10:00", ram, null).Ornament; got += o + " "; if (o != w1[i]) ok = false; }
+            Check("Ramadan: Tag 1, 2, 15, 16, 17, 30", ok, got);
+            bool alle = true;
+            for (int i = 0; i < 15; i++) if (At("2027-02-" + (8 + i).ToString("00") + " 10:00", ram, null).Ornament != Feste.RamadanMotive[i]) alle = false;
+            Check("Ramadan: 15 Bilder in fester Reihenfolge", alle && Feste.RamadanMotive.Length == 15 && At("2027-02-17 10:00", ram, null).Ornament == "ramadan_tee", "");
+            Check("Zuckerfest: drei Bilder", At("2027-03-10 10:00", ram, null).Ornament == "zuckerfest" && At("2027-03-11 10:00", ram, null).Ornament == "zuckerfest_suesses"
+                  && At("2027-03-12 10:00", ram, null).Ornament == "zuckerfest_geschenk" && At("2027-03-12 10:00", ram, null).Key == "zuckerfest"
+                  && At("2027-03-13 10:00", ram, null).Key == "fruehling", At("2027-03-11 10:00", ram, null).Ornament);
+            Check("Ramadan: Tageswechsel um Mitternacht", At("2027-02-07 23:59", ram, null).Key == "winter" && At("2027-02-08 00:00", ram, null).Ornament == "ramadan", "");
+            var plus1 = new ThemeSettings("saisonal", "ramadan") { IslamicOffset = 1 };
+            var minus2 = new ThemeSettings("saisonal", "ramadan") { IslamicOffset = -2 };
+            Check("Ramadan +1: Zählung ab dem verschobenen Beginn", At("2027-02-08 10:00", plus1, null).Key == "winter" && At("2027-02-09 10:00", plus1, null).Ornament == "ramadan"
+                  && At("2027-02-10 10:00", plus1, null).Ornament == "ramadan_laterne" && At("2027-03-10 10:00", plus1, null).Ornament == "ramadan_lokum"
+                  && At("2027-03-11 10:00", plus1, null).Ornament == "zuckerfest" && At("2027-03-13 10:00", plus1, null).Ornament == "zuckerfest_geschenk"
+                  && At("2027-03-14 10:00", plus1, null).Key == "fruehling", At("2027-02-09 10:00", plus1, null).Ornament);
+            Check("Ramadan -2: Zählung ab dem verschobenen Beginn", At("2027-02-06 10:00", minus2, null).Ornament == "ramadan" && At("2027-02-08 10:00", minus2, null).Ornament == "ramadan_datteln"
+                  && At("2027-03-07 10:00", minus2, null).Ornament == "ramadan_lokum" && At("2027-03-08 10:00", minus2, null).Ornament == "zuckerfest"
+                  && At("2027-03-10 10:00", minus2, null).Ornament == "zuckerfest_geschenk" && At("2027-03-11 10:00", minus2, null).Key == "fruehling", At("2027-02-08 10:00", minus2, null).Ornament);
+            Check("Ramadan über den Jahreswechsel 2030/31", At("2030-12-26 10:00", ram, null).Ornament == "ramadan" && At("2030-12-30 10:00", ram, null).Ornament == "ramadan_girlande"
+                  && At("2030-12-31 10:00", ram, null).Ornament == "neujahr" && At("2031-01-01 10:00", ram, null).Ornament == "neujahr"
+                  && At("2031-01-02 10:00", ram, null).Ornament == "ramadan_pide" && At("2031-01-03 10:00", ram, null).Ornament == "ramadan_vollmond"
+                  && At("2031-01-24 10:00", ram, null).Ornament == "ramadan_lokum" && At("2031-01-25 10:00", ram, null).Ornament == "zuckerfest"
+                  && At("2031-01-27 10:00", ram, null).Ornament == "zuckerfest_geschenk" && At("2031-01-28 10:00", ram, null).Key == "winter", At("2031-01-02 10:00", ram, null).Ornament);
+            Check("Ramadan: Geburtstag geht vor", At("2027-02-20 10:00", ram, new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("Mia Muster", "20.02.") }).Key == "geburtstag", "");
+        }
         Check("Ramadan ohne Weihnachten", At("2030-12-24 10:00", ram, null).Key == "winter", At("2030-12-24 10:00", ram, null).Key);
         Check("ohne Ramadan: Winter", At("2027-02-20 10:00", xmas, null).Key == "winter", "");
         Check("Herbst und Sommer", At("2027-10-01 10:00", xmas, null).Key == "herbst" && At("2027-07-01 10:00", xmas, null).Key == "sommer", "");
