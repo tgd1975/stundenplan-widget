@@ -120,13 +120,13 @@ auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
 3. Wähl im Speichern-Dialog Ordner und Namen. Vorgeschlagen wird `stundenplan-diagnose.json` im
    Ordner Dokumente.
 4. Warte kurz. Das Fenster zeigt „Diagnose wird erstellt … (kann eine halbe Minute dauern)“.
-5. Ein Fenster meldet danach, wo die Datei liegt.
+5. Danach steht dort „Gespeichert“ mit dem Namen der Datei.
 
 Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
 Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
 [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
-Meldet das Programm „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang.
+Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang. Steht dort „Die Diagnose konnte nicht erstellt werden.“, versuch es noch einmal mit einem anderen Ordner.
 
 ## So entfernst du das Programm
 
