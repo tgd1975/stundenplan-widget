@@ -59,12 +59,12 @@ Rest aus [konzepte/erledigt/website.md](konzepte/erledigt/website.md).
 
 Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/erledigt/review.md#schritte)).
 
-- [ ] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** das Attribut `account` (Benutzer@Schule@Server) steht bei `secret-tool` noch in der Befehlszeile – neuer Schlüssel mit Migration, eigener Schritt (Befund der Sicherheitsprüfung zu #115). *(Refactoring)*
 - [ ] TD-74 - **Website-Bilder mit dem Entfall im neuen Aussehen:** `android-stundenplan-standard`, das Sammelwidget und die übrigen Bilder zeigen den Entfall noch im alten Aussehen (Rest `faded`, Fach rot); aus den CI-Bildern neu aufnehmen, zusammen mit TD-22. *(Refactoring, #124)*
 - [ ] TD-75 - **`docs/gestaltung/muster.png` nach RFE-3 neu:** In der Zeile Entfall stehen Nummer, Uhrzeit, Lehrkraft und Raum in `faded`, das Fach durchgestrichen in `cancel`. Das Bild ist von Hand gestaltet und wird von keinem Werkzeug erzeugt; entscheiden, ob es aus den CI-Bildern oder aus einer Quelle (HTML mit `tokens.json`) neu entsteht. *(Refactoring, #124)*
 
 ## Erledigt
 
+- [x] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** `secret-tool` bekommt als `account` eine Kennung (HMAC mit Salz in `schluessel.salz`) statt Benutzer@Schule@Server; Einträge älterer Versionen ziehen beim ersten Zugriff um (Befund der Sicherheitsprüfung zu #115). *(Refactoring)* Mit fix/linux-schluessel-argv. [2026-12-08]
 - [x] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
   mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
   *(Gestaltung)* Mit #128 (fix/td18-linux-farben). [2026-12-08]

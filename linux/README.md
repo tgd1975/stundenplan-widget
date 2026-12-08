@@ -228,6 +228,20 @@ stehen in `gemeinsam/faelle/diagnose.json`.
   meldet den Fehler, ohne sich mit leerem Passwort anzumelden. Eine Klartextdatei
   `~/.config/stundenplan-widget/password` älterer Versionen wandert beim nächsten Abruf in den
   Schlüsselbund und wird gelöscht.
+- Die Befehlszeile von `secret-tool` sehen alle Benutzer des Rechners (`ps`). Der Eintrag heißt darum
+  „Stundenplan-Widget“ und trägt als Attribut `account` eine Kennung (32 Zeichen, ein HMAC über
+  Benutzer@Schule@Server mit einem Zufallswert aus `~/.config/stundenplan-widget/schluessel.salz`, `0600`) –
+  weder Benutzer noch Schule noch Server stehen darin. Einträge älterer Versionen (Attribut `account` =
+  Benutzer@Schule@Server) ziehen beim ersten Zugriff von selbst um; das Passwort bleibt, der alte Eintrag wird
+  gelöscht. Nur dieser Umzug nennt den alten Schlüssel noch auf der Befehlszeile, zum Lesen und zum Löschen des
+  alten Eintrags. Scheitert das Speichern, meldet das Widget den Fehler und meldet sich nicht mit dem alten Eintrag
+  an (der nächste Zugriff versucht den Umzug erneut). Scheitert nur das Löschen, räumt jeder weitere Zugriff auf, bis
+  kein alter Eintrag mehr da ist.
+- Das Salz verschlüsselt nichts. Ist es unlesbar oder kaputt, meldet das Widget einen Fehler und überschreibt es
+  nie. Fehlt es, gehört kein Eintrag mehr einem Zugang: das nächste Speichern räumt sie erst weg, speichert dann und
+  legt zuletzt ein neues Salz an (scheitert ein Schritt, bleibt kein neues Passwort liegen); auch das Entfernen eines
+  Zugangs löscht sie, und scheitert das, bleibt der Zugang mit einer Fehlermeldung. Du gibst die Passwörter neu ein.
+  `secret-tool clear service stundenplan-widget` räumt alle weg.
 - Zwischenspeicher: `~/.cache/stundenplan-widget/state-<zugang>.json`
 - Widgets: `~/.local/share/stundenplan-widget/widgets/*.conkyrc`, Autostart je Widget in `~/.config/autostart/`
 - App-Menü: `~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop`, Symbol unter
@@ -241,7 +255,7 @@ stehen in `gemeinsam/faelle/diagnose.json`.
 pkill -f stundenplan-widget/; rm -r ~/.local/share/stundenplan-widget ~/.config/stundenplan-widget ~/.cache/stundenplan-widget ~/.config/autostart/stundenplan-widget*.desktop ~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop ~/.local/share/icons/hicolor/scalable/apps/stundenplan-widget.svg
 ```
 
-Passwort aus dem Schlüsselbund entfernen: `secret-tool clear service stundenplan-widget`
+Passwörter aus dem Schlüsselbund entfernen (alle Zugänge): `secret-tool clear service stundenplan-widget`
 
 ## Aufbau und Tests
 
@@ -250,7 +264,7 @@ Passwort aus dem Schlüsselbund entfernen: `secret-tool clear service stundenpla
 | `stundenplan.py` | die Befehle (`setup`, `refresh`, `show`, `conky`, `anordnen`, `upgrade`, `diagnose` …) und der Einrichtungsdialog |
 | `einstellungen.py` | das Einstellungsfenster (GTK 4, libadwaita) |
 | `konfig.py` | Pfade, Einstellungen, Bereiche, sicheres Schreiben, Umgang mit unlesbaren Dateien |
-| `schluessel.py` | Passwörter im Schlüsselspeicher (`secret-tool`) |
+| `schluessel.py` | Passwörter im Schlüsselspeicher (`secret-tool`, Eintrag über eine Kennung statt Konto) |
 | `abruf.py` | Abruf, Zustandsdateien, Sitzungssperre |
 | `conky.py` | Darstellung, Vorlage der `.conkyrc`, Anpassung vorhandener Widget-Dateien |
 | `widgets.py` | Widget-Dateien, Anordnung, Conky starten und neu starten |
