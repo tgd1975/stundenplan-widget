@@ -417,6 +417,17 @@ class WorkflowsTest(unittest.TestCase):
                     continue
                 self.assertIn("timeout-minutes", job, f"{datei.name}: Job {name} ohne timeout-minutes")
 
+    def test_checkout_ohne_gespeicherte_anmeldung(self):
+        # Nur der Job „release“ pusht (Tags); überall sonst bleibt das Token nicht im Checkout liegen
+        for datei in self.workflows():
+            jobs = yaml.safe_load(datei.read_text(encoding="utf-8"))["jobs"]
+            for name, job in jobs.items():
+                for schritt in job.get("steps", []):
+                    if str(schritt.get("uses", "")).startswith("actions/checkout@"):
+                        erlaubt = (datei.name, name) == ("release.yml", "release")
+                        gesetzt = schritt.get("with", {}).get("persist-credentials") is False
+                        self.assertEqual(gesetzt, not erlaubt, f"{datei.name}: Job {name}")
+
     def test_signaturschluessel_nur_im_release_lauf(self):
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
         release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))

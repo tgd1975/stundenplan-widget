@@ -36,6 +36,7 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - id: plan
         run: python3 tools/versionen.py plan --nur-bis --github --notizen notizen.md
@@ -72,6 +73,7 @@ jobs:
       id-token: write       # Herkunftsnachweis (Attestierung) signieren
       attestations: write   # … und ablegen
     steps:
+      # Als einziger Checkout behält er die Anmeldung: „Tags setzen“ pusht mit ihr
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
