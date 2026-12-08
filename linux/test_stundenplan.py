@@ -769,7 +769,7 @@ class Widgets(unittest.TestCase):
         self.assertEqual(gesehen, [(w.position, w.gapX, w.gapY) for w in cfg.widgets])
         self.assertEqual(dateien, [w.file.read_text() for w in cfg.widgets])
         self.assertEqual(gesehen, [(w.position, w.gapX, w.gapY) for w in sp.load_config_with_widgets().widgets])
-        self.assertEqual("Frei (jedes Widget bleibt an seinem Platz)", sp.LAYOUTS["frei"])
+        self.assertEqual("Frei (bleibt stehen)", sp.LAYOUTS["frei"])
 
     def test_block_wraps_like_row(self):
         """Ein Block mit mehr Spalten, als in die Breite des Bildschirms passen, bricht um (wie die Zeile)."""

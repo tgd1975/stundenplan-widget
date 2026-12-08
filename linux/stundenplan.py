@@ -1210,7 +1210,7 @@ EDGE_GAP = RAND + CONKY_VERSATZ   # gap_x und gap_y zum Rand, damit der sichtbar
 EDGE_TOP = 70                     # gap_y oben, wenn die Höhe der Leiste unbekannt ist (siehe top_edge)
 MAX_PANEL = 150                   # höher ist keine Leiste: dann passt die Arbeitsfläche nicht zum Bildschirm
 WINDOW_EXTRA_W, WINDOW_EXTRA_H = 32, 34      # Conky-Fenster minus Inhalt (Rand 2 × 14, Rahmen); gemessen
-LAYOUTS = {"frei": "Frei (jedes Widget bleibt an seinem Platz)", "zeile": "Zeile (nebeneinander)",
+LAYOUTS = {"frei": "Frei (bleibt stehen)", "zeile": "Zeile (nebeneinander)",
            "spalte": "Spalte (untereinander)", "block": "Block (Raster)"}
 SIDES = {"rechts": "rechts", "links": "links", "mitte": "mittig"}
 

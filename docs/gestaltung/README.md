@@ -172,7 +172,7 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
   die Leiste des Desktops frei. „Frei“ lässt jedes Widget an seinem Platz; Zeile, Spalte und
   Block brechen um, wenn sie zu breit oder hoch werden.
   Die Auswahl heißt auf Windows und Mac „Frei (jedes Widget, wo du es hinziehst)“, unter Linux
-  „Frei (jedes Widget bleibt an seinem Platz)“, weil sich Conky-Widgets nicht ziehen lassen. Der
+  „Frei (bleibt stehen)“, weil sich Conky-Widgets nicht ziehen lassen. Der
   Hinweis, dass das Ziehen mit der Maus die Anordnung auf „Frei“ stellt, entfällt unter Linux.
 
 Stand: Linux folgt dem (`linux/einstellungen.py`). Windows und Mac heißen noch „Zugänge &

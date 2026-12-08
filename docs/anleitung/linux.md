@@ -73,7 +73,7 @@ hellen oder dunklen Hintergrund. Die Reihenfolge änderst du mit ↑ ↓ oder in
 Griff links auf einen anderen Platz ziehst. Auf der Seite **Anzeige** wählst du die **Anordnung**
 für alle:
 
-- **Frei (jedes Widget bleibt an seinem Platz):** Die Widgets bleiben, wo sie sind. Ein neues
+- **Frei (bleibt stehen):** Die Widgets bleiben, wo sie sind. Ein neues
   Widget bekommt den ersten freien Platz in seiner Ecke.
 - **Zeile:** Alle stehen nebeneinander, rechts, links oder mittig.
 - **Spalte:** Alle stehen untereinander.
