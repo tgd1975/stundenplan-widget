@@ -1,0 +1,115 @@
+/* Die Website in den Farben von docs/gestaltung/tokens.json (primary und accent "custom" in mkdocs.yml).
+   Eine Farbe ändert sich zuerst in tokens.json, dann hier; tools/test_website.py vergleicht beide. */
+:root {
+  --md-primary-fg-color: #2b45d4;              /* tinte: Kopf und Reiter */
+  --md-primary-fg-color--light: #8ea0ff;      /* accent (dunkel) */
+  --md-primary-fg-color--dark: #1f34a8;
+  --md-primary-bg-color: #ffffff;              /* on-tinte */
+  --md-accent-fg-color: #2b45d4;               /* accent (hell) */
+  --md-accent-fg-color--transparent: #2b45d41a;
+  --sw-marker: #ffe14a;                        /* marker */
+}
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #fbfaf6;              /* bg */
+  --md-typeset-color: #191c32;                 /* ink */
+  --md-typeset-a-color: #2b45d4;               /* accent */
+  --md-code-bg-color: #ffffff;                 /* surface */
+  --sw-line: #e2e4ee;                          /* line */
+  --sw-now: #fff2a8;                           /* now */
+  --sw-change: #a35000;                        /* change */
+  --sw-on-status: #ffffff;                     /* on-status */
+}
+[data-md-color-scheme="slate"] {
+  --md-default-bg-color: #151931;              /* bg */
+  --md-typeset-color: #eceef8;                 /* ink */
+  --md-accent-fg-color: #8ea0ff;               /* accent (dunkel) */
+  --md-accent-fg-color--transparent: #8ea0ff1a;
+  --md-typeset-a-color: #8ea0ff;               /* accent */
+  --md-code-bg-color: #1d2240;                 /* surface */
+  --sw-line: #2d3358;                          /* line */
+  --sw-now: #403a1a;                           /* now */
+  --sw-change: #ffae57;                        /* change */
+  --sw-on-status: #151931;                     /* on-status */
+}
+
+/* Logo im Kopf: die Bildmarke auf tinte, so hoch wie der Titel */
+.md-header__button.md-logo img { height: 1.5rem; width: auto; }
+
+/* Überschriften in Lexend SemiBold */
+.md-typeset h1, .md-typeset h2, .md-typeset h3 { font-weight: 600; }
+.md-typeset h1 { color: var(--md-typeset-color); }
+
+/* Textmarker: <mark> wie mit dem Marker über den Text gezogen */
+.md-typeset mark { color: inherit; background-color: var(--sw-now); padding: 0 .15em; border-radius: .2em; }
+
+/* Knöpfe mit runden Enden (radius-pill), Karten und Bilder mit radius-card */
+.md-typeset .md-button { border-radius: 999px; }
+.md-typeset .grid.cards > ul > li, .md-typeset .grid > .card { border-radius: 14px; border-color: var(--sw-line); }
+.md-typeset .admonition, .md-typeset details { border-radius: 10px; }
+
+/* „Was ist neu“: Marke je Version wie eine Pill der Widgets; Stabil in accent, Beta in change */
+.md-typeset .sw-marke {
+  display: inline-block; margin-right: .3em; padding: 0 .65em; border-radius: 999px;
+  font-size: .68rem; font-weight: 700; line-height: 1.7;
+  color: var(--sw-on-status); background-color: var(--md-typeset-a-color);
+}
+.md-typeset .sw-marke--beta { background-color: var(--sw-change); }
+
+/* Geräte-Knöpfe der Startseite, auch umgebrochen mit Abstand */
+.md-typeset .sw-knoepfe p { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+/* Widget-Seiten: Bild links, Erklärung rechts, am Handy untereinander */
+.md-typeset .sw-widget { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.2rem; }
+.md-typeset .sw-bild { flex: 0 1 15rem; margin: 0 auto; }
+.md-typeset .sw-erklaerung { flex: 1 1 15rem; }
+/* Die Bilder sind in doppelter Auflösung; der Schatten folgt den runden Ecken der Widgets */
+.md-typeset .sw-bild img, .md-typeset .sw-zeichen img, .md-typeset .sw-karten img {
+  filter: drop-shadow(0 .05rem .2rem rgb(0 0 0 / .25));
+}
+
+/* Karten der Widgets: der obere Teil des Bilds */
+.md-typeset .sw-karten img {
+  width: 100%; max-height: 8rem; object-fit: cover; object-position: top; border-radius: 14px 14px 0 0;
+}
+
+/* „Farben und Zeichen“: Ausschnitt, Bedeutung, wann */
+.md-typeset .sw-zeichen img { width: 13.8rem; max-width: 100%; border-radius: .3rem; }
+.md-typeset .sw-zeichen td:first-child { width: 15rem; }
+
+/* Am Handy stehen die Zellen beider Tabellen untereinander statt nebeneinander */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .sw-zeichen table:not([class]), .md-typeset .sw-bedienung table:not([class]) { display: block; width: 100%; border: 0; }
+  .md-typeset .sw-zeichen table:not([class]) thead, .md-typeset .sw-bedienung table:not([class]) thead { display: none; }
+  .md-typeset .sw-zeichen table:not([class]) tbody, .md-typeset .sw-bedienung table:not([class]) tbody { display: block; }
+  .md-typeset .sw-zeichen table:not([class]) tr, .md-typeset .sw-bedienung table:not([class]) tr {
+    display: block; padding: .6rem 0; border-top: .05rem solid var(--sw-line);
+  }
+  .md-typeset .sw-zeichen table:not([class]) td, .md-typeset .sw-bedienung table:not([class]) td {
+    display: block; width: auto; min-width: 0; padding: .2rem 0; border: 0;
+  }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(2)::before { content: "Windows: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(3)::before { content: "Android: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(4)::before { content: "iPhone: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(5)::before { content: "Mac: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(6)::before { content: "Linux: "; font-weight: 700; }
+}
+
+/* Jahreszeiten: vier Bilder desselben Widgets, am Handy zwei mal zwei; gezeigt wird der obere Teil */
+.md-typeset .sw-reihe { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin: 1em 0; }
+.md-typeset .sw-reihe figure { width: auto; margin: 0; }
+.md-typeset .sw-reihe figcaption { margin: .4rem auto 0; font-size: .64rem; font-style: normal; }
+.md-typeset .sw-reihe img {
+  width: 100%; max-height: 10rem; object-fit: cover; object-position: top; border-radius: .7rem .7rem 0 0;
+  filter: drop-shadow(0 .05rem .2rem rgb(0 0 0 / .25));
+}
+@media screen and (min-width: 45em) { .md-typeset .sw-reihe { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+/* Feste: wie „Farben und Zeichen“, aber mit dem oberen Teil des Widgets */
+.md-typeset .sw-feste img { max-height: 10rem; object-fit: cover; object-position: top; border-radius: .7rem .7rem 0 0; }
+
+/* Bilder der Einstellung aus der App */
+.md-typeset .sw-einstellung img { width: 22rem; border: .05rem solid var(--sw-line); border-radius: .4rem; }
+
+/* Der Streifen aller Schmuckbilder bleibt am Handy groß und lässt sich seitlich schieben */
+.md-typeset .sw-schmuck { overflow-x: auto; }
+.md-typeset .sw-schmuck img { width: 45rem; max-width: none; }

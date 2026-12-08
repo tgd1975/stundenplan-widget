@@ -35,8 +35,10 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
 2. **Keine Abhängigkeiten zur Laufzeit.** Windows: nur .NET-Framework-Bordmittel, kompilierbar mit
    dem eingebauten C#-5-Compiler. Android: nur Framework-APIs (kein AndroidX). iPhone und Mac: nur Apple-Frameworks (keine Swift-Pakete). Linux: nur die
    Python-Standardbibliothek. Das hält Installation und Prüfung einfach.
-3. **Eine Sitzung pro Konto, sparsam abrufen.** WebUntis erlaubt pro Konto nur eine Sitzung;
-   die Widgets melden sich an, holen alles seriell und melden sich ab.
+3. **Eine Sitzung pro Konto, sparsam abrufen.** Die Widgets melden sich an, holen alles seriell
+   und melden sich ab. Ob WebUntis mehrere API-Sitzungen eines Kontos gleichzeitig zulässt, ist
+   ungeprüft; die Sitzung im Browser beendet ein Abruf nicht
+   ([Schnittstellen](schnittstellen.md)).
 4. **Fehler pro Bereich.** Ein gesperrter Bereich (z. B. Klassenbuch) darf die anderen nicht
    verhindern. Falsche Zugangsdaten stoppen automatische Wiederholungen.
 5. **Keine persönlichen Daten** in Tests, Issues oder Logs. Testdaten sind fiktiv
