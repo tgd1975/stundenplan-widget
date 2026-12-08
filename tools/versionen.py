@@ -49,7 +49,7 @@ ARTEFAKTE = {
     "linux": {
         "name": "Linux",
         "pfade": ["linux/", "assets/decor/", "LICENSE"],
-        "ausser": ["linux/test_stundenplan.py"],
+        "ausser": ["linux/test_"],
     },
     "ios": {
         "name": "iPhone",

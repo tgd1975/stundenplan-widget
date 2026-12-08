@@ -60,7 +60,7 @@ Wenn ein Commit seit dem letzten Release eine Datei ändert, die in sein Paket e
 |---|---|---|
 | Android | `android/` | `android/app/src/test/`, `android/app/src/androidTest/`, `android/README.md` |
 | Windows | `windows/`, `assets/decor/`, `LICENSE` | `windows/tests/` |
-| Linux | `linux/`, `assets/decor/`, `LICENSE` | `linux/test_stundenplan.py` |
+| Linux | `linux/`, `assets/decor/`, `LICENSE` | `linux/test_*.py` |
 | iPhone | `ios/`, `assets/decor/` | `ios/Core/Tests/`, `ios/README.md` |
 | Mac | `mac/`, `ios/Core/Sources/`, `assets/decor/`, `LICENSE`, App-Symbol der iPhone-App | `mac/Tests/`, `mac/README.md` |
 
@@ -192,11 +192,11 @@ betroffen ist.
 
 | Bereich | betroffen bei Änderungen an |
 |---|---|
-| Linux | `linux/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
-| Windows | `windows/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
-| Android (Build und Emulator) | `android/`, `tools/mock_untis.py` |
-| iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten), `tools/mock_untis.py` |
-| Mac | `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE`, App-Symbol der iPhone-App |
+| Linux | `linux/`, `assets/decor/`, `tools/mock_untis.py`, `tools/gemeinsam.py`, `LICENSE`, `gemeinsam/`, `docs/gestaltung/tokens.json` |
+| Windows | `windows/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten, Übergang), `tools/mock_untis.py`, `LICENSE`, `gemeinsam/`, `docs/gestaltung/tokens.json` |
+| Android (Build und Emulator) | `android/`, `tools/mock_untis.py`, `gemeinsam/`, `docs/gestaltung/tokens.json` |
+| iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten, Übergang), `tools/mock_untis.py`, `gemeinsam/`, `docs/gestaltung/tokens.json` |
+| Mac | `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE`, App-Symbol der iPhone-App, `gemeinsam/`, `docs/gestaltung/tokens.json` |
 | Dokumentation | `docs/`, `mkdocs.yml`, `tools/test_website.py`, `tools/versionen.py`, `tools/website_bilder.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
 | keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `.claude/` (Skills und Agents), `tools/pr_warten.py` |

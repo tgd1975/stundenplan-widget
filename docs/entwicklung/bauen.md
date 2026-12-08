@@ -25,8 +25,11 @@ Zeitraum (`span`) und je `getClassregEvents`, ob ein Element dabei war (`element
 ## Linux
 
 ```bash
-STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest linux/test_stundenplan.py
+STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest discover -s linux -p "test_*.py"
 ```
+
+`test_gemeinsam.py` darunter prüft die Referenz gegen die gemeinsamen Testfälle (siehe unten) und braucht keinen
+Mock-Server.
 
 Ausprobieren ohne Installation:
 
@@ -41,6 +44,20 @@ ersetzt – im Programm gibt es dafür keinen Schalter, die Widgets lehnen `http
 ```bash
 XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 -c 'import sys; sys.path.insert(0, "linux"); import untis, stundenplan; untis.url_allowed = lambda url: url.startswith("http://127.0.0.1"); sys.exit(stundenplan.main(["setup"]))'
 ```
+
+## Gemeinsame Testfälle und fiktive Daten
+
+Was alle Plattformen gleich können müssen, steht einmal in `gemeinsam/` (Aufbau: `gemeinsam/README.md`):
+Testfälle zu den Regeln, zum Auslesen der Antworten und zu den Festen, dazu die fiktiven Namen des Mocks. Die
+erwarteten Ergebnisse rechnet die Python-Referenz; `tools/gemeinsam.py` schreibt sie:
+
+```bash
+uv run tools/gemeinsam.py            # neu erzeugen, danach den Diff von gemeinsam/ ansehen
+uv run tools/gemeinsam.py --pruefen  # meldet jede Datei, die nicht zum Code passt (läuft im Linux-Job der CI)
+```
+
+Wer `linux/untis.py` oder `linux/feste.py` ändert, erzeugt neu und gibt den Diff mit in den Pull Request: Jede
+geänderte Erwartung ist sichtbar, und jede Plattform, die nicht nachzieht, wird rot.
 
 ## Windows
 

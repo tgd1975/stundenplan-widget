@@ -28,18 +28,21 @@ import subprocess
 import sys
 
 # Ein Eintrag mit „/“ am Ende ist ein Verzeichnis, sonst genau diese Datei.
+# gemeinsam/ (Testfälle, fiktive Daten, später die Texte) und die Gestaltungswerte docs/gestaltung/tokens.json lesen
+# die Tests aller Plattformen; tools/gemeinsam.py erzeugt sie und läuft im Linux-Job.
+GEMEINSAM = ["gemeinsam/", "docs/gestaltung/tokens.json"]
 TABELLE = {
-    "linux": ["linux/", "assets/decor/", "tools/mock_untis.py", "LICENSE"],
-    # Die Tests lesen die Testfälle der Diagnose (android/app/src/test/resources/diagnose/) und die Farben
-    # (docs/gestaltung/tokens.json, Linkfarbe der Info) mit.
-    "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "docs/gestaltung/tokens.json",
-                "tools/mock_untis.py", "LICENSE"],
-    "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh"],  # Build und Emulator
-    # Die Kern-Tests lesen die Testdaten von Android mit.
-    "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py"],
+    "linux": ["linux/", "assets/decor/", "tools/mock_untis.py", "tools/gemeinsam.py", "LICENSE", *GEMEINSAM],
+    # Die Tests lesen noch die Testfälle der Diagnose (android/app/src/test/resources/diagnose/) von Android mit,
+    # bis sie auf gemeinsam/faelle/ umgestellt sind.
+    "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
+                *GEMEINSAM],
+    "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh", *GEMEINSAM],  # Build und Emulator
+    # Die Kern-Tests lesen die Testdaten von Android mit (Übergang, bis sie auf gemeinsam/faelle/ umgestellt sind).
+    "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", *GEMEINSAM],
     # Der Mac übersetzt die Quelltexte des Datenkerns mit.
     "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
-            "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"],   # App-Symbol
+            "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png", *GEMEINSAM],   # App-Symbol
     "docs": ["docs/", "mkdocs.yml", "tools/test_website.py",
              "tools/versionen.py",    # die Website nutzt die Versionsrechnung
              "tools/website_bilder.py"],

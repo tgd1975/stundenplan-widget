@@ -115,10 +115,12 @@ jobs:
         run: |
           python tools/mock_untis.py 8765 > mock.log 2>&1 &
           for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
-      - name: Tests
+      - name: Gemeinsame Testfälle und fiktive Daten passen zur Referenz
+        run: python tools/gemeinsam.py --pruefen
+      - name: Tests (alle linux/test_*.py)
         env:
           STUNDENPLAN_MOCK: http://127.0.0.1:8765
-        run: python -m unittest -v linux/test_stundenplan.py
+        run: python -m unittest discover -v -s linux -p "test_*.py"
       - name: Shell-Skripte prüfen (shellcheck)
         if: matrix.python == '3.13'
         run: shellcheck linux/get.sh linux/install.sh
@@ -181,22 +183,25 @@ jobs:
             try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; $ok = $true } catch { Start-Sleep -Milliseconds 500 }
           }
           if (-not $ok) { Get-Content mock.err; throw "Mock-Server nicht erreichbar" }
-          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
           # SI-5: das ausgelieferte Programm (build.cmd) hat keine Ausnahme für den Mock-Server …
           $release = [Reflection.Assembly]::LoadFile((Resolve-Path windows\StundenplanWidget.exe).Path)
           if ($release.GetType("StundenplanWidget.UntisClient").GetField("AllowLocalHttp")) { throw "Das ausgelieferte Programm enthält den Schalter AllowLocalHttp (SI-5)" }
+          # … die Tests laufen gegen einen eigenen Test-Build mit dem Schalter MOCK (nur dort gesetzt).
+          # Übersetzen und Ausführen aller windows\tests\*.cs steht in windows\tests\ci.cmd (auch lokal aufrufbar);
+          # Bitmaps der Widget-Arten landen in windows\tests\bilder (Artefakt unten).
           Push-Location windows
-          # … die Tests laufen gegen einen eigenen Test-Build mit dem Schalter MOCK (nur hier gesetzt)
-          $res = Get-ChildItem ..\assets\decor\*.png | ForEach-Object { "/resource:$($_.FullName),decor.$($_.Name)" }
-          & $csc /nologo /target:winexe /define:MOCK /codepage:65001 /out:tests\StundenplanWidget.exe /r:System.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Web.Extensions.dll /r:System.Security.dll $res src\*.cs
-          if ($LASTEXITCODE -ne 0) { throw "Test-Build ließ sich nicht kompilieren" }
-          & $csc /nologo /codepage:65001 /out:tests\test.exe /r:tests\StundenplanWidget.exe /r:System.Web.Extensions.dll tests\Test.cs
-          if ($LASTEXITCODE -ne 0) { throw "Tests ließen sich nicht kompilieren" }
-          & .\tests\test.exe
+          cmd /c tests\ci.cmd
           $code = $LASTEXITCODE
           Pop-Location
           Stop-Process -Id $mock.Id -Force -ErrorAction SilentlyContinue
           if ($code -ne 0) { throw "Tests fehlgeschlagen ($code)" }
+      - name: Bitmaps der Widget-Arten (Artefakt)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-bilder
+          path: windows/tests/bilder
+          if-no-files-found: ignore
       - name: Windows-Paket
         shell: pwsh
         run: |

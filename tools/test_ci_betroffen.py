@@ -31,8 +31,6 @@ class TabelleTest(unittest.TestCase):
         self.pruefen({"windows/src/App.cs": ["windows"], "windows/tests/Test.cs": ["windows"]})
         # die Tests lesen die Testfälle der Diagnose von Android
         self.pruefen({"android/app/src/test/resources/diagnose/anonymisieren.json": ["windows", "android", "ios", "mac"]})
-        # und die Farben der Gestaltung
-        self.pruefen({"docs/gestaltung/tokens.json": ["windows", "docs"]})
 
     def test_android(self):
         self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"],
@@ -53,6 +51,16 @@ class TabelleTest(unittest.TestCase):
         self.pruefen({"docs/anleitung/linux.md": ["docs"], "docs/requirements.txt": ["docs"],
                       "mkdocs.yml": ["docs"], "tools/test_website.py": ["docs"],
                       "tools/website_bilder.py": ["docs"]})
+
+    def test_gemeinsam_betrifft_jede_plattform(self):
+        # die gemeinsamen Testfälle, die fiktiven Daten und die Farben der Gestaltung lesen die Tests aller Plattformen
+        plattformen = ["linux", "windows", "android", "ios", "mac"]
+        self.pruefen({"gemeinsam/fiktiv.json": plattformen, "gemeinsam/faelle/regeln.json": plattformen,
+                      "gemeinsam/faelle/webuntis/timetable.json": plattformen, "gemeinsam/README.md": plattformen,
+                      "docs/gestaltung/tokens.json": plattformen + ["docs"]})
+
+    def test_erzeuger_der_gemeinsamen_dateien_laeuft_unter_linux(self):
+        self.pruefen({"tools/gemeinsam.py": ["linux"]})
 
     def test_gemeinsame_dateien(self):
         self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac"], "LICENSE": ["linux", "windows", "mac"],
