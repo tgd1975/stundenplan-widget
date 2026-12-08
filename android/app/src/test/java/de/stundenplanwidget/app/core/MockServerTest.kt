@@ -9,8 +9,6 @@ import org.junit.Assume.assumeTrue
 import org.junit.Before
 import org.junit.Test
 import java.net.URL
-import java.time.DayOfWeek
-import java.time.LocalDate
 import java.time.LocalDateTime
 
 /**
@@ -22,12 +20,6 @@ class MockServerTest {
     private val school = "gym-musterstadt"
 
     private fun get(path: String) = URL(mock + path).readText()
-
-    /** Der Mock hat Weihnachtsferien (23.12.2026–6.1.2027); Stunden nur, wenn im Zeitraum ein Schultag liegt. */
-    private fun expectLessons(today: LocalDate = LocalDate.now()) = (0L..13L).map { today.plusDays(it) }.any {
-        it.dayOfWeek != DayOfWeek.SATURDAY && it.dayOfWeek != DayOfWeek.SUNDAY &&
-            (it.isBefore(LocalDate.of(2026, 12, 23)) || it.isAfter(LocalDate.of(2027, 1, 6)))
-    }
 
     @Before fun setUp() {
         assumeTrue("Mock-Server nicht angegeben", mock.isNotEmpty())
@@ -42,10 +34,8 @@ class MockServerTest {
         assertEquals(1234, cd.child.id); assertEquals("Max Muster", cd.child.name)
         assertEquals(emptyMap<String, String>(), cd.errors)
         assertTrue(cd.lessons.all { it.periodFrom.isNotEmpty() })
-        if (expectLessons()) {
-            assertTrue(cd.lessons.isNotEmpty())
-            assertEquals(71, cd.child.classId); assertEquals("8b", cd.child.className)
-        }
+        assertTrue(cd.lessons.isNotEmpty())
+        assertEquals(71, cd.child.classId); assertEquals("8b", cd.child.className)
         assertEquals(4, cd.homework.size); assertEquals(1, cd.homework.count { it.completed })
         assertEquals(2, cd.exams.size); assertEquals("Mathematik", cd.exams[0].subject)
         assertEquals(setOf("absence", "late", "entry"), cd.classreg.map { it.kind }.toSet())
@@ -68,10 +58,8 @@ class MockServerTest {
         val acc = Untis.fetchAccount(mock, school, "eltern", "geheim")
         assertEquals(listOf("Max Muster", "Mia Muster"), acc.children.map { it.child.name })
         val mia = acc.children[1]
-        if (expectLessons()) {
-            assertEquals(52, mia.child.classId); assertEquals("5a", mia.child.className)
-            assertEquals(2, mia.homework.size)            // nur Mias Klasse
-        }
+        assertEquals(52, mia.child.classId); assertEquals("5a", mia.child.className)
+        assertEquals(2, mia.homework.size)            // nur Mias Klasse
         assertEquals(listOf("Deutsch"), mia.exams.map { it.subject })
         assertEquals(listOf("entry"), mia.classreg.map { it.kind })
         assertTrue(mia.lessons.all { it.className == "5a" })

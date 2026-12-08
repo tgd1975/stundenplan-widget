@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-59
+Nächste Kennung: TD-69
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -42,14 +42,14 @@ Abweichungen von `docs/gestaltung/README.md`, gefunden am 2026-12-07. Jede Platt
 Farben aus `tokens.json` (hell/dunkel), die Statusfarben je Design statt einer für beide, `now`
 für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusbalken 4 px breit.
 
-- [ ] TD-18 - **Linux/Conky:** `THEMES` und `stundenplan.conkyrc`, `PALETTES` in `linux/feste.py`
+- [ ] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
   mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
   *(Gestaltung)*
 - [ ] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
   Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
   beides ([Konzept](konzepte/erledigt/mac.md)). *(Gestaltung)*
-- [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
-  `Color.Firebrick`) in `cancel`, `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. *(Gestaltung)*
+- [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs` und `Feste.cs`; `app.ico` und Ersatzsymbol in
+  `App.cs`. (Der Fehlertext in `SettingsForm.cs` ist mit TD-53 in `cancel`.) *(Gestaltung)*
 - [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
   (`docs/entwicklung/website.md`, Abschnitt Bilder). *(Gestaltung)*
 
@@ -68,6 +68,20 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
   Erzeugen in `releases.md` – bis dahin fragt der Schlüsselbund nach jedem Update. Fertig, wenn ein
   Update auf dem echten Mac ohne Abfrage läuft. *(Konzepte ordnen)*
 
+## Review und Refactoring (konzepte/offen/review.md)
+
+Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/offen/review.md#schritte)).
+
+- [ ] TD-60 - **RF-2 (Abruf robust):** RFB-1 bis RFB-6, RFB-31, Mock-Fälle aus RFB-45, RFE-1; Sollverhalten auf allen Plattformen mit Tests gegen den Mock. Nach RF-1. *(Refactoring)*
+- [ ] TD-61 - **RF-3 (Sitzung, Speichern, Sicherheit):** RFB-7 bis RFB-16; `sicherheit.md` „Stand“, `crash.txt` in der Datenschutz-Seite. Nach RF-2. *(Refactoring)*
+- [ ] TD-62 - **RF-4 (CI härten):** RFB-17, RFB-18, RFB-50 bis RFB-52, Doku aus RFB-53; Signaturschlüssel nur im Release, Aktionen gepinnt, Dependabot, Lint zählt, Zeitgrenzen. Nach RF-1, **vor TD-1**. *(Refactoring)*
+- [ ] TD-63 - **RF-5 (Gemeinsame Testfälle):** Ordner `gemeinsam/faelle/` ohne `texte.json`; RFB-41, RFB-44, Rest aus RFB-45. Nach RF-2. *(Refactoring)*
+- [ ] TD-64 - **RF-6 (Texte und Abweichungen):** `texte.json` mit `tools/gemeinsam.py`, alle sichtbaren Texte aus der erzeugten Datei; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3; TD-20 und TD-21 um RFB-32 ergänzt; danach Linux lokal neu installieren. Nach RF-5. *(Refactoring)*
+- [ ] TD-65 - **RF-7 (Linux entflechten):** `stundenplan.py` nur noch Befehle und Dialog; RFB-19 bis RFB-21, RFB-34, RFB-37, RFB-42, RFB-49; danach Linux lokal neu installieren. Nach RF-6. *(Refactoring)*
+- [ ] TD-66 - **RF-8 (Android entflechten):** Modul `:core`, RFB-22, RFB-23, RFB-37, RFB-38, RFB-40, RFB-42, RFB-46, RFB-49. Nach RF-6. *(Refactoring)*
+- [ ] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. *(Refactoring)*
+- [ ] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. *(Refactoring)*
+
 ## Nachziehen
 
 - [ ] TD-54 - **Gesperrter oder fehlerhafter Bereich im Sammelwidget (Liste) angleichen:** die
@@ -76,10 +90,17 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
   sammelt die Fehler am Widget-Ende. Das war schon vor der Liste so und ist nicht Teil davon. Zuerst
   festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
   angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
-- [ ] TD-55 - **Konzepte und Feste aus der CI nehmen, Verweise nachziehen:** `docs/feste/` in `tools/ci_betroffen.py` ohne Job (wie `konzepte/`) und in `pages.yml` als Auslöser ausnehmen – sonst startet jede Änderung an einem Fest-Konzept den Job „Dokumentation“ und baut nach dem Merge die Website neu; dabei die Verweise auf verschobene Konzepte nachziehen: Kopf von `tools/ci_betroffen.py` (`docs/entwicklung/ci-sparsam.md`, `release-branch.md` → `konzepte/erledigt/`), `mac/Package.swift` und der Link in `mac/README.md` (`docs/entwicklung/mac.md` → `konzepte/erledigt/mac.md`). Im nächsten Pull Request, der `ci_betroffen.py` bzw. `mac/` ohnehin ändert – allein kostete das alle CI-Jobs bzw. den Mac-Job. *(Konzepte ordnen)*
 
 ## Erledigt
 
+- [x] TD-59 - **RF-1 (Testgrundlage):** Mock ohne Ferien außer mit `/_config?ferien=1`, Kopien der Ferientermine in
+  den Tests weg, alle Tests auch mit `heute=20261223` grün; Tabelle „Betroffen?“ um die gelesenen Dateien ergänzt, Test
+  Doku ↔ Tabelle; Job „Swift (Linux)“ für Kern und Mac im Pull Request mit Prüfung des Verweises; `docs/feste/` aus der
+  CI und `pages.yml`, Verweise auf verschobene Konzepte nachgezogen; Doku aus RFB-53 (`releases.md`, TD-18, TD-21)
+  (test/rf1-testgrundlage). [2026-12-08]
+- [x] TD-55 - **Konzepte und Feste aus der CI nehmen, Verweise nachziehen:** `docs/feste/` ohne Job in
+  `tools/ci_betroffen.py` und kein Auslöser in `pages.yml`; Verweise in `ci_betroffen.py`, `mac/Package.swift` und
+  `mac/README.md` auf `konzepte/erledigt/` (test/rf1-testgrundlage). [2026-12-08]
 - [x] TD-58 - **Nachziehen Android (Meldung beim Speichern):** eigene Meldung mit Abhilfe, wenn der Keystore
   das Passwort ablehnt, mit Tests (fix/td58-keystore-meldung). [2026-12-08]
 - [x] TD-35 - **RB-6 (Erstes Release über `release`):** `v2.0.0-beta.12` über #92 veröffentlicht, alle

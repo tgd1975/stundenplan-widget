@@ -72,6 +72,7 @@ jobs:
       android: ${{ steps.bereiche.outputs.android }}
       ios: ${{ steps.bereiche.outputs.ios }}
       mac: ${{ steps.bereiche.outputs.mac }}
+      swift: ${{ steps.bereiche.outputs.swift }}
       docs: ${{ steps.bereiche.outputs.docs }}
       ios_fotos: ${{ steps.fotos.outputs.ios_fotos }}
     steps:
@@ -510,6 +511,46 @@ jobs:
           path: mock.log
           if-no-files-found: ignore
 
+  # Datenkern (ios/Core) und der Teil des Mac ohne Schlüsselbund und Oberfläche laufen auch unter Linux.
+  # Das fängt Fehler im Kern und im Verweis mac/…/Core schon im Pull Request, denn iPhone und Mac
+  # laufen erst nach dem Merge (docs/entwicklung/bauen.md, Abschnitte iPhone und Mac).
+  swift:
+    name: Swift (Linux)
+    needs: betroffen
+    if: needs.betroffen.outputs.swift == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verweis mac/…/Core prüfen
+        run: |
+          link=mac/Sources/StundenplanMac/Core
+          test -L "$link" || { echo "::error title=Verweis::$link ist kein symbolischer Verweis"; exit 1; }
+          # in Git als Verweis gespeichert (Modus 120000), nicht als Datei mit dem Pfad darin
+          test "$(git ls-files -s "$link" | cut -c1-6)" = 120000 || { echo "::error title=Verweis::$link ist in Git kein Verweis"; exit 1; }
+          test "$(readlink -f "$link")" = "$PWD/ios/Core/Sources/StundenplanCore" || { echo "::error title=Verweis::$link zeigt nicht auf ios/Core/Sources/StundenplanCore"; exit 1; }
+          test -f "$link/Untis.swift" || { echo "::error title=Verweis::$link ist leer"; exit 1; }
+      - name: Mock-Server starten
+        run: |
+          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
+          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+      - name: Datenkern testen (swift test, gegen den Mock-Server)
+        run: |
+          docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/ios/Core \
+            swift:6.1 swift test --scratch-path /tmp/build 2>&1 | tail -n 80
+          exit ${PIPESTATUS[0]}
+      - name: Mac testen (ohne Schlüsselbund und Oberfläche)
+        run: |
+          docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/mac \
+            swift:6.1 swift test --scratch-path /tmp/build 2>&1 | tail -n 80
+          exit ${PIPESTATUS[0]}
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: swift-mock-log
+          path: mock.log
+          if-no-files-found: ignore
+
   docs:
     name: Dokumentation
     needs: betroffen
@@ -535,7 +576,7 @@ jobs:
   # Pflichtprüfung für release nicht erfüllen.
   ergebnis:
     name: ${{ github.base_ref == 'release' && 'Release-CI' || github.event_name == 'push' && github.ref_name == 'main' && 'Nach dem Merge' || 'CI' }}
-    needs: [betroffen, versionen, linux, windows, android, ios, mac, docs]
+    needs: [betroffen, versionen, linux, windows, android, ios, mac, swift, docs]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

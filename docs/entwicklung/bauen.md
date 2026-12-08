@@ -14,7 +14,10 @@ python3 tools/mock_untis.py 8765
 
 Schule `gym-musterstadt`, Server `http://127.0.0.1:8765`. Hilfsendpunkte: `GET /_log` (empfangene
 Anfragen mit Headern), `GET /_config?examsRest=403` (REST-Tests abschalten → Rückfall prüfen).
-Hausübungen und Tests liegen relativ zum heutigen Datum.
+Hausübungen und Tests liegen relativ zum heutigen Datum; `GET /_config?heute=20261223` setzt „heute“ im
+Mock (so lässt sich prüfen, ob ein Test vom Tag abhängt, an dem er läuft). Der Mock hat standardmäßig keine Ferien:
+`GET /_config?ferien=1` schaltet die Weihnachtsferien 23.12.2026 bis 6.1.2027 ein (ohne Stunden), `ferien=0`
+wieder aus. Tests schreiben die Ferientermine des Mocks nicht ab.
 
 ## Linux
 
