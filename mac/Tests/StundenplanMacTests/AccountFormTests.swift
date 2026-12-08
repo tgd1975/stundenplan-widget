@@ -27,7 +27,7 @@ final class AccountFormTests: StoreTestCase {
     func testHttpIsNeitherTestedNorSaved() throws {
         var f = form("http://\(MockDaten.server)/WebUntis/?school=gym-musterstadt")
         var calls = 0
-        XCTAssertThrowsError(try f.test(store) { _, _ in calls += 1; return AccountData() }) {
+        XCTAssertThrowsError(try f.test(store) { _, _, _ in calls += 1; return AccountData() }) {
             XCTAssertTrue(AccountForm.message($0).contains("https://"))
         }
         XCTAssertThrowsError(try f.save(store))
@@ -50,7 +50,7 @@ final class AccountFormTests: StoreTestCase {
         XCTAssertEqual(edit.password, "")
         XCTAssertEqual(secrets.reads, 0)
         var used = ""
-        _ = try edit.test(store) { _, p in used = p; return AccountData() }
+        _ = try edit.test(store) { _, p, _ in used = p; return AccountData() }
         XCTAssertEqual(used, "geheim")
         edit.className = "8b"
         try edit.save(store)
@@ -64,7 +64,7 @@ final class AccountFormTests: StoreTestCase {
         let acc = try f.save(store)
         secrets.failure = SecretError(message: "Schlüsselbund nicht verfügbar", status: -1)
         var calls = 0
-        XCTAssertThrowsError(try AccountForm(acc).test(store) { _, _ in calls += 1; return AccountData() }) {
+        XCTAssertThrowsError(try AccountForm(acc).test(store) { _, _, _ in calls += 1; return AccountData() }) {
             XCTAssertEqual(AccountForm.message($0), "Schlüsselbund nicht verfügbar")
         }
         XCTAssertEqual(calls, 0)
@@ -73,7 +73,7 @@ final class AccountFormTests: StoreTestCase {
     func testTestedDataIsTakenOverOnlyForTheSameInput() throws {
         var f = form()
         f.parseServerField()
-        let tested = try f.test(store) { [data] _, _ in data }
+        let tested = try f.test(store) { [data] _, _, _ in data }
         let acc = try f.save(store, tested: tested)
         XCTAssertEqual(store.loadData(acc), data)
 
