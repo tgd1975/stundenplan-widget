@@ -61,6 +61,6 @@ Stundenplan-Widget (Linux-Fassung) am 1. Jänner 2027 – Neujahr, hier ohne gew
 
 | Fest | Bilder heute | Möglich, noch nicht gezeichnet | Bleibt draußen |
 | --- | --- | --- | --- |
-| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen am Adventsonntag, Nikolausstiefel, im Advent täglich wechselnd Tanne, Schneemann, Geschenk, Glocke, Kerze, Vanillekipferl, Strohstern, Christbaumkugel, Schlitten, Stechpalme, Fäustlinge; Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
+| Weihnachten | Adventkranz mit ein bis vier brennenden Kerzen am Adventsonntag, Nikolausstiefel, im Advent täglich wechselnd Tanne, Schneemann, Geschenk, Glocke, Kerze, Vanillekipferl, Strohstern, Christbaumkugel, Schlitten, Bratapfel, Fäustlinge; Krippe, Tannenbaum, Engel, Stern | – | Kreuz, Bibelverse |
 | Chanukka | Chanukkia mit ein bis acht Lichtern | – | Davidstern, Segenssprüche; Dreidel und Speisen bewusst nicht, damit der Leuchter zählt |
 | Ramadan und Zuckerfest | Mondsichel mit Stern und Laterne; festliche Mondsichel | – | Moschee, Kaaba, arabische Schrift, Koranverse |

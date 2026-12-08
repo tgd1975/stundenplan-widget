@@ -131,7 +131,7 @@ stehen in [`konzepte/feste.md`](../konzepte/feste.md).
 |---|---|---|---|
 | – | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | `geburtstag` (Ballons) |
 | – | neujahr | 31.12. und 1.1. (Silvester und Neujahr) | `neujahr` (Feuerwerk) |
-| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | Adventsonntag: `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie der Wievielte Advent ist); 6.12. kein Sonntag: `stiefel`; sonst ein Tagesbild aus `tanne`, `schneemann`, `geschenk`, `glocke`, `kerze`, `vanillekipferl`, `strohstern`, `kugel`, `schlitten`, `stechpalme`, `faeustlinge` mit Index (Tage seit dem 1. Advent) mod 11 |
+| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | Adventsonntag: `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie der Wievielte Advent ist); 6.12. kein Sonntag: `stiefel`; sonst ein Tagesbild aus `tanne`, `schneemann`, `geschenk`, `glocke`, `kerze`, `vanillekipferl`, `strohstern`, `kugel`, `schlitten`, `bratapfel`, `faeustlinge` mit Index (Tage seit dem 1. Advent) mod 11 |
 | | weihnachten | 24.12. | `krippe` |
 | | weihnachten | 26.12. | `engel` |
 | | weihnachten | 6.1. (Dreikönig) | `stern` |

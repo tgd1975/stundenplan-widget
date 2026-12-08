@@ -20,7 +20,7 @@ Das Widget zeigt oben rechts ein Bild, das sich mit der Zeit ändert. Text gibt 
 | --- | --- |
 | Adventsonntage (1. Advent bis 4. Advent) | Adventkranz; es brennen so viele Kerzen wie der Wievielte Advent ist |
 | 6. Dezember (Nikolaus), wenn kein Adventsonntag | Nikolausstiefel |
-| übrige Tage vom 1. Advent bis 23. Dezember | jeden Tag ein anderes Bild, der Reihe nach: Tanne mit Schnee, Schneemann, Geschenk, Glocke, Kerze, Vanillekipferl, Strohstern, Christbaumkugel, Schlitten, Stechpalme, Fäustlinge – danach wieder von vorn |
+| übrige Tage vom 1. Advent bis 23. Dezember | jeden Tag ein anderes Bild, der Reihe nach: Tanne mit Schnee, Schneemann, Geschenk, Glocke, Kerze, Vanillekipferl, Strohstern, Christbaumkugel, Schlitten, Bratapfel, Fäustlinge – danach wieder von vorn |
 | 24. Dezember | Krippe |
 | 25. Dezember | Tannenbaum |
 | 26. Dezember | Engel |
@@ -30,7 +30,7 @@ Das Widget zeigt oben rechts ein Bild, das sich mit der Zeit ändert. Text gibt 
 | Element | Umsetzung |
 | --- | --- |
 | Tagesgrenze | jeweils ganztägig ab 0 Uhr, auch Heiligabend |
-| Bilder | Adventkranz aus grünen Zweigen mit roten Beeren und vier roten Kerzen, von denen eine bis vier brennen (vier Bilder, nur am Adventsonntag). An den Tagen dazwischen wechseln elf Motive: Tanne mit Schnee auf den Zweigen, Schneemann mit Hut und Schal, Geschenk mit Schleife, goldene Glocke, rote Kerze mit Tannenzweig, Vanillekipferl mit Staubzucker, Strohstern aus Strohhalmen mit Bindfaden und roter Masche, Christbaumkugel, Schlitten, Stechpalme mit roten Beeren, Fäustlinge an einer Schnur. Am 6. Dezember ein roter Nikolausstiefel. Krippe: Stall mit Futterkrippe, Kind im Stroh und Stern über dem Dach. Tannenbaum in drei Stufen mit braunem Stamm, roten, goldenen und blauen Kugeln und goldenem Stern an der Spitze. Engel mit goldenen Flügeln, hellblauem Kleid und goldenem Reif. Stern mit Schweif, wie ihn die Sternsinger tragen. |
+| Bilder | Adventkranz aus grünen Zweigen mit roten Beeren und vier roten Kerzen, von denen eine bis vier brennen (vier Bilder, nur am Adventsonntag). An den Tagen dazwischen wechseln elf Motive: Tanne mit Schnee auf den Zweigen, Schneemann mit Hut und Schal, Geschenk mit Schleife, goldene Glocke, rote Kerze mit Tannenzweig, Vanillekipferl mit Staubzucker, Strohstern aus Strohhalmen mit Bindfaden und roter Masche, Christbaumkugel, Schlitten, Bratapfel (glänzender roter Apfel mit Zimtstange und Dampf), Fäustlinge an einer Schnur. Am 6. Dezember ein roter Nikolausstiefel. Krippe: Stall mit Futterkrippe, Kind im Stroh und Stern über dem Dach. Tannenbaum in drei Stufen mit braunem Stamm, roten, goldenen und blauen Kugeln und goldenem Stern an der Spitze. Engel mit goldenen Flügeln, hellblauem Kleid und goldenem Reif. Stern mit Schweif, wie ihn die Sternsinger tragen. |
 | Farben | dunkles Design: Hintergrund dunkles Weinrot, Akzent Gold; helles Design: Hintergrund warmes Cremeweiß, Akzent Rot. Die Schriftfarben bleiben unverändert, damit alles lesbar bleibt. |
 
 Die Abbildungen am Ende dieses Dokuments zeigen alle Bilder und das Widget an Neujahr (mit erfundenen Testdaten).
@@ -59,7 +59,7 @@ Weihnachten und Neujahr haben feste Termine. Der 4. Advent ist der Sonntag vor d
 - **Brauchtum ja, Glaubenszeichen nein.** Kein Kreuz, keine Bibelverse. Krippe, Engel und der Stern der Sternsinger gehören als Brauchtum dazu.
 - **Tageswechsel um Mitternacht.** Heiligabend gilt ab 0 Uhr als Weihnachtstag, obwohl die Bescherung meist am Abend ist.
 - **Nikolaus hat ein Bild.** Am 6. Dezember steht der Nikolausstiefel – außer an einem Adventsonntag, dann geht der Kranz vor.
-- **Motive aus Österreich.** Vanillekipferl und Strohstern stehen im Advent, nicht Lebkuchenmann und Zuckerstange: Die Zuckerstange ist bei uns kein Brauch, sondern angloamerikanische Folklore.
+- **Motive aus Österreich.** Vanillekipferl, Strohstern und Bratapfel stehen im Advent, nicht Lebkuchenmann, Zuckerstange und Stechpalme: Zuckerstange und Stechpalme sind eher britisch-amerikanischer Weihnachtsschmuck, der Bratapfel gehört dagegen zum österreichischen Advent.
 
 ## Fragen an die Prüferinnen und Prüfer
 
