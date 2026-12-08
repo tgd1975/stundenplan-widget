@@ -128,7 +128,6 @@ partial class T
               && AboutInfo.DebugHint == "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
               && AboutInfo.DiagnoseHint.StartsWith("Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein.")
               && AboutInfo.NoAccount == "Bitte zuerst einen Zugang hinzufügen." && AboutInfo.DiagnoseRunning == "Diagnose wird erstellt … (kann eine halbe Minute dauern)", "");
-        Check("Copyright", AboutInfo.Copyright == "© 2026 tgd1975", AboutInfo.Copyright);
         Check("Urheberzeile wie unter Linux", AboutInfo.CopyrightLine == "© 2026 tgd1975 · MIT-Lizenz", AboutInfo.CopyrightLine);
         Check("Fester Fehlertext der Diagnose", AboutInfo.DiagnoseFailed == "Die Diagnose konnte nicht erstellt werden.", AboutInfo.DiagnoseFailed);
         Check("„Kopiert“ springt nach 2 s zurück auf „Kopieren“", AboutInfo.Copy == "Kopieren" && AboutInfo.Copied == "Kopiert" && AboutInfo.CopiedMs == 2000, "");

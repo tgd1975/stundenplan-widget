@@ -95,7 +95,6 @@ namespace StundenplanWidget
     public class Block
     {
         public string Heading = "";       // nur beim Sammelwidget als Liste
-        public string Banner = "";        // Fehlerzeile vor den Einträgen (Mitteilungen)
         public List<LessonLine> Lessons;  // Stundenplan, sonst null
         public List<Entry> Entries;       // Liste, sonst null
         public bool Grid;                 // Stundennummer-Spalte
@@ -103,7 +102,7 @@ namespace StundenplanWidget
         public int More;                  // so viele weitere fielen weg: „+ N weitere“ (Sammelwidget als Liste)
         public string Empty = "";         // Hinweis, wenn nichts da ist ("" = keiner)
         public Tone EmptyTone = Tone.Muted;
-        public string Error = "";         // Fehlerzeile unter dem Abschnitt
+        public string Error = "";         // Fehlerzeile unter dem Hinweis bzw. der Liste des Abschnitts (TD-54)
     }
 
     public class Tab
@@ -149,7 +148,7 @@ namespace StundenplanWidget
             return one;
         }
 
-        /// Zugänge, deren Stand und Fehler im Fuß stehen: der des gewählten Kindes, sonst alle vollständigen.
+        /// Zugänge, deren Stand im Fuß steht: der des gewählten Kindes, sonst alle vollständigen (die Fehler stehen für alle Zugänge).
         public static List<Account> RelevantAccounts(Board board, WidgetDef def)
         {
             var list = new List<Account>();
@@ -237,15 +236,18 @@ namespace StundenplanWidget
             else s.Blocks.Add(SectionBlock(board, def, section, kid, view, now, today, 12));
 
             // ---- Fuß: Fehler der Zugänge und Stand
-            int shownErrors = 0;
             DateTime oldest = DateTime.MaxValue;
             foreach (var a in RelevantAccounts(board, def))
             {
                 var st = board.State(a);
                 if (st.HasData && st.FetchedAt < oldest) oldest = st.FetchedAt;
-                if (st.Error.Length == 0 || shownErrors >= 2) continue;
+            }
+            // Die Fehler stammen von allen Zugängen, nicht nur von den gezeigten: ein kaputter Zugang fällt in jedem Widget auf (TD-54)
+            foreach (var a in cfg.Accounts)
+            {
+                var st = board.State(a);
+                if (st.Error.Length == 0 || s.Errors.Count >= 2) continue;
                 s.Errors.Add(cfg.Accounts.Count > 1 ? Texte.FehlerKontoZeile(a.User, st.Error) : Texte.FehlerZeile(st.Error));
-                shownErrors++;
             }
             s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? ""
                      : Texte.StatusStand(oldest.ToString(oldest.Date == today ? "HH:mm" : "dd.MM. HH:mm"));
@@ -427,8 +429,9 @@ namespace StundenplanWidget
 
         static readonly Dictionary<string, string> Icons = new Dictionary<string, string>
         {
-            { "news", "★" }, { "message", "✉" }, { "cancel", "✗" }, { "change", "⇄" },
-            { "exam", "✎" }, { "homework", "☐" }, { "absence", "⚑" }, { "entry", "☰" },
+            { "news", Texte.SymbolNachrichtDesTages }, { "message", Texte.SymbolMitteilung }, { "cancel", Texte.SymbolEntfall },
+            { "change", Texte.SymbolAenderung }, { "exam", Texte.SymbolTest }, { "homework", Texte.SymbolHausuebung },
+            { "absence", Texte.SymbolAbwesenheit }, { "entry", Texte.SymbolEintrag },
         };
 
         /// Zugänge, aus denen Übersicht und Mitteilungen ihre Mitteilungen nehmen: bei „alle“ alle, sonst die der gewählten Kinder.
@@ -467,7 +470,7 @@ namespace StundenplanWidget
                 var it = new Entry();
                 it.Bar = t; it.SymbolTone = t;
                 string sym;
-                it.Symbol = Icons.TryGetValue(o.Kind, out sym) ? sym : "•";
+                it.Symbol = Icons.TryGetValue(o.Kind, out sym) ? sym : Texte.SymbolStandard;
                 it.Title = o.Title; it.Detail = o.Detail;
                 it.Left = Views.Cut(o.Child, 7); it.LeftTone = t;   // der Kindname links in der Statusfarbe, auf 7 Zeichen gekürzt (wie Linux)
                 b.Entries.Add(it);
@@ -502,11 +505,11 @@ namespace StundenplanWidget
                 users.Add(a.User); data.Add(st);
             }
             string err = Views.MessagesError(users, data, cfg.Accounts.Count > 1);
-            var items = Entries(Views.MessageRows(msgs, today, 12));
-            if (items.Count == 0)
-                return err.Length > 0 ? Note(err, Tone.Cancel) : Note(!anyData ? Texte.LeerKeineDaten : Texte.LeerMitteilungen, Tone.Muted);
+            // Hinweis (oder die Liste), darunter die rote Zeile (TD-54)
             var b = new Block();
-            b.Entries = items; b.Banner = err;
+            b.Entries = Entries(Views.MessageRows(msgs, today, 12));
+            b.Empty = !anyData && err.Length == 0 ? Texte.LeerKeineDaten : Texte.LeerMitteilungen;
+            b.Error = err;
             return b;
         }
     }

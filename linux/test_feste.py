@@ -37,21 +37,25 @@ class Festivals(unittest.TestCase):
         self.assertEqual("standard", self.at("2026-12-24 10:00", feste.ThemeSettings("gibtsnicht")).key)
 
     def test_palettes_follow_tokens(self):
+        """Jede Palette Wert für Wert gegen tokens.json: Hintergrund, Akzent und – wo tokens.json eine nennt – die Farbe der
+        laufenden Stunde (sonst bleibt sie leer: es gilt die des Grunddesigns)."""
         tokens = json.loads((Path(__file__).resolve().parent.parent / "docs/gestaltung/tokens.json").read_text("utf-8"))
         templates = tokens["templates"]["palettes"]
         self.assertEqual(list(feste.COLOR_THEMES), list(templates))
         for key, t in templates.items():
             self.assertEqual(feste.COLOR_THEMES[key], t["name"])
-            for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
-                self.assertEqual((t[mode]["bg"], t[mode]["accent"]), (f"#{palette.bg.lower()}", f"#{palette.accent.lower()}"))
+        seen = []
+        for group in ("seasonal", "templates"):
+            for key, designs in tokens[group]["palettes"].items():
+                seen.append(key)
+                for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
+                    t = designs[mode]
+                    want = (t["bg"], t["accent"], t.get("now", ""))
+                    self.assertEqual(want, tuple(f"#{c.lower()}" if c else "" for c in (palette.bg, palette.accent, palette.now)),
+                                     (key, mode))
+        self.assertEqual(sorted(seen), sorted(feste.PALETTES))   # keine Palette ohne Eintrag in tokens.json und umgekehrt
         for key in feste.SEASONS:
-            for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
-                t = tokens["seasonal"]["palettes"][key][mode]
-                self.assertEqual((t["bg"], t["accent"]), (f"#{palette.bg.lower()}", f"#{palette.accent.lower()}"))
-        for key in ("weihnachten", "chanukka", "ramadan", "zuckerfest", "geburtstag", "neujahr"):   # Feste (Standard: TD-18)
-            for palette, mode in zip(feste.PALETTES[key], ("dark", "light")):
-                t = tokens["seasonal"]["palettes"][key][mode]
-                self.assertEqual((t["bg"], t["accent"]), (f"#{palette.bg.lower()}", f"#{palette.accent.lower()}"), (key, mode))
+            self.assertTrue(all(p.now for p in feste.PALETTES[key]), key)   # Jahreszeiten haben eine laufende Stunde
 
     def test_hanukkah_dates(self):   # erster Tag (25. Kislew); bekannte Termine
         want = {2023: "2023-12-08", 2024: "2024-12-26", 2025: "2025-12-15", 2026: "2026-12-05",

@@ -48,6 +48,10 @@ on:
         required: false
       signatur_schluessel_passwort:
         required: false
+      signatur_mac_schluessel_pem:
+        required: false
+      signatur_mac_zertifikat_pem:
+        required: false
 
 permissions:
   contents: read
@@ -112,7 +116,7 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
       - name: Tests der Skripte in tools/
-        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py
+        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py tools/test_mac_signieren.py
       - name: Commit-Nachrichten prüfen, Versionen nach dem Merge zeigen
         run: >
           python3 tools/versionen.py pruefen --github
@@ -151,7 +155,7 @@ jobs:
         run: python -m unittest discover -v -s linux -p "test_*.py"
       - name: Shell-Skripte prüfen (shellcheck)
         if: matrix.python == '3.13'
-        run: shellcheck linux/get.sh linux/install.sh tools/android_bilder.sh tools/ci/*.sh
+        run: shellcheck linux/get.sh linux/install.sh tools/android_bilder.sh tools/ci/*.sh mac/*.sh
       - name: Linux-Paket
         if: matrix.python == '3.13'
         run: |
@@ -477,16 +481,39 @@ jobs:
         run: |
           set -o pipefail
           swift test 2>&1 | tail -n 120
-      - name: Paket bauen (build.sh --paket)
+      - name: Paket bauen (build.sh --paket, ad hoc signiert)
         env:
           BUILD: ${{ github.run_number }}
         run: mac/build.sh --paket
+      # Probe bei jedem Lauf: mit einem Wegwerf-Zertifikat (hier erzeugt, nicht das echte) läuft signieren.sh
+      # echt durch – Import in einen eigenen Schlüsselbund, Signatur, Prüfung – auf einer Kopie der App.
+      - name: Signierprobe (Wegwerf-Zertifikat)
+        run: tools/ci/mac_signierprobe.sh mac/dist/StundenplanWidget.app
+      # Nur der Release-Lauf (Version gesetzt) bekommt das echte Zertifikat; Pull Requests kennen die Secrets
+      # signatur_mac_* nicht, und der Schritt läuft dort gar nicht. Nur dieser Schritt sieht sie.
+      - name: Fest signieren (nur Release, falls Zertifikat als Secret hinterlegt)
+        if: inputs.mac_version != ''
+        env:
+          MAC_SIGN_KEY_PEM: ${{ secrets.signatur_mac_schluessel_pem }}
+          MAC_SIGN_CERT_PEM: ${{ secrets.signatur_mac_zertifikat_pem }}
+        run: |
+          if [ -n "$MAC_SIGN_KEY_PEM" ] || [ -n "$MAC_SIGN_CERT_PEM" ]; then
+            mac/build.sh --nur-signieren
+            echo "FESTE_SIGNATUR=1" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Kein Mac-Zertifikat hinterlegt – die App ist ad hoc signiert (macOS fragt nach jedem Update erneut nach dem Schlüsselbund)."
+          fi
       - name: Paket prüfen (Signatur, beide Architekturen, Version)
         run: |
           mkdir entpackt
           ditto -x -k "mac/dist/StundenplanWidget-macOS-$VERSION.zip" entpackt
           app=entpackt/StundenplanWidget.app
           codesign --verify --strict --verbose=2 "$app"
+          codesign -dvv "$app" 2>&1 | grep -E '^(Identifier|Signature|Authority|CDHash)' || true
+          # Mit hinterlegtem Zertifikat darf die Signatur nicht ad hoc sein (sonst fragt der Schlüsselbund wieder)
+          if [ -n "${FESTE_SIGNATUR:-}" ]; then
+            ! codesign -dv "$app" 2>&1 | grep -q 'Signature=adhoc'
+          fi
           lipo -archs "$app/Contents/MacOS/StundenplanWidget" | tee archs
           grep -qw arm64 archs
           grep -qw x86_64 archs

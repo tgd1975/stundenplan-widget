@@ -67,7 +67,7 @@ ALLE = [".github/workflows/", "tools/ci_betroffen.py", "tools/ci/"]   # tools/ci
 APPLE = ("ios", "mac")
 # Außerdem keiner: *.md im Wurzelverzeichnis (ohne README.md).
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/test_versionen.py",
-          "tools/test_ci_betroffen.py", "tools/test_gemeinsam_texte.py", "tools/test_ci_skripte.py", "tools/test_pr_warten.py", "tools/make_decor.py",
+          "tools/test_ci_betroffen.py", "tools/test_gemeinsam_texte.py", "tools/test_ci_skripte.py", "tools/test_pr_warten.py", "tools/test_mac_signieren.py", "tools/make_decor.py",
           "tools/make_ios_icon.py", "tools/make_logo.py",
           "konzepte/",  # nur im Repo, nicht auf der Website
           "docs/feste/",  # Fest-Konzepte: nur im Repo (mkdocs.yml: exclude_docs), bauen die Website nicht

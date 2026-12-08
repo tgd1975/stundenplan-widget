@@ -267,6 +267,7 @@
     <string name="symbol_kind_zurueck">◀</string>
     <string name="symbol_mitteilung">✉</string>
     <string name="symbol_nachricht_des_tages">★</string>
+    <string name="symbol_standard">•</string>
     <string name="symbol_test">✎</string>
     <string name="tag_aenderung">Änderung</string>
     <string name="tag_entfall">Entfall</string>

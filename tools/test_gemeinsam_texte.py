@@ -25,6 +25,11 @@ BEISPIEL = {
     "zwei_platzhalter": "{n_aktuell}/{n_gesamt} {name}: {fehler}",
     "nur_platzhalter": "{wo}",
     "at_anfang": "@Anfang",
+    "fehler_zeile": "⚠ {fehler}",
+    "weitere_n": "+ {n} weitere",
+    "keine_berechtigung": "Keine Berechtigung (von der Schule nicht freigegeben).",
+    "symbol_haken": "✓",
+    "kurz_ja": "Ja",
 }
 
 
@@ -257,8 +262,9 @@ class DateienTest(unittest.TestCase):
             (w / "linux/test_a.py").write_text('z = "Noch keine Daten."\n', encoding="utf-8")
             (w / "linux/texte.py").write_text('z = "Noch keine Daten."\n', encoding="utf-8")   # erzeugte Datei zählt nicht
             treffer = gt.kopien(w, "linux")
-            self.assertEqual(len(treffer), 1)
-            self.assertIn("linux/a.py:2", treffer[0])
+            self.assertEqual(len(treffer), 2)                       # der f-String ist auch ein Literal mit dem Wortlaut
+            self.assertIn("linux/a.py:1", treffer[0])
+            self.assertIn("linux/a.py:2", treffer[1])
 
     def test_kennung_zeile_ist_ausgenommen(self):
         t, w = mit_beispiel()
@@ -313,6 +319,137 @@ class DateienTest(unittest.TestCase):
 
     def test_echtes_repo_in_ordnung(self):
         self.assertEqual(gt.pruefen(WURZEL), [])
+
+
+class VerkettungenTest(unittest.TestCase):
+    """Texte, die der Code aus Teilen zusammensetzt (TD-76): Bruchstücke, Interpolation, Verkettung."""
+
+    # Je Sprache: (Datei, [(Zeile, Fund?)]). Fund = der Code setzt einen Text aus Teilen zusammen (oder schreibt ihn hin).
+    FAELLE = {
+        "linux": ("linux/a.py", [
+            ('a = "⚠ " + fehler', True),
+            ('b = f"+ {n} weitere"', True),
+            ('c = "+ " + str(n) + " weitere"', True),
+            ('d = f"Keine Berechtigung ({wo})"', True),
+            ('e = "Keine Berechtigung" + " (von der Schule nicht freigegeben)."', True),
+            ('f = "%s: %s" % (a, b)', False),
+            ('g = f"{a}: {b}"', False),
+            ('h = "https://" + host', False),
+            ('i = "weitere" + "Zeilen"', False),
+            ('j = datei + ".json"', False),
+            ('k = "✓"', True),            # Zeichen eines Textes `symbol_…`: auch kurze Texte werden gesucht
+            ('m = "Ja"', False),          # andere kurze Texte nicht
+            ('n = "✔" + "→" + "•"', False),   # andere einzelne Zeichen auch nicht
+        ]),
+        "android": ("android/core/src/main/kotlin/A.kt", [
+            ('val a = "⚠ " + fehler', True),
+            ('val b = "+ ${n} weitere"', True),
+            ('val c = "+ $n weitere"', True),
+            ('val d = "+ " + n + " weitere"', True),
+            ('val e = "Keine Berechtigung (" + wo + ")"', True),
+            ('val f = "$a: $b"', False),
+            ('val g = "https://" + host', False),
+            ('val h = "weitere"', False),
+            ('val i = "\\$ 5 Euro"', False),
+            ('val j = name + ".json"', False),
+            ('val k = ICONS[kind] ?: "✓"', True),
+        ]),
+        "apple": ("ios/Core/A.swift", [
+            ('let a = "\\n\\n⚠ " + fehler', True),
+            ('let b = "+ \\(n) weitere"', True),
+            ('let c = "+ " + String(n) + " weitere"', True),
+            ('let d = "Keine Berechtigung (\\(wo))"', True),
+            ('let e = "\\(a): \\(b)"', False),
+            ('let f = "https://" + host', False),
+            ('let g = "weitere"', False),
+            ('let h = name + ".json"', False),
+            ('let i = icons[kind] ?? "✓"', True),
+        ]),
+        "windows": ("windows/src/A.cs", [
+            ('string a = "⚠ " + fehler;', True),
+            ('string b = "+ " + n + " weitere";', True),
+            ('string c = string.Format("+ {0} weitere", n);', True),
+            ('string d = "Keine Berechtigung (" + wo + ")";', True),
+            ('string e = a + ": " + b;', False),
+            ('string f = "https://" + host;', False),
+            ('string g = "weitere";', False),
+            ('string h = name + ".json";', False),
+            ('string i = "✓";', True),
+            ('string j = "Ja"; string k = "→";', False),
+        ]),
+    }
+
+    def pruefe(self, ziel):
+        datei, faelle = self.FAELLE[ziel]
+        t, w = mit_beispiel()
+        with t:
+            (w / datei).parent.mkdir(parents=True, exist_ok=True)
+            (w / datei).write_text("\n".join(z for z, _ in faelle) + "\n", encoding="utf-8")
+            treffer = gt.kopien(w, ziel)
+        gefunden = {int(x.split(":")[1]) for x in treffer}
+        erwartet = {i for i, (_, fund) in enumerate(faelle, 1) if fund}
+        self.assertEqual(gefunden, erwartet, "\n".join(treffer))
+
+    def test_python(self):
+        self.pruefe("linux")
+
+    def test_kotlin(self):
+        self.pruefe("android")
+
+    def test_swift(self):
+        self.pruefe("apple")
+
+    def test_csharp(self):
+        self.pruefe("windows")
+
+    def test_android_xml(self):
+        t, w = mit_beispiel()
+        with t:
+            (w / "android/app/src/main/res/layout").mkdir(parents=True)
+            (w / "android/app/src/main/res/layout/a.xml").write_text(
+                '<TextView android:text="Mehr: + %1$d weitere Zeilen" />\n<TextView android:text="Etwas anderes" />\n', encoding="utf-8")
+            treffer = gt.kopien(w, "android")
+            self.assertEqual(len(treffer), 1)
+            self.assertIn("a.xml:1: weitere_n (Bruchstück)", treffer[0])
+
+    def test_text_nennt_den_gefundenen_text(self):
+        t, w = mit_beispiel()
+        with t:
+            (w / "ios").mkdir()
+            (w / "ios/A.swift").write_text('let a = "\\n\\n⚠ " + e\n', encoding="utf-8")
+            self.assertEqual(gt.kopien(w, "apple"), ["ios/A.swift:1: fehler_zeile (Bruchstück) – „⚠“"])
+
+    def test_pruefen_meldet_zusammensetzung_mit_eigenem_text(self):
+        t, w = mit_beispiel()
+        with t:
+            gt.erzeugen(w, "linux")
+            (w / "linux/a.py").write_text('a = "⚠ " + e\nb = "Noch keine Daten."\n', encoding="utf-8")
+            probleme = gt.pruefen(w)
+            self.assertEqual(len(probleme), 2)
+            self.assertIn("linux/a.py:1: fehler_zeile (Bruchstück)", probleme[0])
+            self.assertIn("zusammensetzt", probleme[0])
+            self.assertIn("steht noch als Zeichenkette", probleme[1])
+
+    def test_ausnahme_und_kennung_gelten_auch_fuer_bruchstuecke(self):
+        t, w = mit_beispiel()
+        with t:
+            (w / "windows/src").mkdir(parents=True)
+            (w / "windows/src/A.cs").write_text(
+                '// texte-ausnahme-anfang: Attribut verlangt eine Konstante\n'
+                'string a = "+ " + n + " weitere";\n'
+                '// texte-ausnahme-ende\n'
+                'string b = "+ " + n + " weitere";\n'
+                'string c = "⚠ " + e;   // kennung\n'
+                'string d = "⚠ " + e;\n', encoding="utf-8")
+            treffer = gt.kopien(w, "windows")
+            self.assertEqual([x.split(":")[1] for x in treffer], ["4", "6"])
+
+    def test_f_string_ist_ein_literal(self):
+        t, w = mit_beispiel()
+        with t:
+            (w / "linux").mkdir()
+            (w / "linux/a.py").write_text('x = f"Unerwartete Antwort ({wo})."\n', encoding="utf-8")
+            self.assertEqual(len(gt.kopien(w, "linux")), 1)
 
 
 if __name__ == "__main__":

@@ -141,7 +141,6 @@ struct Screen: Equatable {
     var tabs: [String] = []            // Sammel: sichtbare Reiter
     var rows: [Row] = []
     var empty = ""
-    var emptyIsError = false
     var error = ""
     var status = ""
     var action: EmptyAction = .refresh
@@ -206,7 +205,8 @@ enum Present {
         let kids = selectKids(all, spec.kid)
         let relevant = (kids.isEmpty || spec.isAll) ? accounts : accounts.filter { a in kids.contains { $0.accountId == a.id } }
         let status = self.status(relevant, now, loading)
-        let error = loading ? "" : accountErrors(relevant, accounts.count > 1)
+        // Fehler aller Zugänge, nicht nur der gezeigten: ein kaputter Zugang fällt in jedem Widget auf (TD-54)
+        let error = loading ? "" : accountErrors(accounts, accounts.count > 1)
         let noData = mitHinweis(Texte.leerKeineDaten, Texte.hinweisZumLaden)
         let missingText = mitHinweis(Texte.leerKeinKind, Texte.hinweisKind)
         // Festes Kind nicht (mehr) vorhanden – aber nur, wenn sein Zugang schon Daten hat
@@ -240,14 +240,13 @@ enum Present {
             let rows = messageRows(shown.flatMap { $0.data.messages }, now, shown.first?.id ?? "")
             let names = ((1...3).contains(kids.count) && all.count > 1 && !spec.isAll) ? kids.map { $0.firstName }.joined(separator: ", ") : ""
             let msgError = messagesError(shown, accounts.count > 1)
+            // Hinweis, darunter die rote Zeile (TD-54)
             let empty: String
             if missing { empty = missingText }
-            else if !msgError.isEmpty { empty = msgError }
-            else if all.isEmpty { empty = noData }
+            else if all.isEmpty && msgError.isEmpty { empty = noData }
             else { empty = Texte.leerMitteilungen }
             return Screen(title: kind.title, date: todayText, kidName: names, rows: rows, empty: empty,
-                          emptyIsError: !missing && !msgError.isEmpty,
-                          error: (!rows.isEmpty && !msgError.isEmpty) ? [msgError, error].filter { !$0.isEmpty }.joined(separator: "\n") : error,
+                          error: missing ? error : [msgError, error].filter { !$0.isEmpty }.joined(separator: "\n"),
                           status: status, action: missing ? .configure : .refresh, theme: theme, kidCount: kids.count)
         }
 
@@ -266,27 +265,20 @@ enum Present {
         if kind == .combined && !spec.isTabs {
             // Liste: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux)
             var rows: [Row] = []
-            var err = error
             for sec in spec.shownTabs {
                 let d = sectionData(sec, kid, accounts, display, now)
                 var empty = d.empty
-                var emptyIsError = false
                 var problem = ""
                 let secError = sectionError(sec, kid, accounts)
                 if secError == Rules.classregNotOffered {
                     empty = Rules.classregNotOffered   // kein Fehler, und „keine Einträge“ wüssten wir nicht
                 } else if let e = secError, !e.isEmpty {
-                    let msg = Texte.fehlerBereichZeile(Rules.sectionTitles[sec] ?? sec, e)
-                    if d.rows.isEmpty {
-                        empty = msg
-                        emptyIsError = true
-                    } else {
-                        problem = msg
-                    }
+                    problem = Texte.fehlerBereichZeile(Rules.sectionTitles[sec] ?? sec, e)
+                    if noTimetableAndError(sec, kid) { empty = "" }
                 }
                 rows.append(Row(type: .section, title: d.heading, titleAccent: .blue))
                 if d.rows.isEmpty {
-                    rows.append(Row(type: .note, title: empty, titleAccent: emptyIsError ? .red : .gray, accountId: kid.accountId))
+                    if !empty.isEmpty { rows.append(Row(type: .note, title: empty, titleAccent: .gray, accountId: kid.accountId)) }
                 } else {
                     let cut = Rules.listCut(sec, d.rows.count)
                     rows += d.rows.prefix(cut.shown)
@@ -294,29 +286,25 @@ enum Present {
                         rows.append(Row(type: .more, title: Rules.moreText(cut.more), accountId: kid.accountId, count: cut.more))
                     }
                 }
-                if !problem.isEmpty { err = [problem, err].filter { !$0.isEmpty }.joined(separator: "\n") }
+                // Je Abschnitt unter seinem Hinweis bzw. seiner Liste, nicht gesammelt am Ende (TD-54)
+                if !problem.isEmpty { rows.append(Row(type: .note, title: problem, titleAccent: .red, accountId: kid.accountId)) }
             }
             // Mit Kinderzeile (◀ Name n/m ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
             return Screen(title: kidName.isEmpty ? kid.firstName : Texte.tagtitelHeute, date: todayText, kidName: kidName, kidPos: kidPos, canSwitch: kids.count > 1,
-                          rows: rows, error: err, status: status, theme: theme, kidIndex: idx, kidCount: kids.count)
+                          rows: rows, error: error, status: status, theme: theme, kidIndex: idx, kidCount: kids.count)
         }
         let section = kind == .combined ? self.section(spec) : kind.key
         let d = sectionData(section, kid, accounts, display, now)
         let rows = d.rows
         var empty = d.empty
         var err = error
-        var emptyIsError = false
         let secError = sectionError(section, kid, accounts)
         if secError == Rules.classregNotOffered {
             empty = Rules.classregNotOffered   // kein Fehler, und „keine Einträge“ wüssten wir nicht
         } else if let e = secError, !e.isEmpty {
-            let msg = Texte.fehlerBereichZeile(Rules.sectionTitles[section] ?? section, e)
-            if rows.isEmpty {
-                empty = msg
-                emptyIsError = true
-            } else {
-                err = [msg, err].filter { !$0.isEmpty }.joined(separator: "\n")
-            }
+            // Hinweis bleibt, die rote Zeile steht darunter (TD-54, wie Linux und Windows)
+            err = [Texte.fehlerBereichZeile(Rules.sectionTitles[section] ?? section, e), err].filter { !$0.isEmpty }.joined(separator: "\n")
+            if noTimetableAndError(section, kid) { empty = "" }
         }
         return Screen(
             title: d.title, date: d.date.isEmpty && section != "timetable" ? todayText : d.date,
@@ -325,7 +313,7 @@ enum Present {
             canSwitch: kids.count > 1,
             section: kind == .combined ? section : "",
             tabs: kind == .combined ? spec.shownTabs : [],
-            rows: rows, empty: empty, emptyIsError: emptyIsError, error: err, status: status,
+            rows: rows, empty: empty, error: err, status: status,
             theme: theme, kidIndex: idx, kidCount: kids.count
         )
     }
@@ -366,6 +354,14 @@ enum Present {
         }
     }
 
+    /**
+     * Stundenplan ohne eine einzige Stunde und mit Fehler: „Keine Stunden in den nächsten zwei Wochen“ wüssten wir nicht,
+     * deshalb steht nur die rote Zeile (wie Linux und Windows).
+     */
+    private static func noTimetableAndError(_ section: String, _ kid: Kid) -> Bool {
+        section == "timetable" && kid.data.lessons.isEmpty
+    }
+
     private static func sectionError(_ section: String, _ kid: Kid, _ accounts: [AccountView]) -> String? {
         section == "messages" ? accounts.first(where: { $0.id == kid.accountId })?.data.messagesError : kid.data.errors[section]
     }
@@ -374,18 +370,39 @@ enum Present {
      * Ein Widget, das nicht scrollt, zeigt höchstens `limit` Zeilen. Endet der Ausschnitt auf einer Abschnittsüberschrift
      * (Sammel als Liste), fällt sie weg – ohne ihren Eintrag stünde sie allein. `hidden` = die Einträge, die fehlen
      * (Stunden und Einträge einzeln, „+ N weitere“ mit seiner Zahl; Überschriften und Hinweise zählen nicht).
+     * Eine Fehlerzeile verschwindet nie: die roten Zeilen der weggefallenen Abschnitte kommen als `errors` zurück und
+     * stehen am Ende bei den Fehlern der Zugänge (wie Linux und Windows).
      */
-    static func fit(_ rows: [Row], _ limit: Int) -> (shown: [Row], hidden: Int) {
+    static func fit(_ rows: [Row], _ limit: Int) -> (shown: [Row], hidden: Int, errors: [String]) {
         var shown = Array(rows.prefix(max(0, limit)))
         if shown.last?.type == .section { shown.removeLast() }
-        let hidden = rows[shown.count...].reduce(0) { n, r in
+        let cut = rows[shown.count...]
+        let hidden = cut.reduce(0) { n, r in
             switch r.type {
             case .lesson, .item: return n + 1
             case .more: return n + r.count
             case .section, .note: return n
             }
         }
-        return (shown, hidden)
+        let errors = cut.filter { $0.type == .note && $0.titleAccent == .red }.map { $0.title }
+        return (shown, hidden, errors)
+    }
+
+    /** Die Fehlerzeilen am Fuß: zuerst die der weggefallenen Abschnitte, dann die der Zugänge – keine geht verloren. */
+    static func footerErrors(_ dropped: [String], _ error: String) -> [String] {
+        dropped + error.split(separator: "\n", omittingEmptySubsequences: true).map(String.init)
+    }
+
+    /**
+     * Wie viele Zeilen ein Widget höchstens fasst (es kann nicht scrollen). Jede Fehlerzeile am Fuß nimmt eine Zeile
+     * weg, bei kleinen Widgets (Kindwahl in der Kopfzeile, Einträge einzeilig) ebenso: lieber ein Eintrag weniger, als
+     * dass ein Fehler der Zugänge abgeschnitten wird. Mindestens eine Zeile.
+     */
+    static func rowLimit(compact: Bool, kidRow: Bool, tabs: Bool, errorLines: Int) -> Int {
+        let tab = tabs ? 1 : 0
+        if compact { return max(1, 4 - tab - errorLines) }
+        let extra = (kidRow ? 1 : 0) + tab + errorLines
+        return max(3, 9 - extra)
     }
 
     /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */
@@ -515,6 +532,6 @@ enum Present {
         let accent = kindAccent[it.kind] ?? .gray
         // Symbol in der Farbe seiner Art (Gestaltung: „Symbole der Übersicht, in ihrer Farbe“), nicht Teil des Titels
         return Row(type: .item, title: it.title, bar: accent, left: Rules.cut(it.child, 7), leftAccent: accent, detail: it.detail,
-                   icon: icons[it.kind] ?? "•", iconAccent: accent, accountId: accountId)
+                   icon: icons[it.kind] ?? Texte.symbolStandard, iconAccent: accent, accountId: accountId)
     }
 }

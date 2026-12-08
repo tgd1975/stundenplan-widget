@@ -142,27 +142,28 @@ def season(d: dt.date) -> str:
 class Palette:
     bg: str          # Hintergrund
     accent: str      # Überschriften, laufende Stunde, Schmuckfarbe
+    now: str = ""    # Hintergrund der laufenden Stunde; leer: der des Grunddesigns (tokens.json nennt keinen)
 
 
 # Farben je Design: (dunkel, hell). Textfarben bleiben die des Grunddesigns (Lesbarkeit).
 PALETTES: Dict[str, Tuple[Palette, Palette]] = {
-    "standard":    (Palette("20242E", "5CA0FF"), Palette("FCFCFE", "1A73E8")),
-    "winter":      (Palette("122637", "DDF4FF"), Palette("E8F6FF", "0B628C")),
-    "fruehling":   (Palette("132818", "8BE8A2"), Palette("EDFAEF", "14743F")),
-    "sommer":      (Palette("2A2406", "FFDA45"), Palette("FFF8D6", "875800")),
-    "herbst":      (Palette("2C1D0A", "F5A443"), Palette("FDF3E3", "96480A")),
+    "standard":    (Palette("151931", "8EA0FF"), Palette("FBFAF6", "2B45D4")),
+    "winter":      (Palette("122637", "DDF4FF", "283D4D"), Palette("E8F6FF", "0B628C", "D2E7F4")),
+    "fruehling":   (Palette("132818", "8BE8A2", "203D27"), Palette("EDFAEF", "14743F", "D7EDDD")),
+    "sommer":      (Palette("2A2406", "FFDA45", "41380D"), Palette("FFF8D6", "875800", "F3E8C1")),
+    "herbst":      (Palette("2C1D0A", "F5A443", "422C10"), Palette("FDF3E3", "96480A", "F3E2CD")),
     "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
     "chanukka":    (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
     "ramadan":     (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "866A1E")),
     "zuckerfest":  (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
     "geburtstag":  (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
     "neujahr":     (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
-    "weltraum":    (Palette("181140", "FFD45C"), Palette("F5F2FF", "5B2FC0")),
-    "ozean":       (Palette("0A2231", "4FD8E8"), Palette("ECFAFC", "006C7A")),
-    "dschungel":   (Palette("13230F", "A6E35A"), Palette("F2F9E9", "3D6B12")),
-    "einhorn":     (Palette("2A1433", "FF8EE0"), Palette("FFF1FA", "A8158A")),
-    "lava":        (Palette("29130F", "FF8A4C"), Palette("FFF3EC", "B23A00")),
-    "goth":       (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
+    "weltraum":    (Palette("181140", "FFD45C", "362A44"), Palette("F5F2FF", "5B2FC0", "E6DEF9")),
+    "ozean":       (Palette("0A2231", "4FD8E8", "133A49"), Palette("ECFAFC", "006C7A", "D4ECEF")),
+    "dschungel":   (Palette("13230F", "A6E35A", "263C19"), Palette("F2F9E9", "3D6B12", "E0EBD4")),
+    "einhorn":     (Palette("2A1433", "FF8EE0", "462449"), Palette("FFF1FA", "A8158A", "F6DBEF")),
+    "lava":        (Palette("29130F", "FF8A4C", "452217"), Palette("FFF3EC", "B23A00", "F7E1D4")),
+    "goth":       (Palette("000000", "C9CED9", "1C1D1F"), Palette("000000", "C9CED9", "1C1D1F")),
 }
 
 
