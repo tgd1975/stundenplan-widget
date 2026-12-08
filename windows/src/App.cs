@@ -10,23 +10,14 @@ using Microsoft.Win32;
 
 namespace StundenplanWidget
 {
-    /// Ein Kind aus einem Zugang, mit Anzeigename.
-    public class Kid
-    {
-        public Account Acc;
-        public ChildData Data;
-        public string Name = "";
-        public string Key { get { return Acc.Id + ":" + Data.Child.Id; } }
-        public string FirstName { get { string f = Views.FirstName(Name); return f.Length > 0 ? f : Name; } }
-    }
-
     /// Ein Prozess, ein Symbol im Infobereich, ein gemeinsamer Abruf aller Zugänge (nacheinander);
     /// danach zeichnen sich alle Widget-Fenster neu.
     public class WidgetApp : ApplicationContext
     {
-        public Config Cfg;
-        public readonly Dictionary<string, AccountData> States = new Dictionary<string, AccountData>();
-        public bool Loading;
+        public readonly Board Board;
+        public Config Cfg { get { return Board.Cfg; } }
+        public Dictionary<string, AccountData> States { get { return Board.States; } }
+        public bool Loading { get { return Board.Loading; } set { Board.Loading = value; } }
         readonly Dictionary<string, DateTime> lastAttempt = new Dictionary<string, DateTime>();
         readonly List<WidgetForm> forms = new List<WidgetForm>();
         readonly Control invoker;
@@ -41,26 +32,27 @@ namespace StundenplanWidget
             invoker.CreateControl();
             IntPtr h = invoker.Handle;   // Fenster-Handle für BeginInvoke anlegen
             string loadError;
-            Cfg = Config.TryLoad(out loadError);
-            if (Cfg == null)   // nicht mit leeren Einstellungen weitermachen: das nächste Speichern überschriebe die Zugänge
+            var loaded = Config.TryLoad(out loadError);
+            if (loaded == null)   // nicht mit leeren Einstellungen weitermachen: das nächste Speichern überschriebe die Zugänge
             {
-                MessageBox.Show(loadError, "Stundenplan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                MessageBox.Show(loadError, Texte.AppNameKurz, MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 Environment.Exit(1);
             }
+            Board = new Board(loaded);
             foreach (var a in Cfg.Accounts) States[a.Id] = Cache.Load(a);
 
             trayMenu = new ContextMenuStrip();
             trayMenu.Items.Add("…");
             trayMenu.Opening += delegate (object s, System.ComponentModel.CancelEventArgs e)
             {
-                trayMenu.Items.Clear();
+                ClearMenu(trayMenu.Items);
                 AddGlobalItems(trayMenu.Items, null);
                 e.Cancel = false;
             };
             try
             {
                 tray = new NotifyIcon();
-                tray.Text = "Stundenplan";
+                tray.Text = Texte.AppNameKurz;
                 tray.Icon = AppIcon();
                 tray.ContextMenuStrip = trayMenu;
                 tray.DoubleClick += delegate { BringAllToView(); };
@@ -94,49 +86,8 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Kinder
-        public AccountData State(Account a)
-        {
-            AccountData d;
-            if (!States.TryGetValue(a.Id, out d)) { d = new AccountData(); States[a.Id] = d; }
-            return d;
-        }
-
-        public List<Kid> AllKids()
-        {
-            var list = new List<Kid>();
-            foreach (var a in Cfg.Accounts)
-                foreach (var cd in State(a).Children)
-                {
-                    var k = new Kid();
-                    k.Acc = a; k.Data = cd;
-                    string alias;
-                    k.Name = Cfg.Aliases.TryGetValue(a.Id + ":" + cd.Child.Id, out alias) && alias.Length > 0 ? alias : cd.Child.Name;
-                    list.Add(k);
-                }
-            return list;
-        }
-
-        /// "" = alle Kinder, sonst das eine gewählte (leer, wenn es nicht/noch nicht da ist).
-        public List<Kid> KidsFor(WidgetDef w)
-        {
-            var all = AllKids();
-            if (w.ChildKey.Length == 0) return all;
-            var list = new List<Kid>();
-            foreach (var k in all) if (k.Key == w.ChildKey) list.Add(k);
-            return list;
-        }
-
-        /// Design „Jahreszeiten & Feste“ für die angezeigten Kinder.
-        public ThemeState ThemeFor(List<Kid> shown, DateTime now)
-        {
-            var bdays = new List<KeyValuePair<string, string>>();
-            foreach (var k in shown)
-            {
-                string b;
-                if (Cfg.Birthdays.TryGetValue(k.Key, out b) && b.Length > 0) bdays.Add(new KeyValuePair<string, string>(k.Name, b));
-            }
-            return Feste.ThemeFor(now, Cfg.ThemeSettings(), bdays);
-        }
+        public AccountData State(Account a) { return Board.State(a); }
+        public List<Kid> AllKids() { return Board.AllKids(); }
 
         // ------------------------------------------------------------ Widgets
         WidgetDef NewWidgetDef(string kind)
@@ -240,7 +191,7 @@ namespace StundenplanWidget
             f.Close();
             ArrangeAll();   // in Zeile, Spalte und Block rücken die übrigen nach
             if (forms.Count == 0 && tray != null)
-                try { tray.ShowBalloonTip(5000, "Stundenplan", "Alle Widgets entfernt. Neue über dieses Symbol: „Widget hinzufügen“.", ToolTipIcon.Info); } catch { }
+                try { tray.ShowBalloonTip(5000, Texte.AppNameKurz, Texte.MeldungAlleWidgetsEntfernt + " " + Texte.HinweisWidgetHinzufuegenSymbol, ToolTipIcon.Info); } catch { }
         }
 
         public void SaveConfig()
@@ -269,33 +220,33 @@ namespace StundenplanWidget
         /// Gemeinsame Einträge für das Symbol im Infobereich und das Kontextmenü der Widgets.
         public void AddGlobalItems(ToolStripItemCollection items, WidgetForm source)
         {
-            var add = new ToolStripMenuItem("Widget hinzufügen");
+            var add = new ToolStripMenuItem(Texte.MenueWidgetHinzufuegen);
             foreach (string kind in Config.Kinds)
             {
                 string k = kind;
                 add.DropDownItems.Add(Config.KindTitle(k), null, delegate { AddWidget(k); });
             }
             items.Add(add);
-            items.Add("Zugänge && Einstellungen …", null, delegate { OpenSettings(); });   // && = ein „&“ im Menü
-            items.Add("Jetzt aktualisieren", null, delegate { RefreshNow(true); });
+            items.Add(Texte.MenueEinstellungen.Replace("&", "&&"), null, delegate { OpenSettings(); });   // && = ein „&“ im Menü
+            items.Add(Texte.EinstJetztAktualisieren, null, delegate { RefreshNow(true); });
             if (source != null)
             {
                 Account acc = source.CurrentAccount();
-                var web = new ToolStripMenuItem("WebUntis im Browser öffnen", null, delegate { OpenWeb(acc); });
+                var web = new ToolStripMenuItem(Texte.MenueWebuntisOeffnen, null, delegate { OpenWeb(acc); });
                 web.Enabled = acc != null && acc.IsComplete;
                 items.Add(web);
             }
-            var auto = new ToolStripMenuItem("Mit Windows starten");
+            var auto = new ToolStripMenuItem(Texte.EinstAutostart);
             auto.Checked = Config.AutostartEnabled;
             auto.Click += delegate
             {
                 try { Config.AutostartEnabled = !Config.AutostartEnabled; }
-                catch (Exception ex) { MessageBox.Show("Autostart konnte nicht geändert werden: " + ex.Message, "Stundenplan"); }
+                catch (Exception ex) { MessageBox.Show(Texte.FehlerAutostartAendern(ex.Message), Texte.AppNameKurz); }
             };
             items.Add(auto);
             items.Add(new ToolStripSeparator());
-            items.Add("Info", null, delegate { OpenAbout(); });
-            items.Add("Beenden", null, delegate { Exit(); });
+            items.Add(Texte.EinstInfo, null, delegate { OpenAbout(); });
+            items.Add(Texte.MenueBeenden, null, delegate { Exit(); });
         }
 
         public void OpenWeb(Account a)
@@ -318,7 +269,7 @@ namespace StundenplanWidget
             catch { }
             SaveConfig();
             foreach (var f in forms.ToArray()) { f.AllowClose = true; f.Close(); }
-            if (tray != null) { tray.Visible = false; tray.Dispose(); }
+            if (tray != null) { tray.Visible = false; if (tray.Icon != null) tray.Icon.Dispose(); tray.Dispose(); }
             ExitThread();
         }
 
@@ -329,9 +280,11 @@ namespace StundenplanWidget
             settingsOpen = true;
             try
             {
+                var at = Cfg.Clone();
                 using (var f = new SettingsForm(Cfg, States))
                 {
                     if (f.ShowDialog() != DialogResult.OK) return;
+                    f.Result.KeepLayoutIfUnchanged(at, Cfg);
                     ApplySettings(f.Result, f.TestedData);
                 }
             }
@@ -375,7 +328,7 @@ namespace StundenplanWidget
                 foreach (var w in result.Widgets)
                     if (w.ChildKey.StartsWith(a.Id + ":")) w.ChildKey = "";
             }
-            Cfg = result;
+            Board.Cfg = result;
             SaveConfig();
             ApplyAll();
             RepaintAll();
@@ -400,7 +353,7 @@ namespace StundenplanWidget
             invoker.BeginInvoke((MethodInvoker)delegate
             {
                 bool anyError = false;
-                foreach (var a in Cfg.Accounts) if (State(a).Error.Length > 0 && !Rejected(a)) anyError = true;
+                foreach (var a in Cfg.Accounts) if (Refresh.RetryAfterNetwork(State(a))) anyError = true;
                 if (anyError) { lastAttempt.Clear(); resumed = true; RefreshNow(false); }
             });
         }
@@ -412,22 +365,11 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Laden
-        /// Bei falschem Passwort oder falscher Schule keine automatischen Wiederholungen (Kontosperre).
-        bool Rejected(Account a)
-        {
-            int code = State(a).ErrorCode;
-            return code == -8504 || code == -8500;
-        }
-
         bool Due(Account a, DateTime now)
         {
-            if (!a.IsComplete || Rejected(a)) return false;
-            var st = State(a);
-            bool due = resumed || (now - st.FetchedAt).TotalMinutes >= Cfg.RefreshMinutes || st.FetchedAt.Date != now.Date;
-            double minGap = st.Error.Length > 0 ? Math.Min(5, Cfg.RefreshMinutes) : 1;
             DateTime last;
             if (!lastAttempt.TryGetValue(a.Id, out last)) last = DateTime.MinValue;
-            return due && (now - last).TotalMinutes >= minGap;
+            return Refresh.Due(a.IsComplete, State(a), now, last, resumed, Cfg.RefreshMinutes);
         }
 
         /// force: alle Zugänge sofort (auch nach „Passwort falsch“) – „Jetzt aktualisieren“.
@@ -473,9 +415,7 @@ namespace StundenplanWidget
             if (res != null) st = res;
             else
             {
-                st = State(a);
-                st.Error = err ?? "Unbekannter Fehler";
-                st.ErrorCode = code;
+                st = Refresh.Failed(State(a), err, code);
             }
             States[a.Id] = st;
             Cache.Save(a, st);
@@ -498,15 +438,54 @@ namespace StundenplanWidget
                 if (ico != null) return ico;
             }
             catch { }
+            // Ersatzsymbol, wenn die Datei kein Symbol hat: das App-Symbol (docs/gestaltung/app-symbol.svg) in 32 px
             using (var bmp = new Bitmap(32, 32))
             {
-                using (var g = Graphics.FromImage(bmp))
-                {
-                    g.SmoothingMode = SmoothingMode.AntiAlias;
-                    WidgetForm.FillRound(g, Color.FromArgb(26, 115, 232), new Rectangle(1, 3, 30, 28), 5);
-                    using (var b = new SolidBrush(Color.White)) g.FillRectangle(b, 5, 11, 22, 16);
-                }
-                return Icon.FromHandle(bmp.GetHicon());
+                using (var g = Graphics.FromImage(bmp)) DrawAppSymbol(g, 32);
+                IntPtr h = bmp.GetHicon();
+                try { using (var tmp = Icon.FromHandle(h)) return (Icon)tmp.Clone(); }   // Kopie mit eigenem Handle
+                finally { DestroyIcon(h); }
+            }
+        }
+
+        [System.Runtime.InteropServices.DllImport("user32.dll")]
+        static extern bool DestroyIcon(IntPtr handle);
+
+        /// Leert ein Menü und gibt die Einträge frei (Items.Clear() allein lässt sie liegen, RFB-25).
+        public static void ClearMenu(ToolStripItemCollection items)
+        {
+            var old = new List<ToolStripItem>();
+            foreach (ToolStripItem it in items) old.Add(it);
+            items.Clear();
+            foreach (var it in old) it.Dispose();
+        }
+
+        static Color Rgb(int c) { return Color.FromArgb((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF); }
+
+        /// Die Formen von app-symbol.svg (64er-Raster, die Bildmarke um 1,15 vergrößert) auf ein Quadrat der Kantenlänge size.
+        public static void DrawAppSymbol(Graphics g, int size)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float k = size / 64f;
+            Color tinte = Rgb(Palette.Tinte), weiss = Rgb(Palette.OnTinte), marker = Rgb(Palette.Marker);
+            Painter.FillRound(g, tinte, new Rectangle(0, 0, size, size), (int)Math.Round(15 * k));
+            Func<float, float> m = delegate (float v) { return (32 + (v - 32) * 1.15f) * k; };
+            using (var b = new SolidBrush(marker))
+            using (var p = new Pen(marker, 1.2f * 1.15f * k))
+            {
+                p.LineJoin = LineJoin.Round;
+                var pts = new PointF[] { new PointF(m(11.6f), m(26.1f)), new PointF(m(53.9f), m(24.8f)), new PointF(m(52.4f), m(38.2f)), new PointF(m(10.1f), m(39.5f)) };
+                g.FillPolygon(b, pts);
+                g.DrawPolygon(p, pts);
+            }
+            float[][] rows = {   // x, y, Breite, Höhe, Radius, 1 = weiß / 0 = tinte
+                new float[] { 15, 16.5f, 7, 7, 2.5f, 1 }, new float[] { 26, 16.5f, 23, 7, 3.5f, 1 },
+                new float[] { 15, 28.5f, 7, 7, 2.5f, 0 }, new float[] { 26, 28.5f, 19, 7, 3.5f, 0 },
+                new float[] { 15, 40.5f, 7, 7, 2.5f, 1 }, new float[] { 26, 40.5f, 15, 7, 3.5f, 1 } };
+            foreach (var r in rows)
+            {
+                var rect = new Rectangle((int)Math.Round(m(r[0])), (int)Math.Round(m(r[1])), (int)Math.Round(r[2] * 1.15f * k), (int)Math.Round(r[3] * 1.15f * k));
+                Painter.FillRound(g, r[5] > 0 ? weiss : tinte, rect, (int)Math.Round(r[4] * 1.15f * k));
             }
         }
     }

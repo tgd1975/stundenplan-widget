@@ -64,9 +64,8 @@ namespace StundenplanWidget
         public int IslamicOffset = 0;
         // Anordnung aller Widgets (Layout.cs): frei = jedes bleibt, wo es steht (auch bei Einstellungen ohne diese Zeilen)
         public string Layout = "frei";         // eines aus Arranger.Layouts
-        public string LayoutSide = "rechts";   // eines aus Arranger.Sides
+        public string LayoutSide = Arranger.SideRight;   // eines aus Arranger.Sides
         public int LayoutColumns = 2;          // Spalten bei „block“ (1–6)
-        public bool Migrated;                  // beim Laden aus Version 1 übernommen
 
         public bool IsComplete
         {
@@ -77,14 +76,14 @@ namespace StundenplanWidget
         {
             switch (kind)
             {
-                case "timetable": return "Stundenplan";
-                case "homework": return "Hausübungen";
-                case "exams": return "Tests";
-                case "classreg": return "Klassenbucheinträge";
-                case "absences": return "Abwesenheiten";
-                case "messages": return "Mitteilungen";
-                case "all": return "Sammelwidget";
-                case "overview": return "Übersicht";
+                case "timetable": return Texte.AppNameKurz;
+                case "homework": return Texte.BereichHausuebungen;
+                case "exams": return Texte.BereichTests;
+                case "classreg": return Texte.BereichKlassenbuch;
+                case "absences": return Texte.BereichAbwesenheiten;
+                case "messages": return Texte.BereichMitteilungen;
+                case "all": return Texte.WidgetSammel;
+                case "overview": return Texte.BereichUebersicht;
             }
             return kind;
         }
@@ -132,6 +131,16 @@ namespace StundenplanWidget
 
         public string NewAccountId() { var ids = new List<string>(); foreach (var a in Accounts) ids.Add(a.Id); return NewId(ids); }
         public string NewWidgetId() { var ids = new List<string>(); foreach (var w in Widgets) ids.Add(w.Id); return NewId(ids); }
+
+        /// Die Anordnung aus dem Einstellungsdialog nur übernehmen, wenn der Dialog sie geändert hat: hat sie sich währenddessen
+        /// anderswo geändert (ein Widget wurde gezogen, die Anordnung wurde „frei“), bleibt die neuere (RFB-25).
+        /// at: Stand beim Öffnen des Dialogs; current: der Stand jetzt; this: das Ergebnis des Dialogs.
+        public void KeepLayoutIfUnchanged(Config at, Config current)
+        {
+            if (Layout == at.Layout) Layout = current.Layout;
+            if (LayoutSide == at.LayoutSide) LayoutSide = current.LayoutSide;
+            if (LayoutColumns == at.LayoutColumns) LayoutColumns = current.LayoutColumns;
+        }
 
         public Config Clone()
         {
@@ -187,7 +196,7 @@ namespace StundenplanWidget
                         case "server": a.Server = v.Trim(); break;
                         case "school": a.School = v.Trim(); break;
                         case "user": a.User = v.Trim(); break;
-                        case "password": a.Password = Unprotect(v, out a.PasswordUnreadable); break;
+                        case "password": a.Password = Secrets.Unprotect(v, out a.PasswordUnreadable); break;
                         case "class": a.ClassName = v.Trim(); break;
                     }
                 }
@@ -280,8 +289,8 @@ namespace StundenplanWidget
             IslamicOffset = Clamp(ToInt(Get(map, "islamicOffset", ""), 0), -2, 2);
             Layout = Get(map, "layout", "frei").Trim();
             if (Array.IndexOf(Arranger.Layouts, Layout) < 0) Layout = "frei";
-            LayoutSide = Get(map, "layoutSide", "rechts").Trim();
-            if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = "rechts";
+            LayoutSide = Get(map, "layoutSide", Arranger.SideRight).Trim();
+            if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = Arranger.SideRight;
             LayoutColumns = Clamp(ToInt(Get(map, "layoutColumns", ""), 2), 1, 6);
         }
 
@@ -291,10 +300,9 @@ namespace StundenplanWidget
             var c = new Config();
             if (map.Count == 0) return c;
             c.ReadGlobals(map);
-            c.Migrated = true;
             var a = new Account();
             a.Server = Get(map, "server", "").Trim(); a.School = Get(map, "school", "").Trim(); a.User = Get(map, "user", "").Trim();
-            a.Password = Unprotect(Get(map, "password", ""), out a.PasswordUnreadable); a.ClassName = Get(map, "class", "").Trim();
+            a.Password = Secrets.Unprotect(Get(map, "password", ""), out a.PasswordUnreadable); a.ClassName = Get(map, "class", "").Trim();
             if (a.Server.Length > 0 || a.School.Length > 0 || a.User.Length > 0)
             {
                 a.Id = c.NewAccountId();
@@ -344,7 +352,7 @@ namespace StundenplanWidget
             {
                 string p = "account." + a.Id + ".";
                 w(p + "server", a.Server); w(p + "school", a.School); w(p + "user", a.User);
-                w(p + "password", Protect(a.Password)); w(p + "class", a.ClassName);
+                w(p + "password", Secrets.Protect(a.Password)); w(p + "class", a.ClassName);
             }
             foreach (var kv in Aliases) w("alias." + kv.Key, kv.Value);
             foreach (var kv in Birthdays) w("birthday." + kv.Key, kv.Value);
@@ -378,12 +386,20 @@ namespace StundenplanWidget
             try
             {
                 if (!File.Exists(tmp)) return;
-                if (File.Exists(FilePath)) { File.Delete(tmp); return; }
+                if (File.Exists(FilePath)) { Discard(tmp); return; }
                 string text = File.ReadAllText(tmp, Encoding.UTF8);
                 if (text.StartsWith("version=") && text.EndsWith("\n")) File.Move(tmp, FilePath);
+                else Discard(tmp);   // unfertig und ohne config.txt: nicht übernehmen, aber auch nicht mit altem Klartext liegen lassen
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
+        }
+
+        /// Eine Zwischendatei verwerfen: erst überschreiben (SI-11: es kann altes Base64 oder Klartext darin liegen), dann löschen.
+        static void Discard(string path)
+        {
+            try { Wipe(path); } catch { }
+            File.Delete(path);
         }
 
         /// Laden mit Meldung statt Absturz: Ist config.txt gesperrt (Virenscanner, Synchronisierung), wird kurz neu
@@ -404,59 +420,18 @@ namespace StundenplanWidget
             }
         }
 
-        public const string LoadFailed = "Die Einstellungen (config.txt im Ordner %APPDATA%\\StundenplanWidget) lassen sich nicht lesen – "
-            + "die Datei ist gesperrt oder beschädigt. Es wurde nichts verändert. Bitte das Programm später noch einmal starten.";
+        public const string LoadFailed = Texte.EinstLadenFehlgeschlagen;
 
-        static readonly byte[] Entropy = Encoding.UTF8.GetBytes("StundenplanWidget.v1");
-
-        public static bool DpapiUnavailable;   // nur Tests: Ausfall der Windows-Verschlüsselung
-
-        /// SI-1/SI-2: nur DPAPI, kein Rückfall – ohne sie wird nichts gespeichert.
-        static string Protect(string plain)
-        {
-            if (string.IsNullOrEmpty(plain)) return "";
-            if (DpapiUnavailable) throw new CryptographicException("DPAPI nicht verfügbar");
-            byte[] enc = ProtectedData.Protect(Encoding.UTF8.GetBytes(plain), Entropy, DataProtectionScope.CurrentUser);
-            return "dpapi:" + Convert.ToBase64String(enc);
-        }
-
-        public const string NoPassword = "Bitte das Passwort eingeben.";
+        public const string NoPassword = Texte.EinstPasswortFehlt;
 
         /// "" oder warum dieser Zugang nicht benutzt oder gespeichert werden darf (SI-2, SI-5).
         public static string Refusal(Account a)
         {
             string server = UntisClient.NormalizeServer(a.Server);
-            if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return UntisClient.HttpsOnly;
+            if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return Texte.FehlerNurHttps;
             // nie ein Zugang ohne Passwort: der Abruf meldete sonst alle 5 min „Kein Passwort gespeichert“ (RFB-16)
             if (string.IsNullOrEmpty(a.Password)) return NoPassword;
-            return StorageProblem(a.Password);
-        }
-
-        /// "" wenn sich das Passwort verschlüsseln lässt, sonst die Meldung für den Benutzer.
-        public static string StorageProblem(string password)
-        {
-            try { Protect(password); return ""; }
-            catch (CryptographicException ex)
-            {
-                return "Windows kann das Passwort nicht verschlüsseln (DPAPI): " + ex.Message + " – nichts gespeichert.";
-            }
-        }
-
-        /// Fester Text der Diagnose, wenn sich ein Passwort nicht entschlüsseln lässt (ohne Meldung von Windows).
-        public const string DpapiReadFixed = "Windows-Verschlüsselung (DPAPI): Lesen fehlgeschlagen";
-
-        static string Unprotect(string stored, out bool failed)
-        {
-            failed = false;
-            try
-            {
-                if (stored.StartsWith("dpapi:"))
-                    return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(stored.Substring(6)), Entropy, DataProtectionScope.CurrentUser));
-                if (stored.StartsWith("b64:"))
-                    return Encoding.UTF8.GetString(Convert.FromBase64String(stored.Substring(4)));
-            }
-            catch { failed = stored.Length > 0; }
-            return "";
+            return Secrets.Problem(a.Password);
         }
 
         // ------------------------------------------------------------ Autostart
@@ -478,7 +453,7 @@ namespace StundenplanWidget
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (value) k.SetValue(RunName, "\"" + System.Windows.Forms.Application.ExecutablePath + "\"");
+                    if (value) k.SetValue(RunName, "\"" + System.Reflection.Assembly.GetEntryAssembly().Location + "\"");
                     else if (k.GetValue(RunName) != null) k.DeleteValue(RunName);
                 }
             }
@@ -495,44 +470,6 @@ namespace StundenplanWidget
                 }
             }
             catch { return false; }
-        }
-    }
-
-    /// Zwischenspeicher je Zugang (cache-<id>.json) – Anzeige auch offline nach Neustart.
-    public static class Cache
-    {
-        static string PathFor(string accountId) { return Path.Combine(Config.Dir, "cache-" + accountId + ".json"); }
-
-        public static void Save(Account a, AccountData data)
-        {
-            try
-            {
-                var root = new Dictionary<string, object>();
-                root["key"] = a.CacheKey;
-                root["data"] = data.ToDict();
-                string f = PathFor(a.Id), tmp = f + ".tmp";
-                File.WriteAllText(tmp, Json.Write(root), new UTF8Encoding(false));
-                Config.ReplaceFile(tmp, f);
-            }
-            catch { }
-        }
-
-        public static AccountData Load(Account a)
-        {
-            try
-            {
-                string f = PathFor(a.Id);
-                if (!File.Exists(f)) return new AccountData();
-                var root = Json.Obj(Json.Parse(File.ReadAllText(f, Encoding.UTF8)));
-                if (Json.Str(root, "key") != a.CacheKey) return new AccountData();
-                return AccountData.FromDict(Json.Obj(Json.Get(root, "data")));
-            }
-            catch { return new AccountData(); }
-        }
-
-        public static void Delete(string accountId)
-        {
-            try { File.Delete(PathFor(accountId)); } catch { }
         }
     }
 }

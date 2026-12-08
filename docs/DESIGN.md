@@ -171,6 +171,17 @@ stehen in [`docs/feste/fest.md`](feste/fest.md).
 - Fachkundige Durchsicht: Konzepte zu Weihnachten, Chanukka sowie Ramadan und Zuckerfest in
   [`docs/feste/`](feste/README.md). Ändern sich Zeitraum, Bild, Farben oder Auswahl, dort nachziehen.
 
+## Je Plattform
+
+Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleich):
+
+- **Unlesbare Einstellungsdatei (Windows):** ist `config.txt` gesperrt oder beschädigt, meldet Windows das und beendet sich,
+  ohne etwas zu überschreiben; die anderen Plattformen starten mit leerer Einstellung. Unter Windows lägen die Zugänge
+  sonst nach dem nächsten Speichern nicht mehr vor.
+
+- **Ecken des Widget-Fensters (Windows):** eckig mit 1-px-Rand; `radius-widget` (22 px) gilt unter Windows nicht
+  (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md)).
+
 ## Tests
 
 `tools/mock_untis.py` bildet beide Schnittstellen nach: Schülerkonto `max`/`geheim` (Max, 8b),

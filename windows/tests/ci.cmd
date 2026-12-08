@@ -26,7 +26,18 @@ if not "%RC%"=="0" (
   echo Test-Build liess sich nicht kompilieren.
   exit /b 1
 )
-"%CSC%" /nologo /codepage:65001 /out:tests\test.exe /r:tests\StundenplanWidget.exe /r:System.Web.Extensions.dll tests\*.cs
+rem Der Kern (alles ausser Oberflaeche und Programmstart) muss ohne System.Drawing und System.Windows.Forms uebersetzen.
+set "CORERSP=tests\core-sources.rsp"
+type nul > "%CORERSP%"
+for %%f in (src\*.cs) do call :core "%%f"
+"%CSC%" /nologo /target:library /codepage:65001 /out:tests\core.dll /r:System.dll /r:System.Web.Extensions.dll /r:System.Security.dll @%CORERSP%
+set "RC=%ERRORLEVEL%"
+del "%CORERSP%" >nul 2>&1
+if not "%RC%"=="0" (
+  echo Der Kern liess sich ohne System.Drawing und System.Windows.Forms nicht uebersetzen.
+  exit /b 1
+)
+"%CSC%" /nologo /codepage:65001 /out:tests\test.exe /r:tests\StundenplanWidget.exe /r:System.Web.Extensions.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll tests\*.cs
 if errorlevel 1 (
   echo Tests liessen sich nicht kompilieren.
   exit /b 1
@@ -35,3 +46,8 @@ if not exist tests\bilder mkdir tests\bilder
 set "STUNDENPLAN_BILDER=%CD%\tests\bilder"
 tests\test.exe
 exit /b %ERRORLEVEL%
+
+:core
+for %%u in (App.cs About.cs Painter.cs SettingsForm.cs WidgetForm.cs Program.cs) do if /i "%~nx1"=="%%u" exit /b 0
+echo %~1>> "%CORERSP%"
+exit /b 0
