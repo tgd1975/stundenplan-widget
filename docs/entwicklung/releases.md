@@ -203,7 +203,7 @@ betroffen ist.
 | Swift (Linux) | `ios/Core/`, `mac/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE`, `gemeinsam/`, `docs/gestaltung/tokens.json` (Kern und Mac ohne Schlüsselbund und Oberfläche, mit Prüfung des Verweises von mac/ auf den Kern) |
 | Dokumentation | `docs/`, `mkdocs.yml`, `README.md`, `.github/ISSUE_TEMPLATE/geraet.yml`, `tools/test_website.py`, `tools/versionen.py`, `tools/website_bilder.py`, `tools/test_website_bilder.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py`, `tools/ci/` (Schritte der Workflows) und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/test_gemeinsam_texte.py`, `tools/test_ci_skripte.py`, `tools/test_pr_warten.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `.claude/` (Skills und Agents), `tools/pr_warten.py` |
+| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/test_gemeinsam_texte.py`, `tools/test_ci_skripte.py`, `tools/test_pr_warten.py`, `tools/test_mac_signieren.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `.claude/` (Skills und Agents), `tools/pr_warten.py` |
 
 Steht eine Datei in einer Zeile und in „keiner“, gilt der genauere (längere) Eintrag: `docs/feste/` löst
 nichts aus, `docs/` sonst die Dokumentation. `tools/test_ci_betroffen.py` vergleicht diese Tabelle mit
@@ -273,7 +273,7 @@ Was daraus folgt:
 | `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe`, Quellcode, `build.cmd`, Anleitung |
 | `stundenplan-widget-linux-<linux-version>.tar.gz` | `linux/` mit Schmuckbildern, `install.sh` und `VERSION` |
 | `StundenplanWidget-iOS-<ios-version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
-| `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, ad hoc signiert, nicht bei Apple beglaubigt |
+| `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, mit eigenem Zertifikat signiert (ohne hinterlegtes Zertifikat ad hoc), nicht bei Apple beglaubigt |
 | `SHA256SUMS.txt` | Prüfsummen |
 
 ### Herkunftsnachweis
@@ -318,21 +318,104 @@ keytool -genkeypair -keystore stundenplan.keystore -alias stundenplan -keyalg RS
 base64 -w0 stundenplan.keystore > keystore.b64
 ```
 
-Unter **Settings → Secrets and variables → Actions** anlegen:
+Die Secrets setzt `gh` aus der Datei bzw. nach Eingabe, ohne `echo` und ohne Zwischenablage (so bleibt
+nichts in der Shell-Chronik oder in der Zwischenablage):
+
+```bash
+gh secret set ANDROID_KEYSTORE_BASE64 -R tgd1975/stundenplan-widget < keystore.b64
+gh secret set ANDROID_KEYSTORE_PASSWORD -R tgd1975/stundenplan-widget   # fragt nach dem Wert
+gh secret set ANDROID_KEY_ALIAS -R tgd1975/stundenplan-widget           # fragt nach dem Wert: stundenplan
+gh secret set ANDROID_KEY_PASSWORD -R tgd1975/stundenplan-widget        # fragt nach dem Wert
+```
+
+Danach `keystore.b64` löschen (`stundenplan.keystore` bleibt, siehe unten).
 
 | Secret | Wert |
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | Inhalt von `keystore.b64` |
 | `ANDROID_KEYSTORE_PASSWORD` | Passwort des Keystores |
 | `ANDROID_KEY_ALIAS` | `stundenplan` |
-| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels |
+| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels – bei PKCS12 (seit Java 9 der Standard von `keytool`) dasselbe Passwort wie `ANDROID_KEYSTORE_PASSWORD`; `keytool` fragt dann nur danach |
 
 Der Schlüssel wird nur im Release-Lauf entpackt (`release.yml` reicht die vier Secrets einzeln unter
 den Namen `signatur_*` an `ci.yml` weiter, kein `secrets: inherit`) und danach gelöscht, auch bei einem
 Fehler. Pull Requests kennen die Secrets nicht: ihre APK trägt immer den Debug-Schlüssel.
 
-Den Keystore sicher aufbewahren (Passwortmanager/Backup) – geht er verloren, können Nutzer nur
-nach Deinstallation updaten.
+**`stundenplan.keystore` samt Passwort unbedingt im Passwortmanager sichern (Datei und Passwort).** Ohne ihn
+gibt es kein Update mehr ohne Deinstallation – ein neuer Schlüssel macht jede bestehende Installation
+unbrauchbar für Updates.
+
+## Signatur der Mac-App
+
+macOS knüpft die Erlaubnis „StundenplanWidget darf auf den Schlüsselbund zugreifen“ an die Signatur der
+App. Eine Ad-hoc-Signatur ist bei jedem Bau anders – nach jedem Update fragt macOS wieder, einmal je
+Zugang. Mit einem festen, selbst erzeugten Zertifikat bleibt die Signatur gleich, und die Abfrage
+entfällt. Das Zertifikat kostet nichts, ist aber nicht bei Apple beglaubigt – an der Warnung beim
+ersten Öffnen ändert es nichts.
+
+**Wie die CI signiert:**
+
+- Der Schritt „Paket bauen“ des Mac-Jobs (`mac/build.sh --paket`) kennt kein Zertifikat und signiert
+  ad hoc.
+- Danach signiert der Schritt „Fest signieren (nur Release …)“ die fertige App neu und packt das ZIP neu
+  (`mac/build.sh --nur-signieren`, Skript `mac/signieren.sh`). Er läuft nur im Release-Lauf
+  (`if: inputs.mac_version != ''`) und ist der einzige Schritt, der die Secrets sieht. `release.yml`
+  reicht sie einzeln unter den Namen `signatur_mac_*` an `ci.yml` weiter (kein `secrets: inherit`);
+  Pull Requests und Läufe auf `main` kennen sie nicht (RF-4, SI-8).
+- `signieren.sh` legt einen eigenen Schlüsselbund mit Zufallspasswort an, importiert Schlüssel und
+  Zertifikat einzeln als PEM (`security import`), signiert mit `codesign` und löscht Schlüsselbund und
+  Arbeitsordner danach – auch bei einem Fehler oder Abbruch. Es braucht nur Werkzeuge des
+  Systems (`security`, `codesign`, notfalls `openssl` zum Umwandeln des PEM, wenn macOS das PKCS#8-PEM von
+  `openssl req` nicht liest), kein `.p12` und kein Passwort (SI-10). Ist nur eines der beiden Secrets gesetzt, bricht es ab; sind
+  beide leer, bleibt es bei ad hoc, und der Release-Lauf warnt (`::warning::`).
+- Bei **jedem** Lauf des Mac-Jobs läuft davor die „Signierprobe“ (`tools/ci/mac_signierprobe.sh`): ein
+  Wegwerf-Zertifikat, in dem Lauf mit `openssl` erzeugt, geht durch `signieren.sh` auf einer Kopie der App,
+  samt `codesign --verify --strict` – so ist der Weg auf dem macOS-Runner durchgespielt, auch ohne die
+  echten Secrets. „Paket prüfen“ verlangt im Release-Lauf mit hinterlegtem Zertifikat, dass die Signatur
+  nicht ad hoc ist.
+
+**Einmalig anlegen** (auf Linux, ohne Mac; `openssl` und die GitHub CLI `gh`, angemeldet). Alles
+zum Kopieren; die Dateien liegen nur in einem neuen Ordner, den der letzte Befehl wieder löscht:
+
+```bash
+ordner=$(mktemp -d) && cd "$ordner" && umask 077
+openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -keyout schluessel.pem -out zertifikat.pem \
+  -subj "/CN=Stundenplan Widget Mac" -addext "basicConstraints=critical,CA:false" \
+  -addext "keyUsage=critical,digitalSignature" -addext "extendedKeyUsage=critical,codeSigning"
+gh secret set MAC_SIGN_KEY_PEM -R tgd1975/stundenplan-widget < schluessel.pem
+gh secret set MAC_SIGN_CERT_PEM -R tgd1975/stundenplan-widget < zertifikat.pem
+cd ~ && rm -rf "$ordner"
+```
+
+Die Secrets nur so setzen (aus der Datei, nie mit `echo`, nie über die Zwischenablage). Der Ordner
+gehört nie ins Repo; `.gitignore` hält `*.pem`, `*.p12`, `*.b64` und `*.keychain-db` zusätzlich draußen.
+Das Löschen ist ein gewöhnliches Löschen, kein sicheres Überschreiben – deshalb gilt der Schlüssel als
+ersetzbar (siehe unten). Eine Sicherung ist nicht nötig: Geht der Schlüssel verloren, wird einfach ein neuer
+erzeugt, mit den Folgen von „Zertifikat wechseln“. Wer trotzdem sichern will, legt beide Dateien nur im
+Passwortmanager ab.
+
+Der Schlüssel liegt unverschlüsselt als Secret (wie der Android-Schlüsselspeicher, nur ohne Passwort), weil
+macOS die neueren Verschlüsselungen von `openssl pkcs12` nicht liest und die älteren (SHA-1, 3DES) SI-10
+verletzen würden.
+
+**Zertifikat wechseln.** Die Erlaubnis im Schlüsselbund hängt am Zertifikat:
+
+- *Planmäßig* (Ablauf nach zehn Jahren, Schlüssel verloren): Die Schritte oben noch einmal ausführen; sie
+  überschreiben die Secrets. Beim ersten Update danach fragt der Schlüsselbund einmal je Zugang wieder
+  (Anmeldepasswort, „Immer erlauben“); danach bleibt es still.
+- *Nach einem Leck* (Verdacht, dass der Schlüssel in fremde Hände kam – Protokolle, ein Rechner, ein Backup):
+  sofort tauschen, nicht erst beim nächsten Release (SI-8): Secrets neu setzen und mit dem nächsten Release
+  eine neu signierte App ausliefern. Wichtig: Ein neues Zertifikat **entzieht** die schon erteilte
+  „Immer erlauben“-Erlaubnis bestehender Einträge **nicht**; wer die App mit dem alten, geleakten Zertifikat
+  signiert hat, bekommt weiter ohne Abfrage Zugriff auf diese Einträge. Wer sicher gehen will, löscht in der
+  Schlüsselbundverwaltung den Eintrag `de.stundenplanwidget.mac.password` und gibt den Zugang in der App neu
+  ein; im Zweifel das WebUntis-Passwort ändern.
+
+**Prüfen** (nach dem ersten Release mit Zertifikat, auf einem Mac): `codesign -dvv StundenplanWidget.app`
+zeigt `Authority=Stundenplan Widget Mac` und kein `Signature=adhoc`; ein Update über die App fragt nicht
+mehr nach dem Schlüsselbund. Erst dann gilt M-7 als bestätigt – die CI prüft die Logik des Skripts
+(`tools/test_mac_signieren.py`), die Signatur mit einem Wegwerf-Zertifikat auf macOS und dass das Release
+nicht ad hoc ist, nicht aber das Verhalten des Schlüsselbunds nach einem Update.
 
 ## Windows-Signatur
 

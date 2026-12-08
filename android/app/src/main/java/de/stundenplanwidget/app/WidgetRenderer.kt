@@ -157,7 +157,7 @@ object WidgetRenderer {
         rv.setRemoteAdapter(R.id.list, svc)
         rv.setEmptyView(R.id.list, R.id.empty)
         rv.setTextViewText(R.id.empty, s.empty)
-        Stil.text(ctx, rv, R.id.empty, if (s.emptyIsError) R.color.cancel else R.color.muted, s.theme.isAlwaysDark)
+        Stil.text(ctx, rv, R.id.empty, R.color.muted, s.theme.isAlwaysDark)
 
         if (s.error.isNotEmpty()) {
             rv.setTextViewText(R.id.error, s.error)

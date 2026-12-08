@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Windows.Forms;
 
 namespace StundenplanWidget
@@ -36,6 +37,9 @@ namespace StundenplanWidget
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
         int entryLimit = -1, entriesDropped;
+        readonly List<string> droppedErrors = new List<string>();   // Fehlerzeilen weggekürzter Abschnitte: sie wandern in den Fuß, eine Fehlerzeile fällt nie weg
+        /// Für Tests: die Fehlerzeilen weggekürzter Abschnitte der letzten Zeichnung (sie stehen dann im Fuß).
+        public IList<string> DroppedErrorLines { get { return droppedErrors; } }
         int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
         bool listMode, listEnd;   // Sammelwidget als Liste: „+ N weitere“ gibt es nur einmal, am Ende
         readonly List<Hit> hits = new List<Hit>();
@@ -48,23 +52,23 @@ namespace StundenplanWidget
             Def = def;
             Scale = scale;
 
-            // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, klein, stand, pill
-            fTitle = new Font("Segoe UI Semibold", Gestalt.TitelPt, FontStyle.Bold);
+            // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, abschnitt, klein, stand, pill
+            fTitle = new Font("Segoe UI", Gestalt.TitelPt, FontStyle.Bold);
             fGruss = new Font("Segoe UI", Gestalt.GrussPt);
             fDate = new Font("Segoe UI", Gestalt.TextPt);                  // Raum, Hinweis bei leerer Liste, Namen der Übersicht
-            fName = new Font("Segoe UI Semibold", Gestalt.TextPt, FontStyle.Bold);   // Name des Kindes
-            fSubject = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
-            fSubjectStrike = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
-            fEntry = new Font("Segoe UI Semibold", Gestalt.EintragPt, FontStyle.Bold);
+            fName = new Font("Segoe UI", Gestalt.TextPt, FontStyle.Bold);   // Name des Kindes
+            fSubject = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold);
+            fSubjectStrike = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
+            fEntry = new Font("Segoe UI", Gestalt.EintragPt, FontStyle.Bold);
             fSmall = new Font("Segoe UI", Gestalt.KleinPt);
-            fSmallBold = new Font("Segoe UI Semibold", Gestalt.KleinPt, FontStyle.Bold);   // Überschrift im Sammelwidget als Liste
+            fSmallBold = new Font("Segoe UI", Gestalt.AbschnittPt, FontStyle.Bold);   // Abschnittsüberschrift im Sammelwidget als Liste (abschnitt, 13 px)
             fStand = new Font("Segoe UI", Gestalt.StandPt);
-            fPeriod = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
-            fPill = new Font("Segoe UI Semibold", Gestalt.PillPt, FontStyle.Bold);
+            fPeriod = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold);
+            fPill = new Font("Segoe UI", Gestalt.PillPt, FontStyle.Bold);
             fSymbol = new Font("Segoe UI Symbol", Gestalt.TextPt);
             fArrow = new Font("Segoe UI Symbol", Gestalt.TextPt);
             fTab = new Font("Segoe UI", Gestalt.KleinPt);
-            fTabSel = new Font("Segoe UI Semibold", Gestalt.KleinPt, FontStyle.Bold);
+            fTabSel = new Font("Segoe UI", Gestalt.KleinPt, FontStyle.Bold);
         }
 
         public int S(float v) { return (int)Math.Round(v * Scale); }
@@ -188,28 +192,66 @@ namespace StundenplanWidget
             using (var p = RoundRect(r, radius)) g.FillPath(b, p);
         }
 
-        const TextFormatFlags Line = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
+        // Text: Graphics.DrawString (GDI+), geglättet ohne Raster (AntiAlias; AntiAliasGridFit rundet die Zeichenabstände
+        // auf ganze Pixel, der Text wirkt gesperrt und die Kürzung kommt früher), statt TextRenderer (GDI). TextRenderer zeichnet mit der
+        // ClearType-Einstellung des Systems und trifft auf einer Bitmap (CI-Bilder) auf die GDI+-Fläche der Pills und Balken:
+        // heller Text wirkte fett und dunkel, Text auf einer Pill verschmiert (TD-72). Die Fenster des Widgets
+        // und die Bitmaps der CI zeichnen so mit demselben Weg, unabhängig von der ClearType-Einstellung.
+        static StringFormat TextFormat(TextFormatFlags extra, bool single)
+        {
+            var sf = new StringFormat(StringFormat.GenericTypographic);   // ohne Innenabstand, Breite genau
+            sf.Trimming = StringTrimming.EllipsisCharacter;
+            sf.FormatFlags |= StringFormatFlags.LineLimit;
+            if (single) { sf.FormatFlags |= StringFormatFlags.NoWrap; sf.LineAlignment = StringAlignment.Center; }
+            sf.Alignment = (extra & TextFormatFlags.HorizontalCenter) != 0 ? StringAlignment.Center
+                         : (extra & TextFormatFlags.Right) != 0 ? StringAlignment.Far : StringAlignment.Near;
+            return sf;
+        }
 
         static void DrawT(Graphics g, string s, Font f, Color c, Rectangle r, TextFormatFlags extra)
         {
             if (string.IsNullOrEmpty(s) || r.Width <= 0) return;
-            TextRenderer.DrawText(g, s, f, r, c, Line | extra);
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
+            using (var sf = TextFormat(extra, true))
+            using (var br = new SolidBrush(c))
+            {
+                // Selbst kürzen: die Kürzung von GDI+ lässt rechts Platz frei; so füllt „…“ genau die Breite, die gemessen wurde
+                sf.Trimming = StringTrimming.None;
+                g.DrawString(Ellipsis(g, s, f, sf, r.Width), f, br, r, sf);
+            }
+        }
+
+        /// Kürzt s mit „…“ auf höchstens w Pixel (Breite gemessen wie gezeichnet).
+        static string Ellipsis(Graphics g, string s, Font f, StringFormat sf, int w)
+        {
+            if (Math.Ceiling(g.MeasureString(s, f, 100000, sf).Width) <= w) return s;
+            int lo = 0, hi = s.Length - 1;   // größte Länge, deren Anfang samt „…“ noch passt
+            while (lo < hi)
+            {
+                int mid = (lo + hi + 1) / 2;
+                if (Math.Ceiling(g.MeasureString(s.Substring(0, mid).TrimEnd() + "\u2026", f, 100000, sf).Width) <= w) lo = mid; else hi = mid - 1;
+            }
+            return s.Substring(0, lo).TrimEnd() + "\u2026";
         }
 
         static int TextW(Graphics g, string s, Font f)
         {
             if (string.IsNullOrEmpty(s)) return 0;
-            return TextRenderer.MeasureText(g, s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width;
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
+            using (var sf = TextFormat(TextFormatFlags.Left, true)) return (int)Math.Ceiling(g.MeasureString(s, f, 100000, sf).Width);
         }
 
         static int Wrapped(Graphics g, bool draw, string s, Font f, Color c, int x, int y, int w, int maxLines)
         {
             if (string.IsNullOrEmpty(s) || w <= 0) return 0;
-            var flags = TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
-            int h = TextRenderer.MeasureText(g, s, f, new Size(w, int.MaxValue), flags).Height;
-            h = Math.Min(h, f.Height * maxLines);
-            if (draw) TextRenderer.DrawText(g, s, f, new Rectangle(x, y, w, h), c, flags);
-            return h;
+            g.TextRenderingHint = TextRenderingHint.AntiAlias;
+            using (var sf = TextFormat(TextFormatFlags.Left, false))
+            {
+                int h = (int)Math.Ceiling(g.MeasureString(s, f, w, sf).Height);
+                h = Math.Min(h, f.Height * maxLines);
+                if (draw) using (var br = new SolidBrush(c)) g.DrawString(s, f, br, new Rectangle(x, y, w, h), sf);
+                return h;
+            }
         }
 
         static Image Decor(string name)
@@ -241,6 +283,7 @@ namespace StundenplanWidget
             hits.Clear();
             entryHeights.Clear();
             entriesDropped = 0;
+            droppedErrors.Clear();
             pendingExtra = 0;
             listEnd = false;
             var sc = screen;
@@ -289,8 +332,8 @@ namespace StundenplanWidget
                     hits.Add(new Hit(rMid, "kid", 1, null));
                     if (draw)
                     {
-                        DrawT(g, "◀", fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
-                        DrawT(g, "▶", fArrow, C(pal.Accent), rNext, TextFormatFlags.HorizontalCenter);
+                        DrawT(g, Texte.SymbolKindZurueck, fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
+                        DrawT(g, Texte.SymbolKindWeiter, fArrow, C(pal.Accent), rNext, TextFormatFlags.HorizontalCenter);
                         DrawT(g, pos, fSmall, C(pal.Muted), new Rectangle(startX + nw + gap, y, pw, rowH), TextFormatFlags.Left);
                     }
                 }
@@ -318,6 +361,7 @@ namespace StundenplanWidget
 
             // ---- Fuß: Fehler der Zugänge und Stand
             y += S(2);
+            foreach (string e in droppedErrors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             foreach (string e in sc.Errors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             if (sc.Status.Length > 0)
             {
@@ -331,7 +375,6 @@ namespace StundenplanWidget
         int RenderBlock(Graphics g, bool draw, Block b, int y, int W, int pad)
         {
             int inner = W - 2 * pad;
-            if (b.Banner.Length > 0) y += Wrapped(g, draw, b.Banner, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(4);
             if (b.Lessons != null) y = RenderLessons(g, draw, b, y, W, pad, true);
             else if (b.Entries != null) y = RenderItems(g, draw, b.Entries, b.Empty, y, W, pad);
             else if (b.Empty.Length > 0) y = Note(g, draw, b.Empty, Tn(b.EmptyTone), y, pad, inner);
@@ -446,7 +489,11 @@ namespace StundenplanWidget
                         y += MoreHeight();
                     }
                 }
-                if (fits && b.Error.Length > 0) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
+                if (b.Error.Length > 0)
+                {
+                    if (fits) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
+                    else droppedErrors.Add(b.Error);
+                }
             }
             listEnd = true;
             return MoreLine(g, draw, y, pad, inner);

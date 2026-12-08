@@ -119,7 +119,6 @@ data class Screen(
     val tabs: List<Section> = emptyList(),  // Sammel: sichtbare Reiter
     val rows: List<Row> = emptyList(),
     val empty: String = "",
-    val emptyIsError: Boolean = false,
     val error: String = "",
     val status: String = "",
     val action: EmptyAction = EmptyAction.REFRESH,
@@ -173,7 +172,8 @@ object Present {
         val kids = selectKids(all, spec.kid)
         val relevant = if (kids.isEmpty() || spec.isAll) accounts else accounts.filter { a -> kids.any { it.accountId == a.id } }
         val status = status(relevant, now, loading)
-        val error = if (loading) "" else accountErrors(relevant, accounts.size > 1)
+        /** Fehler aller Zugänge, nicht nur der gezeigten: ein kaputter Zugang fällt in jedem Widget auf (TD-54). */
+        val error = if (loading) "" else accountErrors(accounts, accounts.size > 1)
         val noData = mitHinweis(Texte.leerKeineDaten, Texte.hinweisZumLaden)
         val missingText = mitHinweis(Texte.leerKeinKind, Texte.hinweisKind)
         /** Festes Kind nicht (mehr) vorhanden – aber nur, wenn sein Zugang schon Daten hat. */
@@ -236,13 +236,9 @@ object Present {
         val msgError = messagesError(shown, b.accounts.size > 1)
         return Screen(
             b.kind.title, b.todayText, kidName = names, rows = rows,
-            empty = when {
-                msgError.isNotEmpty() -> msgError
-                b.all.isEmpty() -> b.noData
-                else -> Section.MESSAGES.empty
-            },
-            emptyIsError = msgError.isNotEmpty(),
-            error = if (rows.isNotEmpty() && msgError.isNotEmpty()) listOf(msgError, b.error).filter { it.isNotEmpty() }.joinToString("\n") else b.error,
+            // Hinweis, darunter die rote Zeile (TD-54)
+            empty = if (b.all.isEmpty() && msgError.isEmpty()) b.noData else Section.MESSAGES.empty,
+            error = listOf(msgError, b.error).filter { it.isNotEmpty() }.joinToString("\n"),
             status = b.status, theme = b.theme,
         )
     }
@@ -271,24 +267,19 @@ object Present {
         val d = sectionData(section, h.kid, b.accounts, b.display, b.now)
         var empty = d.empty
         var err = b.error
-        var emptyIsError = false
         val sectionError = sectionError(section, h.kid, b.accounts)
         if (sectionError == Rules.CLASSREG_NOT_OFFERED) {
             empty = sectionError   // kein Fehler, und „keine Einträge“ wüssten wir nicht
         } else if (!sectionError.isNullOrEmpty()) {
-            val msg = Texte.fehlerBereichZeile(section.title, sectionError)
-            if (d.rows.isEmpty()) {
-                empty = msg
-                emptyIsError = true
-            } else {
-                err = listOf(msg, err).filter { it.isNotEmpty() }.joinToString("\n")
-            }
+            // Hinweis bleibt, die rote Zeile steht darunter (TD-54, wie Linux und Windows)
+            err = listOf(Texte.fehlerBereichZeile(section.title, sectionError), err).filter { it.isNotEmpty() }.joinToString("\n")
+            if (noTimetableAndError(section, h.kid)) empty = ""
         }
         return Screen(
             d.title, d.date.ifEmpty { if (section == Section.TIMETABLE) "" else b.todayText },
             kidName = h.name, kidPos = h.pos, canSwitch = h.canSwitch,
             section = if (tabs) section else null, tabs = if (tabs) b.spec.shownTabs else emptyList(),
-            rows = d.rows, empty = empty, emptyIsError = emptyIsError, error = err, status = b.status, theme = b.theme,
+            rows = d.rows, empty = empty, error = err, status = b.status, theme = b.theme,
         )
     }
 
@@ -300,38 +291,33 @@ object Present {
         if (b.kids.isEmpty()) return noKidScreen(b, tabs = false)
         val h = kidHead(b)
         val rows = ArrayList<Row>()
-        var err = b.error
         for (sec in b.spec.shownTabs) {
             val d = sectionData(sec, h.kid, b.accounts, b.display, b.now)
             var empty = d.empty
-            var emptyIsError = false
+            var problem = ""
             val sectionError = sectionError(sec, h.kid, b.accounts)
-            val problems = ArrayList<String>()
             if (sectionError == Rules.CLASSREG_NOT_OFFERED) {
                 empty = sectionError   // kein Fehler, und „keine Einträge“ wüssten wir nicht
             } else if (!sectionError.isNullOrEmpty()) {
-                val msg = Texte.fehlerBereichZeile(sec.title, sectionError)
-                if (d.rows.isEmpty()) {
-                    empty = msg
-                    emptyIsError = true
-                } else problems += msg
+                problem = Texte.fehlerBereichZeile(sec.title, sectionError)
+                if (noTimetableAndError(sec, h.kid)) empty = ""
             }
             rows += Row(RowType.SECTION, d.heading, titleAccent = Accent.BLUE)
             if (d.rows.isEmpty()) {
-                rows += Row(RowType.NOTE, empty, titleAccent = if (emptyIsError) Accent.RED else Accent.GRAY,
-                    accountId = h.kid.accountId)
+                if (empty.isNotEmpty()) rows += Row(RowType.NOTE, empty, titleAccent = Accent.GRAY, accountId = h.kid.accountId)
             } else {
                 val (shown, more) = Rules.listCut(sec.key, d.rows.size)
                 rows += d.rows.take(shown)
                 if (more > 0) rows += Row(RowType.MORE, Rules.moreText(more), accountId = h.kid.accountId, count = more)
             }
-            if (problems.isNotEmpty()) err = (problems + err).filter { it.isNotEmpty() }.joinToString("\n")
+            // Je Abschnitt unter seinem Hinweis bzw. seiner Liste, nicht gesammelt am Ende (TD-54)
+            if (problem.isNotEmpty()) rows += Row(RowType.NOTE, problem, titleAccent = Accent.RED, accountId = h.kid.accountId)
         }
         // Mit Kinderzeile (◀ Name n/m ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
         return Screen(
             if (h.name.isNotEmpty()) Texte.tagtitelHeute else h.kid.firstName, b.todayText,
             kidName = h.name, kidPos = h.pos, canSwitch = h.canSwitch,
-            rows = rows, error = err, status = b.status, theme = b.theme,
+            rows = rows, error = b.error, status = b.status, theme = b.theme,
         )
     }
 
@@ -358,6 +344,13 @@ object Present {
             SectionData(section.title, "", messageRows(acc.data.messages, now, kid.accountId), section.empty, section.title)
         }
     }
+
+    /**
+     * Stundenplan ohne eine einzige Stunde und mit Fehler: „Keine Stunden in den nächsten zwei Wochen“ wüssten wir nicht,
+     * deshalb steht nur die rote Zeile (wie Linux und Windows).
+     */
+    private fun noTimetableAndError(section: Section, kid: Kid): Boolean =
+        section == Section.TIMETABLE && kid.data.lessons.isEmpty()
 
     private fun sectionError(section: Section, kid: Kid, accounts: List<AccountView>): String? =
         if (section == Section.MESSAGES) accounts.first { it.id == kid.accountId }.data.messagesError
@@ -505,7 +498,7 @@ object Present {
 
     fun overviewRow(it: OverviewItem, accountId: String = ""): Row {
         val accent = KIND_ACCENT[it.kind] ?: Accent.GRAY
-        return Row(RowType.ITEM, it.title, icon = ICONS[it.kind] ?: "•", iconAccent = accent, bar = accent,
+        return Row(RowType.ITEM, it.title, icon = ICONS[it.kind] ?: Texte.symbolStandard, iconAccent = accent, bar = accent,
             left = Rules.cut(it.child, 7), leftAccent = accent, detail = it.detail, accountId = accountId)
     }
 }
