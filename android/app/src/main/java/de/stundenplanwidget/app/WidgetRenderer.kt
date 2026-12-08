@@ -395,11 +395,11 @@ object Themes {
         "geschenk" -> R.drawable.geschenk
         "glocke" -> R.drawable.glocke
         "kerze" -> R.drawable.kerze
-        "lebkuchen" -> R.drawable.lebkuchen
-        "zuckerstange" -> R.drawable.zuckerstange
+        "vanillekipferl" -> R.drawable.vanillekipferl
+        "strohstern" -> R.drawable.strohstern
         "kugel" -> R.drawable.kugel
         "schlitten" -> R.drawable.schlitten
-        "stechpalme" -> R.drawable.stechpalme
+        "bratapfel" -> R.drawable.bratapfel
         "faeustlinge" -> R.drawable.faeustlinge
         "chanukka1" -> R.drawable.chanukka1
         "chanukka2" -> R.drawable.chanukka2

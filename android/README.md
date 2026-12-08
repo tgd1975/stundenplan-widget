@@ -46,11 +46,11 @@ Ozean, Dschungel, Einhorn, Lava, Goth (immer schwarz). Unabhängig davon unter *
 Fest. Jahreszeiten und Feste bringen einen getönten Hintergrund, ein Schmuckbild rechts oben und eine
 Akzentfarbe; Text zeigen sie keinen.
 
-- Feste: Weihnachten (Advent bis 6. Januar),
+- Feste: Weihnachten (Advent bis 6. Jänner),
   Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
-- Silvester und Neujahr (31. Dezember und 1. Januar): Feuerwerk, unabhängig vom gewählten Fest.
+- Silvester und Neujahr (31. Dezember und 1. Jänner): Feuerwerk, unabhängig vom gewählten Fest.
 - Geburtstage: Ballons für das gerade angezeigte Kind; bei der Übersicht für alle gewählten Kinder.
 - Textfarben bleiben die des Grunddesigns (Lesbarkeit).
 
