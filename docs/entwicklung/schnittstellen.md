@@ -48,10 +48,15 @@ alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
 | Abwesenheiten, Nachrichten des Tages (alte Endpunkte) | älterer Client (2024) | mittel |
 
 Darum gibt es `stundenplan.py diagnose` (Linux): Es zeichnet alle Abrufe auf und speichert die
-Antworten **anonymisiert** – Feldnamen, Aufzählungswerte (`status`, `type`, …), Datums- und
-Zahlenwerte bleiben, Texte werden zu `<Text, 12 Zeichen>`, Listen werden auf drei Einträge
-gekürzt (`untis.anonymize`). Mit solchen Dateien aus Issues lassen sich die Parser gezielt
-anpassen.
+Antworten **anonymisiert** (`untis.anonymize`, Regeln SI-7) – Feldnamen, Aufzählungswerte
+(`status`, `type`, …; nur ein Wort aus `A–Z a–z 0–9 _ -`), Datums- und Uhrzeitwerte und
+Zahlenwerte bleiben. Ersetzt werden Texte (`<Text, 12 Zeichen>`), Kennungen (Zahlen unter `id` und
+Schlüsseln auf `Id`/`Ids`/`ID`/`IDs`/`id`/`ids`, Ziffern-Schlüssel) durch Nummern 1, 2, 3 … – dieselbe
+Kennung hat im ganzen Bericht dieselbe Nummer, 0 und negative Zahlen bleiben –, und alles unter
+Schlüsseln mit `birth` (`<Datum>`). Listen werden auf drei Einträge gekürzt. Fehlertexte im Bericht
+sind feste Sätze `<Code>: <Text>`. Die Testfälle für alle Plattformen stehen in
+`android/app/src/test/resources/diagnose/anonymisieren.json`. Mit solchen Dateien aus Issues lassen
+sich die Parser gezielt anpassen.
 
 ## Datumsformate
 
