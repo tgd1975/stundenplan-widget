@@ -37,7 +37,7 @@ class TabelleTest(unittest.TestCase):
                       ["linux", "windows", "android", "ios", "mac", "swift"]})
         # und die Farben der Gestaltung und VORAB
         self.pruefen({"docs/gestaltung/tokens.json": ["linux", "windows", "android", "docs"],
-                      "tools/versionen.py": ["windows", "docs"]})
+                      "tools/versionen.py": ["windows", "android", "docs"]})
 
     def test_android(self):
         self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"],
@@ -81,11 +81,11 @@ class TabelleTest(unittest.TestCase):
                       "tools/mock_untis.py": ["linux", "windows", "android", "ios", "mac", "swift"]})
 
     def test_versionsrechnung_betrifft_die_website(self):
-        self.pruefen({"tools/versionen.py": ["windows", "docs"]})   # Windows liest VORAB
+        self.pruefen({"tools/versionen.py": ["windows", "android", "docs"]})   # Windows liest VORAB, Android rechnet damit
 
     def test_alle(self):
         self.pruefen({".github/workflows/ci.yml": ALLE, ".github/workflows/neu.yml": ALLE,
-                      "tools/ci_betroffen.py": ALLE})
+                      "tools/ci_betroffen.py": ALLE, "tools/ci/lint_pruefen.py": ALLE})
 
     def test_keiner(self):
         self.pruefen({d: [] for d in (
@@ -93,7 +93,8 @@ class TabelleTest(unittest.TestCase):
             ".gitignore", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
             "konzepte/offen/lehrer.md", "konzepte/erledigt/ci-sparsam.md", "konzepte/bilder/neu.png", "docs/feste/fest.md",
-            ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py")})
+            ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py",
+            "tools/test_pr_warten.py", "tools/test_ci_skripte.py")})
 
     def test_unbekannte_datei_betrifft_alle(self):
         self.pruefen({d: ALLE for d in ("neu/datei.txt", "tools/neu.py", "assets/logo.png", "setup.cfg",
@@ -274,7 +275,13 @@ class WorkflowTest(unittest.TestCase):
                 self.assertNotRegex(block, r"(?m)^    permissions:")
                 if name != "android":
                     self.assertNotIn("secrets.", block)
-        self.assertIn("secrets.", next(b for b in je_job if b.startswith("android:")))
+        android = next(b for b in je_job if b.startswith("android:"))
+        self.assertIn("secrets.", android)
+        # RFB-17: nur die vier Namen des Release-Workflows, nie die Repo-Secrets selbst (ANDROID_…), und nur im Release-Lauf
+        self.assertEqual(set(re.findall(r"secrets\.(\w+)", android)),
+                         {"signatur_keystore_base64", "signatur_keystore_passwort", "signatur_schluessel_name",
+                          "signatur_schluessel_passwort"})
+        self.assertRegex(android, r"if: inputs\.android_version != ''\n\s+env:\n\s+KEYSTORE_BASE64")
 
     def test_verweis_des_mac_auf_den_kern(self):
         # Der Job „Swift (Linux)“ prüft ihn in der CI; hier derselbe Stand im Arbeitsordner

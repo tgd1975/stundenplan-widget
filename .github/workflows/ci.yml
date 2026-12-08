@@ -514,6 +514,8 @@ jobs:
   # Datenkern (ios/Core) und der Teil des Mac ohne Schlüsselbund und Oberfläche laufen auch unter Linux.
   # Das fängt Fehler im Kern und im Verweis mac/…/Core schon im Pull Request, denn iPhone und Mac
   # laufen erst nach dem Merge (docs/entwicklung/bauen.md, Abschnitte iPhone und Mac).
+  # Das Image hängt an einem Digest (RFB-18), nicht am beweglichen Tag 6.1; ein neues Image von Hand eintragen:
+  #   docker buildx imagetools inspect swift:6.1 | grep -m1 Digest
   swift:
     name: Swift (Linux)
     needs: betroffen
@@ -521,7 +523,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
       - name: Verweis mac/…/Core prüfen
         run: |
           link=mac/Sources/StundenplanMac/Core
@@ -531,20 +535,18 @@ jobs:
           test "$(readlink -f "$link")" = "$PWD/ios/Core/Sources/StundenplanCore" || { echo "::error title=Verweis::$link zeigt nicht auf ios/Core/Sources/StundenplanCore"; exit 1; }
           test -f "$link/Untis.swift" || { echo "::error title=Verweis::$link ist leer"; exit 1; }
       - name: Mock-Server starten
-        run: |
-          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
-          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+        run: tools/ci/mock_starten.sh 8765 mock.log
       - name: Datenkern testen (swift test, gegen den Mock-Server)
         run: |
           docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/ios/Core \
-            swift:6.1 swift test --scratch-path /tmp/build 2>&1 | tail -n 80
+            swift:6.1@sha256:5dae70886ecaff388f6f97d5a9448a1104171784626009d0a7b80a923cd1a91f swift test --scratch-path /tmp/build 2>&1 | tail -n 80
           exit ${PIPESTATUS[0]}
       - name: Mac testen (ohne Schlüsselbund und Oberfläche)
         run: |
           docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/mac \
-            swift:6.1 swift test --scratch-path /tmp/build 2>&1 | tail -n 80
+            swift:6.1@sha256:5dae70886ecaff388f6f97d5a9448a1104171784626009d0a7b80a923cd1a91f swift test --scratch-path /tmp/build 2>&1 | tail -n 80
           exit ${PIPESTATUS[0]}
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: swift-mock-log
