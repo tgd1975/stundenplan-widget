@@ -176,6 +176,7 @@ struct ContentView: View {
             Link("Anleitung für iPhone", destination: AppInfo.guide("iphone"))
             Link("Quelltext", destination: AppInfo.source)
             Link("Problem melden", destination: AppInfo.issues)
+            Link(AppInfo.deviceLinkText, destination: AppInfo.deviceLink(system: "iOS"))
             Text(AppInfo.licenseLine).font(.subheadline)
             DisclosureGroup(AppInfo.licenseLink) {
                 Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)

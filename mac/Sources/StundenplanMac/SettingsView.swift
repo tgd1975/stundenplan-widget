@@ -373,6 +373,7 @@ struct SettingsView: View {
             accentLink("Anleitung für Mac", AppInfo.guide("mac"))
             accentLink("Quelltext", AppInfo.source)
             accentLink("Problem melden", AppInfo.issues)
+            accentLink(AppInfo.deviceLinkText, AppInfo.deviceLink(system: "macOS"))
             note(AppInfo.licenseLine)
             DisclosureGroup(AppInfo.licenseLink) {
                 Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)

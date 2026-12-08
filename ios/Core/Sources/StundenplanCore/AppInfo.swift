@@ -37,6 +37,65 @@ enum AppInfo {
     static let source = URL(string: "https://github.com/tgd1975/stundenplan-widget")!
     static let issues = URL(string: "https://github.com/tgd1975/stundenplan-widget/issues/new/choose")!
 
+    /** Text des Links, der die Vorlage „Auf meinem Gerät geprüft“ schon ausgefüllt öffnet. */
+    static let deviceLinkText = "Auf meinem Gerät geprüft"
+    static let deviceTemplate = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml"
+
+    /**
+     * Adresse der Issue-Vorlage geraet.yml, schon ausgefüllt (wie geraet_link in linux/stundenplan.py; die Namen sind die
+     * ids der Felder). Werte getrimmt, UTF-8, jedes Byte außer A-Z a-z 0-9 - . _ ~ als %XX; ein leerer Wert fällt weg.
+     * Nie Rechner-, Benutzername, Seriennummer oder Zugang (SI-7).
+     */
+    static func deviceLinkString(platform: String, device: String, system: String, version: String) -> String {
+        let unreserved = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        var text = deviceTemplate
+        for (name, raw) in [("plattform", platform), ("geraet", device), ("system", system), ("version", version)] {
+            let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            if value.isEmpty { continue }
+            text += "&\(name)=\(value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? "")"
+        }
+        return text
+    }
+
+    /** Hersteller und Modell zu einem Gerätenamen; steht der Hersteller schon am Anfang des Modells, nicht doppelt. */
+    static func deviceModel(vendor: String, product: String) -> String {
+        let v = vendor.trimmingCharacters(in: .whitespacesAndNewlines), p = product.trimmingCharacters(in: .whitespacesAndNewlines)
+        if v.isEmpty || p.lowercased().hasPrefix(v.lowercased()) { return p }
+        return "\(v) \(p)".trimmingCharacters(in: .whitespaces)
+    }
+
+    /** Betriebssystem für die Vorlage: "iOS 18.2" oder "macOS 15.1"; die Patch-Nummer nur, wenn sie nicht 0 ist. */
+    static func systemShort(system: String, osVersion: OperatingSystemVersion = ProcessInfo.processInfo.operatingSystemVersion) -> String {
+        let patch = osVersion.patchVersion > 0 ? ".\(osVersion.patchVersion)" : ""
+        return "\(system) \(osVersion.majorVersion).\(osVersion.minorVersion)\(patch)"
+    }
+
+    /** Modellkennung des Geräts ("iPhone15,2", "Mac14,2"); leer, wenn das System sie nicht nennt. */
+    static func deviceIdentifier() -> String {
+#if os(macOS)
+        var size = 0
+        guard sysctlbyname("hw.model", nil, &size, nil, 0) == 0, size > 0 else { return "" }
+        var buffer = [CChar](repeating: 0, count: size)
+        guard sysctlbyname("hw.model", &buffer, &size, nil, 0) == 0 else { return "" }
+        return String(cString: buffer)
+#elseif canImport(Darwin)
+        var info = utsname()
+        uname(&info)
+        return withUnsafeBytes(of: &info.machine) { raw in
+            String(cString: raw.bindMemory(to: CChar.self).baseAddress!)
+        }
+#else
+        return ""
+#endif
+    }
+
+    /** Die Vorlage für dieses Gerät; `system` ist "macOS" oder "iOS". */
+    static func deviceLink(system: String) -> URL {
+        let platform = system == "macOS" ? "Mac" : "iPhone oder iPad"
+        let v = version == "?" ? "" : version
+        return URL(string: deviceLinkString(platform: platform, device: deviceIdentifier(), system: systemShort(system: system), version: v))!
+    }
+
     /** Anleitung der Plattform: "mac" oder "iphone". */
     static func guide(_ platform: String) -> URL { website.appendingPathComponent("anleitung/\(platform)/") }
 

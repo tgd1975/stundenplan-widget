@@ -7,7 +7,7 @@ ohne Zusatzbibliotheken). Regeln und Datenquellen wie auf den anderen Plattforme
 
 | Ordner | Inhalt |
 |---|---|
-| `Core/` | Datenkern als Swift-Paket (Port von `android/…/core`): `Untis.swift` (Abruf), `Parse.swift`, `Rules.swift`, `Feste.swift`, `Present.swift` (Widget-Inhalte), `JSON.swift`, `Day.swift`, `Diagnose.swift` (Mitschnitt und Anonymisierung der Serverantworten), `AppInfo.swift` (Texte und Links der Info). Tests in `Core/Tests` (gleiche Fixtures wie Android, Mock-Server) |
+| `Core/` | Datenkern als Swift-Paket (Port von `android/…/core`): `Untis.swift` (Abruf), `Parse.swift`, `Rules.swift`, `Feste.swift`, `Present.swift` (Widget-Inhalte), `JSON.swift`, `Day.swift`, `Diagnose.swift` (Mitschnitt und Anonymisierung der Serverantworten), `AppInfo.swift` (Texte und Links der Info, auch die vorausgefüllte Vorlage „Auf meinem Gerät geprüft“). Tests in `Core/Tests` (gleiche Fixtures wie Android, Mock-Server) |
 | `Shared/` | App und Widgets gemeinsam: `Store.swift` (Einstellungen, Zwischenspeicher, Schlüsselbund, Sperre), `Refresher.swift` (Abruf), `Intents.swift` (Kindwahl, ◀ ▶, Reiter, ⟳), `WidgetViews.swift` (Darstellung), `Demo.swift` (Beispieldaten) |
 | `App/` | Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder, Anzeige, Design, Vorschau, Info mit Fehlerbehandlung (Diagnose über den Teilen-Dialog); `Brand.swift`: Farben der Einstellungen (Schalter `tinte`, Akzent `accent`, Fehler `cancel`) |
 | `Widgets/` | Widget-Erweiterung: acht Widgets, Timeline mit Einträgen zu jedem Stundenwechsel |
