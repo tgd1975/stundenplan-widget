@@ -99,7 +99,7 @@ class FesteTest {
         assertEquals("strohstern", at("2026-12-05 10:00", x).ornament)
         assertEquals("stiefel", at("2027-12-06 10:00", x).ornament)   // Nikolaus (Montag), kein Adventsonntag
         assertEquals("advent2", at("2026-12-06 10:00", x).ornament)   // Nikolaus am Adventsonntag: Kranz
-        assertEquals("krippe" to "stechpalme", at("2028-12-24 10:00", x).ornament to at("2028-12-23 10:00", x).ornament)   // 4. Advent = Heiligabend
+        assertEquals("krippe" to "bratapfel", at("2028-12-24 10:00", x).ornament to at("2028-12-23 10:00", x).ornament)   // 4. Advent = Heiligabend
         assertEquals("advent1", at("2028-12-03 10:00", x).ornament)
         for (y in 2026..2029) {   // jeden Tag ein anderes Bild
             val first = Feste.adventSunday(y, 1)

@@ -399,7 +399,7 @@ object Themes {
         "strohstern" -> R.drawable.strohstern
         "kugel" -> R.drawable.kugel
         "schlitten" -> R.drawable.schlitten
-        "stechpalme" -> R.drawable.stechpalme
+        "bratapfel" -> R.drawable.bratapfel
         "faeustlinge" -> R.drawable.faeustlinge
         "chanukka1" -> R.drawable.chanukka1
         "chanukka2" -> R.drawable.chanukka2
