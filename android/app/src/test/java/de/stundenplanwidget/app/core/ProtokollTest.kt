@@ -79,6 +79,9 @@ class ProtokollTest {
         for (h in listOf("doSearch()", "doTest()", "doSave()", "doRemove()", "parseServerField()"))
             assertTrue("$h ungeschützt", acc.contains("guarded(") && Regex("""guarded\("[^"]+"\)\s*\{\s*${Regex.escape(h)}""").containsMatchIn(acc))
         assertTrue(acc.contains("guarded(\"Zugang anzeigen\")"))
+        // Bildschirmtext bei unerwarteten Fehlern: einer für den Wächter und den Verbindungstest (Typ und Meldung, wie auf den anderen Plattformen)
+        assertEquals(3, Regex("""internalError\(""").findAll(acc).count())   // Definition und beide Aufrufer
+        assertEquals(1, Regex("""Interner Fehler""").findAll(acc).count())
         assertTrue(src("java/de/stundenplanwidget/app/SettingsActivity.kt").contains("CrashLog.guard(this, \"Jetzt aktualisieren\")"))
     }
 

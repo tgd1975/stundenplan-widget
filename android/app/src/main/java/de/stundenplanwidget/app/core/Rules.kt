@@ -34,6 +34,25 @@ object Rules {
     fun messagesSummary(n: Int) = countText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten")
 
     /**
+     * Ergebnis des Verbindungstests, Aufbau wie connection_report in linux/untis.py: Kopfzeile, je Kind ein Block mit Leerzeile davor
+     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Reiter, Unbekanntes danach),
+     * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
+     */
+    fun connectionReport(data: AccountData): String {
+        val sb = StringBuilder("Verbindung OK.")
+        for (cd in data.children) {
+            sb.append("\n\n✓ ").append(childSummary(cd))
+            val errors = SECTIONS.filter { it in cd.errors }.map { "${SECTION_TITLES[it]}: ${cd.errors[it]}" } +
+                cd.errors.filterKeys { it !in SECTIONS }.map { "${it.key}: ${it.value}" }
+            if (errors.isNotEmpty()) sb.append("\n   nicht verfügbar – ").append(errors.joinToString("; "))
+        }
+        sb.append("\n\n").append(if (data.messagesError.isNotEmpty()) "Mitteilungen nicht verfügbar – ${data.messagesError}"
+        else "✓ ${messagesSummary(data.messages.size)}")
+        if (data.error.isNotEmpty()) sb.append("\n\n⚠ ").append(data.error)
+        return sb.toString()
+    }
+
+    /**
      * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
      * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
      */

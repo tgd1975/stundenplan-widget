@@ -233,6 +233,27 @@ class RulesTest {
             Untis.webUrl(MockDaten.server2, MockDaten.schuleLeerzeichen))
     }
 
+    /** Ganzer Text des Verbindungstests, Zeichen für Zeichen wie linux/test_stundenplan.py test_fenstertext_wie_auf_den_anderen_plattformen. */
+    @Test fun connectionReportLooksLikeOnTheOtherPlatforms() {
+        val kid = ChildData(Child(1235, "Mia Muster", 52, "5a"),
+            lessons = List(2) { Lesson(20261207, 800, 845) }, homework = listOf(Homework(1, "D", 20261208)),
+            classreg = listOf(ClassregItem("entry", 20261207)),
+            errors = mapOf("absences" to "Keine Berechtigung (von der Schule nicht freigegeben)."))
+        val data = AccountData(listOf(kid), listOf(Message(1, "message", 20261207)), error = "Dies ist ein Fehler")
+        assertEquals("Verbindung OK.\n\n" +
+            "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n" +
+            "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n" +
+            "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler", Rules.connectionReport(data))
+        assertEquals("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.",
+            Rules.connectionReport(AccountData(messagesError = "Keine Berechtigung.")))
+    }
+
+    /** Gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach. */
+    @Test fun lockedSectionsFollowTheTabs() {
+        val kid = ChildData(Child(1, "Max Muster", 71, "8b"), errors = linkedMapOf("absences" to "A.", "zeug" to "Z.", "homework" to "H."))
+        assertTrue(Rules.connectionReport(AccountData(listOf(kid))).contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"))
+    }
+
     /** Ohne Klasse steht im Verbindungstest „Klasse ?“ (wie test_klasse_unbekannt unter Linux). */
     @Test fun summaryWithoutClassName() {
         assertTrue(Rules.childSummary(ChildData(Child(1, "Max Muster"))).startsWith("Max Muster (Klasse ?): 0 Stunden"))

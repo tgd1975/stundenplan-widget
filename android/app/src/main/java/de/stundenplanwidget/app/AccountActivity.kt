@@ -81,9 +81,16 @@ class AccountActivity : Activity() {
             block()
         } catch (e: Throwable) {
             CrashLog.record(applicationContext, where, e, fatal = false)
-            setStatus("Interner Fehler (${e.javaClass.simpleName}). Der Bericht erscheint beim nächsten Öffnen der App zum Teilen.", true)
+            setStatus(internalError(e), true)
         }
     }
+
+    /**
+     * Bildschirmtext zu einem unerwarteten Fehler: Typ und Meldung wie auf den anderen Plattformen (SI-7 gilt für Dateien und
+     * Protokolle, nicht für den Bildschirm des Besitzers); der Hinweis auf den Bericht ist Android-eigen (Plattformgrenze).
+     */
+    private fun internalError(e: Throwable) =
+        "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}\n(Bericht gespeichert – er erscheint beim nächsten Öffnen der App zum Teilen.)"
 
     override fun onDestroy() {
         io.shutdownNow()
@@ -161,31 +168,17 @@ class AccountActivity : Activity() {
             val result = try {
                 val data = Untis.fetchAccount(acc.server, acc.school, acc.user, pw, acc.className)
                 tested = Triple(acc.cacheKey, pw, data)
-                summary(data) to (data.error.isNotEmpty())
+                Rules.connectionReport(data) to (data.error.isNotEmpty())
             } catch (e: Throwable) {
                 tested = null
                 if (e is UntisException) (e.message ?: "Fehler") to true
                 else {
                     CrashLog.record(applicationContext, "Verbindung testen", e, fatal = false)
-                    "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}\n(Bericht gespeichert – er erscheint beim nächsten Öffnen der App zum Teilen.)" to true
+                    internalError(e) to true
                 }
             }
             runOnUiThread { if (!isFinishing) setStatus(result.first, result.second) }
         }
-    }
-
-    /** Gefundene Kinder und welche Bereiche verfügbar sind (wie setup in stundenplan.py). */
-    private fun summary(data: AccountData): String {
-        val sb = StringBuilder("Verbindung OK.")
-        for (cd in data.children) {
-            sb.append("\n\n✓ ").append(Rules.childSummary(cd))
-            if (cd.errors.isNotEmpty())
-                sb.append("\n   nicht verfügbar – ").append(cd.errors.entries.joinToString("; ") { "${Rules.SECTION_TITLES[it.key] ?: it.key}: ${it.value}" })
-        }
-        sb.append("\n\n").append(if (data.messagesError.isNotEmpty()) "Mitteilungen nicht verfügbar – ${data.messagesError}"
-        else "✓ ${Rules.messagesSummary(data.messages.size)}")
-        if (data.error.isNotEmpty()) sb.append("\n\n⚠ ").append(data.error)
-        return sb.toString()
     }
 
     private fun doSave() {
