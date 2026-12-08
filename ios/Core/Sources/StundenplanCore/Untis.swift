@@ -239,7 +239,8 @@ enum Untis {
                 if truthy(root["error"]) {
                     let err = root.obj("error")
                     let code = err?.i("code") ?? 0
-                    throw UntisError(code != 0 ? code : -1, rpcErrors[code] ?? err?.s("message").ifEmpty("Fehler") ?? "Fehler")
+                    throw UntisError(code != 0 ? code : -1, rpcErrors[code] ?? err?.s("message").ifEmpty("Fehler") ?? "Fehler",
+                                     fixed: rpcErrors[code] ?? "WebUntis-Fehler")   // fester Text für den Bericht: nie die Servermeldung
                 }
                 if status >= 400 { throw httpError(status, text, "Schulsuche") }
                 return root.obj("result")?.arr("schools").objects.map {
