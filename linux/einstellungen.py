@@ -43,8 +43,15 @@ INFO_INOFFIZIELL = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden."
 INFO_VERSPRECHEN = "Keine Werbung, kein Tracking, keine Server außer WebUntis."
 INFO_COPYRIGHT = "© 2026 tgd1975 · MIT-Lizenz"
 INFO_VERSIONEN = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
-INFO_LINKS = (("Website", sp.WEBSITE), ("Anleitung für Linux", sp.WEBSITE + "anleitung/linux/"),
-              ("Quelltext", "https://github.com/tgd1975/stundenplan-widget"), ("Problem melden", sp.ISSUES))
+
+
+def info_links() -> tuple:
+    """Links der Info; „Auf meinem Gerät geprüft“ öffnet die Vorlage schon mit Plattform, Gerät, System und Version."""
+    return (("Website", sp.WEBSITE), ("Anleitung für Linux", sp.WEBSITE + "anleitung/linux/"),
+            ("Quelltext", "https://github.com/tgd1975/stundenplan-widget"), ("Problem melden", sp.ISSUES),
+            (sp.GERAET_LINK_TEXT, sp.geraet_link_hier()))
+
+
 # Text der Datei LICENSE (sie liegt nicht im Paket; ein Test vergleicht beide)
 LIZENZ = """MIT License
 
@@ -424,7 +431,7 @@ if Gtk:
 
         def build_links(self):
             g = Adw.PreferencesGroup(title="Links")
-            for title, url in INFO_LINKS:
+            for title, url in info_links():
                 r = Adw.ActionRow(title=esc(title), activatable=True)
                 r.add_suffix(Gtk.Image(icon_name="adw-external-link-symbolic"))
                 r.connect("activated", lambda _r, url=url: Gio.AppInfo.launch_default_for_uri(url, None))

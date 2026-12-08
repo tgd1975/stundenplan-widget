@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-52
+Nächste Kennung: TD-53
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -8,6 +8,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Für dich
 
+- [ ] TD-52 - **Vorausgefülltes Gerätformular prüfen:** angemeldet bei GitHub diese Adresse öffnen: https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29&geraet=Testger%C3%A4t&system=Ubuntu%2024.04&version=2.0.0 – stehen Plattform (Auswahl), Gerät, System und Version schon drin? Nicht abschicken. Für die Auswahl ist das Vorausfüllen bei GitHub nicht beschrieben; wenn sie leer bleibt, im Knopf-Chat melden. *(Geprüfte Geräte)*
 - [ ] TD-50 - **Linux-Widgets neu einstellen:** im App-Menü *Stundenplan-Widget* Namen und
   Geburtstage der Kinder, Design, Fest, Kürzel, Lehrkraft, „Daten neu laden“ und die Anordnung
   wieder eintragen – ein Testskript hat am 2026-12-08 die Einstellungen auf Standard gesetzt (Zugang

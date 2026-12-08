@@ -10,7 +10,8 @@ Hier steht, was mit deinen Daten passiert. Kurz gesagt:
 ## Womit sich die Widgets verbinden
 
 Die Widgets verbinden sich mit dem WebUntis-Server deiner Schule. Für die Schulsuche fragen sie
-`schoolsearch.webuntis.com`. Andere Server fragen sie nicht.
+`schoolsearch.webuntis.com`. Andere Server fragen sie nicht. Nur wenn du in der Info auf einen Link
+tippst oder klickst, öffnet dein Browser eine Seite.
 
 Jede Verbindung läuft über `https://`. Eine Adresse mit `http://` lehnen die Widgets ab.
 
@@ -67,6 +68,24 @@ Einzelnen:
 
 Wo die Datei landet, bestimmst du; weitergegeben wird sie nur, wenn du sie selbst teilst. Sieh sie
 dir vorher kurz durch.
+
+## Die Meldung „Auf meinem Gerät geprüft“
+
+In der Info der App öffnet **Auf meinem Gerät geprüft** im Browser das Formular für die Seite
+[Geprüfte Geräte](geprueft.md). Darin steht schon:
+
+- die Plattform, zum Beispiel Android;
+- das Gerätemodell, so wie es das Gerät selbst nennt, zum Beispiel „Google Pixel 7“ oder
+  „iPhone15,2“;
+- das Betriebssystem mit Version;
+- die Version der Widgets.
+
+Nie darin stehen Namen, Schule, Zugang, der Name deines Rechners oder dein Benutzername.
+
+Die Angaben stehen in der Adresse der Seite. Dein Browser schickt sie also an GitHub, sobald du den
+Link öffnest, vorher nie. Bist du bei GitHub angemeldet, sieht GitHub sie zusammen mit deinem Konto.
+Ein öffentlicher Eintrag entsteht erst, wenn du das Formular abschickst. Vorher kannst du alles
+ändern oder löschen.
 
 ## Du kannst selbst nachsehen
 
