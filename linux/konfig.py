@@ -253,9 +253,8 @@ def secure_existing():
             tighten(p)
 
 
-# Wortlaut wie iPhone und Mac; das Tag „linux“ kommt mit #115 in gemeinsam/texte.json
-UNLESBAR_BEISEITE = ("Die Einstellungen waren nicht lesbar. Die Datei wurde zur Seite gelegt (config.unlesbar.json) und "
-                     "nichts überschrieben. Bitte die Zugänge neu eingeben.")   # TEXT-NACHTRAG: einst_unlesbar_beiseite (auch linux)
+UNLESBAR_BEISEITE = texte.EINST_UNLESBAR_BEISEITE
+# Wortlaut wie iPhone und Mac; das Tag „linux“ trägt der Apple-Pull-Request in gemeinsam/texte.json nach
 UNLESBAR_JETZT = ("Die Einstellungen lassen sich gerade nicht lesen (zum Beispiel vor dem ersten Entsperren des Geräts). "
                   "Es wurde nichts gespeichert.")   # TEXT-NACHTRAG: einst_unlesbar_jetzt (auch linux)
 

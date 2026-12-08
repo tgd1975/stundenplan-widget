@@ -626,7 +626,7 @@ def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
             e.close()   # RFB-21: sonst bleibt die Verbindung bis zur Müllabfuhr offen
         return e.code, text
     except (http.client.InvalidURL, ValueError):
-        raise UntisError(0, "Ungültige Server-Adresse.")   # TEXT-NACHTRAG: fehler_server_adresse_ungueltig (auch linux)
+        raise UntisError(0, texte.FEHLER_SERVER_ADRESSE_UNGUELTIG)
     except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
         reason = getattr(e, "reason", e)
         raise UntisError(0, texte.fehler_keine_verbindung(host, reason),
