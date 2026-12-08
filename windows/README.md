@@ -174,6 +174,13 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   Eine `config.txt` der Version 1 (ein Zugang, ein Fenster) wird beim ersten Start übernommen –
   ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt ohne das
   Passwort als `config-v1.txt` erhalten.
+- Unlesbare `config.txt` (gesperrt oder beschädigt): Windows meldet es und beendet sich, ohne etwas zu überschreiben
+  (Plattformunterschied: die anderen Plattformen starten mit leerer Einstellung; unter Windows gingen sonst beim
+  nächsten Speichern alle Zugänge verloren).
+- Eine Sitzung je Zugang: Abruf im Hintergrund, „Verbindung testen“ und Diagnose warten aufeinander (Sperre je Zugang,
+  `SessionLock.cs`), das Konto hat nie zwei Sitzungen gleichzeitig.
+- Der Test-Build (`/define:MOCK`, nur `tests\ci.cmd` und die Befehle in `docs/entwicklung/bauen.md`) erlaubt als einzige
+  Ausnahme `http://127.0.0.1`; die ausgelieferte `StundenplanWidget.exe` enthält sie nicht (SI-5).
 - Verbindungen nur über `https://` (TLS 1.2 und 1.3); eine Adresse mit `http://` wird abgelehnt.
 - Letzter Stand je Zugang in `cache-<id>.json` → Anzeige auch offline nach Neustart.
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
