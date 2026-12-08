@@ -138,7 +138,7 @@ Meldet das Programm „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch
     - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt`. Die Passwörter darin sind
       verschlüsselt, mit dem Schutz von Windows (DPAPI). Lesen kann sie nur dein Windows-Konto.
     - Zuletzt geladene Daten: `%APPDATA%\StundenplanWidget\cache-<zugang>.json`
-    - Nach einem Absturz: `%APPDATA%\StundenplanWidget\error.log`
+    - Nach einem Absturz: `%APPDATA%\StundenplanWidget\error.log` (Fehlertyp und Stelle im Programm, ohne Namen oder Inhalte)
     - Einstellungen aus Version 1 übernimmt das Programm von selbst. Die alte Datei bleibt ohne
       das Passwort als `config-v1.txt` erhalten.
 
