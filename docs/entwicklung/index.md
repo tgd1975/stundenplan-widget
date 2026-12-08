@@ -19,7 +19,8 @@ linux/          Conky-Widgets (Python ≥ 3.10, nur Standardbibliothek)
   feste.py      Jahreszeiten, Feste, Geburtstage – Referenzimplementierung
   stundenplan.py  Kommandozeile, Conky-Ausgabe, Widget-Verwaltung
 assets/decor/   Schmuckbilder (erzeugt mit tools/make_decor.py)
-tools/          mock_untis.py (nachgebauter WebUntis-Server), make_decor.py, make_logo.py, versionen.py
+gemeinsam/      Testfälle und fiktive Daten für alle Plattformen (erzeugt mit tools/gemeinsam.py, README.md)
+tools/          mock_untis.py (nachgebauter WebUntis-Server), gemeinsam.py, make_decor.py, make_logo.py, versionen.py
 docs/           Website mit der Anleitung (MkDocs); entwicklung/, feste/ und DESIGN.md nur im Repo
   feste/        Regeln für alle Feste, je Fest ein Konzept zur fachkundigen Durchsicht
   gestaltung/   Logo, Farben, Schrift (README.md, tokens.json), CSS der Website
