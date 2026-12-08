@@ -149,7 +149,7 @@ struct WidgetView: View {
                     WidgetRow(row: row, tokens: tokens)
                 }
                 if rows.count < screen.rows.count && fitted.hidden > 0 {
-                    Text(Truncation.note(fitted.hidden)).font(.system(size: 11)).foregroundStyle(tokens.muted)
+                    Text(Truncation.note(fitted.hidden)).font(.system(size: 12)).foregroundStyle(tokens.muted)
                         .frame(height: Truncation.noteHeight, alignment: .leading)
                 }
             }

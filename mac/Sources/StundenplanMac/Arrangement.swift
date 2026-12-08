@@ -79,7 +79,7 @@ enum Arrangement {
 /** Fenster mit fester Höhe: nur ganze Einträge, am Ende „+ N weitere“. */
 enum Truncation {
     /** Höhe der Zeile „+ N weitere“. */
-    static let noteHeight: CGFloat = 14
+    static let noteHeight: CGFloat = 15
 
     /** Text der letzten Zeile. */
     static func note(_ hidden: Int) -> String { "+ \(hidden) weitere" }
