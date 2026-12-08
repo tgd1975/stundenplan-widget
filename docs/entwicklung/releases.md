@@ -36,7 +36,10 @@ Beispiele: `fix(android): Absturz beim Speichern auf Android 14 behoben`,
 `feat(windows,linux): Widget „Mensa“`, `feat(android)!: Android 8 nicht mehr unterstützt`.
 
 Die Prüfung **Versionen** im PR lehnt Commits ab, die nicht in diesem Format sind (Merge-Commits
-ausgenommen). Korrigieren mit `git rebase -i` und `reword`, dann `git push --force-with-lease`.
+ausgenommen). Die Zeile des letzten Commits korrigiert man mit `git commit --amend`, solange der
+Branch noch nicht gepusht ist. Danach gilt: kein Rebase und kein Force-Push auf einen Branch mit offenem
+Pull Request (`CLAUDE.md`). Einen Commit zurücknehmen geht mit eigenem Betreff: `git revert --no-commit <sha>`
+und `git commit -m "revert(bereich): …"`, denn der Betreff, den `git revert` selbst schreibt, wird abgelehnt.
 
 ## Versionen
 
@@ -158,16 +161,16 @@ Release in vier Schritten:
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
+| `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint, **Swift (Linux)** (Datenkern und Mac ohne Schlüsselbund und Oberfläche mit `swift test` im Container `swift:6.1`, dazu Prüfung des Verweises `mac/…/Core`), iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos`, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist; im PR auf `release` immer) | Geräte-Tests im Emulator mit Android 8.0, 11 und 15; der letzte Job fasst zusammen |
 | `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release` | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release |
-| `.github/workflows/pages.yml` | Merge auf `main` mit Änderungen an `docs/`, `mkdocs.yml` oder `tools/versionen.py`; nach jedem erfolgreichen Release; von Hand | baut die Website aus `main` (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
+| `.github/workflows/pages.yml` | Merge auf `main` mit Änderungen an `docs/` (ohne `docs/feste/`), `mkdocs.yml` oder `tools/versionen.py`; nach jedem erfolgreichen Release; von Hand | baut die Website aus `main` (nur die Anleitung) und veröffentlicht sie auf GitHub Pages |
 
 Pflichtprüfungen:
 
 | Branch | Pflichtprüfungen | was sie zusammenfassen |
 |---|---|---|
-| `main` | **CI**, **Emulator** | alle Jobs des Pull Requests außer iPhone und Mac |
+| `main` | **CI**, **Emulator** | alle Jobs des Pull Requests außer iPhone und Mac (Swift unter Linux zählt dazu) |
 | `release` | **Release-CI**, **Release-Emulator** | alle Jobs, auch iPhone und Mac |
 
 Die Prüfungen heißen je Lauf verschieden, damit ein grünes Ergebnis eines anderen Laufs auf
@@ -185,21 +188,26 @@ betroffen ist.
 
 | Lauf | was startet |
 |---|---|
-| Pull Request auf `main` | die betroffenen Bereiche **ohne** iPhone und Mac (lange Wartezeiten auf macOS-Runner) |
+| Pull Request auf `main` | die betroffenen Bereiche **ohne** iPhone und Mac (lange Wartezeiten auf macOS-Runner); Kern und Mac laufen als **Swift (Linux)** trotzdem schon im Pull Request |
 | Merge auf `main` | nur iPhone und Mac, wenn der Merge sie betrifft; jeder Merge bekommt seinen eigenen Lauf |
 | Pull Request auf `release` | alles; Abbruch, wenn er nicht von `main` kommt |
 | Release-Workflow, Start von Hand | alles |
 
 | Bereich | betroffen bei Änderungen an |
 |---|---|
-| Linux | `linux/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
-| Windows | `windows/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE` |
-| Android (Build und Emulator) | `android/`, `tools/mock_untis.py` |
-| iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/` (gemeinsame Testdaten), `tools/mock_untis.py` |
-| Mac | `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE`, App-Symbol der iPhone-App |
-| Dokumentation | `docs/`, `mkdocs.yml`, `tools/test_website.py`, `tools/versionen.py`, `tools/website_bilder.py` |
+| Linux | `linux/`, `assets/decor/`, `android/app/src/test/resources/`, `docs/gestaltung/tokens.json`, `tools/mock_untis.py`, `LICENSE` (die Tests lesen Testdaten, Farben und Lizenz) |
+| Windows | `windows/`, `assets/decor/`, `android/app/src/test/resources/`, `docs/gestaltung/tokens.json`, `tools/mock_untis.py`, `tools/versionen.py`, `LICENSE` (die Tests lesen Testdaten, Farben, Vorabbezeichnung und Lizenz) |
+| Android (Build und Emulator) | `android/`, `docs/gestaltung/tokens.json`, `tools/mock_untis.py`, `tools/android_bilder.sh`, `LICENSE` (der Bau übernimmt die Lizenz in die Info) |
+| iPhone | `ios/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE` |
+| Mac | `mac/`, `ios/Core/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE`, `ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png` (App-Symbol der iPhone-App) |
+| Swift (Linux) | `ios/Core/`, `mac/`, `assets/decor/`, `android/app/src/test/resources/`, `tools/mock_untis.py`, `LICENSE` (Kern und Mac ohne Schlüsselbund und Oberfläche, mit Prüfung des Verweises von mac/ auf den Kern) |
+| Dokumentation | `docs/`, `mkdocs.yml`, `README.md`, `.github/ISSUE_TEMPLATE/geraet.yml`, `tools/test_website.py`, `tools/versionen.py`, `tools/website_bilder.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py` und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis, `.github/ISSUE_TEMPLATE/`, `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `.claude/` (Skills und Agents), `tools/pr_warten.py` |
+| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `.claude/` (Skills und Agents), `tools/pr_warten.py` |
+
+Steht eine Datei in einer Zeile und in „keiner“, gilt der genauere (längere) Eintrag: `docs/feste/` löst
+nichts aus, `docs/` sonst die Dokumentation. `tools/test_ci_betroffen.py` vergleicht diese Tabelle mit
+`TABELLE` in `tools/ci_betroffen.py`; eine Änderung gehört in beide.
 
 **Versionen** läuft bei jedem Pull Request. Schlägt der Vergleich fehl, gelten alle Bereiche als
 betroffen.

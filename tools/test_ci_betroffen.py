@@ -14,7 +14,7 @@ WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "tools"))
 import ci_betroffen  # noqa: E402
 
-ALLE = ["linux", "windows", "android", "ios", "mac", "docs"]
+ALLE = ["linux", "windows", "android", "ios", "mac", "swift", "docs"]
 
 
 class TabelleTest(unittest.TestCase):
@@ -26,40 +26,62 @@ class TabelleTest(unittest.TestCase):
     def test_linux(self):
         self.pruefen({"linux/untis.py": ["linux"], "linux/test_stundenplan.py": ["linux"],
                       "linux/README.md": ["linux"]})
+        # die Tests lesen die Testdaten von Android und die Farben der Gestaltung
+        self.pruefen({"android/app/src/test/resources/regeln.json": ["linux", "windows", "android", "ios", "mac", "swift"],
+                      "docs/gestaltung/tokens.json": ["linux", "windows", "android", "docs"]})
 
     def test_windows(self):
         self.pruefen({"windows/src/App.cs": ["windows"], "windows/tests/Test.cs": ["windows"]})
         # die Tests lesen die Testfälle der Diagnose von Android
-        self.pruefen({"android/app/src/test/resources/diagnose/anonymisieren.json": ["windows", "android", "ios", "mac"]})
-        # und die Farben der Gestaltung
-        self.pruefen({"docs/gestaltung/tokens.json": ["windows", "docs"]})
+        self.pruefen({"android/app/src/test/resources/diagnose/anonymisieren.json":
+                      ["linux", "windows", "android", "ios", "mac", "swift"]})
+        # und die Farben der Gestaltung und VORAB
+        self.pruefen({"docs/gestaltung/tokens.json": ["linux", "windows", "android", "docs"],
+                      "tools/versionen.py": ["windows", "docs"]})
 
     def test_android(self):
         self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"],
                      "tools/android_bilder.sh": ["android"]})
+        # Bau und Tests lesen LICENSE und tokens.json
+        self.pruefen({"LICENSE": ["linux", "windows", "android", "ios", "mac", "swift"]})
 
     def test_ios(self):
-        self.pruefen({"ios/App/App.swift": ["ios"], "ios/Core/Tests/StundenplanCoreTests/RulesTests.swift": ["ios", "mac"],
-                      "ios/Core/Sources/StundenplanCore/Untis.swift": ["ios", "mac"],
-                      "android/app/src/test/resources/regeln.json": ["windows", "android", "ios", "mac"]})
+        self.pruefen({"ios/App/App.swift": ["ios"], "ios/Shared/Store.swift": ["ios"],
+                      "ios/Core/Tests/StundenplanCoreTests/RulesTests.swift": ["ios", "mac", "swift"],
+                      "ios/Core/Sources/StundenplanCore/Untis.swift": ["ios", "mac", "swift"],
+                      "android/app/src/test/resources/regeln.json": ["linux", "windows", "android", "ios", "mac", "swift"]})
 
     def test_mac(self):
-        self.pruefen({"mac/Package.swift": ["mac"], "mac/Tests/StundenplanMacTests/StoreTests.swift": ["mac"],
-                      "mac/Sources/StundenplanMac/Core": ["mac"], "mac/README.md": ["mac"]})
+        self.pruefen({"mac/Package.swift": ["mac", "swift"], "mac/Tests/StundenplanMacTests/StoreTests.swift": ["mac", "swift"],
+                      "mac/Sources/StundenplanMac/Core": ["mac", "swift"], "mac/README.md": ["mac", "swift"]})
         # build.sh nimmt das App-Symbol der iPhone-App
         self.pruefen({"ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png": ["ios", "mac"]})
+
+    def test_swift_laeuft_im_pull_request(self):
+        # iPhone und Mac erst nach dem Merge, „swift“ (Kern und Mac unter Linux) schon im Pull Request
+        self.assertNotIn("swift", ci_betroffen.APPLE)
+        with mock.patch.object(ci_betroffen, "geaenderte_dateien", return_value=["ios/Core/Package.swift"]):
+            ergebnis, _ = ci_betroffen.fuer_lauf("pull_request", "main", "a", "b")
+        self.assertEqual([b for b, g in ergebnis.items() if g], ["swift"])
 
     def test_docs(self):
         self.pruefen({"docs/anleitung/linux.md": ["docs"], "docs/requirements.txt": ["docs"],
                       "mkdocs.yml": ["docs"], "tools/test_website.py": ["docs"],
-                      "tools/website_bilder.py": ["docs"]})
+                      "tools/website_bilder.py": ["docs"],
+                      # die Website-Tests lesen README.md und die Vorlage für geprüfte Geräte
+                      "README.md": ["docs"], ".github/ISSUE_TEMPLATE/geraet.yml": ["docs"]})
+
+    def test_fest_konzepte_loesen_nichts_aus(self):
+        # docs/feste/ ist von der Website ausgenommen (mkdocs.yml: exclude_docs); der genauere Eintrag gewinnt
+        self.pruefen({"docs/feste/weihnachten.md": [], "docs/feste/bilder/x.png": [], "docs/feste.md": ["docs"],
+                      "docs/entwicklung/releases.md": ["docs"]})
 
     def test_gemeinsame_dateien(self):
-        self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac"], "LICENSE": ["linux", "windows", "mac"],
-                      "tools/mock_untis.py": ["linux", "windows", "android", "ios", "mac"]})
+        self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac", "swift"],
+                      "tools/mock_untis.py": ["linux", "windows", "android", "ios", "mac", "swift"]})
 
     def test_versionsrechnung_betrifft_die_website(self):
-        self.pruefen({"tools/versionen.py": ["docs"]})
+        self.pruefen({"tools/versionen.py": ["windows", "docs"]})   # Windows liest VORAB
 
     def test_alle(self):
         self.pruefen({".github/workflows/ci.yml": ALLE, ".github/workflows/neu.yml": ALLE,
@@ -67,10 +89,10 @@ class TabelleTest(unittest.TestCase):
 
     def test_keiner(self):
         self.pruefen({d: [] for d in (
-            "README.md", "TODO.md", "CLAUDE.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/fehler.yml",
+            "TODO.md", "CLAUDE.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/fehler.yml",
             ".gitignore", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
-            "konzepte/offen/lehrer.md", "konzepte/erledigt/ci-sparsam.md", "konzepte/bilder/neu.png",
+            "konzepte/offen/lehrer.md", "konzepte/erledigt/ci-sparsam.md", "konzepte/bilder/neu.png", "docs/feste/fest.md",
             ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py")})
 
     def test_unbekannte_datei_betrifft_alle(self):
@@ -127,7 +149,7 @@ class VergleichTest(unittest.TestCase):
 
     def test_nur_doku_dateien_im_wurzelverzeichnis(self):
         basis = self.git("rev-parse", "HEAD")
-        self.assertEqual(self.ja(basis, self.commit("README.md")), [])
+        self.assertEqual(self.ja(basis, self.commit("TODO.md")), [])
 
     def test_kein_pull_request(self):
         for basis, kopf in ((None, None), ("", ""), ("HEAD", "")):
@@ -147,7 +169,8 @@ class VergleichTest(unittest.TestCase):
         with mock.patch.dict(os.environ, umgebung), redirect_stdout(StringIO()):
             self.assertEqual(ci_betroffen.main(["--basis", basis, "--kopf", kopf, "--github"]), 0)
         self.assertEqual(Path("aus.txt").read_text().splitlines(),
-                         ["linux=false", "windows=false", "android=false", "ios=false", "mac=false", "docs=true"])
+                         ["linux=false", "windows=false", "android=false", "ios=false", "mac=false", "swift=false",
+                          "docs=true"])
         summe = Path("summe.md").read_text()
         self.assertIn("| docs | ja | `docs/a.md` und 1 weitere |", summe)
         self.assertIn("| linux | nein | – |", summe)
@@ -163,14 +186,15 @@ class LaufTest(unittest.TestCase):
 
     def test_pr_auf_main_ohne_apple(self):
         ja, hinweis = self.ja("pull_request", "main", [".github/workflows/ci.yml"])
-        self.assertEqual(ja, ["linux", "windows", "android", "docs"])
+        self.assertEqual(ja, ["linux", "windows", "android", "swift", "docs"])
         self.assertIn("ios, mac", hinweis)
         self.assertEqual(self.ja("pull_request", "main", ["linux/untis.py"]), (["linux"], ""))
-        self.assertEqual(self.ja("pull_request", "anderer-branch", ["mac/Package.swift"])[0], [])
+        self.assertEqual(self.ja("pull_request", "main", ["mac/Package.swift"])[0], ["swift"])
+        self.assertEqual(self.ja("pull_request", "anderer-branch", ["mac/Package.swift"])[0], ["swift"])
 
     def test_merge_auf_main_nur_apple(self):
         self.assertEqual(self.ja("push", "main", [".github/workflows/ci.yml"])[0], ["ios", "mac"])
-        self.assertEqual(self.ja("push", "main", ["mac/Package.swift", "linux/untis.py"])[0], ["mac"])
+        self.assertEqual(self.ja("push", "main", ["mac/Package.swift", "linux/untis.py"])[0], ["mac"])   # swift lief im Pull Request
         self.assertEqual(self.ja("push", "main", ["linux/untis.py"])[0], [])
 
     def test_alles(self):
@@ -185,6 +209,41 @@ class LaufTest(unittest.TestCase):
                 self.assertEqual(ci_betroffen.main(argumente + ["--quelle", quelle]), code)
 
 
+class DokuTest(unittest.TestCase):
+    """Die Tabelle „Was im Pull Request läuft“ in docs/entwicklung/releases.md ist die von ci_betroffen.py."""
+
+    # Name der Zeile in der Doku -> Schlüssel in TABELLE
+    ZEILEN = {"Linux": "linux", "Windows": "windows", "Android (Build und Emulator)": "android", "iPhone": "ios",
+              "Mac": "mac", "Swift (Linux)": "swift", "Dokumentation": "docs"}
+
+    @staticmethod
+    def zeilen() -> dict[str, set[str]]:
+        """Je Zeile der Tabelle „Bereich | betroffen bei Änderungen an“ die Pfade in Code-Schreibweise."""
+        text = (WURZEL / "docs/entwicklung/releases.md").read_text(encoding="utf-8")
+        kopf = "| Bereich | betroffen bei Änderungen an |"
+        assert text.count(kopf) == 1, "Tabelle „Bereich | betroffen bei Änderungen an“ nicht gefunden"
+        zeilen = {}
+        for zeile in text.split(kopf, 1)[1].split("\n\n", 1)[0].splitlines()[2:]:
+            name, rest = (z.strip() for z in zeile.strip().strip("|").split("|", 1))
+            zeilen[name] = set(re.findall(r"`([^`]+)`", rest))
+        return zeilen
+
+    def test_jeder_bereich_steht_in_der_doku(self):
+        zeilen = self.zeilen()
+        self.assertEqual(sorted(zeilen), sorted([*self.ZEILEN, "alle", "keiner"]))
+        self.assertEqual(sorted(self.ZEILEN.values()), sorted(ci_betroffen.TABELLE))
+
+    def test_doku_und_tabelle_sind_gleich(self):
+        zeilen = self.zeilen()
+        for name, bereich in self.ZEILEN.items():
+            with self.subTest(bereich=bereich):
+                self.assertEqual(zeilen[name], set(ci_betroffen.TABELLE[bereich]))
+        self.assertEqual(zeilen["alle"], set(ci_betroffen.ALLE))
+        # „keiner“: dazu kommt *.md im Wurzelverzeichnis
+        self.assertEqual(zeilen["keiner"] - {"*.md"}, set(ci_betroffen.KEINER))
+        self.assertIn("*.md", zeilen["keiner"])
+
+
 class WorkflowTest(unittest.TestCase):
     def test_job_ci_wartet_auf_alle_jobs(self):
         # Pflichtprüfung ist nur „CI“: Ein Job, der in ihren needs fehlt, dürfte rot sein.
@@ -192,6 +251,20 @@ class WorkflowTest(unittest.TestCase):
         jobs = re.findall(r"^  ([a-z_-]+):$", text.split("\njobs:\n")[1], re.M)
         needs = re.search(r"\n  ergebnis:\n    name: [^\n]*'CI'[^\n]*\n    needs: \[([^\]]+)\]", text)[1]
         self.assertEqual(sorted(needs.split(", ")), sorted(j for j in jobs if j != "ergebnis"))
+
+    def test_jeder_bereich_hat_seine_ausgabe_und_seinen_job(self):
+        # „Betroffen?“ gibt jeden Bereich der Tabelle aus; jeder Job fragt nach genau einem
+        text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        ausgaben = re.findall(r"^      (\w+): \$\{\{ steps\.bereiche\.outputs\.\1 \}\}$", text, re.M)
+        self.assertEqual(ausgaben, list(ci_betroffen.TABELLE))
+        for bereich in ci_betroffen.TABELLE:
+            self.assertIn(f"if: needs.betroffen.outputs.{bereich} == 'true'", text, bereich)
+
+    def test_verweis_des_mac_auf_den_kern(self):
+        # Der Job „Swift (Linux)“ prüft ihn in der CI; hier derselbe Stand im Arbeitsordner
+        verweis = WURZEL / "mac/Sources/StundenplanMac/Core"
+        self.assertTrue(verweis.is_symlink())
+        self.assertEqual(verweis.resolve(), (WURZEL / "ios/Core/Sources/StundenplanCore").resolve())
 
 
 if __name__ == "__main__":
