@@ -126,6 +126,19 @@ class AussehenTest(unittest.TestCase):
             self.assertEqual(fremd, set(), f.name)
 
 
+class MusterTest(unittest.TestCase):
+    """docs/gestaltung/muster.html (Quelle von muster.png) trägt die Werte aus tokens.json."""
+
+    def test_muster_quelle_passt_zu_tokens(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import muster_bild
+        tokens = json.loads((DOCS / "gestaltung" / "tokens.json").read_text(encoding="utf-8"))
+        html = (DOCS / "gestaltung" / "muster.html").read_text(encoding="utf-8")
+        self.assertEqual(html, muster_bild.quelle_erneuern(html, tokens),
+                         "muster.html passt nicht zu tokens.json – uv run tools/muster_bild.py")
+        self.assertTrue((DOCS / "gestaltung" / "muster.png").is_file())
+
+
 class KontrastTest(unittest.TestCase):
     def test_textfarben(self):
         for thema in ("light", "dark"):

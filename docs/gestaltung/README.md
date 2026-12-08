@@ -7,6 +7,9 @@ Oberfläche, an Bildern oder an der Website arbeiten. Regeln und Daten der Widge
 
 ![Muster: Stundenplan und Übersicht, hell und dunkel](muster.png)
 
+Das Muster entsteht aus [`muster.html`](muster.html) mit den Werten aus `tokens.json`: `uv run tools/muster_bild.py`
+rendert daraus `muster.png`; von Hand wird das Bild nicht geändert. Es zeigt nur fiktive Daten.
+
 ## Idee: Heft & Marker
 
 Die Widgets lesen Schülerinnen und Schüler ab etwa zehn Jahren und ihre Eltern, meist im
