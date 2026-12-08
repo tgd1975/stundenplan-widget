@@ -37,6 +37,9 @@ namespace StundenplanWidget
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
         int entryLimit = -1, entriesDropped;
+        readonly List<string> droppedErrors = new List<string>();   // Fehlerzeilen weggekürzter Abschnitte: sie wandern in den Fuß, eine Fehlerzeile fällt nie weg
+        /// Für Tests: die Fehlerzeilen weggekürzter Abschnitte der letzten Zeichnung (sie stehen dann im Fuß).
+        public IList<string> DroppedErrorLines { get { return droppedErrors; } }
         int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
         bool listMode, listEnd;   // Sammelwidget als Liste: „+ N weitere“ gibt es nur einmal, am Ende
         readonly List<Hit> hits = new List<Hit>();
@@ -280,6 +283,7 @@ namespace StundenplanWidget
             hits.Clear();
             entryHeights.Clear();
             entriesDropped = 0;
+            droppedErrors.Clear();
             pendingExtra = 0;
             listEnd = false;
             var sc = screen;
@@ -357,6 +361,7 @@ namespace StundenplanWidget
 
             // ---- Fuß: Fehler der Zugänge und Stand
             y += S(2);
+            foreach (string e in droppedErrors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             foreach (string e in sc.Errors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             if (sc.Status.Length > 0)
             {
@@ -484,7 +489,11 @@ namespace StundenplanWidget
                         y += MoreHeight();
                     }
                 }
-                if (fits && b.Error.Length > 0) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
+                if (b.Error.Length > 0)
+                {
+                    if (fits) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
+                    else droppedErrors.Add(b.Error);
+                }
             }
             listEnd = true;
             return MoreLine(g, draw, y, pad, inner);

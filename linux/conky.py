@@ -60,6 +60,8 @@ class Out:
         self.cur_sect = 0                       # Sammelwidget: Nummer des Abschnitts
         self.heads: dict = {}                   # Zeilennummer einer Abschnittsüberschrift -> Abschnitt
         self.group_sect: dict = {}              # Eintrag -> Abschnitt
+        self.err_sect: dict = {}                # Zeilennummer einer Fehlerzeile eines Abschnitts -> Abschnitt
+        self.footer_at = None                   # Zeilennummer, ab der der Fuß (Fehler der Zugänge, Stand) beginnt
         self.more_n: dict = {}                  # Zeilennummer einer Zeile „+ N weitere“ (Kürzung) -> N
         self.max_height = max_height            # Höhe des Inhalts in px; 0: beliebig
         self.chars = max(14, (width - 110) // 7)
@@ -123,8 +125,7 @@ class Out:
         self.add(f"{self.b(14)}{title_color}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
         if sub:
             self.add(f"{self.r(9)}${{color1}}{self.esc(sub)}${{font}}${{color}}")
-        hr_col = self.accent if self.theme.key != "standard" else "${color8}"
-        self.add(f"${{voffset -4}}{hr_col}${{hr 1}}${{color}}${{voffset 2}}")
+        self.add("${voffset -4}${color8}${hr 1}${color}${voffset 2}")   # Trennlinie in `line`, in jedem Design
 
     def section(self, title: str):
         self.cur_sect += 1
@@ -137,8 +138,10 @@ class Out:
             self.more_n[len(self.lines)] = n
             self.note(u.more_text(n))
 
-    def note(self, text: str, color="${color1}"):
+    def note(self, text: str, color="${color1}", error=False):
         for ln in textwrap.wrap(text, self.chars + 10)[:3]:
+            if error:
+                self.err_sect[len(self.lines)] = self.cur_sect
             self.add(f"{self.r(9)}{color}{self.esc(ln)}${{font}}${{color}}")
 
     def item(self, marker_col: str, left: str, title: str, right: str, detail: str, title_col="${color}",
@@ -187,7 +190,13 @@ class Out:
                 if sectioned and i in self.heads and sect_groups.get(self.heads[i]) \
                         and sect_groups[self.heads[i]] <= dropped:
                     continue
+                if sectioned and i in self.err_sect and self.footer_at is not None \
+                        and sect_groups.get(self.err_sect[i]) and sect_groups[self.err_sect[i]] <= dropped:
+                    # Eine Fehlerzeile fällt nie weg: die eines weggekürzten Abschnitts steht im Fuß, bei den Zugangsfehlern
+                    out.append((self.footer_at - 0.5, ln, g))
+                    continue
                 out.append((i, ln, g))
+            out.sort(key=lambda t: t[0])
             return out
 
         dropped = set()
@@ -380,7 +389,7 @@ def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=F
 def error_lines(o: Out, error: str):
     """Rote Fehlerzeilen eines Bereichs, direkt unter seinem Hinweis bzw. seiner Liste (TD-54)."""
     for line in error.splitlines():
-        o.note(line, "${color2}")
+        o.note(line, "${color2}", error=True)
 
 
 def section_error(kid: abruf.Kid, states: dict, section: str) -> str:
@@ -500,6 +509,7 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                 o.header(titles[widget], tag_datum(today), sub)
                 SECTION_RENDER[widget](o, kid, today)
                 error_lines(o, section_error(kid, states, widget))
+    o.footer_at = len(o.lines)
     for e in acc_errors[:2]:
         o.note(e, "${color2}")
     fetched = [states[a.id].fetchedAt for a in cfg.accounts if states[a.id].fetchedAt]

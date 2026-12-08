@@ -98,6 +98,36 @@ class Sections(unittest.TestCase):
         e = conky.render_plain(cfg, states, "homework", "max", NOW).replace("\n", " ")
         self.assertIn("⚠ max: Netzfehler", e)
 
+    def test_timetable_without_lessons_with_error_is_only_the_red_line(self):
+        """A8: Stundenplan ohne Stunden mit Fehler = nur die rote Zeile, kein „Keine Stunden“ daneben."""
+        cfg, states = demo(max_errors={"timetable": "Keine Berechtigung."})
+        for widget in ("timetable", "all"):
+            c = conky.render_plain(cfg, states, widget, "max", NOW).replace("\n", " ")
+            self.assertIn("⚠ Stundenplan: Keine Berechtigung.", c)
+            self.assertNotIn("Keine Stunden", c)
+        cfg, states = demo()
+        self.assertIn("Keine Stunden", conky.render_plain(cfg, states, "timetable", "max", NOW).replace("\n", " "))
+
+    def test_error_line_of_a_cut_section_moves_to_the_footer(self):
+        """A5: eine Fehlerzeile fällt nie weg. Fällt ein Abschnitt bei fester Höhe samt Überschrift weg, steht seine
+        Fehlerzeile am Ende bei den Fehlern der Zugänge – nicht ohne Überschrift mitten im Widget."""
+        import re
+        cfg, states = demo(max_errors={"absences": "Keine Berechtigung."})
+        states["a1"].error = "Netzfehler"
+
+        def lines(height):
+            txt = conky.render(cfg, states, "all", "max", NOW, rotate=10 ** 9, height=height)
+            return [ln for ln in re.sub(r"\$\{[^}]*\}", "", txt).splitlines() if ln.strip()]
+        voll = lines(0)
+        self.assertLess(voll.index("Abwesenheiten"), voll.index("⚠ Abwesenheiten: Keine Berechtigung."))   # ohne Kürzung am Abschnitt
+        z = lines(330)
+        self.assertNotIn("Abwesenheiten", z)                                  # Überschrift fiel weg
+        fehler = [ln for ln in z if "Keine Berechtigung" in ln]
+        self.assertEqual(["⚠ Abwesenheiten: Keine Berechtigung."], fehler)    # die Zeile blieb
+        self.assertEqual(1, sum("Netzfehler" in ln for ln in z))
+        self.assertLess(z.index(fehler[0]), next(i for i, ln in enumerate(z) if "Netzfehler" in ln))
+        self.assertLess(max(i for i, ln in enumerate(z) if "Hausübung vergessen" in ln), z.index(fehler[0]))
+
     def test_classreg_not_offered_is_no_error(self):
         """-32601 bei getClassregEvents: ruhiger Hinweis statt ⚠ und ohne „keine Einträge“."""
         err = {"classreg": u.CLASSREG_NOT_OFFERED}
@@ -367,6 +397,16 @@ class Gestaltung(unittest.TestCase):
     def test_separator_in_line_color_for_standard(self):
         cfg, states = tagesplan()
         self.assertIn("${color8}${hr 1}", conky.render(cfg, states, "timetable", "alle", HEUTE))
+
+    def test_separator_in_line_color_in_every_design(self):
+        """A3: die Trennlinie unter dem Kopf ist in jedem Design `line`, nicht in accent (Gestaltung: Trennlinie)."""
+        cfg, states = tagesplan()
+        for design in ("standard", "saisonal", "ozean", "goth", "weltraum", "lava", "einhorn", "dschungel"):
+            with self.subTest(design=design):
+                cfg.theme = design
+                text = conky.render(cfg, states, "timetable", "alle", HEUTE)
+                self.assertIn("${color8}${hr 1}", text)
+                self.assertNotRegex(text, r"\$\{color #[0-9A-Fa-f]{6}\}\$\{hr 1\}")
 
 
 class Vorlage(unittest.TestCase):

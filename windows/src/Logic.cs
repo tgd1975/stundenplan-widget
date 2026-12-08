@@ -273,7 +273,7 @@ namespace StundenplanWidget
         /// Überschrift eines Bereichs in der Liste; beim Stundenplan mit dem gezeigten Tag („Stundenplan – Heute (Mo, 09.11.)“).
         public static string ListHeading(string section, string dayTitle, string dateText)
         {
-            if (section == "timetable" && !string.IsNullOrEmpty(dayTitle)) return SectionTitle(section) + " – " + dayTitle + " (" + dateText + ")";
+            if (section == "timetable" && !string.IsNullOrEmpty(dayTitle)) return Texte.SammelStundenplanTitel(dayTitle, dateText);
             return SectionTitle(section);
         }
 
@@ -428,9 +428,10 @@ namespace StundenplanWidget
                 var r = new ListRow();
                 if (c.Excused.HasValue && !c.Excused.Value) { r.Accent = "red"; r.RightMarked = true; }
                 r.Left = DayLabel(c.Date, today);
-                r.Title = (c.Kind == "late" ? Texte.AbwesenheitVerspaetung : Texte.AbwesenheitAbwesend) + (c.Title.Length > 0 && c.Title != Texte.AbwesenheitVerspaetung ? ": " + c.Title : "");
+                string art = c.Kind == "late" ? Texte.AbwesenheitVerspaetung : Texte.AbwesenheitAbwesend;
+                r.Title = c.Title.Length > 0 && c.Title != Texte.AbwesenheitVerspaetung ? Texte.AbwesenheitMitTitel(art, c.Title) : art;
                 r.Right = c.Status;
-                r.Detail = JoinParts(c.Start != 0 ? Timetable.Hhmm(c.Start) + "–" + Timetable.Hhmm(c.End) : "", c.Text);
+                r.Detail = JoinParts(c.Start != 0 ? Texte.VonBis(Timetable.Hhmm(c.Start), Timetable.Hhmm(c.End)) : "", c.Text);
                 list.Add(r);
             }
             return list;
