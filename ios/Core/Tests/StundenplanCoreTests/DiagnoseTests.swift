@@ -42,7 +42,7 @@ final class DiagnoseTests: XCTestCase {
 
     func testSharedCases() throws {
         guard case .array(let cases)? = try shared()["faelle"] else { return XCTFail("faelle fehlt") }
-        XCTAssertGreaterThanOrEqual(cases.count, 54)
+        XCTAssertGreaterThanOrEqual(cases.count, 61)
         for c in cases {
             let name = strings(c)["name"] ?? "?"
             guard case .array(let input)? = c["eingabe"], case .array(let expected)? = c["erwartet"] else {
