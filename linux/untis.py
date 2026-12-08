@@ -16,10 +16,12 @@ import base64
 import collections
 import dataclasses
 import datetime as dt
+import decimal
 import html
 import json
 import math
 import re
+import secrets
 import time
 import urllib.error
 import urllib.parse
@@ -514,6 +516,26 @@ def _json(text: str, what: str):
         raise UntisError(0, f"Unerwartete Antwort ({what}) – kein JSON.", "Unerwartete Antwort – kein JSON.")
 
 
+def json_exakt(text: str):
+    """JSON lesen, ohne Zahlen zu runden: Dezimalzahlen und Exponentschreibweise als decimal.Decimal (exakt, auch
+    außerhalb von double), Ganzzahlen als int. NaN/Infinity (kein JSON) werden zu Text. Für die Diagnose."""
+    return json.loads(text, parse_float=decimal.Decimal, parse_constant=str)
+
+
+def dumps_exakt(obj, **kw) -> str:
+    """json.dumps, das Decimal-Zahlen unverändert (ohne Rundung, nie ausgeschrieben) als JSON-Zahl schreibt."""
+    marken = []
+    token = "Z" + secrets.token_hex(8)
+
+    def default(o):
+        if isinstance(o, decimal.Decimal):
+            marken.append(getattr(o, "text", None) or str(o))   # text: Schreibweise einer Testzahl (nur Tests)
+            return f"{token}:{len(marken) - 1}"
+        raise TypeError(f"{type(o).__name__} ist nicht JSON-fähig")
+    s = json.dumps(obj, default=default, **kw)
+    return re.sub(f'"{token}:([0-9]+)"', lambda m: marken[int(m.group(1))], s)
+
+
 def http_error(status: int, text: str, what: str) -> UntisError:
     code = ""
     try:
@@ -599,7 +621,8 @@ class Session:
         root = _json(text, method)
         if not isinstance(root, dict):
             raise UntisError(0, f"Unerwartete Antwort ({method}).", "Unerwartete Antwort.")
-        self._record(f"rpc:{method}", status, root.get("result", root.get("error")))
+        self._record(f"rpc:{method}", status, root.get("result", root.get("error")), text,
+                     lambda r: r.get("result", r.get("error")) if isinstance(r, dict) else r)
         err = root.get("error")
         if err:
             code = int(err.get("code") or 0)
@@ -667,7 +690,7 @@ class Session:
             self._record(path, status, text[:500])
             raise http_error(status, text, path.rsplit("/", 1)[-1])
         result = _json(text, path)
-        self._record(path, status, result)
+        self._record(path, status, result, text)
         return result
 
     def legacy(self, path: str, params: dict):
@@ -679,7 +702,7 @@ class Session:
             self._record(path, status, text[:500])
             raise http_error(status, text, path.rsplit("/", 1)[-1])
         root = _json(text, path)
-        self._record(path, status, root)
+        self._record(path, status, root, text)
         if isinstance(root, dict) and isinstance(root.get("data"), dict):
             err = root["data"].get("error")
             if err:
@@ -691,9 +714,18 @@ class Session:
             return root["data"]
         raise UntisError(0, f"Unerwartete Antwort ({path}).", "Unerwartete Antwort.")
 
-    def _record(self, what, status, payload):
-        if self.trace is not None:
-            self.trace.append((what, status, payload))
+    def _record(self, what, status, payload, text=None, pick=None):
+        """Für "diagnose": die Antwort aufzeichnen – aus dem Text noch einmal exakt gelesen (Kennungen dürfen nicht
+        gerundet werden), sonst wie übergeben."""
+        if self.trace is None:
+            return
+        if text is not None:
+            try:
+                exakt = json_exakt(text)
+                payload = pick(exakt) if pick else exakt
+            except ValueError:
+                pass
+        self.trace.append((what, status, payload))
 
     # ---------------------------------------------------------------- Kinder
     def children(self) -> List[Child]:
@@ -1039,9 +1071,12 @@ def account_from_json(d: dict) -> AccountData:
 #  2. Zahlen größer als 0 unter "id" oder unter Schlüsseln, die auf Id, id, ID, Ids, ids oder IDs enden (auch jede
 #     Zahl einer Liste darunter), und Objektschlüssel aus nur Ziffern werden durch Ersatznummern 1, 2, 3 …
 #     ersetzt, in der Reihenfolge des ersten Auftretens (Schlüssel vor seinem Wert), gleiche Zahl = gleiche Nummer
-#     im ganzen Bericht. Zahlen bis 0 (0, -1 = "nicht gesetzt") bleiben und verbrauchen keine Nummer. Zahlen werden
-#     numerisch verglichen (1234.0 = 1234), beliebig große Zahlen und Ziffernfolgen sind erlaubt ("007" = 7);
-#     als Ziffern-Schlüssel gelten nur ASCII-Ziffern.
+#     im ganzen Bericht. Zahlen bis 0 (0, -1 = "nicht gesetzt") bleiben und verbrauchen keine Nummer. Jede JSON-Zahl
+#     > 0 zählt, in jeder Schreibweise (Exponent, Nachkommastellen, führende Nullen) und Größe, auch außerhalb von
+#     double und Int64. Gleiche Nummer genau bei mathematisch gleichem Wert, ohne Rundung: 1234 = 1234.0 = 1234e0
+#     = 1.234e3 = 12340e-1 = Schlüssel "1234" = "01234"; 1.5 ist nicht 1.50000000000000000001. Verglichen wird
+#     (Ziffern ohne führende und nachgestellte Nullen, Exponent) – nie die ausgeschriebene Zahl (1e999999999).
+#     Als Ziffern-Schlüssel gelten nur ASCII-Ziffern. Die Antworten werden dafür exakt gelesen (json_exakt).
 #  3. Werte (Text, Zahl, Liste, Objekt) unter Schlüsseln mit "birth" (ohne Groß/klein) werden "<Datum>";
 #     null, true und false bleiben.
 #  4. Listen: die ersten 3 Einträge, dann "… N Einträge insgesamt"; mehr als 12 Ebenen tief: "…".
@@ -1065,14 +1100,25 @@ def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
         ids = {}
 
     def alias(n):
-        """Ersatznummer; die Tabelle führt die Kennung als Dezimaltext ohne führende Nullen (kein int(): beliebig lang)."""
-        if isinstance(n, float):
-            n = str(int(n)) if n.is_integer() else repr(n)
-        elif isinstance(n, int):
-            n = str(n)
+        """Ersatznummer; die Tabelle führt die Kennung als (Ziffern ohne führende und nachgestellte Nullen,
+        Exponent): exakt, beliebig groß, nie ausgeschrieben."""
+        if isinstance(n, str):   # Ziffern-Schlüssel
+            ziffern, exp = n.lstrip("0"), 0
         else:
-            n = n.lstrip("0") or "0"
-        return ids.setdefault(n, len(ids) + 1)
+            d = n if isinstance(n, decimal.Decimal) else decimal.Decimal(repr(n) if isinstance(n, float) else n)
+            t = d.as_tuple()
+            ziffern, exp = "".join(map(str, t.digits)).lstrip("0"), t.exponent
+        kurz = ziffern.rstrip("0")
+        schluessel = (kurz, exp + len(ziffern) - len(kurz)) if kurz else ("", 0)
+        return ids.setdefault(schluessel, len(ids) + 1)
+
+    def ist_kennung(n):
+        """Eine endliche Zahl > 0 (ohne Umwandlung in double: int und Decimal beliebig groß)."""
+        if isinstance(n, decimal.Decimal):
+            return n.is_finite() and n > 0
+        if isinstance(n, float):
+            return math.isfinite(n) and n > 0
+        return n > 0
 
     if depth > 12:
         return "…"
@@ -1091,6 +1137,6 @@ def anonymize(v, key: str = "", depth: int = 0, ids: Optional[dict] = None):
         if (key in KEEP_STRING_KEYS and ENUM_RE.fullmatch(v)) or DATE_RE.fullmatch(v) or v in ("", "true", "false"):
             return v
         return f"<Text, {len(v)} Zeichen>"
-    if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v > 0 and is_id_key(key):
+    if isinstance(v, (int, float, decimal.Decimal)) and not isinstance(v, bool) and is_id_key(key) and ist_kennung(v):
         return alias(v)
     return v
