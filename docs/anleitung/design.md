@@ -108,26 +108,27 @@ dunkel.
 ## Jahreszeiten
 
 Mit dem Design **Jahreszeiten** wechseln Farben und ein kleines Bild von selbst mit der Jahreszeit.
+Wie bei den Farbvorlagen: links hell, rechts dunkel.
 
-<div class="sw-reihe" markdown>
+<div class="sw-vorlagen" markdown>
 <figure markdown="span">
-![Stundenplan in Eisblau mit einer Schneeflocke im Kopf](../assets/bilder/android-stundenplan-winter-hell.png#only-light)
-![Stundenplan in Eisblau mit einer Schneeflocke im Kopf](../assets/bilder/android-stundenplan-winter-dunkel.png#only-dark)
+![Stundenplan in Eisblau mit einer Schneeflocke im Kopf, helles Gerät](../assets/bilder/android-stundenplan-winter-hell.png){ .sw-hell }
+![Stundenplan in Eisblau mit einer Schneeflocke im Kopf, dunkles Gerät](../assets/bilder/android-stundenplan-winter-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Winter:</strong> Dezember bis Februar</figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in Grün mit einer Blume im Kopf](../assets/bilder/android-stundenplan-fruehling-hell.png#only-light)
-![Stundenplan in Grün mit einer Blume im Kopf](../assets/bilder/android-stundenplan-fruehling-dunkel.png#only-dark)
+![Stundenplan in Grün mit einer Blume im Kopf, helles Gerät](../assets/bilder/android-stundenplan-fruehling-hell.png){ .sw-hell }
+![Stundenplan in Grün mit einer Blume im Kopf, dunkles Gerät](../assets/bilder/android-stundenplan-fruehling-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Frühling:</strong> März bis Mai</figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in warmem Gelb mit einer Sonne im Kopf](../assets/bilder/android-stundenplan-sommer-hell.png#only-light)
-![Stundenplan in warmem Gelb mit einer Sonne im Kopf](../assets/bilder/android-stundenplan-sommer-dunkel.png#only-dark)
+![Stundenplan in warmem Gelb mit einer Sonne im Kopf, helles Gerät](../assets/bilder/android-stundenplan-sommer-hell.png){ .sw-hell }
+![Stundenplan in warmem Gelb mit einer Sonne im Kopf, dunkles Gerät](../assets/bilder/android-stundenplan-sommer-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Sommer:</strong> Juni bis August</figcaption>
 </figure>
 <figure markdown="span">
-![Stundenplan in Orange mit Herbstlaub im Kopf](../assets/bilder/android-stundenplan-herbst-hell.png#only-light)
-![Stundenplan in Orange mit Herbstlaub im Kopf](../assets/bilder/android-stundenplan-herbst-dunkel.png#only-dark)
+![Stundenplan in Orange mit Herbstlaub im Kopf, helles Gerät](../assets/bilder/android-stundenplan-herbst-hell.png){ .sw-hell }
+![Stundenplan in Orange mit Herbstlaub im Kopf, dunkles Gerät](../assets/bilder/android-stundenplan-herbst-dunkel.png){ .sw-dunkel }
 <figcaption><strong>Herbst:</strong> September bis November</figcaption>
 </figure>
 </div>
