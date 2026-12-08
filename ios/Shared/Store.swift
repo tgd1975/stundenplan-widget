@@ -138,10 +138,10 @@ enum Store {
         write(c, "config.json")
     }
 
-    static func updateConfig(_ f: (inout Config) -> Void) {
+    static func updateConfig(_ f: (inout Config) throws -> Void) rethrows {
         lock.lock(); defer { lock.unlock() }
         var c = read(Config.self, "config.json") ?? Config()
-        f(&c)
+        try f(&c)
         write(c, "config.json")
     }
 
@@ -158,9 +158,8 @@ enum Store {
      * Erst der Schlüsselbund: Schlägt er fehl, wird nichts gespeichert (SI-2).
      */
     static func saveAccount(_ acc: Account, password: String) throws {
-        try Keychain.set(password, for: acc.id)
-        updateConfig { c in
-            if let i = c.accounts.firstIndex(where: { $0.id == acc.id }) { c.accounts[i] = acc } else { c.accounts.append(acc) }
+        try updateConfig { c in
+            try c.accounts.put(acc, afterStoring: { try Keychain.set(password, for: acc.id) })
         }
     }
 

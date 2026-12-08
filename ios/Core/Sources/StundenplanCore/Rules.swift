@@ -331,3 +331,15 @@ enum Rules {
         name.trimmed.split(whereSeparator: { $0.isWhitespace }).first.map(String.init) ?? ""
     }
 }
+
+extension Array where Element: Identifiable {
+    /**
+     * Zugang mit gleicher id ersetzen oder anhängen – erst wenn der Schlüsselspeicher das Passwort
+     * angenommen hat; wirft er, bleibt die Liste unverändert (SI-2). Hier, weil ios/Shared kein
+     * Testziel hat.
+     */
+    mutating func put(_ element: Element, afterStoring storeSecret: () throws -> Void) rethrows {
+        try storeSecret()
+        if let i = firstIndex(where: { $0.id == element.id }) { self[i] = element } else { append(element) }
+    }
+}

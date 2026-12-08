@@ -322,3 +322,26 @@ final class RulesTests: XCTestCase {
         XCTAssertEqual(Rules.moreText(2), "+ 2 weitere")
     }
 }
+
+final class SaveAfterSecretTests: XCTestCase {
+    private struct Entry: Identifiable, Equatable { let id: String; var user: String }
+    private struct Refused: Error {}
+
+    /** SI-2: Lehnt der Schlüsselspeicher das Passwort ab, wird kein Zugang angelegt oder geändert. */
+    func testNothingChangesWhenSecretStoreRefuses() {
+        var list = [Entry(id: "a1", user: "alt")]
+        for entry in [Entry(id: "a1", user: "neu"), Entry(id: "b2", user: "neu")] {
+            XCTAssertThrowsError(try list.put(entry) { throw Refused() })
+        }
+        XCTAssertEqual(list, [Entry(id: "a1", user: "alt")])
+    }
+
+    func testReplacesOrAppendsAfterStoring() {
+        var list = [Entry(id: "a1", user: "alt")]
+        var stored = 0
+        list.put(Entry(id: "a1", user: "neu")) { stored += 1 }
+        list.put(Entry(id: "b2", user: "zwei")) { stored += 1 }
+        XCTAssertEqual(list, [Entry(id: "a1", user: "neu"), Entry(id: "b2", user: "zwei")])
+        XCTAssertEqual(stored, 2)
+    }
+}
