@@ -46,7 +46,7 @@ Wie unter Windows ([Anleitung](../anleitung/windows.md)), nur an den Stellen des
 | Menü: Widget hinzufügen ▸, Zugänge & Einstellungen …, Jetzt aktualisieren, Mit Windows starten, Beenden | gleich; „Beim Anmelden starten“ |
 | Sechs Widget-Arten, beliebig viele, je Kind oder „Alle“ | gleich |
 | Ziehen = verschieben, rechter Rand = Breite, ◀ ▶ / Klick auf den Namen / Mausrad, Reiter, Doppelklick öffnet WebUntis | gleich |
-| Rechtsklick: Kind ▸, Bereich ▸, Immer im Vordergrund, Widget entfernen | gleich (auch Ctrl-Klick) |
+| Rechtsklick: Kind ▸, beim Sammelwidget Darstellung ▸ und Bereiche ▸, Immer im Vordergrund, Widget entfernen | gleich (auch Ctrl-Klick) |
 | Hinter allen Fenstern auf dem Desktop | gleich, auf allen Spaces sichtbar |
 | Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder (Anzeigename, Geburtstag), Anzeige, Design, Feste | gleich; Grunddesign „Wie macOS / Dunkel / Hell“ |
 | Erster Start: ein Stundenplan-Widget und das Einstellungsfenster mit dem ersten Zugang | gleich |
@@ -182,7 +182,7 @@ starten. Erwartet werden 3–5 Minuten statt der 12 Minuten des iPhone-Jobs.
 | – HTTPS | `http://schule.example` wird abgelehnt, `https://…` und der Mock auf `127.0.0.1` (nur im Test) angenommen (SI-5) |
 | – Diagnose | alle Testfälle und festen Fehlertexte aus `anonymisieren.json`, kein Passwort, Name, Text, Token, Sitzungsschlüssel oder keine Kennung im Bericht (gegen den Mock), kein Abruf ohne lesbares Passwort (SI-2), `http://` abgelehnt (SI-5) |
 | – Abruf gegen `tools/mock_untis.py` | Schüler- und Eltern-Konto durch `Refresher`, „Passwort falsch“ stoppt automatische Wiederholungen |
-| – Widgets | Anlegen, Kindwahl, ◀ ▶, Reiter, Position/Breite speichern und laden, freier Platz für neue Widgets |
+| – Widgets | Anlegen, Kindwahl, ◀ ▶, Darstellung (Liste ohne Angabe), Reiter, Position/Breite speichern und laden, freier Platz für neue Widgets |
 | – Anordnung | Zeile, Spalte, Block, Ausrichtung und Umbruch gegen die Rechnung von `arrange()` in `linux/stundenplan.py`; nichts überlappt, auch wenn ein Widget höher wird; Kürzen auf ganze Einträge; ältere Einstellungen ohne Anordnung gelten als „frei“; Ziehen stellt auf „frei“ und behält alle Positionen |
 | – Autostart | Plist entsteht mit dem richtigen Pfad und verschwindet beim Ausschalten (in einem Testordner) |
 | Bildschirmfotos | `StundenplanWidget --bildschirmfotos <ordner>` zeichnet alle acht Arten und „Jahreszeiten & Feste“ mit `Demo`-Daten **hell und dunkel** ohne Fenster in PNG-Dateien (`NSHostingView` → Bitmap) und beendet sich; CI-Artefakt `mac-bildschirmfotos` |

@@ -11,7 +11,7 @@ gleichzeitig aufstellen, auch dasselbe zweimal.
 | Was steht im Klassenbuch? | [Klassenbucheinträge](klassenbuch.md) |
 | War ich abwesend? Ist es entschuldigt? | [Abwesenheiten](abwesenheiten.md) |
 | Was schreibt die Schule? | [Mitteilungen](mitteilungen.md) |
-| Mehreres an einem Platz zum Umschalten | [Sammelwidget](sammelwidget.md) |
+| Mehreres an einem Platz | [Sammelwidget](sammelwidget.md) |
 | Muss ich mich um etwas kümmern? | [Übersicht](uebersicht.md) |
 
 <!-- widget-karten -->

@@ -110,6 +110,8 @@ Von oben nach unten, wie im Muster oben:
 | Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
 | Kindwahl | ◀ Name ▶: Pfeile in `accent`, Name in `text` Bold, „1/2“ in `muted` |
 | Reiter (Sammelwidget) | `klein` in `muted`; der gewählte in `accent`, Bold, auf `accent` mit 14 % Deckkraft, `radius-row` |
+| Abschnittsüberschrift (Sammelwidget als Liste) | `klein` Bold in `accent`, mit etwas Luft darüber |
+| „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
 | Trennlinie | 1 px `line` |
 | Zeile | links ein Balken 4 × 34 px, `radius-bar`, in der Statusfarbe; ohne Status kein Balken |
 | Laufende Stunde | Zeile auf `now`, `radius-row`; Balken und Uhrzeit in `accent` |
