@@ -18,6 +18,7 @@ import dataclasses
 import datetime as dt
 import decimal
 import html
+import http.client
 import json
 import math
 import re
@@ -197,10 +198,13 @@ class UntisError(Exception):
     dem Zugang (Server, Schule, Benutzer, Klasse) und ohne Text vom Server. Enthält message nichts
     Veränderliches, bleibt fixed leer und gilt als message; sonst muss fixed angegeben werden."""
 
-    def __init__(self, code: int, message: str, fixed: Optional[str] = None):
+    def __init__(self, code: int, message: str, fixed: Optional[str] = None, connection: bool = False,
+                 account: bool = False):
         super().__init__(message)
         self.code = code
         self.fixed = message if fixed is None else fixed
+        self.connection = connection   # keine Antwort, Zeitüberschreitung oder 5xx: die letzten Daten bleiben (RFE-1)
+        self.account = account         # Fehler des ganzen Zugangs (Anmeldung), nicht eines Bereichs
 
     def report(self) -> str:
         return f"{self.code}: {self.fixed}"
@@ -213,16 +217,30 @@ def to_untis(d: dt.date) -> int: return d.year * 10000 + d.month * 100 + d.day
 def from_untis(i: int) -> dt.date: return dt.date(i // 10000, i // 100 % 100, i % 100)
 
 
+def valid_date(i: int) -> bool:
+    """Ist yyyymmdd ein Tag im Kalender? (20261345 nicht – damit rechnet nichts weiter.)"""
+    try:
+        from_untis(i)
+        return True
+    except ValueError:
+        return False
+
+
 def parse_date(v) -> int:
-    """Beliebige WebUntis-Datumsangabe → yyyymmdd (0 = unbekannt).
+    """Beliebige WebUntis-Datumsangabe → yyyymmdd (0 = unbekannt, auch ein Tag, den es nicht gibt).
     Akzeptiert 20261207, "20261207", "2026-12-07", "2026-12-07T08:00[:00][Z|+01:00]"."""
     if v is None or v == "":
         return 0
     if isinstance(v, (int, float)):
-        return int(v) if 19000101 <= int(v) <= 29991231 else 0
+        try:
+            n = int(v)
+        except (ValueError, OverflowError):   # NaN, Infinity
+            return 0
+        return n if 19000101 <= n <= 29991231 and valid_date(n) else 0
     s = str(v).strip()
     m = re.match(r"^(\d{4})-?(\d{2})-?(\d{2})", s)
-    return int(m.group(1) + m.group(2) + m.group(3)) if m else 0
+    n = int(m.group(1) + m.group(2) + m.group(3)) if m else 0
+    return n if valid_date(n) else 0
 
 
 def parse_time(v) -> int:
@@ -230,7 +248,10 @@ def parse_time(v) -> int:
     if v is None or v == "":
         return 0
     if isinstance(v, (int, float)):
-        return int(v)
+        try:
+            return int(v)
+        except (ValueError, OverflowError):   # NaN, Infinity
+            return 0
     s = str(v)
     m = re.search(r"T(\d{2}):(\d{2})", s) or re.match(r"^(\d{1,2}):(\d{2})", s)
     if m:
@@ -257,6 +278,32 @@ def day_label(d: int, today: dt.date) -> str:
     if diff == -1:
         return "gestern"
     return f"{DAY_SHORT[day.weekday()]} {day:%d.%m.}"
+
+
+def first_name(name: str) -> str:
+    """Der erste Teil eines Namens; bei leerem Namen ""."""
+    parts = (name or "").split()
+    return parts[0] if parts else ""
+
+
+UNEXPECTED = "Unerwartete Antwort."   # fester Text für jede Antwort, aus der sich nichts lesen lässt
+
+
+def unexpected() -> "UntisError":
+    return UntisError(0, UNEXPECTED)
+
+
+def guarded(fn, *args):
+    """Ein Bereich in einem Aufruf: (Ergebnis, None) oder (None, Fehler des Bereichs). Fehler des Zugangs (account)
+    gehen weiter; jede andere Ausnahme beim Auslesen ist ein Fehler des Bereichs mit festem Text (RFB-3)."""
+    try:
+        return fn(*args), None
+    except UntisError as e:
+        if e.account:
+            raise
+        return None, e
+    except Exception:  # noqa: BLE001 – eine unerwartete Antwort darf nicht den ganzen Zugang beenden
+        return None, unexpected()
 
 
 def name_of(obj, *keys) -> str:
@@ -433,7 +480,7 @@ def overview(data: List[ChildData], messages: List[Message], now: dt.datetime, l
         elif m.kind == "message" and m.unread:
             out.append(OverviewItem(t, 0, 1, "message", m.subject, f"von {m.sender}" if m.sender else ""))
     for cd in data:
-        who = cd.child.name.split()[0] if multi else ""
+        who = first_name(cd.child.name) if multi else ""
         horizon = to_untis(today + dt.timedelta(days=3))
         for l in merge(cd.lessons):
             if not (t <= l.date <= horizon) or not (l.cancelled or l.changed):
@@ -557,10 +604,13 @@ def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
         except OSError:
             text = ""
         return e.code, text
-    except (urllib.error.URLError, OSError) as e:
+    except (http.client.InvalidURL, ValueError):
+        raise UntisError(0, "Ungültige Server-Adresse.")
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
         reason = getattr(e, "reason", e)
         raise UntisError(0, f"Keine Verbindung zu {host} ({reason})",
-                         f"Keine Verbindung ({type(reason if isinstance(reason, BaseException) else e).__name__})")
+                         f"Keine Verbindung ({type(reason if isinstance(reason, BaseException) else e).__name__})",
+                         connection=True)
 
 
 def _json(text: str, what: str):
@@ -589,7 +639,8 @@ def http_error(status: int, text: str, what: str) -> UntisError:
     if 300 <= status < 400:
         return UntisError(status, f"Server leitet um (HTTP {status}) – Server und Schulname prüfen.")
     return UntisError(status, f"HTTP-Fehler {status} bei {what}" + (f" ({code})" if code else ""),
-                      f"HTTP-Fehler {status}" + (f" ({enum_or(code)})" if enum_or(code) else ""))
+                      f"HTTP-Fehler {status}" + (f" ({enum_or(code)})" if enum_or(code) else ""),
+                      connection=status >= 500)
 
 
 def search_schools(query: str, extra_urls: Optional[List[str]] = None) -> List[dict]:
@@ -638,6 +689,7 @@ class Session:
         self.tenant_id: Optional[str] = None
         self.app: Optional[dict] = None
         self._user = self._password = ""
+        self._relogged = False   # höchstens eine Neuanmeldung je Sitzung (401)
         self.trace: Optional[list] = None   # für "diagnose": [(was, status, json)]
 
     # ---------------------------------------------------------------- JSON-RPC
@@ -658,9 +710,16 @@ class Session:
                                            "Accept": "application/json", **self._cookie()}, body)
         if 300 <= status < 400:
             raise http_error(status, text, method)
-        root = _json(text, method)
+        try:
+            root = _json(text, method)
+        except UntisError:
+            if status >= 500:   # Seite des Servers statt JSON
+                raise http_error(status, text, method)
+            raise
         if not isinstance(root, dict):
             raise UntisError(0, f"Unerwartete Antwort ({method}).", "Unerwartete Antwort.")
+        if status >= 500 and "result" not in root and "error" not in root:
+            raise http_error(status, text, method)
         self._record(f"rpc:{method}", status, root.get("result", root.get("error")), text,
                      lambda r: r.get("result", r.get("error")) if isinstance(r, dict) else r)
         err = root.get("error")
@@ -706,7 +765,18 @@ class Session:
             self.app = self.rest("GET", "api/rest/view/v1/app/data", tenant=False)
             self.tenant_id = str(((self.app or {}).get("tenant") or {}).get("id") or "") or None
 
-    def rest(self, method: str, path: str, params: Optional[dict] = None, body=None, tenant=True, _retry=True):
+    def _relogin(self):
+        """Sitzung verloren (REST antwortet 401): einmal je Sitzung abmelden und neu anmelden (RFB-1). Scheitert die
+        Anmeldung (Passwort geändert, Schule), ist das ein Fehler des Zugangs – kein Bereich versucht es noch einmal."""
+        self._relogged = True
+        self.logout()
+        try:
+            self.login(self._user, self._password)
+        except UntisError as e:
+            e.account = True
+            raise
+
+    def rest(self, method: str, path: str, params: Optional[dict] = None, body=None, tenant=True):
         """Aufruf der REST-Schnittstelle. path relativ zu /WebUntis/, z. B. 'api/rest/view/v1/exams'."""
         self._ensure_token()
         if tenant:
@@ -722,10 +792,9 @@ class Session:
             headers["Content-Type"] = "application/json"
             data = json.dumps(body).encode()
         status, text = _http(method, url, headers, data)
-        if status == 401 and _retry:
-            # Sitzung verloren: einmal neu anmelden und wiederholen
-            self.login(self._user, self._password)
-            return self.rest(method, path, params, body, tenant, _retry=False)
+        if status == 401 and not self._relogged:
+            self._relogin()
+            return self.rest(method, path, params, body, tenant)
         if status >= 300:
             self._record(path, status, text[:500])
             raise http_error(status, text, path.rsplit("/", 1)[-1])
@@ -771,18 +840,24 @@ class Session:
     def children(self) -> List[Child]:
         """Schülerkonto: das Kind selbst. Eltern-Konto: alle verknüpften Kinder."""
         kids: List[Child] = []
+        # Kein Weg ist Pflicht: fehlt einer (403, 404, unerwartete Antwort), gilt der nächste. Kein Netz, 5xx und ein
+        # Fehler der Anmeldung dagegen sind ein Fehler des Zugangs – sonst wäre die Kinderliste leer und der
+        # Zwischenspeicher überschrieben (RFB-2).
         try:
             menu = self.rest("GET", "api/rest/view/v1/timetable/menu") or {}
             for dep in menu.get("dependents") or []:
                 r = dep.get("resource") or {}
                 if str(dep.get("type", "")).upper() == "STUDENT" and r.get("id"):
-                    kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName")))
+                    kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName") or f"Kind {r['id']}"))
             mine = menu.get("myTimetable") or {}
             if not kids and str(mine.get("type", "")).upper() == "STUDENT" and (mine.get("resource") or {}).get("id"):
                 r = mine["resource"]
-                kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName")))
-        except UntisError:
-            pass
+                kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName") or f"Kind {r['id']}"))
+        except UntisError as e:
+            if e.connection or e.account:
+                raise
+        except Exception:  # noqa: BLE001 – unerwartete Antwort: der nächste Weg
+            kids = []
         if not kids:
             try:
                 self._ensure_app()
@@ -790,15 +865,21 @@ class Session:
                     sid = s.get("id") or s.get("personId") or s.get("studentId")
                     if sid:
                         kids.append(Child(int(sid), name_of(s, "displayName", "name", "longName") or f"Kind {sid}"))
-            except UntisError:
-                pass
+            except UntisError as e:
+                if e.connection or e.account:
+                    raise
+            except Exception:  # noqa: BLE001
+                kids = []
         if not kids and self.person_type == 5:
             name = ""
             try:
                 self._ensure_app()
                 name = name_of(((self.app or {}).get("user") or {}).get("person"), "displayName")
-            except UntisError:
-                pass
+            except UntisError as e:
+                if e.connection or e.account:
+                    raise
+            except Exception:  # noqa: BLE001
+                name = ""
             kids.append(Child(self.person_id, name or self._user))
         return kids
 
@@ -823,7 +904,10 @@ class Session:
                 "showInfo": True, "showSubstText": True, "showLsText": True, "showBooking": True,
                 "showStudentgroup": True, "klasseFields": fields, "roomFields": fields,
                 "subjectFields": fields, "teacherFields": fields}
-        return [l for l in (parse_lesson(x) for x in self.rpc("getTimetable", {"options": opts}) or []) if l]
+        res = self.rpc("getTimetable", {"options": opts}) or []
+        if not isinstance(res, list):
+            raise unexpected()
+        return [l for l in (parse_lesson(x) for x in res) if l]
 
     def upcoming(self, el_id: int, el_type: int, today: dt.date) -> List[Lesson]:
         for span in (TIMETABLE_DAYS, 6, 2, 0):
@@ -841,6 +925,8 @@ class Session:
             res = self.rest("POST", "api/rest/view/v1/classreg/homework/list", body={
                 "classId": child.classId or None, "teacherId": None, "subjectId": None,
                 "dateRange": {"start": start.isoformat(), "end": end.isoformat()}, "dateRangeType": "WEEK"})
+            if res and not isinstance(res, dict):
+                raise unexpected()
             return [h for h in (parse_homework(x) for x in (res or {}).get("homeworkList") or []) if h]
         except UntisError as e:
             if e.code not in (400, 403, 404, 405):
@@ -861,6 +947,8 @@ class Session:
         try:
             res = self.rest("GET", "api/rest/view/v1/exams",
                             {"start": start.isoformat(), "end": end.isoformat(), "withDeleted": "false"})
+            if res and not isinstance(res, dict):
+                raise unexpected()
             out = []
             for x in (res or {}).get("exams") or []:
                 if x.get("deleted"):
@@ -910,6 +998,8 @@ class Session:
             if e.code == -32601:
                 raise UntisError(e.code, CLASSREG_NOT_OFFERED) from e
             raise
+        if res and not isinstance(res, list):
+            raise unexpected()
         out: List[ClassregItem] = []
         for x in res or []:
             if isinstance(x, dict) and (not x.get("studentid") or int(x["studentid"]) == child.id):
@@ -918,28 +1008,30 @@ class Session:
         return out
 
     # ---------------------------------------------------------------- Mitteilungen
-    def messages(self, today: dt.date) -> List[Message]:
+    def messages(self, today: dt.date, previous: Optional[List[Message]] = None) -> Tuple[List[Message], Optional[UntisError]]:
+        """(Nachrichten des Tages und Mitteilungen, Fehler der Mitteilungen). Scheitern die Mitteilungen, kommen die
+        Nachrichten des Tages trotzdem (RFB-4); bei einem Verbindungsfehler bleiben die letzten Mitteilungen
+        (previous, RFE-1). Die Nachrichten des Tages gelten nur für heute und bleiben nie stehen; fehlen sie, ist das
+        kein Fehler – nicht jede Schule bietet sie an."""
         out: List[Message] = []
-        errors = []
-        try:
+
+        def news():
             data = self.legacy("api/public/news/newsWidgetData", {"date": to_untis(today)})
-            for x in data.get("messagesOfDay") or []:
-                out.append(Message(int(x.get("id") or 0), "news", to_untis(today), 0, strip_html(str(x.get("subject") or "")),
-                                   "", strip_html(str(x.get("text") or ""))))
-        except UntisError as e:
-            errors.append(e)
-        try:
+            return [Message(int(x.get("id") or 0), "news", to_untis(today), 0, strip_html(str(x.get("subject") or "")),
+                            "", strip_html(str(x.get("text") or ""))) for x in data.get("messagesOfDay") or []]
+
+        def mitteilungen():
             res = self.rest("GET", "api/rest/view/v1/messages") or {}
-            for x in res.get("incomingMessages") or []:
-                out.append(Message(int(x.get("id") or 0), "message", parse_date(x.get("sentDateTime")),
-                                   parse_time(x.get("sentDateTime")), str(x.get("subject") or ""),
-                                   name_of(x.get("sender"), "displayName"), strip_html(str(x.get("contentPreview") or "")),
-                                   not bool(x.get("isMessageRead"))))
-        except UntisError as e:
-            errors.append(e)
-        if len(errors) == 2:
-            raise errors[1]
-        return out
+            if not isinstance(res, dict):
+                raise unexpected()
+            return [Message(int(x.get("id") or 0), "message", parse_date(x.get("sentDateTime")),
+                            parse_time(x.get("sentDateTime")), str(x.get("subject") or ""),
+                            name_of(x.get("sender"), "displayName"), strip_html(str(x.get("contentPreview") or "")),
+                            not bool(x.get("isMessageRead"))) for x in res.get("incomingMessages") or []]
+        out += guarded(news)[0] or []
+        found, error = guarded(mitteilungen)
+        out += found or ((previous or []) if error and error.connection else [])
+        return out, error
 
 
 # =========================================================================== Parser
@@ -961,7 +1053,8 @@ def _names(arr):
 
 
 def parse_lesson(d: dict) -> Optional[Lesson]:
-    if not isinstance(d, dict) or not d.get("date"):
+    date = parse_date(d.get("date")) if isinstance(d, dict) else 0
+    if not date:   # fehlt oder gibt es nicht (20261345)
         return None
     su, sul, _, _ = _names(d.get("su"))
     te, tel, teo, tec = _names(d.get("te"))
@@ -974,7 +1067,7 @@ def parse_lesson(d: dict) -> Optional[Lesson]:
         if v and v != su and v not in infos:
             infos.append(v)
     kl = next((k for k in d.get("kl") or [] if isinstance(k, dict)), {})
-    return Lesson(int(d["date"]), int(d.get("startTime") or 0), int(d.get("endTime") or 0),
+    return Lesson(date, int(d.get("startTime") or 0), int(d.get("endTime") or 0),
                   su, sul, te, tel, teo, tec, ro, rol, roo, roc,
                   str(d.get("code") or ""), str(d.get("lstype") or ""), " · ".join(infos),
                   classId=int(kl.get("id") or 0), className=str(kl.get("name") or ""))
@@ -1029,9 +1122,14 @@ def most_common_class(lessons: List[Lesson]):
 
 
 def fetch_account(server: str, school: str, user: str, password: str, class_name: str = "",
-                  today: Optional[dt.date] = None, trace: Optional[list] = None) -> AccountData:
-    """Alles für ein Konto holen. Fehler einzelner Bereiche landen in ChildData.errors,
-    Anmeldefehler werden als UntisError geworfen."""
+                  today: Optional[dt.date] = None, trace: Optional[list] = None,
+                  previous: Optional[AccountData] = None) -> AccountData:
+    """Alles für ein Konto holen. Fehler einzelner Bereiche landen in ChildData.errors, jede unerwartete Antwort
+    als „Unerwartete Antwort.“ (RFB-3). Anmeldefehler und Fehler des ganzen Zugangs (keine Antwort bei der
+    Kinderliste, Neuanmeldung gescheitert) werden als UntisError geworfen; der Aufrufer behält dann seine alten Daten.
+    previous: die letzten Daten – bei einem Verbindungsfehler (keine Antwort, Zeitüberschreitung, 5xx) bleiben die
+    letzten Daten dieses Bereichs stehen, dazu der Fehler (RFE-1). Eine Absage des Servers (403, nicht freigegeben)
+    leert den Bereich wie bisher."""
     today = today or dt.date.today()
     s = Session(server, school)
     s.trace = trace
@@ -1039,39 +1137,44 @@ def fetch_account(server: str, school: str, user: str, password: str, class_name
     acc = AccountData(fetchedAt=time.time())
     try:
         kids = s.children()
-        try:
-            grid = s.timegrid()
-        except UntisError:
-            grid = []
+        grid = guarded(s.timegrid)[0] or []
         for kid in kids:
             cd = ChildData(kid)
-            try:
+            old = next((c for c in previous.children if c.child.id == kid.id), None) if previous else None
+
+            def run(section, fn, last):
+                """Bereich abrufen; bei einem Verbindungsfehler die letzten Daten (last) behalten."""
+                value, err = guarded(fn)
+                if err is None:
+                    return value
+                cd.errors[section], cd.errorsReport[section] = str(err), err.report()
+                return last() if err.connection and old else []
+
+            def timetable():
                 try:
                     lessons = s.upcoming(kid.id, 5, today)
                 except UntisError as e:
-                    if not class_name.strip():
+                    if e.account or not class_name.strip():
                         raise
                     lessons = s.upcoming(s.find_class_id(class_name), 1, today)
-                cd.lessons = apply_timegrid(lessons, grid)
-                kid.classId, kid.className = most_common_class(cd.lessons) if cd.lessons else (kid.classId, kid.className)
-            except UntisError as e:
-                cd.errors["timetable"], cd.errorsReport["timetable"] = str(e), e.report()
-            for section, fn in (("homework", s.homework), ("exams", s.exams)):
-                try:
-                    setattr(cd, section, fn(kid, today))
-                except UntisError as e:
-                    cd.errors[section], cd.errorsReport[section] = str(e), e.report()
+                lessons = apply_timegrid(lessons, grid)
+                if lessons:
+                    kid.classId, kid.className = most_common_class(lessons)
+                return lessons
+
+            def old_timetable():
+                kid.classId, kid.className = old.child.classId, old.child.className
+                return old.lessons
+            cd.lessons = run("timetable", timetable, old_timetable)
+            cd.homework = run("homework", lambda: s.homework(kid, today), lambda: old.homework)
+            cd.exams = run("exams", lambda: s.exams(kid, today), lambda: old.exams)
             # Klassenbucheinträge und Abwesenheiten: zwei Abrufe mit eigenem Fehler, eine Liste (Zwischenspeicher)
-            for section, fn in (("classreg", s.classreg), ("absences", s.absences)):
-                try:
-                    cd.classreg += fn(kid, today)
-                except UntisError as e:
-                    cd.errors[section], cd.errorsReport[section] = str(e), e.report()
+            cd.classreg += run("classreg", lambda: s.classreg(kid, today), lambda: [c for c in old.classreg if c.kind == "entry"])
+            cd.classreg += run("absences", lambda: s.absences(kid, today), lambda: [c for c in old.classreg if c.kind != "entry"])
             acc.children.append(cd)
-        try:
-            acc.messages = s.messages(today)
-        except UntisError as e:
-            acc.messagesError, acc.messagesErrorReport = str(e), e.report()
+        acc.messages, err = s.messages(today, [m for m in previous.messages if m.kind == "message"] if previous else None)
+        if err:
+            acc.messagesError, acc.messagesErrorReport = str(err), err.report()
         if not kids:
             acc.error = "Für dieses Konto wurden keine Schüler gefunden."
     finally:

@@ -433,7 +433,7 @@ def save_state(acc: Account, data: u.AccountData):
 def refresh_account(acc: Account) -> u.AccountData:
     old = load_state(acc)
     try:
-        new = u.fetch_account(acc.server, acc.school, acc.user, require_password(acc), acc.className)
+        new = u.fetch_account(acc.server, acc.school, acc.user, require_password(acc), acc.className, previous=old)
     except u.UntisError as e:
         old.error, old.errorCode = str(e), e.code
         new = old
@@ -857,14 +857,14 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
         msgs = [m for a in cfg.accounts for m in states[a.id].messages] if is_all else \
                [m for k in kids for m in states[k.acc.id].messages]
         items = u.overview([k.data for k in kids], list({(m.kind, m.id): m for m in msgs}.values()), now)
-        names = ", ".join(k.name.split()[0] for k in kids) if 0 < len(kids) <= 3 else ""
+        names = ", ".join(u.first_name(k.name) for k in kids) if 0 < len(kids) <= 3 else ""
         o.header("Übersicht", f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}", names)
         render_overview(o, items, today)
     elif widget == "messages":
         # Mitteilungen gehören zum Zugang: alle gezeigten Zugänge zusammen, ohne Wechsel
         accs = cfg.accounts if is_all else list({k.acc.id: k.acc for k in kids}.values())
         o.header("Mitteilungen", f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}",
-                 "" if is_all else ", ".join(k.name.split()[0] for k in kids[:3]))
+                 "" if is_all else ", ".join(u.first_name(k.name) for k in kids[:3]))
         msgs = [m for a in accs for m in states[a.id].messages]
         msg_error = messages_error(accs, states, len(cfg.accounts) > 1)
         if not accs or not (msgs or msg_error or any(states[a.id].children for a in accs)):
@@ -887,7 +887,7 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
                 o.header(view.title if view else "Stundenplan", view.date_text if view else "", sub)
                 render_timetable(o, cfg, kid, now)
             elif widget == "all":
-                o.header(kid.name.split()[0] + pos, f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}")
+                o.header(u.first_name(kid.name) + pos, f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}")
                 for s in shown_tabs(tabs):   # gewählte Bereiche untereinander: Stundenplan ganz, sonst u.list_cut
                     if s == "timetable":
                         view = u.pick_day(kid.data.lessons, now)
