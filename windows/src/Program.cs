@@ -45,7 +45,7 @@ namespace StundenplanWidget
 
         public static void Log(Exception ex)
         {
-            try { File.AppendAllText(Path.Combine(Config.Dir, "error.log"), DateTime.Now.ToString("s") + "  " + ex + "\r\n\r\n"); } catch { }
+            try { File.AppendAllText(Path.Combine(Config.Dir, "error.log"), ErrorLog.Entry(ex, DateTime.Now)); } catch { }
         }
     }
 }
