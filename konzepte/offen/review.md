@@ -2,7 +2,8 @@
 
 Stand 2026-12-08, **Entwurf** – Review aller fünf Plattformen, der Werkzeuge und der CI auf `main`
 (bcc0da4); 53 Befunde mit Fundstelle, Vorschlag in zehn Schritten (RF-1 bis RF-10); drei Fragen vom
-Besitzer am 2026-12-08 entschieden (RFE-1 bis RFE-3), nichts offen; umgesetzt wird auf „umsetzen“.
+Besitzer am 2026-12-08 entschieden (RFE-1 bis RFE-3), nichts offen; die Texte kommen nach seiner
+Vorgabe aus einer gemeinsamen Datei (RF-6); umgesetzt wird auf „umsetzen“.
 **RF-1 (Testgrundlage) muss vor dem 23.12.2026 auf `main` sein** (RFB-43, Ferien im Mock).
 
 Worum es geht: Der Code ist in zehn Tagen in gut 540 Commits entstanden. Das Review prüft, was davon
@@ -17,6 +18,9 @@ falsch, riskant oder schwer zu pflegen ist, und schlägt vor, was in welcher Rei
 > „ad linux anders als die anderen ... for what ist worth ... linux ist die einzig wirklich getestete
 > plattform ... heißt nicht, dass dort alles besser, korrekter, richtiger ist ... aber es ist
 > zumindest ein wenig bestätigt“ (2026-12-08, zu den Abweichungen zwischen den Plattformen)
+
+> „ad unterschiedliche texte in der gui ... können wir da nicht ein gemiensames file mit den texten
+> verwenden? dann bleibt das immer in sync“ (2026-12-08, zu RFB-27, Texte in fünf Fassungen)
 
 Dazu gelten unverändert die Grundsätze in [docs/entwicklung/index.md](../../docs/entwicklung/index.md)
 (gleiche Regeln überall, keine Abhängigkeiten zur Laufzeit, eine Sitzung pro Konto, Fehler pro
@@ -70,6 +74,8 @@ Zeilennummern: Stand 8c9e524; `linux/` und `ios/Shared/Store.swift` Stand bcc0da
 4. **Drift an der Quelle abstellen** (RFB-27 bis RFB-33, RFB-44): Texte, Gestaltungswerte und
    Testfälle sind von Hand in vier bis fünf Sprachen kopiert – dort entstehen fast alle Abweichungen.
    Ausgangspunkt beim Angleichen ist Linux, die einzige im echten Einsatz bestätigte Plattform.
+   Künftig liegt jeder Text einmal in einer gemeinsamen Datei, aus der jede Plattform ihre Fassung
+   erzeugt bekommt (Vorgabe des Besitzers).
 5. **Große Dateien entflechten** (RFB-34 bis RFB-42): `stundenplan.py` (2239 Zeilen, rund zehn
    Aufgaben), `WidgetForm.cs` (versteckt ungetestete Regeln), iPhone und Mac mit doppelter Schicht,
    die beim iPhone schwächer und ungetestet ist.
@@ -309,8 +315,8 @@ Dialog geändert hat (`App.cs:372`); `Json.IsNumber`/`Truthy` kennen `RawNumber`
 `Decor.image` lädt das Bild bei jeder Auswertung von `body` neu (`WidgetView.swift:90-105`). Der Mac
 ersetzt „Tippen“ im fertigen Text durch „Klicken“ (`Board.swift:39-41`) – auch in Fehlertexten des
 Servers.
-→ Zwischenspeicher mit Revisionszähler, Bildcache; das Verb je Plattform kommt aus `Present`
-(`enum Platform` im Kern statt Zeichenketten in `AppInfo`).
+→ Zwischenspeicher mit Revisionszähler, Bildcache. Das Verb je Plattform kommt schon mit RF-6 aus
+`texte.json` (eigene Fassung für den Mac, Inhalt 1); der Ersatz in `Board.swift` fällt dann weg.
 
 ### F. Abweichungen zwischen den Plattformen
 
@@ -331,9 +337,10 @@ Dazu: Windows hängt an -8509 „Ggf. beim Zugang eine Klasse eintragen.“ und 
 (M, D …)“, alle anderen „Kürzel statt Namen“ (`ContentView.swift:109`); das Intervall heißt „Daten neu
 laden alle … Minuten“ (Linux), „Aktualisieren alle“ (Windows), „Aktualisieren“ (Mac, iPhone); Windows
 setzt bei leerem Titel „Hausübung“ bzw. „Test“ ein (`WidgetForm.cs:923,942`), die anderen nicht.
-→ Ein Wortlaut in `gemeinsam/texte.json`, jede Plattform prüft dagegen. Ausgangspunkt sind die Texte
-von Linux (Grundsatz 3), dazu ein Bedienhinweis je Plattform, wo Tippen oder Rechtsklick weiterhilft.
-Die beiden Windows-Zusätze kommen auf alle Plattformen, auch Linux (RFE-2).
+→ Jeder Text steht einmal in `gemeinsam/texte.json`, jede Plattform nimmt ihn aus der daraus erzeugten
+Datei (Inhalt 1, Vorgabe des Besitzers). Ausgangspunkt sind die Texte von Linux (Grundsatz 3), dazu
+ein Bedienhinweis je Plattform, wo Tippen, Klicken oder Rechtsklick weiterhilft. Die beiden
+Windows-Zusätze kommen auf alle Plattformen, auch Linux (RFE-2).
 
 **RFB-28 (Intervall: freie Zahl oder Auswahl)** – Fehler oder Plattformgrenze – alle (RF-6)
 Linux und Windows: frei von 5 bis 240 Minuten. Android, iPhone, Mac: Auswahl 15/30/60/120/240. Für
@@ -579,12 +586,17 @@ Motiv (TD-20), `bauen.md:175` sagt „gleiches Motiv“; `pr_warten.py` und `web
    Multiplatform, ein Kern in Rust oder C, eingebettetes Python oder JavaScript) ist verworfen: Er
    bräche Grundsatz 2 der Entwicklung (C# 5 mit dem eingebauten `csc`, nur Apple-Frameworks, nur die
    Python-Standardbibliothek) und machte Installation und Prüfung schwerer. Ebenso verworfen ist
-   Quelltext, der aus einer gemeinsamen Datei erzeugt wird: Das bräuchte einen Erzeugungsschritt in
-   vier Werkzeugketten (`build.cmd`, Gradle, SwiftPM, XcodeGen).
+   Programmlogik, die aus einer gemeinsamen Beschreibung erzeugt wird: Das hieße, einen Übersetzer in
+   vier Sprachen zu bauen und zu pflegen – mehr Arbeit und schwerer zu prüfen als fünf Fassungen mit
+   gemeinsamen Testfällen. Ausgenommen sind die Texte (Grundsatz 5): Sie sind reine Daten, und die
+   erzeugten Dateien liegen im Repo, also braucht keine Werkzeugkette (`build.cmd`, Gradle, SwiftPM,
+   XcodeGen) einen neuen Schritt.
 5. **Gegen Drift: gemeinsame Daten statt gemeinsamem Code.** Testfälle und Texte liegen einmal in
-   `gemeinsam/`, jede Plattform prüft sich dagegen – wie heute schon `anonymisieren.json` und
-   `GestaltungTest` gegen `tokens.json`. Die erwarteten Ergebnisse erzeugt die Referenz; wer sie neu
-   erzeugt, sieht im Diff jede geänderte Erwartung, und jede Plattform, die nicht nachzieht, wird rot.
+   `gemeinsam/`. Gegen die Testfälle prüft sich jede Plattform – wie heute schon `anonymisieren.json`
+   und `GestaltungTest` gegen `tokens.json`; die erwarteten Ergebnisse erzeugt die Referenz, wer sie
+   neu erzeugt, sieht im Diff jede geänderte Erwartung, und jede Plattform, die nicht nachzieht, wird
+   rot. Die Texte nimmt jede Plattform direkt aus einer daraus erzeugten Datei (Vorgabe des
+   Besitzers): Ein Text wird an einer Stelle geändert und gilt überall.
 6. **Ein Umbau ändert kein Verhalten.** Code wird verschoben, Tests sind vorher und nachher grün;
    Sichtbares ändert sich nur in RF-2, RF-3 und RF-6 und bei den Fehlern, die RF-7 bis RF-10 nebenbei
    beheben (RFB-19 bis RFB-26).
@@ -604,7 +616,7 @@ Motiv (TD-20), `bauen.md:175` sagt „gleiches Motiv“; `pr_warten.py` und `web
 gemeinsam/
   README.md              was hier liegt, wer es liest, wie es entsteht
   fiktiv.json            Namen, Klassen, Fächer des Mocks – bisher per regulärem Ausdruck aus mock_untis.py gelesen
-  texte.json             alle Texte, die Kern, Widgets und Einstellungen gemeinsam haben (RF-6)
+  texte.json             jeder Text, den Nutzer sehen, mit Fassungen je Plattform (RF-6)
   faelle/
     diagnose.json        bisher android/app/src/test/resources/diagnose/anonymisieren.json
     webuntis/            Rohantworten: timetable.json, timegrid.json (bisher unter android/)
@@ -623,6 +635,53 @@ gemeinsam/
 - `tokens.json` bleibt in `docs/gestaltung/` (es ist eine Vorgabe); iPhone, Mac und Windows bekommen
   einen Test dagegen wie Linux und Android.
 - `tools/ci_betroffen.py`: `gemeinsam/` und `docs/gestaltung/tokens.json` betreffen alle Plattformen.
+
+**Texte (RF-6).** Jeder Text, den Nutzer sehen, steht einmal in `gemeinsam/texte.json`: in den
+Widgets (Titel, Leer- und Fehlertexte, die festen Fehlertexte des Kerns), in den Einstellungen, die
+Namen der Bereiche, Widget-Arten, Designs und Feste, Wochentage und Monate, Name und Beschreibung in
+der Widget-Auswahl des Systems. Nicht darin: Protokollzeilen und Meldungen, die nur Entwickler sehen.
+Ein Text ist eine Zeichenkette, eine Fassung je Plattform oder Einzahl und Mehrzahl (Beispiel, der
+Wortlaut kommt erst in RF-6):
+
+```json
+{
+  "noch_keine_daten": "Noch keine Daten.",
+  "hinweis_kind": {"linux": "", "android": "Zum Einrichten tippen.", "iphone": "Zum Einrichten tippen.",
+                   "mac": "Zum Einrichten klicken.", "windows": "Rechtsklick → „Kind“."},
+  "unerwartete_antwort_bei": "Unerwartete Antwort ({wo}).",
+  "hausuebungen_anzahl": {"eins": "{n} Hausübung", "mehr": "{n} Hausübungen"}
+}
+```
+
+`tools/gemeinsam.py` erzeugt daraus je Plattform eine Datei, die im Repo liegt und mit „Erzeugt aus
+`gemeinsam/texte.json` – nicht von Hand ändern“ beginnt:
+
+| Plattform | Erzeugte Datei | Zugriff im Code |
+| --- | --- | --- |
+| Linux | `linux/texte.py` | `texte.NOCH_KEINE_DATEN` |
+| Android | `android/app/src/main/java/de/stundenplanwidget/app/core/Texte.kt`, dazu `res/values/texte.xml` für Layouts und die Widget-Auswahl (ersetzt `strings.xml`) | `Texte.nochKeineDaten`, `@string/noch_keine_daten` |
+| iPhone, Mac | `ios/Core/Sources/StundenplanCore/Texte.swift` (der Mac über den Verweis auf den Kern) | `Texte.nochKeineDaten`; Fassungen für iPhone und Mac mit `#if os(macOS)` |
+| Windows | `windows/src/Texte.cs` | `Texte.NochKeineDaten` |
+
+- Texte mit Platzhaltern werden Funktionen mit benannten Parametern (`Texte.unerwarteteAntwortBei(wo)`),
+  Anzahlen wählen Einzahl oder Mehrzahl selbst. Unter C# 5 gibt es kein `$"…"`, dort setzt der
+  Erzeuger mit `+` zusammen.
+- **Warum erzeugte Dateien und nicht die JSON-Datei zur Laufzeit lesen:** Die Datei müsste in sechs
+  Pakete (Linux-Installation, Android-App, iPhone-App und ihre Widget-Erweiterung, Mac-App,
+  Windows-Programm); fehlt sie in einem, zeigt dort kein Widget etwas. Ein Tippfehler im Schlüssel fiele
+  erst zur Laufzeit auf, ein falscher Name in der erzeugten Datei schon beim Bauen (Linux: im Test).
+  Android-Layouts und die Widget-Auswahl lesen ohnehin nur Ressourcen. Einen neuen Schritt im Bau
+  braucht es nicht: `build.cmd` baut `src\*.cs`, Gradle, SwiftPM und XcodeGen nehmen jede Datei im
+  Ordner, der Mac den Kern über den Verweis.
+- **Damit es in sync bleibt:** `tools/gemeinsam.py --pruefen` im Linux-Job meldet erzeugte Dateien, die
+  nicht zu `texte.json` passen (auch von Hand geänderte), und jeden Text aus `texte.json`, der noch
+  irgendwo anders im Code als Zeichenkette steht. Eine Änderung an `texte.json` lässt die Jobs aller
+  Plattformen laufen. Ein neuer Text kommt nur über `texte.json`: Regel in `docs/entwicklung/` und im
+  Skill `alle-plattformen`, geprüft von `pr-pruefer` und `plattform-abgleich`.
+- **Linux bekommt ein neues Modul.** `install.sh` (`:13`) und das Linux-Paket der Release (`ci.yml:131`)
+  zählen die Module einzeln auf; fehlt `texte.py` in einer der Listen, startet kein Widget. Beide
+  kopieren deshalb künftig alle Module außer den Tests, und ein Test installiert in einen leeren Ordner
+  und importiert dort jedes Modul.
 - Nicht in `gemeinsam/`: die Darstellung (`Screen`, `Row`) – das sind Typen der Plattform.
 
 ### 2. Abruf: Sollverhalten (RF-2)
@@ -714,14 +773,16 @@ Umfang je Schritt (Arbeit eines Umsetzers): klein ≤ ½ Tag, mittel ≈ 1 Tag, 
 | RF-3 (Sitzung, Speichern, Sicherheit) | RFB-7 bis RFB-16 nach Inhalt 3; `sicherheit.md` „Stand“, `crash.txt` in Datenschutz | Tests je Plattform für Sperre, atomares Speichern, unlesbare Datei, Schlüsselbund; `sicherheits-pruefer` ohne Befund | groß | RF-2 |
 | RF-4 (CI härten) | RFB-17, RFB-18, RFB-50 bis RFB-52, Doku aus RFB-53 | Schlüssel nur im Release, Aktionen gepinnt, Dependabot, Lint zählt, Zeitgrenzen, Fotos nur bei App/Widgets; Attestierung mit dem nächsten Release (auf Wort des Besitzers) | mittel | RF-1, **vor TD-1** |
 | RF-5 (Gemeinsame Testfälle) | Inhalt 1 ohne `texte.json`; RFB-41, RFB-44, Rest aus RFB-45 | jede Plattform liest `gemeinsam/faelle/`, die kopierten Regeltests sind weg, `--pruefen` im Linux-Job | groß | RF-2 |
-| RF-6 (Texte und Abweichungen) | `texte.json`; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3 (unter Linux ändern sich dabei nur die beiden Fehlertexte; danach lokal installieren); TD-20 und TD-21 um RFB-32 ergänzt; Tests gegen `tokens.json` auf iPhone, Mac, Windows | jede Plattform prüft ihre Texte gegen `texte.json`; `plattform-abgleich` ohne Befund | mittel | RF-5 |
+| RF-6 (Texte und Abweichungen) | Texte nach Inhalt 1: `texte.json`, Erzeugen und `--pruefen` in `tools/gemeinsam.py`, alle sichtbaren Texte aller Plattformen aus der erzeugten Datei (mit dem Verb des Mac aus RFB-26), Linux-Installation und -Paket mit allen Modulen; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3 (unter Linux ändern sich dabei nur die beiden Fehlertexte; danach lokal installieren); TD-20 und TD-21 um RFB-32 ergänzt; Tests gegen `tokens.json` auf iPhone, Mac, Windows | `--pruefen` grün (keine Kopie eines Textes außerhalb der erzeugten Dateien), Regel für neue Texte in der Doku; `plattform-abgleich` ohne Befund; Linux-Widgets lokal neu installiert und im Einsatz | groß | RF-5 |
 | RF-7 (Linux entflechten) | Inhalt 4 Linux; RFB-19 bis RFB-21, RFB-34, RFB-37, RFB-42, RFB-49 | `stundenplan.py` nur noch Befehle und Dialog; Tests grün, Widgets lokal neu installiert und im Einsatz (Skill `linux-lokal`); nur verschoben, kein neues Verhalten außer RFB-19 bis RFB-21 | groß | RF-6 |
 | RF-8 (Android entflechten) | Inhalt 4 Android; RFB-22, RFB-23, RFB-37, RFB-38, RFB-40, RFB-42, RFB-46, RFB-49 | Modul `:core`, Tests aus RFB-46, Emulator grün | groß | RF-6 |
 | RF-9 (Windows entflechten) | Inhalt 4 Windows; RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49 | CI zeichnet alle Widget-Arten, `Present` und `Refresh` mit Tests | groß | RF-6 |
 | RF-10 (Gemeinsame Apple-Schicht) | Inhalt 4 iPhone und Mac; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46 | iPhone nutzt Store, Refresher, Formular aus dem Kern; Tests für `ios/Shared` | groß | RF-6, mit TD-20 oder nach TD-7 |
 
 RF-4 kann neben RF-2 laufen (andere Dateien). RF-7 bis RF-9 können nebeneinander laufen (je ein
-Ordner). Grob gerechnet sind es etwa 16 Arbeitstage eines Umsetzers, dazu die Prüfungen.
+Ordner). Grob gerechnet sind es etwa 18 Arbeitstage eines Umsetzers, dazu die Prüfungen (RF-6 ist
+mit der gemeinsamen Textdatei von mittel auf groß gewachsen: rund 150 bis 250 Stellen mit Text je
+Plattform).
 
 ## Entscheidungen
 
@@ -754,3 +815,5 @@ Nichts. Bewusst nicht gefragt:
   Auswahl als dokumentierte Plattformgrenze.
 - Ein Tipp auf den Kopf meldet unter Android auch Zugänge mit falschem Passwort an – so verlangt es
   DESIGN.md („bis zur Änderung der Einstellungen oder manuellem Aktualisieren“).
+- Texte zur Laufzeit lesen oder je Plattform als Datei erzeugen (zur Vorgabe vom 2026-12-08):
+  technische Wahl, Begründung in Inhalt 1.
