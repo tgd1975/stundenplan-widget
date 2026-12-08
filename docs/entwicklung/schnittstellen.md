@@ -26,9 +26,12 @@ GET  /WebUntis/api/rest/view/v1/app/data    Authorization: Bearer <jwt> (+ Cooki
 alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
 ```
 
-- **Eine Sitzung:** WebUntis beendet eine Sitzung, wenn sich dasselbe Konto anderswo anmeldet.
-  Deshalb holt der Client das Token mit der JSON-RPC-Sitzung, statt sich ein zweites Mal
-  (Formular-Login) anzumelden.
+- **Eine Sitzung je Abruf:** Der Client holt das Token mit der JSON-RPC-Sitzung, statt sich ein
+  zweites Mal (Formular-Login) anzumelden, und ruft alles nacheinander ab. Eine Anmeldung der
+  Widgets beendet die Sitzung im Browser **nicht**: Test am 2026-12-08 mit einem Elternkonto,
+  elf Anmeldungen in dreieinhalb Minuten, im Browser weitergearbeitet, ohne Abmeldung. Ungeprüft ist, ob
+  WebUntis mehrere API-Sitzungen desselben Kontos zur selben Zeit zulässt; deshalb bleibt es bei
+  einer Sitzung je Konto, seriell.
 - **401** → einmal neu anmelden und wiederholen. **403** = fehlende Berechtigung (nicht neu
   anmelden). **404/405/400** bei REST → Rückfall auf den älteren Endpunkt, falls vorhanden.
 - JSON-RPC-Fehlercodes: `-8504` Passwort falsch, `-8500` Schule unbekannt, `-8520` nicht
@@ -46,6 +49,8 @@ alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
 | Hausübungen für ein bestimmtes Kind (`classId`) | erschlossen | niedrig |
 | Klassenbucheinträge (`getClassregEvents`) | ältere JSON-RPC-Dokumentation | niedrig |
 | Abwesenheiten, Nachrichten des Tages (alte Endpunkte) | älterer Client (2024) | mittel |
+| Anmeldung der Widgets beendet die Sitzung im Browser nicht | Test mit Elternkonto, 2026-12-08 | hoch |
+| Mehrere API-Sitzungen desselben Kontos gleichzeitig | nicht geprüft | offen |
 
 Darum gibt es `stundenplan.py diagnose` (Linux): Es zeichnet alle Abrufe auf und speichert die
 Antworten **anonymisiert** (`untis.anonymize`, Regeln SI-7) – Feldnamen, Aufzählungswerte
