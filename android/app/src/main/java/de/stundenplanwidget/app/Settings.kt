@@ -137,11 +137,14 @@ object Settings {
     /** Wie [password], aber ein Fehler des Keystores wird geworfen (für die Diagnose: fester Text, SI-7). */
     fun passwordChecked(acc: Account): String = Crypto.decryptChecked(acc.passwordEnc)
 
-    /** Neuen Zugang anlegen oder bestehenden ersetzen (gleiche id). Liefert den gespeicherten Zugang. */
-    fun saveAccount(ctx: Context, acc: Account, password: String): Account = synchronized(lock) {
+    /**
+     * Neuen Zugang anlegen oder bestehenden ersetzen (gleiche id). Liefert den gespeicherten Zugang.
+     * Erst der Keystore: Schlägt er fehl, wird nichts gespeichert (SI-2). [encrypt] nur für Tests ersetzbar.
+     */
+    fun saveAccount(ctx: Context, acc: Account, password: String, encrypt: (String) -> String = Crypto::encrypt): Account = synchronized(lock) {
         val cfg = load(ctx)
         val old = cfg.account(acc.id)
-        val enc = if (old != null && Crypto.decrypt(old.passwordEnc) == password) old.passwordEnc else Crypto.encrypt(password)
+        val enc = if (old != null && Crypto.decrypt(old.passwordEnc) == password) old.passwordEnc else encrypt(password)
         val saved = acc.copy(passwordEnc = enc)
         val list = if (old != null) cfg.accounts.map { if (it.id == acc.id) saved else it } else cfg.accounts + saved
         writeAccounts(prefs(ctx), list)
@@ -188,6 +191,8 @@ object Settings {
 /** Verschlüsselt Passwörter mit einem Schlüssel aus dem Android Keystore (AES-GCM). */
 object Crypto {
     private const val ALIAS = "password_key"
+    const val SAVE_FAILED = "Der Android-Keystore hat das Passwort nicht angenommen – nichts gespeichert. " +
+        "Gerät neu starten und den Zugang noch einmal speichern."
 
     private fun key(): SecretKey {
         val ks = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
@@ -202,12 +207,17 @@ object Crypto {
         return gen.generateKey()
     }
 
+    /** Ein Fehler des Keystores kommt als UntisException mit festem Text (wie bei [decryptChecked]). */
     fun encrypt(plain: String): String {
         if (plain.isEmpty()) return ""
-        val c = Cipher.getInstance("AES/GCM/NoPadding")
-        c.init(Cipher.ENCRYPT_MODE, key())
-        val data = c.iv + c.doFinal(plain.toByteArray(Charsets.UTF_8))
-        return "v1:" + Base64.encodeToString(data, Base64.NO_WRAP)
+        return try {
+            val c = Cipher.getInstance("AES/GCM/NoPadding")
+            c.init(Cipher.ENCRYPT_MODE, key())
+            val data = c.iv + c.doFinal(plain.toByteArray(Charsets.UTF_8))
+            "v1:" + Base64.encodeToString(data, Base64.NO_WRAP)
+        } catch (_: Exception) {
+            throw UntisException(0, SAVE_FAILED, "Android-Keystore: Speichern fehlgeschlagen")
+        }
     }
 
     fun decrypt(stored: String): String = try { decryptChecked(stored) } catch (_: UntisException) { "" }

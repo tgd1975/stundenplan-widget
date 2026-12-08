@@ -195,7 +195,12 @@ class AccountActivity : Activity() {
         }
         val old = Settings.load(this).account(accountId)
         val acc = input.copy(id = old?.id ?: Settings.newAccountId(this))
-        val saved = Settings.saveAccount(this, acc, pw)
+        val saved = try {
+            Settings.saveAccount(this, acc, pw)
+        } catch (e: UntisException) {
+            setStatus(e.message.orEmpty(), true)
+            return
+        }
         accountId = saved.id
         if (old == null || old.cacheKey != saved.cacheKey || old.passwordEnc != saved.passwordEnc) {
             // neue Zugangsdaten: alten Stand (und ggf. „Passwort falsch“) verwerfen
