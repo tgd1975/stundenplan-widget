@@ -1,0 +1,185 @@
+// Anzeige: was ein Widget zeigt (Present), die Farben (Palette gegen tokens.json) und wann neu geladen wird (Refresh).
+// Present und Refresh rechnen ohne Fenster; die Tests geben feste Daten und feste Zeiten vor.
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Text;
+using StundenplanWidget;
+
+partial class T
+{
+    // ------------------------------------------------------------ Palette gegen tokens.json (TD-21, RFB-32)
+    static int Hex(string s) { return int.Parse(s.TrimStart('#'), NumberStyles.HexNumber, CultureInfo.InvariantCulture); }
+
+    static string H(int rgb) { return "#" + rgb.ToString("x6"); }
+
+    static void PaletteTokens()
+    {
+        string file = FindInRepo(Path.Combine("docs", "gestaltung", "tokens.json"));
+        if (file == null) { Check("tokens.json gefunden (STUNDENPLAN_REPO setzen)", false, ""); return; }
+        var root = Json.Obj(Json.Parse(File.ReadAllText(file, Encoding.UTF8)));
+        var tokens = new Dictionary<string, object>();
+        foreach (object t in Json.Arr(Json.Get(Json.Obj(Json.Get(root, "color")), "tokens"))) tokens[Json.Str(Json.Obj(t), "name")] = Json.Get(Json.Obj(t), "value");
+        Func<string, bool, int> token = delegate (string name, bool dark)
+        {
+            object v = tokens[name];
+            var d = Json.Obj(v);
+            return Hex(d != null ? Json.Str(d, dark ? "dark" : "light") : (string)v);
+        };
+        foreach (bool dark in new bool[] { false, true })
+        {
+            var p = Palette.For("standard", dark);
+            string m = dark ? "dunkel" : "hell";
+            Check("Palette " + m + ": Grundfarben wie tokens.json",
+                  p.Bg == token("bg", dark) && p.Ink == token("ink", dark) && p.Muted == token("muted", dark) && p.Faded == token("faded", dark)
+                  && p.Line == token("line", dark) && p.Accent == token("accent", dark) && p.Now == token("now", dark),
+                  H(p.Bg) + " " + H(p.Ink) + " " + H(p.Muted) + " " + H(p.Faded) + " " + H(p.Line) + " " + H(p.Accent) + " " + H(p.Now));
+            Check("Palette " + m + ": Statusfarben wie tokens.json",
+                  p.Cancel == token("cancel", dark) && p.Change == token("change", dark) && p.Exam == token("exam", dark) && p.OnStatus == token("on-status", dark),
+                  H(p.Cancel) + " " + H(p.Change) + " " + H(p.Exam) + " " + H(p.OnStatus));
+        }
+        Check("Marke wie tokens.json (tinte, on-tinte, marker)", Palette.Tinte == token("tinte", false) && Palette.OnTinte == token("on-tinte", false) && Palette.Marker == token("marker", false),
+              H(Palette.Tinte) + " " + H(Palette.OnTinte) + " " + H(Palette.Marker));
+
+        int count = 0;
+        var seen = new List<string>();
+        foreach (string group in new string[] { "seasonal", "templates" })
+            foreach (var kv in Json.Obj(Json.Get(Json.Obj(Json.Get(root, group)), "palettes")))
+            {
+                count++; seen.Add(kv.Key);
+                var d = Json.Obj(kv.Value);
+                foreach (bool dark in new bool[] { false, true })
+                {
+                    var side = Json.Obj(Json.Get(d, dark ? "dark" : "light"));
+                    var p = Palette.For(kv.Key, dark);
+                    int now = Json.Obj(side).ContainsKey("now") ? Hex(Json.Str(side, "now")) : token("now", dark);   // ohne eigene Farbe: die des Grunddesigns
+                    Check("Palette " + kv.Key + " " + (dark ? "dunkel" : "hell") + ": Hintergrund, Akzent, laufende Stunde wie tokens.json",
+                          p.Bg == Hex(Json.Str(side, "bg")) && p.Accent == Hex(Json.Str(side, "accent")) && p.Now == now,
+                          H(p.Bg) + " " + H(p.Accent) + " " + H(p.Now));
+                    Check("Palette " + kv.Key + " " + (dark ? "dunkel" : "hell") + ": Text- und Statusfarben bleiben die des Grunddesigns",
+                          p.Ink == token("ink", dark) && p.Muted == token("muted", dark) && p.Cancel == token("cancel", dark) && p.Line == token("line", dark), "");
+                }
+            }
+        var keys = new List<string>(Palette.Keys);
+        Check("Palette: genau die Designs aus tokens.json", keys.Count == count && seen.TrueForAll(delegate (string k) { return keys.Contains(k); }), keys.Count + " / " + count);
+        Check("Palette: Mix", Palette.Mix(0x000000, 0xFFFFFF, 0.5f) == 0x7F7F7F && Palette.Mix(0x102030, 0x102030, 0.7f) == 0x102030, H(Palette.Mix(0x000000, 0xFFFFFF, 0.5f)));
+        Check("Palette: Wochentage und Kurzformen aus Texte", Timetable.DayNames[1] == "Montag" && Timetable.DayNames[0] == "Sonntag" && Timetable.DayShort[5] == "Fr" && Timetable.DayShort[0] == "So",
+              Timetable.DayNames[1] + " " + Timetable.DayShort[5]);
+    }
+
+    // ------------------------------------------------------------ Present
+    static Shown Build(Board board, WidgetDef def, int kid)
+    {
+        return Present.Build(board, def, kid, BilderZeit, Feste.ThemeFor(BilderZeit, board.Cfg.ThemeSettings(), null));
+    }
+
+    static void PresentRules()
+    {
+        var board = BilderBoard("standard");
+        // Stundenplan eines Kindes: Kopf, Kinderzeile, Stunden mit Farben nach Zweck
+        var tt = BilderWidget("timetable", "list");
+        Shown s = Build(board, tt, 0);
+        Block b = s.Blocks[0];
+        Check("Stundenplan: Kopf", s.Title == "Heute" && s.Right == "Mo, 09.11." && s.ShowKid && s.Switchable && s.KidPos == 1 && s.KidCount == 2 && s.KidName.Length > 0, s.Title + " " + s.Right + " " + s.KidName);
+        Check("Stundenplan: Stunden mit laufender, entfallener, vertretener, Prüfung", b.Lessons != null && b.Lessons.Count == 7 && b.Grid, b.Lessons == null ? "-" : b.Lessons.Count.ToString());
+        if (b.Lessons != null && b.Lessons.Count == 7)
+        {
+            var now = b.Lessons[1]; var cancel = b.Lessons[3]; var sub = b.Lessons[4]; var room = b.Lessons[5]; var exam = b.Lessons[6];
+            Check("Stundenplan: laufende Stunde", now.IsNow && now.Bar == Tone.Accent && now.Start == "08:45" && now.End == "09:30" && !now.Dim && now.Pill == "", now.Start + " " + now.Bar);
+            Check("Stundenplan: vergangene Stunde zurückgenommen", b.Lessons[0].Dim && !b.Lessons[0].IsNow && b.Lessons[0].Bar == Tone.None, "");
+            Check("Stundenplan: Entfall", cancel.Strike && cancel.Dim && cancel.Pill == "Entfall" && cancel.PillTone == Tone.Cancel && cancel.Bar == Tone.Cancel, cancel.Pill);
+            Check("Stundenplan: Vertretung", sub.Pill == "Vertretung" && sub.PillTone == Tone.Change && sub.Bar == Tone.Change && sub.DetailTone == Tone.Change && sub.Detail.EndsWith("statt WEB"), sub.Detail);
+            Check("Stundenplan: Raumänderung", room.Pill == "Raum" && room.RoomTone == Tone.Change && room.Detail.Contains("Raum statt 101"), room.Detail);
+            Check("Stundenplan: Prüfung", exam.Pill == "Prüfung" && exam.PillTone == Tone.Exam && exam.Bar == Tone.Exam, exam.Pill);
+        }
+        Check("Stundenplan: Stand im Fuß", s.Status == "Stand 07:45" && s.Errors.Count == 0, s.Status);
+        Check("Kind 2 des Elternkontos", Build(board, tt, 1).KidPos == 2 && Build(board, tt, 2).KidPos == 1 && Build(board, tt, -1).KidPos == 2, "Wechsel läuft im Kreis");
+
+        // Listen: Sammelwidget (Liste) kürzt jeden Bereich außer dem Stundenplan auf drei Einträge
+        Shown all = Build(board, BilderWidget("all", "list"), 0);
+        var heads = new List<string>();
+        foreach (var x in all.Blocks) heads.Add(x.Heading);
+        Check("Sammelwidget: Bereiche mit Überschrift", all.ListMode && heads.Count == 6 && heads[0] == "Stundenplan – Heute (Mo, 09.11.)" && heads[1] == "Hausübungen", string.Join("|", heads.ToArray()));
+        int hw = 0; foreach (var x in all.Blocks) if (x.Heading == "Hausübungen") hw = x.Entries.Count + x.More;
+        Check("Sammelwidget: höchstens drei Einträge, der Rest gezählt", all.Blocks[1].Entries.Count <= 3 && all.Blocks[1].Entries.Count + all.Blocks[1].More == hw && all.Blocks[1].Total == hw, hw.ToString());
+        Shown tabs = Build(board, BilderWidget("all", "tabs"), 0);
+        Check("Sammelwidget: Reiter", !tabs.ListMode && tabs.Tabs.Count == 6 && tabs.Tabs[0].Selected && tabs.Tabs[0].Label == "Plan" && tabs.Blocks.Count == 1, tabs.Tabs == null ? "-" : tabs.Tabs.Count.ToString());
+
+        // Übersicht und Mitteilungen: alle Kinder zusammen, Vornamen statt Kinderzeile
+        Shown ov = Build(board, BilderWidget("overview", "list"), 0);
+        Check("Übersicht: Titel, Vornamen, Einträge mit Zweckfarben", ov.Title == "Übersicht" && ov.NamesLine == "Max, Mia" && !ov.ShowKid && !ov.Switchable && ov.Blocks[0].Entries.Count > 5
+              && ov.Blocks[0].Entries[0].Bar == Tone.Accent && ov.Blocks[0].Entries[0].Symbol == "★", ov.Title + " " + ov.NamesLine);
+        Shown msg = Build(board, BilderWidget("messages", "list"), 0);
+        Check("Mitteilungen: Titel und Einträge", msg.Title == "Mitteilungen" && msg.Blocks[0].Entries != null && msg.Blocks[0].Entries.Count > 0, msg.Title);
+
+        // Hinweise statt Inhalt, ohne „Lade Daten …“ (RFE-2)
+        var empty = new Board(new Config());
+        Shown none = Build(empty, tt, 0);
+        Check("Nicht eingerichtet: Hinweis wie Linux, kein Datum", none.Blocks[0].Empty == "Noch nicht eingerichtet: per Rechtsklick → „Zugänge & Einstellungen …“ einen WebUntis-Zugang eintragen." && none.Right == "", none.Blocks[0].Empty);
+        var loading = new Board(board.Cfg); loading.Loading = true;
+        Shown wait = Build(loading, tt, 0);
+        Check("Noch keine Daten, während geladen wird: kein „Lade Daten …“", wait.Blocks[0].Empty == "Noch keine Daten." && wait.Status == "Aktualisiere …", wait.Blocks[0].Empty + " / " + wait.Status);
+        var notFound = BilderWidget("timetable", "list"); notFound.ChildKey = "a1:99999";
+        Check("Gewähltes Kind fehlt: Hinweis mit Rechtsklick → „Kind“", Build(board, notFound, 0).Blocks[0].Empty == "Kein passendes Kind gefunden. Rechtsklick → „Kind“.", Build(board, notFound, 0).Blocks[0].Empty);
+
+        // Titel ohne Vorgabe: ein leerer Titel bleibt leer (wie Linux)
+        var kid = board.AllKids()[0];
+        var h = new Homework(); h.Id = 77; h.DueDate = UntisClient.ToUntisDate(BilderZeit.Date.AddDays(2)); h.Text = "Seite 1";
+        kid.Data.Homework.Add(h);
+        var e = new Exam(); e.Id = 78; e.Date = UntisClient.ToUntisDate(BilderZeit.Date.AddDays(2)); kid.Data.Exams.Add(e);
+        var hwEntries = Present.HomeworkEntries(kid, BilderZeit.Date, 50);
+        var exEntries = Present.ExamEntries(kid, BilderZeit.Date, 50);
+        Check("Hausübung ohne Fach: Titel leer, nicht „Hausübung“", hwEntries.Exists(delegate (Entry x) { return x.Detail == "Seite 1" && x.Title == ""; }), "");
+        Check("Test ohne Fach: Titel leer, nicht „Test“", exEntries.Exists(delegate (Entry x) { return x.Title == "" && x.Bar == Tone.Exam; }), "");
+        Check("Erledigte Hausübung mit Haken, zurückgenommen", Present.HomeworkEntries(kid, BilderZeit.Date, 50).Exists(delegate (Entry x) { return x.Faded && x.Title.StartsWith("✓ "); }), "");
+
+        // Fehler: Zugang und Bereich
+        board.State(board.Cfg.Accounts[0]).Error = "Keine Verbindung.";
+        Shown err = Build(board, tt, 0);
+        Check("Fehler des Zugangs im Fuß", err.Errors.Count == 1 && err.Errors[0] == "⚠ Keine Verbindung.", string.Join("|", err.Errors.ToArray()));
+        board.State(board.Cfg.Accounts[0]).Error = "";
+        kid.Data.Errors["homework"] = "Keine Berechtigung.";
+        Check("Fehler eines Bereichs unter dem Bereich", Build(board, BilderWidget("homework", "list"), 0).Blocks[0].Error == "⚠ Hausübungen: Keine Berechtigung.", Build(board, BilderWidget("homework", "list"), 0).Blocks[0].Error);
+        kid.Data.Errors.Clear();
+    }
+
+    // ------------------------------------------------------------ Refresh: wann geladen wird, was bei Fehlern bleibt
+    static void RefreshRules()
+    {
+        DateTime now = new DateTime(2026, 12, 7, 10, 0, 0), never = DateTime.MinValue;
+        var fresh = new AccountData(); fresh.FetchedAt = now.AddMinutes(-10);
+        Check("Frische Daten: nicht fällig", !Refresh.Due(true, fresh, now, never, false, 30), "");
+        Check("Nach RefreshMinutes: fällig", Refresh.Due(true, fresh, now.AddMinutes(21), never, false, 30), "");
+        var yesterday = new AccountData(); yesterday.FetchedAt = new DateTime(2026, 12, 6, 23, 55, 0);
+        Check("Neuer Tag: fällig", Refresh.Due(true, yesterday, new DateTime(2026, 12, 7, 0, 5, 0), never, false, 30), "");
+        Check("Nach dem Aufwachen: sofort fällig", Refresh.Due(true, fresh, now, never, true, 30), "");
+        Check("Unvollständiger Zugang: nie", !Refresh.Due(false, fresh, now.AddHours(5), never, true, 30), "");
+        Check("Mindestens eine Minute zwischen zwei Versuchen", !Refresh.Due(true, fresh, now.AddMinutes(30), now.AddMinutes(30).AddSeconds(-30), false, 30)
+              && Refresh.Due(true, fresh, now.AddMinutes(30), now.AddMinutes(30).AddSeconds(-61), false, 30), "");
+        var failed = new AccountData(); failed.FetchedAt = now.AddMinutes(-40); failed.Error = "Keine Verbindung."; failed.ErrorCode = 0;
+        Check("Nach einem Fehler erst nach fünf Minuten wieder", !Refresh.Due(true, failed, now, now.AddMinutes(-4), false, 30) && Refresh.Due(true, failed, now, now.AddMinutes(-5), false, 30), "");
+        Check("Nach einem Fehler höchstens RefreshMinutes warten", Refresh.Due(true, failed, now, now.AddMinutes(-3), false, 3), "");
+
+        // Passwort falsch, Schule nicht gefunden: nie automatisch (Kontosperre), auch nicht nach Neustart oder Aufwachen
+        foreach (int code in new int[] { -8504, -8500 })
+        {
+            var denied = new AccountData(); denied.FetchedAt = now.AddDays(-3); denied.Error = "Benutzername oder Passwort falsch."; denied.ErrorCode = code;
+            Check("Fehlercode " + code + ": abgewiesen", Refresh.Rejected(denied) && !Refresh.RetryAfterNetwork(denied), "");
+            Check("Fehlercode " + code + ": nie fällig, auch nach Tagen, Neuanmeldung des Netzes und Aufwachen", !Refresh.Due(true, denied, now, never, true, 5) && !Refresh.Due(true, denied, now.AddDays(30), never, false, 5), "");
+        }
+        var other = new AccountData(); other.Error = "Keine Berechtigung."; other.ErrorCode = -8509;
+        Check("Anderer Fehlercode: nicht abgewiesen, Netz zurück löst Abruf aus", !Refresh.Rejected(other) && Refresh.RetryAfterNetwork(other) && !Refresh.RetryAfterNetwork(fresh), "");
+
+        // Fehler des Zugangs: die letzten Daten bleiben, nur Fehlertext und -code ändern sich (RFE-1)
+        var kept = new AccountData(); kept.FetchedAt = now.AddMinutes(-40);
+        kept.Children.Add(new ChildData(new Child(1, "Max Muster")));
+        kept.Children[0].Lessons.Add(new Lesson());
+        AccountData after = Refresh.Failed(kept, "Keine Verbindung.", 0);
+        Check("Fehler: Daten bleiben, Fehlertext steht", object.ReferenceEquals(after, kept) && after.Children.Count == 1 && after.Children[0].Lessons.Count == 1 && after.HasData
+              && after.Error == "Keine Verbindung." && after.FetchedAt == now.AddMinutes(-40), after.Error);
+        Check("Fehler ohne Text: „Unbekannter Fehler“", Refresh.Failed(new AccountData(), null, 7).Error == "Unbekannter Fehler" && Refresh.Failed(new AccountData(), "", 7).ErrorCode == 7, "");
+        var rejected = Refresh.Failed(kept, "Benutzername oder Passwort falsch.", -8504);
+        Check("Nach -8504 mit alten Daten: Daten bleiben, kein automatischer Abruf mehr", rejected.Children.Count == 1 && Refresh.Rejected(rejected) && !Refresh.Due(true, rejected, now.AddDays(1), never, true, 30), "");
+    }
+}
