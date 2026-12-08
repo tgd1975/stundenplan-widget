@@ -10,7 +10,7 @@ APPS="$DATA/applications"
 ICONS="$DATA/icons/hicolor/scalable/apps"
 
 mkdir -p "$DEST" "$APPS" "$ICONS"
-# alle Module der Referenz (nicht die Tests): neue Module brauchen hier keine Zeile
+# alle Module (jede .py-Datei neben dem Skript) außer den Tests: ein neues Modul braucht hier keinen Eintrag
 for f in "$SRC"/*.py; do
   case "${f##*/}" in test_*) ;; *) cp "$f" "$DEST/" ;; esac
 done

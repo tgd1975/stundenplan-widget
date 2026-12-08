@@ -39,7 +39,10 @@ Jedes Gerät legt das Passwort in den geschützten Speicher, den das System daf�
 ??? info "Genauer: Linux"
     Das Passwort liegt nur im Schlüsselbund, etwa bei GNOME, KWallet oder KeePassXC. Ohne
     Schlüsselbund speichert das Widget kein Passwort. Einstellungen und zuletzt geladene Daten kann
-    nur dein Benutzer lesen.
+    nur dein Benutzer lesen. Ist die Einstellungsdatei kaputt, legt das Widget sie als
+    `config.unlesbar.json` im selben privaten Ordner beiseite (bei weiteren `config.unlesbar-2.json`
+    usw.). Sie wird nie überschrieben und nicht vom Widget gelöscht – das tust du selbst, wenn du sie
+    nicht mehr brauchst. Ein Passwort steht nie darin.
 
 ## Was auf dem Gerät gespeichert wird
 

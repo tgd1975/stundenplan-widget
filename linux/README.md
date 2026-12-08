@@ -81,7 +81,7 @@ sofort neu.
 **Info** (Hauptmenü ☰ → „Info zu Stundenplan-Widget“, ein eigenes Fenster, weil der Standard-Dialog
 von libadwaita keine Knöpfe kennt): Symbol, Name und Version, Beschreibung („Inoffizielles Projekt,
 nicht mit der Untis GmbH verbunden.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“),
-Links (Website, Anleitung für Linux, Quelltext, Problem melden, Auf meinem Gerät geprüft – öffnet die Vorlage `geraet.yml` schon ausgefüllt, `stundenplan.geraet_link`), „© 2026 tgd1975 · MIT-Lizenz“ mit
+Links (Website, Anleitung für Linux, Quelltext, Problem melden, Auf meinem Gerät geprüft – öffnet die Vorlage `geraet.yml` schon ausgefüllt, `diagnose.geraet_link`), „© 2026 tgd1975 · MIT-Lizenz“ mit
 dem Lizenztext zum Aufklappen (gleich `LICENSE`, ein Test vergleicht beide). Unter **Fehlerbehandlung**
 stehen die Versionen (Widget, Python, GTK, libadwaita, Sitzung, Conky, `secret-tool`; ohne Namen,
 Schulen oder Zugänge) mit „Kopieren“ und der Knopf **Diagnose erstellen …**: Er fragt im Speichern-Dialog
@@ -98,7 +98,7 @@ in `accent` (#8EA0FF) mit `on-status` als Schrift darauf; Links und Fokus in `ac
 
 So bleibt das Bild ruhig: Das Skript schreibt den fertigen Inhalt jedes Widgets in eine Datei
 (`~/.cache/stundenplan-widget/anzeige/`), Conky liest sie alle 2 s (`catp`) und rechnet selbst
-nichts (`texeci` im Hintergrund, jede Minute). Neue Daten, Namen und Designs erscheinen so ohne
+nichts (`texeci` im Hintergrund: bei einem Widget, das zwischen Kindern wechselt, im Takt des Wechsels – Vorgabe alle 20 Sekunden, nie öfter als alle 5 und nie seltener als jede Minute –, sonst jede Minute). Neue Daten, Namen und Designs erscheinen so ohne
 Neustart. Nur Position, Breite und Hintergrundfarbe liest Conky beim Start – dann startet das
 betroffene Widget neu, und zwar nahtlos: Erst steht das neue Fenster mit seinem Inhalt, dann geht
 das alte. (`SIGUSR1` baut das Fenster ebenso neu auf.) Ein Update übernimmt das in vorhandene
@@ -218,6 +218,11 @@ stehen in `android/app/src/test/resources/diagnose/anonymisieren.json`.
   entstehen über eine Zwischendatei und werden atomar ersetzt – ein anderer Prozess liest nie eine halbe.
 - Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter, mit der Liste der Widgets;
   Version 1 wird automatisch übernommen)
+- Beiseitegelegte Einstellungen: `~/.config/stundenplan-widget/config.unlesbar.json` (bei weiteren
+  `config.unlesbar-2.json` usw.). Ist `config.json` kaputt, legt das Widget sie dorthin, meldet es und
+  überschreibt sie nie. Sie liegt im privaten Ordner (`0600`), enthält kein Passwort, und das Widget löscht
+  sie nicht – wenn du sie nicht mehr brauchst, löschst du sie selbst. Ist `config.json` nur gerade nicht
+  lesbar (zum Beispiel gesperrt), bleibt sie unberührt und es wird nichts gespeichert.
 - Passwort: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret,
   Befehl `secret-tool`). Fehlt er oder ist er gesperrt, speichert `setup` nichts, und das Widget
   meldet den Fehler, ohne sich mit leerem Passwort anzumelden. Eine Klartextdatei
@@ -238,12 +243,28 @@ pkill -f stundenplan-widget/; rm -r ~/.local/share/stundenplan-widget ~/.config/
 
 Passwort aus dem Schlüsselbund entfernen: `secret-tool clear service stundenplan-widget`
 
-## Tests
+## Aufbau und Tests
+
+| Datei | Aufgabe |
+|---|---|
+| `stundenplan.py` | die Befehle (`setup`, `refresh`, `show`, `conky`, `anordnen`, `upgrade`, `diagnose` …) und der Einrichtungsdialog |
+| `einstellungen.py` | das Einstellungsfenster (GTK 4, libadwaita) |
+| `konfig.py` | Pfade, Einstellungen, Bereiche, sicheres Schreiben, Umgang mit unlesbaren Dateien |
+| `schluessel.py` | Passwörter im Schlüsselspeicher (`secret-tool`) |
+| `abruf.py` | Abruf, Zustandsdateien, Sitzungssperre |
+| `conky.py` | Darstellung, Vorlage der `.conkyrc`, Anpassung vorhandener Widget-Dateien |
+| `widgets.py` | Widget-Dateien, Anordnung, Conky starten und neu starten |
+| `diagnose.py` | Geräteangaben und der Diagnosebericht |
+| `untis.py`, `feste.py` | WebUntis und die Regeln dazu; Feste und Designs (Referenz für die anderen Plattformen) |
+| `texte.py` | erzeugt aus `gemeinsam/texte.json` (`python3 tools/gemeinsam_texte.py`), nicht von Hand ändern |
+
+`install.sh` kopiert alle `*.py` außer den Tests. Die Tests liegen je Modul in `test_<modul>.py`;
+`test_hilfe.py` ist der gemeinsame Unterbau.
 
 ```bash
 python3 tools/mock_untis.py 8765
 ```
 
 ```bash
-STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest linux/test_stundenplan.py
+STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest discover -s linux -p "test_*.py"
 ```
