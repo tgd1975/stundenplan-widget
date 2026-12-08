@@ -37,6 +37,17 @@ on:
         type: string
         required: false
         default: ""
+    # Der Signaturschlüssel kommt nur über diese Namen herein, einzeln und nur vom Release-Workflow.
+    # Ein Lauf für einen Pull Request kennt sie nicht, auch wenn die Secrets des Repos gesetzt sind.
+    secrets:
+      signatur_keystore_base64:
+        required: false
+      signatur_keystore_passwort:
+        required: false
+      signatur_schluessel_name:
+        required: false
+      signatur_schluessel_passwort:
+        required: false
 
 permissions:
   contents: read
@@ -54,6 +65,7 @@ jobs:
   betroffen:
     name: Betroffen?
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       linux: ${{ steps.bereiche.outputs.linux }}
       windows: ${{ steps.bereiche.outputs.windows }}
@@ -61,8 +73,9 @@ jobs:
       ios: ${{ steps.bereiche.outputs.ios }}
       mac: ${{ steps.bereiche.outputs.mac }}
       docs: ${{ steps.bereiche.outputs.docs }}
+      ios_fotos: ${{ steps.fotos.outputs.ios_fotos }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - id: bereiche
@@ -75,17 +88,28 @@ jobs:
         run: >
           python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
           --ereignis "$EREIGNIS" --ziel "$ZIEL" --quelle "$QUELLE"
+      - id: fotos
+        name: Bildschirmfotos des iPhone-Laufs nötig?
+        env:
+          BASIS: ${{ github.event.before }}
+          KOPF: ${{ github.sha }}
+          EREIGNIS: ${{ github.event_name }}
+          ZIEL_VERSION: ${{ inputs.ios_version || '' }}
+        run: >
+          python3 tools/ci/ios_fotos.py --github --basis "$BASIS" --kopf "$KOPF"
+          --ereignis "$EREIGNIS" --version "$ZIEL_VERSION"
 
   versionen:
     name: Versionen
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Tests der Skripte in tools/
-        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py
+        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py
       - name: Commit-Nachrichten prüfen, Versionen nach dem Merge zeigen
         run: >
           python3 tools/versionen.py pruefen --github
@@ -98,6 +122,7 @@ jobs:
     needs: betroffen
     if: needs.betroffen.outputs.linux == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     env:
       ZIEL_VERSION: ${{ inputs.linux_version || '' }}
     strategy:
@@ -105,23 +130,21 @@ jobs:
       matrix:
         python: ["3.10", "3.13"]
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: ${{ matrix.python }}
       - name: Conky (Test, ob ein langes Widget in seine Puffer passt)
-        run: sudo apt-get install -y --no-install-recommends conky-std
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends conky-std
       - name: Mock-Server starten
-        run: |
-          python tools/mock_untis.py 8765 > mock.log 2>&1 &
-          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+        run: tools/ci/mock_starten.sh 8765 mock.log
       - name: Tests
         env:
           STUNDENPLAN_MOCK: http://127.0.0.1:8765
         run: python -m unittest -v linux/test_stundenplan.py
       - name: Shell-Skripte prüfen (shellcheck)
         if: matrix.python == '3.13'
-        run: shellcheck linux/get.sh linux/install.sh
+        run: shellcheck linux/get.sh linux/install.sh tools/android_bilder.sh tools/ci/mock_starten.sh
       - name: Linux-Paket
         if: matrix.python == '3.13'
         run: |
@@ -133,7 +156,13 @@ jobs:
           cp -r assets/decor "dist/$name/assets/"
           cp LICENSE "dist/$name/"
           tar -C dist -czf "dist/$name.tar.gz" "$name"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: mock-log-linux-${{ matrix.python }}
+          path: mock.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: matrix.python == '3.13'
         with:
           name: linux
@@ -145,25 +174,25 @@ jobs:
     needs: betroffen
     if: needs.betroffen.outputs.windows == 'true'
     runs-on: windows-latest
+    timeout-minutes: 20
     env:
       ZIEL_VERSION: ${{ inputs.windows_version || '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
-      - name: Versionsnummer eintragen
+      - name: Versionsnummer berechnen (tools/versionen.py artefakt)
+        env:
+          LAUF: ${{ github.run_number }}
+        run: python tools/versionen.py artefakt windows "--version=$env:ZIEL_VERSION" "--lauf=$env:LAUF" --github
+      - name: Versionsnummer eintragen (nur Releases)
+        if: env.ASSEMBLY_VERSION != ''
         shell: pwsh
         run: |
-          $v = if ($env:ZIEL_VERSION) { $env:ZIEL_VERSION } else { $env:DEV_VERSION }
-          "VERSION=$v" | Out-File -Append -Encoding utf8 $env:GITHUB_ENV
-          if (-not $env:ZIEL_VERSION) { exit 0 }
-          # X.Y.Z → X.Y.Z.0, X.Y.Z-beta.N → X.Y.Z.N
-          if ($v -notmatch '^(\d+\.\d+\.\d+)(-[a-z]+\.(\d+))?$') { throw "Ungültige Version $v" }
-          $num = $Matches[1] + "." + $(if ($Matches[3]) { $Matches[3] } else { "0" })
           $f = "windows/src/Program.cs"
           $t = [IO.File]::ReadAllText($f)
-          $t = $t -replace 'Assembly(File)?Version\("[0-9.]+"\)', ('Assembly$1Version("' + $num + '")')
+          $t = $t -replace 'Assembly(File)?Version\("[0-9.]+"\)', ('Assembly$1Version("' + $env:ASSEMBLY_VERSION + '")')
           [IO.File]::WriteAllText($f, $t, (New-Object Text.UTF8Encoding($false)))
           Select-String -Path $f -Pattern 'AssemblyVersion|AssemblyFileVersion'
       - name: Bauen mit build.cmd (eingebauter C#-Compiler)
@@ -201,36 +230,48 @@ jobs:
           Copy-Item -Recurse windows/src "$dir/src"
           Copy-Item -Recurse assets/decor "$dir/decor"
           Compress-Archive -Path "$dir/*" -DestinationPath "dist/$name.zip"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
           path: dist/*.zip
           if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: mock-log-windows
+          path: |
+            mock.log
+            mock.err
+          if-no-files-found: ignore
 
   android:
     name: Android
     needs: betroffen
     if: needs.betroffen.outputs.android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       ZIEL_VERSION: ${{ inputs.android_version || '' }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4.9.1
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@748248ddd2a24f49513d8f472f81c3a07d4d50e1 # v4.4.4
       - name: Mock-Server starten
-        run: |
-          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
-          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
-      - name: Signaturschlüssel (falls als Secret hinterlegt)
+        run: tools/ci/mock_starten.sh 8765 mock.log
+      - name: Version berechnen (tools/versionen.py artefakt)
+        run: python3 tools/versionen.py artefakt android "--version=$ZIEL_VERSION" "--lauf=${{ github.run_number }}" --github
+      # Nur der Release-Lauf (Version gesetzt) bekommt den Schlüssel. Pull Requests kennen die Secrets
+      # signatur_* nicht, und der Schritt läuft dort gar nicht.
+      - name: Signaturschlüssel (nur im Release-Lauf, falls als Secret hinterlegt)
+        if: inputs.android_version != ''
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.signatur_keystore_base64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.signatur_keystore_passwort }}
+          KEY_ALIAS: ${{ secrets.signatur_schluessel_name }}
+          KEY_PASSWORD: ${{ secrets.signatur_schluessel_passwort }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > android/release.keystore
@@ -243,39 +284,21 @@ jobs:
       - name: Bauen und testen
         working-directory: android
         run: |
-          # versionCode = (X·10 000 + Y·100 + Z)·100 + N bei X.Y.Z-beta.N, + 99 bei X.Y.Z
-          # (Betas vor der stabilen Version; Y, Z ≤ 99, N ≤ 98). Entwicklungsstände: Laufnummer.
-          VERSION="$ZIEL_VERSION"
-          if [[ "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)(-[a-z]+\.([0-9]+))?$ ]]; then
-            code=$(( (BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3]) * 100 + ${BASH_REMATCH[5]:-99} ))
-          else
-            VERSION="$DEV_VERSION"; code="${{ github.run_number }}"
-          fi
-          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
-          echo "Android $VERSION (versionCode $code)"
+          echo "Android $VERSION (versionCode $VERSION_CODE)"
           chmod +x gradlew
-          ./gradlew --no-daemon test assembleRelease \
+          # testDebugUnitTest statt test: sonst laufen die Unit-Tests für Debug und Release, also zweimal
+          ./gradlew --no-daemon testDebugUnitTest assembleRelease \
             -Duntis.mock=http://127.0.0.1:8765 \
-            -PversionName="$VERSION" -PversionCode="$code"
+            -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
+      - name: Signaturschlüssel wieder löschen
+        if: always()
+        run: rm -f android/release.keystore android/keystore.properties
       - name: Android-Lint (API-Level, Manifest, Ressourcen)
         working-directory: android
-        run: |
-          ./gradlew --no-daemon lintRelease || true
-          python3 - <<'PY'
-          import glob, xml.etree.ElementTree as ET
-          files = glob.glob("app/build/reports/lint-results-release.xml")
-          if not files:
-              print("::warning::Kein Lint-Bericht gefunden"); raise SystemExit
-          issues = ET.parse(files[0]).getroot().findall("issue")
-          important = [i for i in issues if i.get("severity") in ("Fatal", "Error") or i.get("id") in ("NewApi", "InlinedApi", "UnspecifiedRegisterReceiverFlag")]
-          for i in important:
-              loc = i.find("location")
-              where = f'{loc.get("file", "").split("/src/")[-1]}:{loc.get("line", "")}' if loc is not None else ""
-              level = "error" if i.get("severity") in ("Fatal", "Error") or i.get("id") == "NewApi" else "warning"
-              print(f'::{level} title=Lint {i.get("id")}::{where} {i.get("message")}')
-          print(f"Lint: {len(issues)} Hinweise, davon {len(important)} wichtig")
-          PY
-      - uses: actions/upload-artifact@v4
+        run: ./gradlew --no-daemon lintRelease
+      - name: Lint auswerten (schwere Funde lassen den Lauf scheitern)
+        run: python3 tools/ci/lint_pruefen.py android/app/build/reports/lint-results-release.xml
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: android-lint
@@ -285,14 +308,19 @@ jobs:
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/*.apk "dist/StundenplanWidget-${VERSION}.apk"
-          rm -f android/release.keystore android/keystore.properties
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: android-testberichte
           path: android/app/build/reports/tests/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: mock-log-android
+          path: mock.log
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: android
           path: dist/*.apk
@@ -303,19 +331,21 @@ jobs:
     needs: betroffen
     if: needs.betroffen.outputs.ios == 'true'
     runs-on: macos-15
+    # Hängt der Simulator, soll er nicht bis zu 6 h einen der knappen macOS-Runner belegen.
+    timeout-minutes: 45
     env:
       VERSION: ${{ inputs.ios_version || format('0.0.0-dev.{0}', github.run_number) }}
+      # Bildschirmfotos nur bei Änderungen an App und Widgets, nie im Release (tools/ci/ios_fotos.py)
+      FOTOS: ${{ inputs.ios_version == '' && needs.betroffen.outputs.ios_fotos == 'true' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Werkzeuge
         run: |
           xcodebuild -version
           brew list xcodegen >/dev/null 2>&1 || brew install xcodegen
           brew list xcbeautify >/dev/null 2>&1 || brew install xcbeautify
       - name: Mock-Server starten
-        run: |
-          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
-          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+        run: tools/ci/mock_starten.sh 8765 mock.log
       - name: Datenkern testen (swift test, gegen den Mock-Server)
         working-directory: ios/Core
         env:
@@ -331,6 +361,7 @@ jobs:
             -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build/sim \
             CODE_SIGNING_ALLOWED=NO build | xcbeautify --renderer github-actions
       - name: Bildschirmfotos im Simulator (hell und dunkel)
+        if: env.FOTOS == 'true'
         run: |
           set -e
           UDID=$(xcrun simctl list devices available -j | python3 -c '
@@ -361,8 +392,8 @@ jobs:
             shoot $look 7-gross-mitteilungen -preview large -preview-kinds messages
             shoot $look 8-feste -preview medium -preview-kinds timetable,overview,all -preview-theme saisonal
           done
-      - uses: actions/upload-artifact@v4
-        if: always()
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always() && env.FOTOS == 'true'
         with:
           name: ios-bildschirmfotos
           path: shots/
@@ -385,11 +416,17 @@ jobs:
           cp -R "$app" dist/Payload/
           (cd dist && zip -qry "StundenplanWidget-iOS-${VERSION}.ipa" Payload && rm -rf Payload)
           ls -l dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ios
           path: dist/*.ipa
           if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: mock-log-ios
+          path: mock.log
+          if-no-files-found: ignore
 
   mac:
     name: Mac (macOS 13+, SwiftPM)
@@ -400,13 +437,11 @@ jobs:
     env:
       VERSION: ${{ inputs.mac_version || format('0.0.0-dev.{0}', github.run_number) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Werkzeuge
         run: swift --version
       - name: Mock-Server starten
-        run: |
-          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
-          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
+        run: tools/ci/mock_starten.sh 8765 mock.log
       - name: Tests (swift test mit Schlüsselbund und Mock-Server)
         working-directory: mac
         env:
@@ -445,28 +480,35 @@ jobs:
           cat demo.log
           # Demo und Bildschirmfotos dürfen den echten Datenordner nicht anlegen
           test ! -e "$HOME/Library/Application Support/StundenplanWidget"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: mac-bildschirmfotos
           path: shots/
           if-no-files-found: ignore
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mac
           path: mac/dist/*.zip
           if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: failure()
+        with:
+          name: mock-log-mac
+          path: mock.log
+          if-no-files-found: ignore
 
   docs:
     name: Dokumentation
     needs: betroffen
     if: needs.betroffen.outputs.docs == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0   # die Website nennt die Version aus den Tags (docs/theme/hooks.py)
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.13"
           cache: pip
@@ -483,6 +525,7 @@ jobs:
     needs: [betroffen, versionen, linux, windows, android, ios, mac, docs]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - env:
           BETROFFEN: ${{ needs.betroffen.result }}
