@@ -237,6 +237,37 @@ namespace StundenplanWidget
             return list;
         }
 
+        /// Darstellung des Sammelwidgets: Liste (Vorgabe) oder Reiter.
+        public const string PresentationList = "list", PresentationTabs = "tabs";
+
+        /// Reiter nur bei "tabs"; fehlt der Wert oder ist er unbekannt, gilt die Liste.
+        public static bool IsTabs(string presentation) { return (presentation ?? "").Trim().ToLowerInvariant() == PresentationTabs; }
+
+        /// Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens ListLimit Einträge, dann
+        /// „+ N weitere“ (list_cut und more_text in linux/untis.py). Gibt die gezeigten zurück, more die weiteren.
+        public const int ListLimit = 3;
+
+        public static int ListCut(string section, int count, out int more)
+        {
+            int n = Math.Max(0, count);
+            if (section == "timetable") { more = 0; return n; }
+            int shown = Math.Min(n, ListLimit);
+            more = n - shown;
+            return shown;
+        }
+
+        public static string ListMoreText(int more) { return "+ " + more + " weitere"; }
+
+        /// Kopf der Liste: mit Kinderzeile (◀ Name n/m ▶) „Heute“ (der Name steht nur dort), sonst der Vorname.
+        public static string ListTitle(bool kidRow, string firstName) { return kidRow ? "Heute" : firstName; }
+
+        /// Überschrift eines Bereichs in der Liste; beim Stundenplan mit dem gezeigten Tag („Stundenplan – Heute (Mo, 09.11.)“).
+        public static string ListHeading(string section, string dayTitle, string dateText)
+        {
+            if (section == "timetable" && !string.IsNullOrEmpty(dayTitle)) return SectionTitle(section) + " – " + dayTitle + " (" + dateText + ")";
+            return SectionTitle(section);
+        }
+
         /// Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste.
         public static string ActiveTab(string section, List<string> tabs)
         {

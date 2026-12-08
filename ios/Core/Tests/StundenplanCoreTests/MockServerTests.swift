@@ -128,7 +128,7 @@ final class MockServerTests: XCTestCase {
         let kids = Present.selectKids(Present.allKids(accounts, [:]), "alle")
         XCTAssertEqual(kids.map { $0.firstName }, ["Max", "Mia"])
         XCTAssertEqual(Present.selectKids(Present.allKids(accounts, [:]), "Muster").count, 2)
-        let combined = Present.screen(.combined, accounts, [:], Display(), WidgetSpec(index: 1, section: "homework"), now)
+        let combined = Present.screen(.combined, accounts, [:], Display(), WidgetSpec(index: 1, section: "homework", layout: WidgetSpec.tabsLayout), now)
         XCTAssertEqual(combined.kidName, "Mia Muster"); XCTAssertEqual(combined.kidPos, "2/2"); XCTAssertEqual(combined.section, "homework")
     }
 }

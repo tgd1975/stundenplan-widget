@@ -22,6 +22,8 @@ final class PresentTests: XCTestCase {
         Present.screen(kind, accounts ?? [eltern], aliases, Display(), spec, now, loading: loading, look: look)
     }
 
+    private let tabsSpec = WidgetSpec(layout: WidgetSpec.tabsLayout)
+
     func testSwitchingBetweenChildren() {
         let a = screen(.timetable)
         XCTAssertEqual(a.title, "Heute"); XCTAssertEqual(a.kidName, "Max Muster"); XCTAssertEqual(a.kidPos, "1/2")
@@ -56,20 +58,93 @@ final class PresentTests: XCTestCase {
     }
 
     func testCombinedTabs() {
-        XCTAssertEqual(screen(.combined).section, "timetable")
-        XCTAssertEqual(screen(.combined).tabs, Rules.sections)
-        let s = screen(.combined, WidgetSpec(section: "classreg"))
+        XCTAssertEqual(screen(.combined, tabsSpec).section, "timetable")
+        XCTAssertEqual(screen(.combined, tabsSpec).tabs, Rules.sections)
+        let s = screen(.combined, WidgetSpec(section: "classreg", layout: WidgetSpec.tabsLayout))
         XCTAssertEqual(s.section, "classreg"); XCTAssertEqual(s.title, "Klassenbucheinträge")
         XCTAssertEqual(s.rows.map { $0.title }, ["Hausübung vergessen"])
-        let a = screen(.combined, WidgetSpec(section: "absences"))
+        let a = screen(.combined, WidgetSpec(section: "absences", layout: WidgetSpec.tabsLayout))
         XCTAssertEqual(a.title, "Abwesenheiten"); XCTAssertEqual(a.rows.map { $0.title }, ["Abwesend: Krankheit"])
         XCTAssertEqual(a.rows[0].rightAccent, .red); XCTAssertEqual(a.rows[0].detail, "08:00–13:10")
-        XCTAssertEqual(screen(.combined, WidgetSpec(section: "quatsch")).section, "timetable")
+        XCTAssertEqual(screen(.combined, WidgetSpec(section: "quatsch", layout: WidgetSpec.tabsLayout)).section, "timetable")
+    }
+
+    /** Darstellung: ohne Angabe (auch in alten Einstellungen) und bei Unbekanntem die Liste, nur "tabs" die Reiter. */
+    func testLayoutDefaultsToList() {
+        XCTAssertFalse(WidgetSpec().isTabs); XCTAssertFalse(WidgetSpec(layout: "quatsch").isTabs)
+        XCTAssertTrue(WidgetSpec(layout: "tabs").isTabs)
+        let s = screen(.combined)
+        XCTAssertEqual(s.section, ""); XCTAssertTrue(s.tabs.isEmpty)
+    }
+
+    private func rowsOf(_ s: Screen, _ heading: String) -> [String] {
+        guard let i = s.rows.firstIndex(where: { $0.type == .section && $0.title == heading }) else { return [] }
+        return s.rows[(i + 1)...].prefix { $0.type != .section }.map { $0.title }
+    }
+
+    /** Liste: Überschrift je Bereich, Stundenplan ganz, sonst höchstens drei und „+ N weitere“; Kopf mit Vorname und Datum. */
+    func testCombinedList() {
+        let s = screen(.combined)
+        XCTAssertEqual(s.title, "Heute"); XCTAssertEqual(s.date, "Mo, 30.11."); XCTAssertEqual(s.kidName, "Max Muster")
+        XCTAssertEqual(s.kidPos, "1/2"); XCTAssertTrue(s.canSwitch)
+        let heads = s.rows.filter { $0.type == .section }
+        XCTAssertEqual(heads.map { $0.title }, ["Stundenplan – Heute (Mo, 30.11.)", "Hausübungen", "Tests", "Klassenbucheinträge",
+                                                "Abwesenheiten", "Mitteilungen"])
+        XCTAssertTrue(heads.allSatisfy { $0.titleAccent == .blue })
+        XCTAssertEqual(s.rows.filter { $0.type == .lesson }.count, 5)       // Stundenplan vollständig
+        XCTAssertEqual(s.rows.filter { $0.type == .more }.count, 0)
+        XCTAssertEqual(rowsOf(s, "Hausübungen"), ["Englisch", "✓ Deutsch"])
+        XCTAssertEqual(rowsOf(s, "Klassenbucheinträge"), ["Hausübung vergessen"])
+        XCTAssertEqual(rowsOf(s, "Mitteilungen"), ["Elternabend"])
+        // Mia: nichts in den Bereichen – Hinweis statt Einträge, Fehler des Bereichs in Rot
+        let mia = screen(.combined, WidgetSpec(index: 1))
+        XCTAssertEqual(mia.title, "Heute"); XCTAssertEqual(mia.kidName, "Mia Muster")
+        // ohne Kinderzeile (ein Kind): Vorname und das Datum von heute
+        let oneAcc = AccountView(id: "a2", user: "max", data: AccountData(children: [max], fetchedAt: 1))
+        let one = screen(.combined, accounts: [oneAcc])
+        XCTAssertEqual(one.title, "Max"); XCTAssertEqual(one.date, "Mo, 30.11."); XCTAssertEqual(one.kidName, "")
+        let note = mia.rows[mia.rows.firstIndex(where: { $0.title == "Hausübungen" })! + 1]
+        XCTAssertEqual(note.type, .note); XCTAssertEqual(note.titleAccent, .red)
+        XCTAssertEqual(note.title, "⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).")
+        let tests = mia.rows[mia.rows.firstIndex(where: { $0.title == "Tests" })! + 1]
+        XCTAssertEqual(tests.title, "Keine Tests in den nächsten Wochen."); XCTAssertEqual(tests.titleAccent, .gray)
+    }
+
+    func testCombinedListCutsWithMore() {
+        var many = max
+        many.homework = (1...5).map { Homework(id: Int64($0), subject: "Fach\($0)", dueDate: 20261201 + $0, text: "T\($0)") }
+        many.classreg = []
+        let acc = AccountView(id: "a1", user: "eltern", data: AccountData(children: [many], fetchedAt: 1))
+        let s = screen(.combined, WidgetSpec(tabs: ["homework", "classreg"]), accounts: [acc])
+        XCTAssertEqual(s.rows.filter { $0.type == .item }.count, 3)
+        let more = s.rows.first { $0.type == .more }!
+        XCTAssertEqual(more.title, "+ 2 weitere"); XCTAssertEqual(more.count, 2)
+        XCTAssertEqual(s.rows[s.rows.firstIndex(of: more)! - 1].type, .item)
+        XCTAssertEqual(s.rows.filter { $0.type == .section }.map { $0.title }, ["Hausübungen", "Klassenbucheinträge"])
+    }
+
+    /** Widget ohne Scrollen: nach `limit` Zeilen Schluss, keine Überschrift allein am Ende, weggelassene Einträge gezählt. */
+    func testFitForNonScrollingWidgets() {
+        let s = screen(.combined, WidgetSpec(tabs: ["timetable", "homework", "classreg"]))
+        // Stundenplan: Überschrift + 5 Stunden, dann Überschrift „Hausübungen“ an Stelle 7 (Index 6)
+        let cutAtHeading = Present.fit(s.rows, 7)
+        XCTAssertEqual(cutAtHeading.shown.count, 6)                       // die einzelne Überschrift fällt weg
+        XCTAssertEqual(cutAtHeading.shown.last?.type, .lesson)
+        XCTAssertEqual(cutAtHeading.hidden, 3)                            // 2 Hausübungen und 1 Klassenbucheintrag
+        let all = Present.fit(s.rows, 100)
+        XCTAssertEqual(all.shown, s.rows); XCTAssertEqual(all.hidden, 0)
+        // „+ N weitere“ zählt mit, wenn es nicht mehr zu sehen ist
+        var many = max
+        many.homework = (1...5).map { Homework(id: Int64($0), subject: "Fach\($0)", dueDate: 20261201 + $0, text: "T\($0)") }
+        let acc = AccountView(id: "a1", user: "eltern", data: AccountData(children: [many], fetchedAt: 1))
+        let h = screen(.combined, WidgetSpec(tabs: ["homework"]), accounts: [acc])
+        XCTAssertEqual(Present.fit(h.rows, 2).hidden, 4)                  // Überschrift + 1 Eintrag gezeigt; 2 Einträge und „+ 2 weitere“ fehlen
+        XCTAssertEqual(Present.fit(h.rows, 4).hidden, 2)
     }
 
     /** Gewählte Reiter: feste Reihenfolge, aktiver Reiter fällt auf den ersten zurück. */
     func testCombinedChosenTabs() {
-        let spec = WidgetSpec(section: "timetable", tabs: ["messages", "absences", "classreg", "quatsch"])
+        let spec = WidgetSpec(section: "timetable", tabs: ["messages", "absences", "classreg", "quatsch"], layout: WidgetSpec.tabsLayout)
         let s = screen(.combined, spec)
         XCTAssertEqual(s.tabs, ["classreg", "absences", "messages"]); XCTAssertEqual(s.section, "classreg")
         var onMessages = spec
@@ -102,7 +177,7 @@ final class PresentTests: XCTestCase {
         let acc = AccountView(id: "a3", user: "max", data: AccountData(children: [off], fetchedAt: 1))
         let s = screen(.classreg, accounts: [acc])
         XCTAssertEqual(s.empty, Rules.classregNotOffered); XCTAssertFalse(s.emptyIsError); XCTAssertEqual(s.error, "")
-        let c = screen(.combined, WidgetSpec(section: "classreg"), accounts: [acc])
+        let c = screen(.combined, WidgetSpec(section: "classreg", layout: WidgetSpec.tabsLayout), accounts: [acc])
         XCTAssertEqual(c.empty, Rules.classregNotOffered); XCTAssertFalse(c.emptyIsError)
     }
 

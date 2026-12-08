@@ -93,7 +93,7 @@ auf **Frei**. Das Widget bleibt, wo du es loslässt. Die anderen bleiben stehen.
 
 Unter **Widgets** wählst du auch die **Höhe** jedes Widgets: **so hoch wie der Inhalt** oder
 **fest**. Eine feste Höhe liegt zwischen 120 und 1600 Pixeln. Was nicht hineinpasst, wird gekürzt.
-Am Ende steht dann „… und 3 weitere“.
+Am Ende steht dann „+ 3 weitere“.
 
 ## So öffnest du die Info
 

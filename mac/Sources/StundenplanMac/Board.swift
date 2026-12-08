@@ -24,7 +24,7 @@ final class Board {
     }
 
     private func spec(_ def: WidgetDef) -> WidgetSpec {
-        WidgetSpec(kid: def.kid, index: kidIndex[def.id] ?? 0, section: def.section, tabs: def.tabs)
+        WidgetSpec(kid: def.kid, index: kidIndex[def.id] ?? 0, section: def.section, tabs: def.tabs, layout: def.layout)
     }
 
     func screen(_ def: WidgetDef, now: DateTime) -> Screen {
@@ -66,7 +66,12 @@ final class Board {
         }
     }
 
-    /** Reiter des Sammel-Widgets ein- oder ausblenden; mindestens einer bleibt. Alle gewählt → leer (= alle). */
+    /** Darstellung des Sammel-Widgets: "list" oder "tabs". */
+    func setLayout(_ id: String, _ layout: String) {
+        update(id) { $0.layout = layout == WidgetSpec.tabsLayout ? layout : WidgetSpec.list }
+    }
+
+    /** Bereiche des Sammel-Widgets ein- oder ausblenden; mindestens einer bleibt. Alle gewählt → leer (= alle). */
     func toggleTab(_ id: String, _ section: String) {
         guard Rules.sections.contains(section) else { return }
         update(id) { def in

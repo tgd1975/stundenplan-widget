@@ -20,7 +20,7 @@ import de.stundenplanwidget.app.core.WidgetSpec
 
 /**
  * Einrichtung eines Widgets (beim Hinzufügen, über „Widget anpassen“ und das Zahnrad im Widget):
- * Kind wählen – „Alle“ oder ein bestimmtes –, beim Sammel-Widget zusätzlich seine Reiter.
+ * Kind wählen – „Alle“ oder ein bestimmtes –, beim Sammel-Widget zusätzlich seine Bereiche und die Darstellung (Liste oder Reiter).
  */
 class WidgetConfigActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -28,6 +28,7 @@ class WidgetConfigActivity : Activity() {
     private var selectedKid = WidgetSpec.ALL
     private var selectedSection = "timetable"
     private val selectedTabs = LinkedHashSet<String>()
+    private var selectedLayout = WidgetSpec.LIST
     private var shownKids: List<String>? = null
     private var refreshRequested = false
     private val kidValues = HashMap<Int, String>()
@@ -63,6 +64,7 @@ class WidgetConfigActivity : Activity() {
         selectedKid = spec.kid
         selectedSection = spec.section
         selectedTabs += spec.shownTabs
+        selectedLayout = if (spec.isTabs) WidgetSpec.TABS else WidgetSpec.LIST
 
         noAccounts = v(R.id.no_accounts)
         choice = v(R.id.choice)
@@ -78,7 +80,7 @@ class WidgetConfigActivity : Activity() {
             WidgetKind.CLASSREG -> "Klassenbucheinträge der letzten 30 Tage."
             WidgetKind.ABSENCES -> "Abwesenheiten und Verspätungen der letzten 30 Tage."
             WidgetKind.MESSAGES -> "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage."
-            WidgetKind.COMBINED -> "Mehrere Bereiche mit Reitern zum Umschalten – du wählst, welche."
+            WidgetKind.COMBINED -> "Mehrere Bereiche an einem Platz, als Liste oder mit Reitern – du wählst, welche."
             WidgetKind.OVERVIEW -> "Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten."
         }
         kidHint.text = when (kind) {
@@ -89,6 +91,11 @@ class WidgetConfigActivity : Activity() {
 
         if (kind == WidgetKind.COMBINED) {
             v<LinearLayout>(R.id.section_box).visibility = View.VISIBLE
+            val layoutChoice = v<RadioGroup>(R.id.layout_choice)
+            layoutChoice.check(if (selectedLayout == WidgetSpec.TABS) R.id.layout_tabs else R.id.layout_list)
+            layoutChoice.setOnCheckedChangeListener { _, id ->
+                selectedLayout = if (id == R.id.layout_tabs) WidgetSpec.TABS else WidgetSpec.LIST
+            }
             val box = v<LinearLayout>(R.id.sections)
             for (section in Rules.SECTIONS) {
                 val cb = CheckBox(this)
@@ -97,7 +104,7 @@ class WidgetConfigActivity : Activity() {
                 cb.setOnCheckedChangeListener { b, on ->
                     if (on) selectedTabs += section
                     else if (selectedTabs.size > 1) selectedTabs -= section
-                    else b.isChecked = true   // mindestens ein Reiter
+                    else b.isChecked = true   // mindestens ein Bereich
                 }
                 box.addView(cb)
             }
@@ -180,7 +187,7 @@ class WidgetConfigActivity : Activity() {
         val kid = if (WidgetSpec(selectedKid).isAll) WidgetSpec.ALL else selectedKid
         val tabs = Rules.SECTIONS.filter { it in selectedTabs }
         WidgetPrefs.save(this, widgetId, WidgetSpec(kid, if (kid == old.kid) old.index else 0, selectedSection,
-            if (tabs == Rules.SECTIONS) emptyList() else tabs))
+            if (tabs == Rules.SECTIONS) emptyList() else tabs, selectedLayout))
         WidgetRenderer.renderOne(this, widgetId, kind)
         Scheduler.ensurePeriodic(this)
         Scheduler.refreshIfStale(this)

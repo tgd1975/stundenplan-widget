@@ -2,7 +2,7 @@ import AppIntents
 import WidgetKit
 
 /*
- * App Intents: Einrichtung der Widgets (Kind, Reiter des Sammelwidgets) und die Knöpfe im Widget
+ * App Intents: Einrichtung der Widgets (Kind, Darstellung und Bereiche des Sammelwidgets) und die Knöpfe im Widget
  * (◀ ▶, Reiter, ⟳). Ab iOS 17 laufen die Knöpfe direkt im Widget, ohne die App zu öffnen.
  */
 
@@ -54,11 +54,23 @@ enum SectionOption: String, AppEnum {
     ]
 }
 
+/** Darstellung des Sammelwidgets (rawValue = WidgetSpec.layout). */
+enum LayoutOption: String, AppEnum {
+    case list, tabs
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Darstellung"
+    static var caseDisplayRepresentations: [LayoutOption: DisplayRepresentation] = [
+        .list: "Liste", .tabs: "Reiter",
+    ]
+}
+
 /** Gemeinsame Sicht auf beide Einrichtungs-Intents. */
 protocol KidConfiguration: WidgetConfigurationIntent {
     var kidId: String { get }
     /** Gewählte Reiter des Sammelwidgets in fester Reihenfolge; leer = alle (auch bei allen anderen Widgets). */
     var tabKeys: [String] { get }
+    /** Darstellung des Sammelwidgets ("list" oder "tabs"); fehlt sie, gilt die Liste. */
+    var layoutKey: String { get }
 }
 
 struct KidConfigIntent: KidConfiguration {
@@ -72,22 +84,28 @@ struct KidConfigIntent: KidConfiguration {
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
     var tabKeys: [String] { [] }
+    var layoutKey: String { WidgetSpec.list }
 }
 
 struct CombinedConfigIntent: KidConfiguration {
     static var title: LocalizedStringResource = "Sammelwidget einrichten"
-    static var description = IntentDescription("Kind und Reiter des Sammelwidgets – ohne Auswahl zeigt es alle Reiter.")
+    static var description = IntentDescription("Kind, Darstellung (Liste oder Reiter) und Bereiche des Sammelwidgets – ohne Auswahl zeigt es alle Bereiche.")
 
     @Parameter(title: "Kind")
     var kid: KidEntity?
 
-    /** Mehrfachwahl; ältere Widgets ohne diesen Wert zeigen alle Reiter. */
-    @Parameter(title: "Reiter")
+    /** Liste (Vorgabe, auch für ältere Widgets ohne diesen Wert) oder Reiter. */
+    @Parameter(title: "Darstellung", default: .list)
+    var layout: LayoutOption
+
+    /** Mehrfachwahl; ältere Widgets ohne diesen Wert zeigen alle Bereiche. */
+    @Parameter(title: "Bereiche")
     var tabs: [SectionOption]?
 
     init() {}
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
+    var layoutKey: String { layout.rawValue }
 
     /** Alle gewählt = leer (= alle). */
     var tabKeys: [String] {

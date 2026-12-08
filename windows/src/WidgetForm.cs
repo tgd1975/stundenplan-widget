@@ -54,6 +54,8 @@ namespace StundenplanWidget
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
         int entryLimit = -1, entriesDropped;
+        int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
+        bool listMode, listEnd;   // Sammelwidget als Liste: „+ N weitere“ gibt es nur einmal, am Ende
         Point dragStart, formStart;
         int widthStart;
         readonly ContextMenuStrip menu;
@@ -222,7 +224,7 @@ namespace StundenplanWidget
                 h = Render(g, false);
                 if (Def.Height > 0)
                 {
-                    // feste Höhe: nur ganze Einträge, die mit „… und N weitere“ hineinpassen
+                    // feste Höhe: nur ganze Einträge, die mit „+ N weitere“ hineinpassen
                     int target = S(Def.Height);
                     if (h > target)
                     {
@@ -242,15 +244,16 @@ namespace StundenplanWidget
         /// Zählt einen Eintrag der Liste; false, wenn er bei fester Höhe nicht mehr hineinpasst.
         bool TakeEntry(int height)
         {
-            entryHeights.Add(height);
+            entryHeights.Add(height + pendingExtra);
+            pendingExtra = 0;
             if (entryLimit >= 0 && entryHeights.Count > entryLimit) { entriesDropped++; return false; }
             return true;
         }
 
-        /// „… und N weitere“ nach den gezeigten Einträgen, wenn welche wegfielen.
+        /// „+ N weitere“ nach den gezeigten Einträgen, wenn welche wegfielen.
         int MoreLine(Graphics g, bool draw, int y, int pad, int inner)
         {
-            if (entriesDropped == 0) return y;
+            if (entriesDropped == 0 || (listMode && !listEnd)) return y;
             if (draw) DrawT(g, Fit.MoreText(entriesDropped), fSmall, th.Muted, new Rectangle(pad + S(2), y + S(2), inner - S(2), fSmall.Height), TextFormatFlags.Left);
             return y + MoreHeight();
         }
@@ -348,8 +351,18 @@ namespace StundenplanWidget
             menu.Items.Add(kidsMenu);
             if (Def.Kind == "all")
             {
-                // Reiter des Sammelwidgets: Mehrfachwahl, mindestens einer; das Menü bleibt dafür offen
-                var tabMenu = new ToolStripMenuItem("Reiter");
+                // Bereiche des Sammelwidgets: Mehrfachwahl, mindestens einer; das Menü bleibt dafür offen
+                var layoutMenu = new ToolStripMenuItem("Darstellung");
+                foreach (string mode in new string[] { Views.PresentationList, Views.PresentationTabs })
+                {
+                    string m = mode;
+                    var li = new ToolStripMenuItem(m == Views.PresentationTabs ? "Reiter" : "Liste");
+                    li.Checked = Views.IsTabs(Def.Presentation) == (m == Views.PresentationTabs);
+                    li.Click += delegate { SetPresentation(m); };
+                    layoutMenu.DropDownItems.Add(li);
+                }
+                menu.Items.Add(layoutMenu);
+                var tabMenu = new ToolStripMenuItem("Bereiche");
                 foreach (string s in Views.Sections)
                 {
                     string sec = s;
@@ -395,6 +408,13 @@ namespace StundenplanWidget
         void ToggleTab(string s)
         {
             Def.Tabs = Views.ToggleTab(Def.Tabs, s);
+            app.SaveConfig();
+            ReflowAndArrange();
+        }
+
+        void SetPresentation(string mode)
+        {
+            Def.Presentation = mode == Views.PresentationTabs ? Views.PresentationTabs : Views.PresentationList;
             app.SaveConfig();
             ReflowAndArrange();
         }
@@ -566,12 +586,16 @@ namespace StundenplanWidget
             hits.Clear();
             entryHeights.Clear();
             entriesDropped = 0;
+            pendingExtra = 0;
+            listEnd = false;
             int W = ClientSize.Width, pad = S(12), y = S(10);
             int inner = W - 2 * pad;
             DateTime now = DateTime.Now, today = now.Date;
             var cfg = app.Cfg;
             bool overview = Def.Kind == "overview", messages = Def.Kind == "messages";
-            string section = Def.Kind == "all" ? Views.ActiveTab(Def.Section, Def.Tabs) : Def.Kind;
+            bool combined = Def.Kind == "all";
+            listMode = combined && !Views.IsTabs(Def.Presentation);
+            string section = combined && !listMode ? Views.ActiveTab(Def.Section, Def.Tabs) : Def.Kind;
             var kids = cfg.IsComplete ? app.KidsFor(Def) : new List<Kid>();
             int total = app.AllKids().Count;
             Kid kid = null;
@@ -582,6 +606,12 @@ namespace StundenplanWidget
             DayView view = null;
             string title, right;
             if (overview) { title = "Übersicht"; right = Views.DateShort(today); }
+            else if (listMode)
+            {
+                // Mit Kinderzeile (◀ 1/2 ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
+                title = kid == null ? "Sammel" : Views.ListTitle(total > 1 || switchable, kid.FirstName);
+                right = Views.DateShort(today);
+            }
             else if (section == "timetable")
             {
                 view = kid != null ? Timetable.PickDay(kid.Data.Lessons, now) : null;
@@ -658,7 +688,7 @@ namespace StundenplanWidget
             y += S(6);
 
             // ---- Reiter (Sammelwidget)
-            if (Def.Kind == "all") y = Tabs(g, draw, y, W, pad);
+            if (combined && !listMode) y = Tabs(g, draw, y, W, pad);
 
             // ---- Inhalt
             if (!cfg.IsComplete)
@@ -675,13 +705,17 @@ namespace StundenplanWidget
                            : app.Loading ? "Lade Daten …" : "Noch keine Daten.";
                 y = Note(g, draw, msg, th.Muted, y, pad, inner);
             }
+            else if (listMode)
+            {
+                y = RenderList(g, draw, kid, now, today, y, W, pad);
+            }
             else
             {
                 switch (section)
                 {
                     case "timetable": y = RenderTimetable(g, draw, kid, view, now, y, W, pad); break;
-                    case "homework": y = RenderItems(g, draw, HomeworkItems(kid, today), "Keine offenen Hausübungen.", y, W, pad); break;
-                    case "exams": y = RenderItems(g, draw, ExamItems(kid, today), "Keine Tests in den nächsten Wochen.", y, W, pad); break;
+                    case "homework": y = RenderItems(g, draw, HomeworkItems(kid, today, 12), "Keine offenen Hausübungen.", y, W, pad); break;
+                    case "exams": y = RenderItems(g, draw, ExamItems(kid, today, 12), "Keine Tests in den nächsten Wochen.", y, W, pad); break;
                     case "classreg":
                         if (kid.Data.Error(section) == Views.ClassregNotOffered)   // kein Fehler, „keine Einträge“ wüssten wir nicht
                             y = Note(g, draw, Views.ClassregNotOffered, th.Muted, y, pad, inner);
@@ -875,13 +909,13 @@ namespace StundenplanWidget
             return list;
         }
 
-        List<Item> HomeworkItems(Kid kid, DateTime today)
+        List<Item> HomeworkItems(Kid kid, DateTime today, int limit)
         {
             var list = new List<Item>();
             int soonLimit = UntisClient.ToUntisDate(today.AddDays(1));
             foreach (var h in Views.HomeworkView(kid.Data.Homework, today))
             {
-                if (list.Count >= 12) break;
+                if (list.Count >= limit) break;
                 bool soon = !h.Completed && h.DueDate <= soonLimit;
                 var it = NewItem();
                 if (soon) { it.Bar = th.Orange; it.LeftCol = th.Orange; }
@@ -894,13 +928,13 @@ namespace StundenplanWidget
             return list;
         }
 
-        List<Item> ExamItems(Kid kid, DateTime today)
+        List<Item> ExamItems(Kid kid, DateTime today, int limit)
         {
             var list = new List<Item>();
             int soonLimit = UntisClient.ToUntisDate(today.AddDays(3));
             foreach (var e in Views.ExamsView(kid.Data.Exams, today))
             {
-                if (list.Count >= 12) break;
+                if (list.Count >= limit) break;
                 bool soon = e.Date <= soonLimit;
                 var it = NewItem();
                 if (soon) { it.Bar = th.Purple; it.LeftCol = th.Purple; }
@@ -1001,6 +1035,79 @@ namespace StundenplanWidget
             }
             if (err.Length > 0) y += Wrapped(g, draw, err, fSmall, th.Red, pad, y, inner, 3) + S(4);
             return RenderItems(g, draw, items, "", y, W, pad);
+        }
+
+        /// Sammelwidget als Liste: die gewählten Bereiche untereinander, je mit Überschrift. Der Stundenplan ganz, jeder andere
+        /// Bereich höchstens Views.ListLimit Einträge, darunter „+ N weitere“ (Views.ListCut). Bei fester Höhe fällt die
+        /// Überschrift mit ihrem ersten Eintrag weg; was fehlt, steht gezählt in „+ N weitere“ am Ende.
+        int RenderList(Graphics g, bool draw, Kid kid, DateTime now, DateTime today, int y, int W, int pad)
+        {
+            int inner = W - 2 * pad;
+            int headH = fName.Height + S(6);
+            foreach (string sec in Views.ShownTabs(Def.Tabs))
+            {
+                DayView view = null;
+                List<Item> items = new List<Item>();
+                string empty = "";
+                int n;
+                bool notOffered = false;
+                switch (sec)
+                {
+                    case "timetable":
+                        view = Timetable.PickDay(kid.Data.Lessons, now);
+                        n = view != null && view.HasDay ? view.Lessons.Count : 0;
+                        break;
+                    case "homework": items = HomeworkItems(kid, today, int.MaxValue); empty = "Keine offenen Hausübungen."; n = items.Count; break;
+                    case "exams": items = ExamItems(kid, today, int.MaxValue); empty = "Keine Tests in den nächsten Wochen."; n = items.Count; break;
+                    case "classreg":
+                        notOffered = kid.Data.Error(sec) == Views.ClassregNotOffered;   // kein Fehler, „keine Einträge“ wüssten wir nicht
+                        items = notOffered ? new List<Item>() : Items(Views.ClassregRows(kid.Data.Classreg, today, int.MaxValue));
+                        empty = notOffered ? Views.ClassregNotOffered : "Keine Klassenbucheinträge in den letzten 30 Tagen."; n = items.Count; break;
+                    case "absences": items = Items(Views.AbsenceRows(kid.Data.Classreg, today, int.MaxValue)); empty = "Keine Abwesenheiten in den letzten 30 Tagen."; n = items.Count; break;
+                    default: items = Items(Views.MessageRows(app.State(kid.Acc).Messages, today, int.MaxValue)); empty = "Keine Mitteilungen in den letzten 30 Tagen."; n = items.Count; break;
+                }
+                int more;
+                int shown = Views.ListCut(sec, n, out more);
+                if (items.Count > shown) items.RemoveRange(shown, items.Count - shown);
+                string heading = Views.ListHeading(sec, view != null && view.HasDay ? view.Title : "", view != null && view.HasDay ? view.DateText : "");
+                bool fits = n == 0 || entryLimit < 0 || entryHeights.Count < entryLimit;   // die Überschrift bleibt nur mit ihrem ersten Eintrag
+                int before = entriesDropped;
+                if (fits)
+                {
+                    if (draw) DrawT(g, heading, fName, th.Accent, new Rectangle(pad, y + S(4), inner, fName.Height), TextFormatFlags.Left);
+                    y += headH;
+                    if (n > 0) pendingExtra = headH;
+                }
+                if (sec == "timetable")
+                {
+                    if (n > 0)
+                    {
+                        bool grid = false;
+                        foreach (var l in view.Lessons) if (l.PeriodFrom.Length > 0) grid = true;
+                        foreach (var l in view.Lessons)
+                            if (TakeEntry(RowHeight())) y = Row(g, draw, l, view, now, y, W, pad, grid);
+                    }
+                    else if (kid.Data.Lessons.Count > 0 || kid.Data.Error("timetable").Length == 0)
+                        y = Note(g, draw, "Keine Stunden in den nächsten zwei Wochen.", th.Muted, y, pad, inner);
+                }
+                else y = RenderItems(g, draw, items, empty, y, W, pad);
+                pendingExtra = 0;
+                if (more > 0)
+                {
+                    if (!fits || entriesDropped > before) entriesDropped += more;   // „+ N weitere“ steht dann in der Zeile am Ende
+                    else
+                    {
+                        if (draw) DrawT(g, Views.ListMoreText(more), fSmall, th.Muted, new Rectangle(pad + S(2), y + S(2), inner - S(2), fSmall.Height), TextFormatFlags.Left);
+                        y += MoreHeight();
+                    }
+                }
+                // Mitteilungen gehören zum Zugang des Kindes, die anderen Bereiche zum Kind
+                string err = sec == "messages" ? app.State(kid.Acc).MessagesError : kid.Data.Error(sec);
+                if (fits && err.Length > 0 && err != Views.ClassregNotOffered)
+                    y += Wrapped(g, draw, "⚠ " + Views.SectionTitle(sec) + ": " + err, fSmall, th.Red, pad, y, inner, 3) + S(2);
+            }
+            listEnd = true;
+            return MoreLine(g, draw, y, pad, inner);
         }
 
         /// Zwei Zeilen je Eintrag: [Markierung] links | Symbol Titel …… rechts / Detail (bis 2 Zeilen).
