@@ -865,7 +865,7 @@ if [ -n "$out" ]; then cat "$f" > "$out"; else cat "$f"; fi
 class Installer(unittest.TestCase):
     """SI-9: get.sh installiert nur mit bestandener Prüfsumme."""
 
-    def run_get(self, sums="richtig", sha256sum=True):
+    def run_get(self, sums="richtig", sha256sum=True, curl=True, apt=False):
         with tempfile.TemporaryDirectory() as d:
             d = Path(d)
             bin_dir, site = d / "bin", d / "site"
@@ -875,7 +875,18 @@ class Installer(unittest.TestCase):
             for t in tools + (["sha256sum"] if sha256sum else []):
                 (bin_dir / t).symlink_to(shutil.which(t))
             (bin_dir / "python3").symlink_to(sys.executable)
-            for name, body in (("curl", FAKE_CURL), ("conky", "#!/bin/sh\n"), ("secret-tool", "#!/bin/sh\n")):
+            scripts = [("conky", "#!/bin/sh\n"), ("secret-tool", "#!/bin/sh\n"),
+                       ("wget", f"#!/bin/sh\necho \"$@\" >> '{d}/wget'\n")]
+            if curl:
+                scripts.append(("curl", FAKE_CURL))
+            if apt:
+                # apt-get legt curl an, wenn es verlangt wird
+                (d / "curl").write_text(FAKE_CURL)
+                (d / "curl").chmod(0o755)
+                scripts += [("sudo", '#!/bin/sh\nexec "$@"\n'),
+                            ("apt-get", f"#!/bin/sh\ncase \" $* \" in *' curl '*) "
+                                        f"{shutil.which('cp')} '{d}/curl' '{bin_dir}/curl';; esac\n")]
+            for name, body in scripts:
                 (bin_dir / name).write_text(body)
                 (bin_dir / name).chmod(0o755)
             pkg = "stundenplan-widget-linux-9.9.9"
@@ -890,6 +901,7 @@ class Installer(unittest.TestCase):
             r = subprocess.run([shutil.which("sh"), HERE / "get.sh"], capture_output=True, text=True,
                                env={"PATH": str(bin_dir), "FAKE_SITE": str(site), "HOME": str(d)},
                                start_new_session=True, stdin=subprocess.DEVNULL)
+            self.assertFalse((d / "wget").exists(), "get.sh darf nie mit wget laden (SI-5)")
             return r.returncode, r.stdout + r.stderr, (d / "installiert").exists()
 
     def test_with_matching_checksum(self):
@@ -902,6 +914,13 @@ class Installer(unittest.TestCase):
             code, out, installed = self.run_get(**kwargs)
             self.assertEqual((1, False), (code, installed), out)
             self.assertIn(message, out)
+
+    def test_installs_curl_instead_of_loading_with_wget(self):
+        code, out, installed = self.run_get(curl=False, apt=True)
+        self.assertEqual((0, True), (code, installed), out)
+        code, out, installed = self.run_get(curl=False)
+        self.assertEqual((1, False), (code, installed), out)
+        self.assertIn("curl", out)
 
 
 OLD_CONKYRC = """conky.config = {

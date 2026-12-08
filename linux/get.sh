@@ -4,7 +4,7 @@
 #   curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 #   wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 #
-# Installiert fehlende Pakete (Conky, secret-tool, Python 3, für das Einstellungsfenster GTK 4 mit
+# Installiert fehlende Pakete (curl, Conky, secret-tool, Python 3, für das Einstellungsfenster GTK 4 mit
 # libadwaita – fragt dafür nach dem sudo-Passwort),
 # lädt das neueste Linux-Paket von der Release-Seite, prüft die Prüfsumme, entpackt es und ruft
 # install.sh auf. Läuft es ein zweites Mal, aktualisiert es nur; die Einstellungen bleiben.
@@ -18,15 +18,10 @@ main() {
   REPO=tgd1975/stundenplan-widget
   API="https://api.github.com/repos/$REPO/releases"
 
-  if command -v curl >/dev/null 2>&1; then
-    fetch() { curl -fsSL --proto '=https' --tlsv1.2 "$1"; }
-    fetch_to() { curl -fsSL --proto '=https' --tlsv1.2 -o "$2" "$1"; }
-  elif command -v wget >/dev/null 2>&1; then
-    fetch() { wget -qO- "$1"; }
-    fetch_to() { wget -qO "$2" "$1"; }
-  else
-    echo "Weder curl noch wget gefunden." >&2; exit 1
-  fi
+  # Geladen wird nur mit curl: wget folgt auch mit --https-only einer Weiterleitung auf http://
+  # (SI-5). Fehlt curl, installiert es install_packages mit.
+  fetch() { curl -fsSL --proto '=https' --tlsv1.2 "$1"; }
+  fetch_to() { curl -fsSL --proto '=https' --tlsv1.2 -o "$2" "$1"; }
   command -v sha256sum >/dev/null 2>&1 || {
     echo "sha256sum fehlt – ohne Prüfsumme wird nichts installiert (Paket coreutils installieren)." >&2; exit 1; }
 
@@ -81,13 +76,14 @@ asset_url() {
 # shellcheck disable=SC2086,SC2046
 install_packages() {
   missing=""
+  command -v curl >/dev/null 2>&1 || missing="$missing curl"
   command -v conky >/dev/null 2>&1 || missing="$missing conky"
   command -v secret-tool >/dev/null 2>&1 || missing="$missing secret-tool"
   if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
     missing="$missing python3"
   fi
   if [ -z "$missing" ]; then
-    echo "   alles da (Conky, secret-tool, Python ≥ 3.10)"; return 0
+    echo "   alles da (curl, Conky, secret-tool, Python ≥ 3.10)"; return 0
   fi
   echo "   fehlt:$missing"
   sudo=""
@@ -106,6 +102,7 @@ install_packages() {
   if ! python3 -c 'import sys; sys.exit(sys.version_info < (3, 10))' 2>/dev/null; then
     echo "Python ≥ 3.10 wird gebraucht – bitte installieren und das Skript neu starten." >&2; exit 1
   fi
+  command -v curl >/dev/null 2>&1 || pkg_hint
 }
 
 # Paketnamen der Distribution für die fehlenden Programme: pkgnames "<fehlend>" conky secret python
@@ -133,14 +130,15 @@ pkgnames() {
   case "$1" in *conky*) out="$out $2";; esac
   case "$1" in *secret-tool*) out="$out $3";; esac
   case "$1" in *python3*) out="$out $4";; esac
+  case "$1" in *curl*) out="$out curl";; esac
   echo "$out"
 }
 
 pkg_hint() {
   echo "   Pakete konnten nicht installiert werden. Bitte von Hand nachholen:"
-  echo "     Debian/Ubuntu: sudo apt install conky-all libsecret-tools"
-  echo "     Fedora:        sudo dnf install conky libsecret"
-  echo "     Arch:          sudo pacman -S conky libsecret"
+  echo "     Debian/Ubuntu: sudo apt install curl conky-all libsecret-tools"
+  echo "     Fedora:        sudo dnf install curl conky libsecret"
+  echo "     Arch:          sudo pacman -S curl conky libsecret"
   echo "   Danach diesen Befehl noch einmal aufrufen."
   exit 1
 }
