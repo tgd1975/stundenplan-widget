@@ -47,9 +47,10 @@ jede Meldung. Schreib dazu:
 - um welches Widget es geht
 - was du erwartet hast und was du siehst
 
-Unter Linux hängst du die Datei an, die `stundenplan.py diagnose` schreibt. Sie enthält nur den
-**Aufbau** der Antworten von WebUntis. Namen und Texte sind ersetzt. Sieh die Datei vor dem
-Hochladen durch.
+Häng eine Diagnose an. Du erstellst sie in der App unter **Info** → **Fehlerbehandlung** →
+**Diagnose erstellen**. Windows, Mac und Linux speichern eine Datei. Android und iPhone öffnen
+**Teilen**. Die Diagnose enthält nur den **Aufbau** der Antworten von WebUntis. Namen und Texte
+sind ersetzt. Sieh sie vor dem Hochladen durch.
 
 !!! warning "Keine persönlichen Daten"
     Schreib nie Passwörter oder Namen von Kindern in ein Issue. Lade auch keine Bildschirmfotos mit

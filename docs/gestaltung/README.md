@@ -133,10 +133,20 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
 - **Bedienelemente vom System:** Knöpfe, Schalter, Listen, Dialoge, Schrift, Hintergründe und
   hell/dunkel kommen aus der Plattform – libadwaita (Linux), WinForms (Windows), SwiftUI (Mac,
   iPhone), Material (Android). Keine eigenen Schalter oder Hintergrundfarben.
-- **Projektfarbe nur als Akzent:** Gefüllte Akzentflächen (Schalter an, Hauptknopf) in `tinte` mit
-  `on-tinte`, Akzent-Text und Links in `accent`, Fehlermeldungen in `cancel` – je Design der Wert
-  aus der Tabelle oben. Wo die Plattform keinen App-Akzent vorsieht (Android mit Material You),
-  bleibt der des Systems.
+- **Projektfarbe nur als Akzent:** Gefüllte Bedienelemente (Schalter an, Häkchen, Auswahlpunkte,
+  Hauptknopf) sind **hell `tinte`** (#2B45D4) mit `on-tinte`, **dunkel `accent`** (#8EA0FF) mit
+  `on-status` als Schrift darauf – `tinte` hat auf dem dunklen Grund nur 2,4:1. Akzent-Text und
+  Links in `accent`, Fehlermeldungen in `cancel`, je Design der Wert aus der Tabelle oben. Die
+  Überschriften der Gruppen bleiben in der Systemfarbe, nicht blau. Wo die Plattform keinen
+  App-Akzent vorsieht (Android mit Material You), bleibt der des Systems.
+- **Grenzen je Plattform:**
+    - **Linux** (libadwaita): `accent-bg-color` hell `tinte`, dunkel `accent`; sonst wie oben.
+    - **Windows:** Die Dialoge (WinForms) gibt es nur hell. Es gibt keine gefüllten Akzentflächen in
+      `tinte`: Schalter und Knöpfe zeichnet das System. `accent` hell steht nur bei Links.
+    - **Mac und iPhone:** Der Tint der Bedienelemente und die Links folgen dem Design (hell `tinte`,
+      dunkel `accent`). Maße gelten in Punkten, nicht in Pixeln: der Rand von 24 sind 24 Punkte.
+    - **Android:** Die Farbe der gefüllten Bedienelemente heißt `control`: hell `tinte`, dunkel
+      `accent`; ab Android 12 gilt der Akzent des Systems.
 - **Marke:** App-Symbol (`app-symbol.svg`) und der Name „Stundenplan-Widget“ im Fenstertitel bzw.
   Menüeintrag. Kein Logo im Dialog.
 - **Gleiche Seiten und Begriffe auf allen Plattformen:**
@@ -147,10 +157,15 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
 | Kinder | je Kind „Anzeigename“ und „Geburtstag“ (TT.MM. oder TT.MM.JJJJ) |
 | Anzeige | Kürzel statt Namen, Lehrkraft anzeigen, neu laden alle … Minuten; Design und Fest |
 | Widgets | was die Plattform an Widgets verwaltet (Linux: anlegen, Anordnung, Höhe; Android/iPhone/Mac: über das System) |
+| Info | Version, Beschreibung, Links, Lizenz; **Fehlerbehandlung** mit den Versionen (kopieren) und **Diagnose erstellen …** |
 
 - **Texte:** Du-Form, ganze Sätze ohne Ausrufezeichen; ein Fehler sagt, was passiert ist und was zu
   tun ist („Benutzername oder Passwort falsch.“). Das Passwort wird nie angezeigt; der Hinweis
   „liegt nur im Schlüsselbund des Systems“ steht beim Feld (SI-1).
+
+- **Anordnung und Rand:** Zwischen Widgets und zum Rand des Bildschirms sind es 24 px. Oben bleibt
+  die Leiste des Desktops frei. „Frei“ lässt jedes Widget an seinem Platz; Zeile, Spalte und
+  Block brechen um, wenn sie zu breit oder hoch werden.
 
 Stand: Linux folgt dem (`linux/einstellungen.py`). Windows und Mac heißen noch „Zugänge &
 Einstellungen“; die Begriffe dort werden beim nächsten Umbau angeglichen.
