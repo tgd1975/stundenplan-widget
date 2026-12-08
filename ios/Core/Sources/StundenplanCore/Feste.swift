@@ -245,7 +245,7 @@ enum Feste {
 
         if !birthdayToday(birthdays, d).isEmpty { return ThemeState(key: "geburtstag", ornament: "geburtstag") }
 
-        if (d.month == 12 && d.day == 31) || (d.month == 1 && d.day <= 2) {   // Silvester und Neujahr: unabhängig vom Fest
+        if (d.month == 12 && d.day == 31) || (d.month == 1 && d.day == 1) {   // Silvester und Neujahr: unabhängig vom Fest
             return ThemeState(key: "neujahr", ornament: "neujahr")
         }
 

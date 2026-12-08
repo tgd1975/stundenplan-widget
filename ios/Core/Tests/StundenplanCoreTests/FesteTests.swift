@@ -110,9 +110,13 @@ final class FesteTests: XCTestCase {
         for s in [xmas, hanu, ram, ThemeSettings(theme: "saisonal")] {
             let n = at("2031-01-01 10:00", s)   // 2031: Ramadan am 1.1.
             XCTAssertEqual(n.key, "neujahr"); XCTAssertEqual(n.ornament, "neujahr")
-            XCTAssertEqual(["2026-12-31 00:00", "2027-01-02 23:59"].map { at($0, s).key }, ["neujahr", "neujahr"])
+            XCTAssertEqual(["2026-12-31 00:00", "2027-01-01 23:59"].map { at($0, s).key }, ["neujahr", "neujahr"])
+            XCTAssertNotEqual(at("2027-01-02 00:00", s).key, "neujahr")   // am 2. Januar gilt wieder das gewählte Fest
         }
         XCTAssertEqual(at("2027-01-01 10:00", ThemeSettings()).key, "neujahr")   // auch zum Standard
+        XCTAssertEqual(at("2027-01-02 10:00", xmas).key, "weihnachten"); XCTAssertEqual(at("2027-01-02 10:00", xmas).ornament, "weihnachten")   // 2. Januar: Weihnachten, kein Feuerwerk
+        XCTAssertNotEqual(at("2027-01-02 10:00", ThemeSettings()).key, "neujahr")   // ohne Fest kein Feuerwerk mehr
+        XCTAssertEqual(["2036-01-01 10:00", "2036-01-02 10:00"].map { at($0, hanu).key }, ["neujahr", "chanukka"])   // 2035/36: 8. Licht am 2.1. wieder da
         XCTAssertEqual(at("2027-01-03 10:00", hanu).key, "winter")
         XCTAssertEqual(at("2027-12-30 10:00", hanu).key, "chanukka")   // 2027/28: 8. Licht am 1.1. weicht Neujahr
         XCTAssertEqual(at("2027-01-01 10:00", xmas, [("Mia Muster", MockDaten.geburtstag(1235))]).key, "geburtstag")
