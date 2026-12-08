@@ -187,7 +187,7 @@ class DiagnoseTest {
         "keine_sitzung" -> failure { Session(canned("""{"result": {"personId": 1}}"""), "x").login("max", "geheim") }
         "kein_json" -> failure { Session(canned("<html>Max Muster</html>"), "x").rpc("getKlassen") }
         "unerwartete_antwort" -> failure { Session(canned("[1, 2]"), "x").rpc("getKlassen") }
-        "https_erforderlich" -> { Untis.allowLocalHttp = false; failure { Session("http://schule.example", "x") } }
+        "https_erforderlich" -> { Untis.allowLocalHttp = false; failure { Session("http://${MockDaten.server}", "x") } }
         "klassenbuch_nicht_freigegeben" -> failure {
             Session(canned("""{"error": {"code": -32601, "message": "Max Muster"}}"""), "x").classreg(Child(1234, "Max"), LocalDate.of(2026, 12, 7))
         }
@@ -267,10 +267,10 @@ class DiagnoseTest {
     /** Die Anzeige-Meldung eines Fehlers kommt nie in den Bericht, nur sein fester Text. */
     @Test fun errorReportUsesFixedTextNotMessage() {
         val e = Diagnose.accountEntry(1, HashMap()) {
-            throw UntisException(0, "Keine Verbindung zu schule.example (UnknownHostException: schule.example)", "Keine Verbindung (UnknownHostException)")
+            throw UntisException(0, "Keine Verbindung zu ${MockDaten.server} (UnknownHostException: ${MockDaten.server})", "Keine Verbindung (UnknownHostException)")
         }
         assertEquals("0: Keine Verbindung (UnknownHostException)", e.getString("error"))
-        assertFalse(e.toString().contains("schule.example"))
+        assertFalse(e.toString().contains(MockDaten.server))
     }
 
     /** Unerwartete Fehler: nur der Klassenname, nie die Nachricht (SI-7). */

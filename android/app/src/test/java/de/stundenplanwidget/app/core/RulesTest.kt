@@ -200,8 +200,8 @@ class RulesTest {
         try {
             for (local in listOf(false, true)) {   // auch mit Mock-Schalter nur der eigene Rechner
                 Untis.allowLocalHttp = local
-                for (server in listOf("http://schule.example", "HTTP://schule.example", "ftp://schule.example",
-                        "http://127.0.0.1@schule.example", "http://192.168.0.2:8765")) {
+                for (server in listOf("http://${MockDaten.server}", "HTTP://${MockDaten.server}", "ftp://${MockDaten.server}",
+                        "http://127.0.0.1@${MockDaten.server}", "http://192.168.0.2:8765")) {
                     try { Session(server, "gym-musterstadt"); fail(server) } catch (e: UntisException) { assertTrue(server, "https://" in e.message!!) }
                     try { Untis.http("POST", "$server/x", emptyMap()); fail(server) } catch (e: UntisException) { assertEquals(0, e.code) }
                     assertEquals("", Untis.webUrl(server, "gym-musterstadt"))
@@ -209,7 +209,7 @@ class RulesTest {
             }
             Untis.allowLocalHttp = false
             try { Session("http://10.0.2.2:8765", "gym-musterstadt"); fail() } catch (_: UntisException) { }
-            assertEquals("https://schule.example", Session("schule.example", "gym-musterstadt").base)
+            assertEquals("https://${MockDaten.server}", Session(MockDaten.server, "gym-musterstadt").base)
         } finally {
             Untis.allowLocalHttp = before
         }
@@ -217,18 +217,20 @@ class RulesTest {
 
     /** SI-2: ohne Passwort wird nicht angemeldet. */
     @Test fun noLoginWithoutPassword() {
-        try { Session("schule.example", "gym-musterstadt").login("max", ""); fail() }
+        try { Session(MockDaten.server, "gym-musterstadt").login("max", ""); fail() }
         catch (e: UntisException) { assertTrue("Kein Passwort" in e.message!!) }
     }
 
     @Test fun urlParsing() {
-        assertEquals("https://schule.example", Untis.normalizeServer("https://schule.example/WebUntis/?school=x#/basic/login"))
-        assertEquals("https://schule.example", Untis.normalizeServer("schule.example"))
+        assertEquals("https://${MockDaten.server}", Untis.normalizeServer("https://${MockDaten.server}/WebUntis/?school=x#/basic/login"))
+        assertEquals("https://${MockDaten.server}", Untis.normalizeServer(MockDaten.server))
         assertEquals("http://127.0.0.1:8765", Untis.normalizeServer("http://127.0.0.1:8765/"))
         assertEquals("", Untis.normalizeServer("  "))
-        assertEquals("s t-u", Untis.schoolFromUrl("https://schule.example/WebUntis/?school=s+t%2Du#/basic/login"))
-        assertEquals("", Untis.schoolFromUrl("schule.example"))
-        assertEquals("https://x.example/WebUntis/?school=s%20t", Untis.webUrl("x.example", "s t"))
+        val coded = MockDaten.schuleBindestrich.replace(" ", "+").replace("-", "%2D")   // wie ein Browser Leerzeichen und Strich schreibt
+        assertEquals(MockDaten.schuleBindestrich, Untis.schoolFromUrl("https://${MockDaten.server}/WebUntis/?school=$coded#/basic/login"))
+        assertEquals("", Untis.schoolFromUrl(MockDaten.server))
+        assertEquals("https://${MockDaten.server2}/WebUntis/?school=${MockDaten.schuleLeerzeichen.replace(" ", "%20")}",
+            Untis.webUrl(MockDaten.server2, MockDaten.schuleLeerzeichen))
     }
 
     /** Ohne Klasse steht im Verbindungstest „Klasse ?“ (wie test_klasse_unbekannt unter Linux). */
