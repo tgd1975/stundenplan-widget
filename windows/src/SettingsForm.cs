@@ -234,7 +234,7 @@ namespace StundenplanWidget
             Hint("Der Beginn richtet sich nach der Mondsichtung und kann je nach Land/Gemeinde um einen Tag abweichen.");
 
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(500, 0); lStatus.Padding = new Padding(0, 8, 0, 0);
-            lStatus.ForeColor = Color.Firebrick;
+            lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight);
             AddWide(lStatus);
             bCancel = Btn("Abbrechen"); bOk = Btn("Speichern"); bAbout = Btn("Info");
             AddWide(ButtonRow(bCancel, bOk, bAbout));
@@ -479,7 +479,7 @@ namespace StundenplanWidget
             Hint("Leer lassen = Name aus WebUntis (" + original + ").");
             tBirthday = Box(birthday); AddRow("Geburtstag", tBirthday, null);
             Hint("TT.MM. oder TT.MM.JJJJ. Leer = keiner.");
-            lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.ForeColor = Color.Firebrick; lStatus.Padding = new Padding(0, 6, 0, 0);
+            lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight); lStatus.Padding = new Padding(0, 6, 0, 0);
             AddWide(lStatus);
             var bCancel = Btn("Abbrechen"); var bOk = Btn("OK");
             AddWide(ButtonRow(bCancel, bOk));
@@ -558,7 +558,7 @@ namespace StundenplanWidget
 
         void Status(string s, bool isError)
         {
-            lStatus.ForeColor = isError ? Color.Firebrick : SystemColors.ControlText;
+            lStatus.ForeColor = isError ? ColorTranslator.FromHtml(Brand.CancelLight) : SystemColors.ControlText;
             lStatus.Text = s;
         }
 
@@ -648,7 +648,7 @@ namespace StundenplanWidget
                 {
                     data = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, DateTime.Today);
                     msg = Describe(data);
-                    bad = data.Error.Length > 0 || data.Children.Count == 0;   // auch ein Fehler des Zugangs färbt rot
+                    bad = Views.IsError(data);
                 }
                 catch (Exception ex) { msg = ex.Message; bad = true; }
                 try

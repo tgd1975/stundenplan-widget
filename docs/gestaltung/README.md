@@ -154,7 +154,8 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
       und „Die Diagnose konnte nicht erstellt werden.“ als Zeile im Fenster, Fehler in `cancel`.
       Android und iPhone speichern die Diagnose nicht in eine Datei, sondern teilen sie: Android mit dem
       Dialog „Diagnose erstellt“ (Teilen), iPhone mit dem Teilen-Blatt; dort steht statt „Gespeichert …“
-      der Hinweis des Teilen-Wegs.
+      der Hinweis des Teilen-Wegs. Windows meldet zusätzlich „Kopieren nicht möglich: …“, wenn die
+      Zwischenablage gesperrt ist.
     - **Fehlerbehandlung:** Reihenfolge überall wie unter Linux: Versionen, „Kopieren“, Erklärung,
       Status, Knopf „Diagnose erstellen …“. Nur der Knopf „Schließen“ des Windows-Dialogs bleibt
       nach Systemkonvention in der Knopfreihe unten rechts. Unerwartete Fehler zeigt Android mit Typ und

@@ -729,6 +729,8 @@ class T
             + "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler";
         Check("Verbindungstest: ganzer Text wie unter Linux", Views.Describe(acc) == erwartet, Views.Describe(acc));
         var keineKinder = new AccountData(); keineKinder.MessagesError = "Keine Berechtigung.";
+        Check("Verbindungstest: ohne Kinder und ohne Fehler nicht rot", !Views.IsError(keineKinder), "");
+        Check("Verbindungstest: Fehler des Zugangs ist rot", Views.IsError(acc), "");
         Check("Verbindungstest: nur Mitteilungen gesperrt", Views.Describe(keineKinder) == "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.", Views.Describe(keineKinder));
         // gesperrte Bereiche in der Reihenfolge der Reiter, unabhängig von der Reihenfolge des Eintragens; Unbekanntes danach
         var zwei = new ChildData(); zwei.Child = new Child(); zwei.Child.Name = "Max Muster"; zwei.Child.ClassName = "8b";
@@ -799,6 +801,10 @@ class T
                 if (Json.Str(td, "name") == "cancel") cancel = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
             }
             Check("Fehlerfarbe cancel (hell) aus tokens.json", cancel.Length == 7 && cancel == Brand.CancelLight, cancel + " / " + Brand.CancelLight);
+            string srcDir = Path.GetDirectoryName(FindInRepo(Path.Combine("windows", "src", "About.cs")));
+            var rot = new List<string>();
+            foreach (string f in Directory.GetFiles(srcDir, "*.cs")) if (File.ReadAllText(f, Encoding.UTF8).Contains("Color.Firebrick")) rot.Add(Path.GetFileName(f));
+            Check("Fehlerfarbe überall Brand.CancelLight, kein Color.Firebrick", rot.Count == 0, string.Join(", ", rot.ToArray()));
             Check("Links in accent (hell) aus tokens.json", accent.Length == 7 && accent == SettingsFormColors(), accent + " / " + SettingsFormColors());
         }
         string file = FindInRepo("LICENSE");
