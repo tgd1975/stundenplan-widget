@@ -244,6 +244,7 @@ object Texte {
     const val schluesselKeinPasswort = "Kein Passwort gespeichert – beim Zugang neu eingeben."
     const val schluesselKeinPasswortKurz = "Kein Passwort im Android-Keystore"
     const val schluesselVorgangLesen = "Lesen"
+    const val schluesselVorgangSpeichern = "Speichern"
     const val schuleKeineGefunden = "Keine Schule gefunden – anders schreiben oder den Ort versuchen."
     fun schuleTreffer(n: Int): String = "${n} Treffer"
     fun setupBereichsfehlerEintrag(bereich: String, fehler: String): String = "${bereich}: ${fehler}"

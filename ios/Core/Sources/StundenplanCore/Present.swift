@@ -203,9 +203,8 @@ enum Present {
         let relevant = (kids.isEmpty || spec.isAll) ? accounts : accounts.filter { a in kids.contains { $0.accountId == a.id } }
         let status = self.status(relevant, now, loading)
         let error = loading ? "" : accountErrors(relevant, accounts.count > 1)
-        let noData: String
-        if relevant.contains(where: { !$0.data.error.isEmpty }) { noData = Texte.hinweisKeineDaten }
-        else { noData = Texte.hinweisZumLaden }
+        // wie Android: Hauptsatz und Bedienhinweis mit einem Leerzeichen, ein leerer Hinweis entfällt
+        let noData = Texte.hinweisZumLaden.isEmpty ? Texte.leerKeineDaten : Texte.leerKeineDaten + " " + Texte.hinweisZumLaden
         // Festes Kind nicht (mehr) vorhanden – aber nur, wenn sein Zugang schon Daten hat
         let kidAccount = spec.kid.contains(":") ? String(spec.kid.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)[0]) : ""
         let missing = !spec.isAll && kids.isEmpty && !all.isEmpty &&

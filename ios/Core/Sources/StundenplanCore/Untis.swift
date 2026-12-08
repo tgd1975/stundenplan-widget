@@ -43,6 +43,11 @@ enum Untis {
         -6003: Texte.rpc6003,
     ]
 
+    /** Text zu einem RPC-Code für die Anzeige; „Keine Berechtigung“ mit Hinweis auf die Klasse (nicht in der Schulsuche, dort ohne). */
+    static func rpcText(_ code: Int) -> String? {
+        code == -8509 ? Texte.rpc8509 + " " + Texte.hinweisKlasseEintragen : rpcErrors[code]
+    }
+
     private static let session: URLSession = {
         let c = URLSessionConfiguration.ephemeral
         c.httpShouldSetCookies = false
@@ -214,7 +219,7 @@ enum Untis {
     static func rpcError(_ err: JSON?) -> UntisError {
         let code = err?.isObject == true ? err!.i("code") : 0
         let msg = err?.isObject == true ? err!.s("message") : asStr(err)
-        return UntisError(code, rpcErrors[code] ?? Texte.fehlerWebuntisCode(String(code), msg), fixed: rpcErrors[code] ?? Texte.fehlerWebuntisKurz)
+        return UntisError(code, rpcText(code) ?? Texte.fehlerWebuntisCode(String(code), msg), fixed: rpcErrors[code] ?? Texte.fehlerWebuntisKurz)
     }
 
     /** Fehler einer Antwort der älteren Endpunkte (`data.error`); in der Diagnose nur der Aufzählungswert `messageKey`. */
@@ -230,7 +235,7 @@ enum Untis {
         do {
             return try JSON.parse(text.trimmed)
         } catch {
-            throw UntisError(0, Texte.fehlerKeinJson(what), fixed: Texte.fehlerKeinJsonKurz)
+            throw UntisError(0, Texte.fehlerKeinJson(what) + " " + Texte.hinweisServerPruefen, fixed: Texte.fehlerKeinJsonKurz)
         }
     }
 

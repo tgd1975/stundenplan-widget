@@ -376,7 +376,7 @@ enum Texte {
     #endif
     static let fehlerKeinBenutzer = "Kein Benutzername eingetragen."
     static func fehlerKeinJson(_ was: String) -> String {
-        "Unerwartete Antwort (\(was)) – kein JSON. Server-Adresse prüfen."
+        "Unerwartete Antwort (\(was)) – kein JSON."
     }
     static let fehlerKeinJsonKurz = "Unerwartete Antwort – kein JSON."
     static let fehlerKeinSchulname = "Kein Schulname eingetragen."
@@ -470,7 +470,6 @@ enum Texte {
     #else
     static let hinweisZugangEinrichten = "Tippen, um einen WebUntis-Zugang einzurichten."
     #endif
-    static let hinweisKeineDaten = "Keine Daten."
     #if os(macOS)
     static let hinweisZumLaden = "Klicken zum Laden."
     #else
@@ -652,7 +651,7 @@ enum Texte {
     static let rpc8500 = "Schule nicht gefunden – Schulname prüfen."
     static let rpc8504 = "Benutzername oder Passwort falsch."
     static let rpc8507 = "Datum liegt außerhalb des Schuljahres."
-    static let rpc8509 = "Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen."
+    static let rpc8509 = "Keine Berechtigung."
     static let rpc8520 = "Nicht angemeldet (Sitzung abgelaufen)."
     static func sammelStundenplanTitel(_ titel: String, _ datum: String) -> String {
         "Stundenplan – \(titel) (\(datum))"

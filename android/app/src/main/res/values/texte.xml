@@ -242,6 +242,7 @@
     <string name="schluessel_kein_passwort">Kein Passwort gespeichert – beim Zugang neu eingeben.</string>
     <string name="schluessel_kein_passwort_kurz">Kein Passwort im Android-Keystore</string>
     <string name="schluessel_vorgang_lesen">Lesen</string>
+    <string name="schluessel_vorgang_speichern">Speichern</string>
     <string name="schule_keine_gefunden">Keine Schule gefunden – anders schreiben oder den Ort versuchen.</string>
     <string name="schule_treffer">%1$d Treffer</string>
     <string name="setup_bereichsfehler_eintrag">%1$s: %2$s</string>
