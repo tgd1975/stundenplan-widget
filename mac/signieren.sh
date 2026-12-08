@@ -93,7 +93,15 @@ if [ -z "$zertifikat_import" ]; then
 fi
 echo "Zertifikat importiert als: $zertifikat_import"
 # codesign darf den Schlüssel ohne Abfrage benutzen (im Runner gibt es niemanden, der sie bestätigt)
-security set-key-partition-list -S apple-tool:,apple: -s -k "$kbpasswort" "$schluesselbund" > /dev/null
+# `-s` nimmt nur Schlüssel, die als „signieren“ markiert sind; ein aus PEM importierter trägt die Markierung nicht
+# immer – dann ohne `-s` (im eigenen Schlüsselbund liegt ohnehin nur dieser Schlüssel).
+if ! security set-key-partition-list -S apple-tool:,apple: -s -k "$kbpasswort" "$schluesselbund" > /dev/null; then
+  if ! security set-key-partition-list -S apple-tool:,apple: -k "$kbpasswort" "$schluesselbund" > /dev/null; then
+    echo "Die Zugriffsliste des Schlüssels ließ sich nicht setzen. Inhalt des Schlüsselbunds (nur Eigenschaften):" >&2
+    security dump-keychain "$schluesselbund" 2>&1 | grep -E 'class:|"labl"|"alis"|"sign"|"decr"|"perm"' >&2 || true
+    exit 1
+  fi
+fi
 
 # Selbst signierte Zertifikate gelten als „nicht vertrauenswürdig“; ohne -v werden sie trotzdem gelistet
 kennung=$(security find-identity -p codesigning "$schluesselbund" | sed -n 's/^ *[0-9][0-9]*) \([0-9A-F]\{40\}\) .*/\1/p')
