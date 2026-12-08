@@ -6,19 +6,9 @@ import Foundation
  */
 
 /** Feste Akzentfarben (RGB). Normale Textfarben kommen aus dem System (Hell/Dunkel). */
+/** Bedeutung einer Farbe im Widget; welche Farbe daraus wird, bestimmen die Tokens des Designs (`Tokens.color`). */
 enum Accent: Equatable {
     case none, red, orange, purple, blue, gray
-
-    var rgb: UInt32 {
-        switch self {
-        case .none: return 0
-        case .red: return 0xE5484D
-        case .orange: return 0xF08C00
-        case .purple: return 0x8E4EC6
-        case .blue: return 0x3B82F6
-        case .gray: return 0x8A93A5
-        }
-    }
 }
 
 enum WidgetKind: String, CaseIterable, Codable {

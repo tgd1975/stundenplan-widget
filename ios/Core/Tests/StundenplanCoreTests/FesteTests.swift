@@ -99,8 +99,8 @@ final class FesteTests: XCTestCase {
         for k in ["standard", "winter", "fruehling", "sommer", "herbst", "weihnachten", "chanukka", "ramadan", "zuckerfest", "geburtstag", "neujahr"] {
             XCTAssertNotNil(Feste.palettes[k], k)
         }
-        XCTAssertEqual(ThemeState(key: "standard").palette(dark: true).accentRGB, 0x5CA0FF)
-        XCTAssertEqual(ThemeState(key: "standard").palette(dark: false).bgRGB, 0xFCFCFE)
+        XCTAssertEqual(ThemeState(key: "standard").palette(dark: true).accentRGB, 0x8EA0FF)   // TD-20: Heft & Marker
+        XCTAssertEqual(ThemeState(key: "standard").palette(dark: false).bgRGB, 0xFBFAF6)
     }
 
     /** Die App bündelt assets/decor (alle PNGs) (ios/project.yml) – alle Namen müssen dort liegen. */

@@ -82,7 +82,7 @@ struct WidgetCard: View {
             .padding(14)
             .frame(width: 338, height: family == .systemLarge ? 354 : 158, alignment: .top)
             .clipped()
-            .background(Color(rgb: s.theme.palette(dark: scheme == .dark).bgRGB))
+            .background(Color(rgb: Tokens.of(s.theme, dark: scheme == .dark).bg))
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
             .frame(maxWidth: .infinity)

@@ -3,9 +3,10 @@ import AppKit
 import SwiftUI
 
 /*
- * Darstellung eines core-Screens (Aufbau wie ios/Shared/WidgetViews.swift, große Fassung; Farben,
- * Schriftgrößen und Maße nach docs/gestaltung/README.md). Alle Zeilen sind sichtbar, die Höhe ergibt
- * sich aus dem Inhalt. In „Jahreszeiten & Feste“ kommen Hintergrund und Akzent aus dem Design.
+ * Darstellung eines core-Screens (Aufbau wie ios/Shared/WidgetViews.swift, große Fassung; Farben aus den Tokens
+ * im Datenkern (`TokenColors`), Schriftgrößen und Maße nach docs/gestaltung/README.md). Alle Zeilen sind
+ * sichtbar, die Höhe ergibt sich aus dem Inhalt. In „Jahreszeiten & Feste“ kommen Hintergrund, Akzent und die
+ * laufende Stunde aus dem Design.
  *
  * Die View reagiert selbst auf nichts: Sie meldet, wo die anklickbaren Stellen liegen, und das
  * Fenster wertet die Maus aus (wie unter Windows: Klick, Ziehen, Doppelklick).
@@ -35,54 +36,6 @@ private extension View {
         background(GeometryReader { g in
             Color.clear.preference(key: HitKey.self, value: [HitArea(target: target, frame: g.frame(in: .named(hitSpace)))])
         })
-    }
-}
-
-extension Color {
-    init(rgb: UInt32) {
-        self.init(red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
-    }
-}
-
-/** Farben aus docs/gestaltung/tokens.json, hell und dunkel. */
-struct Tokens {
-    var bg: Color
-    let ink, muted, faded, line: Color
-    var accent: Color
-    var now: Color
-    let cancel, change, exam, onStatus: Color
-
-    static let light = Tokens(bg: Color(rgb: 0xFBFAF6), ink: Color(rgb: 0x191C32), muted: Color(rgb: 0x596079),
-                              faded: Color(rgb: 0x868CA5), line: Color(rgb: 0xE2E4EE), accent: Color(rgb: 0x2B45D4),
-                              now: Color(rgb: 0xFFF2A8), cancel: Color(rgb: 0xC42A22), change: Color(rgb: 0xA35000),
-                              exam: Color(rgb: 0x7A3BDB), onStatus: Color(rgb: 0xFFFFFF))
-    static let dark = Tokens(bg: Color(rgb: 0x151931), ink: Color(rgb: 0xECEEF8), muted: Color(rgb: 0xA2A8C6),
-                             faded: Color(rgb: 0x666C90), line: Color(rgb: 0x2D3358), accent: Color(rgb: 0x8EA0FF),
-                             now: Color(rgb: 0x403A1A), cancel: Color(rgb: 0xFF7B72), change: Color(rgb: 0xFFAE57),
-                             exam: Color(rgb: 0xC3A2FF), onStatus: Color(rgb: 0x151931))
-
-    static func of(_ theme: ThemeState, dark: Bool) -> Tokens {
-        let dark = dark || theme.isAlwaysDark
-        var t = dark ? Tokens.dark : Tokens.light
-        if !theme.isStandard {
-            let palette = theme.palette(dark: dark)
-            t.bg = Color(rgb: palette.bgRGB)
-            t.accent = Color(rgb: palette.accentRGB)
-            if theme.isVivid { t.now = t.accent.opacity(dark ? 0.13 : 0.10) }   // laufende Stunde in der Farbe des Designs
-        }
-        return t
-    }
-
-    /** Bedeutung aus dem Datenkern → Farbe. */
-    func color(_ accent: Accent) -> Color? {
-        switch accent {
-        case .none: return nil
-        case .red: return cancel
-        case .orange: return change
-        case .purple: return exam
-        case .blue: return self.accent
-        case .gray: return muted
-        }
     }
 }
 
@@ -124,7 +77,7 @@ struct WidgetView: View {
 
     @Environment(\.colorScheme) private var scheme
 
-    private var tokens: Tokens { Tokens.of(screen.theme, dark: scheme == .dark) }
+    private var tokens: TokenColors { TokenColors.of(screen.theme, dark: scheme == .dark) }
     private var accent: Color { tokens.accent }
 
     var body: some View {
@@ -233,7 +186,7 @@ struct WidgetView: View {
 
 struct WidgetRow: View {
     let row: Row
-    let tokens: Tokens
+    let tokens: TokenColors
 
     /** Vergangenes und Erledigtes ganz zurückgenommen; ein Entfall behält seinen Rotstift. */
     private var dimmed: Bool { row.faded }
@@ -252,7 +205,7 @@ struct WidgetRow: View {
     }
 
     private var bar: some View {
-        RoundedRectangle(cornerRadius: 2).fill(barColor).frame(width: 4)
+        RoundedRectangle(cornerRadius: CGFloat(Shapes.barRadius)).fill(barColor).frame(width: CGFloat(Shapes.barWidth))
     }
 
     var body: some View {
@@ -265,7 +218,7 @@ struct WidgetRow: View {
             }
         }
         .padding(.vertical, 2)
-        .background(row.current ? tokens.now : .clear, in: RoundedRectangle(cornerRadius: 10))
+        .background(row.current ? tokens.now : .clear, in: RoundedRectangle(cornerRadius: CGFloat(Shapes.rowRadius)))
     }
 
     private var lesson: some View {
@@ -285,7 +238,7 @@ struct WidgetRow: View {
                     Text(row.title).font(.system(size: 15, weight: .bold)).strikethrough(row.strike)
                         .foregroundStyle(row.strike ? tokens.cancel : ink).lineLimit(1)
                     if !row.pill.isEmpty {
-                        Text(row.pill).font(.system(size: 10, weight: .bold)).foregroundStyle(tokens.onStatus)
+                        Text(row.pill).font(.system(size: CGFloat(Shapes.pillFontSize), weight: .bold)).foregroundStyle(tokens.onStatus)
                             .padding(.horizontal, 6).padding(.vertical, 1)
                             .background(row.strike ? tokens.cancel : tinted(row.pillAccent), in: Capsule())
                             .lineLimit(1).fixedSize()
@@ -347,7 +300,7 @@ enum WidgetFit {
     /** Höhe einer Zeile bei der Breite des Widgets. */
     static func rowHeight(_ row: Row, width: CGFloat) -> CGFloat {
         let inner = width - 2 * WidgetView.padding
-        return NSHostingView(rootView: WidgetRow(row: row, tokens: .light).frame(width: inner)).fittingSize.height
+        return NSHostingView(rootView: WidgetRow(row: row, tokens: TokenColors.light).frame(width: inner)).fittingSize.height
     }
 
     static func height(of view: WidgetView) -> CGFloat { NSHostingView(rootView: view).fittingSize.height }

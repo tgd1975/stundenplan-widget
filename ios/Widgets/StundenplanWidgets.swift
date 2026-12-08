@@ -82,7 +82,7 @@ struct EntryView: View {
 
     var body: some View {
         ScreenView(screen: entry.screen, kind: entry.kind, stateKey: entry.stateKey, family: family)
-            .containerBackground(for: .widget) { Color(rgb: entry.screen.theme.palette(dark: scheme == .dark).bgRGB) }
+            .containerBackground(for: .widget) { Color(rgb: Tokens.of(entry.screen.theme, dark: scheme == .dark).bg) }
             .widgetURL(Links.settings)
     }
 }

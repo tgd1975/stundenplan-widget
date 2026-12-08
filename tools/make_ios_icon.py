@@ -5,42 +5,58 @@
 # ///
 """Erzeugt das App-Symbol für iOS (ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png).
 
-Zeichnet noch das alte Motiv (android/…/drawable/ic_launcher_foreground.xml auf #1A73E8), nicht das
-aktuelle Android-Symbol; die Umstellung gehört zu TD-20. Ohne Transparenz (iOS rundet die Ecken selbst). Entwickler-Werkzeug; das PNG liegt im Repo.
+Zeichnet das Motiv aus docs/gestaltung/app-symbol.svg (Heft & Marker: Textmarker-Strich über drei Zeilen auf
+Tinte) – dieselbe Datei, aus der make_logo.py das Symbol aller Plattformen erzeugt. Ohne Transparenz und ohne
+runde Ecken (iOS rundet selbst): die Fläche in `tinte` füllt das ganze Quadrat. Entwickler-Werkzeug; das PNG liegt im Repo.
 Start: uv run tools/make_ios_icon.py
 """
+import re
 from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-OUT = Path(__file__).resolve().parent.parent / "ios" / "App" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png"
-VIEW = 108          # Android-Vektor: 108 × 108
+ROOT = Path(__file__).resolve().parent.parent
+SVG = ROOT / "docs" / "gestaltung" / "app-symbol.svg"
+OUT = ROOT / "ios" / "App" / "Assets.xcassets" / "AppIcon.appiconset" / "icon-1024.png"
 SIZE = 1024
 SS = 4              # Überabtastung für weiche Kanten
-# Das Android-Motiv füllt nur die sichere Zone (72 von 108); auf iOS etwas größer zeichnen.
-ZOOM = 1.3
+
+
+def attrs(tag: str) -> dict[str, str]:
+    return dict(re.findall(r'([\w-]+)="([^"]*)"', tag))
 
 
 def main() -> None:
+    text = SVG.read_text(encoding="utf-8")
+    view = [float(v) for v in attrs(re.search(r"<svg[^>]*>", text).group())["viewBox"].split()]
+    scale = float(re.search(r"scale\(([\d.]+)\)", text).group(1))
     big = SIZE * SS
-    im = Image.new("RGB", (big, big), "#1A73E8")
-    d = ImageDraw.Draw(im)
+    unit = big / view[2]
+    centre = view[2] / 2
 
     def xy(x: float, y: float) -> tuple[float, float]:
-        c = VIEW / 2
-        return ((c + (x - c) * ZOOM) / VIEW * big, (c + (y - c) * ZOOM) / VIEW * big)
+        return ((centre + (x - centre) * scale) * unit, (centre + (y - centre) * scale) * unit)
 
-    def rect(x0, y0, x1, y1, r, fill, corners=(True, True, True, True)):
-        a, b = xy(x0, y0), xy(x1, y1)
-        d.rounded_rectangle([a, b], radius=r / VIEW * big * ZOOM, fill=fill, corners=corners)
+    # Die Fläche (erstes <rect> ohne x/y) in der Farbe des Symbols, quadratisch
+    background = next(a for a in map(attrs, re.findall(r"<rect[^>]*/>", text)) if "x" not in a)["fill"]
+    im = Image.new("RGB", (big, big), background)
+    d = ImageDraw.Draw(im)
 
-    rect(28, 36, 80, 48, 6, "#0E52BE", corners=(True, True, False, False))     # Kopf des Kalenderblatts
-    rect(28, 48, 80, 74, 6, "#FFFFFF", corners=(False, False, True, True))     # Blatt
-    rect(38, 30, 46, 42, 2, "#EBF0FA")                                         # Ringe
-    rect(62, 30, 70, 42, 2, "#EBF0FA")
-    rect(33, 53, 73, 57, 2, "#1A73E8")                                         # Zeilen (Stunden)
-    rect(33, 60, 63, 64, 2, "#FFB45A")
-    rect(33, 67, 73, 71, 2, "#1A73E8")
+    for tag in re.findall(r"<(?:path|rect)[^>]*/>", text):
+        a = attrs(tag)
+        if "d" in a:
+            # Marker: Polygon aus M/L-Punkten, Randlinie in der Füllfarbe rundet die Ecken
+            points = [xy(float(x), float(y)) for x, y in re.findall(r"[ML]\s*([\d.]+)\s+([\d.]+)", a["d"])]
+            width = float(a.get("stroke-width", 0)) * scale * unit
+            d.polygon(points, fill=a["fill"])
+            if width:
+                d.line(points + [points[0]], fill=a["stroke"], width=round(width), joint="curve")
+                for p in points:
+                    r = width / 2
+                    d.ellipse([p[0] - r, p[1] - r, p[0] + r, p[1] + r], fill=a["stroke"])
+        elif "x" in a:
+            x, y, w, h = (float(a[k]) for k in ("x", "y", "width", "height"))
+            d.rounded_rectangle([xy(x, y), xy(x + w, y + h)], radius=float(a.get("rx", 0)) * scale * unit, fill=a["fill"])
 
     OUT.parent.mkdir(parents=True, exist_ok=True)
     im.resize((SIZE, SIZE), Image.LANCZOS).save(OUT)

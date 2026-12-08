@@ -414,11 +414,11 @@ struct SettingsView: View {
 /** Rotstift der Gestaltung (`cancel`), passend zum hellen oder dunklen Fenster. */
 private let errorColor = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-    return NSColor(Color(rgb: dark ? 0xFF7B72 : 0xC42A22))
+    return NSColor(Color(rgb: dark ? Tokens.dark.cancel : Tokens.light.cancel))
 })
 
 /** `tinte` (in beiden Designs gleich): Fläche des gefüllten Standardknopfs („Speichern“); weißer Text darauf hat 7,9:1, auf dem hellen `accent` des dunklen Modus nur etwa 2,4:1. */
-private let buttonTint = Color(rgb: 0x2B45D4)
+private let buttonTint = Color(rgb: Tokens.tinte)
 
 /**
  * `accent`, hell (#2B45D4, gleich `tinte`) und dunkel (#8EA0FF): Links und der Tint der Bedienelemente
@@ -427,7 +427,7 @@ private let buttonTint = Color(rgb: 0x2B45D4)
  */
 private let controlAccent = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-    return NSColor(Color(rgb: dark ? 0x8EA0FF : 0x2B45D4))
+    return NSColor(Color(rgb: dark ? Tokens.dark.accent : Tokens.light.accent))
 })
 
 /** Link in der Akzentfarbe (der Tint der Schalter wäre im dunklen Fenster zu dunkel für Text). */
