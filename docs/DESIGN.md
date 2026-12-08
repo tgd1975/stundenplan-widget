@@ -24,7 +24,9 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
 2. `GET /WebUntis/api/token/new` mit Cookie `JSESSIONID=…; schoolname=_<base64(schule)>` → JWT (Klartext).
 3. REST-Aufrufe mit `Authorization: Bearer <jwt>`, demselben Cookie und `Tenant-Id` (aus
    `GET api/rest/view/v1/app/data` → `tenant.id`; dieser eine Aufruf ohne Tenant-Id).
-   401 → einmal neu anmelden und wiederholen. 403 = keine Berechtigung (nicht neu anmelden).
+   401 → einmal je Sitzung abmelden, neu anmelden und wiederholen (nicht je Bereich); ein weiteres 401 ist ein
+   Fehler dieses Bereichs. Scheitert die Neuanmeldung, ist das ein Fehler des ganzen Zugangs. 403 = keine
+   Berechtigung (nicht neu anmelden).
 4. Ältere Endpunkte (`/WebUntis/api/…`) nur mit Cookie.
 5. Am Ende JSON-RPC `logout`.
 
@@ -43,7 +45,20 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
 - Fehler eines Bereichs werden **pro Kind und Bereich** gespeichert und im Widget angezeigt; die
   anderen Bereiche laufen weiter. Abwesenheiten (`absences`) und Klassenbucheinträge (`classreg`) sind
   getrennte Bereiche mit eigenem Fehler; beide landen in derselben Liste `classreg` (Art `absence`,
-  `late`, `entry`). Mitteilungen: Fehler pro Zugang (`messages_error`).
+  `late`, `entry`). Mitteilungen: Fehler pro Zugang (`messages_error`). Klassenbucheinträge werden vor den
+  Abwesenheiten abgerufen.
+- **Letzte Daten bei Verbindungsfehler:** Antwortet der Server in einem Bereich nicht (keine Verbindung,
+  Zeitüberschreitung, HTTP 5xx), bleiben die letzten Daten dieses Bereichs stehen und der Fehler kommt dazu. Eine
+  Absage des Servers (403, nicht freigegeben) leert den Bereich wie bisher. Kann die Kinderliste nicht geholt
+  werden (kein Netz, 5xx) oder scheitert die Neuanmeldung, ist das ein Fehler des ganzen Zugangs: alle alten Daten
+  bleiben, dazu der Fehler. 403/404 oder eine unerwartete Antwort bei einem Weg der Kinderliste führen zum nächsten
+  Weg.
+- **Unerwartete Antwort:** Lässt sich aus einer Antwort nichts lesen (weder Objekt noch Liste, nicht JSON, ein Tag,
+  den es nicht gibt), ist das ein Fehler dieses Bereichs mit dem Text „Unerwartete Antwort.“; die anderen Bereiche
+  laufen weiter. Ein Kind ohne Namen heißt „Kind“ mit seiner Nummer.
+- **Mitteilungen:** Scheitern die Mitteilungen, kommen die Nachrichten des Tages trotzdem, dazu der Fehler der
+  Mitteilungen. Fehlen die Nachrichten des Tages, ist das kein Fehler (nicht jede Schule bietet sie an). Bei einem
+  Verbindungsfehler bleiben die letzten Mitteilungen, die Nachrichten des Tages nie (sie gelten nur für heute).
 - Anmeldefehler gelten für den ganzen Zugang. Bei `-8504` (Passwort falsch) und `-8500` (Schule falsch)
   **keine automatischen Wiederholungen** bis zur Änderung der Einstellungen oder manuellem Aktualisieren.
 - Klasse des Kindes = häufigste `kl`-Angabe in seinem Stundenplan (`classId`, `className`).
