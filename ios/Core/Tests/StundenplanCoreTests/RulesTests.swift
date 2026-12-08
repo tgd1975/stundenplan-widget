@@ -253,8 +253,8 @@ final class RulesTests: XCTestCase {
         defer { Untis.allowLocalHttp = before }
         for local in [false, true] {   // auch mit Mock-Schalter nur der eigene Rechner
             Untis.allowLocalHttp = local
-            for server in ["http://schule.example", "HTTP://schule.example", "ftp://schule.example",
-                           "http://127.0.0.1@schule.example", "http://10.0.2.2:8765"] {
+            for server in ["http://\(MockDaten.server)", "HTTP://\(MockDaten.server)", "ftp://\(MockDaten.server)",
+                           "http://127.0.0.1@\(MockDaten.server)", "http://10.0.2.2:8765"] {
                 XCTAssertThrowsError(try Session(server, "gym-musterstadt"), server) {
                     XCTAssertTrue((($0 as? UntisError)?.message ?? "").contains("https://"), server)
                 }
@@ -264,24 +264,26 @@ final class RulesTests: XCTestCase {
         }
         Untis.allowLocalHttp = false
         XCTAssertThrowsError(try Session("http://127.0.0.1:8765", "gym-musterstadt"))
-        XCTAssertEqual(try Session("schule.example", "gym-musterstadt").base, "https://schule.example")
+        XCTAssertEqual(try Session(MockDaten.server, "gym-musterstadt").base, "https://\(MockDaten.server)")
     }
 
     /** SI-2: ohne Passwort wird nicht angemeldet. */
     func testNoLoginWithoutPassword() throws {
-        XCTAssertThrowsError(try Session("schule.example", "gym-musterstadt").login("max", "")) {
+        XCTAssertThrowsError(try Session(MockDaten.server, "gym-musterstadt").login("max", "")) {
             XCTAssertTrue((($0 as? UntisError)?.message ?? "").contains("Kein Passwort"))
         }
     }
 
     func testUrlParsing() {
-        XCTAssertEqual(Untis.normalizeServer("https://schule.example/WebUntis/?school=x#/basic/login"), "https://schule.example")
-        XCTAssertEqual(Untis.normalizeServer("schule.example"), "https://schule.example")
+        XCTAssertEqual(Untis.normalizeServer("https://\(MockDaten.server)/WebUntis/?school=x#/basic/login"), "https://\(MockDaten.server)")
+        XCTAssertEqual(Untis.normalizeServer(MockDaten.server), "https://\(MockDaten.server)")
         XCTAssertEqual(Untis.normalizeServer("http://127.0.0.1:8765/"), "http://127.0.0.1:8765")
         XCTAssertEqual(Untis.normalizeServer("  "), "")
-        XCTAssertEqual(Untis.schoolFromUrl("https://schule.example/WebUntis/?school=s+t%2Du#/basic/login"), "s t-u")
-        XCTAssertEqual(Untis.schoolFromUrl("schule.example"), "")
-        XCTAssertEqual(Untis.webUrl("x.example", "s t"), "https://x.example/WebUntis/?school=s%20t")
+        let coded = MockDaten.schuleBindestrich.replacingOccurrences(of: " ", with: "+").replacingOccurrences(of: "-", with: "%2D")   // wie ein Browser Leerzeichen und Strich schreibt
+        XCTAssertEqual(Untis.schoolFromUrl("https://\(MockDaten.server)/WebUntis/?school=\(coded)#/basic/login"), MockDaten.schuleBindestrich)
+        XCTAssertEqual(Untis.schoolFromUrl(MockDaten.server), "")
+        XCTAssertEqual(Untis.webUrl(MockDaten.server2, MockDaten.schuleLeerzeichen),
+                       "https://\(MockDaten.server2)/WebUntis/?school=\(MockDaten.schuleLeerzeichen.replacingOccurrences(of: " ", with: "%20"))")
         XCTAssertEqual(Untis.formEncode("_Z3ltLW11c3Rlcg=="), "_Z3ltLW11c3Rlcg%3D%3D")
     }
 }

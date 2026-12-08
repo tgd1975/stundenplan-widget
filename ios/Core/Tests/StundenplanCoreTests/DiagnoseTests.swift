@@ -76,11 +76,11 @@ final class DiagnoseTests: XCTestCase {
         Untis.allowLocalHttp = false
         var noJson = "", http = ""
         do { _ = try Untis.json("<html>nicht json</html>", "x") } catch let e as UntisError { noJson = e.report } catch {}
-        do { _ = try Untis.http("GET", "http://schule.example/", [:]) } catch let e as UntisError { http = e.report } catch {}
+        do { _ = try Untis.http("GET", "http://\(MockDaten.server)/", [:]) } catch let e as UntisError { http = e.report } catch {}
         return [
-            "verbindung": Untis.connectionError(URLError(.cannotConnectToHost), host: "schule.example").report,
-            "zertifikat": Untis.connectionError(URLError(.serverCertificateUntrusted), host: "schule.example").report,
-            "zeitueberschreitung": Untis.connectionError(URLError(.timedOut), host: "schule.example").report,
+            "verbindung": Untis.connectionError(URLError(.cannotConnectToHost), host: MockDaten.server).report,
+            "zertifikat": Untis.connectionError(URLError(.serverCertificateUntrusted), host: MockDaten.server).report,
+            "zeitueberschreitung": Untis.connectionError(URLError(.timedOut), host: MockDaten.server).report,
             "http_status": Untis.httpError(500, "", "x").report,
             "http_status_mit_errorcode": Untis.httpError(500, #"{"errorCode":"ERR_X"}"#, "x").report,
             "http_status_errorcode_ungueltig": Untis.httpError(500, #"{"errorCode":"Max Muster: nicht erlaubt"}"#, "x").report,
@@ -152,7 +152,7 @@ final class DiagnoseTests: XCTestCase {
         let e1 = Untis.classNotFound(unknownClass)
         XCTAssertFalse(e1.report.contains(unknownClass))
         XCTAssertTrue(e1.message.contains(unknownClass), "im Widget bleibt die Meldung mit Klasse")
-        let e2 = Untis.connectionError(URLError(.timedOut), host: "schule.example")
+        let e2 = Untis.connectionError(URLError(.timedOut), host: MockDaten.server)
         XCTAssertFalse(e2.report.contains("schule"))
         let e3 = Untis.rpcError(["code": -1, "message": "Max Muster, Klasse 8b"])
         XCTAssertEqual(e3.report, "-1: WebUntis-Fehler")
@@ -435,14 +435,14 @@ final class DiagnoseTests: XCTestCase {
 
     /** Ohne Passwort keine Anmeldung (SI-2): fester Text, keine Aufzeichnung. */
     func testNoPasswordMeansNoLogin() {
-        let acc = Diagnose.run(index: 1, server: "https://schule.example", school: "x", user: "u", password: "")
+        let acc = Diagnose.run(index: 1, server: "https://\(MockDaten.server)", school: "x", user: "u", password: "")
         XCTAssertEqual(acc.error, "0: Kein Passwort im Schlüsselbund")
         XCTAssertTrue(acc.calls.isEmpty)
     }
 
     func testHttpIsRefusedAndNothingIsRecorded() {
         Untis.allowLocalHttp = false
-        let acc = Diagnose.run(index: 1, server: "http://schule.example", school: "x", user: "u", password: "p")
+        let acc = Diagnose.run(index: 1, server: "http://\(MockDaten.server)", school: "x", user: "u", password: "p")
         XCTAssertEqual(acc.error, "0: Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz. Server-Adresse ohne „http://“ eingeben.")
         XCTAssertTrue(acc.calls.isEmpty)
     }
