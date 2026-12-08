@@ -94,6 +94,9 @@ Das Programm hat kein Symbol im Dock. Sein Kalender-Symbol steht oben rechts in 
 Du verschiebst ein Widget, indem du es mit der Maus ziehst. Am rechten Rand ziehst du es breiter.
 Es merkt sich Platz und Breite.
 
+In der Mitteilungszentrale gibt es keine Widgets. Dafür wäre ein kostenpflichtiges Konto bei Apple
+nötig.
+
 ## So stellst du alles ein
 
 Wähl im Menü des Symbols **Zugänge & Einstellungen …**. Das Fenster hat diese Abschnitte
@@ -119,7 +122,7 @@ Unter **Anordnung der Widgets** wählst du die **Anordnung** für alle Widgets:
 - **Spalte:** Alle stehen untereinander.
 - **Block:** Sie stehen in einem Raster, die Zahl der Spalten wählst du.
 
-Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 px. Passt eine Zeile, eine Spalte
+Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 Punkte. Passt eine Zeile, eine Spalte
 oder ein Block nicht auf den Bildschirm, bricht sie um. Zeile, Spalte und Block ordnen in der
 Reihenfolge der Liste unter **Widgets** an. Ändere sie mit den Pfeilen.
 
@@ -157,13 +160,10 @@ auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
 5. Danach steht dort „Gespeichert“ mit dem Namen der Datei.
 
 Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
-Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Hänge sie dann an ein
+Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
 [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
 Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang.
-
-In der Mitteilungszentrale gibt es keine Widgets. Dafür wäre ein kostenpflichtiges Konto bei Apple
-nötig.
 
 ## Wenn macOS nach einem Update fragt
 

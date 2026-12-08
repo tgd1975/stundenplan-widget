@@ -143,8 +143,11 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
     - **Linux** (libadwaita): `accent-bg-color` hell `tinte`, dunkel `accent`; sonst wie oben.
     - **Windows:** Die Dialoge (WinForms) gibt es nur hell. Es gibt keine gefüllten Akzentflächen in
       `tinte`: Schalter und Knöpfe zeichnet das System. `accent` hell steht nur bei Links.
-    - **Mac und iPhone:** Der Tint der Bedienelemente und die Links folgen dem Design (hell `tinte`,
-      dunkel `accent`). Maße gelten in Punkten, nicht in Pixeln: der Rand von 24 sind 24 Punkte.
+    - **Mac:** Der gefüllte Standardknopf („Speichern“) bleibt in beiden Modi `tinte` mit weißer Schrift
+      (7,9:1), weil macOS die Schrift nicht umfärbt. Schalter, Pfeile, Auswahl und Links sind dunkel
+      `accent`. Maße gelten in Punkten, nicht in Pixeln: der Rand von 24 sind 24 Punkte.
+    - **iPhone:** Der Tint der Bedienelemente und die Links folgen dem Design (hell `tinte`, dunkel
+      `accent`). Maße gelten in Punkten, nicht in Pixeln.
     - **Android:** Die Farbe der gefüllten Bedienelemente heißt `control`: hell `tinte`, dunkel
       `accent`; ab Android 12 gilt der Akzent des Systems.
 - **Marke:** App-Symbol (`app-symbol.svg`) und der Name „Stundenplan-Widget“ im Fenstertitel bzw.

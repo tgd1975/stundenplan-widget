@@ -77,13 +77,13 @@ Fehlt ein Eintrag oder stimmt etwas nicht? Dann hilft eine Diagnose. Sie zeigt, 
 deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
 
 1. Öffne die **Info** und such **Fehlerbehandlung**.
-2. Tipp auf **Diagnose erstellen**.
+2. Tipp auf **Diagnose erstellen …**.
 3. Warte kurz. Die App zeigt „Diagnose wird erstellt … (kann eine halbe Minute dauern)“.
 4. Lies den Bericht durch. Tipp dann auf **Teilen** und wähl eine App, zum Beispiel deine
    Mail-App.
 
 Es entsteht keine Datei auf dem Handy. Namen und Texte werden durch Platzhalter ersetzt, Kennungen
-durch fortlaufende Nummern; Passwörter kommen nie hinein. Hänge den Bericht an ein
+durch fortlaufende Nummern; Passwörter kommen nie hinein. Häng den Bericht an ein
 [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
 Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang.

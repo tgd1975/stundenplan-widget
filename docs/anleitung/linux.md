@@ -152,7 +152,7 @@ auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
 5. Danach steht dort „Gespeichert“ mit dem Namen der Datei.
 
 Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
-Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Hänge sie dann an ein
+Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
 [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
 Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang. Steht dort „Die

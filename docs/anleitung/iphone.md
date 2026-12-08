@@ -102,13 +102,13 @@ Fehlt ein Eintrag oder stimmt etwas nicht? Dann hilft eine Diagnose-Datei. Sie z
 auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
 
 1. Such in der App unten den Abschnitt **Fehlerbehandlung**.
-2. Tipp auf **Diagnose erstellen**.
+2. Tipp auf **Diagnose erstellen …**.
 3. Warte kurz. Die App zeigt „Diagnose wird erstellt … (kann eine halbe Minute dauern)“.
 4. Es öffnet sich **Teilen**. Wähl dort, wohin die Datei `stundenplan-diagnose.json` soll, zum
    Beispiel Mail oder **In Dateien sichern**.
 
 Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
-Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Hänge sie dann an ein
+Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
 [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
 Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang.

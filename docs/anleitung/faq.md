@@ -48,7 +48,7 @@ jede Meldung. Schreib dazu:
 - was du erwartet hast und was du siehst
 
 Häng eine Diagnose an. Du erstellst sie in der App unter **Info** → **Fehlerbehandlung** →
-**Diagnose erstellen**. Windows, Mac und Linux speichern eine Datei. Android und iPhone öffnen
+**Diagnose erstellen …**. Windows, Mac und Linux speichern eine Datei. Android und iPhone öffnen
 **Teilen**. Die Diagnose enthält nur den **Aufbau** der Antworten von WebUntis. Namen und Texte
 sind ersetzt. Sieh sie vor dem Hochladen durch.
 
