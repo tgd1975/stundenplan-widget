@@ -79,8 +79,8 @@ def _tief_liste(n, blatt):
 
 # Gemeinsame Testfälle der Diagnose (SI-7) für alle Plattformen: (Name, Regel, Eingabe = Antworten eines Berichts).
 # Erwartet wird u.anonymize je Antwort mit gemeinsamer Ersatznummern-Tabelle. Die Datei
-# android/app/src/test/resources/diagnose/anonymisieren.json entsteht daraus:
-#   STUNDENPLAN_FAELLE_SCHREIBEN=1 python3 -m unittest linux/test_stundenplan.py -k TestfaelleDatei
+# gemeinsam/faelle/diagnose.json entsteht daraus:
+#   STUNDENPLAN_FAELLE_SCHREIBEN=1 python3 -m unittest linux/test_diagnose.py -k testfaelle
 # Der Test vergleicht die Datei mit dieser Liste – nach einer Änderung neu schreiben und die Diff durchsehen.
 DIAGNOSE_FAELLE = [
     ("text_wird_platzhalter", "Text", [{"displayName": "Max Muster", "note": "Müller, Größe ß", "x": "a"}]),
@@ -334,7 +334,7 @@ def diagnose_faelle_json() -> str:
                            "[A-Za-z0-9_-]{1,40}), alles andere Wort für Wort; beispiel ist die Ausgabe der Python-"
                            "Referenz. Die Ports prüfen ihre eigenen Fehler gegen die Vorlagen. what im Bericht ist "
                            "rpc:<Methode> oder der feste Pfad ohne Query. Quelle: linux/untis.py anonymize; erzeugt "
-                           "von linux/test_stundenplan.py (DIAGNOSE_FAELLE, fehlertexte_aus_code).",
+                           "von linux/test_diagnose.py (DIAGNOSE_FAELLE, fehlertexte_aus_code).",
            "version": 1, "faelle": faelle,
            "fehlertexte": fehlertexte_aus_code()}
     return dumps_exakt(doc, indent=1, ensure_ascii=False) + "\n"
@@ -351,7 +351,7 @@ class Anonymisieren(unittest.TestCase):   # Regeln, Auslesen, Übersicht: gemein
 class Diagnose(unittest.TestCase):
     """SI-7: der Bericht der Diagnose enthält keine Namen, Texte, Kennungen und Zugangswerte."""
 
-    FAELLE = FIX / "diagnose" / "anonymisieren.json"
+    FAELLE = FIX / "diagnose.json"
 
     def _bericht(self, accounts, passwort="geheim", vorbereiten=None, speichern=True):
         return diagnose_bericht(accounts, passwort, vorbereiten, speichern)

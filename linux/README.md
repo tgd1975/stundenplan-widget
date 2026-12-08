@@ -207,7 +207,7 @@ speichert `~/stundenplan-diagnose.json` (oder `--out DATEI`) mit dem **Aufbau** 
   und `show` zeigen weiter die ausführlichen Meldungen.
 
 Die Datei bitte durchsehen und an ein Issue anhängen. Die gemeinsamen Testfälle für alle Plattformen
-stehen in `android/app/src/test/resources/diagnose/anonymisieren.json`.
+stehen in `gemeinsam/faelle/diagnose.json`.
 
 ## Daten & Sicherheit
 

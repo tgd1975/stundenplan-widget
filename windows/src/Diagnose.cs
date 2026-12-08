@@ -162,7 +162,7 @@ namespace StundenplanWidget
 
         /// Struktur und Aufzählungswerte behalten, Texte, Namen und Kennungen ersetzen, Listen auf 3 Einträge kürzen –
         /// damit lässt sich die Antwort auswerten, ohne persönliche Daten (Regeln: linux/untis.py anonymize, Fälle:
-        /// android/app/src/test/resources/diagnose/anonymisieren.json). ids: Zuordnung Kennung → Ersatznummer; für
+        /// gemeinsam/faelle/diagnose.json). ids: Zuordnung Kennung → Ersatznummer; für
         /// einen ganzen Bericht dieselbe übergeben. Gibt Dictionary, List&lt;object&gt;, string, Zahl, bool oder null zurück.
         public static object Anonymize(object v, string key, int depth, Dictionary<string, int> ids)
         {

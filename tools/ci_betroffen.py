@@ -37,24 +37,25 @@ import sys
 # die Tests aller Plattformen; tools/gemeinsam.py erzeugt sie und läuft im Linux-Job.
 GEMEINSAM = ["gemeinsam/", "docs/gestaltung/tokens.json"]
 TABELLE = {
-    # Die Tests lesen die Testdaten von Android (android/app/src/test/resources/, Übergang bis zur Umstellung auf
-    # gemeinsam/faelle/) und die Farben (docs/gestaltung/tokens.json) mit; tools/gemeinsam.py läuft in diesem Job.
-    "linux": ["linux/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "tools/gemeinsam.py",
+    # Die Tests lesen die Testfälle (gemeinsam/) und die Farben (docs/gestaltung/tokens.json) mit; tools/gemeinsam.py
+    # läuft in diesem Job.
+    "linux": ["linux/", "assets/decor/", "tools/mock_untis.py", "tools/gemeinsam.py",
               "tools/gemeinsam_texte.py", "LICENSE", *GEMEINSAM],
-    # Die Tests lesen die Testfälle der Diagnose (android/app/src/test/resources/diagnose/), die Farben
-    # (docs/gestaltung/tokens.json, Linkfarbe der Info), LICENSE und VORAB (tools/versionen.py) mit.
-    "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py",
+    # Die Tests lesen die Testfälle (gemeinsam/), die Farben (docs/gestaltung/tokens.json, Linkfarbe der Info), LICENSE
+    # und VORAB (tools/versionen.py) mit.
+    "windows": ["windows/", "assets/decor/", "tools/mock_untis.py",
                 "tools/versionen.py", "LICENSE", *GEMEINSAM],
-    # Build und Emulator; die Tests lesen tokens.json, der Bau LICENSE (Info) mit.
-    "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh", "LICENSE", *GEMEINSAM,
+    # Build und Emulator; die Tests lesen tokens.json, der Bau LICENSE (Info) und die Schmuckbilder (Gradle kopiert
+    # sie aus assets/decor/) mit.
+    "android": ["android/", "assets/decor/", "tools/mock_untis.py", "tools/android_bilder.sh", "LICENSE", *GEMEINSAM,
                 "tools/versionen.py"],   # der Bau rechnet versionCode und versionName damit
-    # Die Kern-Tests lesen die Testdaten von Android und LICENSE mit.
-    "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE", *GEMEINSAM],
+    # Die Kern-Tests lesen die Testfälle (gemeinsam/) und LICENSE mit.
+    "ios": ["ios/", "assets/decor/", "tools/mock_untis.py", "LICENSE", *GEMEINSAM],
     # Der Mac übersetzt die Quelltexte des Datenkerns mit.
-    "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
+    "mac": ["mac/", "ios/Core/", "assets/decor/", "tools/mock_untis.py", "LICENSE",
             "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png", *GEMEINSAM],   # App-Symbol
     # Kern und Mac ohne Schlüsselbund und Oberfläche unter Linux; läuft im Pull Request (iPhone und Mac erst nach dem Merge).
-    "swift": ["ios/Core/", "mac/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
+    "swift": ["ios/Core/", "mac/", "assets/decor/", "tools/mock_untis.py", "LICENSE",
               *GEMEINSAM],
     # Die Website-Tests lesen README.md und die Vorlage für geprüfte Geräte mit.
     "docs": ["docs/", "mkdocs.yml", "README.md", ".github/ISSUE_TEMPLATE/geraet.yml", "tools/test_website.py",

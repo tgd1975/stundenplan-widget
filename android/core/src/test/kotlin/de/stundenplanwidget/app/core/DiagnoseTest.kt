@@ -34,8 +34,10 @@ class DiagnoseTest {
 
     // ---------------------------------------------------------------- Werte aus gemeinsam/fiktiv.json (und dem Mock)
 
-    /** Quelltext des Mocks (Arbeitsverzeichnis ist core/ unter Gradle): jeder verbotene Begriff muss dort vorkommen. */
-    private val mockSource: String by lazy { File("../../tools/mock_untis.py").readText() }
+    /** Quelltext des Mocks und die fiktiven Werte (Arbeitsverzeichnis ist core/ unter Gradle): jeder verbotene Begriff muss dort vorkommen. */
+    private val mockSource: String by lazy {
+        File("../../tools/mock_untis.py").readText() + File("../../gemeinsam/fiktiv.json").readText()
+    }
 
     private fun birthdays(): Map<Int, String> = Faelle.Fiktiv.geburtstage()
 

@@ -1245,8 +1245,8 @@ def account_from_json(d: dict) -> AccountData:
 
 
 # =========================================================================== Diagnose
-# Regeln der Diagnose (SI-7), auf allen Plattformen gleich; Testfälle: android/app/src/test/resources/diagnose/
-# anonymisieren.json (erzeugt und geprüft von linux/test_stundenplan.py).
+# Regeln der Diagnose (SI-7), auf allen Plattformen gleich; Testfälle: gemeinsam/faelle/diagnose.json
+# (erzeugt und geprüft von linux/test_diagnose.py).
 #  1. Texte werden zu "<Text, N Zeichen>"; behalten werden nur "", "true", "false", Datums- und Zeitformen (DATE_RE)
 #     und Aufzählungswerte unter KEEP_STRING_KEYS (ENUM_RE: nur A-Z a-z 0-9 _ -, 1 bis 40 Zeichen, also kein
 #     Punkt, kein Doppelpunkt, kein Leerzeichen). Die Zeichenzahl zählt Unicode-Codepunkte.

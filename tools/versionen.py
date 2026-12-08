@@ -38,7 +38,7 @@ from dataclasses import dataclass, field
 ARTEFAKTE = {
     "android": {
         "name": "Android",
-        "pfade": ["android/"],
+        "pfade": ["android/", "assets/decor/"],
         "ausser": ["android/app/src/test/", "android/core/src/test/", "android/app/src/androidTest/", "android/README.md",
                    "android/keystore.properties.example"],
     },

@@ -240,8 +240,7 @@ class Texte(unittest.TestCase):
 
 
 class FiktiveDaten(unittest.TestCase):
-    """fiktiv.json ist die Quelle der fiktiven Namen; der Mock liest sie und schreibt die Zeilen, die Kotlin, Swift
-    und C# noch mit einem regulären Ausdruck lesen (Übergang)."""
+    """fiktiv.json ist die Quelle der fiktiven Namen; der Mock und die Tests aller Plattformen lesen sie."""
 
     @classmethod
     def setUpClass(cls):
@@ -261,26 +260,6 @@ class FiktiveDaten(unittest.TestCase):
         for k, v in f["schueler"].items():
             s = m.STUDENTS[int(k)]
             self.assertEqual((v["name"], v["kuerzel"], (v["klasse_id"], v["klasse"])), (s["name"], s["short"], s["klasse"]))
-        self.assertEqual(f["klasse_unbekannt"], m.KLASSE_UNBEKANNT)
-
-    def test_uebergangszeilen_im_mock(self):
-        m, f = self.mock, self.f
-        self.assertEqual({int(k): v["geburtstag"] for k, v in {**f["schueler"], **f["eltern"]}.items()}, m.GEBURTSTAGE)
-        self.assertEqual(f["geburtstag_schalttag"], m.GEBURTSTAG_SCHALTTAG)
-        self.assertEqual((f["server"], f["server_2"]), (m.FIKTIVER_SERVER, m.FIKTIVER_SERVER_2))
-        self.assertEqual((f["schule_mit_bindestrich"], f["schule_mit_leerzeichen"]),
-                         (m.SCHULE_MIT_BINDESTRICH, m.SCHULE_MIT_LEERZEICHEN))
-
-    def test_namen_fuer_die_tests_der_diagnose_stehen_im_mock_text(self):
-        """Kotlin, Swift und C# lesen Lehrer, Fächer, Klasse und Namen noch mit einem regulären Ausdruck aus dem
-        Quelltext des Mocks (Übergang): die Zeilen müssen dort stehen."""
-        quelle = (WURZEL / "tools" / "mock_untis.py").read_text("utf-8")
-        f = self.f
-        for name in (*f["faecher"].values(), *f["lehrer"].values(),
-                     *(x for v in f["schueler"].values() for x in (v["name"], v["kuerzel"]))):
-            self.assertIn(name, quelle)
-        self.assertRegex(quelle, r'(?m)^TE = \{[^}]*"Müller"[^}]*\}')
-        self.assertRegex(quelle, r'(?m)^KLASSE_UNBEKANNT = "' + f["klasse_unbekannt"] + '"')
 
     def test_nur_fiktive_server(self):
         for s in (self.f["server"], self.f["server_2"]):

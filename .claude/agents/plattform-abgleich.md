@@ -46,7 +46,7 @@ Abschnitt zu dokumentieren). Ziel des Besitzers: möglichst wenig Drift.
 
 Android-Pfade unter `android/app/src/main/java/de/stundenplanwidget/app/`, Swift-Kern unter
 `ios/Core/Sources/StundenplanCore/` (der Mac nutzt ihn über `mac/Sources/StundenplanMac/Core`).
-Texte: `docs/entwicklung/texte.md`, Erzeuger `tools/gemeinsam_texte.py`. Mock-Server `tools/mock_untis.py`, gemeinsame Testdaten `android/app/src/test/resources/`.
+Texte: `docs/entwicklung/texte.md`, Erzeuger `tools/gemeinsam_texte.py`. Mock-Server `tools/mock_untis.py`, gemeinsame Testfälle `gemeinsam/faelle/`, fiktive Namen `gemeinsam/fiktiv.json`.
 
 ## Was du vergleichst
 

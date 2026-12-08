@@ -56,7 +56,6 @@ GRID = [("1", 800, 845), ("2", 845, 930), ("3", 950, 1035), ("4", 1035, 1120),
         ("5", 1140, 1225), ("6", 1225, 1310), ("7", 1400, 1445), ("8", 1445, 1530)]
 # Namen, Klassen und Fächer stehen in gemeinsam/fiktiv.json (alle Plattformen lesen dieselbe Datei, SI-7)
 FIKTIV = json.loads((Path(__file__).resolve().parent.parent / "gemeinsam" / "fiktiv.json").read_text("utf-8"))
-# SU (Fächer) und TE (Lehrer) aus fiktiv.json stehen im erzeugten Block unten
 # weekday (0=Mon) -> list of (periodIdx from, periodIdx to, subject, teacher, room, extra)
 PLAN = {
     0: [(0, 1, "M", "MUE", "101", {}), (2, 2, "D", "SCH", "101", {"code": "cancelled", "substText": "Entfall wegen Fortbildung"}),
@@ -84,21 +83,8 @@ PLAN_BILDER = [(0, 0, "M", "MUE", "101", {}), (1, 1, "D", "SCH", "101", {}), (2,
                (6, 6, "M", "MUE", "101", {"lstype": "ex", "info": "Schularbeit"})]
 STUDENTS = {int(k): {"name": v["name"], "short": v["kuerzel"], "klasse": (v["klasse_id"], v["klasse"]),
                      "plan": "mia" if k == "1235" else None} for k, v in FIKTIV["schueler"].items()}
-# Die folgenden Zeilen schreibt tools/gemeinsam.py aus gemeinsam/fiktiv.json (SI-7: fiktive Geburtstage, nur für die
-# Tests der Diagnose; „.example“ ist für Beispiele reserviert). Kotlin, Swift und C# lesen sie noch mit einem regulären
-# Ausdruck von hier; sobald sie fiktiv.json selbst lesen, fällt dieser Block weg.
-# --- von tools/gemeinsam.py erzeugt (Anfang) ---
-GEBURTSTAGE = {1234: "2012-03-14", 1235: "2015-01-01", 900: "1985-06-15"}
-GEBURTSTAG_SCHALTTAG = "2016-02-29"
-FIKTIVER_SERVER = "schule.example"
-FIKTIVER_SERVER_2 = "x.example"
-SCHULE_MIT_BINDESTRICH = "s t-u"
-SCHULE_MIT_LEERZEICHEN = "s t"
-KLASSE_UNBEKANNT = "9z"
-SU = {"M": "Mathematik", "D": "Deutsch", "E": "Englisch", "BIO": "Biologie", "SP": "Sport", "GE": "Geschichte", "PH": "Physik", "KU": "Kunst", "INF": "Informatik", "MU": "Musik"}
-TE = {"MUE": "Müller", "SCH": "Schmidt", "WEB": "Weber", "BEC": "Becker", "HOF": "Hoffmann"}
-FIKTIVE_SCHUELER = ["Max Muster", "MusMax", "Mia Muster", "MusMia"]
-# --- von tools/gemeinsam.py erzeugt (Ende) ---
+SU = FIKTIV["faecher"]    # Fächer und Lehrer: gemeinsam/fiktiv.json
+TE = FIKTIV["lehrer"]
 USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["STUDENT"], "children": [1234]},
          "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
 SESSIONS = {}   # sid -> user

@@ -121,7 +121,9 @@ class VersionenTest(unittest.TestCase):
         p = self.plan()
         self.assertEqual(p["artefakte"]["windows"]["neu"], "2.1.0")
         self.assertEqual(p["artefakte"]["linux"]["neu"], "2.1.0")
-        self.assertFalse(p["artefakte"]["android"]["geaendert"])
+        # Android baut seine Schmuckbilder per Gradle aus assets/decor/
+        self.assertEqual(p["artefakte"]["android"]["neu"], "2.1.0")
+        self.assertTrue(p["artefakte"]["android"]["geaendert"])
 
     def test_merge_commits_zaehlen_nicht_doppelt(self):
         self.release()

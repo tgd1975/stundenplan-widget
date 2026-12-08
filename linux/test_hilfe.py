@@ -30,6 +30,7 @@ import contextlib  # noqa: E402
 import io  # noqa: E402
 import json  # noqa: E402
 import stat  # noqa: E402
+import types  # noqa: E402
 import unittest  # noqa: E402
 import urllib.parse  # noqa: E402
 from unittest import mock  # noqa: E402
@@ -45,9 +46,12 @@ for _dir in (konfig.pfade.config_dir, konfig.pfade.cache_dir, konfig.pfade.data_
     assert _dir.resolve().is_relative_to(TEST_HOME), f"Testlauf abgebrochen: {_dir} liegt nicht im Testordner"
 
 sys.path.insert(0, str(HERE.parent / "tools"))
-_argv, sys.argv = sys.argv, ["mock_untis"]   # das Modul liest beim Import einen Port aus sys.argv
-import mock_untis as mock_daten  # noqa: E402  – nur die Konstanten: Namen, Kennungen, Geburtstage, unbekannte Klasse
-sys.argv = _argv
+# Fiktive Werte: Namen, Geburtstage, Server und unbekannte Klasse stehen in gemeinsam/fiktiv.json (alle Plattformen)
+_fiktiv = json.loads((HERE.parent / "gemeinsam" / "fiktiv.json").read_text("utf-8"))
+mock_daten = types.SimpleNamespace(
+    GEBURTSTAGE={int(k): v["geburtstag"] for k, v in {**_fiktiv["schueler"], **_fiktiv["eltern"]}.items()},
+    GEBURTSTAG_SCHALTTAG=_fiktiv["geburtstag_schalttag"], FIKTIVER_SERVER=_fiktiv["server"],
+    KLASSE_UNBEKANNT=_fiktiv["klasse_unbekannt"])
 
 SERVER = mock_daten.FIKTIVER_SERVER                         # fiktiver Server, nur dort geschrieben (SI-7)
 
@@ -70,15 +74,15 @@ def _url_allowed_mock(url: str) -> bool:
 u.url_allowed = _url_allowed_mock
 
 
-FIX = HERE.parent / "android" / "app" / "src" / "test" / "resources"
+FIX = HERE.parent / "gemeinsam" / "faelle"
 
 
 MOCK = os.environ.get("STUNDENPLAN_MOCK")
 
 
 def lessons():
-    tt = json.loads((FIX / "timetable.json").read_text("utf-8"))["result"]
-    tg = json.loads((FIX / "timegrid.json").read_text("utf-8"))["result"]
+    tt = json.loads((FIX / "webuntis" / "timetable.json").read_text("utf-8"))["result"]
+    tg = json.loads((FIX / "webuntis" / "timegrid.json").read_text("utf-8"))["result"]
     grid = [(d["day"], x["name"], x["startTime"], x["endTime"]) for d in tg for x in d["timeUnits"]]
     return u.apply_timegrid([u.parse_lesson(x) for x in tt], grid)
 
