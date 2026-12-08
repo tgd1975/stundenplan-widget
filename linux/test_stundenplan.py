@@ -3,6 +3,7 @@ Start: python3 -m unittest linux/test_stundenplan.py
 Mit laufendem Mock-Server (tools/mock_untis.py) zusätzlich: STUNDENPLAN_MOCK=http://127.0.0.1:8765
 """
 import argparse
+import atexit
 import contextlib
 import decimal
 import datetime as dt
@@ -13,6 +14,7 @@ import os
 import re
 import secrets
 import shutil
+import pwd
 import socket
 import ssl
 import stat
@@ -27,9 +29,23 @@ from unittest import mock
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+
+# Schutz der echten Konfiguration: stundenplan.py rechnet seine Ordner beim Import aus den XDG-Variablen. Sie zeigen
+# deshalb VOR dem Import auf einen eigenen, am Ende gelöschten Ordner – kein Test kommt an ~/.config, ~/.cache oder
+# ~/.local/share des Benutzers.
+TEST_HOME = Path(tempfile.mkdtemp(prefix="stundenplan-test-")).resolve()
+atexit.register(shutil.rmtree, TEST_HOME, ignore_errors=True)
+for _var, _sub in (("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache"), ("XDG_DATA_HOME", "data"),
+                   ("XDG_RUNTIME_DIR", "run")):
+    os.environ[_var] = str(TEST_HOME / _sub)
+    (TEST_HOME / _sub).mkdir()
+
 sys.path.insert(0, str(HERE))
 import untis as u  # noqa: E402
 import stundenplan as sp  # noqa: E402
+
+for _dir in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR, sp.AUTOSTART_DIR):
+    assert _dir.resolve().is_relative_to(TEST_HOME), f"Testlauf abgebrochen: {_dir} liegt nicht im Testordner"
 import feste  # noqa: E402
 import einstellungen as ui  # noqa: E402  – ohne GTK nur die Texte
 
@@ -1615,6 +1631,30 @@ class Diagnose(unittest.TestCase):
                       "Passwörter kommen nie hinein.", sp.DIAGNOSE_VORHER)
         self.assertEqual("Diagnose wird erstellt … (kann eine halbe Minute dauern)", sp.DIAGNOSE_LAEUFT)
         self.assertEqual("Bitte zuerst einen Zugang hinzufügen.", sp.DIAGNOSE_OHNE_ZUGANG)
+
+
+class Schutz(unittest.TestCase):
+    """Die Tests laufen nie gegen die echte Konfiguration des Benutzers."""
+
+    def test_ordner_liegen_im_testordner(self):
+        for d in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR, sp.AUTOSTART_DIR):
+            self.assertTrue(d.resolve().is_relative_to(TEST_HOME), d)
+
+    def test_nicht_die_echten_ordner(self):
+        echt = Path(pwd.getpwuid(os.getuid()).pw_dir)   # nicht $HOME: das kann ein Test umbiegen
+        for d in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR):
+            self.assertNotIn(d.resolve(), (echt / ".config" / sp.APP, echt / ".cache" / sp.APP,
+                                           echt / ".local" / "share" / sp.APP))
+
+    def test_bilder_ohne_eigene_ordner_brechen_ab(self):
+        # einstellungen.py --bild liest und schreibt die Konfiguration: ohne eigene Ordner läuft es nicht an
+        with mock.patch.object(sp, "CONFIG_DIR", Path.home() / ".config" / sp.APP), \
+                contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(ui.main(["--bild", "x.png"]), 2)
+        self.assertIn("eigene", err.getvalue())
+
+    def test_bilder_mit_eigenen_ordnern_laufen_an(self):
+        self.assertFalse(ui.echte_ordner())
 
 
 class Info(unittest.TestCase):

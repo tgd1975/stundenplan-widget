@@ -1064,6 +1064,14 @@ if Gtk:
         win.get_renderer().render_texture(node, rect).save_to_png(path)
 
 
+def echte_ordner() -> bool:
+    """Zeigen Konfiguration, Zwischenspeicher oder Daten auf die echten Ordner des Benutzers?"""
+    home = Path.home()
+    echt = (home / ".config", home / ".cache", home / ".local" / "share")
+    return any(any(d.resolve().is_relative_to(e) for e in echt)
+               for d in (sp.CONFIG_DIR, sp.CACHE_DIR, sp.DATA_DIR, sp.AUTOSTART_DIR))
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(description="Einstellungen für stundenplan-widget")
     p.add_argument("--seite", default="zugaenge", choices=["zugaenge", "kinder", "anzeige", "widgets"])
@@ -1073,6 +1081,10 @@ def main(argv=None) -> int:
     p.add_argument("--aufklappen", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--info", action="store_true", help=argparse.SUPPRESS)
     args = p.parse_args(argv)
+    if args.bild and echte_ordner():
+        print("Bildschirmfotos nur mit eigenen Ordnern: XDG_CONFIG_HOME, XDG_CACHE_HOME und XDG_DATA_HOME "
+              "auf einen Testordner setzen.", file=sys.stderr)
+        return 2
     if Gtk is None:
         return open_terminal_setup()
     sp.secure_existing()
