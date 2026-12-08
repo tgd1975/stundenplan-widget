@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-50
+Nächste Kennung: TD-52
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -8,6 +8,10 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Für dich
 
+- [ ] TD-50 - **Linux-Widgets neu einstellen:** im App-Menü *Stundenplan-Widget* Namen und
+  Geburtstage der Kinder, Design, Fest, Kürzel, Lehrkraft, „Daten neu laden“ und die Anordnung
+  wieder eintragen – ein Testskript hat am 2026-12-08 die Einstellungen auf Standard gesetzt (Zugang
+  und Passwort blieben, die neue Version ist installiert). *(Von Linux)*
 - [ ] TD-1 - **Android-Signaturschlüssel anlegen und als Secrets hinterlegen** (Anleitung:
   `docs/entwicklung/releases.md#signaturschlüssel-für-android`) – ohne ihn hat jede APK einen
   neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
@@ -69,21 +73,17 @@ Was Linux schon hat und die anderen Plattformen nachziehen (Auswahl vom 2026-12-
 Pull Request. Entschieden: Ziehen eines Widgets in Zeile, Spalte oder Block stellt die Anordnung
 auf „frei“; die Diagnose steht in der Info unter „Fehlerbehandlung“, auf jeder Plattform.
 
-- [ ] TD-45 - **VL-1 (Windows):** Info wie unter Linux (Version, Lizenz, Links, Fehlerbehandlung),
-  Diagnose darin, Anordnungen frei/Zeile/Spalte/Block mit Reihenfolge und Höhe je Widget,
-  Überschriften im Einstellungsfenster in `accent`, ungenutzte Altersberechnung in `Feste.cs` weg.
-  *(Von Linux)*
-- [ ] TD-46 - **VL-2 (Android):** Info wie unter Linux, Diagnose darin, gefüllte Bedienelemente im
-  dunklen Modus in `tinte`, ungenutzte Altersberechnung in `Feste.kt` weg. *(Von Linux)*
-- [ ] TD-47 - **VL-3 (Mac und iPhone):** Diagnose im Swift-Kern; Info auf beiden vervollständigen,
-  mit Diagnose; Mac: Anordnungen mit Reihenfolge und Höhe je Widget, Bedienelemente in `tinte`;
-  iPhone: Fehler in `cancel`, Akzent `tinte`; ungenutzte Altersberechnung in `Feste.swift` weg.
-  *(Von Linux)*
-- [ ] TD-48 - **VL-4 (Anleitungen):** Knopf „Diagnose erstellen“ im Linux-Einstellungsfenster;
-  Update, Entfernen, Fehlerbehebung, Info und Diagnose in `windows.md`, `mac.md`, `android.md`,
-  `iphone.md`. *(Von Linux)*
+- [ ] TD-51 - **Nachziehen nach VL-1 bis VL-4:** fester Fehlertext der Diagnose auf Windows, Mac
+  und iPhone, „Diagnose erstellen …“ auf dem iPhone, „Kopiert“ auf Windows, Einzahl im
+  Verbindungstest, Testdaten nur aus dem Mock, Protokolle und Absturzdateien nur mit festen Texten
+  (SI-7), Android `dataExtractionRules` (Branch `fix/vl-nachziehen`). *(Von Linux)*
 
 ## Erledigt
+
+- [x] TD-48 - **VL-4 (Linux und Anleitungen):** Linux: Info als eigenes Fenster mit „Keine Werbung …“, Lizenztext und „Diagnose erstellen …“ unter „Fehlerbehandlung“, Bedienelemente dunkel in `accent`, Rand sichtbar 24 px, Leiste oben frei, Block bricht um, „Frei (bleibt stehen)“ lässt die Widgets stehen, Tests nie gegen die echte Konfiguration; Anleitungen aller Plattformen und `docs/gestaltung/README.md` (#77). [2026-12-08]
+- [x] TD-47 - **VL-3 (Mac und iPhone):** Diagnose im Swift-Kern nach den Regeln der Referenz (#72, #74), Info mit Diagnose auf beiden; Mac: Anordnungen mit Reihenfolge und Höhe je Widget, Bedienelemente hell `tinte`, dunkel `accent`, Hauptknopf `tinte`; Altersberechnung weg (#70, #75, #78). [2026-12-08]
+- [x] TD-46 - **VL-2 (Android):** Info mit Lizenztext und Diagnose (Teilen), gefüllte Bedienelemente hell `tinte`, dunkel `accent` (`control`), Überschriften in Systemfarbe, Altersberechnung weg (#71). [2026-12-08]
+- [x] TD-45 - **VL-1 (Windows):** Info mit Version, Lizenztext, Links und Diagnose (Speichern-Dialog), Anordnungen frei/Zeile/Spalte/Block mit Reihenfolge und Höhe je Widget, Überschriften in Systemfarbe, Altersberechnung weg (#69). [2026-12-08]
 
 - [x] TD-44 - **W-9 (Was ist neu):** Seite aus Tags und Commits (`tools/versionen.py`), „Das Wichtigste“ je stabiler Version (Branch `docs/website-neu`). [2026-12-07]
 - [x] TD-43 - **W-8 (Geprüfte Geräte):** `docs/geprueft.yml`, Seite und Zeile je Plattformseite, Test, Issue-Vorlage (Branch `docs/website-geprueft`). [2026-12-07]

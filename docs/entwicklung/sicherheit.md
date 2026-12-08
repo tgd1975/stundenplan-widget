@@ -94,8 +94,15 @@ Absturzdienst, keine Schriftarten oder Bilder von fremden Servern.
 
 ### SI-7 (Keine persönlichen Daten in Logs, Diagnose und Tests)
 
-Logs und Fehlermeldungen enthalten keine Namen, Texte oder Serverantworten. Die Diagnose
-(`stundenplan.py diagnose`) schreibt nur anonymisierte Antworten (`untis.anonymize`). Tests,
+Logs und Fehlermeldungen enthalten keine Namen, Texte oder Serverantworten. Das gilt für alles,
+was in Dateien oder Systemprotokolle geht: Fehler- und Absturzdateien, Logcat, Journal und die
+Diagnose-Datei. Dort stehen nur feste Texte. Was ein Widget oder das Einstellungsfenster dem
+Besitzer auf dem eigenen Bildschirm zeigt, darf Angaben aus seinem Zugang nennen, zum Beispiel
+die Klasse, den Server oder den Fehlertext von WebUntis. Es verlässt das Gerät nicht
+(Entscheidung des Besitzers, 2026-12-08). Die Diagnose auf allen Plattformen
+(`stundenplan.py diagnose`, Info → „Diagnose erstellen …“) schreibt nur anonymisierte Antworten
+nach den Regeln von `untis.anonymize` und der gemeinsamen Testdatei
+`android/app/src/test/resources/diagnose/anonymisieren.json`. Tests,
 Bildschirmfotos und Beispiele nutzen ausschließlich die fiktiven Daten aus `tools/mock_untis.py`.
 
 ### SI-8 (Keine Geheimnisse im Repo)

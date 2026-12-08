@@ -53,7 +53,11 @@ Sagt der Auftrag „selbst mergen, sobald grün“, entfällt Halt 1.
 - echte Daten in Tests, Bildern oder Logs (nur `tools/mock_untis.py`); Bilder von Hand nachmalen
   oder retuschieren; Werte erfinden, die nicht im Konzept oder in `tokens.json` stehen;
 - etwas als geprüft melden, das du nicht geprüft hast (zum Beispiel Windows-Oberfläche, echtes
-  iPhone, echter Mac).
+  iPhone, echter Mac);
+- Tests, Skripte, Bildschirmfotos oder `einstellungen.py` gegen die echte Linux-Installation des
+  Besitzers laufen lassen (`~/.config|.local/share|.cache/stundenplan-widget`, seine Conkys).
+  Eigene `HOME`/`XDG_*` im Scratchpad setzt du vor dem Start, siehe Skill `lokal-testen`,
+  Abschnitt „Nie gegen die echte Installation“.
 
 ## Bericht an die Regie
 

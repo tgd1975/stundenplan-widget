@@ -10,6 +10,27 @@ Ausführlich: `docs/entwicklung/bauen.md`. Was betroffen ist:
 ins Scratchpad (`$S`). Mehrere Chats arbeiten gleichzeitig – deshalb eigene Ports und eigener
 Emulator.
 
+## Nie gegen die echte Installation
+
+Auf diesem Rechner laufen die Linux-Widgets des Besitzers mit seinem echten Zugang:
+`~/.config/stundenplan-widget`, `~/.local/share/stundenplan-widget`,
+`~/.cache/stundenplan-widget`, Autostart und laufende Conkys. Kein Test, kein Hilfsskript, kein
+Bildschirmfoto und kein `einstellungen.py` läuft dagegen. `stundenplan.py` rechnet die Pfade
+schon beim Import aus. Deshalb setzt du die Ordner, bevor der Prozess startet:
+
+```bash
+H="$S/home"; mkdir -p "$H"
+env -i PATH="$PATH" HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" \
+  XDG_CACHE_HOME="$H/.cache" python3 …
+```
+
+In einem eigenen Hilfsskript prüfst du gleich nach dem Import mit `assert`, dass `sp.CONFIG_DIR`
+unter `$S` liegt. Conkys des Besitzers beendest du nicht und startest sie nicht neu. Ist es doch
+passiert, meldest du es sofort der Regie: was überschrieben ist und was noch läuft. Mit der
+echten Installation arbeitet nur der Skill `linux-lokal`, beim Installieren nach dem Merge
+(2026-12-08: ein Hilfsskript ohne eigene Ordner hat die Einstellungen des Besitzers
+überschrieben).
+
 ## Mock-Server
 
 ```bash
