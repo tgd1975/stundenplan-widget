@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.util.Log
+import de.stundenplanwidget.app.core.ErrorReport
 import de.stundenplanwidget.app.core.Untis
 import java.io.File
 import java.time.LocalDateTime
@@ -12,7 +13,8 @@ import java.time.LocalDateTime
 /**
  * Fehlerprotokoll für die Fehlersuche auf echten Geräten: Abstürze und abgefangene Fehler im
  * Hintergrund landen in filesDir/crash.txt und werden beim nächsten Öffnen der App angezeigt
- * (CrashActivity), damit man sie kopieren oder teilen kann. Enthält keine Zugangsdaten.
+ * (CrashActivity), damit man sie kopieren oder teilen kann. Enthält keine Zugangsdaten und keine Meldungen von
+ * Ausnahmen (SI-7): nur Typ und Aufrufe, siehe [ErrorReport]; [where] ist ein fester Text ohne Benutzer oder Schule.
  */
 object CrashLog {
     private const val MAX_CHARS = 32_000
@@ -24,19 +26,18 @@ object CrashLog {
 
     fun record(ctx: Context, where: String, e: Throwable, fatal: Boolean) {
         try {
-            val version = runCatching { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }.getOrNull()
             val entry = buildString {
                 append(if (fatal) "Absturz" else "Fehler (abgefangen)").append(" – ").append(where).append('\n')
                 append("Zeit: ").append(LocalDateTime.now().withNano(0)).append('\n')
-                append("App: ").append(version ?: "?").append('\n')
-                append("Android: ").append(Build.VERSION.RELEASE).append(" (API ").append(Build.VERSION.SDK_INT).append(")\n")
+                append("App: ").append(DebugInfo.appVersion(ctx)).append('\n')
+                append("Android: ").append(DebugInfo.androidVersion()).append('\n')
                 append("Gerät: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append("\n\n")
-                append(e.stackTraceToString())
+                append(ErrorReport.describe(e))
             }
             val f = file(ctx)
             val old = if (f.exists()) f.readText() else ""
             f.writeText((if (old.isEmpty()) entry else "$entry\n\n────────────\n\n$old").take(MAX_CHARS))
-            Log.e("StundenplanWidget", where, e)
+            Log.e("StundenplanWidget", "$where: ${e.javaClass.name}")   // kein Throwable: Logcat würde seine Meldung ausgeben
         } catch (_: Throwable) {
         }
     }
@@ -66,7 +67,9 @@ class StundenplanApp : Application() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
             CrashLog.record(this, "Thread „${t.name}“", e, fatal = true)
-            previous?.uncaughtException(t, e)
+            // Android schreibt die Ausnahme, die es hier bekommt, in Logcat und an DropBox: nur Typ und Stapel, nie die Meldung (SI-7).
+            // Die Zeile „FATAL EXCEPTION“ mit der echten Meldung schreibt das System selbst, bevor dieser Handler läuft.
+            previous?.uncaughtException(t, ErrorReport.sanitized(e))
         }
     }
 }

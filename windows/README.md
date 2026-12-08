@@ -9,9 +9,11 @@ Kind oder für „alle“.
 | **Stundenplan** | heutiger Schultag; nach dem Ende der letzten (nicht entfallenen) Stunde der nächste („Morgen“, am Freitagnachmittag „Montag“, nach den Ferien das Datum). Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweise; Doppelstunden zusammengefasst; Entfall rot/durchgestrichen, Vertretung/Raumänderung orange, Prüfungen violett, laufende Stunde hervorgehoben |
 | **Hausübungen** | offene nach Fälligkeit (heute/morgen fällig: orange), danach erledigte ausgegraut mit ✓ |
 | **Tests** | ab heute: Datum, Uhrzeit, Fach, Art, Stoff, Raum (in ≤ 3 Tagen: violett) |
-| **Klassenbuch** | letzte 30 Tage, neueste zuerst: Abwesenheiten (offen = rot), Verspätungen, Einträge |
-| **Sammelwidget** | alle vier Bereiche mit Reitern zum Umschalten (Stundenplan · HÜ · Tests · Klassenbuch) |
-| **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbuch-Eintrag – bei mehreren Kindern mit Vorname |
+| **Klassenbucheinträge** | Klassenbucheinträge der letzten 30 Tage, neueste zuerst (Grund, Fach, Text) |
+| **Abwesenheiten** | Abwesenheiten und Verspätungen der letzten 30 Tage, neueste zuerst; nicht entschuldigte („offen“) rot |
+| **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉) – ungelesene immer, gelesene der letzten 30 Tage; Ungelesenes blau markiert. Gehört zum Zugang: bei „alle“ die Mitteilungen aller Zugänge zusammen |
+| **Sammelwidget** | mehrere Bereiche – du wählst, welche, und ob als Liste (Vorgabe; der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“) oder mit Reitern zum Umschalten (Plan · HÜ · Tests · Einträge · Abwesend · Mitteil.) |
+| **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag – bei mehreren Kindern mit Vorname |
 
 Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Android und Linux).
 
@@ -24,7 +26,7 @@ Informationen“ → „Trotzdem ausführen“.
 **Variante B – selbst kompilieren (empfohlen, wenn SmartScreen stört):**
 `build.cmd` doppelklicken. Das nutzt den in Windows enthaltenen C#-Compiler von
 .NET Framework 4.x, es muss nichts installiert werden. Ergebnis: `StundenplanWidget.exe`
-im selben Ordner. Die Schmuckbilder für das Design „Jahreszeiten & Feste“ werden in die EXE
+im selben Ordner. Die Schmuckbilder für Jahreszeiten und Feste werden in die EXE
 eingebettet; `build.cmd` nimmt sie aus `decor\` (Release-ZIP) oder `..\assets\decor\` (Repository).
 `build.cmd /ci` läuft ohne Pause und liefert bei Fehlern den Rückgabewert 1 (für automatische Builds).
 
@@ -43,46 +45,107 @@ mit dem Dialog für den ersten Zugang:
 3. **Klasse** normalerweise leer lassen. Nur wenn der Stundenplan des Kindes gesperrt ist, die
    Klasse eintragen (z. B. `8b`) – dann wird der Klassenplan gezeigt.
 4. **„Verbindung testen“** zeigt die gefundenen Kinder und welche Bereiche verfügbar sind,
-   z. B. `✓ Mia Muster (5a): 44 Stunden, 2 Hausübungen, 1 Tests, 1 Klassenbuch-Einträge` bzw.
+   z. B. `✓ Mia Muster (5a): 44 Stunden, 2 Hausübungen, 1 Tests, 1 Klassenbucheinträge, 0 Abwesenheiten` bzw.
    `nicht verfügbar – Tests: Keine Berechtigung …`. → „OK“ → „Speichern“.
 
 Im selben Fenster: weitere Zugänge hinzufügen, bearbeiten, entfernen; bei den **Kindern**
-Anzeigename und Geburtstag (für das Design „Jahreszeiten & Feste“); **Anzeige** (Aktualisieren
+Anzeigename und Geburtstag (für die Ballons); **Widgets** und **Anordnung der Widgets** (Reihenfolge, Höhe, siehe unten);
+**Anzeige** (Aktualisieren
 alle … Minuten, Grunddesign Wie Windows/Dunkel/Hell, Breite neuer Widgets, Deckkraft, Kürzel statt
-Namen, Lehrkraft anzeigen, Mit Windows starten) und **Design**.
+Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 
 ## Bedienung
 
 | Aktion | Wirkung |
 |---|---|
-| Ziehen mit linker Maustaste | Widget verschieben (Position wird je Widget gespeichert) |
-| Ziehen am rechten Rand | Breite ändern (je Widget gespeichert) |
+| Ziehen mit linker Maustaste | Widget verschieben (Position wird je Widget gespeichert). Bei der Anordnung Zeile, Spalte oder Block stellt das die Anordnung auf „frei“: das Widget bleibt, wo du es loslässt, die anderen bleiben stehen |
+| Ziehen am rechten Rand | Breite ändern (je Widget gespeichert); in einer Anordnung rücken die übrigen nach |
 | ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
-| Klick auf einen Reiter (Sammelwidget) | Bereich umschalten |
+| Klick auf einen Reiter (Sammelwidget mit Reitern) | Bereich umschalten |
 | Doppelklick | WebUntis im Browser öffnen |
-| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereich** ▸, **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
-| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (sechs Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Beenden** |
+| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Darstellung** ▸ (Liste oder Reiter) und **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
+| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (acht Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Info**, **Beenden** |
 | Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
-„Alle“ heißt bei Stundenplan, Hausübungen, Tests, Klassenbuch und Sammelwidget: zwischen den
-Kindern wechseln. Bei der Übersicht: alle Kinder gemeinsam in einer Liste, jeweils mit Vorname.
-Neue Widgets werden an einen freien Platz gelegt (oben rechts beginnend).
+„Alle“ heißt bei Stundenplan, Hausübungen, Tests, Klassenbucheinträgen, Abwesenheiten und Sammelwidget:
+zwischen den Kindern wechseln. Bei der Übersicht: alle Kinder gemeinsam in einer Liste, jeweils mit
+Vorname. Mitteilungen gehören zum WebUntis-Zugang: ein bestimmtes Kind wählt dessen Zugang, „Alle“
+zeigt die Mitteilungen aller Zugänge zusammen.
+
+Beim Sammelwidget sind anfangs alle sechs Bereiche da; unter **Bereiche** ▸ lassen sich einzelne
+abwählen (das Menü bleibt dafür offen). Unter **Darstellung** ▸ steht **Liste** (Vorgabe, auch ohne
+`presentation` in `config.txt`) oder **Reiter**. Die Liste zeigt die Bereiche untereinander, je mit
+Überschrift; bei fester Höhe fällt die Überschrift mit ihrem ersten Eintrag weg. Die Mitteilungen
+sind die des Zugangs des gerade gezeigten Kindes.
+Neue Widgets nehmen bei der Anordnung „frei“ den ersten freien Platz mit ihrer echten Höhe (oben rechts beginnend,
+24 px Abstand zum Rand und zum nächsten), sonst das Ende der Reihenfolge.
+
+## Anordnung, Reihenfolge und Höhe
+
+Unter *Zugänge & Einstellungen → Widgets* und *Anordnung der Widgets*:
+
+- **Anordnung** (für alle Widgets): **Frei** (jedes Widget bleibt, wo es steht), **Zeile** (nebeneinander), **Spalte**
+  (untereinander) oder **Block** (Raster mit wählbarer Spaltenzahl). Zeile, Spalte und Block ordnen in der Reihenfolge der
+  Widget-Liste an, mit 24 px sichtbarem Abstand, am rechten oder linken Rand oder mittig. Eine zu breite Zeile oder ein zu breiter Block (es zählen höchstens so viele Spalten,
+  wie in die Breite passen) und eine zu hohe Spalte brechen um (Arbeitsbereich des Bildschirms). Wird ein Widget höher oder niedriger (neue Daten,
+  Kindwechsel, feste Höhe), ordnet sich der Rest neu, damit nichts überlappt.
+- **Reihenfolge**: in der Widget-Liste mit den Pfeilen ↑ und ↓.
+- **Höhe je Widget**: *so hoch wie der Inhalt* oder *fest* (120 bis 1600 Pixel). Bei fester Höhe fallen die letzten
+  ganzen Einträge weg, dafür steht am Ende „+ N weitere“.
+- Zeile, Spalte und Block stellen alle Widgets auf den Hauptbildschirm (Widgets vom zweiten Bildschirm wandern dorthin);
+  nur „frei“ nutzt mehrere Bildschirme.
+- Ein Widget mit der Maus zu ziehen stellt die Anordnung auf „frei“. Zurück zu „frei“ über die Einstellungen:
+  die Widgets bleiben an ihren Plätzen. Einstellungen aus älteren Versionen ohne Anordnung gelten als „frei“, die
+  Positionen bleiben.
 
 Standardmäßig liegen die Widgets auf dem Desktop hinter allen Fenstern; „Immer im Vordergrund“
 legt ein Widget über alle Fenster.
 
 Fehler eines Bereichs (z. B. „Tests: Keine Berechtigung“) stehen im jeweiligen Widget, die anderen
-Bereiche laufen weiter. Anmelde- und Verbindungsfehler eines Zugangs stehen unten im Widget.
+Bereiche laufen weiter. Abwesenheiten und Klassenbucheinträge werden getrennt geladen; sperrt die
+Schule einen der beiden, steht der Fehler nur dort. Anmelde- und Verbindungsfehler eines Zugangs stehen unten im Widget.
 
-## Design „Jahreszeiten & Feste“
+## Info
 
-Unter *Zugänge & Einstellungen → Design*: „Standard“ oder „Jahreszeiten & Feste“. Dann wechseln
-Hintergrundton, Akzentfarbe (Name, Reiter, Trennlinie) und ein Schmuckbild oben rechts mit der
-Jahreszeit – ohne Text. Dazu kommen:
+Im Menü des Infobereichs (und im Rechtsklick-Menü der Widgets) und im Einstellungsfenster (Knopf **Info**):
+Symbol, Name und Version, Beschreibung („Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.“ – „Keine
+Werbung, kein Tracking, keine Server außer WebUntis.“), Links zur Website, zur Anleitung für Windows, zum Quelltext, zu
+„Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon ausgefüllt: Plattform, Gerät aus den
+BIOS-Angaben, Windows-Version, Version; `AboutInfo.DeviceLink`; alle in der Tintenfarbe `accent`), dann © 2026 tgd1975 mit MIT-Lizenz (Text unter „Lizenztext anzeigen“).
+Unter **Fehlerbehandlung** stehen die Versionen von Widget, Windows und .NET Framework – ohne Namen, Schulen oder
+Zugänge – mit einem Knopf zum Kopieren. Die Version trägt die CI beim Release in die EXE ein (`Program.cs`); eine selbst
+gebaute EXE zeigt die dort stehende.
+
+**Diagnose erstellen …** (ebenfalls unter „Fehlerbehandlung“): ruft jeden Zugang einmal ab und speichert über einen
+Speichern-Dialog (Vorgabe `stundenplan-diagnose.json` in Dokumente) den Aufbau und die Statuswerte der
+Serverantworten. Regeln (SI-7), auf allen Plattformen gleich (`anonymize` in `linux/untis.py`, Testfälle in
+`android/app/src/test/resources/diagnose/anonymisieren.json`):
+
+- Texte werden zu `<Text, 12 Zeichen>` (Unicode-Codepunkte); stehen bleiben nur leere Texte, `true`/`false`,
+  Datums- und Zeitformen und Aufzählungswerte (`A-Z a-z 0-9 _ -`, höchstens 40 Zeichen) unter den bekannten Schlüsseln.
+- Kennungen (jede Zahl größer 0 unter `id` und Schlüsseln, die auf `Id`/`Ids` enden, und Objektschlüssel aus Ziffern)
+  werden durch Nummern 1, 2, 3 … ersetzt, gleiche Kennung = gleiche Nummer im ganzen Bericht. Das gilt in jeder
+  Schreibweise (`1234`, `1234.0`, `1.234e3`, `12340e-1`) und jeder Größe; gleich ist, was mathematisch gleich ist,
+  ohne Rundung. Dafür liest die Diagnose die Zahlen der Antworten als Text (`RawJson.cs`), nicht über double oder
+  decimal; der Rohtext einer Kennung kommt nie in die Datei. Werte unter Schlüsseln mit
+  „birth“ werden `<Datum>`. Listen sind auf drei Einträge gekürzt, mehr als 12 Ebenen werden zu `…`.
+- Fehler im Bericht sind feste Texte der Form `<Code>: <fester Text>` (`error`, `sectionErrors`, `messagesError`):
+  nichts vom Server, Zugang (Server, Schule, Benutzer, Klasse) oder von Windows. Eine fremde Ausnahme steht nur als
+  `0: <Typname>`; kann Windows ein gespeichertes Passwort nicht entschlüsseln, steht `0: Windows-Verschlüsselung (DPAPI):
+  Lesen fehlgeschlagen` und es wird nicht angemeldet. Der Abruf je Aufruf heißt `rpc:<Methode>` oder der Pfad ohne Query.
+- Passwort, Token und Sitzungsschlüssel kommen nie hinein.
+
+JSON-Format (`version: 2`, `accounts` mit `calls`) wie unter Linux. Bitte vor dem Weitergeben kurz durchsehen.
+
+## Design und Feste
+
+Unter *Zugänge & Einstellungen → Design*: „Standard“, „Jahreszeiten“ oder eine Farbvorlage (Weltraum,
+Ozean, Dschungel, Einhorn, Lava, Goth). Bei den Jahreszeiten wechseln Hintergrundton, Akzentfarbe (Name,
+Reiter, Trennlinie) und ein Schmuckbild oben rechts – ohne Text. Zu jedem Design kommen:
 
 - der **Geburtstag** eines angezeigten Kindes (Ballons),
-- **Silvester und Neujahr** vom 31. Dezember bis 2. Januar (Feuerwerk),
-- und – nur wenn ausgewählt – ein Fest: **Weihnachten** (Advent bis 6. Januar), **Chanukka** (mit der
+- **Silvester und Neujahr** am 31. Dezember und 1. Jänner (Feuerwerk),
+- und – nur wenn ausgewählt – ein Fest: **Weihnachten** (Advent bis 6. Jänner), **Chanukka** (mit der
   Zahl der Lichter, ab 16 Uhr zählt der Abend) oder **Ramadan und Zuckerfest**. Es ist höchstens ein
   Fest wählbar. Ramadan und Zuckerfest richten sich nach der Mondsichtung; dafür lässt sich der Beginn
   um −2 … +2 Tage verschieben.
@@ -95,7 +158,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Abruf pro Zugang nacheinander in **einer** WebUntis-Sitzung: JSON-RPC-Anmeldung, daraus ein
   Token für die REST-Schnittstelle (mit `Tenant-Id`), ältere Endpunkte mit dem Sitzungs-Cookie,
   am Ende Abmelden. Stundenplan heute + 13 Tage, Hausübungen −7 … +28 Tage, Tests bis +42 Tage,
-  Klassenbuch der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Rückfälle (z. B. ältere
+  Abwesenheiten und Klassenbucheinträge der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Rückfälle (z. B. ältere
   Endpunkte, Klassenplan) wie in [docs/DESIGN.md](../docs/DESIGN.md).
 - Aktualisiert wird alle 30 Minuten (einstellbar), beim Tageswechsel, nach dem Aufwachen aus dem
   Standby und – nach einem Fehler – sobald wieder Netz da ist. Ein Prozess, ein Symbol, ein
@@ -104,7 +167,9 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   keine weiteren automatischen Anmeldungen (Schutz vor Kontosperre, auch nach einem Neustart),
   bis der Zugang geändert oder „Jetzt aktualisieren“ gewählt wird.
 - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` (Zeilen `schlüssel=wert`; Zugänge als
-  `account.<id>.…`, Widgets als `widget.<id>.…`, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
+  `account.<id>.…`, Widgets als `widget.<id>.…` – beim Sammelwidget `tabs` mit den gewählten Bereichen und `presentation` (`list` oder `tabs`),
+  leer oder fehlend = alle; `height` = feste Höhe, 0 = nach Inhalt; die Reihenfolge der Zeilen ist die Reihenfolge der Widgets –,
+  Anordnung als `layout`, `layoutSide`, `layoutColumns`, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
   Passwörter sind per Windows-DPAPI verschlüsselt (nur mit demselben Windows-Konto lesbar).
   Eine `config.txt` der Version 1 (ein Zugang, ein Fenster) wird beim ersten Start übernommen –
   ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt ohne das
@@ -114,18 +179,24 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
 - Quelltext (C# 5, ohne Zusatzbibliotheken): `Model.cs` (Datenmodell, JSON), `Untis.cs` (WebUntis-Client,
-  Parser, Abruf eines Zugangs), `Logic.cs` (Tageslogik, Listen, Übersicht), `Feste.cs` (Jahreszeiten,
+  Parser, Abruf eines Zugangs), `About.cs` (Info), `Diagnose.cs` (anonymisierte Diagnose), `Layout.cs` (Anordnung, Kürzen bei fester Höhe), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
   Feste, Geburtstage), `Config.cs` (Einstellungen, Zwischenspeicher), `App.cs` (Infobereich, Abruf,
   Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster), `SettingsForm.cs` (Dialoge).
 
 ## Tests
 
 `tests/Test.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
-Vornamen), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche),
+Vornamen), Klassenbucheinträge und Abwesenheiten getrennt, Mitteilungen (Auswahl, Reihenfolge,
+Markierung, Fehler je Zugang), Sammelwidget als Liste (`Views.ListCut`, Überschriften, Darstellung, ohne Angabe = Liste), Reiter des Sammelwidgets (Auswahl, Rückfall auf den ersten,
+mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche, getrennte Abrufe),
 Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
-Fehlerfälle, Übernahme der Version-1-Einstellungen, Zwischenspeicher, Jahreszeiten & Feste
+Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
-Rückgabewert 1, wenn ein Test fehlschlägt.
+Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (alle Fälle und festen Fehlertexte aus
+`android/app/src/test/resources/diagnose/anonymisieren.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
+kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
+Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „+ N weitere“),
+Einstellungen (alte ohne Anordnung = frei). Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 

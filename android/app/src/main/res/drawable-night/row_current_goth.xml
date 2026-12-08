@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Laufende Stunde der Farbvorlage „Goth“, now aus tokens.json (templates) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="#1C1D1F" />
+    <corners android:radius="10dp" />
+</shape>

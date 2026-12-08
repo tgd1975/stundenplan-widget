@@ -1,0 +1,57 @@
+# Womit die Widgets geprüft sind. Daraus entstehen die Seite „Geprüfte Geräte“ und die Zeile auf
+# jeder Plattformseite (docs/theme/hooks.py). tools/test_website.py vergleicht „versionen“ und
+# „runner“ mit den Workflows: Ändert sich dort etwas, ändert es sich auch hier.
+#
+# Ein gemeldetes Gerät kommt unter „geraete“, ohne Namen von Personen:
+#   geraete:
+#     - { geraet: Pixel 7, system: Android 15, version: 2.0.0-beta.7, datum: 2026-12-10 }
+# „version“ ist die Version der Widgets auf diesem Gerät. Die Seite zeigt sie als x.y und vermerkt
+# von selbst, wenn es nicht die neueste Version der Plattform ist (Patches zählen nicht).
+# „dabei“ ist ein ganzer Satz; er steht in der Tabelle unter „womit“.
+
+android:
+  name: Android
+  ab: Android 8
+  versionen: ["8.0", "11", "15"]
+  womit: "Android {versionen} im Emulator"
+  zeile: "mit Android {versionen}"
+  dabei: Die Widgets selbst laufen.
+  geraete: []
+
+iphone:
+  name: iPhone und iPad
+  ab: iOS 17
+  runner: macos-15
+  womit: im Simulator unter macOS 15
+  zeile: im Simulator
+  dabei: Die App wird gebaut und fotografiert, die Daten dahinter werden getestet.
+  geraete: []
+
+windows:
+  name: Windows
+  ab: Windows 10
+  runner: windows-latest
+  womit: Windows Server, also nicht Windows 10 oder 11
+  zeile: unter Windows Server, nicht unter Windows 10 oder 11
+  dabei: Das Programm wird gebaut und getestet.
+  geraete: []
+
+mac:
+  name: Mac
+  ab: macOS 13
+  runner: macos-15
+  womit: macOS 15
+  zeile: unter macOS 15
+  dabei: Die App wird gebaut, getestet und fotografiert.
+  geraete: []
+
+linux:
+  name: Linux
+  ab: Python 3.10
+  runner: ubuntu-latest
+  versionen: ["3.10", "3.13"]
+  womit: "Ubuntu mit Python {versionen}"
+  zeile: "mit Python {versionen}, ohne die Anzeige in Conky"
+  dabei: Nur die Daten werden getestet, nicht die Anzeige in Conky.
+  geraete:
+    - { geraet: Lenovo Yoga 7 2-in-1 (Laptop), system: Ubuntu 26.10 mit GNOME (Wayland), version: 2.0.0-beta.7, datum: 2026-12-07 }

@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 
 /**
- * --bildschirmfotos <ordner>: alle sechs Arten, „Jahreszeiten & Feste“ und die Zustände ohne Daten
+ * --bildschirmfotos <ordner>: alle acht Arten, Sammel als Liste und mit gewählten Reitern, „Jahreszeiten & Feste“ und die Zustände ohne Daten
  * hell und dunkel ohne Fenster auf dem Bildschirm in PNG-Dateien zeichnen.
  */
 enum Screenshots {
@@ -17,8 +17,10 @@ enum Screenshots {
                             birthdays: ["demo:1235": "7.12.2015"])
         for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
             func shot(_ name: String, _ kind: WidgetKind, _ views: [AccountView], index: Int = 0, section: String = "timetable",
-                      theme: Look = Look()) throws {
-                var screen = Present.screen(kind, views, [:], Display(), WidgetSpec(index: index, section: section), now, look: theme)
+                      tabs: [String] = [], layout: String = WidgetSpec.list, theme: Look = Look()) throws {
+                var screen = Present.screen(kind, views, [:], Display(),
+                                            WidgetSpec(index: index, section: section, tabs: tabs, layout: layout), now,
+                                            look: theme)
                 screen.empty = Board.forMouse(screen.empty)
                 try png(WidgetView(screen: screen, kind: kind, width: CGFloat(Config.standardWidth)), appearance,
                         dir.appendingPathComponent("\(name)-\(look).png"))
@@ -26,12 +28,18 @@ enum Screenshots {
             for (i, kind) in WidgetKind.allCases.enumerated() {
                 try shot("\(i + 1)-\(kind.key)", kind, accounts)
             }
-            try shot("7-feste-stundenplan", .timetable, accounts, theme: Look(theme: seasonal.theme))
-            try shot("8-feste-geburtstag", .combined, accounts, index: 1, section: "exams", theme: seasonal)
-            try shot("9-ohne-zugang", .timetable, [])
+            try shot("9-sammel-reiter", .combined, accounts, section: "absences", tabs: ["classreg", "absences", "messages"],
+                     layout: WidgetSpec.tabsLayout)
+            try shot("9-sammel-liste", .combined, accounts, tabs: ["timetable", "homework", "exams"])
+            try shot("10-feste-stundenplan", .timetable, accounts, theme: Look(theme: seasonal.theme))
+            try shot("11-feste-geburtstag", .combined, accounts, index: 1, section: "exams", layout: WidgetSpec.tabsLayout, theme: seasonal)
+            for t in Feste.colorThemes {
+                try shot("11-vorlage-\(t.key)", .timetable, accounts, theme: Look(theme: ThemeSettings(theme: t.key)))
+            }
+            try shot("12-ohne-zugang", .timetable, [])
             var broken = accounts[0].data
             broken.error = "Keine Verbindung zu demo.invalid."
-            try shot("10-fehler", .homework, [AccountView(id: "demo", user: "eltern", data: broken)])
+            try shot("13-fehler", .homework, [AccountView(id: "demo", user: "eltern", data: broken)])
             try settings(dir, look, appearance)
         }
     }
@@ -46,17 +54,17 @@ enum Screenshots {
         }
         let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
         let background = Color(nsColor: .windowBackgroundColor)
-        try png(SettingsView(model: model).frame(width: 540, height: 1180).background(background), appearance,
-                dir.appendingPathComponent("11-einstellungen-\(look).png"))
+        try png(SettingsView(model: model).frame(width: 540, height: 2600).background(background), appearance,
+                dir.appendingPathComponent("14-einstellungen-\(look).png"))
         var form = AccountForm()
         form.server = "nessa.webuntis.com"
         form.school = "gym-musterstadt"
         form.user = "eltern"
         try png(AccountEditor(model: model, form: form, message: AccountForm.summary(Demo.accounts(now)[0].data))
             .frame(width: 500, height: 600).background(background), appearance,
-                dir.appendingPathComponent("12-zugang-\(look).png"))
+                dir.appendingPathComponent("15-zugang-\(look).png"))
         try png(KidEditor(model: model, key: "demo:1235", original: "Mia Muster").background(background), appearance,
-                dir.appendingPathComponent("13-kind-\(look).png"))
+                dir.appendingPathComponent("16-kind-\(look).png"))
     }
 
     /** NSHostingView → Bitmap, doppelte Auflösung. */

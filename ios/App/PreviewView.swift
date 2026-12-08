@@ -2,14 +2,15 @@ import SwiftUI
 import WidgetKit
 
 /**
- * Vorschau aller sechs Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
+ * Vorschau aller acht Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
  * Startargumente für Bildschirmfotos in der CI: -preview [medium|large] [-preview-kinds timetable,all,…]
+ * [-preview-tabs classreg,absences,…] (Bereiche des Sammelwidgets, sonst alle) [-preview-layout list|tabs] (Darstellung, sonst Liste)
  */
 struct PreviewView: View {
     @EnvironmentObject private var model: AppModel
     @State private var large = PreviewView.argument("-preview") == "large"
 
-    private static func argument(_ name: String) -> String? {
+    static func argument(_ name: String) -> String? {
         let a = ProcessInfo.processInfo.arguments
         guard let i = a.firstIndex(of: name), i + 1 < a.count, !a[i + 1].hasPrefix("-") else { return nil }
         return a[i + 1]
@@ -63,6 +64,9 @@ struct WidgetCard: View {
         if let i = a.firstIndex(of: "-preview-theme"), i + 1 < a.count, a[i + 1] == "saisonal" {
             return Look(theme: ThemeSettings(theme: "saisonal", festival: "weihnachten"), birthdays: [:])
         }
+        if let i = a.firstIndex(of: "-preview-theme"), i + 1 < a.count, Feste.designs.contains(a[i + 1]) {
+            return Look(theme: ThemeSettings(theme: a[i + 1]), birthdays: [:])
+        }
         return model.config.look
     }
 
@@ -70,7 +74,9 @@ struct WidgetCard: View {
         let now = DateTime.now
         let accounts = demo ? Demo.accounts(now) : model.views
         let cfg = model.config
-        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable")
+        let tabs = PreviewView.argument("-preview-tabs")?.split(separator: ",").map(String.init) ?? []
+        let layout = PreviewView.argument("-preview-layout") ?? WidgetSpec.list
+        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable", tabs: tabs, layout: layout)
         let s = Present.screen(kind, accounts, demo ? [:] : cfg.aliases, cfg.display, spec, now, look: look)
         ScreenView(screen: s, kind: kind, stateKey: "preview", family: family, interactive: false)
             .padding(14)

@@ -1,51 +1,60 @@
 # Zugänge und Kinder
 
-Ein **Zugang** ist ein WebUntis-Login (Schule, Benutzername, Passwort). Du kannst beliebig viele
-Zugänge eintragen – auch für verschiedene Schulen.
+Nach dieser Seite zeigen die Widgets deine Kinder oder dich selbst. Du brauchst dafür den
+Benutzernamen und das Passwort für WebUntis.
 
-| Zugang | Was die Widgets sehen |
+Ein **Zugang** ist eine Anmeldung bei WebUntis: Schule, Benutzername und Passwort. Du kannst
+mehrere Zugänge eintragen, auch für verschiedene Schulen.
+
+| Konto | Was die Widgets zeigen |
 |---|---|
 | **Schülerkonto** | das Kind selbst |
-| **Eltern-Konto** | alle Kinder, die mit dem Konto verknüpft sind – sie werden nach der Anmeldung automatisch erkannt |
+| **Eltern-Konto** | alle Kinder des Kontos; sie erscheinen nach der Anmeldung von selbst |
 
-Beispiele:
+Zwei Beispiele:
 
-- Zwei Kinder an derselben Schule, ein Eltern-Zugang → **ein** Zugang, beide Kinder erscheinen.
-- Ein Kind am Gymnasium, eines an der Volksschule mit eigenem Schülerkonto → **zwei** Zugänge.
+- Zwei Kinder gehen in dieselbe Schule und du hast ein Eltern-Konto: Du brauchst **einen** Zugang.
+- Ein Kind läuft über dein Eltern-Konto, das andere hat ein eigenes Schülerkonto an einer anderen
+  Schule: Du brauchst **zwei** Zugänge.
 
-## Schule finden
+## So findest du deine Schule
 
-Die Schulsuche nimmt den Namen oder den Ort der Schule. Alternativ die Adresse der
-WebUntis-Anmeldeseite aus dem Browser einfügen, z. B.
-`https://nessa.webuntis.com/WebUntis/?school=gym-musterstadt` – Server und Schulname werden daraus
-übernommen.
-
-## Verbindung testen
-
-Der Test zeigt pro gefundenem Kind, was verfügbar ist, z. B.:
+Such nach dem Namen oder dem Ort der Schule. Findest du sie nicht, kopierst du im Browser die
+Adresse der Anmeldeseite. Sie sieht etwa so aus:
 
 ```text
-✓ Max Muster (8b): 48 Stunden, 4 Hausübungen, 2 Tests, 3 Klassenbuch-Einträge
-✓ Mia Muster (5a): 40 Stunden, 2 Hausübungen, 1 Tests, 1 Klassenbuch-Einträge
-  nicht verfügbar – Klassenbuch: Keine Berechtigung (von der Schule nicht freigegeben).
+https://nessa.webuntis.com/WebUntis/?school=gym-musterstadt
 ```
 
-„Nicht verfügbar“ heißt: Die Schule gibt diesen Bereich für dein Konto nicht frei. Die übrigen
-Widgets funktionieren trotzdem.
+Füg sie in das Feld **Server** ein, unter Linux bei der Suche. Das Widget liest Server und
+Schulname daraus.
 
-## Feld „Klasse“
+## So testest du die Verbindung
 
-Normalerweise leer lassen. Nur wenn der persönliche Stundenplan gesperrt ist („Keine
-Berechtigung“), die Klasse eintragen (z. B. `8b`) – dann wird der Klassenstundenplan angezeigt,
-inklusive Stunden anderer Gruppen.
+Wähle **Verbindung testen**. Du siehst für jedes Kind, was dein Konto lesen darf:
 
-## Anzeigenamen
+```text
+✓ Max Muster (8b): 48 Stunden, 4 Hausübungen, 2 Tests, 2 Klassenbucheinträge, 1 Abwesenheit
+✓ Mia Muster (5a): 40 Stunden, 2 Hausübungen, 1 Test, 1 Klassenbucheintrag, 0 Abwesenheiten
+  nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).
+```
 
-Kinder erscheinen mit dem Namen aus WebUntis. In den Einstellungen lässt sich pro Kind ein
-eigener Anzeigename setzen (z. B. „Mia“ statt „Mia Muster“).
+Steht bei einem Bereich **nicht verfügbar**, gibt die Schule ihn für dein Konto nicht frei. Die
+anderen Widgets gehen trotzdem.
 
-## Passwort falsch?
+## Stundenplan gesperrt? Trag die Klasse ein
 
-Nach „Benutzername oder Passwort falsch“ versuchen die Widgets **keine** weiteren automatischen
-Anmeldungen, damit dein Konto nicht gesperrt wird. Nach dem Korrigieren des Passworts – oder
-mit „Jetzt aktualisieren“ – geht es weiter.
+Lass das Feld **Klasse** zuerst leer. Steht beim Stundenplan **Keine Berechtigung**, trägst du die
+Klasse ein, etwa `8b`. Du siehst dann den Plan der ganzen Klasse. Darin stehen auch Stunden
+anderer Gruppen.
+
+## So gibst du einem Kind einen anderen Namen
+
+Die Widgets zeigen den Namen aus WebUntis. In den Einstellungen kannst du für jedes Kind einen
+**Anzeigenamen** eintragen, etwa „Mia“ statt „Mia Muster“.
+
+## Wenn das Passwort nicht stimmt
+
+Nach **Benutzername oder Passwort falsch** melden sich die Widgets nicht mehr von selbst an. So
+wird dein Konto nicht gesperrt. Trag das richtige Passwort ein. Stimmt es doch, wählst du **Jetzt
+aktualisieren**.

@@ -49,7 +49,8 @@ struct Tokens {
     var bg: Color
     let ink, muted, faded, line: Color
     var accent: Color
-    let now, cancel, change, exam, onStatus: Color
+    var now: Color
+    let cancel, change, exam, onStatus: Color
 
     static let light = Tokens(bg: Color(rgb: 0xFBFAF6), ink: Color(rgb: 0x191C32), muted: Color(rgb: 0x596079),
                               faded: Color(rgb: 0x868CA5), line: Color(rgb: 0xE2E4EE), accent: Color(rgb: 0x2B45D4),
@@ -61,11 +62,13 @@ struct Tokens {
                              exam: Color(rgb: 0xC3A2FF), onStatus: Color(rgb: 0x151931))
 
     static func of(_ theme: ThemeState, dark: Bool) -> Tokens {
+        let dark = dark || theme.isAlwaysDark
         var t = dark ? Tokens.dark : Tokens.light
         if !theme.isStandard {
             let palette = theme.palette(dark: dark)
             t.bg = Color(rgb: palette.bgRGB)
             t.accent = Color(rgb: palette.accentRGB)
+            if theme.isVivid { t.now = t.accent.opacity(dark ? 0.13 : 0.10) }   // laufende Stunde in der Farbe des Designs
         }
         return t
     }
@@ -105,9 +108,19 @@ struct WidgetView: View {
     let screen: Screen
     let kind: WidgetKind
     let width: CGFloat
+    /** Feste Höhe in Punkten (das Fenster ist genau so hoch), nil = so hoch wie der Inhalt. */
+    var height: CGFloat? = nil
+    /** Bei fester Höhe: nur die ersten Einträge, dazu „+ N weitere“. nil = alle. */
+    var shownRows: Int? = nil
     var onHitAreas: ([HitArea]) -> Void = { _ in }
 
     static let corner: CGFloat = 22
+    static let padding: CGFloat = 12
+    static let spacing: CGFloat = 4
+
+    /** Bei fester Höhe die ersten Zeilen (ohne Überschrift allein am Ende) und wie viele Einträge fehlen. */
+    private var fitted: (shown: [Row], hidden: Int) { shownRows.map { Present.fit(screen.rows, $0) } ?? (screen.rows, 0) }
+    private var rows: [Row] { fitted.shown }
 
     @Environment(\.colorScheme) private var scheme
 
@@ -115,7 +128,7 @@ struct WidgetView: View {
     private var accent: Color { tokens.accent }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: Self.spacing) {
             VStack(alignment: .leading, spacing: 2) {
                 header
                 if !screen.kidName.isEmpty { kidRow }
@@ -123,7 +136,7 @@ struct WidgetView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .hit(.header)
             Rectangle().fill(tokens.line).frame(height: 1).padding(.vertical, 2)
-            if kind == .combined { tabs }
+            if kind == .combined && !screen.tabs.isEmpty { tabs }
             if screen.rows.isEmpty {
                 Text(screen.empty).font(.system(size: 14))
                     .foregroundStyle(screen.emptyIsError ? tokens.cancel : tokens.muted)
@@ -132,8 +145,12 @@ struct WidgetView: View {
                     .frame(maxWidth: .infinity)
                     .hit(.empty)
             } else {
-                ForEach(Array(screen.rows.enumerated()), id: \.offset) { _, row in
+                ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
                     WidgetRow(row: row, tokens: tokens)
+                }
+                if rows.count < screen.rows.count && fitted.hidden > 0 {
+                    Text(Truncation.note(fitted.hidden)).font(.system(size: 12)).foregroundStyle(tokens.muted)
+                        .frame(height: Truncation.noteHeight, alignment: .leading)
                 }
             }
             if !screen.error.isEmpty {
@@ -146,10 +163,10 @@ struct WidgetView: View {
                     .frame(maxWidth: .infinity, alignment: .trailing)
             }
         }
-        .padding(12)
+        .padding(Self.padding)
         .foregroundStyle(tokens.ink)
-        .frame(width: width, alignment: .topLeading)
-        .fixedSize(horizontal: false, vertical: true)
+        .frame(width: width, height: height, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: height == nil)
         .background(tokens.bg, in: RoundedRectangle(cornerRadius: Self.corner, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Self.corner, style: .continuous).strokeBorder(tokens.line))
         .coordinateSpace(name: hitSpace)
@@ -159,6 +176,7 @@ struct WidgetView: View {
     private var header: some View {
         HStack(alignment: .center, spacing: 6) {
             Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1).layoutPriority(1)
+                .foregroundStyle(screen.theme.isVivid ? accent : tokens.ink)
             Spacer(minLength: 4)
             Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1)
             if let image = Decor.image(screen.theme.ornament) {
@@ -193,16 +211,18 @@ struct WidgetView: View {
             .frame(width: 20, height: 18).accessibilityLabel(label).hit(target)
     }
 
+    /** Nur die gewählten Reiter; bei vielen enger, damit sie in ein schmales Widget passen. */
     private var tabs: some View {
-        HStack(spacing: 4) {
-            ForEach(Present.tabs.indices, id: \.self) { i in
-                let section = Present.tabs[i].0
+        let shown = Present.tabs.filter { screen.tabs.contains($0.0) }
+        return HStack(spacing: 4) {
+            ForEach(shown.indices, id: \.self) { i in
+                let section = shown[i].0
                 let selected = section == screen.section
-                Text(Present.tabs[i].1)
+                Text(shown[i].1)
                     .font(.system(size: 12, weight: selected ? .bold : .regular))
                     .foregroundStyle(selected ? accent : tokens.muted)
-                    .lineLimit(1)
-                    .padding(.horizontal, 7).padding(.vertical, 3)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                    .padding(.horizontal, shown.count > 4 ? 4 : 7).padding(.vertical, 3)
                     .background(selected ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
                     .hit(.tab(section))
             }
@@ -237,7 +257,12 @@ struct WidgetRow: View {
 
     var body: some View {
         Group {
-            if row.type == .lesson { lesson } else { item }
+            switch row.type {
+            case .lesson: lesson
+            case .item: item
+            case .section: section
+            case .more, .note: note
+            }
         }
         .padding(.vertical, 2)
         .background(row.current ? tokens.now : .clear, in: RoundedRectangle(cornerRadius: 10))
@@ -276,6 +301,18 @@ struct WidgetRow: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /** Abschnittsüberschrift der Liste (Sammel): fett in `accent`, mit Luft darüber. */
+    private var section: some View {
+        Text(row.title).font(.system(size: 13, weight: .bold)).foregroundStyle(tokens.accent).lineLimit(1)
+            .padding(.top, 6).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /** „+ N weitere“ und Hinweise unter einer Überschrift: in `muted`, Fehler in `cancel`. */
+    private var note: some View {
+        Text(row.title).font(.system(size: 12)).foregroundStyle(row.titleAccent == .red ? tokens.cancel : tokens.muted)
+            .fixedSize(horizontal: false, vertical: true).padding(.leading, 10).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     private var item: some View {
         HStack(alignment: .top, spacing: 6) {
             bar
@@ -285,6 +322,9 @@ struct WidgetRow: View {
             }
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
+                    if !row.icon.isEmpty {
+                        Text(row.icon).font(.system(size: 14, weight: .bold)).foregroundStyle(tinted(row.iconAccent))
+                    }
                     Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 2)
@@ -299,6 +339,33 @@ struct WidgetRow: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/** Messen für die feste Höhe: wie viele ganze Einträge passen (Rechnung in `Truncation`, ohne AppKit testbar). */
+enum WidgetFit {
+    /** Höhe einer Zeile bei der Breite des Widgets. */
+    static func rowHeight(_ row: Row, width: CGFloat) -> CGFloat {
+        let inner = width - 2 * WidgetView.padding
+        return NSHostingView(rootView: WidgetRow(row: row, tokens: .light).frame(width: inner)).fittingSize.height
+    }
+
+    static func height(of view: WidgetView) -> CGFloat { NSHostingView(rootView: view).fittingSize.height }
+
+    /**
+     * Anzahl der Einträge, die in `limit` Punkte passen, oder nil, wenn alle passen. Erst gerechnet aus den
+     * Höhen der einzelnen Zeilen, dann am echten Bild gegengeprüft.
+     */
+    static func rowsThatFit(_ screen: Screen, kind: WidgetKind, width: CGFloat, limit: CGFloat) -> Int? {
+        let n = screen.rows.count
+        if n == 0 { return nil }
+        func view(_ shown: Int?) -> WidgetView { WidgetView(screen: screen, kind: kind, width: width, shownRows: shown) }
+        // ohne Einträge, aber mit der Zeile „+ N weitere“ gemessen
+        let fixed = height(of: view(0)) - WidgetView.spacing - Truncation.noteHeight
+        var kept = Truncation.entriesThatFit(heights: screen.rows.map { rowHeight($0, width: width) }, fixed: fixed,
+                                             spacing: WidgetView.spacing, limit: limit)
+        while kept > 0 && height(of: view(kept >= n ? nil : kept)) > limit { kept -= 1 }
+        return kept >= n ? nil : kept
     }
 }
 #endif

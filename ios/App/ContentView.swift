@@ -1,5 +1,6 @@
 import SwiftUI
 import WidgetKit
+import UIKit
 
 enum Route: Hashable {
     case account(String)
@@ -13,7 +14,11 @@ struct ContentView: View {
     @EnvironmentObject private var model: AppModel
     @State private var path: [Route] = ProcessInfo.processInfo.arguments.contains("-preview") ? [.preview] : []
 
-    private static let docs = URL(string: "https://tgd1975.github.io/stundenplan-widget/anleitung/iphone/")!
+    @State private var diagnosing = false
+    @State private var diagnoseNote = ""
+    @State private var diagnoseFailed = false
+    @State private var copied = false
+    @State private var sharedFile: SharedFile?
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -24,9 +29,13 @@ struct ContentView: View {
                 design
                 widgets
                 info
+                troubleshooting
             }
             .navigationTitle("Stundenplan")
             .refreshable { await model.refresh(force: true) }
+            .sheet(item: $sharedFile, onDismiss: removeDiagnosisFile) { file in
+                ShareSheet(url: file.url)
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .account(let id): AccountEditView(accountId: id)
@@ -68,7 +77,7 @@ struct ContentView: View {
 
     private func accountStatus(_ acc: Account) -> Text {
         let d = model.data[acc.id] ?? AccountData()
-        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(.red) }
+        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(Brand.cancel) }
         if d.fetchedAt == 0 { return Text("Noch nicht geladen").foregroundColor(.secondary) }
         let names = d.children.map { $0.child.name }.joined(separator: ", ")
         return Text("\(Present.status([AccountView(id: acc.id, user: acc.user, data: d)], .now, false)) · \(names)").foregroundColor(.secondary)
@@ -87,7 +96,7 @@ struct ContentView: View {
         } header: {
             Text("Kinder")
         } footer: {
-            Text("Anzeigename und Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“).")
+            Text("Anzeigename und Geburtstag (für die Ballons).")
         }
     }
 
@@ -107,30 +116,37 @@ struct ContentView: View {
         }
     }
 
-    private var design: some View {
+    @ViewBuilder private var design: some View {
         Section {
             Picker("Design", selection: binding(\.theme.theme)) {
                 Text("Standard").tag("standard")
-                Text("Jahreszeiten & Feste").tag("saisonal")
-            }
-            if model.config.theme.theme == "saisonal" {
-                Picker("Fest", selection: binding(\.theme.festival)) {
-                    Text("keines").tag("")
-                    ForEach(Feste.festivals, id: \.self) { f in
-                        Text(Feste.festivalNames[f] ?? f).tag(f)
-                    }
-                }
-                if model.config.theme.festival == "ramadan" {
-                    Stepper(value: binding(\.theme.islamicOffset), in: -2...2) {
-                        let o = model.config.theme.islamicOffset
-                        Text("Ramadan und Zuckerfest: " + (o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
-                    }
+                Text("Jahreszeiten").tag("saisonal")
+                ForEach(Feste.colorThemes, id: \.key) { t in
+                    Text(t.name).tag(t.key)
                 }
             }
         } header: {
             Text("Design")
         } footer: {
-            Text("Jahreszeiten färben Hintergrund und Akzent der Widgets. Dazu ist höchstens ein Fest wählbar; an Geburtstagen gibt es Ballons, zu Silvester und Neujahr ein Feuerwerk.")
+            Text("Farben der Widgets.")
+        }
+        Section {
+            Picker("Fest", selection: binding(\.theme.festival)) {
+                Text("keines").tag("")
+                ForEach(Feste.festivals, id: \.self) { f in
+                    Text(Feste.festivalNames[f] ?? f).tag(f)
+                }
+            }
+            if model.config.theme.festival == "ramadan" {
+                Stepper(value: binding(\.theme.islamicOffset), in: -2...2) {
+                    let o = model.config.theme.islamicOffset
+                    Text("Ramadan und Zuckerfest: " + (o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
+                }
+            }
+        } header: {
+            Text("Feste")
+        } footer: {
+            Text("Höchstens eines, es gilt zu jedem Design. Geburtstage (Ballons) sowie Silvester und Neujahr (Feuerwerk) erscheinen immer.")
         }
     }
 
@@ -140,22 +156,103 @@ struct ContentView: View {
         } header: {
             Text("Widgets")
         } footer: {
-            Text("Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind wählen: lange auf das Widget drücken → „Widget bearbeiten“.")
+            Text("Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind (beim Sammelwidget auch Darstellung und Bereiche) wählen: lange auf das Widget drücken → „Widget bearbeiten“.")
         }
     }
 
     private var info: some View {
         Section {
+            HStack(spacing: 14) {
+                AppIconView()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(AppInfo.name).font(.headline)
+                    Text("Version \(AppInfo.version)").font(.subheadline).foregroundStyle(.secondary)
+                }
+            }
+            Text(AppInfo.about(platform: "iphone")).font(.subheadline)
+            Text(AppInfo.unofficial).font(.subheadline)
+            Text(AppInfo.noTracking).font(.subheadline)
+            Link("Website", destination: AppInfo.website)
+            Link("Anleitung für iPhone", destination: AppInfo.guide("iphone"))
+            Link("Quelltext", destination: AppInfo.source)
+            Link("Problem melden", destination: AppInfo.issues)
+            Link(AppInfo.deviceLinkText, destination: AppInfo.deviceLink(system: "iOS"))
+            Text(AppInfo.licenseLine).font(.subheadline)
+            DisclosureGroup(AppInfo.licenseLink) {
+                Text(AppInfo.licenseText).font(.caption).textSelection(.enabled)
+            }
             LabeledContent("Datenaustausch mit Widgets", value: Store.isShared ? "OK" : "nicht verfügbar")
-            Link("Anleitung und Hilfe", destination: Self.docs)
-            LabeledContent("Version", value: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")
         } header: {
             Text("Info")
         } footer: {
-            Text(Store.isShared
-                 ? "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden. Keine Werbung, kein Tracking, keine Server außer WebUntis."
-                 : "Die Widgets können die Daten der App nicht lesen (App Group fehlt). Bitte die App mit AltStore installieren – siehe Anleitung.")
+            if !Store.isShared {
+                Text("Die Widgets können die Daten der App nicht lesen (App Group fehlt). Bitte die App mit AltStore installieren – siehe Anleitung.")
+            }
         }
+    }
+
+    private var troubleshooting: some View {
+        Section {
+            Text(AppInfo.debugExplanation).font(.footnote).foregroundStyle(.secondary)
+            Text(AppInfo.debugInfo(system: "iOS")).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
+            Button(copied ? AppInfo.copied : "Kopieren") { copyDebugInfo() }
+            Text(AppInfo.diagnoseExplanation(platform: "iphone")).font(.footnote).foregroundStyle(.secondary)
+            // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, Knopf
+            if diagnosing { Text(AppInfo.diagnosing).font(.footnote).foregroundStyle(.secondary) }
+            if !diagnoseNote.isEmpty {
+                Text(diagnoseNote).font(.footnote).foregroundStyle(diagnoseFailed ? Brand.cancel : Color.primary)
+            }
+            Button(action: createDiagnosis) {
+                HStack {
+                    Text(AppInfo.diagnoseButton)
+                    if diagnosing {
+                        Spacer()
+                        ProgressView()
+                    }
+                }
+            }
+            .disabled(diagnosing)
+        } header: {
+            Text("Fehlerbehandlung")
+        }
+    }
+
+    private func copyDebugInfo() {
+        UIPasteboard.general.string = AppInfo.debugInfo(system: "iOS")
+        copied = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            copied = false
+        }
+    }
+
+    /** Diagnose im Hintergrund erstellen und über den Teilen-Dialog anbieten. */
+    private func createDiagnosis() {
+        diagnoseFailed = false
+        if !model.config.isComplete {
+            diagnoseNote = AppInfo.noAccountForDiagnosis
+            diagnoseFailed = true
+            return
+        }
+        diagnosing = true
+        diagnoseNote = ""
+        Task { @MainActor in
+            let text = await model.diagnose()
+            do {
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent(AppInfo.diagnoseFile)
+                try Data(text.utf8).write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+                diagnoseNote = Diagnose.hint
+                sharedFile = SharedFile(url: url)
+            } catch {
+                diagnoseNote = AppInfo.diagnoseFailed   // fest: nie Text der Ausnahme (SI-7)
+                diagnoseFailed = true
+            }
+            diagnosing = false
+        }
+    }
+
+    private func removeDiagnosisFile() {
+        try? FileManager.default.removeItem(at: FileManager.default.temporaryDirectory.appendingPathComponent(AppInfo.diagnoseFile))
     }
 }
 
@@ -182,7 +279,7 @@ struct KidEditView: View {
             }
             Section {
                 TextField("TT.MM. oder TT.MM.JJJJ", text: $birthday).keyboardType(.numbersAndPunctuation)
-                if !birthdayValid { Text("Bitte als TT.MM. oder TT.MM.JJJJ eingeben.").foregroundStyle(.red).font(.caption) }
+                if !birthdayValid { Text("Bitte als TT.MM. oder TT.MM.JJJJ eingeben.").foregroundStyle(Brand.cancel).font(.caption) }
             } header: {
                 Text("Geburtstag")
             } footer: {

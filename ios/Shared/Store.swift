@@ -44,7 +44,7 @@ struct Config: Codable, Equatable {
     var showTeacher = true
     var refreshMinutes = 30
     var aliases: [String: String] = [:]     // "konto:schülerId" → Anzeigename
-    var theme = ThemeSettings()             // "standard"/"saisonal", ein Fest, Verschiebung
+    var theme = ThemeSettings()             // Design, ein Fest, Verschiebung
     var birthdays: [String: String] = [:]   // "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
 
     static let refreshChoices = [15, 30, 60, 120, 240]
@@ -65,7 +65,7 @@ struct Config: Codable, Equatable {
         refreshMinutes = (try? c.decodeIfPresent(Int.self, forKey: .refreshMinutes)) ?? 30
         aliases = (try? c.decodeIfPresent([String: String].self, forKey: .aliases)) ?? [:]
         var t = (try? c.decodeIfPresent(ThemeSettings.self, forKey: .theme)) ?? ThemeSettings()
-        t.theme = t.theme == "saisonal" ? "saisonal" : "standard"
+        t.theme = Feste.designs.contains(t.theme) ? t.theme : "standard"
         if !Feste.festivals.contains(t.festival) { t.festival = "" }
         t.islamicOffset = min(2, max(-2, t.islamicOffset))
         theme = t
@@ -73,7 +73,7 @@ struct Config: Codable, Equatable {
     }
 }
 
-/** Zustand eines Widgets, das ◀ ▶ oder Reiter hat (WidgetKit kennt keine Widget-IDs: Schlüssel = Art|Kind|Startreiter). */
+/** Zustand eines Widgets, das ◀ ▶ oder Reiter hat (WidgetKit kennt keine Widget-IDs: Schlüssel = Art|Kind|Reiter). */
 struct WidgetState: Codable, Equatable {
     var index = 0
     var section: String?

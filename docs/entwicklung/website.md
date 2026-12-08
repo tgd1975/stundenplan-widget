@@ -9,11 +9,14 @@ und was `tools/test_website.py` prüft. Logo, Farben und Schrift stehen in der
 
 | Datei | Inhalt |
 | --- | --- |
-| `docs/index.md`, `docs/anleitung/` | die Seiten der Website |
+| `docs/index.md`, `docs/widgets/`, `docs/anleitung/` | die Seiten der Website |
 | `docs/assets/bilder/` | Bildschirmfotos |
+| `docs/theme/` | eigene Vorlagen für das Theme; `hooks.py` setzt die Karten der Widgets und „Geprüfte Geräte“ ein |
+| `docs/geprueft.yml` | womit und auf welchen Geräten die Widgets geprüft sind |
+| `docs/wichtigstes/` | „Das Wichtigste“ je stabiler Version, für „Was ist neu“ |
 | `docs/gestaltung/` | Logo, Favicon, `stundenplan.css`; `README.md` und `tokens.json` bleiben im Repo |
 | `mkdocs.yml` | Navigation, Theme, Plugins |
-| `.github/workflows/pages.yml` | baut nach jedem Merge auf `main` und veröffentlicht |
+| `.github/workflows/pages.yml` | baut und veröffentlicht den Stand von `main` nach jedem Merge, der die Website betrifft, und nach jedem Release erneut |
 
 `docs/entwicklung/`, `docs/DESIGN.md` und `docs/gestaltung/README.md` sind Entwickler-Doku: Sie
 stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der CI-Job
@@ -22,8 +25,10 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
 ## Aussehen
 
 - **Theme Material in den Farben der Gestaltung:** `primary` und `accent` stehen auf `custom`, die
-  Werte setzt `docs/gestaltung/stundenplan.css`. Kopf: `bildmarke-auf-tinte.svg`, Tab:
-  `favicon.svg`, Schrift Lexend, Code Roboto Mono.
+  Werte setzt `docs/gestaltung/stundenplan.css`: Lektüre-Gelb und Graphit
+  ([Gestaltung](../gestaltung/README.md#website)). Kopf: `bildmarke-auf-gelb.svg`, dunkel
+  `bildmarke-gelb.svg` (Vorlage `docs/theme/partials/logo.html`), Tab: `favicon.svg`, Schrift
+  Lexend, Code Roboto Mono.
 - **Eine Farbe ändert sich zuerst in `tokens.json`,** dann in `stundenplan.css`. Danach bekommt die
   CSS-Datei in `mkdocs.yml` einen neuen Hash (`sha256sum docs/gestaltung/stundenplan.css | cut -c1-8`),
   damit Browser die alten Stile nicht aus dem Cache nehmen. Der Test nennt den richtigen Wert.
@@ -31,16 +36,29 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
   selbst aus. Keine eingebetteten Videos, Karten, Zähler oder Analyse-Dienste, keine Bilder per URL.
   Viele Besucher sind Kinder; es gilt dasselbe wie für die Apps (SI-6 in
   [Sicherheit](sicherheit.md)).
+- **Der Link zum Repository** im Kopf kommt aus `docs/theme/partials/source.html`. Die Vorlage von
+  Material fragt für Sterne und Release-Nummer bei jedem Besuch `api.github.com`.
 - **Die Fußzeile** nennt Lizenz und „inoffiziell“ und verlinkt die Issue-Vorlagen: „Etwas unklar
   oder falsch? Schreib ein Issue“.
 
 ## Navigation
 
-- **Reiter nach Leser:** Start, je Plattform ein Reiter, „Allgemein“ für alles, was für alle gilt.
-  Wer ein Android-Handy hat, findet alles für Android unter einem Reiter.
+- **Reiter nach Frage,** nicht nach Plattform:
+
+    | Reiter | Frage |
+    | --- | --- |
+    | Start | Was ist das, und ist es etwas für mich? |
+    | Widgets | Was zeigt welches Widget, und was bedeutet es? |
+    | Einrichten | Wie kommt das Widget auf mein Gerät? |
+    | Design & Feste | Wie stelle ich Farben und Feste ein? |
+    | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was hat sich geändert? Was passiert mit meinen Daten? |
+
 - **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**.
-- **Jede Seite in `docs/anleitung/` steht in der Navigation.** Eine Seite ohne Platz in der
-  Navigation gehört in die Entwickler-Doku.
+- Seiten liegen in `docs/widgets/` und `docs/anleitung/`, **jede steht in der Navigation.** Eine
+  Seite ohne Platz in der Navigation gehört in die Entwickler-Doku.
+- **Adressen bleiben.** Auf die Plattformseiten und die Häufigen Fragen verlinken das README, die
+  iPhone- und die Mac-App und die Issue-Vorlagen. Zieht eine Seite um, bekommt die alte Adresse
+  in `mkdocs.yml` eine Umleitung (Plugin `redirects`).
 
 ## Für wen
 
@@ -48,15 +66,27 @@ Die Website lesen Schülerinnen und Schüler ab etwa zehn Jahren und ihre Eltern
 nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis verstehen.
 
 - **Du.** Die Website duzt, Eltern wie Kinder. „Sie“ nur als Pronomen („die Widgets … sie zeigen“).
+- **Ganze Sätze mit „du“,** auch in Anweisungen („Lass das Feld leer“, nicht „Feld leer lassen“).
+  Pfeile nur in Klickwegen: **Einstellungen** → **Design**.
 - **Kurze Sätze:** im Schnitt höchstens 15 Wörter, keiner über 25. Ein zweiter Satz statt eines
   Einschubs.
-- **Der kürzeste Weg zuerst:** erst die Schritte, dann Einzelheiten, Gründe am Ende oder in einer
-  Box.
+- **Keine Abkürzungen** wie „bzw.“, „z. B.“ oder „o. Ä.“. Nur die, die das Widget selbst zeigt
+  (HÜ, Std); die werden einmal erklärt.
+- **Fachwörter:** Was man antippen oder suchen muss, bleibt und wird einmal erklärt („die
+  Installationsdatei (APK)“). Alles andere wird umschrieben. Technik für Eltern, die es genau
+  wissen wollen, kommt in eine aufklappbare Box „Genauer“ am Ende des Abschnitts. Linux ist die
+  Ausnahme: Befehle und Paketnamen darf die Seite voraussetzen.
+- **Erst der Schritt, dann der Grund.** Was vor dem Start wichtig ist, steht im ersten Absatz.
 - **Ein Schritt je Listenpunkt,** nummeriert. Was man antippt oder anklickt, steht fett und so wie
   auf dem Bildschirm: **Einstellungen** → **Zugang hinzufügen**. Tasten mit `++ctrl+c++`.
+- **Überschriften in den Worten des Lesers:** „Wenn das Widget alte Daten zeigt“, nicht
+  „Aktualisierung und Akku“.
+- **Die Antwort zuerst,** besonders in den Häufigen Fragen: dann der Grund, dann was zu tun ist.
 - **Ein Wort für eine Sache**, so wie die Widgets es zeigen: Zugang (was man im Widget einrichtet),
-  Schülerkonto und Eltern-Konto (die Art des WebUntis-Kontos), Kind, Widget, Sammelwidget,
-  Übersicht, Hausübung, Test, Klassenbuch, Entfall, Vertretung, Design.
+  Anmeldung, Schülerkonto und Eltern-Konto (die Art des WebUntis-Kontos), Kind, Widget,
+  Sammelwidget, Bereich (was das Sammelwidget zeigt), Reiter (worauf man tippt), Übersicht,
+  Hausübung, Test (auch für Schularbeit und Prüfung, einmal erklärt), Klassenbuch, Entfall,
+  Vertretung, Design.
 - **Keine Superlative und keine Werbung:** kein „einfach“, „schnell“, „kinderleicht“, „super“,
   „perfekt“, „optimal“. Die Seite sagt, was passiert.
 - **Zahlen wie im Widget:** Uhrzeit 07:45, Datum „Mo 07.12.“, Zahl und Einheit mit Leerzeichen
@@ -66,34 +96,91 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 
 ## Eine Seite
 
-- Der erste Absatz sagt, was man nach der Seite kann.
+- **Eine Seite beantwortet eine Frage,** und der Titel im Menü nennt sie.
+- Der erste Absatz sagt in ein bis zwei Sätzen, was man nach der Seite kann und was man dafür
+  braucht.
+- **Jede Angabe steht einmal.** Was für alle Plattformen gilt, steht bei den Widgets oder unter
+  „Einrichten“; die anderen Seiten verlinken dorthin.
+- **Bild und Erklärung stehen nebeneinander,** am Handy direkt untereinander. Kein Bild ohne Text
+  daneben, der sagt, was darauf zu sehen ist.
+- **Zeigen statt beschreiben:** Farben und Zeichen stehen mit einem Ausschnitt aus einem echten
+  Bild in einer Tabelle.
+- **Seiten der Widgets** sind alle gleich aufgebaut: Einleitung (ein Satz), „Das Widget“ (Bild und
+  „Was du siehst“), „Farben und Zeichen“, „Was wann zu sehen ist“, „Einstellungen“, „Je Plattform“
+  (nur was abweicht).
+- **Karten der Widgets:** `<!-- widget-karten -->` auf einer Seite; Titel und Satz stehen nur in
+  `docs/theme/hooks.py`.
 - Boxen sparsam, höchstens eine je Abschnitt: `!!! warning` für das, was schiefgehen kann,
   `!!! info` für Hintergrund, `!!! tip` für einen Abkürzungsweg.
-- Was nur für eine Plattform gilt, steht auf ihrer Seite; was für alle gilt, unter „Allgemein“ –
-  einmal, und von den anderen Seiten verlinkt.
 - Zeilen im Markdown bei etwa 100 Zeichen umbrechen.
 
 ## Bilder
 
 - **Bildschirmfotos echter Widgets,** nie nachgebaut, mit den fiktiven Daten aus
-  `tools/mock_untis.py` (SI-7): Android mit `tools/android_bilder.sh`, iPhone aus dem CI-Artefakt
-  `ios-bildschirmfotos`, Mac aus `mac-bildschirmfotos`, Windows und Linux von Hand. Hell und dunkel, wo beides vorkommt.
+  `tools/mock_untis.py` (SI-7). Hell und dunkel, wo beides vorkommt. Woher sie kommen:
+    - Android: `tools/android_bilder.sh`, dann `uv run tools/website_bilder.py <Designs>`.
+    - Mac: aus dem CI-Artefakt `mac-bildschirmfotos` eines grünen Laufs auf `main`
+      (`uv run tools/website_bilder.py --mac <Ordner>`). Die App zeichnet sie mit ihren eigenen
+      fiktiven Beispieldaten (`Demo.swift`).
+    - iPhone: aus dem CI-Artefakt `ios-bildschirmfotos`. Windows und Linux von Hand.
+- **Ein Widget je Bild,** damit die Schrift am Handy lesbar bleibt.
+- **Standard-Design ist der Normalfall,** oder eine Jahreszeit. Feste und Geburtstage sind nur auf
+  `anleitung/design.md` zu sehen.
+- **Name:** `<plattform>-<widget>-<design>-<hell|dunkel>.png`, zum Beispiel
+  `android-tests-standard-hell.png`; ein Ausschnitt daraus `android-tests_bald-standard-hell.png`, ein
+  zweites Bild desselben Designs `android-stundenplan_werktag-advent-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
+  `herbst`; nur Feste: `advent`, `weihnachten`, `neujahr`, `chanukka`,
+  `ramadan`, `zuckerfest`, `geburtstag`; die Farbvorlagen: `weltraum`, `ozean`, `dschungel`, `einhorn`,
+  `lava`, `goth`.
 - **PNG in `docs/assets/bilder/`,** in doppelter Auflösung, so klein wie möglich (verlustfrei
   komprimiert). Der Alternativtext sagt, was zu sehen ist.
 - **Grafiken als SVG** in den Farben von `tokens.json`; Logo und Bildmarke nur aus
   `docs/gestaltung/`.
+
+Ältere Seiten und Bilder werden Schritt für Schritt angepasst
+([Konzept](../../konzepte/erledigt/website.md)).
+
+## Geprüfte Geräte
+
+Die Seite „Geprüfte Geräte“ und die Zeile auf jeder Plattformseite entstehen beim Bauen aus
+`docs/geprueft.yml`. Jede Angabe steht nur dort. Die Mindestversion (`ab`) nennt auf den
+Plattformseiten der Einstieg, deshalb fehlt sie in deren Zeile; der Test sucht sie dort.
+
+- **Ein gemeldetes Gerät** (Issue-Vorlage „Auf meinem Gerät geprüft“) wird eine Zeile unter
+  `geraete`: Gerät, Betriebssystem, Version der Widgets, Datum. Keine Namen von Personen.
+- **Eine Tabelle**, eine Zeile je Plattform: Mindestversion, was automatisch geprüft wird, die
+  gemeldeten Geräte. Die Version eines Geräts steht als x.y (Patches und Betas zählen nicht); ist
+  sie älter als die neueste Version der Plattform (Tag `<plattform>-v…`, sonst `v…`), steht
+  „nicht die neueste Version“ dabei. `docs/theme/hooks.py` liest die Versionen aus den
+  Release-Tags; ohne Tags bricht der Bau ab (`git fetch --tags`).
+- **Ändert sich in den Workflows** eine Android-, Python- oder Runner-Version, ändert sie sich auch
+  in der Datei; der Test vergleicht beides.
+
+## Was ist neu
+
+Die Seite entsteht beim Bauen aus den Release-Tags und Commits (`tools/versionen.py`). Niemand
+pflegt dort Texte; ein Commit-Text nach `feat`, `fix` oder `perf` steht so auf der Website. Für
+stabile Versionen kommt „Das Wichtigste“ aus `docs/wichtigstes/` dazu.
 
 ## Was der Test prüft
 
 `tools/test_website.py` liest `mkdocs.yml`, `docs/gestaltung/` und die Seiten:
 
 - der Hash von `stundenplan.css` in `extra_css`, Logo und Favicon vorhanden, `primary` und `accent`
-  auf `custom`, das Plugin `privacy` an, die Fußzeile mit dem Link zu den Issue-Vorlagen;
+  auf `custom`, das Plugin `privacy` an, die Fußzeile mit dem Link zu den Issue-Vorlagen, der Link
+  zum Repository ohne Abruf bei `api.github.com`;
 - jede Farbe in `stundenplan.css` gleich der in `tokens.json`;
 - die Kontraste der Tokens: Textfarben mindestens 4,5:1 auf `bg`, `surface` und `now`, `faded`
   mindestens 3:1, die Akzente der saisonalen Designs mindestens 4,5:1 auf ihrem Hintergrund;
-- die Navigation: höchstens acht Einträge je Reiter, Titel mit höchstens fünf Wörtern, jede Seite
-  aus `docs/anleitung/` darin;
-- auf den Seiten: keine Bilder oder Skripte von fremden Servern, keine Wörter aus der Liste oben.
+- die Navigation: die fünf Reiter, höchstens acht Einträge je Reiter, Titel mit höchstens fünf
+  Wörtern, jede Seite aus `docs/widgets/` und `docs/anleitung/` darin, die festen Adressen noch da,
+  die alten Adressen leiten um;
+- auf den Seiten: keine Bilder oder Skripte von fremden Servern, keine Wörter aus der Liste oben,
+  keine Abkürzungen „bzw.“, „z. B.“, „o. Ä.“, ein „→“ nur zwischen fett gesetzten Klickzielen;
+- jede Widget-Seite mit ihrem Bild, hell und dunkel;
+- „Geprüfte Geräte“: die Versionen wie in den Workflows, jede Plattformseite mit ihrer Zeile, die
+  Geräte vollständig, die Issue-Vorlage vorhanden;
+- die Bilder: Namen nach dem Muster oben (Ausnahmen stehen im Test), Android hell und dunkel
+  paarweise, Feste nur auf `anleitung/design.md`.
 
 Satzlänge, Reihenfolge und das richtige Wort bleiben Sache der Durchsicht im Pull Request.

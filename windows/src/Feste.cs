@@ -33,7 +33,7 @@ namespace StundenplanWidget
 
     public class ThemeSettings
     {
-        public string Theme = "standard";                     // "standard" oder "saisonal"
+        public string Theme = "standard";                     // eines aus Feste.Designs
         public string Festival = "";                          // "" oder eines aus Feste.Festivals
         public int IslamicOffset;                             // −2 … +2 Tage
         public ThemeSettings() { }
@@ -67,7 +67,7 @@ namespace StundenplanWidget
         {
             switch (f)
             {
-                case "weihnachten": return "Weihnachten (Advent bis 6. Januar)";
+                case "weihnachten": return "Weihnachten (Advent bis 6. Jänner)";
                 case "chanukka": return "Chanukka";
                 case "ramadan": return "Ramadan und Zuckerfest (Eid al-Fitr)";
             }
@@ -76,31 +76,61 @@ namespace StundenplanWidget
 
         // Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py).
         static readonly string[] AdventMotive = {
-            "tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
-            "stechpalme", "faeustlinge" };
+            "tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
+            "bratapfel", "faeustlinge" };
+
+        // Bilder im Ramadan, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0), danach wieder von vorn (wie RAMADAN_MOTIVE in feste.py).
+        public static readonly string[] RamadanMotive = {
+            "ramadan", "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse",
+            "ramadan_fenster", "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee",
+            "ramadan_laternen", "ramadan_sterne", "ramadan_lokum" };
+
+        // Bilder am 1., 2. und 3. Schawwal (wie ZUCKERFEST_MOTIVE in feste.py).
+        public static readonly string[] ZuckerfestMotive = { "zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk" };
 
         public static readonly string[] Ornaments = {
             "winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr",
+            "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse", "ramadan_fenster",
+            "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee", "ramadan_laternen",
+            "ramadan_sterne", "ramadan_lokum", "zuckerfest_suesses", "zuckerfest_geschenk",
             "advent1", "advent2", "advent3", "advent4", "krippe", "engel", "stern", "stiefel",
-            "tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
-            "stechpalme", "faeustlinge",
+            "tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
+            "bratapfel", "faeustlinge",
             "chanukka1", "chanukka2", "chanukka3", "chanukka4", "chanukka5", "chanukka6", "chanukka7", "chanukka8" };
+
+        // Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
+        public static readonly string[] ColorThemes = { "weltraum", "ozean", "dschungel", "einhorn", "lava", "goth" };
+        public static readonly string[] ColorThemeNames = { "Weltraum", "Ozean", "Dschungel", "Einhorn", "Lava", "Goth" };
+        public static readonly string[] Designs = { "standard", "saisonal", "weltraum", "ozean", "dschungel", "einhorn", "lava", "goth" };
+
+        public static bool IsAlwaysDark(string key) { return key == "goth"; }
+
+        public static bool IsColorTheme(string key) { return Array.IndexOf(ColorThemes, key) >= 0; }
+        public static readonly string[] Seasons = { "winter", "fruehling", "sommer", "herbst" };
+        // Farbvorlagen und Jahreszeiten färben auch den Titel; Feste nur Akzent und Schmuck.
+        public static bool IsVivid(string key) { return IsColorTheme(key) || Array.IndexOf(Seasons, key) >= 0; }
 
         // Farben je Design: Hintergrund und Akzent, dunkel und hell (wie PALETTES in feste.py).
         // Textfarben bleiben die des Grunddesigns (Lesbarkeit).
         static readonly Dictionary<string, string[]> Palettes = new Dictionary<string, string[]>
         {
             { "standard",    new[] { "20242E", "5CA0FF", "FCFCFE", "1A73E8" } },
-            { "winter",      new[] { "1C2433", "8EC5FF", "F3F7FC", "2B6CB0" } },
-            { "fruehling",   new[] { "1D2A22", "7FD49B", "F4FAF3", "2F8F4E" } },
-            { "sommer",      new[] { "2A2619", "FFD166", "FFFAEC", "B7791F" } },
-            { "herbst",      new[] { "2B211A", "F4A261", "FCF6EF", "C05621" } },
+            { "winter",      new[] { "122637", "DDF4FF", "E8F6FF", "0B628C" } },
+            { "fruehling",   new[] { "132818", "8BE8A2", "EDFAEF", "14743F" } },
+            { "sommer",      new[] { "2A2406", "FFDA45", "FFF8D6", "875800" } },
+            { "herbst",      new[] { "2C1D0A", "F5A443", "FDF3E3", "96480A" } },
             { "weihnachten", new[] { "2A1B1F", "E9C46A", "FBF6EC", "B22234" } },
             { "chanukka",    new[] { "172036", "A8CCFF", "F2F5FC", "1F4E9C" } },
-            { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "8A6D1F" } },
+            { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "866A1E" } },
             { "zuckerfest",  new[] { "211D36", "F2C94C", "FAF6FF", "7B3FB8" } },
             { "geburtstag",  new[] { "2A1E2D", "FF8FAB", "FFF4F7", "C2185B" } },
             { "neujahr",     new[] { "14202E", "7FE0D2", "F1F8F9", "0F766E" } },
+            { "weltraum",    new[] { "181140", "FFD45C", "F5F2FF", "5B2FC0" } },
+            { "ozean",       new[] { "0A2231", "4FD8E8", "ECFAFC", "006C7A" } },
+            { "dschungel",   new[] { "13230F", "A6E35A", "F2F9E9", "3D6B12" } },
+            { "einhorn",     new[] { "2A1433", "FF8EE0", "FFF1FA", "A8158A" } },
+            { "lava",        new[] { "29130F", "FF8A4C", "FFF3EC", "B23A00" } },
+            { "goth",       new[] { "000000", "C9CED9", "000000", "C9CED9" } },
         };
 
         public static Color PaletteColor(string key, bool dark, int which)
@@ -232,34 +262,34 @@ namespace StundenplanWidget
 
         public static bool IsBirthdayValid(string s) { int d, m, y; return ParseBirthday(s, out d, out m, out y); }
 
-        /// Kinder (Name, Alter oder 0) mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
+        /// Namen der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
         /// in Nicht-Schaltjahren mit. birthdays: Paare aus Name und Angabe.
-        public static List<KeyValuePair<string, int>> BirthdayToday(List<KeyValuePair<string, string>> birthdays, DateTime d)
+        public static List<string> BirthdayToday(List<KeyValuePair<string, string>> birthdays, DateTime d)
         {
-            var list = new List<KeyValuePair<string, int>>();
+            var list = new List<string>();
             foreach (var b in birthdays)
             {
                 int day, month, year;
                 if (!ParseBirthday(b.Value, out day, out month, out year)) continue;
                 bool hit = d.Day == day && d.Month == month;
                 if (day == 29 && month == 2 && !DateTime.IsLeapYear(d.Year)) hit = d.Day == 28 && d.Month == 2;
-                if (hit) list.Add(new KeyValuePair<string, int>(b.Key, year != 0 ? d.Year - year : 0));
+                if (hit) list.Add(b.Key);
             }
             return list;
         }
 
         // ------------------------------------------------------------ Aktives Design
-        /// Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text.
+        /// Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design. Feste gelten zu jedem Design.
         public static ThemeState ThemeFor(DateTime now, ThemeSettings settings, List<KeyValuePair<string, string>> birthdays)
         {
-            if (settings == null || settings.Theme != "saisonal") return new ThemeState("standard");
+            if (settings == null) return new ThemeState("standard");
             DateTime d = now.Date;
             string fest = settings.Festival ?? "";
 
             if (BirthdayToday(birthdays ?? new List<KeyValuePair<string, string>>(), d).Count > 0)
                 return new ThemeState("geburtstag", "geburtstag", 0);
 
-            if ((d.Month == 12 && d.Day == 31) || (d.Month == 1 && d.Day <= 2))   // Silvester und Neujahr: unabhängig vom Fest
+            if ((d.Month == 12 && d.Day == 31) || (d.Month == 1 && d.Day == 1))   // Silvester und Neujahr: unabhängig vom Fest
                 return new ThemeState("neujahr", "neujahr", 0);
 
             if (fest == "weihnachten")
@@ -275,7 +305,7 @@ namespace StundenplanWidget
                 }
                 if ((d.Month == 12 && d.Day >= 24) || (d.Month == 1 && d.Day <= 6))
                 {
-                    // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                    // Krippe, Engel, Stern zu Dreikönig, sonst Christbaum
                     string bild = d.Month == 12 && d.Day == 24 ? "krippe" : d.Month == 12 && d.Day == 26 ? "engel" : d.Month == 1 && d.Day == 6 ? "stern" : "weihnachten";
                     return new ThemeState("weihnachten", bild, 0);
                 }
@@ -300,15 +330,19 @@ namespace StundenplanWidget
                 foreach (int y in new int[] { d.Year, d.Year - 1 })
                     foreach (DateTime first in EidAlFitrDays(y, off))
                         if (first <= d && d <= first.AddDays(2))
-                            return new ThemeState("zuckerfest", "zuckerfest", 0);
+                            return new ThemeState("zuckerfest", ZuckerfestMotive[(int)(d - first).TotalDays], 0);
                 foreach (int y in new int[] { d.Year, d.Year - 1 })
                     foreach (DateTime[] r in RamadanRanges(y, off))
                         if (r[0] <= d && d <= r[1])
-                            return new ThemeState("ramadan", "ramadan", 0);
+                            return new ThemeState("ramadan", RamadanMotive[(int)(d - r[0]).TotalDays % RamadanMotive.Length], 0);   // jeden Tag ein anderes Bild
             }
 
-            string s = Season(d);
-            return new ThemeState(s, s, 0);
+            if (settings.Theme == "saisonal")
+            {
+                string s = Season(d);
+                return new ThemeState(s, s, 0);
+            }
+            return new ThemeState(IsColorTheme(settings.Theme) ? settings.Theme : "standard");
         }
     }
 }

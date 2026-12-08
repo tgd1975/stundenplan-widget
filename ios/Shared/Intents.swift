@@ -2,7 +2,7 @@ import AppIntents
 import WidgetKit
 
 /*
- * App Intents: Einrichtung der Widgets (Kind, Startreiter) und die Knöpfe im Widget
+ * App Intents: Einrichtung der Widgets (Kind, Darstellung und Bereiche des Sammelwidgets) und die Knöpfe im Widget
  * (◀ ▶, Reiter, ⟳). Ab iOS 17 laufen die Knöpfe direkt im Widget, ohne die App zu öffnen.
  */
 
@@ -43,19 +43,34 @@ struct KidQuery: EntityQuery {
     func defaultResult() async -> KidEntity? { KidEntity.all }
 }
 
+/** Bereiche wie Rules.sections (rawValue = Schlüssel). */
 enum SectionOption: String, AppEnum {
-    case timetable, homework, exams, classreg
+    case timetable, homework, exams, classreg, absences, messages
 
     static var typeDisplayRepresentation: TypeDisplayRepresentation = "Bereich"
     static var caseDisplayRepresentations: [SectionOption: DisplayRepresentation] = [
-        .timetable: "Stundenplan", .homework: "Hausübungen", .exams: "Tests", .classreg: "Klassenbuch",
+        .timetable: "Stundenplan", .homework: "Hausübungen", .exams: "Tests", .classreg: "Klassenbucheinträge",
+        .absences: "Abwesenheiten", .messages: "Mitteilungen",
+    ]
+}
+
+/** Darstellung des Sammelwidgets (rawValue = WidgetSpec.layout). */
+enum LayoutOption: String, AppEnum {
+    case list, tabs
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Darstellung"
+    static var caseDisplayRepresentations: [LayoutOption: DisplayRepresentation] = [
+        .list: "Liste", .tabs: "Reiter",
     ]
 }
 
 /** Gemeinsame Sicht auf beide Einrichtungs-Intents. */
 protocol KidConfiguration: WidgetConfigurationIntent {
     var kidId: String { get }
-    var startSection: String { get }
+    /** Gewählte Reiter des Sammelwidgets in fester Reihenfolge; leer = alle (auch bei allen anderen Widgets). */
+    var tabKeys: [String] { get }
+    /** Darstellung des Sammelwidgets ("list" oder "tabs"); fehlt sie, gilt die Liste. */
+    var layoutKey: String { get }
 }
 
 struct KidConfigIntent: KidConfiguration {
@@ -68,23 +83,36 @@ struct KidConfigIntent: KidConfiguration {
     init() {}
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
-    var startSection: String { "timetable" }
+    var tabKeys: [String] { [] }
+    var layoutKey: String { WidgetSpec.list }
 }
 
 struct CombinedConfigIntent: KidConfiguration {
     static var title: LocalizedStringResource = "Sammelwidget einrichten"
-    static var description = IntentDescription("Kind und Bereich, mit dem das Sammelwidget startet.")
+    static var description = IntentDescription("Kind, Darstellung (Liste oder Reiter) und Bereiche des Sammelwidgets – ohne Auswahl zeigt es alle Bereiche.")
 
     @Parameter(title: "Kind")
     var kid: KidEntity?
 
-    @Parameter(title: "Startreiter", default: .timetable)
-    var section: SectionOption
+    /** Liste (Vorgabe, auch für ältere Widgets ohne diesen Wert) oder Reiter. */
+    @Parameter(title: "Darstellung", default: .list)
+    var layout: LayoutOption
+
+    /** Mehrfachwahl; ältere Widgets ohne diesen Wert zeigen alle Bereiche. */
+    @Parameter(title: "Bereiche")
+    var tabs: [SectionOption]?
 
     init() {}
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
-    var startSection: String { section.rawValue }
+    var layoutKey: String { layout.rawValue }
+
+    /** Alle gewählt = leer (= alle). */
+    var tabKeys: [String] {
+        let chosen = (tabs ?? []).map { $0.rawValue }
+        let keys = Rules.sections.filter { chosen.contains($0) }
+        return keys == Rules.sections ? [] : keys
+    }
 }
 
 // ---------------------------------------------------------------------- Knöpfe im Widget
@@ -140,7 +168,7 @@ struct SelectSectionIntent: AppIntent {
 /** ⟳: alle Zugänge jetzt laden (auch nach „Passwort falsch“). */
 struct RefreshIntent: AppIntent {
     static var title: LocalizedStringResource = "Stundenplan aktualisieren"
-    static var description = IntentDescription("Lädt Stundenplan, Hausübungen, Tests und Klassenbuch aller Zugänge neu.")
+    static var description = IntentDescription("Lädt Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und Mitteilungen aller Zugänge neu.")
 
     init() {}
 

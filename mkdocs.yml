@@ -1,5 +1,5 @@
 site_name: stundenplan-widget
-site_description: Widgets für Windows, Android, iPhone und Linux mit Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis (inoffiziell)
+site_description: Widgets für Windows, Mac, Android, iPhone und Linux mit Stundenplan, Hausübungen, Tests, Klassenbucheinträgen, Abwesenheiten und Mitteilungen aus WebUntis (inoffiziell)
 site_url: https://tgd1975.github.io/stundenplan-widget/
 repo_url: https://github.com/tgd1975/stundenplan-widget
 repo_name: tgd1975/stundenplan-widget
@@ -12,8 +12,11 @@ copyright: >-
 theme:
   name: material
   language: de
-  # Gestaltung: docs/gestaltung/README.md – Farben aus tokens.json, Logo aus tools/make_logo.py
-  logo: gestaltung/bildmarke-auf-tinte.svg
+  # eigene Vorlagen: der Link zum Repository ohne Abruf bei api.github.com
+  custom_dir: docs/theme
+  # Gestaltung: docs/gestaltung/README.md – Farben aus tokens.json, Logo aus tools/make_logo.py;
+  # dunkel zeigt partials/logo.html bildmarke-gelb.svg
+  logo: gestaltung/bildmarke-auf-gelb.svg
   favicon: gestaltung/favicon.svg
   font:
     text: Lexend
@@ -36,6 +39,7 @@ theme:
   features:
     - navigation.tabs
     - navigation.sections
+    - navigation.indexes
     - navigation.top
     - navigation.footer
     - search.suggest
@@ -61,7 +65,7 @@ markdown_extensions:
 # Der Hash im Namen: Wer die alten Stile im Cache hat, lädt mit den neuen Seiten die neuen
 # (tools/test_website.py prüft ihn).
 extra_css:
-  - gestaltung/stundenplan.css?v=84e6cbdc
+  - gestaltung/stundenplan.css?v=58a05374
 
 plugins:
   - search:
@@ -71,6 +75,15 @@ plugins:
       # Mermaid nutzt die Website nicht – nicht mit ausliefern
       assets_exclude:
         - unpkg.com/mermaid@11/*
+  # Alte Adressen leiten weiter: Lesezeichen und Links aus anderen Seiten bleiben gültig
+  - redirects:
+      redirect_maps:
+        anleitung/index.md: anleitung/was-du-brauchst.md
+        anleitung/widgets.md: widgets/index.md
+
+# Karten der Widgets aus einer Quelle
+hooks:
+  - docs/theme/hooks.py
 
 validation:
   nav:
@@ -84,23 +97,40 @@ validation:
 
 nav:
   - Start: index.md
-  - Windows: anleitung/windows.md
-  - Mac: anleitung/mac.md
-  - Android: anleitung/android.md
-  - iPhone: anleitung/iphone.md
-  - Linux: anleitung/linux.md
-  - Allgemein:
-      - Erste Schritte: anleitung/index.md
+  - Widgets:
+      - widgets/index.md
+      - Stundenplan: widgets/stundenplan.md
+      - Hausübungen: widgets/hausuebungen.md
+      - Tests: widgets/tests.md
+      - Klassenbucheinträge: widgets/klassenbuch.md
+      - Abwesenheiten: widgets/abwesenheiten.md
+      - Mitteilungen: widgets/mitteilungen.md
+      - Sammelwidget: widgets/sammelwidget.md
+      - Übersicht: widgets/uebersicht.md
+  - Einrichten:
+      - Was du brauchst: anleitung/was-du-brauchst.md
+      - Windows: anleitung/windows.md
+      - Android: anleitung/android.md
+      - iPhone: anleitung/iphone.md
+      - Mac: anleitung/mac.md
+      - Linux: anleitung/linux.md
       - Zugänge und Kinder: anleitung/zugaenge.md
-      - Die Widgets: anleitung/widgets.md
-      - Jahreszeiten & Feste: anleitung/design.md
+      - Bedienung: widgets/bedienung.md
+  - Design & Feste: anleitung/design.md
+  - Hilfe:
       - Häufige Fragen: anleitung/faq.md
+      - Geprüfte Geräte: anleitung/geprueft.md
+      - Was ist neu: anleitung/neu.md
       - Datenschutz: anleitung/datenschutz.md
 
-# Entwickler-Doku (entwicklung/, DESIGN.md) bleibt nur im Repo und wird auf GitHub gelesen.
+# Entwickler-Doku (entwicklung/, feste/, DESIGN.md) bleibt nur im Repo und wird auf GitHub gelesen.
 exclude_docs: |
   requirements.txt
+  geprueft.yml
+  wichtigstes/
   entwicklung/
+  feste/
+  theme/
   DESIGN.md
   gestaltung/README.md
   gestaltung/tokens.json

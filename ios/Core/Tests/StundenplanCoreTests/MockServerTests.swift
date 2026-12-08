@@ -84,6 +84,16 @@ final class MockServerTests: XCTestCase {
         XCTAssertEqual(acc.children[0].exams.min { $0.date < $1.date }?.subject, "Mathematik")
     }
 
+    func testClassregMethodMissing() throws {
+        _ = try get("/_config?classreg=0")
+        defer { _ = try? get("/_config?classreg=1") }
+        let acc = try Untis.fetchAccount(mock, school, "eltern", "geheim")
+        let max = acc.children[0]
+        XCTAssertEqual(max.errors["classreg"], Rules.classregNotOffered)
+        XCTAssertTrue(max.classreg.contains { $0.kind == "absence" })   // Abwesenheiten kommen trotzdem
+        XCTAssertNil(max.errors["absences"])
+    }
+
     func testBadLoginAndSchool() {
         XCTAssertThrowsError(try Untis.fetchAccount(mock, school, "eltern", "falsch")) { XCTAssertEqual(($0 as? UntisError)?.code, -8504) }
         XCTAssertThrowsError(try Untis.fetchAccount(mock, "nix", "eltern", "geheim")) { XCTAssertEqual(($0 as? UntisError)?.code, -8500) }
@@ -95,7 +105,7 @@ final class MockServerTests: XCTestCase {
         XCTAssertThrowsError(try Untis.searchSchools("ab", extraUrls: ["\(mock)/schoolquery2"])) { XCTAssertEqual(($0 as? UntisError)?.code, -6003) }
     }
 
-    /** Alle sechs Widget-Arten mit echten (Mock-)Daten, entspricht test_cli_render_all_widgets. */
+    /** Alle acht Widget-Arten mit echten (Mock-)Daten, entspricht test_cli_render_all_widgets. */
     func testRenderAllWidgets() throws {
         let acc = try Untis.fetchAccount(mock, school, "eltern", "geheim")
         let data = try JSONDecoder().decode(AccountData.self, from: try JSONEncoder().encode(acc))   // über den Zwischenspeicher
@@ -118,7 +128,7 @@ final class MockServerTests: XCTestCase {
         let kids = Present.selectKids(Present.allKids(accounts, [:]), "alle")
         XCTAssertEqual(kids.map { $0.firstName }, ["Max", "Mia"])
         XCTAssertEqual(Present.selectKids(Present.allKids(accounts, [:]), "Muster").count, 2)
-        let combined = Present.screen(.combined, accounts, [:], Display(), WidgetSpec(index: 1, section: "homework"), now)
+        let combined = Present.screen(.combined, accounts, [:], Display(), WidgetSpec(index: 1, section: "homework", layout: WidgetSpec.tabsLayout), now)
         XCTAssertEqual(combined.kidName, "Mia Muster"); XCTAssertEqual(combined.kidPos, "2/2"); XCTAssertEqual(combined.section, "homework")
     }
 }

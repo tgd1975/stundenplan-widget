@@ -4,8 +4,9 @@ name: Android-Emulator
 # Datenkern mit Androids org.json, Zugang einrichten/testen/speichern, App öffnen,
 # Hintergrundabruf und Widget-Zeilen als RemoteViews. Ältestes (8.0), mittleres und neuestes Android.
 
-# Läuft bei jedem Pull Request; die Emulator-Jobs nur, wenn Android betroffen ist. Der Job
-# „Emulator“ fasst das Ergebnis zusammen und ist die Pflichtprüfung für main.
+# Läuft bei jedem Pull Request; die Emulator-Jobs nur, wenn Android betroffen ist, im Pull Request
+# auf release immer. Der letzte Job fasst das Ergebnis zusammen: „Emulator“ ist die Pflichtprüfung
+# für main, „Release-Emulator“ die für release.
 
 on:
   pull_request:
@@ -32,7 +33,12 @@ jobs:
         env:
           BASIS: ${{ github.event.pull_request.base.sha }}
           KOPF: ${{ github.event.pull_request.head.sha }}
-        run: python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
+          EREIGNIS: ${{ github.event_name }}
+          ZIEL: ${{ github.base_ref || github.ref_name }}
+          QUELLE: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.head_ref || '' }}
+        run: >
+          python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
+          --ereignis "$EREIGNIS" --ziel "$ZIEL" --quelle "$QUELLE"
 
   emulator:
     name: Android ${{ matrix.name }} (API ${{ matrix.api }})
@@ -95,7 +101,7 @@ jobs:
           if-no-files-found: ignore
 
   ergebnis:
-    name: Emulator
+    name: ${{ github.base_ref == 'release' && 'Release-Emulator' || 'Emulator' }}
     needs: [aenderungen, emulator]
     if: always()
     runs-on: ubuntu-latest

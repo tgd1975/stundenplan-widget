@@ -10,9 +10,10 @@ Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** –
   ein Schülerkonto (liefert ein Kind: sich selbst) oder ein Eltern-Konto (liefert alle verknüpften Kinder).
 - **Kind** = `(Zugang, Schüler-ID)`, Anzeigename aus WebUntis (umbenennbar), Klasse aus dem Stundenplan.
 - Jedes Widget hat eine **Kindwahl**: ein bestimmtes Kind oder „alle“.
-  - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbuch/Sammel: **wechseln** zwischen den Kindern
+  - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbucheinträgen/Abwesenheiten/Sammel: **wechseln** zwischen den Kindern
     (Android/Windows/iPhone: Pfeile ◀ ▶ im Kopf bzw. Tippen auf den Namen; Conky: automatisch alle N Sekunden).
   - „alle“ bei der Übersicht: alle Kinder **gemeinsam** in einer Liste, jeweils mit Vorname.
+  - Mitteilungen gehören zum Zugang: „alle“ = alle Zugänge zusammen, ein Kind = sein Zugang (kein Wechsel).
 - Mehrere Widgets gleichzeitig sind möglich, z. B. eins pro Kind.
 
 ## Abruf (pro Zugang, seriell, eine Sitzung)
@@ -40,7 +41,9 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
 | Nachrichten des Tages | `GET api/public/news/newsWidgetData?date=yyyymmdd` → `messagesOfDay[]` | – | pro Zugang |
 
 - Fehler eines Bereichs werden **pro Kind und Bereich** gespeichert und im Widget angezeigt; die
-  anderen Bereiche laufen weiter. Abwesenheiten/Einträge: Bereichsfehler nur, wenn beide Quellen scheitern.
+  anderen Bereiche laufen weiter. Abwesenheiten (`absences`) und Klassenbucheinträge (`classreg`) sind
+  getrennte Bereiche mit eigenem Fehler; beide landen in derselben Liste `classreg` (Art `absence`,
+  `late`, `entry`). Mitteilungen: Fehler pro Zugang (`messages_error`).
 - Anmeldefehler gelten für den ganzen Zugang. Bei `-8504` (Passwort falsch) und `-8500` (Schule falsch)
   **keine automatischen Wiederholungen** bis zur Änderung der Einstellungen oder manuellem Aktualisieren.
 - Klasse des Kindes = häufigste `kl`-Angabe in seinem Stundenplan (`classId`, `className`).
@@ -61,16 +64,20 @@ sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antwor
 - **Hausübungen** (`homework_view`): offene mit Fälligkeit ≥ heute nach Datum, danach erledigte.
   Hervorgehoben: fällig heute/morgen.
 - **Tests** (`exams_view`): ab heute nach Datum/Uhrzeit. Hervorgehoben: in ≤ 3 Tagen.
-- **Klassenbuch** (`classreg_view`): letzte 30 Tage, neueste zuerst. Abwesenheiten mit Status
-  (entschuldigt/offen; offen = rot), Verspätungen, Einträge (Grund, Fach, Text).
+- **Klassenbucheinträge** (`classreg_view`): letzte 30 Tage, neueste zuerst; Grund, Fach, Text.
+- **Abwesenheiten** (`classreg_view` ohne Einträge): letzte 30 Tage, neueste zuerst; Abwesenheiten
+  und Verspätungen mit Status (entschuldigt/offen; offen = rot).
+- **Mitteilungen** (`messages_view`): Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst –
+  ungelesene immer, gelesene der letzten 30 Tage; ungelesene und Nachrichten blau.
 - **Übersicht** (`overview`, max. 12 Einträge):
   1. Nachrichten des Tages (heute), ungelesene Mitteilungen
   2. Stundenplanänderungen (Entfall, Vertretung, Raumänderung, Änderung) heute (noch nicht vorbei) bis +3 Tage
   3. Tests heute bis +14 Tage
   4. offene Hausübungen, fällig heute bis +3 Tage
-  5. Klassenbuch der letzten 7 Tage
-  Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit); Vergangenes (Klassenbuch) danach,
-  neueste zuerst. Prioritäten: Nachricht 0, Mitteilung 1, Entfall/Test 2, Änderung/Hausübung 3, Klassenbuch 4.
+  5. Klassenbucheinträge und Abwesenheiten der letzten 7 Tage
+  Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit); Vergangenes (Klassenbucheinträge,
+  Abwesenheiten) danach, neueste zuerst. Prioritäten: Nachricht 0, Mitteilung 1, Entfall/Test 2,
+  Änderung/Hausübung 3, Klassenbucheintrag/Abwesenheit 4.
 - Datumsangaben in Listen: „heute“, „morgen“, „gestern“, sonst „Mo 07.12.“.
 
 ## Widgets
@@ -80,52 +87,74 @@ sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antwor
 | Stundenplan | wie bisher: Tag mit Stunden, Änderungen markiert |
 | Hausübungen | Fälligkeit, Fach, Text; erledigte ausgegraut mit ✓ |
 | Tests | Datum, Uhrzeit, Fach, Art, Stoff, Raum |
-| Klassenbuch | Datum, Art (Abwesend/Verspätung/Eintrag), Grund, Fach, Status |
-| Sammel | alle vier Bereiche: Android/Windows/iPhone mit Reitern zum Umschalten, Conky untereinander (je 3 Einträge) |
-| Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Eintrag |
+| Klassenbucheinträge | Datum, Grund, Fach, Text |
+| Abwesenheiten | Datum, Art (Abwesend/Verspätung), Grund, Uhrzeit, Status |
+| Mitteilungen | ★ Nachricht des Tages, ✉ Mitteilung: Datum, Betreff, Absender, Vorschau |
+| Sammel | Bereiche nach Wahl (Plan, HÜ, Tests, Einträge, Abwesend, Mitteil.; keine Wahl = alle): Einstellung „Darstellung“ je Widget: **Liste** (Vorgabe, auch für vorhandene Widgets) oder **Reiter**. Liste: die Bereiche untereinander, je mit Abschnittsüberschrift (Namen wie in den Einstellungen, Stundenplan mit Tag: „Stundenplan – Heute (Mo, 09.11.)“); der Stundenplan vollständig, jeder andere Bereich höchstens 3 Einträge, darunter „+ N weitere“ (`list_cut` und `more_text` in `linux/untis.py`, auf allen Plattformen mit denselben Testfällen); Kopf: mit Kinderzeile „Heute“ und Datum, sonst Vorname und Datum. Reiter: Android/Windows/iPhone/Mac zum Umschalten. Conky: nur Liste |
+| Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
 
 Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,
 vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen in der
 [Gestaltung](gestaltung/README.md).
 
-## Design „Jahreszeiten & Feste“
+## Design und Feste
 
-Referenz: `linux/feste.py`. Einstellungen (global): `theme` = `standard` | `saisonal`,
+Zwei unabhängige Einstellungen: das **Design** (`theme`, die Farben) und das **Fest** (`festival`).
+
+### Farbvorlagen
+
+Referenz: `COLOR_THEMES` und `PALETTES` in `linux/feste.py`. Vorlagen: `weltraum`, `ozean`,
+`dschungel`, `einhorn`, `lava`, `goth`.
+
+- Eine Vorlage hat kein Schmuckbild. Sie ersetzt Hintergrund, Akzent und den Hintergrund der
+  laufenden Stunde; den Titel im Kopf zeigt sie im Akzent. Text- und Statusfarben bleiben die des
+  Grunddesigns.
+- `goth` ist immer schwarz: Auch am hellen Gerät gelten die dunklen Text- und Statusfarben. An
+  Festtagen gelten auch dort die Farben des Fests (Conky: Hintergrund bleibt schwarz).
+- Conky schreibt Hintergrund und Akzent in die Widget-Datei; beim Speichern wird sie erneuert.
+
+### Jahreszeiten und Feste
+
+Referenz: `linux/feste.py`. Einstellungen (global): `theme` = `standard` | `saisonal` (Jahreszeiten) |
+eine Vorlage,
 `festival` ∈ {`""`, `weihnachten`, `chanukka`, `ramadan`} – höchstens ein Fest, `ramadan` steht für
 Ramadan und Zuckerfest (Standard: `""` – bewusst ausgewählt), `islamicOffset` −2 … +2 Tage,
 Geburtstage pro Kind (`TT.MM.` oder `TT.MM.JJJJ`). Gespeicherte Einstellungen bis 2.0.0-beta
 hatten eine Liste `festivals`; beim Laden zählt deren erstes Fest (`zuckerfest` → `ramadan`).
 
-Aktives Design (nur bei `saisonal`): Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit.
-Geburtstag sowie Silvester und Neujahr gelten immer, unabhängig vom gewählten Fest. Ein Design
-besteht nur aus Farben und einem Schmuckbild – kein Text, kein Gruß. Die Regeln für alle Feste
-stehen in [`konzepte/feste.md`](../konzepte/feste.md).
+Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design (bei `saisonal`
+die Jahreszeit). Das Fest gilt zu jedem Design; Geburtstag sowie Silvester und Neujahr gelten immer.
+Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text, kein Gruß. Die Regeln für alle Feste
+stehen in [`docs/feste/fest.md`](feste/fest.md).
 
 | Fest | Design | Zeitraum | Schmuckbild |
 |---|---|---|---|
 | – | geburtstag | Geburtstag eines angezeigten Kindes (29.02. → 28.02. in Nicht-Schaltjahren) | `geburtstag` (Ballons) |
-| – | neujahr | 31.12.–2.1. (Silvester und Neujahr) | `neujahr` (Feuerwerk) |
-| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | Adventsonntag: `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie der Wievielte Advent ist); 6.12. kein Sonntag: `stiefel`; sonst ein Tagesbild aus `tanne`, `schneemann`, `geschenk`, `glocke`, `kerze`, `lebkuchen`, `zuckerstange`, `kugel`, `schlitten`, `stechpalme`, `faeustlinge` mit Index (Tage seit dem 1. Advent) mod 11 |
+| – | neujahr | 31.12. und 1.1. (Silvester und Neujahr) | `neujahr` (Feuerwerk) |
+| weihnachten | weihnachten | 1. Advent (auch im November) bis 23.12. | Adventsonntag: `advent1` … `advent4` (Adventkranz, so viele Kerzen brennen wie der Wievielte Advent ist); 6.12. kein Sonntag: `stiefel`; sonst ein Tagesbild aus `tanne`, `schneemann`, `geschenk`, `glocke`, `kerze`, `vanillekipferl`, `strohstern`, `kugel`, `schlitten`, `bratapfel`, `faeustlinge` mit Index (Tage seit dem 1. Advent) mod 11 |
 | | weihnachten | 24.12. | `krippe` |
 | | weihnachten | 26.12. | `engel` |
 | | weihnachten | 6.1. (Dreikönig) | `stern` |
-| | weihnachten | 25.12., 27.–30.12. und 3.–5.1. (dazwischen Silvester und Neujahr) | `weihnachten` (Tannenbaum) |
+| | weihnachten | 25.12., 27.–30.12. und 2.–5.1. (dazwischen Silvester und Neujahr) | `weihnachten` (Christbaum) |
 | chanukka | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | `chanukka1` … `chanukka8` (Leuchter) |
-| ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | `ramadan` (Mondsichel, Laterne) |
-| | zuckerfest | 1.–3. Schawwal | `zuckerfest` (festliche Mondsichel) |
-| – | Jahreszeit | sonst; meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | `winter`, `fruehling`, `sommer`, `herbst` |
+| ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | jeden Tag ein anderes Bild, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0, nach 15 Tagen von vorn, bei Verschiebung `islamicOffset` ab dem verschobenen Beginn): `ramadan` (Mondsichel, Laterne), `ramadan_laterne`, `ramadan_datteln`, `ramadan_kalender`, `ramadan_girlande`, `ramadan_kekse`, `ramadan_fenster`, `ramadan_pide`, `ramadan_vollmond`, `ramadan_tee`, `ramadan_suppe`, `ramadan_kaffee`, `ramadan_laternen`, `ramadan_sterne`, `ramadan_lokum` |
+| | zuckerfest | 1.–3. Schawwal | 1. Tag `zuckerfest` (festliche Mondsichel), 2. Tag `zuckerfest_suesses` (Zuckerl und Baklava), 3. Tag `zuckerfest_geschenk` |
+| – | Jahreszeit | sonst, nur beim Design `saisonal`; meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | `winter`, `fruehling`, `sommer`, `herbst` |
 
 - Welches Kind „angezeigt“ ist: Widget mit festem Kind → dieses; „alle“ mit Wechsel → das gerade
   gezeigte; Übersicht → alle ausgewählten Kinder.
 - Kalender: Chanukka exakt (jüdischer Kalender nach Dershowitz/Reingold); Ramadan/Zuckerfest nach
   dem arithmetischen islamischen Kalender (±1 Tag zur Mondsichtung, daher `islamicOffset`).
-- Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`, Advent: `advent1` … `advent4` und die Tagesbilder),
+- Darstellung: Schmuckbild `assets/decor/<ornament>.png` rechts oben (Chanukka: `chanukka1` … `chanukka8`, Advent: `advent1` … `advent4` und die Tagesbilder, Ramadan und Zuckerfest: die Tagesbilder der Tabelle),
   Akzentfarbe für Überschriften und Trennlinie, Hintergrund
   getönt (Farben je Design in `PALETTES`, dunkel/hell). Textfarben bleiben die des Grunddesigns.
-  Conky kann den Hintergrund nicht dynamisch ändern: dort nur Akzent und Schmuck.
+  Conky liest Farben nur beim Start: Der Hintergrund gehört dort zum Design (auch zur Jahreszeit, beim
+  Wechsel wird die Widget-Datei neu geschrieben und das Widget neu gestartet), Feste ändern nur Akzent und Schmuck.
+- Jahreszeiten sind so kräftig wie die Farbvorlagen: Titel in der Akzentfarbe, laufende Stunde in `now`
+  (Android, Mac, iPhone). Feste behalten Titel und laufende Stunde des Grunddesigns.
 - Schmuckbilder erzeugt `tools/make_decor.py` (Pillow); die PNGs liegen im Repo.
 - Fachkundige Durchsicht: Konzepte zu Weihnachten, Chanukka sowie Ramadan und Zuckerfest in
-  [`konzepte/`](../konzepte/). Ändern sich Zeitraum, Bild, Farben oder Auswahl, dort nachziehen.
+  [`docs/feste/`](feste/README.md). Ändern sich Zeitraum, Bild, Farben oder Auswahl, dort nachziehen.
 
 ## Tests
 

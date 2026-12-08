@@ -29,7 +29,7 @@ enum Links {
 
 /** Was eine Widget-Größe an Zeilen fasst (Widgets können nicht scrollen). */
 func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
-    let tabs = kind == .combined ? 1 : 0
+    let tabs = kind == .combined && !s.tabs.isEmpty ? 1 : 0
     let error = s.error.isEmpty ? 0 : 1
     switch family {
     case .systemMedium, .systemSmall:
@@ -58,21 +58,20 @@ struct ScreenView: View {
     var background: Color { Color(rgb: palette.bgRGB) }
 
     var body: some View {
-        let limit = maxRows(family, screen, kind)
-        let more = max(0, screen.rows.count - limit)
+        let (shown, more) = Present.fit(screen.rows, maxRows(family, screen, kind))
         VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
             if !compact && !screen.kidName.isEmpty { kidRow }
-            if kind == .combined { tabs }
+            if kind == .combined && !screen.tabs.isEmpty { tabs }
             Rectangle().fill(accent.opacity(0.7)).frame(height: 1)
             if screen.rows.isEmpty {
                 empty
             } else {
-                ForEach(Array(screen.rows.prefix(limit).enumerated()), id: \.offset) { _, row in
+                ForEach(Array(shown.enumerated()), id: \.offset) { _, row in
                     Link(destination: Links.open(row.accountId)) { RowView(row: row, accent: accent, compact: compact) }
                 }
                 if !compact && more > 0 {
-                    Text("+ \(more) weitere").font(.caption2).foregroundStyle(.secondary)
+                    Text("+ \(more) weitere").font(.caption).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 0)
@@ -81,6 +80,8 @@ struct ScreenView: View {
         // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
         .tint(Color.primary)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // Goth ist immer schwarz: die Textfarben des Systems dann auch am hellen Gerät wie im Dunkeln
+        .environment(\.colorScheme, screen.theme.isAlwaysDark ? .dark : scheme)
     }
 
     // ------------------------------------------------------------------ Teile
@@ -98,9 +99,12 @@ struct ScreenView: View {
         HStack(alignment: .firstTextBaseline, spacing: 6) {
             tap(RefreshIntent()) {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    // Lange Titel („Klassenbucheinträge“) werden kleiner, statt das Datum abzuschneiden
                     Text(screen.title).font(compact ? .subheadline.weight(.semibold) : .headline).lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                        .foregroundStyle(screen.theme.isVivid ? accent : Color.primary)
                         .layoutPriority(2)
-                    Text(screen.date).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    Text(screen.date).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
                 }
             }
             Spacer(minLength: 4)
@@ -150,19 +154,21 @@ struct ScreenView: View {
         }
     }
 
+    /** Nur die gewählten Reiter; bei vielen enger, damit sechs in ein mittleres Widget passen. */
     private var tabs: some View {
-        HStack(spacing: 4) {
-            ForEach(Present.tabs.indices, id: \.self) { i in
-                let section = Present.tabs[i].0
-                let label = Present.tabs[i].1
+        let shown = Present.tabs.filter { screen.tabs.contains($0.0) }
+        return HStack(spacing: shown.count > 4 ? 2 : 4) {
+            ForEach(shown.indices, id: \.self) { i in
+                let section = shown[i].0
+                let label = shown[i].1
                 let selected = section == screen.section
                 tap(SelectSectionIntent(key: stateKey, section: section)) {
                     Text(label)
                         .font(.caption2.weight(selected ? .bold : .regular))
                         .foregroundStyle(selected ? AnyShapeStyle(accent) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
-                        .padding(.horizontal, 6).padding(.vertical, 2)
+                        .padding(.horizontal, shown.count > 4 ? 4 : 6).padding(.vertical, 2)
                         .background(selected ? accent.opacity(0.15) : .clear, in: Capsule())
-                        .lineLimit(1)
+                        .lineLimit(1).minimumScaleFactor(0.75)
                 }
             }
             Spacer(minLength: 0)
@@ -187,7 +193,7 @@ struct ScreenView: View {
                 }
             }
             if more > 0 {
-                Text("+ \(more) weitere").font(.caption2).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                Text("+ \(more) weitere").font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
             }
             Spacer(minLength: 0)
             Text(screen.status).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
@@ -206,7 +212,12 @@ struct RowView: View {
 
     var body: some View {
         Group {
-            if row.type == .lesson { lesson } else { item }
+            switch row.type {
+            case .lesson: lesson
+            case .item: item
+            case .section: section
+            case .more, .note: note
+            }
         }
         .opacity(row.faded ? 0.5 : 1)
         .padding(.vertical, 1)
@@ -246,6 +257,19 @@ struct RowView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /** Abschnittsüberschrift der Liste (Sammel): fett in `accent`, mit etwas Luft darüber. */
+    private var section: some View {
+        Text(row.title).font(.caption.weight(.bold)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.8)
+            .padding(.top, 3)
+    }
+
+    /** „+ N weitere“ und Hinweise unter einer Überschrift: `klein` in `muted`, Fehler in `cancel`. */
+    private var note: some View {
+        Text(row.title).font(.caption)
+            .foregroundStyle(row.titleAccent == .red ? AnyShapeStyle(Accent.red.color!) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+            .lineLimit(2).padding(.leading, 9)
+    }
+
     private var lessonDetail: some View {
         Text(row.detail).font(.caption2)
             .foregroundStyle(row.detailAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary))
@@ -262,6 +286,10 @@ struct RowView: View {
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
+                    if !row.icon.isEmpty {
+                        Text(row.icon).font(.caption.weight(.semibold))
+                            .foregroundStyle(row.iconAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                    }
                     Text(row.title).font(.caption.weight(.semibold)).lineLimit(1)
                     Spacer(minLength: 2)
                     if !row.right.isEmpty {

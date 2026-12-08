@@ -29,6 +29,10 @@ class TabelleTest(unittest.TestCase):
 
     def test_windows(self):
         self.pruefen({"windows/src/App.cs": ["windows"], "windows/tests/Test.cs": ["windows"]})
+        # die Tests lesen die Testfälle der Diagnose von Android
+        self.pruefen({"android/app/src/test/resources/diagnose/anonymisieren.json": ["windows", "android", "ios", "mac"]})
+        # und die Farben der Gestaltung
+        self.pruefen({"docs/gestaltung/tokens.json": ["windows", "docs"]})
 
     def test_android(self):
         self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"],
@@ -37,7 +41,7 @@ class TabelleTest(unittest.TestCase):
     def test_ios(self):
         self.pruefen({"ios/App/App.swift": ["ios"], "ios/Core/Tests/StundenplanCoreTests/RulesTests.swift": ["ios", "mac"],
                       "ios/Core/Sources/StundenplanCore/Untis.swift": ["ios", "mac"],
-                      "android/app/src/test/resources/regeln.json": ["android", "ios", "mac"]})
+                      "android/app/src/test/resources/regeln.json": ["windows", "android", "ios", "mac"]})
 
     def test_mac(self):
         self.pruefen({"mac/Package.swift": ["mac"], "mac/Tests/StundenplanMacTests/StoreTests.swift": ["mac"],
@@ -47,11 +51,15 @@ class TabelleTest(unittest.TestCase):
 
     def test_docs(self):
         self.pruefen({"docs/anleitung/linux.md": ["docs"], "docs/requirements.txt": ["docs"],
-                      "mkdocs.yml": ["docs"], "tools/test_website.py": ["docs"]})
+                      "mkdocs.yml": ["docs"], "tools/test_website.py": ["docs"],
+                      "tools/website_bilder.py": ["docs"]})
 
     def test_gemeinsame_dateien(self):
         self.pruefen({"assets/decor/winter.png": ["linux", "windows", "ios", "mac"], "LICENSE": ["linux", "windows", "mac"],
                       "tools/mock_untis.py": ["linux", "windows", "android", "ios", "mac"]})
+
+    def test_versionsrechnung_betrifft_die_website(self):
+        self.pruefen({"tools/versionen.py": ["docs"]})
 
     def test_alle(self):
         self.pruefen({".github/workflows/ci.yml": ALLE, ".github/workflows/neu.yml": ALLE,
@@ -60,9 +68,10 @@ class TabelleTest(unittest.TestCase):
     def test_keiner(self):
         self.pruefen({d: [] for d in (
             "README.md", "TODO.md", "CLAUDE.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/fehler.yml",
-            ".gitignore", "tools/versionen.py", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
+            ".gitignore", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
-            "konzepte/weihnachten.md", "konzepte/bilder/neu.png")})
+            "konzepte/offen/lehrer.md", "konzepte/erledigt/ci-sparsam.md", "konzepte/bilder/neu.png",
+            ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py")})
 
     def test_unbekannte_datei_betrifft_alle(self):
         self.pruefen({d: ALLE for d in ("neu/datei.txt", "tools/neu.py", "assets/logo.png", "setup.cfg",
@@ -144,12 +153,44 @@ class VergleichTest(unittest.TestCase):
         self.assertIn("| linux | nein | – |", summe)
 
 
+class LaufTest(unittest.TestCase):
+    """Welche Jobs je nach Lauf starten (konzepte/erledigt/release-branch.md)."""
+
+    def ja(self, ereignis, ziel, dateien):
+        with mock.patch.object(ci_betroffen, "geaenderte_dateien", return_value=dateien):
+            ergebnis, hinweis = ci_betroffen.fuer_lauf(ereignis, ziel, "a", "b")
+        return [b for b, grund in ergebnis.items() if grund], hinweis
+
+    def test_pr_auf_main_ohne_apple(self):
+        ja, hinweis = self.ja("pull_request", "main", [".github/workflows/ci.yml"])
+        self.assertEqual(ja, ["linux", "windows", "android", "docs"])
+        self.assertIn("ios, mac", hinweis)
+        self.assertEqual(self.ja("pull_request", "main", ["linux/untis.py"]), (["linux"], ""))
+        self.assertEqual(self.ja("pull_request", "anderer-branch", ["mac/Package.swift"])[0], [])
+
+    def test_merge_auf_main_nur_apple(self):
+        self.assertEqual(self.ja("push", "main", [".github/workflows/ci.yml"])[0], ["ios", "mac"])
+        self.assertEqual(self.ja("push", "main", ["mac/Package.swift", "linux/untis.py"])[0], ["mac"])
+        self.assertEqual(self.ja("push", "main", ["linux/untis.py"])[0], [])
+
+    def test_alles(self):
+        for ereignis, ziel in (("pull_request", "release"), ("push", "release"), ("workflow_dispatch", "main")):
+            with self.subTest(ereignis=ereignis, ziel=ziel):
+                self.assertEqual(self.ja(ereignis, ziel, ["README.md"])[0], ALLE)
+
+    def test_release_nur_von_main(self):
+        argumente = ["--ereignis", "pull_request", "--ziel", "release"]
+        for quelle, code in (("main", 0), ("fix/etwas", 1), ("", 1)):
+            with self.subTest(quelle=quelle), redirect_stdout(StringIO()):
+                self.assertEqual(ci_betroffen.main(argumente + ["--quelle", quelle]), code)
+
+
 class WorkflowTest(unittest.TestCase):
     def test_job_ci_wartet_auf_alle_jobs(self):
         # Pflichtprüfung ist nur „CI“: Ein Job, der in ihren needs fehlt, dürfte rot sein.
         text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
         jobs = re.findall(r"^  ([a-z_-]+):$", text.split("\njobs:\n")[1], re.M)
-        needs = re.search(r"name: CI\n    needs: \[([^\]]+)\]", text)[1]
+        needs = re.search(r"\n  ergebnis:\n    name: [^\n]*'CI'[^\n]*\n    needs: \[([^\]]+)\]", text)[1]
         self.assertEqual(sorted(needs.split(", ")), sorted(j for j in jobs if j != "ergebnis"))
 
 

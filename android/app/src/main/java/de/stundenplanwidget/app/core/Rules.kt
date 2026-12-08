@@ -9,12 +9,69 @@ object Rules {
     val DAY_NAMES = arrayOf("Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag")
     val DAY_SHORT = arrayOf("Mo", "Di", "Mi", "Do", "Fr", "Sa", "So")
 
-    /** Bereiche eines Kindes (Schlüssel in ChildData.errors). */
-    val SECTIONS = listOf("timetable", "homework", "exams", "classreg")
+    /**
+     * Bereiche (Reiter des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
+     * Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
+     */
+    val SECTIONS = listOf("timetable", "homework", "exams", "classreg", "absences", "messages")
     val SECTION_TITLES = mapOf(
         "timetable" to "Stundenplan", "homework" to "Hausübungen", "exams" to "Tests",
-        "classreg" to "Klassenbuch", "messages" to "Mitteilungen",
+        "classreg" to "Klassenbucheinträge", "absences" to "Abwesenheiten", "messages" to "Mitteilungen",
     )
+
+    /**
+     * Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens LIST_LIMIT Einträge, dann
+     * „+ N weitere“ (list_cut und more_text in linux/untis.py). Gibt (gezeigt, weitere) zurück.
+     */
+    const val LIST_LIMIT = 3
+
+    fun listCut(section: String, count: Int): Pair<Int, Int> {
+        val n = maxOf(0, count)
+        if (section == "timetable") return n to 0
+        val shown = minOf(n, LIST_LIMIT)
+        return shown to n - shown
+    }
+
+    fun moreText(more: Int) = "+ $more weitere"
+
+    /** Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“. */
+    fun countText(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
+
+    /** Zeile des Verbindungstests je Kind (wie child_summary in linux/untis.py). */
+    fun childSummary(cd: ChildData): String {
+        val entries = cd.classreg.count { it.kind == "entry" }
+        return "${cd.child.name} (${cd.child.className.ifEmpty { "Klasse ?" }}): " +
+            "${countText(cd.lessons.size, "Stunde", "Stunden")}, ${countText(cd.homework.size, "Hausübung", "Hausübungen")}, " +
+            "${countText(cd.exams.size, "Test", "Tests")}, ${countText(entries, "Klassenbucheintrag", "Klassenbucheinträge")}, " +
+            countText(cd.classreg.size - entries, "Abwesenheit", "Abwesenheiten")
+    }
+
+    fun messagesSummary(n: Int) = countText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten")
+
+    /**
+     * Ergebnis des Verbindungstests, Aufbau wie connection_report in linux/untis.py: Kopfzeile, je Kind ein Block mit Leerzeile davor
+     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Reiter, Unbekanntes danach),
+     * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
+     */
+    fun connectionReport(data: AccountData): String {
+        val sb = StringBuilder("Verbindung OK.")
+        for (cd in data.children) {
+            sb.append("\n\n✓ ").append(childSummary(cd))
+            val errors = SECTIONS.filter { it in cd.errors }.map { "${SECTION_TITLES[it]}: ${cd.errors[it]}" } +
+                cd.errors.filterKeys { it !in SECTIONS }.map { "${it.key}: ${it.value}" }
+            if (errors.isNotEmpty()) sb.append("\n   nicht verfügbar – ").append(errors.joinToString("; "))
+        }
+        sb.append("\n\n").append(if (data.messagesError.isNotEmpty()) "Mitteilungen nicht verfügbar – ${data.messagesError}"
+        else "✓ ${messagesSummary(data.messages.size)}")
+        if (data.error.isNotEmpty()) sb.append("\n\n⚠ ").append(data.error)
+        return sb.toString()
+    }
+
+    /**
+     * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
+     * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+     */
+    const val CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
 
     // Zeiträume (Tage relativ zu heute)
     const val TIMETABLE_DAYS = 13L
@@ -158,16 +215,25 @@ object Rules {
         return exams.filter { it.date >= t }.sortedWith(compareBy({ it.date }, { it.start }))
     }
 
-    fun classregView(items: List<ClassregItem>, today: LocalDate, days: Long = 30): List<ClassregItem> {
+    /** Klassenbucheinträge (entries = true) oder Abwesenheiten/Verspätungen der letzten [days] Tage, neueste zuerst. */
+    fun classregView(items: List<ClassregItem>, today: LocalDate, days: Long = 30, entries: Boolean = true): List<ClassregItem> {
         val t = toUntis(today.minusDays(days))
-        return items.filter { it.date >= t }.sortedWith(compareBy({ -it.date }, { -it.start }))
+        return items.filter { it.date >= t && (it.kind == "entry") == entries }.sortedWith(compareBy({ -it.date }, { -it.start }))
+    }
+
+    /** Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten [days] Tage. */
+    fun messagesView(messages: List<Message>, today: LocalDate, days: Long = 30): List<Message> {
+        val t = toUntis(today.minusDays(days))
+        return messages.filter { it.kind == "news" || it.unread || it.date >= t }
+            .distinctBy { it.kind to it.id }
+            .sortedWith(compareBy({ if (it.kind == "news") 0 else 1 }, { -it.date }, { -it.time }))
     }
 
     /**
      * Das Wichtigste aller angegebenen Kinder in einer Liste:
      * Nachrichten des Tages und ungelesene Mitteilungen, Stundenplanänderungen heute (noch nicht
-     * vorbei) bis +3 Tage, Tests bis +14 Tage, offene Hausübungen bis +3 Tage, Klassenbuch der
-     * letzten 7 Tage. Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit), Vergangenes danach.
+     * vorbei) bis +3 Tage, Tests bis +14 Tage, offene Hausübungen bis +3 Tage, Klassenbucheinträge und
+     * Abwesenheiten der letzten 7 Tage. Sortierung: Heutiges/Kommendes nach (Datum, Priorität, Uhrzeit), Vergangenes danach.
      */
     fun overview(data: List<ChildData>, messages: List<Message>, now: LocalDateTime, limit: Int = 12): List<OverviewItem> {
         val today = now.toLocalDate()
@@ -215,7 +281,7 @@ object Rules {
             val since = toUntis(today.minusDays(7))
             for (c in cd.classreg) {
                 if (c.date < since) continue
-                val title = when (c.kind) { "absence" -> "Abwesend"; "late" -> "Verspätet"; else -> "Klassenbuch" }
+                val title = when (c.kind) { "absence" -> "Abwesend"; "late" -> "Verspätet"; else -> "Klassenbucheintrag" }
                 var detail = "${dayLabel(c.date, today)}: ${c.title}" + (if (c.subject.isNotEmpty()) " (${c.subject})" else "")
                 if (c.kind != "entry" && c.status.isNotEmpty()) detail += " – ${c.status}"
                 out += OverviewItem(c.date, c.start, 4, if (c.kind == "entry") "entry" else "absence", title, detail, who)

@@ -10,7 +10,7 @@ body:
     id: plattform
     attributes:
       label: Plattform
-      options: [Windows, Mac, Android, Linux (Conky)]
+      options: [Windows, Mac, Android, iPhone, Linux (Conky)]
     validations:
       required: true
   - type: input
@@ -23,7 +23,7 @@ body:
     attributes:
       label: Betroffenes Widget
       multiple: true
-      options: [Stundenplan, Hausübungen, Tests, Klassenbuch, Sammel, Übersicht, Einrichtung/Anmeldung, Design]
+      options: [Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel, Übersicht, Einrichtung/Anmeldung, Design]
   - type: dropdown
     id: konto
     attributes:

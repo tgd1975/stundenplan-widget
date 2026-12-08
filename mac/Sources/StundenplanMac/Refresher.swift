@@ -13,6 +13,8 @@ final class Refresher {
     let store: Store
     private let fetcher: Fetch
     private let lock = NSLock()
+    /** Eine Sitzung je Konto: Abruf und Diagnose laufen nie gleichzeitig. */
+    private let sessionLock = NSLock()
     private var lastAttempt: [String: Date] = [:]
     private var denied: Set<String> = []     // Schlüsselbund-Abfrage abgelehnt: nicht von selbst erneut fragen
     private var woke: Set<String> = []
@@ -83,7 +85,7 @@ final class Refresher {
             try ServerRule.check(acc.server)                                   // SI-5
             // SI-2: ohne lesbares Passwort keine Anmeldung.
             guard let password = try store.secrets.get(acc.id), !password.isEmpty else {
-                throw UntisError(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.")
+                throw Untis.noPassword
             }
             result = try fetcher(acc, password)
         } catch let e as SecretError {
@@ -126,6 +128,7 @@ final class Refresher {
             return true
         }
         if !free { return false }
+        sessionLock.lock()
         var fetched = false
         var again = force
         repeat {
@@ -147,8 +150,40 @@ final class Refresher {
                 return p
             }
         } while again
+        sessionLock.unlock()
         locked { running = false }
         changed()
         return fetched
+    }
+
+    /**
+     * Diagnose aller vollständigen Zugänge als Text im gemeinsamen Format (Diagnose im Datenkern, SI-7):
+     * nur anonymisierte Antworten, nie Passwort, Token oder Sitzungsschlüssel. Blockierend, nur außerhalb
+     * des Haupt-Threads. Wartet, bis ein laufender Abruf fertig ist.
+     */
+    func diagnose(now: DateTime = DateTime.now) -> String {
+        sessionLock.lock()
+        defer { sessionLock.unlock() }
+        let ids = IdTable()   // Ersatznummern der Kennungen für den ganzen Bericht (SI-7)
+        let entries = store.loadConfig().complete.enumerated().map { i, acc -> DiagnoseAccount in
+            let number = i + 1
+            do {
+                try ServerRule.check(acc.server)                                   // SI-5
+                // SI-2: ohne lesbares Passwort keine Anmeldung.
+                guard let password = try store.secrets.get(acc.id), !password.isEmpty else {
+                    return Diagnose.failed(index: number, error: Untis.noPassword.report)
+                }
+                return Diagnose.run(index: number, server: acc.server, school: acc.school, user: acc.user,
+                                    password: password, className: acc.className, ids: ids)
+            } catch let e as SecretError {
+                return Diagnose.failed(index: number, error: "0: \(e.fixed)")
+            } catch let e as UntisError {
+                return Diagnose.failed(index: number, error: e.report)
+            } catch {
+                store.errors.log(error)
+                return Diagnose.failed(index: number, error: Diagnose.foreignReport(error))
+            }
+        }
+        return Diagnose.report(accounts: entries, created: now)
     }
 }

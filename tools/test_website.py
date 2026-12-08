@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 import unittest
 from pathlib import Path
 
@@ -18,6 +19,19 @@ GESTALTUNG = DOCS / "gestaltung"
 CSS = GESTALTUNG / "stundenplan.css"
 ISSUES = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
 VERBOTEN = ("einfach", "kinderleicht", "super", "perfekt", "optimal", "schnell")
+REITER = ["Start", "Widgets", "Einrichten", "Design & Feste", "Hilfe"]
+# Darauf verlinken das README, die iPhone- und die Mac-App und die Issue-Vorlagen
+FESTE_ADRESSEN = [f"anleitung/{n}.md" for n in ("windows", "android", "iphone", "mac", "linux", "faq")]
+BILDER = DOCS / "assets" / "bilder"
+JAHRESZEITEN = ("standard", "winter", "fruehling", "sommer", "herbst")
+FESTE = ("advent", "weihnachten", "neujahr", "chanukka", "ramadan", "zuckerfest", "geburtstag")
+VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "goth")
+BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
+                      % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
+# Noch nach altem Muster benannt; die Liste wird mit konzepte/erledigt/website.md leer
+ALTE_BILDER = {"linux-einstellungen.png", "linux-stundenplan.png",
+               "schmuck.png", "windows-menu.png", "windows-widgets.png"}
+UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
 
 
 class _Loader(yaml.SafeLoader):
@@ -50,7 +64,7 @@ def kontrast(a: str, b: str) -> float:
 
 
 def seiten() -> list[Path]:
-    return [DOCS / "index.md", *sorted((DOCS / "anleitung").glob("*.md"))]
+    return [DOCS / "index.md", *sorted((DOCS / "widgets").glob("*.md")), *sorted((DOCS / "anleitung").glob("*.md"))]
 
 
 class AussehenTest(unittest.TestCase):
@@ -62,6 +76,10 @@ class AussehenTest(unittest.TestCase):
     def test_theme_in_den_farben_der_gestaltung(self):
         theme = config()["theme"]
         self.assertTrue((DOCS / theme["logo"]).is_file())
+        # dunkel die gelbe Bildmarke aus der eigenen Vorlage
+        logo = (ROOT / config()["theme"]["custom_dir"] / "partials" / "logo.html").read_text(encoding="utf-8")
+        self.assertIn("gestaltung/bildmarke-gelb.svg", logo)
+        self.assertTrue((GESTALTUNG / "bildmarke-gelb.svg").is_file())
         self.assertTrue((DOCS / theme["favicon"]).is_file())
         self.assertEqual(theme["font"]["text"], "Lexend")
         for p in theme["palette"]:
@@ -72,6 +90,16 @@ class AussehenTest(unittest.TestCase):
         plugins = [p if isinstance(p, str) else next(iter(p)) for p in cfg["plugins"]]
         self.assertIn("privacy", plugins)
         self.assertIn(ISSUES, cfg["copyright"])
+
+    def test_kein_abruf_bei_github(self):
+        """Material holt für den Link zum Repository Sterne und Release-Nummer von api.github.com,
+        sobald das Element data-md-component="source" heißt – die eigene Vorlage lässt das weg."""
+        cfg = config()
+        self.assertEqual(cfg["theme"]["custom_dir"], "docs/theme")
+        vorlage = (ROOT / cfg["theme"]["custom_dir"] / "partials" / "source.html").read_text(encoding="utf-8")
+        html = re.sub(r"\{#.*?#\}", "", vorlage, flags=re.S)
+        self.assertIn("config.repo_url", html)
+        self.assertNotIn("data-md-component", html)
 
     def test_css_farben_wie_tokens(self):
         """Jede Farbe mit Token-Kommentar in stundenplan.css hat den Wert aus tokens.json."""
@@ -110,11 +138,55 @@ class KontrastTest(unittest.TestCase):
                 self.assertGreaterEqual(k, 4.5, f"on-status auf {status} ({thema}): {k:.2f}")
         self.assertGreaterEqual(kontrast(farbe("on-tinte", "light"), farbe("tinte", "light")), 4.5)
 
+    def test_website(self):
+        """Lektüre-Gelb und Graphit: Text auf den Gründen der Website, Schrift im Kopf, Links, Marke „Stabil“."""
+        for thema in ("light", "dark"):
+            for grund in ("web-bg", "web-surface"):
+                for text in ("web-ink", "web-muted", "change"):
+                    k = kontrast(farbe(text, thema), farbe(grund, thema))
+                    self.assertGreaterEqual(k, 4.5, f"{text} auf {grund} ({thema}): {k:.2f}")
+            self.assertGreaterEqual(kontrast(farbe("web-ink", thema), farbe("now", thema)), 4.5, f"<mark> ({thema})")
+        paare = {   # Schrift, Grund
+            "Kopf hell": (farbe("graphit", "light"), farbe("gelb", "light")),
+            "Links hell": (farbe("graphit", "light"), farbe("web-bg", "light")),
+            "Kopf dunkel": (farbe("gelb", "dark"), farbe("web-surface", "dark")),
+            "Links dunkel": (farbe("gelb", "dark"), farbe("web-bg", "dark")),
+            "Stabil hell": (farbe("on-status", "light"), farbe("graphit", "light")),
+            "Stabil dunkel": (farbe("on-status", "dark"), farbe("gelb", "dark")),
+        }
+        for name, (text, grund) in paare.items():
+            self.assertGreaterEqual(kontrast(text, grund), 4.5, f"{name}: {kontrast(text, grund):.2f}")
+
+    def test_farbvorlagen(self):
+        for name, v in tokens()["templates"]["palettes"].items():
+            for thema in ("light", "dark"):
+                bg = v[thema]["bg"]
+                modus = "dark" if v.get("alwaysDark") else thema   # Goth: immer dunkle Textfarben
+                for farbname in ("ink", "muted", "cancel", "change", "exam"):
+                    k = kontrast(farbe(farbname, modus), bg)
+                    self.assertGreaterEqual(k, 4.5, f"{farbname} auf {name} ({thema}): {k:.2f}")
+                self.assertGreaterEqual(kontrast(farbe("faded", modus), bg), 3.0, f"{name} ({thema})")
+                self.assertGreaterEqual(kontrast(v[thema]["accent"], bg), 4.5, f"{name} ({thema})")
+                for farbe_darauf in (farbe("ink", modus), farbe("muted", modus), v[thema]["accent"]):
+                    k = kontrast(farbe_darauf, v[thema]["now"])
+                    self.assertGreaterEqual(k, 4.5, f"{farbe_darauf} auf now von {name} ({thema}): {k:.2f}")
+
     def test_saisonale_designs(self):
         for name, themen in tokens()["seasonal"]["palettes"].items():
             for thema, p in themen.items():
                 k = kontrast(p["accent"], p["bg"])
                 self.assertGreaterEqual(k, 4.5, f"{name} ({thema}): {k:.2f}")
+
+    def test_jahreszeiten_wie_farbvorlagen(self):   # färben auch den Hintergrund und die laufende Stunde
+        for name in ("winter", "fruehling", "sommer", "herbst"):
+            for thema, p in tokens()["seasonal"]["palettes"][name].items():
+                for farbname in ("ink", "muted", "cancel", "change", "exam"):
+                    k = kontrast(farbe(farbname, thema), p["bg"])
+                    self.assertGreaterEqual(k, 4.5, f"{farbname} auf {name} ({thema}): {k:.2f}")
+                self.assertGreaterEqual(kontrast(farbe("faded", thema), p["bg"]), 3.0, f"{name} ({thema})")
+                for farbe_darauf in (farbe("ink", thema), farbe("muted", thema), p["accent"]):
+                    k = kontrast(farbe_darauf, p["now"])
+                    self.assertGreaterEqual(k, 4.5, f"{farbe_darauf} auf now von {name} ({thema}): {k:.2f}")
 
 
 class NavigationTest(unittest.TestCase):
@@ -122,7 +194,8 @@ class NavigationTest(unittest.TestCase):
         reiter = []
         for eintrag in config()["nav"]:
             (titel, ziel), = eintrag.items()
-            unter = [next(iter(e.items())) for e in ziel] if isinstance(ziel, list) else [(titel, ziel)]
+            # ohne Titel: Startseite des Reiters (navigation.indexes), zählt nicht als Eintrag
+            unter = [next(iter(e.items())) for e in ziel if isinstance(e, dict)] if isinstance(ziel, list) else [(titel, ziel)]
             reiter.append((titel, unter))
         return reiter
 
@@ -132,10 +205,73 @@ class NavigationTest(unittest.TestCase):
             for t, _ in [(titel, None), *unter]:
                 self.assertLessEqual(len(t.split()), 5, t)
 
-    def test_jede_anleitung_in_der_navigation(self):
-        ziele = {z for _, unter in self.eintraege() for _, z in unter}
+    def ziele(self) -> set[str]:
+        startseiten = {e for eintrag in config()["nav"] for ziel in eintrag.values() if isinstance(ziel, list)
+                       for e in ziel if isinstance(e, str)}
+        return {z for _, unter in self.eintraege() for _, z in unter} | startseiten
+
+    def test_reiter_nach_frage(self):
+        self.assertEqual([titel for titel, _ in self.eintraege()], REITER)
+
+    def test_jede_seite_in_der_navigation(self):
+        ziele = self.ziele()
         fehlen = [p.relative_to(DOCS).as_posix() for p in seiten() if p.relative_to(DOCS).as_posix() not in ziele]
         self.assertEqual(fehlen, [])
+
+    def test_feste_adressen_bleiben(self):
+        self.assertEqual([a for a in FESTE_ADRESSEN if a not in self.ziele()], [])
+
+    def test_alte_adressen_leiten_um(self):
+        karte = next(p["redirects"]["redirect_maps"] for p in config()["plugins"]
+                     if isinstance(p, dict) and "redirects" in p)
+        for alt, neu in UMGELEITET.items():
+            self.assertEqual(karte.get(alt), neu, alt)
+        for alt, neu in karte.items():
+            self.assertFalse((DOCS / alt).exists(), f"{alt} gibt es noch, die Umleitung würde sie verdecken")
+            self.assertIn(neu.split("#")[0], self.ziele(), alt)
+
+
+class BilderTest(unittest.TestCase):
+    def test_namen(self):
+        """<plattform>-<widget>[_<zeichen>]-<design>-<hell|dunkel>.png, hell und dunkel paarweise."""
+        namen = {p.name for p in BILDER.glob("*.png")} - ALTE_BILDER
+        self.assertEqual([n for n in sorted(namen) if not BILDNAME.fullmatch(n)], [])
+        for n in sorted(namen):
+            if n.startswith("android-"):
+                paar = n.replace("-hell.png", "-dunkel.png") if n.endswith("-hell.png") else n.replace("-dunkel.png", "-hell.png")
+                self.assertIn(paar, namen, n)
+
+    def test_jedes_bild_wird_verwendet(self):
+        texte = [ROOT / "README.md", *DOCS.rglob("*.md"), *(DOCS / "theme").rglob("*.py")]
+        alles = "".join(p.read_text(encoding="utf-8") for p in texte)
+        self.assertEqual([p.name for p in sorted(BILDER.glob("*.png")) if p.name not in alles], [])
+
+    def test_jede_widget_seite_hat_ein_bild_hell_und_dunkel(self):
+        for seite in sorted((DOCS / "widgets").glob("*.md")):
+            if seite.stem in ("index", "bedienung"):
+                continue
+            text = seite.read_text(encoding="utf-8")
+            for modus, thema in (("hell", "light"), ("dunkel", "dark")):
+                bild = f"android-{seite.stem}-standard-{modus}.png"
+                self.assertIn(f"../assets/bilder/{bild}#only-{thema}", text, seite.name)
+                self.assertTrue((BILDER / bild).is_file(), bild)
+
+    def test_readme_bilder_vorhanden(self):
+        text = (ROOT / "README.md").read_text(encoding="utf-8")
+        namen = re.findall(r"docs/assets/bilder/([\w.-]+\.png)", text)
+        self.assertTrue(namen)
+        for n in namen:
+            self.assertTrue((BILDER / n).is_file(), n)
+            m = BILDNAME.fullmatch(n)
+            self.assertFalse(m and m[3] in FESTE, f"README: {n}")
+
+    def test_feste_nur_auf_ihrer_seite(self):
+        for seite in seiten():
+            if seite == DOCS / "anleitung" / "design.md":
+                continue
+            for name in re.findall(r"assets/bilder/([\w.-]+\.png)", seite.read_text(encoding="utf-8")):
+                m = BILDNAME.fullmatch(name)
+                self.assertFalse(m and m[3] in FESTE, f"{seite.name}: {name}")
 
 
 class SeitenTest(unittest.TestCase):
@@ -149,6 +285,108 @@ class SeitenTest(unittest.TestCase):
         for p in seiten():
             text = re.sub(r"```.*?```|`[^`]*`", "", p.read_text(encoding="utf-8"), flags=re.S)
             self.assertEqual(muster.findall(text), [], p.name)
+
+    def test_keine_abkuerzungen_und_pfeile_nur_in_klickwegen(self):
+        klickweg = re.compile(r"\*\*[^*]+\*\*(?:\s+→\s+\*\*[^*]+\*\*)+")
+        for p in seiten():
+            text = re.sub(r"```.*?```|`[^`]*`", "", p.read_text(encoding="utf-8"), flags=re.S)
+            self.assertEqual(re.findall(r"\bbzw\.|\bz\.\s?B\.|\bo\.\s?Ä\.", text), [], p.name)
+            self.assertNotIn("→", klickweg.sub("", text), p.name)
+
+
+sys.path.insert(0, str(DOCS / "theme"))
+import hooks  # noqa: E402
+
+
+class GeprueftTest(unittest.TestCase):
+    """docs/geprueft.yml passt zu den Workflows und ergibt Seite und Zeilen."""
+
+    def setUp(self):
+        self.daten = hooks.geprueft_daten()
+        lesen = lambda n: yaml.safe_load((ROOT / ".github" / "workflows" / n).read_text(encoding="utf-8"))["jobs"]
+        self.ci, self.emulator = lesen("ci.yml"), lesen("android-emulator.yml")
+
+    def test_versionen_wie_in_den_workflows(self):
+        android = [m["name"] for m in self.emulator["emulator"]["strategy"]["matrix"]["include"]]
+        self.assertEqual(self.daten["android"]["versionen"], android)
+        self.assertEqual(self.daten["linux"]["versionen"], self.ci["linux"]["strategy"]["matrix"]["python"])
+        for plattform, job in (("iphone", "ios"), ("windows", "windows"), ("mac", "mac"), ("linux", "linux")):
+            runner = self.ci[job]["runs-on"]
+            self.assertEqual(self.daten[plattform]["runner"], runner, plattform)
+            if runner.startswith("macos-"):
+                self.assertIn("macOS " + runner.split("-")[1], self.daten[plattform]["womit"], plattform)
+
+    def test_jede_plattformseite_hat_ihre_zeile(self):
+        for plattform in self.daten:
+            text = (DOCS / "anleitung" / f"{plattform}.md").read_text(encoding="utf-8")
+            self.assertEqual(text.count(f"<!-- geprueft: {plattform} -->"), 1, plattform)
+
+    def test_einstieg_nennt_die_mindestversion(self):
+        for plattform, e in self.daten.items():
+            text = (DOCS / "anleitung" / f"{plattform}.md").read_text(encoding="utf-8")
+            einstieg = " ".join(text.split("\n## ")[0].split())
+            self.assertIn(e["ab"], einstieg, plattform)
+
+    def test_geraete_vollstaendig(self):
+        for plattform, e in self.daten.items():
+            for g in e["geraete"]:
+                self.assertEqual(set(g), {"geraet", "system", "version", "datum"}, plattform)
+                self.assertIsNotNone(hooks.Version.lesen(str(g["version"])), g["version"])
+                self.assertRegex(str(g["datum"]), r"^\d{4}-\d{2}-\d{2}$")
+
+    def test_tabelle_mit_version_auf_xy_basis(self):
+        e = dict(self.daten["android"])
+        e["geraete"] = [{"geraet": "Testgerät", "system": "Android 15", "version": "2.1.3", "datum": "2026-12-10"}]
+        V = hooks.Version.lesen
+        seite = hooks.geprueft_seite({"android": e}, V("2.1.5"))
+        self.assertEqual(seite.count("| Plattform |"), 1)
+        self.assertIn('<span id="android"></span>', seite)
+        self.assertIn("Testgerät, Android 15<br>Version 2.1 am 10.12.2026 |", seite)   # Patch zählt nicht
+        seite = hooks.geprueft_seite({"android": e}, V("3.0.0-beta.1"), {"android": V("2.2.0")})
+        self.assertIn("Version 2.1 am 10.12.2026 – nicht die neueste Version (2.2)", seite)
+        self.assertIn("Version 3.0", seite)
+        self.assertIn("Beta", seite)
+        self.assertIn("zuletzt mit Version 2.1 geprüft.", hooks.geprueft_zeile({"android": e}, "android", V("2.1.0")))
+        self.assertIn("nicht mit der neuesten.", hooks.geprueft_zeile({"android": e}, "android", V("2.2.0")))
+        e["geraete"] = []
+        self.assertIn("| noch nicht |", hooks.geprueft_seite({"android": e}, V("2.1.0")))
+        self.assertIn("Noch nicht auf einem Gerät geprüft.", hooks.geprueft_zeile({"android": e}, "android", V("2.1.0")))
+
+    def test_issue_vorlage(self):
+        self.assertTrue((ROOT / ".github" / "ISSUE_TEMPLATE" / "geraet.yml").is_file())
+        self.assertIn("template=geraet.yml", (DOCS / "anleitung" / "geprueft.md").read_text(encoding="utf-8"))
+
+    def test_zeile_nennt_die_aktuelle_version(self):
+        zeile = hooks.geprueft_zeile(self.daten, "android", hooks.Version.lesen("2.0.0"), "2.0.0")
+        self.assertIn("Aktuell ist Version 2.0.0. [Was ist neu](neu.md)", zeile)
+        self.assertIn("<!-- verlauf -->", (DOCS / "anleitung" / "neu.md").read_text(encoding="utf-8"))
+
+    def test_wichtigstes_heisst_wie_eine_stabile_version(self):
+        for p in (DOCS / "wichtigstes").glob("*.md"):
+            if p.name != "README.md":
+                v = hooks.Version.lesen(p.stem)
+                self.assertTrue(v and v.stabil, p.name)
+
+    def test_website_wird_nach_dem_release_gebaut(self):
+        pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+        release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+        ausloeser = pages[True]   # YAML liest den Schlüssel „on“ als wahr
+        self.assertEqual(ausloeser["workflow_run"]["workflows"], [release["name"]])
+        schritte = pages["jobs"]["build"]["steps"]
+        self.assertEqual((schritte[0]["with"]["ref"], schritte[0]["with"]["fetch-depth"]), ("main", 0))
+
+    def test_website_wird_von_main_gebaut(self):
+        # Besitzer, 2026-12-08: die Website zeigt den Stand von main, nicht den von release
+        pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+        push = pages[True]["push"]
+        self.assertEqual(push["branches"], ["main"])
+        for pfad in ("docs/**", "mkdocs.yml", "tools/versionen.py"):
+            self.assertIn(pfad, push["paths"])
+
+    def test_website_bau_holt_nur_die_tags_dazu(self):
+        # SI-8: Der Workflow der Website braucht für die Tags keine weiteren Rechte
+        pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+        self.assertEqual(pages["permissions"], {"contents": "read", "pages": "write", "id-token": "write"})
 
 
 if __name__ == "__main__":

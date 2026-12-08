@@ -18,6 +18,8 @@ Vorbeigehen auf dem Startbildschirm. Die Gestaltung nimmt, was auf jedem Schreib
 - **Rotstift** – Rot für das, was ausfällt oder fehlt.
 - **Heftpapier** – ein warmes Weiß statt Grau; dunkel ein Tintenblau statt Schwarz.
 
+Das gilt für die Widgets und Apps. Die Website trägt Lektüre-Gelb und Graphit ([Website](#website)).
+
 Freundlich, nicht kindlich: runde Formen und eine klare Schrift, keine Comicfiguren, keine
 Emojis in der Oberfläche. Was zählt, ist auf einen Blick lesbar.
 
@@ -34,7 +36,8 @@ werden sie nicht geändert.
 | `logo.svg`, `logo-dunkel.svg` | Bildmarke und Wortmarke auf hellem / dunklem Grund – das Logo |
 | `logo-schwarz.svg`, `logo-weiss.svg` | Einfarbig: Druck, Stempel, Aufkleber, Fotos |
 | `bildmarke.svg`, `bildmarke-dunkel.svg` | Bildmarke allein, farbig |
-| `bildmarke-auf-tinte.svg` | Bildmarke auf `tinte`: Kopf der Website |
+| `bildmarke-auf-tinte.svg` | Bildmarke auf `tinte`: Flächen in der Projektfarbe |
+| `bildmarke-auf-gelb.svg`, `bildmarke-gelb.svg` | Kopf der Website: einfarbig `graphit` auf `gelb` (hell), `gelb` auf `web-surface` (dunkel) |
 | `bildmarke-schwarz.svg`, `bildmarke-weiss.svg` | Bildmarke einfarbig; der Marker als Fläche, die Zeile ausgespart |
 | `wortmarke.svg`, `wortmarke-dunkel.svg`, `wortmarke-weiss.svg` | Wortmarke allein |
 | `app-symbol.svg` | Bildmarke auf `tinte`-Quadrat: App-Symbol, Avatar, Vorschaubild |
@@ -43,13 +46,14 @@ werden sie nicht geändert.
 - Schutzzone: eine Zeilenhöhe der Bildmarke auf jeder Seite. Kleinste Bildmarke: 24 px hoch,
   darunter das Favicon.
 - Nicht: die Bildmarke drehen oder spiegeln, den Marker in einer anderen Farbe als `marker`, die
-  farbige Bildmarke auf `tinte` (dort `bildmarke-auf-tinte.svg`), die Wortmarke in einer anderen
-  Schrift setzen.
+  farbige Bildmarke auf `tinte` oder `gelb` (dort `bildmarke-auf-tinte.svg`,
+  `bildmarke-auf-gelb.svg`), die Wortmarke in einer anderen Schrift setzen.
 
 ## Farben
 
 `tokens.json` hält jede Farbe für das helle und das dunkle Design, dazu Schrift, Abstände und
-Radien. Die Namen gelten überall: in der Website (`stundenplan.css`), in den Widgets und in Bildern.
+Radien. Die Namen gelten überall: in den Widgets, in Bildern und in der Website (`stundenplan.css`), die
+dazu eigene Farben hat ([Website](#website)).
 
 | Token | Hell | Dunkel | Wofür |
 | --- | --- | --- | --- |
@@ -78,6 +82,33 @@ Radien. Die Namen gelten überall: in der Website (`stundenplan.css`), in den Wi
 - **Android ab 12** nimmt für `bg`, `ink`, `muted`, `now` und `accent` die Farben des
   Hintergrundbilds (Material You). Die Statusfarben bleiben die der Tabelle.
 
+### Website
+
+Die Website trägt **Lektüre-Gelb und Graphit**, wie die gelben Lektürehefte und der Bleistift.
+Königsblau als Kopf las sich wie Buchhaltungssoftware, nicht wie Schule. Die Widgets behalten ihre
+Farben, auch auf ihren Bildern in der Website.
+
+| Token | Hell | Dunkel | Wofür |
+| --- | --- | --- | --- |
+| `gelb` | #f5c400 | gleich | Kopf (hell); Schrift im Kopf und Links (dunkel); Markerstrich unter Links |
+| `graphit` | #1d1d1b | gleich | Schrift und Bildmarke auf `gelb`; Links (hell) |
+| `web-bg` | #fbf9f3 | #1b1b19 | Hintergrund |
+| `web-surface` | #ffffff | #252522 | Code und Flächen; dunkel der Kopf |
+| `web-ink` | #1d1d1b | #f1eee4 | Text |
+| `web-muted` | #5c5a54 | #a8a59c | Navigation, Inhaltsverzeichnis, Suche |
+| `web-line` | #e6e2d6 | #34332f | Trennlinien, Rahmen – nie Text |
+
+- **Kopf:** hell `gelb` mit Schrift und `bildmarke-auf-gelb.svg` in `graphit`, dunkel `web-surface`
+  mit Schrift und `bildmarke-gelb.svg` in `gelb`. Der gewählte Reiter ist unterstrichen.
+- **Links:** im Text dünn unterstrichen, damit sie nicht nur an der Farbe zu erkennen sind. Hell
+  `graphit` mit einem Markerstrich in `gelb`, beim Zeigen ganz markiert – Gelb ist als Schrift auf
+  hellem Grund nicht lesbar (1,6:1). Dunkel sind Links `gelb`. Knöpfe in der Linkfarbe.
+- **Gelb nur auf der Website:** In den Widgets heißt Gelb „läuft jetzt“ (`now`). Als Akzent der
+  Widgets kommt es deshalb nicht in Frage.
+- `<mark>`, die Marken in „Was ist neu“ und die Statusfarben nehmen weiter `now`, `change` und
+  `on-status`. Favicon und App-Symbol bleiben in `tinte`, sie stehen für die Apps.
+  `tools/test_website.py` rechnet die Kontraste nach.
+
 ## Schrift
 
 | Wo | Schrift | Warum |
@@ -95,8 +126,8 @@ Größen im Widget, in px (= dp auf Android, = pt auf dem iPhone; Windows: pt = 
 | `eintrag` | 14 | Bold | Fach einer Hausübung, eines Tests, eines Eintrags |
 | `text` | 14 | Regular | Raum, Name des Kindes, Hinweis bei leerer Liste |
 | `gruss` | 13 | Regular | das Datum im Kopf in `muted` (die Grußzeile gibt es nicht mehr, der Name ist geblieben) |
-| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter |
-| `stand` | 11 | Regular | „Stand 07:45“, „+ 3 weitere“ |
+| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter, „+ N weitere“, Hinweis unter einer Überschrift |
+| `stand` | 11 | Regular | „Stand 07:45“ |
 | `pill` | 10 | Bold | Entfall, Vertretung, Raum, Änderung, Prüfung |
 
 Auf der Website: Überschriften SemiBold (600), Fließtext Regular, die Größen der Material-Vorgabe.
@@ -110,6 +141,8 @@ Von oben nach unten, wie im Muster oben:
 | Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
 | Kindwahl | ◀ Name ▶: Pfeile in `accent`, Name in `text` Bold, „1/2“ in `muted` |
 | Reiter (Sammelwidget) | `klein` in `muted`; der gewählte in `accent`, Bold, auf `accent` mit 14 % Deckkraft, `radius-row` |
+| Abschnittsüberschrift (Sammelwidget als Liste) | `klein` Bold in `accent`, mit etwas Luft darüber |
+| „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
 | Trennlinie | 1 px `line` |
 | Zeile | links ein Balken 4 × 34 px, `radius-bar`, in der Statusfarbe; ohne Status kein Balken |
 | Laufende Stunde | Zeile auf `now`, `radius-row`; Balken und Uhrzeit in `accent` |
@@ -121,8 +154,74 @@ Von oben nach unten, wie im Muster oben:
 | Stand | `stand` in `muted`, rechts unten |
 
 Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent`, ✗ Entfall `cancel`,
-⇄ Änderung `change`, ✎ Test `exam`, ☐ Hausübung `change`, ⚑ Abwesenheit `cancel`, ☰ Eintrag
-`muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder.
+⇄ Änderung `change`, ✎ Test `exam`, ☐ Hausübung `change`, ⚑ Abwesenheit `cancel`, ☰ Klassenbucheintrag
+`muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder. Im Widget Mitteilungen dieselben
+Zeichen: ★ und ungelesene ✉ in `accent` mit Statusbalken, gelesene ✉ in `muted` ohne Balken.
+
+## Einstellungen
+
+Das Fenster oder die Seite, in der Zugänge, Kinder, Anzeige und Widgets eingestellt werden. Es
+soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt gehören.
+
+- **Bedienelemente vom System:** Knöpfe, Schalter, Listen, Dialoge, Schrift, Hintergründe und
+  hell/dunkel kommen aus der Plattform – libadwaita (Linux), WinForms (Windows), SwiftUI (Mac,
+  iPhone), Material (Android). Keine eigenen Schalter oder Hintergrundfarben.
+- **Projektfarbe nur als Akzent:** Gefüllte Bedienelemente (Schalter an, Häkchen, Auswahlpunkte,
+  Hauptknopf) sind **hell `tinte`** (#2B45D4) mit `on-tinte`, **dunkel `accent`** (#8EA0FF) mit
+  `on-status` als Schrift darauf – `tinte` hat auf dem dunklen Grund nur 2,4:1. Akzent-Text und
+  Links in `accent`, Fehlermeldungen in `cancel`, je Design der Wert aus der Tabelle oben. Die
+  Überschriften der Gruppen bleiben in der Systemfarbe, nicht blau. Wo die Plattform keinen
+  App-Akzent vorsieht (Android mit Material You), bleibt der des Systems.
+- **Grenzen je Plattform:**
+    - **Linux** (libadwaita): `accent-bg-color` hell `tinte`, dunkel `accent`; sonst wie oben.
+    - **Windows:** Die Dialoge (WinForms) gibt es nur hell. Es gibt keine gefüllten Akzentflächen in
+      `tinte`: Schalter und Knöpfe zeichnet das System. `accent` hell steht nur bei Links.
+    - **Mac:** Der gefüllte Standardknopf („Speichern“) bleibt in beiden Modi `tinte` mit weißer Schrift
+      (7,9:1), weil macOS die Schrift nicht umfärbt. Schalter, Pfeile, Auswahl und Links sind dunkel
+      `accent`. Maße gelten in Punkten, nicht in Pixeln: der Rand von 24 sind 24 Punkte.
+    - **iPhone:** Der Tint der Bedienelemente und die Links folgen dem Design (hell `tinte`, dunkel
+      `accent`). Maße gelten in Punkten, nicht in Pixeln.
+    - **Android:** Die Farbe der gefüllten Bedienelemente heißt `control`: hell `tinte`, dunkel
+      `accent`; ab Android 12 gilt der Akzent des Systems.
+    - **Meldungen:** Alle Plattformen zeigen „Bitte zuerst einen Zugang hinzufügen.“, „Gespeichert …“
+      und „Die Diagnose konnte nicht erstellt werden.“ als Zeile im Fenster, Fehler in `cancel`.
+      Android und iPhone speichern die Diagnose nicht in eine Datei, sondern teilen sie: Android mit dem
+      Dialog „Diagnose erstellt“ (Teilen), iPhone mit dem Teilen-Blatt; dort steht statt „Gespeichert …“
+      der Hinweis des Teilen-Wegs. Windows meldet zusätzlich „Kopieren nicht möglich: …“, wenn die
+      Zwischenablage gesperrt ist.
+    - **Fehlerbehandlung:** Reihenfolge überall wie unter Linux: Versionen, „Kopieren“, Erklärung,
+      Status, Knopf „Diagnose erstellen …“. Nur der Knopf „Schließen“ des Windows-Dialogs bleibt
+      nach Systemkonvention in der Knopfreihe unten rechts. Unerwartete Fehler zeigt Android mit Typ und
+      Meldung wie die anderen Plattformen; der Zusatz „(Bericht gespeichert – er erscheint beim nächsten
+      Öffnen der App zum Teilen.)“ ist Android-eigen, weil nur Android den Bericht beim nächsten Start anbietet.
+    - **Zugang anlegen:** Unter Linux gibt es nur „Prüfen und speichern“; das Feld „Klasse“ erscheint erst,
+      wenn der Stundenplan für das Konto gesperrt ist. Windows, Mac, iPhone und Android haben einen eigenen
+      Knopf „Verbindung testen“ und das Feld „Klasse (optional)“ von Anfang an.
+- **Marke:** App-Symbol (`app-symbol.svg`) und der Name „Stundenplan-Widget“ im Fenstertitel bzw.
+  Menüeintrag. Kein Logo im Dialog.
+- **Gleiche Seiten und Begriffe auf allen Plattformen:**
+
+| Seite | Inhalt |
+| --- | --- |
+| Zugänge | Liste der Zugänge; „Zugang hinzufügen“, Schule suchen, Benutzername, Passwort, „Prüfen und speichern“ |
+| Kinder | je Kind „Anzeigename“ und „Geburtstag“ (TT.MM. oder TT.MM.JJJJ) |
+| Anzeige | Kürzel statt Namen, Lehrkraft anzeigen, neu laden alle … Minuten; Design und Fest |
+| Widgets | was die Plattform an Widgets verwaltet (Linux: anlegen, Anordnung, Höhe; Android/iPhone/Mac: über das System) |
+| Info | Version, Beschreibung, Links, Lizenz; **Fehlerbehandlung** mit den Versionen (kopieren) und **Diagnose erstellen …** |
+
+- **Texte:** Du-Form, ganze Sätze ohne Ausrufezeichen; ein Fehler sagt, was passiert ist und was zu
+  tun ist („Benutzername oder Passwort falsch.“). Das Passwort wird nie angezeigt; der Hinweis
+  „liegt nur im Schlüsselbund des Systems“ steht beim Feld (SI-1).
+
+- **Anordnung und Rand:** Zwischen Widgets und zum Rand des Bildschirms sind es 24 px. Oben bleibt
+  die Leiste des Desktops frei. „Frei“ lässt jedes Widget an seinem Platz; Zeile, Spalte und
+  Block brechen um, wenn sie zu breit oder hoch werden.
+  Die Auswahl heißt auf Windows und Mac „Frei (jedes Widget, wo du es hinziehst)“, unter Linux
+  „Frei (bleibt stehen)“, weil sich Conky-Widgets nicht ziehen lassen. Der
+  Hinweis, dass das Ziehen mit der Maus die Anordnung auf „Frei“ stellt, entfällt unter Linux.
+
+Stand: Linux folgt dem (`linux/einstellungen.py`). Windows und Mac heißen noch „Zugänge &
+Einstellungen“; die Begriffe dort werden beim nächsten Umbau angeglichen.
 
 ## Abstände und Radien
 
@@ -130,16 +229,36 @@ Abstände im 2er- und 4er-Raster: `space-1` 2 px, `space-2` 4 px, `space-3` 8 px
 (Rand des Widgets), `space-5` 16 px. Radien: `radius-bar` 2 px, `radius-row` 10 px, `radius-card`
 14 px (Website), `radius-widget` 22 px, wo die App die Ecken selbst zeichnet, `radius-pill` ganz rund.
 
+## Farbvorlagen
+
+Sechs Designs zum Aussuchen, vor allem für die Kinder. Die Werte stehen in `tokens.json` unter
+`templates`, die Regeln in [DESIGN.md](../DESIGN.md#farbvorlagen).
+
+| Vorlage | Hell: Grund / Akzent | Dunkel: Grund / Akzent |
+| --- | --- | --- |
+| Weltraum | #f5f2ff / #5b2fc0 | #181140 / #ffd45c |
+| Ozean | #ecfafc / #006c7a | #0a2231 / #4fd8e8 |
+| Dschungel | #f2f9e9 / #3d6b12 | #13230f / #a6e35a |
+| Einhorn | #fff1fa / #a8158a | #2a1433 / #ff8ee0 |
+| Lava | #fff3ec / #b23a00 | #29130f / #ff8a4c |
+| Goth | immer dunkel | #000000 / #c9ced9 |
+
+Für neue Vorlagen: dieselben Kontraste wie oben auf `bg` und `now` (`tools/test_website.py` rechnet
+nach), und kein Akzent, der wie eine Statusfarbe etwas bedeutet – darum ist Goth silbern, nicht rot.
+
 ## Jahreszeiten & Feste
 
-Im Design „saisonal“ ersetzt jedes Design `bg` und `accent`, die Textfarben bleiben
-([DESIGN.md](../DESIGN.md#design-jahreszeiten--feste)). Die Werte stehen in `tokens.json` unter
-`seasonal`. Jeder Akzent hat mindestens 4,5:1 auf seinem Hintergrund; Frühling, Sommer, Herbst und
-Ramadan sind dafür im hellen Design dunkler als bisher. Schmuckbilder: `assets/decor/`, erzeugt
+In den Jahreszeiten (`saisonal`) und an Festtagen ersetzt jedes Design `bg` und `accent`, die Textfarben bleiben
+([DESIGN.md](../DESIGN.md#jahreszeiten-und-feste)). Die Werte stehen in `tokens.json` unter
+`seasonal`. Jeder Akzent hat mindestens 4,5:1 auf seinem Hintergrund; Ramadan ist dafür im hellen
+Design dunkler als bisher. Die vier Jahreszeiten sind so kräftig wie die Farbvorlagen und haben wie diese
+`now` für die laufende Stunde; der Winter ist eisblau mit weißem Akzent (hell: tiefes Eisblau), damit er
+sich vom Standard abhebt. Schmuckbilder: `assets/decor/`, erzeugt
 mit `tools/make_decor.py`.
 
 ## Stand der Umsetzung
 
-Diese Seite beschreibt das Ziel. Die Website folgt ihr; die Widgets und App-Symbole tragen noch die
-alte Gestaltung (Blau #1a73e8, graues Dunkel, kalenderförmiges Symbol). Die Umstellung je Plattform
-steht in [TODO.md](../../TODO.md). Bis dahin gilt: Neue Oberfläche entsteht schon nach dieser Seite.
+Diese Seite beschreibt das Ziel. Die Website folgt ihr, mit eigenen Farben ([Website](#website));
+die Widgets und App-Symbole tragen noch die alte Gestaltung (Blau #1a73e8, graues Dunkel,
+kalenderförmiges Symbol). Die Umstellung je Plattform steht in [TODO.md](../../TODO.md). Bis dahin
+gilt: Neue Oberfläche entsteht schon nach dieser Seite.

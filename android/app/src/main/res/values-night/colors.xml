@@ -12,5 +12,8 @@
     <color name="change">#FFAE57</color>
     <color name="exam">#C3A2FF</color>
     <color name="on_status">#151931</color>
+    <color name="tinte">#2B45D4</color>
+    <!-- dunkel: accent (tinte hätte auf dem dunklen Grund nur 2,4:1) -->
+    <color name="control">@color/accent</color>
     <color name="screen_bg">#151931</color>
 </resources>

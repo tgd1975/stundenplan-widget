@@ -1,51 +1,60 @@
 # stundenplan-widget
 
-Widgets für **Windows**, **Mac**, **Android**, **iPhone** und **Linux**, die Daten aus **WebUntis** direkt auf den
-Desktop bzw. Startbildschirm bringen – ohne App öffnen, ohne Anmelden im Browser.
+Dein Schultag aus WebUntis steht auf dem Startbildschirm oder Desktop, ohne eine App zu öffnen.
 
-![Windows-Widgets: Übersicht, Sammelwidget, Hausübungen, Stundenplan](assets/bilder/windows-widgets.png)
+<div class="sw-widget" markdown>
+<div class="sw-bild" markdown>
+![Stundenplan-Widget: sieben Stunden, die dritte läuft, danach Entfall, Vertretung, Raumänderung und Prüfung](assets/bilder/android-stundenplan-standard-hell.png#only-light)
+![Stundenplan-Widget: sieben Stunden, die dritte läuft, danach Entfall, Vertretung, Raumänderung und Prüfung](assets/bilder/android-stundenplan-standard-dunkel.png#only-dark)
+</div>
+<div class="sw-erklaerung" markdown>
 
-<div class="grid cards" markdown>
+- Die Widgets zeigen **Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und
+  Mitteilungen**.
+- Sie sind für Schülerinnen, Schüler und Eltern, auch mit **mehreren Kindern**.
+- Sie **kosten nichts**.
 
-- :material-calendar-today: **Stundenplan** – der heutige Schultag, nach der letzten Stunde
-  automatisch der nächste. Entfall, Vertretung und Raumänderungen sind markiert.
-- :material-notebook-edit: **Hausübungen** – offene Aufgaben nach Fälligkeit.
-- :material-file-document-edit: **Tests** – anstehende Tests und Schularbeiten.
-- :material-book-open-variant: **Klassenbuch** – Abwesenheiten, Verspätungen und Einträge.
-- :material-view-dashboard: **Sammelwidget** – alles in einem Widget.
-- :material-star-circle: **Übersicht** – nur das Wichtigste: Änderungen, Tests, fällige
-  Hausübungen, Mitteilungen der Schule.
+</div>
+</div>
+
+## Dein Gerät
+
+<div class="sw-knoepfe" markdown>
+
+[:material-microsoft-windows: Windows](anleitung/windows.md){ .md-button }
+[:material-android: Android](anleitung/android.md){ .md-button }
+[:material-apple-ios: iPhone](anleitung/iphone.md){ .md-button }
+[:material-apple: Mac](anleitung/mac.md){ .md-button }
+[:material-linux: Linux](anleitung/linux.md){ .md-button }
 
 </div>
 
-Für **Schüler- und Eltern-Konten**, auch mit **mehreren Kindern**: pro Widget ein bestimmtes Kind
-oder alle im Wechsel. Auf Wunsch mit einem Design, das sich nach **Jahreszeiten, Festen und
-Geburtstagen** richtet.
+!!! info "Was du brauchst"
+    Einen WebUntis-Zugang mit Passwort und den Namen deiner Schule.
+    [Mehr dazu](anleitung/was-du-brauchst.md)
 
-[Herunterladen :material-download:](https://github.com/tgd1975/stundenplan-widget/releases/latest){ .md-button .md-button--primary }
-[:material-microsoft-windows: Windows](anleitung/windows.md#installation){ .md-button }
-[:material-apple: Mac](anleitung/mac.md#installation){ .md-button }
-[:material-android: Android](anleitung/android.md#installation){ .md-button }
-[:material-apple-ios: iPhone](anleitung/iphone.md#installation){ .md-button }
-[:material-linux: Linux](anleitung/linux.md#installation){ .md-button }
+## Die sechs Widgets
 
-Vor der Installation: [Was du brauchst](anleitung/index.md#was-du-brauchst) – vor allem einen
-WebUntis-Zugang mit Passwort.
+<!-- widget-karten -->
+
+## Design & Feste
+
+Deine Kinder suchen sich eine [Farbe](anleitung/design.md#farbvorlagen) aus: Weltraum, Ozean, Dschungel,
+Einhorn, Lava oder Goth. Oder die Farben wechseln mit den Jahreszeiten. Dazu kannst du ein Fest und die
+Geburtstage deiner Kinder eintragen. [So stellst du es ein](anleitung/design.md).
+
+## Geprüft
+
+Jede Version wird automatisch gegen einen nachgebauten WebUntis-Server geprüft. Womit genau,
+steht unter [Geprüfte Geräte](anleitung/geprueft.md). Manches in WebUntis ist nicht offiziell
+beschrieben. Fehlt bei dir etwas, hilft eine
+[Rückmeldung](anleitung/faq.md#etwas-fehlt-oder-stimmt-nicht).
+
+stundenplan-widget ist ein Open-Source-Projekt und lebt von deiner Mithilfe. Ob die Widgets auf
+deinem Gerät laufen, wissen wir nur von dir.
+[Melde dein Gerät](anleitung/geprueft.md#dein-gerat-fehlt).
 
 !!! info "Inoffizielles Projekt"
-    stundenplan-widget ist nicht mit der Untis GmbH verbunden und wird nicht von ihr unterstützt.
-    „Untis“ und „WebUntis“ sind Marken bzw. Produkte der Untis GmbH. Die Widgets nutzen deinen
-    eigenen WebUntis-Zugang; Zugangsdaten bleiben auf deinem Gerät.
-
-## Stand
-
-| | Windows | Mac | Android | iPhone | Linux (Conky) |
-|---|---|---|---|---|---|
-| Stundenplan | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Hausübungen, Tests, Klassenbuch, Sammel, Übersicht | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Mehrere Zugänge und Kinder | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Jahreszeiten & Feste | ✓ | ✓ | ✓ | ✓ | ✓ (ohne Hintergrundfarbe) |
-
-Getestet wird gegen einen nachgebauten WebUntis-Server. Einzelne Bereiche (Hausübungen bei
-Eltern-Konten, Klassenbucheinträge) beruhen auf Schnittstellen, die WebUntis nicht offiziell
-dokumentiert – wenn bei dir etwas fehlt, hilft eine [Rückmeldung](anleitung/faq.md#etwas-fehlt-oder-stimmt-nicht).
+    stundenplan-widget gehört nicht zur Untis GmbH und wird nicht von ihr unterstützt. „Untis“
+    und „WebUntis“ sind Marken der Untis GmbH. Die Widgets nutzen deinen eigenen WebUntis-Zugang.
+    Benutzername und Passwort bleiben auf deinem Gerät.

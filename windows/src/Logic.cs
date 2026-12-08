@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Text;
 
 namespace StundenplanWidget
 {
@@ -130,10 +131,73 @@ namespace StundenplanWidget
         }
     }
 
-    /// Listen für Hausübungen, Tests, Klassenbuch und die Übersicht.
+    /// Eine Zeile der Listen-Widgets ohne Farben: Accent nennt die Markierung ("" keine, "red",
+    /// "orange", "purple", "accent") – sie färbt den Balken und die als markiert genannten Felder.
+    public class ListRow
+    {
+        public string Left = "", Symbol = "", Title = "", Right = "", Detail = "";
+        public string Accent = "";
+        public bool LeftMarked, SymbolMarked, RightMarked;
+    }
+
+    /// Listen für Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen und die Übersicht.
     public static class Views
     {
-        public static readonly string[] Sections = { "timetable", "homework", "exams", "classreg" };
+        /// Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“.
+        public static string CountText(int n, string one, string many)
+        {
+            return n.ToString(CultureInfo.InvariantCulture) + " " + (n == 1 ? one : many);
+        }
+
+        /// Zeile des Verbindungstests je Kind (wie child_summary in linux/untis.py).
+        public static string ChildSummary(ChildData cd)
+        {
+            int entries = 0;
+            foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
+            return cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : "Klasse ?") + "): "
+                + CountText(cd.Lessons.Count, "Stunde", "Stunden") + ", " + CountText(cd.Homework.Count, "Hausübung", "Hausübungen") + ", "
+                + CountText(cd.Exams.Count, "Test", "Tests") + ", " + CountText(entries, "Klassenbucheintrag", "Klassenbucheinträge") + ", "
+                + CountText(cd.Classreg.Count - entries, "Abwesenheit", "Abwesenheiten");
+        }
+
+        /// Rot nur bei einem Fehler des Zugangs (Anmeldung, Netz), wie auf den anderen Plattformen; keine Kinder allein ist kein Fehler.
+        public static bool IsError(AccountData d) { return d.Error.Length > 0; }
+
+        /// Ergebnis des Verbindungstests, Aufbau wie `connection_report` in linux/untis.py: Kopfzeile, je Kind ein Block (Leerzeile davor,
+        /// bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug in der Reihenfolge der Reiter, unbekannte Schlüssel danach),
+        /// die Mitteilungen, ein Fehler des Zugangs.
+        public static string Describe(AccountData d)
+        {
+            var text = new StringBuilder("Verbindung OK.");
+            foreach (var cd in d.Children)
+            {
+                text.Append("\n\n✓ ").Append(Views.ChildSummary(cd));
+                var errs = new List<string>();
+                foreach (string s in Views.Sections)
+                {
+                    string e = cd.Error(s);
+                    if (e.Length > 0) errs.Add(Views.SectionTitle(s) + ": " + e);
+                }
+                foreach (var kv in cd.Errors)
+                    if (kv.Value.Length > 0 && Array.IndexOf(Views.Sections, kv.Key) < 0) errs.Add(kv.Key + ": " + kv.Value);
+                if (errs.Count > 0) text.Append("\n   nicht verfügbar – ").Append(string.Join("; ", errs.ToArray()));
+            }
+            text.Append("\n\n");
+            if (d.MessagesError.Length > 0) text.Append("Mitteilungen nicht verfügbar – ").Append(d.MessagesError);
+            else text.Append("✓ ").Append(Views.MessagesSummary(d.Messages.Count));
+            if (d.Error.Length > 0) text.Append("\n\n⚠ ").Append(d.Error);
+            return text.ToString();
+        }
+
+        public static string MessagesSummary(int n) { return CountText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten"); }
+
+        /// Bereiche (Reiter des Sammelwidgets, Schlüssel in ChildData.Errors). Begriffe wie in WebUntis:
+        /// Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
+        public static readonly string[] Sections = { "timetable", "homework", "exams", "classreg", "absences", "messages" };
+
+        /// getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
+        /// Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+        public const string ClassregNotOffered = "Klassenbucheinträge gibt die Schule für Apps nicht frei.";
 
         public static string SectionTitle(string s)
         {
@@ -142,10 +206,84 @@ namespace StundenplanWidget
                 case "timetable": return "Stundenplan";
                 case "homework": return "Hausübungen";
                 case "exams": return "Tests";
-                case "classreg": return "Klassenbuch";
+                case "classreg": return "Klassenbucheinträge";
+                case "absences": return "Abwesenheiten";
                 case "messages": return "Mitteilungen";
             }
             return s;
+        }
+
+        /// Beschriftung der Reiter des Sammelwidgets: kurz, damit sechs auch in ein schmales Widget passen.
+        public static string TabLabel(string s)
+        {
+            switch (s)
+            {
+                case "timetable": return "Plan";
+                case "homework": return "HÜ";
+                case "exams": return "Tests";
+                case "classreg": return "Einträge";
+                case "absences": return "Abwesend";
+                case "messages": return "Mitteil.";
+            }
+            return s;
+        }
+
+        /// Reiter des Sammelwidgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle.
+        public static List<string> ShownTabs(List<string> tabs)
+        {
+            var list = new List<string>();
+            foreach (string s in Sections) if (tabs != null && tabs.Contains(s)) list.Add(s);
+            if (list.Count == 0) list.AddRange(Sections);
+            return list;
+        }
+
+        /// Darstellung des Sammelwidgets: Liste (Vorgabe) oder Reiter.
+        public const string PresentationList = "list", PresentationTabs = "tabs";
+
+        /// Reiter nur bei "tabs"; fehlt der Wert oder ist er unbekannt, gilt die Liste.
+        public static bool IsTabs(string presentation) { return (presentation ?? "").Trim().ToLowerInvariant() == PresentationTabs; }
+
+        /// Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens ListLimit Einträge, dann
+        /// „+ N weitere“ (list_cut und more_text in linux/untis.py). Gibt die gezeigten zurück, more die weiteren.
+        public const int ListLimit = 3;
+
+        public static int ListCut(string section, int count, out int more)
+        {
+            int n = Math.Max(0, count);
+            if (section == "timetable") { more = 0; return n; }
+            int shown = Math.Min(n, ListLimit);
+            more = n - shown;
+            return shown;
+        }
+
+        public static string ListMoreText(int more) { return "+ " + more + " weitere"; }
+
+        /// Kopf der Liste: mit Kinderzeile (◀ Name n/m ▶) „Heute“ (der Name steht nur dort), sonst der Vorname.
+        public static string ListTitle(bool kidRow, string firstName) { return kidRow ? "Heute" : firstName; }
+
+        /// Überschrift eines Bereichs in der Liste; beim Stundenplan mit dem gezeigten Tag („Stundenplan – Heute (Mo, 09.11.)“).
+        public static string ListHeading(string section, string dayTitle, string dateText)
+        {
+            if (section == "timetable" && !string.IsNullOrEmpty(dayTitle)) return SectionTitle(section) + " – " + dayTitle + " (" + dateText + ")";
+            return SectionTitle(section);
+        }
+
+        /// Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste.
+        public static string ActiveTab(string section, List<string> tabs)
+        {
+            var shown = ShownTabs(tabs);
+            return shown.Contains(section ?? "") ? section : shown[0];
+        }
+
+        /// Einen Reiter an- oder abwählen; mindestens einer bleibt. Alle gewählt → leer (= alle).
+        public static List<string> ToggleTab(List<string> tabs, string section)
+        {
+            var chosen = ShownTabs(tabs);
+            if (chosen.Contains(section)) { if (chosen.Count > 1) chosen.Remove(section); }
+            else chosen.Add(section);
+            var result = new List<string>();
+            foreach (string s in Sections) if (chosen.Contains(s)) result.Add(s);
+            return result.Count == Sections.Length ? new List<string>() : result;
         }
 
         static int U(DateTime d) { return UntisClient.ToUntisDate(d); }
@@ -173,6 +311,14 @@ namespace StundenplanWidget
         {
             s = (s ?? "").Replace("\n", " ");
             return s.Length <= n ? s : s.Substring(0, Math.Max(1, n - 1)).TrimEnd() + "…";
+        }
+
+        /// Nicht leere Teile mit " · " verbunden.
+        public static string JoinParts(params string[] parts)
+        {
+            var list = new List<string>();
+            foreach (string p in parts) if (!string.IsNullOrEmpty(p)) list.Add(p);
+            return string.Join(" · ", list.ToArray());
         }
 
         public static string FirstName(string name)
@@ -212,11 +358,13 @@ namespace StundenplanWidget
             return list;
         }
 
-        public static List<ClassregItem> ClassregView(List<ClassregItem> items, DateTime today, int days)
+        /// Klassenbucheinträge (entries = true) oder Abwesenheiten und Verspätungen (entries = false)
+        /// der letzten days Tage, neueste zuerst.
+        public static List<ClassregItem> ClassregView(List<ClassregItem> items, DateTime today, int days, bool entries)
         {
             int t = U(today.AddDays(-days));
             var list = new List<ClassregItem>();
-            foreach (var c in items) if (c.Date >= t) list.Add(c);
+            foreach (var c in items) if (c.Date >= t && (c.Kind == "entry") == entries) list.Add(c);
             Timetable.StableSort(list, delegate (ClassregItem a, ClassregItem b)
             {
                 int c = b.Date.CompareTo(a.Date);
@@ -225,9 +373,98 @@ namespace StundenplanWidget
             return list;
         }
 
+        /// Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer,
+        /// gelesene der letzten days Tage; doppelte (Art, Id) nur einmal.
+        public static List<MessageItem> MessagesView(List<MessageItem> messages, DateTime today, int days)
+        {
+            int t = U(today.AddDays(-days));
+            var list = new List<MessageItem>();
+            var seen = new HashSet<string>();
+            foreach (var m in messages)
+                if ((m.Kind == "news" || m.Unread || m.Date >= t) && seen.Add(m.Kind + ":" + m.Id)) list.Add(m);
+            Timetable.StableSort(list, delegate (MessageItem a, MessageItem b)
+            {
+                int c = (a.Kind == "news" ? 0 : 1).CompareTo(b.Kind == "news" ? 0 : 1);
+                if (c == 0) c = b.Date.CompareTo(a.Date);
+                if (c == 0) c = b.Time.CompareTo(a.Time);
+                return c;
+            });
+            return list;
+        }
+
+        /// Klassenbucheinträge der letzten 30 Tage (höchstens limit).
+        public static List<ListRow> ClassregRows(List<ClassregItem> items, DateTime today, int limit)
+        {
+            var list = new List<ListRow>();
+            foreach (var c in ClassregView(items, today, 30, true))
+            {
+                if (list.Count >= limit) break;
+                var r = new ListRow();
+                r.Left = DayLabel(c.Date, today);
+                r.Title = c.Title.Length > 0 ? c.Title : "Eintrag";
+                r.Right = c.Subject;
+                r.Detail = c.Text;
+                list.Add(r);
+            }
+            return list;
+        }
+
+        /// Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot.
+        public static List<ListRow> AbsenceRows(List<ClassregItem> items, DateTime today, int limit)
+        {
+            var list = new List<ListRow>();
+            foreach (var c in ClassregView(items, today, 30, false))
+            {
+                if (list.Count >= limit) break;
+                var r = new ListRow();
+                if (c.Excused.HasValue && !c.Excused.Value) { r.Accent = "red"; r.RightMarked = true; }
+                r.Left = DayLabel(c.Date, today);
+                r.Title = (c.Kind == "late" ? "Verspätung" : "Abwesend") + (c.Title.Length > 0 && c.Title != "Verspätung" ? ": " + c.Title : "");
+                r.Right = c.Status;
+                r.Detail = JoinParts(c.Start != 0 ? Timetable.Hhmm(c.Start) + "–" + Timetable.Hhmm(c.End) : "", c.Text);
+                list.Add(r);
+            }
+            return list;
+        }
+
+        /// Nachrichten des Tages (★) und Mitteilungen (✉); Nachrichten und Ungelesenes mit Balken in Akzentfarbe.
+        public static List<ListRow> MessageRows(List<MessageItem> messages, DateTime today, int limit)
+        {
+            var list = new List<ListRow>();
+            foreach (var m in MessagesView(messages, today, 30))
+            {
+                if (list.Count >= limit) break;
+                bool news = m.Kind == "news";
+                var r = new ListRow();
+                if (news || m.Unread) { r.Accent = "accent"; r.LeftMarked = true; r.SymbolMarked = true; }
+                r.Symbol = news ? "★" : "✉";
+                r.Left = DayLabel(m.Date, today);
+                r.Title = m.Subject.Length > 0 ? m.Subject : news ? "Nachricht des Tages" : "Mitteilung";
+                r.Right = m.Sender;
+                r.Detail = m.Preview;
+                list.Add(r);
+            }
+            return list;
+        }
+
+        /// Fehler beim Laden der Mitteilungen (gilt je Zugang, höchstens zwei Zeilen); Zugänge mit
+        /// allgemeinem Fehler zählen nicht. users: Benutzer je Zugang (wie data), multi: mehrere Zugänge.
+        public static string MessagesError(List<string> users, List<AccountData> data, bool multi)
+        {
+            var lines = new List<string>();
+            for (int i = 0; i < data.Count && lines.Count < 2; i++)
+            {
+                var d = data[i];
+                if (d.Error.Length > 0 || d.MessagesError.Length == 0) continue;
+                lines.Add("⚠ Mitteilungen: " + (multi && i < users.Count ? users[i] + ": " : "") + d.MessagesError);
+            }
+            return string.Join("\n", lines.ToArray());
+        }
+
         /// Das Wichtigste aller angegebenen Kinder in einer Liste (max. limit Einträge):
         /// Nachrichten des Tages und ungelesene Mitteilungen, Stundenplanänderungen heute bis +3 Tage,
-        /// Tests heute bis +14 Tage, offene Hausübungen fällig heute bis +3 Tage, Klassenbuch der letzten 7 Tage.
+        /// Tests heute bis +14 Tage, offene Hausübungen fällig heute bis +3 Tage, Klassenbucheinträge und
+        /// Abwesenheiten der letzten 7 Tage.
         /// names: Anzeigenamen der Kinder (gleiche Reihenfolge wie data) oder null.
         public static List<OverviewItem> Overview(List<ChildData> data, List<string> names, List<MessageItem> messages, DateTime now, int limit)
         {
@@ -279,13 +516,13 @@ namespace StundenplanWidget
                 foreach (var c in cd.Classreg)
                 {
                     if (c.Date < regFrom) continue;
-                    string title = c.Kind == "absence" ? "Abwesend" : c.Kind == "late" ? "Verspätet" : "Klassenbuch";
+                    string title = c.Kind == "absence" ? "Abwesend" : c.Kind == "late" ? "Verspätet" : "Klassenbucheintrag";
                     string detail = DayLabel(c.Date, today) + ": " + c.Title + (c.Subject.Length > 0 ? " (" + c.Subject + ")" : "");
                     if (c.Kind != "entry" && c.Status.Length > 0) detail += " – " + c.Status;
                     outList.Add(new OverviewItem(c.Date, c.Start, 4, c.Kind == "entry" ? "entry" : "absence", title, detail, who));
                 }
             }
-            // Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbuch) danach, neueste zuerst
+            // Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbucheinträge, Abwesenheiten) danach, neueste zuerst
             Timetable.StableSort(outList, delegate (OverviewItem a, OverviewItem b)
             {
                 int ga = a.Date >= t ? 0 : 1, gb = b.Date >= t ? 0 : 1;

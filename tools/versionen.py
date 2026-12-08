@@ -11,12 +11,16 @@ Regeln (ausführlich in docs/entwicklung/releases.md):
   Patch. Ist kein Artefakt geändert, gibt es kein Release.
 - Versionen stehen nur in Git-Tags: vX.Y.Z (Release), android-vX.Y.Z, windows-vX.Y.Z,
   linux-vX.Y.Z, ios-vX.Y.Z, mac-vX.Y.Z (Artefakte).
+- Releases entstehen auf dem Branch release, die Tags liegen dort auf Merge-Commits, die main
+  nicht enthält. Deshalb zählen auch die Tags von origin/release (nicht mit --nur-bis, so rechnet
+  der Release-Lauf selbst).
 - Vorabphase (VORAB gesetzt): Zielversionen wie oben, aber gerechnet ab dem letzten stabilen
   Release; veröffentlicht wird X.Y.Z-beta.N, N zählt pro Ziel und Artefakt. Nur Artefakte, die
   seit dem letzten Release (auch Vorab) geändert sind, bekommen eine neue Version.
 
 Aufrufe:
-  python3 tools/versionen.py plan [--bis REF] [--github] [--notizen DATEI]
+  python3 tools/versionen.py plan [--bis REF] [--nur-bis] [--github] [--notizen DATEI]
+  python3 tools/versionen.py website      „Was ist neu“ als Markdown (setzt docs/theme/hooks.py ein)
   python3 tools/versionen.py pruefen --basis REF --kopf REF [--github]
 """
 from __future__ import annotations
@@ -132,8 +136,11 @@ class Version:
         return k if self.stabil else f"{k}-{self.vorab}.{self.n}"
 
 
+ORDNER: str | None = None   # Git-Repo; None: das Arbeitsverzeichnis (der Website-Bau setzt es)
+
+
 def git(*args: str) -> str:
-    return subprocess.run(["git", *args], check=True, capture_output=True, text=True).stdout
+    return subprocess.run(["git", *args], cwd=ORDNER, check=True, capture_output=True, text=True).stdout
 
 
 def heben(v: tuple[int, int, int], stufe: str | None) -> tuple[int, int, int]:
@@ -153,10 +160,21 @@ def betrifft(schluessel: str, datei: str) -> bool:
             and not any(datei == p or datei.startswith(p) for p in a["ausser"]))
 
 
-def versionen(praefix: str, bis: str) -> list[tuple[Version, str]]:
-    """Alle Tags <praefix>X.Y.Z[-vorab.N], die von <bis> aus erreichbar sind, aufsteigend."""
+RELEASE_BRANCH = "origin/release"
+
+
+def staende(bis: str, nur_bis: bool) -> list[str]:
+    """Von hier aus erreichbare Tags gelten als veröffentlicht."""
+    if nur_bis:
+        return [bis]
+    gibt_es = subprocess.run(["git", "rev-parse", "-q", "--verify", RELEASE_BRANCH], capture_output=True).returncode == 0
+    return [bis, RELEASE_BRANCH] if gibt_es else [bis]
+
+
+def versionen(praefix: str, von: list[str]) -> list[tuple[Version, str]]:
+    """Alle Tags <praefix>X.Y.Z[-vorab.N], die von einem Stand in <von> aus erreichbar sind, aufsteigend."""
     liste = []
-    for tag in git("tag", "--list", praefix + "*", "--merged", bis).split():
+    for tag in git("tag", "--list", praefix + "*", *(f"--merged={s}" for s in von)).split():
         v = Version.lesen(tag[len(praefix):])
         if v:
             liste.append((v, tag))
@@ -195,8 +213,9 @@ def naechste_n(vorhandene: list[tuple[Version, str]], kern) -> int:
     return max([v.n for v, _ in vorhandene if not v.stabil and v.vorab == VORAB and v.kern == kern] + [0]) + 1
 
 
-def planen(bis: str = "HEAD") -> dict:
-    rel_tags = versionen("v", bis)
+def planen(bis: str = "HEAD", nur_bis: bool = False) -> dict:
+    von = staende(bis, nur_bis)
+    rel_tags = versionen("v", von)
     stabil = neueste(rel_tags, nur_stabil=True)   # letztes stabiles Release
     letzte = neueste(rel_tags)                     # letztes Release, auch Vorab
     start = stabil is None
@@ -209,7 +228,7 @@ def planen(bis: str = "HEAD") -> dict:
     dateien = git("ls-tree", "-r", "--name-only", bis).split("\n")
     art = {}
     for s in ARTEFAKTE:
-        tags = versionen(f"{s}-v", bis)
+        tags = versionen(f"{s}-v", von)
         jetzt = neueste(tags)
         alt_stabil = neueste(tags, nur_stabil=True)
         geaendert = [c for c in neu_commits if any(betrifft(s, d) for d in c.dateien)]
@@ -282,6 +301,8 @@ def notizen(plan: dict, repo: str | None) -> str:
     z = [f"Sammelversion **{r['neu']}** – {STUFE_TEXT[r['stufe']]}."]
     if r["vorab"]:
         z.append("Vorabversion: zum Ausprobieren, Einstellungen können sich bis zur stabilen Version noch ändern.")
+    elif wichtigstes(r["neu"]):
+        z += ["", "## Das Wichtigste", "", wichtigstes(r["neu"])]
     z += ["", tabelle(plan), ""]
     gruppen = (("Inkompatibel", "major"), ("Neu", "minor"), ("Behoben und geändert", "patch"))
     for a in plan["artefakte"].values():
@@ -297,6 +318,86 @@ def notizen(plan: dict, repo: str | None) -> str:
     if repo and r["tag_alt"]:
         z.append(f"Alle Änderungen: https://github.com/{repo}/compare/{r['tag_alt']}...v{r['neu']}")
     return "\n".join(z).rstrip() + "\n"
+
+
+# ---- „Was ist neu“ auf der Website
+
+WICHTIGSTES = "docs/wichtigstes"   # je stabiler Version eine Datei X.Y.Z.md für Leser
+# Interne Kürzel in Commit-Texten: „(SI-5)“, „(W-2, TD-3)“, „(#26)“
+KUERZEL = re.compile(r"\s*\((?=[^()]*(?:\b[A-Z]{1,3}-\d+|#\d+))[^()]*\)")
+REITER = (("windows", "Windows"), ("android", "Android"), ("ios", "iPhone"), ("mac", "Mac"), ("linux", "Linux"))
+
+
+def wichtigstes(version: str) -> str:
+    try:
+        with open(os.path.join(ORDNER or ".", WICHTIGSTES, f"{version}.md"), encoding="utf-8") as f:
+            return f.read().strip()
+    except FileNotFoundError:
+        return ""
+
+
+def lesbar(text: str) -> str:
+    """Ein Commit-Text ohne Kürzel, groß begonnen; „<“ außerhalb von Code bleibt Text."""
+    teile = KUERZEL.sub("", text).strip().split("`")
+    teile[::2] = [t.replace("&", "&amp;").replace("<", "&lt;") for t in teile[::2]]
+    t = "`".join(teile)
+    return t[:1].upper() + t[1:]
+
+
+def verlauf() -> list[dict]:
+    """Alle veröffentlichten Versionen, neueste zuerst, aus Tags und Commits."""
+    ergebnis, davor = [], None
+    for v, tag in versionen("v", []):
+        am_selben = git("tag", "--points-at", f"{tag}^{{commit}}").split()
+        neu = commits(f"{davor}..{tag}") if davor else []
+        artefakte = {}
+        for s in ARTEFAKTE:
+            bis_hier = versionen(f"{s}-v", [tag])
+            if not bis_hier:
+                continue
+            eigene = [c for c in neu if c.teile and any(betrifft(s, d) for d in c.dateien)]
+            artefakte[s] = {
+                "version": str(bis_hier[-1][0]),
+                "neue_version": bis_hier[-1][1] in am_selben,
+                "neu": [lesbar(c.beschreibung) for c in eigene if c.teile["typ"] == "feat"],
+                "behoben": [lesbar(c.beschreibung) for c in eigene if c.teile["typ"] in ("fix", "perf")],
+            }
+        ergebnis.append({"version": str(v), "stabil": v.stabil, "erste": davor is None, "artefakte": artefakte,
+                         "datum": git("log", "-1", "--format=%cs", f"{tag}^{{commit}}").strip(),
+                         "wichtigstes": wichtigstes(str(v)) if v.stabil else ""})
+        davor = tag
+    return ergebnis[::-1]
+
+
+def website(eintraege: list[dict], repo_url: str) -> str:
+    """Die Einträge als Markdown: je Version eine Marke und je Plattform ein Reiter."""
+    z = []
+    for e in eintraege:
+        jahr, monat, tag = e["datum"].split("-")
+        # Die Marke ist eine farbige Pille (docs/gestaltung/stundenplan.css), lesbar auch ohne Farbe.
+        marke = ('<span class="sw-marke">Stabil</span>' if e["stabil"] else
+                 '<span class="sw-marke sw-marke--beta">Beta</span> Vorabversion zum Ausprobieren ·')
+        z += [f"## Version {e['version']} {{ #v{e['version'].replace('.', '-')} }}", "",
+              f"{marke} {tag}.{monat}.{jahr} · [Herunterladen]({repo_url}/releases/tag/v{e['version']})", ""]
+        if e["wichtigstes"]:
+            z += ["**Das Wichtigste**", "", e["wichtigstes"], ""]
+        for s, titel in REITER:
+            a = e["artefakte"].get(s)
+            if not a:
+                continue
+            z += [f'=== "{titel}"', ""]
+            if e["erste"]:
+                z += [f"    Version {a['version']}, die erste.", ""]
+            elif not a["neue_version"]:
+                z += [f"    Keine Änderung. Es bleibt Version {a['version']}.", ""]
+            else:
+                z += [f"    Version {a['version']}", ""]
+                for kopf, punkte in (("Neu", a["neu"]), ("Behoben", a["behoben"])):
+                    if punkte:
+                        z += [f"    **{kopf}:**", ""] + [f"    - {p}" for p in punkte] + [""]
+                if not a["neu"] and not a["behoben"]:
+                    z += ["    Nur technische Änderungen.", ""]
+    return "\n".join(z)
 
 
 def zusammenfassung(plan: dict, titel: str) -> str:
@@ -315,7 +416,7 @@ def ausgeben(pfad_var: str, inhalt: str):
 
 
 def befehl_plan(args) -> int:
-    plan = planen(args.bis)
+    plan = planen(args.bis, args.nur_bis)
     print(json.dumps(plan, ensure_ascii=False, indent=2))
     if args.notizen and plan["release"]["neu"]:
         with open(args.notizen, "w", encoding="utf-8") as f:
@@ -361,6 +462,7 @@ def main(argv=None) -> int:
     sub = p.add_subparsers(dest="befehl", required=True)
     a = sub.add_parser("plan", help="Versionen für ein Release aus <bis> berechnen")
     a.add_argument("--bis", default="HEAD")
+    a.add_argument("--nur-bis", action="store_true", help="nur Tags zählen, die <bis> enthält (Release-Lauf)")
     a.add_argument("--github", action="store_true", help="GITHUB_OUTPUT und Zusammenfassung schreiben")
     a.add_argument("--notizen", help="Release-Notizen in diese Datei schreiben")
     a.set_defaults(f=befehl_plan)
@@ -370,6 +472,9 @@ def main(argv=None) -> int:
     b.add_argument("--plan-bis", help="Stand für den Plan (z. B. der Merge-Stand des PR); Standard: --kopf")
     b.add_argument("--github", action="store_true")
     b.set_defaults(f=befehl_pruefen)
+    w = sub.add_parser("website", help="„Was ist neu“ als Markdown ausgeben")
+    w.add_argument("--repo-url", default="https://github.com/tgd1975/stundenplan-widget")
+    w.set_defaults(f=lambda args: print(website(verlauf(), args.repo_url)) or 0)
     args = p.parse_args(argv)
     return args.f(args)
 

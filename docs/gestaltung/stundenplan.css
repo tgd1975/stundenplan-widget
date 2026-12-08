@@ -1,34 +1,74 @@
-/* Die Website in den Farben von docs/gestaltung/tokens.json (primary und accent "custom" in mkdocs.yml).
+/* Die Website in den Farben von docs/gestaltung/tokens.json (primary und accent "custom" in mkdocs.yml):
+   Lektüre-Gelb und Graphit (gelb, graphit, web-*). Die Widgets und ihre Bilder behalten ihre eigenen Farben.
    Eine Farbe ändert sich zuerst in tokens.json, dann hier; tools/test_website.py vergleicht beide. */
-:root {
-  --md-primary-fg-color: #2b45d4;              /* tinte: Kopf und Reiter */
-  --md-primary-fg-color--light: #8ea0ff;      /* accent (dunkel) */
-  --md-primary-fg-color--dark: #1f34a8;
-  --md-primary-bg-color: #ffffff;              /* on-tinte */
-  --md-accent-fg-color: #2b45d4;               /* accent (hell) */
-  --md-accent-fg-color--transparent: #2b45d41a;
-  --sw-marker: #ffe14a;                        /* marker */
-}
 [data-md-color-scheme="default"] {
-  --md-default-bg-color: #fbfaf6;              /* bg */
-  --md-typeset-color: #191c32;                 /* ink */
-  --md-typeset-a-color: #2b45d4;               /* accent */
-  --md-code-bg-color: #ffffff;                 /* surface */
-  --sw-line: #e2e4ee;                          /* line */
+  --md-primary-fg-color: #f5c400;              /* gelb: Kopf und Reiter */
+  --md-primary-fg-color--light: #f5c400;       /* gelb */
+  --md-primary-fg-color--dark: #f5c400;        /* gelb: unter anderem die Zeile zum Repository im Menü */
+  --md-primary-bg-color: #1d1d1b;              /* graphit: Schrift und Zeichen im Kopf */
+  --md-primary-bg-color--light: #1d1d1bb3;     /* graphit */
+  --md-accent-fg-color: #1d1d1b;               /* graphit */
+  --md-accent-fg-color--transparent: #f5c40040; /* gelb */
+  --md-default-bg-color: #fbf9f3;              /* web-bg */
+  --md-default-fg-color--light: #5c5a54;       /* web-muted */
+  --md-typeset-color: #1d1d1b;                 /* web-ink */
+  --md-typeset-a-color: #1d1d1b;               /* graphit: Links, mit gelbem Markerstrich */
+  --md-code-bg-color: #ffffff;                 /* web-surface */
+  --sw-strich: #f5c400;                        /* gelb */
+  --sw-line: #e6e2d6;                          /* web-line */
   --sw-now: #fff2a8;                           /* now */
+  --sw-change: #a35000;                        /* change */
+  --sw-on-status: #ffffff;                     /* on-status */
 }
 [data-md-color-scheme="slate"] {
-  --md-default-bg-color: #151931;              /* bg */
-  --md-typeset-color: #eceef8;                 /* ink */
-  --md-accent-fg-color: #8ea0ff;               /* accent (dunkel) */
-  --md-accent-fg-color--transparent: #8ea0ff1a;
-  --md-typeset-a-color: #8ea0ff;               /* accent */
-  --md-code-bg-color: #1d2240;                 /* surface */
-  --sw-line: #2d3358;                          /* line */
+  --md-hue: 50;                                /* abgeleitete Grautöne von Material warm statt blau */
+  --md-primary-fg-color: #252522;              /* web-surface: Kopf und Reiter */
+  --md-primary-fg-color--light: #252522;       /* web-surface */
+  --md-primary-fg-color--dark: #1b1b19;        /* web-bg */
+  --md-primary-bg-color: #f5c400;              /* gelb: Schrift und Zeichen im Kopf */
+  --md-primary-bg-color--light: #f5c400b3;     /* gelb */
+  --md-accent-fg-color: #f5c400;               /* gelb */
+  --md-accent-fg-color--transparent: #f5c4001a; /* gelb */
+  --md-default-bg-color: #1b1b19;              /* web-bg */
+  --md-default-fg-color--light: #a8a59c;       /* web-muted */
+  --md-typeset-color: #f1eee4;                 /* web-ink */
+  --md-typeset-a-color: #f5c400;               /* gelb */
+  --md-code-bg-color: #252522;                 /* web-surface */
+  --sw-line: #34332f;                          /* web-line */
   --sw-now: #403a1a;                           /* now */
+  --sw-change: #ffae57;                        /* change */
+  --sw-on-status: #151931;                     /* on-status */
 }
 
-/* Logo im Kopf: die Bildmarke auf tinte, so hoch wie der Titel */
+/* Kopf: hell gelb, dunkel graphit mit einer Linie darunter; der gewählte Reiter unterstrichen */
+[data-md-color-scheme="slate"] .md-header, [data-md-color-scheme="slate"] .md-tabs {
+  box-shadow: none; border-bottom: .05rem solid var(--sw-line);
+}
+.md-tabs__item--active .md-tabs__link { opacity: 1; font-weight: 600; box-shadow: inset 0 -3px 0 currentColor; padding-bottom: .35rem; }
+.md-tabs__link { margin-top: .5rem; }
+[data-md-color-scheme="default"] .md-search__input { background-color: #fbf9f3cc; }   /* web-bg */
+[data-md-color-scheme="default"] .md-search__input::placeholder { color: #5c5a54; }  /* web-muted */
+
+/* Bildmarke: hell graphit auf gelb, dunkel gelb auf graphit (docs/theme/partials/logo.html) */
+[data-md-color-scheme="default"] .md-logo img.sw-logo-dunkel,
+[data-md-color-scheme="slate"] .md-logo img.sw-logo-hell { display: none; }
+
+/* Links im Text: dünn unterstrichen, damit sie nicht nur an der Farbe zu erkennen sind. Hell graphit wie der
+   Text, dazu ein gelber Markerstrich; beim Zeigen ganz markiert. Dunkel gelb. Bilder, Symbole, Knöpfe und
+   Reiter bekommen weder Linie noch Strich. */
+.md-typeset :is(p, li, td, th, dd, figcaption) a:not(.md-button):not(:has(img, svg)) {
+  text-decoration: underline; text-decoration-thickness: .06em; text-underline-offset: .18em;
+}
+[data-md-color-scheme="default"] .md-typeset :is(p, li, td, th, dd, figcaption) a:not(.md-button):not(:has(img, svg)) {
+  background-image: linear-gradient(transparent 55%, var(--sw-strich) 55%, var(--sw-strich) 95%, transparent 95%);
+}
+[data-md-color-scheme="default"] .md-typeset :is(p, li, td, th, dd, figcaption) a:not(.md-button):not(:has(img, svg)):is(:hover, :focus) {
+  color: var(--md-typeset-a-color); background-image: linear-gradient(var(--sw-strich), var(--sw-strich));
+}
+/* Navigation: der gewählte Eintrag fett, weil er hell dieselbe Farbe hat wie die anderen */
+.md-nav__link--active { font-weight: 700; }
+
+/* Logo im Kopf: die Bildmarke so hoch wie der Titel */
 .md-header__button.md-logo img { height: 1.5rem; width: auto; }
 
 /* Überschriften in Lexend SemiBold */
@@ -39,6 +79,88 @@
 .md-typeset mark { color: inherit; background-color: var(--sw-now); padding: 0 .15em; border-radius: .2em; }
 
 /* Knöpfe mit runden Enden (radius-pill), Karten und Bilder mit radius-card */
-.md-typeset .md-button { border-radius: 999px; }
+.md-typeset .md-button { border-radius: 999px; color: var(--md-typeset-a-color); border-color: currentColor; }
+.md-typeset .md-button:is(:hover, :focus) {
+  color: var(--md-default-bg-color); background-color: var(--md-typeset-a-color); border-color: var(--md-typeset-a-color);
+}
 .md-typeset .grid.cards > ul > li, .md-typeset .grid > .card { border-radius: 14px; border-color: var(--sw-line); }
 .md-typeset .admonition, .md-typeset details { border-radius: 10px; }
+
+/* „Was ist neu“: Marke je Version wie eine Pill der Widgets; Stabil in der Linkfarbe, Beta in change */
+.md-typeset .sw-marke {
+  display: inline-block; margin-right: .3em; padding: 0 .65em; border-radius: 999px;
+  font-size: .68rem; font-weight: 700; line-height: 1.7;
+  color: var(--sw-on-status); background-color: var(--md-typeset-a-color);
+}
+.md-typeset .sw-marke--beta { background-color: var(--sw-change); }
+
+/* Geräte-Knöpfe der Startseite, auch umgebrochen mit Abstand */
+.md-typeset .sw-knoepfe p { display: flex; flex-wrap: wrap; gap: .4rem; }
+
+/* Widget-Seiten: Bild links, Erklärung rechts, am Handy untereinander */
+.md-typeset .sw-widget { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1.2rem; }
+.md-typeset .sw-bild { flex: 0 1 15rem; margin: 0 auto; }
+.md-typeset .sw-erklaerung { flex: 1 1 15rem; }
+/* Die Bilder sind in doppelter Auflösung; der Schatten folgt den runden Ecken der Widgets */
+.md-typeset .sw-bild img, .md-typeset .sw-zeichen img, .md-typeset .sw-karten img {
+  filter: drop-shadow(0 .05rem .2rem rgb(0 0 0 / .25));
+}
+
+/* Lange Widgets (Sammelwidget als Liste): der obere Teil, unten sanft ausgeblendet */
+.md-typeset .sw-bild img.sw-ausblenden {
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent);
+}
+
+/* Karten der Widgets: der obere Teil des Bilds */
+.md-typeset .sw-karten img {
+  width: 100%; max-height: 8rem; object-fit: cover; object-position: top; border-radius: 14px 14px 0 0;
+}
+
+/* „Farben und Zeichen“: Ausschnitt, Bedeutung, wann */
+.md-typeset .sw-zeichen img { width: 13.8rem; max-width: 100%; border-radius: .3rem; }
+.md-typeset .sw-zeichen td:first-child { width: 15rem; }
+
+/* Am Handy stehen die Zellen beider Tabellen untereinander statt nebeneinander */
+@media screen and (max-width: 44.9375em) {
+  .md-typeset .sw-zeichen table:not([class]), .md-typeset .sw-bedienung table:not([class]) { display: block; width: 100%; border: 0; }
+  .md-typeset .sw-zeichen table:not([class]) thead, .md-typeset .sw-bedienung table:not([class]) thead { display: none; }
+  .md-typeset .sw-zeichen table:not([class]) tbody, .md-typeset .sw-bedienung table:not([class]) tbody { display: block; }
+  .md-typeset .sw-zeichen table:not([class]) tr, .md-typeset .sw-bedienung table:not([class]) tr {
+    display: block; padding: .6rem 0; border-top: .05rem solid var(--sw-line);
+  }
+  .md-typeset .sw-zeichen table:not([class]) td, .md-typeset .sw-bedienung table:not([class]) td {
+    display: block; width: auto; min-width: 0; padding: .2rem 0; border: 0;
+  }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(2)::before { content: "Windows: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(3)::before { content: "Android: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(4)::before { content: "iPhone: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(5)::before { content: "Mac: "; font-weight: 700; }
+  .md-typeset .sw-bedienung table:not([class]) td:nth-child(6)::before { content: "Linux: "; font-weight: 700; }
+}
+
+/* Feste: wie „Farben und Zeichen“, aber mit dem oberen Teil des Widgets */
+.md-typeset .sw-feste img { max-height: 10rem; object-fit: cover; object-position: top; border-radius: .7rem .7rem 0 0; }
+
+/* Bilder der Einstellung aus der App */
+.md-typeset .sw-einstellung img { width: 22rem; border: .05rem solid var(--sw-line); border-radius: .4rem; }
+
+/* Der Streifen aller Schmuckbilder bleibt am Handy groß und lässt sich seitlich schieben */
+.md-typeset .sw-schmuck { overflow-x: auto; }
+.md-typeset .sw-schmuck img { width: 45rem; max-width: none; }
+
+/* Farbvorlagen und Jahreszeiten: je Bild ein Rahmen mit dem oberen Teil des Widgets, links auf hellem, rechts auf
+   dunklem Grund – unabhängig davon, ob die Website hell oder dunkel ist */
+.md-typeset .sw-vorlagen { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; margin: 1em 0; }
+@media screen and (min-width: 45em) { .md-typeset .sw-vorlagen { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.md-typeset .sw-vorlagen figure {
+  display: grid; grid-template-columns: 1fr 1fr; width: auto; margin: 0; overflow: hidden;
+  border: .05rem solid var(--sw-line); border-radius: .7rem;
+}
+.md-typeset .sw-vorlagen img { width: 100%; height: 11rem; padding: .6rem .5rem 0; object-fit: cover; object-position: top; }
+.md-typeset .sw-vorlagen img.sw-hell { background-color: #fbfaf6; }   /* bg (hell) */
+.md-typeset .sw-vorlagen img.sw-dunkel { background-color: #151931; }  /* bg (dunkel) */
+.md-typeset .sw-vorlagen figcaption {
+  grid-column: 1 / -1; max-width: none; margin: 0; padding: .4rem; font-size: .7rem; font-style: normal;
+  border-top: .05rem solid var(--sw-line);
+}

@@ -11,19 +11,35 @@
         android:orientation="vertical"
         android:padding="20dp">
 
-        <TextView
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Stundenplan"
-            android:textColor="@color/ink"
-            android:textSize="24sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Stundenplan"
+                android:textColor="@color/ink"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/about"
+                style="?android:attr/borderlessButtonStyle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="Info zu Stundenplan-Widget"
+                android:text="Info" />
+        </LinearLayout>
 
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:text="Widgets für Stundenplan, Hausübungen, Tests, Klassenbuch, alles zusammen (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten. Zuerst einen WebUntis-Zugang hinzufügen, dann auf dem Startbildschirm lange auf eine freie Stelle tippen → Widgets."
+            android:text="Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres als Liste oder mit Reitern (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten. Zuerst einen WebUntis-Zugang hinzufügen, dann auf dem Startbildschirm lange auf eine freie Stelle tippen → Widgets."
             android:textColor="@color/muted"
             android:textSize="14sp" />
 
@@ -110,7 +126,7 @@
                 android:id="@+id/theme_seasonal"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:text="Jahreszeiten &amp; Feste (Farben und Schmuckbild)" />
+                android:text="Jahreszeiten" />
         </RadioGroup>
 
         <LinearLayout
@@ -119,9 +135,11 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <TextView style="@style/Section" android:text="Feste" />
+
             <TextView
                 style="@style/Label"
-                android:text="Fest – höchstens eines (Jahreszeiten und Geburtstage der Kinder immer)" />
+                android:text="Höchstens eines, zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer." />
 
             <RadioGroup
                 android:id="@+id/festivals"

@@ -8,6 +8,7 @@ import android.os.Handler
 import android.os.Looper
 import android.view.View
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
@@ -19,21 +20,25 @@ import de.stundenplanwidget.app.core.WidgetSpec
 
 /**
  * Einrichtung eines Widgets (beim Hinzufügen, über „Widget anpassen“ und das Zahnrad im Widget):
- * Kind wählen – „Alle“ oder ein bestimmtes –, beim Sammel-Widget zusätzlich den Start-Reiter.
+ * Kind wählen – „Alle“ oder ein bestimmtes –, beim Sammel-Widget zusätzlich seine Bereiche und die Darstellung (Liste oder Reiter).
  */
 class WidgetConfigActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var kind = WidgetKind.TIMETABLE
     private var selectedKid = WidgetSpec.ALL
     private var selectedSection = "timetable"
+    private val selectedTabs = LinkedHashSet<String>()
+    private var selectedLayout = WidgetSpec.LIST
     private var shownKids: List<String>? = null
     private var refreshRequested = false
     private val kidValues = HashMap<Int, String>()
     private val handler = Handler(Looper.getMainLooper())
     private val poll = object : Runnable {
         override fun run() {
-            build()
-            if (Repository.isLoading(this@WidgetConfigActivity)) handler.postDelayed(this, 1500)
+            CrashLog.guard(this@WidgetConfigActivity, "Widget einrichten (anzeigen)") {   // liest Zugänge und Kinder: Fehler nur in den Bericht (SI-7)
+                build()
+                if (Repository.isLoading(this@WidgetConfigActivity)) handler.postDelayed(this, 1500)
+            }
         }
     }
 
@@ -58,6 +63,8 @@ class WidgetConfigActivity : Activity() {
         val spec = WidgetPrefs.load(this, widgetId)
         selectedKid = spec.kid
         selectedSection = spec.section
+        selectedTabs += spec.shownTabs
+        selectedLayout = if (spec.isTabs) WidgetSpec.TABS else WidgetSpec.LIST
 
         noAccounts = v(R.id.no_accounts)
         choice = v(R.id.choice)
@@ -70,34 +77,44 @@ class WidgetConfigActivity : Activity() {
             WidgetKind.TIMETABLE -> "Heutiger Schultag – nach der letzten Stunde der nächste."
             WidgetKind.HOMEWORK -> "Offene Hausübungen nach Fälligkeit, danach erledigte."
             WidgetKind.EXAMS -> "Tests und Schularbeiten der nächsten sechs Wochen."
-            WidgetKind.CLASSREG -> "Abwesenheiten, Verspätungen und Einträge der letzten 30 Tage."
-            WidgetKind.COMBINED -> "Stundenplan, Hausübungen, Tests und Klassenbuch – mit Reitern zum Umschalten."
-            WidgetKind.OVERVIEW -> "Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbuch."
+            WidgetKind.CLASSREG -> "Klassenbucheinträge der letzten 30 Tage."
+            WidgetKind.ABSENCES -> "Abwesenheiten und Verspätungen der letzten 30 Tage."
+            WidgetKind.MESSAGES -> "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage."
+            WidgetKind.COMBINED -> "Mehrere Bereiche an einem Platz, als Liste oder mit Reitern – du wählst, welche."
+            WidgetKind.OVERVIEW -> "Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten."
         }
-        kidHint.text = if (kind == WidgetKind.OVERVIEW)
-            "„Alle zusammen“ zeigt das Wichtigste aller Kinder in einer Liste, jeweils mit Vorname."
-        else "Bei „Alle“ wechselst du im Widget mit ◀ ▶ oder durch Tippen auf den Namen zwischen den Kindern."
+        kidHint.text = when (kind) {
+            WidgetKind.OVERVIEW -> "„Alle zusammen“ zeigt das Wichtigste aller Kinder in einer Liste, jeweils mit Vorname."
+            WidgetKind.MESSAGES -> "Mitteilungen gehören zum WebUntis-Zugang: ein Kind wählt dessen Zugang, „Alle zusammen“ zeigt alle Zugänge."
+            else -> "Bei „Alle“ wechselst du im Widget mit ◀ ▶ oder durch Tippen auf den Namen zwischen den Kindern."
+        }
 
         if (kind == WidgetKind.COMBINED) {
             v<LinearLayout>(R.id.section_box).visibility = View.VISIBLE
-            val group = v<RadioGroup>(R.id.sections)
-            val ids = HashMap<Int, String>()
-            for (section in Rules.SECTIONS) {
-                val rb = RadioButton(this)
-                rb.id = View.generateViewId()
-                rb.text = Rules.SECTION_TITLES[section]
-                group.addView(rb)
-                ids[rb.id] = section
-                if (section == selectedSection) group.check(rb.id)
+            val layoutChoice = v<RadioGroup>(R.id.layout_choice)
+            layoutChoice.check(if (selectedLayout == WidgetSpec.TABS) R.id.layout_tabs else R.id.layout_list)
+            layoutChoice.setOnCheckedChangeListener { _, id ->
+                selectedLayout = if (id == R.id.layout_tabs) WidgetSpec.TABS else WidgetSpec.LIST
             }
-            group.setOnCheckedChangeListener { _, id -> ids[id]?.let { selectedSection = it } }
+            val box = v<LinearLayout>(R.id.sections)
+            for (section in Rules.SECTIONS) {
+                val cb = CheckBox(this)
+                cb.text = Rules.SECTION_TITLES[section]
+                cb.isChecked = section in selectedTabs
+                cb.setOnCheckedChangeListener { b, on ->
+                    if (on) selectedTabs += section
+                    else if (selectedTabs.size > 1) selectedTabs -= section
+                    else b.isChecked = true   // mindestens ein Bereich
+                }
+                box.addView(cb)
+            }
         }
         kids.setOnCheckedChangeListener { _, id -> kidValues[id]?.let { selectedKid = it } }
 
         v<Button>(R.id.open_settings).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
         v<Button>(R.id.manage).setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         v<Button>(R.id.cancel).setOnClickListener { finish() }
-        v<Button>(R.id.done).setOnClickListener { done() }
+        v<Button>(R.id.done).setOnClickListener { CrashLog.guard(this, "Widget einrichten (fertig)") { done() } }
     }
 
     override fun onResume() {
@@ -149,7 +166,7 @@ class WidgetConfigActivity : Activity() {
             kids.addView(rb)
             kidValues[rb.id] = value
         }
-        add(if (kind == WidgetKind.OVERVIEW) "Alle zusammen" else "Alle (wechselbar)", WidgetSpec.ALL)
+        add(if (kind == WidgetKind.OVERVIEW || kind == WidgetKind.MESSAGES) "Alle zusammen" else "Alle (wechselbar)", WidgetSpec.ALL)
         val multiAccount = cfg.complete.size > 1
         for (k in all) {
             val extra = listOfNotNull(
@@ -168,7 +185,9 @@ class WidgetConfigActivity : Activity() {
     private fun done() {
         val old = WidgetPrefs.load(this, widgetId)
         val kid = if (WidgetSpec(selectedKid).isAll) WidgetSpec.ALL else selectedKid
-        WidgetPrefs.save(this, widgetId, WidgetSpec(kid, if (kid == old.kid) old.index else 0, selectedSection))
+        val tabs = Rules.SECTIONS.filter { it in selectedTabs }
+        WidgetPrefs.save(this, widgetId, WidgetSpec(kid, if (kid == old.kid) old.index else 0, selectedSection,
+            if (tabs == Rules.SECTIONS) emptyList() else tabs, selectedLayout))
         WidgetRenderer.renderOne(this, widgetId, kind)
         Scheduler.ensurePeriodic(this)
         Scheduler.refreshIfStale(this)

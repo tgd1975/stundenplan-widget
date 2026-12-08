@@ -9,6 +9,12 @@ struct SecretError: Error, Equatable {
     let status: Int32
     /** Der Benutzer hat die Abfrage abgelehnt – dann nicht von selbst erneut fragen. */
     var denied = false
+    /** Fester Text für die Diagnose (SI-7): nie der Systemtext, nie ein Name. */
+    var fixed = SecretError.accessFailed
+
+    static let readFailed = "Schlüsselbund: Lesen fehlgeschlagen"
+    static let writeFailed = "Schlüsselbund: Speichern fehlgeschlagen"
+    static let accessFailed = "Schlüsselbund: Zugriff fehlgeschlagen"
 }
 
 /** Ablage der Passwörter (SI-1). Im Programm immer Keychain, in Tests ersetzbar. */
@@ -36,13 +42,13 @@ struct Keychain: SecretStore {
          kSecAttrAccount as String: id]
     }
 
-    private func error(_ status: OSStatus) -> SecretError {
+    private func error(_ status: OSStatus, fixed: String) -> SecretError {
         let text = SecCopyErrorMessageString(status, nil) as String? ?? "Fehler \(status)"
         let denied = status == errSecUserCanceled || status == errSecAuthFailed
         let help = denied
             ? "Zugriff abgelehnt. „Jetzt aktualisieren“ wählen und „Immer erlauben“."
             : "Schlüsselbund entsperren (Programm „Schlüsselbundverwaltung“) und „Jetzt aktualisieren“."
-        return SecretError(message: "Schlüsselbund nicht verfügbar – \(help) (\(text))", status: status, denied: denied)
+        return SecretError(message: "Schlüsselbund nicht verfügbar – \(help) (\(text))", status: status, denied: denied, fixed: fixed)
     }
 
     /** Ersetzen = löschen und neu anlegen, damit die Zugriffsliste zur laufenden App passt. */
@@ -52,7 +58,7 @@ struct Keychain: SecretStore {
         q[kSecAttrLabel as String] = "StundenplanWidget (WebUntis)"
         q[kSecValueData as String] = Data(password.utf8)
         let status = SecItemAdd(q as CFDictionary, nil)
-        if status != errSecSuccess { throw error(status) }
+        if status != errSecSuccess { throw error(status, fixed: SecretError.writeFailed) }
     }
 
     func get(_ id: String) throws -> String? {
@@ -63,13 +69,13 @@ struct Keychain: SecretStore {
         let status = SecItemCopyMatching(q as CFDictionary, &out)
         if status == errSecItemNotFound { return nil }
         guard status == errSecSuccess, let data = out as? Data, let password = String(data: data, encoding: .utf8)
-        else { throw error(status == errSecSuccess ? errSecDecode : status) }
+        else { throw error(status == errSecSuccess ? errSecDecode : status, fixed: SecretError.readFailed) }
         return password
     }
 
     func remove(_ id: String) throws {
         let status = SecItemDelete(query(id) as CFDictionary)
-        if status != errSecSuccess && status != errSecItemNotFound { throw error(status) }
+        if status != errSecSuccess && status != errSecItemNotFound { throw error(status, fixed: SecretError.accessFailed) }
     }
 #else
     // Kein Mac (nur zum Übersetzen und Testen): kein Schlüsselspeicher, also gar nichts speichern (SI-2).

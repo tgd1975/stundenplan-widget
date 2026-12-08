@@ -145,7 +145,8 @@ class RulesTest {
         assertEquals(listOf(2L, 1L), Rules.examsView(ex, today).map { it.id })
         val cr = listOf(ClassregItem("entry", 20261201), ClassregItem("absence", 20261204, 800),
             ClassregItem("late", 20261204, 1000), ClassregItem("entry", 20261001))
-        assertEquals(listOf(1000, 800, 0), Rules.classregView(cr, today).map { it.start })
+        assertEquals(listOf(20261201), Rules.classregView(cr, today).map { it.date })
+        assertEquals(listOf(1000, 800), Rules.classregView(cr, today, entries = false).map { it.start })
     }
 
     @Test fun overviewOrder() {
@@ -159,6 +160,7 @@ class RulesTest {
             Message(2, "message", 20261201, subject = "alt", unread = false))
         val items = Rules.overview(listOf(cd), msgs, LocalDateTime.of(2026, 12, 7, 7, 0))
         assertEquals(listOf("message", "cancel", "homework", "exam", "entry"), items.map { it.kind })
+        assertEquals("Klassenbucheintrag", items.last().title)
         assertTrue(items[1].title.contains("1. Std"))
         assertEquals("", items[1].child)
         // nach Stundenende ist der Entfall heute vorbei
@@ -198,16 +200,16 @@ class RulesTest {
         try {
             for (local in listOf(false, true)) {   // auch mit Mock-Schalter nur der eigene Rechner
                 Untis.allowLocalHttp = local
-                for (server in listOf("http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
-                        "http://127.0.0.1@nessa.webuntis.com", "http://192.168.0.2:8765")) {
-                    try { Session(server, "gym"); fail(server) } catch (e: UntisException) { assertTrue(server, "https://" in e.message!!) }
+                for (server in listOf("http://${MockDaten.server}", "HTTP://${MockDaten.server}", "ftp://${MockDaten.server}",
+                        "http://127.0.0.1@${MockDaten.server}", "http://192.168.0.2:8765")) {
+                    try { Session(server, "gym-musterstadt"); fail(server) } catch (e: UntisException) { assertTrue(server, "https://" in e.message!!) }
                     try { Untis.http("POST", "$server/x", emptyMap()); fail(server) } catch (e: UntisException) { assertEquals(0, e.code) }
-                    assertEquals("", Untis.webUrl(server, "gym"))
+                    assertEquals("", Untis.webUrl(server, "gym-musterstadt"))
                 }
             }
             Untis.allowLocalHttp = false
-            try { Session("http://10.0.2.2:8765", "gym"); fail() } catch (_: UntisException) { }
-            assertEquals("https://nessa.webuntis.com", Session("nessa.webuntis.com", "gym").base)
+            try { Session("http://10.0.2.2:8765", "gym-musterstadt"); fail() } catch (_: UntisException) { }
+            assertEquals("https://${MockDaten.server}", Session(MockDaten.server, "gym-musterstadt").base)
         } finally {
             Untis.allowLocalHttp = before
         }
@@ -215,17 +217,57 @@ class RulesTest {
 
     /** SI-2: ohne Passwort wird nicht angemeldet. */
     @Test fun noLoginWithoutPassword() {
-        try { Session("nessa.webuntis.com", "gym").login("max", ""); fail() }
+        try { Session(MockDaten.server, "gym-musterstadt").login("max", ""); fail() }
         catch (e: UntisException) { assertTrue("Kein Passwort" in e.message!!) }
     }
 
     @Test fun urlParsing() {
-        assertEquals("https://nessa.webuntis.com", Untis.normalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/basic/login"))
-        assertEquals("https://nessa.webuntis.com", Untis.normalizeServer("nessa.webuntis.com"))
+        assertEquals("https://${MockDaten.server}", Untis.normalizeServer("https://${MockDaten.server}/WebUntis/?school=x#/basic/login"))
+        assertEquals("https://${MockDaten.server}", Untis.normalizeServer(MockDaten.server))
         assertEquals("http://127.0.0.1:8765", Untis.normalizeServer("http://127.0.0.1:8765/"))
         assertEquals("", Untis.normalizeServer("  "))
-        assertEquals("gym abc-x", Untis.schoolFromUrl("https://nessa.webuntis.com/WebUntis/?school=gym+abc%2Dx#/basic/login"))
-        assertEquals("", Untis.schoolFromUrl("nessa.webuntis.com"))
-        assertEquals("https://x.webuntis.com/WebUntis/?school=gym%20a", Untis.webUrl("x.webuntis.com", "gym a"))
+        val coded = MockDaten.schuleBindestrich.replace(" ", "+").replace("-", "%2D")   // wie ein Browser Leerzeichen und Strich schreibt
+        assertEquals(MockDaten.schuleBindestrich, Untis.schoolFromUrl("https://${MockDaten.server}/WebUntis/?school=$coded#/basic/login"))
+        assertEquals("", Untis.schoolFromUrl(MockDaten.server))
+        assertEquals("https://${MockDaten.server2}/WebUntis/?school=${MockDaten.schuleLeerzeichen.replace(" ", "%20")}",
+            Untis.webUrl(MockDaten.server2, MockDaten.schuleLeerzeichen))
+    }
+
+    /** Ganzer Text des Verbindungstests, Zeichen für Zeichen wie linux/test_stundenplan.py test_fenstertext_wie_auf_den_anderen_plattformen. */
+    @Test fun connectionReportLooksLikeOnTheOtherPlatforms() {
+        val kid = ChildData(Child(1235, "Mia Muster", 52, "5a"),
+            lessons = List(2) { Lesson(20261207, 800, 845) }, homework = listOf(Homework(1, "D", 20261208)),
+            classreg = listOf(ClassregItem("entry", 20261207)),
+            errors = mapOf("absences" to "Keine Berechtigung (von der Schule nicht freigegeben)."))
+        val data = AccountData(listOf(kid), listOf(Message(1, "message", 20261207)), error = "Dies ist ein Fehler")
+        assertEquals("Verbindung OK.\n\n" +
+            "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n" +
+            "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n" +
+            "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler", Rules.connectionReport(data))
+        assertEquals("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.",
+            Rules.connectionReport(AccountData(messagesError = "Keine Berechtigung.")))
+    }
+
+    /** Gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach. */
+    @Test fun lockedSectionsFollowTheTabs() {
+        val kid = ChildData(Child(1, "Max Muster", 71, "8b"), errors = linkedMapOf("absences" to "A.", "zeug" to "Z.", "homework" to "H."))
+        assertTrue(Rules.connectionReport(AccountData(listOf(kid))).contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"))
+    }
+
+    /** Ohne Klasse steht im Verbindungstest „Klasse ?“ (wie test_klasse_unbekannt unter Linux). */
+    @Test fun summaryWithoutClassName() {
+        assertTrue(Rules.childSummary(ChildData(Child(1, "Max Muster"))).startsWith("Max Muster (Klasse ?): 0 Stunden"))
+        assertTrue(Rules.childSummary(ChildData(Child(1234, "Max Muster", 71, "8b"))).startsWith("Max Muster (8b): "))
+    }
+
+    /** Sammelwidget als Liste – dasselbe Beispiel wie list_cut in linux/test_stundenplan.py. */
+    @Test fun listCutRule() {
+        assertEquals(8 to 0, Rules.listCut("timetable", 8))
+        assertEquals(3 to 2, Rules.listCut("homework", 5))
+        assertEquals(3 to 0, Rules.listCut("exams", 3))
+        assertEquals(2 to 0, Rules.listCut("classreg", 2))
+        assertEquals(3 to 1, Rules.listCut("messages", 4))
+        assertEquals(0 to 0, Rules.listCut("absences", 0))
+        assertEquals("+ 2 weitere", Rules.moreText(2))
     }
 }

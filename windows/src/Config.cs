@@ -12,6 +12,8 @@ namespace StundenplanWidget
     public class Account
     {
         public string Id = "", Server = "", School = "", User = "", Password = "", ClassName = "";
+        /// Ein gespeichertes Passwort ließ sich nicht entschlüsseln (DPAPI): neu eingeben. Nur für die Diagnose.
+        public bool PasswordUnreadable;
 
         public bool IsComplete { get { return Server.Length > 0 && School.Length > 0 && User.Length > 0; } }
         public string Label { get { return User + " @ " + School; } }
@@ -24,21 +26,30 @@ namespace StundenplanWidget
     public class WidgetDef
     {
         public string Id = "";
-        public string Kind = "timetable";      // timetable | homework | exams | classreg | all (Sammel) | overview
+        public string Kind = "timetable";      // timetable | homework | exams | classreg | absences | messages | all (Sammel) | overview
         public string ChildKey = "";           // "<Zugang>:<Schüler-ID>", "" = alle
-        public string Section = "timetable";   // Sammel: gewählter Reiter
+        public string Section = "timetable";   // Sammel: aktiver Reiter
+        public List<string> Tabs = new List<string>();   // Sammel: gewählte Bereiche, leer = alle
+        public string Presentation = "list";   // Sammel: Darstellung, "list" (Vorgabe) oder "tabs"
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
+        public int Height;                     // 0 = so hoch wie der Inhalt, sonst fest (kürzt ganze Einträge)
         public bool TopMost;
-        public WidgetDef Clone() { return (WidgetDef)MemberwiseClone(); }
+        public WidgetDef Clone()
+        {
+            var w = (WidgetDef)MemberwiseClone();
+            w.Tabs = new List<string>(Tabs);
+            return w;
+        }
     }
 
     /// Einstellungen in %APPDATA%\StundenplanWidget\config.txt (Passwörter per DPAPI verschlüsselt).
-    /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>,
+    /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>
+    /// (tabs: Bereiche des Sammelwidgets, kommagetrennt, leer = alle; presentation: list oder tabs, fehlt = list),
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
-        public const int MinWidth = 220, MaxWidth = 700;
-        public static readonly string[] Kinds = { "timetable", "homework", "exams", "classreg", "all", "overview" };
+        public const int MinWidth = 220, MaxWidth = 700, MinHeight = 120, MaxHeight = 1600, DefaultFixedHeight = 420;
+        public static readonly string[] Kinds = { "timetable", "homework", "exams", "classreg", "absences", "messages", "all", "overview" };
 
         public List<Account> Accounts = new List<Account>();
         public List<WidgetDef> Widgets = new List<WidgetDef>();
@@ -48,9 +59,13 @@ namespace StundenplanWidget
         public int RefreshMinutes = 30, OpacityPercent = 92, DefaultWidth = 300;
         public string Theme = "auto";          // auto | dark | light
         // Design „Jahreszeiten & Feste“
-        public string Design = "standard";     // standard | saisonal
+        public string Design = "standard";     // eines aus Feste.Designs
         public string Festival = "";                 // "" oder eines aus Feste.Festivals (höchstens ein Fest)
         public int IslamicOffset = 0;
+        // Anordnung aller Widgets (Layout.cs): frei = jedes bleibt, wo es steht (auch bei Einstellungen ohne diese Zeilen)
+        public string Layout = "frei";         // eines aus Arranger.Layouts
+        public string LayoutSide = "rechts";   // eines aus Arranger.Sides
+        public int LayoutColumns = 2;          // Spalten bei „block“ (1–6)
         public bool Migrated;                  // beim Laden aus Version 1 übernommen
 
         public bool IsComplete
@@ -65,7 +80,9 @@ namespace StundenplanWidget
                 case "timetable": return "Stundenplan";
                 case "homework": return "Hausübungen";
                 case "exams": return "Tests";
-                case "classreg": return "Klassenbuch";
+                case "classreg": return "Klassenbucheinträge";
+                case "absences": return "Abwesenheiten";
+                case "messages": return "Mitteilungen";
                 case "all": return "Sammelwidget";
                 case "overview": return "Übersicht";
             }
@@ -169,7 +186,7 @@ namespace StundenplanWidget
                         case "server": a.Server = v.Trim(); break;
                         case "school": a.School = v.Trim(); break;
                         case "user": a.User = v.Trim(); break;
-                        case "password": a.Password = Unprotect(v); break;
+                        case "password": a.Password = Unprotect(v, out a.PasswordUnreadable); break;
                         case "class": a.ClassName = v.Trim(); break;
                     }
                 }
@@ -184,9 +201,12 @@ namespace StundenplanWidget
                         case "kind": w.Kind = Array.IndexOf(Kinds, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
                         case "child": w.ChildKey = v.Trim(); break;
                         case "section": w.Section = Array.IndexOf(Views.Sections, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
+                        case "tabs": w.Tabs = ParseTabs(v); break;
+                        case "presentation": w.Presentation = v.Trim() == Views.PresentationTabs ? Views.PresentationTabs : Views.PresentationList; break;
                         case "x": w.X = ToInt(v, int.MinValue); break;
                         case "y": w.Y = ToInt(v, int.MinValue); break;
                         case "width": w.Width = Clamp(ToInt(v, 300), MinWidth, MaxWidth); break;
+                        case "height": { int hh = ToInt(v, 0); w.Height = hh <= 0 ? 0 : Clamp(hh, MinHeight, MaxHeight); break; }
                         case "topmost": w.TopMost = v.Trim() == "1"; break;
                     }
                 }
@@ -251,11 +271,17 @@ namespace StundenplanWidget
             if (Theme != "dark" && Theme != "light") Theme = "auto";
             OpacityPercent = Clamp(ToInt(Get(map, "opacity", ""), 92), 40, 100);
             DefaultWidth = Clamp(ToInt(Get(map, "width", ""), 300), MinWidth, MaxWidth);
-            Design = Get(map, "design", "standard") == "saisonal" ? "saisonal" : "standard";
+            Design = Get(map, "design", "standard");
+            if (Array.IndexOf(Feste.Designs, Design) < 0) Design = "standard";
             // bis 2.0.0-beta: "festivals" als Liste mit mehreren Festen → das erste übernehmen
             Festival = map.ContainsKey("festival") ? Get(map, "festival", "").Trim() : Feste.FestivalFromList(Get(map, "festivals", "").Split(','));
             if (Array.IndexOf(Feste.Festivals, Festival) < 0) Festival = "";
             IslamicOffset = Clamp(ToInt(Get(map, "islamicOffset", ""), 0), -2, 2);
+            Layout = Get(map, "layout", "frei").Trim();
+            if (Array.IndexOf(Arranger.Layouts, Layout) < 0) Layout = "frei";
+            LayoutSide = Get(map, "layoutSide", "rechts").Trim();
+            if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = "rechts";
+            LayoutColumns = Clamp(ToInt(Get(map, "layoutColumns", ""), 2), 1, 6);
         }
 
         /// Version 1: ein Zugang und ein Fenster (server, school, user, password, class, mode, x, y, width …).
@@ -267,7 +293,7 @@ namespace StundenplanWidget
             c.Migrated = true;
             var a = new Account();
             a.Server = Get(map, "server", "").Trim(); a.School = Get(map, "school", "").Trim(); a.User = Get(map, "user", "").Trim();
-            a.Password = Unprotect(Get(map, "password", "")); a.ClassName = Get(map, "class", "").Trim();
+            a.Password = Unprotect(Get(map, "password", ""), out a.PasswordUnreadable); a.ClassName = Get(map, "class", "").Trim();
             if (a.Server.Length > 0 || a.School.Length > 0 || a.User.Length > 0)
             {
                 a.Id = c.NewAccountId();
@@ -284,6 +310,16 @@ namespace StundenplanWidget
         }
 
         static string Get(Dictionary<string, string> map, string k, string def) { string v; return map.TryGetValue(k, out v) ? v : def; }
+
+        /// "classreg,absences" → bekannte Bereiche in fester Reihenfolge; leer (oder fehlt die Zeile) = alle.
+        static List<string> ParseTabs(string v)
+        {
+            var given = new List<string>();
+            foreach (string t in (v ?? "").Split(',')) given.Add(t.Trim());
+            var list = new List<string>();
+            foreach (string s in Views.Sections) if (given.Contains(s)) list.Add(s);
+            return list;
+        }
         static int ToInt(string s, int def)
         {
             int v; return int.TryParse((s ?? "").Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : def;
@@ -302,6 +338,7 @@ namespace StundenplanWidget
             w("refreshMinutes", RefreshMinutes); w("shortNames", ShortNames ? "1" : "0"); w("showTeacher", ShowTeacher ? "1" : "0");
             w("theme", Theme); w("opacity", OpacityPercent); w("width", DefaultWidth);
             w("design", Design); w("festival", Festival); w("islamicOffset", IslamicOffset);
+            w("layout", Layout); w("layoutSide", LayoutSide); w("layoutColumns", LayoutColumns);
             foreach (var a in Accounts)
             {
                 string p = "account." + a.Id + ".";
@@ -313,8 +350,8 @@ namespace StundenplanWidget
             foreach (var x in Widgets)
             {
                 string p = "widget." + x.Id + ".";
-                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section);
-                w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "topmost", x.TopMost ? "1" : "0");
+                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section); w(p + "tabs", string.Join(",", x.Tabs.ToArray())); w(p + "presentation", x.Presentation);
+                w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "height", x.Height); w(p + "topmost", x.TopMost ? "1" : "0");
             }
             string tmp = FilePath + ".tmp";
             File.WriteAllText(tmp, sb.ToString(), new UTF8Encoding(false));
@@ -349,8 +386,12 @@ namespace StundenplanWidget
             }
         }
 
-        static string Unprotect(string stored)
+        /// Fester Text der Diagnose, wenn sich ein Passwort nicht entschlüsseln lässt (ohne Meldung von Windows).
+        public const string DpapiReadFixed = "Windows-Verschlüsselung (DPAPI): Lesen fehlgeschlagen";
+
+        static string Unprotect(string stored, out bool failed)
         {
+            failed = false;
             try
             {
                 if (stored.StartsWith("dpapi:"))
@@ -358,7 +399,7 @@ namespace StundenplanWidget
                 if (stored.StartsWith("b64:"))
                     return Encoding.UTF8.GetString(Convert.FromBase64String(stored.Substring(4)));
             }
-            catch { }
+            catch { failed = stored.Length > 0; }
             return "";
         }
 

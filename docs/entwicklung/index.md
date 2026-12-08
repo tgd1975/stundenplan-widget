@@ -20,9 +20,12 @@ linux/          Conky-Widgets (Python ≥ 3.10, nur Standardbibliothek)
   stundenplan.py  Kommandozeile, Conky-Ausgabe, Widget-Verwaltung
 assets/decor/   Schmuckbilder (erzeugt mit tools/make_decor.py)
 tools/          mock_untis.py (nachgebauter WebUntis-Server), make_decor.py, make_logo.py, versionen.py
-docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md nur im Repo
+docs/           Website mit der Anleitung (MkDocs); entwicklung/, feste/ und DESIGN.md nur im Repo
+  feste/        Regeln für alle Feste, je Fest ein Konzept zur fachkundigen Durchsicht
   gestaltung/   Logo, Farben, Schrift (README.md, tokens.json), CSS der Website
 .github/        CI, Releases, Pages, Issue-Vorlagen
+.claude/        Skills und Agents für Claude Code (Abläufe, Umsetzer, Prüfer)
+konzepte/       Konzepte: offen/ in Arbeit, erledigt/ umgesetzt oder verworfen (README.md)
 ```
 
 ## Grundsätze
@@ -34,8 +37,10 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
 2. **Keine Abhängigkeiten zur Laufzeit.** Windows: nur .NET-Framework-Bordmittel, kompilierbar mit
    dem eingebauten C#-5-Compiler. Android: nur Framework-APIs (kein AndroidX). iPhone und Mac: nur Apple-Frameworks (keine Swift-Pakete). Linux: nur die
    Python-Standardbibliothek. Das hält Installation und Prüfung einfach.
-3. **Eine Sitzung pro Konto, sparsam abrufen.** WebUntis erlaubt pro Konto nur eine Sitzung;
-   die Widgets melden sich an, holen alles seriell und melden sich ab.
+3. **Eine Sitzung pro Konto, sparsam abrufen.** Die Widgets melden sich an, holen alles seriell
+   und melden sich ab. Ob WebUntis mehrere API-Sitzungen eines Kontos gleichzeitig zulässt, ist
+   ungeprüft; die Sitzung im Browser beendet ein Abruf nicht
+   ([Schnittstellen](schnittstellen.md)).
 4. **Fehler pro Bereich.** Ein gesperrter Bereich (z. B. Klassenbuch) darf die anderen nicht
    verhindern. Falsche Zugangsdaten stoppen automatische Wiederholungen.
 5. **Keine persönlichen Daten** in Tests, Issues oder Logs. Testdaten sind fiktiv
@@ -43,6 +48,15 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
 6. **Verschlüsselung ist Pflicht, nie eine Option.** Passwörter nur im Schlüsselspeicher des
    Systems, Verbindungen nur über HTTPS, kein Rückfall auf Schwächeres:
    [Sicherheit und Verschlüsselung](sicherheit.md).
+
+## Arten von Dateien
+
+| Art | Wo | Wie sie sich ändert |
+| --- | --- | --- |
+| Dokumentation | `docs/` (Website), `docs/entwicklung/`, die READMEs | wird mit dem Code wahr gehalten; ein Review der Dokumentation korrigiert sie |
+| Vorgabe | `docs/DESIGN.md`, `docs/gestaltung/`, `docs/feste/`, [sicherheit.md](sicherheit.md) | mit der Änderung, die sie betrifft (Skills `alle-plattformen`, `fest`); die Sicherheitsregeln ändert nur der Besitzer |
+| Konzept | `konzepte/offen/`, `konzepte/erledigt/` | durch die Arbeit, zu der es gehört; ein Review liest Entscheidungen, schreibt sie nie um |
+| Todos | `TODO.md` | nach den Regeln im Kopf der Datei |
 
 ## Weiter
 
@@ -52,6 +66,6 @@ docs/           Website mit der Anleitung (MkDocs); entwicklung/ und DESIGN.md n
 - [Website](website.md) – Aufbau, Schreibweise und Bilder der Anleitung
 - [Bauen und Testen](bauen.md)
 - [Branches, CI und Releases](releases.md) – Pull Requests, Commit-Format, Versionen
-- [Release-Branch](release-branch.md) – Konzept: Apple-Jobs raus aus den Pull Requests, Release über `main` → `release`
-- [Mac: Konzept](mac.md) – fünfte Plattform, Menüleisten-App mit Widget-Fenstern (in Umsetzung)
+- [Feste](../feste/README.md) – Regeln für alle Feste, je Fest ein Konzept zur Durchsicht
+- [Konzepte](../../konzepte/README.md) – offene und erledigte Konzepte, ihre Kürzel und ihr Lebenslauf
 - [Mitmachen](mitmachen.md)

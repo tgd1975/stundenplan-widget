@@ -14,6 +14,13 @@ cp "$SRC/stundenplan.py" "$SRC/untis.py" "$SRC/feste.py" "$SRC/einstellungen.py"
 mkdir -p "$DEST/decor" && cp "$SRC/../assets/decor/"*.png "$DEST/decor/"
 chmod +x "$DEST/stundenplan.py" "$DEST/einstellungen.py"
 cp "$SRC/stundenplan-widget.svg" "$ICONS/stundenplan-widget.svg"
+# Version für „Info zu …“: aus dem Paket, sonst aus git (Installation aus einem Checkout)
+rm -f "$DEST/VERSION"
+if [ -f "$SRC/../VERSION" ]; then
+  cp "$SRC/../VERSION" "$DEST/VERSION"
+elif command -v git >/dev/null 2>&1 && v=$(git -C "$SRC" describe --tags --match 'linux-v*' 2>/dev/null); then
+  echo "${v#linux-v}" > "$DEST/VERSION"
+fi
 
 # Eintrag im App-Menü: öffnet das Einstellungsfenster (Name wie die Anwendungs-ID, damit das Fenster
 # im Dock das Symbol bekommt)
@@ -30,6 +37,11 @@ Categories=Education;Utility;
 Keywords=WebUntis;Stundenplan;Schule;Hausübungen;Conky;
 DESKTOP
 command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database "$APPS" >/dev/null 2>&1 || true
+# Liegt hier schon ein Symbol-Cache (von einem anderen Programm), gilt nur er – ohne Neubau fehlt unser Symbol
+# und GNOME zeigt ein Zahnrad
+if [ -f "$DATA/icons/hicolor/icon-theme.cache" ] && command -v gtk-update-icon-cache >/dev/null 2>&1; then
+  gtk-update-icon-cache -q -f -t "$DATA/icons/hicolor" >/dev/null 2>&1 || true
+fi
 
 echo "Installiert nach $DEST"
 echo "Einstellungen: im App-Menü 'Stundenplan-Widget' (oder python3 $DEST/einstellungen.py)"

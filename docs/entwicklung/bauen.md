@@ -56,6 +56,12 @@ Tests (Mock-Server muss laufen):
 cd windows && mcs -langversion:5 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cp StundenplanWidget.exe tests/ && mono tests/test.exe
 ```
 
+Ohne Mono unter Linux mit dem Docker-Image (Mock-Server auf Port 8765, gebaut wird im Container):
+
+```bash
+docker run --rm --network host -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe'
+```
+
 > [!WARNING]
 > **Nur C# 5:** Der in Windows eingebaute Compiler
 > (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`) kann nur C# 5: keine
@@ -148,7 +154,7 @@ cd ios/Core && STUNDENPLAN_MOCK=http://127.0.0.1:8765 swift test
 Ohne Swift unter Linux geht es mit dem offiziellen Docker-Image (Mock-Server läuft auf dem Rechner):
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD":/src -w /src/ios/Core swift:6.1 swift test
+docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/ios/Core swift:6.1 swift test --scratch-path /tmp/build
 ```
 
 **App und Widgets** brauchen einen Mac mit Xcode 16 und [XcodeGen](https://github.com/yonaskolb/XcodeGen)
@@ -186,12 +192,26 @@ cd mac && STUNDENPLAN_MOCK=http://127.0.0.1:8765 swift test
 Ohne Mac laufen die Teile ohne Schlüsselbund und Oberfläche unter Linux mit dem Docker-Image:
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo" -w /repo/mac swift:6.1 swift test --scratch-path /tmp/build
+docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/mac swift:6.1 swift test --scratch-path /tmp/build
 ```
 
 Alles Weitere baut und prüft die CI (`macos-15`) und legt Bildschirmfotos hell und dunkel als
 Artefakt `mac-bildschirmfotos` ab. Aufbau und Startargumente:
 [mac/README.md](https://github.com/tgd1975/stundenplan-widget/blob/main/mac/README.md).
+
+## Docker
+
+Die Container für Swift und Mono hängen das Repo schreibgeschützt ein (`:ro`) und bauen unter
+`/tmp` im Container. So legt Docker keine Dateien von root im Arbeitsverzeichnis an.
+
+Scheitert `docker pull` an einem Anmeldehelfer, den es nicht gibt (zum Beispiel
+`docker-credential-desktop` nach dem Entfernen von Docker Desktop), hilft eine leere
+Konfiguration nur für diesen Aufruf:
+
+```bash
+mkdir -p /tmp/dockercfg && echo '{}' > /tmp/dockercfg/config.json
+DOCKER_CONFIG=/tmp/dockercfg docker pull swift:6.1
+```
 
 ## Dokumentation
 
@@ -225,15 +245,20 @@ Schreibt `assets/decor/*.png`. Android, iPhone und Windows übernehmen die Bilde
 
 ## Bilder der Android-Widgets
 
-Der Geräte-Test `WidgetBilder` zeichnet Übersicht, Sammel, Hausübungen und Stundenplan gegen den
-Mock-Server (Uhrzeit fest 10:40), im Standard-Design und in „Jahreszeiten & Feste“, hell und dunkel.
+Der Geräte-Test `WidgetBilder` zeichnet die Widgets gegen den Mock-Server, ein Widget je Bild, hell
+und dunkel, in doppelter Auflösung. Beim Design `standard` entstehen alle acht Widgets und die
+Ausschnitte für „Farben und Zeichen“ (`android-<widget>_<zeichen>-…`), bei Jahreszeiten und Festen
+der Stundenplan. Welches Design an welchem Tag aufgenommen wird, steht in `tools/android_bilder.sh`;
+der Mock-Server liefert dafür auf Wunsch des Tests Daten zu diesem Tag.
+
 Mit laufendem Emulator und Mock-Server (`python3 tools/mock_untis.py 8765`, siehe
 [Emulator ohne Android Studio](#emulator-ohne-android-studio)):
 
 ```bash
-tools/android_bilder.sh
+tools/android_bilder.sh                  # alle Designs, oder z. B.: tools/android_bilder.sh standard
+uv run tools/website_bilder.py           # standard verkleinert nach docs/assets/bilder/
+uv run tools/website_bilder.py chanukka  # ein anderes Design
 ```
 
-Die PNGs liegen dann in `android/app/build/bilder/`; nach `docs/assets/bilder/` kopieren. Die CI
-erzeugt sie bei jedem PR mit Android-Änderungen im Emulator (Android 15) als Artefakt
-`android-bilder`.
+Die PNGs liegen zuerst in `android/app/build/bilder/`. Die CI erzeugt sie bei jedem PR mit
+Android-Änderungen im Emulator (Android 15) als Artefakt `android-bilder`.

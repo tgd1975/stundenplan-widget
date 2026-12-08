@@ -43,11 +43,11 @@ class SettingsActivity : Activity() {
     private lateinit var showTeacher: CheckBox
     private lateinit var themeStandard: RadioButton
     private lateinit var themeSeasonal: RadioButton
-    private lateinit var festivalsBox: LinearLayout
     private lateinit var offsetBox: LinearLayout
     private lateinit var islamicOffset: Spinner
     private lateinit var status: TextView
     private val festivalButtons = LinkedHashMap<String, RadioButton>()   // "" = keines
+    private val designButtons = linkedMapOf<String, RadioButton>()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -73,7 +73,6 @@ class SettingsActivity : Activity() {
         showTeacher = v(R.id.show_teacher)
         themeStandard = v(R.id.theme_standard)
         themeSeasonal = v(R.id.theme_seasonal)
-        festivalsBox = v(R.id.festivals_box)
         offsetBox = v(R.id.offset_box)
         islamicOffset = v(R.id.islamic_offset)
         status = v(R.id.status)
@@ -99,7 +98,17 @@ class SettingsActivity : Activity() {
             offsets.map { when { it == 0 -> "nicht verschieben"; it == 1 -> "1 Tag später"; it == -1 -> "1 Tag früher"
                 it > 0 -> "$it Tage später"; else -> "${-it} Tage früher" } })
         islamicOffset.setSelection(offsets.indexOf(cfg.islamicOffset).coerceAtLeast(0))
-        (if (cfg.theme == "saisonal") themeSeasonal else themeStandard).isChecked = true
+        val designs = themeStandard.parent as RadioGroup
+        designButtons["standard"] = themeStandard
+        designButtons["saisonal"] = themeSeasonal
+        for ((key, name) in Feste.COLOR_THEMES) {
+            val rb = RadioButton(this)
+            rb.id = View.generateViewId()
+            rb.text = name
+            designs.addView(rb)
+            designButtons[key] = rb
+        }
+        (designButtons[cfg.theme] ?: themeStandard).isChecked = true
         updateThemeVisibility()
 
         val onDisplay = { saveDisplay() }
@@ -107,17 +116,19 @@ class SettingsActivity : Activity() {
         showTeacher.setOnCheckedChangeListener { _, _ -> onDisplay() }
         interval.onItemSelectedListener = selected { onDisplay() }
         islamicOffset.onItemSelectedListener = selected { saveTheme() }
-        themeStandard.setOnCheckedChangeListener { _, _ -> saveTheme() }
-        themeSeasonal.setOnCheckedChangeListener { _, _ -> saveTheme() }
+        for (rb in designButtons.values) rb.setOnCheckedChangeListener { _, checked -> if (checked) saveTheme() }
 
+        v<Button>(R.id.about).setOnClickListener { startActivity(Intent(this, AboutActivity::class.java)) }
         v<Button>(R.id.add_account).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
         v<Button>(R.id.refresh_now).setOnClickListener {
-            if (!Settings.load(this).isComplete) {
-                setStatus("Bitte zuerst einen Zugang hinzufügen.", true)
-            } else {
-                Scheduler.refreshNow(this, true)
-                setStatus("Aktualisiere im Hintergrund …", false)
-                render()
+            CrashLog.guard(this, "Jetzt aktualisieren") {
+                if (!Settings.load(this).isComplete) {
+                    setStatus("Bitte zuerst einen Zugang hinzufügen.", true)
+                } else {
+                    Scheduler.refreshNow(this, true)
+                    setStatus("Aktualisiere im Hintergrund …", false)
+                    render()
+                }
             }
         }
         ready = true
@@ -168,13 +179,12 @@ class SettingsActivity : Activity() {
     private fun saveTheme() {
         updateThemeVisibility()
         if (!ready) return
-        Settings.saveTheme(this, if (themeSeasonal.isChecked) "saisonal" else "standard",
+        Settings.saveTheme(this, designButtons.entries.firstOrNull { it.value.isChecked }?.key ?: "standard",
             festivalButtons.entries.firstOrNull { it.value.isChecked }?.key.orEmpty(), offsets[islamicOffset.selectedItemPosition.coerceIn(0, offsets.size - 1)])
         render()
     }
 
     private fun updateThemeVisibility() {
-        festivalsBox.visibility = if (themeSeasonal.isChecked) View.VISIBLE else View.GONE
         val islamic = festivalButtons["ramadan"]?.isChecked == true
         offsetBox.visibility = if (islamic) View.VISIBLE else View.GONE
     }
@@ -250,7 +260,7 @@ class SettingsActivity : Activity() {
         }
         box.addView(label("Anzeigename (leer = aus WebUntis: ${k.data.child.name})"))
         box.addView(name)
-        box.addView(label("Geburtstag (für die Ballons im Design „Jahreszeiten & Feste“)"))
+        box.addView(label("Geburtstag (für die Ballons)"))
         box.addView(bday)
         val dialog = AlertDialog.Builder(this)
             .setTitle(k.name)

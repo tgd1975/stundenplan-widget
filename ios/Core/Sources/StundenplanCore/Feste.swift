@@ -29,6 +29,9 @@ struct ThemeState: Equatable {
     var candles: Int = 0         // Chanukka: Zahl der Lichter (1–8)
 
     var isStandard: Bool { key == "standard" }
+    /// Farbvorlagen und Jahreszeiten färben auch Titel und laufende Stunde; Feste nur Akzent und Schmuck.
+    var isVivid: Bool { Feste.colorThemes.contains { $0.key == key } || Feste.seasons.contains(key) }
+    var isAlwaysDark: Bool { key == "goth" }   // schwarz, auch am hellen Gerät
 
     func palette(dark: Bool) -> Palette {
         let p = Feste.palettes[key] ?? Feste.palettes["standard"]!
@@ -37,7 +40,7 @@ struct ThemeState: Equatable {
 }
 
 struct ThemeSettings: Equatable, Codable {
-    var theme: String = "standard"          // "standard" oder "saisonal"
+    var theme: String = "standard"          // eines aus Feste.designs
     var festival: String = ""               // "" oder eines aus Feste.festivals (höchstens ein Fest)
     var islamicOffset: Int = 0              // −2 … +2 Tage
 
@@ -73,7 +76,7 @@ enum Feste {
     /** Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest. */
     static let festivals = ["weihnachten", "chanukka", "ramadan"]
     static let festivalNames = [
-        "weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka": "Chanukka",
+        "weihnachten": "Weihnachten (Advent bis 6. Jänner)", "chanukka": "Chanukka",
         "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)",
     ]
 
@@ -88,30 +91,55 @@ enum Feste {
     }
 
     /** Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py). */
-    static let adventMotive = ["tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
-        "stechpalme", "faeustlinge"]
+    static let adventMotive = ["tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
+        "bratapfel", "faeustlinge"]
+
+    /** Bilder im Ramadan, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0), danach wieder von vorn (wie RAMADAN_MOTIVE in feste.py). */
+    static let ramadanMotive = ["ramadan", "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse",
+        "ramadan_fenster", "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee",
+        "ramadan_laternen", "ramadan_sterne", "ramadan_lokum"]
+
+    /** Bilder am 1., 2. und 3. Schawwal (wie ZUCKERFEST_MOTIVE in feste.py). */
+    static let zuckerfestMotive = ["zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk"]
 
     /** Alle Schmuckbilder (assets/decor/<name>.png). */
-    static let ornaments = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] +
-        (1...8).map { "chanukka\($0)" } + (1...4).map { "advent\($0)" } +
-        ["krippe", "engel", "stern", "stiefel"] + adventMotive
+    static let ornaments: [String] = {
+        var out = ["winter", "fruehling", "sommer", "herbst", "weihnachten", "geburtstag", "neujahr"]
+        out += (1...8).map { "chanukka\($0)" }
+        out += (1...4).map { "advent\($0)" }
+        out += ["krippe", "engel", "stern", "stiefel"]
+        return out + adventMotive + ramadanMotive + zuckerfestMotive
+    }()
+
+    /** Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal". */
+    static let colorThemes: [(key: String, name: String)] = [
+        ("weltraum", "Weltraum"), ("ozean", "Ozean"), ("dschungel", "Dschungel"), ("einhorn", "Einhorn"), ("lava", "Lava"), ("goth", "Goth"),
+    ]
+    static let seasons = ["winter", "fruehling", "sommer", "herbst"]
+    static var designs: [String] { ["standard", "saisonal"] + colorThemes.map { $0.key } }
 
     /** Farben je Design: (dunkel, hell). */
     static let palettes: [String: (dark: Palette, light: Palette)] = [
         "standard": (Palette("20242E", "5CA0FF"), Palette("FCFCFE", "1A73E8")),
-        "winter": (Palette("1C2433", "8EC5FF"), Palette("F3F7FC", "2B6CB0")),
-        "fruehling": (Palette("1D2A22", "7FD49B"), Palette("F4FAF3", "2F8F4E")),
-        "sommer": (Palette("2A2619", "FFD166"), Palette("FFFAEC", "B7791F")),
-        "herbst": (Palette("2B211A", "F4A261"), Palette("FCF6EF", "C05621")),
+        "winter": (Palette("122637", "DDF4FF"), Palette("E8F6FF", "0B628C")),
+        "fruehling": (Palette("132818", "8BE8A2"), Palette("EDFAEF", "14743F")),
+        "sommer": (Palette("2A2406", "FFDA45"), Palette("FFF8D6", "875800")),
+        "herbst": (Palette("2C1D0A", "F5A443"), Palette("FDF3E3", "96480A")),
         "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
         "chanukka": (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
-        "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
+        "ramadan": (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "866A1E")),
         "zuckerfest": (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
         "geburtstag": (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
         "neujahr": (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
+        "weltraum": (Palette("181140", "FFD45C"), Palette("F5F2FF", "5B2FC0")),
+        "ozean": (Palette("0A2231", "4FD8E8"), Palette("ECFAFC", "006C7A")),
+        "dschungel": (Palette("13230F", "A6E35A"), Palette("F2F9E9", "3D6B12")),
+        "einhorn": (Palette("2A1433", "FF8EE0"), Palette("FFF1FA", "A8158A")),
+        "lava": (Palette("29130F", "FF8A4C"), Palette("FFF3EC", "B23A00")),
+        "goth": (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
     ]
 
-    /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
+    /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Jänner 1). */
     private static let ordinal1970 = 719163
     static func fromOrdinal(_ rd: Int) -> Day { Day(epochDay: rd - ordinal1970) }
     static func toOrdinal(_ d: Day) -> Int { d.epochDay + ordinal1970 }
@@ -207,30 +235,29 @@ enum Feste {
         return (d, m, y)
     }
 
-    /** [(Name, Alter oder 0)] der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
+    /** Namen der Kinder mit Geburtstag am Tag d. Am 28.02. feiern 29.02.-Kinder
      *  in Nicht-Schaltjahren mit. */
-    static func birthdayToday(_ birthdays: [(String, String)], _ d: Day) -> [(String, Int)] {
-        var out: [(String, Int)] = []
+    static func birthdayToday(_ birthdays: [(String, String)], _ d: Day) -> [String] {
+        var out: [String] = []
         for (name, spec) in birthdays {
             guard let b = parseBirthday(spec) else { continue }
             var hit = d.day == b.day && d.month == b.month
             if b.day == 29 && b.month == 2 && !Day.isLeap(d.year) { hit = d.day == 28 && d.month == 2 }
-            if hit { out.append((name, b.year != 0 ? d.year - b.year : 0)) }
+            if hit { out.append(name) }
         }
         return out
     }
 
     // ------------------------------------------------------------------ Aktives Design
 
-    /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit. Nur Farben und Schmuckbild, kein Text. */
+    /** Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design. Feste gelten zu jedem Design. */
     static func themeFor(_ now: DateTime, _ settings: ThemeSettings, _ birthdays: [(String, String)] = []) -> ThemeState {
-        if settings.theme != "saisonal" { return ThemeState(key: "standard") }
         let d = now.day
         let fest = settings.festival
 
         if !birthdayToday(birthdays, d).isEmpty { return ThemeState(key: "geburtstag", ornament: "geburtstag") }
 
-        if (d.month == 12 && d.day == 31) || (d.month == 1 && d.day <= 2) {   // Silvester und Neujahr: unabhängig vom Fest
+        if (d.month == 12 && d.day == 31) || (d.month == 1 && d.day == 1) {   // Silvester und Neujahr: unabhängig vom Fest
             return ThemeState(key: "neujahr", ornament: "neujahr")
         }
 
@@ -245,7 +272,7 @@ enum Feste {
                 return ThemeState(key: "weihnachten", ornament: adventMotive[tage % adventMotive.count])   // sonst jeden Tag ein anderes Bild
             }
             if (d.month == 12 && d.day >= 24) || (d.month == 1 && d.day <= 6) {
-                // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                // Krippe, Engel, Stern zu Dreikönig, sonst Christbaum
                 let bild = d.month == 12 && d.day == 24 ? "krippe" : d.month == 12 && d.day == 26 ? "engel" : d.month == 1 && d.day == 6 ? "stern" : "weihnachten"
                 return ThemeState(key: "weihnachten", ornament: bild)
             }
@@ -267,18 +294,21 @@ enum Feste {
             let off = min(2, max(-2, settings.islamicOffset))
             for y in [d.year, d.year - 1] {
                 for first in eidAlFitrDays(y, off) where d >= first && d <= first.plus(2) {
-                    return ThemeState(key: "zuckerfest", ornament: "zuckerfest")
+                    return ThemeState(key: "zuckerfest", ornament: zuckerfestMotive[first.days(to: d)])
                 }
             }
             for y in [d.year, d.year - 1] {
                 for (start, end) in ramadanRanges(y, off) where d >= start && d <= end {
-                    return ThemeState(key: "ramadan", ornament: "ramadan")
+                    return ThemeState(key: "ramadan", ornament: ramadanMotive[start.days(to: d) % ramadanMotive.count])   // jeden Tag ein anderes Bild
                 }
             }
         }
 
-        let s = season(d)
-        return ThemeState(key: s, ornament: s)
+        if settings.theme == "saisonal" {
+            let s = season(d)
+            return ThemeState(key: s, ornament: s)
+        }
+        return ThemeState(key: colorThemes.contains { $0.key == settings.theme } ? settings.theme : "standard")
     }
 
     /**
@@ -286,7 +316,7 @@ enum Feste {
      * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. nil = keiner.
      */
     static func nextChange(_ now: DateTime, _ settings: ThemeSettings) -> DateTime? {
-        if settings.theme != "saisonal" || settings.festival != "chanukka" || now.hour >= 16 { return nil }
+        if settings.festival != "chanukka" || now.hour >= 16 { return nil }
         let d = now.day
         for y in [d.year, d.year - 1] {
             let first = hanukkahFirstDay(y)

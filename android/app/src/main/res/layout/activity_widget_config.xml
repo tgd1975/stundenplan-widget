@@ -77,9 +77,30 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <TextView style="@style/Section" android:text="Reiter beim Start" />
+                <TextView style="@style/Section" android:text="Darstellung" />
 
                 <RadioGroup
+                    android:id="@+id/layout_choice"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/layout_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Liste – die Bereiche untereinander, je mit Überschrift" />
+
+                    <RadioButton
+                        android:id="@+id/layout_tabs"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="Reiter – ein Bereich, zum Umschalten antippen" />
+                </RadioGroup>
+
+                <TextView style="@style/Section" android:text="Bereiche" />
+
+                <LinearLayout
                     android:id="@+id/sections"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

@@ -10,14 +10,16 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
 | **Stundenplan** | heutiger Schultag, nach der letzten (nicht entfallenen) Stunde der nächste („Morgen“, freitags „Montag“); Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweise; Doppelstunden zusammengefasst |
 | **Hausübungen** | offene Hausübungen nach Fälligkeit (heute/morgen fällig orange), danach erledigte ausgegraut mit ✓ |
 | **Tests** | Tests/Schularbeiten der nächsten sechs Wochen: Datum, Uhrzeit, Fach, Art, Stoff, Raum (in ≤ 3 Tagen violett) |
-| **Klassenbuch** | letzte 30 Tage: Abwesenheiten (offen = rot, entschuldigt), Verspätungen, Einträge mit Grund und Fach |
-| **Sammel** | alle vier Bereiche in einem Widget, Reiter *Stundenplan · HÜ · Tests · Klassenbuch* zum Umschalten |
-| **Übersicht** | das Wichtigste auf einen Blick: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbuch-Eintrag |
+| **Klassenbucheinträge** | letzte 30 Tage: Einträge mit Grund, Fach und Text |
+| **Abwesenheiten** | letzte 30 Tage: Abwesenheiten und Verspätungen (offen = rot, entschuldigt) |
+| **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉): ungelesene immer (blau), gelesene der letzten 30 Tage |
+| **Sammel** | mehrere Bereiche in einem Widget – welche und ob als Liste (Vorgabe, mit Abschnittsüberschriften; der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“) oder mit Reitern *Plan · HÜ · Tests · Einträge · Abwesend · Mitteil.* wählst du beim Einrichten |
+| **Übersicht** | das Wichtigste auf einen Blick: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
 
 - Entfall rot (durchgestrichen), Vertretung/Raumänderung orange, Prüfung/Test violett, laufende Stunde
   hervorgehoben, Vergangenes ausgegraut
 - Hell/Dunkel automatisch; ab Android 12 Farben passend zum Hintergrundbild
-- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Reiter),
+- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Darstellung, Bereiche),
   Tippen auf einen Eintrag = Untis-Mobile-App öffnen (sonst WebUntis im Browser)
 - Fehler eines Bereichs (z. B. „Hausübungen: Keine Berechtigung …“) stehen im Widget, die anderen
   Bereiche laufen weiter; Anmeldefehler eines Zugangs stehen in der roten Zeile unten
@@ -37,19 +39,19 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
   - Übersicht mit „Alle zusammen“: alle Kinder in einer Liste, jeweils mit Vornamen.
 - Mehrere Widgets gleichzeitig sind möglich, z. B. ein Stundenplan pro Kind.
 
-## Design „Jahreszeiten & Feste“
+## Design und Feste
 
-In der App unter *Design* wählbar (Standard: aus). Dann bekommt das Widget je nach Jahreszeit
-einen getönten Hintergrund, ein Schmuckbild rechts oben und eine Akzentfarbe für Reiter und
-Trennlinie; Text zeigt das Design keinen.
+In der App unter *Design*: Standard, Jahreszeiten (meteorologisch) oder eine Farbvorlage – Weltraum,
+Ozean, Dschungel, Einhorn, Lava, Goth (immer schwarz). Unabhängig davon unter *Feste* höchstens ein
+Fest. Jahreszeiten und Feste bringen einen getönten Hintergrund, ein Schmuckbild rechts oben und eine
+Akzentfarbe; Text zeigen sie keinen.
 
-- Jahreszeiten (meteorologisch) immer; dazu höchstens ein Fest: Weihnachten (Advent bis 6. Januar),
+- Feste: Weihnachten (Advent bis 6. Jänner),
   Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
-- Silvester und Neujahr (31. Dezember bis 2. Januar): Feuerwerk, unabhängig vom gewählten Fest.
-- Geburtstage: Gruß für das gerade angezeigte Kind („Alles Gute zum 11. Geburtstag, Mia!“ – mit
-  Jahr inklusive Alter); bei der Übersicht für alle gewählten Kinder.
+- Silvester und Neujahr (31. Dezember und 1. Jänner): Feuerwerk, unabhängig vom gewählten Fest.
+- Geburtstage: Ballons für das gerade angezeigte Kind; bei der Übersicht für alle gewählten Kinder.
 - Textfarben bleiben die des Grunddesigns (Lesbarkeit).
 
 ## Installation
@@ -73,13 +75,32 @@ Eigenen Schlüssel einrichten: `keystore.properties.example` nach `keystore.prop
 kopieren und ausfüllen (beides wird von git ignoriert). Ohne diese Datei signiert
 `assembleRelease` mit dem Debug-Schlüssel des jeweiligen Rechners.
 
+## Info und Diagnose
+
+In der App oben rechts „Info“: Version, Hinweis auf das inoffizielle Projekt, Lizenz (MIT, Text
+anzeigbar), Links zu Website, Anleitung, Quelltext, „Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon
+ausgefüllt: Plattform, Gerät, Android-Version, App-Version; `Links.geraetLink`). Unter „Fehlerbehandlung“
+stehen App- und Android-Version (zum Kopieren, ohne Namen, Schulen oder Zugänge) und der Knopf
+„Diagnose erstellen …“: Er ruft jeden Zugang einmal ab und schneidet die Antworten mit. Im Bericht
+(JSON, `version: 2`, dasselbe Format und dieselben Regeln wie unter Linux mit `stundenplan.py diagnose`)
+sind Texte und Namen durch `<Text, N Zeichen>` ersetzt, Kennungen (Zahlen unter `id`/`…Id`/`…Ids`
+und Schlüssel aus Ziffern) durch fortlaufende Nummern 1, 2, 3 …, Geburtsdaten durch `<Datum>`, Listen
+auf drei Einträge gekürzt. Fehler stehen nur als fester Text „<Code>: <Text>“ da, ohne Server, Schule,
+Benutzer, Klasse und ohne Text der Schule; Passwort, Token und Sitzungsschlüssel kommen nicht hinein.
+Der Bericht erscheint zur Durchsicht und lässt sich über den Teilen-Dialog des Systems weitergeben.
+Es entsteht keine Datei. Die Testfälle der Regeln (`app/src/test/resources/diagnose/anonymisieren.json`)
+teilen sich alle Plattformen; sie laufen in `DiagnoseTest` (JVM) und `DiagnoseDeviceTest` (Gerät).
+Zahlen werden für die Diagnose exakt gelesen (`ExactJson`, Rohtext statt `Long`/`Double` von
+`org.json`): jede Zahl über 0 unter einem Kennungsschlüssel wird zur Ersatznummer, in jeder
+Schreibweise (`1234`, `1234.0`, `1.234e3`) und Größe; gleicher Wert gleiche Nummer, ohne Rundung.
+
 ## Aktualisierung & Akku
 
 - Daten werden per JobScheduler (Android-Bordmittel, keine Zusatzbibliotheken) alle 30 Minuten
   (einstellbar 15 min – 4 h) geladen, nur bei bestehender Netzverbindung. Die Zugänge werden
   nacheinander abgerufen, je Zugang **eine** Sitzung (WebUntis erlaubt pro Konto nur eine).
 - Abgerufen werden Stundenplan heute + 13 Tage, Hausübungen −7 … +28 Tage, Tests bis +6 Wochen,
-  Klassenbuch der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Die Anzeige
+  Klassenbucheinträge und Abwesenheiten der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Die Anzeige
   wechselt danach ohne erneuten Netzabruf.
 - Zum nächsten Stundenbeginn/-ende, um Mitternacht und (bei Chanukka) um 16 Uhr wird neu
   gezeichnet (ungenauer Alarm, weckt das Gerät nicht).
@@ -108,15 +129,18 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
 - Datenkern in `app/src/main/java/de/stundenplanwidget/app/core/` – ohne Android-Abhängigkeiten
   (nur `java.*` und `org.json`), Port der Referenz `linux/untis.py` bzw. `linux/feste.py`:
   `Session.kt` (Abruf), `Parse.kt`, `Rules.kt` (Tag, Doppelstunden, Listen, Übersicht),
-  `Feste.kt` (Design), `Present.kt` (Widget-Inhalte), `CacheJson.kt`. Die Tests in
+  `Feste.kt` (Design), `Present.kt` (Widget-Inhalte), `CacheJson.kt`, `Diagnose.kt` (anonymisierter
+  Bericht, Port von `anonymize` in `linux/untis.py`). Die Tests in
   `app/src/test/` laufen auf der normalen JVM.
 - Schnittstellen: WebUntis-JSON-RPC (`/WebUntis/jsonrpc.do`: Anmeldung, Stundenplan, Zeitraster,
   Klassenbucheinträge), REST (`/WebUntis/api/rest/view/v1/…` mit Bearer-Token und Tenant-Id:
   Kinder, Hausübungen, Tests, Mitteilungen) und ältere Endpunkte (`/WebUntis/api/…`) als Rückfall.
   Schulsuche über `schoolsearch.webuntis.com`.
 - Zwischenspeicher je Zugang in `state-<id>.json` (App-Daten); Widget-Einstellungen
-  (Kind, Position, Reiter) je Widget in den SharedPreferences.
-- Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert.
+  (Kind, Position, Reiter, Bereiche, Darstellung – fehlt sie: Liste) je Widget in den SharedPreferences.
+- Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert
+  (`allowBackup=false` und `data_extraction_rules.xml`: weder Cloud-Sicherung noch Gerätewechsel
+  nehmen App-Daten mit; die Zugänge werden auf dem neuen Gerät neu eingegeben).
 - Bei „Benutzername oder Passwort falsch“ bzw. „Schule nicht gefunden“ keine weiteren
   automatischen Anmeldeversuche (Schutz vor Kontosperre) – erst nach Änderung des Zugangs oder
   manuellem Aktualisieren.

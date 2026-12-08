@@ -100,6 +100,7 @@ final class StoreTests: StoreTestCase {
             var w = WidgetDef(id: "w1", kind: .combined, width: 9999)
             w.kid = "a1:1234"
             w.section = "exams"
+            w.tabs = ["exams", "quatsch", "classreg"]
             w.x = -120.5
             w.y = 300
             w.topMost = true
@@ -114,6 +115,7 @@ final class StoreTests: StoreTestCase {
         XCTAssertEqual(cfg.widgets[0].widgetKind, .combined)
         XCTAssertEqual(cfg.widgets[0].kid, "a1:1234")
         XCTAssertEqual(cfg.widgets[0].section, "exams")
+        XCTAssertEqual(cfg.widgets[0].tabs, ["exams", "classreg"])
         XCTAssertEqual(cfg.widgets[0].x, -120.5)
         XCTAssertEqual(cfg.widgets[0].y, 300)
         XCTAssertTrue(cfg.widgets[0].topMost)
@@ -129,8 +131,21 @@ final class StoreTests: StoreTestCase {
         let cfg = store.loadConfig()
         XCTAssertEqual(cfg.widgets.first?.kind, "timetable")
         XCTAssertEqual(cfg.widgets.first?.section, "timetable")
+        XCTAssertEqual(cfg.widgets.first?.tabs, [])               // ältere Einstellungen ohne tabs: alle Reiter
         XCTAssertEqual([cfg.refreshMinutes, cfg.opacity, cfg.defaultWidth], [30, 40, 300])
         XCTAssertEqual(cfg.appearance, "auto")
+    }
+
+    /** SI-7: Auch bei fremden Fehlern (mit Pfad, Name, Adresse in Text und Zusatzangaben) bleibt nur Typ, Bereich, Nummer und Stelle. */
+    func testErrorLogOfForeignErrorsHasNoUserInfo() throws {
+        let info: [String: Any] = [NSLocalizedDescriptionKey: "Max Muster bei gym-musterstadt", NSFilePathErrorKey: "/Users/max/Library/x",
+                                   NSURLErrorFailingURLStringErrorKey: "https://\(MockDaten.server)/WebUntis"]
+        store.errors.log(NSError(domain: NSCocoaErrorDomain, code: 513, userInfo: info))
+        let text = try String(contentsOf: dir.appendingPathComponent("error.log"), encoding: .utf8)
+        XCTAssertTrue(text.contains("NSCocoaErrorDomain 513"), text)
+        for word in ["Max", "Muster", "gym-musterstadt", "/Users", "max", MockDaten.server, "WebUntis"] {
+            XCTAssertFalse(text.contains(word), "Protokoll enthält „\(word)“: \(text)")
+        }
     }
 
     /** SI-7: Im Protokoll stehen Fehlertyp und Stelle, keine Texte. */

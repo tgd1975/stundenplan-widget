@@ -1,10 +1,10 @@
 """stundenplan-widget – Jahreszeiten- und Feste-Design (Referenzimplementierung).
 
 Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewählte Fest oder die
-Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember bis 2. Januar) gelten immer,
+Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember und 1. Jänner) gelten immer,
 unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text
-(Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar; im Advent am
-Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Tannenbaum,
+(Regeln: docs/feste/fest.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Jänner; im Advent am
+Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Christbaum,
 Engel und Stern),
 Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
 
@@ -21,8 +21,17 @@ from typing import Dict, List, Optional, Tuple
 
 # Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest.
 FESTIVALS = ("weihnachten", "chanukka", "ramadan")
-FESTIVAL_NAMES = {"weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka": "Chanukka",
+FESTIVAL_NAMES = {"weihnachten": "Weihnachten (Advent bis 6. Jänner)", "chanukka": "Chanukka",
                   "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)"}
+
+# Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
+COLOR_THEMES = {"weltraum": "Weltraum", "ozean": "Ozean", "dschungel": "Dschungel", "einhorn": "Einhorn", "lava": "Lava",
+                "goth": "Goth"}
+ALWAYS_DARK = ("goth",)   # schwarz, auch wenn das Widget oder Gerät auf hell steht
+DESIGNS = ("standard", "saisonal", *COLOR_THEMES)
+SEASONS = ("winter", "fruehling", "sommer", "herbst")
+# Farbvorlagen und Jahreszeiten färben auch Titel und laufende Stunde; Feste nur Akzent und Schmuck.
+VIVID = (*COLOR_THEMES, *SEASONS)
 
 
 def festival_from_list(old) -> str:
@@ -112,8 +121,16 @@ def advent_sunday(year: int, n: int) -> dt.date:
 
 
 # Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent.
-ADVENT_MOTIVE = ("tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel",
-                 "schlitten", "stechpalme", "faeustlinge")
+ADVENT_MOTIVE = ("tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel",
+                 "schlitten", "bratapfel", "faeustlinge")
+
+
+# Bilder im Ramadan, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0), danach wieder von vorn.
+RAMADAN_MOTIVE = ("ramadan", "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse",
+                  "ramadan_fenster", "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee",
+                  "ramadan_laternen", "ramadan_sterne", "ramadan_lokum")
+# Bilder am 1., 2. und 3. Schawwal.
+ZUCKERFEST_MOTIVE = ("zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk")
 
 
 def season(d: dt.date) -> str:
@@ -132,16 +149,22 @@ class Palette:
 # Farben je Design: (dunkel, hell). Textfarben bleiben die des Grunddesigns (Lesbarkeit).
 PALETTES: Dict[str, Tuple[Palette, Palette]] = {
     "standard":    (Palette("20242E", "5CA0FF"), Palette("FCFCFE", "1A73E8")),
-    "winter":      (Palette("1C2433", "8EC5FF"), Palette("F3F7FC", "2B6CB0")),
-    "fruehling":   (Palette("1D2A22", "7FD49B"), Palette("F4FAF3", "2F8F4E")),
-    "sommer":      (Palette("2A2619", "FFD166"), Palette("FFFAEC", "B7791F")),
-    "herbst":      (Palette("2B211A", "F4A261"), Palette("FCF6EF", "C05621")),
+    "winter":      (Palette("122637", "DDF4FF"), Palette("E8F6FF", "0B628C")),
+    "fruehling":   (Palette("132818", "8BE8A2"), Palette("EDFAEF", "14743F")),
+    "sommer":      (Palette("2A2406", "FFDA45"), Palette("FFF8D6", "875800")),
+    "herbst":      (Palette("2C1D0A", "F5A443"), Palette("FDF3E3", "96480A")),
     "weihnachten": (Palette("2A1B1F", "E9C46A"), Palette("FBF6EC", "B22234")),
     "chanukka":    (Palette("172036", "A8CCFF"), Palette("F2F5FC", "1F4E9C")),
-    "ramadan":     (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "8A6D1F")),
+    "ramadan":     (Palette("1A1D33", "E9C46A"), Palette("F7F4EC", "866A1E")),
     "zuckerfest":  (Palette("211D36", "F2C94C"), Palette("FAF6FF", "7B3FB8")),
     "geburtstag":  (Palette("2A1E2D", "FF8FAB"), Palette("FFF4F7", "C2185B")),
     "neujahr":     (Palette("14202E", "7FE0D2"), Palette("F1F8F9", "0F766E")),
+    "weltraum":    (Palette("181140", "FFD45C"), Palette("F5F2FF", "5B2FC0")),
+    "ozean":       (Palette("0A2231", "4FD8E8"), Palette("ECFAFC", "006C7A")),
+    "dschungel":   (Palette("13230F", "A6E35A"), Palette("F2F9E9", "3D6B12")),
+    "einhorn":     (Palette("2A1433", "FF8EE0"), Palette("FFF1FA", "A8158A")),
+    "lava":        (Palette("29130F", "FF8A4C"), Palette("FFF3EC", "B23A00")),
+    "goth":       (Palette("000000", "C9CED9"), Palette("000000", "C9CED9")),
 }
 
 
@@ -157,7 +180,7 @@ class ThemeState:
 
 @dataclasses.dataclass
 class ThemeSettings:
-    theme: str = "standard"                    # "standard" oder "saisonal"
+    theme: str = "standard"                    # eines aus DESIGNS
     festival: str = ""                         # "" oder eines aus FESTIVALS
     islamicOffset: int = 0                     # −2 … +2 Tage
 
@@ -196,16 +219,15 @@ def _is_leap(y: int) -> bool:
 
 
 def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[str, str]] = ()) -> ThemeState:
-    """Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > Jahreszeit."""
-    if settings.theme != "saisonal":
-        return ThemeState("standard")
+    """Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design.
+    Feste sind eine eigene Einstellung und gelten zu jedem Design."""
     d = now.date()
     fest = settings.festival
 
     if birthday_today(list(birthdays), d):
         return ThemeState("geburtstag", "geburtstag")
 
-    if (d.month, d.day) == (12, 31) or (d.month == 1 and d.day <= 2):   # Silvester und Neujahr: unabhängig vom Fest
+    if (d.month, d.day) == (12, 31) or (d.month == 1 and d.day == 1):   # Silvester und Neujahr: unabhängig vom Fest
         return ThemeState("neujahr", "neujahr")
 
     if fest == "weihnachten":
@@ -219,7 +241,7 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
             return ThemeState("weihnachten", ADVENT_MOTIVE[(d - first).days % len(ADVENT_MOTIVE)])   # sonst jeden Tag ein anderes Bild
         if (d.month == 12 and d.day >= 24) or (d.month == 1 and d.day <= 6):
             bild = {(12, 24): "krippe", (12, 26): "engel", (1, 6): "stern"}.get((d.month, d.day), "weihnachten")
-            return ThemeState("weihnachten", bild)   # Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+            return ThemeState("weihnachten", bild)   # Krippe, Engel, Stern zu Dreikönig, sonst Christbaum
 
     if fest == "chanukka":
         for y in (d.year, d.year - 1):
@@ -235,11 +257,13 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
         for y in (d.year, d.year - 1):
             for first in eid_al_fitr_days(y, off):
                 if first <= d <= first + dt.timedelta(days=2):
-                    return ThemeState("zuckerfest", "zuckerfest")
+                    return ThemeState("zuckerfest", ZUCKERFEST_MOTIVE[(d - first).days])
         for y in (d.year, d.year - 1):
             for start, end in ramadan_ranges(y, off):
                 if start <= d <= end:
-                    return ThemeState("ramadan", "ramadan")
+                    return ThemeState("ramadan", RAMADAN_MOTIVE[(d - start).days % len(RAMADAN_MOTIVE)])   # jeden Tag ein anderes Bild
 
-    s = season(d)
-    return ThemeState(s, s)
+    if settings.theme == "saisonal":
+        s = season(d)
+        return ThemeState(s, s)
+    return ThemeState(settings.theme if settings.theme in COLOR_THEMES else "standard")

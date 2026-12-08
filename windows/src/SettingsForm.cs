@@ -6,6 +6,15 @@ using System.Windows.Forms;
 
 namespace StundenplanWidget
 {
+    /// Farben der Dialoge aus docs/gestaltung/tokens.json (ein Test vergleicht sie mit der Datei).
+    public static class Brand
+    {
+        /// „accent“ im hellen Thema (die Fenster sind hell): Links in der Info. Die Überschriften bleiben in der Systemfarbe.
+        public const string AccentLight = "#2b45d4";
+        /// „cancel“ (Rotstift) im hellen Thema: Fehlermeldungen in der Info (tokens.json).
+        public const string CancelLight = "#c42a22";
+    }
+
     /// Gemeinsame Bausteine der Dialoge (Tabelle aus Beschriftung | Feld | Knopf).
     public class DialogBase : Form
     {
@@ -116,16 +125,23 @@ namespace StundenplanWidget
         public readonly Dictionary<string, AccountData> TestedData = new Dictionary<string, AccountData>();
         readonly Config work;
         readonly Dictionary<string, AccountData> states;
-        ListBox lAccounts, lKids;
-        Button bAdd, bEdit, bRemove, bKid, bOk, bCancel;
-        NumericUpDown nRefresh, nWidth, nOpacity, nOffset;
-        ComboBox cTheme, cDesign, cFest;
+        ListBox lAccounts, lKids, lWidgets;
+        Button bAdd, bEdit, bRemove, bKid, bOk, bCancel, bAbout, bUp, bDown;
+        NumericUpDown nRefresh, nWidth, nOpacity, nOffset, nHeight, nColumns;
+        ComboBox cTheme, cDesign, cFest, cHeight, cLayout, cSide;
+        bool updating;
         CheckBox cShort, cTeacher, cAutostart;
         Label lStatus;
 
         class AccountEntry
         {
             public Account A; public string Text = "";
+            public override string ToString() { return Text; }
+        }
+
+        class WidgetEntry
+        {
+            public WidgetDef W; public string Text = "";
             public override string ToString() { return Text; }
         }
 
@@ -151,7 +167,38 @@ namespace StundenplanWidget
             lKids = new ListBox(); lKids.Height = 64; lKids.Dock = DockStyle.Fill; lKids.IntegralHeight = false;
             bKid = Btn("Bearbeiten …"); bKid.MinimumSize = new Size(110, 0);
             AddRow("Kinder", lKids, bKid);
-            Hint("Anzeigename und Geburtstag (für das Design „Jahreszeiten & Feste“).");
+            Hint("Anzeigename und Geburtstag (für die Ballons).");
+
+            Heading("Widgets");
+            lWidgets = new ListBox(); lWidgets.Height = 84; lWidgets.Dock = DockStyle.Fill; lWidgets.IntegralHeight = false;
+            var order = new FlowLayoutPanel(); order.FlowDirection = FlowDirection.TopDown; order.WrapContents = false; order.AutoSize = true; order.Margin = new Padding(0);
+            bUp = Btn("↑"); bDown = Btn("↓");
+            foreach (var b in new[] { bUp, bDown }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(110, 0); order.Controls.Add(b); }
+            var tips = new ToolTip();
+            tips.SetToolTip(bUp, "Weiter nach vorn"); tips.SetToolTip(bDown, "Weiter nach hinten");
+            AddRow("Widgets", lWidgets, order);
+            Hint("Reihenfolge mit den Pfeilen ändern. Zeile, Spalte und Block ordnen in dieser Reihenfolge an.");
+            cHeight = new ComboBox(); cHeight.DropDownStyle = ComboBoxStyle.DropDownList;
+            cHeight.Items.AddRange(new object[] { "so hoch wie der Inhalt", "fest" });
+            cHeight.Width = 200;
+            AddRow("Höhe", cHeight, null);
+            nHeight = Num(Config.MinHeight, Config.MaxHeight, Config.DefaultFixedHeight); nHeight.Increment = 10;
+            AddRow("Feste Höhe in px", nHeight, null);
+            Hint("Was nicht hineinpasst, wird gekürzt („+ 3 weitere“).");
+
+            Heading("Anordnung der Widgets");
+            cLayout = new ComboBox(); cLayout.DropDownStyle = ComboBoxStyle.DropDownList;
+            foreach (string l in Arranger.Layouts) cLayout.Items.Add(Arranger.LayoutTitle(l));
+            cLayout.SelectedIndex = Math.Max(0, Array.IndexOf(Arranger.Layouts, work.Layout));
+            cLayout.Width = 280;
+            AddRow("Anordnung", cLayout, null);
+            cSide = new ComboBox(); cSide.DropDownStyle = ComboBoxStyle.DropDownList;
+            foreach (string s in Arranger.Sides) cSide.Items.Add(Arranger.SideTitle(s));
+            cSide.SelectedIndex = Math.Max(0, Array.IndexOf(Arranger.Sides, work.LayoutSide));
+            cSide.Width = 200;
+            AddRow("Ausrichtung", cSide, null);
+            nColumns = Num(1, 6, work.LayoutColumns); AddRow("Spalten", Pair(nColumns, "bei Block"), null);
+            Hint("Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an. Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“.");
 
             Heading("Anzeige");
             nRefresh = Num(5, 240, work.RefreshMinutes); AddRow("Aktualisieren alle", Pair(nRefresh, "Minuten"), null);
@@ -168,11 +215,14 @@ namespace StundenplanWidget
 
             Heading("Design");
             cDesign = new ComboBox(); cDesign.DropDownStyle = ComboBoxStyle.DropDownList;
-            cDesign.Items.AddRange(new object[] { "Standard", "Jahreszeiten & Feste" });
-            cDesign.SelectedIndex = work.Design == "saisonal" ? 1 : 0;
+            cDesign.Items.AddRange(new object[] { "Standard", "Jahreszeiten" });
+            cDesign.Items.AddRange(Feste.ColorThemeNames);
+            cDesign.SelectedIndex = Math.Max(0, Array.IndexOf(Feste.Designs, work.Design));
             cDesign.Width = 200;
             AddRow("Design", cDesign, null);
-            Hint("Farben und Schmuck wechseln mit der Jahreszeit, an Geburtstagen und am ausgewählten Fest.");
+
+            Heading("Feste");
+            Hint("Gelten zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer.");
             cFest = new ComboBox(); cFest.DropDownStyle = ComboBoxStyle.DropDownList;
             cFest.Items.Add("keines");
             foreach (string f in Feste.Festivals) cFest.Items.Add(Feste.FestivalName(f));
@@ -184,15 +234,16 @@ namespace StundenplanWidget
             Hint("Der Beginn richtet sich nach der Mondsichtung und kann je nach Land/Gemeinde um einen Tag abweichen.");
 
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(500, 0); lStatus.Padding = new Padding(0, 8, 0, 0);
-            lStatus.ForeColor = Color.Firebrick;
+            lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight);
             AddWide(lStatus);
-            bCancel = Btn("Abbrechen"); bOk = Btn("Speichern");
-            AddWide(ButtonRow(bCancel, bOk));
+            bCancel = Btn("Abbrechen"); bOk = Btn("Speichern"); bAbout = Btn("Info");
+            AddWide(ButtonRow(bCancel, bOk, bAbout));
             Controls.Add(table);
 
             AcceptButton = bOk; CancelButton = bCancel;
             bCancel.DialogResult = DialogResult.Cancel;
             bOk.Click += delegate { Save(); };
+            bAbout.Click += delegate { using (var f = new AboutForm(work)) f.ShowDialog(this); };
             bAdd.Click += delegate { EditAccount(null); };
             bEdit.Click += delegate { var e = lAccounts.SelectedItem as AccountEntry; if (e != null) EditAccount(e.A); };
             lAccounts.DoubleClick += delegate { var e = lAccounts.SelectedItem as AccountEntry; if (e != null) EditAccount(e.A); };
@@ -203,6 +254,12 @@ namespace StundenplanWidget
             lKids.SelectedIndexChanged += delegate { UpdateButtons(); };
             cDesign.SelectedIndexChanged += delegate { UpdateButtons(); };
             cFest.SelectedIndexChanged += delegate { UpdateButtons(); };
+            lWidgets.SelectedIndexChanged += delegate { ShowWidget(); UpdateButtons(); };
+            bUp.Click += delegate { MoveWidget(-1); };
+            bDown.Click += delegate { MoveWidget(1); };
+            cHeight.SelectedIndexChanged += delegate { SetHeight(); };
+            nHeight.ValueChanged += delegate { SetHeight(); };
+            cLayout.SelectedIndexChanged += delegate { UpdateButtons(); };
             FillLists();
         }
 
@@ -220,8 +277,80 @@ namespace StundenplanWidget
             return null;
         }
 
+        /// Anzeigename des Kindes eines Widgets: wie die Kinder in der Liste oben, sonst „Alle …“.
+        string KidText(WidgetDef w)
+        {
+            if (w.ChildKey.Length == 0) return w.Kind == "overview" || w.Kind == "messages" ? "alle zusammen" : "alle Kinder";
+            foreach (var a in work.Accounts)
+            {
+                var d = DataFor(a);
+                if (d == null) continue;
+                foreach (var cd in d.Children)
+                {
+                    string key = a.Id + ":" + cd.Child.Id, alias;
+                    if (key == w.ChildKey) return work.Aliases.TryGetValue(key, out alias) ? alias : cd.Child.Name;
+                }
+            }
+            return w.ChildKey;
+        }
+
+        void FillWidgets()
+        {
+            int sel = lWidgets.SelectedIndex;
+            updating = true;
+            lWidgets.Items.Clear();
+            foreach (var w in work.Widgets)
+            {
+                var e = new WidgetEntry();
+                e.W = w;
+                e.Text = Config.KindTitle(w.Kind) + " – " + KidText(w) + "  ·  " + (w.Height > 0 ? w.Height + " px hoch" : "Höhe nach Inhalt");
+                lWidgets.Items.Add(e);
+            }
+            if (lWidgets.Items.Count > 0) lWidgets.SelectedIndex = Math.Max(0, Math.Min(lWidgets.Items.Count - 1, sel));
+            updating = false;
+            ShowWidget();
+        }
+
+        /// Höhe des gewählten Widgets in die Felder.
+        void ShowWidget()
+        {
+            if (updating) return;
+            var e = lWidgets.SelectedItem as WidgetEntry;
+            updating = true;
+            cHeight.SelectedIndex = e != null && e.W.Height > 0 ? 1 : 0;
+            nHeight.Value = e != null && e.W.Height > 0 ? Math.Min(Config.MaxHeight, Math.Max(Config.MinHeight, e.W.Height)) : Config.DefaultFixedHeight;
+            updating = false;
+            UpdateButtons();
+        }
+
+        void SetHeight()
+        {
+            if (updating) return;
+            var e = lWidgets.SelectedItem as WidgetEntry;
+            if (e == null) return;
+            e.W.Height = cHeight.SelectedIndex == 1 ? (int)nHeight.Value : 0;
+            int i = lWidgets.SelectedIndex;
+            updating = true;
+            e.Text = Config.KindTitle(e.W.Kind) + " – " + KidText(e.W) + "  ·  " + (e.W.Height > 0 ? e.W.Height + " px hoch" : "Höhe nach Inhalt");
+            lWidgets.Items[i] = e;   // Text neu lesen
+            updating = false;
+            UpdateButtons();
+        }
+
+        void MoveWidget(int delta)
+        {
+            int i = lWidgets.SelectedIndex, j = i + delta;
+            if (i < 0 || j < 0 || j >= work.Widgets.Count) return;
+            var w = work.Widgets[i];
+            work.Widgets.RemoveAt(i);
+            work.Widgets.Insert(j, w);
+            FillWidgets();
+            lWidgets.SelectedIndex = j;
+        }
+
         void FillLists()
         {
+            FillWidgets();
             int selAi = lAccounts.SelectedIndex, selKi = lKids.SelectedIndex;
             lAccounts.Items.Clear();
             lKids.Items.Clear();
@@ -257,9 +386,14 @@ namespace StundenplanWidget
         {
             bEdit.Enabled = bRemove.Enabled = lAccounts.SelectedItem != null;
             bKid.Enabled = lKids.SelectedItem != null;
-            bool seasonal = cDesign.SelectedIndex == 1;
-            cFest.Enabled = seasonal;
-            nOffset.Enabled = seasonal && cFest.SelectedIndex > 0 && Feste.Festivals[cFest.SelectedIndex - 1] == "ramadan";
+            int wi = lWidgets.SelectedIndex;
+            bUp.Enabled = wi > 0;
+            bDown.Enabled = wi >= 0 && wi < lWidgets.Items.Count - 1;
+            cHeight.Enabled = lWidgets.SelectedItem != null;
+            nHeight.Enabled = lWidgets.SelectedItem != null && cHeight.SelectedIndex == 1;
+            cSide.Enabled = cLayout.SelectedIndex > 0;
+            nColumns.Enabled = cLayout.SelectedIndex > 0 && Arranger.Layouts[cLayout.SelectedIndex] == "block";
+            nOffset.Enabled = cFest.SelectedIndex > 0 && Feste.Festivals[cFest.SelectedIndex - 1] == "ramadan";
         }
 
         void EditAccount(Account a)
@@ -320,9 +454,12 @@ namespace StundenplanWidget
             work.DefaultWidth = (int)nWidth.Value;
             work.OpacityPercent = (int)nOpacity.Value;
             work.ShortNames = cShort.Checked; work.ShowTeacher = cTeacher.Checked;
-            work.Design = cDesign.SelectedIndex == 1 ? "saisonal" : "standard";
+            work.Design = Feste.Designs[Math.Max(0, cDesign.SelectedIndex)];
             work.Festival = cFest.SelectedIndex > 0 ? Feste.Festivals[cFest.SelectedIndex - 1] : "";
             work.IslamicOffset = (int)nOffset.Value;
+            work.Layout = Arranger.Layouts[Math.Max(0, cLayout.SelectedIndex)];
+            work.LayoutSide = Arranger.Sides[Math.Max(0, cSide.SelectedIndex)];
+            work.LayoutColumns = (int)nColumns.Value;
             Result = work;
             DialogResult = DialogResult.OK;
             Close();
@@ -342,7 +479,7 @@ namespace StundenplanWidget
             Hint("Leer lassen = Name aus WebUntis (" + original + ").");
             tBirthday = Box(birthday); AddRow("Geburtstag", tBirthday, null);
             Hint("TT.MM. oder TT.MM.JJJJ. Leer = keiner.");
-            lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.ForeColor = Color.Firebrick; lStatus.Padding = new Padding(0, 6, 0, 0);
+            lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight); lStatus.Padding = new Padding(0, 6, 0, 0);
             AddWide(lStatus);
             var bCancel = Btn("Abbrechen"); var bOk = Btn("OK");
             AddWide(ButtonRow(bCancel, bOk));
@@ -421,7 +558,7 @@ namespace StundenplanWidget
 
         void Status(string s, bool isError)
         {
-            lStatus.ForeColor = isError ? Color.Firebrick : SystemColors.ControlText;
+            lStatus.ForeColor = isError ? ColorTranslator.FromHtml(Brand.CancelLight) : SystemColors.ControlText;
             lStatus.Text = s;
         }
 
@@ -487,29 +624,8 @@ namespace StundenplanWidget
             return a != null && b != null && a.CacheKey == b.CacheKey && a.Password == b.Password;
         }
 
-        /// Ergebnis wie bei „stundenplan.py setup“: gefundene Kinder und welche Bereiche verfügbar sind.
-        public static string Describe(AccountData d)
-        {
-            var lines = new List<string>();
-            lines.Add("Verbindung OK – " + (d.Children.Count == 1 ? "1 Kind" : d.Children.Count + " Kinder") + " gefunden:");
-            foreach (var cd in d.Children)
-            {
-                lines.Add("✓ " + cd.Child.Name + " (" + (cd.Child.ClassName.Length > 0 ? cd.Child.ClassName : "Klasse ?") + "): "
-                    + cd.Lessons.Count + " Stunden, " + cd.Homework.Count + " Hausübungen, " + cd.Exams.Count + " Tests, "
-                    + cd.Classreg.Count + " Klassenbuch-Einträge");
-                var errs = new List<string>();
-                foreach (string s in Views.Sections)
-                {
-                    string e = cd.Error(s);
-                    if (e.Length > 0) errs.Add(Views.SectionTitle(s) + ": " + e);
-                }
-                if (errs.Count > 0) lines.Add("    nicht verfügbar – " + string.Join("; ", errs.ToArray()));
-            }
-            if (d.MessagesError.Length > 0) lines.Add("Mitteilungen nicht verfügbar – " + d.MessagesError);
-            else lines.Add("✓ " + d.Messages.Count + " Mitteilungen/Nachrichten");
-            if (d.Error.Length > 0) lines.Add("⚠ " + d.Error);
-            return string.Join("\n", lines.ToArray());
-        }
+        /// Ergebnis des Verbindungstests (Views.Describe).
+        public static string Describe(AccountData d) { return Views.Describe(d); }
 
         /// "" oder warum dieser Zugang nicht benutzt werden darf (SI-2, SI-5).
         static string Refusal(Account a)
@@ -532,7 +648,7 @@ namespace StundenplanWidget
                 {
                     data = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, DateTime.Today);
                     msg = Describe(data);
-                    bad = data.Children.Count == 0;
+                    bad = Views.IsError(data);
                 }
                 catch (Exception ex) { msg = ex.Message; bad = true; }
                 try

@@ -7,10 +7,14 @@
     <string name="widget_homework_desc">Offene Hausübungen nach Fälligkeit</string>
     <string name="widget_exams_name">Tests</string>
     <string name="widget_exams_desc">Kommende Tests und Schularbeiten</string>
-    <string name="widget_classreg_name">Klassenbuch</string>
-    <string name="widget_classreg_desc">Abwesenheiten, Verspätungen und Einträge der letzten 30 Tage</string>
+    <string name="widget_classreg_name">Klassenbucheinträge</string>
+    <string name="widget_classreg_desc">Klassenbucheinträge der letzten 30 Tage</string>
+    <string name="widget_absences_name">Abwesenheiten</string>
+    <string name="widget_absences_desc">Abwesenheiten und Verspätungen der letzten 30 Tage</string>
+    <string name="widget_messages_name">Mitteilungen</string>
+    <string name="widget_messages_desc">Nachrichten des Tages und Mitteilungen der Schule</string>
     <string name="widget_combined_name">Sammel</string>
-    <string name="widget_combined_desc">Stundenplan, Hausübungen, Tests und Klassenbuch – mit Reitern</string>
+    <string name="widget_combined_desc">Bereiche nach Wahl, als Liste oder mit Reitern: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen</string>
     <string name="widget_overview_name">Übersicht</string>
     <string name="widget_overview_desc">Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen</string>
 </resources>

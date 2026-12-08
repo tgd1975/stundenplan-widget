@@ -9,19 +9,23 @@ aus dem App-Menü (GTK 4 und libadwaita; fehlen sie, öffnet sich die Einrichtun
 | `stundenplan` | heutiger Schultag, nach der letzten Stunde der nächste |
 | `hausuebungen` | offene Hausübungen nach Fälligkeit, erledigte ausgegraut |
 | `tests` | anstehende Tests/Schularbeiten |
-| `klassenbuch` | Abwesenheiten, Verspätungen, Klassenbucheinträge der letzten 30 Tage |
-| `sammel` | alles in einem: Stundenplan, Hausübungen, Tests, Klassenbuch |
-| `uebersicht` | das Wichtigste: Änderungen, Tests, fällige Hausübungen, Klassenbuch, Mitteilungen |
+| `klassenbuch` | Klassenbucheinträge der letzten 30 Tage |
+| `abwesenheiten` | Abwesenheiten und Verspätungen der letzten 30 Tage, nicht entschuldigte rot |
+| `mitteilungen` | Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage |
+| `sammel` | mehrere Bereiche untereinander, der Stundenplan ganz, jeder andere Bereich mit höchstens drei Einträgen und „+ N weitere“ – du wählst, welche (Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen) |
+| `uebersicht` | das Wichtigste: Mitteilungen, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten |
 
-Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere Kinder: pro Widget ein bestimmtes Kind
-oder „alle“ (wechselt automatisch alle 20 Sekunden; die Übersicht zeigt alle Kinder gemeinsam).
+Acht Arten, Begriffe wie in WebUntis. Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere
+Kinder: pro Widget ein bestimmtes Kind oder „alle“ (wechselt automatisch alle 20 Sekunden). Übersicht
+und Mitteilungen zeigen bei „alle“ alles zusammen; Mitteilungen gehören zum Zugang, mit einem Kind
+zeigt das Widget die seines Zugangs.
 
 ## Installation
 
 In einem Schritt (Pakete, Download mit Prüfsumme, `install.sh`, Einrichtung):
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/main/linux/get.sh | sh
+curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
 (ohne curl: `wget -qO- … | sh`; erneut aufgerufen aktualisiert er nur. Lässt sich die Prüfsumme
@@ -47,11 +51,12 @@ Das Skript
 
 Kein root nötig (außer für die Paketinstallation).
 
-## Design „Jahreszeiten & Feste“
+## Design und Feste
 
-Im Fenster unter **Anzeige** (Design, Fest) und **Kinder** (Geburtstage):
-- Farben und Schmuck wechseln mit der Jahreszeit (❄ Winter, Blume, Sonne, Blatt).
-- Ein Fest nach Wahl (höchstens eines): Weihnachten (Advent bis 6. Januar), Chanukka (Leuchter mit
+Im Fenster unter **Anzeige** (Design, Feste) und **Kinder** (Geburtstage):
+- Design: Standard, Jahreszeiten (Farben und Schmuck wechseln: ❄ Winter, Blume, Sonne, Blatt) oder eine
+  Farbvorlage – Weltraum, Ozean, Dschungel, Einhorn, Lava, Goth (auch bei einem hellen Widget schwarz).
+- Ein Fest nach Wahl (höchstens eines, zu jedem Design): Weihnachten (Advent bis 6. Jänner), Chanukka (Leuchter mit
   der Zahl der Lichter des Abends) oder Ramadan und Zuckerfest. Ramadan und Zuckerfest lassen sich
   um ±1–2 Tage verschieben, weil der Beginn von der Mondsichtung abhängt.
 - Geburtstage der Kinder: am Geburtstag Ballons. Silvester und Neujahr: Feuerwerk.
@@ -67,16 +72,57 @@ Das Fenster **Stundenplan-Widget** (App-Menü, oder `python3 ~/.local/share/stun
 |---|---|
 | Zugänge | hinzufügen (Schulsuche, Anmeldung wird geprüft), ändern, entfernen |
 | Kinder | Anzeigename im Widget, Geburtstag |
-| Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Ordner der Dateien |
-| Widgets | anlegen, Inhalt, Kind, Ecke, heller oder dunkler Hintergrund, entfernen |
+| Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Anordnung der Widgets; Ordner der Dateien |
+| Widgets | Reihenfolge (↑ ↓ oder am Griff ziehen); je Widget Inhalt, Kind, beim Sammel-Widget die Bereiche (mindestens einer), Ecke oder Platz, Höhe, heller oder dunkler Hintergrund, entfernen |
 
-Jede Änderung gilt sofort: Die Einstellungen werden gespeichert, und laufende Widgets laden neu
-(Conky bekommt `SIGUSR1`). Das gilt auch für `setup` im Terminal. Der Knopf oben links lädt die
-Daten sofort neu.
+Jede Änderung gilt sofort, auch nach `setup` im Terminal. Der Knopf oben links lädt die Daten
+sofort neu.
 
-**Mehrere Widgets:** Jedes ist ein eigenes Conky-Fenster. Widgets auf derselben Seite (rechts,
-links, Mitte) stehen nebeneinander statt übereinander – ihre Höhe hängt vom Inhalt ab, darum
-bekommt jedes eine eigene Spalte. Ein neues Widget nimmt den ersten freien Platz.
+**Info** (Hauptmenü ☰ → „Info zu Stundenplan-Widget“, ein eigenes Fenster, weil der Standard-Dialog
+von libadwaita keine Knöpfe kennt): Symbol, Name und Version, Beschreibung („Inoffizielles Projekt,
+nicht mit der Untis GmbH verbunden.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“),
+Links (Website, Anleitung für Linux, Quelltext, Problem melden, Auf meinem Gerät geprüft – öffnet die Vorlage `geraet.yml` schon ausgefüllt, `stundenplan.geraet_link`), „© 2026 tgd1975 · MIT-Lizenz“ mit
+dem Lizenztext zum Aufklappen (gleich `LICENSE`, ein Test vergleicht beide). Unter **Fehlerbehandlung**
+stehen die Versionen (Widget, Python, GTK, libadwaita, Sitzung, Conky, `secret-tool`; ohne Namen,
+Schulen oder Zugänge) mit „Kopieren“ und der Knopf **Diagnose erstellen …**: Er fragt im Speichern-Dialog
+nach der Datei (Vorgabe `stundenplan-diagnose.json`), ruft dann jeden Zugang einmal ab (im Hintergrund,
+das Fenster bleibt bedienbar; „Diagnose wird erstellt … (kann eine halbe Minute dauern)“) und
+speichert denselben Bericht wie `stundenplan.py diagnose` (`write_diagnose`, Regeln siehe unten).
+Ohne Zugang steht dort „Bitte zuerst einen Zugang hinzufügen.“. Misslingt es, steht ein fester Satz
+da („Die Diagnose konnte nicht erstellt werden.“) – nie der Text einer Ausnahme, ein Pfad oder
+etwas vom Zugang (SI-7).
+
+Farben: Schalter, Häkchen, Auswahlpunkte und der Hauptknopf sind hell in `tinte` (#2B45D4), dunkel
+in `accent` (#8EA0FF) mit `on-status` als Schrift darauf; Links und Fokus in `accent`; die
+Überschriften der Gruppen bleiben in der Systemfarbe (`brand_css` in `einstellungen.py`).
+
+So bleibt das Bild ruhig: Das Skript schreibt den fertigen Inhalt jedes Widgets in eine Datei
+(`~/.cache/stundenplan-widget/anzeige/`), Conky liest sie alle 2 s (`catp`) und rechnet selbst
+nichts (`texeci` im Hintergrund, jede Minute). Neue Daten, Namen und Designs erscheinen so ohne
+Neustart. Nur Position, Breite und Hintergrundfarbe liest Conky beim Start – dann startet das
+betroffene Widget neu, und zwar nahtlos: Erst steht das neue Fenster mit seinem Inhalt, dann geht
+das alte. (`SIGUSR1` baut das Fenster ebenso neu auf.) Ein Update übernimmt das in vorhandene
+Widget-Dateien; eine von Hand geänderte Inhaltszeile bleibt, wie sie ist.
+
+**Mehrere Widgets:** Jedes ist ein eigenes Conky-Fenster, zwischen zwei Widgets und zum Rand des
+Bildschirms bleiben 24 px (sichtbar; Conky setzt ein Fenster 16 px weiter außen als `gap_x` und
+`gap_y`, darum steht dort 40). Oben bleibt die Leiste des Desktops frei: Conky rechnet `gap_y` vom
+Bildschirm, nicht von der Arbeitsfläche. Das Skript liest die Höhe der Leiste aus `_NET_WORKAREA`
+(`xprop`) und setzt die Widgets 24 px darunter; ist sie nicht zu ermitteln, bleibt es bei `gap_y = 70`.
+
+| Anordnung | Wirkung |
+|---|---|
+| frei | jedes Widget bleibt an seinem Platz (auch beim Wechsel von Zeile, Spalte oder Block); ein neues nimmt den ersten freien Platz seiner Ecke |
+| Zeile | alle nebeneinander oben, rechts, links oder mittig; zu breit: weiter in einer zweiten Zeile |
+| Spalte | alle untereinander, rechts, links oder mittig; zu hoch: weiter in einer zweiten Spalte |
+| Block | Raster mit wählbarer Spaltenzahl, zeilenweise gefüllt; zu breit: weniger Spalten (wie bei der Zeile) |
+
+Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (Seite „Widgets“: ↑ ↓ oder am Griff ziehen).
+
+**Höhe:** je Widget fest (in px; was nicht hineinpasst, wird gekürzt: „+ 3 weitere“) oder so
+hoch wie der Inhalt. Für Spalte und Block berechnet das Skript die Höhe aus dem Inhalt, bei
+wechselnden Kindern die größte. Es vergleicht sie mit dem echten Fenster (`xwininfo`) und rückt die
+Widgets nach, wenn sich der Inhalt ändert. Den Bildschirm liest es mit `xrandr`.
 
 ## Bedienung
 
@@ -89,6 +135,9 @@ bekommt jedes eine eigene Spalte. Ein neues Widget nimmt den ersten freien Platz
 | `python3 $P add-widget uebersicht` | Widget anlegen (erster freier Platz), in den Autostart eintragen und starten |
 | `python3 $P add-widget hausuebungen -k mia --position top_left --theme hell` | Widget für ein bestimmtes Kind |
 | `python3 $P list-widgets` / `remove-widget NAME` | angelegte Widgets verwalten |
+| `python3 $P anordnen block --seite rechts --spalten 2` | alle Widgets anordnen: `frei`, `zeile`, `spalte`, `block`; Seite `rechts`, `links`, `mitte` |
+| `python3 $P add-widget tests --height 300` | Widget mit fester Höhe |
+| `python3 $P add-widget sammel --bereiche stundenplan,hausuebungen,tests` | Sammel-Widget mit diesen Bereichen (ohne `--bereiche`: alle) |
 | `python3 $P show -w tests -k alle` | Inhalt im Terminal (alle Kinder nacheinander) |
 | `python3 $P refresh` | sofort neu laden (auch nach „Passwort falsch“) |
 | `python3 $P diagnose` | anonymisierte Serverantworten speichern (siehe unten) |
@@ -117,27 +166,43 @@ die Datei neu, und eigene Änderungen darin sind weg.
 - **X11** (alle Desktops): funktioniert direkt.
 - **Wayland mit KDE Plasma, Sway, Hyprland:** in der Datei des Widgets
   `out_to_wayland = true, out_to_x = false,` aktivieren (Conky ≥ 1.19).
-- **GNOME unter Wayland** (Standard bei Ubuntu/Fedora): Conky läuft dort nur als normales
-  Fenster und bleibt nicht zuverlässig auf dem Desktop. Ausweg: bei der Anmeldung
-  „GNOME unter Xorg“ wählen.
-- Erscheint das Widget nicht oder liegt es über anderen Fenstern: `own_window_type`
-  auf `'desktop'` oder `'dock'` ändern.
+- **GNOME unter Wayland** (Standard bei Ubuntu/Fedora): funktioniert direkt, Conky läuft über
+  XWayland. Geprüft mit Ubuntu 26.10.
+- Die Widgets sind Fenster vom Typ `'dock'` unter allen anderen Fenstern: „Desktop anzeigen“
+  (Super+D) lässt sie stehen. Erscheint ein Widget nicht: `own_window_type` auf `'desktop'`
+  ändern – ein Update lässt einen von Hand gesetzten Typ stehen.
 - Ohne Compositor ist der Hintergrund nicht halbtransparent; dann
   `own_window_argb_visual = false` setzen.
 
 ## Wenn etwas fehlt: `diagnose`
 
 Stundenplan, Anmeldung und Token sind gut belegt. Wie WebUntis Hausübungen, Kinderliste
-(Eltern-Konto) und Klassenbucheinträge genau liefert, ist teils nur aus anderen Projekten
+(Eltern-Konto), Abwesenheiten und Klassenbucheinträge genau liefert, ist teils nur aus anderen Projekten
 erschlossen. Zeigt ein Widget „nicht verfügbar“ oder fehlen Einträge:
 
 ```bash
 python3 ~/.local/share/stundenplan-widget/stundenplan.py diagnose
 ```
 
-Das speichert `~/stundenplan-diagnose.json` mit dem **Aufbau** der Serverantworten
-(Felder, Statuswerte, Datumsangaben). Namen und Texte sind durch Platzhalter ersetzt. Die
-Datei bitte durchsehen und an ein Issue anhängen.
+Dasselbe geht im Fenster: **Info** → **Fehlerbehandlung** → **Diagnose erstellen …**. Der Befehl
+speichert `~/stundenplan-diagnose.json` (oder `--out DATEI`) mit dem **Aufbau** der Serverantworten
+(Felder, Statuswerte, Datumsangaben). Ersetzt sind (SI-7):
+
+- Namen und Texte durch `<Text, N Zeichen>`; Texte unter Aufzählungs-Schlüsseln (`status`, `type`, `role` …)
+  bleiben nur, wenn sie ein einzelnes Wort aus `A–Z a–z 0–9 _ -` mit höchstens 40 Zeichen sind (kein
+  Punkt, kein Doppelpunkt, kein Leerzeichen);
+- Kennungen (Zahlen größer als 0 unter `id` oder unter Schlüsseln, die auf `Id`, `id`, `ID`, `Ids`, `ids`
+  oder `IDs` enden, auch in Listen, und Ziffern-Schlüssel) durch Nummern 1, 2, 3 …; 0 und negative Werte
+  („nicht gesetzt“) bleiben; dieselbe Kennung hat im ganzen Bericht dieselbe Nummer,
+  auch über mehrere Zugänge;
+- Werte unter Schlüsseln mit `birth` durch `<Datum>`;
+- Listen auf drei Einträge (`… N Einträge insgesamt`), mehr als zwölf Ebenen Tiefe durch `…`;
+- die Fehlertexte im Bericht (`error`, `sectionErrors`, `messagesError`) durch feste Sätze der Form
+  `<Code>: <Text>` – ohne Server, Schule, Benutzer, Klasse und ohne Text vom Server. Das Fenster
+  und `show` zeigen weiter die ausführlichen Meldungen.
+
+Die Datei bitte durchsehen und an ein Issue anhängen. Die gemeinsamen Testfälle für alle Plattformen
+stehen in `android/app/src/test/resources/diagnose/anonymisieren.json`.
 
 ## Daten & Sicherheit
 

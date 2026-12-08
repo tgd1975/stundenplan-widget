@@ -42,11 +42,14 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
     private var timer: Timer?
     private let network = NWPathMonitor()
     private var offline = false
+    /** Anordnung, die zuletzt angewendet wurde – beim Wechsel zu „frei“ bleiben die Widgets stehen. */
+    private var appliedLayout = LayoutKind.free
     private let autostart = Autostart()
     private lazy var settings: SettingsWindow = {
         let model = SettingsModel(store: store, autostart: autostart, demo: demo)
         model.changed = { [weak self] in self?.redraw(force: true) }
         model.refresh = { [weak self] in self?.refresh(force: true) }
+        model.makeDiagnosis = { [refresher] in refresher.diagnose() }
         model.accountSaved = { [weak self] id in
             self?.refresher.reset(id)
             self?.redraw()
@@ -80,7 +83,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         }
 
         if board.config.widgets.isEmpty { board.add(.timetable) }
+        appliedLayout = board.config.layout
         for def in board.config.widgets { open(def) }
+        arrangeWindows()
 
         let t = Timer(timeInterval: 15, repeats: true) { [weak self] _ in self?.tick() }
         RunLoop.main.add(t, forMode: .common)
@@ -123,7 +128,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
     }
 
     @objc private func screensChanged() {
-        for def in board.config.widgets { if let w = windows[def.id] { place(w, def) } }
+        if board.config.layout == .free {
+            for def in board.config.widgets { if let w = windows[def.id] { place(w, def) } }
+        }
+        arrangeWindows()
     }
 
     // ------------------------------------------------------------------ Abruf und Zeichnen
@@ -148,12 +156,43 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
     }
 
     private func redraw(force: Bool = false) {
-        let cfg = board.config
+        var cfg = board.config
+        // Von einer Anordnung zu „frei“: die Widgets bleiben, wo sie stehen.
+        if cfg.layout == .free && appliedLayout != .free {
+            freezePositions()
+            cfg = board.config
+        }
+        appliedLayout = cfg.layout
         let now = DateTime.now
         for def in cfg.widgets {
             guard let w = windows[def.id] else { continue }
             w.apply(def, appearance: cfg.appearance, opacity: cfg.opacity)
-            w.show(board.screen(def, now: now), kind: def.widgetKind, width: CGFloat(def.width), force: force)
+            w.show(board.screen(def, now: now), kind: def.widgetKind, width: CGFloat(def.width),
+                   height: CGFloat(def.height), force: force)
+        }
+        arrangeWindows()
+    }
+
+    /** Die aktuelle Lage aller Fenster als Positionen speichern; die Anordnung steht danach auf „frei“. */
+    private func freezePositions() {
+        board.freeze(windows.mapValues { CGPoint(x: $0.panel.frame.minX, y: $0.panel.frame.maxY) })
+        appliedLayout = .free
+    }
+
+    /**
+     * Zeile, Spalte oder Block: alle Fenster in der Reihenfolge der Liste setzen. Wird ein Widget höher oder
+     * niedriger, rückt der Rest nach. Nicht, solange der Benutzer mit der Maus zieht.
+     */
+    private func arrangeWindows() {
+        let cfg = board.config
+        guard cfg.layout != .free, NSEvent.pressedMouseButtons & 1 == 0,
+              let area = NSScreen.screens.first?.visibleFrame else { return }
+        let ordered = cfg.widgets.compactMap { windows[$0.id] }
+        let corners = Arrangement.topLefts(cfg.layout, side: cfg.layoutSide, columns: cfg.layoutColumns,
+                                           sizes: ordered.map { $0.panel.frame.size }, area: area)
+        for (w, corner) in zip(ordered, corners) {
+            let origin = CGPoint(x: corner.x, y: corner.y - w.panel.frame.height)
+            if w.panel.frame.origin != origin { w.panel.setFrameOrigin(origin) }
         }
     }
 
@@ -164,8 +203,9 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         windows[def.id] = w
         let cfg = board.config
         w.apply(def, appearance: cfg.appearance, opacity: cfg.opacity)
-        w.show(board.screen(def, now: DateTime.now), kind: def.widgetKind, width: CGFloat(def.width))
-        place(w, def)
+        w.show(board.screen(def, now: DateTime.now), kind: def.widgetKind, width: CGFloat(def.width),
+               height: CGFloat(def.height))
+        if cfg.layout == .free { place(w, def) }
         w.panel.orderFrontRegardless()
     }
 
@@ -185,11 +225,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         w.panel.setFrameOrigin(CGPoint(x: topLeft.x, y: topLeft.y - size.height))
     }
 
-    private func addWidget(_ kind: WidgetKind) { open(board.add(kind)) }
+    private func addWidget(_ kind: WidgetKind) {
+        open(board.add(kind))
+        arrangeWindows()
+        settings.model.reload()
+    }
 
     private func removeWidget(_ id: String) {
         board.remove(id)
         windows.removeValue(forKey: id)?.panel.close()
+        arrangeWindows()
+        settings.model.reload()
     }
 
     /** Alle Widgets kurz nach vorn holen (zweiter Start). */
@@ -232,7 +278,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         redraw()
     }
 
-    func widgetMoved(_ id: String, topLeft: CGPoint) { board.move(id, x: Double(topLeft.x), y: Double(topLeft.y)) }
+    func widgetMoved(_ id: String, topLeft: CGPoint) {
+        if board.config.layout == .free {
+            board.move(id, x: Double(topLeft.x), y: Double(topLeft.y))
+        } else {
+            // Ziehen in Zeile, Spalte oder Block stellt auf „frei“: das gezogene Widget bleibt, wo es losgelassen
+            // wurde (sein Fenster steht schon dort), die anderen bleiben stehen.
+            freezePositions()
+            settings.model.reload()
+        }
+    }
 
     func widgetResized(_ id: String, width: Int) {
         board.resize(id, width: width)
@@ -250,7 +305,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         let menu = NSMenu()
         guard let def = board.widget(id) else { return menu }
         let kids = board.kids()
-        let all = def.widgetKind == .overview ? "Alle (gemeinsam)" : "Alle (wechseln)"
+        let all = (def.widgetKind == .overview || def.widgetKind == .messages) ? "Alle zusammen" : "Alle (wechseln)"
         var children: [NSMenuItem] = [ActionItem(all, checked: def.kid == WidgetSpec.all) { [weak self] in
             self?.choose(id, WidgetSpec.all)
         }, .separator()]
@@ -261,9 +316,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         if kids.isEmpty { children.append(NSMenuItem(title: "noch keine Kinder geladen", action: nil, keyEquivalent: "")) }
         menu.addItem(submenu("Kind", children))
         if def.widgetKind == .combined {
-            menu.addItem(submenu("Bereich", Rules.sections.map { section in
-                ActionItem(Rules.sectionTitles[section] ?? section, checked: def.section == section) { [weak self] in
-                    self?.board.setSection(id, section)
+            // Darstellung: Liste (Vorgabe) oder Reiter
+            let isTabs = WidgetSpec(layout: def.layout).isTabs
+            menu.addItem(submenu("Darstellung", [
+                ActionItem("Liste", checked: !isTabs) { [weak self] in
+                    self?.board.setLayout(id, WidgetSpec.list)
+                    self?.redraw()
+                },
+                ActionItem("Reiter", checked: isTabs) { [weak self] in
+                    self?.board.setLayout(id, WidgetSpec.tabsLayout)
+                    self?.redraw()
+                },
+            ]))
+            // abhakbar: welche Bereiche das Widget zeigt (mindestens einer)
+            let shown = WidgetSpec(tabs: def.tabs).shownTabs
+            menu.addItem(submenu("Bereiche", Rules.sections.map { section in
+                ActionItem(Rules.sectionTitles[section] ?? section, checked: shown.contains(section)) { [weak self] in
+                    self?.board.toggleTab(id, section)
                     self?.redraw()
                 }
             }))
