@@ -33,7 +33,7 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     func snapshot(for configuration: Intent, in context: Context) async -> Entry {
         let cfg = Store.loadConfig()
         if context.isPreview && !cfg.isComplete {
-            return demo(WidgetSpec(kid: WidgetSpec.all, tabs: configuration.tabKeys), key: "demo")
+            return demo(WidgetSpec(kid: WidgetSpec.all, tabs: configuration.tabKeys, layout: configuration.layoutKey), key: "demo")
         }
         return entries(configuration, cfg, from: Date())[0]
     }
@@ -61,7 +61,7 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
         let key = stateKey(kind, c.kidId, c.tabKeys)
         let st = Store.widgetState(key)
         // ohne gespeicherten Reiter: der erste gezeigte (Present.section)
-        let spec = WidgetSpec(kid: c.kidId, index: st.index, section: st.section ?? "", tabs: c.tabKeys)
+        let spec = WidgetSpec(kid: c.kidId, index: st.index, section: st.section ?? "", tabs: c.tabKeys, layout: c.layoutKey)
         let accounts = Store.views(cfg)
         let lessons = accounts.flatMap { $0.data.children.flatMap { $0.lessons } }
         let loading = Store.isLoading
@@ -172,7 +172,7 @@ struct CombinedWidget: Widget {
             EntryView(entry: $0)
         }
         .configurationDisplayName("Sammel")
-        .description("Mehrere Bereiche mit Reitern zum Umschalten – du wählst, welche.")
+        .description("Mehrere Bereiche an einem Platz, als Liste oder mit Reitern – du wählst, welche.")
         .supportedFamilies(families)
     }
 }

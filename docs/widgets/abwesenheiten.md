@@ -54,4 +54,4 @@ Das Widget zeigt Abwesenheiten und Verspätungen der letzten Zeit und ob sie ent
 === "Linux"
 
     Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
-    „… und 3 weitere“.
+    „+ 3 weitere“.

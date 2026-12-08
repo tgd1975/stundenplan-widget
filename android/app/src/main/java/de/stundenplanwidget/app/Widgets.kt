@@ -122,7 +122,7 @@ object Widgets {
     }
 }
 
-/** Einstellungen je Widget (Kind, Position beim Wechseln, Reiter, gewählte Reiter) – in SharedPreferences "widgets". */
+/** Einstellungen je Widget (Kind, Position beim Wechseln, Reiter, gewählte Bereiche, Darstellung) – in SharedPreferences "widgets". */
 object WidgetPrefs {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
@@ -133,17 +133,19 @@ object WidgetPrefs {
             index = p.getInt("$id.index", 0),
             section = p.getString("$id.section", null) ?: "timetable",
             tabs = p.getString("$id.tabs", null).orEmpty().split(',').filter { it.isNotEmpty() },
+            layout = p.getString("$id.layout", null) ?: WidgetSpec.LIST,   // fehlt in älteren Einstellungen: Liste
         )
     }
 
     fun save(ctx: Context, id: Int, spec: WidgetSpec) {
         prefs(ctx).edit().putString("$id.kid", spec.kid).putInt("$id.index", spec.index)
-            .putString("$id.section", spec.section).putString("$id.tabs", spec.tabs.joinToString(",")).commit()
+            .putString("$id.section", spec.section).putString("$id.tabs", spec.tabs.joinToString(","))
+            .putString("$id.layout", spec.layout).commit()
     }
 
     fun delete(ctx: Context, ids: IntArray) {
         val e = prefs(ctx).edit()
-        for (id in ids) e.remove("$id.kid").remove("$id.index").remove("$id.section").remove("$id.tabs")
+        for (id in ids) e.remove("$id.kid").remove("$id.index").remove("$id.section").remove("$id.tabs").remove("$id.layout")
         e.commit()
     }
 }

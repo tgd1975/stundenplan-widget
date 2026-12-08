@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-54
+Nächste Kennung: TD-55
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -62,6 +62,15 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
 - [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
+
+## Nachziehen
+
+- [ ] TD-54 - **Gesperrter oder fehlerhafter Bereich im Sammelwidget (Liste) angleichen:** die
+  Plattformen zeigen ihn verschieden – Android, iPhone und Mac ersetzen den Hinweis durch eine rote
+  Zeile „⚠ …“, Windows zeigt den Hinweis und darunter die Fehlerzeile, Linux zeigt den Hinweis und
+  sammelt die Fehler am Widget-Ende. Das war schon vor der Liste so und ist nicht Teil davon. Zuerst
+  festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
+  angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
 
 ## Erledigt
 

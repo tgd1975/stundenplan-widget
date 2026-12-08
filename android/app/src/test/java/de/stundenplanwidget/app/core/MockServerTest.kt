@@ -130,7 +130,7 @@ class MockServerTest {
         val kids = Present.selectKids(Present.allKids(accounts, emptyMap()), "alle")
         assertEquals(listOf("Max", "Mia"), kids.map { it.firstName })
         assertEquals(2, Present.selectKids(Present.allKids(accounts, emptyMap()), "Muster").size)
-        val combined = Present.screen(WidgetKind.COMBINED, accounts, emptyMap(), Display(), WidgetSpec(index = 1, section = "homework"), now)
+        val combined = Present.screen(WidgetKind.COMBINED, accounts, emptyMap(), Display(), WidgetSpec(index = 1, section = "homework", layout = WidgetSpec.TABS), now)
         assertEquals("Mia Muster", combined.kidName); assertEquals("2/2", combined.kidPos); assertEquals("homework", combined.section)
     }
 }

@@ -19,6 +19,21 @@ object Rules {
         "classreg" to "Klassenbucheinträge", "absences" to "Abwesenheiten", "messages" to "Mitteilungen",
     )
 
+    /**
+     * Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens LIST_LIMIT Einträge, dann
+     * „+ N weitere“ (list_cut und more_text in linux/untis.py). Gibt (gezeigt, weitere) zurück.
+     */
+    const val LIST_LIMIT = 3
+
+    fun listCut(section: String, count: Int): Pair<Int, Int> {
+        val n = maxOf(0, count)
+        if (section == "timetable") return n to 0
+        val shown = minOf(n, LIST_LIMIT)
+        return shown to n - shown
+    }
+
+    fun moreText(more: Int) = "+ $more weitere"
+
     /** Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“. */
     fun countText(n: Int, one: String, many: String) = "$n ${if (n == 1) one else many}"
 

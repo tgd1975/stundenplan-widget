@@ -12,7 +12,7 @@ aus dem App-Menü (GTK 4 und libadwaita; fehlen sie, öffnet sich die Einrichtun
 | `klassenbuch` | Klassenbucheinträge der letzten 30 Tage |
 | `abwesenheiten` | Abwesenheiten und Verspätungen der letzten 30 Tage, nicht entschuldigte rot |
 | `mitteilungen` | Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage |
-| `sammel` | mehrere Bereiche untereinander, je höchstens drei Einträge – du wählst, welche (Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen) |
+| `sammel` | mehrere Bereiche untereinander, der Stundenplan ganz, jeder andere Bereich mit höchstens drei Einträgen und „+ N weitere“ – du wählst, welche (Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen) |
 | `uebersicht` | das Wichtigste: Mitteilungen, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten |
 
 Acht Arten, Begriffe wie in WebUntis. Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere
@@ -119,7 +119,7 @@ Bildschirm, nicht von der Arbeitsfläche. Das Skript liest die Höhe der Leiste 
 
 Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (Seite „Widgets“: ↑ ↓ oder am Griff ziehen).
 
-**Höhe:** je Widget fest (in px; was nicht hineinpasst, wird gekürzt: „… und 3 weitere“) oder so
+**Höhe:** je Widget fest (in px; was nicht hineinpasst, wird gekürzt: „+ 3 weitere“) oder so
 hoch wie der Inhalt. Für Spalte und Block berechnet das Skript die Höhe aus dem Inhalt, bei
 wechselnden Kindern die größte. Es vergleicht sie mit dem echten Fenster (`xwininfo`) und rückt die
 Widgets nach, wenn sich der Inhalt ändert. Den Bildschirm liest es mit `xrandr`.

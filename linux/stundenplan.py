@@ -515,6 +515,10 @@ class Out:
         self.groups: List[Optional[int]] = []   # je Zeile: Nummer des Eintrags (kürzbar) oder None (bleibt)
         self.group: Optional[int] = None
         self.entries = 0
+        self.cur_sect = 0                       # Sammelwidget: Nummer des Abschnitts
+        self.heads: dict = {}                   # Zeilennummer einer Abschnittsüberschrift -> Abschnitt
+        self.group_sect: dict = {}              # Eintrag -> Abschnitt
+        self.more_n: dict = {}                  # Zeilennummer einer Zeile „+ N weitere“ (Kürzung) -> N
         self.max_height = max_height            # Höhe des Inhalts in px; 0: beliebig
         self.chars = max(14, (width - 110) // 7)
         self.theme = theme or feste.ThemeState("standard")
@@ -535,6 +539,7 @@ class Out:
         """Nächste Zeilen gehören zu einem neuen Eintrag – bei fester Höhe fallen ganze Einträge weg."""
         self.entries += 1
         self.group = self.entries
+        self.group_sect[self.group] = self.cur_sect
 
     def end_entries(self):
         self.group = None
@@ -554,7 +559,15 @@ class Out:
         self.add(f"${{voffset -4}}{hr_col}${{hr 1}}${{color}}${{voffset 2}}")
 
     def section(self, title: str):
+        self.cur_sect += 1
+        self.heads[len(self.lines)] = self.cur_sect
         self.add(f"${{voffset 4}}{self.b(10)}{self.accent}{self.esc(title)}${{font}}${{color}}")
+
+    def more(self, n: int):
+        """Zeile „+ N weitere“ unter einer gekürzten Liste (Sammelwidget); n = 0: nichts."""
+        if n > 0:
+            self.more_n[len(self.lines)] = n
+            self.note(u.more_text(n))
 
     def note(self, text: str, color="${color1}"):
         for ln in textwrap.wrap(text, self.chars + 10)[:3]:
@@ -580,27 +593,55 @@ class Out:
         self.end_entries()
 
     def fit(self):
-        """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „… und N weitere“."""
+        """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „+ N weitere“.
+        Im Sammelwidget fällt eine Überschrift mit ihrem letzten Eintrag weg, die Zeilen „+ N weitere“ der
+        einzelnen Bereiche gehen in eine einzige Zeile am Ende ein, die alles zählt, was fehlt."""
         if not self.max_height or text_height(self.lines) <= self.max_height:
             return
-        more = f"{self.r(9)}${{color1}}… und {{n}} weitere${{font}}${{color}}"
+        sectioned = bool(self.heads)
+        more = f"{self.r(9)}${{color1}}+ {{n}} weitere${{font}}${{color}}"
+        sect_groups: dict = {}
+        for g, sc in self.group_sect.items():
+            sect_groups.setdefault(sc, set()).add(g)
+        already = sum(self.more_n.values()) if sectioned else 0
+
+        def kept(dropped):
+            out = []
+            for i, (ln, g) in enumerate(zip(self.lines, self.groups)):
+                if g in dropped:
+                    continue
+                if sectioned and i in self.more_n:
+                    continue
+                if sectioned and i in self.heads and sect_groups.get(self.heads[i]) \
+                        and sect_groups[self.heads[i]] <= dropped:
+                    continue
+                out.append((i, ln, g))
+            return out
+
         dropped = set()
         while any(g is not None and g not in dropped for g in self.groups):
             dropped.add(max(g for g in self.groups if g is not None and g not in dropped))
-            keep = [ln for ln, g in zip(self.lines, self.groups) if g not in dropped]
-            if text_height(keep) + line_height(more) <= self.max_height:
+            if text_height([ln for _, ln, _ in kept(dropped)]) + line_height(more) <= self.max_height:
                 break
-        last = max((i for i, g in enumerate(self.groups) if g is not None and g not in dropped), default=None)
-        if last is None:   # kein Eintrag passt: Hinweis nach der letzten festen Zeile vor den Einträgen
-            last = next((i - 1 for i, g in enumerate(self.groups) if g is not None), len(self.lines) - 1)
-        lines, groups = [], []
-        for i, (ln, g) in enumerate(zip(self.lines, self.groups)):
-            if g not in dropped:
-                lines.append(ln)
-                groups.append(g)
-            if i == last:
-                lines.append(more.replace("{n}", str(len(dropped))))
+        rest = kept(dropped)
+        total = len(dropped) + already
+        if sectioned:
+            last = len(self.lines) - 1
+        else:
+            last = max((i for i, g in enumerate(self.groups) if g is not None and g not in dropped), default=None)
+            if last is None:   # kein Eintrag passt: Hinweis nach der letzten festen Zeile vor den Einträgen
+                last = next((i - 1 for i, g in enumerate(self.groups) if g is not None), len(self.lines) - 1)
+        lines, groups, put = [], [], False
+        for i, ln, g in rest:
+            if i > last and not put:
+                lines.append(more.replace("{n}", str(total)))
                 groups.append(None)
+                put = True
+            lines.append(ln)
+            groups.append(g)
+        if not put:
+            lines.append(more.replace("{n}", str(total)))
+            groups.append(None)
         self.lines, self.groups = lines, groups
 
     def text(self):
@@ -684,30 +725,40 @@ def render_timetable(o: Out, cfg: Config, kid: Kid, now: dt.datetime, compact=Fa
     return view
 
 
-def render_homework(o: Out, kid: Kid, today: dt.date, limit=12):
+def cut(section: str, items: list, compact: bool):
+    """Einträge eines Bereichs und wie viele weitere wegfallen: im Sammelwidget nach u.list_cut, sonst bis 12."""
+    shown, more = u.list_cut(section, len(items)) if compact else (min(len(items), 12), 0)
+    return items[:shown], more
+
+
+def render_homework(o: Out, kid: Kid, today: dt.date, compact=False):
     items = u.homework_view(kid.data.homework, today)
     if not items:
         o.note("Keine offenen Hausübungen.")
-    for h in items[:limit]:
+    items, more = cut("homework", items, compact)
+    for h in items:
         soon = not h.completed and h.dueDate <= u.to_untis(today + dt.timedelta(days=1))
         o.item("${color3}" if soon else "", u.day_label(h.dueDate, today), ("✓ " if h.completed else "") + h.subject,
                "", h.text + (f" ({h.remark})" if h.remark else ""),
                left_col="${color3}" if soon else "${color1}", faded=h.completed)
+    o.more(more)
 
 
-def render_exams(o: Out, kid: Kid, today: dt.date, limit=12):
+def render_exams(o: Out, kid: Kid, today: dt.date, compact=False):
     items = u.exams_view(kid.data.exams, today)
     if not items:
         o.note("Keine Tests in den nächsten Wochen.")
-    for e in items[:limit]:
+    items, more = cut("exams", items, compact)
+    for e in items:
         soon = e.date <= u.to_untis(today + dt.timedelta(days=3))
         right = u.hhmm(e.start) if e.start else ""
         o.item("${color5}" if soon else "", u.day_label(e.date, today), f"{e.subject}", right,
                " · ".join(x for x in (e.kind, e.text or e.name, e.rooms) if x),
                left_col="${color5}" if soon else "${color1}")
+    o.more(more)
 
 
-def render_classreg(o: Out, kid: Kid, today: dt.date, limit=12):
+def render_classreg(o: Out, kid: Kid, today: dt.date, compact=False):
     """Klassenbucheinträge der letzten 30 Tage."""
     if kid.data.errors.get("classreg") == u.CLASSREG_NOT_OFFERED:
         o.note(u.CLASSREG_NOT_OFFERED)   # kein Fehler, und „keine Einträge“ wüssten wir nicht
@@ -715,24 +766,28 @@ def render_classreg(o: Out, kid: Kid, today: dt.date, limit=12):
     items = u.classreg_view(kid.data.classreg, today)
     if not items:
         o.note("Keine Klassenbucheinträge in den letzten 30 Tagen.")
-    for c in items[:limit]:
+    items, more = cut("classreg", items, compact)
+    for c in items:
         o.item("", u.day_label(c.date, today), c.title or "Eintrag", c.subject, c.text)
+    o.more(more)
 
 
-def render_absences(o: Out, kid: Kid, today: dt.date, limit=12):
+def render_absences(o: Out, kid: Kid, today: dt.date, compact=False):
     """Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot."""
     items = u.classreg_view(kid.data.classreg, today, entries=False)
     if not items:
         o.note("Keine Abwesenheiten in den letzten 30 Tagen.")
-    for c in items[:limit]:
+    items, more = cut("absences", items, compact)
+    for c in items:
         col = "${color2}" if c.excused is False else "${color1}"
         time_txt = f"{u.hhmm(c.start)}–{u.hhmm(c.end)}" if c.start else ""
         o.item(col if c.excused is False else "", u.day_label(c.date, today),
                ("Verspätung" if c.kind == "late" else "Abwesend") + (f": {c.title}" if c.title and c.title != "Verspätung" else ""),
                c.status, " · ".join(x for x in (time_txt, c.text) if x), right_col=col)
+    o.more(more)
 
 
-def render_messages(o: Out, messages: List[u.Message], today: dt.date, limit=12, error=""):
+def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=False, error=""):
     """Nachrichten des Tages (★) und Mitteilungen (✉); Nachrichten und Ungelesenes mit Balken in Blau (color4).
     error (Fehler beim Laden): ohne Zeilen statt des Leertexts, sonst über der Liste."""
     items = u.messages_view(messages, today)
@@ -740,12 +795,14 @@ def render_messages(o: Out, messages: List[u.Message], today: dt.date, limit=12,
         o.note(line, "${color2}")
     if not items and not error:
         o.note("Keine Mitteilungen in den letzten 30 Tagen.")
-    for m in items[:limit]:
+    items, more = cut("messages", items, compact)
+    for m in items:
         news = m.kind == "news"
         col = "${color4}" if news or m.unread else ""
         o.item(col, u.day_label(m.date, today), m.subject or ("Nachricht des Tages" if news else "Mitteilung"),
                m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, "✉"),
                icon_col=col or "${color1}")
+    o.more(more)
 
 
 def messages_error(accounts: List[Account], states: dict, multi: bool) -> str:
@@ -831,17 +888,17 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
                 render_timetable(o, cfg, kid, now)
             elif widget == "all":
                 o.header(kid.name.split()[0] + pos, f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}")
-                for s in shown_tabs(tabs):   # gewählte Bereiche untereinander, je höchstens drei Einträge
+                for s in shown_tabs(tabs):   # gewählte Bereiche untereinander: Stundenplan ganz, sonst u.list_cut
                     if s == "timetable":
                         view = u.pick_day(kid.data.lessons, now)
                         o.section(f"Stundenplan – {view.title} ({view.date_text})" if view else "Stundenplan")
                         render_timetable(o, cfg, kid, now, compact=True)
                     elif s == "messages":   # Mitteilungen des Zugangs des gezeigten Kindes
                         o.section(u.SECTION_TITLES[s])
-                        render_messages(o, states[kid.acc.id].messages, today, limit=3)
+                        render_messages(o, states[kid.acc.id].messages, today, compact=True)
                     else:
                         o.section(u.SECTION_TITLES[s])
-                        SECTION_RENDER[s](o, kid, today, limit=3)
+                        SECTION_RENDER[s](o, kid, today, compact=True)
             else:
                 o.header(titles[widget], f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}", sub)
                 SECTION_RENDER[widget](o, kid, today)

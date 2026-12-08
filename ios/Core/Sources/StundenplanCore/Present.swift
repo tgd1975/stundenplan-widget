@@ -74,7 +74,7 @@ struct Kid: Equatable {
 
 /**
  * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln, aktiver Reiter
- * und gewählte Reiter des Sammel-Widgets (leer = alle).
+ * und gewählte Bereiche des Sammel-Widgets (leer = alle) sowie dessen Darstellung (Liste oder Reiter).
  */
 struct WidgetSpec: Equatable {
     static let all = "alle"
@@ -83,6 +83,13 @@ struct WidgetSpec: Equatable {
     var index: Int = 0
     var section: String = "timetable"
     var tabs: [String] = []
+    var layout: String = WidgetSpec.list
+
+    static let list = "list"
+    static let tabsLayout = "tabs"
+
+    /** Darstellung des Sammel-Widgets: Reiter nur bei "tabs"; fehlt der Wert oder ist er unbekannt, gilt die Liste. */
+    var isTabs: Bool { layout.trimmed.lowercased() == WidgetSpec.tabsLayout }
 
     var isAll: Bool { ["", "alle", "all", "*"].contains(kid.trimmed.lowercased()) }
 
@@ -99,7 +106,8 @@ struct Look: Equatable {
     var birthdays: [String: String] = [:]
 }
 
-enum RowType: Equatable { case lesson, item }
+/** section: Abschnittsüberschrift der Liste (Sammel), more: „+ N weitere“, note: Hinweis eines Abschnitts (leer, Fehler). */
+enum RowType: Equatable { case lesson, item, section, more, note }
 
 /** Was Tippen auf den Hinweistext (leere Liste) bewirkt. */
 enum EmptyAction: Equatable { case refresh, setup, configure }
@@ -111,6 +119,7 @@ enum EmptyAction: Equatable { case refresh, setup, configure }
 struct Row: Equatable {
     var type: RowType
     var title: String
+    var titleAccent: Accent = .none    // section: blue; note: gray oder red (Fehler)
     var faded = false
     var current = false
     var bar: Accent = .none
@@ -129,6 +138,7 @@ struct Row: Equatable {
     var pill = ""
     var pillAccent: Accent = .none
     var accountId = ""                 // Tippen öffnet WebUntis dieses Zugangs
+    var count = 0                      // more: wie viele Einträge weggelassen sind
 }
 
 struct Screen: Equatable {
@@ -251,54 +261,63 @@ enum Present {
 
         if kids.isEmpty {
             return Screen(title: kind.title, date: kind == .timetable ? "" : todayText,
-                          section: kind == .combined ? section(spec) : "",
-                          tabs: kind == .combined ? spec.shownTabs : [],
+                          section: kind == .combined && spec.isTabs ? section(spec) : "",
+                          tabs: kind == .combined && spec.isTabs ? spec.shownTabs : [],
                           empty: missing ? "Kind nicht gefunden – zum Einrichten tippen." : noData,
                           error: error, status: status, action: missing ? .configure : .refresh, theme: theme)
         }
 
         let idx = floorMod(spec.index, kids.count)
         let kid = kids[idx]
-        let section = kind == .combined ? self.section(spec) : kind.key
-        let title: String
-        var date = todayText
-        let rows: [Row]
-        var empty: String
-        switch section {
-        case "timetable":
-            let view = Rules.pickDay(kid.data.lessons, now)
-            title = view?.title ?? "Stundenplan"
-            date = view?.dateText ?? ""
-            rows = timetableRows(view, display, now, kid.accountId)
-            empty = "Keine Stunden in den nächsten zwei Wochen."
-        case "homework":
-            title = "Hausübungen"
-            rows = homeworkRows(kid, now)
-            empty = "Keine offenen Hausübungen."
-        case "exams":
-            title = "Tests"
-            rows = examRows(kid, now)
-            empty = "Keine Tests in den nächsten Wochen."
-        case "absences":
-            title = "Abwesenheiten"
-            rows = absenceRows(kid, now)
-            empty = "Keine Abwesenheiten in den letzten 30 Tagen."
-        case "messages":
-            title = "Mitteilungen"
-            rows = messageRows(accounts.first(where: { $0.id == kid.accountId })?.data.messages ?? [], now, kid.accountId)
-            empty = "Keine Mitteilungen in den letzten 30 Tagen."
-        default:
-            title = "Klassenbucheinträge"
-            rows = classregRows(kid, now)
-            empty = "Keine Klassenbucheinträge in den letzten 30 Tagen."
+        let kidName = all.count > 1 ? kid.name : ""
+        let kidPos = kids.count > 1 ? "\(idx + 1)/\(kids.count)" : ""
+        if kind == .combined && !spec.isTabs {
+            // Liste: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux)
+            var rows: [Row] = []
+            var err = error
+            for sec in spec.shownTabs {
+                let d = sectionData(sec, kid, accounts, display, now)
+                var empty = d.empty
+                var emptyIsError = false
+                var problem = ""
+                let secError = sectionError(sec, kid, accounts)
+                if secError == Rules.classregNotOffered {
+                    empty = Rules.classregNotOffered   // kein Fehler, und „keine Einträge“ wüssten wir nicht
+                } else if let e = secError, !e.isEmpty {
+                    let msg = "⚠ \(Rules.sectionTitles[sec] ?? sec): \(e)"
+                    if d.rows.isEmpty {
+                        empty = msg
+                        emptyIsError = true
+                    } else {
+                        problem = msg
+                    }
+                }
+                rows.append(Row(type: .section, title: d.heading, titleAccent: .blue))
+                if d.rows.isEmpty {
+                    rows.append(Row(type: .note, title: empty, titleAccent: emptyIsError ? .red : .gray, accountId: kid.accountId))
+                } else {
+                    let cut = Rules.listCut(sec, d.rows.count)
+                    rows += d.rows.prefix(cut.shown)
+                    if cut.more > 0 {
+                        rows.append(Row(type: .more, title: Rules.moreText(cut.more), accountId: kid.accountId, count: cut.more))
+                    }
+                }
+                if !problem.isEmpty { err = [problem, err].filter { !$0.isEmpty }.joined(separator: "\n") }
+            }
+            // Mit Kinderzeile (◀ Name n/m ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
+            return Screen(title: kidName.isEmpty ? kid.firstName : "Heute", date: todayText, kidName: kidName, kidPos: kidPos, canSwitch: kids.count > 1,
+                          rows: rows, error: err, status: status, theme: theme, kidIndex: idx, kidCount: kids.count)
         }
+        let section = kind == .combined ? self.section(spec) : kind.key
+        let d = sectionData(section, kid, accounts, display, now)
+        let rows = d.rows
+        var empty = d.empty
         var err = error
         var emptyIsError = false
-        let sectionError = section == "messages" ? accounts.first(where: { $0.id == kid.accountId })?.data.messagesError
-            : kid.data.errors[section]
-        if sectionError == Rules.classregNotOffered {
+        let secError = sectionError(section, kid, accounts)
+        if secError == Rules.classregNotOffered {
             empty = Rules.classregNotOffered   // kein Fehler, und „keine Einträge“ wüssten wir nicht
-        } else if let e = sectionError, !e.isEmpty {
+        } else if let e = secError, !e.isEmpty {
             let msg = "⚠ \(Rules.sectionTitles[section] ?? section): \(e)"
             if rows.isEmpty {
                 empty = msg
@@ -308,15 +327,73 @@ enum Present {
             }
         }
         return Screen(
-            title: title, date: date,
-            kidName: all.count > 1 ? kid.name : "",
-            kidPos: kids.count > 1 ? "\(idx + 1)/\(kids.count)" : "",
+            title: d.title, date: d.date.isEmpty && section != "timetable" ? todayText : d.date,
+            kidName: kidName,
+            kidPos: kidPos,
             canSwitch: kids.count > 1,
             section: kind == .combined ? section : "",
             tabs: kind == .combined ? spec.shownTabs : [],
             rows: rows, empty: empty, emptyIsError: emptyIsError, error: err, status: status,
             theme: theme, kidIndex: idx, kidCount: kids.count
         )
+    }
+
+    /** Inhalt eines Bereichs für ein Kind: Kopf, Zeilen, Text ohne Einträge; heading = Überschrift in der Liste. */
+    private struct SectionData {
+        var title: String
+        var date: String
+        var rows: [Row]
+        var empty: String
+        var heading: String
+    }
+
+    private static func sectionData(_ section: String, _ kid: Kid, _ accounts: [AccountView], _ display: Display,
+                                    _ now: DateTime) -> SectionData {
+        let head = Rules.sectionTitles[section] ?? section
+        switch section {
+        case "timetable":
+            let view = Rules.pickDay(kid.data.lessons, now)
+            return SectionData(title: view?.title ?? "Stundenplan", date: view?.dateText ?? "",
+                               rows: timetableRows(view, display, now, kid.accountId),
+                               empty: "Keine Stunden in den nächsten zwei Wochen.",
+                               heading: view.map { "\(head) – \($0.title) (\($0.dateText))" } ?? head)
+        case "homework":
+            return SectionData(title: head, date: "", rows: homeworkRows(kid, now), empty: "Keine offenen Hausübungen.", heading: head)
+        case "exams":
+            return SectionData(title: head, date: "", rows: examRows(kid, now), empty: "Keine Tests in den nächsten Wochen.", heading: head)
+        case "absences":
+            return SectionData(title: head, date: "", rows: absenceRows(kid, now),
+                               empty: "Keine Abwesenheiten in den letzten 30 Tagen.", heading: head)
+        case "messages":
+            let msgs = accounts.first(where: { $0.id == kid.accountId })?.data.messages ?? []
+            return SectionData(title: head, date: "", rows: messageRows(msgs, now, kid.accountId),
+                               empty: "Keine Mitteilungen in den letzten 30 Tagen.", heading: head)
+        default:
+            return SectionData(title: "Klassenbucheinträge", date: "", rows: classregRows(kid, now),
+                               empty: "Keine Klassenbucheinträge in den letzten 30 Tagen.", heading: "Klassenbucheinträge")
+        }
+    }
+
+    private static func sectionError(_ section: String, _ kid: Kid, _ accounts: [AccountView]) -> String? {
+        section == "messages" ? accounts.first(where: { $0.id == kid.accountId })?.data.messagesError : kid.data.errors[section]
+    }
+
+    /**
+     * Ein Widget, das nicht scrollt, zeigt höchstens `limit` Zeilen. Endet der Ausschnitt auf einer Abschnittsüberschrift
+     * (Sammel als Liste), fällt sie weg – ohne ihren Eintrag stünde sie allein. `hidden` = die Einträge, die fehlen
+     * (Stunden und Einträge einzeln, „+ N weitere“ mit seiner Zahl; Überschriften und Hinweise zählen nicht).
+     */
+    static func fit(_ rows: [Row], _ limit: Int) -> (shown: [Row], hidden: Int) {
+        var shown = Array(rows.prefix(max(0, limit)))
+        if shown.last?.type == .section { shown.removeLast() }
+        let hidden = rows[shown.count...].reduce(0) { n, r in
+            switch r.type {
+            case .lesson, .item: return n + 1
+            case .more: return n + r.count
+            case .section, .note: return n
+            }
+        }
+        return (shown, hidden)
     }
 
     /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */

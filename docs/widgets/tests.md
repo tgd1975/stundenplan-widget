@@ -54,4 +54,4 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
 === "Linux"
 
     Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
-    „… und 3 weitere“.
+    „+ 3 weitere“.

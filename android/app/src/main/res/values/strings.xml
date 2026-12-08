@@ -14,7 +14,7 @@
     <string name="widget_messages_name">Mitteilungen</string>
     <string name="widget_messages_desc">Nachrichten des Tages und Mitteilungen der Schule</string>
     <string name="widget_combined_name">Sammel</string>
-    <string name="widget_combined_desc">Reiter nach Wahl: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen</string>
+    <string name="widget_combined_desc">Bereiche nach Wahl, als Liste oder mit Reitern: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen</string>
     <string name="widget_overview_name">Übersicht</string>
     <string name="widget_overview_desc">Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen</string>
 </resources>

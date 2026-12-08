@@ -12,7 +12,7 @@ Kind oder für „alle“.
 | **Klassenbucheinträge** | Klassenbucheinträge der letzten 30 Tage, neueste zuerst (Grund, Fach, Text) |
 | **Abwesenheiten** | Abwesenheiten und Verspätungen der letzten 30 Tage, neueste zuerst; nicht entschuldigte („offen“) rot |
 | **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉) – ungelesene immer, gelesene der letzten 30 Tage; Ungelesenes blau markiert. Gehört zum Zugang: bei „alle“ die Mitteilungen aller Zugänge zusammen |
-| **Sammelwidget** | mehrere Bereiche mit Reitern zum Umschalten – du wählst, welche (Plan · HÜ · Tests · Einträge · Abwesend · Mitteil.) |
+| **Sammelwidget** | mehrere Bereiche – du wählst, welche, und ob als Liste (Vorgabe; der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“) oder mit Reitern zum Umschalten (Plan · HÜ · Tests · Einträge · Abwesend · Mitteil.) |
 | **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag – bei mehreren Kindern mit Vorname |
 
 Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Android und Linux).
@@ -61,9 +61,9 @@ Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 | Ziehen mit linker Maustaste | Widget verschieben (Position wird je Widget gespeichert). Bei der Anordnung Zeile, Spalte oder Block stellt das die Anordnung auf „frei“: das Widget bleibt, wo du es loslässt, die anderen bleiben stehen |
 | Ziehen am rechten Rand | Breite ändern (je Widget gespeichert); in einer Anordnung rücken die übrigen nach |
 | ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
-| Klick auf einen Reiter (Sammelwidget) | Bereich umschalten |
+| Klick auf einen Reiter (Sammelwidget mit Reitern) | Bereich umschalten |
 | Doppelklick | WebUntis im Browser öffnen |
-| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Reiter** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
+| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Darstellung** ▸ (Liste oder Reiter) und **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
 | Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (acht Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Info**, **Beenden** |
 | Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
@@ -72,9 +72,11 @@ zwischen den Kindern wechseln. Bei der Übersicht: alle Kinder gemeinsam in eine
 Vorname. Mitteilungen gehören zum WebUntis-Zugang: ein bestimmtes Kind wählt dessen Zugang, „Alle“
 zeigt die Mitteilungen aller Zugänge zusammen.
 
-Beim Sammelwidget sind anfangs alle sechs Reiter da; unter **Reiter** ▸ lassen sich einzelne
-abwählen (das Menü bleibt dafür offen). Der Reiter „Mitteil.“ zeigt die Mitteilungen des Zugangs
-des gerade gezeigten Kindes.
+Beim Sammelwidget sind anfangs alle sechs Bereiche da; unter **Bereiche** ▸ lassen sich einzelne
+abwählen (das Menü bleibt dafür offen). Unter **Darstellung** ▸ steht **Liste** (Vorgabe, auch ohne
+`presentation` in `config.txt`) oder **Reiter**. Die Liste zeigt die Bereiche untereinander, je mit
+Überschrift; bei fester Höhe fällt die Überschrift mit ihrem ersten Eintrag weg. Die Mitteilungen
+sind die des Zugangs des gerade gezeigten Kindes.
 Neue Widgets nehmen bei der Anordnung „frei“ den ersten freien Platz mit ihrer echten Höhe (oben rechts beginnend,
 24 px Abstand zum Rand und zum nächsten), sonst das Ende der Reihenfolge.
 
@@ -89,7 +91,7 @@ Unter *Zugänge & Einstellungen → Widgets* und *Anordnung der Widgets*:
   Kindwechsel, feste Höhe), ordnet sich der Rest neu, damit nichts überlappt.
 - **Reihenfolge**: in der Widget-Liste mit den Pfeilen ↑ und ↓.
 - **Höhe je Widget**: *so hoch wie der Inhalt* oder *fest* (120 bis 1600 Pixel). Bei fester Höhe fallen die letzten
-  ganzen Einträge weg, dafür steht am Ende „… und N weitere“.
+  ganzen Einträge weg, dafür steht am Ende „+ N weitere“.
 - Zeile, Spalte und Block stellen alle Widgets auf den Hauptbildschirm (Widgets vom zweiten Bildschirm wandern dorthin);
   nur „frei“ nutzt mehrere Bildschirme.
 - Ein Widget mit der Maus zu ziehen stellt die Anordnung auf „frei“. Zurück zu „frei“ über die Einstellungen:
@@ -165,7 +167,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   keine weiteren automatischen Anmeldungen (Schutz vor Kontosperre, auch nach einem Neustart),
   bis der Zugang geändert oder „Jetzt aktualisieren“ gewählt wird.
 - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` (Zeilen `schlüssel=wert`; Zugänge als
-  `account.<id>.…`, Widgets als `widget.<id>.…` – beim Sammelwidget `tabs` mit den gewählten Reitern,
+  `account.<id>.…`, Widgets als `widget.<id>.…` – beim Sammelwidget `tabs` mit den gewählten Bereichen und `presentation` (`list` oder `tabs`),
   leer oder fehlend = alle; `height` = feste Höhe, 0 = nach Inhalt; die Reihenfolge der Zeilen ist die Reihenfolge der Widgets –,
   Anordnung als `layout`, `layoutSide`, `layoutColumns`, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
   Passwörter sind per Windows-DPAPI verschlüsselt (nur mit demselben Windows-Konto lesbar).
@@ -185,7 +187,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 
 `tests/Test.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
 Vornamen), Klassenbucheinträge und Abwesenheiten getrennt, Mitteilungen (Auswahl, Reihenfolge,
-Markierung, Fehler je Zugang), Reiter des Sammelwidgets (Auswahl, Rückfall auf den ersten,
+Markierung, Fehler je Zugang), Sammelwidget als Liste (`Views.ListCut`, Überschriften, Darstellung, ohne Angabe = Liste), Reiter des Sammelwidgets (Auswahl, Rückfall auf den ersten,
 mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche, getrennte Abrufe),
 Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
 Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
@@ -193,7 +195,7 @@ Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellunge
 Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (alle Fälle und festen Fehlertexte aus
 `android/app/src/test/resources/diagnose/anonymisieren.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
 kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
-Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „… und N weitere“),
+Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „+ N weitere“),
 Einstellungen (alte ohne Anordnung = frei). Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):

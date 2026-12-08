@@ -353,7 +353,7 @@ struct SettingsView: View {
         } header: {
             Text("Widgets")
         } footer: {
-            note("Reihenfolge mit den Pfeilen ändern. Was nicht hineinpasst, wird gekürzt („… und 3 weitere“).")
+            note("Reihenfolge mit den Pfeilen ändern. Was nicht hineinpasst, wird gekürzt („+ 3 weitere“).")
         }
     }
 

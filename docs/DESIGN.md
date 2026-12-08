@@ -90,7 +90,7 @@ sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antwor
 | Klassenbucheinträge | Datum, Grund, Fach, Text |
 | Abwesenheiten | Datum, Art (Abwesend/Verspätung), Grund, Uhrzeit, Status |
 | Mitteilungen | ★ Nachricht des Tages, ✉ Mitteilung: Datum, Betreff, Absender, Vorschau |
-| Sammel | Bereiche nach Wahl (Plan, HÜ, Tests, Einträge, Abwesend, Mitteil.; keine Wahl = alle): Android/Windows/iPhone/Mac mit Reitern zum Umschalten, Conky untereinander (je 3 Einträge) |
+| Sammel | Bereiche nach Wahl (Plan, HÜ, Tests, Einträge, Abwesend, Mitteil.; keine Wahl = alle): Einstellung „Darstellung“ je Widget: **Liste** (Vorgabe, auch für vorhandene Widgets) oder **Reiter**. Liste: die Bereiche untereinander, je mit Abschnittsüberschrift (Namen wie in den Einstellungen, Stundenplan mit Tag: „Stundenplan – Heute (Mo, 09.11.)“); der Stundenplan vollständig, jeder andere Bereich höchstens 3 Einträge, darunter „+ N weitere“ (`list_cut` und `more_text` in `linux/untis.py`, auf allen Plattformen mit denselben Testfällen); Kopf: mit Kinderzeile „Heute“ und Datum, sonst Vorname und Datum. Reiter: Android/Windows/iPhone/Mac zum Umschalten. Conky: nur Liste |
 | Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
 
 Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,

@@ -3,7 +3,7 @@ import AppKit
 import SwiftUI
 
 /**
- * --bildschirmfotos <ordner>: alle acht Arten, Sammel mit gewählten Reitern, „Jahreszeiten & Feste“ und die Zustände ohne Daten
+ * --bildschirmfotos <ordner>: alle acht Arten, Sammel als Liste und mit gewählten Reitern, „Jahreszeiten & Feste“ und die Zustände ohne Daten
  * hell und dunkel ohne Fenster auf dem Bildschirm in PNG-Dateien zeichnen.
  */
 enum Screenshots {
@@ -17,8 +17,9 @@ enum Screenshots {
                             birthdays: ["demo:1235": "7.12.2015"])
         for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
             func shot(_ name: String, _ kind: WidgetKind, _ views: [AccountView], index: Int = 0, section: String = "timetable",
-                      tabs: [String] = [], theme: Look = Look()) throws {
-                var screen = Present.screen(kind, views, [:], Display(), WidgetSpec(index: index, section: section, tabs: tabs), now,
+                      tabs: [String] = [], layout: String = WidgetSpec.list, theme: Look = Look()) throws {
+                var screen = Present.screen(kind, views, [:], Display(),
+                                            WidgetSpec(index: index, section: section, tabs: tabs, layout: layout), now,
                                             look: theme)
                 screen.empty = Board.forMouse(screen.empty)
                 try png(WidgetView(screen: screen, kind: kind, width: CGFloat(Config.standardWidth)), appearance,
@@ -27,9 +28,11 @@ enum Screenshots {
             for (i, kind) in WidgetKind.allCases.enumerated() {
                 try shot("\(i + 1)-\(kind.key)", kind, accounts)
             }
-            try shot("9-sammel-reiter", .combined, accounts, section: "absences", tabs: ["classreg", "absences", "messages"])
+            try shot("9-sammel-reiter", .combined, accounts, section: "absences", tabs: ["classreg", "absences", "messages"],
+                     layout: WidgetSpec.tabsLayout)
+            try shot("9-sammel-liste", .combined, accounts, tabs: ["timetable", "homework", "exams"])
             try shot("10-feste-stundenplan", .timetable, accounts, theme: Look(theme: seasonal.theme))
-            try shot("11-feste-geburtstag", .combined, accounts, index: 1, section: "exams", theme: seasonal)
+            try shot("11-feste-geburtstag", .combined, accounts, index: 1, section: "exams", layout: WidgetSpec.tabsLayout, theme: seasonal)
             for t in Feste.colorThemes {
                 try shot("11-vorlage-\(t.key)", .timetable, accounts, theme: Look(theme: ThemeSettings(theme: t.key)))
             }

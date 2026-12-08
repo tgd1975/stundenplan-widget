@@ -310,4 +310,15 @@ final class RulesTests: XCTestCase {
                        "https://\(MockDaten.server2)/WebUntis/?school=\(MockDaten.schuleLeerzeichen.replacingOccurrences(of: " ", with: "%20"))")
         XCTAssertEqual(Untis.formEncode("_Z3ltLW11c3Rlcg=="), "_Z3ltLW11c3Rlcg%3D%3D")
     }
+
+    /** Sammelwidget als Liste – dasselbe Beispiel wie list_cut in linux/test_stundenplan.py. */
+    func testListCutRule() {
+        XCTAssertTrue(Rules.listCut("timetable", 8) == (8, 0))
+        XCTAssertTrue(Rules.listCut("homework", 5) == (3, 2))
+        XCTAssertTrue(Rules.listCut("exams", 3) == (3, 0))
+        XCTAssertTrue(Rules.listCut("classreg", 2) == (2, 0))
+        XCTAssertTrue(Rules.listCut("messages", 4) == (3, 1))
+        XCTAssertTrue(Rules.listCut("absences", 0) == (0, 0))
+        XCTAssertEqual(Rules.moreText(2), "+ 2 weitere")
+    }
 }

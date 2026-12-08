@@ -37,7 +37,7 @@ class WidgetListService : RemoteViewsService() {
         }
         override fun getCount() = rows.size
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 4   // row, row_faded, item, item_faded
+        override fun getViewTypeCount() = 6   // row, row_faded, item, item_faded, section, note
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = false
         override fun getViewAt(position: Int): RemoteViews =
@@ -57,9 +57,30 @@ class WidgetListService : RemoteViewsService() {
 object RowViews {
     fun build(ctx: Context, row: Row, theme: ThemeState = ThemeState("standard")): RemoteViews {
         val dark = theme.isAlwaysDark
+        if (row.type == RowType.SECTION || row.type == RowType.MORE || row.type == RowType.NOTE) return text(ctx, row, theme)
         val rv = if (row.type == RowType.LESSON) lesson(ctx, row, dark) else item(ctx, row, dark)
         accent(ctx, rv, row, theme)
         rv.setOnClickFillInIntent(R.id.row, Intent().putExtra(OpenUntisActivity.EXTRA_ACCOUNT, row.accountId))
+        return rv
+    }
+
+    /**
+     * Überschrift eines Abschnitts (Sammel als Liste), „+ N weitere“ und Hinweis. Die Überschrift steht in accent,
+     * bei einer Farbvorlage im Akzent des Designs; Hinweise in muted, Fehler in cancel.
+     */
+    private fun text(ctx: Context, r: Row, theme: ThemeState): RemoteViews {
+        val dark = theme.isAlwaysDark
+        val rv = RemoteViews(ctx.packageName, if (r.type == RowType.SECTION) R.layout.section else R.layout.note)
+        rv.setTextViewText(R.id.subject, r.title)
+        if (r.type == RowType.SECTION) {
+            if (!theme.isVivid) Stil.text(ctx, rv, R.id.subject, R.color.accent, dark)
+            else if (Build.VERSION.SDK_INT >= 31)
+                rv.setColorInt(R.id.subject, "setTextColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
+            else rv.setTextColor(R.id.subject, theme.palette(WidgetRenderer.isDark(ctx)).accentArgb)
+        } else {
+            Stil.text(ctx, rv, R.id.subject, Stil.color(r.titleAccent, R.color.muted), dark)
+        }
+        rv.setOnClickFillInIntent(R.id.row, Intent().putExtra(OpenUntisActivity.EXTRA_ACCOUNT, r.accountId))
         return rv
     }
 

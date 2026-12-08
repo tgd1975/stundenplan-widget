@@ -74,8 +74,8 @@ Eine Änderung gilt sofort.
 3. Wische zur Größe **mittel** oder **groß** und tippe auf **Widget hinzufügen**. Auf dem iPad
    gibt es auch **extra groß**.
 4. Drück lange auf das Widget und tippe auf **Widget bearbeiten**.
-5. Wähle bei **Kind** ein Kind oder **Alle**. Beim Sammelwidget wählst du auch den
-   **Startreiter**.
+5. Wähle bei **Kind** ein Kind oder **Alle**. Beim Sammelwidget wählst du auch die
+   **Darstellung** (Liste oder Reiter) und die **Bereiche**.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie
 aussehen, zeigt die App unter **Vorschau der Widgets**. Zwei gleiche Widgets mit derselben

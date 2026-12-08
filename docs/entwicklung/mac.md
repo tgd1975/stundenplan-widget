@@ -46,7 +46,7 @@ Wie unter Windows ([Anleitung](../anleitung/windows.md)), nur an den Stellen des
 | Menü: Widget hinzufügen ▸, Zugänge & Einstellungen …, Jetzt aktualisieren, Mit Windows starten, Beenden | gleich; „Beim Anmelden starten“ |
 | Sechs Widget-Arten, beliebig viele, je Kind oder „Alle“ | gleich |
 | Ziehen = verschieben, rechter Rand = Breite, ◀ ▶ / Klick auf den Namen / Mausrad, Reiter, Doppelklick öffnet WebUntis | gleich |
-| Rechtsklick: Kind ▸, Bereich ▸, Immer im Vordergrund, Widget entfernen | gleich (auch Ctrl-Klick) |
+| Rechtsklick: Kind ▸, beim Sammelwidget Darstellung ▸ und Bereiche ▸, Immer im Vordergrund, Widget entfernen | gleich (auch Ctrl-Klick) |
 | Hinter allen Fenstern auf dem Desktop | gleich, auf allen Spaces sichtbar |
 | Einstellungen: Zugänge mit Schulsuche und Verbindungstest, Kinder (Anzeigename, Geburtstag), Anzeige, Design, Feste | gleich; Grunddesign „Wie macOS / Dunkel / Hell“ |
 | Erster Start: ein Stundenplan-Widget und das Einstellungsfenster mit dem ersten Zugang | gleich |
@@ -94,7 +94,7 @@ dort, und das Programm startet sie nur.
 | Fenster | je Widget ein randloses `NSPanel` (`.borderless`, `.nonactivatingPanel`), Inhalt als `NSHostingView` mit abgerundetem Hintergrund in der Farbe des Designs |
 | Ebene | Standard: direkt über den Schreibtisch-Symbolen (`CGWindowLevelForKey(.desktopIconWindow) + 1`) – hinter allen Fenstern, aber anklickbar; „Immer im Vordergrund“: `.floating` |
 | Spaces | `collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]` – auf jedem Space, nicht in Mission Control und nicht im Fensterwechsel |
-| Höhe | je Widget einstellbar: „so hoch wie der Inhalt“ (alle Zeilen sichtbar) oder fest (120 bis 1600 Punkte, Standard 420): das Fenster ist genau so hoch, gekürzt werden ganze Einträge, die letzte Zeile heißt „… und N weitere“. Breite je Widget, Standard aus den Einstellungen |
+| Höhe | je Widget einstellbar: „so hoch wie der Inhalt“ (alle Zeilen sichtbar) oder fest (120 bis 1600 Punkte, Standard 420): das Fenster ist genau so hoch, gekürzt werden ganze Einträge, die letzte Zeile heißt „+ N weitere“. Breite je Widget, Standard aus den Einstellungen |
 | Position | Anordnung für alle Widgets (Einstellungen): **frei** (je Widget gespeichert, Bildschirmkoordinaten; liegt sie nach einem Bildschirmwechsel außerhalb, rückt das Fenster in den sichtbaren Bereich; neue Widgets oben rechts beginnend an einen freien Platz, mit 24 Punkten Abstand zu jedem Fenster und bündig neben ihm), **Zeile**, **Spalte** oder **Block** (Ausrichtung rechts, links, mittig; Spaltenzahl) in der Reihenfolge der Widget-Liste, 24 Punkte Abstand im sichtbaren Bereich des Bildschirms mit der Menüleiste; zu breite Zeilen und zu hohe Spalten brechen um; wird ein Widget höher oder niedriger, ordnet sich der Rest neu. Zieht man ein Widget mit der Maus, stellt das die Anordnung auf „frei“: es bleibt, wo es losgelassen wird, die anderen bleiben stehen. Einstellungen ohne Anordnung gelten als „frei“, die Positionen bleiben |
 | Hell/Dunkel | Grunddesign „Wie macOS“ folgt dem System sofort (`NSApp.effectiveAppearance`), sonst fest; Deckkraft einstellbar |
 | Neu zeichnen | nach jedem Abruf, zu jedem Stundenwechsel, beim Tageswechsel |
@@ -182,7 +182,7 @@ starten. Erwartet werden 3–5 Minuten statt der 12 Minuten des iPhone-Jobs.
 | – HTTPS | `http://schule.example` wird abgelehnt, `https://…` und der Mock auf `127.0.0.1` (nur im Test) angenommen (SI-5) |
 | – Diagnose | alle Testfälle und festen Fehlertexte aus `anonymisieren.json`, kein Passwort, Name, Text, Token, Sitzungsschlüssel oder keine Kennung im Bericht (gegen den Mock), kein Abruf ohne lesbares Passwort (SI-2), `http://` abgelehnt (SI-5) |
 | – Abruf gegen `tools/mock_untis.py` | Schüler- und Eltern-Konto durch `Refresher`, „Passwort falsch“ stoppt automatische Wiederholungen |
-| – Widgets | Anlegen, Kindwahl, ◀ ▶, Reiter, Position/Breite speichern und laden, freier Platz für neue Widgets |
+| – Widgets | Anlegen, Kindwahl, ◀ ▶, Darstellung (Liste ohne Angabe), Reiter, Position/Breite speichern und laden, freier Platz für neue Widgets |
 | – Anordnung | Zeile, Spalte, Block, Ausrichtung und Umbruch gegen die Rechnung von `arrange()` in `linux/stundenplan.py`; nichts überlappt, auch wenn ein Widget höher wird; Kürzen auf ganze Einträge; ältere Einstellungen ohne Anordnung gelten als „frei“; Ziehen stellt auf „frei“ und behält alle Positionen |
 | – Autostart | Plist entsteht mit dem richtigen Pfad und verschwindet beim Ausschalten (in einem Testordner) |
 | Bildschirmfotos | `StundenplanWidget --bildschirmfotos <ordner>` zeichnet alle acht Arten und „Jahreszeiten & Feste“ mit `Demo`-Daten **hell und dunkel** ohne Fenster in PNG-Dateien (`NSHostingView` → Bitmap) und beendet sich; CI-Artefakt `mac-bildschirmfotos` |
