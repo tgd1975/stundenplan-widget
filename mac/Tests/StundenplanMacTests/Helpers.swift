@@ -42,7 +42,7 @@ class StoreTestCase: XCTestCase {
         try? FileManager.default.removeItem(at: dir)
     }
 
-    func account(_ id: String = "a1", server: String = "schule.example", user: String = "max") -> Account {
+    func account(_ id: String = "a1", server: String = MockDaten.server, user: String = "max") -> Account {
         Account(id: id, server: server, school: "gym-musterstadt", user: user)
     }
 

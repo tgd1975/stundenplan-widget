@@ -2,7 +2,7 @@ import XCTest
 @testable import StundenplanMac
 
 final class AccountFormTests: StoreTestCase {
-    private func form(_ server: String = "https://schule.example/WebUntis/?school=gym-musterstadt#/basic/login") -> AccountForm {
+    private func form(_ server: String = "https://\(MockDaten.server)/WebUntis/?school=gym-musterstadt#/basic/login") -> AccountForm {
         var f = AccountForm()
         f.server = server
         f.user = "max"
@@ -15,17 +15,17 @@ final class AccountFormTests: StoreTestCase {
     func testBrowserAddressFillsServerAndSchool() throws {
         var f = form()
         f.parseServerField()
-        XCTAssertEqual(f.server, "schule.example")
+        XCTAssertEqual(f.server, MockDaten.server)
         XCTAssertEqual(f.school, "gym-musterstadt")
         let acc = try f.save(store)
-        XCTAssertEqual(acc.server, "schule.example")
+        XCTAssertEqual(acc.server, MockDaten.server)
         XCTAssertEqual(secrets.items[acc.id], "geheim")
         XCTAssertEqual(store.loadConfig().accounts, [acc])
     }
 
     /** SI-5: http:// wird auch aus der Eingabe heraus weder getestet noch gespeichert. */
     func testHttpIsNeitherTestedNorSaved() throws {
-        var f = form("http://schule.example/WebUntis/?school=gym-musterstadt")
+        var f = form("http://\(MockDaten.server)/WebUntis/?school=gym-musterstadt")
         var calls = 0
         XCTAssertThrowsError(try f.test(store) { _, _ in calls += 1; return AccountData() }) {
             XCTAssertTrue(AccountForm.message($0).contains("https://"))
@@ -100,8 +100,8 @@ final class AccountFormTests: StoreTestCase {
 
     func testPickedSchool() {
         var f = AccountForm()
-        f.pick(SchoolInfo(displayName: "Gymnasium Musterstadt", loginName: "gym-musterstadt", server: "schule.example",
-                          serverUrl: "https://schule.example/WebUntis/?school=gym-musterstadt", address: ""))
-        XCTAssertEqual([f.server, f.school], ["schule.example", "gym-musterstadt"])
+        f.pick(SchoolInfo(displayName: "Gymnasium Musterstadt", loginName: "gym-musterstadt", server: MockDaten.server,
+                          serverUrl: "https://\(MockDaten.server)/WebUntis/?school=gym-musterstadt", address: ""))
+        XCTAssertEqual([f.server, f.school], [MockDaten.server, "gym-musterstadt"])
     }
 }

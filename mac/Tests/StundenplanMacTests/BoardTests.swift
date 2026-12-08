@@ -77,8 +77,8 @@ final class BoardTests: StoreTestCase {
         let def = board.add(.overview)
         XCTAssertEqual(board.currentAccount(def)?.id, "demo")
         XCTAssertEqual(board.webUrl(board.currentAccount(def))?.absoluteString,
-                       "https://schule.example/WebUntis/?school=gym-musterstadt")
-        XCTAssertNil(board.webUrl(account(server: "http://schule.example")))   // SI-5
+                       "https://\(MockDaten.server)/WebUntis/?school=gym-musterstadt")
+        XCTAssertNil(board.webUrl(account(server: "http://\(MockDaten.server)")))   // SI-5
         XCTAssertNil(board.webUrl(nil))
     }
 

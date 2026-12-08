@@ -30,7 +30,7 @@ public enum StundenplanApp {
             app.delegate = controller
             withExtendedLifetime(controller) { app.run() }
         } catch {
-            FileHandle.standardError.write(Data("StundenplanWidget: \((error as NSError).localizedDescription)\n".utf8))
+            FileHandle.standardError.write(Data((StartFehler.text(error) + "\n").utf8))   // nie die Beschreibung (SI-7)
             exit(1)
         }
     }
