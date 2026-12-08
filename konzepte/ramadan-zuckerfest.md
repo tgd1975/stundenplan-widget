@@ -63,10 +63,8 @@ Zwei Dinge gehen vor: Hat das angezeigte Kind während des Ramadan oder am Zucke
 - **Eine gemeinsame Wahl.** Ramadan und Zuckerfest werden zusammen ausgewählt – der Ramadan als Zeit vor dem Fest, vergleichbar mit dem Advent vor Weihnachten.
 - **Ruhiger Ramadan, festliches Zuckerfest.** Der Fastenmonat bekommt eine zurückhaltende Gestaltung, das Fest eine fröhlichere.
 - **Nur allgemein verbreitete Symbole.** Mondsichel, Stern und Laterne – keine Moschee, keine Kaaba, keine arabische Schrift oder Koranverse, damit nichts Heiliges als Dekoration dient.
-- **Keine Gebets-, Fasten- oder Iftar-Zeiten.** Dafür fehlen Ortsangaben und die Wahl einer Berechnungsmethode.
 - **Tageswechsel um Mitternacht.** Islamische Tage beginnen mit dem Sonnenuntergang. Das Widget wechselt der Einfachheit halber um 0 Uhr.
 - **Verschiebung statt fester Tabelle.** Unterschiede zwischen Gemeinden gleicht die Einstellung ±2 Tage aus.
-- **Opferfest nicht enthalten.** Das Opferfest (Eid al-Adha, Kurban Bayramı) ist bisher nicht vorgesehen – so wie Ostern bei den christlichen Festen.
 
 ## Fragen an die Prüferinnen und Prüfer
 
@@ -78,8 +76,7 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 4. **Farben:** Passen Nachtindigo und Gold für den Ramadan sowie Violett und Gold für das Zuckerfest?
 5. **Termine:** Reicht die Berechnung mit einer Verschiebung von ±2 Tagen? Nach welchem Kalender richtet sich eure Gemeinde (z. B. Diyanet, örtliche Ankündigung, Saudi-Arabien)? Wäre eine Auswahl nach Kalender besser als eine Verschiebung in Tagen?
 6. **Tagesbeginn:** Sollte die Anzeige schon am Vorabend beginnen, also mit dem Sonnenuntergang statt um Mitternacht?
-7. **Wünsche:** Sollte das Opferfest dazukommen? Wären Iftar-Zeiten gewünscht, obwohl dafür der Wohnort nötig ist?
-8. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
+7. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
 
 ## Abbildungen
 
