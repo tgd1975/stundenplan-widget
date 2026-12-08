@@ -2,6 +2,7 @@
 // Present und Refresh rechnen ohne Fenster; die Tests geben feste Daten und feste Zeiten vor.
 using System;
 using System.Collections.Generic;
+using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -71,7 +72,7 @@ partial class T
                     sizes[Json.Str(Json.Obj(st), "name")] = float.Parse(Json.Str(Json.Obj(st), "fontSize").Replace("px", ""), CultureInfo.InvariantCulture) * 0.75f;
         Check("Gestalt: Schriftgrößen wie tokens.json (px × 0,75)",
               sizes["titel"] == Gestalt.TitelPt && sizes["fach"] == Gestalt.FachPt && sizes["eintrag"] == Gestalt.EintragPt && sizes["text"] == Gestalt.TextPt
-              && sizes["gruss"] == Gestalt.GrussPt && sizes["klein"] == Gestalt.KleinPt && sizes["stand"] == Gestalt.StandPt && sizes["pill"] == Gestalt.PillPt,
+              && sizes["gruss"] == Gestalt.GrussPt && sizes["abschnitt"] == Gestalt.AbschnittPt && sizes["klein"] == Gestalt.KleinPt && sizes["stand"] == Gestalt.StandPt && sizes["pill"] == Gestalt.PillPt,
               sizes["titel"] + " " + sizes["fach"] + " " + sizes["text"] + " " + sizes["klein"] + " " + sizes["pill"]);
         var radii = new Dictionary<string, int>();
         foreach (object r in Json.Arr(Json.Get(Json.Obj(Json.Get(root, "radius")), "tokens")))
@@ -170,6 +171,74 @@ partial class T
         kid.Data.Errors["homework"] = "Keine Berechtigung.";
         Check("Fehler eines Bereichs unter dem Bereich", Build(board, BilderWidget("homework", "list"), 0).Blocks[0].Error == "⚠ Hausübungen: Keine Berechtigung.", Build(board, BilderWidget("homework", "list"), 0).Blocks[0].Error);
         kid.Data.Errors.Clear();
+
+        // TD-54: Bereich mit Fehler – der Hinweis bleibt, die rote Zeile steht darunter (Block.Empty, dann Block.Error)
+        var savedHw = kid.Data.Homework;
+        kid.Data.Homework = new List<Homework>();
+        kid.Data.Errors["homework"] = "Keine Berechtigung.";
+        Block hb = Build(board, BilderWidget("homework", "list"), 0).Blocks[0];
+        Check("Bereich mit Fehler: Hinweis und darunter die Fehlerzeile", hb.Empty == "Keine offenen Hausübungen." && hb.Error == "⚠ Hausübungen: Keine Berechtigung.", hb.Empty + " | " + hb.Error);
+        Shown hall = Build(board, BilderWidget("all", "list"), 0);
+        Block hs = hall.Blocks.Find(delegate (Block x) { return x.Heading == "Hausübungen"; });
+        Check("Sammelwidget: dieselbe Regel je Abschnitt, nichts gesammelt am Ende", hs != null && hs.Empty == "Keine offenen Hausübungen." && hs.Error == "⚠ Hausübungen: Keine Berechtigung."
+              && hall.Errors.Count == 0, hs == null ? "-" : hs.Empty + " | " + hs.Error);
+        kid.Data.Errors.Clear();
+        kid.Data.Homework = savedHw;
+        // Mitteilungen: Hinweis (oder Liste), darunter die Fehlerzeile
+        var acc0 = board.Cfg.Accounts[0];
+        var savedMsgs = board.State(acc0).Messages;
+        board.State(acc0).MessagesError = "Keine Berechtigung.";
+        Block mb = Build(board, BilderWidget("messages", "list"), 0).Blocks[0];
+        Check("Mitteilungen mit Fehler und Einträgen: Zeile unter der Liste", mb.Entries != null && mb.Entries.Count > 0 && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Error);
+        board.State(acc0).Messages = new List<MessageItem>();
+        mb = Build(board, BilderWidget("messages", "list"), 0).Blocks[0];
+        Check("Mitteilungen mit Fehler ohne Einträge: Hinweis und darunter die Fehlerzeile", mb.Entries.Count == 0 && mb.Empty == "Keine Mitteilungen in den letzten 30 Tagen." && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Empty + " | " + mb.Error);
+        board.State(acc0).Messages = savedMsgs; board.State(acc0).MessagesError = "";
+
+        // A8: Stundenplan ohne Stunden mit Fehler = nur die rote Zeile (kein „Keine Stunden“ daneben)
+        var savedLessons = kid.Data.Lessons;
+        kid.Data.Lessons = new List<Lesson>();
+        kid.Data.Errors["timetable"] = "Keine Berechtigung.";
+        Block tb = Build(board, BilderWidget("timetable", "list"), 0).Blocks[0];
+        Check("Stundenplan ohne Stunden mit Fehler: nur die rote Zeile", tb.Empty == "" && tb.Error == "⚠ Stundenplan: Keine Berechtigung.", "[" + tb.Empty + "] [" + tb.Error + "]");
+        kid.Data.Errors.Clear();
+        kid.Data.Lessons = savedLessons;
+        // A8: ein gesperrter Bereich (Klassenbuch nicht freigegeben) ist kein Fehler: der Hinweis steht, keine rote Zeile
+        kid.Data.Errors["classreg"] = Views.ClassregNotOffered;
+        Shown locked = Build(board, BilderWidget("all", "list"), 0);
+        Block lb = locked.Blocks.Find(delegate (Block x) { return x.Heading == "Klassenbucheinträge"; });
+        Check("Gesperrter Bereich: Hinweis, keine Fehlerzeile, nichts im Fuß", lb != null && lb.Empty == Views.ClassregNotOffered && lb.Error == "" && locked.Errors.Count == 0,
+              lb == null ? "-" : lb.Empty + " | " + lb.Error);
+        kid.Data.Errors.Clear();
+
+        // A5: bei fester Höhe fällt die Fehlerzeile eines weggekürzten Abschnitts nicht weg, sie wandert in den Fuß
+        kid.Data.Errors["absences"] = "Keine Berechtigung.";
+        var small = BilderWidget("all", "list"); small.Height = 220;
+        var big = BilderWidget("all", "list");
+        foreach (var variant in new WidgetDef[] { small, big })
+            using (var painter = new Painter(board, variant, 1f))
+            {
+                painter.Now = BilderZeit;
+                painter.UpdateTheme(BilderZeit, false);
+                int ph;
+                using (var probe = new Bitmap(1, 1)) using (var g0 = Graphics.FromImage(probe)) ph = painter.Measure(g0, 300);
+                using (var bmp = new Bitmap(300, ph)) using (var g = Graphics.FromImage(bmp)) painter.Paint(g, 300, ph);
+                bool cut = variant.Height > 0;
+                Check("Fehlerzeilen weggekürzter Abschnitte: " + (cut ? "stehen im Fuß" : "ohne Kürzung am Abschnitt"),
+                      cut ? painter.DroppedErrorLines.Contains("⚠ Abwesenheiten: Keine Berechtigung.") : painter.DroppedErrorLines.Count == 0,
+                      string.Join("|", new List<string>(painter.DroppedErrorLines).ToArray()));
+            }
+        kid.Data.Errors.Clear();
+
+        // TD-54: Fuß mit den Fehlern aller Zugänge, auch wenn das Widget das Kind eines anderen Zugangs zeigt
+        var a2 = new Account(); a2.Id = "a2"; a2.Server = "bilder.example"; a2.School = "gym-musterstadt"; a2.User = "mutter"; a2.Password = "x";
+        board.Cfg.Accounts.Add(a2);
+        var broken = new AccountData(); broken.Error = "Keine Verbindung.";
+        board.States[a2.Id] = broken;
+        var fixedKid = BilderWidget("homework", "list"); fixedKid.ChildKey = "a1:" + kid.Data.Child.Id;
+        Shown fk = Build(board, fixedKid, 0);
+        Check("Fuß: Fehler aller Zugänge, nicht nur des gewählten Kindes", fk.Errors.Count == 1 && fk.Errors[0] == "⚠ mutter: Keine Verbindung.", string.Join("|", fk.Errors.ToArray()));
+        board.Cfg.Accounts.Remove(a2); board.States.Remove(a2.Id);
     }
 
     // ------------------------------------------------------------ Refresh: wann geladen wird, was bei Fehlern bleibt

@@ -36,6 +36,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   100 % und mehrere Bildschirme – bisher lief das Programm nur in der CI. Fehler mit Bildschirmfoto
   im Windows-Chat melden. *(Plattformtests)*
 - [ ] TD-69 - **Herkunftsnachweis prüfen:** nach dem nächsten Release `gh attestation verify <Datei> --repo tgd1975/stundenplan-widget` gegen eine heruntergeladene Datei – der Schritt aus RF-4 ist vorbereitet, aber noch nie gelaufen. *(Refactoring)*
+- [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
 
 ## Gestaltung
 
@@ -43,9 +44,6 @@ Abweichungen von `docs/gestaltung/README.md`, gefunden am 2026-12-07. Jede Platt
 Farben aus `tokens.json` (hell/dunkel), die Statusfarben je Design statt einer für beide, `now`
 für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusbalken 4 px breit.
 
-- [ ] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
-  mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
-  *(Gestaltung)*
 - [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs` und `Feste.cs`; `app.ico` und Ersatzsymbol in
   `App.cs`. (Der Fehlertext in `SettingsForm.cs` ist mit TD-53 in `cancel`.) *(Gestaltung)*
 - [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
@@ -57,41 +55,32 @@ Rest aus [konzepte/erledigt/website.md](konzepte/erledigt/website.md).
 
 - [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
 
-## Mac
-
-Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
-
-- [ ] TD-57 - **M-7 (feste Signatur):** selbst signiertes Code-Signing-Zertifikat als Secrets
-  `MAC_SIGN_P12_BASE64`/`MAC_SIGN_PASSWORD`, `build.sh` signiert damit, sonst ad hoc; Anleitung zum
-  Erzeugen in `releases.md` – bis dahin fragt der Schlüsselbund nach jedem Update. Fertig, wenn ein
-  Update auf dem echten Mac ohne Abfrage läuft. *(Konzepte ordnen)*
-
 ## Review und Refactoring (konzepte/erledigt/review.md)
 
 Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/erledigt/review.md#schritte)).
 
-- [ ] TD-72 - **Windows-Bilder:** Text im hellen Design zu fett und dunkel (vergangene Stunde fast `ink` statt `faded`), Pill-Text im dunklen Design verschmiert – ClearType von `TextRenderer` auf einer Bitmap. Mit einem Bildschirmfoto vom echten PC vergleichen; wenn nur die CI-Bilder betroffen sind, dort auf `Graphics.DrawString` mit `AntiAliasGridFit` umstellen. *(Refactoring, #124)*
-- [ ] TD-73 - **Android: Hinweis „höchstens eines“ bei den Festen:** `einst_fest_hinweis` gilt in `texte.json` nur für Linux; Android hat dafür eine Radio-Auswahl. Tag `android` ergänzen und den Hinweis im Layout zeigen, wenn er dort gewollt ist. *(Refactoring, #124)*
 - [ ] TD-74 - **Website-Bilder mit dem Entfall im neuen Aussehen:** `android-stundenplan-standard`, das Sammelwidget und die übrigen Bilder zeigen den Entfall noch im alten Aussehen (Rest `faded`, Fach rot); aus den CI-Bildern neu aufnehmen, zusammen mit TD-22. *(Refactoring, #124)*
 - [ ] TD-75 - **`docs/gestaltung/muster.png` nach RFE-3 neu:** In der Zeile Entfall stehen Nummer, Uhrzeit, Lehrkraft und Raum in `faded`, das Fach durchgestrichen in `cancel`. Das Bild ist von Hand gestaltet und wird von keinem Werkzeug erzeugt; entscheiden, ob es aus den CI-Bildern oder aus einer Quelle (HTML mit `tokens.json`) neu entsteht. *(Refactoring, #124)*
-- [ ] TD-76 - **Prüfung der Texte um Verkettungen erweitern:** `tools/gemeinsam_texte.py --pruefen` findet nur wörtlich kopierte Texte; ein Satz, den der Code aus Teilen zusammensetzt (`"⚠ " + …`, Interpolation mit dem Wortlaut aus `texte.json`), bleibt unbemerkt, auch wenn es dafür schon eine Funktion in `Texte.*` gibt. Die Prüfung auf solche Zusammensetzungen erweitern (Kotlin, Swift, C#, Python). *(Plattform-Abgleich zu #124)*
-- [ ] TD-77 - **Titel der Abschnitte im Sammelwidget einheitlich:** Android und Apple zeigen die Abschnittsüberschrift mit 13 fett in `accent`, die Gestaltung (`docs/gestaltung/README.md`, Zeile „Abschnittsüberschrift“, `klein` 12) und Windows 12. Einheitlich nach Linux festlegen und auf Android, iPhone und Mac nachziehen. *(Plattform-Abgleich zu #124)*
-- [ ] TD-78 - **iPhone, großes Widget „Übersicht“: „Stand …“ unten abgeschnitten** (hell und dunkel, CI-Bild `6-gross-uebersicht-*`, schon vor #124 so): acht Einträge plus „+ 3 weitere“ füllen die Fläche, die Zeile „Stand“ ragt über den Rand. Weniger Einträge im großen Widget oder „Stand“ fest unten halten; mit den CI-Bildern prüfen. *(Bildprüfung zu #124)*
 
-## Nachziehen
+## Erledigt
 
-- [ ] TD-54 - **Gesperrter oder fehlerhafter Bereich angleichen (alle Bereiche, nicht nur das Sammelwidget):**
+- [x] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** `secret-tool` bekommt als `account` eine Kennung (HMAC mit Salz in `schluessel.salz`) statt Benutzer@Schule@Server; Einträge älterer Versionen ziehen beim ersten Zugriff um (Befund der Sicherheitsprüfung zu #115). *(Refactoring)* Mit fix/linux-schluessel-argv. [2026-12-08]
+- [x] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
+  mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
+  *(Gestaltung)* Mit #128 (fix/td18-linux-farben). [2026-12-08]
+- [x] TD-72 - **Windows-Bilder:** Text im hellen Design zu fett und dunkel (vergangene Stunde fast `ink` statt `faded`), Pill-Text im dunklen Design verschmiert – ClearType von `TextRenderer` auf einer Bitmap. Mit einem Bildschirmfoto vom echten PC vergleichen; wenn nur die CI-Bilder betroffen sind, dort auf `Graphics.DrawString` mit `AntiAliasGridFit` umstellen. *(Refactoring, #124)* Mit #128: Text über `Graphics.DrawString` (`AntiAlias`, Segoe UI Bold, eigene Kürzung) statt `TextRenderer`; Fenster und CI-Bild zeichnen gleich. [2026-12-08]
+- [x] TD-76 - **Prüfung der Texte um Verkettungen erweitern:** `tools/gemeinsam_texte.py --pruefen` findet nur wörtlich kopierte Texte; ein Satz, den der Code aus Teilen zusammensetzt (`"⚠ " + …`, Interpolation mit dem Wortlaut aus `texte.json`), bleibt unbemerkt, auch wenn es dafür schon eine Funktion in `Texte.*` gibt. Die Prüfung auf solche Zusammensetzungen erweitern (Kotlin, Swift, C#, Python). *(Plattform-Abgleich zu #124)* Mit #128 (fix/td76-verkettungen): Prüfung findet auch zusammengesetzte Texte. [2026-12-08]
+- [x] TD-77 - **Titel der Abschnitte im Sammelwidget einheitlich:** Android und Apple zeigen die Abschnittsüberschrift mit 13 fett in `accent`, die Gestaltung (`docs/gestaltung/README.md`, Zeile „Abschnittsüberschrift“, `klein` 12) und Windows 12. Einheitlich nach Linux festlegen und auf Android, iPhone und Mac nachziehen. *(Plattform-Abgleich zu #124)* Mit #128: Stil `abschnitt` (13 Bold, accent) in tokens.json und README, Windows und iPhone nachgezogen; Android und Mac waren schon so. [2026-12-08]
+- [x] TD-78 - **iPhone, großes Widget „Übersicht“: „Stand …“ unten abgeschnitten** (hell und dunkel, CI-Bild `6-gross-uebersicht-*`, schon vor #124 so): acht Einträge plus „+ 3 weitere“ füllen die Fläche, die Zeile „Stand“ ragt über den Rand. Weniger Einträge im großen Widget oder „Stand“ fest unten halten; mit den CI-Bildern prüfen. *(Bildprüfung zu #124)* Mit #128: `ViewThatFits` wählt die Zeilenzahl nach der Höhe, „Stand“ bleibt sichtbar. [2026-12-08]
+- [x] TD-54 - **Gesperrter oder fehlerhafter Bereich angleichen (alle Bereiche, nicht nur das Sammelwidget):**
   die Plattformen zeigen ihn verschieden – Android, iPhone und Mac ersetzen den Leertext durch die rote
   Fehlerzeile „⚠ …“, Windows zeigt den Hinweis und darunter die Fehlerzeile, Linux zeigt Leertext und
   Fehlerzeile (und sammelt in der Liste die Fehler am Widget-Ende). Das war schon vor der Liste so und gilt für
   jedes Widget mit einem Fehler. Dazu der Fuß mit den Zugangsfehlern je Zugang: Windows zeigt nur die des
   gewählten Kindes – mitentscheiden. Zuerst festlegen, welche
   Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen angleichen. Ein gesperrter
-  Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
-
-## Erledigt
-
-- [x] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** `secret-tool` bekommt als `account` eine Kennung (HMAC mit Salz in `schluessel.salz`) statt Benutzer@Schule@Server; Einträge älterer Versionen ziehen beim ersten Zugriff um (Befund der Sicherheitsprüfung zu #115). *(Refactoring)* Mit fix/linux-schluessel-argv. [2026-12-08]
+  Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)* Mit #128 (fix/td54-fehlerbereich). [2026-12-08]
+- [x] TD-73 - **Android: Hinweis „höchstens eines“ bei den Festen:** verworfen: die Auswahl zeigt schon, dass nur eines geht (Besitzer). *(Refactoring, #124)* [2026-12-08]
 - [x] TD-70 - **RF-4 Rest (RFB-50):** App und Test-APK entstehen einmal im Job „App und Test-APK bauen“, die drei Emulator-Jobs installieren sie ohne Gradle; ob die Tests grün sind, entscheidet `tools/ci/instrument_pruefen.py`. *(Refactoring)* Mit ci/td70-apk-einmal. [2026-12-08]
 - [x] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. Im Nachtrag (review-plan.md) zusammen mit S5, S6 und TD-20 in einem Pull Request; löscht die alten Kopien unter `android/app/src/test/resources/`; vorher einmal `workflow_dispatch` auf dem Branch. *(Refactoring)* Mit #124 (Apple). [2026-12-08]
 - [x] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit W5 und W6 (Leser, Texte) in einem Pull Request. *(Refactoring)* Mit #123 (Windows); RFB-24 bleibt bei TD-49. [2026-12-08]
