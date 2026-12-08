@@ -1,5 +1,5 @@
 import XCTest
-@testable import StundenplanMac
+@testable import StundenplanCore
 
 final class RefresherTests: StoreTestCase {
     private var calls: [String] = []
@@ -78,7 +78,7 @@ final class RefresherTests: StoreTestCase {
         try store.saveAccount(account(user: "eltern"), password: "x")
         answer = { throw Fremd() }
         refresher().run(force: true)
-        XCTAssertEqual(store.loadData(account(user: "eltern")).error, "Interner Fehler beim Laden.")
+        XCTAssertEqual(store.loadData(account(user: "eltern")).error, Texte.fehlerProgramm)
         let log = try String(contentsOf: dir.appendingPathComponent("error.log"), encoding: .utf8)
         XCTAssertTrue(log.contains("Fremd"), log)
         for word in ["Max", "Muster", "eltern", "gym-musterstadt", MockDaten.server] {

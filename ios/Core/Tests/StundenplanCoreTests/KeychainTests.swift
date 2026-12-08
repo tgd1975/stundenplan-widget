@@ -1,7 +1,7 @@
 #if canImport(Security)
 import XCTest
 import Security
-@testable import StundenplanMac
+@testable import StundenplanCore
 
 /** SI-1: echter Schlüsselbund des Macs, mit eigenem Dienstnamen, der danach wieder leer ist. */
 final class KeychainTests: XCTestCase {

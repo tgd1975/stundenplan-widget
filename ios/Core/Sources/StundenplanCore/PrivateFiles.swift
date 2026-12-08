@@ -6,12 +6,14 @@ import Glibc
 #endif
 
 /**
- * Dateien nur für den Benutzer (SI-6): Ordner 0700, Dateien 0600, unabhängig von der umask.
+ * Dateien nur für den Benutzer (SI-6): Ordner 0700, Dateien 0600, unabhängig von der umask. Auf dem iPhone
+ * zusätzlich der Dateischutz „bis zum ersten Entsperren“, damit die Widgets auch bei gesperrtem Gerät lesen.
  */
 enum PrivateFiles {
-    static func prepare(_ dir: URL) throws {
+    /** strict = false (iPhone): ein Ordner, dessen Rechte sich nicht setzen lassen (App Group), verhindert den Start nicht. */
+    static func prepare(_ dir: URL, strict: Bool = true) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path)
+        do { try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path) } catch { if strict { throw error } }
         for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
             chmod(dir.appendingPathComponent(name).path, 0o600)
         }
@@ -27,6 +29,10 @@ enum PrivateFiles {
             if fchmod(fd, 0o600) != 0 { throw posix() }
             try handle.write(contentsOf: data)
             try handle.close()
+            #if os(iOS)
+            try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
+                                                  ofItemAtPath: tmp.path)
+            #endif
             if rename(tmp.path, url.path) != 0 { throw posix() }
         } catch {
             unlink(tmp.path)

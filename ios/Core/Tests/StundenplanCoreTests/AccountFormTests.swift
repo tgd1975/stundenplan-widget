@@ -1,5 +1,5 @@
 import XCTest
-@testable import StundenplanMac
+@testable import StundenplanCore
 
 final class AccountFormTests: StoreTestCase {
     private func form(_ server: String = "https://\(MockDaten.server)/WebUntis/?school=gym-musterstadt#/basic/login") -> AccountForm {

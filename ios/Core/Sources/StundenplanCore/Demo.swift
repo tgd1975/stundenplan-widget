@@ -1,7 +1,8 @@
 import Foundation
 
 /**
- * Beispieldaten (fiktiv, SI-7) für --demo und --bildschirmfotos – abgeschrieben von ios/Shared/Demo.swift.
+ * Beispieldaten (fiktiv, SI-7): Widget-Galerie und Vorschau auf dem iPhone, solange kein Zugang eingerichtet ist,
+ * und `--demo` und `--bildschirmfotos` am Mac. Eine Quelle für beide.
  */
 enum Demo {
     private static let grid = [("1", 800, 845), ("2", 845, 930), ("3", 950, 1035), ("4", 1035, 1120),

@@ -1,5 +1,5 @@
 import XCTest
-@testable import StundenplanMac
+@testable import StundenplanCore
 #if canImport(Darwin)
 import Darwin
 #else
@@ -54,16 +54,12 @@ final class StoreTests: StoreTestCase {
         try store.updateConfig { c in
             c.aliases = ["a1:1": "Max", "b2:2": "Mia"]
             c.birthdays = ["a1:1": "1.2."]
-            var w = WidgetDef(id: "w1")
-            w.kid = "a1:1"
-            c.widgets = [w]
         }
         try store.removeAccount("a1")
         let cfg = store.loadConfig()
         XCTAssertEqual(cfg.accounts.map { $0.id }, ["b2"])
         XCTAssertEqual(cfg.aliases, ["b2:2": "Mia"])
         XCTAssertEqual(cfg.birthdays, [:])
-        XCTAssertEqual(cfg.widgets.first?.kid, WidgetSpec.all)
         XCTAssertEqual(secrets.items, ["b2": "y"])
         XCTAssertEqual(try files(), ["config.json"])
     }
@@ -95,47 +91,6 @@ final class StoreTests: StoreTestCase {
         XCTAssertGreaterThan(store.revision("a1"), revision)
     }
 
-    func testWidgetsAndSettingsRoundtrip() throws {
-        try store.updateConfig { c in
-            var w = WidgetDef(id: "w1", kind: .combined, width: 9999)
-            w.kid = "a1:1234"
-            w.section = "exams"
-            w.tabs = ["exams", "quatsch", "classreg"]
-            w.x = -120.5
-            w.y = 300
-            w.topMost = true
-            c.widgets = [w, WidgetDef(id: "w2", kind: .overview, width: 1)]
-            c.appearance = "dark"
-            c.opacity = 70
-            c.defaultWidth = 400
-            c.refreshMinutes = 60
-            c.theme = ThemeSettings(theme: "saisonal", festival: "chanukka", islamicOffset: -1)
-        }
-        let cfg = try Store(dir: dir, secrets: secrets).loadConfig()
-        XCTAssertEqual(cfg.widgets[0].widgetKind, .combined)
-        XCTAssertEqual(cfg.widgets[0].kid, "a1:1234")
-        XCTAssertEqual(cfg.widgets[0].section, "exams")
-        XCTAssertEqual(cfg.widgets[0].tabs, ["exams", "classreg"])
-        XCTAssertEqual(cfg.widgets[0].x, -120.5)
-        XCTAssertEqual(cfg.widgets[0].y, 300)
-        XCTAssertTrue(cfg.widgets[0].topMost)
-        XCTAssertEqual(cfg.widgets.map { $0.width }, [Config.maxWidth, Config.minWidth])
-        XCTAssertNil(cfg.widgets[1].x)
-        XCTAssertEqual([cfg.appearance, "\(cfg.opacity)", "\(cfg.defaultWidth)", "\(cfg.refreshMinutes)"], ["dark", "70", "400", "60"])
-        XCTAssertEqual(cfg.theme, ThemeSettings(theme: "saisonal", festival: "chanukka", islamicOffset: -1))
-    }
-
-    func testUnknownValuesFallBack() throws {
-        let json = #"{"accounts":[],"widgets":[{"id":"w","kind":"mensa","section":"x"}],"refreshMinutes":1,"opacity":5,"appearance":"neon"}"#
-        try Data(json.utf8).write(to: dir.appendingPathComponent("config.json"))
-        let cfg = store.loadConfig()
-        XCTAssertEqual(cfg.widgets.first?.kind, "timetable")
-        XCTAssertEqual(cfg.widgets.first?.section, "timetable")
-        XCTAssertEqual(cfg.widgets.first?.tabs, [])               // ältere Einstellungen ohne tabs: alle Reiter
-        XCTAssertEqual([cfg.refreshMinutes, cfg.opacity, cfg.defaultWidth], [30, 40, 300])
-        XCTAssertEqual(cfg.appearance, "auto")
-    }
-
     /** SI-7: Auch bei fremden Fehlern (mit Pfad, Name, Adresse in Text und Zusatzangaben) bleibt nur Typ, Bereich, Nummer und Stelle. */
     func testErrorLogOfForeignErrorsHasNoUserInfo() throws {
         let info: [String: Any] = [NSLocalizedDescriptionKey: "Max Muster bei gym-musterstadt", NSFilePathErrorKey: "/Users/max/Library/x",
@@ -156,5 +111,108 @@ final class StoreTests: StoreTestCase {
         XCTAssertTrue(text.contains("testErrorLogWithoutMessages"), text)
         XCTAssertFalse(text.contains("Max Muster"), text)
         XCTAssertFalse(text.contains("geheim"), text)
+    }
+
+    // ---- gemeinsame Einstellungen (iPhone und Mac)
+
+    func testSharedSettingsRoundtrip() throws {
+        try store.updateConfig { c in
+            c.refreshMinutes = 60
+            c.shortNames = true
+            c.showTeacher = false
+            c.aliases = ["a1:1": "Max"]
+            c.birthdays = ["a1:1": "14.03."]
+            c.theme = ThemeSettings(theme: "saisonal", festival: "chanukka", islamicOffset: -1)
+        }
+        let cfg = try Store(dir: dir, secrets: secrets).loadConfig()
+        XCTAssertEqual([cfg.refreshMinutes], [60])
+        XCTAssertTrue(cfg.shortNames)
+        XCTAssertFalse(cfg.showTeacher)
+        XCTAssertEqual(cfg.aliases, ["a1:1": "Max"])
+        XCTAssertEqual(cfg.birthdays, ["a1:1": "14.03."])
+        XCTAssertEqual(cfg.theme, ThemeSettings(theme: "saisonal", festival: "chanukka", islamicOffset: -1))
+    }
+
+    /** RFB-28: das Abrufintervall ist frei von 5 bis 240 Minuten (wie unter Linux), alles andere wird zurechtgerückt. */
+    func testRefreshIntervalIsFreeWithin5And240() throws {
+        func minutes(_ json: String) throws -> Int {
+            try Data(json.utf8).write(to: dir.appendingPathComponent("config.json"))
+            return store.loadConfig().refreshMinutes
+        }
+        XCTAssertEqual(try minutes(#"{"refreshMinutes":45}"#), 45)
+        XCTAssertEqual(try minutes(#"{"refreshMinutes":5}"#), 5)
+        XCTAssertEqual(try minutes(#"{"refreshMinutes":240}"#), 240)
+        XCTAssertEqual(try minutes(#"{"refreshMinutes":1}"#), 5)
+        XCTAssertEqual(try minutes(#"{"refreshMinutes":9999}"#), 240)
+        XCTAssertEqual(try minutes(#"{"refreshMinutes":"x"}"#), 30)
+        XCTAssertEqual(try minutes(#"{}"#), 30)
+    }
+
+    func testUnknownThemeFallsBack() throws {
+        try Data(#"{"theme":{"theme":"neon","festival":"quatsch","islamicOffset":9}}"#.utf8)
+            .write(to: dir.appendingPathComponent("config.json"))
+        let t = store.loadConfig().theme
+        XCTAssertEqual([t.theme, t.festival], ["standard", ""])
+        XCTAssertEqual(t.islamicOffset, 2)
+    }
+
+    // ---- Zustand der Widgets und Stand des Abrufs (iPhone)
+
+    func testWidgetStateIsKeptPerKey() throws {
+        XCTAssertEqual(store.widgetState("a|b"), WidgetState())
+        store.updateWidgetState("a|b") { $0.index += 1 }
+        store.updateWidgetState("a|b") { $0.index += 1; $0.section = "exams" }
+        store.updateWidgetState("c") { $0.index = 5 }
+        XCTAssertEqual(store.widgetState("a|b"), WidgetState(index: 2, section: "exams"))
+        XCTAssertEqual(store.widgetState("c").index, 5)
+        XCTAssertEqual(try mode(dir.appendingPathComponent("widgets.json")), 0o600)
+    }
+
+    func testFileRunStateSurvivesANewProcess() throws {
+        let url = dir.appendingPathComponent("runtime.json")
+        let first = FileRunState(url: url)
+        let moment = Date(timeIntervalSince1970: 1_700_000_000)
+        first.setAttempt("a1", moment)
+        first.setLoading(true)
+        let second = FileRunState(url: url)               // ein neuer Prozess liest dieselbe Datei
+        XCTAssertEqual(second.lastAttempt("a1"), moment)
+        XCTAssertNil(second.lastAttempt("b2"))
+        XCTAssertTrue(second.isLoading)
+        second.setLoading(false)
+        second.setAttempt("a1", nil)
+        XCTAssertFalse(first.isLoading)
+        XCTAssertNil(first.lastAttempt("a1"))
+        XCTAssertEqual(try mode(url), 0o600)
+    }
+
+    func testLoadingFlagExpires() throws {
+        let url = dir.appendingPathComponent("runtime.json")
+        let old = Date().timeIntervalSince1970 - 181
+        try Data(#"{"loadingSince":\#(old),"attempts":{}}"#.utf8).write(to: url)
+        XCTAssertFalse(FileRunState(url: url).isLoading)         // ein abgestürzter Abruf hält die Anzeige nicht fest
+    }
+
+    /** Auf dem iPhone halten App und Widgets die Sperre in einer Datei: ein Widget wartet nicht, die App schon. */
+    func testFileSessionLockSkipsWithoutWaiting() throws {
+        let lock = FileSessionLock(path: dir.appendingPathComponent("refresh.lock").path)
+        let inside = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
+        Thread { _ = lock.run(wait: true) { inside.signal(); release.wait() }; done.signal() }.start()
+        inside.wait()
+        XCTAssertNil(lock.run(wait: false) { 1 })
+        release.signal()
+        XCTAssertEqual(done.wait(timeout: .now() + 5), .success)
+        XCTAssertEqual(lock.run(wait: false) { 1 }, 1)
+        XCTAssertEqual(try mode(dir.appendingPathComponent("refresh.lock")), 0o600)
+    }
+
+    func testProcessLockSkipsWithoutWaiting() throws {
+        let lock = ProcessLock()
+        let inside = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
+        Thread { _ = lock.run(wait: true) { inside.signal(); release.wait() }; done.signal() }.start()
+        inside.wait()
+        XCTAssertNil(lock.run(wait: false) { 1 })
+        release.signal()
+        XCTAssertEqual(done.wait(timeout: .now() + 5), .success)
+        XCTAssertEqual(lock.run(wait: false) { 1 }, 1)
     }
 }
