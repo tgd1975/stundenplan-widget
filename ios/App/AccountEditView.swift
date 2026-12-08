@@ -168,8 +168,11 @@ struct AccountEditView: View {
         busy = true
         setStatus("Verbinde …", error: false)
         Task {
-            let res = await Task.detached {
-                Result { try Untis.fetchAccount(acc.server, acc.school, acc.user, pw, className: acc.className) }
+            let res = await Task.detached { () -> Result<AccountData, Error> in
+                // wartet auf einen laufenden Abruf (App oder Widget): nur eine Sitzung je Konto (RFB-7)
+                Store.exclusive {
+                    Result { try Untis.fetchAccount(acc.server, acc.school, acc.user, pw, className: acc.className) }
+                } ?? .failure(UntisError(0, "Interner Fehler: Die Sperrdatei lässt sich nicht öffnen."))
             }.value
             busy = false
             switch res {
@@ -231,7 +234,7 @@ struct AccountEditView: View {
 
     private func doRemove() {
         guard let id = accountId else { return }
-        Store.removeAccount(id)
+        do { try Store.removeAccount(id) } catch { setStatus(error.localizedDescription, error: true); return }
         model.reload()
         WidgetCenter.shared.reloadAllTimelines()
         dismiss()

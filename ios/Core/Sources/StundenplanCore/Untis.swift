@@ -52,6 +52,11 @@ enum Untis {
         c.requestCachePolicy = .reloadIgnoringLocalCacheData
         c.timeoutIntervalForRequest = 20
         c.timeoutIntervalForResource = 45
+        // SI-5: mindestens TLS 1.2 – ausdrücklich, nicht nur über App Transport Security (die für ein mit SwiftPM
+        // gebautes Mac-Programm nicht sicher greift, RFB-15)
+        #if canImport(Darwin)
+        c.tlsMinimumSupportedProtocolVersion = .TLSv12
+        #endif
         return URLSession(configuration: c, delegate: NoRedirect(), delegateQueue: nil)
     }()
 
@@ -93,9 +98,12 @@ enum Untis {
 
     /*
      * SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS. Einzige Ausnahme ist der Mock-Server
-     * tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests im Code.
+     * tools/mock_untis.py auf dem eigenen Rechner – und die gibt es nur in Debug-Builds (Tests):
+     * im ausgelieferten Programm (Release) gibt es den Schalter nicht (RFB-15).
      */
+    #if DEBUG
     static var allowLocalHttp = false
+    #endif
     /** Kein lesbares Passwort im Schlüsselspeicher (SI-2): keine Anmeldung. */
     static var noPassword: UntisError {
         UntisError(0, "Kein Passwort gespeichert – beim Zugang neu eingeben.", fixed: "Kein Passwort im Schlüsselbund")
@@ -107,7 +115,11 @@ enum Untis {
     static func urlAllowed(_ url: String) -> Bool {
         guard let u = URL(string: url), let scheme = u.scheme?.lowercased() else { return false }
         if scheme == "https" { return true }
+        #if DEBUG
         return allowLocalHttp && scheme == "http" && ["127.0.0.1", "localhost"].contains(u.host ?? "")
+        #else
+        return false
+        #endif
     }
 
     /** Liest den Parameter "school" aus einer WebUntis-URL. */

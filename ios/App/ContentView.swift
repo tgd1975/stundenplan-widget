@@ -23,6 +23,9 @@ struct ContentView: View {
     var body: some View {
         NavigationStack(path: $path) {
             List {
+                if let problem = model.problem {
+                    Section { Text(problem).foregroundStyle(Brand.cancel) }
+                }
                 accounts
                 if !model.kids.isEmpty { kids }
                 display
