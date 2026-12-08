@@ -93,6 +93,7 @@
             android:layout_height="wrap_content"
             android:autofillHints="password"
             android:inputType="textPassword"
+            android:saveEnabled="false"
             android:singleLine="true" />
 
         <TextView style="@style/Label" android:text="Klasse (optional – nur nötig, wenn der Schülerplan gesperrt ist; dann wird der Klassenplan gezeigt, z. B. 8b)" />
