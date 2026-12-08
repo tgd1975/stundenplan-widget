@@ -737,6 +737,15 @@ class PrivateFiles(unittest.TestCase):
             sp.write_private(sp.LOCK_FILE, "1")
             self.assertEqual(0o600, self.mode(sp.LOCK_FILE))
 
+    def test_lock_files(self):
+        with sandbox(), mock.patch.object(sp, "restart_widgets"):
+            cfg = sp.Config()
+            sp.add_widget(cfg, "uebersicht")
+            sp.set_layout(cfg, "spalte", "rechts")
+            sp._swap([], sp.CACHE_DIR / "tausch.lock")
+            for name in ("layout.lock", "tausch.lock"):
+                self.assertEqual(0o600, self.mode(sp.CACHE_DIR / name), name)
+
     def test_existing_files_are_tightened(self):
         with sandbox():
             for p in (sp.CONFIG_FILE, sp.CACHE_DIR / "state-a1.json"):

@@ -238,6 +238,14 @@ def write_private(path: Path, text: str):
         f.write(text)
 
 
+def open_lock(path: Path):
+    """Sperrdatei für flock öffnen: 0600 unabhängig von der umask (SI-6)."""
+    private_dir(path.parent)
+    fd = os.open(path, os.O_WRONLY | os.O_CREAT, 0o600)
+    os.fchmod(fd, 0o600)
+    return os.fdopen(fd, "w")
+
+
 SECURE_FEHLER = "Die Rechte einer Datei im privaten Ordner konnten nicht gesetzt werden."
 
 
@@ -1467,8 +1475,7 @@ def _arrange_files(cfg: Config, states: Optional[dict] = None, now_: Optional[dt
     import fcntl
     if cfg.layout == "frei" or not cfg.widgets:
         return []
-    private_dir(CACHE_DIR)
-    with open(CACHE_DIR / "layout.lock", "w") as lock:
+    with open_lock(CACHE_DIR / "layout.lock") as lock:
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         except OSError:
@@ -1577,8 +1584,7 @@ def restart_widgets(files: List[Path], wait: bool = False, ensure: List[Path] = 
 def _swap(files: List[Path], lock_file: Path):
     import fcntl
     import signal
-    private_dir(lock_file.parent)
-    with open(lock_file, "w") as lock:
+    with open_lock(lock_file) as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)   # nacheinander: ein zweiter Tausch sieht das neue Fenster als das alte
         old = {f: set(_conky_pids([f])) for f in files}
         for f in files:
