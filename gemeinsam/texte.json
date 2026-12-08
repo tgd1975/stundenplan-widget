@@ -503,7 +503,7 @@
   "hinweis_kind_alle_zusammen_uebersicht": {"android": "„Alle zusammen“ zeigt das Wichtigste aller Kinder in einer Liste, jeweils mit Vorname."},
   "hinweis_kind_antippen": {"android": "Antippen, um Anzeigenamen und Geburtstag zu ändern."},
   "hinweis_klasse_eintragen": "Ggf. beim Zugang eine Klasse eintragen.",
-  "hinweis_nicht_eingerichtet": {"linux": "im App-Menü „Stundenplan-Widget“ öffnen.", "android+iphone": "Tippen, um einen WebUntis-Zugang einzurichten.", "mac": "Klicken, um einen WebUntis-Zugang einzurichten.", "windows": "Rechtsklick → „Zugänge & Einstellungen …“, um einen WebUntis-Zugang einzutragen."},
+  "hinweis_nicht_eingerichtet": {"linux": "im App-Menü „Stundenplan-Widget“ öffnen.", "android+iphone": "tippen, um einen WebUntis-Zugang einzurichten.", "mac": "klicken, um einen WebUntis-Zugang einzurichten.", "windows": "per Rechtsklick → „Zugänge & Einstellungen …“ einen WebUntis-Zugang eintragen."},
   "hinweis_server_pruefen": "Server-Adresse prüfen.",
   "hinweis_treffer_waehlen": {"android+iphone": "bitte antippen.", "mac": "bitte anklicken.", "windows": "bitte auswählen."},
   "hinweis_widget_hinzufuegen": {"android": "Zuerst einen WebUntis-Zugang hinzufügen, dann auf dem Startbildschirm lange auf eine freie Stelle tippen → Widgets.", "iphone": "Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind (beim Sammelwidget auch Darstellung und Bereiche) wählen: lange auf das Widget drücken → „Widget bearbeiten“."},
