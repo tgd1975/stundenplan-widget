@@ -2,7 +2,7 @@
 
 Jeder Text, den Nutzer sehen, steht **einmal** in `gemeinsam/texte.json`. Jede Plattform nimmt ihn aus einer
 Datei, die daraus erzeugt wird. Ein Text wird an einer Stelle geändert und gilt überall (Vorgabe des Besitzers,
-Konzept `konzepte/offen/review.md`, RF-6).
+Konzept `konzepte/erledigt/review.md`, RF-6).
 
 > **Regel: Ein neuer Text kommt nur über `gemeinsam/texte.json`.** Kein Text für Nutzer steht als
 > Zeichenkette im Code, in einem Layout oder in `strings.xml` einer Plattform, sobald diese Plattform eine

@@ -15,7 +15,6 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11), Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
-| [review.md](offen/review.md) | RF | Review der Implementierung aller Plattformen: 53 Befunde, Refactoring in zehn Schritten (RF-1 bis RF-10) | in Umsetzung seit 2026-12-08 (RF-1 gebaut, TD-59 bis TD-68); Fragen entschieden (RFE-1 bis RFE-3); RF-1 vor dem 23.12. |
 
 ## Erledigt
 
@@ -26,6 +25,7 @@ sie halten fest, warum etwas so ist.
 | --- | --- | --- | --- |
 | [ci-sparsam.md](erledigt/ci-sparsam.md) | S | CI: nur laufen lassen, was betroffen ist | umgesetzt am 2026-12-07 |
 | [mac.md](erledigt/mac.md) | M | Mac als fünfte Plattform: Menüleisten-App mit Widget-Fenstern | umgesetzt bis M-5; M-7 (feste Signatur) ist TD-57, M-6 (Test auf einem echten Mac) TD-29 |
+| [review.md](erledigt/review.md) | RF | Review der Implementierung aller Plattformen: 53 Befunde, Refactoring in zehn Schritten (RF-1 bis RF-10); dazu der [Parallelisierungsplan](erledigt/review-plan.md) | umgesetzt am 2026-12-08 (#115, #121, #122, #123, #124); RFB-24 hängt an TD-49, Nachträge TD-69 bis TD-75 |
 | [release-branch.md](erledigt/release-branch.md) | RB | Release-Branch: Apple-Jobs raus aus den Pull Requests, Release über `main` → `release` | umgesetzt am 2026-12-07; RB-6 (erstes Release) am 2026-12-08 erledigt |
 | [website.md](erledigt/website.md) | W | Website neu ordnen: Befund, Navigation, Seiten der Widgets, Bilder | umgesetzt am 2026-12-07; W-6 (Plattformbilder für Linux, iPhone und Windows) ist TD-41 |
 
@@ -62,7 +62,7 @@ erledigt ist. Im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
 | LW | [lehrer.md](offen/lehrer.md) | LW- Ideen; dazu LF- (Fragen) und LS- (Sicherheit) |
 | M | [mac.md](erledigt/mac.md) | M- Schritte |
 | RB | [release-branch.md](erledigt/release-branch.md) | RB- Schritte |
-| RF | [review.md](offen/review.md) | RF- Schritte; dazu RFB- (Befunde) und RFE- (Entscheidungen) |
+| RF | [review.md](erledigt/review.md) | RF- Schritte; dazu RFB- (Befunde) und RFE- (Entscheidungen) |
 | S | [ci-sparsam.md](erledigt/ci-sparsam.md) | S- Schritte |
 | W | [website.md](erledigt/website.md) | W- Schritte; dazu B-, E-, T- (Befund, Entscheidung, Texte) – vor dieser Regel vergeben, bleiben so |
 

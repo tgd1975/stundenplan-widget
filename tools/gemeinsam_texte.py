@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Texte für alle Plattformen aus einer Datei: gemeinsam/texte.json (RF-6 in konzepte/offen/review.md).
+"""Texte für alle Plattformen aus einer Datei: gemeinsam/texte.json (RF-6 in konzepte/erledigt/review.md).
 
 Erzeugt je Plattform eine Datei, die im Repo liegt und mit „Erzeugt aus gemeinsam/texte.json – nicht von Hand
 ändern“ beginnt. Nur Standardbibliothek (Python 3.9+).
