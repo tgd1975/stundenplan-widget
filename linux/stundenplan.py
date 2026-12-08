@@ -89,7 +89,7 @@ WEBSITE = "https://tgd1975.github.io/stundenplan-widget/"
 ISSUES = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
 GERAET_LINK_TEXT = "Auf meinem Gerät geprüft"
 GERAET_VORLAGE = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml"
-PLATTFORM_LINUX = "Linux (Conky)"   # die Plattformen wie im Platzhalter von .github/ISSUE_TEMPLATE/geraet.yml
+PLATTFORM_LINUX = "Linux (Conky)"   # die Plattformen wie die Auswahl in .github/ISSUE_TEMPLATE/geraet.yml
 PLATTFORMEN = ("Windows", "Mac", "Android", "iPhone oder iPad", PLATTFORM_LINUX)
 
 
