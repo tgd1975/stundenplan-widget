@@ -608,10 +608,12 @@ class T
         foreach (var s in new[] { xmas, hanu, ram, new ThemeSettings("saisonal") })   // Silvester und Neujahr immer, vor dem Fest (2031: Ramadan am 1.1.)
         {
             var n = At("2031-01-01 10:00", s, null);
-            neujahr = neujahr && n.Key == "neujahr" && n.Ornament == "neujahr" && At("2026-12-31 00:00", s, null).Key == "neujahr" && At("2027-01-02 23:59", s, null).Key == "neujahr";
+            neujahr = neujahr && n.Key == "neujahr" && n.Ornament == "neujahr" && At("2026-12-31 00:00", s, null).Key == "neujahr" && At("2027-01-01 23:59", s, null).Key == "neujahr" && At("2027-01-02 00:00", s, null).Key != "neujahr";   // am 2. Januar gilt wieder das gewählte Fest
         }
         Check("Silvester und Neujahr unabhängig vom Fest", neujahr && At("2027-01-03 10:00", hanu, null).Key == "winter" && At("2027-12-30 10:00", hanu, null).Key == "chanukka", At("2031-01-01 10:00", ram, null).Key);
-        Check("Weihnachten bis 30.12. und 3.–6.1.", At("2026-12-30 10:00", xmas, null).Ornament == "weihnachten" && At("2027-01-03 10:00", xmas, null).Ornament == "weihnachten"
+        Check("Weihnachten am 2.1. (kein Feuerwerk), mit und ohne Fest", At("2027-01-02 10:00", xmas, null).Key == "weihnachten" && At("2027-01-02 10:00", xmas, null).Ornament == "weihnachten"
+              && At("2027-01-02 10:00", new ThemeSettings(), null).Key != "neujahr" && At("2036-01-01 10:00", hanu, null).Key == "neujahr" && At("2036-01-02 10:00", hanu, null).Key == "chanukka", At("2027-01-02 10:00", xmas, null).Key);
+        Check("Weihnachten bis 30.12. und 2.–6.1.", At("2026-12-30 10:00", xmas, null).Ornament == "weihnachten" && At("2027-01-03 10:00", xmas, null).Ornament == "weihnachten"
               && At("2027-01-06 10:00", xmas, null).Key == "weihnachten" && At("2027-01-06 10:00", xmas, null).Ornament == "stern" && At("2027-01-07 10:00", xmas, null).Key == "winter", "");
         Check("alte Festliste", Feste.FestivalFromList(new[] { "chanukka", "weihnachten" }) == "chanukka" && Feste.FestivalFromList(new[] { "zuckerfest" }) == "ramadan"
               && Feste.FestivalFromList(new string[0]) == "" && Feste.FestivalFromList(new[] { "ostern" }) == "", "");
