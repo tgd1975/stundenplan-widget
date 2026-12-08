@@ -106,7 +106,9 @@ Eine Änderung an `texte.json` lässt die Jobs aller Plattformen laufen (`ci_bet
 - auf jeder Plattform, die schon eine erzeugte Datei hat, einen Text, der im Code noch als Zeichenkette
   steht. Gesucht wird in den Quelldateien der Plattform ohne Tests und ohne die erzeugten Dateien: eine
   Zeichenkette, die genau so lautet (Platzhalter beliebig), oder – bei Sätzen ab 12 Zeichen – einen Text enthält.
-  Texte unter 4 Zeichen (ohne Platzhalter) werden nicht gesucht. Ein f-String zählt wie eine Zeichenkette mit Einsetzung.
+  Texte unter 4 Zeichen (ohne Platzhalter) werden nicht gesucht – außer den Zeichen der Symboltabellen
+  (Schlüssel `symbol_…`: „★“, „✉“, „◀“ …, „•“): dort muss die Zeichenkette genau so lauten, andere einzelne Zeichen
+  bleiben unbeachtet. Ein f-String zählt wie eine Zeichenkette mit Einsetzung.
 - auf denselben Plattformen einen Text, den der Code **aus Teilen zusammensetzt** („Bruchstück“): `"⚠ " + fehler`,
   `"+ " + n + " weitere"`, `"+ ${n} weitere"` mit Text drumherum, `"Keine Berechtigung (" + wo + ")"`. Zwei Arten:
   (1) ein festes Stück einer Zeichenkette (der Teil zwischen den Einsetzungen `${…}`, `$name`, `\(…)`, `{…}`, `%s`,

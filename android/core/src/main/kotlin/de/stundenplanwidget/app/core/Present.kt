@@ -505,7 +505,7 @@ object Present {
 
     fun overviewRow(it: OverviewItem, accountId: String = ""): Row {
         val accent = KIND_ACCENT[it.kind] ?: Accent.GRAY
-        return Row(RowType.ITEM, it.title, icon = ICONS[it.kind] ?: "•", iconAccent = accent, bar = accent,
+        return Row(RowType.ITEM, it.title, icon = ICONS[it.kind] ?: Texte.symbolStandard, iconAccent = accent, bar = accent,
             left = Rules.cut(it.child, 7), leftAccent = accent, detail = it.detail, accountId = accountId)
     }
 }

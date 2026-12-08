@@ -446,7 +446,7 @@ namespace StundenplanWidget
                 bool news = m.Kind == "news";
                 var r = new ListRow();
                 if (news || m.Unread) { r.Accent = "accent"; r.LeftMarked = true; r.SymbolMarked = true; }
-                r.Symbol = news ? "★" : "✉";
+                r.Symbol = news ? Texte.SymbolNachrichtDesTages : Texte.SymbolMitteilung;
                 r.Left = DayLabel(m.Date, today);
                 r.Title = m.Subject.Length > 0 ? m.Subject : news ? Texte.MitteilungNachrichtDesTages : Texte.MitteilungStandard;
                 r.Right = m.Sender;

@@ -679,7 +679,8 @@ def _in_reihe(reihe: list[str], feste: list[str]) -> bool:
 def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str]:
     """Texte der Zielplattform, die im Code noch als Zeichenkette stehen: ["pfad:zeile: Text", …].
     Ein Text zählt als kopiert, wenn eine Zeichenkette genau so lautet (Platzhalter beliebig) oder – bei
-    Sätzen ab 12 Zeichen ohne Platzhalter – ihn enthält. Als Zusammensetzung („pfad:zeile: Schlüssel (Bruchstück) –
+    Sätzen ab 12 Zeichen ohne Platzhalter – ihn enthält. Texte unter 4 Zeichen zählen nur, wenn ihr Schlüssel mit
+    `symbol_` beginnt (die Zeichen der Symboltabellen); dann muss die Zeichenkette genau so lauten. Als Zusammensetzung („pfad:zeile: Schlüssel (Bruchstück) –
     …“) zählt ein festes Stück einer Zeichenkette (Teil zwischen Einsetzungen, ohne Leerraum am Rand), das ein
     Stück eines Textes ist und als Satzteil taugt (`_ist_satzteil`) – der Code baut den Text dann aus Teilen
     zusammen, statt `Texte.*` zu nehmen."""
@@ -702,6 +703,8 @@ def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str
                     continue
                 gesehen.add(t)
                 m = _muster(t)
+                if m is None and k.startswith("symbol_") and t.strip():
+                    m = re.compile(re.escape(t.strip()))      # Zeichen für Symbole: kurz, aber ein eigener Text
                 if m is not None:
                     kandidaten.append((k, m, "{" not in t and len(t) >= 12 and " " in t, t))
                 teile = _teile(t)

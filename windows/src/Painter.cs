@@ -289,8 +289,8 @@ namespace StundenplanWidget
                     hits.Add(new Hit(rMid, "kid", 1, null));
                     if (draw)
                     {
-                        DrawT(g, "◀", fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
-                        DrawT(g, "▶", fArrow, C(pal.Accent), rNext, TextFormatFlags.HorizontalCenter);
+                        DrawT(g, Texte.SymbolKindZurueck, fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
+                        DrawT(g, Texte.SymbolKindWeiter, fArrow, C(pal.Accent), rNext, TextFormatFlags.HorizontalCenter);
                         DrawT(g, pos, fSmall, C(pal.Muted), new Rectangle(startX + nw + gap, y, pw, rowH), TextFormatFlags.Left);
                     }
                 }

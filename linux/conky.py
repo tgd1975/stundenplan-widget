@@ -16,8 +16,9 @@ import feste
 import texte
 
 
-ICONS = {"news": "★", "message": "✉", "cancel": "✗", "change": "⇄", "exam": "✎",
-         "homework": "☐", "absence": "⚑", "entry": "☰"}
+ICONS = {"news": texte.SYMBOL_NACHRICHT_DES_TAGES, "message": texte.SYMBOL_MITTEILUNG, "cancel": texte.SYMBOL_ENTFALL,
+         "change": texte.SYMBOL_AENDERUNG, "exam": texte.SYMBOL_TEST, "homework": texte.SYMBOL_HAUSUEBUNG,
+         "absence": texte.SYMBOL_ABWESENHEIT, "entry": texte.SYMBOL_EINTRAG}
 
 
 # =========================================================================== Ausgabe (Conky)
@@ -315,7 +316,7 @@ def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=F
         news = m.kind == "news"
         col = "${color4}" if news or m.unread else ""
         o.item(col, u.day_label(m.date, today), m.subject or (texte.MITTEILUNG_NACHRICHT_DES_TAGES if news else texte.MITTEILUNG_STANDARD),
-               m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, "✉"),
+               m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, texte.SYMBOL_MITTEILUNG),
                icon_col=col or "${color1}")
     o.more(more)
 
@@ -338,7 +339,7 @@ def render_overview(o: Out, items: List[u.OverviewItem], today: dt.date):
               "exam": "${color5}", "homework": "${color3}", "absence": "${color2}", "entry": "${color1}"}
     for it in items:
         col = colors.get(it.kind, "${color1}")
-        title = f"{ICONS.get(it.kind, '•')} {it.title}"
+        title = f"{ICONS.get(it.kind, texte.SYMBOL_STANDARD)} {it.title}"
         o.item(col, u._cut(it.child, 7), title, "", it.detail, left_col=col)
 
 

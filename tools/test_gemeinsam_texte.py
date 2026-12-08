@@ -29,6 +29,7 @@ BEISPIEL = {
     "weitere_n": "+ {n} weitere",
     "keine_berechtigung": "Keine Berechtigung (von der Schule nicht freigegeben).",
     "symbol_haken": "✓",
+    "kurz_ja": "Ja",
 }
 
 
@@ -336,7 +337,9 @@ class VerkettungenTest(unittest.TestCase):
             ('h = "https://" + host', False),
             ('i = "weitere" + "Zeilen"', False),
             ('j = datei + ".json"', False),
-            ('k = "✓"', False),           # ein ganzer Text (Symbol), kein Bruchstück
+            ('k = "✓"', True),            # Zeichen eines Textes `symbol_…`: auch kurze Texte werden gesucht
+            ('m = "Ja"', False),          # andere kurze Texte nicht
+            ('n = "✔" + "→" + "•"', False),   # andere einzelne Zeichen auch nicht
         ]),
         "android": ("android/core/src/main/kotlin/A.kt", [
             ('val a = "⚠ " + fehler', True),
@@ -349,6 +352,7 @@ class VerkettungenTest(unittest.TestCase):
             ('val h = "weitere"', False),
             ('val i = "\\$ 5 Euro"', False),
             ('val j = name + ".json"', False),
+            ('val k = ICONS[kind] ?: "✓"', True),
         ]),
         "apple": ("ios/Core/A.swift", [
             ('let a = "\\n\\n⚠ " + fehler', True),
@@ -359,6 +363,7 @@ class VerkettungenTest(unittest.TestCase):
             ('let f = "https://" + host', False),
             ('let g = "weitere"', False),
             ('let h = name + ".json"', False),
+            ('let i = icons[kind] ?? "✓"', True),
         ]),
         "windows": ("windows/src/A.cs", [
             ('string a = "⚠ " + fehler;', True),
@@ -369,7 +374,8 @@ class VerkettungenTest(unittest.TestCase):
             ('string f = "https://" + host;', False),
             ('string g = "weitere";', False),
             ('string h = name + ".json";', False),
-            ('string i = "✓";', False),
+            ('string i = "✓";', True),
+            ('string j = "Ja"; string k = "→";', False),
         ]),
     }
 
