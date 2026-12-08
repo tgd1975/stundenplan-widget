@@ -172,7 +172,7 @@ namespace StundenplanWidget
             Heading(Texte.EinstReiterWidgets);
             lWidgets = new ListBox(); lWidgets.Height = 84; lWidgets.Dock = DockStyle.Fill; lWidgets.IntegralHeight = false;
             var order = new FlowLayoutPanel(); order.FlowDirection = FlowDirection.TopDown; order.WrapContents = false; order.AutoSize = true; order.Margin = new Padding(0);
-            bUp = Btn("↑"); bDown = Btn("↓");
+            bUp = Btn(Texte.EinstKnopfNachVorn); bDown = Btn(Texte.EinstKnopfNachHinten);
             foreach (var b in new[] { bUp, bDown }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(110, 0); order.Controls.Add(b); }
             var tips = new ToolTip();
             tips.SetToolTip(bUp, Texte.EinstNachVorn); tips.SetToolTip(bDown, Texte.EinstNachHinten);
@@ -522,7 +522,7 @@ namespace StundenplanWidget
 
             tServer = Box(a.Server); AddRow(Texte.EinstServer, tServer, null);
             Hint(Texte.EinstServerHinweis);
-            tSchool = Box(a.School); AddRow("Schulname", tSchool, null);
+            tSchool = Box(a.School); AddRow(Texte.EinstLoginName, tSchool, null);
             tUser = Box(a.User); AddRow(Texte.EinstBenutzername, tUser, null);
             tPass = Box(a.Password); tPass.UseSystemPasswordChar = true; AddRow(Texte.Passwort, tPass, null);
             Hint(Texte.EinstAnmeldungBeschreibung);

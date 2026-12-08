@@ -62,8 +62,6 @@ namespace StundenplanWidget
 #if MOCK
         public static bool AllowLocalHttp;
 #endif
-        public const string HttpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz."
-            + " Server-Adresse ohne „http://“ eingeben.";
 
         static UntisClient()
         {
@@ -96,7 +94,7 @@ namespace StundenplanWidget
                 if ((server ?? "").Trim().Length > 0) throw new UntisException(0, Texte.FehlerServerAdresseUngueltig);
                 throw new UntisException(0, Texte.FehlerKeinServer);
             }
-            if (!UrlAllowed(BaseUrl)) throw new UntisException(0, HttpsOnly);
+            if (!UrlAllowed(BaseUrl)) throw new UntisException(0, Texte.FehlerNurHttps);
             if (School.Length == 0) throw new UntisException(0, Texte.FehlerKeinSchulname);
         }
 
@@ -142,7 +140,7 @@ namespace StundenplanWidget
         /// Liefert den HTTP-Status und den Text. Weiterleitungen werden nicht verfolgt (3xx kommt als Status zurück).
         static int Http(string method, string url, Dictionary<string, string> headers, string body, out string text)
         {
-            if (!UrlAllowed(url)) throw new UntisException(0, HttpsOnly);
+            if (!UrlAllowed(url)) throw new UntisException(0, Texte.FehlerNurHttps);
             var req = (HttpWebRequest)WebRequest.Create(url);
             req.Method = method;
             req.UserAgent = UserAgent;
@@ -186,6 +184,9 @@ namespace StundenplanWidget
                 {
                     using (var sr = new StreamReader(resp.GetResponseStream(), Encoding.UTF8)) text = sr.ReadToEnd();
                 }
+                // Abbruch beim Lesen der Antwort ist ein Verbindungsfehler (RFE-1: letzte Daten bleiben), kein leerer Text
+                catch (WebException ex) { throw NoConnection(url, ex); }
+                catch (IOException ex) { throw NoConnection(url, ex); }
                 catch (Exception) { text = ""; }
                 return (int)resp.StatusCode;
             }
@@ -224,10 +225,12 @@ namespace StundenplanWidget
         static void ExpectList(object res) { if (Json.Truthy(res) && !(res is IList)) throw Unexpected(); }
         static void ExpectObject(object res) { if (Json.Truthy(res) && !(res is IDictionary<string, object>)) throw Unexpected(); }
 
+        static UntisException ParseFailure(string what) { return new UntisException(0, Texte.FehlerKeinJson(what) + " " + Texte.HinweisServerPruefen, NoJsonFixed); }
+
         static object ParseJson(string text, string what)
         {
             try { return Json.Parse(text); }
-            catch { throw new UntisException(0, Texte.FehlerKeinJson(what), NoJsonFixed); }
+            catch { throw ParseFailure(what); }   // RFE-2: mit Hinweis, wie Linux _json
         }
 
         public static UntisException HttpError(int status, string text, string what)
@@ -326,7 +329,7 @@ namespace StundenplanWidget
             catch
             {
                 if (status >= 500) throw HttpError(status, text, method);   // Seite des Servers statt JSON
-                throw new UntisException(0, Texte.FehlerKeinJson(method) + " " + Texte.HinweisServerPruefen, NoJsonFixed);
+                throw ParseFailure(method);
             }
             var root = Json.Obj(parsed);
             if (root == null) throw new UntisException(0, Texte.FehlerUnerwartet(method), UnexpectedFixed);

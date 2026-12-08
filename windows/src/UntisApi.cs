@@ -394,7 +394,8 @@ namespace StundenplanWidget
                     if (err != null)
                     {
                         int code = Json.Int(err, "code");
-                        throw new UntisException(code != 0 ? code : -1, ErrorText(code, Json.Str(err, "message")), ErrorFixed(code));
+                        // -8509 ohne den Hinweis auf die Klasse: der gehört zum Abruf, nicht zur Schulsuche (wie Linux)
+                        throw new UntisException(code != 0 ? code : -1, code == -8509 ? Texte.Rpc8509 : ErrorText(code, Json.Str(err, "message")), ErrorFixed(code));
                     }
                     if (status >= 400) throw HttpError(status, text, "Schulsuche");
                     var list = new List<SchoolInfo>();

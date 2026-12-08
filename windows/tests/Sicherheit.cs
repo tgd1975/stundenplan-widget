@@ -225,7 +225,7 @@ partial class T
         var good = Acc("max", "geheim"); good.Server = Server;
         Check("Zugang mit Passwort wird nicht abgelehnt", Config.Refusal(good) == "", Config.Refusal(good));
         var plain = Acc("max", "geheim"); plain.Server = "http://" + Server;
-        Check("http:// wird weiter abgelehnt", Config.Refusal(plain) == UntisClient.HttpsOnly, Config.Refusal(plain));
+        Check("http:// wird weiter abgelehnt", Config.Refusal(plain) == Texte.FehlerNurHttps, Config.Refusal(plain));
     }
 
     static void TestBuildOnly()

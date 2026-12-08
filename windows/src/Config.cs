@@ -420,7 +420,7 @@ namespace StundenplanWidget
         public static string Refusal(Account a)
         {
             string server = UntisClient.NormalizeServer(a.Server);
-            if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return UntisClient.HttpsOnly;
+            if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return Texte.FehlerNurHttps;
             // nie ein Zugang ohne Passwort: der Abruf meldete sonst alle 5 min „Kein Passwort gespeichert“ (RFB-16)
             if (string.IsNullOrEmpty(a.Password)) return NoPassword;
             return Secrets.Problem(a.Password);

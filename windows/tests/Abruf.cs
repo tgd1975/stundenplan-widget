@@ -317,6 +317,13 @@ partial class T
             MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:keinjson");
             var cd0 = Abruf("eltern", null).Children[0];
             Check("HTML statt JSON: Fehler des Bereichs", Keys(cd0.Errors) == "exams" && cd0.Errors["exams"].StartsWith("Unerwartete Antwort") && cd0.Homework.Count > 0, Keys(cd0.Errors));
+            Check("HTML statt JSON (REST): Hinweis auf die Server-Adresse, fester Text ohne Hinweis (RFE-2)",
+                  cd0.Errors["exams"].EndsWith("Server-Adresse prüfen.") && cd0.ErrorsReport["exams"] == "0: " + UntisClient.NoJsonFixed && !UntisClient.NoJsonFixed.Contains("Adresse"), cd0.Errors["exams"]);
+            Check("-8509: Hinweis auf die Klasse im Abruf, nicht im festen Text (RFE-2)",
+                  UntisClient.ErrorText(-8509, "x").EndsWith("Klasse eintragen.") && !UntisClient.ErrorFixed(-8509).Contains("eintragen"), UntisClient.ErrorText(-8509, "x"));
+            MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-8509");
+            cd0 = Abruf("max", null).Children[0];
+            Check("-8509 vom Server im Abruf: Meldung mit Hinweis", cd0.Errors.ContainsKey("timetable") && cd0.Errors["timetable"].Contains("Klasse"), Keys(cd0.Errors) + " " + (cd0.Errors.ContainsKey("timetable") ? cd0.Errors["timetable"] : ""));
             MockConfig("reset=1"); MockConfig("fehler=getClassregEvents:kaputt");
             cd0 = Abruf("eltern", null).Children[0];
             Check("Text statt Liste im RPC: Fehler des Bereichs", Keys(cd0.Errors) == "classreg" && cd0.Lessons.Count > 0, Keys(cd0.Errors));

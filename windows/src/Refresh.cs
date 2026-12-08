@@ -17,14 +17,20 @@ namespace StundenplanWidget
         }
 
         /// Ist der Zugang jetzt fällig? Nach dem Aufwachen (resumed) sofort, sonst nach RefreshMinutes oder am neuen Tag;
-        /// zwischen zwei Versuchen mindestens eine Minute, nach einem Fehler fünf (höchstens RefreshMinutes).
+        /// zwischen zwei Versuchen mindestens eine Minute. Nach einem Fehler gilt die Pause von fünf Minuten ab dem letzten
+        /// Versuch (wie Linux, needs_refresh) – nicht ab dem Alter der Daten: sonst wäre sie nach einem gescheiterten
+        /// manuellen Abruf sofort um oder erst nach RefreshMinutes.
         public static bool Due(bool complete, AccountData st, DateTime now, DateTime lastAttempt, bool resumed, int refreshMinutes)
         {
             if (!complete || Rejected(st)) return false;
-            bool due = resumed || (now - st.FetchedAt).TotalMinutes >= refreshMinutes || st.FetchedAt.Date != now.Date;
-            double minGap = st.Error.Length > 0 ? Math.Min(5, refreshMinutes) : 1;
-            return due && (now - lastAttempt).TotalMinutes >= minGap;
+            if (resumed) return (now - lastAttempt).TotalMinutes >= 1;
+            if (st.Error.Length > 0 && lastAttempt != DateTime.MinValue) return (now - lastAttempt).TotalMinutes >= RetryMinutes;
+            double retry = st.Error.Length > 0 ? RetryMinutes : refreshMinutes;
+            bool due = (now - st.FetchedAt).TotalMinutes >= retry || st.FetchedAt.Date != now.Date;
+            return due && (now - lastAttempt).TotalMinutes >= 1;
         }
+
+        public const double RetryMinutes = 5;
 
         /// Der Abruf des Zugangs ist gescheitert: die letzten Daten bleiben stehen, nur Fehlertext und -code ändern sich (RFE-1).
         public static AccountData Failed(AccountData st, string error, int code)

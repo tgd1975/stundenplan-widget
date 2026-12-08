@@ -159,7 +159,11 @@ partial class T
               && Refresh.Due(true, fresh, now.AddMinutes(30), now.AddMinutes(30).AddSeconds(-61), false, 30), "");
         var failed = new AccountData(); failed.FetchedAt = now.AddMinutes(-40); failed.Error = "Keine Verbindung."; failed.ErrorCode = 0;
         Check("Nach einem Fehler erst nach fünf Minuten wieder", !Refresh.Due(true, failed, now, now.AddMinutes(-4), false, 30) && Refresh.Due(true, failed, now, now.AddMinutes(-5), false, 30), "");
-        Check("Nach einem Fehler höchstens RefreshMinutes warten", Refresh.Due(true, failed, now, now.AddMinutes(-3), false, 3), "");
+        // gescheiterter manueller Abruf bei Datenalter 10 min: die Pause rechnet ab dem Versuch, nicht ab dem Datenalter
+        var failedFresh = new AccountData(); failedFresh.FetchedAt = now.AddMinutes(-10); failedFresh.Error = "Keine Verbindung."; failedFresh.ErrorCode = 0;
+        Check("Fehler bei jungen Daten: nach 4 min seit dem Versuch nicht, nach 5 min fällig",
+              !Refresh.Due(true, failedFresh, now, now.AddMinutes(-4), false, 30) && Refresh.Due(true, failedFresh, now, now.AddMinutes(-5), false, 30), "");
+        Check("Fehler ohne bekannten Versuch (Neustart): ab Datenalter fünf Minuten", Refresh.Due(true, failedFresh, now, never, false, 30), "");
 
         // Passwort falsch, Schule nicht gefunden: nie automatisch (Kontosperre), auch nicht nach Neustart oder Aufwachen
         foreach (int code in new int[] { -8504, -8500 })
