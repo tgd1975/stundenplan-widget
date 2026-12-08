@@ -113,7 +113,8 @@ class Out:
         if not self.max_height or text_height(self.lines) <= self.max_height:
             return
         sectioned = bool(self.heads)
-        more = f"{self.r(9)}${{color1}}+ {{n}} weitere${{font}}${{color}}"
+        def more(n):
+            return f"{self.r(9)}${{color1}}{self.esc(texte.weitere_n(n))}${{font}}${{color}}"
         sect_groups: dict = {}
         for g, sc in self.group_sect.items():
             sect_groups.setdefault(sc, set()).add(g)
@@ -135,7 +136,7 @@ class Out:
         dropped = set()
         while any(g is not None and g not in dropped for g in self.groups):
             dropped.add(max(g for g in self.groups if g is not None and g not in dropped))
-            if text_height([ln for _, ln, _ in kept(dropped)]) + line_height(more) <= self.max_height:
+            if text_height([ln for _, ln, _ in kept(dropped)]) + line_height(more(0)) <= self.max_height:
                 break
         rest = kept(dropped)
         total = len(dropped) + already
@@ -148,13 +149,13 @@ class Out:
         lines, groups, put = [], [], False
         for i, ln, g in rest:
             if i > last and not put:
-                lines.append(more.replace("{n}", str(total)))
+                lines.append(more(total))
                 groups.append(None)
                 put = True
             lines.append(ln)
             groups.append(g)
         if not put:
-            lines.append(more.replace("{n}", str(total)))
+            lines.append(more(total))
             groups.append(None)
         self.lines, self.groups = lines, groups
 

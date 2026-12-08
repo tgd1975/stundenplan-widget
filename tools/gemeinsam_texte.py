@@ -7,7 +7,8 @@ Erzeugt je Plattform eine Datei, die im Repo liegt und mit „Erzeugt aus gemein
   python3 tools/gemeinsam_texte.py                  schreibt die erzeugten Dateien neu – nur die, die es schon gibt
   python3 tools/gemeinsam_texte.py --pruefen        meldet veraltete oder von Hand geänderte Dateien und Texte, die
                                                     auf einer Plattform mit erzeugter Datei noch als Zeichenkette im
-                                                    Code stehen (Exit 1)
+                                                    Code stehen oder vom Code aus Teilen zusammengesetzt werden
+                                                    („Bruchstück“, TD-76) (Exit 1)
   python3 tools/gemeinsam_texte.py --anlegen linux  legt die Zieldatei(en) einer Plattform an (einmal, bei der
                                                     Umstellung der Plattform; danach gilt „nur die, die es gibt“)
   python3 tools/gemeinsam_texte.py --kopien linux   zeigt, welche Texte auf einer Plattform noch als Zeichenkette im
@@ -23,6 +24,7 @@ import ast
 import json
 import re
 import sys
+import unicodedata
 from pathlib import Path
 
 WURZEL = Path(__file__).resolve().parent.parent
@@ -493,8 +495,17 @@ def _unescape(s: str) -> str:
 
 _ANF = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
 
+# Stellen, an denen ein Literal einen Wert einsetzt: Kotlin `${…}` und `$name`, Swift `\(…)`, C# und Python `{…}`,
+# Formatstrings `%s`, `%1$d`. Ihre Teile dazwischen sind die festen Stücke des Literals.
+_EINSATZ = re.compile(r"\$\{[^}]*\}|(?<!\\)\$[A-Za-z_]\w*|\\\((?:[^()]|\([^()]*\))*\)|\{[^{}]*\}|%[0-9]*\$?[sdf@]")
 
-def _literale_python(pfad: Path) -> list[tuple[int, str]]:
+
+def _stuecke(text: str, entschluesseln: bool = False) -> list[str]:
+    """Die festen Stücke eines Literals zwischen den Stellen, an denen es etwas einsetzt."""
+    return [_unescape(t) if entschluesseln else t for t in _EINSATZ.split(text)]
+
+
+def _literale_python(pfad: Path) -> list[tuple[int, str, list[str]]]:
     try:
         baum = ast.parse(pfad.read_text(encoding="utf-8"))
     except (OSError, SyntaxError):
@@ -504,11 +515,34 @@ def _literale_python(pfad: Path) -> list[tuple[int, str]]:
         if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef, ast.AsyncFunctionDef)) and n.body \
                 and isinstance(n.body[0], ast.Expr) and isinstance(getattr(n.body[0], "value", None), ast.Constant):
             doc.add(id(n.body[0].value))
-    return [(n.lineno, n.value) for n in ast.walk(baum)
-            if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc]
+    # Ein f-String ist ein Literal mit Einsetzungen: seine festen Teile sind die Stücke (wie `${…}` oder `\\(…)` sonst).
+    out, in_f = [], set()
+    for n in ast.walk(baum):
+        if isinstance(n, ast.JoinedStr):
+            teile = [v.value if isinstance(v, ast.Constant) and isinstance(v.value, str) else None for v in n.values]
+            in_f |= {id(v) for v in n.values if isinstance(v, ast.Constant)}
+            out.append((n.lineno, n.col_offset, "".join("{}" if t is None else t for t in teile),
+                        _f_stuecke(teile)))
+    for n in ast.walk(baum):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc and id(n) not in in_f:
+            out.append((n.lineno, n.col_offset, n.value, _stuecke(n.value)))
+    return [(z, t, st) for z, _, t, st in sorted(out, key=lambda x: (x[0], x[1]))]
 
 
-def _literale_regex(pfad: Path) -> list[tuple[int, str]]:
+def _f_stuecke(teile: list) -> list[str]:
+    """Stücke eines f-Strings: die Zeichenketten zwischen den Einsetzungen (None = eingesetzter Wert)."""
+    stuecke, akt = [], ""
+    for t in teile:
+        if t is None:
+            stuecke.append(akt)
+            akt = ""
+        else:
+            akt += t
+    stuecke.append(akt)
+    return [x for a in stuecke for x in _stuecke(a)]
+
+
+def _literale_regex(pfad: Path) -> list[tuple[int, str, list[str]]]:
     out = []
     try:
         zeilen = pfad.read_text(encoding="utf-8-sig").splitlines()
@@ -518,11 +552,11 @@ def _literale_regex(pfad: Path) -> list[tuple[int, str]]:
         if z.strip().startswith(("//", "*", "/*")):
             continue
         for m in _ANF.finditer(z):
-            out.append((i, _unescape(m.group(1))))
+            out.append((i, _unescape(m.group(1)), _stuecke(m.group(1), True)))
     return out
 
 
-def _literale_xml(pfad: Path) -> list[tuple[int, str]]:
+def _literale_xml(pfad: Path) -> list[tuple[int, str, list[str]]]:
     out = []
     try:
         zeilen = pfad.read_text(encoding="utf-8").splitlines()
@@ -530,9 +564,9 @@ def _literale_xml(pfad: Path) -> list[tuple[int, str]]:
         return out
     for i, z in enumerate(zeilen, 1):
         for m in re.finditer(r'android:(?:text|label|description|contentDescription|hint|title)="([^"@][^"]*)"', z):
-            out.append((i, m.group(1)))
+            out.append((i, m.group(1), _stuecke(m.group(1))))
         for m in re.finditer(r"<string[^>]*>([^<]+)</string>", z):
-            out.append((i, m.group(1)))
+            out.append((i, m.group(1), _stuecke(m.group(1))))
     return out
 
 
@@ -610,15 +644,53 @@ def _kennung_zeilen(pfad: Path) -> set[int]:
     return {i for i, z in enumerate(zeilen, 1) if KENNUNG.search(z)}
 
 
+BRUCHSTUECK = "Bruchstück"
+
+
+def _ist_satzteil(s: str) -> bool:
+    """Ob ein festes Stück (ohne Rand aus Leerraum) so viel Wortlaut trägt, dass es ein Teil eines Textes sein kann
+    und nicht nur ein Trennzeichen, ein Schlüssel oder ein Dateiname ist: mehrere Wörter, ein Bildzeichen
+    („⚠“, „✓“, Kategorie So) oder ein Wort mit Doppelpunkt oder Klammer auf am Ende („Fehler:“, „Antwort (“)."""
+    if any(unicodedata.category(c) == "So" for c in s):
+        return True
+    if not any(c.isalpha() for c in s):
+        return False
+    if len(s) >= 5 and re.search(r"\s", s):
+        return True
+    return len(s) >= 6 and s[-1] in ":("
+
+
+def _in_reihe(reihe: list[str], feste: list[str]) -> bool:
+    """Ob alle festen Stücke eines Textes mit Platzhaltern der Reihe nach in den festen Stücken eines Literals stehen
+    (`"+ {n} weitere"` in `"${color1}+ ${n} weitere"`)."""
+    i = pos = 0
+    for r in reihe:
+        while i < len(feste):
+            gef = feste[i].find(r, pos)
+            if gef >= 0:
+                pos = gef + len(r)
+                break
+            i, pos = i + 1, 0
+        else:
+            return False
+    return True
+
+
 def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str]:
     """Texte der Zielplattform, die im Code noch als Zeichenkette stehen: ["pfad:zeile: Text", …].
     Ein Text zählt als kopiert, wenn eine Zeichenkette genau so lautet (Platzhalter beliebig) oder – bei
-    Sätzen ab 12 Zeichen ohne Platzhalter – ihn enthält."""
+    Sätzen ab 12 Zeichen ohne Platzhalter – ihn enthält. Als Zusammensetzung („pfad:zeile: Schlüssel (Bruchstück) –
+    …“) zählt ein festes Stück einer Zeichenkette (Teil zwischen Einsetzungen, ohne Leerraum am Rand), das ein
+    Stück eines Textes ist und als Satzteil taugt (`_ist_satzteil`) – der Code baut den Text dann aus Teilen
+    zusammen, statt `Texte.*` zu nehmen."""
     wurzel = Path(wurzel)
     ziel = ZIEL_NAMEN[ziel]
     texte = texte if texte is not None else lade(wurzel / TEXTE_JSON)
     eigene = ZIELE[ziel][0]
     kandidaten: list[tuple[str, re.Pattern, bool, str]] = []
+    stuecke: list[tuple[str, str]] = []        # (Schlüssel, festes Stück eines Textes)
+    reihen: list[tuple[str, list[str]]] = []   # Texte mit Platzhaltern: ihre festen Stücke der Reihe nach
+    ganze: set[str] = set()                    # Texte ohne Platzhalter: ein Literal, das so lautet, ist keine Zusammensetzung
     for k, w in texte.items():
         gesehen: set[str] = set()
         for p in eigene:
@@ -632,20 +704,49 @@ def kopien(wurzel: Path | str, ziel: str, texte: dict | None = None) -> list[str
                 m = _muster(t)
                 if m is not None:
                     kandidaten.append((k, m, "{" not in t and len(t) >= 12 and " " in t, t))
+                teile = _teile(t)
+                if len(teile) == 1 and teile[0][0] == "t":
+                    ganze.add(t.strip())
+                feste = [x.strip() for a, x in teile if a == "t" and x.strip()]
+                stuecke += [(k, x) for x in feste]
+                if any(a == "p" for a, _ in teile) and len(feste) >= 2 and sum(map(len, feste)) >= 8:
+                    reihen.append((k, feste))
     treffer = []
     for pfad, art in _quelldateien(wurzel, ziel):
         literale = (_literale_python(pfad) if art == "py" else _literale_xml(pfad) if art == "xml"
                     else _literale_regex(pfad))
         kennungen = _kennung_zeilen(pfad)
         ausnahmen = _ausnahmezeilen(pfad)
-        for zeile, lit in literale:
+        rel = pfad.relative_to(wurzel).as_posix()
+        gemeldet: set[int] = set()
+        datei: list[tuple[int, str]] = []
+        je_zeile: dict[int, list[str]] = {}      # feste Stücke aller Literale einer Zeile, der Reihe nach (`"+ " + n + " weitere"`)
+        for zeile, lit, feste in literale:
             if zeile in kennungen or zeile in ausnahmen:
                 continue
+            je_zeile.setdefault(zeile, []).extend(feste)
             s = lit.strip()
             for k, m, enthalten, t in kandidaten:
                 if m.fullmatch(s) or (enthalten and t in lit):
-                    treffer.append(f"{pfad.relative_to(wurzel).as_posix()}:{zeile}: {k} – „{s[:60]}“")
+                    datei.append((zeile, f"{rel}:{zeile}: {k} – „{s[:60]}“"))
+                    gemeldet.add(zeile)
                     break
+            else:
+                for f in feste:
+                    f = f.strip()
+                    if not f or f in ganze or not _ist_satzteil(f):
+                        continue
+                    passend = [(x != f, len(k), k) for k, x in stuecke if f in x]   # lieber der Text, der genau so beginnt
+                    if passend:
+                        datei.append((zeile, f"{rel}:{zeile}: {min(passend)[2]} ({BRUCHSTUECK}) – „{f[:60]}“"))
+                        gemeldet.add(zeile)
+                        break
+        for zeile, feste in je_zeile.items():
+            k = None if zeile in gemeldet else next((k for k, r in reihen if _in_reihe(r, feste)), None)
+            if k is not None:
+                zeigt = " … ".join(x.strip() for x in feste if x.strip())[:60]
+                datei.append((zeile, f"{rel}:{zeile}: {k} ({BRUCHSTUECK}) – „{zeigt}“"))
+        treffer += [t for _, t in sorted(datei)]
     return treffer
 
 
@@ -664,7 +765,11 @@ def pruefen(wurzel: Path | str = WURZEL) -> list[str]:
             probleme.append(f"{pfad}: passt nicht zu {TEXTE_JSON} – neu erzeugen: python3 tools/gemeinsam_texte.py")
     for ziel in plattformen_mit_datei(wurzel):
         for t in kopien(wurzel, ziel, texte):
-            probleme.append(f"{t} steht noch als Zeichenkette im Code – `Texte` aus der erzeugten Datei nehmen")
+            if f"({BRUCHSTUECK})" in t:
+                probleme.append(f"{t} ist ein Teil eines Textes aus {TEXTE_JSON}, den der Code zusammensetzt – den "
+                                f"ganzen Text aus `Texte` nehmen (oder einen neuen Text anlegen)")
+            else:
+                probleme.append(f"{t} steht noch als Zeichenkette im Code – `Texte` aus der erzeugten Datei nehmen")
     return probleme
 
 
