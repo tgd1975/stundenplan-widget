@@ -26,9 +26,22 @@
   {"eingabe": true, "ergebnis": 0},
   {"eingabe": 9.3e+18, "ergebnis": 0},
   {"eingabe": 1e+30, "ergebnis": 0},
-  {"eingabe": "99999999999999999999", "ergebnis": 99999999},
+  {"eingabe": "99999999999999999999", "ergebnis": 0},
   {"eingabe": "2026-12-07x", "ergebnis": 20261207},
-  {"eingabe": "20261207abc", "ergebnis": 20261207}
+  {"eingabe": "20261207abc", "ergebnis": 20261207},
+  {"eingabe": "2026-02-30", "ergebnis": 0},
+  {"eingabe": 20261345, "ergebnis": 0},
+  {"eingabe": "20261301", "ergebnis": 0},
+  {"eingabe": "2026-13-01", "ergebnis": 0},
+  {"eingabe": "2026-04-31", "ergebnis": 0},
+  {"eingabe": 20260231, "ergebnis": 0},
+  {"eingabe": "2026-12-00", "ergebnis": 0},
+  {"eingabe": "2026-00-10", "ergebnis": 0},
+  {"eingabe": "2023-02-29", "ergebnis": 0},
+  {"eingabe": "2024-02-29", "ergebnis": 20240229},
+  {"eingabe": 20240229, "ergebnis": 20240229},
+  {"eingabe": "1900-02-29", "ergebnis": 0},
+  {"eingabe": "2000-02-29", "ergebnis": 20000229}
  ],
  "parse_time": [
   {"eingabe": 745, "ergebnis": 745},
@@ -48,8 +61,12 @@
   {"eingabe": "07:45:10", "ergebnis": 745},
   {"eingabe": "0", "ergebnis": 0},
   {"eingabe": "12", "ergebnis": 12},
-  {"eingabe": 9.3e+18, "ergebnis": 9300000000000000000},
-  {"eingabe": "99999999999999999999", "ergebnis": 99999999999999999999}
+  {"eingabe": 2147483647, "ergebnis": 2147483647},
+  {"eingabe": "2147483647", "ergebnis": 2147483647},
+  {"eingabe": 1e-05, "ergebnis": 0},
+  {"eingabe": 745.9, "ergebnis": 745},
+  {"eingabe": true, "ergebnis": 1},
+  {"eingabe": -5, "ergebnis": -5}
  ],
  "strip_html": [
   {"eingabe": "<p>Wegen der <b>Lehrerkonferenz</b> ist frei.</p>", "ergebnis": "Wegen der Lehrerkonferenz ist frei."},
@@ -413,6 +430,8 @@
     "teacherLong": "Müller"
    }
   },
+  {"name": "unmoegliches_datum", "eingabe": {"date": 20261345, "startTime": 800, "endTime": 845, "su": [{"name": "M"}]}, "ergebnis": null},
+  {"name": "unmoegliches_datum_text", "eingabe": {"date": "2026-02-30", "startTime": 800, "su": [{"name": "M"}]}, "ergebnis": null},
   {
    "name": "org_ohne_namen",
    "eingabe": {
@@ -523,6 +542,8 @@
   },
   {"name": "ohne_faelligkeit", "eingabe": {"id": 9, "homework": "x"}, "ergebnis": null},
   {"name": "faelligkeit_leer", "eingabe": {"id": 10, "dueDate": "", "homework": "x"}, "ergebnis": null},
+  {"name": "faelligkeit_unmoeglich", "eingabe": {"id": 11, "dueDate": "2026-02-30", "homework": "x"}, "ergebnis": null},
+  {"name": "faelligkeit_unmoeglich_zahl", "eingabe": {"id": 12, "dueDate": 20261345, "homework": "x"}, "ergebnis": null},
   {"name": "kein_objekt", "eingabe": "x", "ergebnis": null},
   {"name": "kein_objekt_null", "eingabe": null, "ergebnis": null},
   {"name": "ohne_fach_und_kennung", "eingabe": {"dueDate": 20261209}, "ergebnis": {"id": 0, "subject": "", "dueDate": 20261209}},
@@ -612,6 +633,20 @@
    }
   },
   {
+   "name": "datum_unmoeglich",
+   "eingabe": {
+    "examId": 2,
+    "examStart": "2026-02-30T08:00:00",
+    "examEnd": "2026-02-30T09:30:00"
+   },
+   "ergebnis": {
+    "id": 2,
+    "date": 0,
+    "start": 800,
+    "end": 930
+   }
+  },
+  {
    "name": "fach_nur_kurzname",
    "eingabe": {
     "examId": 1,
@@ -678,6 +713,7 @@
    }
   },
   {"name": "leer", "eingabe": {}, "ergebnis": {"id": 0, "date": 0}},
+  {"name": "datum_unmoeglich", "eingabe": {"id": 4, "examDate": 20261345, "startTime": 800}, "ergebnis": {"id": 4, "date": 0, "start": 800}},
   {
    "name": "listen_mit_zahlen",
    "eingabe": {
@@ -804,6 +840,19 @@
     "date": 20261204,
     "endDate": 20261205,
     "title": "Abwesenheit"
+   }
+  },
+  {
+   "name": "datum_unmoeglich",
+   "eingabe": {
+    "startDate": 20261345,
+    "endDate": "2026-04-31",
+    "reason": "Krankheit"
+   },
+   "ergebnis": {
+    "kind": "absence",
+    "date": 0,
+    "title": "Krankheit"
    }
   },
   {"name": "kein_objekt", "eingabe": "x", "ergebnis": null},

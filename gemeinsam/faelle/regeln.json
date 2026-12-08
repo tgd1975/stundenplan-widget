@@ -4488,6 +4488,527 @@
      "child": "Max"
     }
    ]
+  },
+  {
+   "name": "leerer_kindname_bei_zwei_kindern",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1236,
+      "name": "",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "3",
+       "periodTo": "4"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 3.–4. Std Mathematik",
+     "detail": "Entfall"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "morgen, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "morgen 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    }
+   ]
+  },
+  {
+   "name": "ersatzname_kind_nummer",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1236,
+      "name": "Kind 1236",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "3",
+       "periodTo": "4"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 3.–4. Std Mathematik",
+     "detail": "Entfall",
+     "child": "Kind"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "morgen, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "morgen 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    }
+   ]
+  },
+  {
+   "name": "leerer_kindname_allein",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1236,
+      "name": "",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "3",
+       "periodTo": "4"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 3.–4. Std Mathematik",
+     "detail": "Entfall"
+    }
+   ]
+  },
+  {
+   "name": "name_nur_leerzeichen",
+   "jetzt": "2026-12-07T07:00",
+   "kinder": [
+    {
+     "child": {
+      "id": 1236,
+      "name": "  ",
+      "classId": 71,
+      "className": "8b"
+     },
+     "lessons": [
+      {
+       "date": 20261207,
+       "start": 1000,
+       "end": 1100,
+       "subject": "M",
+       "subjectLong": "Mathematik",
+       "code": "cancelled",
+       "periodFrom": "3",
+       "periodTo": "4"
+      }
+     ]
+    },
+    {
+     "child": {
+      "id": 1235,
+      "name": "Mia Muster",
+      "classId": 52,
+      "className": "5a"
+     },
+     "lessons": [
+      {
+       "date": 20261208,
+       "start": 1445,
+       "end": 1530,
+       "subject": "MU",
+       "subjectLong": "Musik",
+       "code": "cancelled"
+      }
+     ],
+     "exams": [
+      {
+       "id": 5,
+       "date": 20261208,
+       "start": 845,
+       "end": 930,
+       "subject": "Deutsch",
+       "kind": "Test",
+       "text": "Diktat"
+      }
+     ]
+    }
+   ],
+   "nachrichten": [
+    {
+     "id": 1,
+     "kind": "news",
+     "date": 20261207,
+     "subject": "Schulfrei",
+     "preview": "Lehrerkonferenz"
+    },
+    {
+     "id": 2,
+     "kind": "news",
+     "subject": "ohne Datum",
+     "preview": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    },
+    {
+     "id": 3,
+     "kind": "news",
+     "date": 20261201,
+     "subject": "alt"
+    },
+    {
+     "id": 31,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "Elternabend",
+     "sender": "Schmidt",
+     "preview": "Liebe Eltern",
+     "unread": true
+    },
+    {
+     "id": 32,
+     "kind": "message",
+     "date": 20261206,
+     "time": 1015,
+     "subject": "ohne Absender",
+     "unread": true
+    },
+    {
+     "id": 30,
+     "kind": "message",
+     "date": 20261121,
+     "time": 800,
+     "subject": "Wandertag",
+     "sender": "Direktion"
+    }
+   ],
+   "ergebnis": [
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "Schulfrei",
+     "detail": "Lehrerkonferenz"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 0,
+     "kind": "news",
+     "title": "ohne Datum",
+     "detail": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "Elternabend",
+     "detail": "von Schmidt"
+    },
+    {
+     "date": 20261207,
+     "time": 0,
+     "prio": 1,
+     "kind": "message",
+     "title": "ohne Absender"
+    },
+    {
+     "date": 20261207,
+     "time": 1000,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "heute 3.–4. Std Mathematik",
+     "detail": "Entfall"
+    },
+    {
+     "date": 20261208,
+     "time": 845,
+     "prio": 2,
+     "kind": "exam",
+     "title": "Test Deutsch",
+     "detail": "morgen, 08:45 · Diktat",
+     "child": "Mia"
+    },
+    {
+     "date": 20261208,
+     "time": 1445,
+     "prio": 2,
+     "kind": "cancel",
+     "title": "morgen 14:45 Musik",
+     "detail": "Entfall",
+     "child": "Mia"
+    }
+   ]
   }
  ]
 }

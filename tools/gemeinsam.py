@@ -307,6 +307,11 @@ def regeln() -> dict:
     kind_b = u.ChildData(u.Child(1235, "Mia Muster", 52, "5a"))
     kind_b.lessons = [u.Lesson(20261208, 1445, 1530, "MU", "Musik", code="cancelled")]
     kind_b.exams = [u.Exam(5, 20261208, 845, 930, "Deutsch", "Test", text="Diktat")]
+    # RFB-5: ein leerer Name wirft nicht mehr; der Ersatzname „Kind <Nr>“ entsteht beim Abruf (untis.py children()),
+    # die Übersicht nimmt den ersten Teil des Namens, bei leerem Namen nichts
+    kind_leer, kind_ersatz, kind_blank = (u.ChildData(u.Child(1236, n, 71, "8b")) for n in ("", "Kind 1236", "  "))
+    for kd in (kind_leer, kind_ersatz, kind_blank):
+        kd.lessons = [u.Lesson(20261207, 1000, 1100, "M", "Mathematik", code="cancelled", periodFrom="3", periodTo="4")]
     nachrichten = [u.Message(1, "news", 20261207, subject="Schulfrei", preview="Lehrerkonferenz"),
                    u.Message(2, "news", 0, subject="ohne Datum", preview="x" * 130),
                    u.Message(3, "news", 20261201, subject="alt"),
@@ -321,6 +326,10 @@ def regeln() -> dict:
         ov("zwei_kinder_mit_limit_5", [kind_a, kind_b], nachrichten, "2026-12-07T07:00", 5),
         ov("limit_1", [kind_a, kind_b], nachrichten, "2026-12-07T07:00", 1),
         ov("am_naechsten_tag", [kind_a, kind_b], nachrichten, "2026-12-08T07:00"),
+        ov("leerer_kindname_bei_zwei_kindern", [kind_leer, kind_b], nachrichten, "2026-12-07T07:00"),
+        ov("ersatzname_kind_nummer", [kind_ersatz, kind_b], nachrichten, "2026-12-07T07:00"),
+        ov("leerer_kindname_allein", [kind_leer], [], "2026-12-07T07:00"),
+        ov("name_nur_leerzeichen", [kind_blank, kind_b], nachrichten, "2026-12-07T07:00"),
     ]
     return doc
 
@@ -349,10 +358,13 @@ def auslesen() -> dict:
     datum = [20261207, "20261207", "2026-12-07", "2026-12-07T08:00", "2026-12-07T08:00:00", "2026-12-07T08:00:00Z",
              "2026-12-07T08:00:00+01:00", "2026-12-07T08:00:00.123+01:00", " 2026-12-07 ", 20261207.0, 19000101, 29991231,
              18991231, 30000101, 0, -20261207, None, "", "abc", "2026", "12.07.2026", True, 9.3e18, 1e30, "99999999999999999999",
-             "2026-12-07x", "20261207abc"]
+             "2026-12-07x", "20261207abc",
+             # Tage, die es im Kalender nicht gibt, sind „unbekannt“ (0) – damit rechnet nichts weiter (RFB-3, RF-2)
+             "2026-02-30", 20261345, "20261301", "2026-13-01", "2026-04-31", 20260231, "2026-12-00", "2026-00-10",
+             "2023-02-29", "2024-02-29", 20240229, "1900-02-29", "2000-02-29"]
     doc["parse_date"] = [{"eingabe": v, "ergebnis": u.parse_date(v)} for v in datum]
     zeit = [745, "0745", "07:45", "7:45", "2026-12-07T07:45", "2026-12-07T07:45:30", "2026-12-07T23:59", "1530", 1530, 0, 945.0,
-            None, "", "abc", "07:45:10", "0", "12", 9.3e18, "99999999999999999999"]
+            None, "", "abc", "07:45:10", "0", "12", 2147483647, "2147483647", 1e-5, 745.9, True, -5]
     doc["parse_time"] = [{"eingabe": v, "ergebnis": u.parse_time(v)} for v in zeit]
     html = ["<p>Wegen der <b>Lehrerkonferenz</b> ist frei.</p>", "a<br>b", "a<br/>b<br />c", "<div>x</div><div>y</div>",
             "<ul><li>eins</li><li>zwei</li></ul>", "Müller &amp; Söhne", "&lt;kein Tag&gt;", "x&nbsp;y", "&#252;ber &#x44;",
@@ -397,6 +409,8 @@ def auslesen() -> dict:
         lesson("fach_ohne_kurznamen", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"longname": "Mathematik"}]}),
         lesson("lehrer_nur_langname", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"name": "M"}],
                                        "te": [{"longname": "Müller"}]}),
+        lesson("unmoegliches_datum", {"date": 20261345, "startTime": 800, "endTime": 845, "su": [{"name": "M"}]}),
+        lesson("unmoegliches_datum_text", {"date": "2026-02-30", "startTime": 800, "su": [{"name": "M"}]}),
         lesson("org_ohne_namen", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"name": "M"}],
                                   "ro": [{"name": "101", "orgid": 7}]}),
     ]
@@ -413,6 +427,8 @@ def auslesen() -> dict:
                                                 "subject": {"longName": "Lang", "displayName": "Anzeige", "nameShort": "K"}}),
         homework("ohne_faelligkeit", {"id": 9, "homework": "x"}),
         homework("faelligkeit_leer", {"id": 10, "dueDate": "", "homework": "x"}),
+        homework("faelligkeit_unmoeglich", {"id": 11, "dueDate": "2026-02-30", "homework": "x"}),
+        homework("faelligkeit_unmoeglich_zahl", {"id": 12, "dueDate": 20261345, "homework": "x"}),
         homework("kein_objekt", "x"),
         homework("kein_objekt_null", None),
         homework("ohne_fach_und_kennung", {"dueDate": 20261209}),
@@ -434,6 +450,7 @@ def auslesen() -> dict:
         rest("nur_id_und_zeit", {"id": 9, "examStart": "2026-12-10T08:00", "examEnd": "2026-12-10T08:45"}),
         rest("leer", {}),
         rest("ohne_namen", {"examId": 1, "examStart": 20261210, "subject": None, "examType": "x", "rooms": None, "teachers": []}),
+        rest("datum_unmoeglich", {"examId": 2, "examStart": "2026-02-30T08:00:00", "examEnd": "2026-02-30T09:30:00"}),
         rest("fach_nur_kurzname", {"examId": 1, "examStart": "2026-12-10T08:00", "subject": {"shortName": "M"}}),
     ]
     doc["parse_exam_legacy"] = [
@@ -442,6 +459,7 @@ def auslesen() -> dict:
                        "rooms": ["101", "102"], "teachers": ["MUE", "SCH"]}),
         alt("zeiten_als_text", {"id": 3, "examDate": "2026-12-10", "startTime": "0800", "endTime": "09:30"}),
         alt("leer", {}),
+        alt("datum_unmoeglich", {"id": 4, "examDate": 20261345, "startTime": 800}),
         alt("listen_mit_zahlen", {"examDate": 20261210, "rooms": [101, 102], "teachers": []}),
     ]
 
@@ -457,6 +475,7 @@ def auslesen() -> dict:
         absence("verspaetung_englisch", {"startDate": 20261204, "reason": "Late arrival"}),
         absence("verspaetung_gross", {"startDate": 20261204, "reason": "VERSPÄTET"}),
         absence("ohne_grund", {"startDate": "2026-12-04T08:00:00", "endDate": "2026-12-05"}),
+        absence("datum_unmoeglich", {"startDate": 20261345, "endDate": "2026-04-31", "reason": "Krankheit"}),
         absence("kein_objekt", "x"),
         absence("kein_objekt_null", None),
     ]
