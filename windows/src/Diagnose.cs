@@ -32,13 +32,11 @@ namespace StundenplanWidget
 
         static readonly Regex DigitsRe = new Regex(@"^[0-9]+\z", RegexOptions.CultureInvariant);
 
-        public const string KeepNote = "Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.";
-
         /// Meldung nach dem Speichern im Status des Fensters, Wortlaut wie unter Linux und am Mac:
         /// „Gespeichert: <Dateiname>. Enthalten sind …“ (nur der Name, nie der Pfad).
         public static string SavedNote(string path)
         {
-            return "Gespeichert: " + Path.GetFileName(path) + ". Enthalten sind Aufbau und Statuswerte der Serverantworten; " + KeepNote;
+            return Texte.EinstDiagnoseGespeichert(Path.GetFileName(path), Texte.DiagnoseNachher);
         }
 
         /// Zeichen wie Python len(): Unicode-Codepunkte (ein UTF-16-Ersatzpaar zählt einfach; kein Rune in .NET Framework).
@@ -217,7 +215,7 @@ namespace StundenplanWidget
             entry["account"] = number;
             entry["error"] = null;
             if (a.PasswordUnreadable && string.IsNullOrEmpty(a.Password))
-                entry["error"] = "0: " + Config.DpapiReadFixed;   // gar nicht erst anmelden: ein leeres Passwort zählt beim Server als Fehlversuch
+                entry["error"] = "0: " + Secrets.ReadFixed;   // gar nicht erst anmelden: ein leeres Passwort zählt beim Server als Fehlversuch
             else
                 try
                 {

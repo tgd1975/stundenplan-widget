@@ -1,0 +1,498 @@
+﻿// Stundenplan-Widget für Windows – zeichnet den Inhalt eines Widgets auf ein beliebiges Graphics (Fenster oder Bitmap).
+// Kein Fenster, kein Menü, keine Maus: das Fenster (WidgetForm.cs) ruft Measure und Paint auf.
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Windows.Forms;
+
+namespace StundenplanWidget
+{
+    /// Eine Stelle im Widget, auf die man klickt (Kinder wechseln, Reiter).
+    public class Hit
+    {
+        public Rectangle R;
+        public string Command;   // "kid" (Delta -1 oder +1) oder "section" (Arg = Bereich)
+        public int Delta;
+        public string Arg;
+        public Hit(Rectangle r, string command, int delta, string arg) { R = r; Command = command; Delta = delta; Arg = arg ?? ""; }
+    }
+
+    /// Zeichnet ein Widget: Measure gibt die Höhe, Paint zeichnet. Läuft auf jedem Graphics, auch dem einer Bitmap.
+    public class Painter : IDisposable
+    {
+        readonly Board board;
+        public readonly WidgetDef Def;
+        /// Welches Kind das Widget zeigt (beim Wechseln); beim Zeichnen auf die Zahl der Kinder umgerechnet.
+        public int KidIndex;
+        /// Für Tests und Bilder: der Zeitpunkt, mit dem gerechnet wird; sonst die Uhr.
+        public DateTime? Now;
+        Palette pal = Palette.For("standard", true);
+        ThemeState seasonal = new ThemeState("standard");
+        Shown screen = new Shown();
+        public readonly float Scale;
+        int width = 300;
+        Font fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel;
+        // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
+        readonly List<int> entryHeights = new List<int>();
+        int entryLimit = -1, entriesDropped;
+        int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
+        bool listMode, listEnd;   // Sammelwidget als Liste: „+ N weitere“ gibt es nur einmal, am Ende
+        readonly List<Hit> hits = new List<Hit>();
+        Rectangle headerRect;
+        static readonly Dictionary<string, Image> decor = new Dictionary<string, Image>();
+
+        public Painter(Board board, WidgetDef def, float scale)
+        {
+            this.board = board;
+            Def = def;
+            Scale = scale;
+
+            // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, klein, stand, pill
+            fTitle = new Font("Segoe UI Semibold", Gestalt.TitelPt, FontStyle.Bold);
+            fGruss = new Font("Segoe UI", Gestalt.GrussPt);
+            fDate = new Font("Segoe UI", Gestalt.TextPt);                  // Raum, Hinweis bei leerer Liste, Namen der Übersicht
+            fName = new Font("Segoe UI Semibold", Gestalt.TextPt, FontStyle.Bold);   // Name des Kindes
+            fSubject = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
+            fSubjectStrike = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
+            fEntry = new Font("Segoe UI Semibold", Gestalt.EintragPt, FontStyle.Bold);
+            fSmall = new Font("Segoe UI", Gestalt.KleinPt);
+            fSmallBold = new Font("Segoe UI Semibold", Gestalt.KleinPt, FontStyle.Bold);   // Überschrift im Sammelwidget als Liste
+            fStand = new Font("Segoe UI", Gestalt.StandPt);
+            fPeriod = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
+            fPill = new Font("Segoe UI Semibold", Gestalt.PillPt, FontStyle.Bold);
+            fSymbol = new Font("Segoe UI Symbol", Gestalt.TextPt);
+            fArrow = new Font("Segoe UI Symbol", Gestalt.TextPt);
+            fTab = new Font("Segoe UI", Gestalt.KleinPt);
+            fTabSel = new Font("Segoe UI Semibold", Gestalt.KleinPt, FontStyle.Bold);
+        }
+
+        public int S(float v) { return (int)Math.Round(v * Scale); }
+
+        DateTime NowValue { get { return Now ?? DateTime.Now; } }
+
+        public Color BackColor { get { return C(pal.Bg); } }
+        public Rectangle HeaderRect { get { return headerRect; } }
+        public bool Switchable { get { return screen.Switchable; } }
+
+        /// Design und Farben für diesen Zeitpunkt: Hell oder Dunkel (Einstellung, sonst wie Windows), dazu Jahreszeit oder Fest.
+        public void UpdateTheme(DateTime now, bool systemLight)
+        {
+            string t = board.Cfg.Theme;
+            bool dark = t == "dark" || (t != "light" && !systemLight);
+            seasonal = board.ThemeFor(ShownKids(), now);
+            dark = dark || Feste.IsAlwaysDark(seasonal.Key);   // Goth: auch am hellen Gerät schwarz
+            pal = Palette.For(seasonal.Key, dark);
+        }
+
+        /// Höhe des Widgets bei dieser Breite. Bei fester Höhe (Def.Height): nur ganze Einträge, die mit „+ N weitere“ hineinpassen.
+        public int Measure(Graphics g, int w)
+        {
+            width = w;
+            entryLimit = -1;
+            screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
+            KidIndex = screen.KidIndex;
+            int h = Render(g, false);
+            if (Def.Height > 0)
+            {
+                int target = S(Def.Height);
+                if (h > target)
+                {
+                    int sum = 0;
+                    foreach (int e in entryHeights) sum += e;
+                    entryLimit = Fit.KeepCount(entryHeights.ToArray(), h - sum, MoreHeight(), target);
+                    Render(g, false);
+                }
+                h = target;
+            }
+            return h;
+        }
+
+        /// Zeichnet das Widget in ein Rechteck der Größe w × h (nach Measure).
+        public void Paint(Graphics g, int w, int h)
+        {
+            width = w;
+            screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
+            KidIndex = screen.KidIndex;
+            g.Clear(C(pal.Bg));
+            Render(g, true);
+            using (var p = new Pen(C(pal.Line))) g.DrawRectangle(p, 0, 0, w - 1, h - 1);
+        }
+
+        public Hit HitAt(Point p)
+        {
+            for (int i = hits.Count - 1; i >= 0; i--) if (hits[i].R.Contains(p)) return hits[i];
+            return null;
+        }
+
+        public List<Kid> ShownKids() { return Present.ShownKids(board, Def, KidIndex); }
+
+        /// Übersicht und Mitteilungen: alle gewählten Kinder bzw. Zugänge in einer Liste, ohne Wechsel.
+        public bool Together { get { return Present.Together(Def); } }
+
+        int MoreHeight() { return fSmall.Height + S(6); }
+
+        /// Zählt einen Eintrag der Liste; false, wenn er bei fester Höhe nicht mehr hineinpasst.
+        bool TakeEntry(int height)
+        {
+            entryHeights.Add(height + pendingExtra);
+            pendingExtra = 0;
+            if (entryLimit >= 0 && entryHeights.Count > entryLimit) { entriesDropped++; return false; }
+            return true;
+        }
+
+        /// „+ N weitere“ nach den gezeigten Einträgen, wenn welche wegfielen.
+        int MoreLine(Graphics g, bool draw, int y, int pad, int inner)
+        {
+            if (entriesDropped == 0 || (listMode && !listEnd)) return y;
+            if (draw) DrawT(g, Views.ListMoreText(entriesDropped), fSmall, C(pal.Muted), new Rectangle(pad + S(2), y + S(2), inner - S(2), fSmall.Height), TextFormatFlags.Left);
+            return y + MoreHeight();
+        }
+
+        /// 0xRRGGBB aus der Palette als Farbe.
+        static Color C(int rgb) { return Color.FromArgb((rgb >> 16) & 0xFF, (rgb >> 8) & 0xFF, rgb & 0xFF); }
+
+        /// Die Farbe eines Zwecks in der Palette des Designs; Text eines zurückgenommenen Eintrags in „faded“.
+        Color Tn(Tone t, bool faded)
+        {
+            if (faded && t != Tone.Accent && t != Tone.Cancel && t != Tone.Change && t != Tone.Exam) return C(pal.Faded);
+            switch (t)
+            {
+                case Tone.Ink: return C(pal.Ink);
+                case Tone.Muted: return C(pal.Muted);
+                case Tone.Accent: return C(pal.Accent);
+                case Tone.Cancel: return C(pal.Cancel);
+                case Tone.Change: return C(pal.Change);
+                case Tone.Exam: return C(pal.Exam);
+            }
+            return Color.Empty;
+        }
+        Color Tn(Tone t) { return Tn(t, false); }
+
+        static GraphicsPath RoundRect(Rectangle r, int radius)
+        {
+            var p = new GraphicsPath();
+            int d = Math.Max(1, Math.Min(radius * 2, Math.Min(r.Width, r.Height)));
+            p.AddArc(r.X, r.Y, d, d, 180, 90);
+            p.AddArc(r.Right - d, r.Y, d, d, 270, 90);
+            p.AddArc(r.Right - d, r.Bottom - d, d, d, 0, 90);
+            p.AddArc(r.X, r.Bottom - d, d, d, 90, 90);
+            p.CloseFigure();
+            return p;
+        }
+
+        public static void FillRound(Graphics g, Color c, Rectangle r, int radius)
+        {
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var b = new SolidBrush(c))
+            using (var p = RoundRect(r, radius)) g.FillPath(b, p);
+        }
+
+        const TextFormatFlags Line = TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding;
+
+        static void DrawT(Graphics g, string s, Font f, Color c, Rectangle r, TextFormatFlags extra)
+        {
+            if (string.IsNullOrEmpty(s) || r.Width <= 0) return;
+            TextRenderer.DrawText(g, s, f, r, c, Line | extra);
+        }
+
+        static int TextW(Graphics g, string s, Font f)
+        {
+            if (string.IsNullOrEmpty(s)) return 0;
+            return TextRenderer.MeasureText(g, s, f, new Size(int.MaxValue, int.MaxValue), TextFormatFlags.NoPrefix | TextFormatFlags.SingleLine | TextFormatFlags.NoPadding).Width;
+        }
+
+        static int Wrapped(Graphics g, bool draw, string s, Font f, Color c, int x, int y, int w, int maxLines)
+        {
+            if (string.IsNullOrEmpty(s) || w <= 0) return 0;
+            var flags = TextFormatFlags.NoPrefix | TextFormatFlags.WordBreak | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis;
+            int h = TextRenderer.MeasureText(g, s, f, new Size(w, int.MaxValue), flags).Height;
+            h = Math.Min(h, f.Height * maxLines);
+            if (draw) TextRenderer.DrawText(g, s, f, new Rectangle(x, y, w, h), c, flags);
+            return h;
+        }
+
+        static Image Decor(string name)
+        {
+            if (string.IsNullOrEmpty(name)) return null;
+            lock (decor)
+            {
+                Image img;
+                if (decor.TryGetValue(name, out img)) return img;
+                img = null;
+                try
+                {
+                    using (var s = typeof(Painter).Assembly.GetManifestResourceStream("decor." + name + ".png"))
+                        if (s != null) using (var b = new Bitmap(s)) img = new Bitmap(b);
+                }
+                catch { img = null; }
+                decor[name] = img;
+                return img;
+            }
+        }
+
+        int Note(Graphics g, bool draw, string text, Color c, int y, int pad, int inner)
+        {
+            return y + Wrapped(g, draw, text, fDate, c, pad, y, inner, 4) + S(4);
+        }
+
+        int Render(Graphics g, bool draw)
+        {
+            hits.Clear();
+            entryHeights.Clear();
+            entriesDropped = 0;
+            pendingExtra = 0;
+            listEnd = false;
+            var sc = screen;
+            listMode = sc.ListMode;
+            int W = width, pad = S(12), y = S(10);
+            int inner = W - 2 * pad;
+
+            // ---- Kopf
+            Image orn = Decor(sc.Ornament);
+            int ornSize = orn != null ? S(40) : 0;
+            int ornTop = S(5), ornBottom = orn != null ? ornTop + ornSize + S(2) : 0;
+            int ornEdge = orn != null ? W - pad - ornSize - S(4) : W - pad;
+            if (draw && orn != null)
+            {
+                g.InterpolationMode = InterpolationMode.HighQualityBicubic;
+                g.DrawImage(orn, new Rectangle(W - pad - ornSize + S(4), ornTop, ornSize, ornSize));
+            }
+
+            int titleH = fTitle.Height;
+            if (draw)
+            {
+                int dw = TextW(g, sc.Right, fGruss);
+                DrawT(g, sc.Title, fTitle, C(sc.TitleVivid ? pal.Accent : pal.Ink), new Rectangle(pad, y, ornEdge - pad - dw - S(8), titleH), TextFormatFlags.Left);
+                DrawT(g, sc.Right, fGruss, C(pal.Muted), new Rectangle(ornEdge - dw, y + S(1), dw, titleH), TextFormatFlags.Right);
+            }
+            y += titleH + S(1);
+
+            // Kind (bei „alle“ mit mehreren Kindern: ◀ 1/2 ▶ zum Wechseln, auch per Mausrad)
+            int rowH = fName.Height + S(3);
+            if (sc.ShowKid)
+            {
+                int edge = y < ornBottom ? ornEdge : W - pad;
+                // ◀ Name 1/2 ▶ (Gestaltung, Android): Pfeile in accent an den Rändern, Name in ink fett mit „1/2“ in muted dazwischen, zentriert
+                int aw = sc.Switchable ? S(30) : 0;
+                var rMid = new Rectangle(pad + aw, y, edge - pad - 2 * aw, rowH);
+                string pos = sc.Switchable ? Texte.KopfKindNummer(sc.KidPos, sc.KidCount) : "";
+                int pw = TextW(g, pos, fSmall), gap = pw > 0 ? S(6) : 0;
+                int nw = Math.Min(TextW(g, sc.KidName, fName), Math.Max(0, rMid.Width - pw - gap));
+                int startX = rMid.X + Math.Max(0, (rMid.Width - (nw + gap + pw)) / 2);
+                if (sc.Switchable)
+                {
+                    var rPrev = new Rectangle(pad, y, aw, rowH);
+                    var rNext = new Rectangle(edge - aw, y, aw, rowH);
+                    hits.Add(new Hit(rPrev, "kid", -1, null));
+                    hits.Add(new Hit(rNext, "kid", 1, null));
+                    hits.Add(new Hit(rMid, "kid", 1, null));
+                    if (draw)
+                    {
+                        DrawT(g, "◀", fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
+                        DrawT(g, "▶", fArrow, C(pal.Accent), rNext, TextFormatFlags.HorizontalCenter);
+                        DrawT(g, pos, fSmall, C(pal.Muted), new Rectangle(startX + nw + gap, y, pw, rowH), TextFormatFlags.Left);
+                    }
+                }
+                if (draw) DrawT(g, sc.KidName, fName, C(pal.Ink), new Rectangle(startX, y, nw, rowH), TextFormatFlags.Left);
+                y += rowH;
+            }
+            else if (sc.NamesLine.Length > 0)
+            {
+                int edge = y < ornBottom ? ornEdge : W - pad;
+                if (draw) DrawT(g, sc.NamesLine, fDate, C(pal.Muted), new Rectangle(pad, y, edge - pad, rowH), TextFormatFlags.Left);
+                y += rowH;
+            }
+            y = Math.Max(y, ornBottom);
+            headerRect = new Rectangle(0, 0, W, y + S(4));
+            y += S(4);
+            if (draw) using (var p = new Pen(C(pal.Line))) g.DrawLine(p, pad, y, W - pad, y);
+            y += S(6);
+
+            // ---- Reiter (Sammelwidget)
+            if (sc.Tabs != null) y = Tabs(g, draw, y, W, pad);
+
+            // ---- Inhalt
+            if (sc.ListMode && sc.Blocks.Count > 0 && sc.Blocks[0].Heading.Length > 0) y = RenderList(g, draw, y, W, pad);
+            else foreach (var b in sc.Blocks) y = RenderBlock(g, draw, b, y, W, pad);
+
+            // ---- Fuß: Fehler der Zugänge und Stand
+            y += S(2);
+            foreach (string e in sc.Errors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
+            if (sc.Status.Length > 0)
+            {
+                if (draw) DrawT(g, sc.Status, fStand, C(pal.Muted), new Rectangle(pad, y, inner, fStand.Height), TextFormatFlags.Right);
+                y += fStand.Height;
+            }
+            return y + S(8);
+        }
+
+        /// Ein einzelner Abschnitt (Widget mit einem Bereich, Reiter, Hinweis).
+        int RenderBlock(Graphics g, bool draw, Block b, int y, int W, int pad)
+        {
+            int inner = W - 2 * pad;
+            if (b.Banner.Length > 0) y += Wrapped(g, draw, b.Banner, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(4);
+            if (b.Lessons != null) y = RenderLessons(g, draw, b, y, W, pad, true);
+            else if (b.Entries != null) y = RenderItems(g, draw, b.Entries, b.Empty, y, W, pad);
+            else if (b.Empty.Length > 0) y = Note(g, draw, b.Empty, Tn(b.EmptyTone), y, pad, inner);
+            if (b.Error.Length > 0) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
+            return y;
+        }
+
+        /// Nur die gewählten Reiter; Abstand je Reiter bis 12 px, bei vielen Reitern in schmalen Widgets weniger.
+        int Tabs(Graphics g, bool draw, int y, int W, int pad)
+        {
+            var shown = screen.Tabs;
+            int h = fTabSel.Height + S(8), n = shown.Count;
+            int inner = W - 2 * pad;
+            var widths = new int[n];
+            int textSum = 0;
+            for (int i = 0; i < n; i++) { widths[i] = TextW(g, shown[i].Label, fTabSel); textSum += widths[i]; }
+            int gap = Math.Max(S(2), Math.Min(S(12), (inner - textSum) / n));
+            int extra = Math.Max(0, (inner - textSum - gap * n) / n);
+            int x = pad;
+            for (int i = 0; i < n; i++)
+            {
+                int w = i == n - 1 ? Math.Max(S(20), pad + inner - x) : widths[i] + gap + extra;
+                var r = new Rectangle(x, y, w, h);
+                var tab = shown[i];
+                hits.Add(new Hit(r, "section", 0, tab.Section));
+                if (draw)
+                {
+                    if (tab.Selected) FillRound(g, C(pal.Now), r, S(Gestalt.RowRadius));
+                    DrawT(g, tab.Label, tab.Selected ? fTabSel : fTab, C(tab.Selected ? pal.Accent : pal.Muted), r, TextFormatFlags.HorizontalCenter);
+                }
+                x += w;
+            }
+            return y + h + S(6);
+        }
+
+        // ------------------------------------------------------------ Stundenplan
+        /// Die Stunden eines Tages; mit more: danach „+ N weitere“, wenn bei fester Höhe welche wegfielen.
+        int RenderLessons(Graphics g, bool draw, Block b, int y, int W, int pad, bool more)
+        {
+            foreach (var l in b.Lessons)
+                if (TakeEntry(RowHeight())) y = Row(g, draw, l, b.Grid, y, W, pad);
+            return more ? MoreLine(g, draw, y, pad, W - 2 * pad) : y;
+        }
+
+        int RowHeight() { return Math.Max(S(Gestalt.RowMinHeight), fSubject.Height + fSmall.Height + S(8)); }
+
+        int Row(Graphics g, bool draw, LessonLine l, bool grid, int y, int W, int pad)
+        {
+            int l1 = fSubject.Height, l2 = fSmall.Height;
+            int h = RowHeight();
+            if (!draw) return y + h;
+
+            if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));
+            if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
+
+            Color fg = Tn(l.SubjectTone, l.Dim), muted = Tn(Tone.Muted, l.Dim);
+
+            int x = pad + S(2), ty = y + (h - l1 - l2) / 2;
+            int colP = grid ? S(30) : 0, colT = S(44);
+            if (grid) DrawT(g, l.Period, fPeriod, muted, new Rectangle(x, ty, colP, l1), TextFormatFlags.Left);
+            Color time = l.IsNow ? C(pal.Accent) : muted;
+            DrawT(g, l.Start, fSmall, time, new Rectangle(x + colP, ty, colT, l1), TextFormatFlags.Left);
+            DrawT(g, l.End, fSmall, time, new Rectangle(x + colP, ty + l1, colT, l2), TextFormatFlags.Left);
+
+            int xs = x + colP + colT, right = W - pad;
+            int roomW = Math.Min(TextW(g, l.Room, fDate), S(90));
+            DrawT(g, l.Room, fDate, l.RoomTone == Tone.Change ? C(pal.Change) : muted, new Rectangle(right - roomW, ty, roomW, l1), TextFormatFlags.Right);
+            DrawT(g, l.Subject, l.Strike ? fSubjectStrike : fSubject, fg, new Rectangle(xs, ty, right - roomW - S(8) - xs, l1), TextFormatFlags.Left);
+
+            int pillW = 0;
+            if (l.Pill.Length > 0)
+            {
+                // Marke: gefüllt in der Statusfarbe, Text in on-status, ganz runde Enden (tokens.json: pill, radius-pill)
+                pillW = TextW(g, l.Pill, fPill) + 2 * S(Gestalt.PillPadding);   // 6 px Innenabstand seitlich
+                var pr = new Rectangle(right - pillW, ty + l1 + (l2 - fPill.Height) / 2 - S(1), pillW, fPill.Height + S(2));
+                FillRound(g, Tn(l.PillTone), pr, pr.Height / 2);
+                DrawT(g, l.Pill, fPill, C(pal.OnStatus), pr, TextFormatFlags.HorizontalCenter);
+            }
+            DrawT(g, l.Detail, fSmall, l.DetailTone == Tone.Change ? C(pal.Change) : muted,
+                  new Rectangle(xs, ty + l1, right - pillW - S(6) - xs, l2), TextFormatFlags.Left);
+            return y + h;
+        }
+
+        // ------------------------------------------------------------ Listen
+        /// Sammelwidget als Liste: die Bereiche untereinander, je mit Überschrift. Bei fester Höhe fällt die Überschrift mit
+        /// ihrem ersten Eintrag weg; was fehlt, steht gezählt in „+ N weitere“ am Ende.
+        int RenderList(Graphics g, bool draw, int y, int W, int pad)
+        {
+            int inner = W - 2 * pad;
+            int headH = fSmallBold.Height + S(6);
+            foreach (var b in screen.Blocks)
+            {
+                int n = b.Total;
+                bool fits = n == 0 || entryLimit < 0 || entryHeights.Count < entryLimit;   // die Überschrift bleibt nur mit ihrem ersten Eintrag
+                int before = entriesDropped;
+                if (fits)
+                {
+                    if (draw) DrawT(g, b.Heading, fSmallBold, C(pal.Accent), new Rectangle(pad, y + S(4), inner, fSmallBold.Height), TextFormatFlags.Left);
+                    y += headH;
+                    if (n > 0) pendingExtra = headH;
+                }
+                if (b.Lessons != null) y = RenderLessons(g, draw, b, y, W, pad, false);
+                else if (b.Entries != null) y = RenderItems(g, draw, b.Entries, b.Empty, y, W, pad);
+                else if (b.Empty.Length > 0) y = Note(g, draw, b.Empty, Tn(b.EmptyTone), y, pad, inner);
+                pendingExtra = 0;
+                if (b.More > 0)
+                {
+                    if (!fits || entriesDropped > before) entriesDropped += b.More;   // „+ N weitere“ steht dann in der Zeile am Ende
+                    else
+                    {
+                        if (draw) DrawT(g, Views.ListMoreText(b.More), fSmall, C(pal.Muted), new Rectangle(pad + S(2), y + S(2), inner - S(2), fSmall.Height), TextFormatFlags.Left);
+                        y += MoreHeight();
+                    }
+                }
+                if (fits && b.Error.Length > 0) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
+            }
+            listEnd = true;
+            return MoreLine(g, draw, y, pad, inner);
+        }
+
+        /// Zwei Zeilen je Eintrag: [Markierung] links | Symbol Titel …… rechts / Detail (bis 2 Zeilen).
+        int RenderItems(Graphics g, bool draw, List<Entry> items, string empty, int y, int W, int pad)
+        {
+            int inner = W - 2 * pad;
+            if (items.Count == 0) return empty.Length > 0 ? Note(g, draw, empty, C(pal.Muted), y, pad, inner) : y;
+            int x = pad + S(2), right = W - pad;
+            int colL = 0, colS = 0;
+            foreach (var it in items)
+            {
+                colL = Math.Max(colL, TextW(g, it.Left, fSmall));
+                if (it.Symbol.Length > 0) colS = S(20);
+            }
+            if (colL > 0) colL = Math.Min(colL + S(8), S(80));
+            int xs = x + colL + colS;
+            int l1 = fEntry.Height;
+            foreach (var it in items)
+            {
+                int detailH = Wrapped(g, false, it.Detail, fSmall, C(pal.Muted), xs, 0, right - xs, 2);
+                int h = Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + detailH + S(5));
+                if (!TakeEntry(h)) continue;
+                if (draw)
+                {
+                    if (it.Bar != Tone.None) FillRound(g, Tn(it.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
+                    int ty = y + (h - l1 - detailH) / 2;
+                    DrawT(g, it.Left, fSmall, Tn(it.LeftTone, it.Faded), new Rectangle(x, ty, colL, l1), TextFormatFlags.Left);
+                    DrawT(g, it.Symbol, fSymbol, Tn(it.SymbolTone, it.Faded), new Rectangle(x + colL, ty, colS, l1), TextFormatFlags.Left);
+                    int rw = Math.Min(TextW(g, it.Right, fSmall), S(110));
+                    DrawT(g, it.Right, fSmall, Tn(it.RightTone, it.Faded), new Rectangle(right - rw, ty, rw, l1), TextFormatFlags.Right);
+                    DrawT(g, it.Title, fEntry, Tn(it.TitleTone, it.Faded),
+                          new Rectangle(xs, ty, right - rw - (rw > 0 ? S(6) : 0) - xs, l1), TextFormatFlags.Left);
+                    Wrapped(g, true, it.Detail, fSmall, Tn(it.DetailTone, it.Faded), xs, ty + l1, right - xs, 2);
+                }
+                y += h;
+            }
+            return MoreLine(g, draw, y, pad, inner);
+        }
+
+        public void Dispose()
+        {
+            foreach (var f in new Font[] { fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel })
+                if (f != null) f.Dispose();
+        }
+    }
+}

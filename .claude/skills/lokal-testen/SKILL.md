@@ -71,11 +71,13 @@ Windows (C# 5 mit Mono, Mock-Server auf 8765; `-define:MOCK` baut die Ausnahme f
 diesen Test-Build, SI-5):
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe' 2>&1 | grep -vE '^PASS' | tail
+docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono-xvfb sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll tests/*.cs && cd /tmp/w && xvfb-run -n 137 -s "-screen 0 1280x1024x24 -nolisten unix" mono test.exe' 2>&1 | grep -vE '^PASS' | tail
 ```
 
+Das Image `mono-xvfb` (mono:6.12 mit Xvfb und Schriften, Dockerfile in `docs/entwicklung/bauen.md`) ist nötig, weil `Present`/`Painter`/`Bilder.cs` unter Mono einen X-Server brauchen; Bilder in einen Ordner mit `-e STUNDENPLAN_BILDER=/bilder -v <Ordner>:/bilder`.
+
 Ohne `STUNDENPLAN_REPO` finden die Tests `LICENSE`, `tokens.json` und den Mock-Quelltext nicht (rund 50 Fehler). Belegt
-ein anderer Chat Port 8765, bleibt dieser Mock stehen: im Container die Zeile `const string Mock` aus `tests/Test.cs` mit
+ein anderer Chat Port 8765, bleibt dieser Mock stehen: im Container die Zeile `const string Mock` aus `tests/Test.cs` (und die anderen `tests/*.cs`) mit
 `sed` auf einen freien Port umschreiben (Kopie unter `/tmp/w`, nicht im Repo).
 
 Mono prüft nicht alles, was der echte Compiler unter Windows ablehnt; die CI baut mit `csc.exe`.

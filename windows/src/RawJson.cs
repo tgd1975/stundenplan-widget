@@ -15,6 +15,17 @@ namespace StundenplanWidget
         public readonly string Text;
         public RawNumber(string text) { Text = text; }
         public override string ToString() { return Text; }
+
+        /// Ungleich null, ohne die Zahl zu runden: eine Ziffer 1 bis 9 in der Mantisse (vor „e“/„E“).
+        public bool IsNonZero()
+        {
+            foreach (char c in Text)
+            {
+                if (c == 'e' || c == 'E') break;
+                if (c >= '1' && c <= '9') return true;
+            }
+            return false;
+        }
     }
 
     public static class RawJson
