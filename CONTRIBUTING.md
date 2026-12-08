@@ -14,9 +14,9 @@ Kurzfassung:
   Apple-Frameworks, Linux: nur Standardbibliothek).
 - **Branches und Commits:** Arbeit auf einem Branch, Pull Request auf `main` (direktes Pushen ist
   gesperrt). Commits im Format `typ(bereich): Text`, z. B. `fix(android): …` oder
-  `feat(windows): …`; `!` nach dem Typ für inkompatible Änderungen. Jeder Merge erzeugt ein
-  Release, der Typ bestimmt die Version – siehe
+  `feat(windows): …`; `!` nach dem Typ für inkompatible Änderungen. Der Typ bestimmt die
+  nächste Version; ein Release entsteht erst, wenn der Besitzer `main` in `release` übernimmt – siehe
   [Branches, CI und Releases](docs/entwicklung/releases.md).
 - **Tests:** gegen `tools/mock_untis.py` – siehe
   [Bauen und Testen](docs/entwicklung/bauen.md). Die CI
-  prüft jeden Pull Request auf allen Plattformen.
+  prüft in jedem Pull Request die betroffenen Plattformen, iPhone und Mac nach dem Merge.
