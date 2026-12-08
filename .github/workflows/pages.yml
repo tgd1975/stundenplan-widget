@@ -5,7 +5,7 @@ name: Dokumentation (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "tools/versionen.py", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "!docs/feste/**", "mkdocs.yml", "tools/versionen.py", ".github/workflows/pages.yml"]
   workflow_run:
     workflows: [Release]
     types: [completed]

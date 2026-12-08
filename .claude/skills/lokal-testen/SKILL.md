@@ -44,6 +44,9 @@ Nicht mit `pkill -f mock_untis` beenden (trifft die Server anderer Chats). Ausna
 Windows-Tests verlangen Port **8765** – vorher `ss -ltn | grep ':8765 '`; läuft dort schon ein
 Mock eines anderen Chats, ihn mitbenutzen oder warten, nicht beenden.
 
+Tests dürfen nicht vom Tag abhängen: Vor dem Lauf `curl "http://127.0.0.1:$PORT/_config?heute=20261223"` (der Mock
+rechnet dann mit dem 23.12.2026) – alles muss grün bleiben. Der Mock hat Weihnachtsferien nur mit `?ferien=1`.
+
 ## Je Plattform
 
 | Plattform | Befehl (aus dem Worktree) |
@@ -67,8 +70,12 @@ Mac und Mono geprüft).
 Windows (C# 5 mit Mono, Mock-Server auf 8765):
 
 ```bash
-docker run --rm --network host -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe' 2>&1 | grep -vE '^PASS' | tail
+docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe' 2>&1 | grep -vE '^PASS' | tail
 ```
+
+Ohne `STUNDENPLAN_REPO` finden die Tests `LICENSE`, `tokens.json` und den Mock-Quelltext nicht (rund 50 Fehler). Belegt
+ein anderer Chat Port 8765, bleibt dieser Mock stehen: im Container die Zeile `const string Mock` aus `tests/Test.cs` mit
+`sed` auf einen freien Port umschreiben (Kopie unter `/tmp/w`, nicht im Repo).
 
 Mono prüft nicht alles, was der echte Compiler unter Windows ablehnt; die CI baut mit `csc.exe`.
 Die Oberfläche unter Windows prüft niemand lokal – nicht als geprüft melden.

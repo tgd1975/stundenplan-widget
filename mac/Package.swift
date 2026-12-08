@@ -1,6 +1,6 @@
 // swift-tools-version:5.9
 //
-// Mac-Fassung (docs/entwicklung/mac.md). Baut ohne Xcode-Projekt, nur mit den Command Line Tools.
+// Mac-Fassung (konzepte/erledigt/mac.md). Baut ohne Xcode-Projekt, nur mit den Command Line Tools.
 //
 // Der Datenkern steckt als Verweis (Sources/StundenplanMac/Core → ../ios/Core/Sources/StundenplanCore)
 // in der Bibliothek: Er hat keine öffentliche Schnittstelle, auch die iPhone-App übersetzt seine

@@ -1,9 +1,10 @@
 # Review der Implementierung und Refactoring
 
-Stand 2026-12-08, **Entwurf** – Review aller fünf Plattformen, der Werkzeuge und der CI auf `main`
+Stand 2026-12-08, **in Umsetzung** – Review aller fünf Plattformen, der Werkzeuge und der CI auf `main`
 (bcc0da4); 53 Befunde mit Fundstelle, Vorschlag in zehn Schritten (RF-1 bis RF-10); drei Fragen vom
 Besitzer am 2026-12-08 entschieden (RFE-1 bis RFE-3), nichts offen; die Texte kommen nach seiner
-Vorgabe aus einer gemeinsamen Datei (RF-6); umgesetzt wird auf „umsetzen“.
+Vorgabe aus einer gemeinsamen Datei (RF-6). Umgesetzt wird seit 2026-12-08, die Schritte stehen als
+TD-59 bis TD-68 in [TODO.md](../../TODO.md); RF-1 (Testgrundlage, TD-59) ist gebaut.
 **RF-1 (Testgrundlage) muss vor dem 23.12.2026 auf `main` sein** (RFB-43, Ferien im Mock).
 
 Worum es geht: Der Code ist in zehn Tagen in gut 540 Commits entstanden. Das Review prüft, was davon

@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
 """Welche Bereiche ein Pull Request betrifft – damit die CI nur laufen lässt, was nötig ist.
 
-Regeln (Konzept: docs/entwicklung/ci-sparsam.md):
+Regeln (Konzept: konzepte/erledigt/ci-sparsam.md):
 
 - Verglichen wird der ganze Pull Request (Basis gegen Kopf), nicht nur der letzte Push.
 - Eine Datei, die in keiner Zeile steht, betrifft alle Bereiche.
+- Steht sie in einer Zeile und in „keiner“, gilt der genauere (längere) Eintrag: `docs/feste/` löst
+  nichts aus, obwohl `docs/` die Dokumentation betrifft.
 - Release-Lauf, Start von Hand oder fehlgeschlagener Vergleich: alle Bereiche.
 
-Dazu je nach Lauf (Konzept: docs/entwicklung/release-branch.md):
+Dazu je nach Lauf (Konzept: konzepte/erledigt/release-branch.md):
 
-- Pull Request auf main: ohne die Apple-Jobs.
+- Pull Request auf main: ohne die Apple-Jobs (iPhone, Mac); „swift“ (Kern und Mac unter Linux) läuft.
 - Merge auf main: nur die Apple-Jobs, für die Dateien dieses Merges.
 - Pull Request auf release: nur von main (sonst Abbruch), dann alle Bereiche.
 
 Die Tabelle ist getrennt von ARTEFAKTE in versionen.py: Dort zählt, was ins Paket geht (Tests
-nicht), hier, was einen Test nötig macht (Tests schon).
+nicht), hier, was einen Test nötig macht (Tests schon). Deshalb steht in jeder Zeile auch, was die
+Tests und der Bau des Bereichs lesen (Testdaten, `tokens.json`, `LICENSE`, der Mock). Dieselbe Tabelle
+steht in docs/entwicklung/releases.md („Was im Pull Request läuft“); tools/test_ci_betroffen.py
+vergleicht beide.
 
 Aufruf:
   python3 tools/ci_betroffen.py [--basis REF --kopf REF] [--github]
@@ -29,29 +34,37 @@ import sys
 
 # Ein Eintrag mit „/“ am Ende ist ein Verzeichnis, sonst genau diese Datei.
 TABELLE = {
-    "linux": ["linux/", "assets/decor/", "tools/mock_untis.py", "LICENSE"],
-    # Die Tests lesen die Testfälle der Diagnose (android/app/src/test/resources/diagnose/) und die Farben
-    # (docs/gestaltung/tokens.json, Linkfarbe der Info) mit.
+    # Die Tests lesen die Testdaten von Android (android/app/src/test/resources/) und die Farben
+    # (docs/gestaltung/tokens.json) mit.
+    "linux": ["linux/", "assets/decor/", "android/app/src/test/resources/", "docs/gestaltung/tokens.json",
+              "tools/mock_untis.py", "LICENSE"],
+    # Die Tests lesen die Testfälle der Diagnose (android/app/src/test/resources/diagnose/), die Farben
+    # (docs/gestaltung/tokens.json, Linkfarbe der Info), LICENSE und VORAB (tools/versionen.py) mit.
     "windows": ["windows/", "assets/decor/", "android/app/src/test/resources/", "docs/gestaltung/tokens.json",
-                "tools/mock_untis.py", "LICENSE"],
-    "android": ["android/", "tools/mock_untis.py", "tools/android_bilder.sh"],  # Build und Emulator
-    # Die Kern-Tests lesen die Testdaten von Android mit.
-    "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py"],
+                "tools/mock_untis.py", "tools/versionen.py", "LICENSE"],
+    # Build und Emulator; die Tests lesen tokens.json, der Bau LICENSE (Info) mit.
+    "android": ["android/", "docs/gestaltung/tokens.json", "tools/mock_untis.py", "tools/android_bilder.sh", "LICENSE"],
+    # Die Kern-Tests lesen die Testdaten von Android und LICENSE mit.
+    "ios": ["ios/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE"],
     # Der Mac übersetzt die Quelltexte des Datenkerns mit.
     "mac": ["mac/", "ios/Core/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE",
             "ios/App/Assets.xcassets/AppIcon.appiconset/icon-1024.png"],   # App-Symbol
-    "docs": ["docs/", "mkdocs.yml", "tools/test_website.py",
+    # Kern und Mac ohne Schlüsselbund und Oberfläche unter Linux; läuft im Pull Request (iPhone und Mac erst nach dem Merge).
+    "swift": ["ios/Core/", "mac/", "assets/decor/", "android/app/src/test/resources/", "tools/mock_untis.py", "LICENSE"],
+    # Die Website-Tests lesen README.md und die Vorlage für geprüfte Geräte mit.
+    "docs": ["docs/", "mkdocs.yml", "README.md", ".github/ISSUE_TEMPLATE/geraet.yml", "tools/test_website.py",
              "tools/versionen.py",    # die Website nutzt die Versionsrechnung
              "tools/website_bilder.py"],
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py"]
 # Laufen auf macOS: nicht im Pull Request auf main, sondern erst nach dem Merge und im Release.
 APPLE = ("ios", "mac")
-# Außerdem keiner: *.md im Wurzelverzeichnis.
+# Außerdem keiner: *.md im Wurzelverzeichnis (ohne README.md).
 KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/test_versionen.py",
           "tools/test_ci_betroffen.py", "tools/make_decor.py",
           "tools/make_ios_icon.py", "tools/make_logo.py",
           "konzepte/",  # nur im Repo, nicht auf der Website
+          "docs/feste/",  # Fest-Konzepte: nur im Repo (mkdocs.yml: exclude_docs), bauen die Website nicht
           ".claude/", "tools/pr_warten.py"]  # Skills, Agents und Werkzeug der Chats
 
 
@@ -65,6 +78,10 @@ def bereiche_fuer(datei: str) -> list[str]:
         return list(TABELLE)
     treffer = [b for b, muster in TABELLE.items() if passt(datei, muster)]
     if treffer:
+        # Ein genauerer Eintrag in „keiner“ gewinnt (docs/feste/ gegen docs/).
+        laenge = max(len(m) for muster in TABELLE.values() for m in muster if passt(datei, [m]))
+        if any(len(m) > laenge for m in KEINER if passt(datei, [m])):
+            return []
         return treffer
     if passt(datei, KEINER) or ("/" not in datei and datei.endswith(".md")):
         return []
