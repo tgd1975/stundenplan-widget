@@ -15,6 +15,7 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11), Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
+| [review.md](offen/review.md) | RF | Review der Implementierung aller Plattformen: 53 Befunde, Refactoring in zehn Schritten (RF-1 bis RF-10) | Entwurf, Fragen entschieden (RFE-1 bis RFE-3); RF-1 vor dem 23.12. |
 
 ## Erledigt
 
@@ -61,6 +62,7 @@ erledigt ist. Im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
 | LW | [lehrer.md](offen/lehrer.md) | LW- Ideen; dazu LF- (Fragen) und LS- (Sicherheit) |
 | M | [mac.md](erledigt/mac.md) | M- Schritte |
 | RB | [release-branch.md](erledigt/release-branch.md) | RB- Schritte |
+| RF | [review.md](offen/review.md) | RF- Schritte; dazu RFB- (Befunde) und RFE- (Entscheidungen) |
 | S | [ci-sparsam.md](erledigt/ci-sparsam.md) | S- Schritte |
 | W | [website.md](erledigt/website.md) | W- Schritte; dazu B-, E-, T- (Befund, Entscheidung, Texte) – vor dieser Regel vergeben, bleiben so |
 
