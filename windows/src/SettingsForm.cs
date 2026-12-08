@@ -11,6 +11,8 @@ namespace StundenplanWidget
     {
         /// „accent“ im hellen Thema (die Fenster sind hell): Links in der Info. Die Überschriften bleiben in der Systemfarbe.
         public const string AccentLight = "#2b45d4";
+        /// „cancel“ (Rotstift) im hellen Thema: Fehlermeldungen in der Info (tokens.json).
+        public const string CancelLight = "#c42a22";
     }
 
     /// Gemeinsame Bausteine der Dialoge (Tabelle aus Beschriftung | Feld | Knopf).
@@ -622,27 +624,8 @@ namespace StundenplanWidget
             return a != null && b != null && a.CacheKey == b.CacheKey && a.Password == b.Password;
         }
 
-        /// Ergebnis wie bei „stundenplan.py setup“: gefundene Kinder und welche Bereiche verfügbar sind.
-        public static string Describe(AccountData d)
-        {
-            var lines = new List<string>();
-            lines.Add("Verbindung OK – " + (d.Children.Count == 1 ? "1 Kind" : d.Children.Count + " Kinder") + " gefunden:");
-            foreach (var cd in d.Children)
-            {
-                lines.Add("✓ " + Views.ChildSummary(cd));
-                var errs = new List<string>();
-                foreach (string s in Views.Sections)
-                {
-                    string e = cd.Error(s);
-                    if (e.Length > 0) errs.Add(Views.SectionTitle(s) + ": " + e);
-                }
-                if (errs.Count > 0) lines.Add("    nicht verfügbar – " + string.Join("; ", errs.ToArray()));
-            }
-            if (d.MessagesError.Length > 0) lines.Add("Mitteilungen nicht verfügbar – " + d.MessagesError);
-            else lines.Add("✓ " + Views.MessagesSummary(d.Messages.Count));
-            if (d.Error.Length > 0) lines.Add("⚠ " + d.Error);
-            return string.Join("\n", lines.ToArray());
-        }
+        /// Ergebnis des Verbindungstests (Views.Describe).
+        public static string Describe(AccountData d) { return Views.Describe(d); }
 
         /// "" oder warum dieser Zugang nicht benutzt werden darf (SI-2, SI-5).
         static string Refusal(Account a)
