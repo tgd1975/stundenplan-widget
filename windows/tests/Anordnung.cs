@@ -129,6 +129,8 @@ partial class T
             c.Widgets[0].Height = 400; c.Widgets.Reverse();
             c.Save();
             var d = Config.Load();
+            Check("Anordnung: gespeicherte Werte sind feste Schlüssel, nicht die angezeigten Texte", string.Join(",", Arranger.Sides) == "rechts,links,mitte"
+                  && File.ReadAllText(Path.Combine(dir, "config.txt")).Contains("layoutSide=mitte"), string.Join(",", Arranger.Sides));
             Check("Anordnung gespeichert", d.Layout == "block" && d.LayoutSide == "mitte" && d.LayoutColumns == 3, d.Layout + " " + d.LayoutSide + " " + d.LayoutColumns);
             Check("Reihenfolge der Liste gespeichert", d.Widgets.Count == 2 && d.Widgets[0].Id == "a" && d.Widgets[1].Id == "b", d.Widgets[0].Id + d.Widgets[1].Id);
             Check("Höhe je Widget gespeichert", d.Widgets[1].Height == 400 && d.Widgets[0].Height == 0, "");

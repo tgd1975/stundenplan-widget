@@ -64,7 +64,7 @@ namespace StundenplanWidget
         public int IslamicOffset = 0;
         // Anordnung aller Widgets (Layout.cs): frei = jedes bleibt, wo es steht (auch bei Einstellungen ohne diese Zeilen)
         public string Layout = "frei";         // eines aus Arranger.Layouts
-        public string LayoutSide = Texte.SeiteRechts;   // eines aus Arranger.Sides
+        public string LayoutSide = Arranger.SideRight;   // eines aus Arranger.Sides
         public int LayoutColumns = 2;          // Spalten bei „block“ (1–6)
 
         public bool IsComplete
@@ -289,8 +289,8 @@ namespace StundenplanWidget
             IslamicOffset = Clamp(ToInt(Get(map, "islamicOffset", ""), 0), -2, 2);
             Layout = Get(map, "layout", "frei").Trim();
             if (Array.IndexOf(Arranger.Layouts, Layout) < 0) Layout = "frei";
-            LayoutSide = Get(map, "layoutSide", Texte.SeiteRechts).Trim();
-            if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = Texte.SeiteRechts;
+            LayoutSide = Get(map, "layoutSide", Arranger.SideRight).Trim();
+            if (Array.IndexOf(Arranger.Sides, LayoutSide) < 0) LayoutSide = Arranger.SideRight;
             LayoutColumns = Clamp(ToInt(Get(map, "layoutColumns", ""), 2), 1, 6);
         }
 
@@ -386,12 +386,20 @@ namespace StundenplanWidget
             try
             {
                 if (!File.Exists(tmp)) return;
-                if (File.Exists(FilePath)) { try { Wipe(tmp); } catch { } File.Delete(tmp); return; }   // erst überschreiben: SI-11, falls alter Klartext darin liegt
+                if (File.Exists(FilePath)) { Discard(tmp); return; }
                 string text = File.ReadAllText(tmp, Encoding.UTF8);
                 if (text.StartsWith("version=") && text.EndsWith("\n")) File.Move(tmp, FilePath);
+                else Discard(tmp);   // unfertig und ohne config.txt: nicht übernehmen, aber auch nicht mit altem Klartext liegen lassen
             }
             catch (IOException) { }
             catch (UnauthorizedAccessException) { }
+        }
+
+        /// Eine Zwischendatei verwerfen: erst überschreiben (SI-11: es kann altes Base64 oder Klartext darin liegen), dann löschen.
+        static void Discard(string path)
+        {
+            try { Wipe(path); } catch { }
+            File.Delete(path);
         }
 
         /// Laden mit Meldung statt Absturz: Ist config.txt gesperrt (Virenscanner, Synchronisierung), wird kurz neu

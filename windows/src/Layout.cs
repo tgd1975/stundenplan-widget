@@ -24,7 +24,9 @@ namespace StundenplanWidget
         public const int Gap = 24, Edge = 24;
 
         public static readonly string[] Layouts = { "frei", "zeile", "spalte", "block" };
-        public static readonly string[] Sides = { Texte.SeiteRechts, Texte.SeiteLinks, "mitte" };
+        /// Gespeicherte Werte von layoutSide (in config.txt) – nicht die angezeigten Texte (Texte.Seite*), die sich ändern dürfen.
+        public const string SideRight = "rechts", SideLeft = "links", SideMiddle = "mitte";
+        public static readonly string[] Sides = { SideRight, SideLeft, SideMiddle };
 
         public static string LayoutTitle(string layout)
         {
@@ -39,7 +41,7 @@ namespace StundenplanWidget
 
         public static string SideTitle(string side)
         {
-            return side == Texte.SeiteLinks ? Texte.SeiteLinks : side == "mitte" ? Texte.SeiteMitte : Texte.SeiteRechts;
+            return side == SideLeft ? Texte.SeiteLinks : side == SideMiddle ? Texte.SeiteMitte : Texte.SeiteRechts;
         }
 
         /// Position (X, Y; Größe wie gegeben) jedes Widgets in der Reihenfolge der Liste; null bei „frei“.
@@ -92,8 +94,8 @@ namespace StundenplanWidget
             for (int i = 0; i < n; i++) total = Math.Max(total, xs[i] + sizes[i].W);
             for (int i = 0; i < n; i++)
             {
-                int left = side == Texte.SeiteLinks ? wa.X + edge + xs[i]
-                         : side == "mitte" ? wa.X + (wa.W - total) / 2 + xs[i]
+                int left = side == SideLeft ? wa.X + edge + xs[i]
+                         : side == SideMiddle ? wa.X + (wa.W - total) / 2 + xs[i]
                          : wa.Right - edge - xs[i] - sizes[i].W;
                 result.Add(new Box(left, wa.Y + edge + ys[i], sizes[i].W, sizes[i].H));
             }

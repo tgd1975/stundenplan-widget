@@ -188,7 +188,29 @@ partial class T
             File.WriteAllText(tmp, whole.Substring(0, whole.Length - 4), new UTF8Encoding(false));
             var half = Config.Load();
             Check("halb geschriebene .tmp wird nicht übernommen", half.Accounts.Count == 0 && !File.Exists(cfg), half.Accounts.Count.ToString());
-            File.Delete(tmp);
+            Check("halb geschriebene .tmp ohne config.txt: gelöscht", !File.Exists(tmp), "");
+
+            // SI-11: alte Passwörter (b64:) in einer Zwischendatei bleiben nicht liegen – weder neben noch ohne config.txt
+            c.Save();
+            foreach (bool withConfig in new bool[] { true, false })
+            {
+                if (!withConfig) File.Delete(cfg);
+                string alt = "version=2\r\naccount.zz.user=fremd\r\naccount.zz.password=b64:" + Convert.ToBase64String(Encoding.UTF8.GetBytes("altesGeheimnis"));
+                File.WriteAllText(tmp, alt, new UTF8Encoding(false));   // ohne Zeilenende am Schluss: unfertig
+                byte[] left;
+                using (var held = new FileStream(tmp, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))   // sieht, was in die Datei geschrieben wird
+                {
+                    Config.Load();
+                    held.Position = 0;
+                    left = new byte[held.Length];
+                    int got = held.Read(left, 0, left.Length);
+                    Array.Resize(ref left, got);
+                }
+                string rest = Encoding.UTF8.GetString(left);
+                Check("Zwischendatei mit b64-Passwort " + (withConfig ? "neben config.txt" : "ohne config.txt") + ": weg, vorher überschrieben (SI-11)",
+                      !File.Exists(tmp) && !rest.Contains("altesGeheimnis") && !rest.Contains("b64:") && (!File.Exists(cfg) || !File.ReadAllText(cfg).Contains("b64:")), rest.Length.ToString());
+                if (!withConfig) c.Save();
+            }
 
             // eine vorhandene Datei gilt; die Zwischendatei daneben ist ein unfertiger Versuch
             c.Save();
