@@ -226,52 +226,122 @@ enum Diagnose {
 
     /**
      * Wert einer JSON-Zahl als Dezimalzahl: Vorzeichen, Ziffern ohne führende und angehängte Nullen und die Zahl der
-     * Stellen vor dem Komma. Beliebig groß, ohne Überlauf; 1234.0, 1234 und 1.234e3 ergeben dasselbe.
+     * Stellen vor dem Komma (`point`, als Text ohne Längengrenze). Nichts wird ausgeschrieben oder gerundet; gleich
+     * ist, was mathematisch gleich ist: 1234, 1234.0, 1.234e3, 12340e-1, 1234e0000000 und der Schlüssel „01234“.
      */
     struct DecimalValue: Equatable {
         let negative: Bool
         let digits: String      // "" = null
-        let point: Int          // Stellen vor dem Komma (kann negativ sein)
+        let point: String       // Stellen vor dem Komma als ganze Zahl in Textform (kann negativ und beliebig groß sein)
 
         var isZero: Bool { digits.isEmpty }
+        var isPositive: Bool { !negative && !isZero }
+
+        /** Vergleichsschlüssel: gleiche Zahl, gleicher Schlüssel (nur zum Vergleichen, nicht für den Bericht). */
+        var key: String { isZero ? "0" : (negative ? "-" : "") + digits + "E" + point }
 
         init?(_ raw: String) {
             var s = Substring(raw)
-            negative = s.first == "-"
-            if negative { s = s.dropFirst() }
+            let neg = s.first == "-"
+            if neg { s = s.dropFirst() }
             var mantissa = s
-            var exp = 0
+            var exponent = BigInteger(0)
             if let e = s.firstIndex(where: { $0 == "e" || $0 == "E" }) {
                 mantissa = s[s.startIndex..<e]
                 var expText = s[s.index(after: e)...]
                 let expNegative = expText.first == "-"
                 if expText.first == "+" || expText.first == "-" { expText = expText.dropFirst() }
-                // ein absurd langer Exponent wird auf einen Wert begrenzt, der nicht mehr endlich ist
-                exp = expText.count > 6 ? 1_000_000 : (Int(expText) ?? 0)
-                if expNegative { exp = -exp }
+                guard !expText.isEmpty, expText.allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
+                exponent = BigInteger(negative: expNegative, digits: expText)
             }
             let parts = mantissa.split(separator: ".", omittingEmptySubsequences: false)
             guard let intPart = parts.first, parts.count <= 2, !intPart.isEmpty,
                   (intPart + (parts.count == 2 ? parts[1] : "")).allSatisfy({ $0.isASCII && $0.isNumber }) else { return nil }
             var all = Substring(intPart + (parts.count == 2 ? parts[1] : ""))
-            var point = intPart.count + exp
-            while all.first == "0" { all = all.dropFirst(); point -= 1 }
+            var shift = intPart.count
+            while all.first == "0" { all = all.dropFirst(); shift -= 1 }
             while all.last == "0" { all = all.dropLast() }
+            negative = neg
             digits = String(all)
-            self.point = all.isEmpty ? 0 : point
+            point = all.isEmpty ? "0" : exponent.adding(shift).text
+        }
+    }
+
+    /** Ganze Zahl beliebiger Größe, nur so viel, wie der Exponent einer Zahl braucht: Text lesen, eine kleine Zahl addieren. */
+    struct BigInteger: Equatable {
+        private(set) var negative: Bool
+        private(set) var magnitude: [UInt8]     // Ziffern 0–9, höchste zuerst, ohne führende Nullen; leer = 0
+
+        init(_ value: Int) {
+            negative = value < 0
+            magnitude = Array(String(value.magnitude).utf8).map { $0 - 0x30 }
+            if value == 0 { magnitude = [] }
         }
 
-        /** Größer als 0 und als Gleitkommazahl darstellbar (Python: `isfinite(v) and v > 0`). */
-        var isPositiveFinite: Bool { !negative && !isZero && point <= 309 && point > -324 }
+        init(negative: Bool, digits: Substring) {
+            var m = Array(digits.utf8).map { $0 - 0x30 }
+            while m.first == 0 { m.removeFirst() }
+            magnitude = m
+            self.negative = negative && !m.isEmpty
+        }
 
-        /** Dezimaltext ohne führende Nullen („1234“, „1.5“, „0.25“) – gleiche Zahl, gleicher Text. */
-        var text: String {
-            if isZero { return "0" }
-            let sign = negative ? "-" : ""
-            if point >= digits.count { return sign + digits + String(repeating: "0", count: point - digits.count) }
-            if point <= 0 { return sign + "0." + String(repeating: "0", count: -point) + digits }
-            let at = digits.index(digits.startIndex, offsetBy: point)
-            return sign + digits[..<at] + "." + digits[at...]
+        var text: String { magnitude.isEmpty ? "0" : (negative ? "-" : "") + String(decoding: magnitude.map { $0 + 0x30 }, as: UTF8.self) }
+
+        func adding(_ delta: Int) -> BigInteger {
+            let d = BigInteger(delta)
+            if negative == d.negative || d.magnitude.isEmpty {
+                var r = self
+                r.magnitude = BigInteger.add(magnitude, d.magnitude)
+                if r.magnitude.isEmpty { r.negative = false } else if magnitude.isEmpty { r.negative = d.negative }
+                return r
+            }
+            // verschiedene Vorzeichen: die kleinere Größe von der größeren abziehen
+            let cmp = BigInteger.compare(magnitude, d.magnitude)
+            if cmp == 0 { return BigInteger(0) }
+            var r = self
+            if cmp > 0 {
+                r.magnitude = BigInteger.subtract(magnitude, d.magnitude)
+            } else {
+                r.magnitude = BigInteger.subtract(d.magnitude, magnitude)
+                r.negative = d.negative
+            }
+            return r
+        }
+
+        private static func compare(_ a: [UInt8], _ b: [UInt8]) -> Int {
+            if a.count != b.count { return a.count < b.count ? -1 : 1 }
+            for (x, y) in zip(a, b) where x != y { return x < y ? -1 : 1 }
+            return 0
+        }
+
+        private static func add(_ a: [UInt8], _ b: [UInt8]) -> [UInt8] {
+            var out: [UInt8] = []
+            var carry: UInt8 = 0
+            var i = a.count - 1, j = b.count - 1
+            while i >= 0 || j >= 0 || carry > 0 {
+                let sum = (i >= 0 ? a[i] : 0) + (j >= 0 ? b[j] : 0) + carry
+                out.append(sum % 10)
+                carry = sum / 10
+                i -= 1
+                j -= 1
+            }
+            return Array(out.reversed())
+        }
+
+        /** a − b, a ≥ b. */
+        private static func subtract(_ a: [UInt8], _ b: [UInt8]) -> [UInt8] {
+            var out: [UInt8] = []
+            var borrow: Int = 0
+            var j = b.count - 1
+            for i in stride(from: a.count - 1, through: 0, by: -1) {
+                var v = Int(a[i]) - borrow - (j >= 0 ? Int(b[j]) : 0)
+                if v < 0 { v += 10; borrow = 1 } else { borrow = 0 }
+                out.append(UInt8(v))
+                j -= 1
+            }
+            var r = Array(out.reversed())
+            while r.first == 0 { r.removeFirst() }
+            return r
         }
     }
 
@@ -293,7 +363,7 @@ enum Diagnose {
             var out: [DiagNode.DiagMember] = []
             var index: [String: Int] = [:]
             for m in members {
-                let nk = isAsciiDigits(m.key) ? String(ids.alias(DecimalValue(m.key)?.text ?? m.key)) : m.key
+                let nk = isAsciiDigits(m.key) ? String(ids.alias(DecimalValue(m.key)?.key ?? m.key)) : m.key
                 let value = anonymize(m.value, key: m.key, depth: depth + 1, ids: ids)
                 // zwei Schlüssel mit derselben Nummer: der spätere gewinnt, die Stelle bleibt (wie bei einem Dictionary)
                 if let at = index[nk] { out[at].value = value } else { index[nk] = out.count; out.append(.init(key: nk, value: value)) }
@@ -307,7 +377,7 @@ enum Diagnose {
             if (keepStringKeys.contains(key) && isEnum(s)) || isDate(s) || ["", "true", "false"].contains(s) { return v }
             return .string("<Text, \(s.unicodeScalars.count) Zeichen>")
         case .number(let raw):
-            if isIdKey(key), let d = DecimalValue(raw), d.isPositiveFinite { return .number(String(ids.alias(d.text))) }
+            if isIdKey(key), let d = DecimalValue(raw), d.isPositive { return .number(String(ids.alias(d.key))) }
             return v
         default:
             return v

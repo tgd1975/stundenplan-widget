@@ -31,7 +31,7 @@ final class DiagnoseTests: XCTestCase {
     private func same(_ a: DiagNode, _ b: DiagNode) -> Bool {
         switch (a, b) {
         case (.number(let x), .number(let y)):
-            if let dx = Diagnose.DecimalValue(x), let dy = Diagnose.DecimalValue(y) { return dx.text == dy.text }
+            if let dx = Diagnose.DecimalValue(x), let dy = Diagnose.DecimalValue(y) { return dx.key == dy.key }
             return x == y
         case (.array(let x), .array(let y)): return x.count == y.count && zip(x, y).allSatisfy { same($0, $1) }
         case (.object(let x), .object(let y)):
@@ -139,18 +139,72 @@ final class DiagnoseTests: XCTestCase {
         XCTAssertEqual(Set(mine.keys).subtracting(seen), [], "Fehlertexte, die die Datei nicht kennt")
     }
 
+    /** Eine Konstante aus tools/mock_untis.py (Testwerte stammen nur von dort). */
+    private func mockConstant(_ name: String) throws -> String {
+        let source = try XCTUnwrap(try? String(contentsOf: Self.root.appendingPathComponent("tools/mock_untis.py"), encoding: .utf8))
+        let line = try XCTUnwrap(source.split(separator: "\n").first { $0.hasPrefix(name + " ") }.map(String.init), "\(name) fehlt im Mock")
+        return try XCTUnwrap(line.split(separator: "\"").dropFirst().first.map(String.init))
+    }
+
     /** Nichts vom Zugang oder vom Server im Text: weder Servername noch Klasse noch Servermeldung. */
-    func testErrorsCarryNoValuesFromTheAccountOrTheServer() {
-        let e1 = Untis.classNotFound("9z-geheimklasse")
-        XCTAssertFalse(e1.report.contains("geheimklasse"))
-        XCTAssertTrue(e1.message.contains("geheimklasse"), "im Widget bleibt die Meldung mit Klasse")
-        let e2 = Untis.connectionError(URLError(.timedOut), host: "geheim.schule.example")
-        XCTAssertFalse(e2.report.contains("geheim"))
+    func testErrorsCarryNoValuesFromTheAccountOrTheServer() throws {
+        let unknownClass = try mockConstant("KLASSE_UNBEKANNT")
+        let e1 = Untis.classNotFound(unknownClass)
+        XCTAssertFalse(e1.report.contains(unknownClass))
+        XCTAssertTrue(e1.message.contains(unknownClass), "im Widget bleibt die Meldung mit Klasse")
+        let e2 = Untis.connectionError(URLError(.timedOut), host: "schule.example")
+        XCTAssertFalse(e2.report.contains("schule"))
         let e3 = Untis.rpcError(["code": -1, "message": "Max Muster, Klasse 8b"])
         XCTAssertEqual(e3.report, "-1: WebUntis-Fehler")
         let e4 = Untis.httpError(500, #"{"errorCode":"mit Leerzeichen und Namen"}"#, "x")
         XCTAssertEqual(e4.report, "500: HTTP-Fehler 500")
         XCTAssertEqual(Diagnose.typeName(SomeError()), "SomeError")
+    }
+
+    /**
+     * Jede Zahl > 0 unter einem Kennungsschlüssel wird eine Ersatznummer – in jeder Schreibweise und Größe, nie der
+     * Rohtext –, gleiche Nummer genau bei mathematisch gleichem Wert.
+     */
+    func testIdsInAnyNotationBecomeReplacementNumbers() throws {
+        let big = String(repeating: "9", count: 310)
+        let table = IdTable()
+        func alias(_ raw: String) -> Int {
+            guard case .number(let v) = Diagnose.anonymize(.number(raw), key: "klasseId", ids: table), let n = Int(v) else { return -1 }
+            return n
+        }
+        // gleicher Wert, verschiedene Schreibweisen: eine Nummer
+        let first = alias("1234")
+        XCTAssertEqual(first, 1)
+        for raw in ["1234.0", "1234e0000000", "1.234e3", "12340e-1", "1234E+0", "0.1234e4", "1234.000e00"] {
+            XCTAssertEqual(alias(raw), first, raw)
+        }
+        let half = alias("1.5")
+        XCTAssertEqual(half, 2)
+        XCTAssertEqual(alias("1.50"), half)
+        XCTAssertNotEqual(alias("1.50000000000000000001"), half, "1.5 ≠ 1.50000000000000000001")
+        XCTAssertEqual(alias("1e0000002"), alias("100"))
+        XCTAssertEqual(alias("71.0e-0000000"), alias("71"))
+        XCTAssertEqual(alias("5e-0"), alias("5"))
+        // riesig und winzig: eigene Nummern, nichts bleibt stehen
+        let extremes = [alias("123456789e400"), alias(big), alias("1e99999999999999999999"), alias("1e-99999999999999999999"),
+                        alias("1e99999999999999999998")]
+        XCTAssertTrue(extremes.allSatisfy { $0 > 0 })
+        XCTAssertEqual(Set(extremes).count, extremes.count, "verschiedene Werte, verschiedene Nummern")
+        XCTAssertEqual(alias("1e99999999999999999999"), extremes[2])
+        XCTAssertEqual(alias("0.1e100000000000000000000"), extremes[2], "gleicher Wert über den Exponenten")
+        // null und negativ bleiben stehen und verbrauchen keine Nummer
+        for z in ["0", "-1", "0e5", "-1e400", "-0.0"] {
+            XCTAssertEqual(Diagnose.anonymize(.number(z), key: "id", ids: table), .number(z), "\(z) bleibt")
+        }
+        // ein Rohtext kommt nie in den Bericht
+        let input = try XCTUnwrap(DiagNode.parse("{\"studentIds\": [1234e0000000, 1e0000002, \(big)], \"personId\": 71.0e-0000000}"))
+        let report = Diagnose.pretty(Diagnose.anonymize(input, ids: IdTable()), 0)
+        for raw in ["1234e0000000", "e0000002", big, "71.0"] {
+            XCTAssertFalse(report.contains(raw), "Rohtext „\(raw.prefix(20))“ im Bericht")
+        }
+        // Ziffern-Schlüssel teilen die Nummern mit den Zahlen („01234“ = 1234)
+        let keys = try XCTUnwrap(DiagNode.parse(#"{"1234": 1, "0001234": 2, "personId": 1234.0, "99": 3}"#))
+        XCTAssertEqual(Diagnose.pretty(Diagnose.anonymize(keys), 0), "{\n \"1\": 2,\n \"personId\": 1,\n \"2\": 3\n}")
     }
 
     // ------------------------------------------------------------------ weitere Regeln

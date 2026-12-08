@@ -25,7 +25,7 @@ enum AppInfo {
     /** Erklärtexte unter "Fehlerbehandlung". */
     static let debugExplanation = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
     static func diagnoseExplanation(platform: String) -> String {
-        "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Passwörter kommen nie hinein. "
+        "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. "
             + (platform == "iphone" ? "Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen."
                                       : "Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.")
     }

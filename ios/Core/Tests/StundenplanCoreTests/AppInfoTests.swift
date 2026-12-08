@@ -33,6 +33,8 @@ final class AppInfoTests: XCTestCase {
 
     func testTexts() {
         XCTAssertEqual(AppInfo.licenseLine, "© 2026 tgd1975 · MIT-Lizenz")
+        XCTAssertTrue(AppInfo.diagnoseExplanation(platform: "mac").contains(
+            "Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein."))
         XCTAssertTrue(AppInfo.diagnoseExplanation(platform: "iphone").hasSuffix("Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen."))
         XCTAssertTrue(AppInfo.diagnoseExplanation(platform: "mac").hasSuffix("Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen."))
         XCTAssertTrue(Diagnose.hint.hasPrefix("Enthalten sind Aufbau und Statuswerte der Serverantworten;"))
