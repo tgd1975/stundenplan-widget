@@ -146,8 +146,11 @@ Plattformseiten der Einstieg, deshalb fehlt sie in deren Zeile; der Test sucht s
 
 - **Ein gemeldetes Gerät** (Issue-Vorlage „Auf meinem Gerät geprüft“) wird eine Zeile unter
   `geraete`: Gerät, Betriebssystem, Version der Widgets, Datum. Keine Namen von Personen.
-- **Die Hauptversion** liest `docs/theme/hooks.py` aus den Release-Tags. Zeilen einer älteren
-  Hauptversion zeigt die Seite getrennt. Ohne Tags bricht der Bau ab (`git fetch --tags`).
+- **Eine Tabelle**, eine Zeile je Plattform: Mindestversion, was automatisch geprüft wird, die
+  gemeldeten Geräte. Die Version eines Geräts steht als x.y (Patches und Betas zählen nicht); ist
+  sie älter als die neueste Version der Plattform (Tag `<plattform>-v…`, sonst `v…`), steht
+  „nicht die neueste Version“ dabei. `docs/theme/hooks.py` liest die Versionen aus den
+  Release-Tags; ohne Tags bricht der Bau ab (`git fetch --tags`).
 - **Ändert sich in den Workflows** eine Android-, Python- oder Runner-Version, ändert sie sich auch
   in der Datei; der Test vergleicht beides.
 
