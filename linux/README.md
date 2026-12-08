@@ -163,8 +163,23 @@ python3 ~/.local/share/stundenplan-widget/stundenplan.py diagnose
 ```
 
 Das speichert `~/stundenplan-diagnose.json` mit dem **Aufbau** der Serverantworten
-(Felder, Statuswerte, Datumsangaben). Namen und Texte sind durch Platzhalter ersetzt. Die
-Datei bitte durchsehen und an ein Issue anhängen.
+(Felder, Statuswerte, Datumsangaben). Ersetzt sind (SI-7):
+
+- Namen und Texte durch `<Text, N Zeichen>`; Texte unter Aufzählungs-Schlüsseln (`status`, `type`, `role` …)
+  bleiben nur, wenn sie ein einzelnes Wort aus `A–Z a–z 0–9 _ -` mit höchstens 40 Zeichen sind (kein
+  Punkt, kein Doppelpunkt, kein Leerzeichen);
+- Kennungen (Zahlen größer als 0 unter `id` oder unter Schlüsseln, die auf `Id`, `id`, `ID`, `Ids`, `ids`
+  oder `IDs` enden, auch in Listen, und Ziffern-Schlüssel) durch Nummern 1, 2, 3 …; 0 und negative Werte
+  („nicht gesetzt“) bleiben; dieselbe Kennung hat im ganzen Bericht dieselbe Nummer,
+  auch über mehrere Zugänge;
+- Werte unter Schlüsseln mit `birth` durch `<Datum>`;
+- Listen auf drei Einträge (`… N Einträge insgesamt`), mehr als zwölf Ebenen Tiefe durch `…`;
+- die Fehlertexte im Bericht (`error`, `sectionErrors`, `messagesError`) durch feste Sätze der Form
+  `<Code>: <Text>` – ohne Server, Schule, Benutzer, Klasse und ohne Text vom Server. Das Fenster
+  und `show` zeigen weiter die ausführlichen Meldungen.
+
+Die Datei bitte durchsehen und an ein Issue anhängen. Die gemeinsamen Testfälle für alle Plattformen
+stehen in `android/app/src/test/resources/diagnose/anonymisieren.json`.
 
 ## Daten & Sicherheit
 
