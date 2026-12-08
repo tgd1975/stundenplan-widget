@@ -197,9 +197,14 @@ struct ContentView: View {
             Text(AppInfo.debugInfo(system: "iOS")).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
             Button(copied ? AppInfo.copied : "Kopieren") { copyDebugInfo() }
             Text(AppInfo.diagnoseExplanation(platform: "iphone")).font(.footnote).foregroundStyle(.secondary)
+            // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, Knopf
+            if diagnosing { Text(AppInfo.diagnosing).font(.footnote).foregroundStyle(.secondary) }
+            if !diagnoseNote.isEmpty {
+                Text(diagnoseNote).font(.footnote).foregroundStyle(diagnoseFailed ? Brand.cancel : Color.primary)
+            }
             Button(action: createDiagnosis) {
                 HStack {
-                    Text("Diagnose erstellen")
+                    Text(AppInfo.diagnoseButton)
                     if diagnosing {
                         Spacer()
                         ProgressView()
@@ -207,10 +212,6 @@ struct ContentView: View {
                 }
             }
             .disabled(diagnosing)
-            if diagnosing { Text(AppInfo.diagnosing).font(.footnote).foregroundStyle(.secondary) }
-            if !diagnoseNote.isEmpty {
-                Text(diagnoseNote).font(.footnote).foregroundStyle(diagnoseFailed ? Brand.cancel : Color.primary)
-            }
         } header: {
             Text("Fehlerbehandlung")
         }
@@ -243,7 +244,7 @@ struct ContentView: View {
                 diagnoseNote = Diagnose.hint
                 sharedFile = SharedFile(url: url)
             } catch {
-                diagnoseNote = "Die Datei konnte nicht erstellt werden."
+                diagnoseNote = AppInfo.diagnoseFailed   // fest: nie Text der Ausnahme (SI-7)
                 diagnoseFailed = true
             }
             diagnosing = false

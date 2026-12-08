@@ -32,7 +32,7 @@ final class DiagnoseMacTests: StoreTestCase {
     /** SI-5: kein http:// – auch nicht für die Diagnose. */
     func testHttpServerIsRefused() throws {
         var acc = account()
-        acc.server = "http://schule.example"
+        acc.server = "http://\(MockDaten.server)"
         try store.updateConfig { $0.accounts = [acc] }
         secrets.items["a1"] = "x"
         let text = report()

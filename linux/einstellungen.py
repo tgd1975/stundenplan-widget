@@ -335,7 +335,7 @@ if Gtk:
                 return
             pw = self.password.get_text()
             self.anyway_btn.set_visible(False)
-            self.say("Teste Verbindung …", busy=True)
+            self.say("Verbinde …", busy=True)
 
             def work():
                 old = sp.load_password(self.original) if (not pw and self.original) else ""
@@ -349,7 +349,7 @@ if Gtk:
         def tested(self, res, err):
             self.say("")
             if err:
-                self.say(f"Fehler: {err}", error=True)
+                self.say(str(err), error=True)
                 if isinstance(err, u.UntisError) and err.code != 0 and self.password.get_text():
                     self.anyway_btn.set_visible(True)
                 return True
@@ -362,11 +362,7 @@ if Gtk:
                 self.say("Der Stundenplan ist für dieses Konto gesperrt. Mit der Klasse lässt sich stattdessen der "
                          "Klassenplan zeigen – eintragen und nochmal speichern (oder leer lassen).")
                 return True
-            lines = [f"✓ {cd.child.name} ({cd.child.className or 'Klasse ?'}): {len(cd.lessons)} Stunden, "
-                     f"{len(cd.homework)} Hausübungen, {len(cd.exams)} Tests, "
-                     f"{sum(c.kind == 'entry' for c in cd.classreg)} Klassenbucheinträge, "
-                     f"{sum(c.kind != 'entry' for c in cd.classreg)} Abwesenheiten" for cd in data.children]
-            self.say("\n".join(lines) or "Verbunden.")
+            self.say(u.connection_report(data), error=bool(data.error))
             self.store(data)
             return True
 
@@ -1088,6 +1084,7 @@ def echte_ordner() -> bool:
 
 
 def main(argv=None) -> int:
+    sp.install_hooks()   # auch Fehler in GTK-Rückrufen und Threads: fester Text statt Traceback mit Meldung (SI-7)
     p = argparse.ArgumentParser(description="Einstellungen für stundenplan-widget")
     p.add_argument("--seite", default="zugaenge", choices=["zugaenge", "kinder", "anzeige", "widgets"])
     p.add_argument("--bild", help=argparse.SUPPRESS)

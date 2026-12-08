@@ -469,6 +469,43 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 _opener = urllib.request.build_opener(_NoRedirect)
 
+
+def count_text(n: int, one: str, many: str) -> str:
+    """Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“."""
+    return f"{n} {one if n == 1 else many}"
+
+
+def child_summary(cd: "ChildData") -> str:
+    """Zeile des Verbindungstests je Kind: Zahl der gefundenen Einträge je Bereich, bei 1 in der Einzahl."""
+    entries = sum(c.kind == "entry" for c in cd.classreg)
+    return (f"{cd.child.name} ({cd.child.className or 'Klasse ?'}): {count_text(len(cd.lessons), 'Stunde', 'Stunden')}, "
+            f"{count_text(len(cd.homework), 'Hausübung', 'Hausübungen')}, {count_text(len(cd.exams), 'Test', 'Tests')}, "
+            f"{count_text(entries, 'Klassenbucheintrag', 'Klassenbucheinträge')}, "
+            f"{count_text(len(cd.classreg) - entries, 'Abwesenheit', 'Abwesenheiten')}")
+
+
+def messages_summary(n: int) -> str:
+    return count_text(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten")
+
+
+def connection_report(data: "AccountData") -> str:
+    """Ergebnis des Verbindungstests im Einstellungsfenster, auf allen Plattformen gleich aufgebaut: „Verbindung OK.“,
+    je Kind eine Zeile (mit „nicht verfügbar – …“ für gesperrte Bereiche), die Mitteilungen, ein Fehler des Zugangs.
+    Bereichsfehler und Servertexte sind Bildschirmtext (SI-7 gilt für Dateien und Protokolle)."""
+    text = "Verbindung OK."
+    for cd in data.children:
+        text += f"\n\n✓ {child_summary(cd)}"
+        errors = [f"{SECTION_TITLES.get(k, k)}: {cd.errors[k]}" for k in SECTION_TITLES if k in cd.errors]
+        errors += [f"{k}: {v}" for k, v in cd.errors.items() if k not in SECTION_TITLES]
+        if errors:
+            text += "\n   nicht verfügbar – " + "; ".join(errors)
+    text += "\n\n" + (f"Mitteilungen nicht verfügbar – {data.messagesError}" if data.messagesError
+                       else f"✓ {messages_summary(len(data.messages))}")
+    if data.error:
+        text += f"\n\n⚠ {data.error}"
+    return text
+
+
 # getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die Schule
 # gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
 CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."

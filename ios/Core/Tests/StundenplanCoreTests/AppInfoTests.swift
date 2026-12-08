@@ -40,6 +40,33 @@ final class AppInfoTests: XCTestCase {
         XCTAssertTrue(Diagnose.hint.hasPrefix("Enthalten sind Aufbau und Statuswerte der Serverantworten;"))
     }
 
+    /** Die Info-Texte wie unter Linux (linux/einstellungen.py) – wörtlich. */
+    func testInfoTextsAreThoseOfLinux() {
+        XCTAssertEqual(AppInfo.unofficial, "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.")
+        XCTAssertEqual(AppInfo.noTracking, "Keine Werbung, kein Tracking, keine Server außer WebUntis.")
+        XCTAssertEqual(AppInfo.diagnosing, "Diagnose wird erstellt … (kann eine halbe Minute dauern)")
+        XCTAssertEqual(AppInfo.noAccountForDiagnosis, "Bitte zuerst einen Zugang hinzufügen.")
+        XCTAssertEqual(AppInfo.diagnoseButton, "Diagnose erstellen …")
+        XCTAssertEqual(AppInfo.diagnoseFailed, "Die Diagnose konnte nicht erstellt werden.")
+        XCTAssertEqual(AppInfo.copied, "Kopiert")
+    }
+
+    /** Die Oberflächen zeigen den festen Fehlertext und nie Text oder Typ einer Ausnahme (SI-7). Quelltext, weil UIKit/AppKit hier fehlen. */
+    func testSurfacesUseTheFixedTexts() throws {
+        func source(_ path: String) throws -> String {
+            try XCTUnwrap(try? String(contentsOf: repoRoot.appendingPathComponent(path), encoding: .utf8), path)
+        }
+        let iphone = try source("ios/App/ContentView.swift"), mac = try source("mac/Sources/StundenplanMac/SettingsView.swift")
+        for (name, text) in [("iPhone", iphone), ("Mac", mac)] {
+            XCTAssertTrue(text.contains("diagnoseNote = AppInfo.diagnoseFailed"), name)
+            XCTAssertTrue(text.contains("AppInfo.diagnoseButton"), name)
+            XCTAssertFalse(text.contains("konnte nicht gespeichert werden") || text.contains("konnte nicht erstellt werden."), name)
+            XCTAssertFalse(text.contains("diagnoseNote = error") && text.contains("localizedDescription"), name)
+        }
+        XCTAssertTrue(iphone.contains("2_000_000_000"), "„Kopiert“ springt nach 2 s zurück")
+        XCTAssertFalse(iphone.contains("Text(\"Diagnose erstellen\")"))
+    }
+
     /** Nur Versionen, keine Namen, Schulen oder Zugänge. */
     func testDebugInfoHasOnlyVersions() {
         let text = AppInfo.debugInfo(system: "macOS", appVersion: "2.0.0", osVersion: OperatingSystemVersion(majorVersion: 14, minorVersion: 5, patchVersion: 0))

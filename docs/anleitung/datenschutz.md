@@ -25,7 +25,8 @@ Jedes Ger채t legt das Passwort in den gesch체tzten Speicher, den das System daf�
 
 ??? info "Genauer: Android"
     Das Passwort ist mit einem Schl체ssel aus dem Android-Keystore verschl체sselt. Die Daten der App
-    kommen in keine Sicherung.
+    kommen in keine Sicherung. Auch beim Wechsel auf ein neues Ger채t kommen keine App-Daten mit:
+    Du gibst die Zug채nge dort neu ein.
 
 ??? info "Genauer: iPhone und iPad"
     Das Passwort liegt im Schl체sselbund dieses Ger채ts und geht nicht in die iCloud. App und Widgets

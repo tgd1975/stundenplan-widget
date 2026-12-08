@@ -175,31 +175,12 @@ struct AccountEditView: View {
             switch res {
             case .success(let data):
                 tested = (acc.cacheKey, pw, data)
-                setStatus(summary(data), error: !data.error.isEmpty)
+                setStatus(Rules.connectionReport(data), error: !data.error.isEmpty)
             case .failure(let e):
                 tested = nil
                 setStatus(e.localizedDescription, error: true)
             }
         }
-    }
-
-    /** Gefundene Kinder und welche Bereiche verfügbar sind. */
-    private func summary(_ data: AccountData) -> String {
-        var s = "Verbindung OK."
-        for cd in data.children {
-            let entries = cd.classreg.filter { $0.kind == "entry" }.count
-            let absences = cd.classreg.count - entries
-            s += "\n\n✓ \(cd.child.name) (\(cd.child.className.ifEmpty("Klasse ?"))): \(cd.lessons.count) Stunden, " +
-                "\(cd.homework.count) Hausübungen, \(cd.exams.count) Tests, \(entries) Klassenbucheinträge, \(absences) Abwesenheiten"
-            if !cd.errors.isEmpty {
-                s += "\n   nicht verfügbar – " + cd.errors.sorted { $0.key < $1.key }
-                    .map { "\(Rules.sectionTitles[$0.key] ?? $0.key): \($0.value)" }.joined(separator: "; ")
-            }
-        }
-        s += "\n\n" + (data.messagesError.isEmpty ? "✓ \(data.messages.count) Mitteilungen/Nachrichten"
-                                                 : "Mitteilungen nicht verfügbar – \(data.messagesError)")
-        if !data.error.isEmpty { s += "\n\n⚠ " + data.error }
-        return s
     }
 
     private func doSave() {

@@ -21,6 +21,12 @@ namespace StundenplanWidget
         public const string Promise = "Keine Werbung, kein Tracking, keine Server außer WebUntis.";
         public const string DebugHint = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge.";
         public const string DiagnoseHint = "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.";
+        public const string Copy = "Kopieren";
+        public const string Copied = "Kopiert";
+        public const int CopiedMs = 2000;
+        public const string CopyrightLine = Copyright + " · MIT-Lizenz";
+        /// Fester Text, wenn die Diagnose scheitert: nie Text oder Typ einer Ausnahme (SI-7), wie linux DIAGNOSE_FEHLER.
+        public const string DiagnoseFailed = "Die Diagnose konnte nicht erstellt werden.";
         public const string NoAccount = "Bitte zuerst einen Zugang hinzufügen.";
         public const string DiagnoseRunning = "Diagnose wird erstellt … (kann eine halbe Minute dauern)";
         public const string Website = "https://tgd1975.github.io/stundenplan-widget/";
@@ -197,6 +203,7 @@ SOFTWARE.";
         readonly Config cfg;
         readonly Button bDiag;
         readonly Label lStatus;
+        readonly System.Windows.Forms.Timer copyTimer;
 
         public AboutForm(Config c) : base("Info zu Stundenplan-Widget")
         {
@@ -229,7 +236,7 @@ SOFTWARE.";
             AddWide(Link(AboutInfo.DeviceLinkText, delegate { AboutInfo.Open(AboutInfo.DeviceLinkHere()); }));
 
             var legal = new FlowLayoutPanel(); legal.AutoSize = true; legal.WrapContents = false; legal.Margin = new Padding(0, 8, 0, 0);
-            var cr = Lbl(AboutInfo.Copyright + " · MIT-Lizenz"); cr.Margin = new Padding(0, 0, 8, 0);
+            var cr = Lbl(AboutInfo.CopyrightLine); cr.Margin = new Padding(0, 0, 8, 0);
             legal.Controls.Add(cr);
             legal.Controls.Add(Link("Lizenztext anzeigen", delegate { ShowLicense(); }));
             AddWide(legal);
@@ -244,20 +251,33 @@ SOFTWARE.";
             AddWide(info);
             Shown += delegate { info.Select(0, 0); };
 
-            var bClose = Btn("Schließen"); var bCopy = Btn("Kopieren"); bDiag = Btn("Diagnose erstellen …");
+            // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, „Diagnose erstellen …“.
+            // „Schließen“ bleibt nach Systemkonvention unten rechts (docs/gestaltung/README.md, Plattformgrenzen).
+            var bClose = Btn("Schließen"); var bCopy = Btn(AboutInfo.Copy); bDiag = Btn("Diagnose erstellen …");
             bClose.DialogResult = DialogResult.Cancel; AcceptButton = bClose; CancelButton = bClose;
+            copyTimer = new System.Windows.Forms.Timer(); copyTimer.Interval = AboutInfo.CopiedMs;
+            copyTimer.Tick += delegate { copyTimer.Stop(); bCopy.Text = AboutInfo.Copy; };
+            Disposed += delegate { copyTimer.Dispose(); };
             bDiag.Click += delegate { CreateDiagnose(); };
             bCopy.Click += delegate
             {
-                try { Clipboard.SetText(info.Text); bCopy.Text = "Kopiert"; }
-                catch (Exception ex) { MessageBox.Show(this, "Kopieren nicht möglich: " + ex.Message, "Stundenplan"); }
+                try
+                {
+                    Clipboard.SetText(info.Text); bCopy.Text = AboutInfo.Copied;
+                    copyTimer.Stop(); copyTimer.Start();   // nach 2 s wieder „Kopieren“ (wie unter Linux, Mac und iPhone)
+                }
+                catch (Exception ex) { ShowStatus("Kopieren nicht möglich: " + ex.Message, true); }   // im Fenster, nicht als Dialog
             };
+            bCopy.Margin = new Padding(0, 4, 0, 0);
+            AddWide(bCopy);
             var dhint = Lbl(AboutInfo.DiagnoseHint);
             dhint.ForeColor = SystemColors.GrayText; dhint.MaximumSize = new Size(420, 0); dhint.Margin = new Padding(0, 8, 0, 0);
             AddWide(dhint);
             lStatus = Lbl(""); lStatus.MaximumSize = new Size(420, 0); lStatus.Margin = new Padding(0, 4, 0, 0);
             AddWide(lStatus);
-            AddWide(ButtonRow(bClose, bCopy, bDiag));
+            bDiag.Margin = new Padding(0, 4, 0, 0);
+            AddWide(bDiag);
+            AddWide(ButtonRow(bClose));
             Controls.Add(table);
         }
 
@@ -268,7 +288,7 @@ SOFTWARE.";
             foreach (var a in cfg.Accounts) if (a.IsComplete) accounts.Add(a.Clone());
             if (accounts.Count == 0)
             {
-                MessageBox.Show(this, AboutInfo.NoAccount, "Stundenplan");
+                ShowStatus(AboutInfo.NoAccount, true);
                 return;
             }
             string path;
@@ -283,26 +303,31 @@ SOFTWARE.";
                 path = dlg.FileName;
             }
             bDiag.Enabled = false;
-            lStatus.ForeColor = SystemColors.ControlText;
-            lStatus.Text = AboutInfo.DiagnoseRunning;
+            ShowStatus(AboutInfo.DiagnoseRunning, false);
             DateTime now = DateTime.Now, today = DateTime.Today;
             ThreadPool.QueueUserWorkItem(delegate
             {
-                string error = null;
+                bool failed = false;
                 try { Diagnose.Write(path, Diagnose.Report(accounts, now, today)); }
-                catch (Exception ex) { error = ex.Message; }
+                catch (Exception) { failed = true; }   // fester Text, nie die Meldung der Ausnahme (SI-7)
                 try
                 {
                     BeginInvoke((MethodInvoker)delegate
                     {
                         bDiag.Enabled = true;
-                        lStatus.Text = "";
-                        if (error != null) MessageBox.Show(this, "Die Diagnose konnte nicht gespeichert werden: " + error, "Stundenplan", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                        else MessageBox.Show(this, Diagnose.SavedMessage(path), "Stundenplan", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        if (failed) ShowStatus(AboutInfo.DiagnoseFailed, true);   // fester Text, rot (SI-7)
+                        else ShowStatus(Diagnose.SavedNote(path), false);
                     });
                 }
                 catch { }
             });
+        }
+
+        /// Meldung im Fenster (wie bei Linux, Android, iPhone und Mac): Fehler rot, sonst in der Textfarbe.
+        void ShowStatus(string text, bool error)
+        {
+            lStatus.ForeColor = error ? ColorTranslator.FromHtml(Brand.CancelLight) : SystemColors.ControlText;
+            lStatus.Text = text;
         }
 
         static LinkLabel Link(string text, MethodInvoker action)

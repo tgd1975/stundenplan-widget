@@ -24,6 +24,47 @@ let fixtureLessons: [Lesson] = {
 
 /** Entspricht DayLogic und Parsing in linux/test_stundenplan.py (gleiche Fixtures) bzw. RulesTest.kt. */
 final class RulesTests: XCTestCase {
+    /** Verbindungstest: bei genau 1 die Einzahl, sonst die Mehrzahl (wie child_summary in linux/untis.py). */
+    func testConnectionSummarySingular() {
+        func kid(_ l: Int, _ h: Int, _ e: Int, _ entries: Int, _ abs: Int) -> ChildData {
+            ChildData(child: Child(id: 1235, name: "Mia Muster", classId: 52, className: "5a"),
+                      lessons: (0..<l).map { _ in Lesson(date: 20261207, start: 800, end: 845) },
+                      homework: (0..<h).map { Homework(id: Int64($0), subject: "D", dueDate: 20261208) },
+                      exams: (0..<e).map { Exam(id: Int64($0), date: 20261208) },
+                      classreg: (0..<entries).map { _ in ClassregItem(kind: "entry", date: 20261207) }
+                          + (0..<abs).map { _ in ClassregItem(kind: "absence", date: 20261207) })
+        }
+        XCTAssertEqual(Rules.childSummary(kid(1, 1, 1, 1, 1)), "Mia Muster (5a): 1 Stunde, 1 Hausübung, 1 Test, 1 Klassenbucheintrag, 1 Abwesenheit")
+        XCTAssertEqual(Rules.childSummary(kid(0, 2, 3, 0, 2)), "Mia Muster (5a): 0 Stunden, 2 Hausübungen, 3 Tests, 0 Klassenbucheinträge, 2 Abwesenheiten")
+        // ohne Klasse steht „Klasse ?“ (wie test_klasse_unbekannt unter Linux)
+        XCTAssertTrue(Rules.childSummary(ChildData(child: Child(id: 1, name: "Max Muster"))).hasPrefix("Max Muster (Klasse ?): 0 Stunden"))
+        XCTAssertEqual([0, 1, 2].map { Rules.messagesSummary($0) }, ["0 Mitteilungen/Nachrichten", "1 Mitteilung/Nachricht", "2 Mitteilungen/Nachrichten"])
+    }
+
+    /** Ganzer Text des Verbindungstests, Zeichen für Zeichen wie linux/test_stundenplan.py test_fenstertext_wie_auf_den_anderen_plattformen. */
+    func testConnectionReportLooksLikeOnTheOtherPlatforms() {
+        var kid = ChildData(child: Child(id: 1235, name: "Mia Muster", classId: 52, className: "5a"),
+                            lessons: [Lesson(date: 20261207, start: 800, end: 845), Lesson(date: 20261207, start: 845, end: 930)],
+                            homework: [Homework(id: 1, subject: "D", dueDate: 20261208)],
+                            classreg: [ClassregItem(kind: "entry", date: 20261207)])
+        kid.errors["absences"] = "Keine Berechtigung (von der Schule nicht freigegeben)."
+        let data = AccountData(children: [kid], messages: [Message(id: 1, kind: "message", date: 20261207)], error: "Dies ist ein Fehler")
+        XCTAssertEqual(Rules.connectionReport(data),
+                       "Verbindung OK.\n\n"
+                       + "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
+                       + "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
+                       + "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler")
+        XCTAssertEqual(Rules.connectionReport(AccountData(messagesError: "Keine Berechtigung.")),
+                       "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.")
+    }
+
+    /** Gesperrte Bereiche stehen in der Reihenfolge der Reiter (nicht alphabetisch); Unbekanntes danach. */
+    func testLockedSectionsFollowTheTabs() {
+        var kid = ChildData(child: Child(id: 1, name: "Max Muster", classId: 71, className: "8b"))
+        kid.errors = ["absences": "A.", "zeug": "Z.", "homework": "H."]
+        XCTAssertTrue(Rules.connectionReport(AccountData(children: [kid])).contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"))
+    }
+
     private func at(_ y: Int, _ m: Int, _ d: Int, _ h: Int, _ min: Int) -> DayView? {
         Rules.pickDay(fixtureLessons, DateTime(y, m, d, h, min))
     }
@@ -236,35 +277,37 @@ final class RulesTests: XCTestCase {
         defer { Untis.allowLocalHttp = before }
         for local in [false, true] {   // auch mit Mock-Schalter nur der eigene Rechner
             Untis.allowLocalHttp = local
-            for server in ["http://nessa.webuntis.com", "HTTP://nessa.webuntis.com", "ftp://nessa.webuntis.com",
-                           "http://127.0.0.1@nessa.webuntis.com", "http://10.0.2.2:8765"] {
-                XCTAssertThrowsError(try Session(server, "gym"), server) {
+            for server in ["http://\(MockDaten.server)", "HTTP://\(MockDaten.server)", "ftp://\(MockDaten.server)",
+                           "http://127.0.0.1@\(MockDaten.server)", "http://10.0.2.2:8765"] {
+                XCTAssertThrowsError(try Session(server, "gym-musterstadt"), server) {
                     XCTAssertTrue((($0 as? UntisError)?.message ?? "").contains("https://"), server)
                 }
                 XCTAssertThrowsError(try Untis.http("POST", server + "/x", [:]), server)
-                XCTAssertEqual(Untis.webUrl(server, "gym"), "", server)
+                XCTAssertEqual(Untis.webUrl(server, "gym-musterstadt"), "", server)
             }
         }
         Untis.allowLocalHttp = false
-        XCTAssertThrowsError(try Session("http://127.0.0.1:8765", "gym"))
-        XCTAssertEqual(try Session("nessa.webuntis.com", "gym").base, "https://nessa.webuntis.com")
+        XCTAssertThrowsError(try Session("http://127.0.0.1:8765", "gym-musterstadt"))
+        XCTAssertEqual(try Session(MockDaten.server, "gym-musterstadt").base, "https://\(MockDaten.server)")
     }
 
     /** SI-2: ohne Passwort wird nicht angemeldet. */
     func testNoLoginWithoutPassword() throws {
-        XCTAssertThrowsError(try Session("nessa.webuntis.com", "gym").login("max", "")) {
+        XCTAssertThrowsError(try Session(MockDaten.server, "gym-musterstadt").login("max", "")) {
             XCTAssertTrue((($0 as? UntisError)?.message ?? "").contains("Kein Passwort"))
         }
     }
 
     func testUrlParsing() {
-        XCTAssertEqual(Untis.normalizeServer("https://nessa.webuntis.com/WebUntis/?school=x#/basic/login"), "https://nessa.webuntis.com")
-        XCTAssertEqual(Untis.normalizeServer("nessa.webuntis.com"), "https://nessa.webuntis.com")
+        XCTAssertEqual(Untis.normalizeServer("https://\(MockDaten.server)/WebUntis/?school=x#/basic/login"), "https://\(MockDaten.server)")
+        XCTAssertEqual(Untis.normalizeServer(MockDaten.server), "https://\(MockDaten.server)")
         XCTAssertEqual(Untis.normalizeServer("http://127.0.0.1:8765/"), "http://127.0.0.1:8765")
         XCTAssertEqual(Untis.normalizeServer("  "), "")
-        XCTAssertEqual(Untis.schoolFromUrl("https://nessa.webuntis.com/WebUntis/?school=gym+abc%2Dx#/basic/login"), "gym abc-x")
-        XCTAssertEqual(Untis.schoolFromUrl("nessa.webuntis.com"), "")
-        XCTAssertEqual(Untis.webUrl("x.webuntis.com", "gym a"), "https://x.webuntis.com/WebUntis/?school=gym%20a")
+        let coded = MockDaten.schuleBindestrich.replacingOccurrences(of: " ", with: "+").replacingOccurrences(of: "-", with: "%2D")   // wie ein Browser Leerzeichen und Strich schreibt
+        XCTAssertEqual(Untis.schoolFromUrl("https://\(MockDaten.server)/WebUntis/?school=\(coded)#/basic/login"), MockDaten.schuleBindestrich)
+        XCTAssertEqual(Untis.schoolFromUrl(MockDaten.server), "")
+        XCTAssertEqual(Untis.webUrl(MockDaten.server2, MockDaten.schuleLeerzeichen),
+                       "https://\(MockDaten.server2)/WebUntis/?school=\(MockDaten.schuleLeerzeichen.replacingOccurrences(of: " ", with: "%20"))")
         XCTAssertEqual(Untis.formEncode("_Z3ltLW11c3Rlcg=="), "_Z3ltLW11c3Rlcg%3D%3D")
     }
 }

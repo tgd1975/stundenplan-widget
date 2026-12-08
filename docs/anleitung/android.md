@@ -86,7 +86,7 @@ Es entsteht keine Datei auf dem Handy. Namen und Texte werden durch Platzhalter 
 durch fortlaufende Nummern; Passwörter kommen nie hinein. Häng den Bericht an ein
 [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
-Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang.
+Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang. Steht dort „Die Diagnose konnte nicht erstellt werden.“, versuch es noch einmal.
 
 ## Wenn das Widget alte Daten zeigt
 
