@@ -182,14 +182,25 @@ object Diagnose {
         } catch (e: Exception) {
             entry.put("error", foreignError(e))
         }
-        entry.put("calls", JSONArray().also { calls ->
-            for (t in trace) calls.put(JSONObject().put("what", t.what).put("status", t.status).put("body", anonymize(t.payload, ids = ids)))
-        })
+        try {
+            entry.put("calls", JSONArray().also { calls ->
+                for (t in trace) calls.put(JSONObject().put("what", t.what).put("status", t.status).put("body", anonymize(t.payload, ids = ids)))
+            })
+        } catch (e: Exception) {   // kein Inhalt in die Meldung; die übrigen Zugänge laufen weiter (wie cmd_diagnose)
+            failAnonymizing(entry, e)
+        } catch (e: StackOverflowError) {
+            failAnonymizing(entry, e)
+        }
         return entry
     }
 
+    private fun failAnonymizing(entry: JSONObject, e: Throwable) {
+        entry.put("calls", JSONArray())
+        if (entry.isNull("error")) entry.put("error", foreignError(e))
+    }
+
     /** Fehlertext der Diagnose für eine fremde Ausnahme: nur der Name des Typs (SI-7). */
-    fun foreignError(e: Exception): String = "0: ${e.javaClass.simpleName}"
+    fun foreignError(e: Throwable): String = "0: ${e.javaClass.simpleName}"
 
     /**
      * Der ganze Bericht als Text (Einrückung 1 wie unter Linux). Androids org.json schreibt jeden

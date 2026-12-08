@@ -80,7 +80,7 @@ kopieren und ausfüllen (beides wird von git ignoriert). Ohne diese Datei signie
 In der App oben rechts „Info“: Version, Hinweis auf das inoffizielle Projekt, Lizenz (MIT, Text
 anzeigbar), Links zu Website, Anleitung, Quelltext und „Problem melden“. Unter „Fehlerbehandlung“
 stehen App- und Android-Version (zum Kopieren, ohne Namen, Schulen oder Zugänge) und der Knopf
-„Diagnose erstellen“: Er ruft jeden Zugang einmal ab und schneidet die Antworten mit. Im Bericht
+„Diagnose erstellen …“: Er ruft jeden Zugang einmal ab und schneidet die Antworten mit. Im Bericht
 (JSON, `version: 2`, dasselbe Format und dieselben Regeln wie unter Linux mit `stundenplan.py diagnose`)
 sind Texte und Namen durch `<Text, N Zeichen>` ersetzt, Kennungen (Zahlen unter `id`/`…Id`/`…Ids`
 und Schlüssel aus Ziffern) durch fortlaufende Nummern 1, 2, 3 …, Geburtsdaten durch `<Datum>`, Listen

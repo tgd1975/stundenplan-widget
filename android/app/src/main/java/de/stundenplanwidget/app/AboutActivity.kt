@@ -110,18 +110,17 @@ class AboutActivity : Activity() {
         setStatus("Diagnose wird erstellt … (kann eine halbe Minute dauern)", false)
         io.execute {
             val ids = HashMap<String, Int>()   // Kennung → Ersatznummer, für den ganzen Bericht (SI-7)
-            val entries = try {
-                accounts.mapIndexed { i, acc ->
+            val report = try {
+                Diagnose.report(accounts.mapIndexed { i, acc ->
                     Diagnose.accountEntry(i + 1, ids) { trace ->
                         Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.passwordChecked(acc), acc.className, trace = trace)
                     }
-                }
+                })
             } catch (e: Throwable) {
                 CrashLog.record(applicationContext, "Diagnose erstellen", e, fatal = false)
                 runOnUiThread { done(); setStatus("Die Diagnose ist fehlgeschlagen: ${e.javaClass.simpleName}", true) }
                 return@execute
             }
-            val report = Diagnose.report(entries)
             runOnUiThread { done(); showReport(report) }
         }
     }

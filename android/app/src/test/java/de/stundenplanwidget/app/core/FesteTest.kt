@@ -125,9 +125,13 @@ class FesteTest {
         assertEquals(Triple(14, 3, 2014), Feste.parseBirthday("14.03.2014"))
         assertNull(Feste.parseBirthday("31.02."))
         assertNull(Feste.parseBirthday(""))
-        assertEquals(listOf("Leo"), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2027, 2, 28)))
-        assertEquals(emptyList<String>(), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2028, 2, 28)))
-        assertEquals(listOf("Leo"), Feste.birthdayToday(listOf("Leo" to "29.02.2016"), LocalDate.of(2028, 2, 29)))
+        // Schalttag: Name aus STUDENTS, Datum aus tools/mock_untis.py (fiktiv, SI-7)
+        val leap = Regex("""^GEBURTSTAG_SCHALTTAG = "(\d{4})-(\d{2})-(\d{2})"""", RegexOption.MULTILINE)
+            .find(File("../../tools/mock_untis.py").readText())!!.groupValues.let { "${it[3]}.${it[2]}.${it[1]}" }
+        val kid = listOf("Mia" to leap)
+        assertEquals(listOf("Mia"), Feste.birthdayToday(kid, LocalDate.of(2027, 2, 28)))
+        assertEquals(emptyList<String>(), Feste.birthdayToday(kid, LocalDate.of(2028, 2, 28)))
+        assertEquals(listOf("Mia"), Feste.birthdayToday(kid, LocalDate.of(2028, 2, 29)))
     }
 
     @Test fun nextChangeAt16DuringHanukkah() {

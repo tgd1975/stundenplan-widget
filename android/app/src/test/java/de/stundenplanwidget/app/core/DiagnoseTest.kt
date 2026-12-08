@@ -281,6 +281,26 @@ class DiagnoseTest {
         assertFalse(e.toString().contains("Max"))
     }
 
+    /** Scheitert das Anonymisieren eines Zugangs, steht nur der Typname da, die übrigen Zugänge laufen weiter (wie cmd_diagnose). */
+    @Test fun anonymizeFailureStaysInItsAccount() {
+        val broken = object : AbstractMap<String, Any?>() {
+            override val entries: Set<Map.Entry<String, Any?>> get() = throw IllegalStateException("Max Muster")
+        }
+        val ids = HashMap<String, Int>()
+        val first = Diagnose.accountEntry(1, ids) { trace -> trace += TraceEntry("rpc:x", 200, broken); AccountData() }
+        val second = Diagnose.accountEntry(2, ids) { trace -> trace += TraceEntry("rpc:x", 200, mapOf("personId" to JsonNumber("1234"))); AccountData() }
+        val withError = Diagnose.accountEntry(3, ids) { trace ->
+            trace += TraceEntry("rpc:x", 200, broken)
+            throw UntisException(-8504, "Benutzername oder Passwort falsch.")
+        }
+        assertEquals("0: IllegalStateException", first.getString("error"))
+        assertEquals(0, first.getJSONArray("calls").length())
+        assertTrue(second.isNull("error"))
+        assertEquals(1, second.getJSONArray("calls").getJSONObject(0).getJSONObject("body").getInt("personId"))
+        assertEquals("-8504: Benutzername oder Passwort falsch.", withError.getString("error"))   // der erste Fehler bleibt
+        assertFalse(Diagnose.report(listOf(first, second, withError)).contains("Max Muster"))
+    }
+
     @Test fun reportFormat() {
         val kid = ChildData(Child(1, "Max"), errors = mapOf("homework" to "Text vom Server"),
             errorsReport = mapOf("homework" to "403: Keine Berechtigung (von der Schule nicht freigegeben)."))

@@ -123,6 +123,6 @@
             android:id="@+id/diagnose"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Diagnose erstellen" />
+            android:text="Diagnose erstellen …" />
     </LinearLayout>
 </ScrollView>
