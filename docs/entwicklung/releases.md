@@ -318,21 +318,32 @@ keytool -genkeypair -keystore stundenplan.keystore -alias stundenplan -keyalg RS
 base64 -w0 stundenplan.keystore > keystore.b64
 ```
 
-Unter **Settings → Secrets and variables → Actions** anlegen:
+Die Secrets setzt `gh` aus der Datei bzw. nach Eingabe, ohne `echo` und ohne Zwischenablage (so bleibt
+nichts in der Shell-Chronik oder in der Zwischenablage):
+
+```bash
+gh secret set ANDROID_KEYSTORE_BASE64 -R tgd1975/stundenplan-widget < keystore.b64
+gh secret set ANDROID_KEYSTORE_PASSWORD -R tgd1975/stundenplan-widget   # fragt nach dem Wert
+gh secret set ANDROID_KEY_ALIAS -R tgd1975/stundenplan-widget           # fragt nach dem Wert: stundenplan
+gh secret set ANDROID_KEY_PASSWORD -R tgd1975/stundenplan-widget        # fragt nach dem Wert
+```
+
+Danach `keystore.b64` löschen (`stundenplan.keystore` bleibt, siehe unten).
 
 | Secret | Wert |
 |---|---|
 | `ANDROID_KEYSTORE_BASE64` | Inhalt von `keystore.b64` |
 | `ANDROID_KEYSTORE_PASSWORD` | Passwort des Keystores |
 | `ANDROID_KEY_ALIAS` | `stundenplan` |
-| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels |
+| `ANDROID_KEY_PASSWORD` | Passwort des Schlüssels – bei PKCS12 (seit Java 9 der Standard von `keytool`) dasselbe Passwort wie `ANDROID_KEYSTORE_PASSWORD`; `keytool` fragt dann nur danach |
 
 Der Schlüssel wird nur im Release-Lauf entpackt (`release.yml` reicht die vier Secrets einzeln unter
 den Namen `signatur_*` an `ci.yml` weiter, kein `secrets: inherit`) und danach gelöscht, auch bei einem
 Fehler. Pull Requests kennen die Secrets nicht: ihre APK trägt immer den Debug-Schlüssel.
 
-Den Keystore sicher aufbewahren (Passwortmanager/Backup) – geht er verloren, können Nutzer nur
-nach Deinstallation updaten.
+**`stundenplan.keystore` samt Passwort unbedingt im Passwortmanager sichern (Datei und Passwort).** Ohne ihn
+gibt es kein Update mehr ohne Deinstallation – ein neuer Schlüssel macht jede bestehende Installation
+unbrauchbar für Updates.
 
 ## Signatur der Mac-App
 
