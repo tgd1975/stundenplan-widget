@@ -260,6 +260,22 @@ class WorkflowTest(unittest.TestCase):
         for bereich in ci_betroffen.TABELLE:
             self.assertIn(f"if: needs.betroffen.outputs.{bereich} == 'true'", text, bereich)
 
+    def test_rechte_und_geheimnisse(self):
+        # SI-8: ci.yml hat nur lesenden Zugriff; Geheimnisse (Signaturschlüssel) nutzt allein der Job „android“,
+        # kein Job holt sich mehr Rechte, der Job „swift“ weder das eine noch das andere
+        text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        kopf, jobs_text = text.split("\njobs:\n", 1)
+        self.assertRegex(kopf, r"(?m)^permissions:\n  contents: read\n(?!  )")
+        je_job = re.split(r"(?m)^  (?=[a-z_-]+:$)", jobs_text)[1:]
+        self.assertEqual(len(je_job), len(re.findall(r"(?m)^  [a-z_-]+:$", jobs_text)))
+        for block in je_job:
+            name = block.split(":", 1)[0]
+            with self.subTest(job=name):
+                self.assertNotRegex(block, r"(?m)^    permissions:")
+                if name != "android":
+                    self.assertNotIn("secrets.", block)
+        self.assertIn("secrets.", next(b for b in je_job if b.startswith("android:")))
+
     def test_verweis_des_mac_auf_den_kern(self):
         # Der Job „Swift (Linux)“ prüft ihn in der CI; hier derselbe Stand im Arbeitsordner
         verweis = WURZEL / "mac/Sources/StundenplanMac/Core"
