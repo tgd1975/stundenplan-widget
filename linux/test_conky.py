@@ -4,8 +4,11 @@ Start: python3 -m unittest linux/test_conky.py
 import contextlib
 import datetime as dt
 import io
+import json
 import os
+import re
 import unittest
+from pathlib import Path
 from unittest import mock
 
 import test_hilfe  # noqa: F401  – zuerst: legt die Test-Ordner an, bevor die Module sie lesen
@@ -18,6 +21,11 @@ import widgets  # noqa: E402
 
 
 NOW = dt.datetime(2026, 11, 30, 9, 0)
+
+
+def bar(color):
+    """Statusbalken in dieser Farbe (`${color2}` …) so, wie Out.bar ihn schreibt (ohne voffset)."""
+    return f"{color}${{execbar {conky.LINE_H - 1},{conky.BAR_W - 1} echo 100}}"
 
 
 def demo(max_errors=None, messages_error="", second_account=False):
@@ -56,7 +64,7 @@ class Sections(unittest.TestCase):
         self.assertIn("08:00–13:10", a); self.assertNotIn("Hausübung vergessen", a)
         cfg, states = demo()
         raw = conky.render(cfg, states, "absences", "max", NOW)
-        self.assertIn("${color2}▍", raw)                  # nicht entschuldigt: rot
+        self.assertIn(bar("${color2}"), raw)              # nicht entschuldigt: rot
         self.assertIn("Keine Abwesenheiten in den letzten 30 Tagen.", self.plain("absences", "mia"))
         self.assertIn("Keine Klassenbucheinträge in den letzten 30 Tagen.", self.plain("classreg", "mia"))
         # Fehler nur im betroffenen Bereich
@@ -170,8 +178,8 @@ class Sections(unittest.TestCase):
         self.assertNotIn("1/2", s)
         raw = conky.render(cfg, states, "messages", "alle", NOW)
         line = {t: next(ln for ln in raw.splitlines() if t in ln) for t in titles}
-        self.assertIn("${color4}▍", line["Schulfrei"]); self.assertIn("${color4}▍", line["Elternabend"])
-        self.assertNotIn("▍", line["Wandertag"])         # gelesen: ohne Balken, Symbol grau
+        self.assertIn(bar("${color4}"), line["Schulfrei"]); self.assertIn(bar("${color4}"), line["Elternabend"])
+        self.assertNotIn("execbar", line["Wandertag"])   # gelesen: ohne Balken, Symbol grau
         self.assertIn("${color1}✉", line["Wandertag"])
         self.assertIn("gestern", line["Elternabend"]); self.assertIn("Schmidt", line["Elternabend"])
         self.assertIn("Mia", conky.render_plain(cfg, states, "messages", "mia", NOW))
@@ -218,7 +226,7 @@ class Farben(unittest.TestCase):
             self.assertIn("own_window_colour = 'ECFAFC'", conky.conky_text(w))
         with mock.patch.object(konfig, "load_config", return_value=konfig.Config(theme="goth")):   # auch "hell" bleibt schwarz
             self.assertIn("own_window_colour = '000000'", conky.conky_text(w))
-            self.assertIn("default_color = 'EAEDF3'", conky.conky_text(w))
+            self.assertIn("default_color = 'ECEEF8'", conky.conky_text(w))
 
     def test_season_in_conky_file(self):
         w = konfig.Widget("uebersicht")
@@ -227,6 +235,122 @@ class Farben(unittest.TestCase):
                 with mock.patch.dict("os.environ", {"STUNDENPLAN_NOW": f"{day} 09:55"}):
                     self.assertIn(f"own_window_colour = '{bg}'", conky.conky_text(w))
                     self.assertIn(f"color4 = '{accent}'", conky.conky_text(w))
+
+
+TOKENS = json.loads((Path(__file__).resolve().parent.parent / "docs/gestaltung/tokens.json").read_text("utf-8"))
+TOKEN = {t["name"]: t["value"] for t in TOKENS["color"]["tokens"]}
+HEUTE = dt.datetime(2026, 12, 7, 10, 20)   # Montag; die dritte Stunde läuft
+
+
+def tagesplan():
+    """Ein Tag mit allen Zuständen: vergangen, Entfall, Vertretung, laufend mit Raumänderung, Prüfung, kommend."""
+    def l(von, bis, fach, nr, **kw):
+        return u.Lesson(20261207, von, bis, fach, fach, teacher="Ber", room="201", periodFrom=nr, **kw)
+    lessons = [l(745, 830, "D", "1"), l(830, 915, "M", "2", code="cancelled"),
+               l(915, 1000, "E", "3", teacherChanged=True, teacherOrg="Kra"),
+               l(1000, 1045, "GWK", "4", roomChanged=True, roomOrg="302"), l(1045, 1130, "Ph", "5", lsType="ex"),
+               l(1130, 1215, "Bio", "6")]
+    cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")])
+    return cfg, {"a1": u.AccountData([u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), lessons)], [])}
+
+
+class Gestaltung(unittest.TestCase):
+    """docs/gestaltung/README.md in Conky: Farben aus tokens.json, laufende Stunde auf `now`, Statusbalken 4 px, Pill in
+    `on-status` (TD-18). Wert für Wert gegen tokens.json, wie windows/tests/Anzeige.cs."""
+
+    # Namen der Conky-Vorlage → Token
+    NAMEN = {"bg": "bg", "fg": "ink", "muted": "muted", "faded": "faded", "line": "line", "blue": "accent", "now": "now",
+             "red": "cancel", "orange": "change", "purple": "exam", "on_status": "on-status"}
+
+    def test_themes_follow_tokens(self):
+        for theme, mode in ((konfig.THEME_DUNKEL, "dark"), (konfig.THEME_HELL, "light")):
+            self.assertEqual(sorted(self.NAMEN), sorted(conky.THEMES[theme]))
+            for name, token in self.NAMEN.items():
+                self.assertEqual(TOKEN[token][mode].lstrip("#").upper(), conky.THEMES[theme][name], (theme, name))
+
+    def test_template_uses_every_color_once(self):
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+            text = conky.conky_text(konfig.Widget("w"))
+        dunkel = conky.THEMES[konfig.THEME_DUNKEL]
+        self.assertIn(f"own_window_colour = '{dunkel['bg']}'", text)
+        self.assertIn(f"default_color = '{dunkel['fg']}'", text)
+        for i, name in enumerate(("muted", "red", "orange", "blue", "purple", "faded", "now", "line", "on_status"), 1):
+            self.assertIn(f"color{i} = '{dunkel[name]}'", text, name)
+
+    def test_hell_themes_have_their_own_status_colors(self):
+        self.assertNotEqual(conky.THEMES[konfig.THEME_DUNKEL]["red"], conky.THEMES[konfig.THEME_HELL]["red"])
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+            self.assertIn("color2 = 'C42A22'", conky.conky_text(konfig.Widget("w", theme=konfig.THEME_HELL)))
+
+    def test_running_lesson_color_per_design(self):
+        """color7 ist die laufende Stunde: die des Designs, wo tokens.json eine nennt, sonst die des Grunddesigns."""
+        for design, hell, now in (("ozean", False, "133A49"), ("ozean", True, "D4ECEF"), ("winter", False, "283D4D"),
+                                  ("standard", False, "403A1A"), ("standard", True, "FFF2A8"), ("goth", True, "1C1D1F")):
+            with self.subTest(design=design, hell=hell), mock.patch.object(konfig, "load_config", return_value=konfig.Config(theme=design)), \
+                    mock.patch.dict("os.environ", {"STUNDENPLAN_NOW": "2027-01-18 09:55"}):
+                w = konfig.Widget("w", theme=konfig.THEME_HELL if hell else konfig.THEME_DUNKEL)
+                self.assertIn(f"color7 = '{now}'", conky.conky_text(w))
+
+    def test_running_lesson_has_background_and_accent_time(self):
+        cfg, states = tagesplan()
+        raw = conky.render(cfg, states, "timetable", "alle", HEUTE)
+        zeilen = raw.splitlines()
+        laufend = [ln for ln in zeilen if "${color7}${hr " in ln]
+        self.assertEqual(1, len(laufend))
+        self.assertIn("GWK", laufend[0])
+        self.assertIn(f"${{hr {conky.BAR_H + 4}}}", laufend[0])   # beide Zeilen und etwas Luft
+        self.assertIn("${color4}10:00", laufend[0])               # Uhrzeit in accent
+        nachher = conky.render(cfg, states, "timetable", "alle", HEUTE.replace(hour=11, minute=40))
+        self.assertEqual(1, nachher.count("${color7}${hr "))      # eine andere Stunde läuft
+        self.assertNotIn("${color7}", conky.render(cfg, states, "timetable", "alle", HEUTE.replace(hour=18)))
+
+    def test_status_bar_is_four_wide_and_never_taller_than_a_line(self):
+        """Zwei Zeilen zu je 17 px ergeben 34 px. Ein `execbar`, der höher als eine Zeile wäre, vergrößert die Zeile."""
+        cfg, states = tagesplan()
+        raw = "\n".join(conky.render(cfg, states, w, "alle", HEUTE, tabs=None) for w in ("timetable", "all"))
+        balken = re.findall(r"\$\{execbar (\d+),(\d+) echo 100\}", raw)
+        self.assertTrue(balken)
+        for h, w in balken:
+            self.assertLess(int(h), conky.LINE_H)
+        status = [(h, w) for h, w in balken if int(w) == conky.BAR_W - 1]
+        self.assertTrue(status)
+        self.assertEqual(conky.LINE_H, int(status[0][0]) + 1)   # execbar zeichnet einen Pixel mehr
+        self.assertEqual(conky.BAR_H, 2 * conky.LINE_H)         # zwei Zeilen übereinander: 4 × 34 px
+        self.assertEqual(4, conky.BAR_W)                        # execbar zeichnet auch in der Breite einen Pixel mehr
+        # eine Zeile mit Balken ist so hoch wie dieselbe ohne (voffset heben sich auf)
+        for ln in raw.splitlines():
+            if "execbar" in ln:
+                ohne = re.sub(r"\$\{voffset (-?\d+)\}\$\{color\d\}\$\{execbar [^}]*\}\$\{voffset -?\d+\}", " ", ln)
+                self.assertEqual(conky.line_height(ohne), conky.line_height(ln), ln)
+
+    def test_pill_in_on_status_on_the_status_color(self):
+        cfg, states = tagesplan()
+        raw = conky.render(cfg, states, "timetable", "alle", HEUTE, width=320)
+        for tag, color in (("Entfall", "${color2}"), ("Vertretung", "${color3}"), ("Raum", "${color3}"), ("Prüfung", "${color5}")):
+            ln = next(x for x in raw.splitlines() if f"${{color9}}{tag}" in x)
+            w = conky.text_width(tag, conky.PILL_SIZE) + 2 * conky.PILL_PAD
+            self.assertIn(f"{color}${{execbar {conky.PILL_H - 1},{w - 1} echo 100}}", ln)   # Fläche in der Statusfarbe
+            self.assertIn(f"${{goto {320 - w}}}", ln)                                        # bündig am rechten Rand
+        w = conky.text_width("Entfall", conky.PILL_SIZE) + 2 * conky.PILL_PAD
+        pill = conky.Out("DejaVu Sans", 320).pill("${color2}", "Entfall")
+        self.assertIn(f"${{goto {320 - w + conky.PILL_PAD}}}", pill)                          # Text mit Innenabstand
+
+    def test_text_width_of_pill_texts(self):
+        """Gemessen mit DejaVu Sans Bold, 8 pt bei 96 dpi."""
+        for text, px in (("Entfall", 39), ("Prüfung", 48), ("Vertretung", 66), ("Raum", 34), ("Änderung", 59)):
+            self.assertAlmostEqual(px, conky.text_width(text, 8), delta=1, msg=text)
+
+    def test_terminal_keeps_the_status_marker(self):
+        cfg, states = tagesplan()
+        text = conky.render_plain(cfg, states, "timetable", "alle", HEUTE)
+        self.assertNotIn("execbar", text)
+        self.assertNotIn("${", text)
+        self.assertEqual(8, sum(ln.lstrip().startswith("▌") for ln in text.splitlines()))   # vier Stunden mit Status, je zwei Zeilen
+        self.assertIn("Entfall", text)
+
+    def test_separator_in_line_color_for_standard(self):
+        cfg, states = tagesplan()
+        self.assertIn("${color8}${hr 1}", conky.render(cfg, states, "timetable", "alle", HEUTE))
 
 
 class Vorlage(unittest.TestCase):

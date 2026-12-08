@@ -21,6 +21,31 @@ ICONS = {"news": texte.SYMBOL_NACHRICHT_DES_TAGES, "message": texte.SYMBOL_MITTE
          "absence": texte.SYMBOL_ABWESENHEIT, "entry": texte.SYMBOL_EINTRAG}
 
 
+# Gestaltung (docs/gestaltung/README.md): Statusbalken 4 × 34 px, laufende Stunde auf `now`, Pill in `on-status` auf der
+# Statusfarbe. Conky kennt keine abgerundeten Flächen und keine Hintergrundfarbe für Text: Balken, Zeilenhintergrund und
+# Pill sind Rechtecke (`execbar` und `hr`), die vor dem Text gezeichnet werden.
+BAR_W, BAR_H = 4, 34              # Statusbalken: zwei Zeilen zu je LINE_H
+PILL_H, PILL_PAD = 15, 6          # Höhe und Innenabstand seitlich (README: 6 px)
+PILL_SIZE = 9                     # pt wie die Zeile; README: 10 px. Eine kleinere Schrift in der Zeile macht sie 2 bis 3 px höher
+PILL_DY = 1                       # Feinabstimmung der Pill gegen die Grundlinie des Textes
+LINE_H = 17                       # Höhe einer Zeile in Standardschrift (line_height)
+
+# Breite der Zeichen von DejaVu Sans Bold in Tausendstel der Schriftgröße. Conky kennt die Breite eines Textes nicht, die
+# Pill braucht sie; mit einer anderen Schrift ist es eine Näherung (unbekannte Zeichen: 650).
+_ZEICHEN_BREITE = ((343, "ijl"), (348, " "), (365, "/"), (372, "IJ"), (380, "."), (415, "-"), (435, "f"), (478, "t"),
+                   (493, "r"), (582, "z"), (593, "c"), (595, "s"), (637, "L"), (645, "x"), (652, "vy"), (665, "k"),
+                   (675, "aä"), (678, "e"), (682, "T"), (683, "EF"), (687, "oö"), (696, "0123456789"), (712, "hnuü"),
+                   (716, "bdgpq"), (719, "ß"), (720, "S"), (724, "Y"), (725, "Z"), (733, "P"), (734, "C"), (762, "B"),
+                   (770, "R"), (771, "X"), (774, "AVÄ"), (775, "K"), (812, "UÜ"), (821, "G"), (830, "D"), (837, "HN"),
+                   (850, "OQÖ"), (924, "w"), (995, "M"), (1042, "m"), (1103, "W"))
+ZEICHEN_BREITE = {c: w for w, cs in _ZEICHEN_BREITE for c in cs}
+
+
+def text_width(text: str, size: float) -> int:
+    """Breite von Text in px bei dieser Schriftgröße (pt, 96 dpi), fett."""
+    return round(sum(ZEICHEN_BREITE.get(c, 650) for c in text) * size * 96 / 72 / 1000)
+
+
 # =========================================================================== Ausgabe (Conky)
 class Out:
     """Baut Conky-Text; esc() schützt '$' in Daten."""
@@ -50,6 +75,32 @@ class Out:
         self.lines.append(s)
         self.groups.append(self.group)
 
+    @staticmethod
+    def bar(col: str, first: bool = True) -> str:
+        """Statusbalken BAR_W px breit und eine Zeile (LINE_H) hoch, am Anfang der Zeile; zwei Zeilen übereinander
+        ergeben den Balken von 34 px. Conky zeichnet einen Pixel mehr, als `execbar` verlangt, und mittig zur Zeile; das
+        `voffset` davor und danach rückt ihn an den Zeilenanfang (die erste Zeile eines Eintrags ist mit der fetten
+        Schrift 1 px höher). Höher als eine Zeile darf `execbar` nicht sein: sonst wächst die Zeile um die Höhe des
+        Balkens."""
+        dy = 3 if first else 2
+        return f"${{voffset {dy}}}{col}${{execbar {LINE_H - 1},{BAR_W - 1} echo 100}}${{voffset {-dy}}}${{color}}"
+
+    @staticmethod
+    def now_box(h: int) -> str:
+        """Hintergrund der laufenden Stunde (`now`, color7) über die ganze Breite, h px hoch, 2 px über der Zeile
+        beginnend; `hr` zeichnet h Pixel, die Mitte 9 px unter dem Anfang der Zeile."""
+        dy = round(h / 2 - 9 - 2)
+        return f"${{voffset {dy}}}${{color7}}${{hr {h}}}${{voffset {-dy}}}${{color}}${{goto 0}}"
+
+    def pill(self, col: str, text: str, size: int = PILL_SIZE) -> str:
+        """Pill am rechten Rand: Rechteck in der Statusfarbe, Schrift in `on-status` (color9) mit PILL_PAD px Abstand
+        seitlich. Ersetzt `${alignr}` und Text in der Zeile."""
+        w = text_width(text, size) + 2 * PILL_PAD
+        x = self.width - w
+        dy = round((PILL_H - 1) / 2 - 6.5) + PILL_DY
+        return (f"${{goto {x}}}${{voffset {dy}}}{col}${{execbar {PILL_H - 1},{w - 1} echo 100}}${{voffset {-dy}}}"
+                f"${{goto {x + PILL_PAD}}}{self.b(size)}${{color9}}{self.esc(text)}${{font}}${{color}}")
+
     def entry(self):
         """Nächste Zeilen gehören zu einem neuen Eintrag – bei fester Höhe fallen ganze Einträge weg."""
         self.entries += 1
@@ -70,7 +121,7 @@ class Out:
         self.add(f"{self.b(14)}{title_color}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
         if sub:
             self.add(f"{self.r(9)}${{color1}}{self.esc(sub)}${{font}}${{color}}")
-        hr_col = self.accent if self.theme.key != "standard" else "${color1}"
+        hr_col = self.accent if self.theme.key != "standard" else "${color8}"
         self.add(f"${{voffset -4}}{hr_col}${{hr 1}}${{color}}${{voffset 2}}")
 
     def section(self, title: str):
@@ -96,13 +147,13 @@ class Out:
         cut = u._cut
         if faded:
             title_col = left_col = right_col = detail_col = "${color6}" if title_col != "${color2}" else title_col
-        marker = f"{marker_col}▍" if marker_col else " "
+        lead, lead2 = (self.bar(marker_col), self.bar(marker_col, False)) if marker_col else (" ", " ")
         sym = f"{icon_col}{self.esc(icon)} " if icon else ""
-        self.add(f"${{goto 0}}{marker}${{goto 10}}{self.r(9)}{left_col}{self.esc(left)}${{font}}"
+        self.add(f"${{goto 0}}{lead}${{goto 10}}{self.r(9)}{left_col}{self.esc(left)}${{font}}"
                  f"${{goto 74}}{self.b(10)}{sym}{title_col}{self.esc(cut(title, self.chars - (2 if icon else 0)))}${{font}}"
                  f"${{alignr}}{right_col}{self.esc(cut(right, 14))}${{color}}")
         if detail:
-            self.add(f"${{goto 0}}{marker}${{goto 74}}{self.r(9)}{detail_col}{self.esc(cut(detail, self.chars + 8))}${{font}}${{color}}${{voffset 2}}")
+            self.add(f"${{goto 0}}{lead2}${{goto 74}}{self.r(9)}{detail_col}{self.esc(cut(detail, self.chars + 8))}${{font}}${{color}}${{voffset 2}}")
         else:
             self.add("${voffset -6}")
         self.end_entries()
@@ -200,14 +251,15 @@ def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetim
         fg, mu = ("${color6}", "${color6}") if faded else ("${color}", "${color1}")
         bar = ("${color2}" if l.cancelled else "${color5}" if l.exam else "${color3}" if l.changed
                else "${color4}" if is_now else "")
-        marker = f"{bar}▍" if bar else " "
+        box = o.now_box(BAR_H + 4 if not compact else LINE_H + 4) if is_now else ""
+        lead, lead2 = (o.bar(bar), o.bar(bar, False)) if bar else (" ", " ")
         tm = "${color4}" if is_now else mu
         period = l.periodFrom if not l.periodTo or l.periodTo == l.periodFrom else texte.von_bis(l.periodFrom, l.periodTo)
         room = l.room or l.roomLong
         room_col = "${color3}" if l.roomChanged and not l.cancelled else mu
         if l.cancelled:
             subject = texte.stunde_entfall_fach(subject)
-        line1 = (f"${{goto 0}}{marker}${{goto 10}}{o.b(10)}{mu}{o.esc(period)}${{font}}" if grid else f"${{goto 0}}{marker}")
+        line1 = (f"${{goto 0}}{box}{lead}${{goto 10}}{o.b(10)}{mu}{o.esc(period)}${{font}}" if grid else f"${{goto 0}}{box}{lead}")
         line1 += (f"${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.start)}${{font}}"
                   f"${{goto {xs}}}{o.b(10)}{'${color2}' if l.cancelled else fg}{o.esc(u._cut(subject, o.chars))}${{font}}"
                   f"${{alignr}}{room_col}{o.esc(u._cut(room, 10))}")
@@ -231,9 +283,9 @@ def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetim
         tag_col = "${color2}" if l.cancelled else "${color5}" if l.exam else "${color3}"
         det_col = "${color3}" if l.changed and not l.cancelled and not past else mu
         short_tag = texte.STUNDE_MARKE_RAUM_KURZ if tag == texte.TAG_RAUMAENDERUNG else tag
-        line2 = (f"${{goto 0}}{marker}${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.end)}"
+        line2 = (f"${{goto 0}}{lead2}${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.end)}"
                  f"${{goto {xs}}}{det_col}{o.esc(u._cut(detail, o.chars + 4 - (len(short_tag) + 3 if short_tag else 0)))}"
-                 + (f"${{alignr}}{tag_col}{o.esc(short_tag)}" if short_tag else "") + "${font}")
+                 + (o.pill(tag_col, short_tag) if short_tag else "") + "${font}")
         o.add(line1 + "${color}")
         o.add(line2 + "${color}${voffset 3}")
         o.end_entries()
@@ -468,6 +520,7 @@ def render_plain(cfg: konfig.Config, states: dict, widget: str, child_spec: str,
     txt = re.sub(r"\$\{goto (\d+)\}", lambda m: "" if int(m.group(1)) <= 10 else "   ", txt)   # RFB-21: Spalten nicht zusammenkleben
     txt = re.sub(r"\$\{alignr\}", "   ", txt)
     txt = re.sub(r"\$\{hr 1\}", "─" * 40, txt)
+    txt = re.sub(rf"\$\{{execbar \d+,{BAR_W - 1} echo 100\}}", "▌", txt)   # Statusbalken
     txt = re.sub(r"\$\{[^}]*\}", "", txt).replace("$$", "$").replace("▍", "▌")
     return "\n".join(ln.rstrip() for ln in txt.splitlines() if ln.strip())
 
@@ -509,16 +562,21 @@ conky.config = {{
     color4 = '{blue}',    -- laufende Stunde, Überschriften
     color5 = '{purple}',  -- Tests
     color6 = '{faded}',   -- vergangen, erledigt
+    color7 = '{now}',     -- Hintergrund der laufenden Stunde
+    color8 = '{line}',    -- Trennlinie
+    color9 = '{on_status}',   -- Schrift auf gefüllten Pills
 }}
 conky.text = [[
 ${{texeci {interval} python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs} --name {name} --datei {out_q}}}${{catp {out}}}
 ]]
 """
 
-THEMES = {konfig.THEME_DUNKEL: dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
-                         purple="BE8CFF", faded="5E6575"),
-          konfig.THEME_HELL: dict(bg="FCFCFE", fg="1C212D", muted="697182", red="CD2D23", orange="D66E00", blue="1A73E8",
-                       purple="8246D2", faded="B9BEC8")}
+# Farben je Design aus docs/gestaltung/tokens.json (color.tokens, dunkel und hell); ein Test vergleicht jeden Wert. Die
+# Namen sind die der Conky-Vorlage: fg = ink, red = cancel, orange = change, blue = accent, purple = exam.
+THEMES = {konfig.THEME_DUNKEL: dict(bg="151931", fg="ECEEF8", muted="A2A8C6", faded="666C90", line="2D3358", blue="8EA0FF",
+                                    now="403A1A", red="FF7B72", orange="FFAE57", purple="C3A2FF", on_status="151931"),
+          konfig.THEME_HELL: dict(bg="FBFAF6", fg="191C32", muted="596079", faded="868CA5", line="E2E4EE", blue="2B45D4",
+                                  now="FFF2A8", red="C42A22", orange="A35000", purple="7A3BDB", on_status="FFFFFF")}
 
 WINDOW_EXTRA_W, WINDOW_EXTRA_H = 32, 34      # Conky-Fenster minus Inhalt (Rand 2 × 14, Rahmen); gemessen
 
@@ -549,7 +607,7 @@ def conky_text(w: konfig.Widget) -> str:
     look = feste.season(konfig.now().date()) if design == "saisonal" else design
     if look in feste.VIVID:
         palette = feste.PALETTES[look][1 if w.theme == konfig.THEME_HELL else 0]
-        colors.update(bg=palette.bg, blue=palette.accent)
+        colors.update(bg=palette.bg, blue=palette.accent, now=palette.now or colors["now"])
     return CONKY_TEMPLATE.format(title=w.widget,
                                  widget=w.widget, pos=w.position, name=w.name,
                                  minh=max(0, w.height - WINDOW_EXTRA_H) if w.height else 0,   # RFB-21: war WINDOW_EXTRA_W
