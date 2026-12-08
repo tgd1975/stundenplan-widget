@@ -32,7 +32,7 @@ namespace StundenplanWidget
         Shown screen = new Shown();
         public readonly float Scale;
         int width = 300;
-        Font fTitle, fDate, fName, fSubject, fSubjectStrike, fSmall, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel;
+        Font fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel;
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
         int entryLimit = -1, entriesDropped;
@@ -48,18 +48,23 @@ namespace StundenplanWidget
             Def = def;
             Scale = scale;
 
-            fTitle = new Font("Segoe UI Semibold", 12.5f, FontStyle.Bold);
-            fDate = new Font("Segoe UI", 9.5f);
-            fName = new Font("Segoe UI Semibold", 9.5f, FontStyle.Bold);
-            fSubject = new Font("Segoe UI Semibold", 10f, FontStyle.Bold);
-            fSubjectStrike = new Font("Segoe UI Semibold", 10f, FontStyle.Bold | FontStyle.Strikeout);
-            fSmall = new Font("Segoe UI", 8.5f);
-            fPeriod = new Font("Segoe UI Semibold", 10f, FontStyle.Bold);
-            fPill = new Font("Segoe UI Semibold", 7.5f, FontStyle.Bold);
-            fSymbol = new Font("Segoe UI Symbol", 10f);
-            fArrow = new Font("Segoe UI Symbol", 9f);
-            fTab = new Font("Segoe UI", 8.5f);
-            fTabSel = new Font("Segoe UI Semibold", 8.5f, FontStyle.Bold);
+            // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, klein, stand, pill
+            fTitle = new Font("Segoe UI Semibold", Gestalt.TitelPt, FontStyle.Bold);
+            fGruss = new Font("Segoe UI", Gestalt.GrussPt);
+            fDate = new Font("Segoe UI", Gestalt.TextPt);                  // Raum, Hinweis bei leerer Liste, Namen der Übersicht
+            fName = new Font("Segoe UI Semibold", Gestalt.TextPt, FontStyle.Bold);   // Name des Kindes
+            fSubject = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
+            fSubjectStrike = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
+            fEntry = new Font("Segoe UI Semibold", Gestalt.EintragPt, FontStyle.Bold);
+            fSmall = new Font("Segoe UI", Gestalt.KleinPt);
+            fSmallBold = new Font("Segoe UI Semibold", Gestalt.KleinPt, FontStyle.Bold);   // Überschrift im Sammelwidget als Liste
+            fStand = new Font("Segoe UI", Gestalt.StandPt);
+            fPeriod = new Font("Segoe UI Semibold", Gestalt.FachPt, FontStyle.Bold);
+            fPill = new Font("Segoe UI Semibold", Gestalt.PillPt, FontStyle.Bold);
+            fSymbol = new Font("Segoe UI Symbol", Gestalt.TextPt);
+            fArrow = new Font("Segoe UI Symbol", Gestalt.TextPt);
+            fTab = new Font("Segoe UI", Gestalt.KleinPt);
+            fTabSel = new Font("Segoe UI Semibold", Gestalt.KleinPt, FontStyle.Bold);
         }
 
         public int S(float v) { return (int)Math.Round(v * Scale); }
@@ -257,9 +262,9 @@ namespace StundenplanWidget
             int titleH = fTitle.Height;
             if (draw)
             {
-                int dw = TextW(g, sc.Right, fDate);
+                int dw = TextW(g, sc.Right, fGruss);
                 DrawT(g, sc.Title, fTitle, C(sc.TitleVivid ? pal.Accent : pal.Ink), new Rectangle(pad, y, ornEdge - pad - dw - S(8), titleH), TextFormatFlags.Left);
-                DrawT(g, sc.Right, fDate, C(pal.Muted), new Rectangle(ornEdge - dw, y + S(1), dw, titleH), TextFormatFlags.Right);
+                DrawT(g, sc.Right, fGruss, C(pal.Muted), new Rectangle(ornEdge - dw, y + S(1), dw, titleH), TextFormatFlags.Right);
             }
             y += titleH + S(1);
 
@@ -268,31 +273,28 @@ namespace StundenplanWidget
             if (sc.ShowKid)
             {
                 int edge = y < ornBottom ? ornEdge : W - pad;
-                int nameRight = edge;
+                // ◀ Name 1/2 ▶ (Gestaltung, Android): Pfeile in accent an den Rändern, Name in ink fett mit „1/2“ in muted dazwischen, zentriert
+                int aw = sc.Switchable ? S(30) : 0;
+                var rMid = new Rectangle(pad + aw, y, edge - pad - 2 * aw, rowH);
+                string pos = sc.Switchable ? Texte.KopfKindNummer(sc.KidPos, sc.KidCount) : "";
+                int pw = TextW(g, pos, fSmall), gap = pw > 0 ? S(6) : 0;
+                int nw = Math.Min(TextW(g, sc.KidName, fName), Math.Max(0, rMid.Width - pw - gap));
+                int startX = rMid.X + Math.Max(0, (rMid.Width - (nw + gap + pw)) / 2);
                 if (sc.Switchable)
                 {
-                    string pos = Texte.KopfKindNummer(sc.KidPos, sc.KidCount);
-                    int pw = TextW(g, pos, fSmall), aw = S(20);
+                    var rPrev = new Rectangle(pad, y, aw, rowH);
                     var rNext = new Rectangle(edge - aw, y, aw, rowH);
-                    var rPos = new Rectangle(rNext.X - pw - S(2), y, pw, rowH);
-                    var rPrev = new Rectangle(rPos.X - S(2) - aw, y, aw, rowH);
                     hits.Add(new Hit(rPrev, "kid", -1, null));
                     hits.Add(new Hit(rNext, "kid", 1, null));
+                    hits.Add(new Hit(rMid, "kid", 1, null));
                     if (draw)
                     {
                         DrawT(g, "◀", fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
-                        DrawT(g, pos, fSmall, C(pal.Muted), rPos, TextFormatFlags.HorizontalCenter);
                         DrawT(g, "▶", fArrow, C(pal.Accent), rNext, TextFormatFlags.HorizontalCenter);
+                        DrawT(g, pos, fSmall, C(pal.Muted), new Rectangle(startX + nw + gap, y, pw, rowH), TextFormatFlags.Left);
                     }
-                    nameRight = rPrev.X - S(6);
                 }
-                var rName = new Rectangle(pad, y, nameRight - pad, rowH);
-                if (sc.Switchable)
-                {
-                    int nw = Math.Min(rName.Width, TextW(g, sc.KidName, fName) + S(4));
-                    hits.Add(new Hit(new Rectangle(pad, y, nw, rowH), "kid", 1, null));
-                }
-                if (draw) DrawT(g, sc.KidName, fName, C(pal.Accent), rName, TextFormatFlags.Left);
+                if (draw) DrawT(g, sc.KidName, fName, C(pal.Ink), new Rectangle(startX, y, nw, rowH), TextFormatFlags.Left);
                 y += rowH;
             }
             else if (sc.NamesLine.Length > 0)
@@ -319,8 +321,8 @@ namespace StundenplanWidget
             foreach (string e in sc.Errors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             if (sc.Status.Length > 0)
             {
-                if (draw) DrawT(g, sc.Status, fSmall, C(pal.Muted), new Rectangle(pad, y, inner, fSmall.Height), TextFormatFlags.Right);
-                y += fSmall.Height;
+                if (draw) DrawT(g, sc.Status, fStand, C(pal.Muted), new Rectangle(pad, y, inner, fStand.Height), TextFormatFlags.Right);
+                y += fStand.Height;
             }
             return y + S(8);
         }
@@ -357,7 +359,7 @@ namespace StundenplanWidget
                 hits.Add(new Hit(r, "section", 0, tab.Section));
                 if (draw)
                 {
-                    if (tab.Selected) FillRound(g, C(pal.Now), r, S(10));
+                    if (tab.Selected) FillRound(g, C(pal.Now), r, S(Gestalt.RowRadius));
                     DrawT(g, tab.Label, tab.Selected ? fTabSel : fTab, C(tab.Selected ? pal.Accent : pal.Muted), r, TextFormatFlags.HorizontalCenter);
                 }
                 x += w;
@@ -374,7 +376,7 @@ namespace StundenplanWidget
             return more ? MoreLine(g, draw, y, pad, W - 2 * pad) : y;
         }
 
-        int RowHeight() { return fSubject.Height + fSmall.Height + S(8); }
+        int RowHeight() { return Math.Max(S(Gestalt.RowMinHeight), fSubject.Height + fSmall.Height + S(8)); }
 
         int Row(Graphics g, bool draw, LessonLine l, bool grid, int y, int W, int pad)
         {
@@ -382,12 +384,12 @@ namespace StundenplanWidget
             int h = RowHeight();
             if (!draw) return y + h;
 
-            if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(10));
-            if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + S(5), S(4), h - S(10)), S(2));
+            if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));
+            if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
 
-            Color fg = Tn(Tone.Ink, l.Dim), muted = Tn(Tone.Muted, l.Dim);
+            Color fg = Tn(l.SubjectTone, l.Dim), muted = Tn(Tone.Muted, l.Dim);
 
-            int x = pad + S(2), ty = y + S(4);
+            int x = pad + S(2), ty = y + (h - l1 - l2) / 2;
             int colP = grid ? S(30) : 0, colT = S(44);
             if (grid) DrawT(g, l.Period, fPeriod, muted, new Rectangle(x, ty, colP, l1), TextFormatFlags.Left);
             Color time = l.IsNow ? C(pal.Accent) : muted;
@@ -403,7 +405,7 @@ namespace StundenplanWidget
             if (l.Pill.Length > 0)
             {
                 // Marke: gefüllt in der Statusfarbe, Text in on-status, ganz runde Enden (tokens.json: pill, radius-pill)
-                pillW = TextW(g, l.Pill, fPill) + S(10);
+                pillW = TextW(g, l.Pill, fPill) + 2 * S(Gestalt.PillPadding);   // 6 px Innenabstand seitlich
                 var pr = new Rectangle(right - pillW, ty + l1 + (l2 - fPill.Height) / 2 - S(1), pillW, fPill.Height + S(2));
                 FillRound(g, Tn(l.PillTone), pr, pr.Height / 2);
                 DrawT(g, l.Pill, fPill, C(pal.OnStatus), pr, TextFormatFlags.HorizontalCenter);
@@ -419,7 +421,7 @@ namespace StundenplanWidget
         int RenderList(Graphics g, bool draw, int y, int W, int pad)
         {
             int inner = W - 2 * pad;
-            int headH = fName.Height + S(6);
+            int headH = fSmallBold.Height + S(6);
             foreach (var b in screen.Blocks)
             {
                 int n = b.Total;
@@ -427,7 +429,7 @@ namespace StundenplanWidget
                 int before = entriesDropped;
                 if (fits)
                 {
-                    if (draw) DrawT(g, b.Heading, fName, C(pal.Accent), new Rectangle(pad, y + S(4), inner, fName.Height), TextFormatFlags.Left);
+                    if (draw) DrawT(g, b.Heading, fSmallBold, C(pal.Accent), new Rectangle(pad, y + S(4), inner, fSmallBold.Height), TextFormatFlags.Left);
                     y += headH;
                     if (n > 0) pendingExtra = headH;
                 }
@@ -464,21 +466,21 @@ namespace StundenplanWidget
             }
             if (colL > 0) colL = Math.Min(colL + S(8), S(80));
             int xs = x + colL + colS;
-            int l1 = fSubject.Height;
+            int l1 = fEntry.Height;
             foreach (var it in items)
             {
                 int detailH = Wrapped(g, false, it.Detail, fSmall, C(pal.Muted), xs, 0, right - xs, 2);
-                int h = S(4) + l1 + detailH + S(5);
+                int h = Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + detailH + S(5));
                 if (!TakeEntry(h)) continue;
                 if (draw)
                 {
-                    if (it.Bar != Tone.None) FillRound(g, Tn(it.Bar), new Rectangle(pad - S(5), y + S(5), S(4), h - S(10)), S(2));
-                    int ty = y + S(4);
+                    if (it.Bar != Tone.None) FillRound(g, Tn(it.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
+                    int ty = y + (h - l1 - detailH) / 2;
                     DrawT(g, it.Left, fSmall, Tn(it.LeftTone, it.Faded), new Rectangle(x, ty, colL, l1), TextFormatFlags.Left);
                     DrawT(g, it.Symbol, fSymbol, Tn(it.SymbolTone, it.Faded), new Rectangle(x + colL, ty, colS, l1), TextFormatFlags.Left);
                     int rw = Math.Min(TextW(g, it.Right, fSmall), S(110));
                     DrawT(g, it.Right, fSmall, Tn(it.RightTone, it.Faded), new Rectangle(right - rw, ty, rw, l1), TextFormatFlags.Right);
-                    DrawT(g, it.Title, fSubject, Tn(it.TitleTone, it.Faded),
+                    DrawT(g, it.Title, fEntry, Tn(it.TitleTone, it.Faded),
                           new Rectangle(xs, ty, right - rw - (rw > 0 ? S(6) : 0) - xs, l1), TextFormatFlags.Left);
                     Wrapped(g, true, it.Detail, fSmall, Tn(it.DetailTone, it.Faded), xs, ty + l1, right - xs, 2);
                 }
@@ -489,7 +491,7 @@ namespace StundenplanWidget
 
         public void Dispose()
         {
-            foreach (var f in new Font[] { fTitle, fDate, fName, fSubject, fSubjectStrike, fSmall, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel })
+            foreach (var f in new Font[] { fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel })
                 if (f != null) f.Dispose();
         }
     }

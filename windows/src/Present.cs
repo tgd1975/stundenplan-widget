@@ -88,6 +88,7 @@ namespace StundenplanWidget
         public string Period = "", Start = "", End = "", Room = "", Subject = "", Detail = "", Pill = "";
         public bool IsNow, Dim, Strike;   // läuft jetzt; vorbei oder entfallen (zurückgenommen); Fach durchgestrichen
         public Tone Bar = Tone.None, RoomTone = Tone.Muted, DetailTone = Tone.Muted, PillTone = Tone.Change;
+        public Tone SubjectTone = Tone.Ink;   // Entfall: das Fach in cancel, auch bei einer vergangenen Stunde (RFE-3, wie Linux)
     }
 
     /// Ein Abschnitt unter dem Kopf: Stunden, Einträge oder nur ein Hinweis.
@@ -324,6 +325,7 @@ namespace StundenplanWidget
                 r.IsNow = isNow;
                 r.Dim = past || l.Cancelled;
                 r.Strike = l.Cancelled;
+                r.SubjectTone = l.Cancelled ? Tone.Cancel : Tone.Ink;
                 r.Bar = l.Cancelled ? Tone.Cancel : l.Exam ? Tone.Exam : changed ? Tone.Change : isNow ? Tone.Accent : Tone.None;
                 if (l.PeriodFrom.Length > 0)
                     r.Period = l.PeriodFrom == l.PeriodTo || l.PeriodTo.Length == 0 ? l.PeriodFrom : Texte.VonBis(l.PeriodFrom, l.PeriodTo);
@@ -466,7 +468,8 @@ namespace StundenplanWidget
                 it.Bar = t; it.SymbolTone = t;
                 string sym;
                 it.Symbol = Icons.TryGetValue(o.Kind, out sym) ? sym : "•";
-                it.Title = o.Title; it.Right = o.Child; it.Detail = o.Detail;
+                it.Title = o.Title; it.Detail = o.Detail;
+                it.Left = Views.Cut(o.Child, 7); it.LeftTone = t;   // der Kindname links in der Statusfarbe, auf 7 Zeichen gekürzt (wie Linux)
                 b.Entries.Add(it);
             }
             bool anyData = false;

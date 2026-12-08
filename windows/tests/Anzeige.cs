@@ -63,6 +63,25 @@ partial class T
             }
         var keys = new List<string>(Palette.Keys);
         Check("Palette: genau die Designs aus tokens.json", keys.Count == count && seen.TrueForAll(delegate (string k) { return keys.Contains(k); }), keys.Count + " / " + count);
+        // Schriftgrößen (px × 0,75 = pt), Radien und Maße (type.groups „Widget“, radius, spacing)
+        var sizes = new Dictionary<string, float>();
+        foreach (object grp in Json.Arr(Json.Get(Json.Obj(Json.Get(root, "type")), "groups")))
+            if (Json.Str(Json.Obj(grp), "name") == "Widget")
+                foreach (object st in Json.Arr(Json.Get(Json.Obj(grp), "styles")))
+                    sizes[Json.Str(Json.Obj(st), "name")] = float.Parse(Json.Str(Json.Obj(st), "fontSize").Replace("px", ""), CultureInfo.InvariantCulture) * 0.75f;
+        Check("Gestalt: Schriftgrößen wie tokens.json (px × 0,75)",
+              sizes["titel"] == Gestalt.TitelPt && sizes["fach"] == Gestalt.FachPt && sizes["eintrag"] == Gestalt.EintragPt && sizes["text"] == Gestalt.TextPt
+              && sizes["gruss"] == Gestalt.GrussPt && sizes["klein"] == Gestalt.KleinPt && sizes["stand"] == Gestalt.StandPt && sizes["pill"] == Gestalt.PillPt,
+              sizes["titel"] + " " + sizes["fach"] + " " + sizes["text"] + " " + sizes["klein"] + " " + sizes["pill"]);
+        var radii = new Dictionary<string, int>();
+        foreach (object r in Json.Arr(Json.Get(Json.Obj(Json.Get(root, "radius")), "tokens")))
+            radii[Json.Str(Json.Obj(r), "name")] = int.Parse(Json.Str(Json.Obj(r), "value").Replace("px", ""), CultureInfo.InvariantCulture);
+        Check("Gestalt: Radien wie tokens.json (Balken, Zeile, Widget)", radii["radius-bar"] == Gestalt.BarRadius && radii["radius-row"] == Gestalt.RowRadius && radii["radius-widget"] == Gestalt.WidgetRadius,
+              radii["radius-bar"] + " " + radii["radius-row"] + " " + radii["radius-widget"]);
+        var space = new Dictionary<string, int>();
+        foreach (object r in Json.Arr(Json.Get(Json.Obj(Json.Get(root, "spacing")), "tokens")))
+            space[Json.Str(Json.Obj(r), "name")] = int.Parse(Json.Str(Json.Obj(r), "value").Replace("px", ""), CultureInfo.InvariantCulture);
+        Check("Gestalt: Zeile oben und unten space-2, Balken 4 × 34 px (Gestaltung: Zeile)", Gestalt.RowMinHeight == Gestalt.BarHeight + 2 * space["space-2"] && Gestalt.BarWidth == 4 && Gestalt.BarHeight == 34, space["space-2"].ToString());
         Check("Palette: Mix", Palette.Mix(0x000000, 0xFFFFFF, 0.5f) == 0x7F7F7F && Palette.Mix(0x102030, 0x102030, 0.7f) == 0x102030, H(Palette.Mix(0x000000, 0xFFFFFF, 0.5f)));
         Check("Palette: Wochentage und Kurzformen aus Texte", Timetable.DayNames[1] == "Montag" && Timetable.DayNames[0] == "Sonntag" && Timetable.DayShort[5] == "Fr" && Timetable.DayShort[0] == "So",
               Timetable.DayNames[1] + " " + Timetable.DayShort[5]);
@@ -89,6 +108,8 @@ partial class T
             Check("Stundenplan: laufende Stunde", now.IsNow && now.Bar == Tone.Accent && now.Start == "08:45" && now.End == "09:30" && !now.Dim && now.Pill == "", now.Start + " " + now.Bar);
             Check("Stundenplan: vergangene Stunde zurückgenommen", b.Lessons[0].Dim && !b.Lessons[0].IsNow && b.Lessons[0].Bar == Tone.None, "");
             Check("Stundenplan: Entfall", cancel.Strike && cancel.Dim && cancel.Pill == "Entfall" && cancel.PillTone == Tone.Cancel && cancel.Bar == Tone.Cancel, cancel.Pill);
+            Check("Stundenplan: Entfall – das Fach in cancel, sonst ink", cancel.SubjectTone == Tone.Cancel && sub.SubjectTone == Tone.Ink && now.SubjectTone == Tone.Ink && b.Lessons[0].SubjectTone == Tone.Ink,
+                  cancel.SubjectTone + " " + sub.SubjectTone);
             Check("Stundenplan: Vertretung", sub.Pill == "Vertretung" && sub.PillTone == Tone.Change && sub.Bar == Tone.Change && sub.DetailTone == Tone.Change && sub.Detail.EndsWith("statt WEB"), sub.Detail);
             Check("Stundenplan: Raumänderung", room.Pill == "Raum" && room.RoomTone == Tone.Change && room.Detail.Contains("Raum statt 101"), room.Detail);
             Check("Stundenplan: Prüfung", exam.Pill == "Prüfung" && exam.PillTone == Tone.Exam && exam.Bar == Tone.Exam, exam.Pill);
@@ -110,6 +131,13 @@ partial class T
         Shown ov = Build(board, BilderWidget("overview", "list"), 0);
         Check("Übersicht: Titel, Vornamen, Einträge mit Zweckfarben", ov.Title == "Übersicht" && ov.NamesLine == "Max, Mia" && !ov.ShowKid && !ov.Switchable && ov.Blocks[0].Entries.Count > 5
               && ov.Blocks[0].Entries[0].Bar == Tone.Accent && ov.Blocks[0].Entries[0].Symbol == "★", ov.Title + " " + ov.NamesLine);
+        bool kidLeft = false, rightEmpty = true;
+        foreach (var en in ov.Blocks[0].Entries)
+        {
+            if (en.Left.Length > 0) { kidLeft = true; if (en.LeftTone != en.Bar || en.Left.Length > 7) kidLeft = false; }
+            if (en.Right.Length > 0) rightEmpty = false;
+        }
+        Check("Übersicht: Kindname links in der Statusfarbe, rechts kein Text, auf 7 Zeichen gekürzt", kidLeft && rightEmpty && Views.Cut("Maximiliane", 7) == "Maximi…", "");
         Shown msg = Build(board, BilderWidget("messages", "list"), 0);
         Check("Mitteilungen: Titel und Einträge", msg.Title == "Mitteilungen" && msg.Blocks[0].Entries != null && msg.Blocks[0].Entries.Count > 0, msg.Title);
 
