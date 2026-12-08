@@ -170,6 +170,39 @@ partial class T
         kid.Data.Errors["homework"] = "Keine Berechtigung.";
         Check("Fehler eines Bereichs unter dem Bereich", Build(board, BilderWidget("homework", "list"), 0).Blocks[0].Error == "⚠ Hausübungen: Keine Berechtigung.", Build(board, BilderWidget("homework", "list"), 0).Blocks[0].Error);
         kid.Data.Errors.Clear();
+
+        // TD-54: Bereich mit Fehler – der Hinweis bleibt, die rote Zeile steht darunter (Block.Empty, dann Block.Error)
+        var savedHw = kid.Data.Homework;
+        kid.Data.Homework = new List<Homework>();
+        kid.Data.Errors["homework"] = "Keine Berechtigung.";
+        Block hb = Build(board, BilderWidget("homework", "list"), 0).Blocks[0];
+        Check("Bereich mit Fehler: Hinweis und darunter die Fehlerzeile", hb.Empty == "Keine offenen Hausübungen." && hb.Error == "⚠ Hausübungen: Keine Berechtigung.", hb.Empty + " | " + hb.Error);
+        Shown hall = Build(board, BilderWidget("all", "list"), 0);
+        Block hs = hall.Blocks.Find(delegate (Block x) { return x.Heading == "Hausübungen"; });
+        Check("Sammelwidget: dieselbe Regel je Abschnitt, nichts gesammelt am Ende", hs != null && hs.Empty == "Keine offenen Hausübungen." && hs.Error == "⚠ Hausübungen: Keine Berechtigung."
+              && hall.Errors.Count == 0, hs == null ? "-" : hs.Empty + " | " + hs.Error);
+        kid.Data.Errors.Clear();
+        kid.Data.Homework = savedHw;
+        // Mitteilungen: Hinweis (oder Liste), darunter die Fehlerzeile
+        var acc0 = board.Cfg.Accounts[0];
+        var savedMsgs = board.State(acc0).Messages;
+        board.State(acc0).MessagesError = "Keine Berechtigung.";
+        Block mb = Build(board, BilderWidget("messages", "list"), 0).Blocks[0];
+        Check("Mitteilungen mit Fehler und Einträgen: Zeile unter der Liste", mb.Entries != null && mb.Entries.Count > 0 && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Error);
+        board.State(acc0).Messages = new List<MessageItem>();
+        mb = Build(board, BilderWidget("messages", "list"), 0).Blocks[0];
+        Check("Mitteilungen mit Fehler ohne Einträge: Hinweis und darunter die Fehlerzeile", mb.Entries.Count == 0 && mb.Empty == "Keine Mitteilungen in den letzten 30 Tagen." && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Empty + " | " + mb.Error);
+        board.State(acc0).Messages = savedMsgs; board.State(acc0).MessagesError = "";
+
+        // TD-54: Fuß mit den Fehlern aller Zugänge, auch wenn das Widget das Kind eines anderen Zugangs zeigt
+        var a2 = new Account(); a2.Id = "a2"; a2.Server = "bilder.example"; a2.School = "gym-musterstadt"; a2.User = "mutter"; a2.Password = "x";
+        board.Cfg.Accounts.Add(a2);
+        var broken = new AccountData(); broken.Error = "Keine Verbindung.";
+        board.States[a2.Id] = broken;
+        var fixedKid = BilderWidget("homework", "list"); fixedKid.ChildKey = "a1:" + kid.Data.Child.Id;
+        Shown fk = Build(board, fixedKid, 0);
+        Check("Fuß: Fehler aller Zugänge, nicht nur des gewählten Kindes", fk.Errors.Count == 1 && fk.Errors[0] == "⚠ mutter: Keine Verbindung.", string.Join("|", fk.Errors.ToArray()));
+        board.Cfg.Accounts.Remove(a2); board.States.Remove(a2.Id);
     }
 
     // ------------------------------------------------------------ Refresh: wann geladen wird, was bei Fehlern bleibt

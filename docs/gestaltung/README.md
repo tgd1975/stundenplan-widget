@@ -150,8 +150,9 @@ Von oben nach unten, wie im Muster oben:
 | Vergangen, erledigt | ganze Zeile in `faded`; erledigte Hausübung mit ✓ vor dem Fach; das Rot eines Entfalls und die orange Raumänderung einer vergangenen Stunde bleiben (wie `room_col` unter Linux) |
 | Entfall | Fach durchgestrichen in `cancel` (Conky: „✗ “ davor), Balken und Pill in `cancel`; Uhrzeit, Lehrkraft und Raum in `faded` – das Rot wird nie mit ausgeblendet |
 | Pill | `pill` in `on-status` auf der Statusfarbe, `radius-pill`, 6 px Innenabstand seitlich |
-| Leere Liste | `text` in `muted`, mittig; ist es ein Fehler, in `cancel` |
-| Fehlerzeile | ⚠ und Text in `klein`, `cancel` |
+| Leere Liste | `text` in `muted`, mittig |
+| Fehlerzeile | ⚠ und Text in `klein`, `cancel`. Ein Bereich mit Fehler zeigt zuerst seinen Hinweis bzw. seine Liste und darunter die Fehlerzeile, nie die Fehlerzeile statt des Hinweises. Im Sammelwidget als Liste steht sie je Abschnitt unter dessen Hinweis bzw. Liste, nicht gesammelt am Ende. Eine Ausnahme: ein Stundenplan ohne eine einzige Stunde und mit Fehler zeigt nur die Fehlerzeile („keine Stunden“ wüssten wir nicht). Ein Bereich, den die Schule nicht freigibt, ist nie ein Fehler. |
+| Fehler der Zugänge | im Fuß über „Stand“, je ein kaputter Zugang eine Fehlerzeile (höchstens zwei), in jedem Widget – auch wenn das Widget das Kind eines anderen Zugangs zeigt |
 | Stand | `stand` in `muted`, rechts unten |
 
 Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent`, ✗ Entfall `cancel`,

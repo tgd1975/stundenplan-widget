@@ -64,6 +64,32 @@ class Sections(unittest.TestCase):
         self.assertIn("⚠ Abwesenheiten: Keine Berechtigung.", self.plain("absences", "max", max_errors=err))
         self.assertNotIn("⚠", self.plain("classreg", "max", max_errors=err))
 
+    def test_section_error_hint_then_red_line(self):
+        """TD-54: Bereich mit Fehler – zuerst der Hinweis (Leertext), darunter die rote Zeile; im Sammelwidget je
+        Abschnitt unter seinem Hinweis, nicht gesammelt am Ende."""
+        err = {"homework": "Keine Berechtigung.", "exams": "Keine Berechtigung."}
+        h = self.plain("homework", "max", max_errors=err)
+        self.assertLess(h.index("Keine offenen Hausübungen."), h.index("⚠ Hausübungen: Keine Berechtigung."))
+        a = self.plain("all", "max", max_errors=err)
+        self.assertLess(a.index("Keine offenen Hausübungen."), a.index("⚠ Hausübungen: Keine Berechtigung."))
+        self.assertLess(a.index("⚠ Hausübungen: Keine Berechtigung."), a.index("Tests"))     # vor der nächsten Überschrift
+        self.assertLess(a.index("Keine Tests in den nächsten Wochen."), a.index("⚠ Tests: Keine Berechtigung."))
+        self.assertLess(a.index("⚠ Tests: Keine Berechtigung."), a.index("Klassenbucheinträge"))
+        # Mitteilungen im Sammelwidget: Fehler des Zugangs unter der Liste des Abschnitts, vor dem nächsten Abschnitt
+        m = self.plain("all", "max", tabs=["messages", "absences"], messages_error="Keine Berechtigung.")
+        self.assertLess(m.index("Abwesenheiten"), m.index("Mitteilungen"))
+        self.assertTrue(m.index("⚠ Mitteilungen: Keine Berechtigung.") > m.index("Elternabend"))
+        # Mitteilungen mit Einträgen: Zeile unter der Liste, nicht darüber
+        w = self.plain("messages", messages_error="Keine Berechtigung.")
+        self.assertLess(w.index("Wandertag"), w.index("⚠ Mitteilungen: Keine Berechtigung."))
+
+    def test_account_errors_for_all_accounts(self):
+        """TD-54: der Fuß zeigt die Fehler aller Zugänge, auch wenn das Widget ein Kind eines anderen zeigt."""
+        cfg, states = demo(second_account=True)
+        states["a2"].error = "Netzfehler"
+        e = conky.render_plain(cfg, states, "homework", "max", NOW).replace("\n", " ")
+        self.assertIn("⚠ max: Netzfehler", e)
+
     def test_classreg_not_offered_is_no_error(self):
         """-32601 bei getClassregEvents: ruhiger Hinweis statt ⚠ und ohne „keine Einträge“."""
         err = {"classreg": u.CLASSREG_NOT_OFFERED}
@@ -155,7 +181,8 @@ class Sections(unittest.TestCase):
         states["a1"].messages = []
         e = conky.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
         self.assertIn("⚠ Mitteilungen: max: Keine Berechtigung.", e)
-        self.assertNotIn("Keine Mitteilungen", e)       # Fehler statt Leertext
+        self.assertIn("Keine Mitteilungen", e)          # Hinweis, darunter die rote Zeile (TD-54)
+        self.assertLess(e.index("Keine Mitteilungen"), e.index("⚠ Mitteilungen"))
         states["a2"].error = "Netzfehler"                # Zugang mit allgemeinem Fehler zählt nicht
         e = conky.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
         self.assertNotIn("⚠ Mitteilungen", e); self.assertIn("Keine Mitteilungen in den letzten 30 Tagen.", e)

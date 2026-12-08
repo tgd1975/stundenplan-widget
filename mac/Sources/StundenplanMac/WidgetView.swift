@@ -92,7 +92,7 @@ struct WidgetView: View {
             if kind == .combined && !screen.tabs.isEmpty { tabs }
             if screen.rows.isEmpty {
                 Text(screen.empty).font(.system(size: 14))
-                    .foregroundStyle(screen.emptyIsError ? tokens.cancel : tokens.muted)
+                    .foregroundStyle(tokens.muted)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity)
