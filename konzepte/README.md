@@ -15,7 +15,7 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11), Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
-| [review.md](offen/review.md) | RF | Review der Implementierung aller Plattformen: 53 Befunde, Refactoring in zehn Schritten (RF-1 bis RF-10) | Entwurf, Fragen entschieden (RFE-1 bis RFE-3); RF-1 vor dem 23.12. |
+| [review.md](offen/review.md) | RF | Review der Implementierung aller Plattformen: 53 Befunde, Refactoring in zehn Schritten (RF-1 bis RF-10) | in Umsetzung seit 2026-12-08 (RF-1 gebaut, TD-59 bis TD-68); Fragen entschieden (RFE-1 bis RFE-3); RF-1 vor dem 23.12. |
 
 ## Erledigt
 
