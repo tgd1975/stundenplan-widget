@@ -168,8 +168,9 @@ Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zuga
 ## Wenn macOS nach einem Update fragt
 
 Dein Passwort liegt im Schlüsselbund deines Macs. macOS erlaubt einer App den Zugriff nur, solange sie
-dieselbe Signatur trägt wie beim Erlauben. Die Updates sind mit einem festen Zertifikat signiert; dann
-fragt macOS beim ersten Update danach einmal je Zugang und bei den weiteren nicht mehr. Das ist
+dieselbe Signatur trägt wie beim Erlauben. Solange noch kein festes Zertifikat hinterlegt ist, wird jede
+Version neu signiert, und macOS fragt nach jedem Update. Sind die Updates mit einem festen Zertifikat
+signiert, fragt macOS beim ersten Update danach einmal je Zugang und bei den weiteren nicht mehr. Das ist
 noch nicht auf einem echten Mac bestätigt: Fragt macOS auch später, ob StundenplanWidget auf den
 Schlüsselbund zugreifen darf, ist das kein Fehler, sondern geht so:
 

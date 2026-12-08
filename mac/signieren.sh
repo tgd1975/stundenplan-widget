@@ -23,14 +23,26 @@ if [ -z "$schluessel" ] || [ -z "$zertifikat" ]; then
   exit 1
 fi
 
+# Das openssl von macOS (LibreSSL), nicht das, was zufällig im PATH steht (auf dem Runner Homebrew 1.1.1)
+openssl=/usr/bin/openssl
 umask 077
 arbeit=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/signieren.XXXXXX")
 schluesselbund="$arbeit/signieren.keychain-db"
-suchliste=""
+suchliste_geaendert=""
+# Setzt die Suchliste der Schlüsselbunde auf die Pfade aus $arbeit/suchliste.txt (eine Zeile je Pfad, Leerzeichen
+# bleiben erhalten), ein optionaler Schlüsselbund ($1) kommt davor.
+suchliste_setzen() {
+  vorn=${1:-}
+  set --
+  [ -z "$vorn" ] || set -- "$vorn"
+  while IFS= read -r zeile; do
+    [ -z "$zeile" ] || set -- "$@" "$zeile"
+  done < "$arbeit/suchliste.txt"
+  security list-keychains -d user -s "$@"
+}
 aufraeumen() {
-  if [ -n "$suchliste" ]; then
-    # shellcheck disable=SC2086  # Liste von Pfaden ohne Leerzeichen
-    security list-keychains -d user -s $suchliste || echo "Warnung: Suchliste der Schlüsselbunde nicht zurückgesetzt" >&2
+  if [ -n "$suchliste_geaendert" ]; then
+    suchliste_setzen "" || echo "Warnung: Suchliste der Schlüsselbunde nicht zurückgesetzt" >&2
   fi
   if [ -e "$schluesselbund" ]; then
     security delete-keychain "$schluesselbund" || echo "Warnung: Schlüsselbund nicht gelöscht" >&2
@@ -49,16 +61,20 @@ printf '%s\n' "$zertifikat" > "$arbeit/zertifikat.pem"
 security create-keychain -p "$kbpasswort" "$schluesselbund"
 # codesign findet die Identität nur über die Suchliste der Schlüsselbunde („The specified item could not be found in
 # the keychain“, auch mit --keychain); der eigene Schlüsselbund kommt für die Dauer des Skripts dazu, danach geht es zurück.
-alte=$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')
-suchliste=$alte
-# shellcheck disable=SC2086
-security list-keychains -d user -s "$schluesselbund" $alte
+security list-keychains -d user | sed 's/^ *"//; s/"$//' > "$arbeit/suchliste.txt"
+if ! grep -q . "$arbeit/suchliste.txt"; then
+  # Ohne die alte Liste ließe sie sich nicht zurückstellen
+  echo "Die Suchliste der Schlüsselbunde ist nicht lesbar oder leer; sie wird nicht verändert." >&2
+  exit 1
+fi
+suchliste_geaendert=1
+suchliste_setzen "$schluesselbund"
 security set-keychain-settings -lut 3600 "$schluesselbund"
 security unlock-keychain -p "$kbpasswort" "$schluesselbund"
 # Der Schlüssel ist unverschlüsselt (er liegt nur als Secret). `security import` liest je nach macOS-Version das
 # PEM von `openssl req` (PKCS#8, „BEGIN PRIVATE KEY“) nicht und meldet „Unknown format in import“; deshalb der Reihe
 # nach: das PEM, wie es ist (zwei Formate), dann dasselbe klassisch als RSA-PEM und als DER, umgewandelt mit dem
-# `openssl` des Systems. Welche Form angenommen wurde, steht in der Ausgabe (nichts Geheimes).
+# `/usr/bin/openssl` des Systems. Welche Form angenommen wurde, steht in der Ausgabe (nichts Geheimes).
 importieren() {   # Art Datei Format [weitere Argumente]
   security import "$2" -k "$schluesselbund" -t "$1" -f "$3" ${4:+"$4"} ${5:+"$5"} > /dev/null
 }
@@ -69,11 +85,11 @@ for versuch in pem-openssl pem-pkcs8 rsa-pem rsa-der pkcs8-der; do
     pem-pkcs8) datei="$arbeit/schluessel.pem"; format=pkcs8 ;;
     rsa-pem) datei="$arbeit/schluessel-rsa.pem"; format=openssl
       # OpenSSL 3 schreibt ohne -traditional wieder PKCS#8; LibreSSL und 1.1 kennen die Option nicht und schreiben klassisch
-      { openssl rsa -traditional -in "$arbeit/schluessel.pem" -out "$datei" || openssl rsa -in "$arbeit/schluessel.pem" -out "$datei"; } > /dev/null 2>&1 || continue ;;
+      { "$openssl" rsa -traditional -in "$arbeit/schluessel.pem" -out "$datei" || "$openssl" rsa -in "$arbeit/schluessel.pem" -out "$datei"; } > /dev/null 2>&1 || continue ;;
     rsa-der) datei="$arbeit/schluessel-rsa.der"; format=openssl
-      openssl rsa -in "$arbeit/schluessel.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
+      "$openssl" rsa -in "$arbeit/schluessel.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
     pkcs8-der) datei="$arbeit/schluessel-pkcs8.der"; format=pkcs8
-      openssl pkcs8 -topk8 -nocrypt -in "$arbeit/schluessel.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
+      "$openssl" pkcs8 -topk8 -nocrypt -in "$arbeit/schluessel.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
   esac
   if importieren priv "$datei" "$format" -T /usr/bin/codesign; then
     schluessel_import=$versuch
@@ -91,7 +107,7 @@ for versuch in pem-openssl pem-x509 der-x509; do
     pem-openssl) datei="$arbeit/zertifikat.pem"; format=openssl ;;
     pem-x509) datei="$arbeit/zertifikat.pem"; format=x509 ;;
     der-x509) datei="$arbeit/zertifikat.der"; format=x509
-      openssl x509 -in "$arbeit/zertifikat.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
+      "$openssl" x509 -in "$arbeit/zertifikat.pem" -outform DER -out "$datei" > /dev/null 2>&1 || continue ;;
   esac
   if importieren cert "$datei" "$format"; then
     zertifikat_import=$versuch

@@ -33,7 +33,7 @@ case "$1" in
     if [ -n "${IMPORT_OPENSSL_FEHLER:-}" ] && [ "$typ" = priv ] && [ "$form" = openssl ]; then exit 1; fi
     if [ -n "${IMPORT_PRIV_FEHLER:-}" ] && [ "$typ" = priv ]; then exit 1; fi ;;
   find-identity) [ -n "${KEINE_IDENTITAET:-}" ] || printf '  1) %s "Probe" (CSSMERR_TP_NOT_TRUSTED)\\n     1 identities found\\n' "$KENNUNG" ;;
-  list-keychains) case " $* " in *" -s "*) ;; *) printf '    "/Users/x/login.keychain-db"\\n' ;; esac ;;
+  list-keychains) case " $* " in *" -s "*) ;; *) [ -n "${LISTE_LEER:-}" ] || printf '    "/Users/x/login.keychain-db"\\n    "/Users/x/Library/Mit Leerzeichen.keychain-db"\\n' ;; esac ;;
   delete-keychain) rm -f "$2" ;;
 esac
 """
@@ -73,6 +73,17 @@ class Attrappen(unittest.TestCase):
 
 
 class SignierenTest(Attrappen):
+    def suchliste_zurueck(self, log):
+        """Die Suchliste der Schlüsselbunde steht am Ende wieder wie am Anfang (S2): erst der eigene Schlüsselbund
+        davor, dann die alte Liste allein; ein Pfad mit Leerzeichen bleibt ein Pfad."""
+        listen = [z for z in log if z.startswith("security list-keychains") and " -s " in z]
+        self.assertEqual(len(listen), 2, listen)
+        self.assertIn("signieren.keychain-db /Users/x/login.keychain-db /Users/x/Library/Mit Leerzeichen.keychain-db",
+                      listen[0])
+        self.assertTrue(listen[1].endswith("-s /Users/x/login.keychain-db /Users/x/Library/Mit Leerzeichen.keychain-db"),
+                        listen[1])
+        self.assertLess(log.index(listen[1]), log.index(next(z for z in log if "delete-keychain" in z)))
+
     def laufen(self, **umgebung):
         p = subprocess.run(["sh", str(SKRIPT), "/x/App.app"], env=self.umgebung(**umgebung),
                            capture_output=True, text=True)
@@ -117,11 +128,7 @@ class SignierenTest(Attrappen):
         # Signiert wird, bevor der Schlüsselbund verschwindet
         self.assertLess(log.index(sign[0]), log.index(next(z for z in log if "delete-keychain" in z)))
         self.assertIn(KENNUNG, p.stdout)
-        # Der eigene Schlüsselbund steht für die Dauer in der Suchliste, danach ist sie wieder wie vorher
-        listen = [z for z in log if z.startswith("security list-keychains") and " -s " in z]
-        self.assertEqual(len(listen), 2)
-        self.assertRegex(listen[0], r"-s \S+signieren\.keychain-db /Users/x/login\.keychain-db")
-        self.assertTrue(listen[1].endswith("-s /Users/x/login.keychain-db"), listen[1])
+        self.suchliste_zurueck(log)
 
     def test_pem_kommt_unveraendert_an(self):
         self.laufen(**SECRETS)
@@ -143,6 +150,7 @@ class SignierenTest(Attrappen):
         self.assertIn("keiner Form", p.stderr)
         self.assertFalse(any(z.startswith("codesign") for z in log))
         self.assertTrue(any("delete-keychain" in z for z in log))
+        self.suchliste_zurueck(log)
         self.assertEqual(list(self.tmp.iterdir()), [])
         for geheim in ("GEHEIM", "PRIVATE KEY"):
             self.assertNotIn(geheim, p.stdout + p.stderr)
@@ -160,6 +168,7 @@ class SignierenTest(Attrappen):
         p, log = self.laufen(CODESIGN_FEHLER="1", **SECRETS)
         self.assertNotEqual(p.returncode, 0)
         self.assertTrue(any("delete-keychain" in z for z in log), "Schlüsselbund muss gelöscht werden")
+        self.suchliste_zurueck(log)
         self.assertEqual(list(self.tmp.iterdir()), [], "Arbeitsordner mit dem Schlüssel muss weg sein")
 
     def test_aufgeraeumt_bei_abbruch_von_aussen(self):
@@ -182,6 +191,7 @@ class SignierenTest(Attrappen):
                 prozess.wait(timeout=10)
                 self.assertNotEqual(prozess.returncode, 0)
                 self.assertTrue(any("delete-keychain" in z for z in self.lesen()))
+                self.suchliste_zurueck(self.lesen())
                 self.assertEqual(list(self.tmp.iterdir()), [])
                 time.sleep(1)  # die Attrappe schläft noch; nicht in den nächsten Durchlauf hineinlaufen
 
@@ -190,7 +200,27 @@ class SignierenTest(Attrappen):
         self.assertNotEqual(p.returncode, 0)
         self.assertFalse(any(z.startswith("codesign") for z in log))
         self.assertTrue(any("delete-keychain" in z for z in log))
+        self.suchliste_zurueck(log)
         self.assertEqual(list(self.tmp.iterdir()), [])
+
+    def test_leere_suchliste_bricht_vor_dem_aendern_ab(self):
+        # S3: ohne die alte Liste ließe sie sich nicht zurückstellen – dann gar nicht erst ändern
+        p, log = self.laufen(LISTE_LEER="1", **SECRETS)
+        self.assertNotEqual(p.returncode, 0)
+        self.assertIn("Suchliste", p.stderr)
+        self.assertFalse(any(" -s " in z for z in log if z.startswith("security list-keychains")), log)
+        self.assertFalse(any(z.startswith("codesign") for z in log))
+        self.assertTrue(any("delete-keychain" in z for z in log))
+        self.assertEqual(list(self.tmp.iterdir()), [])
+
+    def test_openssl_nur_das_des_systems(self):
+        # S1: auf dem Runner steht ein anderes OpenSSL (Homebrew 1.1.1) im PATH; umgewandelt wird mit /usr/bin/openssl
+        for name in ("mac/signieren.sh", "tools/ci/mac_signierprobe.sh"):
+            text = (ROOT / name).read_text()
+            self.assertIn("openssl=/usr/bin/openssl", text, name)
+            for nr, zeile in enumerate(text.splitlines(), 1):
+                code = zeile.split("#", 1)[0]
+                self.assertNotRegex(code, r"(^|[\s{|;(])openssl\s+(rsa|pkcs8|x509|req|version)\b", f"{name}:{nr}: {zeile}")
 
 
 class BuildTest(Attrappen):

@@ -26,9 +26,11 @@ basicConstraints = critical,CA:false
 keyUsage = critical,digitalSignature
 extendedKeyUsage = critical,codeSigning
 CNF
-openssl version
-openssl req -x509 -newkey rsa:2048 -nodes -days 1 -config "$d/openssl.cnf" -keyout "$d/schluessel.pem" -out "$d/zertifikat.pem"
-openssl pkcs8 -topk8 -nocrypt -in "$d/schluessel.pem" -out "$d/schluessel-pkcs8.pem"
+# Das openssl von macOS (LibreSSL), wie in mac/signieren.sh – nicht das im PATH
+openssl=/usr/bin/openssl
+"$openssl" version
+"$openssl" req -x509 -newkey rsa:2048 -nodes -days 1 -config "$d/openssl.cnf" -keyout "$d/schluessel.pem" -out "$d/zertifikat.pem"
+"$openssl" pkcs8 -topk8 -nocrypt -in "$d/schluessel.pem" -out "$d/schluessel-pkcs8.pem"
 
 for form in schluessel schluessel-pkcs8; do
   echo "== Probe mit $form.pem"

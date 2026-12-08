@@ -104,7 +104,7 @@ class TabelleTest(unittest.TestCase):
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
             "konzepte/offen/lehrer.md", "konzepte/erledigt/ci-sparsam.md", "konzepte/bilder/neu.png", "docs/feste/fest.md",
             ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py",
-            "tools/test_pr_warten.py", "tools/test_ci_skripte.py")})
+            "tools/test_pr_warten.py", "tools/test_ci_skripte.py", "tools/test_mac_signieren.py")})
 
     def test_unbekannte_datei_betrifft_alle(self):
         self.pruefen({d: ALLE for d in ("neu/datei.txt", "tools/neu.py", "assets/logo.png", "setup.cfg",
