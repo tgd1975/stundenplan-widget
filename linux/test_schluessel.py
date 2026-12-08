@@ -212,7 +212,7 @@ class Umzug(unittest.TestCase):
             for _ in range(3):
                 self.assertEqual("alt-geheim", schluessel.load_password(self.ACC))
             nachher = _aufrufe()[vorher:]
-            self.assertEqual(3, len(nachher))   # je Zugriff ein Lesen der neuen Kennung, sonst nichts
+            self.assertEqual(["lookup"] * 3 + ["search"] * 3, sorted(a[0] for a in nachher))   # je Zugriff Lesen und Suchen
             for a in nachher:
                 self.assertNotIn(self.ACC.secret_key, " ".join(a))
 
@@ -243,17 +243,42 @@ class Umzug(unittest.TestCase):
             self.assertIn(_alter_eintrag(self.ACC), _keyring())   # noch da, der nächste Zugriff holt den Umzug nach
             self.assertEqual("alt-geheim", schluessel.load_password(self.ACC))
 
-    def test_passwort_bleibt_lesbar_wenn_loeschen_des_alten_scheitert(self):
+    def test_loeschen_des_alten_scheitert_dann_wird_beim_naechsten_zugriff_aufgeraeumt(self):
+        """SI-11: ein alter Eintrag bleibt nicht liegen, nur weil das Löschen einmal scheiterte."""
         with sandbox():
             _alte_eintraege_anlegen((self.ACC, "alt-geheim"))
             os.environ["FAKE_KEYRING_CLEAR_FAIL"] = "1"
-            self.assertEqual("alt-geheim", schluessel.load_password(self.ACC))   # das Passwort geht nicht verloren
+            with self.assertRaises(schluessel.KeyringError):   # gemeldet, nicht verschluckt
+                schluessel.load_password(self.ACC)
+            self.assertIn(_alter_eintrag(self.ACC), _keyring())
+            self.assertEqual(2, len(_keyring()))   # neuer Eintrag ist schon da, der alte noch
+            with self.assertRaises(schluessel.KeyringError):   # und es wird erneut versucht
+                schluessel.load_password(self.ACC)
             os.environ.pop("FAKE_KEYRING_CLEAR_FAIL")
-            self.assertEqual("alt-geheim", schluessel.load_password(self.ACC))
-            self.assertEqual("alt-geheim", schluessel.load_password(self.ACC))
-            self.assertIn(_alter_eintrag(self.ACC), _keyring())   # der alte Eintrag steht noch, bis ihn etwas löscht
-            schluessel.store_password(self.ACC, "neu")            # zum Beispiel ein neues Passwort: räumt ihn weg
-            self.assertEqual(["neu"], list(_keyring().values()))
+            self.assertEqual("alt-geheim", schluessel.load_password(self.ACC))   # räumt auf
+            self.assertEqual(["alt-geheim"], list(_keyring().values()))
+            self.assertNotIn(_alter_eintrag(self.ACC), _keyring())
+
+    def test_speichern_scheitert_beim_umzug_meldet_den_fehler(self):
+        """SI-11: nicht mit dem alten Eintrag weitermachen; der alte Schlüssel steht je Versuch einmal auf der Befehlszeile."""
+        with sandbox():
+            _alte_eintraege_anlegen((self.ACC, "alt-geheim"))
+            echt = schluessel._secret_tool
+
+            def tool(*a, data=None):
+                if a[0] == "store":
+                    return subprocess.CompletedProcess([], 1, b"", b"nur lesbar")
+                return echt(*a, data=data)
+            with mock.patch.object(schluessel, "_secret_tool", side_effect=tool):
+                for _ in range(2):
+                    vorher = len(_aufrufe())
+                    with self.assertRaises(schluessel.KeyringError):
+                        schluessel.load_password(self.ACC)
+                    mit_konto = [a[0] for a in _aufrufe()[vorher:] if self.ACC.secret_key in " ".join(a)]
+                    self.assertEqual(["lookup"], mit_konto)   # nur das Lesen, kein Löschen, kein Wiederholen im Versuch
+                with self.assertRaises(schluessel.KeyringError):   # keine Anmeldung mit dem alten Eintrag
+                    schluessel.require_password(self.ACC)
+            self.assertEqual({_alter_eintrag(self.ACC): "alt-geheim"}, _keyring())   # der alte Eintrag bleibt unberührt
 
     def test_neues_passwort_vor_dem_ersten_zugriff_raeumt_den_alten_eintrag_weg(self):
         with sandbox():
@@ -332,3 +357,109 @@ class Umzug(unittest.TestCase):
             self.assertEqual("", schluessel.load_password(neu))
             schluessel.delete_password(self.ACC)   # wie die Einstellungen: der alte Zugang wird gelöscht
             self.assertEqual({}, _keyring())
+
+    def test_loeschen_vor_dem_umzug_bei_gesperrtem_schluesselbund_meldet_einen_fehler(self):
+        """RFB-13: ohne Antwort des Schlüsselbunds gilt ein alter Eintrag nicht als gelöscht."""
+        with sandbox():
+            _alte_eintraege_anlegen((self.ACC, "alt-geheim"))
+            os.environ["FAKE_KEYRING_DOWN"] = "1"
+            with self.assertRaises(schluessel.KeyringError):
+                schluessel.delete_password(self.ACC)
+            os.environ.pop("FAKE_KEYRING_DOWN")
+            self.assertEqual({_alter_eintrag(self.ACC): "alt-geheim"}, _keyring())
+
+    def test_fehler_der_suche_ist_ein_fehler_beim_lesen_und_loeschen(self):
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw")
+            echt = schluessel._secret_tool
+
+            def tool(*a, data=None):
+                if a[0] == "search":
+                    return subprocess.CompletedProcess([], 1, b"", b"gesperrt")
+                return echt(*a, data=data)
+            with mock.patch.object(schluessel, "_secret_tool", side_effect=tool):
+                with self.assertRaises(schluessel.KeyringError):
+                    schluessel.load_password(self.ACC)
+                with self.assertRaises(schluessel.KeyringError):
+                    schluessel.delete_password(self.ACC)
+            self.assertEqual(["pw"], list(_keyring().values()))
+
+
+class Salz(unittest.TestCase):
+    """SI-6: ein unlesbares oder kaputtes Salz wird nie überschrieben; ein neues räumt verwaiste Einträge weg."""
+    ACC = konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")
+    ANDERE = konfig.Account("a2", SERVER, "gym-musterstadt", "max")
+
+    def _datei(self):
+        return konfig.pfade.config_dir / "schluessel.salz"
+
+    def _kaputt(self, inhalt):
+        """Legt ein Salz an und macht es kaputt; gibt zurück, was danach auf der Platte steht."""
+        schluessel.store_password(self.ACC, "pw-a")
+        self._datei().write_text(inhalt)
+
+    def test_kaputtes_salz_wird_nicht_ueberschrieben(self):
+        for inhalt in ("xyz", "", "  \n", "abc"):   # kein Hex, leer, leer, ungerade Länge
+            with self.subTest(inhalt=inhalt), sandbox():
+                self._kaputt(inhalt)
+                vorher = dict(_keyring())
+                for aufruf in (lambda: schluessel.load_password(self.ACC),
+                               lambda: schluessel.require_password(self.ACC),
+                               lambda: schluessel.store_password(self.ANDERE, "pw-b"),
+                               lambda: schluessel.delete_password(self.ACC)):
+                    with self.assertRaises(schluessel.KeyringError) as e:
+                        aufruf()
+                    for wort in ("eltern", "gym-musterstadt", SERVER, str(konfig.pfade.config_dir)):
+                        self.assertNotIn(wort, str(e.exception) + e.exception.fixed)   # fester Text
+                self.assertEqual(inhalt, self._datei().read_text())   # nicht überschrieben
+                self.assertEqual(vorher, _keyring())   # nichts gespeichert, nichts gelöscht
+
+    def test_unlesbares_salz_wird_nicht_ueberschrieben(self):
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw-a")
+            salz = self._datei().read_text()
+            self._datei().chmod(0)
+            try:
+                if os.access(self._datei(), os.R_OK):
+                    self.skipTest("Datei trotz Rechten 0 lesbar (root)")
+                with self.assertRaises(schluessel.KeyringError):
+                    schluessel.store_password(self.ANDERE, "pw-b")
+                with self.assertRaises(schluessel.KeyringError):
+                    schluessel.delete_password(self.ACC)
+            finally:
+                self._datei().chmod(0o600)
+            self.assertEqual(salz, self._datei().read_text())
+            self.assertEqual(["pw-a"], list(_keyring().values()))
+            self.assertEqual("pw-a", schluessel.load_password(self.ACC))
+
+    def test_neues_salz_raeumt_verwaiste_eintraege_weg(self):
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw-a")
+            alte_kennung = next(iter(_keyring())).split("|")[-1]
+            self._datei().unlink()   # config.json bleibt, das Salz ist weg: der Eintrag gehört keinem Zugang mehr
+            Path(os.environ["FAKE_KEYRING"]).write_text(json.dumps(
+                {**_keyring(), **{_alter_eintrag(self.ANDERE): "alt-b"}}))
+            schluessel.store_password(self.ANDERE, "pw-b")
+            self.assertEqual(["pw-b"], list(_keyring().values()))   # der verwaiste und der alte Eintrag sind weg
+            self.assertNotIn(alte_kennung, " ".join(_keyring()))
+            self.assertEqual("pw-b", schluessel.load_password(self.ANDERE))
+            self.assertEqual("", schluessel.load_password(self.ACC))   # muss neu eingegeben werden
+
+    def test_neues_salz_ohne_antwort_beim_aufraeumen_bleibt_ungeschrieben(self):
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw-a")
+            self._datei().unlink()
+            os.environ["FAKE_KEYRING_CLEAR_FAIL"] = "1"
+            with self.assertRaises(schluessel.KeyringError):
+                schluessel.store_password(self.ANDERE, "pw-b")
+            self.assertFalse(self._datei().exists())   # nicht halb angelegt: der nächste Versuch räumt auf
+            os.environ.pop("FAKE_KEYRING_CLEAR_FAIL")
+            schluessel.store_password(self.ANDERE, "pw-b")
+            self.assertEqual(["pw-b"], list(_keyring().values()))
+
+    def test_zweites_zugang_neben_dem_ersten_behaelt_beide(self):
+        """Das Aufräumen trifft nur das Anlegen eines neuen Salzes, nie ein vorhandenes."""
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw-a")
+            schluessel.store_password(self.ANDERE, "pw-b")
+            self.assertEqual(["pw-a", "pw-b"], sorted(_keyring().values()))

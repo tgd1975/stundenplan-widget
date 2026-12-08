@@ -233,9 +233,13 @@ stehen in `gemeinsam/faelle/diagnose.json`.
   Benutzer@Schule@Server mit einem Zufallswert aus `~/.config/stundenplan-widget/schluessel.salz`, `0600`) –
   weder Benutzer noch Schule noch Server stehen darin. Einträge älterer Versionen (Attribut `account` =
   Benutzer@Schule@Server) ziehen beim ersten Zugriff von selbst um; das Passwort bleibt, der alte Eintrag wird
-  gelöscht. Nur dieser einmalige Umzug nennt den alten Schlüssel noch einmal auf der Befehlszeile. Das Salz
-  verschlüsselt nichts; löschst du es, gehören die Einträge im Schlüsselbund keinem Zugang mehr
-  (`secret-tool clear service stundenplan-widget` räumt sie weg) und du gibst die Passwörter neu ein.
+  gelöscht. Nur dieser Umzug nennt den alten Schlüssel noch auf der Befehlszeile, zum Lesen und zum Löschen des
+  alten Eintrags. Scheitert das Speichern, meldet das Widget den Fehler und meldet sich nicht mit dem alten Eintrag
+  an (der nächste Zugriff versucht den Umzug erneut). Scheitert nur das Löschen, räumt jeder weitere Zugriff auf, bis
+  kein alter Eintrag mehr da ist.
+- Das Salz verschlüsselt nichts. Ist es unlesbar oder kaputt, meldet das Widget einen Fehler und überschreibt es
+  nie. Fehlt es, legt das nächste Speichern ein neues an und löscht dabei die Einträge, die keinem Zugang mehr
+  gehören (du gibst die Passwörter neu ein). `secret-tool clear service stundenplan-widget` räumt alle weg.
 - Zwischenspeicher: `~/.cache/stundenplan-widget/state-<zugang>.json`
 - Widgets: `~/.local/share/stundenplan-widget/widgets/*.conkyrc`, Autostart je Widget in `~/.config/autostart/`
 - App-Menü: `~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop`, Symbol unter

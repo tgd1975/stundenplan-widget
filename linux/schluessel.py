@@ -10,14 +10,21 @@ Kennung nachrechnet.
 
 Einträge älterer Versionen (Attribut `account` = Benutzer@Schule@Server) ziehen beim ersten Zugriff um: Passwort unter
 die neue Kennung, alter Eintrag gelöscht. Ob es einen alten Eintrag gibt, zeigt `secret-tool search --all service
-stundenplan-widget` – ohne Konto auf der Befehlszeile. Nur der Umzug selbst nennt den alten Schlüssel noch einmal (zum
-Lesen und Löschen) – einen anderen Weg zu dem alten Eintrag gibt es nicht.
+stundenplan-widget` – ohne Konto auf der Befehlszeile. Nur der Umzug selbst nennt den alten Schlüssel noch einmal, zum
+Lesen und zum Löschen des alten Eintrags; einen anderen Weg dorthin gibt es nicht. Scheitert das Speichern unter der
+Kennung, bekommt der Aufrufer einen KeyringError (es wird nicht mit dem alten Eintrag weitergemacht); scheitert das
+Löschen, räumt jeder weitere Zugriff auf, bis kein alter Eintrag mehr da ist (SI-11).
+
+Ein fehlendes Salz heißt „noch nichts gespeichert“. Ein unlesbares oder kaputtes Salz wird nie überschrieben (KeyringError):
+sonst blieben alle Passwörter unauffindbar im Schlüsselbund liegen. Wird ein neues Salz angelegt, räumt das Anlegen die
+Einträge unter einer früheren Kennung weg – ohne das alte Salz gehört keiner mehr zu einem Zugang.
 """
 import fcntl
 import hashlib
 import hmac
 import json
 import os
+import re
 import secrets
 import shutil
 import subprocess
@@ -93,44 +100,68 @@ def _salz_datei():
     return konfig.pfade.config_dir / "schluessel.salz"
 
 
+def _salz_fehler() -> "KeyringError":
+    return KeyringError(texte.schluessel_fehlgeschlagen_voll(texte.SCHLUESSEL_VORGANG_ZUGRIFF),
+                        texte.schluessel_fehlgeschlagen_kurz(texte.SCHLUESSEL_VORGANG_ZUGRIFF))   # fest: kein Pfad, kein Konto
+
+
 def _salz_lesen() -> str:
-    """Das Salz als Hex-Text; "" solange keins angelegt ist (dann liegt auch noch nichts unter einer Kennung)."""
+    """Das Salz als Hex-Text; "" nur, wenn die Datei fehlt (dann liegt noch nichts unter einer Kennung). Jeder andere
+    Lesefehler und ein ungültiger Inhalt ist ein KeyringError: das Salz wird nie still ersetzt."""
     try:
         salz = _salz_datei().read_text("utf-8").strip()
-        bytes.fromhex(salz)
-        return salz
-    except (OSError, ValueError):
+    except FileNotFoundError:
         return ""
+    except (OSError, ValueError) as e:
+        raise _salz_fehler() from e
+    try:
+        if not salz:
+            raise ValueError("leer")
+        bytes.fromhex(salz)
+    except ValueError as e:
+        raise _salz_fehler() from e
+    return salz
 
 
-def _salz_festlegen(vorschlag: str) -> str:
+def _salz_festlegen(vorschlag: str, behalte: str) -> str:
     """Das Salz anlegen, wenn es noch keins gibt; gibt das gültige zurück. Unter einer Sperre: Widget und
-    Einstellungsfenster legen nie zwei verschiedene an."""
+    Einstellungsfenster legen nie zwei verschiedene an. Beim Anlegen werden die Einträge unter einer früheren Kennung
+    gelöscht (alle außer `behalte`, dem eben gespeicherten); scheitert das, bleibt das Salz ungeschrieben."""
     with konfig.open_lock(konfig.pfade.config_dir / "schluessel.lock") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         salz = _salz_lesen()
         if not salz:
+            for kennung in _konten_im_dienst():
+                if _KENNUNG.fullmatch(kennung) and kennung != behalte:
+                    _loeschen(kennung)
             salz = vorschlag
             konfig.write_private(_salz_datei(), salz)
         return salz
+
+
+_KENNUNG = re.compile("[0-9a-f]{32}")
 
 
 def _kennung(acc: konfig.Account, salz: str) -> str:
     return hmac.new(bytes.fromhex(salz), acc.secret_key.encode("utf-8"), hashlib.sha256).hexdigest()[:32]
 
 
-def _alte_konten() -> set:
-    """Konten der Einträge älterer Versionen (Attribut account = Benutzer@Schule@Server), aus der Ausgabe von
-    `secret-tool search`; auf der Befehlszeile steht nur der Dienst. libsecret schreibt die Attribute auf die Fehlerausgabe
-    (stderr), andere Versionen auf die Standardausgabe – gelesen werden beide. Nicht lesbar: keine (der Zugriff meldet es)."""
-    try:
-        r = _secret_tool("search", "--all", "service", konfig.APP)
-    except KeyringError:
-        return set()
+def _konten_im_dienst() -> set:
+    """Alle Werte des Attributs account unserer Einträge, aus der Ausgabe von `secret-tool search`; auf der Befehlszeile
+    steht nur der Dienst. Die Ausgabe (mit den Passwörtern) wird nur zeilenweise auf `attribute.account =` gelesen und
+    nirgends weitergegeben. libsecret schreibt die Attribute auf die Fehlerausgabe, andere Versionen auf die
+    Standardausgabe – gelesen werden beide. Ein Fehler von `search` ist ein KeyringError (RFB-13: sonst gälte ein Zugang
+    als aufgeräumt, obwohl sein Eintrag bleibt)."""
+    r = _secret_tool("search", "--all", "service", konfig.APP)
     if r.returncode != 0:
-        return set()
+        raise _keyring_failed(r, texte.SCHLUESSEL_VORGANG_LESEN)
     text = r.stdout.decode("utf-8", "replace") + "\n" + r.stderr.decode("utf-8", "replace")
     return {z.split("=", 1)[1].strip() for z in text.splitlines() if z.startswith("attribute.account =")}
+
+
+def _alte_konten() -> set:
+    """Konten (Benutzer@Schule@Server) der Einträge älterer Versionen."""
+    return {k for k in _konten_im_dienst() if not _KENNUNG.fullmatch(k)}
 
 
 def _loeschen(account: str):
@@ -140,9 +171,9 @@ def _loeschen(account: str):
         raise _keyring_failed(r, texte.SCHLUESSEL_VORGANG_LOESCHEN)
 
 
-def _alten_eintrag_loeschen(acc: konfig.Account):
+def _alten_eintrag_loeschen(acc: konfig.Account, alte: Optional[set] = None):
     """Der Umzug, Teil 2 – der einzige Aufruf, der den alten Schlüssel noch auf der Befehlszeile nennt."""
-    if acc.secret_key in _alte_konten():
+    if acc.secret_key in (_alte_konten() if alte is None else alte):
         _loeschen(acc.secret_key)
 
 
@@ -157,7 +188,7 @@ def store_password(acc: konfig.Account, password: str):
     vorschlag = salz or secrets.token_hex(16)   # erst nach dem Speichern festgehalten: ohne Schlüsselbund bleibt nichts liegen
     kennung = _kennung(acc, vorschlag)
     _speichern(kennung, password)
-    salz = _salz_festlegen(vorschlag)
+    salz = _salz_festlegen(vorschlag, kennung)
     if salz != vorschlag:   # ein zweiter Prozess war schneller und hat ein anderes Salz festgelegt: dorthin
         _speichern(_kennung(acc, salz), password)
         _loeschen(kennung)
@@ -166,22 +197,22 @@ def store_password(acc: konfig.Account, password: str):
 
 
 def load_password(acc: konfig.Account) -> str:
-    """Passwort aus dem Schlüsselbund; "" wenn keins gespeichert ist. KeyringError, wenn er nicht erreichbar ist."""
+    """Passwort aus dem Schlüsselbund; "" wenn keins gespeichert ist. KeyringError, wenn er nicht erreichbar ist, das
+    Salz unbrauchbar ist, der Umzug eines alten Eintrags scheitert oder dessen Löschen (dann beim nächsten Zugriff
+    wieder)."""
     salz = _salz_lesen()
-    if salz:
-        r = _secret_tool("lookup", "service", konfig.APP, "account", _kennung(acc, salz))
-        if r.returncode == 0 and r.stdout:
-            return r.stdout.decode("utf-8").rstrip("\n")
-        if r.returncode != 0 and r.stderr.strip():   # nicht gefunden: Exit 1 ohne Meldung
-            raise _keyring_failed(r, texte.SCHLUESSEL_VORGANG_LESEN)
-    if acc.secret_key in _alte_konten():   # Eintrag einer älteren Version: umziehen
+    r = _secret_tool("lookup", "service", konfig.APP, "account", _kennung(acc, salz)) if salz else None
+    if r is not None and r.returncode != 0 and r.stderr.strip():   # nicht gefunden: Exit 1 ohne Meldung
+        raise _keyring_failed(r, texte.SCHLUESSEL_VORGANG_LESEN)
+    alte = _alte_konten()
+    if r is not None and r.returncode == 0 and r.stdout:
+        _alten_eintrag_loeschen(acc, alte)   # nach einem gescheiterten Umzug: aufräumen, bis nichts Altes mehr da ist
+        return r.stdout.decode("utf-8").rstrip("\n")
+    if acc.secret_key in alte:   # Eintrag einer älteren Version: umziehen
         alt = _secret_tool("lookup", "service", konfig.APP, "account", acc.secret_key)
         if alt.returncode == 0 and alt.stdout:
             password = alt.stdout.decode("utf-8").rstrip("\n")
-            try:
-                store_password(acc, password)
-            except KeyringError:
-                pass   # der alte Eintrag gilt weiter; der nächste Zugriff versucht den Umzug noch einmal
+            store_password(acc, password)   # scheitert es, bleibt der KeyringError: nicht mit dem alten Eintrag weitermachen
             return password
         if alt.returncode != 0 and alt.stderr.strip():
             raise _keyring_failed(alt, texte.SCHLUESSEL_VORGANG_LESEN)
@@ -213,8 +244,9 @@ def delete_password(acc: konfig.Account):
     Eintrag da“ ist kein Fehler, jeder andere Rückgabewert von `secret-tool clear` schon."""
     try:
         salz = _salz_lesen()
+        alte = _alte_konten()   # vor dem Löschen: ohne Antwort der Suche bleibt alles, wie es war
         if salz:
             _loeschen(_kennung(acc, salz))
-        _alten_eintrag_loeschen(acc)   # noch nicht umgezogen: der alte Eintrag soll auch weg
+        _alten_eintrag_loeschen(acc, alte)   # noch nicht umgezogen: der alte Eintrag soll auch weg
     finally:
         _forget_legacy(acc)
