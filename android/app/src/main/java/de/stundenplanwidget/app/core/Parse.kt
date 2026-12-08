@@ -79,17 +79,21 @@ object Parse {
         "Eacute" to "É", "Ccedil" to "Ç", "scaron" to "š", "Scaron" to "Š", "zcaron" to "ž", "Zcaron" to "Ž",
     )
 
-    /** Beliebige WebUntis-Datumsangabe → yyyymmdd (0 = unbekannt).
+    /** Beliebige WebUntis-Datumsangabe → yyyymmdd (0 = unbekannt, auch ein Tag, den es nicht gibt).
      *  Akzeptiert 20261207, "20261207", "2026-12-07", "2026-12-07T08:00[:00][Z|+01:00]". */
     fun date(v: Any?): Int {
         if (v == null || v == JSONObject.NULL || v == "" || v is Boolean) return 0
         if (v is Number) {
             val i = v.toLong()
-            return if (i in 19000101..29991231) i.toInt() else 0
+            return if (i in 19000101..29991231 && validDate(i.toInt())) i.toInt() else 0
         }
         val m = DATE_RE.find(v.toString().trim()) ?: return 0
-        return (m.groupValues[1] + m.groupValues[2] + m.groupValues[3]).toInt()
+        val i = (m.groupValues[1] + m.groupValues[2] + m.groupValues[3]).toInt()
+        return if (validDate(i)) i else 0
     }
+
+    /** Ist yyyymmdd ein Tag im Kalender? (20261345 nicht – damit rechnet nichts weiter.) */
+    fun validDate(i: Int): Boolean = try { Rules.fromUntis(i); true } catch (_: java.time.DateTimeException) { false }
 
     /** Uhrzeit → hmm (z. B. 745). Akzeptiert 745, "0745", "07:45", "2026-12-07T07:45". */
     fun time(v: Any?): Int {
@@ -152,7 +156,8 @@ object Parse {
 
     fun lesson(v: Any?): Lesson? {
         val d = v as? JSONObject ?: return null
-        if (!truthy(d.opt("date"))) return null
+        val date = date(d.opt("date"))
+        if (date == 0) return null   // fehlt oder gibt es nicht (20261345)
         val su = names(d.opt("su")); val te = names(d.opt("te")); val ro = names(d.opt("ro"))
         var subject = su.short
         var subjectLong = su.long
@@ -167,7 +172,7 @@ object Parse {
         }
         val kl = (d.opt("kl") as? JSONArray).objects().firstOrNull()
         return Lesson(
-            date = d.i("date"), start = d.i("startTime"), end = d.i("endTime"),
+            date = date, start = d.i("startTime"), end = d.i("endTime"),
             subject = subject, subjectLong = subjectLong,
             teacher = te.short, teacherLong = te.long, teacherOrg = te.org, teacherChanged = te.changed,
             room = ro.short, roomLong = ro.long, roomOrg = ro.org, roomChanged = ro.changed,
