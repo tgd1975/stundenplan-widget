@@ -26,7 +26,12 @@ fi
 umask 077
 arbeit=$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/signieren.XXXXXX")
 schluesselbund="$arbeit/signieren.keychain-db"
+suchliste=""
 aufraeumen() {
+  if [ -n "$suchliste" ]; then
+    # shellcheck disable=SC2086  # Liste von Pfaden ohne Leerzeichen
+    security list-keychains -d user -s $suchliste || echo "Warnung: Suchliste der Schlüsselbunde nicht zurückgesetzt" >&2
+  fi
   if [ -e "$schluesselbund" ]; then
     security delete-keychain "$schluesselbund" || echo "Warnung: Schlüsselbund nicht gelöscht" >&2
   fi
@@ -42,6 +47,12 @@ printf '%s\n' "$schluessel" > "$arbeit/schluessel.pem"
 printf '%s\n' "$zertifikat" > "$arbeit/zertifikat.pem"
 
 security create-keychain -p "$kbpasswort" "$schluesselbund"
+# codesign findet die Identität nur über die Suchliste der Schlüsselbunde („The specified item could not be found in
+# the keychain“, auch mit --keychain); der eigene Schlüsselbund kommt für die Dauer des Skripts dazu, danach geht es zurück.
+alte=$(security list-keychains -d user | tr -d '"' | tr '\n' ' ')
+suchliste=$alte
+# shellcheck disable=SC2086
+security list-keychains -d user -s "$schluesselbund" $alte
 security set-keychain-settings -lut 3600 "$schluesselbund"
 security unlock-keychain -p "$kbpasswort" "$schluesselbund"
 # Der Schlüssel ist unverschlüsselt (er liegt nur als Secret). `security import` liest je nach macOS-Version das

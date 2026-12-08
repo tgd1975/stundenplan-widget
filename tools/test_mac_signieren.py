@@ -33,6 +33,7 @@ case "$1" in
     if [ -n "${IMPORT_OPENSSL_FEHLER:-}" ] && [ "$typ" = priv ] && [ "$form" = openssl ]; then exit 1; fi
     if [ -n "${IMPORT_PRIV_FEHLER:-}" ] && [ "$typ" = priv ]; then exit 1; fi ;;
   find-identity) [ -n "${KEINE_IDENTITAET:-}" ] || printf '  1) %s "Probe" (CSSMERR_TP_NOT_TRUSTED)\\n     1 identities found\\n' "$KENNUNG" ;;
+  list-keychains) case " $* " in *" -s "*) ;; *) printf '    "/Users/x/login.keychain-db"\\n' ;; esac ;;
   delete-keychain) rm -f "$2" ;;
 esac
 """
@@ -101,8 +102,9 @@ class SignierenTest(Attrappen):
         p, log = self.laufen(**SECRETS)
         self.assertEqual(p.returncode, 0, p.stderr)
         cmds = [z.split()[1] for z in log if z.startswith("security")]
-        self.assertEqual(cmds, ["create-keychain", "set-keychain-settings", "unlock-keychain", "import", "import",
-                                "set-key-partition-list", "find-identity", "delete-keychain"])
+        self.assertEqual(cmds, ["create-keychain", "list-keychains", "list-keychains", "set-keychain-settings", "unlock-keychain",
+                                "import", "import", "set-key-partition-list", "find-identity", "list-keychains",
+                                "delete-keychain"])
         importe = [z for z in log if z.startswith("security import")]
         self.assertIn("-t priv -f openssl -T /usr/bin/codesign", importe[0])
         self.assertIn("-t cert -f openssl", importe[1])
@@ -115,6 +117,11 @@ class SignierenTest(Attrappen):
         # Signiert wird, bevor der Schlüsselbund verschwindet
         self.assertLess(log.index(sign[0]), log.index(next(z for z in log if "delete-keychain" in z)))
         self.assertIn(KENNUNG, p.stdout)
+        # Der eigene Schlüsselbund steht für die Dauer in der Suchliste, danach ist sie wieder wie vorher
+        listen = [z for z in log if z.startswith("security list-keychains") and " -s " in z]
+        self.assertEqual(len(listen), 2)
+        self.assertRegex(listen[0], r"-s \S+signieren\.keychain-db /Users/x/login\.keychain-db")
+        self.assertTrue(listen[1].endswith("-s /Users/x/login.keychain-db"), listen[1])
 
     def test_pem_kommt_unveraendert_an(self):
         self.laufen(**SECRETS)
