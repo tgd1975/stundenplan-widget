@@ -30,8 +30,7 @@ VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "goth")
 BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/erledigt/website.md leer
-ALTE_BILDER = {"linux-einstellungen.png", "linux-stundenplan.png",
-               "schmuck.png", "windows-menu.png", "windows-widgets.png"}
+ALTE_BILDER = {"schmuck.png", "windows-menu.png"}
 UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
 
 
@@ -124,6 +123,19 @@ class AussehenTest(unittest.TestCase):
         for f in dateien:
             fremd = set(re.findall(r"#[0-9a-fA-F]{3,6}\b", f.read_text(encoding="utf-8"))) - erlaubt
             self.assertEqual(fremd, set(), f.name)
+
+
+class MusterTest(unittest.TestCase):
+    """docs/gestaltung/muster.html (Quelle von muster.png) trägt die Werte aus tokens.json."""
+
+    def test_muster_quelle_passt_zu_tokens(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import muster_bild
+        tokens = json.loads((DOCS / "gestaltung" / "tokens.json").read_text(encoding="utf-8"))
+        html = (DOCS / "gestaltung" / "muster.html").read_text(encoding="utf-8")
+        self.assertEqual(html, muster_bild.quelle_erneuern(html, tokens),
+                         "muster.html passt nicht zu tokens.json – uv run tools/muster_bild.py")
+        self.assertTrue((DOCS / "gestaltung" / "muster.png").is_file())
 
 
 class KontrastTest(unittest.TestCase):

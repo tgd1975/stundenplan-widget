@@ -6,6 +6,9 @@ dem Programm AltStore.
 
 <!-- geprueft: iphone -->
 
+![Das Stundenplan-Widget auf dem iPhone: die Stunden von morgen mit Uhrzeit, Fach, Lehrkraft und Raum](../assets/bilder/iphone-stundenplan-standard-hell.png#only-light){ width="360" }
+![Das Stundenplan-Widget auf dem iPhone: die Stunden von morgen mit Uhrzeit, Fach, Lehrkraft und Raum](../assets/bilder/iphone-stundenplan-standard-dunkel.png#only-dark){ width="360" }
+
 Du brauchst:
 
 - iOS 17 oder neuer, also ein iPhone XS, XR oder neuer

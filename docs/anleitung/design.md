@@ -39,6 +39,11 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
     3. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
     4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind.
 
+    <div class="sw-einstellung" markdown>
+    ![Einstellungen auf dem iPhone: die Auswahl des Designs und des Fests](../assets/bilder/iphone-einstellung_design-standard-hell.png#only-light)
+    ![Einstellungen auf dem iPhone: die Auswahl des Designs und des Fests](../assets/bilder/iphone-einstellung_design-standard-dunkel.png#only-dark)
+    </div>
+
 === "Mac"
 
     1. Klick auf das Symbol in der Menüleiste.
@@ -58,6 +63,11 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
     2. Wähle auf der Seite **Anzeige** unter **Design** deine Farben.
     3. Wähle dort unter **Feste** dein Fest.
     4. Den Geburtstag trägst du auf der Seite **Kinder** ein.
+
+    <div class="sw-einstellung" markdown>
+    ![Einstellungen unter Linux: die Seite Anzeige mit der Auswahl des Designs und des Fests](../assets/bilder/linux-einstellung_design-standard-hell.png#only-light)
+    ![Einstellungen unter Linux: die Seite Anzeige mit der Auswahl des Designs und des Fests](../assets/bilder/linux-einstellung_design-standard-dunkel.png#only-dark)
+    </div>
 
 ## Farbvorlagen
 
