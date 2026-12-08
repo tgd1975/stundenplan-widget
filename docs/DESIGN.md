@@ -135,7 +135,7 @@ stehen in [`konzepte/feste.md`](../konzepte/feste.md).
 | | weihnachten | 24.12. | `krippe` |
 | | weihnachten | 26.12. | `engel` |
 | | weihnachten | 6.1. (Dreikönig) | `stern` |
-| | weihnachten | 25.12., 27.–30.12. und 2.–5.1. (dazwischen Silvester und Neujahr) | `weihnachten` (Tannenbaum) |
+| | weihnachten | 25.12., 27.–30.12. und 2.–5.1. (dazwischen Silvester und Neujahr) | `weihnachten` (Christbaum) |
 | chanukka | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | `chanukka1` … `chanukka8` (Leuchter) |
 | ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | `ramadan` (Mondsichel, Laterne) |
 | | zuckerfest | 1.–3. Schawwal | `zuckerfest` (festliche Mondsichel) |

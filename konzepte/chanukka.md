@@ -1,6 +1,6 @@
 # Chanukka im stundenplan-widget – Konzept zur Durchsicht
 
-Stand: 7. Dezember 2026
+Stand: 8. Dezember 2026
 
 ## Worum es geht
 
@@ -43,7 +43,7 @@ Das Datum wird nach dem jüdischen Kalender exakt berechnet: Chanukka beginnt am
 | 2029 | Sa, 1. Dezember | So, 9. Dezember |
 | 2030 | Fr, 20. Dezember | Sa, 28. Dezember |
 
-Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung. Er berücksichtigt weder die tatsächliche Dunkelheit am Wohnort noch Schabbat (Zünden am Freitag vor Schabbatbeginn, am Samstag erst nach Hawdala).
+Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung; wann es am Wohnort dunkel wird, spielt keine Rolle.
 
 ## Bewusste Entscheidungen
 
@@ -58,7 +58,7 @@ Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung. Er
 
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
-1. **16-Uhr-Regel:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Sollten Freitag und Samstag (Schabbat) anders behandelt werden?
+1. **16-Uhr-Regel:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung?
 2. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
 3. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger?
 4. **Symbole:** Passt es, dass nur der Leuchter gezeigt wird – ohne Dreidel, Speisen und Davidstern?

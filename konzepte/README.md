@@ -9,7 +9,7 @@ Ordner gehört nicht zur Website.
 | [feste.md](feste.md) | Allgemeine Regeln für alle Feste: kein Text, Bilder, Symbole, Reihenfolge (Geburtstag, Silvester und Neujahr, Fest, Jahreszeit) | entschieden |
 | [chanukka.md](chanukka.md) | Chanukka: Zeitraum, Lichterzahl, Leuchter, Termine | zur Durchsicht |
 | [ramadan-zuckerfest.md](ramadan-zuckerfest.md) | Ramadan und Zuckerfest: Zeitraum, Bilder, Termine, Verschiebung | zur Durchsicht |
-| [weihnachten.md](weihnachten.md) | Weihnachten: Advent bis 6. Jänner, Bilder (Adventkranz, Tannenbaum) | zur Durchsicht |
+| [weihnachten.md](weihnachten.md) | Weihnachten: Advent bis 6. Jänner, Bilder (Adventkranz, Christbaum) | zur Durchsicht |
 | [lehrer.md](lehrer.md) | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11), Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
 | [website.md](website.md) | Website neu ordnen: Befund, Navigation, Seiten der Widgets, Bilder | umgesetzt am 2026-12-07, offen nur die Plattformbilder für Linux, iPhone und Windows (W-6, TD-41) |
 
