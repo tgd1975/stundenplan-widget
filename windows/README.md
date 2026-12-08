@@ -120,8 +120,11 @@ Serverantworten. Regeln (SI-7), auf allen Plattformen gleich (`anonymize` in `li
 
 - Texte werden zu `<Text, 12 Zeichen>` (Unicode-Codepunkte); stehen bleiben nur leere Texte, `true`/`false`,
   Datums- und Zeitformen und Aufzählungswerte (`A-Z a-z 0-9 _ -`, höchstens 40 Zeichen) unter den bekannten Schlüsseln.
-- Kennungen (Zahlen größer 0 unter `id` und Schlüsseln, die auf `Id`/`Ids` enden, und Objektschlüssel aus Ziffern)
-  werden durch Nummern 1, 2, 3 … ersetzt, gleiche Kennung = gleiche Nummer im ganzen Bericht. Werte unter Schlüsseln mit
+- Kennungen (jede Zahl größer 0 unter `id` und Schlüsseln, die auf `Id`/`Ids` enden, und Objektschlüssel aus Ziffern)
+  werden durch Nummern 1, 2, 3 … ersetzt, gleiche Kennung = gleiche Nummer im ganzen Bericht. Das gilt in jeder
+  Schreibweise (`1234`, `1234.0`, `1.234e3`, `12340e-1`) und jeder Größe; gleich ist, was mathematisch gleich ist,
+  ohne Rundung. Dafür liest die Diagnose die Zahlen der Antworten als Text (`RawJson.cs`), nicht über double oder
+  decimal; der Rohtext einer Kennung kommt nie in die Datei. Werte unter Schlüsseln mit
   „birth“ werden `<Datum>`. Listen sind auf drei Einträge gekürzt, mehr als 12 Ebenen werden zu `…`.
 - Fehler im Bericht sind feste Texte der Form `<Code>: <fester Text>` (`error`, `sectionErrors`, `messagesError`):
   nichts vom Server, Zugang (Server, Schule, Benutzer, Klasse) oder von Windows. Eine fremde Ausnahme steht nur als

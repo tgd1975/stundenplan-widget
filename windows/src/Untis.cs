@@ -46,6 +46,14 @@ namespace StundenplanWidget
             if (Trace != null) Trace.Add(new TraceEntry(what, status, body));
         }
 
+        /// Für die Diagnose: die Antwort noch einmal lesen, mit Zahlen als Rohtext (RawJson); gelingt das nicht, der
+        /// schon gelesene Baum. Nur mit Mitschnitt aufrufen.
+        static object RawTree(string text, object fallback)
+        {
+            try { return RawJson.Parse(text); }
+            catch (FormatException) { return fallback; }
+        }
+
         // SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS mit mindestens TLS 1.2. Einzige Ausnahme ist
         // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – den Schalter setzen nur die Tests
         // im Code, es gibt dafür keine Einstellung und keine Umgebungsvariable.
@@ -284,7 +292,11 @@ namespace StundenplanWidget
             }
             var root = Json.Obj(parsed);
             if (root == null) throw new UntisException(0, "Unerwartete Antwort (" + method + ").", UnexpectedFixed);
-            Record("rpc:" + method, status, root.ContainsKey("result") ? root["result"] : Json.Get(root, "error"));
+            if (Trace != null)
+            {
+                var traced = Json.Obj(RawTree(text, root)) ?? root;
+                Record("rpc:" + method, status, traced.ContainsKey("result") ? traced["result"] : Json.Get(traced, "error"));
+            }
             var err = Json.Obj(Json.Get(root, "error"));
             if (err != null)
             {
@@ -367,7 +379,7 @@ namespace StundenplanWidget
             }
             if (status >= 300) { Record(path, status, Head(text)); throw HttpError(status, text, LastSegment(path)); }
             object result = ParseJson(text, path);
-            Record(path, status, result);
+            if (Trace != null) Record(path, status, RawTree(text, result));
             return result;
         }
 
@@ -390,7 +402,7 @@ namespace StundenplanWidget
             int status = Http("GET", BaseUrl + "/WebUntis/" + path + Query(query), Headers("application/json"), null, out text);
             if (status >= 300) { Record(path, status, Head(text)); throw HttpError(status, text, LastSegment(path)); }
             var root = Json.Obj(ParseJson(text, path));
-            Record(path, status, root);
+            if (Trace != null) Record(path, status, RawTree(text, root));
             var data = Json.Obj(Json.Get(root, "data"));
             if (data != null)
             {

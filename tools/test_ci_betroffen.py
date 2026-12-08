@@ -31,6 +31,8 @@ class TabelleTest(unittest.TestCase):
         self.pruefen({"windows/src/App.cs": ["windows"], "windows/tests/Test.cs": ["windows"]})
         # die Tests lesen die Testfälle der Diagnose von Android
         self.pruefen({"android/app/src/test/resources/diagnose/anonymisieren.json": ["windows", "android", "ios", "mac"]})
+        # und die Farben der Gestaltung
+        self.pruefen({"docs/gestaltung/tokens.json": ["windows", "docs"]})
 
     def test_android(self):
         self.pruefen({"android/app/build.gradle.kts": ["android"], "android/.gitignore": ["android"],

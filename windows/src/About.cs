@@ -20,7 +20,7 @@ namespace StundenplanWidget
             + "\n\nInoffizielles Projekt, nicht mit der Untis GmbH verbunden.";
         public const string Promise = "Keine Werbung, kein Tracking, keine Server außer WebUntis.";
         public const string DebugHint = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge.";
-        public const string DiagnoseHint = "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Passwörter kommen nie hinein. Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.";
+        public const string DiagnoseHint = "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.";
         public const string NoAccount = "Bitte zuerst einen Zugang hinzufügen.";
         public const string DiagnoseRunning = "Diagnose wird erstellt … (kann eine halbe Minute dauern)";
         public const string Website = "https://tgd1975.github.io/stundenplan-widget/";

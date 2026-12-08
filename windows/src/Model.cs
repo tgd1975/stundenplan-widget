@@ -280,6 +280,7 @@ namespace StundenplanWidget
         public static int ToInt(object v)
         {
             if (v == null || v is bool) return 0;
+            if (v is RawNumber) v = v.ToString();   // Zahl als Rohtext (RawJson, nur Diagnose und Tests)
             try { return Convert.ToInt32(v, CultureInfo.InvariantCulture); } catch { return 0; }
         }
         public static bool Bool(IDictionary<string, object> d, string key)

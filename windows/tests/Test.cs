@@ -65,6 +65,7 @@ class T
         Section("Diagnose: Regeln", DiagnoseRules);
         Section("Diagnose: Mock, SI-7", DiagnoseMock);
         Section("Diagnose: gemeinsame Fälle", DiagnoseCases);
+        Section("Diagnose: Kennungen in jeder Zahlform", DiagnoseNumbers);
         Section("Diagnose: feste Fehlertexte", DiagnoseErrorTexts);
         Section("Diagnose: Werte aus dem Mock", DiagnoseMockValues);
         Section("Diagnose: Kennungen", DiagnoseIds);
@@ -674,7 +675,7 @@ class T
               && AboutInfo.Source == "https://github.com/tgd1975/stundenplan-widget" && AboutInfo.Issues == "https://github.com/tgd1975/stundenplan-widget/issues/new/choose", "");
         Check("Texte der Info nach Entscheidung des Besitzers", AboutInfo.Promise == "Keine Werbung, kein Tracking, keine Server außer WebUntis."
               && AboutInfo.DebugHint == "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
-              && AboutInfo.DiagnoseHint.StartsWith("Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Passwörter kommen nie hinein.")
+              && AboutInfo.DiagnoseHint.StartsWith("Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein.")
               && AboutInfo.NoAccount == "Bitte zuerst einen Zugang hinzufügen." && AboutInfo.DiagnoseRunning == "Diagnose wird erstellt … (kann eine halbe Minute dauern)", "");
         Check("Copyright", AboutInfo.Copyright == "© 2026 tgd1975", AboutInfo.Copyright);
         string versionen = FindInRepo(Path.Combine("tools", "versionen.py"));
@@ -860,13 +861,10 @@ class T
     // ------------------------------------------------------------ Diagnose: gemeinsame Fälle und feste Fehlertexte (SI-7)
     const string DiagnoseFile = "android/app/src/test/resources/diagnose/anonymisieren.json";
 
-    static bool IsNum(object o) { return o is int || o is long || o is decimal || o is double || o is float || o is short || o is byte; }
+    static bool IsNum(object o) { return Diagnose.NumberKey(o) != null; }
 
-    static bool NumEq(object a, object b)
-    {
-        try { return Convert.ToDecimal(a, System.Globalization.CultureInfo.InvariantCulture) == Convert.ToDecimal(b, System.Globalization.CultureInfo.InvariantCulture); }
-        catch (OverflowException) { return Convert.ToDouble(a, System.Globalization.CultureInfo.InvariantCulture) == Convert.ToDouble(b, System.Globalization.CultureInfo.InvariantCulture); }
-    }
+    /// Mathematisch gleich, ohne Rundung (Vergleichsschlüssel der Diagnose: 1.5 = 1.50, 0.0 = 0, 1234 = 1.234e3).
+    static bool NumEq(object a, object b) { return Diagnose.NumberKey(a) == Diagnose.NumberKey(b); }
 
     /// Gleich als JSON: Zahlen numerisch (1.5 = 1.5, 0.0 = 0), Objekte ohne Rücksicht auf die Reihenfolge.
     static bool JsonEq(object a, object b, string path, out string diff)
@@ -898,14 +896,9 @@ class T
     {
         string file = FindInRepo(DiagnoseFile);
         if (file == null) return null;
-        string text = File.ReadAllText(file, Encoding.UTF8);
-        try { return Json.Obj(Json.Parse(text)); }
-        catch (InvalidOperationException)
-        {
-            // Der Serializer von Mono lehnt den leeren Objektschlüssel ab (der .NET Framework nimmt ihn). Der Ersatz ist
-            // wie der leere Schlüssel weder Ziffernfolge noch Kennung noch behaltener Schlüssel, die Regeln sehen ihn gleich.
-            return Json.Obj(Json.Parse(System.Text.RegularExpressions.Regex.Replace(text, "\"\"\\s*:", "\"<leerer Schlüssel>\":")));
-        }
+        // Zahlen als Rohtext (RawJson): die Fälle enthalten Zahlen außerhalb von double, decimal und Int64. Der Leser kürzt
+        // keine Schlüssel und nimmt den leeren Schlüssel (anders als JavaScriptSerializer unter Mono).
+        return Json.Obj(RawJson.Parse(File.ReadAllText(file, Encoding.UTF8)));
     }
 
     static void DiagnoseCases()
@@ -921,17 +914,85 @@ class T
             var input = Json.Arr(Json.Get(c, "eingabe")); var expected = Json.Arr(Json.Get(c, "erwartet"));
             var ids = new Dictionary<string, int>();   // je Fall eine leere Tabelle, alle Antworten des Falls teilen sie
             string diff = "";
-            if (Type.GetType("Mono.Runtime") != null && Json.Str(c, "name") == "kennung_ziffernschluessel_ascii_und_nullen")
-            {
-                // Der Serializer von Mono kürzt Objektschlüssel (" 12" wird "12"); der .NET Framework nicht – der Fall läuft nur dort.
-                Check("Fall " + Json.Str(c, "name") + " (nur unter .NET Framework geprüft)", true, "Mono übersprungen");
-                continue;
-            }
             bool ok = input != null && expected != null && input.Count == expected.Count;
             for (int i = 0; ok && i < input.Count; i++)
                 ok = JsonEq(Diagnose.Anonymize(input[i], ids), expected[i], "[" + i + "]", out diff);
             Check("Fall " + Json.Str(c, "name"), ok, diff);
         }
+    }
+
+    /// Anonymisiert JSON-Text (Zahlen als Rohtext) mit einer Tabelle und gibt das JSON zurück.
+    static string AnonText(string json, Dictionary<string, int> ids)
+    {
+        return Json2(Diagnose.Anonymize(RawJson.Parse(json), ids));
+    }
+
+    /// Kennungen in jeder Schreibweise und Größe (Regel des Besitzers, SI-7): jede Zahl > 0 unter einem Kennungsschlüssel
+    /// wird zur Ersatznummer, gleiche Nummer genau bei mathematisch gleichem Wert, nie der Rohtext.
+    static void DiagnoseNumbers()
+    {
+        string big = "1" + new string('0', 399), big2 = "9" + new string('8', 399);
+        var ids = new Dictionary<string, int>();
+        // 1234 in allen Schreibweisen: eine Nummer
+        string json = AnonText("{\"a\":1234,\"b\":1234.0,\"c\":1234e0,\"d\":1.234e3,\"e\":12340e-1,\"f\":1234e0000000,\"g\":0.1234e4,\"h\":1234E+0,\"i\":1234.000e000,\"j\":123400e-2}", ids);
+        var r = Json.Obj(RawJson.Parse(json));
+        Check("ohne Kennungsschlüssel bleiben Zahlen unverändert stehen", json.Contains("\"f\": 1234e0000000") && r.Count == 10, json.Replace("\n", "|"));
+        ids = new Dictionary<string, int>();
+        json = AnonText("{\"aId\":1234,\"bId\":1234.0,\"cId\":1234e0,\"dId\":1.234e3,\"eId\":12340e-1,\"fId\":1234e0000000,\"gId\":0.1234e4,\"hId\":1234E+0,\"iId\":1234.000e000,\"jId\":123400e-2,\"kId\":1234e-0,\"lId\":[1234, 1.234e3]}", ids);
+        r = Json.Obj(RawJson.Parse(json));
+        bool all1 = true;
+        foreach (var kv in r) if (!(kv.Key == "lId" ? Is(((System.Collections.IList)kv.Value)[0], 1) && Is(((System.Collections.IList)kv.Value)[1], 1) : Is(kv.Value, 1))) all1 = false;
+        Check("1234 in jeder Schreibweise = eine Nummer", all1 && ids.Count == 1, json.Replace("\n", "|"));
+        Check("Ziffern-Schlüssel \"01234\" teilt die Nummer", Json2(Diagnose.Anonymize(RawJson.Parse("{\"01234\":{\"x\":1},\"qId\":1.234e3}"), ids)).Replace("\n", "").Replace(" ", "") == "{\"1\":{\"x\":1},\"qId\":1}", "");
+
+        // verschiedene Werte: verschiedene Nummern, auch wenn sie als double oder decimal gleich wären
+        ids = new Dictionary<string, int>();
+        json = AnonText("{\"aId\":1.5,\"bId\":1.50000000000000000001,\"cId\":1.50,\"dId\":1500e-3,\"eId\":0.15e1,\"fId\":12345678901234567890,\"gId\":12345678901234567891,\"hId\":123456789e400,\"iId\":1.23456789e408,"
+                        + "\"jId\":1e-400,\"kId\":0.1e-399,\"lId\":" + big + ",\"mId\":1e399,\"nId\":" + big2 + ",\"oId\":1e99999999999999999999,\"pId\":10e99999999999999999998,\"qId\":1e99999999999999999998,\"rId\":1e-99999999999999999999,\"sId\":0.1e-99999999999999999998}", ids);
+        r = Json.Obj(RawJson.Parse(json));
+        var expect = new Dictionary<string, int> { { "aId", 1 }, { "bId", 2 }, { "cId", 1 }, { "dId", 1 }, { "eId", 1 }, { "fId", 3 }, { "gId", 4 }, { "hId", 5 }, { "iId", 5 },
+            { "jId", 6 }, { "kId", 6 }, { "lId", 7 }, { "mId", 7 }, { "nId", 8 }, { "oId", 9 }, { "pId", 9 }, { "qId", 10 }, { "rId", 11 }, { "sId", 11 } };
+        var wrong = new List<string>();
+        foreach (var kv in expect) if (!r.ContainsKey(kv.Key) || !Is(r[kv.Key], kv.Value)) wrong.Add(kv.Key + "=" + (r.ContainsKey(kv.Key) ? r[kv.Key] : "fehlt") + " statt " + kv.Value);
+        Check("verschiedene Werte, gleiche Werte (ohne Rundung, beliebig groß)", wrong.Count == 0, string.Join(", ", wrong.ToArray()));
+        Check("nie der Rohtext", !json.Contains("e400") && !json.Contains("e-400") && !json.Contains("e408") && !json.Contains("0000000000") && !json.Contains("12345678901234567890"), json.Length + " Zeichen");
+
+        // Ziffern-Schlüssel in beliebiger Länge teilen die Nummer mit der Zahl
+        ids = new Dictionary<string, int>();
+        json = AnonText("{\"" + big + "\":{\"x\":1},\"personId\":" + big + ",\"" + big2 + "\":2,\"studentId\":1e399,\"000" + big2 + "\":3,\"1000\":4,\"kId\":1e3}", ids);
+        r = Json.Obj(RawJson.Parse(json));
+        Check("400-stellige Ziffern-Schlüssel und Zahlen teilen die Nummer", r.ContainsKey("1") && Is(r["personId"], 1) && r.ContainsKey("2") && Is(r["studentId"], 1) && Is(r["kId"], 3) && r.ContainsKey("3") && !json.Contains(big), json.Length + " Zeichen, " + r.Count + " Schlüssel");
+
+        // null, negativ und Null bleiben (in der Schreibweise der Antwort), keine Nummer verbraucht
+        ids = new Dictionary<string, int>();
+        json = AnonText("{\"aId\":0,\"bId\":0.0,\"cId\":-1,\"dId\":-1234e0,\"eId\":0e5,\"fId\":-0,\"gId\":[0,-1],\"hId\":1e-400}", ids);
+        r = Json.Obj(RawJson.Parse(json));
+        Check("0, negative und 0e5 bleiben; die nächste Kennung ist 1", json.Contains("\"dId\": -1234e0") && json.Contains("\"eId\": 0e5") && Is(r["hId"], 1) && ids.Count == 1, json.Replace("\n", "|"));
+        Check("Zahlenvergleich: 1.5 ≠ 1.50000000000000000001, 0.0 = 0, -0 = 0",
+              !NumEq(new RawNumber("1.5"), new RawNumber("1.50000000000000000001")) && NumEq(new RawNumber("0.0"), new RawNumber("0")) && NumEq(new RawNumber("-0"), new RawNumber("0")) && NumEq(1234, new RawNumber("1.234e3"))
+              && NumEq(1234.0, 1234m) && NumEq(new RawNumber("1e0"), 1), "");
+        // der Mitschnitt einer echten Antwort (UntisClient): Zahlen als Rohtext, nicht über double oder decimal (was der Leser der App
+        // selbst nicht mehr liest, etwa 123456789e400, kommt gar nicht erst in den Mitschnitt: dann „Unerwartete Antwort – kein JSON.“)
+        using (var fake = new FakeServer())
+        {
+            fake.Handler = delegate (string path, string body)
+            {
+                return new Reply(200, "{\"jsonrpc\":\"2.0\",\"id\":\"x\",\"result\":{\"personId\":1.234e3,\"klasseId\":1234,\"studentIds\":[12340e-1,1234567890123456789012345678901234567890],\"n\":1e300}}");
+            };
+            var cl = new UntisClient(fake.Url, "gym-musterstadt");
+            cl.Trace = new List<TraceEntry>();
+            cl.Rpc("getPerson", null);
+            string tj = Json2(Diagnose.Anonymize(cl.Trace[0].Body, new Dictionary<string, int>()));
+            Check("Antwort mit Zahlen in jeder Form: Kennungen zu Nummern", tj.Replace("\n", "").Replace(" ", "") == "{\"personId\":1,\"klasseId\":1,\"studentIds\":[1,2],\"n\":1e300}", tj.Replace("\n", "|"));
+        }
+        Check("Leser: ungültiges JSON wird abgelehnt", Thrown2("{\"a\":01}") && Thrown2("{\"a\":1.}") && Thrown2("{\"a\":1e}") && Thrown2("[1,]") && Thrown2("{\"a\":1} x") && !Thrown2("[1e400,-0,\"\\u00e4\\ud83d\\ude00\"]"), "");
+    }
+
+    static bool Is(object v, int n) { return NumEq(v, n); }
+
+    static bool Thrown2(string json)
+    {
+        try { RawJson.Parse(json); return false; } catch (FormatException) { return true; }
     }
 
     /// Ein kleiner Server auf dem eigenen Rechner, der je Anfrage eine feste Antwort gibt (für Fehlerfälle, die der Mock nicht kennt).

@@ -59,42 +59,101 @@ namespace StundenplanWidget
                 || key.EndsWith("ids", StringComparison.Ordinal) || key.EndsWith("IDs", StringComparison.Ordinal);
         }
 
-        /// Eine endliche Zahl größer 0 als Dezimaltext ohne führende Nullen und ohne überflüssige Nachkommastellen
-        /// (1234.0 = 1234); null, wenn es keine solche Zahl ist. Kein Umweg über int: beliebig große Zahlen sind erlaubt.
-        static string PositiveNumberText(object v)
+        /// Vergleichsschlüssel einer JSON-Zahl: (Ziffern ohne führende und nachgestellte Nullen, Exponent) als Text
+        /// "<Ziffern>e<Exponent>", davor "-" bei negativen Zahlen, "0" für null. Gleicher Schlüssel genau dann, wenn
+        /// der Wert mathematisch gleich ist (1234 = 1234.0 = 1234e0 = 1.234e3 = 12340e-1), ohne Rundung und in jeder
+        /// Größe: Ziffern und Exponent sind Text, der Exponent wird ohne Zahlentyp gerechnet. null, wenn v keine Zahl ist.
+        /// Der Schlüssel ist nur die Tabellenzeile, ausgeschrieben wird er nie.
+        public static string NumberKey(object v)
         {
-            if (v is bool) return null;
-            if (v is int || v is long || v is short || v is byte || v is sbyte || v is ushort || v is uint)
-            {
-                long n = Convert.ToInt64(v, CultureInfo.InvariantCulture);
-                return n > 0 ? n.ToString(CultureInfo.InvariantCulture) : null;
-            }
-            if (v is ulong) { ulong u = (ulong)v; return u > 0 ? u.ToString(CultureInfo.InvariantCulture) : null; }
-            if (v is decimal)
-            {
-                decimal d = (decimal)v;
-                return d > 0 ? TrimNumber(d.ToString(CultureInfo.InvariantCulture)) : null;
-            }
+            if (v == null || v is bool || v is string) return null;
+            var raw = v as RawNumber;
+            if (raw != null) return NumberKeyOfText(raw.Text);
+            if (v is int || v is long || v is short || v is byte || v is sbyte || v is ushort || v is uint || v is ulong || v is decimal)
+                return NumberKeyOfText(Convert.ToString(v, CultureInfo.InvariantCulture));
             if (v is double || v is float)
             {
                 double d = Convert.ToDouble(v, CultureInfo.InvariantCulture);
-                if (double.IsNaN(d) || double.IsInfinity(d) || d <= 0) return null;
-                if (d == Math.Floor(d) && d < 1e15) return d.ToString("F0", CultureInfo.InvariantCulture);
-                return TrimNumber(d.ToString("R", CultureInfo.InvariantCulture));
+                if (double.IsNaN(d) || double.IsInfinity(d)) return null;
+                return NumberKeyOfText(d.ToString("R", CultureInfo.InvariantCulture));
             }
             return null;
         }
 
-        static string TrimNumber(string t)
+        static bool IsDigit(string t, int i) { return i < t.Length && t[i] >= '0' && t[i] <= '9'; }
+
+        /// Zahlentext nach der JSON-Schreibweise (auch "+", E+30 und Ziffernfolgen mit führenden Nullen); null, wenn ungültig.
+        public static string NumberKeyOfText(string t)
         {
-            if (t.IndexOf('E') >= 0 || t.IndexOf('e') >= 0) return t;
-            if (t.IndexOf('.') >= 0) t = t.TrimEnd('0').TrimEnd('.');
-            t = t.TrimStart('0');
-            if (t.Length == 0 || t[0] == '.') t = "0" + t;
-            return t;
+            int i = 0; bool neg = false;
+            if (i < t.Length && (t[i] == '-' || t[i] == '+')) { neg = t[i] == '-'; i++; }
+            int a = i; while (IsDigit(t, i)) i++;
+            string ip = t.Substring(a, i - a), fp = "";
+            if (i < t.Length && t[i] == '.') { i++; int b = i; while (IsDigit(t, i)) i++; fp = t.Substring(b, i - b); }
+            if (ip.Length + fp.Length == 0) return null;
+            bool eneg = false; string em = "0";
+            if (i < t.Length && (t[i] == 'e' || t[i] == 'E'))
+            {
+                i++;
+                if (i < t.Length && (t[i] == '-' || t[i] == '+')) { eneg = t[i] == '-'; i++; }
+                int c = i; while (IsDigit(t, i)) i++;
+                if (i == c) return null;
+                em = t.Substring(c, i - c);
+            }
+            if (i != t.Length) return null;
+            string digits = (ip + fp).TrimStart('0');
+            if (digits.Length == 0) return "0";
+            string core = digits.TrimEnd('0');
+            long delta = (long)(digits.Length - core.Length) - fp.Length;   // Nullen hinten gehören in den Exponenten, Nachkommastellen heraus
+            return (neg ? "-" : "") + core + "e" + AddToExponent(eneg, em, delta);
         }
 
-        /// Ersatznummer; die Tabelle führt die Kennung als Dezimaltext (ohne führende Nullen).
+        /// (-1)^neg * mag + delta als Dezimaltext; mag ist beliebig lang, delta passt in einen long.
+        static string AddToExponent(bool neg, string mag, long delta)
+        {
+            mag = mag.TrimStart('0');
+            if (mag.Length == 0) mag = "0";
+            if (mag.Length <= 17)
+            {
+                long m = long.Parse(mag, CultureInfo.InvariantCulture);
+                return ((neg ? -m : m) + delta).ToString(CultureInfo.InvariantCulture);
+            }
+            // mindestens 10^17: das Vorzeichen bleibt, nur der Betrag ändert sich um +-delta (delta ist viel kleiner)
+            long d = neg ? -delta : delta;
+            string r = d >= 0 ? AddDigits(mag, (d).ToString(CultureInfo.InvariantCulture)) : SubDigits(mag, (-d).ToString(CultureInfo.InvariantCulture));
+            return (neg ? "-" : "") + r;
+        }
+
+        static string AddDigits(string a, string b)
+        {
+            var r = new StringBuilder();
+            int carry = 0;
+            for (int i = 0; i < Math.Max(a.Length, b.Length) || carry > 0; i++)
+            {
+                int x = i < a.Length ? a[a.Length - 1 - i] - '0' : 0, y = i < b.Length ? b[b.Length - 1 - i] - '0' : 0;
+                int s = x + y + carry;
+                r.Insert(0, (char)('0' + s % 10));
+                carry = s / 10;
+            }
+            return r.ToString();
+        }
+
+        /// a - b für a >= b.
+        static string SubDigits(string a, string b)
+        {
+            var r = new StringBuilder();
+            int borrow = 0;
+            for (int i = 0; i < a.Length; i++)
+            {
+                int x = a[a.Length - 1 - i] - '0' - borrow, y = i < b.Length ? b[b.Length - 1 - i] - '0' : 0;
+                if (x < y) { x += 10; borrow = 1; } else borrow = 0;
+                r.Insert(0, (char)('0' + x - y));
+            }
+            string s = r.ToString().TrimStart('0');
+            return s.Length == 0 ? "0" : s;
+        }
+
+        /// Ersatznummer; die Tabelle führt die Kennung unter ihrem Vergleichsschlüssel (NumberKey).
         static int Alias(Dictionary<string, int> ids, string text)
         {
             int n;
@@ -117,7 +176,7 @@ namespace StundenplanWidget
                 var keys = new List<string>(d.Keys);
                 foreach (string k in keys)
                 {
-                    string nk = DigitsRe.IsMatch(k) ? Alias(ids, k.TrimStart('0').Length == 0 ? "0" : k.TrimStart('0')).ToString(CultureInfo.InvariantCulture) : k;
+                    string nk = DigitsRe.IsMatch(k) ? Alias(ids, NumberKeyOfText(k)).ToString(CultureInfo.InvariantCulture) : k;
                     res[nk] = Anonymize(d[k], k, depth + 1, ids);
                 }
                 return res;
@@ -138,8 +197,8 @@ namespace StundenplanWidget
             }
             if (IsIdKey(key))
             {
-                string n = PositiveNumberText(v);
-                if (n != null) return Alias(ids, n);
+                string n = NumberKey(v);
+                if (n != null && n != "0" && n[0] != '-') return Alias(ids, n);   // jede Zahl > 0, in jeder Schreibweise und Größe
             }
             return v;
         }
@@ -257,7 +316,7 @@ namespace StundenplanWidget
                 Indent(sb, level);
                 sb.Append(']');
             }
-            else sb.Append(Convert.ToString(v, CultureInfo.InvariantCulture));
+            else sb.Append(Convert.ToString(v, CultureInfo.InvariantCulture));   // Zahl (RawNumber: der Rohtext, nur nach dem JSON-Leser gültig)
         }
 
         static void WriteString(StringBuilder sb, string s)
