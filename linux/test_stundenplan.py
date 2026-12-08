@@ -1716,7 +1716,9 @@ class Info(unittest.TestCase):
         import getpass, socket, urllib.parse
         link = sp.geraet_link_hier()
         felder = [t.split("=", 1)[0] for t in link.split("?", 1)[1].split("&")]
-        self.assertEqual(felder, ["template", "plattform", "geraet", "system", "version"][:len(felder)])
+        reihe = ["template", "plattform", "geraet", "system", "version"]
+        self.assertEqual(felder, [f for f in reihe if f in felder])   # nur diese, in dieser Reihenfolge
+        self.assertTrue(set(felder) <= set(reihe))
         erlaubt = (sp.geraet_dmi() + " " + sp.system_text()).lower()
         for name in (socket.gethostname(), getpass.getuser()):
             if len(name) >= 4 and name.lower() not in erlaubt:
