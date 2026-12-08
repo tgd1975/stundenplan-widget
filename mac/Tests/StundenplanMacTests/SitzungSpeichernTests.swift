@@ -14,7 +14,7 @@ final class SitzungSpeichernTests: StoreTestCase {
         Untis.allowLocalHttp = true
         try store.saveAccount(account(server: "http://127.0.0.1:1"), password: "geheim")
         let inside = DispatchSemaphore(value: 0), release = DispatchSemaphore(value: 0), done = DispatchSemaphore(value: 0)
-        let refresher = Refresher(store: store) { _, _ in
+        let refresher = Refresher(store: store) { _, _, _ in
             inside.signal()
             release.wait()
             return AccountData(fetchedAt: 1)
@@ -30,7 +30,7 @@ final class SitzungSpeichernTests: StoreTestCase {
         let tested = NSLock()
         var testRan = false
         Thread {
-            _ = try? form.test(self.store) { _, _ in tested.lock(); testRan = true; tested.unlock(); return AccountData() }
+            _ = try? form.test(self.store) { _, _, _ in tested.lock(); testRan = true; tested.unlock(); return AccountData() }
             done.signal()
         }.start()
         Thread.sleep(forTimeInterval: 0.3)

@@ -567,7 +567,14 @@ def mock_block() -> str:
               f'GEBURTSTAG_SCHALTTAG = "{f["geburtstag_schalttag"]}"',
               f'FIKTIVER_SERVER = "{f["server"]}"', f'FIKTIVER_SERVER_2 = "{f["server_2"]}"',
               f'SCHULE_MIT_BINDESTRICH = "{f["schule_mit_bindestrich"]}"',
-              f'SCHULE_MIT_LEERZEICHEN = "{f["schule_mit_leerzeichen"]}"']
+              f'SCHULE_MIT_LEERZEICHEN = "{f["schule_mit_leerzeichen"]}"',
+              f'KLASSE_UNBEKANNT = "{f["klasse_unbekannt"]}"']
+    # Die Tests der Diagnose (SI-7) lesen Lehrer ("TE") und Fächer ("SU") und prüfen, dass jeder Name, den sie verbieten,
+    # im Mock steht (auch die Namen der Schüler)
+    zeilen.append("SU = " + json.dumps(f["faecher"], ensure_ascii=False))
+    zeilen.append("TE = " + json.dumps(f["lehrer"], ensure_ascii=False))
+    zeilen.append("FIKTIVE_SCHUELER = " + json.dumps(
+        [x for v in f["schueler"].values() for x in (v["name"], v["kuerzel"])], ensure_ascii=False))
     return MARKE_ANFANG + "\n".join(zeilen) + "\n" + MARKE_ENDE
 
 
