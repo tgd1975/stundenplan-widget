@@ -39,7 +39,7 @@ class StoreTestCase: XCTestCase {
 
     override func tearDownWithError() throws {
         Untis.allowLocalHttp = false
-        try? FileManager.default.removeItem(at: dir)
+        if let dir = dir { try? FileManager.default.removeItem(at: dir) }   // fehlt, wenn setUp übersprungen wurde (kein Mock)
     }
 
     func account(_ id: String = "a1", server: String = MockDaten.server, user: String = "max") -> Account {
