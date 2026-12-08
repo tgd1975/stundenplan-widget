@@ -41,6 +41,19 @@ gemeinsam/
 - Kotlin, Swift und C# dürfen von den Namen abweichen, nicht vom Ergebnis. Ein Fall, den eine Plattform bewusst
   anders löst, steht nicht hier, sondern mit Begründung in `docs/` unter „Je Plattform“.
 
+## Was bewusst fehlt
+
+- **Zahlen jenseits von 32 Bit** in `parse_time` (zum Beispiel 9,3·10¹⁸ oder eine 20-stellige Ziffernfolge): Referenz
+  (Python, beliebig große Ganzzahl), Kotlin (`toInt` begrenzt auf 2147483647), Swift (64 Bit, ab 9,2·10¹⁸ 0) und C#
+  (Überlauf: 0) rechnen verschieden. Für `parse_date` gilt überall 0 und steht als Fall hier (RFB-6). Für `parse_time` fehlt
+  eine Entscheidung; bis dahin stehen nur Werte bis 2147483647 hier.
+- **Ausnahmen beim Auslesen** (RFB-3): welche Rohantwort in welcher Sprache eine Ausnahme wirft, hängt von der Sprache
+  ab (Python wirft bei `"te": 5`, die anderen lesen nachsichtig). Das Verhalten „Fehler des Bereichs mit festem Text“
+  prüfen die Fälle gegen den Mock (`/_config?fehler=…`, Kopf von `tools/mock_untis.py`) auf jeder Plattform; hier stehen
+  die Tage, die es nicht gibt (Ergebnis 0 oder „nichts“).
+- **Ersatzname „Kind <Nr>“** (RFB-5) entsteht beim Abruf (`children()`), nicht in der Übersicht; die Fälle `overview`
+  prüfen den leeren Namen und den Ersatznamen.
+
 ## fiktiv.json
 
 Nur erfundene Namen, Klassen, Fächer, Server (`*.example`) und Geburtstage (SI-7). `tools/mock_untis.py` liest die
