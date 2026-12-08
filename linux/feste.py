@@ -6,7 +6,7 @@ unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild �
 (Regeln: docs/feste/fest.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Jänner; im Advent am
 Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Christbaum,
 Engel und Stern),
-Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
+Chanukka oder Ramadan und Zuckerfest. Alle Plattformen setzen dieselben Regeln um (siehe docs/DESIGN.md).
 
 Kalender:
 - Chanukka: 25. Kislew im jüdischen Kalender, acht Tage. Exakte Berechnung nach
@@ -19,14 +19,16 @@ import dataclasses
 import datetime as dt
 from typing import Dict, List, Optional, Tuple
 
+import texte
+
 # Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest.
 FESTIVALS = ("weihnachten", "chanukka", "ramadan")
-FESTIVAL_NAMES = {"weihnachten": "Weihnachten (Advent bis 6. Jänner)", "chanukka": "Chanukka",
-                  "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)"}
+FESTIVAL_NAMES = {"weihnachten": texte.FEST_WEIHNACHTEN, "chanukka": texte.FEST_CHANUKKA,
+                  "ramadan": texte.FEST_RAMADAN}
 
 # Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
-COLOR_THEMES = {"weltraum": "Weltraum", "ozean": "Ozean", "dschungel": "Dschungel", "einhorn": "Einhorn", "lava": "Lava",
-                "goth": "Goth"}
+COLOR_THEMES = {"weltraum": texte.DESIGN_WELTRAUM, "ozean": texte.DESIGN_OZEAN, "dschungel": texte.DESIGN_DSCHUNGEL,
+                "einhorn": texte.DESIGN_EINHORN, "lava": texte.DESIGN_LAVA, "goth": texte.DESIGN_GOTH}
 ALWAYS_DARK = ("goth",)   # schwarz, auch wenn das Widget oder Gerät auf hell steht
 DESIGNS = ("standard", "saisonal", *COLOR_THEMES)
 SEASONS = ("winter", "fruehling", "sommer", "herbst")

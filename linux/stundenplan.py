@@ -42,6 +42,7 @@ from typing import List, Optional
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import untis as u  # noqa: E402
 import feste  # noqa: E402
+import texte  # noqa: E402
 
 APP = "stundenplan-widget"
 CONFIG_DIR = Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / APP
@@ -52,6 +53,12 @@ CONFIG_FILE = CONFIG_DIR / "config.json"
 LEGACY_SECRET_FILE = CONFIG_DIR / "password"
 LOCK_FILE = CACHE_DIR / "refresh.lock"
 RETRY_SECONDS = 5 * 60   # nach einem Fehler so lange bis zum nächsten Versuch
+
+# Gespeicherte Werte (config.json, Conky-Dateien, Kommandozeile): Kennungen, keine Texte. Die Namen, die Nutzer sehen,
+# stehen in texte.py (EINST_HINTERGRUND_DUNKEL, SEITE_RECHTS …).
+THEME_DUNKEL, THEME_HELL = "dunkel", "hell"   # kennung
+SIDE_RECHTS, SIDE_LINKS, SIDE_MITTE = "rechts", "links", "mitte"   # kennung
+WINDOW_TITLE = "Stundenplan {}"   # Titel des Conky-Fensters (own_window_title, xwininfo)
 
 WIDGETS = {  # Name → interner Typ
     "stundenplan": "timetable", "timetable": "timetable",
@@ -90,10 +97,10 @@ DECOR_DIRS = [HERE / "decor", HERE.parent / "assets" / "decor"]   # installiert 
 
 WEBSITE = "https://tgd1975.github.io/stundenplan-widget/"
 ISSUES = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
-GERAET_LINK_TEXT = "Auf meinem Gerät geprüft"
+GERAET_LINK_TEXT = texte.GERAET_LINK_TEXT
 GERAET_VORLAGE = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml"
-PLATTFORM_LINUX = "Linux (Conky)"   # die Plattformen wie im Platzhalter von .github/ISSUE_TEMPLATE/geraet.yml
-PLATTFORMEN = ("Windows", "Mac", "Android", "iPhone oder iPad", PLATTFORM_LINUX)
+PLATTFORM_LINUX = texte.PLATTFORM_LINUX   # die Plattformen wie im Platzhalter von .github/ISSUE_TEMPLATE/geraet.yml
+PLATTFORMEN = (texte.PLATTFORM_WINDOWS, texte.PLATTFORM_MAC, texte.PLATTFORM_ANDROID, texte.PLATTFORM_IOS, PLATTFORM_LINUX)
 
 
 def geraet_link(plattform: str, geraet: str, system: str, version: str) -> str:
@@ -149,9 +156,9 @@ def geraet_link_hier() -> str:
 def app_version() -> str:
     """Version aus der Datei VERSION, die install.sh neben das Programm legt (Paket oder git describe)."""
     try:
-        return Path(__file__).with_name("VERSION").read_text("utf-8").strip() or "Entwicklungsstand"
+        return Path(__file__).with_name("VERSION").read_text("utf-8").strip() or texte.VERSION_ENTWICKLUNGSSTAND
     except OSError:
-        return "Entwicklungsstand"
+        return texte.VERSION_ENTWICKLUNGSSTAND
 
 
 def decor_path(name: str) -> Optional[Path]:
@@ -193,7 +200,7 @@ class Widget:
     gapX: int = 40
     gapY: int = 70
     width: int = 320
-    theme: str = "dunkel"                # "dunkel" oder "hell" (Conky-Hintergrund)
+    theme: str = THEME_DUNKEL            # THEME_DUNKEL oder THEME_HELL (Conky-Hintergrund)
     font: str = "DejaVu Sans"
     rotate: int = 20
     height: int = 0                      # Fensterhöhe in px; 0: so hoch wie der Inhalt
@@ -216,7 +223,7 @@ class Config:
     birthdays: dict = dataclasses.field(default_factory=dict)  # "konto:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
     widgets: Optional[List[Widget]] = None                     # None: Widget-Dateien noch nicht übernommen
     layout: str = "frei"                                       # frei, zeile, spalte, block (siehe LAYOUTS)
-    layoutSide: str = "rechts"                                 # rechts, links, mitte
+    layoutSide: str = SIDE_RECHTS                              # rechts, links, mitte
     layoutColumns: int = 2                                     # Spalten bei „block“
 
     def theme_settings(self) -> feste.ThemeSettings:
@@ -262,7 +269,7 @@ def open_lock(path: Path):
     return os.fdopen(fd, "w")
 
 
-SECURE_FEHLER = "Die Rechte einer Datei im privaten Ordner konnten nicht gesetzt werden."
+SECURE_FEHLER = texte.FEHLER_DATEIRECHTE
 
 
 def secure_existing():
@@ -325,7 +332,7 @@ def save_config(cfg: Config, reload=True):
 # =========================================================================== Passwörter
 # Nur im Schlüsselbund (libsecret: GNOME-Schlüsselbund, KWallet, KeePassXC) – nie im Klartext.
 # LEGACY_SECRET_FILE: Klartextdatei älterer Versionen, wird beim Lesen in den Schlüsselbund übernommen und gelöscht.
-KEYRING_INSTALL = "sudo apt install libsecret-tools (Fedora: sudo dnf install libsecret, Arch: sudo pacman -S libsecret)"
+KEYRING_INSTALL = texte.SCHLUESSEL_INSTALLIEREN_BEFEHL
 
 
 class KeyringError(u.UntisError):
@@ -343,20 +350,20 @@ def host_env() -> dict:
 
 def _secret_tool(*args, data: Optional[str] = None) -> subprocess.CompletedProcess:
     if not shutil.which("secret-tool"):
-        raise KeyringError(f"secret-tool fehlt – installieren: {KEYRING_INSTALL}", "Schlüsselbund-Werkzeug fehlt")
+        raise KeyringError(texte.schluessel_werkzeug_fehlt(KEYRING_INSTALL), texte.SCHLUESSEL_WERKZEUG_FEHLT_KURZ)
     try:
         return subprocess.run(["secret-tool", *args], input=(data or "").encode(), capture_output=True, timeout=15,
                               env=host_env())
     except (OSError, subprocess.SubprocessError) as e:
-        raise KeyringError(f"Schlüsselbund nicht erreichbar: {e}",
-                           f"Schlüsselbund nicht erreichbar ({type(e).__name__})") from e
+        raise KeyringError(texte.schluessel_nicht_erreichbar(str(e)),
+                           texte.schluessel_nicht_erreichbar_kurz(type(e).__name__)) from e
 
 
 def _keyring_failed(r: subprocess.CompletedProcess, what: str) -> KeyringError:
     detail = r.stderr.decode("utf-8", "replace").strip()
-    return KeyringError(f"Schlüsselbund: {what} fehlgeschlagen" + (f" ({detail})" if detail else "")
-                        + " – läuft GNOME-Schlüsselbund, KWallet oder KeePassXC, und ist er entsperrt?",
-                        f"Schlüsselbund: {what} fehlgeschlagen")
+    return KeyringError(texte.schluessel_fehlgeschlagen_voll_detail(what, detail) if detail
+                        else texte.schluessel_fehlgeschlagen_voll(what),
+                        texte.schluessel_fehlgeschlagen_kurz(what))
 
 
 def _legacy_entries() -> dict:
@@ -383,10 +390,10 @@ def _forget_legacy(acc: Account):
 
 
 def store_password(acc: Account, password: str):
-    r = _secret_tool("store", f"--label=Stundenplan-Widget ({acc.user})", "service", APP, "account", acc.secret_key,
+    r = _secret_tool("store", "--label=" + texte.schluessel_eintrag_name(acc.user), "service", APP, "account", acc.secret_key,
                      data=password)
     if r.returncode != 0:
-        raise _keyring_failed(r, "Speichern")
+        raise _keyring_failed(r, texte.SPEICHERN)
     _forget_legacy(acc)
 
 
@@ -400,7 +407,7 @@ def load_password(acc: Account) -> str:
         store_password(acc, legacy)
         return legacy
     if r.returncode != 0 and r.stderr.strip():   # nicht gefunden: Exit 1 ohne Meldung
-        raise _keyring_failed(r, "Lesen")
+        raise _keyring_failed(r, texte.SCHLUESSEL_VORGANG_LESEN)
     return ""
 
 
@@ -408,14 +415,13 @@ def check_keyring():
     """KeyringError, wenn secret-tool fehlt oder kein Schlüsselbund-Dienst antwortet."""
     r = _secret_tool("lookup", "service", APP, "account", "-")
     if r.returncode != 0 and r.stderr.strip():
-        raise _keyring_failed(r, "Zugriff")
+        raise _keyring_failed(r, texte.SCHLUESSEL_VORGANG_ZUGRIFF)
 
 
 def require_password(acc: Account) -> str:
     pw = load_password(acc)
     if not pw:   # nicht mit leerem Passwort anmelden – das zählt als Fehlversuch
-        raise KeyringError("Kein Passwort im Schlüsselbund – neu eingeben unter „Stundenplan-Widget“ → Zugänge",
-                           "Kein Passwort im Schlüsselbund")
+        raise KeyringError(texte.SCHLUESSEL_KEIN_PASSWORT, texte.SCHLUESSEL_KEIN_PASSWORT_KURZ)
     return pw
 
 
@@ -425,7 +431,7 @@ def delete_password(acc: Account):
     try:
         r = _secret_tool("clear", "service", APP, "account", acc.secret_key)
         if r.returncode != 0:
-            raise _keyring_failed(r, "Löschen")
+            raise _keyring_failed(r, texte.SCHLUESSEL_VORGANG_LOESCHEN)
     finally:
         _forget_legacy(acc)
 
@@ -732,8 +738,7 @@ def _subject(cfg: Config, l: u.Lesson):
 def render_timetable(o: Out, cfg: Config, kid: Kid, now: dt.datetime, compact=False):
     view = u.pick_day(kid.data.lessons, now)
     if view is None:
-        o.note("Keine Stunden in den nächsten zwei Wochen." if kid.data.lessons or not kid.data.errors.get("timetable")
-               else "")
+        o.note(texte.LEER_STUNDENPLAN if kid.data.lessons or not kid.data.errors.get("timetable") else "")
         return None
     now_min = now.hour * 60 + now.minute
     grid = any(l.periodFrom for l in view.lessons)
@@ -749,11 +754,11 @@ def render_timetable(o: Out, cfg: Config, kid: Kid, now: dt.datetime, compact=Fa
                else "${color4}" if is_now else "")
         marker = f"{bar}▍" if bar else " "
         tm = "${color4}" if is_now else mu
-        period = l.periodFrom if not l.periodTo or l.periodTo == l.periodFrom else f"{l.periodFrom}–{l.periodTo}"
+        period = l.periodFrom if not l.periodTo or l.periodTo == l.periodFrom else texte.von_bis(l.periodFrom, l.periodTo)
         room = l.room or l.roomLong
         room_col = "${color3}" if l.roomChanged and not l.cancelled else mu
         if l.cancelled:
-            subject = "✗ " + subject
+            subject = texte.stunde_entfall_fach(subject)
         line1 = (f"${{goto 0}}{marker}${{goto 10}}{o.b(10)}{mu}{o.esc(period)}${{font}}" if grid else f"${{goto 0}}{marker}")
         line1 += (f"${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.start)}${{font}}"
                   f"${{goto {xs}}}{o.b(10)}{'${color2}' if l.cancelled else fg}{o.esc(u._cut(subject, o.chars))}${{font}}"
@@ -767,17 +772,17 @@ def render_timetable(o: Out, cfg: Config, kid: Kid, now: dt.datetime, compact=Fa
         if cfg.showTeacher:
             t = (l.teacher or l.teacherLong) if cfg.shortNames else (l.teacherLong or l.teacher)
             if l.teacherChanged and l.teacherOrg:
-                t = (t + " " if t else "") + "statt " + l.teacherOrg
+                t = (t + " " if t else "") + texte.stunde_lehrkraft_statt(l.teacherOrg)
             if t:
                 parts.append(t)
         if l.roomChanged and l.roomOrg and l.roomOrg != l.room:
-            parts.append("Raum statt " + l.roomOrg)
+            parts.append(texte.stunde_raum_statt(l.roomOrg))
         if l.info:
             parts.append(l.info)
         detail = " · ".join(parts)
         tag_col = "${color2}" if l.cancelled else "${color5}" if l.exam else "${color3}"
         det_col = "${color3}" if l.changed and not l.cancelled and not past else mu
-        short_tag = "Raum" if tag == "Raumänderung" else tag
+        short_tag = texte.STUNDE_MARKE_RAUM_KURZ if tag == texte.TAG_RAUMAENDERUNG else tag
         line2 = (f"${{goto 0}}{marker}${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.end)}"
                  f"${{goto {xs}}}{det_col}{o.esc(u._cut(detail, o.chars + 4 - (len(short_tag) + 3 if short_tag else 0)))}"
                  + (f"${{alignr}}{tag_col}{o.esc(short_tag)}" if short_tag else "") + "${font}")
@@ -796,12 +801,12 @@ def cut(section: str, items: list, compact: bool):
 def render_homework(o: Out, kid: Kid, today: dt.date, compact=False):
     items = u.homework_view(kid.data.homework, today)
     if not items:
-        o.note("Keine offenen Hausübungen.")
+        o.note(texte.LEER_HAUSUEBUNGEN)
     items, more = cut("homework", items, compact)
     for h in items:
         soon = not h.completed and h.dueDate <= u.to_untis(today + dt.timedelta(days=1))
-        o.item("${color3}" if soon else "", u.day_label(h.dueDate, today), ("✓ " if h.completed else "") + h.subject,
-               "", h.text + (f" ({h.remark})" if h.remark else ""),
+        o.item("${color3}" if soon else "", u.day_label(h.dueDate, today), texte.hausuebung_erledigt(h.subject) if h.completed else h.subject,
+               "", texte.hausuebung_text_mit_bemerkung(h.text, h.remark) if h.remark else h.text,
                left_col="${color3}" if soon else "${color1}", faded=h.completed)
     o.more(more)
 
@@ -809,7 +814,7 @@ def render_homework(o: Out, kid: Kid, today: dt.date, compact=False):
 def render_exams(o: Out, kid: Kid, today: dt.date, compact=False):
     items = u.exams_view(kid.data.exams, today)
     if not items:
-        o.note("Keine Tests in den nächsten Wochen.")
+        o.note(texte.LEER_TESTS)
     items, more = cut("exams", items, compact)
     for e in items:
         soon = e.date <= u.to_untis(today + dt.timedelta(days=3))
@@ -827,10 +832,10 @@ def render_classreg(o: Out, kid: Kid, today: dt.date, compact=False):
         return
     items = u.classreg_view(kid.data.classreg, today)
     if not items:
-        o.note("Keine Klassenbucheinträge in den letzten 30 Tagen.")
+        o.note(texte.LEER_KLASSENBUCH)
     items, more = cut("classreg", items, compact)
     for c in items:
-        o.item("", u.day_label(c.date, today), c.title or "Eintrag", c.subject, c.text)
+        o.item("", u.day_label(c.date, today), c.title or texte.KLASSENBUCH_EINTRAG_STANDARD, c.subject, c.text)
     o.more(more)
 
 
@@ -838,13 +843,14 @@ def render_absences(o: Out, kid: Kid, today: dt.date, compact=False):
     """Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot."""
     items = u.classreg_view(kid.data.classreg, today, entries=False)
     if not items:
-        o.note("Keine Abwesenheiten in den letzten 30 Tagen.")
+        o.note(texte.LEER_ABWESENHEITEN)
     items, more = cut("absences", items, compact)
     for c in items:
         col = "${color2}" if c.excused is False else "${color1}"
-        time_txt = f"{u.hhmm(c.start)}–{u.hhmm(c.end)}" if c.start else ""
+        time_txt = texte.von_bis(u.hhmm(c.start), u.hhmm(c.end)) if c.start else ""
+        art = texte.ABWESENHEIT_VERSPAETUNG if c.kind == "late" else texte.ABWESENHEIT_ABWESEND
         o.item(col if c.excused is False else "", u.day_label(c.date, today),
-               ("Verspätung" if c.kind == "late" else "Abwesend") + (f": {c.title}" if c.title and c.title != "Verspätung" else ""),
+               texte.abwesenheit_mit_titel(art, c.title) if c.title and c.title != texte.ABWESENHEIT_VERSPAETUNG else art,
                c.status, " · ".join(x for x in (time_txt, c.text) if x), right_col=col)
     o.more(more)
 
@@ -856,12 +862,12 @@ def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=F
     for line in error.splitlines():
         o.note(line, "${color2}")
     if not items and not error:
-        o.note("Keine Mitteilungen in den letzten 30 Tagen.")
+        o.note(texte.LEER_MITTEILUNGEN)
     items, more = cut("messages", items, compact)
     for m in items:
         news = m.kind == "news"
         col = "${color4}" if news or m.unread else ""
-        o.item(col, u.day_label(m.date, today), m.subject or ("Nachricht des Tages" if news else "Mitteilung"),
+        o.item(col, u.day_label(m.date, today), m.subject or (texte.MITTEILUNG_NACHRICHT_DES_TAGES if news else texte.MITTEILUNG_STANDARD),
                m.sender, m.preview, left_col=col or "${color1}", icon=ICONS.get(m.kind, "✉"),
                icon_col=col or "${color1}")
     o.more(more)
@@ -870,7 +876,8 @@ def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=F
 def messages_error(accounts: List[Account], states: dict, multi: bool) -> str:
     """Fehler beim Laden der Mitteilungen (gilt je Zugang); Zugänge mit allgemeinem Fehler zählen nicht."""
     bad = [a for a in accounts if not states[a.id].error and states[a.id].messagesError][:2]
-    return "\n".join("⚠ Mitteilungen: " + (f"{a.user}: " if multi else "") + states[a.id].messagesError for a in bad)
+    return "\n".join(texte.fehler_mitteilungen_zeile_konto(a.user, states[a.id].messagesError) if multi
+                     else texte.fehler_mitteilungen_zeile(states[a.id].messagesError) for a in bad)
 
 
 SECTION_RENDER = {"homework": render_homework, "exams": render_exams, "classreg": render_classreg,
@@ -879,13 +886,23 @@ SECTION_RENDER = {"homework": render_homework, "exams": render_exams, "classreg"
 
 def render_overview(o: Out, items: List[u.OverviewItem], today: dt.date):
     if not items:
-        o.note("Nichts Besonderes – keine Änderungen, Tests oder offenen Hausübungen.")
+        o.note(texte.LEER_UEBERSICHT)
     colors = {"news": "${color4}", "message": "${color4}", "cancel": "${color2}", "change": "${color3}",
               "exam": "${color5}", "homework": "${color3}", "absence": "${color2}", "entry": "${color1}"}
     for it in items:
         col = colors.get(it.kind, "${color1}")
         title = f"{ICONS.get(it.kind, '•')} {it.title}"
         o.item(col, u._cut(it.child, 7), title, "", it.detail, left_col=col)
+
+
+def mit_hinweis(satz: str, hinweis: str) -> str:
+    """Hauptsatz und Bedienhinweis der Plattform mit einem Leerzeichen; ein leerer Hinweis fällt weg."""
+    return f"{satz} {hinweis}" if hinweis else satz
+
+
+def tag_datum(today: dt.date) -> str:
+    """Kopfzeile rechts: „Mo, 07.12.“"""
+    return texte.kopf_wochentag_datum(u.DAY_SHORT[today.weekday()], f"{today:%d.%m.}")
 
 
 def theme_for(cfg: Config, kids: List[Kid], now: dt.datetime) -> feste.ThemeState:
@@ -904,56 +921,60 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
     if widget not in ALL_TOGETHER and len(sel) > 1:   # wechselnde Anzeige: Design des gerade gezeigten Kindes
         sel = [sel[int(time.time() // max(5, rotate)) % len(sel)]]
     o = Out(font, width, theme_for(cfg, sel, now), dark or cfg.theme in feste.ALWAYS_DARK, max(0, height - WINDOW_EXTRA_H) if height else 0)
-    titles = {"homework": "Hausübungen", "exams": "Tests", "classreg": "Klassenbucheinträge",
-              "absences": "Abwesenheiten", "messages": "Mitteilungen", "overview": "Übersicht",
-              "all": "Übersicht", "timetable": "Stundenplan"}
+    titles = {"homework": texte.BEREICH_HAUSUEBUNGEN, "exams": texte.BEREICH_TESTS,
+              "classreg": texte.BEREICH_KLASSENBUCH, "absences": texte.BEREICH_ABWESENHEITEN,
+              "messages": texte.BEREICH_MITTEILUNGEN, "overview": texte.BEREICH_UEBERSICHT,
+              "all": texte.BEREICH_UEBERSICHT, "timetable": texte.BEREICH_STUNDENPLAN}
     is_all = (child_spec or "").strip().lower() in ("", "alle", "all", "*")
     if not cfg.complete:
         o.header(titles[widget], "")
-        o.note("Noch nicht eingerichtet: im App-Menü „Stundenplan-Widget“ öffnen.")
+        o.note(mit_hinweis(texte.LEER_NICHT_EINGERICHTET, texte.HINWEIS_NICHT_EINGERICHTET))
         return o.text()
     kids = select_kids(all_kids(cfg, states), child_spec)
-    acc_errors = [f"{a.user}: {states[a.id].error}" for a in cfg.accounts if states[a.id].error]
+    acc_errors = [texte.fehler_konto_zeile(a.user, states[a.id].error) for a in cfg.accounts if states[a.id].error]
 
     if widget == "overview":
         msgs = [m for a in cfg.accounts for m in states[a.id].messages] if is_all else \
                [m for k in kids for m in states[k.acc.id].messages]
         items = u.overview([k.data for k in kids], list({(m.kind, m.id): m for m in msgs}.values()), now)
         names = ", ".join(u.first_name(k.name) for k in kids) if 0 < len(kids) <= 3 else ""
-        o.header("Übersicht", f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}", names)
+        o.header(texte.BEREICH_UEBERSICHT, tag_datum(today), names)
         render_overview(o, items, today)
     elif widget == "messages":
         # Mitteilungen gehören zum Zugang: alle gezeigten Zugänge zusammen, ohne Wechsel
         accs = cfg.accounts if is_all else list({k.acc.id: k.acc for k in kids}.values())
-        o.header("Mitteilungen", f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}",
+        o.header(texte.BEREICH_MITTEILUNGEN, tag_datum(today),
                  "" if is_all else ", ".join(u.first_name(k.name) for k in kids[:3]))
         msgs = [m for a in accs for m in states[a.id].messages]
         msg_error = messages_error(accs, states, len(cfg.accounts) > 1)
         if not accs or not (msgs or msg_error or any(states[a.id].children for a in accs)):
-            o.note("Kein passendes Kind gefunden." if not accs and any(s.children for s in states.values())
-                   else "Noch keine Daten.")
+            o.note(mit_hinweis(texte.LEER_KEIN_KIND, texte.HINWEIS_KIND)
+                   if not accs and any(s.children for s in states.values())
+                   else mit_hinweis(texte.LEER_KEINE_DATEN, texte.HINWEIS_ZUM_LADEN))
         else:
             render_messages(o, msgs, today, error=msg_error)
     else:
         if not kids:
             o.header(titles[widget], "")
-            o.note("Kein passendes Kind gefunden." if states and any(s.children for s in states.values())
-                   else "Noch keine Daten.")
+            o.note(mit_hinweis(texte.LEER_KEIN_KIND, texte.HINWEIS_KIND)
+                   if states and any(s.children for s in states.values())
+                   else mit_hinweis(texte.LEER_KEINE_DATEN, texte.HINWEIS_ZUM_LADEN))
         else:
             idx = int(time.time() // max(5, rotate)) % len(kids) if len(kids) > 1 else 0
             kid = kids[idx]
-            pos = f"  ({idx + 1}/{len(kids)})" if len(kids) > 1 else ""
+            pos = "  " + texte.kopf_kind_nummer(idx + 1, len(kids)) if len(kids) > 1 else ""
             sub = kid.name + pos
             if widget == "timetable":
                 view = u.pick_day(kid.data.lessons, now)
-                o.header(view.title if view else "Stundenplan", view.date_text if view else "", sub)
+                o.header(view.title if view else texte.BEREICH_STUNDENPLAN, view.date_text if view else "", sub)
                 render_timetable(o, cfg, kid, now)
             elif widget == "all":
-                o.header(u.first_name(kid.name) + pos, f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}")
+                o.header(u.first_name(kid.name) + pos, tag_datum(today))
                 for s in shown_tabs(tabs):   # gewählte Bereiche untereinander: Stundenplan ganz, sonst u.list_cut
                     if s == "timetable":
                         view = u.pick_day(kid.data.lessons, now)
-                        o.section(f"Stundenplan – {view.title} ({view.date_text})" if view else "Stundenplan")
+                        o.section(texte.sammel_stundenplan_titel(view.title, view.date_text) if view
+                                  else texte.BEREICH_STUNDENPLAN)
                         render_timetable(o, cfg, kid, now, compact=True)
                     elif s == "messages":   # Mitteilungen des Zugangs des gezeigten Kindes
                         o.section(u.SECTION_TITLES[s])
@@ -962,19 +983,19 @@ def render(cfg: Config, states: dict, widget: str, child_spec: str, now: dt.date
                         o.section(u.SECTION_TITLES[s])
                         SECTION_RENDER[s](o, kid, today, compact=True)
             else:
-                o.header(titles[widget], f"{u.DAY_SHORT[today.weekday()]}, {today:%d.%m.}", sub)
+                o.header(titles[widget], tag_datum(today), sub)
                 SECTION_RENDER[widget](o, kid, today)
             for s in shown_tabs(tabs) if widget == "all" else [widget]:
                 e = states[kid.acc.id].messagesError if s == "messages" else kid.data.errors.get(s)
                 if e and e != u.CLASSREG_NOT_OFFERED:   # steht schon als Hinweis im Bereich
-                    o.note(f"⚠ {u.SECTION_TITLES[s]}: {e}", "${color2}")
+                    o.note(texte.fehler_bereich_zeile(u.SECTION_TITLES[s], e), "${color2}")
     for e in acc_errors[:2]:
-        o.note("⚠ " + e, "${color2}")
+        o.note(e, "${color2}")
     fetched = [states[a.id].fetchedAt for a in cfg.accounts if states[a.id].fetchedAt]
-    status = "Aktualisiere …" if loading else ""
+    status = texte.STATUS_AKTUALISIERE if loading else ""
     if not status and fetched:
         f = dt.datetime.fromtimestamp(min(fetched))
-        status = "Stand " + f.strftime("%H:%M" if f.date() == dt.date.today() else "%d.%m. %H:%M")
+        status = texte.status_stand(f.strftime("%H:%M" if f.date() == dt.date.today() else "%d.%m. %H:%M"))
     if status:
         o.add(f"${{alignr}}{o.r(8)}${{color1}}{o.esc(status)}${{font}}${{color}}")
     o.add(" ")   # Luft unten, sonst schneidet Conky die letzte Zeile an
@@ -1007,7 +1028,7 @@ def _ask(prompt: str, default: str = "", required: bool = False) -> str:
 
 
 def _yes(prompt: str, default: bool) -> bool:
-    v = input(f"{prompt} [{'J/n' if default else 'j/N'}]: ").strip().lower()
+    v = input(f"{prompt} [{texte.SETUP_JA_NEIN_STANDARD_JA if default else texte.SETUP_JA_NEIN_STANDARD_NEIN}]: ").strip().lower()
     return v.startswith("j") if v else default
 
 
@@ -1018,7 +1039,7 @@ def _looks_like_address(text: str) -> bool:
 def _pick_school(acc: Account) -> bool:
     """Schule suchen oder Adresse übernehmen. False: Enter beim Ändern – alles bleibt."""
     while True:
-        q = _ask("Schule (Name, Ort oder Adresse der WebUntis-Seite)", acc.school, required=True)
+        q = _ask(texte.SETUP_FRAGE_SCHULE, acc.school, required=True)
         if acc.complete and q == acc.school:
             return False
         if _looks_like_address(q):
@@ -1027,8 +1048,7 @@ def _pick_school(acc: Account) -> bool:
                 print(f"  {u.HTTPS_ONLY}")
                 continue
             acc.server = server.replace("https://", "")
-            acc.school = u.school_from_url(q) or _ask("Login-Name der Schule (steht in der WebUntis-Adresse"
-                                                      " hinter „school=“)", required=True)
+            acc.school = u.school_from_url(q) or _ask(texte.SETUP_FRAGE_LOGINNAME, required=True)
             return True
         try:
             schools = u.search_schools(q)
@@ -1036,146 +1056,144 @@ def _pick_school(acc: Account) -> bool:
             print(f"  {e}")
             continue
         if not schools:
-            print("  Keine Schule gefunden – anders schreiben oder den Ort versuchen.")
+            print("  " + texte.SCHULE_KEINE_GEFUNDEN)
             continue
         for i, s in enumerate(schools[:20], 1):
-            print(f"  {i:2}) {s.get('displayName', '')} – {s.get('address', '')}")
+            print("  " + texte.setup_schule_zeile(f"{i:2}", s.get("displayName", ""), s.get("address", "")))
         if len(schools) > 20:
-            print(f"      … und {len(schools) - 20} weitere – genauer suchen")
-        print("   0) nicht dabei – neu suchen")
-        pick = _ask("Nummer", "1")
+            print("      " + texte.schulen_weitere(len(schools) - 20))
+        print("   " + texte.SETUP_NICHT_DABEI)
+        pick = _ask(texte.SETUP_FRAGE_NUMMER, "1")
         if pick.isdigit() and 1 <= int(pick) <= min(len(schools), 20):
             s = schools[int(pick) - 1]
             acc.server = (u.normalize_server(s.get("serverUrl") or "") or s.get("server", "")).replace("https://", "")
             acc.school = s.get("loginName", "")
-            print(f"  → {s.get('displayName', '')}")
+            print("  " + texte.setup_schule_gewaehlt(s.get("displayName", "")))
             return True
 
 
 def _test_account(acc: Account, pw: str):
-    print("\nTeste Verbindung …")
+    print("\n" + texte.SETUP_TESTE_VERBINDUNG)
     with session_lock():   # nicht neben einem Abruf: sonst hat das Konto zwei Sitzungen (RFB-7)
         data = u.fetch_account(acc.server, acc.school, acc.user, pw, acc.className)
     for cd in data.children:
-        err = ", ".join(f"{u.SECTION_TITLES[k]}: {v}" for k, v in cd.errors.items())
-        print(f"  ✓ {u.child_summary(cd)}")
+        err = ", ".join(texte.setup_bereichsfehler_eintrag(u.SECTION_TITLES[k], v) for k, v in cd.errors.items())
+        print("  " + texte.test_haken(u.child_summary(cd)))
         if err:
-            print(f"    nicht verfügbar – {err}")
+            print("    " + texte.test_nicht_verfuegbar(err))
     if data.messagesError:
-        print(f"  Mitteilungen nicht verfügbar – {data.messagesError}")
+        print("  " + texte.test_mitteilungen_nicht_verfuegbar(data.messagesError))
     else:
-        print(f"  ✓ {u.messages_summary(len(data.messages))}")
+        print("  " + texte.test_haken(u.messages_summary(len(data.messages))))
     if data.error:
-        print(f"  ⚠ {data.error}")
+        print("  " + texte.fehler_zeile(data.error))
     return data
 
 
 def setup_account(acc: Account) -> bool:
     _pick_school(acc)
     while True:
-        acc.user = _ask("Benutzername (Schüler- oder Eltern-Zugang)", acc.user, required=True)
+        acc.user = _ask(texte.SETUP_FRAGE_BENUTZER, acc.user, required=True)
         try:
             old = load_password(acc) if acc.complete else ""
         except KeyringError as e:
             print(f"  {e}")
             return False
         while True:
-            pw = getpass.getpass("Passwort" + (" [unverändert]" if old else "") + ": ") or old
+            pw = getpass.getpass((texte.SETUP_FRAGE_PASSWORT_UNVERAENDERT if old else texte.PASSWORT) + ": ") or old
             if pw:
                 break
         try:
             data = _test_account(acc, pw)
         except u.UntisError as e:
-            print(f"  Fehler: {e}")
-            if _yes("Nochmal eingeben?", True):
+            print("  " + texte.fehler_mit_text(e))
+            if _yes(texte.SETUP_NOCHMAL, True):
                 continue
-            if not _yes("Trotzdem speichern?", False):
+            if not _yes(texte.SETUP_TROTZDEM_SPEICHERN, False):
                 return False
             data = None
         break
     # Klasse nur, wenn der Schülerplan gesperrt ist: dann zeigt das Widget den Klassenplan.
     if data is not None and any("timetable" in cd.errors for cd in data.children):
-        print("\nDer Stundenplan ist für dieses Konto gesperrt. Mit der Klasse lässt sich"
-              " stattdessen der Klassenplan zeigen.")
-        k = _ask("Klasse, z. B. 8b", acc.className or "keine")
-        acc.className = "" if k.lower() in ("keine", "-") else k
+        print("\n" + texte.SETUP_PLAN_GESPERRT)
+        k = _ask(texte.SETUP_FRAGE_KLASSE, acc.className or texte.SETUP_WERT_KEINE)
+        acc.className = "" if k.lower() in (texte.SETUP_WERT_KEINE, "-") else k
         if acc.className:
             try:
                 data = _test_account(acc, pw)
             except u.UntisError as e:
-                print(f"  Fehler: {e}")
+                print("  " + texte.fehler_mit_text(e))
     try:
         store_password(acc, pw)
     except KeyringError as e:
-        print(f"  {e}\n  Nichts gespeichert.")
+        print(f"  {e}\n  {texte.SETUP_NICHTS_GESPEICHERT}")
         return False
-    print("Passwort im Schlüsselbund gespeichert.")
+    print(texte.SETUP_PASSWORT_GESPEICHERT)
     if data is not None:
         save_state(acc, data)
     return True
 
 
 def setup_design(cfg: Config):
-    names = {"standard": "Standard", "saisonal": "Jahreszeiten", **feste.COLOR_THEMES}
-    print("\nDesign:")
+    names = {"standard": texte.DESIGN_STANDARD, "saisonal": texte.DESIGN_SAISONAL, **feste.COLOR_THEMES}
+    print("\n" + texte.SETUP_DESIGN_UEBERSCHRIFT)
     for i, key in enumerate(feste.DESIGNS, 1):
         print(f"  {i}) {names[key]}")
     cur = feste.DESIGNS.index(cfg.theme) + 1 if cfg.theme in feste.DESIGNS else 1
-    pick = _ask("Auswahl", str(cur)).strip()
+    pick = _ask(texte.SETUP_FRAGE_AUSWAHL, str(cur)).strip()
     cfg.theme = feste.DESIGNS[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(feste.DESIGNS) else "standard"
-    print("\nWelches Fest soll erscheinen? (höchstens eines, gilt zu jedem Design)")
-    print("  0) keines")
+    print("\n" + texte.SETUP_FEST_FRAGE)
+    print("  " + texte.SETUP_FEST_KEINES)
     for i, f in enumerate(feste.FESTIVALS, 1):
         print(f"  {i}) {feste.FESTIVAL_NAMES[f]}")
     cur = str(feste.FESTIVALS.index(cfg.festival) + 1) if cfg.festival in feste.FESTIVALS else "0"
-    pick = _ask("Auswahl", cur).strip()
+    pick = _ask(texte.SETUP_FRAGE_AUSWAHL, cur).strip()
     cfg.festival = feste.FESTIVALS[int(pick) - 1] if pick.isdigit() and 1 <= int(pick) <= len(feste.FESTIVALS) else ""
     if cfg.festival == "ramadan":
-        print("Ramadan und Zuckerfest richten sich nach der Mondsichtung; der Beginn kann je nach Land/Gemeinde"
-              " um einen Tag abweichen.")
-        v = _ask("Verschiebung in Tagen (−2 … +2)", str(cfg.islamicOffset))
+        print(texte.SETUP_RAMADAN_HINWEIS)
+        v = _ask(texte.SETUP_FRAGE_VERSCHIEBUNG, str(cfg.islamicOffset))
         try:
             cfg.islamicOffset = max(-2, min(2, int(v.replace("−", "-"))))
         except ValueError:
             pass
-    print("\nGeburtstage als TT.MM. oder TT.MM.JJJJ, „keiner“ löscht:")
+    print("\n" + texte.SETUP_GEBURTSTAGE_UEBERSCHRIFT)
     for a in cfg.accounts:
         for cd in load_state(a).children:
             key = f"{a.id}:{cd.child.id}"
             name = cfg.aliases.get(key, cd.child.name)
-            v = _ask(f"  {name}", cfg.birthdays.get(key, "keiner"))
-            if v.lower() in ("keiner", "-"):
+            v = _ask(f"  {name}", cfg.birthdays.get(key, texte.SETUP_WERT_KEINER))
+            if v.lower() in (texte.SETUP_WERT_KEINER, "-"):
                 cfg.birthdays.pop(key, None)
             elif feste.parse_birthday(v):
                 cfg.birthdays[key] = v
             else:
-                print("    Format nicht erkannt – unverändert.")
+                print("    " + texte.SETUP_FORMAT_UNBEKANNT)
 
 
 def cmd_setup(_args):
     try:
         check_keyring()
     except KeyringError as e:
-        print(f"{e}\nOhne Schlüsselbund speichert stundenplan-widget kein Passwort.", file=sys.stderr)
+        print(f"{e}\n{texte.SETUP_KEIN_SCHLUESSELBUND}", file=sys.stderr)
         return 1
     cfg = load_config()
     if not cfg.accounts:
-        print("Einrichtung stundenplan-widget (WebUntis)\n")
+        print(texte.SETUP_TITEL + "\n")
         acc = Account(id=secrets.token_hex(3))
         if setup_account(acc):
             cfg.accounts.append(acc)
             save_config(cfg)
-            print("\nFertig. Weitere Zugänge, Design, Feste, Geburtstage und Widgets: im App-Menü „Stundenplan-Widget“")
+            print("\n" + texte.SETUP_FERTIG_ERSTES)
         return 0
     while True:
-        print("\nZugänge:")
+        print("\n" + texte.SETUP_ZUGAENGE_UEBERSCHRIFT)
         for i, a in enumerate(cfg.accounts, 1):
-            kids = ", ".join(c.child.name for c in load_state(a).children) or "noch keine Daten"
-            print(f"  {i}) {a.label} – {kids}")
-        print("\n  n) Zugang hinzufügen   ä) Zugang ändern   e) Zugang entfernen\n"
-              "  a) Anzeige-Optionen     k) Anzeigenamen der Kinder   d) Design, Feste, Geburtstage\n"
-              "  q) fertig")
-        c = _ask("Auswahl", "q").lower()
+            kids = ", ".join(c.child.name for c in load_state(a).children) or texte.ZUGANG_KEINE_DATEN
+            print("  " + texte.setup_zugang_zeile(str(i), a.label, kids))
+        print(f"\n  {texte.SETUP_MENUE_HINZUFUEGEN}   {texte.SETUP_MENUE_AENDERN}   {texte.SETUP_MENUE_ENTFERNEN}\n"
+              f"  {texte.SETUP_MENUE_ANZEIGE}     {texte.SETUP_MENUE_KINDER}   {texte.SETUP_MENUE_DESIGN}\n"
+              f"  {texte.SETUP_MENUE_FERTIG}")
+        c = _ask(texte.SETUP_FRAGE_AUSWAHL, "q").lower()
         if c == "q":
             break
         if c == "n":
@@ -1183,15 +1201,15 @@ def cmd_setup(_args):
             if setup_account(acc):
                 cfg.accounts.append(acc)
         elif c in ("ä", "ae", "e") and cfg.accounts:
-            n = _ask("Nummer des Zugangs", "1")
+            n = _ask(texte.SETUP_FRAGE_ZUGANG_NUMMER, "1")
             if n.isdigit() and 1 <= int(n) <= len(cfg.accounts):
                 acc = cfg.accounts[int(n) - 1]
                 if c == "e":
-                    if _yes(f"{acc.label} wirklich entfernen?", False):
+                    if _yes(texte.setup_zugang_entfernen_frage(acc.label), False):
                         try:
                             remove_account(cfg, acc)
                         except KeyringError as e:   # das Passwort bleibt, also bleibt der Zugang (RFB-13)
-                            print(f"  Passwort nicht entfernt, Zugang bleibt: {e}")
+                            print("  " + texte.passwort_nicht_entfernt(e))
                 else:
                     # auf einer Kopie: ohne gespeichertes Passwort bleibt der Zugang, wie er war (SI-2)
                     changed = dataclasses.replace(acc)
@@ -1201,11 +1219,11 @@ def cmd_setup(_args):
                             try:
                                 delete_password(acc)
                             except KeyringError as e:
-                                print(f"  Altes Passwort nicht entfernt: {e}")
+                                print("  " + texte.passwort_altes_nicht_entfernt(e))
         elif c == "a":
-            cfg.shortNames = _yes("Kürzel statt Namen (Fach, Lehrkraft)?", cfg.shortNames)
-            cfg.showTeacher = _yes("Lehrkraft anzeigen?", cfg.showTeacher)
-            mins = _ask("Daten aktualisieren alle … Minuten", str(cfg.refreshMinutes))
+            cfg.shortNames = _yes(texte.SETUP_FRAGE_KUERZEL, cfg.shortNames)
+            cfg.showTeacher = _yes(texte.SETUP_FRAGE_LEHRKRAFT, cfg.showTeacher)
+            mins = _ask(texte.SETUP_FRAGE_MINUTEN, str(cfg.refreshMinutes))
             cfg.refreshMinutes = max(5, int(mins)) if mins.isdigit() else 30
         elif c == "d":
             setup_design(cfg)
@@ -1213,14 +1231,14 @@ def cmd_setup(_args):
             for a in cfg.accounts:
                 for cd in load_state(a).children:
                     key = f"{a.id}:{cd.child.id}"
-                    v = _ask(f"Anzeigename für {cd.child.name}", cfg.aliases.get(key, cd.child.name))
+                    v = _ask(texte.setup_frage_anzeigename(cd.child.name), cfg.aliases.get(key, cd.child.name))
                     if v and v != cd.child.name:
                         cfg.aliases[key] = v
                     else:
                         cfg.aliases.pop(key, None)
         save_config(cfg)
     save_config(cfg)
-    print(f"Einstellungen: {CONFIG_FILE}")
+    print(texte.setup_einstellungen_datei(CONFIG_FILE))
     return 0
 
 
@@ -1240,11 +1258,12 @@ def cmd_kinder(_args):
     states = _states(cfg, True)
     kids = all_kids(cfg, states)
     if not kids:
-        print("Keine Kinder gefunden. Erst einrichten: stundenplan.py setup")
+        print(texte.CLI_KEINE_KINDER)
         return 1
     for k in kids:
-        print(f"  {k.name:<24} Klasse {k.data.child.className or '?':<6} ID {k.data.child.id:<8} Zugang {k.acc.label}")
-    print("\nFür --kind/-k: Vorname, Nachname, ID oder 'alle'.")
+        print("  " + texte.cli_kind_zeile(f"{k.name:<24}", f"{k.data.child.className or '?':<6}",
+                                         f"{k.data.child.id:<8}", k.acc.label))
+    print("\n" + texte.CLI_KIND_HINWEIS)
     return 0
 
 
@@ -1257,7 +1276,7 @@ def cmd_show(args):
 def cmd_refresh(args):
     cfg = load_config()
     if not cfg.complete:
-        print("Noch nicht eingerichtet: stundenplan.py setup", file=sys.stderr)
+        print(texte.CLI_NICHT_EINGERICHTET, file=sys.stderr)
         return 1
     refresh_all(cfg, force=True)
     redraw_widgets()
@@ -1265,7 +1284,7 @@ def cmd_refresh(args):
     for a in cfg.accounts:
         s = load_state(a)
         if not args.quiet:
-            print(f"{a.label}: " + (s.error or "OK"))
+            print(texte.cli_refresh_zeile(a.label, s.error or texte.CLI_OK))
         bad += bool(s.error)
     return 1 if bad else 0
 
@@ -1328,7 +1347,7 @@ conky.config = {{
     own_window = true,
     own_window_type = 'dock',     -- „Desktop anzeigen“ (Super+D) minimiert nur normale Fenster
     own_window_class = 'Conky',
-    own_window_title = 'Stundenplan {name}',
+    own_window_title = '{window_title}',
     own_window_hints = 'undecorated,below,sticky,skip_taskbar,skip_pager',
     own_window_argb_visual = true,
     own_window_argb_value = 220,
@@ -1355,9 +1374,9 @@ conky.text = [[
 ${{texeci 60 python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs} --name {name} --datei {out_q}}}${{catp {out}}}
 ]]
 """
-THEMES = {"dunkel": dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
+THEMES = {THEME_DUNKEL: dict(bg="20242E", fg="EAEDF3", muted="969FB2", red="FF6E6E", orange="FFB250", blue="5CA0FF",
                          purple="BE8CFF", faded="5E6575"),
-          "hell": dict(bg="FCFCFE", fg="1C212D", muted="697182", red="CD2D23", orange="D66E00", blue="1A73E8",
+          THEME_HELL: dict(bg="FCFCFE", fg="1C212D", muted="697182", red="CD2D23", orange="D66E00", blue="1A73E8",
                        purple="8246D2", faded="B9BEC8")}
 
 
@@ -1390,18 +1409,20 @@ def _autostart_file(name: str) -> Path:
     return AUTOSTART_DIR / f"stundenplan-widget-{name}.desktop"
 
 
-POSITIONS = {"top_right": "oben rechts", "top_left": "oben links", "top_middle": "oben Mitte",
-             "bottom_right": "unten rechts", "bottom_left": "unten links", "bottom_middle": "unten Mitte",
-             "middle_right": "Mitte rechts", "middle_left": "Mitte links", "middle_middle": "Mitte"}
+POSITIONS = {"top_right": texte.POSITION_OBEN_RECHTS, "top_left": texte.POSITION_OBEN_LINKS,
+             "top_middle": texte.POSITION_OBEN_MITTE, "bottom_right": texte.POSITION_UNTEN_RECHTS,
+             "bottom_left": texte.POSITION_UNTEN_LINKS, "bottom_middle": texte.POSITION_UNTEN_MITTE,
+             "middle_right": texte.POSITION_MITTE_RECHTS, "middle_left": texte.POSITION_MITTE_LINKS,
+             "middle_middle": texte.POSITION_MITTE}
 RAND, SLOT_GAP = 24, 24   # sichtbarer Abstand der Widgets zum Rand und zueinander (wie unter Windows und auf dem Mac)
 CONKY_VERSATZ = 16        # Conky setzt das Fenster so weit außerhalb des gap_x/gap_y (Außenrand): gemessen 15 bis 16 px
 EDGE_GAP = RAND + CONKY_VERSATZ   # gap_x und gap_y zum Rand, damit der sichtbare Abstand RAND beträgt
 EDGE_TOP = 70                     # gap_y oben, wenn die Höhe der Leiste unbekannt ist (siehe top_edge)
 MAX_PANEL = 150                   # höher ist keine Leiste: dann passt die Arbeitsfläche nicht zum Bildschirm
 WINDOW_EXTRA_W, WINDOW_EXTRA_H = 32, 34      # Conky-Fenster minus Inhalt (Rand 2 × 14, Rahmen); gemessen
-LAYOUTS = {"frei": "Frei (bleibt stehen)", "zeile": "Zeile (nebeneinander)",
-           "spalte": "Spalte (untereinander)", "block": "Block (Raster)"}
-SIDES = {"rechts": "rechts", "links": "links", "mitte": "mittig"}
+LAYOUTS = {"frei": texte.ANORDNUNG_FREI, "zeile": texte.ANORDNUNG_ZEILE,
+           "spalte": texte.ANORDNUNG_SPALTE, "block": texte.ANORDNUNG_BLOCK}
+SIDES = {SIDE_RECHTS: texte.SEITE_RECHTS, SIDE_LINKS: texte.SEITE_LINKS, SIDE_MITTE: texte.SEITE_MITTE}
 
 
 def _side(position: str) -> str:
@@ -1452,7 +1473,7 @@ def widget_height(cfg: Config, states: dict, w: Widget, now: dt.datetime) -> int
         if len(kids) > 1:
             specs = [k.key for k in kids]
     return max(text_height(render(cfg, states, widget, spec, now, w.font, w.width, rotate=10 ** 9,
-                                  dark=w.theme != "hell", tabs=w.tabs).split("\n")) for spec in specs) + WINDOW_EXTRA_H \
+                                  dark=w.theme != THEME_HELL, tabs=w.tabs).split("\n")) for spec in specs) + WINDOW_EXTRA_H \
         + height_corrections().get(w.name, 0)
 
 
@@ -1473,7 +1494,7 @@ def measure_window(name: str) -> int:
     if not shutil.which("xwininfo") or not os.environ.get("DISPLAY"):
         return 0
     try:
-        out = subprocess.run(["xwininfo", "-name", f"Stundenplan {name}"], capture_output=True, text=True,
+        out = subprocess.run(["xwininfo", "-name", WINDOW_TITLE.format(name)], capture_output=True, text=True,
                              timeout=3).stdout
     except (OSError, subprocess.SubprocessError):
         return 0
@@ -1559,8 +1580,8 @@ def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None, top: Opt
     if cfg.layout == "frei" or not ws:
         return
     top = EDGE_TOP if top is None else top
-    side = cfg.layoutSide if cfg.layoutSide in SIDES else "rechts"
-    corner = {"rechts": "top_right", "links": "top_left", "mitte": "top_middle"}[side]
+    side = cfg.layoutSide if cfg.layoutSide in SIDES else SIDE_RECHTS
+    corner = {SIDE_RECHTS: "top_right", SIDE_LINKS: "top_left", SIDE_MITTE: "top_middle"}[side]
     sw, sh = screen or (0, 0)
     outer = [w.width + WINDOW_EXTRA_W for w in ws]
     hs = [heights[w.name] for w in ws]
@@ -1585,7 +1606,7 @@ def arrange(cfg: Config, heights: dict, screen: Optional[tuple] = None, top: Opt
     total_w = max(x + outer[i] for i, (x, _) in enumerate(cells))
     for i, w in enumerate(ws):
         x, y = cells[i]
-        w.gapX = -(-total_w // 2 + x + outer[i] // 2) if side == "mitte" else EDGE_GAP + x
+        w.gapX = -(-total_w // 2 + x + outer[i] // 2) if side == SIDE_MITTE else EDGE_GAP + x
         w.gapY = top + y
         w.position = corner
 
@@ -1649,18 +1670,19 @@ def recolor_widget(cfg: Config, name: str):
 
 
 def widget_title(w: Widget) -> str:
-    return {"stundenplan": "Stundenplan", "hausuebungen": "Hausübungen", "tests": "Tests",
-            "klassenbuch": "Klassenbucheinträge", "abwesenheiten": "Abwesenheiten", "mitteilungen": "Mitteilungen",
-            "sammel": "Sammel", "uebersicht": "Übersicht"}.get(w.widget, w.widget)
+    return {"stundenplan": texte.BEREICH_STUNDENPLAN, "hausuebungen": texte.BEREICH_HAUSUEBUNGEN,
+            "tests": texte.BEREICH_TESTS, "klassenbuch": texte.BEREICH_KLASSENBUCH,
+            "abwesenheiten": texte.BEREICH_ABWESENHEITEN, "mitteilungen": texte.BEREICH_MITTEILUNGEN,
+            "sammel": texte.WIDGET_SAMMEL, "uebersicht": texte.BEREICH_UEBERSICHT}.get(w.widget, w.widget)
 
 
 def conky_text(w: Widget) -> str:
     import shlex
     design = load_config().theme
-    colors = dict(THEMES["dunkel"] if design in feste.ALWAYS_DARK else THEMES.get(w.theme, THEMES["dunkel"]))
+    colors = dict(THEMES[THEME_DUNKEL] if design in feste.ALWAYS_DARK else THEMES.get(w.theme, THEMES[THEME_DUNKEL]))
     look = feste.season(now().date()) if design == "saisonal" else design
     if look in feste.VIVID:
-        palette = feste.PALETTES[look][1 if w.theme == "hell" else 0]
+        palette = feste.PALETTES[look][1 if w.theme == THEME_HELL else 0]
         colors.update(bg=palette.bg, blue=palette.accent)
     return CONKY_TEMPLATE.format(title=w.widget,
                                  widget=w.widget, pos=w.position, name=w.name,
@@ -1669,7 +1691,7 @@ def conky_text(w: Widget) -> str:
                                  tabs=f" --bereiche {','.join(norm_tabs(w.tabs))}"
                                  if w.widget == "sammel" and norm_tabs(w.tabs) else "",
                                  gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
-                                 script=os.path.abspath(__file__), hell=" --hell" if w.theme == "hell" else "",
+                                 script=os.path.abspath(__file__), hell=" --hell" if w.theme == THEME_HELL else "", window_title=WINDOW_TITLE.format(w.name),
                                  out=output_file(w.name), out_q=shlex.quote(str(output_file(w.name))), **colors)
 
 
@@ -1798,7 +1820,7 @@ def conky_command(f: Path) -> List[str]:
     cmd = ["conky", "-c", str(f)]
     if systemd_user():
         return ["systemd-run", "--user", "--scope", "--quiet", "--collect",
-                f"--description=Stundenplan-Widget {f.stem}", *cmd]
+                "--description=" + texte.systemd_beschreibung(f.stem), *cmd]
     return cmd
 
 
@@ -1828,7 +1850,7 @@ def write_widget(w: Widget):
 def write_autostart(w: Widget):
     write_private(_autostart_file(w.name),
                   "[Desktop Entry]\nType=Application\n"
-                  f"Name=Stundenplan-Widget ({w.name})\nComment=Conky-Widget aus WebUntis-Daten\n"
+                  f"Name={texte.autostart_name(w.name)}\nComment={texte.AUTOSTART_BESCHREIBUNG}\n"
                   f"Exec=sh -c \"sleep 8; exec conky -c '{w.file}'\"\nX-GNOME-Autostart-enabled=true\n",
                   private_parent=False)   # ~/.config/autostart gehört auch anderen Programmen
 
@@ -1864,7 +1886,7 @@ def _read_conkyrc(name: str, f: Path) -> Widget:
                kind=opt.get("-k", "alle"), position=val(r"alignment = '(\w+)'", "top_right"),
                gapX=val(r"gap_x = (\d+)", 40, int), gapY=val(r"gap_y = (\d+)", 70, int),
                width=num("--width", 320), font=opt.get("--font", "DejaVu Sans"), rotate=num("--rotate", 20),
-               theme="hell" if "--hell" in cmd else "dunkel", tabs=norm_tabs(opt.get("--bereiche", "")))
+               theme=THEME_HELL if "--hell" in cmd else THEME_DUNKEL, tabs=norm_tabs(opt.get("--bereiche", "")))
     if w.position not in POSITIONS:
         w.position = "top_right"
     return w
@@ -1993,9 +2015,9 @@ def cmd_add_widget(args):
     if args.gap:
         opts.update(gapX=args.gap[0], gapY=args.gap[1])
     w = add_widget(cfg, widget, args.kind, args.position, args.name or "", **opts)
-    print(f"Widget angelegt: {w.file}\nAutostart: {_autostart_file(w.name)}")
+    print(f"{texte.cli_widget_angelegt(w.file)}\n{texte.cli_autostart(_autostart_file(w.name))}")
     if start_widget(w):
-        print("Gestartet.")
+        print(texte.CLI_GESTARTET)
     return 0
 
 
@@ -2003,18 +2025,18 @@ def cmd_layout(args):
     cfg = load_config_with_widgets()
     set_layout(cfg, args.layout, args.seite, args.spalten)
     side = f", {SIDES[cfg.layoutSide]}" if cfg.layout != "frei" else ""
-    cols = f", {cfg.layoutColumns} Spalten" if cfg.layout == "block" else ""
-    print(f"Anordnung: {LAYOUTS[cfg.layout]}{side}{cols}")
+    cols = f", {texte.cli_anordnung_spalten(cfg.layoutColumns)}" if cfg.layout == "block" else ""
+    print(texte.cli_anordnung(f"{LAYOUTS[cfg.layout]}{side}{cols}"))
     return 0
 
 
 def cmd_list_widgets(_args):
     cfg = load_config_with_widgets()
     if not cfg.widgets:
-        print("Keine Widgets angelegt. Beispiel: stundenplan.py add-widget uebersicht")
+        print(texte.CLI_KEINE_WIDGETS)
     for w in cfg.widgets:
-        running = "läuft" if _conky_pids([w.file]) else "aus"
-        height = f"{w.height} px" if w.height else "dynamisch"
+        running = texte.WIDGET_LAEUFT if _conky_pids([w.file]) else texte.WIDGET_AUS
+        height = texte.cli_hoehe_px(w.height) if w.height else texte.CLI_HOEHE_DYNAMISCH
         print(f"  {w.name:<24} {widget_title(w):<14} {w.kind:<10} {POSITIONS.get(w.position, w.position):<13} "
               f"{height:<10} {running}")
     return 0
@@ -2024,10 +2046,10 @@ def cmd_remove_widget(args):
     cfg = load_config_with_widgets()
     w = next((o for o in cfg.widgets if o.name == args.name), None)
     if not w:
-        print(f"Kein Widget '{args.name}' (siehe list-widgets).", file=sys.stderr)
+        print(texte.cli_kein_widget(args.name), file=sys.stderr)
         return 1
     remove_widget(cfg, w)
-    print(f"Entfernt: {args.name}")
+    print(texte.cli_entfernt(args.name))
     return 0
 
 
@@ -2151,8 +2173,8 @@ def kind_free_names(cfg: Config) -> tuple:
         w.name = unique_name([o for o in cfg.widgets if o is not w], _name_base(w.widget, "widget"))
         if text:
             text = re.sub(f"--name {re.escape(old_name)}(?=\\s|$)", f"--name {w.name}",
-                          text.replace(f"own_window_title = 'Stundenplan {old_name}'",
-                                       f"own_window_title = 'Stundenplan {w.name}'")
+                          text.replace(f"own_window_title = '{WINDOW_TITLE.format(old_name)}'",
+                                       f"own_window_title = '{WINDOW_TITLE.format(w.name)}'")
                           .replace(str(output_file(old_name)), str(output_file(w.name))), flags=re.M)
             _write_whole(w.file, text)
             write_autostart(w)
@@ -2217,7 +2239,7 @@ def cmd_upgrade(args):
             adopt_buffer(w.file)
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = add_widget(cfg, "uebersicht")
-        print(f"Widget angelegt: {w.name}")
+        print(texte.cli_widget_angelegt(w.name))
     if args.start:
         for w in cfg.widgets:
             start_widget(w)
@@ -2232,15 +2254,12 @@ def report_foreign_error(e: Exception) -> str:
     return f"0: {type(e).__name__}"
 
 
-DIAGNOSE_VORHER = ("Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch "
-                   "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. "
-                   "Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.")
-DIAGNOSE_NACHHER = ("Enthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch\n"
-                    "Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.")
+DIAGNOSE_VORHER = texte.DIAGNOSE_VORHER
+DIAGNOSE_NACHHER = texte.DIAGNOSE_NACHHER
 DIAGNOSE_DATEI = "stundenplan-diagnose.json"
-DIAGNOSE_OHNE_ZUGANG = "Bitte zuerst einen Zugang hinzufügen."
-DIAGNOSE_LAEUFT = "Diagnose wird erstellt … (kann eine halbe Minute dauern)"
-DIAGNOSE_FEHLER = "Die Diagnose konnte nicht erstellt werden."   # fest: nie Text einer Ausnahme (SI-7)
+DIAGNOSE_OHNE_ZUGANG = texte.DIAGNOSE_OHNE_ZUGANG
+DIAGNOSE_LAEUFT = texte.DIAGNOSE_LAEUFT
+DIAGNOSE_FEHLER = texte.DIAGNOSE_FEHLER   # fest: nie Text einer Ausnahme (SI-7)
 
 
 def write_diagnose(cfg: Config, out: Path, say=print):
@@ -2266,19 +2285,20 @@ def write_diagnose(cfg: Config, out: Path, say=print):
             entry["calls"] = []
             entry["error"] = entry["error"] or report_foreign_error(e)
         report["accounts"].append(entry)
-        say(f"Zugang {i + 1}: {len(trace)} Anfragen aufgezeichnet" + (f", Fehler: {entry['error']}" if entry["error"] else ""))
+        say(texte.diagnose_zugang_zeile_fehler(i + 1, len(trace), entry["error"]) if entry["error"]
+            else texte.diagnose_zugang_zeile(i + 1, len(trace)))
     out.write_text(json.dumps(report, indent=1, ensure_ascii=False), "utf-8")
 
 
 def cmd_diagnose(args):
     cfg = load_config()
     if not cfg.complete:
-        print("Noch nicht eingerichtet: stundenplan.py setup", file=sys.stderr)
+        print(texte.CLI_NICHT_EINGERICHTET, file=sys.stderr)
         return 1
     out = Path(args.out).expanduser()
     with session_lock():   # wartet auf einen laufenden Abruf (RFB-7)
         write_diagnose(cfg, out)
-    print(f"\nGespeichert: {out}\n{DIAGNOSE_NACHHER}")
+    print(f"\n{texte.diagnose_gespeichert(out)}\n{DIAGNOSE_NACHHER}")
     return 0
 
 
@@ -2304,7 +2324,7 @@ def _conky_args(c):
     c.add_argument("--datei", default="", help=argparse.SUPPRESS)  # Inhalt in diese Datei statt auf stdout
 
 
-CRASH_FEHLER = "Unerwarteter Fehler im Programm."
+CRASH_FEHLER = texte.FEHLER_PROGRAMM
 
 
 def crash_text(exc_type, tb=None) -> str:
@@ -2378,9 +2398,9 @@ def main(argv=None):
     a.add_argument("--width", type=int, default=320)
     a.add_argument("--font", default="DejaVu Sans")
     a.add_argument("--rotate", type=int, default=20)
-    a.add_argument("--theme", default="dunkel", choices=sorted(THEMES))
+    a.add_argument("--theme", default=THEME_DUNKEL, choices=sorted(THEMES))
     a.add_argument("--name")
-    a.add_argument("--height", type=int, default=0, help="feste Fensterhöhe in px (sonst so hoch wie der Inhalt)")
+    a.add_argument("--height", type=int, default=0, help=texte.EINST_HOEHE_INHALT)
     a.set_defaults(fn=cmd_add_widget)
     an = sub.add_parser("anordnen", help="alle Widgets anordnen: frei, zeile, spalte, block")
     an.add_argument("layout", choices=list(LAYOUTS))
@@ -2388,7 +2408,7 @@ def main(argv=None):
     an.add_argument("--spalten", type=int, default=0, help="Spalten bei block")
     an.set_defaults(fn=cmd_layout)
     sub.add_parser("list-widgets", help="angelegte Widgets").set_defaults(fn=cmd_list_widgets)
-    rm = sub.add_parser("remove-widget", help="Widget entfernen")
+    rm = sub.add_parser("remove-widget", help=texte.EINST_WIDGET_ENTFERNEN)
     rm.add_argument("name")
     rm.set_defaults(fn=cmd_remove_widget)
     up = sub.add_parser("upgrade", help=argparse.SUPPRESS)   # von install.sh

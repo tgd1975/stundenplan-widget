@@ -2,8 +2,9 @@
 
 Holt aus WebUntis Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten
 und Mitteilungen – für Schülerkonten und für Eltern-Konten mit mehreren Kindern – und
-baut daraus die Übersicht. Die Android- (Kotlin) und Windows-Variante (C#) setzen
-dieselben Regeln um; Änderungen an der Logik bitte dort nachziehen.
+baut daraus die Übersicht. Die Fassungen für Android (Kotlin), iPhone und Mac (Swift) und
+Windows (C#) setzen dieselben Regeln um; Änderungen an der Logik bitte dort nachziehen.
+Die Texte stehen in texte.py (erzeugt aus gemeinsam/texte.json, nicht von Hand ändern).
 
 Schnittstellen:
 - JSON-RPC  /WebUntis/jsonrpc.do              Anmeldung, Stundenplan, Zeitraster, Klassenbucheinträge
@@ -28,18 +29,21 @@ import urllib.parse
 import urllib.request
 from typing import Dict, List, Optional, Tuple
 
+import texte
+
 CLIENT_ID = "StundenplanWidget"
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) StundenplanWidget/2.0"
 SEARCH_URLS = ["https://schoolsearch.webuntis.com/schoolquery2", "https://mobile.webuntis.com/ms/schoolquery2"]
 
-DAY_NAMES = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"]
-DAY_SHORT = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+DAY_NAMES = list(texte.WOCHENTAGE)
+DAY_SHORT = list(texte.WOCHENTAGE_KURZ)
 
 # Bereiche (Teile des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
 # Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
 SECTIONS = ("timetable", "homework", "exams", "classreg", "absences", "messages")
-SECTION_TITLES = {"timetable": "Stundenplan", "homework": "Hausübungen", "exams": "Tests",
-                  "classreg": "Klassenbucheinträge", "absences": "Abwesenheiten", "messages": "Mitteilungen"}
+SECTION_TITLES = {"timetable": texte.BEREICH_STUNDENPLAN, "homework": texte.BEREICH_HAUSUEBUNGEN,
+                  "exams": texte.BEREICH_TESTS, "classreg": texte.BEREICH_KLASSENBUCH,
+                  "absences": texte.BEREICH_ABWESENHEITEN, "messages": texte.BEREICH_MITTEILUNGEN}
 
 # Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens LIST_LIMIT Einträge, dann
 # „+ N weitere“. Dieselbe Regel in Kotlin, Swift und C# (Rules.listCut / Rules.moreText), geprüft am selben Beispiel.
@@ -56,7 +60,7 @@ def list_cut(section: str, count: int) -> Tuple[int, int]:
 
 
 def more_text(more: int) -> str:
-    return f"+ {more} weitere"
+    return texte.weitere_n(more)
 
 
 # Zeiträume (Tage relativ zu heute)
@@ -272,11 +276,11 @@ def day_label(d: int, today: dt.date) -> str:
     day = from_untis(d)
     diff = (day - today).days
     if diff == 0:
-        return "heute"
+        return texte.RELATIV_HEUTE
     if diff == 1:
-        return "morgen"
+        return texte.RELATIV_MORGEN
     if diff == -1:
-        return "gestern"
+        return texte.RELATIV_GESTERN
     return f"{DAY_SHORT[day.weekday()]} {day:%d.%m.}"
 
 
@@ -286,7 +290,7 @@ def first_name(name: str) -> str:
     return parts[0] if parts else ""
 
 
-UNEXPECTED = "Unerwartete Antwort."   # fester Text für jede Antwort, aus der sich nichts lesen lässt
+UNEXPECTED = texte.FEHLER_UNERWARTET_KURZ   # fester Text für jede Antwort, aus der sich nichts lesen lässt
 
 
 def unexpected() -> "UntisError":
@@ -331,8 +335,7 @@ def normalize_server(server: str) -> str:
 # SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS. Einzige Ausnahme ist der Mock-Server
 # tools/mock_untis.py auf dem eigenen Rechner – und die gibt es nur in den Tests: sie ersetzen url_allowed.
 # Im ausgelieferten Code gibt es dafür keinen Schalter, keine Einstellung und keine Umgebungsvariable (RFB-15).
-HTTPS_ONLY = ("Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz."
-              " Server-Adresse ohne „http://“ eingeben.")
+HTTPS_ONLY = texte.FEHLER_NUR_HTTPS
 
 
 def url_allowed(url: str) -> bool:
@@ -405,15 +408,16 @@ def pick_day(lessons: List[Lesson], now: dt.datetime) -> Optional[DayView]:
                 continue
         d = from_untis(date)
         diff = (d - now.date()).days
-        title = "Heute" if diff == 0 else "Morgen" if diff == 1 else DAY_NAMES[d.weekday()]
+        title = texte.TAGTITEL_HEUTE if diff == 0 else texte.TAGTITEL_MORGEN if diff == 1 else DAY_NAMES[d.weekday()]
         text = d.strftime("%d.%m.%Y") if diff > 6 else f"{DAY_SHORT[d.weekday()]}, {d:%d.%m.}"
         return DayView(d, diff == 0, title, text, merge(day))
     return None
 
 
 def lesson_tag(l: Lesson) -> str:
-    return ("Entfall" if l.cancelled else "Prüfung" if l.exam else "Vertretung" if l.teacherChanged
-            else "Raumänderung" if l.roomChanged else "Änderung" if l.irregular else "")
+    return (texte.TAG_ENTFALL if l.cancelled else texte.TAG_PRUEFUNG if l.exam
+            else texte.TAG_VERTRETUNG if l.teacherChanged else texte.TAG_RAUMAENDERUNG if l.roomChanged
+            else texte.TAG_AENDERUNG if l.irregular else "")
 
 
 # =========================================================================== Listen für die Widgets
@@ -477,7 +481,7 @@ def overview(data: List[ChildData], messages: List[Message], now: dt.datetime, l
         if m.kind == "news" and m.date in (0, t):
             out.append(OverviewItem(t, 0, 0, "news", m.subject, _cut(m.preview, 120)))
         elif m.kind == "message" and m.unread:
-            out.append(OverviewItem(t, 0, 1, "message", m.subject, f"von {m.sender}" if m.sender else ""))
+            out.append(OverviewItem(t, 0, 1, "message", m.subject, texte.uebersicht_von_absender(m.sender) if m.sender else ""))
     for cd in data:
         who = first_name(cd.child.name) if multi else ""
         horizon = to_untis(today + dt.timedelta(days=3))
@@ -486,33 +490,36 @@ def overview(data: List[ChildData], messages: List[Message], now: dt.datetime, l
                 continue
             if l.date == t and minutes(l.end) <= now_min:
                 continue
-            per = (f"{l.periodFrom}. Std" if l.periodFrom == l.periodTo or not l.periodTo
-                   else f"{l.periodFrom}.–{l.periodTo}. Std") if l.periodFrom else hhmm(l.start)
+            per = (texte.uebersicht_stunde_eine(l.periodFrom) if l.periodFrom == l.periodTo or not l.periodTo
+                   else texte.uebersicht_stunde_bereich(l.periodFrom, l.periodTo)) if l.periodFrom else hhmm(l.start)
             detail = lesson_tag(l)
             if l.teacherChanged and l.teacherOrg:
-                detail += f" ({l.teacherLong or l.teacher} statt {l.teacherOrg})"
+                detail += " " + texte.uebersicht_vertretung_statt(l.teacherLong or l.teacher, l.teacherOrg)
             elif l.roomChanged and l.room:
-                detail += f" (Raum {l.room}" + (f" statt {l.roomOrg})" if l.roomOrg and l.roomOrg != l.room else ")")
+                detail += " " + (texte.uebersicht_raum_statt(l.room, l.roomOrg) if l.roomOrg and l.roomOrg != l.room
+                                 else texte.uebersicht_raum(l.room))
             out.append(OverviewItem(l.date, l.start, 2 if l.cancelled else 3, "cancel" if l.cancelled else "change",
                                     f"{day_label(l.date, today)} {per} {l.subjectLong or l.subject}", detail, who))
         for e in exams_view(cd.exams, today):
             if e.date > to_untis(today + dt.timedelta(days=14)):
                 break
-            out.append(OverviewItem(e.date, e.start, 2, "exam", f"{e.kind or 'Test'} {e.subject}".strip(),
+            out.append(OverviewItem(e.date, e.start, 2, "exam", f"{e.kind or texte.UEBERSICHT_TEST_VORGABE} {e.subject}".strip(),
                                     f"{day_label(e.date, today)}" + (f", {hhmm(e.start)}" if e.start else "")
                                     + (f" · {e.text}" if e.text else ""), who))
         for h in cd.homework:
             if h.completed or not (t <= h.dueDate <= to_untis(today + dt.timedelta(days=3))):
                 continue
-            out.append(OverviewItem(h.dueDate, 0, 3, "homework", f"HÜ {h.subject}".strip(),
-                                    f"bis {day_label(h.dueDate, today)}: {h.text}", who))
+            out.append(OverviewItem(h.dueDate, 0, 3, "homework", texte.uebersicht_hausuebung_titel(h.subject).strip(),
+                                    texte.uebersicht_hausuebung_detail(day_label(h.dueDate, today), h.text), who))
         for c in cd.classreg:
             if c.date < to_untis(today - dt.timedelta(days=7)):
                 continue
-            title = {"absence": "Abwesend", "late": "Verspätet"}.get(c.kind, "Klassenbucheintrag")
-            detail = f"{day_label(c.date, today)}: {c.title}" + (f" ({c.subject})" if c.subject else "")
+            title = {"absence": texte.ABWESENHEIT_ABWESEND,
+                     "late": texte.UEBERSICHT_VERSPAETET}.get(c.kind, texte.UEBERSICHT_KLASSENBUCHEINTRAG)
+            detail = texte.uebersicht_eintrag_detail(day_label(c.date, today), c.title) \
+                + (" " + texte.uebersicht_fach_klammer(c.subject) if c.subject else "")
             if c.kind != "entry" and c.status:
-                detail += f" – {c.status}"
+                detail += " " + texte.uebersicht_status(c.status)
             out.append(OverviewItem(c.date, c.start, 4, "entry" if c.kind == "entry" else "absence", title, detail, who))
     # Zukünftiges/Heutiges nach Datum aufsteigend, Vergangenes (Klassenbucheinträge, Abwesenheiten) danach,
     # neueste zuerst
@@ -534,55 +541,53 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 _opener = urllib.request.build_opener(_NoRedirect)
 
 
-def count_text(n: int, one: str, many: str) -> str:
-    """Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“."""
-    return f"{n} {one if n == 1 else many}"
-
-
 def child_summary(cd: "ChildData") -> str:
     """Zeile des Verbindungstests je Kind: Zahl der gefundenen Einträge je Bereich, bei 1 in der Einzahl."""
     entries = sum(c.kind == "entry" for c in cd.classreg)
-    return (f"{cd.child.name} ({cd.child.className or 'Klasse ?'}): {count_text(len(cd.lessons), 'Stunde', 'Stunden')}, "
-            f"{count_text(len(cd.homework), 'Hausübung', 'Hausübungen')}, {count_text(len(cd.exams), 'Test', 'Tests')}, "
-            f"{count_text(entries, 'Klassenbucheintrag', 'Klassenbucheinträge')}, "
-            f"{count_text(len(cd.classreg) - entries, 'Abwesenheit', 'Abwesenheiten')}")
+    zaehlungen = ", ".join((texte.zaehl_stunden(len(cd.lessons)), texte.zaehl_hausuebungen(len(cd.homework)),
+                            texte.zaehl_tests(len(cd.exams)), texte.zaehl_klassenbucheintraege(entries),
+                            texte.zaehl_abwesenheiten(len(cd.classreg) - entries)))
+    return texte.test_kind_zeile(cd.child.name, cd.child.className or texte.TEST_KLASSE_UNBEKANNT, zaehlungen)
 
 
 def messages_summary(n: int) -> str:
-    return count_text(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten")
+    return texte.zaehl_mitteilungen(n)
 
 
 def connection_report(data: "AccountData") -> str:
     """Ergebnis des Verbindungstests im Einstellungsfenster, auf allen Plattformen gleich aufgebaut: „Verbindung OK.“,
     je Kind eine Zeile (mit „nicht verfügbar – …“ für gesperrte Bereiche), die Mitteilungen, ein Fehler des Zugangs.
     Bereichsfehler und Servertexte sind Bildschirmtext (SI-7 gilt für Dateien und Protokolle)."""
-    text = "Verbindung OK."
+    text = texte.TEST_VERBINDUNG_OK
     for cd in data.children:
-        text += f"\n\n✓ {child_summary(cd)}"
-        errors = [f"{SECTION_TITLES.get(k, k)}: {cd.errors[k]}" for k in SECTION_TITLES if k in cd.errors]
-        errors += [f"{k}: {v}" for k, v in cd.errors.items() if k not in SECTION_TITLES]
+        text += "\n\n" + texte.test_haken(child_summary(cd))
+        errors = [texte.setup_bereichsfehler_eintrag(SECTION_TITLES.get(k, k), cd.errors[k])
+                  for k in SECTION_TITLES if k in cd.errors]
+        errors += [texte.setup_bereichsfehler_eintrag(k, v) for k, v in cd.errors.items() if k not in SECTION_TITLES]
         if errors:
-            text += "\n   nicht verfügbar – " + "; ".join(errors)
-    text += "\n\n" + (f"Mitteilungen nicht verfügbar – {data.messagesError}" if data.messagesError
-                       else f"✓ {messages_summary(len(data.messages))}")
+            text += "\n   " + texte.test_nicht_verfuegbar("; ".join(errors))
+    text += "\n\n" + (texte.test_mitteilungen_nicht_verfuegbar(data.messagesError) if data.messagesError
+                       else texte.test_haken(messages_summary(len(data.messages))))
     if data.error:
-        text += f"\n\n⚠ {data.error}"
+        text += "\n\n" + texte.fehler_zeile(data.error)
     return text
 
 
 # getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die Schule
 # gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
-CLASSREG_NOT_OFFERED = "Klassenbucheinträge gibt die Schule für Apps nicht frei."
+CLASSREG_NOT_OFFERED = texte.FEHLER_KLASSENBUCH_NICHT_FREIGEGEBEN
 
-RPC_ERRORS = {
-    -8500: "Schule nicht gefunden – Schulname prüfen.",
-    -8504: "Benutzername oder Passwort falsch.",
-    -8520: "Nicht angemeldet (Sitzung abgelaufen).",
-    -8509: "Keine Berechtigung.",
-    -7004: "Datum liegt außerhalb des Schuljahres.",
-    -8507: "Datum liegt außerhalb des Schuljahres.",
-    -6003: "Zu viele Treffer – bitte genauer suchen.",
+RPC_ERRORS = {   # feste Texte (auch für Diagnose und Bericht)
+    -8500: texte.RPC_8500,
+    -8504: texte.RPC_8504,
+    -8520: texte.RPC_8520,
+    -8509: texte.RPC_8509,
+    -7004: texte.RPC_7004,
+    -8507: texte.RPC_8507,
+    -6003: texte.RPC_6003,
 }
+# Was der Nutzer liest: wie die festen Texte, bei -8509 mit dem Hinweis auf die Klasse (RFE-2)
+RPC_ERRORS_ANZEIGE = {**RPC_ERRORS, -8509: f"{texte.RPC_8509} {texte.HINWEIS_KLASSE_EINTRAGEN}"}
 
 
 def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
@@ -604,11 +609,12 @@ def _http(method: str, url: str, headers: dict, body: Optional[bytes] = None):
             text = ""
         return e.code, text
     except (http.client.InvalidURL, ValueError):
-        raise UntisError(0, "Ungültige Server-Adresse.")
+        raise UntisError(0, "Ungültige Server-Adresse.")   # TEXT-NACHTRAG: fehler_server_adresse_ungueltig (auch linux)
     except (urllib.error.URLError, OSError, http.client.HTTPException) as e:
         reason = getattr(e, "reason", e)
-        raise UntisError(0, f"Keine Verbindung zu {host} ({reason})",
-                         f"Keine Verbindung ({type(reason if isinstance(reason, BaseException) else e).__name__})",
+        raise UntisError(0, texte.fehler_keine_verbindung(host, reason),
+                         texte.fehler_keine_verbindung_kurz(
+                             type(reason if isinstance(reason, BaseException) else e).__name__),
                          connection=True)
 
 
@@ -616,7 +622,8 @@ def _json(text: str, what: str):
     try:
         return json.loads(text)
     except ValueError:
-        raise UntisError(0, f"Unerwartete Antwort ({what}) – kein JSON.", "Unerwartete Antwort – kein JSON.")
+        raise UntisError(0, f"{texte.fehler_kein_json(what)} {texte.HINWEIS_SERVER_PRUEFEN}",   # RFE-2
+                         texte.FEHLER_KEIN_JSON_KURZ)
 
 
 def json_exakt(text: str):
@@ -632,20 +639,21 @@ def http_error(status: int, text: str, what: str) -> UntisError:
     except (ValueError, AttributeError):
         pass
     if status == 403:
-        return UntisError(403, "Keine Berechtigung (von der Schule nicht freigegeben).")
+        return UntisError(403, texte.FEHLER_HTTP_403)
     if status == 404:
-        return UntisError(404, "Von diesem WebUntis-Server nicht angeboten.")
+        return UntisError(404, texte.FEHLER_HTTP_404)
     if 300 <= status < 400:
-        return UntisError(status, f"Server leitet um (HTTP {status}) – Server und Schulname prüfen.")
-    return UntisError(status, f"HTTP-Fehler {status} bei {what}" + (f" ({code})" if code else ""),
-                      f"HTTP-Fehler {status}" + (f" ({enum_or(code)})" if enum_or(code) else ""),
+        return UntisError(status, texte.fehler_http_umleitung(status))
+    kurz = enum_or(code)
+    return UntisError(status, texte.fehler_http_mit_code(status, what, code) if code else texte.fehler_http(status, what),
+                      texte.fehler_http_mit_code_kurz(status, kurz) if kurz else texte.fehler_http_kurz(status),
                       connection=status >= 500)
 
 
 def search_schools(query: str, extra_urls: Optional[List[str]] = None) -> List[dict]:
     q = (query or "").strip()
     if len(q) < 3:
-        raise UntisError(-6003, "Bitte mindestens 3 Zeichen eingeben.")
+        raise UntisError(-6003, texte.FEHLER_SUCHE_ZU_KURZ)
     body = json.dumps({"id": f"wu_schulsuche-{int(time.time() * 1000)}", "method": "searchSchool",
                        "params": [{"search": q.lower()}], "jsonrpc": "2.0"}).encode()
     last = None
@@ -655,8 +663,8 @@ def search_schools(query: str, extra_urls: Optional[List[str]] = None) -> List[d
             root = _json(text, "Schulsuche")
             if root.get("error"):
                 code = int(root["error"].get("code") or 0)
-                raise UntisError(code or -1, RPC_ERRORS.get(code, root["error"].get("message", "Fehler")),
-                                 RPC_ERRORS.get(code, "WebUntis-Fehler"))
+                raise UntisError(code or -1, RPC_ERRORS.get(code, root["error"].get("message", texte.FEHLER_WEBUNTIS_STANDARD)),
+                                 RPC_ERRORS.get(code, texte.FEHLER_WEBUNTIS_KURZ))
             if status >= 400:
                 raise http_error(status, text, "Schulsuche")
             return [s for s in (root.get("result") or {}).get("schools") or [] if isinstance(s, dict)]
@@ -664,7 +672,7 @@ def search_schools(query: str, extra_urls: Optional[List[str]] = None) -> List[d
             if e.code not in (0,) and not (300 <= e.code < 600):
                 raise
             last = e
-    raise last or UntisError(0, "Schulsuche nicht erreichbar.")
+    raise last or UntisError(0, texte.FEHLER_SUCHE_NICHT_ERREICHBAR)
 
 
 # =========================================================================== Sitzung
@@ -677,11 +685,11 @@ class Session:
         self.base = normalize_server(server)
         self.school = (school or "").strip()
         if not self.base:
-            raise UntisError(0, "Kein Server eingetragen.")
+            raise UntisError(0, texte.FEHLER_KEIN_SERVER)
         if not url_allowed(self.base):
             raise UntisError(0, HTTPS_ONLY)
         if not self.school:
-            raise UntisError(0, "Kein Schulname eingetragen.")
+            raise UntisError(0, texte.FEHLER_KEIN_SCHULNAME)
         self.session_id: Optional[str] = None
         self.person_id = self.person_type = 0
         self.token: Optional[str] = None
@@ -716,7 +724,7 @@ class Session:
                 raise http_error(status, text, method)
             raise
         if not isinstance(root, dict):
-            raise UntisError(0, f"Unerwartete Antwort ({method}).", "Unerwartete Antwort.")
+            raise UntisError(0, texte.fehler_unerwartet(method), texte.FEHLER_UNERWARTET_KURZ)
         if status >= 500 and "result" not in root and "error" not in root:
             raise http_error(status, text, method)
         self._record(f"rpc:{method}", status, root.get("result", root.get("error")), text,
@@ -724,17 +732,17 @@ class Session:
         err = root.get("error")
         if err:
             code = int(err.get("code") or 0)
-            raise UntisError(code, RPC_ERRORS.get(code, f"WebUntis-Fehler {code}: {err.get('message', '')}"),
-                             RPC_ERRORS.get(code, "WebUntis-Fehler"))
+            raise UntisError(code, RPC_ERRORS_ANZEIGE.get(code, texte.fehler_webuntis_code(code, err.get("message", ""))),
+                             RPC_ERRORS.get(code, texte.FEHLER_WEBUNTIS_KURZ))
         return root.get("result")
 
     def login(self, user: str, password: str):
         if not user:
-            raise UntisError(0, "Kein Benutzername eingetragen.")
+            raise UntisError(0, texte.FEHLER_KEIN_BENUTZER)
         self._user, self._password = user, password or ""
         res = self.rpc("authenticate", {"user": user, "password": password or "", "client": CLIENT_ID})
         if not isinstance(res, dict) or not res.get("sessionId"):
-            raise UntisError(0, "Anmeldung fehlgeschlagen (keine Sitzung erhalten).")
+            raise UntisError(0, texte.FEHLER_ANMELDUNG)
         self.session_id = res["sessionId"]
         self.person_id = int(res.get("personId") or 0)
         self.person_type = int(res.get("personType") or 0)
@@ -756,7 +764,7 @@ class Session:
         status, text = _http("GET", f"{self.base}/WebUntis/api/token/new", {"Accept": "*/*", **self._cookie()})
         tok = text.strip()
         if status != 200 or not tok or tok.startswith("<"):
-            raise UntisError(status or 0, "REST-Zugang nicht möglich (kein Token).")
+            raise UntisError(status or 0, texte.FEHLER_REST_TOKEN)
         self.token = tok
 
     def _ensure_app(self):
@@ -817,10 +825,11 @@ class Session:
                 data_ = err.get("data") if isinstance(err, dict) else None
                 mkey = data_.get("messageKey") if isinstance(data_, dict) else None
                 key = enum_or(mkey)
-                raise UntisError(-1, f"WebUntis meldet: {mkey or err}",
-                                 "WebUntis meldet einen Fehler" + (f" ({key})" if key else ""))
+                raise UntisError(-1, texte.fehler_webuntis_meldet(mkey or err),
+                                 texte.fehler_webuntis_meldet_schluessel_kurz(key) if key
+                                 else texte.FEHLER_WEBUNTIS_MELDET_KURZ)
             return root["data"]
-        raise UntisError(0, f"Unerwartete Antwort ({path}).", "Unerwartete Antwort.")
+        raise UntisError(0, texte.fehler_unerwartet(path), texte.FEHLER_UNERWARTET_KURZ)
 
     def _record(self, what, status, payload, text=None, pick=None):
         """Für "diagnose": die Antwort aufzeichnen – aus dem Text noch einmal exakt gelesen (Kennungen dürfen nicht
@@ -847,11 +856,11 @@ class Session:
             for dep in menu.get("dependents") or []:
                 r = dep.get("resource") or {}
                 if str(dep.get("type", "")).upper() == "STUDENT" and r.get("id"):
-                    kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName") or f"Kind {r['id']}"))
+                    kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName") or texte.kind_name_vorgabe(r['id'])))
             mine = menu.get("myTimetable") or {}
             if not kids and str(mine.get("type", "")).upper() == "STUDENT" and (mine.get("resource") or {}).get("id"):
                 r = mine["resource"]
-                kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName") or f"Kind {r['id']}"))
+                kids.append(Child(int(r["id"]), name_of(r, "displayName", "longName", "shortName") or texte.kind_name_vorgabe(r['id'])))
         except UntisError as e:
             if e.connection or e.account:
                 raise
@@ -863,7 +872,7 @@ class Session:
                 for s in ((self.app or {}).get("user") or {}).get("students") or []:
                     sid = s.get("id") or s.get("personId") or s.get("studentId")
                     if sid:
-                        kids.append(Child(int(sid), name_of(s, "displayName", "name", "longName") or f"Kind {sid}"))
+                        kids.append(Child(int(sid), name_of(s, "displayName", "name", "longName") or texte.kind_name_vorgabe(sid)))
             except UntisError as e:
                 if e.connection or e.account:
                     raise
@@ -895,7 +904,7 @@ class Session:
         for k in self.rpc("getKlassen") or []:
             if str(k.get("name", "")).strip().lower() == name.strip().lower():
                 return int(k["id"])
-        raise UntisError(0, f'Klasse "{name}" nicht gefunden.', "Klasse nicht gefunden.")
+        raise UntisError(0, texte.fehler_klasse_nicht_gefunden(name), texte.FEHLER_KLASSE_NICHT_GEFUNDEN_KURZ)
 
     def timetable(self, el_id: int, el_type: int, start: dt.date, end: dt.date) -> List[Lesson]:
         fields = ["id", "name", "longname"]
@@ -1108,9 +1117,10 @@ def parse_absence(x: dict) -> Optional[ClassregItem]:
     reason = str(x.get("reason") or "")
     late = "versp" in reason.lower() or "late" in reason.lower()
     excused = x.get("isExcused")
-    status = str(x.get("excuseStatus") or ("entschuldigt" if excused else "offen" if excused is False else ""))
+    status = str(x.get("excuseStatus") or (texte.ABWESENHEIT_ENTSCHULDIGT if excused
+                                                        else texte.ABWESENHEIT_OFFEN if excused is False else ""))
     return ClassregItem("late" if late else "absence", parse_date(x.get("startDate")), parse_time(x.get("startTime")),
-                        parse_time(x.get("endTime")), parse_date(x.get("endDate")), reason or "Abwesenheit",
+                        parse_time(x.get("endTime")), parse_date(x.get("endDate")), reason or texte.ABWESENHEIT_VORGABE,
                         strip_html(str(x.get("text") or "")), "", status, excused if isinstance(excused, bool) else None)
 
 
@@ -1175,7 +1185,7 @@ def fetch_account(server: str, school: str, user: str, password: str, class_name
         if err:
             acc.messagesError, acc.messagesErrorReport = str(err), err.report()
         if not kids:
-            acc.error = "Für dieses Konto wurden keine Schüler gefunden."
+            acc.error = texte.FEHLER_KEINE_SCHUELER
     finally:
         s.logout()
     return acc
