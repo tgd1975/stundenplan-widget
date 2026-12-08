@@ -50,6 +50,7 @@ class T
         Section("Übersicht", OverviewOrder);
         Section("Klassenbucheinträge, Abwesenheiten, Mitteilungen", ClassregAndMessages);
         Section("Sammelwidget: Reiter", CombinedTabs);
+        Section("Sammelwidget: Liste", CombinedList);
         Section("Mock: Schülerkonto", StudentAccount);
         Section("Mock: Eltern-Konto", ParentAccount);
         Section("Mock: Rückfall Tests", ExamFallback);
@@ -259,6 +260,26 @@ class T
         Check("Reiter dazu", string.Join(",", Views.ToggleTab(new List<string> { "messages" }, "homework").ToArray()) == "homework,messages", "");
     }
 
+    // ------------------------------------------------------------ Sammelwidget: Liste
+    static void CombinedList()
+    {
+        // dasselbe Beispiel wie list_cut in linux/test_stundenplan.py
+        int more;
+        Check("Stundenplan ganz", Views.ListCut("timetable", 8, out more) == 8 && more == 0, more.ToString());
+        Check("fünf Hausübungen: drei und zwei weitere", Views.ListCut("homework", 5, out more) == 3 && more == 2, more.ToString());
+        Check("drei Tests: alle", Views.ListCut("exams", 3, out more) == 3 && more == 0, more.ToString());
+        Check("zwei Einträge: beide", Views.ListCut("classreg", 2, out more) == 2 && more == 0, more.ToString());
+        Check("vier Mitteilungen: drei und eine weitere", Views.ListCut("messages", 4, out more) == 3 && more == 1, more.ToString());
+        Check("keine Abwesenheiten", Views.ListCut("absences", 0, out more) == 0 && more == 0, more.ToString());
+        Check("Text „+ N weitere“", Views.ListMoreText(2) == "+ 2 weitere", Views.ListMoreText(2));
+        Check("Überschriften wie unter Linux", Views.ListHeading("timetable", "Heute", "Mo, 09.11.") == "Stundenplan – Heute (Mo, 09.11.)"
+              && Views.ListHeading("timetable", "", "") == "Stundenplan" && Views.ListHeading("classreg", "", "") == "Klassenbucheinträge"
+              && Views.ListHeading("messages", "", "") == "Mitteilungen", Views.ListHeading("timetable", "Heute", "Mo, 09.11."));
+        Check("Darstellung: nur „tabs“ sind Reiter", Views.IsTabs("tabs") && Views.IsTabs(" Tabs ") && !Views.IsTabs("list") && !Views.IsTabs("quatsch")
+              && !Views.IsTabs("") && !Views.IsTabs(null), "");
+        Check("neues Widget: Liste", new WidgetDef().Presentation == Views.PresentationList, new WidgetDef().Presentation);
+    }
+
     // ------------------------------------------------------------ gegen den Mock
     static void StudentAccount()
     {
@@ -432,6 +453,10 @@ class T
             Check("v2: Widget Sammel mit Kind", w3.Kind == "all" && w3.Section == "exams" && w3.ChildKey == b.Id + ":1235" && w3.X == -1200 && w3.Width == Config.MaxWidth,
                   w3.Kind + " " + w3.Section + " " + w3.ChildKey + " " + w3.Width);
             Check("v2: gewählte Reiter", string.Join(",", w3.Tabs.ToArray()) == "exams,messages" && c3.Widgets[0].Tabs.Count == 0, string.Join(",", w3.Tabs.ToArray()));
+            Check("v2: Darstellung gespeichert", w3.Presentation == Views.PresentationList && c3.Widgets[0].Presentation == Views.PresentationList, w3.Presentation);
+            w3.Presentation = Views.PresentationTabs;
+            c3.Save();
+            Check("v2: Reiter bleiben gespeichert", Config.Load().Widgets[1].Presentation == Views.PresentationTabs, Config.Load().Widgets[1].Presentation);
             Check("v2: Kopie mit eigener Reiterliste", c3.Clone().Widgets[1].Tabs != w3.Tabs, "");
             Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mia" && c3.Birthdays[b.Id + ":1235"] == "06.12.", "");
             Check("v2: Design", c3.Design == "saisonal" && c3.Festival == "chanukka" && c3.IslamicOffset == -1, c3.Festival);
@@ -444,6 +469,7 @@ class T
             File.WriteAllText(cfgFile, "version=2\r\nwidget.w1.kind=all\r\nwidget.w1.section=absences\r\nwidget.w2.kind=messages\r\nwidget.w3.kind=all\r\nwidget.w3.tabs=quatsch\r\n",
                               new UTF8Encoding(false));
             var c5 = Config.Load();
+            Check("ohne presentation: Liste", c5.Widgets[0].Presentation == Views.PresentationList && c5.Widgets[2].Presentation == Views.PresentationList, c5.Widgets[0].Presentation);
             Check("ohne tabs: alle Reiter", c5.Widgets.Count == 3 && c5.Widgets[0].Tabs.Count == 0 && Views.ShownTabs(c5.Widgets[0].Tabs).Count == 6
                   && c5.Widgets[0].Section == "absences" && c5.Widgets[1].Kind == "messages" && c5.Widgets[2].Tabs.Count == 0, c5.Widgets.Count.ToString());
 
