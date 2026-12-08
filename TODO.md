@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-76
+Nächste Kennung: TD-78
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -76,6 +76,8 @@ Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](
 - [ ] TD-73 - **Android: Hinweis „höchstens eines“ bei den Festen:** `einst_fest_hinweis` gilt in `texte.json` nur für Linux; Android hat dafür eine Radio-Auswahl. Tag `android` ergänzen und den Hinweis im Layout zeigen, wenn er dort gewollt ist. *(Refactoring, #124)*
 - [ ] TD-74 - **Website-Bilder mit dem Entfall im neuen Aussehen:** `android-stundenplan-standard`, das Sammelwidget und die übrigen Bilder zeigen den Entfall noch im alten Aussehen (Rest `faded`, Fach rot); aus den CI-Bildern neu aufnehmen, zusammen mit TD-22. *(Refactoring, #124)*
 - [ ] TD-75 - **`docs/gestaltung/muster.png` nach RFE-3 neu:** In der Zeile Entfall stehen Nummer, Uhrzeit, Lehrkraft und Raum in `faded`, das Fach durchgestrichen in `cancel`. Das Bild ist von Hand gestaltet und wird von keinem Werkzeug erzeugt; entscheiden, ob es aus den CI-Bildern oder aus einer Quelle (HTML mit `tokens.json`) neu entsteht. *(Refactoring, #124)*
+- [ ] TD-76 - **Prüfung der Texte um Verkettungen erweitern:** `tools/gemeinsam_texte.py --pruefen` findet nur wörtlich kopierte Texte; ein Satz, den der Code aus Teilen zusammensetzt (`"⚠ " + …`, Interpolation mit dem Wortlaut aus `texte.json`), bleibt unbemerkt, auch wenn es dafür schon eine Funktion in `Texte.*` gibt. Die Prüfung auf solche Zusammensetzungen erweitern (Kotlin, Swift, C#, Python). *(Plattform-Abgleich zu #124)*
+- [ ] TD-77 - **Titel der Abschnitte im Sammelwidget einheitlich:** Android und Apple zeigen die Abschnittsüberschrift mit 13 fett in `accent`, die Gestaltung (`docs/gestaltung/README.md`, Zeile „Abschnittsüberschrift“, `klein` 12) und Windows 12. Einheitlich nach Linux festlegen und auf Android, iPhone und Mac nachziehen. *(Plattform-Abgleich zu #124)*
 
 ## Nachziehen
 

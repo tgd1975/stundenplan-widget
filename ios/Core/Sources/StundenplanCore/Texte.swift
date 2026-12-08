@@ -209,9 +209,9 @@ enum Texte {
     #endif
     static let einstKlasseHinweis = "Nur nötig, wenn der Stundenplan des Kontos gesperrt ist – dann zeigt das Widget den Klassenplan."
     #if os(macOS)
-    static let einstKlassePlatzhalter = "z. B. 5a"
+    static let einstKlassePlatzhalter = "z. B. 8b"
     #else
-    static let einstKlassePlatzhalter = "Klasse (optional, z. B. 5a)"
+    static let einstKlassePlatzhalter = "Klasse (optional, z. B. 8b)"
     #endif
     static let einstKopieren = "Kopieren"
     static let einstKopiert = "Kopiert"
@@ -286,6 +286,11 @@ enum Texte {
     #if !os(iOS)
     static let einstSpalten = "Spalten"
     #endif
+    #if os(macOS)
+    static let einstSpeicherNichtVerfuegbar = "Der Speicher des Programms lässt sich nicht öffnen – es wird nichts gespeichert. Mac neu starten und StundenplanWidget noch einmal öffnen."
+    #else
+    static let einstSpeicherNichtVerfuegbar = "Der Speicher der App lässt sich nicht öffnen – es wird nichts gespeichert. iPhone neu starten und die App noch einmal öffnen."
+    #endif
     static let einstSpeichernFehlgeschlagen = "Die Einstellungen konnten nicht gespeichert werden (Speicher voll oder gesperrt)."
     static let einstSsoHinweis = "Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt."
     static let einstSucheLaeuft = "Suche …"
@@ -334,11 +339,9 @@ enum Texte {
     static let einstZugangHinzufuegenTitel = "Zugang hinzufügen"
     #endif
     static let einstZugangKeiner = "Noch kein Zugang"
-    #if !os(iOS)
     static func einstZugangStatus(_ zeit: String, _ namen: String) -> String {
         "\(zeit) · \(namen)"
     }
-    #endif
     #if !os(macOS)
     static let einstZugangsdatenLokal = "Die Zugangsdaten bleiben auf diesem Gerät."
     #endif
@@ -463,11 +466,6 @@ enum Texte {
     #endif
     static let hinweisZugangsdatenEintragen = "Jetzt Benutzername und Passwort eintragen."
     #if os(macOS)
-    static let hinweisZugangEinrichten = "Klicken, um einen WebUntis-Zugang einzurichten."
-    #else
-    static let hinweisZugangEinrichten = "Tippen, um einen WebUntis-Zugang einzurichten."
-    #endif
-    #if os(macOS)
     static let hinweisZumLaden = "Klicken zum Laden."
     #else
     static let hinweisZumLaden = "Tippen zum Laden."
@@ -553,11 +551,6 @@ enum Texte {
     static func kindNameVorgabe(_ kennung: String) -> String {
         "Kind \(kennung)"
     }
-    #if os(macOS)
-    static let kindNichtGefunden = "Kind nicht gefunden – zum Einrichten klicken."
-    #else
-    static let kindNichtGefunden = "Kind nicht gefunden – zum Einrichten tippen."
-    #endif
     static let klassenbuchEintragStandard = "Eintrag"
     static func kopfKindNummer(_ n_aktuell: Int, _ n_gesamt: Int) -> String {
         "\(n_aktuell)/\(n_gesamt)"

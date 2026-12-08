@@ -68,17 +68,15 @@ enum SafeFile {
         }
         return nil
     }
-
-    /** Meldung für den Benutzer, wenn die Einstellungen nicht lesbar waren und zur Seite gelegt wurden. */
-    static let unreadableNote = "Die Einstellungen waren nicht lesbar. Die Datei wurde zur Seite gelegt (config.unlesbar.json) "
-        + "und nichts überschrieben. Bitte die Zugänge neu eingeben."
-    static let unavailableNote = "Die Einstellungen lassen sich gerade nicht lesen (zum Beispiel vor dem ersten Entsperren des Geräts). "
-        + "Es wurde nichts gespeichert."
 }
 
 /** Speichern ist nicht möglich, weil die vorhandene Datei nicht gelesen werden konnte: sie wird nicht überschrieben. */
 struct UnreadableStoreError: LocalizedError {
-    var errorDescription: String? { SafeFile.unavailableNote }
+    var errorDescription: String? { Texte.einstUnlesbarJetzt }
+}
+/** Der Ordner des Speichers ließ sich nicht anlegen (iPhone und Mac: nichts wird gespeichert). */
+struct StoreUnavailableError: LocalizedError {
+    var errorDescription: String? { Texte.einstSpeicherNichtVerfuegbar }
 }
 struct WriteFailedError: LocalizedError {
     var errorDescription: String? { Texte.einstSpeichernFehlgeschlagen }

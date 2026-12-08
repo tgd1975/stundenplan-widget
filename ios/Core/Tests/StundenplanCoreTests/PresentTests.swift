@@ -34,6 +34,35 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(screen(.timetable, WidgetSpec(index: -1)).kidName, "Mia Muster")
     }
 
+    /**
+     * Entfall (RFE-3, wie unter Linux): Fach durchgestrichen und rot, Balken und Pill rot, der Rest der Zeile in faded –
+     * auch wenn die Stunde schon vorbei ist, das Rot bleibt. Laufende Stunde mit Balken in accent (wie PresentTest.kt).
+     */
+    func testCancelledAndCurrentLessons() {
+        let day = DayView(date: Day(2026, 12, 7), isToday: true, title: "Heute", dateText: "", lessons: [
+            Lesson(date: 20261207, start: 800, end: 845, subject: "D", subjectLong: "Deutsch", periodFrom: "1"),
+            Lesson(date: 20261207, start: 850, end: 935, subject: "M", subjectLong: "Mathematik", periodFrom: "2"),
+            Lesson(date: 20261207, start: 950, end: 1035, subject: "E", subjectLong: "Englisch", code: "cancelled", periodFrom: "3"),
+            Lesson(date: 20261207, start: 750, end: 840, subject: "B", subjectLong: "Biologie", code: "cancelled", periodFrom: "0")])
+        let rows = Present.timetableRows(day, Display(), DateTime(2026, 12, 7, 9, 0))
+        XCTAssertEqual(rows.count, 4)
+        let (past, current, cancelled, pastCancelled) = (rows[0], rows[1], rows[2], rows[3])
+        XCTAssertTrue(past.faded); XCTAssertEqual(past.bar, .none)
+        XCTAssertTrue(current.current); XCTAssertFalse(current.faded); XCTAssertEqual(current.bar, .blue)
+        for r in [cancelled, pastCancelled] {
+            XCTAssertTrue(r.faded); XCTAssertTrue(r.strike); XCTAssertEqual(r.titleAccent, .red)
+            XCTAssertEqual(r.bar, .red); XCTAssertEqual(r.pill, Texte.tagEntfall); XCTAssertEqual(r.pillAccent, .red)
+            XCTAssertEqual(r.detailAccent, .none); XCTAssertEqual(r.rightAccent, .none)
+        }
+    }
+
+    /** Leere Anzeige: Hauptsatz und Bedienhinweis wie Android (leer_… + hinweis_…), kein eigener Ersatzsatz. */
+    func testEmptyTextsAreMainSentenceAndHint() {
+        XCTAssertEqual(screen(.timetable, accounts: []).empty, Texte.leerNichtEingerichtet + " " + Texte.hinweisNichtEingerichtet)
+        XCTAssertEqual(screen(.timetable, WidgetSpec(kid: "a1:9999")).empty, Texte.leerKeinKind + " " + Texte.hinweisKind)
+        XCTAssertEqual(Present.mitHinweis("A", ""), "A")
+    }
+
     func testFixedChildHasNoArrows() {
         let s = screen(.homework, WidgetSpec(kid: "a1:1234"))
         XCTAssertEqual(s.kidName, "Max Muster"); XCTAssertEqual(s.kidPos, ""); XCTAssertFalse(s.canSwitch)
@@ -205,8 +234,8 @@ final class PresentTests: XCTestCase {
     func testOverviewAllTogether() {
         let s = screen(.overview)
         XCTAssertEqual(s.title, "Übersicht"); XCTAssertEqual(s.kidName, "Max, Mia"); XCTAssertFalse(s.canSwitch)
-        XCTAssertEqual(s.rows[0].title, "✉ Elternabend")
-        XCTAssertTrue(s.rows.contains { $0.left == "Max" && $0.title.hasPrefix("✗") })
+        XCTAssertEqual(s.rows[0].title, "Elternabend"); XCTAssertEqual(s.rows[0].icon, Texte.symbolMitteilung)
+        XCTAssertTrue(s.rows.contains { $0.left == "Max" && $0.icon == Texte.symbolEntfall && $0.iconAccent == .red })
         XCTAssertEqual(screen(.overview, aliases: ["a1:1234": "Maximilian"]).kidName, "Maximilian, Mia")
         let single = screen(.overview, WidgetSpec(kid: "a1:1234"))
         XCTAssertEqual(single.kidName, "Max"); XCTAssertTrue(single.rows.allSatisfy { $0.left.isEmpty })

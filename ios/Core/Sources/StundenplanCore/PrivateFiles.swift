@@ -10,12 +10,29 @@ import Glibc
  * zusätzlich der Dateischutz „bis zum ersten Entsperren“, damit die Widgets auch bei gesperrtem Gerät lesen.
  */
 enum PrivateFiles {
-    /** strict = false (iPhone): ein Ordner, dessen Rechte sich nicht setzen lassen (App Group), verhindert den Start nicht. */
-    static func prepare(_ dir: URL, strict: Bool = true) throws {
+    /**
+     * Die Dateien, die der Speicher selbst anlegt – nur an ihnen werden Rechte gesetzt, nie an fremden Dateien oder
+     * Unterordnern (im Ordner der App Group liegt zum Beispiel `Library/`).
+     */
+    static func isStoreFile(_ name: String) -> Bool {
+        ["config.json", "widgets.json", "runtime.json", "refresh.lock", "error.log"].contains(name)
+            || (name.hasPrefix("config.unlesbar") && name.hasSuffix(".json"))
+            || (name.hasPrefix("state-") && name.hasSuffix(".json"))
+    }
+
+    /**
+     * ownFolder = true (Mac): ein Ordner nur für den Speicher, er bekommt 0700. ownFolder = false (iPhone): der Ordner
+     * gehört dem System (Wurzel der App Group) und bleibt, wie er ist; den Schutz davor übernimmt die Sandbox.
+     * Dateien des Speichers bekommen in beiden Fällen 0600.
+     */
+    static func prepare(_ dir: URL, ownFolder: Bool = true) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        do { try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path) } catch { if strict { throw error } }
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
-            chmod(dir.appendingPathComponent(name).path, 0o600)
+        if ownFolder { try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path) }
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where isStoreFile(name) {
+            let path = dir.appendingPathComponent(name).path
+            // nur gewöhnliche Dateien (attributesOfItem folgt keinem Link)
+            let type = (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType
+            if type == .typeRegular { chmod(path, 0o600) }
         }
     }
 

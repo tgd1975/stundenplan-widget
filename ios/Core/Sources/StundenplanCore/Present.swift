@@ -151,8 +151,12 @@ struct Screen: Equatable {
 }
 
 enum Present {
-    static let icons = ["news": "★", "message": "✉", "cancel": "✗", "change": "⇄", "exam": "✎",
-                        "homework": "☐", "absence": "⚑", "entry": "☰"]
+    static let icons = ["news": Texte.symbolNachrichtDesTages, "message": Texte.symbolMitteilung, "cancel": Texte.symbolEntfall,
+                        "change": Texte.symbolAenderung, "exam": Texte.symbolTest, "homework": Texte.symbolHausuebung,
+                        "absence": Texte.symbolAbwesenheit, "entry": Texte.symbolEintrag]
+
+    /** Hauptsatz und Bedienhinweis mit einem Leerzeichen; ein leerer Hinweis entfällt (wie Android). */
+    static func mitHinweis(_ haupt: String, _ hinweis: String) -> String { hinweis.isEmpty ? haupt : "\(haupt) \(hinweis)" }
     static let kindAccent: [String: Accent] = ["news": .blue, "message": .blue, "cancel": .red, "change": .orange,
                                                "exam": .purple, "homework": .orange, "absence": .red, "entry": .gray]
     /** Reiter des Sammel-Widgets: kurz, damit sechs auch in ein schmales Widget passen. */
@@ -194,7 +198,7 @@ enum Present {
         let today = now.day
         let todayText = Rules.shortDate(today)
         if accounts.isEmpty {
-            return Screen(title: kind.title, empty: Texte.hinweisZugangEinrichten, action: .setup,
+            return Screen(title: kind.title, empty: mitHinweis(Texte.leerNichtEingerichtet, Texte.hinweisNichtEingerichtet), action: .setup,
                           theme: themeFor([], look, now))
         }
 
@@ -203,8 +207,8 @@ enum Present {
         let relevant = (kids.isEmpty || spec.isAll) ? accounts : accounts.filter { a in kids.contains { $0.accountId == a.id } }
         let status = self.status(relevant, now, loading)
         let error = loading ? "" : accountErrors(relevant, accounts.count > 1)
-        // wie Android: Hauptsatz und Bedienhinweis mit einem Leerzeichen, ein leerer Hinweis entfällt
-        let noData = Texte.hinweisZumLaden.isEmpty ? Texte.leerKeineDaten : Texte.leerKeineDaten + " " + Texte.hinweisZumLaden
+        let noData = mitHinweis(Texte.leerKeineDaten, Texte.hinweisZumLaden)
+        let missingText = mitHinweis(Texte.leerKeinKind, Texte.hinweisKind)
         // Festes Kind nicht (mehr) vorhanden – aber nur, wenn sein Zugang schon Daten hat
         let kidAccount = spec.kid.contains(":") ? String(spec.kid.split(separator: ":", maxSplits: 1, omittingEmptySubsequences: false)[0]) : ""
         let missing = !spec.isAll && kids.isEmpty && !all.isEmpty &&
@@ -222,7 +226,7 @@ enum Present {
             let names = ((1...3).contains(kids.count) && all.count > 1) ? kids.map { $0.firstName }.joined(separator: ", ") : ""
             let acc = relevant.first?.id ?? ""
             let empty: String
-            if missing { empty = Texte.kindNichtGefunden }
+            if missing { empty = missingText }
             else if all.isEmpty { empty = noData }
             else { empty = Texte.leerUebersicht }
             return Screen(title: Texte.bereichUebersicht, date: todayText, kidName: names, rows: items.map { overviewRow($0, acc) },
@@ -237,7 +241,7 @@ enum Present {
             let names = ((1...3).contains(kids.count) && all.count > 1 && !spec.isAll) ? kids.map { $0.firstName }.joined(separator: ", ") : ""
             let msgError = messagesError(shown, accounts.count > 1)
             let empty: String
-            if missing { empty = Texte.kindNichtGefunden }
+            if missing { empty = missingText }
             else if !msgError.isEmpty { empty = msgError }
             else if all.isEmpty { empty = noData }
             else { empty = Texte.leerMitteilungen }
@@ -251,14 +255,14 @@ enum Present {
             return Screen(title: kind.title, date: kind == .timetable ? "" : todayText,
                           section: kind == .combined && spec.isTabs ? section(spec) : "",
                           tabs: kind == .combined && spec.isTabs ? spec.shownTabs : [],
-                          empty: missing ? Texte.kindNichtGefunden : noData,
+                          empty: missing ? missingText : noData,
                           error: error, status: status, action: missing ? .configure : .refresh, theme: theme)
         }
 
         let idx = floorMod(spec.index, kids.count)
         let kid = kids[idx]
         let kidName = all.count > 1 ? kid.name : ""
-        let kidPos = kids.count > 1 ? "\(idx + 1)/\(kids.count)" : ""
+        let kidPos = kids.count > 1 ? Texte.kopfKindNummer(idx + 1, kids.count) : ""
         if kind == .combined && !spec.isTabs {
             // Liste: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux)
             var rows: [Row] = []
@@ -272,7 +276,7 @@ enum Present {
                 if secError == Rules.classregNotOffered {
                     empty = Rules.classregNotOffered   // kein Fehler, und „keine Einträge“ wüssten wir nicht
                 } else if let e = secError, !e.isEmpty {
-                    let msg = "⚠ \(Rules.sectionTitles[sec] ?? sec): \(e)"
+                    let msg = Texte.fehlerBereichZeile(Rules.sectionTitles[sec] ?? sec, e)
                     if d.rows.isEmpty {
                         empty = msg
                         emptyIsError = true
@@ -306,7 +310,7 @@ enum Present {
         if secError == Rules.classregNotOffered {
             empty = Rules.classregNotOffered   // kein Fehler, und „keine Einträge“ wüssten wir nicht
         } else if let e = secError, !e.isEmpty {
-            let msg = "⚠ \(Rules.sectionTitles[section] ?? section): \(e)"
+            let msg = Texte.fehlerBereichZeile(Rules.sectionTitles[section] ?? section, e)
             if rows.isEmpty {
                 empty = msg
                 emptyIsError = true
@@ -344,7 +348,7 @@ enum Present {
             return SectionData(title: view?.title ?? Texte.bereichStundenplan, date: view?.dateText ?? "",
                                rows: timetableRows(view, display, now, kid.accountId),
                                empty: Texte.leerStundenplan,
-                               heading: view.map { "\(head) – \($0.title) (\($0.dateText))" } ?? head)
+                               heading: view.map { Texte.sammelStundenplanTitel($0.title, $0.dateText) } ?? head)
         case "homework":
             return SectionData(title: head, date: "", rows: homeworkRows(kid, now), empty: Texte.leerHausuebungen, heading: head)
         case "exams":
@@ -393,12 +397,12 @@ enum Present {
     /** Fehler beim Laden der Mitteilungen (gilt je Zugang); Zugänge mit allgemeinem Fehler zählen nicht. */
     static func messagesError(_ accounts: [AccountView], _ multi: Bool) -> String {
         accounts.filter { $0.data.error.isEmpty && !$0.data.messagesError.isEmpty }.prefix(2)
-            .map { "⚠ Mitteilungen: " + (multi ? "\($0.user): " : "") + $0.data.messagesError }.joined(separator: "\n")
+            .map { multi ? Texte.fehlerMitteilungenZeileKonto($0.user, $0.data.messagesError) : Texte.fehlerMitteilungenZeile($0.data.messagesError) }.joined(separator: "\n")
     }
 
     static func accountErrors(_ accounts: [AccountView], _ multi: Bool) -> String {
         accounts.filter { !$0.data.error.isEmpty }.prefix(2)
-            .map { "⚠ " + (multi ? "\($0.user): " : "") + $0.data.error }.joined(separator: "\n")
+            .map { multi ? Texte.fehlerKontoZeile($0.user, $0.data.error) : Texte.fehlerZeile($0.data.error) }.joined(separator: "\n")
     }
 
     static func status(_ accounts: [AccountView], _ now: DateTime, _ loading: Bool) -> String {
@@ -406,7 +410,7 @@ enum Present {
         guard let fetched = accounts.map({ $0.data.fetchedAt }).filter({ $0 > 0 }).min() else { return "" }
         let t = DateTime(millis: fetched)
         let time = Rules.pad2(t.hour) + ":" + Rules.pad2(t.minute)
-        return "Stand " + (t.day == now.day ? time : "\(Rules.pad2(t.day.day)).\(Rules.pad2(t.day.month)). \(time)")
+        return Texte.statusStand(t.day == now.day ? time : "\(Rules.pad2(t.day.day)).\(Rules.pad2(t.day.month)). \(time)")
     }
 
     // ------------------------------------------------------------------ Zeilen
@@ -419,7 +423,7 @@ enum Present {
             let isNow = v.isToday && Rules.minutes(l.start) <= nowMin && nowMin < Rules.minutes(l.end)
             let past = v.isToday && nowMin >= Rules.minutes(l.end)
             let bar: Accent = l.cancelled ? .red : l.exam ? .purple : l.changed ? .orange : isNow ? .blue : .none
-            let period: String? = !grid ? nil : ((l.periodTo.isEmpty || l.periodTo == l.periodFrom) ? l.periodFrom : "\(l.periodFrom)–\(l.periodTo)")
+            let period: String? = !grid ? nil : ((l.periodTo.isEmpty || l.periodTo == l.periodFrom) ? l.periodFrom : Texte.vonBis(l.periodFrom, l.periodTo))
             let subject = display.shortNames ? l.subject.ifEmpty(l.subjectLong) : l.subjectLong.ifEmpty(l.subject)
             var parts: [String] = []
             if display.showTeacher {
@@ -437,7 +441,7 @@ enum Present {
             else if l.irregular { pill = (Texte.tagAenderung, .orange) }
             else { pill = ("", .none) }
             return Row(
-                type: .lesson, title: subject, faded: past || l.cancelled, current: isNow, bar: bar, period: period,
+                type: .lesson, title: subject, titleAccent: l.cancelled ? .red : .none, faded: past || l.cancelled, current: isNow, bar: bar, period: period,
                 start: Rules.hhmm(l.start), end: Rules.hhmm(l.end), strike: l.cancelled,
                 detail: parts.joined(separator: " · "),
                 detailAccent: (l.changed && !l.cancelled && !past) ? .orange : .none,
@@ -454,9 +458,9 @@ enum Present {
         return Rules.homeworkView(kid.data.homework, today).map { h in
             let soon = !h.completed && h.dueDate <= soonLimit
             let accent: Accent = soon ? .orange : .none
-            return Row(type: .item, title: (h.completed ? "✓ " : "") + h.subject, faded: h.completed, bar: accent,
+            return Row(type: .item, title: h.completed ? Texte.hausuebungErledigt(h.subject) : h.subject, faded: h.completed, bar: accent,
                        left: Rules.dayLabel(h.dueDate, today), leftAccent: accent,
-                       detail: h.text + (h.remark.isEmpty ? "" : " (\(h.remark))"), accountId: kid.accountId)
+                       detail: h.remark.isEmpty ? h.text : Texte.hausuebungTextMitBemerkung(h.text, h.remark), accountId: kid.accountId)
         }
     }
 
@@ -485,9 +489,9 @@ enum Present {
         let today = now.day
         return Rules.classregView(kid.data.classreg, today, entries: false).map { c in
             let accent: Accent = c.excused == false ? .red : .none
-            let time = c.start != 0 ? "\(Rules.hhmm(c.start))–\(Rules.hhmm(c.end))" : ""
-            let title = (c.kind == "late" ? Texte.abwesenheitVerspaetung : Texte.abwesenheitAbwesend) +
-                ((!c.title.isEmpty && c.title != Texte.abwesenheitVerspaetung) ? ": \(c.title)" : "")
+            let time = c.start != 0 ? Texte.vonBis(Rules.hhmm(c.start), Rules.hhmm(c.end)) : ""
+            let art = c.kind == "late" ? Texte.abwesenheitVerspaetung : Texte.abwesenheitAbwesend
+            let title = (!c.title.isEmpty && c.title != Texte.abwesenheitVerspaetung) ? Texte.abwesenheitMitTitel(art, c.title) : art
             return Row(type: .item, title: title, bar: accent, left: Rules.dayLabel(c.date, today),
                        detail: [time, c.text].filter { !$0.isEmpty }.joined(separator: " · "),
                        right: c.status, rightAccent: accent, accountId: kid.accountId)
@@ -502,14 +506,15 @@ enum Present {
             let accent: Accent = (news || m.unread) ? .blue : .none
             return Row(type: .item, title: m.subject.ifEmpty(news ? Texte.mitteilungNachrichtDesTages : Texte.mitteilungStandard), bar: accent,
                        left: Rules.dayLabel(m.date, today), leftAccent: accent, detail: m.preview,
-                       icon: icons[m.kind] ?? "✉", iconAccent: accent == .none ? .gray : accent,
+                       icon: icons[m.kind] ?? Texte.symbolMitteilung, iconAccent: accent == .none ? .gray : accent,
                        right: m.sender, accountId: accountId)
         }
     }
 
     static func overviewRow(_ it: OverviewItem, _ accountId: String = "") -> Row {
         let accent = kindAccent[it.kind] ?? .gray
-        return Row(type: .item, title: "\(icons[it.kind] ?? "•") \(it.title)", bar: accent, left: Rules.cut(it.child, 7),
-                   leftAccent: accent, detail: it.detail, accountId: accountId)
+        // Symbol in der Farbe seiner Art (Gestaltung: „Symbole der Übersicht, in ihrer Farbe“), nicht Teil des Titels
+        return Row(type: .item, title: it.title, bar: accent, left: Rules.cut(it.child, 7), leftAccent: accent, detail: it.detail,
+                   icon: icons[it.kind] ?? "•", iconAccent: accent, accountId: accountId)
     }
 }

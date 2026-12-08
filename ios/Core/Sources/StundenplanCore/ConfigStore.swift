@@ -35,17 +35,34 @@ final class ConfigStore<C: StoreConfig>: AccountStore {
     let errors: ErrorLog
     let sessionLock: SessionLock
     let runState: RunState
+    /** false: der Ordner ließ sich nicht anlegen – der Speicher liest nichts und schreibt nichts (SI-6, kein Ausweichordner). */
+    let isAvailable: Bool
     private let lock = NSRecursiveLock()
     private var revisions: [String: Int] = [:]
 
     init(dir: URL, secrets: SecretStore = Keychain(), sessionLock: SessionLock = ProcessLock(),
-         runState: RunState = MemoryRunState(), strictPrivate: Bool = true) throws {
+         runState: RunState = MemoryRunState(), ownFolder: Bool = true) throws {
         self.dir = dir
+        isAvailable = true
         self.secrets = secrets
         self.sessionLock = sessionLock
         self.runState = runState
         errors = ErrorLog(url: dir.appendingPathComponent("error.log"))
-        try PrivateFiles.prepare(dir, strict: strictPrivate)
+        try PrivateFiles.prepare(dir, ownFolder: ownFolder)
+    }
+
+    /**
+     * Ein Speicher, der nichts tut: für den Fall, dass sich der Ordner nicht anlegen lässt. Nichts wird gelesen, nichts
+     * in einen anderen Ordner geschrieben, `saveAccount`, `removeAccount` und `updateConfig` melden den Grund.
+     */
+    init(unavailable dir: URL, secrets: SecretStore, sessionLock: SessionLock = ProcessLock(),
+         runState: RunState = MemoryRunState()) {
+        self.dir = dir
+        isAvailable = false
+        self.secrets = secrets
+        self.sessionLock = sessionLock
+        self.runState = runState
+        errors = ErrorLog(url: dir.appendingPathComponent("error.log"))
     }
 
     private func locked<T>(_ f: () throws -> T) rethrows -> T {
@@ -92,10 +109,11 @@ final class ConfigStore<C: StoreConfig>: AccountStore {
 
     /** Die Einstellungen waren nicht lesbar und liegen zur Seite: dem Benutzer sagen (bis wieder ein Zugang da ist). */
     var setAsideNote: String? {
-        SafeFile.asideFiles(of: file("config.json")).isEmpty ? nil : SafeFile.unreadableNote
+        SafeFile.asideFiles(of: file("config.json")).isEmpty ? nil : Texte.einstUnlesbarBeiseite
     }
 
     func updateConfig(_ f: (inout C) throws -> Void) throws {
+        guard isAvailable else { throw StoreUnavailableError() }
         try locked {
             let current = readConfig()
             guard current.writable else { throw UnreadableStoreError() }
@@ -122,6 +140,7 @@ final class ConfigStore<C: StoreConfig>: AccountStore {
      */
     func saveAccount(_ acc: Account, password: String?) throws {
         try ServerRule.check(acc.server)
+        guard isAvailable else { throw StoreUnavailableError() }
         try locked {
             let old = loadConfig().basic.account(acc.id)
             if old == nil && (password ?? "").isEmpty { throw UntisError(0, Texte.einstPasswortFehlt) }
@@ -138,6 +157,7 @@ final class ConfigStore<C: StoreConfig>: AccountStore {
 
     /** Passwort, Einstellungen und Zwischenspeicher eines Zugangs löschen (SI-6). */
     func removeAccount(_ id: String) throws {
+        guard isAvailable else { throw StoreUnavailableError() }
         try locked {
             try secrets.remove(id)
             revisions[id, default: 0] += 1

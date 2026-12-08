@@ -164,6 +164,23 @@ final class RulesTests: XCTestCase {
         XCTAssertGreaterThan(found, 0)
     }
 
+    /** SI-6: Der iPhone-Speicher hat keinen Ausweichordner (temporärer Ordner) und kein `try!` beim Anlegen. */
+    func testPhoneStoreHasNoFallbackFolder() throws {
+        let shared = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent().appendingPathComponent("Shared")
+        let names = try FileManager.default.contentsOfDirectory(atPath: shared.path).filter { $0.hasSuffix(".swift") }
+        XCTAssertTrue(names.contains("Phone.swift"))
+        for name in names {
+            let lines = try String(contentsOf: shared.appendingPathComponent(name), encoding: .utf8).components(separatedBy: "\n")
+            for line in lines {
+                let t = line.trimmingCharacters(in: .whitespaces)
+                if t.hasPrefix("*") || t.hasPrefix("//") || t.hasPrefix("/*") { continue }
+                XCTAssertFalse(t.contains("temporaryDirectory"), "\(name): Ausweichordner: \(t)")
+                XCTAssertFalse(t.contains("try! makeStore") || t.contains("try! ConfigStore"), "\(name): \(t)")
+            }
+        }
+    }
+
     /** SI-2: ohne Passwort wird nicht angemeldet. */
     func testNoLoginWithoutPassword() throws {
         XCTAssertThrowsError(try Session(MockDaten.server, "gym-musterstadt").login("max", "")) {

@@ -46,6 +46,51 @@ final class StoreTests: StoreTestCase {
         XCTAssertEqual(try mode(config), 0o600)
     }
 
+    /** SI-6: Rechte nur an den Dateien des Speichers – ein Unterordner (Library/ der App Group) und fremde Dateien bleiben. */
+    func testSubfolderAndForeignFilesStayUntouched() throws {
+        for ownFolder in [true, false] {
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("apple-test-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: folder) }
+            let library = folder.appendingPathComponent("Library", isDirectory: true)
+            let foreign = folder.appendingPathComponent("fremd.txt")
+            let config = folder.appendingPathComponent("config.json")
+            try FileManager.default.createDirectory(at: library, withIntermediateDirectories: true)
+            try Data("x".utf8).write(to: foreign)
+            try Data("{}".utf8).write(to: config)
+            XCTAssertEqual(chmod(folder.path, 0o755), 0)
+            XCTAssertEqual(chmod(library.path, 0o755), 0)
+            XCTAssertEqual(chmod(foreign.path, 0o644), 0)
+            XCTAssertEqual(chmod(config.path, 0o644), 0)
+            _ = try Store(dir: folder, secrets: secrets, ownFolder: ownFolder)
+            XCTAssertEqual(try mode(config), 0o600)
+            XCTAssertEqual(try mode(library), 0o755, "Unterordner bleibt betretbar")
+            XCTAssertEqual(try mode(foreign), 0o644, "fremde Datei bleibt unangetastet")
+            XCTAssertEqual(try mode(folder), ownFolder ? 0o700 : 0o755)
+        }
+    }
+
+    /** SI-6: Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner; nichts wird gespeichert, auch kein Passwort. */
+    func testUnavailableStoreSavesNothingAnywhere() throws {
+        let blocker = dir.appendingPathComponent("datei")
+        try Data("x".utf8).write(to: blocker)   // unter einer Datei lässt sich kein Ordner anlegen
+        let target = blocker.appendingPathComponent("store", isDirectory: true)
+        XCTAssertThrowsError(try Store(dir: target, secrets: secrets))
+        let before = try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path).sorted()
+        let unavailable = Store(unavailable: target, secrets: secrets)
+        XCTAssertFalse(unavailable.isAvailable)
+        XCTAssertThrowsError(try unavailable.saveAccount(account(), password: "x")) { XCTAssertTrue($0 is StoreUnavailableError) }
+        XCTAssertThrowsError(try unavailable.updateConfig { $0.accounts = [] })
+        XCTAssertThrowsError(try unavailable.removeAccount("a1"))
+        unavailable.saveData(account(), AccountData(fetchedAt: 1))
+        unavailable.updateWidgetState("k") { $0.index = 1 }
+        unavailable.errors.log(UntisError(1, "x"))
+        XCTAssertEqual(secrets.items, [:])
+        XCTAssertEqual(unavailable.loadConfig().accounts, [])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: FileManager.default.temporaryDirectory.path).sorted(), before)
+        XCTAssertEqual(try files(), ["datei"])
+        XCTAssertEqual(StoreUnavailableError().errorDescription, Texte.einstSpeicherNichtVerfuegbar)
+    }
+
     /** SI-6: Zugang entfernen löscht Passwort und Zwischenspeicher. */
     func testRemoveAccount() throws {
         try store.saveAccount(account(), password: "x")

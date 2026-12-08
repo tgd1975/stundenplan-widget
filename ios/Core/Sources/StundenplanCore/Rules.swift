@@ -30,16 +30,12 @@ enum Rules {
 
     static func moreText(_ more: Int) -> String { Texte.weitereN(more) }
 
-    /** Zahl mit Wort in Einzahl (genau 1) oder Mehrzahl: „1 Test“, „0 Tests“, „2 Tests“. */
-    static func countText(_ n: Int, _ one: String, _ many: String) -> String { "\(n) \(n == 1 ? one : many)" }
-
     /** Zeile des Verbindungstests je Kind (wie child_summary in linux/untis.py). */
     static func childSummary(_ cd: ChildData) -> String {
         let entries = cd.classreg.filter { $0.kind == "entry" }.count
-        return "\(cd.child.name) (\(cd.child.className.ifEmpty("Klasse ?"))): "
-            + [countText(cd.lessons.count, "Stunde", "Stunden"), countText(cd.homework.count, "Hausübung", Texte.bereichHausuebungen),
-               countText(cd.exams.count, Texte.uebersichtTestVorgabe, Texte.bereichTests), countText(entries, Texte.uebersichtKlassenbucheintrag, Texte.bereichKlassenbuch),
-               countText(cd.classreg.count - entries, Texte.abwesenheitVorgabe, Texte.bereichAbwesenheiten)].joined(separator: ", ")
+        return Texte.testKindZeile(cd.child.name, cd.child.className.ifEmpty(Texte.testKlasseUnbekannt),
+            [Texte.zaehlStunden(cd.lessons.count), Texte.zaehlHausuebungen(cd.homework.count), Texte.zaehlTests(cd.exams.count),
+             Texte.zaehlKlassenbucheintraege(entries), Texte.zaehlAbwesenheiten(cd.classreg.count - entries)].joined(separator: ", "))
     }
 
     /**
@@ -50,18 +46,18 @@ enum Rules {
     static func connectionReport(_ data: AccountData) -> String {
         var s = Texte.testVerbindungOk
         for cd in data.children {
-            s += "\n\n✓ " + childSummary(cd)
-            let known = sections.filter { cd.errors[$0] != nil }.map { "\(sectionTitles[$0] ?? $0): \(cd.errors[$0] ?? "")" }
-            let other = cd.errors.keys.filter { !sections.contains($0) }.sorted().map { "\($0): \(cd.errors[$0] ?? "")" }
+            s += "\n\n" + Texte.testHaken(childSummary(cd))
+            let known = sections.filter { cd.errors[$0] != nil }.map { Texte.setupBereichsfehlerEintrag(sectionTitles[$0] ?? $0, cd.errors[$0] ?? "") }
+            let other = cd.errors.keys.filter { !sections.contains($0) }.sorted().map { Texte.setupBereichsfehlerEintrag($0, cd.errors[$0] ?? "") }
             if !(known + other).isEmpty { s += "\n   " + Texte.testNichtVerfuegbar((known + other).joined(separator: "; ")) }
         }
-        s += "\n\n" + (data.messagesError.isEmpty ? "✓ " + messagesSummary(data.messages.count)
+        s += "\n\n" + (data.messagesError.isEmpty ? Texte.testHaken(messagesSummary(data.messages.count))
                                                  : Texte.testMitteilungenNichtVerfuegbar(data.messagesError))
         if !data.error.isEmpty { s += "\n\n⚠ " + data.error }
         return s
     }
 
-    static func messagesSummary(_ n: Int) -> String { countText(n, "Mitteilung/Nachricht", "Mitteilungen/Nachrichten") }
+    static func messagesSummary(_ n: Int) -> String { Texte.zaehlMitteilungen(n) }
 
     /**
      * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
@@ -84,7 +80,7 @@ enum Rules {
     static func untisWeekday(_ d: Day) -> Int { d.weekday % 7 + 1 }
 
     /** "So, 06.12." */
-    static func shortDate(_ d: Day) -> String { "\(dayShort[d.weekday - 1]), \(pad2(d.day)).\(pad2(d.month))." }
+    static func shortDate(_ d: Day) -> String { Texte.kopfWochentagDatum(dayShort[d.weekday - 1], "\(pad2(d.day)).\(pad2(d.month)).") }
 
     /** 'heute', 'morgen', 'gestern' oder 'Mo 07.12.'. */
     static func dayLabel(_ d: Int, _ today: Day) -> String {
@@ -94,7 +90,7 @@ enum Rules {
         case 0: return Texte.relativHeute
         case 1: return Texte.relativMorgen
         case -1: return Texte.relativGestern
-        default: return "\(dayShort[day.weekday - 1]) \(pad2(day.day)).\(pad2(day.month))."
+        default: return Texte.relativWochentagDatum(dayShort[day.weekday - 1], "\(pad2(day.day)).\(pad2(day.month)).")
         }
     }
 
@@ -264,7 +260,7 @@ enum Rules {
                 out.append(OverviewItem(date: t, time: 0, prio: 0, kind: "news", title: m.subject, detail: cut(m.preview, 120)))
             } else if m.kind == "message" && m.unread {
                 out.append(OverviewItem(date: t, time: 0, prio: 1, kind: "message", title: m.subject,
-                                        detail: m.sender.isEmpty ? "" : "von \(m.sender)"))
+                                        detail: m.sender.isEmpty ? "" : Texte.uebersichtVonAbsender(m.sender)))
             }
         }
         for cd in data {
@@ -301,7 +297,7 @@ enum Rules {
             let hwHorizon = today.plus(3).untis
             for h in cd.homework {
                 if h.completed || h.dueDate < t || h.dueDate > hwHorizon { continue }
-                out.append(OverviewItem(date: h.dueDate, time: 0, prio: 3, kind: "homework", title: "HÜ \(h.subject)".trimmed,
+                out.append(OverviewItem(date: h.dueDate, time: 0, prio: 3, kind: "homework", title: Texte.uebersichtHausuebungTitel(h.subject).trimmed,
                                         detail: Texte.uebersichtHausuebungDetail(dayLabel(h.dueDate, today), h.text), child: who))
             }
             let since = today.minus(7).untis
@@ -312,8 +308,9 @@ enum Rules {
                 case "late": title = Texte.uebersichtVerspaetet
                 default: title = Texte.uebersichtKlassenbucheintrag
                 }
-                var detail = "\(dayLabel(c.date, today)): \(c.title)" + (c.subject.isEmpty ? "" : " (\(c.subject))")
-                if c.kind != "entry" && !c.status.isEmpty { detail += " – \(c.status)" }
+                var detail = Texte.uebersichtEintragDetail(dayLabel(c.date, today), c.title)
+                    + (c.subject.isEmpty ? "" : " " + Texte.uebersichtFachKlammer(c.subject))
+                if c.kind != "entry" && !c.status.isEmpty { detail += " " + Texte.uebersichtStatus(c.status) }
                 out.append(OverviewItem(date: c.date, time: c.start, prio: 4, kind: c.kind == "entry" ? "entry" : "absence",
                                         title: title, detail: detail, child: who))
             }

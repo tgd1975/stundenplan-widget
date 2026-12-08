@@ -158,6 +158,14 @@ Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent
 `muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder. Im Widget Mitteilungen dieselben
 Zeichen: ★ und ungelesene ✉ in `accent` mit Statusbalken, gelesene ✉ in `muted` ohne Balken.
 
+**Plattformgrenze iPhone (Widgets):** Die Widgets nehmen die Systemstile von SwiftUI (`headline`, `subheadline`,
+`caption`, `caption2`) und nicht die festen Größen der Tabelle: das Fach steht mit 12 (`caption`, SemiBold) statt 15, Uhrzeit,
+Lehrkraft und Datum mit 10 bis 12, der Titel mit 17 (kompakt 15). Gründe: WidgetKit gibt feste, kleine Flächen vor (klein und
+mittel zeigen vier, groß neun Zeilen, Widgets scrollen nicht) und die Schrift soll mit der Schriftgröße des Systems
+mitwachsen. Pill (10) und alle Abstände und Radien sind die Werte aus `tokens.json`. In den kleinen und mittleren
+Widgets steht die Kindwahl mit den Vornamen im Kopf („◀ Max 1/2 ▶“, dicht beisammen) statt in einer eigenen Zeile über die
+volle Breite; im großen Widget und am Mac steht sie über die volle Breite, Pfeile an den Rändern, Name und „1/2“ mittig.
+
 ## Einstellungen
 
 Das Fenster oder die Seite, in der Zugänge, Kinder, Anzeige und Widgets eingestellt werden. Es

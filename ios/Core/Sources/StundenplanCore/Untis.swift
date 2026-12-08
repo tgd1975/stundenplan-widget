@@ -114,8 +114,7 @@ enum Untis {
         UntisError(0, Texte.schluesselKeinPasswort, fixed: Texte.schluesselKeinPasswortKurz)
     }
 
-    static let httpsOnly = "Nur https:// ist erlaubt – über http:// ginge das Passwort unverschlüsselt durchs Netz." +
-        " Server-Adresse ohne „http://“ eingeben."
+    static var httpsOnly: String { Texte.fehlerNurHttps }
 
     static func urlAllowed(_ url: String) -> Bool {
         guard let u = URL(string: url), let scheme = u.scheme?.lowercased() else { return false }
@@ -232,8 +231,8 @@ enum Untis {
         let key = err?.obj("data")?.s("messageKey") ?? ""
         var enumKey = ""
         if case .string(let k)? = err?.obj("data")?["messageKey"], Diagnose.isEnum(k) { enumKey = k }
-        return UntisError(-1, "WebUntis meldet: " + key.ifEmpty(asStr(err)),
-                          fixed: Texte.fehlerWebuntisMeldetKurz + (enumKey.isEmpty ? "" : " (\(enumKey))"))
+        return UntisError(-1, Texte.fehlerWebuntisMeldet(key.ifEmpty(asStr(err))),
+                          fixed: enumKey.isEmpty ? Texte.fehlerWebuntisMeldetKurz : Texte.fehlerWebuntisMeldetSchluesselKurz(enumKey))
     }
 
     static func json(_ text: String, _ what: String) throws -> JSON {
@@ -255,8 +254,8 @@ enum Untis {
         case 404: return UntisError(404, Texte.fehlerHttp404)
         case 300...399: return UntisError(status, Texte.fehlerHttpUmleitung(status))
         default:
-            return UntisError(status, Texte.fehlerHttp(status, what) + (code.isEmpty ? "" : " (\(code))"),
-                              fixed: Texte.fehlerHttpKurz(status) + (enumCode.isEmpty ? "" : " (\(enumCode))"),
+            return UntisError(status, code.isEmpty ? Texte.fehlerHttp(status, what) : Texte.fehlerHttpMitCode(status, what, code),
+                              fixed: enumCode.isEmpty ? Texte.fehlerHttpKurz(status) : Texte.fehlerHttpMitCodeKurz(status, enumCode),
                               connection: status >= 500)
         }
     }

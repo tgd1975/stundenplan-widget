@@ -130,8 +130,8 @@ struct WidgetView: View {
         HStack(alignment: .center, spacing: 6) {
             Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1).layoutPriority(1)
                 .foregroundStyle(screen.theme.isVivid ? accent : tokens.ink)
-            Spacer(minLength: 4)
             Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1)
+            Spacer(minLength: 4)
             if let image = Decor.image(screen.theme.ornament) {
                 Image(nsImage: image).resizable().interpolation(.high).scaledToFit().frame(width: 32, height: 32)
                     .accessibilityHidden(true)
@@ -139,15 +139,17 @@ struct WidgetView: View {
         }
     }
 
-    /** ◀ Name 1/2 ▶ – bei der Übersicht die Vornamen der Kinder. */
+    /** ◀ Name 1/2 ▶ über die volle Breite: Pfeile in `accent` an den Rändern, Name und „1/2“ mittig. */
     private var kidRow: some View {
         HStack(spacing: 4) {
             if screen.canSwitch { arrow("chevron.left", Texte.a11yVorherigesKind, .previousKid) }
+            Spacer(minLength: 0)
             HStack(spacing: 5) {
                 Text(screen.kidName).font(.system(size: 14, weight: .bold)).lineLimit(1)
                 if !screen.kidPos.isEmpty { Text(screen.kidPos).font(.system(size: 12)).foregroundStyle(tokens.muted) }
             }
             .modifier(NameHit(active: screen.canSwitch))
+            Spacer(minLength: 0)
             if screen.canSwitch { arrow("chevron.right", Texte.a11yNaechstesKind, .nextKid) }
         }
     }
@@ -188,19 +190,19 @@ struct WidgetRow: View {
     let row: Row
     let tokens: TokenColors
 
-    /** Vergangenes und Erledigtes ganz zurückgenommen; ein Entfall behält seinen Rotstift. */
+    /**
+     * Vergangenes, Erledigtes und der Rest einer entfallenen Stunde in `faded` (RFE-3). Ein Status behält seine Farbe:
+     * Balken, Pill und Raumänderung bleiben rot, orange, violett oder blau; nur Zeichen ohne Status werden `faded`.
+     */
     private var dimmed: Bool { row.faded }
     private var ink: Color { dimmed ? tokens.faded : tokens.ink }
     private var muted: Color { dimmed ? tokens.faded : tokens.muted }
 
-    private func tinted(_ accent: Accent) -> Color {
-        dimmed ? tokens.faded : (tokens.color(accent) ?? tokens.muted)
-    }
+    private func tinted(_ accent: Accent) -> Color { tokens.color(accent) ?? muted }
 
     private var barColor: Color {
         if row.strike { return tokens.cancel }
         if row.current { return tokens.accent }
-        if dimmed { return row.bar == .none ? .clear : tokens.faded }
         return tokens.color(row.bar) ?? .clear
     }
 
@@ -236,11 +238,11 @@ struct WidgetRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(row.title).font(.system(size: 15, weight: .bold)).strikethrough(row.strike)
-                        .foregroundStyle(row.strike ? tokens.cancel : ink).lineLimit(1)
+                        .foregroundStyle(tokens.color(row.titleAccent) ?? ink).lineLimit(1)
                     if !row.pill.isEmpty {
                         Text(row.pill).font(.system(size: CGFloat(Shapes.pillFontSize), weight: .bold)).foregroundStyle(tokens.onStatus)
                             .padding(.horizontal, 6).padding(.vertical, 1)
-                            .background(row.strike ? tokens.cancel : tinted(row.pillAccent), in: Capsule())
+                            .background(tinted(row.pillAccent), in: Capsule())
                             .lineLimit(1).fixedSize()
                     }
                 }

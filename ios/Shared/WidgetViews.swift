@@ -107,14 +107,12 @@ struct ScreenView: View {
         }
     }
 
-    private var kidRow: some View {
-        HStack(spacing: 6) {
-            kidControls(short: false)
-            Spacer(minLength: 0)
-        }
-    }
+    private var kidRow: some View { kidControls(short: false) }
 
-    /** ◀ Name 1/2 ▶ – kompakt mit Vornamen (bei der Übersicht mit mehreren Kindern: alle Vornamen). */
+    /**
+     * ◀ Name 1/2 ▶. Groß über die volle Breite: Pfeile in `accent` an den Rändern, Name und „1/2“ mittig. Kompakt
+     * (Kindwahl im Kopf kleiner Widgets, Plattformgrenze): dicht beieinander mit Vornamen.
+     */
     private func kidControls(short: Bool) -> some View {
         let name = short && screen.canSwitch ? Rules.firstName(screen.kidName) : screen.kidName
         return HStack(spacing: short ? 2 : 6) {
@@ -124,6 +122,7 @@ struct ScreenView: View {
                         .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel(Texte.a11yVorherigesKind)
                 }
             }
+            if !short { Spacer(minLength: 0) }
             tap(SwitchKidIntent(key: stateKey, delta: 1)) {
                 HStack(spacing: 4) {
                     Text(name).font(.caption.weight(.semibold)).lineLimit(1)
@@ -131,6 +130,7 @@ struct ScreenView: View {
                 }
             }
             .disabled(!screen.canSwitch)
+            if !short { Spacer(minLength: 0) }
             if screen.canSwitch {
                 tap(SwitchKidIntent(key: stateKey, delta: 1)) {
                     Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(accent)
@@ -192,19 +192,19 @@ struct RowView: View {
     let tokens: TokenColors
     let compact: Bool
 
-    /** Vergangenes, Erledigtes und der Rest einer entfallenen Stunde in `faded`; das Rot des Entfalls bleibt (RFE-3). */
-    private var dimmed: Bool { row.faded || row.strike }
+    /**
+     * Vergangenes, Erledigtes und der Rest einer entfallenen Stunde in `faded` (RFE-3). Ein Status behält seine Farbe:
+     * Balken, Pill und Raumänderung bleiben rot, orange, violett oder blau; nur Zeichen ohne Status werden `faded`.
+     */
+    private var dimmed: Bool { row.faded }
     private var ink: Color { dimmed ? tokens.faded : tokens.ink }
     private var muted: Color { dimmed ? tokens.faded : tokens.muted }
 
-    private func tinted(_ accent: Accent) -> Color {
-        dimmed ? tokens.faded : (tokens.color(accent) ?? tokens.muted)
-    }
+    private func tinted(_ accent: Accent) -> Color { tokens.color(accent) ?? muted }
 
     private var barColor: Color {
         if row.strike { return tokens.cancel }
         if row.current { return tokens.accent }
-        if dimmed { return row.bar == .none ? .clear : tokens.faded }
         return tokens.color(row.bar) ?? .clear
     }
 
@@ -240,11 +240,11 @@ struct RowView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     Text(row.title).font(.caption.weight(.semibold)).strikethrough(row.strike)
-                        .foregroundStyle(row.strike ? tokens.cancel : ink).lineLimit(1)
+                        .foregroundStyle(tokens.color(row.titleAccent) ?? ink).lineLimit(1)
                     if !row.pill.isEmpty {
                         Text(row.pill).font(.system(size: CGFloat(Shapes.pillFontSize), weight: .bold)).foregroundStyle(tokens.onStatus)
                             .padding(.horizontal, 6).padding(.vertical, 1)
-                            .background(row.strike ? tokens.cancel : tinted(row.pillAccent), in: Capsule())
+                            .background(tinted(row.pillAccent), in: Capsule())
                             .lineLimit(1).fixedSize()
                     }
                 }

@@ -7,28 +7,18 @@ import Foundation
  */
 enum AppInfo {
     static let name = Texte.einstName
-    static let copyright = "© 2026 tgd1975"
-    static let licenseName = "MIT-Lizenz"
-
-    /** Beschreibung wie unter Linux, der Ort der Widgets je Plattform: "mac" (Schreibtisch) oder "iphone" (Home-Bildschirm). */
-    static func about(platform: String) -> String {
-        "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis "
-            + (platform == "iphone" ? "als Widgets auf dem Home-Bildschirm." : "als Widgets auf dem Schreibtisch.")
-    }
+    /** Beschreibung wie unter Linux, der Ort der Widgets je Plattform (Schreibtisch, Home-Bildschirm) steht im Text. */
+    static var about: String { Texte.einstInfoBeschreibung }
     static let unofficial = Texte.einstInfoInoffiziell
     static let noTracking = Texte.einstInfoVersprechen
 
     /** Zeile über dem Lizenztext: "© 2026 tgd1975 · MIT-Lizenz". */
-    static var licenseLine: String { "\(copyright) · \(licenseName)" }
+    static let licenseLine = Texte.einstInfoCopyright
     static let licenseLink = Texte.einstLizenzAnzeigen
 
-    /** Erklärtexte unter "Fehlerbehandlung". */
+    /** Erklärtexte unter "Fehlerbehandlung" (der Weg zum Ergebnis – teilen oder speichern – steht je Plattform im Text). */
     static let debugExplanation = Texte.einstInfoVersionen
-    static func diagnoseExplanation(platform: String) -> String {
-        "Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein. "
-            + (platform == "iphone" ? "Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen."
-                                      : "Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen.")
-    }
+    static var diagnoseExplanation: String { Texte.diagnoseVorher }
     static let noAccountForDiagnosis = Texte.diagnoseOhneZugang
     static let diagnosing = Texte.diagnoseLaeuft
     static let copied = Texte.einstKopiert
@@ -118,27 +108,5 @@ enum AppInfo {
     }
 
     /** Text der Lizenz (gleich LICENSE im Repository, ein Test prüft das). */
-    static let licenseText = """
-MIT License
-
-Copyright (c) 2026 tgd1975
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-"""
+    static var licenseText: String { Texte.einstLizenzText.trimmingCharacters(in: .newlines) }
 }

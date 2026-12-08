@@ -193,6 +193,12 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
 - **Ecken des Widget-Fensters (Windows):** eckig mit 1-px-Rand; `radius-widget` (22 px) gilt unter Windows nicht
   (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md)).
 
+- **Titel des Info-Fensters (Mac):** „Info“ statt „Info zu Stundenplan-Widget“ (Text `einst_info_titel`): am Mac heißt der Tab
+  der Einstellungen nach der Systemkonvention kurz „Info“.
+
+- **Schriften und Kindwahl der iPhone-Widgets:** Systemstile statt der festen Größen, die Kindwahl der kleinen und mittleren
+  Widgets steht im Kopf (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md#bausteine-im-widget)).
+
 ## Tests
 
 `tools/mock_untis.py` bildet beide Schnittstellen nach: Schülerkonto `max`/`geheim` (Max, 8b),

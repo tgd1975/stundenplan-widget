@@ -51,13 +51,16 @@ final class Refresher {
         if force { return true }
         if data.credentialsRejected { return false }
         if let last = lastAttempt {
-            let pause = data.error.isEmpty ? 60 : retryPause
-            if now.timeIntervalSince(last) < pause { return false }
+            // Nach einem Fehler gilt die Pause von 5 min ab dem Versuch (ab dem letzten Erfolg wäre sie sofort um), wie Linux und Android
+            if !data.error.isEmpty { return now.timeIntervalSince(last) >= retryPause }
+            if now.timeIntervalSince(last) < 60 { return false }
         }
         if woke || data.fetchedAt <= 0 { return true }
         let nowMs = Int64(now.timeIntervalSince1970 * 1000)
         let otherDay = DateTime(millis: data.fetchedAt).day != DateTime(date: now).day
-        return nowMs - data.fetchedAt >= Int64(minutes) * 60_000 || otherDay
+        // Fehler ohne bekannten Versuch: 5 min ab dem letzten Erfolg
+        let age = data.error.isEmpty ? Int64(minutes) * 60_000 : Int64(retryPause) * 1000
+        return nowMs - data.fetchedAt >= age || otherDay
     }
 
     /** Nach dem Aufwachen bzw. wenn wieder Netz da ist: ohne Wartezeit neu laden. */

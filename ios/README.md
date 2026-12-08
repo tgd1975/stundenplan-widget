@@ -21,6 +21,11 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   je Zugang, Widget-Zustand). AltStore benennt die Gruppe beim Signieren um und trägt sie in
   `ALTAppGroups` ein – `Phone.group` liest das. Fehlt die Gruppe, arbeitet die App allein und
   meldet „Datenaustausch mit Widgets: nicht verfügbar“.
+- **Speicherordner (SI-6):** Der Ordner ist die Wurzel der App Group und gehört dem System (dort liegt auch `Library/`);
+  die App ändert weder seine Rechte noch die von Unterordnern oder fremden Dateien, nur ihre eigenen Dateien
+  (`config.json`, `state-<id>.json`, `widgets.json`, `runtime.json`, `refresh.lock`, `error.log`) bekommen `0600` und den
+  Dateischutz „bis zum ersten Entsperren“. Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner: die App
+  speichert nichts und meldet es (`Phone.store.isAvailable`, Text `einst_speicher_nicht_verfuegbar`).
 - **Passwörter** im Schlüsselbund (Zugriffsgruppe = App Group, `AfterFirstUnlockThisDeviceOnly`),
   damit die Widgets auch bei gesperrtem Gerät laden können.
 - **Abruf:** Die Timeline jedes Widgets lädt fällige Zugänge selbst (iOS bestimmt, wie oft

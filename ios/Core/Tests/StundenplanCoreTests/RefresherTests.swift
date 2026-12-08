@@ -65,6 +65,12 @@ final class RefresherTests: StoreTestCase {
         let failed = AccountData(error: "Keine Verbindung")
         XCTAssertFalse(due(failed, 299))
         XCTAssertTrue(due(failed, 300))
+        // fetchedAt jünger als das Intervall: die Pause zählt ab dem Versuch, ohne bekannten Versuch ab dem letzten Erfolg
+        let recent = AccountData(fetchedAt: ms - 60_000, error: "Keine Verbindung")
+        XCTAssertFalse(due(recent, 299))
+        XCTAssertTrue(due(recent, 300))
+        XCTAssertFalse(due(AccountData(fetchedAt: ms - 299_000, error: "Keine Verbindung")))
+        XCTAssertTrue(due(AccountData(fetchedAt: ms - 301_000, error: "Keine Verbindung")))
         for code in [-8504, -8500] {
             let rejected = AccountData(error: "x", errorCode: code)
             XCTAssertFalse(due(rejected, 86_400, woke: true), "\(code)")

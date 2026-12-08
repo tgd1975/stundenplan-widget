@@ -43,7 +43,8 @@ final class AppModel: ObservableObject {
 
     func reload() {
         config = Phone.store.loadConfig()
-        if config.accounts.isEmpty, let note = Phone.store.setAsideNote { problem = note }   // beschädigte Datei zur Seite gelegt
+        if !Phone.store.isAvailable { problem = Texte.einstSpeicherNichtVerfuegbar }
+        else if config.accounts.isEmpty, let note = Phone.store.setAsideNote { problem = note }   // beschädigte Datei zur Seite gelegt
         data = Dictionary(uniqueKeysWithValues: config.accounts.map { ($0.id, Phone.store.loadData($0)) })
     }
 

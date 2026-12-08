@@ -35,17 +35,20 @@ enum Phone {
         return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
     }()
 
-    private static func makeStore(_ dir: URL) throws -> ConfigStore<BasicConfig> {
-        try ConfigStore(dir: dir, secrets: Keychain(groups: [group, nil]),
-                        sessionLock: FileSessionLock(path: dir.appendingPathComponent("refresh.lock").path),
-                        runState: FileRunState(url: dir.appendingPathComponent("runtime.json")), strictPrivate: false)
-    }
-
-    /** Der Speicher von App und Widgets. Lässt sich der Ordner nicht anlegen, arbeitet die App ohne gemeinsame Daten weiter. */
+    /**
+     * Der Speicher von App und Widgets. Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner (SI-6): der
+     * Speicher ist dann nicht verfügbar, liest nichts, schreibt nichts und nennt den Grund (`isAvailable`, Fehlertext
+     * `Texte.einstSpeicherNichtVerfuegbar`).
+     */
     static let store: ConfigStore<BasicConfig> = {
-        if let s = try? makeStore(dir) { return s }
-        let fallback = FileManager.default.temporaryDirectory.appendingPathComponent("StundenplanWidget", isDirectory: true)
-        return try! makeStore(fallback)   // der temporäre Ordner ist immer beschreibbar
+        let secrets = Keychain(groups: [group, nil])
+        let lock = FileSessionLock(path: dir.appendingPathComponent("refresh.lock").path)
+        let runState = FileRunState(url: dir.appendingPathComponent("runtime.json"))
+        do {
+            return try ConfigStore(dir: dir, secrets: secrets, sessionLock: lock, runState: runState, ownFolder: false)
+        } catch {
+            return ConfigStore(unavailable: dir, secrets: secrets, sessionLock: lock, runState: runState)
+        }
     }()
 
     /**

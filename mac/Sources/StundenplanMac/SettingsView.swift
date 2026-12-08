@@ -183,11 +183,11 @@ struct SettingsView: View {
 
     private func status(_ acc: Account) -> Text {
         let d = model.data[acc.id] ?? AccountData()
-        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(errorColor) }
+        if !d.error.isEmpty { return Text(Texte.fehlerZeile(d.error)).foregroundColor(errorColor) }
         if d.fetchedAt == 0 { return Text(Texte.zugangKeineDaten).foregroundColor(.secondary) }
         let names = d.children.map { $0.child.name }.joined(separator: ", ")
         let time = Present.status([AccountView(id: acc.id, user: acc.user, data: d)], .now, false)
-        return Text("\(time) · \(names)").foregroundColor(.secondary)
+        return Text(Texte.einstZugangStatus(time, names)).foregroundColor(.secondary)
     }
 
     private var kids: some View {
@@ -225,7 +225,7 @@ struct SettingsView: View {
                 LabeledContent(Texte.einstBreiteNeuerWidgets, value: Texte.einstPunkte(model.config.defaultWidth))
             }
             Stepper(value: model.binding(\.opacity), in: 40...100, step: 2) {
-                LabeledContent(Texte.einstDeckkraft, value: "\(model.config.opacity) %")
+                LabeledContent(Texte.einstDeckkraft, value: Texte.einstProzent(model.config.opacity))
             }
             Toggle(Texte.einstKuerzelStattNamen, isOn: model.binding(\.shortNames))
             Toggle(Texte.einstLehrkraftAnzeigen, isOn: model.binding(\.showTeacher))
@@ -261,7 +261,7 @@ struct SettingsView: View {
                 Stepper(value: model.binding(\.theme.islamicOffset), in: -2...2) {
                     let o = model.config.theme.islamicOffset
                     LabeledContent(Texte.einstRamadanVerschieben,
-                                   value: o == 0 ? Texte.einstRamadanWieBerechnet : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage"))
+                                   value: o == 0 ? Texte.einstRamadanWieBerechnet : Texte.einstRamadanTage(abs(o), o > 0 ? "+\(o)" : "\(o)"))
                 }
             }
         } header: {
@@ -365,7 +365,7 @@ struct SettingsView: View {
                     Text(Texte.einstInfoVersion(AppInfo.version)).font(.caption).foregroundStyle(.secondary)
                 }
             }
-            note(AppInfo.about(platform: "mac"))
+            note(AppInfo.about)
             note(AppInfo.unofficial)
             note(AppInfo.noTracking)
             accentLink(Texte.einstLinkWebsite, AppInfo.website)
@@ -388,7 +388,7 @@ struct SettingsView: View {
             note(AppInfo.debugExplanation)
             Text(AppInfo.debugInfo(system: "macOS")).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
             Button(model.copied ? AppInfo.copied : Texte.einstKopieren) { model.copyDebugInfo() }
-            note(AppInfo.diagnoseExplanation(platform: "mac"))
+            note(AppInfo.diagnoseExplanation)
             // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, Knopf
             if model.diagnosing {
                 HStack {

@@ -10,7 +10,7 @@ final class AppInfoTests: XCTestCase {
         let text = try XCTUnwrap(try? String(contentsOf: file, encoding: .utf8), "LICENSE nicht gefunden: \(file.path)")
         XCTAssertEqual(AppInfo.licenseText, text.trimmingCharacters(in: .newlines))
         XCTAssertTrue(AppInfo.licenseText.hasPrefix("MIT License"))
-        XCTAssertTrue(AppInfo.licenseText.contains(AppInfo.copyright.replacingOccurrences(of: "©", with: "Copyright (c)")))
+        XCTAssertTrue(AppInfo.licenseText.contains("Copyright (c) 2026 tgd1975"))
     }
 
     func testLinks() {
@@ -24,19 +24,24 @@ final class AppInfoTests: XCTestCase {
         }
     }
 
+    /** Der Ort der Widgets steht im Text der Plattform (Texte.swift: iPhone Home-Bildschirm, Mac Schreibtisch). */
     func testDescriptionNamesThePlaceOfTheWidgets() {
-        XCTAssertEqual(AppInfo.about(platform: "iphone"),
-                       "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Home-Bildschirm.")
-        XCTAssertEqual(AppInfo.about(platform: "mac"),
-                       "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch.")
+        #if os(macOS)
+        XCTAssertEqual(AppInfo.about, "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch.")
+        #else
+        XCTAssertEqual(AppInfo.about, "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Home-Bildschirm.")
+        #endif
     }
 
     func testTexts() {
         XCTAssertEqual(AppInfo.licenseLine, "© 2026 tgd1975 · MIT-Lizenz")
-        XCTAssertTrue(AppInfo.diagnoseExplanation(platform: "mac").contains(
+        XCTAssertTrue(AppInfo.diagnoseExplanation.contains(
             "Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein."))
-        XCTAssertTrue(AppInfo.diagnoseExplanation(platform: "iphone").hasSuffix("Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen."))
-        XCTAssertTrue(AppInfo.diagnoseExplanation(platform: "mac").hasSuffix("Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen."))
+        #if os(macOS)
+        XCTAssertTrue(AppInfo.diagnoseExplanation.hasSuffix("Das Ergebnis lässt sich speichern und an eine Fehlermeldung anhängen."))
+        #else
+        XCTAssertTrue(AppInfo.diagnoseExplanation.hasSuffix("Das Ergebnis lässt sich teilen, zum Beispiel an eine Fehlermeldung anhängen."))
+        #endif
         XCTAssertTrue(Diagnose.hint.hasPrefix("Enthalten sind Aufbau und Statuswerte der Serverantworten;"))
     }
 

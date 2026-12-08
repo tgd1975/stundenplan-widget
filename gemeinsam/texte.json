@@ -1,6 +1,21 @@
 {
   "_hinweis": "Alle Texte, die Nutzer sehen – eine Quelle für fünf Plattformen. Nicht von Hand in Plattform-Dateien ändern: hier ändern, dann `uv run tools/gemeinsam.py` (siehe docs/entwicklung/texte.md). Einträge mit „_“ am Anfang sind Anmerkungen und werden nicht erzeugt.",
   "_abweichungen": {
+    "einst_klasse_platzhalter": {
+      "iphone": "Klasse (optional, z. B. 5a)",
+      "mac": "z. B. 5a",
+      "grund": "Beispiel wie Linux (8b); das iPhone behält „Klasse (optional, …)“, weil das Feld dort keine eigene Beschriftung hat"
+    },
+    "hinweis_zugang_einrichten": {
+      "iphone": "Tippen, um einen WebUntis-Zugang einzurichten.",
+      "mac": "Klicken, um einen WebUntis-Zugang einzurichten.",
+      "grund": "ersetzt durch leer_nicht_eingerichtet + hinweis_nicht_eingerichtet wie Android"
+    },
+    "kind_nicht_gefunden": {
+      "iphone": "Kind nicht gefunden – zum Einrichten tippen.",
+      "mac": "Kind nicht gefunden – zum Einrichten klicken.",
+      "grund": "ersetzt durch leer_kein_kind + hinweis_kind wie Android"
+    },
     "fehler_programm": {
       "mac": "Interner Fehler beim Laden."
     },
@@ -386,7 +401,7 @@
   "einst_klasse": {"linux+android+mac+windows": "Klasse"},
   "einst_klasse_gesperrt": {"linux": "Der Stundenplan ist für dieses Konto gesperrt. Mit der Klasse lässt sich stattdessen der Klassenplan zeigen – eintragen und nochmal speichern (oder leer lassen)."},
   "einst_klasse_hinweis": "Nur nötig, wenn der Stundenplan des Kontos gesperrt ist – dann zeigt das Widget den Klassenplan.",
-  "einst_klasse_platzhalter": {"linux": "z. B. 8b", "iphone": "Klasse (optional, z. B. 5a)", "mac": "z. B. 5a"},
+  "einst_klasse_platzhalter": {"linux+mac": "z. B. 8b", "iphone": "Klasse (optional, z. B. 8b)"},
   "einst_knopf_nach_hinten": {"windows": "↓"},
   "einst_knopf_nach_vorn": {"windows": "↑"},
   "einst_kopieren": "Kopieren",
@@ -447,6 +462,7 @@
   "einst_spalten": {"linux+mac+windows": "Spalten"},
   "einst_spalten_einheit": {"windows": "bei Block"},
   "einst_speichere_schluesselbund": {"linux": "Speichere im Schlüsselbund …"},
+  "einst_speicher_nicht_verfuegbar": {"iphone": "Der Speicher der App lässt sich nicht öffnen – es wird nichts gespeichert. iPhone neu starten und die App noch einmal öffnen.", "mac": "Der Speicher des Programms lässt sich nicht öffnen – es wird nichts gespeichert. Mac neu starten und StundenplanWidget noch einmal öffnen."},
   "einst_speichern_fehlgeschlagen": {"iphone+mac": "Die Einstellungen konnten nicht gespeichert werden (Speicher voll oder gesperrt)."},
   "einst_sso_hinweis": {"iphone+mac": "Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt."},
   "einst_suche_laeuft": "Suche …",
@@ -492,7 +508,7 @@
   "einst_zugang_keiner": "Noch kein Zugang",
   "einst_zugang_keiner_hinweis": {"linux": "„Hinzufügen“ sucht die Schule und meldet sich bei WebUntis an."},
   "einst_zugang_pruefen_speichern": {"linux": "Prüfen und speichern"},
-  "einst_zugang_status": {"mac": "{zeit} · {namen}"},
+  "einst_zugang_status": {"iphone+mac": "{zeit} · {namen}"},
   "einst_zugangsdaten_geraet": {"android": "Die Zugangsdaten bleiben auf diesem Gerät; Passwörter werden mit einem Schlüssel aus dem Android-Keystore verschlüsselt."},
   "einst_zugangsdaten_lokal": {"iphone": "Die Zugangsdaten bleiben auf diesem Gerät."},
   "fehler_anmeldung": "Anmeldung fehlgeschlagen (keine Sitzung erhalten).",
@@ -565,7 +581,6 @@
   "hinweis_widget_hinzufuegen_symbol": {"windows": "Neue über dieses Symbol: „Widget hinzufügen“."},
   "hinweis_widget_kind_waehlen": {"android": "Je Widget lässt sich ein Kind wählen oder „Alle“ (mit ◀ ▶ wechseln): beim Hinzufügen oder über das Zahnrad im Widget."},
   "hinweis_zugangsdaten_eintragen": {"android+iphone+mac+windows": "Jetzt Benutzername und Passwort eintragen."},
-  "hinweis_zugang_einrichten": {"iphone": "Tippen, um einen WebUntis-Zugang einzurichten.", "mac": "Klicken, um einen WebUntis-Zugang einzurichten."},
   "hinweis_zum_laden": {"linux+windows": "", "android+iphone": "Tippen zum Laden.", "mac": "Klicken zum Laden."},
   "intervall_minuten": {"android+iphone": "alle {n} Minuten"},
   "intervall_stuendlich": {"android+iphone": "stündlich"},
@@ -592,7 +607,6 @@
   "ios_vorschau_titel": {"iphone": "Vorschau"},
   "ios_vorschau_widgets": {"iphone": "Vorschau der Widgets"},
   "kind_name_vorgabe": "Kind {kennung}",
-  "kind_nicht_gefunden": {"iphone": "Kind nicht gefunden – zum Einrichten tippen.", "mac": "Kind nicht gefunden – zum Einrichten klicken."},
   "klassenbuch_eintrag_standard": "Eintrag",
   "kopf_kind_nummer": "{n_aktuell}/{n_gesamt}",
   "kopf_wochentag_datum": "{wochentag}, {datum}",

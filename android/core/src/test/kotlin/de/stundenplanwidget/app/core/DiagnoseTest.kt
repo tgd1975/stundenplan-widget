@@ -22,7 +22,7 @@ import java.time.LocalDateTime
  * Diagnose (core/Diagnose.kt) gegen linux/untis.py: dieselben Regeln, dasselbe Format.
  *
  * Die Fälle der Regeln und die Vorlagen der festen Fehlertexte stehen in
- * src/test/resources/faelle/diagnose.json (alle Plattformen) und werden hier nur gelesen und geprüft,
+ * gemeinsam/faelle/diagnose.json (alle Plattformen) und werden hier nur gelesen und geprüft,
  * nicht abgeschrieben. Testwerte (Namen, Benutzer, Schulen, Klassen, Geburtstage) kommen nur aus
  * tools/mock_untis.py. Die Mock-Tests laufen nur mit -Duntis.mock=http://127.0.0.1:<Port>.
  */

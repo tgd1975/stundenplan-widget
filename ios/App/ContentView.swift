@@ -80,10 +80,10 @@ struct ContentView: View {
 
     private func accountStatus(_ acc: Account) -> Text {
         let d = model.data[acc.id] ?? AccountData()
-        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(Brand.cancel) }
+        if !d.error.isEmpty { return Text(Texte.fehlerZeile(d.error)).foregroundColor(Brand.cancel) }
         if d.fetchedAt == 0 { return Text(Texte.zugangKeineDaten).foregroundColor(.secondary) }
         let names = d.children.map { $0.child.name }.joined(separator: ", ")
-        return Text("\(Present.status([AccountView(id: acc.id, user: acc.user, data: d)], .now, false)) · \(names)").foregroundColor(.secondary)
+        return Text(Texte.einstZugangStatus(Present.status([AccountView(id: acc.id, user: acc.user, data: d)], .now, false), names)).foregroundColor(.secondary)
     }
 
     private var kids: some View {
@@ -107,12 +107,17 @@ struct ContentView: View {
         Binding(get: { model.config[keyPath: kp] }, set: { v in model.save { $0[keyPath: kp] = v } })
     }
 
+    /** Auswahl für das Abrufintervall; ein anderer gespeicherter Wert (frei von 5 bis 240 Minuten) bleibt angezeigt. */
+    private var refreshChoices: [Int] {
+        Array(Set([15, 30, 60, 120, 240] + [model.config.refreshMinutes])).sorted()
+    }
+
     private var display: some View {
         Section(Texte.einstReiterAnzeige) {
             Toggle(Texte.einstKuerzelStattNamen, isOn: binding(\.shortNames))
             Toggle(Texte.einstLehrkraftAnzeigen, isOn: binding(\.showTeacher))
             Picker(Texte.einstNeuLadenMinuten, selection: binding(\.refreshMinutes)) {
-                ForEach(Config.refreshChoices, id: \.self) { m in
+                ForEach(refreshChoices, id: \.self) { m in
                     Text(m < 60 ? Texte.intervallMinuten(m) : (m == 60 ? Texte.intervallStuendlich : Texte.intervallStunden(m / 60))).tag(m)
                 }
             }
@@ -143,7 +148,7 @@ struct ContentView: View {
             if model.config.theme.festival == "ramadan" {
                 Stepper(value: binding(\.theme.islamicOffset), in: -2...2) {
                     let o = model.config.theme.islamicOffset
-                    Text("Ramadan und Zuckerfest: " + (o == 0 ? Texte.einstRamadanWieBerechnet : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage")))
+                    Text(Texte.einstRamadanStepper(o == 0 ? Texte.einstRamadanWieBerechnet : Texte.einstRamadanTage(abs(o), o > 0 ? "+\(o)" : "\(o)")))
                 }
             }
         } header: {
@@ -172,7 +177,7 @@ struct ContentView: View {
                     Text(Texte.einstInfoVersion(AppInfo.version)).font(.subheadline).foregroundStyle(.secondary)
                 }
             }
-            Text(AppInfo.about(platform: "iphone")).font(.subheadline)
+            Text(AppInfo.about).font(.subheadline)
             Text(AppInfo.unofficial).font(.subheadline)
             Text(AppInfo.noTracking).font(.subheadline)
             Link(Texte.einstLinkWebsite, destination: AppInfo.website)
@@ -199,7 +204,7 @@ struct ContentView: View {
             Text(AppInfo.debugExplanation).font(.footnote).foregroundStyle(.secondary)
             Text(AppInfo.debugInfo(system: "iOS")).font(.system(.footnote, design: .monospaced)).textSelection(.enabled)
             Button(copied ? AppInfo.copied : Texte.einstKopieren) { copyDebugInfo() }
-            Text(AppInfo.diagnoseExplanation(platform: "iphone")).font(.footnote).foregroundStyle(.secondary)
+            Text(AppInfo.diagnoseExplanation).font(.footnote).foregroundStyle(.secondary)
             // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, Knopf
             if diagnosing { Text(AppInfo.diagnosing).font(.footnote).foregroundStyle(.secondary) }
             if !diagnoseNote.isEmpty {
