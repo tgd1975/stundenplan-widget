@@ -4,7 +4,7 @@ import WidgetKit
 /**
  * Vorschau aller acht Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
  * Startargumente für Bildschirmfotos in der CI: -preview [medium|large] [-preview-kinds timetable,all,…]
- * [-preview-tabs classreg,absences,…] (Reiter des Sammelwidgets, sonst alle)
+ * [-preview-tabs classreg,absences,…] (Bereiche des Sammelwidgets, sonst alle) [-preview-layout list|tabs] (Darstellung, sonst Liste)
  */
 struct PreviewView: View {
     @EnvironmentObject private var model: AppModel
@@ -75,7 +75,8 @@ struct WidgetCard: View {
         let accounts = demo ? Demo.accounts(now) : model.views
         let cfg = model.config
         let tabs = PreviewView.argument("-preview-tabs")?.split(separator: ",").map(String.init) ?? []
-        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable", tabs: tabs)
+        let layout = PreviewView.argument("-preview-layout") ?? WidgetSpec.list
+        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable", tabs: tabs, layout: layout)
         let s = Present.screen(kind, accounts, demo ? [:] : cfg.aliases, cfg.display, spec, now, look: look)
         ScreenView(screen: s, kind: kind, stateKey: "preview", family: family, interactive: false)
             .padding(14)
