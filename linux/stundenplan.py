@@ -33,6 +33,7 @@ import textwrap
 import threading
 import traceback
 import time
+import urllib.parse
 from pathlib import Path
 from typing import List, Optional
 
@@ -86,6 +87,60 @@ DECOR_DIRS = [HERE / "decor", HERE.parent / "assets" / "decor"]   # installiert 
 
 WEBSITE = "https://tgd1975.github.io/stundenplan-widget/"
 ISSUES = "https://github.com/tgd1975/stundenplan-widget/issues/new/choose"
+GERAET_LINK_TEXT = "Auf meinem Gerät geprüft"
+GERAET_VORLAGE = "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml"
+PLATTFORM_LINUX = "Linux (Conky)"   # die Plattformen wie die Auswahl in .github/ISSUE_TEMPLATE/geraet.yml
+PLATTFORMEN = ("Windows", "Mac", "Android", "iPhone oder iPad", PLATTFORM_LINUX)
+
+
+def geraet_link(plattform: str, geraet: str, system: str, version: str) -> str:
+    """Adresse der Issue-Vorlage geraet.yml, schon ausgefüllt (Referenz für alle Plattformen; Feldnamen = id in
+    geraet.yml). Werte: getrimmt, UTF-8, jedes Byte außer A-Z a-z 0-9 - . _ ~ als %XX (Leerzeichen %20); ein leerer
+    Wert fällt weg, das Feld bleibt leer. Nie Rechner-, Benutzername, Seriennummer oder Zugang (SI-7)."""
+    felder = (("plattform", plattform), ("geraet", geraet), ("system", system), ("version", version))
+    teile = [f"{name}={urllib.parse.quote(wert.strip(), safe='')}" for name, wert in felder if wert.strip()]
+    return GERAET_VORLAGE + "".join("&" + t for t in teile)
+
+
+def geraet_modell(hersteller: str, produkt: str) -> str:
+    """Hersteller und Modell zu einem Gerätenamen; steht der Hersteller schon am Anfang des Modells, nicht doppelt."""
+    h, p = (hersteller or "").strip(), (produkt or "").strip()
+    if not h or p.lower().startswith(h.lower()):
+        return p
+    return f"{h} {p}".strip()
+
+
+def geraet_dmi(ordner: str = "/sys/class/dmi/id") -> str:
+    """Gerätemodell aus der Firmware (sys_vendor + product_name); fehlt etwas, ist es leer."""
+    def lies(name):
+        try:
+            return (Path(ordner) / name).read_text("utf-8", "replace").strip()
+        except OSError:
+            return ""
+    return geraet_modell(lies("sys_vendor"), lies("product_name"))
+
+
+def system_text(os_release: str = "/etc/os-release", desktop: Optional[str] = None, sitzung: Optional[str] = None) -> str:
+    """Betriebssystem für die Meldung: „Ubuntu 24.04.1 LTS, GNOME (wayland)“ – Name aus PRETTY_NAME, Sitzung wenn bekannt."""
+    name = ""
+    try:
+        for zeile in Path(os_release).read_text("utf-8", "replace").splitlines():
+            if zeile.startswith("PRETTY_NAME="):
+                name = zeile.split("=", 1)[1].strip().strip("\"'")
+                break
+    except OSError:
+        pass
+    desktop = os.environ.get("XDG_CURRENT_DESKTOP", "") if desktop is None else desktop
+    sitzung = os.environ.get("XDG_SESSION_TYPE", "") if sitzung is None else sitzung
+    desktop = desktop.split(":")[-1]   # „ubuntu:GNOME“ → „GNOME“
+    sitz = (desktop.strip() + (f" ({sitzung.strip()})" if sitzung.strip() else "")).strip()
+    return ", ".join(t for t in (name, sitz) if t)
+
+
+def geraet_link_hier() -> str:
+    version = app_version()
+    # „Entwicklungsstand“ (ohne VERSION-Datei) ist keine Version: das Feld bleibt dann leer
+    return geraet_link(PLATTFORM_LINUX, geraet_dmi(), system_text(), version if version[:1].isdigit() else "")
 
 
 def app_version() -> str:

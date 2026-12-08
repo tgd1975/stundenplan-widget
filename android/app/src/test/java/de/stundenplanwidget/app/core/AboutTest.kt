@@ -23,4 +23,37 @@ class AboutTest {
     @Test fun debugInfoLines() {
         assertEquals("Stundenplan-Widget 2.0.0\nAndroid 14 (API 34)", DebugInfo.text("2.0.0", "14 (API 34)"))
     }
+
+    /** Dasselbe Beispiel wie in linux/test_stundenplan.py (Info.BEISPIEL), Swift und Windows. */
+    @Test fun deviceLinkExample() {
+        assertEquals(
+            "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29" +
+                "&geraet=M%C3%BCller%20Laptop%20X1&system=Ubuntu%2024.04.1%20LTS%2C%20GNOME%20%28wayland%29&version=2.0.0-beta.7",
+            Links.geraetLink("Linux (Conky)", "Müller Laptop X1", "Ubuntu 24.04.1 LTS, GNOME (wayland)", "2.0.0-beta.7"))
+    }
+
+    @Test fun deviceLinkEmptyValuesAndSpecialCharacters() {
+        assertEquals(Links.GERAET_VORLAGE + "&plattform=Android&system=Android%2015&version=2.0.0",
+            Links.geraetLink("Android", "  ", "Android 15", " 2.0.0 "))
+        assertEquals(Links.GERAET_VORLAGE + "&plattform=iPhone%20oder%20iPad&geraet=a%26b%3Dc%2Bd%2Fe%25%23%27%2A~_.-",
+            Links.geraetLink("iPhone oder iPad", "a&b=c+d/e%#'*~_.-", "", ""))
+        assertEquals(Links.GERAET_VORLAGE + "&plattform=Mac", Links.geraetLink("Mac", "", "", ""))
+        assertTrue(Links.geraetLink("Android", "x", "y", "z").startsWith("https://"))   // SI-5
+        assertEquals("Android", Links.PLATTFORM)
+    }
+
+    /** SI-7: nur die vier Felder der Vorlage, kein weiterer Parameter. */
+    @Test fun deviceLinkOnlyTemplateFields() {
+        val link = Links.geraetLink(Links.PLATTFORM, "Google Pixel 7", "Android 15", "2.0.0")
+        val names = link.substringAfter("?").split("&").map { it.substringBefore("=") }
+        assertEquals(listOf("template", "plattform", "geraet", "system", "version"), names)
+    }
+
+    @Test fun deviceModel() {
+        assertEquals("samsung SM-S918B", Links.geraetModell("samsung", "SM-S918B"))
+        assertEquals("LENOVO 20XW", Links.geraetModell("LENOVO", "LENOVO 20XW"))
+        assertEquals("Pixel 7", Links.geraetModell("", "Pixel 7"))
+        assertEquals("Dell", Links.geraetModell("Dell", ""))
+        assertEquals("", Links.geraetModell(null, null))
+    }
 }

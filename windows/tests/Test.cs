@@ -729,6 +729,8 @@ class T
             + "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler";
         Check("Verbindungstest: ganzer Text wie unter Linux", Views.Describe(acc) == erwartet, Views.Describe(acc));
         var keineKinder = new AccountData(); keineKinder.MessagesError = "Keine Berechtigung.";
+        Check("Verbindungstest: ohne Kinder und ohne Fehler nicht rot", !Views.IsError(keineKinder), "");
+        Check("Verbindungstest: Fehler des Zugangs ist rot", Views.IsError(acc), "");
         Check("Verbindungstest: nur Mitteilungen gesperrt", Views.Describe(keineKinder) == "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.", Views.Describe(keineKinder));
         // gesperrte Bereiche in der Reihenfolge der Reiter, unabhängig von der Reihenfolge des Eintragens; Unbekanntes danach
         var zwei = new ChildData(); zwei.Child = new Child(); zwei.Child.Name = "Max Muster"; zwei.Child.ClassName = "8b";
@@ -760,6 +762,22 @@ class T
               && AboutInfo.Description.StartsWith("Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis"), "");
         Check("Links", AboutInfo.Website == "https://tgd1975.github.io/stundenplan-widget/" && AboutInfo.Guide == AboutInfo.Website + "anleitung/windows/"
               && AboutInfo.Source == "https://github.com/tgd1975/stundenplan-widget" && AboutInfo.Issues == "https://github.com/tgd1975/stundenplan-widget/issues/new/choose", "");
+        // dasselbe Beispiel wie in linux/test_stundenplan.py (Info.BEISPIEL), Android und Swift
+        Check("Link „Auf meinem Gerät geprüft“: Beispiel", AboutInfo.DeviceLink("Linux (Conky)", "Müller Laptop X1", "Ubuntu 24.04.1 LTS, GNOME (wayland)", "2.0.0-beta.7")
+              == "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29"
+               + "&geraet=M%C3%BCller%20Laptop%20X1&system=Ubuntu%2024.04.1%20LTS%2C%20GNOME%20%28wayland%29&version=2.0.0-beta.7", "");
+        Check("Link: leere Werte fallen weg", AboutInfo.DeviceLink("Android", "  ", "Android 15", " 2.0.0 ") == AboutInfo.DeviceTemplate + "&plattform=Android&system=Android%2015&version=2.0.0"
+              && AboutInfo.DeviceLink("Mac", "", "", "") == AboutInfo.DeviceTemplate + "&plattform=Mac", "");
+        Check("Link: Sonderzeichen", AboutInfo.DeviceLink("iPhone oder iPad", "a&b=c+d/e%#'*~_.-", "", "") == AboutInfo.DeviceTemplate + "&plattform=iPhone%20oder%20iPad&geraet=a%26b%3Dc%2Bd%2Fe%25%23%27%2A~_.-", "");
+        string hier = AboutInfo.DeviceLinkHere().ToLowerInvariant();
+        Check("Link: ohne Rechner- und Benutzernamen (SI-7)",
+              (Environment.MachineName.Length < 4 || !hier.Contains(Environment.MachineName.ToLowerInvariant()))
+              && (Environment.UserName.Length < 4 || !hier.Contains(Environment.UserName.ToLowerInvariant())), "");
+        Check("Link: nur https, Plattform wie in geraet.yml", AboutInfo.DeviceTemplate.StartsWith("https://") && AboutInfo.Platform == "Windows"
+              && AboutInfo.DeviceLinkHere().StartsWith(AboutInfo.DeviceTemplate + "&plattform=Windows"), "");
+        Check("Gerätename aus Hersteller und Modell", AboutInfo.DeviceModel("samsung", "SM-S918B") == "samsung SM-S918B" && AboutInfo.DeviceModel("LENOVO", "LENOVO 20XW") == "LENOVO 20XW"
+              && AboutInfo.DeviceModel("", "Pixel 7") == "Pixel 7" && AboutInfo.DeviceModel("Dell", "") == "Dell" && AboutInfo.DeviceModel(null, null) == "", "");
+        Check("Windows kurz für die Vorlage", AboutInfo.SystemShort("22631", "23H2") == "Windows 11 23H2" && AboutInfo.SystemShort("19045", "") == "Windows 10" && AboutInfo.SystemShort("", "x") == "Windows", "");
         Check("Texte der Info nach Entscheidung des Besitzers", AboutInfo.Promise == "Keine Werbung, kein Tracking, keine Server außer WebUntis."
               && AboutInfo.DebugHint == "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
               && AboutInfo.DiagnoseHint.StartsWith("Die Diagnose zeichnet auf, wie WebUntis auf deine Zugänge antwortet. Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern; Passwörter kommen nie hinein.")
@@ -799,6 +817,10 @@ class T
                 if (Json.Str(td, "name") == "cancel") cancel = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
             }
             Check("Fehlerfarbe cancel (hell) aus tokens.json", cancel.Length == 7 && cancel == Brand.CancelLight, cancel + " / " + Brand.CancelLight);
+            string srcDir = Path.GetDirectoryName(FindInRepo(Path.Combine("windows", "src", "About.cs")));
+            var rot = new List<string>();
+            foreach (string f in Directory.GetFiles(srcDir, "*.cs")) if (File.ReadAllText(f, Encoding.UTF8).Contains("Color.Firebrick")) rot.Add(Path.GetFileName(f));
+            Check("Fehlerfarbe überall Brand.CancelLight, kein Color.Firebrick", rot.Count == 0, string.Join(", ", rot.ToArray()));
             Check("Links in accent (hell) aus tokens.json", accent.Length == 7 && accent == SettingsFormColors(), accent + " / " + SettingsFormColors());
         }
         string file = FindInRepo("LICENSE");

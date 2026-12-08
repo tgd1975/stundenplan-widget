@@ -160,6 +160,9 @@ namespace StundenplanWidget
                 + CountText(cd.Classreg.Count - entries, "Abwesenheit", "Abwesenheiten");
         }
 
+        /// Rot nur bei einem Fehler des Zugangs (Anmeldung, Netz), wie auf den anderen Plattformen; keine Kinder allein ist kein Fehler.
+        public static bool IsError(AccountData d) { return d.Error.Length > 0; }
+
         /// Ergebnis des Verbindungstests, Aufbau wie `connection_report` in linux/untis.py: Kopfzeile, je Kind ein Block (Leerzeile davor,
         /// bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug in der Reihenfolge der Reiter, unbekannte Schlüssel danach),
         /// die Mitteilungen, ein Fehler des Zugangs.

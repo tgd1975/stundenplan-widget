@@ -45,6 +45,7 @@ class AboutActivity : Activity() {
         link(R.id.link_guide, Links.ANLEITUNG)
         link(R.id.link_source, Links.QUELLTEXT)
         link(R.id.link_issue, Links.PROBLEM)
+        link(R.id.link_device, DebugInfo.geraetLink(this))
         findViewById<View>(R.id.link_license).setOnClickListener { showLicense() }
 
         val copy = findViewById<Button>(R.id.copy_info)

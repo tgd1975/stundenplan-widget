@@ -78,7 +78,8 @@ kopieren und ausfüllen (beides wird von git ignoriert). Ohne diese Datei signie
 ## Info und Diagnose
 
 In der App oben rechts „Info“: Version, Hinweis auf das inoffizielle Projekt, Lizenz (MIT, Text
-anzeigbar), Links zu Website, Anleitung, Quelltext und „Problem melden“. Unter „Fehlerbehandlung“
+anzeigbar), Links zu Website, Anleitung, Quelltext, „Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon
+ausgefüllt: Plattform, Gerät, Android-Version, App-Version; `Links.geraetLink`). Unter „Fehlerbehandlung“
 stehen App- und Android-Version (zum Kopieren, ohne Namen, Schulen oder Zugänge) und der Knopf
 „Diagnose erstellen …“: Er ruft jeden Zugang einmal ab und schneidet die Antworten mit. Im Bericht
 (JSON, `version: 2`, dasselbe Format und dieselben Regeln wie unter Linux mit `stundenplan.py diagnose`)

@@ -68,6 +68,11 @@
             style="@style/Link"
             android:text="Problem melden" />
 
+        <TextView
+            android:id="@+id/link_device"
+            style="@style/Link"
+            android:text="Auf meinem Gerät geprüft" />
+
         <TextView style="@style/Section" android:text="Lizenz" />
 
         <TextView

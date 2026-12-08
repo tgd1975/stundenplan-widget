@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-53
+Nächste Kennung: TD-54
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -8,6 +8,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Für dich
 
+- [ ] TD-52 - **Vorausgefülltes Gerätformular prüfen:** angemeldet bei GitHub diese Adresse öffnen: https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29&geraet=Testger%C3%A4t&system=Ubuntu%2024.04&version=2.0.0 – stehen Plattform (Auswahl), Gerät, System und Version schon drin? Nicht abschicken. Für die Auswahl ist das Vorausfüllen bei GitHub nicht beschrieben; wenn sie leer bleibt, im Knopf-Chat melden. *(Geprüfte Geräte)*
 - [ ] TD-1 - **Android-Signaturschlüssel anlegen und als Secrets hinterlegen** (Anleitung:
   `docs/entwicklung/releases.md#signaturschlüssel-für-android`) – ohne ihn hat jede APK einen
   neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
@@ -63,16 +64,11 @@ Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
 
 - [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
 
-## Von Linux übernehmen
-
-Rest aus dem Abgleich zu TD-51, ein Pull Request.
-
-- [ ] TD-52 - **Nachziehen Windows-Fehlerfarbe:** Fehler im Einstellungsfenster in `cancel` statt
-  `Color.Firebrick`, rot nur bei Zugangsfehler (nicht bei null Kindern), Hinweis „Kopieren nicht
-  möglich“ in `docs/gestaltung/README.md` (Branch `fix/windows-fehlerfarbe`). *(Von Linux)*
-
 ## Erledigt
 
+- [x] TD-53 - **Nachziehen Windows-Fehlerfarbe:** Fehler im Einstellungsfenster in `cancel` statt
+  `Color.Firebrick`, rot nur bei Zugangsfehler (nicht bei null Kindern), Hinweis „Kopieren nicht
+  möglich“ in `docs/gestaltung/README.md` (#89). [2026-12-08]
 - [x] TD-51 - **Nachziehen nach VL-1 bis VL-4:** fester Fehlertext der Diagnose überall, „Diagnose
   erstellen …“ auf dem iPhone, „Kopiert“ nach 2 s auf Windows und Android, Einzahl im Verbindungstest,
   Text nach dem Verbindungstest auf allen Plattformen zeichengleich, Reihenfolge „Fehlerbehandlung“

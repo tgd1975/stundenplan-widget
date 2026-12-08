@@ -72,4 +72,46 @@ final class AppInfoTests: XCTestCase {
         let text = AppInfo.debugInfo(system: "macOS", appVersion: "2.0.0", osVersion: OperatingSystemVersion(majorVersion: 14, minorVersion: 5, patchVersion: 0))
         XCTAssertEqual(text, "Stundenplan-Widget 2.0.0\nmacOS 14.5.0")
     }
+
+    /** Dasselbe Beispiel wie in linux/test_stundenplan.py (Info.BEISPIEL), Android und Windows. */
+    func testDeviceLinkExample() {
+        XCTAssertEqual(
+            AppInfo.deviceLinkString(platform: "Linux (Conky)", device: "Müller Laptop X1", system: "Ubuntu 24.04.1 LTS, GNOME (wayland)", version: "2.0.0-beta.7"),
+            "https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml&plattform=Linux%20%28Conky%29"
+                + "&geraet=M%C3%BCller%20Laptop%20X1&system=Ubuntu%2024.04.1%20LTS%2C%20GNOME%20%28wayland%29&version=2.0.0-beta.7")
+    }
+
+    func testDeviceLinkEmptyValuesAndSpecialCharacters() {
+        XCTAssertEqual(AppInfo.deviceLinkString(platform: "Android", device: "  ", system: "Android 15", version: " 2.0.0 "),
+                       AppInfo.deviceTemplate + "&plattform=Android&system=Android%2015&version=2.0.0")
+        XCTAssertEqual(AppInfo.deviceLinkString(platform: "iPhone oder iPad", device: "a&b=c+d/e%#'*~_.-", system: "", version: ""),
+                       AppInfo.deviceTemplate + "&plattform=iPhone%20oder%20iPad&geraet=a%26b%3Dc%2Bd%2Fe%25%23%27%2A~_.-")
+        XCTAssertEqual(AppInfo.deviceLinkString(platform: "Mac", device: "", system: "", version: ""), AppInfo.deviceTemplate + "&plattform=Mac")
+        XCTAssertEqual(URL(string: AppInfo.deviceTemplate)?.scheme, "https")   // SI-5
+    }
+
+    func testDeviceLinkOfThisDevice() {
+        XCTAssertTrue(AppInfo.deviceLink(system: "iOS").absoluteString.contains("&plattform=iPhone%20oder%20iPad"))
+        XCTAssertTrue(AppInfo.deviceLink(system: "macOS").absoluteString.contains("&plattform=Mac&"))
+        XCTAssertEqual(AppInfo.deviceLink(system: "macOS").scheme, "https")
+    }
+
+    /** SI-7: Rechner- und Benutzername stehen nie im Link; nur die vier Felder der Vorlage. */
+    func testDeviceLinkWithoutHostOrUserName() {
+        let link = AppInfo.deviceLink(system: "macOS").absoluteString.lowercased()
+        let names = link.split(separator: "?")[1].split(separator: "&").map { String($0.split(separator: "=")[0]) }
+        XCTAssertTrue(Set(names).isSubset(of: ["template", "plattform", "geraet", "system", "version"]))
+        for name in [ProcessInfo.processInfo.hostName, NSUserName()] where name.count >= 4 {
+            XCTAssertFalse(link.contains(name.lowercased()), name)
+        }
+    }
+
+    func testDeviceModelAndSystem() {
+        XCTAssertEqual(AppInfo.deviceModel(vendor: "samsung", product: "SM-S918B"), "samsung SM-S918B")
+        XCTAssertEqual(AppInfo.deviceModel(vendor: "LENOVO", product: "LENOVO 20XW"), "LENOVO 20XW")
+        XCTAssertEqual(AppInfo.deviceModel(vendor: "", product: "Pixel 7"), "Pixel 7")
+        XCTAssertEqual(AppInfo.deviceModel(vendor: "Dell", product: ""), "Dell")
+        XCTAssertEqual(AppInfo.systemShort(system: "iOS", osVersion: OperatingSystemVersion(majorVersion: 18, minorVersion: 2, patchVersion: 0)), "iOS 18.2")
+        XCTAssertEqual(AppInfo.systemShort(system: "macOS", osVersion: OperatingSystemVersion(majorVersion: 15, minorVersion: 1, patchVersion: 1)), "macOS 15.1.1")
+    }
 }
