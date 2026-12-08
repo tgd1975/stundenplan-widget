@@ -79,8 +79,20 @@ namespace StundenplanWidget
             "tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
             "bratapfel", "faeustlinge" };
 
+        // Bilder im Ramadan, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0), danach wieder von vorn (wie RAMADAN_MOTIVE in feste.py).
+        public static readonly string[] RamadanMotive = {
+            "ramadan", "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse",
+            "ramadan_fenster", "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee",
+            "ramadan_laternen", "ramadan_sterne", "ramadan_lokum" };
+
+        // Bilder am 1., 2. und 3. Schawwal (wie ZUCKERFEST_MOTIVE in feste.py).
+        public static readonly string[] ZuckerfestMotive = { "zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk" };
+
         public static readonly string[] Ornaments = {
             "winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr",
+            "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse", "ramadan_fenster",
+            "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee", "ramadan_laternen",
+            "ramadan_sterne", "ramadan_lokum", "zuckerfest_suesses", "zuckerfest_geschenk",
             "advent1", "advent2", "advent3", "advent4", "krippe", "engel", "stern", "stiefel",
             "tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
             "bratapfel", "faeustlinge",
@@ -109,7 +121,7 @@ namespace StundenplanWidget
             { "herbst",      new[] { "2C1D0A", "F5A443", "FDF3E3", "96480A" } },
             { "weihnachten", new[] { "2A1B1F", "E9C46A", "FBF6EC", "B22234" } },
             { "chanukka",    new[] { "172036", "A8CCFF", "F2F5FC", "1F4E9C" } },
-            { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "8A6D1F" } },
+            { "ramadan",     new[] { "1A1D33", "E9C46A", "F7F4EC", "866A1E" } },
             { "zuckerfest",  new[] { "211D36", "F2C94C", "FAF6FF", "7B3FB8" } },
             { "geburtstag",  new[] { "2A1E2D", "FF8FAB", "FFF4F7", "C2185B" } },
             { "neujahr",     new[] { "14202E", "7FE0D2", "F1F8F9", "0F766E" } },
@@ -293,7 +305,7 @@ namespace StundenplanWidget
                 }
                 if ((d.Month == 12 && d.Day >= 24) || (d.Month == 1 && d.Day <= 6))
                 {
-                    // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                    // Krippe, Engel, Stern zu Dreikönig, sonst Christbaum
                     string bild = d.Month == 12 && d.Day == 24 ? "krippe" : d.Month == 12 && d.Day == 26 ? "engel" : d.Month == 1 && d.Day == 6 ? "stern" : "weihnachten";
                     return new ThemeState("weihnachten", bild, 0);
                 }
@@ -318,11 +330,11 @@ namespace StundenplanWidget
                 foreach (int y in new int[] { d.Year, d.Year - 1 })
                     foreach (DateTime first in EidAlFitrDays(y, off))
                         if (first <= d && d <= first.AddDays(2))
-                            return new ThemeState("zuckerfest", "zuckerfest", 0);
+                            return new ThemeState("zuckerfest", ZuckerfestMotive[(int)(d - first).TotalDays], 0);
                 foreach (int y in new int[] { d.Year, d.Year - 1 })
                     foreach (DateTime[] r in RamadanRanges(y, off))
                         if (r[0] <= d && d <= r[1])
-                            return new ThemeState("ramadan", "ramadan", 0);
+                            return new ThemeState("ramadan", RamadanMotive[(int)(d - r[0]).TotalDays % RamadanMotive.Length], 0);   // jeden Tag ein anderes Bild
             }
 
             if (settings.Theme == "saisonal")
