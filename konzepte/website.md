@@ -1,7 +1,8 @@
 # Website neu ordnen
 
-Stand: in Umsetzung seit 2026-12-07 (Entscheidungen E-1 bis E-6 vom Besitzer). Was offen ist,
-steht in `TODO.md`, Abschnitt Website.
+Stand: umgesetzt am 2026-12-07 (Entscheidungen E-1 bis E-6 vom Besitzer), W-1 bis W-9 sind auf
+`main`. Offen sind nur die Plattformbilder aus W-6 für Linux, iPhone und Windows (TD-41 in
+`TODO.md`).
 
 Die Website (<https://tgd1975.github.io/stundenplan-widget/>) soll informieren und schnell zum
 Gesuchten führen. Dieses Konzept hält fest, was an der heutigen Website stört (Befund B-1 bis

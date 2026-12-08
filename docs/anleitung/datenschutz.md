@@ -44,6 +44,29 @@ Jedes Gerät legt das Passwort in den geschützten Speicher, den das System daf�
 Die Widgets merken sich die zuletzt geladenen Daten auf deinem Gerät. So zeigen sie auch ohne
 Internet etwas. Entfernst du einen Zugang, werden diese Daten gelöscht.
 
+## Die Diagnose-Datei
+
+Wenn etwas fehlt oder nicht stimmt, kannst du eine Diagnose-Datei erzeugen. Sie entsteht nur, wenn
+du es auslöst: mit dem Diagnose-Knopf in der App, unter Linux mit dem Befehl `diagnose`. Ohne
+deinen Auftrag schreiben die Widgets sie nie.
+
+Die Datei zeigt, wie die Antworten von WebUntis aufgebaut sind: welche Felder es gibt, welche
+Statuswerte und welche Datumsangaben. Ersetzt ist, was dich direkt erkennbar macht (Namen, Texte,
+Kennungen, Geburtsdaten, Angaben aus deinem Zugang). Stehen bleiben Datums- und Uhrzeitangaben (Tage
+von Tests und Abwesenheiten, Schuljahr, Ferien, Unterrichtszeiten) und die Länge von Texten. Im
+Einzelnen:
+
+- **Namen und Texte** stehen nicht darin, nur ein Platzhalter mit der Länge des Textes.
+- **Kennungen** (zum Beispiel von Schülern oder Klassen) sind durch Nummern 1, 2, 3 ersetzt. Dieselbe
+  Kennung hat überall dieselbe Nummer, so lassen sich Verknüpfungen nachvollziehen.
+- **Geburtsdaten** sind ersetzt.
+- **Fehlermeldungen** sind kurze, feste Sätze ohne Adresse deines Servers, ohne Schul- oder
+  Benutzernamen und höchstens ein Fehlercode des Servers.
+- **Passwort und Sitzungsschlüssel** kommen nie hinein.
+
+Wo die Datei landet, bestimmst du; weitergegeben wird sie nur, wenn du sie selbst teilst. Sieh sie
+dir vorher kurz durch.
+
 ## Du kannst selbst nachsehen
 
 Der ganze Code steht auf [GitHub](https://github.com/tgd1975/stundenplan-widget), unter der
