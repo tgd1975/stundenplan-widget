@@ -698,6 +698,36 @@ class Festivals(unittest.TestCase):
         b = self.at("2026-12-06 10:00", self.HANUKKAH, bdays=[("Mia Muster", "06.12.")])
         self.assertEqual(("geburtstag", "geburtstag"), (b.key, b.ornament))
 
+    def test_ramadan_daily_images(self):   # jeden Tag ein anderes Bild, der Reihe nach ab dem 1. Ramadan, nach 15 Tagen von vorn
+        ornament = lambda t, s=self.RAMADAN: self.at(f"{t} 10:00", s).ornament
+        self.assertEqual(["ramadan", "ramadan_laterne", "ramadan_lokum", "ramadan", "ramadan_laterne", "ramadan_lokum"],
+                         [ornament(t) for t in ("2027-02-08", "2027-02-09", "2027-02-22", "2027-02-23", "2027-02-24", "2027-03-09")])   # Tag 1, 2, 15, 16, 17, 30
+        self.assertEqual(list(feste.RAMADAN_MOTIVE), [ornament(f"2027-02-{8 + i:02d}") for i in range(15)])
+        self.assertEqual("ramadan_tee", ornament("2027-02-17"))                       # Tag 10
+        self.assertEqual(["zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk"], [ornament(f"2027-03-{t}") for t in (10, 11, 12)])
+        self.assertEqual(["zuckerfest", "zuckerfest", "zuckerfest"], [self.at(f"2027-03-{t} 10:00", self.RAMADAN).key for t in (10, 11, 12)])
+        self.assertEqual("fruehling", self.at("2027-03-13 10:00", self.RAMADAN).key)  # danach wieder das Design
+        self.assertEqual("winter", self.at("2027-02-07 23:59", self.RAMADAN).key)     # Tageswechsel um Mitternacht
+        self.assertEqual("ramadan", self.at("2027-02-08 00:00", self.RAMADAN).ornament)
+        for off, (start, eid) in {1: ("2027-02-09", "2027-03-11"), -2: ("2027-02-06", "2027-03-08")}.items():
+            fest = feste.ThemeSettings("saisonal", "ramadan", off)                    # Zählung ab dem verschobenen Beginn
+            first = dt.date.fromisoformat(start)
+            self.assertEqual(["ramadan", "ramadan_laterne", "ramadan_lokum"],
+                             [ornament((first + dt.timedelta(days=n)).isoformat(), fest) for n in (0, 1, 14)])
+            letzter = dt.date.fromisoformat(eid) - dt.timedelta(days=1)
+            self.assertEqual(("ramadan", "ramadan_lokum"), (self.at(f"{letzter} 10:00", fest).key, ornament(letzter.isoformat(), fest)))   # Tag 30
+            self.assertEqual(["zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk"],
+                             [ornament((dt.date.fromisoformat(eid) + dt.timedelta(days=n)).isoformat(), fest) for n in range(3)])
+        self.assertEqual("winter", self.at("2027-02-08 10:00", feste.ThemeSettings("saisonal", "ramadan", 1)).key)   # +1: erst am 9. Februar
+        self.assertEqual("ramadan_datteln", ornament("2027-02-08", feste.ThemeSettings("saisonal", "ramadan", -2)))    # -2: schon Tag 3
+        # Jahreswechsel im Ramadan 2030/31 (1. Ramadan am 26. Dezember): Feuerwerk geht vor, die Zählung läuft weiter
+        self.assertEqual(["ramadan", "ramadan_laterne", "ramadan_girlande", "neujahr", "neujahr", "ramadan_pide", "ramadan_vollmond"],
+                         [ornament(t) for t in ("2030-12-26", "2030-12-27", "2030-12-30", "2030-12-31", "2031-01-01", "2031-01-02", "2031-01-03")])
+        self.assertEqual(["ramadan_lokum", "zuckerfest", "zuckerfest_geschenk", "winter"],
+                         [ornament("2031-01-24"), ornament("2031-01-25"), ornament("2031-01-27"), self.at("2031-01-28 10:00", self.RAMADAN).key])
+        b = self.at("2027-02-20 10:00", self.RAMADAN, bdays=[("Mia Muster", "20.02.")])   # Geburtstag geht vor
+        self.assertEqual(("geburtstag", "geburtstag"), (b.key, b.ornament))
+
     def test_advent_daily_images(self):
         ornament = lambda t: self.at(f"{t} 10:00", self.XMAS).ornament
         self.assertEqual(["advent1", "schneemann", "advent2", "schlitten", "advent3", "vanillekipferl", "advent4", "schneemann", "geschenk"],
@@ -735,7 +765,7 @@ class Festivals(unittest.TestCase):
         self.assertEqual([("Mia", 2027 - GEBURT_SCHALTTAG_JAHR)], hits)
 
     def test_all_ornaments_exist(self):
-        for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] + [f"chanukka{i}" for i in range(1, 9)] + [f"advent{i}" for i in range(1, 5)] + ["krippe", "engel", "stern", "stiefel"] + list(feste.ADVENT_MOTIVE):
+        for n in ["winter", "fruehling", "sommer", "herbst", "weihnachten", "ramadan", "zuckerfest", "geburtstag", "neujahr"] + [f"chanukka{i}" for i in range(1, 9)] + [f"advent{i}" for i in range(1, 5)] + ["krippe", "engel", "stern", "stiefel"] + list(feste.ADVENT_MOTIVE) + list(feste.RAMADAN_MOTIVE) + list(feste.ZUCKERFEST_MOTIVE):
             self.assertIsNotNone(sp.decor_path(n), n)
 
 

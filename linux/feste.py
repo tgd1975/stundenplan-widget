@@ -125,6 +125,14 @@ ADVENT_MOTIVE = ("tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillek
                  "schlitten", "bratapfel", "faeustlinge")
 
 
+# Bilder im Ramadan, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0), danach wieder von vorn.
+RAMADAN_MOTIVE = ("ramadan", "ramadan_laterne", "ramadan_datteln", "ramadan_kalender", "ramadan_girlande", "ramadan_kekse",
+                  "ramadan_fenster", "ramadan_pide", "ramadan_vollmond", "ramadan_tee", "ramadan_suppe", "ramadan_kaffee",
+                  "ramadan_laternen", "ramadan_sterne", "ramadan_lokum")
+# Bilder am 1., 2. und 3. Schawwal.
+ZUCKERFEST_MOTIVE = ("zuckerfest", "zuckerfest_suesses", "zuckerfest_geschenk")
+
+
 def season(d: dt.date) -> str:
     """Meteorologische Jahreszeit (Nordhalbkugel)."""
     return {12: "winter", 1: "winter", 2: "winter", 3: "fruehling", 4: "fruehling", 5: "fruehling",
@@ -249,11 +257,11 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
         for y in (d.year, d.year - 1):
             for first in eid_al_fitr_days(y, off):
                 if first <= d <= first + dt.timedelta(days=2):
-                    return ThemeState("zuckerfest", "zuckerfest")
+                    return ThemeState("zuckerfest", ZUCKERFEST_MOTIVE[(d - first).days])
         for y in (d.year, d.year - 1):
             for start, end in ramadan_ranges(y, off):
                 if start <= d <= end:
-                    return ThemeState("ramadan", "ramadan")
+                    return ThemeState("ramadan", RAMADAN_MOTIVE[(d - start).days % len(RAMADAN_MOTIVE)])   # jeden Tag ein anderes Bild
 
     if settings.theme == "saisonal":
         s = season(d)
