@@ -1711,6 +1711,18 @@ class Info(unittest.TestCase):
         self.assertTrue(all(url.startswith("https://") for _, url in links))
         self.assertTrue(links[-1][1].startswith(sp.GERAET_VORLAGE + "&plattform=Linux%20%28Conky%29"))
 
+    def test_geraet_link_ohne_rechner_und_benutzername(self):
+        """SI-7: Rechner- und Benutzername stehen nie im Link, weder roh noch kodiert."""
+        import getpass, socket, urllib.parse
+        link = sp.geraet_link_hier()
+        felder = [t.split("=", 1)[0] for t in link.split("?", 1)[1].split("&")]
+        self.assertEqual(felder, ["template", "plattform", "geraet", "system", "version"][:len(felder)])
+        erlaubt = (sp.geraet_dmi() + " " + sp.system_text()).lower()
+        for name in (socket.gethostname(), getpass.getuser()):
+            if len(name) >= 4 and name.lower() not in erlaubt:
+                self.assertNotIn(name.lower(), link.lower())
+                self.assertNotIn(urllib.parse.quote(name, safe="").lower(), link.lower())
+
     def test_geraet_link_ohne_release_ohne_version(self):
         from unittest import mock
         with mock.patch.object(sp, "app_version", return_value="Entwicklungsstand"):
