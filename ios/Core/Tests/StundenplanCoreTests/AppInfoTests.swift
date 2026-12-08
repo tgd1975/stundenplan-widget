@@ -69,6 +69,16 @@ final class AppInfoTests: XCTestCase {
         XCTAssertEqual(AppInfo.deviceLink(system: "macOS").scheme, "https")
     }
 
+    /** SI-7: Rechner- und Benutzername stehen nie im Link; nur die vier Felder der Vorlage. */
+    func testDeviceLinkWithoutHostOrUserName() {
+        let link = AppInfo.deviceLink(system: "macOS").absoluteString.lowercased()
+        let names = link.split(separator: "?")[1].split(separator: "&").map { String($0.split(separator: "=")[0]) }
+        XCTAssertTrue(Set(names).isSubset(of: ["template", "plattform", "geraet", "system", "version"]))
+        for name in [ProcessInfo.processInfo.hostName, NSUserName()] where name.count >= 4 {
+            XCTAssertFalse(link.contains(name.lowercased()), name)
+        }
+    }
+
     func testDeviceModelAndSystem() {
         XCTAssertEqual(AppInfo.deviceModel(vendor: "samsung", product: "SM-S918B"), "samsung SM-S918B")
         XCTAssertEqual(AppInfo.deviceModel(vendor: "LENOVO", product: "LENOVO 20XW"), "LENOVO 20XW")
