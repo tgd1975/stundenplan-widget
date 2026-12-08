@@ -47,6 +47,11 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
   getrennte Bereiche mit eigenem Fehler; beide landen in derselben Liste `classreg` (Art `absence`,
   `late`, `entry`). Mitteilungen: Fehler pro Zugang (`messages_error`). Klassenbucheinträge werden vor den
   Abwesenheiten abgerufen.
+- **Anzeige eines Fehlers (alle Plattformen gleich):** Ein Bereich mit Fehler zeigt zuerst seinen Hinweis (Leertext)
+  bzw. seine Liste und darunter die rote Zeile „⚠ Bereich: Fehler“; im Sammelwidget gilt das je Abschnitt. Nur ein
+  Stundenplan ohne eine einzige Stunde zeigt statt des Hinweises nur die Fehlerzeile. Ein Bereich, den die Schule nicht
+  freigibt (`CLASSREG_NOT_OFFERED`), ist nie ein Fehler. Im Fuß stehen die Fehler aller Zugänge, höchstens zwei Zeilen,
+  in jedem Widget.
 - **Letzte Daten bei Verbindungsfehler:** Antwortet der Server in einem Bereich nicht (keine Verbindung,
   Zeitüberschreitung, HTTP 5xx), bleiben die letzten Daten dieses Bereichs stehen und der Fehler kommt dazu. Eine
   Absage des Servers (403, nicht freigegeben) leert den Bereich wie bisher. Kann die Kinderliste nicht geholt

@@ -10,3 +10,9 @@ mac/dist/
 .cache/
 site/
 windows/tests/bilder/
+
+# Zertifikate und Schlüssel (Signatur der Mac-App, docs/entwicklung/releases.md) gehören nie ins Repo
+*.p12
+*.pem
+*.b64
+*.keychain-db

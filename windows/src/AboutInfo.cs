@@ -12,7 +12,6 @@ namespace StundenplanWidget
     public static class AboutInfo
     {
         public const string Name = Texte.EinstName;
-        public const string Copyright = "© 2026 tgd1975";   // Eigentümerzeile, kein übersetzter Text
         public const string Description = Texte.EinstInfoBeschreibung
             + "\n\n" + Texte.EinstInfoInoffiziell;
         public const string Promise = Texte.EinstInfoVersprechen;
@@ -21,7 +20,7 @@ namespace StundenplanWidget
         public const string Copy = Texte.EinstKopieren;
         public const string Copied = Texte.EinstKopiert;
         public const int CopiedMs = 2000;
-        public const string CopyrightLine = Copyright + " · MIT-Lizenz";
+        public const string CopyrightLine = Texte.EinstInfoCopyright;
         /// Fester Text, wenn die Diagnose scheitert: nie Text oder Typ einer Ausnahme (SI-7), wie linux DIAGNOSE_FEHLER.
         public const string DiagnoseFailed = Texte.DiagnoseFehler;
         public const string NoAccount = Texte.DiagnoseOhneZugang;

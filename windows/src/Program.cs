@@ -12,7 +12,9 @@ using System.Windows.Forms;
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
 // Verhalten wie ein für .NET Framework 4.7.2 gebautes Programm (TLS: siehe UntisClient).
+// texte-ausnahme-anfang: Assembly-Attribute verlangen Konstanten; Metadaten für die Laufzeit, kein Text für Nutzer (Texte.WinDebugDotnet ist eine Methode)
 [assembly: TargetFramework(".NETFramework,Version=v" + StundenplanWidget.FrameworkVersion.Number, FrameworkDisplayName = ".NET Framework " + StundenplanWidget.FrameworkVersion.Number)]
+// texte-ausnahme-ende
 
 namespace StundenplanWidget
 {

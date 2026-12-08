@@ -703,6 +703,7 @@ enum Texte {
     static let symbolHausuebung = "☐"
     static let symbolMitteilung = "✉"
     static let symbolNachrichtDesTages = "★"
+    static let symbolStandard = "•"
     static let symbolTest = "✎"
     static let tagAenderung = "Änderung"
     static let tagEntfall = "Entfall"

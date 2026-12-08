@@ -72,11 +72,32 @@ class PresentTest {
             right = "08:00", detail = "Schularbeit · Brüche · 101", accountId = "a2"), s.rows.single())
     }
 
-    @Test fun sectionErrorReplacesEmptyText() {
+    /** TD-54: Bereich mit Fehler – der Hinweis bleibt, die rote Zeile steht darunter (wie Linux und Windows). */
+    @Test fun sectionErrorStandsBelowEmptyText() {
         val s = screen(WidgetKind.HOMEWORK, WidgetSpec("a1:1235"))
-        assertTrue(s.rows.isEmpty()); assertTrue(s.emptyIsError)
-        assertEquals("⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).", s.empty)
+        assertTrue(s.rows.isEmpty())
+        assertEquals("Keine offenen Hausübungen.", s.empty)
+        assertEquals("⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).", s.error)
         assertEquals("Keine Tests in den nächsten Wochen.", screen(WidgetKind.EXAMS, WidgetSpec("a1:1235")).empty)
+        assertEquals("", screen(WidgetKind.EXAMS, WidgetSpec("a1:1235")).error)
+    }
+
+    /** Stundenplan ohne Stunden und mit Fehler: nur die rote Zeile, „keine Stunden“ wüssten wir nicht (wie Linux und Windows). */
+    @Test fun timetableErrorWithoutLessonsHasNoEmptyText() {
+        val broken = AccountView("a1", "eltern", AccountData(
+            listOf(ChildData(Child(1, "Max Muster", 1, "1a"), errors = mapOf("timetable" to "Keine Verbindung"))), fetchedAt = 1))
+        val s = screen(WidgetKind.TIMETABLE, accounts = listOf(broken))
+        assertEquals("", s.empty); assertEquals("⚠ Stundenplan: Keine Verbindung", s.error)
+        val ok = AccountView("a1", "eltern", AccountData(listOf(ChildData(Child(1, "Max Muster", 1, "1a"))), fetchedAt = 1))
+        assertEquals("Keine Stunden in den nächsten zwei Wochen.", screen(WidgetKind.TIMETABLE, accounts = listOf(ok)).empty)
+    }
+
+    /** TD-54: Zugangsfehler im Fuß für alle Zugänge, auch bei einem fest gewählten Kind eines anderen Zugangs. */
+    @Test fun accountErrorsOfAllAccountsInEveryWidget() {
+        val broken = AccountView("b", "mutter", AccountData(error = "Benutzername oder Passwort falsch.", errorCode = -8504))
+        val s = screen(WidgetKind.HOMEWORK, WidgetSpec("a1:1234"), accounts = listOf(eltern, broken))
+        assertEquals("⚠ mutter: Benutzername oder Passwort falsch.", s.error)
+        assertEquals(listOf("Englisch", "✓ Deutsch"), s.rows.map { it.title })
     }
 
     @Test fun combinedTabs() {
@@ -113,17 +134,22 @@ class PresentTest {
         assertEquals(listOf("Englisch", "✓ Deutsch"), rowsOf(s, "Hausübungen"))
         assertEquals(listOf("Hausübung vergessen"), rowsOf(s, "Klassenbucheinträge"))
         assertEquals(listOf("Elternabend"), rowsOf(s, "Mitteilungen"))
-        // Mia: nichts in den Bereichen – Hinweis statt Einträge, Fehler des Bereichs in Rot
+        // Mia: nichts in den Bereichen – Hinweis, darunter die Fehlerzeile des Bereichs in Rot (TD-54)
         val mia = screen(WidgetKind.COMBINED, WidgetSpec(index = 1))
         assertEquals("Heute", mia.title); assertEquals("Mia Muster", mia.kidName)
         // ohne Kinderzeile (ein Kind): Vorname und das Datum von heute
         val one = screen(WidgetKind.COMBINED, accounts = listOf(AccountView("a2", "max", AccountData(listOf(max), fetchedAt = 1))))
         assertEquals("Max", one.title); assertEquals("Mo, 30.11.", one.date); assertEquals("", one.kidName)
-        val note = mia.rows[mia.rows.indexOfFirst { it.title == "Hausübungen" } + 1]
+        val hint = mia.rows[mia.rows.indexOfFirst { it.title == "Hausübungen" } + 1]
+        assertEquals(RowType.NOTE, hint.type); assertEquals(Accent.GRAY, hint.titleAccent)
+        assertEquals("Keine offenen Hausübungen.", hint.title)
+        val note = mia.rows[mia.rows.indexOfFirst { it.title == "Hausübungen" } + 2]
         assertEquals(RowType.NOTE, note.type); assertEquals(Accent.RED, note.titleAccent)
         assertEquals("⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).", note.title)
+        assertEquals(Section.EXAMS.title, mia.rows[mia.rows.indexOfFirst { it.title == "Hausübungen" } + 3].title)   // gleich danach der nächste Abschnitt
         val tests = mia.rows[mia.rows.indexOfFirst { it.title == "Tests" } + 1]
         assertEquals("Keine Tests in den nächsten Wochen.", tests.title); assertEquals(Accent.GRAY, tests.titleAccent)
+        assertEquals("", mia.error)   // nichts mehr gesammelt am Ende
     }
 
     @Test fun combinedListCutsWithMore() {
@@ -164,6 +190,7 @@ class PresentTest {
         // Fehler nur im betroffenen Bereich
         val noAbs = AccountView("a3", "max", AccountData(listOf(max.copy(errors = mapOf("absences" to "Keine Berechtigung."))), fetchedAt = 1))
         assertEquals("⚠ Abwesenheiten: Keine Berechtigung.", screen(WidgetKind.ABSENCES, accounts = listOf(noAbs)).error)
+        assertEquals("Keine Abwesenheiten in den letzten 30 Tagen.", screen(WidgetKind.ABSENCES, accounts = listOf(noAbs)).empty)
         assertEquals("", screen(WidgetKind.CLASSREG, accounts = listOf(noAbs)).error)
     }
 
@@ -171,9 +198,9 @@ class PresentTest {
         val off = AccountView("a3", "max", AccountData(listOf(max.copy(classreg = emptyList(),
             errors = mapOf("classreg" to Rules.CLASSREG_NOT_OFFERED))), fetchedAt = 1))
         val s = screen(WidgetKind.CLASSREG, accounts = listOf(off))
-        assertEquals(Rules.CLASSREG_NOT_OFFERED, s.empty); assertFalse(s.emptyIsError); assertEquals("", s.error)
+        assertEquals(Rules.CLASSREG_NOT_OFFERED, s.empty); assertEquals("", s.error)
         val c = screen(WidgetKind.COMBINED, WidgetSpec(section = "classreg", layout = WidgetSpec.TABS), accounts = listOf(off))
-        assertEquals(Rules.CLASSREG_NOT_OFFERED, c.empty); assertFalse(c.emptyIsError)
+        assertEquals(Rules.CLASSREG_NOT_OFFERED, c.empty); assertEquals("", c.error)
     }
 
     @Test fun messagesWidget() {
@@ -191,7 +218,10 @@ class PresentTest {
         assertEquals("Schmidt", s.rows[1].right); assertEquals("gestern", s.rows[1].left)
         val broken = AccountView("a1", "eltern", AccountData(listOf(max), messagesError = "Keine Berechtigung.", fetchedAt = 1))
         val e = screen(WidgetKind.MESSAGES, accounts = listOf(broken))
-        assertTrue(e.emptyIsError); assertEquals("⚠ Mitteilungen: Keine Berechtigung.", e.empty)
+        assertEquals("Keine Mitteilungen in den letzten 30 Tagen.", e.empty)   // Hinweis, darunter die rote Zeile (TD-54)
+        assertEquals("⚠ Mitteilungen: Keine Berechtigung.", e.error)
+        val withRows = AccountView("a1", "eltern", AccountData(listOf(max), msgs, messagesError = "Keine Berechtigung.", fetchedAt = 1))
+        assertEquals("⚠ Mitteilungen: Keine Berechtigung.", screen(WidgetKind.MESSAGES, accounts = listOf(withRows)).error)
     }
 
     @Test fun overviewAllTogether() {

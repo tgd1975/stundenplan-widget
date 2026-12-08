@@ -50,6 +50,10 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
 - **Nur HTTPS (SI-5):** Prüfung beim Speichern und vor jedem Abruf, mindestens TLS 1.2 (ausdrücklich gesetzt).
   Den Mock-Server auf dem eigenen Rechner geben nur die Tests frei: der Schalter (`allowLocalHttp`) steht im
   Datenkern nur in Debug-Builds (`#if DEBUG`), nie im ausgelieferten Programm.
+- **Signatur (SI-8, SI-10):** Die Releases sind mit einem selbst erzeugten Zertifikat signiert (nicht bei Apple
+  beglaubigt), damit die Schlüsselbund-Erlaubnis ein Update überlebt; ohne hinterlegtes Zertifikat ad hoc. Das
+  Zertifikat gibt es nur im Release-Lauf, `mac/signieren.sh` benutzt nur `security` und `codesign` des Systems und
+  löscht seinen Schlüsselbund wieder (`docs/entwicklung/releases.md`, „Signatur der Mac-App“).
 - **Eine Sitzung je Konto:** Abruf, „Verbindung testen“ und „Diagnose erstellen …“ nehmen dieselbe Sperre
   (`SessionLock` aus dem Kern) und warten aufeinander.
 - **Einstellungen sichern:** Eine beschädigte `config.json` wird nie überschrieben, sondern als
