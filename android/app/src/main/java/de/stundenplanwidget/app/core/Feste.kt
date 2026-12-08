@@ -226,7 +226,7 @@ object Feste {
                 return ThemeState("weihnachten", ADVENT_MOTIVE[tage % ADVENT_MOTIVE.size])   // sonst jeden Tag ein anderes Bild
             }
             if ((d.monthValue == 12 && d.dayOfMonth >= 24) || (d.monthValue == 1 && d.dayOfMonth <= 6))
-                return ThemeState("weihnachten", when (d.monthValue to d.dayOfMonth) {   // Krippe, Engel, Stern zu Dreikönig, sonst Tannenbaum
+                return ThemeState("weihnachten", when (d.monthValue to d.dayOfMonth) {   // Krippe, Engel, Stern zu Dreikönig, sonst Christbaum
                     12 to 24 -> "krippe"; 12 to 26 -> "engel"; 1 to 6 -> "stern"; else -> "weihnachten"
                 })
         }
