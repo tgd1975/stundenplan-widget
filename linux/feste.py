@@ -1,9 +1,9 @@
 """stundenplan-widget – Jahreszeiten- und Feste-Design (Referenzimplementierung).
 
 Bestimmt für einen Zeitpunkt das aktive Design: Geburtstag, Neujahr, das gewählte Fest oder die
-Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember und 1. Januar) gelten immer,
+Jahreszeit. Geburtstag sowie Silvester und Neujahr (31. Dezember und 1. Jänner) gelten immer,
 unabhängig vom Fest. Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text
-(Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Januar; im Advent am
+(Regeln: konzepte/feste.md). Eine Familie wählt höchstens ein Fest: Weihnachten (Advent bis 6. Jänner; im Advent am
 Sonntag der Adventkranz, am Nikolaustag der Stiefel, sonst täglich ein anderes Bild, danach Krippe, Tannenbaum,
 Engel und Stern),
 Chanukka oder Ramadan und Zuckerfest. Android und Windows setzen dieselben Regeln um (siehe docs/DESIGN.md).
@@ -21,7 +21,7 @@ from typing import Dict, List, Optional, Tuple
 
 # Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest.
 FESTIVALS = ("weihnachten", "chanukka", "ramadan")
-FESTIVAL_NAMES = {"weihnachten": "Weihnachten (Advent bis 6. Januar)", "chanukka": "Chanukka",
+FESTIVAL_NAMES = {"weihnachten": "Weihnachten (Advent bis 6. Jänner)", "chanukka": "Chanukka",
                   "ramadan": "Ramadan und Zuckerfest (Eid al-Fitr)"}
 
 # Farbvorlagen: feste Farben ohne Schmuckbild, wählbar statt "standard" oder "saisonal".
@@ -121,7 +121,7 @@ def advent_sunday(year: int, n: int) -> dt.date:
 
 
 # Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent.
-ADVENT_MOTIVE = ("tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel",
+ADVENT_MOTIVE = ("tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel",
                  "schlitten", "stechpalme", "faeustlinge")
 
 

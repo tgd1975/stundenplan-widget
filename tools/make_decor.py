@@ -378,53 +378,64 @@ def kerze():
     save(im, "kerze")
 
 
-def lebkuchen():
-    """Lebkuchenmann mit Zuckerguss."""
+def vanillekipferl():
+    """Vanillekipferl: hellgoldenes, stark gebogenes Hörnchen, dick in der Mitte, spitz an den Enden, mit Staubzucker."""
     im, d = canvas()
-    brown, light, icing = (176, 104, 52, 255), (120, 66, 30, 255), (250, 244, 232, 255)
-    d.ellipse([186, 28, 326, 168], fill=brown, outline=light, width=8)             # Kopf
-    d.rounded_rectangle([166, 150, 346, 330], radius=40, fill=brown, outline=light, width=8)   # Rumpf
-    d.line([(190, 190), (60, 230)], fill=brown, width=70)                          # Arme
-    d.line([(322, 190), (452, 230)], fill=brown, width=70)
-    d.line([(222, 330), (190, 470)], fill=brown, width=76)                         # Beine
-    d.line([(290, 330), (322, 470)], fill=brown, width=76)
-    for cx, cy in ((60, 230), (452, 230), (190, 470), (322, 470)):
-        d.ellipse([cx - 35, cy - 35, cx + 35, cy + 35], fill=brown)
-    d.rounded_rectangle([166, 150, 346, 330], radius=40, fill=brown)
-    d.ellipse([190, 40, 322, 160], fill=brown)
-    for x in (230, 282):                                                           # Gesicht
-        d.ellipse([x - 9, 80, x + 9, 98], fill=icing)
-    d.arc([226, 96, 286, 136], 20, 160, fill=icing, width=8)
-    for y in (206, 252, 298):                                                      # Knöpfe
-        d.ellipse([246, y - 11, 266, y + 11], fill=RED)
-    d.line([(34, 244), (86, 218)], fill=icing, width=10)                           # Zuckerguss an Händen und Füßen
-    d.line([(426, 218), (478, 244)], fill=icing, width=10)
-    d.line([(168, 462), (212, 482)], fill=icing, width=10)
-    d.line([(300, 482), (344, 462)], fill=icing, width=10)
-    save(im, "lebkuchen")
+    cx, cy, r = 256, 230, 150                                                        # Bogen wie ein U, die Hörner zeigen nach oben und innen
+    pts = []
+    for k in range(0, 241):
+        a = -25 + k * 0.9167                                                         # -25° … 195°
+        t = math.sin(math.pi * k / 240)
+        w = 14 + 118 * t ** 0.9                                                      # Dicke: Enden spitz, Mitte kräftig
+        pts.append((cx + r * math.cos(math.radians(a)), cy + r * math.sin(math.radians(a)), w))
+    baked, dough = (178, 120, 56, 255), (232, 190, 108, 255)
+    for x, y, w in pts:                                                              # leicht gebackener Rand
+        d.ellipse([x - w / 2 - 10, y - w / 2 - 10, x + w / 2 + 10, y + w / 2 + 10], fill=baked)
+    for x, y, w in pts:                                                              # Teig
+        d.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=dough)
+    sugar = (255, 253, 248, 255)
+    rim = Image.new("L", (S, S), 0)                                                  # Staubzucker als weicher Schleier auf der Außenseite
+    rd = ImageDraw.Draw(rim)
+    for x, y, w in pts[12:-12]:
+        ox, oy = (x - cx) / r, (y - cy) / r                                          # nach außen zeigende Richtung
+        rd.ellipse([x + ox * w * 0.22 - w * 0.30, y + oy * w * 0.22 - w * 0.30, x + ox * w * 0.22 + w * 0.30, y + oy * w * 0.22 + w * 0.30], fill=255)
+    rim = rim.filter(ImageFilter.GaussianBlur(7)).point(lambda v: int(v * 0.55))
+    im.paste(Image.new("RGBA", (S, S), sugar), (0, 0), rim)
+    for i, (x, y, w) in enumerate(pts[14:-14:10]):                                   # einzelne Zuckerkörner auf dem Teig
+        ox, oy = (x - cx) / r, (y - cy) / r
+        sgn = 1 if i % 2 else -1
+        px, py = x - ox * w * 0.18 * sgn, y - oy * w * 0.18 * sgn
+        d.ellipse([px - 9, py - 9, px + 9, py + 9], fill=sugar)
+    for x, y, rr in ((52, 40, 11), (460, 52, 9), (256, 482, 11), (110, 464, 8), (402, 464, 9), (24, 220, 8), (490, 232, 8), (256, 40, 9)):
+        d.ellipse([x - rr, y - rr, x + rr, y + rr], fill=SNOW, outline=SNOW_EDGE, width=3)   # verstreuter Zucker
+    save(im, "vanillekipferl")
 
 
-def zuckerstange():
-    """Rot-weiß gestreifte Zuckerstange."""
+def strohstern():
+    """Strohstern: acht Strohhalme als Stern, in der Mitte gebunden, an einem Bindfaden mit roter Masche."""
     im, d = canvas()
-    mask = Image.new("L", (S, S), 0)
-    md = ImageDraw.Draw(mask)
-    w = 76
-    cx, cy, r = 256, 170, 106                                                       # Haken: Halbkreis über dem Schaft
-    path = [(cx - r, 470 - k * 4) for k in range(0, (470 - cy) // 4 + 1)]             # Schaft links, von unten nach oben
-    path += [(cx - r * math.cos(math.radians(a)), cy - r * math.sin(math.radians(a))) for a in range(0, 181, 2)]   # Bogen
-    path += [(cx + r, cy + k * 4) for k in range(0, 17)]                              # kurzes Endstück nach unten
-    for x, y in path:                                                               # Kreise entlang des Weges: überall gleich dick, runde Enden
-        md.ellipse([x - w / 2, y - w / 2, x + w / 2, y + w / 2], fill=255)
-    stripes = Image.new("RGBA", (S, S), (244, 244, 248, 255))
-    sd = ImageDraw.Draw(stripes)
-    for k in range(-10, 14):
-        x = k * 84
-        sd.polygon([(x, 600), (x + 42, 600), (x + 42 + 300, -100), (x + 300, -100)], fill=RED)
-    edge = mask.filter(ImageFilter.MaxFilter(15))
-    im.paste(Image.new("RGBA", (S, S), DKRED), (0, 0), edge)
-    im.paste(stripes, (0, 0), mask)
-    save(im, "zuckerstange")
+    cx, cy = 256, 300
+    straw, edge, groove = (240, 204, 100, 255), (190, 140, 44, 255), (208, 162, 62, 255)
+    dark = (226, 184, 80, 255)
+
+    def strip(angle, length, width, fill):
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        shape = [(0, -width / 2), (length - width * 0.95, -width / 2), (length, 0), (length - width * 0.95, width / 2), (0, width / 2)]
+        pts = [(cx + x * c - y * s, cy + x * s + y * c) for x, y in shape]
+        d.polygon(pts, fill=fill, outline=edge, width=6)
+        d.line([(cx + 30 * c, cy + 30 * s), (cx + (length - width * 1.3) * c, cy + (length - width * 1.3) * s)], fill=groove, width=6)
+
+    for a in (45, 135, 225, 315):                                                    # Halme schräg: dunkler, unten
+        strip(a, 196, 54, dark)
+    for a in (0, 90, 180, 270):                                                      # Halme gerade: heller, oben
+        strip(a, 196, 58, straw)
+    d.line([(cx, cy - 190), (cx - 56, 78), (cx, 44), (cx + 56, 78), (cx, cy - 190)], fill=(150, 110, 70, 255), width=9)   # Bindfaden
+    d.ellipse([cx - 40, cy - 40, cx + 40, cy + 40], fill=edge)                       # Bindung in der Mitte
+    d.ellipse([cx - 31, cy - 31, cx + 31, cy + 31], fill=straw)
+    for s in (-1, 1):                                                                # rote Masche auf der Bindung
+        d.polygon([(cx, cy), (cx + s * 74, cy - 40), (cx + s * 74, cy + 40)], fill=RED, outline=DKRED, width=5)
+    d.ellipse([cx - 20, cy - 20, cx + 20, cy + 20], fill=DKRED)
+    save(im, "strohstern")
 
 
 def kugel():
@@ -534,7 +545,7 @@ def stiefel():
 
 if __name__ == "__main__":
     for fn in (winter, fruehling, sommer, herbst, weihnachten, ramadan, zuckerfest, geburtstag, neujahr, krippe, engel, stern,
-               tanne, schneemann, geschenk, glocke, kerze, lebkuchen, zuckerstange, kugel, schlitten,
+               tanne, schneemann, geschenk, glocke, kerze, vanillekipferl, strohstern, kugel, schlitten,
                stechpalme, faeustlinge, stiefel):
         fn()
     for n in range(1, 9):
