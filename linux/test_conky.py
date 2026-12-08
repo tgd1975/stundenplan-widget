@@ -167,6 +167,21 @@ class Sections(unittest.TestCase):
         self.assertNotIn("Klassenbucheinträge", k)
         self.assertIn("Hausübungen", k)                  # Bereich ohne Einträge behält Überschrift und Hinweis
 
+    def test_fixed_height_keeps_stand_visible(self):
+        """Bei fester Höhe bleiben FIT_RESERVE px unter der letzten Zeile frei (gemessen: Conky setzt die Zeilen bis zu 11 px
+        höher als line_height rechnet, „Stand“ stand sonst im unteren Rand und wurde angeschnitten): lieber ein Eintrag
+        weniger und „+ N weitere“."""
+        cfg, states = demo()
+        states["a1"].fetchedAt = NOW.timestamp()
+        for height in range(240, 700, 7):
+            with self.subTest(height=height):
+                txt = conky.render(cfg, states, "all", "max", NOW, rotate=10 ** 9, height=height)
+                zeilen = txt.split("\n")
+                self.assertIn("Stand 30.11. 09:00", txt)
+                if "weitere" in txt:   # gekürzt: mit Reserve unter dem Limit; ausgenommen, wenn nichts mehr zu kürzen ist
+                    voll = conky.text_height(zeilen) <= height - conky.WINDOW_EXTRA_H - 11   # 11 px: größte gemessene Abweichung
+                    self.assertTrue(voll or "Abwesenheiten" not in txt, conky.text_height(zeilen))
+
     def test_messages_widget(self):
         cfg, states = demo()
         s = conky.render_plain(cfg, states, "messages", "alle", NOW)
@@ -329,7 +344,8 @@ class Gestaltung(unittest.TestCase):
         for tag, color in (("Entfall", "${color2}"), ("Vertretung", "${color3}"), ("Raum", "${color3}"), ("Prüfung", "${color5}")):
             ln = next(x for x in raw.splitlines() if f"${{color9}}{tag}" in x)
             w = conky.text_width(tag, conky.PILL_SIZE) + 2 * conky.PILL_PAD
-            self.assertIn(f"{color}${{execbar {conky.PILL_H - 1},{w - 1} echo 100}}", ln)   # Fläche in der Statusfarbe
+            self.assertIn(f"{color}${{hr {conky.PILL_H}}}", ln)                              # Fläche in der Statusfarbe, ohne execbar
+            self.assertNotIn("execbar", ln.split("${color9}")[0].split(f"${{goto {320 - w}}}")[-1])
             self.assertIn(f"${{goto {320 - w}}}", ln)                                        # bündig am rechten Rand
         w = conky.text_width("Entfall", conky.PILL_SIZE) + 2 * conky.PILL_PAD
         pill = conky.Out("DejaVu Sans", 320).pill("${color2}", "Entfall")
