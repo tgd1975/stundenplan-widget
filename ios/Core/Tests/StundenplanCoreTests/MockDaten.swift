@@ -22,5 +22,10 @@ enum MockDaten {
         return parts.count > 1 ? dotted(String(parts[1].prefix(10))) : ""
     }
 
+    static var server: String { string("FIKTIVER_SERVER") }
+    static var server2: String { string("FIKTIVER_SERVER_2") }
+    static var schuleBindestrich: String { string("SCHULE_MIT_BINDESTRICH") }
+    static var schuleLeerzeichen: String { string("SCHULE_MIT_LEERZEICHEN") }
+
     static var schalttag: String { dotted(string("GEBURTSTAG_SCHALTTAG")) }
 }
