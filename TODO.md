@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-69
+Nächste Kennung: TD-70
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -35,6 +35,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Zugang bleibt nach Neustart erhalten, „Mit Windows starten“ nach neuem Anmelden, Skalierung über
   100 % und mehrere Bildschirme – bisher lief das Programm nur in der CI. Fehler mit Bildschirmfoto
   im Windows-Chat melden. *(Plattformtests)*
+- [ ] TD-69 - **Herkunftsnachweis prüfen:** nach dem nächsten Release `gh attestation verify <Datei> --repo tgd1975/stundenplan-widget` gegen eine heruntergeladene Datei – der Schritt aus RF-4 ist vorbereitet, aber noch nie gelaufen. *(Refactoring)*
 
 ## Gestaltung
 
@@ -72,15 +73,12 @@ Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
 
 Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](konzepte/offen/review.md#schritte)).
 
-- [ ] TD-60 - **RF-2 (Abruf robust):** RFB-1 bis RFB-6, RFB-31, Mock-Fälle aus RFB-45, RFE-1; Sollverhalten auf allen Plattformen mit Tests gegen den Mock. Nach RF-1. *(Refactoring)*
-- [ ] TD-61 - **RF-3 (Sitzung, Speichern, Sicherheit):** RFB-7 bis RFB-16; `sicherheit.md` „Stand“, `crash.txt` in der Datenschutz-Seite. Nach RF-2. *(Refactoring)*
-- [ ] TD-62 - **RF-4 (CI härten):** RFB-17, RFB-18, RFB-50 bis RFB-52, Doku aus RFB-53; Signaturschlüssel nur im Release, Aktionen gepinnt, Dependabot, Lint zählt, Zeitgrenzen. Nach RF-1, **vor TD-1**. *(Refactoring)*
-- [ ] TD-63 - **RF-5 (Gemeinsame Testfälle):** Ordner `gemeinsam/faelle/` ohne `texte.json`; RFB-41, RFB-44, Rest aus RFB-45. Nach RF-2. *(Refactoring)*
-- [ ] TD-64 - **RF-6 (Texte und Abweichungen):** `texte.json` mit `tools/gemeinsam.py`, alle sichtbaren Texte aus der erzeugten Datei; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3; TD-20 und TD-21 um RFB-32 ergänzt; danach Linux lokal neu installieren. Nach RF-5. *(Refactoring)*
-- [ ] TD-65 - **RF-7 (Linux entflechten):** `stundenplan.py` nur noch Befehle und Dialog; RFB-19 bis RFB-21, RFB-34, RFB-37, RFB-42, RFB-49; danach Linux lokal neu installieren. Nach RF-6. *(Refactoring)*
-- [ ] TD-66 - **RF-8 (Android entflechten):** Modul `:core`, RFB-22, RFB-23, RFB-37, RFB-38, RFB-40, RFB-42, RFB-46, RFB-49. Nach RF-6. *(Refactoring)*
-- [ ] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. *(Refactoring)*
-- [ ] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. *(Refactoring)*
+- [ ] TD-63 - **RF-5 (Gemeinsame Testfälle):** Ordner `gemeinsam/faelle/` ohne `texte.json`; RFB-41, RFB-44, Rest aus RFB-45. Nach RF-2. Gerüst mit #115 (G1: `gemeinsam/`, `tools/gemeinsam.py`, Linux-Leser); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)*
+- [ ] TD-64 - **RF-6 (Texte und Abweichungen):** `texte.json` mit `tools/gemeinsam.py`, alle sichtbaren Texte aus der erzeugten Datei; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3; TD-20 und TD-21 um RFB-32 ergänzt; danach Linux lokal neu installieren. Nach RF-5. Gerüst mit #115 (G2: `texte.json`, Erzeuger, Doku); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)*
+- [ ] TD-65 - **RF-7 (Linux entflechten):** `stundenplan.py` nur noch Befehle und Dialog; RFB-19 bis RFB-21, RFB-34, RFB-37, RFB-42, RFB-49; danach Linux lokal neu installieren. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit L6 (Linux-Texte und Leser) in einem Pull Request. *(Refactoring)*
+- [ ] TD-66 - **RF-8 (Android entflechten):** Modul `:core`, RFB-22, RFB-23, RFB-37, RFB-38, RFB-40, RFB-42, RFB-46, RFB-49. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit A5 und A6 (Leser, Texte) in einem Pull Request. *(Refactoring)*
+- [ ] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit W5 und W6 (Leser, Texte) in einem Pull Request. *(Refactoring)*
+- [ ] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. Im Nachtrag (review-plan.md) zusammen mit S5, S6 und TD-20 in einem Pull Request; löscht die alten Kopien unter `android/app/src/test/resources/`; vorher einmal `workflow_dispatch` auf dem Branch. *(Refactoring)*
 
 ## Nachziehen
 
@@ -93,6 +91,9 @@ Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](
 
 ## Erledigt
 
+- [x] TD-62 - **RF-4 (CI härten):** RFB-17, RFB-18, RFB-50 bis RFB-52, Doku aus RFB-53; Signaturschlüssel nur im Release, Aktionen gepinnt, Dependabot, Lint zählt, Zeitgrenzen. *(Refactoring)* Mit #115 (Sammel-Pull-Request, ci/rf4-ci-haerten). [2026-12-08]
+- [x] TD-61 - **RF-3 (Sitzung, Speichern, Sicherheit):** RFB-7 bis RFB-16; `sicherheit.md` „Stand“, `crash.txt` in der Datenschutz-Seite. *(Refactoring)* Mit #115 (Sammel-Pull-Request, fix/rf3-sitzung-speichern). [2026-12-08]
+- [x] TD-60 - **RF-2 (Abruf robust):** RFB-1 bis RFB-6, RFB-31, Mock-Fälle aus RFB-45, RFE-1; Sollverhalten auf allen Plattformen mit Tests gegen den Mock. *(Refactoring)* Mit #115 (Sammel-Pull-Request, fix/rf2-abruf-robust). [2026-12-08]
 - [x] TD-59 - **RF-1 (Testgrundlage):** Mock ohne Ferien außer mit `/_config?ferien=1`, Kopien der Ferientermine in
   den Tests weg, alle Tests auch mit `heute=20261223` grün; Tabelle „Betroffen?“ um die gelesenen Dateien ergänzt, Test
   Doku ↔ Tabelle; Job „Swift (Linux)“ für Kern und Mac im Pull Request mit Prüfung des Verweises; `docs/feste/` aus der
