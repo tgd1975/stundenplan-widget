@@ -683,7 +683,7 @@ class T
         string hier = AboutInfo.DeviceLinkHere().ToLowerInvariant();
         Check("Link: ohne Rechner- und Benutzernamen (SI-7)",
               (Environment.MachineName.Length < 4 || !hier.Contains(Environment.MachineName.ToLowerInvariant()))
-              && (Environment.UserName.Length < 4 || !hier.Contains(Environment.UserName.ToLowerInvariant())), hier);
+              && (Environment.UserName.Length < 4 || !hier.Contains(Environment.UserName.ToLowerInvariant())), "");
         Check("Link: nur https, Plattform wie in geraet.yml", AboutInfo.DeviceTemplate.StartsWith("https://") && AboutInfo.Platform == "Windows"
               && AboutInfo.DeviceLinkHere().StartsWith(AboutInfo.DeviceTemplate + "&plattform=Windows"), "");
         Check("Gerätename aus Hersteller und Modell", AboutInfo.DeviceModel("samsung", "SM-S918B") == "samsung SM-S918B" && AboutInfo.DeviceModel("LENOVO", "LENOVO 20XW") == "LENOVO 20XW"
