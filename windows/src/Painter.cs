@@ -331,7 +331,6 @@ namespace StundenplanWidget
         int RenderBlock(Graphics g, bool draw, Block b, int y, int W, int pad)
         {
             int inner = W - 2 * pad;
-            if (b.Banner.Length > 0) y += Wrapped(g, draw, b.Banner, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(4);
             if (b.Lessons != null) y = RenderLessons(g, draw, b, y, W, pad, true);
             else if (b.Entries != null) y = RenderItems(g, draw, b.Entries, b.Empty, y, W, pad);
             else if (b.Empty.Length > 0) y = Note(g, draw, b.Empty, Tn(b.EmptyTone), y, pad, inner);
