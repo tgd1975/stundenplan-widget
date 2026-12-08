@@ -1,8 +1,8 @@
 # Website neu ordnen
 
-Stand 2026-12-08, **umgesetzt** am 2026-12-07; der Rest W-6 (Plattformbilder) ist TD-41. Umgesetzt am 2026-12-07 (Entscheidungen E-1 bis E-6 vom Besitzer), W-1 bis W-9 sind auf
-`main`. Offen sind nur die Plattformbilder aus W-6 für Linux, iPhone und Windows (TD-41 in
-`TODO.md`).
+Stand 2026-12-08, **umgesetzt** am 2026-12-07 (Entscheidungen E-1 bis E-6 vom Besitzer), W-1 bis W-9 sind auf
+`main`. Die Plattformbilder aus W-6 (Linux, iPhone, Windows; TD-41) sind am 2026-12-08 dazugekommen; für Windows
+fehlt die Einstellung „Design“, weil die CI die Dialoge nicht fotografiert.
 
 Seit 2026-12-08 baut `pages.yml` die Website aus `main` statt aus `release` (Wort des Besitzers);
 vorher stand der neue Aufbau zwar auf `main`, online aber erst mit dem nächsten Release.

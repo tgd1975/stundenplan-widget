@@ -5,7 +5,8 @@ Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 
 
 <!-- geprueft: windows -->
 
-![Windows-Widgets mit Farben und Schmuck der Jahreszeit: Übersicht, Sammelwidget, Hausübungen, Stundenplan](../assets/bilder/windows-widgets.png)
+![Das Stundenplan-Widget unter Windows: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/windows-stundenplan-standard-hell.png#only-light){ width="300" }
+![Das Stundenplan-Widget unter Windows: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/windows-stundenplan-standard-dunkel.png#only-dark){ width="300" }
 
 ## So startest du das Programm
 

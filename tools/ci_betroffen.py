@@ -60,7 +60,7 @@ TABELLE = {
     # Die Website-Tests lesen README.md und die Vorlage für geprüfte Geräte mit.
     "docs": ["docs/", "mkdocs.yml", "README.md", ".github/ISSUE_TEMPLATE/geraet.yml", "tools/test_website.py",
              "tools/versionen.py",    # die Website nutzt die Versionsrechnung
-             "tools/website_bilder.py", "tools/test_website_bilder.py"],
+             "tools/website_bilder.py", "tools/test_website_bilder.py", "tools/muster_bild.py"],
 }
 ALLE = [".github/workflows/", "tools/ci_betroffen.py", "tools/ci/"]   # tools/ci/: Schritte der Workflows
 # Laufen auf macOS: nicht im Pull Request auf main, sondern erst nach dem Merge und im Release.
