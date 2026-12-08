@@ -8,11 +8,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Für dich
 
-- [ ] TD-1 - **Android-Signaturschlüssel anlegen und als Secrets hinterlegen** (Anleitung:
-  `docs/entwicklung/releases.md#signaturschlüssel-für-android`) – ohne ihn hat jede APK einen
-  neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
-  spätestens vor dem ersten stabilen Release 2.0.0, danach wäre ein Schlüsselwechsel eine
-  inkompatible Änderung. *(Branching/Releases)*
 - [ ] TD-7 - **iPhone-App auf einem echten iPhone testen:** `StundenplanWidget-iOS-….ipa` vom
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
@@ -92,6 +87,7 @@ Zehn Schritte nach dem Review vom 2026-12-08, in dieser Reihenfolge ([Schritte](
 
 ## Erledigt
 
+- [x] TD-1 - **Android-Signaturschlüssel angelegt und als Secrets hinterlegt:** Keystore (PKCS12, Alias `stundenplan`) liegt beim Besitzer, die vier Secrets `ANDROID_KEY*` sind im Repo; der nächste Release-Lauf signiert damit (Log: „Signiert mit dem hinterlegten Schlüssel.“). *(Branching/Releases)* [2026-12-08]
 - [x] TD-70 - **RF-4 Rest (RFB-50):** App und Test-APK entstehen einmal im Job „App und Test-APK bauen“, die drei Emulator-Jobs installieren sie ohne Gradle; ob die Tests grün sind, entscheidet `tools/ci/instrument_pruefen.py`. *(Refactoring)* Mit ci/td70-apk-einmal. [2026-12-08]
 - [x] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. Im Nachtrag (review-plan.md) zusammen mit S5, S6 und TD-20 in einem Pull Request; löscht die alten Kopien unter `android/app/src/test/resources/`; vorher einmal `workflow_dispatch` auf dem Branch. *(Refactoring)* Mit #124 (Apple). [2026-12-08]
 - [x] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit W5 und W6 (Leser, Texte) in einem Pull Request. *(Refactoring)* Mit #123 (Windows); RFB-24 bleibt bei TD-49. [2026-12-08]
