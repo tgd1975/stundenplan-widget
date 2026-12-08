@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-55
+Nächste Kennung: TD-56
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -37,8 +37,8 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   im Windows-Chat melden. *(Plattformtests)*
 - [ ] TD-35 - **RB-6 (Erstes Release über `release`):** sag einem Chat „Release“, wenn der neue Stand
   hinaus soll (Ablauf: `docs/entwicklung/releases.md#ablauf`) – seit der Umstellung entsteht keines
-  mehr von selbst. Dabei prüfen, ob die Tags gesetzt werden (`docs/entwicklung/release-branch.md`,
-  „Beobachteter Fehler“). *(Release-Branch)*
+  mehr von selbst. Dabei prüfen, ob die Tags gesetzt werden (`docs/entwicklung/releases.md`,
+  „Bekannter Fehler“). *(Release-Branch)*
 
 ## Gestaltung
 
@@ -51,7 +51,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
   *(Gestaltung)*
 - [ ] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
   Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
-  beides ([Konzept](docs/entwicklung/mac.md)). *(Gestaltung)*
+  beides ([Konzept](konzepte/offen/mac.md)). *(Gestaltung)*
 - [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
   `Color.Firebrick`) in `cancel`, `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. *(Gestaltung)*
 - [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
@@ -59,7 +59,7 @@ für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusba
 
 ## Website
 
-Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
+Schritte aus [konzepte/offen/website.md](konzepte/offen/website.md), je ein Pull Request.
 
 - [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
 
@@ -71,6 +71,7 @@ Schritte aus [konzepte/website.md](konzepte/website.md), je ein Pull Request.
   sammelt die Fehler am Widget-Ende. Das war schon vor der Liste so und ist nicht Teil davon. Zuerst
   festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
   angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
+- [ ] TD-55 - **Verweise auf verschobene Konzepte in Kommentaren:** `tools/ci_betroffen.py` (Kopf: `docs/entwicklung/ci-sparsam.md`, `release-branch.md` → `konzepte/erledigt/`) `mac/Package.swift` und den Link in `mac/README.md` (`docs/entwicklung/mac.md` → `konzepte/offen/mac.md`) im nächsten Pull Request nachziehen, der die Datei ohnehin ändert – allein ausgelöst kostete das alle CI-Jobs bzw. den Mac-Job. *(Konzepte ordnen)*
 
 ## Erledigt
 

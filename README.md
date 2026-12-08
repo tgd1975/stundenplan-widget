@@ -40,7 +40,8 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 | [`mac/`](mac/) | Menüleisten-App mit Widget-Fenstern ab macOS 13 (Swift, mit dem Datenkern aus `ios/Core`) |
 | [`linux/`](linux/) | Conky-Widgets + Python-Datenkern (Referenzimplementierung) |
 | [`docs/`](docs/) | Website mit der Anleitung (MkDocs); [Entwickler-Doku](docs/entwicklung/index.md) und [DESIGN.md](docs/DESIGN.md) mit Regeln und Schnittstellen nur hier im Repo; [Gestaltung](docs/gestaltung/README.md): Logo, Farben, Schrift |
-| [`konzepte/`](konzepte/) | Konzepte zur Durchsicht: Feste (Weihnachten, Chanukka, Ramadan und Zuckerfest), Widgets für Lehrkräfte, Website (nur im Repo, nicht auf der Website) |
+| [`konzepte/`](konzepte/README.md) | Konzepte, offen und erledigt: Widgets für Lehrkräfte, Mac, Website, CI, Release-Branch (nur im Repo, nicht auf der Website) |
+| [`docs/feste/`](docs/feste/README.md) | Regeln für alle Feste und je Fest ein Konzept zur fachkundigen Durchsicht: Weihnachten, Chanukka, Ramadan und Zuckerfest (nur im Repo) |
 | [`tools/`](tools/) | Mock-WebUntis-Server für Tests, Generatoren für Schmuckbilder und Logo |
 
 > Inoffizielles Projekt, nicht mit der Untis GmbH verbunden oder von ihr unterstützt.

@@ -1,6 +1,6 @@
 # CI: nur laufen lassen, was betroffen ist
 
-Stand 2026-12-07. Baut auf dem Pull Request 1 (PR-Pflicht, Release nach jedem Merge) auf.
+Stand 2026-12-08, **umgesetzt** am 2026-12-07 ([Ergebnis](#ergebnis-der-umsetzung-2026-12-07)). Baut auf dem Pull Request 1 (PR-Pflicht, Release nach jedem Merge) auf.
 
 ## Ausgangslage
 

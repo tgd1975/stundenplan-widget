@@ -1,7 +1,7 @@
 # Mac: Konzept
 
-Stand 2026-12-07. Fünfte Plattform neben Windows, Android, iPhone und Linux. Status: entschieden,
-in Umsetzung (Schritte [unten](#schritte)).
+Stand 2026-12-08, **in Umsetzung** (Schritte [unten](#schritte)): offen M-7 (feste Signatur); M-6 (Test auf
+einem echten Mac) liegt beim Besitzer (TD-29). Fünfte Plattform neben Windows, Android, iPhone und Linux.
 
 ## Entscheidung in Kürze
 
@@ -38,7 +38,7 @@ ergänzen; die Regeln liegen ohnehin im Datenkern.
 
 ## Was der Nutzer bekommt
 
-Wie unter Windows ([Anleitung](../anleitung/windows.md)), nur an den Stellen des Mac:
+Wie unter Windows ([Anleitung](../../docs/anleitung/windows.md)), nur an den Stellen des Mac:
 
 | Windows | Mac |
 |---|---|
@@ -52,7 +52,7 @@ Wie unter Windows ([Anleitung](../anleitung/windows.md)), nur an den Stellen des
 | Erster Start: ein Stundenplan-Widget und das Einstellungsfenster mit dem ersten Zugang | gleich |
 
 Regeln, Texte, Farben, Reihenfolgen sowie Design und Feste kommen aus dem
-Datenkern und sind damit dieselben wie auf dem iPhone ([DESIGN.md](../DESIGN.md)).
+Datenkern und sind damit dieselben wie auf dem iPhone ([DESIGN.md](../../docs/DESIGN.md)).
 
 ## Aufbau
 
@@ -122,7 +122,7 @@ LaunchAgent schon.
 
 ## Sicherheit
 
-Maßgeblich ist [sicherheit.md](sicherheit.md) (SI-1 und SI-6 haben eine Zeile „Mac“).
+Maßgeblich ist [sicherheit.md](../../docs/entwicklung/sicherheit.md) (SI-1 und SI-6 haben eine Zeile „Mac“).
 
 | Regel | Umsetzung auf dem Mac |
 |---|---|

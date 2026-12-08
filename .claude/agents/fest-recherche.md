@@ -10,11 +10,11 @@ Farben und ein kleines Bild – kein Text. Du änderst nichts im Repo.
 
 ## Zuerst lesen
 
-- `konzepte/feste.md` – die Regeln für alle Feste (kein Text; viele Bilder erwünscht; Brauchtum
+- `docs/feste/fest.md` – die Regeln für alle Feste (kein Text; viele Bilder erwünscht; Brauchtum
   ja, Glaubenszeichen nein; keine Gebets-, Fasten- oder Zündzeiten; Reihenfolge; Termine werden
   berechnet, Verschiebung bis zwei Tage, wo Gemeinden abweichen).
-- Die vorhandenen Fest-Konzepte als Vorbild: `konzepte/weihnachten.md`, `konzepte/chanukka.md`,
-  `konzepte/ramadan-zuckerfest.md`.
+- Die vorhandenen Fest-Konzepte als Vorbild: `docs/feste/weihnachten.md`, `docs/feste/chanukka.md`,
+  `docs/feste/ramadan-zuckerfest.md`.
 - `linux/feste.py` – wie Termine heute berechnet werden (jüdischer und islamischer Kalender,
   Adventsonntage).
 

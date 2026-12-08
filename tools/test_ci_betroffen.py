@@ -70,7 +70,7 @@ class TabelleTest(unittest.TestCase):
             "README.md", "TODO.md", "CLAUDE.md", "CONTRIBUTING.md", ".github/ISSUE_TEMPLATE/fehler.yml",
             ".gitignore", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
-            "konzepte/weihnachten.md", "konzepte/bilder/neu.png",
+            "konzepte/offen/lehrer.md", "konzepte/erledigt/ci-sparsam.md", "konzepte/bilder/neu.png",
             ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py")})
 
     def test_unbekannte_datei_betrifft_alle(self):
@@ -154,7 +154,7 @@ class VergleichTest(unittest.TestCase):
 
 
 class LaufTest(unittest.TestCase):
-    """Welche Jobs je nach Lauf starten (docs/entwicklung/release-branch.md)."""
+    """Welche Jobs je nach Lauf starten (konzepte/erledigt/release-branch.md)."""
 
     def ja(self, ereignis, ziel, dateien):
         with mock.patch.object(ci_betroffen, "geaenderte_dateien", return_value=dateien):

@@ -125,7 +125,7 @@ hatten eine Liste `festivals`; beim Laden zählt deren erstes Fest (`zuckerfest`
 Aktives Design: Geburtstag > Silvester und Neujahr > gewähltes Fest > gewähltes Design (bei `saisonal`
 die Jahreszeit). Das Fest gilt zu jedem Design; Geburtstag sowie Silvester und Neujahr gelten immer.
 Ein Design besteht nur aus Farben und einem Schmuckbild – kein Text, kein Gruß. Die Regeln für alle Feste
-stehen in [`konzepte/feste.md`](../konzepte/feste.md).
+stehen in [`docs/feste/fest.md`](feste/fest.md).
 
 | Fest | Design | Zeitraum | Schmuckbild |
 |---|---|---|---|
@@ -154,7 +154,7 @@ stehen in [`konzepte/feste.md`](../konzepte/feste.md).
   (Android, Mac, iPhone). Feste behalten Titel und laufende Stunde des Grunddesigns.
 - Schmuckbilder erzeugt `tools/make_decor.py` (Pillow); die PNGs liegen im Repo.
 - Fachkundige Durchsicht: Konzepte zu Weihnachten, Chanukka sowie Ramadan und Zuckerfest in
-  [`konzepte/`](../konzepte/). Ändern sich Zeitraum, Bild, Farben oder Auswahl, dort nachziehen.
+  [`docs/feste/`](feste/README.md). Ändern sich Zeitraum, Bild, Farben oder Auswahl, dort nachziehen.
 
 ## Tests
 
