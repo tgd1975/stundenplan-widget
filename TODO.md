@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-56
+Nächste Kennung: TD-57
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -75,7 +75,7 @@ Schritte aus [konzepte/offen/website.md](konzepte/offen/website.md), je ein Pull
 
 ## Erledigt
 
-- [x] TD-55 - **Ramadan und Zuckerfest mit täglich wechselnden Bildern:** 15 Bilder im Ramadan der
+- [x] TD-56 - **Ramadan und Zuckerfest mit täglich wechselnden Bildern:** 15 Bilder im Ramadan der
   Reihe nach ab dem 1. Ramadan, drei am Zuckerfest; `ramadan` und `zuckerfest` im Stil der neuen
   Bilder nachgezeichnet; Referenz, Android, Swift-Kern (iPhone und Mac) und Windows mit denselben
   Testterminen (feat/ramadan-bilder). [2026-12-08]
