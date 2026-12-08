@@ -64,11 +64,6 @@ Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen 
 Der Davidstern bleibt aus demselben Grund draußen wie das Kreuz: Beide sind Zeichen eines
 Bekenntnisses, kein Festschmuck.
 
-## Nicht enthalten
-
-Ostern, das Opferfest (Eid al-Adha, Kurban Bayramı) und das orthodoxe Weihnachten am 7. Januar sind
-bisher nicht vorgesehen.
-
 ## Offen
 
 - Mit dem Gruß entfällt die Angabe des Alters am Geburtstag. Das Geburtsjahr lässt sich weiter
