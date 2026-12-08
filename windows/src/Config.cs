@@ -54,7 +54,7 @@ namespace StundenplanWidget
         public List<Account> Accounts = new List<Account>();
         public List<WidgetDef> Widgets = new List<WidgetDef>();
         public Dictionary<string, string> Aliases = new Dictionary<string, string>();     // Kind → Anzeigename
-        public Dictionary<string, string> Birthdays = new Dictionary<string, string>();   // Kind → "TT.MM." / "TT.MM.JJJJ"
+        public Dictionary<string, string> Birthdays = new Dictionary<string, string>();   // Kind → Geburtstag (Tag und Monat, auf Wunsch mit Jahr)
         public bool ShortNames = false, ShowTeacher = true;
         public int RefreshMinutes = 30, OpacityPercent = 92, DefaultWidth = 300;
         public string Theme = "auto";          // auto | dark | light

@@ -113,7 +113,7 @@ struct ContentView: View {
             Toggle(Texte.einstLehrkraftAnzeigen, isOn: binding(\.showTeacher))
             Picker(Texte.einstNeuLadenMinuten, selection: binding(\.refreshMinutes)) {
                 ForEach(Config.refreshChoices, id: \.self) { m in
-                    Text(m < 60 ? Texte.intervallMinuten(m) : (m == 60 ? Texte.intervallStuendlich : "alle \(m / 60) h")).tag(m)
+                    Text(m < 60 ? Texte.intervallMinuten(m) : (m == 60 ? Texte.intervallStuendlich : Texte.intervallStunden(m / 60))).tag(m)
                 }
             }
         }

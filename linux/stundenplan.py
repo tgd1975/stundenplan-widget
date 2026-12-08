@@ -504,7 +504,7 @@ def main(argv=None):
     a.add_argument("--rotate", type=int, default=20)
     a.add_argument("--theme", default=konfig.THEME_DUNKEL, choices=sorted(conky.THEMES))
     a.add_argument("--name")
-    a.add_argument("--height", type=int, default=0, help="feste Fensterhöhe in px (sonst " + texte.EINST_HOEHE_INHALT + ")")   # TEXT-NACHTRAG: cli_hilfe_hoehe (linux)
+    a.add_argument("--height", type=int, default=0, help=texte.CLI_HILFE_HOEHE)
     a.set_defaults(fn=cmd_add_widget)
     an = sub.add_parser("anordnen", help="alle Widgets anordnen: frei, zeile, spalte, block")
     an.add_argument("layout", choices=list(widgets.LAYOUTS))

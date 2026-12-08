@@ -10,7 +10,7 @@ struct BasicConfig: Codable, Equatable {
     var showTeacher = true
     var refreshMinutes = BasicConfig.standardRefresh
     var aliases: [String: String] = [:]     // "zugang:schülerId" → Anzeigename
-    var birthdays: [String: String] = [:]   // "zugang:schülerId" → "TT.MM." oder "TT.MM.JJJJ"
+    var birthdays: [String: String] = [:]   // "zugang:schülerId" → Geburtstag (Tag und Monat, auf Wunsch mit Jahr)
     var theme = ThemeSettings()             // Design, ein Fest, Verschiebung
 
     /** Abrufintervall wie unter Linux frei von 5 bis 240 Minuten (RFB-28); das iPhone bietet eine Auswahl darin an. */

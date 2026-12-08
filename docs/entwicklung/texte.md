@@ -52,6 +52,10 @@ Eine flache Datei: Schlüssel → Wert. Schlüssel sind `snake_case` aus `a-z`, 
   Fassung je Plattform; der Code hängt sie mit einem Leerzeichen an den Hauptsatz.
 - **Ausgangspunkt ist Linux** (Grundsatz 3 des Konzepts). Weicht eine Plattform ab, braucht es einen Grund
   (die Plattform kann es nicht anders, eine Vorgabe der Gestaltung oder ein belegter Fehler unter Linux).
+- **Plattformwörter** bleiben je Plattform: Wo ein Text das System nennt (Schlüsselbund, Keystore, DPAPI, Tippen,
+  Klicken, Dateimanager), steht ein Eintrag mit mehreren Fassungen – zum Beispiel `diagnose_vorher`,
+  `einst_info_beschreibung`, `einst_link_anleitung`, `einst_zugang_entfernen_detail`, `widgetart_sammel_info`.
+  Der übrige Satz ist in allen Fassungen derselbe.
 - Führende und abschließende Leerzeichen sind nicht erlaubt (Android-Ressourcen verlieren sie).
 - Die Anmerkung `_abweichungen` hält die bisherigen Fassungen der Plattformen fest, die der gemeinsame Wortlaut
   (Linux, bei Texten ohne Linux-Fassung die Mehrheit der Plattformen, bei Gleichstand Android) ablöst – nur zur

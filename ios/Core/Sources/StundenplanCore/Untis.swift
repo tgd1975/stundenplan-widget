@@ -215,11 +215,16 @@ enum Untis {
 
     static var noSession: UntisError { UntisError(0, Texte.fehlerAnmeldung) }
 
+    /** Anzeigetext eines unbekannten WebUntis-Fehlers; ohne Meldung des Servers ohne Doppelpunkt. */
+    static func webuntisFehler(_ code: Int, _ meldung: String) -> String {
+        meldung.isEmpty ? Texte.fehlerWebuntisCodeOhneMeldung(String(code)) : Texte.fehlerWebuntisCode(String(code), meldung)
+    }
+
     /** Fehler einer JSON-RPC-Antwort (`error`): bekannte Codes mit eigenem Text, sonst der Text des Servers (nur im Widget). */
     static func rpcError(_ err: JSON?) -> UntisError {
         let code = err?.isObject == true ? err!.i("code") : 0
         let msg = err?.isObject == true ? err!.s("message") : asStr(err)
-        return UntisError(code, rpcText(code) ?? Texte.fehlerWebuntisCode(String(code), msg), fixed: rpcErrors[code] ?? Texte.fehlerWebuntisKurz)
+        return UntisError(code, rpcText(code) ?? webuntisFehler(code, msg), fixed: rpcErrors[code] ?? Texte.fehlerWebuntisKurz)
     }
 
     /** Fehler einer Antwort der älteren Endpunkte (`data.error`); in der Diagnose nur der Aufzählungswert `messageKey`. */

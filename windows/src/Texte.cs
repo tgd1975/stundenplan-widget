@@ -45,7 +45,8 @@ namespace StundenplanWidget
         public const string EinstAbbrechen = "Abbrechen";
         public const string EinstAendernTooltip = "Ändern";
         public const string EinstAngabenFehlen = "Bitte Server, Schulname und Benutzername ausfüllen.";
-        public const string EinstAnmeldungBeschreibung = "Schüler- oder Eltern-Zugang wie bei der Anmeldung im Browser.";
+        public const string EinstAnmeldungBeschreibung = "Schüler- oder Eltern-Zugang. Das Passwort liegt nur verschlüsselt mit Windows (DPAPI) auf diesem Rechner.";
+        public const string EinstAnmeldungTitel = "Anmeldung";
         public const string EinstAnordnung = "Anordnung";
         public const string EinstAnordnungBeschreibung = "Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an.";
         public const string EinstAnordnungTitel = "Anordnung der Widgets";
@@ -79,6 +80,7 @@ namespace StundenplanWidget
         public const string EinstEinheitPixel = "Pixel";
         public const string EinstEinheitProzent = "%";
         public const string EinstEntfernen = "Entfernen";
+        public const string EinstErstZugang = "Erst einen Zugang hinzufügen";
         public const string EinstFehlerbehandlungTitel = "Fehlerbehandlung";
         public const string EinstFenstertitel = "Stundenplan – Zugänge & Einstellungen";
         public const string EinstFest = "Fest";
@@ -87,8 +89,9 @@ namespace StundenplanWidget
         public const string EinstFesteTitel = "Feste";
         public const string EinstGeburtstag = "Geburtstag";
         public const string EinstGeburtstagHinweis = "TT.MM. oder TT.MM.JJJJ, leer: keiner";
+        public const string EinstGeburtstagPlatzhalter = "TT.MM.JJJJ";
         public const string EinstGeburtstagUngueltig = "Bitte als TT.MM. oder TT.MM.JJJJ eingeben.";
-        public const string EinstGrunddesign = "Grunddesign";
+        public const string EinstGrunddesign = "Hintergrund";
         public const string EinstGrunddesignDunkel = "Dunkel";
         public const string EinstGrunddesignHell = "Hell";
         public const string EinstGrunddesignSystem = "Wie Windows";
@@ -111,7 +114,7 @@ namespace StundenplanWidget
         public const string EinstInfoVersprechen = "Keine Werbung, kein Tracking, keine Server außer WebUntis.";
         public const string EinstJetztAktualisieren = "Jetzt aktualisieren";
         public const string EinstKind = "Kind";
-        public const string EinstKindAlleKinder = "Alle (wechseln)";
+        public const string EinstKindAlleKinder = "Alle Kinder";
         public const string EinstKindAlleKinderKlein = "alle Kinder";
         public const string EinstKindAlleZusammen = "Alle zusammen";
         public const string EinstKindAlleZusammenKlein = "alle zusammen";
@@ -123,8 +126,9 @@ namespace StundenplanWidget
         {
             return "Geburtstag " + datum;
         }
+        public const string EinstKindMitteilungenHinweis = "Mitteilungen kommen vom Zugang des Kindes.";
         public const string EinstKinderBeschreibung = "Anzeigename im Widget und Geburtstag (für die Ballons)";
-        public const string EinstKinderKeine = "noch keine Kinder geladen";
+        public const string EinstKinderKeine = "Noch keine Kinder";
         public const string EinstKlasse = "Klasse";
         public const string EinstKlasseHinweis = "Nur nötig, wenn der Stundenplan des Kontos gesperrt ist – dann zeigt das Widget den Klassenplan.";
         public const string EinstKnopfNachHinten = "↓";
@@ -136,6 +140,7 @@ namespace StundenplanWidget
         }
         public const string EinstKopiert = "Kopiert";
         public const string EinstKuerzelStattNamen = "Kürzel statt Namen";
+        public const string EinstLadeNeu = "Lade neu …";
         public const string EinstLadenFehlgeschlagen = "Die Einstellungen (config.txt im Ordner %APPDATA%\\StundenplanWidget) lassen sich nicht lesen – die Datei ist gesperrt oder beschädigt. Es wurde nichts verändert. Bitte das Programm später noch einmal starten.";
         public const string EinstLehrkraftAnzeigen = "Lehrkraft anzeigen";
         public const string EinstLinkAnleitung = "Anleitung für Windows";
@@ -151,7 +156,7 @@ namespace StundenplanWidget
         public const string EinstNeuLadenMinuten = "Daten neu laden alle … Minuten";
         public const string EinstPasswortFehlt = "Bitte das Passwort eingeben.";
         public const string EinstRamadanHinweis = "Der Beginn hängt von der Mondsichtung ab und kann je nach Land oder Gemeinde um einen Tag abweichen.";
-        public const string EinstRamadanVerschieben = "Ramadan/Zuckerfest … Tage verschieben";
+        public const string EinstRamadanVerschieben = "Ramadan verschieben (Tage)";
         public const string EinstReiterAnzeige = "Anzeige";
         public const string EinstReiterKinder = "Kinder";
         public const string EinstReiterWidgets = "Widgets";
@@ -161,7 +166,7 @@ namespace StundenplanWidget
         {
             return "Ausgewählt: " + name + ".";
         }
-        public const string EinstSchuleBeschreibung = "Name der Schule oder Ort eingeben, Treffer anklicken – füllt Server und Schulname.";
+        public const string EinstSchuleBeschreibung = "Name, Ort oder die Adresse der WebUntis-Seite der Schule";
         public const string EinstSchuleSuchen = "Schule suchen";
         public const string EinstServer = "Server";
         public const string EinstServerHinweis = "z. B. nessa.webuntis.com – oder die komplette WebUntis-Adresse einfügen";
@@ -183,12 +188,13 @@ namespace StundenplanWidget
             return titel + " – " + kind;
         }
         public const string EinstWidgetsBeschreibung = "Reihenfolge mit den Pfeilen ändern. Zeile, Spalte und Block ordnen in dieser Reihenfolge an.";
-        public const string EinstZugaengeBeschreibung = "Schülerkonto (ein Kind) oder Eltern-Konto (alle verknüpften Kinder). Mehrere Zugänge sind möglich.";
+        public const string EinstZugaengeBeschreibung = "Schüler- und Eltern-Konten bei WebUntis";
         public const string EinstZugangDialogTitel = "Stundenplan – WebUntis-Zugang";
         public static string EinstZugangEntfernenFrage(string name)
         {
             return name + " entfernen?";
         }
+        public const string EinstZugangKeiner = "Noch kein Zugang";
         public const string FehlerAnmeldung = "Anmeldung fehlgeschlagen (keine Sitzung erhalten).";
         public static string FehlerAutostartAendern(string fehler)
         {

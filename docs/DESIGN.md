@@ -179,6 +179,17 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   ohne etwas zu überschreiben; die anderen Plattformen starten mit leerer Einstellung. Unter Windows lägen die Zugänge
   sonst nach dem nächsten Speichern nicht mehr vor.
 
+- **Reihenfolge der Widgets (Windows, Mac):** nur mit den Pfeilen; den Ziehgriff der Liste gibt es nur unter Linux
+  (Text `einst_widgets_beschreibung`).
+
+- **Hinweise zur Diagnose und zum Schlüsselbund (Linux):** Linux bricht den Text der Diagnose im Fenster um
+  (`diagnose_nachher`) und nennt, wo das Passwort neu einzugeben ist (`schluessel_kein_passwort`: „unter
+  ‚Stundenplan-Widget‘ → Zugänge“); die übrigen Plattformen sagen „beim Zugang“.
+
+- **Aktualisierungsintervall (RFB-28):** Linux, Windows und Mac nehmen eine freie Zahl von 5 bis 240 Minuten (am Mac
+  ein Stepper in Schritten von 5), Android und iPhone eine Auswahl aus 15, 30, 60, 120 und 240 Minuten – das ist eine
+  Grenze des Systems (WidgetKit und Android bestimmen, wann ein Widget geladen wird). Text: `einst_neu_laden_minuten`.
+
 - **Ecken des Widget-Fensters (Windows):** eckig mit 1-px-Rand; `radius-widget` (22 px) gilt unter Windows nicht
   (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md)).
 

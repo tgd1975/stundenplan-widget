@@ -20,6 +20,7 @@ BEREICH_STUNDENPLAN = "Stundenplan"
 BEREICH_TESTS = "Tests"
 BEREICH_UEBERSICHT = "Übersicht"
 CLI_GESTARTET = "Gestartet."
+CLI_HILFE_HOEHE = "feste Fensterhöhe in px (sonst so hoch wie der Inhalt)"
 CLI_HOEHE_DYNAMISCH = "dynamisch"
 CLI_KEINE_KINDER = "Keine Kinder gefunden. Erst einrichten: stundenplan.py setup"
 CLI_KEINE_WIDGETS = "Keine Widgets angelegt. Beispiel: stundenplan.py add-widget uebersicht"
@@ -80,6 +81,7 @@ EINST_FESTE_TITEL = "Feste"
 EINST_GEBURTSTAG = "Geburtstag"
 EINST_GEBURTSTAG_HINWEIS = "TT.MM. oder TT.MM.JJJJ, leer: keiner"
 EINST_GEBURTSTAG_PLATZHALTER = "TT.MM.JJJJ"
+EINST_GRUNDDESIGN = "Hintergrund"
 EINST_HAUPTMENUE = "Hauptmenü"
 EINST_HINTERGRUND = "Hintergrund"
 EINST_HINTERGRUND_DUNKEL = "dunkel"
@@ -154,6 +156,7 @@ EINST_SPEICHERE_SCHLUESSELBUND = "Speichere im Schlüsselbund …"
 EINST_SUCHE_LAEUFT = "Suche …"
 EINST_SUCHEN = "Suchen"
 EINST_UNLESBAR_BEISEITE = "Die Einstellungen waren nicht lesbar. Die Datei wurde zur Seite gelegt (config.unlesbar.json) und nichts überschrieben. Bitte die Zugänge neu eingeben."
+EINST_UNLESBAR_JETZT = "Die Einstellungen lassen sich gerade nicht lesen (zum Beispiel vor dem ersten Entsperren des Geräts). Es wurde nichts gespeichert."
 EINST_VERBINDE = "Verbinde …"
 EINST_WIDGET_ENTFERNEN = "Widget entfernen"
 EINST_WIDGET_ENTFERNEN_HINWEIS = "Fenster schließen und aus dem Autostart nehmen"
@@ -528,6 +531,10 @@ def fehler_webuntis_code(code: str, meldung: str) -> str:
     return f"WebUntis-Fehler {code}: {meldung}"
 
 
+def fehler_webuntis_code_ohne_meldung(code: str) -> str:
+    return f"WebUntis-Fehler {code}"
+
+
 def fehler_webuntis_meldet(meldung: str) -> str:
     return f"WebUntis meldet: {meldung}"
 
@@ -553,7 +560,7 @@ def kind_name_vorgabe(kennung: str) -> str:
 
 
 def kopf_kind_nummer(n_aktuell: int, n_gesamt: int) -> str:
-    return f"({n_aktuell}/{n_gesamt})"
+    return f"{n_aktuell}/{n_gesamt}"
 
 
 def kopf_wochentag_datum(wochentag: str, datum: str) -> str:

@@ -484,7 +484,7 @@ struct AccountEditor: View {
                         .textContentType(.password)
                     TextField(Texte.einstKlasse, text: $form.className, prompt: Text(Texte.einstKlassePlatzhalter)).disableAutocorrection(true)
                 } footer: {
-                    note(Texte.einstAdresseEinfuegenHinweis + " " + Texte.einstKlasseHinweis + " " + Texte.einstSsoHinweis)
+                    note(Texte.einstAnmeldungBeschreibung + " " + Texte.einstAdresseEinfuegenHinweis + " " + Texte.einstKlasseHinweis + " " + Texte.einstSsoHinweis)
                 }
                 if !message.isEmpty {
                     Section {

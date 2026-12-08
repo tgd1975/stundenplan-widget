@@ -62,9 +62,10 @@ enum Texte {
     static let einstAendernTooltip = "Ändern"
     #endif
     static let einstAngabenFehlen = "Bitte Server, Schulname und Benutzername ausfüllen."
-    #if !os(macOS)
-    static let einstAnmeldungTitel = "Anmeldung"
+    #if !os(iOS)
+    static let einstAnmeldungBeschreibung = "Schüler- oder Eltern-Zugang. Das Passwort liegt nur im Schlüsselbund des Systems."
     #endif
+    static let einstAnmeldungTitel = "Anmeldung"
     #if !os(iOS)
     static let einstAnordnung = "Anordnung"
     #endif
@@ -118,6 +119,7 @@ enum Texte {
     }
     #endif
     static let einstEntfernen = "Entfernen"
+    static let einstErstZugang = "Erst einen Zugang hinzufügen"
     static let einstFehlerbehandlungTitel = "Fehlerbehandlung"
     #if !os(iOS)
     static let einstFenstertitel = "Stundenplan – Zugänge & Einstellungen"
@@ -130,11 +132,9 @@ enum Texte {
     #if !os(macOS)
     static let einstGeburtstagBeschreibung = "Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt."
     #endif
-    static let einstGeburtstagPlatzhalter = "TT.MM. oder TT.MM.JJJJ"
+    static let einstGeburtstagPlatzhalter = "TT.MM.JJJJ"
     static let einstGeburtstagUngueltig = "Bitte als TT.MM. oder TT.MM.JJJJ eingeben."
-    #if !os(iOS)
-    static let einstGrunddesign = "Grunddesign"
-    #endif
+    static let einstGrunddesign = "Hintergrund"
     #if !os(iOS)
     static let einstGrunddesignDunkel = "Dunkel"
     #endif
@@ -182,9 +182,7 @@ enum Texte {
     #if !os(macOS)
     static let einstKindAlle = "Alle"
     #endif
-    #if !os(iOS)
-    static let einstKindAlleKinder = "Alle (wechseln)"
-    #endif
+    static let einstKindAlleKinder = "Alle Kinder"
     #if !os(iOS)
     static let einstKindAlleKinderKlein = "alle Kinder"
     #endif
@@ -200,13 +198,12 @@ enum Texte {
     #if !os(iOS)
     static let einstKindHinweis = "Anzeigename leer = Name aus WebUntis. Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt."
     #endif
+    static let einstKindMitteilungenHinweis = "Mitteilungen kommen vom Zugang des Kindes."
     #if !os(macOS)
     static let einstKindUnbekannt = "Unbekanntes Kind"
     #endif
     static let einstKinderBeschreibung = "Anzeigename im Widget und Geburtstag (für die Ballons)"
-    #if !os(iOS)
-    static let einstKinderKeine = "noch keine Kinder geladen"
-    #endif
+    static let einstKinderKeine = "Noch keine Kinder"
     #if !os(iOS)
     static let einstKlasse = "Klasse"
     #endif
@@ -219,6 +216,7 @@ enum Texte {
     static let einstKopieren = "Kopieren"
     static let einstKopiert = "Kopiert"
     static let einstKuerzelStattNamen = "Kürzel statt Namen"
+    static let einstLadeNeu = "Lade neu …"
     static let einstLehrkraftAnzeigen = "Lehrkraft anzeigen"
     #if os(macOS)
     static let einstLinkAnleitung = "Anleitung für Mac"
@@ -263,9 +261,7 @@ enum Texte {
     static func einstRamadanTage(_ n: Int, _ wert: String) -> String {
         n == 1 ? "\(wert) Tag" : "\(wert) Tage"
     }
-    #if !os(iOS)
-    static let einstRamadanVerschieben = "Ramadan und Zuckerfest verschieben"
-    #endif
+    static let einstRamadanVerschieben = "Ramadan verschieben (Tage)"
     static let einstRamadanWieBerechnet = "wie berechnet"
     static let einstReiterAnzeige = "Anzeige"
     static let einstReiterKinder = "Kinder"
@@ -274,6 +270,7 @@ enum Texte {
     static func einstSchuleAusgewaehlt(_ name: String) -> String {
         "Ausgewählt: \(name)."
     }
+    static let einstSchuleBeschreibung = "Name, Ort oder die Adresse der WebUntis-Seite der Schule"
     static let einstSchuleSuchePlatzhalter = "z. B. Gymnasium Musterstadt"
     static let einstSchuleTitel = "Schule"
     #if !os(iOS)
@@ -314,11 +311,7 @@ enum Texte {
     #if !os(iOS)
     static let einstWidgetsBeschreibung = "Reihenfolge mit den Pfeilen ändern."
     #endif
-    #if os(macOS)
-    static let einstZugaengeBeschreibung = "Schülerkonto (ein Kind) oder Eltern-Konto (alle verknüpften Kinder). Das Passwort liegt nur im Schlüsselbund dieses Macs."
-    #else
-    static let einstZugaengeBeschreibung = "Ein Schülerkonto liefert ein Kind, ein Eltern-Konto alle verknüpften Kinder."
-    #endif
+    static let einstZugaengeBeschreibung = "Schüler- und Eltern-Konten bei WebUntis"
     #if !os(macOS)
     static let einstZugangAendernTitel = "Zugang ändern"
     #endif
@@ -340,6 +333,7 @@ enum Texte {
     #if !os(macOS)
     static let einstZugangHinzufuegenTitel = "Zugang hinzufügen"
     #endif
+    static let einstZugangKeiner = "Noch kein Zugang"
     #if !os(iOS)
     static func einstZugangStatus(_ zeit: String, _ namen: String) -> String {
         "\(zeit) · \(namen)"
@@ -418,6 +412,9 @@ enum Texte {
     static let fehlerUnerwartetKurz = "Unerwartete Antwort."
     static func fehlerWebuntisCode(_ code: String, _ meldung: String) -> String {
         "WebUntis-Fehler \(code): \(meldung)"
+    }
+    static func fehlerWebuntisCodeOhneMeldung(_ code: String) -> String {
+        "WebUntis-Fehler \(code)"
     }
     static let fehlerWebuntisKurz = "WebUntis-Fehler"
     static func fehlerWebuntisMeldet(_ meldung: String) -> String {

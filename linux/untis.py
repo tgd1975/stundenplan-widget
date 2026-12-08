@@ -197,6 +197,11 @@ def enum_or(v, default: str = "") -> str:
     return v if isinstance(v, str) and ENUM_RE.fullmatch(v) else default
 
 
+def webuntis_fehlertext(code, meldung) -> str:
+    """Anzeigetext eines unbekannten WebUntis-Fehlers; ohne Meldung des Servers ohne Doppelpunkt."""
+    return texte.fehler_webuntis_code(code, meldung) if meldung else texte.fehler_webuntis_code_ohne_meldung(code)
+
+
 class UntisError(Exception):
     """message wird im Widget angezeigt, fixed steht in der Diagnose (SI-7): ein fester Text ohne Werte aus
     dem Zugang (Server, Schule, Benutzer, Klasse) und ohne Text vom Server. Enthält message nichts
@@ -749,7 +754,7 @@ class Session:
         err = root.get("error")
         if err:
             code = int(err.get("code") or 0)
-            raise UntisError(code, RPC_ERRORS_ANZEIGE.get(code, texte.fehler_webuntis_code(code, err.get("message", ""))),
+            raise UntisError(code, RPC_ERRORS_ANZEIGE.get(code) or webuntis_fehlertext(code, err.get("message", "")),
                              RPC_ERRORS.get(code, texte.FEHLER_WEBUNTIS_KURZ))
         return root.get("result")
 
