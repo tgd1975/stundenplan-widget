@@ -39,7 +39,7 @@ class FesteTest {
             assertTrue(Math.abs(ChronoUnit.DAYS.between(LocalDate.parse(re.first), start)) <= 1)
             assertTrue(Math.abs(ChronoUnit.DAYS.between(LocalDate.parse(re.second), eid)) <= 1)
         }
-        assertEquals(2, Feste.ramadanRanges(2030).size)   // Januar und Dezember 2030
+        assertEquals(2, Feste.ramadanRanges(2030).size)   // Jänner und Dezember 2030
         assertEquals(Feste.ramadanRanges(2026)[0].first.plusDays(1), Feste.ramadanRanges(2026, 1)[0].first)
     }
 
@@ -83,7 +83,7 @@ class FesteTest {
 
     @Test fun adventAndChristmas() {   // nur Farben und Bild, kein Text
         val x = xmas
-        assertEquals(listOf("advent1", "zuckerstange", "advent2", "geschenk", "krippe", "weihnachten", "engel", "weihnachten"),   // Kranz nur am Adventsonntag, sonst Tagesbild, dann Krippe, Baum, Engel
+        assertEquals(listOf("advent1", "strohstern", "advent2", "geschenk", "krippe", "weihnachten", "engel", "weihnachten"),   // Kranz nur am Adventsonntag, sonst Tagesbild, dann Krippe, Baum, Engel
             listOf("11-29", "12-05", "12-06", "12-23", "12-24", "12-25", "12-26", "12-28").map { at("2026-$it 10:00", x).ornament })
         assertEquals("weihnachten" to "krippe", at("2026-12-06 10:00", x).key to at("2028-12-24 10:00", x).ornament)
         assertEquals(listOf("weihnachten", "weihnachten", "stern"), listOf("2026-12-30", "2027-01-03", "2027-01-06").map { at("$it 10:00", x).ornament })   // dazwischen Silvester und Neujahr
@@ -94,9 +94,9 @@ class FesteTest {
 
     @Test fun adventDailyImages() {
         val x = xmas
-        assertEquals(listOf("advent1", "schneemann", "advent2", "schlitten", "advent3", "lebkuchen", "advent4", "schneemann", "geschenk"),
+        assertEquals(listOf("advent1", "schneemann", "advent2", "schlitten", "advent3", "vanillekipferl", "advent4", "schneemann", "geschenk"),
             listOf("2026-11-29", "2026-11-30", "2026-12-06", "2026-12-07", "2026-12-13", "2026-12-15", "2026-12-20", "2026-12-22", "2026-12-23").map { at("$it 10:00", x).ornament })
-        assertEquals("zuckerstange", at("2026-12-05 10:00", x).ornament)
+        assertEquals("strohstern", at("2026-12-05 10:00", x).ornament)
         assertEquals("stiefel", at("2027-12-06 10:00", x).ornament)   // Nikolaus (Montag), kein Adventsonntag
         assertEquals("advent2", at("2026-12-06 10:00", x).ornament)   // Nikolaus am Adventsonntag: Kranz
         assertEquals("krippe" to "stechpalme", at("2028-12-24 10:00", x).ornament to at("2028-12-23 10:00", x).ornament)   // 4. Advent = Heiligabend
@@ -114,10 +114,10 @@ class FesteTest {
             val n = at("2031-01-01 10:00", s)   // 2031: Ramadan am 1.1.
             assertEquals("neujahr" to "neujahr", n.key to n.ornament)
             assertEquals(listOf("neujahr", "neujahr"), listOf("2026-12-31 00:00", "2027-01-01 23:59").map { at(it, s).key })
-            assertNotEquals("neujahr", at("2027-01-02 00:00", s).key)   // am 2. Januar gilt wieder das gewählte Fest
+            assertNotEquals("neujahr", at("2027-01-02 00:00", s).key)   // am 2. Jänner gilt wieder das gewählte Fest
         }
         assertEquals("neujahr", at("2027-01-01 10:00", ThemeSettings()).key)   // auch zum Standard
-        assertEquals("weihnachten" to "weihnachten", at("2027-01-02 10:00", xmas).let { it.key to it.ornament })   // 2. Januar: Weihnachten, kein Feuerwerk
+        assertEquals("weihnachten" to "weihnachten", at("2027-01-02 10:00", xmas).let { it.key to it.ornament })   // 2. Jänner: Weihnachten, kein Feuerwerk
         assertNotEquals("neujahr", at("2027-01-02 10:00", ThemeSettings()).key)   // ohne Fest kein Feuerwerk mehr
         assertEquals(listOf("neujahr", "chanukka"), listOf("2036-01-01 10:00", "2036-01-02 10:00").map { at(it, hanu).key })   // 2035/36: 8. Licht am 2.1. wieder da
         assertEquals("winter", at("2027-01-03 10:00", hanu).key)

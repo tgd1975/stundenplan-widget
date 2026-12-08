@@ -41,7 +41,7 @@ object Feste {
     /** Wählbare Feste – höchstens eines. "ramadan" umfasst Ramadan und Zuckerfest. */
     val FESTIVALS = listOf("weihnachten", "chanukka", "ramadan")
     val FESTIVAL_NAMES = mapOf(
-        "weihnachten" to "Weihnachten (Advent bis 6. Januar)", "chanukka" to "Chanukka",
+        "weihnachten" to "Weihnachten (Advent bis 6. Jänner)", "chanukka" to "Chanukka",
         "ramadan" to "Ramadan und Zuckerfest (Eid al-Fitr)",
     )
 
@@ -51,7 +51,7 @@ object Feste {
         old.map { if (it.trim() == "zuckerfest") "ramadan" else it.trim() }.firstOrNull { it in FESTIVALS }.orEmpty()
 
     /** Bilder an den Tagen zwischen den Adventsonntagen, der Reihe nach ab dem 1. Advent (wie ADVENT_MOTIVE in feste.py). */
-    val ADVENT_MOTIVE = listOf("tanne", "schneemann", "geschenk", "glocke", "kerze", "lebkuchen", "zuckerstange", "kugel", "schlitten",
+    val ADVENT_MOTIVE = listOf("tanne", "schneemann", "geschenk", "glocke", "kerze", "vanillekipferl", "strohstern", "kugel", "schlitten",
         "stechpalme", "faeustlinge")
 
     /** Alle Schmuckbilder (assets/decor/<name>.png bzw. res/drawable-nodpi/<name>.png). */
@@ -91,7 +91,7 @@ object Feste {
         "goth" to (Palette("000000", "C9CED9") to Palette("000000", "C9CED9")),
     )
 
-    /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Januar 1). */
+    /** Python date.fromordinal / toordinal (R.D.: 1 = 1. Jänner 1). */
     private const val ORDINAL_1970 = 719163L
     fun fromOrdinal(rd: Long): LocalDate = LocalDate.ofEpochDay(rd - ORDINAL_1970)
     fun toOrdinal(d: LocalDate): Long = d.toEpochDay() + ORDINAL_1970
