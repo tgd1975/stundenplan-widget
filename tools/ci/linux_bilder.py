@@ -112,7 +112,8 @@ def main(argv) -> int:
         print("STUNDENPLAN_MOCK=http://127.0.0.1:<Port> und DISPLAY (Xvfb) setzen.")
         return 2
     for ordner in (konfig.pfade.config_dir, konfig.pfade.cache_dir, konfig.pfade.data_dir, konfig.pfade.autostart_dir):
-        assert ordner.resolve().is_relative_to(TEST_HOME), f"Abbruch: {ordner} liegt nicht im Testordner"
+        if not ordner.resolve().is_relative_to(TEST_HOME):   # kein assert: das fiele mit python -O weg
+            raise SystemExit(f"Abbruch: {ordner} liegt nicht im Testordner")
     if dt.date.today() != TAG:
         print(f"Die Uhr muss auf {TAG} stehen: faketime '{TAG} 09:55:00' python3 tools/ci/linux_bilder.py …")
         return 2

@@ -2,8 +2,8 @@
 // Desktop, auf dem die Tests laufen (in der CI der Desktop des Windows-Rechners). Das echte Programm (der Test-Build mit
 // MOCK) läuft gegen den Mock-Server aus tools/mock_untis.py, in einem eigenen Ordner (Config.DirOverride); es gibt nur
 // fiktive Daten (SI-7), nichts vom Rechner des Besitzers. Mit STUNDENPLAN_BILDER landen die PNG dort (Artefakt
-// „windows-bilder“), die ganzen Bildschirme im Unterordner roh. Geht das Bildschirmfoto nicht (kein Desktop, schwarzes
-// Bild), zeichnet DrawToBitmap die Fenster; welcher Weg es war, steht in der Ausgabe.
+// „windows-bilder“), die ganzen Bildschirme im Unterordner roh. Den Desktop fotografiert nur die CI (GITHUB_ACTIONS) und der Xvfb unter Mono; geht das
+// Foto nicht (kein Desktop, schwarzes Bild) oder läuft der Test woanders, zeichnet DrawToBitmap die Fenster; welcher Weg es war, steht in der Ausgabe.
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -59,6 +59,8 @@ partial class T
         string grund = "";
         try
         {
+            // Den Desktop fotografiert nur die CI (GITHUB_ACTIONS): auf einem Rechner mit echten Fenstern zeichnet DrawToBitmap nur unsere eigenen.
+            if (!InDerCi()) throw new InvalidOperationException("nicht in der CI");
             var bmp = new Bitmap(r.Width, r.Height);
             using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
             if (HatInhalt(bmp)) { weg = "Bildschirmfoto"; return bmp; }
@@ -101,8 +103,12 @@ partial class T
     }
 
     /// Ein Foto des ganzen Bildschirms, nur zum Nachsehen, wenn etwas nicht stimmt.
+    /// Den Desktop fotografieren wir nur in der CI und im Xvfb unter Mono (lokal im Container), nie auf einem Rechner mit echten Fenstern.
+    static bool InDerCi() { return !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) || Type.GetType("Mono.Runtime") != null; }
+
     static void Rohbild(string name)
     {
+        if (!InDerCi()) return;
         try
         {
             Rectangle s = Screen.PrimaryScreen.Bounds;

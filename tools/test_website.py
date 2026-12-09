@@ -399,6 +399,24 @@ class GeprueftTest(unittest.TestCase):
         for pfad in ("docs/**", "mkdocs.yml", "tools/versionen.py"):
             self.assertIn(pfad, push["paths"])
 
+    def test_bau_nach_ci_und_bilder_nur_fuer_pushes_auf_main(self):
+        # SI-8: Nach CI und Bilder baut Pages nur für Pushes auf main dieses Repositorys, nie für Pull Requests oder Forks
+        pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
+        bedingung = " ".join(str(pages["jobs"]["build"]["if"]).split())
+        for teil in ("github.event.workflow_run.conclusion == 'success'",
+                     "github.event.workflow_run.head_repository.full_name == github.repository",
+                     "github.event.workflow_run.head_branch == 'main'", "github.event.workflow_run.event == 'push'"):
+            self.assertIn(teil, bedingung)
+        self.assertEqual(pages[True]["workflow_run"]["branches"], ["main", "release"])
+
+    def test_bilder_workflow_nur_lesen_und_ohne_secrets(self):
+        text = (ROOT / ".github" / "workflows" / "bilder.yml").read_text(encoding="utf-8")
+        bilder = yaml.safe_load(text)
+        self.assertEqual(bilder["permissions"], {"contents": "read"})
+        for name, job in bilder["jobs"].items():
+            self.assertNotIn("permissions", job, name)
+        self.assertNotIn("secrets.", text)
+
     def test_website_bau_holt_nur_die_tags_dazu(self):
         # SI-8: Der Workflow der Website braucht für die Tags keine weiteren Rechte
         pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
@@ -409,7 +427,7 @@ class GeprueftTest(unittest.TestCase):
         self.assertEqual(pages["jobs"]["build"]["permissions"], {"contents": "read", "actions": "read"})
         for schritt in pages["jobs"]["build"]["steps"]:
             if "GH_TOKEN" in schritt.get("env", {}):
-                self.assertEqual(schritt["run"], 'python tools/ci/bilder_holen.py "$RUNNER_TEMP/bilder"')
+                self.assertEqual(schritt["run"], 'python -I -S tools/ci/bilder_holen.py "$RUNNER_TEMP/bilder"')
             self.assertNotIn("pip install", schritt.get("run", "") if "GH_TOKEN" in schritt.get("env", {}) else "")
         self.assertEqual(pages["jobs"]["deploy"]["permissions"],
                          {"contents": "read", "pages": "write", "id-token": "write"})

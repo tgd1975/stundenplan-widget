@@ -31,6 +31,7 @@ jobs:
     # von CI oder Bilder auf main (nur Pushes, nie ein Pull Request), jetzt mit den neuen Bildern.
     if: >-
       github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository
       && (github.event.workflow_run.name == 'Release' && github.event.workflow_run.head_branch == 'release'
           || github.event.workflow_run.name != 'Release' && github.event.workflow_run.head_branch == 'main'
              && github.event.workflow_run.event == 'push')
@@ -52,13 +53,13 @@ jobs:
           cache: pip
           cache-dependency-path: docs/requirements.txt
       - run: pip install -r docs/requirements.txt
-      # Das Token (nur Lesen der Artefakte) sieht allein das Skript mit der Standardbibliothek und gh, nie ein
-      # Paket von außen: pip läuft in einem eigenen Schritt davor und danach.
+      # Das Token (nur Lesen der Artefakte) sieht allein das Skript: Standardbibliothek und gh, der Interpreter
+      # ohne site-packages (-I -S), damit kein installiertes Paket (.pth-Datei) mitläuft. pip läuft davor, ohne Token.
       - run: pip install pyoxipng==9.1.1 pillow==11.3.0
       - name: "Bild-Artefakte der CI holen (Rückfall: eingecheckte Bilder)"
         env:
           GH_TOKEN: ${{ github.token }}
-        run: python tools/ci/bilder_holen.py "$RUNNER_TEMP/bilder"
+        run: python -I -S tools/ci/bilder_holen.py "$RUNNER_TEMP/bilder"
       - name: Bilder der Plattformen ablegen
         run: python tools/website_bilder.py --artefakte "$RUNNER_TEMP/bilder"
       - run: mkdocs build --strict
