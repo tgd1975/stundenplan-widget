@@ -16,7 +16,8 @@ android:
   womit: "Android {versionen} im Emulator"
   zeile: "mit Android {versionen}"
   dabei: Die Widgets selbst laufen.
-  geraete: []
+  geraete:
+    - { geraet: Pixel 9, system: Android 17, version: 2.0.0-beta.10, datum: 2026-12-09 }
 
 iphone:
   name: iPhone und iPad
