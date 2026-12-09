@@ -113,6 +113,24 @@ final class StoreTests: StoreTestCase {
         #endif
     }
 
+    /** Liegen gebliebene Zwischendateien (Prozess beim Schreiben beendet) räumt der Start weg – laufende bleiben. */
+    func testStartRemovesOrphanedTempFiles() throws {
+        let old = dir.appendingPathComponent(".config.json.\(UUID().uuidString)")
+        let fresh = dir.appendingPathComponent(".state-a1.json.\(UUID().uuidString)")
+        let foreign = dir.appendingPathComponent(".fremd.txt.\(UUID().uuidString)")
+        for url in [old, fresh, foreign] { try Data("{}".utf8).write(to: url) }
+        let past = Date().addingTimeInterval(-PrivateFiles.tempMaxAge - 60)
+        for url in [old, foreign] {
+            try FileManager.default.setAttributes([.modificationDate: past], ofItemAtPath: url.path)
+        }
+        _ = try Store(dir: dir, secrets: secrets, ownFolder: false)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path), "alt: weg")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fresh.path), "läuft womöglich noch: bleibt")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: foreign.path), "nicht vom Speicher: bleibt")
+        XCTAssertFalse(PrivateFiles.isTempFile(".config.json"))
+        XCTAssertFalse(PrivateFiles.isTempFile("config.json.\(UUID().uuidString)"))
+    }
+
     /** SI-6: Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner; nichts wird gespeichert, auch kein Passwort. */
     func testUnavailableStoreSavesNothingAnywhere() throws {
         let blocker = dir.appendingPathComponent("datei")

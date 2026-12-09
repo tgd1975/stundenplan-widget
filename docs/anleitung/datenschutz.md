@@ -35,7 +35,8 @@ Jedes Gerät legt das Passwort in den geschützten Speicher, den das System daf�
     App und Widgets dürfen es beide lesen, weil sie zur selben App Group gehören.
 
     Einstellungen und zuletzt geladene Daten kommen in kein Backup. Sie gehen also weder in die
-    iCloud noch auf einen Computer. Auf einem neuen Gerät gibst du die Zugänge neu ein.
+    iCloud noch auf einen Computer. Auf einem neuen Gerät gibst du die Zugänge neu ein. Backups aus
+    der Zeit vor diesem Update können sie noch enthalten. Löschst du ein solches Backup, sind sie weg.
 
 ??? info "Genauer: Mac"
     Das Passwort liegt nur im Anmelde-Schlüsselbund dieses Macs. In den iCloud-Schlüsselbund kommt

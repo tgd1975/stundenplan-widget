@@ -34,6 +34,28 @@ enum PrivateFiles {
     }
 
     /**
+     * Beim Start: eine vorhandene Datei markieren, wenn sie es noch nicht ist. Scheitert das, bleibt der Speicher
+     * benutzbar – das nächste Schreiben ersetzt die Datei durch eine markierte, der nächste Start versucht es wieder.
+     */
+    static func markExisting(_ url: URL) {
+        #if canImport(Darwin)
+        guard excludeFromBackup else { return }
+        if (try? url.resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup) == true { return }
+        try? markNoBackup(url)
+        #endif
+    }
+
+    /** Zwischendatei von `write` (`.<Datei des Speichers>.<UUID>`). */
+    static func isTempFile(_ name: String) -> Bool {
+        guard name.hasPrefix("."), let dot = name.lastIndex(of: "."), dot > name.startIndex else { return false }
+        let base = String(name[name.index(after: name.startIndex)..<dot])
+        return isStoreFile(base) && UUID(uuidString: String(name[name.index(after: dot)...])) != nil
+    }
+
+    /** Älter als das ist eine Zwischendatei liegen geblieben (Prozess beendet) – nie die eines laufenden Schreibens. */
+    static let tempMaxAge: TimeInterval = 600
+
+    /**
      * Die Dateien, die der Speicher selbst anlegt – nur an ihnen werden Rechte gesetzt, nie an fremden Dateien oder
      * Unterordnern (im Ordner der App Group liegt zum Beispiel `Library/`).
      */
@@ -51,13 +73,18 @@ enum PrivateFiles {
     static func prepare(_ dir: URL, ownFolder: Bool = true) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         if ownFolder { try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: dir.path) }
-        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] where isStoreFile(name) {
+        for name in (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [] {
             let path = dir.appendingPathComponent(name).path
             // nur gewöhnliche Dateien (attributesOfItem folgt keinem Link)
-            let type = (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType
-            if type == .typeRegular {
+            let attributes = try? FileManager.default.attributesOfItem(atPath: path)
+            guard attributes?[.type] as? FileAttributeType == .typeRegular else { continue }
+            if isStoreFile(name) {
                 chmod(path, 0o600)
-                try markNoBackup(URL(fileURLWithPath: path))
+                markExisting(URL(fileURLWithPath: path))
+            } else if isTempFile(name), let changed = attributes?[.modificationDate] as? Date,
+                      Date().timeIntervalSince(changed) > tempMaxAge {
+                // liegen gebliebene Zwischendatei: mit Inhalt, aber ohne Namen des Speichers – weg damit
+                unlink(path)
             }
         }
     }
@@ -70,13 +97,13 @@ enum PrivateFiles {
         do {
             let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
             if fchmod(fd, 0o600) != 0 { throw posix() }
+            try markNoBackup(tmp)   // vor dem ersten Byte: die Daten stehen nie in einer Datei ohne Markierung
             try handle.write(contentsOf: data)
             try handle.close()
             #if os(iOS)
             try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                   ofItemAtPath: tmp.path)
             #endif
-            try markNoBackup(tmp)   // vor dem Umbenennen: die Datei ist nie ohne die Markierung zu sehen
             if rename(tmp.path, url.path) != 0 { throw posix() }
         } catch {
             unlink(tmp.path)
