@@ -122,6 +122,7 @@ nav:
       - Geprüfte Geräte: anleitung/geprueft.md
       - Was ist neu: anleitung/neu.md
       - Datenschutz: anleitung/datenschutz.md
+      - Technischer Hintergrund: anleitung/technik.md
 
 # Entwickler-Doku (entwicklung/, feste/, DESIGN.md) bleibt nur im Repo und wird auf GitHub gelesen.
 exclude_docs: |
