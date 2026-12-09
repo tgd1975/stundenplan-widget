@@ -48,6 +48,7 @@ partial class T
         UntisClient.AllowLocalHttp = true;   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         Section("Palette gegen tokens.json", PaletteTokens);
         Section("Present: was ein Widget zeigt", PresentRules);
+        Section("Kompakte Sicht, überfällige Hausübungen", CompactAndOverdue);
         Section("Refresh: wann geladen wird", RefreshRules);
         Section("Gemeinsame Fälle: Regeln", CommonRules);
         Section("Gemeinsame Fälle: Auslesen", CommonParsing);

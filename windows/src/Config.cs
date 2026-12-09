@@ -31,6 +31,8 @@ namespace StundenplanWidget
         public string Section = "timetable";   // Sammel: aktiver Reiter
         public List<string> Tabs = new List<string>();   // Sammel: gewählte Bereiche, leer = alle
         public string Presentation = "list";   // Sammel: Darstellung, "list" (Vorgabe) oder "tabs"
+        public bool Compact;                   // Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“
+        public bool Overdue;                   // Hausübungen und Sammel: auch überfällige zeigen
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
         public int Height;                     // 0 = so hoch wie der Inhalt, sonst fest (kürzt ganze Einträge)
         public bool TopMost;
@@ -44,7 +46,8 @@ namespace StundenplanWidget
 
     /// Einstellungen in %APPDATA%\StundenplanWidget\config.txt (Passwörter per DPAPI verschlüsselt).
     /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>
-    /// (tabs: Bereiche des Sammelwidgets, kommagetrennt, leer = alle; presentation: list oder tabs, fehlt = list),
+    /// (tabs: Bereiche des Sammelwidgets, kommagetrennt, leer = alle; presentation: list oder tabs, fehlt = list;
+    /// compact und overdue: 1 = ein, fehlt = aus),
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
@@ -213,6 +216,8 @@ namespace StundenplanWidget
                         case "section": w.Section = Array.IndexOf(Views.Sections, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
                         case "tabs": w.Tabs = ParseTabs(v); break;
                         case "presentation": w.Presentation = v.Trim() == Views.PresentationTabs ? Views.PresentationTabs : Views.PresentationList; break;
+                        case "compact": w.Compact = v.Trim() == "1"; break;
+                        case "overdue": w.Overdue = v.Trim() == "1"; break;
                         case "x": w.X = ToInt(v, int.MinValue); break;
                         case "y": w.Y = ToInt(v, int.MinValue); break;
                         case "width": w.Width = Clamp(ToInt(v, 300), MinWidth, MaxWidth); break;
@@ -360,6 +365,7 @@ namespace StundenplanWidget
             {
                 string p = "widget." + x.Id + ".";
                 w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section); w(p + "tabs", string.Join(",", x.Tabs.ToArray())); w(p + "presentation", x.Presentation);
+                w(p + "compact", x.Compact ? "1" : "0"); w(p + "overdue", x.Overdue ? "1" : "0");
                 w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "height", x.Height); w(p + "topmost", x.TopMost ? "1" : "0");
             }
             string tmp = FilePath + ".tmp";

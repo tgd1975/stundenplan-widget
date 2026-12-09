@@ -82,9 +82,11 @@ namespace StundenplanWidget
         public bool Faded;   // erledigt: alles zurückgenommen
     }
 
-    /// Eine Stunde im Stundenplan.
+    /// Eine Stunde im Stundenplan. Compact (Einstellung „Kompakt – eine Zeile je Stunde“): eine einzige Zeile, Start trägt
+    /// „von–bis“, End und Detail sind leer.
     public class LessonLine
     {
+        public bool Compact;
         public string Period = "", Start = "", End = "", Room = "", Subject = "", Detail = "", Pill = "";
         public bool IsNow, Dim, Strike;   // läuft jetzt; vorbei oder entfallen (zurückgenommen); Fach durchgestrichen
         public Tone Bar = Tone.None, RoomTone = Tone.Muted, DetailTone = Tone.Muted, PillTone = Tone.Change;
@@ -98,6 +100,7 @@ namespace StundenplanWidget
         public List<LessonLine> Lessons;  // Stundenplan, sonst null
         public List<Entry> Entries;       // Liste, sonst null
         public bool Grid;                 // Stundennummer-Spalte
+        public int Focus = -1;            // Stundenplan von heute: Index der Stunde, die bei knappem Platz oben stehen soll (Timetable.LessonFocus)
         public int Total;                 // Zahl der Einträge vor dem Kürzen (Sammelwidget als Liste)
         public int More;                  // so viele weitere fielen weg: „+ N weitere“ (Sammelwidget als Liste)
         public string Empty = "";         // Hinweis, wenn nichts da ist ("" = keiner)
@@ -267,8 +270,8 @@ namespace StundenplanWidget
             var b = new Block();
             switch (section)
             {
-                case "timetable": Timetable_(b, board, kid, view, now); break;
-                case "homework": b.Entries = HomeworkEntries(kid, today, limit); b.Empty = Texte.LeerHausuebungen; break;
+                case "timetable": Timetable_(b, board, def, kid, view, now); break;
+                case "homework": b.Entries = HomeworkEntries(kid, today, limit, def.Overdue); b.Empty = Texte.LeerHausuebungen; break;
                 case "exams": b.Entries = ExamEntries(kid, today, limit); b.Empty = Texte.LeerTests; break;
                 case "classreg":
                     if (kid.Data.Error(section) == Views.ClassregNotOffered)   // kein Fehler, „keine Einträge“ wüssten wir nicht
@@ -285,11 +288,12 @@ namespace StundenplanWidget
             return b;
         }
 
-        static void Timetable_(Block b, Board board, Kid kid, DayView view, DateTime now)
+        static void Timetable_(Block b, Board board, WidgetDef def, Kid kid, DayView view, DateTime now)
         {
             if (view != null && view.HasDay)
             {
-                b.Lessons = Lines(board.Cfg, view, now);
+                b.Lessons = Lines(board.Cfg, view, now, def.Compact);
+                if (view.IsToday) b.Focus = Timetable.LessonFocus(view.Lessons, now);
                 foreach (var l in view.Lessons) if (l.PeriodFrom.Length > 0) b.Grid = true;
                 return;
             }
@@ -314,12 +318,26 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Stundenplan
-        static List<LessonLine> Lines(Config cfg, DayView view, DateTime now)
+        static List<LessonLine> Lines(Config cfg, DayView view, DateTime now, bool compact)
         {
             var list = new List<LessonLine>();
             int nowMin = now.Hour * 60 + now.Minute;
+            bool grid = false;
+            foreach (var l in view.Lessons) if (l.PeriodFrom.Length > 0) grid = true;
             foreach (var l in view.Lessons)
             {
+                if (compact)
+                {
+                    var c = Timetable.Compact(l, now, cfg.ShortNames, grid);
+                    var line = new LessonLine();
+                    line.Compact = true;
+                    line.Period = c.Period; line.Start = c.Time; line.Subject = c.Subject; line.SubjectTone = c.SubjectTone == Tone.None ? Tone.Ink : c.SubjectTone;
+                    line.Strike = c.Strike; line.Room = c.Room; line.RoomTone = c.RoomTone == Tone.None ? Tone.Muted : c.RoomTone;
+                    line.Pill = c.Pill; line.PillTone = c.PillTone == Tone.None ? Tone.Change : c.PillTone;
+                    line.Bar = c.Bar; line.IsNow = c.Current; line.Dim = c.Faded;
+                    list.Add(line);
+                    continue;
+                }
                 var r = new LessonLine();
                 bool isNow = view.IsToday && nowMin >= Timetable.Minutes(l.Start) && nowMin < Timetable.Minutes(l.End);
                 bool past = view.IsToday && nowMin >= Timetable.Minutes(l.End);
@@ -389,16 +407,18 @@ namespace StundenplanWidget
             return list;
         }
 
-        public static List<Entry> HomeworkEntries(Kid kid, DateTime today, int limit)
+        public static List<Entry> HomeworkEntries(Kid kid, DateTime today, int limit) { return HomeworkEntries(kid, today, limit, false); }
+
+        /// overdue (Einstellung des Widgets): auch die überfälligen, zuerst und in Rot.
+        public static List<Entry> HomeworkEntries(Kid kid, DateTime today, int limit, bool overdue)
         {
             var list = new List<Entry>();
-            int soonLimit = UntisClient.ToUntisDate(today.AddDays(1));
-            foreach (var h in Views.HomeworkView(kid.Data.Homework, today))
+            foreach (var h in Views.HomeworkView(kid.Data.Homework, today, overdue))
             {
                 if (list.Count >= limit) break;
-                bool soon = !h.Completed && h.DueDate <= soonLimit;
+                Tone accent = ToneOf(Views.HomeworkAccent(h, today));
                 var it = new Entry();
-                if (soon) { it.Bar = Tone.Change; it.LeftTone = Tone.Change; }
+                if (accent != Tone.None) { it.Bar = accent; it.LeftTone = accent; }
                 it.Left = Views.DayLabel(h.DueDate, today);
                 it.Title = h.Completed ? Texte.HausuebungErledigt(h.Subject) : h.Subject;
                 it.Detail = h.Remark.Length > 0 ? Texte.HausuebungTextMitBemerkung(h.Text, h.Remark) : h.Text;

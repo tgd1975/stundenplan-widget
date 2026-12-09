@@ -132,11 +132,85 @@ namespace StundenplanWidget
             return view;
         }
 
+        /// Fach: kurz („M“) oder lang („Mathematik“), jeweils mit dem anderen als Ersatz.
+        public static string LessonSubject(Lesson l, bool shortNames)
+        {
+            return shortNames ? (l.Subject.Length > 0 ? l.Subject : l.SubjectLong) : (l.SubjectLong.Length > 0 ? l.SubjectLong : l.Subject);
+        }
+
+        /// Kompakte Zeile einer Stunde (nach Merge). grid: hat der Tag Stundennummern – sonst entfällt die Spalte.
+        /// Laufend und vergangen gibt es nur am heutigen Tag.
+        public static CompactLine Compact(Lesson l, DateTime now, bool shortNames, bool grid)
+        {
+            int nowMin = now.Hour * 60 + now.Minute;
+            bool today = l.Date == UntisClient.ToUntisDate(now.Date);
+            bool current = today && Minutes(l.Start) <= nowMin && nowMin < Minutes(l.End);
+            bool past = today && nowMin >= Minutes(l.End);
+            string tag = LessonTag(l, Texte.TagRaumaenderung);
+            var c = new CompactLine();
+            if (grid) c.Period = l.PeriodTo.Length == 0 || l.PeriodTo == l.PeriodFrom ? l.PeriodFrom : Texte.VonBis(l.PeriodFrom, l.PeriodTo);
+            c.Time = Texte.VonBis(Hhmm(l.Start), Hhmm(l.End));
+            c.Subject = LessonSubject(l, shortNames);
+            c.SubjectTone = l.Cancelled ? Tone.Cancel : Tone.None;
+            c.Strike = l.Cancelled;
+            c.Room = l.Room.Length > 0 ? l.Room : l.RoomLong;
+            c.RoomTone = l.RoomChanged && !l.Cancelled ? Tone.Change : Tone.None;
+            c.Pill = tag == Texte.TagRaumaenderung ? Texte.StundeMarkeRaumKurz : tag;
+            c.PillTone = l.Cancelled ? Tone.Cancel : l.Exam ? Tone.Exam : tag.Length > 0 ? Tone.Change : Tone.None;
+            c.Bar = l.Cancelled ? Tone.Cancel : l.Exam ? Tone.Exam : l.Changed ? Tone.Change : current ? Tone.Accent : Tone.None;
+            c.Current = current;
+            c.Faded = past || l.Cancelled;
+            return c;
+        }
+
+        /// Welche Stunde bei knappem Platz oben stehen soll (Index in DayView.Lessons): am heutigen Tag die laufende, in einer
+        /// Pause die nächste, vor Beginn die erste; nach der letzten Stunde und an jedem anderen Tag die erste.
+        public static int LessonFocus(List<Lesson> lessons, DateTime now)
+        {
+            int today = UntisClient.ToUntisDate(now.Date);
+            int nowMin = now.Hour * 60 + now.Minute;
+            for (int i = 0; i < lessons.Count; i++)
+                if (lessons[i].Date == today && nowMin < Minutes(lessons[i].End)) return i;
+            return 0;
+        }
+
+        /// Erste gezeigte Stunde, wenn nur capacity Stunden passen: LessonFocus oben, aber nie weiter, als dass die letzte
+        /// Stunde noch unten steht (wie ein Scrollen bis zum Ende der Liste); passt alles, 0.
+        public static int FirstVisible(List<Lesson> lessons, DateTime now, int capacity)
+        {
+            int n = lessons.Count;
+            if (capacity <= 0 || n <= capacity) return 0;
+            return Math.Min(LessonFocus(lessons, now), n - capacity);
+        }
+
         /// Marke einer Stunde („Entfall“, „Prüfung“, …); roomTag ist der Text bei geänderter Raum (Pill: kurz, Übersicht: lang).
         public static string LessonTag(Lesson l, string roomTag)
         {
             return l.Cancelled ? Texte.TagEntfall : l.Exam ? Texte.TagPruefung : l.TeacherChanged ? Texte.TagVertretung
                  : l.RoomChanged ? roomTag : l.Irregular ? Texte.TagAenderung : "";
+        }
+    }
+
+    /// Die eine Zeile einer Stunde in der kompakten Sicht (Einstellung „Kompakt – eine Zeile je Stunde“, compact_line in
+    /// linux/untis.py): Nummer, Uhrzeit „von–bis“, Fach, Raum, bei einer Änderung die Pill. Farben als Tone.
+    public class CompactLine
+    {
+        public string Period = "", Time = "", Subject = "", Room = "", Pill = "";
+        public Tone SubjectTone = Tone.None, RoomTone = Tone.None, PillTone = Tone.None, Bar = Tone.None;
+        public bool Strike, Current, Faded;
+
+        public override bool Equals(object o)
+        {
+            var c = o as CompactLine;
+            return c != null && Period == c.Period && Time == c.Time && Subject == c.Subject && Room == c.Room && Pill == c.Pill
+                && SubjectTone == c.SubjectTone && RoomTone == c.RoomTone && PillTone == c.PillTone && Bar == c.Bar
+                && Strike == c.Strike && Current == c.Current && Faded == c.Faded;
+        }
+        public override int GetHashCode() { return Time.GetHashCode() ^ Subject.GetHashCode(); }
+        public override string ToString()
+        {
+            return string.Join("|", new string[] { Period, Time, Subject, SubjectTone.ToString(), Strike.ToString(), Room, RoomTone.ToString(),
+                Pill, PillTone.ToString(), Bar.ToString(), Current.ToString(), Faded.ToString() });
         }
     }
 
@@ -336,22 +410,59 @@ namespace StundenplanWidget
             return parts.Length > 0 ? parts[0] : "";
         }
 
-        /// Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage.
-        public static List<Homework> HomeworkView(List<Homework> hw, DateTime today)
+        /// So weit zurück zeigt die Einstellung „Überfällige Hausübungen zeigen“ (= der Abruf, HomeworkFrom).
+        public const int HomeworkOverdueDays = -UntisClient.HomeworkFrom;
+
+        /// Überfällig: nicht erledigt und der Termin liegt vor heute. WebUntis hat dafür kein eigenes Feld (nur completed und
+        /// dueDate, docs/entwicklung/schnittstellen.md); „überfällig“ ist abgeleitet.
+        public static bool HomeworkOverdue(Homework h, DateTime today) { return !h.Completed && h.DueDate < U(today); }
+
+        /// Orange: nicht erledigt und bis morgen fällig (auch überfällig).
+        public static bool HomeworkDueSoon(Homework h, DateTime today) { return !h.Completed && h.DueDate <= U(today.AddDays(1)); }
+
+        /// Farbe einer Hausübung in der Liste: überfällig "red", bis morgen fällig "orange", sonst "".
+        public static string HomeworkAccent(Homework h, DateTime today)
         {
-            int t = U(today);
-            var open = new List<Homework>(); var done = new List<Homework>();
+            return HomeworkOverdue(h, today) ? "red" : HomeworkDueSoon(h, today) ? "orange" : "";
+        }
+
+        public static List<Homework> HomeworkView(List<Homework> hw, DateTime today) { return HomeworkView(hw, today, false); }
+
+        /// Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage. overdue (Einstellung des Widgets):
+        /// zuerst die überfälligen der letzten HomeworkOverdueDays Tage.
+        public static List<Homework> HomeworkView(List<Homework> hw, DateTime today, bool overdue)
+        {
+            int t = U(today), first = U(today.AddDays(-HomeworkOverdueDays));
+            var late = new List<Homework>(); var open = new List<Homework>(); var done = new List<Homework>();
             foreach (var h in hw)
+            {
                 if (h.DueDate >= t) (h.Completed ? done : open).Add(h);
+                else if (overdue && HomeworkOverdue(h, today) && h.DueDate >= first) late.Add(h);
+            }
             Comparison<Homework> cmp = delegate (Homework a, Homework b)
             {
                 int c = a.DueDate.CompareTo(b.DueDate);
                 return c != 0 ? c : string.CompareOrdinal(a.Subject, b.Subject);
             };
+            Timetable.StableSort(late, cmp);
             Timetable.StableSort(open, cmp);
             Timetable.StableSort(done, cmp);
-            open.AddRange(done);
-            return open;
+            late.AddRange(open);
+            late.AddRange(done);
+            return late;
+        }
+
+        // ------------------------------------------------------------ Kind einer Widget-Einstellung
+
+        /// Zeigt die Einstellung die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge (Schlüssel „konto:schülerId“).
+        public static bool KidChoiceShown(List<string> kidKeys) { return kidKeys.Count != 1; }
+
+        /// Kind eines Widgets: ein eingerichtetes (stored, auch „alle“) behält seins; ein neues (stored null) bekommt bei einem
+        /// Kind dieses fest. "" = alle Kinder (wie WidgetDef.ChildKey).
+        public static string KidForWidget(List<string> kidKeys, string stored)
+        {
+            if (stored != null) return stored;
+            return kidKeys.Count == 1 ? kidKeys[0] : "";
         }
 
         public static List<Exam> ExamsView(List<Exam> exams, DateTime today)

@@ -1,6 +1,7 @@
 """linux/untis.py: Abruf, Fehlertexte, nur https (SI-5), gegen den Mock-Server.
 Start: python3 -m unittest linux/test_untis.py   (mit laufendem Mock-Server zusätzlich STUNDENPLAN_MOCK=http://127.0.0.1:8765, siehe Skill lokal-testen)
 """
+import dataclasses
 import datetime as dt
 import io
 import json
@@ -296,6 +297,22 @@ class AbrufRobust(unittest.TestCase):
         self.assertFalse([l for l in cd.lessons if l.date == 20261345])
         self.assertEqual([0, 0, 0, 0], [u.parse_date(x) for x in ("2026-02-30", 20261345, "20261301", float("nan"))])
         self.assertEqual(20240229, u.parse_date("2024-02-29"))   # Schalttag
+
+    def test_ueberfaellige_hausuebungen_sind_abgeleitet_auf_beiden_wegen(self):
+        """WebUntis kennt neben `completed` kein Feld „überfällig“ (weder REST noch alte Schnittstelle): überfällig ist nicht
+        erledigt und fällig vor heute (u.homework_overdue); der Mock liefert dafür nur completed und dueDate."""
+        self.config("ueberfaellig=1")
+        for rest in (200, 403):   # REST und der Rückfall auf api/homeworks/lessons
+            with self.subTest(rest=rest):
+                self.config(f"homeworkRest={rest}")
+                hw = self.abruf("max").children[0].homework
+                self.assertEqual(4 + 3, len(hw))
+                self.assertEqual({"completed", "dueDate", "date", "id", "subject", "text", "remark"},
+                                 {f.name for f in dataclasses.fields(hw[0])})
+                spaet = [h.text for h in u.homework_view(hw, self.HEUTE, True) if u.homework_overdue(h, self.HEUTE)]
+                self.assertEqual(["Vocabulary Unit 3 wiederholen", "Gedicht auswendig lernen"], spaet)   # nach Termin, nicht die alte
+                self.assertEqual([], [h for h in u.homework_view(hw, self.HEUTE) if u.homework_overdue(h, self.HEUTE)])
+        self.config("reset=1")
 
     def test_http_ausnahmen_sind_verbindungsfehler(self):
         import http.client

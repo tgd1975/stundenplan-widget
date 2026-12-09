@@ -155,6 +155,73 @@ object Rules {
         return null
     }
 
+    /** Fach: kurz („M“) oder lang („Mathematik“), jeweils mit dem anderen als Ersatz. */
+    fun lessonSubject(l: Lesson, shortNames: Boolean) =
+        if (shortNames) l.subject.ifEmpty { l.subjectLong } else l.subjectLong.ifEmpty { l.subject }
+
+    /**
+     * Die eine Zeile einer Stunde in der kompakten Sicht (Einstellung „Kompakt – eine Zeile je Stunde“, compact_line in
+     * linux/untis.py): Nummer, Uhrzeit „von–bis“, Fach, Raum, bei einer Änderung die Pill. Farben als Accent.
+     */
+    data class CompactLine(
+        val period: String = "", val time: String = "", val subject: String = "", val subjectAccent: Accent = Accent.NONE,
+        val strike: Boolean = false, val room: String = "", val roomAccent: Accent = Accent.NONE, val pill: String = "",
+        val pillAccent: Accent = Accent.NONE, val bar: Accent = Accent.NONE, val current: Boolean = false, val faded: Boolean = false,
+    )
+
+    /** [grid]: hat der Tag Stundennummern – sonst entfällt die Spalte. Laufend und vergangen gibt es nur am heutigen Tag. */
+    fun compactLine(l: Lesson, now: LocalDateTime, shortNames: Boolean = false, grid: Boolean = true): CompactLine {
+        val nowMin = now.hour * 60 + now.minute
+        val today = l.date == toUntis(now.toLocalDate())
+        val current = today && minutes(l.start) <= nowMin && nowMin < minutes(l.end)
+        val past = today && nowMin >= minutes(l.end)
+        val tag = lessonTag(l)
+        val period = when {
+            !grid -> ""
+            l.periodTo.isEmpty() || l.periodTo == l.periodFrom -> l.periodFrom
+            else -> Texte.vonBis(l.periodFrom, l.periodTo)
+        }
+        return CompactLine(
+            period = period, time = Texte.vonBis(hhmm(l.start), hhmm(l.end)), subject = lessonSubject(l, shortNames),
+            subjectAccent = if (l.cancelled) Accent.RED else Accent.NONE, strike = l.cancelled,
+            room = l.room.ifEmpty { l.roomLong }, roomAccent = if (l.roomChanged && !l.cancelled) Accent.ORANGE else Accent.NONE,
+            pill = if (tag == Texte.tagRaumaenderung) Texte.stundeMarkeRaumKurz else tag,
+            pillAccent = when { l.cancelled -> Accent.RED; l.exam -> Accent.PURPLE; tag.isNotEmpty() -> Accent.ORANGE; else -> Accent.NONE },
+            bar = when { l.cancelled -> Accent.RED; l.exam -> Accent.PURPLE; l.changed -> Accent.ORANGE; current -> Accent.BLUE; else -> Accent.NONE },
+            current = current, faded = past || l.cancelled,
+        )
+    }
+
+    /**
+     * Welche Stunde bei knappem Platz oben stehen soll (Index in [DayView.lessons]): am heutigen Tag die laufende, in einer
+     * Pause die nächste, vor Beginn die erste; nach der letzten Stunde und an jedem anderen Tag die erste.
+     */
+    fun lessonFocus(lessons: List<Lesson>, now: LocalDateTime): Int {
+        val today = toUntis(now.toLocalDate())
+        val nowMin = now.hour * 60 + now.minute
+        val i = lessons.indexOfFirst { it.date == today && nowMin < minutes(it.end) }
+        return if (i < 0) 0 else i
+    }
+
+    /**
+     * Erste gezeigte Stunde, wenn nur [capacity] Stunden passen: [lessonFocus] oben, aber nie weiter, als dass die letzte
+     * Stunde noch unten steht (wie ein Scrollen bis zum Ende der Liste); passt alles, 0.
+     */
+    fun firstVisible(lessons: List<Lesson>, now: LocalDateTime, capacity: Int): Int {
+        val n = lessons.size
+        if (capacity <= 0 || n <= capacity) return 0
+        return minOf(lessonFocus(lessons, now), n - capacity)
+    }
+
+    // ------------------------------------------------------------------ Kind einer Widget-Einstellung
+
+    /** Zeigt die Einstellung die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge (Schlüssel „konto:schülerId“). */
+    fun kidChoiceShown(kidKeys: List<String>) = kidKeys.size != 1
+
+    /** Kind eines Widgets: ein eingerichtetes ([stored], auch „alle“) behält seins; ein neues bekommt bei einem Kind dieses fest. */
+    fun kidForWidget(kidKeys: List<String>, stored: String? = null): String =
+        stored ?: if (kidKeys.size == 1) kidKeys[0] else WidgetSpec.ALL
+
     fun lessonTag(l: Lesson) = when {
         l.cancelled -> Texte.tagEntfall
         l.exam -> Texte.tagPruefung
@@ -190,12 +257,36 @@ object Rules {
 
     // ------------------------------------------------------------------ Listen für die Widgets
 
-    /** Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage. */
-    fun homeworkView(hw: List<Homework>, today: LocalDate): List<Homework> {
+    /** So weit zurück zeigt die Einstellung „Überfällige Hausübungen zeigen“ (= der Abruf, HOMEWORK_FROM). */
+    const val HOMEWORK_OVERDUE_DAYS = -HOMEWORK_FROM
+
+    /**
+     * Überfällig: nicht erledigt und der Termin liegt vor heute. WebUntis hat dafür kein eigenes Feld (nur `completed` und
+     * `dueDate`, docs/entwicklung/schnittstellen.md); „überfällig“ ist abgeleitet.
+     */
+    fun homeworkOverdue(h: Homework, today: LocalDate) = !h.completed && h.dueDate < toUntis(today)
+
+    /**
+     * Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage. [overdue] (Einstellung des
+     * Widgets): zuerst die überfälligen der letzten [HOMEWORK_OVERDUE_DAYS] Tage.
+     */
+    fun homeworkView(hw: List<Homework>, today: LocalDate, overdue: Boolean = false): List<Homework> {
         val t = toUntis(today)
+        val first = toUntis(today.minusDays(HOMEWORK_OVERDUE_DAYS))
         val order = compareBy<Homework>({ it.dueDate }, { it.subject })
-        return hw.filter { !it.completed && it.dueDate >= t }.sortedWith(order) +
+        val late = if (overdue) hw.filter { homeworkOverdue(it, today) && it.dueDate >= first }.sortedWith(order) else emptyList()
+        return late + hw.filter { !it.completed && it.dueDate >= t }.sortedWith(order) +
             hw.filter { it.completed && it.dueDate >= t }.sortedWith(order)
+    }
+
+    /** Orange: nicht erledigt und bis morgen fällig (auch überfällig). */
+    fun homeworkDueSoon(h: Homework, today: LocalDate) = !h.completed && h.dueDate <= toUntis(today.plusDays(1))
+
+    /** Farbe einer Hausübung in der Liste: überfällig rot, bis morgen fällig orange, sonst keine. */
+    fun homeworkAccent(h: Homework, today: LocalDate): Accent = when {
+        homeworkOverdue(h, today) -> Accent.RED
+        homeworkDueSoon(h, today) -> Accent.ORANGE
+        else -> Accent.NONE
     }
 
     fun examsView(exams: List<Exam>, today: LocalDate): List<Exam> {

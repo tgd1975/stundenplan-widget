@@ -110,7 +110,11 @@ final class GemeinsamRegelnTests: XCTestCase {
 
     func testListenDerWidgets() {
         for f in abschnitt(doc, "homework_view") {
-            XCTAssertEqual(Rules.homeworkView(list(f["eingabe"], homework), tag(f["heute"])), list(f["ergebnis"], homework), f.s("name"))
+            XCTAssertEqual(Rules.homeworkView(list(f["eingabe"], homework), tag(f["heute"]), overdue: truthy(f["ueberfaellig"])),
+                           list(f["ergebnis"], homework), f.s("name"))
+        }
+        for f in abschnitt(doc, "homework_accent", mindestens: 5) {
+            XCTAssertEqual(Rules.homeworkAccent(homework(f["hausuebung"]), tag(f["heute"])), accent(f.s("ergebnis")), f.s("name"))
         }
         for f in abschnitt(doc, "exams_view") {
             XCTAssertEqual(Rules.examsView(list(f["eingabe"], exam), tag(f["heute"])), list(f["ergebnis"], exam), f.s("name"))
@@ -122,6 +126,43 @@ final class GemeinsamRegelnTests: XCTestCase {
         for f in abschnitt(doc, "messages_view") {
             XCTAssertEqual(Rules.messagesView(list(f["eingabe"], message), tag(f["heute"]), days: f.i("tage")),
                            list(f["ergebnis"], message), f.s("name"))
+        }
+    }
+
+    private func accent(_ token: String) -> Accent {
+        ["cancel": .red, "change": .orange, "exam": .purple, "accent": .blue][token] ?? .none
+    }
+
+    func testKompakteZeile() {
+        for f in abschnitt(doc, "compact_line", mindestens: 20) {
+            let o = f.obj("ergebnis") ?? JSON.object([:])
+            let soll = Rules.CompactLine(
+                period: o.s("period"), time: o.s("time"), subject: o.s("subject"), subjectAccent: accent(o.s("subject_accent")),
+                strike: truthy(o["strike"]), room: o.s("room"), roomAccent: accent(o.s("room_accent")), pill: o.s("pill"),
+                pillAccent: accent(o.s("pill_accent")), bar: accent(o.s("bar")), current: truthy(o["current"]), faded: truthy(o["faded"]))
+            let raster = f["raster"] == nil ? true : truthy(f["raster"])
+            XCTAssertEqual(Rules.compactLine(lesson(f["stunde"]), zeit(f["jetzt"]), shortNames: truthy(f["kurznamen"]), grid: raster),
+                           soll, f.s("name"))
+        }
+    }
+
+    func testObenStehendeStunde() {
+        for f in abschnitt(doc, "first_visible", mindestens: 15) {
+            let stunden = lessons(f["stunden"])
+            let jetzt = zeit(f["jetzt"])
+            let soll = f.obj("ergebnis") ?? JSON.object([:])
+            XCTAssertEqual([Rules.lessonFocus(stunden, jetzt), Rules.firstVisible(stunden, jetzt, capacity: f.i("kapazitaet"))],
+                           [soll.i("fokus"), soll.i("erste")], f.s("name"))
+        }
+    }
+
+    func testKindAuswahl() {
+        for f in abschnitt(doc, "kid_choice", mindestens: 8) {
+            let kinder = (f.arr("kinder") ?? []).map { asStr($0) }
+            let soll = f.obj("ergebnis") ?? JSON.object([:])
+            let gespeichert: String? = f["gespeichert"] == nil ? nil : f.s("gespeichert")
+            XCTAssertEqual(Rules.kidChoiceShown(kinder), truthy(soll["auswahl"]), f.s("name"))
+            XCTAssertEqual(Rules.kidForWidget(kinder, stored: gespeichert), soll.s("kind"), f.s("name"))
         }
     }
 

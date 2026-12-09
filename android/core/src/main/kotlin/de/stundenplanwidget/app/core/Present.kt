@@ -53,9 +53,11 @@ data class Kid(val accountId: String, val user: String, val data: ChildData, val
 /**
  * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln, aktiver Reiter
  * und gewählte Bereiche des Sammel-Widgets (leer = alle) sowie dessen Darstellung (Liste oder Reiter).
+ * [compact]: Stundenplan (auch im Sammel) in einer Zeile je Stunde; [overdue]: Hausübungen (auch im Sammel) mit den überfälligen.
  */
 data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val section: String = "timetable",
-                      val tabs: List<String> = emptyList(), val layout: String = LIST) {
+                      val tabs: List<String> = emptyList(), val layout: String = LIST,
+                      val compact: Boolean = false, val overdue: Boolean = false) {
     val isAll: Boolean get() = kid.trim().lowercase() in setOf("", "alle", "all", "*")
 
     /** Darstellung des Sammel-Widgets: Reiter nur bei "tabs"; fehlt der Wert oder ist er unbekannt, gilt die Liste. */
@@ -81,7 +83,8 @@ enum class RowType { LESSON, ITEM, SECTION, MORE, NOTE }
 enum class EmptyAction { REFRESH, SETUP, CONFIGURE }
 
 /**
- * Eine Listenzeile. LESSON: Stunde | Beginn/Ende | Fach/Detail | Raum/Markierung.
+ * Eine Listenzeile. LESSON: Stunde | Beginn/Ende | Fach/Detail | Raum/Markierung. Mit [Row.compact] eine einzige Zeile:
+ * Nummer | „von–bis“ (steht in [Row.start]) | Fach | Raum | Pill, ohne Detail.
  * ITEM: links (Datum/Name) | Titel … rechts / Detail.
  */
 data class Row(
@@ -107,6 +110,7 @@ data class Row(
     val pillAccent: Accent = Accent.NONE,
     val accountId: String = "",         // Tippen öffnet WebUntis dieses Zugangs (je Zeile, RFB-22)
     val count: Int = 0,                 // MORE: wie viele Einträge weggelassen sind
+    val compact: Boolean = false,       // LESSON: kompakte Sicht, eine Zeile; start = „08:00–08:45“, end und detail leer
 )
 
 data class Screen(
@@ -118,6 +122,8 @@ data class Screen(
     val section: Section? = null,       // Sammel: aktiver Reiter
     val tabs: List<Section> = emptyList(),  // Sammel: sichtbare Reiter
     val rows: List<Row> = emptyList(),
+    /** Index in [rows] der Stunde, die bei knappem Platz oben stehen soll (Rules.lessonFocus); -1: keine Stundenliste von heute. */
+    val focus: Int = -1,
     val empty: String = "",
     val error: String = "",
     val status: String = "",
@@ -264,7 +270,7 @@ object Present {
     private fun sectionScreen(b: Base, section: Section, tabs: Boolean = false): Screen {
         if (b.kids.isEmpty()) return noKidScreen(b, tabs)
         val h = kidHead(b)
-        val d = sectionData(section, h.kid, b.accounts, b.display, b.now)
+        val d = sectionData(section, h.kid, b.accounts, b.display, b.spec, b.now)
         var empty = d.empty
         var err = b.error
         val sectionError = sectionError(section, h.kid, b.accounts)
@@ -279,7 +285,7 @@ object Present {
             d.title, d.date.ifEmpty { if (section == Section.TIMETABLE) "" else b.todayText },
             kidName = h.name, kidPos = h.pos, canSwitch = h.canSwitch,
             section = if (tabs) section else null, tabs = if (tabs) b.spec.shownTabs else emptyList(),
-            rows = d.rows, empty = empty, error = err, status = b.status, theme = b.theme,
+            rows = d.rows, focus = d.focus, empty = empty, error = err, status = b.status, theme = b.theme,
         )
     }
 
@@ -291,8 +297,9 @@ object Present {
         if (b.kids.isEmpty()) return noKidScreen(b, tabs = false)
         val h = kidHead(b)
         val rows = ArrayList<Row>()
+        var focus = -1
         for (sec in b.spec.shownTabs) {
-            val d = sectionData(sec, h.kid, b.accounts, b.display, b.now)
+            val d = sectionData(sec, h.kid, b.accounts, b.display, b.spec, b.now)
             var empty = d.empty
             var problem = ""
             val sectionError = sectionError(sec, h.kid, b.accounts)
@@ -303,6 +310,7 @@ object Present {
                 if (noTimetableAndError(sec, h.kid)) empty = ""
             }
             rows += Row(RowType.SECTION, d.heading, titleAccent = Accent.BLUE)
+            if (d.focus >= 0) focus = rows.size + d.focus   // der Stundenplan zeigt alle Stunden (list_cut)
             if (d.rows.isEmpty()) {
                 if (empty.isNotEmpty()) rows += Row(RowType.NOTE, empty, titleAccent = Accent.GRAY, accountId = h.kid.accountId)
             } else {
@@ -317,7 +325,7 @@ object Present {
         return Screen(
             if (h.name.isNotEmpty()) Texte.tagtitelHeute else h.kid.firstName, b.todayText,
             kidName = h.name, kidPos = h.pos, canSwitch = h.canSwitch,
-            rows = rows, error = b.error, status = b.status, theme = b.theme,
+            rows = rows, focus = focus, error = b.error, status = b.status, theme = b.theme,
         )
     }
 
@@ -325,17 +333,18 @@ object Present {
 
     /** Inhalt eines Bereichs für ein Kind: Kopf, Zeilen, Text ohne Einträge; heading = Überschrift in der Liste. */
     private class SectionData(val title: String, val date: String, val rows: List<Row>, val empty: String,
-                              val heading: String)
+                              val heading: String, val focus: Int = -1)
 
-    private fun sectionData(section: Section, kid: Kid, accounts: List<AccountView>, display: Display,
+    private fun sectionData(section: Section, kid: Kid, accounts: List<AccountView>, display: Display, spec: WidgetSpec,
                             now: LocalDateTime): SectionData = when (section) {
         Section.TIMETABLE -> {
             val view = Rules.pickDay(kid.data.lessons, now)
             SectionData(view?.title ?: section.title, view?.dateText ?: "",
-                timetableRows(view, display, now, kid.accountId), section.empty,
-                if (view != null) Texte.sammelStundenplanTitel(view.title, view.dateText) else section.title)
+                timetableRows(view, display, now, kid.accountId, spec.compact), section.empty,
+                if (view != null) Texte.sammelStundenplanTitel(view.title, view.dateText) else section.title,
+                if (view != null && view.isToday) Rules.lessonFocus(view.lessons, now) else -1)
         }
-        Section.HOMEWORK -> SectionData(section.title, "", homeworkRows(kid, now), section.empty, section.title)
+        Section.HOMEWORK -> SectionData(section.title, "", homeworkRows(kid, now, spec.overdue), section.empty, section.title)
         Section.EXAMS -> SectionData(section.title, "", examRows(kid, now), section.empty, section.title)
         Section.CLASSREG -> SectionData(section.title, "", classregRows(kid, now), section.empty, section.title)
         Section.ABSENCES -> SectionData(section.title, "", absenceRows(kid, now), section.empty, section.title)
@@ -386,10 +395,16 @@ object Present {
      * (Uhrzeit, Lehrkraft, Raum) in faded; das Fach einer entfallenen, schon vergangenen Stunde bleibt rot. Sonst
      * vergangene Stunden: die Zeile in faded, nur die Raumänderung bleibt orange (wie room_col unter Linux).
      */
-    fun timetableRows(view: DayView?, display: Display, now: LocalDateTime, accountId: String = ""): List<Row> {
+    fun timetableRows(view: DayView?, display: Display, now: LocalDateTime, accountId: String = "", compact: Boolean = false): List<Row> {
         val v = view ?: return emptyList()
         val nowMin = now.hour * 60 + now.minute
         val grid = v.lessons.any { it.periodFrom.isNotEmpty() }
+        if (compact) return v.lessons.map { l ->
+            val c = Rules.compactLine(l, now, display.shortNames, grid)
+            Row(RowType.LESSON, c.subject, titleAccent = c.subjectAccent, faded = c.faded, current = c.current, bar = c.bar,
+                period = if (grid) c.period else null, start = c.time, strike = c.strike, right = c.room, rightAccent = c.roomAccent,
+                pill = c.pill, pillAccent = c.pillAccent, accountId = accountId, compact = true)
+        }
         return v.lessons.map { l ->
             val isNow = v.isToday && Rules.minutes(l.start) <= nowMin && nowMin < Rules.minutes(l.end)
             val past = v.isToday && nowMin >= Rules.minutes(l.end)
@@ -432,12 +447,10 @@ object Present {
         }
     }
 
-    fun homeworkRows(kid: Kid, now: LocalDateTime): List<Row> {
+    fun homeworkRows(kid: Kid, now: LocalDateTime, overdue: Boolean = false): List<Row> {
         val today = now.toLocalDate()
-        val soonLimit = Rules.toUntis(today.plusDays(1))
-        return Rules.homeworkView(kid.data.homework, today).map { h ->
-            val soon = !h.completed && h.dueDate <= soonLimit
-            val accent = if (soon) Accent.ORANGE else Accent.NONE
+        return Rules.homeworkView(kid.data.homework, today, overdue).map { h ->
+            val accent = Rules.homeworkAccent(h, today)
             Row(RowType.ITEM, if (h.completed) Texte.hausuebungErledigt(h.subject) else h.subject, faded = h.completed, bar = accent,
                 left = Rules.dayLabel(h.dueDate, today), leftAccent = accent,
                 detail = if (h.remark.isNotEmpty()) Texte.hausuebungTextMitBemerkung(h.text, h.remark) else h.text, accountId = kid.accountId)

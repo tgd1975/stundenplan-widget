@@ -88,6 +88,47 @@ partial class T
               Timetable.DayNames[1] + " " + Timetable.DayShort[5]);
     }
 
+    // ------------------------------------------------------------ Kompakte Sicht, überfällige Hausübungen, laufende Stunde oben
+    static void CompactAndOverdue()
+    {
+        var board = BilderBoard("standard");
+        var def = BilderWidget("timetable", "list");
+        def.Compact = true;
+        Block b = Build(board, def, 0).Blocks[0];
+        bool all = b.Lessons != null && b.Lessons.Count == 7;
+        foreach (var l in b.Lessons) all = all && l.Compact && l.End.Length == 0 && l.Detail.Length == 0 && l.Start.Length == 11 && l.Start[5] == '–';
+        Check("Kompakt: eine Zeile je Stunde mit von–bis, ohne zweite Zeile", all, b.Lessons[1].Start);
+        Check("Kompakt: laufende Stunde, Entfall, Vertretung, Raum, Prüfung wie ausführlich",
+              b.Lessons[1].IsNow && b.Lessons[1].Bar == Tone.Accent && b.Lessons[1].Start == "08:45–09:30" && b.Lessons[3].Strike && b.Lessons[3].Pill == "Entfall"
+              && b.Lessons[3].PillTone == Tone.Cancel && b.Lessons[3].SubjectTone == Tone.Cancel && b.Lessons[4].Pill == "Vertretung" && b.Lessons[5].Pill == "Raum"
+              && b.Lessons[5].RoomTone == Tone.Change && b.Lessons[6].Pill == "Prüfung" && b.Lessons[0].Dim, b.Lessons[1].Start);
+        Check("Kompakt: Stundennummer bleibt, Standard ist ausführlich",
+              b.Lessons[0].Period == "1" && !Build(board, BilderWidget("timetable", "list"), 0).Blocks[0].Lessons[0].Compact, b.Lessons[0].Period);
+        var sammel = BilderWidget("all", "list"); sammel.Compact = true;
+        var sb = Build(board, sammel, 0).Blocks[0];
+        Check("Kompakt: auch im Bereich Stundenplan des Sammelwidgets", sb.Lessons != null && sb.Lessons[0].Compact, "");
+        Check("Laufende Stunde oben: Block.Focus", b.Focus == 1 && Build(board, BilderWidget("timetable", "list"), 0).Blocks[0].Focus == 1, b.Focus.ToString());
+
+        // Hausübungen: überfällige zuerst, rot; Standard wie bisher
+        var kid = board.AllKids()[0];
+        kid.Data.Homework.Clear();
+        var h1 = new Homework(); h1.Id = 1; h1.Subject = "M"; h1.DueDate = 20261106; h1.Text = "alt";
+        var h2 = new Homework(); h2.Id = 2; h2.Subject = "D"; h2.DueDate = 20261110; h2.Text = "morgen";
+        var h3 = new Homework(); h3.Id = 3; h3.Subject = "E"; h3.DueDate = 20261101; h3.Text = "zu alt";
+        kid.Data.Homework.Add(h1); kid.Data.Homework.Add(h2); kid.Data.Homework.Add(h3);
+        var hd = BilderWidget("homework", "list");
+        Block off = Build(board, hd, 0).Blocks[0];
+        Check("Hausübungen: Standard nur offene ab heute", off.Entries.Count == 1 && off.Entries[0].Title == "D", off.Entries.Count.ToString());
+        hd.Overdue = true;
+        Block on = Build(board, hd, 0).Blocks[0];
+        Check("Hausübungen: überfällige zuerst und rot, älter als 7 Tage nicht",
+              on.Entries.Count == 2 && on.Entries[0].Title == "M" && on.Entries[0].Bar == Tone.Cancel && on.Entries[0].LeftTone == Tone.Cancel && on.Entries[0].Left == "Fr 06.11."
+              && on.Entries[1].Title == "D" && on.Entries[1].Bar == Tone.Change, on.Entries.Count.ToString());
+        var sh = BilderWidget("all", "list"); sh.Overdue = true; sh.Tabs.Add("homework");
+        Block sbh = Build(board, sh, 0).Blocks[0];
+        Check("Hausübungen: auch im Sammelwidget", sbh.Entries != null && sbh.Entries.Count == 2 && sbh.Entries[0].Title == "M", "");
+    }
+
     // ------------------------------------------------------------ Present
     static Shown Build(Board board, WidgetDef def, int kid)
     {
