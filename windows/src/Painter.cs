@@ -37,7 +37,7 @@ namespace StundenplanWidget
         readonly Dictionary<string, Font> symbolFonts = new Dictionary<string, Font>();   // Zeilensymbole je Zeichen, mit eigener Größe
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
-        int entryLimit = -1, entriesDropped, lessonsSkipped, skipLessons;
+        int entryLimit = -1, entriesDropped, lessonsSkipped, skipLessons, lessonsAt = -1;   // lessonsAt: Nummer des ersten Eintrags der Stunden von heute
         readonly List<string> droppedErrors = new List<string>();   // Fehlerzeilen weggekürzter Abschnitte: sie wandern in den Fuß, eine Fehlerzeile fällt nie weg
         /// Für Tests: die Fehlerzeilen weggekürzter Abschnitte der letzten Zeichnung (sie stehen dann im Fuß).
         public IList<string> DroppedErrorLines { get { return droppedErrors; } }
@@ -117,6 +117,7 @@ namespace StundenplanWidget
             width = w;
             entryLimit = -1;
             skipLessons = 0;
+            lessonsAt = -1;
             screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
             KidIndex = screen.KidIndex;
             int h = Render(g, false);
@@ -129,17 +130,11 @@ namespace StundenplanWidget
                     foreach (int e in entryHeights) sum += e;
                     int[] heights = entryHeights.ToArray();
                     int fixedPart = h - sum;
-                    entryLimit = Fit.KeepCount(heights, fixedPart, MoreHeight(), target);
-                    // Laufende Stunde oben (Timetable.FirstVisible): so viele frühere Stunden oben weglassen, wie nötig sind, damit
-                    // der Rest hineinpasst – höchstens bis zur laufenden Stunde; ohne Hinweis, sie zählen nicht in „+ N weitere“.
-                    int focus = screen.Blocks.Count > 0 && screen.Blocks[0].Lessons != null ? screen.Blocks[0].Focus : -1;
-                    for (int s = 1; focus > 0 && s <= focus && entryLimit < heights.Length - skipLessons && s < heights.Length; s++)
-                    {
-                        var rest = new int[heights.Length - s];
-                        Array.Copy(heights, s, rest, 0, rest.Length);
-                        skipLessons = s;
-                        entryLimit = Fit.KeepCount(rest, fixedPart, MoreHeight(), target);
-                    }
+                    // Laufende Stunde oben (Fit.SkipTop): frühere Stunden fallen oben weg, ohne Hinweis, sie zählen nicht in „+ N weitere“.
+                    // Der Block mit den Stunden steht nicht unbedingt vorn: lessonsAt sagt, ab welchem Eintrag seine Zeilen kommen.
+                    Block fb = FocusBlock();
+                    skipLessons = Fit.SkipTop(heights, lessonsAt, fb != null ? fb.Lessons.Count : 0, fb != null ? fb.Focus : -1, fixedPart,
+                                              MoreHeight(), target, out entryLimit);
                     Render(g, false);
                 }
                 h = target;
@@ -447,12 +442,22 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Stundenplan
+        /// Der Block mit den Stunden von heute, bei dem die laufende Stunde nicht die erste ist (Block.Focus > 0), wo immer er
+        /// steht; sonst null.
+        Block FocusBlock()
+        {
+            foreach (var b in screen.Blocks) if (b.Lessons != null && b.Focus > 0) return b;
+            return null;
+        }
+
         /// Die Stunden eines Tages; mit more: danach „+ N weitere“, wenn bei fester Höhe welche wegfielen.
         int RenderLessons(Graphics g, bool draw, Block b, int y, int W, int pad, bool more)
         {
-            // Bei knappem Platz fallen die früheren Stunden oben weg (Measure rechnet skipLessons, nur für den ersten Bereich):
+            // Bei knappem Platz fallen die früheren Stunden oben weg (Measure rechnet skipLessons, für den Block mit den Stunden):
             // sie zählen nicht als Einträge und nicht in „+ N weitere“.
-            int skip = (b.Focus > 0 && screen.Blocks.Count > 0 && ReferenceEquals(b, screen.Blocks[0])) ? Math.Min(skipLessons, b.Lessons.Count) : 0;
+            bool focusBlock = ReferenceEquals(b, FocusBlock());
+            if (focusBlock && lessonsAt < 0) lessonsAt = entryHeights.Count;
+            int skip = focusBlock ? Math.Min(skipLessons, b.Lessons.Count) : 0;
             lessonsSkipped += skip;
             for (int i = 0; i < b.Lessons.Count; i++)
             {
