@@ -97,6 +97,19 @@ partial class T
         Check("keine Einträge", Fit.KeepCount(new int[0], 100, 20, 50) == 0, "");
         Check("unterschiedlich hohe Einträge von vorn", Fit.KeepCount(new[] { 30, 80, 20, 20 }, 40, 15, 170) == 2 && Fit.KeepCount(new[] { 30, 80, 20, 20 }, 40, 15, 185) == 3, "");
         Check("Hinweis „+ N weitere“", Views.ListMoreText(3) == "+ 3 weitere" && Views.ListMoreText(1) == "+ 1 weitere", Views.ListMoreText(3));
+        // Laufende Stunde oben (Fit.SkipTop): die Stunden sind vier Einträge ab Nummer 2, davor stehen zwei Einträge eines anderen Bereichs
+        int[] mix = { 40, 40, 50, 50, 50, 50 };
+        int keep;
+        int skip = Fit.SkipTop(mix, 2, 4, 2, 60, 20, 60 + 20 + 80 + 100, out keep);
+        Check("Stunden nicht vorn: die ersten beiden Stunden fallen weg, die davor bleiben", skip == 2 && keep == 4, skip + "/" + keep);
+        skip = Fit.SkipTop(mix, 2, 4, 2, 60, 20, 60 + 80 + 200, out keep);
+        Check("Stunden nicht vorn: passt alles, fällt nichts weg", skip == 0 && keep == 6, skip + "/" + keep);
+        skip = Fit.SkipTop(mix, 2, 4, 1, 60, 20, 60 + 20 + 80 + 100, out keep);
+        Check("Stunden nicht vorn: höchstens bis zur laufenden Stunde", skip == 1 && keep == 4, skip + "/" + keep);
+        skip = Fit.SkipTop(mix, 2, 4, 0, 60, 20, 60 + 20 + 80, out keep);
+        Check("Stunden nicht vorn: läuft die erste, bleibt alles (unten gekürzt)", skip == 0 && keep == 2, skip + "/" + keep);
+        skip = Fit.SkipTop(e, 0, 4, 2, 100, 20, 100 + 20 + 100, out keep);
+        Check("Stunden vorn wie bisher", skip == 2 && keep == 2, skip + "/" + keep);
         int shown = Fit.KeepCount(e, 100, 20, 270);
         Check("gezeigt + weggelassen = alle", shown + (e.Length - shown) == 4 && Views.ListMoreText(e.Length - shown) == "+ 1 weitere", "");
     }

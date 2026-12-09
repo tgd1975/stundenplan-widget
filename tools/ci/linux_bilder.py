@@ -7,15 +7,16 @@ Skript bricht ab, wenn ein Pfad darauf nicht zeigt. Das Passwort kommt in einen 
 den Tests; echte Zugangsdaten gibt es nicht (SI-7). Den Mock auf http erlaubt nur dieser Prozess (test_hilfe), nicht das Programm.
 
   - Conky: ein Stundenplan-Widget hell und dunkel in einem eigenen Xvfb, Bildschirmfoto mit ImageMagick, zugeschnitten
-    auf das Fenster des Widgets;
+    auf das Fenster des Widgets; dazu der Stundenplan kompakt (eine Zeile je Stunde), der Stundenplan mit wenig Höhe (die
+    laufende Stunde steht oben) und die Hausübungen mit überfälligen (Mock: ueberfaellig=1);
   - linux/einstellungen.py --bild: die Seiten „Widgets“ und „Anzeige“, hell und dunkel.
 
-Namen wie auf der Website (docs/entwicklung/website.md): linux-<widget>-standard-<hell|dunkel>.png.
+Namen wie auf der Website (docs/entwicklung/website.md): linux-<widget>[_<variante>]-standard-<hell|dunkel>.png.
 
 Den Xvfb startet das Skript selbst (tools/ci/eigener_xvfb.py) und ignoriert ein geerbtes DISPLAY: es fotografiert nie den
 Bildschirm des Rechners, auf dem es läuft (SI-7).
 
-  STUNDENPLAN_MOCK=http://127.0.0.1:8765 faketime '2026-11-09 09:55:00' python3 tools/ci/linux_bilder.py <Ausgabeordner>
+  STUNDENPLAN_MOCK=http://127.0.0.1:8765 faketime '2026-11-09 09:50:00' python3 tools/ci/linux_bilder.py <Ausgabeordner>
 """
 import datetime as dt
 import os
@@ -39,7 +40,7 @@ import konfig  # noqa: E402
 import schluessel  # noqa: E402
 import widgets  # noqa: E402
 
-# Ein Schultag mit Entfall, Vertretung, Raumänderung und Prüfung im Mock (bilder=1), 9:55 Uhr: die dritte Stunde läuft.
+# Ein Schultag mit Entfall, Vertretung, Raumänderung und Prüfung im Mock (bilder=1), 9:50 Uhr: die dritte Stunde läuft.
 # Die Uhr stellt `faketime` (libfaketime) für alle Prozesse, auch Conky und das Einstellungsfenster; sie läuft von dort aus weiter.
 TAG = dt.date(2026, 11, 9)
 RAND = 12       # Pixel Rand ums Widget, in dessen Hintergrundfarbe
@@ -73,10 +74,11 @@ def zuschneiden(quelle: Path, ziel: Path, x: int, y: int, b: int, h: int, rand: 
     subprocess.run(befehl + [str(ziel)], check=True, timeout=60)
 
 
-def widget_bild(ordner: Path, theme: str, env: dict) -> Path:
+def widget_bild(ordner: Path, theme: str, env: dict, widget: str = "stundenplan", variante: str = "", **opts) -> Path:
     cfg = konfig.load_config()
-    name = "wh" if theme == konfig.THEME_HELL else "wd"   # kurz: Conky schneidet lange Befehle in ${texeci} bei etwa 255 Zeichen ab
-    w = widgets.add_widget(cfg, "stundenplan", KIND, "top_left", name=name, theme=theme, width=320, gapX=40, gapY=40)
+    # kurz: Conky schneidet lange Befehle in ${texeci} bei etwa 255 Zeichen ab
+    name = ("w" if not variante else "v") + ("h" if theme == konfig.THEME_HELL else "d")
+    w = widgets.add_widget(cfg, widget, KIND, "top_left", name=name, theme=theme, **{"width": 320, "gapX": 40, "gapY": 40, **opts})
     # Ohne Compositor (Xvfb) zeigt X ein durchscheinendes Fenster dunkler als gemeint; deshalb deckend (255 statt 220).
     konfig.write_private(w.file, w.file.read_text("utf-8").replace("own_window_argb_value = 220", "own_window_argb_value = 255"))
     widgets.render_widget_file(w.file)
@@ -94,11 +96,12 @@ def widget_bild(ordner: Path, theme: str, env: dict) -> Path:
         else:
             raise SystemExit(f"Das Conky-Fenster {titel} ist nicht erschienen")
         time.sleep(3)   # Conky liest den Inhalt (catp) alle 2 s
-        roh = ordner / "roh" / f"widget-{theme}.png"
+        dateiname = f"linux-{widget}{'_' + variante if variante else ''}-standard-{'hell' if theme == konfig.THEME_HELL else 'dunkel'}.png"
+        roh = ordner / "roh" / dateiname
         roh.parent.mkdir(exist_ok=True)
         aufnehmen(roh)
         x, y, b, h = fenster(titel)
-        ziel = ordner / f"linux-stundenplan-standard-{'hell' if theme == konfig.THEME_HELL else 'dunkel'}.png"
+        ziel = ordner / dateiname
         zuschneiden(roh, ziel, x, y, b, h, rand=RAND)
         return ziel
     finally:
@@ -129,7 +132,7 @@ def main(argv) -> int:
         if not ordner.resolve().is_relative_to(TEST_HOME):   # kein assert: das fiele mit python -O weg
             raise SystemExit(f"Abbruch: {ordner} liegt nicht im Testordner")
     if dt.date.today() != TAG:
-        print(f"Die Uhr muss auf {TAG} stehen: faketime '{TAG} 09:55:00' python3 tools/ci/linux_bilder.py …")
+        print(f"Die Uhr muss auf {TAG} stehen: faketime '{TAG} 09:50:00' python3 tools/ci/linux_bilder.py …")
         return 2
     ordner = Path(argv[0])
     ordner.mkdir(parents=True, exist_ok=True)
@@ -161,7 +164,7 @@ def aufnehmen_alle(ordner: Path, mock: str) -> int:
     env = dict(os.environ)
 
     mock_einstellen(mock, "reset=1")
-    mock_einstellen(mock, "bilder=1&heute=20261109")
+    mock_einstellen(mock, "bilder=1&ueberfaellig=1&heute=20261109")
     try:
         acc = konfig.Account("a1", mock, "gym-musterstadt", "eltern")
         cfg = konfig.Config(accounts=[acc], theme="standard")
@@ -174,6 +177,10 @@ def aufnehmen_alle(ordner: Path, mock: str) -> int:
         fertig = []
         for theme in (konfig.THEME_HELL, konfig.THEME_DUNKEL):
             fertig.append(widget_bild(ordner, theme, env))
+            fertig.append(widget_bild(ordner, theme, env, variante="kompakt", compact=True))
+            # wenig Höhe: drei der sieben Stunden passen, die laufende (dritte) steht ganz oben; darunter „+ 2 weitere“
+            fertig.append(widget_bild(ordner, theme, env, variante="laufende_stunde", height=230))
+            fertig.append(widget_bild(ordner, theme, env, widget="hausuebungen", variante="ueberfaellig", overdue=True))
         # Für die Seite „Widgets“ zwei Widgets (angelegt, nicht gestartet): die Übersicht, aufgeklappt, und der Stundenplan
         cfg = konfig.load_config()
         widgets.add_widget(cfg, "uebersicht", "alle", "top_right")

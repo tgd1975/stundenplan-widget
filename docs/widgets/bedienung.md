@@ -8,6 +8,7 @@ ein Widget aufstellst, steht in der Anleitung für dein Gerät unter „Einricht
 | Du willst | Windows | Android | iPhone | Mac | Linux |
 |---|---|---|---|---|---|
 | **Kind festlegen** | Widget rechts anklicken, **Kind** | im Widget auf ⚙ tippen | Widget lange drücken, **Widget bearbeiten**, **Kind** | Widget rechts anklicken, **Kind** | beim Anlegen, Einstellungsfenster, Seite **Widgets** |
+| **Kompakt oder Überfällige** (Stundenplan, Hausübungen, Sammelwidget) | Widget rechts anklicken, **Kompakt – eine Zeile je Stunde** oder **Überfällige Hausübungen zeigen** | im Widget auf ⚙ tippen, die Kästchen ankreuzen | **Widget bearbeiten**, **Kompakt** oder **Überfällige Hausübungen zeigen** | Widget rechts anklicken, **Kompakt – eine Zeile je Stunde** oder **Überfällige Hausübungen zeigen** | beim Anlegen, Einstellungsfenster, Seite **Widgets**, **Kompakt** oder **Überfällige** |
 | **Kind wechseln** (bei „Alle“) | ◀ ▶ oder den Namen anklicken, oder Mausrad über dem Kopf | ◀ ▶ oder den Namen antippen | ◀ ▶ oder den Namen antippen | ◀ ▶ oder den Namen anklicken, oder über dem Kopf scrollen | wechselt von selbst alle 20 Sekunden |
 | **Bereich wechseln** (Sammelwidget mit Reitern) | Reiter anklicken | Reiter antippen | Reiter antippen | Reiter anklicken | geht nicht, alle Bereiche stehen untereinander |
 | **Liste oder Reiter wählen** (Sammelwidget) | Widget rechts anklicken, **Darstellung** | im Widget auf ⚙ tippen, **Darstellung** | **Widget bearbeiten**, **Darstellung** | Widget rechts anklicken, **Darstellung** | geht nicht, es ist immer eine Liste |
@@ -16,6 +17,10 @@ ein Widget aufstellst, steht in der Anleitung für dein Gerät unter „Einricht
 | **Eintrag öffnen** | Doppelklick: WebUntis im Browser | antippen: die App Untis Mobile, sonst WebUntis im Browser | antippen: WebUntis in Safari | Doppelklick: WebUntis im Browser | geht nicht |
 
 </div>
+
+Hast du nur ein Kind, gibt es keine Kindauswahl: Jedes Widget zeigt dieses Kind, auch eines, das
+du früher mit „Alle“ oder einem anderen Kind eingerichtet hattest. Bei mehreren Kindern gilt deine
+Wahl.
 
 ## Wie aktuell sind die Daten?
 

@@ -249,6 +249,9 @@ class BefehleGegenMock(unittest.TestCase):
             self.assertIn("Elternabend", ov); self.assertIn("Schulfrei", ov)
             self.assertEqual(["Max", "Mia"], [k.name.split()[0] for k in abruf.select_kids(abruf.all_kids(cfg, states), "alle")])
             self.assertEqual(2, len(abruf.select_kids(abruf.all_kids(cfg, states), "Muster")))
+            ein = abruf.all_kids(cfg, states)[:1]   # genau ein Kind: jedes Widget zeigt es, auch mit „alle“ oder einem fremden Kind
+            for spec in ("alle", ein[0].key, "a9:9", "Unbekannt"):
+                self.assertEqual([ein[0].key], [k.key for k in abruf.select_kids(ein, spec)], spec)
 
 
 class ZugangEntfernen(unittest.TestCase):

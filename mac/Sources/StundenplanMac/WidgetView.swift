@@ -72,7 +72,7 @@ struct WidgetView: View {
     static let spacing: CGFloat = 4
 
     /** Bei fester Höhe die ersten Zeilen (ohne Überschrift allein am Ende) und wie viele Einträge fehlen. */
-    private var fitted: (shown: [Row], hidden: Int, errors: [String]) { shownRows.map { Present.fit(screen.rows, $0) } ?? (screen.rows, 0, []) }
+    private var fitted: (shown: [Row], hidden: Int, errors: [String]) { shownRows.map { Present.fit(screen.rows, $0, focus: screen.focus) } ?? (screen.rows, 0, []) }
     private var rows: [Row] { fitted.shown }
     /** Fehlerzeilen: erst die weggefallener Abschnitte, dann die der Zugänge – keine geht verloren. */
     private var errorText: String { Present.footerErrors(fitted.errors, screen.error).joined(separator: "\n") }
@@ -233,8 +233,8 @@ struct WidgetRow: View {
                     .lineLimit(1).minimumScaleFactor(0.7).frame(width: 28, alignment: .leading)
             }
             VStack(alignment: .trailing, spacing: 0) {
-                Text(row.start)
-                Text(row.end)
+                Text(row.start).lineLimit(1).fixedSize()   // kompakte Sicht: „08:00–08:45“ in einer Zeile
+                if !row.end.isEmpty { Text(row.end) }
             }
             .font(.system(size: 12).monospacedDigit()).foregroundStyle(row.current ? tokens.accent : muted)
             VStack(alignment: .leading, spacing: 1) {

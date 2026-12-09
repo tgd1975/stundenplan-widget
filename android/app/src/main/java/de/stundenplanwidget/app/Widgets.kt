@@ -131,7 +131,7 @@ object Widgets {
     }
 }
 
-/** Einstellungen je Widget (Kind, Position beim Wechseln, Reiter, gewählte Bereiche, Darstellung) – in SharedPreferences "widgets". */
+/** Einstellungen je Widget (Kind, Position beim Wechseln, Reiter, gewählte Bereiche, Darstellung, kompakt, überfällige Hausübungen) – in SharedPreferences "widgets". */
 object WidgetPrefs {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
@@ -143,19 +143,23 @@ object WidgetPrefs {
             section = p.getString("$id.section", null) ?: Section.TIMETABLE.key,
             tabs = p.getString("$id.tabs", null).orEmpty().split(',').filter { it.isNotEmpty() },
             layout = p.getString("$id.layout", null) ?: WidgetSpec.LIST,   // fehlt in älteren Einstellungen: Liste
+            compact = p.getBoolean("$id.compact", false),   // fehlt in älteren Einstellungen: ausführlich
+            overdue = p.getBoolean("$id.overdue", false),   // fehlt in älteren Einstellungen: ohne Überfällige
         )
     }
 
     fun save(ctx: Context, id: Int, spec: WidgetSpec) {
         prefs(ctx).edit().putString("$id.kid", spec.kid).putInt("$id.index", spec.index)
             .putString("$id.section", spec.section).putString("$id.tabs", spec.tabs.joinToString(","))
-            .putString("$id.layout", spec.layout).commit()
+            .putString("$id.layout", spec.layout).putBoolean("$id.compact", spec.compact)
+            .putBoolean("$id.overdue", spec.overdue).commit()
     }
 
     fun delete(ctx: Context, ids: IntArray) {
         val e = prefs(ctx).edit()
         for (id in ids) WidgetRenderer.forget(id)
         for (id in ids) e.remove("$id.kid").remove("$id.index").remove("$id.section").remove("$id.tabs").remove("$id.layout")
+            .remove("$id.compact").remove("$id.overdue")
         e.commit()
     }
 }

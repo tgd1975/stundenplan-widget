@@ -63,6 +63,90 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(Present.mitHinweis("A", ""), "A")
     }
 
+    private let tag7 = DateTime(2026, 12, 7, 10, 20)
+    private var plan: DayView {
+        DayView(date: Day(2026, 12, 7), isToday: true, title: "Heute", dateText: "", lessons: [
+            Lesson(date: 20261207, start: 745, end: 830, subject: "D", subjectLong: "Deutsch", teacher: "BER", teacherLong: "Berger", room: "201", periodFrom: "1", periodTo: "1"),
+            Lesson(date: 20261207, start: 830, end: 915, subject: "M", subjectLong: "Mathematik", room: "201", code: "cancelled", periodFrom: "2", periodTo: "2"),
+            Lesson(date: 20261207, start: 915, end: 1000, subject: "E", subjectLong: "Englisch", teacher: "BER", teacherLong: "Berger", teacherOrg: "KRA", teacherChanged: true, room: "201", code: "irregular", periodFrom: "3", periodTo: "3"),
+            Lesson(date: 20261207, start: 1000, end: 1045, subject: "GWK", subjectLong: "GWK", room: "203", roomOrg: "302", roomChanged: true, code: "irregular", periodFrom: "4", periodTo: "5"),
+            Lesson(date: 20261207, start: 1045, end: 1130, subject: "Ph", subjectLong: "Physik", room: "PH2", lsType: "ex", periodFrom: "6", periodTo: "6")])
+    }
+
+    /** Kompakte Sicht: eine Zeile je Stunde (Nummer, „von–bis“, Fach, Raum, Pill), die zweite Zeile fällt weg. */
+    func testCompactTimetableRows() {
+        let rows = Present.timetableRows(plan, Display(), tag7, "a1", compact: true)
+        XCTAssertTrue(rows.allSatisfy { $0.compact && $0.end.isEmpty && $0.detail.isEmpty && $0.accountId == "a1" })
+        XCTAssertEqual(rows.map { $0.start }, ["07:45–08:30", "08:30–09:15", "09:15–10:00", "10:00–10:45", "10:45–11:30"])
+        XCTAssertEqual(rows.map { $0.period }, ["1", "2", "3", "4–5", "6"])
+        XCTAssertEqual(rows.map { $0.pill }, ["", "Entfall", "Vertretung", "Raum", "Prüfung"])
+        XCTAssertEqual(rows.map { $0.pillAccent }, [.none, .red, .orange, .orange, .purple])
+        XCTAssertEqual(rows.map { $0.bar }, [.none, .red, .orange, .orange, .purple])
+        XCTAssertTrue(rows[3].current); XCTAssertFalse(rows[2].current)
+        XCTAssertTrue(rows[0].faded); XCTAssertTrue(rows[1].faded); XCTAssertTrue(rows[1].strike)
+        XCTAssertEqual(rows[3].rightAccent, .orange); XCTAssertEqual(rows[3].right, "203"); XCTAssertEqual(rows[1].titleAccent, .red)
+        let full = Present.timetableRows(plan, Display(), tag7)    // ausführlich bleibt der Standard
+        XCTAssertFalse(full[0].compact); XCTAssertEqual(full[0].start, "07:45"); XCTAssertEqual(full[0].end, "08:30")
+        XCTAssertEqual(full[0].detail, "Berger")
+    }
+
+    func testCompactWithoutGridHidesPeriod() {
+        var ohne = plan
+        ohne = DayView(date: ohne.date, isToday: true, title: "Heute", dateText: "", lessons: ohne.lessons.map { var l = $0; l.periodFrom = ""; l.periodTo = ""; return l })
+        XCTAssertTrue(Present.timetableRows(ohne, Display(), tag7, compact: true).allSatisfy { $0.period == nil })
+    }
+
+    func testCompactSettingInScreens() {
+        let tag = DateTime(2026, 11, 30, 10, 20)
+        let s = Present.screen(.timetable, [eltern], [:], Display(), WidgetSpec(compact: true), tag)
+        XCTAssertTrue(s.rows.allSatisfy { $0.compact }); XCTAssertFalse(s.rows.isEmpty)
+        XCTAssertFalse(Present.screen(.timetable, [eltern], [:], Display(), WidgetSpec(), tag).rows.contains { $0.compact })
+        let sammel = Present.screen(.combined, [eltern], [:], Display(), WidgetSpec(tabs: ["timetable"], compact: true), tag)
+        XCTAssertTrue(sammel.rows.filter { $0.type == .lesson }.allSatisfy { $0.compact })
+        let reiter = Present.screen(.combined, [eltern], [:], Display(), WidgetSpec(layout: WidgetSpec.tabsLayout, compact: true), tag)
+        XCTAssertTrue(reiter.rows.filter { $0.type == .lesson }.allSatisfy { $0.compact })
+    }
+
+    /** Laufende Stunde bei knappem Platz oben: `Screen.focus`, und `fit` lässt frühere Stunden oben weg (ohne Hinweis). */
+    func testFocusAndFitDropEarlierLessons() {
+        let tag = DateTime(2026, 11, 30, 10, 20)
+        let s = Present.screen(.timetable, [eltern], [:], Display(), WidgetSpec(), tag)
+        XCTAssertGreaterThanOrEqual(s.focus, 1)
+        XCTAssertTrue(s.rows[s.focus].current)
+        let alle = Present.fit(s.rows, 100, focus: s.focus)                      // passt alles: nichts fällt weg
+        XCTAssertEqual(alle.shown, s.rows); XCTAssertEqual(alle.hidden, 0)
+        let knapp = Present.fit(s.rows, s.rows.count - 1, focus: s.focus)       // eine zu viel: die erste Stunde fällt oben weg
+        XCTAssertEqual(knapp.shown, Array(s.rows.dropFirst())); XCTAssertEqual(knapp.hidden, 0)
+        let zwei = Present.fit(s.rows, 2, focus: s.focus)                        // die laufende steht oben, der Rest unten gekürzt
+        XCTAssertTrue(zwei.shown[0].current)
+        XCTAssertEqual(zwei.shown.count, 2); XCTAssertEqual(zwei.hidden, s.rows.count - s.focus - 2)
+        let ohne = Present.fit(s.rows, 2)                                        // ohne focus wie bisher
+        XCTAssertEqual(ohne.shown, Array(s.rows.prefix(2)))
+        let sammel = Present.screen(.combined, [eltern], [:], Display(), WidgetSpec(tabs: ["timetable", "homework"]), tag)
+        XCTAssertEqual(sammel.rows[sammel.focus].type, .lesson); XCTAssertTrue(sammel.rows[sammel.focus].current)
+        let sf = Present.fit(sammel.rows, sammel.rows.count - 1, focus: sammel.focus)
+        XCTAssertEqual(sf.shown.first?.type, .section)                           // die Überschrift bleibt
+        XCTAssertEqual(sf.shown.count, sammel.rows.count - 1)
+        XCTAssertEqual(Present.screen(.homework, [eltern], [:], Display(), WidgetSpec(), tag).focus, -1)
+        XCTAssertEqual(Present.screen(.timetable, [eltern], [:], Display(), WidgetSpec(), DateTime(2026, 11, 30, 20, 0)).focus, -1)
+    }
+
+    /** Überfällige Hausübungen: Einstellung je Widget; zuerst, rot; Standard wie bisher. */
+    func testOverdueHomework() {
+        let kind = ChildData(child: Child(id: 1234, name: "Max Muster", classId: 71, className: "8b"), homework: [
+            Homework(id: 1, subject: "M", dueDate: 20261204, text: "alt"), Homework(id: 2, subject: "D", dueDate: 20261208, text: "morgen"),
+            Homework(id: 3, subject: "E", dueDate: 20261129, text: "zu alt"), Homework(id: 4, subject: "B", dueDate: 20261205, completed: true)])
+        let acc = [AccountView(id: "a1", user: "eltern", data: AccountData(children: [kind], fetchedAt: 1))]
+        let heute = DateTime(2026, 12, 7, 9, 0)
+        XCTAssertEqual(Present.screen(.homework, acc, [:], Display(), WidgetSpec(), heute).rows.map { $0.title }, ["D"])
+        let an = Present.screen(.homework, acc, [:], Display(), WidgetSpec(overdue: true), heute)
+        XCTAssertEqual(an.rows.map { $0.title }, ["M", "D"])
+        XCTAssertEqual(an.rows[0].bar, .red); XCTAssertEqual(an.rows[0].leftAccent, .red); XCTAssertEqual(an.rows[0].left, "Fr 04.12.")
+        XCTAssertEqual(an.rows[1].bar, .orange)
+        let sammel = Present.screen(.combined, acc, [:], Display(), WidgetSpec(tabs: ["homework"], overdue: true), heute)
+        XCTAssertEqual(sammel.rows.filter { $0.type == .item }.map { $0.title }, ["M", "D"])
+    }
+
     func testFixedChildHasNoArrows() {
         let s = screen(.homework, WidgetSpec(kid: "a1:1234"))
         XCTAssertEqual(s.kidName, "Max Muster"); XCTAssertEqual(s.kidPos, ""); XCTAssertFalse(s.canSwitch)
@@ -229,6 +313,20 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 0), 7)
         XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 2), 5)
         XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 9), 3)
+    }
+
+    /** Kompakte Stundenzeilen (eine Zeile je Stunde): die Obergrenze ist höher, mehr Stunden passen ins Widget. */
+    func testRowLimitIsHigherForOneLineLessons() {
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: false, errorLines: 0, oneLineLessons: true), 6)
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: false, errorLines: 1, oneLineLessons: true), 5)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: false, errorLines: 0, oneLineLessons: true), 13)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: false, tabs: false, errorLines: 0, oneLineLessons: true), 14)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 9, oneLineLessons: true), 3)
+        XCTAssertGreaterThan(Present.rowLimit(compact: false, kidRow: true, tabs: false, errorLines: 0, oneLineLessons: true),
+                             Present.rowLimit(compact: false, kidRow: true, tabs: false, errorLines: 0))
+        XCTAssertFalse(Present.hasOneLineLessons(Present.timetableRows(plan, Display(), tag7, "a1")))
+        XCTAssertTrue(Present.hasOneLineLessons(Present.timetableRows(plan, Display(), tag7, "a1", compact: true)))
+        XCTAssertFalse(Present.hasOneLineLessons([]))
     }
 
     /** Gewählte Reiter: feste Reihenfolge, aktiver Reiter fällt auf den ersten zurück. */

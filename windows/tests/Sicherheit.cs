@@ -57,6 +57,14 @@ partial class T
             w3.Presentation = Views.PresentationTabs;
             c3.Save();
             Check("v2: Reiter bleiben gespeichert", Config.Load().Widgets[1].Presentation == Views.PresentationTabs, Config.Load().Widgets[1].Presentation);
+            Check("v2: Kompakt und Überfällige: Standard aus, gespeichert", !w3.Compact && !w3.Overdue && !c3.Widgets[0].Compact, "");
+            w3.Compact = true; w3.Overdue = true;
+            c3.Save();
+            var c3b = Config.Load();
+            Check("v2: Kompakt und Überfällige bleiben gespeichert, nur beim betroffenen Widget", c3b.Widgets[1].Compact && c3b.Widgets[1].Overdue && !c3b.Widgets[0].Compact && !c3b.Widgets[0].Overdue
+                  && c3.Clone().Widgets[1].Compact, "");
+            w3.Compact = false; w3.Overdue = false;
+            c3.Save();
             Check("v2: Kopie mit eigener Reiterliste", c3.Clone().Widgets[1].Tabs != w3.Tabs, "");
             Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mia" && c3.Birthdays[b.Id + ":1235"] == "06.12.", "");
             Check("v2: Design", c3.Design == "saisonal" && c3.Festival == "chanukka" && c3.IslamicOffset == -1, c3.Festival);

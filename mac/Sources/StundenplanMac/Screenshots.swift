@@ -8,7 +8,7 @@ import SwiftUI
  */
 enum Screenshots {
     /** Fester Zeitpunkt (Montagvormittag), damit die Bilder vergleichbar bleiben. */
-    static let now = DateTime(2026, 12, 7, 9, 41)
+    static let now = DateTime(2026, 12, 7, 9, 50)
 
     static func write(to dir: URL) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
@@ -17,9 +17,11 @@ enum Screenshots {
                             birthdays: ["demo:1235": "7.12.2015"])
         for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
             func shot(_ name: String, _ kind: WidgetKind, _ views: [AccountView], index: Int = 0, section: String = "timetable",
-                      tabs: [String] = [], layout: String = WidgetSpec.list, theme: Look = Look()) throws {
+                      tabs: [String] = [], layout: String = WidgetSpec.list, theme: Look = Look(),
+                      compact: Bool = false, overdue: Bool = false) throws {
                 let screen = Present.screen(kind, views, [:], Display(),
-                                            WidgetSpec(index: index, section: section, tabs: tabs, layout: layout), now,
+                                            WidgetSpec(index: index, section: section, tabs: tabs, layout: layout,
+                                                       compact: compact, overdue: overdue), now,
                                             look: theme)
                 try png(WidgetView(screen: screen, kind: kind, width: CGFloat(Config.standardWidth)), appearance,
                         dir.appendingPathComponent("\(name)-\(look).png"))
@@ -30,6 +32,8 @@ enum Screenshots {
             try shot("9-sammel-reiter", .combined, accounts, section: "absences", tabs: ["classreg", "absences", "messages"],
                      layout: WidgetSpec.tabsLayout)
             try shot("9-sammel-liste", .combined, accounts, tabs: ["timetable", "homework", "exams"])
+            try shot("9-stundenplan-kompakt", .timetable, accounts, compact: true)
+            try shot("9-hausuebungen-ueberfaellig", .homework, accounts, overdue: true)
             try shot("10-feste-stundenplan", .timetable, accounts, theme: Look(theme: seasonal.theme))
             try shot("11-feste-geburtstag", .combined, accounts, index: 1, section: "exams", layout: WidgetSpec.tabsLayout, theme: seasonal)
             for t in Feste.colorThemes {

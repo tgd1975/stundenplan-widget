@@ -74,6 +74,10 @@ struct WidgetSpec: Equatable {
     var section: String = "timetable"
     var tabs: [String] = []
     var layout: String = WidgetSpec.list
+    /** Stundenplan (auch im Sammel) in einer Zeile je Stunde. */
+    var compact = false
+    /** Hausübungen (auch im Sammel) mit den überfälligen. */
+    var overdue = false
 
     static let list = "list"
     static let tabsLayout = "tabs"
@@ -103,7 +107,8 @@ enum RowType: Equatable { case lesson, item, section, more, note }
 enum EmptyAction: Equatable { case refresh, setup, configure }
 
 /**
- * Eine Listenzeile. lesson: Stunde | Beginn/Ende | Fach/Detail | Raum/Markierung.
+ * Eine Listenzeile. lesson: Stunde | Beginn/Ende | Fach/Detail | Raum/Markierung. Mit `compact` eine einzige Zeile:
+ * Nummer | „von–bis“ (steht in `start`) | Fach | Raum | Pill, ohne Detail.
  * item: links (Datum/Name) | Titel … rechts / Detail.
  */
 struct Row: Equatable {
@@ -129,6 +134,7 @@ struct Row: Equatable {
     var pillAccent: Accent = .none
     var accountId = ""                 // Tippen öffnet WebUntis dieses Zugangs
     var count = 0                      // more: wie viele Einträge weggelassen sind
+    var compact = false                // lesson: kompakte Sicht, eine Zeile; start = „08:00–08:45“, end und detail leer
 }
 
 struct Screen: Equatable {
@@ -140,6 +146,8 @@ struct Screen: Equatable {
     var section = ""                   // Sammel: aktiver Reiter
     var tabs: [String] = []            // Sammel: sichtbare Reiter
     var rows: [Row] = []
+    /** Index in `rows` der Stunde, die bei knappem Platz oben stehen soll (Rules.lessonFocus); -1: keine Stundenliste von heute. */
+    var focus = -1
     var empty = ""
     var error = ""
     var status = ""
@@ -173,7 +181,7 @@ enum Present {
 
     /** "alle" / "" → alle; sonst Schüler-ID, Konto:ID oder Namensanfang (Vor- oder Nachname). */
     static func selectKids(_ kids: [Kid], _ spec: String) -> [Kid] {
-        let s = spec.trimmed.lowercased()
+        let s = Rules.kidForWidget(kids.map { $0.key }, stored: spec).trimmed.lowercased()   // genau ein Kind: dieses, was auch gespeichert ist
         if ["", "alle", "all", "*"].contains(s) { return kids }
         let hits = kids.filter { s == String($0.data.child.id) || s == $0.key.lowercased() }
         if !hits.isEmpty { return hits }
@@ -265,8 +273,9 @@ enum Present {
         if kind == .combined && !spec.isTabs {
             // Liste: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux)
             var rows: [Row] = []
+            var focus = -1
             for sec in spec.shownTabs {
-                let d = sectionData(sec, kid, accounts, display, now)
+                let d = sectionData(sec, kid, accounts, display, spec, now)
                 var empty = d.empty
                 var problem = ""
                 let secError = sectionError(sec, kid, accounts)
@@ -277,6 +286,7 @@ enum Present {
                     if noTimetableAndError(sec, kid) { empty = "" }
                 }
                 rows.append(Row(type: .section, title: d.heading, titleAccent: .blue))
+                if d.focus >= 0 { focus = rows.count + d.focus }   // der Stundenplan zeigt alle Stunden (listCut)
                 if d.rows.isEmpty {
                     if !empty.isEmpty { rows.append(Row(type: .note, title: empty, titleAccent: .gray, accountId: kid.accountId)) }
                 } else {
@@ -291,10 +301,10 @@ enum Present {
             }
             // Mit Kinderzeile (◀ Name n/m ▶) steht im Kopf „Heute“, der Name nur dort; sonst der Vorname
             return Screen(title: kidName.isEmpty ? kid.firstName : Texte.tagtitelHeute, date: todayText, kidName: kidName, kidPos: kidPos, canSwitch: kids.count > 1,
-                          rows: rows, error: error, status: status, theme: theme, kidIndex: idx, kidCount: kids.count)
+                          rows: rows, focus: focus, error: error, status: status, theme: theme, kidIndex: idx, kidCount: kids.count)
         }
         let section = kind == .combined ? self.section(spec) : kind.key
-        let d = sectionData(section, kid, accounts, display, now)
+        let d = sectionData(section, kid, accounts, display, spec, now)
         let rows = d.rows
         var empty = d.empty
         var err = error
@@ -313,7 +323,7 @@ enum Present {
             canSwitch: kids.count > 1,
             section: kind == .combined ? section : "",
             tabs: kind == .combined ? spec.shownTabs : [],
-            rows: rows, empty: empty, error: err, status: status,
+            rows: rows, focus: d.focus, empty: empty, error: err, status: status,
             theme: theme, kidIndex: idx, kidCount: kids.count
         )
     }
@@ -325,20 +335,22 @@ enum Present {
         var rows: [Row]
         var empty: String
         var heading: String
+        var focus = -1
     }
 
     private static func sectionData(_ section: String, _ kid: Kid, _ accounts: [AccountView], _ display: Display,
-                                    _ now: DateTime) -> SectionData {
+                                    _ spec: WidgetSpec, _ now: DateTime) -> SectionData {
         let head = Rules.sectionTitles[section] ?? section
         switch section {
         case "timetable":
             let view = Rules.pickDay(kid.data.lessons, now)
             return SectionData(title: view?.title ?? Texte.bereichStundenplan, date: view?.dateText ?? "",
-                               rows: timetableRows(view, display, now, kid.accountId),
+                               rows: timetableRows(view, display, now, kid.accountId, compact: spec.compact),
                                empty: Texte.leerStundenplan,
-                               heading: view.map { Texte.sammelStundenplanTitel($0.title, $0.dateText) } ?? head)
+                               heading: view.map { Texte.sammelStundenplanTitel($0.title, $0.dateText) } ?? head,
+                               focus: view.flatMap { $0.isToday ? Rules.lessonFocus($0.lessons, now) : nil } ?? -1)
         case "homework":
-            return SectionData(title: head, date: "", rows: homeworkRows(kid, now), empty: Texte.leerHausuebungen, heading: head)
+            return SectionData(title: head, date: "", rows: homeworkRows(kid, now, overdue: spec.overdue), empty: Texte.leerHausuebungen, heading: head)
         case "exams":
             return SectionData(title: head, date: "", rows: examRows(kid, now), empty: Texte.leerTests, heading: head)
         case "absences":
@@ -370,10 +382,17 @@ enum Present {
      * Ein Widget, das nicht scrollt, zeigt höchstens `limit` Zeilen. Endet der Ausschnitt auf einer Abschnittsüberschrift
      * (Sammel als Liste), fällt sie weg – ohne ihren Eintrag stünde sie allein. `hidden` = die Einträge, die fehlen
      * (Stunden und Einträge einzeln, „+ N weitere“ mit seiner Zahl; Überschriften und Hinweise zählen nicht).
+     * Mit `focus` (`Screen.focus`) steht die laufende Stunde bei knappem Platz oben (siehe unten).
      * Eine Fehlerzeile verschwindet nie: die roten Zeilen der weggefallenen Abschnitte kommen als `errors` zurück und
      * stehen am Ende bei den Fehlern der Zugänge (wie Linux und Windows).
      */
-    static func fit(_ rows: [Row], _ limit: Int) -> (shown: [Row], hidden: Int, errors: [String]) {
+    static func fit(_ rows: [Row], _ limit: Int, focus: Int = -1) -> (shown: [Row], hidden: Int, errors: [String]) {
+        var rows = rows
+        // Laufende Stunde oben (Rules.firstVisible): die früheren Stunden fallen oben weg – nur so viele, wie nötig sind, und
+        // höchstens bis zur laufenden; kein Hinweis darauf (die Stundennummer zeigt, dass frühere fehlen)
+        if focus > 0, focus < rows.count, rows.count > limit, let first = rows.firstIndex(where: { $0.type == .lesson }), focus > first {
+            rows.removeSubrange(first..<(first + min(focus - first, rows.count - max(0, limit))))
+        }
         var shown = Array(rows.prefix(max(0, limit)))
         if shown.last?.type == .section { shown.removeLast() }
         let cut = rows[shown.count...]
@@ -396,14 +415,22 @@ enum Present {
     /**
      * Wie viele Zeilen ein Widget höchstens fasst (es kann nicht scrollen). Jede Fehlerzeile am Fuß nimmt eine Zeile
      * weg, bei kleinen Widgets (Kindwahl in der Kopfzeile, Einträge einzeilig) ebenso: lieber ein Eintrag weniger, als
-     * dass ein Fehler der Zugänge abgeschnitten wird. Mindestens eine Zeile.
+     * dass ein Fehler der Zugänge abgeschnitten wird. Mindestens eine Zeile. `oneLineLessons`: kompakte Sicht des
+     * Stundenplans, eine Zeile je Stunde – dann ist die Obergrenze höher (mittel 6, groß 14), damit mehr Stunden
+     * hineinpassen; die Höhe regelt `ViewThatFits` (WidgetViews), die Zahl ist nur die größte Fassung.
      */
-    static func rowLimit(compact: Bool, kidRow: Bool, tabs: Bool, errorLines: Int) -> Int {
+    static func rowLimit(compact: Bool, kidRow: Bool, tabs: Bool, errorLines: Int, oneLineLessons: Bool = false) -> Int {
         let tab = tabs ? 1 : 0
-        if compact { return max(1, 4 - tab - errorLines) }
+        if compact { return max(1, (oneLineLessons ? compactOneLine : 4) - tab - errorLines) }
         let extra = (kidRow ? 1 : 0) + tab + errorLines
-        return max(3, 9 - extra)
+        return max(3, (oneLineLessons ? largeOneLine : 9) - extra)
     }
+
+    /** Größte Fassung der Zeilen bei kompakten Stundenzeilen (mittleres und großes Widget); WidgetViews hat 14 Fassungen. */
+    static let compactOneLine = 6, largeOneLine = 14
+
+    /** Hat der Bildschirm Stundenzeilen der kompakten Sicht (eine Zeile je Stunde)? */
+    static func hasOneLineLessons(_ rows: [Row]) -> Bool { rows.contains { $0.type == .lesson && $0.compact } }
 
     /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */
     private static func section(_ spec: WidgetSpec) -> String {
@@ -432,10 +459,18 @@ enum Present {
 
     // ------------------------------------------------------------------ Zeilen
 
-    static func timetableRows(_ view: DayView?, _ display: Display, _ now: DateTime, _ accountId: String = "") -> [Row] {
+    static func timetableRows(_ view: DayView?, _ display: Display, _ now: DateTime, _ accountId: String = "", compact: Bool = false) -> [Row] {
         guard let v = view else { return [] }
         let nowMin = now.minuteOfDay
         let grid = v.lessons.contains { !$0.periodFrom.isEmpty }
+        if compact {
+            return v.lessons.map { l in
+                let c = Rules.compactLine(l, now, shortNames: display.shortNames, grid: grid)
+                return Row(type: .lesson, title: c.subject, titleAccent: c.subjectAccent, faded: c.faded, current: c.current, bar: c.bar,
+                           period: grid ? c.period : nil, start: c.time, strike: c.strike, right: c.room, rightAccent: c.roomAccent,
+                           pill: c.pill, pillAccent: c.pillAccent, accountId: accountId, compact: true)
+            }
+        }
         return v.lessons.map { l in
             let isNow = v.isToday && Rules.minutes(l.start) <= nowMin && nowMin < Rules.minutes(l.end)
             let past = v.isToday && nowMin >= Rules.minutes(l.end)
@@ -469,12 +504,10 @@ enum Present {
         }
     }
 
-    static func homeworkRows(_ kid: Kid, _ now: DateTime) -> [Row] {
+    static func homeworkRows(_ kid: Kid, _ now: DateTime, overdue: Bool = false) -> [Row] {
         let today = now.day
-        let soonLimit = today.plus(1).untis
-        return Rules.homeworkView(kid.data.homework, today).map { h in
-            let soon = !h.completed && h.dueDate <= soonLimit
-            let accent: Accent = soon ? .orange : .none
+        return Rules.homeworkView(kid.data.homework, today, overdue: overdue).map { h in
+            let accent = Rules.homeworkAccent(h, today)
             return Row(type: .item, title: h.completed ? Texte.hausuebungErledigt(h.subject) : h.subject, faded: h.completed, bar: accent,
                        left: Rules.dayLabel(h.dueDate, today), leftAccent: accent,
                        detail: h.remark.isEmpty ? h.text : Texte.hausuebungTextMitBemerkung(h.text, h.remark), accountId: kid.accountId)
