@@ -57,7 +57,7 @@ Die Farben und Zeichen sind dieselben wie im eigenen Widget des Bereichs:
   alles, was die Schule mitteilt. Ein zweites Sammelwidget kann „Stundenplan“, „Hausübungen“ und
   „Tests“ zeigen.
 - **Kompakt – eine Zeile je Stunde:** Beim Sammelwidget ist es am Anfang eingeschaltet, anders als
-  beim Stundenplan-Widget. Du kannst es ausschalten, dann hat jede Stunde zwei Zeilen.
+  beim Stundenplan-Widget. Du kannst es ausschalten, dann hat jede Stunde zwei Zeilen (unter Linux zeigt die Zeile dann nur den Beginn der Stunde).
 - **Überfällige Hausübungen zeigen (bis 7 Tage):** gilt für die Hausübungen im Sammelwidget.
 
 ## Je Plattform
@@ -81,7 +81,7 @@ Die Farben und Zeichen sind dieselben wie im eigenen Widget des Bereichs:
     Höhe, zeigt es wie auf den anderen Plattformen nur ganze Einträge. Eine Überschrift fällt mit
     ihrem Eintrag weg. Am Ende steht eine Zeile wie „+ 3 weitere“ für alles, was fehlt.
 
-    Der Stundenplan hat im Sammelwidget immer eine Zeile je Stunde: Nummer, Beginn, Fach und Raum.
-    Eine Marke steht nur bei einer entfallenen Stunde. **Kompakt** ist hier nicht vorgegeben: Es
-    ergänzt die Zeile um das Ende der Stunde („10:00–10:45“) und gilt wie auf den anderen
-    Plattformen für den Stundenplan im Sammelwidget.
+    Der Stundenplan hat im Sammelwidget eine Zeile je Stunde. **Kompakt** ist bei einem neuen
+    Sammelwidget eingeschaltet wie auf den anderen Plattformen: Die Zeile zeigt Nummer, die Zeit
+    „von–bis“ („10:00–10:45“), Fach, Raum und bei einer Änderung eine Marke. Schaltest du es aus,
+    steht nur der Beginn der Stunde in der Zeile und die Marke nur bei einer entfallenen Stunde.

@@ -228,8 +228,8 @@ Quelle: wie die einzelnen Teile. Aufwand: M, sobald die Teile stehen.
 
 ### LW-11 (Sammelwidget für Lehrkräfte)
 
-Wie das Sammelwidget heute, mit den Reitern **Mein Tag** (LW-1), **Vertretungen** (LW-3),
-**Tests** (LW-6) und **Klassenbuch** (LW-5). Die Reiter richten sich nach den Teilen, die gebaut
+Wie das Sammelwidget heute, als Liste mit den Bereichen **Mein Tag** (LW-1), **Vertretungen** (LW-3),
+**Tests** (LW-6) und **Klassenbuch** (LW-5). Die Bereiche richten sich nach den Teilen, die gebaut
 sind.
 
 Quelle: wie die Teile. Aufwand: S.
