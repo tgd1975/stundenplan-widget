@@ -117,6 +117,7 @@ class SettingsActivity : Activity() {
         for (rb in designButtons.values) rb.setOnCheckedChangeListener { _, checked -> if (checked) saveTheme() }
 
         v<Button>(R.id.about).setOnClickListener { startActivity(Intent(this, AboutActivity::class.java)) }
+        v<Button>(R.id.done).setOnClickListener { finish() }
         v<Button>(R.id.add_account).setOnClickListener { startActivity(Intent(this, AccountActivity::class.java)) }
         v<Button>(R.id.refresh_now).setOnClickListener {
             CrashLog.guard(this, "Sofort abrufen") {
