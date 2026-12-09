@@ -294,11 +294,10 @@ struct RowView: View {
         Text(row.detail).font(.caption2).foregroundStyle(tinted(row.detailAccent)).lineLimit(1)
     }
 
-    /** Schriftgröße des Symbols vor dem Titel: wie `caption` (12, mit der Systemschrift skaliert), das ✉ deutlich größer (im Simulator war es bei gleicher Größe nur gut halb so breit wie ★). */
+    /** Schriftgröße des Symbols vor dem Titel: `caption` (12, wächst mit der Systemschrift), je Symbol mit dem Faktor aus `Zeilensymbol`, damit alle gleich groß wirken (TD-80). */
     @ScaledMetric(relativeTo: .caption) private var iconBase: CGFloat = 12
-    private func iconSize(_ icon: String) -> CGFloat {
-        icon == Texte.symbolMitteilung ? iconBase * 1.75 : iconBase
-    }
+    /** Breite der festen Box des Symbols samt Abstand zum Titel: die Unterzeile beginnt darunter unter dem Titel, nicht unter dem Symbol. */
+    private var iconColumn: CGFloat { iconBase * 1.3 + 4 }
 
     private var item: some View {
         HStack(alignment: .top, spacing: 6) {
@@ -311,10 +310,11 @@ struct RowView: View {
                 HStack(spacing: 4) {
                     if !row.icon.isEmpty {
                         // Textdarstellung (U+FE0E, kein Emoji); ✉ fällt in eine andere Schrift als ★ und wirkt kleiner (TD-80)
-                        Text(row.icon + "\u{FE0E}").font(.system(size: iconSize(row.icon), weight: .semibold))
-                            .foregroundStyle(tinted(row.iconAccent))
+                        Text(row.icon + "\u{FE0E}")
+                            .font(.system(size: iconBase * CGFloat(Zeilensymbol.faktor(row.icon, mac: false)), weight: .semibold))
+                            .foregroundStyle(tinted(row.iconAccent)).fixedSize()
                             .frame(width: iconBase * 1.3, height: iconBase * 1.4)   // feste Box wie auf Android (20 dp): Titel fluchten, Zeilenhöhe bleibt
-                            .offset(y: row.icon == Texte.symbolMitteilung ? -iconBase * 0.15 : 0)   // ✉ sitzt in seiner Schrift tiefer als ★
+                            .offset(y: -iconBase * CGFloat(Zeilensymbol.anhebung(row.icon)))
                     }
                     Text(row.title).font(.caption.weight(.semibold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
@@ -324,6 +324,7 @@ struct RowView: View {
                 }
                 if !compact && !row.detail.isEmpty {
                     Text(row.detail).font(.caption2).foregroundStyle(muted).lineLimit(2)
+                        .padding(.leading, row.icon.isEmpty ? 0 : iconColumn)   // unter dem Titel, nicht unter dem Symbol
                 }
             }
         }
