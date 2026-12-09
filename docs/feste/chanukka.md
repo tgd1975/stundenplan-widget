@@ -1,6 +1,6 @@
 # Chanukka im stundenplan-widget – Konzept zur Durchsicht
 
-Stand: 9. Dezember 2026
+Stand: 10. Dezember 2026
 
 ## Worum es geht
 
@@ -12,12 +12,12 @@ Was für alle Feste gilt – eine Familie wählt höchstens eines, nur Farben un
 
 ## Was angezeigt wird
 
-Während Chanukka zeigt das Widget oben rechts einen Leuchter mit den Lichtern des Abends. Text gibt es keinen. Am Vormittag des 6. Dezember 2026 sind es zum Beispiel 2 Lichter, ab 16 Uhr 3.
+Während Chanukka zeigt das Widget oben rechts einen Leuchter mit den Lichtern des Abends. Text gibt es keinen. Der Tag zeigt von Mitternacht an die Lichter seines Abends. Am 6. Dezember 2026 sind es zum Beispiel den ganzen Tag 3 Lichter.
 
 | Element | Umsetzung |
 | --- | --- |
-| Zeitraum | ab 16:00 Uhr an dem Abend, mit dem der 25. Kislew beginnt (der jüdische Tag beginnt am Abend; im bürgerlichen Kalender ist das der Tag davor), bis zum Ende des achten Tages (24 Uhr) |
-| Zahl der Lichter | Zahl der Abende, an denen bisher gezündet wurde; ab 16:00 Uhr zählt der heutige Abend mit; höchstens 8 |
+| Zeitraum | ganztägig (0 bis 24 Uhr) vom Tag, an dessen Abend der 25. Kislew beginnt (der jüdische Tag beginnt am Abend; im bürgerlichen Kalender ist das der Tag davor), bis zum letzten Tag, dem 8. Tag ab dem 25. Kislew (neun Kalendertage) |
+| Zahl der Lichter | die Nummer des Abends, der zu diesem Tag gehört (am Tag des 1. Abends 1, am nächsten Tag 2 und so weiter); höchstens 8, an den letzten beiden Tagen bleiben es 8 |
 | Bild | Chanukkia mit acht Haltern und erhöhtem Schamasch in der Mitte. An Abend n stecken n Kerzen in den rechten Haltern, alle brennen; die übrigen Halter bleiben leer. Der Schamasch brennt immer. |
 | Farben | dunkles Design: Hintergrund Nachtblau, Akzent Hellblau; helles Design: Hintergrund fast Weiß, Akzent Blau. Kerzen hellblau, Leuchter gold. Die Schriftfarben bleiben unverändert, damit alles lesbar bleibt. |
 
@@ -27,21 +27,21 @@ Die Abbildungen am Ende dieses Abschnitts zeigen den Leuchter für alle acht Abe
 
 Der Leuchter für den 1. bis 8. Abend: an Abend n stecken n Kerzen in den rechten Haltern, der Schamasch steht erhöht in der Mitte.
 
-![Stundenplan-Widget im dunklen Design am 7. Dezember 2026 um 17 Uhr mit vier Lichtern](bilder/widget-chanukka.png)
+![Stundenplan-Widget im dunklen Design am 7. Dezember 2026 mit vier Lichtern](bilder/widget-chanukka.png)
 
-Stundenplan-Widget (Linux-Fassung) im dunklen Design am 7. Dezember 2026 um 17 Uhr: vier Lichter. Unter Linux kommt der Leuchter dazu, der Hintergrund bleibt; unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt (siehe die Android-Bilder unten).
+Stundenplan-Widget (Linux-Fassung) im dunklen Design am 7. Dezember 2026: vier Lichter. Unter Linux kommt der Leuchter dazu, der Hintergrund bleibt; unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt (siehe die Android-Bilder unten).
 
-![Stundenplan-Widget im hellen Design am 7. Dezember 2026 um 17 Uhr mit vier Lichtern](bilder/widget-chanukka-hell.png)
+![Stundenplan-Widget im hellen Design am 7. Dezember 2026 mit vier Lichtern](bilder/widget-chanukka-hell.png)
 
-Dasselbe Widget (Linux-Fassung) im hellen Design, ebenfalls am 7. Dezember 2026 um 17 Uhr: vier Lichter.
+Dasselbe Widget (Linux-Fassung) im hellen Design, ebenfalls am 7. Dezember 2026: vier Lichter.
 
-![Stundenplan-Widget (Android) im dunklen Design am 7. Dezember 2026 vormittags mit drei Lichtern](bilder/widget-chanukka-android-dunkel.png)
+![Stundenplan-Widget (Android) im dunklen Design am 7. Dezember 2026 mit vier Lichtern](bilder/widget-chanukka-android-dunkel.png)
 
-Stundenplan-Widget (Android) im dunklen Design am 7. Dezember 2026, „Stand 09:42“, also vor 16 Uhr: drei Lichter. Hintergrund Nachtblau, Trennlinie und Akzent Hellblau.
+Stundenplan-Widget (Android) im dunklen Design am 7. Dezember 2026: vier Lichter. Hintergrund Nachtblau, Trennlinie und Akzent Hellblau.
 
-![Stundenplan-Widget (Android) im hellen Design am 7. Dezember 2026 vormittags mit drei Lichtern](bilder/widget-chanukka-android-hell.png)
+![Stundenplan-Widget (Android) im hellen Design am 7. Dezember 2026 mit vier Lichtern](bilder/widget-chanukka-android-hell.png)
 
-Dasselbe Widget (Android) im hellen Design, ebenfalls am 7. Dezember 2026, „Stand 09:42“: drei Lichter. Hintergrund fast Weiß mit bläulichem Ton, Akzent Blau. Die Bilder der beiden Plattformen zeigen verschiedene Uhrzeiten (Linux 17 Uhr, Android vormittags), darum 4 und 3 Lichter.
+Dasselbe Widget (Android) im hellen Design, ebenfalls am 7. Dezember 2026: vier Lichter. Hintergrund fast Weiß mit bläulichem Ton, Akzent Blau.
 
 ## Wie das Datum bestimmt wird
 
@@ -55,15 +55,15 @@ Das Datum wird nach dem jüdischen Kalender exakt berechnet: Chanukka beginnt am
 | 2029 | Sa, 1. Dezember | So, 9. Dezember |
 | 2030 | Fr, 20. Dezember | Sa, 28. Dezember |
 
-Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung; wann es am Wohnort dunkel wird, spielt keine Rolle.
+Das nächste Licht kommt um Mitternacht dazu; wann es am Wohnort dunkel wird, spielt keine Rolle.
 
-**Fällt das Ende auf den Jahreswechsel,** gehen Silvester und Neujahr vor (Regel 6 in den [allgemeinen Regeln](fest.md)). Das nächste Mal ist das 2027 der Fall, danach 2035/36 (und in späteren Jahren wieder). 2027 endet Chanukka am 1. Jänner 2028: Am 31. Dezember 2027 und am 1. Jänner 2028 steht das Feuerwerk, der Leuchter kommt in diesem Jahr nur bis zum 7. Licht, das 8. erscheint nicht. Bei 2035/36 fehlt der 7er, und der Leuchter mit dem 8. Licht steht erst am 2. Jänner 2036 wieder da. Dazu die Frage 5 unten.
+**Fällt das Ende auf den Jahreswechsel,** gehen Silvester und Neujahr vor (Regel 6 in den [allgemeinen Regeln](fest.md)). Das nächste Mal ist das 2027 der Fall, danach 2035/36 (und in späteren Jahren wieder). 2027 endet Chanukka am 1. Jänner 2028: Am 31. Dezember 2027 und am 1. Jänner 2028 steht das Feuerwerk, der Leuchter kommt in diesem Jahr nur bis zum 7. Licht, das 8. erscheint nicht. Bei 2035/36 zeigt der Leuchter die Lichter 1 bis 6; der 7er (31. Dezember) und der 8er am 1. Jänner fehlen, und der Leuchter mit dem 8. Licht steht erst am 2. Jänner 2036 wieder da. Dazu die Frage 5 unten.
 
 ## Bewusste Entscheidungen
 
 - **Ein eigenes Fest, kein „jüdisches Weihnachten“.** Chanukka ist eine eigene Wahl neben Weihnachten, mit eigenen Farben und eigenen Bildern.
-- **Nur die Chanukkia.** Der Leuchter ist das zentrale Bild des Festes und zugleich sein Kern, das Anzünden der Lichter; er zeigt jeden Abend ein Licht mehr. Dreidel und Speisen (Sufganiot, Latkes) bekommen kein eigenes Bild, damit die Zahl der Lichter jeden Tag sichtbar bleibt. Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Keine Tannen- oder Weihnachtsmotive.
-- **Der achte Tag gilt bis 24 Uhr.** Am achten Tag steht der Leuchter mit 8 Lichtern bis Mitternacht, obwohl an diesem Abend nicht mehr gezündet wird. Das ist eine bewusste Vereinfachung: Ein Bild gilt bis Mitternacht wie bei allen Festen ([Regel 8](fest.md)); nur das nächste Licht kommt schon um 16 Uhr dazu. Dazu die Frage 1.
+- **Nur die Chanukkia.** Der Leuchter ist das zentrale Bild des Festes und zugleich sein Kern, das Anzünden der Lichter; er zeigt jeden Tag ein Licht mehr. Dreidel und Speisen (Sufganiot, Latkes) bekommen kein eigenes Bild, damit die Zahl der Lichter jeden Tag sichtbar bleibt. Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Keine Tannen- oder Weihnachtsmotive.
+- **Tageswechsel um Mitternacht.** Der Tag zeigt von 0 Uhr an die Lichter seines Abends. Am letzten Tag bleiben 8 Lichter bis Mitternacht, obwohl an diesem Abend nicht mehr gezündet wird. Wie bei allen Festen gilt ein Bild von 0 bis 24 Uhr ([Regel 8](fest.md)). Das ist auch an Weihnachten so: Die Krippe steht schon am Heiligen Abend ab 0 Uhr ([Weihnachten](weihnachten.md)). Dazu die Frage 1.
 - **Der Leuchter zählt mit.** Die Zahl der Lichter folgt den Abenden, weil das Anzünden der Kern des Festes ist.
 - **Keine Zündzeiten, Segenssprüche oder Erinnerungen.** Dafür fehlen Ortsangaben, und das Widget soll nichts vorschreiben.
 - **Kein Text.** Kein Gruß und keine Zählung in Worten – die Zahl der Lichter zeigt der Leuchter. In den Einstellungen heißt das Fest „Chanukka“.
@@ -73,7 +73,7 @@ Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung; wa
 
 Antworten bitte mit der Nummer der jeweiligen Frage.
 
-1. **16-Uhr-Regel und Ende:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Und ist es in Ordnung, dass der Leuchter mit 8 Lichtern am achten Tag bis 24 Uhr steht, obwohl an diesem Abend nicht mehr gezündet wird?
+1. **Tageswechsel:** Ist es in Ordnung, dass der Tag ab Mitternacht die Lichter seines Abends zeigt und am letzten Tag 8 Lichter bleiben?
 2. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
 3. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger? Die Farben des Fests sind auf den Android-Bildern zu sehen.
 4. **Symbole:** Passt es, dass nur der Leuchter gezeigt wird – ohne Dreidel, Speisen und Davidstern?
