@@ -40,8 +40,8 @@ Das läuft so ab:
 - **Deine Schule bestimmt, was du siehst.** Gibt sie einen Bereich für dein Konto nicht frei,
   zeigt das Widget dort einen Hinweis. Die anderen Bereiche gehen weiter.
 - **Die Widgets fragen nicht öfter als nötig.** Alle 30 Minuten ein Durchgang, wenn du nichts
-  änderst – etwa so, als würdest du die WebUntis-Seite zweimal pro Stunde öffnen. Öfter als alle
-  5 Minuten geht es am Computer nicht, am Handy nicht öfter als alle 15.
+  änderst – etwa so, als würdest du die WebUntis-Seite zweimal pro Stunde öffnen. Die Zeit kannst
+  du ändern. Die Werte stehen unter [Wie aktuell sind die Daten?](../widgets/bedienung.md#wie-aktuell-sind-die-daten).
 - **Ohne Internet zeigen sie die letzten Daten.** Unten im Widget steht, wann das Laden zuletzt
   geklappt hat.
 

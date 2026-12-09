@@ -25,7 +25,7 @@ stehen oder als Reiter zum Umschalten. Welche Bereiche es hat, wählst du ebenfa
 4. **Stand:** unten rechts steht, wann zuletzt geladen wurde.
 
 Die Einträge sehen aus wie im eigenen Widget des Bereichs. Hat ein Bereich nichts zu zeigen, steht
-unter seiner Überschrift ein kurzer Hinweis, zum Beispiel „Keine Tests in den nächsten Wochen.“
+unter seiner Überschrift ein kurzer Hinweis. Zum Beispiel „Keine Tests in den nächsten Wochen.“
 Das Bild zeigt nur den oberen Teil. Auf deinem Gerät folgen die übrigen Abschnitte darunter.
 
 </div>
