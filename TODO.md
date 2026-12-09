@@ -2,20 +2,33 @@
 
 Nächste Kennung: TD-84
 
-Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
-Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
+Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
+„Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
+leer stehen. Eine Zeile pro Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
 nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden nicht wiederverwendet.
 
 ## Für dich
+
+### Allgemein
+
+### Android
+
+- [ ] TD-24 - **Android-App nach dem Update mit echtem Zugang prüfen:** neueste APK vom Release
+  installieren, Zugang testen, Stundenplan muss laden – die App verlangt jetzt TLS 1.2; mit einem
+  Konto auf einem echten Gerät ist das noch nicht geprüft (nur Schulsuche und Anmeldeseite im
+  Emulator mit Android 8). *(Sicherheit)*
+- [ ] TD-81 - **Sammelwidget mit Reitern nach dem nächsten Release auf dem eigenen Android-Gerät prüfen:** Hervorhebung stimmt nach jedem Tipp, Reiterleiste verschwindet beim Wechsel auf „Liste“ sofort. *(Chat)*
+- [ ] TD-82 - **Kompakte Sicht auf einem echten Android-Gerät prüfen:** Stundenplan mit „Kompakt“ in einem niedrigen Widget auf dem echten Startbildschirm – steht die laufende Stunde sichtbar (das Scrollen ist eine Näherung)? Teil (1), die überfälligen Hausübungen, ist mit TD-83 erledigt. *(Chat)*
+
+### iPhone
 
 - [ ] TD-7 - **iPhone-App auf einem echten iPhone testen:** `StundenplanWidget-iOS-….ipa` vom
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
-- [ ] TD-24 - **Android-App nach dem Update mit echtem Zugang prüfen:** neueste APK vom Release
-  installieren, Zugang testen, Stundenplan muss laden – die App verlangt jetzt TLS 1.2; mit einem
-  Konto auf einem echten Gerät ist das noch nicht geprüft (nur Schulsuche und Anmeldeseite im
-  Emulator mit Android 8). *(Sicherheit)*
+
+### Mac
+
 - [ ] TD-29 - **M-6 (Test auf einem echten Mac):** `StundenplanWidget-macOS-….zip` vom obersten Release der
   [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) installieren, beim ersten
   Start unter *Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen* freigeben
@@ -23,6 +36,10 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Fenstern auf dem Schreibtisch (auch nach Klick auf den Hintergrund), Klicken und Ziehen, Abfrage
   des Schlüsselbunds, „Beim Anmelden starten“ nach neuem Anmelden, mehrere Bildschirme – bisher lief
   die App nur in der CI. Rückmeldung im Mac-Chat. *(Mac)*
+- [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
+
+### Windows
+
 - [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
   Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
   Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang
@@ -30,9 +47,8 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Zugang bleibt nach Neustart erhalten, „Mit Windows starten“ nach neuem Anmelden, Skalierung über
   100 % und mehrere Bildschirme – bisher lief das Programm nur in der CI. Fehler mit Bildschirmfoto
   im Windows-Chat melden. *(Plattformtests)*
-- [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
-- [ ] TD-81 - **Sammelwidget mit Reitern nach dem nächsten Release auf dem eigenen Android-Gerät prüfen:** Hervorhebung stimmt nach jedem Tipp, Reiterleiste verschwindet beim Wechsel auf „Liste“ sofort. *(Chat)*
-- [ ] TD-82 - **Kompakte Sicht auf einem echten Android-Gerät prüfen:** Stundenplan mit „Kompakt“ in einem niedrigen Widget auf dem echten Startbildschirm – steht die laufende Stunde sichtbar (das Scrollen ist eine Näherung)? Teil (1), die überfälligen Hausübungen, ist mit TD-83 erledigt. *(Chat)*
+
+### Linux
 
 ## Erledigt
 
