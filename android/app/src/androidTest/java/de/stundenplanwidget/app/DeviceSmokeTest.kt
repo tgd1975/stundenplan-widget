@@ -110,6 +110,21 @@ class DeviceSmokeTest {
     }
 
     @Test
+    fun einstellungenSchliessenMitFertig() {
+        ActivityScenario.launch(SettingsActivity::class.java).use { s ->
+            assertEquals(Lifecycle.State.RESUMED, s.state)
+            var knopf: Button? = null
+            s.onActivity { a ->
+                knopf = a.findViewById<Button>(R.id.done)
+                assertEquals("Fertig", knopf!!.text.toString())
+                knopf!!.performClick()
+            }
+            waitFor(10_000) { if (s.state == Lifecycle.State.DESTROYED) true else null }
+            assertEquals(Lifecycle.State.DESTROYED, s.state)
+        }
+    }
+
+    @Test
     fun backgroundRefreshAndWidgetContents() {
         val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", "eltern"), "geheim")
         val data = Repository.refresh(ctx, acc)

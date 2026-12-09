@@ -57,6 +57,9 @@ Startbereich änderst du später mit ⚙ im Widget.
 
 Mit **Jetzt aktualisieren** lädst du die Daten sofort neu. Oben rechts liegt der Knopf **Info**.
 
+Die Einstellungen speichern sich sofort, du musst nichts bestätigen. Tipp ganz unten auf **Fertig**,
+um die Seite zu schließen. Die Zurück-Taste oder -Geste von Android tut dasselbe.
+
 ## So öffnest du die Info
 
 Tipp in der App oben rechts auf **Info**. Die Seite zeigt:
