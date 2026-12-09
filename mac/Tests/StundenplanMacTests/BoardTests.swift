@@ -72,6 +72,35 @@ final class BoardTests: StoreTestCase {
         XCTAssertEqual(board.widget(def.id)?.layout, WidgetSpec.list)
     }
 
+    /** Kompakt und Überfällige: je Widget gespeichert, ältere Einstellungen ohne die Felder bleiben aus. */
+    func testCompactAndOverduePerWidget() throws {
+        let timetable = board.add(.timetable)
+        let homework = board.add(.homework)
+        XCTAssertFalse(board.widget(timetable.id)!.compact)
+        XCTAssertFalse(screen(timetable.id).rows.contains { $0.compact })
+        board.toggleCompact(timetable.id)
+        XCTAssertTrue(store.loadConfig().widgets.first { $0.id == timetable.id }!.compact)
+        XCTAssertTrue(screen(timetable.id).rows.contains { $0.compact })
+        let before = screen(homework.id).rows.count
+        board.toggleOverdue(homework.id)
+        XCTAssertTrue(board.widget(homework.id)!.overdue)
+        XCTAssertEqual(screen(homework.id).rows.count, before + 1)   // die überfällige Hausübung aus den Beispieldaten
+        let old = try JSONDecoder().decode(WidgetDef.self, from: Data(#"{"id":"w1","kind":"timetable"}"#.utf8))
+        XCTAssertFalse(old.compact); XCTAssertFalse(old.overdue)
+    }
+
+    /** Genau ein Kind: ein neues Widget bekommt es fest, ein eingerichtetes mit „alle“ bleibt so. */
+    func testSingleKidIsFixedForNewWidget() throws {
+        let first = board.add(.timetable)
+        XCTAssertEqual(first.kid, WidgetSpec.all)            // zwei Kinder: wie bisher
+        let acc = account("demo", user: "eltern")
+        var data = Demo.accounts(now)[0].data
+        data.children = [data.children[0]]
+        store.saveData(acc, data)
+        XCTAssertEqual(board.add(.homework).kid, "demo:1234")
+        XCTAssertEqual(board.widget(first.id)?.kid, WidgetSpec.all)
+    }
+
     func testChosenKidAndPositionSurviveRestart() throws {
         let def = board.add(.timetable)
         board.setKid(def.id, "demo:1235")

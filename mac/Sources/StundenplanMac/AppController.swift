@@ -305,16 +305,30 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         let menu = NSMenu()
         guard let def = board.widget(id) else { return menu }
         let kids = board.kids()
-        let all = (def.widgetKind == .overview || def.widgetKind == .messages) ? Texte.einstKindAlleZusammen : Texte.einstKindAlleKinder
-        var children: [NSMenuItem] = [ActionItem(all, checked: def.kid == WidgetSpec.all) { [weak self] in
-            self?.choose(id, WidgetSpec.all)
-        }, .separator()]
-        children += kids.map { kid in
-            let name = kid.name + (kid.data.child.className.isEmpty ? "" : " (\(kid.data.child.className))")
-            return ActionItem(name, checked: def.kid == kid.key) { [weak self] in self?.choose(id, kid.key) }
+        if Rules.kidChoiceShown(kids.map { $0.key }) {   // bei genau einem Kind gibt es nichts zu wählen
+            let all = (def.widgetKind == .overview || def.widgetKind == .messages) ? Texte.einstKindAlleZusammen : Texte.einstKindAlleKinder
+            var children: [NSMenuItem] = [ActionItem(all, checked: def.kid == WidgetSpec.all) { [weak self] in
+                self?.choose(id, WidgetSpec.all)
+            }, .separator()]
+            children += kids.map { kid in
+                let name = kid.name + (kid.data.child.className.isEmpty ? "" : " (\(kid.data.child.className))")
+                return ActionItem(name, checked: def.kid == kid.key) { [weak self] in self?.choose(id, kid.key) }
+            }
+            if kids.isEmpty { children.append(NSMenuItem(title: Texte.einstKinderKeine, action: nil, keyEquivalent: "")) }
+            menu.addItem(submenu(Texte.einstKind, children))
         }
-        if kids.isEmpty { children.append(NSMenuItem(title: Texte.einstKinderKeine, action: nil, keyEquivalent: "")) }
-        menu.addItem(submenu(Texte.einstKind, children))
+        if def.widgetKind == .timetable || def.widgetKind == .combined {
+            menu.addItem(ActionItem(Texte.einstKompakt, checked: def.compact) { [weak self] in
+                self?.board.toggleCompact(id)
+                self?.redraw()
+            })
+        }
+        if def.widgetKind == .homework || def.widgetKind == .combined {
+            menu.addItem(ActionItem(Texte.einstUeberfaellige, checked: def.overdue) { [weak self] in
+                self?.board.toggleOverdue(id)
+                self?.redraw()
+            })
+        }
         if def.widgetKind == .combined {
             // Darstellung: Liste (Vorgabe) oder Reiter
             let isTabs = WidgetSpec(layout: def.layout).isTabs

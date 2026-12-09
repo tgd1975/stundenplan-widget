@@ -14,6 +14,8 @@ struct WidgetDef: Codable, Equatable, Identifiable {
     var section: String = "timetable"       // Sammel: aktiver Reiter (Darstellung „Reiter“)
     var tabs: [String] = []                 // Sammel: gezeigte Bereiche, leer = alle
     var layout: String = WidgetSpec.list    // Sammel: Darstellung, "list" (Vorgabe) oder "tabs"
+    var compact = false                     // Stundenplan, Sammel: eine Zeile je Stunde
+    var overdue = false                     // Hausübungen, Sammel: auch überfällige (bis 7 Tage)
     var x: Double? = nil                    // linke obere Ecke in Bildschirmkoordinaten, nil = noch kein Platz
     var y: Double? = nil
     var width: Int = Config.standardWidth
@@ -38,6 +40,8 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         // ältere Einstellungen ohne layout: Liste
         let l = (try? c.decodeIfPresent(String.self, forKey: .layout)) ?? WidgetSpec.list
         layout = l == WidgetSpec.tabsLayout ? l : WidgetSpec.list
+        compact = (try? c.decodeIfPresent(Bool.self, forKey: .compact)) ?? false
+        overdue = (try? c.decodeIfPresent(Bool.self, forKey: .overdue)) ?? false
         // ältere Einstellungen ohne tabs: alle Bereiche
         let t = (try? c.decodeIfPresent([String].self, forKey: .tabs)) ?? []
         tabs = Rules.sections.filter { t.contains($0) }

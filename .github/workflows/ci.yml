@@ -421,6 +421,9 @@ jobs:
             shoot $look 6-gross-uebersicht -preview large -preview-kinds overview
             shoot $look 7-gross-mitteilungen -preview large -preview-kinds messages
             shoot $look 8-feste -preview medium -preview-kinds timetable,overview,all -preview-theme saisonal
+            shoot $look 9-kompakt -preview large -preview-kinds timetable -preview-compact -preview-zeit 2026-12-07T09:41
+            shoot $look 10-ueberfaellig -preview medium -preview-kinds homework -preview-overdue
+            shoot $look 11-laufende-stunde -preview medium -preview-kinds timetable -preview-zeit 2026-12-07T10:20
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && env.FOTOS == 'true'
