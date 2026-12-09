@@ -14,6 +14,7 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.TextView
 import de.stundenplanwidget.app.core.Present
+import de.stundenplanwidget.app.core.Rules
 import de.stundenplanwidget.app.core.Section
 import de.stundenplanwidget.app.core.Texte
 import de.stundenplanwidget.app.core.WidgetKind
@@ -30,6 +31,9 @@ class WidgetConfigActivity : Activity() {
     private var selectedSection = Section.TIMETABLE.key
     private val selectedTabs = LinkedHashSet<Section>()
     private var selectedLayout = WidgetSpec.LIST
+    private var selectedCompact = false
+    private var selectedOverdue = false
+    private var configured = false
     private var shownKids: List<String>? = null
     private var refreshRequested = false
     private val kidValues = HashMap<Int, String>()
@@ -46,6 +50,7 @@ class WidgetConfigActivity : Activity() {
     private lateinit var noAccounts: LinearLayout
     private lateinit var choice: LinearLayout
     private lateinit var kids: RadioGroup
+    private lateinit var kidBox: LinearLayout
     private lateinit var kidHint: TextView
     private lateinit var status: TextView
 
@@ -66,10 +71,14 @@ class WidgetConfigActivity : Activity() {
         selectedSection = spec.section
         selectedTabs += spec.shownTabs
         selectedLayout = if (spec.isTabs) WidgetSpec.TABS else WidgetSpec.LIST
+        selectedCompact = spec.compact
+        selectedOverdue = spec.overdue
+        configured = WidgetPrefs.isConfigured(this, widgetId)
 
         noAccounts = v(R.id.no_accounts)
         choice = v(R.id.choice)
         kids = v(R.id.kids)
+        kidBox = v(R.id.kid_box)
         kidHint = v(R.id.kid_hint)
         status = v(R.id.status)
 
@@ -90,6 +99,18 @@ class WidgetConfigActivity : Activity() {
             else -> Texte.hinweisKindAlleWechseln
         }
 
+        if (kind == WidgetKind.TIMETABLE || kind == WidgetKind.COMBINED) {
+            val cb = v<CheckBox>(R.id.compact)
+            cb.visibility = View.VISIBLE
+            cb.isChecked = selectedCompact
+            cb.setOnCheckedChangeListener { _, on -> selectedCompact = on }
+        }
+        if (kind == WidgetKind.HOMEWORK || kind == WidgetKind.COMBINED) {
+            val cb = v<CheckBox>(R.id.overdue)
+            cb.visibility = View.VISIBLE
+            cb.isChecked = selectedOverdue
+            cb.setOnCheckedChangeListener { _, on -> selectedOverdue = on }
+        }
         if (kind == WidgetKind.COMBINED) {
             v<LinearLayout>(R.id.section_box).visibility = View.VISIBLE
             val layoutChoice = v<RadioGroup>(R.id.layout_choice)
@@ -154,6 +175,11 @@ class WidgetConfigActivity : Activity() {
             if (Repository.isLoading(this)) handler.postDelayed(poll, 1500)
         }
 
+        // genau ein Kind: keine Auswahl; ein neues Widget bekommt es fest, ein eingerichtetes behält seine Wahl (auch „alle“)
+        val kidKeys = all.map { it.key }
+        kidBox.visibility = if (Rules.kidChoiceShown(kidKeys)) View.VISIBLE else View.GONE
+        if (!configured && !Rules.kidChoiceShown(kidKeys)) selectedKid = Rules.kidForWidget(kidKeys)
+
         val keys = all.map { it.key + "=" + it.name }
         if (keys == shownKids) return
         shownKids = keys
@@ -188,7 +214,9 @@ class WidgetConfigActivity : Activity() {
         val kid = if (WidgetSpec(selectedKid).isAll) WidgetSpec.ALL else selectedKid
         val tabs = Section.values().filter { it in selectedTabs }
         WidgetPrefs.save(this, widgetId, WidgetSpec(kid, if (kid == old.kid) old.index else 0, selectedSection,
-            if (tabs.size == Section.values().size) emptyList() else tabs.map { it.key }, selectedLayout))
+            if (tabs.size == Section.values().size) emptyList() else tabs.map { it.key }, selectedLayout,
+            compact = selectedCompact && (kind == WidgetKind.TIMETABLE || kind == WidgetKind.COMBINED),
+            overdue = selectedOverdue && (kind == WidgetKind.HOMEWORK || kind == WidgetKind.COMBINED)))
         WidgetRenderer.renderOne(this, widgetId, kind)
         Scheduler.ensurePeriodic(this)
         Scheduler.refreshIfStale(this)
