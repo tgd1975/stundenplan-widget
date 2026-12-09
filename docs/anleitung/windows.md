@@ -57,7 +57,7 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 | Rechtsklick auf ein Widget | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern |
 | | **Widget entfernen** | nimmt das Widget vom Desktop |
 
-![Menü eines Widgets mit „Widget hinzufügen“](../assets/bilder/windows-menu.png){ width="480" }
+![Menü eines Widgets: oben Kind und Immer im Vordergrund, darunter Widget hinzufügen mit der Liste der Widgets, unten Info und Beenden](../assets/bilder/windows-menu-standard-hell.png){ width="430" }
 
 Du verschiebst ein Widget, indem du es mit der linken Maustaste ziehst. Am rechten Rand ziehst du
 es breiter. Es merkt sich Platz und Breite.

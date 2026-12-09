@@ -315,5 +315,6 @@ uv run tools/website_bilder.py           # standard verkleinert nach docs/assets
 uv run tools/website_bilder.py chanukka  # ein anderes Design
 ```
 
-Die PNGs liegen zuerst in `android/app/build/bilder/`. Die CI erzeugt sie bei jedem PR mit
-Android-Änderungen im Emulator (Android 15) als Artefakt `android-bilder`.
+Die PNGs liegen zuerst in `android/app/build/bilder/`. Die CI erzeugt sie im Emulator (Android 15) als Artefakt
+`android-bilder` (Workflow `bilder.yml` auf `main`, bei Android-Änderungen auch im Pull Request); der Pages-Bau legt sie
+auf die Website ab ([Website, Abschnitt Bilder](website.md#bilder)).
