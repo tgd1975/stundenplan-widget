@@ -232,9 +232,8 @@ object Feste {
             for (y in intArrayOf(d.year, d.year - 1)) {
                 val first = hanukkahFirstDay(y)
                 val eve = first.minusDays(1)
-                val lit = ChronoUnit.DAYS.between(eve, d) + (if (now.hour >= 16) 1 else 0)
-                if (!d.isBefore(eve) && !d.isAfter(first.plusDays(7)) && lit >= 1) {
-                    val n = minOf(8L, lit).toInt()
+                if (!d.isBefore(eve) && !d.isAfter(first.plusDays(7))) {   // ganztägig (0–24 Uhr): der Tag zeigt das Licht des heutigen Abends
+                    val n = minOf(8L, ChronoUnit.DAYS.between(eve, d) + 1).toInt()
                     return ThemeState("chanukka", "chanukka$n")
                 }
             }
@@ -259,19 +258,5 @@ object Feste {
             return ThemeState(s, s)
         }
         return ThemeState(if (settings.theme in COLOR_THEMES) settings.theme else "standard")
-    }
-
-    /**
-     * Nächster Zeitpunkt (heute), an dem sich das Design ohne Datumswechsel ändert: 16 Uhr während
-     * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. null = keiner.
-     */
-    fun nextChange(now: LocalDateTime, settings: ThemeSettings): LocalDateTime? {
-        if (settings.festival != "chanukka" || now.hour >= 16) return null
-        val d = now.toLocalDate()
-        for (y in intArrayOf(d.year, d.year - 1)) {
-            val first = hanukkahFirstDay(y)
-            if (!d.isBefore(first.minusDays(1)) && !d.isAfter(first.plusDays(7))) return d.atTime(16, 0)
-        }
-        return null
     }
 }

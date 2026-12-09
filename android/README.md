@@ -47,7 +47,7 @@ Fest. Jahreszeiten und Feste bringen einen getönten Hintergrund, ein Schmuckbil
 Akzentfarbe; Text zeigen sie keinen.
 
 - Feste: Weihnachten (Advent bis 6. Jänner),
-  Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
+  Chanukka (ab Mitternacht am Tag des ersten Abends, ein Licht mehr je Tag) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
 - Silvester und Neujahr (31. Dezember und 1. Jänner): Feuerwerk, unabhängig vom gewählten Fest.
@@ -102,7 +102,7 @@ Schreibweise (`1234`, `1234.0`, `1.234e3`) und Größe; gleicher Wert gleiche Nu
 - Abgerufen werden Stundenplan heute + 13 Tage, Hausübungen −7 … +28 Tage, Tests bis +6 Wochen,
   Klassenbucheinträge und Abwesenheiten der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Die Anzeige
   wechselt danach ohne erneuten Netzabruf.
-- Zum nächsten Stundenbeginn/-ende, um Mitternacht und (bei Chanukka) um 16 Uhr wird neu
+- Zum nächsten Stundenbeginn/-ende und um Mitternacht wird neu
   gezeichnet (ungenauer Alarm, weckt das Gerät nicht).
 - Manche Hersteller (Xiaomi, Huawei, Samsung mit „Energiesparen“) beenden
   Hintergrundarbeit aggressiv. Wenn das Widget veraltet: in den Akku-Einstellungen
