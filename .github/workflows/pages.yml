@@ -2,13 +2,18 @@ name: Dokumentation (GitHub Pages)
 
 # Die Website zeigt den Stand von main: gebaut wird nach jedem Merge, der sie betrifft. Nach einem
 # Release noch einmal, denn erst dann gibt es dessen Tags, und „Was ist neu“ entsteht aus ihnen.
+# Die Bilder der Plattformen holt der Bau aus den Artefakten des neuesten grünen Laufs auf main
+# (tools/ci/bilder_holen.py, tools/website_bilder.py --artefakte); deshalb baut er auch nach jedem
+# abgeschlossenen Lauf von „CI“ (Apple-Jobs) und „Bilder“ (Windows, Linux, Android) auf main. Fehlt ein
+# Artefakt, bleiben die eingecheckten Bilder (docs/entwicklung/website.md, „Bilder“).
 on:
   push:
     branches: [main]
     paths: ["docs/**", "!docs/feste/**", "mkdocs.yml", "tools/versionen.py", ".github/workflows/pages.yml"]
   workflow_run:
-    workflows: [Release]
+    workflows: [Release, CI, Bilder]
     types: [completed]
+    branches: [main, release]   # Läufe von Pull Requests lösen nichts aus
   workflow_dispatch:
 
 # Rechte je Job: Der Bau installiert Pakete von außen und bekommt nur Lesen, das Veröffentlichen
@@ -22,13 +27,19 @@ concurrency:
 
 jobs:
   build:
-    # Nach einem Release (workflow_run) wird ebenfalls der Stand von main gebaut, jetzt mit den neuen Tags
+    # Nach einem Release wird ebenfalls der Stand von main gebaut, jetzt mit den neuen Tags; nach einem grünen Lauf
+    # von CI oder Bilder auf main (nur Pushes, nie ein Pull Request), jetzt mit den neuen Bildern.
     if: >-
-      github.event_name == 'workflow_run'
-      && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'release'
+      github.event_name == 'workflow_run' && github.event.workflow_run.conclusion == 'success'
+      && (github.event.workflow_run.name == 'Release' && github.event.workflow_run.head_branch == 'release'
+          || github.event.workflow_run.name != 'Release' && github.event.workflow_run.head_branch == 'main'
+             && github.event.workflow_run.event == 'push')
       || github.event_name != 'workflow_run' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read   # nur zum Lesen der Bild-Artefakte
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -41,6 +52,15 @@ jobs:
           cache: pip
           cache-dependency-path: docs/requirements.txt
       - run: pip install -r docs/requirements.txt
+      # Das Token (nur Lesen der Artefakte) sieht allein das Skript mit der Standardbibliothek und gh, nie ein
+      # Paket von außen: pip läuft in einem eigenen Schritt davor und danach.
+      - run: pip install pyoxipng==9.1.1 pillow==11.3.0
+      - name: "Bild-Artefakte der CI holen (Rückfall: eingecheckte Bilder)"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python tools/ci/bilder_holen.py "$RUNNER_TEMP/bilder"
+      - name: Bilder der Plattformen ablegen
+        run: python tools/website_bilder.py --artefakte "$RUNNER_TEMP/bilder"
       - run: mkdocs build --strict
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:

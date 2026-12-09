@@ -20,6 +20,10 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
     5. Für einen Geburtstag wählst du bei **Kinder** ein Kind und klickst auf **Bearbeiten …**.
     6. Klick auf **Speichern**.
 
+    <div class="sw-einstellung" markdown>
+    ![Einstellungen unter Windows: die Auswahl des Designs und des Fests](../assets/bilder/windows-einstellung_design-standard-hell.png)
+    </div>
+
 === "Android"
 
     1. Öffne die App **Stundenplan**.

@@ -1,0 +1,163 @@
+#!/usr/bin/env python3
+"""Bilder der Linux-Widgets für die Website, aufgenommen in der CI (Workflow bilder.yml) – nie auf dem Rechner eines Benutzers.
+
+Das echte Programm (linux/) läuft gegen tools/mock_untis.py, mit eigenen Ordnern: `linux/test_hilfe.py` legt zuerst einen
+Testordner für Einstellungen, Zwischenspeicher und Daten an (XDG-Variablen), erst danach liest das Programm seine Pfade; das
+Skript bricht ab, wenn ein Pfad darauf nicht zeigt. Das Passwort kommt in einen Ersatz für `secret-tool` im Testordner, wie in
+den Tests; echte Zugangsdaten gibt es nicht (SI-7). Den Mock auf http erlaubt nur dieser Prozess (test_hilfe), nicht das Programm.
+
+  - Conky: ein Stundenplan-Widget hell und dunkel in einem Xvfb (DISPLAY), Bildschirmfoto mit ImageMagick, zugeschnitten
+    auf das Fenster des Widgets;
+  - linux/einstellungen.py --bild: die Seiten „Widgets“ und „Anzeige“, hell und dunkel.
+
+Namen wie auf der Website (docs/entwicklung/website.md): linux-<widget>-standard-<hell|dunkel>.png.
+
+  STUNDENPLAN_MOCK=http://127.0.0.1:8765 xvfb-run -a faketime '2026-11-09 09:55:00' python3 tools/ci/linux_bilder.py <Ausgabeordner>
+"""
+import datetime as dt
+import os
+import re
+import shutil
+import subprocess
+import sys
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent.parent
+sys.path.insert(0, str(ROOT / "linux"))
+import test_hilfe  # noqa: E402,F401  – zuerst: eigene Ordner, bevor die Module ihre Pfade lesen
+from test_hilfe import FAKE_SECRET_TOOL, TEST_HOME  # noqa: E402
+import abruf  # noqa: E402
+import konfig  # noqa: E402
+import schluessel  # noqa: E402
+import widgets  # noqa: E402
+
+# Ein Schultag mit Entfall, Vertretung, Raumänderung und Prüfung im Mock (bilder=1), 9:55 Uhr: die dritte Stunde läuft.
+# Die Uhr stellt `faketime` (libfaketime) für alle Prozesse, auch Conky und das Einstellungsfenster; sie läuft von dort aus weiter.
+TAG = dt.date(2026, 11, 9)
+KIND = "1234"   # Max Muster, das Kind mit dem Tag voller Besonderheiten (statt „alle“: das wechselt alle 20 s)
+
+
+def mock_einstellen(mock: str, abfrage: str):
+    urllib.request.urlopen(f"{mock}/_config?{abfrage}", timeout=10).read()
+
+
+def aufnehmen(ziel: Path):
+    subprocess.run(["import", "-window", "root", str(ziel)], check=True, timeout=60)
+
+
+def fenster(titel: str) -> tuple:
+    """(x, y, Breite, Höhe) des Fensters mit diesem Titel auf dem Bildschirm."""
+    text = subprocess.run(["xwininfo", "-name", titel], capture_output=True, text=True, timeout=30, check=True).stdout
+    werte = {k: int(re.search(rf"{k}:\s+(-?\d+)", text).group(1)) for k in ("Absolute upper-left X", "Absolute upper-left Y",
+                                                                           "Width", "Height")}
+    return werte["Absolute upper-left X"], werte["Absolute upper-left Y"], werte["Width"], werte["Height"]
+
+
+def zuschneiden(quelle: Path, ziel: Path, x: int, y: int, b: int, h: int):
+    subprocess.run(["convert", str(quelle), "-crop", f"{b}x{h}+{x}+{y}", "+repage", str(ziel)], check=True, timeout=60)
+
+
+def widget_bild(ordner: Path, theme: str, env: dict) -> Path:
+    cfg = konfig.load_config()
+    name = "wh" if theme == konfig.THEME_HELL else "wd"   # kurz: Conky schneidet lange Befehle in ${texeci} bei etwa 255 Zeichen ab
+    w = widgets.add_widget(cfg, "stundenplan", KIND, "top_left", name=name, theme=theme, width=320, gapX=40, gapY=40)
+    # Ohne Compositor (Xvfb) zeigt X ein durchscheinendes Fenster dunkler als gemeint; deshalb deckend (255 statt 220).
+    konfig.write_private(w.file, w.file.read_text("utf-8").replace("own_window_argb_value = 220", "own_window_argb_value = 255"))
+    widgets.render_widget_file(w.file)
+    proc = subprocess.Popen(["conky", "-c", str(w.file)], env=env, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.DEVNULL, stderr=open(ordner / "conky.log", "w"))
+    try:
+        titel = re.search(r"own_window_title = '([^']*)'", w.file.read_text("utf-8")).group(1)
+        for _ in range(40):
+            time.sleep(0.5)
+            try:
+                x, y, b, h = fenster(titel)
+                break
+            except subprocess.CalledProcessError:
+                continue
+        else:
+            raise SystemExit(f"Das Conky-Fenster {titel} ist nicht erschienen")
+        time.sleep(3)   # Conky liest den Inhalt (catp) alle 2 s
+        roh = ordner / "roh" / f"widget-{theme}.png"
+        roh.parent.mkdir(exist_ok=True)
+        aufnehmen(roh)
+        x, y, b, h = fenster(titel)
+        ziel = ordner / f"linux-stundenplan-standard-{'hell' if theme == konfig.THEME_HELL else 'dunkel'}.png"
+        zuschneiden(roh, ziel, x, y, b, h)
+        return ziel
+    finally:
+        proc.terminate()
+        proc.wait(timeout=10)
+        cfg = konfig.load_config()
+        w = next((o for o in cfg.widgets or [] if o.name == name), None)
+        if w:
+            widgets.remove_widget(cfg, w)
+
+
+def einstellungen_bild(ordner: Path, seite: str, name: str, modus: str, env: dict, aufklappen: bool = False):
+    ziel = ordner / f"linux-einstellung_{name}-standard-{'hell' if modus == '--hell' else 'dunkel'}.png"
+    subprocess.run([sys.executable, str(ROOT / "linux" / "einstellungen.py"), "--bild", str(ziel), "--seite", seite, modus] + (["--aufklappen"] if aufklappen else []),
+                   env=env, check=True, timeout=120)
+    return ziel
+
+
+def main(argv) -> int:
+    if len(argv) != 1:
+        print(__doc__)
+        return 2
+    mock = os.environ.get("STUNDENPLAN_MOCK", "")
+    if not mock.startswith("http://127.0.0.1:") or not os.environ.get("DISPLAY"):
+        print("STUNDENPLAN_MOCK=http://127.0.0.1:<Port> und DISPLAY (Xvfb) setzen.")
+        return 2
+    for ordner in (konfig.pfade.config_dir, konfig.pfade.cache_dir, konfig.pfade.data_dir, konfig.pfade.autostart_dir):
+        assert ordner.resolve().is_relative_to(TEST_HOME), f"Abbruch: {ordner} liegt nicht im Testordner"
+    if dt.date.today() != TAG:
+        print(f"Die Uhr muss auf {TAG} stehen: faketime '{TAG} 09:55:00' python3 tools/ci/linux_bilder.py …")
+        return 2
+    ordner = Path(argv[0])
+    ordner.mkdir(parents=True, exist_ok=True)
+
+    # Ersatz für secret-tool im Testordner (wie linux/test_hilfe.py::sandbox) – das Programm findet ihn über PATH
+    bin_dir = TEST_HOME / "bin"
+    bin_dir.mkdir()
+    tool = bin_dir / "secret-tool"
+    tool.write_text(FAKE_SECRET_TOOL.replace("/usr/bin/env python3", sys.executable))
+    tool.chmod(0o700)
+    os.environ["PATH"] = f"{bin_dir}{os.pathsep}{os.environ['PATH']}"
+    os.environ["FAKE_KEYRING"] = str(TEST_HOME / "keyring.json")
+    os.environ.pop("WAYLAND_DISPLAY", None)   # Xvfb ist ein X11-Bildschirm, auch wenn die Sitzung drumherum Wayland ist
+    os.environ["XDG_SESSION_TYPE"] = "x11"
+    env = dict(os.environ)
+
+    mock_einstellen(mock, "reset=1")
+    mock_einstellen(mock, "bilder=1&heute=20261109")
+    try:
+        acc = konfig.Account("a1", mock, "gym-musterstadt", "eltern")
+        cfg = konfig.Config(accounts=[acc], theme="standard")
+        schluessel.store_password(acc, "geheim")
+        konfig.save_config(cfg)
+        abruf.refresh_all(cfg, force=True)
+        if not abruf.load_state(acc).children:
+            print("Der Abruf gegen den Mock-Server hat keine Kinder geliefert.")
+            return 1
+        fertig = []
+        for theme in (konfig.THEME_HELL, konfig.THEME_DUNKEL):
+            fertig.append(widget_bild(ordner, theme, env))
+        # Für die Seite „Widgets“ zwei Widgets (angelegt, nicht gestartet): die Übersicht, aufgeklappt, und der Stundenplan
+        cfg = konfig.load_config()
+        widgets.add_widget(cfg, "uebersicht", "alle", "top_right")
+        widgets.add_widget(cfg, "stundenplan", "alle", "top_right", height=300)
+        for modus in ("--hell", "--dunkel"):
+            fertig.append(einstellungen_bild(ordner, "widgets", "widgets", modus, env, aufklappen=True))
+            fertig.append(einstellungen_bild(ordner, "anzeige", "design", modus, env))
+        for f in fertig:
+            print(f"{f.name}: {f.stat().st_size} Bytes")
+        return 0
+    finally:
+        mock_einstellen(mock, "reset=1")
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -30,7 +30,7 @@ VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "goth")
 BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/erledigt/website.md leer
-ALTE_BILDER = {"schmuck.png", "windows-menu.png"}
+ALTE_BILDER = {"schmuck.png"}
 UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
 
 
@@ -384,7 +384,10 @@ class GeprueftTest(unittest.TestCase):
         pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
         release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
         ausloeser = pages[True]   # YAML liest den Schlüssel „on“ als wahr
-        self.assertEqual(ausloeser["workflow_run"]["workflows"], [release["name"]])
+        # Außerdem nach jedem Lauf von CI und Bilder auf main: dann sind deren Bild-Artefakte da (tools/ci/bilder_holen.py)
+        namen = [yaml.safe_load((ROOT / ".github" / "workflows" / n).read_text(encoding="utf-8"))["name"]
+                 for n in ("ci.yml", "bilder.yml")]
+        self.assertEqual(ausloeser["workflow_run"]["workflows"], [release["name"], *namen])
         schritte = pages["jobs"]["build"]["steps"]
         self.assertEqual((schritte[0]["with"]["ref"], schritte[0]["with"]["fetch-depth"]), ("main", 0))
 
@@ -402,7 +405,12 @@ class GeprueftTest(unittest.TestCase):
         # Der Bau installiert Pakete von außen: er bekommt nur Lesen, die Rechte zum Veröffentlichen hat allein
         # der Job „deploy“ (RFB-18).
         self.assertEqual(pages["permissions"], {"contents": "read"})
-        self.assertNotIn("permissions", pages["jobs"]["build"])
+        # … und zusätzlich Lesen der Bild-Artefakte; das Token sieht nur der Schritt mit bilder_holen.py, nie pip
+        self.assertEqual(pages["jobs"]["build"]["permissions"], {"contents": "read", "actions": "read"})
+        for schritt in pages["jobs"]["build"]["steps"]:
+            if "GH_TOKEN" in schritt.get("env", {}):
+                self.assertEqual(schritt["run"], 'python tools/ci/bilder_holen.py "$RUNNER_TEMP/bilder"')
+            self.assertNotIn("pip install", schritt.get("run", "") if "GH_TOKEN" in schritt.get("env", {}) else "")
         self.assertEqual(pages["jobs"]["deploy"]["permissions"],
                          {"contents": "read", "pages": "write", "id-token": "write"})
 

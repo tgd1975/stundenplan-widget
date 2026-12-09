@@ -4,15 +4,19 @@ import os
 import re
 import subprocess
 import sys
+import io
 import tempfile
 import unittest
+import zipfile
 from contextlib import redirect_stdout
 from io import StringIO
 from pathlib import Path
+from unittest import mock
 from xml.etree import ElementTree
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
+import bilder_holen  # noqa: E402
 import instrument_pruefen  # noqa: E402
 import ios_fotos  # noqa: E402
 import lint_pruefen  # noqa: E402
@@ -260,6 +264,87 @@ class IosFotosTest(unittest.TestCase):
         self.assertFalse(ios_fotos.noetig("push", vor, nach, version="2.0.0-beta.3"))
         self.assertTrue(ios_fotos.noetig("workflow_dispatch", None, None))
         self.assertTrue(ios_fotos.noetig("push", "0" * 40, nach))   # neuer Zweig: kein Vergleich möglich
+
+
+def zip_mit(*dateien):
+    puffer = io.BytesIO()
+    with zipfile.ZipFile(puffer, "w") as z:
+        for name, inhalt in dateien:
+            z.writestr(name, inhalt)
+    return puffer.getvalue()
+
+
+class BilderHolenTest(unittest.TestCase):
+    """tools/ci/bilder_holen.py: nur Artefakte erfolgreicher Push-Läufe auf main, sicher entpackt, Rückfall ohne Fehler."""
+
+    REPO = "besitzer/name"
+
+    def artefakt(self, id_, lauf, datum, **kw):
+        return {"id": id_, "created_at": datum, "expired": kw.get("expired", False),
+                "workflow_run": {"id": lauf, "head_branch": kw.get("zweig", "main")}}
+
+    def lauf(self, **kw):
+        return {"event": kw.get("ereignis", "push"), "head_branch": kw.get("zweig", "main"),
+                "conclusion": kw.get("ergebnis", "success"),
+                "head_repository": {"full_name": kw.get("repo", self.REPO)}}
+
+    def holen(self, artefakte, laeufe, zips):
+        """artefakte: Name -> Liste; laeufe: Lauf-Nummer -> Lauf; zips: Artefakt-Nummer -> Zip."""
+        def json_(pfad):
+            if "/artifacts?name=" in pfad:
+                return {"artifacts": artefakte.get(pfad.split("name=")[1].split("&")[0], [])}
+            return laeufe[int(pfad.rsplit("/", 1)[1])]
+        with tempfile.TemporaryDirectory() as t, \
+                mock.patch.object(bilder_holen, "gh_json", json_), \
+                mock.patch.object(bilder_holen, "gh_bytes", lambda pfad: zips[int(pfad.split("/")[-2])]):
+            bericht = bilder_holen.holen(self.REPO, Path(t))
+            dateien = sorted(str(p.relative_to(t)) for p in Path(t).rglob("*.png"))
+        return bericht, dateien
+
+    def test_neuestes_artefakt_eines_gruenen_pushlaufs(self):
+        bericht, dateien = self.holen(
+            {"windows-bilder": [self.artefakt(1, 10, "2026-12-01"), self.artefakt(2, 11, "2026-12-05")]},
+            {10: self.lauf(), 11: self.lauf()}, {1: zip_mit(("alt.png", b"x")), 2: zip_mit(("neu.png", b"x"), ("roh/a.png", b"x"), ("x.txt", b"x"))})
+        self.assertEqual(dateien, ["windows-bilder/neu.png", "windows-bilder/roh/a.png"])
+        self.assertIn("Lauf 11", bericht["windows-bilder"])
+
+    def test_ueberspringt_pull_requests_rote_laeufe_forks_und_abgelaufene(self):
+        art = [self.artefakt(1, 10, "2026-12-09"), self.artefakt(2, 11, "2026-12-08"), self.artefakt(3, 12, "2026-12-07"),
+               self.artefakt(4, 13, "2026-12-06"), self.artefakt(5, 14, "2026-12-05", zweig="feature"),
+               self.artefakt(6, 15, "2026-12-04", expired=True), self.artefakt(7, 16, "2026-12-03")]
+        laeufe = {10: self.lauf(ereignis="pull_request"), 11: self.lauf(ergebnis="failure"), 12: self.lauf(repo="fremd/name"),
+                  13: self.lauf(zweig="feature"), 14: self.lauf(), 15: self.lauf(), 16: self.lauf()}
+        bericht, dateien = self.holen({"linux-bilder": art}, laeufe, {7: zip_mit(("a.png", b"x"))})
+        self.assertEqual(dateien, ["linux-bilder/a.png"])
+        self.assertIn("Lauf 16", bericht["linux-bilder"])
+
+    def test_ohne_passendes_artefakt_ist_es_ein_rueckfall_kein_fehler(self):
+        bericht, dateien = self.holen({"ios-bildschirmfotos": [self.artefakt(1, 10, "2026-12-01")]},
+                                      {10: self.lauf(ergebnis="failure")}, {})
+        self.assertEqual(dateien, [])
+        self.assertIn("kein Artefakt", bericht["ios-bildschirmfotos"])
+        self.assertEqual(set(bericht), set(bilder_holen.ARTEFAKTE))
+
+    def test_unerlaubter_pfad_oder_abruffehler_raeumen_auf_und_fallen_zurueck(self):
+        art = {"mac-bildschirmfotos": [self.artefakt(1, 10, "2026-12-01")], "windows-bilder": [self.artefakt(2, 10, "2026-12-01")]}
+        bericht, dateien = self.holen(art, {10: self.lauf()},
+                                      {1: zip_mit(("gut.png", b"x"), ("../boese.png", b"x")), 2: b"keine zip-datei"})
+        self.assertEqual(dateien, [])
+        self.assertIn("unerlaubter Pfad", bericht["mac-bildschirmfotos"])
+        self.assertIn("BadZipFile", bericht["windows-bilder"])
+
+    def test_die_artefakte_gibt_es_in_den_workflows_und_im_bildwerkzeug(self):
+        workflows = "".join(p.read_text(encoding="utf-8") for p in (ROOT / ".github" / "workflows").glob("*.yml"))
+        for name in bilder_holen.ARTEFAKTE:
+            self.assertRegex(workflows, rf"name: {name}\n", name)
+        sys.path.insert(0, str(ROOT / "tools"))
+        with mock.patch.dict(sys.modules, {"oxipng": mock.MagicMock()}):
+            import website_bilder
+        self.assertEqual(sorted(website_bilder.ARTEFAKTE), sorted(bilder_holen.ARTEFAKTE))
+
+    def test_ohne_repository_oder_ordner_kein_lauf(self):
+        with mock.patch.dict(os.environ, {"GITHUB_REPOSITORY": ""}), redirect_stdout(StringIO()):
+            self.assertEqual(bilder_holen.main(["ordner"]), 2)
 
 
 if __name__ == "__main__":
