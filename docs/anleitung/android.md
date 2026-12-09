@@ -36,7 +36,9 @@ Passwörter und Widgets bleiben.
 2. Such **Stundenplan**. Dort stehen Stundenplan, Hausübungen, Tests, Klassenbucheinträge,
    Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget) und Übersicht.
 3. Zieh ein Widget auf den Startbildschirm.
-4. Wähle ein bestimmtes Kind oder **Alle (wechselbar)**. Beim Sammelwidget wählst du auch die
+4. Wähle ein bestimmtes Kind oder **Alle (wechselbar)**; mit nur einem Kind entfällt die Auswahl.
+   Beim Stundenplan kannst du **Kompakt – eine Zeile je Stunde** ankreuzen, bei den Hausübungen
+   **Überfällige Hausübungen zeigen (bis 7 Tage)**. Beim Sammelwidget wählst du auch die
    **Darstellung** (Liste oder Reiter) und die **Bereiche**.
 
 Die Größe änderst du wie bei jedem Widget: Drück lange darauf und zieh am Rahmen. Kind und

@@ -54,7 +54,9 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Mit Windows starten** | startet das Programm bei jeder Anmeldung |
-| Rechtsklick auf ein Widget | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern |
+| Rechtsklick auf ein Widget | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei |
+| | **Überfällige Hausübungen zeigen (bis 7 Tage)** | Hausübungen und Sammelwidget: nicht erledigte, die schon vorbei sind, stehen oben in Rot |
+| | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern |
 | | **Widget entfernen** | nimmt das Widget vom Desktop |
 
 ![Menü eines Widgets: oben Kind und Immer im Vordergrund, darunter Widget hinzufügen mit der Liste der Widgets, unten Info und Beenden](../assets/bilder/windows-menu-standard-hell.png){ width="430" }

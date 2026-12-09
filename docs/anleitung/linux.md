@@ -123,6 +123,12 @@ Als `ART` gehen `stundenplan`, `hausuebungen`, `tests`, `klassenbuch` (die Klass
 Vorname, Nachname, Schüler-ID oder `alle` an. Beim Sammelwidget wählst du mit `--bereiche` die
 Bereiche, zum Beispiel `--bereiche klassenbuch,abwesenheiten,mitteilungen`.
 
+Mit `--kompakt` zeigt der Stundenplan (und der Stundenplan im Sammelwidget) jede Stunde in einer
+Zeile, mit `--ueberfaellig` zeigen die Hausübungen auch die überfälligen der letzten 7 Tage; im
+Einstellungsfenster sind es die Schalter **Kompakt – eine Zeile je Stunde** und **Überfällige
+Hausübungen zeigen (bis 7 Tage)** der Seite **Widgets**. Mit nur einem Kind fragt das Fenster nicht nach dem
+Kind, das Widget bekommt es fest.
+
 Mit `alle` wechselt das Widget alle 20 Sekunden das Kind, denn Conky reagiert nicht auf Klicks.
 Die Zeit änderst du mit `--rotate`.
 
