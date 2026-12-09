@@ -21,6 +21,7 @@ import de.stundenplanwidget.app.core.Untis
 import de.stundenplanwidget.app.core.WidgetKind
 import de.stundenplanwidget.app.core.WidgetSpec
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -44,7 +45,7 @@ class ReiterTest {
 
     private var id = 0
     private lateinit var konto: Account
-    private val tag = LocalDate.of(2026, 11, 9)
+    private val tag = LocalDate.now()
     private lateinit var host: AppWidgetHost
     private lateinit var hostView: AppWidgetHostView
 
@@ -54,10 +55,10 @@ class ReiterTest {
 
     @Before
     fun aufbauen() {
-        URL("$mock/_config?bilder=1&heute=20261109").openConnection().let { (it as HttpURLConnection).apply { check(responseCode == 200) } }
+        URL("$mock/_config?bilder=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth)).openConnection().let { (it as HttpURLConnection).apply { check(responseCode == 200) } }
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
         val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", "eltern"), "geheim")
-        val stand = tag.atTime(9, 42).atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val stand = System.currentTimeMillis()
         val daten = Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", today = tag, nowMillis = stand)
         check(daten.error.isEmpty()) { "Abruf fehlgeschlagen" }
         Repository.save(ctx, acc, daten)
@@ -65,25 +66,38 @@ class ReiterTest {
         Settings.saveTheme(ctx, "standard", "", 0)
     }
 
+    /** Ein platziertes Widget: Kennung und die Ansicht, die der Startbildschirm daraus aufbaut. */
+    private class Platz(val id: Int, val view: AppWidgetHostView)
+    private val plaetze = mutableListOf<Platz>()
+
     @After
     fun abbauen() {
-        if (id != 0) { host.stopListening(); host.deleteAppWidgetId(id) }
+        if (plaetze.isNotEmpty()) host.stopListening()
+        for (p in plaetze) host.deleteAppWidgetId(p.id)
         shell("cmd uimode night auto")
     }
 
-    private fun widgetStellen(a: android.app.Activity): AppWidgetHostView {
+    /** Das Widget, das die Hilfen gerade prüfen. */
+    private fun waehle(p: Platz) { id = p.id; hostView = p.view }
+
+    private fun widgetStellen(a: android.app.Activity, breite: Int = 340, hoehe: Int = 420, oben: Int = 0, spec: WidgetSpec = WidgetSpec(layout = WidgetSpec.TABS)): Platz {
         shell("appwidget grantbind --package ${ctx.packageName}")
-        host = AppWidgetHost(ctx, 4711)
-        host.deleteHost()
-        id = host.allocateAppWidgetId()
+        if (plaetze.isEmpty()) {
+            host = AppWidgetHost(ctx, 4711)
+            host.deleteHost()
+        }
+        val neu = host.allocateAppWidgetId()
         val mgr = AppWidgetManager.getInstance(ctx)
-        check(mgr.bindAppWidgetIdIfAllowed(id, ComponentName(ctx, CombinedWidget::class.java))) { "Bindung abgelehnt" }
-        WidgetPrefs.save(ctx, id, WidgetSpec(layout = WidgetSpec.TABS))
+        check(mgr.bindAppWidgetIdIfAllowed(neu, ComponentName(ctx, CombinedWidget::class.java))) { "Bindung abgelehnt" }
+        WidgetPrefs.save(ctx, neu, spec)
         host.startListening()
-        val v = host.createView(a, id, mgr.getAppWidgetInfo(id))
+        val v = host.createView(a, neu, mgr.getAppWidgetInfo(neu))
         val dp = a.resources.displayMetrics.density
-        a.addContentView(v, FrameLayout.LayoutParams((340 * dp).toInt(), (420 * dp).toInt()))
-        return v
+        a.addContentView(v, FrameLayout.LayoutParams((breite * dp).toInt(), (hoehe * dp).toInt()).apply { topMargin = (oben * dp).toInt() })
+        val p = Platz(neu, v)
+        plaetze += p
+        waehle(p)
+        return p
     }
 
     private fun tab(s: Section): TextView = hostView.findViewById(when (s) {
@@ -135,8 +149,8 @@ class ReiterTest {
     }
 
     /** Die Zeilen, die die Liste zum aktuellen Stand der Einstellungen haben muss (reine Rechnung, ohne das Widget). */
-    private fun erwartet(): List<de.stundenplanwidget.app.core.Row> =
-        WidgetRenderer.screen(ctx, WidgetRenderer.env(ctx), id, WidgetKind.COMBINED).rows
+    private fun soll() = WidgetRenderer.screen(ctx, WidgetRenderer.env(ctx), id, WidgetKind.COMBINED)
+    private fun erwartet(): List<de.stundenplanwidget.app.core.Row> = soll().rows
 
     private fun listeStimmt(): Boolean {
         val soll = erwartet()
@@ -172,7 +186,7 @@ class ReiterTest {
         val folge = listOf(Section.MESSAGES, Section.ABSENCES, Section.TIMETABLE, Section.ABSENCES, Section.MESSAGES, Section.EXAMS,
             Section.ABSENCES, Section.HOMEWORK, Section.MESSAGES, Section.ABSENCES, Section.TIMETABLE, Section.MESSAGES)
         ActivityScenario.launch(AboutActivity::class.java).use { sz ->
-            sz.onActivity { a -> hostView = widgetStellen(a) }
+            sz.onActivity { a -> widgetStellen(a) }
             WidgetRenderer.renderAll(ctx)
             assertTrue("$was: Ausgangszustand", warteBis(8000) { hervorgehoben() == listOf(Section.TIMETABLE) && listeStimmt() } >= 0)
             for ((n, s) in folge.withIndex()) {
@@ -196,7 +210,7 @@ class ReiterTest {
         shell("cmd uimode night no")
         SystemClock.sleep(1500)
         ActivityScenario.launch(AboutActivity::class.java).use { sz ->
-            sz.onActivity { a -> hostView = widgetStellen(a) }
+            sz.onActivity { a -> widgetStellen(a) }
             WidgetRenderer.renderAll(ctx)
             assertTrue("Reiter am Anfang", warteBis(8000) { hostView.findViewById<View>(R.id.tabs).visibility == View.VISIBLE && hervorgehoben() == listOf(Section.TIMETABLE) } >= 0)
             for (runde in 1..3) {
@@ -211,4 +225,122 @@ class ReiterTest {
             }
         }
     }
+
+    // ------------------------------------------------------------------ Kind wechseln
+
+    private fun kindName() = hostView.findViewById<TextView>(R.id.kid_name).text.toString()
+
+    /** ◀ oder ▶ antippen: Name des Kindes und Liste müssen die des anderen Kindes sein (ACTION_CHILD). */
+    private fun tippeKind(taste: Int, n: Int) {
+        val vorher = kindName()
+        tippen(hostView.findViewById(taste))
+        val ms = warteBis(6000) { kindName() != vorher && kindName() == soll().kidName && listeStimmt() }
+        assertTrue("Kindwechsel $n: Name „${kindName()}“ (vorher „$vorher“, erwartet „${soll().kidName}“), Liste ${liste()}, erwartet ${erwartet().size} Zeilen", ms >= 0)
+    }
+
+    @Test fun kindWechseln() {
+        shell("cmd uimode night no")
+        SystemClock.sleep(1500)
+        ActivityScenario.launch(AboutActivity::class.java).use { sz ->
+            sz.onActivity { a -> widgetStellen(a) }
+            // ein Bereich, dessen Zeilen sich je Kind unterscheiden (sonst sagt der Test über die Liste nichts)
+            fun zeilen(i: Int, b: Section): List<String> {
+                WidgetPrefs.save(ctx, id, WidgetPrefs.load(ctx, id).copy(section = b.key, index = i))
+                return erwartet().map { it.toString() }
+            }
+            val bereich = Section.values().firstOrNull { zeilen(0, it) != zeilen(1, it) }
+            assertTrue("kein Bereich mit verschiedenen Zeilen je Kind im Mock-Server", bereich != null)
+            WidgetPrefs.save(ctx, id, WidgetPrefs.load(ctx, id).copy(section = bereich!!.key, index = 0))
+            WidgetRenderer.renderOne(ctx, id)
+            assertTrue("Ausgangszustand", warteBis(8000) { hervorgehoben() == listOf(bereich) && kindName() == soll().kidName && listeStimmt() } >= 0)
+            val erster = kindName()
+            for (n in 1..6) tippeKind(if (n % 3 == 0) R.id.kid_prev else R.id.kid_next, n)
+            // zurück bei „Alle“ auf dem ersten Kind angekommen? (6 Schritte: 2 vor, 1 zurück, 2 vor, 1 zurück → anderes Kind)
+            assertTrue("Kind hat gewechselt", kindName() != "" && erster != "")
+            // ein Reiterwechsel danach zeigt weiterhin das Kind von eben
+            val anderer = Section.values().first { it != bereich }
+            tippeUndPruefe(anderer, 99, "nach Kindwechsel", 0)
+            assertEquals(soll().kidName, kindName())
+        }
+    }
+
+    // ------------------------------------------------------------------ Zwei Widgets derselben Art
+
+    @Test fun zweiWidgetsBleibenGetrennt() {
+        shell("cmd uimode night no")
+        SystemClock.sleep(1500)
+        ActivityScenario.launch(AboutActivity::class.java).use { sz ->
+            lateinit var a1: Platz
+            lateinit var a2: Platz
+            sz.onActivity { a ->
+                a1 = widgetStellen(a, hoehe = 300, oben = 0, spec = WidgetSpec(section = Section.TIMETABLE.key, layout = WidgetSpec.TABS))
+                a2 = widgetStellen(a, hoehe = 300, oben = 305, spec = WidgetSpec(section = Section.MESSAGES.key, layout = WidgetSpec.TABS))
+            }
+            WidgetRenderer.renderAll(ctx)
+            val soll = mutableMapOf(a1 to Section.TIMETABLE, a2 to Section.MESSAGES)
+            fun pruefe(was: String) {
+                for ((p, s) in soll) {
+                    waehle(p)
+                    assertTrue("$was: Widget ${p.id} soll ${s.key} zeigen, hervorgehoben ${hervorgehoben().map { it.key }}, Liste ${liste()}, erwartet ${erwartet().size} Zeilen",
+                        warteBis(6000) { hervorgehoben() == listOf(s) && listeStimmt() } >= 0)
+                }
+            }
+            pruefe("Ausgangszustand")
+            assertTrue("die beiden Widgets zeigen im Test verschiedene Zeilen",
+                run { waehle(a1); erwartet().map { it.title } } != run { waehle(a2); erwartet().map { it.title } })
+            val folge = listOf(a2 to Section.ABSENCES, a1 to Section.MESSAGES, a2 to Section.TIMETABLE, a1 to Section.ABSENCES, a1 to Section.TIMETABLE, a2 to Section.MESSAGES)
+            for ((n, w) in folge.withIndex()) {
+                waehle(w.first)
+                tippen(tab(w.second))
+                soll[w.first] = w.second
+                pruefe("Tipp $n auf ${w.second.key} im Widget ${w.first.id}")
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Tippfläche und Platz der Reiterleiste
+
+    /** Jeder Reiter ist mindestens 48 dp hoch und liegt in der Breite der Trennlinie – auch in einem schmalen Widget. */
+    private fun leiste(breite: Int, gekuerzt: Boolean) {
+        // Mit -e reiterbilder hell|dunkel entstehen files/bilder/reiterleiste-<Breite>-<hell|dunkel>-<Reiter>.png (für Berichte)
+        val bilder = InstrumentationRegistry.getArguments().getString("reiterbilder")
+        shell("cmd uimode night " + if (bilder == "dunkel") "yes" else "no")
+        SystemClock.sleep(1500)
+        ActivityScenario.launch(AboutActivity::class.java).use { sz ->
+            sz.onActivity { a -> widgetStellen(a, breite = breite) }
+            WidgetRenderer.renderAll(ctx)
+            assertTrue("Reiter am Anfang", warteBis(8000) { hostView.findViewById<View>(R.id.tabs).visibility == View.VISIBLE && hervorgehoben() == listOf(Section.TIMETABLE) } >= 0)
+            val dp = ctx.resources.displayMetrics.density
+            for (s in Section.values()) {
+                tippeUndPruefe(s, 0, "Breite $breite dp", 0)
+                val fehler = mutableListOf<String>()
+                inst.runOnMainSync {
+                    val xy = IntArray(2)
+                    val linie = hostView.findViewById<View>(R.id.divider)
+                    linie.getLocationOnScreen(xy)
+                    val rechts = xy[0] + linie.width
+                    val links = xy[0]
+                    for (t in Section.values()) {
+                        val v = tab(t)
+                        v.getLocationOnScreen(xy)
+                        if (v.height < (48 * dp).toInt() - 1) fehler += "$t: ${v.height} px hoch, mindestens ${(48 * dp).toInt()}"
+                        if (xy[0] < links - 1) fehler += "$t reicht links über die Trennlinie (${xy[0]} < $links)"
+                        if (xy[0] + v.width > rechts + 1) fehler += "$t reicht rechts über die Trennlinie (${xy[0] + v.width} > $rechts)"
+                        if (!gekuerzt && v.layout.getEllipsisCount(0) != 0) fehler += "$t: Beschriftung gekürzt"
+                    }
+                }
+                assertTrue("Breite $breite dp, Tipp auf ${s.key}: $fehler", fehler.isEmpty())
+                if (bilder != null && (s == Section.ABSENCES || s == Section.MESSAGES)) {
+                    val xy = IntArray(2)
+                    inst.runOnMainSync { hostView.getLocationOnScreen(xy) }
+                    val ordner = java.io.File(ctx.filesDir, "bilder").apply { mkdirs() }
+                    val bild = Bitmap.createBitmap(foto(), xy[0], xy[1], hostView.width, hostView.height)
+                    java.io.File(ordner, "reiterleiste-$breite-$bilder-${s.key}.png").outputStream().use { bild.compress(Bitmap.CompressFormat.PNG, 100, it) }
+                }
+            }
+        }
+    }
+
+    @Test fun reiterleisteNormal() = leiste(340, gekuerzt = false)
+    @Test fun reiterleisteSchmal() = leiste(200, gekuerzt = true)
 }
