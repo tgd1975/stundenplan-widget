@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 392" role="img" aria-labelledby="t d">
+  <title id="t">Browser und Widget im Vergleich</title>
+  <desc id="d">Der Browser holt vom WebUntis-Server Darstellung und Daten. Das Widget holt nur die Daten und bringt sein Aussehen selbst mit.</desc>
+  <style>
+    text { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #f1eee4; }
+    .titel { font-size: 15px; font-weight: 600; }
+    .name { font-size: 13.5px; font-weight: 600; }
+    .klein { font-size: 12px; fill: #a8a59c; }
+    .pfeiltext { font-size: 12.5px; font-weight: 600; }
+    .kasten { fill: #252522; stroke: #34332f; stroke-width: 1.5; }
+    .form { fill: #f1eee4; }
+    .form-text { fill: #1d1d1b; }
+    .form-klein { fill: #5c5a54; }
+    .daten { fill: #f5c400; }
+    .daten-text { fill: #1d1d1b; }
+    .eigen { fill: #2b45d4; }
+    .eigen-text { fill: #ffffff; }
+    .pfeil { stroke-width: 1; stroke-linejoin: round; }
+    .pfeil.form { stroke: #f1eee4; }
+    .pfeil.daten { stroke: #a88600; }
+  </style>
+
+  <!-- Server -->
+  <rect class="kasten" x="6" y="6" width="288" height="118" rx="12"/>
+  <text class="titel" x="150" y="29" text-anchor="middle">WebUntis-Server</text>
+  <rect class="form" x="16" y="40" width="128" height="74" rx="8"/>
+  <text class="name form-text" x="80" y="62" text-anchor="middle">Darstellung</text>
+  <text class="klein form-klein" x="80" y="81" text-anchor="middle">Knöpfe, Farben,</text>
+  <text class="klein form-klein" x="80" y="97" text-anchor="middle">Menüs</text>
+  <rect class="daten" x="156" y="40" width="128" height="74" rx="8"/>
+  <text class="name daten-text" x="220" y="62" text-anchor="middle">Daten</text>
+  <text class="klein daten-text" x="220" y="81" text-anchor="middle">Stundenplan,</text>
+  <text class="klein daten-text" x="220" y="97" text-anchor="middle">Hausübungen …</text>
+
+  <!-- Abrufe: Pfeile in der Farbe dessen, was sie holen -->
+  <polygon class="pfeil form" transform="translate(36 116)" points="-2.5,0 2.5,0 2.5,102 10,102 0,120 -10,102 -2.5,102"/>
+  <text class="pfeiltext" x="48" y="162">Darstellung</text>
+  <polygon class="pfeil daten" transform="translate(176 116) rotate(25.02)" points="-2.5,0 2.5,0 2.5,114.4 10,114.4 0,132.4 -10,114.4 -2.5,114.4"/>
+  <text class="pfeiltext" x="160" y="196">Daten</text>
+  <polygon class="pfeil daten" transform="translate(240 116)" points="-2.5,0 2.5,0 2.5,102 10,102 0,120 -10,102 -2.5,102"/>
+  <text class="pfeiltext" x="251" y="196">Daten</text>
+
+  <!-- Browser -->
+  <rect class="kasten" x="6" y="240" width="140" height="146" rx="12"/>
+  <text class="titel" x="76" y="263" text-anchor="middle">Browser</text>
+  <rect class="form" x="16" y="274" width="120" height="28" rx="6"/>
+  <text class="name form-text" x="76" y="293" text-anchor="middle">Darstellung</text>
+  <rect class="daten" x="16" y="308" width="120" height="28" rx="6"/>
+  <text class="name daten-text" x="76" y="327" text-anchor="middle">Daten</text>
+  <text class="klein" x="76" y="356" text-anchor="middle">holt das Aussehen</text>
+  <text class="klein" x="76" y="372" text-anchor="middle">vom Server</text>
+
+  <!-- Widget -->
+  <rect class="kasten" x="154" y="240" width="140" height="146" rx="12"/>
+  <text class="titel" x="224" y="263" text-anchor="middle">Widget</text>
+  <rect class="daten" x="164" y="274" width="120" height="28" rx="6"/>
+  <text class="name daten-text" x="224" y="293" text-anchor="middle">Daten</text>
+  <rect class="eigen" x="164" y="308" width="120" height="28" rx="6"/>
+  <text class="name eigen-text" x="224" y="327" text-anchor="middle" style="font-size:11.5px">eigene Darstellung</text>
+  <text class="klein" x="224" y="356" text-anchor="middle">bringt sein Aussehen</text>
+  <text class="klein" x="224" y="372" text-anchor="middle">selbst mit</text>
+</svg>

@@ -164,3 +164,8 @@
   grid-column: 1 / -1; max-width: none; margin: 0; padding: .4rem; font-size: .7rem; font-style: normal;
   border-top: .05rem solid var(--sw-line);
 }
+
+/* Grafiken in zwei Fassungen: quer (sw-breit) und hochkant für schmale Bildschirme (sw-schmal).
+   Nur ausblenden, nie einblenden: hell und dunkel blendet Material aus (#only-light, #only-dark). */
+@media (min-width: 30.0625em) { .md-typeset img.sw-schmal { display: none; } }
+@media (max-width: 30em) { .md-typeset img.sw-breit { display: none; } }

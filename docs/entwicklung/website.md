@@ -65,6 +65,9 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
 Die Website lesen Schülerinnen und Schüler ab etwa zehn Jahren und ihre Eltern, oft am Handy und
 nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis verstehen.
 
+- **„Technischer Hintergrund“ ist für Erwachsene:** Eltern, Lehrkräfte und andere, die die Technik
+  nicht kennen und sonst Falsches vermuten könnten. Die Seite erklärt das Wichtigste in einfachen
+  Worten; die Regeln hier gelten weiter.
 - **Du.** Die Website duzt, Eltern wie Kinder. „Sie“ nur als Pronomen („die Widgets … sie zeigen“).
 - **Ganze Sätze mit „du“,** auch in Anweisungen („Lass das Feld leer“, nicht „Feld leer lassen“).
   Pfeile nur in Klickwegen: **Einstellungen** → **Design**.
