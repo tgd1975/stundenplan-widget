@@ -41,20 +41,24 @@ Das Widget zeigt die Nachrichten des Tages und die Mitteilungen der Schule.
 
 ## Einstellungen
 
-- **Kind:** Mitteilungen kommen an den WebUntis-Zugang, nicht an ein Kind. „Alle zusammen“ zeigt die
-  Mitteilungen aller Zugänge. Wählst du ein Kind, siehst du die Mitteilungen seines Zugangs. Wie du
-  das einstellst, steht unter [Bedienung](bedienung.md).
+- **Kind:** Mitteilungen kommen an den WebUntis-Zugang, nicht an ein Kind. **Alle zusammen** zeigt die
+  Mitteilungen aller Zugänge. Am iPhone heißt die Wahl **Alle**. Wählst du ein Kind, siehst du die
+  Mitteilungen seines Zugangs. Wie du das einstellst, steht unter [Bedienung](bedienung.md).
 
 ## Je Plattform
 
 === "iPhone"
 
-    Das Widget kann nicht scrollen. Es zeigt so viele Mitteilungen, wie hineinpassen, darunter
-    „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+    Das Widget kann nicht scrollen. Es zeigt so viele Mitteilungen, wie hineinpassen, darunter zum
+    Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+
+=== "Windows"
+
+    Das Widget zeigt höchstens zwölf Einträge.
 
 === "Linux"
 
-    Hat das Widget eine feste Höhe, steht unten „+ 3 weitere“.
+    Das Widget zeigt höchstens zwölf Einträge. Hat es eine feste Höhe, steht unten zum Beispiel
+    „+ 3 weitere“.
 
-    Der Text darunter beginnt unter dem Symbol (★ oder ✉), nicht unter dem Titel: Conky kann einer
-    Zeile keinen Einzug nach dem Symbol geben.
+    Der Text darunter beginnt unter dem Symbol (★ oder ✉), nicht unter dem Titel.

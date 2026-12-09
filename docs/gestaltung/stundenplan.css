@@ -144,6 +144,9 @@
 
 /* Bilder der Einstellung aus der App */
 .md-typeset .sw-einstellung img { width: 22rem; border: .05rem solid var(--sw-line); border-radius: .4rem; }
+/* Ein breites Fenster bleibt am Handy lesbar groß und lässt sich seitlich schieben */
+.md-typeset .sw-schieben { overflow-x: auto; }
+.md-typeset .sw-schieben img { width: 655px; max-width: none; }
 
 /* Der Streifen aller Schmuckbilder bleibt am Handy groß und lässt sich seitlich schieben */
 .md-typeset .sw-schmuck { overflow-x: auto; }

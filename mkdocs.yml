@@ -65,7 +65,7 @@ markdown_extensions:
 # Der Hash im Namen: Wer die alten Stile im Cache hat, lädt mit den neuen Seiten die neuen
 # (tools/test_website.py prüft ihn).
 extra_css:
-  - gestaltung/stundenplan.css?v=1e4b00ea
+  - gestaltung/stundenplan.css?v=f2036a51
 
 plugins:
   - search:
@@ -119,6 +119,7 @@ nav:
   - Design & Feste: anleitung/design.md
   - Hilfe:
       - Häufige Fragen: anleitung/faq.md
+      - Info und Diagnose: anleitung/diagnose.md
       - Geprüfte Geräte: anleitung/geprueft.md
       - Was ist neu: anleitung/neu.md
       - Datenschutz: anleitung/datenschutz.md
