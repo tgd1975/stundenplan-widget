@@ -1,7 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gewählter Reiter im Sammel-Widget: accent mit 14 % Deckkraft, radius-row. Im Design
-     „Jahreszeiten & Feste“ färbt WidgetRenderer ihn ab Android 12 in den Akzent des Designs um. -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/tab_selected_bg" />
-    <corners android:radius="10dp" />
-</shape>
+<!-- Gewählter Reiter im Sammel-Widget: accent mit 14 % Deckkraft, radius-row, 24 dp hoch in der 48 dp hohen Tippfläche
+     des Reiters. Im Design „Jahreszeiten & Feste“ färbt WidgetRenderer ihn ab Android 12 in den Akzent des Designs um. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:insetTop="12dp"
+    android:insetBottom="12dp">
+    <shape android:shape="rectangle">
+        <solid android:color="@color/tab_selected_bg" />
+        <corners android:radius="10dp" />
+    </shape>
+</inset>
