@@ -17,9 +17,9 @@ object Stil {
      * Die Faktoren je Plattform stehen in docs/gestaltung/README.md.
      */
     fun symbolFaktor(symbol: String): Float = when (symbol) {
-        "\u2709" -> 1f      // ✉
+        "\u2709" -> 1.25f   // ✉
         "\u2610" -> 1f      // ☐
-        "\u270E" -> 1f      // ✎
+        "\u270E" -> 0.9f    // ✎
         else -> 1f
     }
 
