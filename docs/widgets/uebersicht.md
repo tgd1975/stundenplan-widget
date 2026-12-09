@@ -57,3 +57,8 @@ Das Widget zeigt nur, worum du dich kümmern solltest, auf Wunsch für alle Kind
 
     Das Widget kann nicht scrollen. Es zeigt so viele Einträge, wie hineinpassen, darunter
     „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+
+=== "Linux"
+
+    Der Text unter einem Eintrag beginnt unter dem Symbol (★, ✉, ☐ oder ✎), nicht unter dem Titel:
+    Conky kann einer Zeile keinen Einzug nach dem Symbol geben.

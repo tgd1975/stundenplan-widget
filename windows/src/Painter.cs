@@ -34,6 +34,7 @@ namespace StundenplanWidget
         public readonly float Scale;
         int width = 300;
         Font fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel;
+        readonly Dictionary<string, Font> symbolFonts = new Dictionary<string, Font>();   // Zeilensymbole je Zeichen, mit eigener Größe
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
         int entryLimit = -1, entriesDropped;
@@ -69,6 +70,25 @@ namespace StundenplanWidget
             fArrow = new Font("Segoe UI Symbol", Gestalt.TextPt);
             fTab = new Font("Segoe UI", Gestalt.KleinPt);
             fTabSel = new Font("Segoe UI", Gestalt.KleinPt, FontStyle.Bold);
+        }
+
+        /// Faktor auf die Schriftgröße des Zeilensymbols (★ ✉ ☐ ✎ vor dem Titel): die Schrift zeichnet sie unterschiedlich groß, so wirken sie
+        /// gleich groß (gemessen an den Bildern der CI: größte Kantenlänge wie beim ★). Die Faktoren je Plattform stehen in docs/gestaltung/README.md.
+        public static float SymbolFactor(string symbol)
+        {
+            if (symbol == Texte.SymbolMitteilung) return 1.2f;
+            return 1f;
+        }
+
+        Font SymbolFont(string symbol)
+        {
+            Font f;
+            if (!symbolFonts.TryGetValue(symbol, out f))
+            {
+                f = new Font("Segoe UI Symbol", Gestalt.TextPt * SymbolFactor(symbol));
+                symbolFonts[symbol] = f;
+            }
+            return f;
         }
 
         public int S(float v) { return (int)Math.Round(v * Scale); }
@@ -524,7 +544,7 @@ namespace StundenplanWidget
                     if (it.Bar != Tone.None) FillRound(g, Tn(it.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
                     int ty = y + (h - l1 - detailH) / 2;
                     DrawT(g, it.Left, fSmall, Tn(it.LeftTone, it.Faded), new Rectangle(x, ty, colL, l1), TextFormatFlags.Left);
-                    DrawT(g, it.Symbol, fSymbol, Tn(it.SymbolTone, it.Faded), new Rectangle(x + colL, ty, colS, l1), TextFormatFlags.Left);
+                    DrawT(g, it.Symbol, SymbolFont(it.Symbol), Tn(it.SymbolTone, it.Faded), new Rectangle(x + colL, ty, colS, l1), TextFormatFlags.Left);
                     int rw = Math.Min(TextW(g, it.Right, fSmall), S(110));
                     DrawT(g, it.Right, fSmall, Tn(it.RightTone, it.Faded), new Rectangle(right - rw, ty, rw, l1), TextFormatFlags.Right);
                     DrawT(g, it.Title, fEntry, Tn(it.TitleTone, it.Faded),
@@ -540,6 +560,7 @@ namespace StundenplanWidget
         {
             foreach (var f in new Font[] { fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel })
                 if (f != null) f.Dispose();
+            foreach (var f in symbolFonts.Values) f.Dispose();
         }
     }
 }
