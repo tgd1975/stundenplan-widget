@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-82
+Nächste Kennung: TD-83
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -32,6 +32,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   im Windows-Chat melden. *(Plattformtests)*
 - [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
 - [ ] TD-81 - **Sammelwidget mit Reitern nach dem nächsten Release auf dem eigenen Android-Gerät prüfen:** Hervorhebung stimmt nach jedem Tipp, Reiterleiste verschwindet beim Wechsel auf „Liste“ sofort. *(Chat)*
+- [ ] TD-82 - **Kompakte Sicht und überfällige Hausübungen auf echten Geräten prüfen:** (1) mit einem echten WebUntis-Konto: Kommen überfällige Hausübungen der letzten 7 Tage? Filtert `dateRange` nach Abgabe- oder Vergabedatum (nicht aus der Dokumentation zu klären, nur am Konto)? (2) Android: Stundenplan mit „Kompakt“ in einem niedrigen Widget auf dem echten Startbildschirm – steht die laufende Stunde sichtbar (das Scrollen ist eine Näherung)? (3) iPhone: ein schon platziertes Widget behält nach dem Update seine Kindwahl. *(Chat)*
 
 ## Erledigt
 
