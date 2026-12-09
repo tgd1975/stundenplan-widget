@@ -170,6 +170,20 @@ class AgainstMock(unittest.TestCase):
             self.assertEqual(("", ""), (acc.serverVersion, acc.error))
             self.assertEqual({}, acc.children[0].errors)
 
+    def test_startseite_mit_weiterleitung_wird_nicht_verfolgt(self):
+        """SI-5: eine 302 (hier auf http://, mit Version) heißt „unbekannt“; kein Fehler, ein Abruf, nie das Ziel."""
+        urllib.request.urlopen(MOCK + "/_config?startseite=3").read()
+        n = len(json.loads(urllib.request.urlopen(MOCK + "/_log").read()))
+        try:
+            acc = u.fetch_account(MOCK, "gym-musterstadt", "max", "geheim")
+        finally:
+            urllib.request.urlopen(MOCK + "/_config?startseite=1").read()
+        verlauf = json.loads(urllib.request.urlopen(MOCK + "/_log").read())[n:]
+        self.assertEqual(("", ""), (acc.serverVersion, acc.error))
+        self.assertEqual({}, acc.children[0].errors)
+        self.assertEqual(1, len([x for x in verlauf if x["path"] in ("/WebUntis", "/WebUntis/")]))
+        self.assertEqual([], [x for x in verlauf if x["path"].startswith("/WebUntis/static/")])
+
     def test_version_nur_aus_ziffern(self):
         for html, erwartet in (('<script src="https://c.example/WebUntis/static/2027.5.4/a.js">', "2027.5.4"),
                                ('static/2026.11.12/x static/2027.1.1/y', "2026.11.12"),
@@ -337,11 +351,28 @@ class AbrufRobust(unittest.TestCase):
         self.assertTrue(acc.messagesError and "nicht geprüft" not in acc.messagesError)
 
     def test_bereich_mit_html_statt_json(self):
+        """Eine geänderte Schulversion liefert typisch HTML statt JSON: auch das nennt die Version (Anzeige), die Diagnose
+        behält den festen Text „kein JSON“."""
         self.config(f"fehler={self.REST}exams:keinjson")
         acc = self.abruf()
         self.assertEqual(["exams"], list(acc.children[0].errors))
-        self.assertTrue(acc.children[0].errors["exams"].startswith("Unerwartete Antwort"))
+        self.assertEqual(VERSION_UNGEPRUEFT, acc.children[0].errors["exams"])
+        self.assertEqual("0: " + u.texte.FEHLER_KEIN_JSON_KURZ, acc.children[0].errorsReport["exams"])
         self.assertTrue(acc.children[0].homework)
+
+    def test_html_statt_json_ohne_bekannte_version_bleibt_der_alte_text(self):
+        self.config("startseite=0")
+        self.config(f"fehler={self.REST}exams:keinjson")
+        acc = self.abruf()
+        self.assertTrue(acc.children[0].errors["exams"].startswith("Unerwartete Antwort ("))
+        self.assertIn("kein JSON", acc.children[0].errors["exams"])
+        self.assertNotIn("nicht geprüft", acc.children[0].errors["exams"])
+
+    def test_html_statt_json_im_klassenbuch_nennt_die_version(self):
+        self.config("fehler=classreg/classregevents:keinjson")
+        acc = self.abruf()
+        self.assertEqual(VERSION_UNGEPRUEFT, acc.children[0].errors["classreg"])
+        self.assertEqual([], [x for x in self.verlauf if x["method"] == "getClassregEvents"])   # keine Absage: kein Rückfall
 
     def test_bereich_mit_text_statt_liste_im_rpc(self):
         self.config("classregWeb=404&fehler=getClassregEvents:kaputt")
@@ -433,6 +464,22 @@ class AbrufRobust(unittest.TestCase):
         acc = self.abruf(previous=gut)
         self.assertEqual(sorted(c.kind for c in gut.children[0].classreg), sorted(c.kind for c in acc.children[0].classreg))
         self.assertEqual(["classreg"], list(acc.children[0].errors))
+
+    def test_verbindungsfehler_im_rpc_rueckfall_bleibt_ein_verbindungsfehler(self):
+        """Web-Abruf abgewiesen (404), der Rückfall bricht ab: kein „nicht freigegeben“, die letzten Einträge bleiben."""
+        gut = self.abruf()
+        self.config("classregWeb=404&fehler=getClassregEvents:abbruch")
+        acc = self.abruf(previous=gut)
+        self.assertEqual(["classreg"], list(acc.children[0].errors))
+        self.assertTrue(acc.children[0].errors["classreg"].startswith("Keine Verbindung"))
+        self.assertNotEqual(u.CLASSREG_NOT_OFFERED, acc.children[0].errors["classreg"])
+        self.assertEqual(sorted(c.kind for c in gut.children[0].classreg), sorted(c.kind for c in acc.children[0].classreg))
+
+    def test_web_abruf_fragt_60_tage_bis_heute(self):
+        self.abruf()
+        abrufe = [x for x in self.verlauf if x["path"] == "/WebUntis/api/classreg/classregevents"]
+        self.assertEqual(2, len(abrufe))   # je Kind einer
+        self.assertEqual([(60, 0)] * 2, [(x["von"], x["bis"]) for x in abrufe])
 
     def test_absage_des_servers_leert_den_bereich_wie_bisher(self):
         gut = self.abruf()

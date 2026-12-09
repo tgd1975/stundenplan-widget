@@ -766,7 +766,7 @@ def _json(text: str, what: str):
         return json.loads(text)
     except ValueError:
         raise UntisError(0, f"{texte.fehler_kein_json(what)} {texte.HINWEIS_SERVER_PRUEFEN}",   # RFE-2
-                         texte.FEHLER_KEIN_JSON_KURZ)
+                         texte.FEHLER_KEIN_JSON_KURZ, unexpected=True)
 
 
 def json_exakt(text: str):
