@@ -11,7 +11,11 @@ class LaufendeStundeScrollTest {
         assertEquals(-1, WidgetRenderer.scrollTarget(3, 0, 4))
     }
 
-    @Test fun ersteZeileScrolltNachOben() = assertEquals(0, WidgetRenderer.scrollTarget(0, 8, 4))
+    @Test fun ersteZeileOderAllesSichtbarKeinScrollen() {
+        assertEquals(-1, WidgetRenderer.scrollTarget(0, 8, 4))
+        assertEquals(-1, WidgetRenderer.scrollTarget(3, 4, 4))
+        assertEquals(-1, WidgetRenderer.scrollTarget(3, 3, 4))
+    }
 
     /** Ein Ziel unterhalb richtet ListView am unteren Rand aus: focus + sichtbare − 1, nie über die letzte Zeile. */
     @Test fun zielIstFocusPlusSichtbareMinusEins() {

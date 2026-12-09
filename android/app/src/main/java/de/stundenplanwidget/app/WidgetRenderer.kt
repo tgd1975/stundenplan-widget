@@ -75,11 +75,11 @@ object WidgetRenderer {
     /**
      * Zeile, auf die gescrollt wird, damit die laufende Stunde möglichst weit oben steht. ListView.smoothScrollToPosition richtet
      * ein Ziel unterhalb am unteren Rand aus, deshalb focus + sichtbare Zeilen − 1 (Näherung); nie über die letzte Zeile.
-     * Ohne laufende Stunde (focus < 0): -1 = nicht scrollen.
+     * -1 = nicht scrollen: ohne laufende Stunde (focus < 0), bei der ersten Zeile (die Liste beginnt dort ohnehin) und wenn alle Zeilen
+     * hineinpassen. Jedes Scrollen ist ein Eingriff in die Liste des Startbildschirms; es geschieht nur, wo es etwas bringt.
      */
     internal fun scrollTarget(focus: Int, rowCount: Int, visible: Int): Int = when {
-        focus < 0 || rowCount <= 0 -> -1
-        focus == 0 -> 0
+        focus <= 0 || rowCount <= visible -> -1
         else -> minOf(rowCount - 1, focus + maxOf(1, visible) - 1)
     }
 
