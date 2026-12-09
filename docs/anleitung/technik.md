@@ -39,8 +39,7 @@ Das läuft so ab:
 - **Ohne Internet zeigen sie die letzten Daten.** Unten im Widget steht, wann das Laden zuletzt
   geklappt hat.
 
-!!! info "Inoffiziell"
-    Das Projekt hat nichts mit der Untis GmbH zu tun.
+Das Projekt hat nichts mit der Untis GmbH zu tun.
 
 ## Ein Verhalten auf fünf Plattformen
 
