@@ -64,7 +64,7 @@ struct ScreenView: View {
 
     /** Eine Fassung mit höchstens `limit` Zeilen (mindestens eine); ohne eigene Höhe, damit `ViewThatFits` messen kann. */
     private func content(_ limit: Int) -> some View {
-        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit))
+        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit), focus: screen.focus)
         return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
             if !compact && !screen.kidName.isEmpty { kidRow }
@@ -254,8 +254,8 @@ struct RowView: View {
                     .frame(width: 26, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
             }
             VStack(alignment: .trailing, spacing: 0) {
-                Text(row.start)
-                if !compact { Text(row.end) }
+                Text(row.start).lineLimit(1).fixedSize()   // kompakte Sicht: „08:00–08:45“ in einer Zeile
+                if !compact && !row.end.isEmpty { Text(row.end) }
             }
             .font(.system(size: 10).monospacedDigit()).foregroundStyle(row.current ? tokens.accent : muted)
             VStack(alignment: .leading, spacing: 0) {

@@ -16,7 +16,7 @@ partial class T
     static Board BilderBoard(string design)
     {
         MockConfig("reset=1");
-        MockConfig("bilder=1&heute=20261109");
+        MockConfig("bilder=1&ueberfaellig=1&heute=20261109");
         AccountData data = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", BilderZeit.Date);
         MockConfig("reset=1");
         data.FetchedAt = new DateTime(2026, 11, 9, 7, 45, 0);   // „Stand 07:45“ in jedem Bild gleich
@@ -77,6 +77,17 @@ partial class T
             Check("Bild " + art[2] + ": hell und dunkel unterscheiden sich", Brightness(hell.GetPixel(2, 2)) > Brightness(dunkel.GetPixel(2, 2)) + 100,
                   Brightness(hell.GetPixel(2, 2)) + " / " + Brightness(dunkel.GetPixel(2, 2)));
             hell.Dispose(); dunkel.Dispose();
+        }
+        // Kompakte Sicht, Hausübungen mit überfälligen und der Stundenplan bei knapper Höhe (die laufende Stunde steht oben)
+        var kompakt = BilderWidget("timetable", "list"); kompakt.Compact = true;
+        var ueberfaellig = BilderWidget("homework", "list"); ueberfaellig.Overdue = true;
+        var eng = BilderWidget("timetable", "list"); eng.Height = 230;
+        var besonders = new Dictionary<string, WidgetDef>();
+        besonders["stundenplan_kompakt"] = kompakt; besonders["hausuebungen_ueberfaellig"] = ueberfaellig; besonders["stundenplan_laufende_stunde"] = eng;
+        foreach (var kv in besonders)
+        {
+            BilderZeichnen("windows-" + kv.Key + "-standard-hell", board, kv.Value, false).Dispose();
+            BilderZeichnen("windows-" + kv.Key + "-standard-dunkel", board, kv.Value, true).Dispose();
         }
         // Farbvorlagen und Jahreszeit (am 9. November: Herbst) am Stundenplan
         foreach (string design in new string[] { "weltraum", "goth", "saisonal" })

@@ -145,6 +145,35 @@ partial class T
         var sh = BilderWidget("all", "list"); sh.Overdue = true; sh.Tabs.Add("homework");
         Block sbh = Build(board, sh, 0).Blocks[0];
         Check("Hausübungen: auch im Sammelwidget", sbh.Entries != null && sbh.Entries.Count == 2 && sbh.Entries[0].Title == "M", "");
+
+        // Painter: die kompakte Zeile ist niedriger; bei knapper fester Höhe steht die laufende Stunde (zweite Zeile) oben
+        var plain = BilderWidget("timetable", "list");
+        int hPlain = PainterHeight(board, plain), hCompact = PainterHeight(board, def);
+        Check("Kompakt: das Widget braucht weniger Höhe", hCompact < hPlain - 7 * 10, hCompact + " < " + hPlain);
+        var tight = BilderWidget("timetable", "list"); tight.Height = hPlain - 4 * 46;
+        int skippedTight; PainterHeight(board, tight, out skippedTight);
+        Check("Laufende Stunde oben: bei knapper Höhe fällt die erste Stunde oben weg", skippedTight == 1, skippedTight.ToString());
+        int skippedAll; PainterHeight(board, plain, out skippedAll);
+        Check("Laufende Stunde oben: passt alles, fällt nichts weg", skippedAll == 0, skippedAll.ToString());
+        var tightCompact = BilderWidget("timetable", "list"); tightCompact.Compact = true; tightCompact.Height = hCompact - 3 * 20;
+        int skippedC; PainterHeight(board, tightCompact, out skippedC);
+        Check("Laufende Stunde oben: auch in der kompakten Sicht", skippedC == 1, skippedC.ToString());
+    }
+
+    static int PainterHeight(Board board, WidgetDef def) { int skipped; return PainterHeight(board, def, out skipped); }
+
+    static int PainterHeight(Board board, WidgetDef def, out int skipped)
+    {
+        using (var painter = new Painter(board, def, 1f))
+        {
+            painter.Now = BilderZeit;
+            painter.UpdateTheme(BilderZeit, false);
+            int ph;
+            using (var probe = new Bitmap(1, 1)) using (var g0 = Graphics.FromImage(probe)) ph = painter.Measure(g0, 300);
+            using (var bmp = new Bitmap(300, ph)) using (var g = Graphics.FromImage(bmp)) painter.Paint(g, 300, ph);
+            skipped = painter.LessonsSkipped;
+            return ph;
+        }
     }
 
     // ------------------------------------------------------------ Present
