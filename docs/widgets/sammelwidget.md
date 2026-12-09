@@ -21,12 +21,12 @@ stehen oder als Reiter zum Umschalten. Welche Bereiche es hat, wählst du ebenfa
 3. **Abschnitte:** die Bereiche, die du gewählt hast, in fester Reihenfolge: Stundenplan,
    Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und Mitteilungen. Jeder Abschnitt hat
    eine blaue Überschrift. Der Stundenplan steht vollständig da. Von jedem anderen Bereich siehst
-   du höchstens drei Einträge. Gibt es mehr, steht darunter „+ 2 weitere“.
+   du höchstens drei Einträge. Gibt es mehr, steht darunter zum Beispiel „+ 2 weitere“.
 4. **Stand:** unten rechts steht, wann zuletzt geladen wurde.
 
 Die Einträge sehen aus wie im eigenen Widget des Bereichs. Hat ein Bereich nichts zu zeigen, steht
 unter seiner Überschrift ein kurzer Hinweis, zum Beispiel „Keine Tests in den nächsten Wochen.“
-Das Bild zeigt nur den oberen Teil; auf deinem Gerät folgen die übrigen Abschnitte darunter.
+Das Bild zeigt nur den oberen Teil. Auf deinem Gerät folgen die übrigen Abschnitte darunter.
 
 </div>
 </div>
@@ -61,13 +61,14 @@ Alle anderen Farben und Zeichen sind dieselben wie im eigenen Widget des Bereich
 
 - **Kind:** ein bestimmtes Kind oder alle zum Wechseln. Wie du das einstellst, steht unter
   [Bedienung](bedienung.md).
-- **Darstellung:** **Liste** oder **Reiter**. Am Anfang ist **Liste** gewählt, auch bei
-  Sammelwidgets, die du schon hast. Jedes Sammelwidget hat seine eigene Darstellung. Die Reiter
-  siehst du unten.
+- **Darstellung:** **Liste** oder **Reiter**. Am Anfang ist **Liste** gewählt. Jedes Sammelwidget hat
+  seine eigene Darstellung. Die Reiter siehst du unten.
 - **Bereiche:** welche Bereiche das Widget hat, mindestens einer. Am Anfang sind alle sechs
   gewählt. Mit „Klassenbucheinträge“, „Abwesenheiten“ und „Mitteilungen“ wird es zum Widget für
-  alles, was die Schule mitteilt; ein zweites Sammelwidget kann „Stundenplan“, „Hausübungen“ und
+  alles, was die Schule mitteilt. Ein zweites Sammelwidget kann „Stundenplan“, „Hausübungen“ und
   „Tests“ zeigen.
+- **Kompakt** und **Überfällige Hausübungen zeigen (bis 7 Tage):** Beide gelten auch hier, für den
+  Stundenplan und für die Hausübungen im Sammelwidget.
 
 ### Darstellung Reiter
 
@@ -95,13 +96,13 @@ Mit der Darstellung **Reiter** zeigt das Widget einen Bereich auf einmal:
 
 === "iPhone"
 
-    Das Widget kann nicht scrollen. Es zeigt so viele Zeilen, wie hineinpassen, darunter „+ 3
-    weitere“ für alles, was fehlt. Eine Überschrift steht nie allein am Ende.
+    Das Widget kann nicht scrollen. Es zeigt so viele Zeilen, wie hineinpassen, darunter zum
+    Beispiel „+ 3 weitere“ für alles, was fehlt. Eine Überschrift steht nie allein am Ende.
 
 === "Windows und Mac"
 
     Hat das Widget eine feste Höhe, zeigt es nur ganze Einträge. Eine Überschrift fällt mit ihrem
-    ersten Eintrag weg. Darunter steht „+ 3 weitere“ für alles, was fehlt.
+    ersten Eintrag weg. Darunter steht zum Beispiel „+ 3 weitere“ für alles, was fehlt.
 
 === "Linux"
 
@@ -109,5 +110,8 @@ Mit der Darstellung **Reiter** zeigt das Widget einen Bereich auf einmal:
     wählst du im Einstellungsfenster unter **Bereiche** oder mit `--bereiche`.
 
     Der Kopf zeigt den Vornamen (mit „1/2“) und das Datum, nicht „Heute“. Hat das Widget eine feste
-    Höhe, zeigt es wie auf den anderen Plattformen nur ganze Einträge: Eine Überschrift fällt mit ihrem
-    Eintrag weg, und am Ende steht eine Zeile „+ N weitere“ für alles, was fehlt.
+    Höhe, zeigt es wie auf den anderen Plattformen nur ganze Einträge. Eine Überschrift fällt mit
+    ihrem Eintrag weg. Am Ende steht eine Zeile wie „+ 3 weitere“ für alles, was fehlt.
+
+    Der Stundenplan hat im Sammelwidget eine Zeile je Stunde: Nummer, Beginn, Fach und Raum. Eine
+    Marke steht nur bei einer entfallenen Stunde.

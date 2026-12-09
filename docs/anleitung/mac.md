@@ -1,19 +1,13 @@
 # Mac
 
 Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, Hausübungen, Tests,
-Klassenbucheinträge, Abwesenheiten und Mitteilungen.
+Klassenbucheinträge, Abwesenheiten und Mitteilungen. Du brauchst macOS 13 (Ventura) oder neuer und
+deinen [WebUntis-Zugang](zugaenge.md). Es geht mit Apple- und mit Intel-Prozessor.
 
 <!-- geprueft: mac -->
 
 ![Das Stundenplan-Widget auf dem Mac: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/mac-stundenplan-standard-hell.png#only-light){ width="300" }
 ![Das Stundenplan-Widget auf dem Mac: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/mac-stundenplan-standard-dunkel.png#only-dark){ width="300" }
-
-Das Widget zeigt dasselbe wie unter Android, hat aber keine Knöpfe ⟳ und ⚙. Neu laden und das Kind
-festlegen kannst du mit der rechten Maustaste auf das Widget; dort schaltest du auch **Kompakt –
-eine Zeile je Stunde** (Stundenplan) und **Überfällige Hausübungen zeigen (bis 7 Tage)** ein.
-
-Du brauchst macOS 13 (Ventura) oder neuer. Es geht mit Apple- und mit Intel-Prozessor. Die
-Widgets sind kleine Fenster auf dem Schreibtisch. Dazu gibt es ein Symbol in der Menüleiste.
 
 !!! info "Vorabversion"
     Die Mac-Fassung ist neu und bisher nur automatisch geprüft. Verhält sich bei dir etwas anders?
@@ -54,43 +48,39 @@ Widgets sind kleine Fenster auf dem Schreibtisch. Dazu gibt es ein Symbol in der
 
     Die App liegt dann in `mac/dist/`.
 
-## So aktualisierst du die App
-
-1. Wähl im Menü des Symbols in der Menüleiste **Beenden**.
-2. Lade auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) das neue
-   ZIP.
-3. Zieh `StundenplanWidget` in den Ordner **Programme**. Ersetz die alte App.
-4. Gib die App wieder frei, wie oben beschrieben.
-
-Deine Zugänge, Passwörter und Widgets bleiben.
-
 ## So richtest du deinen Zugang ein
 
-Beim ersten Start öffnet sich das Fenster für deinen Zugang.
+Beim ersten Start öffnet sich das Fenster für deinen Zugang. Das erste Stundenplan-Widget steht
+dann schon auf dem Schreibtisch. Nach dem Speichern zeigt es deine Daten.
 
 1. Such deine Schule mit Name oder Ort und klick auf den Treffer.
 2. Trag Benutzername und Passwort ein.
 3. Klick auf **Verbindung testen**. Du siehst die gefundenen Kinder und Bereiche.
-4. Klick auf **Speichern**. Auf dem Schreibtisch erscheint ein Stundenplan-Widget.
+4. Klick auf **Speichern**.
 
 ![Einstellungen auf dem Mac: Zugang mit Verbindungstest](../assets/bilder/mac-zugang-standard-hell.png#only-light){ width="480" }
 ![Einstellungen auf dem Mac: Zugang mit Verbindungstest](../assets/bilder/mac-zugang-standard-dunkel.png#only-dark){ width="480" }
 
 ## So verwaltest du die Widgets
 
-Das Programm hat kein Symbol im Dock. Sein Kalender-Symbol steht oben rechts in der
-**Menüleiste**.
+Die Widgets sind kleine Fenster auf dem Schreibtisch. Das Programm hat kein Symbol im Dock. Sein
+Kalender-Symbol steht oben rechts in der **Menüleiste**. Im Kopf eines Widgets stehen kein ⟳ und
+kein ⚙. Alles andere steht in den Menüs.
 
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
-| Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammelwidget, Übersicht |
+| Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Beim Anmelden starten** | startet die App bei jeder Anmeldung |
 | | **Beenden** | schließt die App |
-| Rechtsklick (oder ++ctrl++ + Klick) auf ein Widget | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
+| Rechtsklick (oder ++ctrl++ + Klick) auf ein Widget | **Kind ▸** | wählt das Kind. Der Punkt steht nur da, wenn es mehrere Kinder gibt |
+| | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei |
+| | **Überfällige Hausübungen zeigen (bis 7 Tage)** | Hausübungen und Sammelwidget: nicht erledigte, die schon vorbei sind, stehen oben in Rot |
+| | **Darstellung ▸** und **Bereiche ▸** | Sammelwidget: Liste oder Reiter, und welche Bereiche es zeigt |
+| | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
 | | **Widget entfernen** | nimmt das Widget vom Schreibtisch |
-| | **WebUntis im Browser öffnen** | öffnet die Seite deiner Schule |
+| | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt steht nur da, wenn der Zugang eine Adresse hat |
 
 Du verschiebst ein Widget, indem du es mit der Maus ziehst. Am rechten Rand ziehst du es breiter.
 Es merkt sich Platz und Breite.
@@ -105,23 +95,26 @@ untereinander:
 
 - **Zugänge** und **Kinder:** Zugänge hinzufügen, ändern und entfernen. Dazu Anzeigename und
   Geburtstag jedes Kindes.
-- **Anzeige:** wie oft die Daten laden, Grunddesign, Breite neuer Widgets, Deckkraft, Kürzel,
-  Lehrkraft und **Beim Anmelden starten**
+- **Anzeige:** wie oft die Daten laden, **Hintergrund** (**Wie macOS**, **Dunkel** oder **Hell**),
+  Breite neuer Widgets, Deckkraft, Kürzel, Lehrkraft und **Beim Anmelden starten**
 - **Design** und **Feste:** siehe [Design & Feste](design.md)
 - **Widgets:** Reihenfolge und Höhe jedes Widgets
 - **Anordnung der Widgets:** siehe unten
 - **Info** und **Fehlerbehandlung:** siehe unten
 
-Eine Änderung gilt sofort.
+Einen Zugang und ein Kind speicherst du in ihrem Fenster mit **Speichern**. Alles andere gilt
+sofort.
 
 ## So ordnest du die Widgets an
 
 Unter **Anordnung der Widgets** wählst du die **Anordnung** für alle Widgets:
 
 - **Frei:** Jedes Widget steht, wo du es hinziehst.
-- **Zeile:** Alle stehen nebeneinander, rechts, links oder mittig.
+- **Zeile:** Alle stehen nebeneinander.
 - **Spalte:** Alle stehen untereinander.
-- **Block:** Sie stehen in einem Raster, die Zahl der Spalten wählst du.
+- **Block:** Sie stehen in einem Raster. Die Zahl der **Spalten** wählst du.
+
+Bei Zeile, Spalte und Block wählst du auch die **Ausrichtung**: rechts, links oder mittig.
 
 Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 Punkte. Passt eine Zeile, eine Spalte
 oder ein Block nicht auf den Bildschirm, bricht sie um. Zeile, Spalte und Block ordnen in der
@@ -132,54 +125,47 @@ auf **Frei**. Das Widget bleibt, wo du es loslässt. Die anderen bleiben stehen.
 
 Unter **Widgets** wählst du auch die **Höhe** jedes Widgets: **so hoch wie der Inhalt** oder
 **fest**. Eine feste Höhe liegt zwischen 120 und 1600 Punkten. Was nicht hineinpasst, wird gekürzt.
-Am Ende steht dann „+ 3 weitere“.
-
-## So öffnest du die Info
-
-Die **Info** liegt im Einstellungsfenster, unter **Zugänge & Einstellungen …**. Blätter nach
-unten. Sie zeigt:
-
-- Name und Version der App
-- den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
-- das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
-- Links zu Website, Anleitung für Mac, Quelltext und „Problem melden“ sowie **Auf meinem Gerät geprüft**: Das öffnet im Browser das Formular für die Seite [Geprüfte Geräte](geprueft.md), schon mit Plattform, Gerät, Betriebssystem und Version der Widgets ausgefüllt (nie mit Namen, Schulen oder Zugängen). GitHub sieht diese Angaben schon beim Öffnen. Ein Eintrag entsteht erst, wenn du abschickst; vorher kannst du alles ändern. [Mehr dazu](datenschutz.md#die-meldung-auf-meinem-gerat-gepruft)
-- die Zeile „© 2026 tgd1975 · MIT-Lizenz“ und darunter **Lizenztext anzeigen**
-
-Darunter folgt **Fehlerbehandlung**. Dort stehen die Versionen von App und macOS. Namen, Schulen
-und Zugänge stehen nicht darin. Mit **Kopieren** legst du den Text in die Zwischenablage. Füg ihn
-in eine Fehlermeldung ein.
-
-## So erstellst du eine Diagnose
-
-Fehlt ein Eintrag oder stimmt etwas nicht? Dann hilft eine Diagnose-Datei. Sie zeigt, wie WebUntis
-auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
-
-1. Such im Einstellungsfenster den Abschnitt **Fehlerbehandlung**.
-2. Klick auf **Diagnose erstellen …**.
-3. Wähl im Speichern-Dialog Ordner und Namen. Vorgeschlagen wird `stundenplan-diagnose.json`.
-4. Warte kurz. Das Fenster zeigt „Diagnose wird erstellt … (kann eine halbe Minute dauern)“.
-5. Danach steht dort „Gespeichert“ mit dem Namen der Datei.
-
-Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
-Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
-[Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
-
-Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang. Steht dort „Die Diagnose konnte nicht erstellt werden.“, versuch es noch einmal mit einem anderen Ordner.
+Am Ende steht dann zum Beispiel „+ 3 weitere“.
 
 ## Wenn macOS nach einem Update fragt
 
-Dein Passwort liegt im Schlüsselbund deines Macs. macOS erlaubt einer App den Zugriff nur, solange sie
-dieselbe Signatur trägt wie beim Erlauben. Solange noch kein festes Zertifikat hinterlegt ist, wird jede
-Version neu signiert, und macOS fragt nach jedem Update. Sind die Updates mit einem festen Zertifikat
-signiert, fragt macOS beim ersten Update danach einmal je Zugang und bei den weiteren nicht mehr. Das ist
-noch nicht auf einem echten Mac bestätigt: Fragt macOS auch später, ob StundenplanWidget auf den
-Schlüsselbund zugreifen darf, ist das kein Fehler, sondern geht so:
+Nach einem Update fragt macOS vielleicht, ob StundenplanWidget auf den Schlüsselbund zugreifen
+darf. Das ist kein Fehler, denn dort liegt dein Passwort. So gehst du vor:
 
 1. Gib das Anmeldepasswort deines Macs ein.
 2. Wähle **Immer erlauben**.
 
 Wählst du **Ablehnen**, meldet sich das Widget nicht an. Mit **Jetzt aktualisieren** fragt macOS
 noch einmal.
+
+??? info "Genauer: warum macOS fragt"
+    macOS erlaubt einer App den Zugriff nur, solange sie dieselbe Signatur trägt wie beim Erlauben.
+    Solange noch kein festes Zertifikat hinterlegt ist, bekommt jede Version eine neue Signatur.
+    Dann fragt macOS nach jedem Update. Mit einem festen Zertifikat fragt macOS beim ersten Update
+    einmal je Zugang und danach nicht mehr. Das ist noch nicht auf einem echten Mac bestätigt.
+
+## So öffnest du die Info
+
+Die **Info** liegt im Einstellungsfenster, unter **Zugänge & Einstellungen …**. Blättere nach
+unten. Darunter steht die **Fehlerbehandlung** mit **Diagnose erstellen …**. Alles dazu steht auf
+der Seite [Info und Diagnose](diagnose.md).
+
+## Wenn etwas nicht geht
+
+Such zuerst in den [Häufigen Fragen](faq.md). Zeigt ein Widget alte Daten, wähl im Menü des Symbols
+**Jetzt aktualisieren**. Hilft das nicht, erstell eine
+[Diagnose](diagnose.md#so-erstellst-du-eine-diagnose). Fragt macOS nach dem Schlüsselbund, hilft
+der [Abschnitt oben](#wenn-macos-nach-einem-update-fragt).
+
+## So aktualisierst du die App
+
+1. Wähl im Menü des Symbols in der Menüleiste **Beenden**.
+2. Lade auf der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) das neue
+   ZIP.
+3. Zieh `StundenplanWidget` in den Ordner **Programme**. Ersetz die alte App.
+4. Gib die App wieder frei, wie oben beschrieben.
+
+Deine Zugänge, Passwörter und Widgets bleiben.
 
 ## So entfernst du die App
 
@@ -196,15 +182,9 @@ noch einmal.
     - `config.json`: Zugänge ohne Passwort, Widgets und Einstellungen
     - `state-<zugang>.json`: zuletzt geladene Daten, damit die Widgets auch ohne Internet etwas
       zeigen
-    - `error.log`: Fehler, ohne Namen oder Inhalte
+    - `error.log`: das Fehlerprotokoll, siehe [Datenschutz](datenschutz.md#fehlerprotokolle)
 
     Die Passwörter stehen nur im Schlüsselbund, im Eintrag „StundenplanWidget (WebUntis)“.
-
-## Wenn etwas nicht geht
-
-Such zuerst in den [Häufigen Fragen](faq.md). Zeigt ein Widget alte Daten, wähl im Menü des Symbols
-**Jetzt aktualisieren**. Hilft das nicht, erstell eine [Diagnose](#so-erstellst-du-eine-diagnose).
-Fragt macOS nach dem Schlüsselbund, hilft der Abschnitt oben.
 
 ## Weiter
 
