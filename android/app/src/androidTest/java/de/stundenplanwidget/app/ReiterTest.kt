@@ -75,6 +75,8 @@ class ReiterTest {
         if (plaetze.isNotEmpty()) host.stopListening()
         for (p in plaetze) host.deleteAppWidgetId(p.id)
         shell("cmd uimode night auto")
+        // Den Mock-Server so zurücklassen, wie ihn die anderen Tests erwarten
+        runCatching { (URL("$mock/_config?bilder=0&heute=0").openConnection() as HttpURLConnection).apply { responseCode; disconnect() } }
     }
 
     /** Das Widget, das die Hilfen gerade prüfen. */
