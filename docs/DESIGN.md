@@ -156,7 +156,7 @@ stehen in [`docs/feste/fest.md`](feste/fest.md).
 | | weihnachten | 26.12. | `engel` |
 | | weihnachten | 6.1. (Dreikönig) | `stern` |
 | | weihnachten | 25.12., 27.–30.12. und 2.–5.1. (dazwischen Silvester und Neujahr) | `weihnachten` (Christbaum) |
-| chanukka | chanukka | ab 16 Uhr an dem Abend, mit dem der 25. Kislew beginnt (bürgerlich der Vortag), bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | `chanukka1` … `chanukka8` (Leuchter) |
+| chanukka | chanukka | ab 16 Uhr am Vorabend des 25. Kislew bis Ende des 8. Tages; Lichter = Abende bis jetzt (ab 16 Uhr zählt der heutige Abend), max. 8 | `chanukka1` … `chanukka8` (Leuchter) |
 | ramadan | ramadan | 1. Ramadan bis Tag vor 1. Schawwal | jeden Tag ein anderes Bild, der Reihe nach ab dem 1. Ramadan (Tag 1 = Index 0, nach 15 Tagen von vorn, bei Verschiebung `islamicOffset` ab dem verschobenen Beginn): `ramadan` (Mondsichel, Laterne), `ramadan_laterne`, `ramadan_datteln`, `ramadan_kalender`, `ramadan_girlande`, `ramadan_kekse`, `ramadan_fenster`, `ramadan_pide`, `ramadan_vollmond`, `ramadan_tee`, `ramadan_suppe`, `ramadan_kaffee`, `ramadan_laternen`, `ramadan_sterne`, `ramadan_lokum` |
 | | zuckerfest | 1.–3. Schawwal | 1. Tag `zuckerfest` (festliche Mondsichel), 2. Tag `zuckerfest_suesses` (Zuckerl und Baklava), 3. Tag `zuckerfest_geschenk` |
 | – | Jahreszeit | sonst, nur beim Design `saisonal`; meteorologisch: Winter 12–2, Frühling 3–5, Sommer 6–8, Herbst 9–11 | `winter`, `fruehling`, `sommer`, `herbst` |

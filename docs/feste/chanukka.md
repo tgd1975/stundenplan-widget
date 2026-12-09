@@ -29,7 +29,7 @@ Der Leuchter für den 1. bis 8. Abend: an Abend n stecken n Kerzen in den rechte
 
 ![Stundenplan-Widget im dunklen Design am 7. Dezember 2026 um 17 Uhr mit vier Lichtern](bilder/widget-chanukka.png)
 
-Stundenplan-Widget (Linux-Fassung) im dunklen Design am 7. Dezember 2026 um 17 Uhr: vier Lichter. Unter Linux kommt nur der Leuchter dazu; unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt.
+Stundenplan-Widget (Linux-Fassung) im dunklen Design am 7. Dezember 2026 um 17 Uhr: vier Lichter. Unter Linux kommt der Leuchter dazu, der Hintergrund bleibt; unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt.
 
 ![Stundenplan-Widget im hellen Design am 7. Dezember 2026 um 17 Uhr mit vier Lichtern](bilder/widget-chanukka-hell.png)
 
@@ -49,7 +49,7 @@ Das Datum wird nach dem jüdischen Kalender exakt berechnet: Chanukka beginnt am
 
 Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung; wann es am Wohnort dunkel wird, spielt keine Rolle.
 
-**Fällt das Ende auf den Jahreswechsel,** gehen Silvester und Neujahr vor (Regel 6 in den [allgemeinen Regeln](fest.md)). 2027 endet Chanukka am 1. Jänner 2028: Am 31. Dezember 2027 und am 1. Jänner 2028 steht das Feuerwerk, der Leuchter kommt in diesem Jahr nur bis zum 7. Licht, das 8. erscheint nicht. Ebenso 2035/36: Dort fehlt der 7er, und der Leuchter mit dem 8. Licht steht erst am 2. Jänner 2036 wieder da. Dazu die Frage 5 unten.
+**Fällt das Ende auf den Jahreswechsel,** gehen Silvester und Neujahr vor (Regel 6 in den [allgemeinen Regeln](fest.md)). Das nächste Mal ist das 2027 der Fall, danach 2035/36 (und in späteren Jahren wieder). 2027 endet Chanukka am 1. Jänner 2028: Am 31. Dezember 2027 und am 1. Jänner 2028 steht das Feuerwerk, der Leuchter kommt in diesem Jahr nur bis zum 7. Licht, das 8. erscheint nicht. Bei 2035/36 fehlt der 7er, und der Leuchter mit dem 8. Licht steht erst am 2. Jänner 2036 wieder da. Dazu die Frage 5 unten.
 
 ## Bewusste Entscheidungen
 
