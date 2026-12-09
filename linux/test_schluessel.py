@@ -5,6 +5,7 @@ import contextlib
 import hashlib
 import json
 import os
+import shutil
 import subprocess
 import unittest
 from pathlib import Path
@@ -29,6 +30,15 @@ class Keyring(unittest.TestCase):
             self.assertFalse(konfig.pfade.legacy_secret_file.exists())
             schluessel.delete_password(self.ACC)
             self.assertEqual("", schluessel.load_password(self.ACC))
+
+    def test_ohne_sandbox_kein_echter_schluesselbund(self):
+        """Ein Test ohne sandbox() erreicht nur die Sperre aus test_hilfe, nie das echte secret-tool: ohne Salz im
+        Testordner löschte delete_password sonst alle Einträge im Kennungsformat – auch das Passwort des Benutzers."""
+        self.assertEqual(test_hilfe.SPERRE_DIR / "secret-tool", Path(shutil.which("secret-tool")))
+        with self.assertRaises(schluessel.KeyringError):
+            schluessel.delete_password(self.ACC)
+        r = subprocess.run(["secret-tool", "search", "--all", "service", konfig.APP], capture_output=True, text=True)
+        self.assertEqual((3, test_hilfe.SPERRE_MELDUNG), (r.returncode, r.stderr.strip()))
 
     def test_no_secret_tool_stores_nothing(self):
         with sandbox(with_secret_tool=False):

@@ -191,13 +191,17 @@ class TerminalSetup(unittest.TestCase):
                 acc.user = "neu"
                 return saved
 
-            with mock.patch.object(schluessel, "check_keyring"), mock.patch.object(konfig, "load_config", return_value=cfg), \
+            # sandbox(): delete_password ohne Salz löschte sonst alle Einträge im echten Schlüsselbund
+            with sandbox(), mock.patch.object(schluessel, "check_keyring"), \
+                    mock.patch.object(konfig, "load_config", return_value=cfg), \
                     mock.patch.object(konfig, "save_config", side_effect=lambda c: written.append(c.accounts[0].user)), \
                     mock.patch.object(stundenplan, "setup_account", side_effect=setup_account), \
                     mock.patch.object(stundenplan, "_ask", side_effect=["ä", "1", "q"]), \
+                    mock.patch.object(schluessel, "delete_password") as geloescht, \
                     contextlib.redirect_stdout(io.StringIO()):
                 stundenplan.cmd_setup(None)
             self.assertEqual([user, user], written)
+            self.assertEqual(["alt"] if saved else [], [c.args[0].user for c in geloescht.call_args_list])
 
 
 class BefehleGegenMock(unittest.TestCase):
