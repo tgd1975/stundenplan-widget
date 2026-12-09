@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 356" role="img" aria-labelledby="t d">
   <title id="t">Browser und Widget im Vergleich</title>
-  <desc id="d">Der Browser holt vom WebUntis-Server Darstellung und Daten. Das Widget holt nur die Daten und zeichnet sie selbst.</desc>
+  <desc id="d">Der Browser holt vom WebUntis-Server Darstellung und Daten. Das Widget holt nur die Daten und bringt sein Aussehen selbst mit.</desc>
   <style>
     text { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #1d1d1b; }
     .titel { font-size: 15px; font-weight: 600; }
@@ -54,5 +54,5 @@
   <text class="name daten-text" x="282" y="288" text-anchor="middle">Daten</text>
   <rect class="eigen" x="318" y="268" width="134" height="30" rx="6"/>
   <text class="name eigen-text" x="385" y="288" text-anchor="middle" style="font-size:12px">eigene Darstellung</text>
-  <text class="klein" x="353" y="326" text-anchor="middle">zeichnet die Daten selbst</text>
+  <text class="klein" x="353" y="326" text-anchor="middle">bringt sein Aussehen selbst mit</text>
 </svg>
