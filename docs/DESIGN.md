@@ -61,11 +61,13 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
   werden (kein Netz, 5xx) oder scheitert die Neuanmeldung, ist das ein Fehler des ganzen Zugangs: alle alten Daten
   bleiben, dazu der Fehler. 403/404 oder eine unerwartete Antwort bei einem Weg der Kinderliste führen zum nächsten
   Weg.
-- **Unerwartete Antwort:** Lässt sich aus einer Antwort nichts lesen (weder Objekt noch Liste, nicht JSON, ein Tag,
-  den es nicht gibt), ist das ein Fehler dieses Bereichs mit dem Text „Unerwartete Antwort.“; die anderen Bereiche
-  laufen weiter. Ist die WebUntis-Version der Schule bekannt, steht sie dabei: „Unerwartete Antwort – mit WebUntis 2027.5.4
-  nicht geprüft.“ Das gilt nur für Antworten, die sich nicht lesen lassen – nicht für Verbindungsfehler, 401/403 und
-  „nicht freigegeben“ – und nur im Widget; die Diagnose behält den festen Text. Die Version ist eine Information, keine
+- **Unerwartete Antwort:** Lässt sich aus einer Antwort nichts lesen (weder Objekt noch Liste, nicht JSON – zum Beispiel
+  eine HTML-Seite statt JSON, wie sie eine geänderte Schulversion liefert –, ein Tag, den es nicht gibt, eine Ausnahme beim
+  Auslesen), ist das ein Fehler dieses Bereichs mit dem Text „Unerwartete Antwort.“; die anderen Bereiche laufen weiter.
+  Ist die WebUntis-Version der Schule bekannt, steht sie dabei: „Unerwartete Antwort – mit WebUntis 2027.5.4 nicht
+  geprüft.“ (auch bei „kein JSON“; dort entfällt dann der Hinweis auf die Server-Adresse, denn der Server hat ja
+  geantwortet). Das gilt nur für Antworten, die sich nicht lesen lassen – nicht für Verbindungsfehler, 401/403 und „nicht
+  freigegeben“ – und nur im Widget; die Diagnose behält den festen Text („Unerwartete Antwort.“, „… – kein JSON.“). Die Version ist eine Information, keine
   Bedingung: nichts wird gesperrt oder abgelehnt. Ein Kind ohne Namen heißt „Kind“ mit seiner Nummer.
 - **Mitteilungen:** Scheitern die Mitteilungen, kommen die Nachrichten des Tages trotzdem, dazu der Fehler der
   Mitteilungen. Fehlen die Nachrichten des Tages, ist das kein Fehler (nicht jede Schule bietet sie an). Bei einem
