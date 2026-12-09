@@ -13,6 +13,17 @@ using System.Threading;
 using System.Windows.Forms;
 using StundenplanWidget;
 
+/// Eine einfarbige Unterlage hinter dem Menü: Auf dem Desktop der CI liegen sonst Fenster der Runner-Software dahinter.
+class Unterlage : Form
+{
+    public Unterlage(Rectangle r)
+    {
+        FormBorderStyle = FormBorderStyle.None; StartPosition = FormStartPosition.Manual; ShowInTaskbar = false;
+        BackColor = Color.White; Bounds = r;
+    }
+    protected override bool ShowWithoutActivation { get { return true; } }
+}
+
 partial class T
 {
     static void Pump(int ms)
@@ -171,7 +182,9 @@ partial class T
             if (widget != null)
             {
                 ContextMenuStrip menue = widget.ContextMenuStrip;
-                widget.Activate();
+                var unterlage = new Unterlage(new Rectangle(schirm.Left + 40, schirm.Top + 40, 560, 360));
+                unterlage.Show();
+                Pump(300);
                 menue.Show(new Point(schirm.Left + 60, schirm.Top + 60));
                 Pump(500);
                 ToolStripMenuItem hinzu = null;
@@ -191,6 +204,7 @@ partial class T
                     Speichern(bmp, "", "windows-menu-standard-hell");
                 }
                 menue.Close();
+                unterlage.Close(); unterlage.Dispose();
             }
         }
         finally
