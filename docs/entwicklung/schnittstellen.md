@@ -47,6 +47,7 @@ alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
 | Tests `api/rest/view/v1/exams`, Mitteilungen | Antwortschema in Open-Source-Clients | mittel |
 | Kinder eines Eltern-Kontos (`timetable/menu` → `dependents`) | Feldaufbau belegt, Bedeutung erschlossen | mittel |
 | Hausübungen für ein bestimmtes Kind (`classId`) | erschlossen | niedrig |
+| „Überfällig“ bei Hausübungen | kein eigener Status in WebUntis (REST und `api/homeworks/lessons`), die Widgets leiten es ab: nicht erledigt und `dueDate` vor heute, bis 7 Tage zurück | mittel |
 | Klassenbucheinträge (`getClassregEvents`) | ältere JSON-RPC-Dokumentation | niedrig |
 | Abwesenheiten, Nachrichten des Tages (alte Endpunkte) | älterer Client (2024) | mittel |
 | Anmeldung der Widgets beendet die Sitzung im Browser nicht | Test mit Elternkonto, 2026-12-08 | hoch |

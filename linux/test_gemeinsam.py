@@ -85,11 +85,35 @@ class Regeln(unittest.TestCase):
                                  (v.date.isoformat(), v.is_today, v.title, v.date_text))
                 self.assertEqual(lessons(soll["stunden"]), v.lessons)
 
+    def test_compact_line(self):
+        for f in abschnitt(self.doc, "compact_line", 20):
+            with self.subTest(f["name"]):
+                ist = u.compact_line(lesson(f["stunde"]), dt.datetime.fromisoformat(f["jetzt"]), f.get("kurznamen", False),
+                                     f.get("raster", True))
+                self.assertEqual(u.CompactLine(**f["ergebnis"]), ist)
+
+    def test_first_visible(self):
+        for f in abschnitt(self.doc, "first_visible", 15):
+            with self.subTest(f["name"]):
+                stunden, jetzt = lessons(f["stunden"]), dt.datetime.fromisoformat(f["jetzt"])
+                self.assertEqual(f["ergebnis"], {"fokus": u.lesson_focus(stunden, jetzt),
+                                                 "erste": u.first_visible(stunden, jetzt, f["kapazitaet"])})
+
+    def test_kid_choice(self):
+        for f in abschnitt(self.doc, "kid_choice", 8):
+            with self.subTest(f["name"]):
+                self.assertEqual(f["ergebnis"], {"auswahl": u.kid_choice_shown(f["kinder"]),
+                                                 "kind": u.kid_for_widget(f["kinder"], f.get("gespeichert"))})
+
     def test_listen_der_widgets(self):
         for f in abschnitt(self.doc, "homework_view"):
             with self.subTest(f["name"]):
                 self.assertEqual([homework(x) for x in f["ergebnis"]],
-                                 u.homework_view([homework(x) for x in f["eingabe"]], tag(f["heute"])))
+                                 u.homework_view([homework(x) for x in f["eingabe"]], tag(f["heute"]),
+                                                 f.get("ueberfaellig", False)))
+        for f in abschnitt(self.doc, "homework_accent", 5):
+            with self.subTest(f["name"]):
+                self.assertEqual(f["ergebnis"], u.homework_accent(homework(f["hausuebung"]), tag(f["heute"])))
         for f in abschnitt(self.doc, "exams_view"):
             with self.subTest(f["name"]):
                 self.assertEqual([exam(x) for x in f["ergebnis"]],

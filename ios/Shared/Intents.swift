@@ -20,7 +20,7 @@ struct KidEntity: AppEntity, Identifiable, Hashable {
 
     static let all = KidEntity(id: WidgetSpec.all, name: "Alle")
 
-    /** Alle Kinder aller Zugänge (aus dem Zwischenspeicher), vorneweg „Alle“. */
+    /** Alle Kinder aller Zugänge (aus dem Zwischenspeicher), vorneweg „Alle“ – bei genau einem Kind nur dieses (Rules.kidChoiceShown). */
     static func choices() -> [KidEntity] {
         let cfg = Phone.store.loadConfig()
         let accounts = Phone.store.views(cfg)
@@ -28,20 +28,24 @@ struct KidEntity: AppEntity, Identifiable, Hashable {
         let kids = Present.allKids(accounts, cfg.aliases).map { k in
             KidEntity(id: k.key, name: multi ? "\(k.name) (\(k.user))" : k.name)
         }
-        return [all] + kids
+        return Rules.kidChoiceShown(kids.map { $0.id }) ? [all] + kids : kids
     }
 }
 
 struct KidQuery: EntityQuery {
     func entities(for identifiers: [String]) async throws -> [KidEntity] {
-        let known = KidEntity.choices()
+        let known = KidEntity.choices() + [KidEntity.all]   // „Alle“ eines schon eingerichteten Widgets bleibt gültig
         // Unbekannte (z. B. Zugang entfernt) behalten, damit das Widget „nicht gefunden“ zeigen kann
         return identifiers.map { id in known.first { $0.id == id } ?? KidEntity(id: id, name: "Unbekanntes Kind") }
     }
 
     func suggestedEntities() async throws -> [KidEntity] { KidEntity.choices() }
 
-    func defaultResult() async -> KidEntity? { KidEntity.all }
+    /** Ein neues Widget bekommt bei genau einem Kind dieses fest (Rules.kidForWidget), sonst „Alle“. */
+    func defaultResult() async -> KidEntity? {
+        let choices = KidEntity.choices()
+        return choices.first { $0.id == Rules.kidForWidget(choices.map { $0.id }.filter { $0 != WidgetSpec.all }) } ?? KidEntity.all
+    }
 }
 
 /** Bereiche wie Rules.sections (rawValue = Schlüssel). */
@@ -72,6 +76,10 @@ protocol KidConfiguration: WidgetConfigurationIntent {
     var tabKeys: [String] { get }
     /** Darstellung des Sammelwidgets ("list" oder "tabs"); fehlt sie, gilt die Liste. */
     var layoutKey: String { get }
+    /** Stundenplan (auch im Sammelwidget) in einer Zeile je Stunde. */
+    var compactOn: Bool { get }
+    /** Hausübungen (auch im Sammelwidget) mit den überfälligen. */
+    var overdueOn: Bool { get }
 }
 
 struct KidConfigIntent: KidConfiguration {
@@ -86,6 +94,46 @@ struct KidConfigIntent: KidConfiguration {
     var kidId: String { kid?.id ?? WidgetSpec.all }
     var tabKeys: [String] { [] }
     var layoutKey: String { WidgetSpec.list }
+    var compactOn: Bool { false }
+    var overdueOn: Bool { false }
+}
+
+struct TimetableConfigIntent: KidConfiguration {
+    static var title: LocalizedStringResource = "Stundenplan einrichten"
+    static var description = IntentDescription("Welches Kind das Widget zeigt und ob jede Stunde nur eine Zeile braucht.")
+
+    @Parameter(title: "Kind")
+    var kid: KidEntity?
+
+    @Parameter(title: "Kompakt – eine Zeile je Stunde", default: false)
+    var compact: Bool
+
+    init() {}
+
+    var kidId: String { kid?.id ?? WidgetSpec.all }
+    var tabKeys: [String] { [] }
+    var layoutKey: String { WidgetSpec.list }
+    var compactOn: Bool { compact }
+    var overdueOn: Bool { false }
+}
+
+struct HomeworkConfigIntent: KidConfiguration {
+    static var title: LocalizedStringResource = "Hausübungen einrichten"
+    static var description = IntentDescription("Welches Kind das Widget zeigt und ob überfällige Hausübungen dazugehören.")
+
+    @Parameter(title: "Kind")
+    var kid: KidEntity?
+
+    @Parameter(title: "Überfällige Hausübungen zeigen (bis 7 Tage)", default: false)
+    var overdue: Bool
+
+    init() {}
+
+    var kidId: String { kid?.id ?? WidgetSpec.all }
+    var tabKeys: [String] { [] }
+    var layoutKey: String { WidgetSpec.list }
+    var compactOn: Bool { false }
+    var overdueOn: Bool { overdue }
 }
 
 struct CombinedConfigIntent: KidConfiguration {
@@ -103,7 +151,16 @@ struct CombinedConfigIntent: KidConfiguration {
     @Parameter(title: "Bereiche")
     var tabs: [SectionOption]?
 
+    @Parameter(title: "Kompakt – eine Zeile je Stunde", default: false)
+    var compact: Bool
+
+    @Parameter(title: "Überfällige Hausübungen zeigen (bis 7 Tage)", default: false)
+    var overdue: Bool
+
     init() {}
+
+    var compactOn: Bool { compact }
+    var overdueOn: Bool { overdue }
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
     var layoutKey: String { layout.rawValue }

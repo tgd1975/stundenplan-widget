@@ -5,6 +5,8 @@ import WidgetKit
  * Vorschau aller acht Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
  * Startargumente für Bildschirmfotos in der CI: -preview [medium|large] [-preview-kinds timetable,all,…]
  * [-preview-tabs classreg,absences,…] (Bereiche des Sammelwidgets, sonst alle) [-preview-layout list|tabs] (Darstellung, sonst Liste)
+ * [-preview-compact] (Stundenplan eine Zeile je Stunde) [-preview-overdue] (Hausübungen mit überfälligen)
+ * [-preview-zeit 2026-12-07T09:50] (feste Uhrzeit, sonst jetzt: für die laufende Stunde im Bild)
  */
 struct PreviewView: View {
     @EnvironmentObject private var model: AppModel
@@ -22,6 +24,13 @@ struct PreviewView: View {
     }
 
     private var demo: Bool { !model.config.isComplete }
+
+    /** `-preview-zeit JJJJ-MM-TTThh:mm` (Bildschirmfotos der CI); fehlt oder fehlerhaft: jetzt. */
+    static var now: DateTime {
+        guard let z = argument("-preview-zeit") else { return .now }
+        let p = z.split(whereSeparator: { "-T:".contains($0) }).compactMap { Int($0) }
+        return p.count == 5 ? DateTime(p[0], p[1], p[2], p[3], p[4]) : .now
+    }
 
     var body: some View {
         ScrollView {
@@ -71,12 +80,14 @@ struct WidgetCard: View {
     }
 
     var body: some View {
-        let now = DateTime.now
+        let now = PreviewView.now
         let accounts = demo ? Demo.accounts(now) : model.views
         let cfg = model.config
         let tabs = PreviewView.argument("-preview-tabs")?.split(separator: ",").map(String.init) ?? []
         let layout = PreviewView.argument("-preview-layout") ?? WidgetSpec.list
-        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable", tabs: tabs, layout: layout)
+        let args = ProcessInfo.processInfo.arguments
+        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable", tabs: tabs, layout: layout,
+                              compact: args.contains("-preview-compact"), overdue: args.contains("-preview-overdue"))
         let s = Present.screen(kind, accounts, demo ? [:] : cfg.aliases, cfg.display, spec, now, look: look)
         ScreenView(screen: s, kind: kind, stateKey: "preview", family: family, interactive: false)
             .padding(14)

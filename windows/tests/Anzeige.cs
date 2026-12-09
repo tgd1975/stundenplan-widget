@@ -106,6 +106,94 @@ partial class T
               Timetable.DayNames[1] + " " + Timetable.DayShort[5]);
     }
 
+    // ------------------------------------------------------------ Genau ein Kind: jedes Widget zeigt es
+    static void SingleKid()
+    {
+        var board = BilderBoard("standard");   // zwei Kinder
+        var w = BilderWidget("timetable", "list");
+        Check("Zwei Kinder: „alle“ zeigt beide", board.KidsFor(w).Count == 2, board.KidsFor(w).Count.ToString());
+        string keep = board.AllKids()[0].Key;
+        board.States[board.Cfg.Accounts[0].Id].Children.RemoveAt(1);
+        w.ChildKey = "";
+        Check("Ein Kind: Widget mit „alle“ zeigt es", board.KidsFor(w).Count == 1 && board.KidsFor(w)[0].Key == keep, "");
+        w.ChildKey = "a9:9";
+        Check("Ein Kind: Widget mit fremdem Kind zeigt es", board.KidsFor(w).Count == 1 && board.KidsFor(w)[0].Key == keep, "");
+    }
+
+    // ------------------------------------------------------------ Kompakte Sicht, überfällige Hausübungen, laufende Stunde oben
+    static void CompactAndOverdue()
+    {
+        var board = BilderBoard("standard");
+        var def = BilderWidget("timetable", "list");
+        def.Compact = true;
+        Block b = Build(board, def, 0).Blocks[0];
+        bool all = b.Lessons != null && b.Lessons.Count == 7;
+        foreach (var l in b.Lessons) all = all && l.Compact && l.End.Length == 0 && l.Detail.Length == 0 && l.Start.Length == 11 && l.Start[5] == '–';
+        Check("Kompakt: eine Zeile je Stunde mit von–bis, ohne zweite Zeile", all, b.Lessons[1].Start);
+        Check("Kompakt: laufende Stunde, Entfall, Vertretung, Raum, Prüfung wie ausführlich",
+              b.Lessons[2].IsNow && b.Lessons[2].Bar == Tone.Accent && b.Lessons[2].Start == "09:50–10:35" && b.Lessons[3].Strike && b.Lessons[3].Pill == "Entfall"
+              && b.Lessons[3].PillTone == Tone.Cancel && b.Lessons[3].SubjectTone == Tone.Cancel && b.Lessons[4].Pill == "Vertretung" && b.Lessons[5].Pill == "Raum"
+              && b.Lessons[5].RoomTone == Tone.Change && b.Lessons[6].Pill == "Prüfung" && b.Lessons[0].Dim, b.Lessons[1].Start);
+        Check("Kompakt: Stundennummer bleibt, Standard ist ausführlich",
+              b.Lessons[0].Period == "1" && !Build(board, BilderWidget("timetable", "list"), 0).Blocks[0].Lessons[0].Compact, b.Lessons[0].Period);
+        var sammel = BilderWidget("all", "list"); sammel.Compact = true;
+        var sb = Build(board, sammel, 0).Blocks[0];
+        Check("Kompakt: auch im Bereich Stundenplan des Sammelwidgets", sb.Lessons != null && sb.Lessons[0].Compact, "");
+        Check("Laufende Stunde oben: Block.Focus", b.Focus == 2 && Build(board, BilderWidget("timetable", "list"), 0).Blocks[0].Focus == 2, b.Focus.ToString());
+
+        // Hausübungen: überfällige zuerst, rot; Standard wie bisher
+        var kid = board.AllKids()[0];
+        kid.Data.Homework.Clear();
+        var h1 = new Homework(); h1.Id = 1; h1.Subject = "M"; h1.DueDate = 20261106; h1.Text = "alt";
+        var h2 = new Homework(); h2.Id = 2; h2.Subject = "D"; h2.DueDate = 20261110; h2.Text = "morgen";
+        var h3 = new Homework(); h3.Id = 3; h3.Subject = "E"; h3.DueDate = 20261101; h3.Text = "zu alt";
+        kid.Data.Homework.Add(h1); kid.Data.Homework.Add(h2); kid.Data.Homework.Add(h3);
+        var hd = BilderWidget("homework", "list");
+        Block off = Build(board, hd, 0).Blocks[0];
+        Check("Hausübungen: Standard nur offene ab heute", off.Entries.Count == 1 && off.Entries[0].Title == "D", off.Entries.Count.ToString());
+        hd.Overdue = true;
+        Block on = Build(board, hd, 0).Blocks[0];
+        Check("Hausübungen: überfällige zuerst und rot, älter als 7 Tage nicht",
+              on.Entries.Count == 2 && on.Entries[0].Title == "M" && on.Entries[0].Bar == Tone.Cancel && on.Entries[0].LeftTone == Tone.Cancel && on.Entries[0].Left == "Fr 06.11."
+              && on.Entries[1].Title == "D" && on.Entries[1].Bar == Tone.Change, on.Entries.Count.ToString());
+        var sh = BilderWidget("all", "list"); sh.Overdue = true; sh.Tabs.Add("homework");
+        Block sbh = Build(board, sh, 0).Blocks[0];
+        Check("Hausübungen: auch im Sammelwidget", sbh.Entries != null && sbh.Entries.Count == 2 && sbh.Entries[0].Title == "M", "");
+
+        // Painter: die kompakte Zeile ist niedriger; bei knapper fester Höhe steht die laufende Stunde (dritte Zeile) oben
+        var plain = BilderWidget("timetable", "list");
+        int hPlain = PainterHeight(board, plain), hCompact = PainterHeight(board, def);
+        Check("Kompakt: das Widget braucht weniger Höhe", hCompact < hPlain - 7 * 10, hCompact + " < " + hPlain);
+        var tight = BilderWidget("timetable", "list"); tight.Height = hPlain - 4 * 46;
+        int skippedTight; PainterHeight(board, tight, out skippedTight);
+        Check("Laufende Stunde oben: bei knapper Höhe fallen die ersten beiden Stunden oben weg", skippedTight == 2, skippedTight.ToString());
+        int skippedAll; PainterHeight(board, plain, out skippedAll);
+        Check("Laufende Stunde oben: passt alles, fällt nichts weg", skippedAll == 0, skippedAll.ToString());
+        // Sammelwidget als Liste: die weggelassenen Stunden schaffen Platz für die späteren Bereiche
+        var sammelEng = BilderWidget("all", "list"); sammelEng.Height = PainterHeight(board, BilderWidget("all", "list")) - 2 * 46;
+        int skippedS; PainterHeight(board, sammelEng, out skippedS);
+        Check("Laufende Stunde oben: im Sammelwidget fallen Stunden oben weg, damit die späteren Bereiche passen", skippedS == 2, skippedS.ToString());
+        var tightCompact = BilderWidget("timetable", "list"); tightCompact.Compact = true; tightCompact.Height = hCompact - 3 * 20;
+        int skippedC; PainterHeight(board, tightCompact, out skippedC);
+        Check("Laufende Stunde oben: auch in der kompakten Sicht", skippedC == 2, skippedC.ToString());
+    }
+
+    static int PainterHeight(Board board, WidgetDef def) { int skipped; return PainterHeight(board, def, out skipped); }
+
+    static int PainterHeight(Board board, WidgetDef def, out int skipped)
+    {
+        using (var painter = new Painter(board, def, 1f))
+        {
+            painter.Now = BilderZeit;
+            painter.UpdateTheme(BilderZeit, false);
+            int ph;
+            using (var probe = new Bitmap(1, 1)) using (var g0 = Graphics.FromImage(probe)) ph = painter.Measure(g0, 300);
+            using (var bmp = new Bitmap(300, ph)) using (var g = Graphics.FromImage(bmp)) painter.Paint(g, 300, ph);
+            skipped = painter.LessonsSkipped;
+            return ph;
+        }
+    }
+
     // ------------------------------------------------------------ Present
     static Shown Build(Board board, WidgetDef def, int kid)
     {
@@ -123,8 +211,8 @@ partial class T
         Check("Stundenplan: Stunden mit laufender, entfallener, vertretener, Prüfung", b.Lessons != null && b.Lessons.Count == 7 && b.Grid, b.Lessons == null ? "-" : b.Lessons.Count.ToString());
         if (b.Lessons != null && b.Lessons.Count == 7)
         {
-            var now = b.Lessons[1]; var cancel = b.Lessons[3]; var sub = b.Lessons[4]; var room = b.Lessons[5]; var exam = b.Lessons[6];
-            Check("Stundenplan: laufende Stunde", now.IsNow && now.Bar == Tone.Accent && now.Start == "08:45" && now.End == "09:30" && !now.Dim && now.Pill == "", now.Start + " " + now.Bar);
+            var now = b.Lessons[2]; var cancel = b.Lessons[3]; var sub = b.Lessons[4]; var room = b.Lessons[5]; var exam = b.Lessons[6];
+            Check("Stundenplan: laufende Stunde", now.IsNow && now.Bar == Tone.Accent && now.Start == "09:50" && now.End == "10:35" && !now.Dim && now.Pill == "", now.Start + " " + now.Bar);
             Check("Stundenplan: vergangene Stunde zurückgenommen", b.Lessons[0].Dim && !b.Lessons[0].IsNow && b.Lessons[0].Bar == Tone.None, "");
             Check("Stundenplan: Entfall", cancel.Strike && cancel.Dim && cancel.Pill == "Entfall" && cancel.PillTone == Tone.Cancel && cancel.Bar == Tone.Cancel, cancel.Pill);
             Check("Stundenplan: Entfall – das Fach in cancel, sonst ink", cancel.SubjectTone == Tone.Cancel && sub.SubjectTone == Tone.Ink && now.SubjectTone == Tone.Ink && b.Lessons[0].SubjectTone == Tone.Ink,
@@ -133,7 +221,7 @@ partial class T
             Check("Stundenplan: Raumänderung", room.Pill == "Raum" && room.RoomTone == Tone.Change && room.Detail.Contains("Raum statt 101"), room.Detail);
             Check("Stundenplan: Prüfung", exam.Pill == "Prüfung" && exam.PillTone == Tone.Exam && exam.Bar == Tone.Exam, exam.Pill);
         }
-        Check("Stundenplan: Stand im Fuß", s.Status == "Stand 07:45" && s.Errors.Count == 0, s.Status);
+        Check("Stundenplan: Stand im Fuß", s.Status == "Stand 09:50" && s.Errors.Count == 0, s.Status);
         Check("Kind 2 des Elternkontos", Build(board, tt, 1).KidPos == 2 && Build(board, tt, 2).KidPos == 1 && Build(board, tt, -1).KidPos == 2, "Wechsel läuft im Kreis");
 
         // Listen: Sammelwidget (Liste) kürzt jeden Bereich außer dem Stundenplan auf drei Einträge

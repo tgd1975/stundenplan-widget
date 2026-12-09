@@ -94,6 +94,18 @@ partial class T
         return false;
     }
 
+    static Tone TokenTone(string token)
+    {
+        switch (token)
+        {
+            case "cancel": return Tone.Cancel;
+            case "change": return Tone.Change;
+            case "exam": return Tone.Exam;
+            case "accent": return Tone.Accent;
+        }
+        return Tone.None;
+    }
+
     // ------------------------------------------------------------ Regeln
     static void CommonRules()
     {
@@ -141,8 +153,50 @@ partial class T
         foreach (object co in Cases(doc, "homework_view", 3))
         {
             var c = Json.Obj(co);
-            var got = Views.HomeworkView(Models<Homework>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")));
+            var got = Views.HomeworkView(Models<Homework>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), Json.Bool(c, "ueberfaellig"));
             Check("homework_view " + Json.Str(c, "name"), SameList(Models<Homework>(Json.Get(c, "ergebnis")), got, ""), got.Count.ToString());
+        }
+        foreach (object co in Cases(doc, "homework_accent", 5))
+        {
+            var c = Json.Obj(co);
+            string got = Views.HomeworkAccent(Model<Homework>(Json.Get(c, "hausuebung")), IsoDay(Json.Str(c, "heute")));
+            string want = Json.Str(c, "ergebnis") == "cancel" ? "red" : Json.Str(c, "ergebnis") == "change" ? "orange" : "";
+            Check("homework_accent " + Json.Str(c, "name"), got == want, got);
+        }
+        foreach (object co in Cases(doc, "compact_line", 20))
+        {
+            var c = Json.Obj(co);
+            var o = Json.Obj(Json.Get(c, "ergebnis"));
+            var want = new CompactLine();
+            want.Period = Json.Str(o, "period"); want.Time = Json.Str(o, "time"); want.Subject = Json.Str(o, "subject");
+            want.SubjectTone = TokenTone(Json.Str(o, "subject_accent")); want.Strike = Json.Bool(o, "strike");
+            want.Room = Json.Str(o, "room"); want.RoomTone = TokenTone(Json.Str(o, "room_accent"));
+            want.Pill = Json.Str(o, "pill"); want.PillTone = TokenTone(Json.Str(o, "pill_accent")); want.Bar = TokenTone(Json.Str(o, "bar"));
+            want.Current = Json.Bool(o, "current"); want.Faded = Json.Bool(o, "faded");
+            var got = Timetable.Compact(Model<Lesson>(Json.Get(c, "stunde")), IsoTime(Json.Str(c, "jetzt")), Json.Bool(c, "kurznamen"),
+                                        !Json.Obj(c).ContainsKey("raster") || Json.Bool(c, "raster"));
+            Check("compact_line " + Json.Str(c, "name"), want.Equals(got), want + " <> " + got);
+        }
+        foreach (object co in Cases(doc, "first_visible", 15))
+        {
+            var c = Json.Obj(co);
+            var want = Json.Obj(Json.Get(c, "ergebnis"));
+            var lessons = Models<Lesson>(Json.Get(c, "stunden"));
+            DateTime at = IsoTime(Json.Str(c, "jetzt"));
+            int focus = Timetable.LessonFocus(lessons, at), first = Timetable.FirstVisible(lessons, at, Json.Int(c, "kapazitaet"));
+            Check("first_visible " + Json.Str(c, "name"), focus == Json.Int(want, "fokus") && first == Json.Int(want, "erste"), focus + "/" + first);
+        }
+        foreach (object co in Cases(doc, "kid_choice", 8))
+        {
+            var c = Json.Obj(co);
+            var keys = new List<string>();
+            foreach (object k in Json.Arr(Json.Get(c, "kinder"))) keys.Add(Convert.ToString(k, CultureInfo.InvariantCulture));
+            var want = Json.Obj(Json.Get(c, "ergebnis"));
+            string stored = Json.Obj(c).ContainsKey("gespeichert") ? Json.Str(c, "gespeichert") : null;
+            if (stored == "alle") stored = "";   // „alle“ heißt hier ChildKey ""
+            string wantKid = Json.Str(want, "kind") == "alle" ? "" : Json.Str(want, "kind");
+            string got = Views.KidForWidget(keys, stored);
+            Check("kid_choice " + Json.Str(c, "name"), Views.KidChoiceShown(keys) == Json.Bool(want, "auswahl") && got == wantKid, got);
         }
         foreach (object co in Cases(doc, "exams_view", 2))
         {

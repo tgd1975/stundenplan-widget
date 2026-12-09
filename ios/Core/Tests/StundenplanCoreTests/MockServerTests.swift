@@ -117,6 +117,8 @@ final class MockServerTests: XCTestCase {
         let kids = Present.selectKids(Present.allKids(accounts, [:]), "alle")
         XCTAssertEqual(kids.map { $0.firstName }, ["Max", "Mia"])
         XCTAssertEqual(Present.selectKids(Present.allKids(accounts, [:]), "Muster").count, 2)
+        let one = Array(Present.allKids(accounts, [:]).prefix(1))   // genau ein Kind: jedes Widget zeigt es, auch mit „alle“ oder einem fremden Kind
+        for spec in ["alle", one[0].key, "a9:9", "Unbekannt"] { XCTAssertEqual(Present.selectKids(one, spec).map { $0.key }, [one[0].key], spec) }
         let combined = Present.screen(.combined, accounts, [:], Display(), WidgetSpec(index: 1, section: "homework", layout: WidgetSpec.tabsLayout), now)
         XCTAssertEqual(combined.kidName, "Mia Muster"); XCTAssertEqual(combined.kidPos, "2/2"); XCTAssertEqual(combined.section, "homework")
     }

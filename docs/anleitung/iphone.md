@@ -77,7 +77,9 @@ Eine Änderung gilt sofort.
 3. Wische zur Größe **mittel** oder **groß** und tippe auf **Widget hinzufügen**. Auf dem iPad
    gibt es auch **extra groß**.
 4. Drück lange auf das Widget und tippe auf **Widget bearbeiten**.
-5. Wähle bei **Kind** ein Kind oder **Alle**. Beim Sammelwidget wählst du auch die
+5. Wähle bei **Kind** ein Kind oder **Alle**; mit nur einem Kind gilt dieses fest. Beim Stundenplan
+   kannst du **Kompakt – eine Zeile je Stunde** einschalten, bei den Hausübungen **Überfällige
+   Hausübungen zeigen (bis 7 Tage)**; beim Sammelwidget stehen beide Schalter zur Wahl, dazu die
    **Darstellung** (Liste oder Reiter) und die **Bereiche**.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie

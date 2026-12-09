@@ -18,25 +18,25 @@ PORT=${PORT:-8765}
 # Design und Zeitpunkt. „standard“ ist ein Schultag ohne Fest und Geburtstag; die anderen liegen so,
 # dass das Design gerade gilt (der Test bricht sonst ab).
 MOTIVE="
-standard@2026-11-09T09:55
-winter@2027-01-18T09:55
-fruehling@2027-04-12T09:55
-sommer@2027-06-14T09:55
-herbst@2026-10-12T09:55
-advent@2026-12-06T09:55
-advent_werktag@2026-12-01T09:55
-weihnachten@2026-12-29T09:55
-neujahr@2027-01-01T09:55
-chanukka@2026-12-07T09:55
-ramadan@2027-02-09T09:55
-zuckerfest@2027-03-10T09:55
-geburtstag@2026-11-09T09:55
-weltraum@2026-11-09T09:55
-ozean@2026-11-09T09:55
-dschungel@2026-11-09T09:55
-einhorn@2026-11-09T09:55
-lava@2026-11-09T09:55
-goth@2026-11-09T09:55
+standard@2026-11-09T09:50
+winter@2027-01-18T09:50
+fruehling@2027-04-12T09:50
+sommer@2027-06-14T09:50
+herbst@2026-10-12T09:50
+advent@2026-12-06T09:50
+advent_werktag@2026-12-01T09:50
+weihnachten@2026-12-29T09:50
+neujahr@2027-01-01T09:50
+chanukka@2026-12-07T09:50
+ramadan@2027-02-09T09:50
+zuckerfest@2027-03-10T09:50
+geburtstag@2026-11-09T09:50
+weltraum@2026-11-09T09:50
+ozean@2026-11-09T09:50
+dschungel@2026-11-09T09:50
+einhorn@2026-11-09T09:50
+lava@2026-11-09T09:50
+goth@2026-11-09T09:50
 "
 wahl=""
 for m in $MOTIVE; do

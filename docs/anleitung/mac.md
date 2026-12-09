@@ -9,7 +9,8 @@ Klassenbucheinträge, Abwesenheiten und Mitteilungen.
 ![Das Stundenplan-Widget auf dem Mac: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/mac-stundenplan-standard-dunkel.png#only-dark){ width="300" }
 
 Das Widget zeigt dasselbe wie unter Android, hat aber keine Knöpfe ⟳ und ⚙. Neu laden und das Kind
-festlegen kannst du mit der rechten Maustaste auf das Widget.
+festlegen kannst du mit der rechten Maustaste auf das Widget; dort schaltest du auch **Kompakt –
+eine Zeile je Stunde** (Stundenplan) und **Überfällige Hausübungen zeigen (bis 7 Tage)** ein.
 
 Du brauchst macOS 13 (Ventura) oder neuer. Es geht mit Apple- und mit Intel-Prozessor. Die
 Widgets sind kleine Fenster auf dem Schreibtisch. Dazu gibt es ein Symbol in der Menüleiste.

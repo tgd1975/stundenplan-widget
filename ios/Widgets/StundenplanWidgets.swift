@@ -33,7 +33,7 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     func snapshot(for configuration: Intent, in context: Context) async -> Entry {
         let cfg = Phone.store.loadConfig()
         if context.isPreview && !cfg.isComplete {
-            return demo(WidgetSpec(kid: WidgetSpec.all, tabs: configuration.tabKeys, layout: configuration.layoutKey), key: "demo")
+            return demo(WidgetSpec(kid: WidgetSpec.all, tabs: configuration.tabKeys, layout: configuration.layoutKey, compact: configuration.compactOn, overdue: configuration.overdueOn), key: "demo")
         }
         return entries(configuration, cfg, from: Date())[0]
     }
@@ -61,7 +61,8 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
         let key = stateKey(kind, c.kidId, c.tabKeys)
         let st = Phone.store.widgetState(key)
         // ohne gespeicherten Reiter: der erste gezeigte (Present.section)
-        let spec = WidgetSpec(kid: c.kidId, index: st.index, section: st.section ?? "", tabs: c.tabKeys, layout: c.layoutKey)
+        let spec = WidgetSpec(kid: c.kidId, index: st.index, section: st.section ?? "", tabs: c.tabKeys, layout: c.layoutKey,
+                          compact: c.compactOn, overdue: c.overdueOn)
         let accounts = Phone.store.views(cfg)
         let lessons = accounts.flatMap { $0.data.children.flatMap { $0.lessons } }
         let loading = Phone.store.runState.isLoading
@@ -91,7 +92,7 @@ private let families: [WidgetFamily] = [.systemMedium, .systemLarge, .systemExtr
 
 struct TimetableWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "timetable", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .timetable)) {
+        AppIntentConfiguration(kind: "timetable", intent: TimetableConfigIntent.self, provider: Provider<TimetableConfigIntent>(kind: .timetable)) {
             EntryView(entry: $0)
         }
         .configurationDisplayName(Texte.bereichStundenplan)
@@ -102,7 +103,7 @@ struct TimetableWidget: Widget {
 
 struct HomeworkWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "homework", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .homework)) {
+        AppIntentConfiguration(kind: "homework", intent: HomeworkConfigIntent.self, provider: Provider<HomeworkConfigIntent>(kind: .homework)) {
             EntryView(entry: $0)
         }
         .configurationDisplayName(Texte.bereichHausuebungen)

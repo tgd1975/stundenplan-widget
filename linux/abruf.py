@@ -15,6 +15,7 @@ from typing import List
 import konfig
 import schluessel
 import untis as u
+
 RETRY_SECONDS = 5 * 60   # nach einem Fehler so lange bis zum nächsten Versuch
 
 
@@ -147,6 +148,7 @@ def all_kids(cfg: konfig.Config, states: dict) -> List[Kid]:
 
 def select_kids(kids: List[Kid], spec: str) -> List[Kid]:
     """'alle' / '' → alle; sonst Schüler-ID, Konto:ID oder Namensanfang (Vor- oder Nachname)."""
+    spec = u.kid_for_widget([k.key for k in kids], spec)   # genau ein Kind: dieses, was auch gespeichert ist
     s = (spec or "").strip().lower()
     if s in ("", "alle", "all", "*"):
         return kids

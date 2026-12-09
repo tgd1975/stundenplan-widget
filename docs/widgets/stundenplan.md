@@ -48,11 +48,21 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
 - Danach zeigt es den **nächsten Schultag**: „Morgen“, am Freitagnachmittag „Montag“, nach den
   Ferien mit dem Datum.
 - Zum Stundenwechsel zeichnet sich das Widget neu.
+- Passen nicht alle Stunden von heute hinein, steht die **laufende Stunde** so weit oben wie
+  möglich: Wo das Widget scrollt, scrollt es dorthin (zurückscrollen geht), sonst fallen die
+  früheren Stunden oben weg. In der Pause steht die nächste Stunde oben, vor dem Unterricht die
+  erste.
 
 ## Einstellungen
 
 - **Kind:** ein bestimmtes Kind oder alle zum Wechseln. Wie du das einstellst, steht unter
   [Bedienung](bedienung.md).
+- **Kompakt – eine Zeile je Stunde:** Statt der zwei Zeilen steht jede Stunde in einer: Nummer,
+  Beginn und Ende nebeneinander, Fach und Raum. Lehrkraft und die Zeilen „Becker statt WEB“ oder
+  „Raum statt 101“ entfallen; Entfall, Vertretung, Raumänderung und Prüfung zeigen sich weiter in
+  Farbe und Marke, der Balken links und die laufende Stunde bleiben. Das Widget braucht dann weniger
+  Höhe. Die Einstellung gilt je Widget und auch für den Stundenplan im
+  Sammelwidget; ausgeschaltet bleibt alles wie bisher.
 - **Anzeige:** In den Einstellungen des Programms kannst du unter **Anzeige** Kürzel statt Namen
   zeigen und die Lehrkraft ausblenden. Das gilt für alle Widgets.
 
@@ -62,6 +72,11 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
 
     Das Widget kann nicht scrollen. Es zeigt so viele Stunden, wie hineinpassen, darunter
     „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+
+=== "Android"
+
+    Das Widget scrollt nach jedem Neuzeichnen zur laufenden Stunde; das ist eine Näherung, sie steht
+    oben oder ein bis zwei Zeilen darunter. Du kannst jederzeit zurückscrollen.
 
 === "Windows und Mac"
 

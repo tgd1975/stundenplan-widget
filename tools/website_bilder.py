@@ -59,10 +59,14 @@ def ios(ordner: Path) -> int:
 # Programmcode (windows/tests/Bilder.cs); die Namen stimmen schon. Das Einstellungsfenster und das Menü sind unter
 # Windows immer hell (kein dunkles Aussehen im Programm), deshalb gibt es sie nur hell.
 WINDOWS = ["windows-stundenplan-standard-hell", "windows-stundenplan-standard-dunkel",
+           "windows-stundenplan_kompakt-standard-hell", "windows-stundenplan_kompakt-standard-dunkel",
+           "windows-stundenplan_laufende_stunde-standard-hell", "windows-stundenplan_laufende_stunde-standard-dunkel",
+           "windows-hausuebungen_ueberfaellig-standard-hell", "windows-hausuebungen_ueberfaellig-standard-dunkel",
            "windows-einstellung_design-standard-hell", "windows-menu-standard-hell"]
 # Linux: Conky im Xvfb und linux/einstellungen.py --bild gegen den Mock-Server (tools/ci/linux_bilder.py). Von der Seite
 # „Anzeige“ der Einstellungen gilt der Abschnitt „Design“ mit „Feste“ (Pixel des Fensters, 670 breit); nach einem Umbau ansehen.
-LINUX = [f"linux-{n}-standard-{a}" for n in ("stundenplan", "einstellung_widgets", "einstellung_design")
+LINUX = [f"linux-{n}-standard-{a}" for n in ("stundenplan", "stundenplan_kompakt", "stundenplan_laufende_stunde",
+                                              "hausuebungen_ueberfaellig", "einstellung_widgets", "einstellung_design")
          for a in ("hell", "dunkel")]
 LINUX_AUSSCHNITT = {f"linux-einstellung_design-standard-{a}": (0, 292, 670, 542) for a in ("hell", "dunkel")}
 PNG = b"\x89PNG\r\n\x1a\n"
