@@ -24,6 +24,16 @@ for _var, _sub in (("XDG_CONFIG_HOME", "config"), ("XDG_CACHE_HOME", "cache"), (
     os.environ[_var] = str(TEST_HOME / _sub)
     (TEST_HOME / _sub).mkdir()
 
+# Schutz des echten Schlüsselbunds: ohne sandbox() findet das Programm statt secret-tool nur diese Sperre. Sonst löschte
+# ein Test ohne Salz im Testordner alle Einträge im Kennungsformat – auch das Passwort des Benutzers, auf dessen Rechner die
+# Tests laufen. Auch Unterprozesse, die PATH erben, kommen nicht am Ersatz vorbei.
+SPERRE_DIR = TEST_HOME / "sperre"
+SPERRE_DIR.mkdir()
+SPERRE_MELDUNG = "Test ohne sandbox(): der echte Schlüsselbund ist gesperrt"
+(SPERRE_DIR / "secret-tool").write_text(f"#!/bin/sh\necho '{SPERRE_MELDUNG}' >&2\nexit 3\n")
+(SPERRE_DIR / "secret-tool").chmod(0o700)
+os.environ["PATH"] = str(SPERRE_DIR) + os.pathsep + os.environ.get("PATH", "")
+
 sys.path.insert(0, str(HERE))
 import argparse  # noqa: E402
 import contextlib  # noqa: E402
