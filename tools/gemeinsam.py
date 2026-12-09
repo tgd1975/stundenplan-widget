@@ -204,10 +204,108 @@ def regeln() -> dict:
         p("webuntis_freitag_zu_montag", "2026-12-04T12:25", quelle="webuntis"),
     ]
 
+    # ---- compact_line: die eine Zeile einer Stunde in der kompakten Sicht
+    def cl(name, stunde, wann="2026-12-07T07:00", kurz=False, raster=True):
+        fall = {"name": name, "jetzt": wann}
+        if kurz:
+            fall["kurznamen"] = True
+        if not raster:
+            fall["raster"] = False
+        fall["stunde"] = kompakt(stunde)
+        fall["ergebnis"] = kompakt(u.compact_line(stunde, jetzt(wann), kurz, raster))
+        return fall
+    mathe = dict(subject="M", subjectLong="Mathematik", teacher="MUE", teacherLong="Müller", room="101", roomLong="Raum 101",
+                 periodFrom="1", periodTo="1")
+    doc["compact_line"] = [
+        cl("normale_stunde", u.Lesson(montag, 800, 845, **mathe)),
+        cl("laufende_stunde", u.Lesson(montag, 800, 845, **mathe), "2026-12-07T08:20"),
+        cl("erste_minute_laeuft", u.Lesson(montag, 800, 845, **mathe), "2026-12-07T08:00"),
+        cl("letzte_minute_vorbei", u.Lesson(montag, 800, 845, **mathe), "2026-12-07T08:45"),
+        cl("vergangene_stunde", u.Lesson(montag, 800, 845, **mathe), "2026-12-07T09:30"),
+        cl("morgen_nicht_laufend", u.Lesson(20261208, 800, 845, **mathe), "2026-12-07T08:20"),
+        cl("entfall", u.Lesson(montag, 800, 845, **{**mathe, "code": "cancelled"})),
+        cl("entfall_laufend", u.Lesson(montag, 800, 845, **{**mathe, "code": "cancelled"}), "2026-12-07T08:20"),
+        cl("vertretung", u.Lesson(montag, 800, 845, **{**mathe, "teacher": "BEC", "teacherLong": "Becker", "teacherOrg": "WEB",
+                                              "teacherChanged": True, "code": "irregular", "info": "Aufgaben im Buch"})),
+        cl("vertretung_laufend", u.Lesson(montag, 800, 845, **{**mathe, "teacher": "BEC", "teacherOrg": "WEB",
+                                                       "teacherChanged": True, "code": "irregular"}), "2026-12-07T08:20"),
+        cl("raumaenderung", u.Lesson(montag, 800, 845, **{**mathe, "room": "203", "roomLong": "Raum 203", "roomOrg": "101",
+                                                  "roomChanged": True, "code": "irregular"})),
+        cl("raumaenderung_vergangen", u.Lesson(montag, 800, 845, **{**mathe, "room": "203", "roomOrg": "101", "roomChanged": True,
+                                                            "code": "irregular"}), "2026-12-07T09:30"),
+        cl("pruefung", u.Lesson(montag, 800, 845, **{**mathe, "lsType": "ex"})),
+        cl("aenderung_sonst", u.Lesson(montag, 800, 845, **{**mathe, "code": "irregular", "info": "Film"})),
+        cl("entfall_vor_pruefung", u.Lesson(montag, 800, 845, **{**mathe, "lsType": "ex", "code": "cancelled"})),
+        cl("doppelstunde", u.Lesson(montag, 800, 930, **{**mathe, "periodTo": "2"})),
+        cl("ohne_stundennummer", u.Lesson(montag, 800, 845, **{**mathe, "periodFrom": "", "periodTo": ""}), raster=False),
+        cl("tag_ohne_raster_zeigt_keine_nummer", u.Lesson(montag, 800, 845, **mathe), raster=False),
+        cl("kurzname", u.Lesson(montag, 800, 845, **mathe), kurz=True),
+        cl("nur_langname", u.Lesson(montag, 800, 845, subjectLong="Mathematik", roomLong="Raum 101", periodFrom="1", periodTo="1")),
+        cl("nur_langname_kurz", u.Lesson(montag, 800, 845, subjectLong="Mathematik", roomLong="Raum 101", periodFrom="1", periodTo="1"),
+           kurz=True),
+        cl("nur_kurzname", u.Lesson(montag, 800, 845, subject="M", room="101", periodFrom="1", periodTo="1")),
+        cl("ohne_raum", u.Lesson(montag, 800, 845, **{**mathe, "room": "", "roomLong": ""})),
+        cl("zweistellige_zeit", u.Lesson(montag, 1355, 1440, **mathe)),
+    ]
+
+    # ---- first_visible: welche Stunde bei knappem Platz oben steht
+    def fv(name, stunden, wann, kapazitaet):
+        return {"name": name, "jetzt": wann, "kapazitaet": kapazitaet, "stunden": kompakt(stunden),
+                "ergebnis": {"fokus": u.lesson_focus(stunden, jetzt(wann)),
+                             "erste": u.first_visible(stunden, jetzt(wann), kapazitaet)}}
+    tag8 = [u.Lesson(montag, h, e, "M", periodFrom=str(i + 1), periodTo=str(i + 1))
+            for i, (h, e) in enumerate(((800, 845), (845, 930), (1000, 1045), (1045, 1130), (1140, 1225), (1225, 1310),
+                                        (1400, 1445), (1445, 1530)))]
+    doc["first_visible"] = [
+        fv("vor_beginn_die_erste", tag8, "2026-12-07T07:00", 4),
+        fv("erste_laeuft", tag8, "2026-12-07T08:10", 4),
+        fv("laufende_oben", tag8, "2026-12-07T10:20", 4),
+        fv("laufende_in_der_minute_des_beginns", tag8, "2026-12-07T10:00", 4),
+        fv("letzte_minute_der_vorigen", tag8, "2026-12-07T09:59", 4),
+        fv("pause_die_naechste", tag8, "2026-12-07T09:45", 4),
+        fv("mittagspause_die_naechste", tag8, "2026-12-07T13:30", 4),
+        fv("ende_der_stunde_gilt_als_vorbei", tag8, "2026-12-07T10:45", 4),
+        fv("laufende_nahe_dem_ende_nicht_weiter_als_die_liste", tag8, "2026-12-07T14:50", 4),
+        fv("letzte_laeuft", tag8, "2026-12-07T15:00", 3),
+        fv("nach_der_letzten_alles_wie_sonst", tag8, "2026-12-07T15:30", 4),
+        fv("alles_passt", tag8, "2026-12-07T10:20", 8),
+        fv("mehr_platz_als_stunden", tag8, "2026-12-07T10:20", 20),
+        fv("genau_eine_zu_viel", tag8, "2026-12-07T10:20", 7),
+        fv("kapazitaet_eins", tag8, "2026-12-07T10:20", 1),
+        fv("kapazitaet_null_zeigt_ab_anfang", tag8, "2026-12-07T10:20", 0),
+        fv("morgen_ab_anfang", [u.Lesson(20261208, 800 + 100 * i, 845 + 100 * i, "M") for i in range(6)], "2026-12-07T10:20", 3),
+        fv("entfallene_laufende_zaehlt_wie_jede", [u.Lesson(montag, 800, 845, "M"), u.Lesson(montag, 900, 945, "D", code="cancelled"),
+                                                  u.Lesson(montag, 1000, 1045, "E"), u.Lesson(montag, 1100, 1145, "BIO")],
+           "2026-12-07T09:20", 2),
+        fv("keine_stunden", [], "2026-12-07T10:20", 4),
+    ]
+
+    # ---- kid_choice: Auswahl des Kindes in der Einstellung eines Widgets
+    def kc(name, kinder, gespeichert=None):
+        fall = {"name": name, "kinder": kinder}
+        if gespeichert is not None:
+            fall["gespeichert"] = gespeichert
+        fall["ergebnis"] = {"auswahl": u.kid_choice_shown(kinder), "kind": u.kid_for_widget(kinder, gespeichert)}
+        return fall
+    doc["kid_choice"] = [
+        kc("ein_kind_neues_widget", ["a1:1234"]),
+        kc("ein_kind_widget_mit_alle_bleibt", ["a1:1234"], "alle"),
+        kc("ein_kind_widget_mit_kind_bleibt", ["a1:1234"], "a1:1234"),
+        kc("zwei_kinder_neues_widget", ["a1:1234", "a1:1235"]),
+        kc("zwei_kinder_widget_mit_kind_bleibt", ["a1:1234", "a1:1235"], "a1:1235"),
+        kc("zwei_kinder_aus_zwei_zugaengen", ["a1:1234", "a2:77"]),
+        kc("zwei_zugaenge_ein_kind_nur_eines", ["a2:77"]),
+        kc("keine_daten_neues_widget", []),
+        kc("keine_daten_widget_mit_alle", [], "alle"),
+    ]
+
     # ---- homework_view, exams_view, classreg_view, messages_view
-    def hv(name, liste):
-        return {"name": name, "heute": heute.isoformat(), "eingabe": kompakt(liste),
-                "ergebnis": kompakt(u.homework_view(list(liste), heute))}
+    def hv(name, liste, ueberfaellig=False):
+        fall = {"name": name, "heute": heute.isoformat()}
+        if ueberfaellig:
+            fall["ueberfaellig"] = True
+        fall.update({"eingabe": kompakt(liste), "ergebnis": kompakt(u.homework_view(list(liste), heute, ueberfaellig))})
+        return fall
     doc["homework_view"] = [
         hv("leer", []),
         hv("offene_zuerst_dann_erledigte", [hw(1, "M", 20261209), hw(2, "D", 20261208, completed=True), hw(3, "E", 20261208),
@@ -216,7 +314,26 @@ def regeln() -> dict:
         hv("gleicher_tag_nach_fach", [hw(1, "M", 20261209), hw(2, "BIO", 20261209), hw(3, "D", 20261209)]),
         hv("gleiches_fach_bleibt_stabil", [hw(2, "M", 20261209, text="zweite"), hw(1, "M", 20261209, text="erste")]),
         hv("ohne_fach", [hw(1, "", 20261209), hw(2, "D", 20261209)]),
+        hv("standard_aus_ueberfaellige_fehlen", [hw(1, "M", 20261204), hw(2, "D", 20261209), hw(3, "E", 20261206)]),
+        hv("ueberfaellig_zuerst", [hw(1, "M", 20261209), hw(2, "D", 20261204), hw(3, "E", 20261208, completed=True),
+                                   hw(4, "BIO", 20261207)], True),
+        hv("ueberfaellig_nur_nicht_erledigte", [hw(1, "M", 20261204, completed=True), hw(2, "D", 20261205)], True),
+        hv("ueberfaellig_genau_7_tage", [hw(1, "M", 20261130), hw(2, "D", 20261129)], True),
+        hv("ueberfaellig_aelter_als_7_tage", [hw(1, "M", 20261129), hw(2, "D", 20261101), hw(3, "E", 20261209)], True),
+        hv("ueberfaellig_sortiert_nach_termin_und_fach", [hw(1, "M", 20261205), hw(2, "BIO", 20261205), hw(3, "D", 20261203)],
+           True),
+        hv("ueberfaellig_heute_ist_nicht_ueberfaellig", [hw(1, "M", 20261207), hw(2, "D", 20261206)], True),
+        hv("ueberfaellig_ohne_ueberfaellige", [hw(1, "M", 20261209), hw(2, "D", 20261208, completed=True)], True),
+        hv("ueberfaellig_leer", [], True),
     ]
+    # Farbe in der Liste: überfällig cancel, bis morgen fällig change
+    doc["homework_accent"] = [
+        {"name": name, "heute": heute.isoformat(), "hausuebung": kompakt(h), "ergebnis": u.homework_accent(h, heute)}
+        for name, h in (
+            ("ueberfaellig", hw(1, "M", 20261204)), ("gestern_ueberfaellig", hw(1, "M", 20261206)),
+            ("heute_faellig", hw(1, "M", 20261207)), ("morgen_faellig", hw(1, "M", 20261208)),
+            ("uebermorgen", hw(1, "M", 20261209)), ("erledigt_ueberfaellig", hw(1, "M", 20261204, completed=True)),
+            ("erledigt_heute", hw(1, "M", 20261207, completed=True)))]
     def ev(name, liste):
         return {"name": name, "heute": heute.isoformat(), "eingabe": kompakt(liste),
                 "ergebnis": kompakt(u.exams_view(list(liste), heute))}

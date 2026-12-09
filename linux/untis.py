@@ -419,19 +419,114 @@ def pick_day(lessons: List[Lesson], now: dt.datetime) -> Optional[DayView]:
     return None
 
 
+def lesson_focus(lessons: List[Lesson], now: dt.datetime) -> int:
+    """Welche Stunde bei knappem Platz oben stehen soll (Index in `DayView.lessons`): am heutigen Tag die laufende, in einer
+    Pause die nächste, vor Beginn die erste; nach der letzten Stunde und an jedem anderen Tag die erste (alles wie sonst)."""
+    today, now_min = to_untis(now.date()), now.hour * 60 + now.minute
+    for i, l in enumerate(lessons):
+        if l.date == today and now_min < minutes(l.end):
+            return i   # die erste, die noch nicht zu Ende ist: laufend, sonst die nächste
+    return 0
+
+
+def first_visible(lessons: List[Lesson], now: dt.datetime, capacity: int) -> int:
+    """Erste gezeigte Stunde, wenn nur `capacity` Stunden passen: `lesson_focus` oben, aber nie weiter, als dass die letzte
+    Stunde noch unten steht (wie ein Scrollen bis zum Ende der Liste); passt alles, 0."""
+    n = len(lessons)
+    if capacity <= 0 or n <= capacity:
+        return 0
+    return min(lesson_focus(lessons, now), n - capacity)
+
+
 def lesson_tag(l: Lesson) -> str:
     return (texte.TAG_ENTFALL if l.cancelled else texte.TAG_PRUEFUNG if l.exam
             else texte.TAG_VERTRETUNG if l.teacherChanged else texte.TAG_RAUMAENDERUNG if l.roomChanged
             else texte.TAG_AENDERUNG if l.irregular else "")
 
 
+def lesson_subject(l: Lesson, short_names: bool) -> str:
+    """Fach einer Stunde: kurz („M“) oder lang („Mathematik“), jeweils mit dem anderen als Ersatz."""
+    return (l.subject or l.subjectLong) if short_names else (l.subjectLong or l.subject)
+
+
+@dataclasses.dataclass
+class CompactLine:
+    """Die eine Zeile einer Stunde in der kompakten Sicht (Einstellung „Kompakt – eine Zeile je Stunde“, docs/gestaltung):
+    Nummer, Uhrzeit „von–bis“ nebeneinander, Fach, Raum, bei einer Änderung die Status-Pill. Die zweite Zeile (Lehrkraft,
+    „statt …“, Info) fällt weg. Farben als Name des Tokens: "" (keine), cancel, change, exam, accent."""
+    period: str = ""          # Stundennummer, auch „1.–2.“; "" = keine (der Stundenplan hat kein Raster)
+    time: str = ""            # „08:00–08:45“
+    subject: str = ""
+    subject_accent: str = ""  # cancel bei Entfall (Fach durchgestrichen)
+    strike: bool = False      # Entfall: Fach durchgestrichen
+    room: str = ""
+    room_accent: str = ""     # change bei geändertem Raum, außer bei Entfall
+    pill: str = ""            # Entfall, Vertretung, Raum (kurz), Prüfung, Änderung – oder ""
+    pill_accent: str = ""     # cancel, exam oder change
+    bar: str = ""             # Statusbalken: cancel, exam, change, accent (laufende Stunde) oder ""
+    current: bool = False     # laufende Stunde (Hervorhebung)
+    faded: bool = False       # vergangen oder entfallen: der Rest der Zeile in faded
+
+
+def compact_line(l: Lesson, now: dt.datetime, short_names: bool = False, grid: bool = True) -> CompactLine:
+    """Kompakte Zeile einer Stunde (nach `merge`). grid: hat der Tag Stundennummern – sonst entfällt die Spalte.
+    Laufend und vergangen gibt es nur am heutigen Tag."""
+    now_min = now.hour * 60 + now.minute
+    today = l.date == to_untis(now.date())
+    current = today and minutes(l.start) <= now_min < minutes(l.end)
+    past = today and now_min >= minutes(l.end)
+    tag = lesson_tag(l)
+    if not grid:
+        period = ""
+    elif not l.periodTo or l.periodTo == l.periodFrom:
+        period = l.periodFrom
+    else:
+        period = texte.von_bis(l.periodFrom, l.periodTo)
+    return CompactLine(
+        period=period, time=texte.von_bis(hhmm(l.start), hhmm(l.end)), subject=lesson_subject(l, short_names),
+        subject_accent="cancel" if l.cancelled else "", strike=l.cancelled,
+        room=l.room or l.roomLong, room_accent="change" if l.roomChanged and not l.cancelled else "",
+        pill=texte.STUNDE_MARKE_RAUM_KURZ if tag == texte.TAG_RAUMAENDERUNG else tag,
+        pill_accent="cancel" if l.cancelled else "exam" if l.exam else "change" if tag else "",
+        bar="cancel" if l.cancelled else "exam" if l.exam else "change" if l.changed else "accent" if current else "",
+        current=current, faded=past or l.cancelled)
+
+
+# =========================================================================== Kind einer Widget-Einstellung
+def kid_choice_shown(kid_keys: List[str]) -> bool:
+    """Zeigt die Einstellung eines Widgets die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge
+    (Schlüssel „konto:schülerId“); bei keinem (noch keine Daten) und bei mehreren schon."""
+    return len(kid_keys) != 1
+
+
+def kid_for_widget(kid_keys: List[str], stored: Optional[str] = None) -> str:
+    """Kind, das ein Widget bekommt: ein schon eingerichtetes (stored, auch „alle“) behält seins; ein neues (stored None)
+    bekommt bei genau einem Kind dieses fest, sonst „alle“."""
+    if stored is not None:
+        return stored
+    return kid_keys[0] if len(kid_keys) == 1 else "alle"
+
+
 # =========================================================================== Listen für die Widgets
-def homework_view(hw: List[Homework], today: dt.date) -> List[Homework]:
-    """Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage."""
+HOMEWORK_OVERDUE_DAYS = -HOMEWORK_FROM   # so weit zurück zeigt die Einstellung „Überfällige Hausübungen zeigen“ (= der Abruf)
+
+
+def homework_overdue(h: Homework, today: dt.date) -> bool:
+    """Überfällig: nicht erledigt und der Termin liegt vor heute. WebUntis hat dafür kein eigenes Feld (nur `completed`
+    und `dueDate`, docs/entwicklung/schnittstellen.md); „überfällig“ ist abgeleitet."""
+    return not h.completed and h.dueDate < to_untis(today)
+
+
+def homework_view(hw: List[Homework], today: dt.date, overdue: bool = False) -> List[Homework]:
+    """Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage. overdue (Einstellung des
+    Widgets): zuerst die überfälligen der letzten HOMEWORK_OVERDUE_DAYS Tage (nicht erledigt, Termin vor heute)."""
     t = to_untis(today)
+    first = to_untis(today - dt.timedelta(days=HOMEWORK_OVERDUE_DAYS))
+    late = sorted((h for h in hw if overdue and homework_overdue(h, today) and h.dueDate >= first),
+                  key=lambda h: (h.dueDate, h.subject))
     open_ = sorted((h for h in hw if not h.completed and h.dueDate >= t), key=lambda h: (h.dueDate, h.subject))
     done = sorted((h for h in hw if h.completed and h.dueDate >= t), key=lambda h: (h.dueDate, h.subject))
-    return open_ + done
+    return late + open_ + done
 
 
 def exams_view(exams: List[Exam], today: dt.date) -> List[Exam]:
@@ -442,6 +537,11 @@ def exams_view(exams: List[Exam], today: dt.date) -> List[Exam]:
 def homework_due_soon(h: Homework, today: dt.date) -> bool:
     """Hausübung, die noch offen und bis morgen fällig ist (orange hervorgehoben)."""
     return not h.completed and h.dueDate <= to_untis(today + dt.timedelta(days=1))
+
+
+def homework_accent(h: Homework, today: dt.date) -> str:
+    """Farbe einer Hausübung in der Liste: überfällig cancel (rot), bis morgen fällig change (orange), sonst keine."""
+    return "cancel" if homework_overdue(h, today) else "change" if homework_due_soon(h, today) else ""
 
 
 def exam_due_soon(e: Exam, today: dt.date) -> bool:

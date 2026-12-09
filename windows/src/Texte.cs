@@ -131,6 +131,7 @@ namespace StundenplanWidget
         public const string EinstKinderKeine = "Noch keine Kinder";
         public const string EinstKlasse = "Klasse";
         public const string EinstKlasseHinweis = "Nur nötig, wenn der Stundenplan des Kontos gesperrt ist – dann zeigt das Widget den Klassenplan.";
+        public const string EinstKompakt = "Kompakt – eine Zeile je Stunde";
         public const string EinstKnopfNachHinten = "↓";
         public const string EinstKnopfNachVorn = "↑";
         public const string EinstKopieren = "Kopieren";
@@ -174,6 +175,7 @@ namespace StundenplanWidget
         public const string EinstSpaltenEinheit = "bei Block";
         public const string EinstSucheLaeuft = "Suche …";
         public const string EinstSuchen = "Suchen";
+        public const string EinstUeberfaellige = "Überfällige Hausübungen zeigen (bis 7 Tage)";
         public const string EinstUeberschriftZugaenge = "WebUntis-Zugänge";
         public const string EinstVerbinde = "Verbinde …";
         public const string EinstVerbindungTesten = "Verbindung testen";

@@ -11,7 +11,8 @@ gemeinsam/
   fiktiv.json          Namen, Klassen, Fächer, Geburtstage und Server des Mocks (nur fiktiv, SI-7)
   faelle/
     regeln.json        list_cut, more_text, day_label, merge, pick_day, homework_view, exams_view,
-                       classreg_view, messages_view, overview – Eingabe, festes „jetzt“, Ergebnis
+                       classreg_view, messages_view, overview, compact_line (die eine Zeile
+                       der kompakten Sicht), kid_choice (Kindauswahl der Widget-Einstellung) – Eingabe, festes „jetzt“, Ergebnis
     auslesen.json      parse_date, parse_time, strip_html, parse_lesson, parse_homework, parse_exam_*,
                        parse_absence und die Stunden aus webuntis/ (Rohantwort + Stundenraster)
     feste.json         Kalender je Jahr 2023–2035 (Advent, Chanukka, Ramadan, Zuckerfest), Geburtstage und je

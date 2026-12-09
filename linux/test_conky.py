@@ -470,6 +470,129 @@ class Vorlage(unittest.TestCase):
             self.assertFalse(conky.adopt_min_height(f, 0))                  # Höhe nach Inhalt: keine feste Mindesthöhe
 
 
+class KompakteSicht(unittest.TestCase):
+    """Einstellung „Kompakt – eine Zeile je Stunde“: Nummer, von–bis, Fach, Raum, Pill; laufende Stunde oben bei knapper Höhe;
+    überfällige Hausübungen."""
+
+    def zeilen(self, now=HEUTE, widget="timetable", **kw):
+        cfg, states = tagesplan()
+        raw = conky.render(cfg, states, widget, "alle", now, rotate=10 ** 9, **kw)
+        return raw, [ln for ln in raw.splitlines() if "${goto 46}" in ln]
+
+    def test_eine_zeile_je_stunde_mit_von_bis(self):
+        raw, z = self.zeilen(one_line=True)
+        self.assertEqual(6, len(z))
+        self.assertIn("07:45–08:30", z[0]); self.assertIn("10:00–10:45", z[3])
+        self.assertTrue(all(ln.count("${font DejaVu Sans:bold:size=10}") >= 2 for ln in z))   # Nummer und Fach
+        zwei = conky.render(*tagesplan(), "timetable", "alle", HEUTE, rotate=10 ** 9)
+        self.assertGreater(len(zwei.splitlines()), len(raw.splitlines()))   # ausführlich: zwei Zeilen je Stunde
+
+    def test_ohne_zweite_zeile_und_pill_bei_aenderung(self):
+        raw, z = self.zeilen(one_line=True)
+        for weg in ("statt Kra", "Raum statt 302", "Ber"):
+            self.assertNotIn(weg, raw)                                            # Lehrkraft und „statt …“ fallen weg
+        self.assertIn("Entfall", z[1]); self.assertIn("Vertretung", z[2]); self.assertIn("Prüfung", z[4])
+        self.assertIn("Raum", z[3]); self.assertNotIn("Raumänderung", raw)
+        self.assertIn(f"${{hr {conky.PILL_H}}}", z[1])                           # Pill als Fläche
+        self.assertNotIn(f"${{hr {conky.PILL_H}}}", z[0])
+        self.assertIn("✗ M", z[1]); self.assertIn("${color2}✗ M", z[1])          # Entfall: Fach in cancel
+        self.assertIn(bar("${color2}"), z[1]); self.assertIn(bar("${color3}"), z[2]); self.assertIn(bar("${color5}"), z[4])
+
+    def test_laufende_stunde_bleibt_hervorgehoben(self):
+        raw, z = self.zeilen(one_line=True)
+        laufend = [ln for ln in z if "${color7}${hr " in ln]
+        self.assertEqual(1, len(laufend))
+        self.assertIn("GWK", laufend[0])
+        self.assertIn(f"${{hr {conky.LINE_H + 4}}}", laufend[0])                 # eine Zeile
+        self.assertIn("${color4}10:00–10:45", laufend[0])
+
+    def test_standard_bleibt_ausfuehrlich(self):
+        cfg, states = tagesplan()
+        self.assertEqual(conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9),
+                         conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9, one_line=False))
+        self.assertIn("Kra", conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9))
+
+    def test_sammel_stundenplan_kompakt(self):
+        cfg, states = tagesplan()
+        raw = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, tabs=["timetable"], one_line=True)
+        self.assertIn("10:00–10:45", raw)
+        alt = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, tabs=["timetable"])
+        self.assertNotIn("10:00–10:45", alt)
+
+    def test_conky_datei_einstellungen_und_einlesen(self):
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                cfg = konfig.Config()
+                w = widgets.add_widget(cfg, "stundenplan", compact=True)
+                self.assertIn(" --kompakt --name", w.file.read_text())
+                self.assertTrue(widgets.read_conkyrc(w.name, w.file).compact)
+                self.assertTrue(konfig.load_config().widgets[0].compact)
+                widgets.update_widget(cfg, w, compact=False)
+                self.assertNotIn("--kompakt", w.file.read_text())
+                self.assertFalse(konfig.load_config().widgets[0].compact)
+                t = widgets.add_widget(cfg, "tests", compact=True, overdue=True)   # nur bei Stundenplan, Sammel, Hausübungen
+                self.assertNotIn("--kompakt", t.file.read_text()); self.assertNotIn("--ueberfaellig", t.file.read_text())
+                h = widgets.add_widget(cfg, "hausuebungen", overdue=True)
+                self.assertIn(" --ueberfaellig --name", h.file.read_text())
+                self.assertTrue(widgets.read_conkyrc(h.name, h.file).overdue)
+                with contextlib.redirect_stdout(io.StringIO()):
+                    stundenplan.main(["add-widget", "sammel", "--kompakt", "--ueberfaellig", "--name", "s3"])
+                x = next(x for x in konfig.load_config().widgets if x.name == "s3")
+                self.assertEqual((True, True), (x.compact, x.overdue))
+                self.assertIn("--kompakt --ueberfaellig", x.file.read_text())
+                with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                    stundenplan.main(["add-widget", "sammel", "--kompakt=1"])
+
+    def nummern(self, text):
+        return re.findall(r"goto 10\}\$\{font [^}]*\}\$\{color\d?\}(\d)", text)
+
+    def test_laufende_stunde_oben_bei_knapper_hoehe(self):
+        """Fenster zu niedrig: frühere Stunden fallen oben weg (kein Hinweis), die laufende (4) steht oben, soweit die Liste
+        es zulässt (u.first_visible: nie weiter, als dass die letzte Stunde unten steht)."""
+        cfg, states = tagesplan()
+        for one_line, height, soll in ((False, 230, ["4", "5", "6"]), (False, 290, ["3", "4", "5", "6"]),
+                                       (True, 200, ["3", "4", "5", "6"])):
+            with self.subTest(one_line=one_line, height=height):
+                mager = conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9, one_line=one_line, height=height)
+                self.assertEqual(soll, self.nummern(mager))
+                self.assertNotIn("weitere", mager)
+
+    def test_laufende_stunde_oben_auch_im_sammelwidget(self):
+        cfg, states = tagesplan()
+        mager = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, tabs=["timetable"], one_line=True, height=190)
+        nr = self.nummern(mager)
+        self.assertIn("4", nr); self.assertNotIn("1", nr)
+
+    def test_passt_alles_bleibt_alles(self):
+        cfg, states = tagesplan()
+        raw = conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9, height=900)
+        self.assertEqual(raw, conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9))
+        self.assertEqual(["1", "2", "3", "4", "5", "6"], self.nummern(raw))
+
+    def test_vor_beginn_steht_die_erste_oben(self):
+        cfg, states = tagesplan()
+        fruehmorgens = HEUTE.replace(hour=6, minute=30)
+        mager = conky.render(cfg, states, "timetable", "alle", fruehmorgens, rotate=10 ** 9, height=230)
+        self.assertEqual("1", self.nummern(mager)[0])
+        self.assertIn("weitere", mager)                                    # unten gekürzt wie bisher
+
+    def test_ueberfaellige_hausuebungen(self):
+        hw = [u.Homework(1, "M", 20261204, text="alt"), u.Homework(2, "D", 20261208, text="morgen"),
+              u.Homework(3, "E", 20261129, text="zu alt")]
+        kid = u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), homework=hw)
+        cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")])
+        states = {"a1": u.AccountData([kid], [])}
+        aus = conky.render(cfg, states, "homework", "alle", HEUTE, rotate=10 ** 9)
+        self.assertNotIn("alt", aus)
+        an = conky.render(cfg, states, "homework", "alle", HEUTE, rotate=10 ** 9, overdue=True)
+        self.assertLess(an.index("alt"), an.index("morgen"))                # überfällige zuerst
+        self.assertNotIn("zu alt", an)                                      # älter als 7 Tage: nicht
+        zeile = next(ln for ln in an.splitlines() if "alt" in ln or "Fr 04.12." in ln)
+        self.assertIn("${color2}", zeile)                                   # rot (cancel)
+        morgen = next(ln for ln in an.splitlines() if "morgen" in ln)
+        self.assertNotIn("${color2}", morgen)
+
+
 class Terminalausgabe(unittest.TestCase):
     """stundenplan.py show: Spalten kleben nicht zusammen (RFB-21: „1–208:00Mathematik“)."""
 

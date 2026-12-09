@@ -1612,6 +1612,1920 @@
    }
   }
  ],
+ "compact_line": [
+  {
+   "name": "normale_stunde",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101"
+   }
+  },
+  {
+   "name": "laufende_stunde",
+   "jetzt": "2026-12-07T08:20",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101",
+    "bar": "accent",
+    "current": true
+   }
+  },
+  {
+   "name": "erste_minute_laeuft",
+   "jetzt": "2026-12-07T08:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101",
+    "bar": "accent",
+    "current": true
+   }
+  },
+  {
+   "name": "letzte_minute_vorbei",
+   "jetzt": "2026-12-07T08:45",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101",
+    "faded": true
+   }
+  },
+  {
+   "name": "vergangene_stunde",
+   "jetzt": "2026-12-07T09:30",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101",
+    "faded": true
+   }
+  },
+  {
+   "name": "morgen_nicht_laufend",
+   "jetzt": "2026-12-07T08:20",
+   "stunde": {
+    "date": 20261208,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101"
+   }
+  },
+  {
+   "name": "entfall",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "code": "cancelled",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "subject_accent": "cancel",
+    "strike": true,
+    "room": "101",
+    "pill": "Entfall",
+    "pill_accent": "cancel",
+    "bar": "cancel",
+    "faded": true
+   }
+  },
+  {
+   "name": "entfall_laufend",
+   "jetzt": "2026-12-07T08:20",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "code": "cancelled",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "subject_accent": "cancel",
+    "strike": true,
+    "room": "101",
+    "pill": "Entfall",
+    "pill_accent": "cancel",
+    "bar": "cancel",
+    "current": true,
+    "faded": true
+   }
+  },
+  {
+   "name": "vertretung",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "BEC",
+    "teacherLong": "Becker",
+    "teacherOrg": "WEB",
+    "teacherChanged": true,
+    "room": "101",
+    "roomLong": "Raum 101",
+    "code": "irregular",
+    "info": "Aufgaben im Buch",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101",
+    "pill": "Vertretung",
+    "pill_accent": "change",
+    "bar": "change"
+   }
+  },
+  {
+   "name": "vertretung_laufend",
+   "jetzt": "2026-12-07T08:20",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "BEC",
+    "teacherLong": "Müller",
+    "teacherOrg": "WEB",
+    "teacherChanged": true,
+    "room": "101",
+    "roomLong": "Raum 101",
+    "code": "irregular",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101",
+    "pill": "Vertretung",
+    "pill_accent": "change",
+    "bar": "change",
+    "current": true
+   }
+  },
+  {
+   "name": "raumaenderung",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "203",
+    "roomLong": "Raum 203",
+    "roomOrg": "101",
+    "roomChanged": true,
+    "code": "irregular",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "203",
+    "room_accent": "change",
+    "pill": "Raum",
+    "pill_accent": "change",
+    "bar": "change"
+   }
+  },
+  {
+   "name": "raumaenderung_vergangen",
+   "jetzt": "2026-12-07T09:30",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "203",
+    "roomLong": "Raum 101",
+    "roomOrg": "101",
+    "roomChanged": true,
+    "code": "irregular",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "203",
+    "room_accent": "change",
+    "pill": "Raum",
+    "pill_accent": "change",
+    "bar": "change",
+    "faded": true
+   }
+  },
+  {
+   "name": "pruefung",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "lsType": "ex",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101",
+    "pill": "Prüfung",
+    "pill_accent": "exam",
+    "bar": "exam"
+   }
+  },
+  {
+   "name": "aenderung_sonst",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "code": "irregular",
+    "info": "Film",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101",
+    "pill": "Änderung",
+    "pill_accent": "change",
+    "bar": "change"
+   }
+  },
+  {
+   "name": "entfall_vor_pruefung",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "code": "cancelled",
+    "lsType": "ex",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "subject_accent": "cancel",
+    "strike": true,
+    "room": "101",
+    "pill": "Entfall",
+    "pill_accent": "cancel",
+    "bar": "cancel",
+    "faded": true
+   }
+  },
+  {
+   "name": "doppelstunde",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 930,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "2"
+   },
+   "ergebnis": {
+    "period": "1–2",
+    "time": "08:00–09:30",
+    "subject": "Mathematik",
+    "room": "101"
+   }
+  },
+  {
+   "name": "ohne_stundennummer",
+   "jetzt": "2026-12-07T07:00",
+   "raster": false,
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101"
+   },
+   "ergebnis": {
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101"
+   }
+  },
+  {
+   "name": "tag_ohne_raster_zeigt_keine_nummer",
+   "jetzt": "2026-12-07T07:00",
+   "raster": false,
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "101"
+   }
+  },
+  {
+   "name": "kurzname",
+   "jetzt": "2026-12-07T07:00",
+   "kurznamen": true,
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "M",
+    "room": "101"
+   }
+  },
+  {
+   "name": "nur_langname",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subjectLong": "Mathematik",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "Raum 101"
+   }
+  },
+  {
+   "name": "nur_langname_kurz",
+   "jetzt": "2026-12-07T07:00",
+   "kurznamen": true,
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subjectLong": "Mathematik",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik",
+    "room": "Raum 101"
+   }
+  },
+  {
+   "name": "nur_kurzname",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "room": "101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "M",
+    "room": "101"
+   }
+  },
+  {
+   "name": "ohne_raum",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "08:00–08:45",
+    "subject": "Mathematik"
+   }
+  },
+  {
+   "name": "zweistellige_zeit",
+   "jetzt": "2026-12-07T07:00",
+   "stunde": {
+    "date": 20261207,
+    "start": 1355,
+    "end": 1440,
+    "subject": "M",
+    "subjectLong": "Mathematik",
+    "teacher": "MUE",
+    "teacherLong": "Müller",
+    "room": "101",
+    "roomLong": "Raum 101",
+    "periodFrom": "1",
+    "periodTo": "1"
+   },
+   "ergebnis": {
+    "period": "1",
+    "time": "13:55–14:40",
+    "subject": "Mathematik",
+    "room": "101"
+   }
+  }
+ ],
+ "first_visible": [
+  {
+   "name": "vor_beginn_die_erste",
+   "jetzt": "2026-12-07T07:00",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 0,
+    "erste": 0
+   }
+  },
+  {
+   "name": "erste_laeuft",
+   "jetzt": "2026-12-07T08:10",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 0,
+    "erste": 0
+   }
+  },
+  {
+   "name": "laufende_oben",
+   "jetzt": "2026-12-07T10:20",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 2
+   }
+  },
+  {
+   "name": "laufende_in_der_minute_des_beginns",
+   "jetzt": "2026-12-07T10:00",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 2
+   }
+  },
+  {
+   "name": "letzte_minute_der_vorigen",
+   "jetzt": "2026-12-07T09:59",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 2
+   }
+  },
+  {
+   "name": "pause_die_naechste",
+   "jetzt": "2026-12-07T09:45",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 2
+   }
+  },
+  {
+   "name": "mittagspause_die_naechste",
+   "jetzt": "2026-12-07T13:30",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 6,
+    "erste": 4
+   }
+  },
+  {
+   "name": "ende_der_stunde_gilt_als_vorbei",
+   "jetzt": "2026-12-07T10:45",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 3,
+    "erste": 3
+   }
+  },
+  {
+   "name": "laufende_nahe_dem_ende_nicht_weiter_als_die_liste",
+   "jetzt": "2026-12-07T14:50",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 7,
+    "erste": 4
+   }
+  },
+  {
+   "name": "letzte_laeuft",
+   "jetzt": "2026-12-07T15:00",
+   "kapazitaet": 3,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 7,
+    "erste": 5
+   }
+  },
+  {
+   "name": "nach_der_letzten_alles_wie_sonst",
+   "jetzt": "2026-12-07T15:30",
+   "kapazitaet": 4,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 0,
+    "erste": 0
+   }
+  },
+  {
+   "name": "alles_passt",
+   "jetzt": "2026-12-07T10:20",
+   "kapazitaet": 8,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 0
+   }
+  },
+  {
+   "name": "mehr_platz_als_stunden",
+   "jetzt": "2026-12-07T10:20",
+   "kapazitaet": 20,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 0
+   }
+  },
+  {
+   "name": "genau_eine_zu_viel",
+   "jetzt": "2026-12-07T10:20",
+   "kapazitaet": 7,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 1
+   }
+  },
+  {
+   "name": "kapazitaet_eins",
+   "jetzt": "2026-12-07T10:20",
+   "kapazitaet": 1,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 2
+   }
+  },
+  {
+   "name": "kapazitaet_null_zeigt_ab_anfang",
+   "jetzt": "2026-12-07T10:20",
+   "kapazitaet": 0,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261207,
+     "start": 845,
+     "end": 930,
+     "subject": "M",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261207,
+     "start": 1045,
+     "end": 1130,
+     "subject": "M",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261207,
+     "start": 1140,
+     "end": 1225,
+     "subject": "M",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261207,
+     "start": 1225,
+     "end": 1310,
+     "subject": "M",
+     "periodFrom": "6",
+     "periodTo": "6"
+    },
+    {
+     "date": 20261207,
+     "start": 1400,
+     "end": 1445,
+     "subject": "M",
+     "periodFrom": "7",
+     "periodTo": "7"
+    },
+    {
+     "date": 20261207,
+     "start": 1445,
+     "end": 1530,
+     "subject": "M",
+     "periodFrom": "8",
+     "periodTo": "8"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 2,
+    "erste": 0
+   }
+  },
+  {
+   "name": "morgen_ab_anfang",
+   "jetzt": "2026-12-07T10:20",
+   "kapazitaet": 3,
+   "stunden": [
+    {
+     "date": 20261208,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261208,
+     "start": 900,
+     "end": 945,
+     "subject": "M"
+    },
+    {
+     "date": 20261208,
+     "start": 1000,
+     "end": 1045,
+     "subject": "M"
+    },
+    {
+     "date": 20261208,
+     "start": 1100,
+     "end": 1145,
+     "subject": "M"
+    },
+    {
+     "date": 20261208,
+     "start": 1200,
+     "end": 1245,
+     "subject": "M"
+    },
+    {
+     "date": 20261208,
+     "start": 1300,
+     "end": 1345,
+     "subject": "M"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 0,
+    "erste": 0
+   }
+  },
+  {
+   "name": "entfallene_laufende_zaehlt_wie_jede",
+   "jetzt": "2026-12-07T09:20",
+   "kapazitaet": 2,
+   "stunden": [
+    {
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "date": 20261207,
+     "start": 900,
+     "end": 945,
+     "subject": "D",
+     "code": "cancelled"
+    },
+    {
+     "date": 20261207,
+     "start": 1000,
+     "end": 1045,
+     "subject": "E"
+    },
+    {
+     "date": 20261207,
+     "start": 1100,
+     "end": 1145,
+     "subject": "BIO"
+    }
+   ],
+   "ergebnis": {
+    "fokus": 1,
+    "erste": 1
+   }
+  },
+  {"name": "keine_stunden", "jetzt": "2026-12-07T10:20", "kapazitaet": 4, "stunden": [], "ergebnis": {"fokus": 0, "erste": 0}}
+ ],
+ "kid_choice": [
+  {"name": "ein_kind_neues_widget", "kinder": ["a1:1234"], "ergebnis": {"auswahl": false, "kind": "a1:1234"}},
+  {"name": "ein_kind_widget_mit_alle_bleibt", "kinder": ["a1:1234"], "gespeichert": "alle", "ergebnis": {"auswahl": false, "kind": "alle"}},
+  {"name": "ein_kind_widget_mit_kind_bleibt", "kinder": ["a1:1234"], "gespeichert": "a1:1234", "ergebnis": {"auswahl": false, "kind": "a1:1234"}},
+  {"name": "zwei_kinder_neues_widget", "kinder": ["a1:1234", "a1:1235"], "ergebnis": {"auswahl": true, "kind": "alle"}},
+  {
+   "name": "zwei_kinder_widget_mit_kind_bleibt",
+   "kinder": [
+    "a1:1234",
+    "a1:1235"
+   ],
+   "gespeichert": "a1:1235",
+   "ergebnis": {
+    "auswahl": true,
+    "kind": "a1:1235"
+   }
+  },
+  {"name": "zwei_kinder_aus_zwei_zugaengen", "kinder": ["a1:1234", "a2:77"], "ergebnis": {"auswahl": true, "kind": "alle"}},
+  {"name": "zwei_zugaenge_ein_kind_nur_eines", "kinder": ["a2:77"], "ergebnis": {"auswahl": false, "kind": "a2:77"}},
+  {"name": "keine_daten_neues_widget", "kinder": [], "ergebnis": {"auswahl": true, "kind": "alle"}},
+  {"name": "keine_daten_widget_mit_alle", "kinder": [], "gespeichert": "alle", "ergebnis": {"auswahl": true, "kind": "alle"}}
+ ],
  "homework_view": [
   {"name": "leer", "heute": "2026-12-07", "eingabe": [], "ergebnis": []},
   {
@@ -1798,7 +3712,283 @@
      "dueDate": 20261209
     }
    ]
-  }
+  },
+  {
+   "name": "standard_aus_ueberfaellige_fehlen",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261204
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261209
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261206
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261209
+    }
+   ]
+  },
+  {
+   "name": "ueberfaellig_zuerst",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261204
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261208,
+     "completed": true
+    },
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261207
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261204
+    },
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261207
+    },
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261208,
+     "completed": true
+    }
+   ]
+  },
+  {
+   "name": "ueberfaellig_nur_nicht_erledigte",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261204,
+     "completed": true
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261205
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261205
+    }
+   ]
+  },
+  {
+   "name": "ueberfaellig_genau_7_tage",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261130
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261129
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261130
+    }
+   ]
+  },
+  {
+   "name": "ueberfaellig_aelter_als_7_tage",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261129
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261101
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261209
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261209
+    }
+   ]
+  },
+  {
+   "name": "ueberfaellig_sortiert_nach_termin_und_fach",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261205
+    },
+    {
+     "id": 2,
+     "subject": "BIO",
+     "dueDate": 20261205
+    },
+    {
+     "id": 3,
+     "subject": "D",
+     "dueDate": 20261203
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 3,
+     "subject": "D",
+     "dueDate": 20261203
+    },
+    {
+     "id": 2,
+     "subject": "BIO",
+     "dueDate": 20261205
+    },
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261205
+    }
+   ]
+  },
+  {
+   "name": "ueberfaellig_heute_ist_nicht_ueberfaellig",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261207
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261206
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261206
+    },
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261207
+    }
+   ]
+  },
+  {
+   "name": "ueberfaellig_ohne_ueberfaellige",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208,
+     "completed": true
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261209
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208,
+     "completed": true
+    }
+   ]
+  },
+  {"name": "ueberfaellig_leer", "heute": "2026-12-07", "ueberfaellig": true, "eingabe": [], "ergebnis": []}
+ ],
+ "homework_accent": [
+  {"name": "ueberfaellig", "heute": "2026-12-07", "hausuebung": {"id": 1, "subject": "M", "dueDate": 20261204}, "ergebnis": "cancel"},
+  {"name": "gestern_ueberfaellig", "heute": "2026-12-07", "hausuebung": {"id": 1, "subject": "M", "dueDate": 20261206}, "ergebnis": "cancel"},
+  {"name": "heute_faellig", "heute": "2026-12-07", "hausuebung": {"id": 1, "subject": "M", "dueDate": 20261207}, "ergebnis": "change"},
+  {"name": "morgen_faellig", "heute": "2026-12-07", "hausuebung": {"id": 1, "subject": "M", "dueDate": 20261208}, "ergebnis": "change"},
+  {"name": "uebermorgen", "heute": "2026-12-07", "hausuebung": {"id": 1, "subject": "M", "dueDate": 20261209}, "ergebnis": ""},
+  {
+   "name": "erledigt_ueberfaellig",
+   "heute": "2026-12-07",
+   "hausuebung": {
+    "id": 1,
+    "subject": "M",
+    "dueDate": 20261204,
+    "completed": true
+   },
+   "ergebnis": ""
+  },
+  {"name": "erledigt_heute", "heute": "2026-12-07", "hausuebung": {"id": 1, "subject": "M", "dueDate": 20261207, "completed": true}, "ergebnis": ""}
  ],
  "exams_view": [
   {"name": "leer", "heute": "2026-12-07", "eingabe": [], "ergebnis": []},

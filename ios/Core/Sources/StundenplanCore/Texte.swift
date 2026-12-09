@@ -213,6 +213,7 @@ enum Texte {
     #else
     static let einstKlassePlatzhalter = "Klasse (optional, z. B. 8b)"
     #endif
+    static let einstKompakt = "Kompakt – eine Zeile je Stunde"
     static let einstKopieren = "Kopieren"
     static let einstKopiert = "Kopiert"
     static let einstKuerzelStattNamen = "Kürzel statt Namen"
@@ -295,6 +296,7 @@ enum Texte {
     static let einstSsoHinweis = "Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt."
     static let einstSucheLaeuft = "Suche …"
     static let einstSuchen = "Suchen"
+    static let einstUeberfaellige = "Überfällige Hausübungen zeigen (bis 7 Tage)"
     static let einstUnlesbarBeiseite = "Die Einstellungen waren nicht lesbar. Die Datei wurde zur Seite gelegt (config.unlesbar.json) und nichts überschrieben. Bitte die Zugänge neu eingeben."
     static let einstUnlesbarJetzt = "Die Einstellungen lassen sich gerade nicht lesen (zum Beispiel vor dem ersten Entsperren des Geräts). Es wurde nichts gespeichert."
     static let einstVerbinde = "Verbinde …"
