@@ -37,7 +37,7 @@ namespace StundenplanWidget
         readonly Dictionary<string, Font> symbolFonts = new Dictionary<string, Font>();   // Zeilensymbole je Zeichen, mit eigener Größe
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
-        int entryLimit = -1, entriesDropped, lessonsSkipped;
+        int entryLimit = -1, entriesDropped, lessonsSkipped, skipLessons;
         readonly List<string> droppedErrors = new List<string>();   // Fehlerzeilen weggekürzter Abschnitte: sie wandern in den Fuß, eine Fehlerzeile fällt nie weg
         /// Für Tests: die Fehlerzeilen weggekürzter Abschnitte der letzten Zeichnung (sie stehen dann im Fuß).
         public IList<string> DroppedErrorLines { get { return droppedErrors; } }
@@ -116,6 +116,7 @@ namespace StundenplanWidget
         {
             width = w;
             entryLimit = -1;
+            skipLessons = 0;
             screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
             KidIndex = screen.KidIndex;
             int h = Render(g, false);
@@ -126,7 +127,19 @@ namespace StundenplanWidget
                 {
                     int sum = 0;
                     foreach (int e in entryHeights) sum += e;
-                    entryLimit = Fit.KeepCount(entryHeights.ToArray(), h - sum, MoreHeight(), target);
+                    int[] heights = entryHeights.ToArray();
+                    int fixedPart = h - sum;
+                    entryLimit = Fit.KeepCount(heights, fixedPart, MoreHeight(), target);
+                    // Laufende Stunde oben (Timetable.FirstVisible): so viele frühere Stunden oben weglassen, wie nötig sind, damit
+                    // der Rest hineinpasst – höchstens bis zur laufenden Stunde; ohne Hinweis, sie zählen nicht in „+ N weitere“.
+                    int focus = screen.Blocks.Count > 0 && screen.Blocks[0].Lessons != null ? screen.Blocks[0].Focus : -1;
+                    for (int s = 1; focus > 0 && s <= focus && entryLimit < heights.Length - skipLessons && s < heights.Length; s++)
+                    {
+                        var rest = new int[heights.Length - s];
+                        Array.Copy(heights, s, rest, 0, rest.Length);
+                        skipLessons = s;
+                        entryLimit = Fit.KeepCount(rest, fixedPart, MoreHeight(), target);
+                    }
                     Render(g, false);
                 }
                 h = target;
@@ -437,15 +450,10 @@ namespace StundenplanWidget
         /// Die Stunden eines Tages; mit more: danach „+ N weitere“, wenn bei fester Höhe welche wegfielen.
         int RenderLessons(Graphics g, bool draw, Block b, int y, int W, int pad, bool more)
         {
-            // Läuft der Platz knapp, steht die laufende Stunde oben (Timetable.FirstVisible): die früheren Stunden fallen oben weg, ohne
-            // Hinweis; nur so viele, wie nötig sind, und höchstens bis zur laufenden. Sie zählen nicht als Einträge und nicht in „+ N weitere“.
-            int skip = 0;
-            if (b.Focus > 0 && entryLimit >= 0)
-            {
-                int keep = Math.Max(0, entryLimit - entryHeights.Count);
-                skip = Math.Max(0, Math.Min(b.Focus, b.Lessons.Count - keep));
-                lessonsSkipped += skip;
-            }
+            // Bei knappem Platz fallen die früheren Stunden oben weg (Measure rechnet skipLessons, nur für den ersten Bereich):
+            // sie zählen nicht als Einträge und nicht in „+ N weitere“.
+            int skip = (b.Focus > 0 && screen.Blocks.Count > 0 && ReferenceEquals(b, screen.Blocks[0])) ? Math.Min(skipLessons, b.Lessons.Count) : 0;
+            lessonsSkipped += skip;
             for (int i = 0; i < b.Lessons.Count; i++)
             {
                 if (i < skip) continue;

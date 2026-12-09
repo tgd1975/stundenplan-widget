@@ -73,6 +73,11 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
     Das Widget kann nicht scrollen. Es zeigt so viele Stunden, wie hineinpassen, darunter
     „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
 
+=== "Android"
+
+    Das Widget scrollt nach jedem Neuzeichnen zur laufenden Stunde; das ist eine Näherung, sie steht
+    oben oder ein bis zwei Zeilen darunter. Du kannst jederzeit zurückscrollen.
+
 === "Windows und Mac"
 
     Im Kopf stehen kein ⟳ und kein ⚙. Zum Neuladen und für die Einstellungen klickst du das Widget

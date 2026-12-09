@@ -155,6 +155,10 @@ partial class T
         Check("Laufende Stunde oben: bei knapper Höhe fällt die erste Stunde oben weg", skippedTight == 1, skippedTight.ToString());
         int skippedAll; PainterHeight(board, plain, out skippedAll);
         Check("Laufende Stunde oben: passt alles, fällt nichts weg", skippedAll == 0, skippedAll.ToString());
+        // Sammelwidget als Liste: die weggelassenen Stunden schaffen Platz für die späteren Bereiche
+        var sammelEng = BilderWidget("all", "list"); sammelEng.Height = PainterHeight(board, BilderWidget("all", "list")) - 2 * 46;
+        int skippedS; PainterHeight(board, sammelEng, out skippedS);
+        Check("Laufende Stunde oben: im Sammelwidget fallen Stunden oben weg, damit die späteren Bereiche passen", skippedS == 1, skippedS.ToString());
         var tightCompact = BilderWidget("timetable", "list"); tightCompact.Compact = true; tightCompact.Height = hCompact - 3 * 20;
         int skippedC; PainterHeight(board, tightCompact, out skippedC);
         Check("Laufende Stunde oben: auch in der kompakten Sicht", skippedC == 1, skippedC.ToString());
