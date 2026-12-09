@@ -41,12 +41,22 @@ retuschiert. Ein Widget je Bild, hell und dunkel. Standard-Design oder eine Jahr
 Geburtstage nur auf `anleitung/design.md`. Name
 `<plattform>-<widget>[_<zeichen>]-<design>-<hell|dunkel>.png`.
 
-| Plattform | Woher |
-|---|---|
-| Android | Emulator und Mock-Server (Skill `lokal-testen`), dann `PORT=<port> tools/android_bilder.sh <designs>` und `uv run tools/website_bilder.py <designs> 2>&1 \| cat`. Oder CI-Artefakt `android-bilder` eines Pull Requests mit Android-Änderungen. |
-| Mac | `gh run download <id> -n mac-bildschirmfotos -D "$S/mac"` aus einem grünen Lauf auf `main`, dann `uv run tools/website_bilder.py --mac "$S/mac" 2>&1 \| cat` |
-| iPhone | CI-Artefakt `ios-bildschirmfotos` |
-| Linux, Windows | von Hand; die CI fotografiert sie nicht. Nicht nachbauen – fehlt ein Bild, das melden. |
+Die CI liefert die Bilder, nichts davon ist von Hand zu fotografieren: `bilder.yml` (Windows, Linux, Android) und die
+Apple-Jobs von `CI` legen Artefakte ab, der Pages-Bau holt die des neuesten grünen Laufs auf `main` und legt sie mit
+`tools/website_bilder.py --artefakte` nach `docs/assets/bilder/` (Rückfall: die eingecheckten Bilder; Einzelheiten und
+Namen: `docs/entwicklung/website.md#bilder`). Die eingecheckten Bilder ändern sich nur, wenn jemand ein Bild neu aufnimmt
+oder eine Seite ein neues braucht; dann das Artefakt eines grünen Laufs laden und von Hand ablegen:
+
+| Plattform | Artefakt | Ablegen |
+|---|---|---|
+| Android | `android-bilder` (`bilder.yml`; Pull Requests mit Android-Änderungen auch dort) | `uv run tools/website_bilder.py --android "$S/android" 2>&1 \| cat`; lokal: Emulator und Mock-Server (Skill `lokal-testen`), `PORT=<port> tools/android_bilder.sh <designs>`, `uv run tools/website_bilder.py <designs> 2>&1 \| cat` |
+| Mac | `mac-bildschirmfotos` (`CI`) | `uv run tools/website_bilder.py --mac "$S/mac" 2>&1 \| cat` |
+| iPhone | `ios-bildschirmfotos` (`CI`) | `uv run tools/website_bilder.py --ios "$S/ios" 2>&1 \| cat` |
+| Windows | `windows-bilder` (`bilder.yml`) | `uv run tools/website_bilder.py --windows "$S/windows" 2>&1 \| cat` |
+| Linux | `linux-bilder` (`bilder.yml`) | `uv run tools/website_bilder.py --linux "$S/linux" 2>&1 \| cat` |
+
+Das Artefakt lädt `gh run download <id> -n <Name> -D "$S/<plattform>"`. Nicht nachbauen und nicht von Hand fotografieren –
+fehlt ein Bild, das melden.
 
 Jedes neue Bild mit Read ansehen, bevor es committet wird: richtiges Widget, Datum lesbar, kein
 echter Name, beide Varianten. Bilder des Besitzers von seinem eigenen Rechner zeigen echte Daten –

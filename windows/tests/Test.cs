@@ -84,6 +84,8 @@ partial class T
         Section("Speichern: atomar, Laden, ohne Passwort (RF-3)", SavingSafely);
         Section("Mock-Ausnahme nur im Test-Build, TLS (RF-3)", TestBuildOnly);
         Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
+        Section("Bildschirmfotos: Desktop nur in der CI", DesktopRegeln);
+        Section("Bildschirmfotos: Einstellungen und Menü", Bildschirmfotos);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;
