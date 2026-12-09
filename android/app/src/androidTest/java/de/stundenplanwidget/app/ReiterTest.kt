@@ -92,6 +92,8 @@ class ReiterTest {
         val mgr = AppWidgetManager.getInstance(ctx)
         check(mgr.bindAppWidgetIdIfAllowed(neu, ComponentName(ctx, CombinedWidget::class.java))) { "Bindung abgelehnt" }
         WidgetPrefs.save(ctx, neu, spec)
+        // die Breite, die der Startbildschirm dem Widget mitteilt (die Reiter wählen danach ihre Schriftgröße)
+        mgr.updateAppWidgetOptions(neu, android.os.Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, breite) })
         host.startListening()
         val v = host.createView(a, neu, mgr.getAppWidgetInfo(neu))
         val dp = a.resources.displayMetrics.density
@@ -308,8 +310,8 @@ class ReiterTest {
 
     // ------------------------------------------------------------------ Tippfläche und Platz der Reiterleiste
 
-    /** Jeder Reiter ist mindestens 48 dp hoch und liegt in der Breite der Trennlinie – auch in einem schmalen Widget. */
-    private fun leiste(breite: Int, gekuerzt: Boolean) {
+    /** Jeder Reiter ist mindestens 48 dp hoch, liegt in der Breite der Trennlinie, zeigt mindestens ein Zeichen und ist mindestens so breit wie angegeben – auch in einem schmalen Widget. */
+    private fun leiste(breite: Int, gekuerzt: Boolean, mindestBreite: Float = 0f) {
         // Mit -e reiterbilder hell|dunkel entstehen files/bilder/reiterleiste-<Breite>-<hell|dunkel>-<Reiter>.png (für Berichte)
         val bilder = InstrumentationRegistry.getArguments().getString("reiterbilder")
         shell("cmd uimode night " + if (bilder == "dunkel") "yes" else "no")
@@ -335,6 +337,9 @@ class ReiterTest {
                         if (xy[0] < links - 1) fehler += "$t reicht links über die Trennlinie (${xy[0]} < $links)"
                         if (xy[0] + v.width > rechts + 1) fehler += "$t reicht rechts über die Trennlinie (${xy[0] + v.width} > $rechts)"
                         if (!gekuerzt && v.layout.getEllipsisCount(0) != 0) fehler += "$t: Beschriftung gekürzt"
+                        // sichtbarer Text: mindestens ein Zeichen der Beschriftung bleibt stehen, und der Reiter ist breit genug zum Tippen
+                        if (v.text.length - v.layout.getEllipsisCount(0) < 1) fehler += "$t: kein Zeichen der Beschriftung sichtbar (Breite ${v.width / dp} dp)"
+                        if (v.width < mindestBreite * dp - 1) fehler += "$t: ${v.width / dp} dp breit, mindestens $mindestBreite"
                     }
                 }
                 assertTrue("Breite $breite dp, Tipp auf ${s.key}: $fehler", fehler.isEmpty())
@@ -349,6 +354,8 @@ class ReiterTest {
         }
     }
 
-    @Test fun reiterleisteNormal() = leiste(340, gekuerzt = false)
-    @Test fun reiterleisteSchmal() = leiste(200, gekuerzt = true)
+    @Test fun reiterleisteNormal() = leiste(340, gekuerzt = false, mindestBreite = 30f)
+    @Test fun reiterleisteStandardbreite() = leiste(250, gekuerzt = false, mindestBreite = 24f)
+    @Test fun reiterleisteSchmal() = leiste(200, gekuerzt = true, mindestBreite = 17f)
+    @Test fun reiterleisteSchmalster() = leiste(180, gekuerzt = true, mindestBreite = 15f)
 }

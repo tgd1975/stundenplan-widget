@@ -131,7 +131,7 @@
             android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Reiter des Sammel-Widgets; rechts wie die Trennlinie 4 dp Abstand, Gewichte nach der Länge der Beschriftung -->
+    <!-- Reiter des Sammel-Widgets; rechts wie die Trennlinie 4 dp Abstand, Gewichte wie TAB_WEIGHT in WidgetRenderer -->
     <LinearLayout
         android:id="@+id/tabs"
         android:layout_width="match_parent"
@@ -143,31 +143,31 @@
         <TextView
             android:id="@+id/tab_timetable"
             style="@style/WidgetTab"
-            android:layout_weight="4"
+            android:layout_weight="6"
             android:text="@string/reiter_stundenplan" />
 
         <TextView
             android:id="@+id/tab_homework"
             style="@style/WidgetTab"
-            android:layout_weight="3"
+            android:layout_weight="5"
             android:text="@string/reiter_hausuebungen" />
 
         <TextView
             android:id="@+id/tab_exams"
             style="@style/WidgetTab"
-            android:layout_weight="5"
+            android:layout_weight="7"
             android:text="@string/reiter_tests" />
 
         <TextView
             android:id="@+id/tab_classreg"
             style="@style/WidgetTab"
-            android:layout_weight="7"
+            android:layout_weight="8"
             android:text="@string/reiter_klassenbuch" />
 
         <TextView
             android:id="@+id/tab_absences"
             style="@style/WidgetTab"
-            android:layout_weight="8"
+            android:layout_weight="9"
             android:text="@string/reiter_abwesenheiten" />
 
         <TextView

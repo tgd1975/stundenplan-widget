@@ -127,10 +127,12 @@ object WidgetRenderer {
         val tabsShown = kind == WidgetKind.COMBINED && s.tabs.isNotEmpty()   // nur in der Darstellung „Reiter“
         rv.setViewVisibility(R.id.tabs, vis(tabsShown))
         if (tabsShown) {
+            val tabSize = tabSize(ctx, id, s.tabs)
             for (section in Section.values()) {
                 val tab = tabId(section)
                 rv.setViewVisibility(tab, vis(section in s.tabs))
                 if (section !in s.tabs) continue
+                rv.setTextViewTextSize(tab, TypedValue.COMPLEX_UNIT_SP, tabSize)
                 val selected = section == s.section
                 if (selected) accentText(rv, tab, section.tab, s.theme, dark, bold = true)
                 else plainText(ctx, rv, tab, section.tab, s.theme)
@@ -192,6 +194,36 @@ object WidgetRenderer {
         rv.setOnClickPendingIntent(R.id.error, settings)
         rv.setPendingIntentTemplate(R.id.list, open)
         return rv
+    }
+
+    /**
+     * Gewichte der Reiter (layout_weight in widget.xml, dort dieselben Zahlen): ungefähr die Länge der Beschriftung, aber
+     * flacher, damit auch der kürzeste Reiter in einem schmalen Widget Platz zum Tippen und für ein Zeichen behält.
+     */
+    private val TAB_WEIGHT = mapOf(Section.TIMETABLE to 6, Section.HOMEWORK to 5, Section.EXAMS to 7,
+        Section.CLASSREG to 8, Section.ABSENCES to 9, Section.MESSAGES to 8)
+
+    /**
+     * Schriftgröße der Reiter in sp: 12 sp, solange jede Beschriftung (fett, damit der gewählte Reiter auch passt) in
+     * ihren Anteil der Zeile passt; in einem schmaleren Widget kleiner bis 9 sp, den Rest kürzt der Text mit „…“.
+     */
+    private fun tabSize(ctx: Context, id: Int, tabs: List<Section>): Float {
+        val dm = ctx.resources.displayMetrics
+        val width = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
+            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
+        val free = width - 24 - 4   // Rand 2 × 12, rechts 4 wie die Trennlinie
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, dm)
+        }
+        val sum = tabs.sumOf { TAB_WEIGHT.getValue(it) }.toFloat()
+        var size = 12f
+        for (t in tabs) {
+            val share = free * TAB_WEIGHT.getValue(t) / sum - 2   // 2 dp Reserve: Rundung und etwas anderes Maß des TextViews
+            val natural = paint.measureText(t.tab) / dm.density
+            if (natural > share) size = minOf(size, 12f * share / natural)
+        }
+        return (Math.floor(size * 2.0) / 2.0).toFloat().coerceIn(9f, 12f)
     }
 
     /**
