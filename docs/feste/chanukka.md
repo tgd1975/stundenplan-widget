@@ -21,7 +21,7 @@ Während Chanukka zeigt das Widget oben rechts einen Leuchter mit den Lichtern d
 | Bild | Chanukkia mit acht Haltern und erhöhtem Schamasch in der Mitte. An Abend n stecken n Kerzen in den rechten Haltern, alle brennen; die übrigen Halter bleiben leer. Der Schamasch brennt immer. |
 | Farben | dunkles Design: Hintergrund Nachtblau, Akzent Hellblau; helles Design: Hintergrund fast Weiß, Akzent Blau. Kerzen hellblau, Leuchter gold. Die Schriftfarben bleiben unverändert, damit alles lesbar bleibt. |
 
-Die Abbildungen am Ende dieses Abschnitts zeigen den Leuchter für alle acht Abende und ein Widget, wie es während Chanukka aussieht, im dunklen und im hellen Design (mit erfundenen Testdaten).
+Die Abbildungen am Ende dieses Abschnitts zeigen den Leuchter für alle acht Abende und ein Widget, wie es während Chanukka aussieht: je ein Bild der Linux-Fassung und der Android-Fassung, im dunklen und im hellen Design (mit erfundenen Testdaten). Die Android-Bilder zeigen auch den getönten Hintergrund, den Linux nicht ändert.
 
 ![Chanukkia für den 1. bis 8. Abend](bilder/chanukka-leuchter.png)
 
@@ -29,11 +29,19 @@ Der Leuchter für den 1. bis 8. Abend: an Abend n stecken n Kerzen in den rechte
 
 ![Stundenplan-Widget im dunklen Design am 7. Dezember 2026 um 17 Uhr mit vier Lichtern](bilder/widget-chanukka.png)
 
-Stundenplan-Widget (Linux-Fassung) im dunklen Design am 7. Dezember 2026 um 17 Uhr: vier Lichter. Unter Linux kommt der Leuchter dazu, der Hintergrund bleibt; unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt.
+Stundenplan-Widget (Linux-Fassung) im dunklen Design am 7. Dezember 2026 um 17 Uhr: vier Lichter. Unter Linux kommt der Leuchter dazu, der Hintergrund bleibt; unter Windows, Android und auf dem iPhone ist zusätzlich der Hintergrund getönt (siehe die Android-Bilder unten).
 
 ![Stundenplan-Widget im hellen Design am 7. Dezember 2026 um 17 Uhr mit vier Lichtern](bilder/widget-chanukka-hell.png)
 
 Dasselbe Widget (Linux-Fassung) im hellen Design, ebenfalls am 7. Dezember 2026 um 17 Uhr: vier Lichter.
+
+![Stundenplan-Widget (Android) im dunklen Design am 7. Dezember 2026 vormittags mit drei Lichtern](bilder/widget-chanukka-android-dunkel.png)
+
+Stundenplan-Widget (Android) im dunklen Design am 7. Dezember 2026, „Stand 09:42“, also vor 16 Uhr: drei Lichter. Hintergrund Nachtblau, Trennlinie und Akzent Hellblau.
+
+![Stundenplan-Widget (Android) im hellen Design am 7. Dezember 2026 vormittags mit drei Lichtern](bilder/widget-chanukka-android-hell.png)
+
+Dasselbe Widget (Android) im hellen Design, ebenfalls am 7. Dezember 2026, „Stand 09:42“: drei Lichter. Hintergrund fast Weiß mit bläulichem Ton, Akzent Blau. Die Bilder der beiden Plattformen zeigen verschiedene Uhrzeiten (Linux 17 Uhr, Android vormittags), darum 4 und 3 Lichter.
 
 ## Wie das Datum bestimmt wird
 
@@ -67,7 +75,7 @@ Antworten bitte mit der Nummer der jeweiligen Frage.
 
 1. **16-Uhr-Regel und Ende:** Ist ein fester Wechsel um 16 Uhr als Näherung in Ordnung? Und ist es in Ordnung, dass der Leuchter mit 8 Lichtern am achten Tag bis 24 Uhr steht, obwohl an diesem Abend nicht mehr gezündet wird?
 2. **Bild:** Stimmen Anordnung und Aussehen – Kerzen von rechts beginnend, Schamasch erhöht in der Mitte, leere Halter für noch nicht gezündete Lichter? Wirkt etwas unpassend?
-3. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger?
+3. **Farben:** Passen Nachtblau, Hellblau und Gold, oder wären andere Farben stimmiger? Die Farben des Fests sind auf den Android-Bildern zu sehen.
 4. **Symbole:** Passt es, dass nur der Leuchter gezeigt wird – ohne Dreidel, Speisen und Davidstern?
 5. **Jahreswechsel:** Silvester und Neujahr gehen vor dem Fest. In manchen Jahren fällt das Ende von Chanukka darauf (2027: Das 8. Licht erscheint gar nicht, am 31. Dezember und 1. Jänner steht das Feuerwerk). Stört das, oder wäre eine andere Regel stimmiger?
 6. **Sonst:** Fehlt etwas Wichtiges, oder sollte etwas weg?
