@@ -4,37 +4,44 @@ Hier steht, wie die Widgets an deine Daten kommen und was dahintersteckt.
 
 ## Kurz gesagt
 
-- **Die Widgets sind ein kleiner Browser.** Sie melden sich mit deinem WebUntis-Zugang an und holen
-  dieselben Daten wie die WebUntis-Seite.
+- **Die Widgets holen nur die Daten.** Sie melden sich mit deinem WebUntis-Zugang an und fragen
+  dieselben Daten ab wie die WebUntis-Seite. Ihr Aussehen bringen sie selbst mit.
 - **Sie sehen nur, was du siehst.** Was deine Schule für dein Konto sperrt, bleibt auch im Widget
   gesperrt.
+- **Sie lesen nur.** Die Widgets ändern nichts in WebUntis.
 - **Kein Server steht dazwischen.** Dein Gerät redet direkt mit dem WebUntis-Server deiner Schule.
 - **Es ist kein Produkt von Untis.** Das Projekt ist inoffiziell und quelloffen.
 
 ## Wie die Widgets an die Daten kommen
 
-Öffnest du WebUntis im Browser, passiert zweierlei. Der Browser lädt die Seite selbst, also Knöpfe,
-Farben und Menüs. Und er fragt im Hintergrund die eigentlichen Daten ab: Stundenplan,
-Hausübungen, Klassenbucheinträge. Diese Daten kommen als reine Liste, ohne Aussehen.
+Öffnest du WebUntis im Browser, holt er zweierlei vom Server. Das eine ist die Darstellung, also
+Knöpfe, Farben und Menüs. Das andere sind die Daten: Stundenplan, Hausübungen,
+Klassenbucheinträge. Die Daten kommen als reine Liste, ohne Aussehen.
 
-Die Widgets machen nur den zweiten Teil. Sie melden sich an wie du und fragen dieselben Listen ab.
-Dann zeichnen sie die Daten selbst, passend für den Startbildschirm.
+Die Widgets holen nur die Daten. Sie melden sich an wie du und fragen dieselben Listen ab. Ihr
+Aussehen bringen sie selbst mit, passend für den Startbildschirm.
+
+Das Bild zeigt es: Zum Browser führen zwei Pfeile, zum Widget nur der für die Daten.
+
+![Der Browser holt vom WebUntis-Server Darstellung und Daten, das Widget nur die Daten](../assets/bilder/technik-abruf-hell.svg#only-light){ .sw-breit width="480" }
+![Der Browser holt vom WebUntis-Server Darstellung und Daten, das Widget nur die Daten](../assets/bilder/technik-abruf-dunkel.svg#only-dark){ .sw-breit width="480" }
+![Der Browser holt vom WebUntis-Server Darstellung und Daten, das Widget nur die Daten](../assets/bilder/technik-abruf-schmal-hell.svg#only-light){ .sw-schmal width="330" }
+![Der Browser holt vom WebUntis-Server Darstellung und Daten, das Widget nur die Daten](../assets/bilder/technik-abruf-schmal-dunkel.svg#only-dark){ .sw-schmal width="330" }
 
 Das läuft so ab:
 
-1. Das Widget meldet sich mit Benutzername und Passwort an. Der Server gibt ihm eine Sitzung, wie
-   deinem Browser.
-2. Mit dieser Sitzung fragt es die Bereiche ab, einen nach dem anderen.
+1. Das Widget meldet sich mit Benutzername und Passwort an, so wie du im Browser.
+2. Solange es angemeldet ist, fragt es die Bereiche ab, einen nach dem anderen.
 3. Es merkt sich die Antworten auf deinem Gerät und zeigt sie an.
-4. Nach einer Weile fragt es wieder. Wie oft, stellst du ein: alle 30 Minuten, wenn du nichts
-   änderst, höchstens alle 5 Minuten.
+4. Nach einer Weile fragt es wieder.
 
 ## Was das für dich heißt
 
 - **Deine Schule bestimmt, was du siehst.** Gibt sie einen Bereich für dein Konto nicht frei,
   zeigt das Widget dort einen Hinweis. Die anderen Bereiche gehen weiter.
-- **Die Widgets fragen nicht öfter als nötig.** Alle 30 Minuten ein Durchgang, die Bereiche
-  einer nach dem anderen – etwa so, als würdest du die WebUntis-Seite zweimal pro Stunde öffnen.
+- **Die Widgets fragen nicht öfter als nötig.** Alle 30 Minuten ein Durchgang, wenn du nichts
+  änderst – etwa so, als würdest du die WebUntis-Seite zweimal pro Stunde öffnen. Öfter als alle
+  5 Minuten geht es am Computer nicht, am Handy nicht öfter als alle 15.
 - **Ohne Internet zeigen sie die letzten Daten.** Unten im Widget steht, wann das Laden zuletzt
   geklappt hat.
 
