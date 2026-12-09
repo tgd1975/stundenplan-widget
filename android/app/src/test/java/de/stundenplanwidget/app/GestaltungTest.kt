@@ -124,4 +124,15 @@ class GestaltungTest {
             assertTrue(s, "@color/$s" in bar && "android:radius=\"2dp\"" in bar && "android:width=\"4dp\"" in bar)
         }
     }
+
+    /** TD-80: Die Faktoren der Zeilensymbole (Spalte Android) stehen im README der Gestaltung wie im Code. */
+    @Test fun symbolFactorsFollowReadme() {
+        val readme = (System.getProperty("stundenplan.tokens")?.takeIf { it.isNotEmpty() }?.let(::File)
+            ?: File("../../docs/gestaltung/tokens.json")).resolveSibling("README.md").readLines()
+        for ((symbol, code) in mapOf("★" to "\u2605", "✉" to "\u2709", "☐" to "\u2610", "✎" to "\u270E")) {
+            val row = readme.first { it.startsWith("| $symbol |") }
+            val cells = row.split("|").map { it.trim() }.filter { it.isNotEmpty() }
+            assertEquals(symbol, cells[3].replace(',', '.').toFloat(), Stil.symbolFaktor(code), 0.0001f)
+        }
+    }
 }

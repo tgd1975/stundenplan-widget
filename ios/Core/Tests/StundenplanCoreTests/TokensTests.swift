@@ -109,4 +109,18 @@ final class TokensTests: XCTestCase {
         let pill = try XCTUnwrap(styles.first { $0["name"] as? String == "pill" })
         XCTAssertEqual(Shapes.pillFontSize, Double((pill["fontSize"] as? String ?? "").replacingOccurrences(of: "px", with: "")))
     }
+
+    /** TD-80: Die Faktoren der Zeilensymbole für iPhone (Spalte 1) und Mac (Spalte 2) stehen im README der Gestaltung wie im Code. */
+    func testZeilensymbolFaktorenStehenImReadme() throws {
+        let url = Gemeinsam.root.appendingPathComponent("docs/gestaltung/README.md")
+        let lines = try String(contentsOf: url, encoding: .utf8).components(separatedBy: "\n")
+        for symbol in [Texte.symbolNachrichtDesTages, Texte.symbolMitteilung, Texte.symbolHausuebung, Texte.symbolTest] {
+            let row = try XCTUnwrap(lines.first { $0.hasPrefix("| \(symbol) |") }, symbol)
+            let cells = row.split(separator: "|", omittingEmptySubsequences: true).map { $0.trimmingCharacters(in: .whitespaces) }
+            func factor(_ i: Int) throws -> Double { try XCTUnwrap(Double(cells[i].replacingOccurrences(of: ",", with: "."))) }
+            XCTAssertEqual(Zeilensymbol.faktor(symbol, mac: false), try factor(1), "iPhone \(symbol)")
+            XCTAssertEqual(Zeilensymbol.faktor(symbol, mac: true), try factor(2), "Mac \(symbol)")
+        }
+        XCTAssertEqual(Zeilensymbol.faktor(Texte.symbolNachrichtDesTages, mac: false), 1)
+    }
 }
