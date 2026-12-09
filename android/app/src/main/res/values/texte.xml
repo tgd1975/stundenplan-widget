@@ -95,6 +95,7 @@
     <string name="einst_kinder_noch_keine_daten">Noch keine Daten geladen – „Alle“ passt immer; einzelne Kinder erscheinen nach dem Laden.</string>
     <string name="einst_klasse">Klasse</string>
     <string name="einst_klasse_hinweis">Nur nötig, wenn der Stundenplan des Kontos gesperrt ist – dann zeigt das Widget den Klassenplan.</string>
+    <string name="einst_kompakt">Kompakt – eine Zeile je Stunde</string>
     <string name="einst_kopieren">Kopieren</string>
     <string name="einst_kopiert">Kopiert</string>
     <string name="einst_kuerzel_hinweis">Fach und Lehrkraft abgekürzt</string>
@@ -128,6 +129,7 @@
     <string name="einst_suche_laeuft">Suche …</string>
     <string name="einst_suchen">Suchen</string>
     <string name="einst_teilen">Teilen</string>
+    <string name="einst_ueberfaellige">Überfällige Hausübungen zeigen (bis 7 Tage)</string>
     <string name="einst_verbinde">Verbinde …</string>
     <string name="einst_verbindung_testen">Verbindung testen</string>
     <string name="einst_weiter">Weiter</string>

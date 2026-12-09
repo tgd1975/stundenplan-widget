@@ -15,8 +15,9 @@ Das Widget zeigt nur, worum du dich kümmern solltest, auf Wunsch für alle Kind
 
 1. **Kopf:** „Übersicht“ mit dem heutigen Datum.
 2. **Namen** der Kinder, die das Widget zeigt.
-3. **Liste:** links der Vorname, dann ein Zeichen, dann was war. Nachrichten der Schule stehen
-   ohne Namen.
+3. **Liste:** links der Vorname, dann ein Zeichen, dann was war. Nachrichten des Tages und
+   Mitteilungen stehen ohne Namen. Den Vornamen gibt es nur, wenn die Übersicht mehr als ein Kind
+   zeigt.
 4. **Stand:** unten rechts steht, wann zuletzt geladen wurde.
 
 </div>
@@ -55,10 +56,10 @@ Das Widget zeigt nur, worum du dich kümmern solltest, auf Wunsch für alle Kind
 
 === "iPhone"
 
-    Das Widget kann nicht scrollen. Es zeigt so viele Einträge, wie hineinpassen, darunter
-    „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+    Das Widget kann nicht scrollen. Es zeigt so viele Einträge, wie hineinpassen, darunter zum
+    Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
 
 === "Linux"
 
-    Der Text unter einem Eintrag beginnt unter dem Symbol (★, ✉, ☐ oder ✎), nicht unter dem Titel:
-    Conky kann einer Zeile keinen Einzug nach dem Symbol geben.
+    Der Text unter einem Eintrag beginnt unter dem Symbol, nicht unter dem Titel. Das gilt für alle
+    Zeichen.

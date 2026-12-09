@@ -38,8 +38,9 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
   [Sicherheit](sicherheit.md)).
 - **Der Link zum Repository** im Kopf kommt aus `docs/theme/partials/source.html`. Die Vorlage von
   Material fragt für Sterne und Release-Nummer bei jedem Besuch `api.github.com`.
-- **Die Fußzeile** nennt Lizenz und „inoffiziell“ und verlinkt die Issue-Vorlagen: „Etwas unklar
-  oder falsch? Schreib ein Issue“.
+- **Die Fußzeile** nennt die Lizenz und verlinkt die Issue-Vorlagen: „Etwas unklar oder falsch?
+  Schreib ein Issue“. Dass das Projekt inoffiziell ist, steht auf der Startseite und in
+  „Technischer Hintergrund“, nicht in der Fußzeile.
 
 ## Navigation
 
@@ -65,6 +66,9 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
 Die Website lesen Schülerinnen und Schüler ab etwa zehn Jahren und ihre Eltern, oft am Handy und
 nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis verstehen.
 
+- **„Technischer Hintergrund“ ist für Erwachsene:** Eltern, Lehrkräfte und andere, die die Technik
+  nicht kennen und sonst Falsches vermuten könnten. Die Seite erklärt das Wichtigste in einfachen
+  Worten; die Regeln hier gelten weiter.
 - **Du.** Die Website duzt, Eltern wie Kinder. „Sie“ nur als Pronomen („die Widgets … sie zeigen“).
 - **Ganze Sätze mit „du“,** auch in Anweisungen („Lass das Feld leer“, nicht „Feld leer lassen“).
   Pfeile nur in Klickwegen: **Einstellungen** → **Design**.
@@ -146,7 +150,7 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
       `/.dockerenv`, Image `mono-xvfb`); sonst zeichnet er die Fenster mit `DrawToBitmap` und schreibt kein Rohbild (SI-7).
     - Linux: Conky in einem eigenen Xvfb, den das Skript selbst startet (ein geerbtes `DISPLAY` zählt nie, SI-7), und
       `linux/einstellungen.py --bild` (`tools/ci/linux_bilder.py`), mit eigenen Ordnern, dem
-      Mock-Server und einer Uhr auf dem 9.11.2026, 9:55 Uhr (`faketime`); das Passwort liegt in einem Ersatz für
+      Mock-Server und einer Uhr auf dem 9.11.2026, 9:50 Uhr (`faketime`); das Passwort liegt in einem Ersatz für
       `secret-tool` im Testordner. Das Conky-Fenster ist deckend (der Xvfb hat keinen Compositor).
 - **Ein Widget je Bild,** damit die Schrift am Handy lesbar bleibt.
 - **Standard-Design ist der Normalfall,** oder eine Jahreszeit. Feste und Geburtstage sind nur auf

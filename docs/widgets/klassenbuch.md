@@ -36,7 +36,8 @@ stehen im eigenen Widget [Abwesenheiten](abwesenheiten.md).
 ## Was wann zu sehen ist
 
 - Das Widget zeigt die letzten 30 Tage. Das Neueste steht oben.
-- Manche Schulen geben die Klassenbucheinträge nicht frei. Dann sagt das Widget das.
+- Manche Schulen geben die Klassenbucheinträge nicht frei. Dann steht im Widget ein grauer Hinweis:
+  „Klassenbucheinträge gibt die Schule für Apps nicht frei.“ Das ist kein Fehler.
 
 ## Einstellungen
 
@@ -47,10 +48,14 @@ stehen im eigenen Widget [Abwesenheiten](abwesenheiten.md).
 
 === "iPhone"
 
-    Das Widget kann nicht scrollen. Es zeigt so viele Einträge, wie hineinpassen, darunter
-    „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+    Das Widget kann nicht scrollen. Es zeigt so viele Einträge, wie hineinpassen, darunter zum
+    Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+
+=== "Windows"
+
+    Das Widget zeigt höchstens zwölf Einträge.
 
 === "Linux"
 
-    Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
-    „+ 3 weitere“.
+    Das Widget wechselt die Kinder von selbst. Es zeigt höchstens zwölf Einträge. Hat es eine feste
+    Höhe, steht unten zum Beispiel „+ 3 weitere“.

@@ -31,20 +31,34 @@ Schulname daraus.
 
 ## So testest du die Verbindung
 
-Wähle **Verbindung testen**. Du siehst für jedes Kind, was dein Konto lesen darf:
+Wähle **Verbindung testen**. Unter Linux heißt der Knopf **Prüfen und speichern**. Du siehst für
+jedes Kind, was dein Konto lesen darf. Je nach Breite bricht die Anzeige die Zeilen um:
 
 ```text
-✓ Max Muster (8b): 48 Stunden, 4 Hausübungen, 2 Tests, 2 Klassenbucheinträge, 1 Abwesenheit
-✓ Mia Muster (5a): 40 Stunden, 2 Hausübungen, 1 Test, 1 Klassenbucheintrag, 0 Abwesenheiten
-  nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).
+Verbindung OK.
+
+✓ Max Muster (8b):
+  48 Stunden, 4 Hausübungen,
+  2 Tests, 2 Klassenbucheinträge,
+  1 Abwesenheit
+
+✓ Mia Muster (5a):
+  40 Stunden, 2 Hausübungen,
+  1 Test, 1 Klassenbucheintrag,
+  0 Abwesenheiten
+   nicht verfügbar – Abwesenheiten:
+   Keine Berechtigung (von der
+   Schule nicht freigegeben).
+
 ✓ 3 Mitteilungen/Nachrichten
+
 WebUntis-Version: 2027.5.4
 ```
 
-Steht bei einem Bereich **nicht verfügbar**, gibt die Schule ihn für dein Konto nicht frei. Die
-anderen Widgets gehen trotzdem. Die letzte Zeile nennt die WebUntis-Version deiner Schule, wenn sie sich
-feststellen lässt (sonst „unbekannt“). Zeigt ein Widget „Unerwartete Antwort“, steht sie dort auch: Mit dieser
-Version ist das Widget noch nicht geprüft.
+Steht unter einem Kind **nicht verfügbar**, gibt die Schule diesen Bereich für dein Konto nicht
+frei. Die anderen Widgets gehen trotzdem. Die letzte Zeile nennt die WebUntis-Version deiner
+Schule, wenn sie sich feststellen lässt (sonst „unbekannt“). Zeigt ein Widget „Unerwartete Antwort“,
+steht sie dort auch: Mit dieser Version ist das Widget noch nicht geprüft.
 
 ## Stundenplan gesperrt? Trag die Klasse ein
 
@@ -61,4 +75,5 @@ Die Widgets zeigen den Namen aus WebUntis. In den Einstellungen kannst du für j
 
 Nach **Benutzername oder Passwort falsch** melden sich die Widgets nicht mehr von selbst an. So
 wird dein Konto nicht gesperrt. Trag das richtige Passwort ein. Stimmt es doch, wählst du **Jetzt
-aktualisieren**.
+aktualisieren**. Unter Linux gibt es diesen Punkt nicht. Dort klickst du im Einstellungsfenster auf
+den Knopf ⟳ oben links.

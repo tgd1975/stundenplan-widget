@@ -93,7 +93,7 @@ def widget_height(cfg: konfig.Config, states: dict, w: konfig.Widget, now: dt.da
         if len(kids) > 1:
             specs = [k.key for k in kids]
     return max(conky.text_height(conky.render(cfg, states, widget, spec, now, w.font, w.width, rotate=10 ** 9,
-                                  dark=w.theme != konfig.THEME_HELL, tabs=w.tabs).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
+                                  dark=w.theme != konfig.THEME_HELL, tabs=w.tabs, one_line=w.compact, overdue=w.overdue).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
         + height_corrections().get(w.name, 0)
 
 
@@ -382,7 +382,7 @@ def conky_output(args, layout=True):
         except OSError:
             pass
     text = conky.render(cfg, states, konfig.WIDGETS[args.widget], kind, konfig.now(), args.font, args.width, args.rotate, loading,
-                  dark=not args.hell, height=args.height, tabs=args.bereiche)
+                  dark=not args.hell, height=args.height, tabs=args.bereiche, one_line=args.kompakt, overdue=args.ueberfaellig)
     if args.datei:
         konfig.write_private(Path(args.datei), text)
     else:
@@ -532,7 +532,8 @@ def read_conkyrc(name: str, f: Path) -> konfig.Widget:
                kind=opt.get("-k", "alle"), position=val(r"alignment = '(\w+)'", "top_right"),
                gapX=val(r"gap_x = (\d+)", 40, int), gapY=val(r"gap_y = (\d+)", 70, int),
                width=num("--width", 320), font=opt.get("--font", "DejaVu Sans"), rotate=num("--rotate", 20),
-               theme=konfig.THEME_HELL if "--hell" in cmd else konfig.THEME_DUNKEL, tabs=konfig.norm_tabs(opt.get("--bereiche", "")))
+               theme=konfig.THEME_HELL if "--hell" in cmd else konfig.THEME_DUNKEL, tabs=konfig.norm_tabs(opt.get("--bereiche", "")),
+               compact="--kompakt" in cmd, overdue="--ueberfaellig" in cmd)
     if w.position not in POSITIONS:
         w.position = "top_right"
     return w
@@ -720,6 +721,8 @@ def widget_args(sp, default="stundenplan", kind_default="alle"):
                          "uebersicht")
     sp.add_argument("-k", "--kind", default=kind_default, help="Vorname, ID oder 'alle' (wechselt automatisch)")
     sp.add_argument("--bereiche", default="", help=BEREICHE_HELP)
+    sp.add_argument("--kompakt", action="store_true", help="stundenplan, sammel: kompakte Sicht")
+    sp.add_argument("--ueberfaellig", action="store_true", help="hausuebungen, sammel: auch überfällige Hausübungen zeigen")
 
 
 def conky_args(c):

@@ -186,6 +186,8 @@ namespace StundenplanWidget
         void BuildMenu()
         {
             WidgetApp.ClearMenu(menu.Items);
+            var kidKeys = new List<string>();
+            foreach (var k0 in app.AllKids()) kidKeys.Add(k0.Key);
             var kidsMenu = new ToolStripMenuItem(Texte.EinstKind);
             var allItem = new ToolStripMenuItem(painter.Together ? Texte.EinstKindAlleZusammen : Texte.EinstKindAlleKinder, null, delegate { SetChild(""); });
             allItem.Checked = Def.ChildKey.Length == 0;
@@ -206,7 +208,21 @@ namespace StundenplanWidget
                 none.Enabled = false;
                 kidsMenu.DropDownItems.Add(none);
             }
-            menu.Items.Add(kidsMenu);
+            if (Views.KidChoiceShown(kidKeys)) menu.Items.Add(kidsMenu);   // bei genau einem Kind gibt es nichts zu wählen
+            if (Def.Kind == "timetable" || Def.Kind == "all")
+            {
+                var compact = new ToolStripMenuItem(Texte.EinstKompakt);
+                compact.Checked = Def.Compact;
+                compact.Click += delegate { Def.Compact = !Def.Compact; app.SaveConfig(); ReflowAndArrange(); };
+                menu.Items.Add(compact);
+            }
+            if (Def.Kind == "homework" || Def.Kind == "all")
+            {
+                var overdue = new ToolStripMenuItem(Texte.EinstUeberfaellige);
+                overdue.Checked = Def.Overdue;
+                overdue.Click += delegate { Def.Overdue = !Def.Overdue; app.SaveConfig(); ReflowAndArrange(); };
+                menu.Items.Add(overdue);
+            }
             if (Def.Kind == "all")
             {
                 // Bereiche des Sammelwidgets: Mehrfachwahl, mindestens einer; das Menü bleibt dafür offen

@@ -60,6 +60,7 @@ alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
 | Tests `api/rest/view/v1/exams`, Mitteilungen | Antwortschema in Open-Source-Clients | mittel |
 | Kinder eines Eltern-Kontos (`timetable/menu` → `dependents`) | Feldaufbau belegt, Bedeutung erschlossen | mittel |
 | Hausübungen für ein bestimmtes Kind (`classId`) | erschlossen | niedrig |
+| „Überfällig“ bei Hausübungen | kein eigener Status in WebUntis (REST und `api/homeworks/lessons`), die Widgets leiten es ab: nicht erledigt und `dueDate` vor heute, bis 7 Tage zurück | mittel |
 | Klassenbucheinträge (`api/classreg/classregevents`) | Weboberfläche 2027.5.4, Feldnamen aus dem Skript der Seite, keine echte Zeile gesehen | niedrig |
 | Klassenbucheinträge, Rückfall (`getClassregEvents`) | ältere JSON-RPC-Dokumentation; auf Servern mit 2027.5.4 `-32601` | niedrig |
 | WebUntis-Version der Schule (Startseite, `static/<Version>/`) | Weboberfläche 2027.5.4, im Browser gesehen (2026-12-09) | mittel |

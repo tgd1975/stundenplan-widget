@@ -18,10 +18,10 @@ Prüf vor der Installation, ob du alles hast. Danach nimmst du die Anleitung fü
 | Gerät | Das brauchst du zusätzlich |
 |---|---|
 | [Windows 10 oder 11](windows.md) | nichts |
-| [Android 8 oder neuer](android.md) | nichts; du installierst die App aus einer Datei (APK) |
-| [iPhone oder iPad ab iOS 17](iphone.md) | eine Apple-ID, ein Kabel und einen Windows-PC oder Mac |
-| [Mac ab macOS 13](mac.md) | nichts; beim ersten Start gibst du die App frei |
-| [Linux](linux.md) | Python ab 3.10, Conky, `secret-tool` und einen Schlüsselbund |
+| [Android 8 oder neuer](android.md) | nichts. Du installierst die App aus einer Datei (APK) |
+| [iPhone oder iPad ab iOS 17](iphone.md) | eine Apple-ID, ein Kabel und einen Windows-PC oder Mac. Den Computer brauchst du später weiter: Die App läuft je 7 Tage, und die Verlängerung klappt im selben WLAN |
+| [Mac ab macOS 13](mac.md) | nichts. Beim ersten Start gibst du die App frei |
+| [Linux](linux.md) | Python ab 3.10, Conky, `secret-tool` und einen Schlüsselbund. Für das Einstellungsfenster brauchst du GTK 4 und libadwaita, sonst läuft die Einrichtung im Terminal |
 
 ## Weiter
 

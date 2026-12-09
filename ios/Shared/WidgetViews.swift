@@ -21,7 +21,8 @@ enum Links {
 func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
     Present.rowLimit(compact: family == .systemMedium || family == .systemSmall, kidRow: !s.kidName.isEmpty,
                      tabs: kind == .combined && !s.tabs.isEmpty,
-                     errorLines: Present.footerErrors([], s.error).count)
+                     errorLines: Present.footerErrors([], s.error).count,
+                     oneLineLessons: Present.hasOneLineLessons(s.rows))
 }
 
 struct ScreenView: View {
@@ -41,7 +42,8 @@ struct ScreenView: View {
      * Wie viele Zeilen passen, bestimmt die verfügbare Höhe: `ViewThatFits` nimmt die erste Fassung mit den meisten
      * Zeilen (höchstens `maxRows`), die samt „Stand“ in die Höhe passt; was fehlt, steht als „+ n weitere“. So bleibt
      * „Stand“ auch bei größerer Systemschrift oder kleinerer Fläche sichtbar (TD-78). Die Fassungen stehen einzeln da,
-     * weil `ViewThatFits` kein `ForEach` auflöst; mehr als neun Zeilen fasst kein Widget (`maxRows`).
+     * weil `ViewThatFits` kein `ForEach` auflöst: höchstens 14 Zeilen (so viele kompakte Stundenzeilen fasst ein großes
+     * Widget, `Present.largeOneLine`; sonst höchstens neun, `maxRows`).
      */
     var body: some View {
         let limit = maxRows(family, screen, kind)
@@ -55,6 +57,11 @@ struct ScreenView: View {
             content(limit - 6)
             content(limit - 7)
             content(limit - 8)
+            content(limit - 9)
+            content(limit - 10)
+            content(limit - 11)
+            content(limit - 12)
+            content(limit - 13)
         }
         // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
         .tint(tokens.ink)
@@ -64,7 +71,7 @@ struct ScreenView: View {
 
     /** Eine Fassung mit höchstens `limit` Zeilen (mindestens eine); ohne eigene Höhe, damit `ViewThatFits` messen kann. */
     private func content(_ limit: Int) -> some View {
-        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit))
+        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit), focus: screen.focus)
         return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
             if !compact && !screen.kidName.isEmpty { kidRow }
@@ -254,8 +261,8 @@ struct RowView: View {
                     .frame(width: 26, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
             }
             VStack(alignment: .trailing, spacing: 0) {
-                Text(row.start)
-                if !compact { Text(row.end) }
+                Text(row.start).lineLimit(1).fixedSize()   // kompakte Sicht: „08:00–08:45“ in einer Zeile
+                if !compact && !row.end.isEmpty { Text(row.end) }
             }
             .font(.system(size: 10).monospacedDigit()).foregroundStyle(row.current ? tokens.accent : muted)
             VStack(alignment: .leading, spacing: 0) {

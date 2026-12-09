@@ -57,18 +57,41 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <TextView style="@style/Section" android:text="@string/einst_kind" />
-
-            <TextView
-                android:id="@+id/kid_hint"
-                style="@style/Label"
-                android:layout_marginTop="2dp" />
-
-            <RadioGroup
-                android:id="@+id/kids"
+            <LinearLayout
+                android:id="@+id/kid_box"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical" />
+                android:orientation="vertical">
+
+                <TextView style="@style/Section" android:text="@string/einst_kind" />
+
+                <TextView
+                    android:id="@+id/kid_hint"
+                    style="@style/Label"
+                    android:layout_marginTop="2dp" />
+
+                <RadioGroup
+                    android:id="@+id/kids"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <CheckBox
+                android:id="@+id/compact"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/einst_kompakt"
+                android:visibility="gone" />
+
+            <CheckBox
+                android:id="@+id/overdue"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="@string/einst_ueberfaellige"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/section_box"

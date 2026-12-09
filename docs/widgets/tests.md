@@ -29,7 +29,7 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
 
 | Im Widget | Bedeutung | Wann du es siehst |
 |---|---|---|
-| ![Mathematik-Schularbeit mit violettem Datum](../assets/bilder/android-tests_bald-standard-hell.png#only-light) ![Mathematik-Schularbeit mit violettem Datum](../assets/bilder/android-tests_bald-standard-dunkel.png#only-dark) | **Bald:** violetter Balken und Termin. | Der Test ist in den nächsten drei Tagen. |
+| ![Mathematik-Schularbeit mit violettem Datum](../assets/bilder/android-tests_bald-standard-hell.png#only-light) ![Mathematik-Schularbeit mit violettem Datum](../assets/bilder/android-tests_bald-standard-dunkel.png#only-dark) | **Bald:** violetter Balken und Termin. | Der Test ist heute oder in den nächsten drei Tagen. |
 
 </div>
 
@@ -37,7 +37,7 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
 
 - Zum Widget gehören Tests, Schularbeiten und andere Prüfungen, die in WebUntis eingetragen sind.
 - Es schaut sechs Wochen voraus. Der nächste Test steht oben.
-- Vergangene Tests verschwinden.
+- Ein Test von heute bleibt bis zum Ende des Tages stehen. Danach verschwindet er.
 
 ## Einstellungen
 
@@ -48,10 +48,14 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
 
 === "iPhone"
 
-    Das Widget kann nicht scrollen. Es zeigt so viele Tests, wie hineinpassen, darunter
-    „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+    Das Widget kann nicht scrollen. Es zeigt so viele Tests, wie hineinpassen, darunter zum
+    Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+
+=== "Windows"
+
+    Das Widget zeigt höchstens zwölf Einträge.
 
 === "Linux"
 
-    Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
-    „+ 3 weitere“.
+    Das Widget wechselt die Kinder von selbst. Es zeigt höchstens zwölf Einträge. Hat es eine feste
+    Höhe, steht unten zum Beispiel „+ 3 weitere“.

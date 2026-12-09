@@ -157,5 +157,24 @@ namespace StundenplanWidget
             return keep;
         }
 
+        /// Laufende Stunde oben (Timetable.FirstVisible): so viele frühere Stunden oben weglassen, wie nötig sind, damit der Rest
+        /// hineinpasst – höchstens bis zur laufenden (focus) und nie alle. Die Stunden sind `count` aufeinanderfolgende Einträge ab
+        /// Nummer `at` (davor können Einträge anderer Bereiche stehen). Gibt die Zahl der weggelassenen Stunden zurück; keep ist
+        /// danach die Zahl der Einträge, die bleiben (die weggelassenen zählen nicht mehr mit, auch nicht in „+ N weitere“).
+        public static int SkipTop(int[] entryHeights, int at, int count, int focus, int fixedPart, int moreHeight, int maxHeight, out int keep)
+        {
+            keep = KeepCount(entryHeights, fixedPart, moreHeight, maxHeight);
+            int skip = 0;
+            for (int s = 1; focus > 0 && at >= 0 && s <= focus && keep < entryHeights.Length - skip && s < count; s++)
+            {
+                var rest = new int[entryHeights.Length - s];
+                Array.Copy(entryHeights, 0, rest, 0, at);
+                Array.Copy(entryHeights, at + s, rest, at, entryHeights.Length - at - s);
+                skip = s;
+                keep = KeepCount(rest, fixedPart, moreHeight, maxHeight);
+            }
+            return skip;
+        }
+
     }
 }

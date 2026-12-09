@@ -32,6 +32,9 @@ Fehlerfälle für die Tests des Abrufs (Konzept review.md, RF-2); alles über /_
   classregFremd=1  der Web-Abruf liefert zusätzlich eine Zeile eines anderen Kindes und eine ohne studentId
   classregElement=0  getClassregEvents mit Element antwortet -32602 (nur ohne Element klappt es)
   ungueltigesDatum=1  ein Stundenplaneintrag am 20261345 und eine Hausübung fällig am 2026-02-30
+  ueberfaellig=1  zwei überfällige Hausübungen (nicht erledigt, fällig vor 2 und 4 Tagen) und eine, die vor mehr als
+      7 Tagen fällig war – für die Einstellung „Überfällige Hausübungen zeigen“; WebUntis kennt dafür kein eigenes Feld,
+      „überfällig“ ist abgeleitet (docs/entwicklung/schnittstellen.md)
   /_log nennt je getTimetable-Aufruf "span" (Tage von bis) und je getClassregEvents "element" (mit Element).
 """
 import json, sys, datetime, uuid, base64, time
@@ -165,6 +168,9 @@ def homework_items(student):
     out = []
     if CONFIG.get("ungueltigesDatum"):
         base = base + [("M", "Datum gibt es nicht", 0, False)]
+    if CONFIG.get("ueberfaellig"):
+        base = base + [("D", "Gedicht auswendig lernen", -2, False), ("E", "Vocabulary Unit 3 wiederholen", -4, False),
+                       ("M", "Altes Arbeitsblatt", -12, False)]
     for i, (su, text, due, done) in enumerate(base):
         out.append({"id": student * 100 + i, "lessonId": 5000 + i, "date": iso(t - datetime.timedelta(days=2)),
                     "dueDate": "2026-02-30" if text == "Datum gibt es nicht" else iso(tag(due)), "homework": text, "remark": "",

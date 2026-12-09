@@ -213,6 +213,7 @@ enum Texte {
     #else
     static let einstKlassePlatzhalter = "Klasse (optional, z. B. 8b)"
     #endif
+    static let einstKompakt = "Kompakt – eine Zeile je Stunde"
     static let einstKopieren = "Kopieren"
     static let einstKopiert = "Kopiert"
     static let einstKuerzelStattNamen = "Kürzel statt Namen"
@@ -295,6 +296,7 @@ enum Texte {
     static let einstSsoHinweis = "Schulen mit reiner SSO-Anmeldung (Microsoft, Google, IServ) werden nicht unterstützt."
     static let einstSucheLaeuft = "Suche …"
     static let einstSuchen = "Suchen"
+    static let einstUeberfaellige = "Überfällige Hausübungen zeigen (bis 7 Tage)"
     static let einstUnlesbarBeiseite = "Die Einstellungen waren nicht lesbar. Die Datei wurde zur Seite gelegt (config.unlesbar.json) und nichts überschrieben. Bitte die Zugänge neu eingeben."
     static let einstUnlesbarJetzt = "Die Einstellungen lassen sich gerade nicht lesen (zum Beispiel vor dem ersten Entsperren des Geräts). Es wurde nichts gespeichert."
     static let einstVerbinde = "Verbinde …"
@@ -508,6 +510,12 @@ enum Texte {
     static let iosIntentBereichWaehlenTitel = "Bereich wählen"
     #endif
     #if !os(macOS)
+    static let iosIntentHausuebungenEinrichtenBeschreibung = "Welches Kind das Widget zeigt und ob überfällige Hausübungen dazugehören."
+    #endif
+    #if !os(macOS)
+    static let iosIntentHausuebungenEinrichtenTitel = "Hausübungen einrichten"
+    #endif
+    #if !os(macOS)
     static let iosIntentKindWechselnTitel = "Kind wechseln"
     #endif
     #if !os(macOS)
@@ -521,6 +529,12 @@ enum Texte {
     #endif
     #if !os(macOS)
     static let iosIntentSammelEinrichtenTitel = "Sammelwidget einrichten"
+    #endif
+    #if !os(macOS)
+    static let iosIntentStundenplanEinrichtenBeschreibung = "Welches Kind das Widget zeigt und ob jede Stunde nur eine Zeile braucht."
+    #endif
+    #if !os(macOS)
+    static let iosIntentStundenplanEinrichtenTitel = "Stundenplan einrichten"
     #endif
     #if !os(macOS)
     static let iosIntentWidgetEinrichtenBeschreibung = "Welches Kind das Widget zeigt – „Alle“ wechselt mit ◀ ▶ zwischen den Kindern."

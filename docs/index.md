@@ -33,13 +33,13 @@ Dein Schultag aus WebUntis steht auf dem Startbildschirm oder Desktop, ohne eine
     Einen WebUntis-Zugang mit Passwort und den Namen deiner Schule.
     [Mehr dazu](anleitung/was-du-brauchst.md)
 
-## Die sechs Widgets
+## Die Widgets
 
 <!-- widget-karten -->
 
 ## Design & Feste
 
-Deine Kinder suchen sich eine [Farbe](anleitung/design.md#farbvorlagen) aus: Weltraum, Ozean, Dschungel,
+Du suchst dir eine [Farbe](anleitung/design.md#farbvorlagen) aus: Weltraum, Ozean, Dschungel,
 Einhorn, Lava oder Goth. Oder die Farben wechseln mit den Jahreszeiten. Dazu kannst du ein Fest und die
 Geburtstage deiner Kinder eintragen. [So stellst du es ein](anleitung/design.md).
 

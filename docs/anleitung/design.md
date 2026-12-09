@@ -2,12 +2,13 @@
 
 Du kannst zwei Dinge einstellen, unabhängig voneinander:
 
-- das **Design**: die Farben deiner Widgets – [Standard, eine Farbvorlage](#farbvorlagen) oder die
-  [Jahreszeiten](#jahreszeiten);
-- ein **Fest**: An den [Festtagen](#feste) zeigt das Widget seine Farben und sein Bild, danach wieder
-  dein Design.
+- das **Design**: die Farben deiner Widgets. Du wählst Standard, eine [Farbvorlage](#farbvorlagen)
+  oder die [Jahreszeiten](#jahreszeiten).
+- ein **Fest**: An den [Festtagen](#feste) zeigt das Widget seine Farben und sein Bild. Danach hat
+  es wieder dein Design.
 
-Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
+Dafür brauchst du ein eingerichtetes Widget. Ein Fest ändert nur Farben und Bild. Im Widget kommt
+kein Text dazu.
 
 ## So stellst du es ein
 
@@ -17,10 +18,10 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
     2. Wähle **Zugänge & Einstellungen …**.
     3. Wähle bei **Design** deine Farben.
     4. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
-    5. Für einen Geburtstag wählst du bei **Kinder** ein Kind und klickst auf **Bearbeiten …**.
+    5. Für einen Geburtstag wählst du bei **Kinder** ein Kind und klickst auf **Ändern**.
     6. Klick auf **Speichern**.
 
-    <div class="sw-einstellung" markdown>
+    <div class="sw-einstellung sw-schieben" markdown>
     ![Einstellungen unter Windows: die Auswahl des Designs und des Fests](../assets/bilder/windows-einstellung_design-standard-hell.png)
     </div>
 
@@ -29,7 +30,7 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
     1. Öffne die App **Stundenplan**.
     2. Wähle unter **Design** deine Farben.
     3. Wähle unter **Feste** höchstens ein Fest.
-    4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind.
+    4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind und dann auf **Speichern**.
 
     <div class="sw-einstellung" markdown>
     ![Einstellungen in der App: oben die Auswahl des Designs, darunter die Auswahl des Fests](../assets/bilder/android-einstellung_design-standard-hell.png#only-light)
@@ -41,7 +42,7 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
     1. Öffne die App **Stundenplan**.
     2. Wähle bei **Design** deine Farben.
     3. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
-    4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind.
+    4. Für einen Geburtstag tippst du unter **Kinder** auf ein Kind und dann auf **Speichern**.
 
     <div class="sw-einstellung" markdown>
     ![Einstellungen auf dem iPhone: die Auswahl des Designs und des Fests](../assets/bilder/iphone-einstellung_design-standard-hell.png#only-light)
@@ -54,7 +55,8 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
     2. Wähle **Zugänge & Einstellungen …**.
     3. Wähle bei **Design** deine Farben.
     4. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
-    5. Für einen Geburtstag wählst du unter **Kinder** ein Kind.
+    5. Für einen Geburtstag klickst du unter **Kinder** neben dem Kind auf **Ändern**.
+    6. Klick im Fenster des Kindes auf **Speichern**.
 
     <div class="sw-einstellung" markdown>
     ![Einstellungen auf dem Mac: die Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-hell.png#only-light)
@@ -76,8 +78,9 @@ Dafür brauchst du ein eingerichtetes Widget. Text kommt keiner dazu.
 ## Farbvorlagen
 
 **Standard** ist das Königsblau des Widgets. Daneben gibt es sechs Farben zum Aussuchen. Jede
-Farbe gibt es hell und dunkel, je nachdem, wie dein Gerät eingestellt ist: links hell, rechts
-dunkel.
+Farbe gibt es hell und dunkel. Auf Android und iPhone richtet sich das nach deinem Gerät. Unter
+Windows und Mac wählst du es bei **Hintergrund**. Unter Linux wählst du den **Hintergrund** je
+Widget. Linux folgt dem System nicht. Im Bild steht links hell und rechts dunkel.
 
 <div class="sw-vorlagen" markdown>
 <figure markdown="span">
@@ -117,7 +120,7 @@ dunkel.
 </figure>
 </div>
 
-**Goth** bleibt auch dann schwarz, wenn dein Gerät auf hell steht.
+**Goth** bleibt auch dann schwarz, wenn dein Gerät oder dein Hintergrund auf hell steht.
 
 ## Jahreszeiten
 
@@ -149,7 +152,8 @@ Wie bei den Farbvorlagen: links hell, rechts dunkel.
 
 ## Feste
 
-Du wählst höchstens eines der drei Feste. Es gilt zu jedem Design.
+Du wählst höchstens eines der drei Feste. Es gilt zu jedem Design. In der Auswahl heißen sie
+**Weihnachten (Advent bis 6. Jänner)**, **Chanukka** und **Ramadan und Zuckerfest (Eid al-Fitr)**.
 
 ### Weihnachten
 
@@ -160,27 +164,27 @@ Weihnachten beginnt mit dem Advent und endet am 6. Jänner. Das Bild im Kopf wec
 | Im Widget | Wann | Bild im Kopf |
 |---|---|---|
 | ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-hell.png#only-light) ![Stundenplan am zweiten Adventsonntag mit Adventkranz im Kopf](../assets/bilder/android-stundenplan-advent-dunkel.png#only-dark) | **Adventsonntage** | Der Adventkranz. Es brennen so viele Kerzen, wie Advent ist. |
-| ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-hell.png#only-light) ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-dunkel.png#only-dark) | **Die anderen Tage im Advent**, bis 23. Dezember | Jeden Tag ein anderes Bild, hier ein Geschenk. Am 6. Dezember ist es ein Nikolausstiefel. |
+| ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-hell.png#only-light) ![Stundenplan an einem Dienstag im Advent mit einem Geschenk im Kopf](../assets/bilder/android-stundenplan_werktag-advent-dunkel.png#only-dark) | **Die anderen Tage im Advent**, bis 23. Dezember | Jeden Tag ein anderes Bild, hier ein Geschenk. Am 6. Dezember ist es ein Nikolausstiefel, außer es ist ein Adventsonntag. |
 | ![Tests in den Weihnachtsferien mit Christbaum im Kopf](../assets/bilder/android-tests-weihnachten-hell.png#only-light) ![Tests in den Weihnachtsferien mit Christbaum im Kopf](../assets/bilder/android-tests-weihnachten-dunkel.png#only-dark) | **24. Dezember bis 6. Jänner** | Der Christbaum. Am 24. Dezember die Krippe, am 26. ein Engel, am 6. Jänner ein Stern. |
 
 </div>
 
 ### Chanukka
 
-Chanukka wandert durchs Jahr. Die Widgets berechnen den Termin selbst.
+Chanukka wandert durchs Jahr. Die Widgets berechnen den Termin selbst. Es beginnt am Vorabend ab
+16 Uhr und kann bis in den Jänner reichen.
 
 <div class="sw-zeichen sw-feste" markdown>
 
 | Im Widget | Wann | Bild im Kopf |
 |---|---|---|
-| ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-hell.png#only-light) ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-dunkel.png#only-dark) | **Acht Tage** im November oder Dezember | Der Leuchter mit den Lichtern des Abends. Ab 16 Uhr kommt das nächste dazu. |
+| ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-hell.png#only-light) ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-dunkel.png#only-dark) | **Acht Tage**, ab 16 Uhr am Vorabend | Der Leuchter mit den Lichtern des Abends. Ab 16 Uhr kommt das nächste dazu. |
 
 </div>
 
 ### Ramadan und Zuckerfest
 
-In der Auswahl heißt es **Ramadan und Zuckerfest**. Du bekommst immer beides. Beide wandern durchs
-Jahr. Die Widgets berechnen die Termine selbst.
+Du bekommst immer beides. Beide wandern durchs Jahr. Die Widgets berechnen die Termine selbst.
 
 <div class="sw-zeichen sw-feste" markdown>
 
@@ -196,7 +200,9 @@ Jahr. Die Widgets berechnen die Termine selbst.
 Ramadan und Zuckerfest beginnen mit der Sichtung der Mondsichel. Je nach Land und Gemeinde weicht
 der Tag deshalb ab. Du kannst beide um bis zu zwei Tage verschieben.
 
-Die Einstellung erscheint, sobald du dieses Fest gewählt hast. So sieht sie auf Android aus:
+Die Einstellung heißt **Ramadan verschieben (Tage)**. Unter Windows ist sie immer zu sehen, aber
+ausgegraut, solange du ein anderes Fest gewählt hast. Auf den anderen Geräten erscheint sie, sobald
+du dieses Fest gewählt hast. So sieht sie auf Android aus:
 
 <div class="sw-einstellung" markdown>
 ![Einstellung zum Verschieben von Ramadan und Zuckerfest](../assets/bilder/android-einstellung_verschiebung-standard-hell.png#only-light)
@@ -228,10 +234,10 @@ Alle sehen es, auch ohne gewähltes Fest.
 <div class="sw-erklaerung" markdown>
 
 Am Geburtstag zeigt das Widget dieses Kindes Ballons. Die Übersicht zeigt sie, wenn eines der
-Kinder Geburtstag hat.
+Kinder in dieser Übersicht Geburtstag hat.
 
-Du trägst den Geburtstag bei jedem Kind ein, zum Beispiel `14.03.`. Ein Jahr dahinter ist erlaubt,
-die Widgets zeigen es aber nicht.
+Du trägst den Geburtstag bei jedem Kind ein, zum Beispiel `14.03.`. Ein Jahr dahinter ist erlaubt.
+Die Widgets zeigen es aber nicht.
 
 Wer am 29. Februar geboren ist, sieht die Ballons in anderen Jahren am 28. Februar.
 

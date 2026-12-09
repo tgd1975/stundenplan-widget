@@ -69,6 +69,68 @@ final class StoreTests: StoreTestCase {
         }
     }
 
+    /**
+     * iPhone: Die Dateien des Speichers kommen in kein Backup (iCloud) – neu geschriebene, schon vorhandene und
+     * zur Seite gelegte; fremde Dateien bleiben unangetastet. Auf Linux gibt es die Markierung nicht.
+     */
+    func testStoreFilesExcludedFromBackup() throws {
+        // Die Kern-Tests laufen am Mac und unter Linux, nie als iOS: der Vorgabewert des iPhones steht deshalb im Quelltext.
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/StundenplanCore/PrivateFiles.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("#if os(iOS)\n    static var excludeFromBackup = true\n    #else\n    static var excludeFromBackup = false\n"),
+                      "iPhone: Dateien des Speichers ohne Backup, Mac und Linux mit")
+        #if !os(iOS)
+        XCTAssertFalse(PrivateFiles.excludeFromBackup, "Mac: Time Machine sichert weiter")
+        #endif
+        #if canImport(Darwin)
+        func excluded(_ name: String) throws -> Bool? {
+            try dir.appendingPathComponent(name).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        }
+        // Mac-Vorgabe: nichts wird markiert
+        try store.saveAccount(account("m1"), password: "x")
+        XCTAssertEqual(try excluded("config.json"), false)
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("config.json"))
+
+        let before = PrivateFiles.excludeFromBackup
+        PrivateFiles.excludeFromBackup = true
+        defer { PrivateFiles.excludeFromBackup = before }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: dir.appendingPathComponent("state-alt.json"))   // vor dem Update angelegt
+        try Data("x".utf8).write(to: dir.appendingPathComponent("fremd.txt"))
+        let phone = try Store(dir: dir, secrets: secrets, ownFolder: false)
+        try phone.saveAccount(account(), password: "x")
+        phone.saveData(account(), AccountData(fetchedAt: 1))
+        phone.errors.log(UntisError(1, "x"))
+        FileRunState(url: dir.appendingPathComponent("runtime.json")).setLoading(true)
+        for name in ["config.json", "state-a1.json", "state-alt.json", "error.log", "runtime.json"] {
+            XCTAssertEqual(try excluded(name), true, name)
+        }
+        XCTAssertEqual(try excluded("fremd.txt"), false)
+        try Data("kaputt".utf8).write(to: dir.appendingPathComponent("config.json"))   // überschreibt, Markierung bleibt
+        _ = phone.loadConfig()
+        XCTAssertEqual(try excluded("config.unlesbar.json"), true, "zur Seite gelegt, weiter ohne Backup")
+        #endif
+    }
+
+    /** Liegen gebliebene Zwischendateien (Prozess beim Schreiben beendet) räumt der Start weg – laufende bleiben. */
+    func testStartRemovesOrphanedTempFiles() throws {
+        let old = dir.appendingPathComponent(".config.json.\(UUID().uuidString)")
+        let fresh = dir.appendingPathComponent(".state-a1.json.\(UUID().uuidString)")
+        let foreign = dir.appendingPathComponent(".fremd.txt.\(UUID().uuidString)")
+        for url in [old, fresh, foreign] { try Data("{}".utf8).write(to: url) }
+        let past = Date().addingTimeInterval(-PrivateFiles.tempMaxAge - 60)
+        for url in [old, foreign] {
+            try FileManager.default.setAttributes([.modificationDate: past], ofItemAtPath: url.path)
+        }
+        _ = try Store(dir: dir, secrets: secrets, ownFolder: false)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: old.path), "alt: weg")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: fresh.path), "läuft womöglich noch: bleibt")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: foreign.path), "nicht vom Speicher: bleibt")
+        XCTAssertFalse(PrivateFiles.isTempFile(".config.json"))
+        XCTAssertFalse(PrivateFiles.isTempFile("config.json.\(UUID().uuidString)"))
+    }
+
     /** SI-6: Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner; nichts wird gespeichert, auch kein Passwort. */
     func testUnavailableStoreSavesNothingAnywhere() throws {
         let blocker = dir.appendingPathComponent("datei")

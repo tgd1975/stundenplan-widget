@@ -61,6 +61,9 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
   (Speichern wird abgelehnt). Das Passwort ändert `SecItemUpdate`, ein neuer Eintrag entsteht mit `SecItemAdd`.
 - **Dateien (SI-6, SI-7):** `~/Library/Application Support/StundenplanWidget`, Ordner `0700`,
   Dateien `0600`; `error.log` nur mit Fehlertyp und Stelle.
+- **Sicherung:** Ordner und Anmelde-Schlüsselbund bleiben in der Sicherung des Benutzers (Time Machine,
+  eigenes Laufwerk); iCloud Drive gleicht `~/Library` nicht ab. Abweichung vom iPhone, das seine Dateien mit
+  `isExcludedFromBackup` aus jedem Backup nimmt (`PrivateFiles.excludeFromBackup`).
 - **Diagnose (SI-7):** Einstellungen → Fehlerbehandlung → „Diagnose erstellen …“ fragt zuerst im Speichern-Dialog nach
   der Datei und ruft danach die Antworten von WebUntis ab (Abbrechen im Dialog ruft nichts ab). Der Datenkern ersetzt
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); Passwort, Token und

@@ -56,7 +56,40 @@ object WidgetRenderer {
     private val drawLock = Any()
 
     fun takeScreen(id: Int): Screen? = drawn.remove(id)
-    fun forget(id: Int) { drawn.remove(id) }
+    fun forget(id: Int) { drawn.remove(id); scrollTo.remove(id) }
+
+    /**
+     * Zeile, zu der die Liste nach dem Zeichnen scrollt (laufende Stunde; nur Stundenplan und Sammel). Das Zurückscrollen bleibt
+     * möglich: gescrollt wird nur beim Neuzeichnen (Stundenwechsel, Abruf), nicht dauernd.
+     */
+    private val scrollTo = ConcurrentHashMap<Int, Int>()
+
+    /** Wie viele Zeilen sicher in die Liste passen (vorsichtig geschätzt aus der Höhe des Widgets); ohne Höhe: eine. */
+    internal fun visibleRows(heightDp: Int, kidRow: Boolean, tabs: Boolean, compact: Boolean): Int {
+        if (heightDp <= 0) return 1
+        val chrome = 84 + (if (kidRow) 28 else 0) + (if (tabs) 48 else 0)   // Rand, Kopf, Trennlinie, „Stand“; Kindzeile; Reiter
+        val row = if (compact) 34 else 50                                    // kleiner als die Zeile, damit eher zu wenig geschätzt wird
+        return maxOf(1, (heightDp - chrome) / row)
+    }
+
+    /**
+     * Zeile, auf die gescrollt wird, damit die laufende Stunde möglichst weit oben steht. ListView.smoothScrollToPosition richtet
+     * ein Ziel unterhalb am unteren Rand aus, deshalb focus + sichtbare Zeilen − 1 (Näherung); nie über die letzte Zeile.
+     * -1 = nicht scrollen: ohne laufende Stunde (focus < 0), bei der ersten Zeile (die Liste beginnt dort ohnehin) und wenn alle Zeilen
+     * hineinpassen. Jedes Scrollen ist ein Eingriff in die Liste des Startbildschirms; es geschieht nur, wo es etwas bringt.
+     */
+    internal fun scrollTarget(focus: Int, rowCount: Int, visible: Int): Int = when {
+        focus <= 0 || rowCount <= visible -> -1
+        else -> minOf(rowCount - 1, focus + maxOf(1, visible) - 1)
+    }
+
+    private fun applyScroll(mgr: AppWidgetManager, ctx: Context, id: Int) {
+        val target = scrollTo[id] ?: return
+        if (target < 0) return
+        val rv = RemoteViews(ctx.packageName, R.layout.widget)
+        rv.setScrollPosition(R.id.list, target)
+        mgr.partiallyUpdateAppWidget(id, rv)
+    }
 
     /** Alle Widgets aller acht Arten neu zeichnen und den nächsten Weckzeitpunkt setzen. */
     @Suppress("DEPRECATION")   // Sammlungen per RemoteViewsService: ab API 35 abgekündigt, funktioniert weiter (minSdk 26)
@@ -70,6 +103,7 @@ object WidgetRenderer {
             placed = true
             for (id in ids) mgr.updateAppWidget(id, build(ctx, env, id, kind))
             mgr.notifyAppWidgetViewDataChanged(ids, R.id.list)
+            for (id in ids) applyScroll(mgr, ctx, id)
         }
         if (placed) {
             // Stundenwechsel, Tageswechsel (Datumsangaben, Design) und 16 Uhr an Chanukka
@@ -86,6 +120,7 @@ object WidgetRenderer {
         val mgr = AppWidgetManager.getInstance(ctx)
         mgr.updateAppWidget(id, build(ctx, env(ctx), id, k))
         mgr.notifyAppWidgetViewDataChanged(id, R.id.list)
+        applyScroll(mgr, ctx, id)
     }
 
     fun isDark(ctx: Context) =
@@ -96,6 +131,10 @@ object WidgetRenderer {
         val spec = WidgetPrefs.load(ctx, id)
         val s = Present.screen(kind, env.accounts, env.cfg.aliases, env.cfg.display, spec, env.now, env.loading, env.cfg.look)
         drawn[id] = s
+        val options = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
+        val height = listOf(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+            .map { options.getInt(it, 0) }.filter { it > 0 }.minOrNull() ?: 0
+        scrollTo[id] = scrollTarget(s.focus, s.rows.size, visibleRows(height, s.kidName.isNotEmpty(), s.tabs.isNotEmpty(), spec.compact))
         val rv = RemoteViews(ctx.packageName, R.layout.widget)
         val dark = isDark(ctx)
 
@@ -161,6 +200,7 @@ object WidgetRenderer {
         svc.data = Uri.parse("stundenplan://list/$id/${kind.key}")
         @Suppress("DEPRECATION")
         rv.setRemoteAdapter(R.id.list, svc)
+        scrollTo[id]?.takeIf { it >= 0 }?.let { rv.setScrollPosition(R.id.list, it) }
         rv.setEmptyView(R.id.list, R.id.empty)
         rv.setTextViewText(R.id.empty, s.empty)
         Stil.text(ctx, rv, R.id.empty, R.color.muted, s.theme.isAlwaysDark)

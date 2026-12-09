@@ -96,6 +96,9 @@ namespace StundenplanWidget
             w.Id = Cfg.NewWidgetId();
             w.Kind = kind;
             w.Width = Cfg.DefaultWidth;
+            var keys = new List<string>();
+            foreach (var k in AllKids()) keys.Add(k.Key);
+            w.ChildKey = Views.KidForWidget(keys, null);   // genau ein Kind: dieses fest
             return w;
         }
 

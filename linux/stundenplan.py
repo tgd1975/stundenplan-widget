@@ -294,7 +294,7 @@ def cmd_kinder(_args):
 
 def cmd_show(args):
     cfg = konfig.load_config()
-    print(conky.render_plain(cfg, abruf.load_states(cfg, True), konfig.WIDGETS[args.widget], args.kind, konfig.now(), args.bereiche))
+    print(conky.render_plain(cfg, abruf.load_states(cfg, True), konfig.WIDGETS[args.widget], args.kind, konfig.now(), args.bereiche, args.kompakt, args.ueberfaellig))
     return 0
 
 
@@ -325,7 +325,7 @@ def cmd_add_widget(args):
         return 1
     widget = konfig.WIDGET_NAMES[konfig.WIDGETS[args.widget]]
     opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height),
-                tabs=konfig.parse_tabs(args.bereiche))
+                tabs=konfig.parse_tabs(args.bereiche), compact=args.kompakt, overdue=args.ueberfaellig)
     if args.gap:
         opts.update(gapX=args.gap[0], gapY=args.gap[1])
     w = widgets.add_widget(cfg, widget, args.kind, args.position, args.name or "", **opts)
@@ -498,6 +498,8 @@ def main(argv=None):
     a.add_argument("widget", choices=sorted(konfig.WIDGETS), metavar="ART")
     a.add_argument("-k", "--kind", default="alle")
     a.add_argument("--bereiche", default="", help=widgets.BEREICHE_HELP)
+    a.add_argument("--kompakt", action="store_true", help="stundenplan, sammel: kompakte Sicht")
+    a.add_argument("--ueberfaellig", action="store_true", help="hausuebungen, sammel: auch überfällige Hausübungen zeigen")
     a.add_argument("--position", default="top_right", choices=list(widgets.POSITIONS))
     a.add_argument("--gap", type=int, nargs=2, metavar=("X", "Y"), help="Abstand zum Rand (sonst erster freier Platz)")
     a.add_argument("--width", type=int, default=320)

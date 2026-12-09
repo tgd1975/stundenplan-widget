@@ -52,7 +52,11 @@ class FaelleRegelnTest {
     @Test fun listenDerWidgets() {
         for (f in abschnitt(doc, "homework_view"))
             assertEquals(f.getString("name"), f.getJSONArray("ergebnis").objects().map(Faelle::homework),
-                Rules.homeworkView(f.getJSONArray("eingabe").objects().map(Faelle::homework), tag(f.getString("heute"))))
+                Rules.homeworkView(f.getJSONArray("eingabe").objects().map(Faelle::homework), tag(f.getString("heute")),
+                    f.optBoolean("ueberfaellig", false)))
+        for (f in abschnitt(doc, "homework_accent", 5))
+            assertEquals(f.getString("name"), accent(f.getString("ergebnis")),
+                Rules.homeworkAccent(Faelle.homework(f.getJSONObject("hausuebung")), tag(f.getString("heute"))))
         for (f in abschnitt(doc, "exams_view"))
             assertEquals(f.getString("name"), f.getJSONArray("ergebnis").objects().map(Faelle::exam),
                 Rules.examsView(f.getJSONArray("eingabe").objects().map(Faelle::exam), tag(f.getString("heute"))))
@@ -63,6 +67,40 @@ class FaelleRegelnTest {
         for (f in abschnitt(doc, "messages_view"))
             assertEquals(f.getString("name"), f.getJSONArray("ergebnis").objects().map(Faelle::message),
                 Rules.messagesView(f.getJSONArray("eingabe").objects().map(Faelle::message), tag(f.getString("heute")), f.getLong("tage")))
+    }
+
+    private fun accent(token: String) = Accent.values().first { it.token == token }
+
+    @Test fun kompakteZeile() {
+        for (f in abschnitt(doc, "compact_line", 20)) {
+            val o = f.getJSONObject("ergebnis")
+            val soll = Rules.CompactLine(
+                o.optString("period"), o.optString("time"), o.optString("subject"), accent(o.optString("subject_accent")),
+                o.optBoolean("strike"), o.optString("room"), accent(o.optString("room_accent")), o.optString("pill"),
+                accent(o.optString("pill_accent")), accent(o.optString("bar")), o.optBoolean("current"), o.optBoolean("faded"))
+            assertEquals(f.getString("name"), soll, Rules.compactLine(Faelle.lesson(f.getJSONObject("stunde")), zeit(f.getString("jetzt")),
+                f.optBoolean("kurznamen", false), f.optBoolean("raster", true)))
+        }
+    }
+
+    @Test fun obenStehendeStunde() {
+        for (f in abschnitt(doc, "first_visible", 15)) {
+            val stunden = Faelle.lessons(f.getJSONArray("stunden"))
+            val jetzt = zeit(f.getString("jetzt"))
+            val soll = f.getJSONObject("ergebnis")
+            assertEquals(f.getString("name"), listOf(soll.getInt("fokus"), soll.getInt("erste")),
+                listOf(Rules.lessonFocus(stunden, jetzt), Rules.firstVisible(stunden, jetzt, f.getInt("kapazitaet"))))
+        }
+    }
+
+    @Test fun kindAuswahl() {
+        for (f in abschnitt(doc, "kid_choice", 8)) {
+            val kinder = f.getJSONArray("kinder").let { a -> (0 until a.length()).map { a.getString(it) } }
+            val soll = f.getJSONObject("ergebnis")
+            val gespeichert = if (f.has("gespeichert")) f.getString("gespeichert") else null
+            assertEquals(f.getString("name"), listOf(soll.getBoolean("auswahl"), soll.getString("kind")),
+                listOf(Rules.kidChoiceShown(kinder), Rules.kidForWidget(kinder, gespeichert)))
+        }
     }
 
     @Test fun uebersicht() {

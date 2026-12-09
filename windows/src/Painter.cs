@@ -37,10 +37,12 @@ namespace StundenplanWidget
         readonly Dictionary<string, Font> symbolFonts = new Dictionary<string, Font>();   // Zeilensymbole je Zeichen, mit eigener Größe
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
-        int entryLimit = -1, entriesDropped;
+        int entryLimit = -1, entriesDropped, lessonsSkipped, skipLessons, lessonsAt = -1;   // lessonsAt: Nummer des ersten Eintrags der Stunden von heute
         readonly List<string> droppedErrors = new List<string>();   // Fehlerzeilen weggekürzter Abschnitte: sie wandern in den Fuß, eine Fehlerzeile fällt nie weg
         /// Für Tests: die Fehlerzeilen weggekürzter Abschnitte der letzten Zeichnung (sie stehen dann im Fuß).
         public IList<string> DroppedErrorLines { get { return droppedErrors; } }
+        /// Wie viele frühere Stunden oben wegfielen, damit die laufende Stunde bei fester Höhe oben steht (ohne Hinweis im Widget).
+        public int LessonsSkipped { get { return lessonsSkipped; } }
         int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
         bool listMode, listEnd;   // Sammelwidget als Liste: „+ N weitere“ gibt es nur einmal, am Ende
         readonly List<Hit> hits = new List<Hit>();
@@ -114,6 +116,8 @@ namespace StundenplanWidget
         {
             width = w;
             entryLimit = -1;
+            skipLessons = 0;
+            lessonsAt = -1;
             screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
             KidIndex = screen.KidIndex;
             int h = Render(g, false);
@@ -124,7 +128,13 @@ namespace StundenplanWidget
                 {
                     int sum = 0;
                     foreach (int e in entryHeights) sum += e;
-                    entryLimit = Fit.KeepCount(entryHeights.ToArray(), h - sum, MoreHeight(), target);
+                    int[] heights = entryHeights.ToArray();
+                    int fixedPart = h - sum;
+                    // Laufende Stunde oben (Fit.SkipTop): frühere Stunden fallen oben weg, ohne Hinweis, sie zählen nicht in „+ N weitere“.
+                    // Der Block mit den Stunden steht nicht unbedingt vorn: lessonsAt sagt, ab welchem Eintrag seine Zeilen kommen.
+                    Block fb = FocusBlock();
+                    skipLessons = Fit.SkipTop(heights, lessonsAt, fb != null ? fb.Lessons.Count : 0, fb != null ? fb.Focus : -1, fixedPart,
+                                              MoreHeight(), target, out entryLimit);
                     Render(g, false);
                 }
                 h = target;
@@ -303,6 +313,7 @@ namespace StundenplanWidget
             hits.Clear();
             entryHeights.Clear();
             entriesDropped = 0;
+            lessonsSkipped = 0;
             droppedErrors.Clear();
             pendingExtra = 0;
             listEnd = false;
@@ -431,20 +442,76 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Stundenplan
+        /// Der Block mit den Stunden von heute, bei dem die laufende Stunde nicht die erste ist (Block.Focus > 0), wo immer er
+        /// steht; sonst null.
+        Block FocusBlock()
+        {
+            foreach (var b in screen.Blocks) if (b.Lessons != null && b.Focus > 0) return b;
+            return null;
+        }
+
         /// Die Stunden eines Tages; mit more: danach „+ N weitere“, wenn bei fester Höhe welche wegfielen.
         int RenderLessons(Graphics g, bool draw, Block b, int y, int W, int pad, bool more)
         {
-            foreach (var l in b.Lessons)
-                if (TakeEntry(RowHeight())) y = Row(g, draw, l, b.Grid, y, W, pad);
+            // Bei knappem Platz fallen die früheren Stunden oben weg (Measure rechnet skipLessons, für den Block mit den Stunden):
+            // sie zählen nicht als Einträge und nicht in „+ N weitere“.
+            bool focusBlock = ReferenceEquals(b, FocusBlock());
+            if (focusBlock && lessonsAt < 0) lessonsAt = entryHeights.Count;
+            int skip = focusBlock ? Math.Min(skipLessons, b.Lessons.Count) : 0;
+            lessonsSkipped += skip;
+            for (int i = 0; i < b.Lessons.Count; i++)
+            {
+                if (i < skip) continue;
+                var l = b.Lessons[i];
+                if (TakeEntry(RowHeight(l))) y = Row(g, draw, l, b.Grid, y, W, pad);
+            }
             return more ? MoreLine(g, draw, y, pad, W - 2 * pad) : y;
         }
 
-        int RowHeight() { return Math.Max(S(Gestalt.RowMinHeight), fSubject.Height + fSmall.Height + S(8)); }
+        int RowHeight(LessonLine l)
+        {
+            if (l.Compact) return fSubject.Height + S(8);   // eine Zeile: Fach, ohne zweite Zeile
+            return Math.Max(S(Gestalt.RowMinHeight), fSubject.Height + fSmall.Height + S(8));
+        }
+
+        /// Kompakte Stunde (Einstellung „Kompakt – eine Zeile je Stunde“): Balken | Nummer | von–bis | Fach … Marke | Raum.
+        int RowCompact(Graphics g, bool draw, LessonLine l, bool grid, int y, int W, int pad)
+        {
+            int h = RowHeight(l);
+            if (!draw) return y + h;
+            if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));
+            if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + S(2), S(Gestalt.BarWidth), h - S(4)), S(Gestalt.BarRadius));
+
+            Color fg = Tn(l.SubjectTone, l.Dim), muted = Tn(Tone.Muted, l.Dim);
+            int x = pad + S(2), ty = y + (h - fSubject.Height) / 2;
+            int colP = grid ? S(30) : 0, colT = TextW(g, "00:00\u201300:00", fSmall) + S(10);
+            if (grid) DrawT(g, l.Period, fPeriod, muted, new Rectangle(x, ty, colP, fSubject.Height), TextFormatFlags.Left);
+            DrawT(g, l.Start, fSmall, l.IsNow ? C(pal.Accent) : muted, new Rectangle(x + colP, ty, colT, fSubject.Height), TextFormatFlags.Left);
+
+            int xs = x + colP + colT, right = W - pad;
+            int roomW = l.Room.Length == 0 ? 0 : Math.Min(TextW(g, l.Room, fDate), S(90));
+            if (roomW > 0)
+                DrawT(g, l.Room, fDate, l.RoomTone == Tone.Change ? C(pal.Change) : muted, new Rectangle(right - roomW, ty, roomW, fSubject.Height), TextFormatFlags.Right);
+            int pillW = 0;
+            if (l.Pill.Length > 0)
+            {
+                pillW = TextW(g, l.Pill, fPill) + 2 * S(Gestalt.PillPadding);
+                int px = right - roomW - (roomW > 0 ? S(8) : 0) - pillW;
+                var pr = new Rectangle(px, y + (h - fPill.Height - S(2)) / 2, pillW, fPill.Height + S(2));
+                FillRound(g, Tn(l.PillTone), pr, pr.Height / 2);
+                DrawT(g, l.Pill, fPill, C(pal.OnStatus), pr, TextFormatFlags.HorizontalCenter);
+                pillW += S(6);
+            }
+            int subjectW = right - roomW - (roomW > 0 ? S(8) : 0) - pillW - xs;
+            DrawT(g, l.Subject, l.Strike ? fSubjectStrike : fSubject, fg, new Rectangle(xs, ty, subjectW, fSubject.Height), TextFormatFlags.Left);
+            return y + h;
+        }
 
         int Row(Graphics g, bool draw, LessonLine l, bool grid, int y, int W, int pad)
         {
+            if (l.Compact) return RowCompact(g, draw, l, grid, y, W, pad);
             int l1 = fSubject.Height, l2 = fSmall.Height;
-            int h = RowHeight();
+            int h = RowHeight(l);
             if (!draw) return y + h;
 
             if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));

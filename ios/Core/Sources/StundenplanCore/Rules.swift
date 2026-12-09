@@ -185,6 +185,79 @@ enum Rules {
         return ""
     }
 
+    /** Fach: kurz („M“) oder lang („Mathematik“), jeweils mit dem anderen als Ersatz. */
+    static func lessonSubject(_ l: Lesson, shortNames: Bool) -> String {
+        shortNames ? l.subject.ifEmpty(l.subjectLong) : l.subjectLong.ifEmpty(l.subject)
+    }
+
+    /**
+     * Die eine Zeile einer Stunde in der kompakten Sicht (Einstellung „Kompakt – eine Zeile je Stunde“, compact_line in
+     * linux/untis.py): Nummer, Uhrzeit „von–bis“, Fach, Raum, bei einer Änderung die Pill. Farben als Accent.
+     */
+    struct CompactLine: Equatable {
+        var period = ""
+        var time = ""
+        var subject = ""
+        var subjectAccent: Accent = .none
+        var strike = false
+        var room = ""
+        var roomAccent: Accent = .none
+        var pill = ""
+        var pillAccent: Accent = .none
+        var bar: Accent = .none
+        var current = false
+        var faded = false
+    }
+
+    /** `grid`: hat der Tag Stundennummern – sonst entfällt die Spalte. Laufend und vergangen gibt es nur am heutigen Tag. */
+    static func compactLine(_ l: Lesson, _ now: DateTime, shortNames: Bool = false, grid: Bool = true) -> CompactLine {
+        let nowMin = now.minuteOfDay
+        let today = l.date == now.day.untis
+        let current = today && minutes(l.start) <= nowMin && nowMin < minutes(l.end)
+        let past = today && nowMin >= minutes(l.end)
+        let tag = lessonTag(l)
+        let period = !grid ? "" : ((l.periodTo.isEmpty || l.periodTo == l.periodFrom) ? l.periodFrom : Texte.vonBis(l.periodFrom, l.periodTo))
+        let pillAccent: Accent = l.cancelled ? .red : l.exam ? .purple : !tag.isEmpty ? .orange : .none
+        let bar: Accent = l.cancelled ? .red : l.exam ? .purple : l.changed ? .orange : current ? .blue : .none
+        return CompactLine(
+            period: period, time: Texte.vonBis(hhmm(l.start), hhmm(l.end)), subject: lessonSubject(l, shortNames: shortNames),
+            subjectAccent: l.cancelled ? .red : .none, strike: l.cancelled, room: l.room.ifEmpty(l.roomLong),
+            roomAccent: l.roomChanged && !l.cancelled ? .orange : .none,
+            pill: tag == Texte.tagRaumaenderung ? Texte.stundeMarkeRaumKurz : tag, pillAccent: pillAccent, bar: bar,
+            current: current, faded: past || l.cancelled)
+    }
+
+    /**
+     * Welche Stunde bei knappem Platz oben stehen soll (Index in `DayView.lessons`): am heutigen Tag die laufende, in einer
+     * Pause die nächste, vor Beginn die erste; nach der letzten Stunde und an jedem anderen Tag die erste.
+     */
+    static func lessonFocus(_ lessons: [Lesson], _ now: DateTime) -> Int {
+        let today = now.day.untis
+        let nowMin = now.minuteOfDay
+        return lessons.firstIndex { $0.date == today && nowMin < minutes($0.end) } ?? 0
+    }
+
+    /**
+     * Erste gezeigte Stunde, wenn nur `capacity` Stunden passen: `lessonFocus` oben, aber nie weiter, als dass die letzte
+     * Stunde noch unten steht (wie ein Scrollen bis zum Ende der Liste); passt alles, 0.
+     */
+    static func firstVisible(_ lessons: [Lesson], _ now: DateTime, capacity: Int) -> Int {
+        let n = lessons.count
+        if capacity <= 0 || n <= capacity { return 0 }
+        return min(lessonFocus(lessons, now), n - capacity)
+    }
+
+    // ------------------------------------------------------------------ Kind einer Widget-Einstellung
+
+    /** Zeigt die Einstellung die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge (Schlüssel „konto:schülerId“). */
+    static func kidChoiceShown(_ kidKeys: [String]) -> Bool { kidKeys.count != 1 }
+
+    /** Kind eines Widgets: bei genau einem Kind dieses, bei jedem Widget (auch mit „alle“ oder anderem Kind gespeichert; beim Anlegen
+     und bei jeder Anzeige); sonst das gespeicherte (`stored`) oder „alle“. */
+    static func kidForWidget(_ kidKeys: [String], stored: String? = nil) -> String {
+        kidKeys.count == 1 ? kidKeys[0] : (stored ?? WidgetSpec.all)
+    }
+
     /** Nächster Zeitpunkt, an dem sich die Anzeige ändert (Stundenbeginn/-ende, Tageswechsel). */
     static func nextChange(_ lessons: [Lesson], _ now: DateTime) -> DateTime {
         let today = now.day
@@ -216,12 +289,34 @@ enum Rules {
 
     // ------------------------------------------------------------------ Listen für die Widgets
 
-    /** Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage. */
-    static func homeworkView(_ hw: [Homework], _ today: Day) -> [Homework] {
+    /** So weit zurück zeigt die Einstellung „Überfällige Hausübungen zeigen“ (= der Abruf, `homeworkFrom`). */
+    static let homeworkOverdueDays = -homeworkFrom
+
+    /**
+     * Überfällig: nicht erledigt und der Termin liegt vor heute. WebUntis hat dafür kein eigenes Feld (nur `completed` und
+     * `dueDate`, docs/entwicklung/schnittstellen.md); „überfällig“ ist abgeleitet.
+     */
+    static func homeworkOverdue(_ h: Homework, _ today: Day) -> Bool { !h.completed && h.dueDate < today.untis }
+
+    /**
+     * Offene Hausübungen ab heute (nach Fälligkeit), danach erledigte der nächsten Tage. `overdue` (Einstellung des Widgets):
+     * zuerst die überfälligen der letzten `homeworkOverdueDays` Tage.
+     */
+    static func homeworkView(_ hw: [Homework], _ today: Day, overdue: Bool = false) -> [Homework] {
         let t = today.untis
+        let first = today.minus(homeworkOverdueDays).untis
         let order: (Homework, Homework) -> Bool = { a, b in a.dueDate != b.dueDate ? a.dueDate < b.dueDate : a.subject < b.subject }
-        return hw.filter { !$0.completed && $0.dueDate >= t }.stableSorted(by: order) +
+        let late = overdue ? hw.filter { homeworkOverdue($0, today) && $0.dueDate >= first }.stableSorted(by: order) : []
+        return late + hw.filter { !$0.completed && $0.dueDate >= t }.stableSorted(by: order) +
             hw.filter { $0.completed && $0.dueDate >= t }.stableSorted(by: order)
+    }
+
+    /** Orange: nicht erledigt und bis morgen fällig (auch überfällig). */
+    static func homeworkDueSoon(_ h: Homework, _ today: Day) -> Bool { !h.completed && h.dueDate <= today.plus(1).untis }
+
+    /** Farbe einer Hausübung in der Liste: überfällig rot, bis morgen fällig orange, sonst keine. */
+    static func homeworkAccent(_ h: Homework, _ today: Day) -> Accent {
+        homeworkOverdue(h, today) ? .red : homeworkDueSoon(h, today) ? .orange : .none
     }
 
     static func examsView(_ exams: [Exam], _ today: Day) -> [Exam] {

@@ -84,7 +84,7 @@ lesen können:
 |---|---|
 | Windows | unter `%APPDATA%\StundenplanWidget` (Rechte des Benutzerprofils), nie im Programmordner oder unter `%TEMP%` |
 | Android | privater App-Speicher (`MODE_PRIVATE`), nie externer Speicher; `allowBackup="false"` |
-| iPhone | Container der App Group, Dateischutz mindestens `completeFileProtectionUntilFirstUserAuthentication` |
+| iPhone | Container der App Group, Dateischutz mindestens `completeFileProtectionUntilFirstUserAuthentication`; Dateien des Speichers mit `isExcludedFromBackup` (kein iCloud- und kein Computer-Backup), markiert schon an der Zwischendatei vor dem ersten Byte |
 | Linux | `~/.config/stundenplan-widget` und `~/.cache/stundenplan-widget`: Ordner `0700`, Dateien `0600`, unabhängig von der `umask`; nie unter `/tmp` |
 | Mac | `~/Library/Application Support/StundenplanWidget`: Ordner `0700`, Dateien `0600`, unabhängig von der `umask`; nie unter `/tmp` |
 
@@ -159,7 +159,7 @@ Geprüft am 2026-12-08 am Code von `main` und dem Stand von RF-3.
 |---|---|---|---|---|---|
 | SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`, kein Rückfall) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall; der Eintrag trägt eine Kennung statt Benutzer, Schule und Server, auf der Befehlszeile von `secret-tool` steht kein Zugangsname, außer beim Umzug alter Einträge: scheitert er, bei jedem weiteren Versuch) | erfüllt (Anmelde-Schlüsselbund, nicht synchronisiert, kein Rückfall) |
 | SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2 und 1.3 ausdrücklich; Ausnahme für den Mock nur in Testbuilds, `#if MOCK`) | erfüllt (`http://` abgelehnt, nur TLS 1.2 und 1.3; Ausnahme nur im Debug-Build) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme, TLS ab 1.2 ausdrücklich; Ausnahme nur in `#if DEBUG`) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python; kein Schalter, Tests ersetzen `url_allowed`) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme, TLS ab 1.2 ausdrücklich; Ausnahme nur in `#if DEBUG`) |
-| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | erfüllt (Ordner `0700`, Dateien `0600`, auch Widget- und Autostart-Dateien; im Dateinamen und in der Befehlszeile nur die Kennung, kein Zugangsname) | erfüllt (Ordner `0700`, Dateien `0600`) |
+| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt (App Group, Dateischutz, kein Backup seit #143) | erfüllt (Ordner `0700`, Dateien `0600`, auch Widget- und Autostart-Dateien; im Dateinamen und in der Befehlszeile nur die Kennung, kein Zugangsname) | erfüllt (Ordner `0700`, Dateien `0600`) |
 | SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | erfüllt (`get.sh` bricht ohne Prüfsumme ab) | erfüllt (ZIP in `SHA256SUMS.txt`) |
 | SI-11 (Altdaten) | erfüllt | – | – | erfüllt | – (keine Vorversion) |
 

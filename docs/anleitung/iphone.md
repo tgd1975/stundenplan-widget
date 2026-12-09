@@ -1,8 +1,8 @@
 # iPhone und iPad
 
 Nach dieser Seite zeigen Widgets auf deinem iPhone oder iPad Stundenplan, Hausübungen, Tests,
-Klassenbucheinträge, Abwesenheiten und Mitteilungen. Die App gibt es nicht im App Store. Du installierst sie von einem Computer aus mit
-dem Programm AltStore.
+Klassenbucheinträge, Abwesenheiten und Mitteilungen. Die App gibt es nicht im App Store. Du
+installierst sie von einem Computer aus mit dem Programm AltStore.
 
 <!-- geprueft: iphone -->
 
@@ -44,30 +44,6 @@ Du brauchst:
 6. Öffne die App **Stundenplan** und richte einen [Zugang](zugaenge.md) ein.
 7. Schau unten unter **Info** nach. Dort steht **Datenaustausch mit Widgets: OK**.
 
-## So aktualisierst du die App
-
-1. Öffne in Safari die [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) und
-   lade die neue Datei `StundenplanWidget-iOS-….ipa`.
-2. Öffne **AltStore**, tippe auf **My Apps** und dann auf **+**. Wähle die Datei.
-3. Öffne die App und schau unten unter **Info** nach. Dort muss **Datenaustausch mit Widgets: OK**
-   stehen.
-
-Die neue Version ersetzt die alte. Das Verlängern nach 7 Tagen ist etwas anderes: Es steht
-[weiter unten](#wenn-die-7-tage-ablaufen).
-
-## So stellst du alles ein
-
-Öffne die App **Stundenplan**. Sie hat diese Abschnitte untereinander:
-
-- **Zugänge:** einen Zugang hinzufügen, ändern oder entfernen. Tipp dazu auf den Zugang.
-- **Kinder:** Anzeigename und Geburtstag jedes Kindes
-- **Anzeige:** Kurze Fachnamen, Lehrkraft anzeigen und wie oft die Daten laden
-- **Design** und **Feste:** siehe [Design & Feste](design.md)
-- **Widgets:** die **Vorschau der Widgets** und eine Anleitung zum Hinzufügen
-- **Info** und **Fehlerbehandlung:** siehe unten
-
-Eine Änderung gilt sofort.
-
 ## So kommt ein Widget auf den Home-Bildschirm
 
 1. Drück lange auf eine freie Stelle und tippe auf **Bearbeiten** → **Widget hinzufügen**. Unter
@@ -77,44 +53,29 @@ Eine Änderung gilt sofort.
 3. Wische zur Größe **mittel** oder **groß** und tippe auf **Widget hinzufügen**. Auf dem iPad
    gibt es auch **extra groß**.
 4. Drück lange auf das Widget und tippe auf **Widget bearbeiten**.
-5. Wähle bei **Kind** ein Kind oder **Alle**. Beim Sammelwidget wählst du auch die
-   **Darstellung** (Liste oder Reiter) und die **Bereiche**.
+5. Wähle bei **Kind** ein Kind oder **Alle**. Mit nur einem Kind gilt dieses fest.
+6. Beim Stundenplan kannst du **Kompakt – eine Zeile je Stunde** einschalten. Bei den Hausübungen
+   gibt es **Überfällige Hausübungen zeigen (bis 7 Tage)**. Das Sammelwidget hat beide Schalter,
+   dazu die **Darstellung** (Liste oder Reiter) und die **Bereiche**.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie
 aussehen, zeigt die App unter **Vorschau der Widgets**. Zwei gleiche Widgets mit derselben
 Kindwahl wechseln mit ◀ ▶ gemeinsam.
 
-## So öffnest du die Info
+## So stellst du alles ein
 
-Die **Info** steht in der App ganz unten, unter den Einstellungen. Sie zeigt:
+Öffne die App **Stundenplan**. Sie hat diese Abschnitte untereinander:
 
-- Name und Version der App
-- den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
-- das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
-- Links zu Website, Anleitung für iPhone, Quelltext und „Problem melden“ sowie **Auf meinem Gerät geprüft**: Das öffnet im Browser das Formular für die Seite [Geprüfte Geräte](geprueft.md), schon mit Plattform, Gerät, Betriebssystem und Version der Widgets ausgefüllt (nie mit Namen, Schulen oder Zugängen). GitHub sieht diese Angaben schon beim Öffnen. Ein Eintrag entsteht erst, wenn du abschickst; vorher kannst du alles ändern. [Mehr dazu](datenschutz.md#die-meldung-auf-meinem-gerat-gepruft)
-- die Zeile „© 2026 tgd1975 · MIT-Lizenz“ und darunter **Lizenztext anzeigen**
-- **Datenaustausch mit Widgets**, wie oben beschrieben
+- **Zugänge:** einen Zugang hinzufügen, ändern oder entfernen. Tipp dazu auf den Zugang.
+- **Kinder:** Anzeigename und Geburtstag jedes Kindes
+- **Anzeige:** **Kürzel statt Namen**, **Lehrkraft anzeigen** und **Aktualisieren**, also wie oft
+  die Daten laden
+- **Design** und **Feste:** siehe [Design & Feste](design.md)
+- **Widgets:** die **Vorschau der Widgets** und eine Anleitung zum Hinzufügen
+- **Info** und **Fehlerbehandlung:** siehe unten
 
-Darunter folgt **Fehlerbehandlung**. Dort stehen die Versionen von App und iOS. Namen, Schulen und
-Zugänge stehen nicht darin. Mit **Kopieren** legst du den Text in die Zwischenablage. Füg ihn in
-eine Fehlermeldung ein.
-
-## So erstellst du eine Diagnose
-
-Fehlt ein Eintrag oder stimmt etwas nicht? Dann hilft eine Diagnose-Datei. Sie zeigt, wie WebUntis
-auf deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
-
-1. Such in der App unten den Abschnitt **Fehlerbehandlung**.
-2. Tipp auf **Diagnose erstellen …**.
-3. Warte kurz. Die App zeigt „Diagnose wird erstellt … (kann eine halbe Minute dauern)“.
-4. Es öffnet sich **Teilen**. Wähl dort, wohin die Datei `stundenplan-diagnose.json` soll, zum
-   Beispiel Mail oder **In Dateien sichern**.
-
-Namen und Texte werden durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern;
-Passwörter kommen nie hinein. Sieh die Datei vor dem Weitergeben kurz durch. Häng sie dann an ein
-[Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
-
-Steht dort „Bitte zuerst einen Zugang hinzufügen.“, fehlt dir noch ein Zugang. Steht dort „Die Diagnose konnte nicht erstellt werden.“, versuch es noch einmal.
+Einen Zugang und ein Kind speicherst du in ihrer Ansicht mit **Speichern**. Alles andere gilt
+sofort.
 
 ## Wenn die 7 Tage ablaufen
 
@@ -129,24 +90,6 @@ Verlängern geht alles weiter.
 
 Steht in der App **Datenaustausch mit Widgets: nicht verfügbar**? Dann geht die App, aber die
 Widgets sehen ihre Daten nicht. Installiere die App mit AltStore neu.
-
-## Wenn etwas nicht geht
-
-Such zuerst in den [Häufigen Fragen](faq.md). Zeigt ein Widget alte Daten,
-[lade neu](#so-ladst-du-in-der-app-neu). Hilft das nicht, erstell eine
-[Diagnose](#so-erstellst-du-eine-diagnose).
-
-## So lädst du in der App neu
-
-Tippe im Widget neben die Einträge oder auf die Fehlerzeile. Dann öffnet sich die App. Zieh dort
-die Anzeige nach unten. Beim Öffnen lädt die App auch von selbst, wenn die Daten alt sind.
-
-## So entfernst du die App
-
-1. Öffne die App, tipp auf einen Zugang und wähl **Zugang entfernen**. Das löscht den Zugang und
-   seine gespeicherten Daten von diesem iPhone.
-2. Drück lange auf die App und wähl **App entfernen**. Die Widgets verschwinden damit auch.
-3. Öffne **AltStore**. Dort verlängert nichts mehr die App.
 
 ## Wenn du lieber Sideloadly nimmst
 
@@ -163,6 +106,43 @@ schaltest den Entwicklermodus ein, wie oben. Nach 7 Tagen wiederholst du das all
 
     Die 7 Tage sind eine Regel von Apple für kostenlose Apple-IDs. Mit einer neuen Version von iOS
     kann sich das ändern.
+
+## So öffnest du die Info
+
+Die **Info** steht in der App ganz unten, unter den Einstellungen. Darunter folgt die
+**Fehlerbehandlung** mit **Diagnose erstellen …**. Alles dazu steht auf der Seite
+[Info und Diagnose](diagnose.md).
+
+## Wenn etwas nicht geht
+
+Such zuerst in den [Häufigen Fragen](faq.md). Zeigt ein Widget alte Daten, tipp im Widget auf ⟳
+oder auf Titel oder Datum. Das Widget lädt dann neu, ohne dass sich die App öffnet. Neu laden geht
+auch [in der App](#so-ladst-du-in-der-app-neu). Hilft das nicht, erstell eine
+[Diagnose](diagnose.md#so-erstellst-du-eine-diagnose).
+
+## So lädst du in der App neu
+
+Öffne die App und zieh die Anzeige nach unten. Die App öffnet sich auch, wenn du im Widget neben
+die Einträge tippst. Du kannst auch bei den Zugängen auf **Jetzt
+aktualisieren** tippen. Beim Öffnen lädt die App auch von selbst, wenn die Daten alt sind.
+
+## So aktualisierst du die App
+
+1. Öffne in Safari die [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) und
+   lade die neue Datei `StundenplanWidget-iOS-….ipa`.
+2. Öffne **AltStore**, tippe auf **My Apps** und dann auf **+**. Wähle die Datei.
+3. Öffne die App und schau unten unter **Info** nach. Dort muss **Datenaustausch mit Widgets: OK**
+   stehen.
+
+Die neue Version ersetzt die alte. Das Verlängern nach 7 Tagen ist etwas anderes: Es steht
+[weiter oben](#wenn-die-7-tage-ablaufen).
+
+## So entfernst du die App
+
+1. Öffne die App, tipp auf einen Zugang und wähl **Zugang entfernen**. Das löscht den Zugang und
+   seine gespeicherten Daten von diesem iPhone.
+2. Drück lange auf die App und wähl **App entfernen**. Die Widgets verschwinden damit auch.
+3. Öffne **AltStore**. Dort verlängert nichts mehr die App.
 
 ## Weiter
 
