@@ -194,6 +194,7 @@ namespace StundenplanWidget
             text.Append("\n\n");
             if (d.MessagesError.Length > 0) text.Append(Texte.TestMitteilungenNichtVerfuegbar(d.MessagesError));
             else text.Append(Texte.TestHaken(Views.MessagesSummary(d.Messages.Count)));
+            text.Append("\n\n").Append(d.ServerVersion.Length > 0 ? Texte.TestWebuntisVersion(d.ServerVersion) : Texte.TestWebuntisVersionUnbekannt);
             if (d.Error.Length > 0) text.Append("\n\n").Append(Texte.FehlerZeile(d.Error));
             return text.ToString();
         }

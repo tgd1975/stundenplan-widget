@@ -116,6 +116,7 @@ namespace StundenplanWidget
         public DateTime FetchedAt = DateTime.MinValue;
         public string Error = "";   // Kontofehler (Anmeldung, Netz)
         public int ErrorCode;
+        public string ServerVersion = "";   // WebUntis-Version der Schule („2027.5.4“), leer = unbekannt
 
         public bool HasData { get { return FetchedAt != DateTime.MinValue; } }
 
@@ -142,6 +143,7 @@ namespace StundenplanWidget
             d["fetchedAt"] = FetchedAt == DateTime.MinValue ? "" : FetchedAt.ToString("o", CultureInfo.InvariantCulture);
             d["error"] = Error;
             d["errorCode"] = ErrorCode;
+            d["serverVersion"] = ServerVersion;
             return d;
         }
 
@@ -152,6 +154,7 @@ namespace StundenplanWidget
             a.MessagesError = Json.Str(d, "messagesError");
             a.Error = Json.Str(d, "error");
             a.ErrorCode = Json.Int(d, "errorCode");
+            a.ServerVersion = Json.Str(d, "serverVersion");
             DateTime t;
             if (DateTime.TryParse(Json.Str(d, "fetchedAt"), CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out t))
                 a.FetchedAt = t;
@@ -224,6 +227,8 @@ namespace StundenplanWidget
         public bool Connection;
         /// Fehler des ganzen Zugangs (Neuanmeldung gescheitert), nicht eines Bereichs.
         public bool Account;
+        /// Die Antwort ließ sich nicht lesen (Aufbau anders als erwartet), kein Netz- oder Rechtefehler.
+        public bool UnexpectedAnswer;
         public UntisException(int code, string message) : this(code, message, null) { }
         public UntisException(int code, string message, string fixedText) : this(code, message, fixedText, false) { }
         public UntisException(int code, string message, string fixedText, bool connection) : base(message)

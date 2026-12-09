@@ -104,7 +104,8 @@ partial class T
         Check("calls: what, status, body", shape, calls == null ? "null" : calls.Count + " Aufrufe");
         Check("Aufrufe der Sitzung aufgezeichnet", whats.Contains("rpc:authenticate") && whats.Contains("api/rest/view/v1/app/data") && whats.Contains("rpc:logout")
               && whats.Exists(delegate (string w) { return w.EndsWith("/exams"); }), string.Join(",", whats.ToArray()));
-        Check("Reihenfolge der Schlüssel wie unter Linux", json.IndexOf("\"account\"") < json.IndexOf("\"error\"") && json.IndexOf("\"error\"") < json.IndexOf("\"children\"")
+        Check("Version der Schule im Eintrag (Zugang 1) und unbekannt bei Anmeldefehler (Zugang 3)", Json.Str(a1, "serverVersion") == "2027.5.4" && Json.Str(a3, "serverVersion") == "", Json.Str(a1, "serverVersion"));
+        Check("Reihenfolge der Schlüssel wie unter Linux", json.IndexOf("\"account\"") < json.IndexOf("\"error\"") && json.IndexOf("\"error\"") < json.IndexOf("\"serverVersion\"") && json.IndexOf("\"serverVersion\"") < json.IndexOf("\"children\"")
               && json.IndexOf("\"children\"") < json.IndexOf("\"sectionErrors\"") && json.IndexOf("\"sectionErrors\"") < json.IndexOf("\"messagesError\"")
               && json.IndexOf("\"messagesError\"") < json.IndexOf("\"calls\""), "");
 
@@ -441,7 +442,7 @@ partial class T
         made["fremde_ausnahme"] = UntisException.ReportOf(new InvalidOperationException(Leak + " in C:\\Users\\max\\geheim.txt"));
         var down = Acc("max", "geheim"); down.Server = "http://127.0.0.1:1";   // nichts hört dort: Verbindung abgelehnt
         made["verbindung"] = (string)Diagnose.AccountEntry(1, down, DateTime.Today, new Dictionary<string, int>())["error"];
-        Get(Mock + "/_config?classreg=0");
+        Get(Mock + "/_config?classregWeb=404&classreg=0");
         try
         {
             var entry = Diagnose.AccountEntry(1, Acc("max", "geheim"), DateTime.Today, new Dictionary<string, int>());
@@ -449,7 +450,7 @@ partial class T
             string c = ((Dictionary<string, object>)secs[0]).ContainsKey("classreg") ? (string)((Dictionary<string, object>)secs[0])["classreg"] : "(kein Fehler)";
             made["klassenbuch_nicht_freigegeben"] = c;
         }
-        finally { Get(Mock + "/_config?classreg=1"); }
+        finally { Get(Mock + "/_config?classregWeb=200&classreg=1"); }
 
         // Art → was gilt. Verbindungsfehler: Windows kennt eine Art („Keine Verbindung (<Typname der inneren Ausnahme>)“),
         // Zertifikat und Zeitüberschreitung haben dort keinen eigenen Text. Schlüsselbund: gibt es unter Windows nicht

@@ -211,7 +211,43 @@ namespace StundenplanWidget
         public const string UnexpectedFixed = Texte.FehlerUnerwartetKurz;
 
         /// Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3).
-        public static UntisException Unexpected() { return new UntisException(0, UnexpectedFixed); }
+        public static UntisException Unexpected() { return new UntisException(0, UnexpectedFixed) { UnexpectedAnswer = true }; }
+
+        /// Eine unerwartete Antwort nennt die WebUntis-Version, mit der sie nicht geprüft ist (Anzeige). Der feste Text
+        /// der Diagnose bleibt wie er ist (SI-7: nichts vom Server); ohne bekannte Version und bei jedem anderen Fehler
+        /// bleibt alles beim Alten.
+        public static UntisException WithVersion(UntisException e, string version)
+        {
+            if (!e.UnexpectedAnswer || string.IsNullOrEmpty(version)) return e;
+            var o = new UntisException(e.Code, Texte.FehlerUnerwartetVersion(version), e.Fixed, e.Connection);
+            o.Account = e.Account; o.UnexpectedAnswer = true;
+            return o;
+        }
+
+        /// Die Version steht in den Adressen der Skripte der Startseite (…/WebUntis/static/2027.5.4/…); nur Ziffern und
+        /// Punkte werden übernommen (SI-7: nie freier Text vom Server).
+        static readonly Regex VersionRe = new Regex(@"static/([0-9]{4}\.[0-9]{1,4}\.[0-9]{1,4})\b", RegexOptions.CultureInvariant);
+
+        public static string VersionIn(string html)
+        {
+            Match m = VersionRe.Match(html ?? "");
+            return m.Success ? m.Groups[1].Value : "";
+        }
+
+        /// WebUntis-Version der Schule aus der Startseite (ein GET ohne Cookie); "" = unbekannt. Scheitert der Abruf oder
+        /// steht keine Version darin, ist das kein Fehler.
+        public string ServerVersion()
+        {
+            try
+            {
+                string text;
+                var h = new Dictionary<string, string>();
+                h["Accept"] = "text/html";
+                int status = Http("GET", WebUrl(), h, null, out text);
+                return status == 200 ? VersionIn(text) : "";
+            }
+            catch (UntisException) { return ""; }
+        }
 
         /// Ein Bereich in einem Aufruf: das Ergebnis, oder der Fehler des Bereichs in err. Fehler des Zugangs (Account)
         /// gehen weiter; jede andere Ausnahme beim Auslesen ist ein Fehler des Bereichs mit festem Text (RFB-3).
@@ -339,7 +375,7 @@ namespace StundenplanWidget
                 throw ParseFailure(method);
             }
             var root = Json.Obj(parsed);
-            if (root == null) throw new UntisException(0, Texte.FehlerUnerwartet(method), UnexpectedFixed);
+            if (root == null) throw new UntisException(0, Texte.FehlerUnerwartet(method), UnexpectedFixed) { UnexpectedAnswer = true };
             if (status >= 500 && !root.ContainsKey("result") && !root.ContainsKey("error")) throw HttpError(status, text, method);
             if (Trace != null)
             {
@@ -479,7 +515,7 @@ namespace StundenplanWidget
                 }
                 return data;
             }
-            throw new UntisException(0, Texte.FehlerUnerwartet(path), UnexpectedFixed);
+            throw new UntisException(0, Texte.FehlerUnerwartet(path), UnexpectedFixed) { UnexpectedAnswer = true };
         }
 
         static string LastSegment(string path)

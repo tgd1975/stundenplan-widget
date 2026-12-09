@@ -272,6 +272,10 @@ namespace StundenplanWidget
             return "Unerwartete Antwort (" + was + ").";
         }
         public const string FehlerUnerwartetKurz = "Unerwartete Antwort.";
+        public static string FehlerUnerwartetVersion(string version)
+        {
+            return "Unerwartete Antwort – mit WebUntis " + version + " nicht geprüft.";
+        }
         public static string FehlerWebuntisCode(string code, string meldung)
         {
             return "WebUntis-Fehler " + code + ": " + meldung;
@@ -443,6 +447,11 @@ namespace StundenplanWidget
             return "nicht verfügbar – " + fehler;
         }
         public const string TestVerbindungOk = "Verbindung OK.";
+        public static string TestWebuntisVersion(string version)
+        {
+            return "WebUntis-Version: " + version;
+        }
+        public const string TestWebuntisVersionUnbekannt = "WebUntis-Version: unbekannt";
         public static string UebersichtEintragDetail(string tag, string titel)
         {
             return tag + ": " + titel;

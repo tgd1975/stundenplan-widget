@@ -267,11 +267,32 @@ namespace StundenplanWidget
             return list;
         }
 
-        /// Klassenbucheinträge (Bereich "classreg").
+        /// Klassenbucheinträge (Bereich "classreg"): zuerst der Web-Abruf der Weboberfläche; scheitert er mit 400, 403,
+        /// 404 oder 405, der JSON-RPC-Rückfall getClassregEvents. „Nicht freigegeben“ nur, wenn auch der -32601 meldet.
         public List<ClassregItem> GetClassreg(Child child, DateTime today)
         {
             DateTime start = today.AddDays(ClassregFrom);
             var list = new List<ClassregItem>();
+            try
+            {
+                var data = Legacy("api/classreg/classregevents", "startDate", ToUntisDate(start), "endDate", ToUntisDate(today),
+                                  "studentId", child.Id);
+                object rows = Json.Get(data, "rows");
+                ExpectList(rows);
+                var rowList = Json.Arr(rows);
+                if (rowList != null)
+                    foreach (object o in rowList)
+                    {
+                        var c = Parse.ClassregRow(Json.Obj(o), child);
+                        if (c != null) list.Add(c);
+                    }
+                return list;
+            }
+            catch (UntisException ex)
+            {
+                if (ex.Code != 400 && ex.Code != 403 && ex.Code != 404 && ex.Code != 405) throw;
+            }
+            list.Clear();
             var el = new Dictionary<string, object>();
             el["id"] = child.Id; el["type"] = 5;
             var p = new Dictionary<string, object>();
