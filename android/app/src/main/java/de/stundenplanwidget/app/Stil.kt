@@ -3,11 +3,33 @@ package de.stundenplanwidget.app
 import android.content.Context
 import android.content.res.Configuration
 import android.os.Build
+import android.text.SpannableString
+import android.text.Spanned
+import android.text.style.RelativeSizeSpan
 import android.widget.RemoteViews
 import de.stundenplanwidget.app.core.Accent
 
 /** Farben und Formen der Gestaltung (docs/gestaltung/README.md) als Ressourcen. */
 object Stil {
+    /**
+     * Faktor auf die Schriftgröße des Zeilensymbols (★ ✉ ☐ ✎ vor dem Titel, 14 sp): die Systemschrift zeichnet sie unterschiedlich
+     * groß, so wirken sie gleich groß (gemessen an den Bildern der CI: größte Kantenlänge wie beim ★). Alles andere bleibt bei 1.
+     * Die Faktoren je Plattform stehen in docs/gestaltung/README.md.
+     */
+    fun symbolFaktor(symbol: String): Float = when (symbol) {
+        "\u2709" -> 1f      // ✉
+        "\u2610" -> 1f      // ☐
+        "\u270E" -> 1f      // ✎
+        else -> 1f
+    }
+
+    /** Das Zeilensymbol mit seiner Größe; ohne Faktor der Text selbst. */
+    fun symbol(symbol: String): CharSequence {
+        val f = symbolFaktor(symbol)
+        if (f == 1f || symbol.isEmpty()) return symbol
+        return SpannableString(symbol).apply { setSpan(RelativeSizeSpan(f), 0, symbol.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE) }
+    }
+
     /** Farbressource eines Status, `default` ohne Status. */
     fun color(accent: Accent, default: Int): Int = when (accent) {
         Accent.RED -> R.color.cancel
