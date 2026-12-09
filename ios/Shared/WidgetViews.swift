@@ -314,6 +314,7 @@ struct RowView: View {
                         Text(row.icon + "\u{FE0E}").font(.system(size: iconSize(row.icon), weight: .semibold))
                             .foregroundStyle(tinted(row.iconAccent))
                             .frame(width: iconBase * 1.3, height: iconBase * 1.4)   // feste Box wie auf Android (20 dp): Titel fluchten, Zeilenhöhe bleibt
+                            .offset(y: row.icon == Texte.symbolMitteilung ? -iconBase * 0.15 : 0)   // ✉ sitzt in seiner Schrift tiefer als ★
                     }
                     Text(row.title).font(.caption.weight(.semibold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
