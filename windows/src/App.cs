@@ -95,7 +95,7 @@ namespace StundenplanWidget
             var w = new WidgetDef();
             w.Id = Cfg.NewWidgetId();
             w.Kind = kind;
-            w.Compact = kind == "all";   // das Sammelwidget ist neu kompakt (eine Zeile je Stunde)
+            w.Compact = WidgetDef.CompactDefault(kind);   // das Sammelwidget ist neu kompakt (eine Zeile je Stunde)
             w.Width = Cfg.DefaultWidth;
             var keys = new List<string>();
             foreach (var k in AllKids()) keys.Add(k.Key);

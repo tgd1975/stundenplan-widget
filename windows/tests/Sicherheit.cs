@@ -75,6 +75,15 @@ partial class T
             var c5 = Config.Load();
             Check("ohne sections: alle Bereiche, alte Zeilen ignoriert", c5.Widgets.Count == 3 && c5.Widgets[0].Sections.Count == 0 && Views.ShownSections(c5.Widgets[0].Sections).Count == 6
                   && c5.Widgets[1].Kind == "messages" && c5.Widgets[2].Sections.Count == 0, c5.Widgets.Count.ToString());
+            // Kompakt ohne gespeicherten Wert: beim Sammelwidget an (die Vorgabe wie bei App.NewWidgetDef), sonst aus; ein gespeichertes Aus bleibt aus
+            Check("Kompakt: Vorgabe der Art", WidgetDef.CompactDefault("all") && !WidgetDef.CompactDefault("timetable") && !WidgetDef.CompactDefault("overview"), "");
+            Check("Kompakt ohne gespeicherten Wert: Sammel an, sonst aus", c5.Widgets[0].Compact && !c5.Widgets[1].Compact && c5.Widgets[2].Compact,
+                  c5.Widgets[0].Compact + " " + c5.Widgets[1].Compact + " " + c5.Widgets[2].Compact);
+            File.WriteAllText(cfgFile, "version=2\r\nwidget.w1.kind=all\r\nwidget.w1.compact=0\r\nwidget.w2.kind=all\r\nwidget.w2.compact=1\r\nwidget.w3.compact=1\r\nwidget.w3.kind=timetable\r\n",
+                              new UTF8Encoding(false));
+            var c6 = Config.Load();
+            Check("Kompakt gespeichert: Aus bleibt aus, Ein bleibt ein", !c6.Widgets[0].Compact && c6.Widgets[1].Compact && c6.Widgets[2].Compact,
+                  c6.Widgets[0].Compact + " " + c6.Widgets[1].Compact + " " + c6.Widgets[2].Compact);
 
             // Zwischenspeicher je Zugang
             var data = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today);

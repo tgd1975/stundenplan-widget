@@ -72,7 +72,7 @@ partial class T
         foreach (var art in arten)
         {
             var widget = BilderWidget(art[0]);
-            widget.Compact = art[0] == "all";   // das Sammelwidget kompakt, wie App.NewWidgetDef es neu anlegt
+            widget.Compact = WidgetDef.CompactDefault(art[0]);   // das Sammelwidget kompakt, wie App.NewWidgetDef es neu anlegt
             Bitmap hell = BilderZeichnen("windows-" + art[1] + "-standard-hell", board, widget, false);
             Bitmap dunkel = BilderZeichnen("windows-" + art[1] + "-standard-dunkel", board, widget, true);
             Check("Bild " + art[1] + ": hell und dunkel unterscheiden sich", Brightness(hell.GetPixel(2, 2)) > Brightness(dunkel.GetPixel(2, 2)) + 100,

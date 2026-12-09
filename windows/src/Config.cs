@@ -34,6 +34,8 @@ namespace StundenplanWidget
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
         public int Height;                     // 0 = so hoch wie der Inhalt, sonst fest (kürzt ganze Einträge)
         public bool TopMost;
+        /// Vorgabe von „Kompakt“ für ein neues Widget und für eines ohne gespeicherten Wert: beim Sammelwidget an.
+        public static bool CompactDefault(string kind) { return kind == "all"; }
         public WidgetDef Clone()
         {
             var w = (WidgetDef)MemberwiseClone();
@@ -45,7 +47,8 @@ namespace StundenplanWidget
     /// Einstellungen in %APPDATA%\StundenplanWidget\config.txt (Passwörter per DPAPI verschlüsselt).
     /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>
     /// (sections: Bereiche des Sammelwidgets, kommagetrennt, leer = alle;
-    /// compact und overdue: 1 = ein, fehlt = aus; beim Sammelwidget ist compact für neue Widgets ein),
+    /// compact und overdue: 1 = ein, 0 = aus; fehlt die Zeile, gilt bei overdue aus und bei compact die Vorgabe der Art:
+    /// beim Sammelwidget ein, sonst aus),
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
@@ -183,6 +186,7 @@ namespace StundenplanWidget
             c.ReadGlobals(map);
             var accounts = new Dictionary<string, Account>();
             var widgets = new Dictionary<string, WidgetDef>();
+            var compactGelesen = new HashSet<string>();
             foreach (var kv in lines)
             {
                 string k = kv.Key, v = kv.Value;
@@ -212,7 +216,7 @@ namespace StundenplanWidget
                         case "kind": w.Kind = Array.IndexOf(Kinds, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
                         case "child": w.ChildKey = v.Trim(); break;
                         case "sections": w.Sections = ParseSections(v); break;
-                        case "compact": w.Compact = v.Trim() == "1"; break;
+                        case "compact": w.Compact = v.Trim() == "1"; compactGelesen.Add(w.Id); break;
                         case "overdue": w.Overdue = v.Trim() == "1"; break;
                         case "x": w.X = ToInt(v, int.MinValue); break;
                         case "y": w.Y = ToInt(v, int.MinValue); break;
@@ -224,6 +228,8 @@ namespace StundenplanWidget
                 else if (k.StartsWith("alias.") && k.Length > 6 && v.Trim().Length > 0) c.Aliases[k.Substring(6)] = v.Trim();
                 else if (k.StartsWith("birthday.") && k.Length > 9 && v.Trim().Length > 0) c.Birthdays[k.Substring(9)] = v.Trim();
             }
+            foreach (var w in c.Widgets)   // ohne gespeicherten Wert: die Vorgabe der Art
+                if (!compactGelesen.Contains(w.Id)) w.Compact = WidgetDef.CompactDefault(w.Kind);
             // SI-11: ein nur Base64-kodiertes Passwort älterer Versionen sofort verschlüsseln.
             foreach (var kv in lines)
                 if (kv.Key.EndsWith(".password") && kv.Value.StartsWith("b64:")) { c.SaveEncrypted(); break; }
