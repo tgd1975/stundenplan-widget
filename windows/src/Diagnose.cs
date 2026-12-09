@@ -214,6 +214,7 @@ namespace StundenplanWidget
             var entry = new Dictionary<string, object>();
             entry["account"] = number;
             entry["error"] = null;
+            entry["serverVersion"] = "";   // nur Ziffern und Punkte, "" = unbekannt
             if (a.PasswordUnreadable && string.IsNullOrEmpty(a.Password))
                 entry["error"] = "0: " + Secrets.ReadFixed;   // gar nicht erst anmelden: ein leeres Passwort zählt beim Server als Fehlversuch
             else
@@ -221,6 +222,7 @@ namespace StundenplanWidget
                 {
                     // wartet auf einen laufenden Abruf dieses Zugangs: nur eine Sitzung je Konto (RFB-7)
                     var data = SessionLock.Run(a, () => UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today, trace));
+                    entry["serverVersion"] = data.ServerVersion;
                     entry["children"] = data.Children.Count;
                     var errors = new List<object>();
                     foreach (var cd in data.Children)

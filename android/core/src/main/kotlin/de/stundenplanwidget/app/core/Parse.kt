@@ -228,6 +228,19 @@ object Parse {
         teachers = x.arr("teachers").values().joinToString(", ") { asStr(it) },
     )
 
+    /**
+     * Eine Zeile von api/classreg/classregevents: Datum ← createDate, Grund ← eventReasonName (leer: categoryName),
+     * Text ← text, Fach ← subjectName. Eine Zeile mit anderer studentId gehört einem anderen Kind; fehlt sie, bleibt
+     * die Zeile. Nicht angezeigt wird, wer sie angelegt und wer sie bestätigt hat.
+     */
+    fun classregRow(x: JSONObject, child: Child): ClassregItem? {
+        val sid = x.opt("studentId")
+        val id = when (sid) { is Number -> sid.toLong(); is String -> sid.trim().toLongOrNull() ?: 0L; else -> 0L }
+        if (id != 0L && id != child.id.toLong()) return null
+        return ClassregItem("entry", date(x.opt("createDate")),
+            title = x.s("eventReasonName").ifEmpty { x.s("categoryName") }, text = x.s("text"), subject = x.s("subjectName"))
+    }
+
     fun absence(v: Any?): ClassregItem? {
         val x = v as? JSONObject ?: return null
         val reason = x.s("reason")
