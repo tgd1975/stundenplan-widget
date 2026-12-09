@@ -21,7 +21,8 @@ enum Links {
 func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
     Present.rowLimit(compact: family == .systemMedium || family == .systemSmall, kidRow: !s.kidName.isEmpty,
                      tabs: kind == .combined && !s.tabs.isEmpty,
-                     errorLines: Present.footerErrors([], s.error).count)
+                     errorLines: Present.footerErrors([], s.error).count,
+                     oneLineLessons: Present.hasOneLineLessons(s.rows))
 }
 
 struct ScreenView: View {
@@ -41,7 +42,8 @@ struct ScreenView: View {
      * Wie viele Zeilen passen, bestimmt die verfügbare Höhe: `ViewThatFits` nimmt die erste Fassung mit den meisten
      * Zeilen (höchstens `maxRows`), die samt „Stand“ in die Höhe passt; was fehlt, steht als „+ n weitere“. So bleibt
      * „Stand“ auch bei größerer Systemschrift oder kleinerer Fläche sichtbar (TD-78). Die Fassungen stehen einzeln da,
-     * weil `ViewThatFits` kein `ForEach` auflöst; mehr als neun Zeilen fasst kein Widget (`maxRows`).
+     * weil `ViewThatFits` kein `ForEach` auflöst: höchstens 14 Zeilen (so viele kompakte Stundenzeilen fasst ein großes
+     * Widget, `Present.largeOneLine`; sonst höchstens neun, `maxRows`).
      */
     var body: some View {
         let limit = maxRows(family, screen, kind)
@@ -55,6 +57,11 @@ struct ScreenView: View {
             content(limit - 6)
             content(limit - 7)
             content(limit - 8)
+            content(limit - 9)
+            content(limit - 10)
+            content(limit - 11)
+            content(limit - 12)
+            content(limit - 13)
         }
         // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
         .tint(tokens.ink)

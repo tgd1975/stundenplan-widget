@@ -92,7 +92,7 @@ private let families: [WidgetFamily] = [.systemMedium, .systemLarge, .systemExtr
 
 struct TimetableWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "timetable", intent: TimetableConfigIntent.self, provider: Provider<TimetableConfigIntent>(kind: .timetable)) {
+        AppIntentConfiguration(kind: "timetable", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .timetable)) {
             EntryView(entry: $0)
         }
         .configurationDisplayName(Texte.bereichStundenplan)
@@ -103,7 +103,7 @@ struct TimetableWidget: Widget {
 
 struct HomeworkWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "homework", intent: HomeworkConfigIntent.self, provider: Provider<HomeworkConfigIntent>(kind: .homework)) {
+        AppIntentConfiguration(kind: "homework", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .homework)) {
             EntryView(entry: $0)
         }
         .configurationDisplayName(Texte.bereichHausuebungen)

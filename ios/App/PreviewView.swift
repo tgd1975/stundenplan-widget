@@ -6,7 +6,7 @@ import WidgetKit
  * Startargumente für Bildschirmfotos in der CI: -preview [medium|large] [-preview-kinds timetable,all,…]
  * [-preview-tabs classreg,absences,…] (Bereiche des Sammelwidgets, sonst alle) [-preview-layout list|tabs] (Darstellung, sonst Liste)
  * [-preview-compact] (Stundenplan eine Zeile je Stunde) [-preview-overdue] (Hausübungen mit überfälligen)
- * [-preview-zeit 2026-12-07T09:41] (feste Uhrzeit, sonst jetzt: für die laufende Stunde im Bild)
+ * [-preview-zeit 2026-12-07T09:50] (feste Uhrzeit, sonst jetzt: für die laufende Stunde im Bild)
  */
 struct PreviewView: View {
     @EnvironmentObject private var model: AppModel

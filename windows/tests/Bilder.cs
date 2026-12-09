@@ -10,8 +10,8 @@ using StundenplanWidget;
 
 partial class T
 {
-    /// Ein Montag mit Entfall, Vertretung, Raumänderung und Prüfung im Mock (bilder=1); 9 Uhr: die erste Doppelstunde läuft.
-    static readonly DateTime BilderZeit = new DateTime(2026, 11, 9, 9, 0, 0);
+    /// Ein Montag mit Entfall, Vertretung, Raumänderung und Prüfung im Mock (bilder=1); 9:50 Uhr: die dritte Stunde beginnt (läuft), wie in allen Bildläufen.
+    static readonly DateTime BilderZeit = new DateTime(2026, 11, 9, 9, 50, 0);
 
     static Board BilderBoard(string design)
     {
@@ -19,7 +19,7 @@ partial class T
         MockConfig("bilder=1&ueberfaellig=1&heute=20261109");
         AccountData data = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", BilderZeit.Date);
         MockConfig("reset=1");
-        data.FetchedAt = new DateTime(2026, 11, 9, 7, 45, 0);   // „Stand 07:45“ in jedem Bild gleich
+        data.FetchedAt = new DateTime(2026, 11, 9, 9, 50, 0);   // „Stand 09:50“ in jedem Bild gleich
         var cfg = new Config();
         var a = new Account(); a.Id = "a1"; a.Server = "bilder.example"; a.School = "gym-musterstadt"; a.User = "eltern"; a.Password = "x";
         cfg.Accounts.Add(a);

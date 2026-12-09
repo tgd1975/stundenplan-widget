@@ -315,6 +315,20 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 9), 3)
     }
 
+    /** Kompakte Stundenzeilen (eine Zeile je Stunde): die Obergrenze ist höher, mehr Stunden passen ins Widget. */
+    func testRowLimitIsHigherForOneLineLessons() {
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: false, errorLines: 0, oneLineLessons: true), 6)
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: false, errorLines: 1, oneLineLessons: true), 5)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: false, errorLines: 0, oneLineLessons: true), 13)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: false, tabs: false, errorLines: 0, oneLineLessons: true), 14)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 9, oneLineLessons: true), 3)
+        XCTAssertGreaterThan(Present.rowLimit(compact: false, kidRow: true, tabs: false, errorLines: 0, oneLineLessons: true),
+                             Present.rowLimit(compact: false, kidRow: true, tabs: false, errorLines: 0))
+        XCTAssertFalse(Present.hasOneLineLessons(Present.timetableRows(plan, Display(), tag7, "a1")))
+        XCTAssertTrue(Present.hasOneLineLessons(Present.timetableRows(plan, Display(), tag7, "a1", compact: true)))
+        XCTAssertFalse(Present.hasOneLineLessons([]))
+    }
+
     /** Gewählte Reiter: feste Reihenfolge, aktiver Reiter fällt auf den ersten zurück. */
     func testCombinedChosenTabs() {
         let spec = WidgetSpec(section: "timetable", tabs: ["messages", "absences", "classreg", "quatsch"], layout: WidgetSpec.tabsLayout)

@@ -522,7 +522,7 @@ enum Texte {
     static let iosIntentSammelEinrichtenTitel = "Sammelwidget einrichten"
     #endif
     #if !os(macOS)
-    static let iosIntentWidgetEinrichtenBeschreibung = "Welches Kind das Widget zeigt – „Alle“ wechselt mit ◀ ▶ zwischen den Kindern."
+    static let iosIntentWidgetEinrichtenBeschreibung = "Welches Kind das Widget zeigt – „Alle“ wechselt mit ◀ ▶ zwischen den Kindern. „Kompakt“ gilt nur für den Stundenplan, „Überfällige“ nur für die Hausübungen."
     #endif
     #if !os(macOS)
     static let iosIntentWidgetEinrichtenTitel = "Widget einrichten"

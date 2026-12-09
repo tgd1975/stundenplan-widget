@@ -19,7 +19,10 @@ ein Widget aufstellst, steht in der Anleitung für dein Gerät unter „Einricht
 </div>
 
 Hast du nur ein Kind, gibt es keine Kindauswahl: Ein neues Widget zeigt dieses Kind fest. Ein
-Widget, das du schon mit „Alle“ eingerichtet hattest, bleibt so.
+Widget, das du schon mit „Alle“ eingerichtet hattest, bleibt so. Legt das Programm beim ersten
+Start ein Widget an, bevor es die Kinder kennt (Linux, Windows, Mac), und das erste Laden findet
+genau ein Kind, zeigt das Widget danach dieses Kind fest; bei mehreren Kindern bleibt es bei „Alle“.
+Wählst du selbst ein Kind, gilt deine Wahl.
 
 ## Wie aktuell sind die Daten?
 

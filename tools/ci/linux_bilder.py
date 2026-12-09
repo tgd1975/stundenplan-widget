@@ -16,7 +16,7 @@ Namen wie auf der Website (docs/entwicklung/website.md): linux-<widget>[_<varian
 Den Xvfb startet das Skript selbst (tools/ci/eigener_xvfb.py) und ignoriert ein geerbtes DISPLAY: es fotografiert nie den
 Bildschirm des Rechners, auf dem es läuft (SI-7).
 
-  STUNDENPLAN_MOCK=http://127.0.0.1:8765 faketime '2026-11-09 09:55:00' python3 tools/ci/linux_bilder.py <Ausgabeordner>
+  STUNDENPLAN_MOCK=http://127.0.0.1:8765 faketime '2026-11-09 09:50:00' python3 tools/ci/linux_bilder.py <Ausgabeordner>
 """
 import datetime as dt
 import os
@@ -40,7 +40,7 @@ import konfig  # noqa: E402
 import schluessel  # noqa: E402
 import widgets  # noqa: E402
 
-# Ein Schultag mit Entfall, Vertretung, Raumänderung und Prüfung im Mock (bilder=1), 9:55 Uhr: die dritte Stunde läuft.
+# Ein Schultag mit Entfall, Vertretung, Raumänderung und Prüfung im Mock (bilder=1), 9:50 Uhr: die dritte Stunde läuft.
 # Die Uhr stellt `faketime` (libfaketime) für alle Prozesse, auch Conky und das Einstellungsfenster; sie läuft von dort aus weiter.
 TAG = dt.date(2026, 11, 9)
 RAND = 12       # Pixel Rand ums Widget, in dessen Hintergrundfarbe
@@ -132,7 +132,7 @@ def main(argv) -> int:
         if not ordner.resolve().is_relative_to(TEST_HOME):   # kein assert: das fiele mit python -O weg
             raise SystemExit(f"Abbruch: {ordner} liegt nicht im Testordner")
     if dt.date.today() != TAG:
-        print(f"Die Uhr muss auf {TAG} stehen: faketime '{TAG} 09:55:00' python3 tools/ci/linux_bilder.py …")
+        print(f"Die Uhr muss auf {TAG} stehen: faketime '{TAG} 09:50:00' python3 tools/ci/linux_bilder.py …")
         return 2
     ordner = Path(argv[0])
     ordner.mkdir(parents=True, exist_ok=True)

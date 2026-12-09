@@ -415,14 +415,22 @@ enum Present {
     /**
      * Wie viele Zeilen ein Widget höchstens fasst (es kann nicht scrollen). Jede Fehlerzeile am Fuß nimmt eine Zeile
      * weg, bei kleinen Widgets (Kindwahl in der Kopfzeile, Einträge einzeilig) ebenso: lieber ein Eintrag weniger, als
-     * dass ein Fehler der Zugänge abgeschnitten wird. Mindestens eine Zeile.
+     * dass ein Fehler der Zugänge abgeschnitten wird. Mindestens eine Zeile. `oneLineLessons`: kompakte Sicht des
+     * Stundenplans, eine Zeile je Stunde – dann ist die Obergrenze höher (mittel 6, groß 14), damit mehr Stunden
+     * hineinpassen; die Höhe regelt `ViewThatFits` (WidgetViews), die Zahl ist nur die größte Fassung.
      */
-    static func rowLimit(compact: Bool, kidRow: Bool, tabs: Bool, errorLines: Int) -> Int {
+    static func rowLimit(compact: Bool, kidRow: Bool, tabs: Bool, errorLines: Int, oneLineLessons: Bool = false) -> Int {
         let tab = tabs ? 1 : 0
-        if compact { return max(1, 4 - tab - errorLines) }
+        if compact { return max(1, (oneLineLessons ? compactOneLine : 4) - tab - errorLines) }
         let extra = (kidRow ? 1 : 0) + tab + errorLines
-        return max(3, 9 - extra)
+        return max(3, (oneLineLessons ? largeOneLine : 9) - extra)
     }
+
+    /** Größte Fassung der Zeilen bei kompakten Stundenzeilen (mittleres und großes Widget); WidgetViews hat 14 Fassungen. */
+    static let compactOneLine = 6, largeOneLine = 14
+
+    /** Hat der Bildschirm Stundenzeilen der kompakten Sicht (eine Zeile je Stunde)? */
+    static func hasOneLineLessons(_ rows: [Row]) -> Bool { rows.contains { $0.type == .lesson && $0.compact } }
 
     /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */
     private static func section(_ spec: WidgetSpec) -> String {

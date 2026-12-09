@@ -8,7 +8,7 @@ import SwiftUI
  */
 enum Screenshots {
     /** Fester Zeitpunkt (Montagvormittag), damit die Bilder vergleichbar bleiben. */
-    static let now = DateTime(2026, 12, 7, 9, 41)
+    static let now = DateTime(2026, 12, 7, 9, 50)
 
     static func write(to dir: URL) throws {
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)

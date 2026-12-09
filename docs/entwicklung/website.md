@@ -146,7 +146,7 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
       `/.dockerenv`, Image `mono-xvfb`); sonst zeichnet er die Fenster mit `DrawToBitmap` und schreibt kein Rohbild (SI-7).
     - Linux: Conky in einem eigenen Xvfb, den das Skript selbst startet (ein geerbtes `DISPLAY` zählt nie, SI-7), und
       `linux/einstellungen.py --bild` (`tools/ci/linux_bilder.py`), mit eigenen Ordnern, dem
-      Mock-Server und einer Uhr auf dem 9.11.2026, 9:55 Uhr (`faketime`); das Passwort liegt in einem Ersatz für
+      Mock-Server und einer Uhr auf dem 9.11.2026, 9:50 Uhr (`faketime`); das Passwort liegt in einem Ersatz für
       `secret-tool` im Testordner. Das Conky-Fenster ist deckend (der Xvfb hat keinen Compositor).
 - **Ein Widget je Bild,** damit die Schrift am Handy lesbar bleibt.
 - **Standard-Design ist der Normalfall,** oder eine Jahreszeit. Feste und Geburtstage sind nur auf

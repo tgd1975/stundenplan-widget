@@ -82,47 +82,22 @@ protocol KidConfiguration: WidgetConfigurationIntent {
     var overdueOn: Bool { get }
 }
 
+/**
+ * Einrichtung der Widgets Stundenplan, Hausübungen, Tests, Klassenbuch, Abwesenheiten, Mitteilungen und Übersicht.
+ * Ein Intent für alle, damit ein schon platziertes Widget seine Kindwahl behält: WidgetKit liest die gespeicherte
+ * Einrichtung nur in den Intent-Typ zurück, mit dem das Widget angelegt wurde; ein Typwechsel setzte sie zurück
+ * (nicht prüfbar ohne echtes Gerät, deshalb der sichere Weg). Neue Parameter mit Vorgabewert sind unkritisch; „Kompakt“
+ * gilt nur für den Stundenplan, „Überfällige“ nur für Hausübungen, bei den anderen Arten haben sie keine Wirkung.
+ */
 struct KidConfigIntent: KidConfiguration {
     static var title: LocalizedStringResource = "Widget einrichten"
-    static var description = IntentDescription("Welches Kind das Widget zeigt – „Alle“ wechselt mit ◀ ▶ zwischen den Kindern.")
-
-    @Parameter(title: "Kind")
-    var kid: KidEntity?
-
-    init() {}
-
-    var kidId: String { kid?.id ?? WidgetSpec.all }
-    var tabKeys: [String] { [] }
-    var layoutKey: String { WidgetSpec.list }
-    var compactOn: Bool { false }
-    var overdueOn: Bool { false }
-}
-
-struct TimetableConfigIntent: KidConfiguration {
-    static var title: LocalizedStringResource = "Stundenplan einrichten"
-    static var description = IntentDescription("Welches Kind das Widget zeigt und ob jede Stunde nur eine Zeile braucht.")
+    static var description = IntentDescription("Welches Kind das Widget zeigt – „Alle“ wechselt mit ◀ ▶ zwischen den Kindern. „Kompakt“ gilt nur für den Stundenplan, „Überfällige“ nur für die Hausübungen.")
 
     @Parameter(title: "Kind")
     var kid: KidEntity?
 
     @Parameter(title: "Kompakt – eine Zeile je Stunde", default: false)
     var compact: Bool
-
-    init() {}
-
-    var kidId: String { kid?.id ?? WidgetSpec.all }
-    var tabKeys: [String] { [] }
-    var layoutKey: String { WidgetSpec.list }
-    var compactOn: Bool { compact }
-    var overdueOn: Bool { false }
-}
-
-struct HomeworkConfigIntent: KidConfiguration {
-    static var title: LocalizedStringResource = "Hausübungen einrichten"
-    static var description = IntentDescription("Welches Kind das Widget zeigt und ob überfällige Hausübungen dazugehören.")
-
-    @Parameter(title: "Kind")
-    var kid: KidEntity?
 
     @Parameter(title: "Überfällige Hausübungen zeigen (bis 7 Tage)", default: false)
     var overdue: Bool
@@ -132,7 +107,7 @@ struct HomeworkConfigIntent: KidConfiguration {
     var kidId: String { kid?.id ?? WidgetSpec.all }
     var tabKeys: [String] { [] }
     var layoutKey: String { WidgetSpec.list }
-    var compactOn: Bool { false }
+    var compactOn: Bool { compact }
     var overdueOn: Bool { overdue }
 }
 

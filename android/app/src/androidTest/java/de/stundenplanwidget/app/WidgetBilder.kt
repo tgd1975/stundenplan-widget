@@ -78,7 +78,7 @@ class WidgetBilder {
         // die laufende Stunde steht oben (der Test scrollt wie das Widget nach dem Zeichnen, setSelectionFromTop)
         Motiv("stundenplan_kompakt", WidgetKind.TIMETABLE, kompakt = true),
         Motiv("hausuebungen_ueberfaellig", WidgetKind.HOMEWORK, ueberfaellig = true, zeichen = mapOf(
-            "ueberfaellig" to { r -> r.bar == Accent.RED },
+            "rot" to { r -> r.bar == Accent.RED },
         )),
         Motiv("stundenplan_laufende_stunde", WidgetKind.TIMETABLE, hoehe = 250, laufendeStundeOben = true),
         // Die Übersicht ist lang: Das Bild zeigt nur die Zeilen, die in 520 dp passen; die Ausschnitte
@@ -115,8 +115,8 @@ class WidgetBilder {
 
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
         val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", "eltern"), "geheim")
-        // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:42“
-        val stand = tag.atTime(9, 42).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:50“
+        val stand = tag.atTime(9, 50).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val daten = Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", today = tag, nowMillis = stand)
         check(daten.error.isEmpty() && daten.children.all { it.errors.isEmpty() }) { "Abruf vom Mock-Server fehlgeschlagen" }
         Repository.save(ctx, acc, daten)
