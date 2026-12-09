@@ -76,7 +76,7 @@ namespace StundenplanWidget
         /// gleich groß (gemessen an den Bildern der CI: größte Kantenlänge wie beim ★). Die Faktoren je Plattform stehen in docs/gestaltung/README.md.
         public static float SymbolFactor(string symbol)
         {
-            if (symbol == Texte.SymbolMitteilung) return 1.15f;
+            if (symbol == Texte.SymbolMitteilung) return 1.2f;
             return 1f;
         }
 
