@@ -121,17 +121,23 @@ class ReiterTest {
 
     private fun foto(): Bitmap = checkNotNull(sh.takeScreenshot())
 
-    /** Die Reiter, deren Hintergrund sich vom Grund der anderen abhebt (Pixel im Bildschirmfoto, Mehrheit = Grund). */
+    /**
+     * Die Reiter mit Hervorhebung (Pixel im Bildschirmfoto): je Reiter in der Mitte der Breite ein Punkt in der Hervorhebung
+     * (14 dp unter dem Rand des Reiters, 2 dp unter ihrem Rand, über der Schrift) gegen einen Punkt 6 dp unter dem Rand,
+     * darüber liegt sie nicht – so zählt auch ein Verlauf im Hintergrund nicht als Hervorhebung.
+     */
     private fun hervorgehoben(): List<Section> {
         val bmp = foto()
         val xy = IntArray(2)
-        val pixel = Section.values().associateWith { s ->
+        return Section.values().filter { s ->
             val v = tab(s)
             inst.runOnMainSync { v.getLocationOnScreen(xy) }
-            bmp.getPixel(xy[0] + 6, xy[1] + v.height / 2)
+            val dp = v.resources.displayMetrics.density
+            val x = xy[0] + v.width / 2
+            val innen = bmp.getPixel(x, xy[1] + (14 * dp).toInt())
+            val aussen = bmp.getPixel(x, xy[1] + (6 * dp).toInt())
+            (0..2).sumOf { k -> Math.abs(((innen shr (8 * k)) and 255) - ((aussen shr (8 * k)) and 255)) } > 12
         }
-        val grund = pixel.values.groupingBy { it }.eachCount().maxByOrNull { it.value }!!.key
-        return pixel.filter { (_, p) -> (0..2).sumOf { k -> Math.abs(((p shr (8 * k)) and 255) - ((grund shr (8 * k)) and 255)) } > 12 }.keys.toList()
     }
 
     private fun texte(v: View): String =
@@ -143,7 +149,7 @@ class ReiterTest {
         var r = 0 to ""
         inst.runOnMainSync {
             val l = hostView.findViewById<android.widget.ListView>(R.id.list)
-            r = l.adapter.count to (if (l.childCount > 0) texte(l.getChildAt(0)) else "")
+            r = (l.adapter?.count ?: -1) to (if (l.childCount > 0) texte(l.getChildAt(0)) else "")
         }
         return r
     }
