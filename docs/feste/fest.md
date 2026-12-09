@@ -1,6 +1,6 @@
 # Feste im stundenplan-widget – allgemeine Regeln
 
-Stand: 8. Dezember 2026
+Stand: 9. Dezember 2026
 
 ## Worum es geht
 
@@ -47,9 +47,11 @@ Der höhere Rang verdrängt den niedrigeren für den ganzen Tag. Das hat Folgen 
 
 - **Weihnachten:** Am 31. Dezember und 1. Jänner steht das Feuerwerk statt des Christbaums; ab dem 2. Jänner gilt wieder das gewählte Fest.
   Krippe (24. Dezember), Engel (26. Dezember) und Stern (6. Jänner) sind davon nicht berührt.
-- **Chanukka:** Selten fällt das Ende auf den Jahreswechsel. Am 31. Dezember 2027 und 1. Jänner 2028
+- **Chanukka:** Selten fällt das Ende auf den Jahreswechsel, das nächste Mal 2027/28 und dann 2035/36
+  (danach wieder in späteren Jahren). Am 31. Dezember 2027 und 1. Jänner 2028
   sowie am 31. Dezember 2035 und 1. Jänner 2036 steht das Feuerwerk statt des Leuchters mit den
-  letzten Lichtern; am 2. Jänner 2036 steht der Leuchter mit dem 8. Licht wieder da.
+  letzten Lichtern; am 2. Jänner 2036 steht der Leuchter mit dem 8. Licht wieder da. 2027 erreicht
+  der Leuchter so nur das 7. Licht, 2035/36 fehlt der 7er.
 - **Ramadan:** An den Jahreswechseln 2030/31, 2031/32 und 2032/33 steht am 31. Dezember und
   1. Jänner das Feuerwerk statt des Ramadan-Bilds.
 
