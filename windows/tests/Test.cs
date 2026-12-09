@@ -47,6 +47,7 @@ partial class T
         try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
         UntisClient.AllowLocalHttp = true;   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         Section("Palette gegen tokens.json", PaletteTokens);
+        Section("Zeilensymbole gegen README", SymbolFaktoren);
         Section("Present: was ein Widget zeigt", PresentRules);
         Section("Kompakte Sicht, überfällige Hausübungen", CompactAndOverdue);
         Section("Refresh: wann geladen wird", RefreshRules);

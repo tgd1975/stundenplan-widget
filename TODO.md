@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-81
+Nächste Kennung: TD-82
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -31,13 +31,11 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   100 % und mehrere Bildschirme – bisher lief das Programm nur in der CI. Fehler mit Bildschirmfoto
   im Windows-Chat melden. *(Plattformtests)*
 - [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
-
-## Nachziehen
-
-- [ ] TD-80 - **iPhone-Widget:** eine mehrzeilige Unterzeile (z. B. Mitteilung „Wegen der Lehrerkonferenz …“ in `7-gross-mitteilungen`) steht zentriert statt linksbündig, und ✉ ist seit U+FE0E deutlich kleiner als ★ – mit der nächsten Apple-Änderung beheben, damit kein eigener macOS-Lauf nötig ist. *(Nacharbeiten)*
+- [ ] TD-81 - **Sammelwidget mit Reitern nach dem nächsten Release auf dem eigenen Android-Gerät prüfen:** Hervorhebung stimmt nach jedem Tipp, Reiterleiste verschwindet beim Wechsel auf „Liste“ sofort. *(Chat)*
 
 ## Erledigt
 
+- [x] TD-80 - **Zeilensymbole und Unterzeile auf allen Plattformen:** Auf dem iPhone stand die mehrzeilige Unterzeile mittig (`Link` zentriert Text; jetzt `.multilineTextAlignment(.leading)`), und ✉ und ☐ waren in der Textdarstellung (U+FE0E) viel kleiner als ★. Jetzt sind ★ ✉ ☐ ✎ auf iPhone, Mac, Android und Windows gleich groß (Faktor je Symbol, Tabelle in `docs/gestaltung/README.md`, je Plattform ein Test dagegen), in fester Box vor dem Titel, die Unterzeile steht auf iPhone und Mac wie auf Android und Windows unter dem Titel; Linux bleibt als dokumentierte Ausnahme (Conky). Mit #134; Bilder aus den CI-Läufen auf dem Branch. *(Nacharbeiten)* [2026-12-09]
 - [x] TD-79 - **Windows-Bilder der Einstellung „Design“ und des Menüs:** ersetzt: CI fotografiert Einstellung „Design“ und Menü auf windows-latest, Website-Bilder aller Plattformen holt der Pages-Bau aus den CI-Artefakten auf main, #135. *(Website)* [2026-12-09]
 - [x] TD-69 - **Herkunftsnachweis prüfen:** verworfen. Der Schritt aus RF-4 lief mit v2.0.0-beta.13 grün durch; die Stichprobe mit `gh attestation verify` bringt dem Besitzer nichts, die Prüfsummen schützen weiter. *(Refactoring)* [2026-12-09]
 - [x] TD-1 - **Android-Signaturschlüssel angelegt und als Secrets hinterlegt:** Keystore (PKCS12, Alias `stundenplan`) liegt beim Besitzer, die vier Secrets `ANDROID_KEY*` sind im Repo; der nächste Release-Lauf signiert damit (Log: „Signiert mit dem hinterlegten Schlüssel.“). *(Branching/Releases)* [2026-12-08]

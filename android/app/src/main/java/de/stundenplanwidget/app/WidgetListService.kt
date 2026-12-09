@@ -171,7 +171,7 @@ object RowViews {
         rv.setTextViewText(R.id.left, r.left)
         rv.setViewVisibility(R.id.left, if (r.left.isNotEmpty()) View.VISIBLE else View.GONE)
         color(ctx, rv, r, R.id.left, r.leftAccent, R.color.muted, dark)
-        rv.setTextViewText(R.id.icon, r.icon)
+        rv.setTextViewText(R.id.icon, Stil.symbol(r.icon))
         rv.setViewVisibility(R.id.icon, if (r.icon.isNotEmpty()) View.VISIBLE else View.GONE)
         color(ctx, rv, r, R.id.icon, r.iconAccent, R.color.muted, dark)
         rv.setTextViewText(R.id.subject, WidgetRenderer.styled(r.title, 0, strike = r.strike))

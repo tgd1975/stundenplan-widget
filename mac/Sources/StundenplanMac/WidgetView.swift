@@ -280,7 +280,12 @@ struct WidgetRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     if !row.icon.isEmpty {
-                        Text(row.icon).font(.system(size: 14, weight: .bold)).foregroundStyle(tinted(row.iconAccent))
+                        // Textdarstellung (U+FE0E, kein Emoji) in fester Box, Größe je Symbol: alle gleich groß, Titel fluchten (TD-80)
+                        Text(row.icon + "\u{FE0E}")
+                            .font(.system(size: 14 * CGFloat(Zeilensymbol.faktor(row.icon, mac: true)), weight: .bold))
+                            .foregroundStyle(tinted(row.iconAccent)).fixedSize()
+                            .frame(width: 20, height: 17)
+                            .offset(y: -14 * CGFloat(Zeilensymbol.anhebung(row.icon)))
                     }
                     Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -292,6 +297,7 @@ struct WidgetRow: View {
                 if !row.detail.isEmpty {
                     Text(row.detail).font(.system(size: 12)).foregroundStyle(muted).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, row.icon.isEmpty ? 0 : 25)   // unter dem Titel (Box 20 + Abstand 5), nicht unter dem Symbol
                 }
             }
         }

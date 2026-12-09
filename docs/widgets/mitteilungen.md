@@ -55,3 +55,6 @@ Das Widget zeigt die Nachrichten des Tages und die Mitteilungen der Schule.
 === "Linux"
 
     Hat das Widget eine feste Höhe, steht unten „+ 3 weitere“.
+
+    Der Text darunter beginnt unter dem Symbol (★ oder ✉), nicht unter dem Titel: Conky kann einer
+    Zeile keinen Einzug nach dem Symbol geben.

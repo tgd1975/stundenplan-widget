@@ -167,6 +167,27 @@ Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent
 `muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder. Im Widget Mitteilungen dieselben
 Zeichen: ★ und ungelesene ✉ in `accent` mit Statusbalken, gelesene ✉ in `muted` ohne Balken.
 
+**Zeilensymbole (★ ✉ ☐ ✎) optisch gleich groß, Titel fluchten, Unterzeile unter dem Titel.** Die Systemschrift zeichnet die
+Zeichen unterschiedlich groß (✉ und ☐ viel kleiner als ★, in der Textdarstellung U+FE0E noch dazu in einer Ersatzschrift).
+Jedes bekommt deshalb einen Faktor auf die Schriftgröße des ★; gemessen an den Bildschirmfotos der CI so, dass die größte
+Kantenlänge des Zeichens ungefähr der des ★ entspricht (das ✎ liegt schräg und ist breiter als hoch, das ✉ flach). Das
+Symbol steht in einer festen Box vor dem Titel (Android und Windows 20 dp bzw. 20 px, iPhone 1,3 × und Mac 20 × Schriftgröße
+des Symbols); die zweite Zeile beginnt unter dem Titel, nicht unter dem Symbol. Alle Zeichen und Zeilen ohne Eintrag in der
+Tabelle haben Faktor 1.
+
+| Zeichen | iPhone | Mac | Android | Windows | Linux |
+|---|---|---|---|---|---|
+| ★ | 1 | 1 | 1 | 1 | – |
+| ✉ | 1,65 | 1,5 | 1,25 | 1,2 | – |
+| ☐ | 1,5 | 1,4 | 1 | 1 | – |
+| ✎ | 1,1 | 1,05 | 0,9 | 1 | – |
+
+Die Faktoren stehen in `Zeilensymbol` (`ios/Core/Sources/StundenplanCore/Tokens.swift`, iPhone und Mac), `Stil.symbolFaktor`
+(Android) und `Painter.SymbolFactor` (Windows); je ein Test prüft die Tabelle. Beim iPhone und Mac sitzen ✉ und ☐ außerdem
+etwas höher, damit sie auf der Mitte der Titelzeile stehen. **Plattformgrenze Linux (Conky):** Dort gibt es keine Faktoren und die
+Unterzeile beginnt unter dem Symbol, nicht unter dem Titel: Conky setzt Zeilen mit festen Spalten und kennt keinen Einzug nach
+einem Symbol in derselben Zeile.
+
 **Plattformgrenze iPhone (Widgets):** Die Widgets nehmen die Systemstile von SwiftUI (`headline`, `subheadline`,
 `caption`, `caption2`) und nicht die festen Größen der Tabelle: das Fach steht mit 12 (`caption`, SemiBold) statt 15, Uhrzeit,
 Lehrkraft und Datum mit 10 bis 12, die Abschnittsüberschrift mit 13 (`footnote`, Bold), der Titel mit 17 (kompakt 15). Gründe: WidgetKit gibt feste, kleine Flächen vor (klein und
