@@ -246,9 +246,8 @@ def theme_for(now: dt.datetime, settings: ThemeSettings, birthdays: List[Tuple[s
         for y in (d.year, d.year - 1):
             first = hanukkah_first_day(y)
             eve = first - dt.timedelta(days=1)
-            lit = (d - eve).days + (1 if now.hour >= 16 else 0)
-            if eve <= d <= first + dt.timedelta(days=7) and lit >= 1:
-                n = min(8, lit)
+            if eve <= d <= first + dt.timedelta(days=7):   # ganztägig (0–24 Uhr): der Tag zeigt das Licht des heutigen Abends
+                n = min(8, (d - eve).days + 1)
                 return ThemeState("chanukka", f"chanukka{n}", n)
 
     if fest == "ramadan":

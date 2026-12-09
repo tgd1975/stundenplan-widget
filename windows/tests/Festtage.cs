@@ -22,10 +22,41 @@ partial class T
         Check("Standard", At("2026-12-24 10:00", new ThemeSettings(), null).Key == "standard", "");
         Check("kein Fest gewählt", At("2026-12-24 10:00", new ThemeSettings("saisonal"), null).Key == "winter", At("2026-12-24 10:00", new ThemeSettings("saisonal"), null).Key);
         var t = At("2026-12-06 10:00", hanu, null);
-        Check("Chanukka 2. Licht", t.Key == "chanukka" && t.Candles == 2 && t.Ornament == "chanukka2", t.Key + " " + t.Candles);
-        Check("Chanukka erst ab dem Abend", At("2026-12-04 15:00", hanu, null).Key == "winter", At("2026-12-04 15:00", hanu, null).Key);
-        Check("Chanukka 1. Licht ab 16 Uhr", At("2026-12-04 17:00", hanu, null).Candles == 1, At("2026-12-04 17:00", hanu, null).Candles.ToString());
+        Check("Chanukka 3. Licht (ganztägig)", t.Key == "chanukka" && t.Candles == 3 && t.Ornament == "chanukka3", t.Key + " " + t.Candles);
+        Check("Chanukka davor nichts", At("2026-12-03 23:59", hanu, null).Key == "winter", At("2026-12-03 23:59", hanu, null).Key);
+        Check("Chanukka 1. Licht ab Mitternacht", At("2026-12-04 00:00", hanu, null).Candles == 1 && At("2026-12-04 15:00", hanu, null).Ornament == "chanukka1", At("2026-12-04 00:00", hanu, null).Candles.ToString());
         Check("Chanukka höchstens 8 Lichter", At("2026-12-12 18:00", hanu, null).Candles == 8 && At("2026-12-13 10:00", hanu, null).Key != "chanukka", At("2026-12-12 18:00", hanu, null).Candles.ToString());
+        {
+            // Tageswechsel um Mitternacht: Lichter = min(8, Tage seit dem Tag des 1. Abends + 1), 0–24 Uhr; Silvester und Neujahr gehen vor
+            string fehler = "";
+            foreach (int y in new[] { 2026, 2027, 2035 })
+            {
+                DateTime eve = Feste.HanukkahFirstDay(y).AddDays(-1);
+                for (int k = -2; k <= 11; k++)
+                {
+                    DateTime tag = eve.AddDays(k);
+                    bool nj = (tag.Month == 12 && tag.Day == 31) || (tag.Month == 1 && tag.Day == 1);
+                    int soll = (k < 0 || k > 8) ? 0 : Math.Min(8, k + 1);
+                    foreach (string uhr in new[] { "00:00", "07:30", "15:59", "16:00", "23:59" })
+                    {
+                        var st = At(Iso(tag) + " " + uhr, hanu, null);
+                        bool ok = soll > 0 && nj ? st.Key == "neujahr"
+                                : soll > 0 ? st.Key == "chanukka" && st.Ornament == "chanukka" + soll && st.Candles == soll
+                                : st.Key != "chanukka";
+                        if (!ok) fehler += Iso(tag) + " " + uhr + " " + st.Key + st.Candles + "; ";
+                    }
+                }
+            }
+            Check("Chanukka ganztägig 2026, 2027/28, 2035/36", fehler == "", fehler);
+            string l26 = "", l27 = "", l35 = "";
+            for (int i = 4; i <= 12; i++) l26 += At("2026-12-" + i.ToString("00") + " 12:00", hanu, null).Candles;
+            for (int i = 24; i <= 30; i++) l27 += At("2027-12-" + i + " 12:00", hanu, null).Candles;
+            for (int i = 25; i <= 30; i++) l35 += At("2035-12-" + i + " 12:00", hanu, null).Candles;
+            Check("Chanukka Lichter 2026: 1–8, letzter Tag 8", l26 == "123456788", l26);
+            Check("Chanukka 2027/28: 1–7, dann Feuerwerk", l27 == "1234567" && At("2027-12-31 12:00", hanu, null).Key == "neujahr" && At("2028-01-01 12:00", hanu, null).Key == "neujahr" && At("2028-01-02 12:00", hanu, null).Key == "winter", l27);
+            Check("Chanukka 2035/36: 1–6, Feuerwerk, am 2.1.2036 der 8er", l35 == "123456" && At("2035-12-31 12:00", hanu, null).Key == "neujahr" && At("2036-01-01 12:00", hanu, null).Key == "neujahr"
+                  && At("2036-01-02 00:00", hanu, null).Candles == 8 && At("2036-01-03 12:00", hanu, null).Key == "winter", l35);
+        }
         Check("Chanukka ohne Weihnachten", At("2026-12-24 10:00", hanu, null).Key == "winter" && At("2027-12-25 10:00", hanu, null).Key == "chanukka", At("2027-12-25 10:00", hanu, null).Key);
         Check("Weihnachten ohne Chanukka", At("2026-12-06 10:00", xmas, null).Ornament == "advent2" && At("2027-12-29 10:00", xmas, null).Key == "weihnachten", At("2026-12-06 10:00", xmas, null).Ornament);
         Check("Zuckerfest", At("2027-03-10 10:00", ram, null).Key == "zuckerfest", At("2027-03-10 10:00", ram, null).Key);

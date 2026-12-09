@@ -147,7 +147,7 @@ Reiter, Trennlinie) und ein Schmuckbild oben rechts – ohne Text. Zu jedem Desi
 - der **Geburtstag** eines angezeigten Kindes (Ballons),
 - **Silvester und Neujahr** am 31. Dezember und 1. Jänner (Feuerwerk),
 - und – nur wenn ausgewählt – ein Fest: **Weihnachten** (Advent bis 6. Jänner), **Chanukka** (mit der
-  Zahl der Lichter, ab 16 Uhr zählt der Abend) oder **Ramadan und Zuckerfest**. Es ist höchstens ein
+  Zahl der Lichter, der Tag zeigt ab Mitternacht das Licht des Abends) oder **Ramadan und Zuckerfest**. Es ist höchstens ein
   Fest wählbar. Ramadan und Zuckerfest richten sich nach der Mondsichtung; dafür lässt sich der Beginn
   um −2 … +2 Tage verschieben.
 

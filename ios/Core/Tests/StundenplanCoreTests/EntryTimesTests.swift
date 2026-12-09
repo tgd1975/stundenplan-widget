@@ -7,7 +7,7 @@ final class EntryTimesTests: XCTestCase {
     private var lessons: [Lesson] { Demo.accounts(DateTime(2026, 12, 7, 7, 30)).flatMap { $0.data.children.flatMap { $0.lessons } } }
 
     func testStartsNowAndIncreases() {
-        let times = EntryTimes.times(lessons: lessons, theme: ThemeSettings(), from: now)
+        let times = EntryTimes.times(lessons: lessons, from: now)
         XCTAssertEqual(times.first, now)
         XCTAssertGreaterThan(times.count, 3)
         XCTAssertLessThanOrEqual(times.count, 48)
@@ -16,7 +16,7 @@ final class EntryTimesTests: XCTestCase {
     }
 
     func testLimitAndHorizon() {
-        XCTAssertEqual(EntryTimes.times(lessons: lessons, theme: ThemeSettings(), from: now, limit: 3).count, 3)
-        XCTAssertEqual(EntryTimes.times(lessons: lessons, theme: ThemeSettings(), from: now, hours: 0).count, 1)
+        XCTAssertEqual(EntryTimes.times(lessons: lessons, from: now, limit: 3).count, 3)
+        XCTAssertEqual(EntryTimes.times(lessons: lessons, from: now, hours: 0).count, 1)
     }
 }

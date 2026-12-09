@@ -10,10 +10,9 @@ import java.time.LocalDateTime
 
 /**
  * Nur was die gemeinsamen Fälle (gemeinsam/faelle/feste.json, FaelleFesteTest) nicht abdecken: Umrechnung der Zählung,
- * alte Einstellungen, Geburtstagsformate, Weckzeit an Chanukka, Farbvorlagen mit Fest, Paletten.
+ * alte Einstellungen, Geburtstagsformate, Chanukka ganztägig, Farbvorlagen mit Fest, Paletten.
  */
 class FesteTest {
-    private val xmas = ThemeSettings("saisonal", "weihnachten")
     private val hanu = ThemeSettings("saisonal", "chanukka")
     private val ram = ThemeSettings("saisonal", "ramadan")
 
@@ -44,11 +43,31 @@ class FesteTest {
         assertEquals(listOf("Mia"), Feste.birthdayToday(kid, LocalDate.of(2028, 2, 29)))
     }
 
-    @Test fun nextChangeAt16DuringHanukkah() {
-        assertEquals(LocalDateTime.of(2026, 12, 4, 16, 0), Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), hanu))
-        assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 17, 0), hanu))
-        assertNull(Feste.nextChange(LocalDateTime.of(2026, 11, 20, 9, 0), hanu))
-        assertNull(Feste.nextChange(LocalDateTime.of(2026, 12, 4, 9, 0), xmas))
+    /** Tageswechsel um Mitternacht: Lichter = min(8, Tage seit dem Tag des 1. Abends + 1), 0–24 Uhr; Silvester und Neujahr gehen vor. */
+    @Test fun hanukkahAllDay() {
+        for (y in listOf(2026, 2027, 2035)) {
+            val eve = Feste.hanukkahFirstDay(y).minusDays(1)
+            for (k in -2L..11L) {
+                val d = eve.plusDays(k)
+                val neujahr = (d.monthValue == 12 && d.dayOfMonth == 31) || (d.monthValue == 1 && d.dayOfMonth == 1)
+                val soll = if (k < 0 || k > 8) 0 else minOf(8L, k + 1).toInt()
+                for (uhr in listOf("00:00", "07:30", "15:59", "16:00", "23:59")) {
+                    val t = at("$d $uhr", hanu)
+                    when {
+                        soll > 0 && neujahr -> assertEquals("$d $uhr", "neujahr", t.key)
+                        soll > 0 -> assertEquals("$d $uhr", "chanukka" to "chanukka$soll", t.key to t.ornament)
+                        else -> assertNotEquals("$d $uhr", "chanukka", t.key)
+                    }
+                }
+            }
+        }
+        assertEquals((1..8).toList() + 8, (4..12).map { at("2026-12-${it.toString().padStart(2, '0')} 12:00", hanu).ornament.removePrefix("chanukka").toInt() })
+        assertEquals((1..7).toList(), (24..30).map { at("2027-12-$it 12:00", hanu).ornament.removePrefix("chanukka").toInt() })   // 2027/28: dann Feuerwerk
+        assertEquals(listOf("neujahr", "neujahr", "winter"), listOf("2027-12-31", "2028-01-01", "2028-01-02").map { at("$it 12:00", hanu).key })
+        assertEquals((1..6).toList(), (25..30).map { at("2035-12-$it 12:00", hanu).ornament.removePrefix("chanukka").toInt() })   // 2035/36
+        assertEquals(listOf("neujahr", "neujahr", "chanukka8", "winter"), listOf("2035-12-31", "2036-01-01", "2036-01-02", "2036-01-03").map { at("$it 12:00", hanu).let { t -> t.ornament.ifEmpty { t.key } } })
+        assertEquals("winter", at("2026-12-03 23:59", hanu).key)
+        assertEquals("chanukka1", at("2026-12-04 00:00", hanu).ornament)
     }
 
     @Test fun festivalsApplyToEveryDesign() {   // an anderen Tagen gilt das Design

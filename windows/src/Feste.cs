@@ -279,10 +279,9 @@ namespace StundenplanWidget
                 {
                     DateTime first = HanukkahFirstDay(y);
                     DateTime eve = first.AddDays(-1);
-                    int lit = (int)(d - eve).TotalDays + (now.Hour >= 16 ? 1 : 0);
-                    if (eve <= d && d <= first.AddDays(7) && lit >= 1)
+                    if (eve <= d && d <= first.AddDays(7))   // ganztägig (0–24 Uhr): der Tag zeigt das Licht des heutigen Abends
                     {
-                        int n = Math.Min(8, lit);
+                        int n = Math.Min(8, (int)(d - eve).TotalDays + 1);
                         return new ThemeState("chanukka", "chanukka" + n, n);
                     }
                 }

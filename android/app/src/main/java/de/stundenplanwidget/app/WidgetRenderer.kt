@@ -21,7 +21,6 @@ import android.widget.RemoteViews
 import de.stundenplanwidget.app.core.Accent
 import de.stundenplanwidget.app.core.AccountView
 import de.stundenplanwidget.app.core.EmptyAction
-import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Present
 import de.stundenplanwidget.app.core.Rules
 import de.stundenplanwidget.app.core.Screen
@@ -106,9 +105,8 @@ object WidgetRenderer {
             for (id in ids) applyScroll(mgr, ctx, id)
         }
         if (placed) {
-            // Stundenwechsel, Tageswechsel (Datumsangaben, Design) und 16 Uhr an Chanukka
-            var next = Rules.nextChange(env.accounts.flatMap { a -> a.data.children.flatMap { it.lessons } }, env.now)
-            Feste.nextChange(env.now, env.cfg.look.theme)?.let { if (it.isBefore(next)) next = it }
+            // Stundenwechsel und Tageswechsel (Datumsangaben, Design)
+            val next = Rules.nextChange(env.accounts.flatMap { a -> a.data.children.flatMap { it.lessons } }, env.now)
             Scheduler.scheduleTick(ctx, Scheduler.millis(next) + 20_000)
         }
     }
