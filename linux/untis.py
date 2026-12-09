@@ -507,6 +507,16 @@ def kid_for_widget(kid_keys: List[str], stored: Optional[str] = None) -> str:
     return kid_keys[0] if len(kid_keys) == 1 else "alle"
 
 
+def kid_after_first_fetch(kid_keys: List[str], current: str = "alle") -> Tuple[str, bool]:
+    """Ein Widget, das der erste Start angelegt hat, solange noch keine Kinder bekannt waren (Kind „offen“, mit „alle“
+    vorbelegt): beim ersten Abruf mit genau einem Kind bekommt es dieses fest, bei mehreren bleibt „alle“ und die Auswahl
+    steht ihm offen. Ohne Kinder (Abruf fehlgeschlagen oder leer) bleibt es offen. Gibt (Kind, erledigt) zurück: erledigt =
+    das Widget ist nicht mehr offen. Ein später eingestelltes Kind überschreibt diese Regel nie (Widget nicht mehr offen)."""
+    if not kid_keys:
+        return current, False
+    return (kid_keys[0] if len(kid_keys) == 1 else current), True
+
+
 # =========================================================================== Listen für die Widgets
 HOMEWORK_OVERDUE_DAYS = -HOMEWORK_FROM   # so weit zurück zeigt die Einstellung „Überfällige Hausübungen zeigen“ (= der Abruf)
 

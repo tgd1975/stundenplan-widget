@@ -405,7 +405,8 @@ def cmd_upgrade(args):
             conky.adopt_interval(w.file, conky.refresh_interval(w))   # RFB-19: Lauf und Wechsel der Kinder im selben Takt
             conky.adopt_min_height(w.file, w.height)   # RFB-21: Mindesthöhe mit WINDOW_EXTRA_H
     if args.first_widget and cfg.complete and not cfg.widgets:
-        w = widgets.add_widget(cfg, "uebersicht")
+        keys = [k.key for k in abruf.all_kids(cfg, {a.id: abruf.load_state(a) for a in cfg.accounts})]
+        w = widgets.add_widget(cfg, "uebersicht", kind=u.kid_for_widget(keys), kidPending=not keys)   # ein Kind: dieses fest
         print(texte.cli_widget_angelegt(w.name))
     if args.start:
         for w in cfg.widgets:

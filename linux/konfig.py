@@ -164,6 +164,7 @@ class Widget:
     tabs: List[str] = dataclasses.field(default_factory=list)   # Sammel: gezeigte Bereiche (u.SECTIONS); leer = alle
     compact: bool = False                # Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“ (u.compact_line)
     overdue: bool = False                # Hausübungen und Sammel: auch überfällige zeigen (u.homework_view)
+    kidPending: bool = False             # angelegt, bevor Kinder bekannt waren: beim ersten Abruf mit genau einem Kind dieses fest (u.kid_after_first_fetch)
 
     @property
     def file(self) -> Path: return widgets_dir() / f"{self.name}.conkyrc"

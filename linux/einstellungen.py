@@ -983,7 +983,8 @@ if Gtk:
             first = not self.cfg.widgets
             self.save_now()
             if first and self.cfg.complete:
-                w = widgets.add_widget(self.cfg, "uebersicht", kind=u.kid_for_widget(self.kid_keys()))   # ein Kind: dieses fest
+                w = widgets.add_widget(self.cfg, "uebersicht", kind=u.kid_for_widget(self.kid_keys()),
+                                   kidPending=not self.kid_keys())   # ein Kind: dieses fest; noch keine bekannt: beim ersten Abruf
                 widgets.start_widget(w)
                 self.toast(texte.EINST_ZUGANG_GESPEICHERT_WIDGET)
             else:
@@ -1043,7 +1044,8 @@ if Gtk:
             in_thread(lambda: (abruf.refresh_all(snapshot, force=True), widgets.redraw_widgets()), done)   # ohne Neustart
 
         def add_widget(self):
-            w = widgets.add_widget(self.cfg, "uebersicht", kind=u.kid_for_widget(self.kid_keys()))   # ein Kind: dieses fest
+            w = widgets.add_widget(self.cfg, "uebersicht", kind=u.kid_for_widget(self.kid_keys()),
+                                   kidPending=not self.kid_keys())   # ein Kind: dieses fest; noch keine bekannt: beim ersten Abruf
             started = widgets.start_widget(w)
             self.toast(texte.einst_widget_angelegt(conky.widget_title(w)) if started
                        else texte.einst_widget_angelegt_spaeter(conky.widget_title(w)))

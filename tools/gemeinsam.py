@@ -299,6 +299,17 @@ def regeln() -> dict:
         kc("keine_daten_widget_mit_alle", [], "alle"),
     ]
 
+    # ---- kid_pending: Widget des ersten Starts, angelegt bevor Kinder bekannt waren (Kind „offen“)
+    def kp(name, kinder):
+        kind, erledigt = u.kid_after_first_fetch(kinder)
+        return {"name": name, "kinder": kinder, "ergebnis": {"kind": kind, "erledigt": erledigt}}
+    doc["kid_pending"] = [
+        kp("ein_kind_wird_fest", ["a1:1234"]),
+        kp("zwei_kinder_bleibt_alle", ["a1:1234", "a1:1235"]),
+        kp("zwei_zugaenge_je_ein_kind_bleibt_alle", ["a1:1234", "a2:77"]),
+        kp("keine_kinder_bleibt_offen", []),
+    ]
+
     # ---- homework_view, exams_view, classreg_view, messages_view
     def hv(name, liste, ueberfaellig=False):
         fall = {"name": name, "heute": heute.isoformat()}

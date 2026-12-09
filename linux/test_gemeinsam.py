@@ -105,6 +105,12 @@ class Regeln(unittest.TestCase):
                 self.assertEqual(f["ergebnis"], {"auswahl": u.kid_choice_shown(f["kinder"]),
                                                  "kind": u.kid_for_widget(f["kinder"], f.get("gespeichert"))})
 
+    def test_kid_pending(self):
+        for f in abschnitt(self.doc, "kid_pending", 4):
+            with self.subTest(f["name"]):
+                kind, erledigt = u.kid_after_first_fetch(f["kinder"])
+                self.assertEqual(f["ergebnis"], {"kind": kind, "erledigt": erledigt})
+
     def test_listen_der_widgets(self):
         for f in abschnitt(self.doc, "homework_view"):
             with self.subTest(f["name"]):

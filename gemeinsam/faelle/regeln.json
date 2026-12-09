@@ -3526,6 +3526,12 @@
   {"name": "keine_daten_neues_widget", "kinder": [], "ergebnis": {"auswahl": true, "kind": "alle"}},
   {"name": "keine_daten_widget_mit_alle", "kinder": [], "gespeichert": "alle", "ergebnis": {"auswahl": true, "kind": "alle"}}
  ],
+ "kid_pending": [
+  {"name": "ein_kind_wird_fest", "kinder": ["a1:1234"], "ergebnis": {"kind": "a1:1234", "erledigt": true}},
+  {"name": "zwei_kinder_bleibt_alle", "kinder": ["a1:1234", "a1:1235"], "ergebnis": {"kind": "alle", "erledigt": true}},
+  {"name": "zwei_zugaenge_je_ein_kind_bleibt_alle", "kinder": ["a1:1234", "a2:77"], "ergebnis": {"kind": "alle", "erledigt": true}},
+  {"name": "keine_kinder_bleibt_offen", "kinder": [], "ergebnis": {"kind": "alle", "erledigt": false}}
+ ],
  "homework_view": [
   {"name": "leer", "heute": "2026-12-07", "eingabe": [], "ergebnis": []},
   {
