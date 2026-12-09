@@ -1,0 +1,486 @@
+"""linux/conky.py: Ausgabe der Widgets, Vorlage und Farben der Conky-Datei.
+Start: python3 -m unittest linux/test_conky.py
+"""
+import contextlib
+import datetime as dt
+import io
+import json
+import os
+import re
+import unittest
+from pathlib import Path
+from unittest import mock
+
+import test_hilfe  # noqa: F401  – zuerst: legt die Test-Ordner an, bevor die Module sie lesen
+from test_hilfe import (SERVER, sandbox)  # noqa: E402
+import conky  # noqa: E402
+import konfig  # noqa: E402
+import stundenplan  # noqa: E402
+import untis as u  # noqa: E402
+import widgets  # noqa: E402
+
+
+NOW = dt.datetime(2026, 11, 30, 9, 0)
+
+
+def bar(color):
+    """Statusbalken in dieser Farbe (`${color2}` …) so, wie Out.bar ihn schreibt (ohne voffset)."""
+    return f"{color}${{execbar {conky.LINE_H - 1},{conky.BAR_W - 1} echo 100}}"
+
+
+def demo(max_errors=None, messages_error="", second_account=False):
+    """Eltern-Zugang mit Max (Eintrag, offene Abwesenheit) und Mia (nichts); Mitteilungen wie im Android-Test."""
+    max_ = u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), errors=dict(max_errors or {}))
+    max_.classreg = [u.ClassregItem("entry", 20261126, title="Hausübung vergessen", text="Mathe-HÜ fehlt",
+                                    subject="Deutsch"),
+                     u.ClassregItem("absence", 20261125, 800, 1310, title="Krankheit", status="offen", excused=False)]
+    mia = u.ChildData(u.Child(1235, "Mia Muster", 52, "5a"))
+    msgs = [u.Message(1, "news", 20261130, subject="Schulfrei", preview="Lehrerkonferenz"),
+            u.Message(31, "message", 20261129, 1015, "Elternabend", "Schmidt", "Liebe Eltern", unread=True),
+            u.Message(30, "message", 20261121, 800, "Wandertag", "Direktion", "Schuhe"),
+            u.Message(20, "message", 20261001, 800, "Alt und gelesen", "Direktion"),
+            u.Message(19, "message", 20260901, 800, "Alt, ungelesen", "Direktion", unread=True)]
+    cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")])
+    states = {"a1": u.AccountData([max_, mia], msgs, messagesError=messages_error)}
+    if second_account:
+        cfg.accounts.append(konfig.Account("a2", SERVER, "gym-musterstadt", "max"))
+        states["a2"] = u.AccountData([], [], messagesError="Keine Berechtigung.")
+    return cfg, states
+
+
+class Sections(unittest.TestCase):
+    """Klassenbucheinträge, Abwesenheiten und Mitteilungen als eigene Widgets; Bereiche des Sammel-Widgets."""
+
+    def plain(self, widget, kid="alle", tabs=None, **kw):
+        cfg, states = demo(**kw)
+        return conky.render_plain(cfg, states, widget, kid, NOW, tabs).replace("\n", " ")   # Hinweise sind umbrochen
+
+    def test_classreg_and_absences_separate(self):
+        c = self.plain("classreg", "max")
+        self.assertIn("Klassenbucheinträge", c); self.assertIn("Hausübung vergessen", c); self.assertIn("Deutsch", c)
+        self.assertNotIn("Abwesend", c)
+        a = self.plain("absences", "max")
+        self.assertIn("Abwesenheiten", a); self.assertIn("Abwesend: Krankheit", a); self.assertIn("offen", a)
+        self.assertIn("08:00–13:10", a); self.assertNotIn("Hausübung vergessen", a)
+        cfg, states = demo()
+        raw = conky.render(cfg, states, "absences", "max", NOW)
+        self.assertIn(bar("${color2}"), raw)              # nicht entschuldigt: rot
+        self.assertIn("Keine Abwesenheiten in den letzten 30 Tagen.", self.plain("absences", "mia"))
+        self.assertIn("Keine Klassenbucheinträge in den letzten 30 Tagen.", self.plain("classreg", "mia"))
+        # Fehler nur im betroffenen Bereich
+        err = {"absences": "Keine Berechtigung."}
+        self.assertIn("⚠ Abwesenheiten: Keine Berechtigung.", self.plain("absences", "max", max_errors=err))
+        self.assertNotIn("⚠", self.plain("classreg", "max", max_errors=err))
+
+    def test_section_error_hint_then_red_line(self):
+        """TD-54: Bereich mit Fehler – zuerst der Hinweis (Leertext), darunter die rote Zeile; im Sammelwidget je
+        Abschnitt unter seinem Hinweis, nicht gesammelt am Ende."""
+        err = {"homework": "Keine Berechtigung.", "exams": "Keine Berechtigung."}
+        h = self.plain("homework", "max", max_errors=err)
+        self.assertLess(h.index("Keine offenen Hausübungen."), h.index("⚠ Hausübungen: Keine Berechtigung."))
+        a = self.plain("all", "max", max_errors=err)
+        self.assertLess(a.index("Keine offenen Hausübungen."), a.index("⚠ Hausübungen: Keine Berechtigung."))
+        self.assertLess(a.index("⚠ Hausübungen: Keine Berechtigung."), a.index("Tests"))     # vor der nächsten Überschrift
+        self.assertLess(a.index("Keine Tests in den nächsten Wochen."), a.index("⚠ Tests: Keine Berechtigung."))
+        self.assertLess(a.index("⚠ Tests: Keine Berechtigung."), a.index("Klassenbucheinträge"))
+        # Mitteilungen im Sammelwidget: Fehler des Zugangs unter der Liste des Abschnitts, vor dem nächsten Abschnitt
+        m = self.plain("all", "max", tabs=["messages", "absences"], messages_error="Keine Berechtigung.")
+        self.assertLess(m.index("Abwesenheiten"), m.index("Mitteilungen"))
+        self.assertTrue(m.index("⚠ Mitteilungen: Keine Berechtigung.") > m.index("Elternabend"))
+        # Mitteilungen mit Einträgen: Zeile unter der Liste, nicht darüber
+        w = self.plain("messages", messages_error="Keine Berechtigung.")
+        self.assertLess(w.index("Wandertag"), w.index("⚠ Mitteilungen: Keine Berechtigung."))
+
+    def test_account_errors_for_all_accounts(self):
+        """TD-54: der Fuß zeigt die Fehler aller Zugänge, auch wenn das Widget ein Kind eines anderen zeigt."""
+        cfg, states = demo(second_account=True)
+        states["a2"].error = "Netzfehler"
+        e = conky.render_plain(cfg, states, "homework", "max", NOW).replace("\n", " ")
+        self.assertIn("⚠ max: Netzfehler", e)
+
+    def test_timetable_without_lessons_with_error_is_only_the_red_line(self):
+        """A8: Stundenplan ohne Stunden mit Fehler = nur die rote Zeile, kein „Keine Stunden“ daneben."""
+        cfg, states = demo(max_errors={"timetable": "Keine Berechtigung."})
+        for widget in ("timetable", "all"):
+            c = conky.render_plain(cfg, states, widget, "max", NOW).replace("\n", " ")
+            self.assertIn("⚠ Stundenplan: Keine Berechtigung.", c)
+            self.assertNotIn("Keine Stunden", c)
+        cfg, states = demo()
+        self.assertIn("Keine Stunden", conky.render_plain(cfg, states, "timetable", "max", NOW).replace("\n", " "))
+
+    def test_error_line_of_a_cut_section_moves_to_the_footer(self):
+        """A5: eine Fehlerzeile fällt nie weg. Fällt ein Abschnitt bei fester Höhe samt Überschrift weg, steht seine
+        Fehlerzeile am Ende bei den Fehlern der Zugänge – nicht ohne Überschrift mitten im Widget."""
+        import re
+        cfg, states = demo(max_errors={"absences": "Keine Berechtigung."})
+        states["a1"].error = "Netzfehler"
+
+        def lines(height):
+            txt = conky.render(cfg, states, "all", "max", NOW, rotate=10 ** 9, height=height)
+            return [ln for ln in re.sub(r"\$\{[^}]*\}", "", txt).splitlines() if ln.strip()]
+        voll = lines(0)
+        self.assertLess(voll.index("Abwesenheiten"), voll.index("⚠ Abwesenheiten: Keine Berechtigung."))   # ohne Kürzung am Abschnitt
+        z = lines(330)
+        self.assertNotIn("Abwesenheiten", z)                                  # Überschrift fiel weg
+        fehler = [ln for ln in z if "Keine Berechtigung" in ln]
+        self.assertEqual(["⚠ Abwesenheiten: Keine Berechtigung."], fehler)    # die Zeile blieb
+        self.assertEqual(1, sum("Netzfehler" in ln for ln in z))
+        self.assertLess(z.index(fehler[0]), next(i for i, ln in enumerate(z) if "Netzfehler" in ln))
+        self.assertLess(max(i for i, ln in enumerate(z) if "Hausübung vergessen" in ln), z.index(fehler[0]))
+
+    def test_classreg_not_offered_is_no_error(self):
+        """-32601 bei getClassregEvents: ruhiger Hinweis statt ⚠ und ohne „keine Einträge“."""
+        err = {"classreg": u.CLASSREG_NOT_OFFERED}
+        for widget in ("classreg", "all"):
+            c = self.plain(widget, "max", max_errors=err)
+            self.assertIn(u.CLASSREG_NOT_OFFERED, c)
+            self.assertNotIn("⚠", c)
+            self.assertNotIn("Keine Klassenbucheinträge", c)
+
+    def test_combined_chosen_tabs(self):
+        self.assertEqual(["classreg", "absences", "messages"],
+                         konfig.shown_tabs(["messages", "absences", "classreg", "quatsch"]))
+        self.assertEqual(list(u.SECTIONS), konfig.shown_tabs([]))
+        self.assertEqual(list(u.SECTIONS), konfig.shown_tabs(["quatsch"]))
+        self.assertEqual(["classreg", "absences"], konfig.parse_tabs("abwesenheiten, klassenbuch"))
+        s = self.plain("all", "max", tabs=["messages", "absences", "classreg"])
+        self.assertLess(s.index("Klassenbucheinträge"), s.index("Abwesenheiten"))
+        self.assertLess(s.index("Abwesenheiten"), s.index("Mitteilungen"))
+        for gone in ("Stundenplan", "Hausübungen", "Tests"):
+            self.assertNotIn(gone, s)
+        self.assertIn("Elternabend", s); self.assertIn("Abwesend: Krankheit", s)
+        full = self.plain("all", "max")                  # alte Konfiguration ohne Bereiche: alle
+        for title in ("Stundenplan", "Hausübungen", "Tests", "Klassenbucheinträge", "Abwesenheiten", "Mitteilungen"):
+            self.assertIn(title, full)
+        e = self.plain("all", "max", tabs=["messages"], messages_error="Keine Berechtigung.")
+        self.assertIn("⚠ Mitteilungen: Keine Berechtigung.", e)
+
+    def test_list_cut_rule(self):
+        """Sammelwidget als Liste: Stundenplan ganz, sonst höchstens 3 und „+ N weitere“ – dasselbe Beispiel in Kotlin,
+        Swift und C#."""
+        self.assertEqual((8, 0), u.list_cut("timetable", 8))
+        self.assertEqual((3, 2), u.list_cut("homework", 5))
+        self.assertEqual((3, 0), u.list_cut("exams", 3))
+        self.assertEqual((2, 0), u.list_cut("classreg", 2))
+        self.assertEqual((3, 1), u.list_cut("messages", 4))
+        self.assertEqual((0, 0), u.list_cut("absences", 0))
+        self.assertEqual("+ 2 weitere", u.more_text(2))
+
+    def test_combined_list_cuts_with_more_line(self):
+        s = self.plain("all", "max")                    # Mitteilungen: 4 Einträge, drei gezeigt
+        self.assertIn("+ 1 weitere", s)
+        self.assertEqual(1, s.count("weitere"))          # Max hat sonst höchstens drei Einträge je Bereich
+        self.assertNotIn("Alt, ungelesen", s)
+        self.assertIn("Alt, ungelesen", self.plain("messages"))   # eigenes Widget zeigt alles
+
+    def test_combined_fixed_height_folds_headings(self):
+        """Feste Höhe im Sammelwidget: Überschrift fällt mit ihrem letzten Eintrag weg, am Ende EINE Zeile
+        „+ N weitere“, die auch die schon auf drei gekürzten Einträge zählt."""
+        import re
+        cfg, states = demo()
+
+        def lines(height):
+            txt = conky.render(cfg, states, "all", "max", NOW, rotate=10 ** 9, height=height)
+            txt = re.sub(r"\$\{[^}]*\}", "", txt)
+            return [ln for ln in txt.splitlines() if ln.strip()]
+        voll = lines(0)
+        self.assertIn("+ 1 weitere", voll)               # Mitteilungen: 4 Einträge, drei gezeigt
+        z = lines(330)                                   # nur der erste Eintrag der Klassenbucheinträge passt
+        self.assertEqual(1, sum("weitere" in ln for ln in z))
+        self.assertEqual("+ 5 weitere", z[-1])           # 4 weggelassen + 1 schon gekürzt, am Ende
+        self.assertIn("Klassenbucheinträge", z)
+        self.assertNotIn("Abwesenheiten", z); self.assertNotIn("Mitteilungen", z)   # Überschriften fallen mit weg
+        self.assertIn("Hausübung vergessen", " ".join(z))
+        self.assertNotIn("Krankheit", " ".join(z))
+        k = lines(250)                                   # kein Eintrag passt: auch Klassenbuch ohne Überschrift
+        self.assertEqual("+ 6 weitere", k[-1])
+        self.assertNotIn("Klassenbucheinträge", k)
+        self.assertIn("Hausübungen", k)                  # Bereich ohne Einträge behält Überschrift und Hinweis
+
+    def test_fixed_height_keeps_stand_visible(self):
+        """Bei fester Höhe bleiben FIT_RESERVE px unter der letzten Zeile frei (gemessen: Conky setzt die Zeilen bis zu 11 px
+        höher als line_height rechnet, „Stand“ stand sonst im unteren Rand und wurde angeschnitten): lieber ein Eintrag
+        weniger und „+ N weitere“."""
+        cfg, states = demo()
+        states["a1"].fetchedAt = NOW.timestamp()
+        for height in range(240, 700, 7):
+            with self.subTest(height=height):
+                txt = conky.render(cfg, states, "all", "max", NOW, rotate=10 ** 9, height=height)
+                zeilen = txt.split("\n")
+                self.assertIn("Stand 30.11. 09:00", txt)
+                if "weitere" in txt:   # gekürzt: mit Reserve unter dem Limit; ausgenommen, wenn nichts mehr zu kürzen ist
+                    voll = conky.text_height(zeilen) <= height - conky.WINDOW_EXTRA_H - 11   # 11 px: größte gemessene Abweichung
+                    self.assertTrue(voll or "Abwesenheiten" not in txt, conky.text_height(zeilen))
+
+    def test_messages_widget(self):
+        cfg, states = demo()
+        s = conky.render_plain(cfg, states, "messages", "alle", NOW)
+        titles = ["Schulfrei", "Elternabend", "Wandertag", "Alt, ungelesen"]
+        self.assertEqual(sorted(titles, key=s.index), titles)
+        self.assertNotIn("Alt und gelesen", s)
+        self.assertIn("★ Schulfrei", s); self.assertIn("✉ Elternabend", s)
+        self.assertNotIn("Max", s)                       # alle zusammen: keine Kinderzeile, kein Wechsel
+        self.assertNotIn("1/2", s)
+        raw = conky.render(cfg, states, "messages", "alle", NOW)
+        line = {t: next(ln for ln in raw.splitlines() if t in ln) for t in titles}
+        self.assertIn(bar("${color4}"), line["Schulfrei"]); self.assertIn(bar("${color4}"), line["Elternabend"])
+        self.assertNotIn("execbar", line["Wandertag"])   # gelesen: ohne Balken, Symbol grau
+        self.assertIn("${color1}✉", line["Wandertag"])
+        self.assertIn("gestern", line["Elternabend"]); self.assertIn("Schmidt", line["Elternabend"])
+        self.assertIn("Mia", conky.render_plain(cfg, states, "messages", "mia", NOW))
+        e = self.plain("messages", messages_error="Keine Berechtigung.")
+        self.assertIn("⚠ Mitteilungen: Keine Berechtigung.", e)
+        cfg, states = demo(second_account=True)
+        states["a1"].messages = []
+        e = conky.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
+        self.assertIn("⚠ Mitteilungen: max: Keine Berechtigung.", e)
+        self.assertIn("Keine Mitteilungen", e)          # Hinweis, darunter die rote Zeile (TD-54)
+        self.assertLess(e.index("Keine Mitteilungen"), e.index("⚠ Mitteilungen"))
+        states["a2"].error = "Netzfehler"                # Zugang mit allgemeinem Fehler zählt nicht
+        e = conky.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
+        self.assertNotIn("⚠ Mitteilungen", e); self.assertIn("Keine Mitteilungen in den letzten 30 Tagen.", e)
+        self.assertIn("⚠ max: Netzfehler", e)
+
+    def test_sammel_tabs_in_conky_file(self):
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                cfg = konfig.Config()
+                w = widgets.add_widget(cfg, "sammel", tabs=["messages", "classreg"])
+                self.assertIn("--bereiche classreg,messages --name", w.file.read_text())
+                self.assertEqual(["classreg", "messages"], widgets.read_conkyrc(w.name, w.file).tabs)
+                self.assertEqual(["classreg", "messages"], konfig.load_config().widgets[0].tabs)
+                widgets.update_widget(cfg, w, tabs=[])
+                self.assertNotIn("--bereiche", w.file.read_text())
+                t = widgets.add_widget(cfg, "tests", tabs=["classreg"])   # nur beim Sammel-Widget
+                self.assertNotIn("--bereiche", t.file.read_text())
+                with contextlib.redirect_stdout(io.StringIO()):
+                    stundenplan.main(["add-widget", "sammel", "--bereiche", "abwesenheiten,mitteilungen", "--name", "s2"])
+                self.assertEqual(["absences", "messages"],
+                                 next(x for x in konfig.load_config().widgets if x.name == "s2").tabs)
+
+
+class Farben(unittest.TestCase):
+    """Farbvorlagen und Jahreszeiten in der Conky-Datei."""
+
+    def test_color_theme_in_conky_file(self):
+        w = konfig.Widget("uebersicht")
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config(theme="ozean")):
+            self.assertIn("own_window_colour = '0A2231'", conky.conky_text(w))
+            self.assertIn("color4 = '4FD8E8'", conky.conky_text(w))
+            w.theme = "hell"
+            self.assertIn("own_window_colour = 'ECFAFC'", conky.conky_text(w))
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config(theme="goth")):   # auch "hell" bleibt schwarz
+            self.assertIn("own_window_colour = '000000'", conky.conky_text(w))
+            self.assertIn("default_color = 'ECEEF8'", conky.conky_text(w))
+
+    def test_season_in_conky_file(self):
+        w = konfig.Widget("uebersicht")
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config(theme="saisonal")):
+            for day, bg, accent in (("2027-01-18", "122637", "DDF4FF"), ("2027-07-05", "2A2406", "FFDA45")):
+                with mock.patch.dict("os.environ", {"STUNDENPLAN_NOW": f"{day} 09:55"}):
+                    self.assertIn(f"own_window_colour = '{bg}'", conky.conky_text(w))
+                    self.assertIn(f"color4 = '{accent}'", conky.conky_text(w))
+
+
+TOKENS = json.loads((Path(__file__).resolve().parent.parent / "docs/gestaltung/tokens.json").read_text("utf-8"))
+TOKEN = {t["name"]: t["value"] for t in TOKENS["color"]["tokens"]}
+HEUTE = dt.datetime(2026, 12, 7, 10, 20)   # Montag; die dritte Stunde läuft
+
+
+def tagesplan():
+    """Ein Tag mit allen Zuständen: vergangen, Entfall, Vertretung, laufend mit Raumänderung, Prüfung, kommend."""
+    def l(von, bis, fach, nr, **kw):
+        return u.Lesson(20261207, von, bis, fach, fach, teacher="Ber", room="201", periodFrom=nr, **kw)
+    lessons = [l(745, 830, "D", "1"), l(830, 915, "M", "2", code="cancelled"),
+               l(915, 1000, "E", "3", teacherChanged=True, teacherOrg="Kra"),
+               l(1000, 1045, "GWK", "4", roomChanged=True, roomOrg="302"), l(1045, 1130, "Ph", "5", lsType="ex"),
+               l(1130, 1215, "Bio", "6")]
+    cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")])
+    return cfg, {"a1": u.AccountData([u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), lessons)], [])}
+
+
+class Gestaltung(unittest.TestCase):
+    """docs/gestaltung/README.md in Conky: Farben aus tokens.json, laufende Stunde auf `now`, Statusbalken 4 px, Pill in
+    `on-status` (TD-18). Wert für Wert gegen tokens.json, wie windows/tests/Anzeige.cs."""
+
+    # Namen der Conky-Vorlage → Token
+    NAMEN = {"bg": "bg", "fg": "ink", "muted": "muted", "faded": "faded", "line": "line", "blue": "accent", "now": "now",
+             "red": "cancel", "orange": "change", "purple": "exam", "on_status": "on-status"}
+
+    def test_themes_follow_tokens(self):
+        for theme, mode in ((konfig.THEME_DUNKEL, "dark"), (konfig.THEME_HELL, "light")):
+            self.assertEqual(sorted(self.NAMEN), sorted(conky.THEMES[theme]))
+            for name, token in self.NAMEN.items():
+                self.assertEqual(TOKEN[token][mode].lstrip("#").upper(), conky.THEMES[theme][name], (theme, name))
+
+    def test_template_uses_every_color_once(self):
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+            text = conky.conky_text(konfig.Widget("w"))
+        dunkel = conky.THEMES[konfig.THEME_DUNKEL]
+        self.assertIn(f"own_window_colour = '{dunkel['bg']}'", text)
+        self.assertIn(f"default_color = '{dunkel['fg']}'", text)
+        for i, name in enumerate(("muted", "red", "orange", "blue", "purple", "faded", "now", "line", "on_status"), 1):
+            self.assertIn(f"color{i} = '{dunkel[name]}'", text, name)
+
+    def test_hell_themes_have_their_own_status_colors(self):
+        self.assertNotEqual(conky.THEMES[konfig.THEME_DUNKEL]["red"], conky.THEMES[konfig.THEME_HELL]["red"])
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+            self.assertIn("color2 = 'C42A22'", conky.conky_text(konfig.Widget("w", theme=konfig.THEME_HELL)))
+
+    def test_running_lesson_color_per_design(self):
+        """color7 ist die laufende Stunde: die des Designs, wo tokens.json eine nennt, sonst die des Grunddesigns."""
+        for design, hell, now in (("ozean", False, "133A49"), ("ozean", True, "D4ECEF"), ("winter", False, "283D4D"),
+                                  ("standard", False, "403A1A"), ("standard", True, "FFF2A8"), ("goth", True, "1C1D1F")):
+            with self.subTest(design=design, hell=hell), mock.patch.object(konfig, "load_config", return_value=konfig.Config(theme=design)), \
+                    mock.patch.dict("os.environ", {"STUNDENPLAN_NOW": "2027-01-18 09:55"}):
+                w = konfig.Widget("w", theme=konfig.THEME_HELL if hell else konfig.THEME_DUNKEL)
+                self.assertIn(f"color7 = '{now}'", conky.conky_text(w))
+
+    def test_running_lesson_has_background_and_accent_time(self):
+        cfg, states = tagesplan()
+        raw = conky.render(cfg, states, "timetable", "alle", HEUTE)
+        zeilen = raw.splitlines()
+        laufend = [ln for ln in zeilen if "${color7}${hr " in ln]
+        self.assertEqual(1, len(laufend))
+        self.assertIn("GWK", laufend[0])
+        self.assertIn(f"${{hr {conky.BAR_H + 4}}}", laufend[0])   # beide Zeilen und etwas Luft
+        self.assertIn("${color4}10:00", laufend[0])               # Uhrzeit in accent
+        nachher = conky.render(cfg, states, "timetable", "alle", HEUTE.replace(hour=11, minute=40))
+        self.assertEqual(1, nachher.count("${color7}${hr "))      # eine andere Stunde läuft
+        self.assertNotIn("${color7}", conky.render(cfg, states, "timetable", "alle", HEUTE.replace(hour=18)))
+
+    def test_status_bar_is_four_wide_and_never_taller_than_a_line(self):
+        """Zwei Zeilen zu je 17 px ergeben 34 px. Ein `execbar`, der höher als eine Zeile wäre, vergrößert die Zeile."""
+        cfg, states = tagesplan()
+        raw = "\n".join(conky.render(cfg, states, w, "alle", HEUTE, tabs=None) for w in ("timetable", "all"))
+        balken = re.findall(r"\$\{execbar (\d+),(\d+) echo 100\}", raw)
+        self.assertTrue(balken)
+        for h, w in balken:
+            self.assertLess(int(h), conky.LINE_H)
+        status = [(h, w) for h, w in balken if int(w) == conky.BAR_W - 1]
+        self.assertTrue(status)
+        self.assertEqual(conky.LINE_H, int(status[0][0]) + 1)   # execbar zeichnet einen Pixel mehr
+        self.assertEqual(conky.BAR_H, 2 * conky.LINE_H)         # zwei Zeilen übereinander: 4 × 34 px
+        self.assertEqual(4, conky.BAR_W)                        # execbar zeichnet auch in der Breite einen Pixel mehr
+        # eine Zeile mit Balken ist so hoch wie dieselbe ohne (voffset heben sich auf)
+        for ln in raw.splitlines():
+            if "execbar" in ln:
+                ohne = re.sub(r"\$\{voffset (-?\d+)\}\$\{color\d\}\$\{execbar [^}]*\}\$\{voffset -?\d+\}", " ", ln)
+                self.assertEqual(conky.line_height(ohne), conky.line_height(ln), ln)
+
+    def test_pill_in_on_status_on_the_status_color(self):
+        cfg, states = tagesplan()
+        raw = conky.render(cfg, states, "timetable", "alle", HEUTE, width=320)
+        for tag, color in (("Entfall", "${color2}"), ("Vertretung", "${color3}"), ("Raum", "${color3}"), ("Prüfung", "${color5}")):
+            ln = next(x for x in raw.splitlines() if f"${{color9}}{tag}" in x)
+            w = conky.text_width(tag, conky.PILL_SIZE) + 2 * conky.PILL_PAD
+            self.assertIn(f"{color}${{hr {conky.PILL_H}}}", ln)                              # Fläche in der Statusfarbe, ohne execbar
+            self.assertNotIn("execbar", ln.split("${color9}")[0].split(f"${{goto {320 - w}}}")[-1])
+            self.assertIn(f"${{goto {320 - w}}}", ln)                                        # bündig am rechten Rand
+        w = conky.text_width("Entfall", conky.PILL_SIZE) + 2 * conky.PILL_PAD
+        pill = conky.Out("DejaVu Sans", 320).pill("${color2}", "Entfall")
+        self.assertIn(f"${{goto {320 - w + conky.PILL_PAD}}}", pill)                          # Text mit Innenabstand
+
+    def test_text_width_of_pill_texts(self):
+        """Gemessen mit DejaVu Sans Bold, 8 pt bei 96 dpi."""
+        for text, px in (("Entfall", 39), ("Prüfung", 48), ("Vertretung", 66), ("Raum", 34), ("Änderung", 59)):
+            self.assertAlmostEqual(px, conky.text_width(text, 8), delta=1, msg=text)
+
+    def test_terminal_keeps_the_status_marker(self):
+        cfg, states = tagesplan()
+        text = conky.render_plain(cfg, states, "timetable", "alle", HEUTE)
+        self.assertNotIn("execbar", text)
+        self.assertNotIn("${", text)
+        self.assertEqual(8, sum(ln.lstrip().startswith("▌") for ln in text.splitlines()))   # vier Stunden mit Status, je zwei Zeilen
+        self.assertIn("Entfall", text)
+
+    def test_separator_in_line_color_for_standard(self):
+        cfg, states = tagesplan()
+        self.assertIn("${color8}${hr 1}", conky.render(cfg, states, "timetable", "alle", HEUTE))
+
+    def test_separator_in_line_color_in_every_design(self):
+        """A3: die Trennlinie unter dem Kopf ist in jedem Design `line`, nicht in accent (Gestaltung: Trennlinie)."""
+        cfg, states = tagesplan()
+        for design in ("standard", "saisonal", "ozean", "goth", "weltraum", "lava", "einhorn", "dschungel"):
+            with self.subTest(design=design):
+                cfg.theme = design
+                text = conky.render(cfg, states, "timetable", "alle", HEUTE)
+                self.assertIn("${color8}${hr 1}", text)
+                self.assertNotRegex(text, r"\$\{color #[0-9A-Fa-f]{6}\}\$\{hr 1\}")
+
+
+class Vorlage(unittest.TestCase):
+    """Die Conky-Datei: Takt, Mindesthöhe, Anpassung älterer Dateien (RFB-19, RFB-21)."""
+
+    def test_lauf_im_takt_des_wechsels(self):
+        """RFB-19: bei 60 s Takt und rotate 20 sprang der Index je Lauf um drei – bei drei Kindern immer dasselbe Kind."""
+        for rotate, takt in ((20, 20), (45, 45), (90, 60), (1, 5), (0, 5)):   # nie unter 5 s, nie über 60 s
+            with self.subTest(rotate), mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+                text = conky.conky_text(konfig.Widget("w", widget="stundenplan", rotate=rotate))
+            self.assertIn(f"${{texeci {takt} python3 ", text)
+            self.assertIn(f" conky -w stundenplan --rotate {rotate} ", text)
+
+    def test_widgets_ohne_wechsel_bleiben_bei_60_sekunden(self):
+        """Übersicht und Mitteilungen zeigen alles zusammen, ein bestimmtes Kind wechselt nie: kein Grund für 20 s."""
+        for art, kind in (("uebersicht", "alle"), ("mitteilungen", "alle"), ("stundenplan", "Mia"), ("tests", "Mia")):
+            with self.subTest(art=art, kind=kind):
+                self.assertEqual(60, conky.refresh_interval(konfig.Widget("w", widget=art, kind=kind, rotate=20)))
+        for art in ("stundenplan", "hausuebungen", "tests", "klassenbuch", "abwesenheiten", "sammel"):
+            self.assertEqual(20, conky.refresh_interval(konfig.Widget("w", widget=art, kind="alle", rotate=20)), art)
+
+    def test_wechsel_und_lauf_stimmen_ueberein(self):
+        """Der Lauf zeigt zu jedem Takt das nächste Kind: bei drei und bei sechs Kindern kommen alle dran."""
+        for kinder in (3, 6):
+            laeufe = [int(sekunde // conky.refresh_interval(konfig.Widget("w", widget="tests", rotate=20))) % kinder
+                      for sekunde in range(0, 20 * 2 * kinder, 20)]   # int(time.time() // max(5, rotate)) % kinder wie render
+            self.assertEqual(set(range(kinder)), set(laeufe))
+
+    def test_mindesthoehe_ohne_rand_und_rahmen(self):
+        """RFB-21: von der Fensterhöhe geht WINDOW_EXTRA_H ab (nicht die Breite WINDOW_EXTRA_W)."""
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+            fest = conky.conky_text(konfig.Widget("w", height=300))
+            frei = conky.conky_text(konfig.Widget("w", height=0))
+        self.assertIn(f"    minimum_height = {300 - conky.WINDOW_EXTRA_H},\n", fest)
+        self.assertIn("    minimum_height = 0,\n", frei)
+        self.assertNotEqual(conky.WINDOW_EXTRA_H, conky.WINDOW_EXTRA_W)   # sonst wäre die Prüfung oben leer
+
+    def test_interval_aelterer_datei_wird_angepasst(self):
+        with sandbox() as d:
+            f = d / "w.conkyrc"
+            neu = "${texeci 20 python3 '/x/stundenplan.py' conky -w tests --rotate 20 --font 'DejaVu Sans' --width 320 --name w}\n"
+            f.write_text("a\n" + neu.replace("texeci 20", "texeci 60"))
+            self.assertTrue(conky.adopt_interval(f, 20))
+            self.assertEqual("a\n" + neu, f.read_text())
+            self.assertFalse(conky.adopt_interval(f, 20))                   # schon im Takt
+            f.write_text(neu.replace("texeci 20", "texeci 45"))
+            self.assertFalse(conky.adopt_interval(f, 20))                   # von Hand gesetzt: bleibt
+            f.write_text(neu.replace("texeci 20", "texeci 60"))
+            self.assertFalse(conky.adopt_interval(f, 60))                   # ohne Wechsel: 60 bleibt
+            self.assertIn("texeci 60 ", f.read_text())
+
+    def test_mindesthoehe_aelterer_datei_wird_angepasst(self):
+        with sandbox() as d:
+            f = d / "w.conkyrc"
+            f.write_text(f"    minimum_height = {300 - conky.WINDOW_EXTRA_W},\n")
+            self.assertTrue(conky.adopt_min_height(f, 300))
+            self.assertEqual(f"    minimum_height = {300 - conky.WINDOW_EXTRA_H},\n", f.read_text())
+            self.assertFalse(conky.adopt_min_height(f, 300))                # schon neu
+            f.write_text("    minimum_height = 123,\n")
+            self.assertFalse(conky.adopt_min_height(f, 300))                # von Hand gesetzt: bleibt
+            self.assertFalse(conky.adopt_min_height(f, 0))                  # Höhe nach Inhalt: keine feste Mindesthöhe
+
+
+class Terminalausgabe(unittest.TestCase):
+    """stundenplan.py show: Spalten kleben nicht zusammen (RFB-21: „1–208:00Mathematik“)."""
+
+    def test_stunde_zeit_und_fach_getrennt(self):
+        tt = [u.Lesson(20261130, 800, 845, "G", "Geschichte", periodFrom="1", periodTo="1", room="105"),
+              u.Lesson(20261130, 845, 930, "Ph", "Physik", periodFrom="2", periodTo="3", room="PH2")]
+        kid = u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), tt)
+        cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")])
+        text = conky.render_plain(cfg, {"a1": u.AccountData([kid], [])}, "timetable", "alle", NOW)
+        zeilen = [ln.lstrip(" ▌") for ln in text.splitlines()]
+        self.assertTrue(any(ln.startswith("1   08:00   Geschichte") for ln in zeilen), zeilen)
+        self.assertTrue(any(ln.startswith("2–3   08:45   Physik") for ln in zeilen), zeilen)
+        self.assertNotRegex(text, r"\d{2}:\d{2}[A-Za-zÄÖÜ]")   # Uhrzeit und Fach nie ohne Abstand
+

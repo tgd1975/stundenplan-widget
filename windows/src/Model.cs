@@ -54,7 +54,7 @@ namespace StundenplanWidget
     {
         public int Id, Date, Start, End;
         public string Subject = "";
-        public string Kind = "";    // z. B. "Schularbeit", "Test"
+        public string Kind = "";    // z. B. "Schularbeit", Texte.UebersichtTestVorgabe
         public string Name = "", Text = "", Rooms = "", Teachers = "";
     }
 
@@ -64,7 +64,7 @@ namespace StundenplanWidget
         public int Date, Start, End, EndDate;
         public string Title = "";   // Grund / Kategorie
         public string Text = "", Subject = "";
-        public string Status = "";  // "entschuldigt", "offen", … (nur Abwesenheiten)
+        public string Status = "";  // Texte.AbwesenheitEntschuldigt, Texte.AbwesenheitOffen, … (nur Abwesenheiten)
         public bool? Excused;
     }
 
@@ -208,7 +208,7 @@ namespace StundenplanWidget
         public DateTime Date;
         public bool HasDay;
         public bool IsToday;
-        public string Title = "";      // "Heute", "Morgen", "Montag"
+        public string Title = "";      // Texte.TagtitelHeute, Texte.TagtitelMorgen, Wochentag
         public string DateText = "";   // "Mo, 30.11."
         public List<Lesson> Lessons = new List<Lesson>();
     }
@@ -220,11 +220,17 @@ namespace StundenplanWidget
     {
         public int Code;
         public string Fixed;
+        /// Keine Antwort, Zeitüberschreitung oder 5xx: die letzten Daten des Bereichs bleiben stehen (RFE-1).
+        public bool Connection;
+        /// Fehler des ganzen Zugangs (Neuanmeldung gescheitert), nicht eines Bereichs.
+        public bool Account;
         public UntisException(int code, string message) : this(code, message, null) { }
-        public UntisException(int code, string message, string fixedText) : base(message)
+        public UntisException(int code, string message, string fixedText) : this(code, message, fixedText, false) { }
+        public UntisException(int code, string message, string fixedText, bool connection) : base(message)
         {
             Code = code;
             Fixed = fixedText ?? message;
+            Connection = connection;
         }
 
         public string Report() { return Code.ToString(CultureInfo.InvariantCulture) + ": " + Fixed; }
@@ -247,7 +253,7 @@ namespace StundenplanWidget
         {
             var sb = new System.Text.StringBuilder();
             sb.Append(now.ToString("s", CultureInfo.InvariantCulture)).Append("  ");
-            if (ex == null) return sb.Append("Unbekannter Fehler").Append("\r\n\r\n").ToString();
+            if (ex == null) return sb.Append(Texte.FehlerUnbekannt).Append("\r\n\r\n").ToString();
             for (int depth = 0; ex != null && depth < 5; ex = ex.InnerException, depth++)
             {
                 if (depth > 0) sb.Append("\r\n  innere Ausnahme: ");
@@ -266,6 +272,31 @@ namespace StundenplanWidget
             }
             return sb.Append("\r\n\r\n").ToString();
         }
+
+        /// Höchstgröße von error.log: darüber beginnt die Datei neu (RFB-25).
+        public const long MaxBytes = 100 * 1024;
+        static string lastBody;
+
+        /// Hängt den Eintrag an die Datei: nie über MaxBytes, und derselbe Fehler (zum Beispiel eine Ausnahme in OnPaint, die
+        /// alle 15 s je Widget wiederkehrt) nur einmal je Programmlauf. Gibt zurück, ob etwas geschrieben wurde.
+        public static bool Append(string path, Exception ex, DateTime now)
+        {
+            string entry = Entry(ex, now);
+            string body = entry.Substring(Math.Min(entry.Length, 21));   // ohne Zeitstempel (yyyy-MM-ddTHH:mm:ss + zwei Leerzeichen)
+            lock (typeof(ErrorLog))
+            {
+                if (body == lastBody) return false;
+                lastBody = body;
+            }
+            if (System.IO.File.Exists(path) && new System.IO.FileInfo(path).Length + entry.Length > MaxBytes)
+                System.IO.File.WriteAllText(path, entry);
+            else
+                System.IO.File.AppendAllText(path, entry);
+            return true;
+        }
+
+        /// Für Tests: vergisst den zuletzt geschriebenen Fehler.
+        public static void ForgetLast() { lock (typeof(ErrorLog)) lastBody = null; }
     }
 
     // ---------------------------------------------------------------- JSON-Helfer
@@ -322,7 +353,7 @@ namespace StundenplanWidget
 
         public static bool IsNumber(object v)
         {
-            return v is int || v is long || v is decimal || v is double || v is float || v is short;
+            return v is int || v is long || v is decimal || v is double || v is float || v is short || v is RawNumber;
         }
 
         /// Wahrheitswert wie in Python (None, "", 0, leere Liste → falsch).
@@ -331,6 +362,8 @@ namespace StundenplanWidget
             if (v == null) return false;
             if (v is bool) return (bool)v;
             if (v is string) return ((string)v).Length > 0;
+            var raw = v as RawNumber;
+            if (raw != null) return raw.IsNonZero();
             if (IsNumber(v)) return Convert.ToDecimal(v, CultureInfo.InvariantCulture) != 0;
             var c = v as ICollection;
             if (c != null) return c.Count > 0;

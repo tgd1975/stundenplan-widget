@@ -1,4 +1,4 @@
-﻿﻿// Diagnose: anonymisierte Serverantworten zur Fehlersuche (Portierung von cmd_diagnose in linux/stundenplan.py
+﻿// Diagnose: anonymisierte Serverantworten zur Fehlersuche (Portierung von cmd_diagnose in linux/stundenplan.py
 // und anonymize in linux/untis.py). Gleiche Regeln und gleiches JSON-Format, damit eine Diagnose von jeder
 // Plattform gleich auswertbar ist. SI-7: Es kommen nur Aufbau und Aufzählungswerte in die Datei, nie Namen,
 // Texte, Passwörter, Token oder Sitzungsschlüssel.
@@ -32,13 +32,11 @@ namespace StundenplanWidget
 
         static readonly Regex DigitsRe = new Regex(@"^[0-9]+\z", RegexOptions.CultureInvariant);
 
-        public const string KeepNote = "Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen.";
-
         /// Meldung nach dem Speichern im Status des Fensters, Wortlaut wie unter Linux und am Mac:
         /// „Gespeichert: <Dateiname>. Enthalten sind …“ (nur der Name, nie der Pfad).
         public static string SavedNote(string path)
         {
-            return "Gespeichert: " + Path.GetFileName(path) + ". Enthalten sind Aufbau und Statuswerte der Serverantworten; " + KeepNote;
+            return Texte.EinstDiagnoseGespeichert(Path.GetFileName(path), Texte.DiagnoseNachher);
         }
 
         /// Zeichen wie Python len(): Unicode-Codepunkte (ein UTF-16-Ersatzpaar zählt einfach; kein Rune in .NET Framework).
@@ -164,7 +162,7 @@ namespace StundenplanWidget
 
         /// Struktur und Aufzählungswerte behalten, Texte, Namen und Kennungen ersetzen, Listen auf 3 Einträge kürzen –
         /// damit lässt sich die Antwort auswerten, ohne persönliche Daten (Regeln: linux/untis.py anonymize, Fälle:
-        /// android/app/src/test/resources/diagnose/anonymisieren.json). ids: Zuordnung Kennung → Ersatznummer; für
+        /// gemeinsam/faelle/diagnose.json). ids: Zuordnung Kennung → Ersatznummer; für
         /// einen ganzen Bericht dieselbe übergeben. Gibt Dictionary, List&lt;object&gt;, string, Zahl, bool oder null zurück.
         public static object Anonymize(object v, string key, int depth, Dictionary<string, int> ids)
         {
@@ -217,11 +215,12 @@ namespace StundenplanWidget
             entry["account"] = number;
             entry["error"] = null;
             if (a.PasswordUnreadable && string.IsNullOrEmpty(a.Password))
-                entry["error"] = "0: " + Config.DpapiReadFixed;   // gar nicht erst anmelden: ein leeres Passwort zählt beim Server als Fehlversuch
+                entry["error"] = "0: " + Secrets.ReadFixed;   // gar nicht erst anmelden: ein leeres Passwort zählt beim Server als Fehlversuch
             else
                 try
                 {
-                    var data = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today, trace);
+                    // wartet auf einen laufenden Abruf dieses Zugangs: nur eine Sitzung je Konto (RFB-7)
+                    var data = SessionLock.Run(a, () => UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, today, trace));
                     entry["children"] = data.Children.Count;
                     var errors = new List<object>();
                     foreach (var cd in data.Children)

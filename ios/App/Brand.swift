@@ -2,7 +2,7 @@ import SwiftUI
 import UIKit
 
 /*
- * Farben der Einstellungen aus docs/gestaltung/tokens.json (hell und dunkel). Bedienelemente und Hintergründe
+ * Farben der Einstellungen aus den Tokens im Datenkern (docs/gestaltung/tokens.json, hell und dunkel). Bedienelemente und Hintergründe
  * bleiben die des Systems; Schalter, Links und Knöpfe tragen den Akzent (hell gleich `tinte`, dunkel heller,
  * weil `tinte` auf dunklem Grund nur 2,4:1 hat), Fehler den Rotstift.
  * Wie das Einstellungsfenster unter Linux (Commit ca2a8de).
@@ -13,9 +13,9 @@ enum Brand {
     }
 
     /** `accent`: Schalter, Links, Knöpfe und Pfeile; hell #2B45D4 (= `tinte`), dunkel #8EA0FF. */
-    static let accent = dynamic(light: 0x2B45D4, dark: 0x8EA0FF)
+    static let accent = dynamic(light: Tokens.light.accent, dark: Tokens.dark.accent)
     /** `cancel`: Fehler. */
-    static let cancel = dynamic(light: 0xC42A22, dark: 0xFF7B72)
+    static let cancel = dynamic(light: Tokens.light.cancel, dark: Tokens.dark.cancel)
 }
 
 private extension UIColor {

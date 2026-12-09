@@ -32,8 +32,8 @@ alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
   elf Anmeldungen in dreieinhalb Minuten, im Browser weitergearbeitet, ohne Abmeldung. Ungeprüft ist, ob
   WebUntis mehrere API-Sitzungen desselben Kontos zur selben Zeit zulässt; deshalb bleibt es bei
   einer Sitzung je Konto, seriell.
-- **401** → einmal neu anmelden und wiederholen. **403** = fehlende Berechtigung (nicht neu
-  anmelden). **404/405/400** bei REST → Rückfall auf den älteren Endpunkt, falls vorhanden.
+- **401** → einmal je Sitzung abmelden, neu anmelden und wiederholen (nicht je Bereich und Kind). **403** =
+  fehlende Berechtigung (nicht neu anmelden). **404/405/400** bei REST → Rückfall auf den älteren Endpunkt, falls vorhanden.
 - JSON-RPC-Fehlercodes: `-8504` Passwort falsch, `-8500` Schule unbekannt, `-8520` nicht
   angemeldet, `-8509` keine Berechtigung, `-7004`/`-8507` Datum außerhalb des Schuljahres.
 
@@ -60,7 +60,7 @@ Schlüsseln auf `Id`/`Ids`/`ID`/`IDs`/`id`/`ids`, Ziffern-Schlüssel) durch Numm
 Kennung hat im ganzen Bericht dieselbe Nummer, 0 und negative Zahlen bleiben –, und alles unter
 Schlüsseln mit `birth` (`<Datum>`). Listen werden auf drei Einträge gekürzt. Fehlertexte im Bericht
 sind feste Sätze `<Code>: <Text>`. Die Testfälle für alle Plattformen stehen in
-`android/app/src/test/resources/diagnose/anonymisieren.json`. Mit solchen Dateien aus Issues lassen
+`gemeinsam/faelle/diagnose.json`. Mit solchen Dateien aus Issues lassen
 sich die Parser gezielt anpassen.
 
 ## Datumsformate

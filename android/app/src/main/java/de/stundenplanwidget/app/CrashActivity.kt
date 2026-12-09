@@ -12,43 +12,42 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
+import de.stundenplanwidget.app.core.Texte
 
 /** Zeigt das Fehlerprotokoll nach einem Absturz – zum Kopieren oder Teilen. */
 class CrashActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val report = CrashLog.read(this)
-        val crashed = report.startsWith("Absturz")
+        val crashed = report.startsWith(Texte.berichtAbsturz)
         fun dp(v: Int) = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v.toFloat(), resources.displayMetrics).toInt()
 
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(20), dp(20), dp(20), dp(20)) }
         box.addView(TextView(this).apply {
-            text = if (crashed) "Die App ist abgestürzt" else "Es ist ein Fehler aufgetreten"
+            text = if (crashed) Texte.absturzTitelAbsturz else Texte.absturzTitelFehler
             textSize = 22f
             setTypeface(typeface, Typeface.BOLD)
             setTextColor(getColor(R.color.ink))
         })
         box.addView(TextView(this).apply {
-            text = "Bitte diesen Bericht kopieren oder teilen und als Fehlermeldung schicken " +
-                "(github.com/tgd1975/stundenplan-widget/issues). Er enthält keine Passwörter – " +
-                "bitte vor dem Teilen trotzdem kurz durchsehen."
+            text = Texte.absturzHinweis
             textSize = 14f
             setTextColor(getColor(R.color.muted))
             setPadding(0, dp(8), 0, dp(12))
         })
         val buttons = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         fun button(label: String, onClick: () -> Unit) = Button(this).apply { text = label; setOnClickListener { onClick() } }
-        buttons.addView(button("Kopieren") {
-            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText("Absturzbericht", report))
-            Toast.makeText(this, "Bericht kopiert", Toast.LENGTH_SHORT).show()
+        buttons.addView(button(Texte.einstKopieren) {
+            getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(Texte.berichtAbsturz, report))
+            Toast.makeText(this, Texte.absturzBerichtKopiert, Toast.LENGTH_SHORT).show()
         })
-        buttons.addView(button("Teilen") {
+        buttons.addView(button(Texte.einstTeilen) {
             val send = Intent(Intent.ACTION_SEND).setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "Stundenplan-Widget: Fehlerbericht")
+                .putExtra(Intent.EXTRA_SUBJECT, Texte.teilenBetreffFehlerbericht)
                 .putExtra(Intent.EXTRA_TEXT, report)
-            startActivity(Intent.createChooser(send, "Bericht teilen"))
+            startActivity(Intent.createChooser(send, Texte.teilenTitelBericht))
         })
-        buttons.addView(button("Weiter") {
+        buttons.addView(button(Texte.einstWeiter) {
             CrashLog.clear(this)
             startActivity(Intent(this, SettingsActivity::class.java))
             finish()

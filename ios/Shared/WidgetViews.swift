@@ -5,19 +5,9 @@ import WidgetKit
 
 /*
  * Darstellung eines core-Screens als SwiftUI-View – im Widget und in der Vorschau der App.
- * Farben: Hintergrund und Akzent aus dem Design (Feste.palettes, hell/dunkel), Textfarben vom
- * System, feste Akzentfarben für Entfall/Änderung/Test (wie auf Android und Windows).
+ * Alle Farben und Maße aus den Tokens im Datenkern (docs/gestaltung/tokens.json): Hintergrund, Akzent und laufende
+ * Stunde aus dem Design, Text in ink, muted und faded, Status in cancel, change und exam – wie auf Android und am Mac.
  */
-
-extension Color {
-    init(rgb: UInt32) {
-        self.init(red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255, blue: Double(rgb & 0xFF) / 255)
-    }
-}
-
-extension Accent {
-    var color: Color? { self == .none ? nil : Color(rgb: rgb) }
-}
 
 enum Links {
     static let settings = URL(string: "stundenplan://settings")!
@@ -29,16 +19,9 @@ enum Links {
 
 /** Was eine Widget-Größe an Zeilen fasst (Widgets können nicht scrollen). */
 func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
-    let tabs = kind == .combined && !s.tabs.isEmpty ? 1 : 0
-    let error = s.error.isEmpty ? 0 : 1
-    switch family {
-    case .systemMedium, .systemSmall:
-        // kompakt: Kindwahl in der Kopfzeile, Einträge einzeilig
-        return 4 - tabs - error
-    default:
-        let extra = (s.kidName.isEmpty ? 0 : 1) + tabs + error
-        return max(3, 9 - extra)
-    }
+    Present.rowLimit(compact: family == .systemMedium || family == .systemSmall, kidRow: !s.kidName.isEmpty,
+                     tabs: kind == .combined && !s.tabs.isEmpty,
+                     errorLines: Present.footerErrors([], s.error).count)
 }
 
 struct ScreenView: View {
@@ -50,38 +33,56 @@ struct ScreenView: View {
 
     @Environment(\.colorScheme) private var scheme
 
-    private var dark: Bool { scheme == .dark }
-    private var palette: Palette { screen.theme.palette(dark: dark) }
-    private var accent: Color { Color(rgb: palette.accentRGB) }
+    private var tokens: TokenColors { TokenColors.of(screen.theme, dark: scheme == .dark) }
+    private var accent: Color { tokens.accent }
     private var compact: Bool { family == .systemMedium || family == .systemSmall }
 
-    var background: Color { Color(rgb: palette.bgRGB) }
-
+    /**
+     * Wie viele Zeilen passen, bestimmt die verfügbare Höhe: `ViewThatFits` nimmt die erste Fassung mit den meisten
+     * Zeilen (höchstens `maxRows`), die samt „Stand“ in die Höhe passt; was fehlt, steht als „+ n weitere“. So bleibt
+     * „Stand“ auch bei größerer Systemschrift oder kleinerer Fläche sichtbar (TD-78). Die Fassungen stehen einzeln da,
+     * weil `ViewThatFits` kein `ForEach` auflöst; mehr als neun Zeilen fasst kein Widget (`maxRows`).
+     */
     var body: some View {
-        let (shown, more) = Present.fit(screen.rows, maxRows(family, screen, kind))
-        VStack(alignment: .leading, spacing: compact ? 3 : 4) {
+        let limit = maxRows(family, screen, kind)
+        ViewThatFits(in: .vertical) {
+            content(limit)
+            content(limit - 1)
+            content(limit - 2)
+            content(limit - 3)
+            content(limit - 4)
+            content(limit - 5)
+            content(limit - 6)
+            content(limit - 7)
+            content(limit - 8)
+        }
+        // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
+        .tint(tokens.ink)
+        .foregroundStyle(tokens.ink)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    /** Eine Fassung mit höchstens `limit` Zeilen (mindestens eine); ohne eigene Höhe, damit `ViewThatFits` messen kann. */
+    private func content(_ limit: Int) -> some View {
+        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit))
+        return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
             if !compact && !screen.kidName.isEmpty { kidRow }
             if kind == .combined && !screen.tabs.isEmpty { tabs }
-            Rectangle().fill(accent.opacity(0.7)).frame(height: 1)
+            Rectangle().fill(tokens.line).frame(height: 1)
             if screen.rows.isEmpty {
                 empty
             } else {
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, row in
-                    Link(destination: Links.open(row.accountId)) { RowView(row: row, accent: accent, compact: compact) }
+                    Link(destination: Links.open(row.accountId)) { RowView(row: row, tokens: tokens, compact: compact) }
                 }
                 if !compact && more > 0 {
-                    Text("+ \(more) weitere").font(.caption).foregroundStyle(.secondary)
+                    Text(Texte.weitereN(more)).font(.caption).foregroundStyle(tokens.muted)
                 }
             }
             Spacer(minLength: 0)
-            footer(more: compact ? more : 0)
+            footer(more: compact ? more : 0, errors: Present.footerErrors(dropped, screen.error))
         }
-        // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
-        .tint(Color.primary)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        // Goth ist immer schwarz: die Textfarben des Systems dann auch am hellen Gerät wie im Dunkeln
-        .environment(\.colorScheme, screen.theme.isAlwaysDark ? .dark : scheme)
     }
 
     // ------------------------------------------------------------------ Teile
@@ -102,9 +103,9 @@ struct ScreenView: View {
                     // Lange Titel („Klassenbucheinträge“) werden kleiner, statt das Datum abzuschneiden
                     Text(screen.title).font(compact ? .subheadline.weight(.semibold) : .headline).lineLimit(1)
                         .minimumScaleFactor(0.75)
-                        .foregroundStyle(screen.theme.isVivid ? accent : Color.primary)
+                        .foregroundStyle(screen.theme.isVivid ? accent : tokens.ink)
                         .layoutPriority(2)
-                    Text(screen.date).font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+                    Text(screen.date).font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
                 }
             }
             Spacer(minLength: 4)
@@ -115,40 +116,40 @@ struct ScreenView: View {
                     .accessibilityHidden(true)
             }
             tap(RefreshIntent()) {
-                Image(systemName: "arrow.clockwise").font(.caption.weight(.semibold)).foregroundStyle(.secondary)
-                    .accessibilityLabel("Aktualisieren")
+                Image(systemName: "arrow.clockwise").font(.caption.weight(.semibold)).foregroundStyle(tokens.muted)
+                    .accessibilityLabel(Texte.a11yAktualisieren)
             }
         }
     }
 
-    private var kidRow: some View {
-        HStack(spacing: 6) {
-            kidControls(short: false)
-            Spacer(minLength: 0)
-        }
-    }
+    private var kidRow: some View { kidControls(short: false) }
 
-    /** ◀ Name 1/2 ▶ – kompakt mit Vornamen (bei der Übersicht mit mehreren Kindern: alle Vornamen). */
+    /**
+     * ◀ Name 1/2 ▶. Groß über die volle Breite: Pfeile in `accent` an den Rändern, Name und „1/2“ mittig. Kompakt
+     * (Kindwahl im Kopf kleiner Widgets, Plattformgrenze): dicht beieinander mit Vornamen.
+     */
     private func kidControls(short: Bool) -> some View {
         let name = short && screen.canSwitch ? Rules.firstName(screen.kidName) : screen.kidName
         return HStack(spacing: short ? 2 : 6) {
             if screen.canSwitch {
                 tap(SwitchKidIntent(key: stateKey, delta: -1)) {
                     Image(systemName: "chevron.left").font(.caption.weight(.bold)).foregroundStyle(accent)
-                        .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel("Vorheriges Kind")
+                        .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel(Texte.a11yVorherigesKind)
                 }
             }
+            if !short { Spacer(minLength: 0) }
             tap(SwitchKidIntent(key: stateKey, delta: 1)) {
                 HStack(spacing: 4) {
                     Text(name).font(.caption.weight(.semibold)).lineLimit(1)
-                    if !screen.kidPos.isEmpty { Text(screen.kidPos).font(.caption2).foregroundStyle(.secondary) }
+                    if !screen.kidPos.isEmpty { Text(screen.kidPos).font(.caption2).foregroundStyle(tokens.muted) }
                 }
             }
             .disabled(!screen.canSwitch)
+            if !short { Spacer(minLength: 0) }
             if screen.canSwitch {
                 tap(SwitchKidIntent(key: stateKey, delta: 1)) {
                     Image(systemName: "chevron.right").font(.caption.weight(.bold)).foregroundStyle(accent)
-                        .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel("Nächstes Kind")
+                        .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel(Texte.a11yNaechstesKind)
                 }
             }
         }
@@ -165,9 +166,9 @@ struct ScreenView: View {
                 tap(SelectSectionIntent(key: stateKey, section: section)) {
                     Text(label)
                         .font(.caption2.weight(selected ? .bold : .regular))
-                        .foregroundStyle(selected ? AnyShapeStyle(accent) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                        .foregroundStyle(selected ? accent : tokens.muted)
                         .padding(.horizontal, shown.count > 4 ? 4 : 6).padding(.vertical, 2)
-                        .background(selected ? accent.opacity(0.15) : .clear, in: Capsule())
+                        .background(selected ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: CGFloat(Shapes.rowRadius)))
                         .lineLimit(1).minimumScaleFactor(0.75)
                 }
             }
@@ -177,7 +178,7 @@ struct ScreenView: View {
 
     @ViewBuilder
     private var empty: some View {
-        let text = Text(screen.empty).font(.caption).foregroundStyle(screen.emptyIsError ? AnyShapeStyle(Accent.red.color!) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+        let text = Text(screen.empty).font(.caption).foregroundStyle(tokens.muted)
             .multilineTextAlignment(.leading)
         switch screen.action {
         case .refresh: tap(RefreshIntent()) { text }
@@ -185,29 +186,48 @@ struct ScreenView: View {
         }
     }
 
-    private func footer(more: Int) -> some View {
-        HStack(alignment: .bottom, spacing: 6) {
-            if !screen.error.isEmpty {
+    /** Fehlerzeilen (erst die weggefallener Abschnitte, dann die der Zugänge) – jede bleibt sichtbar, die Höhe regelt `ViewThatFits`. */
+    private func footer(more: Int, errors: [String]) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            ForEach(Array(errors.enumerated()), id: \.offset) { _, line in
                 Link(destination: Links.settings) {
-                    Text(screen.error).font(.caption2).foregroundStyle(Accent.red.color!).lineLimit(compact ? 1 : 2)
+                    Text(line).font(.caption2).foregroundStyle(tokens.cancel).lineLimit(compact ? 1 : 2)
                 }
             }
-            if more > 0 {
-                Text("+ \(more) weitere").font(.caption).foregroundStyle(.secondary).lineLimit(1).fixedSize()
+            HStack(alignment: .bottom, spacing: 6) {
+                if more > 0 {
+                    Text(Texte.weitereN(more)).font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
+                }
+                Spacer(minLength: 0)
+                Text(screen.status).font(.caption2).foregroundStyle(tokens.muted).lineLimit(1)
             }
-            Spacer(minLength: 0)
-            Text(screen.status).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
         }
     }
 }
 
 struct RowView: View {
     let row: Row
-    let accent: Color
+    let tokens: TokenColors
     let compact: Bool
 
+    /**
+     * Vergangenes, Erledigtes und der Rest einer entfallenen Stunde in `faded` (RFE-3). Ein Status behält seine Farbe:
+     * Balken, Pill und Raumänderung bleiben rot, orange, violett oder blau; nur Zeichen ohne Status werden `faded`.
+     */
+    private var dimmed: Bool { row.faded }
+    private var ink: Color { dimmed ? tokens.faded : tokens.ink }
+    private var muted: Color { dimmed ? tokens.faded : tokens.muted }
+
+    private func tinted(_ accent: Accent) -> Color { tokens.color(accent) ?? muted }
+
+    private var barColor: Color {
+        if row.strike { return tokens.cancel }
+        if row.current { return tokens.accent }
+        return tokens.color(row.bar) ?? .clear
+    }
+
     private var bar: some View {
-        RoundedRectangle(cornerRadius: 1.5).fill(row.bar.color ?? .clear).frame(width: 3)
+        RoundedRectangle(cornerRadius: CGFloat(Shapes.barRadius)).fill(barColor).frame(width: CGFloat(Shapes.barWidth))
     }
 
     var body: some View {
@@ -219,31 +239,30 @@ struct RowView: View {
             case .more, .note: note
             }
         }
-        .opacity(row.faded ? 0.5 : 1)
         .padding(.vertical, 1)
-        .background(row.current ? accent.opacity(0.12) : .clear, in: RoundedRectangle(cornerRadius: 4))
-        .foregroundStyle(.primary)
+        .background(row.current ? tokens.now : .clear, in: RoundedRectangle(cornerRadius: CGFloat(Shapes.rowRadius)))
     }
 
     private var lesson: some View {
         HStack(alignment: .center, spacing: 6) {
             bar
             if let p = row.period {
-                Text(p).font(.caption.weight(.bold).monospacedDigit()).frame(width: 26, alignment: .trailing).lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                Text(p).font(.caption.weight(.bold).monospacedDigit()).foregroundStyle(muted)
+                    .frame(width: 26, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
             }
             VStack(alignment: .trailing, spacing: 0) {
                 Text(row.start)
                 if !compact { Text(row.end) }
             }
-            .font(.system(size: 10).monospacedDigit()).foregroundStyle(.secondary)
+            .font(.system(size: 10).monospacedDigit()).foregroundStyle(row.current ? tokens.accent : muted)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
-                    Text(row.title).font(.caption.weight(.semibold)).strikethrough(row.strike).lineLimit(1)
+                    Text(row.title).font(.caption.weight(.semibold)).strikethrough(row.strike)
+                        .foregroundStyle(tokens.color(row.titleAccent) ?? ink).lineLimit(1)
                     if !row.pill.isEmpty {
-                        Text(row.pill).font(.system(size: 9, weight: .semibold)).foregroundStyle(.white)
-                            .padding(.horizontal, 4).padding(.vertical, 1)
-                            .background(row.pillAccent.color ?? .gray, in: Capsule())
+                        Text(row.pill).font(.system(size: CGFloat(Shapes.pillFontSize), weight: .bold)).foregroundStyle(tokens.onStatus)
+                            .padding(.horizontal, 6).padding(.vertical, 1)
+                            .background(tinted(row.pillAccent), in: Capsule())
                             .lineLimit(1).fixedSize()
                     }
                 }
@@ -251,54 +270,47 @@ struct RowView: View {
             }
             if compact && !row.detail.isEmpty { lessonDetail.layoutPriority(-1) }
             Spacer(minLength: 2)
-            Text(row.right).font(.caption2.weight(.medium))
-                .foregroundStyle(row.rightAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary)).lineLimit(1)
+            Text(row.right).font(.caption2.weight(.medium)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /** Abschnittsüberschrift der Liste (Sammel): fett in `accent`, mit etwas Luft darüber. */
+    /** Abschnittsüberschrift der Liste (Sammel): `abschnitt` (13, Bold; `footnote` ist 13) in `accent`, mit etwas Luft darüber. */
     private var section: some View {
-        Text(row.title).font(.caption.weight(.bold)).foregroundStyle(accent).lineLimit(1).minimumScaleFactor(0.8)
+        Text(row.title).font(.footnote.weight(.bold)).foregroundStyle(tokens.accent).lineLimit(1).minimumScaleFactor(0.8)
             .padding(.top, 3)
     }
 
     /** „+ N weitere“ und Hinweise unter einer Überschrift: `klein` in `muted`, Fehler in `cancel`. */
     private var note: some View {
-        Text(row.title).font(.caption)
-            .foregroundStyle(row.titleAccent == .red ? AnyShapeStyle(Accent.red.color!) : AnyShapeStyle(HierarchicalShapeStyle.secondary))
+        Text(row.title).font(.caption).foregroundStyle(row.titleAccent == .red ? tokens.cancel : tokens.muted)
             .lineLimit(2).padding(.leading, 9)
     }
 
     private var lessonDetail: some View {
-        Text(row.detail).font(.caption2)
-            .foregroundStyle(row.detailAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary))
-            .lineLimit(1)
+        Text(row.detail).font(.caption2).foregroundStyle(tinted(row.detailAccent)).lineLimit(1)
     }
 
     private var item: some View {
         HStack(alignment: .top, spacing: 6) {
             bar
             if !row.left.isEmpty {
-                Text(row.left).font(.caption2.weight(.semibold))
-                    .foregroundStyle(row.leftAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                Text(row.left).font(.caption2.weight(.semibold)).foregroundStyle(tinted(row.leftAccent))
                     .frame(width: 58, alignment: .leading).lineLimit(1).minimumScaleFactor(0.8)
             }
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     if !row.icon.isEmpty {
-                        Text(row.icon).font(.caption.weight(.semibold))
-                            .foregroundStyle(row.iconAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary))
+                        Text(row.icon + "\u{FE0E}").font(.caption.weight(.semibold)).foregroundStyle(tinted(row.iconAccent))
                     }
-                    Text(row.title).font(.caption.weight(.semibold)).lineLimit(1)
+                    Text(row.title).font(.caption.weight(.semibold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
                     if !row.right.isEmpty {
-                        Text(row.right).font(.caption2.weight(.medium))
-                            .foregroundStyle(row.rightAccent.color.map { AnyShapeStyle($0) } ?? AnyShapeStyle(HierarchicalShapeStyle.secondary)).lineLimit(1)
+                        Text(row.right).font(.caption2.weight(.medium)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)
                     }
                 }
                 if !compact && !row.detail.isEmpty {
-                    Text(row.detail).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                    Text(row.detail).font(.caption2).foregroundStyle(muted).lineLimit(2)
                 }
             }
         }

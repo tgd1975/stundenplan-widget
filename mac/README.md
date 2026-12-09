@@ -1,7 +1,7 @@
 # stundenplan-widget – Mac
 
 Menüleisten-App mit Widget-Fenstern auf dem Schreibtisch, in Swift mit dem Datenkern der
-iPhone-App. Konzept: [docs/entwicklung/mac.md](../docs/entwicklung/mac.md).
+iPhone-App. Konzept: [konzepte/erledigt/mac.md](../konzepte/erledigt/mac.md).
 
 **Stand:** Vorabversion, im Release als `StundenplanWidget-macOS-<version>.zip` – noch nicht auf
 einem echten Mac im Alltag erprobt.
@@ -10,19 +10,16 @@ einem echten Mac im Alltag erprobt.
 
 | Pfad | Inhalt |
 |---|---|
-| `Sources/StundenplanMac/Core` | Verweis auf `ios/Core/Sources/StundenplanCore` – dieselben Quelltexte wie auf dem iPhone |
-| `Sources/StundenplanMac/Store.swift` | Einstellungen, Widgets, Zwischenspeicher je Zugang, HTTPS-Prüfung |
-| `Sources/StundenplanMac/Keychain.swift` | Passwörter im Anmelde-Schlüsselbund |
-| `Sources/StundenplanMac/PrivateFiles.swift` | Dateirechte, `error.log` |
-| `Sources/StundenplanMac/Refresher.swift` | Abruf aller Zugänge nacheinander, Wiederholungsregeln, Diagnose |
+| `Sources/StundenplanMac/Core` | Verweis auf `ios/Core/Sources/StundenplanCore` – dieselben Quelltexte wie auf dem iPhone, dazu die gemeinsame Schicht: Speicher (`ConfigStore`), Zugänge, Schlüsselbund (`Secrets`), Dateirechte (`PrivateFiles`), Abruf (`Refresher`, hier wartet der automatische Abruf auf die Sperre), Zugangsformular (`AccountForm`), Beispieldaten (`Demo`), Farben und Maße (`Tokens`), Texte (`Texte`, erzeugt) |
+| `Sources/StundenplanMac/Store.swift` | was nur der Mac hat: Widgets, Anordnung, Ordner `~/Library/Application Support/StundenplanWidget`, Konfiguration auf dem Speicher des Kerns |
 | `Sources/StundenplanMac/Board.swift`, `Placement.swift` | was ein Widget zeigt und was Klicks ändern; Platz für neue Widgets |
 | `Sources/StundenplanMac/Arrangement.swift` | Anordnung (Zeile, Spalte, Block) und Kürzen bei fester Höhe, ohne AppKit |
 | `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI) |
 | `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
 | `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
-| `Sources/StundenplanMac/SettingsView.swift`, `AccountForm.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Widget-Liste (Reihenfolge, Höhe) und Anordnung, Info mit Fehlerbehandlung (Diagnose) |
+| `Sources/StundenplanMac/SettingsView.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Widget-Liste (Reihenfolge, Höhe) und Anordnung, Info mit Fehlerbehandlung (Diagnose) |
 | `Sources/StundenplanMac/Autostart.swift` | „Beim Anmelden starten“ (LaunchAgent `~/Library/LaunchAgents/de.stundenplanwidget.mac.plist`) |
-| `Sources/StundenplanMac/Demo.swift`, `DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
+| `Sources/StundenplanMac/DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
 | `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
 
 ## Bauen und ausprobieren
@@ -50,15 +47,25 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
   `de.stundenplanwidget.mac.password`, ohne iCloud-Abgleich. Ist er nicht lesbar, wird nicht
   angemeldet; nach einer abgelehnten Abfrage fragt die App erst wieder bei „Jetzt aktualisieren“
   oder nach einem Neustart.
-- **Nur HTTPS (SI-5):** Prüfung beim Speichern und vor jedem Abruf. Den Mock-Server auf dem
-  eigenen Rechner geben nur die Tests im Code frei.
+- **Nur HTTPS (SI-5):** Prüfung beim Speichern und vor jedem Abruf, mindestens TLS 1.2 (ausdrücklich gesetzt).
+  Den Mock-Server auf dem eigenen Rechner geben nur die Tests frei: der Schalter (`allowLocalHttp`) steht im
+  Datenkern nur in Debug-Builds (`#if DEBUG`), nie im ausgelieferten Programm.
+- **Signatur (SI-8, SI-10):** Die Releases sind mit einem selbst erzeugten Zertifikat signiert (nicht bei Apple
+  beglaubigt), damit die Schlüsselbund-Erlaubnis ein Update überlebt; ohne hinterlegtes Zertifikat ad hoc. Das
+  Zertifikat gibt es nur im Release-Lauf, `mac/signieren.sh` benutzt nur `security` und `codesign` des Systems und
+  löscht seinen Schlüsselbund wieder (`docs/entwicklung/releases.md`, „Signatur der Mac-App“).
+- **Eine Sitzung je Konto:** Abruf, „Verbindung testen“ und „Diagnose erstellen …“ nehmen dieselbe Sperre
+  (`SessionLock` aus dem Kern) und warten aufeinander.
+- **Einstellungen sichern:** Eine beschädigte `config.json` wird nie überschrieben, sondern als
+  `config.unlesbar.json` zur Seite gelegt und gemeldet; eine, die sich gerade nicht lesen lässt, bleibt unberührt
+  (Speichern wird abgelehnt). Das Passwort ändert `SecItemUpdate`, ein neuer Eintrag entsteht mit `SecItemAdd`.
 - **Dateien (SI-6, SI-7):** `~/Library/Application Support/StundenplanWidget`, Ordner `0700`,
   Dateien `0600`; `error.log` nur mit Fehlertyp und Stelle.
 - **Diagnose (SI-7):** Einstellungen → Fehlerbehandlung → „Diagnose erstellen …“ fragt zuerst im Speichern-Dialog nach
   der Datei und ruft danach die Antworten von WebUntis ab (Abbrechen im Dialog ruft nichts ab). Der Datenkern ersetzt
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); Passwort, Token und
   Sitzungsschlüssel kommen nicht vor.
-  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `android/app/src/test/resources/diagnose/anonymisieren.json`.
+  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `gemeinsam/faelle/diagnose.json`.
 
 ## Tests
 
@@ -74,6 +81,6 @@ Ohne Mac laufen alle Teile ohne Schlüsselbund und Oberfläche auch unter Linux 
 Repository-Wurzel, Mock-Server wie oben):
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo" -w /repo/mac \
+docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/mac \
   swift:6.1 swift test --scratch-path /tmp/build
 ```

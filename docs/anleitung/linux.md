@@ -6,7 +6,8 @@ neuer und deinen [WebUntis-Zugang](zugaenge.md).
 
 <!-- geprueft: linux -->
 
-![Conky-Widget Stundenplan](../assets/bilder/linux-stundenplan.png){ width="600" }
+![Das Stundenplan-Widget unter Linux: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/linux-stundenplan-standard-hell.png#only-light){ width="378" }
+![Das Stundenplan-Widget unter Linux: die heutigen Stunden, eine fällt aus, eine hat einen anderen Raum](../assets/bilder/linux-stundenplan-standard-dunkel.png#only-dark){ width="378" }
 
 ## So installierst du die Widgets
 
@@ -16,7 +17,7 @@ Gib diesen Befehl im Terminal ein:
 curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
-Fehlt dir `curl`, wie manchmal bei Ubuntu, nimmst du diesen:
+Fehlt dir `curl`, wie manchmal bei Ubuntu, nimmst du diesen. Er installiert `curl` mit:
 
 ```bash
 wget -qO- https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
@@ -64,7 +65,8 @@ Zugänge, Passwörter und Einstellungen bleiben. Laufende Widgets starten dabei 
 Jede Änderung gilt sofort, auch in Widgets, die gerade laufen. Oben rechts im Menü ☰ liegt **Info
 zu Stundenplan-Widget**. Mit dem Knopf oben links lädst du die Daten sofort neu.
 
-![Einstellungsfenster, Seite Widgets](../assets/bilder/linux-einstellungen.png){ width="520" }
+![Einstellungsfenster, Seite Widgets: die Liste der Widgets, das erste aufgeklappt](../assets/bilder/linux-einstellung_widgets-standard-hell.png#only-light){ width="520" }
+![Einstellungsfenster, Seite Widgets: die Liste der Widgets, das erste aufgeklappt](../assets/bilder/linux-einstellung_widgets-standard-dunkel.png#only-dark){ width="520" }
 
 ## So ordnest du die Widgets an
 

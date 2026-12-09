@@ -119,7 +119,7 @@ gebaute EXE zeigt die dort stehende.
 **Diagnose erstellen …** (ebenfalls unter „Fehlerbehandlung“): ruft jeden Zugang einmal ab und speichert über einen
 Speichern-Dialog (Vorgabe `stundenplan-diagnose.json` in Dokumente) den Aufbau und die Statuswerte der
 Serverantworten. Regeln (SI-7), auf allen Plattformen gleich (`anonymize` in `linux/untis.py`, Testfälle in
-`android/app/src/test/resources/diagnose/anonymisieren.json`):
+`gemeinsam/faelle/diagnose.json`):
 
 - Texte werden zu `<Text, 12 Zeichen>` (Unicode-Codepunkte); stehen bleiben nur leere Texte, `true`/`false`,
   Datums- und Zeitformen und Aufzählungswerte (`A-Z a-z 0-9 _ -`, höchstens 40 Zeichen) unter den bekannten Schlüsseln.
@@ -150,6 +150,10 @@ Reiter, Trennlinie) und ein Schmuckbild oben rechts – ohne Text. Zu jedem Desi
   Fest wählbar. Ramadan und Zuckerfest richten sich nach der Mondsichtung; dafür lässt sich der Beginn
   um −2 … +2 Tage verschieben.
 
+Maße und Schriften folgen `docs/gestaltung/tokens.json` (Schriftgrößen in pt = px × 0,75, Balken 4 × 34 px, Pill mit 6 px Innenabstand);
+`tests/Anzeige.cs` vergleicht sie damit. **Plattformgrenze:** Das Fenster hat eckige Ecken mit 1-px-Rand, `radius-widget` (22 px) gilt
+unter Windows nicht – eine Region hätte harte Treppen, glatte Ecken bräuchten ein Fenster mit Alphakanal.
+
 Angezeigt ist bei einem Widget für ein bestimmtes Kind dieses Kind, bei „alle“ das gerade gezeigte,
 bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grunddesigns (Dunkel/Hell).
 
@@ -174,18 +178,35 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   Eine `config.txt` der Version 1 (ein Zugang, ein Fenster) wird beim ersten Start übernommen –
   ein Zugang und ein Stundenplan-Widget an der alten Position; die alte Datei bleibt ohne das
   Passwort als `config-v1.txt` erhalten.
-- Verbindungen nur über `https://` (TLS 1.2); eine Adresse mit `http://` wird abgelehnt.
+- Unlesbare `config.txt` (gesperrt oder beschädigt): Windows meldet es und beendet sich, ohne etwas zu überschreiben
+  (Plattformunterschied: die anderen Plattformen starten mit leerer Einstellung; unter Windows gingen sonst beim
+  nächsten Speichern alle Zugänge verloren).
+- Eine Sitzung je Zugang: Abruf im Hintergrund, „Verbindung testen“ und Diagnose warten aufeinander (Sperre je Zugang,
+  `SessionLock.cs`), das Konto hat nie zwei Sitzungen gleichzeitig.
+- Der Test-Build (`/define:MOCK`, nur `tests\ci.cmd` und die Befehle in `docs/entwicklung/bauen.md`) erlaubt als einzige
+  Ausnahme `http://127.0.0.1`; die ausgelieferte `StundenplanWidget.exe` enthält sie nicht (SI-5).
+- Verbindungen nur über `https://` (TLS 1.2 und 1.3); eine Adresse mit `http://` wird abgelehnt.
 - Letzter Stand je Zugang in `cache-<id>.json` → Anzeige auch offline nach Neustart.
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
-- Quelltext (C# 5, ohne Zusatzbibliotheken): `Model.cs` (Datenmodell, JSON), `Untis.cs` (WebUntis-Client,
-  Parser, Abruf eines Zugangs), `About.cs` (Info), `Diagnose.cs` (anonymisierte Diagnose), `Layout.cs` (Anordnung, Kürzen bei fester Höhe), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Feste.cs` (Jahreszeiten,
-  Feste, Geburtstage), `Config.cs` (Einstellungen, Zwischenspeicher), `App.cs` (Infobereich, Abruf,
-  Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster), `SettingsForm.cs` (Dialoge).
+- Quelltext (C# 5, ohne Zusatzbibliotheken, flach in `src/`), geteilt in einen **Kern** ohne WinForms und System.Drawing
+  und die **Oberfläche**. Kern: `Model.cs` (Datenmodell, JSON), `RawJson.cs` (Zahlen der Antworten als Text),
+  `UntisSession.cs` (JSON-RPC, REST, Sitzung), `UntisApi.cs` (Abruf eines Zugangs), `Fetch.cs` (Abruf aller Zugänge),
+  `Parse.cs` (Parser), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Present.cs` (was ein Widget
+  zeigt, als reines Modell mit Tönen), `Refresh.cs` (wann geladen wird), `Palette.cs` (Farben aus
+  `docs/gestaltung/tokens.json`), `Layout.cs` (Anordnung, Kürzen bei fester Höhe), `Feste.cs` (Jahreszeiten, Feste,
+  Geburtstage), `Config.cs` (Einstellungen), `Cache.cs` (Zwischenspeicher), `Secrets.cs` (DPAPI), `SessionLock.cs`
+  (Sperre je Zugang), `Diagnose.cs` (anonymisierte Diagnose), `AboutInfo.cs` (Version, Lizenz, Systemangaben),
+  `Texte.cs` (erzeugt aus `gemeinsam/texte.json`, nicht von Hand ändern). Oberfläche: `Program.cs` (Start,
+  Fehlerprotokoll), `App.cs` (Infobereich, Abruf, Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster),
+  `Painter.cs` (zeichnet ein `Present`-Modell auf ein `Graphics`), `SettingsForm.cs` (Dialoge), `About.cs` (Info).
+- Symbol: `app.ico` stammt aus `docs/gestaltung/app-symbol.svg` (PNG in 16, 24, 32, 48, 64, 128 und 256 px); neu erzeugen
+  mit einem SVG-Renderer, der die Datei in diesen Größen als PNG schreibt, und die PNGs zu einer ICO-Datei zusammenfügen
+  (zum Beispiel `convert 16.png … 256.png app.ico`). Das Ersatzsymbol in `App.cs` (`DrawAppSymbol`) zeichnet dieselben Formen.
 
 ## Tests
 
-`tests/Test.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
+`tests/*.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
 Vornamen), Klassenbucheinträge und Abwesenheiten getrennt, Mitteilungen (Auswahl, Reihenfolge,
 Markierung, Fehler je Zugang), Sammelwidget als Liste (`Views.ListCut`, Überschriften, Darstellung, ohne Angabe = Liste), Reiter des Sammelwidgets (Auswahl, Rückfall auf den ersten,
 mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche, getrennte Abrufe),
@@ -193,10 +214,14 @@ Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token
 Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
 Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (alle Fälle und festen Fehlertexte aus
-`android/app/src/test/resources/diagnose/anonymisieren.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
+`gemeinsam/faelle/diagnose.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
 kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
 Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „+ N weitere“),
-Einstellungen (alte ohne Anordnung = frei). Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
+Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln, Auslesen, Feste, Diagnose;
+`tests/Gemeinsam.cs`), `Palette` gegen `docs/gestaltung/tokens.json`, `Present` (was ein Widget zeigt, Töne) und `Refresh` (wann
+geladen wird, darunter: nach „Benutzername oder Passwort falsch“ und „Schule nicht gefunden“ kein automatischer Abruf, alter Stand
+bleibt). `tests/Bilder.cs` zeichnet alle Widget-Arten (und drei Designs) hell und dunkel in Bitmaps, wenn `STUNDENPLAN_BILDER` auf
+einen Ordner zeigt; `tests\ci.cmd` übersetzt außerdem den Kern allein ohne WinForms und System.Drawing. Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 
@@ -204,27 +229,16 @@ Mock-Server starten (Repository-Wurzel):
 python3 tools/mock_untis.py 8765
 ```
 
-Unter Windows:
+Unter Windows (baut einen eigenen Test-Build mit `/define:MOCK`, kompiliert alle `tests\*.cs` und führt sie aus; die
+ausgelieferte `StundenplanWidget.exe` enthält die Ausnahme für `http://127.0.0.1` nicht, SI-5):
 
 ```bat
 cd windows
-build.cmd /ci
-%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /codepage:65001 /out:tests\test.exe /r:StundenplanWidget.exe /r:System.Web.Extensions.dll tests\Test.cs
-copy StundenplanWidget.exe tests\ && tests\test.exe
+tests\ci.cmd
 ```
 
-Mit Mono (Linux/macOS):
-
-```bash
-cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:StundenplanWidget.exe \
-  -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll \
-  $(for f in ../assets/decor/*.png; do printf -- '-resource:%s,decor.%s ' "$f" "$(basename "$f")"; done) src/*.cs
-```
-
-```bash
-cd windows && mcs -langversion:5 -codepage:utf8 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs \
-  && cp StundenplanWidget.exe tests/ && mono tests/test.exe
-```
+Mit Mono (Linux/macOS) und in Docker: Test-Build mit `-define:MOCK` nach `tests/StundenplanWidget.exe`, dann alle
+`tests/*.cs` gegen ihn übersetzen – genaue Befehle in `docs/entwicklung/bauen.md`.
 
 ## Einschränkungen
 

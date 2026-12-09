@@ -39,12 +39,27 @@ Jedes Gerät legt das Passwort in den geschützten Speicher, den das System daf�
 ??? info "Genauer: Linux"
     Das Passwort liegt nur im Schlüsselbund, etwa bei GNOME, KWallet oder KeePassXC. Ohne
     Schlüsselbund speichert das Widget kein Passwort. Einstellungen und zuletzt geladene Daten kann
-    nur dein Benutzer lesen.
+    nur dein Benutzer lesen. Ist die Einstellungsdatei kaputt, legt das Widget sie als
+    `config.unlesbar.json` im selben privaten Ordner beiseite (bei weiteren `config.unlesbar-2.json`
+    usw.). Sie wird nie überschrieben und nicht vom Widget gelöscht – das tust du selbst, wenn du sie
+    nicht mehr brauchst. Ein Passwort steht nie darin.
+    Der Eintrag im Schlüsselbund trägt statt Benutzer, Schule und Server eine Kennung, die das Widget aus
+    diesen Angaben und einem Zufallswert in der Datei `schluessel.salz` (im selben privaten Ordner) berechnet;
+    so steht dein Name bei keinem Aufruf des Schlüsselbund-Programms in der Prozessliste. Löschst du
+    diese Datei, musst du die Passwörter neu eingeben.
 
 ## Was auf dem Gerät gespeichert wird
 
 Die Widgets merken sich die zuletzt geladenen Daten auf deinem Gerät. So zeigen sie auch ohne
 Internet etwas. Entfernst du einen Zugang, werden diese Daten gelöscht.
+
+## Das Fehlerprotokoll unter Android
+
+Stürzt die App ab oder geht im Hintergrund etwas schief, schreibt sie eine kurze Datei `crash.txt` in ihren
+privaten Speicher. Beim nächsten Öffnen zeigt die App den Inhalt, und du kannst ihn kopieren oder teilen –
+von selbst verlässt er das Gerät nie. Darin stehen nur Zeit, die Art des Fehlers und die Stelle im Programm,
+die Version von App und Android und das Gerätemodell. Namen, Texte und Zugangsdaten stehen nicht darin.
+Mit „Weiter“ in der Anzeige verschwindet die Datei; beim Deinstallieren der App ebenfalls.
 
 ## Die Diagnose-Datei
 

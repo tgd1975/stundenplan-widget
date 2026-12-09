@@ -15,11 +15,17 @@ struct UntisError: Error, LocalizedError, Equatable {
      * Text vom Server. Enthält `message` nichts Veränderliches, gilt sie selbst.
      */
     let fixed: String
+    /** Keine Antwort, Zeitüberschreitung oder 5xx: die letzten Daten bleiben (RFE-1). */
+    let connection: Bool
+    /** Fehler des ganzen Zugangs (Anmeldung), nicht eines Bereichs. */
+    var account: Bool
 
-    init(_ code: Int, _ message: String, fixed: String? = nil) {
+    init(_ code: Int, _ message: String, fixed: String? = nil, connection: Bool = false, account: Bool = false) {
         self.code = code
         self.message = message
         self.fixed = fixed ?? message
+        self.connection = connection
+        self.account = account
     }
 
     /** Fehlertext im Diagnose-Bericht: „<Code>: <fester Text>“ (wie `UntisError.report` in linux/untis.py). */
@@ -90,7 +96,7 @@ struct Exam: Codable, Equatable {
     var start: Int = 0
     var end: Int = 0
     var subject: String = ""
-    var kind: String = ""        // z. B. "Schularbeit", "Test"
+    var kind: String = ""        // Art des Eintrags (Schularbeit, Test, …)
     var name: String = ""
     var text: String = ""
     var rooms: String = ""
@@ -106,7 +112,7 @@ struct ClassregItem: Codable, Equatable {
     var title: String = ""       // Grund / Kategorie
     var text: String = ""
     var subject: String = ""
-    var status: String = ""      // "entschuldigt", "offen", … (nur Abwesenheiten)
+    var status: String = ""      // Status der Abwesenheit (nur Abwesenheiten)
     var excused: Bool? = nil
 }
 

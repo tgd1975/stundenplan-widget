@@ -20,7 +20,7 @@ struct Autostart {
 
     struct Translocated: LocalizedError {
         var errorDescription: String? {
-            "Bitte StundenplanWidget zuerst in den Ordner „Programme“ ziehen und von dort öffnen."
+            Texte.macAutostartVerschieben
         }
     }
 

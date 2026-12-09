@@ -5,6 +5,7 @@ Daten:
 
 ```bash
 python3 tools/mock_untis.py 8765
+python3 tools/mock_untis.py --port 8765 --warten   # im Hintergrund; kehrt zurück, sobald er antwortet (CI: tools/ci/mock_starten.sh)
 ```
 
 | Konto | Passwort | Kinder |
@@ -14,26 +15,58 @@ python3 tools/mock_untis.py 8765
 
 Schule `gym-musterstadt`, Server `http://127.0.0.1:8765`. Hilfsendpunkte: `GET /_log` (empfangene
 Anfragen mit Headern), `GET /_config?examsRest=403` (REST-Tests abschalten → Rückfall prüfen).
-Hausübungen und Tests liegen relativ zum heutigen Datum.
+Hausübungen und Tests liegen relativ zum heutigen Datum; `GET /_config?heute=20261223` setzt „heute“ im
+Mock (so lässt sich prüfen, ob ein Test vom Tag abhängt, an dem er läuft). Der Mock hat standardmäßig keine Ferien:
+`GET /_config?ferien=1` schaltet die Weihnachtsferien 23.12.2026 bis 6.1.2027 ein (ohne Stunden), `ferien=0`
+wieder aus. Tests schreiben die Ferientermine des Mocks nicht ab.
+
+Fehlerfälle für die Tests des Abrufs schaltet `GET /_config?…` ein, zurück mit `reset=1`; die Liste steht im Kopf
+von `tools/mock_untis.py`. Zum Beispiel `fehler=rest/view/v1/exams:401:1` (ein 401 auf diesen Pfad), `fehler=getTimetable:rpc-7004`
+(JSON-RPC-Fehler), `fehler=…:abbruch` (Verbindung ohne Antwort), `homeworkRest=403`, `messagesRest=403`, `news=404`,
+`examsDeleted=1`, `namenLeer=1`, `classregElement=0`, `ungueltigesDatum=1`; `/_log` nennt je `getTimetable` den
+Zeitraum (`span`) und je `getClassregEvents`, ob ein Element dabei war (`element`).
 
 ## Linux
 
 ```bash
-STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest linux/test_stundenplan.py
+STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest discover -s linux -p "test_*.py"
 ```
 
-Ausprobieren ohne Installation:
+`test_gemeinsam.py` darunter prüft die Referenz gegen die gemeinsamen Testfälle (siehe unten) und braucht keinen
+Mock-Server.
+
+Ausprobieren ohne Installation – **nie mit der echten Umgebung**: `stundenplan.py` legt Einstellungen
+(`XDG_CONFIG_HOME`), Daten (`XDG_DATA_HOME`) und Zwischenspeicher (`XDG_CACHE_HOME`) unter `~` an und
+spricht den echten Schlüsselbund an. Wer nur zwei der Ordner umbiegt, überschreibt trotzdem die Daten
+einer laufenden Installation. Deshalb alles umbiegen und mit `env -i` starten – das entfernt auch
+`DBUS_SESSION_BUS_ADDRESS`, der Schlüsselbund bleibt unerreichbar, und es wird kein Passwort
+gespeichert:
 
 ```bash
-XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 linux/stundenplan.py setup
+H=$(mktemp -d)    # eigener Ordner statt des echten ~
+env -i PATH="$PATH" HOME="$H" XDG_CONFIG_HOME="$H/.config" XDG_DATA_HOME="$H/.local/share" \
+  XDG_CACHE_HOME="$H/.cache" python3 linux/stundenplan.py setup
 ```
 
-Gegen den Mock-Server (`http://`) geht das nur mit dem Testschalter im Code – die Widgets selbst
-lehnen `http://` ab ([SI-5](sicherheit.md)):
+Ohne Schlüsselbund speichert das Programm nichts (kein Rückfall, [SI-1](sicherheit.md)); der Befehl
+zeigt dann die Meldung dazu. Gegen den Mock-Server (`http://`) laufen nur die Tests oben: sie ersetzen
+`untis.url_allowed` selbst – im Programm gibt es dafür keinen Schalter, die Widgets lehnen `http://` ab
+([SI-5](sicherheit.md)). Wer Skripte schreibt, die das Modul importieren, prüft gleich nach dem Import mit `assert`, dass `stundenplan.CONFIG_DIR`, `DATA_DIR`
+und `CACHE_DIR` unter dem eigenen Ordner liegen.
+
+## Gemeinsame Testfälle und fiktive Daten
+
+Was alle Plattformen gleich können müssen, steht einmal in `gemeinsam/` (Aufbau: `gemeinsam/README.md`):
+Testfälle zu den Regeln, zum Auslesen der Antworten und zu den Festen, dazu die fiktiven Namen des Mocks. Die
+erwarteten Ergebnisse rechnet die Python-Referenz; `tools/gemeinsam.py` schreibt sie:
 
 ```bash
-XDG_CONFIG_HOME=/tmp/sw/c XDG_CACHE_HOME=/tmp/sw/k python3 -c 'import sys; sys.path.insert(0, "linux"); import untis, stundenplan; untis.ALLOW_LOCAL_HTTP = True; sys.exit(stundenplan.main(["setup"]))'
+uv run tools/gemeinsam.py            # neu erzeugen, danach den Diff von gemeinsam/ ansehen
+uv run tools/gemeinsam.py --pruefen  # meldet jede Datei, die nicht zum Code passt (läuft im Linux-Job der CI)
 ```
+
+Wer `linux/untis.py` oder `linux/feste.py` ändert, erzeugt neu und gibt den Diff mit in den Pull Request: Jede
+geänderte Erwartung ist sichtbar, und jede Plattform, die nicht nachzieht, wird rot.
 
 ## Windows
 
@@ -50,16 +83,30 @@ build.cmd
 cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs
 ```
 
-Tests (Mock-Server muss laufen):
+Tests (Mock-Server muss laufen). Sie brauchen einen eigenen Test-Build mit dem Compiler-Schalter `MOCK`: nur er
+enthält die Ausnahme für den Mock-Server (`http://127.0.0.1`, [SI-5](sicherheit.md)); das ausgelieferte Programm
+(`build.cmd`) hat sie nicht, und `build.cmd` setzt `MOCK` nie:
 
 ```bash
-cd windows && mcs -langversion:5 -out:tests/test.exe -r:StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cp StundenplanWidget.exe tests/ && mono tests/test.exe
+cd windows && mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -out:tests/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs && mcs -langversion:5 -out:tests/test.exe -r:tests/StundenplanWidget.exe -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll tests/*.cs && STUNDENPLAN_REPO=.. mono tests/test.exe   # ohne Bildschirm: xvfb-run mono tests/test.exe
 ```
 
-Ohne Mono unter Linux mit dem Docker-Image (Mock-Server auf Port 8765, gebaut wird im Container):
+Die Tests zeichnen Widgets (`tests/Bilder.cs`, `Present`/`Painter`); `System.Windows.Forms` braucht unter Mono dafür einen
+X-Server, und `-r:System.Drawing.dll -r:System.Windows.Forms.dll` gehören auch in den Befehl für `tests/*.cs`. Das Image
+`mono:6.12` hat keinen; ein lokales Image `mono-xvfb` (einmal bauen, `docker build -t mono-xvfb .` in einem leeren Ordner):
+
+```dockerfile
+FROM mono:6.12
+RUN sed -i 's|deb.debian.org|archive.debian.org|g; s|security.debian.org|archive.debian.org|g; /buster-updates/d' /etc/apt/sources.list \
+ && rm -f /etc/apt/sources.list.d/*mono* ; apt-get -o Acquire::Check-Valid-Until=false update \
+ && apt-get install -y --no-install-recommends xvfb xauth fonts-dejavu-core fontconfig
+```
+
+Ohne Mono unter Linux mit dem Docker-Image `mono-xvfb` (Mock-Server auf Port 8765, gebaut wird im Container; Bilder
+gehen mit `-e STUNDENPLAN_BILDER=/bilder -v <Ordner>:/bilder` in einen Ordner):
 
 ```bash
-docker run --rm --network host -v "$PWD:/repo:ro" -w /repo/windows mono:6.12 sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll tests/Test.cs && cd /tmp/w && mono test.exe'
+docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono-xvfb sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll tests/*.cs && cd /tmp/w && xvfb-run -n 137 -s "-screen 0 1280x1024x24 -nolisten unix" mono test.exe'
 ```
 
 > [!WARNING]
@@ -92,6 +139,13 @@ cd android && ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationR
 `10.0.2.2` ist im Emulator der Rechner selbst; nur Debug-Builds erlauben dafür unverschlüsseltes
 HTTP (`app/src/debug/`). Stürzt die App ab, steht der Bericht in `files/crash.txt` und erscheint
 beim nächsten Öffnen der App.
+
+So wie in der CI, mit schon gebauten APKs und ohne Gradle im Emulator:
+
+```bash
+cd android && ./gradlew assembleDebug assembleDebugAndroidTest && cd ..
+tools/ci/android_tests.sh android/app/build/outputs/apk http://10.0.2.2:8765 android/app/build/reports/androidTests
+```
 
 ### Emulator ohne Android Studio
 
@@ -172,7 +226,8 @@ legt Bildschirmfotos der Widget-Vorschau in hell und dunkel ab. Die Vorschau lä
 Simulator mit Startargumenten öffnen: `-preview medium|large`, `-preview-kinds timetable,all`,
 `-preview-theme saisonal`.
 
-Das App-Symbol erzeugt `uv run tools/make_ios_icon.py` (gleiches Motiv wie unter Android).
+Das App-Symbol erzeugt `uv run tools/make_ios_icon.py`. Es zeichnet noch das alte Motiv und wird mit TD-20
+(iPhone-Gestaltung) auf das aktuelle umgestellt; bis dahin weicht es vom Android-Symbol ab.
 
 ## Mac
 
@@ -216,7 +271,7 @@ DOCKER_CONFIG=/tmp/dockercfg docker pull swift:6.1
 ## Dokumentation
 
 ```bash
-pip install -r docs/requirements.txt && mkdocs serve
+uv run --with-requirements docs/requirements.txt mkdocs serve
 ```
 
 Dann <http://127.0.0.1:8000> öffnen. `mkdocs build --strict` prüft Links,
@@ -238,7 +293,7 @@ aus `docs/gestaltung/tokens.json` (Regeln: [Gestaltung](../gestaltung/README.md)
 ## Schmuckbilder
 
 ```bash
-pip install pillow && python3 tools/make_decor.py
+uv run tools/make_decor.py
 ```
 
 Schreibt `assets/decor/*.png`. Android, iPhone und Windows übernehmen die Bilder beim Bauen.

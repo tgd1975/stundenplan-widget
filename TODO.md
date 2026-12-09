@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-58
+Nächste Kennung: TD-81
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -8,11 +8,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Für dich
 
-- [ ] TD-1 - **Android-Signaturschlüssel anlegen und als Secrets hinterlegen** (Anleitung:
-  `docs/entwicklung/releases.md#signaturschlüssel-für-android`) – ohne ihn hat jede APK einen
-  neuen Debug-Schlüssel, Updates gehen nur nach Deinstallation. Im Debug-Betrieb (Betas) nicht nötig;
-  spätestens vor dem ersten stabilen Release 2.0.0, danach wäre ein Schlüsselwechsel eine
-  inkompatible Änderung. *(Branching/Releases)*
 - [ ] TD-7 - **iPhone-App auf einem echten iPhone testen:** `StundenplanWidget-iOS-….ipa` vom
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
@@ -35,55 +30,64 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Zugang bleibt nach Neustart erhalten, „Mit Windows starten“ nach neuem Anmelden, Skalierung über
   100 % und mehrere Bildschirme – bisher lief das Programm nur in der CI. Fehler mit Bildschirmfoto
   im Windows-Chat melden. *(Plattformtests)*
-- [ ] TD-35 - **RB-6 (Erstes Release über `release`):** sag einem Chat „Release“, wenn der neue Stand
-  hinaus soll (Ablauf: `docs/entwicklung/releases.md#ablauf`) – seit der Umstellung entsteht keines
-  mehr von selbst. Dabei prüfen, ob die Tags gesetzt werden (`docs/entwicklung/releases.md`,
-  „Bekannter Fehler“). *(Release-Branch)*
-
-## Gestaltung
-
-Abweichungen von `docs/gestaltung/README.md`, gefunden am 2026-12-07. Jede Plattform nimmt die
-Farben aus `tokens.json` (hell/dunkel), die Statusfarben je Design statt einer für beide, `now`
-für die laufende Stunde, Pills in `on-status` auf der Statusfarbe, den Statusbalken 4 px breit.
-
-- [ ] TD-18 - **Linux/Conky:** `THEMES` und `stundenplan.conkyrc`, `PALETTES` in `linux/feste.py`
-  mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
-  *(Gestaltung)*
-- [ ] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
-  Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
-  beides ([Konzept](konzepte/erledigt/mac.md)). *(Gestaltung)*
-- [ ] TD-21 - **Windows:** Farben in `WidgetForm.cs`, Fehlertext in `SettingsForm.cs` (heute
-  `Color.Firebrick`) in `cancel`, `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. *(Gestaltung)*
-- [ ] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind
-  (`docs/entwicklung/website.md`, Abschnitt Bilder). *(Gestaltung)*
-
-## Website
-
-Rest aus [konzepte/erledigt/website.md](konzepte/erledigt/website.md).
-
-- [ ] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)*
-
-## Mac
-
-Rest aus [konzepte/erledigt/mac.md](konzepte/erledigt/mac.md).
-
-- [ ] TD-57 - **M-7 (feste Signatur):** selbst signiertes Code-Signing-Zertifikat als Secrets
-  `MAC_SIGN_P12_BASE64`/`MAC_SIGN_PASSWORD`, `build.sh` signiert damit, sonst ad hoc; Anleitung zum
-  Erzeugen in `releases.md` – bis dahin fragt der Schlüsselbund nach jedem Update. Fertig, wenn ein
-  Update auf dem echten Mac ohne Abfrage läuft. *(Konzepte ordnen)*
+- [ ] TD-69 - **Herkunftsnachweis prüfen:** nach dem nächsten Release `gh attestation verify <Datei> --repo tgd1975/stundenplan-widget` gegen eine heruntergeladene Datei – der Schritt aus RF-4 ist vorbereitet, aber noch nie gelaufen. *(Refactoring)*
+- [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
+- [ ] TD-79 - **Windows-Bilder vom echten PC:** beim Test TD-49 die Einstellung „Design“ und das Menü (ersetzt `windows-menu.png`) fotografieren und im Chat abgeben – die CI fotografiert die Dialoge nicht. *(Website)*
 
 ## Nachziehen
 
-- [ ] TD-54 - **Gesperrter oder fehlerhafter Bereich im Sammelwidget (Liste) angleichen:** die
-  Plattformen zeigen ihn verschieden – Android, iPhone und Mac ersetzen den Hinweis durch eine rote
-  Zeile „⚠ …“, Windows zeigt den Hinweis und darunter die Fehlerzeile, Linux zeigt den Hinweis und
-  sammelt die Fehler am Widget-Ende. Das war schon vor der Liste so und ist nicht Teil davon. Zuerst
-  festlegen, welche Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen
-  angleichen. Ein gesperrter Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)*
-- [ ] TD-55 - **Konzepte und Feste aus der CI nehmen, Verweise nachziehen:** `docs/feste/` in `tools/ci_betroffen.py` ohne Job (wie `konzepte/`) und in `pages.yml` als Auslöser ausnehmen – sonst startet jede Änderung an einem Fest-Konzept den Job „Dokumentation“ und baut nach dem Merge die Website neu; dabei die Verweise auf verschobene Konzepte nachziehen: Kopf von `tools/ci_betroffen.py` (`docs/entwicklung/ci-sparsam.md`, `release-branch.md` → `konzepte/erledigt/`), `mac/Package.swift` und der Link in `mac/README.md` (`docs/entwicklung/mac.md` → `konzepte/erledigt/mac.md`). Im nächsten Pull Request, der `ci_betroffen.py` bzw. `mac/` ohnehin ändert – allein kostete das alle CI-Jobs bzw. den Mac-Job. *(Konzepte ordnen)*
+- [ ] TD-80 - **iPhone-Widget:** eine mehrzeilige Unterzeile (z. B. Mitteilung „Wegen der Lehrerkonferenz …“ in `7-gross-mitteilungen`) steht zentriert statt linksbündig, und ✉ ist seit U+FE0E deutlich kleiner als ★ – mit der nächsten Apple-Änderung beheben, damit kein eigener macOS-Lauf nötig ist. *(Nacharbeiten)*
 
 ## Erledigt
 
+- [x] TD-1 - **Android-Signaturschlüssel angelegt und als Secrets hinterlegt:** Keystore (PKCS12, Alias `stundenplan`) liegt beim Besitzer, die vier Secrets `ANDROID_KEY*` sind im Repo; der nächste Release-Lauf signiert damit (Log: „Signiert mit dem hinterlegten Schlüssel.“). *(Branching/Releases)* [2026-12-08]
+- [x] TD-21 - **Windows:** Farben in `WidgetForm.cs` und `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. (Der Fehlertext in `SettingsForm.cs` ist mit TD-53 in `cancel`.) *(Gestaltung)* Schon umgesetzt: `Palette.cs` (Grunddesign und alle Designs, Test gegen `tokens.json` in `windows/tests/Anzeige.cs`), `app.ico` und Ersatzsymbol in `App.cs` mit #123 (Commits 6d9b93f, 0869530, 66831b2). [2026-12-08]
+- [x] TD-22 - **Bildschirmfotos der Website** neu aufnehmen, wenn TD-18 bis TD-21 umgesetzt sind (`docs/entwicklung/website.md`, Abschnitt Bilder). *(Gestaltung)* Mit dem Pull Request `docs/nacharbeiten-bilder`: Android, Mac, iPhone, Windows aus den CI-Artefakten von #128, Linux mit Conky im Xvfb und `einstellungen.py --bild` gegen den Mock mit eigenen Ordnern; `tools/website_bilder.py` mit `--ios`, `--windows`, `--fertig`. [2026-12-08]
+- [x] TD-41 - **W-6 (Plattformbilder):** Android und Mac sind drin. Offen: Linux (nach TD-18), iPhone (nach TD-20), Windows (nach TD-21, dort fotografiert die CI nichts) – aufgenommen mit TD-22. *(Website)* Mit dem Pull Request `docs/nacharbeiten-bilder`: `iphone-stundenplan-standard` und `iphone-einstellung_design-standard`, `windows-stundenplan-standard` (aus `windows-bilder`, ersetzt `windows-widgets.png`), `linux-stundenplan-standard`, `linux-einstellung_widgets-standard` und `linux-einstellung_design-standard`. Windows: die Einstellung „Design“ und das Menü fehlen noch (TD-79). [2026-12-08]
+- [x] TD-74 - **Website-Bilder mit dem Entfall im neuen Aussehen:** `android-stundenplan-standard`, das Sammelwidget und die übrigen Bilder zeigen den Entfall noch im alten Aussehen (Rest `faded`, Fach rot); aus den CI-Bildern neu aufnehmen, zusammen mit TD-22. *(Refactoring, #124)* Mit dem Pull Request `docs/nacharbeiten-bilder`: alle Android-, Mac-, iPhone-, Windows- und Linux-Bilder neu aus den Artefakten von #128. [2026-12-08]
+- [x] TD-75 - **`docs/gestaltung/muster.png` nach RFE-3 neu:** In der Zeile Entfall stehen Nummer, Uhrzeit, Lehrkraft und Raum in `faded`, das Fach durchgestrichen in `cancel`. *(Refactoring, #124)* Neu aus `docs/gestaltung/muster.html` mit `tokens.json`, gerendert von `tools/muster_bild.py`; die Prüfung steht in `tools/test_website.py`. [2026-12-08]
+- [x] TD-71 - **Linux-Schlüsselbund ohne Benutzer auf der Befehlszeile:** `secret-tool` bekommt als `account` eine Kennung (HMAC mit Salz in `schluessel.salz`) statt Benutzer@Schule@Server; Einträge älterer Versionen ziehen beim ersten Zugriff um (Befund der Sicherheitsprüfung zu #115). *(Refactoring)* Mit fix/linux-schluessel-argv. [2026-12-08]
+- [x] TD-18 - **Linux/Conky:** `THEMES` und `CONKY_TEMPLATE` in `linux/stundenplan.py` (daraus entsteht die `stundenplan.conkyrc`), `PALETTES` in `linux/feste.py`
+  mit den Werten aus `seasonal` (Standard neu, Frühling, Sommer, Herbst, Ramadan dunkler); Tests.
+  *(Gestaltung)* Mit #128 (fix/td18-linux-farben). [2026-12-08]
+- [x] TD-72 - **Windows-Bilder:** Text im hellen Design zu fett und dunkel (vergangene Stunde fast `ink` statt `faded`), Pill-Text im dunklen Design verschmiert – ClearType von `TextRenderer` auf einer Bitmap. Mit einem Bildschirmfoto vom echten PC vergleichen; wenn nur die CI-Bilder betroffen sind, dort auf `Graphics.DrawString` mit `AntiAliasGridFit` umstellen. *(Refactoring, #124)* Mit #128: Text über `Graphics.DrawString` (`AntiAlias`, Segoe UI Bold, eigene Kürzung) statt `TextRenderer`; Fenster und CI-Bild zeichnen gleich. [2026-12-08]
+- [x] TD-76 - **Prüfung der Texte um Verkettungen erweitern:** `tools/gemeinsam_texte.py --pruefen` findet nur wörtlich kopierte Texte; ein Satz, den der Code aus Teilen zusammensetzt (`"⚠ " + …`, Interpolation mit dem Wortlaut aus `texte.json`), bleibt unbemerkt, auch wenn es dafür schon eine Funktion in `Texte.*` gibt. Die Prüfung auf solche Zusammensetzungen erweitern (Kotlin, Swift, C#, Python). *(Plattform-Abgleich zu #124)* Mit #128 (fix/td76-verkettungen): Prüfung findet auch zusammengesetzte Texte. [2026-12-08]
+- [x] TD-77 - **Titel der Abschnitte im Sammelwidget einheitlich:** Android und Apple zeigen die Abschnittsüberschrift mit 13 fett in `accent`, die Gestaltung (`docs/gestaltung/README.md`, Zeile „Abschnittsüberschrift“, `klein` 12) und Windows 12. Einheitlich nach Linux festlegen und auf Android, iPhone und Mac nachziehen. *(Plattform-Abgleich zu #124)* Mit #128: Stil `abschnitt` (13 Bold, accent) in tokens.json und README, Windows und iPhone nachgezogen; Android und Mac waren schon so. [2026-12-08]
+- [x] TD-78 - **iPhone, großes Widget „Übersicht“: „Stand …“ unten abgeschnitten** (hell und dunkel, CI-Bild `6-gross-uebersicht-*`, schon vor #124 so): acht Einträge plus „+ 3 weitere“ füllen die Fläche, die Zeile „Stand“ ragt über den Rand. Weniger Einträge im großen Widget oder „Stand“ fest unten halten; mit den CI-Bildern prüfen. *(Bildprüfung zu #124)* Mit #128: `ViewThatFits` wählt die Zeilenzahl nach der Höhe, „Stand“ bleibt sichtbar. [2026-12-08]
+- [x] TD-54 - **Gesperrter oder fehlerhafter Bereich angleichen (alle Bereiche, nicht nur das Sammelwidget):**
+  die Plattformen zeigen ihn verschieden – Android, iPhone und Mac ersetzen den Leertext durch die rote
+  Fehlerzeile „⚠ …“, Windows zeigt den Hinweis und darunter die Fehlerzeile, Linux zeigt Leertext und
+  Fehlerzeile (und sammelt in der Liste die Fehler am Widget-Ende). Das war schon vor der Liste so und gilt für
+  jedes Widget mit einem Fehler. Dazu der Fuß mit den Zugangsfehlern je Zugang: Windows zeigt nur die des
+  gewählten Kindes – mitentscheiden. Zuerst festlegen, welche
+  Plattform die Referenz ist (Linux, Windows oder Android), dann die anderen angleichen. Ein gesperrter
+  Bereich (nicht freigegeben) erscheint nie als Fehler. *(Sammelwidget)* Mit #128 (fix/td54-fehlerbereich). [2026-12-08]
+- [x] TD-73 - **Android: Hinweis „höchstens eines“ bei den Festen:** verworfen: die Auswahl zeigt schon, dass nur eines geht (Besitzer). *(Refactoring, #124)* [2026-12-08]
+- [x] TD-70 - **RF-4 Rest (RFB-50):** App und Test-APK entstehen einmal im Job „App und Test-APK bauen“, die drei Emulator-Jobs installieren sie ohne Gradle; ob die Tests grün sind, entscheidet `tools/ci/instrument_pruefen.py`. *(Refactoring)* Mit ci/td70-apk-einmal. [2026-12-08]
+- [x] TD-68 - **RF-10 (Gemeinsame Apple-Schicht):** iPhone nutzt Store, Refresher und Formular aus dem Kern; RFB-26, RFB-36, RFB-39, RFB-40, RFB-42, RFB-46. Nach RF-6, mit TD-20 oder nach TD-7. Im Nachtrag (review-plan.md) zusammen mit S5, S6 und TD-20 in einem Pull Request; löscht die alten Kopien unter `android/app/src/test/resources/`; vorher einmal `workflow_dispatch` auf dem Branch. *(Refactoring)* Mit #124 (Apple). [2026-12-08]
+- [x] TD-67 - **RF-9 (Windows entflechten):** RFB-25, RFB-34, RFB-39, RFB-40, RFB-42, RFB-46; RFB-24 mit TD-49; die CI zeichnet alle Widget-Arten. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit W5 und W6 (Leser, Texte) in einem Pull Request. *(Refactoring)* Mit #123 (Windows); RFB-24 bleibt bei TD-49. [2026-12-08]
+- [x] TD-66 - **RF-8 (Android entflechten):** Modul `:core`, RFB-22, RFB-23, RFB-37, RFB-38, RFB-40, RFB-42, RFB-46, RFB-49. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit A5 und A6 (Leser, Texte) in einem Pull Request. *(Refactoring)* Mit #121 (Android). [2026-12-08]
+- [x] TD-65 - **RF-7 (Linux entflechten):** `stundenplan.py` nur noch Befehle und Dialog; RFB-19 bis RFB-21, RFB-34, RFB-37, RFB-42, RFB-49; danach Linux lokal neu installieren. Nach RF-6. Im Nachtrag (review-plan.md) zusammen mit L6 (Linux-Texte und Leser) in einem Pull Request. *(Refactoring)* Mit #122 (Linux). [2026-12-08]
+- [x] TD-64 - **RF-6 (Texte und Abweichungen):** `texte.json` mit `tools/gemeinsam.py`, alle sichtbaren Texte aus der erzeugten Datei; RFB-27 bis RFB-30, RFB-33 nach RFE-2 und RFE-3; TD-20 und TD-21 um RFB-32 ergänzt; danach Linux lokal neu installieren. Nach RF-5. Gerüst mit #115 (G2: `texte.json`, Erzeuger, Doku); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)* Mit #115 (Gerüst) und #121, #122, #123, #124 (alle sichtbaren Texte). [2026-12-08]
+- [x] TD-63 - **RF-5 (Gemeinsame Testfälle):** Ordner `gemeinsam/faelle/` ohne `texte.json`; RFB-41, RFB-44, Rest aus RFB-45. Nach RF-2. Gerüst mit #115 (G1: `gemeinsam/`, `tools/gemeinsam.py`, Linux-Leser); Rest in den vier Plattform-PRs (review-plan.md, Nachtrag). *(Refactoring)* Mit #115 (Gerüst) und #121, #122, #123, #124 (Leser). [2026-12-08]
+- [x] TD-20 - **iPhone:** `Accent` in `Core/…/Present.swift` je Design, `Feste.palettes`, Pills wie
+  Android; App-Symbol aus `app-symbol.svg` (`tools/make_ios_icon.py` anpassen). Der Mac übernimmt
+  beides ([Konzept](konzepte/erledigt/mac.md)). *(Gestaltung)* Mit #124 (refactor/apple-schicht; iPhone und Mac aus `tokens.json`, App-Symbol aus `app-symbol.svg`). [2026-12-08]
+- [x] TD-62 - **RF-4 (CI härten):** RFB-17, RFB-18, RFB-50 bis RFB-52, Doku aus RFB-53; Signaturschlüssel nur im Release, Aktionen gepinnt, Dependabot, Lint zählt, Zeitgrenzen. *(Refactoring)* Mit #115 (Sammel-Pull-Request, ci/rf4-ci-haerten). Rest RFB-50 → TD-70; Windows-Entwicklungsstand behält die Nummer aus dem Quelltext (0.0.0.N erschiene als Vorab-Version). [2026-12-08]
+- [x] TD-61 - **RF-3 (Sitzung, Speichern, Sicherheit):** RFB-7 bis RFB-16; `sicherheit.md` „Stand“, `crash.txt` in der Datenschutz-Seite. *(Refactoring)* Mit #115 (Sammel-Pull-Request, fix/rf3-sitzung-speichern). [2026-12-08]
+- [x] TD-60 - **RF-2 (Abruf robust):** RFB-1 bis RFB-6, RFB-31, Mock-Fälle aus RFB-45, RFE-1; Sollverhalten auf allen Plattformen mit Tests gegen den Mock. *(Refactoring)* Mit #115 (Sammel-Pull-Request, fix/rf2-abruf-robust). [2026-12-08]
+- [x] TD-59 - **RF-1 (Testgrundlage):** Mock ohne Ferien außer mit `/_config?ferien=1`, Kopien der Ferientermine in
+  den Tests weg, alle Tests auch mit `heute=20261223` grün; Tabelle „Betroffen?“ um die gelesenen Dateien ergänzt, Test
+  Doku ↔ Tabelle; Job „Swift (Linux)“ für Kern und Mac im Pull Request mit Prüfung des Verweises; `docs/feste/` aus der
+  CI und `pages.yml`, Verweise auf verschobene Konzepte nachgezogen; Doku aus RFB-53 (`releases.md`, TD-18, TD-21)
+  (test/rf1-testgrundlage). [2026-12-08]
+- [x] TD-55 - **Konzepte und Feste aus der CI nehmen, Verweise nachziehen:** `docs/feste/` ohne Job in
+  `tools/ci_betroffen.py` und kein Auslöser in `pages.yml`; Verweise in `ci_betroffen.py`, `mac/Package.swift` und
+  `mac/README.md` auf `konzepte/erledigt/` (test/rf1-testgrundlage). [2026-12-08]
+- [x] TD-58 - **Nachziehen Android (Meldung beim Speichern):** eigene Meldung mit Abhilfe, wenn der Keystore
+  das Passwort ablehnt, mit Tests (fix/td58-keystore-meldung). [2026-12-08]
+- [x] TD-35 - **RB-6 (Erstes Release über `release`):** `v2.0.0-beta.12` über #92 veröffentlicht, alle
+  Tags gesetzt, Versionen wie geplant (15366b1). [2026-12-08]
 - [x] TD-56 - **Ramadan und Zuckerfest mit täglich wechselnden Bildern:** 15 Bilder im Ramadan der
   Reihe nach ab dem 1. Ramadan, drei am Zuckerfest; `ramadan` und `zuckerfest` im Stil der neuen
   Bilder nachgezeichnet; Referenz, Android, Swift-Kern (iPhone und Mac) und Windows mit denselben

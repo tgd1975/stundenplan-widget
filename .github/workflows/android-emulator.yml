@@ -4,8 +4,9 @@ name: Android-Emulator
 # Datenkern mit Androids org.json, Zugang einrichten/testen/speichern, App öffnen,
 # Hintergrundabruf und Widget-Zeilen als RemoteViews. Ältestes (8.0), mittleres und neuestes Android.
 
-# Läuft bei jedem Pull Request; die Emulator-Jobs nur, wenn Android betroffen ist, im Pull Request
-# auf release immer. Der letzte Job fasst das Ergebnis zusammen: „Emulator“ ist die Pflichtprüfung
+# Läuft bei jedem Pull Request; Bau- und Emulator-Jobs nur, wenn Android betroffen ist, im Pull Request
+# auf release immer. App und Test-APK entstehen einmal im Job „bauen“, die Emulator-Jobs installieren
+# sie ohne Gradle. Der letzte Job fasst das Ergebnis zusammen: „Emulator“ ist die Pflichtprüfung
 # für main, „Release-Emulator“ die für release.
 
 on:
@@ -23,11 +24,15 @@ jobs:
   aenderungen:
     name: Android betroffen?
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
     outputs:
       android: ${{ steps.pfade.outputs.android }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           fetch-depth: 0
       - id: pfade
         env:
@@ -40,12 +45,49 @@ jobs:
           python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
           --ereignis "$EREIGNIS" --ziel "$ZIEL" --quelle "$QUELLE"
 
-  emulator:
-    name: Android ${{ matrix.name }} (API ${{ matrix.api }})
+  bauen:
+    name: App und Test-APK bauen
     needs: aenderungen
     if: needs.aenderungen.outputs.android == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      - name: App und Tests bauen
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+      # Debug-Builds mit dem Debug-Schlüssel dieses Laufs, nur für die Emulator-Jobs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: emulator-apks
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            android/app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 7
+          overwrite: true
+
+  emulator:
+    name: Android ${{ matrix.name }} (API ${{ matrix.api }})
+    needs: [aenderungen, bauen]
+    if: needs.aenderungen.outputs.android == 'true'
+    runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
@@ -54,61 +96,75 @@ jobs:
           - { api: 30, target: google_apis, name: "11" }
           - { api: 35, target: google_apis, name: "15" }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: "17"
-      - uses: gradle/actions/setup-gradle@v4
       - name: KVM freigeben
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Mock-Server starten
-        run: |
-          python3 tools/mock_untis.py 8765 > mock.log 2>&1 &
-          for i in $(seq 1 20); do curl -sf http://127.0.0.1:8765/ >/dev/null && break; sleep 0.5; done
-      - name: App und Tests bauen
-        working-directory: android
-        run: |
-          chmod +x gradlew
-          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+        run: tools/ci/mock_starten.sh 8765 mock.log
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: emulator-apks
+          path: apks
       - name: Tests im Emulator
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: ${{ matrix.api }}
           target: ${{ matrix.target }}
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
-          working-directory: android
           # Jede Zeile läuft für sich. Auf Android 15 danach die Widget-Bilder für die Website.
           script: |
-            ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.mock=http://10.0.2.2:8765 || (echo "===== Logcat (Absturz) ====="; adb logcat -d -v brief AndroidRuntime:E StundenplanWidget:E TestRunner:E '*:S' | tail -150; echo "===== crash.txt ====="; adb shell run-as de.stundenplanwidget.app cat files/crash.txt; exit 1)
-            if [ "${{ matrix.api }}" = "35" ]; then bash ../tools/android_bilder.sh || (adb logcat -d -v brief AndroidRuntime:E TestRunner:E '*:S' | tail -100; exit 1); fi
-      - uses: actions/upload-artifact@v4
+            bash tools/ci/android_tests.sh apks http://10.0.2.2:8765 android/app/build/reports/androidTests
+            if [ "${{ matrix.api }}" = "35" ]; then APKS=apks bash tools/android_bilder.sh || (adb logcat -d -v brief AndroidRuntime:E TestRunner:E '*:S' | tail -100; exit 1); fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: matrix.api == 35
         with:
           name: android-bilder
           path: android/app/build/bilder/
           if-no-files-found: error
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: emulator-api${{ matrix.api }}-berichte
           path: android/app/build/reports/androidTests/
           if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mock-log-emulator-api${{ matrix.api }}
+          path: mock.log
+          if-no-files-found: ignore
 
   ergebnis:
     name: ${{ github.base_ref == 'release' && 'Release-Emulator' || 'Emulator' }}
-    needs: [aenderungen, emulator]
+    needs: [aenderungen, bauen, emulator]
     if: always()
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
     steps:
+      # „Übersprungen“ zählt nur, wenn Android nicht betroffen ist: Scheitert der Bau, werden die
+      # Emulator-Jobs auch übersprungen.
       - env:
-          ERGEBNIS: ${{ needs.emulator.result }}
           PFADE: ${{ needs.aenderungen.result }}
+          ANDROID: ${{ needs.aenderungen.outputs.android }}
+          BAU: ${{ needs.bauen.result }}
+          ERGEBNIS: ${{ needs.emulator.result }}
         run: |
-          echo "Pfadprüfung: $PFADE, Emulator: $ERGEBNIS"
-          [ "$PFADE" = "success" ] && { [ "$ERGEBNIS" = "success" ] || [ "$ERGEBNIS" = "skipped" ]; }
+          echo "Pfadprüfung: $PFADE (Android betroffen: $ANDROID), Bau: $BAU, Emulator: $ERGEBNIS"
+          [ "$PFADE" = "success" ] || exit 1
+          case "$ANDROID" in
+            true) [ "$BAU" = "success" ] && [ "$ERGEBNIS" = "success" ] ;;
+            false) [ "$BAU" = "skipped" ] && [ "$ERGEBNIS" = "skipped" ] ;;
+            *) exit 1 ;;
+          esac

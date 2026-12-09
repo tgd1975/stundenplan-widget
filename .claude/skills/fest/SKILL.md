@@ -35,11 +35,11 @@ Mit dem Skill `regie` und dem Agenten `umsetzer`; eine Plattform darf vorausgehe
 werden nachgezogen.
 
 - **Referenz** `linux/feste.py`: Name in `FESTIVALS` und `FESTIVAL_NAMES`, Terminrechnung, Bild je
-  Tag, Palette in `PALETTES`; Tests in `linux/test_stundenplan.py` mit Terminen über mindestens zehn
+  Tag, Palette in `PALETTES`; Tests in `linux/test_*.py` mit Terminen über mindestens zehn
   Jahre aus der Recherche, dazu Jahreswechsel und Geburtstag am selben Tag.
 - **Ports:** `core/Feste.kt` (dazu `res/drawable/bg_<fest>.xml` und `res/drawable-night/`),
   `ios/Core/Sources/StundenplanCore/Feste.swift`, `windows/src/Feste.cs`; dieselben Testtermine
-  in `FesteTest.kt`, `FesteTests.swift`, `windows/tests/Test.cs`; Auswahl in den Einstellungen
+  in `FesteTest.kt`, `FesteTests.swift`, `windows/tests/*.cs`; Auswahl in den Einstellungen
   jeder Plattform.
 - **Farben:** Palette zuerst in `docs/gestaltung/tokens.json` (`seasonal`), hell und dunkel, Akzent
   mindestens 4,5:1 auf seinem Hintergrund (`tools/test_website.py` prüft das) – Werte nur, die der

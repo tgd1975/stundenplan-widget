@@ -7,6 +7,9 @@ Oberfläche, an Bildern oder an der Website arbeiten. Regeln und Daten der Widge
 
 ![Muster: Stundenplan und Übersicht, hell und dunkel](muster.png)
 
+Das Muster entsteht aus [`muster.html`](muster.html) mit den Werten aus `tokens.json`: `uv run tools/muster_bild.py`
+rendert daraus `muster.png`; von Hand wird das Bild nicht geändert. Es zeigt nur fiktive Daten.
+
 ## Idee: Heft & Marker
 
 Die Widgets lesen Schülerinnen und Schüler ab etwa zehn Jahren und ihre Eltern, meist im
@@ -126,6 +129,7 @@ Größen im Widget, in px (= dp auf Android, = pt auf dem iPhone; Windows: pt = 
 | `eintrag` | 14 | Bold | Fach einer Hausübung, eines Tests, eines Eintrags |
 | `text` | 14 | Regular | Raum, Name des Kindes, Hinweis bei leerer Liste |
 | `gruss` | 13 | Regular | das Datum im Kopf in `muted` (die Grußzeile gibt es nicht mehr, der Name ist geblieben) |
+| `abschnitt` | 13 | Bold | Abschnittsüberschrift im Sammelwidget als Liste, in `accent` (wie unter Linux: Conky Bold 10 pt) |
 | `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter, „+ N weitere“, Hinweis unter einer Überschrift |
 | `stand` | 11 | Regular | „Stand 07:45“ |
 | `pill` | 10 | Bold | Entfall, Vertretung, Raum, Änderung, Prüfung |
@@ -139,24 +143,53 @@ Von oben nach unten, wie im Muster oben:
 | Baustein | Gestaltung |
 | --- | --- |
 | Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
-| Kindwahl | ◀ Name ▶: Pfeile in `accent`, Name in `text` Bold, „1/2“ in `muted` |
+| Kindwahl | ◀ Name ▶ mittig in der Zeile: Pfeile in `accent` an den Rändern, Name in `text` Bold, „1/2“ in `muted` |
 | Reiter (Sammelwidget) | `klein` in `muted`; der gewählte in `accent`, Bold, auf `accent` mit 14 % Deckkraft, `radius-row` |
-| Abschnittsüberschrift (Sammelwidget als Liste) | `klein` Bold in `accent`, mit etwas Luft darüber |
+| Abschnittsüberschrift (Sammelwidget als Liste) | `abschnitt` (13 Bold) in `accent`, mit etwas Luft darüber |
 | „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
 | Trennlinie | 1 px `line` |
 | Zeile | links ein Balken 4 × 34 px, `radius-bar`, in der Statusfarbe; ohne Status kein Balken |
 | Laufende Stunde | Zeile auf `now`, `radius-row`; Balken und Uhrzeit in `accent` |
-| Vergangen, erledigt | ganze Zeile in `faded`; erledigte Hausübung mit ✓ vor dem Fach |
-| Entfall | Fach durchgestrichen in `cancel`, Balken und Pill in `cancel` |
+| Vergangen, erledigt | ganze Zeile in `faded`; erledigte Hausübung mit ✓ vor dem Fach; das Rot eines Entfalls und die orange Raumänderung einer vergangenen Stunde bleiben (wie `room_col` unter Linux) |
+| Entfall | Fach durchgestrichen in `cancel` (Conky: „✗ “ davor), Balken und Pill in `cancel`; Uhrzeit, Lehrkraft und Raum in `faded` – das Rot wird nie mit ausgeblendet |
 | Pill | `pill` in `on-status` auf der Statusfarbe, `radius-pill`, 6 px Innenabstand seitlich |
-| Leere Liste | `text` in `muted`, mittig; ist es ein Fehler, in `cancel` |
-| Fehlerzeile | ⚠ und Text in `klein`, `cancel` |
+| Leere Liste | `text` in `muted`, mittig (Linux, iPhone und Windows: oben links, siehe Plattformgrenzen) |
+| Fehlerzeile | ⚠ und Text in `klein`, `cancel`. Ein Bereich mit Fehler zeigt zuerst seinen Hinweis bzw. seine Liste und darunter die Fehlerzeile, nie die Fehlerzeile statt des Hinweises. Im Sammelwidget als Liste steht sie je Abschnitt unter dessen Hinweis bzw. Liste, nicht gesammelt am Ende. Eine Ausnahme: ein Stundenplan ohne eine einzige Stunde und mit Fehler zeigt nur die Fehlerzeile („keine Stunden“ wüssten wir nicht). Ein Bereich, den die Schule nicht freigibt, ist nie ein Fehler. |
+| Fehler der Zugänge | im Fuß über „Stand“, je ein kaputter Zugang eine Fehlerzeile (höchstens zwei), in jedem Widget – auch wenn das Widget das Kind eines anderen Zugangs zeigt. Sie sind immer sichtbar: iPhone und Linux rechnen den Platz dafür ein (bei kleinen Widgets lieber ein Eintrag weniger). Beim Einzel-Widget gilt auf Android und iPhone die Plattformgrenze unten |
+| Eine Fehlerzeile verschwindet nie | Bei fester Höhe oder gekürztem Inhalt (Linux, Windows, iPhone, Mac) bleibt die Fehlerzeile eines weggefallenen Abschnitts erhalten: sie rückt ans Ende zu den Fehlern der Zugänge (erst die der Abschnitte, dann die der Zugänge) |
 | Stand | `stand` in `muted`, rechts unten |
 
 Symbole der Übersicht, in ihrer Farbe: ★ Nachricht und ✉ Mitteilung `accent`, ✗ Entfall `cancel`,
 ⇄ Änderung `change`, ✎ Test `exam`, ☐ Hausübung `change`, ⚑ Abwesenheit `cancel`, ☰ Klassenbucheintrag
 `muted`. Es sind Textzeichen aus der Systemschrift, keine Bilder. Im Widget Mitteilungen dieselben
 Zeichen: ★ und ungelesene ✉ in `accent` mit Statusbalken, gelesene ✉ in `muted` ohne Balken.
+
+**Plattformgrenze iPhone (Widgets):** Die Widgets nehmen die Systemstile von SwiftUI (`headline`, `subheadline`,
+`caption`, `caption2`) und nicht die festen Größen der Tabelle: das Fach steht mit 12 (`caption`, SemiBold) statt 15, Uhrzeit,
+Lehrkraft und Datum mit 10 bis 12, die Abschnittsüberschrift mit 13 (`footnote`, Bold), der Titel mit 17 (kompakt 15). Gründe: WidgetKit gibt feste, kleine Flächen vor (klein und
+mittel zeigen vier, groß neun Zeilen, Widgets scrollen nicht) und die Schrift soll mit der Schriftgröße des Systems
+mitwachsen. Pill (10) und alle Abstände und Radien sind die Werte aus `tokens.json`. In den kleinen und mittleren
+Widgets steht die Kindwahl mit den Vornamen im Kopf („◀ Max 1/2 ▶“, dicht beisammen) statt in einer eigenen Zeile über die
+volle Breite; im großen Widget und am Mac steht sie über die volle Breite, Pfeile an den Rändern, Name und „1/2“ mittig.
+
+**Plattformgrenze Android und iPhone (Einzel-Widgets):** Die Fehlerzeile eines Bereichs steht beim Einzel-Widget im Fuß:
+auf Android über „Stand“, auf dem iPhone links neben „Stand“ bzw. darüber. Die Liste darüber scrollt (Android) oder wird
+gekürzt (iPhone), die Fehlerzeile bleibt stehen. Linux, Windows und Mac setzen sie unter den Hinweis bzw. die Liste des
+Bereichs (Referenz ist Linux). Im Sammelwidget steht die Fehlerzeile bei allen Plattformen je Abschnitt, außer ihr Abschnitt
+fällt bei fester Höhe weg (siehe „Eine Fehlerzeile verschwindet nie“).
+
+**Plattformgrenze Leere Liste:** Der Hinweis bei leerer Liste steht unter Linux (Referenz) und auf dem iPhone oben links
+unter der Trennlinie, ebenso Windows (linksbündig); Android und Mac setzen ihn mittig in die Fläche. Eine Änderung, die alle
+Plattformen angleicht, ist nicht beschlossen.
+
+**Plattformgrenze Linux (Conky):** Conky kennt weder abgerundete Flächen noch eine Hintergrundfarbe für Text. Statusbalken, die
+laufende Stunde und die Pills sind deshalb Rechtecke ohne `radius-bar`, `radius-row` und `radius-pill`, gezeichnet vor dem Text
+(`execbar`, `hr`). Der Statusbalken ist 4 px breit und besteht aus einem Stück je Zeile (zwei Zeilen: 34 px); die laufende
+Stunde liegt über die ganze Breite auf `now`. Die Pill hat die Schrift der Zeile (9 pt statt 10 px): eine kleinere Schrift macht
+die Zeile in Conky höher. Im Sammelwidget steht „Entfall“ in der Stundenzeile als Text in `cancel` ohne Fläche, weil dort
+die Zeile den Raum rechts trägt und Conky die Breite des Textes davor nicht kennt. Beim Start eines Widgets zeigen die Statusbalken für einen Takt (bis 2 s) nur den Rahmen,
+bis Conky ihren Wert gelesen hat; Pills und laufende Stunde sind sofort gefüllt. Bei fester Höhe bleiben 12 px unter der
+letzten Zeile frei (`FIT_RESERVE`), damit „Stand“ nicht angeschnitten wird.
 
 ## Einstellungen
 
@@ -228,6 +261,11 @@ Einstellungen“; die Begriffe dort werden beim nächsten Umbau angeglichen.
 Abstände im 2er- und 4er-Raster: `space-1` 2 px, `space-2` 4 px, `space-3` 8 px, `space-4` 12 px
 (Rand des Widgets), `space-5` 16 px. Radien: `radius-bar` 2 px, `radius-row` 10 px, `radius-card`
 14 px (Website), `radius-widget` 22 px, wo die App die Ecken selbst zeichnet, `radius-pill` ganz rund.
+
+**Plattformgrenze Windows:** Das Widget-Fenster hat eckige Ecken mit einem 1-px-Rand in `line`; `radius-widget` gilt dort
+nicht. Ein WinForms-Fenster lässt sich nur mit einer Region runden, und die hat harte Treppen statt glatter Kanten; glatte
+Ecken gingen nur mit einem Fenster mit Alphakanal (`UpdateLayeredWindow`), das ist eine eigene Aufgabe. Bis dahin bleibt
+es bei eckigen Fenstern; was Windows 11 an Ecken selbst zeichnet, ist nicht geprüft.
 
 ## Farbvorlagen
 

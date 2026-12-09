@@ -28,7 +28,7 @@ In einem Schritt (Pakete, Download mit Prüfsumme, `install.sh`, Einrichtung):
 curl -fsSL https://raw.githubusercontent.com/tgd1975/stundenplan-widget/release/linux/get.sh | sh
 ```
 
-(ohne curl: `wget -qO- … | sh`; erneut aufgerufen aktualisiert er nur. Lässt sich die Prüfsumme
+(ohne curl: `wget -qO- … | sh`, curl wird dann mitinstalliert; erneut aufgerufen aktualisiert er nur. Lässt sich die Prüfsumme
 nicht laden oder prüfen, bricht er ab, ohne zu installieren.) Von Hand:
 
 ```bash
@@ -81,7 +81,7 @@ sofort neu.
 **Info** (Hauptmenü ☰ → „Info zu Stundenplan-Widget“, ein eigenes Fenster, weil der Standard-Dialog
 von libadwaita keine Knöpfe kennt): Symbol, Name und Version, Beschreibung („Inoffizielles Projekt,
 nicht mit der Untis GmbH verbunden.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“),
-Links (Website, Anleitung für Linux, Quelltext, Problem melden, Auf meinem Gerät geprüft – öffnet die Vorlage `geraet.yml` schon ausgefüllt, `stundenplan.geraet_link`), „© 2026 tgd1975 · MIT-Lizenz“ mit
+Links (Website, Anleitung für Linux, Quelltext, Problem melden, Auf meinem Gerät geprüft – öffnet die Vorlage `geraet.yml` schon ausgefüllt, `diagnose.geraet_link`), „© 2026 tgd1975 · MIT-Lizenz“ mit
 dem Lizenztext zum Aufklappen (gleich `LICENSE`, ein Test vergleicht beide). Unter **Fehlerbehandlung**
 stehen die Versionen (Widget, Python, GTK, libadwaita, Sitzung, Conky, `secret-tool`; ohne Namen,
 Schulen oder Zugänge) mit „Kopieren“ und der Knopf **Diagnose erstellen …**: Er fragt im Speichern-Dialog
@@ -98,7 +98,7 @@ in `accent` (#8EA0FF) mit `on-status` als Schrift darauf; Links und Fokus in `ac
 
 So bleibt das Bild ruhig: Das Skript schreibt den fertigen Inhalt jedes Widgets in eine Datei
 (`~/.cache/stundenplan-widget/anzeige/`), Conky liest sie alle 2 s (`catp`) und rechnet selbst
-nichts (`texeci` im Hintergrund, jede Minute). Neue Daten, Namen und Designs erscheinen so ohne
+nichts (`texeci` im Hintergrund: bei einem Widget, das zwischen Kindern wechselt, im Takt des Wechsels – Vorgabe alle 20 Sekunden, nie öfter als alle 5 und nie seltener als jede Minute –, sonst jede Minute). Neue Daten, Namen und Designs erscheinen so ohne
 Neustart. Nur Position, Breite und Hintergrundfarbe liest Conky beim Start – dann startet das
 betroffene Widget neu, und zwar nahtlos: Erst steht das neue Fenster mit seinem Inhalt, dann geht
 das alte. (`SIGUSR1` baut das Fenster ebenso neu auf.) Ein Update übernimmt das in vorhandene
@@ -147,7 +147,12 @@ Widgets nach, wenn sich der Inhalt ändert. Den Bildschirm liest es mit `xrandr`
 fest statt des ersten freien Platzes.
 
 Conky fragt das Skript jede Minute ab. Die Daten werden alle 30 Minuten (einstellbar)
-im Hintergrund neu geladen – Conky hängt dabei nicht.
+im Hintergrund neu geladen – Conky hängt dabei nicht. Nach einem Fehler (Netz, Server, Schlüsselbund)
+vergehen 5 Minuten bis zum nächsten Versuch. Pro Konto läuft immer nur eine Anmeldung bei WebUntis:
+Abruf, „Verbindung testen“ und die Diagnose warten aufeinander (Sperre `refresh.lock`).
+
+Das Widget heißt nach seiner Art (`hausuebungen`, `hausuebungen-2` …); welches Kind es zeigt, steht
+nur in `config.json`, nicht im Dateinamen und nicht in der Befehlszeile (die sieht jeder auf dem Rechner).
 
 ## Aussehen anpassen
 
@@ -202,20 +207,41 @@ speichert `~/stundenplan-diagnose.json` (oder `--out DATEI`) mit dem **Aufbau** 
   und `show` zeigen weiter die ausführlichen Meldungen.
 
 Die Datei bitte durchsehen und an ein Issue anhängen. Die gemeinsamen Testfälle für alle Plattformen
-stehen in `android/app/src/test/resources/diagnose/anonymisieren.json`.
+stehen in `gemeinsam/faelle/diagnose.json`.
 
 ## Daten & Sicherheit
 
 - Nur `https://`: Eine Server-Adresse mit `http://` wird abgelehnt.
-- `~/.config/stundenplan-widget` und `~/.cache/stundenplan-widget` kann nur dein Benutzer lesen
-  (Ordner `0700`, Dateien `0600`); vorhandene Dateien werden beim Start nachgezogen.
+- `~/.config/stundenplan-widget`, `~/.cache/stundenplan-widget` und die Widget-Dateien
+  (`~/.local/share/stundenplan-widget/widgets/`, der Autostart-Eintrag je Widget) kann nur dein Benutzer
+  lesen (Ordner `0700`, Dateien `0600`); vorhandene Dateien werden beim Start nachgezogen. Dateien
+  entstehen über eine Zwischendatei und werden atomar ersetzt – ein anderer Prozess liest nie eine halbe.
 - Einstellungen: `~/.config/stundenplan-widget/config.json` (ohne Passwörter, mit der Liste der Widgets;
   Version 1 wird automatisch übernommen)
+- Beiseitegelegte Einstellungen: `~/.config/stundenplan-widget/config.unlesbar.json` (bei weiteren
+  `config.unlesbar-2.json` usw.). Ist `config.json` kaputt, legt das Widget sie dorthin, meldet es und
+  überschreibt sie nie. Sie liegt im privaten Ordner (`0600`), enthält kein Passwort, und das Widget löscht
+  sie nicht – wenn du sie nicht mehr brauchst, löschst du sie selbst. Ist `config.json` nur gerade nicht
+  lesbar (zum Beispiel gesperrt), bleibt sie unberührt und es wird nichts gespeichert.
 - Passwort: nur im Schlüsselbund (GNOME-Schlüsselbund, KWallet oder KeePassXC über libsecret,
   Befehl `secret-tool`). Fehlt er oder ist er gesperrt, speichert `setup` nichts, und das Widget
   meldet den Fehler, ohne sich mit leerem Passwort anzumelden. Eine Klartextdatei
   `~/.config/stundenplan-widget/password` älterer Versionen wandert beim nächsten Abruf in den
   Schlüsselbund und wird gelöscht.
+- Die Befehlszeile von `secret-tool` sehen alle Benutzer des Rechners (`ps`). Der Eintrag heißt darum
+  „Stundenplan-Widget“ und trägt als Attribut `account` eine Kennung (32 Zeichen, ein HMAC über
+  Benutzer@Schule@Server mit einem Zufallswert aus `~/.config/stundenplan-widget/schluessel.salz`, `0600`) –
+  weder Benutzer noch Schule noch Server stehen darin. Einträge älterer Versionen (Attribut `account` =
+  Benutzer@Schule@Server) ziehen beim ersten Zugriff von selbst um; das Passwort bleibt, der alte Eintrag wird
+  gelöscht. Nur dieser Umzug nennt den alten Schlüssel noch auf der Befehlszeile, zum Lesen und zum Löschen des
+  alten Eintrags. Scheitert das Speichern, meldet das Widget den Fehler und meldet sich nicht mit dem alten Eintrag
+  an (der nächste Zugriff versucht den Umzug erneut). Scheitert nur das Löschen, räumt jeder weitere Zugriff auf, bis
+  kein alter Eintrag mehr da ist.
+- Das Salz verschlüsselt nichts. Ist es unlesbar oder kaputt, meldet das Widget einen Fehler und überschreibt es
+  nie. Fehlt es, gehört kein Eintrag mehr einem Zugang: das nächste Speichern räumt sie erst weg, speichert dann und
+  legt zuletzt ein neues Salz an (scheitert ein Schritt, bleibt kein neues Passwort liegen); auch das Entfernen eines
+  Zugangs löscht sie, und scheitert das, bleibt der Zugang mit einer Fehlermeldung. Du gibst die Passwörter neu ein.
+  `secret-tool clear service stundenplan-widget` räumt alle weg.
 - Zwischenspeicher: `~/.cache/stundenplan-widget/state-<zugang>.json`
 - Widgets: `~/.local/share/stundenplan-widget/widgets/*.conkyrc`, Autostart je Widget in `~/.config/autostart/`
 - App-Menü: `~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop`, Symbol unter
@@ -229,14 +255,30 @@ stehen in `android/app/src/test/resources/diagnose/anonymisieren.json`.
 pkill -f stundenplan-widget/; rm -r ~/.local/share/stundenplan-widget ~/.config/stundenplan-widget ~/.cache/stundenplan-widget ~/.config/autostart/stundenplan-widget*.desktop ~/.local/share/applications/de.stundenplanwidget.Einstellungen.desktop ~/.local/share/icons/hicolor/scalable/apps/stundenplan-widget.svg
 ```
 
-Passwort aus dem Schlüsselbund entfernen: `secret-tool clear service stundenplan-widget`
+Passwörter aus dem Schlüsselbund entfernen (alle Zugänge): `secret-tool clear service stundenplan-widget`
 
-## Tests
+## Aufbau und Tests
+
+| Datei | Aufgabe |
+|---|---|
+| `stundenplan.py` | die Befehle (`setup`, `refresh`, `show`, `conky`, `anordnen`, `upgrade`, `diagnose` …) und der Einrichtungsdialog |
+| `einstellungen.py` | das Einstellungsfenster (GTK 4, libadwaita) |
+| `konfig.py` | Pfade, Einstellungen, Bereiche, sicheres Schreiben, Umgang mit unlesbaren Dateien |
+| `schluessel.py` | Passwörter im Schlüsselspeicher (`secret-tool`, Eintrag über eine Kennung statt Konto) |
+| `abruf.py` | Abruf, Zustandsdateien, Sitzungssperre |
+| `conky.py` | Darstellung, Vorlage der `.conkyrc`, Anpassung vorhandener Widget-Dateien |
+| `widgets.py` | Widget-Dateien, Anordnung, Conky starten und neu starten |
+| `diagnose.py` | Geräteangaben und der Diagnosebericht |
+| `untis.py`, `feste.py` | WebUntis und die Regeln dazu; Feste und Designs (Referenz für die anderen Plattformen) |
+| `texte.py` | erzeugt aus `gemeinsam/texte.json` (`python3 tools/gemeinsam_texte.py`), nicht von Hand ändern |
+
+`install.sh` kopiert alle `*.py` außer den Tests. Die Tests liegen je Modul in `test_<modul>.py`;
+`test_hilfe.py` ist der gemeinsame Unterbau.
 
 ```bash
 python3 tools/mock_untis.py 8765
 ```
 
 ```bash
-STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest linux/test_stundenplan.py
+STUNDENPLAN_MOCK=http://127.0.0.1:8765 python3 -m unittest discover -s linux -p "test_*.py"
 ```

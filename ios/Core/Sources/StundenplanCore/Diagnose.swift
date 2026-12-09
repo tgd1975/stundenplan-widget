@@ -3,7 +3,7 @@ import Foundation
 /*
  * Diagnose – Port von cmd_diagnose (linux/stundenplan.py) und anonymize (linux/untis.py). Die Regeln stehen
  * in linux/untis.py (Abschnitt „Diagnose“), die gemeinsamen Testfälle in
- * android/app/src/test/resources/diagnose/anonymisieren.json.
+ * gemeinsam/faelle/diagnose.json.
  *
  * Eine Diagnose zeichnet die Antworten des WebUntis-Servers auf, damit sich ein Fehler auswerten
  * lässt, ohne dass persönliche Daten weitergegeben werden (SI-7): Aufbau und Aufzählungswerte
@@ -185,7 +185,7 @@ struct DiagnoseAccount {
 
 enum Diagnose {
     /** Hinweis nach dem Erstellen (Wortlaut wie unter Linux). */
-    static let hint = "Enthalten sind Aufbau und Statuswerte der Serverantworten; Namen und Texte sind durch Platzhalter ersetzt, Kennungen durch fortlaufende Nummern. Bitte vor dem Weitergeben kurz durchsehen."
+    static let hint = Texte.diagnoseNachher
 
     static let keepStringKeys: Set<String> = [
         "type", "status", "code", "lstype", "cellState", "roles", "errorCode", "dateRangeType",

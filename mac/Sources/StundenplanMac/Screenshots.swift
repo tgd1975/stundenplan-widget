@@ -18,10 +18,9 @@ enum Screenshots {
         for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
             func shot(_ name: String, _ kind: WidgetKind, _ views: [AccountView], index: Int = 0, section: String = "timetable",
                       tabs: [String] = [], layout: String = WidgetSpec.list, theme: Look = Look()) throws {
-                var screen = Present.screen(kind, views, [:], Display(),
+                let screen = Present.screen(kind, views, [:], Display(),
                                             WidgetSpec(index: index, section: section, tabs: tabs, layout: layout), now,
                                             look: theme)
-                screen.empty = Board.forMouse(screen.empty)
                 try png(WidgetView(screen: screen, kind: kind, width: CGFloat(Config.standardWidth)), appearance,
                         dir.appendingPathComponent("\(name)-\(look).png"))
             }
@@ -38,7 +37,7 @@ enum Screenshots {
             }
             try shot("12-ohne-zugang", .timetable, [])
             var broken = accounts[0].data
-            broken.error = "Keine Verbindung zu demo.invalid."
+            broken.error = Texte.fehlerKeineVerbindungOhneGrund("demo.invalid")
             try shot("13-fehler", .homework, [AccountView(id: "demo", user: "eltern", data: broken)])
             try settings(dir, look, appearance)
         }
@@ -57,7 +56,7 @@ enum Screenshots {
         try png(SettingsView(model: model).frame(width: 540, height: 2600).background(background), appearance,
                 dir.appendingPathComponent("14-einstellungen-\(look).png"))
         var form = AccountForm()
-        form.server = "nessa.webuntis.com"
+        form.server = Texte.einstServerPlatzhalter
         form.school = "gym-musterstadt"
         form.user = "eltern"
         try png(AccountEditor(model: model, form: form, message: AccountForm.summary(Demo.accounts(now)[0].data))

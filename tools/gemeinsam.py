@@ -1,0 +1,598 @@
+#!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.10"
+# dependencies = []
+# ///
+"""Gemeinsame Testfälle und Daten aller Plattformen: erzeugt die Dateien in gemeinsam/ aus der Referenz.
+
+Start:
+  uv run tools/gemeinsam.py            schreibt, was sich geändert hat (danach `git diff gemeinsam/` ansehen)
+  uv run tools/gemeinsam.py --pruefen  meldet jede Datei, die nicht zum Code passt (Exit 1); die CI ruft das auf
+
+Die erwarteten Ergebnisse rechnet die Python-Referenz (linux/untis.py, linux/feste.py); jede Plattform liest sie
+und prüft ihre eigene Umsetzung dagegen. Ändert sich die Referenz absichtlich, ändert sich die Datei im selben
+Pull Request – der Diff zeigt jede geänderte Erwartung, und jede Plattform, die nicht nachzieht, wird rot.
+Die Eingaben stehen hier im Quelltext; es entsteht nur Daten, nie Programmlogik (Konzept review.md, Grundsatz 4).
+Ohne Pakete: läuft auch mit `python3 tools/gemeinsam.py`.
+
+Was erzeugt wird (WURZEL = Ordner des Repos), je Eintrag eine Funktion in ERZEUGER:
+  gemeinsam/faelle/regeln.json     Regeln der Referenz mit festem „jetzt“
+  gemeinsam/faelle/auslesen.json   Parser, Rohantworten von WebUntis → Modell
+  gemeinsam/faelle/feste.json      Kalender und aktives Design je Tag 2023–2035
+  linux/texte.py, Texte.kt, texte.xml, Texte.swift, Texte.cs
+                                   die Texte aus gemeinsam/texte.json (tools/gemeinsam_texte.py) – nur die Dateien,
+                                   die es schon gibt; eine Umstellung legt ihre Datei an
+"""
+from __future__ import annotations
+
+import argparse
+import dataclasses
+import datetime as dt
+import json
+import re
+import sys
+from pathlib import Path
+from typing import Any, Callable
+
+WURZEL = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(WURZEL / "linux"))
+import feste  # noqa: E402
+import untis as u  # noqa: E402
+sys.path.insert(0, str(WURZEL / "tools"))
+import gemeinsam_texte  # noqa: E402  (die Texte aus gemeinsam/texte.json, RF-6)
+
+GEMEINSAM = WURZEL / "gemeinsam"
+FAELLE = GEMEINSAM / "faelle"
+
+
+# =========================================================================== Schreibweise
+def kompakt(v: Any) -> Any:
+    """Modell → JSON-Wert. Felder mit dem Standardwert fehlen (Zahl 0, Text leer, Wahrheitswert false, Liste leer);
+    wer liest, setzt sie wieder ein."""
+    if dataclasses.is_dataclass(v) and not isinstance(v, type):
+        out = {}
+        for f in dataclasses.fields(v):
+            wert = getattr(v, f.name)
+            if f.default is not dataclasses.MISSING:
+                standard = f.default
+            elif f.default_factory is not dataclasses.MISSING:
+                standard = f.default_factory()
+            else:
+                out[f.name] = kompakt(wert)
+                continue
+            if wert != standard or type(wert) is not type(standard):
+                out[f.name] = kompakt(wert)
+        return out
+    if isinstance(v, (list, tuple)):
+        return [kompakt(x) for x in v]
+    if isinstance(v, dict):
+        return {k: kompakt(x) for k, x in v.items()}
+    return v
+
+
+def schreiben(doc: dict) -> str:
+    """JSON mit einem Eintrag je Zeile (kurze Einträge) – der Diff zeigt genau die geänderte Erwartung."""
+    teile = []
+    for schluessel, wert in doc.items():
+        k = json.dumps(schluessel, ensure_ascii=False)
+        if isinstance(wert, list) and wert:
+            zeilen = []
+            for x in wert:
+                z = json.dumps(x, ensure_ascii=False)
+                if len(z) > 150 and isinstance(x, dict):
+                    z = "\n".join("  " + s for s in json.dumps(x, ensure_ascii=False, indent=1).splitlines()).lstrip()
+                zeilen.append("  " + z)
+            teile.append(f" {k}: [\n" + ",\n".join(zeilen) + "\n ]")
+        else:
+            teile.append(f" {k}: {json.dumps(wert, ensure_ascii=False)}")
+    return "{\n" + ",\n".join(teile) + "\n}\n"
+
+
+def tag(s: str) -> dt.date:
+    return dt.date.fromisoformat(s)
+
+
+def jetzt(s: str) -> dt.datetime:
+    return dt.datetime.fromisoformat(s)
+
+
+# =========================================================================== Eingaben der Regeln
+def L(datum: int, start: int, ende: int, fach: str = "M", **kw) -> u.Lesson:
+    """Eine Stunde mit den Angaben, die ein Fall braucht."""
+    return u.Lesson(datum, start, ende, fach, **kw)
+
+
+def hw(id: int, fach: str, faellig: int, **kw) -> u.Homework:
+    return u.Homework(id, fach, faellig, **kw)
+
+
+def regeln() -> dict:
+    heute = dt.date(2026, 12, 7)   # ein Montag
+    doc: dict[str, Any] = {
+        "beschreibung": "Regeln der Referenz (linux/untis.py) mit festem jetzt. Modelle ohne Standardwerte: fehlende "
+                        "Felder sind 0, \"\", false, [] oder {} (excused: null). Zeiten hmm = Stunde*100+Minute, "
+                        "Daten yyyymmdd. Erzeugt von tools/gemeinsam.py – nicht von Hand ändern.",
+        "version": 1,
+    }
+
+    # ---- list_cut, more_text
+    doc["list_cut"] = [{"bereich": b, "anzahl": n, "ergebnis": list(u.list_cut(b, n))} for b, n in (
+        ("timetable", 8), ("timetable", 0), ("homework", 5), ("homework", 4), ("homework", 3), ("homework", 0),
+        ("exams", 3), ("exams", 7), ("classreg", 2), ("classreg", 3), ("messages", 4), ("absences", 0),
+        ("absences", 1), ("timetable", -1), ("homework", -2))]
+    doc["more_text"] = [{"weitere": n, "ergebnis": u.more_text(n)} for n in (0, 1, 2, 12, 100)]
+
+    # ---- day_label
+    d0 = to_int(heute)
+    doc["day_label"] = [{"datum": d, "heute": heute.isoformat(), "ergebnis": u.day_label(d, heute)} for d in (
+        0, d0, d0 + 1, d0 - 1, 20261209, 20261205, 20261214, 20261231, 20270101, 20260101, 20280229)]
+    for h in ("2026-12-31", "2028-02-28"):   # Monats- und Jahreswechsel, Schalttag
+        for d in (20261231, 20270101, 20261230, 20280229, 20280301, 20280228):
+            doc["day_label"].append({"datum": d, "heute": h, "ergebnis": u.day_label(d, tag(h))})
+
+    # ---- merge
+    def m(name, eingabe):
+        return {"name": name, "eingabe": kompakt(eingabe), "ergebnis": kompakt(u.merge(list(eingabe)))}
+    montag = 20261207
+    doc["merge"] = [
+        m("leer", []),
+        m("doppelstunde", [L(montag, 800, 845, periodFrom="1", periodTo="1"), L(montag, 845, 930, periodFrom="2", periodTo="2")]),
+        m("pause_25_minuten_wird_zusammengefasst", [L(montag, 800, 845, periodFrom="1", periodTo="1"),
+                                                    L(montag, 910, 955, periodFrom="2", periodTo="2")]),
+        m("pause_26_minuten_nicht", [L(montag, 800, 845, periodFrom="1", periodTo="1"),
+                                     L(montag, 911, 955, periodFrom="2", periodTo="2")]),
+        m("drei_stunden_in_folge", [L(montag, 800, 845, periodFrom="1", periodTo="1"), L(montag, 845, 930, periodFrom="2", periodTo="2"),
+                                    L(montag, 950, 1035, periodFrom="3", periodTo="3")]),
+        m("unsortiert_wird_sortiert", [L(montag, 950, 1035, "D"), L(montag, 800, 845, "M"), L(20261208, 800, 845, "E")]),
+        m("gleiche_stunde_doppelt_einmal", [L(montag, 800, 845), L(montag, 800, 845)]),
+        m("anderer_raum_nicht", [L(montag, 800, 845, room="101"), L(montag, 845, 930, room="102")]),
+        m("andere_lehrkraft_nicht", [L(montag, 800, 845, teacher="MUE"), L(montag, 845, 930, teacher="WEB")]),
+        m("entfall_und_normal_nicht", [L(montag, 800, 845), L(montag, 845, 930, code="cancelled")]),
+        m("beide_entfallen", [L(montag, 800, 845, code="cancelled"), L(montag, 845, 930, code="cancelled")]),
+        m("vertretung_gleich_zusammen", [L(montag, 800, 845, teacher="WEB", teacherOrg="MUE", teacherChanged=True, code="irregular"),
+                                         L(montag, 845, 930, teacher="WEB", teacherOrg="MUE", teacherChanged=True, code="irregular")]),
+        m("andere_info_nicht", [L(montag, 800, 845, info="Test"), L(montag, 845, 930)]),
+        m("pruefung_und_stunde_nicht", [L(montag, 800, 845, lsType="ex"), L(montag, 845, 930)]),
+        m("anderer_tag_nicht", [L(montag, 1445, 1530), L(20261208, 800, 845)]),
+        m("ohne_stundennummer", [L(montag, 800, 845), L(montag, 845, 930)]),
+        m("zweite_hat_keine_nummer", [L(montag, 800, 845, periodFrom="1", periodTo="1"), L(montag, 845, 930)]),
+        m("ueberlappend_gleich_zusammen", [L(montag, 800, 930), L(montag, 845, 930)]),
+    ]
+
+    # ---- pick_day
+    def p(name, jetzt_, stunden=None, quelle=None):
+        """stunden: Liste von Stunden; quelle: "webuntis" = timetable.json mit timegrid.json, vom Leser selbst ausgelesen
+        (Parser und Stundenraster); sonst stehen die Stunden in der Eingabe."""
+        if quelle == "webuntis":
+            lessons = webuntis_stunden()
+        else:
+            lessons = list(stunden)
+        v = u.pick_day(lessons, jetzt(jetzt_))
+        fall = {"name": name, "jetzt": jetzt_}
+        if quelle:
+            fall["quelle"] = quelle
+        else:
+            fall["stunden"] = kompakt(stunden)
+        fall["ergebnis"] = None if v is None else {
+            "datum": v.date.isoformat(), "ist_heute": v.is_today, "titel": v.title, "datum_text": v.date_text,
+            "stunden": kompakt(v.lessons)}
+        return fall
+    tag_ = [L(montag, 800, 845, periodFrom="1", periodTo="1"), L(montag, 845, 930, periodFrom="2", periodTo="2"),
+            L(montag, 1000, 1100, "D", periodFrom="3", periodTo="3"), L(20261208, 800, 845), L(20261211, 800, 845)]
+    letzte_entfall = [L(montag, 800, 900), L(montag, 1000, 1100, "D", code="cancelled"), L(20261208, 800, 845)]
+    alle_entfall = [L(montag, 800, 900, code="cancelled"), L(montag, 1000, 1100, "D", code="cancelled"), L(20261208, 800, 845)]
+    doc["pick_day"] = [
+        p("heute_morgens", "2026-12-07T07:00", tag_),
+        p("heute_vor_dem_ende_der_letzten", "2026-12-07T10:59", tag_),
+        p("minute_des_endes_wechselt", "2026-12-07T11:00", tag_),
+        p("nach_der_letzten_morgen", "2026-12-07T15:30", tag_),
+        p("entfallene_letzte_wird_ignoriert", "2026-12-07T09:30", letzte_entfall),
+        p("entfallene_letzte_noch_vor_dem_ende_der_vorigen", "2026-12-07T08:59", letzte_entfall),
+        p("alles_entfallen_zaehlt_das_ende_aller", "2026-12-07T10:30", alle_entfall),
+        p("alles_entfallen_danach", "2026-12-07T11:00", alle_entfall),
+        p("freitag_nach_schulschluss_montag", "2026-12-11T12:00", [L(20261211, 800, 845), L(20261214, 800, 845)]),
+        p("tag_in_3_tagen_heisst_wie_der_wochentag", "2026-12-07T12:00", [L(20261210, 800, 845)]),
+        p("tag_in_6_tagen", "2026-12-07T12:00", [L(20261213, 800, 845)]),
+        p("tag_in_7_tagen_mit_vollem_datum", "2026-12-07T12:00", [L(20261214, 800, 845)]),
+        p("nur_vergangenes", "2026-12-07T12:00", [L(20261204, 800, 845)]),
+        p("keine_stunden", "2026-12-07T12:00", []),
+        p("jahreswechsel", "2026-12-31T13:00", [L(20261231, 800, 845), L(20270104, 800, 845)]),
+        p("webuntis_montag_morgens", "2026-11-30T07:00", quelle="webuntis"),
+        p("webuntis_montag_vor_dem_ende", "2026-11-30T15:29", quelle="webuntis"),
+        p("webuntis_montag_nach_dem_ende", "2026-11-30T15:30", quelle="webuntis"),
+        p("webuntis_donnerstag_letzte_entfallen", "2026-12-03T11:20", quelle="webuntis"),
+        p("webuntis_freitag_zu_montag", "2026-12-04T12:25", quelle="webuntis"),
+    ]
+
+    # ---- homework_view, exams_view, classreg_view, messages_view
+    def hv(name, liste):
+        return {"name": name, "heute": heute.isoformat(), "eingabe": kompakt(liste),
+                "ergebnis": kompakt(u.homework_view(list(liste), heute))}
+    doc["homework_view"] = [
+        hv("leer", []),
+        hv("offene_zuerst_dann_erledigte", [hw(1, "M", 20261209), hw(2, "D", 20261208, completed=True), hw(3, "E", 20261208),
+                                            hw(4, "BIO", 20261210, completed=True)]),
+        hv("vergangene_fehlen_heute_zaehlt", [hw(1, "M", 20261206), hw(2, "D", 20261207), hw(3, "E", 20261207, completed=True)]),
+        hv("gleicher_tag_nach_fach", [hw(1, "M", 20261209), hw(2, "BIO", 20261209), hw(3, "D", 20261209)]),
+        hv("gleiches_fach_bleibt_stabil", [hw(2, "M", 20261209, text="zweite"), hw(1, "M", 20261209, text="erste")]),
+        hv("ohne_fach", [hw(1, "", 20261209), hw(2, "D", 20261209)]),
+    ]
+    def ev(name, liste):
+        return {"name": name, "heute": heute.isoformat(), "eingabe": kompakt(liste),
+                "ergebnis": kompakt(u.exams_view(list(liste), heute))}
+    doc["exams_view"] = [
+        ev("leer", []),
+        ev("nach_datum_und_beginn", [u.Exam(1, 20261210, 950, 1035, "E"), u.Exam(2, 20261210, 800, 930, "M"),
+                                     u.Exam(3, 20261208, 1400, 1445, "D")]),
+        ev("vergangene_fehlen_heute_zaehlt", [u.Exam(1, 20261206, 800, 930), u.Exam(2, 20261207, 800, 930), u.Exam(3, 20261207, 0, 0)]),
+    ]
+    cr = [u.ClassregItem("entry", 20261201), u.ClassregItem("absence", 20261204, 800), u.ClassregItem("late", 20261204, 1000),
+          u.ClassregItem("entry", 20261001), u.ClassregItem("entry", 20261107, 900), u.ClassregItem("absence", 20261106, 800),
+          u.ClassregItem("late", 20261207, 745), u.ClassregItem("entry", 20261201, 1100)]
+    doc["classreg_view"] = []
+    for name, tage, eintraege in (("eintraege_30_tage", 30, True), ("abwesenheiten_30_tage", 30, False),
+                                  ("eintraege_7_tage", 7, True), ("abwesenheiten_7_tage", 7, False),
+                                  ("eintraege_0_tage", 0, True)):
+        doc["classreg_view"].append({"name": name, "heute": heute.isoformat(), "tage": tage, "eintraege": eintraege,
+                                     "eingabe": kompakt(cr),
+                                     "ergebnis": kompakt(u.classreg_view(cr, heute, tage, eintraege))})
+    doc["classreg_view"].append({"name": "leer", "heute": heute.isoformat(), "tage": 30, "eintraege": True, "eingabe": [],
+                                 "ergebnis": []})
+    msgs = [u.Message(30, "message", 20261121, 800, "Wandertag"), u.Message(1, "news", 20261207, subject="Schulfrei"),
+            u.Message(31, "message", 20261206, 1015, "Elternabend", unread=True),
+            u.Message(31, "message", 20261206, 1015, "Elternabend", unread=True),
+            u.Message(20, "message", 20261001, 800, "Alt und gelesen"),
+            u.Message(19, "message", 20260901, 800, "Alt, ungelesen", unread=True),
+            u.Message(2, "news", 20261201, subject="Nachricht von letzter Woche"),
+            u.Message(3, "news", 0, subject="Nachricht ohne Datum"),
+            u.Message(31, "news", 20261207, subject="gleiche Nummer, andere Art"),
+            u.Message(40, "message", 20261107, 800, "genau 30 Tage her"), u.Message(41, "message", 20261106, 800, "31 Tage her"),
+            u.Message(42, "message", 20261206, 900, "später am selben Tag"), u.Message(43, "message", 20261206, 800, "früher")]
+    doc["messages_view"] = []
+    for name, tage in (("30_tage", 30), ("7_tage", 7), ("0_tage", 0)):
+        doc["messages_view"].append({"name": name, "heute": heute.isoformat(), "tage": tage, "eingabe": kompakt(msgs),
+                                     "ergebnis": kompakt(u.messages_view(msgs, heute, tage))})
+    doc["messages_view"].append({"name": "leer", "heute": heute.isoformat(), "tage": 30, "eingabe": [], "ergebnis": []})
+
+    # ---- overview
+    def ov(name, kinder, nachrichten, wann, limit=None):
+        args = (kinder, nachrichten, jetzt(wann)) + ((limit,) if limit else ())
+        fall = {"name": name, "jetzt": wann, "kinder": kompakt(kinder), "nachrichten": kompakt(nachrichten)}
+        if limit:
+            fall["limit"] = limit
+        fall["ergebnis"] = kompakt(u.overview(*args))
+        return fall
+    max_ = u.ChildData(u.Child(1, "Max Muster"))
+    max_.lessons = [u.Lesson(20261207, 800, 845, "M", "Mathe", code="cancelled", periodFrom="1", periodTo="1"),
+                    u.Lesson(20261207, 845, 930, "D", "Deutsch")]
+    max_.exams = [u.Exam(1, 20261209, 800, 930, "Mathe", "Schularbeit")]
+    max_.homework = [u.Homework(1, "Englisch", 20261208, text="Vokabeln"), u.Homework(2, "Bio", 20261208, completed=True)]
+    max_.classreg = [u.ClassregItem("entry", 20261204, title="Hausübung vergessen", subject="Deutsch")]
+    msgs1 = [u.Message(1, "message", 20261206, subject="Elternabend", unread=True),
+             u.Message(2, "message", 20261201, subject="alt", unread=False)]
+
+    kind_a = u.ChildData(u.Child(1234, "Max Muster", 71, "8b"))
+    kind_a.lessons = [
+        u.Lesson(20261207, 800, 845, "M", "Mathematik", "MUE", "Müller", "", False, "101", "Raum 101", "", False, "cancelled",
+                 periodFrom="1", periodTo="1", classId=71, className="8b"),
+        u.Lesson(20261207, 1000, 1100, "PH", "Physik", "BEC", "Becker", "WEB", True, "PH2", "Raum PH2", "", False, "irregular",
+                 periodFrom="3", periodTo="4"),
+        u.Lesson(20261208, 845, 930, "E", "Englisch", "WEB", "Weber", "", False, "203", "Raum 203", "101", True, "irregular",
+                 periodFrom="2", periodTo="2"),
+        u.Lesson(20261209, 800, 845, "D", "Deutsch", "SCH", "Schmidt", "", False, "012", "Raum 012", "", False, "", lsType="ex",
+                 periodFrom="1", periodTo="1"),
+        u.Lesson(20261210, 800, 845, "M", "Mathematik", code="cancelled"),
+        u.Lesson(20261211, 800, 845, "M", "Mathematik", code="cancelled"),
+        u.Lesson(20261207, 700, 745, "M", "Mathematik", code="cancelled", periodFrom="0", periodTo="0"),
+    ]
+    kind_a.exams = [u.Exam(1, 20261207, 800, 930, "Mathematik", "Schularbeit", text="Bruchrechnen"),
+                    u.Exam(2, 20261221, 800, 930, "Deutsch", ""), u.Exam(3, 20261221 - 7, 0, 0, "Englisch", "Test"),
+                    u.Exam(4, 20261221 - 6, 0, 0, "Physik", "")]
+    kind_a.homework = [u.Homework(1, "M", 20261210, text="Aufgaben 1–6"), u.Homework(2, "D", 20261211, text="zu spät fällig"),
+                       u.Homework(3, "E", 20261207, text="heute fällig"), u.Homework(4, "BIO", 20261208, completed=True),
+                       u.Homework(5, "", 20261209, text="ohne Fach")]
+    kind_a.classreg = [u.ClassregItem("absence", 20261204, 800, 1310, title="Krankheit", status="offen", excused=False),
+                       u.ClassregItem("late", 20261207, 805, 805, title="Verspätung", status="entschuldigt", excused=True),
+                       u.ClassregItem("entry", 20261130, title="Hausübung vergessen", subject="Deutsch"),
+                       u.ClassregItem("entry", 20261129, title="zu alt")]
+    kind_b = u.ChildData(u.Child(1235, "Mia Muster", 52, "5a"))
+    kind_b.lessons = [u.Lesson(20261208, 1445, 1530, "MU", "Musik", code="cancelled")]
+    kind_b.exams = [u.Exam(5, 20261208, 845, 930, "Deutsch", "Test", text="Diktat")]
+    # RFB-5: ein leerer Name wirft nicht mehr; der Ersatzname „Kind <Nr>“ entsteht beim Abruf (untis.py children()),
+    # die Übersicht nimmt den ersten Teil des Namens, bei leerem Namen nichts
+    kind_leer, kind_ersatz, kind_blank = (u.ChildData(u.Child(1236, n, 71, "8b")) for n in ("", "Kind 1236", "  "))
+    for kd in (kind_leer, kind_ersatz, kind_blank):
+        kd.lessons = [u.Lesson(20261207, 1000, 1100, "M", "Mathematik", code="cancelled", periodFrom="3", periodTo="4")]
+    nachrichten = [u.Message(1, "news", 20261207, subject="Schulfrei", preview="Lehrerkonferenz"),
+                   u.Message(2, "news", 0, subject="ohne Datum", preview="x" * 130),
+                   u.Message(3, "news", 20261201, subject="alt"),
+                   u.Message(31, "message", 20261206, 1015, "Elternabend", "Schmidt", "Liebe Eltern", unread=True),
+                   u.Message(32, "message", 20261206, 1015, "ohne Absender", unread=True),
+                   u.Message(30, "message", 20261121, 800, "Wandertag", "Direktion")]
+    doc["overview"] = [
+        ov("ein_kind", [max_], msgs1, "2026-12-07T07:00"),
+        ov("nichts", [u.ChildData(u.Child(1, "Max Muster"))], [], "2026-12-07T07:00"),
+        ov("zwei_kinder_mit_allem", [kind_a, kind_b], nachrichten, "2026-12-07T07:00"),
+        ov("zwei_kinder_nach_dem_ende_heutiger_stunden", [kind_a, kind_b], nachrichten, "2026-12-07T10:30"),
+        ov("zwei_kinder_mit_limit_5", [kind_a, kind_b], nachrichten, "2026-12-07T07:00", 5),
+        ov("limit_1", [kind_a, kind_b], nachrichten, "2026-12-07T07:00", 1),
+        ov("am_naechsten_tag", [kind_a, kind_b], nachrichten, "2026-12-08T07:00"),
+        ov("leerer_kindname_bei_zwei_kindern", [kind_leer, kind_b], nachrichten, "2026-12-07T07:00"),
+        ov("ersatzname_kind_nummer", [kind_ersatz, kind_b], nachrichten, "2026-12-07T07:00"),
+        ov("leerer_kindname_allein", [kind_leer], [], "2026-12-07T07:00"),
+        ov("name_nur_leerzeichen", [kind_blank, kind_b], nachrichten, "2026-12-07T07:00"),
+    ]
+    return doc
+
+
+def to_int(d: dt.date) -> int:
+    return d.year * 10000 + d.month * 100 + d.day
+
+
+def webuntis_stunden() -> list:
+    """Die Stunden aus den Rohantworten in gemeinsam/faelle/webuntis/ (Parser und Stundenraster der Referenz)."""
+    tt = json.loads((FAELLE / "webuntis" / "timetable.json").read_text("utf-8"))["result"]
+    tg = json.loads((FAELLE / "webuntis" / "timegrid.json").read_text("utf-8"))["result"]
+    raster = [(d["day"], x["name"], x["startTime"], x["endTime"]) for d in tg for x in d["timeUnits"]]
+    return u.apply_timegrid([u.parse_lesson(x) for x in tt], raster)
+
+
+# =========================================================================== Eingaben des Auslesens
+def auslesen() -> dict:
+    doc: dict[str, Any] = {
+        "beschreibung": "Auslesen der Antworten von WebUntis (linux/untis.py parse_*). eingabe ist der JSON-Wert, wie "
+                        "er in der Antwort steht (Zahl, Text, null, Objekt); ergebnis das Modell, null = „nichts“. "
+                        "Fehlende Felder des Modells sind 0, \"\", false, [] (excused: null). Erzeugt von "
+                        "tools/gemeinsam.py – nicht von Hand ändern.",
+        "version": 1,
+    }
+    datum = [20261207, "20261207", "2026-12-07", "2026-12-07T08:00", "2026-12-07T08:00:00", "2026-12-07T08:00:00Z",
+             "2026-12-07T08:00:00+01:00", "2026-12-07T08:00:00.123+01:00", " 2026-12-07 ", 20261207.0, 19000101, 29991231,
+             18991231, 30000101, 0, -20261207, None, "", "abc", "2026", "12.07.2026", True, 9.3e18, 1e30, "99999999999999999999",
+             "2026-12-07x", "20261207abc",
+             # Tage, die es im Kalender nicht gibt, sind „unbekannt“ (0) – damit rechnet nichts weiter (RFB-3, RF-2)
+             "2026-02-30", 20261345, "20261301", "2026-13-01", "2026-04-31", 20260231, "2026-12-00", "2026-00-10",
+             "2023-02-29", "2024-02-29", 20240229, "1900-02-29", "2000-02-29"]
+    doc["parse_date"] = [{"eingabe": v, "ergebnis": u.parse_date(v)} for v in datum]
+    zeit = [745, "0745", "07:45", "7:45", "2026-12-07T07:45", "2026-12-07T07:45:30", "2026-12-07T23:59", "1530", 1530, 0, 945.0,
+            None, "", "abc", "07:45:10", "0", "12", 2147483647, "2147483647", 1e-5, 745.9, True, -5]
+    doc["parse_time"] = [{"eingabe": v, "ergebnis": u.parse_time(v)} for v in zeit]
+    html = ["<p>Wegen der <b>Lehrerkonferenz</b> ist frei.</p>", "a<br>b", "a<br/>b<br />c", "<div>x</div><div>y</div>",
+            "<ul><li>eins</li><li>zwei</li></ul>", "Müller &amp; Söhne", "&lt;kein Tag&gt;", "x&nbsp;y", "&#252;ber &#x44;",
+            "  viele   Leerzeichen\t\tund Tabs ", "", None, "<p></p>", "<script>alert(1)</script>Text", "Zeile 1\n\nZeile 2",
+            "a <3 b > c", "&unbekannt; bleibt"]
+    doc["strip_html"] = [{"eingabe": v, "ergebnis": u.strip_html(v)} for v in html]
+
+    def lesson(name, roh):
+        return {"name": name, "eingabe": roh, "ergebnis": None if (v := u.parse_lesson(roh)) is None else kompakt(v)}
+    ro = lambda n, ln=None, **kw: {"id": 1, "name": n, "longname": ln if ln is not None else "Raum " + n, **kw}
+    doc["parse_lesson"] = [
+        lesson("normal", {"id": 1, "date": 20261207, "startTime": 800, "endTime": 845,
+                          "kl": [{"id": 71, "name": "8b", "longname": "Klasse 8b"}],
+                          "su": [{"id": 1, "name": "M", "longname": "Mathematik"}],
+                          "te": [{"id": 1, "name": "MUE", "longname": "Müller"}], "ro": [ro("101")]}),
+        lesson("vertretung_und_raumaenderung", {"date": 20261208, "startTime": 845, "endTime": 930, "code": "irregular",
+                                                "substText": "Vertretung",
+                                                "su": [{"name": "PH", "longname": "Physik"}],
+                                                "te": [{"name": "BEC", "longname": "Becker", "orgid": 5, "orgname": "WEB"}],
+                                                "ro": [ro("PH2", orgid=3, orgname="101")]}),
+        lesson("entfall_mit_text", {"date": 20261208, "startTime": 950, "endTime": 1035, "code": "cancelled",
+                                    "substText": "Entfall wegen Fortbildung", "su": [{"name": "D", "longname": "Deutsch"}],
+                                    "te": [], "ro": []}),
+        lesson("pruefung", {"date": 20261209, "startTime": 800, "endTime": 930, "lstype": "ex", "info": "Schularbeit",
+                            "su": [{"name": "M"}]}),
+        lesson("ohne_datum", {"startTime": 800, "endTime": 845, "su": [{"name": "M"}]}),
+        lesson("datum_null", {"date": 0, "startTime": 800, "su": [{"name": "M"}]}),
+        lesson("kein_objekt_text", "Stunde"),
+        lesson("kein_objekt_null", None),
+        lesson("ohne_fach_mit_lstext", {"date": 20261207, "startTime": 800, "endTime": 845, "lstext": "Ausflug"}),
+        lesson("ohne_fach_mit_art", {"date": 20261207, "startTime": 800, "endTime": 845, "activityType": "Veranstaltung"}),
+        lesson("ohne_alles", {"date": 20261207}),
+        lesson("mehrere_faecher_und_lehrer", {"date": 20261207, "startTime": 800, "endTime": 845,
+                                              "su": [{"name": "M", "longname": "Mathematik"}, {"name": "D", "longname": "Deutsch"}],
+                                              "te": [{"name": "MUE"}, {"name": "SCH", "longname": "Schmidt"}]}),
+        lesson("infos_ohne_doppelte", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"name": "M"}],
+                                       "substText": "Aufgaben", "lstext": "Aufgaben", "info": " Klassenarbeit "}),
+        lesson("info_gleich_fach_entfaellt", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"name": "M"}],
+                                              "lstext": "M"}),
+        lesson("klasse_nicht_objekt", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"name": "M"}],
+                                       "kl": ["8b", {"id": 71, "name": "8b"}]}),
+        lesson("fach_ohne_kurznamen", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"longname": "Mathematik"}]}),
+        lesson("lehrer_nur_langname", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"name": "M"}],
+                                       "te": [{"longname": "Müller"}]}),
+        lesson("unmoegliches_datum", {"date": 20261345, "startTime": 800, "endTime": 845, "su": [{"name": "M"}]}),
+        lesson("unmoegliches_datum_text", {"date": "2026-02-30", "startTime": 800, "su": [{"name": "M"}]}),
+        lesson("org_ohne_namen", {"date": 20261207, "startTime": 800, "endTime": 845, "su": [{"name": "M"}],
+                                  "ro": [{"name": "101", "orgid": 7}]}),
+    ]
+
+    def homework(name, roh):
+        return {"name": name, "eingabe": roh, "ergebnis": None if (v := u.parse_homework(roh)) is None else kompakt(v)}
+    doc["parse_homework"] = [
+        homework("normal", {"id": 5, "date": "2026-12-05", "dueDate": "2026-12-09", "homework": "Aufgaben 1–6", "remark": "",
+                            "completed": False, "subject": {"name": "Mathematik", "nameShort": "M"}}),
+        homework("erledigt_mit_html", {"id": 6, "date": 20261205, "dueDate": 20261210, "homework": "<p>Lesen <b>S. 4</b></p>",
+                                       "remark": "&amp;mehr", "completed": True, "subject": {"nameShort": "D"}}),
+        homework("fach_als_text", {"id": 7, "dueDate": "2026-12-09T08:00:00", "text": "alt", "subject": "Englisch"}),
+        homework("fach_reihenfolge_der_namen", {"id": 8, "dueDate": 20261209,
+                                                "subject": {"longName": "Lang", "displayName": "Anzeige", "nameShort": "K"}}),
+        homework("ohne_faelligkeit", {"id": 9, "homework": "x"}),
+        homework("faelligkeit_leer", {"id": 10, "dueDate": "", "homework": "x"}),
+        homework("faelligkeit_unmoeglich", {"id": 11, "dueDate": "2026-02-30", "homework": "x"}),
+        homework("faelligkeit_unmoeglich_zahl", {"id": 12, "dueDate": 20261345, "homework": "x"}),
+        homework("kein_objekt", "x"),
+        homework("kein_objekt_null", None),
+        homework("ohne_fach_und_kennung", {"dueDate": 20261209}),
+        homework("completed_null", {"dueDate": 20261209, "completed": None}),
+    ]
+
+    def exam(fn):
+        def f(name, roh):
+            return {"name": name, "eingabe": roh, "ergebnis": kompakt(fn(roh))}
+        return f
+    rest, alt = exam(u.parse_exam_rest), exam(u.parse_exam_legacy)
+    doc["parse_exam_rest"] = [
+        rest("normal", {"examId": 4, "examName": "Schularbeit Mathematik", "examText": "<p>Bruchrechnen</p>",
+                        "examStart": "2026-12-10T08:00:00", "examEnd": "2026-12-10T09:30:00",
+                        "subject": {"shortName": "M", "longName": "Mathematik", "displayName": "Mathe"},
+                        "examType": {"shortName": "SA", "longName": "Schularbeit", "displayName": "Schularbeit"},
+                        "rooms": [{"shortName": "101", "displayName": "Raum 101"}, {"shortName": "102"}],
+                        "teachers": [{"displayName": "Müller", "shortName": "MUE"}, {"shortName": "SCH"}]}),
+        rest("nur_id_und_zeit", {"id": 9, "examStart": "2026-12-10T08:00", "examEnd": "2026-12-10T08:45"}),
+        rest("leer", {}),
+        rest("ohne_namen", {"examId": 1, "examStart": 20261210, "subject": None, "examType": "x", "rooms": None, "teachers": []}),
+        rest("datum_unmoeglich", {"examId": 2, "examStart": "2026-02-30T08:00:00", "examEnd": "2026-02-30T09:30:00"}),
+        rest("fach_nur_kurzname", {"examId": 1, "examStart": "2026-12-10T08:00", "subject": {"shortName": "M"}}),
+    ]
+    doc["parse_exam_legacy"] = [
+        alt("normal", {"id": 3, "examDate": 20261210, "startTime": 800, "endTime": 930, "subject": "Mathematik",
+                       "examType": "Schularbeit", "name": "Schularbeit Mathematik", "text": "<p>Bruchrechnen</p>",
+                       "rooms": ["101", "102"], "teachers": ["MUE", "SCH"]}),
+        alt("zeiten_als_text", {"id": 3, "examDate": "2026-12-10", "startTime": "0800", "endTime": "09:30"}),
+        alt("leer", {}),
+        alt("datum_unmoeglich", {"id": 4, "examDate": 20261345, "startTime": 800}),
+        alt("listen_mit_zahlen", {"examDate": 20261210, "rooms": [101, 102], "teachers": []}),
+    ]
+
+    def absence(name, roh):
+        return {"name": name, "eingabe": roh, "ergebnis": None if (v := u.parse_absence(roh)) is None else kompakt(v)}
+    doc["parse_absence"] = [
+        absence("entschuldigt", {"startDate": 20261204, "startTime": 800, "endDate": 20261204, "endTime": 1310,
+                                 "reason": "Krankheit", "isExcused": True, "text": "<p>Grippe</p>"}),
+        absence("offen", {"startDate": 20261204, "startTime": 800, "endTime": 1310, "reason": "Krankheit", "isExcused": False}),
+        absence("status_vom_server", {"startDate": 20261204, "reason": "Arzt", "excuseStatus": "ausstehend", "isExcused": False}),
+        absence("ohne_angabe", {"startDate": 20261204}),
+        absence("verspaetung_deutsch", {"startDate": 20261204, "startTime": 805, "reason": "Verspätung"}),
+        absence("verspaetung_englisch", {"startDate": 20261204, "reason": "Late arrival"}),
+        absence("verspaetung_gross", {"startDate": 20261204, "reason": "VERSPÄTET"}),
+        absence("ohne_grund", {"startDate": "2026-12-04T08:00:00", "endDate": "2026-12-05"}),
+        absence("datum_unmoeglich", {"startDate": 20261345, "endDate": "2026-04-31", "reason": "Krankheit"}),
+        absence("kein_objekt", "x"),
+        absence("kein_objekt_null", None),
+    ]
+
+    # die Stunden aus den Rohantworten von WebUntis mit dem Stundenraster
+    doc["webuntis_stunden"] = [{"stundenplan": "webuntis/timetable.json", "stundenraster": "webuntis/timegrid.json",
+                                "ergebnis": kompakt(webuntis_stunden())}]
+    return doc
+
+
+# =========================================================================== Feste
+JAHRE = range(2023, 2036)
+# (Name, Design, Fest, Verschiebung, Uhrzeit). Chanukka: ab 16 Uhr brennt schon das Licht des nächsten Abends.
+VERLAEUFE = [
+    ("standard", "standard", "", 0, 12), ("saisonal", "saisonal", "", 0, 12), ("farbvorlage_ozean", "ozean", "", 0, 12),
+    ("weihnachten", "saisonal", "weihnachten", 0, 12),
+    ("chanukka_mittags", "saisonal", "chanukka", 0, 12), ("chanukka_abends", "saisonal", "chanukka", 0, 17),
+    ("ramadan", "saisonal", "ramadan", 0, 12), ("ramadan_minus_2", "saisonal", "ramadan", -2, 12),
+    ("ramadan_plus_2", "saisonal", "ramadan", 2, 12),
+]
+
+
+def feste_tage() -> dict:
+    doc: dict[str, Any] = {
+        "beschreibung": "Feste und Jahreszeiten (linux/feste.py). kalender: die Termine je Jahr (Versatz 0). verlaeufe: "
+                        "je Einstellung (design, fest, versatz der Mondsichtung in Tagen, uhrzeit des Aufrufs) die Tage "
+                        "von 2023-01-01 bis 2035-12-31 als Zeiträume [von, bis, design, bild], aufeinanderfolgende Tage "
+                        "mit gleichem Ergebnis zusammengefasst; ohne Geburtstag. bild ist der Dateiname ohne Endung in "
+                        "assets/decor/ (leer: keines). geburtstage: birthday_today. Erzeugt von tools/gemeinsam.py – "
+                        "nicht von Hand ändern.",
+        "version": 1,
+    }
+    doc["kalender"] = [{"jahr": j, "advent": [feste.advent_sunday(j, n).isoformat() for n in range(1, 5)],
+                        "chanukka_erster_tag": feste.hanukkah_first_day(j).isoformat(),
+                        "ramadan": [[a.isoformat(), b.isoformat()] for a, b in feste.ramadan_ranges(j)],
+                        "zuckerfest_erster_tag": [d.isoformat() for d in feste.eid_al_fitr_days(j)]} for j in JAHRE]
+
+    def geb(kinder, t):
+        return {"kinder": [[n, a] for n, a in kinder], "tag": t,
+                "ergebnis": [list(x) for x in feste.birthday_today(kinder, tag(t))]}
+    doc["geburtstage"] = [geb([("Max", spec)], t) for spec, tage in (
+        ("14.03.", ("2026-03-14", "2026-03-15")), ("14.3", ("2026-03-14",)), ("14.03.2012", ("2026-03-14", "2012-03-14")),
+        ("29.02.", ("2024-02-29", "2023-02-28", "2023-03-01", "2025-02-28", "2028-02-28", "2028-02-29")),
+        ("29.02.2016", ("2020-02-29", "2021-02-28")), ("31.04.", ("2026-04-30",)), ("kaputt", ("2026-03-14",)),
+        ("", ("2026-03-14",)), ("1.1.", ("2027-01-01",)), ("14-03-2012", ("2026-03-14",))) for t in tage]
+    doc["geburtstage"].append(geb([("Max", "14.03.2012"), ("Mia", "14.03.2014"), ("Tim", "15.03.")], "2026-03-14"))
+
+    # der Geburtstag gewinnt gegen Silvester und gegen das Fest
+    kinder = [("Max", "24.12.2012"), ("Mia", "31.12."), ("Tim", "06.12.")]
+    doc["design_am_geburtstag"] = []
+    for t in ("2026-12-24", "2026-12-31", "2026-12-06", "2026-12-07"):
+        for fest in ("", "weihnachten"):
+            th = feste.theme_for(dt.datetime.fromisoformat(t + "T12:00"), feste.ThemeSettings("saisonal", fest), kinder)
+            doc["design_am_geburtstag"].append({"kinder": [list(k) for k in kinder], "tag": t, "fest": fest,
+                                                "ergebnis": [th.key, th.ornament]})
+
+    verlaeufe = []
+    for name, design, fest, versatz, stunde in VERLAEUFE:
+        einst = feste.ThemeSettings(design, fest, versatz)
+        tage, d = [], dt.date(JAHRE[0], 1, 1)
+        while d.year <= JAHRE[-1]:
+            t = feste.theme_for(dt.datetime.combine(d, dt.time(stunde)), einst)
+            erg = [t.key, t.ornament]
+            if tage and tage[-1][2:] == erg and tage[-1][1] == (d - dt.timedelta(days=1)).isoformat():
+                tage[-1][1] = d.isoformat()
+            else:
+                tage.append([d.isoformat(), d.isoformat(), *erg])
+            d += dt.timedelta(days=1)
+        verlaeufe.append({"name": name, "design": design, "fest": fest, "versatz": versatz, "uhrzeit": f"{stunde:02d}:00",
+                          "zeitraeume": tage})
+    doc["verlaeufe"] = verlaeufe
+    return doc
+
+
+# =========================================================================== Erzeugen und Prüfen
+def erzeuger() -> dict[Path, Callable[[], bytes]]:
+    """Datei → Inhalt, den sie haben soll. Weitere Erzeuger kommen hier dazu."""
+    soll: dict[Path, Callable[[], bytes]] = {
+        FAELLE / "regeln.json": lambda: schreiben(regeln()).encode("utf-8"),
+        FAELLE / "auslesen.json": lambda: schreiben(auslesen()).encode("utf-8"),
+        FAELLE / "feste.json": lambda: schreiben(feste_tage()).encode("utf-8"),
+    }
+    # Texte: die erzeugten Dateien der Plattformen, die schon eine haben (eine Umstellung legt ihre Datei selbst an,
+    # `python3 tools/gemeinsam_texte.py --anlegen <plattform>`)
+    try:
+        for pfad, inhalt in gemeinsam_texte.erzeuge(gemeinsam_texte.lade(WURZEL / gemeinsam_texte.TEXTE_JSON)).items():
+            if (WURZEL / pfad).exists():
+                soll[WURZEL / pfad] = lambda inhalt=inhalt: inhalt.encode("utf-8")
+    except gemeinsam_texte.TexteFehler as e:
+        sys.exit(str(e))
+    return soll
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--pruefen", action="store_true", help="nur prüfen, nichts schreiben; Exit 1 bei Abweichungen")
+    args = p.parse_args(argv)
+    # Die Rohantworten zuerst, die Fälle brauchen sie.
+    soll = erzeuger()
+    reihenfolge = sorted(soll, key=lambda d: (d.parent != FAELLE / "webuntis", str(d)))
+    abweichend = []
+    for datei in reihenfolge:
+        inhalt = soll[datei]()
+        ist = datei.read_bytes() if datei.exists() else None
+        if ist == inhalt:
+            continue
+        abweichend.append(datei)
+        if not args.pruefen:
+            datei.parent.mkdir(parents=True, exist_ok=True)
+            datei.write_bytes(inhalt)
+    rel = [str(d.relative_to(WURZEL)) for d in abweichend]
+    if args.pruefen:
+        # Texte, die auf einer Plattform mit erzeugter Datei noch als Zeichenkette im Code stehen
+        kopiert = [p for p in gemeinsam_texte.pruefen(WURZEL) if "steht noch als Zeichenkette" in p]
+        if kopiert:
+            print("Texte nicht aus der erzeugten Datei:\n  " + "\n  ".join(kopiert))
+            if not rel:
+                return 1
+        if rel:
+            print("Nicht aktuell (mit `uv run tools/gemeinsam.py` neu erzeugen und den Diff durchsehen):\n  " + "\n  ".join(rel))
+            return 1
+        print(f"gemeinsam: {len(soll)} Dateien passen zum Code.")
+        return 0
+    print("Geschrieben:\n  " + "\n  ".join(rel) if rel else f"gemeinsam: {len(soll)} Dateien waren aktuell.")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

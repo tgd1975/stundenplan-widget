@@ -52,6 +52,7 @@ final class SettingsModel: ObservableObject {
         config = store.loadConfig()
         data = Dictionary(uniqueKeysWithValues: config.accounts.map { ($0.id, store.loadData($0)) })
         startsAtLogin = autostart.isEnabled
+        if config.accounts.isEmpty, let note = store.setAsideNote { problem = note }   // beschädigte Datei zur Seite gelegt
     }
 
     var kids: [Kid] { Present.allKids(store.views(config), config.aliases) }
@@ -109,7 +110,7 @@ final class SettingsModel: ObservableObject {
                 self.diagnosing = false
                 do {
                     try Data(text.utf8).write(to: url, options: .atomic)
-                    self.diagnoseNote = "Gespeichert: \(url.lastPathComponent). \(Diagnose.hint)"
+                    self.diagnoseNote = Texte.einstDiagnoseGespeichert(url.lastPathComponent, Diagnose.hint)
                 } catch {
                     self.store.errors.log(error)
                     self.diagnoseNote = AppInfo.diagnoseFailed   // fest: nie Text der Ausnahme (SI-7)
@@ -165,28 +166,28 @@ struct SettingsView: View {
                         status(acc).font(.caption)
                     }
                     Spacer()
-                    Button("Ändern …") { model.accountSheet = .init(form: AccountForm(acc)) }
+                    Button(Texte.einstAendernTooltip) { model.accountSheet = .init(form: AccountForm(acc)) }
                 }
             }
             HStack {
-                Button("Zugang hinzufügen …") { model.addAccount() }
+                Button(Texte.einstHinzufuegen) { model.addAccount() }
                 Spacer()
-                Button("Jetzt aktualisieren") { model.refresh() }.disabled(!model.config.isComplete)
+                Button(Texte.einstJetztAktualisieren) { model.refresh() }.disabled(!model.config.isComplete)
             }
         } header: {
-            Text("Zugänge")
+            Text(Texte.einstReiterZugaenge)
         } footer: {
-            note("Schülerkonto (ein Kind) oder Eltern-Konto (alle verknüpften Kinder). Das Passwort liegt nur im Schlüsselbund dieses Macs.")
+            note(Texte.einstZugaengeBeschreibung)
         }
     }
 
     private func status(_ acc: Account) -> Text {
         let d = model.data[acc.id] ?? AccountData()
-        if !d.error.isEmpty { return Text("⚠ " + d.error).foregroundColor(errorColor) }
-        if d.fetchedAt == 0 { return Text("Noch nicht geladen").foregroundColor(.secondary) }
+        if !d.error.isEmpty { return Text(Texte.fehlerZeile(d.error)).foregroundColor(errorColor) }
+        if d.fetchedAt == 0 { return Text(Texte.zugangKeineDaten).foregroundColor(.secondary) }
         let names = d.children.map { $0.child.name }.joined(separator: ", ")
         let time = Present.status([AccountView(id: acc.id, user: acc.user, data: d)], .now, false)
-        return Text("\(time) · \(names)").foregroundColor(.secondary)
+        return Text(Texte.einstZugangStatus(time, names)).foregroundColor(.secondary)
     }
 
     private var kids: some View {
@@ -195,65 +196,63 @@ struct SettingsView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(k.name)
-                        Text([k.data.child.className, model.config.birthdays[k.key].map { "Geburtstag \($0)" } ?? ""]
+                        Text([k.data.child.className, model.config.birthdays[k.key].map { Texte.einstKindGeburtstagZeile($0) } ?? ""]
                             .filter { !$0.isEmpty }.joined(separator: " · "))
                             .font(.caption).foregroundStyle(.secondary)
                     }
                     Spacer()
-                    Button("Ändern …") { model.kidSheet = .init(key: k.key, original: k.data.child.name) }
+                    Button(Texte.einstAendernTooltip) { model.kidSheet = .init(key: k.key, original: k.data.child.name) }
                 }
             }
         } header: {
-            Text("Kinder")
+            Text(Texte.einstReiterKinder)
         } footer: {
-            note("Anzeigename und Geburtstag (für die Ballons).")
+            note(Texte.einstKinderBeschreibung)
         }
     }
 
     private var display: some View {
         Section {
-            Picker("Aktualisieren", selection: model.binding(\.refreshMinutes)) {
-                ForEach(Config.refreshChoices, id: \.self) { m in
-                    Text(m < 60 ? "alle \(m) Minuten" : (m == 60 ? "stündlich" : "alle \(m / 60) Stunden")).tag(m)
-                }
+            Stepper(value: model.binding(\.refreshMinutes), in: BasicConfig.minRefresh...BasicConfig.maxRefresh, step: 5) {
+                LabeledContent(Texte.einstNeuLadenMinuten, value: "\(model.config.refreshMinutes)")
             }
-            Picker("Grunddesign", selection: model.binding(\.appearance)) {
-                Text("Wie macOS").tag("auto")
-                Text("Dunkel").tag("dark")
-                Text("Hell").tag("light")
+            Picker(Texte.einstGrunddesign, selection: model.binding(\.appearance)) {
+                Text(Texte.einstGrunddesignSystem).tag("auto")
+                Text(Texte.einstGrunddesignDunkel).tag("dark")
+                Text(Texte.einstGrunddesignHell).tag("light")
             }
             Stepper(value: model.binding(\.defaultWidth), in: Config.minWidth...Config.maxWidth, step: 20) {
-                LabeledContent("Breite neuer Widgets", value: "\(model.config.defaultWidth) Punkte")
+                LabeledContent(Texte.einstBreiteNeuerWidgets, value: Texte.einstPunkte(model.config.defaultWidth))
             }
             Stepper(value: model.binding(\.opacity), in: 40...100, step: 2) {
-                LabeledContent("Deckkraft", value: "\(model.config.opacity) %")
+                LabeledContent(Texte.einstDeckkraft, value: Texte.einstProzent(model.config.opacity))
             }
-            Toggle("Kürzel statt Namen (Fach, Lehrkraft)", isOn: model.binding(\.shortNames))
-            Toggle("Lehrkraft anzeigen", isOn: model.binding(\.showTeacher))
-            Toggle("Beim Anmelden starten", isOn: Binding(get: { model.startsAtLogin }, set: { model.setStartsAtLogin($0) }))
+            Toggle(Texte.einstKuerzelStattNamen, isOn: model.binding(\.shortNames))
+            Toggle(Texte.einstLehrkraftAnzeigen, isOn: model.binding(\.showTeacher))
+            Toggle(Texte.einstAutostart, isOn: Binding(get: { model.startsAtLogin }, set: { model.setStartsAtLogin($0) }))
             if !model.problem.isEmpty { Text(model.problem).foregroundStyle(errorColor).font(.caption) }
         } header: {
-            Text("Anzeige")
+            Text(Texte.einstReiterAnzeige)
         }
     }
 
     @ViewBuilder private var design: some View {
         Section {
-            Picker("Design", selection: model.binding(\.theme.theme)) {
-                Text("Standard").tag("standard")
-                Text("Jahreszeiten").tag("saisonal")
+            Picker(Texte.einstDesign, selection: model.binding(\.theme.theme)) {
+                Text(Texte.designStandard).tag("standard")
+                Text(Texte.designSaisonal).tag("saisonal")
                 ForEach(Feste.colorThemes, id: \.key) { t in
                     Text(t.name).tag(t.key)
                 }
             }
         } header: {
-            Text("Design")
+            Text(Texte.einstDesign)
         } footer: {
-            note("Farben der Widgets.")
+            note(Texte.einstDesignHinweis)
         }
         Section {
-            Picker("Fest", selection: model.binding(\.theme.festival)) {
-                Text("keines").tag("")
+            Picker(Texte.einstFest, selection: model.binding(\.theme.festival)) {
+                Text(Texte.einstFestKeines).tag("")
                 ForEach(Feste.festivals, id: \.self) { f in
                     Text(Feste.festivalNames[f] ?? f).tag(f)
                 }
@@ -261,53 +260,53 @@ struct SettingsView: View {
             if model.config.theme.festival == "ramadan" {
                 Stepper(value: model.binding(\.theme.islamicOffset), in: -2...2) {
                     let o = model.config.theme.islamicOffset
-                    LabeledContent("Ramadan und Zuckerfest verschieben",
-                                   value: o == 0 ? "wie berechnet" : (o > 0 ? "+\(o)" : "\(o)") + (abs(o) == 1 ? " Tag" : " Tage"))
+                    LabeledContent(Texte.einstRamadanVerschieben,
+                                   value: o == 0 ? Texte.einstRamadanWieBerechnet : Texte.einstRamadanTage(abs(o), o > 0 ? "+\(o)" : "\(o)"))
                 }
             }
         } header: {
-            Text("Feste")
+            Text(Texte.einstFesteTitel)
         } footer: {
-            note("Höchstens eines, es gilt zu jedem Design. Geburtstage (Ballons) sowie Silvester und Neujahr (Feuerwerk) erscheinen immer.")
+            note(Texte.einstFesteBeschreibung)
         }
     }
 
     private func title(_ kind: LayoutKind) -> String {
         switch kind {
-        case .free: return "Frei (jedes Widget, wo du es hinziehst)"
-        case .row: return "Zeile (nebeneinander)"
-        case .column: return "Spalte (untereinander)"
-        case .block: return "Block (Raster)"
+        case .free: return Texte.anordnungFrei
+        case .row: return Texte.anordnungZeile
+        case .column: return Texte.anordnungSpalte
+        case .block: return Texte.anordnungBlock
         }
     }
 
     private func title(_ side: LayoutSide) -> String {
         switch side {
-        case .right: return "rechts"
-        case .left: return "links"
-        case .center: return "mittig"
+        case .right: return Texte.seiteRechts
+        case .left: return Texte.seiteLinks
+        case .center: return Texte.seiteMitte
         }
     }
 
     private var arrangement: some View {
         Section {
-            Picker("Anordnung", selection: model.binding(\.layout)) {
+            Picker(Texte.einstAnordnung, selection: model.binding(\.layout)) {
                 ForEach(LayoutKind.allCases, id: \.self) { Text(title($0)).tag($0) }
             }
             if model.config.layout != .free {
-                Picker("Ausrichtung", selection: model.binding(\.layoutSide)) {
+                Picker(Texte.einstAusrichtung, selection: model.binding(\.layoutSide)) {
                     ForEach(LayoutSide.allCases, id: \.self) { Text(title($0)).tag($0) }
                 }
             }
             if model.config.layout == .block {
                 Stepper(value: model.binding(\.layoutColumns), in: Arrangement.columnRange) {
-                    LabeledContent("Spalten", value: "\(model.config.layoutColumns)")
+                    LabeledContent(Texte.einstSpalten, value: "\(model.config.layoutColumns)")
                 }
             }
         } header: {
-            Text("Anordnung der Widgets")
+            Text(Texte.einstAnordnungTitel)
         } footer: {
-            note("Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an. Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“.")
+            note(Texte.einstAnordnungBeschreibung + " " + Texte.hinweisAnordnungZiehen)
         }
     }
 
@@ -323,7 +322,7 @@ struct SettingsView: View {
     private var widgets: some View {
         Section {
             if model.config.widgets.isEmpty {
-                Text("Noch kein Widget – in der Menüleiste unter „Widget hinzufügen“ eines anlegen.").foregroundStyle(.secondary)
+                Text(Texte.einstWidgetKeines + " – " + Texte.einstWidgetKeinesHinweis).foregroundStyle(.secondary)
             }
             ForEach(Array(model.config.widgets.enumerated()), id: \.element.id) { index, def in
                 VStack(alignment: .leading, spacing: 6) {
@@ -331,29 +330,29 @@ struct SettingsView: View {
                         Text(widgetTitle(def))     // die Höhe steht in der Auswahl darunter
                         Spacer()
                         Button { model.update { $0.moveWidget(def.id, by: -1) } } label: { Image(systemName: "arrow.up") }
-                            .help("Weiter nach vorn").disabled(index == 0)
+                            .help(Texte.einstNachVorn).disabled(index == 0)
                         Button { model.update { $0.moveWidget(def.id, by: 1) } } label: { Image(systemName: "arrow.down") }
-                            .help("Weiter nach hinten").disabled(index == model.config.widgets.count - 1)
+                            .help(Texte.einstNachHinten).disabled(index == model.config.widgets.count - 1)
                     }
                     HStack {
-                        Picker("Höhe", selection: Binding(get: { def.height > 0 }, set: { fixed in
+                        Picker(Texte.einstHoehe, selection: Binding(get: { def.height > 0 }, set: { fixed in
                             heightBinding(def).wrappedValue = fixed ? Config.standardFixedHeight : 0
                         })) {
-                            Text("so hoch wie der Inhalt").tag(false)
-                            Text("fest").tag(true)
+                            Text(Texte.einstHoeheInhalt).tag(false)
+                            Text(Texte.einstHoeheFest).tag(true)
                         }
                         if def.height > 0 {
                             Stepper(value: heightBinding(def), in: Config.minHeight...Config.maxHeight, step: 10) {
-                                Text("\(def.height) Punkte")
+                                Text(Texte.einstPunkte(def.height))
                             }
                         }
                     }
                 }
             }
         } header: {
-            Text("Widgets")
+            Text(Texte.einstReiterWidgets)
         } footer: {
-            note("Reihenfolge mit den Pfeilen ändern. Was nicht hineinpasst, wird gekürzt („+ 3 weitere“).")
+            note(Texte.einstWidgetsBeschreibung + " " + Texte.einstHoeheFestHinweis)
         }
     }
 
@@ -363,16 +362,16 @@ struct SettingsView: View {
                 Image(nsImage: NSApp.applicationIconImage).resizable().frame(width: 48, height: 48)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(AppInfo.name).font(.headline)
-                    Text("Version \(AppInfo.version)").font(.caption).foregroundStyle(.secondary)
+                    Text(Texte.einstInfoVersion(AppInfo.version)).font(.caption).foregroundStyle(.secondary)
                 }
             }
-            note(AppInfo.about(platform: "mac"))
+            note(AppInfo.about)
             note(AppInfo.unofficial)
             note(AppInfo.noTracking)
-            accentLink("Website", AppInfo.website)
-            accentLink("Anleitung für Mac", AppInfo.guide("mac"))
-            accentLink("Quelltext", AppInfo.source)
-            accentLink("Problem melden", AppInfo.issues)
+            accentLink(Texte.einstLinkWebsite, AppInfo.website)
+            accentLink(Texte.einstLinkAnleitung, AppInfo.guide("mac"))
+            accentLink(Texte.einstLinkQuelltext, AppInfo.source)
+            accentLink(Texte.einstLinkProblemMelden, AppInfo.issues)
             accentLink(AppInfo.deviceLinkText, AppInfo.deviceLink(system: "macOS"))
             note(AppInfo.licenseLine)
             DisclosureGroup(AppInfo.licenseLink) {
@@ -380,7 +379,7 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
         } header: {
-            Text("Info")
+            Text(Texte.einstInfoTitel)
         }
     }
 
@@ -388,8 +387,8 @@ struct SettingsView: View {
         Section {
             note(AppInfo.debugExplanation)
             Text(AppInfo.debugInfo(system: "macOS")).font(.system(.caption, design: .monospaced)).textSelection(.enabled)
-            Button(model.copied ? AppInfo.copied : "Kopieren") { model.copyDebugInfo() }
-            note(AppInfo.diagnoseExplanation(platform: "mac"))
+            Button(model.copied ? AppInfo.copied : Texte.einstKopieren) { model.copyDebugInfo() }
+            note(AppInfo.diagnoseExplanation)
             // Reihenfolge wie unter Linux: Versionen, Kopieren, Erklärung, Status, Knopf
             if model.diagnosing {
                 HStack {
@@ -406,7 +405,7 @@ struct SettingsView: View {
                 Button(AppInfo.diagnoseButton) { model.createDiagnosis() }.disabled(model.diagnosing)
             }
         } header: {
-            Text("Fehlerbehandlung")
+            Text(Texte.einstFehlerbehandlungTitel)
         }
     }
 
@@ -415,11 +414,11 @@ struct SettingsView: View {
 /** Rotstift der Gestaltung (`cancel`), passend zum hellen oder dunklen Fenster. */
 private let errorColor = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-    return NSColor(Color(rgb: dark ? 0xFF7B72 : 0xC42A22))
+    return NSColor(Color(rgb: dark ? Tokens.dark.cancel : Tokens.light.cancel))
 })
 
 /** `tinte` (in beiden Designs gleich): Fläche des gefüllten Standardknopfs („Speichern“); weißer Text darauf hat 7,9:1, auf dem hellen `accent` des dunklen Modus nur etwa 2,4:1. */
-private let buttonTint = Color(rgb: 0x2B45D4)
+private let buttonTint = Color(rgb: Tokens.tinte)
 
 /**
  * `accent`, hell (#2B45D4, gleich `tinte`) und dunkel (#8EA0FF): Links und der Tint der Bedienelemente
@@ -428,7 +427,7 @@ private let buttonTint = Color(rgb: 0x2B45D4)
  */
 private let controlAccent = Color(nsColor: NSColor(name: nil) { appearance in
     let dark = appearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
-    return NSColor(Color(rgb: dark ? 0x8EA0FF : 0x2B45D4))
+    return NSColor(Color(rgb: dark ? Tokens.dark.accent : Tokens.light.accent))
 })
 
 /** Link in der Akzentfarbe (der Tint der Schalter wäre im dunklen Fenster zu dunkel für Text). */
@@ -459,11 +458,11 @@ struct AccountEditor: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                Section("Schule suchen") {
+                Section(Texte.einstSchuleTitel) {
                     HStack {
-                        TextField("Schule suchen", text: $search, prompt: Text("Name oder Ort der Schule")).labelsHidden()
+                        TextField(Texte.einstSchuleTitel, text: $search, prompt: Text(Texte.einstSchuleSuchePlatzhalter)).labelsHidden()
                             .disableAutocorrection(true).onSubmit(doSearch)
-                        Button("Suchen", action: doSearch).disabled(busy || search.trimmed.count < 3)
+                        Button(Texte.einstSuchen, action: doSearch).disabled(busy || search.trimmed.count < 3)
                     }
                     ForEach(results.prefix(8)) { s in
                         Button { pick(s) } label: {
@@ -477,15 +476,15 @@ struct AccountEditor: View {
                     }
                 }
                 Section {
-                    TextField("Server", text: $form.server, prompt: Text("nessa.webuntis.com"))
+                    TextField(Texte.einstServer, text: $form.server, prompt: Text(Texte.einstServerPlatzhalter))
                         .disableAutocorrection(true).onSubmit { form.parseServerField() }
-                    TextField("Schulname", text: $form.school).disableAutocorrection(true)
-                    TextField("Benutzername", text: $form.user).disableAutocorrection(true).textContentType(.username)
-                    SecureField("Passwort", text: $form.password, prompt: Text(form.id == nil ? "" : "unverändert"))
+                    TextField(Texte.einstLoginName, text: $form.school).disableAutocorrection(true)
+                    TextField(Texte.einstBenutzername, text: $form.user).disableAutocorrection(true).textContentType(.username)
+                    SecureField(Texte.passwort, text: $form.password, prompt: Text(form.id == nil ? "" : Texte.einstPasswortUnveraendert))
                         .textContentType(.password)
-                    TextField("Klasse (optional)", text: $form.className, prompt: Text("z. B. 5a")).disableAutocorrection(true)
+                    TextField(Texte.einstKlasse, text: $form.className, prompt: Text(Texte.einstKlassePlatzhalter)).disableAutocorrection(true)
                 } footer: {
-                    note("Die Adresse aus dem Browser (…/WebUntis/?school=…) kann komplett unter „Server“ eingefügt werden. Klasse nur eintragen, wenn der Stundenplan des Kindes gesperrt ist. Reine SSO-Anmeldung (Microsoft, Google, IServ) wird nicht unterstützt.")
+                    note(Texte.einstAnmeldungBeschreibung + " " + Texte.einstAdresseEinfuegenHinweis + " " + Texte.einstKlasseHinweis + " " + Texte.einstSsoHinweis)
                 }
                 if !message.isEmpty {
                     Section {
@@ -497,21 +496,21 @@ struct AccountEditor: View {
             .formStyle(.grouped)
             Divider()
             HStack {
-                if form.id != nil { Button("Zugang entfernen …", role: .destructive) { confirmRemove = true } }
+                if form.id != nil { Button(Texte.einstZugangEntfernen, role: .destructive) { confirmRemove = true } }
                 Spacer()
                 if busy { ProgressView().controlSize(.small) }
-                Button("Verbindung testen", action: doTest).disabled(busy)
-                Button("Abbrechen", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Speichern", action: doSave).keyboardShortcut(.defaultAction).tint(buttonTint).disabled(busy)
+                Button(Texte.einstVerbindungTesten, action: doTest).disabled(busy)
+                Button(Texte.einstAbbrechen, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(Texte.speichern, action: doSave).keyboardShortcut(.defaultAction).tint(buttonTint).disabled(busy)
             }
             .padding(12)
         }
         .frame(width: 500, height: 600)
         .tint(controlAccent)
-        .confirmationDialog("Zugang entfernen?", isPresented: $confirmRemove) {
-            Button("Entfernen", role: .destructive, action: doRemove)
+        .confirmationDialog(Texte.einstZugangEntfernenFrage(form.user), isPresented: $confirmRemove) {
+            Button(Texte.einstEntfernen, role: .destructive, action: doRemove)
         } message: {
-            Text("Zugang, Passwort und gespeicherte Daten werden von diesem Mac gelöscht.")
+            Text(Texte.einstZugangEntfernenDetail)
         }
     }
 
@@ -523,7 +522,7 @@ struct AccountEditor: View {
     /** Netzzugriffe außerhalb des Haupt-Threads; im Demo-Betrieb gar nicht. */
     private func inBackground<T>(_ work: @escaping () throws -> T, _ done: @escaping (Result<T, Error>) -> Void) {
         if model.demo {
-            show("Im Demo-Betrieb nicht möglich.", error: true)
+            show(Texte.macDemoNichtMoeglich, error: true)
             return
         }
         busy = true
@@ -539,12 +538,12 @@ struct AccountEditor: View {
     private func doSearch() {
         let q = search
         if q.trimmed.count < 3 { return }
-        show("Suche …", error: false)
+        show(Texte.einstSucheLaeuft, error: false)
         inBackground({ try Untis.searchSchools(q) }) { result in
             switch result {
             case .success(let list):
                 results = list
-                show(list.isEmpty ? "Keine Schule gefunden." : "\(list.count) Treffer – bitte anklicken.", error: list.isEmpty)
+                show(list.isEmpty ? Texte.schuleKeineGefunden : Texte.schuleTreffer(list.count) + " – " + Texte.hinweisTrefferWaehlen, error: list.isEmpty)
             case .failure(let e):
                 results = []
                 show(AccountForm.message(e), error: true)
@@ -555,14 +554,14 @@ struct AccountEditor: View {
     private func pick(_ s: SchoolInfo) {
         form.pick(s)
         results = []
-        show("Ausgewählt: \(s.displayName). Jetzt Benutzername und Passwort eintragen.", error: false)
+        show(Texte.einstSchuleAusgewaehlt(s.displayName) + " " + Texte.hinweisZugangsdatenEintragen, error: false)
     }
 
     private func doTest() {
         form.parseServerField()
         let input = form
         let store = model.store
-        show("Verbinde …", error: false)
+        show(Texte.einstVerbinde, error: false)
         inBackground({ try input.test(store) }) { result in
             switch result {
             case .success(let t):
@@ -576,7 +575,7 @@ struct AccountEditor: View {
     }
 
     private func doSave() {
-        if model.demo { return show("Im Demo-Betrieb nicht möglich.", error: true) }
+        if model.demo { return show(Texte.macDemoNichtMoeglich, error: true) }
         do {
             let acc = try form.save(model.store, tested: tested)
             model.reload()
@@ -616,21 +615,21 @@ struct KidEditor: View {
         VStack(spacing: 0) {
             Form {
                 Section {
-                    TextField("Anzeigename", text: $alias, prompt: Text(original))
-                    TextField("Geburtstag", text: $birthday, prompt: Text("TT.MM. oder TT.MM.JJJJ"))
-                    if !valid { Text("Bitte als TT.MM. oder TT.MM.JJJJ eingeben.").foregroundStyle(errorColor).font(.caption) }
+                    TextField(Texte.einstAnzeigename, text: $alias, prompt: Text(original))
+                    TextField(Texte.einstGeburtstag, text: $birthday, prompt: Text(Texte.einstGeburtstagPlatzhalter))
+                    if !valid { Text(Texte.einstGeburtstagUngueltig).foregroundStyle(errorColor).font(.caption) }
                 } header: {
                     Text(original)
                 } footer: {
-                    note("Anzeigename leer = Name aus WebUntis. Am Geburtstag zeigt das Widget Ballons. Das Jahr ist freiwillig und wird nicht angezeigt.")
+                    note(Texte.einstKindHinweis)
                 }
             }
             .formStyle(.grouped)
             Divider()
             HStack {
                 Spacer()
-                Button("Abbrechen", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
-                Button("Speichern") {
+                Button(Texte.einstAbbrechen, role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(Texte.speichern) {
                     model.update { c in
                         c.aliases[key] = alias.isBlank ? nil : alias.trimmed
                         c.birthdays[key] = birthday.isBlank ? nil : birthday.trimmed
@@ -663,7 +662,7 @@ final class SettingsWindow {
         if window == nil {
             let w = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 540, height: 680),
                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
-            w.title = "Stundenplan – Zugänge & Einstellungen"
+            w.title = Texte.einstFenstertitel
             w.isReleasedWhenClosed = false
             w.contentView = NSHostingView(rootView: SettingsView(model: model))
             w.center()
@@ -689,16 +688,16 @@ func installMainMenu() {
         return holder
     }
     let main = NSMenu()
-    main.addItem(menu("Stundenplan", [("Beenden", #selector(NSApplication.terminate(_:)), "q")]))
-    main.addItem(menu("Bearbeiten", [
-        ("Widerrufen", Selector(("undo:")), "z"),
-        ("Wiederholen", Selector(("redo:")), "Z"),
-        ("Ausschneiden", #selector(NSText.cut(_:)), "x"),
-        ("Kopieren", #selector(NSText.copy(_:)), "c"),
-        ("Einsetzen", #selector(NSText.paste(_:)), "v"),
-        ("Alles auswählen", #selector(NSText.selectAll(_:)), "a"),
+    main.addItem(menu(Texte.appNameKurz, [(Texte.menueBeenden, #selector(NSApplication.terminate(_:)), "q")]))
+    main.addItem(menu(Texte.menueBearbeiten, [
+        (Texte.menueWiderrufen, Selector(("undo:")), "z"),
+        (Texte.menueWiederholen, Selector(("redo:")), "Z"),
+        (Texte.menueAusschneiden, #selector(NSText.cut(_:)), "x"),
+        (Texte.einstKopieren, #selector(NSText.copy(_:)), "c"),
+        (Texte.menueEinsetzen, #selector(NSText.paste(_:)), "v"),
+        (Texte.menueAllesAuswaehlen, #selector(NSText.selectAll(_:)), "a"),
     ]))
-    main.addItem(menu("Fenster", [("Schließen", #selector(NSWindow.performClose(_:)), "w")]))
+    main.addItem(menu(Texte.menueFenster, [(Texte.menueSchliessen, #selector(NSWindow.performClose(_:)), "w")]))
     NSApp.mainMenu = main
 }
 #endif

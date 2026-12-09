@@ -121,7 +121,9 @@ class VersionenTest(unittest.TestCase):
         p = self.plan()
         self.assertEqual(p["artefakte"]["windows"]["neu"], "2.1.0")
         self.assertEqual(p["artefakte"]["linux"]["neu"], "2.1.0")
-        self.assertFalse(p["artefakte"]["android"]["geaendert"])
+        # Android baut seine Schmuckbilder per Gradle aus assets/decor/
+        self.assertEqual(p["artefakte"]["android"]["neu"], "2.1.0")
+        self.assertTrue(p["artefakte"]["android"]["geaendert"])
 
     def test_merge_commits_zaehlen_nicht_doppelt(self):
         self.release()
@@ -380,6 +382,64 @@ class ReleaseBranchTest(unittest.TestCase):
         # release~1 ist das vorige Release: es sieht das neuere nicht
         self.assertEqual(versionen.planen("release~1", nur_bis=True)["release"]["alt"], "2.0.0-beta.1")
         self.assertEqual(versionen.planen("release", nur_bis=True)["release"]["alt"], "2.0.0-beta.2")
+
+
+class ArtefaktTest(unittest.TestCase):
+    """Die Formeln aus docs/entwicklung/releases.md („Wo die Version im Artefakt steht“)."""
+
+    def code(self, text):
+        return versionen.android_code(versionen.Version.lesen(text))
+
+    def test_android_versioncode(self):
+        self.assertEqual(self.code("2.0.0-beta.2"), 2000002)
+        self.assertEqual(self.code("2.0.0"), 2000099)
+        self.assertEqual(self.code("2.1.3-beta.12"), 2010312)
+        self.assertEqual(self.code("10.99.99"), 10999999)
+
+    def test_betas_ordnen_vor_der_stabilen_version(self):
+        self.assertLess(self.code("2.0.0-beta.98"), self.code("2.0.0"))
+        self.assertLess(self.code("2.0.0"), self.code("2.0.1-beta.1"))
+
+    def test_grenzen(self):
+        for zu_gross in ("2.100.0", "2.0.100", "2.0.0-beta.99"):
+            with self.assertRaises(ValueError, msg=zu_gross):
+                self.code(zu_gross)
+        self.assertEqual(self.code("2.99.99-beta.98"), 2999998)
+
+    def test_windows_nummer(self):
+        nummer = lambda t: versionen.windows_nummer(versionen.Version.lesen(t))  # noqa: E731
+        self.assertEqual(nummer("2.0.0"), "2.0.0.0")
+        self.assertEqual(nummer("2.0.0-beta.7"), "2.0.0.7")
+        self.assertEqual(nummer("2.1.4-beta.3"), "2.1.4.3")
+
+    def test_werte_fuer_den_bau(self):
+        self.assertEqual(versionen.artefakt_werte("android", "2.0.0-beta.2", "55"),
+                         {"VERSION": "2.0.0-beta.2", "VERSION_CODE": "2000002"})
+        self.assertEqual(versionen.artefakt_werte("android", "", "55"),
+                         {"VERSION": "0.0.0-dev.55", "VERSION_CODE": "55"})
+        self.assertEqual(versionen.artefakt_werte("windows", "2.0.0-beta.2", "55"),
+                         {"VERSION": "2.0.0-beta.2", "ASSEMBLY_VERSION": "2.0.0.2"})
+        self.assertEqual(versionen.artefakt_werte("windows", "", "55"),
+                         {"VERSION": "0.0.0-dev.55", "ASSEMBLY_VERSION": ""})
+        with self.assertRaises(ValueError):
+            versionen.artefakt_werte("android", "zwei", "1")
+        with self.assertRaises(ValueError):
+            versionen.artefakt_werte("linux", "2.0.0", "1")
+
+    def test_befehl_schreibt_github_env(self):
+        with tempfile.TemporaryDirectory() as d:
+            env = Path(d) / "env"
+            os.environ["GITHUB_ENV"] = str(env)
+            try:
+                with redirect_stdout(StringIO()) as aus:
+                    code = versionen.main(["artefakt", "android", "--version", "2.0.0", "--lauf", "9", "--github"])
+            finally:
+                del os.environ["GITHUB_ENV"]
+            self.assertEqual(code, 0)
+            self.assertEqual(env.read_text(), "VERSION=2.0.0\nVERSION_CODE=2000099\n")
+            self.assertEqual(aus.getvalue(), "VERSION=2.0.0\nVERSION_CODE=2000099\n")
+        with redirect_stdout(StringIO()):
+            self.assertEqual(versionen.main(["artefakt", "android", "--version", "2.0.100"]), 1)
 
 
 if __name__ == "__main__":

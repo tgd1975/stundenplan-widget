@@ -1,7 +1,7 @@
 # Entwurf: Daten, Regeln und Widgets
 
 Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** – Android
-(`android/…/core/`), iPhone (`ios/Core/`) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
+(`android/…/core/`), iPhone und Mac (beide `ios/Core/`; der Mac nimmt denselben Kern über einen Verweis) und Windows (`windows/src/`) setzen dieselben Regeln um. Wer Logik ändert,
 ändert sie überall (und in den Tests).
 
 ## Zugänge und Kinder
@@ -11,7 +11,7 @@ Gilt für alle Plattformen. **Referenzimplementierung ist `linux/untis.py`** –
 - **Kind** = `(Zugang, Schüler-ID)`, Anzeigename aus WebUntis (umbenennbar), Klasse aus dem Stundenplan.
 - Jedes Widget hat eine **Kindwahl**: ein bestimmtes Kind oder „alle“.
   - „alle“ bei Stundenplan/Hausübungen/Tests/Klassenbucheinträgen/Abwesenheiten/Sammel: **wechseln** zwischen den Kindern
-    (Android/Windows/iPhone: Pfeile ◀ ▶ im Kopf bzw. Tippen auf den Namen; Conky: automatisch alle N Sekunden).
+    (Android/Windows/iPhone/Mac: Pfeile ◀ ▶ im Kopf bzw. Tippen (Mac: Klicken, auch Mausrad) auf den Namen; Conky: automatisch alle N Sekunden).
   - „alle“ bei der Übersicht: alle Kinder **gemeinsam** in einer Liste, jeweils mit Vorname.
   - Mitteilungen gehören zum Zugang: „alle“ = alle Zugänge zusammen, ein Kind = sein Zugang (kein Wechsel).
 - Mehrere Widgets gleichzeitig sind möglich, z. B. eins pro Kind.
@@ -24,7 +24,9 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
 2. `GET /WebUntis/api/token/new` mit Cookie `JSESSIONID=…; schoolname=_<base64(schule)>` → JWT (Klartext).
 3. REST-Aufrufe mit `Authorization: Bearer <jwt>`, demselben Cookie und `Tenant-Id` (aus
    `GET api/rest/view/v1/app/data` → `tenant.id`; dieser eine Aufruf ohne Tenant-Id).
-   401 → einmal neu anmelden und wiederholen. 403 = keine Berechtigung (nicht neu anmelden).
+   401 → einmal je Sitzung abmelden, neu anmelden und wiederholen (nicht je Bereich); ein weiteres 401 ist ein
+   Fehler dieses Bereichs. Scheitert die Neuanmeldung, ist das ein Fehler des ganzen Zugangs. 403 = keine
+   Berechtigung (nicht neu anmelden).
 4. Ältere Endpunkte (`/WebUntis/api/…`) nur mit Cookie.
 5. Am Ende JSON-RPC `logout`.
 
@@ -43,7 +45,25 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
 - Fehler eines Bereichs werden **pro Kind und Bereich** gespeichert und im Widget angezeigt; die
   anderen Bereiche laufen weiter. Abwesenheiten (`absences`) und Klassenbucheinträge (`classreg`) sind
   getrennte Bereiche mit eigenem Fehler; beide landen in derselben Liste `classreg` (Art `absence`,
-  `late`, `entry`). Mitteilungen: Fehler pro Zugang (`messages_error`).
+  `late`, `entry`). Mitteilungen: Fehler pro Zugang (`messages_error`). Klassenbucheinträge werden vor den
+  Abwesenheiten abgerufen.
+- **Anzeige eines Fehlers (alle Plattformen gleich):** Ein Bereich mit Fehler zeigt zuerst seinen Hinweis (Leertext)
+  bzw. seine Liste und darunter die rote Zeile „⚠ Bereich: Fehler“; im Sammelwidget gilt das je Abschnitt. Nur ein
+  Stundenplan ohne eine einzige Stunde zeigt statt des Hinweises nur die Fehlerzeile. Ein Bereich, den die Schule nicht
+  freigibt (`CLASSREG_NOT_OFFERED`), ist nie ein Fehler. Im Fuß stehen die Fehler aller Zugänge, höchstens zwei Zeilen,
+  in jedem Widget.
+- **Letzte Daten bei Verbindungsfehler:** Antwortet der Server in einem Bereich nicht (keine Verbindung,
+  Zeitüberschreitung, HTTP 5xx), bleiben die letzten Daten dieses Bereichs stehen und der Fehler kommt dazu. Eine
+  Absage des Servers (403, nicht freigegeben) leert den Bereich wie bisher. Kann die Kinderliste nicht geholt
+  werden (kein Netz, 5xx) oder scheitert die Neuanmeldung, ist das ein Fehler des ganzen Zugangs: alle alten Daten
+  bleiben, dazu der Fehler. 403/404 oder eine unerwartete Antwort bei einem Weg der Kinderliste führen zum nächsten
+  Weg.
+- **Unerwartete Antwort:** Lässt sich aus einer Antwort nichts lesen (weder Objekt noch Liste, nicht JSON, ein Tag,
+  den es nicht gibt), ist das ein Fehler dieses Bereichs mit dem Text „Unerwartete Antwort.“; die anderen Bereiche
+  laufen weiter. Ein Kind ohne Namen heißt „Kind“ mit seiner Nummer.
+- **Mitteilungen:** Scheitern die Mitteilungen, kommen die Nachrichten des Tages trotzdem, dazu der Fehler der
+  Mitteilungen. Fehlen die Nachrichten des Tages, ist das kein Fehler (nicht jede Schule bietet sie an). Bei einem
+  Verbindungsfehler bleiben die letzten Mitteilungen, die Nachrichten des Tages nie (sie gelten nur für heute).
 - Anmeldefehler gelten für den ganzen Zugang. Bei `-8504` (Passwort falsch) und `-8500` (Schule falsch)
   **keine automatischen Wiederholungen** bis zur Änderung der Einstellungen oder manuellem Aktualisieren.
 - Klasse des Kindes = häufigste `kl`-Angabe in seinem Stundenplan (`classId`, `className`).
@@ -155,6 +175,34 @@ stehen in [`docs/feste/fest.md`](feste/fest.md).
 - Schmuckbilder erzeugt `tools/make_decor.py` (Pillow); die PNGs liegen im Repo.
 - Fachkundige Durchsicht: Konzepte zu Weihnachten, Chanukka sowie Ramadan und Zuckerfest in
   [`docs/feste/`](feste/README.md). Ändern sich Zeitraum, Bild, Farben oder Auswahl, dort nachziehen.
+
+## Je Plattform
+
+Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleich):
+
+- **Unlesbare Einstellungsdatei (Windows):** ist `config.txt` gesperrt oder beschädigt, meldet Windows das und beendet sich,
+  ohne etwas zu überschreiben; die anderen Plattformen starten mit leerer Einstellung. Unter Windows lägen die Zugänge
+  sonst nach dem nächsten Speichern nicht mehr vor.
+
+- **Reihenfolge der Widgets (Windows, Mac):** nur mit den Pfeilen; den Ziehgriff der Liste gibt es nur unter Linux
+  (Text `einst_widgets_beschreibung`).
+
+- **Hinweise zur Diagnose und zum Schlüsselbund (Linux):** Linux bricht den Text der Diagnose im Fenster um
+  (`diagnose_nachher`) und nennt, wo das Passwort neu einzugeben ist (`schluessel_kein_passwort`: „unter
+  ‚Stundenplan-Widget‘ → Zugänge“); die übrigen Plattformen sagen „beim Zugang“.
+
+- **Aktualisierungsintervall (RFB-28):** Linux, Windows und Mac nehmen eine freie Zahl von 5 bis 240 Minuten (am Mac
+  ein Stepper in Schritten von 5), Android und iPhone eine Auswahl aus 15, 30, 60, 120 und 240 Minuten – das ist eine
+  Grenze des Systems (WidgetKit und Android bestimmen, wann ein Widget geladen wird). Text: `einst_neu_laden_minuten`.
+
+- **Ecken des Widget-Fensters (Windows):** eckig mit 1-px-Rand; `radius-widget` (22 px) gilt unter Windows nicht
+  (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md)).
+
+- **Titel des Info-Fensters (Mac):** „Info“ statt „Info zu Stundenplan-Widget“ (Text `einst_info_titel`): am Mac heißt der Tab
+  der Einstellungen nach der Systemkonvention kurz „Info“.
+
+- **Schriften und Kindwahl der iPhone-Widgets:** Systemstile statt der festen Größen, die Kindwahl der kleinen und mittleren
+  Widgets steht im Kopf (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md#bausteine-im-widget)).
 
 ## Tests
 

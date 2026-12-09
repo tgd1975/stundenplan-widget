@@ -1,6 +1,6 @@
 # Release-Branch: schnelle Pull Requests, volle Prüfung erst beim Release
 
-Stand 2026-12-08, **umgesetzt** am 2026-12-07 ([Ergebnis](#ergebnis-der-umsetzung-2026-12-07)); RB-6 (erstes Release) liegt beim Besitzer (TD-35). Vom Besitzer beschlossen; ersetzt „Release nach
+Stand 2026-12-08, **umgesetzt** am 2026-12-07 ([Ergebnis](#ergebnis-der-umsetzung-2026-12-07)); RB-6 (erstes Release) am 2026-12-08 erledigt. Vom Besitzer beschlossen; ersetzt „Release nach
 jedem Merge auf `main`“ in [Branches, CI und Releases](../../docs/entwicklung/releases.md).
 
 ## Ausgangslage
@@ -128,7 +128,7 @@ Leere zeigt. RB-3 braucht Administrator-Rechte am Repository und das Wort des Be
   ab, „Release-CI“ und „Release-Emulator“ rot, nicht mergebar.
 - Dabei gefunden: GitHub Pages stand noch auf „aus Branch `main` bauen“. Dieser Bau überschrieb die
   Website mit der README. Umgestellt auf „GitHub Actions“ und einmal von `release` veröffentlicht.
-- Offen: RB-6, nur auf Wort des Besitzers.
+- RB-6 (2026-12-08): Pull Request 92, Release `v2.0.0-beta.12`, alle Tags gesetzt, Versionen wie geplant.
 
 ## Beobachteter Fehler: Tags abgelehnt, wenn sich die Workflows nebenher ändern
 

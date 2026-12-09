@@ -7,6 +7,7 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -29,8 +30,7 @@ VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "goth")
 BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/erledigt/website.md leer
-ALTE_BILDER = {"linux-einstellungen.png", "linux-stundenplan.png",
-               "schmuck.png", "windows-menu.png", "windows-widgets.png"}
+ALTE_BILDER = {"schmuck.png", "windows-menu.png"}
 UMGELEITET = {"anleitung/index.md": "anleitung/was-du-brauchst.md", "anleitung/widgets.md": "widgets/index.md"}
 
 
@@ -123,6 +123,19 @@ class AussehenTest(unittest.TestCase):
         for f in dateien:
             fremd = set(re.findall(r"#[0-9a-fA-F]{3,6}\b", f.read_text(encoding="utf-8"))) - erlaubt
             self.assertEqual(fremd, set(), f.name)
+
+
+class MusterTest(unittest.TestCase):
+    """docs/gestaltung/muster.html (Quelle von muster.png) trägt die Werte aus tokens.json."""
+
+    def test_muster_quelle_passt_zu_tokens(self):
+        sys.path.insert(0, str(ROOT / "tools"))
+        import muster_bild
+        tokens = json.loads((DOCS / "gestaltung" / "tokens.json").read_text(encoding="utf-8"))
+        html = (DOCS / "gestaltung" / "muster.html").read_text(encoding="utf-8")
+        self.assertEqual(html, muster_bild.quelle_erneuern(html, tokens),
+                         "muster.html passt nicht zu tokens.json – uv run tools/muster_bild.py")
+        self.assertTrue((DOCS / "gestaltung" / "muster.png").is_file())
 
 
 class KontrastTest(unittest.TestCase):
@@ -386,7 +399,107 @@ class GeprueftTest(unittest.TestCase):
     def test_website_bau_holt_nur_die_tags_dazu(self):
         # SI-8: Der Workflow der Website braucht für die Tags keine weiteren Rechte
         pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))
-        self.assertEqual(pages["permissions"], {"contents": "read", "pages": "write", "id-token": "write"})
+        # Der Bau installiert Pakete von außen: er bekommt nur Lesen, die Rechte zum Veröffentlichen hat allein
+        # der Job „deploy“ (RFB-18).
+        self.assertEqual(pages["permissions"], {"contents": "read"})
+        self.assertNotIn("permissions", pages["jobs"]["build"])
+        self.assertEqual(pages["jobs"]["deploy"]["permissions"],
+                         {"contents": "read", "pages": "write", "id-token": "write"})
+
+
+class WorkflowsTest(unittest.TestCase):
+    """Regeln für .github/workflows/ (RFB-17, RFB-18, RFB-50; docs/entwicklung/releases.md)."""
+
+    def workflows(self):
+        return sorted((ROOT / ".github" / "workflows").glob("*.yml"))
+
+    def test_aktionen_haengen_an_einer_commit_sha(self):
+        for datei in self.workflows():
+            for nr, zeile in enumerate(datei.read_text(encoding="utf-8").splitlines(), 1):
+                m = re.match(r"\s*(?:- )?uses: (\S+)(.*)$", zeile)
+                if not m or m.group(1).startswith("./"):
+                    continue
+                self.assertRegex(m.group(1), r"@[0-9a-f]{40}$", f"{datei.name}:{nr} ohne SHA")
+                self.assertRegex(m.group(2), r"^ # v\d", f"{datei.name}:{nr} ohne Version als Kommentar")
+
+    def test_jeder_job_hat_eine_zeitgrenze(self):
+        for datei in self.workflows():
+            jobs = yaml.safe_load(datei.read_text(encoding="utf-8"))["jobs"]
+            for name, job in jobs.items():
+                if "uses" in job:   # ruft einen anderen Workflow auf; dessen Jobs haben ihre eigene Grenze
+                    continue
+                self.assertIn("timeout-minutes", job, f"{datei.name}: Job {name} ohne timeout-minutes")
+
+    def test_gradle_cache_ohne_geschlossene_komponente(self):
+        # setup-gradle lädt ab v6 sonst ein Caching ohne offenen Quellcode, auch im Release-Lauf mit Schlüssel
+        gefunden = 0
+        for datei in self.workflows():
+            for name, job in yaml.safe_load(datei.read_text(encoding="utf-8"))["jobs"].items():
+                for schritt in job.get("steps", []):
+                    if str(schritt.get("uses", "")).startswith("gradle/actions/setup-gradle@"):
+                        gefunden += 1
+                        self.assertEqual("basic", schritt.get("with", {}).get("cache-provider"), f"{datei.name}: {name}")
+        self.assertGreater(gefunden, 0)
+
+    def test_checkout_ohne_gespeicherte_anmeldung(self):
+        # Nur der Job „release“ pusht (Tags); überall sonst bleibt das Token nicht im Checkout liegen
+        for datei in self.workflows():
+            jobs = yaml.safe_load(datei.read_text(encoding="utf-8"))["jobs"]
+            for name, job in jobs.items():
+                for schritt in job.get("steps", []):
+                    if str(schritt.get("uses", "")).startswith("actions/checkout@"):
+                        erlaubt = (datei.name, name) == ("release.yml", "release")
+                        gesetzt = schritt.get("with", {}).get("persist-credentials") is False
+                        self.assertEqual(gesetzt, not erlaubt, f"{datei.name}: Job {name}")
+
+    def test_signaturschluessel_nur_im_release_lauf(self):
+        ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
+        release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+        self.assertIsInstance(release["jobs"]["build"]["secrets"], dict)   # einzeln, nicht „inherit“
+        self.assertNotIn("secrets.ANDROID_", ci)   # die Repo-Secrets liest nur der Release-Workflow
+        self.assertRegex(ci, r"if: inputs\.android_version != ''\n\s+env:\n\s+KEYSTORE_BASE64")
+        self.assertRegex(ci, r"if: always\(\)\n\s+run: rm -f android/release\.keystore")
+
+    def emulator_jobs(self):
+        return yaml.safe_load((ROOT / ".github/workflows/android-emulator.yml").read_text(encoding="utf-8"))["jobs"]
+
+    def test_emulator_baut_nur_einmal(self):
+        # TD-70: App und Test-APK entstehen im Job „bauen“; die Emulator-Jobs übersetzen nichts mehr
+        jobs = self.emulator_jobs()
+        text = lambda name: yaml.safe_dump(jobs[name], allow_unicode=True)
+        self.assertIn("assembleDebug assembleDebugAndroidTest", text("bauen"))
+        self.assertNotIn("gradle", text("emulator"))
+        self.assertIn("bauen", jobs["emulator"]["needs"])
+        self.assertIn("APKS=apks bash tools/android_bilder.sh", text("emulator").replace("\n", " "))
+        for name, job in jobs.items():
+            self.assertIn("permissions", job, name)
+            self.assertIn(job["permissions"], ({}, {"contents": "read"}), name)
+            self.assertNotIn("secrets.", text(name), name)
+
+    def test_emulator_pflichtpruefung(self):
+        # Der letzte Job läuft hier wirklich: übersprungene Emulator-Jobs zählen nur ohne Android-Änderung
+        ergebnis = self.emulator_jobs()["ergebnis"]
+        self.assertEqual(ergebnis["if"], "always()")
+        self.assertEqual(sorted(ergebnis["needs"]), sorted(set(self.emulator_jobs()) - {"ergebnis"}))
+        (schritt,) = ergebnis["steps"]
+
+        def gruen(pfade, android, bau, emulator):
+            env = {"PFADE": pfade, "ANDROID": android, "BAU": bau, "ERGEBNIS": emulator}
+            self.assertEqual(set(env), set(schritt["env"]))
+            return subprocess.run(["bash", "-e", "-c", schritt["run"]], env=env, capture_output=True).returncode == 0
+
+        self.assertTrue(gruen("success", "true", "success", "success"))
+        self.assertTrue(gruen("success", "false", "skipped", "skipped"))
+        for rot in (("success", "true", "failure", "skipped"), ("success", "true", "cancelled", "skipped"),
+                    ("success", "true", "skipped", "skipped"), ("success", "true", "success", "failure"),
+                    ("success", "true", "success", "cancelled"), ("success", "true", "success", "skipped"),
+                    ("success", "", "skipped", "skipped"), ("failure", "", "skipped", "skipped"),
+                    ("cancelled", "false", "skipped", "skipped")):
+            self.assertFalse(gruen(*rot), rot)
+
+    def test_dependabot_beobachtet_die_aktionen(self):
+        d = yaml.safe_load((ROOT / ".github" / "dependabot.yml").read_text(encoding="utf-8"))
+        self.assertIn("github-actions", [u["package-ecosystem"] for u in d["updates"]])
 
 
 if __name__ == "__main__":

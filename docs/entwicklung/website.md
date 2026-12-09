@@ -122,7 +122,15 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
     - Mac: aus dem CI-Artefakt `mac-bildschirmfotos` eines grünen Laufs auf `main`
       (`uv run tools/website_bilder.py --mac <Ordner>`). Die App zeichnet sie mit ihren eigenen
       fiktiven Beispieldaten (`Demo.swift`).
-    - iPhone: aus dem CI-Artefakt `ios-bildschirmfotos`. Windows und Linux von Hand.
+    - iPhone: aus dem CI-Artefakt `ios-bildschirmfotos` eines grünen Laufs
+      (`uv run tools/website_bilder.py --ios <Ordner>`): das mittlere Stundenplan-Widget und der Abschnitt
+      „Design“ der Einstellungen.
+    - Windows: aus dem CI-Artefakt `windows-bilder` (`uv run tools/website_bilder.py --windows <Ordner>`). Die
+      CI zeichnet die Widgets mit dem Programmcode selbst, in einfacher Auflösung und mit der Ersatzschrift
+      des CI-Rechners; die Einstellungen fotografiert sie nicht.
+    - Linux: von Hand, aber nur mit eigenen Ordnern und dem Mock-Server (Skill `lokal-testen`, „Nie gegen
+      die echte Installation“): Widgets mit Conky in einem Xvfb auf eigenem Bildschirm, Einstellungen mit
+      `linux/einstellungen.py --bild …`. Die fertigen Bilder legt `uv run tools/website_bilder.py --fertig <Ordner>` ab.
 - **Ein Widget je Bild,** damit die Schrift am Handy lesbar bleibt.
 - **Standard-Design ist der Normalfall,** oder eine Jahreszeit. Feste und Geburtstage sind nur auf
   `anleitung/design.md` zu sehen.

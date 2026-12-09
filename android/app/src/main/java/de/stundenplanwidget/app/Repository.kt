@@ -4,12 +4,10 @@ import android.content.Context
 import de.stundenplanwidget.app.core.AccountData
 import de.stundenplanwidget.app.core.AccountView
 import de.stundenplanwidget.app.core.CacheJson
+import de.stundenplanwidget.app.core.Refresh
 import de.stundenplanwidget.app.core.Untis
-import de.stundenplanwidget.app.core.UntisException
 import org.json.JSONObject
 import java.io.File
-import java.time.Instant
-import java.time.ZoneId
 
 /** Zwischenspeicher pro Zugang (filesDir/state-<id>.json) und Abruf. */
 object Repository {
@@ -51,6 +49,7 @@ object Repository {
         val f = file(ctx, id)
         memo.remove(f.path)
         f.delete()
+        runtime(ctx).edit().remove("attempt.$id").commit()
     }
 
     /** Alle vollständigen Zugänge mit ihren Daten (für die Widgets). */
@@ -71,32 +70,25 @@ object Repository {
 
     // ------------------------------------------------------------------ Abruf
 
-    /**
-     * Muss der Zugang neu geladen werden? Bei falschen Zugangsdaten (-8504/-8500) nie automatisch
-     * (Kontosperre vermeiden) – nur bei force (manuelles Aktualisieren).
-     */
-    fun due(data: AccountData, minAgeMillis: Long, force: Boolean = false, now: Long = System.currentTimeMillis()): Boolean {
-        if (force) return true
-        if (data.credentialsRejected) return false
-        if (data.fetchedAt <= 0) return true
-        val zone = ZoneId.systemDefault()
-        val otherDay = Instant.ofEpochMilli(data.fetchedAt).atZone(zone).toLocalDate() != Instant.ofEpochMilli(now).atZone(zone).toLocalDate()
-        return now - data.fetchedAt >= minAgeMillis || otherDay
-    }
+    /** Zeit des letzten Versuchs (auch eines fehlgeschlagenen) – damit die Pause nach einem Fehler ab dort zählt. */
+    private fun attemptedAt(ctx: Context, id: String) = runtime(ctx).getLong("attempt.$id", 0)
+
+    /** Muss der Zugang neu geladen werden? Die Regeln stehen in [Refresh.due] (mit Test). */
+    fun due(ctx: Context, acc: Account, minAgeMillis: Long, force: Boolean = false): Boolean =
+        Refresh.due(load(ctx, acc), attemptedAt(ctx, acc.id), minAgeMillis, force)
 
     /** Netzabruf eines Zugangs (blockierend, nicht im UI-Thread) + Speichern. Fehler behalten die alten Daten. */
     fun refresh(ctx: Context, acc: Account): AccountData {
         val old = load(ctx, acc)
-        val new = try {
-            Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.password(acc), acc.className)
-        } catch (e: UntisException) {
-            old.copy(error = e.message.orEmpty(), errorCode = e.code)
-        } catch (e: Throwable) {
-            CrashLog.record(ctx, "Abruf", e, fatal = false)   // fester Text: label nennt Benutzer und Schule (SI-7)
-            old.copy(error = "Interner Fehler: ${e.javaClass.simpleName}: ${e.message.orEmpty()}", errorCode = 0)
-        }
+        // Die Versuchszeit nur für einen Zugang, den es noch gibt (sonst bliebe sie nach dem Entfernen liegen).
+        if (Settings.load(ctx).account(acc.id) != null) runtime(ctx).edit().putLong("attempt.${acc.id}", System.currentTimeMillis()).commit()
+        val new = Refresh.attempt(old, {
+            // passwordChecked: ein Fehler des Schlüsselspeichers meldet sich selbst, nicht als „Kein Passwort gespeichert“
+            Untis.fetchAccount(acc.server, acc.school, acc.user, Settings.passwordChecked(acc), acc.className, previous = old)
+        }) { CrashLog.record(ctx, "Abruf", it, fatal = false) }
         // Wurde der Zugang währenddessen geändert oder entfernt, Ergebnis verwerfen.
         val current = Settings.load(ctx).account(acc.id)
+        if (current == null) runtime(ctx).edit().remove("attempt.${acc.id}").commit()
         if (current != null && current.cacheKey == acc.cacheKey && current.passwordEnc == acc.passwordEnc) save(ctx, acc, new)
         return new
     }

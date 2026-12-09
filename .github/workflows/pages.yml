@@ -5,16 +5,16 @@ name: Dokumentation (GitHub Pages)
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "tools/versionen.py", ".github/workflows/pages.yml"]
+    paths: ["docs/**", "!docs/feste/**", "mkdocs.yml", "tools/versionen.py", ".github/workflows/pages.yml"]
   workflow_run:
     workflows: [Release]
     types: [completed]
   workflow_dispatch:
 
+# Rechte je Job: Der Bau installiert Pakete von außen und bekommt nur Lesen, das Veröffentlichen
+# schreibt auf Pages und signiert (id-token).
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: pages
@@ -28,29 +28,35 @@ jobs:
       && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.head_branch == 'release'
       || github.event_name != 'workflow_run' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          persist-credentials: false
           ref: main
           fetch-depth: 0   # die Website nennt die Version aus den Tags (docs/theme/hooks.py)
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: docs/requirements.txt
       - run: pip install -r docs/requirements.txt
       - run: mkdocs build --strict
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: site
 
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

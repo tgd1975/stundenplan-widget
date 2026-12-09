@@ -172,8 +172,12 @@ func asInt(_ v: JSON?) -> Int { Int(truncatingIfNeeded: asLong(v)) }
 struct JSONReader {
     struct Failure: Error {}
 
+    /** Tiefer verschachtelt wird nicht gelesen (wie RawJson.cs): ein Fehler statt eines Absturzes (RFB-6). */
+    static let maxDepth = 1000
+
     let b: [UInt8]
     var i = 0
+    var depth = 0
 
     init(_ bytes: [UInt8]) { b = bytes }
 
@@ -205,6 +209,9 @@ struct JSONReader {
 
     private mutating func object() throws -> JSON {
         i += 1
+        depth += 1
+        defer { depth -= 1 }
+        if depth > JSONReader.maxDepth { throw Failure() }
         var o: [String: JSON] = [:]
         skipSpace()
         if i < b.count, b[i] == UInt8(ascii: "}") { i += 1; return .object(o) }
@@ -226,6 +233,9 @@ struct JSONReader {
 
     private mutating func array() throws -> JSON {
         i += 1
+        depth += 1
+        defer { depth -= 1 }
+        if depth > JSONReader.maxDepth { throw Failure() }
         var a: [JSON] = []
         skipSpace()
         if i < b.count, b[i] == UInt8(ascii: "]") { i += 1; return .array(a) }

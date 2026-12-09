@@ -103,7 +103,7 @@ die Klasse, den Server oder den Fehlertext von WebUntis. Es verlässt das Gerät
 dem die Anzeige liest (OK des Besitzers, 2026-12-08). Die Diagnose auf allen Plattformen
 (`stundenplan.py diagnose`, Info → „Diagnose erstellen …“) schreibt nur anonymisierte Antworten
 nach den Regeln von `untis.anonymize` und der gemeinsamen Testdatei
-`android/app/src/test/resources/diagnose/anonymisieren.json`. Tests,
+`gemeinsam/faelle/diagnose.json`. Tests,
 Bildschirmfotos und Beispiele nutzen ausschließlich die fiktiven Daten aus `tools/mock_untis.py`.
 
 ### SI-8 (Keine Geheimnisse im Repo)
@@ -153,13 +153,13 @@ Eine neue Plattform kommt erst dazu, wenn sie SI-1 bis SI-11 erfüllt – ohne �
 
 ## Stand
 
-Geprüft am 2026-12-07 am Code von `main`.
+Geprüft am 2026-12-08 am Code von `main` und dem Stand von RF-3.
 
 | Regel | Windows | Android | iPhone | Linux | Mac |
 |---|---|---|---|---|---|
-| SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`, kein Rückfall) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall) | erfüllt (Anmelde-Schlüsselbund, nicht synchronisiert, kein Rückfall) |
-| SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2) | erfüllt (`http://` abgelehnt, nur TLS 1.2 und 1.3) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme) |
-| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | erfüllt (Ordner `0700`, Dateien `0600`) | erfüllt (Ordner `0700`, Dateien `0600`) |
+| SI-1 bis SI-3 (Passwort) | erfüllt (DPAPI, `CurrentUser`, kein Rückfall) | erfüllt (Keystore, AES-GCM, kein Backup) | erfüllt (Schlüsselbund, `ThisDeviceOnly`) | erfüllt (nur libsecret, kein Rückfall; der Eintrag trägt eine Kennung statt Benutzer, Schule und Server, auf der Befehlszeile von `secret-tool` steht kein Zugangsname, außer beim Umzug alter Einträge: scheitert er, bei jedem weiteren Versuch) | erfüllt (Anmelde-Schlüsselbund, nicht synchronisiert, kein Rückfall) |
+| SI-5 (nur HTTPS) | erfüllt (`http://` abgelehnt, TLS 1.2 und 1.3 ausdrücklich; Ausnahme für den Mock nur in Testbuilds, `#if MOCK`) | erfüllt (`http://` abgelehnt, nur TLS 1.2 und 1.3; Ausnahme nur im Debug-Build) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme, TLS ab 1.2 ausdrücklich; Ausnahme nur in `#if DEBUG`) | erfüllt (`http://` abgelehnt, TLS ab 1.2 durch Python; kein Schalter, Tests ersetzen `url_allowed`) | erfüllt (`http://` abgelehnt, App Transport Security ohne Ausnahme, TLS ab 1.2 ausdrücklich; Ausnahme nur in `#if DEBUG`) |
+| SI-6 (privater Bereich) | erfüllt | erfüllt | erfüllt | erfüllt (Ordner `0700`, Dateien `0600`, auch Widget- und Autostart-Dateien; im Dateinamen und in der Befehlszeile nur die Kennung, kein Zugangsname) | erfüllt (Ordner `0700`, Dateien `0600`) |
 | SI-9 (Auslieferung) | – | Signaturschlüssel fehlt noch – TD-1 | – | erfüllt (`get.sh` bricht ohne Prüfsumme ab) | erfüllt (ZIP in `SHA256SUMS.txt`) |
 | SI-11 (Altdaten) | erfüllt | – | – | erfüllt | – (keine Vorversion) |
 

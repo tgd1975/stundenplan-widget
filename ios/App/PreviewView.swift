@@ -26,13 +26,13 @@ struct PreviewView: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Picker("Größe", selection: $large) {
-                    Text("Mittel").tag(false)
-                    Text("Groß").tag(true)
+                Picker(Texte.iosVorschauGroesse, selection: $large) {
+                    Text(Texte.iosVorschauGroesseMittel).tag(false)
+                    Text(Texte.iosVorschauGroesseGross).tag(true)
                 }
                 .pickerStyle(.segmented)
                 if demo {
-                    Text("Beispieldaten – nach dem Einrichten eines Zugangs erscheinen hier die eigenen.")
+                    Text(Texte.iosVorschauBeispieldaten)
                         .font(.footnote).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 ForEach(kinds, id: \.self) { kind in
@@ -45,7 +45,7 @@ struct PreviewView: View {
             .padding()
         }
         .background(Color(.systemGroupedBackground))
-        .navigationTitle("Vorschau")
+        .navigationTitle(Texte.iosVorschauTitel)
         .navigationBarTitleDisplayMode(.inline)
     }
 }
@@ -82,7 +82,7 @@ struct WidgetCard: View {
             .padding(14)
             .frame(width: 338, height: family == .systemLarge ? 354 : 158, alignment: .top)
             .clipped()
-            .background(Color(rgb: s.theme.palette(dark: scheme == .dark).bgRGB))
+            .background(Color(rgb: Tokens.of(s.theme, dark: scheme == .dark).bg))
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
             .shadow(color: .black.opacity(0.15), radius: 6, y: 2)
             .frame(maxWidth: .infinity)

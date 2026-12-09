@@ -6,6 +6,7 @@ import WidgetKit
  * (◀ ▶, Reiter, ⟳). Ab iOS 17 laufen die Knöpfe direkt im Widget, ohne die App zu öffnen.
  */
 
+// texte-ausnahme-anfang: App Intents lesen Titel und Beschreibungen als Zeichenketten im Quelltext (Übersetzungszeit); Wortlaute stehen auch in gemeinsam/texte.json (ios_intent_*, einst_*)
 // ---------------------------------------------------------------------- Kindwahl
 
 struct KidEntity: AppEntity, Identifiable, Hashable {
@@ -21,8 +22,8 @@ struct KidEntity: AppEntity, Identifiable, Hashable {
 
     /** Alle Kinder aller Zugänge (aus dem Zwischenspeicher), vorneweg „Alle“. */
     static func choices() -> [KidEntity] {
-        let cfg = Store.loadConfig()
-        let accounts = Store.views(cfg)
+        let cfg = Phone.store.loadConfig()
+        let accounts = Phone.store.views(cfg)
         let multi = accounts.count > 1
         let kids = Present.allKids(accounts, cfg.aliases).map { k in
             KidEntity(id: k.key, name: multi ? "\(k.name) (\(k.user))" : k.name)
@@ -136,7 +137,7 @@ struct SwitchKidIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        Store.updateWidgetState(key) { $0.index += delta }
+        Phone.store.updateWidgetState(key) { $0.index += delta }
         return .result()
     }
 }
@@ -160,7 +161,7 @@ struct SelectSectionIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult {
-        Store.updateWidgetState(key) { $0.section = section }
+        Phone.store.updateWidgetState(key) { $0.section = section }
         return .result()
     }
 }
@@ -173,7 +174,8 @@ struct RefreshIntent: AppIntent {
     init() {}
 
     func perform() async throws -> some IntentResult {
-        await Refresher.refresh(force: true)
+        await Phone.refresh(force: true)
         return .result()
     }
 }
+// texte-ausnahme-ende

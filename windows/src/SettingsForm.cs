@@ -151,92 +151,92 @@ namespace StundenplanWidget
             public override string ToString() { return Text; }
         }
 
-        public SettingsForm(Config c, Dictionary<string, AccountData> currentStates) : base("Stundenplan – Zugänge & Einstellungen")
+        public SettingsForm(Config c, Dictionary<string, AccountData> currentStates) : base(Texte.EinstFenstertitel)
         {
             work = c.Clone();
             states = currentStates;
 
-            Heading("WebUntis-Zugänge");
+            Heading(Texte.EinstUeberschriftZugaenge);
             lAccounts = new ListBox(); lAccounts.Height = 84; lAccounts.Dock = DockStyle.Fill; lAccounts.IntegralHeight = false;
             var accButtons = new FlowLayoutPanel(); accButtons.FlowDirection = FlowDirection.TopDown; accButtons.WrapContents = false; accButtons.AutoSize = true; accButtons.Margin = new Padding(0);
-            bAdd = Btn("Hinzufügen …"); bEdit = Btn("Bearbeiten …"); bRemove = Btn("Entfernen");
+            bAdd = Btn(Texte.EinstHinzufuegen); bEdit = Btn(Texte.EinstAendernTooltip); bRemove = Btn(Texte.EinstEntfernen);
             foreach (var b in new[] { bAdd, bEdit, bRemove }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(110, 0); accButtons.Controls.Add(b); }
-            AddRow("Zugänge", lAccounts, accButtons);
-            Hint("Schülerkonto (ein Kind) oder Eltern-Konto (alle verknüpften Kinder). Mehrere Zugänge sind möglich.");
+            AddRow(Texte.EinstReiterZugaenge, lAccounts, accButtons);
+            Hint(Texte.EinstZugaengeBeschreibung);
 
             lKids = new ListBox(); lKids.Height = 64; lKids.Dock = DockStyle.Fill; lKids.IntegralHeight = false;
-            bKid = Btn("Bearbeiten …"); bKid.MinimumSize = new Size(110, 0);
-            AddRow("Kinder", lKids, bKid);
-            Hint("Anzeigename und Geburtstag (für die Ballons).");
+            bKid = Btn(Texte.EinstAendernTooltip); bKid.MinimumSize = new Size(110, 0);
+            AddRow(Texte.EinstReiterKinder, lKids, bKid);
+            Hint(Texte.EinstKinderBeschreibung);
 
-            Heading("Widgets");
+            Heading(Texte.EinstReiterWidgets);
             lWidgets = new ListBox(); lWidgets.Height = 84; lWidgets.Dock = DockStyle.Fill; lWidgets.IntegralHeight = false;
             var order = new FlowLayoutPanel(); order.FlowDirection = FlowDirection.TopDown; order.WrapContents = false; order.AutoSize = true; order.Margin = new Padding(0);
-            bUp = Btn("↑"); bDown = Btn("↓");
+            bUp = Btn(Texte.EinstKnopfNachVorn); bDown = Btn(Texte.EinstKnopfNachHinten);
             foreach (var b in new[] { bUp, bDown }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(110, 0); order.Controls.Add(b); }
             var tips = new ToolTip();
-            tips.SetToolTip(bUp, "Weiter nach vorn"); tips.SetToolTip(bDown, "Weiter nach hinten");
-            AddRow("Widgets", lWidgets, order);
-            Hint("Reihenfolge mit den Pfeilen ändern. Zeile, Spalte und Block ordnen in dieser Reihenfolge an.");
+            tips.SetToolTip(bUp, Texte.EinstNachVorn); tips.SetToolTip(bDown, Texte.EinstNachHinten);
+            AddRow(Texte.EinstReiterWidgets, lWidgets, order);
+            Hint(Texte.EinstWidgetsBeschreibung);
             cHeight = new ComboBox(); cHeight.DropDownStyle = ComboBoxStyle.DropDownList;
-            cHeight.Items.AddRange(new object[] { "so hoch wie der Inhalt", "fest" });
+            cHeight.Items.AddRange(new object[] { Texte.EinstHoeheInhalt, Texte.EinstHoeheFest });
             cHeight.Width = 200;
-            AddRow("Höhe", cHeight, null);
+            AddRow(Texte.EinstHoehe, cHeight, null);
             nHeight = Num(Config.MinHeight, Config.MaxHeight, Config.DefaultFixedHeight); nHeight.Increment = 10;
-            AddRow("Feste Höhe in px", nHeight, null);
-            Hint("Was nicht hineinpasst, wird gekürzt („+ 3 weitere“).");
+            AddRow(Texte.EinstHoeheFestPx, nHeight, null);
+            Hint(Texte.EinstHoeheFestHinweis);
 
-            Heading("Anordnung der Widgets");
+            Heading(Texte.EinstAnordnungTitel);
             cLayout = new ComboBox(); cLayout.DropDownStyle = ComboBoxStyle.DropDownList;
             foreach (string l in Arranger.Layouts) cLayout.Items.Add(Arranger.LayoutTitle(l));
             cLayout.SelectedIndex = Math.Max(0, Array.IndexOf(Arranger.Layouts, work.Layout));
             cLayout.Width = 280;
-            AddRow("Anordnung", cLayout, null);
+            AddRow(Texte.EinstAnordnung, cLayout, null);
             cSide = new ComboBox(); cSide.DropDownStyle = ComboBoxStyle.DropDownList;
             foreach (string s in Arranger.Sides) cSide.Items.Add(Arranger.SideTitle(s));
             cSide.SelectedIndex = Math.Max(0, Array.IndexOf(Arranger.Sides, work.LayoutSide));
             cSide.Width = 200;
-            AddRow("Ausrichtung", cSide, null);
-            nColumns = Num(1, 6, work.LayoutColumns); AddRow("Spalten", Pair(nColumns, "bei Block"), null);
-            Hint("Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an. Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“.");
+            AddRow(Texte.EinstAusrichtung, cSide, null);
+            nColumns = Num(1, 6, work.LayoutColumns); AddRow(Texte.EinstSpalten, Pair(nColumns, Texte.EinstSpaltenEinheit), null);
+            Hint(Texte.EinstAnordnungBeschreibung + " " + Texte.EinstAnordnungZiehenHinweis);
 
-            Heading("Anzeige");
-            nRefresh = Num(5, 240, work.RefreshMinutes); AddRow("Aktualisieren alle", Pair(nRefresh, "Minuten"), null);
+            Heading(Texte.EinstReiterAnzeige);
+            nRefresh = Num(5, 240, work.RefreshMinutes); AddRow(Texte.EinstNeuLadenMinuten, nRefresh, null);
             cTheme = new ComboBox(); cTheme.DropDownStyle = ComboBoxStyle.DropDownList;
-            cTheme.Items.AddRange(new object[] { "Wie Windows", "Dunkel", "Hell" });
+            cTheme.Items.AddRange(new object[] { Texte.EinstGrunddesignSystem, Texte.EinstGrunddesignDunkel, Texte.EinstGrunddesignHell });
             cTheme.SelectedIndex = work.Theme == "dark" ? 1 : work.Theme == "light" ? 2 : 0;
             cTheme.Width = 200;
-            AddRow("Grunddesign", cTheme, null);
-            nWidth = Num(Config.MinWidth, Config.MaxWidth, work.DefaultWidth); AddRow("Breite neuer Widgets", Pair(nWidth, "Pixel"), null);
-            nOpacity = Num(40, 100, work.OpacityPercent); AddRow("Deckkraft", Pair(nOpacity, "%"), null);
-            cShort = Chk("Kürzel statt Namen (Fach, Lehrkraft)", work.ShortNames); AddRow("", cShort, null);
-            cTeacher = Chk("Lehrkraft anzeigen", work.ShowTeacher); AddRow("", cTeacher, null);
-            cAutostart = Chk("Mit Windows starten", Config.AutostartEnabled); AddRow("", cAutostart, null);
+            AddRow(Texte.EinstGrunddesign, cTheme, null);
+            nWidth = Num(Config.MinWidth, Config.MaxWidth, work.DefaultWidth); AddRow(Texte.EinstBreiteNeuerWidgets, Pair(nWidth, Texte.EinstEinheitPixel), null);
+            nOpacity = Num(40, 100, work.OpacityPercent); AddRow(Texte.EinstDeckkraft, Pair(nOpacity, "%"), null);
+            cShort = Chk(Texte.EinstKuerzelStattNamen, work.ShortNames); AddRow("", cShort, null);
+            cTeacher = Chk(Texte.EinstLehrkraftAnzeigen, work.ShowTeacher); AddRow("", cTeacher, null);
+            cAutostart = Chk(Texte.EinstAutostart, Config.AutostartEnabled); AddRow("", cAutostart, null);
 
-            Heading("Design");
+            Heading(Texte.EinstDesign);
             cDesign = new ComboBox(); cDesign.DropDownStyle = ComboBoxStyle.DropDownList;
-            cDesign.Items.AddRange(new object[] { "Standard", "Jahreszeiten" });
+            cDesign.Items.AddRange(new object[] { Texte.DesignStandard, Texte.DesignSaisonal });
             cDesign.Items.AddRange(Feste.ColorThemeNames);
             cDesign.SelectedIndex = Math.Max(0, Array.IndexOf(Feste.Designs, work.Design));
             cDesign.Width = 200;
-            AddRow("Design", cDesign, null);
+            AddRow(Texte.EinstDesign, cDesign, null);
 
-            Heading("Feste");
-            Hint("Gelten zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer.");
+            Heading(Texte.EinstFesteTitel);
+            Hint(Texte.EinstFesteBeschreibung);
             cFest = new ComboBox(); cFest.DropDownStyle = ComboBoxStyle.DropDownList;
-            cFest.Items.Add("keines");
+            cFest.Items.Add(Texte.EinstFestKeines);
             foreach (string f in Feste.Festivals) cFest.Items.Add(Feste.FestivalName(f));
             cFest.SelectedIndex = Array.IndexOf(Feste.Festivals, work.Festival) + 1;
             cFest.Width = 280;
-            AddRow("Fest", cFest, null);
+            AddRow(Texte.EinstFest, cFest, null);
             nOffset = Num(-2, 2, work.IslamicOffset); nOffset.Width = 60;
-            AddRow("Ramadan/Zuckerfest", Pair(nOffset, "Tage verschieben"), null);
-            Hint("Der Beginn richtet sich nach der Mondsichtung und kann je nach Land/Gemeinde um einen Tag abweichen.");
+            AddRow(Texte.EinstRamadanVerschieben, nOffset, null);
+            Hint(Texte.EinstRamadanHinweis);
 
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(500, 0); lStatus.Padding = new Padding(0, 8, 0, 0);
             lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight);
             AddWide(lStatus);
-            bCancel = Btn("Abbrechen"); bOk = Btn("Speichern"); bAbout = Btn("Info");
+            bCancel = Btn(Texte.EinstAbbrechen); bOk = Btn(Texte.Speichern); bAbout = Btn(Texte.EinstInfo);
             AddWide(ButtonRow(bCancel, bOk, bAbout));
             Controls.Add(table);
 
@@ -280,7 +280,7 @@ namespace StundenplanWidget
         /// Anzeigename des Kindes eines Widgets: wie die Kinder in der Liste oben, sonst „Alle …“.
         string KidText(WidgetDef w)
         {
-            if (w.ChildKey.Length == 0) return w.Kind == "overview" || w.Kind == "messages" ? "alle zusammen" : "alle Kinder";
+            if (w.ChildKey.Length == 0) return w.Kind == "overview" || w.Kind == "messages" ? Texte.EinstKindAlleZusammenKlein : Texte.EinstKindAlleKinderKlein;
             foreach (var a in work.Accounts)
             {
                 var d = DataFor(a);
@@ -303,7 +303,7 @@ namespace StundenplanWidget
             {
                 var e = new WidgetEntry();
                 e.W = w;
-                e.Text = Config.KindTitle(w.Kind) + " – " + KidText(w) + "  ·  " + (w.Height > 0 ? w.Height + " px hoch" : "Höhe nach Inhalt");
+                e.Text = Texte.EinstWidgetTitel(Config.KindTitle(w.Kind), KidText(w)) + "  ·  " + (w.Height > 0 ? Texte.EinstWidgetHoehePx(w.Height) : Texte.EinstWidgetHoeheInhalt);
                 lWidgets.Items.Add(e);
             }
             if (lWidgets.Items.Count > 0) lWidgets.SelectedIndex = Math.Max(0, Math.Min(lWidgets.Items.Count - 1, sel));
@@ -331,7 +331,7 @@ namespace StundenplanWidget
             e.W.Height = cHeight.SelectedIndex == 1 ? (int)nHeight.Value : 0;
             int i = lWidgets.SelectedIndex;
             updating = true;
-            e.Text = Config.KindTitle(e.W.Kind) + " – " + KidText(e.W) + "  ·  " + (e.W.Height > 0 ? e.W.Height + " px hoch" : "Höhe nach Inhalt");
+            e.Text = Texte.EinstWidgetTitel(Config.KindTitle(e.W.Kind), KidText(e.W)) + "  ·  " + (e.W.Height > 0 ? Texte.EinstWidgetHoehePx(e.W.Height) : Texte.EinstWidgetHoeheInhalt);
             lWidgets.Items[i] = e;   // Text neu lesen
             updating = false;
             UpdateButtons();
@@ -369,12 +369,12 @@ namespace StundenplanWidget
                         work.Birthdays.TryGetValue(key, out bday);
                         ke.Text = (alias ?? cd.Child.Name) + (alias != null && alias != cd.Child.Name ? "  (" + cd.Child.Name + ")" : "")
                                 + (cd.Child.ClassName.Length > 0 ? ", " + cd.Child.ClassName : "")
-                                + (!string.IsNullOrEmpty(bday) ? ", Geburtstag " + bday : "");
+                                + (!string.IsNullOrEmpty(bday) ? ", " + Texte.EinstKindGeburtstagZeile(bday) : "");
                         lKids.Items.Add(ke);
                     }
                 var ae = new AccountEntry();
                 ae.A = a;
-                ae.Text = a.Label + "  –  " + (names.Count > 0 ? string.Join(", ", names.ToArray()) : d != null && d.Error.Length > 0 ? d.Error : "noch keine Daten");
+                ae.Text = a.Label + "  –  " + (names.Count > 0 ? string.Join(", ", names.ToArray()) : d != null && d.Error.Length > 0 ? d.Error : Texte.ZugangKeineDaten);
                 lAccounts.Items.Add(ae);
             }
             if (lAccounts.Items.Count > 0) lAccounts.SelectedIndex = Math.Max(0, Math.Min(lAccounts.Items.Count - 1, selAi));
@@ -417,7 +417,7 @@ namespace StundenplanWidget
         {
             var e = lAccounts.SelectedItem as AccountEntry;
             if (e == null) return;
-            if (MessageBox.Show(this, "Zugang „" + e.A.Label + "“ entfernen?", "Stundenplan", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+            if (MessageBox.Show(this, Texte.EinstZugangEntfernenFrage(e.A.Label), Texte.AppNameKurz, MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
                 return;
             work.Accounts.Remove(e.A);
             TestedData.Remove(e.A.Id);
@@ -448,7 +448,7 @@ namespace StundenplanWidget
         void Save()
         {
             try { if (cAutostart.Checked != Config.AutostartEnabled) Config.AutostartEnabled = cAutostart.Checked; }
-            catch (Exception ex) { lStatus.Text = "Autostart konnte nicht gesetzt werden: " + ex.Message; return; }
+            catch (Exception ex) { lStatus.Text = Texte.EinstAutostartFehler(ex.Message); return; }
             work.RefreshMinutes = (int)nRefresh.Value;
             work.Theme = cTheme.SelectedIndex == 1 ? "dark" : cTheme.SelectedIndex == 2 ? "light" : "auto";
             work.DefaultWidth = (int)nWidth.Value;
@@ -473,15 +473,15 @@ namespace StundenplanWidget
         readonly TextBox tName, tBirthday;
         readonly Label lStatus;
 
-        public KidForm(string original, string alias, string birthday) : base("Kind – " + original)
+        public KidForm(string original, string alias, string birthday) : base(Texte.EinstKindDialogTitel(original))
         {
-            tName = Box(alias); AddRow("Anzeigename", tName, null);
-            Hint("Leer lassen = Name aus WebUntis (" + original + ").");
-            tBirthday = Box(birthday); AddRow("Geburtstag", tBirthday, null);
-            Hint("TT.MM. oder TT.MM.JJJJ. Leer = keiner.");
+            tName = Box(alias); AddRow(Texte.EinstAnzeigename, tName, null);
+            Hint(Texte.EinstAnzeigenameHinweis(original));
+            tBirthday = Box(birthday); AddRow(Texte.EinstGeburtstag, tBirthday, null);
+            Hint(Texte.EinstGeburtstagHinweis);
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight); lStatus.Padding = new Padding(0, 6, 0, 0);
             AddWide(lStatus);
-            var bCancel = Btn("Abbrechen"); var bOk = Btn("OK");
+            var bCancel = Btn(Texte.EinstAbbrechen); var bOk = Btn("OK");
             AddWide(ButtonRow(bCancel, bOk));
             Controls.Add(table);
             AcceptButton = bOk; CancelButton = bCancel;
@@ -489,7 +489,7 @@ namespace StundenplanWidget
             bOk.Click += delegate
             {
                 string b = tBirthday.Text.Trim();
-                if (b.Length > 0 && !Feste.IsBirthdayValid(b)) { lStatus.Text = "Geburtstag nicht erkannt – bitte als TT.MM. oder TT.MM.JJJJ eingeben."; return; }
+                if (b.Length > 0 && !Feste.IsBirthdayValid(b)) { lStatus.Text = Texte.EinstGeburtstagUngueltig; return; }
                 DisplayName = tName.Text.Trim();
                 Birthday = b;
                 DialogResult = DialogResult.OK;
@@ -510,28 +510,28 @@ namespace StundenplanWidget
         Button bSearch, bTest, bOk, bCancel;
         Label lStatus;
 
-        public AccountForm(Account a) : base("Stundenplan – WebUntis-Zugang")
+        public AccountForm(Account a) : base(Texte.EinstZugangDialogTitel)
         {
             orig = a;
-            tSearch = Box(""); bSearch = Btn("Suchen");
-            AddRow("Schule suchen", tSearch, bSearch);
+            tSearch = Box(""); bSearch = Btn(Texte.EinstSuchen);
+            AddRow(Texte.EinstSchuleSuchen, tSearch, bSearch);
             lResults = new ListBox(); lResults.Height = 90; lResults.Dock = DockStyle.Fill; lResults.Visible = false;
             lResults.IntegralHeight = false;
             table.Controls.Add(lResults, 1, table.RowCount); table.SetColumnSpan(lResults, 2); table.RowCount++;
-            Hint("Name der Schule oder Ort eingeben, Treffer anklicken – füllt Server und Schulname.");
+            Hint(Texte.EinstSchuleBeschreibung);
 
-            tServer = Box(a.Server); AddRow("Server", tServer, null);
-            Hint("z. B. nessa.webuntis.com – oder die komplette Adresse der WebUntis-Anmeldeseite einfügen.");
-            tSchool = Box(a.School); AddRow("Schulname", tSchool, null);
-            tUser = Box(a.User); AddRow("Benutzername", tUser, null);
-            tPass = Box(a.Password); tPass.UseSystemPasswordChar = true; AddRow("Passwort", tPass, null);
-            Hint("Schüler- oder Eltern-Zugang wie bei der Anmeldung im Browser.");
-            tClass = Box(a.ClassName); AddRow("Klasse (optional)", tClass, null);
-            Hint("Nur nötig, wenn der Stundenplan des Kindes gesperrt ist – dann wird der Klassenplan gezeigt (z. B. 8b).");
+            tServer = Box(a.Server); AddRow(Texte.EinstServer, tServer, null);
+            Hint(Texte.EinstServerHinweis);
+            tSchool = Box(a.School); AddRow(Texte.EinstLoginName, tSchool, null);
+            tUser = Box(a.User); AddRow(Texte.EinstBenutzername, tUser, null);
+            tPass = Box(a.Password); tPass.UseSystemPasswordChar = true; AddRow(Texte.Passwort, tPass, null);
+            Hint(Texte.EinstAnmeldungBeschreibung);
+            tClass = Box(a.ClassName); AddRow(Texte.EinstKlasse, tClass, null);
+            Hint(Texte.EinstKlasseHinweis);
 
             lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(500, 0); lStatus.Padding = new Padding(0, 8, 0, 4);
             AddWide(lStatus);
-            bCancel = Btn("Abbrechen"); bOk = Btn("OK"); bTest = Btn("Verbindung testen");
+            bCancel = Btn(Texte.EinstAbbrechen); bOk = Btn("OK"); bTest = Btn(Texte.EinstVerbindungTesten);
             AddWide(ButtonRow(bCancel, bOk, bTest));
             Controls.Add(table);
 
@@ -576,7 +576,7 @@ namespace StundenplanWidget
         {
             string q = tSearch.Text;
             bSearch.Enabled = false;
-            Status("Suche …", false);
+            Status(Texte.EinstSucheLaeuft, false);
             ThreadPool.QueueUserWorkItem(delegate
             {
                 List<SchoolInfo> res = null; string err = null;
@@ -591,7 +591,7 @@ namespace StundenplanWidget
                         lResults.Items.Clear();
                         foreach (var s in res) lResults.Items.Add(s);
                         lResults.Visible = res.Count > 0;
-                        Status(res.Count == 0 ? "Keine Schule gefunden." : res.Count + " Treffer – bitte auswählen.", res.Count == 0);
+                        Status(res.Count == 0 ? Texte.SchuleKeineGefunden : Texte.SchuleTreffer(res.Count) + " – " + Texte.HinweisTrefferWaehlen, res.Count == 0);
                     });
                 }
                 catch { }
@@ -606,7 +606,7 @@ namespace StundenplanWidget
             if (server.StartsWith("https://")) server = server.Substring(8);
             tServer.Text = server;
             tSchool.Text = s.LoginName;
-            Status("Ausgewählt: " + s.DisplayName + ". Jetzt Benutzername und Passwort eintragen.", false);
+            Status(Texte.EinstSchuleAusgewaehlt(s.DisplayName) + " " + Texte.HinweisZugangsdatenEintragen, false);
             tUser.Focus();
         }
 
@@ -624,15 +624,11 @@ namespace StundenplanWidget
             return a != null && b != null && a.CacheKey == b.CacheKey && a.Password == b.Password;
         }
 
-        /// Ergebnis des Verbindungstests (Views.Describe).
-        public static string Describe(AccountData d) { return Views.Describe(d); }
 
         /// "" oder warum dieser Zugang nicht benutzt werden darf (SI-2, SI-5).
         static string Refusal(Account a)
         {
-            string server = UntisClient.NormalizeServer(a.Server);
-            if (server.Length > 0 && !UntisClient.UrlAllowed(server)) return UntisClient.HttpsOnly;
-            return Config.StorageProblem(a.Password);
+            return Config.Refusal(a);
         }
 
         void Test()
@@ -640,14 +636,15 @@ namespace StundenplanWidget
             Account a = Collect();
             if (Refusal(a).Length > 0) { Status(Refusal(a), true); return; }
             bTest.Enabled = false;
-            Status("Verbinde …", false);
+            Status(Texte.EinstVerbinde, false);
             ThreadPool.QueueUserWorkItem(delegate
             {
                 string msg; bool bad = false; AccountData data = null;
                 try
                 {
-                    data = UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, DateTime.Today);
-                    msg = Describe(data);
+                    // wartet auf einen laufenden Abruf dieses Zugangs: nur eine Sitzung je Konto (RFB-7)
+                    data = SessionLock.Run(a, () => UntisClient.FetchAccount(a.Server, a.School, a.User, a.Password, a.ClassName, DateTime.Today));
+                    msg = Views.Describe(data);
                     bad = Views.IsError(data);
                 }
                 catch (Exception ex) { msg = ex.Message; bad = true; }
@@ -669,7 +666,7 @@ namespace StundenplanWidget
             Account a = Collect();
             if (a.Server.Length == 0 || a.School.Length == 0 || a.User.Length == 0)
             {
-                Status("Bitte Server, Schulname und Benutzername ausfüllen.", true);
+                Status(Texte.EinstAngabenFehlen, true);
                 return;
             }
             if (Refusal(a).Length > 0) { Status(Refusal(a), true); return; }

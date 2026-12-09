@@ -20,6 +20,7 @@ Regeln (ausführlich in docs/entwicklung/releases.md):
 
 Aufrufe:
   python3 tools/versionen.py plan [--bis REF] [--nur-bis] [--github] [--notizen DATEI]
+  python3 tools/versionen.py artefakt android|windows [--version V] [--lauf N] [--github]
   python3 tools/versionen.py website      „Was ist neu“ als Markdown (setzt docs/theme/hooks.py ein)
   python3 tools/versionen.py pruefen --basis REF --kopf REF [--github]
 """
@@ -37,8 +38,8 @@ from dataclasses import dataclass, field
 ARTEFAKTE = {
     "android": {
         "name": "Android",
-        "pfade": ["android/"],
-        "ausser": ["android/app/src/test/", "android/app/src/androidTest/", "android/README.md",
+        "pfade": ["android/", "assets/decor/"],
+        "ausser": ["android/app/src/test/", "android/core/src/test/", "android/app/src/androidTest/", "android/README.md",
                    "android/keystore.properties.example"],
     },
     "windows": {
@@ -49,7 +50,7 @@ ARTEFAKTE = {
     "linux": {
         "name": "Linux",
         "pfade": ["linux/", "assets/decor/", "LICENSE"],
-        "ausser": ["linux/test_stundenplan.py"],
+        "ausser": ["linux/test_"],
     },
     "ios": {
         "name": "iPhone",
@@ -415,6 +416,48 @@ def ausgeben(pfad_var: str, inhalt: str):
             f.write(inhalt)
 
 
+def android_code(v: Version) -> int:
+    """versionCode = (X·10 000 + Y·100 + Z)·100 + N bei X.Y.Z-beta.N, + 99 bei X.Y.Z (Y, Z ≤ 99, N ≤ 98)."""
+    if v.y > 99 or v.z > 99 or (not v.stabil and v.n > 98):
+        raise ValueError(f"Version {v} liegt außerhalb dessen, was der versionCode fasst (Y, Z ≤ 99, N ≤ 98)")
+    return (v.x * 10000 + v.y * 100 + v.z) * 100 + (99 if v.stabil else v.n)
+
+
+def windows_nummer(v: Version) -> str:
+    """AssemblyVersion: X.Y.Z.0, bei Vorabversionen X.Y.Z.N."""
+    return "%d.%d.%d.%d" % (*v.kern, 0 if v.stabil else v.n)
+
+
+def artefakt_werte(plattform: str, version: str, lauf: str) -> dict[str, str]:
+    """Was der Bau eines Artefakts aus der Version braucht. Ohne Version (Pull Request, Merge auf main)
+    ist es ein Entwicklungsstand 0.0.0-dev.<Laufnummer>."""
+    v = Version.lesen(version) if version else None
+    if version and not v:
+        raise ValueError(f"Ungültige Version „{version}“")
+    name = str(v) if v else f"0.0.0-dev.{lauf}"
+    if plattform == "android":
+        return {"VERSION": name, "VERSION_CODE": str(android_code(v)) if v else lauf}
+    if plattform == "windows":
+        # Entwicklungsstände behalten die Nummer im Quelltext (die Info zeigte sonst „0.0.0-beta.N“).
+        return {"VERSION": name, "ASSEMBLY_VERSION": windows_nummer(v) if v else ""}
+    raise ValueError(f"Unbekanntes Artefakt „{plattform}“")
+
+
+def befehl_artefakt(args) -> int:
+    try:
+        werte = artefakt_werte(args.plattform, args.version, args.lauf)
+    except ValueError as e:
+        print(f"::error title=Version::{e}" if args.github else str(e))
+        return 1
+    text = "".join(f"{k}={v}\n" for k, v in werte.items())
+    print(text, end="")
+    pfad = os.environ.get("GITHUB_ENV") if args.github else None
+    if pfad:   # newline="": unter Windows kein \r\n, das die Werte verfälschte
+        with open(pfad, "a", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+    return 0
+
+
 def befehl_plan(args) -> int:
     plan = planen(args.bis, args.nur_bis)
     print(json.dumps(plan, ensure_ascii=False, indent=2))
@@ -472,6 +515,12 @@ def main(argv=None) -> int:
     b.add_argument("--plan-bis", help="Stand für den Plan (z. B. der Merge-Stand des PR); Standard: --kopf")
     b.add_argument("--github", action="store_true")
     b.set_defaults(f=befehl_pruefen)
+    c = sub.add_parser("artefakt", help="Versionsnummern für den Bau eines Artefakts (Android, Windows)")
+    c.add_argument("plattform", choices=["android", "windows"])
+    c.add_argument("--version", default="", help="Version aus dem Release-Plan; leer: Entwicklungsstand")
+    c.add_argument("--lauf", default="0", help="Laufnummer des Workflows (Entwicklungsstand, versionCode)")
+    c.add_argument("--github", action="store_true", help="auch in GITHUB_ENV schreiben")
+    c.set_defaults(f=befehl_artefakt)
     w = sub.add_parser("website", help="„Was ist neu“ als Markdown ausgeben")
     w.add_argument("--repo-url", default="https://github.com/tgd1975/stundenplan-widget")
     w.set_defaults(f=lambda args: print(website(verlauf(), args.repo_url)) or 0)

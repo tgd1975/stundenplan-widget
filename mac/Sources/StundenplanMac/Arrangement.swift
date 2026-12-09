@@ -16,8 +16,8 @@ enum LayoutKind: String, Codable, CaseIterable {
 
 /** Wo Zeile, Spalte oder Block am Bildschirm stehen. */
 enum LayoutSide: String, Codable, CaseIterable {
-    case right = "rechts"
-    case left = "links"
+    case right = "rechts"   // kennung (gespeicherter Wert in config.json; der Anzeigetext steht in Texte.seite*)
+    case left = "links"   // kennung
     case center = "mitte"
 }
 
@@ -82,7 +82,7 @@ enum Truncation {
     static let noteHeight: CGFloat = 15
 
     /** Text der letzten Zeile. */
-    static func note(_ hidden: Int) -> String { "+ \(hidden) weitere" }
+    static func note(_ hidden: Int) -> String { Texte.weitereN(hidden) }
 
     /**
      * Wie viele der ersten Einträge passen in `limit`? `fixed` ist die Höhe des Widgets ohne Einträge,
@@ -106,6 +106,6 @@ extension WidgetDef {
     /** Kind in der Widget-Liste wie unter Linux: Übersicht und Mitteilungen zeigen „alle zusammen“, die übrigen „alle Kinder“. */
     func kidText(kidName: String?) -> String {
         if kid != WidgetSpec.all { return kidName ?? "" }
-        return widgetKind == .overview || widgetKind == .messages ? "alle zusammen" : "alle Kinder"
+        return widgetKind == .overview || widgetKind == .messages ? Texte.einstKindAlleZusammenKlein : Texte.einstKindAlleKinderKlein
     }
 }

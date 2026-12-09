@@ -38,14 +38,15 @@ Abschnitt zu dokumentieren). Ziel des Besitzers: möglichst wenig Drift.
 | Abruf, Sitzung | `linux/untis.py` | `core/Session.kt` | `Core/…/Untis.swift` | `src/Untis.cs` |
 | Auslesen | `linux/untis.py` | `core/Parse.kt`, `core/Model.kt` | `Parse.swift`, `Model.swift`, `JSON.swift` | `src/Model.cs`, `src/Untis.cs` |
 | Regeln | `linux/untis.py` | `core/Rules.kt` | `Rules.swift`, `Day.swift` | `src/Logic.cs` |
-| Darstellung | `linux/stundenplan.py` | `core/Present.kt`, `WidgetRenderer.kt`, `res/layout/` | `Present.swift`; `ios/Shared/WidgetViews.swift`; `mac/…/WidgetView.swift`, `Board.swift` | `src/WidgetForm.cs` |
+| Darstellung | `linux/conky.py` | `core/Present.kt`, `WidgetRenderer.kt`, `res/layout/` | `Present.swift`; `ios/Shared/WidgetViews.swift`; `mac/…/WidgetView.swift`, `Board.swift` | `src/WidgetForm.cs` |
 | Einstellungen | `linux/einstellungen.py` | `SettingsActivity.kt`, `WidgetConfigActivity.kt` | `ios/App/`, `Intents.swift`; `mac/…/SettingsView.swift` | `src/SettingsForm.cs` |
 | Feste, Paletten | `linux/feste.py` | `core/Feste.kt`, `res/drawable*/`, `res/values*/colors.xml` | `Feste.swift` | `src/Feste.cs` |
-| Tests | `linux/test_stundenplan.py` | `android/app/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/Test.cs` |
+| Texte | `gemeinsam/texte.json`, erzeugt nach `linux/texte.py` | `core/Texte.kt`, `res/values/texte.xml` | `Texte.swift` | `src/Texte.cs` |
+| Tests | `linux/test_*.py` | `android/core/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/*.cs` |
 
 Android-Pfade unter `android/app/src/main/java/de/stundenplanwidget/app/`, Swift-Kern unter
 `ios/Core/Sources/StundenplanCore/` (der Mac nutzt ihn über `mac/Sources/StundenplanMac/Core`).
-Mock-Server `tools/mock_untis.py`, gemeinsame Testdaten `android/app/src/test/resources/`.
+Texte: `docs/entwicklung/texte.md`, Erzeuger `tools/gemeinsam_texte.py`. Mock-Server `tools/mock_untis.py`, gemeinsame Testfälle `gemeinsam/faelle/`, fiktive Namen `gemeinsam/fiktiv.json`.
 
 ## Was du vergleichst
 
@@ -67,6 +68,14 @@ Android-Kopie in `res/drawable-nodpi/`); App-Symbol aus `docs/gestaltung/app-sym
 `mac-bildschirmfotos` (`gh run download <id> -n <name> -D <scratchpad>/…` aus einem grünen Lauf),
 `docs/gestaltung/muster.png` als Ziel. Gleiche Information an gleicher Stelle, gleiche Farben und
 Zeichen; Datum und Titel lesbar.
+
+**Texte** – jede Plattform nimmt ihre Texte aus der erzeugten Datei (`Texte`), nicht aus Zeichenketten im
+Code: `python3 tools/gemeinsam_texte.py --pruefen` und bei einer Plattform ohne erzeugte Datei
+`--kopien <linux|android|apple|windows>` (Liste der noch kopierten Texte). Der Wortlaut ist je Text
+in `gemeinsam/texte.json` festgelegt: Eine Plattform, die einen anderen Wortlaut zeigt als dort steht, ist
+„abweichend“; ein sichtbarer Text, den es in `texte.json` nicht gibt, „fehlt“ dort. Eine Fassung je Plattform in
+`texte.json` (Bedienhinweise, Plattformwörter) ist dokumentiert, jede andere Abweichung zwischen den Fassungen
+eines Textes ein Befund (Linux ist Ausgangspunkt).
 
 Abweichung heißt: anderes Verhalten oder Aussehen für den Nutzer, oder ein fehlender Test – nicht
 anderer Stil im Code.

@@ -14,15 +14,26 @@ in den Tests. Regeln: `docs/DESIGN.md`; Grundsätze: `docs/entwicklung/index.md`
 | Teil | Linux (Referenz) | Android | iPhone und Mac | Windows |
 |---|---|---|---|---|
 | Abruf, Auslesen, Regeln | `linux/untis.py` | `core/Session.kt`, `Parse.kt`, `Model.kt`, `Rules.kt` | `Core/…/Untis.swift`, `Parse.swift`, `Model.swift`, `Rules.swift`, `Day.swift` | `src/Untis.cs`, `Model.cs`, `Logic.cs` |
-| Darstellung | `linux/stundenplan.py` | `core/Present.kt`, `WidgetRenderer.kt`, `Widgets.kt`, `res/` | `Present.swift`; `ios/Shared/WidgetViews.swift`, `ios/Widgets/`; `mac/…/WidgetView.swift`, `Board.swift` | `src/WidgetForm.cs` |
+| Darstellung | `linux/conky.py` | `core/Present.kt`, `WidgetRenderer.kt`, `Widgets.kt`, `res/` | `Present.swift`; `ios/Shared/WidgetViews.swift`, `ios/Widgets/`; `mac/…/WidgetView.swift`, `Board.swift` | `src/WidgetForm.cs` |
 | Einstellungen | `linux/einstellungen.py`, `stundenplan.py setup` | `SettingsActivity.kt`, `WidgetConfigActivity.kt` | `ios/App/`, `ios/Shared/Intents.swift`; `mac/…/SettingsView.swift` | `src/SettingsForm.cs`, `Config.cs` |
 | Feste, Paletten | `linux/feste.py` | `core/Feste.kt`, `res/drawable*/bg_*.xml`, `row_current_*.xml`, `res/values*/colors.xml` | `Feste.swift` | `src/Feste.cs` |
-| Tests | `linux/test_stundenplan.py` | `android/app/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/Test.cs` |
+| Texte | `gemeinsam/texte.json` → `linux/texte.py` | → `core/Texte.kt`, `res/values/texte.xml` | → `Core/…/Texte.swift` | → `src/Texte.cs` |
+| Tests | `linux/test_*.py` | `android/core/src/test/…/core/*Test.kt` | `ios/Core/Tests/`, `mac/Tests/` | `windows/tests/*.cs` |
 
 Android unter `android/app/src/main/java/de/stundenplanwidget/app/`, Swift-Kern unter
 `ios/Core/Sources/StundenplanCore/` – der Mac nutzt ihn über den Link
 `mac/Sources/StundenplanMac/Core`, eine Änderung dort liefert also iPhone **und** Mac neu aus.
-Mock-Server: `tools/mock_untis.py`; gemeinsame Testdaten: `android/app/src/test/resources/`.
+Texte: `gemeinsam/texte.json`, erzeugt von `tools/gemeinsam_texte.py`. Mock-Server: `tools/mock_untis.py`; gemeinsame Testfälle: `gemeinsam/faelle/`, fiktive Namen: `gemeinsam/fiktiv.json`.
+
+## Texte: nur über `gemeinsam/texte.json`
+
+**Ein neuer oder geänderter Text für Nutzer kommt nur über `gemeinsam/texte.json`** (Format, Erzeugen und
+Prüfen: `docs/entwicklung/texte.md`). Wortlaut von Linux als Ausgangspunkt, Bedienhinweise (Tippen, Klicken,
+Rechtsklick) als eigene Texte mit einer Fassung je Plattform. Dann `python3 tools/gemeinsam_texte.py` (schreibt
+die erzeugten Dateien neu, nur die, die es schon gibt) und im Code `Texte` verwenden – nie eine Zeichenkette für
+Nutzer in `stundenplan.py`, `Present.kt`, `strings.xml`, einem Layout, `Present.swift`, `WidgetForm.cs` und so
+weiter, sobald die Plattform eine erzeugte Datei hat. `python3 tools/gemeinsam_texte.py --pruefen` ist in der CI;
+die erzeugten Dateien nie von Hand ändern. Gilt auch für Texte neuer Widgets, Feste und Fehlertexte.
 
 ## Grenzen
 
@@ -41,7 +52,8 @@ Mock-Server: `tools/mock_untis.py`; gemeinsame Testdaten: `android/app/src/test/
 
 1. Referenz in `linux/` ändern und testen.
 2. Mock-Server ergänzen, wenn neue Daten oder Fehlerfälle nötig sind.
-3. Android, Swift-Kern, Windows nachziehen, dann die Oberfläche je Plattform.
+3. Android, Swift-Kern, Windows nachziehen, dann die Oberfläche je Plattform. Neue Texte vorher in
+   `gemeinsam/texte.json` eintragen und erzeugen (siehe oben).
 4. Je Plattform testen (Skill `lokal-testen`) – den Swift-Kern immer lokal, die CI baut iPhone und
    Mac erst nach dem Merge.
 5. Agent `plattform-abgleich` für den geänderten Bereich (Funktion und Gestaltung); sein Urteil
@@ -58,9 +70,9 @@ Vorbild: Abwesenheiten, Klassenbucheinträge, Mitteilungen (Pull Request #52).
 - `tools/mock_untis.py`: Endpunkt mit fiktiven Daten und dem Fall „nicht freigegeben“.
 - Auslesen und Modell auf allen Plattformen; Fehler je Bereich.
 - Widget je Plattform: Android `res/xml/widget_<art>_info.xml`, Vorschau
-  `res/layout/widget_preview_<art>.xml`, Empfänger in `AndroidManifest.xml`, Texte in
-  `res/values/strings.xml`; iPhone `ios/Widgets/StundenplanWidgets.swift` und `Intents.swift`;
-  Mac `Board.swift`; Windows `WidgetForm.cs`; Linux `WIDGETS` in `linux/stundenplan.py` und das
+  `res/layout/widget_preview_<art>.xml`, Empfänger in `AndroidManifest.xml`, Texte (Name,
+  Beschreibung) in `gemeinsam/texte.json` – erzeugt `res/values/texte.xml`; iPhone `ios/Widgets/StundenplanWidgets.swift` und `Intents.swift`;
+  Mac `Board.swift`; Windows `WidgetForm.cs`; Linux `BEREICHE` in `linux/konfig.py` und das
   Einstellungsfenster. Den Bereich auch im Sammelwidget anbieten.
 - Website: eigene Seite unter `docs/widgets/` im festen Aufbau, Karte in `docs/theme/hooks.py`,
   Bilder (Skill `website`); `WidgetBilder.kt` zeichnet das neue Widget.
@@ -84,6 +96,6 @@ Regeln: `docs/gestaltung/README.md` (Farbvorlagen, Jahreszeiten & Feste), `docs/
   `assets/decor/`; dieselben PNGs zusätzlich nach `android/app/src/main/res/drawable-nodpi/`
   kopieren (Android nimmt sie nicht von selbst). Erkennbar auf hellem und dunklem Grund.
 - Tests: `GestaltungTest`, `FesteTest` (Android), `FesteTests` (Swift), Abschnitt „Jahreszeiten &
-  Feste“ in `windows/tests/Test.cs`, `linux/test_stundenplan.py`.
+  Feste“ in `windows/tests/*.cs`, `linux/test_*.py`.
 - Bilder: Zeile in `MOTIVE` von `tools/android_bilder.sh`, Name in der Liste der Designs in
   `docs/entwicklung/website.md`, Seite `docs/anleitung/design.md`.

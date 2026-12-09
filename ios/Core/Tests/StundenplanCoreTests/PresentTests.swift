@@ -34,6 +34,35 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(screen(.timetable, WidgetSpec(index: -1)).kidName, "Mia Muster")
     }
 
+    /**
+     * Entfall (RFE-3, wie unter Linux): Fach durchgestrichen und rot, Balken und Pill rot, der Rest der Zeile in faded –
+     * auch wenn die Stunde schon vorbei ist, das Rot bleibt. Laufende Stunde mit Balken in accent (wie PresentTest.kt).
+     */
+    func testCancelledAndCurrentLessons() {
+        let day = DayView(date: Day(2026, 12, 7), isToday: true, title: "Heute", dateText: "", lessons: [
+            Lesson(date: 20261207, start: 800, end: 845, subject: "D", subjectLong: "Deutsch", periodFrom: "1"),
+            Lesson(date: 20261207, start: 850, end: 935, subject: "M", subjectLong: "Mathematik", periodFrom: "2"),
+            Lesson(date: 20261207, start: 950, end: 1035, subject: "E", subjectLong: "Englisch", code: "cancelled", periodFrom: "3"),
+            Lesson(date: 20261207, start: 750, end: 840, subject: "B", subjectLong: "Biologie", code: "cancelled", periodFrom: "0")])
+        let rows = Present.timetableRows(day, Display(), DateTime(2026, 12, 7, 9, 0))
+        XCTAssertEqual(rows.count, 4)
+        let (past, current, cancelled, pastCancelled) = (rows[0], rows[1], rows[2], rows[3])
+        XCTAssertTrue(past.faded); XCTAssertEqual(past.bar, .none)
+        XCTAssertTrue(current.current); XCTAssertFalse(current.faded); XCTAssertEqual(current.bar, .blue)
+        for r in [cancelled, pastCancelled] {
+            XCTAssertTrue(r.faded); XCTAssertTrue(r.strike); XCTAssertEqual(r.titleAccent, .red)
+            XCTAssertEqual(r.bar, .red); XCTAssertEqual(r.pill, Texte.tagEntfall); XCTAssertEqual(r.pillAccent, .red)
+            XCTAssertEqual(r.detailAccent, .none); XCTAssertEqual(r.rightAccent, .none)
+        }
+    }
+
+    /** Leere Anzeige: Hauptsatz und Bedienhinweis wie Android (leer_… + hinweis_…), kein eigener Ersatzsatz. */
+    func testEmptyTextsAreMainSentenceAndHint() {
+        XCTAssertEqual(screen(.timetable, accounts: []).empty, Texte.leerNichtEingerichtet + " " + Texte.hinweisNichtEingerichtet)
+        XCTAssertEqual(screen(.timetable, WidgetSpec(kid: "a1:9999")).empty, Texte.leerKeinKind + " " + Texte.hinweisKind)
+        XCTAssertEqual(Present.mitHinweis("A", ""), "A")
+    }
+
     func testFixedChildHasNoArrows() {
         let s = screen(.homework, WidgetSpec(kid: "a1:1234"))
         XCTAssertEqual(s.kidName, "Max Muster"); XCTAssertEqual(s.kidPos, ""); XCTAssertFalse(s.canSwitch)
@@ -50,11 +79,33 @@ final class PresentTests: XCTestCase {
                                     detail: "Schularbeit · Brüche · 101", right: "08:00", accountId: "a2")])
     }
 
-    func testSectionErrorReplacesEmptyText() {
+    /** TD-54: Bereich mit Fehler – der Hinweis bleibt, die rote Zeile steht darunter (wie Linux und Windows). */
+    func testSectionErrorStandsBelowEmptyText() {
         let s = screen(.homework, WidgetSpec(kid: "a1:1235"))
-        XCTAssertTrue(s.rows.isEmpty); XCTAssertTrue(s.emptyIsError)
-        XCTAssertEqual(s.empty, "⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).")
+        XCTAssertTrue(s.rows.isEmpty)
+        XCTAssertEqual(s.empty, "Keine offenen Hausübungen.")
+        XCTAssertEqual(s.error, "⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).")
         XCTAssertEqual(screen(.exams, WidgetSpec(kid: "a1:1235")).empty, "Keine Tests in den nächsten Wochen.")
+        XCTAssertEqual(screen(.exams, WidgetSpec(kid: "a1:1235")).error, "")
+    }
+
+    /** Stundenplan ohne Stunden und mit Fehler: nur die rote Zeile, „keine Stunden“ wüssten wir nicht (wie Linux und Windows). */
+    func testTimetableErrorWithoutLessonsHasNoEmptyText() {
+        let child = Child(id: 1, name: "Max Muster", classId: 1, className: "1a")
+        let broken = AccountView(id: "a1", user: "eltern", data: AccountData(
+            children: [ChildData(child: child, errors: ["timetable": "Keine Verbindung"])], fetchedAt: 1))
+        let s = screen(.timetable, accounts: [broken])
+        XCTAssertEqual(s.empty, ""); XCTAssertEqual(s.error, "⚠ Stundenplan: Keine Verbindung")
+        let ok = AccountView(id: "a1", user: "eltern", data: AccountData(children: [ChildData(child: child)], fetchedAt: 1))
+        XCTAssertEqual(screen(.timetable, accounts: [ok]).empty, "Keine Stunden in den nächsten zwei Wochen.")
+    }
+
+    /** TD-54: Zugangsfehler im Fuß für alle Zugänge, auch bei einem fest gewählten Kind eines anderen Zugangs. */
+    func testAccountErrorsOfAllAccountsInEveryWidget() {
+        let broken = AccountView(id: "b", user: "mutter", data: AccountData(error: "Benutzername oder Passwort falsch.", errorCode: -8504))
+        let s = screen(.homework, WidgetSpec(kid: "a1:1234"), accounts: [eltern, broken])
+        XCTAssertEqual(s.error, "⚠ mutter: Benutzername oder Passwort falsch.")
+        XCTAssertEqual(s.rows.map { $0.title }, ["Englisch", "✓ Deutsch"])
     }
 
     func testCombinedTabs() {
@@ -96,16 +147,22 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(rowsOf(s, "Hausübungen"), ["Englisch", "✓ Deutsch"])
         XCTAssertEqual(rowsOf(s, "Klassenbucheinträge"), ["Hausübung vergessen"])
         XCTAssertEqual(rowsOf(s, "Mitteilungen"), ["Elternabend"])
-        // Mia: nichts in den Bereichen – Hinweis statt Einträge, Fehler des Bereichs in Rot
+        // Mia: nichts in den Bereichen – Hinweis, darunter die Fehlerzeile des Bereichs in Rot (TD-54)
         let mia = screen(.combined, WidgetSpec(index: 1))
         XCTAssertEqual(mia.title, "Heute"); XCTAssertEqual(mia.kidName, "Mia Muster")
         // ohne Kinderzeile (ein Kind): Vorname und das Datum von heute
         let oneAcc = AccountView(id: "a2", user: "max", data: AccountData(children: [max], fetchedAt: 1))
         let one = screen(.combined, accounts: [oneAcc])
         XCTAssertEqual(one.title, "Max"); XCTAssertEqual(one.date, "Mo, 30.11."); XCTAssertEqual(one.kidName, "")
-        let note = mia.rows[mia.rows.firstIndex(where: { $0.title == "Hausübungen" })! + 1]
+        let headAt = mia.rows.firstIndex(where: { $0.title == "Hausübungen" })!
+        let hint = mia.rows[headAt + 1]
+        XCTAssertEqual(hint.type, .note); XCTAssertEqual(hint.titleAccent, .gray)
+        XCTAssertEqual(hint.title, "Keine offenen Hausübungen.")
+        let note = mia.rows[headAt + 2]
         XCTAssertEqual(note.type, .note); XCTAssertEqual(note.titleAccent, .red)
         XCTAssertEqual(note.title, "⚠ Hausübungen: Keine Berechtigung (von der Schule nicht freigegeben).")
+        XCTAssertEqual(mia.rows[headAt + 3].title, "Tests")   // gleich danach der nächste Abschnitt
+        XCTAssertEqual(mia.error, "")                          // nichts mehr gesammelt am Ende
         let tests = mia.rows[mia.rows.firstIndex(where: { $0.title == "Tests" })! + 1]
         XCTAssertEqual(tests.title, "Keine Tests in den nächsten Wochen."); XCTAssertEqual(tests.titleAccent, .gray)
     }
@@ -142,6 +199,38 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(Present.fit(h.rows, 4).hidden, 2)
     }
 
+    /** Eine Fehlerzeile verschwindet nie: fällt ihr Abschnitt weg, kommt sie als Fehler am Fuß zurück (A5). */
+    func testFitKeepsErrorLinesOfCutSections() {
+        let err = "⚠ Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben)."
+        let rows = [
+            Row(type: .section, title: "Hausübungen", titleAccent: .blue),
+            Row(type: .item, title: "Mathe"),
+            Row(type: .section, title: "Abwesenheiten", titleAccent: .blue),
+            Row(type: .note, title: "Keine Abwesenheiten.", titleAccent: .gray),
+            Row(type: .note, title: err, titleAccent: .red),
+        ]
+        let cut = Present.fit(rows, 2)
+        XCTAssertEqual(cut.shown.map { $0.title }, ["Hausübungen", "Mathe"])
+        XCTAssertEqual(cut.errors, [err])                                 // der graue Hinweis geht, die rote Zeile nicht
+        XCTAssertEqual(Present.fit(rows, 3).errors, [err])                // Überschrift allein am Ende fällt weg
+        XCTAssertEqual(Present.fit(rows, 100).errors, [])                 // nichts weggefallen: sie steht an ihrem Abschnitt
+        // am Fuß erst die der Abschnitte, dann die der Zugänge – jede für sich
+        XCTAssertEqual(Present.footerErrors(cut.errors, "⚠ Konto a: Anmeldung abgelehnt\n⚠ Konto b: Netzfehler"),
+                       [err, "⚠ Konto a: Anmeldung abgelehnt", "⚠ Konto b: Netzfehler"])
+        XCTAssertEqual(Present.footerErrors([], ""), [])
+    }
+
+    /** Fehler der Zugänge nehmen Platz weg, statt abgeschnitten zu werden (A2): lieber ein Eintrag weniger. */
+    func testRowLimitLeavesRoomForEveryErrorLine() {
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: false, errorLines: 0), 4)
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: false, errorLines: 1), 3)
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: true, errorLines: 2), 1)
+        XCTAssertEqual(Present.rowLimit(compact: true, kidRow: false, tabs: true, errorLines: 9), 1)    // nie unter eine Zeile
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 0), 7)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 2), 5)
+        XCTAssertEqual(Present.rowLimit(compact: false, kidRow: true, tabs: true, errorLines: 9), 3)
+    }
+
     /** Gewählte Reiter: feste Reihenfolge, aktiver Reiter fällt auf den ersten zurück. */
     func testCombinedChosenTabs() {
         let spec = WidgetSpec(section: "timetable", tabs: ["messages", "absences", "classreg", "quatsch"], layout: WidgetSpec.tabsLayout)
@@ -167,6 +256,7 @@ final class PresentTests: XCTestCase {
         maxNoAbs.errors = ["absences": "Keine Berechtigung."]
         let noAbs = AccountView(id: "a3", user: "max", data: AccountData(children: [maxNoAbs], fetchedAt: 1))
         XCTAssertEqual(screen(.absences, accounts: [noAbs]).error, "⚠ Abwesenheiten: Keine Berechtigung.")
+        XCTAssertEqual(screen(.absences, accounts: [noAbs]).empty, "Keine Abwesenheiten in den letzten 30 Tagen.")
         XCTAssertEqual(screen(.classreg, accounts: [noAbs]).error, "")
     }
 
@@ -176,9 +266,9 @@ final class PresentTests: XCTestCase {
         off.errors = ["classreg": Rules.classregNotOffered]
         let acc = AccountView(id: "a3", user: "max", data: AccountData(children: [off], fetchedAt: 1))
         let s = screen(.classreg, accounts: [acc])
-        XCTAssertEqual(s.empty, Rules.classregNotOffered); XCTAssertFalse(s.emptyIsError); XCTAssertEqual(s.error, "")
+        XCTAssertEqual(s.empty, Rules.classregNotOffered); XCTAssertEqual(s.error, "")
         let c = screen(.combined, WidgetSpec(section: "classreg", layout: WidgetSpec.tabsLayout), accounts: [acc])
-        XCTAssertEqual(c.empty, Rules.classregNotOffered); XCTAssertFalse(c.emptyIsError)
+        XCTAssertEqual(c.empty, Rules.classregNotOffered); XCTAssertEqual(c.error, "")
     }
 
     func testMessagesWidget() {
@@ -199,14 +289,18 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(screen(.messages, WidgetSpec(kid: "a1:1234"), accounts: [acc]).kidName, "Max")
         let broken = AccountView(id: "a1", user: "eltern", data: AccountData(children: [max], messagesError: "Keine Berechtigung.", fetchedAt: 1))
         let e = screen(.messages, accounts: [broken])
-        XCTAssertTrue(e.emptyIsError); XCTAssertEqual(e.empty, "⚠ Mitteilungen: Keine Berechtigung.")
+        XCTAssertEqual(e.empty, "Keine Mitteilungen in den letzten 30 Tagen.")   // Hinweis, darunter die rote Zeile (TD-54)
+        XCTAssertEqual(e.error, "⚠ Mitteilungen: Keine Berechtigung.")
+        let withRows = AccountView(id: "a1", user: "eltern", data: AccountData(children: [max], messages: [Message(id: 1, kind: "news", date: 20261130, subject: "Schulfrei")],
+                                                                              messagesError: "Keine Berechtigung.", fetchedAt: 1))
+        XCTAssertEqual(screen(.messages, accounts: [withRows]).error, "⚠ Mitteilungen: Keine Berechtigung.")
     }
 
     func testOverviewAllTogether() {
         let s = screen(.overview)
         XCTAssertEqual(s.title, "Übersicht"); XCTAssertEqual(s.kidName, "Max, Mia"); XCTAssertFalse(s.canSwitch)
-        XCTAssertEqual(s.rows[0].title, "✉ Elternabend")
-        XCTAssertTrue(s.rows.contains { $0.left == "Max" && $0.title.hasPrefix("✗") })
+        XCTAssertEqual(s.rows[0].title, "Elternabend"); XCTAssertEqual(s.rows[0].icon, Texte.symbolMitteilung)
+        XCTAssertTrue(s.rows.contains { $0.left == "Max" && $0.icon == Texte.symbolEntfall && $0.iconAccent == .red })
         XCTAssertEqual(screen(.overview, aliases: ["a1:1234": "Maximilian"]).kidName, "Maximilian, Mia")
         let single = screen(.overview, WidgetSpec(kid: "a1:1234"))
         XCTAssertEqual(single.kidName, "Max"); XCTAssertTrue(single.rows.allSatisfy { $0.left.isEmpty })

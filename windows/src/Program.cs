@@ -6,16 +6,21 @@ using System.Runtime.Versioning;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Stundenplan")]
-[assembly: AssemblyProduct("Stundenplan")]
+[assembly: AssemblyTitle(StundenplanWidget.Texte.AppNameKurz)]
+[assembly: AssemblyProduct(StundenplanWidget.Texte.AppNameKurz)]
 [assembly: AssemblyDescription("WebUntis-Widgets für den Desktop: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Übersicht.")]
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
 // Verhalten wie ein für .NET Framework 4.7.2 gebautes Programm (TLS: siehe UntisClient).
-[assembly: TargetFramework(".NETFramework,Version=v4.7.2", FrameworkDisplayName = ".NET Framework 4.7.2")]
+// texte-ausnahme-anfang: Assembly-Attribute verlangen Konstanten; Metadaten für die Laufzeit, kein Text für Nutzer (Texte.WinDebugDotnet ist eine Methode)
+[assembly: TargetFramework(".NETFramework,Version=v" + StundenplanWidget.FrameworkVersion.Number, FrameworkDisplayName = ".NET Framework " + StundenplanWidget.FrameworkVersion.Number)]
+// texte-ausnahme-ende
 
 namespace StundenplanWidget
 {
+    /// Version des .NET Framework, als die sich das Programm meldet (siehe oben).
+    static class FrameworkVersion { public const string Number = "4.7.2"; }
+
     static class Program
     {
         [DllImport("user32.dll")]
@@ -31,7 +36,7 @@ namespace StundenplanWidget
             {
                 if (!created)
                 {
-                    MessageBox.Show("Das Stundenplan-Widget läuft bereits (Symbol im Infobereich der Taskleiste).", "Stundenplan");
+                    MessageBox.Show(Texte.WinLaeuftBereits, Texte.AppNameKurz);
                     return;
                 }
                 Application.EnableVisualStyles();
@@ -45,7 +50,7 @@ namespace StundenplanWidget
 
         public static void Log(Exception ex)
         {
-            try { File.AppendAllText(Path.Combine(Config.Dir, "error.log"), ErrorLog.Entry(ex, DateTime.Now)); } catch { }
+            try { ErrorLog.Append(Path.Combine(Config.Dir, "error.log"), ex, DateTime.Now); } catch { }
         }
     }
 }

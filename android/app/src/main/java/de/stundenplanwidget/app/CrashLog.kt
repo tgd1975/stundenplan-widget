@@ -1,12 +1,10 @@
 package de.stundenplanwidget.app
 
-import android.app.Application
 import android.content.Context
-import android.content.pm.ApplicationInfo
 import android.os.Build
 import android.util.Log
 import de.stundenplanwidget.app.core.ErrorReport
-import de.stundenplanwidget.app.core.Untis
+import de.stundenplanwidget.app.core.Texte
 import java.io.File
 import java.time.LocalDateTime
 
@@ -27,11 +25,11 @@ object CrashLog {
     fun record(ctx: Context, where: String, e: Throwable, fatal: Boolean) {
         try {
             val entry = buildString {
-                append(if (fatal) "Absturz" else "Fehler (abgefangen)").append(" – ").append(where).append('\n')
-                append("Zeit: ").append(LocalDateTime.now().withNano(0)).append('\n')
-                append("App: ").append(DebugInfo.appVersion(ctx)).append('\n')
-                append("Android: ").append(DebugInfo.androidVersion()).append('\n')
-                append("Gerät: ").append(Build.MANUFACTURER).append(' ').append(Build.MODEL).append("\n\n")
+                append(if (fatal) Texte.berichtAbsturz else Texte.berichtFehlerAbgefangen).append(" – ").append(where).append('\n')
+                append(Texte.berichtZeit(LocalDateTime.now().withNano(0).toString())).append('\n')
+                append(Texte.berichtApp(DebugInfo.appVersion(ctx))).append('\n')
+                append(Texte.berichtAndroid(DebugInfo.androidVersion())).append('\n')
+                append(Texte.berichtGeraet("${Build.MANUFACTURER} ${Build.MODEL}")).append("\n\n")
                 append(ErrorReport.describe(e))
             }
             val f = file(ctx)
@@ -55,21 +53,5 @@ object CrashLog {
     fun thread(ctx: Context, where: String, block: () -> Unit) {
         val app = ctx.applicationContext
         Thread { guard(app, where, block) }.start()
-    }
-}
-
-/** Hält unerwartete Abstürze fest, bevor Android die App beendet. */
-class StundenplanApp : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        // SI-5: unverschlüsselt zum Mock-Server nur im Debug-Build, nie in der Release-APK.
-        Untis.allowLocalHttp = applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            CrashLog.record(this, "Thread „${t.name}“", e, fatal = true)
-            // Android schreibt die Ausnahme, die es hier bekommt, in Logcat und an DropBox: nur Typ und Stapel, nie die Meldung (SI-7).
-            // Die Zeile „FATAL EXCEPTION“ mit der echten Meldung schreibt das System selbst, bevor dieser Handler läuft.
-            previous?.uncaughtException(t, ErrorReport.sanitized(e))
-        }
     }
 }

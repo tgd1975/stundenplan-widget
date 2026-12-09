@@ -31,7 +31,7 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     func placeholder(in context: Context) -> Entry { demo(WidgetSpec(), key: "demo") }
 
     func snapshot(for configuration: Intent, in context: Context) async -> Entry {
-        let cfg = Store.loadConfig()
+        let cfg = Phone.store.loadConfig()
         if context.isPreview && !cfg.isComplete {
             return demo(WidgetSpec(kid: WidgetSpec.all, tabs: configuration.tabKeys, layout: configuration.layoutKey), key: "demo")
         }
@@ -39,11 +39,11 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: Intent, in context: Context) async -> Timeline<Entry> {
-        var cfg = Store.loadConfig()
-        if cfg.isComplete && Refresher.anyDue(cfg) {
+        var cfg = Phone.store.loadConfig()
+        if cfg.isComplete && Phone.refresher.anyDue() {
             // andere Widgets bekommen die neuen Daten über reloadAllTimelines (nur wenn wirklich geladen wurde)
-            await Refresher.refresh(force: false)
-            cfg = Store.loadConfig()
+            await Phone.refresh(force: false)
+            cfg = Phone.store.loadConfig()
         }
         let now = Date()
         let next = now.addingTimeInterval(Double(max(15, cfg.refreshMinutes)) * 60)
@@ -59,23 +59,13 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     /** Einträge ab jetzt bis morgen: zu jedem Stundenwechsel, um Mitternacht und um 16 Uhr (Chanukka). */
     private func entries(_ c: Intent, _ cfg: Config, from now: Date) -> [Entry] {
         let key = stateKey(kind, c.kidId, c.tabKeys)
-        let st = Store.widgetState(key)
+        let st = Phone.store.widgetState(key)
         // ohne gespeicherten Reiter: der erste gezeigte (Present.section)
         let spec = WidgetSpec(kid: c.kidId, index: st.index, section: st.section ?? "", tabs: c.tabKeys, layout: c.layoutKey)
-        let accounts = Store.views(cfg)
+        let accounts = Phone.store.views(cfg)
         let lessons = accounts.flatMap { $0.data.children.flatMap { $0.lessons } }
-        let loading = Store.isLoading
-        var times = [now]
-        var t = DateTime(date: now)
-        let horizon = now.addingTimeInterval(26 * 3600)
-        while times.count < 48 {
-            var next = Rules.nextChange(lessons, t)
-            if let f = Feste.nextChange(t, cfg.theme), f < next { next = f }
-            let d = next.date()
-            if d > horizon || d <= times.last! { break }
-            times.append(d)
-            t = next
-        }
+        let loading = Phone.store.runState.isLoading
+        let times = EntryTimes.times(lessons: lessons, theme: cfg.theme, from: now)
         return times.enumerated().map { i, d in
             Entry(date: d, screen: Present.screen(kind, accounts, cfg.aliases, cfg.display, spec, DateTime(date: d),
                                                   loading: i == 0 && loading, look: cfg.look),
@@ -92,7 +82,7 @@ struct EntryView: View {
 
     var body: some View {
         ScreenView(screen: entry.screen, kind: entry.kind, stateKey: entry.stateKey, family: family)
-            .containerBackground(for: .widget) { Color(rgb: entry.screen.theme.palette(dark: scheme == .dark).bgRGB) }
+            .containerBackground(for: .widget) { Color(rgb: Tokens.of(entry.screen.theme, dark: scheme == .dark).bg) }
             .widgetURL(Links.settings)
     }
 }
@@ -104,8 +94,8 @@ struct TimetableWidget: Widget {
         AppIntentConfiguration(kind: "timetable", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .timetable)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Stundenplan")
-        .description("Heutiger Schultag – nach der letzten Stunde der nächste. Änderungen farbig.")
+        .configurationDisplayName(Texte.bereichStundenplan)
+        .description(Texte.widgetartStundenplanInfo)
         .supportedFamilies(families)
     }
 }
@@ -115,8 +105,8 @@ struct HomeworkWidget: Widget {
         AppIntentConfiguration(kind: "homework", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .homework)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Hausübungen")
-        .description("Offene Hausübungen nach Fälligkeit, erledigte ausgegraut.")
+        .configurationDisplayName(Texte.bereichHausuebungen)
+        .description(Texte.widgetartHausuebungenInfo)
         .supportedFamilies(families)
     }
 }
@@ -126,8 +116,8 @@ struct ExamsWidget: Widget {
         AppIntentConfiguration(kind: "exams", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .exams)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Tests")
-        .description("Tests und Schularbeiten der nächsten sechs Wochen.")
+        .configurationDisplayName(Texte.bereichTests)
+        .description(Texte.widgetartTestsInfo)
         .supportedFamilies(families)
     }
 }
@@ -137,8 +127,8 @@ struct ClassregWidget: Widget {
         AppIntentConfiguration(kind: "classreg", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .classreg)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Klassenbucheinträge")
-        .description("Klassenbucheinträge der letzten 30 Tage.")
+        .configurationDisplayName(Texte.bereichKlassenbuch)
+        .description(Texte.widgetartKlassenbuchInfo)
         .supportedFamilies(families)
     }
 }
@@ -148,8 +138,8 @@ struct AbsencesWidget: Widget {
         AppIntentConfiguration(kind: "absences", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .absences)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Abwesenheiten")
-        .description("Abwesenheiten und Verspätungen der letzten 30 Tage.")
+        .configurationDisplayName(Texte.bereichAbwesenheiten)
+        .description(Texte.widgetartAbwesenheitenInfo)
         .supportedFamilies(families)
     }
 }
@@ -160,8 +150,8 @@ struct MessagesWidget: Widget {
         AppIntentConfiguration(kind: "messages", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .messages)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Mitteilungen")
-        .description("Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage.")
+        .configurationDisplayName(Texte.bereichMitteilungen)
+        .description(Texte.widgetartMitteilungenInfo)
         .supportedFamilies(families)
     }
 }
@@ -171,8 +161,8 @@ struct CombinedWidget: Widget {
         AppIntentConfiguration(kind: "all", intent: CombinedConfigIntent.self, provider: Provider<CombinedConfigIntent>(kind: .combined)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Sammel")
-        .description("Mehrere Bereiche an einem Platz, als Liste oder mit Reitern – du wählst, welche.")
+        .configurationDisplayName(Texte.widgetSammel)
+        .description(Texte.widgetartSammelInfo)
         .supportedFamilies(families)
     }
 }
@@ -182,8 +172,8 @@ struct OverviewWidget: Widget {
         AppIntentConfiguration(kind: "overview", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .overview)) {
             EntryView(entry: $0)
         }
-        .configurationDisplayName("Übersicht")
-        .description("Das Wichtigste auf einen Blick: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten.")
+        .configurationDisplayName(Texte.bereichUebersicht)
+        .description(Texte.widgetartUebersichtInfo)
         .supportedFamilies(families)
     }
 }
