@@ -1,7 +1,6 @@
 # Technischer Hintergrund
 
-Hier steht, wie die Widgets an deine Daten kommen und was dahintersteckt. Du brauchst dafür kein
-Programmierwissen.
+Hier steht, wie die Widgets an deine Daten kommen und was dahintersteckt.
 
 ## Kurz gesagt
 
