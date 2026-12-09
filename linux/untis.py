@@ -1059,7 +1059,7 @@ class Session:
             data = self.legacy("api/classreg/classregevents", {"startDate": to_untis(start), "endDate": to_untis(today),
                                                                "studentId": child.id})
             rows = data.get("rows")
-            if rows is not None and not isinstance(rows, list):
+            if rows and not isinstance(rows, list):
                 raise unexpected()
             return [c for c in (parse_classreg_row(x, child) for x in rows or []) if c]
         except UntisError as e:
