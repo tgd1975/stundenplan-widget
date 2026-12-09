@@ -65,7 +65,7 @@ Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
   der Datei und ruft danach die Antworten von WebUntis ab (Abbrechen im Dialog ruft nichts ab). Der Datenkern ersetzt
   Namen und Texte durch Platzhalter (wie `stundenplan.py diagnose`); Passwort, Token und
   Sitzungsschlüssel kommen nicht vor.
-  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `gemeinsam/faelle/diagnose.json`.
+  Fehlertexte im Bericht sind fest („<Code>: <Text>“, ohne Werte aus dem Zugang und ohne Servertext), Kennungen werden zu Ersatznummern 1, 2, 3 …, Geburtsdaten zu `<Datum>`; die Regeln und Testfälle sind die der gemeinsamen Datei `gemeinsam/faelle/diagnose.json`. Je Zugang steht `serverVersion` im Bericht (die WebUntis-Version der Schule, nur Ziffern und Punkte, `""` = unbekannt).
 
 ## Tests
 
