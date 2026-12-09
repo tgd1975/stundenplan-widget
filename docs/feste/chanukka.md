@@ -62,7 +62,7 @@ Der Wechsel auf das nächste Licht um 16:00 Uhr ist eine feste Vereinfachung; wa
 ## Bewusste Entscheidungen
 
 - **Ein eigenes Fest, kein „jüdisches Weihnachten“.** Chanukka ist eine eigene Wahl neben Weihnachten, mit eigenen Farben und eigenen Bildern.
-- **Nur die Chanukkia.** Der Leuchter ist das zentrale Bild des Festes und zugleich sein Kern, das Anzünden der Lichter; er zeigt jeden Abend ein Licht mehr. Dreidel und Speisen (Sufganiot, Latkes) sind Bräuche und bekommen kein eigenes Bild, damit die Zahl der Lichter sichtbar bleibt. Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Keine Tannen- oder Weihnachtsmotive.
+- **Nur die Chanukkia.** Der Leuchter ist das zentrale Bild des Festes und zugleich sein Kern, das Anzünden der Lichter; er zeigt jeden Abend ein Licht mehr. Dreidel und Speisen (Sufganiot, Latkes) bekommen kein eigenes Bild, damit die Zahl der Lichter jeden Tag sichtbar bleibt. Der Davidstern bleibt außen vor – so wie das Kreuz bei Weihnachten. Keine Tannen- oder Weihnachtsmotive.
 - **Der achte Tag gilt bis 24 Uhr.** Am achten Tag steht der Leuchter mit 8 Lichtern bis Mitternacht, obwohl an diesem Abend nicht mehr gezündet wird. Das ist eine bewusste Vereinfachung: Ein Bild gilt bis Mitternacht wie bei allen Festen ([Regel 8](fest.md)); nur das nächste Licht kommt schon um 16 Uhr dazu. Dazu die Frage 1.
 - **Der Leuchter zählt mit.** Die Zahl der Lichter folgt den Abenden, weil das Anzünden der Kern des Festes ist.
 - **Keine Zündzeiten, Segenssprüche oder Erinnerungen.** Dafür fehlen Ortsangaben, und das Widget soll nichts vorschreiben.
