@@ -148,11 +148,15 @@ object WidgetRenderer {
             }
         }
 
-        // Liste: Intent-Daten je Widget/Kind/Reiter eindeutig, damit keine fremden oder alten Inhalte erscheinen
+        // Liste: Intent-Daten nur je Widget und Art, nie je Zustand. Das System hält je Intent (filterEquals) eine Factory
+        // am Leben und gibt sie wieder her, wenn derselbe Intent später noch einmal kommt – ohne onDataSetChanged, mit den
+        // Zeilen von damals. Mit dem Reiter, dem Kind oder der Darstellung in den Daten zeigte ein zweiter Tipp auf einen
+        // früheren Reiter die Liste eines anderen, solange das Neuzeichnen nicht noch einmal kam. Mit einem festen Intent
+        // bleibt der Adapter des Startbildschirms derselbe, und notifyAppWidgetViewDataChanged trifft immer die eine Factory.
         val svc = Intent(ctx, WidgetListService::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(WidgetListService.EXTRA_KIND, kind.key)
-        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}/${Uri.encode(spec.kid)}/${spec.index}/${spec.section}/${spec.layout}/${spec.tabs.joinToString(",")}")
+        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}")
         @Suppress("DEPRECATION")
         rv.setRemoteAdapter(R.id.list, svc)
         rv.setEmptyView(R.id.list, R.id.empty)
