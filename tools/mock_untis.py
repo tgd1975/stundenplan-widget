@@ -10,7 +10,8 @@ Klassenbucheinträge: zuerst der Web-Abruf api/classreg/classregevents (wie die 
 getClassregEvents (JSON-RPC). Web-Abruf abweisen (Rückfall auf JSON-RPC): GET /_config?classregWeb=404 (auch 400, 403,
 405); JSON-RPC-Methode abschalten wie bei manchen Schulen (-32601): GET /_config?classreg=0 – beides zusammen ist
 „Klassenbuch nicht freigegeben“. Die Startseite /WebUntis/ nennt die Version 2027.5.4 in den Adressen ihrer Skripte;
-startseite=0 antwortet 404, startseite=2 ohne Version.
+startseite=0 antwortet 404, startseite=2 ohne Version, startseite=3 leitet mit 302 auf eine Seite mit Version um
+(http://127.0.0.1:<Port>/WebUntis/static/2027.5.4/): ein Client, der Weiterleitungen nicht verfolgt, ruft sie nie ab.
 Weihnachtsferien (23.12.2026 bis 6.1.2027, ohne Stunden) nur auf Wunsch: GET /_config?ferien=1 (Standard:
 keine Ferien, damit kein Test vom Tag abhängt, an dem er läuft). Zurück mit ferien=0.
 Für Bildschirmfotos der Website: GET /_config?bilder=1&heute=20261109 – „heute“ ist dann dieser Tag,
@@ -35,7 +36,8 @@ Fehlerfälle für die Tests des Abrufs (Konzept review.md, RF-2); alles über /_
   ueberfaellig=1  zwei überfällige Hausübungen (nicht erledigt, fällig vor 2 und 4 Tagen) und eine, die vor mehr als
       7 Tagen fällig war – für die Einstellung „Überfällige Hausübungen zeigen“; WebUntis kennt dafür kein eigenes Feld,
       „überfällig“ ist abgeleitet (docs/entwicklung/schnittstellen.md)
-  /_log nennt je getTimetable-Aufruf "span" (Tage von bis) und je getClassregEvents "element" (mit Element).
+  /_log nennt je getTimetable-Aufruf "span" (Tage von bis), je getClassregEvents "element" (mit Element) und je Abruf
+  von api/classreg/classregevents "von" und "bis" (Tage vor „heute“ des Mocks: −60 … 0 heißt von=60, bis=0).
 """
 import json, sys, datetime, uuid, base64, time
 from pathlib import Path
@@ -97,7 +99,7 @@ USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["S
          "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
 SESSIONS = {}   # sid -> user
 TOKENS = {}     # token -> user
-VERSION = "2027.5.4"   # fiktive Version auf der Startseite
+VERSION = FIKTIV["webuntis_version"]   # fiktive Version auf der Startseite (gemeinsam/fiktiv.json)
 CONFIG = {"examsRest": 200, "classreg": 1, "classregWeb": 200, "startseite": 1, "ferien": 0}
 DEFAULTS = dict(CONFIG)
 IDS = {}
@@ -397,14 +399,23 @@ class H(BaseHTTPRequestHandler):
             if not user: return self._send({"errorCode": "UNAUTHORIZED"}, status=401)
             if CONFIG["classregWeb"] != 200:
                 return self._send({"errorCode": "FORBIDDEN"}, status=CONFIG["classregWeb"])
+            try:
+                LOG[-1]["von"] = (TODAY() - to_date(int(q["startDate"]))).days
+                LOG[-1]["bis"] = (TODAY() - to_date(int(q["endDate"]))).days
+            except (KeyError, ValueError, TypeError):
+                pass
             sid = int(q.get("studentId", "0"))
             if sid not in USERS[user]["children"]:
                 return self._send({"errorCode": "FORBIDDEN"}, status=403)
             return self._send({"data": {"rows": classreg_web_rows(sid)}})
-        if u.path in ("/WebUntis", "/WebUntis/"):   # Startseite: die Version steht in den Adressen der Skripte
+        if u.path in ("/WebUntis", "/WebUntis/") or u.path.startswith("/WebUntis/static/"):
+            # Startseite: die Version steht in den Adressen der Skripte; startseite=3 leitet auf eine Seite mit Version um
             if CONFIG["startseite"] == 0:
                 return self._send({"errorCode": "NOT_FOUND"}, status=404)
-            skript = f'<script src="https://content.webuntis.example/WebUntis/static/{VERSION}/app.js"></script>' if CONFIG["startseite"] == 1 else ""
+            if CONFIG["startseite"] == 3 and not u.path.startswith("/WebUntis/static/"):
+                self.send_response(302); self.send_header("Location", f"http://127.0.0.1:{PORT}/WebUntis/static/{VERSION}/")
+                self.send_header("Content-Length", "0"); self.end_headers(); return
+            skript = f'<script src="https://content.webuntis.example/WebUntis/static/{VERSION}/app.js"></script>' if CONFIG["startseite"] in (1, 3) else ""
             body = f"<html><head>{skript}</head><body>mock</body></html>".encode()
             self.send_response(200); self.send_header("Content-Type", "text/html")
             self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
