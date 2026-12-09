@@ -192,6 +192,7 @@ struct ScreenView: View {
             ForEach(Array(errors.enumerated()), id: \.offset) { _, line in
                 Link(destination: Links.settings) {
                     Text(line).font(.caption2).foregroundStyle(tokens.cancel).lineLimit(compact ? 1 : 2)
+                        .multilineTextAlignment(.leading)
                 }
             }
             HStack(alignment: .bottom, spacing: 6) {
@@ -239,6 +240,8 @@ struct RowView: View {
             case .more, .note: note
             }
         }
+        // `Link` und `Button` richten mehrzeiligen Text mittig aus (TD-80); die Zeilen stehen linksbündig wie auf Android und Linux
+        .multilineTextAlignment(.leading)
         .padding(.vertical, 1)
         .background(row.current ? tokens.now : .clear, in: RoundedRectangle(cornerRadius: CGFloat(Shapes.rowRadius)))
     }
@@ -291,6 +294,12 @@ struct RowView: View {
         Text(row.detail).font(.caption2).foregroundStyle(tinted(row.detailAccent)).lineLimit(1)
     }
 
+    /** Schriftgröße des Symbols vor dem Titel: wie `caption` (12, mit der Systemschrift skaliert), das ✉ größer, damit es so groß wirkt wie das ★. */
+    @ScaledMetric(relativeTo: .caption) private var iconBase: CGFloat = 12
+    private func iconSize(_ icon: String) -> CGFloat {
+        icon == Texte.symbolMitteilung ? iconBase * 1.25 : iconBase
+    }
+
     private var item: some View {
         HStack(alignment: .top, spacing: 6) {
             bar
@@ -301,7 +310,9 @@ struct RowView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     if !row.icon.isEmpty {
-                        Text(row.icon + "\u{FE0E}").font(.caption.weight(.semibold)).foregroundStyle(tinted(row.iconAccent))
+                        // Textdarstellung (U+FE0E, kein Emoji); ✉ fällt in eine andere Schrift als ★ und wirkt kleiner (TD-80)
+                        Text(row.icon + "\u{FE0E}").font(.system(size: iconSize(row.icon), weight: .semibold))
+                            .foregroundStyle(tinted(row.iconAccent))
                     }
                     Text(row.title).font(.caption.weight(.semibold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
