@@ -29,12 +29,20 @@ Jedes Gerät legt das Passwort in den geschützten Speicher, den das System daf�
     Du gibst die Zugänge dort neu ein.
 
 ??? info "Genauer: iPhone und iPad"
-    Das Passwort liegt im Schlüsselbund dieses Geräts und geht nicht in die iCloud. App und Widgets
-    lesen es über ihre gemeinsame Ablage (App Group).
+    Das Passwort liegt im Schlüsselbund dieses Geräts. In den iCloud-Schlüsselbund kommt es nicht.
+    In einem Backup des Geräts ist es mit einem Schlüssel verschlüsselt, den nur dieses Gerät hat.
+    Auf einem anderen Gerät lässt es sich nicht wiederherstellen. Auch Apple kann es nicht lesen.
+    App und Widgets dürfen es beide lesen, weil sie zur selben App Group gehören.
+
+    Einstellungen und zuletzt geladene Daten kommen in kein Backup. Sie gehen also weder in die
+    iCloud noch auf einen Computer. Auf einem neuen Gerät gibst du die Zugänge neu ein.
 
 ??? info "Genauer: Mac"
-    Das Passwort liegt nur im Anmelde-Schlüsselbund und geht nicht in die iCloud. Einstellungen und
-    zuletzt geladene Daten kann nur dein Benutzer lesen.
+    Das Passwort liegt nur im Anmelde-Schlüsselbund dieses Macs. In den iCloud-Schlüsselbund kommt
+    es nicht. Einstellungen und zuletzt geladene Daten kann nur dein Benutzer lesen. Sie liegen im
+    Ordner `~/Library/Application Support/StundenplanWidget`. Diesen Ordner gleicht iCloud Drive nicht
+    ab. Time Machine sichert Ordner und Schlüsselbund wie deine anderen Dateien. Diese Sicherung
+    liegt auf deinem eigenen Laufwerk, nicht in der iCloud.
 
 ??? info "Genauer: Linux"
     Das Passwort liegt nur im Schlüsselbund, etwa bei GNOME, KWallet oder KeePassXC. Ohne
