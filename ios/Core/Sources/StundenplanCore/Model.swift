@@ -19,13 +19,17 @@ struct UntisError: Error, LocalizedError, Equatable {
     let connection: Bool
     /** Fehler des ganzen Zugangs (Anmeldung), nicht eines Bereichs. */
     var account: Bool
+    /** Die Antwort ließ sich nicht lesen (Aufbau anders als erwartet), kein Netz- oder Rechtefehler. */
+    let unexpected: Bool
 
-    init(_ code: Int, _ message: String, fixed: String? = nil, connection: Bool = false, account: Bool = false) {
+    init(_ code: Int, _ message: String, fixed: String? = nil, connection: Bool = false, account: Bool = false,
+         unexpected: Bool = false) {
         self.code = code
         self.message = message
         self.fixed = fixed ?? message
         self.connection = connection
         self.account = account
+        self.unexpected = unexpected
     }
 
     /** Fehlertext im Diagnose-Bericht: „<Code>: <fester Text>“ (wie `UntisError.report` in linux/untis.py). */
@@ -154,8 +158,9 @@ struct AccountData: Codable, Equatable {
     var fetchedAt: Int64 = 0     // Millisekunden seit 1970
     var error: String = ""       // Kontofehler (Anmeldung, Netz)
     var errorCode: Int = 0
+    var serverVersion: String = ""   // WebUntis-Version der Schule („2027.5.4“), leer = unbekannt
 
-    private enum CodingKeys: String, CodingKey { case children, messages, messagesError, fetchedAt, error, errorCode }
+    private enum CodingKeys: String, CodingKey { case children, messages, messagesError, fetchedAt, error, errorCode, serverVersion }
 
     /** Falsche Zugangsdaten bzw. Schule: keine automatischen Wiederholungen (Kontosperre vermeiden). */
     var credentialsRejected: Bool { errorCode == -8504 || errorCode == -8500 }
@@ -215,4 +220,18 @@ extension Array {
 func lexLess(_ a: [Int], _ b: [Int]) -> Bool {
     for (x, y) in zip(a, b) where x != y { return x < y }
     return a.count < b.count
+}
+
+extension AccountData {
+    /// Ein Zwischenspeicher aus der Zeit vor der Version der Schule hat den Schlüssel noch nicht: dann „unbekannt“.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        children = try c.decode([ChildData].self, forKey: .children)
+        messages = try c.decode([Message].self, forKey: .messages)
+        messagesError = try c.decode(String.self, forKey: .messagesError)
+        fetchedAt = try c.decode(Int64.self, forKey: .fetchedAt)
+        error = try c.decode(String.self, forKey: .error)
+        errorCode = try c.decode(Int.self, forKey: .errorCode)
+        serverVersion = try c.decodeIfPresent(String.self, forKey: .serverVersion) ?? ""
+    }
 }

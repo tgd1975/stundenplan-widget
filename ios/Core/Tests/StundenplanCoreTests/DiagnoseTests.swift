@@ -237,7 +237,7 @@ final class DiagnoseTests: XCTestCase {
     }
 
     func testReportLayoutMatchesReference() {
-        let ok = DiagnoseAccount(index: 1, error: nil, children: 2, sectionErrors: [["homework": "403: Keine Berechtigung (von der Schule nicht freigegeben)."], [:]],
+        let ok = DiagnoseAccount(index: 1, error: nil, serverVersion: "2027.5.4", children: 2, sectionErrors: [["homework": "403: Keine Berechtigung (von der Schule nicht freigegeben)."], [:]],
                                  messagesError: "", calls: [
             .init(what: "rpc:authenticate", status: 200, body: .object([.init(key: "personId", value: .number("1")),
                                                                          .init(key: "sessionId", value: .string("<Text, 32 Zeichen>"))])),
@@ -255,6 +255,7 @@ final class DiagnoseTests: XCTestCase {
           {
            "account": 1,
            "error": null,
+           "serverVersion": "2027.5.4",
            "children": 2,
            "sectionErrors": [
             {
@@ -295,6 +296,7 @@ final class DiagnoseTests: XCTestCase {
           {
            "account": 2,
            "error": "-8504: Benutzername oder Passwort falsch.",
+           "serverVersion": "",
            "calls": []
           }
          ]
@@ -384,8 +386,8 @@ final class DiagnoseTests: XCTestCase {
 
     func testSectionNotOfferedAndBadPasswordAreReportedWithoutSecrets() throws {
         try mockSetUp()
-        defer { _ = try? get("/_config?examsRest=200&classreg=1") }
-        _ = try get("/_config?examsRest=403&classreg=0")
+        defer { _ = try? get("/_config?examsRest=200&classregWeb=200&classreg=1") }
+        _ = try get("/_config?examsRest=403&classregWeb=404&classreg=0")
         let acc = Diagnose.run(index: 1, server: mock, school: school, user: "max", password: "geheim")
         XCTAssertNil(acc.error)
         XCTAssertEqual(acc.sectionErrors?.first?["classreg"], "-32601: Klassenbucheinträge gibt die Schule für Apps nicht frei.")

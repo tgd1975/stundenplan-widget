@@ -53,6 +53,7 @@ enum Rules {
         }
         s += "\n\n" + (data.messagesError.isEmpty ? Texte.testHaken(messagesSummary(data.messages.count))
                                                  : Texte.testMitteilungenNichtVerfuegbar(data.messagesError))
+        s += "\n\n" + (data.serverVersion.isEmpty ? Texte.testWebuntisVersionUnbekannt : Texte.testWebuntisVersion(data.serverVersion))
         if !data.error.isEmpty { s += "\n\n" + Texte.fehlerZeile(data.error) }
         return s
     }
@@ -60,7 +61,8 @@ enum Rules {
     static func messagesSummary(_ n: Int) -> String { Texte.zaehlMitteilungen(n) }
 
     /**
-     * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
+     * Klassenbucheinträge holt zuerst der Web-Abruf (api/classreg/classregevents); getClassregEvents (JSON-RPC) ist nur
+     * der Rückfall. Meldet auch der -32601 („method not found“), ist das kein Fehler: die
      * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
      */
     static let classregNotOffered = Texte.fehlerKlassenbuchNichtFreigegeben

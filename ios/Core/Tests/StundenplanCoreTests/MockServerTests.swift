@@ -74,8 +74,8 @@ final class MockServerTests: XCTestCase {
     }
 
     func testClassregMethodMissing() throws {
-        _ = try get("/_config?classreg=0")
-        defer { _ = try? get("/_config?classreg=1") }
+        _ = try get("/_config?classregWeb=404&classreg=0")   // Web-Abruf abgewiesen und JSON-RPC -32601: erst dann „nicht freigegeben“
+        defer { _ = try? get("/_config?classregWeb=200&classreg=1") }
         let acc = try Untis.fetchAccount(mock, school, "eltern", "geheim")
         let max = acc.children[0]
         XCTAssertEqual(max.errors["classreg"], Rules.classregNotOffered)
