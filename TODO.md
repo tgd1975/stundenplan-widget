@@ -33,12 +33,9 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 - [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
 - [ ] TD-79 - **Windows-Bilder vom echten PC:** beim Test TD-49 die Einstellung „Design“ und das Menü (ersetzt `windows-menu.png`) fotografieren und im Chat abgeben – die CI fotografiert die Dialoge nicht. *(Website)*
 
-## Nachziehen
-
-- [ ] TD-80 - **iPhone-Widget:** eine mehrzeilige Unterzeile (z. B. Mitteilung „Wegen der Lehrerkonferenz …“ in `7-gross-mitteilungen`) steht zentriert statt linksbündig, und ✉ ist seit U+FE0E deutlich kleiner als ★ – mit der nächsten Apple-Änderung beheben, damit kein eigener macOS-Lauf nötig ist. *(Nacharbeiten)*
-
 ## Erledigt
 
+- [x] TD-80 - **iPhone-Widget:** mehrzeilige Unterzeile jetzt linksbündig (`Link` zentrierte sie; `.multilineTextAlignment(.leading)` in `RowView`), ✉ in fester Box und größer gesetzt, damit es so groß wirkt wie ★ (U+FE0E bleibt). Mac war nicht betroffen. Mit #134; Bilder aus einem Handlauf der CI auf dem Branch. *(Nacharbeiten)* [2026-12-09]
 - [x] TD-69 - **Herkunftsnachweis prüfen:** verworfen. Der Schritt aus RF-4 lief mit v2.0.0-beta.13 grün durch; die Stichprobe mit `gh attestation verify` bringt dem Besitzer nichts, die Prüfsummen schützen weiter. *(Refactoring)* [2026-12-09]
 - [x] TD-1 - **Android-Signaturschlüssel angelegt und als Secrets hinterlegt:** Keystore (PKCS12, Alias `stundenplan`) liegt beim Besitzer, die vier Secrets `ANDROID_KEY*` sind im Repo; der nächste Release-Lauf signiert damit (Log: „Signiert mit dem hinterlegten Schlüssel.“). *(Branching/Releases)* [2026-12-08]
 - [x] TD-21 - **Windows:** Farben in `WidgetForm.cs` und `Feste.cs`; `app.ico` und Ersatzsymbol in `App.cs`. (Der Fehlertext in `SettingsForm.cs` ist mit TD-53 in `cancel`.) *(Gestaltung)* Schon umgesetzt: `Palette.cs` (Grunddesign und alle Designs, Test gegen `tokens.json` in `windows/tests/Anzeige.cs`), `app.ico` und Ersatzsymbol in `App.cs` mit #123 (Commits 6d9b93f, 0869530, 66831b2). [2026-12-08]
