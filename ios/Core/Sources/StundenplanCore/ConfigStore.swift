@@ -6,10 +6,9 @@ import Foundation
  * sie unterscheiden sich nur in der Einstellungsdatei (`StoreConfig`), im Ordner, im Schlüsselspeicher und in der Sperre.
  */
 
-/** Zustand eines Widgets, das ◀ ▶ oder Reiter hat (WidgetKit kennt keine Widget-IDs: Schlüssel = Art|Kind|Reiter). */
+/** Zustand eines Widgets, das ◀ ▶ hat (WidgetKit kennt keine Widget-IDs: Schlüssel = Art|Kind|Bereiche). */
 struct WidgetState: Codable, Equatable {
     var index = 0
-    var section: String?
 }
 
 /** Was Abruf und Zugangsformular vom Speicher brauchen – unabhängig von der Einstellungsdatei der Plattform. */

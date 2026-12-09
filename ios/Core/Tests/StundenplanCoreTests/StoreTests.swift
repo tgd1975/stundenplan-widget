@@ -268,9 +268,9 @@ final class StoreTests: StoreTestCase {
     func testWidgetStateIsKeptPerKey() throws {
         XCTAssertEqual(store.widgetState("a|b"), WidgetState())
         store.updateWidgetState("a|b") { $0.index += 1 }
-        store.updateWidgetState("a|b") { $0.index += 1; $0.section = "exams" }
+        store.updateWidgetState("a|b") { $0.index += 1 }
         store.updateWidgetState("c") { $0.index = 5 }
-        XCTAssertEqual(store.widgetState("a|b"), WidgetState(index: 2, section: "exams"))
+        XCTAssertEqual(store.widgetState("a|b"), WidgetState(index: 2))
         XCTAssertEqual(store.widgetState("c").index, 5)
         XCTAssertEqual(try mode(dir.appendingPathComponent("widgets.json")), 0o600)
     }
