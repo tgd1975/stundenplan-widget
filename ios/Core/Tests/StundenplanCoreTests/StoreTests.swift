@@ -69,6 +69,41 @@ final class StoreTests: StoreTestCase {
         }
     }
 
+    /**
+     * iPhone: Die Dateien des Speichers kommen in kein Backup (iCloud) – neu geschriebene, schon vorhandene und
+     * zur Seite gelegte; fremde Dateien bleiben unangetastet. Auf Linux gibt es die Markierung nicht.
+     */
+    func testStoreFilesExcludedFromBackup() throws {
+        #if os(iOS)
+        XCTAssertTrue(PrivateFiles.excludeFromBackup)
+        #else
+        XCTAssertFalse(PrivateFiles.excludeFromBackup, "Mac: Time Machine sichert weiter")
+        #endif
+        #if canImport(Darwin)
+        let before = PrivateFiles.excludeFromBackup
+        PrivateFiles.excludeFromBackup = true
+        defer { PrivateFiles.excludeFromBackup = before }
+        func excluded(_ name: String) throws -> Bool? {
+            try dir.appendingPathComponent(name).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
+        }
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try Data("{}".utf8).write(to: dir.appendingPathComponent("state-alt.json"))   // vor dem Update angelegt
+        try Data("x".utf8).write(to: dir.appendingPathComponent("fremd.txt"))
+        let store = try Store(dir: dir, secrets: secrets, ownFolder: false)
+        try store.saveAccount(account(), password: "x")
+        store.saveData(account(), AccountData(fetchedAt: 1))
+        store.errors.log(UntisError(1, "x"))
+        FileRunState(url: dir.appendingPathComponent("runtime.json")).setLoading(true)
+        for name in ["config.json", "state-a1.json", "state-alt.json", "error.log", "runtime.json"] {
+            XCTAssertEqual(try excluded(name), true, name)
+        }
+        XCTAssertEqual(try excluded("fremd.txt"), false)
+        try Data("kaputt".utf8).write(to: dir.appendingPathComponent("config.json"))   // überschreibt, Markierung bleibt
+        _ = store.loadConfig()
+        XCTAssertEqual(try excluded("config.unlesbar.json"), true, "zur Seite gelegt, weiter ohne Backup")
+        #endif
+    }
+
     /** SI-6: Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner; nichts wird gespeichert, auch kein Passwort. */
     func testUnavailableStoreSavesNothingAnywhere() throws {
         let blocker = dir.appendingPathComponent("datei")

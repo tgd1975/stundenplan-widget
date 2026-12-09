@@ -7,9 +7,32 @@ import Glibc
 
 /**
  * Dateien nur für den Benutzer (SI-6): Ordner 0700, Dateien 0600, unabhängig von der umask. Auf dem iPhone
- * zusätzlich der Dateischutz „bis zum ersten Entsperren“, damit die Widgets auch bei gesperrtem Gerät lesen.
+ * zusätzlich der Dateischutz „bis zum ersten Entsperren“, damit die Widgets auch bei gesperrtem Gerät lesen, und
+ * kein Backup.
  */
 enum PrivateFiles {
+    /**
+     * iPhone: Die Dateien des Speichers (Benutzer, Schule, Server, Stundenplan) kommen in kein Backup – weder ins
+     * iCloud-Backup noch in eines am Computer –, wie unter Android (`allowBackup="false"`). Am Mac bleiben sie in der
+     * Sicherung (Time Machine); die geht nicht in die iCloud. Veränderbar nur für Tests.
+     */
+    #if os(iOS)
+    static var excludeFromBackup = true
+    #else
+    static var excludeFromBackup = false
+    #endif
+
+    /** Datei aus dem Backup nehmen (wenn `excludeFromBackup`). Scheitert das, wird geworfen – nichts still sichern. */
+    static func markNoBackup(_ url: URL) throws {
+        #if canImport(Darwin)
+        guard excludeFromBackup else { return }
+        var target = url
+        var values = URLResourceValues()
+        values.isExcludedFromBackup = true
+        try target.setResourceValues(values)
+        #endif
+    }
+
     /**
      * Die Dateien, die der Speicher selbst anlegt – nur an ihnen werden Rechte gesetzt, nie an fremden Dateien oder
      * Unterordnern (im Ordner der App Group liegt zum Beispiel `Library/`).
@@ -32,11 +55,14 @@ enum PrivateFiles {
             let path = dir.appendingPathComponent(name).path
             // nur gewöhnliche Dateien (attributesOfItem folgt keinem Link)
             let type = (try? FileManager.default.attributesOfItem(atPath: path))?[.type] as? FileAttributeType
-            if type == .typeRegular { chmod(path, 0o600) }
+            if type == .typeRegular {
+                chmod(path, 0o600)
+                try markNoBackup(URL(fileURLWithPath: path))
+            }
         }
     }
 
-    /** Erst vollständig in eine neue Datei mit 0600 schreiben, dann umbenennen. */
+    /** Erst vollständig in eine neue Datei mit 0600 (iPhone: ohne Backup) schreiben, dann umbenennen. */
     static func write(_ data: Data, to url: URL) throws {
         let tmp = url.deletingLastPathComponent().appendingPathComponent(".\(url.lastPathComponent).\(UUID().uuidString)")
         let fd = open(tmp.path, O_WRONLY | O_CREAT | O_EXCL, 0o600)
@@ -50,6 +76,7 @@ enum PrivateFiles {
             try FileManager.default.setAttributes([.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication],
                                                   ofItemAtPath: tmp.path)
             #endif
+            try markNoBackup(tmp)   // vor dem Umbenennen: die Datei ist nie ohne die Markierung zu sehen
             if rename(tmp.path, url.path) != 0 { throw posix() }
         } catch {
             unlink(tmp.path)
