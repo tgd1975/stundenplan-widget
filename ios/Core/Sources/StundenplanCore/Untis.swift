@@ -217,6 +217,20 @@ enum Untis {
         }
     }
 
+    /**
+     * Einen Bereich abrufen: ein Fehler landet mit der Version der Schule in [errors] (Anzeige) und mit festem Text in
+     * [report] (Diagnose); bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1).
+     */
+    static func abrufen<T>(_ section: String, version: String, hatAlt: Bool, errors: inout [String: String],
+                           report: inout [String: String], last: () -> [T], _ fn: () throws -> [T]) throws -> [T] {
+        let (value, err) = try guarded(fn)
+        guard let raw = err else { return value ?? [] }
+        let e = withVersion(raw, version)
+        errors[section] = e.message
+        report[section] = e.report
+        return e.connection && hatAlt ? last() : []
+    }
+
     static func classNotFound(_ name: String) -> UntisError {
         UntisError(0, Texte.fehlerKlasseNichtGefunden(name), fixed: Texte.fehlerKlasseNichtGefundenKurz)
     }
@@ -250,7 +264,8 @@ enum Untis {
         do {
             return try JSON.parse(text.trimmed)
         } catch {
-            throw UntisError(0, Texte.fehlerKeinJson(what) + " " + Texte.hinweisServerPruefen, fixed: Texte.fehlerKeinJsonKurz)
+            throw UntisError(0, Texte.fehlerKeinJson(what) + " " + Texte.hinweisServerPruefen, fixed: Texte.fehlerKeinJsonKurz,
+                             unexpected: true)
         }
     }
 
@@ -337,12 +352,7 @@ enum Untis {
             var report: [String: String] = [:]
             /** Einen Bereich abrufen; bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1). */
             func bereich<T>(_ section: String, last: () -> [T], _ fn: () throws -> [T]) throws -> [T] {
-                let (value, err) = try guarded(fn)
-                guard let raw = err else { return value ?? [] }
-                let e = withVersion(raw, version)
-                errors[section] = e.message
-                report[section] = e.report
-                return e.connection && old != nil ? last() : []
+                try abrufen(section, version: version, hatAlt: old != nil, errors: &errors, report: &report, last: last, fn)
             }
             let lessons: [Lesson] = try bereich("timetable", last: {
                 kid.classId = old!.child.classId

@@ -384,6 +384,20 @@ final class DiagnoseTests: XCTestCase {
         try assertClean(Diagnose.report(accounts: [acc]))
     }
 
+    /** Die Diagnose nennt die WebUntis-Version der Schule (iPhone und Mac teilen sich diesen Kern); bei unbekannter Version "". */
+    func testReportNamesTheServerVersion() throws {
+        try mockSetUp()
+        defer { _ = try? get("/_config?startseite=1") }
+        let acc = Diagnose.run(index: 1, server: mock, school: school, user: "max", password: "geheim")
+        XCTAssertEqual(acc.serverVersion, "2027.5.4")
+        XCTAssertTrue(Diagnose.report(accounts: [acc]).contains("\"serverVersion\": \"2027.5.4\""))
+        _ = try get("/_config?startseite=0")
+        let ohne = Diagnose.run(index: 1, server: mock, school: school, user: "max", password: "geheim")
+        XCTAssertEqual(ohne.serverVersion, "")
+        XCTAssertNil(ohne.error)
+        XCTAssertTrue(Diagnose.report(accounts: [ohne]).contains("\"serverVersion\": \"\""))
+    }
+
     func testSectionNotOfferedAndBadPasswordAreReportedWithoutSecrets() throws {
         try mockSetUp()
         defer { _ = try? get("/_config?examsRest=200&classregWeb=200&classreg=1") }

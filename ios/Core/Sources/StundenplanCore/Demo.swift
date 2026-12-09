@@ -5,6 +5,9 @@ import Foundation
  * und `--demo` und `--bildschirmfotos` am Mac. Eine Quelle für beide.
  */
 enum Demo {
+    /** Fiktive Version der Schule (gemeinsam/fiktiv.json, `webuntis_version`), damit das Bild des Verbindungstests zur Anleitung passt. */
+    static let version = "2027.5.4"
+
     private static let grid = [("1", 800, 845), ("2", 845, 930), ("3", 950, 1035), ("4", 1035, 1120),
                                ("5", 1140, 1225), ("6", 1225, 1310), ("7", 1400, 1445), ("8", 1445, 1530)]
 
@@ -82,7 +85,7 @@ enum Demo {
                                                   sender: "Schmidt", preview: "Liebe Eltern …", unread: true),
                                           Message(id: 3, kind: "message", date: t.minus(6).untis, time: 900, subject: "Wandertag",
                                                   sender: "Direktion", preview: "Bitte festes Schuhwerk mitbringen.")],
-                               fetchedAt: fetched)
+                               fetchedAt: fetched, serverVersion: version)
         return [AccountView(id: "demo", user: "eltern", data: data)]
     }
 }
