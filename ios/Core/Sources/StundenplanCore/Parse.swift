@@ -267,6 +267,20 @@ enum Parse {
         )
     }
 
+    /**
+     * Eine Zeile von api/classreg/classregevents: Datum ← createDate, Grund ← eventReasonName (leer: categoryName),
+     * Text ← text, Fach ← subjectName. Eine Zeile mit anderer studentId gehört einem anderen Kind; fehlt sie, bleibt
+     * die Zeile. Nicht angezeigt wird, wer sie angelegt und wer sie bestätigt hat.
+     */
+    static func classregRow(_ x: JSON, _ child: Child) -> ClassregItem? {
+        let sid = x["studentId"]
+        var id = 0
+        if case .string(let t)? = sid { id = Int(t.trimmed) ?? 0 } else if truthy(sid) { id = x.i("studentId") }
+        if id != 0 && id != child.id { return nil }
+        return ClassregItem(kind: "entry", date: date(x["createDate"]),
+                            title: x.s("eventReasonName").ifEmpty(x.s("categoryName")), text: x.s("text"), subject: x.s("subjectName"))
+    }
+
     static func absence(_ v: JSON?) -> ClassregItem? {
         guard let x = v, x.isObject else { return nil }
         let reason = x.s("reason")

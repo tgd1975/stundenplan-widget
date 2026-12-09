@@ -51,10 +51,14 @@ Verbindung OK.
    Schule nicht freigegeben).
 
 ✓ 3 Mitteilungen/Nachrichten
+
+WebUntis-Version: 2027.5.4
 ```
 
 Steht unter einem Kind **nicht verfügbar**, gibt die Schule diesen Bereich für dein Konto nicht
-frei. Die anderen Widgets gehen trotzdem.
+frei. Die anderen Widgets gehen trotzdem. Die letzte Zeile nennt die WebUntis-Version deiner
+Schule, wenn sie sich feststellen lässt (sonst „unbekannt“). Zeigt ein Widget „Unerwartete Antwort“,
+steht sie dort auch: Mit dieser Version ist das Widget noch nicht geprüft.
 
 ## Stundenplan gesperrt? Trag die Klasse ein
 

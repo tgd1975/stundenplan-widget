@@ -9,6 +9,8 @@ import FoundationNetworking
  * /_config?fehler=… ein (Kopf des Mocks). Dieselben Fälle prüfen Linux (AbrufRobust), Android und Windows.
  * Läuft nur mit STUNDENPLAN_MOCK=http://127.0.0.1:8765.
  */
+private let versionUngeprueft = "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft."   // fester Text (gemeinsam/texte.json)
+
 final class AbrufTests: XCTestCase {
     private let mock = ProcessInfo.processInfo.environment["STUNDENPLAN_MOCK"] ?? ""
     private let school = "gym-musterstadt"
@@ -110,25 +112,67 @@ final class AbrufTests: XCTestCase {
         config("fehler=rest/view/v1/classreg/homework/list:kaputt")
         let acc = try abruf()
         for cd in acc.children {
-            XCTAssertEqual(cd.errors, ["homework": Untis.unexpectedText])
-            XCTAssertEqual(cd.errorsReport, ["homework": "0: \(Untis.unexpectedText)"])
+            XCTAssertEqual(cd.errors, ["homework": versionUngeprueft])   // Anzeige: mit der Version der Schule
+            XCTAssertEqual(cd.errorsReport, ["homework": "0: \(Untis.unexpectedText)"])   // Diagnose: fester Text (SI-7)
             XCTAssertTrue(!cd.lessons.isEmpty && !cd.exams.isEmpty)
         }
         XCTAssertEqual(acc.error, "")
     }
 
+    func testUnerwarteteAntwortOhneBekannteVersionOhneHinweis() throws {
+        config("startseite=0")
+        config("fehler=rest/view/v1/classreg/homework/list:kaputt")
+        let acc = try abruf()
+        XCTAssertEqual(acc.children[0].errors, ["homework": Untis.unexpectedText])
+        XCTAssertEqual(acc.serverVersion, "")
+    }
+
+    /** Verbindungsfehler und 403 bleiben, wie sie sind. */
+    func testNurUnerwarteteAntwortenNennenDieVersion() throws {
+        config("fehler=\(rest)messages:403,classreg/absences:503")
+        let acc = try abruf("max")
+        XCTAssertEqual(Array(acc.children[0].errors.keys), ["absences"])
+        XCTAssertFalse(acc.children[0].errors["absences"]!.contains("nicht geprüft"))
+        XCTAssertTrue(!acc.messagesError.isEmpty && !acc.messagesError.contains("nicht geprüft"))
+    }
+
+    /// Eine geänderte Schulversion liefert typisch HTML statt JSON: auch das nennt die Version, die Diagnose behält „kein JSON“.
     func testBereichMitHtmlStattJson() throws {
         config("fehler=\(rest)exams:keinjson")
         let cd = try abruf().children[0]
         XCTAssertEqual(Array(cd.errors.keys), ["exams"])
-        XCTAssertTrue(cd.errors["exams"]?.hasPrefix("Unerwartete Antwort") ?? false)
+        XCTAssertEqual(cd.errors["exams"], versionUngeprueft)
+        XCTAssertEqual(cd.errorsReport["exams"], "0: \(Texte.fehlerKeinJsonKurz)")
         XCTAssertFalse(cd.homework.isEmpty)
     }
 
+    func testHtmlStattJsonOhneBekannteVersionBleibtDerAlteText() throws {
+        config("startseite=0")
+        config("fehler=\(rest)exams:keinjson")
+        let text = try abruf().children[0].errors["exams"] ?? ""
+        XCTAssertTrue(text.hasPrefix("Unerwartete Antwort (") && text.contains("kein JSON") && !text.contains("nicht geprüft"), text)
+    }
+
+    func testHtmlStattJsonImKlassenbuchNenntDieVersion() throws {
+        config("fehler=classreg/classregevents:keinjson")
+        let cd = try abruf().children[0]
+        XCTAssertEqual(cd.errors["classreg"], versionUngeprueft)
+        XCTAssertEqual(methoden("getClassregEvents").count, 0)   // keine Absage: kein Rückfall
+    }
+
     func testBereichMitTextStattListeImRpc() throws {
-        config("fehler=getClassregEvents:kaputt")
+        config("classregWeb=404&fehler=getClassregEvents:kaputt")
         let cd = try abruf().children[0]
         XCTAssertEqual(Array(cd.errors.keys), ["classreg"])
+        XCTAssertFalse(cd.lessons.isEmpty)
+    }
+
+    func testBereichMitTextStattZeilenImWebAbruf() throws {
+        config("fehler=classreg/classregevents:kaputt")
+        let cd = try abruf().children[0]
+        XCTAssertEqual(Array(cd.errors.keys), ["classreg"])
+        XCTAssertEqual(cd.errors["classreg"], versionUngeprueft)
+        XCTAssertEqual(methoden("getClassregEvents").count, 0)   // keine Absage: kein Rückfall
         XCTAssertFalse(cd.lessons.isEmpty)
     }
 
@@ -140,6 +184,23 @@ final class AbrufTests: XCTestCase {
         XCTAssertEqual(fehler?.report, "0: \(Untis.unexpectedText)")
         // ein Fehler des Zugangs geht weiter
         XCTAssertThrowsError(try Untis.guarded { () throws -> Int in throw UntisError(-8504, "x", account: true) })
+    }
+
+    /// Die Ausnahme im Auslesen läuft durch dieselbe Stelle wie im Abruf (Untis.abrufen): Anzeige mit Version, Diagnose fest.
+    func testAusnahmeBeimAuslesenNenntImAbrufDieVersion() throws {
+        struct Boese: Error {}
+        let version = try Session(mock, school).serverVersion()
+        XCTAssertEqual(version, "2027.5.4")
+        var errors: [String: String] = [:], report: [String: String] = [:]
+        let liste = try Untis.abrufen("exams", version: version, hatAlt: false, errors: &errors, report: &report,
+                                      last: { [Int]() }) { () throws -> [Int] in throw Boese() }
+        XCTAssertEqual(liste, [])
+        XCTAssertEqual(errors, ["exams": versionUngeprueft])
+        XCTAssertEqual(report, ["exams": "0: \(Untis.unexpectedText)"])
+        errors = [:]; report = [:]   // ohne Version: der feste Text
+        _ = try Untis.abrufen("exams", version: "", hatAlt: false, errors: &errors, report: &report,
+                              last: { [Int]() }) { () throws -> [Int] in throw Boese() }
+        XCTAssertEqual(errors, ["exams": Untis.unexpectedText])
     }
 
     func testUnmoeglicheTageZaehlenNicht() throws {
@@ -213,7 +274,7 @@ final class AbrufTests: XCTestCase {
         XCTAssertEqual(arten(acc), arten(gut))
         XCTAssertEqual(Array(acc.children[0].errors.keys), ["absences"])
         config("reset=1")
-        config("fehler=getClassregEvents:abbruch")
+        config("fehler=classreg/classregevents:abbruch")
         acc = try abruf(previous: gut)
         XCTAssertEqual(arten(acc), arten(gut))
         XCTAssertEqual(Array(acc.children[0].errors.keys), ["classreg"])
@@ -307,7 +368,7 @@ final class AbrufTests: XCTestCase {
     }
 
     func testKlassenbuchOhneElementBei32602() throws {
-        config("classregElement=0")
+        config("classregWeb=404&classregElement=0")
         let cd = try abruf("max").children[0]
         XCTAssertEqual(methoden("getClassregEvents").map { truthy($0["element"]) }, [true, false])
         XCTAssertEqual(cd.classreg.filter { $0.kind == "entry" }.count, 2)
@@ -323,7 +384,116 @@ final class AbrufTests: XCTestCase {
 
     func testKlassenbucheintraegeVorAbwesenheiten() throws {
         try abruf("max")
-        let wege = verlauf.map { $0.s("method") == "getClassregEvents" ? "getClassregEvents" : $0.s("path") }
-        XCTAssertLessThan(wege.firstIndex(of: "getClassregEvents") ?? Int.max, wege.firstIndex { $0.hasSuffix("absences/students") } ?? -1)
+        let wege = verlauf.map { $0.s("path") }
+        XCTAssertLessThan(wege.firstIndex { $0.hasSuffix("classreg/classregevents") } ?? Int.max, wege.firstIndex { $0.hasSuffix("absences/students") } ?? -1)
+    }
+
+    func testWebAbrufZuerstJsonRpcNurAlsRueckfall() throws {
+        try abruf("max")
+        XCTAssertEqual(methoden("getClassregEvents").count, 0)
+        let web = pfade("classreg/classregevents")
+        XCTAssertEqual(web.count, 1)
+        XCTAssertTrue(truthy(web[0]["cookie"]) && !truthy(web[0]["auth"]))   // Sitzungs-Cookie wie bei den Abwesenheiten
+        let start = verlauf.filter { $0.s("path") == "/WebUntis/" }
+        XCTAssertEqual(start.count, 1)
+        XCTAssertTrue(!truthy(start[0]["cookie"]) && !truthy(start[0]["auth"]))   // die Startseite geht ohne Cookie und Token (SI-4)
+        for status in [400, 403, 404, 405] {   // abgewiesen: Rückfall auf JSON-RPC
+            config("reset=1&classregWeb=\(status)")
+            let cd = try abruf("max").children[0]
+            XCTAssertEqual(cd.classreg.filter { $0.kind == "entry" }.count, 2, "\(status)")
+            XCTAssertEqual(cd.errors, [:], "\(status)")
+            XCTAssertFalse(methoden("getClassregEvents").isEmpty, "\(status)")
+        }
+    }
+
+    func testWebAbrufMitVerbindungsfehlerBleibtEinVerbindungsfehler() throws {
+        let gut = try abruf("max")
+        config("fehler=classreg/classregevents:503")
+        let acc = try abruf("max", previous: gut)
+        XCTAssertEqual(Array(acc.children[0].errors.keys), ["classreg"])
+        XCTAssertEqual(acc.children[0].classreg.map { $0.kind }.sorted(), gut.children[0].classreg.map { $0.kind }.sorted())
+        XCTAssertEqual(methoden("getClassregEvents").count, 0)   // kein Rückfall bei 503
+    }
+
+    /// Web-Abruf abgewiesen (404), der Rückfall bricht ab: kein „nicht freigegeben“, die letzten Einträge bleiben.
+    func testVerbindungsfehlerImRpcRueckfallBleibtEinVerbindungsfehler() throws {
+        let gut = try abruf("max")
+        config("classregWeb=404&fehler=getClassregEvents:abbruch")
+        let acc = try abruf("max", previous: gut)
+        XCTAssertEqual(Array(acc.children[0].errors.keys), ["classreg"])
+        XCTAssertTrue(acc.children[0].errors["classreg"]?.hasPrefix("Keine Verbindung") ?? false, "\(acc.children[0].errors)")
+        XCTAssertNotEqual(acc.children[0].errors["classreg"], Rules.classregNotOffered)
+        XCTAssertEqual(acc.children[0].classreg.map { $0.kind }.sorted(), gut.children[0].classreg.map { $0.kind }.sorted())
+    }
+
+    func testWebAbrufFragt60TageBisHeute() throws {
+        try abruf()
+        let web = pfade("classreg/classregevents")
+        XCTAssertEqual(web.count, 2)   // je Kind einer
+        XCTAssertEqual(web.map { $0.i("von") }, [60, 60])
+        XCTAssertEqual(web.map { $0.i("bis") }, [0, 0])
+    }
+
+    func testKlassenbuchUeberDenWebAbruf() throws {
+        config("classreg=0")   // ohne JSON-RPC: die Einträge kommen trotzdem, kein „nicht freigegeben“
+        let acc = try abruf()
+        let max = acc.children[0], mia = acc.children[1]
+        XCTAssertEqual(max.errors, [:])
+        let e = max.classreg.filter { $0.kind == "entry" }
+        XCTAssertEqual(e.map { $0.title }, ["Hausübung vergessen", "Mitarbeit"])   // Zahlformat; zweite Zeile: ISO-Text, Kategorie statt Grund
+        XCTAssertEqual(e.map { $0.subject }, ["Deutsch", "Mathematik"])
+        XCTAssertEqual(e.map { $0.text }, ["", "Sehr gute Mitarbeit bei der Gruppenarbeit"])
+        XCTAssertTrue(e.allSatisfy { $0.date > 20200101 })
+        XCTAssertEqual(mia.classreg.filter { $0.kind == "entry" }.map { $0.title }, ["Turnsachen vergessen"])
+    }
+
+    func testKlassenbuchNurZeilenDesKindes() throws {
+        config("classregFremd=1")
+        let titel = try abruf("max").children[0].classreg.filter { $0.kind == "entry" }.map { $0.title }
+        XCTAssertEqual(titel, ["Hausübung vergessen", "Mitarbeit", "Ohne Kennung"])   // fremdes Kind weg, ohne studentId bleibt
+    }
+
+    func testServerVersionAusDerStartseite() throws {
+        let acc = try abruf("max")
+        XCTAssertEqual(acc.serverVersion, "2027.5.4")
+        let back = try JSONDecoder().decode(AccountData.self, from: JSONEncoder().encode(acc))   // Zwischenspeicher
+        XCTAssertEqual(back.serverVersion, "2027.5.4")
+        for startseite in [0, 2] {   // 404 und eine Seite ohne Version: unbekannt, kein Fehler
+            config("startseite=\(startseite)")
+            let a = try abruf("max")
+            XCTAssertEqual(a.serverVersion, "")
+            XCTAssertEqual(a.error, "")
+            XCTAssertEqual(a.children[0].errors, [:])
+        }
+    }
+
+    /// SI-5: eine 302 (hier auf http://, mit Version) heißt „unbekannt“; kein Fehler, ein Abruf, nie das Ziel.
+    func testStartseiteMitWeiterleitungWirdNichtVerfolgt() throws {
+        config("startseite=3")
+        let acc = try abruf("max")
+        XCTAssertEqual(acc.serverVersion, "")
+        XCTAssertEqual(acc.error, "")
+        XCTAssertEqual(acc.children[0].errors, [:])
+        XCTAssertEqual(verlauf.filter { $0.s("path") == "/WebUntis/" }.count, 1)
+        XCTAssertEqual(verlauf.filter { $0.s("path").hasPrefix("/WebUntis/static/") }.count, 0)
+    }
+
+    func testZwischenspeicherOhneVersionLaesstSichLesen() throws {
+        var acc = try abruf("max")
+        acc.serverVersion = "2027.5.4"
+        var json = try JSONSerialization.jsonObject(with: JSONEncoder().encode(acc)) as! [String: Any]
+        json.removeValue(forKey: "serverVersion")
+        let old = try JSONDecoder().decode(AccountData.self, from: JSONSerialization.data(withJSONObject: json))
+        XCTAssertEqual(old.serverVersion, "")
+        XCTAssertEqual(old.children.count, 1)
+    }
+
+    func testVersionNurAusZiffern() {
+        for (html, erwartet) in [("<script src=\"https://c.example/WebUntis/static/2027.5.4/a.js\">", "2027.5.4"),
+                                 ("static/2026.11.12/x static/2027.1.1/y", "2026.11.12"),
+                                 ("static/abc.1.2/", ""), ("static/2027.5/", ""), ("", ""),
+                                 ("static/2027.5.4\"><script>alert(1)</script>", "2027.5.4")] {
+            XCTAssertEqual(Session.version(in: html), erwartet, html)
+        }
     }
 }

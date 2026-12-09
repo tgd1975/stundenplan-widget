@@ -87,6 +87,7 @@ sind Texte und Namen durch `<Text, N Zeichen>` ersetzt, Kennungen (Zahlen unter 
 und Schlüssel aus Ziffern) durch fortlaufende Nummern 1, 2, 3 …, Geburtsdaten durch `<Datum>`, Listen
 auf drei Einträge gekürzt. Fehler stehen nur als fester Text „<Code>: <Text>“ da, ohne Server, Schule,
 Benutzer, Klasse und ohne Text der Schule; Passwort, Token und Sitzungsschlüssel kommen nicht hinein.
+Je Zugang steht `serverVersion` im Bericht (die WebUntis-Version der Schule, nur Ziffern und Punkte, `""` = unbekannt).
 Der Bericht erscheint zur Durchsicht und lässt sich über den Teilen-Dialog des Systems weitergeben.
 Es entsteht keine Datei. Die Testfälle der Regeln (`gemeinsam/faelle/diagnose.json`)
 teilen sich alle Plattformen; sie laufen in `DiagnoseTest` (JVM) und `DiagnoseDeviceTest` (Gerät).

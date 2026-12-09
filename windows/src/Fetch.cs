@@ -64,6 +64,7 @@ namespace StundenplanWidget
             acc.FetchedAt = DateTime.Now;
             try
             {
+                acc.ServerVersion = s.ServerVersion();
                 var kids = s.Children();
                 UntisException ignored;
                 var grid = Guarded<List<TimeUnit>>(s.GetTimegrid, out ignored) ?? new List<TimeUnit>();
@@ -75,7 +76,8 @@ namespace StundenplanWidget
                         foreach (var c in previous.Children) if (c.Child.Id == kid.Id) { old = c; break; }
                     Child k = kid;
                     ChildData old2 = old;
-                    cd.Lessons = Section(cd, "timetable", old != null, delegate
+                    string version = acc.ServerVersion;
+                    cd.Lessons = Section(cd, "timetable", old != null, version, delegate
                     {
                         List<Lesson> lessons;
                         try { lessons = s.GetUpcoming(k.Id, 5, today); }
@@ -97,12 +99,12 @@ namespace StundenplanWidget
                         k.ClassId = old2.Child.ClassId; k.ClassName = old2.Child.ClassName;
                         return old2.Lessons;
                     });
-                    cd.Homework = Section(cd, "homework", old != null, delegate { return s.GetHomework(k, today); }, delegate { return old2.Homework; });
-                    cd.Exams = Section(cd, "exams", old != null, delegate { return s.GetExams(k, today); }, delegate { return old2.Exams; });
+                    cd.Homework = Section(cd, "homework", old != null, version, delegate { return s.GetHomework(k, today); }, delegate { return old2.Homework; });
+                    cd.Exams = Section(cd, "exams", old != null, version, delegate { return s.GetExams(k, today); }, delegate { return old2.Exams; });
                     // Klassenbucheinträge und Abwesenheiten: zwei Abrufe mit eigenem Fehler, eine Liste (Zwischenspeicher)
-                    cd.Classreg.AddRange(Section(cd, "classreg", old != null, delegate { return s.GetClassreg(k, today); },
+                    cd.Classreg.AddRange(Section(cd, "classreg", old != null, version, delegate { return s.GetClassreg(k, today); },
                                                  delegate { return ClassregOf(old2, true); }));
-                    cd.Classreg.AddRange(Section(cd, "absences", old != null, delegate { return s.GetAbsences(k, today); },
+                    cd.Classreg.AddRange(Section(cd, "absences", old != null, version, delegate { return s.GetAbsences(k, today); },
                                                  delegate { return ClassregOf(old2, false); }));
                     acc.Children.Add(cd);
                 }
@@ -110,7 +112,11 @@ namespace StundenplanWidget
                 var kept = new List<MessageItem>();
                 if (previous != null) foreach (var m in previous.Messages) if (m.Kind == "message") kept.Add(m);
                 acc.Messages = s.GetMessages(today, previous != null ? kept : null, out messagesError);
-                if (messagesError != null) { acc.MessagesError = messagesError.Message; acc.MessagesErrorReport = messagesError.Report(); }
+                if (messagesError != null)
+                {
+                    messagesError = WithVersion(messagesError, acc.ServerVersion);
+                    acc.MessagesError = messagesError.Message; acc.MessagesErrorReport = messagesError.Report();
+                }
                 if (kids.Count == 0) acc.Error = Texte.FehlerKeineSchueler;
             }
             finally { s.Logout(); }
@@ -118,11 +124,12 @@ namespace StundenplanWidget
         }
 
         /// Einen Bereich abrufen; bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1).
-        static List<T> Section<T>(ChildData cd, string section, bool hasOld, Func<List<T>> fn, Func<List<T>> last)
+        public static List<T> Section<T>(ChildData cd, string section, bool hasOld, string version, Func<List<T>> fn, Func<List<T>> last)
         {
             UntisException err;
             var value = Guarded<List<T>>(fn, out err);
             if (err == null) return value ?? new List<T>();
+            err = WithVersion(err, version);
             cd.Errors[section] = err.Message; cd.ErrorsReport[section] = err.Report();
             return err.Connection && hasOld ? last() : new List<T>();
         }

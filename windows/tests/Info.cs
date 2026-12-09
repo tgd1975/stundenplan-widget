@@ -72,12 +72,14 @@ partial class T
         string erwartet = "Verbindung OK.\n\n"
             + "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
             + "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
-            + "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler";
+            + "✓ 1 Mitteilung/Nachricht\n\nWebUntis-Version: unbekannt\n\n⚠ Dies ist ein Fehler";
         Check("Verbindungstest: ganzer Text wie unter Linux", Views.Describe(acc) == erwartet, Views.Describe(acc));
         var keineKinder = new AccountData(); keineKinder.MessagesError = "Keine Berechtigung.";
         Check("Verbindungstest: ohne Kinder und ohne Fehler nicht rot", !Views.IsError(keineKinder), "");
         Check("Verbindungstest: Fehler des Zugangs ist rot", Views.IsError(acc), "");
-        Check("Verbindungstest: nur Mitteilungen gesperrt", Views.Describe(keineKinder) == "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.", Views.Describe(keineKinder));
+        Check("Verbindungstest: nur Mitteilungen gesperrt", Views.Describe(keineKinder) == "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.\n\nWebUntis-Version: unbekannt", Views.Describe(keineKinder));
+        keineKinder.ServerVersion = "2027.5.4";
+        Check("Verbindungstest: mit Version", Views.Describe(keineKinder) == "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.\n\nWebUntis-Version: 2027.5.4", Views.Describe(keineKinder));
         // gesperrte Bereiche in der Reihenfolge der Reiter, unabhängig von der Reihenfolge des Eintragens; Unbekanntes danach
         var zwei = new ChildData(); zwei.Child = new Child(); zwei.Child.Name = "Max Muster"; zwei.Child.ClassName = "8b";
         zwei.Errors["absences"] = "A."; zwei.Errors["zeug"] = "Z."; zwei.Errors["homework"] = "H.";

@@ -415,6 +415,9 @@ enum Texte {
         "Unerwartete Antwort (\(was))."
     }
     static let fehlerUnerwartetKurz = "Unerwartete Antwort."
+    static func fehlerUnerwartetVersion(_ version: String) -> String {
+        "Unerwartete Antwort – mit WebUntis \(version) nicht geprüft."
+    }
     static func fehlerWebuntisCode(_ code: String, _ meldung: String) -> String {
         "WebUntis-Fehler \(code): \(meldung)"
     }
@@ -740,6 +743,10 @@ enum Texte {
         "nicht verfügbar – \(fehler)"
     }
     static let testVerbindungOk = "Verbindung OK."
+    static func testWebuntisVersion(_ version: String) -> String {
+        "WebUntis-Version: \(version)"
+    }
+    static let testWebuntisVersionUnbekannt = "WebUntis-Version: unbekannt"
     static func uebersichtEintragDetail(_ tag: String, _ titel: String) -> String {
         "\(tag): \(titel)"
     }

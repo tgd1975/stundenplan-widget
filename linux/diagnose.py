@@ -103,9 +103,10 @@ def write_diagnose(cfg: konfig.Config, out: Path, say=print):
     ids: dict = {}   # Kennung → Ersatznummer, für den ganzen Bericht (SI-7)
     for i, acc in enumerate(a for a in cfg.accounts if a.complete):
         trace: list = []
-        entry = {"account": i + 1, "error": None}
+        entry = {"account": i + 1, "error": None, "serverVersion": ""}
         try:
             data = u.fetch_account(acc.server, acc.school, acc.user, schluessel.require_password(acc), acc.className, trace=trace)
+            entry["serverVersion"] = data.serverVersion   # nur Ziffern und Punkte (VERSION_RE), „“ = unbekannt
             entry["children"] = len(data.children)
             entry["sectionErrors"] = [cd.errorsReport for cd in data.children]
             entry["messagesError"] = data.messagesErrorReport

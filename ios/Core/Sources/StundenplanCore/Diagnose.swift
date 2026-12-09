@@ -177,6 +177,7 @@ final class DiagnoseTrace {
 struct DiagnoseAccount {
     let index: Int                 // ab 1
     var error: String?
+    var serverVersion: String = ""   // nur Ziffern und Punkte, "" = unbekannt
     var children: Int?
     var sectionErrors: [[String: String]]?
     var messagesError: String?
@@ -419,6 +420,7 @@ enum Diagnose {
         }
         do {
             let data = try Untis.fetchAccount(server, school, user, password, className: className, today: today, trace: trace)
+            entry.serverVersion = data.serverVersion
             entry.children = data.children.count
             entry.sectionErrors = data.children.map { $0.errorsReport }
             entry.messagesError = data.messagesErrorReport
@@ -444,7 +446,8 @@ enum Diagnose {
     /** Der Bericht als Text im Format von `json.dumps(report, indent=1, ensure_ascii=False)`. */
     static func report(accounts: [DiagnoseAccount], created: DateTime = DateTime.now) -> String {
         let accountTexts = accounts.map { a -> String in
-            var pairs: [(String, String)] = [("account", String(a.index)), ("error", a.error.map { JSON.quote($0) } ?? "null")]
+            var pairs: [(String, String)] = [("account", String(a.index)), ("error", a.error.map { JSON.quote($0) } ?? "null"),
+                                          ("serverVersion", JSON.quote(a.serverVersion))]
             if let n = a.children { pairs.append(("children", String(n))) }
             if let s = a.sectionErrors {
                 pairs.append(("sectionErrors", array(s.map { sectionObject($0, 4) }, 3)))
