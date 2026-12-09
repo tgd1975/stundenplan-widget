@@ -74,32 +74,41 @@ final class StoreTests: StoreTestCase {
      * zur Seite gelegte; fremde Dateien bleiben unangetastet. Auf Linux gibt es die Markierung nicht.
      */
     func testStoreFilesExcludedFromBackup() throws {
-        #if os(iOS)
-        XCTAssertTrue(PrivateFiles.excludeFromBackup)
-        #else
+        // Die Kern-Tests laufen am Mac und unter Linux, nie als iOS: der Vorgabewert des iPhones steht deshalb im Quelltext.
+        let source = try String(contentsOf: URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .deletingLastPathComponent().deletingLastPathComponent()
+            .appendingPathComponent("Sources/StundenplanCore/PrivateFiles.swift"), encoding: .utf8)
+        XCTAssertTrue(source.contains("#if os(iOS)\n    static var excludeFromBackup = true\n    #else\n    static var excludeFromBackup = false\n"),
+                      "iPhone: Dateien des Speichers ohne Backup, Mac und Linux mit")
+        #if !os(iOS)
         XCTAssertFalse(PrivateFiles.excludeFromBackup, "Mac: Time Machine sichert weiter")
         #endif
         #if canImport(Darwin)
-        let before = PrivateFiles.excludeFromBackup
-        PrivateFiles.excludeFromBackup = true
-        defer { PrivateFiles.excludeFromBackup = before }
         func excluded(_ name: String) throws -> Bool? {
             try dir.appendingPathComponent(name).resourceValues(forKeys: [.isExcludedFromBackupKey]).isExcludedFromBackup
         }
+        // Mac-Vorgabe: nichts wird markiert
+        try store.saveAccount(account("m1"), password: "x")
+        XCTAssertEqual(try excluded("config.json"), false)
+        try FileManager.default.removeItem(at: dir.appendingPathComponent("config.json"))
+
+        let before = PrivateFiles.excludeFromBackup
+        PrivateFiles.excludeFromBackup = true
+        defer { PrivateFiles.excludeFromBackup = before }
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         try Data("{}".utf8).write(to: dir.appendingPathComponent("state-alt.json"))   // vor dem Update angelegt
         try Data("x".utf8).write(to: dir.appendingPathComponent("fremd.txt"))
-        let store = try Store(dir: dir, secrets: secrets, ownFolder: false)
-        try store.saveAccount(account(), password: "x")
-        store.saveData(account(), AccountData(fetchedAt: 1))
-        store.errors.log(UntisError(1, "x"))
+        let phone = try Store(dir: dir, secrets: secrets, ownFolder: false)
+        try phone.saveAccount(account(), password: "x")
+        phone.saveData(account(), AccountData(fetchedAt: 1))
+        phone.errors.log(UntisError(1, "x"))
         FileRunState(url: dir.appendingPathComponent("runtime.json")).setLoading(true)
         for name in ["config.json", "state-a1.json", "state-alt.json", "error.log", "runtime.json"] {
             XCTAssertEqual(try excluded(name), true, name)
         }
         XCTAssertEqual(try excluded("fremd.txt"), false)
         try Data("kaputt".utf8).write(to: dir.appendingPathComponent("config.json"))   // überschreibt, Markierung bleibt
-        _ = store.loadConfig()
+        _ = phone.loadConfig()
         XCTAssertEqual(try excluded("config.unlesbar.json"), true, "zur Seite gelegt, weiter ohne Backup")
         #endif
     }

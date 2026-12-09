@@ -23,8 +23,9 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
   meldet „Datenaustausch mit Widgets: nicht verfügbar“.
 - **Speicherordner (SI-6):** Der Ordner ist die Wurzel der App Group und gehört dem System (dort liegt auch `Library/`);
   die App ändert weder seine Rechte noch die von Unterordnern oder fremden Dateien, nur ihre eigenen Dateien
-  (`config.json`, `state-<id>.json`, `widgets.json`, `runtime.json`, `refresh.lock`, `error.log`) bekommen `0600` und den
-  Dateischutz „bis zum ersten Entsperren“. Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner: die App
+  (`config.json`, `state-<id>.json`, `widgets.json`, `runtime.json`, `refresh.lock`, `error.log`) bekommen `0600`, den
+  Dateischutz „bis zum ersten Entsperren“ und `isExcludedFromBackup` (kein iCloud- und kein Computer-Backup;
+  der Mac bleibt in Time Machine). Lässt sich der Ordner nicht anlegen, gibt es keinen Ausweichordner: die App
   speichert nichts und meldet es (`Phone.store.isAvailable`, Text `einst_speicher_nicht_verfuegbar`).
 - **Passwörter** im Schlüsselbund (Zugriffsgruppe = App Group, `AfterFirstUnlockThisDeviceOnly`),
   damit die Widgets auch bei gesperrtem Gerät laden können.
