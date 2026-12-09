@@ -124,7 +124,7 @@ namespace StundenplanWidget
         }
 
         /// Einen Bereich abrufen; bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1).
-        static List<T> Section<T>(ChildData cd, string section, bool hasOld, string version, Func<List<T>> fn, Func<List<T>> last)
+        public static List<T> Section<T>(ChildData cd, string section, bool hasOld, string version, Func<List<T>> fn, Func<List<T>> last)
         {
             UntisException err;
             var value = Guarded<List<T>>(fn, out err);

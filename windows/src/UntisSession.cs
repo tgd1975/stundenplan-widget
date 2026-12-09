@@ -268,7 +268,7 @@ namespace StundenplanWidget
         static void ExpectList(object res) { if (Json.Truthy(res) && !(res is IList)) throw Unexpected(); }
         static void ExpectObject(object res) { if (Json.Truthy(res) && !(res is IDictionary<string, object>)) throw Unexpected(); }
 
-        static UntisException ParseFailure(string what) { return new UntisException(0, Texte.FehlerKeinJson(what) + " " + Texte.HinweisServerPruefen, NoJsonFixed); }
+        static UntisException ParseFailure(string what) { return new UntisException(0, Texte.FehlerKeinJson(what) + " " + Texte.HinweisServerPruefen, NoJsonFixed) { UnexpectedAnswer = true }; }
 
         static object ParseJson(string text, string what)
         {

@@ -166,6 +166,21 @@ partial class T
                 int entries = 0; foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
                 Check("Web-Abruf " + status + ": Rückfall auf JSON-RPC", entries == 2 && cd.Errors.Count == 0 && Calls("getClassregEvents").Count > 0, status.ToString());
             }
+            MockConfig("reset=1"); gut = Abruf("max", null);
+            var zeitraum = new List<string>();
+            foreach (var e in trail) if (Json.Str(e, "path").EndsWith("classreg/classregevents")) zeitraum.Add(Json.Int(e, "von") + "-" + Json.Int(e, "bis"));
+            Check("Web-Abruf fragt 60 Tage bis heute", string.Join(",", zeitraum.ToArray()) == "60-0", string.Join(",", zeitraum.ToArray()));
+            MockConfig("reset=1"); MockConfig("startseite=3");
+            var umgeleitet = Abruf("max", null);
+            int startseiten302 = 0, ziele = 0;
+            foreach (var e in trail) { string pfad = Json.Str(e, "path"); if (pfad == "/WebUntis/") startseiten302++; if (pfad.StartsWith("/WebUntis/static/")) ziele++; }
+            Check("Startseite mit Weiterleitung wird nicht verfolgt (SI-5): Version unbekannt, kein Fehler, ein Abruf, nie das Ziel",
+                  umgeleitet.ServerVersion == "" && umgeleitet.Error == "" && umgeleitet.Children[0].Errors.Count == 0 && startseiten302 == 1 && ziele == 0, umgeleitet.ServerVersion + " " + startseiten302 + " " + ziele);
+            MockConfig("reset=1"); MockConfig("classregWeb=404&fehler=getClassregEvents:abbruch");
+            var rpcAus = Abruf("max", gut);
+            Check("Web-Abruf 404, Rückfall bricht ab: Verbindungsfehler statt „nicht freigegeben“, letzte Daten bleiben",
+                  Keys(rpcAus.Children[0].Errors) == "classreg" && rpcAus.Children[0].Errors["classreg"].StartsWith("Keine Verbindung")
+                  && rpcAus.Children[0].Errors["classreg"] != Views.ClassregNotOffered && Kinds(rpcAus.Children[0].Classreg) == Kinds(gut.Children[0].Classreg), Keys(rpcAus.Children[0].Errors));
             MockConfig("reset=1"); MockConfig("fehler=classreg/classregevents:503");
             var withError = Abruf("max", gut);
             Check("Web-Abruf 503: Verbindungsfehler, letzte Daten bleiben, kein Rückfall",
@@ -407,9 +422,17 @@ partial class T
                   && acc.MessagesError.Length > 0 && !acc.MessagesError.Contains("nicht geprüft"), "");
             MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:keinjson");
             var cd0 = Abruf("eltern", null).Children[0];
-            Check("HTML statt JSON: Fehler des Bereichs", Keys(cd0.Errors) == "exams" && cd0.Errors["exams"].StartsWith("Unerwartete Antwort") && cd0.Homework.Count > 0, Keys(cd0.Errors));
-            Check("HTML statt JSON (REST): Hinweis auf die Server-Adresse, fester Text ohne Hinweis (RFE-2)",
-                  cd0.Errors["exams"].EndsWith("Server-Adresse prüfen.") && cd0.ErrorsReport["exams"] == "0: " + UntisClient.NoJsonFixed && !UntisClient.NoJsonFixed.Contains("Adresse"), cd0.Errors["exams"]);
+            Check("HTML statt JSON: Fehler des Bereichs", Keys(cd0.Errors) == "exams" && cd0.Homework.Count > 0, Keys(cd0.Errors));
+            Check("HTML statt JSON (REST): Anzeige mit Version, fester Text der Diagnose „kein JSON“ ohne Hinweis (RFE-2)",
+                  cd0.Errors["exams"] == "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft." && cd0.ErrorsReport["exams"] == "0: " + UntisClient.NoJsonFixed && !UntisClient.NoJsonFixed.Contains("Adresse"), cd0.Errors["exams"]);
+            MockConfig("reset=1"); MockConfig("startseite=0"); MockConfig("fehler=" + RestPath + "exams:keinjson");
+            string ohneVersion = Abruf("eltern", null).Children[0].Errors["exams"];
+            Check("HTML statt JSON, Version unbekannt: der alte Text mit Hinweis",
+                  ohneVersion.StartsWith("Unerwartete Antwort (") && ohneVersion.Contains("kein JSON") && ohneVersion.EndsWith("Server-Adresse prüfen.") && !ohneVersion.Contains("nicht geprüft"), ohneVersion);
+            MockConfig("reset=1"); MockConfig("fehler=classreg/classregevents:keinjson");
+            cd0 = Abruf("eltern", null).Children[0];
+            Check("HTML statt JSON im Web-Abruf des Klassenbuchs: mit Version, kein Rückfall",
+                  Keys(cd0.Errors) == "classreg" && cd0.Errors["classreg"] == "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft." && Calls("getClassregEvents").Count == 0, Keys(cd0.Errors));
             Check("-8509: Hinweis auf die Klasse im Abruf, nicht im festen Text (RFE-2)",
                   UntisClient.ErrorText(-8509, "x").EndsWith("Klasse eintragen.") && !UntisClient.ErrorFixed(-8509).Contains("eintragen"), UntisClient.ErrorText(-8509, "x"));
             MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-8509");
@@ -425,6 +448,14 @@ partial class T
             UntisException err;
             int nichts = UntisClient.Guarded<int>(delegate { throw new InvalidOperationException("x"); }, out err);
             Check("Ausnahme beim Auslesen: fester Text", nichts == 0 && err != null && err.Message == "Unerwartete Antwort." && err.Report() == "0: Unerwartete Antwort.", "");
+            var abschnitt = new ChildData(new Child(1, "Max"));   // dieselbe Stelle wie im Abruf (Section): Anzeige mit Version, Diagnose fest
+            string version = new UntisClient(Mock, "gym-musterstadt").ServerVersion();
+            UntisClient.Section<int>(abschnitt, "exams", false, version, delegate { throw new InvalidOperationException("x"); }, delegate { return new List<int>(); });
+            Check("Ausnahme beim Auslesen im Abruf: Anzeige mit Version, Diagnose fester Text",
+                  version == "2027.5.4" && abschnitt.Errors["exams"] == "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft." && abschnitt.ErrorsReport["exams"] == "0: Unerwartete Antwort.", version);
+            abschnitt = new ChildData(new Child(1, "Max"));
+            UntisClient.Section<int>(abschnitt, "exams", false, "", delegate { throw new InvalidOperationException("x"); }, delegate { return new List<int>(); });
+            Check("Ausnahme beim Auslesen ohne Version: der feste Text", abschnitt.Errors["exams"] == "Unerwartete Antwort.", abschnitt.Errors["exams"]);
             var account = new UntisException(-8504, "x"); account.Account = true;
             Check("Guarded: Fehler des Zugangs geht weiter", Fault(delegate { UntisClient.Guarded<int>(delegate { throw account; }, out err); }) == account, "");
 
