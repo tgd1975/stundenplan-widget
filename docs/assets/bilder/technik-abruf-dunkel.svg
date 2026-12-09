@@ -45,7 +45,7 @@
   <text class="name form-text" x="78" y="288" text-anchor="middle">Darstellung</text>
   <rect class="daten" x="136" y="268" width="78" height="30" rx="6"/>
   <text class="name daten-text" x="175" y="288" text-anchor="middle">Daten</text>
-  <text class="klein" x="121" y="326" text-anchor="middle">holt beides vom Server</text>
+  <text class="klein" x="121" y="326" text-anchor="middle">holt das Aussehen vom Server</text>
 
   <!-- Widget -->
   <rect class="kasten" x="242" y="230" width="222" height="114" rx="12"/>
