@@ -26,6 +26,7 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         self.id = id
         self.kind = kind.key
         self.width = Config.clampWidth(width)
+        compact = kind == .combined             // Vorgabe: das Sammelwidget ist kompakt, der Stundenplan nicht
     }
 
     init(from decoder: Decoder) throws {
@@ -33,7 +34,8 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         id = try c.decode(String.self, forKey: .id)
         kind = WidgetKind.of(try? c.decodeIfPresent(String.self, forKey: .kind))?.key ?? WidgetKind.timetable.key
         kid = (try? c.decodeIfPresent(String.self, forKey: .kid)) ?? WidgetSpec.all
-        compact = (try? c.decodeIfPresent(Bool.self, forKey: .compact)) ?? false
+        // ohne gespeicherten Wert gilt die Vorgabe der Art (Sammel: an); ein gespeichertes „aus“ bleibt aus
+        compact = (try? c.decodeIfPresent(Bool.self, forKey: .compact)) ?? (kind == WidgetKind.combined.key)
         overdue = (try? c.decodeIfPresent(Bool.self, forKey: .overdue)) ?? false
         // ohne sections (auch ältere Einstellungen): alle Bereiche
         let t = (try? c.decodeIfPresent([String].self, forKey: .sections)) ?? []

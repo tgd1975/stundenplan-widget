@@ -110,7 +110,6 @@ final class Board {
         let cfg = config
         var def = WidgetDef(id: store.newId(cfg.widgets.map { $0.id }), kind: kind, width: cfg.defaultWidth)
         def.kid = Rules.kidForWidget(kids().map { $0.key })   // genau ein Kind: das Widget bekommt es fest
-        def.compact = kind == .combined                        // das Sammelwidget ist neu kompakt (eine Zeile je Stunde)
         do { try store.updateConfig { $0.widgets.append(def) } } catch { store.errors.log(error) }
         return def
     }

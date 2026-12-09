@@ -75,6 +75,19 @@ final class BoardTests: StoreTestCase {
         XCTAssertFalse(old.compact); XCTAssertFalse(old.overdue)
     }
 
+    /** Die Vorgabe von Kompakt steckt im WidgetDef selbst: neu, ohne gespeicherten Wert gelesen und in der Demo gilt sie, ein gespeichertes Aus bleibt aus. */
+    func testCompactDefaultOfWidgetDef() throws {
+        XCTAssertTrue(WidgetDef(id: "a", kind: .combined).compact)
+        XCTAssertFalse(WidgetDef(id: "b", kind: .timetable).compact)
+        func read(_ json: String) throws -> WidgetDef { try JSONDecoder().decode(WidgetDef.self, from: Data(json.utf8)) }
+        XCTAssertTrue(try read(#"{"id":"w","kind":"all"}"#).compact)                          // ohne Wert: Vorgabe der Art
+        XCTAssertFalse(try read(#"{"id":"w","kind":"timetable"}"#).compact)
+        XCTAssertFalse(try read(#"{"id":"w","kind":"all","compact":false}"#).compact)         // gespeichert aus bleibt aus
+        XCTAssertTrue(try read(#"{"id":"w","kind":"timetable","compact":true}"#).compact)
+        let demo = try DemoMode.store().loadConfig().widgets
+        XCTAssertEqual(demo.filter { $0.compact }.map { $0.kind }, [WidgetKind.combined.key])
+    }
+
     /** Genau ein Kind: ein neues Widget bekommt es fest, und jedes Widget zeigt es, auch eines mit „alle“ gespeichert. */
     func testSingleKidIsFixedForNewWidget() throws {
         let first = board.add(.timetable)
