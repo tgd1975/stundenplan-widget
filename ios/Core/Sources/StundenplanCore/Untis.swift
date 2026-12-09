@@ -184,12 +184,23 @@ enum Untis {
     }
 
     static func unexpectedResponse(_ what: String) -> UntisError {
-        UntisError(0, Texte.fehlerUnerwartet(what), fixed: Texte.fehlerUnerwartetKurz)
+        UntisError(0, Texte.fehlerUnerwartet(what), fixed: Texte.fehlerUnerwartetKurz, unexpected: true)
     }
 
     /** Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3). */
     static let unexpectedText = Texte.fehlerUnerwartetKurz
-    static var unexpected: UntisError { UntisError(0, unexpectedText) }
+    static var unexpected: UntisError { UntisError(0, unexpectedText, unexpected: true) }
+
+    /**
+     * Eine unerwartete Antwort nennt die WebUntis-Version, mit der sie nicht geprüft ist (Anzeige). Der feste Text der
+     * Diagnose bleibt wie er ist (SI-7: nichts vom Server); ohne bekannte Version und bei jedem anderen Fehler bleibt
+     * alles beim Alten.
+     */
+    static func withVersion(_ e: UntisError, _ version: String) -> UntisError {
+        if !e.unexpected || version.isEmpty { return e }
+        return UntisError(e.code, Texte.fehlerUnerwartetVersion(version), fixed: e.fixed, connection: e.connection,
+                          account: e.account, unexpected: true)
+    }
 
     /**
      * Ein Bereich in einem Aufruf: Ergebnis oder Fehler des Bereichs. Fehler des Zugangs (account) gehen weiter;
@@ -204,6 +215,20 @@ enum Untis {
         } catch {
             return (nil, unexpected)
         }
+    }
+
+    /**
+     * Einen Bereich abrufen: ein Fehler landet mit der Version der Schule in [errors] (Anzeige) und mit festem Text in
+     * [report] (Diagnose); bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1).
+     */
+    static func abrufen<T>(_ section: String, version: String, hatAlt: Bool, errors: inout [String: String],
+                           report: inout [String: String], last: () -> [T], _ fn: () throws -> [T]) throws -> [T] {
+        let (value, err) = try guarded(fn)
+        guard let raw = err else { return value ?? [] }
+        let e = withVersion(raw, version)
+        errors[section] = e.message
+        report[section] = e.report
+        return e.connection && hatAlt ? last() : []
     }
 
     static func classNotFound(_ name: String) -> UntisError {
@@ -239,7 +264,8 @@ enum Untis {
         do {
             return try JSON.parse(text.trimmed)
         } catch {
-            throw UntisError(0, Texte.fehlerKeinJson(what) + " " + Texte.hinweisServerPruefen, fixed: Texte.fehlerKeinJsonKurz)
+            throw UntisError(0, Texte.fehlerKeinJson(what) + " " + Texte.hinweisServerPruefen, fixed: Texte.fehlerKeinJsonKurz,
+                             unexpected: true)
         }
     }
 
@@ -315,6 +341,7 @@ enum Untis {
         s.trace = trace
         try s.login(user, password)
         defer { s.logout() }
+        let version = s.serverVersion()
         let kids = try s.children()
         let grid = try guarded { try s.timegrid() }.0 ?? []
         var children: [ChildData] = []
@@ -325,11 +352,7 @@ enum Untis {
             var report: [String: String] = [:]
             /** Einen Bereich abrufen; bei einem Verbindungsfehler bleiben die letzten Daten (last) stehen (RFE-1). */
             func bereich<T>(_ section: String, last: () -> [T], _ fn: () throws -> [T]) throws -> [T] {
-                let (value, err) = try guarded(fn)
-                guard let e = err else { return value ?? [] }
-                errors[section] = e.message
-                report[section] = e.report
-                return e.connection && old != nil ? last() : []
+                try abrufen(section, version: version, hatAlt: old != nil, errors: &errors, report: &report, last: last, fn)
             }
             let lessons: [Lesson] = try bereich("timetable", last: {
                 kid.classId = old!.child.classId
@@ -361,9 +384,11 @@ enum Untis {
                                       errors: errors, errorsReport: report))
         }
         let msgs = try s.messages(today, previous: previous?.messages.filter { $0.kind == "message" })
+        let msgError = msgs.error.map { withVersion($0, version) }
         let error = kids.isEmpty ? Texte.fehlerKeineSchueler : ""
-        return AccountData(children: children, messages: msgs.messages, messagesError: msgs.error?.message ?? "",
-                           messagesErrorReport: msgs.error?.report ?? "", fetchedAt: nowMillis, error: error, errorCode: 0)
+        return AccountData(children: children, messages: msgs.messages, messagesError: msgError?.message ?? "",
+                           messagesErrorReport: msgError?.report ?? "", fetchedAt: nowMillis, error: error, errorCode: 0,
+                           serverVersion: version)
     }
 }
 
@@ -427,6 +452,22 @@ final class Session {
         let err = root["error"]
         if truthy(err) { throw Untis.rpcError(err) }
         return root["result"] ?? .null
+    }
+
+    /**
+     * WebUntis-Version der Schule aus der Startseite (ein GET ohne Cookie); "" = unbekannt. Scheitert der Abruf oder
+     * steht keine Version darin, ist das kein Fehler. Die Version steht in den Adressen der Skripte
+     * (…/WebUntis/static/2027.5.4/…); nur Ziffern und Punkte werden übernommen (SI-7).
+     */
+    func serverVersion() -> String {
+        guard let (status, text) = try? Untis.http("GET", "\(base)/WebUntis/?school=" + Untis.quote(school), ["Accept": "text/html"]),
+              status == 200 else { return "" }
+        return Session.version(in: text)
+    }
+
+    static func version(in text: String) -> String {
+        guard let r = text.range(of: "static/[0-9]{4}\\.[0-9]{1,4}\\.[0-9]{1,4}\\b", options: .regularExpression) else { return "" }
+        return String(text[r].dropFirst("static/".count))
     }
 
     func login(_ user: String, _ password: String) throws {
@@ -703,9 +744,21 @@ final class Session {
         return data.arr("absences").values.compactMap { Parse.absence($0) }
     }
 
-    /** Klassenbucheinträge (Bereich "classreg"). */
+    /**
+     * Klassenbucheinträge (Bereich "classreg"): zuerst der Web-Abruf der Weboberfläche; scheitert er mit 400, 403, 404
+     * oder 405, der JSON-RPC-Rückfall getClassregEvents. „Nicht freigegeben“ nur, wenn auch der -32601 meldet.
+     */
     func classreg(_ child: Child, _ today: Day) throws -> [ClassregItem] {
         let start = today.plus(Rules.classregFrom)
+        do {
+            let data = try legacy("api/classreg/classregevents", [
+                ("startDate", .int(Int64(start.untis))), ("endDate", .int(Int64(today.untis))),
+                ("studentId", .int(Int64(child.id))),
+            ])
+            if truthy(data["rows"]) && data.arr("rows") == nil { throw Untis.unexpected }
+            return data.arr("rows").objects.compactMap { Parse.classregRow($0, child) }
+        } catch let e as UntisError where [400, 403, 404, 405].contains(e.code) {
+        }
         var out: [ClassregItem] = []
         let params: JSON = ["startDate": .int(Int64(start.untis)), "endDate": .int(Int64(today.untis)),
                             "element": ["id": .int(Int64(child.id)), "type": 5]]

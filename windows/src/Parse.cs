@@ -197,6 +197,23 @@ namespace StundenplanWidget
             return e;
         }
 
+        /// Eine Zeile von api/classreg/classregevents: Datum ← createDate, Grund ← eventReasonName (leer: categoryName),
+        /// Text ← text, Fach ← subjectName. Eine Zeile mit anderer studentId gehört einem anderen Kind; fehlt sie, bleibt
+        /// die Zeile. Nicht angezeigt wird, wer sie angelegt und wer sie bestätigt hat.
+        public static ClassregItem ClassregRow(IDictionary<string, object> x, Child child)
+        {
+            if (x == null) return null;
+            int sid = Json.Int(x, "studentId");
+            if (sid != 0 && sid != child.Id) return null;
+            var c = new ClassregItem();
+            c.Kind = "entry"; c.Date = Date(Json.Get(x, "createDate"));
+            c.Title = Json.Text(Json.Get(x, "eventReasonName"));
+            if (c.Title.Length == 0) c.Title = Json.Text(Json.Get(x, "categoryName"));
+            c.Text = Json.Text(Json.Get(x, "text"));
+            c.Subject = Json.Text(Json.Get(x, "subjectName"));
+            return c;
+        }
+
         public static ClassregItem Absence(IDictionary<string, object> x)
         {
             if (x == null) return null;

@@ -15,6 +15,7 @@ object CacheJson {
         .put("fetchedAt", a.fetchedAt)
         .put("error", a.error)
         .put("errorCode", a.errorCode)
+        .put("serverVersion", a.serverVersion)
 
     fun fromJson(o: JSONObject): AccountData = AccountData(
         children = o.arr("children").objects().map { childData(it) },
@@ -23,6 +24,7 @@ object CacheJson {
         fetchedAt = o.l("fetchedAt"),
         error = o.s("error"),
         errorCode = o.i("errorCode"),
+        serverVersion = o.s("serverVersion"),
     )
 
     private fun childData(c: ChildData): JSONObject = JSONObject()

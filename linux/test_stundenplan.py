@@ -59,9 +59,9 @@ class Verbindungstest(unittest.TestCase):
         self.assertEqual("Verbindung OK.\n\n"
                          "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
                          "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
-                         "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler", u.connection_report(data))
-        self.assertEqual("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.",
-                         u.connection_report(u.AccountData([], [], messagesError="Keine Berechtigung.")))
+                         "✓ 1 Mitteilung/Nachricht\n\nWebUntis-Version: unbekannt\n\n⚠ Dies ist ein Fehler", u.connection_report(data))
+        self.assertEqual("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.\n\nWebUntis-Version: 2027.5.4",
+                         u.connection_report(u.AccountData([], [], messagesError="Keine Berechtigung.", serverVersion="2027.5.4")))
 
     def test_gesperrte_bereiche_wie_die_reiter(self):
         """Zwei gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach."""

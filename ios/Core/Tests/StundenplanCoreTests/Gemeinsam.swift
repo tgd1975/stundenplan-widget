@@ -50,6 +50,7 @@ enum MockDaten {
 
     static var klasseUnbekannt: String { string("klasse_unbekannt") }
     static var server: String { string("server") }
+    static var webuntisVersion: String { string("webuntis_version") }
     static var server2: String { string("server_2") }
     static var schuleBindestrich: String { string("schule_mit_bindestrich") }
     static var schuleLeerzeichen: String { string("schule_mit_leerzeichen") }

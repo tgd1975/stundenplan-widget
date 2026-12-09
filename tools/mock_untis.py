@@ -6,7 +6,12 @@ Start: python3 tools/mock_untis.py 8765     (oder --port 8765)
             Exit 1) – für Skripte und die CI: python3 tools/mock_untis.py --port 8765 --warten > mock.log 2>&1
 Schule gym-musterstadt; Schülerkonto max / geheim, Elternkonto eltern / geheim (Kinder Max 8b, Mia 5a).
 REST-Exams auf 403 schalten (Fallback testen): GET /_config?examsRest=403
-Klassenbuch-Methode abschalten wie bei manchen Schulen (-32601): GET /_config?classreg=0
+Klassenbucheinträge: zuerst der Web-Abruf api/classreg/classregevents (wie die Weboberfläche), dann der Rückfall
+getClassregEvents (JSON-RPC). Web-Abruf abweisen (Rückfall auf JSON-RPC): GET /_config?classregWeb=404 (auch 400, 403,
+405); JSON-RPC-Methode abschalten wie bei manchen Schulen (-32601): GET /_config?classreg=0 – beides zusammen ist
+„Klassenbuch nicht freigegeben“. Die Startseite /WebUntis/ nennt die Version 2027.5.4 in den Adressen ihrer Skripte;
+startseite=0 antwortet 404, startseite=2 ohne Version, startseite=3 leitet mit 302 auf eine Seite mit Version um
+(http://127.0.0.1:<Port>/WebUntis/static/2027.5.4/): ein Client, der Weiterleitungen nicht verfolgt, ruft sie nie ab.
 Weihnachtsferien (23.12.2026 bis 6.1.2027, ohne Stunden) nur auf Wunsch: GET /_config?ferien=1 (Standard:
 keine Ferien, damit kein Test vom Tag abhängt, an dem er läuft). Zurück mit ferien=0.
 Für Bildschirmfotos der Website: GET /_config?bilder=1&heute=20261109 – „heute“ ist dann dieser Tag,
@@ -25,12 +30,14 @@ Fehlerfälle für die Tests des Abrufs (Konzept review.md, RF-2); alles über /_
   homeworkRest=<Status>  Hausübungen per REST (Rückfall auf die alte Schnittstelle bei 400, 403, 404, 405)
   messagesRest=<Status>, news=<Status>  die beiden Quellen der Mitteilungen
   examsDeleted=1  ein gelöschter Test in der Antwort | namenLeer=1  Kinder ohne Namen im Menü
+  classregFremd=1  der Web-Abruf liefert zusätzlich eine Zeile eines anderen Kindes und eine ohne studentId
   classregElement=0  getClassregEvents mit Element antwortet -32602 (nur ohne Element klappt es)
   ungueltigesDatum=1  ein Stundenplaneintrag am 20261345 und eine Hausübung fällig am 2026-02-30
   ueberfaellig=1  zwei überfällige Hausübungen (nicht erledigt, fällig vor 2 und 4 Tagen) und eine, die vor mehr als
       7 Tagen fällig war – für die Einstellung „Überfällige Hausübungen zeigen“; WebUntis kennt dafür kein eigenes Feld,
       „überfällig“ ist abgeleitet (docs/entwicklung/schnittstellen.md)
-  /_log nennt je getTimetable-Aufruf "span" (Tage von bis) und je getClassregEvents "element" (mit Element).
+  /_log nennt je getTimetable-Aufruf "span" (Tage von bis), je getClassregEvents "element" (mit Element) und je Abruf
+  von api/classreg/classregevents "von" und "bis" (Tage vor „heute“ des Mocks: −60 … 0 heißt von=60, bis=0).
 """
 import json, sys, datetime, uuid, base64, time
 from pathlib import Path
@@ -92,7 +99,8 @@ USERS = {"max": {"pw": "geheim", "personType": 5, "personId": 1234, "roles": ["S
          "eltern": {"pw": "geheim", "personType": 12, "personId": 900, "roles": ["PARENT"], "children": [1234, 1235]}}
 SESSIONS = {}   # sid -> user
 TOKENS = {}     # token -> user
-CONFIG = {"examsRest": 200, "classreg": 1, "ferien": 0}
+VERSION = FIKTIV["webuntis_version"]   # fiktive Version auf der Startseite (gemeinsam/fiktiv.json)
+CONFIG = {"examsRest": 200, "classreg": 1, "classregWeb": 200, "startseite": 1, "ferien": 0}
 DEFAULTS = dict(CONFIG)
 IDS = {}
 def eid(kind, name):
@@ -212,14 +220,37 @@ def absence_items(student):
              "text": "Bus verpasst", "excuseStatus": "entschuldigt", "isExcused": True, "studentName": STUDENTS[student]["name"], "interruptions": []}]
 
 
-def classreg_events(student):
-    t = TODAY()
-    first, last = STUDENTS[student]["name"].split()[0], STUDENTS[student]["name"].split()[-1]
-    rows = [(2, "Deutsch", "Hausübung vergessen", ""), (6, "Mathematik", "Mitarbeit", "Sehr gute Mitarbeit bei der Gruppenarbeit")]
+def classreg_rows(student):
+    """(Tage zurück, Fach, Grund, Text) der Klassenbucheinträge eines Kindes."""
     if student == 1235:
-        rows = [(1, "Sport", "Turnsachen vergessen", "")]
+        return [(1, "Sport", "Turnsachen vergessen", "")]
+    return [(2, "Deutsch", "Hausübung vergessen", ""), (6, "Mathematik", "Mitarbeit", "Sehr gute Mitarbeit bei der Gruppenarbeit")]
+
+
+def classreg_events(student):
+    """Zeilen von JSON-RPC getClassregEvents."""
+    first, last = STUDENTS[student]["name"].split()[0], STUDENTS[student]["name"].split()[-1]
     return [{"studentid": student, "surname": last, "forname": first, "date": ui(tag(-d)),
-             "subject": su, "reason": r, "text": tx} for d, su, r, tx in rows]
+             "subject": su, "reason": r, "text": tx} for d, su, r, tx in classreg_rows(student)]
+
+
+def classreg_web_rows(student):
+    """Zeilen von api/classreg/classregevents (Feldnamen aus dem Skript der Weboberfläche; das Format von createDate
+    und createTime ist nicht belegt: die erste Zeile mit Zahlen, die zweite mit ISO-Text, die Auswertung liest beides).
+    Die zweite Zeile hat nur eine Kategorie, keinen Grund."""
+    rows = []
+    for i, (d, su, r, tx) in enumerate(classreg_rows(student)):
+        day = tag(-d)
+        rows.append({"id": 500 + student + i, "studentId": student, "elementName": STUDENTS[student]["name"],
+                     "createDate": ui(day) if i == 0 else iso(day), "createTime": 1105 if i == 0 else "08:15",
+                     "subjectName": su, "text": tx, "creatorName": "Schmidt",
+                     "eventReasonName": r if i == 0 else "", "categoryName": "Verhalten" if i == 0 else r,
+                     "confirmedByUserName": ""})
+    if CONFIG.get("classregFremd"):   # eine Zeile eines anderen Kindes (muss wegfallen), eine ohne studentId (bleibt)
+        other = 1235 if student == 1234 else 1234
+        rows.append(dict(rows[0], id=900, studentId=other, eventReasonName="Fremdes Kind"))
+        rows.append({k: v for k, v in dict(rows[0], id=901, eventReasonName="Ohne Kennung").items() if k != "studentId"})
+    return rows
 
 
 def make_jwt(user):
@@ -363,6 +394,31 @@ class H(BaseHTTPRequestHandler):
             if sid not in USERS[user]["children"]:
                 return self._send({"errorCode": "FORBIDDEN"}, status=403)
             return self._send({"data": {"absences": absence_items(sid), "absenceReasons": [], "excuseStatuses": []}})
+        if u.path == "/WebUntis/api/classreg/classregevents":
+            user, _ = self._session_user()
+            if not user: return self._send({"errorCode": "UNAUTHORIZED"}, status=401)
+            if CONFIG["classregWeb"] != 200:
+                return self._send({"errorCode": "FORBIDDEN"}, status=CONFIG["classregWeb"])
+            try:
+                LOG[-1]["von"] = (TODAY() - to_date(int(q["startDate"]))).days
+                LOG[-1]["bis"] = (TODAY() - to_date(int(q["endDate"]))).days
+            except (KeyError, ValueError, TypeError):
+                pass
+            sid = int(q.get("studentId", "0"))
+            if sid not in USERS[user]["children"]:
+                return self._send({"errorCode": "FORBIDDEN"}, status=403)
+            return self._send({"data": {"rows": classreg_web_rows(sid)}})
+        if u.path in ("/WebUntis", "/WebUntis/") or u.path.startswith("/WebUntis/static/"):
+            # Startseite: die Version steht in den Adressen der Skripte; startseite=3 leitet auf eine Seite mit Version um
+            if CONFIG["startseite"] == 0:
+                return self._send({"errorCode": "NOT_FOUND"}, status=404)
+            if CONFIG["startseite"] == 3 and not u.path.startswith("/WebUntis/static/"):
+                self.send_response(302); self.send_header("Location", f"http://127.0.0.1:{PORT}/WebUntis/static/{VERSION}/")
+                self.send_header("Content-Length", "0"); self.end_headers(); return
+            skript = f'<script src="https://content.webuntis.example/WebUntis/static/{VERSION}/app.js"></script>' if CONFIG["startseite"] in (1, 3) else ""
+            body = f"<html><head>{skript}</head><body>mock</body></html>".encode()
+            self.send_response(200); self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body); return
         if u.path == "/WebUntis/api/rest/view/v1/messages":
             user = self._rest_user()
             if not user: return
