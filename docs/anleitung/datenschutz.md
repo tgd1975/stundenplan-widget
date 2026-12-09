@@ -77,6 +77,8 @@ Einzelnen:
 - **Kennungen** (zum Beispiel von Schülern oder Klassen) sind durch Nummern 1, 2, 3 ersetzt. Dieselbe
   Kennung hat überall dieselbe Nummer, so lassen sich Verknüpfungen nachvollziehen.
 - **Geburtsdaten** sind ersetzt.
+- **Die WebUntis-Version** deiner Schule (zum Beispiel `2027.5.4`) steht je Zugang darin; es sind nur Ziffern und
+  Punkte, nie Text vom Server.
 - **Fehlermeldungen** sind kurze, feste Sätze ohne Adresse deines Servers, ohne Schul- oder
   Benutzernamen und höchstens ein Fehlercode des Servers.
 - **Passwort und Sitzungsschlüssel** kommen nie hinein.

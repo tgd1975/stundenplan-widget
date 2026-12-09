@@ -26,6 +26,12 @@ von `tools/mock_untis.py`. Zum Beispiel `fehler=rest/view/v1/exams:401:1` (ein 4
 `examsDeleted=1`, `namenLeer=1`, `classregElement=0`, `ungueltigesDatum=1`; `/_log` nennt je `getTimetable` den
 Zeitraum (`span`) und je `getClassregEvents`, ob ein Element dabei war (`element`).
 
+Klassenbucheinträge liefert der Mock zuerst über `api/classreg/classregevents` (die Zeilen kommen mit Zahl- und mit
+ISO-Datum). `classregWeb=404` (auch 400, 403, 405) weist den Web-Abruf ab: dann antwortet der Rückfall `getClassregEvents`;
+`classreg=0` schaltet diesen auf `-32601` – beides zusammen ergibt „Klassenbuch nicht freigegeben“. `classregFremd=1` hängt
+eine Zeile eines anderen Kindes und eine ohne `studentId` an. Die Startseite `/WebUntis/` nennt die Version 2027.5.4 in
+den Adressen ihrer Skripte; `startseite=0` antwortet 404, `startseite=2` liefert eine Seite ohne Version.
+
 ## Linux
 
 ```bash

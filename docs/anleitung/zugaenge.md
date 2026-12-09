@@ -37,10 +37,14 @@ Wähle **Verbindung testen**. Du siehst für jedes Kind, was dein Konto lesen da
 ✓ Max Muster (8b): 48 Stunden, 4 Hausübungen, 2 Tests, 2 Klassenbucheinträge, 1 Abwesenheit
 ✓ Mia Muster (5a): 40 Stunden, 2 Hausübungen, 1 Test, 1 Klassenbucheintrag, 0 Abwesenheiten
   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).
+✓ 3 Mitteilungen/Nachrichten
+WebUntis-Version: 2027.5.4
 ```
 
 Steht bei einem Bereich **nicht verfügbar**, gibt die Schule ihn für dein Konto nicht frei. Die
-anderen Widgets gehen trotzdem.
+anderen Widgets gehen trotzdem. Die letzte Zeile nennt die WebUntis-Version deiner Schule, wenn sie sich
+feststellen lässt (sonst „unbekannt“). Zeigt ein Widget „Unerwartete Antwort“, steht sie dort auch: Mit dieser
+Version ist das Widget noch nicht geprüft.
 
 ## Stundenplan gesperrt? Trag die Klasse ein
 

@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-82
+Nächste Kennung: TD-83
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
 Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
@@ -35,6 +35,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Erledigt
 
+- [x] TD-82 - **Klassenbuch über Web-Abruf, WebUntis-Version im Widget:** Klassenbucheinträge holen alle Plattformen zuerst über `api/classreg/classregevents` (Weboberfläche); `getClassregEvents` ist nur noch der Rückfall bei 400/403/404/405, „Klassenbuch nicht freigegeben“ erst, wenn beide nicht gehen. Die WebUntis-Version der Schule wird beim Abruf einmal von der Startseite gelesen, steht im Zwischenspeicher, im Verbindungsbericht und in der Diagnose und erscheint bei „Unerwartete Antwort“ („… – mit WebUntis 2027.5.4 nicht geprüft.“); Mock-Server und Tests je Plattform. Auf der Schule des Besitzers ist die Zeilenform mit echten Einträgen noch nicht gesehen (0 Zeilen). *(Regie)* [2026-12-09]
 - [x] TD-80 - **Zeilensymbole und Unterzeile auf allen Plattformen:** Auf dem iPhone stand die mehrzeilige Unterzeile mittig (`Link` zentriert Text; jetzt `.multilineTextAlignment(.leading)`), und ✉ und ☐ waren in der Textdarstellung (U+FE0E) viel kleiner als ★. Jetzt sind ★ ✉ ☐ ✎ auf iPhone, Mac, Android und Windows gleich groß (Faktor je Symbol, Tabelle in `docs/gestaltung/README.md`, je Plattform ein Test dagegen), in fester Box vor dem Titel, die Unterzeile steht auf iPhone und Mac wie auf Android und Windows unter dem Titel; Linux bleibt als dokumentierte Ausnahme (Conky). Mit #134; Bilder aus den CI-Läufen auf dem Branch. *(Nacharbeiten)* [2026-12-09]
 - [x] TD-79 - **Windows-Bilder der Einstellung „Design“ und des Menüs:** ersetzt: CI fotografiert Einstellung „Design“ und Menü auf windows-latest, Website-Bilder aller Plattformen holt der Pages-Bau aus den CI-Artefakten auf main, #135. *(Website)* [2026-12-09]
 - [x] TD-69 - **Herkunftsnachweis prüfen:** verworfen. Der Schritt aus RF-4 lief mit v2.0.0-beta.13 grün durch; die Stichprobe mit `gh attestation verify` bringt dem Besitzer nichts, die Prüfsummen schützen weiter. *(Refactoring)* [2026-12-09]
