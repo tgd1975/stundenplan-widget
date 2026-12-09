@@ -78,11 +78,11 @@ partial class T
         Check("Verbindungstest: ohne Kinder und ohne Fehler nicht rot", !Views.IsError(keineKinder), "");
         Check("Verbindungstest: Fehler des Zugangs ist rot", Views.IsError(acc), "");
         Check("Verbindungstest: nur Mitteilungen gesperrt", Views.Describe(keineKinder) == "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.", Views.Describe(keineKinder));
-        // gesperrte Bereiche in der Reihenfolge der Reiter, unabhängig von der Reihenfolge des Eintragens; Unbekanntes danach
+        // gesperrte Bereiche in der Reihenfolge der Bereiche, unabhängig von der Reihenfolge des Eintragens; Unbekanntes danach
         var zwei = new ChildData(); zwei.Child = new Child(); zwei.Child.Name = "Max Muster"; zwei.Child.ClassName = "8b";
         zwei.Errors["absences"] = "A."; zwei.Errors["zeug"] = "Z."; zwei.Errors["homework"] = "H.";
         var acc2 = new AccountData(); acc2.Children.Add(zwei);
-        Check("Verbindungstest: Bereiche wie die Reiter", Views.Describe(acc2).Contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"), Views.Describe(acc2));
+        Check("Verbindungstest: Bereiche in der Reihenfolge der Sammel-Liste", Views.Describe(acc2).Contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"), Views.Describe(acc2));
         Check("Mitteilungen: Einzahl und Mehrzahl", Views.MessagesSummary(0) == "0 Mitteilungen/Nachrichten" && Views.MessagesSummary(1) == "1 Mitteilung/Nachricht"
               && Views.MessagesSummary(2) == "2 Mitteilungen/Nachrichten", "");
     }

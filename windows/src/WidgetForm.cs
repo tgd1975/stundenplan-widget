@@ -121,7 +121,7 @@ namespace StundenplanWidget
             Invalidate();
         }
 
-        /// Nach einer Änderung des eigenen Inhalts (Kind, Reiter, Bereich): neu zeichnen, und weil das Widget dabei
+        /// Nach einer Änderung des eigenen Inhalts (Kind, Bereiche): neu zeichnen, und weil das Widget dabei
         /// höher oder niedriger werden kann, gleich neu anordnen.
         void ReflowAndArrange()
         {
@@ -226,31 +226,21 @@ namespace StundenplanWidget
             if (Def.Kind == "all")
             {
                 // Bereiche des Sammelwidgets: Mehrfachwahl, mindestens einer; das Menü bleibt dafür offen
-                var layoutMenu = new ToolStripMenuItem(Texte.EinstDarstellung);
-                foreach (string mode in new string[] { Views.PresentationList, Views.PresentationTabs })
-                {
-                    string m = mode;
-                    var li = new ToolStripMenuItem(m == Views.PresentationTabs ? Texte.EinstDarstellungReiter : Texte.EinstDarstellungListe);
-                    li.Checked = Views.IsTabs(Def.Presentation) == (m == Views.PresentationTabs);
-                    li.Click += delegate { SetPresentation(m); };
-                    layoutMenu.DropDownItems.Add(li);
-                }
-                menu.Items.Add(layoutMenu);
-                var tabMenu = new ToolStripMenuItem(Texte.EinstBereiche);
+                var sectionMenu = new ToolStripMenuItem(Texte.EinstBereiche);
                 foreach (string s in Views.Sections)
                 {
                     string sec = s;
                     var it = new ToolStripMenuItem(Views.SectionTitle(sec));
                     it.Tag = sec;
-                    it.Click += delegate { ToggleTab(sec); MarkTabs(tabMenu); };
-                    tabMenu.DropDownItems.Add(it);
+                    it.Click += delegate { ToggleSection(sec); MarkSections(sectionMenu); };
+                    sectionMenu.DropDownItems.Add(it);
                 }
-                MarkTabs(tabMenu);
-                tabMenu.DropDown.Closing += delegate (object sender, ToolStripDropDownClosingEventArgs ev)
+                MarkSections(sectionMenu);
+                sectionMenu.DropDown.Closing += delegate (object sender, ToolStripDropDownClosingEventArgs ev)
                 {
                     if (ev.CloseReason == ToolStripDropDownCloseReason.ItemClicked) ev.Cancel = true;
                 };
-                menu.Items.Add(tabMenu);
+                menu.Items.Add(sectionMenu);
             }
             var top = new ToolStripMenuItem(Texte.MenueImmerImVordergrund);
             top.Checked = Def.TopMost;
@@ -269,34 +259,19 @@ namespace StundenplanWidget
             ReflowAndArrange();
         }
 
-        void MarkTabs(ToolStripMenuItem tabMenu)
+        void MarkSections(ToolStripMenuItem sectionMenu)
         {
-            var shown = Views.ShownTabs(Def.Tabs);
-            foreach (ToolStripItem x in tabMenu.DropDownItems)
+            var shown = Views.ShownSections(Def.Sections);
+            foreach (ToolStripItem x in sectionMenu.DropDownItems)
             {
                 var it = x as ToolStripMenuItem;
                 if (it != null) it.Checked = shown.Contains(it.Tag as string ?? "");
             }
         }
 
-        void ToggleTab(string s)
+        void ToggleSection(string s)
         {
-            Def.Tabs = Views.ToggleTab(Def.Tabs, s);
-            app.SaveConfig();
-            ReflowAndArrange();
-        }
-
-        void SetPresentation(string mode)
-        {
-            Def.Presentation = mode == Views.PresentationTabs ? Views.PresentationTabs : Views.PresentationList;
-            app.SaveConfig();
-            ReflowAndArrange();
-        }
-
-        void SetSection(string s)
-        {
-            if (Def.Section == s) return;
-            Def.Section = s;
+            Def.Sections = Views.ToggleSection(Def.Sections, s);
             app.SaveConfig();
             ReflowAndArrange();
         }
@@ -305,7 +280,6 @@ namespace StundenplanWidget
         void Click(Hit h)
         {
             if (h.Command == "kid") SwitchKid(h.Delta);
-            else if (h.Command == "section") SetSection(h.Arg);
         }
 
         bool AtRightEdge(Point p) { return p.X >= ClientSize.Width - S(6); }

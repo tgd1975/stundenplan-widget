@@ -28,9 +28,7 @@ namespace StundenplanWidget
         public string Id = "";
         public string Kind = "timetable";      // timetable | homework | exams | classreg | absences | messages | all (Sammel) | overview
         public string ChildKey = "";           // "<Zugang>:<Schüler-ID>", "" = alle
-        public string Section = "timetable";   // Sammel: aktiver Reiter
-        public List<string> Tabs = new List<string>();   // Sammel: gewählte Bereiche, leer = alle
-        public string Presentation = "list";   // Sammel: Darstellung, "list" (Vorgabe) oder "tabs"
+        public List<string> Sections = new List<string>();   // Sammel: gewählte Bereiche, leer = alle
         public bool Compact;                   // Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“
         public bool Overdue;                   // Hausübungen und Sammel: auch überfällige zeigen
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
@@ -39,15 +37,15 @@ namespace StundenplanWidget
         public WidgetDef Clone()
         {
             var w = (WidgetDef)MemberwiseClone();
-            w.Tabs = new List<string>(Tabs);
+            w.Sections = new List<string>(Sections);
             return w;
         }
     }
 
     /// Einstellungen in %APPDATA%\StundenplanWidget\config.txt (Passwörter per DPAPI verschlüsselt).
     /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>
-    /// (tabs: Bereiche des Sammelwidgets, kommagetrennt, leer = alle; presentation: list oder tabs, fehlt = list;
-    /// compact und overdue: 1 = ein, fehlt = aus),
+    /// (sections: Bereiche des Sammelwidgets, kommagetrennt, leer = alle;
+    /// compact und overdue: 1 = ein, fehlt = aus; beim Sammelwidget ist compact für neue Widgets ein),
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
@@ -213,9 +211,7 @@ namespace StundenplanWidget
                     {
                         case "kind": w.Kind = Array.IndexOf(Kinds, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
                         case "child": w.ChildKey = v.Trim(); break;
-                        case "section": w.Section = Array.IndexOf(Views.Sections, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
-                        case "tabs": w.Tabs = ParseTabs(v); break;
-                        case "presentation": w.Presentation = v.Trim() == Views.PresentationTabs ? Views.PresentationTabs : Views.PresentationList; break;
+                        case "sections": w.Sections = ParseSections(v); break;
                         case "compact": w.Compact = v.Trim() == "1"; break;
                         case "overdue": w.Overdue = v.Trim() == "1"; break;
                         case "x": w.X = ToInt(v, int.MinValue); break;
@@ -326,7 +322,7 @@ namespace StundenplanWidget
         static string Get(Dictionary<string, string> map, string k, string def) { string v; return map.TryGetValue(k, out v) ? v : def; }
 
         /// "classreg,absences" → bekannte Bereiche in fester Reihenfolge; leer (oder fehlt die Zeile) = alle.
-        static List<string> ParseTabs(string v)
+        static List<string> ParseSections(string v)
         {
             var given = new List<string>();
             foreach (string t in (v ?? "").Split(',')) given.Add(t.Trim());
@@ -364,7 +360,7 @@ namespace StundenplanWidget
             foreach (var x in Widgets)
             {
                 string p = "widget." + x.Id + ".";
-                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section); w(p + "tabs", string.Join(",", x.Tabs.ToArray())); w(p + "presentation", x.Presentation);
+                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "sections", string.Join(",", x.Sections.ToArray()));
                 w(p + "compact", x.Compact ? "1" : "0"); w(p + "overdue", x.Overdue ? "1" : "0");
                 w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "height", x.Height); w(p + "topmost", x.TopMost ? "1" : "0");
             }

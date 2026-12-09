@@ -65,9 +65,6 @@ namespace StundenplanWidget
         public const string EinstBenutzername = "Benutzername";
         public const string EinstBereiche = "Bereiche";
         public const string EinstBreiteNeuerWidgets = "Breite neuer Widgets";
-        public const string EinstDarstellung = "Darstellung";
-        public const string EinstDarstellungListe = "Liste";
-        public const string EinstDarstellungReiter = "Reiter";
         public const string EinstDateifilterJson = "JSON-Datei (*.json)";
         public const string EinstDeckkraft = "Deckkraft";
         public const string EinstDesign = "Design";
@@ -357,12 +354,6 @@ namespace StundenplanWidget
         public const string MitteilungStandard = "Mitteilung";
         public const string Passwort = "Passwort";
         public const string PlattformWindows = "Windows";
-        public const string ReiterAbwesenheiten = "Abwesend";
-        public const string ReiterHausuebungen = "HÜ";
-        public const string ReiterKlassenbuch = "Einträge";
-        public const string ReiterMitteilungen = "Mitteil.";
-        public const string ReiterStundenplan = "Plan";
-        public const string ReiterTests = "Tests";
         public const string RelativGestern = "gestern";
         public const string RelativHeute = "heute";
         public const string RelativMorgen = "morgen";

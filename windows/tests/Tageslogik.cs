@@ -111,26 +111,21 @@ partial class T
         Check("Mitteilungen: Fehler mit Zugang", multi == "⚠ Mitteilungen: eltern: Keine Berechtigung.", multi);
     }
 
-    // ------------------------------------------------------------ Sammelwidget: Reiter
-    static void CombinedTabs()
+    // ------------------------------------------------------------ Sammelwidget: Bereiche
+    static void CombinedSections()
     {
-        Check("alle Reiter ohne Auswahl", string.Join(",", Views.ShownTabs(new List<string>()).ToArray()) == "timetable,homework,exams,classreg,absences,messages"
-              && Views.ShownTabs(null).Count == 6, string.Join(",", Views.ShownTabs(new List<string>()).ToArray()));
-        string labels = "";
-        foreach (string s in Views.Sections) labels += (labels.Length > 0 ? "|" : "") + Views.TabLabel(s);
-        Check("kurze Beschriftungen", labels == "Plan|HÜ|Tests|Einträge|Abwesend|Mitteil.", labels);
+        Check("alle Bereiche ohne Auswahl", string.Join(",", Views.ShownSections(new List<string>()).ToArray()) == "timetable,homework,exams,classreg,absences,messages"
+              && Views.ShownSections(null).Count == 6, string.Join(",", Views.ShownSections(new List<string>()).ToArray()));
         var chosen = new List<string> { "messages", "absences", "classreg", "quatsch" };
-        Check("gewählte Reiter in fester Reihenfolge", string.Join(",", Views.ShownTabs(chosen).ToArray()) == "classreg,absences,messages",
-              string.Join(",", Views.ShownTabs(chosen).ToArray()));
-        Check("aktiver Reiter fällt auf den ersten zurück", Views.ActiveTab("timetable", chosen) == "classreg" && Views.ActiveTab("messages", chosen) == "messages"
-              && Views.ActiveTab("quatsch", new List<string>()) == "timetable" && Views.ActiveTab(null, chosen) == "classreg", Views.ActiveTab("timetable", chosen));
-        Check("nur Unbekanntes = alle", Views.ShownTabs(new List<string> { "quatsch" }).Count == 6, "");
-        var t = Views.ToggleTab(new List<string>(), "timetable");
-        Check("Reiter abwählen", string.Join(",", t.ToArray()) == "homework,exams,classreg,absences,messages", string.Join(",", t.ToArray()));
-        Check("alle wieder gewählt = leer", Views.ToggleTab(t, "timetable").Count == 0, string.Join(",", Views.ToggleTab(t, "timetable").ToArray()));
-        var last = Views.ToggleTab(new List<string> { "messages" }, "messages");
-        Check("mindestens ein Reiter bleibt", string.Join(",", last.ToArray()) == "messages", string.Join(",", last.ToArray()));
-        Check("Reiter dazu", string.Join(",", Views.ToggleTab(new List<string> { "messages" }, "homework").ToArray()) == "homework,messages", "");
+        Check("gewählte Bereiche in fester Reihenfolge", string.Join(",", Views.ShownSections(chosen).ToArray()) == "classreg,absences,messages",
+              string.Join(",", Views.ShownSections(chosen).ToArray()));
+        Check("nur Unbekanntes = alle", Views.ShownSections(new List<string> { "quatsch" }).Count == 6, "");
+        var t = Views.ToggleSection(new List<string>(), "timetable");
+        Check("Bereich abwählen", string.Join(",", t.ToArray()) == "homework,exams,classreg,absences,messages", string.Join(",", t.ToArray()));
+        Check("alle wieder gewählt = leer", Views.ToggleSection(t, "timetable").Count == 0, string.Join(",", Views.ToggleSection(t, "timetable").ToArray()));
+        var last = Views.ToggleSection(new List<string> { "messages" }, "messages");
+        Check("mindestens ein Bereich bleibt", string.Join(",", last.ToArray()) == "messages", string.Join(",", last.ToArray()));
+        Check("Bereich dazu", string.Join(",", Views.ToggleSection(new List<string> { "messages" }, "homework").ToArray()) == "homework,messages", "");
     }
 
     // ------------------------------------------------------------ Sammelwidget: Liste
@@ -149,8 +144,5 @@ partial class T
               && Views.ListHeading("timetable", "", "") == "Stundenplan" && Views.ListHeading("classreg", "", "") == "Klassenbucheinträge"
               && Views.ListHeading("messages", "", "") == "Mitteilungen", Views.ListHeading("timetable", "Heute", "Mo, 09.11."));
         Check("Kopf der Liste: mit Kinderzeile „Heute“, sonst der Vorname", Views.ListTitle(true, "Max") == "Heute" && Views.ListTitle(false, "Max") == "Max", "");
-        Check("Darstellung: nur „tabs“ sind Reiter", Views.IsTabs("tabs") && Views.IsTabs(" Tabs ") && !Views.IsTabs("list") && !Views.IsTabs("quatsch")
-              && !Views.IsTabs("") && !Views.IsTabs(null), "");
-        Check("neues Widget: Liste", new WidgetDef().Presentation == Views.PresentationList, new WidgetDef().Presentation);
     }
 }

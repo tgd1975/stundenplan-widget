@@ -40,8 +40,8 @@ partial class T
             // zweiter Zugang, weitere Widgets, Namen, Geburtstag, Design
             var b = new Account(); b.Id = c2.NewAccountId(); b.Server = "127.0.0.1:8765"; b.School = "gym-musterstadt"; b.User = "eltern"; b.Password = "ge=heim;ä";
             c2.Accounts.Add(b);
-            var w2 = new WidgetDef(); w2.Id = c2.NewWidgetId(); w2.Kind = "all"; w2.Section = "exams"; w2.ChildKey = b.Id + ":1235"; w2.X = -1200; w2.Y = 5; w2.Width = 900;
-            w2.Tabs = new List<string> { "messages", "exams" };
+            var w2 = new WidgetDef(); w2.Id = c2.NewWidgetId(); w2.Kind = "all"; w2.ChildKey = b.Id + ":1235"; w2.X = -1200; w2.Y = 5; w2.Width = 900;
+            w2.Sections = new List<string> { "messages", "exams" };
             c2.Widgets.Add(w2);
             c2.Aliases[b.Id + ":1235"] = "Mia";
             c2.Birthdays[b.Id + ":1235"] = "06.12.";
@@ -50,13 +50,9 @@ partial class T
             var c3 = Config.Load();
             Check("v2: zwei Zugänge in Reihenfolge", c3.Accounts.Count == 2 && c3.Accounts[1].User == "eltern" && c3.Accounts[1].Password == "ge=heim;ä", c3.Accounts.Count.ToString());
             var w3 = c3.Widgets.Count == 2 ? c3.Widgets[1] : new WidgetDef();
-            Check("v2: Widget Sammel mit Kind", w3.Kind == "all" && w3.Section == "exams" && w3.ChildKey == b.Id + ":1235" && w3.X == -1200 && w3.Width == Config.MaxWidth,
-                  w3.Kind + " " + w3.Section + " " + w3.ChildKey + " " + w3.Width);
-            Check("v2: gewählte Reiter", string.Join(",", w3.Tabs.ToArray()) == "exams,messages" && c3.Widgets[0].Tabs.Count == 0, string.Join(",", w3.Tabs.ToArray()));
-            Check("v2: Darstellung gespeichert", w3.Presentation == Views.PresentationList && c3.Widgets[0].Presentation == Views.PresentationList, w3.Presentation);
-            w3.Presentation = Views.PresentationTabs;
-            c3.Save();
-            Check("v2: Reiter bleiben gespeichert", Config.Load().Widgets[1].Presentation == Views.PresentationTabs, Config.Load().Widgets[1].Presentation);
+            Check("v2: Widget Sammel mit Kind", w3.Kind == "all" && w3.ChildKey == b.Id + ":1235" && w3.X == -1200 && w3.Width == Config.MaxWidth,
+                  w3.Kind + " " + w3.ChildKey + " " + w3.Width);
+            Check("v2: gewählte Bereiche", string.Join(",", w3.Sections.ToArray()) == "exams,messages" && c3.Widgets[0].Sections.Count == 0, string.Join(",", w3.Sections.ToArray()));
             Check("v2: Kompakt und Überfällige: Standard aus, gespeichert", !w3.Compact && !w3.Overdue && !c3.Widgets[0].Compact, "");
             w3.Compact = true; w3.Overdue = true;
             c3.Save();
@@ -65,7 +61,7 @@ partial class T
                   && c3.Clone().Widgets[1].Compact, "");
             w3.Compact = false; w3.Overdue = false;
             c3.Save();
-            Check("v2: Kopie mit eigener Reiterliste", c3.Clone().Widgets[1].Tabs != w3.Tabs, "");
+            Check("v2: Kopie mit eigener Bereichsliste", c3.Clone().Widgets[1].Sections != w3.Sections, "");
             Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mia" && c3.Birthdays[b.Id + ":1235"] == "06.12.", "");
             Check("v2: Design", c3.Design == "saisonal" && c3.Festival == "chanukka" && c3.IslamicOffset == -1, c3.Festival);
             // bis 2.0.0-beta: Liste mehrerer Feste → das erste, Zuckerfest zählt als Ramadan und Zuckerfest
@@ -73,13 +69,12 @@ partial class T
             File.WriteAllText(cfgFile, File.ReadAllText(cfgFile).Replace("festival=chanukka", "festivals=zuckerfest,weihnachten"), new UTF8Encoding(false));
             var c4 = Config.Load();
             Check("v2: alte Festliste übernommen", c4.Festival == "ramadan", c4.Festival);
-            // Einstellungen älterer Versionen ohne tabs-Zeile: Sammelwidget zeigt alle Reiter
-            File.WriteAllText(cfgFile, "version=2\r\nwidget.w1.kind=all\r\nwidget.w1.section=absences\r\nwidget.w2.kind=messages\r\nwidget.w3.kind=all\r\nwidget.w3.tabs=quatsch\r\n",
+            // Einstellungen älterer Versionen ohne sections-Zeile (auch mit den alten Zeilen section, tabs, presentation): Sammelwidget zeigt alle Bereiche
+            File.WriteAllText(cfgFile, "version=2\r\nwidget.w1.kind=all\r\nwidget.w1.section=absences\r\nwidget.w1.presentation=list\r\nwidget.w2.kind=messages\r\nwidget.w3.kind=all\r\nwidget.w3.sections=quatsch\r\nwidget.w3.tabs=exams\r\n",
                               new UTF8Encoding(false));
             var c5 = Config.Load();
-            Check("ohne presentation: Liste", c5.Widgets[0].Presentation == Views.PresentationList && c5.Widgets[2].Presentation == Views.PresentationList, c5.Widgets[0].Presentation);
-            Check("ohne tabs: alle Reiter", c5.Widgets.Count == 3 && c5.Widgets[0].Tabs.Count == 0 && Views.ShownTabs(c5.Widgets[0].Tabs).Count == 6
-                  && c5.Widgets[0].Section == "absences" && c5.Widgets[1].Kind == "messages" && c5.Widgets[2].Tabs.Count == 0, c5.Widgets.Count.ToString());
+            Check("ohne sections: alle Bereiche, alte Zeilen ignoriert", c5.Widgets.Count == 3 && c5.Widgets[0].Sections.Count == 0 && Views.ShownSections(c5.Widgets[0].Sections).Count == 6
+                  && c5.Widgets[1].Kind == "messages" && c5.Widgets[2].Sections.Count == 0, c5.Widgets.Count.ToString());
 
             // Zwischenspeicher je Zugang
             var data = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today);
