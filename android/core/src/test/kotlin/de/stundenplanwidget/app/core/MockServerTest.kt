@@ -75,8 +75,8 @@ class MockServerTest {
     }
 
     @Test fun classregMethodMissing() {
-        get("/_config?classreg=0")
-        val acc = try { Untis.fetchAccount(mock, school, "eltern", "geheim") } finally { get("/_config?classreg=1") }
+        get("/_config?classregWeb=404&classreg=0")   // Web-Abruf abgewiesen und JSON-RPC -32601: erst dann „nicht freigegeben“
+        val acc = try { Untis.fetchAccount(mock, school, "eltern", "geheim") } finally { get("/_config?classregWeb=200&classreg=1") }
         val max = acc.children[0]
         assertEquals(Rules.CLASSREG_NOT_OFFERED, max.errors["classreg"])
         assertTrue(max.classreg.any { it.kind == "absence" })   // Abwesenheiten kommen trotzdem

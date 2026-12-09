@@ -51,14 +51,15 @@ object Untis {
      * für die Diagnose); bei einem Verbindungsfehler bleiben die letzten Daten stehen (RFE-1). Fehler des Zugangs gehen
      * weiter (Http.guarded).
      */
-    private class Bereiche(private val hatAlt: Boolean) {
+    private class Bereiche(private val hatAlt: Boolean, private val version: String) {
         val errors = LinkedHashMap<String, String>()
         val report = LinkedHashMap<String, String>()
 
         fun <T> abrufen(section: String, letzte: () -> List<T>, fn: () -> List<T>): List<T> {
             val (value, err) = Http.guarded(fn)
             if (err == null) return value.orEmpty()
-            errors[section] = err.message.orEmpty(); report[section] = err.report()
+            val shown = Http.withVersion(err, version)
+            errors[section] = shown.message.orEmpty(); report[section] = shown.report()
             return if (err.connection && hatAlt) letzte() else emptyList()
         }
     }
@@ -81,13 +82,14 @@ object Untis {
         s.trace = trace
         s.login(user, password)
         try {
+            val version = s.serverVersion()
             val kids = s.children()
             val grid = Http.guarded { s.timegrid() }.first.orEmpty()
             val children = ArrayList<ChildData>()
             for (k in kids) {
                 var kid = k
                 val old = previous?.children?.firstOrNull { it.child.id == k.id }
-                val b = Bereiche(old != null)
+                val b = Bereiche(old != null, version)
                 val lessons = b.abrufen("timetable", {
                     kid = kid.copy(classId = old!!.child.classId, className = old.child.className)
                     old.lessons
@@ -114,8 +116,9 @@ object Untis {
                 children += ChildData(kid, lessons, homework, exams, classreg, b.errors, b.report)
             }
             val msgs = s.messages(today, previous?.messages?.filter { it.kind == "message" })
+            val msgError = msgs.error?.let { Http.withVersion(it, version) }
             val error = if (kids.isEmpty()) Texte.fehlerKeineSchueler else ""
-            return AccountData(children, msgs.messages, msgs.error?.message.orEmpty(), msgs.error?.report().orEmpty(), nowMillis, error, 0)
+            return AccountData(children, msgs.messages, msgError?.message.orEmpty(), msgError?.report().orEmpty(), nowMillis, error, 0, version)
         } finally {
             s.logout()
         }
@@ -294,9 +297,21 @@ fun Session.absences(child: Child, today: LocalDate): List<ClassregItem> {
     return data.arr("absences").values().mapNotNull { Parse.absence(it) }
 }
 
-/** Klassenbucheinträge (Bereich "classreg"). */
+/**
+ * Klassenbucheinträge (Bereich "classreg"): zuerst der Web-Abruf der Weboberfläche; scheitert er mit 400, 403, 404 oder
+ * 405, der JSON-RPC-Rückfall getClassregEvents. „Nicht freigegeben“ nur, wenn auch der -32601 meldet.
+ */
 fun Session.classreg(child: Child, today: LocalDate): List<ClassregItem> {
     val start = today.plusDays(Rules.CLASSREG_FROM)
+    try {
+        val data = legacy("api/classreg/classregevents", listOf("startDate" to Rules.toUntis(start),
+            "endDate" to Rules.toUntis(today), "studentId" to child.id))
+        val rows = data.opt("rows")
+        if (truthy(rows) && rows !is JSONArray) throw Http.unexpected()
+        return (rows as? JSONArray).objects().mapNotNull { Parse.classregRow(it, child) }
+    } catch (e: UntisException) {
+        if (e.code !in intArrayOf(400, 403, 404, 405)) throw e
+    }
     val out = ArrayList<ClassregItem>()
     val params = JSONObject().put("startDate", Rules.toUntis(start)).put("endDate", Rules.toUntis(today))
         .put("element", JSONObject().put("id", child.id).put("type", 5))

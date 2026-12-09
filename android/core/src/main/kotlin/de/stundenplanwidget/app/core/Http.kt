@@ -128,7 +128,16 @@ object Http {
     /** Fester Text für jede Antwort, aus der sich nichts lesen lässt (RFB-3). */
     const val UNEXPECTED = Texte.fehlerUnerwartetKurz
 
-    fun unexpected() = UntisException(0, UNEXPECTED)
+    fun unexpected() = UntisException(0, UNEXPECTED, unexpected = true)
+
+    /**
+     * Eine unerwartete Antwort nennt die WebUntis-Version, mit der sie nicht geprüft ist (Anzeige). Der feste Text der
+     * Diagnose bleibt wie er ist (SI-7: nichts vom Server); ohne bekannte Version und bei jedem anderen Fehler
+     * bleibt alles beim Alten.
+     */
+    fun withVersion(e: UntisException, version: String): UntisException =
+        if (!e.unexpected || version.isEmpty()) e
+        else UntisException(e.code, Texte.fehlerUnerwartetVersion(version), e.fixed, e.connection, e.account, unexpected = true)
 
     /**
      * Ein Bereich in einem Aufruf: Ergebnis oder Fehler des Bereichs. Fehler des Zugangs (account) gehen weiter; jede

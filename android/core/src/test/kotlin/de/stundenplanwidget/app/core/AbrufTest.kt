@@ -18,6 +18,8 @@ import java.time.LocalDate
  * /_config?fehler=… ein (Kopf des Mocks). Dieselben Fälle prüfen Linux (AbrufRobust), iPhone/Mac und Windows.
  * Läuft nur mit -Duntis.mock=http://127.0.0.1:8765.
  */
+private const val VERSION_UNGEPRUEFT = "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft."   // fester Text (gemeinsam/texte.json)
+
 class AbrufTest {
     private val mock: String = System.getProperty("untis.mock").orEmpty()
     private val school = "gym-musterstadt"
@@ -119,11 +121,28 @@ class AbrufTest {
         config("fehler=rest/view/v1/classreg/homework/list:kaputt")
         val acc = abruf()
         for (cd in acc.children) {
-            assertEquals(mapOf("homework" to Http.UNEXPECTED), cd.errors)
-            assertEquals(mapOf("homework" to "0: ${Http.UNEXPECTED}"), cd.errorsReport)
+            assertEquals(mapOf("homework" to VERSION_UNGEPRUEFT), cd.errors)   // Anzeige: mit der Version der Schule
+            assertEquals(mapOf("homework" to "0: ${Http.UNEXPECTED}"), cd.errorsReport)   // Diagnose: fester Text (SI-7)
             assertTrue(cd.lessons.isNotEmpty() && cd.exams.isNotEmpty())
         }
         assertEquals("", acc.error)
+    }
+
+    @Test fun unerwarteteAntwortOhneBekannteVersionOhneHinweis() {
+        config("startseite=0")
+        config("fehler=rest/view/v1/classreg/homework/list:kaputt")
+        val acc = abruf()
+        assertEquals(mapOf("homework" to Http.UNEXPECTED), acc.children[0].errors)
+        assertEquals("", acc.serverVersion)
+    }
+
+    /** Verbindungsfehler und 403 bleiben, wie sie sind. */
+    @Test fun nurUnerwarteteAntwortenNennenDieVersion() {
+        config("fehler=${rest}messages:403,classreg/absences:503")
+        val acc = abruf("max")
+        assertEquals(listOf("absences"), acc.children[0].errors.keys.toList())
+        assertFalse(acc.children[0].errors["absences"]!!.contains("nicht geprüft"))
+        assertTrue(acc.messagesError.isNotEmpty() && !acc.messagesError.contains("nicht geprüft"))
     }
 
     @Test fun bereichMitHtmlStattJson() {
@@ -136,7 +155,7 @@ class AbrufTest {
 
     /** RFE-2: Bei „Keine Berechtigung“ (-8509) steht der Hinweis auf die Klasse dabei, in der Kurzfassung nicht. */
     @Test fun keineBerechtigungNenntDieKlasse() {
-        config("fehler=getClassregEvents:rpc-8509")
+        config("classregWeb=404&fehler=getClassregEvents:rpc-8509")
         val cd = abruf().children[0]
         assertEquals("Keine Berechtigung. Ggf. beim Zugang eine Klasse eintragen.", cd.errors["classreg"])
         assertEquals("Keine Berechtigung.", Http.RPC_ERRORS[-8509])
@@ -145,9 +164,18 @@ class AbrufTest {
     }
 
     @Test fun bereichMitTextStattListeImRpc() {
-        config("fehler=getClassregEvents:kaputt")
+        config("classregWeb=404&fehler=getClassregEvents:kaputt")
         val cd = abruf().children[0]
         assertEquals(listOf("classreg"), cd.errors.keys.toList())
+        assertTrue(cd.lessons.isNotEmpty())
+    }
+
+    @Test fun bereichMitTextStattZeilenImWebAbruf() {
+        config("fehler=classreg/classregevents:kaputt")
+        val cd = abruf().children[0]
+        assertEquals(listOf("classreg"), cd.errors.keys.toList())
+        assertEquals(VERSION_UNGEPRUEFT, cd.errors["classreg"])
+        assertEquals(0, methoden("getClassregEvents").size)   // keine Absage: kein Rückfall
         assertTrue(cd.lessons.isNotEmpty())
     }
 
@@ -202,7 +230,7 @@ class AbrufTest {
         assertEquals(arten(gut), arten(acc))
         assertEquals(listOf("absences"), acc.children[0].errors.keys.toList())
         config("reset=1")
-        config("fehler=getClassregEvents:abbruch")
+        config("fehler=classreg/classregevents:abbruch")
         acc = abruf(previous = gut)
         assertEquals(arten(gut), arten(acc))
         assertEquals(listOf("classreg"), acc.children[0].errors.keys.toList())
@@ -295,7 +323,7 @@ class AbrufTest {
     }
 
     @Test fun klassenbuchOhneElementBei32602() {
-        config("classregElement=0")
+        config("classregWeb=404&classregElement=0")
         val cd = abruf("max").children[0]
         assertEquals(listOf(true, false), methoden("getClassregEvents").map { it.getBoolean("element") })
         assertEquals(2, cd.classreg.count { it.kind == "entry" })
@@ -311,7 +339,71 @@ class AbrufTest {
 
     @Test fun klassenbucheintraegeVorAbwesenheiten() {
         abruf("max")
-        val wege = verlauf.map { if (it.getString("method") == "getClassregEvents") "getClassregEvents" else it.getString("path") }
-        assertTrue(wege.indexOf("getClassregEvents") < wege.indexOfFirst { it.endsWith("absences/students") })
+        val wege = verlauf.map { it.getString("path") }
+        assertTrue(wege.indexOfFirst { it.endsWith("classreg/classregevents") } < wege.indexOfFirst { it.endsWith("absences/students") })
+    }
+
+    @Test fun webAbrufZuerstJsonRpcNurAlsRueckfall() {
+        abruf("max")
+        assertEquals(0, methoden("getClassregEvents").size)
+        val web = pfade("classreg/classregevents")
+        assertEquals(1, web.size)
+        assertTrue(!web[0].isNull("cookie") && web[0].isNull("auth"))   // Sitzungs-Cookie wie bei den Abwesenheiten
+        for (status in listOf(400, 403, 404, 405)) {   // abgewiesen: Rückfall auf JSON-RPC
+            config("reset=1&classregWeb=$status")
+            val cd = abruf("max").children[0]
+            assertEquals("$status", 2, cd.classreg.count { it.kind == "entry" })
+            assertEquals("$status", emptyMap<String, String>(), cd.errors)
+            assertTrue("$status", methoden("getClassregEvents").isNotEmpty())
+        }
+    }
+
+    @Test fun webAbrufMitVerbindungsfehlerBleibtEinVerbindungsfehler() {
+        val gut = abruf("max")
+        config("fehler=classreg/classregevents:503")
+        val acc = abruf("max", previous = gut)
+        assertEquals(listOf("classreg"), acc.children[0].errors.keys.toList())
+        assertEquals(gut.children[0].classreg.map { it.kind }.sorted(), acc.children[0].classreg.map { it.kind }.sorted())
+        assertEquals(0, methoden("getClassregEvents").size)   // kein Rückfall bei 503
+    }
+
+    @Test fun klassenbuchUeberDenWebAbruf() {
+        config("classreg=0")   // ohne JSON-RPC: die Einträge kommen trotzdem, kein „nicht freigegeben“
+        val acc = abruf()
+        val (max, mia) = acc.children
+        assertEquals(emptyMap<String, String>(), max.errors)
+        val e = max.classreg.filter { it.kind == "entry" }
+        assertEquals(listOf(Triple("Hausübung vergessen", "Deutsch", ""),   // Zahlformat; zweite Zeile: ISO-Text, Kategorie statt Grund
+            Triple("Mitarbeit", "Mathematik", "Sehr gute Mitarbeit bei der Gruppenarbeit")), e.map { Triple(it.title, it.subject, it.text) })
+        assertTrue(e.all { it.date > 20200101 })
+        assertEquals(listOf("Turnsachen vergessen" to "Sport"), mia.classreg.filter { it.kind == "entry" }.map { it.title to it.subject })
+    }
+
+    @Test fun klassenbuchNurZeilenDesKindes() {
+        config("classregFremd=1")
+        val titel = abruf("max").children[0].classreg.filter { it.kind == "entry" }.map { it.title }
+        assertEquals(listOf("Hausübung vergessen", "Mitarbeit", "Ohne Kennung"), titel)   // fremdes Kind weg, ohne studentId bleibt
+    }
+
+    @Test fun serverVersionAusDerStartseite() {
+        val acc = abruf("max")
+        assertEquals("2027.5.4", acc.serverVersion)
+        assertEquals("2027.5.4", CacheJson.fromJson(CacheJson.toJson(acc)).serverVersion)   // Zwischenspeicher
+        for (startseite in listOf(0, 2)) {   // 404 und eine Seite ohne Version: unbekannt, kein Fehler
+            config("startseite=$startseite")
+            val a = abruf("max")
+            assertEquals("", a.serverVersion)
+            assertEquals("", a.error)
+            assertEquals(emptyMap<String, String>(), a.children[0].errors)
+        }
+    }
+
+    @Test fun versionNurAusZiffern() {
+        for ((html, erwartet) in listOf(
+            "<script src=\"https://c.example/WebUntis/static/2027.5.4/a.js\">" to "2027.5.4",
+            "static/2026.11.12/x static/2027.1.1/y" to "2026.11.12",
+            "static/abc.1.2/" to "", "static/2027.5/" to "", "" to "",
+            "static/2027.5.4\"><script>alert(1)</script>" to "2027.5.4"))
+            assertEquals(html, erwartet, Session.VERSION_RE.find(html)?.groupValues?.get(1).orEmpty())
     }
 }

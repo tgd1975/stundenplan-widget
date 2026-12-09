@@ -120,7 +120,7 @@ class DiagnoseTest {
     @After fun stopServer() { server?.close(); server = null; Http.allowLocalHttp = false }
 
     /** Ein Server auf diesem Rechner, der jede Anfrage mit Status 200 und diesem Text beantwortet (nur für Fehlerfälle). */
-    private fun canned(body: String): String {
+    private fun canned(body: String, getStatus: String = "200 OK"): String {
         server?.close()
         val s = ServerSocket(0, 5, InetAddress.getByName("127.0.0.1"))
         server = s
@@ -130,16 +130,18 @@ class DiagnoseTest {
                     s.accept().use { c ->
                         val input = c.getInputStream().buffered()
                         var length = 0
+                        var first = ""
                         while (true) {   // Kopfzeilen bis zur Leerzeile, dann den Inhalt der Anfrage überlesen
                             val line = StringBuilder()
                             while (true) { val b = input.read(); if (b < 0 || b == '\n'.code) break; if (b != '\r'.code) line.append(b.toChar()) }
                             if (line.isEmpty()) break
+                            if (first.isEmpty()) first = line.toString()
                             if (line.startsWith("Content-Length:", ignoreCase = true)) length = line.substring(15).trim().toInt()
                         }
                         repeat(length) { input.read() }
                         val bytes = body.toByteArray(Charsets.UTF_8)
                         c.getOutputStream().apply {
-                            write("HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
+                            write("HTTP/1.1 ${if (first.startsWith("GET ")) getStatus else "200 OK"}\r\nContent-Type: application/json\r\nContent-Length: ${bytes.size}\r\nConnection: close\r\n\r\n".toByteArray())
                             write(bytes); flush()
                         }
                     }
@@ -185,7 +187,8 @@ class DiagnoseTest {
         "unerwartete_antwort" -> failure { Session(canned("[1, 2]"), "x").rpc("getKlassen") }
         "https_erforderlich" -> { Http.allowLocalHttp = false; failure { Session("http://${Faelle.Fiktiv.server}", "x") } }
         "klassenbuch_nicht_freigegeben" -> failure {
-            Session(canned("""{"error": {"code": -32601, "message": "Max Muster"}}"""), "x").classreg(Child(1234, "Max"), LocalDate.of(2026, 12, 7))
+            // der Web-Abruf (GET) wird abgewiesen, das JSON-RPC (POST) meldet -32601: erst dann „nicht freigegeben“
+            Session(canned("""{"error": {"code": -32601, "message": "Max Muster"}}""", getStatus = "404 Not Found"), "x").classreg(Child(1234, "Max"), LocalDate.of(2026, 12, 7))
         }
         "kein_passwort" -> failure { Session(canned("{}"), "x").login("max", "") }
         "fremde_ausnahme" -> Diagnose.foreignError(IllegalStateException("Pfad /home/max"))
@@ -308,7 +311,7 @@ class DiagnoseTest {
         assertEquals(2, r.getInt("version"))
         assertEquals("2026-12-07T21:45", r.getString("created"))
         val a = r.getJSONArray("accounts").getJSONObject(0)
-        assertEquals(setOf("account", "error", "children", "sectionErrors", "messagesError", "calls"), a.keys().asSequence().toSet())
+        assertEquals(setOf("account", "error", "serverVersion", "children", "sectionErrors", "messagesError", "calls"), a.keys().asSequence().toSet())
         assertTrue(a.isNull("error"))
         assertEquals(1, a.getInt("children"))
         assertEquals("403: Keine Berechtigung (von der Schule nicht freigegeben).", a.getJSONArray("sectionErrors").getJSONObject(0).getString("homework"))
@@ -440,12 +443,21 @@ class DiagnoseTest {
     /** Ist ein Bereich nicht freigegeben (Klassenbuch), steht in sectionErrors nur der feste Text, nicht der Text der Schule. */
     @Test fun mockReportSectionErrorIsFixedText() {
         assumeTrue("Mock-Server nicht angegeben", mock.isNotEmpty())
-        get("/_config?classreg=0")
-        val report = try { reportFor("eltern", "geheim") } finally { get("/_config?classreg=1") }
+        get("/_config?classregWeb=404&classreg=0")
+        val report = try { reportFor("eltern", "geheim") } finally { get("/_config?classregWeb=200&classreg=1") }
         val sections = JSONObject(report).getJSONArray("accounts").getJSONObject(0).getJSONArray("sectionErrors")
         assertEquals(2, sections.length())
         for (i in 0 until sections.length())
             assertEquals("-32601: Klassenbucheinträge gibt die Schule für Apps nicht frei.", sections.getJSONObject(i).getString("classreg"))
+    }
+
+    @Test fun mockReportNamesTheServerVersion() {
+        assumeTrue("Mock-Server nicht angegeben", mock.isNotEmpty())
+        val a = JSONObject(reportFor("max", "geheim")).getJSONArray("accounts").getJSONObject(0)
+        assertEquals("2027.5.4", a.getString("serverVersion"))
+        get("/_config?startseite=0")
+        val b = try { JSONObject(reportFor("max", "geheim")).getJSONArray("accounts").getJSONObject(0) } finally { get("/_config?startseite=1") }
+        assertEquals("", b.getString("serverVersion"))
     }
 
     @Test fun mockReportOnWrongPassword() {
