@@ -12,7 +12,7 @@ on:
   push:
     branches: [main]
   pull_request:
-    paths: [".github/workflows/bilder.yml", "tools/ci/linux_bilder.py", "tools/ci/bilder_holen.py", "tools/android_bilder.sh"]
+    paths: [".github/workflows/bilder.yml", "tools/ci/linux_bilder.py", "tools/ci/eigener_xvfb.py", "tools/ci/bilder_holen.py", "tools/android_bilder.sh"]
   workflow_dispatch:
 
 permissions:
@@ -111,13 +111,13 @@ jobs:
             python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme fonts-dejavu-core fonts-noto-core
       - name: Mock-Server starten
         run: tools/ci/mock_starten.sh 8765 mock.log
-      # Das Programm läuft mit der Uhr auf dem 9.11.2026, 9:55 Uhr (faketime), in einem Xvfb und mit eigenen Ordnern
-      # (linux/test_hilfe.py); das Passwort liegt in einem Ersatz für secret-tool im Testordner, nie im echten Schlüsselbund.
+      # Das Programm läuft mit der Uhr auf dem 9.11.2026, 9:55 Uhr (faketime), in einem eigenen Xvfb, den das Skript selbst
+      # startet (tools/ci/eigener_xvfb.py), und mit eigenen Ordnern (linux/test_hilfe.py); das Passwort liegt in einem Ersatz für secret-tool im Testordner, nie im echten Schlüsselbund.
       - name: Bilder aufnehmen (tools/ci/linux_bilder.py)
         env:
           STUNDENPLAN_MOCK: http://127.0.0.1:8765
         run: >
-          xvfb-run -a -s "-screen 0 1280x1024x24" faketime '2026-11-09 09:55:00'
+          faketime '2026-11-09 09:55:00'
           /usr/bin/python3 tools/ci/linux_bilder.py linux-bilder
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:

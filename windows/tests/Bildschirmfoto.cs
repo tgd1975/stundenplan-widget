@@ -2,7 +2,8 @@
 // Desktop, auf dem die Tests laufen (in der CI der Desktop des Windows-Rechners). Das echte Programm (der Test-Build mit
 // MOCK) läuft gegen den Mock-Server aus tools/mock_untis.py, in einem eigenen Ordner (Config.DirOverride); es gibt nur
 // fiktive Daten (SI-7), nichts vom Rechner des Besitzers. Mit STUNDENPLAN_BILDER landen die PNG dort (Artefakt
-// „windows-bilder“), die ganzen Bildschirme im Unterordner roh. Den Desktop fotografiert nur die CI (GITHUB_ACTIONS) und der Xvfb unter Mono; geht das
+// „windows-bilder“), die ganzen Bildschirme im Unterordner roh. Den Desktop fotografiert nur die CI (GITHUB_ACTIONS) und ein eigener Xvfb im Container (Mono mit /.dockerenv, Image mono-xvfb);
+// sonst, auch bei einem lokalen Mono-Lauf auf einem echten Desktop, nie. Geht das
 // Foto nicht (kein Desktop, schwarzes Bild) oder läuft der Test woanders, zeichnet DrawToBitmap die Fenster; welcher Weg es war, steht in der Ausgabe.
 using System;
 using System.Collections.Generic;
@@ -53,14 +54,14 @@ partial class T
     }
 
     /// Das Rechteck (Bildschirmkoordinaten) vom Desktop fotografieren; ohne brauchbares Foto die Fenster mit DrawToBitmap zeichnen.
-    static Bitmap Foto(Rectangle r, string name, out string weg, params Control[] fenster)
+    static Bitmap Foto(Rectangle r, string name, bool desktop, out string weg, params Control[] fenster)
     {
         r.Intersect(Screen.PrimaryScreen.Bounds);
         string grund = "";
         try
         {
-            // Den Desktop fotografiert nur die CI (GITHUB_ACTIONS): auf einem Rechner mit echten Fenstern zeichnet DrawToBitmap nur unsere eigenen.
-            if (!InDerCi()) throw new InvalidOperationException("nicht in der CI");
+            // Den Desktop fotografiert nur die CI oder ein eigener Xvfb (siehe DesktopErlaubt): auf einem Rechner mit echten Fenstern zeichnet DrawToBitmap nur unsere eigenen.
+            if (!desktop) throw new InvalidOperationException("nicht in der CI");
             var bmp = new Bitmap(r.Width, r.Height);
             using (var g = Graphics.FromImage(bmp)) g.CopyFromScreen(r.Location, Point.Empty, r.Size);
             if (HatInhalt(bmp)) { weg = "Bildschirmfoto"; return bmp; }
@@ -103,12 +104,18 @@ partial class T
     }
 
     /// Ein Foto des ganzen Bildschirms, nur zum Nachsehen, wenn etwas nicht stimmt.
-    /// Den Desktop fotografieren wir nur in der CI und im Xvfb unter Mono (lokal im Container), nie auf einem Rechner mit echten Fenstern.
-    static bool InDerCi() { return !string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GITHUB_ACTIONS")) || Type.GetType("Mono.Runtime") != null; }
+    /// Den Desktop fotografieren wir nur in der CI (GITHUB_ACTIONS) oder in einem eigenen Xvfb im Container (Mono und /.dockerenv, SI-7);
+    /// Mono allein genügt nicht: ein lokaler Lauf mit STUNDENPLAN_BILDER auf einem echten Desktop würde sonst den ganzen Bildschirm fotografieren.
+    static bool DesktopErlaubt(string githubActions, bool mono, bool container) { return !string.IsNullOrEmpty(githubActions) || (mono && container); }
 
-    static void Rohbild(string name)
+    static bool InDerCi()
     {
-        if (!InDerCi()) return;
+        return DesktopErlaubt(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), Type.GetType("Mono.Runtime") != null, File.Exists("/.dockerenv"));
+    }
+
+    static void Rohbild(string name, bool desktop)
+    {
+        if (!desktop) return;
         try
         {
             Rectangle s = Screen.PrimaryScreen.Bounds;
@@ -119,6 +126,32 @@ partial class T
             }
         }
         catch (Exception ex) { Console.WriteLine("INFO Rohbild " + name + ": " + ex.Message); }
+    }
+
+    /// Der Desktop wird nur in der CI oder in einem eigenen Xvfb im Container fotografiert, sonst zeichnet DrawToBitmap und es entsteht kein Rohbild.
+    static void DesktopRegeln()
+    {
+        Check("Desktop-Foto: GITHUB_ACTIONS erlaubt es", DesktopErlaubt("true", false, false), "");
+        Check("Desktop-Foto: Mono im Container (eigener Xvfb) erlaubt es", DesktopErlaubt(null, true, true), "");
+        Check("Desktop-Foto: Mono allein (echter Desktop) erlaubt es nicht", !DesktopErlaubt(null, true, false) && !DesktopErlaubt("", true, false), "");
+        Check("Desktop-Foto: Container ohne Mono erlaubt es nicht", !DesktopErlaubt(null, false, true), "");
+
+        string dir = Path.Combine(Path.GetTempPath(), "spw-roh-" + Guid.NewGuid().ToString("N"));
+        string vorher = Environment.GetEnvironmentVariable("STUNDENPLAN_BILDER");
+        Environment.SetEnvironmentVariable("STUNDENPLAN_BILDER", dir);
+        try
+        {
+            Rohbild("probe", false);
+            Check("Desktop-Foto: ohne Erlaubnis schreibt Rohbild nichts", !Directory.Exists(dir) || Directory.GetFileSystemEntries(dir, "*", SearchOption.AllDirectories).Length == 0, "");
+            string weg;
+            using (Bitmap bmp = Foto(new Rectangle(0, 0, 40, 40), "Probe", false, out weg)) { }
+            Check("Desktop-Foto: ohne Erlaubnis zeichnet Foto mit DrawToBitmap", weg == "DrawToBitmap", weg);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("STUNDENPLAN_BILDER", vorher);
+            try { Directory.Delete(dir, true); } catch { }
+        }
     }
 
     static void Bildschirmfotos()
@@ -166,13 +199,13 @@ partial class T
                 einstellungen.AutoScrollPosition = new Point(0, Math.Max(0, -einstellungen.AutoScrollPosition.Y + wohin));
                 einstellungen.Activate();
                 Pump(600);
-                Rohbild("einstellungen");
+                Rohbild("einstellungen", InDerCi());
                 Point o = einstellungen.PointToScreen(Point.Empty);
                 int oben = kopf.PointToScreen(Point.Empty).Y - 8;
                 int unten = ende.PointToScreen(new Point(0, ende.Height)).Y + 8;
                 var r = new Rectangle(o.X, oben, einstellungen.ClientSize.Width, unten - oben);
                 string weg;
-                using (Bitmap bmp = Foto(r, "Einstellungen", out weg, einstellungen))
+                using (Bitmap bmp = Foto(r, "Einstellungen", InDerCi(), out weg, einstellungen))
                 {
                     Check("Bild Einstellungen „Design“: aufgenommen (" + weg + ")", bmp.Width >= 300 && bmp.Height >= 150 && HatInhalt(bmp), bmp.Width + "x" + bmp.Height);
                     Speichern(bmp, "", "windows-einstellung_design-standard-hell");
@@ -198,13 +231,13 @@ partial class T
                 if (hinzu != null) hinzu.ShowDropDown();
                 Pump(600);
                 Console.WriteLine("INFO Menü sichtbar: " + menue.Visible + ", Untermenü sichtbar: " + (hinzu != null && hinzu.DropDown.Visible));
-                Rohbild("menue");
+                Rohbild("menue", InDerCi());
                 Rectangle ru = menue.Bounds;
                 var fenster = new List<Control>(); fenster.Add(menue);
                 if (hinzu != null && hinzu.DropDown.Visible) { ru = Rectangle.Union(ru, hinzu.DropDown.Bounds); fenster.Add(hinzu.DropDown); }
                 ru.Inflate(10, 10);
                 string weg;
-                using (Bitmap bmp = Foto(ru, "Menü", out weg, fenster.ToArray()))
+                using (Bitmap bmp = Foto(ru, "Menü", InDerCi(), out weg, fenster.ToArray()))
                 {
                     Check("Bild Menü: aufgenommen (" + weg + ")", menue.Visible && hinzu != null && hinzu.DropDown.Visible && bmp.Width >= 200 && bmp.Height >= 150 && HatInhalt(bmp), bmp.Width + "x" + bmp.Height);
                     Speichern(bmp, "", "windows-menu-standard-hell");

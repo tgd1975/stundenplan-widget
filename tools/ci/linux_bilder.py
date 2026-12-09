@@ -6,13 +6,16 @@ Testordner für Einstellungen, Zwischenspeicher und Daten an (XDG-Variablen), er
 Skript bricht ab, wenn ein Pfad darauf nicht zeigt. Das Passwort kommt in einen Ersatz für `secret-tool` im Testordner, wie in
 den Tests; echte Zugangsdaten gibt es nicht (SI-7). Den Mock auf http erlaubt nur dieser Prozess (test_hilfe), nicht das Programm.
 
-  - Conky: ein Stundenplan-Widget hell und dunkel in einem Xvfb (DISPLAY), Bildschirmfoto mit ImageMagick, zugeschnitten
+  - Conky: ein Stundenplan-Widget hell und dunkel in einem eigenen Xvfb, Bildschirmfoto mit ImageMagick, zugeschnitten
     auf das Fenster des Widgets;
   - linux/einstellungen.py --bild: die Seiten „Widgets“ und „Anzeige“, hell und dunkel.
 
 Namen wie auf der Website (docs/entwicklung/website.md): linux-<widget>-standard-<hell|dunkel>.png.
 
-  STUNDENPLAN_MOCK=http://127.0.0.1:8765 xvfb-run -a faketime '2026-11-09 09:55:00' python3 tools/ci/linux_bilder.py <Ausgabeordner>
+Den Xvfb startet das Skript selbst (tools/ci/eigener_xvfb.py) und ignoriert ein geerbtes DISPLAY: es fotografiert nie den
+Bildschirm des Rechners, auf dem es läuft (SI-7).
+
+  STUNDENPLAN_MOCK=http://127.0.0.1:8765 faketime '2026-11-09 09:55:00' python3 tools/ci/linux_bilder.py <Ausgabeordner>
 """
 import datetime as dt
 import os
@@ -23,6 +26,9 @@ import sys
 import time
 import urllib.request
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import eigener_xvfb  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(ROOT / "linux"))
@@ -36,6 +42,7 @@ import widgets  # noqa: E402
 # Ein Schultag mit Entfall, Vertretung, Raumänderung und Prüfung im Mock (bilder=1), 9:55 Uhr: die dritte Stunde läuft.
 # Die Uhr stellt `faketime` (libfaketime) für alle Prozesse, auch Conky und das Einstellungsfenster; sie läuft von dort aus weiter.
 TAG = dt.date(2026, 11, 9)
+RAND = 12       # Pixel Rand ums Widget, in dessen Hintergrundfarbe
 KIND = "1234"   # Max Muster, das Kind mit dem Tag voller Besonderheiten (statt „alle“: das wechselt alle 20 s)
 
 
@@ -55,8 +62,15 @@ def fenster(titel: str) -> tuple:
     return werte["Absolute upper-left X"], werte["Absolute upper-left Y"], werte["Width"], werte["Height"]
 
 
-def zuschneiden(quelle: Path, ziel: Path, x: int, y: int, b: int, h: int):
-    subprocess.run(["convert", str(quelle), "-crop", f"{b}x{h}+{x}+{y}", "+repage", str(ziel)], check=True, timeout=60)
+def zuschneiden(quelle: Path, ziel: Path, x: int, y: int, b: int, h: int, rand: int = 0):
+    """Das Fenster ausschneiden; mit `rand` ringsum so viele Pixel in der Farbe des Widgets dazu, damit die Statusbalken am
+    Rand und die Ecken nicht an der Bildkante kleben (wie auf den bisherigen Bildern)."""
+    befehl = ["convert", str(quelle), "-crop", f"{b}x{h}+{x}+{y}", "+repage"]
+    if rand:
+        farbe = subprocess.run(["convert", str(quelle), "-crop", f"1x1+{x + 2}+{y + 2}", "+repage", "-format", "%[pixel:p{0,0}]", "info:"],
+                               capture_output=True, text=True, check=True, timeout=60).stdout.strip()
+        befehl += ["-bordercolor", farbe, "-border", str(rand)]
+    subprocess.run(befehl + [str(ziel)], check=True, timeout=60)
 
 
 def widget_bild(ordner: Path, theme: str, env: dict) -> Path:
@@ -85,7 +99,7 @@ def widget_bild(ordner: Path, theme: str, env: dict) -> Path:
         aufnehmen(roh)
         x, y, b, h = fenster(titel)
         ziel = ordner / f"linux-stundenplan-standard-{'hell' if theme == konfig.THEME_HELL else 'dunkel'}.png"
-        zuschneiden(roh, ziel, x, y, b, h)
+        zuschneiden(roh, ziel, x, y, b, h, rand=RAND)
         return ziel
     finally:
         proc.terminate()
@@ -108,8 +122,8 @@ def main(argv) -> int:
         print(__doc__)
         return 2
     mock = os.environ.get("STUNDENPLAN_MOCK", "")
-    if not mock.startswith("http://127.0.0.1:") or not os.environ.get("DISPLAY"):
-        print("STUNDENPLAN_MOCK=http://127.0.0.1:<Port> und DISPLAY (Xvfb) setzen.")
+    if not mock.startswith("http://127.0.0.1:"):
+        print("STUNDENPLAN_MOCK=http://127.0.0.1:<Port> setzen.")
         return 2
     for ordner in (konfig.pfade.config_dir, konfig.pfade.cache_dir, konfig.pfade.data_dir, konfig.pfade.autostart_dir):
         if not ordner.resolve().is_relative_to(TEST_HOME):   # kein assert: das fiele mit python -O weg
@@ -120,6 +134,20 @@ def main(argv) -> int:
     ordner = Path(argv[0])
     ordner.mkdir(parents=True, exist_ok=True)
 
+    # Ein geerbtes DISPLAY (der echte Bildschirm) zählt nie: wir fotografieren nur den eigenen Xvfb.
+    os.environ.pop("DISPLAY", None)
+    try:
+        xvfb, os.environ["DISPLAY"] = eigener_xvfb.starten()
+    except RuntimeError as fehler:
+        print(f"Abbruch: {fehler}")
+        return 1
+    try:
+        return aufnehmen_alle(ordner, mock)
+    finally:
+        eigener_xvfb.beenden(xvfb)
+
+
+def aufnehmen_alle(ordner: Path, mock: str) -> int:
     # Ersatz für secret-tool im Testordner (wie linux/test_hilfe.py::sandbox) – das Programm findet ihn über PATH
     bin_dir = TEST_HOME / "bin"
     bin_dir.mkdir()

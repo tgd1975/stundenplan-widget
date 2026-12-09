@@ -17,6 +17,7 @@ from xml.etree import ElementTree
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "tools" / "ci"))
 import bilder_holen  # noqa: E402
+import eigener_xvfb  # noqa: E402
 import instrument_pruefen  # noqa: E402
 import ios_fotos  # noqa: E402
 import lint_pruefen  # noqa: E402
@@ -349,3 +350,67 @@ class BilderHolenTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+FALSCHER_XVFB = """#!{python}
+import os, sys, time
+a = sys.argv
+if "{nummer}":
+    os.write(int(a[a.index("-displayfd") + 1]), b"{nummer}\\n")
+    time.sleep(60)
+"""
+
+
+class EigenerXvfbTest(unittest.TestCase):
+    """SI-7: linux_bilder.py fotografiert nur einen Xvfb, den es selbst gestartet hat, nie ein geerbtes DISPLAY."""
+
+    def falscher_xvfb(self, ordner: str, nummer: str) -> str:
+        pfad = Path(ordner) / "Xvfb"
+        pfad.write_text(FALSCHER_XVFB.format(python=sys.executable, nummer=nummer), encoding="utf-8")
+        pfad.chmod(0o700)
+        return str(pfad)
+
+    def test_startet_und_meldet_die_nummer_des_eigenen_xvfb(self):
+        with tempfile.TemporaryDirectory() as d:
+            prozess, display = eigener_xvfb.starten(self.falscher_xvfb(d, "97"), warten=20)
+            try:
+                self.assertEqual(display, ":97")
+                self.assertIsNone(prozess.poll())
+            finally:
+                eigener_xvfb.beenden(prozess)
+            self.assertIsNotNone(prozess.poll())
+
+    def test_ohne_displaynummer_bricht_es_ab(self):
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaises(RuntimeError):
+                eigener_xvfb.starten(self.falscher_xvfb(d, ""), warten=20)
+            with self.assertRaises(RuntimeError):
+                eigener_xvfb.starten(str(Path(d) / "gibt-es-nicht"), warten=2)
+
+    def test_linux_bilder_ignoriert_ein_geerbtes_display(self):
+        code = (
+            "import os, sys, datetime as dt\n"
+            "sys.path.insert(0, 'tools/ci')\n"
+            "import linux_bilder as l\n"
+            "gesehen = {}\n"
+            "def starten():\n"
+            "    gesehen['vorher'] = os.environ.get('DISPLAY')\n"
+            "    return None, ':77'\n"
+            "def aufnehmen(ordner, mock):\n"
+            "    gesehen['nachher'] = os.environ.get('DISPLAY')\n"
+            "    return 0\n"
+            "l.eigener_xvfb.starten = starten\n"
+            "l.aufnehmen_alle = aufnehmen\n"
+            "l.TAG = dt.date.today()\n"
+            "rc = l.main([sys.argv[1]])\n"
+            "print('ERGEBNIS', rc, gesehen)\n")
+        with tempfile.TemporaryDirectory() as d:
+            for vorher in (":0", None):
+                env = {k: v for k, v in os.environ.items() if k != "DISPLAY"}
+                env["STUNDENPLAN_MOCK"] = "http://127.0.0.1:1"
+                if vorher:
+                    env["DISPLAY"] = vorher
+                ergebnis = subprocess.run([sys.executable, "-c", code, str(Path(d) / "aus")], cwd=ROOT, env=env,
+                                          capture_output=True, text=True, timeout=120)
+                self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
+                self.assertIn("ERGEBNIS 0 {'vorher': None, 'nachher': ':77'}", ergebnis.stdout)

@@ -425,10 +425,16 @@ class GeprueftTest(unittest.TestCase):
         self.assertEqual(pages["permissions"], {"contents": "read"})
         # … und zusätzlich Lesen der Bild-Artefakte; das Token sieht nur der Schritt mit bilder_holen.py, nie pip
         self.assertEqual(pages["jobs"]["build"]["permissions"], {"contents": "read", "actions": "read"})
-        for schritt in pages["jobs"]["build"]["steps"]:
-            if "GH_TOKEN" in schritt.get("env", {}):
-                self.assertEqual(schritt["run"], 'python -I -S tools/ci/bilder_holen.py "$RUNNER_TEMP/bilder"')
-            self.assertNotIn("pip install", schritt.get("run", "") if "GH_TOKEN" in schritt.get("env", {}) else "")
+        schritte = pages["jobs"]["build"]["steps"]
+        mit_token = [i for i, schritt in enumerate(schritte) if "GH_TOKEN" in schritt.get("env", {})]
+        self.assertEqual(len(mit_token), 1)
+        self.assertEqual(schritte[mit_token[0]]["run"], 'python -I -S tools/ci/bilder_holen.py "$RUNNER_TEMP/bilder"')
+        # SI-8: vor dem Schritt mit Token läuft kein pip install und nichts von außen außer den festgelegten Aktionen
+        for schritt in schritte[:mit_token[0]]:
+            self.assertNotIn("pip", schritt.get("run", ""))
+            self.assertNotIn("GH_TOKEN", str(schritt.get("env", {})))
+        self.assertIn("setup-python", schritte[mit_token[0] - 1].get("uses", ""))
+        self.assertTrue(any("pip install" in schritt.get("run", "") for schritt in schritte[mit_token[0] + 1:]))
         self.assertEqual(pages["jobs"]["deploy"]["permissions"],
                          {"contents": "read", "pages": "write", "id-token": "write"})
 
