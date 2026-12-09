@@ -64,14 +64,18 @@ enum Zeilensymbol {
     static func faktor(_ symbol: String, mac: Bool) -> Double {
         switch symbol {
         case Texte.symbolMitteilung: return mac ? 1.5 : 1.65
-        case Texte.symbolHausuebung: return mac ? 1.4 : 1.6
+        case Texte.symbolHausuebung: return mac ? 1.4 : 1.5
         case Texte.symbolTest: return mac ? 1.05 : 1.1
         default: return 1
         }
     }
 
-    /** Verschiebung nach oben in Anteilen der Schriftgröße: das ✉ sitzt in seiner Schrift tiefer als die Mitte der Titelzeile. */
+    /** Verschiebung nach oben in Anteilen der Schriftgröße: ✉ und ☐ sitzen in ihrer Schrift tiefer als die Mitte der Titelzeile. */
     static func anhebung(_ symbol: String) -> Double {
-        symbol == Texte.symbolMitteilung ? 0.15 : 0
+        switch symbol {
+        case Texte.symbolMitteilung: return 0.15
+        case Texte.symbolHausuebung: return 0.1
+        default: return 0
+        }
     }
 }
