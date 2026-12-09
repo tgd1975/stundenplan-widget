@@ -38,8 +38,9 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
   [Sicherheit](sicherheit.md)).
 - **Der Link zum Repository** im Kopf kommt aus `docs/theme/partials/source.html`. Die Vorlage von
   Material fragt für Sterne und Release-Nummer bei jedem Besuch `api.github.com`.
-- **Die Fußzeile** nennt Lizenz und „inoffiziell“ und verlinkt die Issue-Vorlagen: „Etwas unklar
-  oder falsch? Schreib ein Issue“.
+- **Die Fußzeile** nennt die Lizenz und verlinkt die Issue-Vorlagen: „Etwas unklar oder falsch?
+  Schreib ein Issue“. Dass das Projekt inoffiziell ist, steht auf der Startseite und in
+  „Technischer Hintergrund“, nicht in der Fußzeile.
 
 ## Navigation
 
