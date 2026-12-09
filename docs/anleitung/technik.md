@@ -39,7 +39,9 @@ Das läuft so ab:
 - **Ohne Internet zeigen sie die letzten Daten.** Unten im Widget steht, wann das Laden zuletzt
   geklappt hat.
 
-Das Projekt hat nichts mit der Untis GmbH zu tun.
+Das Projekt hat nichts mit der Untis GmbH zu tun. Es ist ein Open-Source-Projekt unter der
+[MIT-Lizenz](https://github.com/tgd1975/stundenplan-widget/blob/main/LICENSE). Du nutzt die Widgets
+auf eigene Verantwortung. Das Projekt übernimmt keine Gewähr und keine Haftung.
 
 ## Ein Verhalten auf fünf Plattformen
 
