@@ -222,6 +222,14 @@ object Rules {
     fun kidForWidget(kidKeys: List<String>, stored: String? = null): String =
         stored ?: if (kidKeys.size == 1) kidKeys[0] else WidgetSpec.ALL
 
+    /**
+     * Ein Widget, das der erste Start angelegt hat, solange noch keine Kinder bekannt waren („offen“, mit „alle“ vorbelegt):
+     * beim ersten Abruf mit genau einem Kind bekommt es dieses fest, bei mehreren bleibt [current]; ohne Kinder bleibt es offen.
+     * `second` = erledigt (das Widget ist nicht mehr offen).
+     */
+    fun kidAfterFirstFetch(kidKeys: List<String>, current: String = WidgetSpec.ALL): Pair<String, Boolean> =
+        if (kidKeys.isEmpty()) current to false else (if (kidKeys.size == 1) kidKeys[0] else current) to true
+
     fun lessonTag(l: Lesson) = when {
         l.cancelled -> Texte.tagEntfall
         l.exam -> Texte.tagPruefung

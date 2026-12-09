@@ -106,6 +106,27 @@ partial class T
               Timetable.DayNames[1] + " " + Timetable.DayShort[5]);
     }
 
+    // ------------------------------------------------------------ Erster Start: Kind aus dem ersten Abruf
+    static void FirstStartKid()
+    {
+        var board = BilderBoard("standard");   // zwei Kinder
+        var first = BilderWidget("timetable", "list"); first.Id = "p1"; first.KidPending = true;
+        var other = BilderWidget("timetable", "list"); other.Id = "p2";   // bewusst „alle“, nicht offen
+        board.Cfg.Widgets.Add(first); board.Cfg.Widgets.Add(other);
+        AccountData data = board.States[board.Cfg.Accounts[0].Id];
+        Check("Erster Start: zwei Kinder, das Widget bleibt „alle“ und ist nicht mehr offen",
+              board.ResolvePendingKids() && first.ChildKey == "" && !first.KidPending && other.ChildKey == "", first.ChildKey);
+        Check("Erster Start: nichts mehr offen, nichts zu tun", !board.ResolvePendingKids(), "");
+        first.KidPending = true;
+        string keep = board.AllKids()[0].Key;
+        data.Children.RemoveAt(1);
+        Check("Erster Start: genau ein Kind, das Widget bekommt es fest",
+              board.ResolvePendingKids() && first.ChildKey == keep && !first.KidPending && other.ChildKey == "", first.ChildKey);
+        first.ChildKey = ""; first.KidPending = true;
+        data.Children.Clear();
+        Check("Erster Start: noch keine Kinder, das Widget bleibt offen", !board.ResolvePendingKids() && first.KidPending && first.ChildKey == "", "");
+    }
+
     // ------------------------------------------------------------ Kompakte Sicht, überfällige Hausübungen, laufende Stunde oben
     static void CompactAndOverdue()
     {

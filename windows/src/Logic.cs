@@ -457,6 +457,15 @@ namespace StundenplanWidget
         /// Zeigt die Einstellung die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge (Schlüssel „konto:schülerId“).
         public static bool KidChoiceShown(List<string> kidKeys) { return kidKeys.Count != 1; }
 
+        /// Ein Widget, das der erste Start angelegt hat, solange noch keine Kinder bekannt waren („offen“, ChildKey ""):
+        /// beim ersten Abruf mit genau einem Kind bekommt es dieses fest, bei mehreren bleibt current; ohne Kinder bleibt
+        /// es offen. done = erledigt (das Widget ist nicht mehr offen).
+        public static string KidAfterFirstFetch(List<string> kidKeys, string current, out bool done)
+        {
+            done = kidKeys.Count > 0;
+            return kidKeys.Count == 1 ? kidKeys[0] : current;
+        }
+
         /// Kind eines Widgets: ein eingerichtetes (stored, auch „alle“) behält seins; ein neues (stored null) bekommt bei einem
         /// Kind dieses fest. "" = alle Kinder (wie WidgetDef.ChildKey).
         public static string KidForWidget(List<string> kidKeys, string stored)

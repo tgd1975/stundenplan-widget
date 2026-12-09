@@ -50,7 +50,7 @@ final class Board {
 
     func setKid(_ id: String, _ key: String) {
         kidIndex[id] = 0
-        update(id) { $0.kid = key }
+        update(id) { $0.kid = key; $0.kidPending = false }   // vom Nutzer gewählt: die Regel des ersten Starts gilt nicht mehr
     }
 
     /** Aktiven Reiter wählen – nur einen der gezeigten. */
@@ -121,9 +121,34 @@ final class Board {
     func add(_ kind: WidgetKind) -> WidgetDef {
         let cfg = config
         var def = WidgetDef(id: store.newId(cfg.widgets.map { $0.id }), kind: kind, width: cfg.defaultWidth)
-        def.kid = Rules.kidForWidget(kids().map { $0.key })   // genau ein Kind: das Widget bekommt es fest
+        let keys = kids().map { $0.key }
+        def.kid = Rules.kidForWidget(keys)   // genau ein Kind: das Widget bekommt es fest
+        def.kidPending = keys.isEmpty        // noch keine bekannt: beim ersten Abruf (resolvePendingKids)
         do { try store.updateConfig { $0.widgets.append(def) } } catch { store.errors.log(error) }
         return def
+    }
+
+    /**
+     * Widgets, die der erste Start angelegt hat, bevor Kinder bekannt waren (`kidPending`): beim ersten Abruf mit genau
+     * einem Kind dieses fest (`Rules.kidAfterFirstFetch`). `true`, wenn sich etwas geändert hat.
+     */
+    @discardableResult
+    func resolvePendingKids() -> Bool {
+        guard config.widgets.contains(where: { $0.kidPending }) else { return false }
+        let keys = kids().map { $0.key }
+        guard !keys.isEmpty else { return false }
+        do {
+            try store.updateConfig { c in
+                for i in c.widgets.indices where c.widgets[i].kidPending {
+                    c.widgets[i].kid = Rules.kidAfterFirstFetch(keys, current: c.widgets[i].kid).kid
+                    c.widgets[i].kidPending = false
+                }
+            }
+        } catch {
+            store.errors.log(error)
+            return false
+        }
+        return true
     }
 
     func remove(_ id: String) {

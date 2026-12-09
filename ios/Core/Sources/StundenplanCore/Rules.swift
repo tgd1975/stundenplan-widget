@@ -255,6 +255,15 @@ enum Rules {
         stored ?? (kidKeys.count == 1 ? kidKeys[0] : WidgetSpec.all)
     }
 
+    /**
+     * Ein Widget, das der erste Start angelegt hat, solange noch keine Kinder bekannt waren („offen“, mit „alle“ vorbelegt):
+     * beim ersten Abruf mit genau einem Kind bekommt es dieses fest, bei mehreren bleibt `current`; ohne Kinder bleibt es offen.
+     * `done` = erledigt (das Widget ist nicht mehr offen).
+     */
+    static func kidAfterFirstFetch(_ kidKeys: [String], current: String = WidgetSpec.all) -> (kid: String, done: Bool) {
+        kidKeys.isEmpty ? (current, false) : (kidKeys.count == 1 ? kidKeys[0] : current, true)
+    }
+
     /** Nächster Zeitpunkt, an dem sich die Anzeige ändert (Stundenbeginn/-ende, Tageswechsel). */
     static func nextChange(_ lessons: [Lesson], _ now: DateTime) -> DateTime {
         let today = now.day

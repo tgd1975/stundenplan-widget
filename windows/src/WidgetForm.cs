@@ -264,6 +264,7 @@ namespace StundenplanWidget
         void SetChild(string key)
         {
             Def.ChildKey = key;
+            Def.KidPending = false;   // vom Nutzer gewählt: die Regel des ersten Starts gilt nicht mehr
             painter.KidIndex = 0;
             app.SaveConfig();
             ReflowAndArrange();
