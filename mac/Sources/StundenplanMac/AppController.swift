@@ -258,7 +258,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         switch target {
         case .previousKid: board.switchKid(id, -1)
         case .nextKid: board.switchKid(id, 1)
-        case .tab(let section): board.setSection(id, section)
         case .empty:
             if windows[id]?.screen?.action == .refresh { refresh(force: true) }
             else { settings.show(addAccount: board.config.accounts.isEmpty) }
@@ -330,23 +329,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
             })
         }
         if def.widgetKind == .combined {
-            // Darstellung: Liste (Vorgabe) oder Reiter
-            let isTabs = WidgetSpec(layout: def.layout).isTabs
-            menu.addItem(submenu(Texte.einstDarstellung, [
-                ActionItem(Texte.einstDarstellungListe, checked: !isTabs) { [weak self] in
-                    self?.board.setLayout(id, WidgetSpec.list)
-                    self?.redraw()
-                },
-                ActionItem(Texte.einstDarstellungReiter, checked: isTabs) { [weak self] in
-                    self?.board.setLayout(id, WidgetSpec.tabsLayout)
-                    self?.redraw()
-                },
-            ]))
             // abhakbar: welche Bereiche das Widget zeigt (mindestens einer)
-            let shown = WidgetSpec(tabs: def.tabs).shownTabs
+            let shown = WidgetSpec(sections: def.sections).shownSections
             menu.addItem(submenu(Texte.einstBereiche, Rules.sections.map { section in
                 ActionItem(Rules.sectionTitles[section] ?? section, checked: shown.contains(section)) { [weak self] in
-                    self?.board.toggleTab(id, section)
+                    self?.board.toggleSection(id, section)
                     self?.redraw()
                 }
             }))
