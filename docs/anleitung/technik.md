@@ -20,6 +20,9 @@ Hausübungen, Klassenbucheinträge. Diese Daten kommen als reine Liste, ohne Aus
 Die Widgets machen nur den zweiten Teil. Sie melden sich an wie du und fragen dieselben Listen ab.
 Dann zeichnen sie die Daten selbst, passend für den Startbildschirm.
 
+![Der Browser holt vom WebUntis-Server Darstellung und Daten, das Widget nur die Daten](../assets/bilder/technik-abruf-hell.svg#only-light){ width="480" }
+![Der Browser holt vom WebUntis-Server Darstellung und Daten, das Widget nur die Daten](../assets/bilder/technik-abruf-dunkel.svg#only-dark){ width="480" }
+
 Das läuft so ab:
 
 1. Das Widget meldet sich mit Benutzername und Passwort an. Der Server gibt ihm eine Sitzung, wie

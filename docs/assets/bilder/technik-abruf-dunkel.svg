@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 356" role="img" aria-labelledby="t d">
+  <title id="t">Browser und Widget im Vergleich</title>
+  <desc id="d">Der Browser holt vom WebUntis-Server Darstellung und Daten. Das Widget holt nur die Daten und zeichnet sie selbst.</desc>
+  <style>
+    text { font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; fill: #f1eee4; }
+    .titel { font-size: 15px; font-weight: 600; }
+    .name { font-size: 13.5px; font-weight: 600; }
+    .klein { font-size: 12px; fill: #a8a59c; }
+    .pfeiltext { font-size: 12.5px; font-weight: 600; }
+    .kasten { fill: #252522; stroke: #34332f; stroke-width: 1.5; }
+    .form { fill: #1b1b19; stroke: #a8a59c; stroke-width: 1.5; }
+    .eigen { fill: #1b1b19; stroke: #a8a59c; stroke-width: 1.5; stroke-dasharray: 5 3; }
+    .daten { fill: #f5c400; }
+    .daten-text { fill: #1d1d1b; }
+    .pfeil { fill: none; stroke: #f1eee4; stroke-width: 2.5; stroke-linecap: round; }
+    .pfeil-form { stroke-dasharray: 2 6; }
+    .spitze { fill: #f1eee4; }
+  </style>
+  <defs>
+    <marker id="spitze" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto">
+      <path class="spitze" d="M0 0 10 5 0 10z"/>
+    </marker>
+  </defs>
+
+  <!-- Server -->
+  <rect class="kasten" x="16" y="12" width="448" height="112" rx="12"/>
+  <text class="titel" x="240" y="36" text-anchor="middle">WebUntis-Server deiner Schule</text>
+  <rect class="form" x="32" y="50" width="168" height="58" rx="8"/>
+  <text class="name" x="116" y="74" text-anchor="middle">Darstellung</text>
+  <text class="klein" x="116" y="94" text-anchor="middle">Knöpfe, Farben, Menüs</text>
+  <rect class="daten" x="216" y="50" width="232" height="58" rx="8"/>
+  <text class="name daten-text" x="332" y="74" text-anchor="middle">Daten</text>
+  <text class="klein daten-text" x="332" y="94" text-anchor="middle">Stundenplan, Hausübungen …</text>
+
+  <!-- Abrufe -->
+  <path class="pfeil pfeil-form" d="M78 110V224" marker-end="url(#spitze)"/>
+  <text class="pfeiltext" x="88" y="172">Darstellung</text>
+  <path class="pfeil" d="M236 110 177 224" marker-end="url(#spitze)"/>
+  <text class="pfeiltext" x="216" y="172">Daten</text>
+  <path class="pfeil" d="M300 110V224" marker-end="url(#spitze)"/>
+  <text class="pfeiltext" x="310" y="172">nur Daten</text>
+
+  <!-- Browser -->
+  <rect class="kasten" x="16" y="230" width="210" height="114" rx="12"/>
+  <text class="titel" x="121" y="255" text-anchor="middle">Browser</text>
+  <rect class="form" x="28" y="268" width="100" height="30" rx="6"/>
+  <text class="name" x="78" y="288" text-anchor="middle">Darstellung</text>
+  <rect class="daten" x="136" y="268" width="78" height="30" rx="6"/>
+  <text class="name daten-text" x="175" y="288" text-anchor="middle">Daten</text>
+  <text class="klein" x="121" y="326" text-anchor="middle">holt beides vom Server</text>
+
+  <!-- Widget -->
+  <rect class="kasten" x="242" y="230" width="222" height="114" rx="12"/>
+  <text class="titel" x="353" y="255" text-anchor="middle">Widget</text>
+  <rect class="daten" x="254" y="268" width="56" height="30" rx="6"/>
+  <text class="name daten-text" x="282" y="288" text-anchor="middle">Daten</text>
+  <rect class="eigen" x="318" y="268" width="134" height="30" rx="6"/>
+  <text class="name" x="385" y="288" text-anchor="middle" style="font-size:12px">eigene Darstellung</text>
+  <text class="klein" x="353" y="326" text-anchor="middle">zeichnet die Daten selbst</text>
+</svg>
