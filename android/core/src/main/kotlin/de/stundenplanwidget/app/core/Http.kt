@@ -168,7 +168,7 @@ object Http {
         } catch (_: Exception) {
         } catch (_: StackOverflowError) {   // zu tief verschachtelt: wie kein JSON
         }
-        throw UntisException(0, Texte.fehlerKeinJson(what) + " " + Texte.hinweisServerPruefen, Texte.fehlerKeinJsonKurz)
+        throw UntisException(0, Texte.fehlerKeinJson(what) + " " + Texte.hinweisServerPruefen, Texte.fehlerKeinJsonKurz, unexpected = true)
     }
 
     internal fun httpError(status: Int, text: String, what: String): UntisException {

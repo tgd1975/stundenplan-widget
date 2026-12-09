@@ -145,12 +145,28 @@ class AbrufTest {
         assertTrue(acc.messagesError.isNotEmpty() && !acc.messagesError.contains("nicht geprüft"))
     }
 
+    /** Eine geänderte Schulversion liefert typisch HTML statt JSON: auch das nennt die Version, die Diagnose behält „kein JSON“. */
     @Test fun bereichMitHtmlStattJson() {
         config("fehler=${rest}exams:keinjson")
         val cd = abruf().children[0]
         assertEquals(listOf("exams"), cd.errors.keys.toList())
-        assertTrue(cd.errors["exams"]!!.endsWith(" – kein JSON. Server-Adresse prüfen."))
+        assertEquals(VERSION_UNGEPRUEFT, cd.errors["exams"])
+        assertEquals("0: ${Texte.fehlerKeinJsonKurz}", cd.errorsReport["exams"])
         assertTrue(cd.homework.isNotEmpty())
+    }
+
+    @Test fun htmlStattJsonOhneBekannteVersionBleibtDerAlteText() {
+        config("startseite=0")
+        config("fehler=${rest}exams:keinjson")
+        val text = abruf().children[0].errors["exams"]!!
+        assertTrue(text, text.startsWith("Unerwartete Antwort (") && text.contains("kein JSON") && !text.contains("nicht geprüft"))
+    }
+
+    @Test fun htmlStattJsonImKlassenbuchNenntDieVersion() {
+        config("fehler=classreg/classregevents:keinjson")
+        val cd = abruf().children[0]
+        assertEquals(VERSION_UNGEPRUEFT, cd.errors["classreg"])
+        assertEquals(0, methoden("getClassregEvents").size)   // keine Absage: kein Rückfall
     }
 
     /** RFE-2: Bei „Keine Berechtigung“ (-8509) steht der Hinweis auf die Klasse dabei, in der Kurzfassung nicht. */
@@ -186,6 +202,20 @@ class AbrufTest {
         assertEquals("0: ${Http.UNEXPECTED}", fehler.report())
         // ein Fehler des Zugangs geht weiter
         untisFehler { Http.guarded<Int> { throw UntisException(-8504, "x", account = true) } }
+    }
+
+    /** Die Ausnahme im Auslesen läuft durch dieselbe Stelle wie im Abruf (Bereiche): Anzeige mit Version, Diagnose fest. */
+    @Test fun ausnahmeBeimAuslesenNenntImAbrufDieVersion() {
+        val version = Session(mock, school).serverVersion()
+        assertEquals("2027.5.4", version)
+        val b = Untis.Bereiche(false, version)
+        val liste = b.abrufen<Int>("exams", { emptyList() }) { throw IllegalStateException("x") }
+        assertEquals(emptyList<Int>(), liste)
+        assertEquals(mapOf("exams" to VERSION_UNGEPRUEFT), b.errors)
+        assertEquals(mapOf("exams" to "0: ${Http.UNEXPECTED}"), b.report)
+        val c = Untis.Bereiche(false, "")   // ohne Version: der feste Text
+        c.abrufen<Int>("exams", { emptyList() }) { throw IllegalStateException("x") }
+        assertEquals(mapOf("exams" to Http.UNEXPECTED), c.errors)
     }
 
     @Test fun unmoeglicheTageZaehlenNicht() {
@@ -370,6 +400,24 @@ class AbrufTest {
         assertEquals(0, methoden("getClassregEvents").size)   // kein Rückfall bei 503
     }
 
+    /** Web-Abruf abgewiesen (404), der Rückfall bricht ab: kein „nicht freigegeben“, die letzten Einträge bleiben. */
+    @Test fun verbindungsfehlerImRpcRueckfallBleibtEinVerbindungsfehler() {
+        val gut = abruf("max")
+        config("classregWeb=404&fehler=getClassregEvents:abbruch")
+        val acc = abruf("max", previous = gut)
+        assertEquals(listOf("classreg"), acc.children[0].errors.keys.toList())
+        assertTrue(acc.children[0].errors["classreg"]!!.startsWith("Keine Verbindung"))
+        assertNotEquals(Rules.CLASSREG_NOT_OFFERED, acc.children[0].errors["classreg"])
+        assertEquals(gut.children[0].classreg.map { it.kind }.sorted(), acc.children[0].classreg.map { it.kind }.sorted())
+    }
+
+    @Test fun webAbrufFragt60TageBisHeute() {
+        abruf()
+        val web = pfade("classreg/classregevents")
+        assertEquals(2, web.size)   // je Kind einer
+        assertEquals(listOf(60 to 0, 60 to 0), web.map { it.getInt("von") to it.getInt("bis") })
+    }
+
     @Test fun klassenbuchUeberDenWebAbruf() {
         config("classreg=0")   // ohne JSON-RPC: die Einträge kommen trotzdem, kein „nicht freigegeben“
         val acc = abruf()
@@ -399,6 +447,17 @@ class AbrufTest {
             assertEquals("", a.error)
             assertEquals(emptyMap<String, String>(), a.children[0].errors)
         }
+    }
+
+    /** SI-5: eine 302 (hier auf http://, mit Version) heißt „unbekannt“; kein Fehler, ein Abruf, nie das Ziel. */
+    @Test fun startseiteMitWeiterleitungWirdNichtVerfolgt() {
+        config("startseite=3")
+        val acc = abruf("max")
+        assertEquals("", acc.serverVersion)
+        assertEquals("", acc.error)
+        assertEquals(emptyMap<String, String>(), acc.children[0].errors)
+        assertEquals(1, verlauf.count { it.getString("path") == "/WebUntis/" })
+        assertEquals(0, verlauf.count { it.getString("path").startsWith("/WebUntis/static/") })
     }
 
     @Test fun versionNurAusZiffern() {

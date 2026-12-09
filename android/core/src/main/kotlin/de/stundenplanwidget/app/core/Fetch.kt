@@ -51,7 +51,7 @@ object Untis {
      * für die Diagnose); bei einem Verbindungsfehler bleiben die letzten Daten stehen (RFE-1). Fehler des Zugangs gehen
      * weiter (Http.guarded).
      */
-    private class Bereiche(private val hatAlt: Boolean, private val version: String) {
+    internal class Bereiche(private val hatAlt: Boolean, private val version: String) {
         val errors = LinkedHashMap<String, String>()
         val report = LinkedHashMap<String, String>()
 
