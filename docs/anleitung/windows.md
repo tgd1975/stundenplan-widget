@@ -48,9 +48,9 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 | | **Info** | öffnet die Info, siehe unten |
 | | **Beenden** | schließt das Programm |
 | Rechtsklick auf ein Widget | **Kind ▸** | wählt das Kind. Der Punkt steht nur da, wenn es mehrere Kinder gibt |
-| | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei |
+| | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei (beim Sammelwidget am Anfang eingeschaltet) |
 | | **Überfällige Hausübungen zeigen (bis 7 Tage)** | Hausübungen und Sammelwidget: nicht erledigte, die schon vorbei sind, stehen oben in Rot |
-| | **Darstellung ▸** und **Bereiche ▸** | Sammelwidget: Liste oder Reiter, und welche Bereiche es zeigt |
+| | **Bereiche ▸** | Sammelwidget: welche Bereiche es zeigt, mindestens einer |
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern |
 | | **Widget entfernen** | nimmt das Widget vom Desktop |
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt ist grau, wenn das Widget keinen vollständigen Zugang hat |

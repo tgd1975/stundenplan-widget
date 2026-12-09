@@ -38,7 +38,7 @@ class WidgetPrefsTest {
             .putString("$id.layout", "list").commit()
         assertEquals(emptyList<String>(), WidgetPrefs.load(ctx, id).sections)
         WidgetPrefs.delete(ctx, intArrayOf(id))
-        for (alt in listOf("layout", "section", "tabs")) assertEquals(false, p.contains("$id.$alt"))
+        for (alt in listOf("tabs", "section", "layout")) assertEquals(false, p.contains("$id.$alt"))
     }
 
     @Test

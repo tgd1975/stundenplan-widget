@@ -66,7 +66,7 @@ dazu eigene Farben hat ([Website](#website)).
 | `muted` | #596079 | #a2a8c6 | Zweiter Text: Datum, Uhrzeit, Lehrkraft, Raum, Stand |
 | `faded` | #868ca5 | #666c90 | Vergangene Stunden, erledigte Hausübungen |
 | `line` | #e2e4ee | #2d3358 | Trennlinien, Rahmen – nie Text |
-| `accent` | #2b45d4 | #8ea0ff | Tinte: Überschriften, Links, laufende Stunde, Nachrichten, gewählter Reiter |
+| `accent` | #2b45d4 | #8ea0ff | Tinte: Überschriften, Links, laufende Stunde, Nachrichten |
 | `tinte` / `on-tinte` | #2b45d4 / #ffffff | gleich | Flächen in der Projektfarbe und Text darauf |
 | `marker` | #ffe14a | gleich | Textmarker im Logo – nur Fläche, nie Text |
 | `now` | #fff2a8 | #403a1a | Hintergrund der laufenden Stunde |
@@ -130,7 +130,7 @@ Größen im Widget, in px (= dp auf Android, = pt auf dem iPhone; Windows: pt = 
 | `text` | 14 | Regular | Raum, Name des Kindes, Hinweis bei leerer Liste |
 | `gruss` | 13 | Regular | das Datum im Kopf in `muted` (die Grußzeile gibt es nicht mehr, der Name ist geblieben) |
 | `abschnitt` | 13 | Bold | Abschnittsüberschrift im Sammelwidget als Liste, in `accent` (wie unter Linux: Conky Bold 10 pt) |
-| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter, „+ N weitere“, Hinweis unter einer Überschrift |
+| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, „+ N weitere“, Hinweis unter einer Überschrift |
 | `stand` | 11 | Regular | „Stand 07:45“ |
 | `pill` | 10 | Bold | Entfall, Vertretung, Raum, Änderung, Prüfung |
 
@@ -144,7 +144,6 @@ Von oben nach unten, wie im Muster oben:
 | --- | --- |
 | Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
 | Kindwahl | ◀ Name ▶ mittig in der Zeile: Pfeile in `accent` an den Rändern, Name in `text` Bold, „1/2“ in `muted` |
-| Reiter (Sammelwidget) | `klein` in `muted`; der gewählte in `accent`, Bold, auf `accent` mit 14 % Deckkraft, `radius-row` |
 | Abschnittsüberschrift (Sammelwidget als Liste) | `abschnitt` (13 Bold) in `accent`, mit etwas Luft darüber |
 | „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
 | Trennlinie | 1 px `line` |

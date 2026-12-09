@@ -88,7 +88,7 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 - **Die Antwort zuerst,** besonders in den Häufigen Fragen: dann der Grund, dann was zu tun ist.
 - **Ein Wort für eine Sache**, so wie die Widgets es zeigen: Zugang (was man im Widget einrichtet),
   Anmeldung, Schülerkonto und Eltern-Konto (die Art des WebUntis-Kontos), Kind, Widget,
-  Sammelwidget, Bereich (was das Sammelwidget zeigt), Reiter (worauf man tippt), Übersicht,
+  Sammelwidget, Bereich (was das Sammelwidget zeigt), Übersicht,
   Hausübung, Test (auch für Schularbeit und Prüfung, einmal erklärt), Klassenbuch, Entfall,
   Vertretung, Design.
 - **Keine Superlative und keine Werbung:** kein „einfach“, „schnell“, „kinderleicht“, „super“,

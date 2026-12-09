@@ -30,12 +30,12 @@ Die App gibt es nicht im Play Store, denn das Projekt ist ein kostenloses Hobbyp
    Wahl **Alle zusammen**. Mit nur einem Kind entfällt die Auswahl.
 5. Beim Stundenplan und beim Sammelwidget kannst du **Kompakt – eine Zeile je Stunde** ankreuzen.
    Bei den Hausübungen und beim Sammelwidget kannst du **Überfällige Hausübungen zeigen (bis 7
-   Tage)** ankreuzen. Beim Sammelwidget wählst du auch die **Darstellung** (Liste oder Reiter) und
-   die **Bereiche**.
+   Tage)** ankreuzen. Beim Sammelwidget wählst du auch die
+   **Bereiche**. Dort ist **Kompakt** schon angekreuzt.
 
 Die Größe änderst du wie bei jedem Widget: Drück lange darauf und zieh am Rahmen. Alles, was du
-beim Hinzufügen gewählt hast, änderst du später mit ⚙ im Widget: Kind, Kompakt, Überfällige,
-Darstellung und Bereiche.
+beim Hinzufügen gewählt hast, änderst du später mit ⚙ im Widget: Kind, Kompakt, Überfällige
+und Bereiche.
 
 !!! info "Warum wechselst du das Kind mit Pfeilen?"
     Android lässt Widgets nicht wischen, denn Wischen blättert zwischen den Startbildschirmen.
