@@ -181,7 +181,7 @@ enum Present {
 
     /** "alle" / "" → alle; sonst Schüler-ID, Konto:ID oder Namensanfang (Vor- oder Nachname). */
     static func selectKids(_ kids: [Kid], _ spec: String) -> [Kid] {
-        let s = spec.trimmed.lowercased()
+        let s = Rules.kidForWidget(kids.map { $0.key }, stored: spec).trimmed.lowercased()   // genau ein Kind: dieses, was auch gespeichert ist
         if ["", "alle", "all", "*"].contains(s) { return kids }
         let hits = kids.filter { s == String($0.data.child.id) || s == $0.key.lowercased() }
         if !hits.isEmpty { return hits }

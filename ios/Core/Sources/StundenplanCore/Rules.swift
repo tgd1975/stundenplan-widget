@@ -250,18 +250,10 @@ enum Rules {
     /** Zeigt die Einstellung die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge (Schlüssel „konto:schülerId“). */
     static func kidChoiceShown(_ kidKeys: [String]) -> Bool { kidKeys.count != 1 }
 
-    /** Kind eines Widgets: ein eingerichtetes (`stored`, auch „alle“) behält seins; ein neues bekommt bei einem Kind dieses fest. */
+    /** Kind eines Widgets: bei genau einem Kind dieses, bei jedem Widget (auch mit „alle“ oder anderem Kind gespeichert; beim Anlegen
+     und bei jeder Anzeige); sonst das gespeicherte (`stored`) oder „alle“. */
     static func kidForWidget(_ kidKeys: [String], stored: String? = nil) -> String {
-        stored ?? (kidKeys.count == 1 ? kidKeys[0] : WidgetSpec.all)
-    }
-
-    /**
-     * Ein Widget, das der erste Start angelegt hat, solange noch keine Kinder bekannt waren („offen“, mit „alle“ vorbelegt):
-     * beim ersten Abruf mit genau einem Kind bekommt es dieses fest, bei mehreren bleibt `current`; ohne Kinder bleibt es offen.
-     * `done` = erledigt (das Widget ist nicht mehr offen).
-     */
-    static func kidAfterFirstFetch(_ kidKeys: [String], current: String = WidgetSpec.all) -> (kid: String, done: Bool) {
-        kidKeys.isEmpty ? (current, false) : (kidKeys.count == 1 ? kidKeys[0] : current, true)
+        kidKeys.count == 1 ? kidKeys[0] : (stored ?? WidgetSpec.all)
     }
 
     /** Nächster Zeitpunkt, an dem sich die Anzeige ändert (Stundenbeginn/-ende, Tageswechsel). */

@@ -147,8 +147,8 @@ object Present {
         }
 
     /** "alle" / "" → alle; sonst Schüler-ID, Konto:ID oder Namensanfang (Vor- oder Nachname). */
-    fun selectKids(kids: List<Kid>, spec: String): List<Kid> {
-        val s = spec.trim().lowercase()
+    fun selectKids(kids: List<Kid>, kidSpec: String): List<Kid> {
+        val s = Rules.kidForWidget(kids.map { it.key }, kidSpec).trim().lowercase()   // genau ein Kind: dieses, was auch gespeichert ist
         if (s in setOf("", "alle", "all", "*")) return kids
         val hits = kids.filter { s == it.data.child.id.toString() || s == it.key.lowercase() }
         if (hits.isNotEmpty()) return hits

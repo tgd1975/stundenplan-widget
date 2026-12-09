@@ -148,7 +148,6 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         DispatchQueue.global(qos: .utility).async { [weak self] in
             refresher.run(force: force) {
                 DispatchQueue.main.async {
-                    self?.board.resolvePendingKids()   // erster Start ohne Kinder: beim ersten Abruf mit einem Kind dieses fest
                     self?.redraw()
                     self?.settings.model.reload()
                 }

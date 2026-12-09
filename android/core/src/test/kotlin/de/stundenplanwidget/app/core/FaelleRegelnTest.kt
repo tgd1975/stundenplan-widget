@@ -103,15 +103,6 @@ class FaelleRegelnTest {
         }
     }
 
-    @Test fun kindOffen() {
-        for (f in abschnitt(doc, "kid_pending", 4)) {
-            val kinder = f.getJSONArray("kinder").let { a -> (0 until a.length()).map { a.getString(it) } }
-            val soll = f.getJSONObject("ergebnis")
-            assertEquals(f.getString("name"), soll.getString("kind") to soll.getBoolean("erledigt"),
-                Rules.kidAfterFirstFetch(kinder).let { (k, e) -> (if (k == WidgetSpec.ALL) "alle" else k) to e })
-        }
-    }
-
     @Test fun uebersicht() {
         for (f in abschnitt(doc, "overview")) {
             val kinder = f.getJSONArray("kinder").objects().map(Faelle::kind)

@@ -64,11 +64,6 @@ partial class T
             Check("v2: Kompakt und Überfällige bleiben gespeichert, nur beim betroffenen Widget", c3b.Widgets[1].Compact && c3b.Widgets[1].Overdue && !c3b.Widgets[0].Compact && !c3b.Widgets[0].Overdue
                   && c3.Clone().Widgets[1].Compact, "");
             w3.Compact = false; w3.Overdue = false;
-            Check("v2: Kind offen: Standard aus, gespeichert", !w3.KidPending && !c3.Widgets[0].KidPending, "");
-            w3.KidPending = true;
-            c3.Save();
-            Check("v2: Kind offen bleibt gespeichert, nur beim betroffenen Widget", Config.Load().Widgets[1].KidPending && !Config.Load().Widgets[0].KidPending && c3.Clone().Widgets[1].KidPending, "");
-            w3.KidPending = false;
             c3.Save();
             Check("v2: Kopie mit eigener Reiterliste", c3.Clone().Widgets[1].Tabs != w3.Tabs, "");
             Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mia" && c3.Birthdays[b.Id + ":1235"] == "06.12.", "");

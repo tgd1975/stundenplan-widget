@@ -507,6 +507,12 @@ enum Texte {
     static let iosIntentBereichWaehlenTitel = "Bereich wählen"
     #endif
     #if !os(macOS)
+    static let iosIntentHausuebungenEinrichtenBeschreibung = "Welches Kind das Widget zeigt und ob überfällige Hausübungen dazugehören."
+    #endif
+    #if !os(macOS)
+    static let iosIntentHausuebungenEinrichtenTitel = "Hausübungen einrichten"
+    #endif
+    #if !os(macOS)
     static let iosIntentKindWechselnTitel = "Kind wechseln"
     #endif
     #if !os(macOS)
@@ -522,7 +528,13 @@ enum Texte {
     static let iosIntentSammelEinrichtenTitel = "Sammelwidget einrichten"
     #endif
     #if !os(macOS)
-    static let iosIntentWidgetEinrichtenBeschreibung = "Welches Kind das Widget zeigt – „Alle“ wechselt mit ◀ ▶ zwischen den Kindern. „Kompakt“ gilt nur für den Stundenplan, „Überfällige“ nur für die Hausübungen."
+    static let iosIntentStundenplanEinrichtenBeschreibung = "Welches Kind das Widget zeigt und ob jede Stunde nur eine Zeile braucht."
+    #endif
+    #if !os(macOS)
+    static let iosIntentStundenplanEinrichtenTitel = "Stundenplan einrichten"
+    #endif
+    #if !os(macOS)
+    static let iosIntentWidgetEinrichtenBeschreibung = "Welches Kind das Widget zeigt – „Alle“ wechselt mit ◀ ▶ zwischen den Kindern."
     #endif
     #if !os(macOS)
     static let iosIntentWidgetEinrichtenTitel = "Widget einrichten"

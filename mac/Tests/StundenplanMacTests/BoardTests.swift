@@ -89,7 +89,7 @@ final class BoardTests: StoreTestCase {
         XCTAssertFalse(old.compact); XCTAssertFalse(old.overdue)
     }
 
-    /** Genau ein Kind: ein neues Widget bekommt es fest, ein eingerichtetes mit „alle“ bleibt so. */
+    /** Genau ein Kind: ein neues Widget bekommt es fest, und jedes Widget zeigt es, auch eines mit „alle“ gespeichert. */
     func testSingleKidIsFixedForNewWidget() throws {
         let first = board.add(.timetable)
         XCTAssertEqual(first.kid, WidgetSpec.all)            // zwei Kinder: wie bisher
@@ -98,52 +98,12 @@ final class BoardTests: StoreTestCase {
         data.children = [data.children[0]]
         store.saveData(acc, data)
         XCTAssertEqual(board.add(.homework).kid, "demo:1234")
-        XCTAssertEqual(board.widget(first.id)?.kid, WidgetSpec.all)
-    }
-
-    /** Erster Start, bevor Kinder bekannt sind: das Widget bleibt offen und bekommt beim ersten Abruf mit einem Kind dieses fest. */
-    func testFirstStartWidgetGetsTheSingleKidOnFirstFetch() throws {
-        let acc = account("demo", user: "eltern")
-        var data = Demo.accounts(now)[0].data
-        let both = data.children
-        data.children = []
-        store.saveData(acc, data)
-        let first = board.add(.timetable)
-        XCTAssertTrue(first.kidPending)                          // noch keine Kinder: offen
-        XCTAssertEqual(first.kid, WidgetSpec.all)
-        XCTAssertFalse(board.resolvePendingKids())               // der Abruf hat noch keine geliefert
-        XCTAssertEqual(board.widget(first.id)?.kidPending, true)
-
-        data.children = [both[0]]
-        store.saveData(acc, data)
-        XCTAssertTrue(board.resolvePendingKids())
-        XCTAssertEqual(board.widget(first.id)?.kid, "demo:1234")
-        XCTAssertEqual(board.widget(first.id)?.kidPending, false)
-        XCTAssertFalse(board.resolvePendingKids())               // nichts mehr offen
-
-        // mehrere Kinder: „alle“ bleibt, das Widget ist nicht mehr offen
-        data.children = []
-        store.saveData(acc, data)
-        let second = board.add(.homework)
-        data.children = both
-        store.saveData(acc, data)
-        XCTAssertTrue(board.resolvePendingKids())
-        XCTAssertEqual(board.widget(second.id)?.kid, WidgetSpec.all)
-        XCTAssertEqual(board.widget(second.id)?.kidPending, false)
-
-        // vom Nutzer gewählt: die Regel des ersten Starts gilt nicht mehr
-        data.children = []
-        store.saveData(acc, data)
-        let third = board.add(.exams)
-        board.setKid(third.id, WidgetSpec.all)
-        data.children = [both[0]]
-        store.saveData(acc, data)
-        XCTAssertFalse(board.resolvePendingKids())
-        XCTAssertEqual(board.widget(third.id)?.kid, WidgetSpec.all)
-
-        // ältere Einstellungen ohne das Feld: nicht offen
-        let old = try JSONDecoder().decode(WidgetDef.self, from: Data(#"{"id":"x","kind":"timetable"}"#.utf8))
-        XCTAssertFalse(old.kidPending)
+        XCTAssertEqual(board.widget(first.id)?.kid, WidgetSpec.all)      // gespeichert bleibt es, gezeigt wird das eine Kind
+        let fixed = board.add(.timetable)
+        XCTAssertEqual(fixed.kid, "demo:1234")
+        XCTAssertFalse(screen(fixed.id).rows.isEmpty)
+        XCTAssertEqual(screen(first.id).rows.map { $0.title }, screen(fixed.id).rows.map { $0.title })   // mit „alle“ dasselbe wie fest
+        XCTAssertEqual(screen(first.id).kidName, screen(fixed.id).kidName)
     }
 
     func testChosenKidAndPositionSurviveRestart() throws {

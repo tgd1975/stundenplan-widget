@@ -33,7 +33,6 @@ class WidgetConfigActivity : Activity() {
     private var selectedLayout = WidgetSpec.LIST
     private var selectedCompact = false
     private var selectedOverdue = false
-    private var configured = false
     private var shownKids: List<String>? = null
     private var refreshRequested = false
     private val kidValues = HashMap<Int, String>()
@@ -73,7 +72,6 @@ class WidgetConfigActivity : Activity() {
         selectedLayout = if (spec.isTabs) WidgetSpec.TABS else WidgetSpec.LIST
         selectedCompact = spec.compact
         selectedOverdue = spec.overdue
-        configured = WidgetPrefs.isConfigured(this, widgetId)
 
         noAccounts = v(R.id.no_accounts)
         choice = v(R.id.choice)
@@ -175,10 +173,10 @@ class WidgetConfigActivity : Activity() {
             if (Repository.isLoading(this)) handler.postDelayed(poll, 1500)
         }
 
-        // genau ein Kind: keine Auswahl; ein neues Widget bekommt es fest, ein eingerichtetes behält seine Wahl (auch „alle“)
+        // genau ein Kind: keine Auswahl; jedes Widget bekommt es fest (Rules.kidForWidget), auch ein eingerichtetes mit „alle“
         val kidKeys = all.map { it.key }
         kidBox.visibility = if (Rules.kidChoiceShown(kidKeys)) View.VISIBLE else View.GONE
-        if (!configured && !Rules.kidChoiceShown(kidKeys)) selectedKid = Rules.kidForWidget(kidKeys)
+        if (!Rules.kidChoiceShown(kidKeys)) selectedKid = Rules.kidForWidget(kidKeys)
 
         val keys = all.map { it.key + "=" + it.name }
         if (keys == shownKids) return

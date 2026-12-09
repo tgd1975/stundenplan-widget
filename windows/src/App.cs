@@ -99,7 +99,6 @@ namespace StundenplanWidget
             var keys = new List<string>();
             foreach (var k in AllKids()) keys.Add(k.Key);
             w.ChildKey = Views.KidForWidget(keys, null);   // genau ein Kind: dieses fest
-            w.KidPending = keys.Count == 0;                // noch keine bekannt: beim ersten Abruf (Board.ResolvePendingKids)
             return w;
         }
 
@@ -429,7 +428,6 @@ namespace StundenplanWidget
         void OnRefreshDone()
         {
             Loading = false;
-            if (Board.ResolvePendingKids()) SaveConfig();
             RepaintAll();
             if (pendingForce) { pendingForce = false; RefreshNow(true); }
         }

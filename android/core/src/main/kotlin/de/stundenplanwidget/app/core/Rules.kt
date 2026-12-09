@@ -218,17 +218,10 @@ object Rules {
     /** Zeigt die Einstellung die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge (Schlüssel „konto:schülerId“). */
     fun kidChoiceShown(kidKeys: List<String>) = kidKeys.size != 1
 
-    /** Kind eines Widgets: ein eingerichtetes ([stored], auch „alle“) behält seins; ein neues bekommt bei einem Kind dieses fest. */
+    /** Kind eines Widgets: bei genau einem Kind dieses, bei jedem Widget (auch mit „alle“ oder anderem Kind gespeichert; beim Anlegen
+     *  und bei jeder Anzeige); sonst das gespeicherte ([stored]) oder „alle“. */
     fun kidForWidget(kidKeys: List<String>, stored: String? = null): String =
-        stored ?: if (kidKeys.size == 1) kidKeys[0] else WidgetSpec.ALL
-
-    /**
-     * Ein Widget, das der erste Start angelegt hat, solange noch keine Kinder bekannt waren („offen“, mit „alle“ vorbelegt):
-     * beim ersten Abruf mit genau einem Kind bekommt es dieses fest, bei mehreren bleibt [current]; ohne Kinder bleibt es offen.
-     * `second` = erledigt (das Widget ist nicht mehr offen).
-     */
-    fun kidAfterFirstFetch(kidKeys: List<String>, current: String = WidgetSpec.ALL): Pair<String, Boolean> =
-        if (kidKeys.isEmpty()) current to false else (if (kidKeys.size == 1) kidKeys[0] else current) to true
+        if (kidKeys.size == 1) kidKeys[0] else stored ?: WidgetSpec.ALL
 
     fun lessonTag(l: Lesson) = when {
         l.cancelled -> Texte.tagEntfall

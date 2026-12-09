@@ -1,8 +1,6 @@
 """linux/widgets.py: Widget-Dateien, Anordnung, Höhe, Neustart, Update.
 Start: python3 -m unittest linux/test_widgets.py
 """
-import contextlib
-import io
 import os
 import re
 import shutil
@@ -17,10 +15,8 @@ from unittest import mock
 
 import test_hilfe  # noqa: F401  – zuerst: legt die Test-Ordner an, bevor die Module sie lesen
 from test_hilfe import (OLD_CONKYRC, SERVER, sandbox)  # noqa: E402
-import abruf  # noqa: E402
 import conky  # noqa: E402
 import konfig  # noqa: E402
-import schluessel  # noqa: E402
 import stundenplan  # noqa: E402
 import untis as u  # noqa: E402
 import widgets  # noqa: E402
@@ -59,77 +55,6 @@ class Jahreszeitwechsel(unittest.TestCase):
                 widgets.recolor_widget(cfg, w.name)
                 restart.assert_called_once_with([w.file])
                 self.assertIn("own_window_colour = '132818'", w.file.read_text("utf-8"))
-
-
-class ErsterStart(unittest.TestCase):
-    """Widget des ersten Starts, angelegt bevor Kinder bekannt waren (kidPending): beim ersten Abruf mit genau einem Kind
-    bekommt es dieses fest (u.kid_after_first_fetch); bei mehreren bleibt „alle“."""
-
-    def setUp(self):
-        self.sb = sandbox()
-        self.dir = self.sb.__enter__()
-        self.addCleanup(self.sb.__exit__, None, None, None)
-        self.acc = konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")
-        self.env = mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""})
-        self.env.start()
-        self.addCleanup(self.env.stop)
-
-    def zustand(self, *kinder):
-        abruf.save_state(self.acc, u.AccountData([u.ChildData(u.Child(i, f"Kind {i}", 71, "8b")) for i in kinder], []))
-        return {self.acc.id: abruf.load_state(self.acc)}
-
-    def cfg(self, **opts):
-        cfg = konfig.Config(accounts=[self.acc], widgets=[konfig.Widget("w1", kidPending=True, **opts)])
-        return cfg
-
-    def test_ein_kind_wird_fest_und_gespeichert(self):
-        cfg = self.cfg()
-        konfig.save_config(cfg)
-        self.assertTrue(widgets.resolve_pending_kids(cfg, self.zustand(1234)))
-        self.assertEqual(("a1:1234", False), (cfg.widgets[0].kind, cfg.widgets[0].kidPending))
-        neu = konfig.load_config().widgets[0]
-        self.assertEqual(("a1:1234", False), (neu.kind, neu.kidPending))          # steht in der Datei
-
-    def test_mehrere_kinder_bleibt_alle_und_ist_nicht_mehr_offen(self):
-        cfg = self.cfg()
-        konfig.save_config(cfg)
-        self.assertTrue(widgets.resolve_pending_kids(cfg, self.zustand(1234, 1235)))
-        self.assertEqual(("alle", False), (cfg.widgets[0].kind, cfg.widgets[0].kidPending))
-        self.assertFalse(widgets.resolve_pending_kids(cfg, self.zustand(1234)))   # später ein Kind weniger: bleibt „alle“
-        self.assertEqual("alle", cfg.widgets[0].kind)
-
-    def test_ohne_kinder_bleibt_es_offen(self):
-        cfg = self.cfg()
-        konfig.save_config(cfg)
-        self.assertFalse(widgets.resolve_pending_kids(cfg, self.zustand()))
-        self.assertEqual(("alle", True), (cfg.widgets[0].kind, cfg.widgets[0].kidPending))
-
-    def test_gewaehltes_kind_gilt_die_regel_nicht_mehr(self):
-        cfg = self.cfg()
-        w = cfg.widgets[0]
-        with mock.patch.object(widgets, "write_widget"), mock.patch.object(widgets, "apply_layout"):
-            widgets.update_widget(cfg, w, kind="alle")                              # der Nutzer wählt bewusst „alle“
-        self.assertFalse(w.kidPending)
-        self.assertFalse(widgets.resolve_pending_kids(cfg, self.zustand(1234)))
-        self.assertEqual("alle", w.kind)
-
-    def test_widget_ohne_offen_wird_nie_angefasst(self):
-        cfg = konfig.Config(accounts=[self.acc], widgets=[konfig.Widget("w1", kind="alle")])
-        self.assertFalse(widgets.resolve_pending_kids(cfg, self.zustand(1234)))
-        self.assertEqual("alle", cfg.widgets[0].kind)
-
-    def test_first_widget_ohne_kinder_offen_mit_einem_kind_fest(self):
-        for kinder, kind, offen in (((), "alle", True), ((1234,), "a1:1234", False), ((1234, 1235), "alle", False)):
-            with self.subTest(kinder=kinder), sandbox():
-                konfig.save_config(konfig.Config(accounts=[self.acc], widgets=[]))
-                schluessel.store_password(self.acc, "geheim")
-                if kinder:
-                    self.zustand(*kinder)
-                with mock.patch.object(widgets, "restart_widgets"), mock.patch.object(widgets, "render_all"), \
-                        contextlib.redirect_stdout(io.StringIO()):
-                    stundenplan.main(["upgrade", "--first-widget"])
-                w = konfig.load_config().widgets
-                self.assertEqual([(kind, offen)], [(x.kind, x.kidPending) for x in w])
 
 
 class Widgets(unittest.TestCase):

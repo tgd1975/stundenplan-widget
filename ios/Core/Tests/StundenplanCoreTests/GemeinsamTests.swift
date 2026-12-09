@@ -166,16 +166,6 @@ final class GemeinsamRegelnTests: XCTestCase {
         }
     }
 
-    func testKindOffen() {
-        for f in abschnitt(doc, "kid_pending", mindestens: 4) {
-            let kinder = (f.arr("kinder") ?? []).map { asStr($0) }
-            let soll = f.obj("ergebnis") ?? JSON.object([:])
-            let ist = Rules.kidAfterFirstFetch(kinder)
-            XCTAssertEqual(ist.kid, soll.s("kind"), f.s("name"))
-            XCTAssertEqual(ist.done, truthy(soll["erledigt"]), f.s("name"))
-        }
-    }
-
     func testOverview() {
         for f in abschnitt(doc, "overview") {
             let kinder = (f.arr("kinder") ?? []).map { kid($0) }

@@ -79,9 +79,8 @@ Eine Änderung gilt sofort.
 4. Drück lange auf das Widget und tippe auf **Widget bearbeiten**.
 5. Wähle bei **Kind** ein Kind oder **Alle**; mit nur einem Kind gilt dieses fest. Beim Stundenplan
    kannst du **Kompakt – eine Zeile je Stunde** einschalten, bei den Hausübungen **Überfällige
-   Hausübungen zeigen (bis 7 Tage)**. Beide Schalter stehen bei jedem Widget zur Wahl,
-   wirken aber nur beim Stundenplan, bei den Hausübungen und im Sammelwidget.
-   Beim Sammelwidget wählst du auch die **Darstellung** (Liste oder Reiter) und die **Bereiche**.
+   Hausübungen zeigen (bis 7 Tage)**; beim Sammelwidget stehen beide Schalter zur Wahl, dazu die
+   **Darstellung** (Liste oder Reiter) und die **Bereiche**.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie
 aussehen, zeigt die App unter **Vorschau der Widgets**. Zwei gleiche Widgets mit derselben

@@ -50,17 +50,14 @@ class WidgetPrefsTest {
 
     @Test
     fun kompaktUndUeberfaelligeWerdenGespeichertUndMitDemWidgetGeloescht() {
-        // ältere Einstellungen kennen beide Schlüssel nicht: ausführlich, ohne Überfällige, nicht eingerichtet
+        // ältere Einstellungen kennen beide Schlüssel nicht: ausführlich, ohne Überfällige
         ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putString("$id.section", "homework").commit()
         assertEquals(false, WidgetPrefs.load(ctx, id).compact)
         assertEquals(false, WidgetPrefs.load(ctx, id).overdue)
-        assertEquals(false, WidgetPrefs.isConfigured(ctx, id))
         WidgetPrefs.save(ctx, id, WidgetSpec(compact = true, overdue = true))
         assertEquals(true, WidgetPrefs.load(ctx, id).compact)
         assertEquals(true, WidgetPrefs.load(ctx, id).overdue)
-        assertEquals(true, WidgetPrefs.isConfigured(ctx, id))
         WidgetPrefs.delete(ctx, intArrayOf(id))
         assertEquals(false, WidgetPrefs.load(ctx, id).compact)
-        assertEquals(false, WidgetPrefs.isConfigured(ctx, id))
     }
 }

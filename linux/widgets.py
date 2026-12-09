@@ -21,7 +21,6 @@ import schluessel
 import abruf
 import conky
 import texte
-import untis as u
 
 
 POSITIONS = {"top_right": texte.POSITION_OBEN_RECHTS, "top_left": texte.POSITION_OBEN_LINKS,
@@ -372,8 +371,6 @@ def conky_output(args, layout=True):
     kind = args.kind if args.kind is not None else next((w.kind for w in cfg.widgets or [] if w.name == args.name),
                                                         "alle")
     states = {a.id: abruf.load_state(a) for a in cfg.accounts}
-    if resolve_pending_kids(cfg, states) and args.kind is None:
-        kind = next((w.kind for w in cfg.widgets or [] if w.name == args.name), "alle")
     loading = abruf.lock_active()
     if cfg.complete and not loading and any(abruf.account_needs_refresh(cfg, a) for a in cfg.accounts if a.complete):
         # im Hintergrund laden, damit Conky nicht hängt
@@ -615,30 +612,11 @@ def add_widget(cfg: konfig.Config, widget: str = "uebersicht", kind: str = "alle
     return w
 
 
-def resolve_pending_kids(cfg: konfig.Config, states: dict) -> bool:
-    """Widgets, die der erste Start angelegt hat, bevor Kinder bekannt waren (kidPending): beim ersten Abruf mit genau
-    einem Kind dieses fest (u.kid_after_first_fetch). Der Name trägt das Kind nicht, Conky liest es bei jedem Lauf aus den
-    Einstellungen; es genügt, sie zu speichern. True, wenn sich etwas geändert hat."""
-    offen = [w for w in cfg.widgets or [] if w.kidPending]
-    if not offen or cfg.nicht_speichern:
-        return False
-    keys = [k.key for k in abruf.all_kids(cfg, states)]
-    for w in offen:
-        w.kind, erledigt = u.kid_after_first_fetch(keys, w.kind)
-        w.kidPending = not erledigt
-    if any(not w.kidPending for w in offen):
-        konfig.save_config(cfg)
-        return True
-    return False
-
-
 def update_widget(cfg: konfig.Config, w: konfig.Widget, **changes) -> konfig.Widget:
     """Art, Kind, Ecke, Höhe oder Design eines Widgets ändern; bei neuer Ecke auf einen freien Platz."""
     old_pos, old_width = w.position, w.width
     for k, v in changes.items():
         setattr(w, k, v)
-    if "kind" in changes:
-        w.kidPending = False   # vom Nutzer gewählt: die Regel des ersten Starts gilt nicht mehr
     w.tabs = konfig.norm_tabs(w.tabs)
     if cfg.layout == "frei" and (w.position != old_pos or w.width != old_width):
         move_to_free_place(cfg.widgets, w)

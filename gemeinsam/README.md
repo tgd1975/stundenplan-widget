@@ -12,8 +12,7 @@ gemeinsam/
   faelle/
     regeln.json        list_cut, more_text, day_label, merge, pick_day, homework_view, exams_view,
                        classreg_view, messages_view, overview, compact_line (die eine Zeile
-                       der kompakten Sicht), kid_choice (Kindauswahl der Widget-Einstellung),
-                       kid_pending (Kind eines Widgets, das der erste Start vor dem ersten Abruf angelegt hat),
+                       der kompakten Sicht), kid_choice (Kindauswahl der Widget-Einstellung; genau ein Kind gilt für jedes Widget),
                        first_visible (laufende Stunde oben bei knappem Platz) – Eingabe, festes „jetzt“, Ergebnis
     auslesen.json      parse_date, parse_time, strip_html, parse_lesson, parse_homework, parse_exam_*,
                        parse_absence und die Stunden aus webuntis/ (Rohantwort + Stundenraster)

@@ -106,25 +106,18 @@ partial class T
               Timetable.DayNames[1] + " " + Timetable.DayShort[5]);
     }
 
-    // ------------------------------------------------------------ Erster Start: Kind aus dem ersten Abruf
-    static void FirstStartKid()
+    // ------------------------------------------------------------ Genau ein Kind: jedes Widget zeigt es
+    static void SingleKid()
     {
         var board = BilderBoard("standard");   // zwei Kinder
-        var first = BilderWidget("timetable", "list"); first.Id = "p1"; first.KidPending = true;
-        var other = BilderWidget("timetable", "list"); other.Id = "p2";   // bewusst „alle“, nicht offen
-        board.Cfg.Widgets.Add(first); board.Cfg.Widgets.Add(other);
-        AccountData data = board.States[board.Cfg.Accounts[0].Id];
-        Check("Erster Start: zwei Kinder, das Widget bleibt „alle“ und ist nicht mehr offen",
-              board.ResolvePendingKids() && first.ChildKey == "" && !first.KidPending && other.ChildKey == "", first.ChildKey);
-        Check("Erster Start: nichts mehr offen, nichts zu tun", !board.ResolvePendingKids(), "");
-        first.KidPending = true;
+        var w = BilderWidget("timetable", "list");
+        Check("Zwei Kinder: „alle“ zeigt beide", board.KidsFor(w).Count == 2, board.KidsFor(w).Count.ToString());
         string keep = board.AllKids()[0].Key;
-        data.Children.RemoveAt(1);
-        Check("Erster Start: genau ein Kind, das Widget bekommt es fest",
-              board.ResolvePendingKids() && first.ChildKey == keep && !first.KidPending && other.ChildKey == "", first.ChildKey);
-        first.ChildKey = ""; first.KidPending = true;
-        data.Children.Clear();
-        Check("Erster Start: noch keine Kinder, das Widget bleibt offen", !board.ResolvePendingKids() && first.KidPending && first.ChildKey == "", "");
+        board.States[board.Cfg.Accounts[0].Id].Children.RemoveAt(1);
+        w.ChildKey = "";
+        Check("Ein Kind: Widget mit „alle“ zeigt es", board.KidsFor(w).Count == 1 && board.KidsFor(w)[0].Key == keep, "");
+        w.ChildKey = "a9:9";
+        Check("Ein Kind: Widget mit fremdem Kind zeigt es", board.KidsFor(w).Count == 1 && board.KidsFor(w)[0].Key == keep, "");
     }
 
     // ------------------------------------------------------------ Kompakte Sicht, überfällige Hausübungen, laufende Stunde oben

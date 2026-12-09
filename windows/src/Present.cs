@@ -23,24 +23,6 @@ namespace StundenplanWidget
 
         public Board(Config cfg) { Cfg = cfg; }
 
-        /// Widgets, die der erste Start angelegt hat, bevor Kinder bekannt waren (KidPending): beim ersten Abruf mit genau
-        /// einem Kind dieses fest (Views.KidAfterFirstFetch). true, wenn sich etwas geändert hat (dann Einstellungen speichern).
-        public bool ResolvePendingKids()
-        {
-            var keys = new List<string>();
-            foreach (var k in AllKids()) keys.Add(k.Key);
-            bool changed = false;
-            foreach (var w in Cfg.Widgets)
-            {
-                if (!w.KidPending) continue;
-                bool done;
-                string kid = Views.KidAfterFirstFetch(keys, w.ChildKey, out done);
-                if (!done) continue;
-                w.ChildKey = kid; w.KidPending = false; changed = true;
-            }
-            return changed;
-        }
-
         public AccountData State(Account a)
         {
             AccountData d;
@@ -67,6 +49,7 @@ namespace StundenplanWidget
         public List<Kid> KidsFor(WidgetDef w)
         {
             var all = AllKids();
+            if (all.Count == 1) return all;   // genau ein Kind: dieses, was auch gespeichert ist (Views.KidForWidget)
             if (w.ChildKey.Length == 0) return all;
             var list = new List<Kid>();
             foreach (var k in all) if (k.Key == w.ChildKey) list.Add(k);

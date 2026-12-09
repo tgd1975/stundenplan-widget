@@ -198,17 +198,6 @@ partial class T
             string got = Views.KidForWidget(keys, stored);
             Check("kid_choice " + Json.Str(c, "name"), Views.KidChoiceShown(keys) == Json.Bool(want, "auswahl") && got == wantKid, got);
         }
-        foreach (object co in Cases(doc, "kid_pending", 4))
-        {
-            var c = Json.Obj(co);
-            var keys = new List<string>();
-            foreach (object k in Json.Arr(Json.Get(c, "kinder"))) keys.Add(Convert.ToString(k, CultureInfo.InvariantCulture));
-            var want = Json.Obj(Json.Get(c, "ergebnis"));
-            bool done;
-            string got = Views.KidAfterFirstFetch(keys, "", out done);
-            string wantKid = Json.Str(want, "kind") == "alle" ? "" : Json.Str(want, "kind");
-            Check("kid_pending " + Json.Str(c, "name"), got == wantKid && done == Json.Bool(want, "erledigt"), got + "/" + done);
-        }
         foreach (object co in Cases(doc, "exams_view", 2))
         {
             var c = Json.Obj(co);

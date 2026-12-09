@@ -500,21 +500,12 @@ def kid_choice_shown(kid_keys: List[str]) -> bool:
 
 
 def kid_for_widget(kid_keys: List[str], stored: Optional[str] = None) -> str:
-    """Kind, das ein Widget bekommt: ein schon eingerichtetes (stored, auch „alle“) behält seins; ein neues (stored None)
-    bekommt bei genau einem Kind dieses fest, sonst „alle“."""
-    if stored is not None:
-        return stored
-    return kid_keys[0] if len(kid_keys) == 1 else "alle"
-
-
-def kid_after_first_fetch(kid_keys: List[str], current: str = "alle") -> Tuple[str, bool]:
-    """Ein Widget, das der erste Start angelegt hat, solange noch keine Kinder bekannt waren (Kind „offen“, mit „alle“
-    vorbelegt): beim ersten Abruf mit genau einem Kind bekommt es dieses fest, bei mehreren bleibt „alle“ und die Auswahl
-    steht ihm offen. Ohne Kinder (Abruf fehlgeschlagen oder leer) bleibt es offen. Gibt (Kind, erledigt) zurück: erledigt =
-    das Widget ist nicht mehr offen. Ein später eingestelltes Kind überschreibt diese Regel nie (Widget nicht mehr offen)."""
-    if not kid_keys:
-        return current, False
-    return (kid_keys[0] if len(kid_keys) == 1 else current), True
+    """Kind eines Widgets: gibt es über alle Zugänge genau ein Kind, ist es dieses – bei jedem Widget, auch wenn „alle“ oder
+    ein anderes Kind gespeichert ist (gilt beim Anlegen und bei jeder Anzeige). Sonst das gespeicherte (stored), ohne
+    „alle“."""
+    if len(kid_keys) == 1:
+        return kid_keys[0]
+    return stored if stored is not None else "alle"
 
 
 # =========================================================================== Listen für die Widgets

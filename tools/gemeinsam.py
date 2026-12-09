@@ -289,25 +289,16 @@ def regeln() -> dict:
         return fall
     doc["kid_choice"] = [
         kc("ein_kind_neues_widget", ["a1:1234"]),
-        kc("ein_kind_widget_mit_alle_bleibt", ["a1:1234"], "alle"),
+        kc("ein_kind_widget_mit_alle_zeigt_das_kind", ["a1:1234"], "alle"),
+        kc("ein_kind_widget_mit_anderem_kind_zeigt_das_kind", ["a1:1234"], "a1:1235"),
         kc("ein_kind_widget_mit_kind_bleibt", ["a1:1234"], "a1:1234"),
         kc("zwei_kinder_neues_widget", ["a1:1234", "a1:1235"]),
         kc("zwei_kinder_widget_mit_kind_bleibt", ["a1:1234", "a1:1235"], "a1:1235"),
+        kc("zwei_kinder_widget_mit_alle_bleibt", ["a1:1234", "a1:1235"], "alle"),
         kc("zwei_kinder_aus_zwei_zugaengen", ["a1:1234", "a2:77"]),
         kc("zwei_zugaenge_ein_kind_nur_eines", ["a2:77"]),
         kc("keine_daten_neues_widget", []),
         kc("keine_daten_widget_mit_alle", [], "alle"),
-    ]
-
-    # ---- kid_pending: Widget des ersten Starts, angelegt bevor Kinder bekannt waren (Kind „offen“)
-    def kp(name, kinder):
-        kind, erledigt = u.kid_after_first_fetch(kinder)
-        return {"name": name, "kinder": kinder, "ergebnis": {"kind": kind, "erledigt": erledigt}}
-    doc["kid_pending"] = [
-        kp("ein_kind_wird_fest", ["a1:1234"]),
-        kp("zwei_kinder_bleibt_alle", ["a1:1234", "a1:1235"]),
-        kp("zwei_zugaenge_je_ein_kind_bleibt_alle", ["a1:1234", "a2:77"]),
-        kp("keine_kinder_bleibt_offen", []),
     ]
 
     # ---- homework_view, exams_view, classreg_view, messages_view

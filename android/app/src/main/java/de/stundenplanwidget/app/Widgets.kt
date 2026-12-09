@@ -148,9 +148,6 @@ object WidgetPrefs {
         )
     }
 
-    /** Ist das Widget schon eingerichtet (einmal gespeichert)? Ein neues bekommt bei genau einem Kind dieses fest. */
-    fun isConfigured(ctx: Context, id: Int) = prefs(ctx).contains("$id.kid")
-
     fun save(ctx: Context, id: Int, spec: WidgetSpec) {
         prefs(ctx).edit().putString("$id.kid", spec.kid).putInt("$id.index", spec.index)
             .putString("$id.section", spec.section).putString("$id.tabs", spec.tabs.joinToString(","))

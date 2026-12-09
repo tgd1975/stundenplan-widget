@@ -50,7 +50,7 @@ partial class T
         Section("Zeilensymbole gegen README", SymbolFaktoren);
         Section("Present: was ein Widget zeigt", PresentRules);
         Section("Kompakte Sicht, überfällige Hausübungen", CompactAndOverdue);
-        Section("Erster Start: Kind aus dem ersten Abruf", FirstStartKid);
+        Section("Genau ein Kind: jedes Widget zeigt es", SingleKid);
         Section("Refresh: wann geladen wird", RefreshRules);
         Section("Gemeinsame Fälle: Regeln", CommonRules);
         Section("Gemeinsame Fälle: Auslesen", CommonParsing);
