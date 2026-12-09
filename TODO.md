@@ -13,10 +13,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Android
 
-- [ ] TD-24 - **Android-App nach dem Update mit echtem Zugang prüfen:** neueste APK vom Release
-  installieren, Zugang testen, Stundenplan muss laden – die App verlangt jetzt TLS 1.2; mit einem
-  Konto auf einem echten Gerät ist das noch nicht geprüft (nur Schulsuche und Anmeldeseite im
-  Emulator mit Android 8). *(Sicherheit)*
 - [ ] TD-81 - **Sammelwidget mit Reitern nach dem nächsten Release auf dem eigenen Android-Gerät prüfen:** Hervorhebung stimmt nach jedem Tipp, Reiterleiste verschwindet beim Wechsel auf „Liste“ sofort. *(Chat)*
 - [ ] TD-82 - **Kompakte Sicht auf einem echten Android-Gerät prüfen:** Stundenplan mit „Kompakt“ in einem niedrigen Widget auf dem echten Startbildschirm – steht die laufende Stunde sichtbar (das Scrollen ist eine Näherung)? Teil (1), die überfälligen Hausübungen, ist mit TD-83 erledigt. *(Chat)*
 
@@ -52,6 +48,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Erledigt
 
+- [x] TD-24 - **Android-App mit echtem Zugang geprüft:** auf einem Pixel 9 mit der neuesten APK, Zugang eingerichtet, Stundenplan lädt – TLS 1.2 auf einem echten Gerät bestätigt. *(Sicherheit)* [2026-12-09]
 - [x] TD-83 - **Überfällige Hausübungen am echten Konto (Teil 1 aus TD-82):** Elternkonto im Browser geprüft. REST `classreg/homework/list` antwortet Eltern mit 403, die Widgets nehmen wie die Weboberfläche `api/homeworks/lessons`; der filtert nach `dueDate`, überfällige der letzten 7 Tage kommen; das Widget zeigt dieselben drei wie der Abruf (vom Besitzer bestätigt). `completed` steht bei allen Hausübungen des Schuljahrs auf `false`. Festgehalten in `docs/entwicklung/schnittstellen.md`. *(Chat)* [2026-12-09]
 - [x] TD-80 - **Zeilensymbole und Unterzeile auf allen Plattformen:** Auf dem iPhone stand die mehrzeilige Unterzeile mittig (`Link` zentriert Text; jetzt `.multilineTextAlignment(.leading)`), und ✉ und ☐ waren in der Textdarstellung (U+FE0E) viel kleiner als ★. Jetzt sind ★ ✉ ☐ ✎ auf iPhone, Mac, Android und Windows gleich groß (Faktor je Symbol, Tabelle in `docs/gestaltung/README.md`, je Plattform ein Test dagegen), in fester Box vor dem Titel, die Unterzeile steht auf iPhone und Mac wie auf Android und Windows unter dem Titel; Linux bleibt als dokumentierte Ausnahme (Conky). Mit #134; Bilder aus den CI-Läufen auf dem Branch. *(Nacharbeiten)* [2026-12-09]
 - [x] TD-79 - **Windows-Bilder der Einstellung „Design“ und des Menüs:** ersetzt: CI fotografiert Einstellung „Design“ und Menü auf windows-latest, Website-Bilder aller Plattformen holt der Pages-Bau aus den CI-Artefakten auf main, #135. *(Website)* [2026-12-09]
