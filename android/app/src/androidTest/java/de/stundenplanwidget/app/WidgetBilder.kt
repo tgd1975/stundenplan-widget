@@ -35,7 +35,7 @@ import java.time.ZoneId
  * Bilder der Android-Widgets für die Website, gegen tools/mock_untis.py. Läuft nur mit den
  * Argumenten bilder=hell|dunkel und motive=<design>@<JJJJ-MM-TT>T<hh:mm>[,…]; aufgerufen von
  * tools/android_bilder.sh. Je Motiv entsteht files/bilder/android-<widget>-<design>-<hell|dunkel>.png,
- * beim Design „standard“ für alle acht Widgets (das Sammelwidget als Liste und als Reiter) samt den Ausschnitten für „Farben und Zeichen“
+ * beim Design „standard“ für alle acht Widgets (das Sammelwidget kompakt, wie es neu eingerichtet wird) samt den Ausschnitten für „Farben und Zeichen“
  * (android-<widget>_<zeichen>-…) und die Einstellung „Design“ der App, sonst für den Stundenplan
  * (Weihnachten und Neujahr: für die Tests).
  *
@@ -50,7 +50,7 @@ class WidgetBilder {
 
     /** Name im Dateinamen, Art, größte Höhe in dp, Ausschnitte: Zeichen → passende Zeile. */
     private class Motiv(val name: String, val art: WidgetKind, val hoehe: Int = HOCH, val zeichen: Map<String, (Row) -> Boolean> = emptyMap(),
-                        val darstellung: String? = null, val kompakt: Boolean = false, val ueberfaellig: Boolean = false,
+                        val kompakt: Boolean = false, val ueberfaellig: Boolean = false,
                         val laufendeStundeOben: Boolean = false)
 
     private val widgets = listOf(
@@ -71,9 +71,8 @@ class WidgetBilder {
             "nachricht" to { r -> r.icon == "★" }, "ungelesen" to { r -> r.icon == "✉" && r.bar == Accent.BLUE },
             "gelesen" to { r -> r.icon == "✉" && r.bar == Accent.NONE },
         )),
-        // Das Sammelwidget in beiden Darstellungen; die Liste ist lang, das Bild zeigt nur den oberen Teil (660 dp); auf der Website blendet ihn CSS unten aus.
-        Motiv("sammelwidget", WidgetKind.COMBINED, hoehe = 660, darstellung = WidgetSpec.LIST),
-        Motiv("sammelwidget_reiter", WidgetKind.COMBINED, darstellung = WidgetSpec.TABS),
+        // Das Sammelwidget kompakt (die Vorgabe für neue Sammelwidgets); die Liste ist lang, das Bild zeigt nur den oberen Teil (660 dp); auf der Website blendet ihn CSS unten aus.
+        Motiv("sammelwidget", WidgetKind.COMBINED, hoehe = 660, kompakt = true),
         // Kompakt (eine Zeile je Stunde), Hausübungen mit überfälligen (rot, ganz oben) und der Stundenplan mit wenig Höhe:
         // die laufende Stunde steht oben (der Test scrollt wie das Widget nach dem Zeichnen, setSelectionFromTop)
         Motiv("stundenplan_kompakt", WidgetKind.TIMETABLE, kompakt = true),
@@ -139,8 +138,8 @@ class WidgetBilder {
         val einzeln = if (design == "weihnachten" || design == "neujahr") "tests" else "stundenplan"
         val auswahl = if (design == "standard") widgets else widgets.filter { it.name == einzeln }
         for ((i, m) in auswahl.withIndex()) {
-            if (m.darstellung != null || m.kompakt || m.ueberfaellig)
-                WidgetPrefs.save(ctx, 9000 + i, WidgetSpec(layout = m.darstellung ?: WidgetSpec.LIST, compact = m.kompakt, overdue = m.ueberfaellig))
+            if (m.kompakt || m.ueberfaellig)
+                WidgetPrefs.save(ctx, 9000 + i, WidgetSpec(compact = m.kompakt, overdue = m.ueberfaellig))
             val screen = WidgetRenderer.screen(ctx, env, 9000 + i, m.art)
             val erwartet = if (design == "advent") "weihnachten" else design
             check(screen.theme.key == erwartet) { "$design am $jetzt zeigt das Design ${screen.theme.key}" }
@@ -203,11 +202,9 @@ class WidgetBilder {
                 check(i >= 0) { "${m.name}: keine Zeile für „$name“" }
                 speichern(ausschnitt(ganz, parent, liste.getChildAt(i)), ordner, "android-${m.name}_$name-$ende")
             }
-            if (m.art == WidgetKind.COMBINED && screen.tabs.isNotEmpty() && ende.startsWith("standard-"))
-                speichern(ausschnitt(ganz, parent, view.findViewById(R.id.tabs)), ordner, "android-sammelwidget_reiterleiste-$ende")
 
             // So hoch wie die Zeilen, die ganz unter die größte Höhe passen
-            val rahmen = (HOCH * dp).toInt() - liste.height   // Kopf, Reiter, „Stand“ und Rand
+            val rahmen = (HOCH * dp).toInt() - liste.height   // Kopf, „Stand“ und Rand
             val unten = (0 until liste.childCount).map { liste.getChildAt(it).bottom }
                 .lastOrNull { rahmen + it <= m.hoehe * dp } ?: 0
             auslegen(parent, view, rahmen + unten)
@@ -255,7 +252,7 @@ class WidgetBilder {
 
     /**
      * Was Android sonst kurz vor dem Zeichnen im Fenster erledigt: einzeilige, zentrierte Texte
-     * (z. B. die Reiter des Sammelwidgets) an ihren Platz schieben. Ohne Fenster bleibt der Text
+     * an ihren Platz schieben. Ohne Fenster bleibt der Text
      * sonst weit außerhalb des sichtbaren Bereichs.
      */
     private fun vorZeichnen(v: View) {

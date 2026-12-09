@@ -34,16 +34,4 @@
         <item name="android:textSize">15sp</item>
         <item name="android:textColor">@color/accent</item>
     </style>
-    <!-- Reiter im Sammel-Widget (RemoteViews): Tippfläche 48 dp hoch; die sichtbare Hervorhebung (drawable/tab_selected,
-         Einzug 12 dp oben und unten) ist 24 dp hoch. Breite 0 dp mit Gewicht (im Layout, wie TAB_WEIGHT in WidgetRenderer): Kein Reiter
-         ragt über die Zeile hinaus; bei schmalem Widget macht WidgetRenderer.tabSize die Schrift kleiner (bis 9 sp), der Rest wird mit „…“ gekürzt. -->
-    <style name="WidgetTab">
-        <item name="android:layout_width">0dp</item>
-        <item name="android:layout_height">48dp</item>
-        <item name="android:gravity">center</item>
-        <item name="android:singleLine">true</item>
-        <item name="android:ellipsize">end</item>
-        <item name="android:textColor">@color/muted</item>
-        <item name="android:textSize">12sp</item>
-    </style>
 </resources>

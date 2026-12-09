@@ -51,14 +51,11 @@
     <string name="einst_anzeigename_hinweis">leer = aus WebUntis: %1$s</string>
     <string name="einst_benutzername">Benutzername</string>
     <string name="einst_bereiche">Bereiche</string>
-    <string name="einst_darstellung">Darstellung</string>
-    <string name="einst_darstellung_liste">Liste</string>
-    <string name="einst_darstellung_reiter">Reiter</string>
     <string name="einst_debug_android">Android %1$s</string>
     <string name="einst_debug_stundenplan">Stundenplan-Widget %1$s</string>
     <string name="einst_design">Design</string>
     <string name="einst_diagnose_erstellen">Diagnose erstellen …</string>
-    <string name="einst_einleitung">Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres als Liste oder mit Reitern (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten.</string>
+    <string name="einst_einleitung">Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres als Liste (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten.</string>
     <string name="einst_entfernen">Entfernen</string>
     <string name="einst_erst_zugang">Erst einen Zugang hinzufügen</string>
     <string name="einst_fehlerbehandlung_titel">Fehlerbehandlung</string>
@@ -227,12 +224,6 @@
     <string name="mitteilung_standard">Mitteilung</string>
     <string name="passwort">Passwort</string>
     <string name="plattform_android">Android</string>
-    <string name="reiter_abwesenheiten">Abwesend</string>
-    <string name="reiter_hausuebungen">HÜ</string>
-    <string name="reiter_klassenbuch">Einträge</string>
-    <string name="reiter_mitteilungen">Mitteil.</string>
-    <string name="reiter_stundenplan">Plan</string>
-    <string name="reiter_tests">Tests</string>
     <string name="relativ_gestern">gestern</string>
     <string name="relativ_heute">heute</string>
     <string name="relativ_morgen">morgen</string>
@@ -320,7 +311,7 @@
     <string name="widgetart_hausuebungen_info">Offene Hausübungen nach Fälligkeit, danach erledigte.</string>
     <string name="widgetart_klassenbuch_info">Klassenbucheinträge der letzten 30 Tage.</string>
     <string name="widgetart_mitteilungen_info">Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage.</string>
-    <string name="widgetart_sammel_info">Mehrere Bereiche an einem Platz, als Liste oder mit Reitern – du wählst, welche.</string>
+    <string name="widgetart_sammel_info">Mehrere Bereiche an einem Platz, als Liste – du wählst, welche.</string>
     <string name="widgetart_stundenplan_info">Heutiger Schultag – nach der letzten Stunde der nächste.</string>
     <string name="widgetart_tests_info">Tests und Schularbeiten der nächsten sechs Wochen.</string>
     <string name="widgetart_uebersicht_info">Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten.</string>
@@ -328,7 +319,7 @@
     <string name="widgetwahl_hausuebungen_beschreibung">Offene Hausübungen nach Fälligkeit</string>
     <string name="widgetwahl_klassenbuch_beschreibung">Klassenbucheinträge der letzten 30 Tage</string>
     <string name="widgetwahl_mitteilungen_beschreibung">Nachrichten des Tages und Mitteilungen der Schule</string>
-    <string name="widgetwahl_sammel_beschreibung">Bereiche nach Wahl, als Liste oder mit Reitern: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen</string>
+    <string name="widgetwahl_sammel_beschreibung">Bereiche nach Wahl, als Liste: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen</string>
     <string name="widgetwahl_stundenplan_beschreibung">Heutiger Schultag – nach der letzten Stunde der nächste</string>
     <string name="widgetwahl_tests_beschreibung">Kommende Tests und Schularbeiten</string>
     <string name="widgetwahl_uebersicht_beschreibung">Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen</string>

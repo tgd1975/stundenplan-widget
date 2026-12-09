@@ -51,25 +51,19 @@ data class Kid(val accountId: String, val user: String, val data: ChildData, val
 }
 
 /**
- * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln, aktiver Reiter
- * und gewählte Bereiche des Sammel-Widgets (leer = alle) sowie dessen Darstellung (Liste oder Reiter).
+ * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln
+ * und gewählte Bereiche des Sammel-Widgets (leer = alle), das immer eine Liste zeigt.
  * [compact]: Stundenplan (auch im Sammel) in einer Zeile je Stunde; [overdue]: Hausübungen (auch im Sammel) mit den überfälligen.
  */
-data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val section: String = "timetable",
-                      val tabs: List<String> = emptyList(), val layout: String = LIST,
+data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val sections: List<String> = emptyList(),
                       val compact: Boolean = false, val overdue: Boolean = false) {
     val isAll: Boolean get() = kid.trim().lowercase() in setOf("", "alle", "all", "*")
 
-    /** Darstellung des Sammel-Widgets: Reiter nur bei "tabs"; fehlt der Wert oder ist er unbekannt, gilt die Liste. */
-    val isTabs: Boolean get() = layout.trim().lowercase() == TABS
-
-    /** Reiter des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle. */
-    val shownTabs: List<Section> get() = Section.ofKeys(tabs).ifEmpty { Section.values().toList() }
+    /** Bereiche des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle. */
+    val shownSections: List<Section> get() = Section.ofKeys(sections).ifEmpty { Section.values().toList() }
 
     companion object {
         const val ALL = "alle"
-        const val LIST = "list"
-        const val TABS = "tabs"
     }
 }
 
@@ -119,8 +113,6 @@ data class Screen(
     val kidName: String = "",           // "" = Kinderzeile ausblenden
     val kidPos: String = "",            // "1/2"
     val canSwitch: Boolean = false,     // ◀ ▶ anzeigen
-    val section: Section? = null,       // Sammel: aktiver Reiter
-    val tabs: List<Section> = emptyList(),  // Sammel: sichtbare Reiter
     val rows: List<Row> = emptyList(),
     /** Index in [rows] der Stunde, die bei knappem Platz oben stehen soll (Rules.lessonFocus); -1: keine Stundenliste von heute. */
     val focus: Int = -1,
@@ -207,7 +199,7 @@ object Present {
         return when (kind) {
             WidgetKind.OVERVIEW -> overviewScreen(b)
             WidgetKind.MESSAGES -> messagesScreen(b)
-            WidgetKind.COMBINED -> if (spec.isTabs) tabsScreen(b) else listScreen(b)
+            WidgetKind.COMBINED -> listScreen(b)
             WidgetKind.TIMETABLE, WidgetKind.HOMEWORK, WidgetKind.EXAMS, WidgetKind.CLASSREG, WidgetKind.ABSENCES ->
                 sectionScreen(b, requireNotNull(kind.section))
         }
@@ -249,12 +241,10 @@ object Present {
         )
     }
 
-    /** Kein Kind zu zeigen (keins eingerichtet oder gewählt): Hinweis statt Zeilen; im Reiter-Sammel mit seinen Reitern. */
-    private fun noKidScreen(b: Base, tabs: Boolean): Screen =
+    /** Kein Kind zu zeigen (keins eingerichtet oder gewählt): Hinweis statt Zeilen. */
+    private fun noKidScreen(b: Base): Screen =
         Screen(b.kind.title, if (b.kind == WidgetKind.TIMETABLE) "" else b.todayText,
             empty = if (b.missing) b.missingText else b.noData, action = b.action,
-            section = if (tabs) activeSection(b.spec) else null,
-            tabs = if (tabs) b.spec.shownTabs else emptyList(),
             error = b.error, status = b.status, theme = b.theme)
 
     /** Die Kinderzeile im Kopf: Name nur bei mehreren Kindern insgesamt, Stand „n/m“ nur bei mehreren gezeigten. */
@@ -267,8 +257,8 @@ object Present {
     }
 
     /** Ein Bereich: Stundenplan, Hausübungen, Tests, Klassenbuch oder Abwesenheiten, je Kind (Wechsel mit ◀ ▶). */
-    private fun sectionScreen(b: Base, section: Section, tabs: Boolean = false): Screen {
-        if (b.kids.isEmpty()) return noKidScreen(b, tabs)
+    private fun sectionScreen(b: Base, section: Section): Screen {
+        if (b.kids.isEmpty()) return noKidScreen(b)
         val h = kidHead(b)
         val d = sectionData(section, h.kid, b.accounts, b.display, b.spec, b.now)
         var empty = d.empty
@@ -284,21 +274,17 @@ object Present {
         return Screen(
             d.title, d.date.ifEmpty { if (section == Section.TIMETABLE) "" else b.todayText },
             kidName = h.name, kidPos = h.pos, canSwitch = h.canSwitch,
-            section = if (tabs) section else null, tabs = if (tabs) b.spec.shownTabs else emptyList(),
             rows = d.rows, focus = d.focus, empty = empty, error = err, status = b.status, theme = b.theme,
         )
     }
 
-    /** Sammel mit Reitern: der gewählte Reiter als eigener Bereich. */
-    private fun tabsScreen(b: Base): Screen = sectionScreen(b, activeSection(b.spec), tabs = true)
-
-    /** Sammel als Liste: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux). */
+    /** Sammel: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux). */
     private fun listScreen(b: Base): Screen {
-        if (b.kids.isEmpty()) return noKidScreen(b, tabs = false)
+        if (b.kids.isEmpty()) return noKidScreen(b)
         val h = kidHead(b)
         val rows = ArrayList<Row>()
         var focus = -1
-        for (sec in b.spec.shownTabs) {
+        for (sec in b.spec.shownSections) {
             val d = sectionData(sec, h.kid, b.accounts, b.display, b.spec, b.now)
             var empty = d.empty
             var problem = ""
@@ -364,9 +350,6 @@ object Present {
     private fun sectionError(section: Section, kid: Kid, accounts: List<AccountView>): String? =
         if (section == Section.MESSAGES) accounts.first { it.id == kid.accountId }.data.messagesError
         else kid.data.errors[section.key]
-
-    /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */
-    private fun activeSection(spec: WidgetSpec): Section = Section.of(spec.section)?.takeIf { it in spec.shownTabs } ?: spec.shownTabs.first()
 
     // ------------------------------------------------------------------ Fehler und Stand
 

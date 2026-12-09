@@ -126,7 +126,7 @@ class MockServerTest {
         assertEquals(2, Present.selectKids(Present.allKids(accounts, emptyMap()), "Muster").size)
         val one = Present.allKids(accounts, emptyMap()).take(1)   // genau ein Kind: jedes Widget zeigt es, auch mit „alle“ oder einem fremden Kind
         for (spec in listOf("alle", one[0].key, "a9:9", "Unbekannt")) assertEquals(spec, listOf(one[0].key), Present.selectKids(one, spec).map { it.key })
-        val combined = Present.screen(WidgetKind.COMBINED, accounts, emptyMap(), Display(), WidgetSpec(index = 1, section = "homework", layout = WidgetSpec.TABS), now)
-        assertEquals("Mia Muster", combined.kidName); assertEquals("2/2", combined.kidPos); assertEquals(Section.HOMEWORK, combined.section)
+        val combined = Present.screen(WidgetKind.COMBINED, accounts, emptyMap(), Display(), WidgetSpec(index = 1), now)
+        assertEquals("Mia Muster", combined.kidName); assertEquals("2/2", combined.kidPos)
     }
 }

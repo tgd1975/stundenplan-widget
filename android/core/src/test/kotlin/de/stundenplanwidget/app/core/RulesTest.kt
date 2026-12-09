@@ -120,8 +120,8 @@ class RulesTest {
             Rules.connectionReport(AccountData(messagesError = "Keine Berechtigung.")))
     }
 
-    /** Gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach. */
-    @Test fun lockedSectionsFollowTheTabs() {
+    /** Gesperrte Bereiche stehen in der Reihenfolge der Bereiche, nicht des Eintragens; Unbekanntes danach. */
+    @Test fun lockedSectionsFollowTheSectionOrder() {
         val kid = ChildData(Child(1, "Max Muster", 71, "8b"), errors = linkedMapOf("absences" to "A.", "zeug" to "Z.", "homework" to "H."))
         assertTrue(Rules.connectionReport(AccountData(listOf(kid))).contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"))
     }

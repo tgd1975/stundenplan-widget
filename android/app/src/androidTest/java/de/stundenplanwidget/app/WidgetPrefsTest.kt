@@ -10,7 +10,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Einstellungen je Widget: „Darstellung“ wird gespeichert, geladen und mit dem Widget gelöscht. */
+/** Einstellungen je Widget: gewählte Bereiche, kompakt und überfällige werden gespeichert, geladen und mit dem Widget gelöscht. */
 @RunWith(AndroidJUnit4::class)
 class WidgetPrefsTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
@@ -23,41 +23,36 @@ class WidgetPrefsTest {
     }
 
     @Test
-    fun darstellungWirdGespeichertUndGeladen() {
-        WidgetPrefs.save(ctx, id, WidgetSpec(tabs = listOf("timetable", "homework"), layout = WidgetSpec.TABS))
-        assertEquals(WidgetSpec.TABS, WidgetPrefs.load(ctx, id).layout)
-        WidgetPrefs.save(ctx, id, WidgetSpec(layout = WidgetSpec.LIST))
-        assertEquals(WidgetSpec.LIST, WidgetPrefs.load(ctx, id).layout)
+    fun bereicheWerdenGespeichertUndGeladen() {
+        WidgetPrefs.save(ctx, id, WidgetSpec(sections = listOf("timetable", "homework")))
+        assertEquals(listOf("timetable", "homework"), WidgetPrefs.load(ctx, id).sections)
+        WidgetPrefs.save(ctx, id, WidgetSpec())
+        assertEquals(emptyList<String>(), WidgetPrefs.load(ctx, id).sections)
     }
 
     @Test
-    fun fehlendeDarstellungIstListe() {
-        // Widgets aus älteren Versionen kennen den Schlüssel nicht
-        ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putString("$id.section", "homework").commit()
-        assertEquals(WidgetSpec.LIST, WidgetPrefs.load(ctx, id).layout)
-    }
-
-    @Test
-    fun darstellungWirdMitDemWidgetGeloescht() {
-        WidgetPrefs.save(ctx, id, WidgetSpec(layout = WidgetSpec.TABS))
-        WidgetPrefs.save(ctx, id + 1, WidgetSpec(layout = WidgetSpec.TABS))
-        WidgetPrefs.delete(ctx, intArrayOf(id))
+    fun alteSchluesselWerdenIgnoriertUndMitDemWidgetGeloescht() {
+        // Widgets aus älteren Versionen: Darstellung, gemerkter Bereich und Auswahl unter den alten Schlüsseln
         val p = ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE)
-        assertEquals(false, p.contains("$id.layout"))
-        assertEquals(WidgetSpec.LIST, WidgetPrefs.load(ctx, id).layout)    // zurück auf die Vorgabe
-        assertEquals(WidgetSpec.TABS, WidgetPrefs.load(ctx, id + 1).layout)   // das andere Widget bleibt
+        p.edit().putString("$id.section", "homework").putString("$id.tabs", "exams")
+            .putString("$id.layout", "list").commit()
+        assertEquals(emptyList<String>(), WidgetPrefs.load(ctx, id).sections)
+        WidgetPrefs.delete(ctx, intArrayOf(id))
+        for (alt in listOf("layout", "section", "tabs")) assertEquals(false, p.contains("$id.$alt"))
     }
 
     @Test
     fun kompaktUndUeberfaelligeWerdenGespeichertUndMitDemWidgetGeloescht() {
-        // ältere Einstellungen kennen beide Schlüssel nicht: ausführlich, ohne Überfällige
-        ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putString("$id.section", "homework").commit()
+        // fehlen beide Schlüssel (ohne Art des Widgets): ausführlich, ohne Überfällige
+        ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putString("$id.kid", "alle").commit()
         assertEquals(false, WidgetPrefs.load(ctx, id).compact)
         assertEquals(false, WidgetPrefs.load(ctx, id).overdue)
         WidgetPrefs.save(ctx, id, WidgetSpec(compact = true, overdue = true))
         assertEquals(true, WidgetPrefs.load(ctx, id).compact)
         assertEquals(true, WidgetPrefs.load(ctx, id).overdue)
+        WidgetPrefs.save(ctx, id + 1, WidgetSpec(sections = listOf("exams")))
         WidgetPrefs.delete(ctx, intArrayOf(id))
         assertEquals(false, WidgetPrefs.load(ctx, id).compact)
+        assertEquals(listOf("exams"), WidgetPrefs.load(ctx, id + 1).sections)   // das andere Widget bleibt
     }
 }
