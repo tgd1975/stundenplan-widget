@@ -162,9 +162,9 @@ object WidgetRenderer {
 
         // Liste: Intent-Daten nur je Widget und Art, nie je Zustand. Das System hält je Intent (filterEquals) eine Factory
         // am Leben und gibt sie wieder her, wenn derselbe Intent später noch einmal kommt – ohne onDataSetChanged, mit den
-        // Zeilen von damals. Mit dem Kind in den Daten zeigte ein zweiter Tipp auf einen
-        // früheren Kind die Liste eines anderen, solange das Neuzeichnen nicht noch einmal kam. Mit einem festen Intent
-        // bleibt der Adapter des Startbildschirms derselbe, und notifyAppWidgetViewDataChanged trifft immer die eine Factory.
+        // Zeilen von damals. Stünde das Kind in den Daten, zeigte ein zweiter Tipp auf ein früheres Kind die Liste eines
+        // anderen, solange das Neuzeichnen nicht noch einmal kam. Mit einem festen Intent bleibt der Adapter des
+        // Startbildschirms derselbe, und notifyAppWidgetViewDataChanged trifft immer die eine Factory.
         val svc = Intent(ctx, WidgetListService::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(WidgetListService.EXTRA_KIND, kind.key)

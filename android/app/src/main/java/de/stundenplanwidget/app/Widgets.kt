@@ -131,8 +131,8 @@ object WidgetPrefs {
             kid = p.getString("$id.kid", null) ?: WidgetSpec.ALL,
             index = p.getInt("$id.index", 0),
             sections = p.getString("$id.sections", null).orEmpty().split(',').filter { it.isNotEmpty() },
-            // fehlt der Wert (neues Widget): beim Sammelwidget kompakt, sonst ausführlich
-            compact = if (p.contains("$id.compact")) p.getBoolean("$id.compact", false) else Widgets.kindOf(ctx, id) == WidgetKind.COMBINED,
+            // fehlt der Wert (neues Widget): die Vorgabe der Art (Sammelwidget kompakt, sonst ausführlich)
+            compact = WidgetSpec.compactFor(Widgets.kindOf(ctx, id), if (p.contains("$id.compact")) p.getBoolean("$id.compact", false) else null),
             overdue = p.getBoolean("$id.overdue", false),   // fehlt in älteren Einstellungen: ohne Überfällige
         )
     }

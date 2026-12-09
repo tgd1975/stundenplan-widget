@@ -86,6 +86,13 @@ class PresentTest {
         assertTrue(Present.timetableRows(ohne, Display(), tag7, compact = true).all { it.period == null })
     }
 
+    @Test fun compactDefaultByKind() {
+        assertTrue(WidgetSpec.compactFor(WidgetKind.COMBINED, null))          // neues Sammelwidget: kompakt
+        assertFalse(WidgetSpec.compactFor(WidgetKind.TIMETABLE, null))        // Stundenplan: ausführlich
+        assertFalse(WidgetSpec.compactFor(WidgetKind.COMBINED, false))        // gespeichertes Aus bleibt aus
+        assertTrue(WidgetSpec.compactFor(WidgetKind.TIMETABLE, true))
+    }
+
     @Test fun compactSettingInScreens() {
         val tag = LocalDateTime.of(2026, 11, 30, 10, 20)
         val spec = WidgetSpec(compact = true)

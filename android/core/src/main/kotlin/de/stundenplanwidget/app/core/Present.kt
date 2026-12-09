@@ -64,6 +64,9 @@ data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val sections: L
 
     companion object {
         const val ALL = "alle"
+
+        /** „Kompakt“ eines Widgets: der gespeicherte Wert, fehlt er (neues Widget), die Vorgabe der Art – beim Sammelwidget an. */
+        fun compactFor(kind: WidgetKind?, stored: Boolean?): Boolean = stored ?: (kind == WidgetKind.COMBINED)
     }
 }
 
