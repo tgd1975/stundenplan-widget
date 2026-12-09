@@ -782,6 +782,15 @@ class DiagnoseGegenMock(unittest.TestCase):
         kind = antwort(r["accounts"][0], "api/rest/view/v1/timetable/menu")["dependents"][0]["resource"]["id"]
         self.assertEqual(kind, antwort(r["accounts"][1], "rpc:authenticate")["personId"])
 
+    def test_diagnose_nennt_die_webuntis_version(self):
+        """Die Version der Schule (nur Ziffern und Punkte) steht je Zugang im Bericht; unbekannt ist ""."""
+        konto = konfig.Account("a1", MOCK, "gym-musterstadt", "max")
+        r = json.loads(diagnose_bericht([konto])[0])
+        self.assertEqual("2027.5.4", r["accounts"][0]["serverVersion"])
+        with mock.patch.object(u.Session, "server_version", return_value=""):
+            r = json.loads(diagnose_bericht([konto])[0])
+        self.assertEqual("", r["accounts"][0]["serverVersion"])
+
     def test_diagnose_unbekannte_klasse_ohne_klassenname(self):
         """Eine eingetragene, unbekannte Klasse steht weder im Bericht noch in der Konsole (im Widget schon)."""
         konto = konfig.Account("a1", MOCK, "gym-musterstadt", "max", mock_daten.KLASSE_UNBEKANNT)

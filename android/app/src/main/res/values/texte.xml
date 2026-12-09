@@ -179,6 +179,7 @@
     <string name="fehler_suche_zu_kurz">Bitte mindestens 3 Zeichen eingeben.</string>
     <string name="fehler_unerwartet">Unerwartete Antwort (%1$s).</string>
     <string name="fehler_unerwartet_kurz">Unerwartete Antwort.</string>
+    <string name="fehler_unerwartet_version">Unerwartete Antwort – mit WebUntis %1$s nicht geprüft.</string>
     <string name="fehler_webuntis_code">WebUntis-Fehler %1$s: %2$s</string>
     <string name="fehler_webuntis_code_ohne_meldung">WebUntis-Fehler %1$s</string>
     <string name="fehler_webuntis_kurz">WebUntis-Fehler</string>
@@ -288,6 +289,8 @@
     <string name="test_mitteilungen_nicht_verfuegbar">Mitteilungen nicht verfügbar – %1$s</string>
     <string name="test_nicht_verfuegbar">nicht verfügbar – %1$s</string>
     <string name="test_verbindung_ok">Verbindung OK.</string>
+    <string name="test_webuntis_version">WebUntis-Version: %1$s</string>
+    <string name="test_webuntis_version_unbekannt">WebUntis-Version: unbekannt</string>
     <string name="uebersicht_eintrag_detail">%1$s: %2$s</string>
     <string name="uebersicht_fach_klammer">(%1$s)</string>
     <string name="uebersicht_hausuebung_detail">bis %1$s: %2$s</string>

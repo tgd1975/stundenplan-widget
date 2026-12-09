@@ -61,5 +61,5 @@ gemeinsam/
 
 ## fiktiv.json
 
-Nur erfundene Namen, Klassen, Fächer, Server (`*.example`) und Geburtstage (SI-7). `tools/mock_untis.py` und die Tests aller
+Nur erfundene Namen, Klassen, Fächer, Server (`*.example`), Geburtstage und die WebUntis-Version der Schule (SI-7). `tools/mock_untis.py` und die Tests aller
 Plattformen lesen die Datei.

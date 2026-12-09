@@ -202,6 +202,7 @@ speichert `~/stundenplan-diagnose.json` (oder `--out DATEI`) mit dem **Aufbau** 
   auch über mehrere Zugänge;
 - Werte unter Schlüsseln mit `birth` durch `<Datum>`;
 - Listen auf drei Einträge (`… N Einträge insgesamt`), mehr als zwölf Ebenen Tiefe durch `…`;
+- je Zugang steht `serverVersion` (nur Ziffern und Punkte, `""` = unbekannt) im Bericht;
 - die Fehlertexte im Bericht (`error`, `sectionErrors`, `messagesError`) durch feste Sätze der Form
   `<Code>: <Text>` – ohne Server, Schule, Benutzer, Klasse und ohne Text vom Server. Das Fenster
   und `show` zeigen weiter die ausführlichen Meldungen.
