@@ -47,6 +47,16 @@ def text_width(text: str, size: float) -> int:
     return round(sum(ZEICHEN_BREITE.get(c, 650) for c in text) * size * 96 / 72 / 1000)
 
 
+def fit_text(text: str, size: float, px: int, minimum: int = 4) -> str:
+    """Text so weit kürzen („…“), dass er bei dieser Schriftgröße (fett) in px Platz hat; mindestens `minimum` Zeichen."""
+    text = (text or "").replace("\n", " ")
+    for n in range(len(text), minimum, -1):
+        cut = u._cut(text, n)
+        if text_width(cut, size) <= px:
+            return cut
+    return u._cut(text, minimum)
+
+
 # =========================================================================== Ausgabe (Conky)
 class Out:
     """Baut Conky-Text; esc() schützt '$' in Daten."""
@@ -284,7 +294,9 @@ ONE_LINE_GAP = 8          # px zwischen Fach, Raum und Pill
 
 def render_timetable_one_line(o: Out, cfg: konfig.Config, view: u.DayView, now: dt.datetime):
     """Kompakte Sicht (Einstellung „Kompakt – eine Zeile je Stunde“): je Stunde eine Zeile mit Nummer, Uhrzeit von–bis,
-    Fach, Raum und bei einer Änderung der Pill (u.compact_line). Der Pill steht am rechten Rand, der Raum davor."""
+    Fach, Raum und bei einer Änderung der Pill (u.compact_line). Die Pill steht ganz rechts, der Raum davor: Conky malt die
+    Fläche der Pill (`hr`) immer bis zum rechten Rand, ein Raum dahinter läge unter ihr. Das Fach bekommt die Breite, die
+    dann frei bleibt (text_width)."""
     grid = any(l.periodFrom for l in view.lessons)
     xt = 46 if grid else 12
     xs = xt + ONE_LINE_TIME_W
@@ -295,18 +307,19 @@ def render_timetable_one_line(o: Out, cfg: konfig.Config, view: u.DayView, now: 
         box = o.now_box(LINE_H + 4) if c.current else ""
         lead = o.bar(bar) if bar else " "
         subject = texte.stunde_entfall_fach(c.subject) if c.strike else c.subject
+        room = u._cut(c.room, 10) if c.room else ""
         pill_w = text_width(c.pill, PILL_SIZE) + 2 * PILL_PAD if c.pill else 0
-        room_w = text_width(c.room[:10], 10) if c.room else 0
+        room_w = text_width(room, 10) if room else 0
         room_x = o.width - (pill_w + ONE_LINE_GAP if pill_w else 0) - room_w
-        free = room_x - xs - ONE_LINE_GAP if c.room else o.width - pill_w - xs - ONE_LINE_GAP
+        end = (room_x if room else o.width - (pill_w if pill_w else 0)) - ONE_LINE_GAP
         line = f"${{goto 0}}{box}{lead}"
         if grid:
             line += f"${{goto 10}}{o.b(10)}{mu}{o.esc(c.period)}${{font}}"
         line += (f"${{goto {xt}}}{o.r(9)}{'${color4}' if c.current else mu}{o.esc(c.time)}${{font}}"
                  f"${{goto {xs}}}{o.b(10)}{TOKEN_COLOR[c.subject_accent] or fg}"
-                 f"{o.esc(u._cut(subject, max(4, free * 100 // 725 // 10)))}${{font}}")
-        if c.room:
-            line += f"${{goto {room_x}}}{TOKEN_COLOR[c.room_accent] or mu}{o.esc(u._cut(c.room, 10))}"
+                 f"{o.esc(fit_text(subject, 10, end - xs))}${{font}}")
+        if room:
+            line += f"${{goto {room_x}}}{TOKEN_COLOR[c.room_accent] or mu}{o.esc(room)}"
         if c.pill:
             line += o.pill(TOKEN_COLOR[c.pill_accent], c.pill)
         o.entry()

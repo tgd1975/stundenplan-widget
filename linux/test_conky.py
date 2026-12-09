@@ -506,6 +506,31 @@ class KompakteSicht(unittest.TestCase):
         self.assertIn(f"${{hr {conky.LINE_H + 4}}}", laufend[0])                 # eine Zeile
         self.assertIn("${color4}10:00–10:45", laufend[0])
 
+    def test_fach_bleibt_ungekuerzt_wenn_platz_ist(self):
+        """Das Fach bekommt die Breite, die neben Pill und Raum frei bleibt (text_width), nicht eine feste Zeichenzahl."""
+        cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")])
+        lang = [u.Lesson(20261207, 1000, 1045, "M", "Mathematik", teacher="Ber", room="201", periodFrom="4"),
+                u.Lesson(20261207, 1045, 1130, "Ph", "Physik", teacher="Ber", room="302", periodFrom="5", code="cancelled"),
+                u.Lesson(20261207, 1130, 1215, "Bio", "Wirtschaftsinformatik", teacher="Ber", room="101", periodFrom="6")]
+        states = {"a1": u.AccountData([u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), lang)], [])}
+        raw = conky.render(cfg, states, "timetable", "alle", HEUTE, width=320, rotate=10 ** 9, one_line=True)
+        zeilen = [ln for ln in raw.splitlines() if "${goto 46}" in ln]
+        self.assertIn("Mathematik", zeilen[0]); self.assertNotIn("Mat…", raw)
+        self.assertIn("✗ Physik", zeilen[1])                                     # auch mit Pill „Entfall“ daneben
+        self.assertNotIn("Wirtschaftsinformatik", raw); self.assertIn("…", zeilen[2])   # zu lang: gekürzt
+        schmal = conky.render(cfg, states, "timetable", "alle", HEUTE, width=240, rotate=10 ** 9, one_line=True)
+        self.assertNotIn("Mathematik", [ln for ln in schmal.splitlines() if "${goto 46}" in ln][0])   # schmaler: gekürzt
+
+    def test_pill_ganz_rechts_raum_davor(self):
+        """Conky malt die Pill-Fläche (hr) bis zum rechten Rand: sie steht ganz rechts, der Raum davor, ohne Überdeckung."""
+        raw, z = self.zeilen(one_line=True)
+        entfall = z[1]
+        pill_x = int(re.search(r"goto (\d+)\}\$\{voffset -2\}", entfall).group(1))
+        raum_x = int(re.search(r"goto (\d+)\}\$\{color\d\}201", entfall).group(1))
+        self.assertLess(entfall.index("201"), entfall.index("${hr "))              # Raum zuerst, dann die Pill
+        self.assertEqual(320, pill_x + conky.text_width("Entfall", conky.PILL_SIZE) + 2 * conky.PILL_PAD)
+        self.assertLessEqual(raum_x + conky.text_width("201", 10), pill_x)          # Raum endet vor der Pill
+
     def test_standard_bleibt_ausfuehrlich(self):
         cfg, states = tagesplan()
         self.assertEqual(conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9),
@@ -556,6 +581,17 @@ class KompakteSicht(unittest.TestCase):
                 mager = conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9, one_line=one_line, height=height)
                 self.assertEqual(soll, self.nummern(mager))
                 self.assertNotIn("weitere", mager)
+
+    def test_laufende_stunde_faellt_nie_weg_solange_ein_eintrag_platz_hat(self):
+        """trim_top lässt die laufende Stunde (4) stehen: sobald überhaupt ein Eintrag Platz hat, ist sie dabei."""
+        cfg, states = tagesplan()
+        for one_line in (False, True):
+            for height in range(100, 520, 10):
+                with self.subTest(one_line=one_line, height=height):
+                    mager = conky.render(cfg, states, "timetable", "alle", HEUTE, rotate=10 ** 9, one_line=one_line, height=height)
+                    nr = self.nummern(mager)
+                    if nr:
+                        self.assertIn("4", nr)
 
     def test_laufende_stunde_oben_auch_im_sammelwidget(self):
         cfg, states = tagesplan()

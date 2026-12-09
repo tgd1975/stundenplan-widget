@@ -178,8 +178,8 @@ def aufnehmen_alle(ordner: Path, mock: str) -> int:
         for theme in (konfig.THEME_HELL, konfig.THEME_DUNKEL):
             fertig.append(widget_bild(ordner, theme, env))
             fertig.append(widget_bild(ordner, theme, env, variante="kompakt", compact=True))
-            # wenig Höhe: nicht alle Stunden passen, die laufende (dritte) steht ganz oben
-            fertig.append(widget_bild(ordner, theme, env, variante="laufende_stunde", height=150))
+            # wenig Höhe: drei der sieben Stunden passen, die laufende (dritte) steht ganz oben; darunter „+ 2 weitere“
+            fertig.append(widget_bild(ordner, theme, env, variante="laufende_stunde", height=230))
             fertig.append(widget_bild(ordner, theme, env, widget="hausuebungen", variante="ueberfaellig", overdue=True))
         # Für die Seite „Widgets“ zwei Widgets (angelegt, nicht gestartet): die Übersicht, aufgeklappt, und der Stundenplan
         cfg = konfig.load_config()

@@ -61,7 +61,7 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
   Beginn und Ende nebeneinander, Fach und Raum. Lehrkraft und die Zeilen „Becker statt WEB“ oder
   „Raum statt 101“ entfallen; Entfall, Vertretung, Raumänderung und Prüfung zeigen sich weiter in
   Farbe und Marke, der Balken links und die laufende Stunde bleiben. Das Widget braucht dann weniger
-  Platz in der Breite und Höhe. Die Einstellung gilt je Widget und auch für den Stundenplan im
+  Höhe. Die Einstellung gilt je Widget und auch für den Stundenplan im
   Sammelwidget; ausgeschaltet bleibt alles wie bisher.
 - **Anzeige:** In den Einstellungen des Programms kannst du unter **Anzeige** Kürzel statt Namen
   zeigen und die Lehrkraft ausblenden. Das gilt für alle Widgets.
