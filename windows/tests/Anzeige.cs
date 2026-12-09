@@ -15,6 +15,24 @@ partial class T
 
     static string H(int rgb) { return "#" + rgb.ToString("x6"); }
 
+    // TD-80: Die Faktoren der Zeilensymbole (Spalte Windows) stehen im README der Gestaltung wie im Code.
+    static void SymbolFaktoren()
+    {
+        string file = FindInRepo(Path.Combine("docs", "gestaltung", "README.md"));
+        if (file == null) { Check("README der Gestaltung gefunden (STUNDENPLAN_REPO setzen)", false, ""); return; }
+        string[] lines = File.ReadAllLines(file, Encoding.UTF8);
+        foreach (string symbol in new string[] { Texte.SymbolNachrichtDesTages, Texte.SymbolMitteilung, Texte.SymbolHausuebung, Texte.SymbolTest })
+        {
+            string row = null;
+            foreach (string l in lines) if (l.StartsWith("| " + symbol + " |")) { row = l; break; }
+            if (row == null) { Check("Zeilensymbol " + symbol + " im README", false, ""); continue; }
+            var cells = new List<string>();
+            foreach (string c in row.Split('|')) if (c.Trim().Length > 0) cells.Add(c.Trim());
+            float doc = float.Parse(cells[4].Replace(',', '.'), CultureInfo.InvariantCulture);
+            Check("Zeilensymbol " + symbol + ": Faktor wie im README", Math.Abs(Painter.SymbolFactor(symbol) - doc) < 0.0001f, Painter.SymbolFactor(symbol) + " / " + doc);
+        }
+    }
+
     static void PaletteTokens()
     {
         string file = FindInRepo(Path.Combine("docs", "gestaltung", "tokens.json"));
