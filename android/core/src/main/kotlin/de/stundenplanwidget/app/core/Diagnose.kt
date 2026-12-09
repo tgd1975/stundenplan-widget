@@ -169,9 +169,10 @@ object Diagnose {
         number: Int, ids: MutableMap<String, Int>, fetch: (MutableList<TraceEntry>) -> AccountData,
     ): JSONObject {
         val trace = ArrayList<TraceEntry>()
-        val entry = JSONObject().put("account", number).put("error", JSONObject.NULL)
+        val entry = JSONObject().put("account", number).put("error", JSONObject.NULL).put("serverVersion", "")
         try {
             val data = fetch(trace)
+            entry.put("serverVersion", data.serverVersion)   // nur Ziffern und Punkte, "" = unbekannt
             entry.put("children", data.children.size)
             entry.put("sectionErrors", JSONArray().also { list ->
                 for (cd in data.children) list.put(JSONObject().also { o -> for ((k, v) in cd.errorsReport) o.put(k, v) })

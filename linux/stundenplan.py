@@ -120,6 +120,7 @@ def test_account(acc: konfig.Account, pw: str):
         print("  " + texte.test_mitteilungen_nicht_verfuegbar(data.messagesError))
     else:
         print("  " + texte.test_haken(u.messages_summary(len(data.messages))))
+    print("  " + (texte.test_webuntis_version(data.serverVersion) if data.serverVersion else texte.TEST_WEBUNTIS_VERSION_UNBEKANNT))
     if data.error:
         print("  " + texte.fehler_zeile(data.error))
     return data

@@ -131,6 +131,7 @@ Serverantworten. Regeln (SI-7), auf allen Plattformen gleich (`anonymize` in `li
   nichts vom Server, Zugang (Server, Schule, Benutzer, Klasse) oder von Windows. Eine fremde Ausnahme steht nur als
   `0: <Typname>`; kann Windows ein gespeichertes Passwort nicht entschlüsseln, steht `0: Windows-Verschlüsselung (DPAPI):
   Lesen fehlgeschlagen` und es wird nicht angemeldet. Der Abruf je Aufruf heißt `rpc:<Methode>` oder der Pfad ohne Query.
+- Je Zugang steht `serverVersion` im Bericht (nur Ziffern und Punkte, `""` = unbekannt).
 - Passwort, Token und Sitzungsschlüssel kommen nie hinein.
 
 JSON-Format (`version: 2`, `accounts` mit `calls`) wie unter Linux. Bitte vor dem Weitergeben kurz durchsehen.

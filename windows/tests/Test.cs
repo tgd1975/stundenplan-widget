@@ -64,6 +64,7 @@ partial class T
         Section("Mock: Eltern-Konto", ParentAccount);
         Section("Mock: Rückfall Tests", ExamFallback);
         Section("Mock: Klassenbuch nicht freigegeben", ClassregMethodMissing);
+        Section("Mock: Version der Schule, Rückfall Klassenbuch", ServerVersionTests);
         Section("Mock: Fehlerfälle", Errors);
         Section("Konfiguration und Zwischenspeicher", ConfigAndCache);
         Section("Jahreszeiten & Feste", Festivals);

@@ -78,6 +78,8 @@ Schuljahr, Ferien und Unterrichtszeiten.
 - **Kennungen** sind durch Nummern 1, 2, 3 ersetzt, zum Beispiel die von Schülern oder Klassen.
   Dieselbe Kennung hat überall dieselbe Nummer. So lassen sich Verknüpfungen nachvollziehen.
 - **Geburtsdaten** sind ersetzt.
+- **Die WebUntis-Version** deiner Schule (zum Beispiel `2027.5.4`) steht je Zugang darin. Es sind nur Ziffern
+  und Punkte, nie Text vom Server.
 - **Fehlermeldungen** sind kurze, feste Sätze. Darin stehen keine Adresse deines Servers und keine
   Schul- oder Benutzernamen. Höchstens ein Fehlercode des Servers steht dabei.
 - **Passwort und Sitzungsschlüssel** kommen nie hinein.

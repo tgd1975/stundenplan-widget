@@ -11,6 +11,11 @@ import java.util.Base64
  * auch für REST verwendet, statt sich ein zweites Mal anzumelden.
  */
 class Session(server: String, school: String) {
+    companion object {
+        /** Die Version steht in den Adressen der Skripte der Startseite (…/WebUntis/static/2027.5.4/…). */
+        internal val VERSION_RE = Regex("static/([0-9]{4}\\.[0-9]{1,4}\\.[0-9]{1,4})\\b")
+    }
+
     val base: String = Http.normalizeServer(server)
     val school: String = school.trim()
     var sessionId: String? = null
@@ -77,7 +82,7 @@ class Session(server: String, school: String) {
             if (status >= 500) throw Http.httpError(status, text, method)   // Seite des Servers statt JSON
             throw e
         }
-        val root = parsed as? JSONObject ?: throw UntisException(0, Texte.fehlerUnerwartet(method), Texte.fehlerUnerwartetKurz)
+        val root = parsed as? JSONObject ?: throw UntisException(0, Texte.fehlerUnerwartet(method), Texte.fehlerUnerwartetKurz, unexpected = true)
         if (status >= 500 && !root.has("result") && !root.has("error")) throw Http.httpError(status, text, method)
         recordText("rpc:$method", status, text, if (root.has("result")) root.opt("result") else root.opt("error"), pick = true)
         val err = root.opt("error")
@@ -88,6 +93,19 @@ class Session(server: String, school: String) {
                 Http.RPC_ERRORS[code] ?: Texte.fehlerWebuntisKurz)
         }
         return root.opt("result").takeUnless { it == JSONObject.NULL }
+    }
+
+    /**
+     * WebUntis-Version der Schule aus der Startseite (ein GET ohne Cookie); "" = unbekannt. Scheitert der Abruf oder
+     * steht keine Version darin, ist das kein Fehler. Nur Ziffern und Punkte werden übernommen (SI-7).
+     */
+    fun serverVersion(): String {
+        val (status, text) = try {
+            Http.http("GET", "$base/WebUntis/?school=" + Http.quote(school), mapOf("Accept" to "text/html"))
+        } catch (_: UntisException) {
+            return ""
+        }
+        return if (status == 200) VERSION_RE.find(text)?.groupValues?.get(1).orEmpty() else ""
     }
 
     fun login(user: String, password: String) {
@@ -190,7 +208,7 @@ class Session(server: String, school: String) {
         }
         val root = Http.json(text, path)
         recordText(path, status, text, root)
-        val data = (root as? JSONObject)?.obj("data") ?: throw UntisException(0, Texte.fehlerUnerwartet(path), Texte.fehlerUnerwartetKurz)
+        val data = (root as? JSONObject)?.obj("data") ?: throw UntisException(0, Texte.fehlerUnerwartet(path), Texte.fehlerUnerwartetKurz, unexpected = true)
         val err = data.opt("error")
         if (truthy(err)) {
             val key = (err as? JSONObject)?.obj("data")?.s("messageKey").orEmpty()

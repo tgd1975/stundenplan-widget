@@ -107,13 +107,86 @@ partial class T
 
     static void ClassregMethodMissing()
     {
-        Get(Mock + "/_config?classreg=0");
+        Get(Mock + "/_config?classregWeb=404&classreg=0");   // Web-Abruf abgewiesen und JSON-RPC -32601: erst dann „nicht freigegeben“
         AccountData acc;
         try { acc = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today); }
-        finally { Get(Mock + "/_config?classreg=1"); }
+        finally { Get(Mock + "/_config?classregWeb=200&classreg=1"); }
         var max = acc.Children[0];
         Check("-32601: ruhiger Hinweis statt Fehler", max.Error("classreg") == Views.ClassregNotOffered, max.Error("classreg"));
         Check("Abwesenheiten trotzdem da", Views.AbsenceRows(max.Classreg, DateTime.Today, 12).Count > 0 && max.Error("absences") == "", max.Error("absences"));
+
+        // ohne JSON-RPC (-32601) kommen die Einträge über den Web-Abruf: kein „nicht freigegeben“
+        Get(Mock + "/_config?classreg=0");
+        try { acc = UntisClient.FetchAccount(Mock, "gym-musterstadt", "eltern", "geheim", "", DateTime.Today); }
+        finally { Get(Mock + "/_config?classreg=1"); }
+        max = acc.Children[0]; var mia = acc.Children[1];
+        var titles = new List<string>(); var subjects = new List<string>(); var texts = new List<string>(); bool dated = true;
+        foreach (var c in max.Classreg) if (c.Kind == "entry") { titles.Add(c.Title); subjects.Add(c.Subject); texts.Add(c.Text); if (c.Date <= 20200101) dated = false; }
+        Check("Web-Abruf: Max ohne Fehler, zwei Einträge (Zahlen- und ISO-Format, Kategorie statt Grund)",
+              max.Error("classreg") == "" && string.Join("|", titles.ToArray()) == "Hausübung vergessen|Mitarbeit" && string.Join("|", subjects.ToArray()) == "Deutsch|Mathematik"
+              && string.Join("|", texts.ToArray()) == "|Sehr gute Mitarbeit bei der Gruppenarbeit" && dated, string.Join("|", titles.ToArray()));
+        Check("Web-Abruf: Mia", Kinds(mia.Classreg) == "entry" && mia.Classreg[0].Title == "Turnsachen vergessen" && mia.Classreg[0].Subject == "Sport", Kinds(mia.Classreg));
+
+        // nur Zeilen des Kindes: eine mit fremder studentId fällt weg, eine ohne bleibt
+        Get(Mock + "/_config?classregFremd=1");
+        try { acc = UntisClient.FetchAccount(Mock, "gym-musterstadt", "max", "geheim", "", DateTime.Today); }
+        finally { Get(Mock + "/_config?classregFremd=0"); }
+        titles.Clear(); foreach (var c in acc.Children[0].Classreg) if (c.Kind == "entry") titles.Add(c.Title);
+        Check("Web-Abruf: nur Zeilen des Kindes", string.Join("|", titles.ToArray()) == "Hausübung vergessen|Mitarbeit|Ohne Kennung", string.Join("|", titles.ToArray()));
+    }
+
+    static void ServerVersionTests()
+    {
+        MockConfig("reset=1");
+        try
+        {
+            var acc = Abruf("max", null);
+            Check("Version aus der Startseite", acc.ServerVersion == "2027.5.4", acc.ServerVersion);
+            Check("Version im Zwischenspeicher", AccountData.FromDict(acc.ToDict()).ServerVersion == "2027.5.4", "");
+            foreach (int seite in new[] { 0, 2 })
+            {
+                MockConfig("reset=1"); MockConfig("startseite=" + seite);
+                acc = Abruf("max", null);
+                Check("Startseite " + seite + ": Version unbekannt, kein Fehler", acc.ServerVersion == "" && acc.Error == "" && acc.Children[0].Errors.Count == 0, acc.ServerVersion);
+            }
+            string[] htmls = { "<script src=\"https://c.example/WebUntis/static/2027.5.4/a.js\">", "static/2026.11.12/x static/2027.1.1/y", "static/abc.1.2/", "static/2027.5/", "", "static/2027.5.4\"><script>alert(1)</script>" };
+            string[] expected = { "2027.5.4", "2026.11.12", "", "", "", "2027.5.4" };
+            bool all = true; for (int i = 0; i < htmls.Length; i++) if (UntisClient.VersionIn(htmls[i]) != expected[i]) all = false;
+            Check("Version nur aus Ziffern und Punkten", all, "");
+            MockConfig("reset=1");
+            var gut = Abruf("max", null);
+            Check("kein Web-Abruf mit Rückfall bei Erfolg: getClassregEvents wird nicht gerufen", Calls("getClassregEvents").Count == 0 && PathCount("classreg/classregevents") == 1, "");
+            int startseiten = 0; bool ohneCookie = true;
+            foreach (var e in trail) if (Json.Str(e, "path") == "/WebUntis/") { startseiten++; if (Json.Str(e, "cookie").Length > 0 || Json.Str(e, "auth").Length > 0) ohneCookie = false; }
+            Check("Startseite: ein Abruf ohne Cookie und Token (SI-4)", startseiten == 1 && ohneCookie, startseiten.ToString());
+            foreach (int status in new[] { 400, 403, 404, 405 })
+            {
+                MockConfig("reset=1&classregWeb=" + status);
+                var cd = Abruf("max", null).Children[0];
+                int entries = 0; foreach (var c in cd.Classreg) if (c.Kind == "entry") entries++;
+                Check("Web-Abruf " + status + ": Rückfall auf JSON-RPC", entries == 2 && cd.Errors.Count == 0 && Calls("getClassregEvents").Count > 0, status.ToString());
+            }
+            MockConfig("reset=1"); gut = Abruf("max", null);
+            var zeitraum = new List<string>();
+            foreach (var e in trail) if (Json.Str(e, "path").EndsWith("classreg/classregevents")) zeitraum.Add(Json.Int(e, "von") + "-" + Json.Int(e, "bis"));
+            Check("Web-Abruf fragt 60 Tage bis heute", string.Join(",", zeitraum.ToArray()) == "60-0", string.Join(",", zeitraum.ToArray()));
+            MockConfig("reset=1"); MockConfig("startseite=3");
+            var umgeleitet = Abruf("max", null);
+            int startseiten302 = 0, ziele = 0;
+            foreach (var e in trail) { string pfad = Json.Str(e, "path"); if (pfad == "/WebUntis/") startseiten302++; if (pfad.StartsWith("/WebUntis/static/")) ziele++; }
+            Check("Startseite mit Weiterleitung wird nicht verfolgt (SI-5): Version unbekannt, kein Fehler, ein Abruf, nie das Ziel",
+                  umgeleitet.ServerVersion == "" && umgeleitet.Error == "" && umgeleitet.Children[0].Errors.Count == 0 && startseiten302 == 1 && ziele == 0, umgeleitet.ServerVersion + " " + startseiten302 + " " + ziele);
+            MockConfig("reset=1"); MockConfig("classregWeb=404&fehler=getClassregEvents:abbruch");
+            var rpcAus = Abruf("max", gut);
+            Check("Web-Abruf 404, Rückfall bricht ab: Verbindungsfehler statt „nicht freigegeben“, letzte Daten bleiben",
+                  Keys(rpcAus.Children[0].Errors) == "classreg" && rpcAus.Children[0].Errors["classreg"].StartsWith("Keine Verbindung")
+                  && rpcAus.Children[0].Errors["classreg"] != Views.ClassregNotOffered && Kinds(rpcAus.Children[0].Classreg) == Kinds(gut.Children[0].Classreg), Keys(rpcAus.Children[0].Errors));
+            MockConfig("reset=1"); MockConfig("fehler=classreg/classregevents:503");
+            var withError = Abruf("max", gut);
+            Check("Web-Abruf 503: Verbindungsfehler, letzte Daten bleiben, kein Rückfall",
+                  Keys(withError.Children[0].Errors) == "classreg" && Kinds(withError.Children[0].Classreg) == Kinds(gut.Children[0].Classreg) && Calls("getClassregEvents").Count == 0, Keys(withError.Children[0].Errors));
+        }
+        finally { MockConfig("reset=1"); }
     }
 
     static void ExamFallback()
@@ -336,25 +409,53 @@ partial class T
             acc = Abruf("eltern", null);
             ok = acc.Error == "";
             foreach (var cd in acc.Children)
-                ok = ok && Keys(cd.Errors) == "homework" && cd.Errors["homework"] == "Unerwartete Antwort." && cd.ErrorsReport["homework"] == "0: Unerwartete Antwort."
+                ok = ok && Keys(cd.Errors) == "homework" && cd.Errors["homework"] == "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft."
+                     && cd.ErrorsReport["homework"] == "0: Unerwartete Antwort."   // Anzeige mit Version, Diagnose: fester Text (SI-7)
                      && cd.Lessons.Count > 0 && cd.Exams.Count > 0;
-            Check("kaputte Antwort: „Unerwartete Antwort.“ nur im Bereich", ok, "");
+            Check("kaputte Antwort: „… mit WebUntis 2027.5.4 nicht geprüft“ nur im Bereich", ok, "");
+            MockConfig("reset=1"); MockConfig("startseite=0"); MockConfig("fehler=rest/view/v1/classreg/homework/list:kaputt");
+            acc = Abruf("max", null);
+            Check("kaputte Antwort, Version unbekannt: kein Hinweis", acc.Children[0].Errors["homework"] == "Unerwartete Antwort." && acc.ServerVersion == "", acc.Children[0].Errors["homework"]);
+            MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "messages:403,classreg/absences:503");
+            acc = Abruf("max", null);
+            Check("403 und Verbindungsfehler nennen die Version nicht", Keys(acc.Children[0].Errors) == "absences" && !acc.Children[0].Errors["absences"].Contains("nicht geprüft")
+                  && acc.MessagesError.Length > 0 && !acc.MessagesError.Contains("nicht geprüft"), "");
             MockConfig("reset=1"); MockConfig("fehler=" + RestPath + "exams:keinjson");
             var cd0 = Abruf("eltern", null).Children[0];
-            Check("HTML statt JSON: Fehler des Bereichs", Keys(cd0.Errors) == "exams" && cd0.Errors["exams"].StartsWith("Unerwartete Antwort") && cd0.Homework.Count > 0, Keys(cd0.Errors));
-            Check("HTML statt JSON (REST): Hinweis auf die Server-Adresse, fester Text ohne Hinweis (RFE-2)",
-                  cd0.Errors["exams"].EndsWith("Server-Adresse prüfen.") && cd0.ErrorsReport["exams"] == "0: " + UntisClient.NoJsonFixed && !UntisClient.NoJsonFixed.Contains("Adresse"), cd0.Errors["exams"]);
+            Check("HTML statt JSON: Fehler des Bereichs", Keys(cd0.Errors) == "exams" && cd0.Homework.Count > 0, Keys(cd0.Errors));
+            Check("HTML statt JSON (REST): Anzeige mit Version, fester Text der Diagnose „kein JSON“ ohne Hinweis (RFE-2)",
+                  cd0.Errors["exams"] == "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft." && cd0.ErrorsReport["exams"] == "0: " + UntisClient.NoJsonFixed && !UntisClient.NoJsonFixed.Contains("Adresse"), cd0.Errors["exams"]);
+            MockConfig("reset=1"); MockConfig("startseite=0"); MockConfig("fehler=" + RestPath + "exams:keinjson");
+            string ohneVersion = Abruf("eltern", null).Children[0].Errors["exams"];
+            Check("HTML statt JSON, Version unbekannt: der alte Text mit Hinweis",
+                  ohneVersion.StartsWith("Unerwartete Antwort (") && ohneVersion.Contains("kein JSON") && ohneVersion.EndsWith("Server-Adresse prüfen.") && !ohneVersion.Contains("nicht geprüft"), ohneVersion);
+            MockConfig("reset=1"); MockConfig("fehler=classreg/classregevents:keinjson");
+            cd0 = Abruf("eltern", null).Children[0];
+            Check("HTML statt JSON im Web-Abruf des Klassenbuchs: mit Version, kein Rückfall",
+                  Keys(cd0.Errors) == "classreg" && cd0.Errors["classreg"] == "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft." && Calls("getClassregEvents").Count == 0, Keys(cd0.Errors));
             Check("-8509: Hinweis auf die Klasse im Abruf, nicht im festen Text (RFE-2)",
                   UntisClient.ErrorText(-8509, "x").EndsWith("Klasse eintragen.") && !UntisClient.ErrorFixed(-8509).Contains("eintragen"), UntisClient.ErrorText(-8509, "x"));
             MockConfig("reset=1"); MockConfig("fehler=getTimetable:rpc-8509");
             cd0 = Abruf("max", null).Children[0];
             Check("-8509 vom Server im Abruf: Meldung mit Hinweis", cd0.Errors.ContainsKey("timetable") && cd0.Errors["timetable"].Contains("Klasse"), Keys(cd0.Errors) + " " + (cd0.Errors.ContainsKey("timetable") ? cd0.Errors["timetable"] : ""));
-            MockConfig("reset=1"); MockConfig("fehler=getClassregEvents:kaputt");
+            MockConfig("reset=1"); MockConfig("classregWeb=404&fehler=getClassregEvents:kaputt");
             cd0 = Abruf("eltern", null).Children[0];
             Check("Text statt Liste im RPC: Fehler des Bereichs", Keys(cd0.Errors) == "classreg" && cd0.Lessons.Count > 0, Keys(cd0.Errors));
+            MockConfig("reset=1"); MockConfig("fehler=classreg/classregevents:kaputt");
+            cd0 = Abruf("eltern", null).Children[0];
+            Check("Text statt Zeilen im Web-Abruf: Fehler des Bereichs mit Version, kein Rückfall",
+                  Keys(cd0.Errors) == "classreg" && cd0.Errors["classreg"] == "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft." && Calls("getClassregEvents").Count == 0 && cd0.Lessons.Count > 0, Keys(cd0.Errors));
             UntisException err;
             int nichts = UntisClient.Guarded<int>(delegate { throw new InvalidOperationException("x"); }, out err);
             Check("Ausnahme beim Auslesen: fester Text", nichts == 0 && err != null && err.Message == "Unerwartete Antwort." && err.Report() == "0: Unerwartete Antwort.", "");
+            var abschnitt = new ChildData(new Child(1, "Max"));   // dieselbe Stelle wie im Abruf (Section): Anzeige mit Version, Diagnose fest
+            string version = new UntisClient(Mock, "gym-musterstadt").ServerVersion();
+            UntisClient.Section<int>(abschnitt, "exams", false, version, delegate { throw new InvalidOperationException("x"); }, delegate { return new List<int>(); });
+            Check("Ausnahme beim Auslesen im Abruf: Anzeige mit Version, Diagnose fester Text",
+                  version == "2027.5.4" && abschnitt.Errors["exams"] == "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft." && abschnitt.ErrorsReport["exams"] == "0: Unerwartete Antwort.", version);
+            abschnitt = new ChildData(new Child(1, "Max"));
+            UntisClient.Section<int>(abschnitt, "exams", false, "", delegate { throw new InvalidOperationException("x"); }, delegate { return new List<int>(); });
+            Check("Ausnahme beim Auslesen ohne Version: der feste Text", abschnitt.Errors["exams"] == "Unerwartete Antwort.", abschnitt.Errors["exams"]);
             var account = new UntisException(-8504, "x"); account.Account = true;
             Check("Guarded: Fehler des Zugangs geht weiter", Fault(delegate { UntisClient.Guarded<int>(delegate { throw account; }, out err); }) == account, "");
 
@@ -396,7 +497,7 @@ partial class T
             MockConfig("reset=1"); MockConfig("fehler=classreg/absences:abbruch");
             acc = Abruf("eltern", gut);
             Check("Abwesenheiten ohne Antwort: Klassenbuch und Abwesenheiten bleiben", Kinds(acc.Children[0].Classreg) == Kinds(gut.Children[0].Classreg) && Keys(acc.Children[0].Errors) == "absences", Keys(acc.Children[0].Errors));
-            MockConfig("reset=1"); MockConfig("fehler=getClassregEvents:abbruch");
+            MockConfig("reset=1"); MockConfig("fehler=classreg/classregevents:abbruch");
             acc = Abruf("eltern", gut);
             Check("Klassenbuch ohne Antwort: beide Arten bleiben", Kinds(acc.Children[0].Classreg) == Kinds(gut.Children[0].Classreg) && Keys(acc.Children[0].Errors) == "classreg", Keys(acc.Children[0].Errors));
             MockConfig("reset=1"); MockConfig("fehler=classreg/absences:403");
@@ -454,7 +555,7 @@ partial class T
             Check("-7004 immer: 13, 6, 2, 0, dann Ferien ohne Fehler", cd0.Lessons.Count == 0 && cd0.Errors.Count == 0 && Spans() == "13,6,2,0", Spans());
 
             // Klassenbuch ohne Element bei -32602, gelöschte Tests, Reihenfolge
-            MockConfig("reset=1"); MockConfig("classregElement=0");
+            MockConfig("reset=1"); MockConfig("classregWeb=404&classregElement=0");
             cd0 = Abruf("max", null).Children[0];
             var elements = new List<string>(); foreach (var e in Calls("getClassregEvents")) elements.Add(Json.Bool(e, "element") ? "mit" : "ohne");
             int entries = 0; foreach (var c in cd0.Classreg) if (c.Kind == "entry") entries++;
@@ -468,7 +569,7 @@ partial class T
             int ixClass = -1, ixAbs = -1;
             for (int i = 0; i < trail.Count; i++)
             {
-                if (ixClass < 0 && Json.Str(trail[i], "method") == "getClassregEvents") ixClass = i;
+                if (ixClass < 0 && Json.Str(trail[i], "path").EndsWith("classreg/classregevents", StringComparison.Ordinal)) ixClass = i;
                 if (ixAbs < 0 && Json.Str(trail[i], "path").EndsWith("absences/students", StringComparison.Ordinal)) ixAbs = i;
             }
             Check("Klassenbucheinträge vor den Abwesenheiten", ixClass >= 0 && ixAbs > ixClass, ixClass + " " + ixAbs);

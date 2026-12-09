@@ -38,7 +38,7 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
 | Hausübungen | `POST api/rest/view/v1/classreg/homework/list` `{classId, teacherId:null, subjectId:null, dateRange:{start,end}, dateRangeType:"WEEK"}`, −7 … +28 Tage | bei 400/403/404/405: `GET api/homeworks/lessons?startDate&endDate` (yyyymmdd; Fach über `lessons[].subject`) | `classId` = Klasse des Kindes |
 | Tests | `GET api/rest/view/v1/exams?start&end&withDeleted=false`, heute … +42 Tage | bei 400/403/404/405: `GET api/exams?startDate&endDate&klasseId&withGrades=false` | filtern nach `students[].id` bzw. `assignedStudents[].id`, sonst Klasse |
 | Abwesenheiten | `GET api/classreg/absences/students?startDate&endDate&studentId&excuseStatusId=-1`, −60 … 0 Tage | – | `studentId` |
-| Klassenbucheinträge | JSON-RPC `getClassregEvents {startDate, endDate, element:{id, type:5}}` | ohne `element`, nach `studentid` filtern | Element / `studentid` |
+| Klassenbucheinträge | `GET api/classreg/classregevents?startDate&endDate&studentId` (Weboberfläche, Sitzungs-Cookie) → `data.rows[]`, −60 … 0 Tage | bei 400/403/404/405: JSON-RPC `getClassregEvents {startDate, endDate, element:{id, type:5}}` (bei -32602/-32600 ohne `element`, nach `studentid` filtern); meldet auch der -32601: „nicht freigegeben“ | `studentId` (Zeilen mit anderer `studentId` fallen weg, ohne bleiben sie) / Element / `studentid` |
 | Mitteilungen | `GET api/rest/view/v1/messages` → `incomingMessages[]` | – | pro Zugang |
 | Nachrichten des Tages | `GET api/public/news/newsWidgetData?date=yyyymmdd` → `messagesOfDay[]` | – | pro Zugang |
 
@@ -46,11 +46,14 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
   anderen Bereiche laufen weiter. Abwesenheiten (`absences`) und Klassenbucheinträge (`classreg`) sind
   getrennte Bereiche mit eigenem Fehler; beide landen in derselben Liste `classreg` (Art `absence`,
   `late`, `entry`). Mitteilungen: Fehler pro Zugang (`messages_error`). Klassenbucheinträge werden vor den
-  Abwesenheiten abgerufen.
+  Abwesenheiten abgerufen. Von einer Klassenbuch-Zeile zeigt das Widget Datum (`createDate`), Grund
+  (`eventReasonName`, leer: `categoryName`), Text (`text`) und Fach (`subjectName`); wer sie angelegt oder bestätigt hat,
+  zeigt es nicht, und es bestätigt nie einen Eintrag.
 - **Anzeige eines Fehlers (alle Plattformen gleich):** Ein Bereich mit Fehler zeigt zuerst seinen Hinweis (Leertext)
   bzw. seine Liste und darunter die rote Zeile „⚠ Bereich: Fehler“; im Sammelwidget gilt das je Abschnitt. Nur ein
   Stundenplan ohne eine einzige Stunde zeigt statt des Hinweises nur die Fehlerzeile. Ein Bereich, den die Schule nicht
-  freigibt (`CLASSREG_NOT_OFFERED`), ist nie ein Fehler. Im Fuß stehen die Fehler aller Zugänge, höchstens zwei Zeilen,
+  freigibt (`CLASSREG_NOT_OFFERED`: Web-Abruf abgewiesen **und** JSON-RPC `-32601`), ist nie ein Fehler; ein
+  Verbindungsfehler bleibt einer (letzte Daten bleiben, kein Rückfall). Im Fuß stehen die Fehler aller Zugänge, höchstens zwei Zeilen,
   in jedem Widget.
 - **Letzte Daten bei Verbindungsfehler:** Antwortet der Server in einem Bereich nicht (keine Verbindung,
   Zeitüberschreitung, HTTP 5xx), bleiben die letzten Daten dieses Bereichs stehen und der Fehler kommt dazu. Eine
@@ -58,9 +61,14 @@ WebUntis erlaubt pro Konto nur **eine** Sitzung. Deshalb:
   werden (kein Netz, 5xx) oder scheitert die Neuanmeldung, ist das ein Fehler des ganzen Zugangs: alle alten Daten
   bleiben, dazu der Fehler. 403/404 oder eine unerwartete Antwort bei einem Weg der Kinderliste führen zum nächsten
   Weg.
-- **Unerwartete Antwort:** Lässt sich aus einer Antwort nichts lesen (weder Objekt noch Liste, nicht JSON, ein Tag,
-  den es nicht gibt), ist das ein Fehler dieses Bereichs mit dem Text „Unerwartete Antwort.“; die anderen Bereiche
-  laufen weiter. Ein Kind ohne Namen heißt „Kind“ mit seiner Nummer.
+- **Unerwartete Antwort:** Lässt sich aus einer Antwort nichts lesen (weder Objekt noch Liste, nicht JSON – zum Beispiel
+  eine HTML-Seite statt JSON, wie sie eine geänderte Schulversion liefert –, ein Tag, den es nicht gibt, eine Ausnahme beim
+  Auslesen), ist das ein Fehler dieses Bereichs mit dem Text „Unerwartete Antwort.“; die anderen Bereiche laufen weiter.
+  Ist die WebUntis-Version der Schule bekannt, steht sie dabei: „Unerwartete Antwort – mit WebUntis 2027.5.4 nicht
+  geprüft.“ (auch bei „kein JSON“; dort entfällt dann der Hinweis auf die Server-Adresse, denn der Server hat ja
+  geantwortet). Das gilt nur für Antworten, die sich nicht lesen lassen – nicht für Verbindungsfehler, 401/403 und „nicht
+  freigegeben“ – und nur im Widget; die Diagnose behält den festen Text („Unerwartete Antwort.“, „… – kein JSON.“). Die Version ist eine Information, keine
+  Bedingung: nichts wird gesperrt oder abgelehnt. Ein Kind ohne Namen heißt „Kind“ mit seiner Nummer.
 - **Mitteilungen:** Scheitern die Mitteilungen, kommen die Nachrichten des Tages trotzdem, dazu der Fehler der
   Mitteilungen. Fehlen die Nachrichten des Tages, ist das kein Fehler (nicht jede Schule bietet sie an). Bei einem
   Verbindungsfehler bleiben die letzten Mitteilungen, die Nachrichten des Tages nie (sie gelten nur für heute).
@@ -73,8 +81,17 @@ Feldzuordnung (Parser in `untis.py`): `parse_lesson`, `parse_homework`, `parse_e
 `"2026-12-07"` oder `"2026-12-07T08:00…"` kommen (`parse_date`, `parse_time`); HTML wird entfernt.
 
 **Stand der Absicherung:** Anmeldung, Token, Tenant-Id und die Pfade stammen aus aktuellen
-Open-Source-Clients. Einige Antwortfelder (Kinderliste, Hausübungen für Eltern, `getClassregEvents`)
+Open-Source-Clients. Einige Antwortfelder (Kinderliste, Hausübungen für Eltern, Klassenbucheinträge)
 sind erschlossen. `stundenplan.py diagnose` speichert anonymisierte echte Antworten zum Abgleich.
+
+## Version der Schule
+
+Beim Abruf eines Zugangs liest das Widget einmal die **WebUntis-Version** der Schule: ein `GET` der Startseite
+`/WebUntis/?school=…` (ohne Cookie); sie steht in den Adressen der Skripte (`…/WebUntis/static/2027.5.4/…`), gelesen mit
+`static/([0-9]{4}\.[0-9]{1,4}\.[0-9]{1,4})`. Scheitert der Abruf oder steht keine Version darin, ist das kein Fehler:
+die Version ist dann „unbekannt“. Sie steht im Zwischenspeicher je Zugang (`serverVersion`), im Verbindungsbericht
+(„WebUntis-Version: 2027.5.4“ bzw. „WebUntis-Version: unbekannt“, nach den Mitteilungen) und in der Diagnose (`serverVersion`
+je Zugang, `""` = unbekannt; nur Ziffern und Punkte, SI-7).
 
 ## Regeln
 

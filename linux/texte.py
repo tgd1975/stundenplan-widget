@@ -318,6 +318,7 @@ TAGTITEL_HEUTE = "Heute"
 TAGTITEL_MORGEN = "Morgen"
 TEST_KLASSE_UNBEKANNT = "Klasse ?"
 TEST_VERBINDUNG_OK = "Verbindung OK."
+TEST_WEBUNTIS_VERSION_UNBEKANNT = "WebUntis-Version: unbekannt"
 UEBERSICHT_KLASSENBUCHEINTRAG = "Klassenbucheintrag"
 UEBERSICHT_TEST_VORGABE = "Test"
 UEBERSICHT_VERSPAETET = "Verspätet"
@@ -530,6 +531,10 @@ def fehler_unerwartet(was: str) -> str:
     return f"Unerwartete Antwort ({was})."
 
 
+def fehler_unerwartet_version(version: str) -> str:
+    return f"Unerwartete Antwort – mit WebUntis {version} nicht geprüft."
+
+
 def fehler_webuntis_code(code: str, meldung: str) -> str:
     return f"WebUntis-Fehler {code}: {meldung}"
 
@@ -676,6 +681,10 @@ def test_mitteilungen_nicht_verfuegbar(fehler: str) -> str:
 
 def test_nicht_verfuegbar(fehler: str) -> str:
     return f"nicht verfügbar – {fehler}"
+
+
+def test_webuntis_version(version: str) -> str:
+    return f"WebUntis-Version: {version}"
 
 
 def uebersicht_eintrag_detail(tag: str, titel: str) -> str:

@@ -34,6 +34,19 @@ alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
   einer Sitzung je Konto, seriell.
 - **401** → einmal je Sitzung abmelden, neu anmelden und wiederholen (nicht je Bereich und Kind). **403** =
   fehlende Berechtigung (nicht neu anmelden). **404/405/400** bei REST → Rückfall auf den älteren Endpunkt, falls vorhanden.
+- **Klassenbucheinträge:** `GET api/classreg/classregevents?startDate=yyyymmdd&endDate=yyyymmdd&studentId=<Kind>` mit
+  Sitzungs-Cookie (dieselbe Familie wie `api/classreg/absences/students`); Antwort `{"data": {"rows": [...]}}`. Feldnamen
+  einer Zeile laut den Spalten im Skript der Seite: `id`, `studentId`, `elementName`, `createDate`, `createTime`,
+  `subjectName`, `text`, `creatorName`, `eventReasonName`, `categoryName`, `confirmedByUserName`. Das Format von
+  `createDate`/`createTime` ist nicht belegt (für das Kind der Schule gab es 0 Zeilen): gelesen werden Zahl `yyyymmdd`,
+  Text und ISO-Text (`parse_date`). Gezeigt werden Datum, Grund (`eventReasonName`, leer `categoryName`), Text und Fach;
+  nie `creatorName` und `confirmedByUserName`. Das Bestätigen (`…/confirm`) ruft das Widget nie auf. Antwortet der
+  Web-Abruf mit 400/403/404/405, gilt der Rückfall JSON-RPC `getClassregEvents` (auf dem Server der Schule mit 2027.5.4
+  `-32601`); „Klassenbuch nicht freigegeben“ erst, wenn beide nicht gehen.
+- **Version der Schule:** nicht in `app/data`, sondern im HTML der Startseite `GET /WebUntis/?school=<Schule>` in den
+  Adressen der Skripte (`…/WebUntis/static/2027.5.4/…`). Das Widget liest sie je Abruf einmal (ohne Cookie); Weiterleitungen
+  werden nicht verfolgt, ein 3xx, ein Fehler oder eine Seite ohne Version heißt „unbekannt“. Sie ist Information, keine
+  Bedingung (keine Sperre, keine Liste erlaubter Versionen).
 - JSON-RPC-Fehlercodes: `-8504` Passwort falsch, `-8500` Schule unbekannt, `-8520` nicht
   angemeldet, `-8509` keine Berechtigung, `-7004`/`-8507` Datum außerhalb des Schuljahres.
 
@@ -47,8 +60,11 @@ alle weiteren REST-Aufrufe: Authorization + Cookie + Tenant-Id: <tenant.id>
 | Tests `api/rest/view/v1/exams`, Mitteilungen | Antwortschema in Open-Source-Clients | mittel |
 | Kinder eines Eltern-Kontos (`timetable/menu` → `dependents`) | Feldaufbau belegt, Bedeutung erschlossen | mittel |
 | Hausübungen für ein bestimmtes Kind (`classId`) | erschlossen | niedrig |
-| „Überfällig“ bei Hausübungen | kein eigener Status in WebUntis (REST und `api/homeworks/lessons`), die Widgets leiten es ab: nicht erledigt und `dueDate` vor heute, bis 7 Tage zurück | mittel |
-| Klassenbucheinträge (`getClassregEvents`) | ältere JSON-RPC-Dokumentation | niedrig |
+| „Überfällig“ bei Hausübungen | kein eigener Status in WebUntis (REST und `api/homeworks/lessons`), die Widgets leiten es ab: nicht erledigt und `dueDate` vor heute, bis 7 Tage zurück. Test mit Elternkonto (2026-12-09): `api/homeworks/lessons` filtert `startDate`/`endDate` nach `dueDate` (vorher vergeben, Termin im Zeitraum: kommt; im Zeitraum vergeben, Termin danach: kommt nicht), überfällige der letzten 7 Tage kommen also. `completed` war bei allen Hausübungen des Schuljahrs `false` | hoch |
+| Hausübungen über REST (`classreg/homework/list`) für Eltern | Test mit Elternkonto (2026-12-09): 403 `FORBIDDEN`. Die Weboberfläche nimmt für Eltern selbst `api/homeworks/lessons` (ein Monat je Abruf); der Rückfall ist für Eltern der Normalfall. Nach welchem Datum `dateRange` filtert, ist mit einem Elternkonto nicht zu klären | hoch |
+| Klassenbucheinträge (`api/classreg/classregevents`) | Weboberfläche 2027.5.4, Feldnamen aus dem Skript der Seite, keine echte Zeile gesehen | niedrig |
+| Klassenbucheinträge, Rückfall (`getClassregEvents`) | ältere JSON-RPC-Dokumentation; auf Servern mit 2027.5.4 `-32601` | niedrig |
+| WebUntis-Version der Schule (Startseite, `static/<Version>/`) | Weboberfläche 2027.5.4, im Browser gesehen (2026-12-09) | mittel |
 | Abwesenheiten, Nachrichten des Tages (alte Endpunkte) | älterer Client (2024) | mittel |
 | Anmeldung der Widgets beendet die Sitzung im Browser nicht | Test mit Elternkonto, 2026-12-08 | hoch |
 | Mehrere API-Sitzungen desselben Kontos gleichzeitig | nicht geprüft | offen |

@@ -1,21 +1,29 @@
 # TODO
 
-Nächste Kennung: TD-84
+Nächste Kennung: TD-86
 
-Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), eine Zeile pro
-Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
+Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
+„Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
+leer stehen. Eine Zeile pro Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
 nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden nicht wiederverwendet.
 
 ## Für dich
+
+### Allgemein
+
+### Android
+
+- [ ] TD-82 - **Kompakte Sicht auf einem echten Android-Gerät prüfen:** Stundenplan mit „Kompakt“ in einem niedrigen Widget auf dem echten Startbildschirm – steht die laufende Stunde sichtbar (das Scrollen ist eine Näherung)? Teil (1), die überfälligen Hausübungen, ist mit TD-84 erledigt. *(Chat)*
+
+### iPhone
 
 - [ ] TD-7 - **iPhone-App auf einem echten iPhone testen:** `StundenplanWidget-iOS-….ipa` vom
   neuesten Release mit AltStore installieren (`docs/anleitung/iphone.md`), Zugang einrichten,
   Widgets hinzufügen; unter *Info* muss „Datenaustausch mit Widgets: OK“ stehen – geprüft sind
   bisher nur Simulator und Bildschirmfotos. Fehler mit Bildschirmfoto im iPhone-Chat melden. *(iPhone)*
-- [ ] TD-24 - **Android-App nach dem Update mit echtem Zugang prüfen:** neueste APK vom Release
-  installieren, Zugang testen, Stundenplan muss laden – die App verlangt jetzt TLS 1.2; mit einem
-  Konto auf einem echten Gerät ist das noch nicht geprüft (nur Schulsuche und Anmeldeseite im
-  Emulator mit Android 8). *(Sicherheit)*
+
+### Mac
+
 - [ ] TD-29 - **M-6 (Test auf einem echten Mac):** `StundenplanWidget-macOS-….zip` vom obersten Release der
   [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) installieren, beim ersten
   Start unter *Systemeinstellungen → Datenschutz & Sicherheit → Dennoch öffnen* freigeben
@@ -23,6 +31,10 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Fenstern auf dem Schreibtisch (auch nach Klick auf den Hintergrund), Klicken und Ziehen, Abfrage
   des Schlüsselbunds, „Beim Anmelden starten“ nach neuem Anmelden, mehrere Bildschirme – bisher lief
   die App nur in der CI. Rückmeldung im Mac-Chat. *(Mac)*
+- [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
+
+### Windows
+
 - [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
   Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
   Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang
@@ -30,13 +42,16 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   Zugang bleibt nach Neustart erhalten, „Mit Windows starten“ nach neuem Anmelden, Skalierung über
   100 % und mehrere Bildschirme – bisher lief das Programm nur in der CI. Fehler mit Bildschirmfoto
   im Windows-Chat melden. *(Plattformtests)*
-- [ ] TD-57 - **M-7 (feste Mac-Signatur) – Zertifikat anlegen:** auf Linux die Befehle aus `docs/entwicklung/releases.md`, Abschnitt „Signatur der Mac-App“, ausführen (erzeugt Schlüssel und Zertifikat, setzt die Secrets `MAC_SIGN_KEY_PEM` und `MAC_SIGN_CERT_PEM` mit `gh secret set`, löscht den Ordner wieder) – ohne sie signiert jedes Release ad hoc und der Schlüsselbund fragt nach jedem Update. Fertig, wenn nach dem nächsten Release ein Update auf einem echten Mac ohne Abfrage läuft (`codesign -dvv` zeigt `Authority=Stundenplan Widget Mac`). *(Mac)*
-- [ ] TD-82 - **Kompakte Sicht und überfällige Hausübungen auf echten Geräten prüfen:** (1) mit einem echten WebUntis-Konto: Kommen überfällige Hausübungen der letzten 7 Tage? Filtert `dateRange` nach Abgabe- oder Vergabedatum (nicht aus der Dokumentation zu klären, nur am Konto)? (2) Android: Stundenplan mit „Kompakt“ in einem niedrigen Widget auf dem echten Startbildschirm – steht die laufende Stunde sichtbar (das Scrollen ist eine Näherung)? *(Chat)*
+
+### Linux
 
 ## Erledigt
 
-- [x] TD-83 - **Reiter im Sammelwidget entfernen, Kompakt vorgeben:** Die Darstellung „Reiter“ ist auf Android, iPhone, Mac und Windows samt Einstellung, Reiterleiste, Texten, Ressourcen und Tests weg; das Sammelwidget zeigt immer die Liste und ist für neue Widgets kompakt (Linux: eine Zeile je Stunde, Kompakt wie gehabt wählbar), #PRNR. *(Chat)* [2026-12-09]
-- [x] TD-81 - **Sammelwidget mit Reitern auf dem eigenen Android-Gerät prüfen:** verworfen – Reiter entfernt (#PRNR). *(Chat)* [2026-12-09]
+- [x] TD-85 - **Reiter im Sammelwidget entfernen, Kompakt vorgeben:** Die Darstellung „Reiter“ ist auf Android, iPhone, Mac, Windows und Linux samt Einstellung, Reiterleiste, Texten, Ressourcen und Tests weg; das Sammelwidget zeigt immer die Liste und ist für neue Widgets kompakt (Linux: der Schalter „Kompakt“ ist beim neuen Sammelwidget an), #PRNR. *(Chat)* [2026-12-10]
+- [x] TD-81 - **Sammelwidget mit Reitern auf dem eigenen Android-Gerät prüfen:** verworfen – Reiter entfernt (#PRNR). *(Chat)* [2026-12-10]
+- [x] TD-24 - **Android-App mit echtem Zugang geprüft:** auf einem Pixel 9 (Android 17) mit 2.0.0-beta.10, Zugang eingerichtet, Stundenplan lädt – TLS 1.2 auf einem echten Gerät bestätigt; eingetragen in `docs/geprueft.yml`. *(Sicherheit)* [2026-12-09]
+- [x] TD-84 - **Überfällige Hausübungen am echten Konto (Teil 1 aus TD-82):** Elternkonto im Browser geprüft. REST `classreg/homework/list` antwortet Eltern mit 403, die Widgets nehmen wie die Weboberfläche `api/homeworks/lessons`; der filtert nach `dueDate`, überfällige der letzten 7 Tage kommen; das Widget zeigt dieselben drei wie der Abruf (vom Besitzer bestätigt). `completed` steht bei allen Hausübungen des Schuljahrs auf `false`. Festgehalten in `docs/entwicklung/schnittstellen.md`. *(Chat)* [2026-12-09]
+- [x] TD-83 - **Klassenbuch über Web-Abruf, WebUntis-Version im Widget:** Klassenbucheinträge holen alle Plattformen zuerst über `api/classreg/classregevents` (Weboberfläche); `getClassregEvents` ist nur noch der Rückfall bei 400/403/404/405, „Klassenbuch nicht freigegeben“ erst, wenn beide nicht gehen. Die WebUntis-Version der Schule wird beim Abruf einmal von der Startseite gelesen, steht im Zwischenspeicher, im Verbindungsbericht und in der Diagnose und erscheint bei „Unerwartete Antwort“ („… – mit WebUntis 2027.5.4 nicht geprüft.“); Mock-Server und Tests je Plattform. Auf der Schule des Besitzers ist die Zeilenform mit echten Einträgen noch nicht gesehen (0 Zeilen). *(Regie)* [2026-12-09]
 - [x] TD-80 - **Zeilensymbole und Unterzeile auf allen Plattformen:** Auf dem iPhone stand die mehrzeilige Unterzeile mittig (`Link` zentriert Text; jetzt `.multilineTextAlignment(.leading)`), und ✉ und ☐ waren in der Textdarstellung (U+FE0E) viel kleiner als ★. Jetzt sind ★ ✉ ☐ ✎ auf iPhone, Mac, Android und Windows gleich groß (Faktor je Symbol, Tabelle in `docs/gestaltung/README.md`, je Plattform ein Test dagegen), in fester Box vor dem Titel, die Unterzeile steht auf iPhone und Mac wie auf Android und Windows unter dem Titel; Linux bleibt als dokumentierte Ausnahme (Conky). Mit #134; Bilder aus den CI-Läufen auf dem Branch. *(Nacharbeiten)* [2026-12-09]
 - [x] TD-79 - **Windows-Bilder der Einstellung „Design“ und des Menüs:** ersetzt: CI fotografiert Einstellung „Design“ und Menü auf windows-latest, Website-Bilder aller Plattformen holt der Pages-Bau aus den CI-Artefakten auf main, #135. *(Website)* [2026-12-09]
 - [x] TD-69 - **Herkunftsnachweis prüfen:** verworfen. Der Schritt aus RF-4 lief mit v2.0.0-beta.13 grün durch; die Stichprobe mit `gh attestation verify` bringt dem Besitzer nichts, die Prüfsummen schützen weiter. *(Refactoring)* [2026-12-09]
