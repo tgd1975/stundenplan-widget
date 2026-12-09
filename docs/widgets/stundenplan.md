@@ -48,11 +48,21 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
 - Danach zeigt es den **nächsten Schultag**: „Morgen“, am Freitagnachmittag „Montag“, nach den
   Ferien mit dem Datum.
 - Zum Stundenwechsel zeichnet sich das Widget neu.
+- Passen nicht alle Stunden von heute hinein, steht die **laufende Stunde** so weit oben wie
+  möglich. Wo das Widget scrollt, scrollt es dorthin. Du kannst zurückscrollen. Sonst fallen die
+  früheren Stunden oben weg. In der Pause steht die nächste Stunde oben, vor dem Unterricht die
+  erste.
 
 ## Einstellungen
 
 - **Kind:** ein bestimmtes Kind oder alle zum Wechseln. Wie du das einstellst, steht unter
   [Bedienung](bedienung.md).
+- **Kompakt – eine Zeile je Stunde:** Jede Stunde steht in einer Zeile statt in zwei. Dort stehen
+  Nummer, Beginn und Ende, Fach und Raum. Die Lehrkraft und Zeilen wie „Becker statt WEB“ oder
+  „Raum statt 101“ fehlen dann. Entfall, Vertretung, Raumänderung und Prüfung siehst du weiter an
+  Farbe und Marke. Der Balken links und die laufende Stunde bleiben. Das Widget braucht weniger
+  Höhe. Die Einstellung gilt für jedes Widget einzeln. Sie gilt auch für den Stundenplan im
+  Sammelwidget.
 - **Anzeige:** In den Einstellungen des Programms kannst du unter **Anzeige** Kürzel statt Namen
   zeigen und die Lehrkraft ausblenden. Das gilt für alle Widgets.
 
@@ -60,8 +70,16 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
 
 === "iPhone"
 
-    Das Widget kann nicht scrollen. Es zeigt so viele Stunden, wie hineinpassen, darunter
-    „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+    Das Widget kann nicht scrollen. Es zeigt so viele Stunden, wie hineinpassen, darunter zum
+    Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
+
+    Im Kopf steht ⟳, aber kein ⚙. Ein Tipp auf ⟳, auf den Titel oder auf das Datum lädt neu, ohne
+    die App zu öffnen. Die Einstellungen öffnest du in der App.
+
+=== "Android"
+
+    Das Widget scrollt nach jedem Neuzeichnen zur laufenden Stunde. Das ist nur eine Näherung. Die
+    Stunde steht oben oder ein bis zwei Zeilen darunter. Du kannst jederzeit zurückscrollen.
 
 === "Windows und Mac"
 
@@ -70,5 +88,9 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
 
 === "Linux"
 
-    Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten
+    Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten zum Beispiel
     „+ 3 weitere“.
+
+    Im Kopf stehen kein ⟳ und kein ⚙. Zum Neuladen nimmst du das Einstellungsfenster (siehe
+    [Bedienung](bedienung.md)). Eine entfallene Stunde ist nicht durchgestrichen. Dort steht „✗“ vor
+    dem Fach, in Rot.

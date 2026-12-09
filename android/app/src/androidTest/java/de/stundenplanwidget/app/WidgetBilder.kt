@@ -50,7 +50,8 @@ class WidgetBilder {
 
     /** Name im Dateinamen, Art, größte Höhe in dp, Ausschnitte: Zeichen → passende Zeile. */
     private class Motiv(val name: String, val art: WidgetKind, val hoehe: Int = HOCH, val zeichen: Map<String, (Row) -> Boolean> = emptyMap(),
-                        val darstellung: String? = null)
+                        val darstellung: String? = null, val kompakt: Boolean = false, val ueberfaellig: Boolean = false,
+                        val laufendeStundeOben: Boolean = false)
 
     private val widgets = listOf(
         Motiv("stundenplan", WidgetKind.TIMETABLE, zeichen = mapOf(
@@ -73,6 +74,13 @@ class WidgetBilder {
         // Das Sammelwidget in beiden Darstellungen; die Liste ist lang, das Bild zeigt nur den oberen Teil (660 dp); auf der Website blendet ihn CSS unten aus.
         Motiv("sammelwidget", WidgetKind.COMBINED, hoehe = 660, darstellung = WidgetSpec.LIST),
         Motiv("sammelwidget_reiter", WidgetKind.COMBINED, darstellung = WidgetSpec.TABS),
+        // Kompakt (eine Zeile je Stunde), Hausübungen mit überfälligen (rot, ganz oben) und der Stundenplan mit wenig Höhe:
+        // die laufende Stunde steht oben (der Test scrollt wie das Widget nach dem Zeichnen, setSelectionFromTop)
+        Motiv("stundenplan_kompakt", WidgetKind.TIMETABLE, kompakt = true),
+        Motiv("hausuebungen_ueberfaellig", WidgetKind.HOMEWORK, ueberfaellig = true, zeichen = mapOf(
+            "rot" to { r -> r.bar == Accent.RED },
+        )),
+        Motiv("stundenplan_laufende_stunde", WidgetKind.TIMETABLE, hoehe = 250, laufendeStundeOben = true),
         // Die Übersicht ist lang: Das Bild zeigt nur die Zeilen, die in 520 dp passen; die Ausschnitte
         // kommen aus der ganzen Liste.
         Motiv("uebersicht", WidgetKind.OVERVIEW, hoehe = 520, zeichen = mapOf(
@@ -103,12 +111,12 @@ class WidgetBilder {
         val design = motiv.substringBefore('_')
         val zusatz = motiv.removePrefix(design)
         val tag = jetzt.toLocalDate()
-        mockStellen("bilder=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
+        mockStellen("bilder=1&ueberfaellig=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
 
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
         val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", "eltern"), "geheim")
-        // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:42“
-        val stand = tag.atTime(9, 42).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:50“
+        val stand = tag.atTime(9, 50).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val daten = Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", today = tag, nowMillis = stand)
         check(daten.error.isEmpty() && daten.children.all { it.errors.isEmpty() }) { "Abruf vom Mock-Server fehlgeschlagen" }
         Repository.save(ctx, acc, daten)
@@ -131,12 +139,13 @@ class WidgetBilder {
         val einzeln = if (design == "weihnachten" || design == "neujahr") "tests" else "stundenplan"
         val auswahl = if (design == "standard") widgets else widgets.filter { it.name == einzeln }
         for ((i, m) in auswahl.withIndex()) {
-            m.darstellung?.let { WidgetPrefs.save(ctx, 9000 + i, WidgetSpec(layout = it)) }
+            if (m.darstellung != null || m.kompakt || m.ueberfaellig)
+                WidgetPrefs.save(ctx, 9000 + i, WidgetSpec(layout = m.darstellung ?: WidgetSpec.LIST, compact = m.kompakt, overdue = m.ueberfaellig))
             val screen = WidgetRenderer.screen(ctx, env, 9000 + i, m.art)
             val erwartet = if (design == "advent") "weihnachten" else design
             check(screen.theme.key == erwartet) { "$design am $jetzt zeigt das Design ${screen.theme.key}" }
             val zeichen = if (design == "standard") m.zeichen else emptyMap()
-            zeichnen(env, 9000 + i, Motiv(m.name + zusatz, m.art, m.hoehe), zeichen, "$design-$modus", ordner)
+            zeichnen(env, 9000 + i, Motiv(m.name + zusatz, m.art, m.hoehe, laufendeStundeOben = m.laufendeStundeOben), zeichen, "$design-$modus", ordner)
         }
         if (design == "standard") einstellung("$design-$modus", ordner)
     }
@@ -202,6 +211,12 @@ class WidgetBilder {
             val unten = (0 until liste.childCount).map { liste.getChildAt(it).bottom }
                 .lastOrNull { rahmen + it <= m.hoehe * dp } ?: 0
             auslegen(parent, view, rahmen + unten)
+            if (m.laufendeStundeOben) {
+                check(screen.focus > 0) { "${m.name}: keine laufende Stunde unterhalb der ersten Zeile" }
+                liste.setSelectionFromTop(screen.focus, 0)   // das Widget scrollt nach dem Zeichnen dorthin (WidgetRenderer.scrollTarget)
+                auslegen(parent, view, rahmen + unten)
+                check(liste.firstVisiblePosition == screen.focus) { "${m.name}: die laufende Stunde steht nicht oben" }
+            }
             speichern(bild(parent), ordner, "android-${m.name}-$ende")
         }
     }

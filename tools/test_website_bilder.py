@@ -20,6 +20,9 @@ def oxipng_attrappe():
     return m
 
 
+PNG = b"\x89PNG\r\n\x1a\n" + b"bild"
+
+
 class WebsiteBilderTest(unittest.TestCase):
     def setUp(self):
         with mock.patch.dict(sys.modules, {"oxipng": oxipng_attrappe()}):
@@ -35,7 +38,7 @@ class WebsiteBilderTest(unittest.TestCase):
         self.ziel.mkdir()
         for name in ("android-widgets-standard-hell.png", "android-widgets-standard-dunkel.png",
                      "android-widgets-chanukka-hell.png", "android-weiter-nichts.txt"):
-            (self.quelle / name).write_bytes(b"bild")
+            (self.quelle / name).write_bytes(PNG)
         for ort, wert in (("QUELLE", self.quelle), ("ZIEL", self.ziel)):
             p = mock.patch.object(self.wb, ort, wert)
             p.start()
@@ -97,13 +100,82 @@ class WebsiteBilderTest(unittest.TestCase):
         with redirect_stdout(StringIO()) as aus:
             self.assertEqual(self.wb.windows(windows), 1)   # nichts da: meldet, was fehlt
         self.assertIn("windows-stundenplan-standard-hell.png", aus.getvalue())
-        for n in ("windows-stundenplan-standard-hell.png", "windows-stundenplan-standard-dunkel.png", "windows-andere.png"):
-            (windows / n).write_bytes(b"bild")
+        self.assertIn("windows-menu-standard-hell.png", aus.getvalue())
+        for n in [f"{n}.png" for n in self.wb.WINDOWS] + ["windows-andere.png"]:
+            (windows / n).write_bytes(PNG)
+        (windows / "roh").mkdir()
+        (windows / "roh" / "menue.png").write_bytes(PNG)
         with redirect_stdout(StringIO()):
             self.assertEqual(self.wb.windows(windows), 0)
+        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()), sorted(f"{n}.png" for n in self.wb.WINDOWS))
+        with redirect_stdout(StringIO()):
             self.assertEqual(self.wb.fertig(windows), 0)
-        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
-                         ["windows-andere.png", "windows-stundenplan-standard-dunkel.png", "windows-stundenplan-standard-hell.png"])
+        self.assertIn("windows-andere.png", [f.name for f in self.ziel.iterdir()])
+
+    def test_ein_kaputtes_bild_wird_nicht_uebernommen(self):
+        linux = Path(self.tmp.name) / "linux"
+        linux.mkdir()
+        for n in self.wb.LINUX:
+            (linux / f"{n}.png").write_bytes(PNG)
+        (linux / f"{self.wb.LINUX[0]}.png").write_bytes(b"<html>nicht gefunden</html>")
+        with redirect_stdout(StringIO()) as aus:
+            self.assertEqual(self.wb.linux(linux), 1)
+        self.assertIn(self.wb.LINUX[0], aus.getvalue())
+        self.assertEqual(list(self.ziel.iterdir()), [])
+
+    def test_linux_schneidet_den_abschnitt_design_aus(self):
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow fehlt")
+        linux = Path(self.tmp.name) / "linux"
+        linux.mkdir()
+        for n in self.wb.LINUX:
+            Image.new("RGB", (670, 750), "white").save(linux / f"{n}.png")
+        with redirect_stdout(StringIO()):
+            self.assertEqual(self.wb.linux(linux), 0)
+        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()), sorted(f"{n}.png" for n in self.wb.LINUX))
+        with Image.open(self.ziel / "linux-einstellung_design-standard-hell.png") as bild:
+            self.assertEqual(bild.size, (670, 250))
+        with Image.open(self.ziel / "linux-einstellung_widgets-standard-hell.png") as bild:
+            self.assertEqual(bild.size, (670, 750))
+
+    def test_android_nimmt_nur_bilder_die_es_auf_der_website_gibt(self):
+        android = Path(self.tmp.name) / "android"
+        android.mkdir()
+        for n in ("android-widgets-standard-hell.png", "android-neu-standard-hell.png"):
+            (android / n).write_bytes(PNG)
+        (self.ziel / "android-widgets-standard-hell.png").write_bytes(b"alt")
+        with redirect_stdout(StringIO()):
+            self.assertEqual(self.wb.android(android), 0)
+        self.assertEqual([f.name for f in self.ziel.iterdir()], ["android-widgets-standard-hell.png"])
+        self.assertEqual((self.ziel / "android-widgets-standard-hell.png").read_bytes(), PNG)
+
+    def test_artefakte_ersetzt_was_da_ist_und_laesst_den_rest_liegen(self):
+        ordner = Path(self.tmp.name) / "artefakte"
+        win = ordner / "windows-bilder"
+        win.mkdir(parents=True)
+        for n in self.wb.WINDOWS:
+            (win / f"{n}.png").write_bytes(PNG)
+            (self.ziel / f"{n}.png").write_bytes(b"alt")
+        lin = ordner / "linux-bilder"   # unvollständig: bleibt beim eingecheckten Stand
+        lin.mkdir()
+        (lin / f"{self.wb.LINUX[0]}.png").write_bytes(PNG)
+        (self.ziel / f"{self.wb.LINUX[0]}.png").write_bytes(b"alt")
+        with redirect_stdout(StringIO()) as aus:
+            self.assertEqual(self.wb.artefakte(ordner), 0)   # nie ein Fehler: der Bau läuft weiter
+        for n in self.wb.WINDOWS:
+            self.assertEqual((self.ziel / f"{n}.png").read_bytes(), PNG)
+        self.assertEqual((self.ziel / f"{self.wb.LINUX[0]}.png").read_bytes(), b"alt")
+        ausgabe = aus.getvalue()
+        self.assertIn("Bilder windows-bilder: aus dem Artefakt", ausgabe)
+        self.assertIn("::warning title=Bilder linux-bilder::", ausgabe)
+        self.assertIn("::warning title=Bilder mac-bildschirmfotos::Artefakt fehlt", ausgabe)
+
+    def test_artefakte_ohne_ordner_ist_kein_fehler(self):
+        with redirect_stdout(StringIO()) as aus:
+            self.assertEqual(self.wb.artefakte(Path(self.tmp.name) / "gibt-es-nicht"), 0)
+        self.assertEqual(aus.getvalue().count("::warning"), len(self.wb.ARTEFAKTE))
 
 
 if __name__ == "__main__":

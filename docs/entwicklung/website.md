@@ -65,6 +65,9 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
 Die Website lesen Schülerinnen und Schüler ab etwa zehn Jahren und ihre Eltern, oft am Handy und
 nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis verstehen.
 
+- **„Technischer Hintergrund“ ist für Erwachsene:** Eltern, Lehrkräfte und andere, die die Technik
+  nicht kennen und sonst Falsches vermuten könnten. Die Seite erklärt das Wichtigste in einfachen
+  Worten; die Regeln hier gelten weiter.
 - **Du.** Die Website duzt, Eltern wie Kinder. „Sie“ nur als Pronomen („die Widgets … sie zeigen“).
 - **Ganze Sätze mit „du“,** auch in Anweisungen („Lass das Feld leer“, nicht „Feld leer lassen“).
   Pfeile nur in Klickwegen: **Einstellungen** → **Design**.
@@ -117,20 +120,37 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 ## Bilder
 
 - **Bildschirmfotos echter Widgets,** nie nachgebaut, mit den fiktiven Daten aus
-  `tools/mock_untis.py` (SI-7). Hell und dunkel, wo beides vorkommt. Woher sie kommen:
-    - Android: `tools/android_bilder.sh`, dann `uv run tools/website_bilder.py <Designs>`.
-    - Mac: aus dem CI-Artefakt `mac-bildschirmfotos` eines grünen Laufs auf `main`
-      (`uv run tools/website_bilder.py --mac <Ordner>`). Die App zeichnet sie mit ihren eigenen
-      fiktiven Beispieldaten (`Demo.swift`).
-    - iPhone: aus dem CI-Artefakt `ios-bildschirmfotos` eines grünen Laufs
-      (`uv run tools/website_bilder.py --ios <Ordner>`): das mittlere Stundenplan-Widget und der Abschnitt
-      „Design“ der Einstellungen.
-    - Windows: aus dem CI-Artefakt `windows-bilder` (`uv run tools/website_bilder.py --windows <Ordner>`). Die
-      CI zeichnet die Widgets mit dem Programmcode selbst, in einfacher Auflösung und mit der Ersatzschrift
-      des CI-Rechners; die Einstellungen fotografiert sie nicht.
-    - Linux: von Hand, aber nur mit eigenen Ordnern und dem Mock-Server (Skill `lokal-testen`, „Nie gegen
-      die echte Installation“): Widgets mit Conky in einem Xvfb auf eigenem Bildschirm, Einstellungen mit
-      `linux/einstellungen.py --bild …`. Die fertigen Bilder legt `uv run tools/website_bilder.py --fertig <Ordner>` ab.
+  `tools/mock_untis.py` (SI-7). Hell und dunkel, wo beides vorkommt. **Die CI macht sie, niemand fotografiert von
+  Hand.** Der Weg:
+    1. Die CI lädt die Bilder als Artefakte hoch: `mac-bildschirmfotos` und `ios-bildschirmfotos` (`ci.yml`, nach dem
+       Merge, nur wenn sich dort etwas ändert), `windows-bilder`, `linux-bilder` und `android-bilder`
+       (`bilder.yml`, nach einem Merge, der die Plattform betrifft; Android auch im Pull Request).
+    2. Der Pages-Bau (`pages.yml`) holt das neueste Artefakt je Name aus einem grünen Push-Lauf auf `main`
+       (`tools/ci/bilder_holen.py`; nie aus einem Pull Request), legt die Bilder mit
+       `tools/website_bilder.py --artefakte` nach `docs/assets/bilder/` und baut. Er läuft nach jedem Merge, der die
+       Website betrifft, und nach jedem abgeschlossenen Lauf von „CI“ und „Bilder“ auf `main`; die Apple-Bilder
+       kommen so nach, wenn die macOS-Runner fertig sind. Ein Pull Request wartet auf sie nie.
+    3. **Rückfall:** Fehlt ein Artefakt (abgelaufen nach 90 Tagen, noch nie gelaufen) oder ist es unvollständig, bleiben
+       die eingecheckten Bilder in `docs/assets/bilder/`; der Bau scheitert daran nicht und schreibt eine Warnung ins
+       Protokoll.
+  Die eingecheckten Bilder sind der Stand für Pull Requests, das README und den Rückfall. Sie ändern sich nur, wenn
+  jemand ein Bild neu aufnimmt oder eine Seite ein neues braucht (Namen siehe unten): das Artefakt eines grünen Laufs
+  herunterladen und `uv run tools/website_bilder.py --mac|--ios|--windows|--linux|--android <Ordner>` ausführen;
+  der Kopf von `tools/website_bilder.py` nennt die Namen. Was die Plattformen zeigen:
+    - Android: `tools/android_bilder.sh` im Emulator (Android 15), alle Designs. `uv run tools/website_bilder.py
+      <Designs>` legt sie auch lokal ab.
+    - Mac: die App zeichnet sie mit ihren eigenen fiktiven Beispieldaten (`Demo.swift`).
+    - iPhone: das mittlere Stundenplan-Widget und der Abschnitt „Design“ der Einstellungen aus dem Simulator.
+    - Windows: ein Bildschirmfoto des laufenden Programms (Test-Build mit dem Mock-Server, eigene Ordner,
+      `windows/tests/Bildschirmfoto.cs`) vom Einstellungsfenster, Abschnitt „Design“, und vom Menü eines Widgets,
+      dazu die Widgets (`Bilder.cs`, gezeichnet mit dem Programmcode, in einfacher Auflösung und mit der Ersatzschrift
+      des CI-Rechners). Einstellungsfenster und Menü gibt es nur hell: Windows-Dialoge haben kein dunkles Aussehen.
+      Den Desktop fotografiert der Test nur in der CI (`GITHUB_ACTIONS`) und im Container mit eigenem Xvfb (Mono und
+      `/.dockerenv`, Image `mono-xvfb`); sonst zeichnet er die Fenster mit `DrawToBitmap` und schreibt kein Rohbild (SI-7).
+    - Linux: Conky in einem eigenen Xvfb, den das Skript selbst startet (ein geerbtes `DISPLAY` zählt nie, SI-7), und
+      `linux/einstellungen.py --bild` (`tools/ci/linux_bilder.py`), mit eigenen Ordnern, dem
+      Mock-Server und einer Uhr auf dem 9.11.2026, 9:50 Uhr (`faketime`); das Passwort liegt in einem Ersatz für
+      `secret-tool` im Testordner. Das Conky-Fenster ist deckend (der Xvfb hat keinen Compositor).
 - **Ein Widget je Bild,** damit die Schrift am Handy lesbar bleibt.
 - **Standard-Design ist der Normalfall,** oder eine Jahreszeit. Feste und Geburtstage sind nur auf
   `anleitung/design.md` zu sehen.

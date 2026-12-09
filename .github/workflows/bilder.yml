@@ -1,0 +1,182 @@
+name: Bilder
+
+# Bilder für die Website: nach jedem Merge auf main, der Windows, Linux oder Android betrifft, fotografiert die
+# CI die Programme gegen tools/mock_untis.py (nur fiktive Daten, SI-7) und lädt sie als Artefakte hoch:
+# windows-bilder, linux-bilder, android-bilder. Der Pages-Bau (pages.yml) holt sie sich dort ab
+# (tools/ci/bilder_holen.py, tools/website_bilder.py --artefakte); iPhone und Mac liefert ci.yml.
+# Die CI legt keine Bilder in Commits oder Pull Requests ab. Ein Pull Request läuft hier nur, wenn er diesen Ablauf
+# oder die Bildwerkzeuge ändert: dann entstehen alle Bilder einmal, und der Pull Request kann sie ansehen.
+# Welche Plattform nach einem Merge betroffen ist, sagt tools/ci_betroffen.py (ohne Ereignis: nur die Tabelle).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths: [".github/workflows/bilder.yml", "tools/ci/linux_bilder.py", "tools/ci/eigener_xvfb.py", "tools/ci/bilder_holen.py", "tools/android_bilder.sh"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Jeder Commit bekommt seinen eigenen Lauf (der Vergleich „davor … danach“ gilt für genau diesen Push)
+concurrency:
+  group: bilder-${{ github.event_name }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  betroffen:
+    name: Betroffen?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      linux: ${{ steps.bereiche.outputs.linux }}
+      windows: ${{ steps.bereiche.outputs.windows }}
+      android: ${{ steps.bereiche.outputs.android }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: bereiche
+        env:
+          EREIGNIS: ${{ github.event_name }}
+          BASIS: ${{ github.event.before }}
+          KOPF: ${{ github.sha }}
+        run: |
+          if [ "$EREIGNIS" = push ]; then
+            python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
+          else   # Pull Request und Start von Hand: alle Bilder
+            printf 'linux=true\nwindows=true\nandroid=true\n' >> "$GITHUB_OUTPUT"
+          fi
+
+  windows:
+    name: Windows (Bilder)
+    needs: betroffen
+    if: needs.betroffen.outputs.windows == 'true'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # Der Test-Build (MOCK, nur dort) und die Tests laufen wie in ci.yml; windows\tests\Bildschirmfoto.cs fotografiert dabei
+      # das Einstellungsfenster und das Menü auf dem Desktop dieses Rechners, Bilder.cs zeichnet die Widgets.
+      - name: Tests und Bilder (Mock-Server im selben Schritt)
+        shell: pwsh
+        run: |
+          $mock = Start-Process -FilePath python -ArgumentList "tools/mock_untis.py","8765" -PassThru -NoNewWindow `
+                  -RedirectStandardOutput mock.log -RedirectStandardError mock.err
+          $ok = $false
+          for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; $ok = $true } catch { Start-Sleep -Milliseconds 500 }
+          }
+          if (-not $ok) { Get-Content mock.err; throw "Mock-Server nicht erreichbar" }
+          Push-Location windows
+          cmd /c tests\ci.cmd
+          $code = $LASTEXITCODE
+          Pop-Location
+          Stop-Process -Id $mock.Id -Force -ErrorAction SilentlyContinue
+          if ($code -ne 0) { throw "Tests fehlgeschlagen ($code)" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-bilder
+          path: windows/tests/bilder
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mock-log-bilder-windows
+          path: |
+            mock.log
+            mock.err
+          if-no-files-found: ignore
+
+  linux:
+    name: Linux (Bilder)
+    needs: betroffen
+    if: needs.betroffen.outputs.linux == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Conky, Xvfb, ImageMagick, GTK 4 mit libadwaita und libfaketime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends conky-std xvfb xauth x11-utils imagemagick faketime \
+            python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 adwaita-icon-theme fonts-dejavu-core fonts-noto-core
+      - name: Mock-Server starten
+        run: tools/ci/mock_starten.sh 8765 mock.log
+      # Das Programm läuft mit der Uhr auf dem 9.11.2026, 9:50 Uhr (faketime), in einem eigenen Xvfb, den das Skript selbst
+      # startet (tools/ci/eigener_xvfb.py), und mit eigenen Ordnern (linux/test_hilfe.py); das Passwort liegt in einem Ersatz für secret-tool im Testordner, nie im echten Schlüsselbund.
+      - name: Bilder aufnehmen (tools/ci/linux_bilder.py)
+        env:
+          STUNDENPLAN_MOCK: http://127.0.0.1:8765
+        run: >
+          faketime '2026-11-09 09:50:00'
+          /usr/bin/python3 tools/ci/linux_bilder.py linux-bilder
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-bilder
+          path: linux-bilder
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mock-log-bilder-linux
+          path: mock.log
+          if-no-files-found: ignore
+
+  android:
+    name: Android 15 (Bilder)
+    needs: betroffen
+    if: needs.betroffen.outputs.android == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-provider: basic
+      - name: App und Test-APK bauen
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug assembleDebugAndroidTest
+      - name: KVM freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Mock-Server starten
+        run: tools/ci/mock_starten.sh 8765 mock.log
+      - name: Bilder im Emulator (Android 15, hell und dunkel)
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
+          script: APKS=android/app/build/outputs/apk bash tools/android_bilder.sh || (adb logcat -d -v brief AndroidRuntime:E TestRunner:E '*:S' | tail -100; exit 1)
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-bilder
+          path: android/app/build/bilder/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: mock-log-bilder-android
+          path: mock.log
+          if-no-files-found: ignore

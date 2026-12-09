@@ -144,6 +144,9 @@
 
 /* Bilder der Einstellung aus der App */
 .md-typeset .sw-einstellung img { width: 22rem; border: .05rem solid var(--sw-line); border-radius: .4rem; }
+/* Ein breites Fenster bleibt am Handy lesbar groß und lässt sich seitlich schieben */
+.md-typeset .sw-schieben { overflow-x: auto; }
+.md-typeset .sw-schieben img { width: 655px; max-width: none; }
 
 /* Der Streifen aller Schmuckbilder bleibt am Handy groß und lässt sich seitlich schieben */
 .md-typeset .sw-schmuck { overflow-x: auto; }
@@ -164,3 +167,8 @@
   grid-column: 1 / -1; max-width: none; margin: 0; padding: .4rem; font-size: .7rem; font-style: normal;
   border-top: .05rem solid var(--sw-line);
 }
+
+/* Grafiken in zwei Fassungen: quer (sw-breit) und hochkant für schmale Bildschirme (sw-schmal).
+   Nur ausblenden, nie einblenden: hell und dunkel blendet Material aus (#only-light, #only-dark). */
+@media (min-width: 30.0625em) { .md-typeset img.sw-schmal { display: none; } }
+@media (max-width: 30em) { .md-typeset img.sw-breit { display: none; } }

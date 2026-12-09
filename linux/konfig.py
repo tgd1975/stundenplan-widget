@@ -162,6 +162,8 @@ class Widget:
     rotate: int = 20
     height: int = 0                      # Fensterhöhe in px; 0: so hoch wie der Inhalt
     tabs: List[str] = dataclasses.field(default_factory=list)   # Sammel: gezeigte Bereiche (u.SECTIONS); leer = alle
+    compact: bool = False                # Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“ (u.compact_line)
+    overdue: bool = False                # Hausübungen und Sammel: auch überfällige zeigen (u.homework_view)
 
     @property
     def file(self) -> Path: return widgets_dir() / f"{self.name}.conkyrc"

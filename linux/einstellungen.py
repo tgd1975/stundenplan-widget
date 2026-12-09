@@ -794,6 +794,9 @@ if Gtk:
                 [self.kid_name(a, cd) for a, cd in self.kids]
             return keys, names
 
+        def kid_keys(self) -> list:
+            return [f"{a.id}:{cd.child.id}" for a, cd in self.kids]
+
         def kind_text(self, w) -> str:
             keys, names = self.kid_choices(w.widget)
             if w.kind in keys:
@@ -831,11 +834,17 @@ if Gtk:
                 ex.add_row(inhalt)
                 keys, names = self.kid_choices(w.widget)
                 kinds = keys if w.kind in keys else keys + [w.kind]
-                kid_row = combo(texte.EINST_KIND, names + ([] if w.kind in keys else [w.kind]), kinds.index(w.kind),
-                                lambda i, w=w, kinds=kinds: self.change_widget(w, kind=kinds[i]))
-                if w.widget == "mitteilungen":
-                    kid_row.set_subtitle(esc(texte.EINST_KIND_MITTEILUNGEN_HINWEIS))
-                ex.add_row(kid_row)
+                if u.kid_choice_shown(self.kid_keys()):   # bei genau einem Kind gibt es nichts zu wählen
+                    kid_row = combo(texte.EINST_KIND, names + ([] if w.kind in keys else [w.kind]), kinds.index(w.kind),
+                                    lambda i, w=w, kinds=kinds: self.change_widget(w, kind=kinds[i]))
+                    if w.widget == "mitteilungen":
+                        kid_row.set_subtitle(esc(texte.EINST_KIND_MITTEILUNGEN_HINWEIS))
+                    ex.add_row(kid_row)
+                if w.widget in ("stundenplan", "sammel"):
+                    ex.add_row(self.widget_switch(texte.EINST_KOMPAKT, w.compact, lambda v, w=w: self.change_widget(w, compact=v)))
+                if w.widget in ("hausuebungen", "sammel"):
+                    ex.add_row(self.widget_switch(texte.EINST_UEBERFAELLIGE, w.overdue,
+                                                  lambda v, w=w: self.change_widget(w, overdue=v)))
                 if w.widget == "sammel":
                     self.add_tab_rows(ex, w)
                 if self.cfg.layout == "frei":
@@ -858,6 +867,13 @@ if Gtk:
                 g.add(ex)
             groups.append(g)
             return groups
+
+        def widget_switch(self, title: str, value: bool, setter):
+            sw = Gtk.Switch(active=value, valign=Gtk.Align.CENTER)
+            sw.connect("notify::active", lambda *_: setter(sw.get_active()))
+            r = row(title, "", sw)
+            r.set_activatable_widget(sw)
+            return r
 
         def add_order_controls(self, ex, w):
             """Pfeile rauf/runter und ein Griff zum Ziehen; Ablegen auf einem anderen Widget setzt es an dessen Platz."""
@@ -967,7 +983,7 @@ if Gtk:
             first = not self.cfg.widgets
             self.save_now()
             if first and self.cfg.complete:
-                w = widgets.add_widget(self.cfg, "uebersicht")
+                w = widgets.add_widget(self.cfg, "uebersicht", kind=u.kid_for_widget(self.kid_keys()))   # ein Kind: dieses fest
                 widgets.start_widget(w)
                 self.toast(texte.EINST_ZUGANG_GESPEICHERT_WIDGET)
             else:
@@ -1027,7 +1043,7 @@ if Gtk:
             in_thread(lambda: (abruf.refresh_all(snapshot, force=True), widgets.redraw_widgets()), done)   # ohne Neustart
 
         def add_widget(self):
-            w = widgets.add_widget(self.cfg, "uebersicht")
+            w = widgets.add_widget(self.cfg, "uebersicht", kind=u.kid_for_widget(self.kid_keys()))   # ein Kind: dieses fest
             started = widgets.start_widget(w)
             self.toast(texte.einst_widget_angelegt(conky.widget_title(w)) if started
                        else texte.einst_widget_angelegt_spaeter(conky.widget_title(w)))

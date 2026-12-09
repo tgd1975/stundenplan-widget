@@ -47,6 +47,16 @@ def text_width(text: str, size: float) -> int:
     return round(sum(ZEICHEN_BREITE.get(c, 650) for c in text) * size * 96 / 72 / 1000)
 
 
+def fit_text(text: str, size: float, px: int, minimum: int = 4) -> str:
+    """Text so weit kürzen („…“), dass er bei dieser Schriftgröße (fett) in px Platz hat; mindestens `minimum` Zeichen."""
+    text = (text or "").replace("\n", " ")
+    for n in range(len(text), minimum, -1):
+        cut = u._cut(text, n)
+        if text_width(cut, size) <= px:
+            return cut
+    return u._cut(text, minimum)
+
+
 # =========================================================================== Ausgabe (Conky)
 class Out:
     """Baut Conky-Text; esc() schützt '$' in Daten."""
@@ -64,6 +74,7 @@ class Out:
         self.footer_at = None                   # Zeilennummer, ab der der Fuß (Fehler der Zugänge, Stand) beginnt
         self.more_n: dict = {}                  # Zeilennummer einer Zeile „+ N weitere“ (Kürzung) -> N
         self.max_height = max_height            # Höhe des Inhalts in px; 0: beliebig
+        self.focus: Optional[tuple] = None      # (Einträge der Stunden von heute in Reihenfolge, Index der Stunde, die oben stehen soll)
         self.chars = max(14, (width - 110) // 7)
         self.theme = theme or feste.ThemeState("standard")
         self.accent = "${color #" + self.theme.palette(dark).accent + "}" if self.theme.key != "standard" else "${color4}"
@@ -163,6 +174,31 @@ class Out:
             self.add("${voffset -6}")
         self.end_entries()
 
+    def drop_entry(self, group: int):
+        """Alle Zeilen eines Eintrags entfernen; die Zeilennummern in heads, more_n, err_sect und footer_at rücken nach."""
+        keep = [i for i, g in enumerate(self.groups) if g != group]
+        new_index = {old: new for new, old in enumerate(keep)}
+        def remap(d):
+            return {new_index[i]: v for i, v in d.items() if i in new_index}
+        self.heads, self.more_n, self.err_sect = remap(self.heads), remap(self.more_n), remap(self.err_sect)
+        if self.footer_at is not None:
+            self.footer_at = sum(1 for i in keep if i < self.footer_at)
+        self.lines = [self.lines[i] for i in keep]
+        self.groups = [self.groups[i] for i in keep]
+
+    def trim_top(self):
+        """Passt der Inhalt nicht in die feste Höhe, steht die laufende Stunde möglichst weit oben (u.first_visible): die
+        früheren Stunden des heutigen Tages fallen oben weg, nur so viele, wie nötig sind, und höchstens bis zur laufenden.
+        Kein Hinweis darauf: die Stundennummer zeigt, dass frühere fehlen."""
+        limit = self.max_height - FIT_RESERVE
+        if not self.max_height or not self.focus:
+            return
+        groups, index = self.focus
+        for g in groups[:index]:
+            if text_height(self.lines) <= limit:
+                break
+            self.drop_entry(g)
+
     def fit(self):
         """Bei fester Höhe: letzte Einträge weglassen, bis alles hineinpasst, dafür „+ N weitere“.
         Im Sammelwidget fällt eine Überschrift mit ihrem letzten Eintrag weg, die Zeilen „+ N weitere“ der
@@ -171,6 +207,9 @@ class Out:
         zu 11 px, dann stand „Stand“ im unteren Rand des Fensters und wurde angeschnitten."""
         limit = self.max_height - FIT_RESERVE
         if not self.max_height or text_height(self.lines) <= limit:
+            return
+        self.trim_top()
+        if text_height(self.lines) <= limit:
             return
         sectioned = bool(self.heads)
         def more(n):
@@ -245,14 +284,60 @@ def text_height(lines: List[str]) -> int:
 
 
 def _subject(cfg: konfig.Config, l: u.Lesson):
-    return (l.subject or l.subjectLong) if cfg.shortNames else (l.subjectLong or l.subject)
+    return u.lesson_subject(l, cfg.shortNames)
 
 
-def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetime, compact=False):
+TOKEN_COLOR = {"": "", "cancel": "${color2}", "change": "${color3}", "exam": "${color5}", "accent": "${color4}"}   # u.CompactLine
+ONE_LINE_TIME_W = 84      # px für „08:00–08:45“ (9 pt) samt Abstand
+ONE_LINE_GAP = 8          # px zwischen Fach, Raum und Pill
+
+
+def render_timetable_one_line(o: Out, cfg: konfig.Config, view: u.DayView, now: dt.datetime):
+    """Kompakte Sicht (Einstellung „Kompakt – eine Zeile je Stunde“): je Stunde eine Zeile mit Nummer, Uhrzeit von–bis,
+    Fach, Raum und bei einer Änderung der Pill (u.compact_line). Die Pill steht ganz rechts, der Raum davor: Conky malt die
+    Fläche der Pill (`hr`) immer bis zum rechten Rand, ein Raum dahinter läge unter ihr. Das Fach bekommt die Breite, die
+    dann frei bleibt (text_width)."""
+    grid = any(l.periodFrom for l in view.lessons)
+    xt = 46 if grid else 12
+    xs = xt + ONE_LINE_TIME_W
+    for l in view.lessons:
+        c = u.compact_line(l, now, cfg.shortNames, grid)
+        fg, mu = ("${color6}", "${color6}") if c.faded else ("${color}", "${color1}")
+        bar = TOKEN_COLOR[c.bar]
+        box = o.now_box(LINE_H + 4) if c.current else ""
+        lead = o.bar(bar) if bar else " "
+        subject = texte.stunde_entfall_fach(c.subject) if c.strike else c.subject
+        room = u._cut(c.room, 10) if c.room else ""
+        pill_w = text_width(c.pill, PILL_SIZE) + 2 * PILL_PAD if c.pill else 0
+        room_w = text_width(room, 10) if room else 0
+        room_x = o.width - (pill_w + ONE_LINE_GAP if pill_w else 0) - room_w
+        end = (room_x if room else o.width - (pill_w if pill_w else 0)) - ONE_LINE_GAP
+        line = f"${{goto 0}}{box}{lead}"
+        if grid:
+            line += f"${{goto 10}}{o.b(10)}{mu}{o.esc(c.period)}${{font}}"
+        line += (f"${{goto {xt}}}{o.r(9)}{'${color4}' if c.current else mu}{o.esc(c.time)}${{font}}"
+                 f"${{goto {xs}}}{o.b(10)}{TOKEN_COLOR[c.subject_accent] or fg}"
+                 f"{o.esc(fit_text(subject, 10, end - xs))}${{font}}")
+        if room:
+            line += f"${{goto {room_x}}}{TOKEN_COLOR[c.room_accent] or mu}{o.esc(room)}"
+        if c.pill:
+            line += o.pill(TOKEN_COLOR[c.pill_accent], c.pill)
+        o.entry()
+        o.add(line + "${color}")
+        o.end_entries()
+
+
+def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetime, compact=False, one_line=False):
+    """compact: Zeile im Sammelwidget (nur der Beginn); one_line: kompakte Sicht des Widgets (Nummer, von–bis, Fach, Raum)."""
     view = u.pick_day(kid.data.lessons, now)
     if view is None:
         o.note(texte.LEER_STUNDENPLAN if kid.data.lessons or not kid.data.errors.get("timetable") else "")
         return None
+    first = o.entries + 1
+    if one_line:
+        render_timetable_one_line(o, cfg, view, now)
+        o.focus = (list(range(first, o.entries + 1)), u.lesson_focus(view.lessons, now))
+        return view
     now_min = now.hour * 60 + now.minute
     grid = any(l.periodFrom for l in view.lessons)
     xt, xs = (46, 94) if grid else (12, 60)
@@ -303,6 +388,7 @@ def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetim
         o.add(line1 + "${color}")
         o.add(line2 + "${color}${voffset 3}")
         o.end_entries()
+    o.focus = (list(range(first, o.entries + 1)), u.lesson_focus(view.lessons, now))
     return view
 
 
@@ -312,16 +398,17 @@ def cut(section: str, items: list, compact: bool):
     return items[:shown], more
 
 
-def render_homework(o: Out, kid: abruf.Kid, today: dt.date, compact=False):
-    items = u.homework_view(kid.data.homework, today)
+def render_homework(o: Out, kid: abruf.Kid, today: dt.date, compact=False, overdue=False):
+    """overdue: Einstellung „Überfällige Hausübungen zeigen“ – überfällige zuerst, in Rot (cancel)."""
+    items = u.homework_view(kid.data.homework, today, overdue)
     if not items:
         o.note(texte.LEER_HAUSUEBUNGEN)
     items, more = cut("homework", items, compact)
     for h in items:
-        soon = u.homework_due_soon(h, today)
-        o.item("${color3}" if soon else "", u.day_label(h.dueDate, today), texte.hausuebung_erledigt(h.subject) if h.completed else h.subject,
+        col = TOKEN_COLOR[u.homework_accent(h, today)]
+        o.item(col, u.day_label(h.dueDate, today), texte.hausuebung_erledigt(h.subject) if h.completed else h.subject,
                "", texte.hausuebung_text_mit_bemerkung(h.text, h.remark) if h.remark else h.text,
-               left_col="${color3}" if soon else "${color1}", faded=h.completed)
+               left_col=col or "${color1}", faded=h.completed)
     o.more(more)
 
 
@@ -405,6 +492,13 @@ def messages_error(accounts: List[konfig.Account], states: dict, multi: bool) ->
                      else texte.fehler_mitteilungen_zeile(states[a.id].messagesError) for a in bad)
 
 
+def render_section(section: str, o: Out, kid: abruf.Kid, today: dt.date, compact=False, overdue=False):
+    if section == "homework":
+        render_homework(o, kid, today, compact, overdue)
+    else:
+        SECTION_RENDER[section](o, kid, today, compact)
+
+
 SECTION_RENDER = {"homework": render_homework, "exams": render_exams, "classreg": render_classreg,
                   "absences": render_absences}
 
@@ -436,8 +530,10 @@ def theme_for(cfg: konfig.Config, kids: List[abruf.Kid], now: dt.datetime) -> fe
 
 
 def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, font="DejaVu Sans",
-           width=320, rotate=20, loading=False, dark=True, height=0, tabs=None) -> str:
-    """Conky-Text eines Widgets. tabs: Bereiche des Sammel-Widgets (leer = alle)."""
+           width=320, rotate=20, loading=False, dark=True, height=0, tabs=None, one_line=False, overdue=False) -> str:
+    """Conky-Text eines Widgets. tabs: Bereiche des Sammel-Widgets (leer = alle). one_line: kompakte Sicht des Stundenplans
+    (Stundenplan-Widget und Bereich Stundenplan im Sammelwidget). overdue: Hausübungen mit den überfälligen (Hausübungen-Widget
+    und Bereich Hausübungen im Sammelwidget)."""
     today = now.date()
     sel = abruf.select_kids(abruf.all_kids(cfg, states), child_spec) if cfg.complete else []
     if widget not in konfig.ALL_TOGETHER and len(sel) > 1:   # wechselnde Anzeige: Design des gerade gezeigten Kindes
@@ -486,7 +582,7 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
             if widget == "timetable":
                 view = u.pick_day(kid.data.lessons, now)
                 o.header(view.title if view else texte.BEREICH_STUNDENPLAN, view.date_text if view else "", sub)
-                render_timetable(o, cfg, kid, now)
+                render_timetable(o, cfg, kid, now, one_line=one_line)
                 error_lines(o, section_error(kid, states, widget))
             elif widget == "all":
                 o.header(u.first_name(kid.name) + pos, tag_datum(today))
@@ -495,7 +591,7 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                         view = u.pick_day(kid.data.lessons, now)
                         o.section(texte.sammel_stundenplan_titel(view.title, view.date_text) if view
                                   else texte.BEREICH_STUNDENPLAN)
-                        render_timetable(o, cfg, kid, now, compact=True)
+                        render_timetable(o, cfg, kid, now, compact=True, one_line=one_line)
                         error_lines(o, section_error(kid, states, s))
                     elif s == "messages":   # Mitteilungen des Zugangs des gezeigten Kindes
                         o.section(u.SECTION_TITLES[s])
@@ -503,11 +599,11 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                                         error=section_error(kid, states, s))
                     else:
                         o.section(u.SECTION_TITLES[s])
-                        SECTION_RENDER[s](o, kid, today, compact=True)
+                        render_section(s, o, kid, today, compact=True, overdue=overdue)
                         error_lines(o, section_error(kid, states, s))   # TD-54: je Bereich unter seinem Hinweis
             else:
                 o.header(titles[widget], tag_datum(today), sub)
-                SECTION_RENDER[widget](o, kid, today)
+                render_section(widget, o, kid, today, overdue=overdue)
                 error_lines(o, section_error(kid, states, widget))
     o.footer_at = len(o.lines)
     for e in acc_errors[:2]:
@@ -524,13 +620,14 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
 
 
 # =========================================================================== Ausgabe (Terminal)
-def render_plain(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, tabs=None) -> str:
+def render_plain(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, tabs=None,
+                 one_line=False, overdue=False) -> str:
     """Einfache Textfassung – nutzt die Conky-Ausgabe und entfernt die Formatierung."""
     import re
     kids = abruf.select_kids(abruf.all_kids(cfg, states), child_spec)
     if widget not in konfig.ALL_TOGETHER and len(kids) > 1:   # im Terminal alle Kinder nacheinander statt im Wechsel
-        return "\n\n".join(render_plain(cfg, states, widget, k.key, now, tabs) for k in kids)
-    txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9, tabs=tabs)
+        return "\n\n".join(render_plain(cfg, states, widget, k.key, now, tabs, one_line, overdue) for k in kids)
+    txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9, tabs=tabs, one_line=one_line, overdue=overdue)
     txt = re.sub(r"\$\{image [^}]*\}", "", txt)
     txt = re.sub(r"\$\{goto (\d+)\}", lambda m: "" if int(m.group(1)) <= 10 else "   ", txt)   # RFB-21: Spalten nicht zusammenkleben
     txt = re.sub(r"\$\{alignr\}", "   ", txt)
@@ -582,7 +679,7 @@ conky.config = {{
     color9 = '{on_status}',   -- Schrift auf gefüllten Pills
 }}
 conky.text = [[
-${{texeci {interval} python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs} --name {name} --datei {out_q}}}${{catp {out}}}
+${{texeci {interval} python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs}{kompakt}{ueberfaellig} --name {name} --datei {out_q}}}${{catp {out}}}
 ]]
 """
 
@@ -629,6 +726,8 @@ def conky_text(w: konfig.Widget) -> str:
                                  height=f" --height {w.height}" if w.height else "",
                                  tabs=f" --bereiche {','.join(konfig.norm_tabs(w.tabs))}"
                                  if w.widget == "sammel" and konfig.norm_tabs(w.tabs) else "",
+                                 kompakt=" --kompakt" if w.compact and w.widget in ("stundenplan", "sammel") else "",
+                                 ueberfaellig=" --ueberfaellig" if w.overdue and w.widget in ("hausuebungen", "sammel") else "",
                                  interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
                                  script=konfig.SKRIPT, hell=" --hell" if w.theme == konfig.THEME_HELL else "", window_title=konfig.WINDOW_TITLE.format(w.name),
                                  out=konfig.output_file(w.name), out_q=shlex.quote(str(konfig.output_file(w.name))), **colors)

@@ -24,7 +24,8 @@ final class Board {
     }
 
     private func spec(_ def: WidgetDef) -> WidgetSpec {
-        WidgetSpec(kid: def.kid, index: kidIndex[def.id] ?? 0, section: def.section, tabs: def.tabs, layout: def.layout)
+        WidgetSpec(kid: def.kid, index: kidIndex[def.id] ?? 0, section: def.section, tabs: def.tabs, layout: def.layout,
+                   compact: def.compact, overdue: def.overdue)
     }
 
     func screen(_ def: WidgetDef, now: DateTime) -> Screen {
@@ -80,6 +81,10 @@ final class Board {
         }
     }
 
+    func toggleCompact(_ id: String) { update(id) { $0.compact.toggle() } }
+
+    func toggleOverdue(_ id: String) { update(id) { $0.overdue.toggle() } }
+
     func toggleTopMost(_ id: String) { update(id) { $0.topMost.toggle() } }
 
     /** x/y: linke obere Ecke. */
@@ -115,7 +120,8 @@ final class Board {
     @discardableResult
     func add(_ kind: WidgetKind) -> WidgetDef {
         let cfg = config
-        let def = WidgetDef(id: store.newId(cfg.widgets.map { $0.id }), kind: kind, width: cfg.defaultWidth)
+        var def = WidgetDef(id: store.newId(cfg.widgets.map { $0.id }), kind: kind, width: cfg.defaultWidth)
+        def.kid = Rules.kidForWidget(kids().map { $0.key })   // genau ein Kind: das Widget bekommt es fest
         do { try store.updateConfig { $0.widgets.append(def) } } catch { store.errors.log(error) }
         return def
     }

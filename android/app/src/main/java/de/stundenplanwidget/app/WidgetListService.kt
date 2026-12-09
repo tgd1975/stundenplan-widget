@@ -39,7 +39,7 @@ class WidgetListService : RemoteViewsService() {
         }
         override fun getCount() = rows.size
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 4   // row, item, section, note
+        override fun getViewTypeCount() = 5   // row, row_compact, item, section, note
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = false
         override fun getViewAt(position: Int): RemoteViews =
@@ -118,7 +118,7 @@ object RowViews {
         if (r.type == RowType.LESSON && r.current) rv.setInt(R.id.row, "setBackgroundResource", Themes.current(theme.key))
         if (r.faded) return
         val texts = if (r.type == RowType.LESSON) listOfNotNull(
-            R.id.start.takeIf { r.current }, R.id.end.takeIf { r.current },
+            R.id.start.takeIf { r.current }, R.id.end.takeIf { r.current && !r.compact },
         ) else listOfNotNull(
             R.id.left.takeIf { r.leftAccent == Accent.BLUE }, R.id.icon.takeIf { r.iconAccent == Accent.BLUE },
         )
@@ -129,9 +129,9 @@ object RowViews {
         }
     }
 
-    /** Stunde: Balken | Nummer | Beginn/Ende | Fach/Detail | Raum/Pill. */
+    /** Stunde: Balken | Nummer | Beginn/Ende | Fach/Detail | Raum/Pill; kompakt (row_compact): Balken | Nummer | Beginn–Ende | Fach | Pill | Raum. */
     private fun lesson(ctx: Context, r: Row, dark: Boolean): RemoteViews {
-        val rv = RemoteViews(ctx.packageName, R.layout.row)
+        val rv = RemoteViews(ctx.packageName, if (r.compact) R.layout.row_compact else R.layout.row)
         rv.setInt(R.id.row, "setBackgroundResource", if (r.current) R.drawable.row_current else 0)
         bar(rv, r.bar)
         if (r.period != null) {
@@ -142,16 +142,20 @@ object RowViews {
             rv.setViewVisibility(R.id.period, View.GONE)
         }
         rv.setTextViewText(R.id.start, r.start)
-        rv.setTextViewText(R.id.end, r.end)
         val time = if (r.current) Accent.BLUE else Accent.NONE   // laufende Stunde: Uhrzeit in accent
         color(ctx, rv, r, R.id.start, time, R.color.muted, dark)
-        color(ctx, rv, r, R.id.end, time, R.color.muted, dark)
+        if (!r.compact) {   // kompakt: Beginn und Ende stehen zusammen in start, es gibt weder end noch detail
+            rv.setTextViewText(R.id.end, r.end)
+            color(ctx, rv, r, R.id.end, time, R.color.muted, dark)
+        }
         rv.setTextViewText(R.id.subject, WidgetRenderer.styled(r.title, 0, strike = r.strike))
         color(ctx, rv, r, R.id.subject, r.titleAccent, R.color.ink, dark)
         rv.setTextViewText(R.id.room, r.right)
         color(ctx, rv, r, R.id.room, r.rightAccent, R.color.muted, dark)
-        rv.setTextViewText(R.id.detail, r.detail)
-        color(ctx, rv, r, R.id.detail, r.detailAccent, R.color.muted, dark)
+        if (!r.compact) {
+            rv.setTextViewText(R.id.detail, r.detail)
+            color(ctx, rv, r, R.id.detail, r.detailAccent, R.color.muted, dark)
+        }
         val pill = Stil.pill(r.pillAccent, dark)
         if (r.pill.isNotEmpty() && pill != 0) {
             rv.setTextViewText(R.id.pill, r.pill)
@@ -171,7 +175,7 @@ object RowViews {
         rv.setTextViewText(R.id.left, r.left)
         rv.setViewVisibility(R.id.left, if (r.left.isNotEmpty()) View.VISIBLE else View.GONE)
         color(ctx, rv, r, R.id.left, r.leftAccent, R.color.muted, dark)
-        rv.setTextViewText(R.id.icon, r.icon)
+        rv.setTextViewText(R.id.icon, Stil.symbol(r.icon))
         rv.setViewVisibility(R.id.icon, if (r.icon.isNotEmpty()) View.VISIBLE else View.GONE)
         color(ctx, rv, r, R.id.icon, r.iconAccent, R.color.muted, dark)
         rv.setTextViewText(R.id.subject, WidgetRenderer.styled(r.title, 0, strike = r.strike))

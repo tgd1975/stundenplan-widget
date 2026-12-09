@@ -24,7 +24,7 @@ iphone:
   runner: macos-15
   womit: im Simulator unter macOS 15
   zeile: im Simulator
-  dabei: Die App wird gebaut und fotografiert, die Daten dahinter werden getestet.
+  dabei: Die App wird für den Simulator gebaut, die Daten dahinter werden getestet. Bildschirmfotos entstehen nur, wenn sich App oder Widgets ändern.
   geraete: []
 
 windows:
@@ -42,7 +42,7 @@ mac:
   runner: macos-15
   womit: macOS 15
   zeile: unter macOS 15
-  dabei: Die App wird gebaut, getestet und fotografiert.
+  dabei: Die App wird gebaut und getestet. Bildschirmfotos entstehen nur, wenn sich App oder Widgets ändern.
   geraete: []
 
 linux:

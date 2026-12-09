@@ -47,7 +47,10 @@ partial class T
         try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
         UntisClient.AllowLocalHttp = true;   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
         Section("Palette gegen tokens.json", PaletteTokens);
+        Section("Zeilensymbole gegen README", SymbolFaktoren);
         Section("Present: was ein Widget zeigt", PresentRules);
+        Section("Kompakte Sicht, überfällige Hausübungen", CompactAndOverdue);
+        Section("Genau ein Kind: jedes Widget zeigt es", SingleKid);
         Section("Refresh: wann geladen wird", RefreshRules);
         Section("Gemeinsame Fälle: Regeln", CommonRules);
         Section("Gemeinsame Fälle: Auslesen", CommonParsing);
@@ -83,6 +86,8 @@ partial class T
         Section("Speichern: atomar, Laden, ohne Passwort (RF-3)", SavingSafely);
         Section("Mock-Ausnahme nur im Test-Build, TLS (RF-3)", TestBuildOnly);
         Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
+        Section("Bildschirmfotos: Desktop nur in der CI", DesktopRegeln);
+        Section("Bildschirmfotos: Einstellungen und Menü", Bildschirmfotos);
         Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
         Environment.Exit(fails == 0 ? 0 : 1);
         return 0;

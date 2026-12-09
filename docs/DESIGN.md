@@ -184,6 +184,10 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   ohne etwas zu überschreiben; die anderen Plattformen starten mit leerer Einstellung. Unter Windows lägen die Zugänge
   sonst nach dem nächsten Speichern nicht mehr vor.
 
+- **Einstellungen schließen:** Android hat unten den Knopf „Fertig“ (`einst_fertig`); gespeichert wird sofort. Am iPhone
+  sind die Einstellungen die Startseite der App, Unterseiten schließt „Zurück“. Mac und Linux schließen mit dem Fenster
+  (Ampel, Cmd+W, Fenster-X); gespeichert wird sofort. Windows hat „Speichern“ und „Abbrechen“.
+
 - **Reihenfolge der Widgets (Windows, Mac):** nur mit den Pfeilen; den Ziehgriff der Liste gibt es nur unter Linux
   (Text `einst_widgets_beschreibung`).
 

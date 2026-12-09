@@ -21,7 +21,8 @@ enum Links {
 func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
     Present.rowLimit(compact: family == .systemMedium || family == .systemSmall, kidRow: !s.kidName.isEmpty,
                      tabs: kind == .combined && !s.tabs.isEmpty,
-                     errorLines: Present.footerErrors([], s.error).count)
+                     errorLines: Present.footerErrors([], s.error).count,
+                     oneLineLessons: Present.hasOneLineLessons(s.rows))
 }
 
 struct ScreenView: View {
@@ -41,7 +42,8 @@ struct ScreenView: View {
      * Wie viele Zeilen passen, bestimmt die verfügbare Höhe: `ViewThatFits` nimmt die erste Fassung mit den meisten
      * Zeilen (höchstens `maxRows`), die samt „Stand“ in die Höhe passt; was fehlt, steht als „+ n weitere“. So bleibt
      * „Stand“ auch bei größerer Systemschrift oder kleinerer Fläche sichtbar (TD-78). Die Fassungen stehen einzeln da,
-     * weil `ViewThatFits` kein `ForEach` auflöst; mehr als neun Zeilen fasst kein Widget (`maxRows`).
+     * weil `ViewThatFits` kein `ForEach` auflöst: höchstens 14 Zeilen (so viele kompakte Stundenzeilen fasst ein großes
+     * Widget, `Present.largeOneLine`; sonst höchstens neun, `maxRows`).
      */
     var body: some View {
         let limit = maxRows(family, screen, kind)
@@ -55,6 +57,11 @@ struct ScreenView: View {
             content(limit - 6)
             content(limit - 7)
             content(limit - 8)
+            content(limit - 9)
+            content(limit - 10)
+            content(limit - 11)
+            content(limit - 12)
+            content(limit - 13)
         }
         // Links färben ihren Inhalt sonst in der Systemfarbe (blau)
         .tint(tokens.ink)
@@ -64,7 +71,7 @@ struct ScreenView: View {
 
     /** Eine Fassung mit höchstens `limit` Zeilen (mindestens eine); ohne eigene Höhe, damit `ViewThatFits` messen kann. */
     private func content(_ limit: Int) -> some View {
-        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit))
+        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit), focus: screen.focus)
         return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
             if !compact && !screen.kidName.isEmpty { kidRow }
@@ -192,6 +199,7 @@ struct ScreenView: View {
             ForEach(Array(errors.enumerated()), id: \.offset) { _, line in
                 Link(destination: Links.settings) {
                     Text(line).font(.caption2).foregroundStyle(tokens.cancel).lineLimit(compact ? 1 : 2)
+                        .multilineTextAlignment(.leading)
                 }
             }
             HStack(alignment: .bottom, spacing: 6) {
@@ -239,6 +247,8 @@ struct RowView: View {
             case .more, .note: note
             }
         }
+        // `Link` und `Button` richten mehrzeiligen Text mittig aus (TD-80); die Zeilen stehen linksbündig wie auf Android und Linux
+        .multilineTextAlignment(.leading)
         .padding(.vertical, 1)
         .background(row.current ? tokens.now : .clear, in: RoundedRectangle(cornerRadius: CGFloat(Shapes.rowRadius)))
     }
@@ -251,8 +261,8 @@ struct RowView: View {
                     .frame(width: 26, alignment: .trailing).lineLimit(1).minimumScaleFactor(0.7)
             }
             VStack(alignment: .trailing, spacing: 0) {
-                Text(row.start)
-                if !compact { Text(row.end) }
+                Text(row.start).lineLimit(1).fixedSize()   // kompakte Sicht: „08:00–08:45“ in einer Zeile
+                if !compact && !row.end.isEmpty { Text(row.end) }
             }
             .font(.system(size: 10).monospacedDigit()).foregroundStyle(row.current ? tokens.accent : muted)
             VStack(alignment: .leading, spacing: 0) {
@@ -291,6 +301,11 @@ struct RowView: View {
         Text(row.detail).font(.caption2).foregroundStyle(tinted(row.detailAccent)).lineLimit(1)
     }
 
+    /** Schriftgröße des Symbols vor dem Titel: `caption` (12, wächst mit der Systemschrift), je Symbol mit dem Faktor aus `Zeilensymbol`, damit alle gleich groß wirken (TD-80). */
+    @ScaledMetric(relativeTo: .caption) private var iconBase: CGFloat = 12
+    /** Breite der festen Box des Symbols samt Abstand zum Titel: die Unterzeile beginnt darunter unter dem Titel, nicht unter dem Symbol. */
+    private var iconColumn: CGFloat { iconBase * 1.3 + 4 }
+
     private var item: some View {
         HStack(alignment: .top, spacing: 6) {
             bar
@@ -301,7 +316,12 @@ struct RowView: View {
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 4) {
                     if !row.icon.isEmpty {
-                        Text(row.icon + "\u{FE0E}").font(.caption.weight(.semibold)).foregroundStyle(tinted(row.iconAccent))
+                        // Textdarstellung (U+FE0E, kein Emoji); ✉ fällt in eine andere Schrift als ★ und wirkt kleiner (TD-80)
+                        Text(row.icon + "\u{FE0E}")
+                            .font(.system(size: iconBase * CGFloat(Zeilensymbol.faktor(row.icon, mac: false)), weight: .semibold))
+                            .foregroundStyle(tinted(row.iconAccent)).fixedSize()
+                            .frame(width: iconBase * 1.3, height: iconBase * 1.4)   // feste Box wie auf Android (20 dp): Titel fluchten, Zeilenhöhe bleibt
+                            .offset(y: -iconBase * CGFloat(Zeilensymbol.anhebung(row.icon)))
                     }
                     Text(row.title).font(.caption.weight(.semibold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
@@ -311,6 +331,7 @@ struct RowView: View {
                 }
                 if !compact && !row.detail.isEmpty {
                     Text(row.detail).font(.caption2).foregroundStyle(muted).lineLimit(2)
+                        .padding(.leading, row.icon.isEmpty ? 0 : iconColumn)   // unter dem Titel, nicht unter dem Symbol
                 }
             }
         }

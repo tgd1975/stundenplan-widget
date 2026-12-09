@@ -56,6 +56,82 @@ class PresentTest {
         assertEquals(Accent.NONE, cancelled.detailAccent); assertEquals(Accent.NONE, cancelled.rightAccent)
     }
 
+    private val tag7 = LocalDateTime.of(2026, 12, 7, 10, 20)
+    private val plan = DayView(java.time.LocalDate.of(2026, 12, 7), true, "Heute", "", listOf(
+        Lesson(20261207, 745, 830, "D", "Deutsch", "BER", "Berger", room = "201", periodFrom = "1", periodTo = "1"),
+        Lesson(20261207, 830, 915, "M", "Mathematik", room = "201", code = "cancelled", periodFrom = "2", periodTo = "2"),
+        Lesson(20261207, 915, 1000, "E", "Englisch", "BER", "Berger", "KRA", true, "201", code = "irregular", periodFrom = "3", periodTo = "3"),
+        Lesson(20261207, 1000, 1045, "GWK", "GWK", room = "203", roomOrg = "302", roomChanged = true, code = "irregular", periodFrom = "4", periodTo = "5"),
+        Lesson(20261207, 1045, 1130, "Ph", "Physik", room = "PH2", lsType = "ex", periodFrom = "6", periodTo = "6")))
+
+    /** Kompakte Sicht: eine Zeile je Stunde (Nummer, „von–bis“, Fach, Raum, Pill), die zweite Zeile fällt weg. */
+    @Test fun compactTimetableRows() {
+        val rows = Present.timetableRows(plan, Display(), tag7, "a1", compact = true)
+        assertTrue(rows.all { it.compact && it.end.isEmpty() && it.detail.isEmpty() && it.accountId == "a1" })
+        assertEquals(listOf("07:45–08:30", "08:30–09:15", "09:15–10:00", "10:00–10:45", "10:45–11:30"), rows.map { it.start })
+        assertEquals(listOf("1", "2", "3", "4–5", "6"), rows.map { it.period })
+        assertEquals(listOf("", "Entfall", "Vertretung", "Raum", "Prüfung"), rows.map { it.pill })
+        assertEquals(listOf(Accent.NONE, Accent.RED, Accent.ORANGE, Accent.ORANGE, Accent.PURPLE), rows.map { it.pillAccent })
+        assertEquals(listOf(Accent.NONE, Accent.RED, Accent.ORANGE, Accent.ORANGE, Accent.PURPLE), rows.map { it.bar })
+        assertTrue(rows[3].current); assertFalse(rows[2].current)           // Balken der laufenden mit Änderung: orange, Hervorhebung bleibt
+        assertTrue(rows[0].faded); assertTrue(rows[1].faded); assertTrue(rows[1].strike)
+        assertEquals(Accent.ORANGE, rows[3].rightAccent); assertEquals("203", rows[3].right)
+        assertEquals(Accent.RED, rows[1].titleAccent)
+        // ausführlich bleibt der Standard
+        val full = Present.timetableRows(plan, Display(), tag7)
+        assertFalse(full[0].compact); assertEquals("07:45", full[0].start); assertEquals("08:30", full[0].end)
+        assertEquals("Berger", full[0].detail)
+    }
+
+    @Test fun compactWithoutGridHidesPeriod() {
+        val ohne = plan.copy(lessons = plan.lessons.map { it.copy(periodFrom = "", periodTo = "") })
+        assertTrue(Present.timetableRows(ohne, Display(), tag7, compact = true).all { it.period == null })
+    }
+
+    @Test fun compactSettingInScreens() {
+        val tag = LocalDateTime.of(2026, 11, 30, 10, 20)
+        val spec = WidgetSpec(compact = true)
+        val s = Present.screen(WidgetKind.TIMETABLE, listOf(eltern), emptyMap(), Display(), spec, tag)
+        assertTrue(s.rows.all { it.compact })
+        assertFalse(Present.screen(WidgetKind.TIMETABLE, listOf(eltern), emptyMap(), Display(), WidgetSpec(), tag).rows.any { it.compact })
+        val sammel = Present.screen(WidgetKind.COMBINED, listOf(eltern), emptyMap(), Display(), WidgetSpec(compact = true, tabs = listOf("timetable")), tag)
+        assertTrue(sammel.rows.filter { it.type == RowType.LESSON }.all { it.compact })
+        val reiter = Present.screen(WidgetKind.COMBINED, listOf(eltern), emptyMap(), Display(), WidgetSpec(compact = true, layout = WidgetSpec.TABS), tag)
+        assertTrue(reiter.rows.filter { it.type == RowType.LESSON }.all { it.compact })
+    }
+
+    /** Laufende Stunde bei knappem Platz oben: Index der Zeile im Screen (Android scrollt dorthin). */
+    @Test fun focusRowOfTheRunningLesson() {
+        val tag = LocalDateTime.of(2026, 11, 30, 10, 20)
+        val s = Present.screen(WidgetKind.TIMETABLE, listOf(eltern), emptyMap(), Display(), WidgetSpec(), tag)
+        assertEquals(Rules.lessonFocus(Rules.pickDay(max.lessons, tag)!!.lessons, tag), s.focus)
+        assertTrue(s.focus >= 0)
+        val sammel = Present.screen(WidgetKind.COMBINED, listOf(eltern), emptyMap(), Display(), WidgetSpec(tabs = listOf("timetable")), tag)
+        assertEquals(RowType.LESSON, sammel.rows[sammel.focus].type)
+        assertEquals(s.rows[s.focus].title, sammel.rows[sammel.focus].title)
+        assertEquals(-1, Present.screen(WidgetKind.HOMEWORK, listOf(eltern), emptyMap(), Display(), WidgetSpec(), tag).focus)
+        // morgen: keine Hervorhebung, kein Fokus
+        val abends = Present.screen(WidgetKind.TIMETABLE, listOf(eltern), emptyMap(), Display(), WidgetSpec(), LocalDateTime.of(2026, 11, 30, 20, 0))
+        assertEquals(-1, abends.focus)
+    }
+
+    /** Überfällige Hausübungen: Einstellung je Widget; zuerst, rot; Standard wie bisher. */
+    @Test fun overdueHomework() {
+        val kind = ChildData(Child(1234, "Max Muster", 71, "8b"), homework = listOf(
+            Homework(1, "M", 20261204, text = "alt"), Homework(2, "D", 20261208, text = "morgen"),
+            Homework(3, "E", 20261129, text = "zu alt"), Homework(4, "B", 20261205, completed = true)))
+        val acc = listOf(AccountView("a1", "eltern", AccountData(listOf(kind), fetchedAt = 1)))
+        val heute = LocalDateTime.of(2026, 12, 7, 9, 0)
+        val aus = Present.screen(WidgetKind.HOMEWORK, acc, emptyMap(), Display(), WidgetSpec(), heute)
+        assertEquals(listOf("D"), aus.rows.map { it.title })
+        val an = Present.screen(WidgetKind.HOMEWORK, acc, emptyMap(), Display(), WidgetSpec(overdue = true), heute)
+        assertEquals(listOf("M", "D"), an.rows.map { it.title })
+        assertEquals(Accent.RED, an.rows[0].bar); assertEquals(Accent.RED, an.rows[0].leftAccent); assertEquals("Fr 04.12.", an.rows[0].left)
+        assertEquals(Accent.ORANGE, an.rows[1].bar)
+        val sammel = Present.screen(WidgetKind.COMBINED, acc, emptyMap(), Display(), WidgetSpec(overdue = true, tabs = listOf("homework")), heute)
+        assertEquals(listOf("M", "D"), sammel.rows.filter { it.type == RowType.ITEM }.map { it.title })
+    }
+
     @Test fun fixedChildHasNoArrows() {
         val s = screen(WidgetKind.HOMEWORK, WidgetSpec("a1:1234"))
         assertEquals("Max Muster", s.kidName); assertEquals("", s.kidPos); assertFalse(s.canSwitch)

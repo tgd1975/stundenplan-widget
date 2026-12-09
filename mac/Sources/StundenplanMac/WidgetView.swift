@@ -72,7 +72,7 @@ struct WidgetView: View {
     static let spacing: CGFloat = 4
 
     /** Bei fester Höhe die ersten Zeilen (ohne Überschrift allein am Ende) und wie viele Einträge fehlen. */
-    private var fitted: (shown: [Row], hidden: Int, errors: [String]) { shownRows.map { Present.fit(screen.rows, $0) } ?? (screen.rows, 0, []) }
+    private var fitted: (shown: [Row], hidden: Int, errors: [String]) { shownRows.map { Present.fit(screen.rows, $0, focus: screen.focus) } ?? (screen.rows, 0, []) }
     private var rows: [Row] { fitted.shown }
     /** Fehlerzeilen: erst die weggefallener Abschnitte, dann die der Zugänge – keine geht verloren. */
     private var errorText: String { Present.footerErrors(fitted.errors, screen.error).joined(separator: "\n") }
@@ -233,8 +233,8 @@ struct WidgetRow: View {
                     .lineLimit(1).minimumScaleFactor(0.7).frame(width: 28, alignment: .leading)
             }
             VStack(alignment: .trailing, spacing: 0) {
-                Text(row.start)
-                Text(row.end)
+                Text(row.start).lineLimit(1).fixedSize()   // kompakte Sicht: „08:00–08:45“ in einer Zeile
+                if !row.end.isEmpty { Text(row.end) }
             }
             .font(.system(size: 12).monospacedDigit()).foregroundStyle(row.current ? tokens.accent : muted)
             VStack(alignment: .leading, spacing: 1) {
@@ -280,7 +280,12 @@ struct WidgetRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     if !row.icon.isEmpty {
-                        Text(row.icon).font(.system(size: 14, weight: .bold)).foregroundStyle(tinted(row.iconAccent))
+                        // Textdarstellung (U+FE0E, kein Emoji) in fester Box, Größe je Symbol: alle gleich groß, Titel fluchten (TD-80)
+                        Text(row.icon + "\u{FE0E}")
+                            .font(.system(size: 14 * CGFloat(Zeilensymbol.faktor(row.icon, mac: true)), weight: .bold))
+                            .foregroundStyle(tinted(row.iconAccent)).fixedSize()
+                            .frame(width: 20, height: 17)
+                            .offset(y: -14 * CGFloat(Zeilensymbol.anhebung(row.icon)))
                     }
                     Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -292,6 +297,7 @@ struct WidgetRow: View {
                 if !row.detail.isEmpty {
                     Text(row.detail).font(.system(size: 12)).foregroundStyle(muted).lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+                        .padding(.leading, row.icon.isEmpty ? 0 : 25)   // unter dem Titel (Box 20 + Abstand 5), nicht unter dem Symbol
                 }
             }
         }

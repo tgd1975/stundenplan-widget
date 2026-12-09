@@ -53,3 +53,29 @@ enum Shapes {
     static let pillRadius: Double = 999
     static let pillFontSize: Double = 10
 }
+
+/**
+ * Zeilensymbole (★ ✉ ☐ ✎) vor dem Titel, in der Textdarstellung (U+FE0E). Die Systemschrift zeichnet sie unterschiedlich
+ * groß; damit sie gleich groß wirken, bekommt jedes einen Faktor auf die Schriftgröße des ★ (gemessen an den Bildern der CI:
+ * größte Kantenlänge des Zeichens gleich der des ★). Die Faktoren je Plattform stehen in docs/gestaltung/README.md.
+ */
+enum Zeilensymbol {
+    /** Schriftgrößenfaktor des Symbols; alles, was hier fehlt, bleibt bei 1. `mac`: die Mac-Fassung (14 pt, Bold) statt der Widgets (12 pt, SemiBold). */
+    static func faktor(_ symbol: String, mac: Bool) -> Double {
+        switch symbol {
+        case Texte.symbolMitteilung: return mac ? 1.5 : 1.65
+        case Texte.symbolHausuebung: return mac ? 1.4 : 1.5
+        case Texte.symbolTest: return mac ? 1.05 : 1.1
+        default: return 1
+        }
+    }
+
+    /** Verschiebung nach oben in Anteilen der Schriftgröße: ✉ und ☐ sitzen in ihrer Schrift tiefer als die Mitte der Titelzeile. */
+    static func anhebung(_ symbol: String) -> Double {
+        switch symbol {
+        case Texte.symbolMitteilung: return 0.15
+        case Texte.symbolHausuebung: return 0.1
+        default: return 0
+        }
+    }
+}

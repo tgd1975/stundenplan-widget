@@ -56,7 +56,40 @@ object WidgetRenderer {
     private val drawLock = Any()
 
     fun takeScreen(id: Int): Screen? = drawn.remove(id)
-    fun forget(id: Int) { drawn.remove(id) }
+    fun forget(id: Int) { drawn.remove(id); scrollTo.remove(id) }
+
+    /**
+     * Zeile, zu der die Liste nach dem Zeichnen scrollt (laufende Stunde; nur Stundenplan und Sammel). Das Zurückscrollen bleibt
+     * möglich: gescrollt wird nur beim Neuzeichnen (Stundenwechsel, Abruf), nicht dauernd.
+     */
+    private val scrollTo = ConcurrentHashMap<Int, Int>()
+
+    /** Wie viele Zeilen sicher in die Liste passen (vorsichtig geschätzt aus der Höhe des Widgets); ohne Höhe: eine. */
+    internal fun visibleRows(heightDp: Int, kidRow: Boolean, tabs: Boolean, compact: Boolean): Int {
+        if (heightDp <= 0) return 1
+        val chrome = 84 + (if (kidRow) 28 else 0) + (if (tabs) 48 else 0)   // Rand, Kopf, Trennlinie, „Stand“; Kindzeile; Reiter
+        val row = if (compact) 34 else 50                                    // kleiner als die Zeile, damit eher zu wenig geschätzt wird
+        return maxOf(1, (heightDp - chrome) / row)
+    }
+
+    /**
+     * Zeile, auf die gescrollt wird, damit die laufende Stunde möglichst weit oben steht. ListView.smoothScrollToPosition richtet
+     * ein Ziel unterhalb am unteren Rand aus, deshalb focus + sichtbare Zeilen − 1 (Näherung); nie über die letzte Zeile.
+     * -1 = nicht scrollen: ohne laufende Stunde (focus < 0), bei der ersten Zeile (die Liste beginnt dort ohnehin) und wenn alle Zeilen
+     * hineinpassen. Jedes Scrollen ist ein Eingriff in die Liste des Startbildschirms; es geschieht nur, wo es etwas bringt.
+     */
+    internal fun scrollTarget(focus: Int, rowCount: Int, visible: Int): Int = when {
+        focus <= 0 || rowCount <= visible -> -1
+        else -> minOf(rowCount - 1, focus + maxOf(1, visible) - 1)
+    }
+
+    private fun applyScroll(mgr: AppWidgetManager, ctx: Context, id: Int) {
+        val target = scrollTo[id] ?: return
+        if (target < 0) return
+        val rv = RemoteViews(ctx.packageName, R.layout.widget)
+        rv.setScrollPosition(R.id.list, target)
+        mgr.partiallyUpdateAppWidget(id, rv)
+    }
 
     /** Alle Widgets aller acht Arten neu zeichnen und den nächsten Weckzeitpunkt setzen. */
     @Suppress("DEPRECATION")   // Sammlungen per RemoteViewsService: ab API 35 abgekündigt, funktioniert weiter (minSdk 26)
@@ -70,6 +103,7 @@ object WidgetRenderer {
             placed = true
             for (id in ids) mgr.updateAppWidget(id, build(ctx, env, id, kind))
             mgr.notifyAppWidgetViewDataChanged(ids, R.id.list)
+            for (id in ids) applyScroll(mgr, ctx, id)
         }
         if (placed) {
             // Stundenwechsel, Tageswechsel (Datumsangaben, Design) und 16 Uhr an Chanukka
@@ -86,6 +120,7 @@ object WidgetRenderer {
         val mgr = AppWidgetManager.getInstance(ctx)
         mgr.updateAppWidget(id, build(ctx, env(ctx), id, k))
         mgr.notifyAppWidgetViewDataChanged(id, R.id.list)
+        applyScroll(mgr, ctx, id)
     }
 
     fun isDark(ctx: Context) =
@@ -96,6 +131,10 @@ object WidgetRenderer {
         val spec = WidgetPrefs.load(ctx, id)
         val s = Present.screen(kind, env.accounts, env.cfg.aliases, env.cfg.display, spec, env.now, env.loading, env.cfg.look)
         drawn[id] = s
+        val options = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
+        val height = listOf(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
+            .map { options.getInt(it, 0) }.filter { it > 0 }.minOrNull() ?: 0
+        scrollTo[id] = scrollTarget(s.focus, s.rows.size, visibleRows(height, s.kidName.isNotEmpty(), s.tabs.isNotEmpty(), spec.compact))
         val rv = RemoteViews(ctx.packageName, R.layout.widget)
         val dark = isDark(ctx)
 
@@ -127,10 +166,12 @@ object WidgetRenderer {
         val tabsShown = kind == WidgetKind.COMBINED && s.tabs.isNotEmpty()   // nur in der Darstellung „Reiter“
         rv.setViewVisibility(R.id.tabs, vis(tabsShown))
         if (tabsShown) {
+            val tabSize = tabSize(ctx, id, s.tabs)
             for (section in Section.values()) {
                 val tab = tabId(section)
                 rv.setViewVisibility(tab, vis(section in s.tabs))
                 if (section !in s.tabs) continue
+                rv.setTextViewTextSize(tab, TypedValue.COMPLEX_UNIT_SP, tabSize)
                 val selected = section == s.section
                 if (selected) accentText(rv, tab, section.tab, s.theme, dark, bold = true)
                 else plainText(ctx, rv, tab, section.tab, s.theme)
@@ -148,13 +189,18 @@ object WidgetRenderer {
             }
         }
 
-        // Liste: Intent-Daten je Widget/Kind/Reiter eindeutig, damit keine fremden oder alten Inhalte erscheinen
+        // Liste: Intent-Daten nur je Widget und Art, nie je Zustand. Das System hält je Intent (filterEquals) eine Factory
+        // am Leben und gibt sie wieder her, wenn derselbe Intent später noch einmal kommt – ohne onDataSetChanged, mit den
+        // Zeilen von damals. Mit dem Reiter, dem Kind oder der Darstellung in den Daten zeigte ein zweiter Tipp auf einen
+        // früheren Reiter die Liste eines anderen, solange das Neuzeichnen nicht noch einmal kam. Mit einem festen Intent
+        // bleibt der Adapter des Startbildschirms derselbe, und notifyAppWidgetViewDataChanged trifft immer die eine Factory.
         val svc = Intent(ctx, WidgetListService::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(WidgetListService.EXTRA_KIND, kind.key)
-        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}/${Uri.encode(spec.kid)}/${spec.index}/${spec.section}/${spec.layout}/${spec.tabs.joinToString(",")}")
+        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}")
         @Suppress("DEPRECATION")
         rv.setRemoteAdapter(R.id.list, svc)
+        scrollTo[id]?.takeIf { it >= 0 }?.let { rv.setScrollPosition(R.id.list, it) }
         rv.setEmptyView(R.id.list, R.id.empty)
         rv.setTextViewText(R.id.empty, s.empty)
         Stil.text(ctx, rv, R.id.empty, R.color.muted, s.theme.isAlwaysDark)
@@ -188,6 +234,36 @@ object WidgetRenderer {
         rv.setOnClickPendingIntent(R.id.error, settings)
         rv.setPendingIntentTemplate(R.id.list, open)
         return rv
+    }
+
+    /**
+     * Gewichte der Reiter (layout_weight in widget.xml, dort dieselben Zahlen): ungefähr die Länge der Beschriftung, aber
+     * flacher, damit auch der kürzeste Reiter in einem schmalen Widget Platz zum Tippen und für ein Zeichen behält.
+     */
+    private val TAB_WEIGHT = mapOf(Section.TIMETABLE to 6, Section.HOMEWORK to 5, Section.EXAMS to 7,
+        Section.CLASSREG to 8, Section.ABSENCES to 9, Section.MESSAGES to 8)
+
+    /**
+     * Schriftgröße der Reiter in sp: 12 sp, solange jede Beschriftung (fett, damit der gewählte Reiter auch passt) in
+     * ihren Anteil der Zeile passt; in einem schmaleren Widget kleiner bis 9 sp, den Rest kürzt der Text mit „…“.
+     */
+    private fun tabSize(ctx: Context, id: Int, tabs: List<Section>): Float {
+        val dm = ctx.resources.displayMetrics
+        val width = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
+            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
+        val free = width - 24 - 4   // Rand 2 × 12, rechts 4 wie die Trennlinie
+        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            typeface = Typeface.DEFAULT_BOLD
+            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, dm)
+        }
+        val sum = tabs.sumOf { TAB_WEIGHT.getValue(it) }.toFloat()
+        var size = 12f
+        for (t in tabs) {
+            val share = free * TAB_WEIGHT.getValue(t) / sum - 2   // 2 dp Reserve: Rundung und etwas anderes Maß des TextViews
+            val natural = paint.measureText(t.tab) / dm.density
+            if (natural > share) size = minOf(size, 12f * share / natural)
+        }
+        return (Math.floor(size * 2.0) / 2.0).toFloat().coerceIn(9f, 12f)
     }
 
     /**
