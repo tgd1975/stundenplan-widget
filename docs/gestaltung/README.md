@@ -191,8 +191,7 @@ einem Symbol in derselben Zeile.
 **Plattformgrenze Android (laufende Stunde bei wenig Platz):** Das Widget scrollt nach jedem Neuzeichnen (Stundenwechsel, Abruf)
 mit `setScrollPosition` zur laufenden Stunde. Die Liste richtet ein Ziel unterhalb am unteren Rand aus, deshalb ist das Ziel die
 Zeile der laufenden Stunde plus die geschätzten sichtbaren Zeilen minus eins; die Zahl der Zeilen schätzt `WidgetRenderer.visibleRows`
-vorsichtig aus der Höhe des Widgets. Die laufende Stunde steht damit oben oder, bei einer Fehlschätzung, ein bis zwei Zeilen darunter,
-nie außerhalb. Auf einem echten Startbildschirm ist das nicht geprüft; die CI-Bilder legen die Wirkung mit `setSelectionFromTop` nach.
+vorsichtig aus der Höhe des Widgets. Die laufende Stunde steht damit oben oder, bei einer Fehlschätzung, ein bis zwei Zeilen darunter. Auf einem echten Startbildschirm ist das nicht geprüft; die CI-Bilder legen die Wirkung mit `setSelectionFromTop` nach.
 
 **Plattformgrenze iPhone (Widgets):** Die Widgets nehmen die Systemstile von SwiftUI (`headline`, `subheadline`,
 `caption`, `caption2`) und nicht die festen Größen der Tabelle: das Fach steht mit 12 (`caption`, SemiBold) statt 15, Uhrzeit,
