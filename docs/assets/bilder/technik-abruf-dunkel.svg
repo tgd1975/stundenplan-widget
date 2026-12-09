@@ -8,14 +8,15 @@
     .klein { font-size: 12px; fill: #a8a59c; }
     .pfeiltext { font-size: 12.5px; font-weight: 600; }
     .kasten { fill: #252522; stroke: #34332f; stroke-width: 1.5; }
-    .form { fill: #4a4842; }
-    .form-klein { fill: #d6d3c9; }
+    .form { fill: #f1eee4; }
+    .form-text { fill: #1d1d1b; }
+    .form-klein { fill: #5c5a54; }
     .daten { fill: #f5c400; }
     .daten-text { fill: #1d1d1b; }
     .eigen { fill: #2b45d4; }
     .eigen-text { fill: #ffffff; }
     .pfeil { stroke-width: 1; stroke-linejoin: round; }
-    .pfeil.form { stroke: #a8a59c; }
+    .pfeil.form { stroke: #f1eee4; }
     .pfeil.daten { stroke: #a88600; }
   </style>
 
@@ -23,7 +24,7 @@
   <rect class="kasten" x="16" y="12" width="448" height="112" rx="12"/>
   <text class="titel" x="240" y="36" text-anchor="middle">WebUntis-Server</text>
   <rect class="form" x="32" y="50" width="168" height="58" rx="8"/>
-  <text class="name" x="116" y="74" text-anchor="middle">Darstellung</text>
+  <text class="name form-text" x="116" y="74" text-anchor="middle">Darstellung</text>
   <text class="klein form-klein" x="116" y="94" text-anchor="middle">Knöpfe, Farben, Menüs</text>
   <rect class="daten" x="216" y="50" width="232" height="58" rx="8"/>
   <text class="name daten-text" x="332" y="74" text-anchor="middle">Daten</text>
@@ -41,7 +42,7 @@
   <rect class="kasten" x="16" y="230" width="210" height="114" rx="12"/>
   <text class="titel" x="121" y="255" text-anchor="middle">Browser</text>
   <rect class="form" x="28" y="268" width="100" height="30" rx="6"/>
-  <text class="name" x="78" y="288" text-anchor="middle">Darstellung</text>
+  <text class="name form-text" x="78" y="288" text-anchor="middle">Darstellung</text>
   <rect class="daten" x="136" y="268" width="78" height="30" rx="6"/>
   <text class="name daten-text" x="175" y="288" text-anchor="middle">Daten</text>
   <text class="klein" x="121" y="326" text-anchor="middle">holt beides vom Server</text>
