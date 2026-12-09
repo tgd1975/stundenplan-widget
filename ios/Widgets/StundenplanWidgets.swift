@@ -6,7 +6,7 @@ import WidgetKit
  * Mitteilungen, Sammel, Übersicht.
  *
  * Aktualisierung: Jede Timeline lädt zuerst fällige Zugänge (Einstellung „Aktualisieren alle …“),
- * dann liegen Einträge zu jedem Stundenbeginn/-ende, um Mitternacht und (Chanukka) um 16 Uhr bereit –
+ * dann liegen Einträge zu jedem Stundenbeginn/-ende und um Mitternacht bereit –
  * das Neuzeichnen braucht kein Netz. iOS entscheidet selbst, wie oft es Timelines tatsächlich anfordert.
  */
 
@@ -53,7 +53,7 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
         return Entry(date: Date(), screen: s, kind: kind, stateKey: key)
     }
 
-    /** Einträge ab jetzt bis morgen: zu jedem Stundenwechsel, um Mitternacht und um 16 Uhr (Chanukka). */
+    /** Einträge ab jetzt bis morgen: zu jedem Stundenwechsel und um Mitternacht. */
     private func entries(_ c: Intent, _ cfg: Config, from now: Date) -> [Entry] {
         let key = stateKey(kind, c.kidId, c.sectionKeys)
         let st = Phone.store.widgetState(key)
@@ -61,7 +61,7 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
         let accounts = Phone.store.views(cfg)
         let lessons = accounts.flatMap { $0.data.children.flatMap { $0.lessons } }
         let loading = Phone.store.runState.isLoading
-        let times = EntryTimes.times(lessons: lessons, theme: cfg.theme, from: now)
+        let times = EntryTimes.times(lessons: lessons, from: now)
         return times.enumerated().map { i, d in
             Entry(date: d, screen: Present.screen(kind, accounts, cfg.aliases, cfg.display, spec, DateTime(date: d),
                                                   loading: i == 0 && loading, look: cfg.look),

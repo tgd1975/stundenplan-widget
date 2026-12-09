@@ -598,11 +598,12 @@ def auslesen() -> dict:
 
 # =========================================================================== Feste
 JAHRE = range(2023, 2036)
-# (Name, Design, Fest, Verschiebung, Uhrzeit). Chanukka: ab 16 Uhr brennt schon das Licht des nächsten Abends.
+# (Name, Design, Fest, Verschiebung, Uhrzeit). Chanukka: ganztägig, die Uhrzeit spielt keine Rolle (0 und 23 Uhr zeigen dasselbe).
 VERLAEUFE = [
     ("standard", "standard", "", 0, 12), ("saisonal", "saisonal", "", 0, 12), ("farbvorlage_ozean", "ozean", "", 0, 12),
     ("weihnachten", "saisonal", "weihnachten", 0, 12),
-    ("chanukka_mittags", "saisonal", "chanukka", 0, 12), ("chanukka_abends", "saisonal", "chanukka", 0, 17),
+    ("chanukka_mitternacht", "saisonal", "chanukka", 0, 0), ("chanukka_mittags", "saisonal", "chanukka", 0, 12),
+    ("chanukka_spaetabends", "saisonal", "chanukka", 0, 23),
     ("ramadan", "saisonal", "ramadan", 0, 12), ("ramadan_minus_2", "saisonal", "ramadan", -2, 12),
     ("ramadan_plus_2", "saisonal", "ramadan", 2, 12),
 ]

@@ -72,6 +72,31 @@ class Festivals(unittest.TestCase):
             self.assertLessEqual(abs((eid - dt.date.fromisoformat(e)).days), 1)
         self.assertEqual(2, len(feste.ramadan_ranges(2030)))   # Jänner und Dezember 2030
 
+    def test_hanukkah_all_day(self):
+        """Tageswechsel um Mitternacht: Lichter n = min(8, Tage seit dem Tag des 1. Abends + 1), 0–24 Uhr, in mehreren Jahren."""
+        for y in (2026, 2027, 2035):
+            first = feste.hanukkah_first_day(y)
+            eve = first - dt.timedelta(days=1)
+            for k in range(-2, 12):
+                d = eve + dt.timedelta(days=k)
+                soll = 0 if k < 0 or k > 8 else min(8, k + 1)
+                if soll and (d.month, d.day) in ((12, 31), (1, 1)):
+                    soll = -1   # Silvester und Neujahr gehen vor
+                for uhr in ("00:00", "07:30", "15:59", "16:00", "23:59"):
+                    t = self.at(f"{d.isoformat()} {uhr}", self.HANUKKAH)
+                    if soll == -1:
+                        self.assertEqual("neujahr", t.key, f"{d} {uhr}")
+                    elif soll:
+                        self.assertEqual(("chanukka", f"chanukka{soll}", soll), (t.key, t.ornament, t.candles), f"{d} {uhr}")
+                    else:
+                        self.assertNotEqual("chanukka", t.key, f"{d} {uhr}")
+        self.assertEqual([1, 2, 3, 4, 5, 6, 7, 8, 8], [self.at(f"2026-12-{t} 12:00", self.HANUKKAH).candles for t in range(4, 13)])   # 2026
+        self.assertEqual([1, 2, 3, 4, 5, 6, 7], [self.at(f"2027-12-{t} 12:00", self.HANUKKAH).candles for t in range(24, 31)])   # 2027/28: 31.12. und 1.1. Feuerwerk
+        self.assertEqual(["neujahr", "neujahr", "winter"], [self.at(t, self.HANUKKAH).key for t in ("2027-12-31 12:00", "2028-01-01 12:00", "2028-01-02 12:00")])
+        self.assertEqual([1, 2, 3, 4, 5, 6], [self.at(f"2035-12-{t} 12:00", self.HANUKKAH).candles for t in range(25, 31)])   # 2035/36: danach Feuerwerk,
+        self.assertEqual(["neujahr", "neujahr", "chanukka", "winter"], [self.at(t, self.HANUKKAH).key for t in ("2035-12-31 12:00", "2036-01-01 12:00", "2036-01-02 12:00", "2036-01-03 12:00")])
+        self.assertEqual(8, self.at("2036-01-02 00:00", self.HANUKKAH).candles)   # am 2. Jänner 2036 der 8er
+
     def test_advent(self):
         self.assertEqual(dt.date(2026, 11, 29), feste.advent_sunday(2026, 1))
         self.assertEqual(dt.date(2026, 12, 20), feste.advent_sunday(2026, 4))
@@ -80,11 +105,11 @@ class Festivals(unittest.TestCase):
         self.assertEqual("standard", self.at("2026-12-24 10:00", feste.ThemeSettings()).key)
         self.assertEqual("winter", self.at("2026-12-24 10:00", feste.ThemeSettings("saisonal")).key)   # kein Fest gewählt
         h = self.at("2026-12-06 10:00", self.HANUKKAH)
-        self.assertEqual(("chanukka", 2), (h.key, h.candles))
-        self.assertEqual("winter", self.at("2026-12-04 15:00", self.HANUKKAH).key)   # Chanukka erst ab dem Abend
-        self.assertEqual(1, self.at("2026-12-04 17:00", self.HANUKKAH).candles)
+        self.assertEqual(("chanukka", 3), (h.key, h.candles))   # ganztägig: der 6.12. zeigt das Licht des Abends (3.)
+        self.assertEqual("winter", self.at("2026-12-03 23:59", self.HANUKKAH).key)   # davor nichts
+        self.assertEqual(("chanukka1", 1), (self.at("2026-12-04 00:00", self.HANUKKAH).ornament, self.at("2026-12-04 15:00", self.HANUKKAH).candles))   # ab Mitternacht
         self.assertEqual("winter", self.at("2026-12-24 10:00", self.HANUKKAH).key)   # kein Weihnachten bei Chanukka
-        self.assertEqual(("chanukka", 2), (self.at("2027-12-26 10:00", self.HANUKKAH).key, self.at("2027-12-26 10:00", self.HANUKKAH).candles))
+        self.assertEqual(("chanukka", 3), (self.at("2027-12-26 10:00", self.HANUKKAH).key, self.at("2027-12-26 10:00", self.HANUKKAH).candles))
         self.assertEqual("weihnachten", self.at("2027-12-26 10:00", self.XMAS).key)
         self.assertEqual("advent2", self.at("2026-12-06 10:00", self.XMAS).ornament)   # kein Chanukka bei Weihnachten
         self.assertEqual(["advent1", "strohstern", "advent2", "geschenk", "krippe", "weihnachten", "engel", "weihnachten"],   # Kranz nur am Adventsonntag, sonst ein Tagesbild, dann Krippe, Baum, Engel

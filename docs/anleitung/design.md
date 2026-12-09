@@ -171,14 +171,14 @@ Weihnachten beginnt mit dem Advent und endet am 6. Jänner. Das Bild im Kopf wec
 
 ### Chanukka
 
-Chanukka wandert durchs Jahr. Die Widgets berechnen den Termin selbst. Es beginnt am Vorabend ab
-16 Uhr und kann bis in den Jänner reichen.
+Chanukka wandert durchs Jahr. Die Widgets berechnen den Termin selbst. Es beginnt am Tag des
+ersten Abends um Mitternacht und kann bis in den Jänner reichen.
 
 <div class="sw-zeichen sw-feste" markdown>
 
 | Im Widget | Wann | Bild im Kopf |
 |---|---|---|
-| ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-hell.png#only-light) ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-dunkel.png#only-dark) | **Acht Tage**, ab 16 Uhr am Vorabend | Der Leuchter mit den Lichtern des Abends. Ab 16 Uhr kommt das nächste dazu. |
+| ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-hell.png#only-light) ![Stundenplan an Chanukka mit dem Leuchter im Kopf](../assets/bilder/android-stundenplan-chanukka-dunkel.png#only-dark) | **Vom Tag des ersten Abends bis zum letzten Tag** (neun Kalendertage), jeweils ab Mitternacht | Der Leuchter mit den Lichtern des heutigen Abends. Um Mitternacht kommt ein Licht dazu. Am letzten und vorletzten Tag brennen alle acht. |
 
 </div>
 
