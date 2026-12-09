@@ -361,6 +361,9 @@ final class AbrufTests: XCTestCase {
         let web = pfade("classreg/classregevents")
         XCTAssertEqual(web.count, 1)
         XCTAssertTrue(truthy(web[0]["cookie"]) && !truthy(web[0]["auth"]))   // Sitzungs-Cookie wie bei den Abwesenheiten
+        let start = verlauf.filter { $0.s("path") == "/WebUntis/" }
+        XCTAssertEqual(start.count, 1)
+        XCTAssertTrue(!truthy(start[0]["cookie"]) && !truthy(start[0]["auth"]))   // die Startseite geht ohne Cookie und Token (SI-4)
         for status in [400, 403, 404, 405] {   // abgewiesen: Rückfall auf JSON-RPC
             config("reset=1&classregWeb=\(status)")
             let cd = try abruf("max").children[0]

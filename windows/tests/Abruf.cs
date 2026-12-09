@@ -156,6 +156,9 @@ partial class T
             MockConfig("reset=1");
             var gut = Abruf("max", null);
             Check("kein Web-Abruf mit Rückfall bei Erfolg: getClassregEvents wird nicht gerufen", Calls("getClassregEvents").Count == 0 && PathCount("classreg/classregevents") == 1, "");
+            int startseiten = 0; bool ohneCookie = true;
+            foreach (var e in trail) if (Json.Str(e, "path") == "/WebUntis/") { startseiten++; if (Json.Str(e, "cookie").Length > 0 || Json.Str(e, "auth").Length > 0) ohneCookie = false; }
+            Check("Startseite: ein Abruf ohne Cookie und Token (SI-4)", startseiten == 1 && ohneCookie, startseiten.ToString());
             foreach (int status in new[] { 400, 403, 404, 405 })
             {
                 MockConfig("reset=1&classregWeb=" + status);

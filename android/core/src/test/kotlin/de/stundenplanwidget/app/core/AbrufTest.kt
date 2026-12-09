@@ -349,6 +349,9 @@ class AbrufTest {
         val web = pfade("classreg/classregevents")
         assertEquals(1, web.size)
         assertTrue(!web[0].isNull("cookie") && web[0].isNull("auth"))   // Sitzungs-Cookie wie bei den Abwesenheiten
+        val start = verlauf.filter { it.getString("path") == "/WebUntis/" }
+        assertEquals(1, start.size)
+        assertTrue(start[0].isNull("cookie") && start[0].isNull("auth"))   // die Startseite geht ohne Cookie und Token (SI-4)
         for (status in listOf(400, 403, 404, 405)) {   // abgewiesen: Rückfall auf JSON-RPC
             config("reset=1&classregWeb=$status")
             val cd = abruf("max").children[0]

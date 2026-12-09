@@ -521,6 +521,9 @@ class AbrufRobust(unittest.TestCase):
         web = [x for x in self.verlauf if x["path"].endswith("classreg/classregevents")]
         self.assertEqual(1, len(web))
         self.assertTrue(web[0]["cookie"] and not web[0]["auth"])   # Sitzungs-Cookie wie bei den Abwesenheiten
+        start = [x for x in self.verlauf if x["path"] == "/WebUntis/"]
+        self.assertEqual(1, len(start))
+        self.assertEqual((None, None), (start[0]["cookie"], start[0]["auth"]))   # die Startseite geht ohne Cookie und Token (SI-4)
         for status in (400, 403, 404, 405):   # abgewiesen: Rückfall auf JSON-RPC
             self.config(f"reset=1&classregWeb={status}")
             acc = self.abruf("max")
