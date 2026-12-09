@@ -21,7 +21,7 @@ kein Text dazu.
     5. Für einen Geburtstag wählst du bei **Kinder** ein Kind und klickst auf **Ändern**.
     6. Klick auf **Speichern**.
 
-    <div class="sw-schmuck" markdown>
+    <div class="sw-einstellung sw-schieben" markdown>
     ![Einstellungen unter Windows: die Auswahl des Designs und des Fests](../assets/bilder/windows-einstellung_design-standard-hell.png)
     </div>
 
@@ -234,7 +234,7 @@ Alle sehen es, auch ohne gewähltes Fest.
 <div class="sw-erklaerung" markdown>
 
 Am Geburtstag zeigt das Widget dieses Kindes Ballons. Die Übersicht zeigt sie, wenn eines der
-Kinder Geburtstag hat, die diese Übersicht zeigt.
+Kinder in dieser Übersicht Geburtstag hat.
 
 Du trägst den Geburtstag bei jedem Kind ein, zum Beispiel `14.03.`. Ein Jahr dahinter ist erlaubt.
 Die Widgets zeigen es aber nicht.

@@ -147,26 +147,26 @@ zusammen.
 
 Die Dateien der Widgets liegen in `~/.local/share/stundenplan-widget/widgets/`.
 
-Die Änderung hält nicht von selbst. Das Programm schreibt die Dateien neu:
+Die Änderung bleibt nicht dauerhaft. Das Programm schreibt die Dateien neu:
 
 - bei jeder Änderung im Einstellungsfenster
 - bei **Zeile**, **Spalte** und **Block** immer wieder, sobald ein Widget neu zeichnet
 - beim Design **Jahreszeiten**
 
-Nur bei der Anordnung **Frei** und ohne Jahreszeiten bleibt sie, bis du im Einstellungsfenster
-etwas änderst. Ein Update der Widgets lässt die Datei stehen. Einen dauerhaften Weg gibt es noch
+Am längsten hält sie bei der Anordnung **Frei** ohne Jahreszeiten: bis zur nächsten Änderung im
+Einstellungsfenster. Ein Update der Widgets lässt die Datei stehen. Einen dauerhaften Weg gibt es noch
 nicht. Schreib dazu ein [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
 
 ## So öffnest du die Info
 
 Öffne im Einstellungsfenster oben rechts das Menü ☰ und wähle **Info zu Stundenplan-Widget**.
 Dort steht auch die **Fehlerbehandlung** mit **Diagnose erstellen …**. Alles dazu steht auf der
-Seite [Info und Diagnose](diagnose.md). Im Terminal geht die Diagnose mit `diagnose`.
+Seite [Info und Diagnose](diagnose.md), auch der Befehl für das Terminal.
 
 ## Wenn etwas nicht geht
 
 Such zuerst in den [Häufigen Fragen](faq.md). Zeigt das Widget alte Daten, lade neu. Klick im
-Einstellungsfenster auf den Knopf ⟳ oben links oder gib im Terminal `python3 $P refresh` ein. Hilft
+Einstellungsfenster auf den Knopf ⟳ oben links oder gib im Terminal `python3 ~/.local/share/stundenplan-widget/stundenplan.py refresh` ein. Hilft
 das nicht, erstell eine [Diagnose](diagnose.md#so-erstellst-du-eine-diagnose).
 
 ## So aktualisierst du die Widgets

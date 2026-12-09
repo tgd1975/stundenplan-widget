@@ -122,7 +122,8 @@ auch [in der App](#so-ladst-du-in-der-app-neu). Hilft das nicht, erstell eine
 
 ## So lädst du in der App neu
 
-Öffne die App und zieh die Anzeige nach unten. Du kannst auch bei den Zugängen auf **Jetzt
+Öffne die App und zieh die Anzeige nach unten. Die App öffnet sich auch, wenn du im Widget neben
+die Einträge tippst. Du kannst auch bei den Zugängen auf **Jetzt
 aktualisieren** tippen. Beim Öffnen lädt die App auch von selbst, wenn die Daten alt sind.
 
 ## So aktualisierst du die App

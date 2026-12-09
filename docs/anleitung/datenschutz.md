@@ -60,17 +60,17 @@ Internet etwas. Entfernst du einen Zugang, werden diese Daten gelöscht.
 
 ## Fehlerprotokolle
 
-Stürzt etwas ab oder geht im Hintergrund etwas schief, bleibt eine kurze Spur. Darin stehen die
-Art des Fehlers und die Stelle im Programm. Namen, Texte und Zugangsdaten stehen nicht darin. Die
-Spur verlässt dein Gerät nie von selbst.
+Stürzt etwas ab oder geht im Hintergrund etwas schief, bleibt ein kurzes Fehlerprotokoll. Darin stehen die
+Art des Fehlers und die Stelle im Programm. Namen, Texte und Zugangsdaten stehen nicht darin. Es
+verlässt dein Gerät nie von selbst. Wird eine Datei zu groß, beginnt sie neu.
 
 | Gerät | Was und wo |
 |---|---|
-| Windows | Die Datei `error.log` im Ordner `%APPDATA%\StundenplanWidget`. Sie nennt auch die Zeit. Wird sie zu groß, beginnt sie neu. |
+| Windows | Die Datei `error.log` im Ordner `%APPDATA%\StundenplanWidget`. Sie nennt auch die Zeit. |
 | Mac | Die Datei `error.log` im Ordner `~/Library/Application Support/StundenplanWidget`. Sie nennt auch die Zeit. |
 | iPhone | Die Datei `error.log` im privaten Ordner der App. Sie nennt auch die Zeit. |
 | Android | Die Datei `crash.txt` im privaten Speicher der App. Sie nennt auch die Zeit, die Version von App und Android und das Gerätemodell. Beim nächsten Öffnen zeigt die App den Bericht. Du kannst ihn mit **Kopieren** oder **Teilen** weitergeben. Mit **Weiter** verschwindet die Datei, beim Deinstallieren der App ebenfalls. |
-| Linux | Es gibt keine Datei. Ein unerwarteter Fehler steht als kurzer Satz im Journal deiner Sitzung oder in `.xsession-errors`. |
+| Linux | Es gibt keine Datei. Ein Fehler erscheint nur als kurzer Satz in den Meldungen deiner Sitzung. |
 
 ## Die Diagnose-Datei
 

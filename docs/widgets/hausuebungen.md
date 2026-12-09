@@ -30,26 +30,24 @@ Das Widget zeigt, welche Hausübungen offen sind und bis wann.
 |---|---|---|
 | ![Mathematik, fällig morgen, in Orange](../assets/bilder/android-hausuebungen_bald-standard-hell.png#only-light) ![Mathematik, fällig morgen, in Orange](../assets/bilder/android-hausuebungen_bald-standard-dunkel.png#only-dark) | **Bald fällig:** oranger Balken und Termin. | Die Hausübung ist heute oder morgen fällig. |
 | ![Deutsch in Grau mit Häkchen](../assets/bilder/android-hausuebungen_erledigt-standard-hell.png#only-light) ![Deutsch in Grau mit Häkchen](../assets/bilder/android-hausuebungen_erledigt-standard-dunkel.png#only-dark) | **Erledigt:** grau mit Häkchen. | Sie ist in WebUntis als erledigt eingetragen. |
+| | **Überfällig:** ganz oben und rot. | Der Termin ist vorbei, und sie ist nicht erledigt. Nur mit der Einstellung **Überfällige Hausübungen zeigen (bis 7 Tage)**. |
 
 </div>
-
-Überfällige Hausübungen haben kein eigenes Bild. Sie stehen ganz oben und sind rot. Sie erscheinen nur,
-wenn du die Einstellung **Überfällige Hausübungen zeigen (bis 7 Tage)** einschaltest.
 
 ## Was wann zu sehen ist
 
 - Oben stehen die offenen Hausübungen. Was zuerst fällig ist, steht zuerst.
 - Erledigte stehen darunter, bis ihr Termin vorbei ist.
 - Das Widget zeigt, was ab heute fällig ist. Es schaut vier Wochen voraus.
-- Eine Hausübung, die vor heute fällig war und nicht erledigt ist, nennt man überfällig. Sie
-  verschwindet, solange die Einstellung ausgeschaltet ist.
+- Ist der Termin vorbei und die Hausübung nicht erledigt, ist sie überfällig. Sie verschwindet,
+  außer du schaltest **Überfällige Hausübungen zeigen (bis 7 Tage)** ein.
 - Eine erledigte Hausübung mit vergangenem Termin verschwindet immer.
 
 ## Einstellungen
 
 - **Kind:** ein bestimmtes Kind oder alle zum Wechseln. Wie du das einstellst, steht unter
   [Bedienung](bedienung.md).
-- **Überfällige Hausübungen zeigen:** Ausgeschaltet zeigt das Widget nur, was ab heute fällig ist.
+- **Überfällige Hausübungen zeigen (bis 7 Tage):** Ausgeschaltet zeigt das Widget nur, was ab heute fällig ist.
   Eingeschaltet stehen nicht erledigte Hausübungen mit vergangenem Termin ganz oben in Rot. Das gilt
   bis sieben Tage nach dem Termin. Das hilft, wenn eure Schule Hausübungen nie als erledigt abhakt.
 - Die Einstellung gilt für jedes Widget einzeln. Sie gilt auch für die Hausübungen im

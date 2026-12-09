@@ -32,7 +32,7 @@ Schulname daraus.
 ## So testest du die Verbindung
 
 Wähle **Verbindung testen**. Unter Linux heißt der Knopf **Prüfen und speichern**. Du siehst für
-jedes Kind, was dein Konto lesen darf. Hier steht der Text für das Handy in kurzen Zeilen:
+jedes Kind, was dein Konto lesen darf. Je nach Breite bricht die Anzeige die Zeilen um:
 
 ```text
 Verbindung OK.
