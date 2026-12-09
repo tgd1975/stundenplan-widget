@@ -123,13 +123,63 @@ class AgainstMock(unittest.TestCase):
         self.assertNotIn("exams", acc.children[0].errors)
 
     def test_classreg_method_missing(self):
+        """Web-Abruf abgewiesen und JSON-RPC -32601: erst dann „nicht freigegeben“."""
+        urllib.request.urlopen(MOCK + "/_config?classregWeb=404&classreg=0").read()
+        try:
+            acc = u.fetch_account(MOCK, "gym-musterstadt", "eltern", "geheim")
+        finally:
+            urllib.request.urlopen(MOCK + "/_config?classregWeb=200&classreg=1").read()
+        self.assertEqual(u.CLASSREG_NOT_OFFERED, acc.children[0].errors["classreg"])
+        self.assertNotIn("absences", acc.children[0].errors)    # Abwesenheiten kommen trotzdem
+
+    def test_classreg_ueber_den_web_abruf(self):
+        """Ohne JSON-RPC (-32601) kommen die Einträge über api/classreg/classregevents – kein „nicht freigegeben“."""
         urllib.request.urlopen(MOCK + "/_config?classreg=0").read()
         try:
             acc = u.fetch_account(MOCK, "gym-musterstadt", "eltern", "geheim")
         finally:
             urllib.request.urlopen(MOCK + "/_config?classreg=1").read()
-        self.assertEqual(u.CLASSREG_NOT_OFFERED, acc.children[0].errors["classreg"])
-        self.assertNotIn("absences", acc.children[0].errors)    # Abwesenheiten kommen trotzdem
+        max_, mia = acc.children
+        self.assertEqual({}, max_.errors)
+        eintraege = [c for c in max_.classreg if c.kind == "entry"]
+        self.assertEqual([("Hausübung vergessen", "Deutsch", ""), ("Mitarbeit", "Mathematik", "Sehr gute Mitarbeit bei der Gruppenarbeit")],
+                         [(c.title, c.subject, c.text) for c in eintraege])   # Zahl- und ISO-Format, Grund oder Kategorie
+        self.assertTrue(all(c.date > 20200101 for c in eintraege))
+        self.assertEqual([("Turnsachen vergessen", "Sport")], [(c.title, c.subject) for c in mia.classreg if c.kind == "entry"])
+
+    def test_classreg_nur_zeilen_des_kindes(self):
+        urllib.request.urlopen(MOCK + "/_config?classregFremd=1").read()
+        try:
+            acc = u.fetch_account(MOCK, "gym-musterstadt", "max", "geheim")
+        finally:
+            urllib.request.urlopen(MOCK + "/_config?classregFremd=0").read()
+        titel = [c.title for c in acc.children[0].classreg if c.kind == "entry"]
+        self.assertEqual(["Hausübung vergessen", "Mitarbeit", "Ohne Kennung"], titel)   # fremdes Kind weg, ohne studentId bleibt
+
+    def test_server_version_aus_der_startseite(self):
+        acc = u.fetch_account(MOCK, "gym-musterstadt", "max", "geheim")
+        self.assertEqual("2027.5.4", acc.serverVersion)
+        self.assertEqual("2027.5.4", u.account_from_json(u.account_to_json(acc)).serverVersion)   # Zwischenspeicher
+        for startseite in (0, 2):   # 404 und eine Seite ohne Version: unbekannt, kein Fehler
+            urllib.request.urlopen(MOCK + f"/_config?startseite={startseite}").read()
+            try:
+                acc = u.fetch_account(MOCK, "gym-musterstadt", "max", "geheim")
+            finally:
+                urllib.request.urlopen(MOCK + "/_config?startseite=1").read()
+            self.assertEqual(("", ""), (acc.serverVersion, acc.error))
+            self.assertEqual({}, acc.children[0].errors)
+
+    def test_version_nur_aus_ziffern(self):
+        for html, erwartet in (('<script src="https://c.example/WebUntis/static/2027.5.4/a.js">', "2027.5.4"),
+                               ('static/2026.11.12/x static/2027.1.1/y', "2026.11.12"),
+                               ('static/abc.1.2/', ""), ('static/2027.5/', ""), ("", ""),
+                               ('static/2027.5.4"><script>alert(1)</script>', "2027.5.4")):
+            with mock.patch.object(u, "_http", return_value=(200, html)):
+                self.assertEqual(erwartet, u.Session(f"https://{SERVER}", "x").server_version(), html)
+        with mock.patch.object(u, "_http", return_value=(404, 'static/2027.5.4/')):
+            self.assertEqual("", u.Session(f"https://{SERVER}", "x").server_version())
+        with mock.patch.object(u, "_http", side_effect=u.UntisError(0, "weg", connection=True)):
+            self.assertEqual("", u.Session(f"https://{SERVER}", "x").server_version())
 
     def test_bad_login(self):
         with self.assertRaises(u.UntisError) as e:
@@ -140,6 +190,9 @@ class AgainstMock(unittest.TestCase):
         with mock.patch.object(u, "SEARCH_URLS", []):   # RFB-21: bei einer Fehlantwort nie auf die echte Schulsuche ausweichen
             r = u.search_schools("muster", [MOCK + "/schoolquery2"])
         self.assertEqual("gym-musterstadt", r[0]["loginName"])
+
+
+VERSION_UNGEPRUEFT = "Unerwartete Antwort – mit WebUntis 2027.5.4 nicht geprüft."   # fester Text (gemeinsam/texte.json)
 
 
 class AbrufRobust(unittest.TestCase):
@@ -262,10 +315,25 @@ class AbrufRobust(unittest.TestCase):
         self.config(f"fehler={self.REST[:-1]}/classreg/homework/list:kaputt")
         acc = self.abruf()
         for cd in acc.children:
-            self.assertEqual({"homework": u.UNEXPECTED}, cd.errors)
-            self.assertEqual({"homework": "0: " + u.UNEXPECTED}, cd.errorsReport)
+            self.assertEqual({"homework": VERSION_UNGEPRUEFT}, cd.errors)   # Anzeige: mit der Version der Schule
+            self.assertEqual({"homework": "0: " + u.UNEXPECTED}, cd.errorsReport)   # Diagnose: fester Text (SI-7)
             self.assertTrue(cd.lessons and cd.exams)
         self.assertEqual("", acc.error)
+
+    def test_unerwartete_antwort_ohne_bekannte_version_ohne_hinweis(self):
+        self.config("startseite=0")
+        self.config(f"fehler={self.REST[:-1]}/classreg/homework/list:kaputt")
+        acc = self.abruf()
+        self.assertEqual({"homework": u.UNEXPECTED}, acc.children[0].errors)
+        self.assertEqual("", acc.serverVersion)
+
+    def test_nur_unerwartete_antworten_nennen_die_version(self):
+        """Verbindungsfehler und 403 bleiben, wie sie sind."""
+        self.config(f"fehler={self.REST}messages:403,classreg/absences:503")
+        acc = self.abruf("max")
+        self.assertEqual(["absences"], list(acc.children[0].errors))
+        self.assertNotIn("nicht geprüft", acc.children[0].errors["absences"])
+        self.assertTrue(acc.messagesError and "nicht geprüft" not in acc.messagesError)
 
     def test_bereich_mit_html_statt_json(self):
         self.config(f"fehler={self.REST}exams:keinjson")
@@ -275,16 +343,24 @@ class AbrufRobust(unittest.TestCase):
         self.assertTrue(acc.children[0].homework)
 
     def test_bereich_mit_text_statt_liste_im_rpc(self):
-        self.config("fehler=getClassregEvents:kaputt")
+        self.config("classregWeb=404&fehler=getClassregEvents:kaputt")
         acc = self.abruf()
         self.assertEqual(["classreg"], list(acc.children[0].errors))
+        self.assertTrue(acc.children[0].lessons)
+
+    def test_bereich_mit_text_statt_zeilen_im_web_abruf(self):
+        self.config("fehler=classreg/classregevents:kaputt")
+        acc = self.abruf()
+        self.assertEqual(["classreg"], list(acc.children[0].errors))
+        self.assertEqual(VERSION_UNGEPRUEFT, acc.children[0].errors["classreg"])
+        self.assertEqual([], [x for x in self.verlauf if x["method"] == "getClassregEvents"])   # keine Absage: kein Rückfall
         self.assertTrue(acc.children[0].lessons)
 
     def test_ausnahme_beim_auslesen_ist_ein_fehler_des_bereichs(self):
         with mock.patch.object(u, "parse_exam_rest", side_effect=KeyError("x")):
             acc = self.abruf()
         for cd in acc.children:
-            self.assertEqual({"exams": u.UNEXPECTED}, cd.errors)
+            self.assertEqual({"exams": VERSION_UNGEPRUEFT}, cd.errors)
             self.assertTrue(cd.homework and cd.lessons)
 
     def test_unmoegliche_tage_zaehlen_nicht(self):
@@ -336,7 +412,7 @@ class AbrufRobust(unittest.TestCase):
         self.assertEqual(sorted(c.kind for c in gut.children[0].classreg), sorted(c.kind for c in acc.children[0].classreg))
         self.assertEqual(["absences"], list(acc.children[0].errors))
         self.config("reset=1")
-        self.config("fehler=getClassregEvents:abbruch")
+        self.config("fehler=classreg/classregevents:abbruch")
         acc = self.abruf(previous=gut)
         self.assertEqual(sorted(c.kind for c in gut.children[0].classreg), sorted(c.kind for c in acc.children[0].classreg))
         self.assertEqual(["classreg"], list(acc.children[0].errors))
@@ -421,7 +497,7 @@ class AbrufRobust(unittest.TestCase):
         self.assertEqual(([], {}), (acc.children[0].lessons, acc.children[0].errors))   # Ferien: kein Fehler
 
     def test_klassenbuch_ohne_element_bei_32602(self):
-        self.config("classregElement=0")
+        self.config("classregWeb=404&classregElement=0")
         acc = self.abruf("max")
         self.assertEqual([True, False], [x["element"] for x in self.verlauf if x["method"] == "getClassregEvents"])
         self.assertEqual(2, len([c for c in acc.children[0].classreg if c.kind == "entry"]))
@@ -435,8 +511,30 @@ class AbrufRobust(unittest.TestCase):
 
     def test_klassenbucheintraege_vor_abwesenheiten(self):
         self.abruf("max")
-        wege = [x["method"] if x["method"] == "getClassregEvents" else x["path"] for x in self.verlauf]
-        self.assertLess(wege.index("getClassregEvents"), next(i for i, w in enumerate(wege) if w.endswith("absences/students")))
+        wege = [x["path"] for x in self.verlauf]
+        self.assertLess(next(i for i, w in enumerate(wege) if w.endswith("classreg/classregevents")),
+                        next(i for i, w in enumerate(wege) if w.endswith("absences/students")))
+
+    def test_web_abruf_zuerst_json_rpc_nur_als_rueckfall(self):
+        self.abruf("max")
+        self.assertEqual([], [x for x in self.verlauf if x["method"] == "getClassregEvents"])
+        web = [x for x in self.verlauf if x["path"].endswith("classreg/classregevents")]
+        self.assertEqual(1, len(web))
+        self.assertTrue(web[0]["cookie"] and not web[0]["auth"])   # Sitzungs-Cookie wie bei den Abwesenheiten
+        for status in (400, 403, 404, 405):   # abgewiesen: Rückfall auf JSON-RPC
+            self.config(f"reset=1&classregWeb={status}")
+            acc = self.abruf("max")
+            self.assertEqual(2, len([c for c in acc.children[0].classreg if c.kind == "entry"]), status)
+            self.assertEqual({}, acc.children[0].errors, status)
+            self.assertIn("getClassregEvents", [x["method"] for x in self.verlauf], status)
+
+    def test_web_abruf_mit_verbindungsfehler_bleibt_ein_verbindungsfehler(self):
+        gut = self.abruf("max")
+        self.config("fehler=classreg/classregevents:503")
+        acc = self.abruf("max", previous=gut)
+        self.assertEqual(["classreg"], list(acc.children[0].errors))
+        self.assertEqual(sorted(c.kind for c in gut.children[0].classreg), sorted(c.kind for c in acc.children[0].classreg))
+        self.assertEqual([], [x for x in self.verlauf if x["method"] == "getClassregEvents"])   # kein Rückfall bei 503
 
 
 class Grundregeln(unittest.TestCase):

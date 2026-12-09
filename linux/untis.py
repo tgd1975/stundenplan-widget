@@ -187,6 +187,7 @@ class AccountData:
     fetchedAt: float = 0
     error: str = ""           # Kontofehler (Anmeldung, Netz)
     errorCode: int = 0
+    serverVersion: str = ""   # WebUntis-Version der Schule („2027.5.4“), leer = unbekannt
 
 
 ENUM_RE = re.compile(r"[A-Za-z0-9_-]{1,40}")   # ein Aufzählungswert: ohne Leerzeichen, höchstens 40 Zeichen
@@ -208,12 +209,13 @@ class UntisError(Exception):
     Veränderliches, bleibt fixed leer und gilt als message; sonst muss fixed angegeben werden."""
 
     def __init__(self, code: int, message: str, fixed: Optional[str] = None, connection: bool = False,
-                 account: bool = False):
+                 account: bool = False, unexpected: bool = False):
         super().__init__(message)
         self.code = code
         self.fixed = message if fixed is None else fixed
         self.connection = connection   # keine Antwort, Zeitüberschreitung oder 5xx: die letzten Daten bleiben (RFE-1)
         self.account = account         # Fehler des ganzen Zugangs (Anmeldung), nicht eines Bereichs
+        self.unexpected = unexpected   # die Antwort ließ sich nicht lesen (Aufbau anders als erwartet), kein Netz-/Rechtefehler
 
     def report(self) -> str:
         return f"{self.code}: {self.fixed}"
@@ -299,7 +301,18 @@ UNEXPECTED = texte.FEHLER_UNERWARTET_KURZ   # fester Text für jede Antwort, aus
 
 
 def unexpected() -> "UntisError":
-    return UntisError(0, UNEXPECTED)
+    return UntisError(0, UNEXPECTED, unexpected=True)
+
+
+def with_version(err: "UntisError", version: str) -> "UntisError":
+    """Eine unerwartete Antwort nennt die WebUntis-Version, mit der sie nicht geprüft ist (Anzeige). Der feste Text der
+    Diagnose bleibt wie er ist (SI-7: nichts vom Server); ohne bekannte Version und bei jedem anderen Fehler bleibt
+    alles beim Alten."""
+    if not err.unexpected or not version:
+        return err
+    out = UntisError(err.code, texte.fehler_unerwartet_version(version), err.fixed, err.connection, err.account,
+                     unexpected=True)
+    return out
 
 
 def guarded(fn, *args):
@@ -588,14 +601,21 @@ def connection_report(data: "AccountData") -> str:
             text += "\n   " + texte.test_nicht_verfuegbar("; ".join(errors))
     text += "\n\n" + (texte.test_mitteilungen_nicht_verfuegbar(data.messagesError) if data.messagesError
                        else texte.test_haken(messages_summary(len(data.messages))))
+    text += "\n\n" + (texte.test_webuntis_version(data.serverVersion) if data.serverVersion
+                       else texte.TEST_WEBUNTIS_VERSION_UNBEKANNT)
     if data.error:
         text += "\n\n" + texte.fehler_zeile(data.error)
     return text
 
 
-# getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die Schule
-# gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
+# Klassenbucheinträge holt zuerst der Web-Abruf (api/classreg/classregevents); getClassregEvents (JSON-RPC) ist nur der
+# Rückfall. Antwortet auch der mit -32601 („method not found“), ist das kein Fehler: die Schule gibt die Einträge für
+# Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
 CLASSREG_NOT_OFFERED = texte.FEHLER_KLASSENBUCH_NICHT_FREIGEGEBEN
+
+# Die Version steht in den Adressen der Skripte der Startseite (…/WebUntis/static/2027.5.4/…); nur Ziffern und Punkte
+# werden übernommen (SI-7: nie freier Text vom Server).
+VERSION_RE = re.compile(r"static/([0-9]{4}\.[0-9]{1,4}\.[0-9]{1,4})\b")
 
 RPC_ERRORS = {   # feste Texte (auch für Diagnose und Bericht)
     -8500: texte.RPC_8500,
@@ -746,7 +766,7 @@ class Session:
                 raise http_error(status, text, method)
             raise
         if not isinstance(root, dict):
-            raise UntisError(0, texte.fehler_unerwartet(method), texte.FEHLER_UNERWARTET_KURZ)
+            raise UntisError(0, texte.fehler_unerwartet(method), texte.FEHLER_UNERWARTET_KURZ, unexpected=True)
         if status >= 500 and "result" not in root and "error" not in root:
             raise http_error(status, text, method)
         self._record(f"rpc:{method}", status, root.get("result", root.get("error")), text,
@@ -757,6 +777,16 @@ class Session:
             raise UntisError(code, RPC_ERRORS_ANZEIGE.get(code) or webuntis_fehlertext(code, err.get("message", "")),
                              RPC_ERRORS.get(code, texte.FEHLER_WEBUNTIS_KURZ))
         return root.get("result")
+
+    def server_version(self) -> str:
+        """WebUntis-Version der Schule aus der Startseite (ein GET ohne Cookie); „“ = unbekannt. Scheitert der Abruf
+        oder steht keine Version darin, ist das kein Fehler."""
+        try:
+            status, text = _http("GET", self.web_url(), {"Accept": "text/html"})
+        except UntisError:
+            return ""
+        m = VERSION_RE.search(text) if status == 200 else None
+        return m.group(1) if m else ""
 
     def login(self, user: str, password: str):
         if not user:
@@ -853,7 +883,7 @@ class Session:
                                  texte.fehler_webuntis_meldet_schluessel_kurz(key) if key
                                  else texte.FEHLER_WEBUNTIS_MELDET_KURZ)
             return root["data"]
-        raise UntisError(0, texte.fehler_unerwartet(path), texte.FEHLER_UNERWARTET_KURZ)
+        raise UntisError(0, texte.fehler_unerwartet(path), texte.FEHLER_UNERWARTET_KURZ, unexpected=True)
 
     def _record(self, what, status, payload, text=None, pick=None):
         """Für "diagnose": die Antwort aufzeichnen – aus dem Text noch einmal exakt gelesen (Kennungen dürfen nicht
@@ -1022,8 +1052,19 @@ class Session:
         return [a for a in (parse_absence(x) for x in data.get("absences") or []) if a]
 
     def classreg(self, child: Child, today: dt.date) -> List[ClassregItem]:
-        """Klassenbucheinträge (Bereich "classreg")."""
+        """Klassenbucheinträge (Bereich "classreg"): zuerst der Web-Abruf der Weboberfläche; scheitert er mit 400, 403,
+        404 oder 405, der JSON-RPC-Rückfall getClassregEvents. „Nicht freigegeben“ nur, wenn auch der -32601 meldet."""
         start = today + dt.timedelta(days=CLASSREG_FROM)
+        try:
+            data = self.legacy("api/classreg/classregevents", {"startDate": to_untis(start), "endDate": to_untis(today),
+                                                               "studentId": child.id})
+            rows = data.get("rows")
+            if rows is not None and not isinstance(rows, list):
+                raise unexpected()
+            return [c for c in (parse_classreg_row(x, child) for x in rows or []) if c]
+        except UntisError as e:
+            if e.code not in (400, 403, 404, 405):
+                raise
         params = {"startDate": to_untis(start), "endDate": to_untis(today), "element": {"id": child.id, "type": 5}}
         try:
             try:
@@ -1141,6 +1182,23 @@ def parse_exam_legacy(x: dict) -> Exam:
                 ", ".join(map(str, x.get("rooms") or [])), ", ".join(map(str, x.get("teachers") or [])))
 
 
+def parse_classreg_row(x, child: Child) -> Optional[ClassregItem]:
+    """Eine Zeile von api/classreg/classregevents: Datum ← createDate, Grund ← eventReasonName (leer: categoryName),
+    Text ← text, Fach ← subjectName. Eine Zeile mit anderer studentId gehört einem anderen Kind; fehlt sie, bleibt
+    die Zeile. Nicht angezeigt wird, wer sie angelegt und wer sie bestätigt hat."""
+    if not isinstance(x, dict):
+        return None
+    try:
+        sid = int(x.get("studentId") or 0)
+    except (TypeError, ValueError):
+        sid = 0
+    if sid and sid != child.id:
+        return None
+    return ClassregItem("entry", parse_date(x.get("createDate")),
+                        title=str(x.get("eventReasonName") or x.get("categoryName") or ""),
+                        text=str(x.get("text") or ""), subject=str(x.get("subjectName") or ""))
+
+
 def parse_absence(x: dict) -> Optional[ClassregItem]:
     if not isinstance(x, dict):
         return None
@@ -1175,6 +1233,7 @@ def fetch_account(server: str, school: str, user: str, password: str, class_name
     s.login(user, password)
     acc = AccountData(fetchedAt=time.time())
     try:
+        acc.serverVersion = s.server_version()
         kids = s.children()
         grid = guarded(s.timegrid)[0] or []
         for kid in kids:
@@ -1186,6 +1245,7 @@ def fetch_account(server: str, school: str, user: str, password: str, class_name
                 value, err = guarded(fn)
                 if err is None:
                     return value
+                err = with_version(err, acc.serverVersion)
                 cd.errors[section], cd.errorsReport[section] = str(err), err.report()
                 return last() if err.connection and old else []
 
@@ -1213,6 +1273,7 @@ def fetch_account(server: str, school: str, user: str, password: str, class_name
             acc.children.append(cd)
         acc.messages, err = s.messages(today, [m for m in previous.messages if m.kind == "message"] if previous else None)
         if err:
+            err = with_version(err, acc.serverVersion)
             acc.messagesError, acc.messagesErrorReport = str(err), err.report()
         if not kids:
             acc.error = texte.FEHLER_KEINE_SCHUELER
