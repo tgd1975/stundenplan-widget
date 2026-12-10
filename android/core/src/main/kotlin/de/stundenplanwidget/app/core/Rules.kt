@@ -37,7 +37,7 @@ object Rules {
 
     /**
      * Ergebnis des Verbindungstests, Aufbau wie connection_report in linux/untis.py: Kopfzeile, je Kind ein Block mit Leerzeile davor
-     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Reiter, Unbekanntes danach),
+     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Sammel-Liste, Unbekanntes danach),
      * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
      */
     fun connectionReport(data: AccountData): String {

@@ -128,7 +128,8 @@ Vorname, Nachname, Schüler-ID oder `alle` an. Beim Sammelwidget wählst du mit 
 Bereiche, zum Beispiel `--bereiche klassenbuch,abwesenheiten,mitteilungen`.
 
 Mit `--kompakt` zeigt der Stundenplan jede Stunde in einer Zeile. Das gilt auch für den
-Stundenplan im Sammelwidget. Mit `--ueberfaellig` zeigen die Hausübungen auch die überfälligen der
+Stundenplan im Sammelwidget. Ein neues Sammelwidget legst du immer kompakt an, im Einstellungsfenster
+kannst du es ausschalten. Mit `--ueberfaellig` zeigen die Hausübungen auch die überfälligen der
 letzten 7 Tage. Im Einstellungsfenster sind es die Schalter **Kompakt – eine Zeile je Stunde** und
 **Überfällige Hausübungen zeigen (bis 7 Tage)** der Seite **Widgets**. Mit nur einem Kind fragt das
 Fenster nicht nach dem Kind. Das Widget bekommt es fest.

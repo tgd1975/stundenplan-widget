@@ -45,7 +45,7 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- Einrichtung je Widget: Kind (oder „Alle“), beim Sammel-Widget der Start-Reiter -->
+        <!-- Einrichtung je Widget: Kind (oder „Alle“), beim Sammel-Widget seine Bereiche -->
         <activity
             android:name=".WidgetConfigActivity"
             android:excludeFromRecents="true"

@@ -15,9 +15,8 @@ final class BoardTests: StoreTestCase {
 
     private func screen(_ id: String) -> Screen { board.screen(board.widget(id)!, now: now) }
 
-    func testAddSwitchKidAndSection() throws {
+    func testAddAndSwitchKid() throws {
         let def = board.add(.combined)
-        board.setLayout(def.id, WidgetSpec.tabsLayout)   // den aktiven Reiter gibt es nur in der Darstellung „Reiter“
         XCTAssertEqual(def.width, 300)
         XCTAssertEqual(screen(def.id).kidName, "Max Muster")
         XCTAssertEqual(screen(def.id).kidPos, "1/2")
@@ -27,49 +26,36 @@ final class BoardTests: StoreTestCase {
         XCTAssertEqual(screen(def.id).kidName, "Max Muster")
         board.switchKid(def.id, -1)
         XCTAssertEqual(screen(def.id).kidName, "Mia Muster")
-        board.setSection(def.id, "exams")
-        XCTAssertEqual(screen(def.id).section, "exams")
-        XCTAssertEqual(screen(def.id).rows.map { $0.title }, ["Deutsch"])
-        board.setSection(def.id, "mensa")
-        XCTAssertEqual(board.widget(def.id)?.section, "exams")
     }
 
-    /** Reiter abhaken: feste Reihenfolge, mindestens einer, alle = leer; aktiver Reiter nur aus den gezeigten. */
-    func testChooseTabs() throws {
+    /** Bereiche abhaken: feste Reihenfolge, mindestens einer, alle = leer; das Sammelwidget zeigt immer die Liste. */
+    func testChooseSections() throws {
         let def = board.add(.combined)
-        board.setLayout(def.id, WidgetSpec.tabsLayout)
-        XCTAssertEqual(screen(def.id).tabs, Rules.sections)
-        board.toggleTab(def.id, "timetable")
-        board.toggleTab(def.id, "homework")
-        XCTAssertEqual(board.widget(def.id)?.tabs, ["exams", "classreg", "absences", "messages"])
-        XCTAssertEqual(screen(def.id).tabs, ["exams", "classreg", "absences", "messages"])
-        XCTAssertEqual(screen(def.id).section, "exams")          // gespeicherter Reiter ausgeblendet → erster
-        board.setSection(def.id, "homework")                      // ausgeblendet: nicht wählbar
-        XCTAssertEqual(screen(def.id).section, "exams")
-        board.setSection(def.id, "messages")
-        let m = screen(def.id)
-        XCTAssertEqual(m.title, "Mitteilungen")
-        XCTAssertEqual(m.rows.map { $0.title }, ["Schulfrei am Freitag", "Elternabend", "Wandertag"])
-        for section in ["exams", "classreg", "absences", "messages"] { board.toggleTab(def.id, section) }
-        XCTAssertEqual(board.widget(def.id)?.tabs, ["messages"])  // der letzte bleibt
-        for section in ["timetable", "homework", "exams", "classreg", "absences"] { board.toggleTab(def.id, section) }
-        XCTAssertEqual(board.widget(def.id)?.tabs, [])            // alle gewählt = leer
-        XCTAssertEqual(screen(def.id).tabs, Rules.sections)
+        func heads() -> [String] { screen(def.id).rows.filter { $0.type == .section }.map { $0.title } }
+        XCTAssertEqual(heads().count, Rules.sections.count)
+        XCTAssertEqual(screen(def.id).rows[0].type, .section)
+        board.toggleSection(def.id, "timetable")
+        board.toggleSection(def.id, "homework")
+        XCTAssertEqual(board.widget(def.id)?.sections, ["exams", "classreg", "absences", "messages"])
+        XCTAssertEqual(heads(), ["Tests", "Klassenbucheinträge", "Abwesenheiten", "Mitteilungen"])
+        board.toggleSection(def.id, "mensa")                      // unbekannt: nichts
+        XCTAssertEqual(board.widget(def.id)?.sections, ["exams", "classreg", "absences", "messages"])
+        for section in ["exams", "classreg", "absences", "messages"] { board.toggleSection(def.id, section) }
+        XCTAssertEqual(board.widget(def.id)?.sections, ["messages"])  // der letzte bleibt
+        XCTAssertEqual(heads(), ["Mitteilungen"])
+        for section in ["timetable", "homework", "exams", "classreg", "absences"] { board.toggleSection(def.id, section) }
+        XCTAssertEqual(board.widget(def.id)?.sections, [])        // alle gewählt = leer
+        XCTAssertEqual(heads().count, Rules.sections.count)
     }
 
-    /** Darstellung des Sammelwidgets: Liste ist die Vorgabe, Reiter die Alternative; beides bleibt gespeichert. */
-    func testChooseLayout() throws {
-        let def = board.add(.combined)
-        XCTAssertEqual(board.widget(def.id)?.layout, WidgetSpec.list)
-        let list = screen(def.id)
-        XCTAssertTrue(list.tabs.isEmpty); XCTAssertEqual(list.section, "")
-        XCTAssertEqual(list.rows[0].type, .section)
-        XCTAssertEqual(list.rows.filter { $0.type == .section }.count, Rules.sections.count)
-        board.setLayout(def.id, WidgetSpec.tabsLayout)
-        XCTAssertEqual(store.loadConfig().widgets.first { $0.id == def.id }?.layout, "tabs")
-        XCTAssertEqual(screen(def.id).tabs, Rules.sections)
-        board.setLayout(def.id, "quatsch")
-        XCTAssertEqual(board.widget(def.id)?.layout, WidgetSpec.list)
+    /** Das Sammelwidget ist neu kompakt (eine Zeile je Stunde), der Stundenplan bleibt ausführlich; das Kompakt-Häkchen gilt. */
+    func testCombinedIsCompactByDefault() throws {
+        let combined = board.add(.combined)
+        XCTAssertTrue(board.widget(combined.id)!.compact)
+        XCTAssertTrue(screen(combined.id).rows.filter { $0.type == .lesson }.allSatisfy { $0.compact })
+        XCTAssertFalse(board.widget(board.add(.timetable).id)!.compact)
+        board.toggleCompact(combined.id)
+        XCTAssertFalse(screen(combined.id).rows.filter { $0.type == .lesson }.contains { $0.compact })
     }
 
     /** Kompakt und Überfällige: je Widget gespeichert, ältere Einstellungen ohne die Felder bleiben aus. */
@@ -87,6 +73,19 @@ final class BoardTests: StoreTestCase {
         XCTAssertEqual(screen(homework.id).rows.count, before + 1)   // die überfällige Hausübung aus den Beispieldaten
         let old = try JSONDecoder().decode(WidgetDef.self, from: Data(#"{"id":"w1","kind":"timetable"}"#.utf8))
         XCTAssertFalse(old.compact); XCTAssertFalse(old.overdue)
+    }
+
+    /** Die Vorgabe von Kompakt steckt im WidgetDef selbst: neu, ohne gespeicherten Wert gelesen und in der Demo gilt sie, ein gespeichertes Aus bleibt aus. */
+    func testCompactDefaultOfWidgetDef() throws {
+        XCTAssertTrue(WidgetDef(id: "a", kind: .combined).compact)
+        XCTAssertFalse(WidgetDef(id: "b", kind: .timetable).compact)
+        func read(_ json: String) throws -> WidgetDef { try JSONDecoder().decode(WidgetDef.self, from: Data(json.utf8)) }
+        XCTAssertTrue(try read(#"{"id":"w","kind":"all"}"#).compact)                          // ohne Wert: Vorgabe der Art
+        XCTAssertFalse(try read(#"{"id":"w","kind":"timetable"}"#).compact)
+        XCTAssertFalse(try read(#"{"id":"w","kind":"all","compact":false}"#).compact)         // gespeichert aus bleibt aus
+        XCTAssertTrue(try read(#"{"id":"w","kind":"timetable","compact":true}"#).compact)
+        let demo = try DemoMode.store().loadConfig().widgets
+        XCTAssertEqual(demo.filter { $0.compact }.map { $0.kind }, [WidgetKind.combined.key])
     }
 
     /** Genau ein Kind: ein neues Widget bekommt es fest, und jedes Widget zeigt es, auch eines mit „alle“ gespeichert. */

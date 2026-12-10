@@ -9,14 +9,13 @@ using System.Windows.Forms;
 
 namespace StundenplanWidget
 {
-    /// Eine Stelle im Widget, auf die man klickt (Kinder wechseln, Reiter).
+    /// Eine Stelle im Widget, auf die man klickt (Kinder wechseln).
     public class Hit
     {
         public Rectangle R;
-        public string Command;   // "kid" (Delta -1 oder +1) oder "section" (Arg = Bereich)
+        public string Command;   // "kid" (Delta -1 oder +1)
         public int Delta;
-        public string Arg;
-        public Hit(Rectangle r, string command, int delta, string arg) { R = r; Command = command; Delta = delta; Arg = arg ?? ""; }
+        public Hit(Rectangle r, string command, int delta) { R = r; Command = command; Delta = delta; }
     }
 
     /// Zeichnet ein Widget: Measure gibt die Höhe, Paint zeichnet. Läuft auf jedem Graphics, auch dem einer Bitmap.
@@ -33,7 +32,7 @@ namespace StundenplanWidget
         Shown screen = new Shown();
         public readonly float Scale;
         int width = 300;
-        Font fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel;
+        Font fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow;
         readonly Dictionary<string, Font> symbolFonts = new Dictionary<string, Font>();   // Zeilensymbole je Zeichen, mit eigener Größe
         // Feste Höhe: Höhen der Einträge der letzten Zeichnung, wie viele ganze Einträge bleiben (-1 = alle), wie viele wegfielen
         readonly List<int> entryHeights = new List<int>();
@@ -70,8 +69,6 @@ namespace StundenplanWidget
             fPill = new Font("Segoe UI", Gestalt.PillPt, FontStyle.Bold);
             fSymbol = new Font("Segoe UI Symbol", Gestalt.TextPt);
             fArrow = new Font("Segoe UI Symbol", Gestalt.TextPt);
-            fTab = new Font("Segoe UI", Gestalt.KleinPt);
-            fTabSel = new Font("Segoe UI", Gestalt.KleinPt, FontStyle.Bold);
         }
 
         /// Faktor auf die Schriftgröße des Zeilensymbols (★ ✉ ☐ ✎ vor dem Titel): die Schrift zeichnet sie unterschiedlich groß, so wirken sie
@@ -358,9 +355,9 @@ namespace StundenplanWidget
                 {
                     var rPrev = new Rectangle(pad, y, aw, rowH);
                     var rNext = new Rectangle(edge - aw, y, aw, rowH);
-                    hits.Add(new Hit(rPrev, "kid", -1, null));
-                    hits.Add(new Hit(rNext, "kid", 1, null));
-                    hits.Add(new Hit(rMid, "kid", 1, null));
+                    hits.Add(new Hit(rPrev, "kid", -1));
+                    hits.Add(new Hit(rNext, "kid", 1));
+                    hits.Add(new Hit(rMid, "kid", 1));
                     if (draw)
                     {
                         DrawT(g, Texte.SymbolKindZurueck, fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
@@ -383,9 +380,6 @@ namespace StundenplanWidget
             if (draw) using (var p = new Pen(C(pal.Line))) g.DrawLine(p, pad, y, W - pad, y);
             y += S(6);
 
-            // ---- Reiter (Sammelwidget)
-            if (sc.Tabs != null) y = Tabs(g, draw, y, W, pad);
-
             // ---- Inhalt
             if (sc.ListMode && sc.Blocks.Count > 0 && sc.Blocks[0].Heading.Length > 0) y = RenderList(g, draw, y, W, pad);
             else foreach (var b in sc.Blocks) y = RenderBlock(g, draw, b, y, W, pad);
@@ -402,7 +396,7 @@ namespace StundenplanWidget
             return y + S(8);
         }
 
-        /// Ein einzelner Abschnitt (Widget mit einem Bereich, Reiter, Hinweis).
+        /// Ein einzelner Abschnitt (Widget mit einem Bereich, Hinweis).
         int RenderBlock(Graphics g, bool draw, Block b, int y, int W, int pad)
         {
             int inner = W - 2 * pad;
@@ -411,34 +405,6 @@ namespace StundenplanWidget
             else if (b.Empty.Length > 0) y = Note(g, draw, b.Empty, Tn(b.EmptyTone), y, pad, inner);
             if (b.Error.Length > 0) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             return y;
-        }
-
-        /// Nur die gewählten Reiter; Abstand je Reiter bis 12 px, bei vielen Reitern in schmalen Widgets weniger.
-        int Tabs(Graphics g, bool draw, int y, int W, int pad)
-        {
-            var shown = screen.Tabs;
-            int h = fTabSel.Height + S(8), n = shown.Count;
-            int inner = W - 2 * pad;
-            var widths = new int[n];
-            int textSum = 0;
-            for (int i = 0; i < n; i++) { widths[i] = TextW(g, shown[i].Label, fTabSel); textSum += widths[i]; }
-            int gap = Math.Max(S(2), Math.Min(S(12), (inner - textSum) / n));
-            int extra = Math.Max(0, (inner - textSum - gap * n) / n);
-            int x = pad;
-            for (int i = 0; i < n; i++)
-            {
-                int w = i == n - 1 ? Math.Max(S(20), pad + inner - x) : widths[i] + gap + extra;
-                var r = new Rectangle(x, y, w, h);
-                var tab = shown[i];
-                hits.Add(new Hit(r, "section", 0, tab.Section));
-                if (draw)
-                {
-                    if (tab.Selected) FillRound(g, C(pal.Now), r, S(Gestalt.RowRadius));
-                    DrawT(g, tab.Label, tab.Selected ? fTabSel : fTab, C(tab.Selected ? pal.Accent : pal.Muted), r, TextFormatFlags.HorizontalCenter);
-                }
-                x += w;
-            }
-            return y + h + S(6);
         }
 
         // ------------------------------------------------------------ Stundenplan
@@ -625,7 +591,7 @@ namespace StundenplanWidget
 
         public void Dispose()
         {
-            foreach (var f in new Font[] { fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow, fTab, fTabSel })
+            foreach (var f in new Font[] { fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow })
                 if (f != null) f.Dispose();
             foreach (var f in symbolFonts.Values) f.Dispose();
         }

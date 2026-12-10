@@ -51,9 +51,9 @@ def demo(max_errors=None, messages_error="", second_account=False):
 class Sections(unittest.TestCase):
     """Klassenbucheinträge, Abwesenheiten und Mitteilungen als eigene Widgets; Bereiche des Sammel-Widgets."""
 
-    def plain(self, widget, kid="alle", tabs=None, **kw):
+    def plain(self, widget, kid="alle", sections=None, **kw):
         cfg, states = demo(**kw)
-        return conky.render_plain(cfg, states, widget, kid, NOW, tabs).replace("\n", " ")   # Hinweise sind umbrochen
+        return conky.render_plain(cfg, states, widget, kid, NOW, sections).replace("\n", " ")   # Hinweise sind umbrochen
 
     def test_classreg_and_absences_separate(self):
         c = self.plain("classreg", "max")
@@ -84,7 +84,7 @@ class Sections(unittest.TestCase):
         self.assertLess(a.index("Keine Tests in den nächsten Wochen."), a.index("⚠ Tests: Keine Berechtigung."))
         self.assertLess(a.index("⚠ Tests: Keine Berechtigung."), a.index("Klassenbucheinträge"))
         # Mitteilungen im Sammelwidget: Fehler des Zugangs unter der Liste des Abschnitts, vor dem nächsten Abschnitt
-        m = self.plain("all", "max", tabs=["messages", "absences"], messages_error="Keine Berechtigung.")
+        m = self.plain("all", "max", sections=["messages", "absences"], messages_error="Keine Berechtigung.")
         self.assertLess(m.index("Abwesenheiten"), m.index("Mitteilungen"))
         self.assertTrue(m.index("⚠ Mitteilungen: Keine Berechtigung.") > m.index("Elternabend"))
         # Mitteilungen mit Einträgen: Zeile unter der Liste, nicht darüber
@@ -137,13 +137,13 @@ class Sections(unittest.TestCase):
             self.assertNotIn("⚠", c)
             self.assertNotIn("Keine Klassenbucheinträge", c)
 
-    def test_combined_chosen_tabs(self):
+    def test_combined_chosen_sections(self):
         self.assertEqual(["classreg", "absences", "messages"],
-                         konfig.shown_tabs(["messages", "absences", "classreg", "quatsch"]))
-        self.assertEqual(list(u.SECTIONS), konfig.shown_tabs([]))
-        self.assertEqual(list(u.SECTIONS), konfig.shown_tabs(["quatsch"]))
-        self.assertEqual(["classreg", "absences"], konfig.parse_tabs("abwesenheiten, klassenbuch"))
-        s = self.plain("all", "max", tabs=["messages", "absences", "classreg"])
+                         konfig.shown_sections(["messages", "absences", "classreg", "quatsch"]))
+        self.assertEqual(list(u.SECTIONS), konfig.shown_sections([]))
+        self.assertEqual(list(u.SECTIONS), konfig.shown_sections(["quatsch"]))
+        self.assertEqual(["classreg", "absences"], konfig.parse_sections("abwesenheiten, klassenbuch"))
+        s = self.plain("all", "max", sections=["messages", "absences", "classreg"])
         self.assertLess(s.index("Klassenbucheinträge"), s.index("Abwesenheiten"))
         self.assertLess(s.index("Abwesenheiten"), s.index("Mitteilungen"))
         for gone in ("Stundenplan", "Hausübungen", "Tests"):
@@ -152,7 +152,7 @@ class Sections(unittest.TestCase):
         full = self.plain("all", "max")                  # alte Konfiguration ohne Bereiche: alle
         for title in ("Stundenplan", "Hausübungen", "Tests", "Klassenbucheinträge", "Abwesenheiten", "Mitteilungen"):
             self.assertIn(title, full)
-        e = self.plain("all", "max", tabs=["messages"], messages_error="Keine Berechtigung.")
+        e = self.plain("all", "max", sections=["messages"], messages_error="Keine Berechtigung.")
         self.assertIn("⚠ Mitteilungen: Keine Berechtigung.", e)
 
     def test_list_cut_rule(self):
@@ -241,22 +241,22 @@ class Sections(unittest.TestCase):
         self.assertNotIn("⚠ Mitteilungen", e); self.assertIn("Keine Mitteilungen in den letzten 30 Tagen.", e)
         self.assertIn("⚠ max: Netzfehler", e)
 
-    def test_sammel_tabs_in_conky_file(self):
+    def test_sammel_sections_in_conky_file(self):
         with sandbox():
             with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
                 cfg = konfig.Config()
-                w = widgets.add_widget(cfg, "sammel", tabs=["messages", "classreg"])
-                self.assertIn("--bereiche classreg,messages --name", w.file.read_text())
-                self.assertEqual(["classreg", "messages"], widgets.read_conkyrc(w.name, w.file).tabs)
-                self.assertEqual(["classreg", "messages"], konfig.load_config().widgets[0].tabs)
-                widgets.update_widget(cfg, w, tabs=[])
+                w = widgets.add_widget(cfg, "sammel", sections=["messages", "classreg"])
+                self.assertIn("--bereiche classreg,messages --kompakt --name", w.file.read_text())
+                self.assertEqual(["classreg", "messages"], widgets.read_conkyrc(w.name, w.file).sections)
+                self.assertEqual(["classreg", "messages"], konfig.load_config().widgets[0].sections)
+                widgets.update_widget(cfg, w, sections=[])
                 self.assertNotIn("--bereiche", w.file.read_text())
-                t = widgets.add_widget(cfg, "tests", tabs=["classreg"])   # nur beim Sammel-Widget
+                t = widgets.add_widget(cfg, "tests", sections=["classreg"])   # nur beim Sammel-Widget
                 self.assertNotIn("--bereiche", t.file.read_text())
                 with contextlib.redirect_stdout(io.StringIO()):
                     stundenplan.main(["add-widget", "sammel", "--bereiche", "abwesenheiten,mitteilungen", "--name", "s2"])
                 self.assertEqual(["absences", "messages"],
-                                 next(x for x in konfig.load_config().widgets if x.name == "s2").tabs)
+                                 next(x for x in konfig.load_config().widgets if x.name == "s2").sections)
 
 
 class Farben(unittest.TestCase):
@@ -352,7 +352,7 @@ class Gestaltung(unittest.TestCase):
     def test_status_bar_is_four_wide_and_never_taller_than_a_line(self):
         """Zwei Zeilen zu je 17 px ergeben 34 px. Ein `execbar`, der höher als eine Zeile wäre, vergrößert die Zeile."""
         cfg, states = tagesplan()
-        raw = "\n".join(conky.render(cfg, states, w, "alle", HEUTE, tabs=None) for w in ("timetable", "all"))
+        raw = "\n".join(conky.render(cfg, states, w, "alle", HEUTE, sections=None) for w in ("timetable", "all"))
         balken = re.findall(r"\$\{execbar (\d+),(\d+) echo 100\}", raw)
         self.assertTrue(balken)
         for h, w in balken:
@@ -539,9 +539,9 @@ class KompakteSicht(unittest.TestCase):
 
     def test_sammel_stundenplan_kompakt(self):
         cfg, states = tagesplan()
-        raw = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, tabs=["timetable"], one_line=True)
+        raw = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, sections=["timetable"], one_line=True)
         self.assertIn("10:00–10:45", raw)
-        alt = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, tabs=["timetable"])
+        alt = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, sections=["timetable"])
         self.assertNotIn("10:00–10:45", alt)
 
     def test_conky_datei_einstellungen_und_einlesen(self):
@@ -567,6 +567,25 @@ class KompakteSicht(unittest.TestCase):
                 self.assertIn("--kompakt --ueberfaellig", x.file.read_text())
                 with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                     stundenplan.main(["add-widget", "sammel", "--kompakt=1"])
+
+    def test_kompakt_vorgabe_beim_sammel_widget(self):
+        """Das Sammel-Widget ist neu kompakt, der Stundenplan nicht; eine gespeicherte Wahl bleibt."""
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                cfg = konfig.Config()
+                s = widgets.add_widget(cfg, "sammel")
+                self.assertTrue(s.compact); self.assertIn(" --kompakt", s.file.read_text())
+                self.assertFalse(widgets.add_widget(cfg, "stundenplan").compact)
+                self.assertFalse(widgets.add_widget(cfg, "sammel", compact=False).compact)
+                u_ = widgets.add_widget(cfg, "uebersicht")
+                widgets.update_widget(cfg, u_, widget="sammel")   # von einer Art ohne Kompakt: die Vorgabe
+                self.assertTrue(u_.compact)
+                self.assertEqual([True, False, False, True],
+                                 [w.compact for w in konfig.load_config().widgets])
+                w = konfig.config_from_dict({"widgets": [{"name": "a", "widget": "sammel"},
+                                                          {"name": "b", "widget": "sammel", "compact": False},
+                                                          {"name": "c", "widget": "stundenplan"}]}).widgets
+                self.assertEqual([True, False, False], [x.compact for x in w])
 
     def nummern(self, text):
         return re.findall(r"goto 10\}\$\{font [^}]*\}\$\{color\d?\}(\d)", text)
@@ -595,7 +614,7 @@ class KompakteSicht(unittest.TestCase):
 
     def test_laufende_stunde_oben_auch_im_sammelwidget(self):
         cfg, states = tagesplan()
-        mager = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, tabs=["timetable"], one_line=True, height=190)
+        mager = conky.render(cfg, states, "all", "alle", HEUTE, rotate=10 ** 9, sections=["timetable"], one_line=True, height=190)
         nr = self.nummern(mager)
         self.assertIn("4", nr); self.assertNotIn("1", nr)
 

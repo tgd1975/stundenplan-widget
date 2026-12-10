@@ -247,7 +247,7 @@ namespace StundenplanWidget
         public static bool IsError(AccountData d) { return d.Error.Length > 0; }
 
         /// Ergebnis des Verbindungstests, Aufbau wie `connection_report` in linux/untis.py: Kopfzeile, je Kind ein Block (Leerzeile davor,
-        /// bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug in der Reihenfolge der Reiter, unbekannte Schlüssel danach),
+        /// bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug in der Reihenfolge der Sammel-Liste, unbekannte Schlüssel danach),
         /// die Mitteilungen, ein Fehler des Zugangs.
         public static string Describe(AccountData d)
         {
@@ -275,7 +275,7 @@ namespace StundenplanWidget
 
         public static string MessagesSummary(int n) { return Texte.ZaehlMitteilungen(n); }
 
-        /// Bereiche (Reiter des Sammelwidgets, Schlüssel in ChildData.Errors). Begriffe wie in WebUntis:
+        /// Bereiche (Sammelwidget, Schlüssel in ChildData.Errors). Begriffe wie in WebUntis:
         /// Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
         public static readonly string[] Sections = { "timetable", "homework", "exams", "classreg", "absences", "messages" };
 
@@ -297,35 +297,14 @@ namespace StundenplanWidget
             return s;
         }
 
-        /// Beschriftung der Reiter des Sammelwidgets: kurz, damit sechs auch in ein schmales Widget passen.
-        public static string TabLabel(string s)
-        {
-            switch (s)
-            {
-                case "timetable": return Texte.ReiterStundenplan;
-                case "homework": return Texte.ReiterHausuebungen;
-                case "exams": return Texte.BereichTests;
-                case "classreg": return Texte.ReiterKlassenbuch;
-                case "absences": return Texte.AbwesenheitAbwesend;
-                case "messages": return Texte.ReiterMitteilungen;
-            }
-            return s;
-        }
-
-        /// Reiter des Sammelwidgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle.
-        public static List<string> ShownTabs(List<string> tabs)
+        /// Bereiche des Sammelwidgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle.
+        public static List<string> ShownSections(List<string> sections)
         {
             var list = new List<string>();
-            foreach (string s in Sections) if (tabs != null && tabs.Contains(s)) list.Add(s);
+            foreach (string s in Sections) if (sections != null && sections.Contains(s)) list.Add(s);
             if (list.Count == 0) list.AddRange(Sections);
             return list;
         }
-
-        /// Darstellung des Sammelwidgets: Liste (Vorgabe) oder Reiter.
-        public const string PresentationList = "list", PresentationTabs = "tabs";
-
-        /// Reiter nur bei "tabs"; fehlt der Wert oder ist er unbekannt, gilt die Liste.
-        public static bool IsTabs(string presentation) { return (presentation ?? "").Trim().ToLowerInvariant() == PresentationTabs; }
 
         /// Sammelwidget als Liste: der Stundenplan vollständig, jeder andere Bereich höchstens ListLimit Einträge, dann
         /// „+ N weitere“ (list_cut und more_text in linux/untis.py). Gibt die gezeigten zurück, more die weiteren.
@@ -352,17 +331,10 @@ namespace StundenplanWidget
             return SectionTitle(section);
         }
 
-        /// Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste.
-        public static string ActiveTab(string section, List<string> tabs)
+        /// Einen Bereich an- oder abwählen; mindestens einer bleibt. Alle gewählt → leer (= alle).
+        public static List<string> ToggleSection(List<string> sections, string section)
         {
-            var shown = ShownTabs(tabs);
-            return shown.Contains(section ?? "") ? section : shown[0];
-        }
-
-        /// Einen Reiter an- oder abwählen; mindestens einer bleibt. Alle gewählt → leer (= alle).
-        public static List<string> ToggleTab(List<string> tabs, string section)
-        {
-            var chosen = ShownTabs(tabs);
+            var chosen = ShownSections(sections);
             if (chosen.Contains(section)) { if (chosen.Count > 1) chosen.Remove(section); }
             else chosen.Add(section);
             var result = new List<string>();

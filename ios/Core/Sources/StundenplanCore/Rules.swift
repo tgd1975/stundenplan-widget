@@ -6,7 +6,7 @@ enum Rules {
     static let dayShort = Texte.wochentageKurz
 
     /**
-     * Bereiche (Reiter des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
+     * Bereiche (Sammel-Widget, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
      * Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
      */
     static let sections = ["timetable", "homework", "exams", "classreg", "absences", "messages"]
@@ -40,7 +40,7 @@ enum Rules {
 
     /**
      * Ergebnis des Verbindungstests, Aufbau wie connection_report in linux/untis.py: Kopfzeile, je Kind ein Block mit Leerzeile davor
-     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Reiter, Unbekanntes danach),
+     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Sammel-Liste, Unbekanntes danach),
      * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
      */
     static func connectionReport(_ data: AccountData) -> String {

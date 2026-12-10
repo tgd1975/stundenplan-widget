@@ -63,8 +63,8 @@ class Verbindungstest(unittest.TestCase):
         self.assertEqual("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.\n\nWebUntis-Version: 2027.5.4",
                          u.connection_report(u.AccountData([], [], messagesError="Keine Berechtigung.", serverVersion="2027.5.4")))
 
-    def test_gesperrte_bereiche_wie_die_reiter(self):
-        """Zwei gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach."""
+    def test_gesperrte_bereiche_in_der_reihenfolge_der_bereiche(self):
+        """Zwei gesperrte Bereiche stehen in der Reihenfolge der Bereiche (wie im Sammelwidget), nicht des Eintragens; Unbekanntes danach."""
         cd = self.kind()
         cd.errors["absences"] = "A."
         cd.errors["zeug"] = "Z."

@@ -11,7 +11,7 @@
 
 Widgets für **Windows**, **Mac**, **Android**, **iPhone** und **Linux** mit Daten aus **WebUntis**: Stundenplan
 (heute, nach der letzten Stunde der nächste Schultag), Hausübungen, Tests, Klassenbucheinträge,
-Abwesenheiten, Mitteilungen, ein Sammelwidget als Liste oder mit Reitern und eine Übersicht mit dem
+Abwesenheiten, Mitteilungen, ein Sammelwidget als Liste und eine Übersicht mit dem
 Wichtigsten. Für Schüler- und Eltern-Konten, auch mit
 mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburtstage aufgreift.
 

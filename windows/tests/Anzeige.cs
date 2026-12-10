@@ -110,7 +110,7 @@ partial class T
     static void SingleKid()
     {
         var board = BilderBoard("standard");   // zwei Kinder
-        var w = BilderWidget("timetable", "list");
+        var w = BilderWidget("timetable");
         Check("Zwei Kinder: „alle“ zeigt beide", board.KidsFor(w).Count == 2, board.KidsFor(w).Count.ToString());
         string keep = board.AllKids()[0].Key;
         board.States[board.Cfg.Accounts[0].Id].Children.RemoveAt(1);
@@ -124,7 +124,7 @@ partial class T
     static void CompactAndOverdue()
     {
         var board = BilderBoard("standard");
-        var def = BilderWidget("timetable", "list");
+        var def = BilderWidget("timetable");
         def.Compact = true;
         Block b = Build(board, def, 0).Blocks[0];
         bool all = b.Lessons != null && b.Lessons.Count == 7;
@@ -135,11 +135,11 @@ partial class T
               && b.Lessons[3].PillTone == Tone.Cancel && b.Lessons[3].SubjectTone == Tone.Cancel && b.Lessons[4].Pill == "Vertretung" && b.Lessons[5].Pill == "Raum"
               && b.Lessons[5].RoomTone == Tone.Change && b.Lessons[6].Pill == "Prüfung" && b.Lessons[0].Dim, b.Lessons[1].Start);
         Check("Kompakt: Stundennummer bleibt, Standard ist ausführlich",
-              b.Lessons[0].Period == "1" && !Build(board, BilderWidget("timetable", "list"), 0).Blocks[0].Lessons[0].Compact, b.Lessons[0].Period);
-        var sammel = BilderWidget("all", "list"); sammel.Compact = true;
+              b.Lessons[0].Period == "1" && !Build(board, BilderWidget("timetable"), 0).Blocks[0].Lessons[0].Compact, b.Lessons[0].Period);
+        var sammel = BilderWidget("all"); sammel.Compact = true;
         var sb = Build(board, sammel, 0).Blocks[0];
         Check("Kompakt: auch im Bereich Stundenplan des Sammelwidgets", sb.Lessons != null && sb.Lessons[0].Compact, "");
-        Check("Laufende Stunde oben: Block.Focus", b.Focus == 2 && Build(board, BilderWidget("timetable", "list"), 0).Blocks[0].Focus == 2, b.Focus.ToString());
+        Check("Laufende Stunde oben: Block.Focus", b.Focus == 2 && Build(board, BilderWidget("timetable"), 0).Blocks[0].Focus == 2, b.Focus.ToString());
 
         // Hausübungen: überfällige zuerst, rot; Standard wie bisher
         var kid = board.AllKids()[0];
@@ -148,7 +148,7 @@ partial class T
         var h2 = new Homework(); h2.Id = 2; h2.Subject = "D"; h2.DueDate = 20261110; h2.Text = "morgen";
         var h3 = new Homework(); h3.Id = 3; h3.Subject = "E"; h3.DueDate = 20261101; h3.Text = "zu alt";
         kid.Data.Homework.Add(h1); kid.Data.Homework.Add(h2); kid.Data.Homework.Add(h3);
-        var hd = BilderWidget("homework", "list");
+        var hd = BilderWidget("homework");
         Block off = Build(board, hd, 0).Blocks[0];
         Check("Hausübungen: Standard nur offene ab heute", off.Entries.Count == 1 && off.Entries[0].Title == "D", off.Entries.Count.ToString());
         hd.Overdue = true;
@@ -156,24 +156,24 @@ partial class T
         Check("Hausübungen: überfällige zuerst und rot, älter als 7 Tage nicht",
               on.Entries.Count == 2 && on.Entries[0].Title == "M" && on.Entries[0].Bar == Tone.Cancel && on.Entries[0].LeftTone == Tone.Cancel && on.Entries[0].Left == "Fr 06.11."
               && on.Entries[1].Title == "D" && on.Entries[1].Bar == Tone.Change, on.Entries.Count.ToString());
-        var sh = BilderWidget("all", "list"); sh.Overdue = true; sh.Tabs.Add("homework");
+        var sh = BilderWidget("all"); sh.Overdue = true; sh.Sections.Add("homework");
         Block sbh = Build(board, sh, 0).Blocks[0];
         Check("Hausübungen: auch im Sammelwidget", sbh.Entries != null && sbh.Entries.Count == 2 && sbh.Entries[0].Title == "M", "");
 
         // Painter: die kompakte Zeile ist niedriger; bei knapper fester Höhe steht die laufende Stunde (dritte Zeile) oben
-        var plain = BilderWidget("timetable", "list");
+        var plain = BilderWidget("timetable");
         int hPlain = PainterHeight(board, plain), hCompact = PainterHeight(board, def);
         Check("Kompakt: das Widget braucht weniger Höhe", hCompact < hPlain - 7 * 10, hCompact + " < " + hPlain);
-        var tight = BilderWidget("timetable", "list"); tight.Height = hPlain - 4 * 46;
+        var tight = BilderWidget("timetable"); tight.Height = hPlain - 4 * 46;
         int skippedTight; PainterHeight(board, tight, out skippedTight);
         Check("Laufende Stunde oben: bei knapper Höhe fallen die ersten beiden Stunden oben weg", skippedTight == 2, skippedTight.ToString());
         int skippedAll; PainterHeight(board, plain, out skippedAll);
         Check("Laufende Stunde oben: passt alles, fällt nichts weg", skippedAll == 0, skippedAll.ToString());
         // Sammelwidget als Liste: die weggelassenen Stunden schaffen Platz für die späteren Bereiche
-        var sammelEng = BilderWidget("all", "list"); sammelEng.Height = PainterHeight(board, BilderWidget("all", "list")) - 2 * 46;
+        var sammelEng = BilderWidget("all"); sammelEng.Height = PainterHeight(board, BilderWidget("all")) - 2 * 46;
         int skippedS; PainterHeight(board, sammelEng, out skippedS);
         Check("Laufende Stunde oben: im Sammelwidget fallen Stunden oben weg, damit die späteren Bereiche passen", skippedS == 2, skippedS.ToString());
-        var tightCompact = BilderWidget("timetable", "list"); tightCompact.Compact = true; tightCompact.Height = hCompact - 3 * 20;
+        var tightCompact = BilderWidget("timetable"); tightCompact.Compact = true; tightCompact.Height = hCompact - 3 * 20;
         int skippedC; PainterHeight(board, tightCompact, out skippedC);
         Check("Laufende Stunde oben: auch in der kompakten Sicht", skippedC == 2, skippedC.ToString());
     }
@@ -204,7 +204,7 @@ partial class T
     {
         var board = BilderBoard("standard");
         // Stundenplan eines Kindes: Kopf, Kinderzeile, Stunden mit Farben nach Zweck
-        var tt = BilderWidget("timetable", "list");
+        var tt = BilderWidget("timetable");
         Shown s = Build(board, tt, 0);
         Block b = s.Blocks[0];
         Check("Stundenplan: Kopf", s.Title == "Heute" && s.Right == "Mo, 09.11." && s.ShowKid && s.Switchable && s.KidPos == 1 && s.KidCount == 2 && s.KidName.Length > 0, s.Title + " " + s.Right + " " + s.KidName);
@@ -224,18 +224,16 @@ partial class T
         Check("Stundenplan: Stand im Fuß", s.Status == "Stand 09:50" && s.Errors.Count == 0, s.Status);
         Check("Kind 2 des Elternkontos", Build(board, tt, 1).KidPos == 2 && Build(board, tt, 2).KidPos == 1 && Build(board, tt, -1).KidPos == 2, "Wechsel läuft im Kreis");
 
-        // Listen: Sammelwidget (Liste) kürzt jeden Bereich außer dem Stundenplan auf drei Einträge
-        Shown all = Build(board, BilderWidget("all", "list"), 0);
+        // Listen: Sammelwidget kürzt jeden Bereich außer dem Stundenplan auf drei Einträge
+        Shown all = Build(board, BilderWidget("all"), 0);
         var heads = new List<string>();
         foreach (var x in all.Blocks) heads.Add(x.Heading);
         Check("Sammelwidget: Bereiche mit Überschrift", all.ListMode && heads.Count == 6 && heads[0] == "Stundenplan – Heute (Mo, 09.11.)" && heads[1] == "Hausübungen", string.Join("|", heads.ToArray()));
         int hw = 0; foreach (var x in all.Blocks) if (x.Heading == "Hausübungen") hw = x.Entries.Count + x.More;
         Check("Sammelwidget: höchstens drei Einträge, der Rest gezählt", all.Blocks[1].Entries.Count <= 3 && all.Blocks[1].Entries.Count + all.Blocks[1].More == hw && all.Blocks[1].Total == hw, hw.ToString());
-        Shown tabs = Build(board, BilderWidget("all", "tabs"), 0);
-        Check("Sammelwidget: Reiter", !tabs.ListMode && tabs.Tabs.Count == 6 && tabs.Tabs[0].Selected && tabs.Tabs[0].Label == "Plan" && tabs.Blocks.Count == 1, tabs.Tabs == null ? "-" : tabs.Tabs.Count.ToString());
 
         // Übersicht und Mitteilungen: alle Kinder zusammen, Vornamen statt Kinderzeile
-        Shown ov = Build(board, BilderWidget("overview", "list"), 0);
+        Shown ov = Build(board, BilderWidget("overview"), 0);
         Check("Übersicht: Titel, Vornamen, Einträge mit Zweckfarben", ov.Title == "Übersicht" && ov.NamesLine == "Max, Mia" && !ov.ShowKid && !ov.Switchable && ov.Blocks[0].Entries.Count > 5
               && ov.Blocks[0].Entries[0].Bar == Tone.Accent && ov.Blocks[0].Entries[0].Symbol == "★", ov.Title + " " + ov.NamesLine);
         bool kidLeft = false, rightEmpty = true;
@@ -245,7 +243,7 @@ partial class T
             if (en.Right.Length > 0) rightEmpty = false;
         }
         Check("Übersicht: Kindname links in der Statusfarbe, rechts kein Text, auf 7 Zeichen gekürzt", kidLeft && rightEmpty && Views.Cut("Maximiliane", 7) == "Maximi…", "");
-        Shown msg = Build(board, BilderWidget("messages", "list"), 0);
+        Shown msg = Build(board, BilderWidget("messages"), 0);
         Check("Mitteilungen: Titel und Einträge", msg.Title == "Mitteilungen" && msg.Blocks[0].Entries != null && msg.Blocks[0].Entries.Count > 0, msg.Title);
 
         // Hinweise statt Inhalt, ohne „Lade Daten …“ (RFE-2)
@@ -255,7 +253,7 @@ partial class T
         var loading = new Board(board.Cfg); loading.Loading = true;
         Shown wait = Build(loading, tt, 0);
         Check("Noch keine Daten, während geladen wird: kein „Lade Daten …“", wait.Blocks[0].Empty == "Noch keine Daten." && wait.Status == "Aktualisiere …", wait.Blocks[0].Empty + " / " + wait.Status);
-        var notFound = BilderWidget("timetable", "list"); notFound.ChildKey = "a1:99999";
+        var notFound = BilderWidget("timetable"); notFound.ChildKey = "a1:99999";
         Check("Gewähltes Kind fehlt: Hinweis mit Rechtsklick → „Kind“", Build(board, notFound, 0).Blocks[0].Empty == "Kein passendes Kind gefunden. Rechtsklick → „Kind“.", Build(board, notFound, 0).Blocks[0].Empty);
 
         // Titel ohne Vorgabe: ein leerer Titel bleibt leer (wie Linux)
@@ -275,16 +273,16 @@ partial class T
         Check("Fehler des Zugangs im Fuß", err.Errors.Count == 1 && err.Errors[0] == "⚠ Keine Verbindung.", string.Join("|", err.Errors.ToArray()));
         board.State(board.Cfg.Accounts[0]).Error = "";
         kid.Data.Errors["homework"] = "Keine Berechtigung.";
-        Check("Fehler eines Bereichs unter dem Bereich", Build(board, BilderWidget("homework", "list"), 0).Blocks[0].Error == "⚠ Hausübungen: Keine Berechtigung.", Build(board, BilderWidget("homework", "list"), 0).Blocks[0].Error);
+        Check("Fehler eines Bereichs unter dem Bereich", Build(board, BilderWidget("homework"), 0).Blocks[0].Error == "⚠ Hausübungen: Keine Berechtigung.", Build(board, BilderWidget("homework"), 0).Blocks[0].Error);
         kid.Data.Errors.Clear();
 
         // TD-54: Bereich mit Fehler – der Hinweis bleibt, die rote Zeile steht darunter (Block.Empty, dann Block.Error)
         var savedHw = kid.Data.Homework;
         kid.Data.Homework = new List<Homework>();
         kid.Data.Errors["homework"] = "Keine Berechtigung.";
-        Block hb = Build(board, BilderWidget("homework", "list"), 0).Blocks[0];
+        Block hb = Build(board, BilderWidget("homework"), 0).Blocks[0];
         Check("Bereich mit Fehler: Hinweis und darunter die Fehlerzeile", hb.Empty == "Keine offenen Hausübungen." && hb.Error == "⚠ Hausübungen: Keine Berechtigung.", hb.Empty + " | " + hb.Error);
-        Shown hall = Build(board, BilderWidget("all", "list"), 0);
+        Shown hall = Build(board, BilderWidget("all"), 0);
         Block hs = hall.Blocks.Find(delegate (Block x) { return x.Heading == "Hausübungen"; });
         Check("Sammelwidget: dieselbe Regel je Abschnitt, nichts gesammelt am Ende", hs != null && hs.Empty == "Keine offenen Hausübungen." && hs.Error == "⚠ Hausübungen: Keine Berechtigung."
               && hall.Errors.Count == 0, hs == null ? "-" : hs.Empty + " | " + hs.Error);
@@ -294,10 +292,10 @@ partial class T
         var acc0 = board.Cfg.Accounts[0];
         var savedMsgs = board.State(acc0).Messages;
         board.State(acc0).MessagesError = "Keine Berechtigung.";
-        Block mb = Build(board, BilderWidget("messages", "list"), 0).Blocks[0];
+        Block mb = Build(board, BilderWidget("messages"), 0).Blocks[0];
         Check("Mitteilungen mit Fehler und Einträgen: Zeile unter der Liste", mb.Entries != null && mb.Entries.Count > 0 && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Error);
         board.State(acc0).Messages = new List<MessageItem>();
-        mb = Build(board, BilderWidget("messages", "list"), 0).Blocks[0];
+        mb = Build(board, BilderWidget("messages"), 0).Blocks[0];
         Check("Mitteilungen mit Fehler ohne Einträge: Hinweis und darunter die Fehlerzeile", mb.Entries.Count == 0 && mb.Empty == "Keine Mitteilungen in den letzten 30 Tagen." && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Empty + " | " + mb.Error);
         board.State(acc0).Messages = savedMsgs; board.State(acc0).MessagesError = "";
 
@@ -305,13 +303,13 @@ partial class T
         var savedLessons = kid.Data.Lessons;
         kid.Data.Lessons = new List<Lesson>();
         kid.Data.Errors["timetable"] = "Keine Berechtigung.";
-        Block tb = Build(board, BilderWidget("timetable", "list"), 0).Blocks[0];
+        Block tb = Build(board, BilderWidget("timetable"), 0).Blocks[0];
         Check("Stundenplan ohne Stunden mit Fehler: nur die rote Zeile", tb.Empty == "" && tb.Error == "⚠ Stundenplan: Keine Berechtigung.", "[" + tb.Empty + "] [" + tb.Error + "]");
         kid.Data.Errors.Clear();
         kid.Data.Lessons = savedLessons;
         // A8: ein gesperrter Bereich (Klassenbuch nicht freigegeben) ist kein Fehler: der Hinweis steht, keine rote Zeile
         kid.Data.Errors["classreg"] = Views.ClassregNotOffered;
-        Shown locked = Build(board, BilderWidget("all", "list"), 0);
+        Shown locked = Build(board, BilderWidget("all"), 0);
         Block lb = locked.Blocks.Find(delegate (Block x) { return x.Heading == "Klassenbucheinträge"; });
         Check("Gesperrter Bereich: Hinweis, keine Fehlerzeile, nichts im Fuß", lb != null && lb.Empty == Views.ClassregNotOffered && lb.Error == "" && locked.Errors.Count == 0,
               lb == null ? "-" : lb.Empty + " | " + lb.Error);
@@ -319,8 +317,8 @@ partial class T
 
         // A5: bei fester Höhe fällt die Fehlerzeile eines weggekürzten Abschnitts nicht weg, sie wandert in den Fuß
         kid.Data.Errors["absences"] = "Keine Berechtigung.";
-        var small = BilderWidget("all", "list"); small.Height = 220;
-        var big = BilderWidget("all", "list");
+        var small = BilderWidget("all"); small.Height = 220;
+        var big = BilderWidget("all");
         foreach (var variant in new WidgetDef[] { small, big })
             using (var painter = new Painter(board, variant, 1f))
             {
@@ -341,7 +339,7 @@ partial class T
         board.Cfg.Accounts.Add(a2);
         var broken = new AccountData(); broken.Error = "Keine Verbindung.";
         board.States[a2.Id] = broken;
-        var fixedKid = BilderWidget("homework", "list"); fixedKid.ChildKey = "a1:" + kid.Data.Child.Id;
+        var fixedKid = BilderWidget("homework"); fixedKid.ChildKey = "a1:" + kid.Data.Child.Id;
         Shown fk = Build(board, fixedKid, 0);
         Check("Fuß: Fehler aller Zugänge, nicht nur des gewählten Kindes", fk.Errors.Count == 1 && fk.Errors[0] == "⚠ mutter: Keine Verbindung.", string.Join("|", fk.Errors.ToArray()));
         board.Cfg.Accounts.Remove(a2); board.States.Remove(a2.Id);

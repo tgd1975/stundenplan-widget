@@ -13,13 +13,13 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
 | **Klassenbucheinträge** | letzte 30 Tage: Einträge mit Grund, Fach und Text |
 | **Abwesenheiten** | letzte 30 Tage: Abwesenheiten und Verspätungen (offen = rot, entschuldigt) |
 | **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉): ungelesene immer (blau), gelesene der letzten 30 Tage |
-| **Sammel** | mehrere Bereiche in einem Widget – welche und ob als Liste (Vorgabe, mit Abschnittsüberschriften; der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“) oder mit Reitern *Plan · HÜ · Tests · Einträge · Abwesend · Mitteil.* wählst du beim Einrichten |
+| **Sammel** | mehrere Bereiche untereinander als Liste, mit Abschnittsüberschriften (der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“); welche Bereiche, wählst du beim Einrichten; Kompakt (eine Zeile je Stunde) ist dort vorgegeben |
 | **Übersicht** | das Wichtigste auf einen Blick: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
 
 - Entfall rot (durchgestrichen), Vertretung/Raumänderung orange, Prüfung/Test violett, laufende Stunde
   hervorgehoben, Vergangenes ausgegraut
 - Hell/Dunkel automatisch; ab Android 12 Farben passend zum Hintergrundbild
-- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Darstellung, Bereiche),
+- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Bereiche, Kompakt, Überfällige),
   Tippen auf einen Eintrag = Untis-Mobile-App öffnen (sonst WebUntis im Browser)
 - Fehler eines Bereichs (z. B. „Hausübungen: Keine Berechtigung …“) stehen im Widget, die anderen
   Bereiche laufen weiter; Anmeldefehler eines Zugangs stehen in der roten Zeile unten
@@ -142,7 +142,7 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
   Kinder, Hausübungen, Tests, Mitteilungen) und ältere Endpunkte (`/WebUntis/api/…`) als Rückfall.
   Schulsuche über `schoolsearch.webuntis.com`.
 - Zwischenspeicher je Zugang in `state-<id>.json` (App-Daten); Widget-Einstellungen
-  (Kind, Position, Reiter, Bereiche, Darstellung – fehlt sie: Liste) je Widget in den SharedPreferences.
+  (Kind, Position, Bereiche, Kompakt, Überfällige) je Widget in den SharedPreferences.
 - Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert
   (`allowBackup=false` und `data_extraction_rules.xml`: weder Cloud-Sicherung noch Gerätewechsel
   nehmen App-Daten mit; die Zugänge werden auf dem neuen Gerät neu eingegeben).

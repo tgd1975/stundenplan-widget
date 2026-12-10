@@ -57,8 +57,8 @@ final class RulesTests: XCTestCase {
                        "Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.\n\nWebUntis-Version: 2027.5.4")
     }
 
-    /** Gesperrte Bereiche stehen in der Reihenfolge der Reiter (nicht alphabetisch); Unbekanntes danach. */
-    func testLockedSectionsFollowTheTabs() {
+    /** Gesperrte Bereiche stehen in der Reihenfolge der Bereiche (nicht alphabetisch); Unbekanntes danach. */
+    func testLockedSectionsFollowTheSectionOrder() {
         var kid = ChildData(child: Child(id: 1, name: "Max Muster", classId: 71, className: "8b"))
         kid.errors = ["absences": "A.", "zeug": "Z.", "homework": "H."]
         XCTAssertTrue(Rules.connectionReport(AccountData(children: [kid])).contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"))

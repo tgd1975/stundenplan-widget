@@ -7,8 +7,7 @@ final class ConfigTests: StoreTestCase {
         try store.updateConfig { c in
             var w = WidgetDef(id: "w1", kind: .combined, width: 9999)
             w.kid = "a1:1234"
-            w.section = "exams"
-            w.tabs = ["exams", "quatsch", "classreg"]
+            w.sections = ["exams", "quatsch", "classreg"]
             w.x = -120.5
             w.y = 300
             w.topMost = true
@@ -22,8 +21,7 @@ final class ConfigTests: StoreTestCase {
         let cfg = try Store(dir: dir, secrets: secrets).loadConfig()
         XCTAssertEqual(cfg.widgets[0].widgetKind, .combined)
         XCTAssertEqual(cfg.widgets[0].kid, "a1:1234")
-        XCTAssertEqual(cfg.widgets[0].section, "exams")
-        XCTAssertEqual(cfg.widgets[0].tabs, ["exams", "classreg"])
+        XCTAssertEqual(cfg.widgets[0].sections, ["exams", "classreg"])
         XCTAssertEqual(cfg.widgets[0].x, -120.5)
         XCTAssertEqual(cfg.widgets[0].y, 300)
         XCTAssertTrue(cfg.widgets[0].topMost)
@@ -34,12 +32,11 @@ final class ConfigTests: StoreTestCase {
     }
 
     func testUnknownValuesFallBack() throws {
-        let json = #"{"accounts":[],"widgets":[{"id":"w","kind":"mensa","section":"x"}],"refreshMinutes":1,"opacity":5,"appearance":"neon"}"#
+        let json = #"{"accounts":[],"widgets":[{"id":"w","kind":"mensa","section":"x","tabs":["exams"],"layout":"list"}],"refreshMinutes":1,"opacity":5,"appearance":"neon"}"#
         try Data(json.utf8).write(to: dir.appendingPathComponent("config.json"))
         let cfg = store.loadConfig()
         XCTAssertEqual(cfg.widgets.first?.kind, "timetable")
-        XCTAssertEqual(cfg.widgets.first?.section, "timetable")
-        XCTAssertEqual(cfg.widgets.first?.tabs, [])               // ältere Einstellungen ohne tabs: alle Reiter
+        XCTAssertEqual(cfg.widgets.first?.sections, [])           // alte Schlüssel (Darstellung, gemerkter Bereich, Auswahl) werden ignoriert: alle Bereiche
         XCTAssertEqual([cfg.refreshMinutes, cfg.opacity, cfg.defaultWidth], [5, 40, 300])
         XCTAssertEqual(cfg.appearance, "auto")
     }

@@ -4,8 +4,8 @@ import WidgetKit
 /**
  * Vorschau aller acht Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
  * Startargumente für Bildschirmfotos in der CI: -preview [medium|large] [-preview-kinds timetable,all,…]
- * [-preview-tabs classreg,absences,…] (Bereiche des Sammelwidgets, sonst alle) [-preview-layout list|tabs] (Darstellung, sonst Liste)
- * [-preview-compact] (Stundenplan eine Zeile je Stunde) [-preview-overdue] (Hausübungen mit überfälligen)
+ * [-preview-sections classreg,absences,…] (Bereiche des Sammelwidgets, sonst alle)
+ * [-preview-compact] (Stundenplan eine Zeile je Stunde; das Sammelwidget ist wie neu eingerichtet immer kompakt) [-preview-overdue] (Hausübungen mit überfälligen)
  * [-preview-zeit 2026-12-07T09:50] (feste Uhrzeit, sonst jetzt: für die laufende Stunde im Bild)
  */
 struct PreviewView: View {
@@ -83,11 +83,10 @@ struct WidgetCard: View {
         let now = PreviewView.now
         let accounts = demo ? Demo.accounts(now) : model.views
         let cfg = model.config
-        let tabs = PreviewView.argument("-preview-tabs")?.split(separator: ",").map(String.init) ?? []
-        let layout = PreviewView.argument("-preview-layout") ?? WidgetSpec.list
+        let sections = PreviewView.argument("-preview-sections")?.split(separator: ",").map(String.init) ?? []
         let args = ProcessInfo.processInfo.arguments
-        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, section: "timetable", tabs: tabs, layout: layout,
-                              compact: args.contains("-preview-compact"), overdue: args.contains("-preview-overdue"))
+        let spec = WidgetSpec(kid: WidgetSpec.all, index: 0, sections: sections,
+                              compact: args.contains("-preview-compact") || kind == .combined, overdue: args.contains("-preview-overdue"))
         let s = Present.screen(kind, accounts, demo ? [:] : cfg.aliases, cfg.display, spec, now, look: look)
         ScreenView(screen: s, kind: kind, stateKey: "preview", family: family, interactive: false)
             .padding(14)

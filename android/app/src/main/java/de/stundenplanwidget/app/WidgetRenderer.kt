@@ -4,7 +4,6 @@ import android.app.PendingIntent
 import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -24,7 +23,6 @@ import de.stundenplanwidget.app.core.EmptyAction
 import de.stundenplanwidget.app.core.Present
 import de.stundenplanwidget.app.core.Rules
 import de.stundenplanwidget.app.core.Screen
-import de.stundenplanwidget.app.core.Section
 import de.stundenplanwidget.app.core.ThemeState
 import de.stundenplanwidget.app.core.WidgetKind
 import java.time.LocalDateTime
@@ -64,9 +62,9 @@ object WidgetRenderer {
     private val scrollTo = ConcurrentHashMap<Int, Int>()
 
     /** Wie viele Zeilen sicher in die Liste passen (vorsichtig geschätzt aus der Höhe des Widgets); ohne Höhe: eine. */
-    internal fun visibleRows(heightDp: Int, kidRow: Boolean, tabs: Boolean, compact: Boolean): Int {
+    internal fun visibleRows(heightDp: Int, kidRow: Boolean, compact: Boolean): Int {
         if (heightDp <= 0) return 1
-        val chrome = 84 + (if (kidRow) 28 else 0) + (if (tabs) 48 else 0)   // Rand, Kopf, Trennlinie, „Stand“; Kindzeile; Reiter
+        val chrome = 84 + (if (kidRow) 28 else 0)   // Rand, Kopf, Trennlinie, „Stand“; Kindzeile
         val row = if (compact) 34 else 50                                    // kleiner als die Zeile, damit eher zu wenig geschätzt wird
         return maxOf(1, (heightDp - chrome) / row)
     }
@@ -111,7 +109,7 @@ object WidgetRenderer {
         }
     }
 
-    /** Ein Widget neu zeichnen (nach Kind- oder Reiterwechsel, nach der Einrichtung). */
+    /** Ein Widget neu zeichnen (nach Kindwechsel, nach der Einrichtung). */
     @Suppress("DEPRECATION")
     fun renderOne(ctx: Context, id: Int, kind: WidgetKind? = Widgets.kindOf(ctx, id)): Unit = synchronized(drawLock) {
         val k = kind ?: return
@@ -132,7 +130,7 @@ object WidgetRenderer {
         val options = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
         val height = listOf(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
             .map { options.getInt(it, 0) }.filter { it > 0 }.minOrNull() ?: 0
-        scrollTo[id] = scrollTarget(s.focus, s.rows.size, visibleRows(height, s.kidName.isNotEmpty(), s.tabs.isNotEmpty(), spec.compact))
+        scrollTo[id] = scrollTarget(s.focus, s.rows.size, visibleRows(height, s.kidName.isNotEmpty(), spec.compact))
         val rv = RemoteViews(ctx.packageName, R.layout.widget)
         val dark = isDark(ctx)
 
@@ -160,38 +158,11 @@ object WidgetRenderer {
             rv.setOnClickPendingIntent(R.id.kid_mid, configIntent(ctx, id))   // festes Kind: Tippen = anderes wählen
         }
 
-        // Reiter (Sammel)
-        val tabsShown = kind == WidgetKind.COMBINED && s.tabs.isNotEmpty()   // nur in der Darstellung „Reiter“
-        rv.setViewVisibility(R.id.tabs, vis(tabsShown))
-        if (tabsShown) {
-            val tabSize = tabSize(ctx, id, s.tabs)
-            for (section in Section.values()) {
-                val tab = tabId(section)
-                rv.setViewVisibility(tab, vis(section in s.tabs))
-                if (section !in s.tabs) continue
-                rv.setTextViewTextSize(tab, TypedValue.COMPLEX_UNIT_SP, tabSize)
-                val selected = section == s.section
-                if (selected) accentText(rv, tab, section.tab, s.theme, dark, bold = true)
-                else plainText(ctx, rv, tab, section.tab, s.theme)
-                rv.setInt(tab, "setBackgroundResource", if (selected) R.drawable.tab_selected else 0)
-                if (selected && Build.VERSION.SDK_INT >= 31) {
-                    // Reiter auf dem Akzent des Designs (14 % Deckkraft aus tab_selected); Standard: ohne Tönung
-                    if (s.theme.isStandard) rv.setColorStateList(tab, "setBackgroundTintList", null as ColorStateList?)
-                    else rv.setColorStateList(tab, "setBackgroundTintList",
-                        ColorStateList.valueOf(s.theme.palette(false).accentArgb),
-                        ColorStateList.valueOf(s.theme.palette(true).accentArgb))
-                }
-                rv.setOnClickPendingIntent(tab, broadcast(ctx, kind, id, BaseWidget.ACTION_SECTION, "section/${section.key}") {
-                    it.putExtra(BaseWidget.EXTRA_SECTION, section.key)
-                })
-            }
-        }
-
         // Liste: Intent-Daten nur je Widget und Art, nie je Zustand. Das System hält je Intent (filterEquals) eine Factory
         // am Leben und gibt sie wieder her, wenn derselbe Intent später noch einmal kommt – ohne onDataSetChanged, mit den
-        // Zeilen von damals. Mit dem Reiter, dem Kind oder der Darstellung in den Daten zeigte ein zweiter Tipp auf einen
-        // früheren Reiter die Liste eines anderen, solange das Neuzeichnen nicht noch einmal kam. Mit einem festen Intent
-        // bleibt der Adapter des Startbildschirms derselbe, und notifyAppWidgetViewDataChanged trifft immer die eine Factory.
+        // Zeilen von damals. Stünde das Kind in den Daten, zeigte ein zweiter Tipp auf ein früheres Kind die Liste eines
+        // anderen, solange das Neuzeichnen nicht noch einmal kam. Mit einem festen Intent bleibt der Adapter des
+        // Startbildschirms derselbe, und notifyAppWidgetViewDataChanged trifft immer die eine Factory.
         val svc = Intent(ctx, WidgetListService::class.java)
             .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
             .putExtra(WidgetListService.EXTRA_KIND, kind.key)
@@ -232,36 +203,6 @@ object WidgetRenderer {
         rv.setOnClickPendingIntent(R.id.error, settings)
         rv.setPendingIntentTemplate(R.id.list, open)
         return rv
-    }
-
-    /**
-     * Gewichte der Reiter (layout_weight in widget.xml, dort dieselben Zahlen): ungefähr die Länge der Beschriftung, aber
-     * flacher, damit auch der kürzeste Reiter in einem schmalen Widget Platz zum Tippen und für ein Zeichen behält.
-     */
-    private val TAB_WEIGHT = mapOf(Section.TIMETABLE to 6, Section.HOMEWORK to 5, Section.EXAMS to 7,
-        Section.CLASSREG to 8, Section.ABSENCES to 9, Section.MESSAGES to 8)
-
-    /**
-     * Schriftgröße der Reiter in sp: 12 sp, solange jede Beschriftung (fett, damit der gewählte Reiter auch passt) in
-     * ihren Anteil der Zeile passt; in einem schmaleren Widget kleiner bis 9 sp, den Rest kürzt der Text mit „…“.
-     */
-    private fun tabSize(ctx: Context, id: Int, tabs: List<Section>): Float {
-        val dm = ctx.resources.displayMetrics
-        val width = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
-            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
-        val free = width - 24 - 4   // Rand 2 × 12, rechts 4 wie die Trennlinie
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.DEFAULT_BOLD
-            textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 12f, dm)
-        }
-        val sum = tabs.sumOf { TAB_WEIGHT.getValue(it) }.toFloat()
-        var size = 12f
-        for (t in tabs) {
-            val share = free * TAB_WEIGHT.getValue(t) / sum - 2   // 2 dp Reserve: Rundung und etwas anderes Maß des TextViews
-            val natural = paint.measureText(t.tab) / dm.density
-            if (natural > share) size = minOf(size, 12f * share / natural)
-        }
-        return (Math.floor(size * 2.0) / 2.0).toFloat().coerceIn(9f, 12f)
     }
 
     /**
@@ -319,35 +260,9 @@ object WidgetRenderer {
         }
     }
 
-    /** Text in der Akzentfarbe des Designs; ab Android 12 folgt sie Hell/Dunkel des Startbildschirms. */
-    private fun accentText(rv: RemoteViews, viewId: Int, text: String, theme: ThemeState, dark: Boolean, bold: Boolean) {
-        if (Build.VERSION.SDK_INT >= 31) {
-            rv.setTextViewText(viewId, styled(text, 0, bold = bold))
-            if (theme.isStandard) rv.setColorStateList(viewId, "setTextColor", R.color.accent)
-            else rv.setColorInt(viewId, "setTextColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
-        } else {
-            rv.setTextViewText(viewId, styled(text, theme.palette(dark).accentArgb, bold = bold))
-        }
-    }
-
-    private fun plainText(ctx: Context, rv: RemoteViews, viewId: Int, text: String, theme: ThemeState) {
-        rv.setTextViewText(viewId, text)
-        Stil.text(ctx, rv, viewId, R.color.muted, theme.isAlwaysDark)
-    }
-
     // ------------------------------------------------------------------ Hilfen
 
     private fun vis(b: Boolean) = if (b) View.VISIBLE else View.GONE
-
-    /** Die Reiter-Schaltfläche eines Bereichs – ein neuer Bereich ohne Zweig lässt den Bau scheitern. */
-    private fun tabId(section: Section) = when (section) {
-        Section.TIMETABLE -> R.id.tab_timetable
-        Section.HOMEWORK -> R.id.tab_homework
-        Section.EXAMS -> R.id.tab_exams
-        Section.CLASSREG -> R.id.tab_classreg
-        Section.ABSENCES -> R.id.tab_absences
-        Section.MESSAGES -> R.id.tab_messages
-    }
 
     /** Text mit optionaler Farbe (0 = aus dem Layout), fett, durchgestrichen. */
     fun styled(s: String, color: Int, bold: Boolean = false, strike: Boolean = false): CharSequence {

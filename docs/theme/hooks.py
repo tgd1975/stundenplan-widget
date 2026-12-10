@@ -23,7 +23,7 @@ WIDGETS = [
     ("klassenbuch", "Klassenbucheinträge", "Was Lehrkräfte ins Klassenbuch geschrieben haben."),
     ("abwesenheiten", "Abwesenheiten", "Abwesenheiten und Verspätungen, offen oder entschuldigt."),
     ("mitteilungen", "Mitteilungen", "Nachrichten des Tages und Mitteilungen der Schule."),
-    ("sammelwidget", "Sammelwidget", "Mehrere Bereiche an einem Platz, als Liste oder mit Reitern."),
+    ("sammelwidget", "Sammelwidget", "Mehrere Bereiche an einem Platz, als Liste."),
     ("uebersicht", "Übersicht", "Nur das, worum du dich kümmern solltest."),
 ]
 MARKE = "<!-- widget-karten -->"

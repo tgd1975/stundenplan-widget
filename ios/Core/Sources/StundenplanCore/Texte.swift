@@ -98,9 +98,6 @@ enum Texte {
     #if !os(iOS)
     static let einstBreiteNeuerWidgets = "Breite neuer Widgets"
     #endif
-    static let einstDarstellung = "Darstellung"
-    static let einstDarstellungListe = "Liste"
-    static let einstDarstellungReiter = "Reiter"
     static func einstDebugStundenplan(_ version: String) -> String {
         "Stundenplan-Widget \(version)"
     }
@@ -467,7 +464,7 @@ enum Texte {
     static let hinweisTrefferWaehlen = "bitte antippen."
     #endif
     #if !os(macOS)
-    static let hinweisWidgetHinzufuegen = "Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind (beim Sammelwidget auch Darstellung und Bereiche) wählen: lange auf das Widget drücken → „Widget bearbeiten“."
+    static let hinweisWidgetHinzufuegen = "Hinzufügen: auf dem Home-Bildschirm lange auf eine freie Stelle drücken → „Bearbeiten“ → „Widget hinzufügen“ → „Stundenplan“. Kind (beim Sammelwidget auch Bereiche) wählen: lange auf das Widget drücken → „Widget bearbeiten“."
     #endif
     static let hinweisZugangsdatenEintragen = "Jetzt Benutzername und Passwort eintragen."
     #if os(macOS)
@@ -525,7 +522,7 @@ enum Texte {
     static let iosIntentParameterWidget = "Widget"
     #endif
     #if !os(macOS)
-    static let iosIntentSammelEinrichtenBeschreibung = "Kind, Darstellung (Liste oder Reiter) und Bereiche des Sammelwidgets – ohne Auswahl zeigt es alle Bereiche."
+    static let iosIntentSammelEinrichtenBeschreibung = "Kind und Bereiche des Sammelwidgets – ohne Auswahl zeigt es alle Bereiche."
     #endif
     #if !os(macOS)
     static let iosIntentSammelEinrichtenTitel = "Sammelwidget einrichten"
@@ -641,12 +638,6 @@ enum Texte {
     static let passwort = "Passwort"
     static let plattformIos = "iPhone oder iPad"
     static let plattformMac = "Mac"
-    static let reiterAbwesenheiten = "Abwesend"
-    static let reiterHausuebungen = "HÜ"
-    static let reiterKlassenbuch = "Einträge"
-    static let reiterMitteilungen = "Mitteil."
-    static let reiterStundenplan = "Plan"
-    static let reiterTests = "Tests"
     static let relativGestern = "gestern"
     static let relativHeute = "heute"
     static let relativMorgen = "morgen"
@@ -803,7 +794,7 @@ enum Texte {
     static let widgetartMitteilungenInfo = "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage."
     #endif
     #if !os(macOS)
-    static let widgetartSammelInfo = "Mehrere Bereiche an einem Platz, als Liste oder mit Reitern – du wählst, welche."
+    static let widgetartSammelInfo = "Mehrere Bereiche an einem Platz, als Liste – du wählst, welche."
     #endif
     #if !os(macOS)
     static let widgetartStundenplanInfo = "Heutiger Schultag – nach der letzten Stunde der nächste."

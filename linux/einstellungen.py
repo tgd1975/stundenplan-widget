@@ -846,7 +846,7 @@ if Gtk:
                     ex.add_row(self.widget_switch(texte.EINST_UEBERFAELLIGE, w.overdue,
                                                   lambda v, w=w: self.change_widget(w, overdue=v)))
                 if w.widget == "sammel":
-                    self.add_tab_rows(ex, w)
+                    self.add_section_rows(ex, w)
                 if self.cfg.layout == "frei":
                     ex.add_row(combo(texte.EINST_ECKE, [widgets.POSITIONS[p] for p in pos_keys],
                                      pos_keys.index(w.position) if w.position in pos_keys else 0,
@@ -903,18 +903,18 @@ if Gtk:
             self.move_widget(src, self.cfg.widgets.index(onto) - self.cfg.widgets.index(src))
             return True
 
-        def add_tab_rows(self, ex, w):
+        def add_section_rows(self, ex, w):
             """Bereiche des Sammel-Widgets: Mehrfachwahl, mindestens einer; alle gewählt wird als leer gespeichert."""
             ex.add_row(row(texte.EINST_BEREICHE, texte.EINST_BEREICHE_HINWEIS))
-            chosen = set(konfig.shown_tabs(w.tabs))
+            chosen = set(konfig.shown_sections(w.sections))
             for section in u.SECTIONS:
                 cb = Gtk.CheckButton(active=section in chosen)
                 r = row(u.SECTION_TITLES[section], "", cb)
                 r.set_activatable_widget(cb)
-                cb.connect("toggled", lambda b, s=section, w=w, chosen=chosen: self.toggle_tab(w, chosen, s, b))
+                cb.connect("toggled", lambda b, s=section, w=w, chosen=chosen: self.toggle_section(w, chosen, s, b))
                 ex.add_row(r)
 
-        def toggle_tab(self, w, chosen, section, cb):
+        def toggle_section(self, w, chosen, section, cb):
             if cb.get_active():
                 chosen.add(section)
             elif len(chosen) > 1:
@@ -922,9 +922,9 @@ if Gtk:
             else:
                 cb.set_active(True)   # mindestens ein Bereich
                 return
-            tabs = konfig.norm_tabs(chosen)
-            if tabs != w.tabs:   # ohne Neuaufbau der Liste: die Zeile bleibt aufgeklappt
-                widgets.update_widget(self.cfg, w, tabs=tabs)
+            sections = konfig.norm_sections(chosen)
+            if sections != w.sections:   # ohne Neuaufbau der Liste: die Zeile bleibt aufgeklappt
+                widgets.update_widget(self.cfg, w, sections=sections)
 
         def build_layout(self):
             c = self.cfg

@@ -14,7 +14,6 @@ import SwiftUI
 
 enum HitTarget: Hashable {
     case previousKid, nextKid
-    case tab(String)
     case empty, error
     case header          // nur fürs Mausrad
 }
@@ -91,7 +90,6 @@ struct WidgetView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .hit(.header)
             Rectangle().fill(tokens.line).frame(height: 1).padding(.vertical, 2)
-            if kind == .combined && !screen.tabs.isEmpty { tabs }
             if screen.rows.isEmpty {
                 Text(screen.empty).font(.system(size: 14))
                     .foregroundStyle(tokens.muted)
@@ -166,25 +164,6 @@ struct WidgetView: View {
     private func arrow(_ symbol: String, _ label: String, _ target: HitTarget) -> some View {
         Image(systemName: symbol).font(.system(size: 11, weight: .bold)).foregroundStyle(accent)
             .frame(width: 20, height: 18).accessibilityLabel(label).hit(target)
-    }
-
-    /** Nur die gewählten Reiter; bei vielen enger, damit sie in ein schmales Widget passen. */
-    private var tabs: some View {
-        let shown = Present.tabs.filter { screen.tabs.contains($0.0) }
-        return HStack(spacing: 4) {
-            ForEach(shown.indices, id: \.self) { i in
-                let section = shown[i].0
-                let selected = section == screen.section
-                Text(shown[i].1)
-                    .font(.system(size: 12, weight: selected ? .bold : .regular))
-                    .foregroundStyle(selected ? accent : tokens.muted)
-                    .lineLimit(1).minimumScaleFactor(0.75)
-                    .padding(.horizontal, shown.count > 4 ? 4 : 7).padding(.vertical, 3)
-                    .background(selected ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: 10))
-                    .hit(.tab(section))
-            }
-            Spacer(minLength: 0)
-        }
     }
 }
 

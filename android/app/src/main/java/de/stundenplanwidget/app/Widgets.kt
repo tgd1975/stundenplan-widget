@@ -6,7 +6,6 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import de.stundenplanwidget.app.core.Present
-import de.stundenplanwidget.app.core.Section
 import de.stundenplanwidget.app.core.WidgetKind
 import de.stundenplanwidget.app.core.WidgetSpec
 
@@ -59,13 +58,6 @@ abstract class BaseWidget : AppWidgetProvider() {
             ACTION_CHILD -> if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
                 Widgets.switchChild(ctx, id, kind, intent.getIntExtra(EXTRA_DELTA, 1))
             }
-            ACTION_SECTION -> if (id != AppWidgetManager.INVALID_APPWIDGET_ID) {
-                val section = intent.getStringExtra(EXTRA_SECTION).orEmpty()
-                if (Section.of(section) in WidgetPrefs.load(ctx, id).shownTabs) {
-                    WidgetPrefs.save(ctx, id, WidgetPrefs.load(ctx, id).copy(section = section))
-                    WidgetRenderer.renderOne(ctx, id, kind)
-                }
-            }
             ACTION_TICK, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
             Intent.ACTION_BOOT_COMPLETED, Intent.ACTION_MY_PACKAGE_REPLACED -> {
                 WidgetRenderer.renderAll(ctx)
@@ -81,9 +73,7 @@ abstract class BaseWidget : AppWidgetProvider() {
         const val ACTION_REFRESH = "de.stundenplanwidget.app.REFRESH"
         const val ACTION_TICK = "de.stundenplanwidget.app.TICK"
         const val ACTION_CHILD = "de.stundenplanwidget.app.CHILD"
-        const val ACTION_SECTION = "de.stundenplanwidget.app.SECTION"
         const val EXTRA_DELTA = "delta"
-        const val EXTRA_SECTION = "section"
     }
 }
 
@@ -131,7 +121,7 @@ object Widgets {
     }
 }
 
-/** Einstellungen je Widget (Kind, Position beim Wechseln, Reiter, gewählte Bereiche, Darstellung, kompakt, überfällige Hausübungen) – in SharedPreferences "widgets". */
+/** Einstellungen je Widget (Kind, Position beim Wechseln, gewählte Bereiche, kompakt, überfällige Hausübungen) – in SharedPreferences "widgets". */
 object WidgetPrefs {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
@@ -140,26 +130,27 @@ object WidgetPrefs {
         return WidgetSpec(
             kid = p.getString("$id.kid", null) ?: WidgetSpec.ALL,
             index = p.getInt("$id.index", 0),
-            section = p.getString("$id.section", null) ?: Section.TIMETABLE.key,
-            tabs = p.getString("$id.tabs", null).orEmpty().split(',').filter { it.isNotEmpty() },
-            layout = p.getString("$id.layout", null) ?: WidgetSpec.LIST,   // fehlt in älteren Einstellungen: Liste
-            compact = p.getBoolean("$id.compact", false),   // fehlt in älteren Einstellungen: ausführlich
+            sections = p.getString("$id.sections", null).orEmpty().split(',').filter { it.isNotEmpty() },
+            // fehlt der Wert (neues Widget): die Vorgabe der Art (Sammelwidget kompakt, sonst ausführlich)
+            compact = WidgetSpec.compactFor(Widgets.kindOf(ctx, id), if (p.contains("$id.compact")) p.getBoolean("$id.compact", false) else null),
             overdue = p.getBoolean("$id.overdue", false),   // fehlt in älteren Einstellungen: ohne Überfällige
         )
     }
 
     fun save(ctx: Context, id: Int, spec: WidgetSpec) {
         prefs(ctx).edit().putString("$id.kid", spec.kid).putInt("$id.index", spec.index)
-            .putString("$id.section", spec.section).putString("$id.tabs", spec.tabs.joinToString(","))
-            .putString("$id.layout", spec.layout).putBoolean("$id.compact", spec.compact)
+            .putString("$id.sections", spec.sections.joinToString(",")).putBoolean("$id.compact", spec.compact)
             .putBoolean("$id.overdue", spec.overdue).commit()
     }
 
     fun delete(ctx: Context, ids: IntArray) {
         val e = prefs(ctx).edit()
         for (id in ids) WidgetRenderer.forget(id)
-        for (id in ids) e.remove("$id.kid").remove("$id.index").remove("$id.section").remove("$id.tabs").remove("$id.layout")
-            .remove("$id.compact").remove("$id.overdue")
+        for (id in ids) {
+            e.remove("$id.kid").remove("$id.index").remove("$id.sections").remove("$id.compact").remove("$id.overdue")
+            // Schlüssel früherer Versionen: werden nicht mehr gelesen, aber aufgeräumt
+            for (old in listOf("section", "tabs", "layout")) e.remove("$id.$old")
+        }
         e.commit()
     }
 }

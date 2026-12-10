@@ -26,9 +26,9 @@ class LaufendeStundeScrollTest {
     }
 
     @Test fun sichtbareZeilenSchaetztVorsichtig() {
-        assertEquals(1, WidgetRenderer.visibleRows(0, false, false, false))       // Höhe unbekannt
-        assertEquals(1, WidgetRenderer.visibleRows(100, true, true, false))        // nie weniger als eine
-        assertTrue(WidgetRenderer.visibleRows(400, false, false, true) > WidgetRenderer.visibleRows(400, false, false, false))
-        assertTrue(WidgetRenderer.visibleRows(400, true, true, false) < WidgetRenderer.visibleRows(400, false, false, false))
+        assertEquals(1, WidgetRenderer.visibleRows(0, false, false))       // Höhe unbekannt
+        assertEquals(1, WidgetRenderer.visibleRows(100, true, false))        // nie weniger als eine
+        assertTrue(WidgetRenderer.visibleRows(400, false, true) > WidgetRenderer.visibleRows(400, false, false))
+        assertTrue(WidgetRenderer.visibleRows(400, true, false) < WidgetRenderer.visibleRows(400, false, false))
     }
 }

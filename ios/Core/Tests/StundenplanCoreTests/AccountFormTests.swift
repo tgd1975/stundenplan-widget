@@ -118,7 +118,7 @@ final class AccountFormTests: StoreTestCase {
         XCTAssertTrue(AccountForm.summary(data).contains("✓ Max Muster (8b): 0 Stunden"))
     }
 
-    /** Das Fenster zeigt dieselbe Zeichenkette wie `Rules.connectionReport`; gesperrte Bereiche in der Reihenfolge der Reiter. */
+    /** Das Fenster zeigt dieselbe Zeichenkette wie `Rules.connectionReport`; gesperrte Bereiche in der Reihenfolge der Bereiche. */
     func testSummaryIsTheSharedReport() {
         var kid = ChildData(child: Child(id: 1, name: "Max Muster", classId: 71, className: "8b"))
         kid.errors = ["absences": "A.", "homework": "H."]

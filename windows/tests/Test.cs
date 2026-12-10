@@ -58,7 +58,7 @@ partial class T
         Section("Tageslogik (Mock)", DayLogic);
         Section("Parser", Parsing);
         Section("Klassenbucheinträge, Abwesenheiten, Mitteilungen", ClassregAndMessages);
-        Section("Sammelwidget: Reiter", CombinedTabs);
+        Section("Sammelwidget: Bereiche", CombinedSections);
         Section("Sammelwidget: Liste", CombinedList);
         Section("Mock: Schülerkonto", StudentAccount);
         Section("Mock: Eltern-Konto", ParentAccount);
