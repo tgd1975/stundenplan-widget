@@ -9,6 +9,8 @@ import android.app.job.JobService
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.os.Build
 import android.os.PersistableBundle
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -103,20 +105,50 @@ object Scheduler {
         false
     }
 
-    /** Sofortiger Abruf: force = manuell (alle Zugänge), sonst nur veraltete. */
+    /**
+     * Sofortiger Abruf: force = manuell (alle Zugänge, im Vordergrunddienst, damit das System das Netz
+     * nicht sperrt), sonst nur veraltete (Job, der auf Netz wartet).
+     */
     fun refreshNow(ctx: Context, force: Boolean) {
         if (!Settings.load(ctx).isComplete) return
+        if (force) {
+            Repository.setLoading(ctx, true)
+            if (!RefreshService.start(ctx)) fallbackNow(ctx)
+            return
+        }
         val scheduler = js(ctx) ?: return
-        var mode = if (force) UpdateJobService.MODE_FORCE else UpdateJobService.MODE_STALE
-        // einen wartenden manuellen Abruf nicht abschwächen
-        scheduler.getPendingJob(JOB_NOW)?.extras?.getInt(UpdateJobService.EXTRA_MODE, mode)?.let { mode = maxOf(mode, it) }
-        Repository.setLoading(ctx, true)
+        // einen wartenden manuellen Abruf (Rückfall-Job) nicht abschwächen
+        val pending = pendingMode(scheduler)
+        // Wartet der Job auf Netz, zeigt das Widget kein „Aktualisiere …“ (es bliebe bis zur Zeitgrenze stehen).
+        if (hasNetwork(ctx)) Repository.setLoading(ctx, true)
+        if (!scheduleNow(ctx, scheduler, maxOf(UpdateJobService.MODE_STALE, pending ?: 0))) Repository.setLoading(ctx, false)
+    }
+
+    /**
+     * Rückfall des manuellen Abrufs, wenn der Vordergrunddienst nicht starten darf: Job mit Netz-Bedingung,
+     * ohne Frist, ab Android 12 beschleunigt (ohne, falls das System es ablehnt).
+     */
+    fun fallbackNow(ctx: Context) {
+        val scheduler = js(ctx)
+        if (scheduler == null || !scheduleNow(ctx, scheduler, UpdateJobService.MODE_FORCE)) Repository.setLoading(ctx, false)
+    }
+
+    private fun pendingMode(scheduler: JobScheduler): Int? =
+        scheduler.getPendingJob(JOB_NOW)?.extras?.getInt(UpdateJobService.EXTRA_MODE, UpdateJobService.MODE_STALE)
+
+    private fun hasNetwork(ctx: Context): Boolean =
+        ctx.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
+
+    /** JOB_NOW mit Netz-Bedingung; ein manueller Abruf ab Android 12 beschleunigt. */
+    private fun scheduleNow(ctx: Context, scheduler: JobScheduler, mode: Int): Boolean {
         val extras = PersistableBundle().apply { putInt(UpdateJobService.EXTRA_MODE, mode) }
-        val ok = schedule(ctx, scheduler, JobInfo.Builder(JOB_NOW, service(ctx))
-            .setOverrideDeadline(0)
+        fun job(expedited: Boolean) = JobInfo.Builder(JOB_NOW, service(ctx))
+            .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .setExtras(extras)
-            .build())
-        if (!ok) Repository.setLoading(ctx, false)
+            .apply { if (expedited && Build.VERSION.SDK_INT >= 31) setExpedited(true) }
+            .build()
+        val expedited = mode == UpdateJobService.MODE_FORCE && Build.VERSION.SDK_INT >= 31
+        return (expedited && schedule(ctx, scheduler, job(true))) || schedule(ctx, scheduler, job(false))
     }
 
     /** Lädt nur, wenn ein Zugang veraltet ist (z. B. beim Hinzufügen eines Widgets, nach dem Neustart). */
