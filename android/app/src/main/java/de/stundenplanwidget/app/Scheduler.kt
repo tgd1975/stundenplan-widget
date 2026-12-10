@@ -121,7 +121,7 @@ object Scheduler {
         val pending = pendingMode(scheduler)
         // Wartet der Job auf Netz, zeigt das Widget kein „Aktualisiere …“ (es bliebe bis zur Zeitgrenze stehen).
         if (hasNetwork(ctx)) Repository.setLoading(ctx, true)
-        if (!scheduleNow(ctx, scheduler, maxOf(UpdateJobService.MODE_STALE, pending ?: 0))) Repository.setLoading(ctx, false)
+        if (!scheduleNow(ctx, scheduler, mergedMode(UpdateJobService.MODE_STALE, pending))) Repository.setLoading(ctx, false)
     }
 
     /**
@@ -130,7 +130,8 @@ object Scheduler {
      */
     fun fallbackNow(ctx: Context) {
         val scheduler = js(ctx)
-        if (scheduler == null || !scheduleNow(ctx, scheduler, UpdateJobService.MODE_FORCE)) Repository.setLoading(ctx, false)
+        // Ohne Netz wartet der Job; „Aktualisiere …“ bliebe sonst bis zur Zeitgrenze stehen (wie beim automatischen Abruf).
+        if (scheduler == null || !scheduleNow(ctx, scheduler, UpdateJobService.MODE_FORCE) || !hasNetwork(ctx)) Repository.setLoading(ctx, false)
     }
 
     private fun pendingMode(scheduler: JobScheduler): Int? =
@@ -139,16 +140,22 @@ object Scheduler {
     private fun hasNetwork(ctx: Context): Boolean =
         ctx.getSystemService(ConnectivityManager::class.java)?.activeNetwork != null
 
-    /** JOB_NOW mit Netz-Bedingung; ein manueller Abruf ab Android 12 beschleunigt. */
-    private fun scheduleNow(ctx: Context, scheduler: JobScheduler, mode: Int): Boolean {
+    /** JOB_NOW mit Netz-Bedingung, ohne Frist; ein manueller Abruf ab Android 12 beschleunigt ([expedited]). */
+    internal fun nowJob(ctx: Context, mode: Int, expedited: Boolean): JobInfo {
         val extras = PersistableBundle().apply { putInt(UpdateJobService.EXTRA_MODE, mode) }
-        fun job(expedited: Boolean) = JobInfo.Builder(JOB_NOW, service(ctx))
+        return JobInfo.Builder(JOB_NOW, service(ctx))
             .setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY)
             .setExtras(extras)
             .apply { if (expedited && Build.VERSION.SDK_INT >= 31) setExpedited(true) }
             .build()
+    }
+
+    /** Ein wartender manueller Abruf wird nie abgeschwächt: der stärkere Modus gewinnt. */
+    internal fun mergedMode(mode: Int, pending: Int?) = maxOf(mode, pending ?: 0)
+
+    private fun scheduleNow(ctx: Context, scheduler: JobScheduler, mode: Int): Boolean {
         val expedited = mode == UpdateJobService.MODE_FORCE && Build.VERSION.SDK_INT >= 31
-        return (expedited && schedule(ctx, scheduler, job(true))) || schedule(ctx, scheduler, job(false))
+        return (expedited && schedule(ctx, scheduler, nowJob(ctx, mode, true))) || schedule(ctx, scheduler, nowJob(ctx, mode, false))
     }
 
     /** Lädt nur, wenn ein Zugang veraltet ist (z. B. beim Hinzufügen eines Widgets, nach dem Neustart). */

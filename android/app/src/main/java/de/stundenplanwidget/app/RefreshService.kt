@@ -10,7 +10,6 @@ import android.content.pm.ServiceInfo
 import android.os.Build
 import android.os.IBinder
 import de.stundenplanwidget.app.core.Texte
-import java.util.concurrent.atomic.AtomicBoolean
 
 /**
  * Manueller Abruf („Aktualisieren“ am Widget, „Jetzt aktualisieren“ in den Einstellungen) im kurzen
@@ -22,14 +21,15 @@ import java.util.concurrent.atomic.AtomicBoolean
  * Lässt das System den Start nicht zu, plant [Scheduler.fallbackNow] einen Job mit Netz-Bedingung.
  */
 class RefreshService : Service() {
-    private val running = AtomicBoolean(false)
-    @Volatile private var lastStartId = 0
+    private val lock = Any()
+    private var running = false   // nur unter [lock]
+    private var lastStartId = 0   // nur unter [lock]
     @Volatile private var stopped = false
 
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        lastStartId = startId
+        synchronized(lock) { lastStartId = startId }
         val foreground = try {
             goForeground()
             true
@@ -42,18 +42,26 @@ class RefreshService : Service() {
             stopSelf(startId)
             return START_NOT_STICKY
         }
-        if (running.compareAndSet(false, true)) {
-            stopped = false
-            Thread {
-                try {
-                    CrashLog.guard(applicationContext, "Manueller Abruf") {
-                        UpdateJobService.run(applicationContext, UpdateJobService.MODE_FORCE) { stopped }
+        // Unter einer Sperre mit dem Ende des Threads: Ein Tipp während des Laufs wird ignoriert, aber seine
+        // startId zählt für stopSelf (der Lauf deckt ihn ab); ein Tipp nach dem Ende startet einen neuen Thread, den
+        // das veraltete stopSelf des alten nicht mehr trifft (die startId ist älter als die neue).
+        synchronized(lock) {
+            if (!running) {
+                running = true
+                stopped = false
+                Thread {
+                    try {
+                        CrashLog.guard(applicationContext, "Manueller Abruf") {
+                            UpdateJobService.run(applicationContext, UpdateJobService.MODE_FORCE) { stopped }
+                        }
+                    } finally {
+                        synchronized(lock) {
+                            running = false
+                            stopSelf(lastStartId)
+                        }
                     }
-                } finally {
-                    running.set(false)
-                    stopSelf(lastStartId)
-                }
-            }.start()
+                }.start()
+            }
         }
         return START_NOT_STICKY
     }

@@ -65,6 +65,8 @@ Das kommt bei Xiaomi und Huawei vor, bei Samsung im Energiesparmodus.
 1. Öffne in den Einstellungen des Handys die Akku-Einstellungen der App **Stundenplan**.
 2. Wähle **Nicht optimieren** oder **Keine Einschränkungen**.
 
+Wenn du ⟳ am Widget tippst, zeigt das Handy kurz die Benachrichtigung „Aktualisiere …“. Das ist gewollt: So lädt das Widget auch, wenn Android der App im Hintergrund das Internet sperrt (zum Beispiel im Datensparmodus). Hat das Handy gerade kein Internet, wartet Android und lädt, sobald es wieder Netz gibt.
+
 ## So öffnest du die Info
 
 Tipp in der App oben rechts auf **Info**. Dort steht auch die **Fehlerbehandlung** mit **Diagnose

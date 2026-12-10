@@ -33,6 +33,7 @@ dabei.
 - Windows und Mac laden auch nach dem Standby neu.
 - Beim iPhone entscheidet iOS, wie oft ein Widget wirklich laden darf. Mit ⟳ lädst du jederzeit.
 - Ohne Internet zeigen die Widgets den letzten Stand.
+- Android: Wenn du ⟳ tippst, zeigt das Handy kurz eine Benachrichtigung „Aktualisiere …“; so darf der Abruf auch bei Datensparmodus oder im Hintergrund laden. Nach dem Start des Handys oder mit einem neuen Widget wartet Android bei fehlendem Internet, bis es wieder Netz gibt.
 
 Zeigt ein Android-Handy alte Daten, hilft meist eine Einstellung beim
 [Akku](../anleitung/android.md#wenn-das-widget-alte-daten-zeigt).
