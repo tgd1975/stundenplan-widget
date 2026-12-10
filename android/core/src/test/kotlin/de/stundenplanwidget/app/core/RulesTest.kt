@@ -115,13 +115,13 @@ class RulesTest {
         assertEquals("Verbindung OK.\n\n" +
             "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n" +
             "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n" +
-            "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler", Rules.connectionReport(data))
-        assertEquals("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.",
-            Rules.connectionReport(AccountData(messagesError = "Keine Berechtigung.")))
+            "✓ 1 Mitteilung/Nachricht\n\nWebUntis-Version: unbekannt\n\n⚠ Dies ist ein Fehler", Rules.connectionReport(data))
+        assertEquals("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.\n\nWebUntis-Version: 2027.5.4",
+            Rules.connectionReport(AccountData(messagesError = "Keine Berechtigung.", serverVersion = "2027.5.4")))
     }
 
-    /** Gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach. */
-    @Test fun lockedSectionsFollowTheTabs() {
+    /** Gesperrte Bereiche stehen in der Reihenfolge der Bereiche, nicht des Eintragens; Unbekanntes danach. */
+    @Test fun lockedSectionsFollowTheSectionOrder() {
         val kid = ChildData(Child(1, "Max Muster", 71, "8b"), errors = linkedMapOf("absences" to "A.", "zeug" to "Z.", "homework" to "H."))
         assertTrue(Rules.connectionReport(AccountData(listOf(kid))).contains("\n   nicht verfügbar – Hausübungen: H.; Abwesenheiten: A.; zeug: Z.\n"))
     }

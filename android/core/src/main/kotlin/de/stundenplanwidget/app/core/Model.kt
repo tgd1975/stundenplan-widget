@@ -15,10 +15,11 @@ import java.time.LocalDate
  * ist fixed gleich message; sonst muss es angegeben werden (wie UntisError in linux/untis.py).
  */
 class UntisException(val code: Int, message: String, fixed: String? = null, val connection: Boolean = false,
-                     var account: Boolean = false) : Exception(message) {
+                     var account: Boolean = false, val unexpected: Boolean = false) : Exception(message) {
     val fixed: String = fixed ?: message
     // connection: keine Antwort, Zeitüberschreitung oder 5xx – die letzten Daten bleiben (RFE-1).
     // account: Fehler des ganzen Zugangs (Anmeldung), nicht eines Bereichs.
+    // unexpected: die Antwort ließ sich nicht lesen (Aufbau anders als erwartet), kein Netz- oder Rechtefehler.
 
     /** Der Fehlertext im Bericht der Diagnose: "<Code>: <fester Text>". */
     fun report(): String = "$code: $fixed"
@@ -130,6 +131,7 @@ data class AccountData(
     val fetchedAt: Long = 0,    // Millisekunden seit 1970 (Python: Sekunden)
     val error: String = "",     // Kontofehler (Anmeldung, Netz)
     val errorCode: Int = 0,
+    val serverVersion: String = "",   // WebUntis-Version der Schule („2027.5.4“), leer = unbekannt
 ) {
     /** Falsche Zugangsdaten bzw. Schule: keine automatischen Wiederholungen (Kontosperre vermeiden). */
     val credentialsRejected: Boolean get() = errorCode == -8504 || errorCode == -8500

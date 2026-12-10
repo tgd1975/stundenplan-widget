@@ -93,22 +93,22 @@ _ALIASSE = {"hausübungen": "homework", "hausaufgaben": "homework", "pruefungen"
 WIDGETS = {**{b.name: b.art for b in BEREICHE}, **{b.art: b.art for b in BEREICHE}, **_ALIASSE}   # Name oder Alias → Art
 
 
-def parse_tabs(text) -> List[str]:
+def parse_sections(text) -> List[str]:
     """Bereiche des Sammel-Widgets aus "klassenbuch,abwesenheiten" oder einer Liste (Namen wie bei -w)."""
     parts = text.split(",") if isinstance(text, str) else (text or [])
     keys = {WIDGETS.get(str(x).strip().lower(), str(x).strip()) for x in parts}
     return [s for s in u.SECTIONS if s in keys]
 
 
-def norm_tabs(tabs) -> List[str]:
+def norm_sections(sections) -> List[str]:
     """Zum Speichern: bekannte Bereiche in fester Reihenfolge; alle gewählt = leer (kommen neue dazu, sind sie dabei)."""
-    t = parse_tabs(tabs)
+    t = parse_sections(sections)
     return [] if len(t) == len(u.SECTIONS) else t
 
 
-def shown_tabs(tabs) -> List[str]:
+def shown_sections(sections) -> List[str]:
     """Bereiche des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle."""
-    return parse_tabs(tabs) or list(u.SECTIONS)
+    return parse_sections(sections) or list(u.SECTIONS)
 HERE = Path(os.path.dirname(os.path.abspath(__file__)))
 SKRIPT = str(HERE / "stundenplan.py")   # der Einstieg: Conky und Hintergrundläufe rufen ihn auf
 DECOR_DIRS = [HERE / "decor", HERE.parent / "assets" / "decor"]   # installiert bzw. im Repo
@@ -147,6 +147,11 @@ class Account:
     def label(self): return f"{self.user} @ {self.school}"
 
 
+def compact_default(widget: str) -> bool:
+    """Vorgabe von „Kompakt“ für ein neues Widget: beim Sammel-Widget an, beim Stundenplan aus."""
+    return widget == "sammel"
+
+
 @dataclasses.dataclass
 class Widget:
     """Ein Conky-Fenster. Die .conkyrc-Datei wird daraus erzeugt (write_widget)."""
@@ -161,8 +166,8 @@ class Widget:
     font: str = "DejaVu Sans"
     rotate: int = 20
     height: int = 0                      # Fensterhöhe in px; 0: so hoch wie der Inhalt
-    tabs: List[str] = dataclasses.field(default_factory=list)   # Sammel: gezeigte Bereiche (u.SECTIONS); leer = alle
-    compact: bool = False                # Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“ (u.compact_line)
+    sections: List[str] = dataclasses.field(default_factory=list)   # Sammel: gezeigte Bereiche (u.SECTIONS); leer = alle
+    compact: bool = False                # Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“ (u.compact_line); Vorgabe: compact_default
     overdue: bool = False                # Hausübungen und Sammel: auch überfällige zeigen (u.homework_view)
 
     @property
@@ -295,9 +300,10 @@ def config_from_dict(d: dict) -> Config:
         cfg.theme = "standard"
     if isinstance(d.get("widgets"), list):
         w_fields = {f.name for f in dataclasses.fields(Widget)}
-        cfg.widgets = [Widget(**{k: v for k, v in w.items() if k in w_fields}) for w in d["widgets"] if w.get("name")]
+        cfg.widgets = [Widget(**{"compact": compact_default(w.get("widget", "")), **{k: v for k, v in w.items() if k in w_fields}})
+                       for w in d["widgets"] if w.get("name")]
         for w in cfg.widgets:
-            w.tabs = norm_tabs(w.tabs)
+            w.sections = norm_sections(w.sections)
     return cfg
 
 

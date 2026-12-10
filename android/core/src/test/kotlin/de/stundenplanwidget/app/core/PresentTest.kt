@@ -7,7 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDateTime
 
-/** Widget-Inhalte: Kinderwahl, Wechsel, Reiter, Fehler, Design – ohne Android. */
+/** Widget-Inhalte: Kinderwahl, Wechsel, Fehler, Design – ohne Android. */
 class PresentTest {
     private val now = LocalDateTime.of(2026, 11, 30, 7, 0)
     private val max = ChildData(Child(1234, "Max Muster", 71, "8b"), lessons = Faelle.webuntisStunden(),
@@ -18,8 +18,6 @@ class PresentTest {
     private val mia = ChildData(Child(1235, "Mia Muster", 52, "5a"), errors = mapOf("homework" to "Keine Berechtigung (von der Schule nicht freigegeben)."))
     private val eltern = AccountView("a1", "eltern", AccountData(listOf(max, mia),
         listOf(Message(31, "message", 20261129, subject = "Elternabend", unread = true)), fetchedAt = 1))
-
-    private val TABS = WidgetSpec(layout = WidgetSpec.TABS)
 
     private fun screen(kind: WidgetKind, spec: WidgetSpec = WidgetSpec(), accounts: List<AccountView> = listOf(eltern),
                        aliases: Map<String, String> = emptyMap(), look: Look = Look(), loading: Boolean = false) =
@@ -88,16 +86,21 @@ class PresentTest {
         assertTrue(Present.timetableRows(ohne, Display(), tag7, compact = true).all { it.period == null })
     }
 
+    @Test fun compactDefaultByKind() {
+        assertTrue(WidgetSpec.compactFor(WidgetKind.COMBINED, null))          // neues Sammelwidget: kompakt
+        assertFalse(WidgetSpec.compactFor(WidgetKind.TIMETABLE, null))        // Stundenplan: ausführlich
+        assertFalse(WidgetSpec.compactFor(WidgetKind.COMBINED, false))        // gespeichertes Aus bleibt aus
+        assertTrue(WidgetSpec.compactFor(WidgetKind.TIMETABLE, true))
+    }
+
     @Test fun compactSettingInScreens() {
         val tag = LocalDateTime.of(2026, 11, 30, 10, 20)
         val spec = WidgetSpec(compact = true)
         val s = Present.screen(WidgetKind.TIMETABLE, listOf(eltern), emptyMap(), Display(), spec, tag)
         assertTrue(s.rows.all { it.compact })
         assertFalse(Present.screen(WidgetKind.TIMETABLE, listOf(eltern), emptyMap(), Display(), WidgetSpec(), tag).rows.any { it.compact })
-        val sammel = Present.screen(WidgetKind.COMBINED, listOf(eltern), emptyMap(), Display(), WidgetSpec(compact = true, tabs = listOf("timetable")), tag)
+        val sammel = Present.screen(WidgetKind.COMBINED, listOf(eltern), emptyMap(), Display(), WidgetSpec(compact = true, sections = listOf("timetable")), tag)
         assertTrue(sammel.rows.filter { it.type == RowType.LESSON }.all { it.compact })
-        val reiter = Present.screen(WidgetKind.COMBINED, listOf(eltern), emptyMap(), Display(), WidgetSpec(compact = true, layout = WidgetSpec.TABS), tag)
-        assertTrue(reiter.rows.filter { it.type == RowType.LESSON }.all { it.compact })
     }
 
     /** Laufende Stunde bei knappem Platz oben: Index der Zeile im Screen (Android scrollt dorthin). */
@@ -106,7 +109,7 @@ class PresentTest {
         val s = Present.screen(WidgetKind.TIMETABLE, listOf(eltern), emptyMap(), Display(), WidgetSpec(), tag)
         assertEquals(Rules.lessonFocus(Rules.pickDay(max.lessons, tag)!!.lessons, tag), s.focus)
         assertTrue(s.focus >= 0)
-        val sammel = Present.screen(WidgetKind.COMBINED, listOf(eltern), emptyMap(), Display(), WidgetSpec(tabs = listOf("timetable")), tag)
+        val sammel = Present.screen(WidgetKind.COMBINED, listOf(eltern), emptyMap(), Display(), WidgetSpec(sections = listOf("timetable")), tag)
         assertEquals(RowType.LESSON, sammel.rows[sammel.focus].type)
         assertEquals(s.rows[s.focus].title, sammel.rows[sammel.focus].title)
         assertEquals(-1, Present.screen(WidgetKind.HOMEWORK, listOf(eltern), emptyMap(), Display(), WidgetSpec(), tag).focus)
@@ -128,7 +131,7 @@ class PresentTest {
         assertEquals(listOf("M", "D"), an.rows.map { it.title })
         assertEquals(Accent.RED, an.rows[0].bar); assertEquals(Accent.RED, an.rows[0].leftAccent); assertEquals("Fr 04.12.", an.rows[0].left)
         assertEquals(Accent.ORANGE, an.rows[1].bar)
-        val sammel = Present.screen(WidgetKind.COMBINED, acc, emptyMap(), Display(), WidgetSpec(overdue = true, tabs = listOf("homework")), heute)
+        val sammel = Present.screen(WidgetKind.COMBINED, acc, emptyMap(), Display(), WidgetSpec(overdue = true, sections = listOf("homework")), heute)
         assertEquals(listOf("M", "D"), sammel.rows.filter { it.type == RowType.ITEM }.map { it.title })
     }
 
@@ -176,26 +179,6 @@ class PresentTest {
         assertEquals(listOf("Englisch", "✓ Deutsch"), s.rows.map { it.title })
     }
 
-    @Test fun combinedTabs() {
-        assertEquals(Section.TIMETABLE, screen(WidgetKind.COMBINED, TABS).section)
-        assertEquals(Section.values().toList(), screen(WidgetKind.COMBINED, TABS).tabs)
-        val s = screen(WidgetKind.COMBINED, WidgetSpec(section = "classreg", layout = WidgetSpec.TABS))
-        assertEquals(Section.CLASSREG, s.section); assertEquals("Klassenbucheinträge", s.title)
-        assertEquals(listOf("Hausübung vergessen"), s.rows.map { it.title })
-        val a = screen(WidgetKind.COMBINED, WidgetSpec(section = "absences", layout = WidgetSpec.TABS))
-        assertEquals("Abwesenheiten", a.title); assertEquals(listOf("Abwesend: Krankheit"), a.rows.map { it.title })
-        assertEquals(Accent.RED, a.rows[0].rightAccent); assertEquals("08:00–13:10", a.rows[0].detail)
-        assertEquals(Section.TIMETABLE, screen(WidgetKind.COMBINED, WidgetSpec(section = "quatsch", layout = WidgetSpec.TABS)).section)
-    }
-
-    /** Darstellung: ohne Angabe (auch in alten Einstellungen) und bei Unbekanntem die Liste, nur "tabs" die Reiter. */
-    @Test fun layoutDefaultsToList() {
-        assertFalse(WidgetSpec().isTabs); assertFalse(WidgetSpec(layout = "quatsch").isTabs)
-        assertTrue(WidgetSpec(layout = "tabs").isTabs)
-        val s = screen(WidgetKind.COMBINED)
-        assertNull(s.section); assertTrue(s.tabs.isEmpty())
-    }
-
     /** Liste: Überschrift je Bereich, Stundenplan ganz, sonst höchstens drei und „+ N weitere“; Kopf mit Vorname und Datum. */
     @Test fun combinedList() {
         val s = screen(WidgetKind.COMBINED)
@@ -231,7 +214,7 @@ class PresentTest {
     @Test fun combinedListCutsWithMore() {
         val many = max.copy(homework = (1..5).map { Homework(it.toLong(), "Fach$it", 20261201 + it, text = "T$it") },
             classreg = emptyList())
-        val s = screen(WidgetKind.COMBINED, WidgetSpec(tabs = listOf("homework", "classreg")),
+        val s = screen(WidgetKind.COMBINED, WidgetSpec(sections = listOf("homework", "classreg")),
             accounts = listOf(AccountView("a1", "eltern", AccountData(listOf(many), fetchedAt = 1))))
         assertEquals(3, s.rows.count { it.type == RowType.ITEM })
         val more = s.rows.single { it.type == RowType.MORE }
@@ -245,14 +228,14 @@ class PresentTest {
         return s.rows.drop(i + 1).takeWhile { it.type != RowType.SECTION }.map { it.title }
     }
 
-    /** Gewählte Reiter: feste Reihenfolge, aktiver Reiter fällt auf den ersten zurück. */
-    @Test fun combinedChosenTabs() {
-        val spec = WidgetSpec(section = "timetable", tabs = listOf("messages", "absences", "classreg", "quatsch"), layout = WidgetSpec.TABS)
+    /** Gewählte Bereiche: feste Reihenfolge, Unbekanntes fällt weg, keiner (oder nur Unbekanntes) = alle. */
+    @Test fun combinedChosenSections() {
+        val spec = WidgetSpec(sections = listOf("messages", "absences", "classreg", "quatsch"))
+        assertEquals(listOf(Section.CLASSREG, Section.ABSENCES, Section.MESSAGES), spec.shownSections)
         val s = screen(WidgetKind.COMBINED, spec)
-        assertEquals(listOf(Section.CLASSREG, Section.ABSENCES, Section.MESSAGES), s.tabs); assertEquals(Section.CLASSREG, s.section)
-        val m = screen(WidgetKind.COMBINED, spec.copy(section = "messages"))
-        assertEquals("Mitteilungen", m.title); assertEquals(listOf("Elternabend"), m.rows.map { it.title })
-        assertEquals(Section.values().toList(), WidgetSpec(tabs = listOf("quatsch")).shownTabs)
+        assertEquals(listOf("Klassenbucheinträge", "Abwesenheiten", "Mitteilungen"), s.rows.filter { it.type == RowType.SECTION }.map { it.title })
+        assertEquals(Section.values().toList(), WidgetSpec(sections = listOf("quatsch")).shownSections)
+        assertEquals(Section.values().toList(), WidgetSpec().shownSections)
     }
 
     @Test fun classregAndAbsencesSeparate() {
@@ -275,8 +258,8 @@ class PresentTest {
             errors = mapOf("classreg" to Rules.CLASSREG_NOT_OFFERED))), fetchedAt = 1))
         val s = screen(WidgetKind.CLASSREG, accounts = listOf(off))
         assertEquals(Rules.CLASSREG_NOT_OFFERED, s.empty); assertEquals("", s.error)
-        val c = screen(WidgetKind.COMBINED, WidgetSpec(section = "classreg", layout = WidgetSpec.TABS), accounts = listOf(off))
-        assertEquals(Rules.CLASSREG_NOT_OFFERED, c.empty); assertEquals("", c.error)
+        val c = screen(WidgetKind.COMBINED, WidgetSpec(sections = listOf("classreg")), accounts = listOf(off))
+        assertEquals(Rules.CLASSREG_NOT_OFFERED, c.rows.single { it.type == RowType.NOTE }.title); assertEquals("", c.error)
     }
 
     @Test fun messagesWidget() {

@@ -12,6 +12,13 @@ final class AccountFormTests: StoreTestCase {
 
     private let data = AccountData(children: [ChildData(child: Child(id: 1, name: "Max Muster", className: "8b"))], fetchedAt: 5)
 
+    /** Die Demo-Daten der Bildschirmfotos (iPhone und Mac) nennen die fiktive Version aus gemeinsam/fiktiv.json: Bild und Anleitung stimmen überein. */
+    func testDemoSummaryNamesTheFictionalServerVersion() {
+        let data = Demo.accounts(DateTime(2026, 12, 7, 7, 30))[0].data
+        XCTAssertEqual(data.serverVersion, MockDaten.webuntisVersion)
+        XCTAssertTrue(AccountForm.summary(data).hasSuffix("WebUntis-Version: \(MockDaten.webuntisVersion)"), AccountForm.summary(data))
+    }
+
     func testBrowserAddressFillsServerAndSchool() throws {
         var f = form()
         f.parseServerField()
@@ -111,7 +118,7 @@ final class AccountFormTests: StoreTestCase {
         XCTAssertTrue(AccountForm.summary(data).contains("✓ Max Muster (8b): 0 Stunden"))
     }
 
-    /** Das Fenster zeigt dieselbe Zeichenkette wie `Rules.connectionReport`; gesperrte Bereiche in der Reihenfolge der Reiter. */
+    /** Das Fenster zeigt dieselbe Zeichenkette wie `Rules.connectionReport`; gesperrte Bereiche in der Reihenfolge der Bereiche. */
     func testSummaryIsTheSharedReport() {
         var kid = ChildData(child: Child(id: 1, name: "Max Muster", classId: 71, className: "8b"))
         kid.errors = ["absences": "A.", "homework": "H."]

@@ -2,8 +2,8 @@ import AppIntents
 import WidgetKit
 
 /*
- * App Intents: Einrichtung der Widgets (Kind, Darstellung und Bereiche des Sammelwidgets) und die Knöpfe im Widget
- * (◀ ▶, Reiter, ⟳). Ab iOS 17 laufen die Knöpfe direkt im Widget, ohne die App zu öffnen.
+ * App Intents: Einrichtung der Widgets (Kind und Bereiche des Sammelwidgets) und die Knöpfe im Widget
+ * (◀ ▶, ⟳). Ab iOS 17 laufen die Knöpfe direkt im Widget, ohne die App zu öffnen.
  */
 
 // texte-ausnahme-anfang: App Intents lesen Titel und Beschreibungen als Zeichenketten im Quelltext (Übersetzungszeit); Wortlaute stehen auch in gemeinsam/texte.json (ios_intent_*, einst_*)
@@ -59,23 +59,11 @@ enum SectionOption: String, AppEnum {
     ]
 }
 
-/** Darstellung des Sammelwidgets (rawValue = WidgetSpec.layout). */
-enum LayoutOption: String, AppEnum {
-    case list, tabs
-
-    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Darstellung"
-    static var caseDisplayRepresentations: [LayoutOption: DisplayRepresentation] = [
-        .list: "Liste", .tabs: "Reiter",
-    ]
-}
-
 /** Gemeinsame Sicht auf beide Einrichtungs-Intents. */
 protocol KidConfiguration: WidgetConfigurationIntent {
     var kidId: String { get }
-    /** Gewählte Reiter des Sammelwidgets in fester Reihenfolge; leer = alle (auch bei allen anderen Widgets). */
-    var tabKeys: [String] { get }
-    /** Darstellung des Sammelwidgets ("list" oder "tabs"); fehlt sie, gilt die Liste. */
-    var layoutKey: String { get }
+    /** Gewählte Bereiche des Sammelwidgets in fester Reihenfolge; leer = alle (auch bei allen anderen Widgets). */
+    var sectionKeys: [String] { get }
     /** Stundenplan (auch im Sammelwidget) in einer Zeile je Stunde. */
     var compactOn: Bool { get }
     /** Hausübungen (auch im Sammelwidget) mit den überfälligen. */
@@ -92,8 +80,7 @@ struct KidConfigIntent: KidConfiguration {
     init() {}
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
-    var tabKeys: [String] { [] }
-    var layoutKey: String { WidgetSpec.list }
+    var sectionKeys: [String] { [] }
     var compactOn: Bool { false }
     var overdueOn: Bool { false }
 }
@@ -111,8 +98,7 @@ struct TimetableConfigIntent: KidConfiguration {
     init() {}
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
-    var tabKeys: [String] { [] }
-    var layoutKey: String { WidgetSpec.list }
+    var sectionKeys: [String] { [] }
     var compactOn: Bool { compact }
     var overdueOn: Bool { false }
 }
@@ -130,28 +116,24 @@ struct HomeworkConfigIntent: KidConfiguration {
     init() {}
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
-    var tabKeys: [String] { [] }
-    var layoutKey: String { WidgetSpec.list }
+    var sectionKeys: [String] { [] }
     var compactOn: Bool { false }
     var overdueOn: Bool { overdue }
 }
 
 struct CombinedConfigIntent: KidConfiguration {
     static var title: LocalizedStringResource = "Sammelwidget einrichten"
-    static var description = IntentDescription("Kind, Darstellung (Liste oder Reiter) und Bereiche des Sammelwidgets – ohne Auswahl zeigt es alle Bereiche.")
+    static var description = IntentDescription("Kind und Bereiche des Sammelwidgets – ohne Auswahl zeigt es alle Bereiche.")
 
     @Parameter(title: "Kind")
     var kid: KidEntity?
 
-    /** Liste (Vorgabe, auch für ältere Widgets ohne diesen Wert) oder Reiter. */
-    @Parameter(title: "Darstellung", default: .list)
-    var layout: LayoutOption
-
     /** Mehrfachwahl; ältere Widgets ohne diesen Wert zeigen alle Bereiche. */
     @Parameter(title: "Bereiche")
-    var tabs: [SectionOption]?
+    var sections: [SectionOption]?
 
-    @Parameter(title: "Kompakt – eine Zeile je Stunde", default: false)
+    /** Beim Sammelwidget vorgegeben (an); beim Stundenplan-Widget bleibt es aus. */
+    @Parameter(title: "Kompakt – eine Zeile je Stunde", default: true)
     var compact: Bool
 
     @Parameter(title: "Überfällige Hausübungen zeigen (bis 7 Tage)", default: false)
@@ -163,11 +145,10 @@ struct CombinedConfigIntent: KidConfiguration {
     var overdueOn: Bool { overdue }
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
-    var layoutKey: String { layout.rawValue }
 
     /** Alle gewählt = leer (= alle). */
-    var tabKeys: [String] {
-        let chosen = (tabs ?? []).map { $0.rawValue }
+    var sectionKeys: [String] {
+        let chosen = (sections ?? []).map { $0.rawValue }
         let keys = Rules.sections.filter { chosen.contains($0) }
         return keys == Rules.sections ? [] : keys
     }
@@ -195,30 +176,6 @@ struct SwitchKidIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         Phone.store.updateWidgetState(key) { $0.index += delta }
-        return .result()
-    }
-}
-
-/** Reiter des Sammelwidgets. */
-struct SelectSectionIntent: AppIntent {
-    static var title: LocalizedStringResource = "Bereich wählen"
-    static var isDiscoverable = false
-
-    @Parameter(title: "Widget")
-    var key: String
-
-    @Parameter(title: "Bereich")
-    var section: String
-
-    init() {}
-
-    init(key: String, section: String) {
-        self.key = key
-        self.section = section
-    }
-
-    func perform() async throws -> some IntentResult {
-        Phone.store.updateWidgetState(key) { $0.section = section }
         return .result()
     }
 }

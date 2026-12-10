@@ -37,7 +37,7 @@ object Rules {
 
     /**
      * Ergebnis des Verbindungstests, Aufbau wie connection_report in linux/untis.py: Kopfzeile, je Kind ein Block mit Leerzeile davor
-     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Reiter, Unbekanntes danach),
+     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Sammel-Liste, Unbekanntes danach),
      * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
      */
     fun connectionReport(data: AccountData): String {
@@ -51,12 +51,15 @@ object Rules {
         }
         sb.append("\n\n").append(if (data.messagesError.isNotEmpty()) Texte.testMitteilungenNichtVerfuegbar(data.messagesError)
         else Texte.testHaken(messagesSummary(data.messages.size)))
+        sb.append("\n\n").append(if (data.serverVersion.isNotEmpty()) Texte.testWebuntisVersion(data.serverVersion)
+        else Texte.testWebuntisVersionUnbekannt)
         if (data.error.isNotEmpty()) sb.append("\n\n").append(Texte.fehlerZeile(data.error))
         return sb.toString()
     }
 
     /**
-     * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
+     * Klassenbucheinträge holt zuerst der Web-Abruf (api/classreg/classregevents); getClassregEvents (JSON-RPC) ist nur
+     * der Rückfall. Meldet auch der -32601 („method not found“), ist das kein Fehler: die
      * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
      */
     const val CLASSREG_NOT_OFFERED = Texte.fehlerKlassenbuchNichtFreigegeben

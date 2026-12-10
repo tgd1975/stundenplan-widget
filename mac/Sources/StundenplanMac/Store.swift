@@ -11,10 +11,8 @@ struct WidgetDef: Codable, Equatable, Identifiable {
     var id: String
     var kind: String = WidgetKind.timetable.key
     var kid: String = WidgetSpec.all        // "alle" oder "zugang:schülerId"
-    var section: String = "timetable"       // Sammel: aktiver Reiter (Darstellung „Reiter“)
-    var tabs: [String] = []                 // Sammel: gezeigte Bereiche, leer = alle
-    var layout: String = WidgetSpec.list    // Sammel: Darstellung, "list" (Vorgabe) oder "tabs"
-    var compact = false                     // Stundenplan, Sammel: eine Zeile je Stunde
+    var sections: [String] = []             // Sammel: gezeigte Bereiche, leer = alle
+    var compact = false                     // Stundenplan, Sammel: eine Zeile je Stunde (beim Sammel für neue Widgets an)
     var overdue = false                     // Hausübungen, Sammel: auch überfällige (bis 7 Tage)
     var x: Double? = nil                    // linke obere Ecke in Bildschirmkoordinaten, nil = noch kein Platz
     var y: Double? = nil
@@ -28,6 +26,7 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         self.id = id
         self.kind = kind.key
         self.width = Config.clampWidth(width)
+        compact = kind == .combined             // Vorgabe: das Sammelwidget ist kompakt, der Stundenplan nicht
     }
 
     init(from decoder: Decoder) throws {
@@ -35,16 +34,12 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         id = try c.decode(String.self, forKey: .id)
         kind = WidgetKind.of(try? c.decodeIfPresent(String.self, forKey: .kind))?.key ?? WidgetKind.timetable.key
         kid = (try? c.decodeIfPresent(String.self, forKey: .kid)) ?? WidgetSpec.all
-        let s = (try? c.decodeIfPresent(String.self, forKey: .section)) ?? ""
-        section = Rules.sections.contains(s) ? s : "timetable"
-        // ältere Einstellungen ohne layout: Liste
-        let l = (try? c.decodeIfPresent(String.self, forKey: .layout)) ?? WidgetSpec.list
-        layout = l == WidgetSpec.tabsLayout ? l : WidgetSpec.list
-        compact = (try? c.decodeIfPresent(Bool.self, forKey: .compact)) ?? false
+        // ohne gespeicherten Wert gilt die Vorgabe der Art (Sammel: an); ein gespeichertes „aus“ bleibt aus
+        compact = (try? c.decodeIfPresent(Bool.self, forKey: .compact)) ?? (kind == WidgetKind.combined.key)
         overdue = (try? c.decodeIfPresent(Bool.self, forKey: .overdue)) ?? false
-        // ältere Einstellungen ohne tabs: alle Bereiche
-        let t = (try? c.decodeIfPresent([String].self, forKey: .tabs)) ?? []
-        tabs = Rules.sections.filter { t.contains($0) }
+        // ohne sections (auch ältere Einstellungen): alle Bereiche
+        let t = (try? c.decodeIfPresent([String].self, forKey: .sections)) ?? []
+        sections = Rules.sections.filter { t.contains($0) }
         x = try? c.decodeIfPresent(Double.self, forKey: .x)
         y = try? c.decodeIfPresent(Double.self, forKey: .y)
         width = Config.clampWidth((try? c.decodeIfPresent(Int.self, forKey: .width)) ?? Config.standardWidth)

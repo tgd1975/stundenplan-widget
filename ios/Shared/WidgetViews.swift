@@ -18,9 +18,8 @@ enum Links {
 }
 
 /** Was eine Widget-Größe an Zeilen fasst (Widgets können nicht scrollen). */
-func maxRows(_ family: WidgetFamily, _ s: Screen, _ kind: WidgetKind) -> Int {
+func maxRows(_ family: WidgetFamily, _ s: Screen) -> Int {
     Present.rowLimit(compact: family == .systemMedium || family == .systemSmall, kidRow: !s.kidName.isEmpty,
-                     tabs: kind == .combined && !s.tabs.isEmpty,
                      errorLines: Present.footerErrors([], s.error).count,
                      oneLineLessons: Present.hasOneLineLessons(s.rows))
 }
@@ -46,7 +45,7 @@ struct ScreenView: View {
      * Widget, `Present.largeOneLine`; sonst höchstens neun, `maxRows`).
      */
     var body: some View {
-        let limit = maxRows(family, screen, kind)
+        let limit = maxRows(family, screen)
         ViewThatFits(in: .vertical) {
             content(limit)
             content(limit - 1)
@@ -75,7 +74,6 @@ struct ScreenView: View {
         return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
             if !compact && !screen.kidName.isEmpty { kidRow }
-            if kind == .combined && !screen.tabs.isEmpty { tabs }
             Rectangle().fill(tokens.line).frame(height: 1)
             if screen.rows.isEmpty {
                 empty
@@ -159,27 +157,6 @@ struct ScreenView: View {
                         .frame(width: 22, height: 18).contentShape(Rectangle()).accessibilityLabel(Texte.a11yNaechstesKind)
                 }
             }
-        }
-    }
-
-    /** Nur die gewählten Reiter; bei vielen enger, damit sechs in ein mittleres Widget passen. */
-    private var tabs: some View {
-        let shown = Present.tabs.filter { screen.tabs.contains($0.0) }
-        return HStack(spacing: shown.count > 4 ? 2 : 4) {
-            ForEach(shown.indices, id: \.self) { i in
-                let section = shown[i].0
-                let label = shown[i].1
-                let selected = section == screen.section
-                tap(SelectSectionIntent(key: stateKey, section: section)) {
-                    Text(label)
-                        .font(.caption2.weight(selected ? .bold : .regular))
-                        .foregroundStyle(selected ? accent : tokens.muted)
-                        .padding(.horizontal, shown.count > 4 ? 4 : 6).padding(.vertical, 2)
-                        .background(selected ? accent.opacity(0.14) : .clear, in: RoundedRectangle(cornerRadius: CGFloat(Shapes.rowRadius)))
-                        .lineLimit(1).minimumScaleFactor(0.75)
-                }
-            }
-            Spacer(minLength: 0)
         }
     }
 

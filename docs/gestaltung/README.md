@@ -66,7 +66,7 @@ dazu eigene Farben hat ([Website](#website)).
 | `muted` | #596079 | #a2a8c6 | Zweiter Text: Datum, Uhrzeit, Lehrkraft, Raum, Stand |
 | `faded` | #868ca5 | #666c90 | Vergangene Stunden, erledigte Hausübungen |
 | `line` | #e2e4ee | #2d3358 | Trennlinien, Rahmen – nie Text |
-| `accent` | #2b45d4 | #8ea0ff | Tinte: Überschriften, Links, laufende Stunde, Nachrichten, gewählter Reiter |
+| `accent` | #2b45d4 | #8ea0ff | Tinte: Überschriften, Links, laufende Stunde, Nachrichten |
 | `tinte` / `on-tinte` | #2b45d4 / #ffffff | gleich | Flächen in der Projektfarbe und Text darauf |
 | `marker` | #ffe14a | gleich | Textmarker im Logo – nur Fläche, nie Text |
 | `now` | #fff2a8 | #403a1a | Hintergrund der laufenden Stunde |
@@ -130,7 +130,7 @@ Größen im Widget, in px (= dp auf Android, = pt auf dem iPhone; Windows: pt = 
 | `text` | 14 | Regular | Raum, Name des Kindes, Hinweis bei leerer Liste |
 | `gruss` | 13 | Regular | das Datum im Kopf in `muted` (die Grußzeile gibt es nicht mehr, der Name ist geblieben) |
 | `abschnitt` | 13 | Bold | Abschnittsüberschrift im Sammelwidget als Liste, in `accent` (wie unter Linux: Conky Bold 10 pt) |
-| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, Reiter, „+ N weitere“, Hinweis unter einer Überschrift |
+| `klein` | 12 | Regular | Uhrzeit, Lehrkraft, Text, Fehlerzeile, „+ N weitere“, Hinweis unter einer Überschrift |
 | `stand` | 11 | Regular | „Stand 07:45“ |
 | `pill` | 10 | Bold | Entfall, Vertretung, Raum, Änderung, Prüfung |
 
@@ -144,7 +144,6 @@ Von oben nach unten, wie im Muster oben:
 | --- | --- |
 | Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
 | Kindwahl | ◀ Name ▶ mittig in der Zeile: Pfeile in `accent` an den Rändern, Name in `text` Bold, „1/2“ in `muted` |
-| Reiter (Sammelwidget) | `klein` in `muted`; der gewählte in `accent`, Bold, auf `accent` mit 14 % Deckkraft, `radius-row` |
 | Abschnittsüberschrift (Sammelwidget als Liste) | `abschnitt` (13 Bold) in `accent`, mit etwas Luft darüber |
 | „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
 | Trennlinie | 1 px `line` |
@@ -153,7 +152,7 @@ Von oben nach unten, wie im Muster oben:
 | Vergangen, erledigt | ganze Zeile in `faded`; erledigte Hausübung mit ✓ vor dem Fach; das Rot eines Entfalls und die orange Raumänderung einer vergangenen Stunde bleiben (wie `room_col` unter Linux) |
 | Entfall | Fach durchgestrichen in `cancel` (Conky: „✗ “ davor), Balken und Pill in `cancel`; Uhrzeit, Lehrkraft und Raum in `faded` – das Rot wird nie mit ausgeblendet |
 | Pill | `pill` in `on-status` auf der Statusfarbe, `radius-pill`, 6 px Innenabstand seitlich |
-| Kompakte Zeile (Stundenplan) | Einstellung je Widget „Kompakt – eine Zeile je Stunde“, Standard aus. Eine Zeile je Stunde: Nummer, Uhrzeit „von–bis“ nebeneinander (`klein`, wie sonst `muted`), Fach (`fach`), Pill und Raum rechts; die zweite Zeile (Lehrkraft, „Becker statt WEB“, „Raum statt 101“, Info) entfällt, die Änderung steht in der Farbe von Fach bzw. Raum und in der Pill (Entfall, Vertretung, Raum, Prüfung). Statusbalken links und die Hervorhebung der laufenden Stunde bleiben; ein Entfall hat das Fach durchgestrichen in `cancel`, den Rest in `faded`. Der Balken ist so hoch wie die einzeilige Zeile. **Plattformgrenzen:** Die Pill steht auf Android und Windows vor dem Raum am rechten Rand, auf iPhone und Mac direkt hinter dem Fach (der Raum bleibt rechts), unter Linux ganz rechts, der Raum davor (Conky malt die Fläche der Pill bis zum rechten Rand; ein Raum dahinter läge darunter) |
+| Kompakte Zeile (Stundenplan) | Einstellung je Widget „Kompakt – eine Zeile je Stunde“, Standard aus, beim Sammelwidget für neue Widgets an. Eine Zeile je Stunde: Nummer, Uhrzeit „von–bis“ nebeneinander (`klein`, wie sonst `muted`), Fach (`fach`), Pill und Raum rechts; die zweite Zeile (Lehrkraft, „Becker statt WEB“, „Raum statt 101“, Info) entfällt, die Änderung steht in der Farbe von Fach bzw. Raum und in der Pill (Entfall, Vertretung, Raum, Prüfung). Statusbalken links und die Hervorhebung der laufenden Stunde bleiben; ein Entfall hat das Fach durchgestrichen in `cancel`, den Rest in `faded`. Der Balken ist so hoch wie die einzeilige Zeile. **Plattformgrenzen:** Die Pill steht auf Android und Windows vor dem Raum am rechten Rand, auf iPhone und Mac direkt hinter dem Fach (der Raum bleibt rechts), unter Linux ganz rechts, der Raum davor (Conky malt die Fläche der Pill bis zum rechten Rand; ein Raum dahinter läge darunter) |
 | Überfällige Hausübung | Einstellung je Widget „Überfällige Hausübungen zeigen (bis 7 Tage)“, Standard aus. Nicht erledigt und vor heute fällig, höchstens 7 Tage zurück: ganz oben, Balken und Termin in `cancel` (das Fach bleibt in `ink`); danach die offenen, zuletzt die erledigten. „Bald fällig“ (heute, morgen) bleibt `change` |
 | Laufende Stunde bei wenig Platz | Passen nicht alle Stunden von heute, steht die laufende so weit oben wie möglich (in der Pause die nächste, vor dem Unterricht die erste, nach der letzten Stunde wie bisher). Wo das Widget scrollt (Android), wird nach jedem Neuzeichnen dorthin gescrollt, Zurückscrollen bleibt möglich. Wo es nicht scrollt (iPhone, Mac, Windows, Linux), fallen die früheren Stunden oben weg, ohne Hinweis; passt alles, fällt nichts weg |
 | Leere Liste | `text` in `muted`, mittig (Linux, iPhone und Windows: oben links, siehe Plattformgrenzen) |

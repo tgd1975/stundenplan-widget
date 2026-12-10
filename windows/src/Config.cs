@@ -28,26 +28,27 @@ namespace StundenplanWidget
         public string Id = "";
         public string Kind = "timetable";      // timetable | homework | exams | classreg | absences | messages | all (Sammel) | overview
         public string ChildKey = "";           // "<Zugang>:<Schüler-ID>", "" = alle
-        public string Section = "timetable";   // Sammel: aktiver Reiter
-        public List<string> Tabs = new List<string>();   // Sammel: gewählte Bereiche, leer = alle
-        public string Presentation = "list";   // Sammel: Darstellung, "list" (Vorgabe) oder "tabs"
+        public List<string> Sections = new List<string>();   // Sammel: gewählte Bereiche, leer = alle
         public bool Compact;                   // Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“
         public bool Overdue;                   // Hausübungen und Sammel: auch überfällige zeigen
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
         public int Height;                     // 0 = so hoch wie der Inhalt, sonst fest (kürzt ganze Einträge)
         public bool TopMost;
+        /// Vorgabe von „Kompakt“ für ein neues Widget und für eines ohne gespeicherten Wert: beim Sammelwidget an.
+        public static bool CompactDefault(string kind) { return kind == "all"; }
         public WidgetDef Clone()
         {
             var w = (WidgetDef)MemberwiseClone();
-            w.Tabs = new List<string>(Tabs);
+            w.Sections = new List<string>(Sections);
             return w;
         }
     }
 
     /// Einstellungen in %APPDATA%\StundenplanWidget\config.txt (Passwörter per DPAPI verschlüsselt).
     /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>
-    /// (tabs: Bereiche des Sammelwidgets, kommagetrennt, leer = alle; presentation: list oder tabs, fehlt = list;
-    /// compact und overdue: 1 = ein, fehlt = aus),
+    /// (sections: Bereiche des Sammelwidgets, kommagetrennt, leer = alle;
+    /// compact und overdue: 1 = ein, 0 = aus; fehlt die Zeile, gilt bei overdue aus und bei compact die Vorgabe der Art:
+    /// beim Sammelwidget ein, sonst aus),
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
@@ -185,6 +186,7 @@ namespace StundenplanWidget
             c.ReadGlobals(map);
             var accounts = new Dictionary<string, Account>();
             var widgets = new Dictionary<string, WidgetDef>();
+            var compactGelesen = new HashSet<string>();
             foreach (var kv in lines)
             {
                 string k = kv.Key, v = kv.Value;
@@ -213,10 +215,8 @@ namespace StundenplanWidget
                     {
                         case "kind": w.Kind = Array.IndexOf(Kinds, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
                         case "child": w.ChildKey = v.Trim(); break;
-                        case "section": w.Section = Array.IndexOf(Views.Sections, v.Trim()) >= 0 ? v.Trim() : "timetable"; break;
-                        case "tabs": w.Tabs = ParseTabs(v); break;
-                        case "presentation": w.Presentation = v.Trim() == Views.PresentationTabs ? Views.PresentationTabs : Views.PresentationList; break;
-                        case "compact": w.Compact = v.Trim() == "1"; break;
+                        case "sections": w.Sections = ParseSections(v); break;
+                        case "compact": w.Compact = v.Trim() == "1"; compactGelesen.Add(w.Id); break;
                         case "overdue": w.Overdue = v.Trim() == "1"; break;
                         case "x": w.X = ToInt(v, int.MinValue); break;
                         case "y": w.Y = ToInt(v, int.MinValue); break;
@@ -228,6 +228,8 @@ namespace StundenplanWidget
                 else if (k.StartsWith("alias.") && k.Length > 6 && v.Trim().Length > 0) c.Aliases[k.Substring(6)] = v.Trim();
                 else if (k.StartsWith("birthday.") && k.Length > 9 && v.Trim().Length > 0) c.Birthdays[k.Substring(9)] = v.Trim();
             }
+            foreach (var w in c.Widgets)   // ohne gespeicherten Wert: die Vorgabe der Art
+                if (!compactGelesen.Contains(w.Id)) w.Compact = WidgetDef.CompactDefault(w.Kind);
             // SI-11: ein nur Base64-kodiertes Passwort älterer Versionen sofort verschlüsseln.
             foreach (var kv in lines)
                 if (kv.Key.EndsWith(".password") && kv.Value.StartsWith("b64:")) { c.SaveEncrypted(); break; }
@@ -326,7 +328,7 @@ namespace StundenplanWidget
         static string Get(Dictionary<string, string> map, string k, string def) { string v; return map.TryGetValue(k, out v) ? v : def; }
 
         /// "classreg,absences" → bekannte Bereiche in fester Reihenfolge; leer (oder fehlt die Zeile) = alle.
-        static List<string> ParseTabs(string v)
+        static List<string> ParseSections(string v)
         {
             var given = new List<string>();
             foreach (string t in (v ?? "").Split(',')) given.Add(t.Trim());
@@ -364,7 +366,7 @@ namespace StundenplanWidget
             foreach (var x in Widgets)
             {
                 string p = "widget." + x.Id + ".";
-                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "section", x.Section); w(p + "tabs", string.Join(",", x.Tabs.ToArray())); w(p + "presentation", x.Presentation);
+                w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "sections", string.Join(",", x.Sections.ToArray()));
                 w(p + "compact", x.Compact ? "1" : "0"); w(p + "overdue", x.Overdue ? "1" : "0");
                 w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "height", x.Height); w(p + "topmost", x.TopMost ? "1" : "0");
             }

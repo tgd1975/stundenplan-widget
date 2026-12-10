@@ -100,27 +100,6 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <TextView style="@style/Section" android:text="@string/einst_darstellung" />
-
-                <RadioGroup
-                    android:id="@+id/layout_choice"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical">
-
-                    <RadioButton
-                        android:id="@+id/layout_list"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/einst_darstellung_liste" />
-
-                    <RadioButton
-                        android:id="@+id/layout_tabs"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="@string/einst_darstellung_reiter" />
-                </RadioGroup>
-
                 <TextView style="@style/Section" android:text="@string/einst_bereiche" />
 
                 <LinearLayout

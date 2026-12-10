@@ -13,13 +13,13 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
 | **Klassenbucheinträge** | letzte 30 Tage: Einträge mit Grund, Fach und Text |
 | **Abwesenheiten** | letzte 30 Tage: Abwesenheiten und Verspätungen (offen = rot, entschuldigt) |
 | **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉): ungelesene immer (blau), gelesene der letzten 30 Tage |
-| **Sammel** | mehrere Bereiche in einem Widget – welche und ob als Liste (Vorgabe, mit Abschnittsüberschriften; der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“) oder mit Reitern *Plan · HÜ · Tests · Einträge · Abwesend · Mitteil.* wählst du beim Einrichten |
+| **Sammel** | mehrere Bereiche untereinander als Liste, mit Abschnittsüberschriften (der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“); welche Bereiche, wählst du beim Einrichten; Kompakt (eine Zeile je Stunde) ist dort vorgegeben |
 | **Übersicht** | das Wichtigste auf einen Blick: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
 
 - Entfall rot (durchgestrichen), Vertretung/Raumänderung orange, Prüfung/Test violett, laufende Stunde
   hervorgehoben, Vergangenes ausgegraut
 - Hell/Dunkel automatisch; ab Android 12 Farben passend zum Hintergrundbild
-- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Darstellung, Bereiche),
+- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Bereiche, Kompakt, Überfällige),
   Tippen auf einen Eintrag = Untis-Mobile-App öffnen (sonst WebUntis im Browser)
 - Fehler eines Bereichs (z. B. „Hausübungen: Keine Berechtigung …“) stehen im Widget, die anderen
   Bereiche laufen weiter; Anmeldefehler eines Zugangs stehen in der roten Zeile unten
@@ -47,7 +47,7 @@ Fest. Jahreszeiten und Feste bringen einen getönten Hintergrund, ein Schmuckbil
 Akzentfarbe; Text zeigen sie keinen.
 
 - Feste: Weihnachten (Advent bis 6. Jänner),
-  Chanukka (ab 16 Uhr am Vorabend, ein Licht mehr je Abend) oder Ramadan und Zuckerfest.
+  Chanukka (ab Mitternacht am Tag des ersten Abends, ein Licht mehr je Tag) oder Ramadan und Zuckerfest.
 - Ramadan/Zuckerfest werden berechnet (arithmetischer islamischer Kalender); weicht die
   Mondsichtung ab, lässt sich der Beginn um bis zu zwei Tage verschieben.
 - Silvester und Neujahr (31. Dezember und 1. Jänner): Feuerwerk, unabhängig vom gewählten Fest.
@@ -87,6 +87,7 @@ sind Texte und Namen durch `<Text, N Zeichen>` ersetzt, Kennungen (Zahlen unter 
 und Schlüssel aus Ziffern) durch fortlaufende Nummern 1, 2, 3 …, Geburtsdaten durch `<Datum>`, Listen
 auf drei Einträge gekürzt. Fehler stehen nur als fester Text „<Code>: <Text>“ da, ohne Server, Schule,
 Benutzer, Klasse und ohne Text der Schule; Passwort, Token und Sitzungsschlüssel kommen nicht hinein.
+Je Zugang steht `serverVersion` im Bericht (die WebUntis-Version der Schule, nur Ziffern und Punkte, `""` = unbekannt).
 Der Bericht erscheint zur Durchsicht und lässt sich über den Teilen-Dialog des Systems weitergeben.
 Es entsteht keine Datei. Die Testfälle der Regeln (`gemeinsam/faelle/diagnose.json`)
 teilen sich alle Plattformen; sie laufen in `DiagnoseTest` (JVM) und `DiagnoseDeviceTest` (Gerät).
@@ -99,10 +100,18 @@ Schreibweise (`1234`, `1234.0`, `1.234e3`) und Größe; gleicher Wert gleiche Nu
 - Daten werden per JobScheduler (Android-Bordmittel, keine Zusatzbibliotheken) alle 30 Minuten
   (einstellbar 15 min – 4 h) geladen, nur bei bestehender Netzverbindung. Die Zugänge werden
   nacheinander abgerufen, je Zugang **eine** Sitzung (WebUntis erlaubt pro Konto nur eine).
+- Manueller Abruf (Tipp auf „Aktualisieren“ am Widget, „Jetzt aktualisieren“ in den Einstellungen) läuft in einem
+  kurzen Vordergrunddienst (`RefreshService`, Typ `shortService` ab Android 14, davor `dataSync`; Benachrichtigung
+  mit niedriger Wichtigkeit, der Dienst endet gleich nach dem Abruf). Sonst sperrt Android der App im Hintergrund
+  (Doze, App-Standby, Datensparmodus) das Netz, und der Abruf scheitert mit „Keine Verbindung“. Darf der Dienst
+  nicht starten (z. B. Akku „Eingeschränkt“), plant `Scheduler.fallbackNow` einen Job mit Netz-Bedingung, ab
+  Android 12 beschleunigt. Der automatische Sofortabruf (neues Widget, Neustart) ist ein Job, der auf Netz wartet. Läuft die Zeitgrenze von
+  `shortService` ab (`onTimeout`), endet der Dienst; ein Zugang, der gerade geladen wird, wird ohne Vordergrund zu
+  Ende geholt, weitere Zugänge folgen nicht.
 - Abgerufen werden Stundenplan heute + 13 Tage, Hausübungen −7 … +28 Tage, Tests bis +6 Wochen,
   Klassenbucheinträge und Abwesenheiten der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Die Anzeige
   wechselt danach ohne erneuten Netzabruf.
-- Zum nächsten Stundenbeginn/-ende, um Mitternacht und (bei Chanukka) um 16 Uhr wird neu
+- Zum nächsten Stundenbeginn/-ende und um Mitternacht wird neu
   gezeichnet (ungenauer Alarm, weckt das Gerät nicht).
 - Manche Hersteller (Xiaomi, Huawei, Samsung mit „Energiesparen“) beenden
   Hintergrundarbeit aggressiv. Wenn das Widget veraltet: in den Akku-Einstellungen
@@ -141,7 +150,7 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
   Kinder, Hausübungen, Tests, Mitteilungen) und ältere Endpunkte (`/WebUntis/api/…`) als Rückfall.
   Schulsuche über `schoolsearch.webuntis.com`.
 - Zwischenspeicher je Zugang in `state-<id>.json` (App-Daten); Widget-Einstellungen
-  (Kind, Position, Reiter, Bereiche, Darstellung – fehlt sie: Liste) je Widget in den SharedPreferences.
+  (Kind, Position, Bereiche, Kompakt, Überfällige) je Widget in den SharedPreferences.
 - Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert
   (`allowBackup=false` und `data_extraction_rules.xml`: weder Cloud-Sicherung noch Gerätewechsel
   nehmen App-Daten mit; die Zugänge werden auf dem neuen Gerät neu eingegeben).

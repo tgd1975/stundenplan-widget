@@ -57,6 +57,21 @@ class QuellenTest {
         }
     }
 
+    /** Der Sofortabruf-Job hat keine Frist (setOverrideDeadline(0) liefe auch ohne Netz); die API zeigt eine Frist von 0 nicht an. */
+    @Test fun immediateJobsHaveNoDeadline() {
+        assertFalse(File("src/main/java/de/stundenplanwidget/app/Scheduler.kt").readText().contains("setOverrideDeadline"))
+    }
+
+    /** SI-3/SI-6: Der Vordergrunddienst ist nicht von außen startbar. */
+    @Test fun refreshServiceIsNotExported() {
+        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
+        val services = doc.getElementsByTagName("service")
+        val refresh = (0 until services.length).map { services.item(it) }
+            .single { it.attributes.getNamedItem("android:name").nodeValue == ".RefreshService" }
+        assertEquals("false", refresh.attributes.getNamedItem("android:exported").nodeValue)
+        assertEquals("kein intent-filter", 0, (0 until refresh.childNodes.length).count { refresh.childNodes.item(it).nodeName == "intent-filter" })
+    }
+
     /** SI-5 (Nachweis für SI-12): Der Schalter für http:// zum Mock-Server wird in genau einer Stelle gesetzt, nur bei FLAG_DEBUGGABLE. */
     @Test fun httpExceptionIsSetOnlyForDebuggableBuilds() {
         val treffer = kotlinDateien().flatMap { f -> f.readLines().filter { Regex("""\ballowLocalHttp\s*=[^=]""").containsMatchIn(it) }.map { f.name to it } }

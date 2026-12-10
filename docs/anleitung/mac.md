@@ -75,9 +75,9 @@ kein ⚙. Alles andere steht in den Menüs.
 | | **Beim Anmelden starten** | startet die App bei jeder Anmeldung |
 | | **Beenden** | schließt die App |
 | Rechtsklick (oder ++ctrl++ + Klick) auf ein Widget | **Kind ▸** | wählt das Kind. Der Punkt steht nur da, wenn es mehrere Kinder gibt |
-| | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei |
+| | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei (beim Sammelwidget am Anfang eingeschaltet) |
 | | **Überfällige Hausübungen zeigen (bis 7 Tage)** | Hausübungen und Sammelwidget: nicht erledigte, die schon vorbei sind, stehen oben in Rot |
-| | **Darstellung ▸** und **Bereiche ▸** | Sammelwidget: Liste oder Reiter, und welche Bereiche es zeigt |
+| | **Bereiche ▸** | Sammelwidget: welche Bereiche es zeigt, mindestens einer |
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
 | | **Widget entfernen** | nimmt das Widget vom Schreibtisch |
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt steht nur da, wenn der Zugang eine Adresse hat |

@@ -63,33 +63,25 @@ struct Kid: Equatable {
 }
 
 /**
- * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln, aktiver Reiter
- * und gewählte Bereiche des Sammel-Widgets (leer = alle) sowie dessen Darstellung (Liste oder Reiter).
+ * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln
+ * und gewählte Bereiche des Sammel-Widgets (leer = alle), das immer eine Liste zeigt.
  */
 struct WidgetSpec: Equatable {
     static let all = "alle"
 
     var kid: String = WidgetSpec.all
     var index: Int = 0
-    var section: String = "timetable"
-    var tabs: [String] = []
-    var layout: String = WidgetSpec.list
+    var sections: [String] = []
     /** Stundenplan (auch im Sammel) in einer Zeile je Stunde. */
     var compact = false
     /** Hausübungen (auch im Sammel) mit den überfälligen. */
     var overdue = false
 
-    static let list = "list"
-    static let tabsLayout = "tabs"
-
-    /** Darstellung des Sammel-Widgets: Reiter nur bei "tabs"; fehlt der Wert oder ist er unbekannt, gilt die Liste. */
-    var isTabs: Bool { layout.trimmed.lowercased() == WidgetSpec.tabsLayout }
-
     var isAll: Bool { ["", "alle", "all", "*"].contains(kid.trimmed.lowercased()) }
 
-    /** Reiter des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle. */
-    var shownTabs: [String] {
-        let shown = Rules.sections.filter { tabs.contains($0) }
+    /** Bereiche des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle. */
+    var shownSections: [String] {
+        let shown = Rules.sections.filter { sections.contains($0) }
         return shown.isEmpty ? Rules.sections : shown
     }
 }
@@ -143,8 +135,6 @@ struct Screen: Equatable {
     var kidName = ""                   // "" = Kinderzeile ausblenden
     var kidPos = ""                    // "1/2"
     var canSwitch = false              // ◀ ▶ anzeigen
-    var section = ""                   // Sammel: aktiver Reiter
-    var tabs: [String] = []            // Sammel: sichtbare Reiter
     var rows: [Row] = []
     /** Index in `rows` der Stunde, die bei knappem Platz oben stehen soll (Rules.lessonFocus); -1: keine Stundenliste von heute. */
     var focus = -1
@@ -166,9 +156,6 @@ enum Present {
     static func mitHinweis(_ haupt: String, _ hinweis: String) -> String { hinweis.isEmpty ? haupt : "\(haupt) \(hinweis)" }
     static let kindAccent: [String: Accent] = ["news": .blue, "message": .blue, "cancel": .red, "change": .orange,
                                                "exam": .purple, "homework": .orange, "absence": .red, "entry": .gray]
-    /** Reiter des Sammel-Widgets: kurz, damit sechs auch in ein schmales Widget passen. */
-    static let tabs = [("timetable", Texte.reiterStundenplan), ("homework", Texte.reiterHausuebungen), ("exams", Texte.reiterTests),
-                       ("classreg", Texte.reiterKlassenbuch), ("absences", Texte.reiterAbwesenheiten), ("messages", Texte.reiterMitteilungen)]
 
     static func allKids(_ accounts: [AccountView], _ aliases: [String: String]) -> [Kid] {
         accounts.flatMap { a in
@@ -260,8 +247,6 @@ enum Present {
 
         if kids.isEmpty {
             return Screen(title: kind.title, date: kind == .timetable ? "" : todayText,
-                          section: kind == .combined && spec.isTabs ? section(spec) : "",
-                          tabs: kind == .combined && spec.isTabs ? spec.shownTabs : [],
                           empty: missing ? missingText : noData,
                           error: error, status: status, action: missing ? .configure : .refresh, theme: theme)
         }
@@ -270,11 +255,11 @@ enum Present {
         let kid = kids[idx]
         let kidName = all.count > 1 ? kid.name : ""
         let kidPos = kids.count > 1 ? Texte.kopfKindNummer(idx + 1, kids.count) : ""
-        if kind == .combined && !spec.isTabs {
+        if kind == .combined {
             // Liste: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux)
             var rows: [Row] = []
             var focus = -1
-            for sec in spec.shownTabs {
+            for sec in spec.shownSections {
                 let d = sectionData(sec, kid, accounts, display, spec, now)
                 var empty = d.empty
                 var problem = ""
@@ -303,7 +288,7 @@ enum Present {
             return Screen(title: kidName.isEmpty ? kid.firstName : Texte.tagtitelHeute, date: todayText, kidName: kidName, kidPos: kidPos, canSwitch: kids.count > 1,
                           rows: rows, focus: focus, error: error, status: status, theme: theme, kidIndex: idx, kidCount: kids.count)
         }
-        let section = kind == .combined ? self.section(spec) : kind.key
+        let section = kind.key
         let d = sectionData(section, kid, accounts, display, spec, now)
         let rows = d.rows
         var empty = d.empty
@@ -321,8 +306,6 @@ enum Present {
             kidName: kidName,
             kidPos: kidPos,
             canSwitch: kids.count > 1,
-            section: kind == .combined ? section : "",
-            tabs: kind == .combined ? spec.shownTabs : [],
             rows: rows, focus: d.focus, empty: empty, error: err, status: status,
             theme: theme, kidIndex: idx, kidCount: kids.count
         )
@@ -419,10 +402,9 @@ enum Present {
      * Stundenplans, eine Zeile je Stunde – dann ist die Obergrenze höher (mittel 6, groß 14), damit mehr Stunden
      * hineinpassen; die Höhe regelt `ViewThatFits` (WidgetViews), die Zahl ist nur die größte Fassung.
      */
-    static func rowLimit(compact: Bool, kidRow: Bool, tabs: Bool, errorLines: Int, oneLineLessons: Bool = false) -> Int {
-        let tab = tabs ? 1 : 0
-        if compact { return max(1, (oneLineLessons ? compactOneLine : 4) - tab - errorLines) }
-        let extra = (kidRow ? 1 : 0) + tab + errorLines
+    static func rowLimit(compact: Bool, kidRow: Bool, errorLines: Int, oneLineLessons: Bool = false) -> Int {
+        if compact { return max(1, (oneLineLessons ? compactOneLine : 4) - errorLines) }
+        let extra = (kidRow ? 1 : 0) + errorLines
         return max(3, (oneLineLessons ? largeOneLine : 9) - extra)
     }
 
@@ -431,12 +413,6 @@ enum Present {
 
     /** Hat der Bildschirm Stundenzeilen der kompakten Sicht (eine Zeile je Stunde)? */
     static func hasOneLineLessons(_ rows: [Row]) -> Bool { rows.contains { $0.type == .lesson && $0.compact } }
-
-    /** Aktiver Reiter: der zuletzt gewählte, wenn er zu den gezeigten gehört, sonst der erste. */
-    private static func section(_ spec: WidgetSpec) -> String {
-        let shown = spec.shownTabs
-        return shown.contains(spec.section) ? spec.section : shown[0]
-    }
 
     /** Fehler beim Laden der Mitteilungen (gilt je Zugang); Zugänge mit allgemeinem Fehler zählen nicht. */
     static func messagesError(_ accounts: [AccountView], _ multi: Bool) -> String {

@@ -59,12 +59,12 @@ class Verbindungstest(unittest.TestCase):
         self.assertEqual("Verbindung OK.\n\n"
                          "✓ Mia Muster (5a): 2 Stunden, 1 Hausübung, 0 Tests, 1 Klassenbucheintrag, 0 Abwesenheiten\n"
                          "   nicht verfügbar – Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).\n\n"
-                         "✓ 1 Mitteilung/Nachricht\n\n⚠ Dies ist ein Fehler", u.connection_report(data))
-        self.assertEqual("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.",
-                         u.connection_report(u.AccountData([], [], messagesError="Keine Berechtigung.")))
+                         "✓ 1 Mitteilung/Nachricht\n\nWebUntis-Version: unbekannt\n\n⚠ Dies ist ein Fehler", u.connection_report(data))
+        self.assertEqual("Verbindung OK.\n\nMitteilungen nicht verfügbar – Keine Berechtigung.\n\nWebUntis-Version: 2027.5.4",
+                         u.connection_report(u.AccountData([], [], messagesError="Keine Berechtigung.", serverVersion="2027.5.4")))
 
-    def test_gesperrte_bereiche_wie_die_reiter(self):
-        """Zwei gesperrte Bereiche stehen in der Reihenfolge der Reiter, nicht des Eintragens; Unbekanntes danach."""
+    def test_gesperrte_bereiche_in_der_reihenfolge_der_bereiche(self):
+        """Zwei gesperrte Bereiche stehen in der Reihenfolge der Bereiche (wie im Sammelwidget), nicht des Eintragens; Unbekanntes danach."""
         cd = self.kind()
         cd.errors["absences"] = "A."
         cd.errors["zeug"] = "Z."
@@ -191,13 +191,17 @@ class TerminalSetup(unittest.TestCase):
                 acc.user = "neu"
                 return saved
 
-            with mock.patch.object(schluessel, "check_keyring"), mock.patch.object(konfig, "load_config", return_value=cfg), \
+            # sandbox(): delete_password ohne Salz löschte sonst alle Einträge im echten Schlüsselbund
+            with sandbox(), mock.patch.object(schluessel, "check_keyring"), \
+                    mock.patch.object(konfig, "load_config", return_value=cfg), \
                     mock.patch.object(konfig, "save_config", side_effect=lambda c: written.append(c.accounts[0].user)), \
                     mock.patch.object(stundenplan, "setup_account", side_effect=setup_account), \
                     mock.patch.object(stundenplan, "_ask", side_effect=["ä", "1", "q"]), \
+                    mock.patch.object(schluessel, "delete_password") as geloescht, \
                     contextlib.redirect_stdout(io.StringIO()):
                 stundenplan.cmd_setup(None)
             self.assertEqual([user, user], written)
+            self.assertEqual(["alt"] if saved else [], [c.args[0].user for c in geloescht.call_args_list])
 
 
 class BefehleGegenMock(unittest.TestCase):

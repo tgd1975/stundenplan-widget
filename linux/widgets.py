@@ -93,7 +93,7 @@ def widget_height(cfg: konfig.Config, states: dict, w: konfig.Widget, now: dt.da
         if len(kids) > 1:
             specs = [k.key for k in kids]
     return max(conky.text_height(conky.render(cfg, states, widget, spec, now, w.font, w.width, rotate=10 ** 9,
-                                  dark=w.theme != konfig.THEME_HELL, tabs=w.tabs, one_line=w.compact, overdue=w.overdue).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
+                                  dark=w.theme != konfig.THEME_HELL, sections=w.sections, one_line=w.compact, overdue=w.overdue).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
         + height_corrections().get(w.name, 0)
 
 
@@ -382,7 +382,7 @@ def conky_output(args, layout=True):
         except OSError:
             pass
     text = conky.render(cfg, states, konfig.WIDGETS[args.widget], kind, konfig.now(), args.font, args.width, args.rotate, loading,
-                  dark=not args.hell, height=args.height, tabs=args.bereiche, one_line=args.kompakt, overdue=args.ueberfaellig)
+                  dark=not args.hell, height=args.height, sections=args.bereiche, one_line=args.kompakt, overdue=args.ueberfaellig)
     if args.datei:
         konfig.write_private(Path(args.datei), text)
     else:
@@ -532,7 +532,7 @@ def read_conkyrc(name: str, f: Path) -> konfig.Widget:
                kind=opt.get("-k", "alle"), position=val(r"alignment = '(\w+)'", "top_right"),
                gapX=val(r"gap_x = (\d+)", 40, int), gapY=val(r"gap_y = (\d+)", 70, int),
                width=num("--width", 320), font=opt.get("--font", "DejaVu Sans"), rotate=num("--rotate", 20),
-               theme=konfig.THEME_HELL if "--hell" in cmd else konfig.THEME_DUNKEL, tabs=konfig.norm_tabs(opt.get("--bereiche", "")),
+               theme=konfig.THEME_HELL if "--hell" in cmd else konfig.THEME_DUNKEL, sections=konfig.norm_sections(opt.get("--bereiche", "")),
                compact="--kompakt" in cmd, overdue="--ueberfaellig" in cmd)
     if w.position not in POSITIONS:
         w.position = "top_right"
@@ -599,9 +599,10 @@ def add_widget(cfg: konfig.Config, widget: str = "uebersicht", kind: str = "alle
     if cfg.widgets is None:
         adopt_widgets(cfg)
     base = name_base(name or widget, widget)   # ohne das Kind: Name steht in Dateinamen und Prozessliste (SI-6)
+    opts.setdefault("compact", konfig.compact_default(widget))
     w = konfig.Widget(name=base if name else unique_name(cfg.widgets, base), widget=widget, kind=kind, position=position,
                **opts)
-    w.tabs = konfig.norm_tabs(w.tabs)
+    w.sections = konfig.norm_sections(w.sections)
     cfg.widgets = [o for o in cfg.widgets if o.name != w.name]
     if "gapX" not in opts:
         move_to_free_place(cfg.widgets, w)
@@ -615,9 +616,11 @@ def add_widget(cfg: konfig.Config, widget: str = "uebersicht", kind: str = "alle
 def update_widget(cfg: konfig.Config, w: konfig.Widget, **changes) -> konfig.Widget:
     """Art, Kind, Ecke, Höhe oder Design eines Widgets ändern; bei neuer Ecke auf einen freien Platz."""
     old_pos, old_width = w.position, w.width
+    if changes.get("widget") == "sammel" and w.widget not in ("stundenplan", "sammel") and "compact" not in changes:
+        w.compact = konfig.compact_default("sammel")   # neu als Sammel-Widget: die Vorgabe (von Stundenplan bleibt die Wahl)
     for k, v in changes.items():
         setattr(w, k, v)
-    w.tabs = konfig.norm_tabs(w.tabs)
+    w.sections = konfig.norm_sections(w.sections)
     if cfg.layout == "frei" and (w.position != old_pos or w.width != old_width):
         move_to_free_place(cfg.widgets, w)
     konfig.save_config(cfg)

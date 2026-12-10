@@ -291,9 +291,8 @@ enum Feste {
             for y in [d.year, d.year - 1] {
                 let first = hanukkahFirstDay(y)
                 let eve = first.minus(1)
-                let lit = eve.days(to: d) + (now.hour >= 16 ? 1 : 0)
-                if d >= eve && d <= first.plus(7) && lit >= 1 {
-                    let n = min(8, lit)
+                if d >= eve && d <= first.plus(7) {   // ganztägig (0–24 Uhr): der Tag zeigt das Licht des heutigen Abends
+                    let n = min(8, eve.days(to: d) + 1)
                     return ThemeState(key: "chanukka", ornament: "chanukka\(n)", candles: n)
                 }
             }
@@ -318,19 +317,5 @@ enum Feste {
             return ThemeState(key: s, ornament: s)
         }
         return ThemeState(key: colorThemes.contains { $0.key == settings.theme } ? settings.theme : "standard")
-    }
-
-    /**
-     * Nächster Zeitpunkt (heute), an dem sich das Design ohne Datumswechsel ändert: 16 Uhr während
-     * Chanukka (ein weiteres Licht). Tageswechsel deckt Rules.nextChange ab. nil = keiner.
-     */
-    static func nextChange(_ now: DateTime, _ settings: ThemeSettings) -> DateTime? {
-        if settings.festival != "chanukka" || now.hour >= 16 { return nil }
-        let d = now.day
-        for y in [d.year, d.year - 1] {
-            let first = hanukkahFirstDay(y)
-            if d >= first.minus(1) && d <= first.plus(7) { return d.at(16, 0) }
-        }
-        return nil
     }
 }

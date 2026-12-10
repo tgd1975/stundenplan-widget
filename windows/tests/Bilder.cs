@@ -29,9 +29,9 @@ partial class T
         return board;
     }
 
-    static WidgetDef BilderWidget(string kind, string presentation)
+    static WidgetDef BilderWidget(string kind)
     {
-        var w = new WidgetDef(); w.Id = "w1"; w.Kind = kind; w.Width = 300; w.Presentation = presentation;
+        var w = new WidgetDef(); w.Id = "w1"; w.Kind = kind; w.Width = 300;
         return w;
     }
 
@@ -64,24 +64,25 @@ partial class T
     static void Bilder()
     {
         string[][] arten = {
-            new string[] { "timetable", "list", "stundenplan" }, new string[] { "homework", "list", "hausuebungen" },
-            new string[] { "exams", "list", "tests" }, new string[] { "classreg", "list", "klassenbuch" },
-            new string[] { "absences", "list", "abwesenheiten" }, new string[] { "messages", "list", "mitteilungen" },
-            new string[] { "all", "list", "sammelwidget" }, new string[] { "all", "tabs", "sammelwidget_reiter" },
-            new string[] { "overview", "list", "uebersicht" } };
+            new string[] { "timetable", "stundenplan" }, new string[] { "homework", "hausuebungen" },
+            new string[] { "exams", "tests" }, new string[] { "classreg", "klassenbuch" },
+            new string[] { "absences", "abwesenheiten" }, new string[] { "messages", "mitteilungen" },
+            new string[] { "all", "sammelwidget" }, new string[] { "overview", "uebersicht" } };
         var board = BilderBoard("standard");
         foreach (var art in arten)
         {
-            Bitmap hell = BilderZeichnen("windows-" + art[2] + "-standard-hell", board, BilderWidget(art[0], art[1]), false);
-            Bitmap dunkel = BilderZeichnen("windows-" + art[2] + "-standard-dunkel", board, BilderWidget(art[0], art[1]), true);
-            Check("Bild " + art[2] + ": hell und dunkel unterscheiden sich", Brightness(hell.GetPixel(2, 2)) > Brightness(dunkel.GetPixel(2, 2)) + 100,
+            var widget = BilderWidget(art[0]);
+            widget.Compact = WidgetDef.CompactDefault(art[0]);   // das Sammelwidget kompakt, wie App.NewWidgetDef es neu anlegt
+            Bitmap hell = BilderZeichnen("windows-" + art[1] + "-standard-hell", board, widget, false);
+            Bitmap dunkel = BilderZeichnen("windows-" + art[1] + "-standard-dunkel", board, widget, true);
+            Check("Bild " + art[1] + ": hell und dunkel unterscheiden sich", Brightness(hell.GetPixel(2, 2)) > Brightness(dunkel.GetPixel(2, 2)) + 100,
                   Brightness(hell.GetPixel(2, 2)) + " / " + Brightness(dunkel.GetPixel(2, 2)));
             hell.Dispose(); dunkel.Dispose();
         }
         // Kompakte Sicht, Hausübungen mit überfälligen und der Stundenplan bei knapper Höhe (die laufende Stunde steht oben)
-        var kompakt = BilderWidget("timetable", "list"); kompakt.Compact = true;
-        var ueberfaellig = BilderWidget("homework", "list"); ueberfaellig.Overdue = true;
-        var eng = BilderWidget("timetable", "list"); eng.Height = 230;
+        var kompakt = BilderWidget("timetable"); kompakt.Compact = true;
+        var ueberfaellig = BilderWidget("homework"); ueberfaellig.Overdue = true;
+        var eng = BilderWidget("timetable"); eng.Height = 230;
         var besonders = new Dictionary<string, WidgetDef>();
         besonders["stundenplan_kompakt"] = kompakt; besonders["hausuebungen_ueberfaellig"] = ueberfaellig; besonders["stundenplan_laufende_stunde"] = eng;
         foreach (var kv in besonders)
@@ -94,8 +95,8 @@ partial class T
         {
             var b = BilderBoard(design);
             string name = design == "saisonal" ? "herbst" : design;
-            BilderZeichnen("windows-stundenplan-" + name + "-hell", b, BilderWidget("timetable", "list"), false).Dispose();
-            BilderZeichnen("windows-stundenplan-" + name + "-dunkel", b, BilderWidget("timetable", "list"), true).Dispose();
+            BilderZeichnen("windows-stundenplan-" + name + "-hell", b, BilderWidget("timetable"), false).Dispose();
+            BilderZeichnen("windows-stundenplan-" + name + "-dunkel", b, BilderWidget("timetable"), true).Dispose();
         }
     }
 

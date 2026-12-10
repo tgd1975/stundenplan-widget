@@ -8,7 +8,7 @@ description: Ein Fest oder einen besonderen Tag in stundenplan-widget neu aufneh
 Regeln für alle Feste: `docs/feste/fest.md` – sie gehen jedem Fest-Konzept vor. Kurz: kein Text,
 nur Farben und Bilder; viele verschiedene Bilder sind erwünscht (nicht sparen); Brauchtum ja,
 Glaubenszeichen nein; keine Gebets-, Fasten- oder Zündzeiten; Reihenfolge Geburtstag > Silvester
-und Neujahr > gewähltes Fest > Design; Tageswechsel um Mitternacht (Ausnahme Chanukka 16 Uhr);
+und Neujahr > gewähltes Fest > Design; Tageswechsel um Mitternacht (keine Ausnahme);
 Termine werden berechnet, wo Gemeinden abweichen bis zwei Tage verschiebbar. Feste sind eine
 eigene Einstellung, unabhängig vom Design.
 

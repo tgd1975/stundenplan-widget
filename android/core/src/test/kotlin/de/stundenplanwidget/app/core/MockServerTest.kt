@@ -75,8 +75,8 @@ class MockServerTest {
     }
 
     @Test fun classregMethodMissing() {
-        get("/_config?classreg=0")
-        val acc = try { Untis.fetchAccount(mock, school, "eltern", "geheim") } finally { get("/_config?classreg=1") }
+        get("/_config?classregWeb=404&classreg=0")   // Web-Abruf abgewiesen und JSON-RPC -32601: erst dann „nicht freigegeben“
+        val acc = try { Untis.fetchAccount(mock, school, "eltern", "geheim") } finally { get("/_config?classregWeb=200&classreg=1") }
         val max = acc.children[0]
         assertEquals(Rules.CLASSREG_NOT_OFFERED, max.errors["classreg"])
         assertTrue(max.classreg.any { it.kind == "absence" })   // Abwesenheiten kommen trotzdem
@@ -126,7 +126,7 @@ class MockServerTest {
         assertEquals(2, Present.selectKids(Present.allKids(accounts, emptyMap()), "Muster").size)
         val one = Present.allKids(accounts, emptyMap()).take(1)   // genau ein Kind: jedes Widget zeigt es, auch mit „alle“ oder einem fremden Kind
         for (spec in listOf("alle", one[0].key, "a9:9", "Unbekannt")) assertEquals(spec, listOf(one[0].key), Present.selectKids(one, spec).map { it.key })
-        val combined = Present.screen(WidgetKind.COMBINED, accounts, emptyMap(), Display(), WidgetSpec(index = 1, section = "homework", layout = WidgetSpec.TABS), now)
-        assertEquals("Mia Muster", combined.kidName); assertEquals("2/2", combined.kidPos); assertEquals(Section.HOMEWORK, combined.section)
+        val combined = Present.screen(WidgetKind.COMBINED, accounts, emptyMap(), Display(), WidgetSpec(index = 1), now)
+        assertEquals("Mia Muster", combined.kidName); assertEquals("2/2", combined.kidPos)
     }
 }

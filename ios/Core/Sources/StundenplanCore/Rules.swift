@@ -6,7 +6,7 @@ enum Rules {
     static let dayShort = Texte.wochentageKurz
 
     /**
-     * Bereiche (Reiter des Sammel-Widgets, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
+     * Bereiche (Sammel-Widget, Schlüssel in ChildData.errors). Begriffe wie in WebUntis:
      * Klassenbucheinträge und Abwesenheiten sind getrennt; "messages" gilt für den Zugang, nicht ein Kind.
      */
     static let sections = ["timetable", "homework", "exams", "classreg", "absences", "messages"]
@@ -40,7 +40,7 @@ enum Rules {
 
     /**
      * Ergebnis des Verbindungstests, Aufbau wie connection_report in linux/untis.py: Kopfzeile, je Kind ein Block mit Leerzeile davor
-     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Reiter, Unbekanntes danach),
+     * (bei gesperrten Bereichen eine Zeile mit 3 Leerzeichen Einzug, Bereiche in der Reihenfolge der Sammel-Liste, Unbekanntes danach),
      * die Mitteilungen, ein Fehler des Zugangs. Bildschirmtext: Servertexte dürfen hier stehen (SI-7 gilt für Dateien und Protokolle).
      */
     static func connectionReport(_ data: AccountData) -> String {
@@ -53,6 +53,7 @@ enum Rules {
         }
         s += "\n\n" + (data.messagesError.isEmpty ? Texte.testHaken(messagesSummary(data.messages.count))
                                                  : Texte.testMitteilungenNichtVerfuegbar(data.messagesError))
+        s += "\n\n" + (data.serverVersion.isEmpty ? Texte.testWebuntisVersionUnbekannt : Texte.testWebuntisVersion(data.serverVersion))
         if !data.error.isEmpty { s += "\n\n" + Texte.fehlerZeile(data.error) }
         return s
     }
@@ -60,7 +61,8 @@ enum Rules {
     static func messagesSummary(_ n: Int) -> String { Texte.zaehlMitteilungen(n) }
 
     /**
-     * getClassregEvents gibt es nicht auf jedem Server (-32601 „method not found“): dann ist das kein Fehler, die
+     * Klassenbucheinträge holt zuerst der Web-Abruf (api/classreg/classregevents); getClassregEvents (JSON-RPC) ist nur
+     * der Rückfall. Meldet auch der -32601 („method not found“), ist das kein Fehler: die
      * Schule gibt die Einträge für Apps nur nicht frei – ob es welche gibt, lässt sich so nicht sagen.
      */
     static let classregNotOffered = Texte.fehlerKlassenbuchNichtFreigegeben

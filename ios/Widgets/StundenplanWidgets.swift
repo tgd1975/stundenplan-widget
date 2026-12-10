@@ -6,7 +6,7 @@ import WidgetKit
  * Mitteilungen, Sammel, Übersicht.
  *
  * Aktualisierung: Jede Timeline lädt zuerst fällige Zugänge (Einstellung „Aktualisieren alle …“),
- * dann liegen Einträge zu jedem Stundenbeginn/-ende, um Mitternacht und (Chanukka) um 16 Uhr bereit –
+ * dann liegen Einträge zu jedem Stundenbeginn/-ende und um Mitternacht bereit –
  * das Neuzeichnen braucht kein Netz. iOS entscheidet selbst, wie oft es Timelines tatsächlich anfordert.
  */
 
@@ -17,12 +17,9 @@ struct Entry: TimelineEntry {
     let stateKey: String
 }
 
-/**
- * Schlüssel für den Widget-Zustand (Kind-Position, aktiver Reiter). Alle Reiter → "timetable" wie früher der
- * Startreiter, damit bestehende Widgets ihren Zustand behalten; sonst die gewählten Reiter.
- */
-func stateKey(_ kind: WidgetKind, _ kidId: String, _ tabs: [String]) -> String {
-    "\(kind.key)|\(kidId)|" + (tabs.isEmpty ? "timetable" : tabs.joined(separator: ","))
+/** Schlüssel für den Widget-Zustand (Kind-Position): Art, Kind und gewählte Bereiche (leer = alle). */
+func stateKey(_ kind: WidgetKind, _ kidId: String, _ sections: [String]) -> String {
+    "\(kind.key)|\(kidId)|" + (sections.isEmpty ? "alle" : sections.joined(separator: ","))
 }
 
 struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
@@ -33,7 +30,7 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     func snapshot(for configuration: Intent, in context: Context) async -> Entry {
         let cfg = Phone.store.loadConfig()
         if context.isPreview && !cfg.isComplete {
-            return demo(WidgetSpec(kid: WidgetSpec.all, tabs: configuration.tabKeys, layout: configuration.layoutKey, compact: configuration.compactOn, overdue: configuration.overdueOn), key: "demo")
+            return demo(WidgetSpec(kid: WidgetSpec.all, sections: configuration.sectionKeys, compact: configuration.compactOn, overdue: configuration.overdueOn), key: "demo")
         }
         return entries(configuration, cfg, from: Date())[0]
     }
@@ -56,17 +53,15 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
         return Entry(date: Date(), screen: s, kind: kind, stateKey: key)
     }
 
-    /** Einträge ab jetzt bis morgen: zu jedem Stundenwechsel, um Mitternacht und um 16 Uhr (Chanukka). */
+    /** Einträge ab jetzt bis morgen: zu jedem Stundenwechsel und um Mitternacht. */
     private func entries(_ c: Intent, _ cfg: Config, from now: Date) -> [Entry] {
-        let key = stateKey(kind, c.kidId, c.tabKeys)
+        let key = stateKey(kind, c.kidId, c.sectionKeys)
         let st = Phone.store.widgetState(key)
-        // ohne gespeicherten Reiter: der erste gezeigte (Present.section)
-        let spec = WidgetSpec(kid: c.kidId, index: st.index, section: st.section ?? "", tabs: c.tabKeys, layout: c.layoutKey,
-                          compact: c.compactOn, overdue: c.overdueOn)
+        let spec = WidgetSpec(kid: c.kidId, index: st.index, sections: c.sectionKeys, compact: c.compactOn, overdue: c.overdueOn)
         let accounts = Phone.store.views(cfg)
         let lessons = accounts.flatMap { $0.data.children.flatMap { $0.lessons } }
         let loading = Phone.store.runState.isLoading
-        let times = EntryTimes.times(lessons: lessons, theme: cfg.theme, from: now)
+        let times = EntryTimes.times(lessons: lessons, from: now)
         return times.enumerated().map { i, d in
             Entry(date: d, screen: Present.screen(kind, accounts, cfg.aliases, cfg.display, spec, DateTime(date: d),
                                                   loading: i == 0 && loading, look: cfg.look),

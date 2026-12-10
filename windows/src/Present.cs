@@ -109,12 +109,6 @@ namespace StundenplanWidget
         public string Error = "";         // Fehlerzeile unter dem Hinweis bzw. der Liste des Abschnitts (TD-54)
     }
 
-    public class Tab
-    {
-        public string Section = "", Label = "";
-        public bool Selected;
-    }
-
     /// Alles, was ein Widget zu einem Zeitpunkt zeigt (Name nicht Screen: das gibt es in WinForms). Der Painter zeichnet es, Present.Build rechnet es.
     public class Shown
     {
@@ -127,7 +121,6 @@ namespace StundenplanWidget
         public string KidName = "";
         public int KidPos, KidCount;     // „n/m“ mit Pfeilen, wenn Switchable
         public string NamesLine = "";    // Übersicht und Mitteilungen: Vornamen der gezeigten Kinder
-        public List<Tab> Tabs;           // Sammelwidget mit Reitern, sonst null
         public bool ListMode;            // Sammelwidget als Liste
         public List<Block> Blocks = new List<Block>();
         public List<string> Errors = new List<string>();   // Fehler der Zugänge (höchstens zwei)
@@ -172,8 +165,8 @@ namespace StundenplanWidget
             DateTime today = now.Date;
             bool overview = def.Kind == "overview", messages = def.Kind == "messages", combined = def.Kind == "all";
             bool together = Together(def);
-            s.ListMode = combined && !Views.IsTabs(def.Presentation);
-            string section = combined && !s.ListMode ? Views.ActiveTab(def.Section, def.Tabs) : def.Kind;
+            s.ListMode = combined;
+            string section = def.Kind;
             var kids = cfg.IsComplete ? board.KidsFor(def) : new List<Kid>();
             int total = board.AllKids().Count;
             Kid kid = null;
@@ -213,16 +206,6 @@ namespace StundenplanWidget
                 var names = new List<string>();
                 foreach (var k in kids) names.Add(k.FirstName);
                 s.NamesLine = string.Join(", ", names.ToArray());
-            }
-
-            if (combined && !s.ListMode)
-            {
-                s.Tabs = new List<Tab>();
-                foreach (string sec in Views.ShownTabs(def.Tabs))
-                {
-                    var t = new Tab(); t.Section = sec; t.Label = Views.TabLabel(sec); t.Selected = sec == section;
-                    s.Tabs.Add(t);
-                }
             }
 
             // ---- Inhalt
@@ -265,7 +248,7 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Bereiche
-        /// Ein Bereich eines Kindes (Reiter oder einzelnes Widget).
+        /// Ein Bereich eines Kindes (einzelnes Widget).
         static Block SectionBlock(Board board, WidgetDef def, string section, Kid kid, DayView view, DateTime now, DateTime today, int limit)
         {
             var b = new Block();
@@ -305,7 +288,7 @@ namespace StundenplanWidget
         /// Bereich höchstens Views.ListLimit Einträge, dazu die Zahl der weiteren (Views.ListCut).
         static void ListBlocks(Shown s, Board board, WidgetDef def, Kid kid, DateTime now, DateTime today)
         {
-            foreach (string sec in Views.ShownTabs(def.Tabs))
+            foreach (string sec in Views.ShownSections(def.Sections))
             {
                 DayView view = sec == "timetable" ? Timetable.PickDay(kid.Data.Lessons, now) : null;
                 Block b = SectionBlock(board, def, sec, kid, view, now, today, int.MaxValue);

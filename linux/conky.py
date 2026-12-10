@@ -530,8 +530,8 @@ def theme_for(cfg: konfig.Config, kids: List[abruf.Kid], now: dt.datetime) -> fe
 
 
 def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, font="DejaVu Sans",
-           width=320, rotate=20, loading=False, dark=True, height=0, tabs=None, one_line=False, overdue=False) -> str:
-    """Conky-Text eines Widgets. tabs: Bereiche des Sammel-Widgets (leer = alle). one_line: kompakte Sicht des Stundenplans
+           width=320, rotate=20, loading=False, dark=True, height=0, sections=None, one_line=False, overdue=False) -> str:
+    """Conky-Text eines Widgets. sections: Bereiche des Sammel-Widgets (leer = alle). one_line: kompakte Sicht des Stundenplans
     (Stundenplan-Widget und Bereich Stundenplan im Sammelwidget). overdue: Hausübungen mit den überfälligen (Hausübungen-Widget
     und Bereich Hausübungen im Sammelwidget)."""
     today = now.date()
@@ -586,7 +586,7 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                 error_lines(o, section_error(kid, states, widget))
             elif widget == "all":
                 o.header(u.first_name(kid.name) + pos, tag_datum(today))
-                for s in konfig.shown_tabs(tabs):   # gewählte Bereiche untereinander: Stundenplan ganz, sonst u.list_cut
+                for s in konfig.shown_sections(sections):   # gewählte Bereiche untereinander: Stundenplan ganz, sonst u.list_cut
                     if s == "timetable":
                         view = u.pick_day(kid.data.lessons, now)
                         o.section(texte.sammel_stundenplan_titel(view.title, view.date_text) if view
@@ -620,14 +620,14 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
 
 
 # =========================================================================== Ausgabe (Terminal)
-def render_plain(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, tabs=None,
+def render_plain(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, sections=None,
                  one_line=False, overdue=False) -> str:
     """Einfache Textfassung – nutzt die Conky-Ausgabe und entfernt die Formatierung."""
     import re
     kids = abruf.select_kids(abruf.all_kids(cfg, states), child_spec)
     if widget not in konfig.ALL_TOGETHER and len(kids) > 1:   # im Terminal alle Kinder nacheinander statt im Wechsel
-        return "\n\n".join(render_plain(cfg, states, widget, k.key, now, tabs, one_line, overdue) for k in kids)
-    txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9, tabs=tabs, one_line=one_line, overdue=overdue)
+        return "\n\n".join(render_plain(cfg, states, widget, k.key, now, sections, one_line, overdue) for k in kids)
+    txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9, sections=sections, one_line=one_line, overdue=overdue)
     txt = re.sub(r"\$\{image [^}]*\}", "", txt)
     txt = re.sub(r"\$\{goto (\d+)\}", lambda m: "" if int(m.group(1)) <= 10 else "   ", txt)   # RFB-21: Spalten nicht zusammenkleben
     txt = re.sub(r"\$\{alignr\}", "   ", txt)
@@ -679,7 +679,7 @@ conky.config = {{
     color9 = '{on_status}',   -- Schrift auf gefüllten Pills
 }}
 conky.text = [[
-${{texeci {interval} python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{tabs}{kompakt}{ueberfaellig} --name {name} --datei {out_q}}}${{catp {out}}}
+${{texeci {interval} python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{sections}{kompakt}{ueberfaellig} --name {name} --datei {out_q}}}${{catp {out}}}
 ]]
 """
 
@@ -724,8 +724,8 @@ def conky_text(w: konfig.Widget) -> str:
                                  widget=w.widget, pos=w.position, name=w.name,
                                  minh=max(0, w.height - WINDOW_EXTRA_H) if w.height else 0,   # RFB-21: war WINDOW_EXTRA_W
                                  height=f" --height {w.height}" if w.height else "",
-                                 tabs=f" --bereiche {','.join(konfig.norm_tabs(w.tabs))}"
-                                 if w.widget == "sammel" and konfig.norm_tabs(w.tabs) else "",
+                                 sections=f" --bereiche {','.join(konfig.norm_sections(w.sections))}"
+                                 if w.widget == "sammel" and konfig.norm_sections(w.sections) else "",
                                  kompakt=" --kompakt" if w.compact and w.widget in ("stundenplan", "sammel") else "",
                                  ueberfaellig=" --ueberfaellig" if w.overdue and w.widget in ("hausuebungen", "sammel") else "",
                                  interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,

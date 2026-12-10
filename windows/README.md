@@ -12,7 +12,7 @@ Kind oder für „alle“.
 | **Klassenbucheinträge** | Klassenbucheinträge der letzten 30 Tage, neueste zuerst (Grund, Fach, Text) |
 | **Abwesenheiten** | Abwesenheiten und Verspätungen der letzten 30 Tage, neueste zuerst; nicht entschuldigte („offen“) rot |
 | **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉) – ungelesene immer, gelesene der letzten 30 Tage; Ungelesenes blau markiert. Gehört zum Zugang: bei „alle“ die Mitteilungen aller Zugänge zusammen |
-| **Sammelwidget** | mehrere Bereiche – du wählst, welche, und ob als Liste (Vorgabe; der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“) oder mit Reitern zum Umschalten (Plan · HÜ · Tests · Einträge · Abwesend · Mitteil.) |
+| **Sammelwidget** | mehrere Bereiche als Liste untereinander – du wählst, welche (der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“); Kompakt ist beim neuen Sammelwidget eingeschaltet |
 | **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag – bei mehreren Kindern mit Vorname |
 
 Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Android und Linux).
@@ -61,9 +61,8 @@ Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 | Ziehen mit linker Maustaste | Widget verschieben (Position wird je Widget gespeichert). Bei der Anordnung Zeile, Spalte oder Block stellt das die Anordnung auf „frei“: das Widget bleibt, wo du es loslässt, die anderen bleiben stehen |
 | Ziehen am rechten Rand | Breite ändern (je Widget gespeichert); in einer Anordnung rücken die übrigen nach |
 | ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
-| Klick auf einen Reiter (Sammelwidget mit Reitern) | Bereich umschalten |
 | Doppelklick | WebUntis im Browser öffnen |
-| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Darstellung** ▸ (Liste oder Reiter) und **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
+| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
 | Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (acht Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Info**, **Beenden** |
 | Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
@@ -73,9 +72,8 @@ Vorname. Mitteilungen gehören zum WebUntis-Zugang: ein bestimmtes Kind wählt d
 zeigt die Mitteilungen aller Zugänge zusammen.
 
 Beim Sammelwidget sind anfangs alle sechs Bereiche da; unter **Bereiche** ▸ lassen sich einzelne
-abwählen (das Menü bleibt dafür offen). Unter **Darstellung** ▸ steht **Liste** (Vorgabe, auch ohne
-`presentation` in `config.txt`) oder **Reiter**. Die Liste zeigt die Bereiche untereinander, je mit
-Überschrift; bei fester Höhe fällt die Überschrift mit ihrem ersten Eintrag weg. Die Mitteilungen
+abwählen (das Menü bleibt dafür offen). Das Sammelwidget zeigt die Bereiche untereinander, je mit
+Überschrift; ein neues Sammelwidget ist **Kompakt – eine Zeile je Stunde**; bei fester Höhe fällt die Überschrift mit ihrem ersten Eintrag weg. Die Mitteilungen
 sind die des Zugangs des gerade gezeigten Kindes.
 Neue Widgets nehmen bei der Anordnung „frei“ den ersten freien Platz mit ihrer echten Höhe (oben rechts beginnend,
 24 px Abstand zum Rand und zum nächsten), sonst das Ende der Reihenfolge.
@@ -133,6 +131,7 @@ Serverantworten. Regeln (SI-7), auf allen Plattformen gleich (`anonymize` in `li
   nichts vom Server, Zugang (Server, Schule, Benutzer, Klasse) oder von Windows. Eine fremde Ausnahme steht nur als
   `0: <Typname>`; kann Windows ein gespeichertes Passwort nicht entschlüsseln, steht `0: Windows-Verschlüsselung (DPAPI):
   Lesen fehlgeschlagen` und es wird nicht angemeldet. Der Abruf je Aufruf heißt `rpc:<Methode>` oder der Pfad ohne Query.
+- Je Zugang steht `serverVersion` im Bericht (nur Ziffern und Punkte, `""` = unbekannt).
 - Passwort, Token und Sitzungsschlüssel kommen nie hinein.
 
 JSON-Format (`version: 2`, `accounts` mit `calls`) wie unter Linux. Bitte vor dem Weitergeben kurz durchsehen.
@@ -141,12 +140,12 @@ JSON-Format (`version: 2`, `accounts` mit `calls`) wie unter Linux. Bitte vor de
 
 Unter *Zugänge & Einstellungen → Design*: „Standard“, „Jahreszeiten“ oder eine Farbvorlage (Weltraum,
 Ozean, Dschungel, Einhorn, Lava, Goth). Bei den Jahreszeiten wechseln Hintergrundton, Akzentfarbe (Name,
-Reiter, Trennlinie) und ein Schmuckbild oben rechts – ohne Text. Zu jedem Design kommen:
+Trennlinie) und ein Schmuckbild oben rechts – ohne Text. Zu jedem Design kommen:
 
 - der **Geburtstag** eines angezeigten Kindes (Ballons),
 - **Silvester und Neujahr** am 31. Dezember und 1. Jänner (Feuerwerk),
 - und – nur wenn ausgewählt – ein Fest: **Weihnachten** (Advent bis 6. Jänner), **Chanukka** (mit der
-  Zahl der Lichter, ab 16 Uhr zählt der Abend) oder **Ramadan und Zuckerfest**. Es ist höchstens ein
+  Zahl der Lichter, der Tag zeigt ab Mitternacht das Licht des Abends) oder **Ramadan und Zuckerfest**. Es ist höchstens ein
   Fest wählbar. Ramadan und Zuckerfest richten sich nach der Mondsichtung; dafür lässt sich der Beginn
   um −2 … +2 Tage verschieben.
 
@@ -171,7 +170,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   keine weiteren automatischen Anmeldungen (Schutz vor Kontosperre, auch nach einem Neustart),
   bis der Zugang geändert oder „Jetzt aktualisieren“ gewählt wird.
 - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt` (Zeilen `schlüssel=wert`; Zugänge als
-  `account.<id>.…`, Widgets als `widget.<id>.…` – beim Sammelwidget `tabs` mit den gewählten Bereichen und `presentation` (`list` oder `tabs`),
+  `account.<id>.…`, Widgets als `widget.<id>.…` – beim Sammelwidget `sections` mit den gewählten Bereichen (kommagetrennt; alte Zeilen `section`, `tabs` und `presentation` werden ignoriert),
   leer oder fehlend = alle; `height` = feste Höhe, 0 = nach Inhalt; die Reihenfolge der Zeilen ist die Reihenfolge der Widgets –,
   Anordnung als `layout`, `layoutSide`, `layoutColumns`, Anzeigenamen/Geburtstage als `alias.…`/`birthday.…`).
   Passwörter sind per Windows-DPAPI verschlüsselt (nur mit demselben Windows-Konto lesbar).
@@ -192,7 +191,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Quelltext (C# 5, ohne Zusatzbibliotheken, flach in `src/`), geteilt in einen **Kern** ohne WinForms und System.Drawing
   und die **Oberfläche**. Kern: `Model.cs` (Datenmodell, JSON), `RawJson.cs` (Zahlen der Antworten als Text),
   `UntisSession.cs` (JSON-RPC, REST, Sitzung), `UntisApi.cs` (Abruf eines Zugangs), `Fetch.cs` (Abruf aller Zugänge),
-  `Parse.cs` (Parser), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Reiter, Übersicht), `Present.cs` (was ein Widget
+  `Parse.cs` (Parser), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Übersicht), `Present.cs` (was ein Widget
   zeigt, als reines Modell mit Tönen), `Refresh.cs` (wann geladen wird), `Palette.cs` (Farben aus
   `docs/gestaltung/tokens.json`), `Layout.cs` (Anordnung, Kürzen bei fester Höhe), `Feste.cs` (Jahreszeiten, Feste,
   Geburtstage), `Config.cs` (Einstellungen), `Cache.cs` (Zwischenspeicher), `Secrets.cs` (DPAPI), `SessionLock.cs`
@@ -208,10 +207,9 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 
 `tests/*.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
 Vornamen), Klassenbucheinträge und Abwesenheiten getrennt, Mitteilungen (Auswahl, Reihenfolge,
-Markierung, Fehler je Zugang), Sammelwidget als Liste (`Views.ListCut`, Überschriften, Darstellung, ohne Angabe = Liste), Reiter des Sammelwidgets (Auswahl, Rückfall auf den ersten,
-mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche, getrennte Abrufe),
+Markierung, Fehler je Zugang), Sammelwidget als Liste (`Views.ListCut`, Überschriften), Bereiche des Sammelwidgets (Auswahl, mindestens einer), gegen den Mock-Server Schüler- und Eltern-Konto (beide Kinder, alle Bereiche, getrennte Abrufe),
 Rückfall bei gesperrtem REST-Endpunkt für Tests, Header-Prüfung (Bearer-Token, `Tenant-Id`, Cookie),
-Fehlerfälle, Übernahme der Version-1-Einstellungen, Reiter in den Einstellungen (alte ohne `tabs` = alle), Zwischenspeicher, Jahreszeiten & Feste
+Fehlerfälle, Übernahme der Version-1-Einstellungen, Bereiche in den Einstellungen (alte Zeilen ignoriert, ohne `sections` = alle), Zwischenspeicher, Jahreszeiten & Feste
 (Chanukka-Termine 2023–2030, Ramadan/Zuckerfest, Advent, ein Fest je Auswahl, Geburtstage, eingebettete Bilder).
 Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnose (alle Fälle und festen Fehlertexte aus
 `gemeinsam/faelle/diagnose.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows

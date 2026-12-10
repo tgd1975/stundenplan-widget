@@ -74,8 +74,8 @@ final class MockServerTests: XCTestCase {
     }
 
     func testClassregMethodMissing() throws {
-        _ = try get("/_config?classreg=0")
-        defer { _ = try? get("/_config?classreg=1") }
+        _ = try get("/_config?classregWeb=404&classreg=0")   // Web-Abruf abgewiesen und JSON-RPC -32601: erst dann „nicht freigegeben“
+        defer { _ = try? get("/_config?classregWeb=200&classreg=1") }
         let acc = try Untis.fetchAccount(mock, school, "eltern", "geheim")
         let max = acc.children[0]
         XCTAssertEqual(max.errors["classreg"], Rules.classregNotOffered)
@@ -119,7 +119,7 @@ final class MockServerTests: XCTestCase {
         XCTAssertEqual(Present.selectKids(Present.allKids(accounts, [:]), "Muster").count, 2)
         let one = Array(Present.allKids(accounts, [:]).prefix(1))   // genau ein Kind: jedes Widget zeigt es, auch mit „alle“ oder einem fremden Kind
         for spec in ["alle", one[0].key, "a9:9", "Unbekannt"] { XCTAssertEqual(Present.selectKids(one, spec).map { $0.key }, [one[0].key], spec) }
-        let combined = Present.screen(.combined, accounts, [:], Display(), WidgetSpec(index: 1, section: "homework", layout: WidgetSpec.tabsLayout), now)
-        XCTAssertEqual(combined.kidName, "Mia Muster"); XCTAssertEqual(combined.kidPos, "2/2"); XCTAssertEqual(combined.section, "homework")
+        let combined = Present.screen(.combined, accounts, [:], Display(), WidgetSpec(index: 1), now)
+        XCTAssertEqual(combined.kidName, "Mia Muster"); XCTAssertEqual(combined.kidPos, "2/2")
     }
 }

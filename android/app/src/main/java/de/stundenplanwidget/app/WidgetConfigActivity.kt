@@ -22,15 +22,13 @@ import de.stundenplanwidget.app.core.WidgetSpec
 
 /**
  * Einrichtung eines Widgets (beim Hinzufügen, über „Widget anpassen“ und das Zahnrad im Widget):
- * Kind wählen – „Alle“ oder ein bestimmtes –, beim Sammel-Widget zusätzlich seine Bereiche und die Darstellung (Liste oder Reiter).
+ * Kind wählen – „Alle“ oder ein bestimmtes –, beim Sammel-Widget zusätzlich seine Bereiche.
  */
 class WidgetConfigActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
     private var kind = WidgetKind.TIMETABLE
     private var selectedKid = WidgetSpec.ALL
-    private var selectedSection = Section.TIMETABLE.key
-    private val selectedTabs = LinkedHashSet<Section>()
-    private var selectedLayout = WidgetSpec.LIST
+    private val selectedSections = LinkedHashSet<Section>()
     private var selectedCompact = false
     private var selectedOverdue = false
     private var shownKids: List<String>? = null
@@ -67,9 +65,7 @@ class WidgetConfigActivity : Activity() {
         kind = Widgets.kindOf(this, widgetId) ?: WidgetKind.TIMETABLE
         val spec = WidgetPrefs.load(this, widgetId)
         selectedKid = spec.kid
-        selectedSection = spec.section
-        selectedTabs += spec.shownTabs
-        selectedLayout = if (spec.isTabs) WidgetSpec.TABS else WidgetSpec.LIST
+        selectedSections += spec.shownSections
         selectedCompact = spec.compact
         selectedOverdue = spec.overdue
 
@@ -111,19 +107,14 @@ class WidgetConfigActivity : Activity() {
         }
         if (kind == WidgetKind.COMBINED) {
             v<LinearLayout>(R.id.section_box).visibility = View.VISIBLE
-            val layoutChoice = v<RadioGroup>(R.id.layout_choice)
-            layoutChoice.check(if (selectedLayout == WidgetSpec.TABS) R.id.layout_tabs else R.id.layout_list)
-            layoutChoice.setOnCheckedChangeListener { _, id ->
-                selectedLayout = if (id == R.id.layout_tabs) WidgetSpec.TABS else WidgetSpec.LIST
-            }
             val box = v<LinearLayout>(R.id.sections)
             for (section in Section.values()) {
                 val cb = CheckBox(this)
                 cb.text = section.title
-                cb.isChecked = section in selectedTabs
+                cb.isChecked = section in selectedSections
                 cb.setOnCheckedChangeListener { b, on ->
-                    if (on) selectedTabs += section
-                    else if (selectedTabs.size > 1) selectedTabs -= section
+                    if (on) selectedSections += section
+                    else if (selectedSections.size > 1) selectedSections -= section
                     else b.isChecked = true   // mindestens ein Bereich
                 }
                 box.addView(cb)
@@ -210,9 +201,9 @@ class WidgetConfigActivity : Activity() {
     private fun done() {
         val old = WidgetPrefs.load(this, widgetId)
         val kid = if (WidgetSpec(selectedKid).isAll) WidgetSpec.ALL else selectedKid
-        val tabs = Section.values().filter { it in selectedTabs }
-        WidgetPrefs.save(this, widgetId, WidgetSpec(kid, if (kid == old.kid) old.index else 0, selectedSection,
-            if (tabs.size == Section.values().size) emptyList() else tabs.map { it.key }, selectedLayout,
+        val sections = Section.values().filter { it in selectedSections }
+        WidgetPrefs.save(this, widgetId, WidgetSpec(kid, if (kid == old.kid) old.index else 0,
+            if (sections.size == Section.values().size) emptyList() else sections.map { it.key },
             compact = selectedCompact && (kind == WidgetKind.TIMETABLE || kind == WidgetKind.COMBINED),
             overdue = selectedOverdue && (kind == WidgetKind.HOMEWORK || kind == WidgetKind.COMBINED)))
         WidgetRenderer.renderOne(this, widgetId, kind)

@@ -115,7 +115,7 @@ final class RefresherTests: StoreTestCase {
     /** Die Widgets des iPhones laden früher als das Intervall und fragen vorher, ob etwas fällig ist. */
     func testMinAgeShortensTheInterval() throws {
         try store.saveAccount(account(), password: "x")
-        let now = Date()
+        let now = DateTime(2026, 12, 7, 12, 0).date()      // feste Uhrzeit: kurz nach Mitternacht wäre die Meldung „anderer Tag“ fällig
         store.saveData(account(), success(now.addingTimeInterval(-26 * 60)))      // 26 Minuten alt, Intervall 30
         XCTAssertFalse(Refresher(store: store).anyDue(now: now))
         XCTAssertTrue(Refresher(store: store, minAge: { $0 - 5 }).anyDue(now: now))

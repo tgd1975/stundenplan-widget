@@ -56,7 +56,7 @@ Du brauchst:
 5. Wähle bei **Kind** ein Kind oder **Alle**. Mit nur einem Kind gilt dieses fest.
 6. Beim Stundenplan kannst du **Kompakt – eine Zeile je Stunde** einschalten. Bei den Hausübungen
    gibt es **Überfällige Hausübungen zeigen (bis 7 Tage)**. Das Sammelwidget hat beide Schalter,
-   dazu die **Darstellung** (Liste oder Reiter) und die **Bereiche**.
+   dazu die **Bereiche**. Dort ist **Kompakt** schon eingeschaltet.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie
 aussehen, zeigt die App unter **Vorschau der Widgets**. Zwei gleiche Widgets mit derselben
