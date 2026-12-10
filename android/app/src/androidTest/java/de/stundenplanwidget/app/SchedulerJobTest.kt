@@ -11,7 +11,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Planung des Sofortabrufs (Rückfall des manuellen Abrufs und automatischer Abruf): Netz-Bedingung, keine Frist, Modus. */
+/** Planung des Sofortabrufs (Rückfall des manuellen Abrufs und automatischer Abruf): Netz-Bedingung, Modus (dass keine Frist gesetzt wird, prüft QuellenTest.immediateJobsHaveNoDeadline). */
 @RunWith(AndroidJUnit4::class)
 class SchedulerJobTest {
     private val ctx: Context get() = ApplicationProvider.getApplicationContext()
@@ -21,7 +21,6 @@ class SchedulerJobTest {
     @Test fun fallbackJobWaitsForNetworkWithoutDeadline() {
         val job = Scheduler.nowJob(ctx, UpdateJobService.MODE_FORCE, expedited = true)
         assertEquals(JobInfo.NETWORK_TYPE_ANY, job.networkType)
-        assertFalse("keine Frist (kein setOverrideDeadline(0))", job.maxExecutionDelayMillis > 0 || job.hasLateConstraint())
         assertEquals(UpdateJobService.MODE_FORCE, mode(job))
         if (Build.VERSION.SDK_INT >= 31) assertTrue(job.isExpedited)
     }
@@ -29,7 +28,6 @@ class SchedulerJobTest {
     @Test fun automaticJobWaitsForNetworkWithoutDeadline() {
         val job = Scheduler.nowJob(ctx, UpdateJobService.MODE_STALE, expedited = false)
         assertEquals(JobInfo.NETWORK_TYPE_ANY, job.networkType)
-        assertFalse(job.hasLateConstraint())
         assertEquals(UpdateJobService.MODE_STALE, mode(job))
         if (Build.VERSION.SDK_INT >= 31) assertFalse(job.isExpedited)
     }

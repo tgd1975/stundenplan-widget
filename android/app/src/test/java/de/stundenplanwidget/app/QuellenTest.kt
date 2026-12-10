@@ -57,6 +57,11 @@ class QuellenTest {
         }
     }
 
+    /** Der Sofortabruf-Job hat keine Frist (setOverrideDeadline(0) liefe auch ohne Netz); die API zeigt eine Frist von 0 nicht an. */
+    @Test fun immediateJobsHaveNoDeadline() {
+        assertFalse(File("src/main/java/de/stundenplanwidget/app/Scheduler.kt").readText().contains("setOverrideDeadline"))
+    }
+
     /** SI-3/SI-6: Der Vordergrunddienst ist nicht von außen startbar. */
     @Test fun refreshServiceIsNotExported() {
         val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
