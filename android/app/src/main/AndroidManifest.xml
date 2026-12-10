@@ -5,6 +5,9 @@
     <!-- Pflicht für Hintergrund-Jobs mit Netz-Bedingung (setRequiredNetworkType), sonst SecurityException ab Android 14/15 -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- Manueller Abruf im kurzen Vordergrunddienst (RefreshService): Typ dataSync bis Android 13, shortService ab 14 -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <!-- Damit die Untis-Mobile-App (falls installiert) per Tipp geöffnet werden kann -->
     <queries>
@@ -168,6 +171,11 @@
             android:name=".UpdateJobService"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <service
+            android:name=".RefreshService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync|shortService" />
 
         <service
             android:name=".WidgetListService"

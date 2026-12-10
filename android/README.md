@@ -100,6 +100,14 @@ Schreibweise (`1234`, `1234.0`, `1.234e3`) und Größe; gleicher Wert gleiche Nu
 - Daten werden per JobScheduler (Android-Bordmittel, keine Zusatzbibliotheken) alle 30 Minuten
   (einstellbar 15 min – 4 h) geladen, nur bei bestehender Netzverbindung. Die Zugänge werden
   nacheinander abgerufen, je Zugang **eine** Sitzung (WebUntis erlaubt pro Konto nur eine).
+- Manueller Abruf (Tipp auf „Aktualisieren“ am Widget, „Jetzt aktualisieren“ in den Einstellungen) läuft in einem
+  kurzen Vordergrunddienst (`RefreshService`, Typ `shortService` ab Android 14, davor `dataSync`; Benachrichtigung
+  mit niedriger Wichtigkeit, der Dienst endet gleich nach dem Abruf). Sonst sperrt Android der App im Hintergrund
+  (Doze, App-Standby, Datensparmodus) das Netz, und der Abruf scheitert mit „Keine Verbindung“. Darf der Dienst
+  nicht starten (z. B. Akku „Eingeschränkt“), plant `Scheduler.fallbackNow` einen Job mit Netz-Bedingung, ab
+  Android 12 beschleunigt. Der automatische Sofortabruf (neues Widget, Neustart) ist ein Job, der auf Netz wartet. Läuft die Zeitgrenze von
+  `shortService` ab (`onTimeout`), endet der Dienst; ein Zugang, der gerade geladen wird, wird ohne Vordergrund zu
+  Ende geholt, weitere Zugänge folgen nicht.
 - Abgerufen werden Stundenplan heute + 13 Tage, Hausübungen −7 … +28 Tage, Tests bis +6 Wochen,
   Klassenbucheinträge und Abwesenheiten der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Die Anzeige
   wechselt danach ohne erneuten Netzabruf.
