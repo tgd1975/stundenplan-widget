@@ -161,7 +161,7 @@ Die Änderung bleibt nicht dauerhaft. Das Programm schreibt die Dateien neu:
 
 Am längsten hält sie bei der Anordnung **Frei** ohne Jahreszeiten: bis zur nächsten Änderung im
 Einstellungsfenster. Ein Update der Widgets lässt die Datei stehen. Einen dauerhaften Weg gibt es noch
-nicht. Schreib dazu ein [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
+nicht. Schreib dazu ein [Issue](kontakt.md#etwas-fehlt-oder-stimmt-nicht).
 
 ## So öffnest du die Info
 

@@ -52,7 +52,7 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
     | Widgets | Was zeigt welches Widget, und was bedeutet es? |
     | Einrichten | Wie kommt das Widget auf mein Gerät? |
     | Design & Feste | Wie stelle ich Farben und Feste ein? |
-    | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was hat sich geändert? Was passiert mit meinen Daten? |
+    | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was hat sich geändert? Was passiert mit meinen Daten? Wie melde ich mich? |
 
 - **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**. Ein Eintrag darf Unterpunkte haben und
   zählt einmal: „Nächste Stunde“ steht unter „Stundenplan“, damit der Reiter „Widgets“ bei acht bleibt.

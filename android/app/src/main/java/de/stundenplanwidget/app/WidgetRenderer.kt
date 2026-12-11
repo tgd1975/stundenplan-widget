@@ -234,15 +234,16 @@ object WidgetRenderer {
         rv.setViewPadding(R.id.root, pad, pad, pad, pad)
         val date = if (inlineKid) listOf(listOf(Rules.firstName(s.kidName), s.kidPos).filter { it.isNotEmpty() }.joinToString(" "),
             if (narrow) "" else s.date).filter { it.isNotEmpty() }.joinToString(" · ") else if (narrow) "" else s.date
+        // Breite in dp; ohne Angabe (Bilder für die Website) die Breite dort
+        val width = sizeOverride[id]?.first ?: options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
+        val ornament = if (showsDecor(width) && !narrow) Themes.ornament(s.theme.ornament) else 0
         rv.setTextViewText(R.id.title, s.title)
-        rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP,
-            titleSize(ctx, id, s.title, date, Themes.ornament(s.theme.ornament) != 0 && !narrow, narrow, small))
+        rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, titleSize(ctx, width, s.title, date, ornament != 0, narrow, small))
         rv.setTextViewText(R.id.date, date)
         rv.setViewVisibility(R.id.date, vis(date.isNotEmpty()))
-        applyTheme(ctx, rv, s.theme, dark)
+        applyTheme(ctx, rv, s.theme, dark, ornament)
         rv.setViewVisibility(R.id.refresh, vis(!narrow))
         rv.setViewVisibility(R.id.settings, vis(!narrow))
-        if (narrow) rv.setViewVisibility(R.id.decor, View.GONE)
 
         // Kind: Name, Position, ◀ ▶ (nur "alle" mit mehreren Kindern)
         rv.setViewVisibility(R.id.kid_row, vis(s.kidName.isNotEmpty() && !inlineKid))
@@ -304,14 +305,11 @@ object WidgetRenderer {
 
     /**
      * Schriftgröße des Titels: 18 sp, bei langen Titeln („Klassenbucheinträge“) in schmalen Widgets
-     * kleiner bis 14 sp, damit das Datum daneben lesbar bleibt (es schrumpft selbst nur bis 10 sp).
+     * kleiner bis 14 sp. Reicht auch das nicht, kürzt das Layout den Titel; das Datum bleibt ganz.
      */
-    private fun titleSize(ctx: Context, id: Int, title: String, date: String, decor: Boolean, narrow: Boolean = false,
+    private fun titleSize(ctx: Context, width: Int, title: String, date: String, decor: Boolean, narrow: Boolean = false,
                           small: Boolean = false): Float {
         val dm = ctx.resources.displayMetrics
-        // Breite in dp; ohne Angabe (Bilder für die Website) die Breite dort
-        val width = sizeOverride[id]?.first ?: AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
-            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
         // Rand 2 × 12, ⟳ und ⚙ je 32, Schmuckbild 34, Abstände beim Datum 8
         val free = if (narrow) width - (if (small) 16 else 24) else width - 24 - 64 - (if (decor) 34 else 0) - 8
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -320,15 +318,19 @@ object WidgetRenderer {
             paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm)
             return paint.measureText(text) / dm.density
         }
-        val dateWidth = if (date.isEmpty()) (if (narrow) 44f else 0f) else if (narrow) dp(date, 10f, false) + 8 else dp(date, 12f, false)
+        val dateWidth = if (date.isEmpty()) (if (narrow) 44f else 0f) else if (narrow) dp(date, 10f, false) + 8 else dp(date, 13f, false)
         val smallest = if (narrow) 12 else 14   // schmal: ohne Datum und Symbole, der Titel darf kleiner werden
         for (sp in 18 downTo smallest) if (dp(title, sp.toFloat(), true) + dateWidth <= free) return sp.toFloat()
         return smallest.toFloat()
     }
 
+    /** In ganz schmalen Widgets (unter 200 dp) weicht das Schmuckbild, damit Datum und ein Stück Titel lesbar sind. */
+    internal fun showsDecor(width: Int) = width >= 200
+
     // ------------------------------------------------------------------ Design „Jahreszeiten & Feste“
 
-    private fun applyTheme(ctx: Context, rv: RemoteViews, theme: ThemeState, dark: Boolean) {
+    /** ornament: das Schmuckbild im Kopf, 0 = keines (Design ohne Bild oder Widget zu schmal). */
+    private fun applyTheme(ctx: Context, rv: RemoteViews, theme: ThemeState, dark: Boolean, ornament: Int) {
         // Farbvorlage: auch Titel und Pfeile der Kindwahl im Akzent. Immer setzen, damit nach einem Wechsel nichts bleibt.
         for ((view, base) in listOf(R.id.title to R.color.ink, R.id.kid_prev to R.color.accent, R.id.kid_next to R.color.accent)) {
             if (!theme.isVivid) Stil.text(ctx, rv, view, base, false)
@@ -343,7 +345,6 @@ object WidgetRenderer {
         val icons = if (theme.isAlwaysDark) Stil.night(ctx).getColor(R.color.muted) else 0   // 0 = Farbe der Grafik
         rv.setInt(R.id.refresh, "setColorFilter", icons)
         rv.setInt(R.id.settings, "setColorFilter", icons)
-        val ornament = Themes.ornament(theme.ornament)
         if (ornament != 0) {
             rv.setImageViewResource(R.id.decor, ornament)
             rv.setViewVisibility(R.id.decor, View.VISIBLE)

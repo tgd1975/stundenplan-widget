@@ -18,12 +18,13 @@ enum Screenshots {
         for (look, appearance) in [("light", NSAppearance.Name.aqua), ("dark", NSAppearance.Name.darkAqua)] {
             func shot(_ name: String, _ kind: WidgetKind, _ views: [AccountView], index: Int = 0,
                       sections: [String] = [], theme: Look = Look(),
-                      compact: Bool = false, overdue: Bool = false, at time: DateTime? = nil) throws {
+                      compact: Bool = false, overdue: Bool = false, at time: DateTime? = nil,
+                      width: Int = Config.standardWidth) throws {
                 let screen = Present.screen(kind, views, [:], Display(),
                                             WidgetSpec(index: index, sections: sections,
                                                        compact: compact, overdue: overdue), time ?? now,
                                             look: theme)
-                try png(WidgetView(screen: screen, kind: kind, width: CGFloat(Config.standardWidth)), appearance,
+                try png(WidgetView(screen: screen, kind: kind, width: CGFloat(width)), appearance,
                         dir.appendingPathComponent("\(name)-\(look).png"))
             }
             for (i, kind) in WidgetKind.allCases.enumerated() {
@@ -40,6 +41,10 @@ enum Screenshots {
             try shot("9-hausuebungen-ueberfaellig", .homework, accounts, overdue: true)
             try shot("10-feste-stundenplan", .timetable, accounts, theme: Look(theme: seasonal.theme))
             try shot("11-feste-geburtstag", .combined, accounts, index: 1, sections: ["exams"], theme: seasonal)
+            // Der längste Titel neben Datum und Schmuckbild, auch im schmalsten Widget: Das Datum bleibt ganz
+            for w in [Config.standardWidth, Config.minWidth] {
+                try shot("10-feste-klassenbuch-\(w)", .classreg, accounts, theme: Look(theme: seasonal.theme), width: w)
+            }
             for t in Feste.colorThemes {
                 try shot("11-vorlage-\(t.key)", .timetable, accounts, theme: Look(theme: ThemeSettings(theme: t.key)))
             }

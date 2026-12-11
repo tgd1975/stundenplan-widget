@@ -14,7 +14,7 @@ Befehle:
   stundenplan.py add-widget ART [-k KIND] [--position top_left]   Conky-Widget anlegen (freier Platz) und starten
   stundenplan.py anordnen frei|zeile|spalte|block [--seite rechts|links|mitte] [--spalten N]   alle Widgets anordnen
   stundenplan.py list-widgets | remove-widget NAME
-  stundenplan.py conky -w ART -k KIND        Ausgabe für Conky (${texeci …} in der Conky-Datei)
+  stundenplan.py conky --name NAME           Ausgabe für Conky (${texeci …} in der Conky-Datei)
   stundenplan.py upgrade                    nach dem Installieren: Widget-Dateien übernehmen und anpassen (install.sh)
   stundenplan.py diagnose                   anonymisierte Serverantworten zur Fehlersuche speichern
 
@@ -409,6 +409,7 @@ def cmd_upgrade(args):
             conky.adopt_buffer(w.file)
             conky.adopt_interval(w.file, conky.refresh_interval(w))   # RFB-19: Lauf und Wechsel der Kinder im selben Takt
             conky.adopt_min_height(w.file, w.height)   # RFB-21: Mindesthöhe mit WINDOW_EXTRA_H
+            conky.adopt_short_command(w.file, w)   # zuletzt: ohne Optionen, Conky schneidet lange Befehle ab
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = widgets.add_widget(cfg, "uebersicht")
         print(texte.cli_widget_angelegt(w.name))
@@ -495,8 +496,7 @@ def main(argv=None):
     r.add_argument("--stale", action="store_true", help=argparse.SUPPRESS)
     r.set_defaults(fn=lambda a: (abruf.refresh_all(konfig.load_config(), only_stale=True), 0)[1] if a.stale else cmd_refresh(a))
     c = sub.add_parser("conky", help="Ausgabe für Conky")
-    widgets.widget_args(c, kind_default=None)   # ohne -k: das Kind des Widgets --name aus config.json
-    widgets.conky_args(c)
+    widgets.conky_args(c)   # was fehlt, kommt aus den Einstellungen des Widgets --name
     c.set_defaults(fn=cmd_conky)
     a = sub.add_parser("add-widget", help="Conky-Widget anlegen (mit Autostart) und starten")
     a.add_argument("widget", choices=sorted(konfig.WIDGETS), metavar="ART")

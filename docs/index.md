@@ -48,7 +48,7 @@ Geburtstage deiner Kinder eintragen. [So stellst du es ein](anleitung/design.md)
 Jede Version wird automatisch gegen einen nachgebauten WebUntis-Server geprüft. Womit genau,
 steht unter [Geprüfte Geräte](anleitung/geprueft.md). Manches in WebUntis ist nicht offiziell
 beschrieben. Fehlt bei dir etwas, hilft eine
-[Rückmeldung](anleitung/faq.md#etwas-fehlt-oder-stimmt-nicht).
+[Rückmeldung](anleitung/kontakt.md#etwas-fehlt-oder-stimmt-nicht).
 
 stundenplan-widget ist ein Open-Source-Projekt und lebt von deiner Mithilfe. Ob die Widgets auf
 deinem Gerät laufen, wissen wir nur von dir.

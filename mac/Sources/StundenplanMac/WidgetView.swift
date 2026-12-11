@@ -128,9 +128,12 @@ struct WidgetView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 6) {
-            Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1).layoutPriority(1)
+            // Reicht der Platz nicht, bleibt das Datum ganz: Der Titel wird erst kleiner, dann mit „…“ gekürzt
+            Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .foregroundStyle(screen.theme.isVivid ? accent : tokens.ink)
-            Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1)
+                .layoutPriority(1)
+            Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
             Spacer(minLength: 4)
             if let image = Decor.image(screen.theme.ornament) {
                 Image(nsImage: image).resizable().interpolation(.high).scaledToFit().frame(width: 32, height: 32)
@@ -307,8 +310,7 @@ struct WidgetRow: View {
                             .frame(width: 20, height: 17)
                             .offset(y: -14 * CGFloat(Zeilensymbol.anhebung(row.icon)))
                     }
-                    Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
                     if !row.right.isEmpty {
                         Text(row.right).font(.system(size: 12)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)
