@@ -39,7 +39,7 @@ class WidgetListService : RemoteViewsService() {
         }
         override fun getCount() = rows.size
         override fun getLoadingView(): RemoteViews? = null
-        override fun getViewTypeCount() = 5   // row, row_compact, item, section, note
+        override fun getViewTypeCount() = WidgetRenderer.LIST_VIEW_TYPES
         override fun getItemId(position: Int) = position.toLong()
         override fun hasStableIds() = false
         override fun getViewAt(position: Int): RemoteViews =
