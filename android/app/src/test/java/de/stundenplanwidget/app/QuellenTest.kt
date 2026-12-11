@@ -96,9 +96,9 @@ class QuellenTest {
         val intentPos = intentCalls.single().range.first
         val directReturn = src.indexOf("return", direct)
         assertTrue("Intent-Weg steht nach dem Zweig für API >= 31", direct in 0 until directReturn && directReturn < intentPos)
-        assertTrue(src.contains("setRemoteAdapter(R.id.list, listItems(ctx, s.rows, s.theme))"))
-        assertTrue(src.contains("if (Build.VERSION.SDK_INT >= 31) {\n            rv.setRemoteAdapter(R.id.list, listItems"))
-        assertEquals(2, Regex("""SDK_INT < 31\) mgr\.notifyAppWidgetViewDataChanged""").findAll(src).count())
+        assertTrue(Regex("""SDK_INT\s*>=\s*31\)\s*\{\s*rv\.setRemoteAdapter\(R\.id\.list,\s*listItems\(""").containsMatchIn(src))
+        assertEquals(2, Regex("""SDK_INT\s*<\s*31\)\s*mgr\.notifyAppWidgetViewDataChanged\(""").findAll(src).count())
+        assertEquals(2, Regex("""\bnotifyAppWidgetViewDataChanged\(""").findAll(src).count())   // renderAll, renderOne – beide nur < 31
         assertTrue(File("src/main/java/de/stundenplanwidget/app/WidgetListService.kt").readText().contains("getViewTypeCount() = WidgetRenderer.LIST_VIEW_TYPES"))
     }
 }

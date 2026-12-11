@@ -30,4 +30,12 @@ class ListeDirektTest {
         assertEquals(WidgetRenderer.LIST_VIEW_TYPES, items.viewTypeCount)
         assertEquals(false, items.hasStableIds())
     }
+
+    @Test
+    fun auchVieleZeilenWerdenGebaut() {
+        assumeTrue(Build.VERSION.SDK_INT >= 31)
+        val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val rows = List(300) { Row(type = RowType.ITEM, title = "Eintrag $it", left = "Mo", detail = "Detail") }
+        assertEquals(300, WidgetRenderer.listItems(ctx, rows, ThemeState("standard")).itemCount)
+    }
 }

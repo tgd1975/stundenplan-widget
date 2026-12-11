@@ -47,8 +47,8 @@ object WidgetRenderer {
             env.loading, env.cfg.look)
 
     /**
-     * Ein Ergebnis je Durchlauf (RFB-23): Kopf und Liste eines Widgets kommen aus demselben [Screen]. Das Zeichnen legt
-     * ihn hier ab, die Liste (WidgetListService) nimmt ihn einmal – nur ohne ihn (frischer Prozess) rechnet sie selbst.
+     * Ein Ergebnis je Durchlauf (RFB-23): Kopf und Liste eines Widgets kommen aus demselben [Screen]. Ab API 31 steht die Liste schon im Update und nichts wird
+     * abgelegt; nur bei API < 31 legt das Zeichnen ihn hier ab, die Liste (WidgetListService) nimmt ihn einmal – nur ohne ihn (frischer Prozess) rechnet sie selbst.
      */
     private val drawn = ConcurrentHashMap<Int, Screen>()
     private val drawLock = Any()
@@ -99,9 +99,12 @@ object WidgetRenderer {
             val ids = Widgets.ids(ctx, kind)
             if (ids.isEmpty()) continue
             placed = true
-            for (id in ids) mgr.updateAppWidget(id, build(ctx, env, id, kind))
-            if (Build.VERSION.SDK_INT < 31) mgr.notifyAppWidgetViewDataChanged(ids, R.id.list)   // ab 31 stehen die Zeilen schon im Update
-            for (id in ids) applyScroll(mgr, ctx, id)
+            // Je Widget abgesichert: ein Fehler (oder eine zu große Transaktion) darf die anderen nicht blockieren
+            for (id in ids) drawSafely(ctx) {
+                mgr.updateAppWidget(id, build(ctx, env, id, kind))
+                if (Build.VERSION.SDK_INT < 31) mgr.notifyAppWidgetViewDataChanged(id, R.id.list)   // ab 31 stehen die Zeilen schon im Update
+                applyScroll(mgr, ctx, id)
+            }
         }
         if (placed) {
             // Stundenwechsel und Tageswechsel (Datumsangaben, Design)
@@ -115,9 +118,19 @@ object WidgetRenderer {
     fun renderOne(ctx: Context, id: Int, kind: WidgetKind? = Widgets.kindOf(ctx, id)): Unit = synchronized(drawLock) {
         val k = kind ?: return
         val mgr = AppWidgetManager.getInstance(ctx)
-        mgr.updateAppWidget(id, build(ctx, env(ctx), id, k))
-        if (Build.VERSION.SDK_INT < 31) mgr.notifyAppWidgetViewDataChanged(id, R.id.list)
-        applyScroll(mgr, ctx, id)
+        drawSafely(ctx) {
+            mgr.updateAppWidget(id, build(ctx, env(ctx), id, k))
+            if (Build.VERSION.SDK_INT < 31) mgr.notifyAppWidgetViewDataChanged(id, R.id.list)
+            applyScroll(mgr, ctx, id)
+        }
+    }
+
+    private inline fun drawSafely(ctx: Context, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Throwable) {
+            CrashLog.record(ctx, "Widget zeichnen", e, fatal = false)
+        }
     }
 
     fun isDark(ctx: Context) =
