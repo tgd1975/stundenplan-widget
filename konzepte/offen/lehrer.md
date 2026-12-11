@@ -1,6 +1,6 @@
 # Widgets für Lehrkräfte
 
-Stand 2026-12-11, **Ideensammlung**: nichts entschieden, nichts umgesetzt. Die offenen Fragen
+Stand 2026-12-11, **Ideensammlung**: entschieden ist nur LF-4 (Beamer), nichts umgesetzt. Die offenen Fragen
 (LF-1 bis LF-7) stehen am Ende. Seit 2026-12-11 hat jede Idee ein Mockup.
 
 Heute kennen die Widgets nur Schüler- und Eltern-Konten. Dieses Konzept sammelt, was ein
@@ -275,9 +275,8 @@ Vorschlag:
 
 1. Keine Schülernamen in Lehrer-Widgets, solange die Lehrkraft sie nicht für ein Widget einschaltet
    (Grundsatz 2). LW-1 bis LW-7 und LW-9 bis LW-11 kommen ganz ohne Namen aus.
-2. Auf Windows, Linux und Mac ein Befehl **„Widgets ausblenden“** im Symbol der Taskleiste und als
-   Tastenkürzel, für den Moment vor dem Beamer. Ob sich ein gespiegelter Bildschirm zuverlässig
-   erkennen lässt, ist offen (LF-4).
+2. Auf Windows, Linux und Mac ein Befehl **„Widgets ausblenden“** im Symbol der Taskleiste, für
+   den Moment vor dem Beamer. Ein gespiegelter Bildschirm wird nicht erkannt (LF-4).
 3. Der Zwischenspeicher enthält für Lehrkräfte nur, was ein Widget zeigt. Abwesenheiten von
    Schülern werden nicht auf Vorrat geladen.
 
@@ -306,7 +305,7 @@ Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, n
 | LF-1 (Lehrerkonto) | Gibt es ein Lehrerkonto für die Diagnose, und darf es dafür benutzt werden? | Ohne Konto bleibt alles außer LW-1 und LW-2 Vermutung. Dann lieber nicht anfangen. |
 | LF-2 (Umfang) | Lehrkräfte überhaupt unterstützen? Wenn ja, wie weit? | Stufe 1 = LS-2 bis LS-5. Den Rest nach der Diagnose entscheiden. |
 | LF-3 (Schülernamen) | Dürfen Lehrer-Widgets je Namen zeigen? | Nein. Höchstens in LW-8, dort ausdrücklich einzuschalten. |
-| LF-4 (Beamer) | „Widgets ausblenden“ als Befehl und Tastenkürzel, oder zusätzlich automatisch beim Spiegeln? | Befehl und Tastenkürzel. Automatik nur, wenn sie auf allen drei Systemen zuverlässig geht. |
+| LF-4 (Beamer) | Entschieden 2026-12-11: „Widgets ausblenden“ nur als Befehl im Symbol der Taskleiste, keine Erkennung des Beamers. | – |
 | LF-5 (Nächste Stunde) | LW-2 auch für Schülerinnen und Schüler? | Ja. Gleiche Logik, kleiner Aufwand. |
 | LF-6 (Sitzung) | Entfällt: Die Anmeldung der Widgets beendet die Sitzung im Browser nicht (Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). | – |
 | LF-7 (Durchsicht) | Wer sieht das Konzept als Lehrkraft durch? | Zwei oder drei Lehrkräfte verschiedener Schulen, über ein Issue. |
