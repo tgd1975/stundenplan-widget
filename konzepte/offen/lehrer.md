@@ -1,6 +1,6 @@
 # Widgets für Lehrkräfte
 
-Stand 2026-12-11, **Ideensammlung**: entschieden ist nur LF-4 (Ausblenden), nichts umgesetzt. Die offenen Fragen
+Stand 2026-12-11, **Ideensammlung**: entschieden sind LF-3 (Schülernamen) und LF-4 (Ausblenden), nichts umgesetzt. Die offenen Fragen
 (LF-1 bis LF-7) stehen am Ende. Seit 2026-12-11 hat jede Idee ein Mockup.
 
 Heute kennen die Widgets nur Schüler- und Eltern-Konten. Dieses Konzept sammelt, was ein
@@ -55,9 +55,9 @@ mit einer normalen Benutzeranmeldung.
 
 1. **Nur lesen.** Die Widgets tragen nichts ein, nehmen keine Vertretung an und schreiben nichts
    ins Klassenbuch. Ein Tippen öffnet höchstens WebUntis an der passenden Stelle.
-2. **Keine Schülernamen ohne Not.** Ein Widget für Lehrkräfte zeigt Klassen, Fächer, Räume und
-   Zahlen. Namen von Schülerinnen und Schülern erscheinen nur, wo die Lehrkraft das ausdrücklich
-   einschaltet (LF-3).
+2. **Keine Schülernamen.** Ein Widget für Lehrkräfte zeigt Klassen, Fächer, Räume und Zahlen,
+   nie Namen von Schülerinnen und Schülern, auch nicht zum Einschalten (LF-3). Wer Namen braucht,
+   schaut in WebUntis.
 3. **Der eigene Tag zuerst.** Was die Lehrkraft heute selbst tun muss, kommt vor allem, was im Haus
    passiert.
 4. **Dieselben Bausteine.** Lehrer-Widgets nutzen dieselben Farben, Zeichen und Regeln wie die
@@ -202,7 +202,7 @@ Gewissheit: mittel. Aufwand: M.
   entschuldigten Abwesenheiten der letzten 14 Tage.
 - Klassenbucheinträge der letzten 7 Tage als Zahl je Art.
 - Tests und Entfall der Klasse in den nächsten Tagen.
-- Namen nur, wenn die Lehrkraft sie einschaltet (LF-3).
+- Keine Namen, nur Zahlen (LF-3). Wer wissen will, wer fehlt, schaut in WebUntis.
 
 Diese Idee berührt am meisten Daten über Schülerinnen und Schüler. Sie sollte als letzte kommen,
 wenn überhaupt.
@@ -279,8 +279,7 @@ Fenstern. Die Maßnahmen unten gelten für alle diese Lagen.
 
 Vorschlag:
 
-1. Keine Schülernamen in Lehrer-Widgets, solange die Lehrkraft sie nicht für ein Widget einschaltet
-   (Grundsatz 2). LW-1 bis LW-7 und LW-9 bis LW-11 kommen ganz ohne Namen aus.
+1. Keine Schülernamen in Lehrer-Widgets, auch nicht zum Einschalten (Grundsatz 2, LF-3).
 2. Ein Befehl **„Widgets ausblenden“** für jeden Moment, in dem andere zusehen, etwa vor dem
    Beamer, dazu ein Tastenkürzel, das sich am selben Ort einstellen und abschalten lässt (LF-4). Windows: im Symbol im Infobereich.
    Mac: im Symbol in der Menüleiste. Linux hat kein Symbol: Befehl und Kürzel im
@@ -304,7 +303,7 @@ Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, n
 | LS-4 (Vertretungen, Tests) | LW-3 ohne Anfragen, LW-6 | LS-2 |
 | LS-5 (Übersicht und Sammelwidget) | LW-10 und LW-11 mit den Teilen, die stehen | LS-3, LS-4 |
 | LS-6 (Was die Diagnose hergibt) | LW-4, LW-5, LW-7, Vertretungsanfragen, LW-9, je nach Ergebnis von LS-1 | LS-1, LS-5 |
-| LS-7 (Meine Klasse) | LW-8, nur nach Entscheidung LF-3 | LS-6 |
+| LS-7 (Meine Klasse) | LW-8, nur Zahlen (LF-3) | LS-6 |
 | LS-8 (Website) | Seite für Lehrkräfte unter „Widgets“, Bilder aus dem Mock-Server | LS-3 |
 
 ## Offene Fragen an den Besitzer
@@ -313,7 +312,7 @@ Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, n
 |---|---|---|
 | LF-1 (Lehrerkonto) | Gibt es ein Lehrerkonto für die Diagnose, und darf es dafür benutzt werden? | Ohne Konto bleibt alles außer LW-1 und LW-2 Vermutung. Dann lieber nicht anfangen. |
 | LF-2 (Umfang) | Lehrkräfte überhaupt unterstützen? Wenn ja, wie weit? | Stufe 1 = LS-2 bis LS-5. Den Rest nach der Diagnose entscheiden. |
-| LF-3 (Schülernamen) | Dürfen Lehrer-Widgets je Namen zeigen? | Nein. Höchstens in LW-8, dort ausdrücklich einzuschalten. |
+| LF-3 (Schülernamen) | Entschieden 2026-12-11: Nein, in keinem Widget, auch nicht zum Einschalten. Dafür ist WebUntis da. | – |
 | LF-4 (Ausblenden) | Entschieden 2026-12-11: „Widgets ausblenden“ als Befehl im Symbol (Linux: im Einstellungsfenster), dazu ein Tastenkürzel, das sich dort einstellen lässt. Keine Erkennung des Beamers. | – |
 | LF-5 (Nächste Stunde) | LW-2 auch für Schülerinnen und Schüler? | Ja. Gleiche Logik, kleiner Aufwand. |
 | LF-6 (Sitzung) | Entfällt: Die Anmeldung der Widgets beendet die Sitzung im Browser nicht (Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). | – |
