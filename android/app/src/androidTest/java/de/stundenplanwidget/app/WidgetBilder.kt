@@ -35,7 +35,7 @@ import java.time.ZoneId
  * Bilder der Android-Widgets für die Website, gegen tools/mock_untis.py. Läuft nur mit den
  * Argumenten bilder=hell|dunkel und motive=<design>@<JJJJ-MM-TT>T<hh:mm>[,…]; aufgerufen von
  * tools/android_bilder.sh. Je Motiv entsteht files/bilder/android-<widget>-<design>-<hell|dunkel>.png,
- * beim Design „standard“ für alle acht Widgets (das Sammelwidget kompakt, wie es neu eingerichtet wird) samt den Ausschnitten für „Farben und Zeichen“
+ * beim Design „standard“ für alle neun Widgets (das Sammelwidget kompakt, wie es neu eingerichtet wird) samt den Ausschnitten für „Farben und Zeichen“
  * (android-<widget>_<zeichen>-…) und die Einstellung „Design“ der App, sonst für den Stundenplan
  * (Weihnachten und Neujahr: für die Tests).
  *
@@ -51,7 +51,7 @@ class WidgetBilder {
     /** Name im Dateinamen, Art, größte Höhe in dp, Ausschnitte: Zeichen → passende Zeile. */
     private class Motiv(val name: String, val art: WidgetKind, val hoehe: Int = HOCH, val zeichen: Map<String, (Row) -> Boolean> = emptyMap(),
                         val kompakt: Boolean = false, val ueberfaellig: Boolean = false,
-                        val laufendeStundeOben: Boolean = false)
+                        val laufendeStundeOben: Boolean = false, val breite: Int = BREITE, val fest: Boolean = false)
 
     private val widgets = listOf(
         Motiv("stundenplan", WidgetKind.TIMETABLE, zeichen = mapOf(
@@ -82,6 +82,10 @@ class WidgetBilder {
         Motiv("stundenplan_laufende_stunde", WidgetKind.TIMETABLE, hoehe = 250, laufendeStundeOben = true),
         // Die Übersicht ist lang: Das Bild zeigt nur die Zeilen, die in 520 dp passen; die Ausschnitte
         // kommen aus der ganzen Liste.
+        // Nächste Stunde (Jetzt, Dann mit Entfall, Danach mit Vertretung); die Zustände über den Tag und die kleine Form: naechsteStundeZustaende
+        Motiv("naechste_stunde", WidgetKind.NEXT, hoehe = 300, zeichen = mapOf(
+            "entfall" to { r -> r.strike }, "aenderung" to { r -> r.note.startsWith("⇄") }, "laeuft" to { r -> r.current },
+        )),
         Motiv("uebersicht", WidgetKind.OVERVIEW, hoehe = 520, zeichen = mapOf(
             "nachricht" to "★", "mitteilung" to "✉", "entfall" to "✗", "vertretung" to "⇄",
             "test" to "✎", "hausuebung" to "☐", "abwesenheit" to "⚑", "eintrag" to "☰",
@@ -100,6 +104,7 @@ class WidgetBilder {
                 val (name, zeit) = motiv.split("@")
                 aufnehmen(name, LocalDateTime.parse(zeit), "$modus", ordner)
             }
+            args.getString("zustaende")?.takeIf { it.isNotEmpty() }?.let { naechsteStundeZustaende(modus!!, it, ordner) }
         } finally {
             mockStellen("bilder=0&heute=0")
         }
@@ -109,30 +114,7 @@ class WidgetBilder {
     private fun aufnehmen(motiv: String, jetzt: LocalDateTime, modus: String, ordner: File) {
         val design = motiv.substringBefore('_')
         val zusatz = motiv.removePrefix(design)
-        val tag = jetzt.toLocalDate()
-        mockStellen("bilder=1&ueberfaellig=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
-
-        ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
-        val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", "eltern"), "geheim")
-        // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:50“
-        val stand = tag.atTime(9, 50).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val daten = Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", today = tag, nowMillis = stand)
-        check(daten.error.isEmpty() && daten.children.all { it.errors.isEmpty() }) { "Abruf vom Mock-Server fehlgeschlagen" }
-        Repository.save(ctx, acc, daten)
-
-        val fest = when (design) {
-            "advent", "weihnachten" -> "weihnachten"
-            "chanukka" -> "chanukka"
-            "ramadan", "zuckerfest" -> "ramadan"
-            else -> ""
-        }
-        Settings.saveTheme(ctx, if (design == "standard" || design in Feste.COLOR_THEMES) design else "saisonal", fest, 0)
-        if (design == "geburtstag") {
-            val max = daten.children.first().child
-            Settings.saveKid(ctx, "${acc.id}:${max.id}", null, "%02d.%02d.".format(tag.dayOfMonth, tag.monthValue))
-        }
-        val cfg = Settings.load(ctx)
-        val env = WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
+        val env = umgebung(design, jetzt)
 
         // Weihnachten und Neujahr liegen in den Ferien: dort die Tests, kein voller Stundenplan
         val einzeln = if (design == "weihnachten" || design == "neujahr") "tests" else "stundenplan"
@@ -149,8 +131,69 @@ class WidgetBilder {
         if (design == "standard") einstellung("$design-$modus", ordner)
     }
 
+    /** Konto, Abruf (mit dem Stichtag als „heute“ und „Stand 09:50“), Design und Zeitpunkt wie auf dem Startbildschirm. */
+    private var geladen: List<Any>? = null   // Design, Tag und Abruf, für die Konto und Zwischenspeicher schon stehen
+
+    private fun umgebung(design: String, jetzt: LocalDateTime, vortag: Boolean = false, benutzer: String = "eltern"): WidgetRenderer.Env {
+        val tag = jetzt.toLocalDate()
+        // Die Zustände eines Tages teilen sich den Abruf (er dauert im Emulator Sekunden): nur die Uhrzeit ist anders
+        if (geladen == listOf(design, tag, vortag, benutzer)) {
+            val cfg = Settings.load(ctx)
+            return WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
+        }
+        geladen = listOf(design, tag, vortag, benutzer)
+        mockStellen("bilder=1&ueberfaellig=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
+
+        ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
+        val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", benutzer), "geheim")
+        // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:50“
+        val stand = tag.minusDays(if (vortag) 1 else 0).atTime(if (vortag) 16 else 9, if (vortag) 30 else 50).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val daten = Untis.fetchAccount(mock, "gym-musterstadt", benutzer, "geheim", today = tag, nowMillis = stand)
+        check(daten.error.isEmpty() && daten.children.all { it.errors.isEmpty() }) { "Abruf vom Mock-Server fehlgeschlagen" }
+        Repository.save(ctx, acc, daten)
+
+        val fest = when (design) {
+            "advent", "weihnachten" -> "weihnachten"
+            "chanukka" -> "chanukka"
+            "ramadan", "zuckerfest" -> "ramadan"
+            else -> ""
+        }
+        Settings.saveTheme(ctx, if (design == "standard" || design in Feste.COLOR_THEMES) design else "saisonal", fest, 0)
+        if (design == "geburtstag") {
+            val max = daten.children.first().child
+            Settings.saveKid(ctx, "${acc.id}:${max.id}", null, "%02d.%02d.".format(tag.dayOfMonth, tag.monthValue))
+        }
+        val cfg = Settings.load(ctx)
+        return WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
+    }
+
+    /**
+     * „Nächste Stunde“ über den Tag und in der kleinen Form: das Argument zustaende=<name>@<JJJJ-MM-TT>T<hh:mm>:<Breite>x<Höhe>[,…]
+     * (Breite und Höhe in dp, wie sie der Startbildschirm meldet); je Zustand android-naechste_stunde_<name>-<design>-<hell|dunkel>.png, mit „design“
+     * nach dem ersten „-“ im Namen (<name>-<design>, sonst standard). Teil des einen Tests [bilder] (tools/android_bilder.sh erwartet „OK (1 test)“).
+     */
+private fun naechsteStundeZustaende(modus: String, zustaende: String, ordner: File) {
+        try {
+            for ((i, z) in zustaende.split(",").withIndex()) {
+                val (name, rest) = z.split("@")
+                val (zeit, groesse) = rest.substringBeforeLast(":").let { it to rest.substringAfterLast(":") }
+                val (b, h) = groesse.split("x").map { it.toInt() }
+                val design = name.substringAfter('-', "standard")
+                val env = umgebung(design, LocalDateTime.parse(zeit), vortag = name.substringBefore('-').endsWith("gestern"),   // Abruf gestern 16:30
+                    benutzer = if ("einkind" in name.substringBefore('-')) "max" else "eltern")   // Schülerkonto: ein Kind, keine Kindzeile
+                val id = 9500 + i
+                WidgetRenderer.sizeOverride[id] = b to h
+                zeichnen(env, id, Motiv("naechste_stunde_${name.substringBefore('-')}", WidgetKind.NEXT, h, breite = b, fest = true), emptyMap(), "$design-$modus", ordner)
+            }
+        } finally {
+            WidgetRenderer.sizeOverride.clear()
+            mockStellen("bilder=0&heute=0")
+        }
+    }
+
     /** Die Einstellung „Design“ aus der App, mit gewähltem Ramadan, damit auch die Verschiebung da ist. */
     private fun einstellung(ende: String, ordner: File) {
+        geladen = null   // ändert das Design
         Settings.saveTheme(ctx, "saisonal", "ramadan", 0)
         ActivityScenario.launch(SettingsActivity::class.java).use { szene ->
             InstrumentationRegistry.getInstrumentation().waitForIdleSync()
@@ -178,6 +221,7 @@ class WidgetBilder {
                          ende: String, ordner: File) {
         val screen = WidgetRenderer.screen(ctx, env, id, m.art)
         val rv = WidgetRenderer.build(ctx, env, id, m.art)
+        breite = m.breite
 
         val dp = ctx.resources.displayMetrics.density
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -192,6 +236,12 @@ class WidgetBilder {
                     RowViews.build(ctx, screen.rows[position], screen.theme).apply(ctx, p)
             }
             parent.addView(view)
+
+            if (m.fest) {   // so groß, wie der Startbildschirm es dem Widget gibt (die Liste scrollt, was nicht hineinpasst)
+                auslegen(parent, view, (m.hoehe * dp).toInt())
+                speichern(bild(parent), ordner, "android-${m.name}-$ende")
+                return@runOnMainSync
+            }
 
             // Erst sehr hoch auslegen: Dann sind alle Zeilen da, und die passende Höhe steht fest.
             auslegen(parent, view, (HOCH * dp).toInt())
@@ -218,8 +268,10 @@ class WidgetBilder {
         }
     }
 
+    private var breite = BREITE   // dp, vom Motiv gesetzt (zeichnen)
+
     private fun auslegen(parent: FrameLayout, view: View, h: Int) {
-        val w = (BREITE * ctx.resources.displayMetrics.density).toInt()
+        val w = (breite * ctx.resources.displayMetrics.density).toInt()
         view.layoutParams = FrameLayout.LayoutParams(w, h)
         parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
@@ -230,7 +282,7 @@ class WidgetBilder {
     /** Das Widget in doppelter Auflösung: 2 Pixel je dp, außerhalb der runden Ecken durchsichtig. */
     private fun bild(v: View): Bitmap {
         val faktor = 2f / ctx.resources.displayMetrics.density
-        val bmp = Bitmap.createBitmap(BREITE * 2, (v.height * faktor).toInt(), Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(breite * 2, (v.height * faktor).toInt(), Bitmap.Config.ARGB_8888)
         Canvas(bmp).apply { scale(faktor, faktor); v.draw(this) }
         return bmp
     }

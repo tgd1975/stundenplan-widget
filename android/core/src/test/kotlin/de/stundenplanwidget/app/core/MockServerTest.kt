@@ -100,7 +100,7 @@ class MockServerTest {
         return if (heute > 0) Rules.fromUntis(heute) else java.time.LocalDate.now()
     }
 
-    /** Alle acht Widget-Arten mit echten (Mock-)Daten, entspricht test_cli_render_all_widgets. */
+    /** Alle neun Widget-Arten mit echten (Mock-)Daten, entspricht test_cli_render_all_widgets. */
     @Test fun renderAllWidgets() {
         val today = mockToday()
         val acc = Untis.fetchAccount(mock, school, "eltern", "geheim", today = today)

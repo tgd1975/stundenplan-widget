@@ -38,6 +38,17 @@ einhorn@2026-11-09T09:50
 lava@2026-11-09T09:50
 goth@2026-11-09T09:50
 "
+# „Nächste Stunde“ über den Tag und klein (Name@Zeit:Breite×Höhe in dp, WidgetBilder.naechsteStundeZustaende), Montag mit dem Bilderplan des Mock-Servers;
+# nur bei „standard“, hinter dem Strich das Design
+ZUSTAENDE="wochenende@2026-11-14T10:00:300x260 vorher@2026-11-09T07:30:300x260 pause@2026-11-09T09:40:300x260 entfall@2026-11-09T10:40:300x260 schluss@2026-11-09T16:00:300x260
+gestern@2026-11-09T09:50:300x260 weltraum-weltraum@2026-11-09T09:50:300x260 goth-goth@2026-11-09T10:40:300x260
+klein@2026-11-09T09:50:146x146 klein_pause@2026-11-09T09:40:146x146 klein_aenderung@2026-11-09T10:40:146x146
+klein_schluss@2026-11-09T16:00:146x146 klein_gestern@2026-11-09T09:50:146x146 klein_aenderung_gestern@2026-11-09T10:40:146x146
+klein_jetzt_aenderung@2026-11-09T11:50:146x146 klein_jetzt_aenderung_gestern@2026-11-09T11:50:146x146
+klein_einkind@2026-11-09T09:50:146x146 klein_einkind_gestern@2026-11-09T10:40:146x146
+mittel@2026-11-09T09:50:300x146 mittel_aenderung@2026-11-09T10:40:300x146 mittel_aenderung_gestern@2026-11-09T10:40:300x146"
+zustaende=""
+if [ $# -eq 0 ] || [[ " $* " == *" standard "* ]]; then zustaende=$(printf '%s' "$ZUSTAENDE" | tr -s ' \n' ','); fi
 wahl=""
 for m in $MOTIVE; do
   if [ $# -eq 0 ] || [[ " $* " == *" ${m%%[_@]*} "* ]]; then wahl+="${wahl:+,}$m"; fi
@@ -56,7 +67,7 @@ for modus in hell dunkel; do
   if [ "$modus" = dunkel ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
   sleep 3
   out=$(adb shell am instrument -w -e class de.stundenplanwidget.app.WidgetBilder -e bilder "$modus" \
-        -e motive "$wahl" -e mock "http://10.0.2.2:$PORT" \
+        -e motive "$wahl" ${zustaende:+-e zustaende "$zustaende"} -e mock "http://10.0.2.2:$PORT" \
         de.stundenplanwidget.app.test/androidx.test.runner.AndroidJUnitRunner | tr -d '\r')
   echo "$out"
   echo "$out" | grep -q "^OK (1 test)" || { echo "Bilder ($modus) fehlgeschlagen"; exit 1; }

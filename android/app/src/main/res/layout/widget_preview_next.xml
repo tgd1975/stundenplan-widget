@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vorschau in der Widget-Auswahl (statisch, Beispieldaten): Jetzt, Dann mit Raumänderung, Danach mit Entfall -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:singleLine="true"
+            android:text="@string/bereich_naechste_stunde"
+            android:textColor="@color/ink"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="start"
+            android:paddingStart="8dp"
+            android:paddingEnd="4dp"
+            android:singleLine="true"
+            android:text="Mo, 30.11."
+            android:textColor="@color/muted"
+            android:textSize="13sp" />
+
+        <ImageView
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:padding="6dp"
+            android:src="@drawable/ic_refresh" />
+    </LinearLayout>
+
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="4dp"
+        android:layout_marginEnd="4dp"
+        android:layout_marginBottom="2dp"
+        android:background="@color/line" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:background="@drawable/row_current" android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal" android:paddingTop="3dp" android:paddingEnd="6dp" android:paddingBottom="3dp">
+            <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" android:src="@drawable/bar_accent" />
+            <TextView android:layout_width="48dp" android:layout_height="wrap_content" android:singleLine="true" android:text="@string/naechste_jetzt" android:textColor="@color/accent" android:textSize="12sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="Mathematik" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:singleLine="true" android:text="204" android:textColor="@color/muted" android:textSize="13sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="2. Stunde, bis 09:35" android:textColor="@color/muted" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal" android:paddingTop="3dp" android:paddingEnd="6dp" android:paddingBottom="3dp">
+            <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" android:src="@drawable/bar_change" />
+            <TextView android:layout_width="48dp" android:layout_height="wrap_content" android:singleLine="true" android:text="@string/naechste_dann" android:textColor="@color/muted" android:textSize="12sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                    <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="Englisch" android:textColor="@color/ink" android:textSize="14sp" android:textStyle="bold" />
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:singleLine="true" android:text="112" android:textColor="@color/change" android:textSize="13sp" />
+                </LinearLayout>
+                <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:singleLine="true" android:text="⇄ Raum 112 statt 105" android:textColor="@color/change" android:textSize="12sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:minHeight="38dp" android:orientation="horizontal" android:paddingTop="3dp" android:paddingEnd="6dp" android:paddingBottom="3dp">
+            <ImageView android:layout_width="4dp" android:layout_height="34dp" android:layout_marginStart="2dp" android:layout_marginEnd="8dp" android:src="@drawable/bar_cancel" />
+            <TextView android:layout_width="48dp" android:layout_height="wrap_content" android:singleLine="true" android:text="@string/naechste_danach" android:textColor="@color/muted" android:textSize="12sp" />
+            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="horizontal">
+                <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:singleLine="true" android:text="Physik" android:textColor="@color/cancel" android:textSize="14sp" android:textStyle="bold" />
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingStart="8dp" android:singleLine="true" android:text="✗ Entfall" android:textColor="@color/cancel" android:textSize="13sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

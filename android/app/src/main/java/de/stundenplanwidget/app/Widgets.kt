@@ -11,7 +11,7 @@ import de.stundenplanwidget.app.core.WidgetKind
 import de.stundenplanwidget.app.core.WidgetSpec
 
 /**
- * Gemeinsame Logik der acht Widget-Arten. Jede Art braucht eine eigene Provider-Klasse
+ * Gemeinsame Logik der neun Widget-Arten. Jede Art braucht eine eigene Provider-Klasse
  * (eigener Eintrag in der Widget-Auswahl); TimetableWidget behält den Namen aus Version 1,
  * damit bereits platzierte Widgets weiterlaufen.
  */
@@ -86,6 +86,7 @@ class AbsencesWidget : BaseWidget() { override val kind get() = WidgetKind.ABSEN
 class MessagesWidget : BaseWidget() { override val kind get() = WidgetKind.MESSAGES }
 class CombinedWidget : BaseWidget() { override val kind get() = WidgetKind.COMBINED }
 class OverviewWidget : BaseWidget() { override val kind get() = WidgetKind.OVERVIEW }
+class NextWidget : BaseWidget() { override val kind get() = WidgetKind.NEXT }
 
 object Widgets {
     fun provider(kind: WidgetKind): Class<out BaseWidget> = when (kind) {
@@ -97,6 +98,7 @@ object Widgets {
         WidgetKind.MESSAGES -> MessagesWidget::class.java
         WidgetKind.COMBINED -> CombinedWidget::class.java
         WidgetKind.OVERVIEW -> OverviewWidget::class.java
+        WidgetKind.NEXT -> NextWidget::class.java
     }
 
     fun ids(ctx: Context, kind: WidgetKind): IntArray =

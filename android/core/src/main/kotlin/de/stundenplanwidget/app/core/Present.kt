@@ -23,7 +23,7 @@ enum class Accent(val token: String) {
     GRAY("muted"),       // Klassenbucheintrag
 }
 
-/** Die acht Widget-Arten. [section]: der Bereich, den die Art zeigt (Sammel und Übersicht: keiner allein). */
+/** Die neun Widget-Arten. [section]: der Bereich, den die Art zeigt (Sammel und Übersicht: keiner allein). */
 enum class WidgetKind(val key: String, val title: String, val section: Section? = null) {
     TIMETABLE("timetable", Texte.bereichStundenplan, Section.TIMETABLE),
     HOMEWORK("homework", Texte.bereichHausuebungen, Section.HOMEWORK),
@@ -32,7 +32,8 @@ enum class WidgetKind(val key: String, val title: String, val section: Section? 
     ABSENCES("absences", Texte.bereichAbwesenheiten, Section.ABSENCES),
     MESSAGES("messages", Texte.bereichMitteilungen, Section.MESSAGES),
     COMBINED("all", Texte.widgetSammel),
-    OVERVIEW("overview", Texte.bereichUebersicht);
+    OVERVIEW("overview", Texte.bereichUebersicht),
+    NEXT("next", Texte.bereichNaechsteStunde);
 
     companion object {
         fun of(key: String?): WidgetKind? = values().firstOrNull { it.key == key }
@@ -76,8 +77,31 @@ data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val sections: L
 /** Gestaltung über das Grunddesign hinaus (Design „Jahreszeiten & Feste“). */
 data class Look(val theme: ThemeSettings = ThemeSettings(), val birthdays: Map<String, String> = emptyMap())
 
-/** SECTION: Abschnittsüberschrift der Liste (Sammel), MORE: „+ N weitere“, NOTE: Hinweis eines Abschnitts (leer, Fehler). */
-enum class RowType { LESSON, ITEM, SECTION, MORE, NOTE }
+/**
+ * SECTION: Abschnittsüberschrift der Liste (Sammel) bzw. Überschrift von „Nächste Stunde“, MORE: „+ N weitere“, NOTE: Hinweis
+ * eines Abschnitts (leer, Fehler), NEXT: Zeile von „Nächste Stunde“ (Jetzt, Pause, Dann, Danach).
+ */
+enum class RowType { LESSON, ITEM, SECTION, MORE, NOTE, NEXT }
+
+/**
+ * Platz eines Widgets „Nächste Stunde“: wie viele Zeilen es zeigt ([rows]: Klein 2 – Jetzt bzw. Pause und Dann –, Groß alle) und
+ * ob es [narrow] ist (dann steht die Beschriftung „Jetzt“, „Dann“ … vor der Zeit statt in einer eigenen Spalte). Aus Breite und
+ * Höhe in dp, wie sie der Startbildschirm meldet (0 = unbekannt: groß).
+ */
+data class NextSize(val rows: Int = ALL_ROWS, val narrow: Boolean = false) {
+    /** Die kleinen Formen zeigen den Stand nur, wenn er ab dem Vortag ist. */
+    val small: Boolean get() = rows < ALL_ROWS
+
+    companion object {
+        const val ALL_ROWS = 5            // Überschrift, Jetzt/Pause, Dann, Danach: nie mehr
+        const val SMALL_ROWS = 2
+        const val NARROW_BELOW_DP = 190   // schmaler als etwa 3 Zellen
+        const val SMALL_BELOW_DP = 200    // niedriger als etwa 3 Zellen
+
+        fun of(widthDp: Int, heightDp: Int) = NextSize(
+            if (heightDp in 1 until SMALL_BELOW_DP) SMALL_ROWS else ALL_ROWS, widthDp in 1 until NARROW_BELOW_DP)
+    }
+}
 
 /** Was Tippen auf den Hinweistext (leere Liste) bewirkt. */
 enum class EmptyAction { REFRESH, SETUP, CONFIGURE }
@@ -108,6 +132,9 @@ data class Row(
     val rightAccent: Accent = Accent.NONE,
     val pill: String = "",
     val pillAccent: Accent = Accent.NONE,
+    val extra: String = "",             // NEXT: Lehrkraft, in muted vor dem Raum (im schmalen Widget leer)
+    val note: String = "",              // NEXT: Änderung mit Zeichen und Wort („⇄ Raum 112 statt 105“), in noteAccent
+    val noteAccent: Accent = Accent.NONE,
     val accountId: String = "",         // Tippen öffnet WebUntis dieses Zugangs (je Zeile, RFB-22)
     val count: Int = 0,                 // MORE: wie viele Einträge weggelassen sind
     val compact: Boolean = false,       // LESSON: kompakte Sicht, eine Zeile; start = „08:00–08:45“, end und detail leer
@@ -169,7 +196,7 @@ object Present {
     /** Was alle Arten brauchen, einmal aus den Daten gerechnet. */
     private class Base(
         val kind: WidgetKind, val accounts: List<AccountView>, aliases: Map<String, String>, val display: Display,
-        val spec: WidgetSpec, val now: LocalDateTime, loading: Boolean, look: Look,
+        val spec: WidgetSpec, val now: LocalDateTime, val loading: Boolean, look: Look,
     ) {
         val todayText = Rules.shortDate(now.toLocalDate())
         val all = allKids(accounts, aliases)
@@ -196,7 +223,7 @@ object Present {
 
     fun screen(
         kind: WidgetKind, accounts: List<AccountView>, aliases: Map<String, String>, display: Display,
-        spec: WidgetSpec, now: LocalDateTime, loading: Boolean = false, look: Look = Look(),
+        spec: WidgetSpec, now: LocalDateTime, loading: Boolean = false, look: Look = Look(), size: NextSize = NextSize(),
     ): Screen {
         if (accounts.isEmpty())
             return Screen(kind.title, empty = mitHinweis(Texte.leerNichtEingerichtet, Texte.hinweisNichtEingerichtet),
@@ -206,6 +233,7 @@ object Present {
             WidgetKind.OVERVIEW -> overviewScreen(b)
             WidgetKind.MESSAGES -> messagesScreen(b)
             WidgetKind.COMBINED -> listScreen(b)
+            WidgetKind.NEXT -> nextScreen(b, size)
             WidgetKind.TIMETABLE, WidgetKind.HOMEWORK, WidgetKind.EXAMS, WidgetKind.CLASSREG, WidgetKind.ABSENCES ->
                 sectionScreen(b, requireNotNull(kind.section))
         }
@@ -321,6 +349,78 @@ object Present {
         )
     }
 
+    /**
+     * Nächste Stunde: Jetzt, Pause, Dann und Danach des Kindes (Rules.nextLesson), je Kind mit ◀ ▶ wie der Stundenplan. Die
+     * kleinen Formen ([size]) zeigen weniger Zeilen und den Stand nur ab dem Vortag.
+     */
+    private fun nextScreen(b: Base, size: NextSize): Screen {
+        if (b.kids.isEmpty()) return noKidScreen(b)
+        val h = kidHead(b)
+        val view = Rules.nextLesson(h.kid.data.lessons, b.now, b.display.shortNames, fetchedAt(b.relevant))
+        val timetableError = h.kid.data.errors[Section.TIMETABLE.key].orEmpty()
+        // Ohne Stunden und mit Fehler wüssten wir nicht, dass nichts ansteht: dann steht nur die rote Zeile (wie der Stundenplan)
+        val unknown = view.state == "none" && h.kid.data.lessons.isEmpty() && timetableError.isNotEmpty()
+        val rows = if (unknown) emptyList() else nextRows(view, b.display, size, h.kid.accountId)
+        val err = if (timetableError.isEmpty()) b.error
+        else listOf(Texte.fehlerBereichZeile(Section.TIMETABLE.title, timetableError), b.error).filter { it.isNotEmpty() }.joinToString("\n")
+        return Screen(
+            b.kind.title, b.todayText, kidName = if (size.narrow) Rules.firstName(h.name) else h.name, kidPos = h.pos, canSwitch = h.canSwitch,
+            rows = rows, empty = if (unknown || view.rows.isNotEmpty()) "" else view.head, error = err,
+            status = if (b.loading || !size.small || view.standOld) b.status else "", theme = b.theme,
+        )
+    }
+
+    /**
+     * Wann sich ein Widget „Nächste Stunde“ mit dieser Einstellung das nächste Mal ändert (Rules.nextChange für das Kind, das es
+     * gerade zeigt), ohne neue Daten – der Zeitpunkt für den Wecker. Ohne Kind: Mitternacht.
+     */
+    fun nextChangeOf(accounts: List<AccountView>, aliases: Map<String, String>, spec: WidgetSpec, now: LocalDateTime): LocalDateTime {
+        val kids = selectKids(allKids(accounts, aliases), spec.kid)
+        if (kids.isEmpty()) return now.toLocalDate().plusDays(1).atStartOfDay()
+        return Rules.nextChange(kids[Math.floorMod(spec.index, kids.size)].data.lessons, now)
+    }
+
+    /** Die Zeilen von „Nächste Stunde“: Überschrift (Schluss, keine Stunden bis …), dann Jetzt/Pause, Dann, Danach – höchstens [NextSize.rows]. */
+    fun nextRows(view: NextView, display: Display, size: NextSize, accountId: String = ""): List<Row> {
+        val rows = ArrayList<Row>()
+        if (view.head.isNotEmpty() && view.rows.isNotEmpty()) rows += Row(RowType.SECTION, view.head, titleAccent = Accent.BLUE, accountId = accountId)
+        for (r in view.rows) {
+            val now = r.key == "now"
+            val label = if (size.narrow) "" else r.label
+            if (r.key == "pause") {
+                rows += Row(RowType.NEXT, if (size.narrow) "${r.label} ${r.whenText}" else r.whenText, titleAccent = Accent.GRAY,
+                    left = label, accountId = accountId)
+                continue
+            }
+            val changed = r.sign.isNotEmpty() && !r.strike
+            // schmal: „Jetzt · bis 09:35“ in einer Zeile (ohne die Nummer der Stunde), sonst die Zeit der Zeile
+            val time = if (size.narrow && now) Texte.naechsteBis(Rules.hhmm(r.end)) else r.whenText
+            // schmal und entfallen oder geändert: eine Zeile unter dem Fach mit Beschriftung, Zeichen und Wort (ohne „statt …“,
+            // ohne Zeit, ohne Trennpunkt, sonst bricht sie um), damit jede Zeile höchstens zwei Zeilen hoch ist
+            val stacked = size.narrow && (r.strike || changed)
+            // schmal nach Schluss oder vor der Schule trägt die Überschrift das „Dann“: dann steht nur die Zeit („morgen 08:00“)
+            val labelled = size.narrow && !(view.head.isNotEmpty() && !now && time.isNotEmpty())
+            val where = if (size.narrow) listOf(if (labelled) r.label else "", time).filter { it.isNotEmpty() }.joinToString(" · ") else time
+            val word = "${r.sign} ${r.change}"
+            rows += Row(
+                RowType.NEXT, r.subject, titleAccent = if (r.strike) Accent.RED else Accent.NONE, current = now,
+                bar = when { r.strike -> Accent.RED; changed -> Accent.ORANGE; now -> Accent.BLUE; else -> Accent.NONE },
+                left = label, leftAccent = if (now) Accent.BLUE else Accent.NONE, strike = r.strike,
+                extra = if (display.showTeacher && !r.strike && !size.narrow) r.teacher else "",
+                right = if (r.strike) (if (stacked) "" else word) else r.room,
+                rightAccent = when { r.strike -> Accent.RED; r.roomAccent == "change" -> Accent.ORANGE; else -> Accent.NONE },
+                detail = if (stacked) "" else where,
+                note = when {
+                    stacked -> "${r.label} ${r.sign} ${r.change.substringBefore(" statt")}"
+                    changed -> word
+                    else -> ""
+                },
+                noteAccent = if (r.strike) Accent.RED else Accent.ORANGE, accountId = accountId,
+            )
+        }
+        return rows.take(size.rows)
+    }
+
     // ------------------------------------------------------------------ Inhalt eines Bereichs
 
     /** Inhalt eines Bereichs für ein Kind: Kopf, Zeilen, Text ohne Einträge; heading = Überschrift in der Liste. */
@@ -378,14 +478,16 @@ object Present {
         accounts.filter { it.data.error.isNotEmpty() }.take(2)
             .joinToString("\n") { if (multi) Texte.fehlerKontoZeile(it.user, it.data.error) else Texte.fehlerZeile(it.data.error) }
 
-    fun status(accounts: List<AccountView>, now: LocalDateTime, loading: Boolean): String {
-        if (loading) return Texte.statusAktualisiere
-        val fetched = accounts.map { it.data.fetchedAt }.filter { it > 0 }.minOrNull() ?: return ""
-        val t = Instant.ofEpochMilli(fetched).atZone(ZoneId.systemDefault()).toLocalDateTime()
-        val time = Rules.pad2(t.hour) + ":" + Rules.pad2(t.minute)
-        return Texte.statusStand(if (t.toLocalDate() == now.toLocalDate()) time
-        else "${Rules.pad2(t.dayOfMonth)}.${Rules.pad2(t.monthValue)}. $time")
-    }
+    /** Zeitpunkt des letzten Abrufs, bei mehreren Zugängen des ältesten; ohne Abruf null. */
+    fun fetchedAt(accounts: List<AccountView>): LocalDateTime? =
+        accounts.map { it.data.fetchedAt }.filter { it > 0 }.minOrNull()
+            ?.let { Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).toLocalDateTime() }
+
+    /** Der Stand-Text eines Widgets (Rules.standText) und ob er ab dem Vortag ist; läuft ein Abruf, „Aktualisiere …“. */
+    fun standOf(accounts: List<AccountView>, now: LocalDateTime, loading: Boolean): Pair<String, Boolean> =
+        if (loading) Texte.statusAktualisiere to false else Rules.standText(fetchedAt(accounts), now)
+
+    fun status(accounts: List<AccountView>, now: LocalDateTime, loading: Boolean): String = standOf(accounts, now, loading).first
 
     // ------------------------------------------------------------------ Zeilen
 

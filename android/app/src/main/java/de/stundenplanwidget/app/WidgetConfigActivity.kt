@@ -93,6 +93,7 @@ class WidgetConfigActivity : Activity() {
             WidgetKind.MESSAGES -> Texte.widgetartMitteilungenInfo
             WidgetKind.COMBINED -> Texte.widgetartSammelInfo
             WidgetKind.OVERVIEW -> Texte.widgetartUebersichtInfo
+            WidgetKind.NEXT -> Texte.widgetartNaechsteStundeInfo
         }
         kidHint.text = when (kind) {
             WidgetKind.OVERVIEW -> Texte.hinweisKindAlleZusammenUebersicht

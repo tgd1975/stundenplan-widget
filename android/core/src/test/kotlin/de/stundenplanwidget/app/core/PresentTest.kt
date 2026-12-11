@@ -390,4 +390,107 @@ class PresentTest {
         assertEquals("herbst", screen(WidgetKind.OVERVIEW, WidgetSpec("a1:1234"), look = look).theme.key)
         assertEquals("standard", screen(WidgetKind.OVERVIEW).theme.key)
     }
+
+    // ------------------------------------------------------------------ Nächste Stunde
+
+    private val dienstag = LocalDateTime.of(2026, 12, 15, 8, 50)
+    private val stunden = listOf(
+        Lesson(20261215, 750, 840, "D", "Deutsch", "WEB", "Weber", room = "210", periodFrom = "1", periodTo = "1"),
+        Lesson(20261215, 845, 935, "M", "Mathematik", "MUE", "Müller", room = "204", periodFrom = "2", periodTo = "2"),
+        Lesson(20261215, 950, 1040, "E", "Englisch", "SCH", "Schmidt", room = "112", roomOrg = "105", roomChanged = true, code = "irregular", periodFrom = "3", periodTo = "3"),
+        Lesson(20261215, 1050, 1140, "PH", "Physik", "BEC", room = "PH1", code = "cancelled", periodFrom = "4", periodTo = "4"))
+    private val kind = AccountView("a2", "max", AccountData(listOf(ChildData(Child(7, "Max Muster", 1, "8b"), lessons = stunden)),
+        fetchedAt = java.time.ZoneId.systemDefault().let { LocalDateTime.of(2026, 12, 15, 8, 12).atZone(it).toInstant().toEpochMilli() }))
+
+    private fun next(jetzt: LocalDateTime, size: NextSize = NextSize(), accounts: List<AccountView> = listOf(kind), spec: WidgetSpec = WidgetSpec()) =
+        Present.screen(WidgetKind.NEXT, accounts, emptyMap(), Display(), spec, jetzt, false, Look(), size)
+
+    @Test fun nextLessonRowsCarrySignAndWord() {
+        val s = next(dienstag)
+        assertEquals("Nächste Stunde", s.title); assertEquals("Stand 08:12", s.status)
+        assertEquals(listOf("Jetzt", "Dann", "Danach"), s.rows.map { it.left })
+        val (jetzt, dann, danach) = s.rows
+        assertTrue(jetzt.current); assertEquals(Accent.BLUE, jetzt.bar); assertEquals("2. Stunde, bis 09:35", jetzt.detail)
+        assertEquals("Müller", jetzt.extra); assertEquals("204", jetzt.right)
+        // ⇄ mit Wort, Raum orange
+        assertEquals("⇄ Raum 112 statt 105", dann.note); assertEquals(Accent.ORANGE, dann.noteAccent)
+        assertEquals(Accent.ORANGE, dann.rightAccent); assertEquals(Accent.ORANGE, dann.bar)
+        // ✗ mit Wort, Fach durchgestrichen und rot
+        assertTrue(danach.strike); assertEquals(Accent.RED, danach.titleAccent); assertEquals("✗ Entfall", danach.right)
+        assertEquals(Accent.RED, danach.rightAccent); assertEquals(Accent.RED, danach.bar); assertEquals("", danach.note)
+        assertEquals(RowType.NEXT, jetzt.type)
+        // das Kind steht im Kopf (nur ein Kind: kein Name, kein Wechsel)
+        assertEquals("", s.kidName); assertFalse(s.canSwitch)
+    }
+
+    @Test fun smallFormShowsTwoRowsAndTheStandOnlyFromYesterday() {
+        val klein = NextSize.of(150, 140)
+        assertTrue(klein.small); assertTrue(klein.narrow)
+        val s = next(dienstag, klein)
+        assertEquals(listOf("Jetzt", "Dann"), s.rows.map { (it.left.ifEmpty { it.detail.ifEmpty { it.note } }).substringBefore(" ").substringBefore(" · ") })
+        assertEquals("", s.status)   // heute: kein Stand in den kleinen Formen
+        assertEquals("Jetzt · bis 09:35", s.rows[0].detail)   // schmal: Beschriftung und Ende in einer Zeile, ohne die Nummer der Stunde
+        val gestern = AccountView("a2", "max", AccountData(kind.data.children, fetchedAt = kind.data.fetchedAt - 86_400_000L))
+        assertEquals("Stand gestern 08:12", next(dienstag, klein, listOf(gestern)).status)
+        assertEquals("Stand gestern 08:12", next(dienstag, accounts = listOf(gestern)).status)
+        // groß: Stand immer
+        assertEquals("Stand 08:12", next(dienstag, NextSize.of(0, 0)).status)
+        // schmal und entfallen: „✗ Entfall“ unter dem Fach, rot
+        val entfall = next(LocalDateTime.of(2026, 12, 15, 10, 0), klein).rows[1]
+        assertEquals("", entfall.right); assertEquals("Dann ✗ Entfall", entfall.note); assertEquals(Accent.RED, entfall.noteAccent)
+        assertEquals("✗ Entfall", next(LocalDateTime.of(2026, 12, 15, 10, 0)).rows[1].right)   // sonst rechts
+        // schmal und geändert: Beschriftung, Zeichen und Wort in einer Zeile unter dem Fach, der Raum bleibt rechts
+        val aender = next(LocalDateTime.of(2026, 12, 15, 9, 40), klein).rows[1]
+        assertEquals("Englisch", aender.title); assertEquals("112", aender.right); assertEquals("", aender.detail)
+        assertEquals("Dann ⇄ Raum 112", aender.note); assertEquals(Accent.ORANGE, aender.noteAccent)
+        // Pause statt Jetzt, schmal: die Beschriftung steht vor der Zeit, keine Lehrkraft
+        val pause = next(LocalDateTime.of(2026, 12, 15, 9, 40), klein)
+        assertEquals(listOf("Pause bis 09:50", "Englisch"), pause.rows.map { it.title })
+        assertEquals("", pause.rows[1].detail); assertEquals("Dann ⇄ Raum 112", pause.rows[1].note); assertEquals("", pause.rows[1].extra); assertEquals("", pause.rows[1].left)
+    }
+
+    @Test fun headingAndEmptyTexts() {
+        val schluss = next(LocalDateTime.of(2026, 12, 15, 18, 0))
+        // keine weiteren Stunden geladen: nur „Schluss für heute“, als Hinweis in der Mitte
+        assertEquals("Schluss für heute", schluss.empty); assertTrue(schluss.rows.isEmpty())
+        // mit einem weiteren Schultag: Überschrift, Dann, Danach – klein nur Überschrift und Dann
+        val morgen = AccountView("a4", "max", AccountData(listOf(ChildData(Child(7, "Max Muster"), lessons = stunden + listOf(
+            Lesson(20261216, 750, 840, "BIO", "Biologie", periodFrom = "1", periodTo = "1"), Lesson(20261216, 845, 935, "M", "Mathematik", periodFrom = "2", periodTo = "2"))))))
+        val abends = LocalDateTime.of(2026, 12, 15, 18, 0)
+        assertEquals(listOf(RowType.SECTION, RowType.NEXT, RowType.NEXT), next(abends, accounts = listOf(morgen)).rows.map { it.type })
+        assertEquals(listOf("Schluss für heute", "Biologie"), next(abends, NextSize.of(0, 150), listOf(morgen)).rows.map { it.title })
+        assertEquals("morgen 07:50", next(abends, accounts = listOf(morgen)).rows[1].detail)
+        val ohneStunden = AccountView("a3", "max", AccountData(listOf(ChildData(Child(7, "Max Muster")))))
+        assertEquals("Keine Stunden in den nächsten zwei Wochen.", next(dienstag, accounts = listOf(ohneStunden)).empty)
+    }
+
+    @Test fun noLessonsAndAnErrorShowOnlyTheError() {
+        val fehler = AccountView("a3", "max", AccountData(listOf(ChildData(Child(7, "Max Muster"), errors = mapOf("timetable" to "Keine Berechtigung")))))
+        val s = next(dienstag, accounts = listOf(fehler))
+        assertTrue(s.rows.isEmpty()); assertEquals("", s.empty); assertTrue(s.error.contains("Keine Berechtigung"))
+    }
+
+    @Test fun nextSizeFromWidgetDimensions() {
+        assertEquals(NextSize(NextSize.ALL_ROWS, false), NextSize.of(0, 0))          // unbekannt: groß
+        assertEquals(NextSize(NextSize.SMALL_ROWS, true), NextSize.of(146, 146))     // 2 × 2 Zellen
+        assertEquals(NextSize(NextSize.SMALL_ROWS, false), NextSize.of(300, 146))    // breit und niedrig
+        assertEquals(NextSize(NextSize.ALL_ROWS, false), NextSize.of(300, 260))      // 4 × 3 Zellen
+    }
+
+    @Test fun nextWidgetChangesWithTheShownKid() {
+        val zwei = AccountView("a1", "eltern", AccountData(listOf(
+            ChildData(Child(1, "Max Muster"), lessons = stunden), ChildData(Child(2, "Mia Muster"))), fetchedAt = 1))
+        // Max: die nächste Änderung ist das Ende der 2. Stunde; Mia hat keine Stunden: Mitternacht
+        assertEquals(LocalDateTime.of(2026, 12, 15, 9, 35), Present.nextChangeOf(listOf(zwei), emptyMap(), WidgetSpec(index = 0), dienstag))
+        assertEquals(LocalDateTime.of(2026, 12, 16, 0, 0), Present.nextChangeOf(listOf(zwei), emptyMap(), WidgetSpec(index = 1), dienstag))
+        assertEquals(LocalDateTime.of(2026, 12, 16, 0, 0), Present.nextChangeOf(emptyList(), emptyMap(), WidgetSpec(), dienstag))
+    }
+
+    @Test fun narrowFormShowsTheFirstNameOfTheKid() {
+        val zwei = AccountView("a1", "eltern", AccountData(listOf(
+            ChildData(Child(1, "Max Muster"), lessons = stunden), ChildData(Child(2, "Mia Muster"))), fetchedAt = 1))
+        assertEquals("Max Muster", next(dienstag, NextSize(), listOf(zwei)).kidName)
+        assertEquals("Max", next(dienstag, NextSize.of(146, 146), listOf(zwei)).kidName)
+        assertEquals("1/2", next(dienstag, NextSize.of(146, 146), listOf(zwei)).kidPos)
+    }
 }

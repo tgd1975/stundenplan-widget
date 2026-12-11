@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Gemeinsames Layout aller acht Widgets (RemoteViews: nur erlaubte View-Klassen). -->
+<!-- Gemeinsames Layout aller neun Widgets (RemoteViews: nur erlaubte View-Klassen). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
     android:layout_width="match_parent"
