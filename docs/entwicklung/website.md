@@ -39,7 +39,7 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
 - **Der Link zum Repository** im Kopf kommt aus `docs/theme/partials/source.html`. Die Vorlage von
   Material fragt für Sterne und Release-Nummer bei jedem Besuch `api.github.com`.
 - **Die Fußzeile** nennt die Lizenz und verlinkt die Issue-Vorlagen: „Etwas unklar oder falsch?
-  Schreib ein Issue“. Dass das Projekt inoffiziell ist, steht auf der Startseite und in
+  Schreib ein Issue“. Dass das Projekt nicht von Untis ist, steht auf der Startseite und in
   „Technischer Hintergrund“, nicht in der Fußzeile.
 
 ## Navigation
@@ -54,7 +54,8 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
     | Design & Feste | Wie stelle ich Farben und Feste ein? |
     | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was hat sich geändert? Was passiert mit meinen Daten? Wie melde ich mich? |
 
-- **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**.
+- **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**. Ein Eintrag darf Unterpunkte haben und
+  zählt einmal: „Nächste Stunde“ steht unter „Stundenplan“, damit der Reiter „Widgets“ bei acht bleibt.
 - Seiten liegen in `docs/widgets/` und `docs/anleitung/`, **jede steht in der Navigation.** Eine
   Seite ohne Platz in der Navigation gehört in die Entwickler-Doku.
 - **Adressen bleiben.** Auf die Plattformseiten und die Häufigen Fragen verlinken das README, die
@@ -141,7 +142,7 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
     - Android: `tools/android_bilder.sh` im Emulator (Android 15), alle Designs. `uv run tools/website_bilder.py
       <Designs>` legt sie auch lokal ab.
     - Mac: die App zeichnet sie mit ihren eigenen fiktiven Beispieldaten (`Demo.swift`).
-    - iPhone: das mittlere Stundenplan-Widget und der Abschnitt „Design“ der Einstellungen aus dem Simulator.
+    - iPhone: das mittlere Stundenplan-Widget, „Nächste Stunde“ (klein und mittel in einem Bild) und der Abschnitt „Design“ der Einstellungen aus dem Simulator.
     - Windows: ein Bildschirmfoto des laufenden Programms (Test-Build mit dem Mock-Server, eigene Ordner,
       `windows/tests/Bildschirmfoto.cs`) vom Einstellungsfenster, Abschnitt „Design“, und vom Menü eines Widgets,
       dazu die Widgets (`Bilder.cs`, gezeichnet mit dem Programmcode, in einfacher Auflösung und mit der Ersatzschrift
@@ -157,7 +158,9 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
   `anleitung/design.md` zu sehen.
 - **Name:** `<plattform>-<widget>-<design>-<hell|dunkel>.png`, zum Beispiel
   `android-tests-standard-hell.png`; ein Ausschnitt daraus `android-tests_bald-standard-hell.png`, ein
-  zweites Bild desselben Designs `android-stundenplan_werktag-advent-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
+  zweites Bild desselben Designs `android-stundenplan_werktag-advent-hell.png`. Der Bindestrich im Namen der Seite wird ein
+  Unterstrich (`widgets/naechste-stunde.md` → `android-naechste_stunde-standard-hell.png`); mehrere Zeichen nacheinander
+  (`android-naechste_stunde_klein_pause-…`) sind erlaubt. Designs: `standard`, `winter`, `fruehling`, `sommer`,
   `herbst`; nur Feste: `advent`, `weihnachten`, `neujahr`, `chanukka`,
   `ramadan`, `zuckerfest`, `geburtstag`; die Farbvorlagen: `weltraum`, `ozean`, `dschungel`, `einhorn`,
   `lava`, `goth`.
@@ -174,6 +177,10 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 Die Seite „Geprüfte Geräte“ und die Zeile auf jeder Plattformseite entstehen beim Bauen aus
 `docs/geprueft.yml`. Jede Angabe steht nur dort. Die Mindestversion (`ab`) nennt auf den
 Plattformseiten der Einstieg, deshalb fehlt sie in deren Zeile; der Test sucht sie dort.
+
+Unter der Zeile steht auf jeder Plattformseite die aktuelle Version mit einem Knopf, der die Datei
+direkt aus dem neuesten Release lädt. Die Dateinamen stehen in `docs/theme/hooks.py` (`DOWNLOADS`);
+ändert sich ein Name in den Workflows, ändert er sich dort mit.
 
 - **Ein gemeldetes Gerät** (Issue-Vorlage „Auf meinem Gerät geprüft“) wird eine Zeile unter
   `geraete`: Gerät, Betriebssystem, Version der Widgets, Datum. Keine Namen von Personen.

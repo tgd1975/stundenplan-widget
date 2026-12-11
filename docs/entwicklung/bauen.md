@@ -233,7 +233,8 @@ kostenlosem Konto ggf. umbenennen – App und Widgets lesen die Kennung aus `ALT
 nehmen die Voreinstellung). Ohne Mac baut die CI (`macos-15`) Simulator-Version und IPA und
 legt Bildschirmfotos der Widget-Vorschau in hell und dunkel ab. Die Vorschau lässt sich auch im
 Simulator mit Startargumenten öffnen: `-preview medium|large`, `-preview-kinds timetable,all`,
-`-preview-theme saisonal`.
+`-preview-theme saisonal`, `-preview-zeit 2026-12-07T10:40` (feste Uhrzeit). „Nächste Stunde“ (`-preview-kinds next`)
+zeigt die Vorschau klein und mittel untereinander; die CI fotografiert sie zu sechs Tageszeiten.
 
 Das App-Symbol erzeugt `uv run tools/make_ios_icon.py`. Es zeichnet noch das alte Motiv und wird mit TD-20
 (iPhone-Gestaltung) auf das aktuelle umgestellt; bis dahin weicht es vom Android-Symbol ab.

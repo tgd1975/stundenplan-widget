@@ -1,11 +1,12 @@
 # Die Widgets
 
-Es gibt acht Widgets. Hier findest du das, das zu deiner Frage passt. Du kannst mehrere
+Es gibt neun Widgets. Hier findest du das, das zu deiner Frage passt. Du kannst mehrere
 gleichzeitig aufstellen, auch dasselbe zweimal.
 
 | Du willst wissen: | Dieses Widget |
 |---|---|
 | Was habe ich heute? Fällt etwas aus? | [Stundenplan](stundenplan.md) |
+| Was ist jetzt, und was kommt als Nächstes? | [Nächste Stunde](naechste-stunde.md) |
 | Was muss ich noch machen? | [Hausübungen](hausuebungen.md) |
 | Wann ist der nächste Test? | [Tests](tests.md) |
 | Was steht im Klassenbuch? | [Klassenbucheinträge](klassenbuch.md) |

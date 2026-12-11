@@ -96,6 +96,20 @@ enum Rules {
         }
     }
 
+    /**
+     * Der Stand-Text aller Widgets (stand_text in linux/untis.py, docs/DESIGN.md „Stand“): („Stand 09:12“, ab dem Vortag). Am selben
+     * Kalendertag wie `now` nur die Uhrzeit, am Tag davor „Stand gestern 16:30“, früher „Stand 12.12. 16:30“; ein Abruf in der Zukunft
+     * zählt als heute; ohne Abruf leer. Gezählt wird nach Kalendertagen, nicht nach 24 Stunden.
+     */
+    static func standText(_ fetched: DateTime?, _ now: DateTime) -> (text: String, old: Bool) {
+        guard let f = fetched else { return ("", false) }
+        let time = pad2(f.hour) + ":" + pad2(f.minute)
+        let diff = f.day.days(to: now.day)
+        if diff <= 0 { return (Texte.statusStand(time), false) }
+        if diff == 1 { return (Texte.statusStandGestern(time), true) }
+        return (Texte.statusStand("\(pad2(f.day.day)).\(pad2(f.day.month)). \(time)"), true)
+    }
+
     /** Auf n Zeichen kürzen (mit …), Zeilenumbrüche werden zu Leerzeichen. */
     static func cut(_ s: String?, _ n: Int) -> String {
         let t = (s ?? "").replacingOccurrences(of: "\n", with: " ")

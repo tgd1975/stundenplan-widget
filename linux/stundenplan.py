@@ -1,6 +1,6 @@
 """stundenplan-widget für Linux (Conky).
 
-Widgets: stundenplan, hausuebungen, tests, klassenbuch (Klassenbucheinträge), abwesenheiten, mitteilungen,
+Widgets: stundenplan, naechste (Nächste Stunde), hausuebungen, tests, klassenbuch (Klassenbucheinträge), abwesenheiten, mitteilungen,
 sammel (Bereiche nach Wahl untereinander), uebersicht (das Wichtigste).
 Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere Kinder.
 
@@ -29,7 +29,7 @@ und den Dialog im Terminal. Die Arbeit liegt in den Modulen daneben, jedes baut 
   widgets.py           Conky-Dateien, Anordnung, Fensterhöhe (X11), Prozesse
   diagnose.py          anonymisierte Diagnose, Angaben für den Fehlerbericht
 
-Nur Python-Standardbibliothek (ab 3.10). Inoffiziell, nicht mit der Untis GmbH verbunden.
+Nur Python-Standardbibliothek (ab 3.10). Ein eigenes Projekt, nicht von Untis.
 """
 import argparse
 import dataclasses
@@ -482,7 +482,7 @@ def install_hooks():
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="WebUntis-Widgets (inoffiziell): Stundenplan, Hausübungen, Tests, "
+    p = argparse.ArgumentParser(description="WebUntis-Widgets: Stundenplan, Hausübungen, Tests, "
                                             "Klassenbucheinträge, Abwesenheiten, Mitteilungen.")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup", help="Zugänge und Anzeige einrichten").set_defaults(fn=cmd_setup)

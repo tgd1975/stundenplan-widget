@@ -174,6 +174,48 @@ final class GemeinsamRegelnTests: XCTestCase {
         }
     }
 
+    // ---- Nächste Stunde und Stand (docs/DESIGN.md): die Stunden der Fälle stehen einmal in next_lesson_plaene
+
+    private func plaene() -> [String: [Lesson]] {
+        var out: [String: [Lesson]] = [:]
+        for p in abschnitt(doc, "next_lesson_plaene", mindestens: 10) { out[p.s("name")] = lessons(p["stunden"]) }
+        return out
+    }
+
+    private func nextRow(_ f: JSON) -> NextRow {
+        NextRow(key: f.s("key"), label: f.s("label"), subject: f.s("subject"), teacher: f.s("teacher"), room: f.s("room"),
+                roomAccent: f.s("room_accent") == "change" ? .orange : .none, strike: truthy(f["strike"]), sign: f.s("sign"),
+                change: f.s("change"), when: f.s("when"), date: f.i("date"), start: f.i("start"), end: f.i("end"))
+    }
+
+    func testNaechsteStunde() {
+        let plaene = plaene()
+        for f in abschnitt(doc, "next_lesson", mindestens: 40) {
+            let soll = f.obj("ergebnis") ?? JSON.object([:])
+            let ist = NextLesson.view(plaene[f.s("plan")] ?? [], zeit(f["jetzt"]), shortNames: truthy(f["kurznamen"]),
+                                      fetched: f.has("abruf") ? zeit(f["abruf"]) : nil)
+            let erwartet = NextView(state: NextState(rawValue: soll.s("state")) ?? .none, head: soll.s("head"),
+                                    rows: (soll.arr("rows") ?? []).map { nextRow($0) }, stand: soll.s("stand"),
+                                    standOld: truthy(soll["stand_old"]))
+            XCTAssertEqual(ist, erwartet, f.s("name"))
+        }
+    }
+
+    func testNaechsterWechsel() {
+        let plaene = plaene()
+        for f in abschnitt(doc, "next_change", mindestens: 10) {
+            XCTAssertEqual(NextLesson.change(plaene[f.s("plan")] ?? [], zeit(f["jetzt"])), zeit(f["ergebnis"]), f.s("name"))
+        }
+    }
+
+    func testStandText() {
+        for f in abschnitt(doc, "stand_text", mindestens: 10) {
+            let soll = f.obj("ergebnis") ?? JSON.object([:])
+            let ist = Rules.standText(f["abruf"] == .null ? nil : zeit(f["abruf"]), zeit(f["jetzt"]))
+            XCTAssertEqual([ist.text, "\(ist.old)"], [soll.s("text"), "\(truthy(soll["ab_dem_vortag"]))"], f.s("name"))
+        }
+    }
+
     func testOverview() {
         for f in abschnitt(doc, "overview") {
             let kinder = (f.arr("kinder") ?? []).map { kid($0) }

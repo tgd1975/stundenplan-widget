@@ -424,6 +424,13 @@ jobs:
             shoot $look 9-kompakt -preview large -preview-kinds timetable -preview-compact
             shoot $look 10-ueberfaellig -preview medium -preview-kinds homework -preview-overdue
             shoot $look 11-laufende-stunde -preview medium -preview-kinds timetable
+            # Nächste Stunde (klein und mittel in einem Bild): Pause mit Entfall und Raumwechsel, in der Stunde, vor der Schule, nach Schluss, Wochenende, Fest
+            shoot $look 12-naechste-pause -preview medium -preview-kinds next
+            shoot $look 13-naechste-jetzt -preview medium -preview-kinds next -preview-zeit 2026-12-07T10:40
+            shoot $look 14-naechste-vor-der-schule -preview medium -preview-kinds next -preview-zeit 2026-12-07T06:30
+            shoot $look 15-naechste-schluss -preview medium -preview-kinds next -preview-zeit 2026-12-07T16:00
+            shoot $look 16-naechste-wochenende -preview medium -preview-kinds next -preview-zeit 2026-12-12T10:00
+            shoot $look 17-naechste-feste -preview medium -preview-kinds next -preview-theme saisonal
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && env.FOTOS == 'true'

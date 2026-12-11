@@ -1,6 +1,6 @@
 # Mac
 
-Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, Hausübungen, Tests,
+Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, die nächste Stunde, Hausübungen, Tests,
 Klassenbucheinträge, Abwesenheiten und Mitteilungen. Du brauchst macOS 13 (Ventura) oder neuer und
 deinen [WebUntis-Zugang](zugaenge.md). Es geht mit Apple- und mit Intel-Prozessor.
 
@@ -69,7 +69,7 @@ kein ⚙. Alles andere steht in den Menüs.
 
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
-| Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
+| Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Nächste Stunde, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Beim Anmelden starten** | startet die App bei jeder Anmeldung |
@@ -83,6 +83,9 @@ kein ⚙. Alles andere steht in den Menüs.
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
 | | **Widget entfernen** | nimmt das Widget vom Schreibtisch |
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt steht nur da, wenn der Zugang eine Adresse hat |
+
+**Nächste Stunde** ist ein Widget wie die anderen. Was es zeigt, steht unter
+[Nächste Stunde](../widgets/naechste-stunde.md). Das Kind wählst du im Rechtsklick-Menü.
 
 Du verschiebst ein Widget, indem du es mit der Maus ziehst. Am rechten Rand ziehst du es breiter.
 Es merkt sich Platz und Breite.

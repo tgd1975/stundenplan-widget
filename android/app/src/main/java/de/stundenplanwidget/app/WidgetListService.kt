@@ -60,7 +60,11 @@ object RowViews {
     fun build(ctx: Context, row: Row, theme: ThemeState = ThemeState("standard")): RemoteViews {
         val dark = theme.isAlwaysDark
         if (row.type == RowType.SECTION || row.type == RowType.MORE || row.type == RowType.NOTE) return text(ctx, row, theme)
-        val rv = if (row.type == RowType.LESSON) lesson(ctx, row, dark) else item(ctx, row, dark)
+        val rv = when (row.type) {
+            RowType.LESSON -> lesson(ctx, row, dark)
+            RowType.NEXT -> next(ctx, row, dark)
+            else -> item(ctx, row, dark)
+        }
         accent(ctx, rv, row, theme)
         rv.setOnClickFillInIntent(R.id.row, Intent().putExtra(OpenUntisActivity.EXTRA_ACCOUNT, row.accountId))
         return rv
@@ -74,7 +78,9 @@ object RowViews {
         val dark = theme.isAlwaysDark
         val rv = RemoteViews(ctx.packageName, if (r.type == RowType.SECTION) R.layout.section else R.layout.note)
         rv.setTextViewText(R.id.subject, r.title)
-        if (r.type == RowType.SECTION) {
+        if (r.type == RowType.SECTION && r.titleAccent == Accent.NONE) {
+            Stil.text(ctx, rv, R.id.subject, R.color.ink, dark)   // Überschrift von „Nächste Stunde“: fett in ink
+        } else if (r.type == RowType.SECTION) {
             if (!theme.isVivid) Stil.text(ctx, rv, R.id.subject, R.color.accent, dark)
             else if (Build.VERSION.SDK_INT >= 31)
                 rv.setColorInt(R.id.subject, "setTextColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
@@ -115,13 +121,14 @@ object RowViews {
         if (Build.VERSION.SDK_INT >= 31) rv.setColorInt(R.id.bar, "setColorFilter", light, night)
         else rv.setInt(R.id.bar, "setColorFilter", if (WidgetRenderer.isDark(ctx)) night else light)
         if (!theme.isVivid) return
-        if (r.type == RowType.LESSON && r.current) rv.setInt(R.id.row, "setBackgroundResource", Themes.current(theme.key))
+        if ((r.type == RowType.LESSON || r.type == RowType.NEXT) && r.current)
+            rv.setInt(R.id.row, "setBackgroundResource", Themes.current(theme.key))
         if (r.faded) return
-        val texts = if (r.type == RowType.LESSON) listOfNotNull(
-            R.id.start.takeIf { r.current }, R.id.end.takeIf { r.current && !r.compact },
-        ) else listOfNotNull(
-            R.id.left.takeIf { r.leftAccent == Accent.BLUE }, R.id.icon.takeIf { r.iconAccent == Accent.BLUE },
-        )
+        val texts = when (r.type) {
+            RowType.LESSON -> listOfNotNull(R.id.start.takeIf { r.current }, R.id.end.takeIf { r.current && !r.compact })
+            RowType.NEXT -> emptyList()   // „Jetzt“ ist gedämpft wie die anderen Beschriftungen, next.xml hat kein Symbol
+            else -> listOfNotNull(R.id.left.takeIf { r.leftAccent == Accent.BLUE }, R.id.icon.takeIf { r.iconAccent == Accent.BLUE })
+        }
         for (view in texts) {
             if (Build.VERSION.SDK_INT >= 31)
                 rv.setColorInt(view, "setTextColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
@@ -165,6 +172,35 @@ object RowViews {
         } else {
             rv.setViewVisibility(R.id.pill, View.GONE)
         }
+        return rv
+    }
+
+    /**
+     * „Nächste Stunde“ (next.xml): Balken | Beschriftung | Fach Lehrkraft … Raum / Zeit / Änderung. Die laufende Stunde liegt auf
+     * dem Hintergrund der Zeile (row_current), ein Entfall steht durchgestrichen und rot mit „✗ Entfall“ rechts, eine Änderung
+     * mit Zeichen und Wort in change (Grundsatz 3: nie nur Farbe).
+     */
+    private fun next(ctx: Context, r: Row, dark: Boolean): RemoteViews {
+        val rv = RemoteViews(ctx.packageName, R.layout.next)
+        rv.setInt(R.id.row, "setBackgroundResource", if (r.current) R.drawable.row_current else 0)
+        bar(rv, r.bar)
+        rv.setTextViewText(R.id.left, r.left)
+        rv.setViewVisibility(R.id.left, if (r.left.isNotEmpty()) View.VISIBLE else View.GONE)
+        color(ctx, rv, r, R.id.left, r.leftAccent, R.color.muted, dark)
+        rv.setTextViewText(R.id.subject, WidgetRenderer.styled(r.title, 0, strike = r.strike))
+        color(ctx, rv, r, R.id.subject, r.titleAccent, R.color.ink, dark)
+        rv.setTextViewText(R.id.extra, r.extra)
+        rv.setViewVisibility(R.id.extra, if (r.extra.isNotEmpty()) View.VISIBLE else View.GONE)
+        color(ctx, rv, r, R.id.extra, Accent.NONE, R.color.muted, dark)
+        rv.setTextViewText(R.id.room, r.right)
+        rv.setViewVisibility(R.id.room, if (r.right.isNotEmpty()) View.VISIBLE else View.GONE)
+        color(ctx, rv, r, R.id.room, r.rightAccent, R.color.muted, dark)
+        rv.setTextViewText(R.id.detail, r.detail)
+        rv.setViewVisibility(R.id.detail, if (r.detail.isNotEmpty()) View.VISIBLE else View.GONE)
+        color(ctx, rv, r, R.id.detail, Accent.NONE, R.color.muted, dark)
+        rv.setTextViewText(R.id.note, r.note)
+        rv.setViewVisibility(R.id.note, if (r.note.isNotEmpty()) View.VISIBLE else View.GONE)
+        color(ctx, rv, r, R.id.note, r.noteAccent, R.color.change, dark)
         return rv
     }
 

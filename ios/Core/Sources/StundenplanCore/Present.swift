@@ -13,6 +13,7 @@ enum Accent: Equatable {
 
 enum WidgetKind: String, CaseIterable, Codable {
     case timetable = "timetable"
+    case next = "next"
     case homework = "homework"
     case exams = "exams"
     case classreg = "classreg"
@@ -26,6 +27,7 @@ enum WidgetKind: String, CaseIterable, Codable {
     var title: String {
         switch self {
         case .timetable: return Texte.bereichStundenplan
+        case .next: return Texte.bereichNaechsteStunde
         case .homework: return Texte.bereichHausuebungen
         case .exams: return Texte.bereichTests
         case .classreg: return Texte.bereichKlassenbuch
@@ -96,8 +98,11 @@ struct Look: Equatable {
     var birthdays: [String: String] = [:]
 }
 
-/** section: Abschnittsüberschrift der Liste (Sammel), more: „+ N weitere“, note: Hinweis eines Abschnitts (leer, Fehler). */
-enum RowType: Equatable { case lesson, item, section, more, note }
+/**
+ * section: Abschnittsüberschrift der Liste (Sammel), more: „+ N weitere“, note: Hinweis eines Abschnitts (leer, Fehler),
+ * next: eine Zeile von „Nächste Stunde“ (Jetzt, Pause, Dann, Danach), heading: deren Überschrift („Schluss für heute“).
+ */
+enum RowType: Equatable { case lesson, item, section, more, note, next, heading }
 
 /** Was Tippen auf den Hinweistext (leere Liste) bewirkt. */
 enum EmptyAction: Equatable { case refresh, setup, configure }
@@ -131,6 +136,22 @@ struct Row: Equatable {
     var accountId = ""                 // Tippen öffnet WebUntis dieses Zugangs
     var count = 0                      // more: wie viele Einträge weggelassen sind
     var compact = false                // lesson: kompakte Sicht, eine Zeile; start = „08:00–08:45“, end und detail leer
+    /**
+     * next: `key` (now, pause, next, after), `left` = Jetzt/Pause/Dann/Danach, `title` = Fach (bei der Pause „bis 09:50“), `detail` =
+     * Lehrkraft, `right` = Raum (bei Entfall „✗ Entfall“, rot), `when` = Zeit („2. Stunde, bis 09:35“), `change` = „⇄ Raum 112 statt 105“
+     * (orange; ⇄ und ✗ stehen immer mit dem Wort, Grundsatz 3 des Konzepts).
+     */
+    var key = ""
+    var when = ""
+    var change = ""
+    /** next, kleine Form: die Zeit ohne Stundennummer („bis 09:35“ statt „2. Stunde, bis 09:35“); sonst wie `when`. */
+    var whenShort = ""
+
+    /**
+     * Der Balken der laufenden Stunde steht im Akzent (Blau, bei einer Farbvorlage deren Akzent) nur ohne Status: Entfall, Prüfung und
+     * Änderung vor „läuft“ (Rot, Violett, Orange – wie auf allen Plattformen, auch im Stundenplan).
+     */
+    var barUsesAccent: Bool { current && !strike && (bar == .none || bar == .blue) }
 }
 
 struct Screen: Equatable {
@@ -145,6 +166,8 @@ struct Screen: Equatable {
     var empty = ""
     var error = ""
     var status = ""
+    /** `status` ist ein Stand ab dem Vortag („Stand gestern 16:30“): die kleinen Formen zeigen den Stand nur dann. */
+    var statusOld = false
     var action: EmptyAction = .refresh
     var theme = ThemeState(key: "standard")
     var kidIndex = 0
@@ -203,7 +226,8 @@ enum Present {
         let all = allKids(accounts, aliases)
         let kids = selectKids(all, spec.kid)
         let relevant = (kids.isEmpty || spec.isAll) ? accounts : accounts.filter { a in kids.contains { $0.accountId == a.id } }
-        let status = self.status(relevant, now, loading)
+        let stand = standInfo(relevant, now, loading)
+        let status = stand.text
         // Fehler aller Zugänge, nicht nur der gezeigten: ein kaputter Zugang fällt in jedem Widget auf (TD-54)
         let error = loading ? "" : accountErrors(accounts, accounts.count > 1)
         let noData = mitHinweis(Texte.leerKeineDaten, Texte.hinweisZumLaden)
@@ -259,6 +283,20 @@ enum Present {
         let kid = kids[idx]
         let kidName = all.count > 1 ? kid.name : ""
         let kidPos = kids.count > 1 ? Texte.kopfKindNummer(idx + 1, kids.count) : ""
+        if kind == .next {
+            // Nächste Stunde: aus den Stunden des Kindes und der Uhrzeit, ohne neuen Abruf (docs/DESIGN.md)
+            let secError = sectionError("timetable", kid, accounts)
+            var err = error
+            if let e = secError, !e.isEmpty {
+                err = [Texte.fehlerBereichZeile(Rules.sectionTitles["timetable"] ?? "timetable", e), err].filter { !$0.isEmpty }.joined(separator: "\n")
+            }
+            // ohne eine einzige Stunde und mit Fehler wüssten wir „keine Stunden in den nächsten zwei Wochen“ nicht
+            let unknown = noTimetableAndError("timetable", kid) && !(secError ?? "").isEmpty
+            let rows = unknown ? [] : nextRows(NextLesson.view(kid.data.lessons, now, shortNames: display.shortNames), display, kid.accountId)
+            return Screen(title: kind.title, date: todayText, kidName: kidName, kidPos: kidPos, canSwitch: kids.count > 1,
+                          rows: rows, error: err, status: status, statusOld: stand.old,
+                          theme: theme, kidIndex: idx, kidCount: kids.count)
+        }
         if kind == .combined {
             // Liste: die gewählten Bereiche untereinander (wie das Sammelwidget unter Linux)
             var rows: [Row] = []
@@ -396,7 +434,8 @@ enum Present {
             switch r.type {
             case .lesson, .item: return n + 1
             case .more: return n + r.count
-            case .section, .note: return n
+            case .next: return n + 1
+            case .section, .note, .heading: return n
             }
         }
         let errors = cut.filter { $0.type == .note && $0.titleAccent == .red }.map { $0.title }
@@ -438,12 +477,53 @@ enum Present {
             .map { multi ? Texte.fehlerKontoZeile($0.user, $0.data.error) : Texte.fehlerZeile($0.data.error) }.joined(separator: "\n")
     }
 
-    static func status(_ accounts: [AccountView], _ now: DateTime, _ loading: Bool) -> String {
-        if loading { return Texte.statusAktualisiere }
-        guard let fetched = accounts.map({ $0.data.fetchedAt }).filter({ $0 > 0 }).min() else { return "" }
-        let t = DateTime(millis: fetched)
-        let time = Rules.pad2(t.hour) + ":" + Rules.pad2(t.minute)
-        return Texte.statusStand(t.day == now.day ? time : "\(Rules.pad2(t.day.day)).\(Rules.pad2(t.day.month)). \(time)")
+    /** Der Stand aller gezeigten Zugänge (der älteste Abruf, `Rules.standText`); läuft gerade ein Abruf, „Aktualisiere …“. */
+    static func standInfo(_ accounts: [AccountView], _ now: DateTime, _ loading: Bool) -> (text: String, old: Bool) {
+        if loading { return (Texte.statusAktualisiere, false) }
+        guard let fetched = accounts.map({ $0.data.fetchedAt }).filter({ $0 > 0 }).min() else { return ("", false) }
+        return Rules.standText(DateTime(millis: fetched), now)
+    }
+
+    static func status(_ accounts: [AccountView], _ now: DateTime, _ loading: Bool) -> String { standInfo(accounts, now, loading).text }
+
+    // ------------------------------------------------------------------ Nächste Stunde
+
+    /** Die Zeilen von „Nächste Stunde“ (NextView → Row): Überschrift, dann je Zeile Jetzt, Pause, Dann, Danach. */
+    static func nextRows(_ v: NextView, _ display: Display, _ accountId: String = "") -> [Row] {
+        var rows: [Row] = []
+        if !v.head.isEmpty { rows.append(Row(type: .heading, title: v.head, accountId: accountId)) }
+        for r in v.rows {
+            if r.key == "pause" {
+                rows.append(Row(type: .next, title: r.when, titleAccent: .gray, left: r.label, accountId: accountId, key: r.key))
+                continue
+            }
+            let changed = !r.sign.isEmpty && !r.strike
+            rows.append(Row(type: .next, title: r.subject, titleAccent: r.strike ? .red : .none, current: r.key == "now",
+                            bar: r.strike ? .red : changed ? .orange : .none, left: r.label, strike: r.strike,
+                            detail: display.showTeacher && !r.strike ? r.teacher : "",
+                            right: r.strike ? "\(r.sign) \(r.change)" : r.room,
+                            rightAccent: r.strike ? .red : r.roomAccent, accountId: accountId, key: r.key, when: r.when,
+                            change: changed ? "\(r.sign) \(r.change)" : "",
+                            whenShort: r.key == "now" ? Texte.naechsteBis(Rules.hhmm(r.end)) : r.when))
+        }
+        return rows
+    }
+
+    /**
+     * Welche Zeilen von „Nächste Stunde“ ein Widget zeigt: die Überschrift immer, von den Zeilen höchstens `limit` (mindestens eine).
+     * Die kleine Form (Klein, auch in StandBy) zeigt Jetzt und Dann bzw. Pause und Dann; vor der Schule, nach Schluss und in den
+     * Ferien nur Dann (beide Stunden stehen im Mittel-Widget).
+     */
+    static func fitNext(_ rows: [Row], small: Bool, limit: Int) -> [Row] {
+        let lines = rows.filter { $0.type == .next }
+        let cap = small ? (lines.first.map { $0.key == "now" || $0.key == "pause" } == true ? 2 : 1) : lines.count
+        var left = max(1, min(cap, limit))
+        return rows.filter { r in
+            if r.type != .next { return true }
+            if left == 0 { return false }
+            left -= 1
+            return true
+        }
     }
 
     // ------------------------------------------------------------------ Zeilen

@@ -83,7 +83,7 @@ partial class T
         Check("Abwesenheiten: keine bei nur Einträgen", Views.AbsenceRows(new List<ClassregItem> { e }, today, 12).Count == 0, "");
         Check("Bereichstitel wie in WebUntis", Views.SectionTitle("classreg") == "Klassenbucheinträge" && Views.SectionTitle("absences") == "Abwesenheiten"
               && Views.SectionTitle("messages") == "Mitteilungen", Views.SectionTitle("classreg"));
-        Check("Widget-Arten", string.Join(",", Config.Kinds) == "timetable,homework,exams,classreg,absences,messages,all,overview"
+        Check("Widget-Arten", string.Join(",", Config.Kinds) == "timetable,next,homework,exams,classreg,absences,messages,all,overview"
               && Config.KindTitle("classreg") == "Klassenbucheinträge" && Config.KindTitle("absences") == "Abwesenheiten" && Config.KindTitle("messages") == "Mitteilungen",
               string.Join(",", Config.Kinds));
 

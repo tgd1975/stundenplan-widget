@@ -24,6 +24,7 @@ namespace StundenplanWidget
         public const string BereichHausuebungen = "Hausübungen";
         public const string BereichKlassenbuch = "Klassenbucheinträge";
         public const string BereichMitteilungen = "Mitteilungen";
+        public const string BereichNaechsteStunde = "Nächste Stunde";
         public const string BereichStundenplan = "Stundenplan";
         public const string BereichTests = "Tests";
         public const string BereichUebersicht = "Übersicht";
@@ -108,7 +109,7 @@ namespace StundenplanWidget
         public const string EinstInfo = "Info";
         public const string EinstInfoBeschreibung = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch.";
         public const string EinstInfoCopyright = "© 2026 tgd1975 · MIT-Lizenz";
-        public const string EinstInfoInoffiziell = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.";
+        public const string EinstInfoInoffiziell = "stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.";
         public const string EinstInfoTitel = "Info zu Stundenplan-Widget";
         public static string EinstInfoVersion(string version)
         {
@@ -365,6 +366,39 @@ namespace StundenplanWidget
         public const string MenueWidgetHinzufuegen = "Widget hinzufügen";
         public const string MitteilungNachrichtDesTages = "Nachricht des Tages";
         public const string MitteilungStandard = "Mitteilung";
+        public static string NaechsteBis(string zeit)
+        {
+            return "bis " + zeit;
+        }
+        public const string NaechsteDanach = "Danach";
+        public const string NaechsteDann = "Dann";
+        public const string NaechsteJetzt = "Jetzt";
+        public static string NaechsteKeineStundenBis(string tag)
+        {
+            return "Keine Stunden bis " + tag;
+        }
+        public const string NaechstePause = "Pause";
+        public static string NaechsteRaumStatt(string raum, string alt)
+        {
+            return "Raum " + raum + " statt " + alt;
+        }
+        public const string NaechsteSchluss = "Schluss für heute";
+        public static string NaechsteStundeBeginn(string nr, string zeit)
+        {
+            return nr + ". Stunde " + zeit;
+        }
+        public static string NaechsteStundeBis(string nr, string zeit)
+        {
+            return nr + ". Stunde, bis " + zeit;
+        }
+        public static string NaechsteTagBeginn(string tag, string zeit)
+        {
+            return tag + " " + zeit;
+        }
+        public static string NaechsteVertretungStatt(string name)
+        {
+            return "Vertretung statt " + name;
+        }
         public const string Passwort = "Passwort";
         public const string PlattformWindows = "Windows";
         public const string RelativGestern = "gestern";
@@ -403,6 +437,10 @@ namespace StundenplanWidget
         public static string StatusStand(string zeit)
         {
             return "Stand " + zeit;
+        }
+        public static string StatusStandGestern(string zeit)
+        {
+            return "Stand gestern " + zeit;
         }
         public static string StundeLehrkraftStatt(string name)
         {
@@ -510,6 +548,7 @@ namespace StundenplanWidget
             return "+ " + n.ToString() + " weitere";
         }
         public const string WidgetSammel = "Sammel";
+        public const string WidgetartNaechsteStundeInfo = "Was jetzt ist und was als Nächstes kommt: Stunde, Pause, dann.";
         public const string WinBit32 = "32-Bit";
         public const string WinBit64 = "64-Bit";
         public static string WinDebugDotnet(string version)

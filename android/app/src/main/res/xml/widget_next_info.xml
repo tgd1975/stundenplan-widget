@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nächste Stunde: von 2 × 2 bis 4 × 3 Zellen. Klein zeigt Jetzt (bzw. Pause) und Dann, groß alle Zeilen (WidgetRenderer.nextSize). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="de.stundenplanwidget.app.WidgetConfigActivity"
+    android:description="@string/widgetart_naechste_stunde_info"
+    android:initialLayout="@layout/widget"
+    android:maxResizeHeight="300dp"
+    android:maxResizeWidth="400dp"
+    android:minHeight="110dp"
+    android:minResizeHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minWidth="110dp"
+    android:previewLayout="@layout/widget_preview_next"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellHeight="2"
+    android:targetCellWidth="4"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen"
+    android:widgetFeatures="reconfigurable" />

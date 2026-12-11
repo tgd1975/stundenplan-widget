@@ -32,6 +32,7 @@ enum Texte {
     static let bereichHausuebungen = "Hausübungen"
     static let bereichKlassenbuch = "Klassenbucheinträge"
     static let bereichMitteilungen = "Mitteilungen"
+    static let bereichNaechsteStunde = "Nächste Stunde"
     static let bereichStundenplan = "Stundenplan"
     static let bereichTests = "Tests"
     static let bereichUebersicht = "Übersicht"
@@ -174,7 +175,7 @@ enum Texte {
     static let einstInfoBeschreibung = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Home-Bildschirm."
     #endif
     static let einstInfoCopyright = "© 2026 tgd1975 · MIT-Lizenz"
-    static let einstInfoInoffiziell = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden."
+    static let einstInfoInoffiziell = "stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH."
     #if !os(iOS)
     static let einstInfoTitel = "Info"
     #endif
@@ -658,6 +659,32 @@ enum Texte {
     #endif
     static let mitteilungNachrichtDesTages = "Nachricht des Tages"
     static let mitteilungStandard = "Mitteilung"
+    static func naechsteBis(_ zeit: String) -> String {
+        "bis \(zeit)"
+    }
+    static let naechsteDanach = "Danach"
+    static let naechsteDann = "Dann"
+    static let naechsteJetzt = "Jetzt"
+    static func naechsteKeineStundenBis(_ tag: String) -> String {
+        "Keine Stunden bis \(tag)"
+    }
+    static let naechstePause = "Pause"
+    static func naechsteRaumStatt(_ raum: String, _ alt: String) -> String {
+        "Raum \(raum) statt \(alt)"
+    }
+    static let naechsteSchluss = "Schluss für heute"
+    static func naechsteStundeBeginn(_ nr: String, _ zeit: String) -> String {
+        "\(nr). Stunde \(zeit)"
+    }
+    static func naechsteStundeBis(_ nr: String, _ zeit: String) -> String {
+        "\(nr). Stunde, bis \(zeit)"
+    }
+    static func naechsteTagBeginn(_ tag: String, _ zeit: String) -> String {
+        "\(tag) \(zeit)"
+    }
+    static func naechsteVertretungStatt(_ name: String) -> String {
+        "Vertretung statt \(name)"
+    }
     static let passwort = "Passwort"
     static let plattformIos = "iPhone oder iPad"
     static let plattformMac = "Mac"
@@ -719,6 +746,9 @@ enum Texte {
     static let statusAktualisiere = "Aktualisiere …"
     static func statusStand(_ zeit: String) -> String {
         "Stand \(zeit)"
+    }
+    static func statusStandGestern(_ zeit: String) -> String {
+        "Stand gestern \(zeit)"
     }
     static func stundeLehrkraftStatt(_ name: String) -> String {
         "statt \(name)"
@@ -816,6 +846,7 @@ enum Texte {
     #if !os(macOS)
     static let widgetartMitteilungenInfo = "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (einstellbar)."
     #endif
+    static let widgetartNaechsteStundeInfo = "Was jetzt ist und was als Nächstes kommt: Stunde, Pause, dann."
     #if !os(macOS)
     static let widgetartSammelInfo = "Mehrere Bereiche an einem Platz, als Liste – du wählst, welche."
     #endif

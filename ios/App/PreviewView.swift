@@ -2,7 +2,7 @@ import SwiftUI
 import WidgetKit
 
 /**
- * Vorschau aller acht Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
+ * Vorschau aller neun Widgets in der App – mit den eigenen Daten oder (ohne Zugang) mit Beispieldaten.
  * Startargumente für Bildschirmfotos in der CI: -preview [medium|large] [-preview-kinds timetable,all,…]
  * [-preview-sections classreg,absences,…] (Bereiche des Sammelwidgets, sonst alle)
  * [-preview-compact] (Stundenplan eine Zeile je Stunde; das Sammelwidget ist wie neu eingerichtet immer kompakt) [-preview-overdue] (Hausübungen mit überfälligen)
@@ -47,7 +47,13 @@ struct PreviewView: View {
                 ForEach(kinds, id: \.self) { kind in
                     VStack(alignment: .leading, spacing: 4) {
                         Text(kind.title).font(.footnote.weight(.semibold)).foregroundStyle(.secondary)
-                        WidgetCard(kind: kind, family: large ? .systemLarge : .systemMedium, demo: demo)
+                        if kind == .next {
+                            // „Nächste Stunde“ gibt es nur klein und mittel (auch in StandBy)
+                            WidgetCard(kind: kind, family: .systemSmall, demo: demo)
+                            WidgetCard(kind: kind, family: .systemMedium, demo: demo)
+                        } else {
+                            WidgetCard(kind: kind, family: large ? .systemLarge : .systemMedium, demo: demo)
+                        }
                     }
                 }
             }
@@ -59,7 +65,7 @@ struct PreviewView: View {
     }
 }
 
-/** Ein Widget in Originalgröße (iPhone 15/16: mittel 338 × 158, groß 338 × 354 Punkte). */
+/** Ein Widget in Originalgröße (iPhone 15/16: klein 158 × 158, mittel 338 × 158, groß 338 × 354 Punkte). */
 struct WidgetCard: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.colorScheme) private var scheme
@@ -90,7 +96,7 @@ struct WidgetCard: View {
         let s = Present.screen(kind, accounts, demo ? [:] : cfg.aliases, cfg.display, spec, now, look: look)
         ScreenView(screen: s, kind: kind, stateKey: "preview", family: family, interactive: false)
             .padding(14)
-            .frame(width: 338, height: family == .systemLarge ? 354 : 158, alignment: .top)
+            .frame(width: family == .systemSmall ? 158 : 338, height: family == .systemLarge ? 354 : 158, alignment: .top)
             .clipped()
             .background(Color(rgb: Tokens.of(s.theme, dark: scheme == .dark).bg))
             .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))

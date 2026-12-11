@@ -7,6 +7,7 @@ Kind oder für „alle“.
 | Widget | Inhalt |
 |---|---|
 | **Stundenplan** | heutiger Schultag; nach dem Ende der letzten (nicht entfallenen) Stunde der nächste („Morgen“, am Freitagnachmittag „Montag“, nach den Ferien das Datum). Stundennummer, Uhrzeit, Fach, Raum, Lehrkraft, Hinweise; Doppelstunden zusammengefasst; Entfall rot/durchgestrichen, Vertretung/Raumänderung orange, Prüfungen violett, laufende Stunde hervorgehoben |
+| **Nächste Stunde** | beantwortet „was ist jetzt, wohin geht es als Nächstes?“ für ein Kind: **Jetzt** (laufende Stunde mit Hintergrund, „3. Stunde, bis 10:35“), in der Pause **Pause** („bis 10:50“), dazu **Dann** und **Danach** (das ist, wenn Dann entfällt, die nächste stattfindende Stunde desselben Tages). Je Zeile Fach, Lehrkraft, Raum; Entfall mit **✗ Entfall** rechts statt des Raums (Fach durchgestrichen, rot), Änderungen mit **⇄** und Wort („Raum 112 statt 105“, „Vertretung statt MUE“, orange). Vor der Schule „1. Stunde 07:50“, nach der letzten Stunde „Schluss für heute“ mit dem nächsten Schultag, an freien Tagen „Keine Stunden bis morgen“. Rechnet nur aus den geladenen Stunden und der Uhr (`Views.NextLesson`): der Stundenwechsel erscheint genau zur vollen Minute ohne neuen Abruf (Wecker auf `Views.NextChange`, `WidgetApp.ArmChangeTimer`; zusätzlich zeichnet der 15-Sekunden-Takt neu) |
 | **Hausübungen** | offene nach Fälligkeit (heute/morgen fällig: orange), danach erledigte ausgegraut mit ✓ |
 | **Tests** | ab heute: Datum, Uhrzeit, Fach, Art, Stoff, Raum (in ≤ 3 Tagen: violett) |
 | **Klassenbucheinträge** | Klassenbucheinträge der letzten 30 Tage, neueste zuerst (Grund, Fach, Text) |
@@ -14,6 +15,9 @@ Kind oder für „alle“.
 | **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉) – ungelesene immer, gelesene 14 Tage lang (Menü **Gelesene ausblenden**: 3, 7, 14 Tage, nie = 30 Tage); Ungelesenes blau markiert. Gehört zum Zugang: bei „alle“ die Mitteilungen aller Zugänge zusammen |
 | **Sammelwidget** | mehrere Bereiche als Liste untereinander – du wählst, welche (der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“); Kompakt ist beim neuen Sammelwidget eingeschaltet |
 | **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag – bei mehreren Kindern mit Vorname |
+
+Der **Stand** unten rechts steht in jedem Widget als „Stand 09:12“, am Tag nach dem letzten Abruf als „Stand gestern 16:30“, davor
+mit Datum („Stand 12.12. 16:30“; `Views.StandText`, bei mehreren Zugängen der älteste Abruf).
 
 Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Android und Linux).
 
@@ -63,10 +67,10 @@ Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 | ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
 | Doppelklick | WebUntis im Browser öffnen |
 | Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
-| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (acht Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Info**, **Beenden** |
+| Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (neun Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Info**, **Beenden** |
 | Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
-„Alle“ heißt bei Stundenplan, Hausübungen, Tests, Klassenbucheinträgen, Abwesenheiten und Sammelwidget:
+„Alle“ heißt bei Stundenplan, Nächste Stunde, Hausübungen, Tests, Klassenbucheinträgen, Abwesenheiten und Sammelwidget:
 zwischen den Kindern wechseln. Bei der Übersicht: alle Kinder gemeinsam in einer Liste, jeweils mit
 Vorname. Mitteilungen gehören zum WebUntis-Zugang: ein bestimmtes Kind wählt dessen Zugang, „Alle“
 zeigt die Mitteilungen aller Zugänge zusammen.
@@ -106,8 +110,8 @@ Schule einen der beiden, steht der Fehler nur dort. Anmelde- und Verbindungsfehl
 ## Info
 
 Im Menü des Infobereichs (und im Rechtsklick-Menü der Widgets) und im Einstellungsfenster (Knopf **Info**):
-Symbol, Name und Version, Beschreibung („Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.“ – „Keine
-Werbung, kein Tracking, keine Server außer WebUntis.“), Links zur Website, zur Anleitung für Windows, zum Quelltext, zu
+Symbol, Name und Version, Beschreibung („stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind
+Marken der Untis GmbH.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“), Links zur Website, zur Anleitung für Windows, zum Quelltext, zu
 „Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon ausgefüllt: Plattform, Gerät aus den
 BIOS-Angaben, Windows-Version, Version; `AboutInfo.DeviceLink`; alle in der Tintenfarbe `accent`), dann © 2026 tgd1975 mit MIT-Lizenz (Text unter „Lizenztext anzeigen“).
 Unter **Fehlerbehandlung** stehen die Versionen von Widget, Windows und .NET Framework – ohne Namen, Schulen oder
@@ -191,7 +195,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
 - Quelltext (C# 5, ohne Zusatzbibliotheken, flach in `src/`), geteilt in einen **Kern** ohne WinForms und System.Drawing
   und die **Oberfläche**. Kern: `Model.cs` (Datenmodell, JSON), `RawJson.cs` (Zahlen der Antworten als Text),
   `UntisSession.cs` (JSON-RPC, REST, Sitzung), `UntisApi.cs` (Abruf eines Zugangs), `Fetch.cs` (Abruf aller Zugänge),
-  `Parse.cs` (Parser), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Übersicht), `Present.cs` (was ein Widget
+  `Parse.cs` (Parser), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Übersicht, Nächste Stunde, Stand), `Present.cs` (was ein Widget
   zeigt, als reines Modell mit Tönen), `Refresh.cs` (wann geladen wird), `Palette.cs` (Farben aus
   `docs/gestaltung/tokens.json`), `Layout.cs` (Anordnung, Kürzen bei fester Höhe), `Feste.cs` (Jahreszeiten, Feste,
   Geburtstage), `Config.cs` (Einstellungen), `Cache.cs` (Zwischenspeicher), `Secrets.cs` (DPAPI), `SessionLock.cs`
@@ -215,10 +219,10 @@ Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnos
 `gemeinsam/faelle/diagnose.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
 kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
 Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „+ N weitere“),
-Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln, Auslesen, Feste, Diagnose;
+Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln mit `next_lesson`, `next_change` und `stand_text`, Auslesen, Feste, Diagnose;
 `tests/Gemeinsam.cs`), `Palette` gegen `docs/gestaltung/tokens.json`, `Present` (was ein Widget zeigt, Töne) und `Refresh` (wann
 geladen wird, darunter: nach „Benutzername oder Passwort falsch“ und „Schule nicht gefunden“ kein automatischer Abruf, alter Stand
-bleibt). `tests/Bilder.cs` zeichnet alle Widget-Arten (und drei Designs) hell und dunkel in Bitmaps, wenn `STUNDENPLAN_BILDER` auf
+bleibt). `tests/Bilder.cs` zeichnet alle Widget-Arten (dazu „Nächste Stunde“ in der Pause und nach der letzten Stunde, und drei Designs) hell und dunkel in Bitmaps, wenn `STUNDENPLAN_BILDER` auf
 einen Ordner zeigt; `tests\ci.cmd` übersetzt außerdem den Kern allein ohne WinForms und System.Drawing. Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):

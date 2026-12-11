@@ -9,10 +9,10 @@ Dein Schultag aus WebUntis steht auf dem Startbildschirm oder Desktop, ohne eine
 </div>
 <div class="sw-erklaerung" markdown>
 
-- Die Widgets zeigen **Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und
-  Mitteilungen**.
+- Die Widgets zeigen **Stundenplan, die nächste Stunde, Hausübungen, Tests, Klassenbucheinträge,
+  Abwesenheiten und Mitteilungen**.
 - Sie sind für Schülerinnen, Schüler und Eltern, auch mit **mehreren Kindern**.
-- Sie **kosten nichts**.
+- Sie **kosten nichts** und sind **Open Source**.
 
 </div>
 </div>
@@ -54,7 +54,7 @@ stundenplan-widget ist ein Open-Source-Projekt und lebt von deiner Mithilfe. Ob 
 deinem Gerät laufen, wissen wir nur von dir.
 [Melde dein Gerät](anleitung/geprueft.md#dein-gerat-fehlt).
 
-!!! info "Inoffizielles Projekt"
-    stundenplan-widget gehört nicht zur Untis GmbH und wird nicht von ihr unterstützt. „Untis“
-    und „WebUntis“ sind Marken der Untis GmbH. Die Widgets nutzen deinen eigenen WebUntis-Zugang.
+!!! info "Nicht von Untis"
+    stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis
+    und WebUntis sind Marken der Untis GmbH. Die Widgets nutzen deinen eigenen WebUntis-Zugang.
     Benutzername und Passwort bleiben auf deinem Gerät.

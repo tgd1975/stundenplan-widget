@@ -148,6 +148,25 @@ data class OverviewItem(
     val source: String = "",    // Zugang, aus dem der Eintrag kommt (RFB-22); "" = unbekannt
 )
 
+/**
+ * Eine Zeile von „Nächste Stunde“ (NextRow in linux/untis.py). key: now, pause, next, after. [roomAccent]: „change“ bei
+ * geändertem Raum, sonst leer. [sign] ✗ bei Entfall, ⇄ bei einer Änderung – immer mit dem Wort in [change] (Grundsatz 3).
+ * [whenText]: „2. Stunde, bis 09:35“, „bis 09:50“, „1. Stunde 07:50“, „morgen 07:50“ – oder leer. [start]/[end] als hmm (745 = 07:45); bei der
+ * Pause ist start der Beginn der nächsten Stunde und end 0.
+ */
+data class NextRow(
+    val key: String, val label: String, val subject: String = "", val teacher: String = "", val room: String = "",
+    val roomAccent: String = "", val strike: Boolean = false, val sign: String = "", val change: String = "",
+    val whenText: String = "", val date: Int = 0, val start: Int = 0, val end: Int = 0,
+)
+
+/**
+ * Was „Nächste Stunde“ zeigt (NextView in linux/untis.py). state: before, now, pause, after, none. [head]: Überschrift bei after
+ * und none, sonst leer. [stand]: „Stand 09:12“ (leer ohne Abruf), [standOld]: ab dem Vortag (die kleinen Formen zeigen es nur dann).
+ */
+data class NextView(val state: String, val head: String = "", val rows: List<NextRow> = emptyList(),
+                    val stand: String = "", val standOld: Boolean = false)
+
 data class DayView(
     val date: LocalDate,
     val isToday: Boolean,

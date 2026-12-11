@@ -8,7 +8,8 @@ den Tests; echte Zugangsdaten gibt es nicht (SI-7). Den Mock auf http erlaubt nu
 
   - Conky: ein Stundenplan-Widget hell und dunkel in einem eigenen Xvfb, Bildschirmfoto mit ImageMagick, zugeschnitten
     auf das Fenster des Widgets; dazu der Stundenplan kompakt (eine Zeile je Stunde), der Stundenplan mit wenig Höhe (die
-    laufende Stunde steht oben) und die Hausübungen mit überfälligen (Mock: ueberfaellig=1);
+    laufende Stunde steht oben), die Hausübungen mit überfälligen (Mock: ueberfaellig=1) und „Nächste Stunde“ (um 9:50 läuft
+    die dritte Stunde, danach entfällt eine und eine wird vertreten; Conky rechnet aus der Uhr, hier der von faketime);
   - linux/einstellungen.py --bild: die Seiten „Widgets“ und „Anzeige“, hell und dunkel.
 
 Namen wie auf der Website (docs/entwicklung/website.md): linux-<widget>[_<variante>]-standard-<hell|dunkel>.png.
@@ -181,6 +182,7 @@ def aufnehmen_alle(ordner: Path, mock: str) -> int:
             # wenig Höhe: drei der sieben Stunden passen, die laufende (dritte) steht ganz oben; darunter „+ 2 weitere“
             fertig.append(widget_bild(ordner, theme, env, variante="laufende_stunde", height=230))
             fertig.append(widget_bild(ordner, theme, env, widget="hausuebungen", variante="ueberfaellig", overdue=True))
+            fertig.append(widget_bild(ordner, theme, env, widget="naechste"))
         # Für die Seite „Widgets“ zwei Widgets (angelegt, nicht gestartet): die Übersicht, aufgeklappt, und der Stundenplan
         cfg = konfig.load_config()
         widgets.add_widget(cfg, "uebersicht", "alle", "top_right")

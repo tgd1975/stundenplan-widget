@@ -740,8 +740,8 @@ BEREICHE_HELP = ("nur sammel: Bereiche mit Komma, z. B. stundenplan,klassenbuch,
 
 def widget_args(sp, default="stundenplan", kind_default="alle"):
     sp.add_argument("-w", "--widget", default=default, choices=sorted(konfig.WIDGETS), metavar="ART",
-                    help="stundenplan, hausuebungen, tests, klassenbuch, abwesenheiten, mitteilungen, sammel, "
-                         "uebersicht")
+                    help="stundenplan, naechste, hausuebungen, tests, klassenbuch, abwesenheiten, mitteilungen, "
+                         "sammel, uebersicht")
     sp.add_argument("-k", "--kind", default=kind_default, help="Vorname, ID oder 'alle' (wechselt automatisch)")
     sp.add_argument("--bereiche", default="", help=BEREICHE_HELP)
     sp.add_argument("--kompakt", action="store_true", help="stundenplan, sammel: kompakte Sicht")

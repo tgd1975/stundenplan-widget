@@ -36,14 +36,17 @@ partial class T
     }
 
     /// Zeichnet ein Widget in eine Bitmap, prüft sie und schreibt sie, wenn ein Ordner angegeben ist. Gibt die Bitmap zurück.
-    static Bitmap BilderZeichnen(string name, Board board, WidgetDef def, bool dark)
+    static Bitmap BilderZeichnen(string name, Board board, WidgetDef def, bool dark) { return BilderZeichnen(name, board, def, dark, BilderZeit); }
+
+    /// Wie oben, aber zu einer anderen Uhrzeit (am 9. November: „Nächste Stunde“ in der Pause und nach der letzten Stunde).
+    static Bitmap BilderZeichnen(string name, Board board, WidgetDef def, bool dark, DateTime at)
     {
         board.Cfg.Theme = dark ? "dark" : "light";
         string dir = Environment.GetEnvironmentVariable("STUNDENPLAN_BILDER");
         using (var painter = new Painter(board, def, 1f))
         {
-            painter.Now = BilderZeit;
-            painter.UpdateTheme(BilderZeit, !dark);
+            painter.Now = at;
+            painter.UpdateTheme(at, !dark);
             int w = 300, h;
             using (var probe = new Bitmap(1, 1))
             using (var g0 = Graphics.FromImage(probe)) h = painter.Measure(g0, w);
@@ -64,7 +67,7 @@ partial class T
     static void Bilder()
     {
         string[][] arten = {
-            new string[] { "timetable", "stundenplan" }, new string[] { "homework", "hausuebungen" },
+            new string[] { "timetable", "stundenplan" }, new string[] { "next", "naechste" }, new string[] { "homework", "hausuebungen" },
             new string[] { "exams", "tests" }, new string[] { "classreg", "klassenbuch" },
             new string[] { "absences", "abwesenheiten" }, new string[] { "messages", "mitteilungen" },
             new string[] { "all", "sammelwidget" }, new string[] { "overview", "uebersicht" } };
@@ -89,6 +92,14 @@ partial class T
         {
             BilderZeichnen("windows-" + kv.Key + "-standard-hell", board, kv.Value, false).Dispose();
             BilderZeichnen("windows-" + kv.Key + "-standard-dunkel", board, kv.Value, true).Dispose();
+        }
+        // „Nächste Stunde“ in der Pause (nach der dritten Stunde, die vierte entfällt) und nach der letzten Stunde
+        foreach (var zeit in new KeyValuePair<string, DateTime>[] {
+            new KeyValuePair<string, DateTime>("naechste_pause", new DateTime(2026, 11, 9, 10, 40, 0)),
+            new KeyValuePair<string, DateTime>("naechste_schluss", new DateTime(2026, 11, 9, 18, 0, 0)) })
+        {
+            BilderZeichnen("windows-" + zeit.Key + "-standard-hell", board, BilderWidget("next"), false, zeit.Value).Dispose();
+            BilderZeichnen("windows-" + zeit.Key + "-standard-dunkel", board, BilderWidget("next"), true, zeit.Value).Dispose();
         }
         // Farbvorlagen und Jahreszeit (am 9. November: Herbst) am Stundenplan
         foreach (string design in new string[] { "weltraum", "goth", "saisonal" })

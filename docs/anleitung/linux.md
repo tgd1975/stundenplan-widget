@@ -122,7 +122,7 @@ python3 $P add-widget hausuebungen -k mia --theme hell
 | `python3 $P refresh` | sofort neu laden |
 | `python3 $P diagnose [--out DATEI]` | Antworten von WebUntis ohne Namen, für eine Fehlermeldung (im Fenster: **Info**) |
 
-Als `ART` gehen `stundenplan`, `hausuebungen`, `tests`, `klassenbuch` (die Klassenbucheinträge),
+Als `ART` gehen `stundenplan`, `naechste` ([Nächste Stunde](../widgets/naechste-stunde.md)), `hausuebungen`, `tests`, `klassenbuch` (die Klassenbucheinträge),
 `abwesenheiten`, `mitteilungen`, `sammel` (das Sammelwidget) und `uebersicht`. Bei `-k` gibst du
 Vorname, Nachname, Schüler-ID oder `alle` an. Beim Sammelwidget wählst du mit `--bereiche` die
 Bereiche, zum Beispiel `--bereiche klassenbuch,abwesenheiten,mitteilungen`.
