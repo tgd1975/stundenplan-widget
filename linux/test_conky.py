@@ -662,7 +662,8 @@ class NaechsteStunde(unittest.TestCase):
         with mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
             text = conky.conky_text(konfig.Widget("w", widget="naechste", kind="Mia"))
         self.assertIn(f"${{texeci {conky.NEXT_INTERVAL} python3 ", text)
-        self.assertIn(" conky -w naechste ", text)
+        self.assertIn("-- Optionen: -w naechste ", text)
+        self.assertIn(" conky --name w", text)
 
 
 class KompakteSicht(unittest.TestCase):
