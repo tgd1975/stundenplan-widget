@@ -13,7 +13,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <!-- Wie in widget.xml: Das Datum bleibt ganz, der lange Titel wird gekürzt -->
+        <!-- Wie in widget.xml: Das Datum bleibt ganz, der Titel wird gekürzt -->
         <FrameLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"

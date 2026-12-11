@@ -192,11 +192,14 @@ object WidgetRenderer {
         val rv = RemoteViews(ctx.packageName, R.layout.widget)
         val dark = isDark(ctx)
 
+        // Breite in dp; ohne Angabe (Bilder für die Website) die Breite dort
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
+        val ornament = if (showsDecor(width)) Themes.ornament(s.theme.ornament) else 0
+
         rv.setTextViewText(R.id.title, s.title)
-        rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP,
-            titleSize(ctx, id, s.title, s.date, Themes.ornament(s.theme.ornament) != 0))
+        rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP, titleSize(ctx, width, s.title, s.date, ornament != 0))
         rv.setTextViewText(R.id.date, s.date)
-        applyTheme(ctx, rv, s.theme, dark)
+        applyTheme(ctx, rv, s.theme, dark, ornament)
 
         // Kind: Name, Position, ◀ ▶ (nur "alle" mit mehreren Kindern)
         rv.setViewVisibility(R.id.kid_row, vis(s.kidName.isNotEmpty()))
@@ -257,11 +260,8 @@ object WidgetRenderer {
      * Schriftgröße des Titels: 18 sp, bei langen Titeln („Klassenbucheinträge“) in schmalen Widgets
      * kleiner bis 14 sp. Reicht auch das nicht, kürzt das Layout den Titel; das Datum bleibt ganz.
      */
-    private fun titleSize(ctx: Context, id: Int, title: String, date: String, decor: Boolean): Float {
+    private fun titleSize(ctx: Context, width: Int, title: String, date: String, decor: Boolean): Float {
         val dm = ctx.resources.displayMetrics
-        // Breite in dp; ohne Angabe (Bilder für die Website) die Breite dort
-        val width = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
-            .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
         // Rand 2 × 12, ⟳ und ⚙ je 32, Schmuckbild 34, Abstände beim Datum 8
         val free = width - 24 - 64 - (if (decor) 34 else 0) - 8
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -275,9 +275,13 @@ object WidgetRenderer {
         return 14f
     }
 
+    /** In ganz schmalen Widgets (unter 200 dp) weicht das Schmuckbild, damit Datum und ein Stück Titel lesbar sind. */
+    internal fun showsDecor(width: Int) = width >= 200
+
     // ------------------------------------------------------------------ Design „Jahreszeiten & Feste“
 
-    private fun applyTheme(ctx: Context, rv: RemoteViews, theme: ThemeState, dark: Boolean) {
+    /** ornament: das Schmuckbild im Kopf, 0 = keines (Design ohne Bild oder Widget zu schmal). */
+    private fun applyTheme(ctx: Context, rv: RemoteViews, theme: ThemeState, dark: Boolean, ornament: Int) {
         // Farbvorlage: auch Titel und Pfeile der Kindwahl im Akzent. Immer setzen, damit nach einem Wechsel nichts bleibt.
         for ((view, base) in listOf(R.id.title to R.color.ink, R.id.kid_prev to R.color.accent, R.id.kid_next to R.color.accent)) {
             if (!theme.isVivid) Stil.text(ctx, rv, view, base, false)
@@ -292,7 +296,6 @@ object WidgetRenderer {
         val icons = if (theme.isAlwaysDark) Stil.night(ctx).getColor(R.color.muted) else 0   // 0 = Farbe der Grafik
         rv.setInt(R.id.refresh, "setColorFilter", icons)
         rv.setInt(R.id.settings, "setColorFilter", icons)
-        val ornament = Themes.ornament(theme.ornament)
         if (ornament != 0) {
             rv.setImageViewResource(R.id.decor, ornament)
             rv.setViewVisibility(R.id.decor, View.VISIBLE)
