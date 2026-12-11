@@ -27,7 +27,7 @@ BILDER = DOCS / "assets" / "bilder"
 JAHRESZEITEN = ("standard", "winter", "fruehling", "sommer", "herbst")
 FESTE = ("advent", "weihnachten", "neujahr", "chanukka", "ramadan", "zuckerfest", "geburtstag")
 VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "goth")
-BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
+BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)*-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/erledigt/website.md leer
 ALTE_BILDER = {"schmuck.png"}
@@ -212,16 +212,31 @@ class NavigationTest(unittest.TestCase):
             reiter.append((titel, unter))
         return reiter
 
+    def unterpunkte(self, ziel) -> list[tuple[str, str]]:
+        """Seiten unter einem Eintrag mit eigener Untergliederung („Stundenplan“ mit „Nächste Stunde“), sonst der Eintrag selbst."""
+        if not isinstance(ziel, list):
+            return []
+        return [next(iter(e.items())) for e in ziel if isinstance(e, dict)]
+
     def test_hoechstens_acht_eintraege_und_fuenf_woerter(self):
         for titel, unter in self.eintraege():
             self.assertLessEqual(len(unter), 8, titel)
-            for t, _ in [(titel, None), *unter]:
+            for t, z in [(titel, None), *unter]:
                 self.assertLessEqual(len(t.split()), 5, t)
+                for t2, _ in self.unterpunkte(z):
+                    self.assertLessEqual(len(t2.split()), 5, t2)
 
     def ziele(self) -> set[str]:
         startseiten = {e for eintrag in config()["nav"] for ziel in eintrag.values() if isinstance(ziel, list)
                        for e in ziel if isinstance(e, str)}
-        return {z for _, unter in self.eintraege() for _, z in unter} | startseiten
+        alle = set(startseiten)
+        for _, unter in self.eintraege():
+            for _, z in unter:
+                if isinstance(z, list):   # ein Eintrag mit Unterpunkten: erst seine Startseite, dann die Unterpunkte
+                    alle |= {e for e in z if isinstance(e, str)} | {u for _, u in self.unterpunkte(z)}
+                else:
+                    alle.add(z)
+        return alle
 
     def test_reiter_nach_frage(self):
         self.assertEqual([titel for titel, _ in self.eintraege()], REITER)
@@ -265,7 +280,7 @@ class BilderTest(unittest.TestCase):
                 continue
             text = seite.read_text(encoding="utf-8")
             for modus, thema in (("hell", "light"), ("dunkel", "dark")):
-                bild = f"android-{seite.stem}-standard-{modus}.png"
+                bild = f"android-{seite.stem.replace('-', '_')}-standard-{modus}.png"
                 self.assertIn(f"../assets/bilder/{bild}#only-{thema}", text, seite.name)
                 self.assertTrue((BILDER / bild).is_file(), bild)
 

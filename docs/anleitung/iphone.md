@@ -63,16 +63,11 @@ Du brauchst:
 
 ### Nächste Stunde
 
-Das Widget sagt dir, was jetzt ist und was als Nächstes kommt: **Jetzt** (die laufende Stunde mit Lehrkraft, Raum und Ende),
-**Pause** (bis wann), **Dann** und **Danach**. Entfällt eine Stunde, steht sie mit **✗ Entfall** da, das Fach durchgestrichen und
-rot; **Danach** zeigt dann die Stunde, die wirklich stattfindet. Eine Änderung steht mit ⇄ und Wort, zum Beispiel
-„⇄ Raum 112 statt 105“. Nach der letzten Stunde steht „Schluss für heute“ und die erste Stunde des nächsten Schultags. Am
-Wochenende und in den Ferien steht „Keine Stunden bis …“ mit der ersten Stunde danach.
+Was das Widget zeigt, steht unter [Nächste Stunde](../widgets/naechste-stunde.md). Auf dem iPhone
+hat es zwei Besonderheiten:
 
-- **Klein** zeigt Jetzt (oder Pause) und Dann, vor der Schule, nach Schluss und in den Ferien nur Dann. Es erscheint auch in
-  **StandBy**. **Mittel** zeigt alle Zeilen.
-- Von einer Stunde zur nächsten wechselt es von selbst, auch ohne Netz: es rechnet aus den zuletzt geladenen Stunden. Sind die
-  Daten vom Vortag, steht darunter „Stand gestern 16:30“.
+- **Klein** zeigt Jetzt (in der Pause: Pause) und Dann. Es erscheint auch in **StandBy**. **Mittel**
+  zeigt alle Zeilen.
 - Ein Tippen öffnet die App. Das Kind wählst du wie bei den anderen Widgets.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie

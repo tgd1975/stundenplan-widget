@@ -99,7 +99,9 @@ nav:
   - Start: index.md
   - Widgets:
       - widgets/index.md
-      - Stundenplan: widgets/stundenplan.md
+      - Stundenplan:
+          - widgets/stundenplan.md
+          - Nächste Stunde: widgets/naechste-stunde.md
       - Hausübungen: widgets/hausuebungen.md
       - Tests: widgets/tests.md
       - Klassenbucheinträge: widgets/klassenbuch.md

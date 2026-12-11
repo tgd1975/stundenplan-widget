@@ -38,11 +38,14 @@ ZIEL = ROOT / "docs" / "assets" / "bilder"
 # Datei im Artefakt -> Name auf der Website, Ausschnitt (None = ganzes Bild).
 # Der Ausschnitt ist der Abschnitt „Design“ im Einstellungsfenster; nach dessen Umbau ansehen.
 MAC = {"1-timetable": ("mac-stundenplan", None),
+       "2-next": ("mac-naechste", None),
+       "9-naechste-stunde-wochenende": ("mac-naechste_wochenende", None),
        "15-zugang": ("mac-zugang", None),
        "14-einstellungen": ("mac-einstellung_design", (0, 1360, 1080, 1865))}
 # iPhone: das mittlere Stundenplan-Widget aus der Vorschau in der App und der Abschnitt „Design“ und „Feste“ der Einstellungen.
 # Beides in Pixeln des Simulators (1206 × 2622); nach einem Umbau der App oder der Einstellungen ansehen.
 IOS = {"2-mittel-a": ("iphone-stundenplan", (24, 684, 1182, 1200)),
+       "12-naechste-pause": ("iphone-naechste_pause", (24, 690, 1182, 1690)),   # „Nächste Stunde“ klein und mittel
        "1-einstellungen": ("iphone-einstellung_design", (0, 1440, 1206, 2160))}
 OPTIONEN = {"level": 6, "strip": oxipng.StripChunks.safe()}
 

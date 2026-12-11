@@ -54,7 +54,8 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
     | Design & Feste | Wie stelle ich Farben und Feste ein? |
     | Hilfe | Etwas geht nicht. Läuft es auf meinem Gerät? Was hat sich geändert? Was passiert mit meinen Daten? |
 
-- **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**.
+- **Höchstens acht Einträge** je Reiter, **Titel mit höchstens fünf Wörtern**. Ein Eintrag darf Unterpunkte haben und
+  zählt einmal: „Nächste Stunde“ steht unter „Stundenplan“, damit der Reiter „Widgets“ bei acht bleibt.
 - Seiten liegen in `docs/widgets/` und `docs/anleitung/`, **jede steht in der Navigation.** Eine
   Seite ohne Platz in der Navigation gehört in die Entwickler-Doku.
 - **Adressen bleiben.** Auf die Plattformseiten und die Häufigen Fragen verlinken das README, die
@@ -157,7 +158,9 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
   `anleitung/design.md` zu sehen.
 - **Name:** `<plattform>-<widget>-<design>-<hell|dunkel>.png`, zum Beispiel
   `android-tests-standard-hell.png`; ein Ausschnitt daraus `android-tests_bald-standard-hell.png`, ein
-  zweites Bild desselben Designs `android-stundenplan_werktag-advent-hell.png`. Designs: `standard`, `winter`, `fruehling`, `sommer`,
+  zweites Bild desselben Designs `android-stundenplan_werktag-advent-hell.png`. Der Bindestrich im Namen der Seite wird ein
+  Unterstrich (`widgets/naechste-stunde.md` → `android-naechste_stunde-standard-hell.png`); mehrere Zeichen nacheinander
+  (`android-naechste_stunde_klein_pause-…`) sind erlaubt. Designs: `standard`, `winter`, `fruehling`, `sommer`,
   `herbst`; nur Feste: `advent`, `weihnachten`, `neujahr`, `chanukka`,
   `ramadan`, `zuckerfest`, `geburtstag`; die Farbvorlagen: `weltraum`, `ozean`, `dschungel`, `einhorn`,
   `lava`, `goth`.

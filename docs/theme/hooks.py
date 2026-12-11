@@ -18,6 +18,7 @@ versionen.ORDNER = str(ROOT)
 # Seite, Titel, ein Satz – für die Karten auf der Startseite und im Überblick
 WIDGETS = [
     ("stundenplan", "Stundenplan", "Dein Schultag mit Entfall, Vertretung und Raumänderungen."),
+    ("naechste-stunde", "Nächste Stunde", "Was jetzt ist und was als Nächstes kommt."),
     ("hausuebungen", "Hausübungen", "Was offen ist und bis wann."),
     ("tests", "Tests", "Die nächsten Tests und Schularbeiten."),
     ("klassenbuch", "Klassenbucheinträge", "Was Lehrkräfte ins Klassenbuch geschrieben haben."),
@@ -30,14 +31,14 @@ MARKE = "<!-- widget-karten -->"
 
 
 def karten(seite: str) -> str:
-    """Die acht Karten, mit Pfaden relativ zur Seite `seite` (Quelldatei unter docs/)."""
+    """Die neun Karten, mit Pfaden relativ zur Seite `seite` (Quelldatei unter docs/)."""
     ordner = posixpath.dirname(seite) or "."
     pfad = lambda ziel: posixpath.relpath(ziel, ordner)
     zeilen = ['<div class="grid cards sw-karten" markdown>', ""]
     for name, titel, satz in WIDGETS:
         ziel = pfad(f"widgets/{name}.md")
         bilder = " ".join(
-            f"![](" + pfad(f"assets/bilder/android-{name}-standard-{modus}.png") + f"#only-{thema})"
+            f"![](" + pfad(f"assets/bilder/android-{name.replace('-', '_')}-standard-{modus}.png") + f"#only-{thema})"
             for modus, thema in (("hell", "light"), ("dunkel", "dark")))
         zeilen += [f"- [{bilder}]({ziel})", "", f"    **[{titel}]({ziel})**: {satz}", ""]
     return "\n".join(zeilen + ["</div>"])

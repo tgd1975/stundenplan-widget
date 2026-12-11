@@ -23,8 +23,8 @@ Wahl.
 
 ## Wie aktuell sind die Daten?
 
-Unten rechts im Widget steht „Stand 07:12“. Ist der Stand nicht von heute, steht auch das Datum
-dabei.
+Unten rechts im Widget steht „Stand 07:12“. Sind die Daten von gestern, steht „Stand gestern 16:30“.
+Sind sie älter, steht das Datum dabei.
 
 - Die Widgets laden von selbst alle 30 Minuten. Die Zeit stellst du in den Einstellungen unter
   **Anzeige** ein.

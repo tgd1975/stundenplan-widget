@@ -84,12 +84,8 @@ kein ⚙. Alles andere steht in den Menüs.
 | | **Widget entfernen** | nimmt das Widget vom Schreibtisch |
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt steht nur da, wenn der Zugang eine Adresse hat |
 
-**Nächste Stunde** ist ein Widget wie die anderen: Es zeigt **Jetzt** (die laufende Stunde mit Lehrkraft, Raum und Ende),
-**Pause**, **Dann** und **Danach**. Entfällt eine Stunde, steht sie mit **✗ Entfall** da, das Fach durchgestrichen und rot;
-eine Änderung steht mit ⇄ und Wort, zum Beispiel „⇄ Raum 112 statt 105“. Nach der letzten Stunde steht „Schluss für heute“, am
-Wochenende und in den Ferien „Keine Stunden bis …“. Das Widget wechselt von selbst zur nächsten Stunde, höchstens 15 Sekunden nach
-der vollen Minute und ohne Netz. Sind die Daten vom Vortag, steht darunter „Stand gestern 16:30“. Das Kind wählst du im
-Rechtsklick-Menü.
+**Nächste Stunde** ist ein Widget wie die anderen. Was es zeigt, steht unter
+[Nächste Stunde](../widgets/naechste-stunde.md). Das Kind wählst du im Rechtsklick-Menü.
 
 Du verschiebst ein Widget, indem du es mit der Maus ziehst. Am rechten Rand ziehst du es breiter.
 Es merkt sich Platz und Breite.
