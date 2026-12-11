@@ -309,11 +309,20 @@ namespace StundenplanWidget
                 l.Strike = r.Strike;
                 l.SubjectTone = r.Strike ? Tone.Cancel : Tone.Ink;
                 l.Teacher = cfg.ShowTeacher && !r.Strike ? r.Teacher : "";
-                l.Room = r.Room;
-                l.RoomTone = r.RoomAccent == "change" ? Tone.Change : Tone.Muted;
                 l.When = r.When;
-                l.Change = r.Sign.Length > 0 ? r.Sign + " " + r.Change : "";
-                l.ChangeTone = r.Strike ? Tone.Cancel : Tone.Change;
+                l.ChangeTone = Tone.Change;
+                if (r.Strike)
+                {
+                    // Entfall wie bei Android und iPhone: „✗ Entfall“ in Rot statt des Raums, keine Unterzeile dafür
+                    l.Room = r.Sign + " " + r.Change;
+                    l.RoomTone = Tone.Cancel;
+                }
+                else
+                {
+                    l.Room = r.Room;
+                    l.RoomTone = r.RoomAccent == "change" ? Tone.Change : Tone.Muted;
+                    l.Change = r.Sign.Length > 0 ? r.Sign + " " + r.Change : "";
+                }
                 l.Bar = r.Strike ? Tone.Cancel : changed ? Tone.Change : l.IsNow ? Tone.Accent : Tone.None;
                 b.Next.Add(l);
             }

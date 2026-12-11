@@ -232,8 +232,8 @@ partial class T
             NextLine jetzt = nb.Next[0], dann = nb.Next[1], danach = nb.Next[2];
             Check("Nächste Stunde: Jetzt läuft, mit Zeit bis zum Ende", jetzt.Label == "Jetzt" && jetzt.IsNow && jetzt.Bar == Tone.Accent && jetzt.When == "3. Stunde, bis 10:35" && jetzt.Change == "" && !jetzt.Strike,
                   jetzt.Label + " " + jetzt.When);
-            Check("Nächste Stunde: Dann entfällt – durchgestrichen, ✗ mit Wort, rot", dann.Label == "Dann" && dann.Strike && dann.SubjectTone == Tone.Cancel && dann.Change == "✗ Entfall" && dann.ChangeTone == Tone.Cancel
-                  && dann.Bar == Tone.Cancel && dann.Teacher == "", dann.Change + " " + dann.Teacher);
+            Check("Nächste Stunde: Dann entfällt – durchgestrichen rot, rechts „✗ Entfall“ statt Raum, keine Unterzeile", dann.Label == "Dann" && dann.Strike && dann.SubjectTone == Tone.Cancel && dann.Room == "✗ Entfall" && dann.RoomTone == Tone.Cancel
+                  && dann.Change == "" && dann.When == "" && dann.Bar == Tone.Cancel && dann.Teacher == "", dann.Room + " " + dann.Change + " " + dann.Teacher);
             Check("Nächste Stunde: Danach ist die nächste stattfindende, ⇄ mit Wort in Orange", danach.Label == "Danach" && !danach.Strike && danach.Change == "⇄ Vertretung statt WEB" && danach.ChangeTone == Tone.Change
                   && danach.Bar == Tone.Change && danach.Teacher.Length > 0, danach.Change + " " + danach.Teacher);
         }
