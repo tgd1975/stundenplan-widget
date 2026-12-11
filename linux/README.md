@@ -79,8 +79,8 @@ Jede Änderung gilt sofort, auch nach `setup` im Terminal. Der Knopf oben links 
 sofort neu.
 
 **Info** (Hauptmenü ☰ → „Info zu Stundenplan-Widget“, ein eigenes Fenster, weil der Standard-Dialog
-von libadwaita keine Knöpfe kennt): Symbol, Name und Version, Beschreibung („Inoffizielles Projekt,
-nicht mit der Untis GmbH verbunden.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“),
+von libadwaita keine Knöpfe kennt): Symbol, Name und Version, Beschreibung („stundenplan-widget ist ein eigenes Projekt
+und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“),
 Links (Website, Anleitung für Linux, Quelltext, Problem melden, Auf meinem Gerät geprüft – öffnet die Vorlage `geraet.yml` schon ausgefüllt, `diagnose.geraet_link`), „© 2026 tgd1975 · MIT-Lizenz“ mit
 dem Lizenztext zum Aufklappen (gleich `LICENSE`, ein Test vergleicht beide). Unter **Fehlerbehandlung**
 stehen die Versionen (Widget, Python, GTK, libadwaita, Sitzung, Conky, `secret-tool`; ohne Namen,

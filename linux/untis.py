@@ -11,7 +11,7 @@ Schnittstellen:
 - REST      /WebUntis/api/rest/view/v1/...    Kinder, Hausübungen, Tests, Mitteilungen (Bearer-Token)
 - alt       /WebUntis/api/...                 Rückfall für Hausübungen/Tests, Abwesenheiten, Nachrichten des Tages
 
-Nur Python-Standardbibliothek. Inoffiziell, nicht mit der Untis GmbH verbunden.
+Nur Python-Standardbibliothek. Ein eigenes Projekt, nicht von Untis.
 """
 import base64
 import collections

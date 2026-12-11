@@ -366,7 +366,7 @@
   "einst_info": {"android+iphone+windows": "Info"},
   "einst_info_beschreibung": {"linux+mac+windows": "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch.", "android": "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Startbildschirm.", "iphone": "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Home-Bildschirm."},
   "einst_info_copyright": "© 2026 tgd1975 · MIT-Lizenz",
-  "einst_info_inoffiziell": "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.",
+  "einst_info_inoffiziell": "stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.",
   "einst_info_links_titel": {"linux+android": "Links"},
   "einst_info_titel": {"linux+android+windows": "Info zu Stundenplan-Widget", "mac": "Info"},
   "einst_info_version": "Version {version}",
