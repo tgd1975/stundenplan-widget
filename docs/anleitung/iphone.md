@@ -1,7 +1,7 @@
 # iPhone und iPad
 
-Nach dieser Seite zeigen Widgets auf deinem iPhone oder iPad Stundenplan, Hausübungen, Tests,
-Klassenbucheinträge, Abwesenheiten und Mitteilungen. Die App gibt es nicht im App Store. Du
+Nach dieser Seite zeigen Widgets auf deinem iPhone oder iPad Stundenplan, die nächste Stunde,
+Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und Mitteilungen. Die App gibt es nicht im App Store. Du
 installierst sie von einem Computer aus mit dem Programm AltStore.
 
 <!-- geprueft: iphone -->
@@ -48,10 +48,10 @@ Du brauchst:
 
 1. Drück lange auf eine freie Stelle und tippe auf **Bearbeiten** → **Widget hinzufügen**. Unter
    iOS 17 tippst du oben links auf **+**.
-2. Such **Stundenplan**. Dort stehen Stundenplan, Hausübungen, Tests, Klassenbucheinträge,
-   Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget) und Übersicht.
+2. Such **Stundenplan**. Dort stehen Stundenplan, Nächste Stunde, Hausübungen, Tests,
+   Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget) und Übersicht.
 3. Wische zur Größe **mittel** oder **groß** und tippe auf **Widget hinzufügen**. Auf dem iPad
-   gibt es auch **extra groß**.
+   gibt es auch **extra groß**. **Nächste Stunde** gibt es nur in **klein** und **mittel**.
 4. Drück lange auf das Widget und tippe auf **Widget bearbeiten**.
 5. Wähle bei **Kind** ein Kind oder **Alle**. Mit nur einem Kind gilt dieses fest.
 6. Beim Stundenplan kannst du **Kompakt – eine Zeile je Stunde** einschalten. Bei den Hausübungen
@@ -60,6 +60,20 @@ Du brauchst:
 7. Bei den Abwesenheiten wählst du unter **Entschuldigte ausblenden**, wann Entschuldigtes
    verschwindet. Bei den Mitteilungen heißt die Wahl **Gelesene ausblenden**. Das Sammelwidget hat
    beide.
+
+### Nächste Stunde
+
+Das Widget sagt dir, was jetzt ist und was als Nächstes kommt: **Jetzt** (die laufende Stunde mit Lehrkraft, Raum und Ende),
+**Pause** (bis wann), **Dann** und **Danach**. Entfällt eine Stunde, steht sie mit **✗ Entfall** da, das Fach durchgestrichen und
+rot; **Danach** zeigt dann die Stunde, die wirklich stattfindet. Eine Änderung steht mit ⇄ und Wort, zum Beispiel
+„⇄ Raum 112 statt 105“. Nach der letzten Stunde steht „Schluss für heute“ und die erste Stunde des nächsten Schultags. Am
+Wochenende und in den Ferien steht „Keine Stunden bis …“ mit der ersten Stunde danach.
+
+- **Klein** zeigt Jetzt (oder Pause) und Dann, vor der Schule, nach Schluss und in den Ferien nur Dann. Es erscheint auch in
+  **StandBy**. **Mittel** zeigt alle Zeilen.
+- Von einer Stunde zur nächsten wechselt es von selbst, auch ohne Netz: es rechnet aus den zuletzt geladenen Stunden. Sind die
+  Daten vom Vortag, steht darunter „Stand gestern 16:30“.
+- Ein Tippen öffnet die App. Das Kind wählst du wie bei den anderen Widgets.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie
 aussehen, zeigt die App unter **Vorschau der Widgets**. Zwei gleiche Widgets mit derselben
