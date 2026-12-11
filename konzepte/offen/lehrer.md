@@ -1,7 +1,7 @@
 # Widgets für Lehrkräfte
 
-Stand 2026-12-07, **Ideensammlung**: nichts entschieden, nichts umgesetzt. Die offenen Fragen
-(LF-1 bis LF-7) stehen am Ende.
+Stand 2026-12-11, **Ideensammlung**: entschieden ist nur LF-4 (Beamer), nichts umgesetzt. Die offenen Fragen
+(LF-1 bis LF-7) stehen am Ende. Seit 2026-12-11 hat jede Idee ein Mockup.
 
 Heute kennen die Widgets nur Schüler- und Eltern-Konten. Dieses Konzept sammelt, was ein
 **Lehrerkonto** in WebUntis sieht und welche Widgets einer Lehrkraft im Alltag helfen würden. Es
@@ -66,9 +66,18 @@ Jede Idee hat eine Kennung LW-n (Lehrer-Widget). Aufwand gilt für alle Plattfor
 **S** heißt nur Logik und Darstellung, **M** einen neuen Abruf mit Parser, **L** einen neuen Abruf
 mit unbekanntem Endpunkt oder neue Bedienung.
 
+Die **Mockups** zeigen jede Idee hell und dunkel, mit den Farben, Zeilen und Pills der bestehenden
+Widgets ([Gestaltung](../../docs/gestaltung/README.md)). Sie sind Skizzen zum Verstehen, keine
+Vorgabe für Pixel. Alle Daten sind erfunden: die Lehrkraft Weber, ein Dienstag um 09:12, keine
+Schülernamen. Quelle ist [`lehrer/mockups.html`](lehrer/mockups.html), neu gerendert mit
+`uv run konzepte/offen/lehrer/bilder.py`. Zwei Bausteine gibt es heute noch nicht: die schmale Zeile
+für eine **Freistunde** (gestrichelt, `faded`) und die für eine **Pausenaufsicht** (Balken in `muted`).
+
 ### LW-1 (Mein Tag)
 
 *Frage: Was habe ich heute, und was hat sich geändert?*
+
+![LW-1: Mein Tag, hell und dunkel](lehrer/lw-1.png)
 
 Der Stundenplan aus Sicht der Lehrkraft. Statt der Lehrkraft steht in jeder Zeile die **Klasse**,
 dazu Fach und Raum.
@@ -92,16 +101,12 @@ Quelle: hoch. Aufwand: S bis M. Offen bleibt nur, ob eine Stunde, die jemand and
 
 *Frage: Wohin muss ich jetzt?*
 
+![LW-2: Nächste Stunde, als Widget und auf dem Sperrbildschirm, hell und dunkel](lehrer/lw-2.png)
+
 Ein kleines Widget, gedacht für den Sperrbildschirm (iPhone, Android) und für einen Platz am Rand
 des Schreibtischs.
 
-```text
-Jetzt   4b  Mathematik  R 204   bis 10:40
-Danach  frei bis 11:35
-Dann    2a  Physik      R 112   (Raum geändert)
-```
-
-Zwischen den Stunden zeigt es „Pause, Aufsicht Hof bis 10:00“, sobald LW-4 steht. Diese Idee nützt
+Zwischen den Stunden zeigt es „Pause, Aufsicht Hof bis 09:50“, sobald LW-4 steht. Diese Idee nützt
 auch Schülerinnen und Schülern. Sie kann für beide Kontoarten gebaut werden.
 
 Quelle: hoch (wie LW-1). Aufwand: S für die Logik, M für die Sperrbildschirm-Widgets auf iPhone
@@ -110,6 +115,8 @@ und Android.
 ### LW-3 (Vertretungen)
 
 *Frage: Muss ich heute oder morgen für jemanden einspringen?*
+
+![LW-3: Vertretungen, hell und dunkel](lehrer/lw-3.png)
 
 - Die Stunden, die ich zusätzlich halte, mit Klasse, Fach, Raum und wen ich vertrete.
 - Meine Stunden, die entfallen, weil die Klasse nicht da ist: gewonnene Freistunden.
@@ -125,6 +132,8 @@ Quelle: hoch für die Stunden, niedrig für die Anfragen. Aufwand: S, mit Anfrag
 
 *Frage: Wann und wo habe ich Aufsicht?*
 
+![LW-4: Pausenaufsichten, hell und dunkel](lehrer/lw-4.png)
+
 Die Aufsichten dieser Woche mit Tag, Uhrzeit und Ort („Di 9:50 Hof“, „Do 12:25 Gang 1. Stock“).
 Die heutige hervorgehoben. Eine geänderte oder zusätzliche Aufsicht (Vertretung) orange.
 
@@ -137,15 +146,11 @@ Quelle: niedrig. Aufwand: L.
 
 *Frage: Was habe ich im Klassenbuch noch nicht eingetragen?*
 
+![LW-5: Offenes im Klassenbuch, hell und dunkel](lehrer/lw-5.png)
+
 Die Stunden der letzten 14 Tage, in denen der **Lehrstoff** fehlt oder die
 **Abwesenheitskontrolle** nicht gemacht ist, mit Datum, Klasse und Fach. Neueste zuerst, die von
 heute hervorgehoben.
-
-```text
-heute     3a  Deutsch   Lehrstoff fehlt
-gestern   4b  Mathe     Abwesenheitskontrolle fehlt
-Mo 30.11. 4b  Mathe     Lehrstoff fehlt
-```
 
 Diese Erinnerung spart Lehrkräften am meisten Ärger, und sie kommt ohne einen einzigen
 Schülernamen aus.
@@ -155,6 +160,8 @@ Quelle: niedrig (Endpunkt unbekannt). Aufwand: L.
 ### LW-6 (Tests meiner Klassen)
 
 *Frage: Welche Tests stehen an, und wie voll ist die Woche meiner Klassen?*
+
+![LW-6: Tests meiner Klassen, hell und dunkel](lehrer/lw-6.png)
 
 - Die eigenen Tests und Schularbeiten mit Datum, Klasse, Fach und Stoff.
 - Darunter, auf Wunsch: die Tests anderer Lehrkräfte in den Klassen, die ich unterrichte. Das hilft
@@ -170,6 +177,8 @@ Quelle: mittel. Aufwand: M.
 
 *Frage: Was habe ich aufgegeben, und was ist wann fällig?*
 
+![LW-7: Gegebene Hausübungen, hell und dunkel](lehrer/lw-7.png)
+
 Die Hausübungen, die die Lehrkraft gegeben hat, nach Fälligkeit, mit Klasse und Fach. Fällige von
 heute und morgen hervorgehoben: Dann wird eingesammelt oder besprochen. Ob einzelne Schüler sie
 abgegeben haben, zeigt das Widget nicht (Grundsatz 2).
@@ -179,6 +188,8 @@ Quelle: mittel. Aufwand: M.
 ### LW-8 (Meine Klasse)
 
 *Frage: Was ist in meiner Klasse los?* Nur für die Klassenleitung (den Klassenvorstand).
+
+![LW-8: Meine Klasse, hell und dunkel](lehrer/lw-8.png)
 
 - Abwesenheiten heute als Zahl („3 abwesend, 1 offen“), dazu die Zahl der offenen, noch nicht
   entschuldigten Abwesenheiten der letzten 14 Tage.
@@ -195,6 +206,8 @@ Quelle: niedrig. Aufwand: L.
 
 *Frage: Ist Raum 204 frei? Wo ist meine Kollegin gerade? Was hat die 3a heute?*
 
+![LW-9: Plan eines Raums, hell und dunkel](lehrer/lw-9.png)
+
 Das Stundenplan-Widget für ein frei gewähltes Element: eine Klasse, einen Raum oder eine andere
 Lehrkraft. Gewählt wird in den Einstellungen aus der Liste, die WebUntis liefert (`getKlassen`,
 `getRooms`, `getTeachers`). Darstellung wie das Stundenplan-Widget heute.
@@ -208,6 +221,8 @@ für die Auswahl in den Einstellungen auf fünf Plattformen.
 ### LW-10 (Übersicht für Lehrkräfte)
 
 *Frage: Muss ich mich um etwas kümmern?*
+
+![LW-10: Übersicht für Lehrkräfte, hell und dunkel](lehrer/lw-10.png)
 
 Wie die Übersicht heute, mit anderen Einträgen. Höchstens zwölf, nach Datum und Vorrang:
 
@@ -227,6 +242,8 @@ Das neue Zeichen für Aufsichten müsste in `docs/gestaltung/README.md` aufgenom
 Quelle: wie die einzelnen Teile. Aufwand: M, sobald die Teile stehen.
 
 ### LW-11 (Sammelwidget für Lehrkräfte)
+
+![LW-11: Sammelwidget für Lehrkräfte, hell und dunkel](lehrer/lw-11.png)
 
 Wie das Sammelwidget heute, als Liste mit den Bereichen **Mein Tag** (LW-1), **Vertretungen** (LW-3),
 **Tests** (LW-6) und **Klassenbuch** (LW-5). Die Bereiche richten sich nach den Teilen, die gebaut
@@ -252,36 +269,19 @@ offen auf dem Bildschirm. Zwei Lagen sind heikel:
 - **Laptop am Beamer:** Spiegelt die Lehrkraft ihren Bildschirm, sieht die ganze Klasse die
   Widgets auf dem Schreibtisch, bei Windows, Linux und Mac sogar hinter allen Fenstern.
 - **Dienstgerät:** Viele Schulen geben Lehrkräften Geräte mit eigenen Regeln für Software und
-  Daten. Das Widget darf nur installiert werden, wo die Schule das erlaubt.
+  Daten.
 
 Vorschlag:
 
 1. Keine Schülernamen in Lehrer-Widgets, solange die Lehrkraft sie nicht für ein Widget einschaltet
    (Grundsatz 2). LW-1 bis LW-7 und LW-9 bis LW-11 kommen ganz ohne Namen aus.
-2. Auf Windows, Linux und Mac ein Befehl **„Widgets ausblenden“** im Symbol der Taskleiste und als
-   Tastenkürzel, für den Moment vor dem Beamer. Ob sich ein gespiegelter Bildschirm zuverlässig
-   erkennen lässt, ist offen (LF-4).
+2. Auf Windows, Linux und Mac ein Befehl **„Widgets ausblenden“** im Symbol der Taskleiste, für
+   den Moment vor dem Beamer. Ein gespiegelter Bildschirm wird nicht erkannt (LF-4).
 3. Der Zwischenspeicher enthält für Lehrkräfte nur, was ein Widget zeigt. Abwesenheiten von
    Schülern werden nicht auf Vorrat geladen.
 
 Das ist eine Einschätzung, keine Rechtsberatung, und ohne Gewähr. Ob eine Schule den Einsatz
 erlaubt, entscheidet sie selbst, oft mit ihrer Datenschutzbeauftragten.
-
-## Risiko: eine Sitzung pro Konto
-
-Mit einem Elternkonto ist geprüft: Eine Anmeldung der Widgets beendet die Sitzung im Browser nicht
-(Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). Für Lehrerkonten steht der Test noch
-aus. Lehrkräfte haben WebUntis oft den ganzen Vormittag offen,
-etwa das digitale Klassenbuch auf dem Tablet. Meldet sich das Widget im Hintergrund an, könnte es
-diese Sitzung beenden, mitten in der Stunde.
-
-Ob das wirklich passiert, prüft LS-1: Klassenbuch im Browser offen lassen, Widget aktualisieren,
-im Browser weiterarbeiten. Wahrscheinlichkeit nach dem Test mit dem Elternkonto gering. Kosten, wenn es passiert: eine neue Anmeldung
-mitten im Unterricht, also hoch. Passiert es, gibt es zwei Auswege:
-
-- Abrufe für Lehrerkonten nur außerhalb der Unterrichtszeit (vor der ersten Stunde, in Freistunden,
-  nach der letzten Stunde). Das Zeitraster kennt diese Zeiten.
-- Oder Lehrerkonten nicht unterstützen. Das wäre ehrlicher als ein Widget, das stört.
 
 ## Schritte
 
@@ -289,7 +289,7 @@ Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, n
 
 | Schritt | Was | Hängt ab von |
 |---|---|---|
-| LS-1 (Diagnose) | `stundenplan.py diagnose` mit einem echten Lehrerkonto, erweitert um die Endpunkte aus der Tabelle oben; Sitzungstest mit offenem Klassenbuch; anonymisierte Antworten auswerten | ein Lehrerkonto (LF-1) |
+| LS-1 (Diagnose) | `stundenplan.py diagnose` mit einem echten Lehrerkonto, erweitert um die Endpunkte aus der Tabelle oben; anonymisierte Antworten auswerten | ein Lehrerkonto (LF-1) |
 | LS-2 (Lehrerkonto erkennen) | Typ 2 erkennen, Person statt Kind, Mock-Server um ein Lehrerkonto erweitern, Regeln in `docs/DESIGN.md` | LS-1 |
 | LS-3 (Mein Tag, Nächste Stunde) | LW-1 und LW-2 auf allen Plattformen, Referenz zuerst in `linux/untis.py` | LS-2 |
 | LS-4 (Vertretungen, Tests) | LW-3 ohne Anfragen, LW-6 | LS-2 |
@@ -305,7 +305,7 @@ Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, n
 | LF-1 (Lehrerkonto) | Gibt es ein Lehrerkonto für die Diagnose, und darf es dafür benutzt werden? | Ohne Konto bleibt alles außer LW-1 und LW-2 Vermutung. Dann lieber nicht anfangen. |
 | LF-2 (Umfang) | Lehrkräfte überhaupt unterstützen? Wenn ja, wie weit? | Stufe 1 = LS-2 bis LS-5. Den Rest nach der Diagnose entscheiden. |
 | LF-3 (Schülernamen) | Dürfen Lehrer-Widgets je Namen zeigen? | Nein. Höchstens in LW-8, dort ausdrücklich einzuschalten. |
-| LF-4 (Beamer) | „Widgets ausblenden“ als Befehl und Tastenkürzel, oder zusätzlich automatisch beim Spiegeln? | Befehl und Tastenkürzel. Automatik nur, wenn sie auf allen drei Systemen zuverlässig geht. |
+| LF-4 (Beamer) | Entschieden 2026-12-11: „Widgets ausblenden“ nur als Befehl im Symbol der Taskleiste, keine Erkennung des Beamers. | – |
 | LF-5 (Nächste Stunde) | LW-2 auch für Schülerinnen und Schüler? | Ja. Gleiche Logik, kleiner Aufwand. |
-| LF-6 (Sitzung) | Wenn die Diagnose zeigt, dass das Widget die Sitzung beendet: nur außerhalb der Unterrichtszeit abrufen oder Lehrerkonten nicht unterstützen? | Erst die Diagnose abwarten. |
+| LF-6 (Sitzung) | Entfällt: Die Anmeldung der Widgets beendet die Sitzung im Browser nicht (Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). | – |
 | LF-7 (Durchsicht) | Wer sieht das Konzept als Lehrkraft durch? | Zwei oder drei Lehrkräfte verschiedener Schulen, über ein Issue. |
