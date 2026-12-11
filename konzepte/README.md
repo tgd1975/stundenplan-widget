@@ -14,6 +14,7 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
+| [anordnung.md](offen/anordnung.md) | AN | Größe der Widgets, Einstellungsdialog mit Reitern, Anordnung auf mehreren Bildschirmen (Windows, Mac, Linux); acht Schritte (AN-1 bis AN-8) | Entwurf am 2026-12-11, Fragen ANE-1 bis ANE-4 offen |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, offene Fragen | Ideensammlung, nichts entschieden |
 | [sperrbildschirm.md](offen/sperrbildschirm.md) | SB | Sperrbildschirm und „Nächste Stunde“: iPhone, Android und Windows (MSIX über den Microsoft Store), Startbildschirm-Widget für Android und iPhone, Schreibtisch-Widget für Windows, Mac und Linux; zehn Schritte (SB-1 bis SB-10) mit Mockups | entschieden am 2026-12-11, nichts umgesetzt |
 
@@ -60,6 +61,7 @@ erledigt ist. Im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
 
 | Kürzel | Konzept | Reihen |
 | --- | --- | --- |
+| AN | [anordnung.md](offen/anordnung.md) | AN- Schritte; dazu ANB- (Befund) und ANE- (Entscheidungen), ANS- (Vorschläge) |
 | LW | [lehrer.md](offen/lehrer.md) | LW- Ideen; dazu LF- (Fragen) und LS- (Sicherheit) |
 | M | [mac.md](erledigt/mac.md) | M- Schritte |
 | RB | [release-branch.md](erledigt/release-branch.md) | RB- Schritte |
