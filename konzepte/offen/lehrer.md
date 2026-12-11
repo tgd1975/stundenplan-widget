@@ -112,6 +112,10 @@ auch Schülerinnen und Schülern. Sie kann für beide Kontoarten gebaut werden.
 Quelle: hoch (wie LW-1). Aufwand: S für die Logik, M für die Sperrbildschirm-Widgets auf iPhone
 und Android.
 
+Für Schülerinnen, Schüler und Eltern ist „Nächste Stunde“ seit 2026-12-11 im Konzept
+[sperrbildschirm.md](sperrbildschirm.md) entschieden, mit Sperrbildschirm auf iPhone, Android und
+Windows. LS-3 setzt die Zeilen für Lehrkräfte darauf.
+
 ### LW-3 (Vertretungen)
 
 *Frage: Muss ich heute oder morgen für jemanden einspringen?*
