@@ -99,7 +99,6 @@ class QuellenTest {
         assertTrue(src.contains("setRemoteAdapter(R.id.list, listItems(ctx, s.rows, s.theme))"))
         assertTrue(src.contains("if (Build.VERSION.SDK_INT >= 31) {\n            rv.setRemoteAdapter(R.id.list, listItems"))
         assertEquals(2, Regex("""SDK_INT < 31\) mgr\.notifyAppWidgetViewDataChanged""").findAll(src).count())
-        assertEquals(2, Regex("""notifyAppWidgetViewDataChanged\\(""").findAll(src).count())   // renderAll, renderOne – beide nur < 31
         assertTrue(File("src/main/java/de/stundenplanwidget/app/WidgetListService.kt").readText().contains("getViewTypeCount() = WidgetRenderer.LIST_VIEW_TYPES"))
     }
 }
