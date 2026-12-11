@@ -7,6 +7,7 @@ aus dem App-Menü (GTK 4 und libadwaita; fehlen sie, öffnet sich die Einrichtun
 | Widget | Inhalt |
 |---|---|
 | `stundenplan` | heutiger Schultag, nach der letzten Stunde der nächste |
+| `naechste` | Nächste Stunde: Jetzt, Pause, Dann und Danach mit Raum und Lehrkraft; Entfall (✗) und Änderungen (⇄) mit Zeichen und Wort; nach der letzten Stunde „Schluss für heute“ und die erste Stunde des nächsten Schultags. Springt zum Stundenwechsel ohne neuen Abruf um (der Inhalt wird alle 30 Sekunden aus dem Zwischenspeicher gerechnet) |
 | `hausuebungen` | offene Hausübungen nach Fälligkeit, erledigte ausgegraut |
 | `tests` | anstehende Tests/Schularbeiten |
 | `klassenbuch` | Klassenbucheinträge der letzten 30 Tage |
@@ -15,7 +16,7 @@ aus dem App-Menü (GTK 4 und libadwaita; fehlen sie, öffnet sich die Einrichtun
 | `sammel` | mehrere Bereiche untereinander, der Stundenplan ganz, jeder andere Bereich mit höchstens drei Einträgen und „+ N weitere“ – du wählst, welche (Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen) |
 | `uebersicht` | das Wichtigste: Mitteilungen, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten |
 
-Acht Arten, Begriffe wie in WebUntis. Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere
+Neun Arten, Begriffe wie in WebUntis. Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere
 Kinder: pro Widget ein bestimmtes Kind oder „alle“ (wechselt automatisch alle 20 Sekunden). Übersicht
 und Mitteilungen zeigen bei „alle“ alles zusammen; Mitteilungen gehören zum Zugang, mit einem Kind
 zeigt das Widget die seines Zugangs.

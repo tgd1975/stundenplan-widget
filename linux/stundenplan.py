@@ -1,6 +1,6 @@
 """stundenplan-widget für Linux (Conky).
 
-Widgets: stundenplan, hausuebungen, tests, klassenbuch (Klassenbucheinträge), abwesenheiten, mitteilungen,
+Widgets: stundenplan, naechste (Nächste Stunde), hausuebungen, tests, klassenbuch (Klassenbucheinträge), abwesenheiten, mitteilungen,
 sammel (Bereiche nach Wahl untereinander), uebersicht (das Wichtigste).
 Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere Kinder.
 

@@ -157,19 +157,26 @@ class Out:
 
     def item(self, marker_col: str, left: str, title: str, right: str, detail: str, title_col="${color}",
              right_col="${color1}", detail_col="${color1}", left_col="${color1}", faded=False, icon="",
-             icon_col="${color1}"):
-        """Zwei Zeilen: [Markierung] links | [Symbol] Titel …… rechts / Detail."""
+             icon_col="${color1}", extra="", box=""):
+        """Zwei Zeilen: [Markierung] links | [Symbol] Titel [extra] …… rechts / Detail (mit Zeilenumbruch mehrere Zeilen, nur die letzte in detail_col). extra: gedämpfter Zusatz hinter
+        dem Titel (Lehrkraft); box: Hintergrund der laufenden Stunde (now_box) vor der Zeile."""
         self.entry()
         cut = u._cut
         if faded:
             title_col = left_col = right_col = detail_col = "${color6}" if title_col != "${color2}" else title_col
         lead, lead2 = (self.bar(marker_col), self.bar(marker_col, False)) if marker_col else (" ", " ")
         sym = f"{icon_col}{self.esc(icon)} " if icon else ""
-        self.add(f"${{goto 0}}{lead}${{goto 10}}{self.r(9)}{left_col}{self.esc(left)}${{font}}"
-                 f"${{goto 74}}{self.b(10)}{sym}{title_col}{self.esc(cut(title, self.chars - (2 if icon else 0)))}${{font}}"
+        tail = f"{self.r(9)}${{color1}} {self.esc(extra)}${{font}}" if extra else ""
+        room = self.chars - (2 if icon else 0) - (len(extra) + 1 if extra else 0)
+        self.add(f"${{goto 0}}{box}{lead}${{goto 10}}{self.r(9)}{left_col}{self.esc(left)}${{font}}"
+                 f"${{goto 74}}{self.b(10)}{sym}{title_col}{self.esc(cut(title, room))}${{font}}{tail}"
                  f"${{alignr}}{right_col}{self.esc(cut(right, 14))}${{color}}")
         if detail:
-            self.add(f"${{goto 0}}{lead2}${{goto 74}}{self.r(9)}{detail_col}{self.esc(cut(detail, self.chars + 8))}${{font}}${{color}}${{voffset 2}}")
+            lines = detail.split("\n")   # mehrere Zeilen: je eine Detailzeile
+            for i, ln in enumerate(lines):
+                self.add(f"${{goto 0}}{lead2}${{goto 74}}{self.r(9)}{detail_col if i == len(lines) - 1 else '${color1}'}"
+                         f"{self.esc(cut(ln, self.chars + 8))}${{font}}${{color}}"
+                         + ("${voffset 2}" if i == len(lines) - 1 else ""))
         else:
             self.add("${voffset -6}")
         self.end_entries()
@@ -392,6 +399,32 @@ def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetim
     return view
 
 
+def render_next(o: Out, cfg: konfig.Config, view: u.NextView):
+    """„Nächste Stunde“ (u.next_lesson): Jetzt, Pause, Dann, Danach – je eine Zeile mit Fach, Lehrkraft und Raum, darunter
+    Zeit und Änderung. Änderungen tragen Zeichen und Wort (Grundsatz 3): ⇄ in Orange, ✗ Entfall in Rot (Conky kann nicht
+    durchstreichen, wie im Stundenplan steht das ✗ vor dem Fach). Die laufende Stunde hat den Hintergrund `now`."""
+    head = textwrap.wrap(view.head, o.chars + 2)   # fett, bei Bedarf umbrochen
+    for i, line in enumerate(head):
+        o.add(f"${{goto 10}}{o.b(10)}{o.esc(line)}${{font}}${{color}}" + ("${voffset 2}" if i == len(head) - 1 else ""))
+    for r in view.rows:
+        if r.key == "pause":
+            o.item("", r.label, r.when, "", "", title_col="${color1}")
+            continue
+        changed = bool(r.sign) and not r.strike
+        bar = "${color2}" if r.strike else "${color3}" if changed else "${color4}" if r.key == "now" else ""
+        parts = [x for x in (r.when, f"{r.sign} {r.change}" if changed else "") if x]
+        detail = " · ".join(parts)
+        if len(detail) > o.chars + 8:   # Zeit und Änderung passen nicht in eine Zeile: je eine
+            detail = "\n".join(parts)
+        o.item(bar, r.label, texte.stunde_entfall_fach(r.subject) if r.strike else r.subject,
+               r.change if r.strike else r.room, detail,
+               title_col="${color2}" if r.strike else "${color}",
+               right_col="${color2}" if r.strike else "${color3}" if r.room_accent else "${color1}",
+               detail_col="${color3}" if changed else "${color1}", left_col="${color1}",
+               extra=r.teacher if cfg.showTeacher and not r.strike else "",
+               box=o.now_box(LINE_H * (1 + len(detail.split("\n"))) + 4) if r.key == "now" else "")
+
+
 def cut(section: str, items: list, compact: bool):
     """Einträge eines Bereichs und wie viele weitere wegfallen: im Sammelwidget nach u.list_cut, sonst bis 12."""
     shown, more = u.list_cut(section, len(items)) if compact else (min(len(items), 12), 0)
@@ -591,6 +624,12 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                 o.header(view.title if view else texte.BEREICH_STUNDENPLAN, view.date_text if view else "", sub)
                 render_timetable(o, cfg, kid, now, one_line=one_line)
                 error_lines(o, section_error(kid, states, widget))
+            elif widget == "next":
+                o.header(titles[widget], tag_datum(today), sub)
+                view = u.next_lesson(kid.data.lessons, now, cfg.shortNames)
+                if not (view.state == "none" and not kid.data.lessons and kid.data.errors.get("timetable")):
+                    render_next(o, cfg, view)   # sonst steht nur der Fehler, wie im Stundenplan
+                error_lines(o, section_error(kid, states, "timetable"))
             elif widget == "all":
                 o.header(u.first_name(kid.name) + pos, tag_datum(today))
                 for s in konfig.shown_sections(sections):   # gewählte Bereiche untereinander: Stundenplan ganz, sonst u.list_cut
@@ -619,7 +658,8 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
     status = texte.STATUS_AKTUALISIERE if loading else ""
     if not status and fetched:
         f = dt.datetime.fromtimestamp(min(fetched))
-        status = texte.status_stand(f.strftime("%H:%M" if f.date() == dt.date.today() else "%d.%m. %H:%M"))
+        status = u.stand_text(f, now)[0] if widget == "next" else \
+            texte.status_stand(f.strftime("%H:%M" if f.date() == dt.date.today() else "%d.%m. %H:%M"))
     if status:
         o.add(f"${{alignr}}{o.r(8)}${{color1}}{o.esc(status)}${{font}}${{color}}")
     o.add(" ")   # Luft unten, sonst schneidet Conky die letzte Zeile an
@@ -713,12 +753,16 @@ def wechselt(w: konfig.Widget) -> bool:
     return konfig.WIDGETS.get(w.widget, w.widget) not in konfig.ALL_TOGETHER and w.kind.strip().lower() in ("", "alle", "all", "*")
 
 
+NEXT_INTERVAL = 30   # „Nächste Stunde“ rechnet aus dem Zwischenspeicher: der Stundenwechsel erscheint höchstens 30 s später
+
+
 def refresh_interval(w: konfig.Widget) -> int:
     """Sekunden zwischen zwei Läufen von `stundenplan.py conky`. Wechselt das Widget das Kind, folgt der Lauf dem Wechsel
     (RFB-19): bei 60 sprang der Index bei `rotate 20` je Lauf um drei, bei drei Kindern zeigte es immer dasselbe. Nie unter
     5 s wie der Wechsel selbst (render rechnet mit max(5, rotate)) und nie über 60 s, damit die laufende Stunde und
     „Stand“ höchstens eine Minute alt sind. Ein Widget ohne Wechsel bleibt bei 60 s."""
-    return max(5, min(w.rotate, 60)) if wechselt(w) else 60
+    limit = NEXT_INTERVAL if konfig.WIDGETS.get(w.widget) == "next" else 60
+    return max(5, min(w.rotate, limit)) if wechselt(w) else limit
 
 
 def conky_text(w: konfig.Widget) -> str:

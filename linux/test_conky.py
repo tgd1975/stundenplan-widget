@@ -571,6 +571,89 @@ class Vorlage(unittest.TestCase):
             self.assertFalse(conky.adopt_min_height(f, 0))                  # Höhe nach Inhalt: keine feste Mindesthöhe
 
 
+class NaechsteStunde(unittest.TestCase):
+    """Das Widget „Nächste Stunde“ (SB-1): die Zeilen aus u.next_lesson, Zeichen und Wort, Takt der Conky-Datei."""
+
+    DI = 20261215
+
+    def lessons(self):
+        def st(von, bis, fach, nr, lang, lehrer, raum, **kw):
+            return u.Lesson(self.DI, von, bis, fach, subjectLong=lang, teacher=lehrer, teacherLong=lehrer, room=raum,
+                            periodFrom=nr, periodTo=nr, **kw)
+        return [st(750, 840, "D", "1", "Deutsch", "Weber", "210"), st(845, 935, "M", "2", "Mathematik", "Müller", "204"),
+                st(950, 1040, "E", "3", "Englisch", "Schmidt", "112", roomOrg="105", roomChanged=True, code="irregular"),
+                st(1050, 1140, "PH", "4", "Physik", "Becker", "PH1", code="cancelled"),
+                u.Lesson(20261216, 750, 840, "BIO", subjectLong="Biologie", room="015", periodFrom="1", periodTo="1")]
+
+    def setUp(self):
+        self.cfg, self.states = demo()
+        self.states["a1"].children[0].lessons = self.lessons()
+
+    def plain(self, wann, kid="max"):
+        return conky.render_plain(self.cfg, self.states, "next", kid, dt.datetime.fromisoformat("2026-12-15T" + wann))
+
+    def test_jetzt_dann_danach_mit_zeichen_und_wort(self):
+        text = self.plain("08:50")
+        self.assertIn("Nächste Stunde", text)
+        for teil in ("Jetzt   Mathematik Müller   204", "2. Stunde, bis 09:35", "Dann   Englisch Schmidt   112",
+                     "⇄ Raum 112 statt 105", "Danach   ✗ Physik   Entfall"):
+            self.assertIn(teil, text)
+        raw = conky.render(self.cfg, self.states, "next", "max", dt.datetime(2026, 12, 15, 8, 50))
+        self.assertIn(bar("${color3}"), raw)    # Änderung: orange Balken
+        self.assertIn(bar("${color2}"), raw)    # Entfall: roter Balken
+        self.assertIn("${color7}", raw)         # die laufende Stunde hat den Hintergrund `now`
+
+    def test_pause_und_schluss_und_ferien(self):
+        pause = self.plain("09:40")
+        self.assertIn("Pause   bis 09:50", pause)
+        self.assertNotIn("Jetzt", pause)
+        schluss = self.plain("12:50")
+        self.assertIn("Schluss für heute", schluss)
+        self.assertIn("morgen 07:50", schluss)
+        self.assertIn("Keine Stunden in den nächsten zwei Wochen.", self.plain("10:00", "mia").replace("\n", " "))   # fett, umbrochen
+
+    def test_der_wechsel_braucht_keinen_neuen_abruf(self):
+        """Dieselben Daten, eine Minute später: Grundsatz 2 – die Anzeige springt um, ohne dass etwas geladen wird."""
+        vorher, nachher = self.plain("09:34"), self.plain("09:35")
+        self.assertIn("Jetzt   Mathematik", vorher)
+        self.assertIn("Pause   bis 09:50", nachher)
+
+    def test_ohne_lehrkraft_und_mit_kurznamen(self):
+        self.cfg.showTeacher = False
+        self.assertNotIn("Müller", self.plain("08:50"))
+        self.cfg.showTeacher, self.cfg.shortNames = True, True
+        self.assertIn("Jetzt   M Müller", self.plain("08:50"))
+
+    def test_stand_gestern(self):
+        gestern = dt.datetime(2026, 12, 14, 16, 30).timestamp()
+        self.states["a1"].fetchedAt = gestern
+        self.assertIn("Stand gestern 16:30", self.plain("09:12"))
+
+    def test_zwei_zeilen_wenn_zeit_und_aenderung_nicht_nebeneinander_passen(self):
+        text = self.plain("10:00")
+        self.assertIn("3. Stunde, bis 10:40\n", text)
+        self.assertIn("⇄ Raum 112 statt 105", text)
+
+    def test_fehler_statt_keine_stunden(self):
+        self.states["a1"].children[0].lessons = []
+        self.states["a1"].children[0].errors = {"timetable": "Keine Berechtigung."}
+        text = self.plain("10:00")
+        self.assertIn("⚠ Stundenplan: Keine Berechtigung.", text)
+        self.assertNotIn("Keine Stunden", text)
+
+    def test_art_und_takt_der_conky_datei(self):
+        art = konfig.BEREICH_NACH_NAME["naechste"]
+        self.assertEqual(("next", "Nächste Stunde"), (art.art, art.titel))
+        self.assertEqual("next", konfig.WIDGETS["naechste"])
+        for rotate, takt in ((20, 20), (90, conky.NEXT_INTERVAL)):
+            self.assertEqual(takt, conky.refresh_interval(konfig.Widget("w", widget="naechste", kind="alle", rotate=rotate)))
+        self.assertEqual(conky.NEXT_INTERVAL, conky.refresh_interval(konfig.Widget("w", widget="naechste", kind="Mia")))
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+            text = conky.conky_text(konfig.Widget("w", widget="naechste", kind="Mia"))
+        self.assertIn(f"${{texeci {conky.NEXT_INTERVAL} python3 ", text)
+        self.assertIn(" conky -w naechste ", text)
+
+
 class KompakteSicht(unittest.TestCase):
     """Einstellung „Kompakt – eine Zeile je Stunde“: Nummer, von–bis, Fach, Raum, Pill; laufende Stunde oben bei knapper Höhe;
     überfällige Hausübungen."""

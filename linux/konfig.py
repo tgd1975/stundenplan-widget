@@ -77,6 +77,7 @@ class Bereich:
 BEREICHE = (   # in der Reihenfolge der Auswahl im Einstellungsfenster
     Bereich("overview", "uebersicht", texte.BEREICH_UEBERSICHT, texte.BEREICH_UEBERSICHT, texte.WIDGETART_UEBERSICHT_INFO, True),
     Bereich("timetable", "stundenplan", texte.BEREICH_STUNDENPLAN, texte.BEREICH_STUNDENPLAN, texte.WIDGETART_STUNDENPLAN_INFO),
+    Bereich("next", "naechste", texte.BEREICH_NAECHSTE_STUNDE, texte.BEREICH_NAECHSTE_STUNDE, texte.WIDGETART_NAECHSTE_STUNDE_INFO),
     Bereich("homework", "hausuebungen", texte.BEREICH_HAUSUEBUNGEN, texte.BEREICH_HAUSUEBUNGEN, texte.WIDGETART_HAUSUEBUNGEN_INFO),
     Bereich("exams", "tests", texte.BEREICH_TESTS, texte.BEREICH_TESTS, texte.WIDGETART_TESTS_INFO),
     Bereich("classreg", "klassenbuch", texte.BEREICH_KLASSENBUCH, texte.BEREICH_KLASSENBUCH, texte.WIDGETART_KLASSENBUCH_INFO),
