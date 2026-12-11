@@ -94,12 +94,23 @@ namespace StundenplanWidget
         public Tone SubjectTone = Tone.Ink;   // Entfall: das Fach in cancel, auch bei einer vergangenen Stunde (RFE-3, wie Linux)
     }
 
+    /// Eine Zeile von „Nächste Stunde“: Jetzt, Pause, Dann oder Danach. Zeile 1: Name | Fach Lehrkraft …… Raum; darunter Zeit und
+    /// Änderung (Zeichen immer mit Wort, Grundsatz 3). Die Pause hat nur ihren Zeitraum in der ersten Zeile.
+    public class NextLine
+    {
+        public string Label = "", Subject = "", Teacher = "", Room = "", When = "", Change = "";
+        public bool IsNow, Strike;
+        public Tone Bar = Tone.None, LabelTone = Tone.Muted, SubjectTone = Tone.Ink, RoomTone = Tone.Muted, ChangeTone = Tone.Change;
+    }
+
     /// Ein Abschnitt unter dem Kopf: Stunden, Einträge oder nur ein Hinweis.
     public class Block
     {
         public string Heading = "";       // nur beim Sammelwidget als Liste
         public List<LessonLine> Lessons;  // Stundenplan, sonst null
         public List<Entry> Entries;       // Liste, sonst null
+        public List<NextLine> Next;       // Nächste Stunde, sonst null
+        public string NextHead = "";      // Überschrift über den Zeilen („Schluss für heute“, „Keine Stunden bis morgen“)
         public bool Grid;                 // Stundennummer-Spalte
         public int Focus = -1;            // Stundenplan von heute: Index der Stunde, die bei knappem Platz oben stehen soll (Timetable.LessonFocus)
         public int Total;                 // Zahl der Einträge vor dem Kürzen (Sammelwidget als Liste)
@@ -236,8 +247,7 @@ namespace StundenplanWidget
                 if (st.Error.Length == 0 || s.Errors.Count >= 2) continue;
                 s.Errors.Add(cfg.Accounts.Count > 1 ? Texte.FehlerKontoZeile(a.User, st.Error) : Texte.FehlerZeile(st.Error));
             }
-            s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? ""
-                     : Texte.StatusStand(oldest.ToString(oldest.Date == today ? "HH:mm" : "dd.MM. HH:mm"));
+            s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? "" : Views.StandText(oldest, now);   // „Stand gestern 16:30“ in allen Widgets
             return s;
         }
 
@@ -259,6 +269,7 @@ namespace StundenplanWidget
             switch (section)
             {
                 case "timetable": Timetable_(b, board, def, kid, view, now); break;
+                case "next": NextBlock(b, board, kid, now); break;
                 case "homework": b.Entries = HomeworkEntries(kid, today, limit, def.Overdue); b.Empty = Texte.LeerHausuebungen; break;
                 case "exams": b.Entries = ExamEntries(kid, today, limit); b.Empty = Texte.LeerTests; break;
                 case "classreg":
@@ -269,11 +280,52 @@ namespace StundenplanWidget
                 case "absences": b.Entries = Entries(Views.AbsenceRows(kid.Data.Classreg, today, limit, def.HideExcused)); b.Empty = EmptyAbsences(def); break;
                 case "messages": b.Entries = Entries(Views.MessageRows(board.State(kid.Acc).Messages, today, limit, def.HideRead)); b.Empty = EmptyMessages(def); break;
             }
-            b.Total = b.Entries != null ? b.Entries.Count : b.Lessons != null ? b.Lessons.Count : 0;
-            // Mitteilungen gehören zum Zugang des Kindes, die anderen Bereiche zum Kind
-            string err = section == "messages" ? board.State(kid.Acc).MessagesError : kid.Data.Error(section);
-            if (err.Length > 0 && err != Views.ClassregNotOffered) b.Error = Texte.FehlerBereichZeile(Views.SectionTitle(section), err);
+            b.Total = b.Entries != null ? b.Entries.Count : b.Lessons != null ? b.Lessons.Count : b.Next != null ? b.Next.Count : 0;
+            // Mitteilungen gehören zum Zugang des Kindes, die anderen Bereiche zum Kind; „Nächste Stunde“ liest den Stundenplan
+            string errSection = section == "next" ? "timetable" : section;
+            string err = section == "messages" ? board.State(kid.Acc).MessagesError : kid.Data.Error(errSection);
+            if (err.Length > 0 && err != Views.ClassregNotOffered) b.Error = Texte.FehlerBereichZeile(Views.SectionTitle(errSection), err);
             return b;
+        }
+
+        /// „Nächste Stunde“ (Views.NextLesson): Jetzt, Pause, Dann, Danach. Ohne Stunden und mit Fehler des Stundenplans steht nur der Fehler.
+        static void NextBlock(Block b, Board board, Kid kid, DateTime now)
+        {
+            var cfg = board.Cfg;
+            NextView v = Views.NextLesson(kid.Data.Lessons, now, cfg.ShortNames, null);
+            if (v.State == "none" && kid.Data.Lessons.Count == 0 && kid.Data.Error("timetable").Length > 0) return;
+            if (v.Rows.Count == 0) { b.Empty = v.Head; return; }   // „Keine Stunden in den nächsten zwei Wochen.“ wie beim Stundenplan
+            b.NextHead = v.Head;
+            b.Next = new List<NextLine>();
+            foreach (var r in v.Rows)
+            {
+                var l = new NextLine();
+                l.Label = r.Label;
+                l.IsNow = r.Key == "now";
+                l.LabelTone = l.IsNow ? Tone.Accent : Tone.Muted;
+                if (r.Key == "pause") { l.Subject = r.When; l.SubjectTone = Tone.Muted; b.Next.Add(l); continue; }   // die Pause: nur „bis 09:50“ in der ersten Zeile
+                bool changed = r.Sign.Length > 0 && !r.Strike;
+                l.Subject = r.Subject;
+                l.Strike = r.Strike;
+                l.SubjectTone = r.Strike ? Tone.Cancel : Tone.Ink;
+                l.Teacher = cfg.ShowTeacher && !r.Strike ? r.Teacher : "";
+                l.When = r.When;
+                l.ChangeTone = Tone.Change;
+                if (r.Strike)
+                {
+                    // Entfall wie bei Android und iPhone: „✗ Entfall“ in Rot statt des Raums, keine Unterzeile dafür
+                    l.Room = r.Sign + " " + r.Change;
+                    l.RoomTone = Tone.Cancel;
+                }
+                else
+                {
+                    l.Room = r.Room;
+                    l.RoomTone = r.RoomAccent == "change" ? Tone.Change : Tone.Muted;
+                    l.Change = r.Sign.Length > 0 ? r.Sign + " " + r.Change : "";
+                }
+                l.Bar = r.Strike ? Tone.Cancel : changed ? Tone.Change : l.IsNow ? Tone.Accent : Tone.None;
+                b.Next.Add(l);
+            }
         }
 
         static void Timetable_(Block b, Board board, WidgetDef def, Kid kid, DayView view, DateTime now)

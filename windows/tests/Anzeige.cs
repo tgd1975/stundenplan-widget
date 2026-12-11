@@ -222,6 +222,34 @@ partial class T
             Check("Stundenplan: Prüfung", exam.Pill == "Prüfung" && exam.PillTone == Tone.Exam && exam.Bar == Tone.Exam, exam.Pill);
         }
         Check("Stundenplan: Stand im Fuß", s.Status == "Stand 09:50" && s.Errors.Count == 0, s.Status);
+        // Nächste Stunde: Jetzt (laufend), Dann (entfällt), Danach (nächste stattfindende, vertreten); Änderungen mit Zeichen und Wort
+        Shown nx = Build(board, BilderWidget("next"), 0);
+        Block nb = nx.Blocks[0];
+        Check("Nächste Stunde: Kopf, Kinderzeile, Stand", nx.Title == "Nächste Stunde" && nx.Right == "Mo, 09.11." && nx.ShowKid && nx.Switchable && nx.Status == "Stand 09:50" && nx.Errors.Count == 0,
+              nx.Title + " " + nx.Right + " " + nx.Status);
+        if (nb.Next != null && nb.Next.Count == 3)
+        {
+            NextLine jetzt = nb.Next[0], dann = nb.Next[1], danach = nb.Next[2];
+            Check("Nächste Stunde: Jetzt läuft, mit Zeit bis zum Ende", jetzt.Label == "Jetzt" && jetzt.IsNow && jetzt.Bar == Tone.Accent && jetzt.When == "3. Stunde, bis 10:35" && jetzt.Change == "" && !jetzt.Strike,
+                  jetzt.Label + " " + jetzt.When);
+            Check("Nächste Stunde: Dann entfällt – durchgestrichen rot, rechts „✗ Entfall“ statt Raum, keine Unterzeile", dann.Label == "Dann" && dann.Strike && dann.SubjectTone == Tone.Cancel && dann.Room == "✗ Entfall" && dann.RoomTone == Tone.Cancel
+                  && dann.Change == "" && dann.When == "" && dann.Bar == Tone.Cancel && dann.Teacher == "", dann.Room + " " + dann.Change + " " + dann.Teacher);
+            Check("Nächste Stunde: Danach ist die nächste stattfindende, ⇄ mit Wort in Orange", danach.Label == "Danach" && !danach.Strike && danach.Change == "⇄ Vertretung statt WEB" && danach.ChangeTone == Tone.Change
+                  && danach.Bar == Tone.Change && danach.Teacher.Length > 0, danach.Change + " " + danach.Teacher);
+        }
+        else Check("Nächste Stunde: drei Zeilen", false, nb.Next == null ? "-" : nb.Next.Count.ToString());
+        board.Cfg.ShowTeacher = false;
+        Check("Nächste Stunde: ohne Lehrkraft nach Einstellung", Build(board, BilderWidget("next"), 0).Blocks[0].Next[2].Teacher == "", "");
+        board.Cfg.ShowTeacher = true;
+        // „Stand gestern“ in allen Widgets
+        var stand0 = board.States[board.Cfg.Accounts[0].Id];
+        DateTime fetched0 = stand0.FetchedAt;
+        stand0.FetchedAt = new DateTime(2026, 11, 8, 16, 30, 0);
+        Check("Stand gestern 16:30 in Stundenplan, Nächste Stunde und Übersicht", Build(board, tt, 0).Status == "Stand gestern 16:30" && Build(board, BilderWidget("next"), 0).Status == "Stand gestern 16:30"
+              && Build(board, BilderWidget("overview"), 0).Status == "Stand gestern 16:30", Build(board, tt, 0).Status);
+        stand0.FetchedAt = new DateTime(2026, 11, 5, 7, 5, 0);
+        Check("Stand älter als gestern mit Datum", Build(board, tt, 0).Status == "Stand 05.11. 07:05", Build(board, tt, 0).Status);
+        stand0.FetchedAt = fetched0;
         Check("Kind 2 des Elternkontos", Build(board, tt, 1).KidPos == 2 && Build(board, tt, 2).KidPos == 1 && Build(board, tt, -1).KidPos == 2, "Wechsel läuft im Kreis");
 
         // Listen: Sammelwidget kürzt jeden Bereich außer dem Stundenplan auf drei Einträge

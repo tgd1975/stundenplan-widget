@@ -41,7 +41,7 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
-| Symbol im Infobereich | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
+| Symbol im Infobereich | **Widget hinzufügen ▸** | Stundenplan, Nächste Stunde, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Mit Windows starten** | startet das Programm bei jeder Anmeldung |
@@ -58,6 +58,12 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt ist grau, wenn das Widget keinen vollständigen Zugang hat |
 
 ![Menü eines Widgets: oben Kind und Immer im Vordergrund, darunter Widget hinzufügen mit der Liste der Widgets, unten Info und Beenden](../assets/bilder/windows-menu-standard-hell.png){ width="430" }
+
+Das Widget **Nächste Stunde** zeigt, was jetzt ist und was als Nächstes kommt: die laufende Stunde (**Jetzt**), in der Pause
+**Pause**, dazu **Dann** und **Danach**, jeweils mit Raum und Lehrkraft. Fällt eine Stunde aus, steht **✗ Entfall** dabei, bei
+einer Änderung **⇄** mit dem Wort, zum Beispiel „Raum 112 statt 105“. Das Widget wechselt zur vollen Minute von selbst, es muss
+dafür nichts neu geladen werden. Unten rechts steht in jedem Widget, wann zuletzt geladen wurde: „Stand 09:12“, am Tag danach
+„Stand gestern 16:30“.
 
 Du verschiebst ein Widget, indem du es mit der linken Maustaste ziehst. Am rechten Rand ziehst du
 es breiter. Es merkt sich Platz und Breite.
