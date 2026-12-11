@@ -18,6 +18,10 @@ Für Bildschirmfotos der Website: GET /_config?bilder=1&heute=20261109 – „he
 Max hat an diesem Schultag (sonst am nächsten) Entfall, Vertretung, Raumänderung und Prüfung, die
 anderen Tage sind ohne Änderungen und ohne Ferien, nichts fällt auf ein Wochenende. Zurück mit
 bilder=0&heute=0.
+„Nächste Stunde“ (konzepte/offen/sperrbildschirm.md): alle Zustände lassen sich mit diesen Daten zeigen, die Uhr stellt
+man am Client (Linux: STUNDENPLAN_NOW="2026-12-14 09:40", sonst faketime). Montag hat Entfall (3. Stunde) und eine
+Raumänderung (4.), Dienstag eine Vertretung, mit bilder=1 hat „heute“ Entfall, Vertretung, Raumänderung und Prüfung;
+Wochenende und (ferien=1) die Weihnachtsferien geben „Keine Stunden bis …“.
 
 Fehlerfälle für die Tests des Abrufs (Konzept review.md, RF-2); alles über /_config, zurück mit reset=1:
   fehler=<Ziel>:<Art>[:<Anzahl>[:<nach>]][,…]  Störung für Anfragen, deren Pfad <Ziel> enthält oder deren

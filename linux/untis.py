@@ -505,6 +505,159 @@ def compact_line(l: Lesson, now: dt.datetime, short_names: bool = False, grid: b
         current=current, faded=past or l.cancelled)
 
 
+# =========================================================================== Nächste Stunde
+@dataclasses.dataclass
+class NextRow:
+    """Eine Zeile des Widgets „Nächste Stunde“ (docs/DESIGN.md, Abschnitt „Nächste Stunde“). key: now (Jetzt), pause,
+    next (Dann), after (Danach); label ist ihr Text. Farben als Name des Tokens: "" (keine), change."""
+    key: str
+    label: str = ""
+    subject: str = ""        # leer bei der Pause
+    teacher: str = ""
+    room: str = ""
+    room_accent: str = ""    # change bei geändertem Raum, außer bei Entfall
+    strike: bool = False     # Entfall: Fach durchgestrichen und rot
+    sign: str = ""           # ✗ bei Entfall, ⇄ bei einer Änderung – immer mit dem Wort in `change` (Grundsatz 3)
+    change: str = ""         # „Entfall“, „Raum 112 statt 105“, „Vertretung statt MUE“, „Änderung“ (mehrere mit „, “)
+    when: str = ""           # „2. Stunde, bis 09:35“, „bis 09:50“, „1. Stunde 07:50“, „morgen 07:50“ – oder ""
+    date: int = 0            # yyyymmdd der Stunde (bei der Pause: heute)
+    start: int = 0           # hmm: Beginn der Stunde, bei der Pause das Ende (der Beginn der nächsten Stunde)
+    end: int = 0             # hmm: Ende der Stunde, bei der Pause 0
+
+
+@dataclasses.dataclass
+class NextView:
+    """Was „Nächste Stunde“ zeigt. state: before (vor der Schule), now (in einer Stunde), pause, after (nach der letzten
+    Stunde), none (kein Unterricht heute). head: Überschrift bei after und none, sonst "". stand: „Stand 09:12“ (leer ohne
+    Abruf), stand_old: ab dem Vortag (die kleinen Formen zeigen es nur dann)."""
+    state: str
+    head: str = ""
+    rows: List[NextRow] = dataclasses.field(default_factory=list)
+    stand: str = ""
+    stand_old: bool = False
+
+
+def stand_text(fetched: Optional[dt.datetime], now: dt.datetime) -> Tuple[str, bool]:
+    """(„Stand 09:12“, ab_dem_Vortag): heute nur die Uhrzeit, gestern „gestern 16:30“, früher „12.12. 16:30“."""
+    if fetched is None:
+        return "", False
+    diff = (now.date() - fetched.date()).days
+    if diff <= 0:
+        return texte.status_stand(f"{fetched:%H:%M}"), False
+    if diff == 1:
+        return texte.status_stand_gestern(f"{fetched:%H:%M}"), True
+    return texte.status_stand(f"{fetched:%d.%m. %H:%M}"), True
+
+
+def _lesson_period(l: Lesson) -> str:
+    if not l.periodFrom:
+        return ""
+    return l.periodFrom if not l.periodTo or l.periodTo == l.periodFrom else texte.von_bis(l.periodFrom, l.periodTo)
+
+
+def _lesson_change(l: Lesson) -> Tuple[str, str]:
+    """(Zeichen, Wort) einer Stunde: Entfall, sonst die Änderungen (Raum, Lehrkraft, sonst „Änderung“); ohne: ("", "")."""
+    if l.cancelled:
+        return texte.SYMBOL_ENTFALL, texte.TAG_ENTFALL
+    parts = []
+    if l.roomChanged:
+        parts.append(texte.naechste_raum_statt(l.room or l.roomLong, l.roomOrg)
+                     if l.roomOrg and l.roomOrg != (l.room or l.roomLong) and (l.room or l.roomLong)
+                     else texte.TAG_RAUMAENDERUNG)
+    if l.teacherChanged:
+        parts.append(texte.naechste_vertretung_statt(l.teacherOrg) if l.teacherOrg else texte.TAG_VERTRETUNG)
+    if not parts and l.irregular:
+        parts.append(texte.TAG_AENDERUNG)
+    return (texte.SYMBOL_AENDERUNG, ", ".join(parts)) if parts else ("", "")
+
+
+def next_lesson(lessons: List[Lesson], now: dt.datetime, short_names: bool = False,
+                fetched: Optional[dt.datetime] = None) -> NextView:
+    """Das Widget „Nächste Stunde“: Jetzt, Pause, Dann und Danach aus den Stunden und der Uhrzeit, ohne neuen Abruf.
+    Nur Tage mit mindestens einer stattfindenden Stunde zählen als Schultag; der heutige endet mit der letzten
+    stattfindenden Stunde (wie `pick_day`). Dann ist die nächste Stunde in der Zeit, auch wenn sie entfällt; Danach die
+    folgende desselben Tages – entfällt Dann, die nächste, die stattfindet. fetched: Zeitpunkt des letzten Abrufs."""
+    today, now_min = to_untis(now.date()), now.hour * 60 + now.minute
+    by_date: Dict[int, List[Lesson]] = {}
+    for l in merge([x for x in lessons if x.date >= today]):
+        by_date.setdefault(l.date, []).append(l)
+    days = [d for d in sorted(by_date) if any(not l.cancelled for l in by_date[d])]
+    today_lessons = by_date.get(today, []) if today in days else []
+    active = [l for l in today_lessons if not l.cancelled]
+    over = bool(active) and now_min >= max(minutes(l.end) for l in active)
+    ahead: List[Lesson] = []   # was noch nicht begonnen hat, in der Zeit
+    for d in days:
+        if d == today and over:
+            continue
+        ahead += [l for l in by_date[d] if d > today or minutes(l.start) > now_min]
+    stand, old = stand_text(fetched, now)
+
+    def row(key: str, label: str, l: Lesson, when: str = "") -> NextRow:
+        sign, change = _lesson_change(l)
+        teacher = (l.teacher or l.teacherLong) if short_names else (l.teacherLong or l.teacher)
+        return NextRow(key, label, lesson_subject(l, short_names), teacher, l.room or l.roomLong,
+                       "change" if l.roomChanged and not l.cancelled else "", l.cancelled, sign, change, when, l.date,
+                       l.start, l.end)
+
+    def when_ahead(l: Lesson, before: bool) -> str:
+        """Wann eine kommende Stunde beginnt, wo das nicht aus dem Zusammenhang folgt: an einem anderen Tag und vor der
+        Schule."""
+        nr = _lesson_period(l)
+        if l.date != today:
+            return texte.naechste_tag_beginn(day_label(l.date, now.date()), hhmm(l.start))
+        if before:
+            return texte.naechste_stunde_beginn(nr, hhmm(l.start)) if nr else hhmm(l.start)
+        return ""
+
+    def following(before: bool = False) -> List[NextRow]:
+        if not ahead:
+            return []
+        first = ahead[0]
+        out = [row("next", texte.NAECHSTE_DANN, first, when_ahead(first, before))]
+        rest = [l for l in ahead[1:] if l.date == first.date]
+        second = next((l for l in rest if not l.cancelled), None) if first.cancelled else (rest[0] if rest else None)
+        if second:
+            out.append(row("after", texte.NAECHSTE_DANACH, second, when_ahead(second, before)))
+        return out
+
+    if not today_lessons or over:
+        if today_lessons:   # heute war Schule, nun ist sie aus
+            return NextView("after", texte.NAECHSTE_SCHLUSS, following(), stand, old)
+        if ahead:
+            return NextView("none", texte.naechste_keine_stunden_bis(day_label(ahead[0].date, now.date())), following(),
+                            stand, old)
+        return NextView("none", texte.LEER_STUNDENPLAN, [], stand, old)
+    current = next((l for l in active if minutes(l.start) <= now_min < minutes(l.end)), None)
+    if current:
+        nr = _lesson_period(current)
+        until = hhmm(current.end)
+        when = texte.naechste_stunde_bis(nr, until) if nr else texte.naechste_bis(until)
+        return NextView("now", "", [row("now", texte.NAECHSTE_JETZT, current, when)] + following(), stand, old)
+    if now_min < min(minutes(l.start) for l in active):
+        return NextView("before", "", following(True), stand, old)
+    resume = next(l for l in ahead if not l.cancelled)   # heute läuft noch eine, sonst wäre der Tag aus
+    pause = NextRow("pause", texte.NAECHSTE_PAUSE, when=texte.naechste_bis(hhmm(resume.start)), date=today,
+                    start=resume.start)
+    return NextView("pause", "", [pause] + following(), stand, old)
+
+
+def next_change(lessons: List[Lesson], now: dt.datetime) -> dt.datetime:
+    """Wann sich `next_lesson` das nächste Mal ändert, ohne neue Daten (für Wecker und Timeline-Einträge anderer
+    Plattformen): der erste Beginn oder das Ende einer Stunde von heute, nach dem die Zeilen anders sind, sonst
+    Mitternacht („heute“ und „morgen“ und „Stand gestern“ wechseln dann). Ein Wechsel gilt ab der vollen Minute."""
+    today = now.date()
+    midnight = dt.datetime.combine(today + dt.timedelta(days=1), dt.time())
+    base = next_lesson(lessons, now)
+    marks = sorted({dt.datetime.combine(today, dt.time(h // 100, h % 100)) for l in lessons if l.date == to_untis(today)
+                    for h in (l.start, l.end)})
+    for at in marks:
+        if at > now.replace(second=0, microsecond=0) and at < midnight:
+            v = next_lesson(lessons, at)
+            if (v.state, v.head, v.rows) != (base.state, base.head, base.rows):
+                return at
+    return midnight
+
+
 # =========================================================================== Kind einer Widget-Einstellung
 def kid_choice_shown(kid_keys: List[str]) -> bool:
     """Zeigt die Einstellung eines Widgets die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge

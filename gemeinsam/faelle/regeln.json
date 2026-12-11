@@ -3504,6 +3504,2308 @@
   },
   {"name": "keine_stunden", "jetzt": "2026-12-07T10:20", "kapazitaet": 4, "stunden": [], "ergebnis": {"fokus": 0, "erste": 0}}
  ],
+ "next_lesson_plaene": [
+  {
+   "name": "dienstag",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "teacherLong": "Weber",
+     "room": "210",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "teacherLong": "Müller",
+     "room": "204",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261215,
+     "start": 950,
+     "end": 1040,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "SCH",
+     "teacherLong": "Schmidt",
+     "room": "112",
+     "roomOrg": "105",
+     "roomChanged": true,
+     "code": "irregular",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261215,
+     "start": 1050,
+     "end": 1140,
+     "subject": "PH",
+     "subjectLong": "Physik",
+     "teacher": "BEC",
+     "room": "PH1",
+     "code": "cancelled",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261215,
+     "start": 1145,
+     "end": 1235,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "KOC",
+     "room": "015",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261216,
+     "start": 750,
+     "end": 840,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "KOC",
+     "room": "015",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20270107,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "room": "210",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20270107,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "periodFrom": "2",
+     "periodTo": "2"
+    }
+   ]
+  },
+  {
+   "name": "mittagspause",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "room": "210",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261215,
+     "start": 1330,
+     "end": 1420,
+     "subject": "SP",
+     "subjectLong": "Sport",
+     "teacher": "HAU",
+     "room": "Turnsaal",
+     "periodFrom": "7",
+     "periodTo": "7"
+    }
+   ]
+  },
+  {
+   "name": "doppelstunde",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261215,
+     "start": 1100,
+     "end": 1150,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "SCH",
+     "room": "112",
+     "periodFrom": "4",
+     "periodTo": "4"
+    }
+   ]
+  },
+  {
+   "name": "ohne_stundennummern",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "room": "210"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "room": "204"
+    },
+    {
+     "date": 20261216,
+     "start": 750,
+     "end": 840,
+     "subject": "BIO",
+     "room": "015"
+    }
+   ]
+  },
+  {
+   "name": "freitag_und_montag",
+   "stunden": [
+    {
+     "date": 20261211,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "room": "210",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261214,
+     "start": 750,
+     "end": 840,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "periodFrom": "1",
+     "periodTo": "1"
+    }
+   ]
+  },
+  {
+   "name": "aenderungen",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "BEC",
+     "teacherOrg": "WEB",
+     "teacherChanged": true,
+     "room": "210",
+     "code": "irregular",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "roomChanged": true,
+     "code": "irregular",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261215,
+     "start": 950,
+     "end": 1040,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "BEC",
+     "teacherOrg": "SCH",
+     "teacherChanged": true,
+     "room": "112",
+     "roomOrg": "105",
+     "roomChanged": true,
+     "code": "irregular",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261215,
+     "start": 1050,
+     "end": 1140,
+     "subject": "PH",
+     "subjectLong": "Physik",
+     "teacher": "PHY",
+     "room": "PH1",
+     "code": "irregular",
+     "periodFrom": "4",
+     "periodTo": "4"
+    },
+    {
+     "date": 20261215,
+     "start": 1145,
+     "end": 1235,
+     "subject": "CH",
+     "subjectLong": "Chemie",
+     "teacher": "CHE",
+     "room": "C2",
+     "roomOrg": "C1",
+     "roomChanged": true,
+     "code": "cancelled",
+     "periodFrom": "5",
+     "periodTo": "5"
+    },
+    {
+     "date": 20261215,
+     "start": 1240,
+     "end": 1330,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "KOC",
+     "room": "015",
+     "lsType": "ex",
+     "periodFrom": "6",
+     "periodTo": "6"
+    }
+   ]
+  },
+  {
+   "name": "erste_entfaellt",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "room": "210",
+     "code": "cancelled",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261215,
+     "start": 950,
+     "end": 1040,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "SCH",
+     "room": "112",
+     "periodFrom": "3",
+     "periodTo": "3"
+    }
+   ]
+  },
+  {
+   "name": "zwei_entfallen_hintereinander",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "room": "210",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "code": "cancelled",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261215,
+     "start": 950,
+     "end": 1040,
+     "subject": "E",
+     "subjectLong": "Englisch",
+     "teacher": "SCH",
+     "room": "112",
+     "code": "cancelled",
+     "periodFrom": "3",
+     "periodTo": "3"
+    },
+    {
+     "date": 20261215,
+     "start": 1050,
+     "end": 1140,
+     "subject": "PH",
+     "subjectLong": "Physik",
+     "teacher": "BEC",
+     "room": "PH1",
+     "periodFrom": "4",
+     "periodTo": "4"
+    }
+   ]
+  },
+  {
+   "name": "heute_entfaellt_alles",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "room": "210",
+     "code": "cancelled",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "code": "cancelled",
+     "periodFrom": "2",
+     "periodTo": "2"
+    },
+    {
+     "date": 20261216,
+     "start": 750,
+     "end": 840,
+     "subject": "BIO",
+     "subjectLong": "Biologie",
+     "teacher": "KOC",
+     "room": "015",
+     "periodFrom": "1",
+     "periodTo": "1"
+    }
+   ]
+  },
+  {
+   "name": "nur_vergangenes",
+   "stunden": [
+    {
+     "date": 20261214,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "room": "210",
+     "periodFrom": "1",
+     "periodTo": "1"
+    }
+   ]
+  },
+  {"name": "leer", "stunden": []},
+  {
+   "name": "jahreswechsel",
+   "stunden": [
+    {
+     "date": 20261231,
+     "start": 750,
+     "end": 840,
+     "subject": "D",
+     "subjectLong": "Deutsch",
+     "teacher": "WEB",
+     "room": "210",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20270104,
+     "start": 750,
+     "end": 840,
+     "subject": "M",
+     "subjectLong": "Mathematik",
+     "teacher": "MUE",
+     "room": "204",
+     "periodFrom": "1",
+     "periodTo": "1"
+    }
+   ]
+  },
+  {
+   "name": "nur_langname_und_kurzname",
+   "stunden": [
+    {
+     "date": 20261215,
+     "start": 750,
+     "end": 840,
+     "subjectLong": "Deutsch",
+     "teacherLong": "Weber",
+     "roomLong": "Raum 210",
+     "periodFrom": "1",
+     "periodTo": "1"
+    },
+    {
+     "date": 20261215,
+     "start": 845,
+     "end": 935,
+     "subject": "M",
+     "teacher": "MUE",
+     "room": "204",
+     "periodFrom": "2",
+     "periodTo": "2"
+    }
+   ]
+  }
+ ],
+ "next_lesson": [
+  {
+   "name": "vor_der_schule",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T06:30",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "Weber",
+      "room": "210",
+      "when": "1. Stunde 07:50",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "when": "2. Stunde 08:45",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "eine_minute_vor_der_ersten",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T07:49",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "Weber",
+      "room": "210",
+      "when": "1. Stunde 07:50",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "when": "2. Stunde 08:45",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "erste_minute_der_ersten",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T07:50",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Deutsch",
+      "teacher": "Weber",
+      "room": "210",
+      "when": "1. Stunde, bis 08:40",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     }
+    ]
+   }
+  },
+  {
+   "name": "in_einer_stunde",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T08:50",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "when": "2. Stunde, bis 09:35",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ]
+   }
+  },
+  {
+   "name": "letzte_minute_der_stunde",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T09:34",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "when": "2. Stunde, bis 09:35",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ]
+   }
+  },
+  {
+   "name": "pause_beginnt_mit_dem_ende",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T09:35",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 09:50",
+      "date": 20261215,
+      "start": 950
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ]
+   }
+  },
+  {
+   "name": "pause_mit_aenderung_und_entfall",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T09:45",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 09:50",
+      "date": 20261215,
+      "start": 950
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ]
+   }
+  },
+  {
+   "name": "stunde_mit_raumaenderung_laeuft",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T10:00",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "when": "3. Stunde, bis 10:40",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "date": 20261215,
+      "start": 1145,
+      "end": 1235
+     }
+    ]
+   }
+  },
+  {
+   "name": "naechste_stunde_entfaellt",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T10:39",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "when": "3. Stunde, bis 10:40",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "date": 20261215,
+      "start": 1145,
+      "end": 1235
+     }
+    ]
+   }
+  },
+  {
+   "name": "pause_vor_entfallener",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T10:40",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 11:45",
+      "date": 20261215,
+      "start": 1145
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "date": 20261215,
+      "start": 1145,
+      "end": 1235
+     }
+    ]
+   }
+  },
+  {
+   "name": "mitten_in_der_entfallenen",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T11:00",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 11:45",
+      "date": 20261215,
+      "start": 1145
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "date": 20261215,
+      "start": 1145,
+      "end": 1235
+     }
+    ]
+   }
+  },
+  {
+   "name": "letzte_stunde_laeuft_dann_morgen",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T12:00",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "when": "5. Stunde, bis 12:35",
+      "date": 20261215,
+      "start": 1145,
+      "end": 1235
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "when": "morgen 07:50",
+      "date": 20261216,
+      "start": 750,
+      "end": 840
+     }
+    ]
+   }
+  },
+  {
+   "name": "nach_der_letzten_schluss",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T12:35",
+   "ergebnis": {
+    "state": "after",
+    "head": "Schluss für heute",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "when": "morgen 07:50",
+      "date": 20261216,
+      "start": 750,
+      "end": 840
+     }
+    ]
+   }
+  },
+  {
+   "name": "abends_schluss_naechster_schultag_in_wochen",
+   "plan": "dienstag",
+   "jetzt": "2026-12-16T20:00",
+   "ergebnis": {
+    "state": "after",
+    "head": "Schluss für heute",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "WEB",
+      "room": "210",
+      "when": "Do 07.01. 07:50",
+      "date": 20270107,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "Do 07.01. 08:45",
+      "date": 20270107,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "ferien_keine_stunden_bis",
+   "plan": "dienstag",
+   "jetzt": "2026-12-17T10:00",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden bis Do 07.01.",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "WEB",
+      "room": "210",
+      "when": "Do 07.01. 07:50",
+      "date": 20270107,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "Do 07.01. 08:45",
+      "date": 20270107,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "ferien_am_vorabend_des_ersten_tages",
+   "plan": "dienstag",
+   "jetzt": "2027-01-06T23:59",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden bis morgen",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "WEB",
+      "room": "210",
+      "when": "morgen 07:50",
+      "date": 20270107,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "morgen 08:45",
+      "date": 20270107,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "ferien_ende_vor_der_schule",
+   "plan": "dienstag",
+   "jetzt": "2027-01-07T07:00",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "WEB",
+      "room": "210",
+      "when": "1. Stunde 07:50",
+      "date": 20270107,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "2. Stunde 08:45",
+      "date": 20270107,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "jahreswechsel_in_den_ferien",
+   "plan": "dienstag",
+   "jetzt": "2026-12-31T12:00",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden bis Do 07.01.",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "WEB",
+      "room": "210",
+      "when": "Do 07.01. 07:50",
+      "date": 20270107,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "Do 07.01. 08:45",
+      "date": 20270107,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "mittagspause_lang",
+   "plan": "mittagspause",
+   "jetzt": "2026-12-15T10:00",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 13:30",
+      "date": 20261215,
+      "start": 1330
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Sport",
+      "teacher": "HAU",
+      "room": "Turnsaal",
+      "date": 20261215,
+      "start": 1330,
+      "end": 1420
+     }
+    ]
+   }
+  },
+  {
+   "name": "mittagspause_dann_nachmittag",
+   "plan": "mittagspause",
+   "jetzt": "2026-12-15T13:29",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 13:30",
+      "date": 20261215,
+      "start": 1330
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Sport",
+      "teacher": "HAU",
+      "room": "Turnsaal",
+      "date": 20261215,
+      "start": 1330,
+      "end": 1420
+     }
+    ]
+   }
+  },
+  {
+   "name": "nachmittagsstunde_ist_die_letzte",
+   "plan": "mittagspause",
+   "jetzt": "2026-12-15T13:45",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Sport",
+      "teacher": "HAU",
+      "room": "Turnsaal",
+      "when": "7. Stunde, bis 14:20",
+      "date": 20261215,
+      "start": 1330,
+      "end": 1420
+     }
+    ]
+   }
+  },
+  {
+   "name": "doppelstunde_erste_haelfte",
+   "plan": "doppelstunde",
+   "jetzt": "2026-12-15T08:00",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "1–2. Stunde, bis 09:35",
+      "date": 20261215,
+      "start": 750,
+      "end": 935
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "SCH",
+      "room": "112",
+      "date": 20261215,
+      "start": 1100,
+      "end": 1150
+     }
+    ]
+   }
+  },
+  {
+   "name": "doppelstunde_zweite_haelfte_zeigt_das_ende_beider",
+   "plan": "doppelstunde",
+   "jetzt": "2026-12-15T08:50",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "1–2. Stunde, bis 09:35",
+      "date": 20261215,
+      "start": 750,
+      "end": 935
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "SCH",
+      "room": "112",
+      "date": 20261215,
+      "start": 1100,
+      "end": 1150
+     }
+    ]
+   }
+  },
+  {
+   "name": "doppelstunde_vor_der_schule",
+   "plan": "doppelstunde",
+   "jetzt": "2026-12-15T07:00",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "1–2. Stunde 07:50",
+      "date": 20261215,
+      "start": 750,
+      "end": 935
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Englisch",
+      "teacher": "SCH",
+      "room": "112",
+      "when": "4. Stunde 11:00",
+      "date": 20261215,
+      "start": 1100,
+      "end": 1150
+     }
+    ]
+   }
+  },
+  {
+   "name": "ohne_stundennummern_laufend",
+   "plan": "ohne_stundennummern",
+   "jetzt": "2026-12-15T07:55",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "D",
+      "room": "210",
+      "when": "bis 08:40",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "M",
+      "room": "204",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "ohne_stundennummern_vor_der_schule",
+   "plan": "ohne_stundennummern",
+   "jetzt": "2026-12-15T07:00",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "D",
+      "room": "210",
+      "when": "07:50",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "M",
+      "room": "204",
+      "when": "08:45",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "freitag_nach_der_schule_montag",
+   "plan": "freitag_und_montag",
+   "jetzt": "2026-12-11T12:00",
+   "ergebnis": {
+    "state": "after",
+    "head": "Schluss für heute",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "Mo 14.12. 07:50",
+      "date": 20261214,
+      "start": 750,
+      "end": 840
+     }
+    ]
+   }
+  },
+  {
+   "name": "samstag_keine_stunden_bis_montag",
+   "plan": "freitag_und_montag",
+   "jetzt": "2026-12-12T10:00",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden bis Mo 14.12.",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "Mo 14.12. 07:50",
+      "date": 20261214,
+      "start": 750,
+      "end": 840
+     }
+    ]
+   }
+  },
+  {
+   "name": "sonntag_bis_morgen",
+   "plan": "freitag_und_montag",
+   "jetzt": "2026-12-13T10:00",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden bis morgen",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "morgen 07:50",
+      "date": 20261214,
+      "start": 750,
+      "end": 840
+     }
+    ]
+   }
+  },
+  {
+   "name": "vertretung_mit_kuerzel_der_lehrkraft",
+   "plan": "aenderungen",
+   "jetzt": "2026-12-15T07:00",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "BEC",
+      "room": "210",
+      "sign": "⇄",
+      "change": "Vertretung statt WEB",
+      "when": "1. Stunde 07:50",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raumänderung",
+      "when": "2. Stunde 08:45",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "raum_ohne_bisherigen_raum",
+   "plan": "aenderungen",
+   "jetzt": "2026-12-15T08:00",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Deutsch",
+      "teacher": "BEC",
+      "room": "210",
+      "sign": "⇄",
+      "change": "Vertretung statt WEB",
+      "when": "1. Stunde, bis 08:40",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raumänderung",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Englisch",
+      "teacher": "BEC",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105, Vertretung statt SCH",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     }
+    ]
+   }
+  },
+  {
+   "name": "vertretung_und_raum",
+   "plan": "aenderungen",
+   "jetzt": "2026-12-15T09:40",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 09:50",
+      "date": 20261215,
+      "start": 950
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "BEC",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105, Vertretung statt SCH",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "PHY",
+      "room": "PH1",
+      "sign": "⇄",
+      "change": "Änderung",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ]
+   }
+  },
+  {
+   "name": "aenderung_ohne_angabe",
+   "plan": "aenderungen",
+   "jetzt": "2026-12-15T10:00",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Englisch",
+      "teacher": "BEC",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105, Vertretung statt SCH",
+      "when": "3. Stunde, bis 10:40",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Physik",
+      "teacher": "PHY",
+      "room": "PH1",
+      "sign": "⇄",
+      "change": "Änderung",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Chemie",
+      "teacher": "CHE",
+      "room": "C2",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1145,
+      "end": 1235
+     }
+    ]
+   }
+  },
+  {
+   "name": "entfall_geht_vor_aenderung",
+   "plan": "aenderungen",
+   "jetzt": "2026-12-15T11:00",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Physik",
+      "teacher": "PHY",
+      "room": "PH1",
+      "sign": "⇄",
+      "change": "Änderung",
+      "when": "4. Stunde, bis 11:40",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Chemie",
+      "teacher": "CHE",
+      "room": "C2",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1145,
+      "end": 1235
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "date": 20261215,
+      "start": 1240,
+      "end": 1330
+     }
+    ]
+   }
+  },
+  {
+   "name": "pruefung_ist_keine_aenderung",
+   "plan": "aenderungen",
+   "jetzt": "2026-12-15T12:00",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 12:40",
+      "date": 20261215,
+      "start": 1240
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "date": 20261215,
+      "start": 1240,
+      "end": 1330
+     }
+    ]
+   }
+  },
+  {
+   "name": "erste_stunde_entfaellt_vor_der_schule",
+   "plan": "erste_entfaellt",
+   "jetzt": "2026-12-15T06:30",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "WEB",
+      "room": "210",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "when": "1. Stunde 07:50",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "2. Stunde 08:45",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "erste_stunde_entfaellt_nach_ihrem_beginn",
+   "plan": "erste_entfaellt",
+   "jetzt": "2026-12-15T08:00",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "2. Stunde 08:45",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Englisch",
+      "teacher": "SCH",
+      "room": "112",
+      "when": "3. Stunde 09:50",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     }
+    ]
+   }
+  },
+  {
+   "name": "zwei_entfallen_hintereinander_zeigt_die_naechste_stattfindende",
+   "plan": "zwei_entfallen_hintereinander",
+   "jetzt": "2026-12-15T08:00",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Deutsch",
+      "teacher": "WEB",
+      "room": "210",
+      "when": "1. Stunde, bis 08:40",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ]
+   }
+  },
+  {
+   "name": "zwei_entfallen_pause_bis_zur_naechsten_stattfindenden",
+   "plan": "zwei_entfallen_hintereinander",
+   "jetzt": "2026-12-15T09:00",
+   "ergebnis": {
+    "state": "pause",
+    "rows": [
+     {
+      "key": "pause",
+      "label": "Pause",
+      "when": "bis 10:50",
+      "date": 20261215,
+      "start": 1050
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "SCH",
+      "room": "112",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ]
+   }
+  },
+  {
+   "name": "heute_entfaellt_alles_ist_kein_schultag",
+   "plan": "heute_entfaellt_alles",
+   "jetzt": "2026-12-15T07:00",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden bis morgen",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Biologie",
+      "teacher": "KOC",
+      "room": "015",
+      "when": "morgen 07:50",
+      "date": 20261216,
+      "start": 750,
+      "end": 840
+     }
+    ]
+   }
+  },
+  {
+   "name": "nur_vergangenes",
+   "plan": "nur_vergangenes",
+   "jetzt": "2026-12-15T07:00",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden in den nächsten zwei Wochen."
+   }
+  },
+  {
+   "name": "keine_stunden",
+   "plan": "leer",
+   "jetzt": "2026-12-15T07:00",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden in den nächsten zwei Wochen."
+   }
+  },
+  {
+   "name": "jahreswechsel_schluss",
+   "plan": "jahreswechsel",
+   "jetzt": "2026-12-31T12:00",
+   "ergebnis": {
+    "state": "after",
+    "head": "Schluss für heute",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "Mo 04.01. 07:50",
+      "date": 20270104,
+      "start": 750,
+      "end": 840
+     }
+    ]
+   }
+  },
+  {
+   "name": "jahreswechsel_neujahr_ferien",
+   "plan": "jahreswechsel",
+   "jetzt": "2027-01-01T08:00",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden bis Mo 04.01.",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "Mo 04.01. 07:50",
+      "date": 20270104,
+      "start": 750,
+      "end": 840
+     }
+    ]
+   }
+  },
+  {
+   "name": "kurznamen",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T08:50",
+   "kurznamen": true,
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "M",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "2. Stunde, bis 09:35",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "E",
+      "teacher": "SCH",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "PH",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ]
+   }
+  },
+  {
+   "name": "nur_langname_und_kurzname",
+   "plan": "nur_langname_und_kurzname",
+   "jetzt": "2026-12-15T08:00",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Deutsch",
+      "teacher": "Weber",
+      "room": "Raum 210",
+      "when": "1. Stunde, bis 08:40",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "M",
+      "teacher": "MUE",
+      "room": "204",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "nur_langname_und_kurzname_kurz",
+   "plan": "nur_langname_und_kurzname",
+   "jetzt": "2026-12-15T08:00",
+   "kurznamen": true,
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Deutsch",
+      "teacher": "Weber",
+      "room": "Raum 210",
+      "when": "1. Stunde, bis 08:40",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "M",
+      "teacher": "MUE",
+      "room": "204",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ]
+   }
+  },
+  {
+   "name": "stand_heute",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T09:12",
+   "abruf": "2026-12-15T09:10",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "when": "2. Stunde, bis 09:35",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ],
+    "stand": "Stand 09:10"
+   }
+  },
+  {
+   "name": "stand_gestern",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T09:12",
+   "abruf": "2026-12-14T16:30",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "when": "2. Stunde, bis 09:35",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ],
+    "stand": "Stand gestern 16:30",
+    "stand_old": true
+   }
+  },
+  {
+   "name": "stand_vorgestern_mit_datum",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T09:12",
+   "abruf": "2026-12-13T16:30",
+   "ergebnis": {
+    "state": "now",
+    "rows": [
+     {
+      "key": "now",
+      "label": "Jetzt",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "when": "2. Stunde, bis 09:35",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     },
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Englisch",
+      "teacher": "Schmidt",
+      "room": "112",
+      "room_accent": "change",
+      "sign": "⇄",
+      "change": "Raum 112 statt 105",
+      "date": 20261215,
+      "start": 950,
+      "end": 1040
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Physik",
+      "teacher": "BEC",
+      "room": "PH1",
+      "strike": true,
+      "sign": "✗",
+      "change": "Entfall",
+      "date": 20261215,
+      "start": 1050,
+      "end": 1140
+     }
+    ],
+    "stand": "Stand 13.12. 16:30",
+    "stand_old": true
+   }
+  },
+  {
+   "name": "stand_gestern_kurz_vor_mitternacht",
+   "plan": "dienstag",
+   "jetzt": "2026-12-15T00:05",
+   "abruf": "2026-12-14T23:58",
+   "ergebnis": {
+    "state": "before",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Deutsch",
+      "teacher": "Weber",
+      "room": "210",
+      "when": "1. Stunde 07:50",
+      "date": 20261215,
+      "start": 750,
+      "end": 840
+     },
+     {
+      "key": "after",
+      "label": "Danach",
+      "subject": "Mathematik",
+      "teacher": "Müller",
+      "room": "204",
+      "when": "2. Stunde 08:45",
+      "date": 20261215,
+      "start": 845,
+      "end": 935
+     }
+    ],
+    "stand": "Stand gestern 23:58",
+    "stand_old": true
+   }
+  },
+  {
+   "name": "stand_im_jahreswechsel",
+   "plan": "jahreswechsel",
+   "jetzt": "2027-01-02T09:00",
+   "abruf": "2026-12-31T23:59",
+   "ergebnis": {
+    "state": "none",
+    "head": "Keine Stunden bis Mo 04.01.",
+    "rows": [
+     {
+      "key": "next",
+      "label": "Dann",
+      "subject": "Mathematik",
+      "teacher": "MUE",
+      "room": "204",
+      "when": "Mo 04.01. 07:50",
+      "date": 20270104,
+      "start": 750,
+      "end": 840
+     }
+    ],
+    "stand": "Stand 31.12. 23:59",
+    "stand_old": true
+   }
+  }
+ ],
+ "next_change": [
+  {"name": "vor_der_schule_bis_zum_beginn", "plan": "dienstag", "jetzt": "2026-12-15T06:30", "ergebnis": "2026-12-15T07:50"},
+  {"name": "in_der_stunde_bis_zum_ende", "plan": "dienstag", "jetzt": "2026-12-15T08:50", "ergebnis": "2026-12-15T09:35"},
+  {"name": "sekunden_zaehlen_nicht", "plan": "dienstag", "jetzt": "2026-12-15T09:34:59", "ergebnis": "2026-12-15T09:35"},
+  {"name": "ab_der_vollen_minute_ist_es_gewechselt", "plan": "dienstag", "jetzt": "2026-12-15T09:35:00", "ergebnis": "2026-12-15T09:50"},
+  {"name": "zum_beginn_der_naechsten_ist_schon_gewechselt", "plan": "dienstag", "jetzt": "2026-12-15T09:50", "ergebnis": "2026-12-15T10:40"},
+  {"name": "pause_bis_zum_beginn", "plan": "dienstag", "jetzt": "2026-12-15T09:36", "ergebnis": "2026-12-15T09:50"},
+  {"name": "pause_vor_entfallener_bis_zu_deren_beginn", "plan": "dienstag", "jetzt": "2026-12-15T10:40", "ergebnis": "2026-12-15T10:50"},
+  {"name": "in_der_entfallenen_bis_zur_naechsten", "plan": "dienstag", "jetzt": "2026-12-15T11:00", "ergebnis": "2026-12-15T11:45"},
+  {"name": "letzte_stunde_bis_zum_ende", "plan": "dienstag", "jetzt": "2026-12-15T12:00", "ergebnis": "2026-12-15T12:35"},
+  {"name": "schluss_bis_mitternacht", "plan": "dienstag", "jetzt": "2026-12-15T12:35", "ergebnis": "2026-12-16T00:00"},
+  {"name": "ferien_bis_mitternacht", "plan": "dienstag", "jetzt": "2026-12-17T10:00", "ergebnis": "2026-12-18T00:00"},
+  {"name": "mitternacht_jahreswechsel", "plan": "dienstag", "jetzt": "2026-12-31T12:00", "ergebnis": "2027-01-01T00:00"},
+  {"name": "doppelstunde_ohne_wechsel_in_der_mitte", "plan": "doppelstunde", "jetzt": "2026-12-15T08:40", "ergebnis": "2026-12-15T09:35"},
+  {"name": "beginn_entfallener_erster_vor_der_schule", "plan": "erste_entfaellt", "jetzt": "2026-12-15T06:30", "ergebnis": "2026-12-15T07:50"},
+  {"name": "beginn_ohne_neue_zeilen", "plan": "heute_entfaellt_alles", "jetzt": "2026-12-15T07:00", "ergebnis": "2026-12-16T00:00"},
+  {"name": "keine_stunden_bis_mitternacht", "plan": "leer", "jetzt": "2026-12-15T07:00", "ergebnis": "2026-12-16T00:00"}
+ ],
  "kid_choice": [
   {"name": "ein_kind_neues_widget", "kinder": ["a1:1234"], "ergebnis": {"auswahl": false, "kind": "a1:1234"}},
   {"name": "ein_kind_widget_mit_alle_zeigt_das_kind", "kinder": ["a1:1234"], "gespeichert": "alle", "ergebnis": {"auswahl": false, "kind": "a1:1234"}},

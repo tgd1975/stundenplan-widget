@@ -136,10 +136,76 @@ je Zugang, `""` = unbekannt; nur Ziffern und Punkte, SI-7).
 | Mitteilungen | ★ Nachricht des Tages, ✉ Mitteilung: Datum, Betreff, Absender, Vorschau |
 | Sammel | Bereiche nach Wahl (Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen; keine Wahl = alle), immer als Liste: die Bereiche untereinander, je mit Abschnittsüberschrift (Namen wie in den Einstellungen, Stundenplan mit Tag: „Stundenplan – Heute (Mo, 09.11.)“); der Stundenplan vollständig, jeder andere Bereich höchstens 3 Einträge, darunter „+ N weitere“ (`list_cut` und `more_text` in `linux/untis.py`, auf allen Plattformen mit denselben Testfällen); Kopf: mit Kinderzeile „Heute“ und Datum, sonst Vorname und Datum. „Kompakt – eine Zeile je Stunde“ ist beim Sammelwidget auf allen Plattformen für neue Widgets vorgegeben (aus beim Stundenplan-Widget) |
 | Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
+| Nächste Stunde | Jetzt, Pause, Dann und Danach aus Stundenplan und Uhrzeit (siehe „Nächste Stunde“); Kind wie beim Stundenplan |
 
 Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,
 vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen in der
 [Gestaltung](gestaltung/README.md).
+
+## Nächste Stunde
+
+Referenz: `next_lesson` und `next_change` in `linux/untis.py`; Testfälle `next_lesson` und `next_change` in
+`gemeinsam/faelle/regeln.json` (die Stunden der Fälle stehen in `next_lesson_plaene`), Texte `naechste_*` in
+`gemeinsam/texte.json`. Konzept: `konzepte/offen/sperrbildschirm.md`. Das Widget beantwortet „was ist jetzt, wohin
+geht es als Nächstes?“ für ein Kind. Es rechnet **nur aus den geladenen Stunden und der Uhrzeit** und braucht für den
+Wechsel von einer Stunde zur nächsten keinen neuen Abruf.
+
+**Eingabe:** die Stunden des Kindes (alle geladenen Tage), `jetzt` (Datum und Uhrzeit, auf die Minute: eine Stunde läuft
+von ihrem Beginn bis zu ihrem Ende, `Beginn ≤ Minute < Ende`), Kurz- oder Langnamen, optional der Zeitpunkt des letzten
+Abrufs. Zuerst `merge` auf alle Stunden ab heute (Doppelstunden sind eine Stunde), Stunden vor heute zählen nicht.
+
+**Schultag:** ein Tag mit mindestens einer **stattfindenden** (nicht entfallenen) Stunde. Ein Tag, an dem alles
+entfällt, ist keiner. Der heutige Schultag ist aus, sobald die letzte stattfindende Stunde zu Ende ist (wie bei
+`pick_day`; nur zählt ein Tag ohne stattfindende Stunde nicht).
+
+**„Kommende“ Stunden** (`ahead`): in der Zeit geordnet, entfallene eingeschlossen: die Stunden des heutigen Schultags, die
+noch nicht begonnen haben (`Beginn > Minute`), danach alle Stunden der folgenden Schultage. Ist heute kein Schultag oder
+er aus, beginnen sie mit dem nächsten Schultag. **Dann** ist die erste kommende Stunde (auch wenn sie entfällt).
+**Danach** ist die nächste kommende Stunde **desselben Tages** – entfällt Dann, die nächste **stattfindende**
+desselben Tages (so steht die Stunde, die wirklich stattfindet, immer da). Gibt es keine, fehlt die Zeile.
+
+**Zustand** (`state`) und Zeilen:
+
+| Zustand | wann | Überschrift (`head`) | Zeilen |
+|---|---|---|---|
+| `before` | heutiger Schultag, vor dem Beginn der ersten stattfindenden Stunde | – | Dann, Danach |
+| `now` | eine stattfindende Stunde läuft | – | Jetzt, Dann, Danach |
+| `pause` | heutiger Schultag, nicht vor der ersten, keine läuft (auch mitten in einer entfallenen Stunde) | – | Pause, Dann, Danach |
+| `after` | heute war Schultag und ist aus | „Schluss für heute“ | Dann, Danach (des nächsten Schultags) |
+| `none` | heute kein Schultag, es kommt einer | „Keine Stunden bis <Tag>“, <Tag> wie `day_label` („morgen“, „Do 07.01.“) | Dann, Danach |
+| `none` | keine kommende Stunde (die geladenen 14 Tage sind leer, auch nur Vergangenes) | „Keine Stunden in den nächsten zwei Wochen.“ (`leer_stundenplan`) | – |
+
+War heute Schultag und sind die 14 Tage danach leer, steht nur „Schluss für heute“.
+
+**Zeile** (`NextRow`): `key` (`now`, `pause`, `next`, `after`), `label` („Jetzt“, „Pause“, „Dann“, „Danach“), `subject`,
+`teacher`, `room` (wie `compact_line`: Kurz- oder Langname mit dem anderen als Ersatz; Lehrkraft ebenso, Raum
+`room` sonst `roomLong`), `room_accent` (`change` bei geändertem Raum, nicht bei Entfall), `strike` (Entfall), `sign`,
+`change`, `when`, `date`, `start`, `end` (hmm). Die Pause hat nur `when`, `date` (heute) und `start` = Beginn der nächsten
+**stattfindenden** Stunde.
+
+- **Änderungen tragen immer Zeichen und Wort** (Grundsatz 3 des Konzepts, auch wo Farbe möglich ist): `sign` ist
+  `symbol_entfall` (✗) mit `change` „Entfall“ (`tag_entfall`), oder `symbol_aenderung` (⇄) mit `change` aus: Raum – „Raum
+  112 statt 105“ (`naechste_raum_statt`; ohne bisherigen Raum oder bei gleichem Raum „Raumänderung“), Lehrkraft – „Vertretung
+  statt MUE“ (`naechste_vertretung_statt` mit `teacherOrg`; ohne sie „Vertretung“), nur Unregelmäßigkeit – „Änderung“;
+  mehrere mit „, “ (Raum vor Lehrkraft). Entfall geht vor Änderung. Eine Prüfung (`lsType == "ex"`) ist keine Änderung.
+- **`when`** (nur wo es nicht aus dem Zusammenhang folgt): Jetzt „2. Stunde, bis 09:35“ (`naechste_stunde_bis`; bei einer
+  Doppelstunde „1–2. Stunde, bis 09:35“, ohne Stundennummer „bis 09:35“, `naechste_bis`); Pause „bis 09:50“; Dann und
+  Danach an einem **anderen Tag** „morgen 07:50“ bzw. „Do 07.01. 07:50“ (`naechste_tag_beginn`, Tag wie `day_label`);
+  **vor der Schule** „1. Stunde 07:50“ (`naechste_stunde_beginn`, ohne Stundennummer „07:50“); sonst leer.
+- **Darstellung** (jede Plattform nach ihren Möglichkeiten, Grundsatz 7: Farben, Designs und Feste wie in den anderen Widgets):
+  Jetzt mit dem Hintergrund der laufenden Stunde (`now`); ⇄ und Raum im Raumwechsel in `change` (orange), ✗, „Entfall“ und
+  das durchgestrichene Fach in `cancel` (rot). Kleine Formen zeigen weniger Zeilen (Klein: Jetzt und Dann, Pause statt
+  Jetzt), die Reihenfolge bleibt.
+
+**Stand:** `stand` ist „Stand 09:12“ (`status_stand`), gestern „Stand gestern 16:30“ (`status_stand_gestern`), früher „Stand
+12.12. 16:30“ (der Abruf-Zeitpunkt, bei mehreren Zugängen der älteste); `stand_old` ab dem Vortag. Die kleinen Formen
+zeigen den Stand nur dann; ohne bekannten Abruf bleibt er leer. „Ohne Netz“ ist kein eigener Zustand: die Stunden laufen aus dem
+Speicher weiter. Fehler (Anmeldung nötig …) zeigt jede Plattform nach ihren Regeln für Fehler eines Bereichs.
+
+**Zeitpunkt des nächsten Wechsels** (`next_change(stunden, jetzt)`, für Wecker und Timeline-Einträge): der erste
+Beginn oder das Ende einer Stunde **von heute** nach `jetzt` (auf die Minute), ab dem sich Zustand, Überschrift oder Zeilen
+ändern; gibt es keinen, Mitternacht des nächsten Tages („morgen“, „Stand gestern“ wechseln dann). Der Wechsel gilt ab der
+vollen Minute. Wer die Anzeige plant, rechnet `next_lesson` für jeden dieser Zeitpunkte voraus, ohne zu laden.
 
 ## Design und Feste
 
@@ -222,6 +288,10 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
 - **Aktualisierungsintervall (RFB-28):** Linux, Windows und Mac nehmen eine freie Zahl von 5 bis 240 Minuten (am Mac
   ein Stepper in Schritten von 5), Android und iPhone eine Auswahl aus 15, 30, 60, 120 und 240 Minuten – das ist eine
   Grenze des Systems (WidgetKit und Android bestimmen, wann ein Widget geladen wird). Text: `einst_neu_laden_minuten`.
+
+- **Nächste Stunde (Linux):** Conky kennt keine Zeitpunkte: das Widget rechnet seinen Inhalt alle 30 Sekunden aus dem
+  Zwischenspeicher neu (`NEXT_INTERVAL`, andere Widgets alle 60 Sekunden) – ohne Abruf, ein Wechsel erscheint höchstens 30
+  Sekunden nach der vollen Minute. Statt durchgestrichen steht „✗ Fach“ in Rot (wie im Stundenplan).
 
 - **Ecken des Widget-Fensters (Windows):** eckig mit 1-px-Rand; `radius-widget` (22 px) gilt unter Windows nicht
   (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md)).

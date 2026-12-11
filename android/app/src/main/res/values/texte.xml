@@ -20,6 +20,7 @@
     <string name="bereich_hausuebungen">Hausübungen</string>
     <string name="bereich_klassenbuch">Klassenbucheinträge</string>
     <string name="bereich_mitteilungen">Mitteilungen</string>
+    <string name="bereich_naechste_stunde">Nächste Stunde</string>
     <string name="bereich_stundenplan">Stundenplan</string>
     <string name="bereich_tests">Tests</string>
     <string name="bereich_uebersicht">Übersicht</string>
@@ -229,6 +230,18 @@
     <string name="leer_uebersicht">Nichts Besonderes – keine Änderungen, Tests oder offenen Hausübungen.</string>
     <string name="mitteilung_nachricht_des_tages">Nachricht des Tages</string>
     <string name="mitteilung_standard">Mitteilung</string>
+    <string name="naechste_bis">bis %1$s</string>
+    <string name="naechste_danach">Danach</string>
+    <string name="naechste_dann">Dann</string>
+    <string name="naechste_jetzt">Jetzt</string>
+    <string name="naechste_keine_stunden_bis">Keine Stunden bis %1$s</string>
+    <string name="naechste_pause">Pause</string>
+    <string name="naechste_raum_statt">Raum %1$s statt %2$s</string>
+    <string name="naechste_schluss">Schluss für heute</string>
+    <string name="naechste_stunde_beginn">%1$s. Stunde %2$s</string>
+    <string name="naechste_stunde_bis">%1$s. Stunde, bis %2$s</string>
+    <string name="naechste_tag_beginn">%1$s %2$s</string>
+    <string name="naechste_vertretung_statt">Vertretung statt %1$s</string>
     <string name="passwort">Passwort</string>
     <string name="plattform_android">Android</string>
     <string name="relativ_gestern">gestern</string>
@@ -255,6 +268,7 @@
     <string name="speichern">Speichern</string>
     <string name="status_aktualisiere">Aktualisiere …</string>
     <string name="status_stand">Stand %1$s</string>
+    <string name="status_stand_gestern">Stand gestern %1$s</string>
     <string name="stunde_lehrkraft_statt">statt %1$s</string>
     <string name="stunde_marke_raum_kurz">Raum</string>
     <string name="stunde_raum_statt">Raum statt %1$s</string>
@@ -320,6 +334,7 @@
     <string name="widgetart_hausuebungen_info">Offene Hausübungen nach Fälligkeit, danach erledigte.</string>
     <string name="widgetart_klassenbuch_info">Klassenbucheinträge der letzten 30 Tage.</string>
     <string name="widgetart_mitteilungen_info">Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (einstellbar).</string>
+    <string name="widgetart_naechste_stunde_info">Was jetzt ist und was als Nächstes kommt: Stunde, Pause, dann.</string>
     <string name="widgetart_sammel_info">Mehrere Bereiche an einem Platz, als Liste – du wählst, welche.</string>
     <string name="widgetart_stundenplan_info">Heutiger Schultag – nach der letzten Stunde der nächste.</string>
     <string name="widgetart_tests_info">Tests und Schularbeiten der nächsten sechs Wochen.</string>

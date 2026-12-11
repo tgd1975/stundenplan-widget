@@ -280,6 +280,142 @@ def regeln() -> dict:
         fv("keine_stunden", [], "2026-12-07T10:20", 4),
     ]
 
+    # ---- next_lesson und next_change: das Widget „Nächste Stunde“ (docs/DESIGN.md)
+    di, mi = 20261215, 20261216   # Dienstag und Mittwoch
+    def st(d, von, bis, fach, nr, lang="", lehrer="", raum="", **kw):
+        return u.Lesson(d, von, bis, fach, subjectLong=lang, teacher=lehrer, room=raum, periodFrom=nr, periodTo=nr, **kw)
+    dienstag = [st(di, 750, 840, "D", "1", "Deutsch", "WEB", "210", teacherLong="Weber"),
+                st(di, 845, 935, "M", "2", "Mathematik", "MUE", "204", teacherLong="Müller"),
+                st(di, 950, 1040, "E", "3", "Englisch", "SCH", "112", teacherLong="Schmidt", roomOrg="105", roomChanged=True,
+                   code="irregular"),
+                st(di, 1050, 1140, "PH", "4", "Physik", "BEC", "PH1", code="cancelled"),
+                st(di, 1145, 1235, "BIO", "5", "Biologie", "KOC", "015"),
+                st(mi, 750, 840, "BIO", "1", "Biologie", "KOC", "015"),
+                st(20270107, 750, 840, "D", "1", "Deutsch", "WEB", "210"),
+                st(20270107, 845, 935, "M", "2", "Mathematik", "MUE", "204")]
+    plaene = [
+        ("dienstag", dienstag),
+        ("mittagspause", [st(di, 750, 840, "D", "1", "Deutsch", "WEB", "210"), st(di, 845, 935, "M", "2", "Mathematik", "MUE", "204"),
+                          st(di, 1330, 1420, "SP", "7", "Sport", "HAU", "Turnsaal")]),
+        ("doppelstunde", [st(di, 750, 840, "M", "1", "Mathematik", "MUE", "204"), st(di, 845, 935, "M", "2", "Mathematik", "MUE", "204"),
+                          st(di, 1100, 1150, "E", "4", "Englisch", "SCH", "112")]),
+        ("ohne_stundennummern", [u.Lesson(di, 750, 840, "D", room="210"), u.Lesson(di, 845, 935, "M", room="204"),
+                                 u.Lesson(mi, 750, 840, "BIO", room="015")]),
+        ("freitag_und_montag", [st(20261211, 750, 840, "D", "1", "Deutsch", "WEB", "210"),
+                                st(20261214, 750, 840, "M", "1", "Mathematik", "MUE", "204")]),
+        ("aenderungen", [st(di, 750, 840, "D", "1", "Deutsch", "BEC", "210", teacherOrg="WEB", teacherChanged=True, code="irregular"),
+                         st(di, 845, 935, "M", "2", "Mathematik", "MUE", "204", roomChanged=True, code="irregular"),
+                         st(di, 950, 1040, "E", "3", "Englisch", "BEC", "112", teacherOrg="SCH", teacherChanged=True,
+                            roomOrg="105", roomChanged=True, code="irregular"),
+                         st(di, 1050, 1140, "PH", "4", "Physik", "PHY", "PH1", code="irregular"),
+                         st(di, 1145, 1235, "CH", "5", "Chemie", "CHE", "C2", roomOrg="C1", roomChanged=True, code="cancelled"),
+                         st(di, 1240, 1330, "BIO", "6", "Biologie", "KOC", "015", lsType="ex")]),
+        ("erste_entfaellt", [st(di, 750, 840, "D", "1", "Deutsch", "WEB", "210", code="cancelled"),
+                             st(di, 845, 935, "M", "2", "Mathematik", "MUE", "204"),
+                             st(di, 950, 1040, "E", "3", "Englisch", "SCH", "112")]),
+        ("zwei_entfallen_hintereinander", [st(di, 750, 840, "D", "1", "Deutsch", "WEB", "210"),
+                                           st(di, 845, 935, "M", "2", "Mathematik", "MUE", "204", code="cancelled"),
+                                           st(di, 950, 1040, "E", "3", "Englisch", "SCH", "112", code="cancelled"),
+                                           st(di, 1050, 1140, "PH", "4", "Physik", "BEC", "PH1")]),
+        ("heute_entfaellt_alles", [st(di, 750, 840, "D", "1", "Deutsch", "WEB", "210", code="cancelled"),
+                                   st(di, 845, 935, "M", "2", "Mathematik", "MUE", "204", code="cancelled"),
+                                   st(mi, 750, 840, "BIO", "1", "Biologie", "KOC", "015")]),
+        ("nur_vergangenes", [st(20261214, 750, 840, "D", "1", "Deutsch", "WEB", "210")]),
+        ("leer", []),
+        ("jahreswechsel", [st(20261231, 750, 840, "D", "1", "Deutsch", "WEB", "210"), st(20270104, 750, 840, "M", "1", "Mathematik", "MUE", "204")]),
+        ("nur_langname_und_kurzname", [u.Lesson(di, 750, 840, subjectLong="Deutsch", teacherLong="Weber", roomLong="Raum 210",
+                                                periodFrom="1", periodTo="1"),
+                                       u.Lesson(di, 845, 935, "M", teacher="MUE", room="204", periodFrom="2", periodTo="2")]),
+    ]
+    doc["next_lesson_plaene"] = [{"name": n, "stunden": kompakt(x)} for n, x in plaene]
+    plan_ = dict(plaene)
+
+    def nl(name, plan, wann, kurz=False, abruf=None):
+        fall = {"name": name, "plan": plan, "jetzt": wann}
+        if kurz:
+            fall["kurznamen"] = True
+        if abruf:
+            fall["abruf"] = abruf
+        fall["ergebnis"] = kompakt(u.next_lesson(plan_[plan], jetzt(wann), kurz, None if not abruf else jetzt(abruf)))
+        return fall
+    d15 = "2026-12-15T"
+    doc["next_lesson"] = [
+        nl("vor_der_schule", "dienstag", d15 + "06:30"),
+        nl("eine_minute_vor_der_ersten", "dienstag", d15 + "07:49"),
+        nl("erste_minute_der_ersten", "dienstag", d15 + "07:50"),
+        nl("in_einer_stunde", "dienstag", d15 + "08:50"),
+        nl("letzte_minute_der_stunde", "dienstag", d15 + "09:34"),
+        nl("pause_beginnt_mit_dem_ende", "dienstag", d15 + "09:35"),
+        nl("pause_mit_aenderung_und_entfall", "dienstag", d15 + "09:45"),
+        nl("stunde_mit_raumaenderung_laeuft", "dienstag", d15 + "10:00"),
+        nl("naechste_stunde_entfaellt", "dienstag", d15 + "10:39"),
+        nl("pause_vor_entfallener", "dienstag", d15 + "10:40"),
+        nl("mitten_in_der_entfallenen", "dienstag", d15 + "11:00"),
+        nl("letzte_stunde_laeuft_dann_morgen", "dienstag", d15 + "12:00"),
+        nl("nach_der_letzten_schluss", "dienstag", d15 + "12:35"),
+        nl("abends_schluss_naechster_schultag_in_wochen", "dienstag", "2026-12-16T20:00"),
+        nl("ferien_keine_stunden_bis", "dienstag", "2026-12-17T10:00"),
+        nl("ferien_am_vorabend_des_ersten_tages", "dienstag", "2027-01-06T23:59"),
+        nl("ferien_ende_vor_der_schule", "dienstag", "2027-01-07T07:00"),
+        nl("jahreswechsel_in_den_ferien", "dienstag", "2026-12-31T12:00"),
+        nl("mittagspause_lang", "mittagspause", d15 + "10:00"),
+        nl("mittagspause_dann_nachmittag", "mittagspause", d15 + "13:29"),
+        nl("nachmittagsstunde_ist_die_letzte", "mittagspause", d15 + "13:45"),
+        nl("doppelstunde_erste_haelfte", "doppelstunde", d15 + "08:00"),
+        nl("doppelstunde_zweite_haelfte_zeigt_das_ende_beider", "doppelstunde", d15 + "08:50"),
+        nl("doppelstunde_vor_der_schule", "doppelstunde", d15 + "07:00"),
+        nl("ohne_stundennummern_laufend", "ohne_stundennummern", d15 + "07:55"),
+        nl("ohne_stundennummern_vor_der_schule", "ohne_stundennummern", d15 + "07:00"),
+        nl("freitag_nach_der_schule_montag", "freitag_und_montag", "2026-12-11T12:00"),
+        nl("samstag_keine_stunden_bis_montag", "freitag_und_montag", "2026-12-12T10:00"),
+        nl("sonntag_bis_morgen", "freitag_und_montag", "2026-12-13T10:00"),
+        nl("vertretung_mit_kuerzel_der_lehrkraft", "aenderungen", d15 + "07:00"),
+        nl("raum_ohne_bisherigen_raum", "aenderungen", d15 + "08:00"),
+        nl("vertretung_und_raum", "aenderungen", d15 + "09:40"),
+        nl("aenderung_ohne_angabe", "aenderungen", d15 + "10:00"),
+        nl("entfall_geht_vor_aenderung", "aenderungen", d15 + "11:00"),
+        nl("pruefung_ist_keine_aenderung", "aenderungen", d15 + "12:00"),
+        nl("erste_stunde_entfaellt_vor_der_schule", "erste_entfaellt", d15 + "06:30"),
+        nl("erste_stunde_entfaellt_nach_ihrem_beginn", "erste_entfaellt", d15 + "08:00"),
+        nl("zwei_entfallen_hintereinander_zeigt_die_naechste_stattfindende", "zwei_entfallen_hintereinander", d15 + "08:00"),
+        nl("zwei_entfallen_pause_bis_zur_naechsten_stattfindenden", "zwei_entfallen_hintereinander", d15 + "09:00"),
+        nl("heute_entfaellt_alles_ist_kein_schultag", "heute_entfaellt_alles", d15 + "07:00"),
+        nl("nur_vergangenes", "nur_vergangenes", d15 + "07:00"),
+        nl("keine_stunden", "leer", d15 + "07:00"),
+        nl("jahreswechsel_schluss", "jahreswechsel", "2026-12-31T12:00"),
+        nl("jahreswechsel_neujahr_ferien", "jahreswechsel", "2027-01-01T08:00"),
+        nl("kurznamen", "dienstag", d15 + "08:50", kurz=True),
+        nl("nur_langname_und_kurzname", "nur_langname_und_kurzname", d15 + "08:00"),
+        nl("nur_langname_und_kurzname_kurz", "nur_langname_und_kurzname", d15 + "08:00", kurz=True),
+        nl("stand_heute", "dienstag", d15 + "09:12", abruf=d15 + "09:10"),
+        nl("stand_gestern", "dienstag", d15 + "09:12", abruf="2026-12-14T16:30"),
+        nl("stand_vorgestern_mit_datum", "dienstag", d15 + "09:12", abruf="2026-12-13T16:30"),
+        nl("stand_gestern_kurz_vor_mitternacht", "dienstag", d15 + "00:05", abruf="2026-12-14T23:58"),
+        nl("stand_im_jahreswechsel", "jahreswechsel", "2027-01-02T09:00", abruf="2026-12-31T23:59"),
+    ]
+
+    def wechsel(name, plan, wann):
+        return {"name": name, "plan": plan, "jetzt": wann,
+                "ergebnis": u.next_change(plan_[plan], jetzt(wann)).isoformat(timespec="minutes")}
+    doc["next_change"] = [
+        wechsel("vor_der_schule_bis_zum_beginn", "dienstag", d15 + "06:30"),
+        wechsel("in_der_stunde_bis_zum_ende", "dienstag", d15 + "08:50"),
+        wechsel("sekunden_zaehlen_nicht", "dienstag", d15 + "09:34:59"),
+        wechsel("ab_der_vollen_minute_ist_es_gewechselt", "dienstag", d15 + "09:35:00"),
+        wechsel("zum_beginn_der_naechsten_ist_schon_gewechselt", "dienstag", d15 + "09:50"),
+        wechsel("pause_bis_zum_beginn", "dienstag", d15 + "09:36"),
+        wechsel("pause_vor_entfallener_bis_zu_deren_beginn", "dienstag", d15 + "10:40"),
+        wechsel("in_der_entfallenen_bis_zur_naechsten", "dienstag", d15 + "11:00"),
+        wechsel("letzte_stunde_bis_zum_ende", "dienstag", d15 + "12:00"),
+        wechsel("schluss_bis_mitternacht", "dienstag", d15 + "12:35"),
+        wechsel("ferien_bis_mitternacht", "dienstag", "2026-12-17T10:00"),
+        wechsel("mitternacht_jahreswechsel", "dienstag", "2026-12-31T12:00"),
+        wechsel("doppelstunde_ohne_wechsel_in_der_mitte", "doppelstunde", d15 + "08:40"),
+        wechsel("beginn_entfallener_erster_vor_der_schule", "erste_entfaellt", d15 + "06:30"),
+        wechsel("beginn_ohne_neue_zeilen", "heute_entfaellt_alles", d15 + "07:00"),
+        wechsel("keine_stunden_bis_mitternacht", "leer", d15 + "07:00"),
+    ]
+
     # ---- kid_choice: Auswahl des Kindes in der Einstellung eines Widgets
     def kc(name, kinder, gespeichert=None):
         fall = {"name": name, "kinder": kinder}

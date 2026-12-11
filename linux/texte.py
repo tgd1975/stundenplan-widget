@@ -16,6 +16,7 @@ BEREICH_ABWESENHEITEN = "Abwesenheiten"
 BEREICH_HAUSUEBUNGEN = "Hausübungen"
 BEREICH_KLASSENBUCH = "Klassenbucheinträge"
 BEREICH_MITTEILUNGEN = "Mitteilungen"
+BEREICH_NAECHSTE_STUNDE = "Nächste Stunde"
 BEREICH_STUNDENPLAN = "Stundenplan"
 BEREICH_TESTS = "Tests"
 BEREICH_UEBERSICHT = "Übersicht"
@@ -226,6 +227,11 @@ LEER_TESTS = "Keine Tests in den nächsten Wochen."
 LEER_UEBERSICHT = "Nichts Besonderes – keine Änderungen, Tests oder offenen Hausübungen."
 MITTEILUNG_NACHRICHT_DES_TAGES = "Nachricht des Tages"
 MITTEILUNG_STANDARD = "Mitteilung"
+NAECHSTE_DANACH = "Danach"
+NAECHSTE_DANN = "Dann"
+NAECHSTE_JETZT = "Jetzt"
+NAECHSTE_PAUSE = "Pause"
+NAECHSTE_SCHLUSS = "Schluss für heute"
 PASSWORT = "Passwort"
 PLATTFORM_ANDROID = "Android"
 PLATTFORM_IOS = "iPhone oder iPad"
@@ -335,6 +341,7 @@ WIDGETART_ABWESENHEITEN_INFO = "Abwesenheiten und Verspätungen der letzten 30 T
 WIDGETART_HAUSUEBUNGEN_INFO = "Offene Hausübungen nach Fälligkeit, danach erledigte."
 WIDGETART_KLASSENBUCH_INFO = "Klassenbucheinträge der letzten 30 Tage."
 WIDGETART_MITTEILUNGEN_INFO = "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (einstellbar)."
+WIDGETART_NAECHSTE_STUNDE_INFO = "Was jetzt ist und was als Nächstes kommt: Stunde, Pause, dann."
 WIDGETART_SAMMEL_INFO = "Mehrere Bereiche untereinander – du wählst, welche."
 WIDGETART_STUNDENPLAN_INFO = "Heutiger Schultag – nach der letzten Stunde der nächste."
 WIDGETART_TESTS_INFO = "Tests und Schularbeiten der nächsten sechs Wochen."
@@ -584,6 +591,34 @@ def kopf_wochentag_datum(wochentag: str, datum: str) -> str:
     return f"{wochentag}, {datum}"
 
 
+def naechste_bis(zeit: str) -> str:
+    return f"bis {zeit}"
+
+
+def naechste_keine_stunden_bis(tag: str) -> str:
+    return f"Keine Stunden bis {tag}"
+
+
+def naechste_raum_statt(raum: str, alt: str) -> str:
+    return f"Raum {raum} statt {alt}"
+
+
+def naechste_stunde_beginn(nr: str, zeit: str) -> str:
+    return f"{nr}. Stunde {zeit}"
+
+
+def naechste_stunde_bis(nr: str, zeit: str) -> str:
+    return f"{nr}. Stunde, bis {zeit}"
+
+
+def naechste_tag_beginn(tag: str, zeit: str) -> str:
+    return f"{tag} {zeit}"
+
+
+def naechste_vertretung_statt(name: str) -> str:
+    return f"Vertretung statt {name}"
+
+
 def passwort_altes_nicht_entfernt(fehler: str) -> str:
     return f"Altes Passwort nicht entfernt: {fehler}"
 
@@ -658,6 +693,10 @@ def setup_zugang_zeile(nr: str, konto: str, kinder: str) -> str:
 
 def status_stand(zeit: str) -> str:
     return f"Stand {zeit}"
+
+
+def status_stand_gestern(zeit: str) -> str:
+    return f"Stand gestern {zeit}"
 
 
 def stunde_entfall_fach(fach: str) -> str:
