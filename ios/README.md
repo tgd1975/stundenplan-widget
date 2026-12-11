@@ -26,7 +26,7 @@ bleiben bei Mittel, Groß und Extragroß. Regeln: [DESIGN](../docs/DESIGN.md), A
 - **Timeline:** `EntryTimes.nextLessonTimes` legt einen Eintrag je Wechsel der Anzeige bereit (über die Kinder, die das Widget
   zeigen kann); der Wechsel von einer Stunde zur nächsten braucht keinen Abruf. Geladen wird wie bei den anderen Widgets.
 - **Klein:** Jetzt und Dann bzw. Pause und Dann; vor der Schule, nach Schluss und in den Ferien nur Dann (Überschrift
-  „Schluss für heute“ bleibt), beide Stunden zeigt Mittel. Im Kopf steht kein Datum (Platz), die Kindwahl (◀ Name ▶) hat eine eigene
+  „Schluss für heute“ bleibt), beide Stunden zeigt Mittel. Jede Stunde hat zwei Zeilen wie auf Android klein: Fach (fett) mit Raum rechts, darunter „Jetzt · bis 10:35“ bzw. „Dann · ⇄ Raum 203 statt 101“ oder „Dann · ✗ Entfall“, ohne Lehrkraft; die Pause ist eine Zeile („Pause bis 09:50“). Im Kopf steht kein Datum (Platz), die Kindwahl (◀ Name ▶) hat eine eigene
   Zeile, und der Stand steht nur ab dem Vortag („Stand gestern 16:30“). Ein Tippen öffnet die App (Klein kennt nur ein Tippziel).
 - **Gestaltung:** Farben, Designs und Feste wie bei den anderen Widgets; ⇄ und ✗ stehen immer mit dem Wort („⇄ Raum 112 statt 105“,
   „✗ Entfall“, das Fach durchgestrichen und rot).
