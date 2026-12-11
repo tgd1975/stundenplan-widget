@@ -64,7 +64,7 @@ deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
 | iPhone | Es öffnet sich **Teilen**. Wähl dort, wohin die Datei `stundenplan-diagnose.json` soll, zum Beispiel Mail oder **In Dateien sichern**. |
 
 Sieh die Diagnose vor dem Weitergeben kurz durch. Häng sie dann an ein
-[Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
+[Issue](kontakt.md#etwas-fehlt-oder-stimmt-nicht).
 
 ## Was in der Diagnose steht
 

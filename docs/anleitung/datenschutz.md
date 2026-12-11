@@ -110,7 +110,3 @@ Ein öffentlicher Eintrag entsteht erst, wenn du das Formular abschickst. Vorher
 
 Der ganze Code steht auf [GitHub](https://github.com/tgd1975/stundenplan-widget), unter der
 MIT-Lizenz.
-
-## Offenlegung
-
-Medieninhaber: Tobias Gawron-Deutsch, Wien.
