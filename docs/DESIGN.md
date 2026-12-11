@@ -294,9 +294,19 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   ein Stepper in Schritten von 5), Android und iPhone eine Auswahl aus 15, 30, 60, 120 und 240 Minuten – das ist eine
   Grenze des Systems (WidgetKit und Android bestimmen, wann ein Widget geladen wird). Text: `einst_neu_laden_minuten`.
 
-- **Nächste Stunde (Linux):** Conky kennt keine Zeitpunkte: das Widget rechnet seinen Inhalt alle 30 Sekunden aus dem
-  Zwischenspeicher neu (`NEXT_INTERVAL`, andere Widgets alle 60 Sekunden) – ohne Abruf, ein Wechsel erscheint höchstens 30
-  Sekunden nach der vollen Minute. Statt durchgestrichen steht „✗ Fach“ in Rot (wie im Stundenplan).
+- **Nächste Stunde, Takt des Wechsels:** Jede Plattform rechnet den Wechsel aus dem Zwischenspeicher, ohne Abruf; wie sie ihn
+  anstößt, ist Sache des Systems. Linux: Conky kennt keine Zeitpunkte, das Widget rechnet seinen Inhalt alle 30 Sekunden
+  neu (`NEXT_INTERVAL`, andere Widgets alle 60 Sekunden), ein Wechsel erscheint höchstens 30 Sekunden nach der vollen Minute.
+  Mac: Takt alle 15 Sekunden. Windows: ein Wecker auf `next_change` (Zeichnen ab der vollen Minute), dazu der Takt alle 15
+  Sekunden. Android: ein Wecker auf `next_change` mit `AlarmManager.setWindow` (kurzes Fenster, kein Recht auf exakte
+  Wecker nötig), das System darf ihn im Fenster verschieben. iPhone: ein Timeline-Eintrag je Wechsel (`next_change`).
+- **Nächste Stunde, kleine Formen:** Klein zeigt Jetzt (in der Pause Pause) und Dann, die Reihenfolge bleibt, „+ N weitere“
+  gibt es nicht. iPhone Klein: kein Datum im Kopf, die Kindwahl in einer eigenen Zeile, nur ein Tippziel (ein Tippen öffnet die
+  App; die Zeilen sind keine Links auf WebUntis), der Stand nur ab dem Vortag. Android: klein unter 200 dp Höhe (schmaler
+  Rand, das Kind steht im Kopf statt in einer eigenen Zeile), schmal unter 190 dp Breite ohne Lehrkraft und ohne ⟳ und ⚙
+  (die Einstellungen öffnet das Menü des Startbildschirms).
+- **Nächste Stunde, Entfall (Linux):** Conky kann nicht durchstreichen; statt durchgestrichen steht „✗ Fach“ in Rot (wie im
+  Stundenplan).
 
 - **Ecken des Widget-Fensters (Windows):** eckig mit 1-px-Rand; `radius-widget` (22 px) gilt unter Windows nicht
   (Plattformgrenze, siehe [Gestaltung](gestaltung/README.md)).
