@@ -294,7 +294,7 @@ namespace StundenplanWidget
             var cfg = board.Cfg;
             NextView v = Views.NextLesson(kid.Data.Lessons, now, cfg.ShortNames, null);
             if (v.State == "none" && kid.Data.Lessons.Count == 0 && kid.Data.Error("timetable").Length > 0) return;
-            if (v.Rows.Count == 0) { b.Empty = v.Head; return; }   // „Keine Stunden in den nächsten zwei Wochen.“ wie beim Stundenplan
+            // Ohne Zeilen („Schluss für heute“, „Keine Stunden in den nächsten zwei Wochen.“) steht nur die fette Überschrift, wie auf allen Plattformen
             b.NextHead = v.Head;
             b.Next = new List<NextLine>();
             foreach (var r in v.Rows)
@@ -302,7 +302,7 @@ namespace StundenplanWidget
                 var l = new NextLine();
                 l.Label = r.Label;
                 l.IsNow = r.Key == "now";
-                l.LabelTone = l.IsNow ? Tone.Accent : Tone.Muted;
+                l.LabelTone = Tone.Muted;   // „Jetzt“ gedämpft wie „Dann“, „Danach“ und „Pause“
                 if (r.Key == "pause") { l.Subject = r.When; l.SubjectTone = Tone.Muted; b.Next.Add(l); continue; }   // die Pause: nur „bis 09:50“ in der ersten Zeile
                 bool changed = r.Sign.Length > 0 && !r.Strike;
                 l.Subject = r.Subject;

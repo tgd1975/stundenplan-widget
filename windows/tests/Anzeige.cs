@@ -238,6 +238,13 @@ partial class T
                   && danach.Bar == Tone.Change && danach.Teacher.Length > 0, danach.Change + " " + danach.Teacher);
         }
         else Check("Nächste Stunde: drei Zeilen", false, nb.Next == null ? "-" : nb.Next.Count.ToString());
+        bool allMuted = nb.Next != null;
+        if (nb.Next != null) foreach (var nl in nb.Next) if (nl.LabelTone != Tone.Muted) allMuted = false;
+        Check("Nächste Stunde: „Jetzt“, „Dann“ und „Danach“ gedämpft", allMuted, "");
+        // Nichts steht mehr an: nur die fette Überschrift, kein gedämpfter Hinweis (wie auf allen Plattformen)
+        var spaet = Present.Build(board, BilderWidget("next"), 0, new DateTime(2027, 3, 1, 10, 0, 0), Feste.ThemeFor(BilderZeit, board.Cfg.ThemeSettings(), null));
+        Block sb = spaet.Blocks[0];
+        Check("Nächste Stunde: ohne Zeilen die Überschrift allein", sb.Next != null && sb.Next.Count == 0 && sb.NextHead.Length > 0 && sb.Empty == "", sb.NextHead + " | " + sb.Empty);
         board.Cfg.ShowTeacher = false;
         Check("Nächste Stunde: ohne Lehrkraft nach Einstellung", Build(board, BilderWidget("next"), 0).Blocks[0].Next[2].Teacher == "", "");
         board.Cfg.ShowTeacher = true;

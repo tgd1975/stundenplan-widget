@@ -78,7 +78,9 @@ object RowViews {
         val dark = theme.isAlwaysDark
         val rv = RemoteViews(ctx.packageName, if (r.type == RowType.SECTION) R.layout.section else R.layout.note)
         rv.setTextViewText(R.id.subject, r.title)
-        if (r.type == RowType.SECTION) {
+        if (r.type == RowType.SECTION && r.titleAccent == Accent.NONE) {
+            Stil.text(ctx, rv, R.id.subject, R.color.ink, dark)   // Überschrift von „Nächste Stunde“: fett in ink
+        } else if (r.type == RowType.SECTION) {
             if (!theme.isVivid) Stil.text(ctx, rv, R.id.subject, R.color.accent, dark)
             else if (Build.VERSION.SDK_INT >= 31)
                 rv.setColorInt(R.id.subject, "setTextColor", theme.palette(false).accentArgb, theme.palette(true).accentArgb)
@@ -124,7 +126,7 @@ object RowViews {
         if (r.faded) return
         val texts = when (r.type) {
             RowType.LESSON -> listOfNotNull(R.id.start.takeIf { r.current }, R.id.end.takeIf { r.current && !r.compact })
-            RowType.NEXT -> listOfNotNull(R.id.left.takeIf { r.leftAccent == Accent.BLUE })   // next.xml hat kein Symbol
+            RowType.NEXT -> emptyList()   // „Jetzt“ ist gedämpft wie die anderen Beschriftungen, next.xml hat kein Symbol
             else -> listOfNotNull(R.id.left.takeIf { r.leftAccent == Accent.BLUE }, R.id.icon.takeIf { r.iconAccent == Accent.BLUE })
         }
         for (view in texts) {

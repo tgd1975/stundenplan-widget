@@ -530,7 +530,7 @@ namespace StundenplanWidget
             if (b.NextHead.Length > 0)
             {
                 int headH = fName.Height + S(6);
-                pendingExtra = headH;
+                pendingExtra = b.Next.Count > 0 ? headH : 0;   // allein (nichts steht an) gibt es keinen Eintrag, mit dem sie wegfällt
                 if (draw) DrawT(g, b.NextHead, fName, C(pal.Ink), new Rectangle(pad + S(2), y + S(1), inner - S(2), fName.Height), TextFormatFlags.Left);
                 y += headH;
             }

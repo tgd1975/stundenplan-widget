@@ -186,7 +186,7 @@ War heute Schultag und sind die 14 Tage danach leer, steht nur „Schluss für h
 **Zeile** (`NextRow`): `key` (`now`, `pause`, `next`, `after`), `label` („Jetzt“, „Pause“, „Dann“, „Danach“), `subject`,
 `teacher`, `room` (wie `compact_line`: Kurz- oder Langname mit dem anderen als Ersatz; Lehrkraft ebenso, Raum
 `room` sonst `roomLong`), `room_accent` (`change` bei geändertem Raum, nicht bei Entfall), `strike` (Entfall), `sign`,
-`change`, `when`, `date`, `start`, `end` (hmm). Die Pause hat nur `when`, `date` (heute) und `start` = Beginn der nächsten
+`change`, `when`, `date`, `start`, `end` (Beginn und Ende als hhmm, zum Beispiel 950). Die Pause hat nur `when`, `date` (heute) und `start` = Beginn der nächsten
 **stattfindenden** Stunde.
 
 - **Änderungen tragen immer Zeichen und Wort** (Grundsatz 3 des Konzepts, auch wo Farbe möglich ist): `sign` ist
@@ -202,6 +202,13 @@ War heute Schultag und sind die 14 Tage danach leer, steht nur „Schluss für h
   Jetzt mit dem Hintergrund der laufenden Stunde (`now`); ⇄ und Raum im Raumwechsel in `change` (orange), ✗, „Entfall“ und
   das durchgestrichene Fach in `cancel` (rot). Kleine Formen zeigen weniger Zeilen (Klein: Jetzt und Dann, Pause statt
   Jetzt), die Reihenfolge bleibt.
+- **Gleich auf allen Plattformen** (Abgleich zu #173): Die Überschrift („Schluss für heute“, „Keine Stunden bis …“) steht **fett
+  in `ink`**, nicht in `accent`. Gibt es keine Zeilen dazu („Schluss für heute“ allein, „Keine Stunden in den nächsten zwei
+  Wochen.“), steht dieselbe fette Überschrift, kein gedämpfter Hinweis. Die Beschriftungen „Jetzt“, „Pause“, „Dann“ und „Danach“
+  stehen alle in `muted`; die laufende Stunde zeigt der Hintergrund `now` und der Balken. Der Balken folgt der Regel aller
+  Stundenzeilen ([Gestaltung](gestaltung/README.md)): ein Status (Entfall rot, Änderung orange) geht vor „läuft“ (blau). Kleine iPhone-Form: das
+  Schmuckbild eines Festes steht rechts in der Kindzeile (neben dem Titel ließe es für „Nächste Stunde“ keinen Platz); ohne
+  Kindzeile (ein Kind) entfällt es dort.
 
 **Stand:** wie in jedem Widget (Regel „Stand“ unter „Widgets“, `stand_text`); `stand_old` ab dem Vortag. Die kleinen Formen
 zeigen den Stand nur dann; ohne bekannten Abruf bleibt er leer. „Ohne Netz“ ist kein eigener Zustand: die Stunden laufen aus dem

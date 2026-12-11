@@ -451,8 +451,9 @@ class PresentTest {
 
     @Test fun headingAndEmptyTexts() {
         val schluss = next(LocalDateTime.of(2026, 12, 15, 18, 0))
-        // keine weiteren Stunden geladen: nur „Schluss für heute“, als Hinweis in der Mitte
-        assertEquals("Schluss für heute", schluss.empty); assertTrue(schluss.rows.isEmpty())
+        // keine weiteren Stunden geladen: nur „Schluss für heute“, als fette Überschrift in ink (wie auf allen Plattformen), kein Hinweis
+        assertEquals("", schluss.empty); assertEquals(listOf(RowType.SECTION), schluss.rows.map { it.type })
+        assertEquals("Schluss für heute", schluss.rows[0].title); assertEquals(Accent.NONE, schluss.rows[0].titleAccent)
         // mit einem weiteren Schultag: Überschrift, Dann, Danach – klein nur Überschrift und Dann
         val morgen = AccountView("a4", "max", AccountData(listOf(ChildData(Child(7, "Max Muster"), lessons = stunden + listOf(
             Lesson(20261216, 750, 840, "BIO", "Biologie", periodFrom = "1", periodTo = "1"), Lesson(20261216, 845, 935, "M", "Mathematik", periodFrom = "2", periodTo = "2"))))))
@@ -461,7 +462,12 @@ class PresentTest {
         assertEquals(listOf("Schluss für heute", "Biologie"), next(abends, NextSize.of(0, 150), listOf(morgen)).rows.map { it.title })
         assertEquals("morgen 07:50", next(abends, accounts = listOf(morgen)).rows[1].detail)
         val ohneStunden = AccountView("a3", "max", AccountData(listOf(ChildData(Child(7, "Max Muster")))))
-        assertEquals("Keine Stunden in den nächsten zwei Wochen.", next(dienstag, accounts = listOf(ohneStunden)).empty)
+        val leer = next(dienstag, accounts = listOf(ohneStunden))
+        assertEquals("", leer.empty); assertEquals(listOf("Keine Stunden in den nächsten zwei Wochen."), leer.rows.map { it.title })
+        // „Jetzt“ ist gedämpft wie „Dann“, die Überschrift nicht blau
+        val jetzt = next(dienstag).rows
+        assertTrue(jetzt.all { it.leftAccent == Accent.NONE })
+        assertTrue(next(abends, accounts = listOf(morgen)).rows.filter { it.type == RowType.SECTION }.all { it.titleAccent == Accent.NONE })
     }
 
     @Test fun noLessonsAndAnErrorShowOnlyTheError() {

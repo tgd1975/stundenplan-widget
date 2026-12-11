@@ -186,7 +186,7 @@ struct WidgetRow: View {
 
     private var barColor: Color {
         if row.strike { return tokens.cancel }
-        if row.current { return tokens.accent }
+        if row.barUsesAccent { return tokens.accent }   // ein Status (Änderung, Prüfung) vor „läuft“
         return tokens.color(row.bar) ?? .clear
     }
 

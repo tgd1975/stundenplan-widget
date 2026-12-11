@@ -139,11 +139,8 @@ struct ScreenView: View {
             }
             Spacer(minLength: 4)
             if compact && !small && !screen.kidName.isEmpty { kidControls(short: true).layoutPriority(1) }
-            if !screen.theme.ornament.isEmpty, let img = UIImage(named: screen.theme.ornament) {
-                Image(uiImage: img).resizable().scaledToFit().frame(width: compact ? 20 : 26, height: compact ? 20 : 26)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
-                    .accessibilityHidden(true)
-            }
+            // Klein: das Schmuckbild steht in der Kindzeile; neben dem Titel ließe es für „Nächste Stunde“ keinen Platz
+            if !small { ornament(size: compact ? 20 : 26) }
             tap(RefreshIntent()) {
                 Image(systemName: "arrow.clockwise").font(.caption.weight(.semibold)).foregroundStyle(tokens.muted)
                     .accessibilityLabel(Texte.a11yAktualisieren)
@@ -151,7 +148,29 @@ struct ScreenView: View {
         }
     }
 
-    private var kidRow: some View { kidControls(short: small) }
+    /** Das Schmuckbild der Farbvorlage (Fest, Jahreszeit), falls sie eines hat. */
+    @ViewBuilder
+    private func ornament(size: CGFloat) -> some View {
+        if !screen.theme.ornament.isEmpty, let img = UIImage(named: screen.theme.ornament) {
+            Image(uiImage: img).resizable().scaledToFit().frame(width: size, height: size)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                .accessibilityHidden(true)
+        }
+    }
+
+    /** Klein: ◀ Name 1/2 ▶ links, das Schmuckbild rechts (Kopf und Schmuckbild zusammen kürzten den Titel); sonst die Kindwahl allein. */
+    @ViewBuilder
+    private var kidRow: some View {
+        if small {
+            HStack(spacing: 4) {
+                kidControls(short: true)
+                Spacer(minLength: 0)
+                ornament(size: 18)
+            }
+        } else {
+            kidControls(short: false)
+        }
+    }
 
     /**
      * ◀ Name 1/2 ▶. Groß über die volle Breite: Pfeile in `accent` an den Rändern, Name und „1/2“ mittig. Kompakt
@@ -234,7 +253,7 @@ struct RowView: View {
 
     private var barColor: Color {
         if row.strike { return tokens.cancel }
-        if row.current { return tokens.accent }
+        if row.barUsesAccent { return tokens.accent }   // ein Status (Änderung, Prüfung) vor „läuft“
         return tokens.color(row.bar) ?? .clear
     }
 

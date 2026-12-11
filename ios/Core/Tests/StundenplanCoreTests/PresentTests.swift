@@ -517,4 +517,15 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(naechste(now, accounts: []).action, .setup)
         XCTAssertEqual(WidgetKind.of("next"), .next)
     }
+
+    /// Der Balken der laufenden Stunde: Blau (Akzent) nur ohne Status; Änderung, Prüfung und Entfall behalten ihre Farbe (wie auf allen Plattformen).
+    func testBalkenDerLaufendenStundeMitStatus() {
+        func row(_ bar: Accent, current: Bool, strike: Bool = false) -> Row { Row(type: .lesson, title: "M", current: current, bar: bar, strike: strike) }
+        XCTAssertTrue(row(.none, current: true).barUsesAccent)
+        XCTAssertTrue(row(.blue, current: true).barUsesAccent)
+        XCTAssertFalse(row(.orange, current: true).barUsesAccent)   // Änderung vor „läuft“
+        XCTAssertFalse(row(.purple, current: true).barUsesAccent)
+        XCTAssertFalse(row(.red, current: true, strike: true).barUsesAccent)
+        XCTAssertFalse(row(.none, current: false).barUsesAccent)
+    }
 }

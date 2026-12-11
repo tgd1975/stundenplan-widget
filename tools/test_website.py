@@ -390,8 +390,15 @@ class GeprueftTest(unittest.TestCase):
         self.assertIn("<!-- verlauf -->", (DOCS / "anleitung" / "neu.md").read_text(encoding="utf-8"))
 
     def test_zeile_verlinkt_die_datei_der_plattform(self):
-        zeile = hooks.geprueft_zeile(self.daten, "android", hooks.Version.lesen("2.0.0-beta.15"), "2.0.0-beta.11")
-        self.assertIn("/releases/download/v2.0.0-beta.15/StundenplanWidget-2.0.0-beta.11.apk)", zeile)
+        # SI-9: jeder Knopf zeigt auf die Release-Seite des eigenen Repos, mit dem vollständigen Anfang der Adresse
+        release, aktuell = hooks.Version.lesen("2.0.0-beta.15"), "2.0.0-beta.11"
+        self.assertEqual({"windows", "android", "iphone", "mac", "linux"}, set(hooks.DOWNLOADS))
+        for plattform, (datei, _) in hooks.DOWNLOADS.items():
+            zeile = hooks.geprueft_zeile(self.daten, plattform, release, aktuell)
+            ziel = ("(https://github.com/tgd1975/stundenplan-widget/releases/download/v2.0.0-beta.15/"
+                    f"{datei.format(aktuell)})")
+            self.assertIn(ziel, zeile, plattform)
+        self.assertEqual("https://github.com/tgd1975/stundenplan-widget/releases", hooks.RELEASES)
 
     def test_download_dateien_heissen_wie_in_den_workflows(self):
         self.assertEqual(set(self.daten), set(hooks.DOWNLOADS))

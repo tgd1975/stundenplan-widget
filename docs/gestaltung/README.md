@@ -148,7 +148,7 @@ Von oben nach unten, wie im Muster oben:
 | „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
 | Trennlinie | 1 px `line` |
 | Zeile | links ein Balken 4 × 34 px, `radius-bar`, in der Statusfarbe; ohne Status kein Balken |
-| Laufende Stunde | Zeile auf `now`, `radius-row`; Balken und Uhrzeit in `accent` |
+| Laufende Stunde | Zeile auf `now`, `radius-row`; Balken und Uhrzeit in `accent`. **Ein Status geht vor „läuft“:** eine Stunde mit Änderung (Vertretung, Raum) zeigt den Balken in `change` (orange), eine Prüfung in `exam`, ein Entfall in `cancel`; blau ist der Balken nur ohne Status. Das gilt für den Stundenplan wie für „Nächste Stunde“ auf allen Plattformen |
 | Vergangen, erledigt | ganze Zeile in `faded`; erledigte Hausübung mit ✓ vor dem Fach; das Rot eines Entfalls und die orange Raumänderung einer vergangenen Stunde bleiben (wie `room_col` unter Linux) |
 | Entfall | Fach durchgestrichen in `cancel` (Conky: „✗ “ davor), Balken und Pill in `cancel`; Uhrzeit, Lehrkraft und Raum in `faded` – das Rot wird nie mit ausgeblendet |
 | Pill | `pill` in `on-status` auf der Statusfarbe, `radius-pill`, 6 px Innenabstand seitlich |

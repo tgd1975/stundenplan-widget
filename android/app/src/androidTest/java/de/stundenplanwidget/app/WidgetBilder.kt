@@ -134,20 +134,20 @@ class WidgetBilder {
     /** Konto, Abruf (mit dem Stichtag als „heute“ und „Stand 09:50“), Design und Zeitpunkt wie auf dem Startbildschirm. */
     private var geladen: List<Any>? = null   // Design, Tag und Abruf, für die Konto und Zwischenspeicher schon stehen
 
-    private fun umgebung(design: String, jetzt: LocalDateTime, vortag: Boolean = false, benutzer: String = "eltern"): WidgetRenderer.Env {
+    private fun umgebung(design: String, jetzt: LocalDateTime, vortag: Boolean = false, benutzer: String = "eltern", nachmittags: Boolean = false): WidgetRenderer.Env {
         val tag = jetzt.toLocalDate()
         // Die Zustände eines Tages teilen sich den Abruf (er dauert im Emulator Sekunden): nur die Uhrzeit ist anders
-        if (geladen == listOf(design, tag, vortag, benutzer)) {
+        if (geladen == listOf(design, tag, vortag, benutzer, nachmittags)) {
             val cfg = Settings.load(ctx)
             return WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
         }
-        geladen = listOf(design, tag, vortag, benutzer)
+        geladen = listOf(design, tag, vortag, benutzer, nachmittags)
         mockStellen("bilder=1&ueberfaellig=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
 
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
         val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", benutzer), "geheim")
         // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:50“
-        val stand = tag.minusDays(if (vortag) 1 else 0).atTime(if (vortag) 16 else 9, if (vortag) 30 else 50).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
+        val stand = tag.minusDays(if (vortag) 1 else 0).atTime(if (vortag) 16 else if (nachmittags) 15 else 9, if (vortag) 30 else 50).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
         val daten = Untis.fetchAccount(mock, "gym-musterstadt", benutzer, "geheim", today = tag, nowMillis = stand)
         check(daten.error.isEmpty() && daten.children.all { it.errors.isEmpty() }) { "Abruf vom Mock-Server fehlgeschlagen" }
         Repository.save(ctx, acc, daten)
@@ -180,7 +180,8 @@ private fun naechsteStundeZustaende(modus: String, zustaende: String, ordner: Fi
                 val (b, h) = groesse.split("x").map { it.toInt() }
                 val design = name.substringAfter('-', "standard")
                 val env = umgebung(design, LocalDateTime.parse(zeit), vortag = name.substringBefore('-').endsWith("gestern"),   // Abruf gestern 16:30
-                    benutzer = if ("einkind" in name.substringBefore('-')) "max" else "eltern")   // Schülerkonto: ein Kind, keine Kindzeile
+                    benutzer = if ("einkind" in name.substringBefore('-')) "max" else "eltern",   // Schülerkonto: ein Kind, keine Kindzeile
+                    nachmittags = name.substringBefore('-').contains("schluss"))   // Schluss: Abruf 15:50, nicht 09:50
                 val id = 9500 + i
                 WidgetRenderer.sizeOverride[id] = b to h
                 zeichnen(env, id, Motiv("naechste_stunde_${name.substringBefore('-')}", WidgetKind.NEXT, h, breite = b, fest = true), emptyMap(), "$design-$modus", ordner)

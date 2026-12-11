@@ -38,7 +38,8 @@ einhorn@2026-11-09T09:50
 lava@2026-11-09T09:50
 goth@2026-11-09T09:50
 "
-# „Nächste Stunde“ über den Tag und klein (Name@Zeit:Breite×Höhe in dp, WidgetBilder.naechsteStundeZustaende), Montag mit dem Bilderplan des Mock-Servers;
+# „Nächste Stunde“ über den Tag und klein (Name@Zeit:Breite×Höhe in dp, WidgetBilder.naechsteStundeZustaende), Montag mit dem Bilderplan des Mock-Servers
+# (Zustände mit „schluss“ im Namen: Abruf um 15:50, nicht um 09:50);
 # nur bei „standard“, hinter dem Strich das Design
 ZUSTAENDE="wochenende@2026-11-14T10:00:300x260 vorher@2026-11-09T07:30:300x260 pause@2026-11-09T09:40:300x260 pause_aenderung@2026-11-09T10:40:300x260 schluss@2026-11-09T16:00:300x260
 gestern@2026-11-09T09:50:300x260 weltraum-weltraum@2026-11-09T09:50:300x260 goth-goth@2026-11-09T10:40:300x260

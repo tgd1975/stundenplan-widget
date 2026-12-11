@@ -146,6 +146,12 @@ struct Row: Equatable {
     var change = ""
     /** next, kleine Form: die Zeit ohne Stundennummer („bis 09:35“ statt „2. Stunde, bis 09:35“); sonst wie `when`. */
     var whenShort = ""
+
+    /**
+     * Der Balken der laufenden Stunde steht im Akzent (Blau, bei einer Farbvorlage deren Akzent) nur ohne Status: Entfall, Prüfung und
+     * Änderung vor „läuft“ (Rot, Violett, Orange – wie auf allen Plattformen, auch im Stundenplan).
+     */
+    var barUsesAccent: Bool { current && !strike && (bar == .none || bar == .blue) }
 }
 
 struct Screen: Equatable {

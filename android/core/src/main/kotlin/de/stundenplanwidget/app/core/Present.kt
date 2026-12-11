@@ -365,7 +365,7 @@ object Present {
         else listOf(Texte.fehlerBereichZeile(Section.TIMETABLE.title, timetableError), b.error).filter { it.isNotEmpty() }.joinToString("\n")
         return Screen(
             b.kind.title, b.todayText, kidName = if (size.narrow) Rules.firstName(h.name) else h.name, kidPos = h.pos, canSwitch = h.canSwitch,
-            rows = rows, empty = if (unknown || view.rows.isNotEmpty()) "" else view.head, error = err,
+            rows = rows, error = err,
             status = if (b.loading || !size.small || view.standOld) b.status else "", theme = b.theme,
         )
     }
@@ -383,7 +383,8 @@ object Present {
     /** Die Zeilen von „Nächste Stunde“: Überschrift (Schluss, keine Stunden bis …), dann Jetzt/Pause, Dann, Danach – höchstens [NextSize.rows]. */
     fun nextRows(view: NextView, display: Display, size: NextSize, accountId: String = ""): List<Row> {
         val rows = ArrayList<Row>()
-        if (view.head.isNotEmpty() && view.rows.isNotEmpty()) rows += Row(RowType.SECTION, view.head, titleAccent = Accent.BLUE, accountId = accountId)
+        // fett in ink wie auf allen Plattformen (kein Akzent: die Überschriften des Sammelwidgets bleiben blau); auch allein, wenn nichts mehr ansteht
+        if (view.head.isNotEmpty()) rows += Row(RowType.SECTION, view.head, titleAccent = Accent.NONE, accountId = accountId)
         for (r in view.rows) {
             val now = r.key == "now"
             val label = if (size.narrow) "" else r.label
@@ -405,7 +406,7 @@ object Present {
             rows += Row(
                 RowType.NEXT, r.subject, titleAccent = if (r.strike) Accent.RED else Accent.NONE, current = now,
                 bar = when { r.strike -> Accent.RED; changed -> Accent.ORANGE; now -> Accent.BLUE; else -> Accent.NONE },
-                left = label, leftAccent = if (now) Accent.BLUE else Accent.NONE, strike = r.strike,
+                left = label, strike = r.strike,
                 extra = if (display.showTeacher && !r.strike && !size.narrow) r.teacher else "",
                 right = if (r.strike) (if (stacked) "" else word) else r.room,
                 rightAccent = when { r.strike -> Accent.RED; r.roomAccent == "change" -> Accent.ORANGE; else -> Accent.NONE },
