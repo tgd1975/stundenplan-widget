@@ -10,8 +10,8 @@ Kind oder für „alle“.
 | **Hausübungen** | offene nach Fälligkeit (heute/morgen fällig: orange), danach erledigte ausgegraut mit ✓ |
 | **Tests** | ab heute: Datum, Uhrzeit, Fach, Art, Stoff, Raum (in ≤ 3 Tagen: violett) |
 | **Klassenbucheinträge** | Klassenbucheinträge der letzten 30 Tage, neueste zuerst (Grund, Fach, Text) |
-| **Abwesenheiten** | Abwesenheiten und Verspätungen der letzten 30 Tage, neueste zuerst; nicht entschuldigte („offen“) rot |
-| **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉) – ungelesene immer, gelesene der letzten 30 Tage; Ungelesenes blau markiert. Gehört zum Zugang: bei „alle“ die Mitteilungen aller Zugänge zusammen |
+| **Abwesenheiten** | Abwesenheiten und Verspätungen der letzten 30 Tage, neueste zuerst; nicht entschuldigte („offen“) rot; entschuldigte nach 7 Tagen ausgeblendet (Menü **Entschuldigte ausblenden**: 3, 7, 14 Tage, nie) |
+| **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉) – ungelesene immer, gelesene 14 Tage lang (Menü **Gelesene ausblenden**: 3, 7, 14 Tage, nie = 30 Tage); Ungelesenes blau markiert. Gehört zum Zugang: bei „alle“ die Mitteilungen aller Zugänge zusammen |
 | **Sammelwidget** | mehrere Bereiche als Liste untereinander – du wählst, welche (der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“); Kompakt ist beim neuen Sammelwidget eingeschaltet |
 | **Übersicht** | das Wichtigste: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag – bei mehreren Kindern mit Vorname |
 

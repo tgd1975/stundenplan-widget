@@ -451,13 +451,25 @@ namespace StundenplanWidget
             return list;
         }
 
+        /// Einstellungen je Widget „Entschuldigte ausblenden“ und „Gelesene ausblenden“: nach so vielen Tagen, 0 = nie.
+        public static readonly int[] HideChoices = { 3, 7, 14, 0 };
+        public const int HideExcusedDays = 7;   // Vorgabe bei Abwesenheiten, auch wenn die Einstellung fehlt
+        public const int HideReadDays = 14;     // Vorgabe bei Mitteilungen, auch wenn die Einstellung fehlt
+
+        /// Gespeicherter Wert einer Einstellung „… ausblenden“; steht er nicht zur Wahl, gilt die Vorgabe.
+        public static int HideDays(int value, int fallback) { return Array.IndexOf(HideChoices, value) >= 0 ? value : fallback; }
+
         /// Klassenbucheinträge (entries = true) oder Abwesenheiten und Verspätungen (entries = false)
-        /// der letzten days Tage, neueste zuerst.
-        public static List<ClassregItem> ClassregView(List<ClassregItem> items, DateTime today, int days, bool entries)
+        /// der letzten days Tage, neueste zuerst. hideExcused (Einstellung des Widgets, 0 = nie): entschuldigte
+        /// Abwesenheiten und Verspätungen, deren Datum vor heute − hideExcused Tagen liegt, fallen weg. Offene, solche
+        /// ohne Angabe und Klassenbucheinträge bleiben.
+        public static List<ClassregItem> ClassregView(List<ClassregItem> items, DateTime today, int days, bool entries, int hideExcused = 0)
         {
             int t = U(today.AddDays(-days));
+            int old = hideExcused > 0 && !entries ? U(today.AddDays(-hideExcused)) : 0;
             var list = new List<ClassregItem>();
-            foreach (var c in items) if (c.Date >= t && (c.Kind == "entry") == entries) list.Add(c);
+            foreach (var c in items)
+                if (c.Date >= t && (c.Kind == "entry") == entries && !(c.Excused == true && c.Date < old)) list.Add(c);
             Timetable.StableSort(list, delegate (ClassregItem a, ClassregItem b)
             {
                 int c = b.Date.CompareTo(a.Date);
@@ -467,14 +479,20 @@ namespace StundenplanWidget
         }
 
         /// Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer,
-        /// gelesene der letzten days Tage; doppelte (Art, Id) nur einmal.
-        public static List<MessageItem> MessagesView(List<MessageItem> messages, DateTime today, int days)
+        /// gelesene der letzten days Tage; doppelte (Art, Id) nur einmal. hideRead (Einstellung des Widgets, 0 = nie):
+        /// gelesene Mitteilungen, deren Datum vor heute − hideRead Tagen liegt, fallen weg (WebUntis nennt kein
+        /// Lesedatum). Ungelesene und Nachrichten des Tages bleiben.
+        public static List<MessageItem> MessagesView(List<MessageItem> messages, DateTime today, int days, int hideRead = 0)
         {
             int t = U(today.AddDays(-days));
+            int old = hideRead > 0 ? U(today.AddDays(-hideRead)) : 0;
             var list = new List<MessageItem>();
             var seen = new HashSet<string>();
             foreach (var m in messages)
-                if ((m.Kind == "news" || m.Unread || m.Date >= t) && seen.Add(m.Kind + ":" + m.Id)) list.Add(m);
+            {
+                bool hidden = m.Kind == "message" && !m.Unread && m.Date < old;
+                if ((m.Kind == "news" || m.Unread || m.Date >= t) && !hidden && seen.Add(m.Kind + ":" + m.Id)) list.Add(m);
+            }
             Timetable.StableSort(list, delegate (MessageItem a, MessageItem b)
             {
                 int c = (a.Kind == "news" ? 0 : 1).CompareTo(b.Kind == "news" ? 0 : 1);
@@ -502,11 +520,11 @@ namespace StundenplanWidget
             return list;
         }
 
-        /// Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot.
-        public static List<ListRow> AbsenceRows(List<ClassregItem> items, DateTime today, int limit)
+        /// Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot. hideExcused: Tage, 0 = nie.
+        public static List<ListRow> AbsenceRows(List<ClassregItem> items, DateTime today, int limit, int hideExcused = HideExcusedDays)
         {
             var list = new List<ListRow>();
-            foreach (var c in ClassregView(items, today, 30, false))
+            foreach (var c in ClassregView(items, today, 30, false, hideExcused))
             {
                 if (list.Count >= limit) break;
                 var r = new ListRow();
@@ -522,10 +540,10 @@ namespace StundenplanWidget
         }
 
         /// Nachrichten des Tages (★) und Mitteilungen (✉); Nachrichten und Ungelesenes mit Balken in Akzentfarbe.
-        public static List<ListRow> MessageRows(List<MessageItem> messages, DateTime today, int limit)
+        public static List<ListRow> MessageRows(List<MessageItem> messages, DateTime today, int limit, int hideRead = HideReadDays)
         {
             var list = new List<ListRow>();
-            foreach (var m in MessagesView(messages, today, 30))
+            foreach (var m in MessagesView(messages, today, 30, hideRead))
             {
                 if (list.Count >= limit) break;
                 bool news = m.Kind == "news";

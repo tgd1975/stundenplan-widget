@@ -60,6 +60,13 @@ partial class T
             Check("v2: Kompakt und Überfällige bleiben gespeichert, nur beim betroffenen Widget", c3b.Widgets[1].Compact && c3b.Widgets[1].Overdue && !c3b.Widgets[0].Compact && !c3b.Widgets[0].Overdue
                   && c3.Clone().Widgets[1].Compact, "");
             w3.Compact = false; w3.Overdue = false;
+            Check("v2: Ausblenden: Vorgabe 7 und 14 Tage", w3.HideExcused == 7 && w3.HideRead == 14, w3.HideExcused + " " + w3.HideRead);
+            w3.HideExcused = 0; w3.HideRead = 3;
+            c3.Save();
+            var c3h = Config.Load();
+            Check("v2: Ausblenden bleibt gespeichert, nur beim betroffenen Widget", c3h.Widgets[1].HideExcused == 0 && c3h.Widgets[1].HideRead == 3
+                  && c3h.Widgets[0].HideExcused == 7 && c3h.Widgets[0].HideRead == 14 && c3h.Clone().Widgets[1].HideRead == 3, "");
+            w3.HideExcused = 7; w3.HideRead = 14;
             c3.Save();
             Check("v2: Kopie mit eigener Bereichsliste", c3.Clone().Widgets[1].Sections != w3.Sections, "");
             Check("v2: Anzeigename und Geburtstag", c3.Aliases[b.Id + ":1235"] == "Mia" && c3.Birthdays[b.Id + ":1235"] == "06.12.", "");

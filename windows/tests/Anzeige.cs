@@ -296,7 +296,18 @@ partial class T
         Check("Mitteilungen mit Fehler und Einträgen: Zeile unter der Liste", mb.Entries != null && mb.Entries.Count > 0 && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Error);
         board.State(acc0).Messages = new List<MessageItem>();
         mb = Build(board, BilderWidget("messages"), 0).Blocks[0];
-        Check("Mitteilungen mit Fehler ohne Einträge: Hinweis und darunter die Fehlerzeile", mb.Entries.Count == 0 && mb.Empty == "Keine Mitteilungen in den letzten 30 Tagen." && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Empty + " | " + mb.Error);
+        Check("Mitteilungen mit Fehler ohne Einträge: Hinweis und darunter die Fehlerzeile", mb.Entries.Count == 0 && mb.Empty == "Keine neuen Mitteilungen." && mb.Error == "⚠ Mitteilungen: Keine Berechtigung.", mb.Empty + " | " + mb.Error);
+        var never = BilderWidget("messages"); never.HideRead = 0;
+        Check("Mitteilungen ohne Ausblenden: der bisherige Leertext", Build(board, never, 0).Blocks[0].Empty == "Keine Mitteilungen in den letzten 30 Tagen.", "");
+        var absNone = BilderWidget("absences");
+        var kid0 = board.AllKids()[0];
+        var savedClassreg = new List<ClassregItem>(kid0.Data.Classreg);
+        kid0.Data.Classreg.Clear();
+        string shortText = Build(board, absNone, 0).Blocks[0].Empty;
+        absNone.HideExcused = 0;
+        Check("Abwesenheiten leer: mit Ausblenden „Keine aktuellen“, ohne der bisherige Text",
+              shortText == "Keine aktuellen Abwesenheiten." && Build(board, absNone, 0).Blocks[0].Empty == "Keine Abwesenheiten in den letzten 30 Tagen.", shortText);
+        kid0.Data.Classreg.AddRange(savedClassreg);
         board.State(acc0).Messages = savedMsgs; board.State(acc0).MessagesError = "";
 
         // A8: Stundenplan ohne Stunden mit Fehler = nur die rote Zeile (kein „Keine Stunden“ daneben)

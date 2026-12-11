@@ -216,6 +216,18 @@ partial class T
             var got = Views.MessagesView(Models<MessageItem>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), Json.Int(c, "tage"));
             Check("messages_view " + Json.Str(c, "name"), SameList(Models<MessageItem>(Json.Get(c, "ergebnis")), got, ""), got.Count.ToString());
         }
+        foreach (object co in Cases(doc, "classreg_ausblenden", 5))
+        {
+            var c = Json.Obj(co);
+            var got = Views.ClassregView(Models<ClassregItem>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), Json.Int(c, "tage"), Json.Bool(c, "eintraege"), Json.Int(c, "ausblenden"));
+            Check("classreg_ausblenden " + Json.Str(c, "name"), SameList(Models<ClassregItem>(Json.Get(c, "ergebnis")), got, ""), got.Count.ToString());
+        }
+        foreach (object co in Cases(doc, "messages_ausblenden", 4))
+        {
+            var c = Json.Obj(co);
+            var got = Views.MessagesView(Models<MessageItem>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), Json.Int(c, "tage"), Json.Int(c, "ausblenden"));
+            Check("messages_ausblenden " + Json.Str(c, "name"), SameList(Models<MessageItem>(Json.Get(c, "ergebnis")), got, ""), got.Count.ToString());
+        }
         foreach (object co in Cases(doc, "overview", 8))
         {
             var c = Json.Obj(co);

@@ -56,6 +56,11 @@ namespace StundenplanWidget
         {
             return "leer = aus WebUntis: " + name;
         }
+        public static string EinstAusblendenNach(int n)
+        {
+            return "nach " + n.ToString() + " Tagen";
+        }
+        public const string EinstAusblendenNie = "nie";
         public const string EinstAusrichtung = "Ausrichtung";
         public const string EinstAutostart = "Mit Windows starten";
         public static string EinstAutostartFehler(string fehler)
@@ -77,6 +82,7 @@ namespace StundenplanWidget
         public const string EinstEinheitPixel = "Pixel";
         public const string EinstEinheitProzent = "%";
         public const string EinstEntfernen = "Entfernen";
+        public const string EinstEntschuldigteAusblenden = "Entschuldigte ausblenden";
         public const string EinstErstZugang = "Erst einen Zugang hinzufügen";
         public const string EinstFehlerbehandlungTitel = "Fehlerbehandlung";
         public const string EinstFenstertitel = "Stundenplan – Zugänge & Einstellungen";
@@ -88,6 +94,7 @@ namespace StundenplanWidget
         public const string EinstGeburtstagHinweis = "TT.MM. oder TT.MM.JJJJ, leer: keiner";
         public const string EinstGeburtstagPlatzhalter = "TT.MM.JJJJ";
         public const string EinstGeburtstagUngueltig = "Bitte als TT.MM. oder TT.MM.JJJJ eingeben.";
+        public const string EinstGeleseneAusblenden = "Gelesene ausblenden";
         public const string EinstGrunddesign = "Hintergrund";
         public const string EinstGrunddesignDunkel = "Dunkel";
         public const string EinstGrunddesignHell = "Hell";
@@ -335,11 +342,13 @@ namespace StundenplanWidget
             return wochentag + ", " + datum;
         }
         public const string LeerAbwesenheiten = "Keine Abwesenheiten in den letzten 30 Tagen.";
+        public const string LeerAbwesenheitenAktuell = "Keine aktuellen Abwesenheiten.";
         public const string LeerHausuebungen = "Keine offenen Hausübungen.";
         public const string LeerKeinKind = "Kein passendes Kind gefunden.";
         public const string LeerKeineDaten = "Noch keine Daten.";
         public const string LeerKlassenbuch = "Keine Klassenbucheinträge in den letzten 30 Tagen.";
         public const string LeerMitteilungen = "Keine Mitteilungen in den letzten 30 Tagen.";
+        public const string LeerMitteilungenNeu = "Keine neuen Mitteilungen.";
         public const string LeerNichtEingerichtet = "Noch nicht eingerichtet:";
         public const string LeerStundenplan = "Keine Stunden in den nächsten zwei Wochen.";
         public const string LeerTests = "Keine Tests in den nächsten Wochen.";
