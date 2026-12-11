@@ -255,7 +255,7 @@ object WidgetRenderer {
 
     /**
      * Schriftgröße des Titels: 18 sp, bei langen Titeln („Klassenbucheinträge“) in schmalen Widgets
-     * kleiner bis 14 sp, damit das Datum daneben lesbar bleibt (es schrumpft selbst nur bis 10 sp).
+     * kleiner bis 14 sp. Reicht auch das nicht, kürzt das Layout den Titel; das Datum bleibt ganz.
      */
     private fun titleSize(ctx: Context, id: Int, title: String, date: String, decor: Boolean): Float {
         val dm = ctx.resources.displayMetrics
@@ -270,7 +270,7 @@ object WidgetRenderer {
             paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm)
             return paint.measureText(text) / dm.density
         }
-        val dateWidth = if (date.isEmpty()) 0f else dp(date, 12f, false)
+        val dateWidth = if (date.isEmpty()) 0f else dp(date, 13f, false)
         for (sp in 18 downTo 14) if (dp(title, sp.toFloat(), true) + dateWidth <= free) return sp.toFloat()
         return 14f
     }
