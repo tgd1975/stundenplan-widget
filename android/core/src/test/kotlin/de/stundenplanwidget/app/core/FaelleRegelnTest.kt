@@ -124,4 +124,38 @@ class FaelleRegelnTest {
             assertEquals(f.getString("name"), soll, ist)
         }
     }
+
+    /** Die Stunden eines benannten Plans (next_lesson_plaene), von dem die Fälle von „Nächste Stunde“ ausgehen. */
+    private val plaene by lazy { abschnitt(doc, "next_lesson_plaene").associate { it.getString("name") to Faelle.lessons(it.getJSONArray("stunden")) } }
+    private fun plan(f: JSONObject) = plaene[f.getString("plan")] ?: error("Plan fehlt: ${f.getString("plan")}")
+
+    private fun nextRow(o: JSONObject) = NextRow(
+        o.getString("key"), o.getString("label"), o.optString("subject"), o.optString("teacher"), o.optString("room"),
+        o.optString("room_accent"), o.optBoolean("strike"), o.optString("sign"), o.optString("change"), o.optString("when"),
+        o.optInt("date"), o.optInt("start"), o.optInt("end"))
+
+    @Test fun naechsteStunde() {
+        for (f in abschnitt(doc, "next_lesson", 50)) {
+            val soll = f.getJSONObject("ergebnis")
+            val abruf = if (f.has("abruf") && !f.isNull("abruf")) zeit(f.getString("abruf")) else null
+            val ist = Rules.nextLesson(plan(f), zeit(f.getString("jetzt")), f.optBoolean("kurznamen", false), abruf)
+            val erwartet = NextView(soll.getString("state"), soll.optString("head"), soll.optJSONArray("rows")?.objects().orEmpty().map(::nextRow),
+                soll.optString("stand"), soll.optBoolean("stand_old"))
+            assertEquals(f.getString("name"), erwartet, ist)
+        }
+    }
+
+    @Test fun wannSichDieNaechsteStundeAendert() {
+        for (f in abschnitt(doc, "next_change", 15))
+            assertEquals(f.getString("name"), zeit(f.getString("ergebnis")), Rules.nextChange(plan(f), zeit(f.getString("jetzt"))))
+    }
+
+    @Test fun standText() {
+        for (f in abschnitt(doc, "stand_text", 12)) {
+            val abruf = if (f.isNull("abruf")) null else zeit(f.getString("abruf"))
+            val soll = f.getJSONObject("ergebnis")
+            assertEquals(f.getString("name"), soll.getString("text") to soll.getBoolean("ab_dem_vortag"),
+                Rules.standText(abruf, zeit(f.getString("jetzt"))))
+        }
+    }
 }

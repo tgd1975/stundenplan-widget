@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text nur dieser Plattform, noch nicht in gemeinsam/texte.json (dort stehen alle Texte; texte.xml wird daraus erzeugt, nicht von Hand ändern).
+     Wandert mit der nächsten Änderung der gemeinsamen Texte nach gemeinsam/texte.json (android), dann entfällt diese Datei. -->
+<resources>
+    <string name="widgetwahl_naechste_stunde_beschreibung">Jetzt, Pause, Dann und Danach – wechselt mit der Uhrzeit</string>
+</resources>

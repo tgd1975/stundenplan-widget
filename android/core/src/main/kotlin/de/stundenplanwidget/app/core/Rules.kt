@@ -235,8 +235,11 @@ object Rules {
         else -> ""
     }
 
-    /** Nächster Zeitpunkt, an dem sich die Anzeige ändert (Stundenbeginn/-ende, Tageswechsel). */
-    fun nextChange(lessons: List<Lesson>, now: LocalDateTime): LocalDateTime {
+    /**
+     * Nächster Stundenbeginn oder nächstes Stundenende von heute, sonst Mitternacht: wann das Widget „Stundenplan“ (laufende
+     * Stunde, vergangene Stunden) neu zu zeichnen ist. „Nächste Stunde“ braucht [nextChange].
+     */
+    fun nextBoundary(lessons: List<Lesson>, now: LocalDateTime): LocalDateTime {
         val today = now.toLocalDate()
         val t = toUntis(today)
         var next = today.plusDays(1).atStartOfDay()
@@ -250,6 +253,127 @@ object Rules {
             }
         }
         return next
+    }
+
+    // ------------------------------------------------------------------ Stand und „Nächste Stunde“
+
+    /**
+     * Der Stand-Text aller Widgets (stand_text in linux/untis.py): („Stand 09:12“, ab_dem_Vortag). Heute nur die Uhrzeit, gestern
+     * „Stand gestern 16:30“, früher „Stand 12.12. 16:30“ (Tage nach dem Kalendertag von [now], nicht nach 24 Stunden); ein
+     * Abruf in der Zukunft zählt als heute; ohne Abruf („“, false).
+     */
+    fun standText(fetched: LocalDateTime?, now: LocalDateTime): Pair<String, Boolean> {
+        if (fetched == null) return "" to false
+        val time = pad2(fetched.hour) + ":" + pad2(fetched.minute)
+        return when (ChronoUnit.DAYS.between(fetched.toLocalDate(), now.toLocalDate())) {
+            in Long.MIN_VALUE..0L -> Texte.statusStand(time) to false
+            1L -> Texte.statusStandGestern(time) to true
+            else -> Texte.statusStand("${pad2(fetched.dayOfMonth)}.${pad2(fetched.monthValue)}. $time") to true
+        }
+    }
+
+    private fun lessonPeriod(l: Lesson) = when {
+        l.periodFrom.isEmpty() -> ""
+        l.periodTo.isEmpty() || l.periodTo == l.periodFrom -> l.periodFrom
+        else -> Texte.vonBis(l.periodFrom, l.periodTo)
+    }
+
+    /** (Zeichen, Wort) einer Stunde: Entfall, sonst die Änderungen (Raum, Lehrkraft, sonst „Änderung“); ohne: („“, „“). */
+    private fun lessonChange(l: Lesson): Pair<String, String> {
+        if (l.cancelled) return Texte.symbolEntfall to Texte.tagEntfall
+        val parts = ArrayList<String>()
+        val room = l.room.ifEmpty { l.roomLong }
+        if (l.roomChanged) parts += if (l.roomOrg.isNotEmpty() && l.roomOrg != room && room.isNotEmpty())
+            Texte.naechsteRaumStatt(room, l.roomOrg) else Texte.tagRaumaenderung
+        if (l.teacherChanged) parts += if (l.teacherOrg.isNotEmpty()) Texte.naechsteVertretungStatt(l.teacherOrg) else Texte.tagVertretung
+        if (parts.isEmpty() && l.irregular) parts += Texte.tagAenderung
+        return if (parts.isEmpty()) "" to "" else Texte.symbolAenderung to parts.joinToString(", ")
+    }
+
+    /**
+     * Das Widget „Nächste Stunde“ (next_lesson in linux/untis.py): Jetzt, Pause, Dann und Danach aus den Stunden und der Uhrzeit,
+     * ohne neuen Abruf. Nur Tage mit mindestens einer stattfindenden Stunde zählen als Schultag; der heutige endet mit der
+     * letzten stattfindenden Stunde. Dann ist die nächste Stunde in der Zeit, auch wenn sie entfällt; Danach die folgende
+     * desselben Tages – entfällt Dann, die nächste, die stattfindet. [fetched]: Zeitpunkt des letzten Abrufs.
+     */
+    fun nextLesson(lessons: List<Lesson>, now: LocalDateTime, shortNames: Boolean = false, fetched: LocalDateTime? = null): NextView {
+        val today = toUntis(now.toLocalDate())
+        val nowMin = now.hour * 60 + now.minute
+        val byDate = merge(lessons.filter { it.date >= today }).groupBy { it.date }.toSortedMap()
+        val days = byDate.filterValues { day -> day.any { !it.cancelled } }.keys.toList()
+        val todayLessons = if (today in days) byDate.getValue(today) else emptyList()
+        val active = todayLessons.filter { !it.cancelled }
+        val over = active.isNotEmpty() && nowMin >= active.maxOf { minutes(it.end) }
+        val ahead = ArrayList<Lesson>()   // was noch nicht begonnen hat, in der Zeit
+        for (d in days) {
+            if (d == today && over) continue
+            ahead += byDate.getValue(d).filter { d > today || minutes(it.start) > nowMin }
+        }
+        val (stand, old) = standText(fetched, now)
+
+        fun row(key: String, label: String, l: Lesson, whenText: String = ""): NextRow {
+            val (sign, change) = lessonChange(l)
+            val teacher = if (shortNames) l.teacher.ifEmpty { l.teacherLong } else l.teacherLong.ifEmpty { l.teacher }
+            return NextRow(key, label, lessonSubject(l, shortNames), teacher, l.room.ifEmpty { l.roomLong },
+                if (l.roomChanged && !l.cancelled) "change" else "", l.cancelled, sign, change, whenText, l.date, l.start, l.end)
+        }
+
+        // Wann eine kommende Stunde beginnt, wo das nicht aus dem Zusammenhang folgt: an einem anderen Tag und vor der Schule.
+        fun whenAhead(l: Lesson, before: Boolean): String {
+            val nr = lessonPeriod(l)
+            if (l.date != today) return Texte.naechsteTagBeginn(dayLabel(l.date, now.toLocalDate()), hhmm(l.start))
+            if (before) return if (nr.isNotEmpty()) Texte.naechsteStundeBeginn(nr, hhmm(l.start)) else hhmm(l.start)
+            return ""
+        }
+
+        fun following(before: Boolean = false): List<NextRow> {
+            if (ahead.isEmpty()) return emptyList()
+            val first = ahead[0]
+            val out = arrayListOf(row("next", Texte.naechsteDann, first, whenAhead(first, before)))
+            val rest = ahead.drop(1).filter { it.date == first.date }
+            val second = if (first.cancelled) rest.firstOrNull { !it.cancelled } else rest.firstOrNull()
+            if (second != null) out += row("after", Texte.naechsteDanach, second, whenAhead(second, before))
+            return out
+        }
+
+        if (todayLessons.isEmpty() || over) {
+            if (todayLessons.isNotEmpty()) return NextView("after", Texte.naechsteSchluss, following(), stand, old)   // heute war Schule, nun ist sie aus
+            if (ahead.isNotEmpty())
+                return NextView("none", Texte.naechsteKeineStundenBis(dayLabel(ahead[0].date, now.toLocalDate())), following(), stand, old)
+            return NextView("none", Texte.leerStundenplan, emptyList(), stand, old)
+        }
+        val current = active.firstOrNull { minutes(it.start) <= nowMin && nowMin < minutes(it.end) }
+        if (current != null) {
+            val nr = lessonPeriod(current)
+            val until = hhmm(current.end)
+            val whenText = if (nr.isNotEmpty()) Texte.naechsteStundeBis(nr, until) else Texte.naechsteBis(until)
+            return NextView("now", "", listOf(row("now", Texte.naechsteJetzt, current, whenText)) + following(), stand, old)
+        }
+        if (nowMin < active.minOf { minutes(it.start) }) return NextView("before", "", following(true), stand, old)
+        val resume = ahead.first { !it.cancelled }   // heute läuft noch eine, sonst wäre der Tag aus
+        val pause = NextRow("pause", Texte.naechstePause, whenText = Texte.naechsteBis(hhmm(resume.start)), date = today, start = resume.start)
+        return NextView("pause", "", listOf(pause) + following(), stand, old)
+    }
+
+    /**
+     * Wann sich [nextLesson] das nächste Mal ändert, ohne neue Daten (next_change in linux/untis.py, für den Wecker): der erste
+     * Beginn oder das Ende einer Stunde von heute, nach dem die Zeilen anders sind, sonst Mitternacht („heute“, „morgen“ und
+     * „Stand gestern“ wechseln dann). Ein Wechsel gilt ab der vollen Minute.
+     */
+    fun nextChange(lessons: List<Lesson>, now: LocalDateTime): LocalDateTime {
+        val today = now.toLocalDate()
+        val midnight = today.plusDays(1).atStartOfDay()
+        val base = nextLesson(lessons, now)
+        val marks = lessons.filter { it.date == toUntis(today) }.flatMap { listOf(it.start, it.end) }.toSortedSet()
+            .map { today.atTime(it / 100, it % 100) }
+        val from = now.withSecond(0).withNano(0)
+        for (at in marks) {
+            if (at.isAfter(from) && at.isBefore(midnight)) {
+                val v = nextLesson(lessons, at)
+                if (v.state != base.state || v.head != base.head || v.rows != base.rows) return at
+            }
+        }
+        return midnight
     }
 
     /** Klasse des Kindes = häufigste Klassenangabe im Stundenplan. */

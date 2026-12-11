@@ -166,11 +166,17 @@ object Scheduler {
         if (stale) refreshNow(ctx, false)
     }
 
-    /** Weckt die Widgets zum nächsten Stundenwechsel bzw. Tageswechsel (ohne Netzabruf, nur Neuzeichnen). */
+    /**
+     * Weckt die Widgets zum nächsten Stundenwechsel bzw. Tageswechsel (ohne Netzabruf, nur Neuzeichnen). Ein Wecker ohne Recht auf
+     * exakte Wecker (kein SCHEDULE_EXACT_ALARM): [AlarmManager.setWindow] mit kurzem Fenster – das System darf ihn in dem Fenster
+     * bündeln, nicht beliebig später auslösen wie bei set. Ohne Netz läuft „Nächste Stunde“ so aus dem Zwischenspeicher weiter.
+     */
     fun scheduleTick(ctx: Context, atMillis: Long) {
         val am = ctx.getSystemService(AlarmManager::class.java) ?: return
-        am.set(AlarmManager.RTC, atMillis, tickIntent(ctx))
+        am.setWindow(AlarmManager.RTC, atMillis, TICK_WINDOW_MS, tickIntent(ctx))
     }
+
+    private const val TICK_WINDOW_MS = 60_000L
 
     fun cancelAll(ctx: Context) {
         js(ctx)?.cancel(JOB_PERIODIC)

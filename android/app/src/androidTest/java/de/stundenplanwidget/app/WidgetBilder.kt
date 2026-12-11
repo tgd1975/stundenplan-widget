@@ -51,7 +51,7 @@ class WidgetBilder {
     /** Name im Dateinamen, Art, größte Höhe in dp, Ausschnitte: Zeichen → passende Zeile. */
     private class Motiv(val name: String, val art: WidgetKind, val hoehe: Int = HOCH, val zeichen: Map<String, (Row) -> Boolean> = emptyMap(),
                         val kompakt: Boolean = false, val ueberfaellig: Boolean = false,
-                        val laufendeStundeOben: Boolean = false)
+                        val laufendeStundeOben: Boolean = false, val breite: Int = BREITE, val fest: Boolean = false)
 
     private val widgets = listOf(
         Motiv("stundenplan", WidgetKind.TIMETABLE, zeichen = mapOf(
@@ -82,6 +82,10 @@ class WidgetBilder {
         Motiv("stundenplan_laufende_stunde", WidgetKind.TIMETABLE, hoehe = 250, laufendeStundeOben = true),
         // Die Übersicht ist lang: Das Bild zeigt nur die Zeilen, die in 520 dp passen; die Ausschnitte
         // kommen aus der ganzen Liste.
+        // Nächste Stunde (Jetzt, Dann mit Entfall, Danach mit Vertretung); die Zustände über den Tag und die kleine Form: naechsteStundeZustaende
+        Motiv("naechste_stunde", WidgetKind.NEXT, hoehe = 300, zeichen = mapOf(
+            "entfall" to { r -> r.strike }, "aenderung" to { r -> r.note.startsWith("⇄") }, "laeuft" to { r -> r.current },
+        )),
         Motiv("uebersicht", WidgetKind.OVERVIEW, hoehe = 520, zeichen = mapOf(
             "nachricht" to "★", "mitteilung" to "✉", "entfall" to "✗", "vertretung" to "⇄",
             "test" to "✎", "hausuebung" to "☐", "abwesenheit" to "⚑", "eintrag" to "☰",
@@ -109,6 +113,25 @@ class WidgetBilder {
     private fun aufnehmen(motiv: String, jetzt: LocalDateTime, modus: String, ordner: File) {
         val design = motiv.substringBefore('_')
         val zusatz = motiv.removePrefix(design)
+        val env = umgebung(design, jetzt)
+
+        // Weihnachten und Neujahr liegen in den Ferien: dort die Tests, kein voller Stundenplan
+        val einzeln = if (design == "weihnachten" || design == "neujahr") "tests" else "stundenplan"
+        val auswahl = if (design == "standard") widgets else widgets.filter { it.name == einzeln }
+        for ((i, m) in auswahl.withIndex()) {
+            if (m.kompakt || m.ueberfaellig)
+                WidgetPrefs.save(ctx, 9000 + i, WidgetSpec(compact = m.kompakt, overdue = m.ueberfaellig))
+            val screen = WidgetRenderer.screen(ctx, env, 9000 + i, m.art)
+            val erwartet = if (design == "advent") "weihnachten" else design
+            check(screen.theme.key == erwartet) { "$design am $jetzt zeigt das Design ${screen.theme.key}" }
+            val zeichen = if (design == "standard") m.zeichen else emptyMap()
+            zeichnen(env, 9000 + i, Motiv(m.name + zusatz, m.art, m.hoehe, laufendeStundeOben = m.laufendeStundeOben), zeichen, "$design-$modus", ordner)
+        }
+        if (design == "standard") einstellung("$design-$modus", ordner)
+    }
+
+    /** Konto, Abruf (mit dem Stichtag als „heute“ und „Stand 09:50“), Design und Zeitpunkt wie auf dem Startbildschirm. */
+    private fun umgebung(design: String, jetzt: LocalDateTime): WidgetRenderer.Env {
         val tag = jetzt.toLocalDate()
         mockStellen("bilder=1&ueberfaellig=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
 
@@ -132,21 +155,36 @@ class WidgetBilder {
             Settings.saveKid(ctx, "${acc.id}:${max.id}", null, "%02d.%02d.".format(tag.dayOfMonth, tag.monthValue))
         }
         val cfg = Settings.load(ctx)
-        val env = WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
+        return WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
+    }
 
-        // Weihnachten und Neujahr liegen in den Ferien: dort die Tests, kein voller Stundenplan
-        val einzeln = if (design == "weihnachten" || design == "neujahr") "tests" else "stundenplan"
-        val auswahl = if (design == "standard") widgets else widgets.filter { it.name == einzeln }
-        for ((i, m) in auswahl.withIndex()) {
-            if (m.kompakt || m.ueberfaellig)
-                WidgetPrefs.save(ctx, 9000 + i, WidgetSpec(compact = m.kompakt, overdue = m.ueberfaellig))
-            val screen = WidgetRenderer.screen(ctx, env, 9000 + i, m.art)
-            val erwartet = if (design == "advent") "weihnachten" else design
-            check(screen.theme.key == erwartet) { "$design am $jetzt zeigt das Design ${screen.theme.key}" }
-            val zeichen = if (design == "standard") m.zeichen else emptyMap()
-            zeichnen(env, 9000 + i, Motiv(m.name + zusatz, m.art, m.hoehe, laufendeStundeOben = m.laufendeStundeOben), zeichen, "$design-$modus", ordner)
+    /**
+     * „Nächste Stunde“ über den Tag und in der kleinen Form: Argumente bilder=hell|dunkel und zustaende=<name>@<JJJJ-MM-TT>T<hh:mm>:<Breite>x<Höhe>[,…]
+     * (Breite und Höhe in dp, wie sie der Startbildschirm meldet); je Zustand android-naechste_stunde_<name>-<design>-<hell|dunkel>.png, mit „design“
+     * nach dem ersten „-“ im Namen (<name>-<design>, sonst standard).
+     */
+    @Test
+    fun naechsteStundeZustaende() {
+        val modus = args.getString("bilder")
+        assumeTrue("nur mit -e bilder hell|dunkel", modus == "hell" || modus == "dunkel")
+        val zustaende = args.getString("zustaende")
+        assumeTrue("nur mit -e zustaende …", zustaende != null)
+        val ordner = File(ctx.filesDir, "bilder").apply { mkdirs() }
+        try {
+            for ((i, z) in zustaende!!.split(",").withIndex()) {
+                val (name, rest) = z.split("@")
+                val (zeit, groesse) = rest.substringBeforeLast(":").let { it to rest.substringAfterLast(":") }
+                val (b, h) = groesse.split("x").map { it.toInt() }
+                val design = name.substringAfter('-', "standard")
+                val env = umgebung(design, LocalDateTime.parse(zeit))
+                val id = 9500 + i
+                WidgetRenderer.sizeOverride[id] = b to h
+                zeichnen(env, id, Motiv("naechste_stunde_${name.substringBefore('-')}", WidgetKind.NEXT, h, breite = b, fest = true), emptyMap(), "$design-$modus", ordner)
+            }
+        } finally {
+            WidgetRenderer.sizeOverride.clear()
+            mockStellen("bilder=0&heute=0")
         }
-        if (design == "standard") einstellung("$design-$modus", ordner)
     }
 
     /** Die Einstellung „Design“ aus der App, mit gewähltem Ramadan, damit auch die Verschiebung da ist. */
@@ -178,6 +216,7 @@ class WidgetBilder {
                          ende: String, ordner: File) {
         val screen = WidgetRenderer.screen(ctx, env, id, m.art)
         val rv = WidgetRenderer.build(ctx, env, id, m.art)
+        breite = m.breite
 
         val dp = ctx.resources.displayMetrics.density
         InstrumentationRegistry.getInstrumentation().runOnMainSync {
@@ -192,6 +231,12 @@ class WidgetBilder {
                     RowViews.build(ctx, screen.rows[position], screen.theme).apply(ctx, p)
             }
             parent.addView(view)
+
+            if (m.fest) {   // so groß, wie der Startbildschirm es dem Widget gibt (die Liste scrollt, was nicht hineinpasst)
+                auslegen(parent, view, (m.hoehe * dp).toInt())
+                speichern(bild(parent), ordner, "android-${m.name}-$ende")
+                return@runOnMainSync
+            }
 
             // Erst sehr hoch auslegen: Dann sind alle Zeilen da, und die passende Höhe steht fest.
             auslegen(parent, view, (HOCH * dp).toInt())
@@ -218,8 +263,10 @@ class WidgetBilder {
         }
     }
 
+    private var breite = BREITE   // dp, vom Motiv gesetzt (zeichnen)
+
     private fun auslegen(parent: FrameLayout, view: View, h: Int) {
-        val w = (BREITE * ctx.resources.displayMetrics.density).toInt()
+        val w = (breite * ctx.resources.displayMetrics.density).toInt()
         view.layoutParams = FrameLayout.LayoutParams(w, h)
         parent.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY))
@@ -230,7 +277,7 @@ class WidgetBilder {
     /** Das Widget in doppelter Auflösung: 2 Pixel je dp, außerhalb der runden Ecken durchsichtig. */
     private fun bild(v: View): Bitmap {
         val faktor = 2f / ctx.resources.displayMetrics.density
-        val bmp = Bitmap.createBitmap(BREITE * 2, (v.height * faktor).toInt(), Bitmap.Config.ARGB_8888)
+        val bmp = Bitmap.createBitmap(breite * 2, (v.height * faktor).toInt(), Bitmap.Config.ARGB_8888)
         Canvas(bmp).apply { scale(faktor, faktor); v.draw(this) }
         return bmp
     }
