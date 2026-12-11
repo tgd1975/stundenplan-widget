@@ -265,8 +265,8 @@ class Ausblenden(unittest.TestCase):
     def daten(self):
         cfg, states = demo()
         states["a1"].children[0].classreg = [    # NOW ist der 30.11.
-            u.ClassregItem("absence", 20261124, title="Zahnarzt", status="entschuldigt", excused=True),    # 6 Tage
-            u.ClassregItem("absence", 20261122, title="Familienfeier", status="entschuldigt", excused=True),  # 8 Tage
+            u.ClassregItem("absence", 20261124, title="Arzt", status="entschuldigt", excused=True),    # 6 Tage
+            u.ClassregItem("absence", 20261122, title="Feier", status="entschuldigt", excused=True),  # 8 Tage
             u.ClassregItem("absence", 20261110, title="Krankheit", status="offen", excused=False),         # 20 Tage
             u.ClassregItem("late", 20261109, title="Bus", status="", excused=None)]
         states["a1"].messages = [u.Message(1, "message", 20261117, 800, "Wandertag", "Direktion"),         # 13 Tage
@@ -280,11 +280,11 @@ class Ausblenden(unittest.TestCase):
 
     def test_abwesenheiten(self):
         vorgabe = self.text("absences")
-        self.assertIn("Zahnarzt", vorgabe); self.assertNotIn("Familienfeier", vorgabe)
+        self.assertIn("Arzt", vorgabe); self.assertNotIn("Feier", vorgabe)
         self.assertIn("Krankheit", vorgabe); self.assertIn("Bus", vorgabe)      # offen und ohne Angabe bleiben
-        self.assertIn("Familienfeier", self.text("absences", hide_excused=14))
-        self.assertIn("Familienfeier", self.text("absences", hide_excused=0))
-        self.assertNotIn("Zahnarzt", self.text("absences", hide_excused=3))
+        self.assertIn("Feier", self.text("absences", hide_excused=14))
+        self.assertIn("Feier", self.text("absences", hide_excused=0))
+        self.assertNotIn("Arzt", self.text("absences", hide_excused=3))
 
     def test_mitteilungen(self):
         vorgabe = self.text("messages")
@@ -295,9 +295,9 @@ class Ausblenden(unittest.TestCase):
     def test_sammelwidget_beide(self):
         bereiche = ["absences", "messages"]
         vorgabe = self.text("all", sections=bereiche)
-        self.assertNotIn("Familienfeier", vorgabe); self.assertNotIn("Schulfest", vorgabe)
+        self.assertNotIn("Feier", vorgabe); self.assertNotIn("Schulfest", vorgabe)
         nie = self.text("all", sections=bereiche, hide_excused=0, hide_read=0)
-        self.assertIn("Familienfeier", nie); self.assertIn("Schulfest", nie)
+        self.assertIn("Feier", nie); self.assertIn("Schulfest", nie)
 
     def test_leertext(self):
         cfg, states = self.daten()
@@ -747,6 +747,78 @@ class KompakteSicht(unittest.TestCase):
         self.assertIn("${color2}", zeile)                                   # rot (cancel)
         morgen = next(ln for ln in an.splitlines() if "morgen" in ln)
         self.assertNotIn("${color2}", morgen)
+
+
+class LangeTexte(unittest.TestCase):
+    """Ein langer Text wird gekürzt, bevor er in das läuft, was rechts steht („Elternabend am Donnerstag“ lag unter dem
+    Absender) oder über den Rand."""
+
+    LANG = "Geographie und wirtschaftliche Bildung für alle"
+
+    def daten(self, design="standard"):
+        h = 20261130
+        tt = [u.Lesson(h, 800, 845, "BSPM", self.LANG, periodFrom="1", periodTo="1", room="Turnhalle A", code="cancelled"),
+              u.Lesson(h, 1000, 1045, "DG", self.LANG, periodFrom="2", periodTo="2", room="207",
+                       teacherLong="Maximiliane Hofstätter", teacherChanged=True, teacherOrg="Wimmer")]
+        kid = u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), tt,
+                          exams=[u.Exam(1, 20261203, 800, subject=self.LANG, kind="Test")],
+                          classreg=[u.ClassregItem("entry", 20261127, title=self.LANG, subject="Bewegung und Sport"),
+                                    u.ClassregItem("absence", 20261126, title=self.LANG, status="entschuldigt", excused=True)])
+        msgs = [u.Message(1, "message", 20261129, 800, "Elternabend am Donnerstag", "Schmidt", unread=True),
+                u.Message(2, "message", 20261128, 800, self.LANG, "Brandstätter-Wimmer")]
+        cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")], theme=design)
+        return cfg, {"a1": u.AccountData([kid], msgs)}
+
+    @staticmethod
+    def sichtbar(teil):
+        return re.sub(r"\$\{[^}]*\}", "", teil)
+
+    def raender(self, zeile, width):
+        """(Ende des linken Textes, Anfang des rechten) in px für eine Zeile mit ${alignr}."""
+        links, rechts = re.split(r"\$\{alignr[^}]*\}", zeile)
+        rand = re.search(r"\$\{alignr (\d+)\}", zeile)
+        kopf = ":bold:size=14}" in links
+        x = 0 if kopf else int(re.findall(r"\$\{goto (\d+)\}", links)[-1])
+        text = self.sichtbar(links if kopf else links[links.rindex("${goto "):])
+        ende = x + conky.drawn_width(text, 14 if kopf else 10)
+        raum, *klein = re.split(r"(?=\$\{font [^}]*:size=8\})", rechts)   # Sammelwidget: „Entfall“ kleiner hinter dem Raum
+        breite = conky.drawn_width(self.sichtbar(raum).rstrip(), 10, False) \
+            + sum(conky.drawn_width(f" {self.sichtbar(k)}", 8, False) for k in klein)
+        return ende, width - (int(rand.group(1)) if rand else 0) - breite
+
+    def test_nichts_ueberlappt(self):
+        for design in ("standard", "saisonal"):   # saisonal: Schmuckbild neben dem Kopf
+            cfg, states = self.daten(design)
+            for width in (260, 320, 420):
+                for widget in ("messages", "absences", "classreg", "exams", "timetable", "all"):
+                    text = conky.render(cfg, states, widget, "1234", NOW, width=width, rotate=10 ** 9)
+                    zeilen = [z for z in text.split("\n") if "${alignr" in z and not z.startswith("${alignr")]
+                    self.assertGreater(len(zeilen), 1, widget)
+                    for zeile in zeilen:
+                        with self.subTest(design=design, width=width, widget=widget, zeile=self.sichtbar(zeile)):
+                            ende, anfang = self.raender(zeile, width)
+                            self.assertLessEqual(ende, anfang)
+
+    def test_betreff_gekuerzt_absender_ganz(self):
+        cfg, states = self.daten()
+        text = conky.render_plain(cfg, states, "messages", "1234", NOW)
+        self.assertRegex(text, r"Elternabend am D\S*… +Schmidt")
+        self.assertNotIn("Donnerstag", text)
+
+    def test_ohne_text_rechts_bleibt_mehr_platz(self):
+        o = conky.Out("DejaVu Sans", 320)
+        o.item("", "gestern", "Elternabend am Donnerstag", "", "")
+        self.assertIn("Elternabend am Donnerstag", o.text())
+
+    def test_text_vor_der_pill_gekuerzt(self):
+        cfg, states = self.daten()
+        for width in (260, 320, 420):
+            text = conky.render(cfg, states, "timetable", "1234", NOW, width=width, rotate=10 ** 9)
+            zeile = next(z for z in text.split("\n") if "Maximi" in z)
+            x, detail = re.search(r"\$\{goto (\d+)\}\$\{color3\}([^$]*)", zeile).groups()
+            pill = int(re.search(rf"\$\{{goto (\d+)\}}\$\{{voffset {conky.PILL_DY}\}}", zeile).group(1))
+            with self.subTest(width):
+                self.assertLessEqual(int(x) + conky.drawn_width(detail, 9, False), pill)
 
 
 class Terminalausgabe(unittest.TestCase):

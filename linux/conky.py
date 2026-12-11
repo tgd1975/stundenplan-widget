@@ -30,6 +30,7 @@ PILL_SIZE = 9                     # pt wie die Zeile; README: 10 px. Eine kleine
 PILL_DY = -2                      # `hr` liegt mit der Mitte 9 px unter dem Zeilenanfang; die Pill mittig zum Text
 FIT_RESERVE = 12                  # px, die bei fester Höhe unter der letzten Zeile frei bleiben (Out.fit)
 LINE_H = 17                       # Höhe einer Zeile in Standardschrift (line_height)
+TEXT_GAP = 6                      # px, die zwischen einem Text und dem, was rechts steht, mindestens frei bleiben
 
 # Breite der Zeichen von DejaVu Sans Bold in Tausendstel der Schriftgröße. Conky kennt die Breite eines Textes nicht, die
 # Pill braucht sie; mit einer anderen Schrift ist es eine Näherung (unbekannte Zeichen: 650).
@@ -38,21 +39,34 @@ _ZEICHEN_BREITE = ((343, "ijl"), (348, " "), (365, "/"), (372, "IJ"), (380, ".")
                    (675, "aä"), (678, "e"), (682, "T"), (683, "EF"), (687, "oö"), (696, "0123456789"), (712, "hnuü"),
                    (716, "bdgpq"), (719, "ß"), (720, "S"), (724, "Y"), (725, "Z"), (733, "P"), (734, "C"), (762, "B"),
                    (770, "R"), (771, "X"), (774, "AVÄ"), (775, "K"), (812, "UÜ"), (821, "G"), (830, "D"), (837, "HN"),
-                   (850, "OQÖ"), (924, "w"), (995, "M"), (1042, "m"), (1103, "W"))
+                   (850, "OQÖ"), (924, "w"), (995, "M"), (1042, "m"), (1103, "W"),
+                   (380, ",."), (400, ":;"), (457, "()"), (500, "–"), (838, "✉✎✗⇄+"), (896, "★☐☰⚑"), (1000, "…—"))
 ZEICHEN_BREITE = {c: w for w, cs in _ZEICHEN_BREITE for c in cs}
+NORMAL = 0.89   # nicht fette Schrift ist um so viel schmäler (DejaVu Sans, an Wörtern gemessen)
+DRAWN = 1.05    # Conky setzt jedes Zeichen auf ganze Pixel: gemessen 1 bis 6 % breiter, als text_width rechnet
 
 
-def text_width(text: str, size: float) -> int:
-    """Breite von Text in px bei dieser Schriftgröße (pt, 96 dpi), fett."""
-    return round(sum(ZEICHEN_BREITE.get(c, 650) for c in text) * size * 96 / 72 / 1000)
+def text_width(text: str, size: float, bold: bool = True) -> int:
+    """Breite von Text in px bei dieser Schriftgröße (pt, 96 dpi), fett oder normal."""
+    return round(sum(ZEICHEN_BREITE.get(c, 650) for c in text) * size * 96 / 72 / 1000 * (1 if bold else NORMAL))
 
 
-def fit_text(text: str, size: float, px: int, minimum: int = 4) -> str:
-    """Text so weit kürzen („…“), dass er bei dieser Schriftgröße (fett) in px Platz hat; mindestens `minimum` Zeichen."""
+def drawn_width(text: str, size: float, bold: bool = True) -> int:
+    """Platz, den Text in Conky braucht (text_width mit Zuschlag DRAWN)."""
+    return round(text_width(text, size, bold) * DRAWN)
+
+
+def fit_drawn(text: str, size: float, px: int, bold: bool = True) -> str:
+    """Wie fit_text, aber so, dass der Text auch in Conky in px Platz hat."""
+    return fit_text(text, size, int(px / DRAWN), bold=bold)
+
+
+def fit_text(text: str, size: float, px: int, minimum: int = 4, bold: bool = True) -> str:
+    """Text so weit kürzen („…“), dass er bei dieser Schriftgröße in px Platz hat; mindestens `minimum` Zeichen."""
     text = (text or "").replace("\n", " ")
     for n in range(len(text), minimum, -1):
         cut = u._cut(text, n)
-        if text_width(cut, size) <= px:
+        if text_width(cut, size, bold) <= px:
             return cut
     return u._cut(text, minimum)
 
@@ -127,11 +141,14 @@ class Out:
 
     def header(self, title: str, right: str, sub: str = ""):
         img = konfig.decor_path(self.theme.ornament)
-        pad = ""
+        pad, taken = "", 0
         if img:
             size = 40
             self.add(f"${{image {img} -p {self.width - size},0 -s {size}x{size}}}${{voffset -14}}")
-            pad = f" {size + 8}"
+            taken = size + 8
+            pad = f" {taken}"
+        taken += drawn_width(right, 10, False) + TEXT_GAP if right else 0
+        title = fit_drawn(title, 14, self.width - taken)   # „Klassenbucheinträge“ lief neben einem Schmuckbild ins Datum
         title_color = self.accent if self.theme.key in feste.VIVID else "${color}"
         self.add(f"{self.b(14)}{title_color}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
         if sub:
@@ -158,16 +175,20 @@ class Out:
     def item(self, marker_col: str, left: str, title: str, right: str, detail: str, title_col="${color}",
              right_col="${color1}", detail_col="${color1}", left_col="${color1}", faded=False, icon="",
              icon_col="${color1}"):
-        """Zwei Zeilen: [Markierung] links | [Symbol] Titel …… rechts / Detail."""
+        """Zwei Zeilen: [Markierung] links | [Symbol] Titel …… rechts / Detail. Der Titel wird so weit gekürzt, dass er
+        nicht in den Text rechts oder über den Rand läuft."""
         self.entry()
         cut = u._cut
+        right = cut(right, 14)
+        room = self.width - 74 - (drawn_width(f"{icon} ", 10) if icon else 0) \
+            - (drawn_width(right, 10, False) + TEXT_GAP if right else 0)
         if faded:
             title_col = left_col = right_col = detail_col = "${color6}" if title_col != "${color2}" else title_col
         lead, lead2 = (self.bar(marker_col), self.bar(marker_col, False)) if marker_col else (" ", " ")
         sym = f"{icon_col}{self.esc(icon)} " if icon else ""
         self.add(f"${{goto 0}}{lead}${{goto 10}}{self.r(9)}{left_col}{self.esc(left)}${{font}}"
-                 f"${{goto 74}}{self.b(10)}{sym}{title_col}{self.esc(cut(title, self.chars - (2 if icon else 0)))}${{font}}"
-                 f"${{alignr}}{right_col}{self.esc(cut(right, 14))}${{color}}")
+                 f"${{goto 74}}{self.b(10)}{sym}{title_col}{self.esc(fit_drawn(title, 10, room))}${{font}}"
+                 f"${{alignr}}{right_col}{self.esc(right)}${{color}}")
         if detail:
             self.add(f"${{goto 0}}{lead2}${{goto 74}}{self.r(9)}{detail_col}{self.esc(cut(detail, self.chars + 8))}${{font}}${{color}}${{voffset 2}}")
         else:
@@ -358,13 +379,17 @@ def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetim
         room_col = "${color3}" if l.roomChanged and not l.cancelled else mu
         if l.cancelled:
             subject = texte.stunde_entfall_fach(subject)
+        room = u._cut(room, 10)
+        right_tag = tag if compact and tag and l.cancelled else ""   # im Sammelwidget steht „Entfall“ hinter dem Raum
+        right_w = drawn_width(room, 10, False) + (drawn_width(f" {right_tag}", 8, False) if right_tag else 0)
         line1 = (f"${{goto 0}}{box}{lead}${{goto 10}}{o.b(10)}{mu}{o.esc(period)}${{font}}" if grid else f"${{goto 0}}{box}{lead}")
         line1 += (f"${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.start)}${{font}}"
-                  f"${{goto {xs}}}{o.b(10)}{'${color2}' if l.cancelled else fg}{o.esc(u._cut(subject, o.chars))}${{font}}"
-                  f"${{alignr}}{room_col}{o.esc(u._cut(room, 10))}")
+                  f"${{goto {xs}}}{o.b(10)}{'${color2}' if l.cancelled else fg}"
+                  f"{o.esc(fit_drawn(subject, 10, o.width - xs - (right_w + TEXT_GAP if right_w else 0)))}${{font}}"
+                  f"${{alignr}}{room_col}{o.esc(room)}")
         o.entry()
         if compact:
-            o.add(line1 + (f" {o.r(8)}${{color2}}{o.esc(tag)}${{font}}" if tag and l.cancelled else "") + "${color}")
+            o.add(line1 + (f" {o.r(8)}${{color2}}{o.esc(right_tag)}${{font}}" if right_tag else "") + "${color}")
             o.end_entries()
             continue
         parts = []
@@ -382,8 +407,12 @@ def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetim
         tag_col = "${color2}" if l.cancelled else "${color5}" if l.exam else "${color3}"
         det_col = "${color3}" if l.changed and not l.cancelled and not past else mu
         short_tag = texte.STUNDE_MARKE_RAUM_KURZ if tag == texte.TAG_RAUMAENDERUNG else tag
+        if short_tag:   # vor der Pill enden, sonst deckt ihre Fläche den Text zu
+            detail = fit_drawn(detail, 9, o.width - xs - (text_width(short_tag, PILL_SIZE) + 2 * PILL_PAD) - TEXT_GAP, bold=False)
+        else:
+            detail = u._cut(detail, o.chars + 4)
         line2 = (f"${{goto 0}}{lead2}${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.end)}"
-                 f"${{goto {xs}}}{det_col}{o.esc(u._cut(detail, o.chars + 4 - (len(short_tag) + 3 if short_tag else 0)))}"
+                 f"${{goto {xs}}}{det_col}{o.esc(detail)}"
                  + (o.pill(tag_col, short_tag) if short_tag else "") + "${font}")
         o.add(line1 + "${color}")
         o.add(line2 + "${color}${voffset 3}")
