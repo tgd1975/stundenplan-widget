@@ -21,8 +21,6 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
   Vertretung statt MUE (orange) –, nie nur Farbe. Die Zeilen wechseln zum Stundenbeginn und -ende ohne Netz und ohne neuen
   Abruf; die kleinen Formen zeigen den Stand nur, wenn er ab gestern ist. Tippen auf eine Zeile öffnet wie bei den anderen
   Widgets die Untis-App.
-  Bei 2 × 2 Zellen mit mehreren Kindern (Kindzeile im Kopf) ist die zweite Zeile nur zum Teil zu sehen, die Liste scrollt
-  – mit einem Kind passen beide.
 - Entfall rot (durchgestrichen), Vertretung/Raumänderung orange, Prüfung/Test violett, laufende Stunde
   hervorgehoben, Vergangenes ausgegraut
 - Hell/Dunkel automatisch; ab Android 12 Farben passend zum Hintergrundbild
@@ -187,9 +185,11 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
   Uhrzeit (Port von `next_lesson` in `linux/untis.py`; die Fälle `next_lesson`, `next_change` und `stand_text` aus
   `gemeinsam/faelle/regeln.json` besteht `FaelleRegelnTest`). Die Größe meldet der Startbildschirm (`NextSize.of`, Breite und
   Höhe in dp): unter 200 dp Höhe zwei Zeilen (Jetzt bzw. Pause und Dann, bei „Schluss für heute“ die Überschrift und Dann), sonst
-  alle; unter 190 dp Breite (2 Zellen) steht die Beschriftung vor der Zeit statt in einer Spalte, ohne Lehrkraft, ohne Datum und
-  ohne ⟳ ⚙ im Kopf. Eine eigene Zeile (`RowType.NEXT`, `layout/next.xml`) in der gemeinsamen Liste. Der Text der Widget-Auswahl
-  steht vorläufig in `res/values/texte_android.xml` (noch nicht in `gemeinsam/texte.json`).
+  alle; unter 190 dp Breite (2 Zellen) steht die Beschriftung vor der Zeit statt in einer Spalte, ohne Lehrkraft, Entfall und
+  Änderung in einer Zeile unter dem Fach („Dann ⇄ Vertretung“, ohne „statt …“ und Zeit, damit jede Zeile höchstens zwei Zeilen
+  hoch ist und in 2×2 nichts abgeschnitten wird), ohne ⟳ ⚙ im Kopf. In den niedrigen Formen steht das Kind im Kopf („Max 1/2“,
+  Tippen darauf wechselt es) statt in einer eigenen Zeile. Eine eigene Zeile (`RowType.NEXT`, `layout/next.xml`) in der gemeinsamen Liste. Der Text der Widget-Auswahl
+  ist `widgetart_naechste_stunde_info` (wie in der Einrichtung und auf iPhone und Mac).
 - Stand in allen Widgets: `Rules.standText` – „Stand 09:12“, gestern „Stand gestern 16:30“, früher „Stand 12.12. 16:30“.
 - Listen der Widgets (`WidgetRenderer.setList`): ab Android 12 (API 31) direkt als
   `RemoteViews.RemoteCollectionItems`, davor über `WidgetListService`. Der Intent-Weg wird auf neuen

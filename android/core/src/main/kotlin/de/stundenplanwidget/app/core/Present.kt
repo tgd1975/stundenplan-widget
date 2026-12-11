@@ -395,19 +395,26 @@ object Present {
             val changed = r.sign.isNotEmpty() && !r.strike
             // schmal: „Jetzt · bis 09:35“ in einer Zeile (ohne die Nummer der Stunde), sonst die Zeit der Zeile
             val time = if (size.narrow && now) Texte.naechsteBis(Rules.hhmm(r.end)) else r.whenText
-            // schmal und entfallen: „✗ Entfall“ steht unter dem Fach statt rechts daneben, damit das Fach lesbar bleibt
-            val stacked = size.narrow && r.strike
-            val where = if (size.narrow && !(stacked && time.isEmpty())) listOf(r.label, time).filter { it.isNotEmpty() }.joinToString(" · ") else time
+            // schmal und entfallen oder geändert: eine Zeile unter dem Fach mit Beschriftung, Zeichen und Wort (ohne „statt …“,
+            // ohne Zeit, ohne Trennpunkt, sonst bricht sie um), damit jede Zeile höchstens zwei Zeilen hoch ist
+            val stacked = size.narrow && (r.strike || changed)
+            // schmal nach Schluss oder vor der Schule trägt die Überschrift das „Dann“: dann steht nur die Zeit („morgen 08:00“)
+            val labelled = size.narrow && !(view.head.isNotEmpty() && !now && time.isNotEmpty())
+            val where = if (size.narrow) listOf(if (labelled) r.label else "", time).filter { it.isNotEmpty() }.joinToString(" · ") else time
             val word = "${r.sign} ${r.change}"
             rows += Row(
                 RowType.NEXT, r.subject, titleAccent = if (r.strike) Accent.RED else Accent.NONE, current = now,
                 bar = when { r.strike -> Accent.RED; changed -> Accent.ORANGE; now -> Accent.BLUE; else -> Accent.NONE },
                 left = label, leftAccent = if (now) Accent.BLUE else Accent.NONE, strike = r.strike,
                 extra = if (display.showTeacher && !r.strike && !size.narrow) r.teacher else "",
-                right = if (stacked) "" else if (r.strike) word else r.room,
+                right = if (r.strike) (if (stacked) "" else word) else r.room,
                 rightAccent = when { r.strike -> Accent.RED; r.roomAccent == "change" -> Accent.ORANGE; else -> Accent.NONE },
-                detail = if (stacked && time.isEmpty()) "" else where,
-                note = when { stacked && time.isEmpty() -> "${r.label} · $word"; stacked -> word; changed -> word; else -> "" },
+                detail = if (stacked) "" else where,
+                note = when {
+                    stacked -> "${r.label} ${r.sign} ${r.change.substringBefore(" statt")}"
+                    changed -> word
+                    else -> ""
+                },
                 noteAccent = if (r.strike) Accent.RED else Accent.ORANGE, accountId = accountId,
             )
         }

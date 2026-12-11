@@ -132,23 +132,23 @@ class WidgetBilder {
     }
 
     /** Konto, Abruf (mit dem Stichtag als „heute“ und „Stand 09:50“), Design und Zeitpunkt wie auf dem Startbildschirm. */
-    private var geladen: Triple<String, java.time.LocalDate, Boolean>? = null   // Design, Tag und Abruf, für die Konto und Zwischenspeicher schon stehen
+    private var geladen: List<Any>? = null   // Design, Tag und Abruf, für die Konto und Zwischenspeicher schon stehen
 
-    private fun umgebung(design: String, jetzt: LocalDateTime, vortag: Boolean = false): WidgetRenderer.Env {
+    private fun umgebung(design: String, jetzt: LocalDateTime, vortag: Boolean = false, benutzer: String = "eltern"): WidgetRenderer.Env {
         val tag = jetzt.toLocalDate()
         // Die Zustände eines Tages teilen sich den Abruf (er dauert im Emulator Sekunden): nur die Uhrzeit ist anders
-        if (geladen == Triple(design, tag, vortag)) {
+        if (geladen == listOf(design, tag, vortag, benutzer)) {
             val cfg = Settings.load(ctx)
             return WidgetRenderer.Env(cfg, Repository.views(ctx, cfg), false, jetzt)
         }
-        geladen = Triple(design, tag, vortag)
+        geladen = listOf(design, tag, vortag, benutzer)
         mockStellen("bilder=1&ueberfaellig=1&heute=" + (tag.year * 10000 + tag.monthValue * 100 + tag.dayOfMonth))
 
         ctx.getSharedPreferences("settings", Context.MODE_PRIVATE).edit().clear().commit()
-        val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", "eltern"), "geheim")
+        val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", benutzer), "geheim")
         // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:50“
         val stand = tag.minusDays(if (vortag) 1 else 0).atTime(if (vortag) 16 else 9, if (vortag) 30 else 50).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val daten = Untis.fetchAccount(mock, "gym-musterstadt", "eltern", "geheim", today = tag, nowMillis = stand)
+        val daten = Untis.fetchAccount(mock, "gym-musterstadt", benutzer, "geheim", today = tag, nowMillis = stand)
         check(daten.error.isEmpty() && daten.children.all { it.errors.isEmpty() }) { "Abruf vom Mock-Server fehlgeschlagen" }
         Repository.save(ctx, acc, daten)
 
@@ -179,7 +179,8 @@ private fun naechsteStundeZustaende(modus: String, zustaende: String, ordner: Fi
                 val (zeit, groesse) = rest.substringBeforeLast(":").let { it to rest.substringAfterLast(":") }
                 val (b, h) = groesse.split("x").map { it.toInt() }
                 val design = name.substringAfter('-', "standard")
-                val env = umgebung(design, LocalDateTime.parse(zeit), vortag = name.substringBefore('-').endsWith("gestern"))   // Abruf gestern 16:30
+                val env = umgebung(design, LocalDateTime.parse(zeit), vortag = name.substringBefore('-').endsWith("gestern"),   // Abruf gestern 16:30
+                    benutzer = if ("einkind" in name.substringBefore('-')) "max" else "eltern")   // Schülerkonto: ein Kind, keine Kindzeile
                 val id = 9500 + i
                 WidgetRenderer.sizeOverride[id] = b to h
                 zeichnen(env, id, Motiv("naechste_stunde_${name.substringBefore('-')}", WidgetKind.NEXT, h, breite = b, fest = true), emptyMap(), "$design-$modus", ordner)

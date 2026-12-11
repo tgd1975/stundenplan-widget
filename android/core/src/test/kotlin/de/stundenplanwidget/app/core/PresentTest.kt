@@ -427,7 +427,7 @@ class PresentTest {
         val klein = NextSize.of(150, 140)
         assertTrue(klein.small); assertTrue(klein.narrow)
         val s = next(dienstag, klein)
-        assertEquals(listOf("Jetzt", "Dann"), s.rows.map { it.left.ifEmpty { it.detail.substringBefore(" · ") } })
+        assertEquals(listOf("Jetzt", "Dann"), s.rows.map { (it.left.ifEmpty { it.detail.ifEmpty { it.note } }).substringBefore(" ").substringBefore(" · ") })
         assertEquals("", s.status)   // heute: kein Stand in den kleinen Formen
         assertEquals("Jetzt · bis 09:35", s.rows[0].detail)   // schmal: Beschriftung und Ende in einer Zeile, ohne die Nummer der Stunde
         val gestern = AccountView("a2", "max", AccountData(kind.data.children, fetchedAt = kind.data.fetchedAt - 86_400_000L))
@@ -437,12 +437,16 @@ class PresentTest {
         assertEquals("Stand 08:12", next(dienstag, NextSize.of(0, 0)).status)
         // schmal und entfallen: „✗ Entfall“ unter dem Fach, rot
         val entfall = next(LocalDateTime.of(2026, 12, 15, 10, 0), klein).rows[1]
-        assertEquals("", entfall.right); assertEquals("Dann · ✗ Entfall", entfall.note); assertEquals(Accent.RED, entfall.noteAccent)
+        assertEquals("", entfall.right); assertEquals("Dann ✗ Entfall", entfall.note); assertEquals(Accent.RED, entfall.noteAccent)
         assertEquals("✗ Entfall", next(LocalDateTime.of(2026, 12, 15, 10, 0)).rows[1].right)   // sonst rechts
+        // schmal und geändert: Beschriftung, Zeichen und Wort in einer Zeile unter dem Fach, der Raum bleibt rechts
+        val aender = next(LocalDateTime.of(2026, 12, 15, 9, 40), klein).rows[1]
+        assertEquals("Englisch", aender.title); assertEquals("112", aender.right); assertEquals("", aender.detail)
+        assertEquals("Dann ⇄ Raum 112", aender.note); assertEquals(Accent.ORANGE, aender.noteAccent)
         // Pause statt Jetzt, schmal: die Beschriftung steht vor der Zeit, keine Lehrkraft
         val pause = next(LocalDateTime.of(2026, 12, 15, 9, 40), klein)
         assertEquals(listOf("Pause bis 09:50", "Englisch"), pause.rows.map { it.title })
-        assertEquals("Dann", pause.rows[1].detail); assertEquals("", pause.rows[1].extra); assertEquals("", pause.rows[1].left)
+        assertEquals("", pause.rows[1].detail); assertEquals("Dann ⇄ Raum 112", pause.rows[1].note); assertEquals("", pause.rows[1].extra); assertEquals("", pause.rows[1].left)
     }
 
     @Test fun headingAndEmptyTexts() {

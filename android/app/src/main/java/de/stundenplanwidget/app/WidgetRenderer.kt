@@ -229,16 +229,16 @@ object WidgetRenderer {
         // Niedriges „Nächste Stunde“ (unter 200 dp): schmaler Rand; nicht schmal, steht das Kind im Kopf statt in einer eigenen Zeile
         // („Max 1/2 · Mo, 09.11.“, Tippen darauf wechselt es), sonst blieben für die zwei Zeilen keine 70 dp
         val small = kind == WidgetKind.NEXT && size.small
-        val inlineKid = small && !narrow && s.kidName.isNotEmpty()
+        val inlineKid = small && s.kidName.isNotEmpty()
         val pad = ((if (small) 8 else 12) * ctx.resources.displayMetrics.density).toInt()
         rv.setViewPadding(R.id.root, pad, pad, pad, pad)
-        val date = if (inlineKid) listOf(listOf(Rules.firstName(s.kidName), s.kidPos).filter { it.isNotEmpty() }.joinToString(" "), s.date)
-            .filter { it.isNotEmpty() }.joinToString(" · ") else s.date
+        val date = if (inlineKid) listOf(listOf(Rules.firstName(s.kidName), s.kidPos).filter { it.isNotEmpty() }.joinToString(" "),
+            if (narrow) "" else s.date).filter { it.isNotEmpty() }.joinToString(" · ") else if (narrow) "" else s.date
         rv.setTextViewText(R.id.title, s.title)
         rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP,
-            titleSize(ctx, id, s.title, if (narrow) "" else date, Themes.ornament(s.theme.ornament) != 0 && !narrow, narrow))
-        rv.setTextViewText(R.id.date, if (narrow) "" else date)
-        rv.setViewVisibility(R.id.date, vis(!narrow))
+            titleSize(ctx, id, s.title, date, Themes.ornament(s.theme.ornament) != 0 && !narrow, narrow, small))
+        rv.setTextViewText(R.id.date, date)
+        rv.setViewVisibility(R.id.date, vis(date.isNotEmpty()))
         applyTheme(ctx, rv, s.theme, dark)
         rv.setViewVisibility(R.id.refresh, vis(!narrow))
         rv.setViewVisibility(R.id.settings, vis(!narrow))
@@ -306,20 +306,21 @@ object WidgetRenderer {
      * Schriftgröße des Titels: 18 sp, bei langen Titeln („Klassenbucheinträge“) in schmalen Widgets
      * kleiner bis 14 sp, damit das Datum daneben lesbar bleibt (es schrumpft selbst nur bis 10 sp).
      */
-    private fun titleSize(ctx: Context, id: Int, title: String, date: String, decor: Boolean, narrow: Boolean = false): Float {
+    private fun titleSize(ctx: Context, id: Int, title: String, date: String, decor: Boolean, narrow: Boolean = false,
+                          small: Boolean = false): Float {
         val dm = ctx.resources.displayMetrics
         // Breite in dp; ohne Angabe (Bilder für die Website) die Breite dort
         val width = sizeOverride[id]?.first ?: AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
             .getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0).takeIf { it > 0 } ?: 300
         // Rand 2 × 12, ⟳ und ⚙ je 32, Schmuckbild 34, Abstände beim Datum 8
-        val free = if (narrow) width - 24 else width - 24 - 64 - (if (decor) 34 else 0) - 8
+        val free = if (narrow) width - (if (small) 16 else 24) else width - 24 - 64 - (if (decor) 34 else 0) - 8
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         fun dp(text: String, sp: Float, bold: Boolean): Float {
             paint.typeface = if (bold) Typeface.DEFAULT_BOLD else Typeface.DEFAULT
             paint.textSize = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, sp, dm)
             return paint.measureText(text) / dm.density
         }
-        val dateWidth = if (date.isEmpty()) 0f else dp(date, 12f, false)
+        val dateWidth = if (date.isEmpty()) (if (narrow) 44f else 0f) else if (narrow) dp(date, 10f, false) + 8 else dp(date, 12f, false)
         val smallest = if (narrow) 12 else 14   // schmal: ohne Datum und Symbole, der Titel darf kleiner werden
         for (sp in 18 downTo smallest) if (dp(title, sp.toFloat(), true) + dateWidth <= free) return sp.toFloat()
         return smallest.toFloat()
