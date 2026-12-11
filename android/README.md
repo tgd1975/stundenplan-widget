@@ -172,6 +172,11 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
 - Abrufplan (`Refresh.kt`): automatisch frühestens 5 bzw. 10 Minuten nach dem letzten Versuch (nicht erst nach
   dem letzten Erfolg); nach einem Fehler wartet der nächste Versuch ebenfalls 5 Minuten.
 - Keine Werbung, kein Tracking, keine weiteren Server außer WebUntis.
+- Listen der Widgets (`WidgetRenderer.setList`): ab Android 12 (API 31) direkt als
+  `RemoteViews.RemoteCollectionItems`, davor über `WidgetListService`. Der Intent-Weg wird auf neuen
+  Android-Versionen vom System im App-Prozess asynchron umgewandelt (ServiceCollectionCache); endet der Prozess
+  vorher (Job, Receiver, Dienst fertig, Prozess eingefroren), bleiben Updates Minuten hängen oder gehen verloren
+  (Android 17, einige Widgets veraltet). Nicht zurückbauen.
 
 ## Einschränkungen
 

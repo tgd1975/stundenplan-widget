@@ -21,6 +21,7 @@ import de.stundenplanwidget.app.core.Accent
 import de.stundenplanwidget.app.core.AccountView
 import de.stundenplanwidget.app.core.EmptyAction
 import de.stundenplanwidget.app.core.Present
+import de.stundenplanwidget.app.core.Row
 import de.stundenplanwidget.app.core.Rules
 import de.stundenplanwidget.app.core.Screen
 import de.stundenplanwidget.app.core.ThemeState
@@ -99,7 +100,7 @@ object WidgetRenderer {
             if (ids.isEmpty()) continue
             placed = true
             for (id in ids) mgr.updateAppWidget(id, build(ctx, env, id, kind))
-            mgr.notifyAppWidgetViewDataChanged(ids, R.id.list)
+            if (Build.VERSION.SDK_INT < 31) mgr.notifyAppWidgetViewDataChanged(ids, R.id.list)   // ab 31 stehen die Zeilen schon im Update
             for (id in ids) applyScroll(mgr, ctx, id)
         }
         if (placed) {
@@ -115,18 +116,62 @@ object WidgetRenderer {
         val k = kind ?: return
         val mgr = AppWidgetManager.getInstance(ctx)
         mgr.updateAppWidget(id, build(ctx, env(ctx), id, k))
-        mgr.notifyAppWidgetViewDataChanged(id, R.id.list)
+        if (Build.VERSION.SDK_INT < 31) mgr.notifyAppWidgetViewDataChanged(id, R.id.list)
         applyScroll(mgr, ctx, id)
     }
 
     fun isDark(ctx: Context) =
         (ctx.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
 
+    /** Anzahl der Zeilenlayouts (row, row_compact, item, section, note); gilt für Factory und RemoteCollectionItems. */
+    internal const val LIST_VIEW_TYPES = 5
+
+    /**
+     * Die Liste des Widgets. Ab API 31 direkt als RemoteCollectionItems, synchron aus denselben Zeilen: Ein
+     * setRemoteAdapter(Intent) wandelt AppWidgetManager auf neuen Android-Versionen asynchron im App-Prozess um
+     * (ServiceCollectionCache auf dem Handler „android.bg“ bindet den eigenen RemoteViewsService, holt die Zeilen und
+     * schickt erst dann das Update). Der Prozess wird aber eingefroren, sobald Job, Receiver und Dienst enden – die Updates
+     * hängen dann Minuten oder gehen verloren. Davor (API 26–30) gibt es diese Umwandlung nicht: WidgetListService.
+     */
+    private fun setList(ctx: Context, rv: RemoteViews, s: Screen, id: Int, kind: WidgetKind) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            rv.setRemoteAdapter(R.id.list, listItems(ctx, s.rows, s.theme))
+            return
+        }
+        // Intent-Daten nur je Widget und Art, nie je Zustand. Das System hält je Intent (filterEquals) eine Factory
+        // am Leben und gibt sie wieder her, wenn derselbe Intent später noch einmal kommt – ohne onDataSetChanged, mit den
+        // Zeilen von damals. Stünde das Kind in den Daten, zeigte ein zweiter Tipp auf ein früheres Kind die Liste eines
+        // anderen, solange das Neuzeichnen nicht noch einmal kam. Mit einem festen Intent bleibt der Adapter des
+        // Startbildschirms derselbe, und notifyAppWidgetViewDataChanged trifft immer die eine Factory.
+        val svc = Intent(ctx, WidgetListService::class.java)
+            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            .putExtra(WidgetListService.EXTRA_KIND, kind.key)
+        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}")
+        @Suppress("DEPRECATION")
+        rv.setRemoteAdapter(R.id.list, svc)
+    }
+
+    /** Die Zeilen eines Ergebnisses als Sammlung (API 31+); eine fehlerhafte Zeile wird leer, nicht das ganze Widget. */
+    @androidx.annotation.RequiresApi(31)
+    internal fun listItems(ctx: Context, rows: List<Row>, theme: ThemeState): RemoteViews.RemoteCollectionItems {
+        val b = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(LIST_VIEW_TYPES).setHasStableIds(false)
+        rows.forEachIndexed { i, row ->
+            val v = try {
+                RowViews.build(ctx, row, theme)
+            } catch (e: Throwable) {
+                CrashLog.record(ctx, "Widget-Zeile", e, fatal = false)
+                RemoteViews(ctx.packageName, R.layout.item)
+            }
+            b.addItem(i.toLong(), v)
+        }
+        return b.build()
+    }
+
     /** Die RemoteViews eines Widgets (internal: der Bildertest in androidTest ruft es unverändert auf). */
     internal fun build(ctx: Context, env: Env, id: Int, kind: WidgetKind): RemoteViews {
         val spec = WidgetPrefs.load(ctx, id)
         val s = Present.screen(kind, env.accounts, env.cfg.aliases, env.cfg.display, spec, env.now, env.loading, env.cfg.look)
-        drawn[id] = s
+        if (Build.VERSION.SDK_INT < 31) drawn[id] = s   // nur die Factory (API < 31) nimmt es ab
         val options = AppWidgetManager.getInstance(ctx).getAppWidgetOptions(id)
         val height = listOf(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT)
             .map { options.getInt(it, 0) }.filter { it > 0 }.minOrNull() ?: 0
@@ -158,17 +203,7 @@ object WidgetRenderer {
             rv.setOnClickPendingIntent(R.id.kid_mid, configIntent(ctx, id))   // festes Kind: Tippen = anderes wählen
         }
 
-        // Liste: Intent-Daten nur je Widget und Art, nie je Zustand. Das System hält je Intent (filterEquals) eine Factory
-        // am Leben und gibt sie wieder her, wenn derselbe Intent später noch einmal kommt – ohne onDataSetChanged, mit den
-        // Zeilen von damals. Stünde das Kind in den Daten, zeigte ein zweiter Tipp auf ein früheres Kind die Liste eines
-        // anderen, solange das Neuzeichnen nicht noch einmal kam. Mit einem festen Intent bleibt der Adapter des
-        // Startbildschirms derselbe, und notifyAppWidgetViewDataChanged trifft immer die eine Factory.
-        val svc = Intent(ctx, WidgetListService::class.java)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
-            .putExtra(WidgetListService.EXTRA_KIND, kind.key)
-        svc.data = Uri.parse("stundenplan://list/$id/${kind.key}")
-        @Suppress("DEPRECATION")
-        rv.setRemoteAdapter(R.id.list, svc)
+        setList(ctx, rv, s, id, kind)
         scrollTo[id]?.takeIf { it >= 0 }?.let { rv.setScrollPosition(R.id.list, it) }
         rv.setEmptyView(R.id.list, R.id.empty)
         rv.setTextViewText(R.id.empty, s.empty)

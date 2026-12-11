@@ -82,4 +82,24 @@ class QuellenTest {
         assertEquals(treffer.toString(), "Http.kt", http.single().first)
         assertTrue(http.single().second, Regex("""var allowLocalHttp\s*=\s*false\b""").containsMatchIn(http.single().second))
     }
+
+    /**
+     * Ab API 31 stehen die Zeilen direkt im Widget (RemoteCollectionItems): Ein setRemoteAdapter(Intent) wandelt das System im
+     * App-Prozess asynchron um, und der Prozess wird vorher eingefroren. Der Intent-Weg darf nur im Zweig für API < 31 stehen,
+     * und die Zahl der Layouttypen ist für Factory und Sammlung dieselbe Konstante.
+     */
+    @Test fun listIsSetDirectlyFromApi31() {
+        val src = File("src/main/java/de/stundenplanwidget/app/WidgetRenderer.kt").readText()
+        val intentCalls = Regex("""setRemoteAdapter\(R\.id\.list,\s*svc\)""").findAll(src).toList()
+        assertEquals(1, intentCalls.size)
+        val direct = src.indexOf("private fun setList")
+        val intentPos = intentCalls.single().range.first
+        val directReturn = src.indexOf("return", direct)
+        assertTrue("Intent-Weg steht nach dem Zweig für API >= 31", direct in 0 until directReturn && directReturn < intentPos)
+        assertTrue(src.contains("setRemoteAdapter(R.id.list, listItems(ctx, s.rows, s.theme))"))
+        assertTrue(src.contains("if (Build.VERSION.SDK_INT >= 31) {\n            rv.setRemoteAdapter(R.id.list, listItems"))
+        assertEquals(2, Regex("""SDK_INT < 31\) mgr\.notifyAppWidgetViewDataChanged""").findAll(src).count())
+        assertEquals(2, Regex("""notifyAppWidgetViewDataChanged\\(""").findAll(src).count())   // renderAll, renderOne – beide nur < 31
+        assertTrue(File("src/main/java/de/stundenplanwidget/app/WidgetListService.kt").readText().contains("getViewTypeCount() = WidgetRenderer.LIST_VIEW_TYPES"))
+    }
 }
