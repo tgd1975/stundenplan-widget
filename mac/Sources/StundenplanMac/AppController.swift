@@ -328,6 +328,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
                 self?.redraw()
             })
         }
+        if def.widgetKind == .absences || def.widgetKind == .combined {
+            menu.addItem(hideMenu(Texte.einstEntschuldigteAusblenden, def.hideExcused) { [weak self] days in
+                self?.board.setHideExcused(id, days)
+                self?.redraw()
+            })
+        }
+        if def.widgetKind == .messages || def.widgetKind == .combined {
+            menu.addItem(hideMenu(Texte.einstGeleseneAusblenden, def.hideRead) { [weak self] days in
+                self?.board.setHideRead(id, days)
+                self?.redraw()
+            })
+        }
         if def.widgetKind == .combined {
             // abhakbar: welche Bereiche das Widget zeigt (mindestens einer)
             let shown = WidgetSpec(sections: def.sections).shownSections
@@ -346,6 +358,13 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         menu.addItem(.separator())
         globalItems(for: def).forEach(menu.addItem)
         return menu
+    }
+
+    /** Untermenü „… ausblenden“: nach 3, 7 oder 14 Tagen oder nie, die geltende Wahl abgehakt. */
+    private func hideMenu(_ title: String, _ current: Int, _ pick: @escaping (Int) -> Void) -> NSMenuItem {
+        submenu(title, Rules.hideChoices.map { days in
+            ActionItem(days > 0 ? Texte.einstAusblendenNach(days) : Texte.einstAusblendenNie, checked: days == current) { pick(days) }
+        })
     }
 
     private func choose(_ id: String, _ kid: String) {
