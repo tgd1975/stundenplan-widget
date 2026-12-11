@@ -158,9 +158,12 @@ nur in `config.json`, nicht im Dateinamen und nicht in der Befehlszeile (die sie
 
 Inhalt, Kind, Ecke und Hintergrund stellt das Fenster unter **Widgets** ein. Alles Weitere steht in
 der Datei des Widgets, `~/.local/share/stundenplan-widget/widgets/NAME.conkyrc`:
-- Breite: `minimum_width`/`maximum_width` **und** `--width` in der letzten Zeile
-- Schrift: `font` **und** `--font` in der letzten Zeile
+- Breite: `minimum_width`/`maximum_width` ändern **und** in der letzten Zeile vor `--anzeige` ein `--width 400` ergänzen
+- Schrift: `font` ändern **und** dort ebenso `--font 'Noto Sans'` ergänzen
 - Deckkraft: `own_window_argb_value`, Farben `color1` … `color6`
+
+Die letzte Zeile nennt nur den Namen des Widgets; was es zeigt, liest das Skript aus `config.json`. Eine dort ergänzte
+Option geht vor. Conky schneidet den Befehl nach rund 250 Zeichen ab, darum steht dort nicht mehr.
 
 Conky liest die Datei beim Start: `pkill -f NAME.conkyrc`, dann `conky -c …/NAME.conkyrc &`.
 Updates lassen die Datei, wie sie ist; ändert das Fenster das Widget (Ecke, Inhalt …), schreibt es

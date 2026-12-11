@@ -30,6 +30,10 @@ PILL_SIZE = 9                     # pt wie die Zeile; README: 10 px. Eine kleine
 PILL_DY = -2                      # `hr` liegt mit der Mitte 9 px unter dem Zeilenanfang; die Pill mittig zum Text
 FIT_RESERVE = 12                  # px, die bei fester Höhe unter der letzten Zeile frei bleiben (Out.fit)
 LINE_H = 17                       # Höhe einer Zeile in Standardschrift (line_height)
+TEXT_GAP = 6                      # px, die zwischen einem Text und dem, was rechts steht, mindestens frei bleiben
+# `goto X` zählt ab dem Fensterrand, `alignr` endet am rechten Rand des Textbereichs (hinter dem Innenrand): von X bis dort
+# sind es width + RIGHT_EXTRA - X px (mit Conky 1.22 bei 96 dpi gemessen; bei anderer Auflösung wächst alles im selben Maß).
+RIGHT_EXTRA = 13
 
 # Breite der Zeichen von DejaVu Sans Bold in Tausendstel der Schriftgröße. Conky kennt die Breite eines Textes nicht, die
 # Pill braucht sie; mit einer anderen Schrift ist es eine Näherung (unbekannte Zeichen: 650).
@@ -38,21 +42,23 @@ _ZEICHEN_BREITE = ((343, "ijl"), (348, " "), (365, "/"), (372, "IJ"), (380, ".")
                    (675, "aä"), (678, "e"), (682, "T"), (683, "EF"), (687, "oö"), (696, "0123456789"), (712, "hnuü"),
                    (716, "bdgpq"), (719, "ß"), (720, "S"), (724, "Y"), (725, "Z"), (733, "P"), (734, "C"), (762, "B"),
                    (770, "R"), (771, "X"), (774, "AVÄ"), (775, "K"), (812, "UÜ"), (821, "G"), (830, "D"), (837, "HN"),
-                   (850, "OQÖ"), (924, "w"), (995, "M"), (1042, "m"), (1103, "W"))
+                   (850, "OQÖ"), (924, "w"), (995, "M"), (1042, "m"), (1103, "W"),
+                   (380, ",."), (400, ":;"), (457, "()"), (500, "–"), (838, "✉✎✗⇄+"), (896, "★☐☰⚑"), (1000, "…—"))
 ZEICHEN_BREITE = {c: w for w, cs in _ZEICHEN_BREITE for c in cs}
+NORMAL = 0.89   # nicht fette Schrift ist um so viel schmäler (DejaVu Sans, an Wörtern gemessen)
 
 
-def text_width(text: str, size: float) -> int:
-    """Breite von Text in px bei dieser Schriftgröße (pt, 96 dpi), fett."""
-    return round(sum(ZEICHEN_BREITE.get(c, 650) for c in text) * size * 96 / 72 / 1000)
+def text_width(text: str, size: float, bold: bool = True) -> int:
+    """Breite von Text in px bei dieser Schriftgröße (pt, 96 dpi), fett oder normal."""
+    return round(sum(ZEICHEN_BREITE.get(c, 650) for c in text) * size * 96 / 72 / 1000 * (1 if bold else NORMAL))
 
 
-def fit_text(text: str, size: float, px: int, minimum: int = 4) -> str:
-    """Text so weit kürzen („…“), dass er bei dieser Schriftgröße (fett) in px Platz hat; mindestens `minimum` Zeichen."""
+def fit_text(text: str, size: float, px: int, minimum: int = 4, bold: bool = True) -> str:
+    """Text so weit kürzen („…“), dass er bei dieser Schriftgröße in px Platz hat; mindestens `minimum` Zeichen."""
     text = (text or "").replace("\n", " ")
     for n in range(len(text), minimum, -1):
         cut = u._cut(text, n)
-        if text_width(cut, size) <= px:
+        if text_width(cut, size, bold) <= px:
             return cut
     return u._cut(text, minimum)
 
@@ -127,11 +133,14 @@ class Out:
 
     def header(self, title: str, right: str, sub: str = ""):
         img = konfig.decor_path(self.theme.ornament)
-        pad = ""
+        pad, taken = "", 0
         if img:
             size = 40
             self.add(f"${{image {img} -p {self.width - size},0 -s {size}x{size}}}${{voffset -14}}")
-            pad = f" {size + 8}"
+            taken = size + 8
+            pad = f" {taken}"
+        taken += text_width(right, 10, False) + TEXT_GAP if right else 0
+        title = fit_text(title, 14, self.width - taken)   # „Klassenbucheinträge“ lief neben einem Schmuckbild ins Datum
         title_color = self.accent if self.theme.key in feste.VIVID else "${color}"
         self.add(f"{self.b(14)}{title_color}{self.esc(title)}${{font}}${{alignr{pad}}}{self.r(10)}${{color1}}{self.esc(right)}${{font}}${{color}}")
         if sub:
@@ -158,16 +167,20 @@ class Out:
     def item(self, marker_col: str, left: str, title: str, right: str, detail: str, title_col="${color}",
              right_col="${color1}", detail_col="${color1}", left_col="${color1}", faded=False, icon="",
              icon_col="${color1}"):
-        """Zwei Zeilen: [Markierung] links | [Symbol] Titel …… rechts / Detail."""
+        """Zwei Zeilen: [Markierung] links | [Symbol] Titel …… rechts / Detail. Der Titel wird so weit gekürzt, dass er
+        nicht in den Text rechts oder über den Rand läuft."""
         self.entry()
         cut = u._cut
+        right = cut(right, 14)
+        room = self.width + RIGHT_EXTRA - 74 - (text_width(f"{icon} ", 10) if icon else 0) \
+            - (text_width(right, 10, False) + TEXT_GAP if right else 0)
         if faded:
             title_col = left_col = right_col = detail_col = "${color6}" if title_col != "${color2}" else title_col
         lead, lead2 = (self.bar(marker_col), self.bar(marker_col, False)) if marker_col else (" ", " ")
         sym = f"{icon_col}{self.esc(icon)} " if icon else ""
         self.add(f"${{goto 0}}{lead}${{goto 10}}{self.r(9)}{left_col}{self.esc(left)}${{font}}"
-                 f"${{goto 74}}{self.b(10)}{sym}{title_col}{self.esc(cut(title, self.chars - (2 if icon else 0)))}${{font}}"
-                 f"${{alignr}}{right_col}{self.esc(cut(right, 14))}${{color}}")
+                 f"${{goto 74}}{self.b(10)}{sym}{title_col}{self.esc(fit_text(title, 10, room))}${{font}}"
+                 f"${{alignr}}{right_col}{self.esc(right)}${{color}}")
         if detail:
             self.add(f"${{goto 0}}{lead2}${{goto 74}}{self.r(9)}{detail_col}{self.esc(cut(detail, self.chars + 8))}${{font}}${{color}}${{voffset 2}}")
         else:
@@ -358,13 +371,18 @@ def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetim
         room_col = "${color3}" if l.roomChanged and not l.cancelled else mu
         if l.cancelled:
             subject = texte.stunde_entfall_fach(subject)
+        room = u._cut(room, 10)
+        right_tag = tag if compact and tag and l.cancelled else ""   # im Sammelwidget steht „Entfall“ hinter dem Raum
+        right_w = text_width(room, 10, False) + (text_width(f" {right_tag}", 8, False) if right_tag else 0)
+        subject_w = o.width + RIGHT_EXTRA - xs - (right_w + TEXT_GAP if right_w else 0)
         line1 = (f"${{goto 0}}{box}{lead}${{goto 10}}{o.b(10)}{mu}{o.esc(period)}${{font}}" if grid else f"${{goto 0}}{box}{lead}")
         line1 += (f"${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.start)}${{font}}"
-                  f"${{goto {xs}}}{o.b(10)}{'${color2}' if l.cancelled else fg}{o.esc(u._cut(subject, o.chars))}${{font}}"
-                  f"${{alignr}}{room_col}{o.esc(u._cut(room, 10))}")
+                  f"${{goto {xs}}}{o.b(10)}{'${color2}' if l.cancelled else fg}"
+                  f"{o.esc(fit_text(subject, 10, subject_w))}${{font}}"
+                  f"${{alignr}}{room_col}{o.esc(room)}")
         o.entry()
         if compact:
-            o.add(line1 + (f" {o.r(8)}${{color2}}{o.esc(tag)}${{font}}" if tag and l.cancelled else "") + "${color}")
+            o.add(line1 + (f" {o.r(8)}${{color2}}{o.esc(right_tag)}${{font}}" if right_tag else "") + "${color}")
             o.end_entries()
             continue
         parts = []
@@ -382,8 +400,12 @@ def render_timetable(o: Out, cfg: konfig.Config, kid: abruf.Kid, now: dt.datetim
         tag_col = "${color2}" if l.cancelled else "${color5}" if l.exam else "${color3}"
         det_col = "${color3}" if l.changed and not l.cancelled and not past else mu
         short_tag = texte.STUNDE_MARKE_RAUM_KURZ if tag == texte.TAG_RAUMAENDERUNG else tag
+        if short_tag:   # vor der Pill enden, sonst deckt ihre Fläche den Text zu
+            detail = fit_text(detail, 9, o.width - xs - (text_width(short_tag, PILL_SIZE) + 2 * PILL_PAD) - TEXT_GAP, bold=False)
+        else:
+            detail = u._cut(detail, o.chars + 4)
         line2 = (f"${{goto 0}}{lead2}${{goto {xt}}}{o.r(9)}{tm}{u.hhmm(l.end)}"
-                 f"${{goto {xs}}}{det_col}{o.esc(u._cut(detail, o.chars + 4 - (len(short_tag) + 3 if short_tag else 0)))}"
+                 f"${{goto {xs}}}{det_col}{o.esc(detail)}"
                  + (o.pill(tag_col, short_tag) if short_tag else "") + "${font}")
         o.add(line1 + "${color}")
         o.add(line2 + "${color}${voffset 3}")
@@ -647,10 +669,14 @@ def render_plain(cfg: konfig.Config, states: dict, widget: str, child_spec: str,
 
 
 # ----------------------------------------------------------------------------- Widgets verwalten
+OPTIONS_PREFIX = "-- Optionen: "   # gelesen von widgets.read_conkyrc
+OPTIONS_COMMENT = ("-- Was es zeigt, liest das Skript ebenfalls dort, denn Conky schneidet lange Befehle ab. Die folgende Zeile dient\n"
+                   "-- nur dazu, die Einstellungen aus dieser Datei wiederherzustellen, falls config.json fehlt.\n"
+                   + OPTIONS_PREFIX + "{options}\n")
 CONKY_TEMPLATE = """-- stundenplan-widget: {title}
 -- Angelegt mit: stundenplan.py add-widget {widget} --position {pos} --name {name}
 -- Welches Kind es zeigt, steht in config.json (SI-6): hier nur die Kennung des Widgets.
-conky.config = {{
+{options_comment}conky.config = {{
     disable_auto_reload = true,   -- Conky lädt die geänderte Datei sonst selbst neu und stürzt dabei ab und zu ab (xcb)
     alignment = '{pos}',
     gap_x = {gx},
@@ -688,7 +714,7 @@ conky.config = {{
     color9 = '{on_status}',   -- Schrift auf gefüllten Pills
 }}
 conky.text = [[
-${{texeci {interval} python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{sections}{kompakt}{ueberfaellig} --name {name} --datei {out_q}}}${{catp {out}}}
+${{texeci {interval} python3 '{script}' conky --name {name} --anzeige}}${{catp {out}}}
 ]]
 """
 
@@ -700,6 +726,7 @@ THEMES = {konfig.THEME_DUNKEL: dict(bg="151931", fg="ECEEF8", muted="A2A8C6", fa
                                   now="FFF2A8", red="C42A22", orange="A35000", purple="7A3BDB", on_status="FFFFFF")}
 
 WINDOW_EXTRA_W, WINDOW_EXTRA_H = 32, 34      # Conky-Fenster minus Inhalt (Rand 2 × 14, Rahmen); gemessen
+COMMAND_MAX = 254   # Bytes: mehr kommt vom Befehl in ${texeci} nicht an, Conky schneidet den Rest still ab (1.22, gemessen)
 
 
 def widget_title(w: konfig.Widget) -> str:
@@ -721,8 +748,19 @@ def refresh_interval(w: konfig.Widget) -> int:
     return max(5, min(w.rotate, 60)) if wechselt(w) else 60
 
 
+def widget_options(w: konfig.Widget) -> str:
+    """Die Einstellungen eines Widgets als Optionen von `stundenplan.py conky`. Bis 2.x standen sie im Befehl selbst, jetzt
+    nur in einer Kommentarzeile der Datei (OPTIONS_COMMENT)."""
+    sections = konfig.norm_sections(w.sections) if w.widget == "sammel" else []
+    return (f"-w {w.widget} --rotate {w.rotate} --font '{w.font}' --width {w.width}"
+            + (" --hell" if w.theme == konfig.THEME_HELL else "")
+            + (f" --height {w.height}" if w.height else "")
+            + (f" --bereiche {','.join(sections)}" if sections else "")
+            + (" --kompakt" if w.compact and w.widget in ("stundenplan", "sammel") else "")
+            + (" --ueberfaellig" if w.overdue and w.widget in ("hausuebungen", "sammel") else ""))
+
+
 def conky_text(w: konfig.Widget) -> str:
-    import shlex
     design = konfig.load_config().theme
     colors = dict(THEMES[konfig.THEME_DUNKEL] if design in feste.ALWAYS_DARK else THEMES.get(w.theme, THEMES[konfig.THEME_DUNKEL]))
     look = feste.season(konfig.now().date()) if design == "saisonal" else design
@@ -732,14 +770,10 @@ def conky_text(w: konfig.Widget) -> str:
     return CONKY_TEMPLATE.format(title=w.widget,
                                  widget=w.widget, pos=w.position, name=w.name,
                                  minh=max(0, w.height - WINDOW_EXTRA_H) if w.height else 0,   # RFB-21: war WINDOW_EXTRA_W
-                                 height=f" --height {w.height}" if w.height else "",
-                                 sections=f" --bereiche {','.join(konfig.norm_sections(w.sections))}"
-                                 if w.widget == "sammel" and konfig.norm_sections(w.sections) else "",
-                                 kompakt=" --kompakt" if w.compact and w.widget in ("stundenplan", "sammel") else "",
-                                 ueberfaellig=" --ueberfaellig" if w.overdue and w.widget in ("hausuebungen", "sammel") else "",
-                                 interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
-                                 script=konfig.SKRIPT, hell=" --hell" if w.theme == konfig.THEME_HELL else "", window_title=konfig.WINDOW_TITLE.format(w.name),
-                                 out=konfig.output_file(w.name), out_q=shlex.quote(str(konfig.output_file(w.name))), **colors)
+                                 options_comment=OPTIONS_COMMENT.format(options=widget_options(w)),
+                                 interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=w.width, font=w.font,
+                                 script=konfig.SKRIPT, window_title=konfig.WINDOW_TITLE.format(w.name),
+                                 out=konfig.output_file(w.name), **colors)
 
 
 OLD_WINDOW_TYPE = "    own_window_type = 'normal',\n"   # Vorgabe bis 2.0.0-beta: verschwand mit „Desktop anzeigen“
@@ -861,6 +895,33 @@ def adopt_interval(f: Path, interval: int) -> bool:
     if not m:
         return False
     konfig.write_private(f, text[:m.start()] + f"{m.group(1)}{interval}{m.group(2)}" + text[m.end():])
+    return True
+
+
+LONG_COMMAND_LINE = r"^(\$\{texeci \d+ python3 '[^']*' conky )(.*)(\}\$\{catp [^}]*\})$"
+
+
+def adopt_short_command(f: Path, w: konfig.Widget) -> bool:
+    """Die Optionen aus dem Befehl nehmen, sonst schneidet Conky ihn ab (COMMAND_MAX): Das Skript liest sie unter dem Namen
+    des Widgets aus config.json. Nur der erzeugte Befehl wird ersetzt, dessen Werte zu den Einstellungen passen; ein von
+    Hand geänderter bleibt (seine Optionen gehen weiter vor)."""
+    import re
+    import shlex
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    m = re.search(LONG_COMMAND_LINE, text, re.M)
+    if not m:
+        return False
+    generated = f"{widget_options(w)} --name {w.name} --datei {shlex.quote(str(konfig.output_file(w.name)))}"
+    if m.group(2) != generated:
+        return False
+    text = text[:m.start()] + f"{m.group(1)}--name {w.name} --anzeige{m.group(3)}" + text[m.end():]
+    head = "conky.config = {\n"
+    if OPTIONS_PREFIX not in text:
+        text = text.replace(head, OPTIONS_COMMENT.format(options=widget_options(w)) + head, 1)
+    konfig.write_private(f, text)
     return True
 
 
