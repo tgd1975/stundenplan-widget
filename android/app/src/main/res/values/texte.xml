@@ -76,7 +76,7 @@
     <string name="einst_info">Info</string>
     <string name="einst_info_beschreibung">Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Startbildschirm.</string>
     <string name="einst_info_copyright">© 2026 tgd1975 · MIT-Lizenz</string>
-    <string name="einst_info_inoffiziell">Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.</string>
+    <string name="einst_info_inoffiziell">stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.</string>
     <string name="einst_info_links_titel">Links</string>
     <string name="einst_info_titel">Info zu Stundenplan-Widget</string>
     <string name="einst_info_version">Version %1$s</string>

@@ -78,7 +78,7 @@ object Texte {
     const val einstInfo = "Info"
     const val einstInfoBeschreibung = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Startbildschirm."
     const val einstInfoCopyright = "© 2026 tgd1975 · MIT-Lizenz"
-    const val einstInfoInoffiziell = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden."
+    const val einstInfoInoffiziell = "stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH."
     const val einstInfoLinksTitel = "Links"
     const val einstInfoTitel = "Info zu Stundenplan-Widget"
     fun einstInfoVersion(version: String): String = "Version ${version}"

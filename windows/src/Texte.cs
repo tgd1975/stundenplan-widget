@@ -109,7 +109,7 @@ namespace StundenplanWidget
         public const string EinstInfo = "Info";
         public const string EinstInfoBeschreibung = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch.";
         public const string EinstInfoCopyright = "© 2026 tgd1975 · MIT-Lizenz";
-        public const string EinstInfoInoffiziell = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.";
+        public const string EinstInfoInoffiziell = "stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.";
         public const string EinstInfoTitel = "Info zu Stundenplan-Widget";
         public static string EinstInfoVersion(string version)
         {

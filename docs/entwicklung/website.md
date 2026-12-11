@@ -39,7 +39,7 @@ stehen nicht auf der Website, GitHub zeigt sie im Repo. Im Pull Request baut der
 - **Der Link zum Repository** im Kopf kommt aus `docs/theme/partials/source.html`. Die Vorlage von
   Material fragt für Sterne und Release-Nummer bei jedem Besuch `api.github.com`.
 - **Die Fußzeile** nennt die Lizenz und verlinkt die Issue-Vorlagen: „Etwas unklar oder falsch?
-  Schreib ein Issue“. Dass das Projekt inoffiziell ist, steht auf der Startseite und in
+  Schreib ein Issue“. Dass das Projekt nicht von Untis ist, steht auf der Startseite und in
   „Technischer Hintergrund“, nicht in der Fußzeile.
 
 ## Navigation
@@ -177,6 +177,10 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
 Die Seite „Geprüfte Geräte“ und die Zeile auf jeder Plattformseite entstehen beim Bauen aus
 `docs/geprueft.yml`. Jede Angabe steht nur dort. Die Mindestversion (`ab`) nennt auf den
 Plattformseiten der Einstieg, deshalb fehlt sie in deren Zeile; der Test sucht sie dort.
+
+Unter der Zeile steht auf jeder Plattformseite die aktuelle Version mit einem Knopf, der die Datei
+direkt aus dem neuesten Release lädt. Die Dateinamen stehen in `docs/theme/hooks.py` (`DOWNLOADS`);
+ändert sich ein Name in den Workflows, ändert er sich dort mit.
 
 - **Ein gemeldetes Gerät** (Issue-Vorlage „Auf meinem Gerät geprüft“) wird eine Zeile unter
   `geraete`: Gerät, Betriebssystem, Version der Widgets, Datum. Keine Namen von Personen.

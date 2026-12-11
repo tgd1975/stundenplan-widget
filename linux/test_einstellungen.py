@@ -23,7 +23,7 @@ class Info(unittest.TestCase):
         self.assertEqual((HERE.parent / "LICENSE").read_text("utf-8"), ui.LIZENZ)
 
     def test_texte_und_links(self):
-        self.assertEqual("Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.", ui.INFO_INOFFIZIELL)
+        self.assertEqual("stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.", ui.INFO_INOFFIZIELL)
         self.assertEqual("Keine Werbung, kein Tracking, keine Server außer WebUntis.", ui.INFO_VERSPRECHEN)
         self.assertEqual("© 2026 tgd1975 · MIT-Lizenz", ui.INFO_COPYRIGHT)
         links = ui.info_links()

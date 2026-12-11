@@ -10,7 +10,7 @@ Hier steht, wie die Widgets an deine Daten kommen und was dahintersteckt.
   gesperrt.
 - **Sie lesen nur.** Die Widgets ändern nichts in WebUntis.
 - **Kein Server steht dazwischen.** Dein Gerät redet direkt mit dem WebUntis-Server deiner Schule.
-- **Es ist kein Produkt von Untis.** Das Projekt ist inoffiziell und quelloffen.
+- **Es ist nicht von Untis.** stundenplan-widget ist ein eigenes Projekt, und sein Code ist offen.
 
 ## Wie die Widgets an die Daten kommen
 
@@ -45,7 +45,8 @@ Das läuft so ab:
 - **Ohne Internet zeigen sie die letzten Daten.** Unten im Widget steht, wann das Laden zuletzt
   geklappt hat.
 
-Das Projekt hat nichts mit der Untis GmbH zu tun. Es ist ein Open-Source-Projekt unter der
+stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und
+WebUntis sind Marken der Untis GmbH. Der Code ist Open Source unter der
 [MIT-Lizenz](https://github.com/tgd1975/stundenplan-widget/blob/main/LICENSE). Du nutzt die Widgets
 auf eigene Verantwortung. Das Projekt übernimmt keine Gewähr und keine Haftung.
 

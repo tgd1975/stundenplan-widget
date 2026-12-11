@@ -44,8 +44,8 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 | [`docs/feste/`](docs/feste/README.md) | Regeln für alle Feste und je Fest ein Konzept zur fachkundigen Durchsicht: Weihnachten, Chanukka, Ramadan und Zuckerfest (nur im Repo) |
 | [`tools/`](tools/) | Mock-WebUntis-Server für Tests, Generatoren für Schmuckbilder und Logo |
 
-> Inoffizielles Projekt, nicht mit der Untis GmbH verbunden oder von ihr unterstützt.
-> „Untis“ und „WebUntis“ sind Marken bzw. Produkte der Untis GmbH. Die Widgets nutzen den
+> stundenplan-widget ist ein eigenes Projekt und nicht von Untis.
+> Untis und WebUntis sind Marken der Untis GmbH. Die Widgets nutzen den
 > eigenen WebUntis-Zugang der Nutzerin/des Nutzers; Zugangsdaten bleiben auf dem Gerät.
 
 ## Lizenz
