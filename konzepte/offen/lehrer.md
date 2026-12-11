@@ -1,6 +1,6 @@
 # Widgets für Lehrkräfte
 
-Stand 2026-12-11, **Ideensammlung**: entschieden sind LF-3 (Schülernamen) und LF-4 (Ausblenden), nichts umgesetzt. Die offenen Fragen
+Stand 2026-12-11, **Ideensammlung**: entschieden sind LF-3 (Schülernamen), LF-4 (Ausblenden) und LF-5 (Nächste Stunde für Schülerinnen, Schüler und Eltern, in Umsetzung nach [sperrbildschirm.md](sperrbildschirm.md)); sonst ist nichts umgesetzt. Die offenen Fragen
 (LF-1 bis LF-7) stehen am Ende. Seit 2026-12-11 hat jede Idee ein Mockup.
 
 Heute kennen die Widgets nur Schüler- und Eltern-Konten. Dieses Konzept sammelt, was ein
@@ -314,6 +314,6 @@ Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, n
 | LF-2 (Umfang) | Lehrkräfte überhaupt unterstützen? Wenn ja, wie weit? | Stufe 1 = LS-2 bis LS-5. Den Rest nach der Diagnose entscheiden. |
 | LF-3 (Schülernamen) | Entschieden 2026-12-11: Nein, in keinem Widget, auch nicht zum Einschalten. Dafür ist WebUntis da. | – |
 | LF-4 (Ausblenden) | Entschieden 2026-12-11: „Widgets ausblenden“ als Befehl im Symbol (Linux: im Einstellungsfenster), dazu ein Tastenkürzel, das sich dort einstellen lässt. Keine Erkennung des Beamers. | – |
-| LF-5 (Nächste Stunde) | LW-2 auch für Schülerinnen und Schüler? | Ja. Gleiche Logik, kleiner Aufwand. |
+| LF-5 (Nächste Stunde) | Entschieden 2026-12-11: Ja, für Schülerinnen, Schüler und Eltern umgesetzt nach sperrbildschirm.md. | – |
 | LF-6 (Sitzung) | Entfällt: Die Anmeldung der Widgets beendet die Sitzung im Browser nicht (Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). | – |
 | LF-7 (Durchsicht) | Wer sieht das Konzept als Lehrkraft durch? | Zwei oder drei Lehrkräfte verschiedener Schulen, über ein Issue. |

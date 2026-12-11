@@ -1,10 +1,11 @@
 # TODO
 
-Nächste Kennung: TD-87
+Nächste Kennung: TD-92
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
-leer stehen. Eine Zeile pro Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
+leer stehen. Danach je ein Abschnitt für ein Konzept in Umsetzung (die Schritte des Auftrags, kein Besitzer-Todo),
+vor „Erledigt“. Eine Zeile pro Todo: `- [ ] TD-<n> - **Was:** Befehl oder Link – warum. *(Chat)*`. Erledigte abhaken, mit Datum
 nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden nicht wiederverwendet.
 
 ## Für dich
@@ -45,8 +46,21 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Linux
 
+## Nächste Stunde (konzepte/offen/sperrbildschirm.md)
+
+Das Widget „Nächste Stunde“ für Schülerinnen, Schüler und Eltern (Auftrag des Besitzers 2026-12-11, LF-5 in
+`konzepte/offen/lehrer.md`), ohne den Sperrbildschirm (SB-3, SB-5 bis SB-8 sind nicht beauftragt). Die Regeln stehen in
+`docs/DESIGN.md`, Abschnitt „Nächste Stunde“; Android, iPhone und Windows bestehen die Fälle `next_lesson` und
+`next_change` aus `gemeinsam/faelle/regeln.json`.
+
+- [ ] TD-88 - **SB-2 (Android-Startbildschirm):** neues Widget „Nächste Stunde“ mit dynamischer Größe (Klein: Jetzt und Dann, Groß: alle Zeilen), Wecker je Stundenwechsel ohne Recht auf exakte Wecker (`next_change`), Fälle aus SB-1 in Kotlin; Widget im Emulator hell und dunkel fotografiert. *(Nächste Stunde)*
+- [ ] TD-89 - **SB-4 (iPhone-Startbildschirm):** „Nächste Stunde“ in Klein und Mittel, ein Eintrag je Stundenwechsel (`next_change`), Fälle aus SB-1 im Swift-Kern; Bildschirmfotos aus dem Simulator hell und dunkel. *(Nächste Stunde)*
+- [ ] TD-90 - **SB-9 (Schreibtisch Windows und Mac):** „Nächste Stunde“ als Widget-Art in `WidgetForm.cs` (Windows) und im Mac-Fenster, Fälle aus SB-1; Bilder je Plattform hell und dunkel. Linux ist mit TD-87 fertig. *(Nächste Stunde)*
+- [ ] TD-91 - **SB-10 (Website, ohne Sperrbildschirm):** Seite „Nächste Stunde“ unter „Widgets“ mit Startbildschirm und Schreibtisch je Plattform, Karte in `docs/theme/hooks.py`, Anleitungen, „Was ist neu“; `linux_bilder.py` fotografiert die Linux-Bilder; `mkdocs build --strict` grün, hell, dunkel und bei 360 px angesehen. *(Nächste Stunde)*
+
 ## Erledigt
 
+- [x] TD-87 - **SB-1 (Referenz und Linux):** `next_lesson` und `next_change` in `linux/untis.py` (Jetzt, Pause, Dann, Danach, alle Zustände; Zeitpunkt des nächsten Wechsels), Regeln in `docs/DESIGN.md`, Fälle `next_lesson` und `next_change` in `gemeinsam/faelle/regeln.json`, Texte `naechste_*` in `gemeinsam/texte.json`; Linux: Conky-Widget `naechste` („Nächste Stunde“), im Einstellungsfenster wählbar, rechnet alle 30 Sekunden aus dem Zwischenspeicher. *(Nächste Stunde)* [2026-12-11]
 - [x] TD-86 - **Erledigtes bei Abwesenheiten und Mitteilungen ausblenden:** Je Widget einstellbar (nach 3, 7 oder 14 Tagen oder nie): entschuldigte Abwesenheiten und Verspätungen (Vorgabe 7 Tage) und gelesene Mitteilungen (Vorgabe 14 Tage), beim Sammelwidget beides; auf Android, iPhone, Mac, Windows und Linux, #165. *(Chat)* [2026-12-11]
 - [x] TD-85 - **Reiter im Sammelwidget entfernen, Kompakt vorgeben:** Die Darstellung „Reiter“ ist auf Android, iPhone, Mac, Windows und Linux samt Einstellung, Reiterleiste, Texten, Ressourcen und Tests weg; das Sammelwidget zeigt immer die Liste und ist für neue Widgets kompakt (Linux: der Schalter „Kompakt“ ist beim neuen Sammelwidget an), #153. *(Chat)* [2026-12-10]
 - [x] TD-81 - **Sammelwidget mit Reitern nach dem nächsten Release auf dem eigenen Android-Gerät prüfen:** Hervorhebung stimmt nach jedem Tipp, Reiterleiste verschwindet beim Wechsel auf „Liste“ sofort. Verworfen – Reiter entfernt (#153). *(Chat)* [2026-12-10]
