@@ -5,7 +5,7 @@ Stand 2026-12-11, **Ideensammlung**: entschieden ist nur LF-4 (Ausblenden), nich
 
 Heute kennen die Widgets nur Schüler- und Eltern-Konten. Dieses Konzept sammelt, was ein
 **Lehrerkonto** in WebUntis sieht und welche Widgets einer Lehrkraft im Alltag helfen würden. Es
-bewertet jede Idee nach Nutzen, Sicherheit der Datenquelle, Datenschutz und Aufwand und schlägt
+bewertet jede Idee nach Nutzen, Gewissheit der Datenquelle, Datenschutz und Aufwand und schlägt
 eine Reihenfolge vor. Die Ideen sollten Lehrkräfte durchsehen, bevor etwas gebaut wird.
 
 ## Ausgangslage
@@ -27,9 +27,12 @@ eine Reihenfolge vor. Die Ideen sollten Lehrkräfte durchsehen, bevor etwas geba
 
 Was die Weboberfläche einer Lehrkraft zeigt, steht fest. Wie die Widgets es abrufen, ist nur für
 den eigenen Stundenplan belegt. Alles andere klärt erst ein Diagnoselauf mit einem echten
-Lehrerkonto (Schritt LS-1).
+Lehrerkonto (Schritt LS-1). Die Spalte „Gewissheit“ sagt, wie sicher wir sind, dass die Widgets
+die Daten mit einem Lehrerkonto abrufen können: hoch = belegt oder derselbe Abruf wie heute,
+mittel = wahrscheinlich, niedrig = Endpunkt unbekannt oder ungeprüft. Dieselbe Stufe steht bei
+jeder Idee.
 
-| Daten | Quelle | Sicherheit |
+| Daten | Quelle | Gewissheit |
 |---|---|---|
 | Eigener Stundenplan mit Entfall, Vertretung, Raumänderung | JSON-RPC `getTimetable` mit Element `{id: personId, type: 2}` | hoch |
 | Zeitraster | JSON-RPC `getTimegridUnits` | hoch |
@@ -94,7 +97,7 @@ dazu Fach und Raum.
 
 Tag wie heute: der laufende Tag, bis die letzte Stunde vorbei ist, dann der nächste Schultag.
 
-Quelle: hoch. Aufwand: S bis M. Offen bleibt nur, ob eine Stunde, die jemand anderes für mich
+Gewissheit: hoch. Aufwand: S bis M. Offen bleibt nur, ob eine Stunde, die jemand anderes für mich
 übernimmt, noch in meinem Plan steht (als Entfall) oder verschwindet. Das klärt LS-1.
 
 ### LW-2 (Nächste Stunde)
@@ -109,7 +112,7 @@ des Schreibtischs.
 Zwischen den Stunden zeigt es „Pause, Aufsicht Hof bis 09:50“, sobald LW-4 steht. Diese Idee nützt
 auch Schülerinnen und Schülern. Sie kann für beide Kontoarten gebaut werden.
 
-Quelle: hoch (wie LW-1). Aufwand: S für die Logik, M für die Sperrbildschirm-Widgets auf iPhone
+Gewissheit: hoch (wie LW-1). Aufwand: S für die Logik, M für die Sperrbildschirm-Widgets auf iPhone
 und Android.
 
 Für Schülerinnen, Schüler und Eltern ist „Nächste Stunde“ seit 2026-12-11 im Konzept
@@ -130,7 +133,7 @@ Windows. LS-3 setzt die Zeilen für Lehrkräfte darauf.
 Heute bis übermorgen. Die ersten beiden Punkte stecken schon im eigenen Stundenplan. Die Anfragen
 brauchen einen eigenen Endpunkt.
 
-Quelle: hoch für die Stunden, niedrig für die Anfragen. Aufwand: S, mit Anfragen L.
+Gewissheit: hoch für die Stunden, niedrig für die Anfragen. Aufwand: S, mit Anfragen L.
 
 ### LW-4 (Pausenaufsichten)
 
@@ -144,7 +147,7 @@ Die heutige hervorgehoben. Eine geänderte oder zusätzliche Aufsicht (Vertretun
 Am besten nicht als eigenes Widget, sondern als Zeilen in LW-1 und LW-2 und als Eintrag in der
 Übersicht (LW-10). Ein eigenes Widget nur, wenn Lehrkräfte es wünschen.
 
-Quelle: niedrig. Aufwand: L.
+Gewissheit: niedrig. Aufwand: L.
 
 ### LW-5 (Offenes im Klassenbuch)
 
@@ -159,7 +162,7 @@ heute hervorgehoben.
 Diese Erinnerung spart Lehrkräften am meisten Ärger, und sie kommt ohne einen einzigen
 Schülernamen aus.
 
-Quelle: niedrig (Endpunkt unbekannt). Aufwand: L.
+Gewissheit: niedrig (Endpunkt unbekannt). Aufwand: L.
 
 ### LW-6 (Tests meiner Klassen)
 
@@ -175,7 +178,7 @@ Quelle: niedrig (Endpunkt unbekannt). Aufwand: L.
 
 Heute bis 42 Tage, wie das Tests-Widget heute.
 
-Quelle: mittel. Aufwand: M.
+Gewissheit: mittel. Aufwand: M.
 
 ### LW-7 (Gegebene Hausübungen)
 
@@ -187,7 +190,7 @@ Die Hausübungen, die die Lehrkraft gegeben hat, nach Fälligkeit, mit Klasse un
 heute und morgen hervorgehoben: Dann wird eingesammelt oder besprochen. Ob einzelne Schüler sie
 abgegeben haben, zeigt das Widget nicht (Grundsatz 2).
 
-Quelle: mittel. Aufwand: M.
+Gewissheit: mittel. Aufwand: M.
 
 ### LW-8 (Meine Klasse)
 
@@ -204,7 +207,7 @@ Quelle: mittel. Aufwand: M.
 Diese Idee berührt am meisten Daten über Schülerinnen und Schüler. Sie sollte als letzte kommen,
 wenn überhaupt.
 
-Quelle: niedrig. Aufwand: L.
+Gewissheit: niedrig. Aufwand: L.
 
 ### LW-9 (Plan von Klasse, Raum oder Kollegin)
 
@@ -219,7 +222,7 @@ Lehrkraft. Gewählt wird in den Einstellungen aus der Liste, die WebUntis liefer
 Eine **Raumsuche** („Welche Räume sind jetzt frei?“) passt nicht in ein Widget. Sie bleibt in
 WebUntis.
 
-Quelle: mittel (hängt von den Rechten ab, die die Schule Lehrkräften gibt). Aufwand: M, vor allem
+Gewissheit: mittel (hängt von den Rechten ab, die die Schule Lehrkräften gibt). Aufwand: M, vor allem
 für die Auswahl in den Einstellungen auf fünf Plattformen.
 
 ### LW-10 (Übersicht für Lehrkräfte)
@@ -243,7 +246,7 @@ Wie die Übersicht heute, mit anderen Einträgen. Höchstens zwölf, nach Datum 
 
 Das neue Zeichen für Aufsichten müsste in `docs/gestaltung/README.md` aufgenommen werden.
 
-Quelle: wie die einzelnen Teile. Aufwand: M, sobald die Teile stehen.
+Gewissheit: wie die einzelnen Teile. Aufwand: M, sobald die Teile stehen.
 
 ### LW-11 (Sammelwidget für Lehrkräfte)
 
@@ -253,7 +256,7 @@ Wie das Sammelwidget heute, als Liste mit den Bereichen **Mein Tag** (LW-1), **V
 **Tests** (LW-6) und **Klassenbuch** (LW-5). Die Bereiche richten sich nach den Teilen, die gebaut
 sind.
 
-Quelle: wie die Teile. Aufwand: S.
+Gewissheit: wie die Teile. Aufwand: S.
 
 ### Verworfen oder nur am Rand
 
