@@ -174,7 +174,7 @@ enum Texte {
     static let einstInfoBeschreibung = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Home-Bildschirm."
     #endif
     static let einstInfoCopyright = "© 2026 tgd1975 · MIT-Lizenz"
-    static let einstInfoInoffiziell = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden."
+    static let einstInfoInoffiziell = "stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH."
     #if !os(iOS)
     static let einstInfoTitel = "Info"
     #endif

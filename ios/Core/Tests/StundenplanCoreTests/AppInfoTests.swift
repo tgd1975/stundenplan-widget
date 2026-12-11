@@ -47,7 +47,7 @@ final class AppInfoTests: XCTestCase {
 
     /** Die Info-Texte wie unter Linux (linux/einstellungen.py) – wörtlich. */
     func testInfoTextsAreThoseOfLinux() {
-        XCTAssertEqual(AppInfo.unofficial, "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.")
+        XCTAssertEqual(AppInfo.unofficial, "stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.")
         XCTAssertEqual(AppInfo.noTracking, "Keine Werbung, kein Tracking, keine Server außer WebUntis.")
         XCTAssertEqual(AppInfo.diagnosing, "Diagnose wird erstellt … (kann eine halbe Minute dauern)")
         XCTAssertEqual(AppInfo.noAccountForDiagnosis, "Bitte zuerst einen Zugang hinzufügen.")
