@@ -144,6 +144,8 @@ struct Row: Equatable {
     var key = ""
     var when = ""
     var change = ""
+    /** next, kleine Form: die Zeit ohne Stundennummer („bis 09:35“ statt „2. Stunde, bis 09:35“); sonst wie `when`. */
+    var whenShort = ""
 }
 
 struct Screen: Equatable {
@@ -495,7 +497,8 @@ enum Present {
                             detail: display.showTeacher && !r.strike ? r.teacher : "",
                             right: r.strike ? "\(r.sign) \(r.change)" : r.room,
                             rightAccent: r.strike ? .red : r.roomAccent, accountId: accountId, key: r.key, when: r.when,
-                            change: changed ? "\(r.sign) \(r.change)" : ""))
+                            change: changed ? "\(r.sign) \(r.change)" : "",
+                            whenShort: r.key == "now" ? Texte.naechsteBis(Rules.hhmm(r.end)) : r.when))
         }
         return rows
     }

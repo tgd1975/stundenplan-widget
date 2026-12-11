@@ -110,7 +110,7 @@ struct ScreenView: View {
     @ViewBuilder
     private func rowLink(_ row: Row) -> some View {
         if small {
-            RowView(row: row, tokens: tokens, compact: compact)
+            RowView(row: row, tokens: tokens, compact: compact, small: true)
         } else {
             Link(destination: Links.open(row.accountId)) { RowView(row: row, tokens: tokens, compact: compact) }
         }
@@ -219,6 +219,8 @@ struct RowView: View {
     let row: Row
     let tokens: TokenColors
     let compact: Bool
+    /** Klein (systemSmall): „Nächste Stunde“ ohne Beschriftungsspalte und ohne Lehrkraft (`nextSmall`). */
+    var small = false
 
     /**
      * Vergangenes, Erledigtes und der Rest einer entfallenen Stunde in `faded` (RFE-3). Ein Status behält seine Farbe:
@@ -244,7 +246,7 @@ struct RowView: View {
         Group {
             switch row.type {
             case .lesson: lesson
-            case .next: nextLine
+            case .next: if small { nextSmall } else { nextLine }
             case .heading: heading
             case .item: item
             case .section: section
@@ -312,6 +314,50 @@ struct RowView: View {
             }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /**
+     * „Nächste Stunde“ in Klein (wie Android klein): Zeile 1 Fach (fett, nie gekürzt, bei Entfall durchgestrichen und rot) mit dem
+     * Raum rechts, Zeile 2 das Wort und die Zeit oder Änderung („Jetzt · bis 10:35“, „Dann · ⇄ Raum 203 statt 101“, „Dann · ✗ Entfall“;
+     * Zeichen und Wort stehen ganz, notfalls auf zwei Zeilen), keine Lehrkraft. Die Pause ist eine Zeile: „Pause bis 09:50“.
+     */
+    @ViewBuilder
+    private var nextSmall: some View {
+        if row.key == "pause" {
+            HStack(alignment: .top, spacing: 6) {
+                bar
+                Text(row.left + " " + row.title).font(.caption.weight(.semibold)).foregroundStyle(muted).lineLimit(1)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            HStack(alignment: .top, spacing: 6) {
+                bar
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 4) {
+                        Text(row.title).font(.caption.weight(.semibold)).strikethrough(row.strike)
+                            .foregroundStyle(tokens.color(row.titleAccent) ?? ink).lineLimit(1).minimumScaleFactor(0.7)
+                            .layoutPriority(1)
+                        Spacer(minLength: 2)
+                        if !row.strike && !row.right.isEmpty {
+                            Text(row.right).font(.caption2.weight(.medium)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1).fixedSize()
+                        }
+                    }
+                    smallDetail
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /** Zeile 2 in Klein: Wort (muted), Zeit (muted), Änderung oder „✗ Entfall“ (orange bzw. rot), durch „ · “ getrennt. */
+    private var smallDetail: some View {
+        let label = Text(row.left).foregroundColor(muted)
+        let time = row.whenShort.isEmpty ? Text("") : Text(" · " + row.whenShort).foregroundColor(muted)
+        let status: Text
+        if row.strike { status = Text(" · " + row.right).foregroundColor(tokens.cancel) }
+        else if !row.change.isEmpty { status = Text(" · " + row.change).foregroundColor(tokens.change) }
+        else { status = Text("") }
+        return (label + time + status).font(.caption2).lineLimit(2)
     }
 
     /** Zeit („2. Stunde, bis 09:35“, „morgen 07:50“) und Änderung (orange) in einer Zeile. */

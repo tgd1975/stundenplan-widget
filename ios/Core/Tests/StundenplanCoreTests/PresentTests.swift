@@ -451,6 +451,9 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(dann.change, "⇄ Raum 203 statt 101")   // Zeichen und Wort, nicht nur Farbe
         XCTAssertEqual(s.rows[2].title, "Biologie"); XCTAssertEqual(s.rows[2].change, "")
         XCTAssertEqual(s.status, "Stand 09:40"); XCTAssertFalse(s.statusOld)
+        // Klein: die Zeit ohne Stundennummer („bis 11:20“ statt „3.–4. Stunde, bis 11:20“)
+        let jetzt = naechste(DateTime(2026, 12, 7, 9, 50), WidgetSpec(index: 1)).rows[0]
+        XCTAssertTrue(jetzt.when.contains("Stunde")); XCTAssertEqual(jetzt.whenShort, "bis 11:20")
     }
 
     /** Entfall: Fach durchgestrichen und rot, „✗ Entfall“ steht mit dem Wort in der Zeile; der laufende Unterricht hat `current`. */
