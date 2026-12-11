@@ -637,6 +637,7 @@ def update_widget(cfg: konfig.Config, w: konfig.Widget, **changes) -> konfig.Wid
         restart_widgets([w.file])   # Conky liest Position, Farben und Höhe nur beim Start
     else:
         apply_layout(cfg)           # schreibt jede geänderte Datei, auch die von w, und startet sie neu
+    render_widget_file(w.file)      # sofort neu zeichnen: „… ausblenden“ ändert die Conky-Datei nicht
     return w
 
 

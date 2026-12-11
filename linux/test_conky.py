@@ -337,6 +337,19 @@ class Ausblenden(unittest.TestCase):
                 with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
                     stundenplan.main(["add-widget", "sammel", "--gelesene-ausblenden", "5"])
 
+    def test_aenderung_zeichnet_sofort_neu(self):
+        """„… ausblenden“ ändert die Conky-Datei nicht: der Inhalt muss trotzdem bei jeder Anordnung sofort neu sein."""
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                for layout in ("frei", "spalte", "zeile", "block"):
+                    with self.subTest(layout):
+                        cfg = konfig.Config(layout=layout)
+                        a = widgets.add_widget(cfg, "abwesenheiten", name=f"a-{layout}")
+                        anzeige = konfig.output_file(a.name)
+                        konfig.write_private(anzeige, "alt")
+                        widgets.update_widget(cfg, a, hideExcused=0)
+                        self.assertNotEqual("alt", anzeige.read_text())
+
     def test_alte_einstellungen_bekommen_die_vorgabe(self):
         def lesen(**felder):
             w = konfig.config_from_dict({"widgets": [{"name": "x", "widget": "sammel", **felder}]}).widgets[0]
