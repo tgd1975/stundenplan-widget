@@ -62,6 +62,7 @@ def ios(ordner: Path) -> int:
 # Programmcode (windows/tests/Bilder.cs); die Namen stimmen schon. Das Einstellungsfenster und das Menü sind unter
 # Windows immer hell (kein dunkles Aussehen im Programm), deshalb gibt es sie nur hell.
 WINDOWS = ["windows-stundenplan-standard-hell", "windows-stundenplan-standard-dunkel",
+           "windows-naechste-standard-hell", "windows-naechste-standard-dunkel",
            "windows-stundenplan_kompakt-standard-hell", "windows-stundenplan_kompakt-standard-dunkel",
            "windows-stundenplan_laufende_stunde-standard-hell", "windows-stundenplan_laufende_stunde-standard-dunkel",
            "windows-hausuebungen_ueberfaellig-standard-hell", "windows-hausuebungen_ueberfaellig-standard-dunkel",

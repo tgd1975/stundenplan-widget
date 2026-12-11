@@ -105,6 +105,9 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
     ![Nächste Stunde auf dem Mac: Pause bis 10:35, dann Englisch mit Raumänderung, danach Biologie](../assets/bilder/mac-naechste-standard-hell.png#only-light)
     ![Nächste Stunde auf dem Mac: Pause bis 10:35, dann Englisch mit Raumänderung, danach Biologie](../assets/bilder/mac-naechste-standard-dunkel.png#only-dark)
 
+    ![Nächste Stunde unter Windows: ](../assets/bilder/windows-naechste-standard-hell.png#only-light)
+    ![Nächste Stunde unter Windows: ](../assets/bilder/windows-naechste-standard-dunkel.png#only-dark)
+
     Das Widget liegt als Fenster auf dem Schreibtisch. Im Kopf stehen kein ⟳ und kein ⚙. Zum
     Neuladen und für die Einstellungen klickst du das Widget rechts an.
 

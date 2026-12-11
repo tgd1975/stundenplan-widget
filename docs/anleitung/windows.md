@@ -59,11 +59,8 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 
 ![Menü eines Widgets: oben Kind und Immer im Vordergrund, darunter Widget hinzufügen mit der Liste der Widgets, unten Info und Beenden](../assets/bilder/windows-menu-standard-hell.png){ width="430" }
 
-Das Widget **Nächste Stunde** zeigt, was jetzt ist und was als Nächstes kommt: die laufende Stunde (**Jetzt**), in der Pause
-**Pause**, dazu **Dann** und **Danach**, jeweils mit Raum und Lehrkraft. Fällt eine Stunde aus, steht **✗ Entfall** dabei, bei
-einer Änderung **⇄** mit dem Wort, zum Beispiel „Raum 112 statt 105“. Das Widget wechselt zur vollen Minute von selbst, es muss
-dafür nichts neu geladen werden. Unten rechts steht in jedem Widget, wann zuletzt geladen wurde: „Stand 09:12“, am Tag danach
-„Stand gestern 16:30“.
+Das Widget **Nächste Stunde** ist ein Fenster wie die anderen. Was es zeigt, steht unter
+[Nächste Stunde](../widgets/naechste-stunde.md).
 
 Du verschiebst ein Widget, indem du es mit der linken Maustaste ziehst. Am rechten Rand ziehst du
 es breiter. Es merkt sich Platz und Breite.
