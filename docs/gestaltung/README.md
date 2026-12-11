@@ -142,7 +142,7 @@ Von oben nach unten, wie im Muster oben:
 
 | Baustein | Gestaltung |
 | --- | --- |
-| Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor |
+| Kopf | `titel` in `ink`, daneben das Datum in `muted`; rechts Aktualisieren und Einstellungen in `muted`, mit Schmuckbild davor. Reicht der Platz nicht, bleibt das Datum ganz und der Titel wird mit „…“ gekürzt (Android, iPhone und Mac verkleinern ihn vorher) |
 | Kindwahl | ◀ Name ▶ mittig in der Zeile: Pfeile in `accent` an den Rändern, Name in `text` Bold, „1/2“ in `muted` |
 | Abschnittsüberschrift (Sammelwidget als Liste) | `abschnitt` (13 Bold) in `accent`, mit etwas Luft darüber |
 | „+ N weitere“ und Hinweis unter einer Überschrift | `klein` in `muted`, ein Fehler in `cancel` |
