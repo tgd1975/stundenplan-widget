@@ -29,6 +29,11 @@ partial class T
 
     static DateTime IsoDay(string s) { return DateTime.ParseExact(s, "yyyy-MM-dd", CultureInfo.InvariantCulture); }
     static DateTime IsoTime(string s) { return DateTime.ParseExact(s, "yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture); }
+    /// Zeitpunkt mit oder ohne Sekunden (die Fälle von next_change prüfen, dass Sekunden nicht zählen).
+    static DateTime IsoTimeSec(string s)
+    {
+        return DateTime.ParseExact(s, new string[] { "yyyy-MM-dd'T'HH:mm", "yyyy-MM-dd'T'HH:mm:ss" }, CultureInfo.InvariantCulture, DateTimeStyles.None);
+    }
 
     // ------------------------------------------------------------ JSON → Modell (fehlende Felder haben den Standardwert)
     static string CamelCase(string field) { return char.ToLowerInvariant(field[0]) + field.Substring(1); }
@@ -216,6 +221,18 @@ partial class T
             var got = Views.MessagesView(Models<MessageItem>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), Json.Int(c, "tage"));
             Check("messages_view " + Json.Str(c, "name"), SameList(Models<MessageItem>(Json.Get(c, "ergebnis")), got, ""), got.Count.ToString());
         }
+        foreach (object co in Cases(doc, "classreg_ausblenden", 5))
+        {
+            var c = Json.Obj(co);
+            var got = Views.ClassregView(Models<ClassregItem>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), Json.Int(c, "tage"), Json.Bool(c, "eintraege"), Json.Int(c, "ausblenden"));
+            Check("classreg_ausblenden " + Json.Str(c, "name"), SameList(Models<ClassregItem>(Json.Get(c, "ergebnis")), got, ""), got.Count.ToString());
+        }
+        foreach (object co in Cases(doc, "messages_ausblenden", 4))
+        {
+            var c = Json.Obj(co);
+            var got = Views.MessagesView(Models<MessageItem>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), Json.Int(c, "tage"), Json.Int(c, "ausblenden"));
+            Check("messages_ausblenden " + Json.Str(c, "name"), SameList(Models<MessageItem>(Json.Get(c, "ergebnis")), got, ""), got.Count.ToString());
+        }
         foreach (object co in Cases(doc, "overview", 8))
         {
             var c = Json.Obj(co);
@@ -230,6 +247,68 @@ partial class T
                 want.Add(new OverviewItem(Json.Int(x, "date"), Json.Int(x, "time"), Json.Int(x, "prio"), Json.Str(x, "kind"), Json.Str(x, "title"), Json.Str(x, "detail"), Json.Str(x, "child")));
             }
             Check("overview " + Json.Str(c, "name"), SameList(want, got, ""), got.Count.ToString());
+        }
+        NextRules(doc);
+    }
+
+    // ------------------------------------------------------------ Nächste Stunde und Stand
+    static NextRow NextRowFrom(object json)
+    {
+        var d = Json.Obj(json);
+        var r = new NextRow();
+        r.Key = Json.Str(d, "key"); r.Label = Json.Str(d, "label"); r.Subject = Json.Str(d, "subject"); r.Teacher = Json.Str(d, "teacher");
+        r.Room = Json.Str(d, "room"); r.RoomAccent = Json.Str(d, "room_accent"); r.Strike = Json.Bool(d, "strike");
+        r.Sign = Json.Str(d, "sign"); r.Change = Json.Str(d, "change"); r.When = Json.Str(d, "when");
+        r.Date = Json.Int(d, "date"); r.Start = Json.Int(d, "start"); r.End = Json.Int(d, "end");
+        return r;
+    }
+
+    static string NextDump(NextView v)
+    {
+        var parts = new List<string>();
+        foreach (var r in v.Rows) parts.Add(r.ToString());
+        return v.State + "|" + v.Head + "|" + v.Stand + "|" + v.StandOld + "\n" + string.Join("\n", parts.ToArray());
+    }
+
+    /// next_lesson, next_change und stand_text: alle Fälle aus regeln.json (die Stunden stehen einmal in next_lesson_plaene).
+    static void NextRules(object doc)
+    {
+        var plaene = new Dictionary<string, List<Lesson>>();
+        foreach (object po in Cases(doc, "next_lesson_plaene", 10))
+        {
+            var p = Json.Obj(po);
+            plaene[Json.Str(p, "name")] = Models<Lesson>(Json.Get(p, "stunden"));
+        }
+        foreach (object co in Cases(doc, "next_lesson", 40))
+        {
+            var c = Json.Obj(co);
+            var want = Json.Obj(Json.Get(c, "ergebnis"));
+            var wantView = new NextView();
+            wantView.State = Json.Str(want, "state"); wantView.Head = Json.Str(want, "head"); wantView.Stand = Json.Str(want, "stand");
+            wantView.StandOld = Json.Bool(want, "stand_old");
+            var rows = Json.Arr(Json.Get(want, "rows"));
+            if (rows != null) foreach (object r in rows) wantView.Rows.Add(NextRowFrom(r));
+            DateTime? fetched = c.ContainsKey("abruf") ? (DateTime?)IsoTime(Json.Str(c, "abruf")) : null;
+            var got = Views.NextLesson(plaene[Json.Str(c, "plan")], IsoTime(Json.Str(c, "jetzt")), Json.Bool(c, "kurznamen"), fetched);
+            bool ok = NextDump(wantView) == NextDump(got);
+            if (!ok) { Console.WriteLine("  erwartet: " + NextDump(wantView).Replace("\n", "\n            ")); Console.WriteLine("  erhalten: " + NextDump(got).Replace("\n", "\n            ")); }
+            Check("next_lesson " + Json.Str(c, "name"), ok, got.State + " " + got.Head);
+        }
+        foreach (object co in Cases(doc, "next_change", 10))
+        {
+            var c = Json.Obj(co);
+            DateTime got = Views.NextChange(plaene[Json.Str(c, "plan")], IsoTimeSec(Json.Str(c, "jetzt")));
+            Check("next_change " + Json.Str(c, "name"), got.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture) == Json.Str(c, "ergebnis"),
+                  got.ToString("yyyy-MM-dd'T'HH:mm", CultureInfo.InvariantCulture));
+        }
+        foreach (object co in Cases(doc, "stand_text", 10))
+        {
+            var c = Json.Obj(co);
+            var want = Json.Obj(Json.Get(c, "ergebnis"));
+            DateTime? fetched = Json.Get(c, "abruf") == null ? null : (DateTime?)IsoTime(Json.Str(c, "abruf"));
+            bool old;
+            string text = Views.StandText(fetched, IsoTime(Json.Str(c, "jetzt")), out old);
+            Check("stand_text " + Json.Str(c, "name"), text == Json.Str(want, "text") && old == Json.Bool(want, "ab_dem_vortag"), text + " " + old);
         }
     }
 

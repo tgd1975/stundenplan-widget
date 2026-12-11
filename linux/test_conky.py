@@ -65,7 +65,7 @@ class Sections(unittest.TestCase):
         cfg, states = demo()
         raw = conky.render(cfg, states, "absences", "max", NOW)
         self.assertIn(bar("${color2}"), raw)              # nicht entschuldigt: rot
-        self.assertIn("Keine Abwesenheiten in den letzten 30 Tagen.", self.plain("absences", "mia"))
+        self.assertIn("Keine aktuellen Abwesenheiten.", self.plain("absences", "mia"))
         self.assertIn("Keine Klassenbucheinträge in den letzten 30 Tagen.", self.plain("classreg", "mia"))
         # Fehler nur im betroffenen Bereich
         err = {"absences": "Keine Berechtigung."}
@@ -207,10 +207,21 @@ class Sections(unittest.TestCase):
             with self.subTest(height=height):
                 txt = conky.render(cfg, states, "all", "max", NOW, rotate=10 ** 9, height=height)
                 zeilen = txt.split("\n")
-                self.assertIn("Stand 30.11. 09:00", txt)
+                self.assertIn("Stand 09:00", txt)
                 if "weitere" in txt:   # gekürzt: mit Reserve unter dem Limit; ausgenommen, wenn nichts mehr zu kürzen ist
                     voll = conky.text_height(zeilen) <= height - conky.WINDOW_EXTRA_H - 11   # 11 px: größte gemessene Abweichung
                     self.assertTrue(voll or "Abwesenheiten" not in txt, conky.text_height(zeilen))
+
+    def test_stand_gestern_in_allen_widgets(self):
+        """Eine Regel für alle Widgets (`stand_text`): Abruf von gestern heißt „Stand gestern 16:30“, nicht „Stand 29.11. …“."""
+        cfg, states = demo()
+        for st in states.values():
+            st.fetchedAt = (NOW - dt.timedelta(days=1)).replace(hour=16, minute=30).timestamp()
+        for widget in ("all", "timetable", "messages", "homework", "next"):
+            with self.subTest(widget=widget):
+                txt = conky.render(cfg, states, widget, "max", NOW, rotate=10 ** 9)
+                self.assertIn("Stand gestern 16:30", txt)
+                self.assertNotIn("Stand 29.11.", txt)
 
     def test_messages_widget(self):
         cfg, states = demo()
@@ -234,11 +245,11 @@ class Sections(unittest.TestCase):
         states["a1"].messages = []
         e = conky.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
         self.assertIn("⚠ Mitteilungen: max: Keine Berechtigung.", e)
-        self.assertIn("Keine Mitteilungen", e)          # Hinweis, darunter die rote Zeile (TD-54)
-        self.assertLess(e.index("Keine Mitteilungen"), e.index("⚠ Mitteilungen"))
+        self.assertIn("Keine neuen Mitteilungen", e)          # Hinweis, darunter die rote Zeile (TD-54)
+        self.assertLess(e.index("Keine neuen Mitteilungen"), e.index("⚠ Mitteilungen"))
         states["a2"].error = "Netzfehler"                # Zugang mit allgemeinem Fehler zählt nicht
         e = conky.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
-        self.assertNotIn("⚠ Mitteilungen", e); self.assertIn("Keine Mitteilungen in den letzten 30 Tagen.", e)
+        self.assertNotIn("⚠ Mitteilungen", e); self.assertIn("Keine neuen Mitteilungen.", e)
         self.assertIn("⚠ max: Netzfehler", e)
 
     def test_sammel_sections_in_conky_file(self):
@@ -246,7 +257,7 @@ class Sections(unittest.TestCase):
             with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
                 cfg = konfig.Config()
                 w = widgets.add_widget(cfg, "sammel", sections=["messages", "classreg"])
-                self.assertIn("--bereiche classreg,messages --kompakt --name", w.file.read_text())
+                self.assertIn("--bereiche classreg,messages --kompakt\n", w.file.read_text())
                 self.assertEqual(["classreg", "messages"], widgets.read_conkyrc(w.name, w.file).sections)
                 self.assertEqual(["classreg", "messages"], konfig.load_config().widgets[0].sections)
                 widgets.update_widget(cfg, w, sections=[])
@@ -257,6 +268,107 @@ class Sections(unittest.TestCase):
                     stundenplan.main(["add-widget", "sammel", "--bereiche", "abwesenheiten,mitteilungen", "--name", "s2"])
                 self.assertEqual(["absences", "messages"],
                                  next(x for x in konfig.load_config().widgets if x.name == "s2").sections)
+
+
+class Ausblenden(unittest.TestCase):
+    """„Entschuldigte ausblenden“ (Vorgabe 7 Tage) und „Gelesene ausblenden“ (Vorgabe 14 Tage), je Widget; 0 = nie."""
+
+    def daten(self):
+        cfg, states = demo()
+        states["a1"].children[0].classreg = [    # NOW ist der 30.11.
+            u.ClassregItem("absence", 20261124, title="Zahnarzt", status="entschuldigt", excused=True),    # 6 Tage
+            u.ClassregItem("absence", 20261122, title="Feier", status="entschuldigt", excused=True),  # 8 Tage
+            u.ClassregItem("absence", 20261110, title="Krankheit", status="offen", excused=False),         # 20 Tage
+            u.ClassregItem("late", 20261109, title="Bus", status="", excused=None)]
+        states["a1"].messages = [u.Message(1, "message", 20261117, 800, "Wandertag", "Direktion"),         # 13 Tage
+                                 u.Message(2, "message", 20261115, 800, "Schulfest", "Direktion"),         # 15 Tage
+                                 u.Message(3, "message", 20261001, 800, "Alt, ungelesen", unread=True)]
+        return cfg, states
+
+    def text(self, widget, daten=None, **kw):
+        cfg, states = daten or self.daten()
+        return conky.render_plain(cfg, states, widget, "max", NOW, **kw).replace("\n", " ")
+
+    def test_abwesenheiten(self):
+        vorgabe = self.text("absences")
+        self.assertIn("Zahnarzt", vorgabe); self.assertNotIn("Feier", vorgabe)
+        self.assertIn("Krankheit", vorgabe); self.assertIn("Bus", vorgabe)      # offen und ohne Angabe bleiben
+        self.assertIn("Feier", self.text("absences", hide_excused=14))
+        self.assertIn("Feier", self.text("absences", hide_excused=0))
+        self.assertNotIn("Zahnarzt", self.text("absences", hide_excused=3))
+
+    def test_mitteilungen(self):
+        vorgabe = self.text("messages")
+        self.assertIn("Wandertag", vorgabe); self.assertNotIn("Schulfest", vorgabe); self.assertIn("Alt, ungelesen", vorgabe)
+        self.assertNotIn("Wandertag", self.text("messages", hide_read=7))
+        self.assertIn("Schulfest", self.text("messages", hide_read=0))
+
+    def test_sammelwidget_beide(self):
+        bereiche = ["absences", "messages"]
+        vorgabe = self.text("all", sections=bereiche)
+        self.assertNotIn("Feier", vorgabe); self.assertNotIn("Schulfest", vorgabe)
+        nie = self.text("all", sections=bereiche, hide_excused=0, hide_read=0)
+        self.assertIn("Feier", nie); self.assertIn("Schulfest", nie)
+
+    def test_leertext(self):
+        cfg, states = self.daten()
+        states["a1"].children[0].classreg = []
+        states["a1"].messages = []
+        for widget, kw, kurz, lang in (
+                ("absences", "hide_excused", "Keine aktuellen Abwesenheiten.", "Keine Abwesenheiten in den letzten 30 Tagen."),
+                ("messages", "hide_read", "Keine neuen Mitteilungen.", "Keine Mitteilungen in den letzten 30 Tagen.")):
+            an = self.text(widget, (cfg, states))
+            self.assertIn(kurz, an); self.assertNotIn("30 Tagen", an)
+            self.assertIn(lang, self.text(widget, (cfg, states), **{kw: 0}))
+            sammel = self.text("all", (cfg, states), sections=[widget])
+            self.assertIn(kurz, sammel)
+
+    def test_gespeichert_und_beim_zeichnen_gelesen(self):
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                cfg = konfig.Config()
+                a = widgets.add_widget(cfg, "abwesenheiten")
+                self.assertEqual((7, 14), (a.hideExcused, a.hideRead))
+                datei = a.file.read_text()
+                widgets.update_widget(cfg, a, hideExcused=0)
+                self.assertEqual(0, konfig.load_config().widgets[0].hideExcused)
+                # nicht in der Conky-Datei: Conky schneidet lange Befehle in ${texeci} ab
+                self.assertEqual(datei, a.file.read_text())
+                with contextlib.redirect_stdout(io.StringIO()):
+                    stundenplan.main(["add-widget", "sammel", "--entschuldigte-ausblenden", "14", "--gelesene-ausblenden", "0",
+                                      "--name", "s9"])
+                x = next(x for x in konfig.load_config().widgets if x.name == "s9")
+                self.assertEqual((14, 0), (x.hideExcused, x.hideRead))
+                self.assertNotIn("--entschuldigte", x.file.read_text())
+                with mock.patch.object(conky, "render", return_value="") as render:
+                    self.assertTrue(widgets.render_widget_file(x.file))   # der Befehl aus der Datei, die Werte aus den Einstellungen
+                    self.assertEqual((14, 0), (render.call_args.kwargs["hide_excused"], render.call_args.kwargs["hide_read"]))
+                    self.assertTrue(widgets.render_widget_file(a.file))
+                    self.assertEqual((0, 14), (render.call_args.kwargs["hide_excused"], render.call_args.kwargs["hide_read"]))
+                with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                    stundenplan.main(["add-widget", "sammel", "--gelesene-ausblenden", "5"])
+
+    def test_aenderung_zeichnet_sofort_neu(self):
+        """„… ausblenden“ ändert die Conky-Datei nicht: der Inhalt muss trotzdem bei jeder Anordnung sofort neu sein."""
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                for layout in ("frei", "spalte", "zeile", "block"):
+                    with self.subTest(layout):
+                        cfg = konfig.Config(layout=layout)
+                        a = widgets.add_widget(cfg, "abwesenheiten", name=f"a-{layout}")
+                        anzeige = konfig.output_file(a.name)
+                        konfig.write_private(anzeige, "alt")
+                        widgets.update_widget(cfg, a, hideExcused=0)
+                        self.assertNotEqual("alt", anzeige.read_text())
+
+    def test_alte_einstellungen_bekommen_die_vorgabe(self):
+        def lesen(**felder):
+            w = konfig.config_from_dict({"widgets": [{"name": "x", "widget": "sammel", **felder}]}).widgets[0]
+            return w.hideExcused, w.hideRead
+        self.assertEqual((7, 14), lesen())                                  # Einstellung fehlt
+        self.assertEqual((0, 3), lesen(hideExcused=0, hideRead=3))
+        self.assertEqual((7, 14), lesen(hideExcused=5, hideRead="nie"))      # steht nicht zur Wahl: Vorgabe
+        self.assertEqual((7, 14), lesen(hideExcused=False, hideRead=None))
 
 
 class Farben(unittest.TestCase):
@@ -418,7 +530,7 @@ class Vorlage(unittest.TestCase):
             with self.subTest(rotate), mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
                 text = conky.conky_text(konfig.Widget("w", widget="stundenplan", rotate=rotate))
             self.assertIn(f"${{texeci {takt} python3 ", text)
-            self.assertIn(f" conky -w stundenplan --rotate {rotate} ", text)
+            self.assertIn(f"{conky.OPTIONS_PREFIX}-w stundenplan --rotate {rotate} ", text)
 
     def test_widgets_ohne_wechsel_bleiben_bei_60_sekunden(self):
         """Übersicht und Mitteilungen zeigen alles zusammen, ein bestimmtes Kind wechselt nie: kein Grund für 20 s."""
@@ -468,6 +580,90 @@ class Vorlage(unittest.TestCase):
             f.write_text("    minimum_height = 123,\n")
             self.assertFalse(conky.adopt_min_height(f, 300))                # von Hand gesetzt: bleibt
             self.assertFalse(conky.adopt_min_height(f, 0))                  # Höhe nach Inhalt: keine feste Mindesthöhe
+
+
+class NaechsteStunde(unittest.TestCase):
+    """Das Widget „Nächste Stunde“ (SB-1): die Zeilen aus u.next_lesson, Zeichen und Wort, Takt der Conky-Datei."""
+
+    DI = 20261215
+
+    def lessons(self):
+        def st(von, bis, fach, nr, lang, lehrer, raum, **kw):
+            return u.Lesson(self.DI, von, bis, fach, subjectLong=lang, teacher=lehrer, teacherLong=lehrer, room=raum,
+                            periodFrom=nr, periodTo=nr, **kw)
+        return [st(750, 840, "D", "1", "Deutsch", "Weber", "210"), st(845, 935, "M", "2", "Mathematik", "Müller", "204"),
+                st(950, 1040, "E", "3", "Englisch", "Schmidt", "112", roomOrg="105", roomChanged=True, code="irregular"),
+                st(1050, 1140, "PH", "4", "Physik", "Becker", "PH1", code="cancelled"),
+                u.Lesson(20261216, 750, 840, "BIO", subjectLong="Biologie", room="015", periodFrom="1", periodTo="1")]
+
+    def setUp(self):
+        self.cfg, self.states = demo()
+        self.states["a1"].children[0].lessons = self.lessons()
+
+    def plain(self, wann, kid="max"):
+        return conky.render_plain(self.cfg, self.states, "next", kid, dt.datetime.fromisoformat("2026-12-15T" + wann))
+
+    def test_jetzt_dann_danach_mit_zeichen_und_wort(self):
+        text = self.plain("08:50")
+        self.assertIn("Nächste Stunde", text)
+        for teil in ("Jetzt   Mathematik Müller   204", "2. Stunde, bis 09:35", "Dann   Englisch Schmidt   112",
+                     "⇄ Raum 112 statt 105", "Danach   ✗ Physik   Entfall"):
+            self.assertIn(teil, text)
+        raw = conky.render(self.cfg, self.states, "next", "max", dt.datetime(2026, 12, 15, 8, 50))
+        self.assertIn(bar("${color3}"), raw)    # Änderung: orange Balken
+        self.assertIn(bar("${color2}"), raw)    # Entfall: roter Balken
+        self.assertIn("${color7}", raw)         # die laufende Stunde hat den Hintergrund `now`
+
+    def test_pause_und_schluss_und_ferien(self):
+        pause = self.plain("09:40")
+        self.assertIn("Pause   bis 09:50", pause)
+        self.assertNotIn("Jetzt", pause)
+        schluss = self.plain("12:50")
+        self.assertIn("Schluss für heute", schluss)
+        self.assertIn("morgen 07:50", schluss)
+        self.assertIn("Keine Stunden in den nächsten zwei Wochen.", self.plain("10:00", "mia").replace("\n", " "))   # fett, umbrochen
+
+    def test_der_wechsel_braucht_keinen_neuen_abruf(self):
+        """Dieselben Daten, eine Minute später: Grundsatz 2 – die Anzeige springt um, ohne dass etwas geladen wird."""
+        vorher, nachher = self.plain("09:34"), self.plain("09:35")
+        self.assertIn("Jetzt   Mathematik", vorher)
+        self.assertIn("Pause   bis 09:50", nachher)
+
+    def test_ohne_lehrkraft_und_mit_kurznamen(self):
+        self.cfg.showTeacher = False
+        self.assertNotIn("Müller", self.plain("08:50"))
+        self.cfg.showTeacher, self.cfg.shortNames = True, True
+        self.assertIn("Jetzt   M Müller", self.plain("08:50"))
+
+    def test_stand_gestern(self):
+        gestern = dt.datetime(2026, 12, 14, 16, 30).timestamp()
+        self.states["a1"].fetchedAt = gestern
+        self.assertIn("Stand gestern 16:30", self.plain("09:12"))
+
+    def test_zwei_zeilen_wenn_zeit_und_aenderung_nicht_nebeneinander_passen(self):
+        text = self.plain("10:00")
+        self.assertIn("3. Stunde, bis 10:40\n", text)
+        self.assertIn("⇄ Raum 112 statt 105", text)
+
+    def test_fehler_statt_keine_stunden(self):
+        self.states["a1"].children[0].lessons = []
+        self.states["a1"].children[0].errors = {"timetable": "Keine Berechtigung."}
+        text = self.plain("10:00")
+        self.assertIn("⚠ Stundenplan: Keine Berechtigung.", text)
+        self.assertNotIn("Keine Stunden", text)
+
+    def test_art_und_takt_der_conky_datei(self):
+        art = konfig.BEREICH_NACH_NAME["naechste"]
+        self.assertEqual(("next", "Nächste Stunde"), (art.art, art.titel))
+        self.assertEqual("next", konfig.WIDGETS["naechste"])
+        for rotate, takt in ((20, 20), (90, conky.NEXT_INTERVAL)):
+            self.assertEqual(takt, conky.refresh_interval(konfig.Widget("w", widget="naechste", kind="alle", rotate=rotate)))
+        self.assertEqual(conky.NEXT_INTERVAL, conky.refresh_interval(konfig.Widget("w", widget="naechste", kind="Mia")))
+        with mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+            text = conky.conky_text(konfig.Widget("w", widget="naechste", kind="Mia"))
+        self.assertIn(f"${{texeci {conky.NEXT_INTERVAL} python3 ", text)
+        self.assertIn("-- Optionen: -w naechste ", text)
+        self.assertIn(" conky --name w", text)
 
 
 class KompakteSicht(unittest.TestCase):
@@ -549,7 +745,7 @@ class KompakteSicht(unittest.TestCase):
             with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
                 cfg = konfig.Config()
                 w = widgets.add_widget(cfg, "stundenplan", compact=True)
-                self.assertIn(" --kompakt --name", w.file.read_text())
+                self.assertIn(" --kompakt\n", w.file.read_text())
                 self.assertTrue(widgets.read_conkyrc(w.name, w.file).compact)
                 self.assertTrue(konfig.load_config().widgets[0].compact)
                 widgets.update_widget(cfg, w, compact=False)
@@ -558,7 +754,7 @@ class KompakteSicht(unittest.TestCase):
                 t = widgets.add_widget(cfg, "tests", compact=True, overdue=True)   # nur bei Stundenplan, Sammel, Hausübungen
                 self.assertNotIn("--kompakt", t.file.read_text()); self.assertNotIn("--ueberfaellig", t.file.read_text())
                 h = widgets.add_widget(cfg, "hausuebungen", overdue=True)
-                self.assertIn(" --ueberfaellig --name", h.file.read_text())
+                self.assertIn(" --ueberfaellig\n", h.file.read_text())
                 self.assertTrue(widgets.read_conkyrc(h.name, h.file).overdue)
                 with contextlib.redirect_stdout(io.StringIO()):
                     stundenplan.main(["add-widget", "sammel", "--kompakt", "--ueberfaellig", "--name", "s3"])
@@ -646,6 +842,88 @@ class KompakteSicht(unittest.TestCase):
         self.assertIn("${color2}", zeile)                                   # rot (cancel)
         morgen = next(ln for ln in an.splitlines() if "morgen" in ln)
         self.assertNotIn("${color2}", morgen)
+
+
+class LangeTexte(unittest.TestCase):
+    """Ein langer Text wird gekürzt, bevor er in das läuft, was rechts steht („Elternabend am Donnerstag“ lag unter dem
+    Absender) oder über den Rand."""
+
+    LANG = "Geographie und wirtschaftliche Bildung für alle"
+
+    def daten(self, design="standard"):
+        h = 20261130
+        tt = [u.Lesson(h, 800, 845, "BSPM", self.LANG, periodFrom="1", periodTo="1", room="Turnhalle A", code="cancelled"),
+              u.Lesson(h, 1000, 1045, "DG", self.LANG, periodFrom="2", periodTo="2", room="207", info="Bitte Zirkel mitbringen",
+                       teacherLong="Hoffmann", teacherChanged=True, teacherOrg="Müller")]
+        kid = u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), tt,
+                          exams=[u.Exam(1, 20261203, 800, subject=self.LANG, kind="Test")],
+                          classreg=[u.ClassregItem("entry", 20261127, title=self.LANG, subject="Bewegung und Sport"),
+                                    u.ClassregItem("absence", 20261126, title=self.LANG, status="entschuldigt", excused=True)])
+        msgs = [u.Message(1, "message", 20261129, 800, "Elternabend am Donnerstag", "Schmidt", unread=True),
+                u.Message(2, "message", 20261128, 800, self.LANG, "Direktion Hoffmann")]
+        cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")], theme=design)
+        return cfg, {"a1": u.AccountData([kid], msgs)}
+
+    @staticmethod
+    def sichtbar(teil):
+        return re.sub(r"\$\{[^}]*\}", "", teil)
+
+    def raender(self, zeile, width):
+        """(Ende des linken Textes, Anfang des rechten) in px für eine Zeile mit ${alignr}."""
+        links, rechts = re.split(r"\$\{alignr[^}]*\}", zeile)
+        rand = re.search(r"\$\{alignr (\d+)\}", zeile)
+        kopf = ":bold:size=14}" in links
+        x = 0 if kopf else int(re.findall(r"\$\{goto (\d+)\}", links)[-1])
+        text = self.sichtbar(links if kopf else links[links.rindex("${goto "):])
+        ende = x + conky.text_width(text, 14 if kopf else 10)
+        raum, *klein = re.split(r"(?=\$\{font [^}]*:size=8\})", rechts)   # Sammelwidget: „Entfall“ kleiner hinter dem Raum
+        breite = conky.text_width(self.sichtbar(raum).rstrip(), 10, False) \
+            + sum(conky.text_width(f" {self.sichtbar(k)}", 8, False) for k in klein)
+        rechter_rand = width - int(rand.group(1)) if rand else width if kopf else width + conky.RIGHT_EXTRA
+        return ende, rechter_rand - breite
+
+    def test_nichts_ueberlappt(self):
+        for design in ("standard", "saisonal"):   # saisonal: Schmuckbild neben dem Kopf
+            cfg, states = self.daten(design)
+            for width in (260, 320, 420):
+                for widget in ("messages", "absences", "classreg", "exams", "timetable", "all"):
+                    text = conky.render(cfg, states, widget, "1234", NOW, width=width, rotate=10 ** 9)
+                    zeilen = [z for z in text.split("\n") if "${alignr" in z and not z.startswith("${alignr")]
+                    self.assertGreater(len(zeilen), 1, widget)
+                    for zeile in zeilen:
+                        with self.subTest(design=design, width=width, widget=widget, zeile=self.sichtbar(zeile)):
+                            ende, anfang = self.raender(zeile, width)
+                            self.assertLessEqual(ende, anfang)
+
+    def test_betreff_gekuerzt_absender_ganz(self):
+        cfg, states = self.daten()
+        text = conky.render_plain(cfg, states, "messages", "1234", NOW)
+        self.assertRegex(text, r"Elternabend am D\S*… +Schmidt")
+        self.assertNotIn("Donnerstag", text)
+
+    def test_was_platz_hat_bleibt_ganz(self):
+        """Bis zum rechten Rand sind es mehr Pixel, als die Breite vermuten lässt (RIGHT_EXTRA): bei 320 steht neben
+        „entschuldigt“ noch „Abwesend: Krankheit“ ganz."""
+        for titel in ("Abwesend: Krankheit", "Abwesend: Zahnarzt"):
+            with self.subTest(titel):
+                o = conky.Out("DejaVu Sans", 320)
+                o.item("", "Do 26.11.", titel, "entschuldigt", "")
+                self.assertIn(titel, o.text())
+
+    def test_ohne_text_rechts_bleibt_mehr_platz(self):
+        o = conky.Out("DejaVu Sans", 320)
+        o.item("", "gestern", "Elternabend am Donnerstag", "", "")
+        self.assertIn("Elternabend am Donnerstag", o.text())
+
+    def test_text_vor_der_pill_gekuerzt(self):
+        cfg, states = self.daten()
+        for width in (260, 320, 420):
+            text = conky.render(cfg, states, "timetable", "1234", NOW, width=width, rotate=10 ** 9)
+            zeile = next(z for z in text.split("\n") if "Hoffmann" in z and "${hr " in z)
+            x, detail = re.search(r"\$\{goto (\d+)\}\$\{color3\}([^$]*)", zeile).groups()
+            pill = int(re.search(rf"\$\{{goto (\d+)\}}\$\{{voffset {conky.PILL_DY}\}}", zeile).group(1))
+            with self.subTest(width):
+                self.assertLessEqual(int(x) + conky.text_width(detail, 9, False), pill)
 
 
 class Terminalausgabe(unittest.TestCase):

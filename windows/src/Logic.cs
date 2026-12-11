@@ -214,6 +214,40 @@ namespace StundenplanWidget
         }
     }
 
+    /// Eine Zeile des Widgets „Nächste Stunde“ (NextRow in linux/untis.py). Key: now (Jetzt), pause, next (Dann), after (Danach).
+    /// Sign (✗ bei Entfall, ⇄ bei einer Änderung) steht immer mit dem Wort in Change (Grundsatz 3). Date yyyymmdd, Start und End hmm
+    /// (bei der Pause: Date heute, Start der Beginn der nächsten Stunde, End 0).
+    public class NextRow
+    {
+        public string Key = "", Label = "", Subject = "", Teacher = "", Room = "", RoomAccent = "", Sign = "", Change = "", When = "";
+        public bool Strike;
+        public int Date, Start, End;
+
+        public override bool Equals(object o) { var r = o as NextRow; return r != null && ToString() == r.ToString(); }
+        public override int GetHashCode() { return Key.GetHashCode() ^ Start; }
+        public override string ToString()
+        {
+            return string.Join("|", new string[] { Key, Label, Subject, Teacher, Room, RoomAccent, Strike.ToString(), Sign, Change, When,
+                Date.ToString(), Start.ToString(), End.ToString() });
+        }
+    }
+
+    /// Was „Nächste Stunde“ zeigt (NextView in linux/untis.py). State: before, now, pause, after, none. Head: Überschrift bei after und
+    /// none, sonst "". Stand: „Stand 09:12“ (leer ohne Abruf), StandOld: ab dem Vortag.
+    public class NextView
+    {
+        public string State = "", Head = "", Stand = "";
+        public bool StandOld;
+        public List<NextRow> Rows = new List<NextRow>();
+
+        public bool SameShown(NextView o)
+        {
+            if (o == null || State != o.State || Head != o.Head || Rows.Count != o.Rows.Count) return false;
+            for (int i = 0; i < Rows.Count; i++) if (!Rows[i].Equals(o.Rows[i])) return false;
+            return true;
+        }
+    }
+
     /// Eine Zeile der Listen-Widgets ohne Farben: Accent nennt die Markierung ("" keine, "red",
     /// "orange", "purple", "accent") – sie färbt den Balken und die als markiert genannten Felder.
     public class ListRow
@@ -293,6 +327,7 @@ namespace StundenplanWidget
                 case "classreg": return Texte.BereichKlassenbuch;
                 case "absences": return Texte.BereichAbwesenheiten;
                 case "messages": return Texte.BereichMitteilungen;
+                case "next": return Texte.BereichNaechsteStunde;
             }
             return s;
         }
@@ -425,6 +460,177 @@ namespace StundenplanWidget
             return late;
         }
 
+        // ------------------------------------------------------------ Nächste Stunde
+        /// Der Stand-Text aller Widgets (stand_text in linux/untis.py): heute „Stand 09:12“, gestern „Stand gestern 16:30“, früher
+        /// „Stand 12.12. 16:30“ – nach Kalendertagen von now, nicht nach 24 Stunden; ein Abruf in der Zukunft zählt als heute; ohne Abruf "".
+        /// fromYesterday: der Abruf ist von gestern oder älter.
+        public static string StandText(DateTime? fetched, DateTime now, out bool fromYesterday)
+        {
+            fromYesterday = false;
+            if (!fetched.HasValue) return "";
+            DateTime f = fetched.Value;
+            int diff = (int)(now.Date - f.Date).TotalDays;
+            if (diff <= 0) return Texte.StatusStand(f.ToString("HH:mm", CultureInfo.InvariantCulture));
+            fromYesterday = true;
+            if (diff == 1) return Texte.StatusStandGestern(f.ToString("HH:mm", CultureInfo.InvariantCulture));
+            return Texte.StatusStand(f.ToString("dd.MM. HH:mm", CultureInfo.InvariantCulture));
+        }
+
+        /// Der Stand-Text eines Widgets ohne den zweiten Wert.
+        public static string StandText(DateTime? fetched, DateTime now) { bool old; return StandText(fetched, now, out old); }
+
+        static string LessonPeriod(Lesson l)
+        {
+            if (l.PeriodFrom.Length == 0) return "";
+            return l.PeriodTo.Length == 0 || l.PeriodTo == l.PeriodFrom ? l.PeriodFrom : Texte.VonBis(l.PeriodFrom, l.PeriodTo);
+        }
+
+        /// Zeichen und Wort einer Stunde: Entfall, sonst die Änderungen (Raum, Lehrkraft, sonst „Änderung“, mit „, “); ohne Änderung leer.
+        static void LessonChange(Lesson l, out string sign, out string word)
+        {
+            sign = word = "";
+            if (l.Cancelled) { sign = Texte.SymbolEntfall; word = Texte.TagEntfall; return; }
+            var parts = new List<string>();
+            string room = l.Room.Length > 0 ? l.Room : l.RoomLong;
+            if (l.RoomChanged)
+                parts.Add(l.RoomOrg.Length > 0 && l.RoomOrg != room && room.Length > 0 ? Texte.NaechsteRaumStatt(room, l.RoomOrg) : Texte.TagRaumaenderung);
+            if (l.TeacherChanged)
+                parts.Add(l.TeacherOrg.Length > 0 ? Texte.NaechsteVertretungStatt(l.TeacherOrg) : Texte.TagVertretung);
+            if (parts.Count == 0 && l.Irregular) parts.Add(Texte.TagAenderung);
+            if (parts.Count == 0) return;
+            sign = Texte.SymbolAenderung;
+            word = string.Join(", ", parts.ToArray());
+        }
+
+        public static NextView NextLesson(List<Lesson> lessons, DateTime now) { return NextLesson(lessons, now, false, null); }
+
+        /// Das Widget „Nächste Stunde“ (next_lesson in linux/untis.py): Jetzt, Pause, Dann und Danach aus den Stunden und der Uhrzeit,
+        /// ohne neuen Abruf. Nur Tage mit mindestens einer stattfindenden Stunde zählen als Schultag; der heutige endet mit der letzten
+        /// stattfindenden Stunde. Dann ist die nächste Stunde in der Zeit, auch wenn sie entfällt; Danach die folgende desselben Tages –
+        /// entfällt Dann, die nächste, die stattfindet. fetched: Zeitpunkt des letzten Abrufs (für den Stand).
+        public static NextView NextLesson(List<Lesson> lessons, DateTime now, bool shortNames, DateTime? fetched)
+        {
+            int today = U(now.Date), nowMin = now.Hour * 60 + now.Minute;
+            var future = new List<Lesson>();
+            foreach (var l in lessons) if (l.Date >= today) future.Add(l);
+            var byDate = new SortedDictionary<int, List<Lesson>>();
+            foreach (var l in Timetable.Merge(future))
+            {
+                List<Lesson> list;
+                if (!byDate.TryGetValue(l.Date, out list)) { list = new List<Lesson>(); byDate[l.Date] = list; }
+                list.Add(l);
+            }
+            var days = new List<int>();   // Schultage: mindestens eine stattfindende Stunde
+            foreach (var kv in byDate)
+                foreach (var l in kv.Value) if (!l.Cancelled) { days.Add(kv.Key); break; }
+            var todayLessons = days.Contains(today) ? byDate[today] : new List<Lesson>();
+            var active = new List<Lesson>();
+            foreach (var l in todayLessons) if (!l.Cancelled) active.Add(l);
+            int lastEnd = -1, firstStart = int.MaxValue;
+            foreach (var l in active) { lastEnd = Math.Max(lastEnd, Timetable.Minutes(l.End)); firstStart = Math.Min(firstStart, Timetable.Minutes(l.Start)); }
+            bool over = active.Count > 0 && nowMin >= lastEnd;
+            var ahead = new List<Lesson>();   // was noch nicht begonnen hat, in der Zeit
+            foreach (int d in days)
+            {
+                if (d == today && over) continue;
+                foreach (var l in byDate[d]) if (d > today || Timetable.Minutes(l.Start) > nowMin) ahead.Add(l);
+            }
+            var view = new NextView();
+            view.Stand = StandText(fetched, now, out view.StandOld);
+
+            Func<string, string, Lesson, string, NextRow> row = delegate (string key, string label, Lesson l, string when)
+            {
+                var r = new NextRow();
+                r.Key = key; r.Label = label;
+                r.Subject = Timetable.LessonSubject(l, shortNames);
+                r.Teacher = shortNames ? (l.Teacher.Length > 0 ? l.Teacher : l.TeacherLong) : (l.TeacherLong.Length > 0 ? l.TeacherLong : l.Teacher);
+                r.Room = l.Room.Length > 0 ? l.Room : l.RoomLong;
+                r.RoomAccent = l.RoomChanged && !l.Cancelled ? "change" : "";
+                r.Strike = l.Cancelled;
+                LessonChange(l, out r.Sign, out r.Change);
+                r.When = when; r.Date = l.Date; r.Start = l.Start; r.End = l.End;
+                return r;
+            };
+            // Wann eine kommende Stunde beginnt, wo das nicht aus dem Zusammenhang folgt: an einem anderen Tag und vor der Schule
+            Func<Lesson, bool, string> whenAhead = delegate (Lesson l, bool before)
+            {
+                string nr = LessonPeriod(l);
+                if (l.Date != today) return Texte.NaechsteTagBeginn(DayLabel(l.Date, now.Date), Timetable.Hhmm(l.Start));
+                if (before) return nr.Length > 0 ? Texte.NaechsteStundeBeginn(nr, Timetable.Hhmm(l.Start)) : Timetable.Hhmm(l.Start);
+                return "";
+            };
+            Func<bool, List<NextRow>> following = delegate (bool before)
+            {
+                var rows = new List<NextRow>();
+                if (ahead.Count == 0) return rows;
+                Lesson first = ahead[0];
+                rows.Add(row("next", Texte.NaechsteDann, first, whenAhead(first, before)));
+                Lesson second = null;
+                for (int i = 1; i < ahead.Count; i++)
+                {
+                    if (ahead[i].Date != first.Date) continue;
+                    if (first.Cancelled && ahead[i].Cancelled) continue;   // entfällt Dann, die nächste stattfindende desselben Tages
+                    second = ahead[i];
+                    break;
+                }
+                if (second != null) rows.Add(row("after", Texte.NaechsteDanach, second, whenAhead(second, before)));
+                return rows;
+            };
+
+            if (todayLessons.Count == 0 || over)
+            {
+                if (todayLessons.Count > 0) { view.State = "after"; view.Head = Texte.NaechsteSchluss; view.Rows = following(false); }   // heute war Schule, nun ist sie aus
+                else if (ahead.Count > 0) { view.State = "none"; view.Head = Texte.NaechsteKeineStundenBis(DayLabel(ahead[0].Date, now.Date)); view.Rows = following(false); }
+                else { view.State = "none"; view.Head = Texte.LeerStundenplan; }
+                return view;
+            }
+            Lesson current = null;
+            foreach (var l in active) if (Timetable.Minutes(l.Start) <= nowMin && nowMin < Timetable.Minutes(l.End)) { current = l; break; }
+            if (current != null)
+            {
+                string nr = LessonPeriod(current), until = Timetable.Hhmm(current.End);
+                view.State = "now";
+                view.Rows.Add(row("now", Texte.NaechsteJetzt, current, nr.Length > 0 ? Texte.NaechsteStundeBis(nr, until) : Texte.NaechsteBis(until)));
+                view.Rows.AddRange(following(false));
+                return view;
+            }
+            if (nowMin < firstStart) { view.State = "before"; view.Rows = following(true); return view; }
+            Lesson resume = null;   // heute läuft noch eine, sonst wäre der Tag aus
+            foreach (var l in ahead) if (!l.Cancelled) { resume = l; break; }
+            var pause = new NextRow();
+            pause.Key = "pause"; pause.Label = Texte.NaechstePause; pause.When = Texte.NaechsteBis(Timetable.Hhmm(resume.Start));
+            pause.Date = today; pause.Start = resume.Start;
+            view.State = "pause";
+            view.Rows.Add(pause);
+            view.Rows.AddRange(following(false));
+            return view;
+        }
+
+        /// Wann sich NextLesson das nächste Mal ändert, ohne neue Daten (next_change in linux/untis.py): der erste Beginn oder das Ende
+        /// einer Stunde von heute, nach dem Zustand, Überschrift oder Zeilen anders sind, sonst Mitternacht („morgen“ und „Stand gestern“
+        /// wechseln dann). Ein Wechsel gilt ab der vollen Minute; Sekunden zählen nicht.
+        public static DateTime NextChange(List<Lesson> lessons, DateTime now)
+        {
+            DateTime today = now.Date, midnight = today.AddDays(1);
+            DateTime minute = today.AddHours(now.Hour).AddMinutes(now.Minute);
+            int todayU = U(today);
+            NextView basis = NextLesson(lessons, now);
+            var marks = new List<DateTime>();
+            foreach (var l in lessons)
+            {
+                if (l.Date != todayU) continue;
+                foreach (int h in new int[] { l.Start, l.End })
+                {
+                    DateTime at = today.AddHours(h / 100).AddMinutes(h % 100);
+                    if (!marks.Contains(at)) marks.Add(at);
+                }
+            }
+            marks.Sort();
+            foreach (var at in marks)
+                if (at > minute && at < midnight && !NextLesson(lessons, at).SameShown(basis)) return at;
+            return midnight;
+        }
+
         // ------------------------------------------------------------ Kind einer Widget-Einstellung
 
         /// Zeigt die Einstellung die Auswahl des Kindes? Nicht bei genau einem Kind über alle Zugänge (Schlüssel „konto:schülerId“).
@@ -451,13 +657,25 @@ namespace StundenplanWidget
             return list;
         }
 
+        /// Einstellungen je Widget „Entschuldigte ausblenden“ und „Gelesene ausblenden“: nach so vielen Tagen, 0 = nie.
+        public static readonly int[] HideChoices = { 3, 7, 14, 0 };
+        public const int HideExcusedDays = 7;   // Vorgabe bei Abwesenheiten, auch wenn die Einstellung fehlt
+        public const int HideReadDays = 14;     // Vorgabe bei Mitteilungen, auch wenn die Einstellung fehlt
+
+        /// Gespeicherter Wert einer Einstellung „… ausblenden“; steht er nicht zur Wahl, gilt die Vorgabe.
+        public static int HideDays(int value, int fallback) { return Array.IndexOf(HideChoices, value) >= 0 ? value : fallback; }
+
         /// Klassenbucheinträge (entries = true) oder Abwesenheiten und Verspätungen (entries = false)
-        /// der letzten days Tage, neueste zuerst.
-        public static List<ClassregItem> ClassregView(List<ClassregItem> items, DateTime today, int days, bool entries)
+        /// der letzten days Tage, neueste zuerst. hideExcused (Einstellung des Widgets, 0 = nie): entschuldigte
+        /// Abwesenheiten und Verspätungen, deren Datum vor heute − hideExcused Tagen liegt, fallen weg. Offene, solche
+        /// ohne Angabe und Klassenbucheinträge bleiben.
+        public static List<ClassregItem> ClassregView(List<ClassregItem> items, DateTime today, int days, bool entries, int hideExcused = 0)
         {
             int t = U(today.AddDays(-days));
+            int old = hideExcused > 0 && !entries ? U(today.AddDays(-hideExcused)) : 0;
             var list = new List<ClassregItem>();
-            foreach (var c in items) if (c.Date >= t && (c.Kind == "entry") == entries) list.Add(c);
+            foreach (var c in items)
+                if (c.Date >= t && (c.Kind == "entry") == entries && !(c.Excused == true && c.Date < old)) list.Add(c);
             Timetable.StableSort(list, delegate (ClassregItem a, ClassregItem b)
             {
                 int c = b.Date.CompareTo(a.Date);
@@ -467,14 +685,20 @@ namespace StundenplanWidget
         }
 
         /// Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer,
-        /// gelesene der letzten days Tage; doppelte (Art, Id) nur einmal.
-        public static List<MessageItem> MessagesView(List<MessageItem> messages, DateTime today, int days)
+        /// gelesene der letzten days Tage; doppelte (Art, Id) nur einmal. hideRead (Einstellung des Widgets, 0 = nie):
+        /// gelesene Mitteilungen, deren Datum vor heute − hideRead Tagen liegt, fallen weg (WebUntis nennt kein
+        /// Lesedatum). Ungelesene und Nachrichten des Tages bleiben.
+        public static List<MessageItem> MessagesView(List<MessageItem> messages, DateTime today, int days, int hideRead = 0)
         {
             int t = U(today.AddDays(-days));
+            int old = hideRead > 0 ? U(today.AddDays(-hideRead)) : 0;
             var list = new List<MessageItem>();
             var seen = new HashSet<string>();
             foreach (var m in messages)
-                if ((m.Kind == "news" || m.Unread || m.Date >= t) && seen.Add(m.Kind + ":" + m.Id)) list.Add(m);
+            {
+                bool hidden = m.Kind == "message" && !m.Unread && m.Date < old;
+                if ((m.Kind == "news" || m.Unread || m.Date >= t) && !hidden && seen.Add(m.Kind + ":" + m.Id)) list.Add(m);
+            }
             Timetable.StableSort(list, delegate (MessageItem a, MessageItem b)
             {
                 int c = (a.Kind == "news" ? 0 : 1).CompareTo(b.Kind == "news" ? 0 : 1);
@@ -502,11 +726,11 @@ namespace StundenplanWidget
             return list;
         }
 
-        /// Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot.
-        public static List<ListRow> AbsenceRows(List<ClassregItem> items, DateTime today, int limit)
+        /// Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot. hideExcused: Tage, 0 = nie.
+        public static List<ListRow> AbsenceRows(List<ClassregItem> items, DateTime today, int limit, int hideExcused = HideExcusedDays)
         {
             var list = new List<ListRow>();
-            foreach (var c in ClassregView(items, today, 30, false))
+            foreach (var c in ClassregView(items, today, 30, false, hideExcused))
             {
                 if (list.Count >= limit) break;
                 var r = new ListRow();
@@ -522,10 +746,10 @@ namespace StundenplanWidget
         }
 
         /// Nachrichten des Tages (★) und Mitteilungen (✉); Nachrichten und Ungelesenes mit Balken in Akzentfarbe.
-        public static List<ListRow> MessageRows(List<MessageItem> messages, DateTime today, int limit)
+        public static List<ListRow> MessageRows(List<MessageItem> messages, DateTime today, int limit, int hideRead = HideReadDays)
         {
             var list = new List<ListRow>();
-            foreach (var m in MessagesView(messages, today, 30))
+            foreach (var m in MessagesView(messages, today, 30, hideRead))
             {
                 if (list.Count >= limit) break;
                 bool news = m.Kind == "news";

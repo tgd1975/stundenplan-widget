@@ -27,7 +27,7 @@ BILDER = DOCS / "assets" / "bilder"
 JAHRESZEITEN = ("standard", "winter", "fruehling", "sommer", "herbst")
 FESTE = ("advent", "weihnachten", "neujahr", "chanukka", "ramadan", "zuckerfest", "geburtstag")
 VORLAGEN = ("weltraum", "ozean", "dschungel", "einhorn", "lava", "goth")
-BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)?-(%s)-(hell|dunkel)\.png"
+BILDNAME = re.compile(r"(android|iphone|windows|mac|linux)-[a-z]+(_[a-z]+)*-(%s)-(hell|dunkel)\.png"
                       % "|".join(JAHRESZEITEN + FESTE + VORLAGEN))
 # Noch nach altem Muster benannt; die Liste wird mit konzepte/erledigt/website.md leer
 ALTE_BILDER = {"schmuck.png"}
@@ -212,16 +212,31 @@ class NavigationTest(unittest.TestCase):
             reiter.append((titel, unter))
         return reiter
 
+    def unterpunkte(self, ziel) -> list[tuple[str, str]]:
+        """Seiten unter einem Eintrag mit eigener Untergliederung („Stundenplan“ mit „Nächste Stunde“), sonst der Eintrag selbst."""
+        if not isinstance(ziel, list):
+            return []
+        return [next(iter(e.items())) for e in ziel if isinstance(e, dict)]
+
     def test_hoechstens_acht_eintraege_und_fuenf_woerter(self):
         for titel, unter in self.eintraege():
             self.assertLessEqual(len(unter), 8, titel)
-            for t, _ in [(titel, None), *unter]:
+            for t, z in [(titel, None), *unter]:
                 self.assertLessEqual(len(t.split()), 5, t)
+                for t2, _ in self.unterpunkte(z):
+                    self.assertLessEqual(len(t2.split()), 5, t2)
 
     def ziele(self) -> set[str]:
         startseiten = {e for eintrag in config()["nav"] for ziel in eintrag.values() if isinstance(ziel, list)
                        for e in ziel if isinstance(e, str)}
-        return {z for _, unter in self.eintraege() for _, z in unter} | startseiten
+        alle = set(startseiten)
+        for _, unter in self.eintraege():
+            for _, z in unter:
+                if isinstance(z, list):   # ein Eintrag mit Unterpunkten: erst seine Startseite, dann die Unterpunkte
+                    alle |= {e for e in z if isinstance(e, str)} | {u for _, u in self.unterpunkte(z)}
+                else:
+                    alle.add(z)
+        return alle
 
     def test_reiter_nach_frage(self):
         self.assertEqual([titel for titel, _ in self.eintraege()], REITER)
@@ -265,7 +280,7 @@ class BilderTest(unittest.TestCase):
                 continue
             text = seite.read_text(encoding="utf-8")
             for modus, thema in (("hell", "light"), ("dunkel", "dark")):
-                bild = f"android-{seite.stem}-standard-{modus}.png"
+                bild = f"android-{seite.stem.replace('-', '_')}-standard-{modus}.png"
                 self.assertIn(f"../assets/bilder/{bild}#only-{thema}", text, seite.name)
                 self.assertTrue((BILDER / bild).is_file(), bild)
 
@@ -373,6 +388,23 @@ class GeprueftTest(unittest.TestCase):
         zeile = hooks.geprueft_zeile(self.daten, "android", hooks.Version.lesen("2.0.0"), "2.0.0")
         self.assertIn("Aktuell ist Version 2.0.0. [Was ist neu](neu.md)", zeile)
         self.assertIn("<!-- verlauf -->", (DOCS / "anleitung" / "neu.md").read_text(encoding="utf-8"))
+
+    def test_zeile_verlinkt_die_datei_der_plattform(self):
+        # SI-9: jeder Knopf zeigt auf die Release-Seite des eigenen Repos, mit dem vollständigen Anfang der Adresse
+        release, aktuell = hooks.Version.lesen("2.0.0-beta.15"), "2.0.0-beta.11"
+        self.assertEqual({"windows", "android", "iphone", "mac", "linux"}, set(hooks.DOWNLOADS))
+        for plattform, (datei, _) in hooks.DOWNLOADS.items():
+            zeile = hooks.geprueft_zeile(self.daten, plattform, release, aktuell)
+            ziel = ("(https://github.com/tgd1975/stundenplan-widget/releases/download/v2.0.0-beta.15/"
+                    f"{datei.format(aktuell)})")
+            self.assertIn(ziel, zeile, plattform)
+        self.assertEqual("https://github.com/tgd1975/stundenplan-widget/releases", hooks.RELEASES)
+
+    def test_download_dateien_heissen_wie_in_den_workflows(self):
+        self.assertEqual(set(self.daten), set(hooks.DOWNLOADS))
+        workflows = "".join(p.read_text(encoding="utf-8") for p in (ROOT / ".github" / "workflows").glob("*.yml"))
+        for datei, _ in hooks.DOWNLOADS.values():
+            self.assertIn(datei.split("{}")[0], workflows)
 
     def test_wichtigstes_heisst_wie_eine_stabile_version(self):
         for p in (DOCS / "wichtigstes").glob("*.md"):

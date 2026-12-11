@@ -59,7 +59,17 @@ enum SectionOption: String, AppEnum {
     ]
 }
 
-/** Gemeinsame Sicht auf beide Einrichtungs-Intents. */
+/** „Entschuldigte ausblenden“ und „Gelesene ausblenden“: nach so vielen Tagen, 0 = nie (rawValue wie Rules.hideChoices). */
+enum HideOption: Int, AppEnum {
+    case days3 = 3, days7 = 7, days14 = 14, never = 0
+
+    static var typeDisplayRepresentation: TypeDisplayRepresentation = "Ausblenden"
+    static var caseDisplayRepresentations: [HideOption: DisplayRepresentation] = [
+        .days3: "nach 3 Tagen", .days7: "nach 7 Tagen", .days14: "nach 14 Tagen", .never: "nie",
+    ]
+}
+
+/** Gemeinsame Sicht auf alle Einrichtungs-Intents. */
 protocol KidConfiguration: WidgetConfigurationIntent {
     var kidId: String { get }
     /** Gewählte Bereiche des Sammelwidgets in fester Reihenfolge; leer = alle (auch bei allen anderen Widgets). */
@@ -68,6 +78,16 @@ protocol KidConfiguration: WidgetConfigurationIntent {
     var compactOn: Bool { get }
     /** Hausübungen (auch im Sammelwidget) mit den überfälligen. */
     var overdueOn: Bool { get }
+    /** Entschuldigte Abwesenheiten (auch im Sammelwidget) nach so vielen Tagen ausblenden, 0 = nie. */
+    var hideExcusedDays: Int { get }
+    /** Gelesene Mitteilungen (auch im Sammelwidget) nach so vielen Tagen ausblenden, 0 = nie. */
+    var hideReadDays: Int { get }
+}
+
+/** Widgets ohne diese Einstellung bekommen die Vorgabe. */
+extension KidConfiguration {
+    var hideExcusedDays: Int { Rules.hideExcusedDays }
+    var hideReadDays: Int { Rules.hideReadDays }
 }
 
 struct KidConfigIntent: KidConfiguration {
@@ -121,6 +141,46 @@ struct HomeworkConfigIntent: KidConfiguration {
     var overdueOn: Bool { overdue }
 }
 
+struct AbsencesConfigIntent: KidConfiguration {
+    static var title: LocalizedStringResource = "Abwesenheiten einrichten"
+    static var description = IntentDescription("Welches Kind das Widget zeigt und wann entschuldigte Abwesenheiten verschwinden.")
+
+    @Parameter(title: "Kind")
+    var kid: KidEntity?
+
+    /** Ältere Widgets ohne diesen Wert: nach 7 Tagen. */
+    @Parameter(title: "Entschuldigte ausblenden", default: .days7)
+    var hideExcused: HideOption
+
+    init() {}
+
+    var kidId: String { kid?.id ?? WidgetSpec.all }
+    var sectionKeys: [String] { [] }
+    var compactOn: Bool { false }
+    var overdueOn: Bool { false }
+    var hideExcusedDays: Int { hideExcused.rawValue }
+}
+
+struct MessagesConfigIntent: KidConfiguration {
+    static var title: LocalizedStringResource = "Mitteilungen einrichten"
+    static var description = IntentDescription("Welches Kind das Widget zeigt und wann gelesene Mitteilungen verschwinden.")
+
+    @Parameter(title: "Kind")
+    var kid: KidEntity?
+
+    /** Ältere Widgets ohne diesen Wert: nach 14 Tagen. */
+    @Parameter(title: "Gelesene ausblenden", default: .days14)
+    var hideRead: HideOption
+
+    init() {}
+
+    var kidId: String { kid?.id ?? WidgetSpec.all }
+    var sectionKeys: [String] { [] }
+    var compactOn: Bool { false }
+    var overdueOn: Bool { false }
+    var hideReadDays: Int { hideRead.rawValue }
+}
+
 struct CombinedConfigIntent: KidConfiguration {
     static var title: LocalizedStringResource = "Sammelwidget einrichten"
     static var description = IntentDescription("Kind und Bereiche des Sammelwidgets – ohne Auswahl zeigt es alle Bereiche.")
@@ -139,10 +199,18 @@ struct CombinedConfigIntent: KidConfiguration {
     @Parameter(title: "Überfällige Hausübungen zeigen (bis 7 Tage)", default: false)
     var overdue: Bool
 
+    @Parameter(title: "Entschuldigte ausblenden", default: .days7)
+    var hideExcused: HideOption
+
+    @Parameter(title: "Gelesene ausblenden", default: .days14)
+    var hideRead: HideOption
+
     init() {}
 
     var compactOn: Bool { compact }
     var overdueOn: Bool { overdue }
+    var hideExcusedDays: Int { hideExcused.rawValue }
+    var hideReadDays: Int { hideRead.rawValue }
 
     var kidId: String { kid?.id ?? WidgetSpec.all }
 

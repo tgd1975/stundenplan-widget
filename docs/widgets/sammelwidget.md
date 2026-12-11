@@ -59,6 +59,10 @@ Die Farben und Zeichen sind dieselben wie im eigenen Widget des Bereichs:
 - **Kompakt – eine Zeile je Stunde:** Beim Sammelwidget ist es am Anfang eingeschaltet, anders als
   beim Stundenplan-Widget. Du kannst es ausschalten, dann hat jede Stunde zwei Zeilen (unter Linux zeigt die Zeile dann nur den Beginn der Stunde).
 - **Überfällige Hausübungen zeigen (bis 7 Tage):** gilt für die Hausübungen im Sammelwidget.
+- **Entschuldigte ausblenden:** gilt für die [Abwesenheiten](abwesenheiten.md#einstellungen) im
+  Sammelwidget. Am Anfang sind es 7 Tage.
+- **Gelesene ausblenden:** gilt für die [Mitteilungen](mitteilungen.md#einstellungen) im
+  Sammelwidget. Am Anfang sind es 14 Tage.
 
 ## Je Plattform
 

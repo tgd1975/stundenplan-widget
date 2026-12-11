@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
+import untis as u
 import konfig
 import schluessel
 import abruf
@@ -93,7 +94,8 @@ def widget_height(cfg: konfig.Config, states: dict, w: konfig.Widget, now: dt.da
         if len(kids) > 1:
             specs = [k.key for k in kids]
     return max(conky.text_height(conky.render(cfg, states, widget, spec, now, w.font, w.width, rotate=10 ** 9,
-                                  dark=w.theme != konfig.THEME_HELL, sections=w.sections, one_line=w.compact, overdue=w.overdue).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
+                                  dark=w.theme != konfig.THEME_HELL, sections=w.sections, one_line=w.compact, overdue=w.overdue,
+                                  hide_excused=w.hideExcused, hide_read=w.hideRead).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
         + height_corrections().get(w.name, 0)
 
 
@@ -368,8 +370,18 @@ def conky_output(args, layout=True):
     except (AttributeError, ValueError):
         pass
     cfg = konfig.load_config()
-    kind = args.kind if args.kind is not None else next((w.kind for w in cfg.widgets or [] if w.name == args.name),
-                                                        "alle")
+    # Was das Widget zeigt, steht in seinen Einstellungen, nicht im Befehl der Conky-Datei: Conky schneidet lange Befehle in
+    # ${texeci} ab (conky.COMMAND_MAX). Optionen gehen vor, wenn sie angegeben sind (von Hand, oder Dateien älterer Versionen).
+    own = next((w for w in cfg.widgets or [] if w.name == args.name), None)
+    mine = own or konfig.Widget(args.name, widget="stundenplan", kind="alle")
+
+    def pick(value, default):
+        return default if value is None else value
+    widget = konfig.WIDGETS.get(pick(args.widget, mine.widget), "overview")
+    kind = pick(args.kind, mine.kind)
+    height = pick(args.height, mine.height)
+    hide_excused = u.hide_days(args.entschuldigte_ausblenden, own.hideExcused if own else u.HIDE_EXCUSED_DAYS)
+    hide_read = u.hide_days(args.gelesene_ausblenden, own.hideRead if own else u.HIDE_READ_DAYS)
     states = {a.id: abruf.load_state(a) for a in cfg.accounts}
     loading = abruf.lock_active()
     if cfg.complete and not loading and any(abruf.account_needs_refresh(cfg, a) for a in cfg.accounts if a.complete):
@@ -381,13 +393,16 @@ def conky_output(args, layout=True):
             loading = True
         except OSError:
             pass
-    text = conky.render(cfg, states, konfig.WIDGETS[args.widget], kind, konfig.now(), args.font, args.width, args.rotate, loading,
-                  dark=not args.hell, height=args.height, sections=args.bereiche, one_line=args.kompakt, overdue=args.ueberfaellig)
-    if args.datei:
-        konfig.write_private(Path(args.datei), text)
+    text = conky.render(cfg, states, widget, kind, konfig.now(), pick(args.font, mine.font), pick(args.width, mine.width),
+                        pick(args.rotate, mine.rotate), loading, dark=not (args.hell or mine.theme == konfig.THEME_HELL),
+                        height=height, sections=args.bereiche or mine.sections, one_line=args.kompakt or mine.compact,
+                        overdue=args.ueberfaellig or mine.overdue, hide_excused=hide_excused, hide_read=hide_read)
+    target = args.datei or (konfig.output_file(args.name) if args.anzeige and args.name else "")
+    if target:
+        konfig.write_private(Path(target), text)
     else:
         print(text, flush=True)
-    if args.name and not args.height and cfg.layout != "frei":
+    if args.name and not height and cfg.layout != "frei":
         try:
             learn_height(args.name, conky.text_height(text.split("\n")) + conky.WINDOW_EXTRA_H)
         except OSError:
@@ -415,7 +430,6 @@ def render_widget_file(f: Path) -> bool:
         if not m:
             return False
         p = argparse.ArgumentParser(add_help=False, exit_on_error=False)
-        widget_args(p, kind_default=None)
         conky_args(p)
         conky_output(p.parse_args(shlex.split(m.group(1))), layout=False)
         return True
@@ -519,11 +533,15 @@ def read_conkyrc(name: str, f: Path) -> konfig.Widget:
             return conv(m.group(1)) if m else default
         except ValueError:
             return default
-    m = re.search(r"\$\{(?:execpi|texeci) \d+ (.*?)\}(?:\$\{catp [^}]*\})?\s*$", t, re.M)
-    try:
-        cmd = shlex.split(m.group(1)) if m else []
-    except ValueError:
-        cmd = []
+    cmd = []
+    # erst die Kommentarzeile mit den Optionen, dann der Befehl: bei Dateien älterer Versionen stehen sie dort, und eine von
+    # Hand in den Befehl geschriebene Option geht vor
+    for pattern in (rf"^{conky.OPTIONS_PREFIX}(.*)$", r"\$\{(?:execpi|texeci) \d+ (.*?)\}(?:\$\{catp [^}]*\})?\s*$"):
+        m = re.search(pattern, t, re.M)
+        try:
+            cmd += shlex.split(m.group(1)) if m else []
+        except ValueError:
+            pass
     opt = {a: cmd[i + 1] for i, a in enumerate(cmd[:-1]) if a.startswith("-")}
 
     def num(key, default):
@@ -532,6 +550,7 @@ def read_conkyrc(name: str, f: Path) -> konfig.Widget:
                kind=opt.get("-k", "alle"), position=val(r"alignment = '(\w+)'", "top_right"),
                gapX=val(r"gap_x = (\d+)", 40, int), gapY=val(r"gap_y = (\d+)", 70, int),
                width=num("--width", 320), font=opt.get("--font", "DejaVu Sans"), rotate=num("--rotate", 20),
+               height=num("--height", 0),
                theme=konfig.THEME_HELL if "--hell" in cmd else konfig.THEME_DUNKEL, sections=konfig.norm_sections(opt.get("--bereiche", "")),
                compact="--kompakt" in cmd, overdue="--ueberfaellig" in cmd)
     if w.position not in POSITIONS:
@@ -629,6 +648,7 @@ def update_widget(cfg: konfig.Config, w: konfig.Widget, **changes) -> konfig.Wid
         restart_widgets([w.file])   # Conky liest Position, Farben und Höhe nur beim Start
     else:
         apply_layout(cfg)           # schreibt jede geänderte Datei, auch die von w, und startet sie neu
+    render_widget_file(w.file)      # sofort neu zeichnen: „… ausblenden“ ändert die Conky-Datei nicht
     return w
 
 
@@ -720,19 +740,31 @@ BEREICHE_HELP = ("nur sammel: Bereiche mit Komma, z. B. stundenplan,klassenbuch,
 
 def widget_args(sp, default="stundenplan", kind_default="alle"):
     sp.add_argument("-w", "--widget", default=default, choices=sorted(konfig.WIDGETS), metavar="ART",
-                    help="stundenplan, hausuebungen, tests, klassenbuch, abwesenheiten, mitteilungen, sammel, "
-                         "uebersicht")
+                    help="stundenplan, naechste, hausuebungen, tests, klassenbuch, abwesenheiten, mitteilungen, "
+                         "sammel, uebersicht")
     sp.add_argument("-k", "--kind", default=kind_default, help="Vorname, ID oder 'alle' (wechselt automatisch)")
     sp.add_argument("--bereiche", default="", help=BEREICHE_HELP)
     sp.add_argument("--kompakt", action="store_true", help="stundenplan, sammel: kompakte Sicht")
     sp.add_argument("--ueberfaellig", action="store_true", help="hausuebungen, sammel: auch überfällige Hausübungen zeigen")
+    hide_options(sp)
+
+
+def hide_options(sp):
+    """Optionen zu „Entschuldigte ausblenden“ und „Gelesene ausblenden“; None = nicht angegeben (Einstellung bzw. Vorgabe)."""
+    sp.add_argument("--entschuldigte-ausblenden", type=int, choices=u.HIDE_CHOICES, metavar="TAGE",
+                    help="abwesenheiten, sammel: wann entschuldigte verschwinden – 3, 7 (Vorgabe) oder 14 Tage, 0 = nie")
+    sp.add_argument("--gelesene-ausblenden", type=int, choices=u.HIDE_CHOICES, metavar="TAGE",
+                    help="mitteilungen, sammel: wann gelesene verschwinden – 3, 7 oder 14 (Vorgabe) Tage, 0 = nie")
 
 
 def conky_args(c):
-    c.add_argument("--font", default="DejaVu Sans")
-    c.add_argument("--width", type=int, default=320)
-    c.add_argument("--rotate", type=int, default=20, help="Sekunden je Kind bei -k alle")
+    """Alle Optionen des Befehls conky. Was nicht angegeben ist (None), kommt aus den Einstellungen des Widgets --name."""
+    widget_args(c, default=None, kind_default=None)
+    c.add_argument("--font")
+    c.add_argument("--width", type=int)
+    c.add_argument("--rotate", type=int, help="Sekunden je Kind bei -k alle")
     c.add_argument("--hell", action="store_true", help="helles Conky-Design (für die Akzentfarben)")
-    c.add_argument("--height", type=int, default=0, help="feste Fensterhöhe in px (kürzt den Inhalt)")
-    c.add_argument("--name", default="", help=argparse.SUPPRESS)   # Widget-Name, zum Messen des Fensters
-    c.add_argument("--datei", default="", help=argparse.SUPPRESS)  # Inhalt in diese Datei statt auf stdout
+    c.add_argument("--height", type=int, help="feste Fensterhöhe in px (kürzt den Inhalt)")
+    c.add_argument("--name", default="", help=argparse.SUPPRESS)   # Widget-Name: Einstellungen, Ausgabe, Messen des Fensters
+    c.add_argument("--anzeige", action="store_true", help=argparse.SUPPRESS)   # Inhalt in die Datei, die das Widget --name liest
+    c.add_argument("--datei", default="", help=argparse.SUPPRESS)  # … in diese Datei (Befehl älterer Versionen)

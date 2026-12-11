@@ -1,7 +1,7 @@
 # iPhone und iPad
 
-Nach dieser Seite zeigen Widgets auf deinem iPhone oder iPad Stundenplan, Hausübungen, Tests,
-Klassenbucheinträge, Abwesenheiten und Mitteilungen. Die App gibt es nicht im App Store. Du
+Nach dieser Seite zeigen Widgets auf deinem iPhone oder iPad Stundenplan, die nächste Stunde,
+Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten und Mitteilungen. Die App gibt es nicht im App Store. Du
 installierst sie von einem Computer aus mit dem Programm AltStore.
 
 <!-- geprueft: iphone -->
@@ -48,15 +48,27 @@ Du brauchst:
 
 1. Drück lange auf eine freie Stelle und tippe auf **Bearbeiten** → **Widget hinzufügen**. Unter
    iOS 17 tippst du oben links auf **+**.
-2. Such **Stundenplan**. Dort stehen Stundenplan, Hausübungen, Tests, Klassenbucheinträge,
-   Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget) und Übersicht.
+2. Such **Stundenplan**. Dort stehen Stundenplan, Nächste Stunde, Hausübungen, Tests,
+   Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget) und Übersicht.
 3. Wische zur Größe **mittel** oder **groß** und tippe auf **Widget hinzufügen**. Auf dem iPad
-   gibt es auch **extra groß**.
+   gibt es auch **extra groß**. **Nächste Stunde** gibt es nur in **klein** und **mittel**.
 4. Drück lange auf das Widget und tippe auf **Widget bearbeiten**.
 5. Wähle bei **Kind** ein Kind oder **Alle**. Mit nur einem Kind gilt dieses fest.
 6. Beim Stundenplan kannst du **Kompakt – eine Zeile je Stunde** einschalten. Bei den Hausübungen
    gibt es **Überfällige Hausübungen zeigen (bis 7 Tage)**. Das Sammelwidget hat beide Schalter,
    dazu die **Bereiche**. Dort ist **Kompakt** schon eingeschaltet.
+7. Bei den Abwesenheiten wählst du unter **Entschuldigte ausblenden**, wann Entschuldigtes
+   verschwindet. Bei den Mitteilungen heißt die Wahl **Gelesene ausblenden**. Das Sammelwidget hat
+   beide.
+
+### Nächste Stunde
+
+Was das Widget zeigt, steht unter [Nächste Stunde](../widgets/naechste-stunde.md). Auf dem iPhone
+hat es zwei Besonderheiten:
+
+- **Klein** zeigt Jetzt (in der Pause: Pause) und Dann. Es erscheint auch in **StandBy**. **Mittel**
+  zeigt alle Zeilen.
+- Ein Tippen öffnet die App. Das Kind wählst du wie bei den anderen Widgets.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie
 aussehen, zeigt die App unter **Vorschau der Widgets**. Zwei gleiche Widgets mit derselben

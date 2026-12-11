@@ -26,11 +26,13 @@ namespace StundenplanWidget
     public class WidgetDef
     {
         public string Id = "";
-        public string Kind = "timetable";      // timetable | homework | exams | classreg | absences | messages | all (Sammel) | overview
+        public string Kind = "timetable";      // timetable | next (Nächste Stunde) | homework | exams | classreg | absences | messages | all (Sammel) | overview
         public string ChildKey = "";           // "<Zugang>:<Schüler-ID>", "" = alle
         public List<string> Sections = new List<string>();   // Sammel: gewählte Bereiche, leer = alle
         public bool Compact;                   // Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“
         public bool Overdue;                   // Hausübungen und Sammel: auch überfällige zeigen
+        public int HideExcused = Views.HideExcusedDays;   // Abwesenheiten und Sammel: entschuldigte nach … Tagen ausblenden, 0 = nie
+        public int HideRead = Views.HideReadDays;         // Mitteilungen und Sammel: gelesene nach … Tagen ausblenden, 0 = nie
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
         public int Height;                     // 0 = so hoch wie der Inhalt, sonst fest (kürzt ganze Einträge)
         public bool TopMost;
@@ -48,12 +50,14 @@ namespace StundenplanWidget
     /// Format: Zeilen "schlüssel=wert"; Zugänge als account.<id>.<feld>, Widgets als widget.<id>.<feld>
     /// (sections: Bereiche des Sammelwidgets, kommagetrennt, leer = alle;
     /// compact und overdue: 1 = ein, 0 = aus; fehlt die Zeile, gilt bei overdue aus und bei compact die Vorgabe der Art:
-    /// beim Sammelwidget ein, sonst aus),
+    /// beim Sammelwidget ein, sonst aus;
+    /// hideExcused und hideRead: Tage, nach denen entschuldigte Abwesenheiten bzw. gelesene Mitteilungen ausgeblendet
+    /// werden, 0 = nie; fehlt die Zeile, gilt 7 bzw. 14),
     /// Anzeigenamen als alias.<zugang>:<schüler-id>, Geburtstage als birthday.<zugang>:<schüler-id>.
     public class Config
     {
         public const int MinWidth = 220, MaxWidth = 700, MinHeight = 120, MaxHeight = 1600, DefaultFixedHeight = 420;
-        public static readonly string[] Kinds = { "timetable", "homework", "exams", "classreg", "absences", "messages", "all", "overview" };
+        public static readonly string[] Kinds = { "timetable", "next", "homework", "exams", "classreg", "absences", "messages", "all", "overview" };
 
         public List<Account> Accounts = new List<Account>();
         public List<WidgetDef> Widgets = new List<WidgetDef>();
@@ -81,6 +85,7 @@ namespace StundenplanWidget
             switch (kind)
             {
                 case "timetable": return Texte.AppNameKurz;
+                case "next": return Texte.BereichNaechsteStunde;
                 case "homework": return Texte.BereichHausuebungen;
                 case "exams": return Texte.BereichTests;
                 case "classreg": return Texte.BereichKlassenbuch;
@@ -218,6 +223,8 @@ namespace StundenplanWidget
                         case "sections": w.Sections = ParseSections(v); break;
                         case "compact": w.Compact = v.Trim() == "1"; compactGelesen.Add(w.Id); break;
                         case "overdue": w.Overdue = v.Trim() == "1"; break;
+                        case "hideExcused": w.HideExcused = Views.HideDays(ToInt(v, -1), Views.HideExcusedDays); break;
+                        case "hideRead": w.HideRead = Views.HideDays(ToInt(v, -1), Views.HideReadDays); break;
                         case "x": w.X = ToInt(v, int.MinValue); break;
                         case "y": w.Y = ToInt(v, int.MinValue); break;
                         case "width": w.Width = Clamp(ToInt(v, 300), MinWidth, MaxWidth); break;
@@ -368,6 +375,7 @@ namespace StundenplanWidget
                 string p = "widget." + x.Id + ".";
                 w(p + "kind", x.Kind); w(p + "child", x.ChildKey); w(p + "sections", string.Join(",", x.Sections.ToArray()));
                 w(p + "compact", x.Compact ? "1" : "0"); w(p + "overdue", x.Overdue ? "1" : "0");
+                w(p + "hideExcused", x.HideExcused); w(p + "hideRead", x.HideRead);
                 w(p + "x", x.X); w(p + "y", x.Y); w(p + "width", x.Width); w(p + "height", x.Height); w(p + "topmost", x.TopMost ? "1" : "0");
             }
             string tmp = FilePath + ".tmp";

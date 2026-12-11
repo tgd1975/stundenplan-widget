@@ -128,9 +128,12 @@ struct WidgetView: View {
 
     private var header: some View {
         HStack(alignment: .center, spacing: 6) {
-            Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1).layoutPriority(1)
+            // Reicht der Platz nicht, bleibt das Datum ganz: Der Titel wird erst kleiner, dann mit „…“ gekürzt
+            Text(screen.title).font(.system(size: 18, weight: .bold)).lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .foregroundStyle(screen.theme.isVivid ? accent : tokens.ink)
-            Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1)
+                .layoutPriority(1)
+            Text(screen.date).font(.system(size: 13)).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
             Spacer(minLength: 4)
             if let image = Decor.image(screen.theme.ornament) {
                 Image(nsImage: image).resizable().interpolation(.high).scaledToFit().frame(width: 32, height: 32)
@@ -183,7 +186,7 @@ struct WidgetRow: View {
 
     private var barColor: Color {
         if row.strike { return tokens.cancel }
-        if row.current { return tokens.accent }
+        if row.barUsesAccent { return tokens.accent }   // ein Status (Änderung, Prüfung) vor „läuft“
         return tokens.color(row.bar) ?? .clear
     }
 
@@ -195,6 +198,8 @@ struct WidgetRow: View {
         Group {
             switch row.type {
             case .lesson: lesson
+            case .next: next
+            case .heading: heading
             case .item: item
             case .section: section
             case .more, .note: note
@@ -237,6 +242,45 @@ struct WidgetRow: View {
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /**
+     * „Nächste Stunde“ (Aufbau wie auf dem iPhone): links das Wort (Jetzt, Pause, Dann, Danach), daneben das Fach – bei Entfall
+     * durchgestrichen und rot – mit Lehrkraft und Raum, darunter Zeit und Änderung. ⇄ und ✗ stehen immer mit dem Wort (`Row.change`,
+     * rechts „✗ Entfall“).
+     */
+    private var next: some View {
+        HStack(alignment: .top, spacing: 6) {
+            bar
+            Text(row.left).font(.system(size: 12)).foregroundStyle(muted).frame(width: 46, alignment: .leading)
+                .lineLimit(1).minimumScaleFactor(0.8).padding(.top, 2)
+            VStack(alignment: .leading, spacing: 1) {
+                HStack(spacing: 5) {
+                    Text(row.title).font(.system(size: 15, weight: .bold)).strikethrough(row.strike)
+                        .foregroundStyle(tokens.color(row.titleAccent) ?? ink).lineLimit(1)
+                    if !row.detail.isEmpty { Text(row.detail).font(.system(size: 12)).foregroundStyle(muted).lineLimit(1) }
+                    Spacer(minLength: 2)
+                    if !row.right.isEmpty {
+                        Text(row.right).font(.system(size: 14)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1).fixedSize()
+                    }
+                }
+                if !row.when.isEmpty || !row.change.isEmpty { timing }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /** Zeit („2. Stunde, bis 09:35“, „morgen 07:50“) und Änderung (orange) in einer Zeile. */
+    private var timing: some View {
+        let when = Text(row.when).foregroundColor(muted)
+        let change = Text((row.when.isEmpty ? "" : " · ") + row.change).foregroundColor(tokens.change)
+        return (row.change.isEmpty ? when : row.when.isEmpty ? change : when + change).font(.system(size: 12)).lineLimit(2)
+    }
+
+    /** Überschrift von „Nächste Stunde“ („Schluss für heute“, „Keine Stunden bis Mo 14.12.“): fett in `ink`. */
+    private var heading: some View {
+        Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(tokens.ink)
+            .fixedSize(horizontal: false, vertical: true).padding(.top, 2).frame(maxWidth: .infinity, alignment: .leading)
+    }
+
     /** Abschnittsüberschrift der Liste (Sammel): fett in `accent`, mit Luft darüber. */
     private var section: some View {
         Text(row.title).font(.system(size: 13, weight: .bold)).foregroundStyle(tokens.accent).lineLimit(1)
@@ -266,8 +310,7 @@ struct WidgetRow: View {
                             .frame(width: 20, height: 17)
                             .offset(y: -14 * CGFloat(Zeilensymbol.anhebung(row.icon)))
                     }
-                    Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(row.title).font(.system(size: 14, weight: .bold)).foregroundStyle(ink).lineLimit(1)
                     Spacer(minLength: 2)
                     if !row.right.isEmpty {
                         Text(row.right).font(.system(size: 12)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)

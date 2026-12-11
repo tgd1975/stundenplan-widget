@@ -10,7 +10,7 @@
 [![Release](https://img.shields.io/github/v/release/tgd1975/stundenplan-widget?include_prereleases&label=Release)](https://github.com/tgd1975/stundenplan-widget/releases)
 
 Widgets für **Windows**, **Mac**, **Android**, **iPhone** und **Linux** mit Daten aus **WebUntis**: Stundenplan
-(heute, nach der letzten Stunde der nächste Schultag), Hausübungen, Tests, Klassenbucheinträge,
+(heute, nach der letzten Stunde der nächste Schultag), die nächste Stunde (Jetzt, Pause, Dann, Danach), Hausübungen, Tests, Klassenbucheinträge,
 Abwesenheiten, Mitteilungen, ein Sammelwidget als Liste und eine Übersicht mit dem
 Wichtigsten. Für Schüler- und Eltern-Konten, auch mit
 mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburtstage aufgreift.
@@ -44,8 +44,8 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 | [`docs/feste/`](docs/feste/README.md) | Regeln für alle Feste und je Fest ein Konzept zur fachkundigen Durchsicht: Weihnachten, Chanukka, Ramadan und Zuckerfest (nur im Repo) |
 | [`tools/`](tools/) | Mock-WebUntis-Server für Tests, Generatoren für Schmuckbilder und Logo |
 
-> Inoffizielles Projekt, nicht mit der Untis GmbH verbunden oder von ihr unterstützt.
-> „Untis“ und „WebUntis“ sind Marken bzw. Produkte der Untis GmbH. Die Widgets nutzen den
+> stundenplan-widget ist ein eigenes Projekt und nicht von Untis.
+> Untis und WebUntis sind Marken der Untis GmbH. Die Widgets nutzen den
 > eigenen WebUntis-Zugang der Nutzerin/des Nutzers; Zugangsdaten bleiben auf dem Gerät.
 
 ## Lizenz

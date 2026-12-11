@@ -36,6 +36,8 @@ struct ScreenView: View {
     private var tokens: TokenColors { TokenColors.of(screen.theme, dark: scheme == .dark) }
     private var accent: Color { tokens.accent }
     private var compact: Bool { family == .systemMedium || family == .systemSmall }
+    /** Klein (auch in StandBy): nur „Nächste Stunde“, mit dem Kopf ohne Datum, der Kindwahl in einer eigenen Zeile und ohne Links (ein Tippen öffnet die App). */
+    private var small: Bool { family == .systemSmall }
 
     /**
      * Wie viele Zeilen passen, bestimmt die verfügbare Höhe: `ViewThatFits` nimmt die erste Fassung mit den meisten
@@ -70,16 +72,28 @@ struct ScreenView: View {
 
     /** Eine Fassung mit höchstens `limit` Zeilen (mindestens eine); ohne eigene Höhe, damit `ViewThatFits` messen kann. */
     private func content(_ limit: Int) -> some View {
-        let (shown, more, dropped) = Present.fit(screen.rows, max(1, limit), focus: screen.focus)
+        let shown: [Row]
+        let more: Int
+        let dropped: [String]
+        if kind == .next {
+            shown = Present.fitNext(screen.rows, small: small, limit: limit)   // „Nächste Stunde“: keine „+ N weitere“
+            more = 0
+            dropped = []
+        } else {
+            let fitted = Present.fit(screen.rows, max(1, limit), focus: screen.focus)
+            shown = fitted.shown
+            more = fitted.hidden
+            dropped = fitted.errors
+        }
         return VStack(alignment: .leading, spacing: compact ? 3 : 4) {
             header
-            if !compact && !screen.kidName.isEmpty { kidRow }
+            if (!compact || small) && !screen.kidName.isEmpty { kidRow }
             Rectangle().fill(tokens.line).frame(height: 1)
             if screen.rows.isEmpty {
                 empty
             } else {
                 ForEach(Array(shown.enumerated()), id: \.offset) { _, row in
-                    Link(destination: Links.open(row.accountId)) { RowView(row: row, tokens: tokens, compact: compact) }
+                    rowLink(row)
                 }
                 if !compact && more > 0 {
                     Text(Texte.weitereN(more)).font(.caption).foregroundStyle(tokens.muted)
@@ -91,6 +105,16 @@ struct ScreenView: View {
     }
 
     // ------------------------------------------------------------------ Teile
+
+    /** Eine Zeile als Link auf WebUntis des Zugangs; im kleinen Widget gibt es keine Links, dort öffnet ein Tippen die App. */
+    @ViewBuilder
+    private func rowLink(_ row: Row) -> some View {
+        if small {
+            RowView(row: row, tokens: tokens, compact: compact, small: true)
+        } else {
+            Link(destination: Links.open(row.accountId)) { RowView(row: row, tokens: tokens, compact: compact) }
+        }
+    }
 
     @ViewBuilder
     private func tap<Content: View>(_ intent: some AppIntent, @ViewBuilder _ content: () -> Content) -> some View {
@@ -110,16 +134,13 @@ struct ScreenView: View {
                         .minimumScaleFactor(0.75)
                         .foregroundStyle(screen.theme.isVivid ? accent : tokens.ink)
                         .layoutPriority(2)
-                    Text(screen.date).font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
+                    if !small { Text(screen.date).font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize() }
                 }
             }
             Spacer(minLength: 4)
-            if compact && !screen.kidName.isEmpty { kidControls(short: true).layoutPriority(1) }
-            if !screen.theme.ornament.isEmpty, let img = UIImage(named: screen.theme.ornament) {
-                Image(uiImage: img).resizable().scaledToFit().frame(width: compact ? 20 : 26, height: compact ? 20 : 26)
-                    .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
-                    .accessibilityHidden(true)
-            }
+            if compact && !small && !screen.kidName.isEmpty { kidControls(short: true).layoutPriority(1) }
+            // Klein: das Schmuckbild steht in der Kindzeile; neben dem Titel ließe es für „Nächste Stunde“ keinen Platz
+            if !small { ornament(size: compact ? 20 : 26) }
             tap(RefreshIntent()) {
                 Image(systemName: "arrow.clockwise").font(.caption.weight(.semibold)).foregroundStyle(tokens.muted)
                     .accessibilityLabel(Texte.a11yAktualisieren)
@@ -127,7 +148,29 @@ struct ScreenView: View {
         }
     }
 
-    private var kidRow: some View { kidControls(short: false) }
+    /** Das Schmuckbild der Farbvorlage (Fest, Jahreszeit), falls sie eines hat. */
+    @ViewBuilder
+    private func ornament(size: CGFloat) -> some View {
+        if !screen.theme.ornament.isEmpty, let img = UIImage(named: screen.theme.ornament) {
+            Image(uiImage: img).resizable().scaledToFit().frame(width: size, height: size)
+                .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 4 }
+                .accessibilityHidden(true)
+        }
+    }
+
+    /** Klein: ◀ Name 1/2 ▶ links, das Schmuckbild rechts (Kopf und Schmuckbild zusammen kürzten den Titel); sonst die Kindwahl allein. */
+    @ViewBuilder
+    private var kidRow: some View {
+        if small {
+            HStack(spacing: 4) {
+                kidControls(short: true)
+                Spacer(minLength: 0)
+                ornament(size: 18)
+            }
+        } else {
+            kidControls(short: false)
+        }
+    }
 
     /**
      * ◀ Name 1/2 ▶. Groß über die volle Breite: Pfeile in `accent` an den Rändern, Name und „1/2“ mittig. Kompakt
@@ -184,7 +227,8 @@ struct ScreenView: View {
                     Text(Texte.weitereN(more)).font(.caption).foregroundStyle(tokens.muted).lineLimit(1).fixedSize()
                 }
                 Spacer(minLength: 0)
-                Text(screen.status).font(.caption2).foregroundStyle(tokens.muted).lineLimit(1)
+                // Klein: der Stand nur, wenn die Daten vom Vortag sind (`Screen.statusOld`, „Stand gestern 16:30“)
+                if !small || screen.statusOld { Text(screen.status).font(.caption2).foregroundStyle(tokens.muted).lineLimit(1) }
             }
         }
     }
@@ -194,6 +238,8 @@ struct RowView: View {
     let row: Row
     let tokens: TokenColors
     let compact: Bool
+    /** Klein (systemSmall): „Nächste Stunde“ ohne Beschriftungsspalte und ohne Lehrkraft (`nextSmall`). */
+    var small = false
 
     /**
      * Vergangenes, Erledigtes und der Rest einer entfallenen Stunde in `faded` (RFE-3). Ein Status behält seine Farbe:
@@ -207,7 +253,7 @@ struct RowView: View {
 
     private var barColor: Color {
         if row.strike { return tokens.cancel }
-        if row.current { return tokens.accent }
+        if row.barUsesAccent { return tokens.accent }   // ein Status (Änderung, Prüfung) vor „läuft“
         return tokens.color(row.bar) ?? .clear
     }
 
@@ -219,6 +265,8 @@ struct RowView: View {
         Group {
             switch row.type {
             case .lesson: lesson
+            case .next: if small { nextSmall } else { nextLine }
+            case .heading: heading
             case .item: item
             case .section: section
             case .more, .note: note
@@ -260,6 +308,89 @@ struct RowView: View {
             Text(row.right).font(.caption2.weight(.medium)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1)
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /**
+     * „Nächste Stunde“: links das Wort (Jetzt, Pause, Dann, Danach), daneben das Fach – bei Entfall durchgestrichen und rot – mit
+     * Lehrkraft und Raum, darunter Zeit und Änderung. ⇄ und ✗ stehen immer mit dem Wort (`Row.change`, rechts „✗ Entfall“).
+     */
+    private var nextLine: some View {
+        HStack(alignment: .top, spacing: 6) {
+            bar
+            Text(row.left).font(.caption2).foregroundStyle(muted).frame(width: 40, alignment: .leading)
+                .lineLimit(1).minimumScaleFactor(0.8).padding(.top, 1)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 4) {
+                    Text(row.title).font(.caption.weight(.semibold)).strikethrough(row.strike)
+                        .foregroundStyle(tokens.color(row.titleAccent) ?? ink).lineLimit(1)
+                    if !row.detail.isEmpty { Text(row.detail).font(.caption2).foregroundStyle(muted).lineLimit(1).layoutPriority(-1) }
+                    Spacer(minLength: 2)
+                    if !row.right.isEmpty {
+                        Text(row.right).font(.caption2.weight(.medium)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1).fixedSize()
+                    }
+                }
+                if !row.when.isEmpty || !row.change.isEmpty { timing }
+            }
+        }
+        .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /**
+     * „Nächste Stunde“ in Klein (wie Android klein): Zeile 1 Fach (fett, nie gekürzt, bei Entfall durchgestrichen und rot) mit dem
+     * Raum rechts, Zeile 2 das Wort und die Zeit oder Änderung („Jetzt · bis 10:35“, „Dann · ⇄ Raum 203 statt 101“, „Dann · ✗ Entfall“;
+     * Zeichen und Wort stehen ganz, notfalls auf zwei Zeilen), keine Lehrkraft. Die Pause ist eine Zeile: „Pause bis 09:50“.
+     */
+    @ViewBuilder
+    private var nextSmall: some View {
+        if row.key == "pause" {
+            HStack(alignment: .top, spacing: 6) {
+                bar
+                Text(row.left + " " + row.title).font(.caption.weight(.semibold)).foregroundStyle(muted).lineLimit(1)
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        } else {
+            HStack(alignment: .top, spacing: 6) {
+                bar
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 4) {
+                        Text(row.title).font(.caption.weight(.semibold)).strikethrough(row.strike)
+                            .foregroundStyle(tokens.color(row.titleAccent) ?? ink).lineLimit(1).minimumScaleFactor(0.7)
+                            .layoutPriority(1)
+                        Spacer(minLength: 2)
+                        if !row.strike && !row.right.isEmpty {
+                            Text(row.right).font(.caption2.weight(.medium)).foregroundStyle(tinted(row.rightAccent)).lineLimit(1).fixedSize()
+                        }
+                    }
+                    smallDetail
+                }
+            }
+            .fixedSize(horizontal: false, vertical: true)
+        }
+    }
+
+    /** Zeile 2 in Klein: Wort (muted), Zeit (muted), Änderung oder „✗ Entfall“ (orange bzw. rot), durch „ · “ getrennt. */
+    private var smallDetail: some View {
+        let label = Text(row.left).foregroundColor(muted)
+        let time = row.whenShort.isEmpty ? Text("") : Text(" · " + row.whenShort).foregroundColor(muted)
+        let status: Text
+        if row.strike { status = Text(" · " + row.right).foregroundColor(tokens.cancel) }
+        else if !row.change.isEmpty { status = Text(" · " + row.change).foregroundColor(tokens.change) }
+        else { status = Text("") }
+        return (label + time + status).font(.caption2).lineLimit(2)
+    }
+
+    /** Zeit („2. Stunde, bis 09:35“, „morgen 07:50“) und Änderung (orange) in einer Zeile. */
+    private var timing: some View {
+        let when = Text(row.when).foregroundColor(muted)
+        let change = Text((row.when.isEmpty ? "" : " · ") + row.change).foregroundColor(tokens.change)
+        return (row.change.isEmpty ? when : row.when.isEmpty ? change : when + change).font(.caption2).lineLimit(2)
+    }
+
+    /** Überschrift von „Nächste Stunde“ („Schluss für heute“, „Keine Stunden bis Mo 14.12.“): fett in `ink`. */
+    private var heading: some View {
+        // Klein: kleinere Schrift, bis zu drei Zeilen und nie gekürzt – das Datum („Keine Stunden bis Mo 14.12.“) muss ganz stehen
+        Text(row.title).font(small ? .caption.weight(.bold) : .footnote.weight(.bold)).foregroundStyle(tokens.ink)
+            .lineLimit(small ? 3 : 2).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
     }
 
     /** Abschnittsüberschrift der Liste (Sammel): `abschnitt` (13, Bold; `footnote` ist 13) in `accent`, mit etwas Luft darüber. */

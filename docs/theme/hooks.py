@@ -18,6 +18,7 @@ versionen.ORDNER = str(ROOT)
 # Seite, Titel, ein Satz – für die Karten auf der Startseite und im Überblick
 WIDGETS = [
     ("stundenplan", "Stundenplan", "Dein Schultag mit Entfall, Vertretung und Raumänderungen."),
+    ("naechste-stunde", "Nächste Stunde", "Was jetzt ist und was als Nächstes kommt."),
     ("hausuebungen", "Hausübungen", "Was offen ist und bis wann."),
     ("tests", "Tests", "Die nächsten Tests und Schularbeiten."),
     ("klassenbuch", "Klassenbucheinträge", "Was Lehrkräfte ins Klassenbuch geschrieben haben."),
@@ -30,14 +31,14 @@ MARKE = "<!-- widget-karten -->"
 
 
 def karten(seite: str) -> str:
-    """Die acht Karten, mit Pfaden relativ zur Seite `seite` (Quelldatei unter docs/)."""
+    """Die neun Karten, mit Pfaden relativ zur Seite `seite` (Quelldatei unter docs/)."""
     ordner = posixpath.dirname(seite) or "."
     pfad = lambda ziel: posixpath.relpath(ziel, ordner)
     zeilen = ['<div class="grid cards sw-karten" markdown>', ""]
     for name, titel, satz in WIDGETS:
         ziel = pfad(f"widgets/{name}.md")
         bilder = " ".join(
-            f"![](" + pfad(f"assets/bilder/android-{name}-standard-{modus}.png") + f"#only-{thema})"
+            f"![](" + pfad(f"assets/bilder/android-{name.replace('-', '_')}-standard-{modus}.png") + f"#only-{thema})"
             for modus, thema in (("hell", "light"), ("dunkel", "dark")))
         zeilen += [f"- [{bilder}]({ziel})", "", f"    **[{titel}]({ziel})**: {satz}", ""]
     return "\n".join(zeilen + ["</div>"])
@@ -117,6 +118,24 @@ def artefakt_version(plattform: str) -> str:
     return str(tags[-1][0]) if tags else ""
 
 
+# Plattform -> (Dateiname im Release, Text des Knopfs)
+DOWNLOADS = {
+    "windows": ("StundenplanWidget-Windows-{}.zip", "Für Windows herunterladen (ZIP)"),
+    "android": ("StundenplanWidget-{}.apk", "Für Android herunterladen (APK)"),
+    "iphone": ("StundenplanWidget-iOS-{}.ipa", "Für das iPhone herunterladen (IPA)"),
+    "mac": ("StundenplanWidget-macOS-{}.zip", "Für den Mac herunterladen (ZIP)"),
+    "linux": ("stundenplan-widget-linux-{}.tar.gz", "Für Linux herunterladen (tar.gz)"),
+}
+RELEASES = "https://github.com/tgd1975/stundenplan-widget/releases"
+
+
+def download_knopf(plattform: str, release: Version, aktuell: str) -> str:
+    """Direkt zur Datei: Das neueste Release (vX) enthält von jeder Plattform ihre neueste Version."""
+    datei, beschriftung = DOWNLOADS[plattform]
+    return (f"[:material-download: {beschriftung}]({RELEASES}/download/v{release}/{datei.format(aktuell)})"
+            "{ .md-button .md-button--primary }")
+
+
 def geprueft_zeile(daten: dict, schluessel: str, version: Version, aktuell: str = "") -> str:
     e = daten[schluessel]
     v = Version.lesen(aktuell) or version
@@ -130,7 +149,8 @@ def geprueft_zeile(daten: dict, schluessel: str, version: Version, aktuell: str 
     zeile = (f"Automatisch geprüft {text(e, 'zeile')}. {geraet}\n"
              f"[Geprüfte Geräte](geprueft.md#{schluessel})")
     if aktuell:
-        zeile += f"\n\nAktuell ist Version {aktuell}. [Was ist neu](neu.md)"
+        zeile += (f"\n\nAktuell ist Version {aktuell}. [Was ist neu](neu.md)"
+                  f"\n\n{download_knopf(schluessel, version, aktuell)}")
     return zeile
 
 

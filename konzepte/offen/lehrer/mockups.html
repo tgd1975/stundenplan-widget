@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mockups: Widgets für Lehrkräfte (LW-1 bis LW-11)</title>
+<!-- Skizzen zum Konzept konzepte/offen/lehrer.md – keine Vorgabe für Pixel, nur zum Verstehen.
+     Neu rendern: uv run konzepte/offen/lehrer/bilder.py  (jede <section> wird ein Bild lw-n.png)
+     Der Block „tokens“ kommt aus docs/gestaltung/tokens.json; nicht von Hand ändern.
+     Nur fiktive Daten: Lehrkraft Weber (WEB), Kolleginnen aus gemeinsam/fiktiv.json, keine Schülernamen. -->
+<style>
+/* tokens:start */
+.hell { --bg: #fbfaf6; --surface: #ffffff; --ink: #191c32; --muted: #596079; --faded: #868ca5; --line: #e2e4ee; --accent: #2b45d4; --now: #fff2a8; --cancel: #c42a22; --change: #a35000; --exam: #7a3bdb; --on-status: #ffffff; }
+.dunkel { --bg: #151931; --surface: #1d2240; --ink: #eceef8; --muted: #a2a8c6; --faded: #666c90; --line: #2d3358; --accent: #8ea0ff; --now: #403a1a; --cancel: #ff7b72; --change: #ffae57; --exam: #c3a2ff; --on-status: #151931; }
+:root { --space-1: 2px; --space-2: 4px; --space-3: 8px; --space-4: 12px; --space-5: 16px; --radius-bar: 2px; --radius-row: 10px; --radius-card: 14px; --radius-widget: 22px; --radius-pill: 999px; }
+/* tokens:end */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1200px; background: #d9dbe4; font-family: var(--schrift, sans-serif); padding: 24px; }
+.tafel { display: none; align-items: flex-start; gap: 24px; }
+.tafel.zeigen { display: flex; }
+.sym { font-family: "DejaVu Sans", sans-serif; font-variant-emoji: text; }
+
+.w { width: 336px; background: var(--bg); color: var(--ink); border-radius: var(--radius-widget);
+     padding: var(--space-4); box-shadow: 0 2px 10px rgba(20, 24, 50, .14); }
+.kopf { display: flex; align-items: baseline; gap: var(--space-3); line-height: 1.2; margin-bottom: 8px; }
+.titel { font-size: 18px; font-weight: 700; }
+.gruss { font-size: 13px; color: var(--muted); }
+.werkzeug { margin-left: auto; color: var(--muted); font-size: 17px; display: flex; gap: 10px; }
+.kind { display: flex; align-items: center; justify-content: space-between; margin: -2px 0 8px; line-height: 1.3; }
+.kind .pfeil { color: var(--accent); font-size: 17px; }
+.kind .name { font-size: 14px; font-weight: 700; }
+.kind .nr { font-size: 12px; color: var(--muted); }
+.linie { height: 1px; background: var(--line); margin-bottom: var(--space-2); }
+.ueberschrift { font-size: 13px; font-weight: 700; color: var(--accent); margin: 10px 0 var(--space-2); line-height: 1.3; }
+.hinweis { font-size: 12px; color: var(--muted); line-height: 1.35; margin: 2px 0 4px; }
+.stand { font-size: 11px; color: var(--muted); text-align: right; margin-top: var(--space-3); }
+
+/* Stundenplan-Zeile wie im Muster */
+.zeile { display: flex; align-items: center; padding: var(--space-2) var(--space-3) var(--space-2) var(--space-2); gap: var(--space-3); border-radius: var(--radius-row); }
+.zeile.jetzt { background: var(--now); }
+.balken { width: 4px; height: 34px; border-radius: var(--radius-bar); flex: none; }
+.nr-fach { width: 14px; font-size: 15px; font-weight: 700; text-align: center; flex: none; font-variant-numeric: tabular-nums; }
+.zeit { width: 40px; font-size: 12px; line-height: 1.3; color: var(--muted); flex: none; font-variant-numeric: tabular-nums; }
+.mitte { flex: 1; min-width: 0; }
+.fach { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.fach .kl { margin-right: 4px; }
+.fach .fn { font-weight: 400; }
+.kompakt { padding-top: 1px; padding-bottom: 1px; }
+.kompakt .balken { height: 20px; }
+.kompakt .zeit { width: 36px; }
+.kompakt .fach { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lehrkraft { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.rechts { text-align: right; display: flex; flex-direction: column; align-items: flex-end; gap: var(--space-1); }
+.raum { font-size: 14px; color: var(--muted); line-height: 1.3; }
+.pill { font-size: 10px; font-weight: 700; color: var(--on-status); border-radius: var(--radius-pill); padding: 1px 6px; line-height: 1.4; }
+.jetzt .balken { background: var(--accent); } .jetzt .zeit { color: var(--accent); }
+.vergangen .nr-fach, .vergangen .zeit, .vergangen .fach, .vergangen .lehrkraft, .vergangen .raum { color: var(--faded); }
+.entfall .nr-fach, .entfall .zeit, .entfall .lehrkraft, .entfall .raum { color: var(--faded); }
+.entfall .fach { color: var(--cancel); text-decoration: line-through; text-decoration-thickness: 2px; }
+.entfall .balken, .entfall .pill { background: var(--cancel); }
+.aenderung .lehrkraft, .aenderung .raum.neu { color: var(--change); }
+.aenderung .balken, .aenderung .pill { background: var(--change); }
+.pruefung .balken, .pruefung .pill { background: var(--exam); }
+/* neu für Lehrkräfte: Freistunde und Pausenaufsicht als schmale Zeilen */
+.frei { display: flex; align-items: center; gap: var(--space-3); padding: 2px var(--space-3) 2px var(--space-2); color: var(--faded); font-size: 12px; }
+.frei .strich { width: 4px; height: 14px; flex: none; border-left: 2px dashed var(--line); margin-left: 1px; }
+.aufsicht { display: flex; align-items: center; gap: var(--space-3); padding: 2px var(--space-3) 2px var(--space-2); font-size: 12px; color: var(--ink); }
+.aufsicht .balken { height: 16px; background: var(--muted); }
+.aufsicht .z { color: var(--muted); font-variant-numeric: tabular-nums; }
+.aufsicht.vergangen, .aufsicht.vergangen .z { color: var(--faded); } .aufsicht.vergangen .balken { background: var(--faded); }
+
+/* Einträge wie in der Übersicht */
+.eintrag { display: flex; align-items: center; padding: var(--space-2) 0; gap: var(--space-3); border-radius: var(--radius-row); }
+.eintrag.jetzt { background: var(--now); padding-left: 4px; margin-left: -4px; }
+.datum { width: 64px; font-size: 14px; flex: none; }
+.zeichen { width: 16px; font-size: 14px; text-align: center; flex: none; }
+.e-mitte { flex: 1; min-width: 0; }
+.titel-e { font-size: 14px; font-weight: 700; line-height: 1.3; }
+.titel-e .fn { font-weight: 400; }
+.text-e { font-size: 12px; color: var(--muted); line-height: 1.3; }
+.e-rechts { font-size: 14px; color: var(--muted); }
+.e-mitteilung .balken { background: var(--accent); } .e-mitteilung .datum, .e-mitteilung .zeichen { color: var(--accent); }
+.e-nachricht .balken { background: var(--accent); } .e-nachricht .datum, .e-nachricht .zeichen { color: var(--accent); }
+.e-entfall .balken { background: var(--cancel); } .e-entfall .datum, .e-entfall .zeichen { color: var(--cancel); }
+.e-fehlt .balken { background: var(--cancel); } .e-fehlt .datum, .e-fehlt .zeichen { color: var(--cancel); }
+.e-test .balken { background: var(--exam); } .e-test .datum, .e-test .zeichen { color: var(--exam); }
+.e-haus .balken, .e-aenderung .balken { background: var(--change); }
+.e-haus .datum, .e-haus .zeichen, .e-aenderung .datum, .e-aenderung .zeichen { color: var(--change); }
+.e-aufsicht .balken { background: var(--muted); } .e-aufsicht .zeichen { color: var(--muted); }
+.e-still .balken { background: none; } .e-still .datum, .e-still .zeichen { color: var(--muted); }
+.e-gewonnen .balken { background: var(--faded); } .e-gewonnen .datum, .e-gewonnen .zeichen, .e-gewonnen .titel-e, .e-gewonnen .text-e { color: var(--faded); }
+
+/* Warnung: Woche mit zu vielen Tests (LW-6), offene Anfragen (LW-3) */
+.warnung { display: flex; gap: var(--space-3); align-items: center; margin: 6px 0 2px; padding: 6px 8px;
+           border-radius: var(--radius-row); border: 1px solid var(--change); color: var(--change); font-size: 12px; font-weight: 700; }
+.warnung .zeichen { color: var(--change); }
+
+/* Zahlen (LW-8) */
+.zahlen { display: flex; gap: var(--space-3); margin: 6px 0 4px; }
+.zahl { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-card); padding: 8px 10px; }
+.zahl b { display: block; font-size: 22px; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.zahl span { font-size: 12px; color: var(--muted); line-height: 1.25; display: block; }
+.zahl.rot b { color: var(--cancel); } .zahl.orange b { color: var(--change); }
+.arten { font-size: 12px; color: var(--muted); line-height: 1.5; }
+.arten b { color: var(--ink); font-weight: 700; }
+
+/* Nächste Stunde (LW-2), klein */
+.w.klein { width: 300px; }
+.naechste { display: grid; grid-template-columns: 52px 1fr auto; row-gap: 6px; column-gap: 8px; align-items: baseline; }
+.naechste .wann { font-size: 12px; color: var(--muted); }
+.naechste .was { font-size: 15px; font-weight: 700; line-height: 1.2; }
+.naechste .was .fn { font-weight: 400; }
+.naechste .wo { font-size: 14px; color: var(--muted); text-align: right; }
+.naechste .zusatz { grid-column: 2 / 4; font-size: 12px; color: var(--muted); margin-top: -5px; }
+.naechste .jetzt-z { background: var(--now); border-radius: var(--radius-row); }
+.naechste .aufs { color: var(--ink); font-weight: 700; font-size: 14px; }
+.naechste .neu { color: var(--change); }
+
+/* Sperrbildschirm (LW-2) */
+.sperr { width: 300px; height: 268px; border-radius: 34px; padding: 26px 20px; color: #fff; text-align: center;
+         background: linear-gradient(160deg, #39407a 0%, #1f2550 55%, #4a2a55 100%); box-shadow: 0 2px 10px rgba(20, 24, 50, .25); }
+.sperr .tag { font-size: 15px; font-weight: 600; opacity: .85; }
+.sperr .uhr { font-size: 72px; font-weight: 600; line-height: 1; margin: 2px 0 14px; letter-spacing: -1px; }
+.sperr .acc { display: flex; gap: 10px; justify-content: center; }
+.sperr .rect { width: 170px; text-align: left; background: rgba(255,255,255,.14); border-radius: 16px; padding: 8px 10px; font-size: 12px; line-height: 1.35; }
+.sperr .rect b { font-size: 13px; }
+.sperr .rect .m { opacity: .75; }
+.sperr .rund { width: 64px; height: 64px; border-radius: 50%; background: rgba(255,255,255,.14); display: flex; flex-direction: column;
+               align-items: center; justify-content: center; font-size: 11px; line-height: 1.15; }
+.sperr .rund b { font-size: 17px; }
+.sperr .unter { font-size: 11px; opacity: .7; margin-top: 14px; }
+.schild { font-size: 11px; color: #3a3f5c; margin-top: 6px; text-align: center; }
+.spalte { display: flex; flex-direction: column; }
+</style>
+</head>
+<body>
+
+<!-- ===================================================================== LW-1 Mein Tag -->
+<section class="tafel" id="lw-1">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Heute</span><span class="gruss">Di 15.12.</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="zeile vergangen"><span class="balken"></span><span class="nr-fach">1</span><span class="zeit">07:50<br>08:40</span>
+    <span class="mitte"><div class="fach"><span class="kl">4b</span> <span class="fn">Mathematik</span></div><div class="lehrkraft">&nbsp;</div></span><span class="rechts"><span class="raum">204</span></span></div>
+  <div class="zeile jetzt"><span class="balken"></span><span class="nr-fach">2</span><span class="zeit">08:45<br>09:35</span>
+    <span class="mitte"><div class="fach"><span class="kl">2a</span> <span class="fn">Physik</span></div><div class="lehrkraft">&nbsp;</div></span><span class="rechts"><span class="raum">112</span></span></div>
+  <div class="aufsicht"><span class="balken"></span><span class="z">09:35–09:50</span><span>Aufsicht Hof</span></div>
+  <div class="frei"><span class="strich"></span><span>frei 09:50–10:40</span></div>
+  <div class="zeile aenderung"><span class="balken"></span><span class="nr-fach">4</span><span class="zeit">10:45<br>11:35</span>
+    <span class="mitte"><div class="fach"><span class="kl">3a</span> <span class="fn">Mathematik</span></div><div class="lehrkraft">für Schmidt</div></span><span class="rechts"><span class="raum">208</span><span class="pill">Vertretung</span></span></div>
+  <div class="zeile entfall"><span class="balken"></span><span class="nr-fach">5</span><span class="zeit">11:50<br>12:40</span>
+    <span class="mitte"><div class="fach"><span class="kl">4b</span> <span class="fn">Physik</span></div><div class="lehrkraft">4b Exkursion</div></span><span class="rechts"><span class="raum">112</span><span class="pill">Entfall</span></span></div>
+  <div class="zeile aenderung"><span class="balken"></span><span class="nr-fach">6</span><span class="zeit">12:45<br>13:35</span>
+    <span class="mitte"><div class="fach"><span class="kl">1c</span> <span class="fn">Physik</span></div><div class="lehrkraft">Lab 2 statt 112</div></span><span class="rechts"><span class="raum neu">Lab 2</span><span class="pill">Raum</span></span></div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-2 Nächste Stunde -->
+<section class="tafel" id="lw-2">
+<template>
+<div class="spalte"><div class="w klein">
+  <div class="kopf"><span class="titel">Nächste Stunde</span><span class="werkzeug sym"><span>↻</span></span></div>
+  <div class="linie"></div>
+  <div class="naechste">
+    <span class="wann">Jetzt</span><span class="was">2a <span class="fn">Physik</span></span><span class="wo">112</span>
+    <span class="zusatz">bis 09:35</span>
+    <span class="wann">Pause</span><span class="aufs">Aufsicht Hof</span><span class="wo">bis 09:50</span>
+    <span class="wann">Danach</span><span class="was"><span class="fn" style="color:var(--muted)">frei bis 10:40</span></span><span></span>
+    <span class="wann">Dann</span><span class="was">3a <span class="fn">Mathematik</span></span><span class="wo neu">208</span>
+    <span class="zusatz neu">Vertretung für Schmidt</span>
+  </div>
+  <div class="stand">Stand 09:12</div>
+</div></div>
+</template>
+<div class="spalte"><div class="sperr">
+  <div class="tag">Dienstag, 15. Dezember</div>
+  <div class="uhr">9:12</div>
+  <div class="acc">
+    <div class="rect"><b>2a Physik · 112</b><br><span class="m">bis 09:35, dann</span><br>Aufsicht Hof</div>
+    <div class="rund"><span class="m">dann</span><b>3a</b><span>208</span></div>
+  </div>
+  <div class="unter">Sperrbildschirm (iPhone, Android): einfarbig, vom System getönt</div>
+</div></div>
+</section>
+
+<!-- ===================================================================== LW-3 Vertretungen -->
+<section class="tafel" id="lw-3">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Vertretungen</span><span class="gruss">heute bis Do</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="warnung"><span class="zeichen sym">⇄</span><span>2 Anfragen offen – in WebUntis beantworten</span></div>
+  <div class="ueberschrift">Heute, Di 15.12.</div>
+  <div class="eintrag e-aenderung"><span class="balken"></span><span class="datum">4. Std.</span><span class="zeichen sym">⇄</span>
+    <span class="e-mitte"><div class="titel-e">3a <span class="fn">Mathematik</span></div><div class="text-e">für Schmidt</div></span><span class="e-rechts">208</span></div>
+  <div class="eintrag e-gewonnen"><span class="balken"></span><span class="datum">5. Std.</span><span class="zeichen sym">✗</span>
+    <span class="e-mitte"><div class="titel-e">4b <span class="fn">Physik</span> entfällt</div><div class="text-e">4b Exkursion – Stunde frei</div></span><span class="e-rechts">112</span></div>
+  <div class="ueberschrift">Morgen, Mi 16.12.</div>
+  <div class="eintrag e-aenderung"><span class="balken"></span><span class="datum">2. Std.</span><span class="zeichen sym">⇄</span>
+    <span class="e-mitte"><div class="titel-e">1c <span class="fn">Biologie</span></div><div class="text-e">für Becker</div></span><span class="e-rechts">Lab 1</span></div>
+  <div class="ueberschrift">Do 17.12.</div>
+  <div class="hinweis">keine Vertretungen</div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-4 Pausenaufsichten -->
+<section class="tafel" id="lw-4">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Aufsichten</span><span class="gruss">diese Woche</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="eintrag e-still"><span class="balken"></span><span class="datum" style="color:var(--faded)">Mo 14.12.</span><span class="zeichen sym" style="color:var(--faded)">⌂</span>
+    <span class="e-mitte"><div class="titel-e" style="color:var(--faded)">Gang 1. Stock</div><div class="text-e" style="color:var(--faded)">12:40–12:45</div></span></div>
+  <div class="eintrag e-aufsicht jetzt"><span class="balken" style="background:var(--accent)"></span><span class="datum">heute</span><span class="zeichen sym">⌂</span>
+    <span class="e-mitte"><div class="titel-e">Hof</div><div class="text-e">09:35–09:50</div></span></div>
+  <div class="eintrag e-aenderung"><span class="balken"></span><span class="datum">Do 17.12.</span><span class="zeichen sym">⌂</span>
+    <span class="e-mitte"><div class="titel-e">Buffet</div><div class="text-e">11:35–11:50 · für Becker</div></span><span class="pill" style="background:var(--change)">Vertretung</span></div>
+  <div class="eintrag e-still"><span class="balken"></span><span class="datum">Fr 18.12.</span><span class="zeichen sym">⌂</span>
+    <span class="e-mitte"><div class="titel-e">Hof</div><div class="text-e">09:35–09:50</div></span></div>
+  <div class="hinweis" style="margin-top:8px">Vorschlag: lieber als Zeile in „Mein Tag“ (LW-1) und „Nächste Stunde“ (LW-2); eigenes Widget nur auf Wunsch</div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-5 Offenes im Klassenbuch -->
+<section class="tafel" id="lw-5">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Klassenbuch</span><span class="gruss">3 offen · 14 Tage</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="eintrag e-fehlt jetzt"><span class="balken"></span><span class="datum">heute</span><span class="zeichen sym">☰</span>
+    <span class="e-mitte"><div class="titel-e">1c <span class="fn">Physik</span></div><div class="text-e">1. Std. · Lehrstoff fehlt</div></span></div>
+  <div class="eintrag e-fehlt"><span class="balken"></span><span class="datum">gestern</span><span class="zeichen sym">☰</span>
+    <span class="e-mitte"><div class="titel-e">4b <span class="fn">Mathematik</span></div><div class="text-e">3. Std. · Abwesenheitskontrolle fehlt</div></span></div>
+  <div class="eintrag e-fehlt"><span class="balken"></span><span class="datum">Do 10.12.</span><span class="zeichen sym">☰</span>
+    <span class="e-mitte"><div class="titel-e">2a <span class="fn">Physik</span></div><div class="text-e">5. Std. · Lehrstoff fehlt</div></span></div>
+  <div class="hinweis" style="margin-top:8px">Tippen öffnet das Klassenbuch in WebUntis</div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-6 Tests meiner Klassen -->
+<section class="tafel" id="lw-6">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Tests</span><span class="gruss">meine Klassen</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="ueberschrift">Meine</div>
+  <div class="eintrag e-test"><span class="balken"></span><span class="datum">Do 17.12.</span><span class="zeichen sym">✎</span>
+    <span class="e-mitte"><div class="titel-e">4b <span class="fn">Mathematik</span></div><div class="text-e">Schularbeit · Gleichungen</div></span></div>
+  <div class="eintrag e-test"><span class="balken"></span><span class="datum">Di 12.01.</span><span class="zeichen sym">✎</span>
+    <span class="e-mitte"><div class="titel-e">2a <span class="fn">Physik</span></div><div class="text-e">Test · Hebel und Kräfte</div></span></div>
+  <div class="ueberschrift">Andere in meinen Klassen</div>
+  <div class="warnung"><span class="zeichen sym">!</span><span>4b: 3 Tests in der Woche ab 14.12. (Grenze 2)</span></div>
+  <div class="eintrag e-test"><span class="balken"></span><span class="datum">Mi 16.12.</span><span class="zeichen sym">✎</span>
+    <span class="e-mitte"><div class="titel-e">4b <span class="fn">Englisch</span></div><div class="text-e">Test · Hoffmann</div></span></div>
+  <div class="eintrag e-test"><span class="balken"></span><span class="datum">Fr 18.12.</span><span class="zeichen sym">✎</span>
+    <span class="e-mitte"><div class="titel-e">4b <span class="fn">Geschichte</span></div><div class="text-e">Test · Müller</div></span></div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-7 Gegebene Hausübungen -->
+<section class="tafel" id="lw-7">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Hausübungen</span><span class="gruss">gegeben</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="eintrag e-haus"><span class="balken"></span><span class="datum">heute</span><span class="zeichen sym">☐</span>
+    <span class="e-mitte"><div class="titel-e">4b <span class="fn">Mathematik</span></div><div class="text-e">Buch S. 112, Nr. 3–7</div></span></div>
+  <div class="eintrag e-haus"><span class="balken"></span><span class="datum">morgen</span><span class="zeichen sym">☐</span>
+    <span class="e-mitte"><div class="titel-e">2a <span class="fn">Physik</span></div><div class="text-e">Arbeitsblatt Hebel</div></span></div>
+  <div class="eintrag e-still"><span class="balken"></span><span class="datum">Fr 18.12.</span><span class="zeichen sym">☐</span>
+    <span class="e-mitte"><div class="titel-e">3a <span class="fn">Mathematik</span></div><div class="text-e">Übungszettel Brüche</div></span></div>
+  <div class="eintrag e-still"><span class="balken"></span><span class="datum">Mo 11.01.</span><span class="zeichen sym">☐</span>
+    <span class="e-mitte"><div class="titel-e">1c <span class="fn">Physik</span></div><div class="text-e">Versuchsprotokoll Thermometer</div></span></div>
+  <div class="hinweis" style="margin-top:8px">Wer abgegeben hat, zeigt das Widget nicht</div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-8 Meine Klasse -->
+<section class="tafel" id="lw-8">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Meine Klasse</span><span class="gruss">4b · Klassenvorstand</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="ueberschrift">Abwesenheiten</div>
+  <div class="hinweis">heute; unentschuldigt: letzte 14 Tage</div>
+  <div class="zahlen">
+    <div class="zahl"><b>3</b><span>abwesend</span></div>
+    <div class="zahl orange"><b>1</b><span>noch offen</span></div>
+    <div class="zahl rot"><b>5</b><span>unentschuldigt</span></div>
+  </div>
+  <div class="ueberschrift">Klassenbucheinträge, 7 Tage</div>
+  <div class="arten"><b>2</b> Hausübung vergessen · <b>1</b> Verspätung · <b>1</b> Mitteilung</div>
+  <div class="ueberschrift">Nächste Tage</div>
+  <div class="eintrag e-test"><span class="balken"></span><span class="datum">Mi 16.12.</span><span class="zeichen sym">✎</span>
+    <span class="e-mitte"><div class="titel-e">Englisch</div><div class="text-e">Test</div></span></div>
+  <div class="eintrag e-entfall"><span class="balken"></span><span class="datum">Fr 18.12.</span><span class="zeichen sym">✗</span>
+    <span class="e-mitte"><div class="titel-e">Sport entfällt</div><div class="text-e">5.–6. Stunde</div></span></div>
+  <div class="hinweis" style="margin-top:8px">Nur Zahlen, keine Namen (LF-3)</div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-9 Plan eines Raums -->
+<section class="tafel" id="lw-9">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Heute</span><span class="gruss">Di 15.12.</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="kind"><span class="pfeil sym">◀</span><span><span class="name">Raum 204</span> <span class="nr">2/3</span></span><span class="pfeil sym">▶</span></div>
+  <div class="linie"></div>
+  <div class="zeile vergangen"><span class="balken"></span><span class="nr-fach">1</span><span class="zeit">07:50<br>08:40</span>
+    <span class="mitte"><div class="fach"><span class="kl">4b</span> <span class="fn">Mathematik</span></div><div class="lehrkraft">WEB</div></span></div>
+  <div class="zeile jetzt"><span class="balken"></span><span class="nr-fach">2</span><span class="zeit">08:45<br>09:35</span>
+    <span class="mitte"><div class="fach"><span class="kl">3a</span> <span class="fn">Deutsch</span></div><div class="lehrkraft">MUE</div></span></div>
+  <div class="frei"><span class="strich"></span><span>frei 09:50–11:35</span></div>
+  <div class="zeile"><span class="balken"></span><span class="nr-fach">5</span><span class="zeit">11:50<br>12:40</span>
+    <span class="mitte"><div class="fach"><span class="kl">1c</span> <span class="fn">Englisch</span></div><div class="lehrkraft">HOF</div></span></div>
+  <div class="frei"><span class="strich"></span><span>frei ab 12:45</span></div>
+  <div class="hinweis" style="margin-top:8px">Gewählt in den Einstellungen: Raum 204, Klasse 3a, Schmidt</div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-10 Übersicht -->
+<section class="tafel" id="lw-10">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Übersicht</span><span class="gruss">Weber</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="eintrag e-nachricht"><span class="balken"></span><span class="datum">heute</span><span class="zeichen sym">★</span>
+    <span class="e-mitte"><div class="titel-e">Konferenz 14:00</div><div class="text-e">Nachricht des Tages</div></span></div>
+  <div class="eintrag e-mitteilung"><span class="balken"></span><span class="datum">heute</span><span class="zeichen sym">✉</span>
+    <span class="e-mitte"><div class="titel-e">Weihnachtsfeier</div><div class="text-e">Mitteilung, ungelesen</div></span></div>
+  <div class="eintrag e-aenderung"><span class="balken"></span><span class="datum">heute</span><span class="zeichen sym">⇄</span>
+    <span class="e-mitte"><div class="titel-e">3a Mathematik, 4. Std.</div><div class="text-e">Vertretung für Schmidt · 208</div></span></div>
+  <div class="eintrag e-aufsicht"><span class="balken"></span><span class="datum">heute</span><span class="zeichen sym">⌂</span>
+    <span class="e-mitte"><div class="titel-e">Aufsicht Hof</div><div class="text-e">09:35–09:50</div></span></div>
+  <div class="eintrag e-entfall"><span class="balken"></span><span class="datum">heute</span><span class="zeichen sym">✗</span>
+    <span class="e-mitte"><div class="titel-e">4b Physik entfällt</div><div class="text-e">5. Stunde · 4b Exkursion</div></span></div>
+  <div class="eintrag e-test"><span class="balken"></span><span class="datum">Do 17.12.</span><span class="zeichen sym">✎</span>
+    <span class="e-mitte"><div class="titel-e">4b Mathematik</div><div class="text-e">Schularbeit · Gleichungen</div></span></div>
+  <div class="eintrag e-fehlt"><span class="balken"></span><span class="datum">gestern</span><span class="zeichen sym">☰</span>
+    <span class="e-mitte"><div class="titel-e">4b Mathematik</div><div class="text-e">Abwesenheitskontrolle fehlt</div></span></div>
+  <div class="eintrag e-haus"><span class="balken"></span><span class="datum">morgen</span><span class="zeichen sym">☐</span>
+    <span class="e-mitte"><div class="titel-e">2a Physik fällig</div><div class="text-e">Arbeitsblatt Hebel</div></span></div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== LW-11 Sammelwidget -->
+<section class="tafel" id="lw-11">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Heute</span><span class="gruss">Di 15.12.</span>
+    <span class="werkzeug sym"><span>↻</span><span>⚙</span></span></div>
+  <div class="linie"></div>
+  <div class="ueberschrift" style="margin-top:4px">Mein Tag</div>
+  <div class="zeile kompakt vergangen"><span class="balken"></span><span class="nr-fach">1</span><span class="zeit">07:50</span>
+    <span class="mitte"><div class="fach"><span class="kl">4b</span> <span class="fn">Mathematik</span></div></span><span class="raum">204</span></div>
+  <div class="zeile kompakt jetzt"><span class="balken"></span><span class="nr-fach">2</span><span class="zeit">08:45</span>
+    <span class="mitte"><div class="fach"><span class="kl">2a</span> <span class="fn">Physik</span></div></span><span class="raum">112</span></div>
+  <div class="zeile kompakt aenderung"><span class="balken"></span><span class="nr-fach">4</span><span class="zeit">10:45</span>
+    <span class="mitte"><div class="fach"><span class="kl">3a</span> <span class="fn">Mathematik</span></div></span><span class="pill">Vertretung</span><span class="raum neu">208</span></div>
+  <div class="zeile kompakt entfall"><span class="balken"></span><span class="nr-fach">5</span><span class="zeit">11:50</span>
+    <span class="mitte"><div class="fach"><span class="kl">4b</span> <span class="fn">Physik</span></div></span><span class="pill">Entfall</span><span class="raum">112</span></div>
+  <div class="ueberschrift">Vertretungen</div>
+  <div class="eintrag e-aenderung" style="padding:1px 0"><span class="balken" style="height:20px"></span><span class="datum">morgen</span><span class="zeichen sym">⇄</span>
+    <span class="e-mitte"><div class="titel-e">1c <span class="fn">Biologie, 2. Std. · für Becker</span></div></span></div>
+  <div class="ueberschrift">Tests</div>
+  <div class="eintrag e-test" style="padding:1px 0"><span class="balken" style="height:20px"></span><span class="datum">Do 17.12.</span><span class="zeichen sym">✎</span>
+    <span class="e-mitte"><div class="titel-e">4b <span class="fn">Mathematik · Schularbeit</span></div></span></div>
+  <div class="ueberschrift">Klassenbuch</div>
+  <div class="eintrag e-fehlt" style="padding:1px 0"><span class="balken" style="height:20px"></span><span class="datum">heute</span><span class="zeichen sym">☰</span>
+    <span class="e-mitte"><div class="titel-e">1c <span class="fn">Physik · Lehrstoff fehlt</span></div></span></div>
+  <div class="hinweis">+ 2 weitere</div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<script>
+// Zeigt nur die Tafel aus #lw-n; jedes Widget-<template> erscheint zweimal, hell und dunkel.
+for (const s of document.querySelectorAll(".tafel")) {
+  const t = s.querySelector("template");
+  if (!t) continue;
+  for (const design of ["hell", "dunkel"]) {
+    const kopie = t.content.cloneNode(true);
+    for (const w of kopie.querySelectorAll(".w")) w.classList.add(design);
+    s.insertBefore(kopie, t);
+  }
+}
+const ziel = document.getElementById(location.hash.slice(1)) || document.querySelector(".tafel");
+ziel.classList.add("zeigen");
+</script>
+</body>
+</html>

@@ -143,6 +143,40 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(sammel.rows.filter { $0.type == .item }.map { $0.title }, ["M", "D"])
     }
 
+    /** „Entschuldigte ausblenden“ (Vorgabe 7 Tage) und „Gelesene ausblenden“ (Vorgabe 14), je Widget; 0 = nie. */
+    func testHideExcusedAndRead() {
+        let kind = ChildData(child: Child(id: 1234, name: "Max Muster", classId: 71, className: "8b"), classreg: [
+            ClassregItem(kind: "absence", date: 20261201, title: "Zahnarzt", excused: true),      // 6 Tage her
+            ClassregItem(kind: "absence", date: 20261129, title: "Feier", excused: true),         // 8 Tage
+            ClassregItem(kind: "absence", date: 20261117, title: "Krankheit", excused: false),
+            ClassregItem(kind: "late", date: 20261116, title: "Bus")])
+        let msgs = [Message(id: 1, kind: "message", date: 20261124, time: 800, subject: "Wandertag"),      // 13 Tage her
+                    Message(id: 2, kind: "message", date: 20261122, time: 800, subject: "Schulfest"),      // 15 Tage
+                    Message(id: 3, kind: "message", date: 20261001, time: 800, subject: "Alt, ungelesen", unread: true)]
+        let acc = [AccountView(id: "a1", user: "eltern", data: AccountData(children: [kind], messages: msgs, fetchedAt: 1))]
+        let heute = DateTime(2026, 12, 7, 9, 0)
+        func titles(_ k: WidgetKind, _ spec: WidgetSpec) -> String {
+            Present.screen(k, acc, [:], Display(), spec, heute).rows.filter { $0.type == .item }.map { $0.title }.joined(separator: " | ")
+        }
+        XCTAssertEqual(titles(.absences, WidgetSpec()), "Abwesend: Zahnarzt | Abwesend: Krankheit | Verspätung: Bus")
+        for n in [14, 0] {
+            XCTAssertEqual(titles(.absences, WidgetSpec(hideExcused: n)),
+                           "Abwesend: Zahnarzt | Abwesend: Feier | Abwesend: Krankheit | Verspätung: Bus")
+        }
+        XCTAssertEqual(titles(.absences, WidgetSpec(hideExcused: 3)), "Abwesend: Krankheit | Verspätung: Bus")
+        XCTAssertEqual(titles(.messages, WidgetSpec()), "Wandertag | Alt, ungelesen")
+        XCTAssertEqual(titles(.messages, WidgetSpec(hideRead: 7)), "Alt, ungelesen")
+        XCTAssertEqual(titles(.messages, WidgetSpec(hideRead: 0)), "Wandertag | Schulfest | Alt, ungelesen")
+        // Sammelwidget: beide Einstellungen wirken in ihrem Abschnitt (gekürzte Zeilen zählen bei „+ N weitere“ mit)
+        func eintraege(_ spec: WidgetSpec) -> Int {
+            Present.screen(.combined, acc, [:], Display(), spec, heute).rows
+                .reduce(0) { $0 + ($1.type == .item ? 1 : $1.type == .more ? $1.count : 0) }
+        }
+        XCTAssertEqual(eintraege(WidgetSpec(sections: ["absences", "messages"])), 5)
+        XCTAssertEqual(eintraege(WidgetSpec(sections: ["absences", "messages"], hideExcused: 0, hideRead: 0)), 7)
+        XCTAssertEqual(Rules.hideDays(nil, 7), 7); XCTAssertEqual(Rules.hideDays(5, 14), 14); XCTAssertEqual(Rules.hideDays(0, 14), 0)
+    }
+
     func testFixedChildHasNoArrows() {
         let s = screen(.homework, WidgetSpec(kid: "a1:1234"))
         XCTAssertEqual(s.kidName, "Max Muster"); XCTAssertEqual(s.kidPos, ""); XCTAssertFalse(s.canSwitch)
@@ -322,13 +356,14 @@ final class PresentTests: XCTestCase {
         let a = screen(.absences)
         XCTAssertEqual(a.title, "Abwesenheiten"); XCTAssertEqual(a.rows.map { $0.title }, ["Abwesend: Krankheit"])
         XCTAssertEqual(a.rows[0].right, "offen"); XCTAssertEqual(a.rows[0].bar, .red)
-        XCTAssertEqual(screen(.absences, WidgetSpec(kid: "a1:1235")).empty, "Keine Abwesenheiten in den letzten 30 Tagen.")
+        XCTAssertEqual(screen(.absences, WidgetSpec(kid: "a1:1235")).empty, "Keine aktuellen Abwesenheiten.")
+        XCTAssertEqual(screen(.absences, WidgetSpec(kid: "a1:1235", hideExcused: 0)).empty, "Keine Abwesenheiten in den letzten 30 Tagen.")
         // Fehler nur im betroffenen Bereich
         var maxNoAbs = max
         maxNoAbs.errors = ["absences": "Keine Berechtigung."]
         let noAbs = AccountView(id: "a3", user: "max", data: AccountData(children: [maxNoAbs], fetchedAt: 1))
         XCTAssertEqual(screen(.absences, accounts: [noAbs]).error, "⚠ Abwesenheiten: Keine Berechtigung.")
-        XCTAssertEqual(screen(.absences, accounts: [noAbs]).empty, "Keine Abwesenheiten in den letzten 30 Tagen.")
+        XCTAssertEqual(screen(.absences, accounts: [noAbs]).empty, "Keine aktuellen Abwesenheiten.")
         XCTAssertEqual(screen(.classreg, accounts: [noAbs]).error, "")
     }
 
@@ -361,7 +396,7 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(screen(.messages, WidgetSpec(kid: "a1:1234"), accounts: [acc]).kidName, "Max")
         let broken = AccountView(id: "a1", user: "eltern", data: AccountData(children: [max], messagesError: "Keine Berechtigung.", fetchedAt: 1))
         let e = screen(.messages, accounts: [broken])
-        XCTAssertEqual(e.empty, "Keine Mitteilungen in den letzten 30 Tagen.")   // Hinweis, darunter die rote Zeile (TD-54)
+        XCTAssertEqual(e.empty, "Keine neuen Mitteilungen.")   // Hinweis, darunter die rote Zeile (TD-54)
         XCTAssertEqual(e.error, "⚠ Mitteilungen: Keine Berechtigung.")
         let withRows = AccountView(id: "a1", user: "eltern", data: AccountData(children: [max], messages: [Message(id: 1, kind: "news", date: 20261130, subject: "Schulfrei")],
                                                                               messagesError: "Keine Berechtigung.", fetchedAt: 1))
@@ -397,5 +432,100 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(screen(.overview, look: look).theme.key, "geburtstag")               // alle Kinder
         XCTAssertEqual(screen(.overview, WidgetSpec(kid: "a1:1234"), look: look).theme.key, "herbst")
         XCTAssertEqual(screen(.overview).theme.key, "standard")
+    }
+
+    // ---- Nächste Stunde (docs/DESIGN.md): Zeilen, kleine Form, Stand
+
+    private func naechste(_ t: DateTime, _ spec: WidgetSpec = WidgetSpec(), accounts: [AccountView]? = nil, loading: Bool = false) -> Screen {
+        Present.screen(.next, accounts ?? Demo.accounts(t), [:], Display(), spec, t, loading: loading)
+    }
+
+    func testNaechsteStundeZeilen() {
+        let s = naechste(DateTime(2026, 12, 7, 9, 50))   // die dritte Stunde (Deutsch) entfällt: Pause, dann Englisch mit Raumwechsel
+        XCTAssertEqual(s.title, "Nächste Stunde"); XCTAssertEqual(s.kidName, "Max Muster"); XCTAssertTrue(s.canSwitch)
+        XCTAssertEqual(s.rows.map { $0.type }, [.next, .next, .next]); XCTAssertEqual(s.rows.map { $0.key }, ["pause", "next", "after"])
+        XCTAssertEqual(s.rows[0].left, "Pause"); XCTAssertEqual(s.rows[0].title, "bis 10:35")
+        let dann = s.rows[1]
+        XCTAssertEqual([dann.left, dann.title, dann.detail, dann.right], ["Dann", "Englisch", "Weber", "203"])
+        XCTAssertEqual(dann.rightAccent, .orange); XCTAssertEqual(dann.bar, .orange)
+        XCTAssertEqual(dann.change, "⇄ Raum 203 statt 101")   // Zeichen und Wort, nicht nur Farbe
+        XCTAssertEqual(s.rows[2].title, "Biologie"); XCTAssertEqual(s.rows[2].change, "")
+        XCTAssertEqual(s.status, "Stand 09:40"); XCTAssertFalse(s.statusOld)
+        // Klein: die Zeit ohne Stundennummer („bis 11:20“ statt „3.–4. Stunde, bis 11:20“)
+        let jetzt = naechste(DateTime(2026, 12, 7, 9, 50), WidgetSpec(index: 1)).rows[0]
+        XCTAssertTrue(jetzt.when.contains("Stunde")); XCTAssertEqual(jetzt.whenShort, "bis 11:20")
+    }
+
+    /** Entfall: Fach durchgestrichen und rot, „✗ Entfall“ steht mit dem Wort in der Zeile; der laufende Unterricht hat `current`. */
+    func testNaechsteStundeEntfallUndJetzt() {
+        let mia = naechste(DateTime(2026, 12, 7, 9, 50), WidgetSpec(index: 1))   // Mia: Mathematik läuft, Musik danach entfällt
+        XCTAssertEqual(mia.kidName, "Mia Muster")
+        XCTAssertEqual(mia.rows.map { $0.key }, ["now", "next"])
+        XCTAssertTrue(mia.rows[0].current); XCTAssertEqual(mia.rows[0].title, "Mathematik"); XCTAssertTrue(mia.rows[0].when.contains("bis "))
+        let entfall = mia.rows[1]
+        XCTAssertTrue(entfall.strike); XCTAssertEqual(entfall.titleAccent, .red); XCTAssertEqual(entfall.bar, .red)
+        XCTAssertEqual(entfall.right, "✗ Entfall"); XCTAssertEqual(entfall.rightAccent, .red); XCTAssertEqual(entfall.detail, "")
+    }
+
+    func testNaechsteStundeUeberschriftUndKleineForm() {
+        let samstag = naechste(DateTime(2026, 12, 12, 10, 0))
+        XCTAssertEqual(samstag.rows.map { $0.type }, [.heading, .next, .next])
+        XCTAssertEqual(samstag.rows[0].title, "Keine Stunden bis Mo 14.12.")
+        XCTAssertEqual(samstag.rows[1].when, "Mo 14.12. 08:00")
+        // Klein: vor der Schule, nach Schluss und in den Ferien nur Dann, Überschrift bleibt; Mittel: beides
+        XCTAssertEqual(Present.fitNext(samstag.rows, small: true, limit: 4).map { $0.type }, [.heading, .next])
+        XCTAssertEqual(Present.fitNext(samstag.rows, small: false, limit: 4).count, 3)
+        let vor = naechste(DateTime(2026, 12, 7, 6, 30))
+        XCTAssertEqual(vor.rows.map { $0.key }, ["next", "after"]); XCTAssertEqual(vor.rows[0].when, "1–2. Stunde 08:00")   // Doppelstunde
+        XCTAssertEqual(Present.fitNext(vor.rows, small: true, limit: 4).map { $0.key }, ["next"])
+        // Klein: Jetzt/Pause und Dann
+        let pause = naechste(DateTime(2026, 12, 7, 9, 50))
+        XCTAssertEqual(Present.fitNext(pause.rows, small: true, limit: 4).map { $0.key }, ["pause", "next"])
+        XCTAssertEqual(Present.fitNext(pause.rows, small: true, limit: 1).map { $0.key }, ["pause"])   // knapper Platz: mindestens eine
+        XCTAssertEqual(Present.fitNext(pause.rows, small: false, limit: 2).map { $0.key }, ["pause", "next"])
+    }
+
+    /** „Stand gestern“ in allen Widgets (stand_text); die kleinen Formen zeigen den Stand nur ab dem Vortag (`statusOld`). */
+    func testStandGesternInAllenWidgets() {
+        let t = DateTime(2026, 12, 7, 9, 50)
+        func fetched(_ at: DateTime) -> [AccountView] {
+            var data = Demo.accounts(t)[0].data
+            data.fetchedAt = Int64(at.date().timeIntervalSince1970 * 1000)
+            return [AccountView(id: "demo", user: "eltern", data: data)]
+        }
+        var accounts = fetched(DateTime(2026, 12, 6, 16, 30))
+        for kind in WidgetKind.allCases {
+            let s = Present.screen(kind, accounts, [:], Display(), WidgetSpec(), t)
+            XCTAssertEqual(s.status, "Stand gestern 16:30", kind.key)
+        }
+        XCTAssertTrue(naechste(t, accounts: accounts).statusOld)
+        XCTAssertEqual(naechste(t, accounts: accounts, loading: true).status, "Aktualisiere …")
+        XCTAssertFalse(naechste(t, accounts: accounts, loading: true).statusOld)
+        accounts = fetched(DateTime(2026, 12, 5, 7, 5))
+        XCTAssertEqual(naechste(t, accounts: accounts).status, "Stand 05.12. 07:05")
+    }
+
+    func testNaechsteStundeFehlerOhneStunden() {
+        let child = Child(id: 1, name: "Max Muster", classId: 1, className: "1a")
+        let broken = AccountView(id: "a1", user: "eltern", data: AccountData(
+            children: [ChildData(child: child, errors: ["timetable": "Keine Verbindung"])], fetchedAt: 1))
+        let s = naechste(now, accounts: [broken])
+        XCTAssertTrue(s.rows.isEmpty); XCTAssertEqual(s.empty, ""); XCTAssertEqual(s.error, "⚠ Stundenplan: Keine Verbindung")
+        let ok = AccountView(id: "a1", user: "eltern", data: AccountData(children: [ChildData(child: child)], fetchedAt: 1))
+        let leer = naechste(now, accounts: [ok])
+        XCTAssertEqual(leer.rows.map { $0.title }, ["Keine Stunden in den nächsten zwei Wochen."]); XCTAssertEqual(leer.rows[0].type, .heading)
+        XCTAssertEqual(naechste(now, accounts: []).action, .setup)
+        XCTAssertEqual(WidgetKind.of("next"), .next)
+    }
+
+    /// Der Balken der laufenden Stunde: Blau (Akzent) nur ohne Status; Änderung, Prüfung und Entfall behalten ihre Farbe (wie auf allen Plattformen).
+    func testBalkenDerLaufendenStundeMitStatus() {
+        func row(_ bar: Accent, current: Bool, strike: Bool = false) -> Row { Row(type: .lesson, title: "M", current: current, bar: bar, strike: strike) }
+        XCTAssertTrue(row(.none, current: true).barUsesAccent)
+        XCTAssertTrue(row(.blue, current: true).barUsesAccent)
+        XCTAssertFalse(row(.orange, current: true).barUsesAccent)   // Änderung vor „läuft“
+        XCTAssertFalse(row(.purple, current: true).barUsesAccent)
+        XCTAssertFalse(row(.red, current: true, strike: true).barUsesAccent)
+        XCTAssertFalse(row(.none, current: false).barUsesAccent)
     }
 }

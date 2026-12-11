@@ -1,5 +1,5 @@
 site_name: stundenplan-widget
-site_description: Widgets für Windows, Mac, Android, iPhone und Linux mit Stundenplan, Hausübungen, Tests, Klassenbucheinträgen, Abwesenheiten und Mitteilungen aus WebUntis (inoffiziell)
+site_description: Widgets für Windows, Mac, Android, iPhone und Linux mit Stundenplan, Hausübungen, Tests, Klassenbucheinträgen, Abwesenheiten und Mitteilungen aus WebUntis
 site_url: https://tgd1975.github.io/stundenplan-widget/
 repo_url: https://github.com/tgd1975/stundenplan-widget
 repo_name: tgd1975/stundenplan-widget
@@ -99,7 +99,9 @@ nav:
   - Start: index.md
   - Widgets:
       - widgets/index.md
-      - Stundenplan: widgets/stundenplan.md
+      - Stundenplan:
+          - widgets/stundenplan.md
+          - Nächste Stunde: widgets/naechste-stunde.md
       - Hausübungen: widgets/hausuebungen.md
       - Tests: widgets/tests.md
       - Klassenbucheinträge: widgets/klassenbuch.md
@@ -124,6 +126,7 @@ nav:
       - Was ist neu: anleitung/neu.md
       - Datenschutz: anleitung/datenschutz.md
       - Technischer Hintergrund: anleitung/technik.md
+      - Kontakt: anleitung/kontakt.md
 
 # Entwickler-Doku (entwicklung/, feste/, DESIGN.md) bleibt nur im Repo und wird auf GitHub gelesen.
 exclude_docs: |

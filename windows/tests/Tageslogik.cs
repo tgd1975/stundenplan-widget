@@ -72,14 +72,18 @@ partial class T
         var entries = Views.ClassregRows(max, today, 12);
         Check("Klassenbucheinträge: nur Einträge", Join(entries, delegate (ListRow r) { return r.Title; }) == "Hausübung vergessen" && entries[0].Right == "Deutsch"
               && entries[0].Accent == "", Join(entries, delegate (ListRow r) { return r.Title; }));
-        var abs = Views.AbsenceRows(max, today, 12);
+        var abs = Views.AbsenceRows(max, today, 12, 0);   // 0 = nie ausblenden
+        var recent = Views.AbsenceRows(max, today, 12);
+        Check("Abwesenheiten: entschuldigte nach 7 Tagen ausgeblendet (Vorgabe), offene bleiben",
+              Join(recent, delegate (ListRow r) { return r.Title; }) == "Abwesend: Krankheit"
+              && Views.AbsenceRows(max, today, 12, 14).Count == 2, Join(recent, delegate (ListRow r) { return r.Title; }));
         Check("Abwesenheiten: Abwesend, Verspätung", Join(abs, delegate (ListRow r) { return r.Title; }) == "Abwesend: Krankheit,Verspätung", Join(abs, delegate (ListRow r) { return r.Title; }));
         Check("Abwesenheiten: offen in Rot", abs[0].Right == "offen" && abs[0].Accent == "red" && abs[0].RightMarked && abs[0].Detail == "08:00–13:10"
               && abs[1].Accent == "" && abs[1].Right == "entschuldigt", abs[0].Right + " " + abs[0].Accent + " " + abs[0].Detail);
         Check("Abwesenheiten: keine bei nur Einträgen", Views.AbsenceRows(new List<ClassregItem> { e }, today, 12).Count == 0, "");
         Check("Bereichstitel wie in WebUntis", Views.SectionTitle("classreg") == "Klassenbucheinträge" && Views.SectionTitle("absences") == "Abwesenheiten"
               && Views.SectionTitle("messages") == "Mitteilungen", Views.SectionTitle("classreg"));
-        Check("Widget-Arten", string.Join(",", Config.Kinds) == "timetable,homework,exams,classreg,absences,messages,all,overview"
+        Check("Widget-Arten", string.Join(",", Config.Kinds) == "timetable,next,homework,exams,classreg,absences,messages,all,overview"
               && Config.KindTitle("classreg") == "Klassenbucheinträge" && Config.KindTitle("absences") == "Abwesenheiten" && Config.KindTitle("messages") == "Mitteilungen",
               string.Join(",", Config.Kinds));
 
@@ -94,6 +98,10 @@ partial class T
         var rows = Views.MessageRows(msgs, nov30, 12);
         Check("Mitteilungen: Auswahl und Reihenfolge", Join(rows, delegate (ListRow r) { return r.Title; }) == "Schulfrei,Elternabend,Wandertag,Alt, ungelesen",
               Join(rows, delegate (ListRow r) { return r.Title; }));
+        var after7 = Views.MessageRows(msgs, nov30, 12, 7);
+        Check("Mitteilungen: gelesene nach 7 Tagen ausgeblendet, ungelesene bleiben",
+              Join(after7, delegate (ListRow r) { return r.Title; }) == "Schulfrei,Elternabend,Alt, ungelesen", Join(after7, delegate (ListRow r) { return r.Title; }));
+        Check("Mitteilungen: Vorgabe 14 Tage, 0 = nie wie bisher", Views.HideReadDays == 14 && Views.MessageRows(msgs, nov30, 12, 0).Count == 4, "");
         Check("Mitteilungen: Symbole", Join(rows, delegate (ListRow r) { return r.Symbol; }) == "★,✉,✉,✉", Join(rows, delegate (ListRow r) { return r.Symbol; }));
         Check("Mitteilungen: Ungelesenes in Akzentfarbe", Join(rows, delegate (ListRow r) { return r.Accent; }) == "accent,accent,,accent"
               && rows[1].LeftMarked && rows[1].SymbolMarked && !rows[2].SymbolMarked, Join(rows, delegate (ListRow r) { return r.Accent; }));

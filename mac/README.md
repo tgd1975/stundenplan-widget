@@ -14,13 +14,21 @@ einem echten Mac im Alltag erprobt.
 | `Sources/StundenplanMac/Store.swift` | was nur der Mac hat: Widgets, Anordnung, Ordner `~/Library/Application Support/StundenplanWidget`, Konfiguration auf dem Speicher des Kerns |
 | `Sources/StundenplanMac/Board.swift`, `Placement.swift` | was ein Widget zeigt und was Klicks ändern; Platz für neue Widgets |
 | `Sources/StundenplanMac/Arrangement.swift` | Anordnung (Zeile, Spalte, Block) und Kürzen bei fester Höhe, ohne AppKit |
-| `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI) |
+| `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI), auch „Nächste Stunde“ |
 | `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
 | `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
 | `Sources/StundenplanMac/SettingsView.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Widget-Liste (Reihenfolge, Höhe) und Anordnung, Info mit Fehlerbehandlung (Diagnose) |
 | `Sources/StundenplanMac/Autostart.swift` | „Beim Anmelden starten“ (LaunchAgent `~/Library/LaunchAgents/de.stundenplanwidget.mac.plist`) |
 | `Sources/StundenplanMac/DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
 | `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
+
+## Nächste Stunde
+
+Eine eigene Widget-Art (**Widget hinzufügen ▸ Nächste Stunde**), ausgewählt und eingerichtet wie die anderen (Kind im Rechtsklick-Menü,
+Breite, Höhe, Reihenfolge). Sie zeigt Jetzt, Pause, Dann und Danach nach den Regeln in [DESIGN](../docs/DESIGN.md), Abschnitt
+„Nächste Stunde“ (`NextLesson` im Datenkern). Der Zeitgeber zeichnet alle 15 Sekunden neu (`AppController.tick`), der Wechsel zur
+nächsten Stunde erscheint also höchstens 15 Sekunden nach der vollen Minute – ohne Abruf, aus dem Zwischenspeicher. Wie bei allen
+Widgets steht unten „Stand 09:12“, ab dem Vortag „Stand gestern 16:30“. Ein Sperrbildschirm für Widgets fehlt dem Mac.
 
 ## Bauen und ausprobieren
 
@@ -37,7 +45,7 @@ open mac/dist/StundenplanWidget.app
 | Startargument | Wirkung |
 |---|---|
 | `--demo` | Beispieldaten und je ein Widget jeder Art – kein Netz, kein Schlüsselbund, eigener temporärer Ordner |
-| `--bildschirmfotos <ordner>` | alle Widget-Arten hell und dunkel als PNG zeichnen und beenden |
+| `--bildschirmfotos <ordner>` | alle Widget-Arten (Nächste Stunde auch zu mehreren Tageszeiten) hell und dunkel als PNG zeichnen und beenden |
 
 ## Sicherheit
 

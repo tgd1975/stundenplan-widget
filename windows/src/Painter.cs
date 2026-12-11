@@ -401,6 +401,7 @@ namespace StundenplanWidget
         {
             int inner = W - 2 * pad;
             if (b.Lessons != null) y = RenderLessons(g, draw, b, y, W, pad, true);
+            else if (b.Next != null) y = RenderNext(g, draw, b, y, W, pad);
             else if (b.Entries != null) y = RenderItems(g, draw, b.Entries, b.Empty, y, W, pad);
             else if (b.Empty.Length > 0) y = Note(g, draw, b.Empty, Tn(b.EmptyTone), y, pad, inner);
             if (b.Error.Length > 0) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
@@ -509,6 +510,73 @@ namespace StundenplanWidget
             DrawT(g, l.Detail, fSmall, l.DetailTone == Tone.Change ? C(pal.Change) : muted,
                   new Rectangle(xs, ty + l1, right - pillW - S(6) - xs, l2), TextFormatFlags.Left);
             return y + h;
+        }
+
+        // ------------------------------------------------------------ Nächste Stunde
+        /// Zeilen der Zeit und Änderung unter dem Fach: 0 (keine), 1 (nebeneinander „bis 09:35 · ⇄ Raum 112 statt 105“) oder 2 (untereinander,
+        /// wenn beides nicht in eine Zeile passt).
+        int NextDetailLines(Graphics g, NextLine l, int width)
+        {
+            bool a = l.When.Length > 0, b = l.Change.Length > 0;
+            if (!a && !b) return 0;
+            return a && b && TextW(g, l.When + " \u00B7 " + l.Change, fSmall) > width ? 2 : 1;
+        }
+
+        /// „Nächste Stunde“: je Zeile [Balken] Jetzt/Pause/Dann/Danach | Fach Lehrkraft …… Raum, darunter Zeit und Änderung. Die laufende
+        /// Stunde hat den Hintergrund `now`, Entfall ist durchgestrichen und rot, jede Änderung trägt ihr Zeichen und ihr Wort.
+        int RenderNext(Graphics g, bool draw, Block b, int y, int W, int pad)
+        {
+            int inner = W - 2 * pad;
+            if (b.NextHead.Length > 0)
+            {
+                int headH = fName.Height + S(6);
+                pendingExtra = b.Next.Count > 0 ? headH : 0;   // allein (nichts steht an) gibt es keinen Eintrag, mit dem sie wegfällt
+                if (draw) DrawT(g, b.NextHead, fName, C(pal.Ink), new Rectangle(pad + S(2), y + S(1), inner - S(2), fName.Height), TextFormatFlags.Left);
+                y += headH;
+            }
+            int x = pad + S(2), right = W - pad;
+            int colL = 0;
+            foreach (var l in b.Next) colL = Math.Max(colL, TextW(g, l.Label, fSmall));
+            colL = Math.Min(colL + S(10), S(80));
+            int xs = x + colL, l1 = fSubject.Height, l2 = fSmall.Height;
+            foreach (var l in b.Next)
+            {
+                int lines = NextDetailLines(g, l, right - xs);
+                int h = Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + lines * l2 + S(5));
+                if (!TakeEntry(h)) continue;
+                if (draw)
+                {
+                    if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));
+                    if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
+                    int ty = y + (h - l1 - lines * l2) / 2;
+                    DrawT(g, l.Label, fSmall, Tn(l.LabelTone), new Rectangle(x, ty, colL, l1), TextFormatFlags.Left);
+                    int roomW = l.Room.Length == 0 ? 0 : Math.Min(TextW(g, l.Room, fDate), S(90));
+                    if (roomW > 0) DrawT(g, l.Room, fDate, Tn(l.RoomTone), new Rectangle(right - roomW, ty, roomW, l1), TextFormatFlags.Right);
+                    int avail = right - roomW - (roomW > 0 ? S(8) : 0) - xs;
+                    Font fs = l.Strike ? fSubjectStrike : fSubject;
+                    int sw = Math.Min(TextW(g, l.Subject, fs), avail);
+                    DrawT(g, l.Subject, fs, Tn(l.SubjectTone), new Rectangle(xs, ty, sw, l1), TextFormatFlags.Left);
+                    if (l.Teacher.Length > 0 && avail - sw > S(20))   // die Lehrkraft gedämpft hinter dem Fach, wo Platz ist
+                        DrawT(g, l.Teacher, fDate, Tn(Tone.Muted), new Rectangle(xs + sw + S(6), ty, avail - sw - S(6), l1), TextFormatFlags.Left);
+                    int dy = ty + l1;
+                    if (lines == 1 && l.When.Length > 0 && l.Change.Length > 0)
+                    {
+                        // Zeit und Änderung in einer Zeile: die Zeit gedämpft, die Änderung in ihrer Farbe
+                        string head = l.When + " \u00B7 ";
+                        int hw = TextW(g, head, fSmall);
+                        DrawT(g, head, fSmall, Tn(Tone.Muted), new Rectangle(xs, dy, hw, l2), TextFormatFlags.Left);
+                        DrawT(g, l.Change, fSmall, Tn(l.ChangeTone), new Rectangle(xs + hw, dy, right - xs - hw, l2), TextFormatFlags.Left);
+                    }
+                    else
+                    {
+                        if (l.When.Length > 0) { DrawT(g, l.When, fSmall, Tn(Tone.Muted), new Rectangle(xs, dy, right - xs, l2), TextFormatFlags.Left); dy += l2; }
+                        if (l.Change.Length > 0) DrawT(g, l.Change, fSmall, Tn(l.ChangeTone), new Rectangle(xs, dy, right - xs, l2), TextFormatFlags.Left);
+                    }
+                }
+                y += h;
+            }
+            pendingExtra = 0;
+            return MoreLine(g, draw, y, pad, inner);
         }
 
         // ------------------------------------------------------------ Listen

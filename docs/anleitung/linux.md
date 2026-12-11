@@ -122,7 +122,7 @@ python3 $P add-widget hausuebungen -k mia --theme hell
 | `python3 $P refresh` | sofort neu laden |
 | `python3 $P diagnose [--out DATEI]` | Antworten von WebUntis ohne Namen, für eine Fehlermeldung (im Fenster: **Info**) |
 
-Als `ART` gehen `stundenplan`, `hausuebungen`, `tests`, `klassenbuch` (die Klassenbucheinträge),
+Als `ART` gehen `stundenplan`, `naechste` ([Nächste Stunde](../widgets/naechste-stunde.md)), `hausuebungen`, `tests`, `klassenbuch` (die Klassenbucheinträge),
 `abwesenheiten`, `mitteilungen`, `sammel` (das Sammelwidget) und `uebersicht`. Bei `-k` gibst du
 Vorname, Nachname, Schüler-ID oder `alle` an. Beim Sammelwidget wählst du mit `--bereiche` die
 Bereiche, zum Beispiel `--bereiche klassenbuch,abwesenheiten,mitteilungen`.
@@ -133,6 +133,11 @@ kannst du es ausschalten. Mit `--ueberfaellig` zeigen die Hausübungen auch die 
 letzten 7 Tage. Im Einstellungsfenster sind es die Schalter **Kompakt – eine Zeile je Stunde** und
 **Überfällige Hausübungen zeigen (bis 7 Tage)** der Seite **Widgets**. Mit nur einem Kind fragt das
 Fenster nicht nach dem Kind. Das Widget bekommt es fest.
+
+Entschuldigte Abwesenheiten verschwinden nach 7 Tagen, gelesene Mitteilungen nach 14 Tagen. Willst
+du das anders, gib `--entschuldigte-ausblenden` oder `--gelesene-ausblenden` an, gefolgt von `3`,
+`7`, `14` oder `0` für nie. Im Einstellungsfenster sind es die Zeilen **Entschuldigte ausblenden**
+und **Gelesene ausblenden** der Seite **Widgets**.
 
 Mit `alle` wechselt das Widget alle 20 Sekunden das Kind, denn Conky reagiert nicht auf Klicks.
 Die Zeit änderst du mit `--rotate`. Übersicht und Mitteilungen wechseln nie. Sie zeigen alle Kinder
@@ -156,7 +161,7 @@ Die Änderung bleibt nicht dauerhaft. Das Programm schreibt die Dateien neu:
 
 Am längsten hält sie bei der Anordnung **Frei** ohne Jahreszeiten: bis zur nächsten Änderung im
 Einstellungsfenster. Ein Update der Widgets lässt die Datei stehen. Einen dauerhaften Weg gibt es noch
-nicht. Schreib dazu ein [Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
+nicht. Schreib dazu ein [Issue](kontakt.md#etwas-fehlt-oder-stimmt-nicht).
 
 ## So öffnest du die Info
 

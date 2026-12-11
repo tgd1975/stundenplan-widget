@@ -41,7 +41,7 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
-| Symbol im Infobereich | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
+| Symbol im Infobereich | **Widget hinzufügen ▸** | Stundenplan, Nächste Stunde, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Mit Windows starten** | startet das Programm bei jeder Anmeldung |
@@ -50,12 +50,17 @@ Das Programm hat ein Symbol neben der Uhr, im **Infobereich** der Taskleiste.
 | Rechtsklick auf ein Widget | **Kind ▸** | wählt das Kind. Der Punkt steht nur da, wenn es mehrere Kinder gibt |
 | | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei (beim Sammelwidget am Anfang eingeschaltet) |
 | | **Überfällige Hausübungen zeigen (bis 7 Tage)** | Hausübungen und Sammelwidget: nicht erledigte, die schon vorbei sind, stehen oben in Rot |
+| | **Entschuldigte ausblenden ▸** | Abwesenheiten und Sammelwidget: entschuldigte verschwinden nach 3, 7 oder 14 Tagen oder nie (am Anfang nach 7) |
+| | **Gelesene ausblenden ▸** | Mitteilungen und Sammelwidget: gelesene verschwinden nach 3, 7 oder 14 Tagen oder nie (am Anfang nach 14) |
 | | **Bereiche ▸** | Sammelwidget: welche Bereiche es zeigt, mindestens einer |
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern |
 | | **Widget entfernen** | nimmt das Widget vom Desktop |
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt ist grau, wenn das Widget keinen vollständigen Zugang hat |
 
 ![Menü eines Widgets: oben Kind und Immer im Vordergrund, darunter Widget hinzufügen mit der Liste der Widgets, unten Info und Beenden](../assets/bilder/windows-menu-standard-hell.png){ width="430" }
+
+Das Widget **Nächste Stunde** ist ein Fenster wie die anderen. Was es zeigt, steht unter
+[Nächste Stunde](../widgets/naechste-stunde.md).
 
 Du verschiebst ein Widget, indem du es mit der linken Maustaste ziehst. Am rechten Rand ziehst du
 es breiter. Es merkt sich Platz und Breite.

@@ -1,6 +1,6 @@
 # Mac
 
-Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, Hausübungen, Tests,
+Nach dieser Seite zeigen Widgets auf dem Schreibtisch deines Macs Stundenplan, die nächste Stunde, Hausübungen, Tests,
 Klassenbucheinträge, Abwesenheiten und Mitteilungen. Du brauchst macOS 13 (Ventura) oder neuer und
 deinen [WebUntis-Zugang](zugaenge.md). Es geht mit Apple- und mit Intel-Prozessor.
 
@@ -11,7 +11,7 @@ deinen [WebUntis-Zugang](zugaenge.md). Es geht mit Apple- und mit Intel-Prozesso
 
 !!! info "Vorabversion"
     Die Mac-Fassung ist neu und bisher nur automatisch geprüft. Verhält sich bei dir etwas anders?
-    Dann hilft eine [Rückmeldung](faq.md#etwas-fehlt-oder-stimmt-nicht).
+    Dann hilft eine [Rückmeldung](kontakt.md#etwas-fehlt-oder-stimmt-nicht).
 
 ## So installierst du die App
 
@@ -69,7 +69,7 @@ kein ⚙. Alles andere steht in den Menüs.
 
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
-| Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
+| Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Nächste Stunde, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
 | | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Beim Anmelden starten** | startet die App bei jeder Anmeldung |
@@ -77,10 +77,15 @@ kein ⚙. Alles andere steht in den Menüs.
 | Rechtsklick (oder ++ctrl++ + Klick) auf ein Widget | **Kind ▸** | wählt das Kind. Der Punkt steht nur da, wenn es mehrere Kinder gibt |
 | | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei (beim Sammelwidget am Anfang eingeschaltet) |
 | | **Überfällige Hausübungen zeigen (bis 7 Tage)** | Hausübungen und Sammelwidget: nicht erledigte, die schon vorbei sind, stehen oben in Rot |
+| | **Entschuldigte ausblenden ▸** | Abwesenheiten und Sammelwidget: entschuldigte verschwinden nach 3, 7 oder 14 Tagen oder nie (am Anfang nach 7) |
+| | **Gelesene ausblenden ▸** | Mitteilungen und Sammelwidget: gelesene verschwinden nach 3, 7 oder 14 Tagen oder nie (am Anfang nach 14) |
 | | **Bereiche ▸** | Sammelwidget: welche Bereiche es zeigt, mindestens einer |
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
 | | **Widget entfernen** | nimmt das Widget vom Schreibtisch |
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt steht nur da, wenn der Zugang eine Adresse hat |
+
+**Nächste Stunde** ist ein Widget wie die anderen. Was es zeigt, steht unter
+[Nächste Stunde](../widgets/naechste-stunde.md). Das Kind wählst du im Rechtsklick-Menü.
 
 Du verschiebst ein Widget, indem du es mit der Maus ziehst. Am rechten Rand ziehst du es breiter.
 Es merkt sich Platz und Breite.

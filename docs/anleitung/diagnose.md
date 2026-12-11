@@ -17,7 +17,7 @@ du auch einen eingerichteten [Zugang](zugaenge.md).
 ## Was die Info zeigt
 
 - Name und Version
-- den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
+- den Hinweis, dass das Projekt nicht von Untis ist
 - das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
 - Links zu Website, Anleitung für dein Gerät, Quelltext und „Problem melden“
 - den Link **Auf meinem Gerät geprüft**, siehe unten
@@ -64,7 +64,7 @@ deine Zugänge antwortet. Sie entsteht nur, wenn du es auslöst.
 | iPhone | Es öffnet sich **Teilen**. Wähl dort, wohin die Datei `stundenplan-diagnose.json` soll, zum Beispiel Mail oder **In Dateien sichern**. |
 
 Sieh die Diagnose vor dem Weitergeben kurz durch. Häng sie dann an ein
-[Issue](faq.md#etwas-fehlt-oder-stimmt-nicht).
+[Issue](kontakt.md#etwas-fehlt-oder-stimmt-nicht).
 
 ## Was in der Diagnose steht
 

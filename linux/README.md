@@ -7,15 +7,16 @@ aus dem App-Menü (GTK 4 und libadwaita; fehlen sie, öffnet sich die Einrichtun
 | Widget | Inhalt |
 |---|---|
 | `stundenplan` | heutiger Schultag, nach der letzten Stunde der nächste |
+| `naechste` | Nächste Stunde: Jetzt, Pause, Dann und Danach mit Raum und Lehrkraft; Entfall (✗) und Änderungen (⇄) mit Zeichen und Wort; nach der letzten Stunde „Schluss für heute“ und die erste Stunde des nächsten Schultags. Springt zum Stundenwechsel ohne neuen Abruf um (der Inhalt wird alle 30 Sekunden aus dem Zwischenspeicher gerechnet) |
 | `hausuebungen` | offene Hausübungen nach Fälligkeit, erledigte ausgegraut |
 | `tests` | anstehende Tests/Schularbeiten |
 | `klassenbuch` | Klassenbucheinträge der letzten 30 Tage |
-| `abwesenheiten` | Abwesenheiten und Verspätungen der letzten 30 Tage, nicht entschuldigte rot |
-| `mitteilungen` | Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage |
+| `abwesenheiten` | Abwesenheiten und Verspätungen der letzten 30 Tage, nicht entschuldigte rot; entschuldigte nach 7 Tagen ausgeblendet (`--entschuldigte-ausblenden 3\|7\|14\|0`, 0 = nie) |
+| `mitteilungen` | Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (`--gelesene-ausblenden 3\|7\|14\|0`, 0 = nie: 30 Tage) |
 | `sammel` | mehrere Bereiche untereinander, der Stundenplan ganz, jeder andere Bereich mit höchstens drei Einträgen und „+ N weitere“ – du wählst, welche (Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen) |
 | `uebersicht` | das Wichtigste: Mitteilungen, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten |
 
-Acht Arten, Begriffe wie in WebUntis. Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere
+Neun Arten, Begriffe wie in WebUntis. Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere
 Kinder: pro Widget ein bestimmtes Kind oder „alle“ (wechselt automatisch alle 20 Sekunden). Übersicht
 und Mitteilungen zeigen bei „alle“ alles zusammen; Mitteilungen gehören zum Zugang, mit einem Kind
 zeigt das Widget die seines Zugangs.
@@ -79,8 +80,8 @@ Jede Änderung gilt sofort, auch nach `setup` im Terminal. Der Knopf oben links 
 sofort neu.
 
 **Info** (Hauptmenü ☰ → „Info zu Stundenplan-Widget“, ein eigenes Fenster, weil der Standard-Dialog
-von libadwaita keine Knöpfe kennt): Symbol, Name und Version, Beschreibung („Inoffizielles Projekt,
-nicht mit der Untis GmbH verbunden.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“),
+von libadwaita keine Knöpfe kennt): Symbol, Name und Version, Beschreibung („stundenplan-widget ist ein eigenes Projekt
+und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“),
 Links (Website, Anleitung für Linux, Quelltext, Problem melden, Auf meinem Gerät geprüft – öffnet die Vorlage `geraet.yml` schon ausgefüllt, `diagnose.geraet_link`), „© 2026 tgd1975 · MIT-Lizenz“ mit
 dem Lizenztext zum Aufklappen (gleich `LICENSE`, ein Test vergleicht beide). Unter **Fehlerbehandlung**
 stehen die Versionen (Widget, Python, GTK, libadwaita, Sitzung, Conky, `secret-tool`; ohne Namen,
@@ -158,9 +159,12 @@ nur in `config.json`, nicht im Dateinamen und nicht in der Befehlszeile (die sie
 
 Inhalt, Kind, Ecke und Hintergrund stellt das Fenster unter **Widgets** ein. Alles Weitere steht in
 der Datei des Widgets, `~/.local/share/stundenplan-widget/widgets/NAME.conkyrc`:
-- Breite: `minimum_width`/`maximum_width` **und** `--width` in der letzten Zeile
-- Schrift: `font` **und** `--font` in der letzten Zeile
+- Breite: `minimum_width`/`maximum_width` ändern **und** in der letzten Zeile vor `--anzeige` ein `--width 400` ergänzen
+- Schrift: `font` ändern **und** dort ebenso `--font 'Noto Sans'` ergänzen
 - Deckkraft: `own_window_argb_value`, Farben `color1` … `color6`
+
+Die letzte Zeile nennt nur den Namen des Widgets; was es zeigt, liest das Skript aus `config.json`. Eine dort ergänzte
+Option geht vor. Conky schneidet den Befehl nach rund 250 Zeichen ab, darum steht dort nicht mehr.
 
 Conky liest die Datei beim Start: `pkill -f NAME.conkyrc`, dann `conky -c …/NAME.conkyrc &`.
 Updates lassen die Datei, wie sie ist; ändert das Fenster das Widget (Ecke, Inhalt …), schreibt es

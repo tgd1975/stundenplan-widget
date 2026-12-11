@@ -16,9 +16,9 @@ import java.time.LocalDateTime
 class RulesTest {
     private val lessons: List<Lesson> by lazy { Faelle.webuntisStunden() }
 
-    @Test fun nextChangeIsNextBoundary() {
-        assertEquals(LocalDateTime.of(2026, 11, 30, 9, 30), Rules.nextChange(lessons, LocalDateTime.of(2026, 11, 30, 9, 0)))
-        assertEquals(LocalDateTime.of(2026, 12, 1, 0, 0), Rules.nextChange(lessons, LocalDateTime.of(2026, 11, 30, 16, 0)))
+    @Test fun nextBoundaryIsNextBoundary() {
+        assertEquals(LocalDateTime.of(2026, 11, 30, 9, 30), Rules.nextBoundary(lessons, LocalDateTime.of(2026, 11, 30, 9, 0)))
+        assertEquals(LocalDateTime.of(2026, 12, 1, 0, 0), Rules.nextBoundary(lessons, LocalDateTime.of(2026, 11, 30, 16, 0)))
     }
 
     @Test fun mostCommonClass() {

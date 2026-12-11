@@ -6,11 +6,12 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import de.stundenplanwidget.app.core.Present
+import de.stundenplanwidget.app.core.Rules
 import de.stundenplanwidget.app.core.WidgetKind
 import de.stundenplanwidget.app.core.WidgetSpec
 
 /**
- * Gemeinsame Logik der acht Widget-Arten. Jede Art braucht eine eigene Provider-Klasse
+ * Gemeinsame Logik der neun Widget-Arten. Jede Art braucht eine eigene Provider-Klasse
  * (eigener Eintrag in der Widget-Auswahl); TimetableWidget behält den Namen aus Version 1,
  * damit bereits platzierte Widgets weiterlaufen.
  */
@@ -85,6 +86,7 @@ class AbsencesWidget : BaseWidget() { override val kind get() = WidgetKind.ABSEN
 class MessagesWidget : BaseWidget() { override val kind get() = WidgetKind.MESSAGES }
 class CombinedWidget : BaseWidget() { override val kind get() = WidgetKind.COMBINED }
 class OverviewWidget : BaseWidget() { override val kind get() = WidgetKind.OVERVIEW }
+class NextWidget : BaseWidget() { override val kind get() = WidgetKind.NEXT }
 
 object Widgets {
     fun provider(kind: WidgetKind): Class<out BaseWidget> = when (kind) {
@@ -96,6 +98,7 @@ object Widgets {
         WidgetKind.MESSAGES -> MessagesWidget::class.java
         WidgetKind.COMBINED -> CombinedWidget::class.java
         WidgetKind.OVERVIEW -> OverviewWidget::class.java
+        WidgetKind.NEXT -> NextWidget::class.java
     }
 
     fun ids(ctx: Context, kind: WidgetKind): IntArray =
@@ -121,7 +124,10 @@ object Widgets {
     }
 }
 
-/** Einstellungen je Widget (Kind, Position beim Wechseln, gewählte Bereiche, kompakt, überfällige Hausübungen) – in SharedPreferences "widgets". */
+/**
+ * Einstellungen je Widget (Kind, Position beim Wechseln, gewählte Bereiche, kompakt, überfällige Hausübungen,
+ * entschuldigte bzw. gelesene ausblenden) – in SharedPreferences "widgets".
+ */
 object WidgetPrefs {
     private fun prefs(ctx: Context) = ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE)
 
@@ -134,13 +140,17 @@ object WidgetPrefs {
             // fehlt der Wert (neues Widget): die Vorgabe der Art (Sammelwidget kompakt, sonst ausführlich)
             compact = WidgetSpec.compactFor(Widgets.kindOf(ctx, id), if (p.contains("$id.compact")) p.getBoolean("$id.compact", false) else null),
             overdue = p.getBoolean("$id.overdue", false),   // fehlt in älteren Einstellungen: ohne Überfällige
+            // fehlen in älteren Einstellungen: die Vorgabe (7 bzw. 14 Tage)
+            hideExcused = Rules.hideDays(p.getInt("$id.hideExcused", Rules.HIDE_EXCUSED_DAYS), Rules.HIDE_EXCUSED_DAYS),
+            hideRead = Rules.hideDays(p.getInt("$id.hideRead", Rules.HIDE_READ_DAYS), Rules.HIDE_READ_DAYS),
         )
     }
 
     fun save(ctx: Context, id: Int, spec: WidgetSpec) {
         prefs(ctx).edit().putString("$id.kid", spec.kid).putInt("$id.index", spec.index)
             .putString("$id.sections", spec.sections.joinToString(",")).putBoolean("$id.compact", spec.compact)
-            .putBoolean("$id.overdue", spec.overdue).commit()
+            .putBoolean("$id.overdue", spec.overdue)
+            .putInt("$id.hideExcused", spec.hideExcused).putInt("$id.hideRead", spec.hideRead).commit()
     }
 
     fun delete(ctx: Context, ids: IntArray) {
@@ -148,6 +158,7 @@ object WidgetPrefs {
         for (id in ids) WidgetRenderer.forget(id)
         for (id in ids) {
             e.remove("$id.kid").remove("$id.index").remove("$id.sections").remove("$id.compact").remove("$id.overdue")
+                .remove("$id.hideExcused").remove("$id.hideRead")
             // Schlüssel früherer Versionen: werden nicht mehr gelesen, aber aufgeräumt
             for (old in listOf("section", "tabs", "layout")) e.remove("$id.$old")
         }

@@ -11,16 +11,21 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
 | **Hausübungen** | offene Hausübungen nach Fälligkeit (heute/morgen fällig orange), danach erledigte ausgegraut mit ✓ |
 | **Tests** | Tests/Schularbeiten der nächsten sechs Wochen: Datum, Uhrzeit, Fach, Art, Stoff, Raum (in ≤ 3 Tagen violett) |
 | **Klassenbucheinträge** | letzte 30 Tage: Einträge mit Grund, Fach und Text |
-| **Abwesenheiten** | letzte 30 Tage: Abwesenheiten und Verspätungen (offen = rot, entschuldigt) |
-| **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉): ungelesene immer (blau), gelesene der letzten 30 Tage |
+| **Abwesenheiten** | letzte 30 Tage: Abwesenheiten und Verspätungen (offen = rot, entschuldigt); entschuldigte nach 7 Tagen ausgeblendet (einstellbar: 3, 7, 14 Tage oder nie) |
+| **Mitteilungen** | Nachrichten des Tages (★) und Mitteilungen (✉): ungelesene immer (blau), gelesene 14 Tage lang (einstellbar: 3, 7, 14 Tage oder nie = 30 Tage) |
 | **Sammel** | mehrere Bereiche untereinander als Liste, mit Abschnittsüberschriften (der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“); welche Bereiche, wählst du beim Einrichten; Kompakt (eine Zeile je Stunde) ist dort vorgegeben |
 | **Übersicht** | das Wichtigste auf einen Blick: ★ Nachricht des Tages, ✉ ungelesene Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ fällige Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
+| **Nächste Stunde** | Jetzt, Pause, Dann und Danach für ein Kind, aus dem Stundenplan und der Uhrzeit; 2 × 2 bis 4 × 3 Zellen: klein zeigt Jetzt (bzw. Pause) und Dann, groß alle Zeilen (siehe unten) |
 
+- Nächste Stunde: Änderungen tragen immer Zeichen und Wort – ✗ Entfall (rot, Fach durchgestrichen), ⇄ Raum 112 statt 105 bzw.
+  Vertretung statt MUE (orange) –, nie nur Farbe. Die Zeilen wechseln zum Stundenbeginn und -ende ohne Netz und ohne neuen
+  Abruf; die kleinen Formen zeigen den Stand nur, wenn er ab gestern ist. Tippen auf eine Zeile öffnet wie bei den anderen
+  Widgets die Untis-App.
 - Entfall rot (durchgestrichen), Vertretung/Raumänderung orange, Prüfung/Test violett, laufende Stunde
   hervorgehoben, Vergangenes ausgegraut
 - Hell/Dunkel automatisch; ab Android 12 Farben passend zum Hintergrundbild
-- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Bereiche, Kompakt, Überfällige),
-  Tippen auf einen Eintrag = Untis-Mobile-App öffnen (sonst WebUntis im Browser)
+- Tippen auf den Kopf bzw. ⟳ = aktualisieren, Zahnrad = Widget einrichten (Kind, Bereiche, Kompakt, Überfällige,
+  Entschuldigte und Gelesene ausblenden), Tippen auf einen Eintrag = Untis-Mobile-App öffnen (sonst WebUntis im Browser)
 - Fehler eines Bereichs (z. B. „Hausübungen: Keine Berechtigung …“) stehen im Widget, die anderen
   Bereiche laufen weiter; Anmeldefehler eines Zugangs stehen in der roten Zeile unten
 - Android 8.0 oder neuer
@@ -77,7 +82,7 @@ kopieren und ausfüllen (beides wird von git ignoriert). Ohne diese Datei signie
 
 ## Info und Diagnose
 
-In der App oben rechts „Info“: Version, Hinweis auf das inoffizielle Projekt, Lizenz (MIT, Text
+In der App oben rechts „Info“: Version, Hinweis „nicht von Untis“, Lizenz (MIT, Text
 anzeigbar), Links zu Website, Anleitung, Quelltext, „Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon
 ausgefüllt: Plattform, Gerät, Android-Version, App-Version; `Links.geraetLink`). Unter „Fehlerbehandlung“
 stehen App- und Android-Version (zum Kopieren, ohne Namen, Schulen oder Zugänge) und der Knopf
@@ -112,7 +117,10 @@ Schreibweise (`1234`, `1234.0`, `1.234e3`) und Größe; gleicher Wert gleiche Nu
   Klassenbucheinträge und Abwesenheiten der letzten 60 Tage, Mitteilungen und Nachrichten des Tages. Die Anzeige
   wechselt danach ohne erneuten Netzabruf.
 - Zum nächsten Stundenbeginn/-ende und um Mitternacht wird neu
-  gezeichnet (ungenauer Alarm, weckt das Gerät nicht).
+  gezeichnet, ohne Netzabruf: ein Alarm ohne Recht auf exakte Alarme (`AlarmManager.setWindow` mit einer Minute Fenster, kein
+  `SCHEDULE_EXACT_ALARM`), der das Gerät nicht weckt. Für „Nächste Stunde“ rechnet `Rules.nextChange` den Zeitpunkt, an dem
+  sich seine Zeilen ändern (`Present.nextChangeOf`, je Widget mit seinem Kind); für die anderen Widgets zählt jeder Stundenbeginn
+  und jedes Stundenende (`Rules.nextBoundary`).
 - Manche Hersteller (Xiaomi, Huawei, Samsung mit „Energiesparen“) beenden
   Hintergrundarbeit aggressiv. Wenn das Widget veraltet: in den Akku-Einstellungen
   der App „Nicht optimieren“/„Keine Einschränkungen“ wählen.
@@ -150,7 +158,8 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
   Kinder, Hausübungen, Tests, Mitteilungen) und ältere Endpunkte (`/WebUntis/api/…`) als Rückfall.
   Schulsuche über `schoolsearch.webuntis.com`.
 - Zwischenspeicher je Zugang in `state-<id>.json` (App-Daten); Widget-Einstellungen
-  (Kind, Position, Bereiche, Kompakt, Überfällige) je Widget in den SharedPreferences.
+  (Kind, Position, Bereiche, Kompakt, Überfällige, Entschuldigte und Gelesene ausblenden) je Widget in den
+  SharedPreferences.
 - Passwörter: AES-GCM mit Schlüssel im Android-Keystore, Backup der App-Daten deaktiviert
   (`allowBackup=false` und `data_extraction_rules.xml`: weder Cloud-Sicherung noch Gerätewechsel
   nehmen App-Daten mit; die Zugänge werden auf dem neuen Gerät neu eingegeben).
@@ -172,6 +181,21 @@ zusätzlich die Abruf-Tests gegen Schüler- und Eltern-Konto:
 - Abrufplan (`Refresh.kt`): automatisch frühestens 5 bzw. 10 Minuten nach dem letzten Versuch (nicht erst nach
   dem letzten Erfolg); nach einem Fehler wartet der nächste Versuch ebenfalls 5 Minuten.
 - Keine Werbung, kein Tracking, keine weiteren Server außer WebUntis.
+- Nächste Stunde (`WidgetKind.NEXT`): `Rules.nextLesson` rechnet Jetzt, Pause, Dann und Danach aus den gespeicherten Stunden und der
+  Uhrzeit (Port von `next_lesson` in `linux/untis.py`; die Fälle `next_lesson`, `next_change` und `stand_text` aus
+  `gemeinsam/faelle/regeln.json` besteht `FaelleRegelnTest`). Die Größe meldet der Startbildschirm (`NextSize.of`, Breite und
+  Höhe in dp): unter 200 dp Höhe zwei Zeilen (Jetzt bzw. Pause und Dann, bei „Schluss für heute“ die Überschrift und Dann), sonst
+  alle; unter 190 dp Breite (2 Zellen) steht die Beschriftung vor der Zeit statt in einer Spalte, ohne Lehrkraft, Entfall und
+  Änderung in einer Zeile unter dem Fach („Dann ⇄ Vertretung“, ohne „statt …“ und Zeit, damit jede Zeile höchstens zwei Zeilen
+  hoch ist und in 2×2 nichts abgeschnitten wird), ohne ⟳ ⚙ im Kopf. In den niedrigen Formen steht das Kind im Kopf („Max 1/2“,
+  Tippen darauf wechselt es) statt in einer eigenen Zeile. Eine eigene Zeile (`RowType.NEXT`, `layout/next.xml`) in der gemeinsamen Liste. Der Text der Widget-Auswahl
+  ist `widgetart_naechste_stunde_info` (wie in der Einrichtung und auf iPhone und Mac).
+- Stand in allen Widgets: `Rules.standText` – „Stand 09:12“, gestern „Stand gestern 16:30“, früher „Stand 12.12. 16:30“.
+- Listen der Widgets (`WidgetRenderer.setList`): ab Android 12 (API 31) direkt als
+  `RemoteViews.RemoteCollectionItems`, davor über `WidgetListService`. Der Intent-Weg wird auf neuen
+  Android-Versionen vom System im App-Prozess asynchron umgewandelt (ServiceCollectionCache); endet der Prozess
+  vorher (Job, Receiver, Dienst fertig, Prozess eingefroren), bleiben Updates Minuten hängen oder gehen verloren
+  (Android 17, einige Widgets veraltet). Nicht zurückbauen.
 
 ## Einschränkungen
 

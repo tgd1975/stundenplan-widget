@@ -16,6 +16,7 @@ BEREICH_ABWESENHEITEN = "Abwesenheiten"
 BEREICH_HAUSUEBUNGEN = "Hausübungen"
 BEREICH_KLASSENBUCH = "Klassenbucheinträge"
 BEREICH_MITTEILUNGEN = "Mitteilungen"
+BEREICH_NAECHSTE_STUNDE = "Nächste Stunde"
 BEREICH_STUNDENPLAN = "Stundenplan"
 BEREICH_TESTS = "Tests"
 BEREICH_UEBERSICHT = "Übersicht"
@@ -50,6 +51,7 @@ EINST_ANORDNUNG = "Anordnung"
 EINST_ANORDNUNG_BESCHREIBUNG = "Gilt für alle Widgets; Zeile, Spalte und Block ordnen in der Reihenfolge unter „Widgets“ an."
 EINST_ANORDNUNG_TITEL = "Anordnung der Widgets"
 EINST_ANZEIGENAME = "Anzeigename"
+EINST_AUSBLENDEN_NIE = "nie"
 EINST_AUSRICHTUNG = "Ausrichtung"
 EINST_BENUTZERNAME = "Benutzername"
 EINST_BENUTZERNAME_FEHLT = "Bitte den Benutzernamen eingeben."
@@ -71,6 +73,7 @@ EINST_DIAGNOSE_ERSTELLEN = "Diagnose erstellen …"
 EINST_DIAGNOSE_SPEICHERN_TITEL = "Diagnose speichern"
 EINST_ECKE = "Ecke"
 EINST_ENTFERNEN = "Entfernen"
+EINST_ENTSCHULDIGTE_AUSBLENDEN = "Entschuldigte ausblenden"
 EINST_ERST_ZUGANG = "Erst einen Zugang hinzufügen"
 EINST_FEHLERBEHANDLUNG_TITEL = "Fehlerbehandlung"
 EINST_FEST = "Fest"
@@ -81,6 +84,7 @@ EINST_FESTE_TITEL = "Feste"
 EINST_GEBURTSTAG = "Geburtstag"
 EINST_GEBURTSTAG_HINWEIS = "TT.MM. oder TT.MM.JJJJ, leer: keiner"
 EINST_GEBURTSTAG_PLATZHALTER = "TT.MM.JJJJ"
+EINST_GELESENE_AUSBLENDEN = "Gelesene ausblenden"
 EINST_GRUNDDESIGN = "Hintergrund"
 EINST_HAUPTMENUE = "Hauptmenü"
 EINST_HINTERGRUND = "Hintergrund"
@@ -94,7 +98,7 @@ EINST_HOEHE_FEST_PX = "Feste Höhe in px"
 EINST_HOEHE_INHALT = "so hoch wie der Inhalt"
 EINST_INFO_BESCHREIBUNG = "Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Schreibtisch."
 EINST_INFO_COPYRIGHT = "© 2026 tgd1975 · MIT-Lizenz"
-EINST_INFO_INOFFIZIELL = "Inoffizielles Projekt, nicht mit der Untis GmbH verbunden."
+EINST_INFO_INOFFIZIELL = "stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH."
 EINST_INFO_LINKS_TITEL = "Links"
 EINST_INFO_TITEL = "Info zu Stundenplan-Widget"
 EINST_INFO_VERSIONEN = "Für Fehlermeldungen: Versionen, ohne Namen, Schulen oder Zugänge."
@@ -210,17 +214,24 @@ HINWEIS_SERVER_PRUEFEN = "Server-Adresse prüfen."
 HINWEIS_ZUM_LADEN = ""
 KLASSENBUCH_EINTRAG_STANDARD = "Eintrag"
 LEER_ABWESENHEITEN = "Keine Abwesenheiten in den letzten 30 Tagen."
+LEER_ABWESENHEITEN_AKTUELL = "Keine aktuellen Abwesenheiten."
 LEER_HAUSUEBUNGEN = "Keine offenen Hausübungen."
 LEER_KEIN_KIND = "Kein passendes Kind gefunden."
 LEER_KEINE_DATEN = "Noch keine Daten."
 LEER_KLASSENBUCH = "Keine Klassenbucheinträge in den letzten 30 Tagen."
 LEER_MITTEILUNGEN = "Keine Mitteilungen in den letzten 30 Tagen."
+LEER_MITTEILUNGEN_NEU = "Keine neuen Mitteilungen."
 LEER_NICHT_EINGERICHTET = "Noch nicht eingerichtet:"
 LEER_STUNDENPLAN = "Keine Stunden in den nächsten zwei Wochen."
 LEER_TESTS = "Keine Tests in den nächsten Wochen."
 LEER_UEBERSICHT = "Nichts Besonderes – keine Änderungen, Tests oder offenen Hausübungen."
 MITTEILUNG_NACHRICHT_DES_TAGES = "Nachricht des Tages"
 MITTEILUNG_STANDARD = "Mitteilung"
+NAECHSTE_DANACH = "Danach"
+NAECHSTE_DANN = "Dann"
+NAECHSTE_JETZT = "Jetzt"
+NAECHSTE_PAUSE = "Pause"
+NAECHSTE_SCHLUSS = "Schluss für heute"
 PASSWORT = "Passwort"
 PLATTFORM_ANDROID = "Android"
 PLATTFORM_IOS = "iPhone oder iPad"
@@ -326,10 +337,11 @@ VERSION_ENTWICKLUNGSSTAND = "Entwicklungsstand"
 WIDGET_AUS = "aus"
 WIDGET_LAEUFT = "läuft"
 WIDGET_SAMMEL = "Sammel"
-WIDGETART_ABWESENHEITEN_INFO = "Abwesenheiten und Verspätungen der letzten 30 Tage."
+WIDGETART_ABWESENHEITEN_INFO = "Abwesenheiten und Verspätungen der letzten 30 Tage, entschuldigte nur 7 Tage lang (einstellbar)."
 WIDGETART_HAUSUEBUNGEN_INFO = "Offene Hausübungen nach Fälligkeit, danach erledigte."
 WIDGETART_KLASSENBUCH_INFO = "Klassenbucheinträge der letzten 30 Tage."
-WIDGETART_MITTEILUNGEN_INFO = "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage."
+WIDGETART_MITTEILUNGEN_INFO = "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (einstellbar)."
+WIDGETART_NAECHSTE_STUNDE_INFO = "Was jetzt ist und was als Nächstes kommt: Stunde, Pause, dann."
 WIDGETART_SAMMEL_INFO = "Mehrere Bereiche untereinander – du wählst, welche."
 WIDGETART_STUNDENPLAN_INFO = "Heutiger Schultag – nach der letzten Stunde der nächste."
 WIDGETART_TESTS_INFO = "Tests und Schularbeiten der nächsten sechs Wochen."
@@ -393,6 +405,10 @@ def diagnose_zugang_zeile(n_zugang: int, n_anfragen: int) -> str:
 
 def diagnose_zugang_zeile_fehler(n_zugang: int, n_anfragen: int, fehler: str) -> str:
     return f"Zugang {n_zugang}: {n_anfragen} Anfragen aufgezeichnet, Fehler: {fehler}"
+
+
+def einst_ausblenden_nach(n: int) -> str:
+    return f"nach {n} Tagen"
 
 
 def einst_debug_conky(version: str) -> str:
@@ -575,6 +591,34 @@ def kopf_wochentag_datum(wochentag: str, datum: str) -> str:
     return f"{wochentag}, {datum}"
 
 
+def naechste_bis(zeit: str) -> str:
+    return f"bis {zeit}"
+
+
+def naechste_keine_stunden_bis(tag: str) -> str:
+    return f"Keine Stunden bis {tag}"
+
+
+def naechste_raum_statt(raum: str, alt: str) -> str:
+    return f"Raum {raum} statt {alt}"
+
+
+def naechste_stunde_beginn(nr: str, zeit: str) -> str:
+    return f"{nr}. Stunde {zeit}"
+
+
+def naechste_stunde_bis(nr: str, zeit: str) -> str:
+    return f"{nr}. Stunde, bis {zeit}"
+
+
+def naechste_tag_beginn(tag: str, zeit: str) -> str:
+    return f"{tag} {zeit}"
+
+
+def naechste_vertretung_statt(name: str) -> str:
+    return f"Vertretung statt {name}"
+
+
 def passwort_altes_nicht_entfernt(fehler: str) -> str:
     return f"Altes Passwort nicht entfernt: {fehler}"
 
@@ -649,6 +693,10 @@ def setup_zugang_zeile(nr: str, konto: str, kinder: str) -> str:
 
 def status_stand(zeit: str) -> str:
     return f"Stand {zeit}"
+
+
+def status_stand_gestern(zeit: str) -> str:
+    return f"Stand gestern {zeit}"
 
 
 def stunde_entfall_fach(fach: str) -> str:

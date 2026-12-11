@@ -106,7 +106,7 @@ partial class T
         Check("Fehlerbehandlung: Widget, Windows, .NET Framework", lines.Length == 3 && lines[0] == "Stundenplan-Widget " + own && lines[2].StartsWith(".NET Framework "), info.Replace("\r\n", " | "));
         Check("Fehlerbehandlung ohne Rechner- und Benutzernamen",
               !info.Contains(Environment.MachineName) && !info.Contains(Environment.UserName) && !info.Contains(Environment.UserDomainName), "");
-        Check("Beschreibung wie unter Linux", AboutInfo.Description.EndsWith("Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.")
+        Check("Beschreibung wie unter Linux", AboutInfo.Description.EndsWith("stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.")
               && AboutInfo.Description.StartsWith("Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis"), "");
         Check("Links", AboutInfo.Website == "https://tgd1975.github.io/stundenplan-widget/" && AboutInfo.Guide == AboutInfo.Website + "anleitung/windows/"
               && AboutInfo.Source == "https://github.com/tgd1975/stundenplan-widget" && AboutInfo.Issues == "https://github.com/tgd1975/stundenplan-widget/issues/new/choose", "");

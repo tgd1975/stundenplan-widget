@@ -1,6 +1,6 @@
 """stundenplan-widget für Linux (Conky).
 
-Widgets: stundenplan, hausuebungen, tests, klassenbuch (Klassenbucheinträge), abwesenheiten, mitteilungen,
+Widgets: stundenplan, naechste (Nächste Stunde), hausuebungen, tests, klassenbuch (Klassenbucheinträge), abwesenheiten, mitteilungen,
 sammel (Bereiche nach Wahl untereinander), uebersicht (das Wichtigste).
 Mehrere Zugänge (Schüler- und Eltern-Konten) und mehrere Kinder.
 
@@ -14,7 +14,7 @@ Befehle:
   stundenplan.py add-widget ART [-k KIND] [--position top_left]   Conky-Widget anlegen (freier Platz) und starten
   stundenplan.py anordnen frei|zeile|spalte|block [--seite rechts|links|mitte] [--spalten N]   alle Widgets anordnen
   stundenplan.py list-widgets | remove-widget NAME
-  stundenplan.py conky -w ART -k KIND        Ausgabe für Conky (${texeci …} in der Conky-Datei)
+  stundenplan.py conky --name NAME           Ausgabe für Conky (${texeci …} in der Conky-Datei)
   stundenplan.py upgrade                    nach dem Installieren: Widget-Dateien übernehmen und anpassen (install.sh)
   stundenplan.py diagnose                   anonymisierte Serverantworten zur Fehlersuche speichern
 
@@ -29,7 +29,7 @@ und den Dialog im Terminal. Die Arbeit liegt in den Modulen daneben, jedes baut 
   widgets.py           Conky-Dateien, Anordnung, Fensterhöhe (X11), Prozesse
   diagnose.py          anonymisierte Diagnose, Angaben für den Fehlerbericht
 
-Nur Python-Standardbibliothek (ab 3.10). Inoffiziell, nicht mit der Untis GmbH verbunden.
+Nur Python-Standardbibliothek (ab 3.10). Ein eigenes Projekt, nicht von Untis.
 """
 import argparse
 import dataclasses
@@ -294,7 +294,9 @@ def cmd_kinder(_args):
 
 def cmd_show(args):
     cfg = konfig.load_config()
-    print(conky.render_plain(cfg, abruf.load_states(cfg, True), konfig.WIDGETS[args.widget], args.kind, konfig.now(), args.bereiche, args.kompakt, args.ueberfaellig))
+    print(conky.render_plain(cfg, abruf.load_states(cfg, True), konfig.WIDGETS[args.widget], args.kind, konfig.now(), args.bereiche, args.kompakt, args.ueberfaellig,
+                            u.hide_days(args.entschuldigte_ausblenden, u.HIDE_EXCUSED_DAYS),
+                            u.hide_days(args.gelesene_ausblenden, u.HIDE_READ_DAYS)))
     return 0
 
 
@@ -325,7 +327,9 @@ def cmd_add_widget(args):
         return 1
     widget = konfig.WIDGET_NAMES[konfig.WIDGETS[args.widget]]
     opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height),
-                sections=konfig.parse_sections(args.bereiche), compact=args.kompakt or konfig.compact_default(widget), overdue=args.ueberfaellig)
+                sections=konfig.parse_sections(args.bereiche), compact=args.kompakt or konfig.compact_default(widget), overdue=args.ueberfaellig,
+                hideExcused=u.hide_days(args.entschuldigte_ausblenden, u.HIDE_EXCUSED_DAYS),
+                hideRead=u.hide_days(args.gelesene_ausblenden, u.HIDE_READ_DAYS))
     if args.gap:
         opts.update(gapX=args.gap[0], gapY=args.gap[1])
     w = widgets.add_widget(cfg, widget, args.kind, args.position, args.name or "", **opts)
@@ -405,6 +409,7 @@ def cmd_upgrade(args):
             conky.adopt_buffer(w.file)
             conky.adopt_interval(w.file, conky.refresh_interval(w))   # RFB-19: Lauf und Wechsel der Kinder im selben Takt
             conky.adopt_min_height(w.file, w.height)   # RFB-21: Mindesthöhe mit WINDOW_EXTRA_H
+            conky.adopt_short_command(w.file, w)   # zuletzt: ohne Optionen, Conky schneidet lange Befehle ab
     if args.first_widget and cfg.complete and not cfg.widgets:
         w = widgets.add_widget(cfg, "uebersicht")
         print(texte.cli_widget_angelegt(w.name))
@@ -477,7 +482,7 @@ def install_hooks():
 
 
 def main(argv=None):
-    p = argparse.ArgumentParser(description="WebUntis-Widgets (inoffiziell): Stundenplan, Hausübungen, Tests, "
+    p = argparse.ArgumentParser(description="WebUntis-Widgets: Stundenplan, Hausübungen, Tests, "
                                             "Klassenbucheinträge, Abwesenheiten, Mitteilungen.")
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("setup", help="Zugänge und Anzeige einrichten").set_defaults(fn=cmd_setup)
@@ -491,8 +496,7 @@ def main(argv=None):
     r.add_argument("--stale", action="store_true", help=argparse.SUPPRESS)
     r.set_defaults(fn=lambda a: (abruf.refresh_all(konfig.load_config(), only_stale=True), 0)[1] if a.stale else cmd_refresh(a))
     c = sub.add_parser("conky", help="Ausgabe für Conky")
-    widgets.widget_args(c, kind_default=None)   # ohne -k: das Kind des Widgets --name aus config.json
-    widgets.conky_args(c)
+    widgets.conky_args(c)   # was fehlt, kommt aus den Einstellungen des Widgets --name
     c.set_defaults(fn=cmd_conky)
     a = sub.add_parser("add-widget", help="Conky-Widget anlegen (mit Autostart) und starten")
     a.add_argument("widget", choices=sorted(konfig.WIDGETS), metavar="ART")
@@ -500,6 +504,7 @@ def main(argv=None):
     a.add_argument("--bereiche", default="", help=widgets.BEREICHE_HELP)
     a.add_argument("--kompakt", action="store_true", help="stundenplan: kompakte Sicht (das Sammel-Widget ist beim Anlegen immer kompakt)")
     a.add_argument("--ueberfaellig", action="store_true", help="hausuebungen, sammel: auch überfällige Hausübungen zeigen")
+    widgets.hide_options(a)
     a.add_argument("--position", default="top_right", choices=list(widgets.POSITIONS))
     a.add_argument("--gap", type=int, nargs=2, metavar=("X", "Y"), help="Abstand zum Rand (sonst erster freier Platz)")
     a.add_argument("--width", type=int, default=320)

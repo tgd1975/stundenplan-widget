@@ -38,11 +38,13 @@ ZIEL = ROOT / "docs" / "assets" / "bilder"
 # Datei im Artefakt -> Name auf der Website, Ausschnitt (None = ganzes Bild).
 # Der Ausschnitt ist der Abschnitt „Design“ im Einstellungsfenster; nach dessen Umbau ansehen.
 MAC = {"1-timetable": ("mac-stundenplan", None),
+       "2-next": ("mac-naechste", None),
        "15-zugang": ("mac-zugang", None),
        "14-einstellungen": ("mac-einstellung_design", (0, 1360, 1080, 1865))}
 # iPhone: das mittlere Stundenplan-Widget aus der Vorschau in der App und der Abschnitt „Design“ und „Feste“ der Einstellungen.
 # Beides in Pixeln des Simulators (1206 × 2622); nach einem Umbau der App oder der Einstellungen ansehen.
 IOS = {"2-mittel-a": ("iphone-stundenplan", (24, 684, 1182, 1200)),
+       "12-naechste-pause": ("iphone-naechste_pause", (24, 690, 1182, 1690)),   # „Nächste Stunde“ klein und mittel
        "1-einstellungen": ("iphone-einstellung_design", (0, 1440, 1206, 2160))}
 OPTIONEN = {"level": 6, "strip": oxipng.StripChunks.safe()}
 
@@ -59,6 +61,7 @@ def ios(ordner: Path) -> int:
 # Programmcode (windows/tests/Bilder.cs); die Namen stimmen schon. Das Einstellungsfenster und das Menü sind unter
 # Windows immer hell (kein dunkles Aussehen im Programm), deshalb gibt es sie nur hell.
 WINDOWS = ["windows-stundenplan-standard-hell", "windows-stundenplan-standard-dunkel",
+           "windows-naechste-standard-hell", "windows-naechste-standard-dunkel",
            "windows-stundenplan_kompakt-standard-hell", "windows-stundenplan_kompakt-standard-dunkel",
            "windows-stundenplan_laufende_stunde-standard-hell", "windows-stundenplan_laufende_stunde-standard-dunkel",
            "windows-hausuebungen_ueberfaellig-standard-hell", "windows-hausuebungen_ueberfaellig-standard-dunkel",
@@ -66,7 +69,7 @@ WINDOWS = ["windows-stundenplan-standard-hell", "windows-stundenplan-standard-du
 # Linux: Conky im Xvfb und linux/einstellungen.py --bild gegen den Mock-Server (tools/ci/linux_bilder.py). Von der Seite
 # „Anzeige“ der Einstellungen gilt der Abschnitt „Design“ mit „Feste“ (Pixel des Fensters, 670 breit); nach einem Umbau ansehen.
 LINUX = [f"linux-{n}-standard-{a}" for n in ("stundenplan", "stundenplan_kompakt", "stundenplan_laufende_stunde",
-                                              "hausuebungen_ueberfaellig", "einstellung_widgets", "einstellung_design")
+                                              "hausuebungen_ueberfaellig", "naechste", "einstellung_widgets", "einstellung_design")
          for a in ("hell", "dunkel")]
 LINUX_AUSSCHNITT = {f"linux-einstellung_design-standard-{a}": (0, 292, 670, 542) for a in ("hell", "dunkel")}
 PNG = b"\x89PNG\r\n\x1a\n"

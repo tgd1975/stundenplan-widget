@@ -22,6 +22,7 @@ namespace StundenplanWidget
         readonly List<WidgetForm> forms = new List<WidgetForm>();
         readonly Control invoker;
         readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
+        readonly System.Windows.Forms.Timer changeTimer = new System.Windows.Forms.Timer();   // „Nächste Stunde“: genau zum Stundenwechsel neu zeichnen
         NotifyIcon tray;
         ContextMenuStrip trayMenu;
         bool pendingForce, resumed, settingsOpen, aboutOpen, exiting, arranging;
@@ -71,6 +72,8 @@ namespace StundenplanWidget
             timer.Interval = 15000;
             timer.Tick += delegate { Tick(); };
             timer.Start();
+            changeTimer.Tick += delegate { changeTimer.Stop(); RepaintAll(); };
+            ArmChangeTimer();
             try
             {
                 SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -208,6 +211,27 @@ namespace StundenplanWidget
         {
             foreach (var f in forms.ToArray()) f.Reflow();
             ArrangeAll();
+            ArmChangeTimer();
+        }
+
+        /// „Nächste Stunde“ wechselt ohne Abruf, nur mit der Uhr: ein Wecker auf den nächsten Wechsel (Views.NextChange, ab der vollen
+        /// Minute) über alle Kinder, damit das Widget nicht erst beim nächsten Takt (alle 15 Sekunden) umspringt. Ohne ein solches Widget aus.
+        void ArmChangeTimer()
+        {
+            changeTimer.Stop();
+            if (exiting) return;
+            bool any = false;
+            foreach (var w in Cfg.Widgets) if (w.Kind == "next") any = true;
+            if (!any) return;
+            DateTime now = DateTime.Now, soon = DateTime.MaxValue;
+            foreach (var k in AllKids())
+            {
+                DateTime at = Views.NextChange(k.Data.Lessons, now);
+                if (at < soon) soon = at;
+            }
+            if (soon == DateTime.MaxValue) return;
+            changeTimer.Interval = (int)Math.Max(500, Math.Min(86400000, (soon - now).TotalMilliseconds + 300));
+            changeTimer.Start();
         }
 
         void ApplyAll()
@@ -264,6 +288,7 @@ namespace StundenplanWidget
             if (exiting) return;
             exiting = true;
             timer.Stop();
+            changeTimer.Stop();
             try
             {
                 SystemEvents.PowerModeChanged -= OnPowerModeChanged;

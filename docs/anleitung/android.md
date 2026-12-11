@@ -24,7 +24,7 @@ Die App gibt es nicht im Play Store, denn das Projekt ist ein kostenloses Hobbyp
 
 1. Drück lange auf eine freie Stelle des Startbildschirms und tippe auf **Widgets**.
 2. Such **Stundenplan**. Dort stehen Stundenplan, Hausübungen, Tests, Klassenbucheinträge,
-   Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget) und Übersicht.
+   Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht und Nächste Stunde.
 3. Zieh ein Widget auf den Startbildschirm.
 4. Wähle ein bestimmtes Kind oder **Alle (wechselbar)**. Bei Übersicht und Mitteilungen heißt die
    Wahl **Alle zusammen**. Mit nur einem Kind entfällt die Auswahl.
@@ -32,10 +32,17 @@ Die App gibt es nicht im Play Store, denn das Projekt ist ein kostenloses Hobbyp
    Bei den Hausübungen und beim Sammelwidget kannst du **Überfällige Hausübungen zeigen (bis 7
    Tage)** ankreuzen. Beim Sammelwidget wählst du auch die
    **Bereiche**. Dort ist **Kompakt** schon angekreuzt.
+6. Bei den Abwesenheiten wählst du unter **Entschuldigte ausblenden**, wann Entschuldigtes
+   verschwindet. Bei den Mitteilungen heißt die Wahl **Gelesene ausblenden**. Das Sammelwidget hat
+   beide.
+
+**Nächste Stunde** zeigt, was jetzt ist und was als Nächstes kommt. Was in den Zeilen steht, lies
+unter [Nächste Stunde](../widgets/naechste-stunde.md). Das Widget gibt es von 2 × 2 bis 4 × 3 Zellen.
 
 Die Größe änderst du wie bei jedem Widget: Drück lange darauf und zieh am Rahmen. Alles, was du
-beim Hinzufügen gewählt hast, änderst du später mit ⚙ im Widget: Kind, Kompakt, Überfällige
-und Bereiche.
+beim Hinzufügen gewählt hast, änderst du später mit ⚙ im Widget: Kind, Kompakt, Überfällige,
+das Ausblenden und die Bereiche. Beim kleinen Nächste Stunde (2 Zellen breit) fehlt das ⚙; drück lange
+auf das Widget und tipp auf **Widget anpassen** (je nach Handy heißt es **Einstellungen**).
 
 !!! info "Warum wechselst du das Kind mit Pfeilen?"
     Android lässt Widgets nicht wischen, denn Wischen blättert zwischen den Startbildschirmen.

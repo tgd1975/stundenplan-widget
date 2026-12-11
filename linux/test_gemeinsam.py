@@ -99,6 +99,29 @@ class Regeln(unittest.TestCase):
                 self.assertEqual(f["ergebnis"], {"fokus": u.lesson_focus(stunden, jetzt),
                                                  "erste": u.first_visible(stunden, jetzt, f["kapazitaet"])})
 
+    def test_next_lesson(self):
+        plaene = {p["name"]: lessons(p["stunden"]) for p in abschnitt(self.doc, "next_lesson_plaene")}
+        for f in abschnitt(self.doc, "next_lesson", 40):
+            with self.subTest(f["name"]):
+                soll = f["ergebnis"]
+                ist = u.next_lesson(plaene[f["plan"]], dt.datetime.fromisoformat(f["jetzt"]), f.get("kurznamen", False),
+                                    dt.datetime.fromisoformat(f["abruf"]) if "abruf" in f else None)
+                self.assertEqual(u.NextView(**{**soll, "rows": [u.NextRow(**r) for r in soll.get("rows", [])]}), ist)
+
+    def test_next_change(self):
+        plaene = {p["name"]: lessons(p["stunden"]) for p in abschnitt(self.doc, "next_lesson_plaene")}
+        for f in abschnitt(self.doc, "next_change", 10):
+            with self.subTest(f["name"]):
+                ist = u.next_change(plaene[f["plan"]], dt.datetime.fromisoformat(f["jetzt"]))
+                self.assertEqual(f["ergebnis"], ist.isoformat(timespec="minutes"))
+
+    def test_stand_text(self):
+        for f in abschnitt(self.doc, "stand_text", 10):
+            with self.subTest(f["name"]):
+                abruf = None if f["abruf"] is None else dt.datetime.fromisoformat(f["abruf"])
+                text, alt = u.stand_text(abruf, dt.datetime.fromisoformat(f["jetzt"]))
+                self.assertEqual(f["ergebnis"], {"text": text, "ab_dem_vortag": alt})
+
     def test_kid_choice(self):
         for f in abschnitt(self.doc, "kid_choice", 8):
             with self.subTest(f["name"]):
@@ -126,6 +149,17 @@ class Regeln(unittest.TestCase):
             with self.subTest(f["name"]):
                 self.assertEqual([message(x) for x in f["ergebnis"]],
                                  u.messages_view([message(x) for x in f["eingabe"]], tag(f["heute"]), f["tage"]))
+
+    def test_ausblenden(self):
+        for f in abschnitt(self.doc, "classreg_ausblenden", 5):
+            with self.subTest(f["name"]):
+                self.assertEqual([classreg(x) for x in f["ergebnis"]],
+                                 u.classreg_view([classreg(x) for x in f["eingabe"]], tag(f["heute"]), f["tage"], f["eintraege"],
+                                                 f["ausblenden"]))
+        for f in abschnitt(self.doc, "messages_ausblenden", 4):
+            with self.subTest(f["name"]):
+                self.assertEqual([message(x) for x in f["ergebnis"]],
+                                 u.messages_view([message(x) for x in f["eingabe"]], tag(f["heute"]), f["tage"], f["ausblenden"]))
 
     def test_overview(self):
         for f in abschnitt(self.doc, "overview"):
