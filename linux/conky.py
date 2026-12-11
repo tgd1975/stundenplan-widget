@@ -440,11 +440,12 @@ def render_classreg(o: Out, kid: abruf.Kid, today: dt.date, compact=False):
     o.more(more)
 
 
-def render_absences(o: Out, kid: abruf.Kid, today: dt.date, compact=False):
-    """Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot."""
-    items = u.classreg_view(kid.data.classreg, today, entries=False)
+def render_absences(o: Out, kid: abruf.Kid, today: dt.date, compact=False, hide_excused=u.HIDE_EXCUSED_DAYS):
+    """Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot. hide_excused: Einstellung
+    „Entschuldigte ausblenden“ (Tage, 0 = nie)."""
+    items = u.classreg_view(kid.data.classreg, today, entries=False, hide_excused=hide_excused)
     if not items:
-        o.note(texte.LEER_ABWESENHEITEN)
+        o.note(texte.LEER_ABWESENHEITEN_AKTUELL if hide_excused else texte.LEER_ABWESENHEITEN)
     items, more = cut("absences", items, compact)
     for c in items:
         col = "${color2}" if c.excused is False else "${color1}"
@@ -456,12 +457,14 @@ def render_absences(o: Out, kid: abruf.Kid, today: dt.date, compact=False):
     o.more(more)
 
 
-def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=False, error=""):
+def render_messages(o: Out, messages: List[u.Message], today: dt.date, compact=False, error="",
+                    hide_read=u.HIDE_READ_DAYS):
     """Nachrichten des Tages (★) und Mitteilungen (✉); Nachrichten und Ungelesenes mit Balken in Blau (color4).
-    error (Fehler beim Laden): rote Zeilen unter dem Hinweis bzw. der Liste, wie in jedem Bereich (TD-54)."""
-    items = u.messages_view(messages, today)
+    error (Fehler beim Laden): rote Zeilen unter dem Hinweis bzw. der Liste, wie in jedem Bereich (TD-54).
+    hide_read: Einstellung „Gelesene ausblenden“ (Tage, 0 = nie)."""
+    items = u.messages_view(messages, today, hide_read=hide_read)
     if not items:
-        o.note(texte.LEER_MITTEILUNGEN)
+        o.note(texte.LEER_MITTEILUNGEN_NEU if hide_read else texte.LEER_MITTEILUNGEN)
     items, more = cut("messages", items, compact)
     for m in items:
         news = m.kind == "news"
@@ -492,15 +495,17 @@ def messages_error(accounts: List[konfig.Account], states: dict, multi: bool) ->
                      else texte.fehler_mitteilungen_zeile(states[a.id].messagesError) for a in bad)
 
 
-def render_section(section: str, o: Out, kid: abruf.Kid, today: dt.date, compact=False, overdue=False):
+def render_section(section: str, o: Out, kid: abruf.Kid, today: dt.date, compact=False, overdue=False,
+                   hide_excused=u.HIDE_EXCUSED_DAYS):
     if section == "homework":
         render_homework(o, kid, today, compact, overdue)
+    elif section == "absences":
+        render_absences(o, kid, today, compact, hide_excused)
     else:
         SECTION_RENDER[section](o, kid, today, compact)
 
 
-SECTION_RENDER = {"homework": render_homework, "exams": render_exams, "classreg": render_classreg,
-                  "absences": render_absences}
+SECTION_RENDER = {"exams": render_exams, "classreg": render_classreg}   # ohne eigene Einstellung
 
 
 def render_overview(o: Out, items: List[u.OverviewItem], today: dt.date):
@@ -530,10 +535,12 @@ def theme_for(cfg: konfig.Config, kids: List[abruf.Kid], now: dt.datetime) -> fe
 
 
 def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, font="DejaVu Sans",
-           width=320, rotate=20, loading=False, dark=True, height=0, sections=None, one_line=False, overdue=False) -> str:
+           width=320, rotate=20, loading=False, dark=True, height=0, sections=None, one_line=False, overdue=False,
+           hide_excused=u.HIDE_EXCUSED_DAYS, hide_read=u.HIDE_READ_DAYS) -> str:
     """Conky-Text eines Widgets. sections: Bereiche des Sammel-Widgets (leer = alle). one_line: kompakte Sicht des Stundenplans
     (Stundenplan-Widget und Bereich Stundenplan im Sammelwidget). overdue: Hausübungen mit den überfälligen (Hausübungen-Widget
-    und Bereich Hausübungen im Sammelwidget)."""
+    und Bereich Hausübungen im Sammelwidget). hide_excused, hide_read: entschuldigte Abwesenheiten bzw. gelesene
+    Mitteilungen nach so vielen Tagen ausblenden, 0 = nie (eigenes Widget und Bereich im Sammelwidget)."""
     today = now.date()
     sel = abruf.select_kids(abruf.all_kids(cfg, states), child_spec) if cfg.complete else []
     if widget not in konfig.ALL_TOGETHER and len(sel) > 1:   # wechselnde Anzeige: Design des gerade gezeigten Kindes
@@ -567,7 +574,7 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                    if not accs and any(s.children for s in states.values())
                    else mit_hinweis(texte.LEER_KEINE_DATEN, texte.HINWEIS_ZUM_LADEN))
         else:
-            render_messages(o, msgs, today, error=msg_error)
+            render_messages(o, msgs, today, error=msg_error, hide_read=hide_read)
     else:
         if not kids:
             o.header(titles[widget], "")
@@ -596,14 +603,14 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
                     elif s == "messages":   # Mitteilungen des Zugangs des gezeigten Kindes
                         o.section(u.SECTION_TITLES[s])
                         render_messages(o, states[kid.acc.id].messages, today, compact=True,
-                                        error=section_error(kid, states, s))
+                                        error=section_error(kid, states, s), hide_read=hide_read)
                     else:
                         o.section(u.SECTION_TITLES[s])
-                        render_section(s, o, kid, today, compact=True, overdue=overdue)
+                        render_section(s, o, kid, today, compact=True, overdue=overdue, hide_excused=hide_excused)
                         error_lines(o, section_error(kid, states, s))   # TD-54: je Bereich unter seinem Hinweis
             else:
                 o.header(titles[widget], tag_datum(today), sub)
-                render_section(widget, o, kid, today, overdue=overdue)
+                render_section(widget, o, kid, today, overdue=overdue, hide_excused=hide_excused)
                 error_lines(o, section_error(kid, states, widget))
     o.footer_at = len(o.lines)
     for e in acc_errors[:2]:
@@ -621,13 +628,15 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
 
 # =========================================================================== Ausgabe (Terminal)
 def render_plain(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, sections=None,
-                 one_line=False, overdue=False) -> str:
+                 one_line=False, overdue=False, hide_excused=u.HIDE_EXCUSED_DAYS, hide_read=u.HIDE_READ_DAYS) -> str:
     """Einfache Textfassung – nutzt die Conky-Ausgabe und entfernt die Formatierung."""
     import re
     kids = abruf.select_kids(abruf.all_kids(cfg, states), child_spec)
     if widget not in konfig.ALL_TOGETHER and len(kids) > 1:   # im Terminal alle Kinder nacheinander statt im Wechsel
-        return "\n\n".join(render_plain(cfg, states, widget, k.key, now, sections, one_line, overdue) for k in kids)
-    txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9, sections=sections, one_line=one_line, overdue=overdue)
+        return "\n\n".join(render_plain(cfg, states, widget, k.key, now, sections, one_line, overdue, hide_excused, hide_read)
+                           for k in kids)
+    txt = render(cfg, states, widget, child_spec, now, rotate=10 ** 9, sections=sections, one_line=one_line, overdue=overdue,
+                 hide_excused=hide_excused, hide_read=hide_read)
     txt = re.sub(r"\$\{image [^}]*\}", "", txt)
     txt = re.sub(r"\$\{goto (\d+)\}", lambda m: "" if int(m.group(1)) <= 10 else "   ", txt)   # RFB-21: Spalten nicht zusammenkleben
     txt = re.sub(r"\$\{alignr\}", "   ", txt)
