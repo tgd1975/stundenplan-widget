@@ -47,10 +47,10 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
 
 | Im Widget | Wann | Was steht da |
 |---|---|---|
-| ![Vor der Schule: Dann und Danach mit Uhrzeit](../assets/bilder/android-naechste_stunde_vorher-standard-hell.png#only-light) ![Vor der Schule: Dann und Danach mit Uhrzeit](../assets/bilder/android-naechste_stunde_vorher-standard-dunkel.png#only-dark) | **Vor der ersten Stunde** | **Dann** ist die erste Stunde mit Uhrzeit, zum Beispiel „1. Stunde 07:50“. Darunter steht **Danach**. |
+| ![Vor der Schule: Dann und Danach mit Uhrzeit](../assets/bilder/android-naechste_stunde_vorher-standard-hell.png#only-light) ![Vor der Schule: Dann und Danach mit Uhrzeit](../assets/bilder/android-naechste_stunde_vorher-standard-dunkel.png#only-dark) | **Vor der ersten Stunde** | **Dann** ist die erste Stunde mit Uhrzeit, zum Beispiel „1. Stunde 08:00“. Darunter steht **Danach**. |
 | ![Pause: bis 09:50, dann und danach](../assets/bilder/android-naechste_stunde_pause-standard-hell.png#only-light) ![Pause: bis 09:50, dann und danach](../assets/bilder/android-naechste_stunde_pause-standard-dunkel.png#only-dark) | **Zwischen zwei Stunden** | **Pause** mit der Uhrzeit, bis wann sie dauert. Darunter **Dann** und **Danach**. |
-| ![Nach der letzten Stunde: Schluss für heute und die erste Stunde von morgen](../assets/bilder/android-naechste_stunde_schluss-standard-hell.png#only-light) ![Nach der letzten Stunde: Schluss für heute und die erste Stunde von morgen](../assets/bilder/android-naechste_stunde_schluss-standard-dunkel.png#only-dark) | **Nach der letzten Stunde** | „Schluss für heute“. Darunter stehen die ersten Stunden des nächsten Schultags, zum Beispiel „morgen 07:50“. |
-| ![Am Mac am Samstag: Keine Stunden bis Mo 14.12., dann Mathematik und Deutsch am Montag](../assets/bilder/mac-naechste_wochenende-standard-hell.png#only-light) ![Am Mac am Samstag: Keine Stunden bis Mo 14.12., dann Mathematik und Deutsch am Montag](../assets/bilder/mac-naechste_wochenende-standard-dunkel.png#only-dark) | **Am Wochenende und in den Ferien** (Bild vom Mac) | „Keine Stunden bis Mo 14.12.“ und die erste Stunde danach. Gibt es in den nächsten zwei Wochen keine Stunde, steht „Keine Stunden in den nächsten zwei Wochen“. |
+| ![Nach der letzten Stunde: Schluss für heute und die erste Stunde von morgen](../assets/bilder/android-naechste_stunde_schluss-standard-hell.png#only-light) ![Nach der letzten Stunde: Schluss für heute und die erste Stunde von morgen](../assets/bilder/android-naechste_stunde_schluss-standard-dunkel.png#only-dark) | **Nach der letzten Stunde** | „Schluss für heute“. Darunter stehen die ersten Stunden des nächsten Schultags, zum Beispiel „morgen 08:00“. |
+| ![Am Samstag: Keine Stunden bis Mo 16.11., dann Mathematik und Deutsch am Montag](../assets/bilder/android-naechste_stunde_wochenende-standard-hell.png#only-light) ![Am Samstag: Keine Stunden bis Mo 16.11., dann Mathematik und Deutsch am Montag](../assets/bilder/android-naechste_stunde_wochenende-standard-dunkel.png#only-dark) | **Am Wochenende und in den Ferien**  | „Keine Stunden bis Mo 16.11.“ und die erste Stunde danach. Gibt es in den nächsten zwei Wochen keine Stunde, steht „Keine Stunden in den nächsten zwei Wochen“. |
 | ![Stand gestern 16:30 unten rechts](../assets/bilder/android-naechste_stunde_gestern-standard-hell.png#only-light) ![Stand gestern 16:30 unten rechts](../assets/bilder/android-naechste_stunde_gestern-standard-dunkel.png#only-dark) | **Die Daten sind von gestern** | Unten steht „Stand gestern 16:30“. Die Stunden laufen trotzdem weiter. |
 
 </div>
@@ -89,13 +89,14 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
 
 === "Android"
 
-    ![Nächste Stunde auf Android, klein](../assets/bilder/android-naechste_stunde_klein-standard-hell.png#only-light)
-    ![Nächste Stunde auf Android, klein](../assets/bilder/android-naechste_stunde_klein-standard-dunkel.png#only-dark)
+    ![Nächste Stunde auf Android, klein: Englisch läuft bis 10:35, dann entfällt Geschichte](../assets/bilder/android-naechste_stunde_klein-standard-hell.png#only-light)
+    ![Nächste Stunde auf Android, klein: Englisch läuft bis 10:35, dann entfällt Geschichte](../assets/bilder/android-naechste_stunde_klein-standard-dunkel.png#only-dark)
 
     Das Widget hat eine dynamische Größe, von 2 × 2 bis 4 × 3 Zellen. Ist es niedriger als etwa drei
     Zellen, zeigt es nur Jetzt und Dann, in der Pause Pause und Dann. Ist es schmaler als etwa drei
-    Zellen, fehlen die Lehrkraft sowie ⟳ und ⚙. Die Einstellungen öffnest du dann mit einem langen
-    Druck auf das Widget.
+    Zellen, fehlen die Lehrkraft sowie ⟳ und ⚙, und eine Änderung steht kurz („⇄ Raum 203“ statt
+    „⇄ Raum 203 statt 101“). Die Einstellungen öffnest du dann mit einem langen Druck auf das
+    Widget.
 
     Android weckt das Widget zu jedem Stundenwechsel. Es darf ihn bis zu einer Minute später
     zeichnen.
@@ -105,8 +106,8 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
     ![Nächste Stunde auf dem Mac: Pause bis 10:35, dann Englisch mit Raumänderung, danach Biologie](../assets/bilder/mac-naechste-standard-hell.png#only-light)
     ![Nächste Stunde auf dem Mac: Pause bis 10:35, dann Englisch mit Raumänderung, danach Biologie](../assets/bilder/mac-naechste-standard-dunkel.png#only-dark)
 
-    ![Nächste Stunde unter Windows: ](../assets/bilder/windows-naechste-standard-hell.png#only-light)
-    ![Nächste Stunde unter Windows: ](../assets/bilder/windows-naechste-standard-dunkel.png#only-dark)
+    ![Nächste Stunde unter Windows: Englisch läuft, Geschichte entfällt, Physik mit Vertretung](../assets/bilder/windows-naechste-standard-hell.png#only-light)
+    ![Nächste Stunde unter Windows: Englisch läuft, Geschichte entfällt, Physik mit Vertretung](../assets/bilder/windows-naechste-standard-dunkel.png#only-dark)
 
     Das Widget liegt als Fenster auf dem Schreibtisch. Im Kopf stehen kein ⟳ und kein ⚙. Zum
     Neuladen und für die Einstellungen klickst du das Widget rechts an.

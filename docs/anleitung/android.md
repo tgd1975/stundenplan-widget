@@ -36,10 +36,8 @@ Die App gibt es nicht im Play Store, denn das Projekt ist ein kostenloses Hobbyp
    verschwindet. Bei den Mitteilungen heißt die Wahl **Gelesene ausblenden**. Das Sammelwidget hat
    beide.
 
-**Nächste Stunde** zeigt, was jetzt ist und was als Nächstes kommt: Jetzt, Pause, Dann und Danach. Das
-Widget gibt es von 2 × 2 bis 4 × 3 Zellen. Klein zeigt Jetzt (in der Pause: Pause) und Dann, groß alle
-Zeilen. Es wechselt von selbst zum Stundenbeginn und -ende, auch ohne Internet. Ein Entfall steht
-als ✗ Entfall, eine Änderung als ⇄ mit Text („Raum 112 statt 105“) – nicht nur in Farbe.
+**Nächste Stunde** zeigt, was jetzt ist und was als Nächstes kommt. Was in den Zeilen steht, lies
+unter [Nächste Stunde](../widgets/naechste-stunde.md). Das Widget gibt es von 2 × 2 bis 4 × 3 Zellen.
 
 Die Größe änderst du wie bei jedem Widget: Drück lange darauf und zieh am Rahmen. Alles, was du
 beim Hinzufügen gewählt hast, änderst du später mit ⚙ im Widget: Kind, Kompakt, Überfällige,

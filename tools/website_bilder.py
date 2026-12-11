@@ -39,7 +39,6 @@ ZIEL = ROOT / "docs" / "assets" / "bilder"
 # Der Ausschnitt ist der Abschnitt „Design“ im Einstellungsfenster; nach dessen Umbau ansehen.
 MAC = {"1-timetable": ("mac-stundenplan", None),
        "2-next": ("mac-naechste", None),
-       "9-naechste-stunde-wochenende": ("mac-naechste_wochenende", None),
        "15-zugang": ("mac-zugang", None),
        "14-einstellungen": ("mac-einstellung_design", (0, 1360, 1080, 1865))}
 # iPhone: das mittlere Stundenplan-Widget aus der Vorschau in der App und der Abschnitt „Design“ und „Feste“ der Einstellungen.

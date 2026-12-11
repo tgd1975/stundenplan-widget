@@ -301,10 +301,13 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   Sekunden. Android: ein Wecker auf `next_change` mit `AlarmManager.setWindow` (kurzes Fenster, kein Recht auf exakte
   Wecker nötig), das System darf ihn im Fenster verschieben. iPhone: ein Timeline-Eintrag je Wechsel (`next_change`).
 - **Nächste Stunde, kleine Formen:** Klein zeigt Jetzt (in der Pause Pause) und Dann, die Reihenfolge bleibt, „+ N weitere“
-  gibt es nicht. iPhone Klein: kein Datum im Kopf, die Kindwahl in einer eigenen Zeile, nur ein Tippziel (ein Tippen öffnet die
-  App; die Zeilen sind keine Links auf WebUntis), der Stand nur ab dem Vortag. Android: klein unter 200 dp Höhe (schmaler
-  Rand, das Kind steht im Kopf statt in einer eigenen Zeile), schmal unter 190 dp Breite ohne Lehrkraft und ohne ⟳ und ⚙
-  (die Einstellungen öffnet das Menü des Startbildschirms).
+  gibt es nicht, den Stand nur ab dem Vortag. iPhone Klein: kein Datum im Kopf, die Kindwahl in einer eigenen Zeile, nur ein
+  Tippziel (ein Tippen öffnet die App; die Zeilen sind keine Links auf WebUntis), keine Beschriftungsspalte und keine
+  Lehrkraft: Zeile 1 das Fach (nie gekürzt, bei Entfall durchgestrichen und rot) mit dem Raum, Zeile 2 „Jetzt · bis 10:35“, „Dann ·
+  ⇄ Raum 203 statt 101“ oder „Dann · ✗ Entfall“, die Änderung ganz, notfalls zweizeilig. Android klein (unter 200 dp Höhe):
+  schmaler Rand, das Kind steht im Kopf statt in einer eigenen Zeile. Android schmal (unter 190 dp Breite, `Present.nextRows`):
+  ohne Lehrkraft und ohne ⟳ und ⚙ (die Einstellungen öffnet das Menü des Startbildschirms), die Beschriftung steht vor der
+  Zeit, eine Änderung unter dem Fach auf „⇄ Vertretung“ oder „⇄ Raum 203“ gekürzt, ohne „statt …“.
 - **Nächste Stunde, Entfall (Linux):** Conky kann nicht durchstreichen; statt durchgestrichen steht „✗ Fach“ in Rot (wie im
   Stundenplan).
 
