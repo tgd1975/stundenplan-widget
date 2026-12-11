@@ -291,6 +291,7 @@
   "einst_anzeigename": "Anzeigename",
   "einst_anzeigename_hinweis": {"android+iphone+windows": "leer = aus WebUntis: {name}"},
   "einst_anzeigename_platzhalter": {"iphone": "Name"},
+  "einst_ausblenden": {"iphone": "Ausblenden"},
   "einst_ausblenden_nach": "nach {n} Tagen",
   "einst_ausblenden_nie": "nie",
   "einst_ausrichtung": {"linux+mac+windows": "Ausrichtung"},

@@ -84,6 +84,9 @@ enum Texte {
     #if !os(macOS)
     static let einstAnzeigenamePlatzhalter = "Name"
     #endif
+    #if !os(macOS)
+    static let einstAusblenden = "Ausblenden"
+    #endif
     static func einstAusblendenNach(_ n: Int) -> String {
         "nach \(n) Tagen"
     }
