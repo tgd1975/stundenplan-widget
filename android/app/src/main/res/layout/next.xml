@@ -7,11 +7,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:gravity="center_vertical"
-    android:minHeight="38dp"
+    android:minHeight="34dp"
     android:orientation="horizontal"
-    android:paddingTop="3dp"
+    android:paddingTop="2dp"
     android:paddingEnd="8dp"
-    android:paddingBottom="3dp">
+    android:paddingBottom="2dp">
 
     <ImageView
         android:id="@+id/bar"
@@ -28,6 +28,7 @@
         android:layout_width="48dp"
         android:layout_height="wrap_content"
         android:layout_gravity="top"
+        android:paddingTop="2dp"
         android:ellipsize="end"
         android:singleLine="true"
         android:textColor="@color/muted"

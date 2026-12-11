@@ -429,11 +429,16 @@ class PresentTest {
         val s = next(dienstag, klein)
         assertEquals(listOf("Jetzt", "Dann"), s.rows.map { it.left.ifEmpty { it.detail.substringBefore(" · ") } })
         assertEquals("", s.status)   // heute: kein Stand in den kleinen Formen
+        assertEquals("Jetzt · bis 09:35", s.rows[0].detail)   // schmal: Beschriftung und Ende in einer Zeile, ohne die Nummer der Stunde
         val gestern = AccountView("a2", "max", AccountData(kind.data.children, fetchedAt = kind.data.fetchedAt - 86_400_000L))
         assertEquals("Stand gestern 08:12", next(dienstag, klein, listOf(gestern)).status)
         assertEquals("Stand gestern 08:12", next(dienstag, accounts = listOf(gestern)).status)
         // groß: Stand immer
         assertEquals("Stand 08:12", next(dienstag, NextSize.of(0, 0)).status)
+        // schmal und entfallen: „✗ Entfall“ unter dem Fach, rot
+        val entfall = next(LocalDateTime.of(2026, 12, 15, 10, 0), klein).rows[1]
+        assertEquals("", entfall.right); assertEquals("Dann · ✗ Entfall", entfall.note); assertEquals(Accent.RED, entfall.noteAccent)
+        assertEquals("✗ Entfall", next(LocalDateTime.of(2026, 12, 15, 10, 0)).rows[1].right)   // sonst rechts
         // Pause statt Jetzt, schmal: die Beschriftung steht vor der Zeit, keine Lehrkraft
         val pause = next(LocalDateTime.of(2026, 12, 15, 9, 40), klein)
         assertEquals(listOf("Pause bis 09:50", "Englisch"), pause.rows.map { it.title })
@@ -475,5 +480,13 @@ class PresentTest {
         assertEquals(LocalDateTime.of(2026, 12, 15, 9, 35), Present.nextChangeOf(listOf(zwei), emptyMap(), WidgetSpec(index = 0), dienstag))
         assertEquals(LocalDateTime.of(2026, 12, 16, 0, 0), Present.nextChangeOf(listOf(zwei), emptyMap(), WidgetSpec(index = 1), dienstag))
         assertEquals(LocalDateTime.of(2026, 12, 16, 0, 0), Present.nextChangeOf(emptyList(), emptyMap(), WidgetSpec(), dienstag))
+    }
+
+    @Test fun narrowFormShowsTheFirstNameOfTheKid() {
+        val zwei = AccountView("a1", "eltern", AccountData(listOf(
+            ChildData(Child(1, "Max Muster"), lessons = stunden), ChildData(Child(2, "Mia Muster"))), fetchedAt = 1))
+        assertEquals("Max Muster", next(dienstag, NextSize(), listOf(zwei)).kidName)
+        assertEquals("Max", next(dienstag, NextSize.of(146, 146), listOf(zwei)).kidName)
+        assertEquals("1/2", next(dienstag, NextSize.of(146, 146), listOf(zwei)).kidPos)
     }
 }

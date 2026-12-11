@@ -226,10 +226,18 @@ object WidgetRenderer {
         // Schmales „Nächste Stunde“ (2 Zellen): nur der Titel im Kopf; ⟳ und ⚙ fallen weg (Tippen auf den Kopf lädt, Zahnrad: Widget anpassen
         // im Menü des Startbildschirms), ebenso Datum und Schmuckbild – sonst bliebe für den Titel kaum Platz
         val narrow = kind == WidgetKind.NEXT && size.narrow
+        // Niedriges „Nächste Stunde“ (unter 200 dp): schmaler Rand; nicht schmal, steht das Kind im Kopf statt in einer eigenen Zeile
+        // („Max 1/2 · Mo, 09.11.“, Tippen darauf wechselt es), sonst blieben für die zwei Zeilen keine 70 dp
+        val small = kind == WidgetKind.NEXT && size.small
+        val inlineKid = small && !narrow && s.kidName.isNotEmpty()
+        val pad = ((if (small) 8 else 12) * ctx.resources.displayMetrics.density).toInt()
+        rv.setViewPadding(R.id.root, pad, pad, pad, pad)
+        val date = if (inlineKid) listOf(listOf(Rules.firstName(s.kidName), s.kidPos).filter { it.isNotEmpty() }.joinToString(" "), s.date)
+            .filter { it.isNotEmpty() }.joinToString(" · ") else s.date
         rv.setTextViewText(R.id.title, s.title)
         rv.setTextViewTextSize(R.id.title, TypedValue.COMPLEX_UNIT_SP,
-            titleSize(ctx, id, s.title, if (narrow) "" else s.date, Themes.ornament(s.theme.ornament) != 0 && !narrow, narrow))
-        rv.setTextViewText(R.id.date, if (narrow) "" else s.date)
+            titleSize(ctx, id, s.title, if (narrow) "" else date, Themes.ornament(s.theme.ornament) != 0 && !narrow, narrow))
+        rv.setTextViewText(R.id.date, if (narrow) "" else date)
         rv.setViewVisibility(R.id.date, vis(!narrow))
         applyTheme(ctx, rv, s.theme, dark)
         rv.setViewVisibility(R.id.refresh, vis(!narrow))
@@ -237,7 +245,7 @@ object WidgetRenderer {
         if (narrow) rv.setViewVisibility(R.id.decor, View.GONE)
 
         // Kind: Name, Position, ◀ ▶ (nur "alle" mit mehreren Kindern)
-        rv.setViewVisibility(R.id.kid_row, vis(s.kidName.isNotEmpty()))
+        rv.setViewVisibility(R.id.kid_row, vis(s.kidName.isNotEmpty() && !inlineKid))
         rv.setTextViewText(R.id.kid_name, s.kidName)
         rv.setTextViewText(R.id.kid_pos, s.kidPos)
         rv.setViewVisibility(R.id.kid_pos, vis(s.kidPos.isNotEmpty()))
@@ -250,8 +258,10 @@ object WidgetRenderer {
             val next = broadcast(ctx, kind, id, BaseWidget.ACTION_CHILD, "child/next") { it.putExtra(BaseWidget.EXTRA_DELTA, 1) }
             rv.setOnClickPendingIntent(R.id.kid_next, next)
             rv.setOnClickPendingIntent(R.id.kid_mid, next)
+            if (inlineKid) rv.setOnClickPendingIntent(R.id.date, next)
         } else {
             rv.setOnClickPendingIntent(R.id.kid_mid, configIntent(ctx, id))   // festes Kind: Tippen = anderes wählen
+            if (inlineKid) rv.setOnClickPendingIntent(R.id.date, configIntent(ctx, id))
         }
 
         setList(ctx, rv, s, id, kind)
@@ -267,6 +277,7 @@ object WidgetRenderer {
             rv.setViewVisibility(R.id.error, View.GONE)
         }
         rv.setTextViewText(R.id.status, s.status)
+        rv.setViewVisibility(R.id.status, vis(!(small && s.status.isEmpty())))   // klein ohne Stand: die Zeile gehört den Stunden
 
         val refresh = broadcast(ctx, kind, id, BaseWidget.ACTION_REFRESH, "refresh") {}
         val settings = PendingIntent.getActivity(

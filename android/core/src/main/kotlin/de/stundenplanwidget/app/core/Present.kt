@@ -364,7 +364,7 @@ object Present {
         val err = if (timetableError.isEmpty()) b.error
         else listOf(Texte.fehlerBereichZeile(Section.TIMETABLE.title, timetableError), b.error).filter { it.isNotEmpty() }.joinToString("\n")
         return Screen(
-            b.kind.title, b.todayText, kidName = h.name, kidPos = h.pos, canSwitch = h.canSwitch,
+            b.kind.title, b.todayText, kidName = if (size.narrow) Rules.firstName(h.name) else h.name, kidPos = h.pos, canSwitch = h.canSwitch,
             rows = rows, empty = if (unknown || view.rows.isNotEmpty()) "" else view.head, error = err,
             status = if (b.loading || !size.small || view.standOld) b.status else "", theme = b.theme,
         )
@@ -393,15 +393,22 @@ object Present {
                 continue
             }
             val changed = r.sign.isNotEmpty() && !r.strike
-            val where = if (size.narrow) listOf(r.label, r.whenText).filter { it.isNotEmpty() }.joinToString(" · ") else r.whenText
+            // schmal: „Jetzt · bis 09:35“ in einer Zeile (ohne die Nummer der Stunde), sonst die Zeit der Zeile
+            val time = if (size.narrow && now) Texte.naechsteBis(Rules.hhmm(r.end)) else r.whenText
+            // schmal und entfallen: „✗ Entfall“ steht unter dem Fach statt rechts daneben, damit das Fach lesbar bleibt
+            val stacked = size.narrow && r.strike
+            val where = if (size.narrow && !(stacked && time.isEmpty())) listOf(r.label, time).filter { it.isNotEmpty() }.joinToString(" · ") else time
+            val word = "${r.sign} ${r.change}"
             rows += Row(
                 RowType.NEXT, r.subject, titleAccent = if (r.strike) Accent.RED else Accent.NONE, current = now,
                 bar = when { r.strike -> Accent.RED; changed -> Accent.ORANGE; now -> Accent.BLUE; else -> Accent.NONE },
                 left = label, leftAccent = if (now) Accent.BLUE else Accent.NONE, strike = r.strike,
                 extra = if (display.showTeacher && !r.strike && !size.narrow) r.teacher else "",
-                right = if (r.strike) "${r.sign} ${r.change}" else r.room,
+                right = if (stacked) "" else if (r.strike) word else r.room,
                 rightAccent = when { r.strike -> Accent.RED; r.roomAccent == "change" -> Accent.ORANGE; else -> Accent.NONE },
-                detail = where, note = if (changed) "${r.sign} ${r.change}" else "", noteAccent = Accent.ORANGE, accountId = accountId,
+                detail = if (stacked && time.isEmpty()) "" else where,
+                note = when { stacked && time.isEmpty() -> "${r.label} · $word"; stacked -> word; changed -> word; else -> "" },
+                noteAccent = if (r.strike) Accent.RED else Accent.ORANGE, accountId = accountId,
             )
         }
         return rows.take(size.rows)
