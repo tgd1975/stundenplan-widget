@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-87
+Nächste Kennung: TD-88
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
@@ -44,6 +44,10 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   im Windows-Chat melden. *(Plattformtests)*
 
 ### Linux
+
+## Nachziehen
+
+- [ ] TD-87 - **Nachziehen Android und Mac (lange Titel):** Reicht der Platz im Kopf nicht, soll wie unter Linux der Titel gekürzt werden – unter Android (`widget.xml`, `title`/`date`) und am Mac (`WidgetView.swift`, `header`) gibt heute das Datum nach. Am Mac brechen außerdem Eintragstitel auf zwei Zeilen um (`lineLimit(2)`), alle anderen kürzen einzeilig (aus #169). *(Chat)*
 
 ## Erledigt
 
