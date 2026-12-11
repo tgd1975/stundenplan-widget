@@ -264,24 +264,24 @@ Quelle: wie die Teile. Aufwand: S.
 ## Datenschutz
 
 Eine Lehrkraft sieht in WebUntis Daten vieler Schülerinnen und Schüler. Ein Widget liegt dauernd
-offen auf dem Bildschirm. Zwei Lagen sind heikel:
-
-- **Laptop am Beamer:** Spiegelt die Lehrkraft ihren Bildschirm, sieht die ganze Klasse die
-  Widgets auf dem Schreibtisch, bei Windows, Linux und Mac sogar hinter allen Fenstern.
-- **Dienstgerät:** Viele Schulen geben Lehrkräften Geräte mit eigenen Regeln für Software und
-  Daten.
+offen auf dem Bildschirm. Heikel ist der **Laptop am Beamer:** Spiegelt die Lehrkraft ihren
+Bildschirm, sieht die ganze Klasse die Widgets auf dem Schreibtisch, bei Windows, Linux und Mac
+sogar hinter allen Fenstern.
 
 Vorschlag:
 
 1. Keine Schülernamen in Lehrer-Widgets, solange die Lehrkraft sie nicht für ein Widget einschaltet
    (Grundsatz 2). LW-1 bis LW-7 und LW-9 bis LW-11 kommen ganz ohne Namen aus.
-2. Auf Windows, Linux und Mac ein Befehl **„Widgets ausblenden“** im Symbol der Taskleiste, für
-   den Moment vor dem Beamer. Ein gespiegelter Bildschirm wird nicht erkannt (LF-4).
+2. Ein Befehl **„Widgets ausblenden“** für den Moment vor dem Beamer, dazu ein Tastenkürzel, das
+   sich am selben Ort einstellen und abschalten lässt (LF-4). Windows: im Symbol im Infobereich.
+   Mac: im Symbol in der Menüleiste. Linux hat kein Symbol: Befehl und Kürzel im
+   Einstellungsfenster; das Kürzel wird als Tastenkürzel des Schreibtischs eingetragen, weil
+   Programme unter Wayland keine Tasten für das ganze System belegen dürfen. Ein gespiegelter
+   Bildschirm wird nicht erkannt.
 3. Der Zwischenspeicher enthält für Lehrkräfte nur, was ein Widget zeigt. Abwesenheiten von
    Schülern werden nicht auf Vorrat geladen.
 
-Das ist eine Einschätzung, keine Rechtsberatung, und ohne Gewähr. Ob eine Schule den Einsatz
-erlaubt, entscheidet sie selbst, oft mit ihrer Datenschutzbeauftragten.
+Das ist eine Einschätzung, keine Rechtsberatung, und ohne Gewähr.
 
 ## Schritte
 
@@ -305,7 +305,7 @@ Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, n
 | LF-1 (Lehrerkonto) | Gibt es ein Lehrerkonto für die Diagnose, und darf es dafür benutzt werden? | Ohne Konto bleibt alles außer LW-1 und LW-2 Vermutung. Dann lieber nicht anfangen. |
 | LF-2 (Umfang) | Lehrkräfte überhaupt unterstützen? Wenn ja, wie weit? | Stufe 1 = LS-2 bis LS-5. Den Rest nach der Diagnose entscheiden. |
 | LF-3 (Schülernamen) | Dürfen Lehrer-Widgets je Namen zeigen? | Nein. Höchstens in LW-8, dort ausdrücklich einzuschalten. |
-| LF-4 (Beamer) | Entschieden 2026-12-11: „Widgets ausblenden“ nur als Befehl im Symbol der Taskleiste, keine Erkennung des Beamers. | – |
+| LF-4 (Beamer) | Entschieden 2026-12-11: „Widgets ausblenden“ als Befehl im Symbol (Linux: im Einstellungsfenster), dazu ein Tastenkürzel, das sich dort einstellen lässt. Keine Erkennung des Beamers. | – |
 | LF-5 (Nächste Stunde) | LW-2 auch für Schülerinnen und Schüler? | Ja. Gleiche Logik, kleiner Aufwand. |
 | LF-6 (Sitzung) | Entfällt: Die Anmeldung der Widgets beendet die Sitzung im Browser nicht (Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). | – |
 | LF-7 (Durchsicht) | Wer sieht das Konzept als Lehrkraft durch? | Zwei oder drei Lehrkräfte verschiedener Schulen, über ein Issue. |
