@@ -26,7 +26,7 @@ namespace StundenplanWidget
     public class WidgetDef
     {
         public string Id = "";
-        public string Kind = "timetable";      // timetable | homework | exams | classreg | absences | messages | all (Sammel) | overview
+        public string Kind = "timetable";      // timetable | next (Nächste Stunde) | homework | exams | classreg | absences | messages | all (Sammel) | overview
         public string ChildKey = "";           // "<Zugang>:<Schüler-ID>", "" = alle
         public List<string> Sections = new List<string>();   // Sammel: gewählte Bereiche, leer = alle
         public bool Compact;                   // Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“
@@ -57,7 +57,7 @@ namespace StundenplanWidget
     public class Config
     {
         public const int MinWidth = 220, MaxWidth = 700, MinHeight = 120, MaxHeight = 1600, DefaultFixedHeight = 420;
-        public static readonly string[] Kinds = { "timetable", "homework", "exams", "classreg", "absences", "messages", "all", "overview" };
+        public static readonly string[] Kinds = { "timetable", "next", "homework", "exams", "classreg", "absences", "messages", "all", "overview" };
 
         public List<Account> Accounts = new List<Account>();
         public List<WidgetDef> Widgets = new List<WidgetDef>();
@@ -85,6 +85,7 @@ namespace StundenplanWidget
             switch (kind)
             {
                 case "timetable": return Texte.AppNameKurz;
+                case "next": return Texte.BereichNaechsteStunde;
                 case "homework": return Texte.BereichHausuebungen;
                 case "exams": return Texte.BereichTests;
                 case "classreg": return Texte.BereichKlassenbuch;
