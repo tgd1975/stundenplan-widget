@@ -135,6 +135,36 @@ class PresentTest {
         assertEquals(listOf("M", "D"), sammel.rows.filter { it.type == RowType.ITEM }.map { it.title })
     }
 
+    /** „Entschuldigte ausblenden“ (Vorgabe 7 Tage) und „Gelesene ausblenden“ (Vorgabe 14), je Widget; 0 = nie. */
+    @Test fun hideExcusedAndRead() {
+        val kind = ChildData(Child(1234, "Max Muster", 71, "8b"), classreg = listOf(
+            ClassregItem("absence", 20261201, title = "Zahnarzt", excused = true),      // 6 Tage her
+            ClassregItem("absence", 20261129, title = "Feier", excused = true),         // 8 Tage
+            ClassregItem("absence", 20261117, title = "Krankheit", excused = false),
+            ClassregItem("late", 20261116, title = "Bus")))
+        val msgs = listOf(Message(1, "message", 20261124, 800, "Wandertag"),           // 13 Tage her
+            Message(2, "message", 20261122, 800, "Schulfest"),                          // 15 Tage
+            Message(3, "message", 20261001, 800, "Alt, ungelesen", unread = true))
+        val acc = listOf(AccountView("a1", "eltern", AccountData(listOf(kind), msgs, fetchedAt = 1)))
+        val heute = LocalDateTime.of(2026, 12, 7, 9, 0)
+        fun titles(k: WidgetKind, spec: WidgetSpec) =
+            Present.screen(k, acc, emptyMap(), Display(), spec, heute).rows.filter { it.type == RowType.ITEM }.joinToString(" | ") { it.title }
+        assertEquals("Abwesend: Zahnarzt | Abwesend: Krankheit | Verspätung: Bus", titles(WidgetKind.ABSENCES, WidgetSpec()))
+        for (n in listOf(14, 0))
+            assertEquals("Abwesend: Zahnarzt | Abwesend: Feier | Abwesend: Krankheit | Verspätung: Bus", titles(WidgetKind.ABSENCES, WidgetSpec(hideExcused = n)))
+        assertEquals("Abwesend: Krankheit | Verspätung: Bus", titles(WidgetKind.ABSENCES, WidgetSpec(hideExcused = 3)))
+        assertEquals("Wandertag | Alt, ungelesen", titles(WidgetKind.MESSAGES, WidgetSpec()))
+        assertEquals("Alt, ungelesen", titles(WidgetKind.MESSAGES, WidgetSpec(hideRead = 7)))
+        assertEquals("Wandertag | Schulfest | Alt, ungelesen", titles(WidgetKind.MESSAGES, WidgetSpec(hideRead = 0)))
+        // Sammelwidget: beide Einstellungen wirken in ihrem Abschnitt (gekürzte Zeilen zählen bei „+ N weitere“ mit)
+        fun eintraege(spec: WidgetSpec) = Present.screen(WidgetKind.COMBINED, acc, emptyMap(), Display(), spec, heute).rows
+            .sumOf { if (it.type == RowType.ITEM) 1 else if (it.type == RowType.MORE) it.count else 0 }
+        val bereiche = listOf("absences", "messages")
+        assertEquals(5, eintraege(WidgetSpec(sections = bereiche)))
+        assertEquals(7, eintraege(WidgetSpec(sections = bereiche, hideExcused = 0, hideRead = 0)))
+        assertEquals(7, Rules.hideDays(null, 7)); assertEquals(14, Rules.hideDays(5, 14)); assertEquals(0, Rules.hideDays(0, 14))
+    }
+
     @Test fun fixedChildHasNoArrows() {
         val s = screen(WidgetKind.HOMEWORK, WidgetSpec("a1:1234"))
         assertEquals("Max Muster", s.kidName); assertEquals("", s.kidPos); assertFalse(s.canSwitch)
@@ -245,11 +275,12 @@ class PresentTest {
         val a = screen(WidgetKind.ABSENCES)
         assertEquals("Abwesenheiten", a.title); assertEquals(listOf("Abwesend: Krankheit"), a.rows.map { it.title })
         assertEquals("offen", a.rows[0].right); assertEquals(Accent.RED, a.rows[0].bar)
-        assertEquals("Keine Abwesenheiten in den letzten 30 Tagen.", screen(WidgetKind.ABSENCES, WidgetSpec("a1:1235")).empty)
+        assertEquals("Keine aktuellen Abwesenheiten.", screen(WidgetKind.ABSENCES, WidgetSpec("a1:1235")).empty)
+        assertEquals("Keine Abwesenheiten in den letzten 30 Tagen.", screen(WidgetKind.ABSENCES, WidgetSpec("a1:1235", hideExcused = 0)).empty)
         // Fehler nur im betroffenen Bereich
         val noAbs = AccountView("a3", "max", AccountData(listOf(max.copy(errors = mapOf("absences" to "Keine Berechtigung."))), fetchedAt = 1))
         assertEquals("⚠ Abwesenheiten: Keine Berechtigung.", screen(WidgetKind.ABSENCES, accounts = listOf(noAbs)).error)
-        assertEquals("Keine Abwesenheiten in den letzten 30 Tagen.", screen(WidgetKind.ABSENCES, accounts = listOf(noAbs)).empty)
+        assertEquals("Keine aktuellen Abwesenheiten.", screen(WidgetKind.ABSENCES, accounts = listOf(noAbs)).empty)
         assertEquals("", screen(WidgetKind.CLASSREG, accounts = listOf(noAbs)).error)
     }
 
@@ -277,7 +308,8 @@ class PresentTest {
         assertEquals("Schmidt", s.rows[1].right); assertEquals("gestern", s.rows[1].left)
         val broken = AccountView("a1", "eltern", AccountData(listOf(max), messagesError = "Keine Berechtigung.", fetchedAt = 1))
         val e = screen(WidgetKind.MESSAGES, accounts = listOf(broken))
-        assertEquals("Keine Mitteilungen in den letzten 30 Tagen.", e.empty)   // Hinweis, darunter die rote Zeile (TD-54)
+        assertEquals("Keine neuen Mitteilungen.", e.empty)   // Hinweis, darunter die rote Zeile (TD-54)
+        assertEquals("Keine Mitteilungen in den letzten 30 Tagen.", screen(WidgetKind.MESSAGES, WidgetSpec(hideRead = 0), accounts = listOf(broken)).empty)
         assertEquals("⚠ Mitteilungen: Keine Berechtigung.", e.error)
         val withRows = AccountView("a1", "eltern", AccountData(listOf(max), msgs, messagesError = "Keine Berechtigung.", fetchedAt = 1))
         assertEquals("⚠ Mitteilungen: Keine Berechtigung.", screen(WidgetKind.MESSAGES, accounts = listOf(withRows)).error)

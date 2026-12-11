@@ -42,6 +42,20 @@ class WidgetPrefsTest {
     }
 
     @Test
+    fun ausblendenWirdGespeichertUndHatEineVorgabe() {
+        // fehlen die Schlüssel (ältere Einstellungen): entschuldigte nach 7, gelesene nach 14 Tagen
+        ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putString("$id.kid", "alle").commit()
+        assertEquals(7, WidgetPrefs.load(ctx, id).hideExcused)
+        assertEquals(14, WidgetPrefs.load(ctx, id).hideRead)
+        WidgetPrefs.save(ctx, id, WidgetSpec(hideExcused = 0, hideRead = 3))
+        assertEquals(0, WidgetPrefs.load(ctx, id).hideExcused)
+        assertEquals(3, WidgetPrefs.load(ctx, id).hideRead)
+        WidgetPrefs.delete(ctx, intArrayOf(id))
+        assertEquals(7, WidgetPrefs.load(ctx, id).hideExcused)
+        assertEquals(14, WidgetPrefs.load(ctx, id).hideRead)
+    }
+
+    @Test
     fun kompaktUndUeberfaelligeWerdenGespeichertUndMitDemWidgetGeloescht() {
         // fehlen beide Schlüssel (ohne Art des Widgets): ausführlich, ohne Überfällige
         ctx.getSharedPreferences("widgets", Context.MODE_PRIVATE).edit().putString("$id.kid", "alle").commit()

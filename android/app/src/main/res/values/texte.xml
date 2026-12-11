@@ -49,6 +49,8 @@
     <string name="einst_anmeldung_titel">Anmeldung</string>
     <string name="einst_anzeigename">Anzeigename</string>
     <string name="einst_anzeigename_hinweis">leer = aus WebUntis: %1$s</string>
+    <string name="einst_ausblenden_nach">nach %1$d Tagen</string>
+    <string name="einst_ausblenden_nie">nie</string>
     <string name="einst_benutzername">Benutzername</string>
     <string name="einst_bereiche">Bereiche</string>
     <string name="einst_debug_android">Android %1$s</string>
@@ -57,6 +59,7 @@
     <string name="einst_diagnose_erstellen">Diagnose erstellen …</string>
     <string name="einst_einleitung">Widgets für Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, mehreres als Liste (Sammel) und das Wichtigste (Übersicht) – für Schüler- und Eltern-Konten.</string>
     <string name="einst_entfernen">Entfernen</string>
+    <string name="einst_entschuldigte_ausblenden">Entschuldigte ausblenden</string>
     <string name="einst_erst_zugang">Erst einen Zugang hinzufügen</string>
     <string name="einst_fehlerbehandlung_titel">Fehlerbehandlung</string>
     <string name="einst_fertig">Fertig</string>
@@ -67,6 +70,7 @@
     <string name="einst_geburtstag_platzhalter">TT.MM. oder TT.MM.JJJJ</string>
     <string name="einst_geburtstag_ungueltig">Bitte als TT.MM. oder TT.MM.JJJJ eingeben.</string>
     <string name="einst_geburtstag_zweck">für die Ballons</string>
+    <string name="einst_gelesene_ausblenden">Gelesene ausblenden</string>
     <string name="einst_grunddesign">Hintergrund</string>
     <string name="einst_info">Info</string>
     <string name="einst_info_beschreibung">Stundenplan, Hausübungen, Tests und Klassenbuch aus WebUntis als Widgets auf dem Startbildschirm.</string>
@@ -212,11 +216,13 @@
     <string name="kopf_kind_nummer">%1$d/%2$d</string>
     <string name="kopf_wochentag_datum">%1$s, %2$s</string>
     <string name="leer_abwesenheiten">Keine Abwesenheiten in den letzten 30 Tagen.</string>
+    <string name="leer_abwesenheiten_aktuell">Keine aktuellen Abwesenheiten.</string>
     <string name="leer_hausuebungen">Keine offenen Hausübungen.</string>
     <string name="leer_kein_kind">Kein passendes Kind gefunden.</string>
     <string name="leer_keine_daten">Noch keine Daten.</string>
     <string name="leer_klassenbuch">Keine Klassenbucheinträge in den letzten 30 Tagen.</string>
     <string name="leer_mitteilungen">Keine Mitteilungen in den letzten 30 Tagen.</string>
+    <string name="leer_mitteilungen_neu">Keine neuen Mitteilungen.</string>
     <string name="leer_nicht_eingerichtet">Noch nicht eingerichtet:</string>
     <string name="leer_stundenplan">Keine Stunden in den nächsten zwei Wochen.</string>
     <string name="leer_tests">Keine Tests in den nächsten Wochen.</string>
@@ -310,15 +316,15 @@
     <string name="widget_einrichten">Widget einrichten</string>
     <string name="widget_einrichten_titel">Widget „%1$s“</string>
     <string name="widget_sammel">Sammel</string>
-    <string name="widgetart_abwesenheiten_info">Abwesenheiten und Verspätungen der letzten 30 Tage.</string>
+    <string name="widgetart_abwesenheiten_info">Abwesenheiten und Verspätungen der letzten 30 Tage, entschuldigte nur 7 Tage lang (einstellbar).</string>
     <string name="widgetart_hausuebungen_info">Offene Hausübungen nach Fälligkeit, danach erledigte.</string>
     <string name="widgetart_klassenbuch_info">Klassenbucheinträge der letzten 30 Tage.</string>
-    <string name="widgetart_mitteilungen_info">Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage.</string>
+    <string name="widgetart_mitteilungen_info">Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (einstellbar).</string>
     <string name="widgetart_sammel_info">Mehrere Bereiche an einem Platz, als Liste – du wählst, welche.</string>
     <string name="widgetart_stundenplan_info">Heutiger Schultag – nach der letzten Stunde der nächste.</string>
     <string name="widgetart_tests_info">Tests und Schularbeiten der nächsten sechs Wochen.</string>
     <string name="widgetart_uebersicht_info">Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten.</string>
-    <string name="widgetwahl_abwesenheiten_beschreibung">Abwesenheiten und Verspätungen der letzten 30 Tage</string>
+    <string name="widgetwahl_abwesenheiten_beschreibung">Abwesenheiten und Verspätungen</string>
     <string name="widgetwahl_hausuebungen_beschreibung">Offene Hausübungen nach Fälligkeit</string>
     <string name="widgetwahl_klassenbuch_beschreibung">Klassenbucheinträge der letzten 30 Tage</string>
     <string name="widgetwahl_mitteilungen_beschreibung">Nachrichten des Tages und Mitteilungen der Schule</string>

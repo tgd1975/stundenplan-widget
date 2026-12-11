@@ -7,11 +7,14 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.View
+import android.widget.AdapterView
+import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.LinearLayout
 import android.widget.RadioButton
 import android.widget.RadioGroup
+import android.widget.Spinner
 import android.widget.TextView
 import de.stundenplanwidget.app.core.Present
 import de.stundenplanwidget.app.core.Rules
@@ -22,7 +25,7 @@ import de.stundenplanwidget.app.core.WidgetSpec
 
 /**
  * Einrichtung eines Widgets (beim Hinzufügen, über „Widget anpassen“ und das Zahnrad im Widget):
- * Kind wählen – „Alle“ oder ein bestimmtes –, beim Sammel-Widget zusätzlich seine Bereiche.
+ * Kind wählen – „Alle“ oder ein bestimmtes –, dazu die Einstellungen der Widget-Art und beim Sammel-Widget seine Bereiche.
  */
 class WidgetConfigActivity : Activity() {
     private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
@@ -31,6 +34,8 @@ class WidgetConfigActivity : Activity() {
     private val selectedSections = LinkedHashSet<Section>()
     private var selectedCompact = false
     private var selectedOverdue = false
+    private var selectedHideExcused = Rules.HIDE_EXCUSED_DAYS
+    private var selectedHideRead = Rules.HIDE_READ_DAYS
     private var shownKids: List<String>? = null
     private var refreshRequested = false
     private val kidValues = HashMap<Int, String>()
@@ -68,6 +73,8 @@ class WidgetConfigActivity : Activity() {
         selectedSections += spec.shownSections
         selectedCompact = spec.compact
         selectedOverdue = spec.overdue
+        selectedHideExcused = spec.hideExcused
+        selectedHideRead = spec.hideRead
 
         noAccounts = v(R.id.no_accounts)
         choice = v(R.id.choice)
@@ -105,6 +112,14 @@ class WidgetConfigActivity : Activity() {
             cb.isChecked = selectedOverdue
             cb.setOnCheckedChangeListener { _, on -> selectedOverdue = on }
         }
+        if (kind == WidgetKind.ABSENCES || kind == WidgetKind.COMBINED) {
+            v<LinearLayout>(R.id.hide_excused_box).visibility = View.VISIBLE
+            hideChoice(v(R.id.hide_excused), selectedHideExcused) { selectedHideExcused = it }
+        }
+        if (kind == WidgetKind.MESSAGES || kind == WidgetKind.COMBINED) {
+            v<LinearLayout>(R.id.hide_read_box).visibility = View.VISIBLE
+            hideChoice(v(R.id.hide_read), selectedHideRead) { selectedHideRead = it }
+        }
         if (kind == WidgetKind.COMBINED) {
             v<LinearLayout>(R.id.section_box).visibility = View.VISIBLE
             val box = v<LinearLayout>(R.id.sections)
@@ -141,6 +156,18 @@ class WidgetConfigActivity : Activity() {
     }
 
     private fun <T : View> v(id: Int): T = findViewById<T>(id)!!
+
+    /** Auswahl „… ausblenden“: nach 3, 7 oder 14 Tagen oder nie ([Rules.HIDE_CHOICES]). */
+    private fun hideChoice(spinner: Spinner, days: Int, chosen: (Int) -> Unit) {
+        val labels = Rules.HIDE_CHOICES.map { if (it > 0) Texte.einstAusblendenNach(it) else Texte.einstAusblendenNie }
+        spinner.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_item, labels)
+            .apply { setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item) }
+        spinner.setSelection(Rules.HIDE_CHOICES.indexOf(days))
+        spinner.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: View?, position: Int, id: Long) = chosen(Rules.HIDE_CHOICES[position])
+            override fun onNothingSelected(parent: AdapterView<*>?) = Unit
+        }
+    }
 
     private fun resultIntent() = Intent().putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
 
@@ -205,7 +232,8 @@ class WidgetConfigActivity : Activity() {
         WidgetPrefs.save(this, widgetId, WidgetSpec(kid, if (kid == old.kid) old.index else 0,
             if (sections.size == Section.values().size) emptyList() else sections.map { it.key },
             compact = selectedCompact && (kind == WidgetKind.TIMETABLE || kind == WidgetKind.COMBINED),
-            overdue = selectedOverdue && (kind == WidgetKind.HOMEWORK || kind == WidgetKind.COMBINED)))
+            overdue = selectedOverdue && (kind == WidgetKind.HOMEWORK || kind == WidgetKind.COMBINED),
+            hideExcused = selectedHideExcused, hideRead = selectedHideRead))
         WidgetRenderer.renderOne(this, widgetId, kind)
         Scheduler.ensurePeriodic(this)
         Scheduler.refreshIfStale(this)
