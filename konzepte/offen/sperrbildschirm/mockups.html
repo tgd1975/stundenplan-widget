@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Mockups: Sperrbildschirm und Nächste Stunde (SB)</title>
+<!-- Skizzen zum Konzept konzepte/offen/sperrbildschirm.md – keine Vorgabe für Pixel, nur zum Verstehen.
+     Neu rendern: uv run konzepte/offen/sperrbildschirm/bilder.py  (jede <section> wird ein Bild sb-n.png)
+     Der Block „tokens“ kommt aus docs/gestaltung/tokens.json; nicht von Hand ändern.
+     Nur fiktive Daten aus gemeinsam/fiktiv.json: Max Muster, 8b; Lehrkräfte Müller, Schmidt, Weber. -->
+<style>
+/* tokens:start */
+.hell { --bg: #fbfaf6; --surface: #ffffff; --ink: #191c32; --muted: #596079; --faded: #868ca5; --line: #e2e4ee; --accent: #2b45d4; --now: #fff2a8; --cancel: #c42a22; --change: #a35000; --exam: #7a3bdb; --on-status: #ffffff; }
+.dunkel { --bg: #151931; --surface: #1d2240; --ink: #eceef8; --muted: #a2a8c6; --faded: #666c90; --line: #2d3358; --accent: #8ea0ff; --now: #403a1a; --cancel: #ff7b72; --change: #ffae57; --exam: #c3a2ff; --on-status: #151931; }
+:root { --space-1: 2px; --space-2: 4px; --space-3: 8px; --space-4: 12px; --space-5: 16px; --radius-bar: 2px; --radius-row: 10px; --radius-card: 14px; --radius-widget: 22px; --radius-pill: 999px; }
+/* tokens:end */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 1200px; background: #d9dbe4; font-family: var(--schrift, sans-serif); padding: 24px; }
+.tafel { display: none; align-items: flex-start; gap: 24px; flex-wrap: wrap; }
+.tafel.zeigen { display: flex; }
+.sym { font-family: "DejaVu Sans", sans-serif; font-variant-emoji: text; }
+.spalte { display: flex; flex-direction: column; gap: 6px; }
+.schild { font-size: 12px; color: #3a3f5c; text-align: center; line-height: 1.35; }
+
+/* Widget wie im Muster */
+.w { width: 300px; background: var(--bg); color: var(--ink); border-radius: var(--radius-widget);
+     padding: var(--space-4); box-shadow: 0 2px 10px rgba(20, 24, 50, .14); }
+.kopf { display: flex; align-items: baseline; gap: var(--space-3); line-height: 1.2; margin-bottom: 8px; }
+.titel { font-size: 18px; font-weight: 700; }
+.gruss { font-size: 13px; color: var(--muted); }
+.werkzeug { margin-left: auto; color: var(--muted); font-size: 17px; }
+.linie { height: 1px; background: var(--line); margin-bottom: var(--space-3); }
+.stand { font-size: 11px; color: var(--muted); text-align: right; margin-top: var(--space-3); }
+
+/* Nächste Stunde */
+.naechste { display: grid; grid-template-columns: 52px 1fr auto; row-gap: 6px; column-gap: 8px; align-items: baseline; }
+.naechste .wann { font-size: 12px; color: var(--muted); }
+.naechste .was { font-size: 15px; font-weight: 700; line-height: 1.2; }
+.naechste .was .fn { font-weight: 400; color: var(--muted); font-size: 13px; }
+.naechste .wo { font-size: 14px; color: var(--muted); text-align: right; }
+.naechste .zusatz { grid-column: 2 / 4; font-size: 12px; color: var(--muted); margin-top: -5px; }
+.naechste .pause { font-size: 14px; color: var(--muted); }
+.naechste .neu { color: var(--change); }
+.naechste .weg { color: var(--cancel); text-decoration: line-through; text-decoration-thickness: 2px; }
+.naechste .rot { color: var(--cancel); }
+
+/* Sperrbildschirm iPhone: einfarbig, vom System getönt */
+.sperr { width: 300px; height: 330px; border-radius: 38px; padding: 24px 18px; color: #fff; text-align: center;
+         box-shadow: 0 2px 10px rgba(20, 24, 50, .25); }
+.sperr.blau { background: linear-gradient(160deg, #39407a 0%, #1f2550 55%, #4a2a55 100%); }
+.sperr.sand { background: linear-gradient(160deg, #e9d9bf 0%, #c9b08a 60%, #a98d6a 100%); color: #2c2418; }
+.sperr .inline { font-size: 14px; font-weight: 600; opacity: .9; }
+.sperr .uhr { font-size: 76px; font-weight: 600; line-height: 1; margin: 2px 0 16px; letter-spacing: -1px; }
+.sperr .acc { display: flex; gap: 10px; justify-content: center; }
+.rect { width: 170px; height: 74px; text-align: left; border-radius: 16px; padding: 8px 10px; font-size: 12px; line-height: 1.35;
+        background: rgba(255,255,255,.16); }
+.sand .rect, .sand .rund { background: rgba(60,45,25,.13); }
+.rect b { font-size: 13px; }
+.rect .m { opacity: .72; }
+.rund { width: 74px; height: 74px; border-radius: 50%; background: rgba(255,255,255,.16); display: flex; flex-direction: column;
+        align-items: center; justify-content: center; font-size: 11px; line-height: 1.15; }
+.rund b { font-size: 18px; }
+.sperr .unter { font-size: 11px; opacity: .7; margin-top: 18px; }
+
+/* Zustände (sb-3): das Rechteck allein, groß */
+.zustand { width: 262px; display: flex; flex-direction: column; gap: 6px; }
+.zustand .rect { width: 262px; height: 92px; font-size: 14px; color: #fff; background: #2a2f57; padding: 10px 14px; }
+.zustand .rect b { font-size: 15px; }
+.zustand .rund { color: #fff; background: #2a2f57; }
+
+/* StandBy: iPhone quer beim Laden, schwarz */
+.standby { width: 560px; height: 260px; border-radius: 34px; background: #000; padding: 22px; display: flex; gap: 18px; }
+.standby .w { width: 216px; height: 216px; }
+.standby .uhr2 { flex: 1; color: #ff5a4a; font-size: 92px; font-weight: 600; display: flex; align-items: center; justify-content: center; letter-spacing: -2px; }
+
+/* Android: zweite Seite des Sperrbildschirms (Android 16 QPR2) */
+.android { width: 330px; height: 420px; border-radius: 30px; padding: 20px 14px; background: linear-gradient(170deg, #2e4a3f 0%, #1a2b25 70%); }
+.android .zeit2 { color: #e6efe9; font-size: 15px; font-weight: 600; text-align: center; margin-bottom: 14px; }
+.android .w { width: 302px; }
+</style>
+</head>
+<body>
+
+<!-- ===================================================================== SB-1 Nächste Stunde als Widget -->
+<section class="tafel" id="sb-1">
+<template>
+<div class="w">
+  <div class="kopf"><span class="titel">Nächste Stunde</span><span class="gruss">Max · Di 15.12.</span><span class="werkzeug sym">↻</span></div>
+  <div class="linie"></div>
+  <div class="naechste">
+    <span class="wann">Jetzt</span><span class="was">Mathematik <span class="fn">Müller</span></span><span class="wo">204</span>
+    <span class="zusatz">2. Stunde, bis 09:35</span>
+    <span class="wann">Pause</span><span class="pause">bis 09:50</span><span></span>
+    <span class="wann">Dann</span><span class="was">Englisch <span class="fn">Schmidt</span></span><span class="wo neu">112</span>
+    <span class="zusatz neu">Raum 112 statt 105</span>
+    <span class="wann">Danach</span><span class="was weg">Physik</span><span class="wo rot">Entfall</span>
+  </div>
+  <div class="stand">Stand 09:12</div>
+</div>
+</template>
+</section>
+
+<!-- ===================================================================== SB-2 iPhone-Sperrbildschirm -->
+<section class="tafel" id="sb-2">
+<div class="spalte"><div class="sperr blau">
+  <div class="inline">Di 15. · E 09:50 · 112</div>
+  <div class="uhr">9:12</div>
+  <div class="acc">
+    <div class="rect"><b>Jetzt Mathematik</b> · 204<br><span class="m">bis 09:35, dann</span><br><b>Englisch · 112</b> <span class="sym">⇄</span></div>
+    <div class="rund"><span>dann</span><b>E</b><span>112 <span class="sym">⇄</span></span></div>
+  </div>
+  <div class="unter">oben: Zeile über der Uhr · unten: Rechteck und Kreis</div>
+</div><div class="schild">dunkles Hintergrundbild</div></div>
+<div class="spalte"><div class="sperr sand">
+  <div class="inline">Di 15. · E 09:50 · 112</div>
+  <div class="uhr">9:12</div>
+  <div class="acc">
+    <div class="rect"><b>Jetzt Mathematik</b> · 204<br><span class="m">bis 09:35, dann</span><br><b>Englisch · 112</b> <span class="sym">⇄</span></div>
+    <div class="rund"><span>Tests</span><b>2</b><span>diese Wo.</span></div>
+  </div>
+  <div class="unter">Kreis hier: Tests statt Raum</div>
+</div><div class="schild">helles Hintergrundbild · einfarbig, vom System getönt:<br>Änderungen mit Zeichen statt Farbe (⇄ Raum oder Lehrkraft, ✕ Entfall)</div></div>
+</section>
+
+<!-- ===================================================================== SB-3 Zustände über den Tag -->
+<section class="tafel" id="sb-3">
+<div class="zustand"><div class="rect"><b>1. Stunde 07:50</b><br>Deutsch · 210<br><span class="m">Weber</span></div><div class="schild">vor der Schule</div></div>
+<div class="zustand"><div class="rect"><b>Jetzt Mathematik</b> · 204<br><span class="m">bis 09:35, dann</span><br><b>Englisch · 112</b> <span class="sym">⇄</span></div><div class="schild">in einer Stunde</div></div>
+<div class="zustand"><div class="rect"><b>Pause</b> bis 09:50<br><span class="m">dann</span><br><b>Englisch · 112</b> <span class="sym">⇄</span> <span class="m">statt 105</span></div><div class="schild">in der Pause</div></div>
+<div class="zustand"><div class="rect"><b>Jetzt Englisch</b> · 112<br><span class="m">bis 10:40, dann</span><br><span class="sym">✕</span> <b>Physik entfällt</b></div><div class="schild">nächste Stunde entfällt</div></div>
+<div class="zustand"><div class="rect"><b>Schluss für heute</b><br><span class="m">morgen 07:50</span><br><b>Biologie</b> · 015</div><div class="schild">nach der letzten Stunde</div></div>
+<div class="zustand"><div class="rect"><b>Keine Stunden</b><br><span class="m">bis Do 07.01.</span><br><b>Deutsch</b> · 210 <span class="m">07:50</span></div><div class="schild">Wochenende, Ferien</div></div>
+<div class="zustand"><div class="rect"><b>Jetzt Mathematik</b> · 204<br><b>dann Englisch</b> · 105<br><span class="m">Stand gestern 16:30</span></div><div class="schild">ohne Netz: die Stunden laufen aus dem Speicher weiter,<br>ab dem Vortag mit „Stand …“</div></div>
+<div class="zustand"><div class="rect"><b>Stundenplan</b><br><span class="m">Anmeldung nötig –</span><br><span class="m">in der App öffnen</span></div><div class="schild">Fehler: kurz, ohne Einzelheiten</div></div>
+</section>
+
+<!-- ===================================================================== SB-4 StandBy und Android -->
+<section class="tafel" id="sb-4">
+<div class="spalte"><div class="standby">
+  <div class="w dunkel">
+    <div class="kopf"><span class="titel" style="font-size:16px">Nächste Stunde</span></div>
+    <div class="linie"></div>
+    <div class="naechste">
+      <span class="wann">Jetzt</span><span class="was">Mathematik</span><span class="wo">204</span>
+      <span class="zusatz">bis 09:35</span>
+      <span class="wann">Dann</span><span class="was">Englisch</span><span class="wo neu">112</span>
+      <span class="zusatz neu">statt 105</span>
+    </div>
+  </div>
+  <div class="uhr2">9:12</div>
+</div><div class="schild">iPhone StandBy (quer beim Laden): kleines Widget, in Farbe; nachts rot getönt</div></div>
+<div class="spalte"><div class="android">
+  <div class="zeit2">Di, 15. Dez. · 9:12</div>
+  <div class="w hell">
+    <div class="kopf"><span class="titel">Nächste Stunde</span><span class="gruss">Max</span><span class="werkzeug sym">↻</span></div>
+    <div class="linie"></div>
+    <div class="naechste">
+      <span class="wann">Jetzt</span><span class="was">Mathematik <span class="fn">Müller</span></span><span class="wo">204</span>
+      <span class="zusatz">bis 09:35</span>
+      <span class="wann">Pause</span><span class="pause">bis 09:50</span><span></span>
+      <span class="wann">Dann</span><span class="was">Englisch <span class="fn">Schmidt</span></span><span class="wo neu">112</span>
+      <span class="zusatz neu">Raum 112 statt 105</span>
+      <span class="wann">Danach</span><span class="was weg">Physik</span><span class="wo rot">Entfall</span>
+    </div>
+    <div class="stand">Stand 09:12</div>
+  </div>
+</div><div class="schild">Android 16 (ab QPR2): zweite Seite des Sperrbildschirms,<br>das normale Widget in den eigenen Farben</div></div>
+</section>
+
+<!-- ===================================================================== SB-5 Stundenplan, Tests, Hausübungen am iPhone-Sperrbildschirm -->
+<section class="tafel" id="sb-5">
+<div class="zustand"><div class="rect"><b>Stundenplan</b> <span class="m">ab 3.</span><br>3 Englisch · 112 <span class="sym">⇄</span><br>4 <span class="sym">✕</span> Physik · 5 Biologie</div><div class="schild">Stundenplan: die nächsten Stunden</div></div>
+<div class="zustand"><div class="rect"><b>Test Mi 16.12.</b><br>Deutsch · Schularbeit<br><span class="m">+ 1 diese Woche</span></div><div class="schild">Tests: der nächste</div></div>
+<div class="zustand"><div class="rect"><b>Hausübungen bis morgen</b><br>Mathematik, Englisch<br><span class="m">+ 1 bis Freitag</span></div><div class="schild">Hausübungen: was fällig ist</div></div>
+<div class="spalte" style="flex-direction:row; gap:14px">
+  <div class="zustand" style="width:74px"><div class="rund"><span>Tests</span><b>2</b><span>Woche</span></div><div class="schild">Kreis</div></div>
+  <div class="zustand" style="width:74px"><div class="rund"><span>HÜ</span><b>2</b><span>morgen</span></div><div class="schild">Kreis</div></div>
+  <div class="zustand" style="width:74px"><div class="rund"><span>dann</span><b>E</b><span>112 <span class="sym">⇄</span></span></div><div class="schild">Kreis</div></div>
+</div>
+</section>
+
+<script>
+// Zeigt nur die Tafel aus #sb-n; ein Widget-<template> erscheint zweimal, hell und dunkel.
+for (const s of document.querySelectorAll(".tafel")) {
+  const t = s.querySelector("template");
+  if (!t) continue;
+  for (const design of ["hell", "dunkel"]) {
+    const kopie = t.content.cloneNode(true);
+    for (const w of kopie.querySelectorAll(".w")) w.classList.add(design);
+    s.insertBefore(kopie, t);
+  }
+}
+const ziel = document.getElementById(location.hash.slice(1)) || document.querySelector(".tafel");
+ziel.classList.add("zeigen");
+</script>
+</body>
+</html>

@@ -15,6 +15,7 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, offene Fragen | Ideensammlung, nichts entschieden |
+| [sperrbildschirm.md](offen/sperrbildschirm.md) | SB | Sperrbildschirm und „Nächste Stunde“: iPhone, Android und Windows (MSIX über den Microsoft Store), Startbildschirm-Widget für Android und iPhone, Schreibtisch-Widget für Windows, Mac und Linux; zehn Schritte (SB-1 bis SB-10) mit Mockups | entschieden am 2026-12-11, nichts umgesetzt |
 
 ## Erledigt
 
@@ -64,6 +65,7 @@ erledigt ist. Im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
 | RB | [release-branch.md](erledigt/release-branch.md) | RB- Schritte |
 | RF | [review.md](erledigt/review.md) | RF- Schritte; dazu RFB- (Befunde) und RFE- (Entscheidungen) |
 | S | [ci-sparsam.md](erledigt/ci-sparsam.md) | S- Schritte |
+| SB | [sperrbildschirm.md](offen/sperrbildschirm.md) | SB- Schritte; dazu SBB- (Befund) und SBE- (Entscheidungen) |
 | W | [website.md](erledigt/website.md) | W- Schritte; dazu B-, E-, T- (Befund, Entscheidung, Texte) – vor dieser Regel vergeben, bleiben so |
 
 Außerdem vergeben, nie für ein neues Konzept: SI (Sicherheitsregeln in
