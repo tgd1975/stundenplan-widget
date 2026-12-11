@@ -369,7 +369,9 @@ struct RowView: View {
 
     /** Überschrift von „Nächste Stunde“ („Schluss für heute“, „Keine Stunden bis Mo 14.12.“): fett in `ink`. */
     private var heading: some View {
-        Text(row.title).font(.footnote.weight(.bold)).foregroundStyle(tokens.ink).lineLimit(2).padding(.top, 2)
+        // Klein: kleinere Schrift, bis zu drei Zeilen und nie gekürzt – das Datum („Keine Stunden bis Mo 14.12.“) muss ganz stehen
+        Text(row.title).font(small ? .caption.weight(.bold) : .footnote.weight(.bold)).foregroundStyle(tokens.ink)
+            .lineLimit(small ? 3 : 2).fixedSize(horizontal: false, vertical: true).padding(.top, 2)
     }
 
     /** Abschnittsüberschrift der Liste (Sammel): `abschnitt` (13, Bold; `footnote` ist 13) in `accent`, mit etwas Luft darüber. */
