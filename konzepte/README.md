@@ -15,6 +15,7 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
 | [anordnung.md](offen/anordnung.md) | AN | Größe der Widgets, Einstellungsdialog mit Reitern, Anordnung auf mehreren Bildschirmen (Windows, Mac, Linux); acht Schritte (AN-1 bis AN-8) | Entwurf am 2026-12-11, Fragen ANE-1 bis ANE-4 offen |
+| [abdeckung.md](offen/abdeckung.md) | TC | Testabdeckung als Pflicht: messen, Ratsche und Diff-Abdeckung, Zielwerte nach Art des Codes; fünf Schritte (TC-1 bis TC-5) | Entwurf am 2026-12-11, Fragen TCE-1 bis TCE-4 offen |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, offene Fragen | Ideensammlung, nichts entschieden |
 | [sperrbildschirm.md](offen/sperrbildschirm.md) | SB | Sperrbildschirm und „Nächste Stunde“: iPhone, Android und Windows (MSIX über den Microsoft Store), Startbildschirm-Widget für Android und iPhone, Schreibtisch-Widget für Windows, Mac und Linux; zehn Schritte (SB-1 bis SB-10) mit Mockups | entschieden am 2026-12-11, nichts umgesetzt |
 
@@ -68,6 +69,7 @@ erledigt ist. Im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
 | RF | [review.md](erledigt/review.md) | RF- Schritte; dazu RFB- (Befunde) und RFE- (Entscheidungen) |
 | S | [ci-sparsam.md](erledigt/ci-sparsam.md) | S- Schritte |
 | SB | [sperrbildschirm.md](offen/sperrbildschirm.md) | SB- Schritte; dazu SBB- (Befund) und SBE- (Entscheidungen) |
+| TC | [abdeckung.md](offen/abdeckung.md) | TC- Schritte; dazu TCB- (Befund), TCS- (Vorschläge) und TCE- (Entscheidungen) |
 | W | [website.md](erledigt/website.md) | W- Schritte; dazu B-, E-, T- (Befund, Entscheidung, Texte) – vor dieser Regel vergeben, bleiben so |
 
 Außerdem vergeben, nie für ein neues Konzept: SI (Sicherheitsregeln in
