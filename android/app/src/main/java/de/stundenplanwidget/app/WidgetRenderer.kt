@@ -152,7 +152,7 @@ object WidgetRenderer {
     }
 
     /** Die Zeilen eines Ergebnisses als Sammlung (API 31+); eine fehlerhafte Zeile wird leer, nicht das ganze Widget. */
-    @androidx.annotation.RequiresApi(31)
+    @android.annotation.TargetApi(31)
     internal fun listItems(ctx: Context, rows: List<Row>, theme: ThemeState): RemoteViews.RemoteCollectionItems {
         val b = RemoteViews.RemoteCollectionItems.Builder().setViewTypeCount(LIST_VIEW_TYPES).setHasStableIds(false)
         rows.forEachIndexed { i, row ->
