@@ -459,7 +459,7 @@ class Befehl(unittest.TestCase):
 
     def test_befehl_bleibt_unter_der_grenze(self):
         """Auch mit allen Optionen, langem Schriftnamen, langem Benutzernamen (32 Zeichen, mit Umlauten) und jeder Art."""
-        home = Path("/home") / ("jürgen-österreicher-" + "x" * 12)
+        home = Path("/home") / "max-müller-".ljust(32, "ü")
         self.assertEqual(32, len(home.name))
         skript = str(home / ".local/share/stundenplan-widget/stundenplan.py")
         with mock.patch.object(konfig, "pfade", konfig.Pfade.aus_umgebung({}, home)), \

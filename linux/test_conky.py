@@ -265,7 +265,7 @@ class Ausblenden(unittest.TestCase):
     def daten(self):
         cfg, states = demo()
         states["a1"].children[0].classreg = [    # NOW ist der 30.11.
-            u.ClassregItem("absence", 20261124, title="Arzt", status="entschuldigt", excused=True),    # 6 Tage
+            u.ClassregItem("absence", 20261124, title="Zahnarzt", status="entschuldigt", excused=True),    # 6 Tage
             u.ClassregItem("absence", 20261122, title="Feier", status="entschuldigt", excused=True),  # 8 Tage
             u.ClassregItem("absence", 20261110, title="Krankheit", status="offen", excused=False),         # 20 Tage
             u.ClassregItem("late", 20261109, title="Bus", status="", excused=None)]
@@ -280,11 +280,11 @@ class Ausblenden(unittest.TestCase):
 
     def test_abwesenheiten(self):
         vorgabe = self.text("absences")
-        self.assertIn("Arzt", vorgabe); self.assertNotIn("Feier", vorgabe)
+        self.assertIn("Zahnarzt", vorgabe); self.assertNotIn("Feier", vorgabe)
         self.assertIn("Krankheit", vorgabe); self.assertIn("Bus", vorgabe)      # offen und ohne Angabe bleiben
         self.assertIn("Feier", self.text("absences", hide_excused=14))
         self.assertIn("Feier", self.text("absences", hide_excused=0))
-        self.assertNotIn("Arzt", self.text("absences", hide_excused=3))
+        self.assertNotIn("Zahnarzt", self.text("absences", hide_excused=3))
 
     def test_mitteilungen(self):
         vorgabe = self.text("messages")
@@ -758,14 +758,14 @@ class LangeTexte(unittest.TestCase):
     def daten(self, design="standard"):
         h = 20261130
         tt = [u.Lesson(h, 800, 845, "BSPM", self.LANG, periodFrom="1", periodTo="1", room="Turnhalle A", code="cancelled"),
-              u.Lesson(h, 1000, 1045, "DG", self.LANG, periodFrom="2", periodTo="2", room="207",
-                       teacherLong="Maximiliane Hofstätter", teacherChanged=True, teacherOrg="Wimmer")]
+              u.Lesson(h, 1000, 1045, "DG", self.LANG, periodFrom="2", periodTo="2", room="207", info="Bitte Zirkel mitbringen",
+                       teacherLong="Hoffmann", teacherChanged=True, teacherOrg="Müller")]
         kid = u.ChildData(u.Child(1234, "Max Muster", 71, "8b"), tt,
                           exams=[u.Exam(1, 20261203, 800, subject=self.LANG, kind="Test")],
                           classreg=[u.ClassregItem("entry", 20261127, title=self.LANG, subject="Bewegung und Sport"),
                                     u.ClassregItem("absence", 20261126, title=self.LANG, status="entschuldigt", excused=True)])
         msgs = [u.Message(1, "message", 20261129, 800, "Elternabend am Donnerstag", "Schmidt", unread=True),
-                u.Message(2, "message", 20261128, 800, self.LANG, "Brandstätter-Wimmer")]
+                u.Message(2, "message", 20261128, 800, self.LANG, "Direktion Hoffmann")]
         cfg = konfig.Config(accounts=[konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")], theme=design)
         return cfg, {"a1": u.AccountData([kid], msgs)}
 
@@ -780,11 +780,12 @@ class LangeTexte(unittest.TestCase):
         kopf = ":bold:size=14}" in links
         x = 0 if kopf else int(re.findall(r"\$\{goto (\d+)\}", links)[-1])
         text = self.sichtbar(links if kopf else links[links.rindex("${goto "):])
-        ende = x + conky.drawn_width(text, 14 if kopf else 10)
+        ende = x + conky.text_width(text, 14 if kopf else 10)
         raum, *klein = re.split(r"(?=\$\{font [^}]*:size=8\})", rechts)   # Sammelwidget: „Entfall“ kleiner hinter dem Raum
-        breite = conky.drawn_width(self.sichtbar(raum).rstrip(), 10, False) \
-            + sum(conky.drawn_width(f" {self.sichtbar(k)}", 8, False) for k in klein)
-        return ende, width - (int(rand.group(1)) if rand else 0) - breite
+        breite = conky.text_width(self.sichtbar(raum).rstrip(), 10, False) \
+            + sum(conky.text_width(f" {self.sichtbar(k)}", 8, False) for k in klein)
+        rechter_rand = width - int(rand.group(1)) if rand else width if kopf else width + conky.RIGHT_EXTRA
+        return ende, rechter_rand - breite
 
     def test_nichts_ueberlappt(self):
         for design in ("standard", "saisonal"):   # saisonal: Schmuckbild neben dem Kopf
@@ -805,6 +806,15 @@ class LangeTexte(unittest.TestCase):
         self.assertRegex(text, r"Elternabend am D\S*… +Schmidt")
         self.assertNotIn("Donnerstag", text)
 
+    def test_was_platz_hat_bleibt_ganz(self):
+        """Bis zum rechten Rand sind es mehr Pixel, als die Breite vermuten lässt (RIGHT_EXTRA): bei 320 steht neben
+        „entschuldigt“ noch „Abwesend: Krankheit“ ganz."""
+        for titel in ("Abwesend: Krankheit", "Abwesend: Zahnarzt"):
+            with self.subTest(titel):
+                o = conky.Out("DejaVu Sans", 320)
+                o.item("", "Do 26.11.", titel, "entschuldigt", "")
+                self.assertIn(titel, o.text())
+
     def test_ohne_text_rechts_bleibt_mehr_platz(self):
         o = conky.Out("DejaVu Sans", 320)
         o.item("", "gestern", "Elternabend am Donnerstag", "", "")
@@ -814,11 +824,11 @@ class LangeTexte(unittest.TestCase):
         cfg, states = self.daten()
         for width in (260, 320, 420):
             text = conky.render(cfg, states, "timetable", "1234", NOW, width=width, rotate=10 ** 9)
-            zeile = next(z for z in text.split("\n") if "Maximi" in z)
+            zeile = next(z for z in text.split("\n") if "Hoffmann" in z and "${hr " in z)
             x, detail = re.search(r"\$\{goto (\d+)\}\$\{color3\}([^$]*)", zeile).groups()
             pill = int(re.search(rf"\$\{{goto (\d+)\}}\$\{{voffset {conky.PILL_DY}\}}", zeile).group(1))
             with self.subTest(width):
-                self.assertLessEqual(int(x) + conky.drawn_width(detail, 9, False), pill)
+                self.assertLessEqual(int(x) + conky.text_width(detail, 9, False), pill)
 
 
 class Terminalausgabe(unittest.TestCase):
