@@ -134,10 +134,10 @@ letzten 7 Tage. Im Einstellungsfenster sind es die Schalter **Kompakt – eine Z
 **Überfällige Hausübungen zeigen (bis 7 Tage)** der Seite **Widgets**. Mit nur einem Kind fragt das
 Fenster nicht nach dem Kind. Das Widget bekommt es fest.
 
-Entschuldigte Abwesenheiten verschwinden nach 7 Tagen, gelesene Mitteilungen nach 14 Tagen. Anders
-willst du das mit `--entschuldigte-ausblenden` oder `--gelesene-ausblenden`, gefolgt von `3`, `7`,
-`14` oder `0` für nie. Im Einstellungsfenster sind es die Zeilen **Entschuldigte ausblenden** und
-**Gelesene ausblenden** der Seite **Widgets**.
+Entschuldigte Abwesenheiten verschwinden nach 7 Tagen, gelesene Mitteilungen nach 14 Tagen. Willst
+du das anders, gib `--entschuldigte-ausblenden` oder `--gelesene-ausblenden` an, gefolgt von `3`,
+`7`, `14` oder `0` für nie. Im Einstellungsfenster sind es die Zeilen **Entschuldigte ausblenden**
+und **Gelesene ausblenden** der Seite **Widgets**.
 
 Mit `alle` wechselt das Widget alle 20 Sekunden das Kind, denn Conky reagiert nicht auf Klicks.
 Die Zeit änderst du mit `--rotate`. Übersicht und Mitteilungen wechseln nie. Sie zeigen alle Kinder
