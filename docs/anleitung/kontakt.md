@@ -32,6 +32,10 @@ Sag uns, ob sie dort laufen, auch wenn etwas nicht geht. Nimm dafür das Formula
 [Auf meinem Gerät geprüft](https://github.com/tgd1975/stundenplan-widget/issues/new?template=geraet.yml).
 Daraus wird eine Zeile unter [Geprüfte Geräte](geprueft.md), ohne deinen Namen.
 
+!!! info "Inoffizielles Projekt"
+    stundenplan-widget ist in keiner Weise mit der Untis GmbH oder mit WebUntis verbunden. Die
+    Untis GmbH unterstützt das Projekt nicht. „Untis“ und „WebUntis“ sind ihre Marken.
+
 ## Offenlegung
 
 Medieninhaber: Tobias Gawron-Deutsch, Wien.
