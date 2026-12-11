@@ -77,7 +77,7 @@ kopieren und ausfüllen (beides wird von git ignoriert). Ohne diese Datei signie
 
 ## Info und Diagnose
 
-In der App oben rechts „Info“: Version, Hinweis auf das inoffizielle Projekt, Lizenz (MIT, Text
+In der App oben rechts „Info“: Version, Hinweis „nicht von Untis“, Lizenz (MIT, Text
 anzeigbar), Links zu Website, Anleitung, Quelltext, „Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon
 ausgefüllt: Plattform, Gerät, Android-Version, App-Version; `Links.geraetLink`). Unter „Fehlerbehandlung“
 stehen App- und Android-Version (zum Kopieren, ohne Namen, Schulen oder Zugänge) und der Knopf
