@@ -46,18 +46,5 @@ stehen unter [Datenschutz](datenschutz.md). Wie die Widgets arbeiten, steht unte
 
 ## Etwas fehlt oder stimmt nicht
 
-Schreib ein [Issue auf GitHub](https://github.com/tgd1975/stundenplan-widget/issues/new/choose).
-Dafür brauchst du ein Konto bei GitHub. WebUntis ist nicht vollständig beschrieben, deshalb hilft
-jede Meldung. Schreib dazu:
-
-- dein Gerät und die Version der Widgets
-- um welches Widget es geht
-- was du erwartet hast und was du siehst
-
-Häng eine Diagnose an. Wie du sie erstellst, steht unter
-[Info und Diagnose](diagnose.md#so-erstellst-du-eine-diagnose). Sie enthält keine Namen. Sieh sie
-vor dem Hochladen durch.
-
-!!! warning "Keine persönlichen Daten"
-    Schreib nie Passwörter oder Namen von Kindern in ein Issue. Lade auch keine Bildschirmfotos mit
-    echten Daten hoch.
+Dann melde dich. Wie das geht und was in die Meldung gehört, steht unter
+[Kontakt](kontakt.md#etwas-fehlt-oder-stimmt-nicht).

@@ -11,7 +11,7 @@ deinen [WebUntis-Zugang](zugaenge.md). Es geht mit Apple- und mit Intel-Prozesso
 
 !!! info "Vorabversion"
     Die Mac-Fassung ist neu und bisher nur automatisch geprüft. Verhält sich bei dir etwas anders?
-    Dann hilft eine [Rückmeldung](faq.md#etwas-fehlt-oder-stimmt-nicht).
+    Dann hilft eine [Rückmeldung](kontakt.md#etwas-fehlt-oder-stimmt-nicht).
 
 ## So installierst du die App
 
