@@ -269,7 +269,7 @@ offen auf dem Bildschirm. Zwei Lagen sind heikel:
 - **Laptop am Beamer:** Spiegelt die Lehrkraft ihren Bildschirm, sieht die ganze Klasse die
   Widgets auf dem Schreibtisch, bei Windows, Linux und Mac sogar hinter allen Fenstern.
 - **Dienstgerät:** Viele Schulen geben Lehrkräften Geräte mit eigenen Regeln für Software und
-  Daten. Das Widget darf nur installiert werden, wo die Schule das erlaubt.
+  Daten.
 
 Vorschlag:
 
