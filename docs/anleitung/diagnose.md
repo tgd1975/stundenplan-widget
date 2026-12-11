@@ -17,7 +17,7 @@ du auch einen eingerichteten [Zugang](zugaenge.md).
 ## Was die Info zeigt
 
 - Name und Version
-- den Hinweis, dass das Projekt inoffiziell ist und nicht mit der Untis GmbH verbunden
+- den Hinweis, dass das Projekt nicht von Untis ist
 - das Versprechen: keine Werbung, kein Tracking, keine Server außer WebUntis
 - Links zu Website, Anleitung für dein Gerät, Quelltext und „Problem melden“
 - den Link **Auf meinem Gerät geprüft**, siehe unten
