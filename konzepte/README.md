@@ -14,7 +14,7 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
-| [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
+| [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, offene Fragen | Ideensammlung, nichts entschieden |
 | [sperrbildschirm.md](offen/sperrbildschirm.md) | SB | Sperrbildschirm und „Nächste Stunde“: iPhone, Android und Windows (MSIX über den Microsoft Store), Startbildschirm-Widget für Android und iPhone, Schreibtisch-Widget für Windows, Mac und Linux; zehn Schritte (SB-1 bis SB-10) mit Mockups | entschieden am 2026-12-11, nichts umgesetzt |
 
 ## Erledigt

@@ -173,8 +173,8 @@ auch der Sperrbildschirm.
   Windows. Es gibt kein Schmuckbild und Farbe nur für ⇄ und ✕.
 - **Daten:** Der Anbieter meldet sich nicht selbst an. Er liest den Zwischenspeicher
   `cache-<id>.json` der App und rechnet „Nächste Stunde“ mit demselben Code (`Logic.cs` wird für
-  beide übersetzt). Grund: eine Anmeldung pro Konto (siehe „Risiko“ in [lehrer.md](lehrer.md)), kein
-  zweiter Ort für Geheimnisse, ein Weg für Fehler. Damit das klappt, muss die App laufen, wie heute
+  beide übersetzt). Grund: eine Anmeldung je Zugang statt zwei, kein zweiter Ort für
+  Geheimnisse, ein Weg für Fehler. Damit das klappt, muss die App laufen, wie heute
   mit „Mit Windows starten“.
 - **Paket:** Die ganze App wird als MSIX ausgeliefert. Ein paketiertes Programm liest und schreibt
   `%LOCALAPPDATA%` an einem umgeleiteten Ort. Einstellungen und Zugänge aus der ZIP-Version werden
