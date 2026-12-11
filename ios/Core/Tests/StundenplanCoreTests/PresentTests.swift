@@ -143,6 +143,40 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(sammel.rows.filter { $0.type == .item }.map { $0.title }, ["M", "D"])
     }
 
+    /** „Entschuldigte ausblenden“ (Vorgabe 7 Tage) und „Gelesene ausblenden“ (Vorgabe 14), je Widget; 0 = nie. */
+    func testHideExcusedAndRead() {
+        let kind = ChildData(child: Child(id: 1234, name: "Max Muster", classId: 71, className: "8b"), classreg: [
+            ClassregItem(kind: "absence", date: 20261201, title: "Zahnarzt", excused: true),      // 6 Tage her
+            ClassregItem(kind: "absence", date: 20261129, title: "Feier", excused: true),         // 8 Tage
+            ClassregItem(kind: "absence", date: 20261117, title: "Krankheit", excused: false),
+            ClassregItem(kind: "late", date: 20261116, title: "Bus")])
+        let msgs = [Message(id: 1, kind: "message", date: 20261124, time: 800, subject: "Wandertag"),      // 13 Tage her
+                    Message(id: 2, kind: "message", date: 20261122, time: 800, subject: "Schulfest"),      // 15 Tage
+                    Message(id: 3, kind: "message", date: 20261001, time: 800, subject: "Alt, ungelesen", unread: true)]
+        let acc = [AccountView(id: "a1", user: "eltern", data: AccountData(children: [kind], messages: msgs, fetchedAt: 1))]
+        let heute = DateTime(2026, 12, 7, 9, 0)
+        func titles(_ k: WidgetKind, _ spec: WidgetSpec) -> String {
+            Present.screen(k, acc, [:], Display(), spec, heute).rows.filter { $0.type == .item }.map { $0.title }.joined(separator: " | ")
+        }
+        XCTAssertEqual(titles(.absences, WidgetSpec()), "Abwesend: Zahnarzt | Abwesend: Krankheit | Verspätung: Bus")
+        for n in [14, 0] {
+            XCTAssertEqual(titles(.absences, WidgetSpec(hideExcused: n)),
+                           "Abwesend: Zahnarzt | Abwesend: Feier | Abwesend: Krankheit | Verspätung: Bus")
+        }
+        XCTAssertEqual(titles(.absences, WidgetSpec(hideExcused: 3)), "Abwesend: Krankheit | Verspätung: Bus")
+        XCTAssertEqual(titles(.messages, WidgetSpec()), "Wandertag | Alt, ungelesen")
+        XCTAssertEqual(titles(.messages, WidgetSpec(hideRead: 7)), "Alt, ungelesen")
+        XCTAssertEqual(titles(.messages, WidgetSpec(hideRead: 0)), "Wandertag | Schulfest | Alt, ungelesen")
+        // Sammelwidget: beide Einstellungen wirken in ihrem Abschnitt (gekürzte Zeilen zählen bei „+ N weitere“ mit)
+        func eintraege(_ spec: WidgetSpec) -> Int {
+            Present.screen(.combined, acc, [:], Display(), spec, heute).rows
+                .reduce(0) { $0 + ($1.type == .item ? 1 : $1.type == .more ? $1.count : 0) }
+        }
+        XCTAssertEqual(eintraege(WidgetSpec(sections: ["absences", "messages"])), 5)
+        XCTAssertEqual(eintraege(WidgetSpec(sections: ["absences", "messages"], hideExcused: 0, hideRead: 0)), 7)
+        XCTAssertEqual(Rules.hideDays(nil, 7), 7); XCTAssertEqual(Rules.hideDays(5, 14), 14); XCTAssertEqual(Rules.hideDays(0, 14), 0)
+    }
+
     func testFixedChildHasNoArrows() {
         let s = screen(.homework, WidgetSpec(kid: "a1:1234"))
         XCTAssertEqual(s.kidName, "Max Muster"); XCTAssertEqual(s.kidPos, ""); XCTAssertFalse(s.canSwitch)
@@ -322,13 +356,14 @@ final class PresentTests: XCTestCase {
         let a = screen(.absences)
         XCTAssertEqual(a.title, "Abwesenheiten"); XCTAssertEqual(a.rows.map { $0.title }, ["Abwesend: Krankheit"])
         XCTAssertEqual(a.rows[0].right, "offen"); XCTAssertEqual(a.rows[0].bar, .red)
-        XCTAssertEqual(screen(.absences, WidgetSpec(kid: "a1:1235")).empty, "Keine Abwesenheiten in den letzten 30 Tagen.")
+        XCTAssertEqual(screen(.absences, WidgetSpec(kid: "a1:1235")).empty, "Keine aktuellen Abwesenheiten.")
+        XCTAssertEqual(screen(.absences, WidgetSpec(kid: "a1:1235", hideExcused: 0)).empty, "Keine Abwesenheiten in den letzten 30 Tagen.")
         // Fehler nur im betroffenen Bereich
         var maxNoAbs = max
         maxNoAbs.errors = ["absences": "Keine Berechtigung."]
         let noAbs = AccountView(id: "a3", user: "max", data: AccountData(children: [maxNoAbs], fetchedAt: 1))
         XCTAssertEqual(screen(.absences, accounts: [noAbs]).error, "⚠ Abwesenheiten: Keine Berechtigung.")
-        XCTAssertEqual(screen(.absences, accounts: [noAbs]).empty, "Keine Abwesenheiten in den letzten 30 Tagen.")
+        XCTAssertEqual(screen(.absences, accounts: [noAbs]).empty, "Keine aktuellen Abwesenheiten.")
         XCTAssertEqual(screen(.classreg, accounts: [noAbs]).error, "")
     }
 
@@ -361,7 +396,7 @@ final class PresentTests: XCTestCase {
         XCTAssertEqual(screen(.messages, WidgetSpec(kid: "a1:1234"), accounts: [acc]).kidName, "Max")
         let broken = AccountView(id: "a1", user: "eltern", data: AccountData(children: [max], messagesError: "Keine Berechtigung.", fetchedAt: 1))
         let e = screen(.messages, accounts: [broken])
-        XCTAssertEqual(e.empty, "Keine Mitteilungen in den letzten 30 Tagen.")   // Hinweis, darunter die rote Zeile (TD-54)
+        XCTAssertEqual(e.empty, "Keine neuen Mitteilungen.")   // Hinweis, darunter die rote Zeile (TD-54)
         XCTAssertEqual(e.error, "⚠ Mitteilungen: Keine Berechtigung.")
         let withRows = AccountView(id: "a1", user: "eltern", data: AccountData(children: [max], messages: [Message(id: 1, kind: "news", date: 20261130, subject: "Schulfrei")],
                                                                               messagesError: "Keine Berechtigung.", fetchedAt: 1))

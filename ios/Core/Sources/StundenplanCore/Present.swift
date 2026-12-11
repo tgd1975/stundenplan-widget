@@ -76,6 +76,10 @@ struct WidgetSpec: Equatable {
     var compact = false
     /** Hausübungen (auch im Sammel) mit den überfälligen. */
     var overdue = false
+    /** Entschuldigte Abwesenheiten (auch im Sammel) nach so vielen Tagen ausblenden, 0 = nie (`Rules.hideChoices`). */
+    var hideExcused = Rules.hideExcusedDays
+    /** Gelesene Mitteilungen (auch im Sammel) nach so vielen Tagen ausblenden, 0 = nie. */
+    var hideRead = Rules.hideReadDays
 
     var isAll: Bool { ["", "alle", "all", "*"].contains(kid.trimmed.lowercased()) }
 
@@ -232,14 +236,14 @@ enum Present {
         if kind == .messages {
             // Mitteilungen gehören zum Zugang: alle gezeigten Zugänge zusammen, ohne Wechsel
             let shown = spec.isAll ? accounts : relevant
-            let rows = messageRows(shown.flatMap { $0.data.messages }, now, shown.first?.id ?? "")
+            let rows = messageRows(shown.flatMap { $0.data.messages }, now, shown.first?.id ?? "", hideRead: spec.hideRead)
             let names = ((1...3).contains(kids.count) && all.count > 1 && !spec.isAll) ? kids.map { $0.firstName }.joined(separator: ", ") : ""
             let msgError = messagesError(shown, accounts.count > 1)
             // Hinweis, darunter die rote Zeile (TD-54)
             let empty: String
             if missing { empty = missingText }
             else if all.isEmpty && msgError.isEmpty { empty = noData }
-            else { empty = Texte.leerMitteilungen }
+            else { empty = emptyMessages(spec) }
             return Screen(title: kind.title, date: todayText, kidName: names, rows: rows, empty: empty,
                           error: missing ? error : [msgError, error].filter { !$0.isEmpty }.joined(separator: "\n"),
                           status: status, action: missing ? .configure : .refresh, theme: theme, kidCount: kids.count)
@@ -321,6 +325,15 @@ enum Present {
         var focus = -1
     }
 
+    /** Texte ohne Einträge: wird etwas ausgeblendet, behaupten sie nicht „in den letzten 30 Tagen“. */
+    private static func emptyAbsences(_ spec: WidgetSpec) -> String {
+        spec.hideExcused > 0 ? Texte.leerAbwesenheitenAktuell : Texte.leerAbwesenheiten
+    }
+
+    private static func emptyMessages(_ spec: WidgetSpec) -> String {
+        spec.hideRead > 0 ? Texte.leerMitteilungenNeu : Texte.leerMitteilungen
+    }
+
     private static func sectionData(_ section: String, _ kid: Kid, _ accounts: [AccountView], _ display: Display,
                                     _ spec: WidgetSpec, _ now: DateTime) -> SectionData {
         let head = Rules.sectionTitles[section] ?? section
@@ -337,12 +350,12 @@ enum Present {
         case "exams":
             return SectionData(title: head, date: "", rows: examRows(kid, now), empty: Texte.leerTests, heading: head)
         case "absences":
-            return SectionData(title: head, date: "", rows: absenceRows(kid, now),
-                               empty: Texte.leerAbwesenheiten, heading: head)
+            return SectionData(title: head, date: "", rows: absenceRows(kid, now, hideExcused: spec.hideExcused),
+                               empty: emptyAbsences(spec), heading: head)
         case "messages":
             let msgs = accounts.first(where: { $0.id == kid.accountId })?.data.messages ?? []
-            return SectionData(title: head, date: "", rows: messageRows(msgs, now, kid.accountId),
-                               empty: Texte.leerMitteilungen, heading: head)
+            return SectionData(title: head, date: "", rows: messageRows(msgs, now, kid.accountId, hideRead: spec.hideRead),
+                               empty: emptyMessages(spec), heading: head)
         default:
             return SectionData(title: Texte.bereichKlassenbuch, date: "", rows: classregRows(kid, now),
                                empty: Texte.leerKlassenbuch, heading: Texte.bereichKlassenbuch)
@@ -510,10 +523,10 @@ enum Present {
         }
     }
 
-    /** Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot. */
-    static func absenceRows(_ kid: Kid, _ now: DateTime) -> [Row] {
+    /** Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot. `hideExcused`: Tage, 0 = nie. */
+    static func absenceRows(_ kid: Kid, _ now: DateTime, hideExcused: Int = Rules.hideExcusedDays) -> [Row] {
         let today = now.day
-        return Rules.classregView(kid.data.classreg, today, entries: false).map { c in
+        return Rules.classregView(kid.data.classreg, today, entries: false, hideExcused: hideExcused).map { c in
             let accent: Accent = c.excused == false ? .red : .none
             let time = c.start != 0 ? Texte.vonBis(Rules.hhmm(c.start), Rules.hhmm(c.end)) : ""
             let art = c.kind == "late" ? Texte.abwesenheitVerspaetung : Texte.abwesenheitAbwesend
@@ -525,9 +538,10 @@ enum Present {
     }
 
     /** Nachrichten des Tages (★) und Mitteilungen (✉); Ungelesenes mit Balken in Blau (accent). */
-    static func messageRows(_ messages: [Message], _ now: DateTime, _ accountId: String = "") -> [Row] {
+    static func messageRows(_ messages: [Message], _ now: DateTime, _ accountId: String = "",
+                            hideRead: Int = Rules.hideReadDays) -> [Row] {
         let today = now.day
-        return Rules.messagesView(messages, today).map { m in
+        return Rules.messagesView(messages, today, hideRead: hideRead).map { m in
             let news = m.kind == "news"
             let accent: Accent = (news || m.unread) ? .blue : .none
             return Row(type: .item, title: m.subject.ifEmpty(news ? Texte.mitteilungNachrichtDesTages : Texte.mitteilungStandard), bar: accent,

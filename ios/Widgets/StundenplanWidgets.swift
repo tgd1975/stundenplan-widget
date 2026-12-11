@@ -30,7 +30,8 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     func snapshot(for configuration: Intent, in context: Context) async -> Entry {
         let cfg = Phone.store.loadConfig()
         if context.isPreview && !cfg.isComplete {
-            return demo(WidgetSpec(kid: WidgetSpec.all, sections: configuration.sectionKeys, compact: configuration.compactOn, overdue: configuration.overdueOn), key: "demo")
+            return demo(WidgetSpec(kid: WidgetSpec.all, sections: configuration.sectionKeys, compact: configuration.compactOn, overdue: configuration.overdueOn,
+                                   hideExcused: configuration.hideExcusedDays, hideRead: configuration.hideReadDays), key: "demo")
         }
         return entries(configuration, cfg, from: Date())[0]
     }
@@ -57,7 +58,8 @@ struct Provider<Intent: KidConfiguration>: AppIntentTimelineProvider {
     private func entries(_ c: Intent, _ cfg: Config, from now: Date) -> [Entry] {
         let key = stateKey(kind, c.kidId, c.sectionKeys)
         let st = Phone.store.widgetState(key)
-        let spec = WidgetSpec(kid: c.kidId, index: st.index, sections: c.sectionKeys, compact: c.compactOn, overdue: c.overdueOn)
+        let spec = WidgetSpec(kid: c.kidId, index: st.index, sections: c.sectionKeys, compact: c.compactOn, overdue: c.overdueOn,
+                              hideExcused: c.hideExcusedDays, hideRead: c.hideReadDays)
         let accounts = Phone.store.views(cfg)
         let lessons = accounts.flatMap { $0.data.children.flatMap { $0.lessons } }
         let loading = Phone.store.runState.isLoading
@@ -131,7 +133,7 @@ struct ClassregWidget: Widget {
 
 struct AbsencesWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "absences", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .absences)) {
+        AppIntentConfiguration(kind: "absences", intent: AbsencesConfigIntent.self, provider: Provider<AbsencesConfigIntent>(kind: .absences)) {
             EntryView(entry: $0)
         }
         .configurationDisplayName(Texte.bereichAbwesenheiten)
@@ -143,7 +145,7 @@ struct AbsencesWidget: Widget {
 /** Mitteilungen gehören zum Zugang: ein Kind wählt dessen Zugang, „Alle“ zeigt alle Zugänge zusammen. */
 struct MessagesWidget: Widget {
     var body: some WidgetConfiguration {
-        AppIntentConfiguration(kind: "messages", intent: KidConfigIntent.self, provider: Provider<KidConfigIntent>(kind: .messages)) {
+        AppIntentConfiguration(kind: "messages", intent: MessagesConfigIntent.self, provider: Provider<MessagesConfigIntent>(kind: .messages)) {
             EntryView(entry: $0)
         }
         .configurationDisplayName(Texte.bereichMitteilungen)
