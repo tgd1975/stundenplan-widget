@@ -45,12 +45,9 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Linux
 
-## Nachziehen
-
-- [ ] TD-87 - **Nachziehen Android und Mac (lange Titel):** Reicht der Platz im Kopf nicht, soll wie unter Linux der Titel gekürzt werden – unter Android (`widget.xml`, `title`/`date`) und am Mac (`WidgetView.swift`, `header`) gibt heute das Datum nach. Am Mac brechen außerdem Eintragstitel auf zwei Zeilen um (`lineLimit(2)`), alle anderen kürzen einzeilig (aus #169). *(Chat)*
-
 ## Erledigt
 
+- [x] TD-87 - **Nachziehen Android und Mac (lange Titel):** Reicht der Platz im Kopf nicht, wird jetzt wie unter Linux der Titel gekürzt und das Datum bleibt ganz (Android und Mac verkleinern ihn vorher); am Mac stehen Eintragstitel einzeilig mit „…“ wie auf den anderen Plattformen (aus #169), #170. *(Chat)* [2026-12-11]
 - [x] TD-86 - **Erledigtes bei Abwesenheiten und Mitteilungen ausblenden:** Je Widget einstellbar (nach 3, 7 oder 14 Tagen oder nie): entschuldigte Abwesenheiten und Verspätungen (Vorgabe 7 Tage) und gelesene Mitteilungen (Vorgabe 14 Tage), beim Sammelwidget beides; auf Android, iPhone, Mac, Windows und Linux, #165. *(Chat)* [2026-12-11]
 - [x] TD-85 - **Reiter im Sammelwidget entfernen, Kompakt vorgeben:** Die Darstellung „Reiter“ ist auf Android, iPhone, Mac, Windows und Linux samt Einstellung, Reiterleiste, Texten, Ressourcen und Tests weg; das Sammelwidget zeigt immer die Liste und ist für neue Widgets kompakt (Linux: der Schalter „Kompakt“ ist beim neuen Sammelwidget an), #153. *(Chat)* [2026-12-10]
 - [x] TD-81 - **Sammelwidget mit Reitern nach dem nächsten Release auf dem eigenen Android-Gerät prüfen:** Hervorhebung stimmt nach jedem Tipp, Reiterleiste verschwindet beim Wechsel auf „Liste“ sofort. Verworfen – Reiter entfernt (#153). *(Chat)* [2026-12-10]
