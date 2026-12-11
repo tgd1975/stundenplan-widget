@@ -246,7 +246,7 @@ class Sections(unittest.TestCase):
             with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
                 cfg = konfig.Config()
                 w = widgets.add_widget(cfg, "sammel", sections=["messages", "classreg"])
-                self.assertIn("--bereiche classreg,messages --kompakt --name", w.file.read_text())
+                self.assertIn("--bereiche classreg,messages --kompakt\n", w.file.read_text())
                 self.assertEqual(["classreg", "messages"], widgets.read_conkyrc(w.name, w.file).sections)
                 self.assertEqual(["classreg", "messages"], konfig.load_config().widgets[0].sections)
                 widgets.update_widget(cfg, w, sections=[])
@@ -519,7 +519,7 @@ class Vorlage(unittest.TestCase):
             with self.subTest(rotate), mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
                 text = conky.conky_text(konfig.Widget("w", widget="stundenplan", rotate=rotate))
             self.assertIn(f"${{texeci {takt} python3 ", text)
-            self.assertIn(f" conky -w stundenplan --rotate {rotate} ", text)
+            self.assertIn(f"{conky.OPTIONS_PREFIX}-w stundenplan --rotate {rotate} ", text)
 
     def test_widgets_ohne_wechsel_bleiben_bei_60_sekunden(self):
         """Übersicht und Mitteilungen zeigen alles zusammen, ein bestimmtes Kind wechselt nie: kein Grund für 20 s."""
@@ -650,7 +650,7 @@ class KompakteSicht(unittest.TestCase):
             with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
                 cfg = konfig.Config()
                 w = widgets.add_widget(cfg, "stundenplan", compact=True)
-                self.assertIn(" --kompakt --name", w.file.read_text())
+                self.assertIn(" --kompakt\n", w.file.read_text())
                 self.assertTrue(widgets.read_conkyrc(w.name, w.file).compact)
                 self.assertTrue(konfig.load_config().widgets[0].compact)
                 widgets.update_widget(cfg, w, compact=False)
@@ -659,7 +659,7 @@ class KompakteSicht(unittest.TestCase):
                 t = widgets.add_widget(cfg, "tests", compact=True, overdue=True)   # nur bei Stundenplan, Sammel, Hausübungen
                 self.assertNotIn("--kompakt", t.file.read_text()); self.assertNotIn("--ueberfaellig", t.file.read_text())
                 h = widgets.add_widget(cfg, "hausuebungen", overdue=True)
-                self.assertIn(" --ueberfaellig --name", h.file.read_text())
+                self.assertIn(" --ueberfaellig\n", h.file.read_text())
                 self.assertTrue(widgets.read_conkyrc(h.name, h.file).overdue)
                 with contextlib.redirect_stdout(io.StringIO()):
                     stundenplan.main(["add-widget", "sammel", "--kompakt", "--ueberfaellig", "--name", "s3"])

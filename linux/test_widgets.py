@@ -25,11 +25,22 @@ import widgets  # noqa: E402
 REAL_CONKY = shutil.which("conky")   # vor sandbox(), die PATH ersetzt
 
 
-def alte_conkyrc(text: str, kind: str) -> str:
-    """Conky-Datei, wie sie bis 2.x entstand: das Kind in den Kommentaren am Anfang und als -k im Befehl."""
+def lange_conkyrc(w: konfig.Widget) -> str:
+    """Conky-Datei, wie sie bis 2.x entstand: alle Optionen im Befehl, keine Kommentarzeile dazu."""
+    import shlex
+    out = konfig.output_file(w.name)
+    kurz = f" conky --name {w.name} --anzeige}}"
+    lang = f" conky {conky.widget_options(w)} --name {w.name} --datei {shlex.quote(str(out))}}}"
+    text = conky.conky_text(w).replace(conky.OPTIONS_COMMENT.format(options=conky.widget_options(w)), "")
+    assert kurz in text
+    return text.replace(kurz, lang)
+
+
+def alte_conkyrc(w: konfig.Widget, kind: str) -> str:
+    """Wie lange_conkyrc, dazu noch älter: das Kind in den Kommentaren am Anfang und als -k im Befehl."""
     import shlex
     k = shlex.quote(kind)
-    lines = text.split("\n")
+    lines = lange_conkyrc(w).split("\n")
     lines[0] += f" ({kind})"
     lines[1] = lines[1].replace(" --position", f" -k {k} --position", 1)
     return re.sub(r"(conky -w \S+)", lambda m: f"{m.group(1)} -k {k}", "\n".join(lines), count=1)
@@ -127,7 +138,7 @@ class Widgets(unittest.TestCase):
         konfig.widgets_dir().mkdir(parents=True)
         konfig.legacy_widget_file().write_text(OLD_CONKYRC)
         (konfig.widgets_dir() / "uebersicht.conkyrc").write_text(
-            alte_conkyrc(conky.conky_text(konfig.Widget("uebersicht", kind="Mia Muster")), "Mia Muster"))
+            alte_conkyrc(konfig.Widget("uebersicht", kind="Mia Muster"), "Mia Muster"))
         konfig.pfade.autostart_dir.mkdir(parents=True)
         (konfig.pfade.autostart_dir / "stundenplan-widget.desktop").write_text("[Desktop Entry]\n")
         widgets.save_and_reload(konfig.Config())
@@ -265,7 +276,7 @@ class Widgets(unittest.TestCase):
                 self.assertNotIn(kind, x.file.name)
             self.assertNotIn(" -k ", text)
             self.assertNotIn(x.kind, konfig.autostart_file(x.name).read_text())
-            line = next(ln for ln in text.splitlines() if "texeci" in ln)
+            line = next(ln for ln in text.splitlines() if ln.startswith("${texeci "))
             args = shlex.split(line[line.index("python3"):line.index("}${catp ")])
             self.assertNotIn("-k", args)
             self.assertEqual(x.name, args[args.index("--name") + 1])
@@ -358,12 +369,12 @@ class Widgets(unittest.TestCase):
         cfg = konfig.Config()
         w = widgets.add_widget(cfg, "tests", kind="Max")
         new = w.file.read_text()
-        old = new.replace(next(ln for ln in new.splitlines(keepends=True) if "update_interval" in ln), conky.OLD_UPDATE)
+        old = alte_conkyrc(w, "Max")
+        old = old.replace(next(ln for ln in old.splitlines(keepends=True) if "update_interval" in ln), conky.OLD_UPDATE)
         old = old.replace(conky.template_lines("text_buffer_size", "max_user_text"), conky.OLD_BUFFER)
         old = old.replace(conky.template_lines("disable_auto_reload"), "")   # Conky lud selbst neu und stürzte ab
-        line = next(ln for ln in old.splitlines() if "texeci" in ln)
+        line = next(ln for ln in old.splitlines() if ln.startswith("${texeci "))
         old = old.replace(line, "${execpi 60 " + line[len("${texeci 60 "):line.index(" --datei ")] + "}")
-        old = alte_conkyrc(old, "Max")
         w.file.write_text(old)
         self.assertEqual(widgets.read_conkyrc(w.name, w.file).kind, "Max")
         self.assertFalse(widgets.render_widget_file(w.file))      # alt: neuer Inhalt nur mit Neustart
@@ -372,7 +383,9 @@ class Widgets(unittest.TestCase):
         self.assertTrue(conky.adopt_buffer(w.file))
         self.assertTrue(conky.adopt_auto_reload(w.file))
         self.assertFalse(conky.adopt_interval(w.file, conky.refresh_interval(w)))   # ein bestimmtes Kind: wechselt nie, bleibt bei 60 s
+        self.assertTrue(conky.adopt_short_command(w.file, w))
         self.assertEqual(new, w.file.read_text())
+        self.assertFalse(conky.adopt_short_command(w.file, w))
         self.assertFalse(conky.adopt_buffer(w.file))
         self.assertFalse(conky.adopt_auto_reload(w.file))
         self.assertTrue(widgets.render_widget_file(w.file))
@@ -422,6 +435,114 @@ class Widgets(unittest.TestCase):
         self.assertEqual(["conky", "-c", str(f)], cmd[-3:])
         with mock.patch.object(widgets, "systemd_user", return_value=False):
             self.assertEqual(["conky", "-c", str(f)], widgets.conky_command(f))
+
+
+class Befehl(unittest.TestCase):
+    """Der Befehl in ${texeci …}: Conky schneidet ab, was über COMMAND_MAX hinausgeht, das Widget zeigte dann nichts Neues.
+    Darum steht dort nur der Name des Widgets, alles andere liest das Skript aus den Einstellungen."""
+
+    ALLES = dict(widget="sammel", theme="hell", height=1200, width=1200, rotate=3600, compact=True, overdue=True,
+                 sections=["timetable", "homework", "exams", "classreg", "absences"],
+                 font="Noto Sans Mono CJK SC Condensed ExtraLight", hideExcused=14, hideRead=14)
+
+    def setUp(self):
+        self.sb = sandbox()
+        self.dir = self.sb.__enter__()
+        self.addCleanup(self.sb.__exit__, None, None, None)
+        self.env = mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""})   # kein echtes Conky
+        self.env.start()
+        self.addCleanup(self.env.stop)
+
+    @staticmethod
+    def befehl(text: str) -> str:
+        return re.search(r"^\$\{texeci \d+ (.*?)\}\$\{catp ", text, re.M).group(1)
+
+    def test_befehl_bleibt_unter_der_grenze(self):
+        """Auch mit allen Optionen, langem Schriftnamen, langem Benutzernamen (32 Zeichen, mit Umlauten) und jeder Art."""
+        home = Path("/home") / ("jürgen-österreicher-" + "x" * 12)
+        self.assertEqual(32, len(home.name))
+        skript = str(home / ".local/share/stundenplan-widget/stundenplan.py")
+        with mock.patch.object(konfig, "pfade", konfig.Pfade.aus_umgebung({}, home)), \
+                mock.patch.object(konfig, "SKRIPT", skript), mock.patch.object(konfig, "load_config", return_value=konfig.Config()):
+            for b in konfig.BEREICHE:
+                with self.subTest(b.name):
+                    w = konfig.Widget("klassenbucheintraege-12", **{**self.ALLES, "widget": b.name})
+                    befehl = self.befehl(conky.conky_text(w))
+                    self.assertLessEqual(len(befehl.encode()), conky.COMMAND_MAX, befehl)
+            w = konfig.Widget("sammel", **self.ALLES)
+            self.assertGreater(len(self.befehl(lange_conkyrc(w)).encode()), conky.COMMAND_MAX)   # so wie bisher: zu lang
+
+    @unittest.skipUnless(REAL_CONKY, "ohne Conky")
+    def test_echtes_conky_uebergibt_den_befehl_ganz(self):
+        """COMMAND_MAX stimmt für das installierte Conky: ein Befehl genau dieser Länge kommt vollständig an."""
+        w = konfig.Widget("w", widget="tests")
+        mit_leerem_pfad = f"python3 '' conky --name {w.name} --anzeige"
+        ordner = self.dir / "lang"
+        ordner.mkdir()
+        fuellung = conky.COMMAND_MAX - len(mit_leerem_pfad) - len(f"{ordner}/.py".encode())
+        self.assertGreater(fuellung, 0)
+        skript = ordner / ("s" * fuellung + ".py")
+        angekommen = self.dir / "argumente.txt"
+        skript.write_text(f"import sys\nopen({str(angekommen)!r}, 'w').write(' '.join(sys.argv[1:]))\n")
+        with mock.patch.object(konfig, "SKRIPT", str(skript)):
+            text = conky.conky_text(w)
+        self.assertEqual(conky.COMMAND_MAX, len(self.befehl(text).encode()))
+        # ohne Fenster: in die Konsole, nach ein paar Durchläufen Ende
+        text = text.replace("}\nconky.text", "    out_to_x = false, out_to_wayland = false, out_to_console = true,\n"
+                                             "    total_run_times = 6, update_interval = 0.5,\n}\nconky.text")
+        rc = self.dir / "w.conkyrc"
+        rc.write_text(text)
+        subprocess.run([REAL_CONKY, "-c", str(rc)], capture_output=True, timeout=30,
+                       env={"PATH": f"{Path(sys.executable).parent}:/usr/bin:/bin", "HOME": str(self.dir)})
+        self.assertEqual("conky --name w --anzeige", angekommen.read_text())
+
+    def test_inhalt_kommt_aus_den_einstellungen(self):
+        cfg = konfig.Config()
+        w = widgets.add_widget(cfg, "sammel", kind="Mia", **{k: v for k, v in self.ALLES.items() if k != "widget"})
+        with mock.patch.object(conky, "render", return_value="Inhalt") as render:
+            self.assertTrue(widgets.render_widget_file(w.file))
+        _, _, widget, kind, _, font, width, rotate, _ = render.call_args.args
+        self.assertEqual(("all", "Mia", w.font, 1200, 3600), (widget, kind, font, width, rotate))
+        self.assertEqual(dict(dark=False, height=1200, sections=w.sections, one_line=True, overdue=True,
+                              hide_excused=14, hide_read=14), render.call_args.kwargs)
+        self.assertEqual("Inhalt", konfig.output_file(w.name).read_text())
+        # eine von Hand in den Befehl geschriebene Option geht vor
+        w.file.write_text(w.file.read_text().replace(" --anzeige}", " --width 500 -w tests --anzeige}"))
+        with mock.patch.object(conky, "render", return_value="") as render:
+            self.assertTrue(widgets.render_widget_file(w.file))
+        self.assertEqual(("exams", 500), (render.call_args.args[2], render.call_args.args[6]))
+
+    def test_ohne_eintrag_in_den_einstellungen_gelten_die_vorgaben(self):
+        with mock.patch.object(conky, "render", return_value="") as render:
+            self.assertEqual(0, stundenplan.main(["conky", "--name", "fremd"]))
+        _, _, widget, kind, _, font, width, rotate, _ = render.call_args.args
+        self.assertEqual(("timetable", "alle", "DejaVu Sans", 320, 20), (widget, kind, font, width, rotate))
+        self.assertTrue(render.call_args.kwargs["dark"])
+
+    def test_einstellungen_aus_der_datei_zurueckgelesen(self):
+        """Fehlt config.json, übernimmt read_conkyrc die Widgets aus ihren Dateien – aus neuen und aus alten."""
+        felder = ("widget", "width", "font", "rotate", "height", "theme", "sections", "compact", "overdue")
+        w = konfig.Widget("sammel", **self.ALLES)
+        for name, text in (("neu", conky.conky_text(w)), ("alt", lange_conkyrc(w))):
+            with self.subTest(name):
+                f = self.dir / f"{name}.conkyrc"
+                f.write_text(text)
+                gelesen = widgets.read_conkyrc("sammel", f)
+                self.assertEqual([getattr(w, k) for k in felder], [getattr(gelesen, k) for k in felder])
+
+    def test_update_kuerzt_den_befehl_vorhandener_widgets(self):
+        cfg = konfig.Config()
+        w = widgets.add_widget(cfg, "sammel", **{k: v for k, v in self.ALLES.items() if k != "widget"})
+        von_hand = widgets.add_widget(cfg, "tests")
+        neu = w.file.read_text()
+        w.file.write_text(lange_conkyrc(w))
+        geaendert = lange_conkyrc(von_hand).replace("--width 320", "--width 500")
+        von_hand.file.write_text(geaendert)
+        with mock.patch.object(widgets, "restart_widgets"):
+            stundenplan.main(["upgrade"])
+        self.assertEqual(neu, w.file.read_text())
+        self.assertEqual(0o600, stat.S_IMODE(w.file.stat().st_mode))   # SI-6
+        self.assertEqual(geaendert, von_hand.file.read_text())         # von Hand geändert: bleibt
 
 
 class WidgetDateien(unittest.TestCase):
@@ -502,7 +623,7 @@ class WidgetDateien(unittest.TestCase):
                 konfig.autostart_file(x.name).unlink()
                 x.name = name
                 widgets.write_widget(x)
-                x.file.write_text(alte_conkyrc(x.file.read_text(), "Mia"))
+                x.file.write_text(alte_conkyrc(x, "Mia"))
             konfig.save_config(cfg)
             self.assertIn("-k Mia", w.file.read_text())
             stundenplan.main(["upgrade"])

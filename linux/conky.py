@@ -676,10 +676,14 @@ def render_plain(cfg: konfig.Config, states: dict, widget: str, child_spec: str,
 
 
 # ----------------------------------------------------------------------------- Widgets verwalten
+OPTIONS_PREFIX = "-- Optionen: "   # gelesen von widgets.read_conkyrc
+OPTIONS_COMMENT = ("-- Was es zeigt, liest das Skript ebenfalls dort, denn Conky schneidet lange Befehle ab. Die folgende Zeile dient\n"
+                   "-- nur dazu, die Einstellungen aus dieser Datei wiederherzustellen, falls config.json fehlt.\n"
+                   + OPTIONS_PREFIX + "{options}\n")
 CONKY_TEMPLATE = """-- stundenplan-widget: {title}
 -- Angelegt mit: stundenplan.py add-widget {widget} --position {pos} --name {name}
 -- Welches Kind es zeigt, steht in config.json (SI-6): hier nur die Kennung des Widgets.
-conky.config = {{
+{options_comment}conky.config = {{
     disable_auto_reload = true,   -- Conky lädt die geänderte Datei sonst selbst neu und stürzt dabei ab und zu ab (xcb)
     alignment = '{pos}',
     gap_x = {gx},
@@ -717,7 +721,7 @@ conky.config = {{
     color9 = '{on_status}',   -- Schrift auf gefüllten Pills
 }}
 conky.text = [[
-${{texeci {interval} python3 '{script}' conky -w {widget} --rotate {rotate} --font '{font}' --width {width}{hell}{height}{sections}{kompakt}{ueberfaellig} --name {name} --datei {out_q}}}${{catp {out}}}
+${{texeci {interval} python3 '{script}' conky --name {name} --anzeige}}${{catp {out}}}
 ]]
 """
 
@@ -729,6 +733,7 @@ THEMES = {konfig.THEME_DUNKEL: dict(bg="151931", fg="ECEEF8", muted="A2A8C6", fa
                                   now="FFF2A8", red="C42A22", orange="A35000", purple="7A3BDB", on_status="FFFFFF")}
 
 WINDOW_EXTRA_W, WINDOW_EXTRA_H = 32, 34      # Conky-Fenster minus Inhalt (Rand 2 × 14, Rahmen); gemessen
+COMMAND_MAX = 254   # Bytes: mehr kommt vom Befehl in ${texeci} nicht an, Conky schneidet den Rest still ab (1.22, gemessen)
 
 
 def widget_title(w: konfig.Widget) -> str:
@@ -750,8 +755,19 @@ def refresh_interval(w: konfig.Widget) -> int:
     return max(5, min(w.rotate, 60)) if wechselt(w) else 60
 
 
+def widget_options(w: konfig.Widget) -> str:
+    """Die Einstellungen eines Widgets als Optionen von `stundenplan.py conky`. Bis 2.x standen sie im Befehl selbst, jetzt
+    nur in einer Kommentarzeile der Datei (OPTIONS_COMMENT)."""
+    sections = konfig.norm_sections(w.sections) if w.widget == "sammel" else []
+    return (f"-w {w.widget} --rotate {w.rotate} --font '{w.font}' --width {w.width}"
+            + (" --hell" if w.theme == konfig.THEME_HELL else "")
+            + (f" --height {w.height}" if w.height else "")
+            + (f" --bereiche {','.join(sections)}" if sections else "")
+            + (" --kompakt" if w.compact and w.widget in ("stundenplan", "sammel") else "")
+            + (" --ueberfaellig" if w.overdue and w.widget in ("hausuebungen", "sammel") else ""))
+
+
 def conky_text(w: konfig.Widget) -> str:
-    import shlex
     design = konfig.load_config().theme
     colors = dict(THEMES[konfig.THEME_DUNKEL] if design in feste.ALWAYS_DARK else THEMES.get(w.theme, THEMES[konfig.THEME_DUNKEL]))
     look = feste.season(konfig.now().date()) if design == "saisonal" else design
@@ -761,14 +777,10 @@ def conky_text(w: konfig.Widget) -> str:
     return CONKY_TEMPLATE.format(title=w.widget,
                                  widget=w.widget, pos=w.position, name=w.name,
                                  minh=max(0, w.height - WINDOW_EXTRA_H) if w.height else 0,   # RFB-21: war WINDOW_EXTRA_W
-                                 height=f" --height {w.height}" if w.height else "",
-                                 sections=f" --bereiche {','.join(konfig.norm_sections(w.sections))}"
-                                 if w.widget == "sammel" and konfig.norm_sections(w.sections) else "",
-                                 kompakt=" --kompakt" if w.compact and w.widget in ("stundenplan", "sammel") else "",
-                                 ueberfaellig=" --ueberfaellig" if w.overdue and w.widget in ("hausuebungen", "sammel") else "",
-                                 interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=w.width, font=w.font, rotate=w.rotate,
-                                 script=konfig.SKRIPT, hell=" --hell" if w.theme == konfig.THEME_HELL else "", window_title=konfig.WINDOW_TITLE.format(w.name),
-                                 out=konfig.output_file(w.name), out_q=shlex.quote(str(konfig.output_file(w.name))), **colors)
+                                 options_comment=OPTIONS_COMMENT.format(options=widget_options(w)),
+                                 interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=w.width, font=w.font,
+                                 script=konfig.SKRIPT, window_title=konfig.WINDOW_TITLE.format(w.name),
+                                 out=konfig.output_file(w.name), **colors)
 
 
 OLD_WINDOW_TYPE = "    own_window_type = 'normal',\n"   # Vorgabe bis 2.0.0-beta: verschwand mit „Desktop anzeigen“
@@ -890,6 +902,33 @@ def adopt_interval(f: Path, interval: int) -> bool:
     if not m:
         return False
     konfig.write_private(f, text[:m.start()] + f"{m.group(1)}{interval}{m.group(2)}" + text[m.end():])
+    return True
+
+
+LONG_COMMAND_LINE = r"^(\$\{texeci \d+ python3 '[^']*' conky )(.*)(\}\$\{catp [^}]*\})$"
+
+
+def adopt_short_command(f: Path, w: konfig.Widget) -> bool:
+    """Die Optionen aus dem Befehl nehmen, sonst schneidet Conky ihn ab (COMMAND_MAX): Das Skript liest sie unter dem Namen
+    des Widgets aus config.json. Nur der erzeugte Befehl wird ersetzt, dessen Werte zu den Einstellungen passen; ein von
+    Hand geänderter bleibt (seine Optionen gehen weiter vor)."""
+    import re
+    import shlex
+    try:
+        text = f.read_text("utf-8")
+    except OSError:
+        return False
+    m = re.search(LONG_COMMAND_LINE, text, re.M)
+    if not m:
+        return False
+    generated = f"{widget_options(w)} --name {w.name} --datei {shlex.quote(str(konfig.output_file(w.name)))}"
+    if m.group(2) != generated:
+        return False
+    text = text[:m.start()] + f"{m.group(1)}--name {w.name} --anzeige{m.group(3)}" + text[m.end():]
+    head = "conky.config = {\n"
+    if OPTIONS_PREFIX not in text:
+        text = text.replace(head, OPTIONS_COMMENT.format(options=widget_options(w)) + head, 1)
+    konfig.write_private(f, text)
     return True
 
 
