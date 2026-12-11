@@ -106,8 +106,8 @@ Schule einen der beiden, steht der Fehler nur dort. Anmelde- und Verbindungsfehl
 ## Info
 
 Im Menü des Infobereichs (und im Rechtsklick-Menü der Widgets) und im Einstellungsfenster (Knopf **Info**):
-Symbol, Name und Version, Beschreibung („Inoffizielles Projekt, nicht mit der Untis GmbH verbunden.“ – „Keine
-Werbung, kein Tracking, keine Server außer WebUntis.“), Links zur Website, zur Anleitung für Windows, zum Quelltext, zu
+Symbol, Name und Version, Beschreibung („stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind
+Marken der Untis GmbH.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“), Links zur Website, zur Anleitung für Windows, zum Quelltext, zu
 „Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon ausgefüllt: Plattform, Gerät aus den
 BIOS-Angaben, Windows-Version, Version; `AboutInfo.DeviceLink`; alle in der Tintenfarbe `accent`), dann © 2026 tgd1975 mit MIT-Lizenz (Text unter „Lizenztext anzeigen“).
 Unter **Fehlerbehandlung** stehen die Versionen von Widget, Windows und .NET Framework – ohne Namen, Schulen oder
