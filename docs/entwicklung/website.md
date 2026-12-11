@@ -175,6 +175,10 @@ Die Seite „Geprüfte Geräte“ und die Zeile auf jeder Plattformseite entsteh
 `docs/geprueft.yml`. Jede Angabe steht nur dort. Die Mindestversion (`ab`) nennt auf den
 Plattformseiten der Einstieg, deshalb fehlt sie in deren Zeile; der Test sucht sie dort.
 
+Unter der Zeile steht auf jeder Plattformseite die aktuelle Version mit einem Knopf, der die Datei
+direkt aus dem neuesten Release lädt. Die Dateinamen stehen in `docs/theme/hooks.py` (`DOWNLOADS`);
+ändert sich ein Name in den Workflows, ändert er sich dort mit.
+
 - **Ein gemeldetes Gerät** (Issue-Vorlage „Auf meinem Gerät geprüft“) wird eine Zeile unter
   `geraete`: Gerät, Betriebssystem, Version der Widgets, Datum. Keine Namen von Personen.
 - **Eine Tabelle**, eine Zeile je Plattform: Mindestversion, was automatisch geprüft wird, die

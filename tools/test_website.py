@@ -374,6 +374,16 @@ class GeprueftTest(unittest.TestCase):
         self.assertIn("Aktuell ist Version 2.0.0. [Was ist neu](neu.md)", zeile)
         self.assertIn("<!-- verlauf -->", (DOCS / "anleitung" / "neu.md").read_text(encoding="utf-8"))
 
+    def test_zeile_verlinkt_die_datei_der_plattform(self):
+        zeile = hooks.geprueft_zeile(self.daten, "android", hooks.Version.lesen("2.0.0-beta.15"), "2.0.0-beta.11")
+        self.assertIn("/releases/download/v2.0.0-beta.15/StundenplanWidget-2.0.0-beta.11.apk)", zeile)
+
+    def test_download_dateien_heissen_wie_in_den_workflows(self):
+        self.assertEqual(set(self.daten), set(hooks.DOWNLOADS))
+        workflows = "".join(p.read_text(encoding="utf-8") for p in (ROOT / ".github" / "workflows").glob("*.yml"))
+        for datei, _ in hooks.DOWNLOADS.values():
+            self.assertIn(datei.split("{}")[0], workflows)
+
     def test_wichtigstes_heisst_wie_eine_stabile_version(self):
         for p in (DOCS / "wichtigstes").glob("*.md"):
             if p.name != "README.md":
