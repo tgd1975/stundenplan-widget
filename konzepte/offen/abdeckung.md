@@ -22,7 +22,7 @@ Pflicht werden. Gemessen wird sie bisher nirgends.
   nicht vergleichbar: eigenes Testprogramm (`windows/tests/Test.cs`) ohne Framework, Prüfstellen statt Fälle.
 - **TCB-3 (bekannte Lücken):** Das Review (`konzepte/erledigt/review.md`, RFB-45) fand Abrufpfade, die auf
   keiner Plattform getestet waren: Rückfall der Hausübungen bei 400/403/404/405, Neuanmeldung nach 401,
-  kürzerer Zeitraum bei -7004/-8507, `getClassregEvents` ohne …; teils kann der Mock sie nicht abbilden. Ob
+  kürzerer Zeitraum bei -7004/-8507, `getClassregEvents` (weitere Fälle in RFB-45); teils kann der Mock sie nicht abbilden. Ob
   RF-2 und RF-5 alle geschlossen haben, ist nicht geprüft.
 - **TCB-4 (Windows ohne Werkzeug):** Windows kompiliert mit `csc.exe` (.NET Framework 4.x, `build.cmd`) und hat
   kein `dotnet test`; ein Messwerkzeug gibt es dafür nicht ohne Umbau.
