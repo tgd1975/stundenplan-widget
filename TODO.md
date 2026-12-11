@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-86
+Nächste Kennung: TD-87
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
@@ -47,6 +47,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ## Erledigt
 
+- [x] TD-86 - **Erledigtes bei Abwesenheiten und Mitteilungen ausblenden:** Je Widget einstellbar (nach 3, 7 oder 14 Tagen oder nie): entschuldigte Abwesenheiten und Verspätungen (Vorgabe 7 Tage) und gelesene Mitteilungen (Vorgabe 14 Tage), beim Sammelwidget beides; auf Android, iPhone, Mac, Windows und Linux, #165. *(Chat)* [2026-12-11]
 - [x] TD-85 - **Reiter im Sammelwidget entfernen, Kompakt vorgeben:** Die Darstellung „Reiter“ ist auf Android, iPhone, Mac, Windows und Linux samt Einstellung, Reiterleiste, Texten, Ressourcen und Tests weg; das Sammelwidget zeigt immer die Liste und ist für neue Widgets kompakt (Linux: der Schalter „Kompakt“ ist beim neuen Sammelwidget an), #153. *(Chat)* [2026-12-10]
 - [x] TD-81 - **Sammelwidget mit Reitern nach dem nächsten Release auf dem eigenen Android-Gerät prüfen:** Hervorhebung stimmt nach jedem Tipp, Reiterleiste verschwindet beim Wechsel auf „Liste“ sofort. Verworfen – Reiter entfernt (#153). *(Chat)* [2026-12-10]
 - [x] TD-24 - **Android-App mit echtem Zugang geprüft:** auf einem Pixel 9 (Android 17) mit 2.0.0-beta.10, Zugang eingerichtet, Stundenplan lädt – TLS 1.2 auf einem echten Gerät bestätigt; eingetragen in `docs/geprueft.yml`. *(Sicherheit)* [2026-12-09]
