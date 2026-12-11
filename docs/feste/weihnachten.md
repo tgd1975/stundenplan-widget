@@ -1,10 +1,10 @@
-# Weihnachten im stundenplan-widget – Konzept zur Durchsicht
+# Weihnachten im stundenplan-widget – Konzept
 
-Stand: 7. Dezember 2026
+Stand: 7. Dezember 2026 – fachkundige Durchsicht abgenommen am 11. Dezember 2026
 
 ## Worum es geht
 
-Rückmeldungen gern als [GitHub-Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose) oder direkt an die Projektbetreuung.
+Weitere Rückmeldungen gern als [GitHub-Issue](https://github.com/tgd1975/stundenplan-widget/issues/new/choose) oder direkt an die Projektbetreuung.
 
 stundenplan-widget ist ein kostenloses, quelloffenes Hobbyprojekt. Es zeigt Schulkindern und Eltern auf Computer und Handy den Stundenplan, Hausübungen und Tests aus dem Schulsystem WebUntis. Auf Wunsch passen sich Farben und ein kleines Schmuckbild an ein gewähltes Fest und an Geburtstage an.
 
