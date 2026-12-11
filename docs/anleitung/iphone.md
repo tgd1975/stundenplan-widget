@@ -57,6 +57,9 @@ Du brauchst:
 6. Beim Stundenplan kannst du **Kompakt – eine Zeile je Stunde** einschalten. Bei den Hausübungen
    gibt es **Überfällige Hausübungen zeigen (bis 7 Tage)**. Das Sammelwidget hat beide Schalter,
    dazu die **Bereiche**. Dort ist **Kompakt** schon eingeschaltet.
+7. Bei den Abwesenheiten wählst du unter **Entschuldigte ausblenden**, wann Entschuldigtes
+   verschwindet. Bei den Mitteilungen heißt die Wahl **Gelesene ausblenden**. Das Sammelwidget hat
+   beide.
 
 Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stundenplan. Wie sie
 aussehen, zeigt die App unter **Vorschau der Widgets**. Zwei gleiche Widgets mit derselben

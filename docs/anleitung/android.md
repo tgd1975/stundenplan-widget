@@ -32,10 +32,13 @@ Die App gibt es nicht im Play Store, denn das Projekt ist ein kostenloses Hobbyp
    Bei den Hausübungen und beim Sammelwidget kannst du **Überfällige Hausübungen zeigen (bis 7
    Tage)** ankreuzen. Beim Sammelwidget wählst du auch die
    **Bereiche**. Dort ist **Kompakt** schon angekreuzt.
+6. Bei den Abwesenheiten wählst du unter **Entschuldigte ausblenden**, wann Entschuldigtes
+   verschwindet. Bei den Mitteilungen heißt die Wahl **Gelesene ausblenden**. Das Sammelwidget hat
+   beide.
 
 Die Größe änderst du wie bei jedem Widget: Drück lange darauf und zieh am Rahmen. Alles, was du
-beim Hinzufügen gewählt hast, änderst du später mit ⚙ im Widget: Kind, Kompakt, Überfällige
-und Bereiche.
+beim Hinzufügen gewählt hast, änderst du später mit ⚙ im Widget: Kind, Kompakt, Überfällige,
+das Ausblenden und die Bereiche.
 
 !!! info "Warum wechselst du das Kind mit Pfeilen?"
     Android lässt Widgets nicht wischen, denn Wischen blättert zwischen den Startbildschirmen.

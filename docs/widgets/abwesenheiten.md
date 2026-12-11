@@ -37,14 +37,19 @@ Das Widget zeigt Abwesenheiten und Verspätungen der letzten Zeit und ob sie ent
 ## Was wann zu sehen ist
 
 - Das Widget zeigt die letzten 30 Tage. Das Neueste steht oben.
-- Manche Schulen geben die Abwesenheiten nicht frei. Dann steht im Widget „Keine Abwesenheiten in den
-  letzten 30 Tagen.“ Darunter steht in Rot „⚠ Abwesenheiten: Keine Berechtigung (von der Schule
-  nicht freigegeben).“
+- Entschuldigte Abwesenheiten und Verspätungen verschwinden nach 7 Tagen. Offene bleiben stehen.
+  Die Zeit änderst du in den [Einstellungen](#einstellungen).
+- Gibt es nichts zu zeigen, steht im Widget „Keine aktuellen Abwesenheiten.“
+- Manche Schulen geben die Abwesenheiten nicht frei. Dann steht unter dem Hinweis in Rot
+  „⚠ Abwesenheiten: Keine Berechtigung (von der Schule nicht freigegeben).“
 
 ## Einstellungen
 
 - **Kind:** ein bestimmtes Kind oder alle zum Wechseln. Wie du das einstellst, steht unter
   [Bedienung](bedienung.md).
+- **Entschuldigte ausblenden:** nach 3, 7 oder 14 Tagen oder nie. Am Anfang sind es 7 Tage. Es
+  zählt der Tag der Abwesenheit. Mit **nie** siehst du alles aus den letzten 30 Tagen. Ist dann
+  nichts da, steht im Widget „Keine Abwesenheiten in den letzten 30 Tagen.“
 
 ## Je Plattform
 

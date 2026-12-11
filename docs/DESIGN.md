@@ -103,9 +103,16 @@ je Zugang, `""` = unbekannt; nur Ziffern und Punkte, SI-7).
 - **Tests** (`exams_view`): ab heute nach Datum/Uhrzeit. Hervorgehoben: in ≤ 3 Tagen.
 - **Klassenbucheinträge** (`classreg_view`): letzte 30 Tage, neueste zuerst; Grund, Fach, Text.
 - **Abwesenheiten** (`classreg_view` ohne Einträge): letzte 30 Tage, neueste zuerst; Abwesenheiten
-  und Verspätungen mit Status (entschuldigt/offen; offen = rot).
+  und Verspätungen mit Status (entschuldigt/offen; offen = rot). Einstellung je Widget „Entschuldigte
+  ausblenden“ (3, 7, 14 Tage oder nie; Vorgabe 7, auch wenn die Einstellung fehlt): weg fällt nur, was
+  entschuldigt ist (`excused == true`) und dessen Datum vor heute − N Tagen liegt. Offene, solche ohne
+  Angabe und Klassenbucheinträge bleiben.
 - **Mitteilungen** (`messages_view`): Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst –
-  ungelesene immer, gelesene der letzten 30 Tage; ungelesene und Nachrichten blau.
+  ungelesene immer, gelesene der letzten 30 Tage; ungelesene und Nachrichten blau. Einstellung je Widget
+  „Gelesene ausblenden“ (3, 7, 14 Tage oder nie; Vorgabe 14, auch wenn die Einstellung fehlt): weg fallen
+  nur gelesene Mitteilungen, deren Datum vor heute − N Tagen liegt (WebUntis liefert kein Lesedatum).
+- Ohne Einträge heißt es bei aktivem Ausblenden „Keine aktuellen Abwesenheiten.“ bzw. „Keine neuen
+  Mitteilungen.“, bei „nie“ „… in den letzten 30 Tagen.“. Die Übersicht kennt beide Einstellungen nicht.
 - **Übersicht** (`overview`, max. 12 Einträge):
   1. Nachrichten des Tages (heute), ungelesene Mitteilungen
   2. Stundenplanänderungen (Entfall, Vertretung, Raumänderung, Änderung) heute (noch nicht vorbei) bis +3 Tage
