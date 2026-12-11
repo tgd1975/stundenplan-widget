@@ -153,6 +153,11 @@ if Gtk:
         c.connect("notify::selected", lambda *_: on_change(c.get_selected()))
         return c
 
+    def hide_combo(title: str, days: int, on_change) -> "Adw.ComboRow":
+        """„Entschuldigte ausblenden“ bzw. „Gelesene ausblenden“: nach 3, 7 oder 14 Tagen oder nie (u.HIDE_CHOICES)."""
+        return combo(title, [texte.einst_ausblenden_nach(n) if n else texte.EINST_AUSBLENDEN_NIE for n in u.HIDE_CHOICES],
+                     u.HIDE_CHOICES.index(days), lambda i: on_change(u.HIDE_CHOICES[i]))
+
     def entry_row(title: str, text: str, on_change, placeholder: str = "", subtitle: str = "") -> "Adw.ActionRow":
         e = Gtk.Entry(text=text, placeholder_text=placeholder, width_chars=18)
         e.connect("changed", lambda *_: on_change(e))
@@ -845,6 +850,12 @@ if Gtk:
                 if w.widget in ("hausuebungen", "sammel"):
                     ex.add_row(self.widget_switch(texte.EINST_UEBERFAELLIGE, w.overdue,
                                                   lambda v, w=w: self.change_widget(w, overdue=v)))
+                if w.widget in ("abwesenheiten", "sammel"):
+                    ex.add_row(hide_combo(texte.EINST_ENTSCHULDIGTE_AUSBLENDEN, w.hideExcused,
+                                          lambda v, w=w: self.change_widget(w, hideExcused=v)))
+                if w.widget in ("mitteilungen", "sammel"):
+                    ex.add_row(hide_combo(texte.EINST_GELESENE_AUSBLENDEN, w.hideRead,
+                                          lambda v, w=w: self.change_widget(w, hideRead=v)))
                 if w.widget == "sammel":
                     self.add_section_rows(ex, w)
                 if self.cfg.layout == "frei":

@@ -25,7 +25,7 @@ final class Board {
 
     private func spec(_ def: WidgetDef) -> WidgetSpec {
         WidgetSpec(kid: def.kid, index: kidIndex[def.id] ?? 0, sections: def.sections,
-                   compact: def.compact, overdue: def.overdue)
+                   compact: def.compact, overdue: def.overdue, hideExcused: def.hideExcused, hideRead: def.hideRead)
     }
 
     func screen(_ def: WidgetDef, now: DateTime) -> Screen {
@@ -72,6 +72,12 @@ final class Board {
     func toggleCompact(_ id: String) { update(id) { $0.compact.toggle() } }
 
     func toggleOverdue(_ id: String) { update(id) { $0.overdue.toggle() } }
+
+    /** „Entschuldigte ausblenden“ nach so vielen Tagen, 0 = nie. */
+    func setHideExcused(_ id: String, _ days: Int) { update(id) { $0.hideExcused = Rules.hideDays(days, Rules.hideExcusedDays) } }
+
+    /** „Gelesene ausblenden“ nach so vielen Tagen, 0 = nie. */
+    func setHideRead(_ id: String, _ days: Int) { update(id) { $0.hideRead = Rules.hideDays(days, Rules.hideReadDays) } }
 
     func toggleTopMost(_ id: String) { update(id) { $0.topMost.toggle() } }
 

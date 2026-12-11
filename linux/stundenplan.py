@@ -294,7 +294,9 @@ def cmd_kinder(_args):
 
 def cmd_show(args):
     cfg = konfig.load_config()
-    print(conky.render_plain(cfg, abruf.load_states(cfg, True), konfig.WIDGETS[args.widget], args.kind, konfig.now(), args.bereiche, args.kompakt, args.ueberfaellig))
+    print(conky.render_plain(cfg, abruf.load_states(cfg, True), konfig.WIDGETS[args.widget], args.kind, konfig.now(), args.bereiche, args.kompakt, args.ueberfaellig,
+                            u.hide_days(args.entschuldigte_ausblenden, u.HIDE_EXCUSED_DAYS),
+                            u.hide_days(args.gelesene_ausblenden, u.HIDE_READ_DAYS)))
     return 0
 
 
@@ -325,7 +327,9 @@ def cmd_add_widget(args):
         return 1
     widget = konfig.WIDGET_NAMES[konfig.WIDGETS[args.widget]]
     opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height),
-                sections=konfig.parse_sections(args.bereiche), compact=args.kompakt or konfig.compact_default(widget), overdue=args.ueberfaellig)
+                sections=konfig.parse_sections(args.bereiche), compact=args.kompakt or konfig.compact_default(widget), overdue=args.ueberfaellig,
+                hideExcused=u.hide_days(args.entschuldigte_ausblenden, u.HIDE_EXCUSED_DAYS),
+                hideRead=u.hide_days(args.gelesene_ausblenden, u.HIDE_READ_DAYS))
     if args.gap:
         opts.update(gapX=args.gap[0], gapY=args.gap[1])
     w = widgets.add_widget(cfg, widget, args.kind, args.position, args.name or "", **opts)
@@ -500,6 +504,7 @@ def main(argv=None):
     a.add_argument("--bereiche", default="", help=widgets.BEREICHE_HELP)
     a.add_argument("--kompakt", action="store_true", help="stundenplan: kompakte Sicht (das Sammel-Widget ist beim Anlegen immer kompakt)")
     a.add_argument("--ueberfaellig", action="store_true", help="hausuebungen, sammel: auch überfällige Hausübungen zeigen")
+    widgets.hide_options(a)
     a.add_argument("--position", default="top_right", choices=list(widgets.POSITIONS))
     a.add_argument("--gap", type=int, nargs=2, metavar=("X", "Y"), help="Abstand zum Rand (sonst erster freier Platz)")
     a.add_argument("--width", type=int, default=320)

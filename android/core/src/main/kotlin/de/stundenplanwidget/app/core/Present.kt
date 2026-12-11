@@ -54,9 +54,12 @@ data class Kid(val accountId: String, val user: String, val data: ChildData, val
  * Einstellungen eines Widgets: Kind ("alle" oder "konto:schülerId"), Position beim Wechseln
  * und gewählte Bereiche des Sammel-Widgets (leer = alle), das immer eine Liste zeigt.
  * [compact]: Stundenplan (auch im Sammel) in einer Zeile je Stunde; [overdue]: Hausübungen (auch im Sammel) mit den überfälligen.
+ * [hideExcused], [hideRead]: entschuldigte Abwesenheiten bzw. gelesene Mitteilungen (auch im Sammel) nach so vielen Tagen
+ * ausblenden, 0 = nie ([Rules.HIDE_CHOICES]).
  */
 data class WidgetSpec(val kid: String = ALL, val index: Int = 0, val sections: List<String> = emptyList(),
-                      val compact: Boolean = false, val overdue: Boolean = false) {
+                      val compact: Boolean = false, val overdue: Boolean = false,
+                      val hideExcused: Int = Rules.HIDE_EXCUSED_DAYS, val hideRead: Int = Rules.HIDE_READ_DAYS) {
     val isAll: Boolean get() = kid.trim().lowercase() in setOf("", "alle", "all", "*")
 
     /** Bereiche des Sammel-Widgets in fester Reihenfolge; unbekannte fallen weg, keiner = alle. */
@@ -232,13 +235,13 @@ object Present {
         if (b.missing) return b.missingScreen(b.todayText)
         // Mitteilungen gehören zum Zugang: alle gezeigten Zugänge zusammen, ohne Wechsel
         val shown = if (b.spec.isAll) b.accounts else b.relevant
-        val rows = messageRowsOf(shown.flatMap { a -> a.data.messages.map { a.id to it } }, b.now)
+        val rows = messageRowsOf(shown.flatMap { a -> a.data.messages.map { a.id to it } }, b.now, b.spec.hideRead)
         val names = if (b.kids.size in 1..3 && b.all.size > 1 && !b.spec.isAll) b.kids.joinToString(", ") { it.firstName } else ""
         val msgError = messagesError(shown, b.accounts.size > 1)
         return Screen(
             b.kind.title, b.todayText, kidName = names, rows = rows,
             // Hinweis, darunter die rote Zeile (TD-54)
-            empty = if (b.all.isEmpty() && msgError.isEmpty()) b.noData else Section.MESSAGES.empty,
+            empty = if (b.all.isEmpty() && msgError.isEmpty()) b.noData else emptyText(Section.MESSAGES, b.spec),
             error = listOf(msgError, b.error).filter { it.isNotEmpty() }.joinToString("\n"),
             status = b.status, theme = b.theme,
         )
@@ -324,6 +327,15 @@ object Present {
     private class SectionData(val title: String, val date: String, val rows: List<Row>, val empty: String,
                               val heading: String, val focus: Int = -1)
 
+    /**
+     * Text eines Bereichs ohne Einträge. Wird etwas ausgeblendet, behauptet er nicht „in den letzten 30 Tagen“.
+     */
+    private fun emptyText(section: Section, spec: WidgetSpec): String = when {
+        section == Section.ABSENCES && spec.hideExcused > 0 -> Texte.leerAbwesenheitenAktuell
+        section == Section.MESSAGES && spec.hideRead > 0 -> Texte.leerMitteilungenNeu
+        else -> section.empty
+    }
+
     private fun sectionData(section: Section, kid: Kid, accounts: List<AccountView>, display: Display, spec: WidgetSpec,
                             now: LocalDateTime): SectionData = when (section) {
         Section.TIMETABLE -> {
@@ -336,10 +348,11 @@ object Present {
         Section.HOMEWORK -> SectionData(section.title, "", homeworkRows(kid, now, spec.overdue), section.empty, section.title)
         Section.EXAMS -> SectionData(section.title, "", examRows(kid, now), section.empty, section.title)
         Section.CLASSREG -> SectionData(section.title, "", classregRows(kid, now), section.empty, section.title)
-        Section.ABSENCES -> SectionData(section.title, "", absenceRows(kid, now), section.empty, section.title)
+        Section.ABSENCES -> SectionData(section.title, "", absenceRows(kid, now, spec.hideExcused), emptyText(section, spec), section.title)
         Section.MESSAGES -> {
             val acc = accounts.first { it.id == kid.accountId }
-            SectionData(section.title, "", messageRows(acc.data.messages, now, kid.accountId), section.empty, section.title)
+            SectionData(section.title, "", messageRows(acc.data.messages, now, kid.accountId, spec.hideRead),
+                emptyText(section, spec), section.title)
         }
     }
 
@@ -464,10 +477,10 @@ object Present {
         }
     }
 
-    /** Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot. */
-    fun absenceRows(kid: Kid, now: LocalDateTime): List<Row> {
+    /** Abwesenheiten und Verspätungen der letzten 30 Tage; nicht entschuldigte in Rot. [hideExcused]: Tage, 0 = nie. */
+    fun absenceRows(kid: Kid, now: LocalDateTime, hideExcused: Int = Rules.HIDE_EXCUSED_DAYS): List<Row> {
         val today = now.toLocalDate()
-        return Rules.classregView(kid.data.classreg, today, entries = false).map { c ->
+        return Rules.classregView(kid.data.classreg, today, entries = false, hideExcused = hideExcused).map { c ->
             val accent = if (c.excused == false) Accent.RED else Accent.NONE
             val time = if (c.start != 0) Texte.vonBis(Rules.hhmm(c.start), Rules.hhmm(c.end)) else ""
             val art = if (c.kind == "late") Texte.abwesenheitVerspaetung else Texte.abwesenheitAbwesend
@@ -479,13 +492,13 @@ object Present {
     }
 
     /** Nachrichten des Tages (★) und Mitteilungen (✉); Ungelesenes mit Balken in accent. Alle Zeilen für einen Zugang. */
-    fun messageRows(messages: List<Message>, now: LocalDateTime, accountId: String = ""): List<Row> =
-        messageRowsOf(messages.map { accountId to it }, now)
+    fun messageRows(messages: List<Message>, now: LocalDateTime, accountId: String = "", hideRead: Int = Rules.HIDE_READ_DAYS): List<Row> =
+        messageRowsOf(messages.map { accountId to it }, now, hideRead)
 
     /** Wie [messageRows] für Nachrichten mehrerer Zugänge: jede Zeile trägt ihren eigenen Zugang (RFB-22). */
-    fun messageRowsOf(messages: List<Pair<String, Message>>, now: LocalDateTime): List<Row> {
+    fun messageRowsOf(messages: List<Pair<String, Message>>, now: LocalDateTime, hideRead: Int = Rules.HIDE_READ_DAYS): List<Row> {
         val today = now.toLocalDate()
-        return Rules.messagesViewOf(messages, today) { it.second }.map { (accountId, m) ->
+        return Rules.messagesViewOf(messages, today, hideRead = hideRead) { it.second }.map { (accountId, m) ->
             val news = m.kind == "news"
             val accent = if (news || m.unread) Accent.BLUE else Accent.NONE
             Row(RowType.ITEM, m.subject.ifEmpty { if (news) Texte.mitteilungNachrichtDesTages else Texte.mitteilungStandard },

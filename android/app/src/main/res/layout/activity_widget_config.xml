@@ -94,6 +94,42 @@
                 android:visibility="gone" />
 
             <LinearLayout
+                android:id="@+id/hide_excused_box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Label"
+                    android:text="@string/einst_entschuldigte_ausblenden" />
+
+                <Spinner
+                    android:id="@+id/hide_excused"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/hide_read_box"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/Label"
+                    android:text="@string/einst_gelesene_ausblenden" />
+
+                <Spinner
+                    android:id="@+id/hide_read"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:minHeight="48dp" />
+            </LinearLayout>
+
+            <LinearLayout
                 android:id="@+id/section_box"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

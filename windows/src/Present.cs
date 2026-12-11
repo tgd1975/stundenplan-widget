@@ -248,6 +248,10 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Bereiche
+        /// Texte ohne Einträge: wird etwas ausgeblendet, behaupten sie nicht „in den letzten 30 Tagen“.
+        static string EmptyAbsences(WidgetDef def) { return def.HideExcused > 0 ? Texte.LeerAbwesenheitenAktuell : Texte.LeerAbwesenheiten; }
+        static string EmptyMessages(WidgetDef def) { return def.HideRead > 0 ? Texte.LeerMitteilungenNeu : Texte.LeerMitteilungen; }
+
         /// Ein Bereich eines Kindes (einzelnes Widget).
         static Block SectionBlock(Board board, WidgetDef def, string section, Kid kid, DayView view, DateTime now, DateTime today, int limit)
         {
@@ -262,8 +266,8 @@ namespace StundenplanWidget
                         b.Empty = Views.ClassregNotOffered;
                     else { b.Entries = Entries(Views.ClassregRows(kid.Data.Classreg, today, limit)); b.Empty = Texte.LeerKlassenbuch; }
                     break;
-                case "absences": b.Entries = Entries(Views.AbsenceRows(kid.Data.Classreg, today, limit)); b.Empty = Texte.LeerAbwesenheiten; break;
-                case "messages": b.Entries = Entries(Views.MessageRows(board.State(kid.Acc).Messages, today, limit)); b.Empty = Texte.LeerMitteilungen; break;
+                case "absences": b.Entries = Entries(Views.AbsenceRows(kid.Data.Classreg, today, limit, def.HideExcused)); b.Empty = EmptyAbsences(def); break;
+                case "messages": b.Entries = Entries(Views.MessageRows(board.State(kid.Acc).Messages, today, limit, def.HideRead)); b.Empty = EmptyMessages(def); break;
             }
             b.Total = b.Entries != null ? b.Entries.Count : b.Lessons != null ? b.Lessons.Count : 0;
             // Mitteilungen gehören zum Zugang des Kindes, die anderen Bereiche zum Kind
@@ -511,8 +515,8 @@ namespace StundenplanWidget
             string err = Views.MessagesError(users, data, cfg.Accounts.Count > 1);
             // Hinweis (oder die Liste), darunter die rote Zeile (TD-54)
             var b = new Block();
-            b.Entries = Entries(Views.MessageRows(msgs, today, 12));
-            b.Empty = !anyData && err.Length == 0 ? Texte.LeerKeineDaten : Texte.LeerMitteilungen;
+            b.Entries = Entries(Views.MessageRows(msgs, today, 12, def.HideRead));
+            b.Empty = !anyData && err.Length == 0 ? Texte.LeerKeineDaten : EmptyMessages(def);
             b.Error = err;
             return b;
         }

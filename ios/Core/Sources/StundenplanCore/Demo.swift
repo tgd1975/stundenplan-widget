@@ -70,7 +70,7 @@ enum Demo {
             classreg: [ClassregItem(kind: "absence", date: t.minus(3).untis, start: 800, end: 1310, title: "Krankheit", status: Texte.abwesenheitOffen, excused: false),
                        ClassregItem(kind: "entry", date: t.minus(5).untis, title: "Hausübung vergessen", subject: "Deutsch"),
                        ClassregItem(kind: "entry", date: t.minus(8).untis, title: "Mitarbeit", text: "Sehr engagiert im Unterricht", subject: "Englisch"),
-                       ClassregItem(kind: "late", date: t.minus(12).untis, start: 800, end: 810, title: Texte.abwesenheitVerspaetung, status: Texte.abwesenheitEntschuldigt, excused: true)])
+                       ClassregItem(kind: "late", date: t.minus(6).untis, start: 800, end: 810, title: Texte.abwesenheitVerspaetung, status: Texte.abwesenheitEntschuldigt, excused: true)])
         let miaData = ChildData(
             child: Child(id: 1235, name: "Mia Muster", classId: 52, className: "5a"),
             lessons: lessons(mia, t, 52, "5a"),

@@ -223,6 +223,10 @@ namespace StundenplanWidget
                 overdue.Click += delegate { Def.Overdue = !Def.Overdue; app.SaveConfig(); ReflowAndArrange(); };
                 menu.Items.Add(overdue);
             }
+            if (Def.Kind == "absences" || Def.Kind == "all")
+                menu.Items.Add(HideMenu(Texte.EinstEntschuldigteAusblenden, Def.HideExcused, delegate (int days) { Def.HideExcused = days; }));
+            if (Def.Kind == "messages" || Def.Kind == "all")
+                menu.Items.Add(HideMenu(Texte.EinstGeleseneAusblenden, Def.HideRead, delegate (int days) { Def.HideRead = days; }));
             if (Def.Kind == "all")
             {
                 // Bereiche des Sammelwidgets: Mehrfachwahl, mindestens einer; das Menü bleibt dafür offen
@@ -249,6 +253,21 @@ namespace StundenplanWidget
             menu.Items.Add(Texte.EinstWidgetEntfernen, null, delegate { app.RemoveWidget(this); });
             menu.Items.Add(new ToolStripSeparator());
             app.AddGlobalItems(menu.Items, this);
+        }
+
+        /// Untermenü „… ausblenden“: nach 3, 7 oder 14 Tagen oder nie, die geltende Wahl abgehakt.
+        ToolStripMenuItem HideMenu(string title, int current, Action<int> pick)
+        {
+            var sub = new ToolStripMenuItem(title);
+            foreach (int d in Views.HideChoices)
+            {
+                int days = d;
+                var it = new ToolStripMenuItem(days > 0 ? Texte.EinstAusblendenNach(days) : Texte.EinstAusblendenNie);
+                it.Checked = days == current;
+                it.Click += delegate { pick(days); app.SaveConfig(); ReflowAndArrange(); };
+                sub.DropDownItems.Add(it);
+            }
+            return sub;
         }
 
         void SetChild(string key)

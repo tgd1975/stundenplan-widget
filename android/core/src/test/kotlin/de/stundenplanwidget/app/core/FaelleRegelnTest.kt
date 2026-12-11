@@ -67,6 +67,14 @@ class FaelleRegelnTest {
         for (f in abschnitt(doc, "messages_view"))
             assertEquals(f.getString("name"), f.getJSONArray("ergebnis").objects().map(Faelle::message),
                 Rules.messagesView(f.getJSONArray("eingabe").objects().map(Faelle::message), tag(f.getString("heute")), f.getLong("tage")))
+        for (f in abschnitt(doc, "classreg_ausblenden", 5))
+            assertEquals(f.getString("name"), f.getJSONArray("ergebnis").objects().map(Faelle::classreg),
+                Rules.classregView(f.getJSONArray("eingabe").objects().map(Faelle::classreg), tag(f.getString("heute")),
+                    f.getLong("tage"), f.getBoolean("eintraege"), f.optInt("ausblenden", 0)))
+        for (f in abschnitt(doc, "messages_ausblenden", 4))
+            assertEquals(f.getString("name"), f.getJSONArray("ergebnis").objects().map(Faelle::message),
+                Rules.messagesView(f.getJSONArray("eingabe").objects().map(Faelle::message), tag(f.getString("heute")),
+                    f.getLong("tage"), f.optInt("ausblenden", 0)))
     }
 
     private fun accent(token: String) = Accent.values().first { it.token == token }

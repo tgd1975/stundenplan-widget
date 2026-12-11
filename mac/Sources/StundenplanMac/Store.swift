@@ -14,6 +14,8 @@ struct WidgetDef: Codable, Equatable, Identifiable {
     var sections: [String] = []             // Sammel: gezeigte Bereiche, leer = alle
     var compact = false                     // Stundenplan, Sammel: eine Zeile je Stunde (beim Sammel für neue Widgets an)
     var overdue = false                     // Hausübungen, Sammel: auch überfällige (bis 7 Tage)
+    var hideExcused = Rules.hideExcusedDays // Abwesenheiten, Sammel: entschuldigte nach … Tagen ausblenden, 0 = nie
+    var hideRead = Rules.hideReadDays       // Mitteilungen, Sammel: gelesene nach … Tagen ausblenden, 0 = nie
     var x: Double? = nil                    // linke obere Ecke in Bildschirmkoordinaten, nil = noch kein Platz
     var y: Double? = nil
     var width: Int = Config.standardWidth
@@ -37,6 +39,8 @@ struct WidgetDef: Codable, Equatable, Identifiable {
         // ohne gespeicherten Wert gilt die Vorgabe der Art (Sammel: an); ein gespeichertes „aus“ bleibt aus
         compact = (try? c.decodeIfPresent(Bool.self, forKey: .compact)) ?? (kind == WidgetKind.combined.key)
         overdue = (try? c.decodeIfPresent(Bool.self, forKey: .overdue)) ?? false
+        hideExcused = Rules.hideDays(try? c.decodeIfPresent(Int.self, forKey: .hideExcused), Rules.hideExcusedDays)
+        hideRead = Rules.hideDays(try? c.decodeIfPresent(Int.self, forKey: .hideRead), Rules.hideReadDays)
         // ohne sections (auch ältere Einstellungen): alle Bereiche
         let t = (try? c.decodeIfPresent([String].self, forKey: .sections)) ?? []
         sections = Rules.sections.filter { t.contains($0) }

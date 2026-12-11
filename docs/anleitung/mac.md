@@ -77,6 +77,8 @@ kein ⚙. Alles andere steht in den Menüs.
 | Rechtsklick (oder ++ctrl++ + Klick) auf ein Widget | **Kind ▸** | wählt das Kind. Der Punkt steht nur da, wenn es mehrere Kinder gibt |
 | | **Kompakt – eine Zeile je Stunde** | Stundenplan und Sammelwidget: eine Zeile je Stunde statt zwei (beim Sammelwidget am Anfang eingeschaltet) |
 | | **Überfällige Hausübungen zeigen (bis 7 Tage)** | Hausübungen und Sammelwidget: nicht erledigte, die schon vorbei sind, stehen oben in Rot |
+| | **Entschuldigte ausblenden ▸** | Abwesenheiten und Sammelwidget: entschuldigte verschwinden nach 3, 7 oder 14 Tagen oder nie (am Anfang nach 7) |
+| | **Gelesene ausblenden ▸** | Mitteilungen und Sammelwidget: gelesene verschwinden nach 3, 7 oder 14 Tagen oder nie (am Anfang nach 14) |
 | | **Bereiche ▸** | Sammelwidget: welche Bereiche es zeigt, mindestens einer |
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
 | | **Widget entfernen** | nimmt das Widget vom Schreibtisch |

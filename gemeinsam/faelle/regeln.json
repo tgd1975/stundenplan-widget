@@ -4840,6 +4840,1277 @@
   },
   {"name": "leer", "heute": "2026-12-07", "tage": 30, "eingabe": [], "ergebnis": []}
  ],
+ "classreg_ausblenden": [
+  {
+   "name": "nach_3_tagen",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "eintraege": false,
+   "ausblenden": 3,
+   "eingabe": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "title": "4 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "title": "7 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261129,
+     "start": 800,
+     "end": 845,
+     "title": "8 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261123,
+     "start": 800,
+     "end": 845,
+     "title": "14 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261122,
+     "start": 800,
+     "end": 845,
+     "title": "15 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800,
+     "end": 845,
+     "title": "31 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    },
+    {
+     "kind": "absence",
+     "date": 20261101,
+     "start": 800,
+     "end": 845,
+     "title": "offen, über 30 Tage",
+     "excused": false
+    },
+    {
+     "kind": "entry",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "Eintrag",
+     "excused": true
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    }
+   ]
+  },
+  {
+   "name": "nach_7_tagen",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "eintraege": false,
+   "ausblenden": 7,
+   "eingabe": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "title": "4 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "title": "7 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261129,
+     "start": 800,
+     "end": 845,
+     "title": "8 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261123,
+     "start": 800,
+     "end": 845,
+     "title": "14 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261122,
+     "start": 800,
+     "end": 845,
+     "title": "15 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800,
+     "end": 845,
+     "title": "31 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    },
+    {
+     "kind": "absence",
+     "date": 20261101,
+     "start": 800,
+     "end": 845,
+     "title": "offen, über 30 Tage",
+     "excused": false
+    },
+    {
+     "kind": "entry",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "Eintrag",
+     "excused": true
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "title": "4 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "title": "7 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    }
+   ]
+  },
+  {
+   "name": "nach_14_tagen",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "eintraege": false,
+   "ausblenden": 14,
+   "eingabe": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "title": "4 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "title": "7 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261129,
+     "start": 800,
+     "end": 845,
+     "title": "8 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261123,
+     "start": 800,
+     "end": 845,
+     "title": "14 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261122,
+     "start": 800,
+     "end": 845,
+     "title": "15 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800,
+     "end": 845,
+     "title": "31 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    },
+    {
+     "kind": "absence",
+     "date": 20261101,
+     "start": 800,
+     "end": 845,
+     "title": "offen, über 30 Tage",
+     "excused": false
+    },
+    {
+     "kind": "entry",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "Eintrag",
+     "excused": true
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "title": "4 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "title": "7 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261129,
+     "start": 800,
+     "end": 845,
+     "title": "8 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261123,
+     "start": 800,
+     "end": 845,
+     "title": "14 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    }
+   ]
+  },
+  {
+   "name": "nie",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "eintraege": false,
+   "ausblenden": 0,
+   "eingabe": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "title": "4 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "title": "7 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261129,
+     "start": 800,
+     "end": 845,
+     "title": "8 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261123,
+     "start": 800,
+     "end": 845,
+     "title": "14 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261122,
+     "start": 800,
+     "end": 845,
+     "title": "15 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800,
+     "end": 845,
+     "title": "31 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    },
+    {
+     "kind": "absence",
+     "date": 20261101,
+     "start": 800,
+     "end": 845,
+     "title": "offen, über 30 Tage",
+     "excused": false
+    },
+    {
+     "kind": "entry",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "Eintrag",
+     "excused": true
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "title": "4 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "title": "7 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261129,
+     "start": 800,
+     "end": 845,
+     "title": "8 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261123,
+     "start": 800,
+     "end": 845,
+     "title": "14 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261122,
+     "start": 800,
+     "end": 845,
+     "title": "15 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    }
+   ]
+  },
+  {
+   "name": "eintraege_bleiben",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "eintraege": true,
+   "ausblenden": 3,
+   "eingabe": [
+    {
+     "kind": "absence",
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "title": "heute",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "title": "3 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261203,
+     "start": 800,
+     "end": 845,
+     "title": "4 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261130,
+     "start": 800,
+     "end": 845,
+     "title": "7 Tage",
+     "excused": true
+    },
+    {
+     "kind": "late",
+     "date": 20261129,
+     "start": 800,
+     "end": 845,
+     "title": "8 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261123,
+     "start": 800,
+     "end": 845,
+     "title": "14 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261122,
+     "start": 800,
+     "end": 845,
+     "title": "15 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261106,
+     "start": 800,
+     "end": 845,
+     "title": "31 Tage",
+     "excused": true
+    },
+    {
+     "kind": "absence",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "offen",
+     "excused": false
+    },
+    {
+     "kind": "late",
+     "date": 20261120,
+     "start": 800,
+     "end": 845,
+     "title": "ohne Angabe"
+    },
+    {
+     "kind": "absence",
+     "date": 20261101,
+     "start": 800,
+     "end": 845,
+     "title": "offen, über 30 Tage",
+     "excused": false
+    },
+    {
+     "kind": "entry",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "Eintrag",
+     "excused": true
+    }
+   ],
+   "ergebnis": [
+    {
+     "kind": "entry",
+     "date": 20261121,
+     "start": 800,
+     "end": 845,
+     "title": "Eintrag",
+     "excused": true
+    }
+   ]
+  }
+ ],
+ "messages_ausblenden": [
+  {
+   "name": "nach_3_tagen",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "ausblenden": 3,
+   "eingabe": [
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261207,
+     "time": 800,
+     "subject": "heute"
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261204,
+     "time": 800,
+     "subject": "3 Tage"
+    },
+    {
+     "id": 3,
+     "kind": "message",
+     "date": 20261203,
+     "time": 800,
+     "subject": "4 Tage"
+    },
+    {
+     "id": 4,
+     "kind": "message",
+     "date": 20261130,
+     "time": 800,
+     "subject": "7 Tage"
+    },
+    {
+     "id": 5,
+     "kind": "message",
+     "date": 20261129,
+     "time": 800,
+     "subject": "8 Tage"
+    },
+    {
+     "id": 6,
+     "kind": "message",
+     "date": 20261123,
+     "time": 800,
+     "subject": "14 Tage"
+    },
+    {
+     "id": 7,
+     "kind": "message",
+     "date": 20261122,
+     "time": 800,
+     "subject": "15 Tage"
+    },
+    {
+     "id": 8,
+     "kind": "message",
+     "date": 20261106,
+     "time": 800,
+     "subject": "31 Tage"
+    },
+    {
+     "id": 9,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alt, ungelesen",
+     "unread": true
+    },
+    {
+     "id": 10,
+     "kind": "news",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alte Nachricht des Tages"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 10,
+     "kind": "news",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alte Nachricht des Tages"
+    },
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261207,
+     "time": 800,
+     "subject": "heute"
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261204,
+     "time": 800,
+     "subject": "3 Tage"
+    },
+    {
+     "id": 9,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alt, ungelesen",
+     "unread": true
+    }
+   ]
+  },
+  {
+   "name": "nach_7_tagen",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "ausblenden": 7,
+   "eingabe": [
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261207,
+     "time": 800,
+     "subject": "heute"
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261204,
+     "time": 800,
+     "subject": "3 Tage"
+    },
+    {
+     "id": 3,
+     "kind": "message",
+     "date": 20261203,
+     "time": 800,
+     "subject": "4 Tage"
+    },
+    {
+     "id": 4,
+     "kind": "message",
+     "date": 20261130,
+     "time": 800,
+     "subject": "7 Tage"
+    },
+    {
+     "id": 5,
+     "kind": "message",
+     "date": 20261129,
+     "time": 800,
+     "subject": "8 Tage"
+    },
+    {
+     "id": 6,
+     "kind": "message",
+     "date": 20261123,
+     "time": 800,
+     "subject": "14 Tage"
+    },
+    {
+     "id": 7,
+     "kind": "message",
+     "date": 20261122,
+     "time": 800,
+     "subject": "15 Tage"
+    },
+    {
+     "id": 8,
+     "kind": "message",
+     "date": 20261106,
+     "time": 800,
+     "subject": "31 Tage"
+    },
+    {
+     "id": 9,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alt, ungelesen",
+     "unread": true
+    },
+    {
+     "id": 10,
+     "kind": "news",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alte Nachricht des Tages"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 10,
+     "kind": "news",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alte Nachricht des Tages"
+    },
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261207,
+     "time": 800,
+     "subject": "heute"
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261204,
+     "time": 800,
+     "subject": "3 Tage"
+    },
+    {
+     "id": 3,
+     "kind": "message",
+     "date": 20261203,
+     "time": 800,
+     "subject": "4 Tage"
+    },
+    {
+     "id": 4,
+     "kind": "message",
+     "date": 20261130,
+     "time": 800,
+     "subject": "7 Tage"
+    },
+    {
+     "id": 9,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alt, ungelesen",
+     "unread": true
+    }
+   ]
+  },
+  {
+   "name": "nach_14_tagen",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "ausblenden": 14,
+   "eingabe": [
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261207,
+     "time": 800,
+     "subject": "heute"
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261204,
+     "time": 800,
+     "subject": "3 Tage"
+    },
+    {
+     "id": 3,
+     "kind": "message",
+     "date": 20261203,
+     "time": 800,
+     "subject": "4 Tage"
+    },
+    {
+     "id": 4,
+     "kind": "message",
+     "date": 20261130,
+     "time": 800,
+     "subject": "7 Tage"
+    },
+    {
+     "id": 5,
+     "kind": "message",
+     "date": 20261129,
+     "time": 800,
+     "subject": "8 Tage"
+    },
+    {
+     "id": 6,
+     "kind": "message",
+     "date": 20261123,
+     "time": 800,
+     "subject": "14 Tage"
+    },
+    {
+     "id": 7,
+     "kind": "message",
+     "date": 20261122,
+     "time": 800,
+     "subject": "15 Tage"
+    },
+    {
+     "id": 8,
+     "kind": "message",
+     "date": 20261106,
+     "time": 800,
+     "subject": "31 Tage"
+    },
+    {
+     "id": 9,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alt, ungelesen",
+     "unread": true
+    },
+    {
+     "id": 10,
+     "kind": "news",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alte Nachricht des Tages"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 10,
+     "kind": "news",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alte Nachricht des Tages"
+    },
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261207,
+     "time": 800,
+     "subject": "heute"
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261204,
+     "time": 800,
+     "subject": "3 Tage"
+    },
+    {
+     "id": 3,
+     "kind": "message",
+     "date": 20261203,
+     "time": 800,
+     "subject": "4 Tage"
+    },
+    {
+     "id": 4,
+     "kind": "message",
+     "date": 20261130,
+     "time": 800,
+     "subject": "7 Tage"
+    },
+    {
+     "id": 5,
+     "kind": "message",
+     "date": 20261129,
+     "time": 800,
+     "subject": "8 Tage"
+    },
+    {
+     "id": 6,
+     "kind": "message",
+     "date": 20261123,
+     "time": 800,
+     "subject": "14 Tage"
+    },
+    {
+     "id": 9,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alt, ungelesen",
+     "unread": true
+    }
+   ]
+  },
+  {
+   "name": "nie",
+   "heute": "2026-12-07",
+   "tage": 30,
+   "ausblenden": 0,
+   "eingabe": [
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261207,
+     "time": 800,
+     "subject": "heute"
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261204,
+     "time": 800,
+     "subject": "3 Tage"
+    },
+    {
+     "id": 3,
+     "kind": "message",
+     "date": 20261203,
+     "time": 800,
+     "subject": "4 Tage"
+    },
+    {
+     "id": 4,
+     "kind": "message",
+     "date": 20261130,
+     "time": 800,
+     "subject": "7 Tage"
+    },
+    {
+     "id": 5,
+     "kind": "message",
+     "date": 20261129,
+     "time": 800,
+     "subject": "8 Tage"
+    },
+    {
+     "id": 6,
+     "kind": "message",
+     "date": 20261123,
+     "time": 800,
+     "subject": "14 Tage"
+    },
+    {
+     "id": 7,
+     "kind": "message",
+     "date": 20261122,
+     "time": 800,
+     "subject": "15 Tage"
+    },
+    {
+     "id": 8,
+     "kind": "message",
+     "date": 20261106,
+     "time": 800,
+     "subject": "31 Tage"
+    },
+    {
+     "id": 9,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alt, ungelesen",
+     "unread": true
+    },
+    {
+     "id": 10,
+     "kind": "news",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alte Nachricht des Tages"
+    }
+   ],
+   "ergebnis": [
+    {
+     "id": 10,
+     "kind": "news",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alte Nachricht des Tages"
+    },
+    {
+     "id": 1,
+     "kind": "message",
+     "date": 20261207,
+     "time": 800,
+     "subject": "heute"
+    },
+    {
+     "id": 2,
+     "kind": "message",
+     "date": 20261204,
+     "time": 800,
+     "subject": "3 Tage"
+    },
+    {
+     "id": 3,
+     "kind": "message",
+     "date": 20261203,
+     "time": 800,
+     "subject": "4 Tage"
+    },
+    {
+     "id": 4,
+     "kind": "message",
+     "date": 20261130,
+     "time": 800,
+     "subject": "7 Tage"
+    },
+    {
+     "id": 5,
+     "kind": "message",
+     "date": 20261129,
+     "time": 800,
+     "subject": "8 Tage"
+    },
+    {
+     "id": 6,
+     "kind": "message",
+     "date": 20261123,
+     "time": 800,
+     "subject": "14 Tage"
+    },
+    {
+     "id": 7,
+     "kind": "message",
+     "date": 20261122,
+     "time": 800,
+     "subject": "15 Tage"
+    },
+    {
+     "id": 9,
+     "kind": "message",
+     "date": 20261001,
+     "time": 800,
+     "subject": "alt, ungelesen",
+     "unread": true
+    }
+   ]
+  }
+ ],
  "overview": [
   {
    "name": "ein_kind",

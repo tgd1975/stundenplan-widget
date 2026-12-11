@@ -16,6 +16,7 @@ import time
 from pathlib import Path
 from typing import List, Optional
 
+import untis as u
 import konfig
 import schluessel
 import abruf
@@ -93,7 +94,8 @@ def widget_height(cfg: konfig.Config, states: dict, w: konfig.Widget, now: dt.da
         if len(kids) > 1:
             specs = [k.key for k in kids]
     return max(conky.text_height(conky.render(cfg, states, widget, spec, now, w.font, w.width, rotate=10 ** 9,
-                                  dark=w.theme != konfig.THEME_HELL, sections=w.sections, one_line=w.compact, overdue=w.overdue).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
+                                  dark=w.theme != konfig.THEME_HELL, sections=w.sections, one_line=w.compact, overdue=w.overdue,
+                                  hide_excused=w.hideExcused, hide_read=w.hideRead).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
         + height_corrections().get(w.name, 0)
 
 
@@ -370,6 +372,11 @@ def conky_output(args, layout=True):
     cfg = konfig.load_config()
     kind = args.kind if args.kind is not None else next((w.kind for w in cfg.widgets or [] if w.name == args.name),
                                                         "alle")
+    # „… ausblenden“ steht nicht in der Conky-Datei, sondern in den Einstellungen des Widgets: Conky schneidet lange Befehle
+    # in ${texeci} bei etwa 255 Zeichen ab. Die Optionen gehen vor, wenn jemand sie von Hand angibt.
+    own = next((w for w in cfg.widgets or [] if w.name == args.name), None)
+    hide_excused = u.hide_days(args.entschuldigte_ausblenden, own.hideExcused if own else u.HIDE_EXCUSED_DAYS)
+    hide_read = u.hide_days(args.gelesene_ausblenden, own.hideRead if own else u.HIDE_READ_DAYS)
     states = {a.id: abruf.load_state(a) for a in cfg.accounts}
     loading = abruf.lock_active()
     if cfg.complete and not loading and any(abruf.account_needs_refresh(cfg, a) for a in cfg.accounts if a.complete):
@@ -382,7 +389,8 @@ def conky_output(args, layout=True):
         except OSError:
             pass
     text = conky.render(cfg, states, konfig.WIDGETS[args.widget], kind, konfig.now(), args.font, args.width, args.rotate, loading,
-                  dark=not args.hell, height=args.height, sections=args.bereiche, one_line=args.kompakt, overdue=args.ueberfaellig)
+                  dark=not args.hell, height=args.height, sections=args.bereiche, one_line=args.kompakt, overdue=args.ueberfaellig,
+                  hide_excused=hide_excused, hide_read=hide_read)
     if args.datei:
         konfig.write_private(Path(args.datei), text)
     else:
@@ -629,6 +637,7 @@ def update_widget(cfg: konfig.Config, w: konfig.Widget, **changes) -> konfig.Wid
         restart_widgets([w.file])   # Conky liest Position, Farben und Höhe nur beim Start
     else:
         apply_layout(cfg)           # schreibt jede geänderte Datei, auch die von w, und startet sie neu
+    render_widget_file(w.file)      # sofort neu zeichnen: „… ausblenden“ ändert die Conky-Datei nicht
     return w
 
 
@@ -726,6 +735,15 @@ def widget_args(sp, default="stundenplan", kind_default="alle"):
     sp.add_argument("--bereiche", default="", help=BEREICHE_HELP)
     sp.add_argument("--kompakt", action="store_true", help="stundenplan, sammel: kompakte Sicht")
     sp.add_argument("--ueberfaellig", action="store_true", help="hausuebungen, sammel: auch überfällige Hausübungen zeigen")
+    hide_options(sp)
+
+
+def hide_options(sp):
+    """Optionen zu „Entschuldigte ausblenden“ und „Gelesene ausblenden“; None = nicht angegeben (Einstellung bzw. Vorgabe)."""
+    sp.add_argument("--entschuldigte-ausblenden", type=int, choices=u.HIDE_CHOICES, metavar="TAGE",
+                    help="abwesenheiten, sammel: wann entschuldigte verschwinden – 3, 7 (Vorgabe) oder 14 Tage, 0 = nie")
+    sp.add_argument("--gelesene-ausblenden", type=int, choices=u.HIDE_CHOICES, metavar="TAGE",
+                    help="mitteilungen, sammel: wann gelesene verschwinden – 3, 7 oder 14 (Vorgabe) Tage, 0 = nie")
 
 
 def conky_args(c):

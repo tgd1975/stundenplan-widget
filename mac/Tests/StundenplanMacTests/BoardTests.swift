@@ -75,6 +75,23 @@ final class BoardTests: StoreTestCase {
         XCTAssertFalse(old.compact); XCTAssertFalse(old.overdue)
     }
 
+    /** Entschuldigte und Gelesene ausblenden: je Widget gespeichert; ohne gespeicherten Wert gilt die Vorgabe (7 bzw. 14 Tage). */
+    func testHideSettingsPerWidget() throws {
+        let absences = board.add(.absences)
+        XCTAssertEqual(absences.hideExcused, 7); XCTAssertEqual(absences.hideRead, 14)
+        board.setHideExcused(absences.id, 0)
+        XCTAssertEqual(store.loadConfig().widgets.first { $0.id == absences.id }!.hideExcused, 0)
+        let messages = board.add(.messages)
+        board.setHideRead(messages.id, 3)
+        XCTAssertEqual(store.loadConfig().widgets.first { $0.id == messages.id }!.hideRead, 3)
+        func read(_ json: String) throws -> WidgetDef { try JSONDecoder().decode(WidgetDef.self, from: Data(json.utf8)) }
+        let old = try read(#"{"id":"w1","kind":"all"}"#)
+        XCTAssertEqual(old.hideExcused, 7); XCTAssertEqual(old.hideRead, 14)
+        let chosen = try read(#"{"id":"w1","kind":"all","hideExcused":0,"hideRead":3}"#)
+        XCTAssertEqual(chosen.hideExcused, 0); XCTAssertEqual(chosen.hideRead, 3)
+        XCTAssertEqual(try read(#"{"id":"w1","kind":"all","hideExcused":5}"#).hideExcused, 7)   // steht nicht zur Wahl
+    }
+
     /** Die Vorgabe von Kompakt steckt im WidgetDef selbst: neu, ohne gespeicherten Wert gelesen und in der Demo gilt sie, ein gespeichertes Aus bleibt aus. */
     func testCompactDefaultOfWidgetDef() throws {
         XCTAssertTrue(WidgetDef(id: "a", kind: .combined).compact)

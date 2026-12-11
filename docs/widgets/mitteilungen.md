@@ -29,14 +29,16 @@ Das Widget zeigt die Nachrichten des Tages und die Mitteilungen der Schule.
 |---|---|---|
 | ![Stern: Schulfrei am Freitag](../assets/bilder/android-mitteilungen_nachricht-standard-hell.png#only-light) ![Stern: Schulfrei am Freitag](../assets/bilder/android-mitteilungen_nachricht-standard-dunkel.png#only-dark) | ★ **Nachricht des Tages** der Schule | heute |
 | ![Blauer Briefumschlag: Elternabend am Donnerstag](../assets/bilder/android-mitteilungen_ungelesen-standard-hell.png#only-light) ![Blauer Briefumschlag: Elternabend am Donnerstag](../assets/bilder/android-mitteilungen_ungelesen-standard-dunkel.png#only-dark) | ✉ **Ungelesene Mitteilung:** blauer Balken. | bis du sie in WebUntis gelesen hast |
-| ![Grauer Briefumschlag: Wandertag](../assets/bilder/android-mitteilungen_gelesen-standard-hell.png#only-light) ![Grauer Briefumschlag: Wandertag](../assets/bilder/android-mitteilungen_gelesen-standard-dunkel.png#only-dark) | ✉ **Gelesene Mitteilung:** ohne Balken. | aus den letzten 30 Tagen |
+| ![Grauer Briefumschlag: Wandertag](../assets/bilder/android-mitteilungen_gelesen-standard-hell.png#only-light) ![Grauer Briefumschlag: Wandertag](../assets/bilder/android-mitteilungen_gelesen-standard-dunkel.png#only-dark) | ✉ **Gelesene Mitteilung:** ohne Balken. | 14 Tage lang, [einstellbar](#einstellungen) |
 
 </div>
 
 ## Was wann zu sehen ist
 
 - Ungelesene Mitteilungen bleiben stehen, bis du sie in WebUntis liest.
-- Gelesene Mitteilungen siehst du 30 Tage lang. Die neueste steht oben.
+- Gelesene Mitteilungen verschwinden nach 14 Tagen. Es zählt das Datum der Mitteilung, nicht der
+  Tag, an dem du sie gelesen hast. Die neueste steht oben.
+- Gibt es nichts zu zeigen, steht im Widget „Keine neuen Mitteilungen.“
 - Die ganze Mitteilung liest du in WebUntis.
 
 ## Einstellungen
@@ -44,6 +46,9 @@ Das Widget zeigt die Nachrichten des Tages und die Mitteilungen der Schule.
 - **Kind:** Mitteilungen kommen an den WebUntis-Zugang, nicht an ein Kind. **Alle zusammen** zeigt die
   Mitteilungen aller Zugänge. Am iPhone heißt die Wahl **Alle**. Wählst du ein Kind, siehst du die
   Mitteilungen seines Zugangs. Wie du das einstellst, steht unter [Bedienung](bedienung.md).
+- **Gelesene ausblenden:** nach 3, 7 oder 14 Tagen oder nie. Am Anfang sind es 14 Tage. Mit **nie**
+  siehst du gelesene Mitteilungen 30 Tage lang. Ist dann nichts da, steht im Widget „Keine
+  Mitteilungen in den letzten 30 Tagen.“
 
 ## Je Plattform
 

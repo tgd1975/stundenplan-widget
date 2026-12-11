@@ -169,6 +169,8 @@ class Widget:
     sections: List[str] = dataclasses.field(default_factory=list)   # Sammel: gezeigte Bereiche (u.SECTIONS); leer = alle
     compact: bool = False                # Stundenplan und Sammel: „Kompakt – eine Zeile je Stunde“ (u.compact_line); Vorgabe: compact_default
     overdue: bool = False                # Hausübungen und Sammel: auch überfällige zeigen (u.homework_view)
+    hideExcused: int = u.HIDE_EXCUSED_DAYS   # Abwesenheiten und Sammel: entschuldigte nach … Tagen ausblenden, 0 = nie
+    hideRead: int = u.HIDE_READ_DAYS         # Mitteilungen und Sammel: gelesene nach … Tagen ausblenden, 0 = nie
 
     @property
     def file(self) -> Path: return widgets_dir() / f"{self.name}.conkyrc"
@@ -304,6 +306,8 @@ def config_from_dict(d: dict) -> Config:
                        for w in d["widgets"] if w.get("name")]
         for w in cfg.widgets:
             w.sections = norm_sections(w.sections)
+            w.hideExcused = u.hide_days(w.hideExcused, u.HIDE_EXCUSED_DAYS)
+            w.hideRead = u.hide_days(w.hideRead, u.HIDE_READ_DAYS)
     return cfg
 
 

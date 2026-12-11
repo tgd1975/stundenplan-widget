@@ -127,6 +127,17 @@ class Regeln(unittest.TestCase):
                 self.assertEqual([message(x) for x in f["ergebnis"]],
                                  u.messages_view([message(x) for x in f["eingabe"]], tag(f["heute"]), f["tage"]))
 
+    def test_ausblenden(self):
+        for f in abschnitt(self.doc, "classreg_ausblenden", 5):
+            with self.subTest(f["name"]):
+                self.assertEqual([classreg(x) for x in f["ergebnis"]],
+                                 u.classreg_view([classreg(x) for x in f["eingabe"]], tag(f["heute"]), f["tage"], f["eintraege"],
+                                                 f["ausblenden"]))
+        for f in abschnitt(self.doc, "messages_ausblenden", 4):
+            with self.subTest(f["name"]):
+                self.assertEqual([message(x) for x in f["ergebnis"]],
+                                 u.messages_view([message(x) for x in f["eingabe"]], tag(f["heute"]), f["tage"], f["ausblenden"]))
+
     def test_overview(self):
         for f in abschnitt(self.doc, "overview"):
             with self.subTest(f["name"]):

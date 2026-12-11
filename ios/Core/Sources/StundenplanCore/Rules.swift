@@ -324,19 +324,46 @@ enum Rules {
         return exams.filter { $0.date >= t }.stableSorted { lexLess([$0.date, $0.start], [$1.date, $1.start]) }
     }
 
-    /** Klassenbucheinträge (entries = true) oder Abwesenheiten/Verspätungen der letzten days Tage, neueste zuerst. */
-    static func classregView(_ items: [ClassregItem], _ today: Day, days: Int = 30, entries: Bool = true) -> [ClassregItem] {
+    /** Einstellungen je Widget „Entschuldigte ausblenden“ und „Gelesene ausblenden“: nach so vielen Tagen, 0 = nie. */
+    static let hideChoices = [3, 7, 14, 0]
+    /** Vorgabe bei Abwesenheiten, auch wenn die Einstellung fehlt. */
+    static let hideExcusedDays = 7
+    /** Vorgabe bei Mitteilungen, auch wenn die Einstellung fehlt. */
+    static let hideReadDays = 14
+
+    /** Gespeicherter Wert einer Einstellung „… ausblenden“; fehlt er oder steht er nicht zur Wahl, gilt die Vorgabe. */
+    static func hideDays(_ value: Int?, _ fallback: Int) -> Int {
+        guard let v = value, hideChoices.contains(v) else { return fallback }
+        return v
+    }
+
+    /**
+     * Klassenbucheinträge (entries = true) oder Abwesenheiten/Verspätungen der letzten days Tage, neueste zuerst.
+     * `hideExcused` (Einstellung des Widgets, 0 = nie): entschuldigte Abwesenheiten und Verspätungen, deren Datum vor
+     * heute − hideExcused Tagen liegt, fallen weg. Offene, solche ohne Angabe und Klassenbucheinträge bleiben.
+     */
+    static func classregView(_ items: [ClassregItem], _ today: Day, days: Int = 30, entries: Bool = true,
+                             hideExcused: Int = 0) -> [ClassregItem] {
         let t = today.minus(days).untis
-        return items.filter { $0.date >= t && ($0.kind == "entry") == entries }
+        let old = hideExcused > 0 && !entries ? today.minus(hideExcused).untis : 0
+        return items.filter { $0.date >= t && ($0.kind == "entry") == entries && !($0.excused == true && $0.date < old) }
             .stableSorted { lexLess([-$0.date, -$0.start], [-$1.date, -$1.start]) }
     }
 
-    /** Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten days Tage. */
-    static func messagesView(_ messages: [Message], _ today: Day, days: Int = 30) -> [Message] {
+    /**
+     * Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten days Tage.
+     * `hideRead` (Einstellung des Widgets, 0 = nie): gelesene Mitteilungen, deren Datum vor heute − hideRead Tagen liegt,
+     * fallen weg (WebUntis nennt kein Lesedatum). Ungelesene und Nachrichten des Tages bleiben.
+     */
+    static func messagesView(_ messages: [Message], _ today: Day, days: Int = 30, hideRead: Int = 0) -> [Message] {
         let t = today.minus(days).untis
+        let old = hideRead > 0 ? today.minus(hideRead).untis : 0
         var seen = Set<String>()
         func key(_ m: Message) -> [Int] { [m.kind == "news" ? 0 : 1, -m.date, -m.time] }
-        return messages.filter { ($0.kind == "news" || $0.unread || $0.date >= t) && seen.insert("\($0.kind)|\($0.id)").inserted }
+        func shown(_ m: Message) -> Bool {
+            (m.kind == "news" || m.unread || m.date >= t) && !(m.kind == "message" && !m.unread && m.date < old)
+        }
+        return messages.filter { shown($0) && seen.insert("\($0.kind)|\($0.id)").inserted }
             .stableSorted { lexLess(key($0), key($1)) }
     }
 

@@ -373,6 +373,31 @@ def regeln() -> dict:
                                      "ergebnis": kompakt(u.messages_view(msgs, heute, tage))})
     doc["messages_view"].append({"name": "leer", "heute": heute.isoformat(), "tage": 30, "eingabe": [], "ergebnis": []})
 
+    # ---- „Entschuldigte ausblenden“ und „Gelesene ausblenden“ (heute = 07.12.2026; 04.12. = 3, 30.11. = 7, 23.11. = 14 Tage her)
+    def ab(art, datum, titel, excused=None):
+        return u.ClassregItem(art, datum, 800, 845, title=titel, excused=excused)
+    abwesend = [ab("absence", 20261207, "heute", True), ab("absence", 20261204, "3 Tage", True),
+                ab("absence", 20261203, "4 Tage", True), ab("late", 20261130, "7 Tage", True),
+                ab("late", 20261129, "8 Tage", True), ab("absence", 20261123, "14 Tage", True),
+                ab("absence", 20261122, "15 Tage", True), ab("absence", 20261106, "31 Tage", True),
+                ab("absence", 20261121, "offen", False), ab("late", 20261120, "ohne Angabe"),
+                ab("absence", 20261101, "offen, über 30 Tage", False), ab("entry", 20261121, "Eintrag", True)]
+    doc["classreg_ausblenden"] = [
+        {"name": name, "heute": heute.isoformat(), "tage": 30, "eintraege": eintraege, "ausblenden": n, "eingabe": kompakt(abwesend),
+         "ergebnis": kompakt(u.classreg_view(abwesend, heute, 30, eintraege, n))}
+        for name, n, eintraege in (("nach_3_tagen", 3, False), ("nach_7_tagen", 7, False), ("nach_14_tagen", 14, False),
+                                   ("nie", 0, False), ("eintraege_bleiben", 3, True))]
+
+    def mi(nr, datum, titel, unread=False, art="message"):
+        return u.Message(nr, art, datum, 800, titel, unread=unread)
+    gelesen = [mi(1, 20261207, "heute"), mi(2, 20261204, "3 Tage"), mi(3, 20261203, "4 Tage"), mi(4, 20261130, "7 Tage"),
+               mi(5, 20261129, "8 Tage"), mi(6, 20261123, "14 Tage"), mi(7, 20261122, "15 Tage"), mi(8, 20261106, "31 Tage"),
+               mi(9, 20261001, "alt, ungelesen", unread=True), mi(10, 20261001, "alte Nachricht des Tages", art="news")]
+    doc["messages_ausblenden"] = [
+        {"name": name, "heute": heute.isoformat(), "tage": 30, "ausblenden": n, "eingabe": kompakt(gelesen),
+         "ergebnis": kompakt(u.messages_view(gelesen, heute, 30, n))}
+        for name, n in (("nach_3_tagen", 3), ("nach_7_tagen", 7), ("nach_14_tagen", 14), ("nie", 0))]
+
     # ---- overview
     def ov(name, kinder, nachrichten, wann, limit=None):
         args = (kinder, nachrichten, jetzt(wann)) + ((limit,) if limit else ())

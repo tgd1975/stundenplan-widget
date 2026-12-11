@@ -213,7 +213,8 @@ def absence_items(student):
     t = TODAY()
     if student == 1235:
         return []
-    d1, d2 = tag(-5), tag(-12)
+    # die entschuldigte Verspätung liegt innerhalb der 7 Tage, nach denen „Entschuldigte ausblenden“ sie ausblendet
+    d1, d2 = tag(-5), tag(-6)
     return [{"id": 1, "startDate": ui(d1), "endDate": ui(d1), "startTime": 800, "endTime": 1310, "reason": "Krankheit",
              "text": "", "excuseStatus": "offen", "isExcused": False, "studentName": STUDENTS[student]["name"], "interruptions": []},
             {"id": 2, "startDate": ui(d2), "endDate": ui(d2), "startTime": 800, "endTime": 845, "reason": "Verspätung",

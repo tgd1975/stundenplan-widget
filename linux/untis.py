@@ -568,19 +568,39 @@ def unique_messages(messages: List[Message]) -> List[Message]:
     return list({(m.kind, m.id): m for m in messages}.values())
 
 
-def classreg_view(items: List[ClassregItem], today: dt.date, days: int = 30, entries: bool = True) -> List[ClassregItem]:
-    """Klassenbucheinträge (entries=True) oder Abwesenheiten/Verspätungen der letzten days Tage, neueste zuerst."""
+# Einstellungen je Widget „Entschuldigte ausblenden“ und „Gelesene ausblenden“: nach so vielen Tagen, 0 = nie
+HIDE_CHOICES = (3, 7, 14, 0)
+HIDE_EXCUSED_DAYS = 7     # Vorgabe bei Abwesenheiten, auch wenn die Einstellung fehlt
+HIDE_READ_DAYS = 14       # Vorgabe bei Mitteilungen, auch wenn die Einstellung fehlt
+
+
+def hide_days(value, default: int) -> int:
+    """Gespeicherter Wert einer Einstellung „… ausblenden“; fehlt er oder steht er nicht zur Wahl, gilt die Vorgabe."""
+    return value if type(value) is int and value in HIDE_CHOICES else default
+
+
+def classreg_view(items: List[ClassregItem], today: dt.date, days: int = 30, entries: bool = True,
+                  hide_excused: int = 0) -> List[ClassregItem]:
+    """Klassenbucheinträge (entries=True) oder Abwesenheiten/Verspätungen der letzten days Tage, neueste zuerst.
+    hide_excused (Einstellung des Widgets, 0 = nie): entschuldigte Abwesenheiten und Verspätungen, deren Datum vor
+    heute − hide_excused Tagen liegt, fallen weg. Offene, solche ohne Angabe und Klassenbucheinträge bleiben."""
     t = to_untis(today - dt.timedelta(days=days))
-    return sorted((c for c in items if c.date >= t and (c.kind == "entry") == entries), key=lambda c: (-c.date, -c.start))
+    old = to_untis(today - dt.timedelta(days=hide_excused)) if hide_excused and not entries else 0
+    return sorted((c for c in items if c.date >= t and (c.kind == "entry") == entries
+                   and not (c.excused is True and c.date < old)), key=lambda c: (-c.date, -c.start))
 
 
-def messages_view(messages: List[Message], today: dt.date, days: int = 30) -> List[Message]:
+def messages_view(messages: List[Message], today: dt.date, days: int = 30, hide_read: int = 0) -> List[Message]:
     """Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten
-    days Tage. Doppelte (gleiche Art und ID, z. B. aus zwei Zugängen derselben Schule) nur einmal."""
+    days Tage. Doppelte (gleiche Art und ID, z. B. aus zwei Zugängen derselben Schule) nur einmal.
+    hide_read (Einstellung des Widgets, 0 = nie): gelesene Mitteilungen, deren Datum vor heute − hide_read Tagen
+    liegt, fallen weg (WebUntis nennt kein Lesedatum). Ungelesene und Nachrichten des Tages bleiben."""
     t = to_untis(today - dt.timedelta(days=days))
+    old = to_untis(today - dt.timedelta(days=hide_read)) if hide_read else 0
     seen, out = set(), []
     for m in messages:
-        if (m.kind == "news" or m.unread or m.date >= t) and (m.kind, m.id) not in seen:
+        hidden = m.kind == "message" and not m.unread and m.date < old
+        if (m.kind == "news" or m.unread or m.date >= t) and not hidden and (m.kind, m.id) not in seen:
             seen.add((m.kind, m.id))
             out.append(m)
     return sorted(out, key=lambda m: (0 if m.kind == "news" else 1, -m.date, -m.time))

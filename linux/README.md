@@ -10,8 +10,8 @@ aus dem App-Menü (GTK 4 und libadwaita; fehlen sie, öffnet sich die Einrichtun
 | `hausuebungen` | offene Hausübungen nach Fälligkeit, erledigte ausgegraut |
 | `tests` | anstehende Tests/Schularbeiten |
 | `klassenbuch` | Klassenbucheinträge der letzten 30 Tage |
-| `abwesenheiten` | Abwesenheiten und Verspätungen der letzten 30 Tage, nicht entschuldigte rot |
-| `mitteilungen` | Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene der letzten 30 Tage |
+| `abwesenheiten` | Abwesenheiten und Verspätungen der letzten 30 Tage, nicht entschuldigte rot; entschuldigte nach 7 Tagen ausgeblendet (`--entschuldigte-ausblenden 3\|7\|14\|0`, 0 = nie) |
+| `mitteilungen` | Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (`--gelesene-ausblenden 3\|7\|14\|0`, 0 = nie: 30 Tage) |
 | `sammel` | mehrere Bereiche untereinander, der Stundenplan ganz, jeder andere Bereich mit höchstens drei Einträgen und „+ N weitere“ – du wählst, welche (Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen) |
 | `uebersicht` | das Wichtigste: Mitteilungen, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten |
 

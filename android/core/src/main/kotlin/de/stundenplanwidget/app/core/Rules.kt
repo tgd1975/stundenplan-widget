@@ -298,20 +298,43 @@ object Rules {
         return exams.filter { it.date >= t }.sortedWith(compareBy({ it.date }, { it.start }))
     }
 
-    /** Klassenbucheinträge (entries = true) oder Abwesenheiten/Verspätungen der letzten [days] Tage, neueste zuerst. */
-    fun classregView(items: List<ClassregItem>, today: LocalDate, days: Long = 30, entries: Boolean = true): List<ClassregItem> {
+    /** Einstellungen je Widget „Entschuldigte ausblenden“ und „Gelesene ausblenden“: nach so vielen Tagen, 0 = nie. */
+    val HIDE_CHOICES = listOf(3, 7, 14, 0)
+    const val HIDE_EXCUSED_DAYS = 7     // Vorgabe bei Abwesenheiten, auch wenn die Einstellung fehlt
+    const val HIDE_READ_DAYS = 14       // Vorgabe bei Mitteilungen, auch wenn die Einstellung fehlt
+
+    /** Gespeicherter Wert einer Einstellung „… ausblenden“; fehlt er oder steht er nicht zur Wahl, gilt die Vorgabe. */
+    fun hideDays(value: Int?, default: Int): Int = if (value != null && value in HIDE_CHOICES) value else default
+
+    /**
+     * Klassenbucheinträge (entries = true) oder Abwesenheiten/Verspätungen der letzten [days] Tage, neueste zuerst.
+     * [hideExcused] (Einstellung des Widgets, 0 = nie): entschuldigte Abwesenheiten und Verspätungen, deren Datum vor
+     * heute − hideExcused Tagen liegt, fallen weg. Offene, solche ohne Angabe und Klassenbucheinträge bleiben.
+     */
+    fun classregView(items: List<ClassregItem>, today: LocalDate, days: Long = 30, entries: Boolean = true,
+                     hideExcused: Int = 0): List<ClassregItem> {
         val t = toUntis(today.minusDays(days))
-        return items.filter { it.date >= t && (it.kind == "entry") == entries }.sortedWith(compareBy({ -it.date }, { -it.start }))
+        val old = if (hideExcused > 0 && !entries) toUntis(today.minusDays(hideExcused.toLong())) else 0
+        return items.filter { it.date >= t && (it.kind == "entry") == entries && !(it.excused == true && it.date < old) }
+            .sortedWith(compareBy({ -it.date }, { -it.start }))
     }
 
-    /** Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten [days] Tage. */
-    fun messagesView(messages: List<Message>, today: LocalDate, days: Long = 30): List<Message> =
-        messagesViewOf(messages, today, days) { it }
+    /**
+     * Nachrichten des Tages zuerst, dann Mitteilungen neueste zuerst: ungelesene immer, gelesene der letzten [days] Tage.
+     * [hideRead] (Einstellung des Widgets, 0 = nie): gelesene Mitteilungen, deren Datum vor heute − hideRead Tagen liegt,
+     * fallen weg (WebUntis nennt kein Lesedatum). Ungelesene und Nachrichten des Tages bleiben.
+     */
+    fun messagesView(messages: List<Message>, today: LocalDate, days: Long = 30, hideRead: Int = 0): List<Message> =
+        messagesViewOf(messages, today, days, hideRead) { it }
 
     /** Wie [messagesView] für Einträge, die eine Nachricht tragen (zum Beispiel mit ihrem Zugang, RFB-22). */
-    fun <T> messagesViewOf(items: List<T>, today: LocalDate, days: Long = 30, message: (T) -> Message): List<T> {
+    fun <T> messagesViewOf(items: List<T>, today: LocalDate, days: Long = 30, hideRead: Int = 0, message: (T) -> Message): List<T> {
         val t = toUntis(today.minusDays(days))
-        return items.filter { val m = message(it); m.kind == "news" || m.unread || m.date >= t }
+        val old = if (hideRead > 0) toUntis(today.minusDays(hideRead.toLong())) else 0
+        return items.filter {
+            val m = message(it)
+            (m.kind == "news" || m.unread || m.date >= t) && !(m.kind == "message" && !m.unread && m.date < old)
+        }
             .distinctBy { val m = message(it); m.kind to m.id }
             .sortedWith(compareBy({ if (message(it).kind == "news") 0 else 1 }, { -message(it).date }, { -message(it).time }))
     }

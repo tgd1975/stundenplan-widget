@@ -65,7 +65,7 @@ class Sections(unittest.TestCase):
         cfg, states = demo()
         raw = conky.render(cfg, states, "absences", "max", NOW)
         self.assertIn(bar("${color2}"), raw)              # nicht entschuldigt: rot
-        self.assertIn("Keine Abwesenheiten in den letzten 30 Tagen.", self.plain("absences", "mia"))
+        self.assertIn("Keine aktuellen Abwesenheiten.", self.plain("absences", "mia"))
         self.assertIn("Keine Klassenbucheinträge in den letzten 30 Tagen.", self.plain("classreg", "mia"))
         # Fehler nur im betroffenen Bereich
         err = {"absences": "Keine Berechtigung."}
@@ -234,11 +234,11 @@ class Sections(unittest.TestCase):
         states["a1"].messages = []
         e = conky.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
         self.assertIn("⚠ Mitteilungen: max: Keine Berechtigung.", e)
-        self.assertIn("Keine Mitteilungen", e)          # Hinweis, darunter die rote Zeile (TD-54)
-        self.assertLess(e.index("Keine Mitteilungen"), e.index("⚠ Mitteilungen"))
+        self.assertIn("Keine neuen Mitteilungen", e)          # Hinweis, darunter die rote Zeile (TD-54)
+        self.assertLess(e.index("Keine neuen Mitteilungen"), e.index("⚠ Mitteilungen"))
         states["a2"].error = "Netzfehler"                # Zugang mit allgemeinem Fehler zählt nicht
         e = conky.render_plain(cfg, states, "messages", "alle", NOW).replace("\n", " ")
-        self.assertNotIn("⚠ Mitteilungen", e); self.assertIn("Keine Mitteilungen in den letzten 30 Tagen.", e)
+        self.assertNotIn("⚠ Mitteilungen", e); self.assertIn("Keine neuen Mitteilungen.", e)
         self.assertIn("⚠ max: Netzfehler", e)
 
     def test_sammel_sections_in_conky_file(self):
@@ -257,6 +257,107 @@ class Sections(unittest.TestCase):
                     stundenplan.main(["add-widget", "sammel", "--bereiche", "abwesenheiten,mitteilungen", "--name", "s2"])
                 self.assertEqual(["absences", "messages"],
                                  next(x for x in konfig.load_config().widgets if x.name == "s2").sections)
+
+
+class Ausblenden(unittest.TestCase):
+    """„Entschuldigte ausblenden“ (Vorgabe 7 Tage) und „Gelesene ausblenden“ (Vorgabe 14 Tage), je Widget; 0 = nie."""
+
+    def daten(self):
+        cfg, states = demo()
+        states["a1"].children[0].classreg = [    # NOW ist der 30.11.
+            u.ClassregItem("absence", 20261124, title="Zahnarzt", status="entschuldigt", excused=True),    # 6 Tage
+            u.ClassregItem("absence", 20261122, title="Familienfeier", status="entschuldigt", excused=True),  # 8 Tage
+            u.ClassregItem("absence", 20261110, title="Krankheit", status="offen", excused=False),         # 20 Tage
+            u.ClassregItem("late", 20261109, title="Bus", status="", excused=None)]
+        states["a1"].messages = [u.Message(1, "message", 20261117, 800, "Wandertag", "Direktion"),         # 13 Tage
+                                 u.Message(2, "message", 20261115, 800, "Schulfest", "Direktion"),         # 15 Tage
+                                 u.Message(3, "message", 20261001, 800, "Alt, ungelesen", unread=True)]
+        return cfg, states
+
+    def text(self, widget, daten=None, **kw):
+        cfg, states = daten or self.daten()
+        return conky.render_plain(cfg, states, widget, "max", NOW, **kw).replace("\n", " ")
+
+    def test_abwesenheiten(self):
+        vorgabe = self.text("absences")
+        self.assertIn("Zahnarzt", vorgabe); self.assertNotIn("Familienfeier", vorgabe)
+        self.assertIn("Krankheit", vorgabe); self.assertIn("Bus", vorgabe)      # offen und ohne Angabe bleiben
+        self.assertIn("Familienfeier", self.text("absences", hide_excused=14))
+        self.assertIn("Familienfeier", self.text("absences", hide_excused=0))
+        self.assertNotIn("Zahnarzt", self.text("absences", hide_excused=3))
+
+    def test_mitteilungen(self):
+        vorgabe = self.text("messages")
+        self.assertIn("Wandertag", vorgabe); self.assertNotIn("Schulfest", vorgabe); self.assertIn("Alt, ungelesen", vorgabe)
+        self.assertNotIn("Wandertag", self.text("messages", hide_read=7))
+        self.assertIn("Schulfest", self.text("messages", hide_read=0))
+
+    def test_sammelwidget_beide(self):
+        bereiche = ["absences", "messages"]
+        vorgabe = self.text("all", sections=bereiche)
+        self.assertNotIn("Familienfeier", vorgabe); self.assertNotIn("Schulfest", vorgabe)
+        nie = self.text("all", sections=bereiche, hide_excused=0, hide_read=0)
+        self.assertIn("Familienfeier", nie); self.assertIn("Schulfest", nie)
+
+    def test_leertext(self):
+        cfg, states = self.daten()
+        states["a1"].children[0].classreg = []
+        states["a1"].messages = []
+        for widget, kw, kurz, lang in (
+                ("absences", "hide_excused", "Keine aktuellen Abwesenheiten.", "Keine Abwesenheiten in den letzten 30 Tagen."),
+                ("messages", "hide_read", "Keine neuen Mitteilungen.", "Keine Mitteilungen in den letzten 30 Tagen.")):
+            an = self.text(widget, (cfg, states))
+            self.assertIn(kurz, an); self.assertNotIn("30 Tagen", an)
+            self.assertIn(lang, self.text(widget, (cfg, states), **{kw: 0}))
+            sammel = self.text("all", (cfg, states), sections=[widget])
+            self.assertIn(kurz, sammel)
+
+    def test_gespeichert_und_beim_zeichnen_gelesen(self):
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                cfg = konfig.Config()
+                a = widgets.add_widget(cfg, "abwesenheiten")
+                self.assertEqual((7, 14), (a.hideExcused, a.hideRead))
+                datei = a.file.read_text()
+                widgets.update_widget(cfg, a, hideExcused=0)
+                self.assertEqual(0, konfig.load_config().widgets[0].hideExcused)
+                # nicht in der Conky-Datei: Conky schneidet lange Befehle in ${texeci} ab
+                self.assertEqual(datei, a.file.read_text())
+                with contextlib.redirect_stdout(io.StringIO()):
+                    stundenplan.main(["add-widget", "sammel", "--entschuldigte-ausblenden", "14", "--gelesene-ausblenden", "0",
+                                      "--name", "s9"])
+                x = next(x for x in konfig.load_config().widgets if x.name == "s9")
+                self.assertEqual((14, 0), (x.hideExcused, x.hideRead))
+                self.assertNotIn("--entschuldigte", x.file.read_text())
+                with mock.patch.object(conky, "render", return_value="") as render:
+                    self.assertTrue(widgets.render_widget_file(x.file))   # der Befehl aus der Datei, die Werte aus den Einstellungen
+                    self.assertEqual((14, 0), (render.call_args.kwargs["hide_excused"], render.call_args.kwargs["hide_read"]))
+                    self.assertTrue(widgets.render_widget_file(a.file))
+                    self.assertEqual((0, 14), (render.call_args.kwargs["hide_excused"], render.call_args.kwargs["hide_read"]))
+                with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                    stundenplan.main(["add-widget", "sammel", "--gelesene-ausblenden", "5"])
+
+    def test_aenderung_zeichnet_sofort_neu(self):
+        """„… ausblenden“ ändert die Conky-Datei nicht: der Inhalt muss trotzdem bei jeder Anordnung sofort neu sein."""
+        with sandbox():
+            with mock.patch.dict(os.environ, {"DISPLAY": "", "WAYLAND_DISPLAY": ""}):
+                for layout in ("frei", "spalte", "zeile", "block"):
+                    with self.subTest(layout):
+                        cfg = konfig.Config(layout=layout)
+                        a = widgets.add_widget(cfg, "abwesenheiten", name=f"a-{layout}")
+                        anzeige = konfig.output_file(a.name)
+                        konfig.write_private(anzeige, "alt")
+                        widgets.update_widget(cfg, a, hideExcused=0)
+                        self.assertNotEqual("alt", anzeige.read_text())
+
+    def test_alte_einstellungen_bekommen_die_vorgabe(self):
+        def lesen(**felder):
+            w = konfig.config_from_dict({"widgets": [{"name": "x", "widget": "sammel", **felder}]}).widgets[0]
+            return w.hideExcused, w.hideRead
+        self.assertEqual((7, 14), lesen())                                  # Einstellung fehlt
+        self.assertEqual((0, 3), lesen(hideExcused=0, hideRead=3))
+        self.assertEqual((7, 14), lesen(hideExcused=5, hideRead="nie"))      # steht nicht zur Wahl: Vorgabe
+        self.assertEqual((7, 14), lesen(hideExcused=False, hideRead=None))
 
 
 class Farben(unittest.TestCase):

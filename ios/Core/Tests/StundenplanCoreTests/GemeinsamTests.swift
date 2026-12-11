@@ -127,6 +127,14 @@ final class GemeinsamRegelnTests: XCTestCase {
             XCTAssertEqual(Rules.messagesView(list(f["eingabe"], message), tag(f["heute"]), days: f.i("tage")),
                            list(f["ergebnis"], message), f.s("name"))
         }
+        for f in abschnitt(doc, "classreg_ausblenden", mindestens: 5) {
+            XCTAssertEqual(Rules.classregView(list(f["eingabe"], classreg), tag(f["heute"]), days: f.i("tage"), entries: truthy(f["eintraege"]),
+                                              hideExcused: f.i("ausblenden")), list(f["ergebnis"], classreg), f.s("name"))
+        }
+        for f in abschnitt(doc, "messages_ausblenden", mindestens: 4) {
+            XCTAssertEqual(Rules.messagesView(list(f["eingabe"], message), tag(f["heute"]), days: f.i("tage"), hideRead: f.i("ausblenden")),
+                           list(f["ergebnis"], message), f.s("name"))
+        }
     }
 
     private func accent(_ token: String) -> Accent {
