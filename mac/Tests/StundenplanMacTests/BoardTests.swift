@@ -158,6 +158,21 @@ final class BoardTests: StoreTestCase {
         }
     }
 
+    /** „Nächste Stunde“ am Schreibtisch: der Wechsel zur nächsten Stunde kommt aus der Uhrzeit, ohne neuen Abruf (die Uhr tickt alle 15 s). */
+    func testNaechsteStundeWechseltMitDerUhrzeit() throws {
+        let def = board.add(.next)
+        XCTAssertEqual(board.widget(def.id)?.widgetKind, .next)
+        XCTAssertEqual(WidgetKind.allCases.first, .timetable); XCTAssertEqual(WidgetKind.allCases[1], .next)
+        func keys(_ time: DateTime) -> [String] { board.screen(board.widget(def.id)!, now: time).rows.map { $0.key } }
+        XCTAssertEqual(keys(DateTime(2026, 12, 7, 7, 30)), ["next", "after"])               // vor der Schule
+        XCTAssertEqual(keys(DateTime(2026, 12, 7, 8, 0)), ["now", "next", "after"])         // erste Stunde läuft
+        XCTAssertEqual(keys(DateTime(2026, 12, 7, 9, 31)), ["pause", "next", "after"])      // Pause
+        let schluss = board.screen(board.widget(def.id)!, now: DateTime(2026, 12, 7, 16, 0))
+        XCTAssertEqual(schluss.rows.first?.type, .heading); XCTAssertEqual(schluss.rows.first?.title, Texte.naechsteSchluss)
+        XCTAssertEqual(screen(def.id).title, Texte.bereichNaechsteStunde)
+        XCTAssertEqual(screen(def.id).kidName, "Max Muster")   // Kind wie bei den anderen Widgets
+    }
+
     func testTextsSpeakOfClicking() throws {
         try store.removeAccount("demo")
         let s = screen(board.add(.timetable).id)
