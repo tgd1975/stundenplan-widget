@@ -538,7 +538,8 @@ class NextView:
 
 
 def stand_text(fetched: Optional[dt.datetime], now: dt.datetime) -> Tuple[str, bool]:
-    """(„Stand 09:12“, ab_dem_Vortag): heute nur die Uhrzeit, gestern „gestern 16:30“, früher „12.12. 16:30“."""
+    """Der Stand-Text aller Widgets: („Stand 09:12“, ab_dem_Vortag). Heute nur die Uhrzeit, gestern „Stand gestern 16:30“,
+    früher „Stand 12.12. 16:30“ (Tage nach dem Kalendertag von `now`, nicht nach 24 Stunden); ohne Abruf ("", False)."""
     if fetched is None:
         return "", False
     diff = (now.date() - fetched.date()).days

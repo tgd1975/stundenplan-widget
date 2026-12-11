@@ -138,6 +138,12 @@ je Zugang, `""` = unbekannt; nur Ziffern und Punkte, SI-7).
 | Übersicht | das Wichtigste (siehe oben), Symbole ★ Nachricht, ✉ Mitteilung, ✗ Entfall, ⇄ Änderung, ✎ Test, ☐ Hausübung, ⚑ Abwesenheit, ☰ Klassenbucheintrag |
 | Nächste Stunde | Jetzt, Pause, Dann und Danach aus Stundenplan und Uhrzeit (siehe „Nächste Stunde“); Kind wie beim Stundenplan |
 
+**Stand** (`stand_text(abruf, jetzt)`, **alle** Widgets auf allen Plattformen): der Zeitpunkt des letzten Abrufs, bei mehreren
+Zugängen der älteste. Am selben Kalendertag wie `jetzt` „Stand 09:12“ (`status_stand`), am Tag davor „Stand gestern 16:30“
+(`status_stand_gestern`), früher „Stand 12.12. 16:30“ (`status_stand` mit `TT.MM. HH:MM`); ein Abruf in der Zukunft zählt als
+heute; ohne Abruf kein Stand. Der zweite Wert (`ab_dem_Vortag`) ist wahr ab gestern. Gezählt wird nach Kalendertagen, nicht
+nach 24 Stunden. Läuft gerade ein Abruf, steht stattdessen „Aktualisiere …“. Fälle: `stand_text` in `regeln.json`.
+
 Farben: Entfall/offen rot, Änderung/bald fällig orange, Test violett, laufend/Überschriften blau,
 vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen in der
 [Gestaltung](gestaltung/README.md).
@@ -197,8 +203,7 @@ War heute Schultag und sind die 14 Tage danach leer, steht nur „Schluss für h
   das durchgestrichene Fach in `cancel` (rot). Kleine Formen zeigen weniger Zeilen (Klein: Jetzt und Dann, Pause statt
   Jetzt), die Reihenfolge bleibt.
 
-**Stand:** `stand` ist „Stand 09:12“ (`status_stand`), gestern „Stand gestern 16:30“ (`status_stand_gestern`), früher „Stand
-12.12. 16:30“ (der Abruf-Zeitpunkt, bei mehreren Zugängen der älteste); `stand_old` ab dem Vortag. Die kleinen Formen
+**Stand:** wie in jedem Widget (Regel „Stand“ unter „Widgets“, `stand_text`); `stand_old` ab dem Vortag. Die kleinen Formen
 zeigen den Stand nur dann; ohne bekannten Abruf bleibt er leer. „Ohne Netz“ ist kein eigener Zustand: die Stunden laufen aus dem
 Speicher weiter. Fehler (Anmeldung nötig …) zeigt jede Plattform nach ihren Regeln für Fehler eines Bereichs.
 

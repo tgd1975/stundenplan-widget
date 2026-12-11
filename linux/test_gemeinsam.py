@@ -115,6 +115,13 @@ class Regeln(unittest.TestCase):
                 ist = u.next_change(plaene[f["plan"]], dt.datetime.fromisoformat(f["jetzt"]))
                 self.assertEqual(f["ergebnis"], ist.isoformat(timespec="minutes"))
 
+    def test_stand_text(self):
+        for f in abschnitt(self.doc, "stand_text", 10):
+            with self.subTest(f["name"]):
+                abruf = None if f["abruf"] is None else dt.datetime.fromisoformat(f["abruf"])
+                text, alt = u.stand_text(abruf, dt.datetime.fromisoformat(f["jetzt"]))
+                self.assertEqual(f["ergebnis"], {"text": text, "ab_dem_vortag": alt})
+
     def test_kid_choice(self):
         for f in abschnitt(self.doc, "kid_choice", 8):
             with self.subTest(f["name"]):

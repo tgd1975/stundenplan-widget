@@ -5806,6 +5806,101 @@
   {"name": "beginn_ohne_neue_zeilen", "plan": "heute_entfaellt_alles", "jetzt": "2026-12-15T07:00", "ergebnis": "2026-12-16T00:00"},
   {"name": "keine_stunden_bis_mitternacht", "plan": "leer", "jetzt": "2026-12-15T07:00", "ergebnis": "2026-12-16T00:00"}
  ],
+ "stand_text": [
+  {"name": "ohne_abruf", "abruf": null, "jetzt": "2026-12-15T09:12", "ergebnis": {"text": "", "ab_dem_vortag": false}},
+  {"name": "heute", "abruf": "2026-12-15T09:10", "jetzt": "2026-12-15T09:12", "ergebnis": {"text": "Stand 09:10", "ab_dem_vortag": false}},
+  {
+   "name": "heute_frueh_um_mitternacht",
+   "abruf": "2026-12-15T00:00",
+   "jetzt": "2026-12-15T23:59",
+   "ergebnis": {
+    "text": "Stand 00:00",
+    "ab_dem_vortag": false
+   }
+  },
+  {
+   "name": "abruf_in_der_zukunft_zaehlt_als_heute",
+   "abruf": "2026-12-15T09:20",
+   "jetzt": "2026-12-15T09:12",
+   "ergebnis": {
+    "text": "Stand 09:20",
+    "ab_dem_vortag": false
+   }
+  },
+  {"name": "gestern", "abruf": "2026-12-14T16:30", "jetzt": "2026-12-15T09:12", "ergebnis": {"text": "Stand gestern 16:30", "ab_dem_vortag": true}},
+  {
+   "name": "gestern_obwohl_keine_24_stunden",
+   "abruf": "2026-12-14T23:58",
+   "jetzt": "2026-12-15T00:05",
+   "ergebnis": {
+    "text": "Stand gestern 23:58",
+    "ab_dem_vortag": true
+   }
+  },
+  {
+   "name": "gestern_obwohl_fast_48_stunden",
+   "abruf": "2026-12-14T00:01",
+   "jetzt": "2026-12-15T23:59",
+   "ergebnis": {
+    "text": "Stand gestern 00:01",
+    "ab_dem_vortag": true
+   }
+  },
+  {
+   "name": "vorgestern_mit_datum",
+   "abruf": "2026-12-13T16:30",
+   "jetzt": "2026-12-15T09:12",
+   "ergebnis": {
+    "text": "Stand 13.12. 16:30",
+    "ab_dem_vortag": true
+   }
+  },
+  {
+   "name": "vor_einer_woche",
+   "abruf": "2026-12-08T07:05",
+   "jetzt": "2026-12-15T09:12",
+   "ergebnis": {
+    "text": "Stand 08.12. 07:05",
+    "ab_dem_vortag": true
+   }
+  },
+  {
+   "name": "gestern_ueber_den_monatswechsel",
+   "abruf": "2026-11-30T18:00",
+   "jetzt": "2026-12-01T08:00",
+   "ergebnis": {
+    "text": "Stand gestern 18:00",
+    "ab_dem_vortag": true
+   }
+  },
+  {
+   "name": "gestern_ueber_den_jahreswechsel",
+   "abruf": "2026-12-31T23:59",
+   "jetzt": "2027-01-01T00:01",
+   "ergebnis": {
+    "text": "Stand gestern 23:59",
+    "ab_dem_vortag": true
+   }
+  },
+  {
+   "name": "vorgestern_ueber_den_jahreswechsel",
+   "abruf": "2026-12-31T12:00",
+   "jetzt": "2027-01-02T09:00",
+   "ergebnis": {
+    "text": "Stand 31.12. 12:00",
+    "ab_dem_vortag": true
+   }
+  },
+  {
+   "name": "einstellige_uhrzeit_mit_null",
+   "abruf": "2026-12-14T07:05",
+   "jetzt": "2026-12-15T09:12",
+   "ergebnis": {
+    "text": "Stand gestern 07:05",
+    "ab_dem_vortag": true
+   }
+  }
+ ],
  "kid_choice": [
   {"name": "ein_kind_neues_widget", "kinder": ["a1:1234"], "ergebnis": {"auswahl": false, "kind": "a1:1234"}},
   {"name": "ein_kind_widget_mit_alle_zeigt_das_kind", "kinder": ["a1:1234"], "gespeichert": "alle", "ergebnis": {"auswahl": false, "kind": "a1:1234"}},

@@ -207,10 +207,21 @@ class Sections(unittest.TestCase):
             with self.subTest(height=height):
                 txt = conky.render(cfg, states, "all", "max", NOW, rotate=10 ** 9, height=height)
                 zeilen = txt.split("\n")
-                self.assertIn("Stand 30.11. 09:00", txt)
+                self.assertIn("Stand 09:00", txt)
                 if "weitere" in txt:   # gekürzt: mit Reserve unter dem Limit; ausgenommen, wenn nichts mehr zu kürzen ist
                     voll = conky.text_height(zeilen) <= height - conky.WINDOW_EXTRA_H - 11   # 11 px: größte gemessene Abweichung
                     self.assertTrue(voll or "Abwesenheiten" not in txt, conky.text_height(zeilen))
+
+    def test_stand_gestern_in_allen_widgets(self):
+        """Eine Regel für alle Widgets (`stand_text`): Abruf von gestern heißt „Stand gestern 16:30“, nicht „Stand 29.11. …“."""
+        cfg, states = demo()
+        for st in states.values():
+            st.fetchedAt = (NOW - dt.timedelta(days=1)).replace(hour=16, minute=30).timestamp()
+        for widget in ("all", "timetable", "messages", "homework", "next"):
+            with self.subTest(widget=widget):
+                txt = conky.render(cfg, states, widget, "max", NOW, rotate=10 ** 9)
+                self.assertIn("Stand gestern 16:30", txt)
+                self.assertNotIn("Stand 29.11.", txt)
 
     def test_messages_widget(self):
         cfg, states = demo()

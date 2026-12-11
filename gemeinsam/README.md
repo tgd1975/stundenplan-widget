@@ -13,7 +13,7 @@ gemeinsam/
     regeln.json        list_cut, more_text, day_label, merge, pick_day, homework_view, exams_view,
                        classreg_view, messages_view, overview, compact_line (die eine Zeile
                        der kompakten Sicht), kid_choice (Kindauswahl der Widget-Einstellung; genau ein Kind gilt für jedes Widget),
-                       first_visible (laufende Stunde oben bei knappem Platz), next_lesson und next_change (das Widget
+                       first_visible (laufende Stunde oben bei knappem Platz), stand_text („Stand …“ in allen Widgets), next_lesson und next_change (das Widget
                        „Nächste Stunde“ und der Zeitpunkt seines nächsten Wechsels; die Stunden stehen einmal in
                        next_lesson_plaene) – Eingabe, festes „jetzt“, Ergebnis
     auslesen.json      parse_date, parse_time, strip_html, parse_lesson, parse_homework, parse_exam_*,

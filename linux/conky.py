@@ -658,8 +658,7 @@ def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: 
     status = texte.STATUS_AKTUALISIERE if loading else ""
     if not status and fetched:
         f = dt.datetime.fromtimestamp(min(fetched))
-        status = u.stand_text(f, now)[0] if widget == "next" else \
-            texte.status_stand(f.strftime("%H:%M" if f.date() == dt.date.today() else "%d.%m. %H:%M"))
+        status = u.stand_text(f, now)[0]   # eine Regel für alle Widgets (DESIGN.md, „Stand“)
     if status:
         o.add(f"${{alignr}}{o.r(8)}${{color1}}{o.esc(status)}${{font}}${{color}}")
     o.add(" ")   # Luft unten, sonst schneidet Conky die letzte Zeile an

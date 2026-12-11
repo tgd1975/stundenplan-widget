@@ -416,6 +416,26 @@ def regeln() -> dict:
         wechsel("keine_stunden_bis_mitternacht", "leer", d15 + "07:00"),
     ]
 
+    # ---- stand_text: „Stand …“ in allen Widgets
+    def stt(name, abruf, wann):
+        text, alt = u.stand_text(None if abruf is None else jetzt(abruf), jetzt(wann))
+        return {"name": name, "abruf": abruf, "jetzt": wann, "ergebnis": {"text": text, "ab_dem_vortag": alt}}
+    doc["stand_text"] = [
+        stt("ohne_abruf", None, "2026-12-15T09:12"),
+        stt("heute", "2026-12-15T09:10", "2026-12-15T09:12"),
+        stt("heute_frueh_um_mitternacht", "2026-12-15T00:00", "2026-12-15T23:59"),
+        stt("abruf_in_der_zukunft_zaehlt_als_heute", "2026-12-15T09:20", "2026-12-15T09:12"),
+        stt("gestern", "2026-12-14T16:30", "2026-12-15T09:12"),
+        stt("gestern_obwohl_keine_24_stunden", "2026-12-14T23:58", "2026-12-15T00:05"),
+        stt("gestern_obwohl_fast_48_stunden", "2026-12-14T00:01", "2026-12-15T23:59"),
+        stt("vorgestern_mit_datum", "2026-12-13T16:30", "2026-12-15T09:12"),
+        stt("vor_einer_woche", "2026-12-08T07:05", "2026-12-15T09:12"),
+        stt("gestern_ueber_den_monatswechsel", "2026-11-30T18:00", "2026-12-01T08:00"),
+        stt("gestern_ueber_den_jahreswechsel", "2026-12-31T23:59", "2027-01-01T00:01"),
+        stt("vorgestern_ueber_den_jahreswechsel", "2026-12-31T12:00", "2027-01-02T09:00"),
+        stt("einstellige_uhrzeit_mit_null", "2026-12-14T07:05", "2026-12-15T09:12"),
+    ]
+
     # ---- kid_choice: Auswahl des Kindes in der Einstellung eines Widgets
     def kc(name, kinder, gespeichert=None):
         fall = {"name": name, "kinder": kinder}
