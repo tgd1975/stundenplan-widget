@@ -9,8 +9,8 @@ Fest ändert (Skill `fest`). Der Ordner gehört nicht zur Website.
 | --- | --- | --- |
 | [fest.md](fest.md) | Allgemeine Regeln für alle Feste: kein Text, Bilder, Symbole, Reihenfolge (Geburtstag, Silvester und Neujahr, Fest, Jahreszeit) | entschieden |
 | [chanukka.md](chanukka.md) | Chanukka: Zeitraum, Lichterzahl, Leuchter, Termine | zur Durchsicht |
-| [ramadan-zuckerfest.md](ramadan-zuckerfest.md) | Ramadan und Zuckerfest: Zeitraum, Bilder, Termine, Verschiebung | zur Durchsicht |
-| [weihnachten.md](weihnachten.md) | Weihnachten: Advent bis 6. Jänner, Bilder (Adventkranz, Christbaum) | zur Durchsicht |
+| [ramadan-zuckerfest.md](ramadan-zuckerfest.md) | Ramadan und Zuckerfest: Zeitraum, Bilder, Termine, Verschiebung | geprüft (11. Dezember 2026) |
+| [weihnachten.md](weihnachten.md) | Weihnachten: Advent bis 6. Jänner, Bilder (Adventkranz, Christbaum) | geprüft (11. Dezember 2026) |
 
 Bilder der Konzepte liegen in [bilder/](bilder/).
 
