@@ -14,7 +14,7 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
-| [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, Sitzungsrisiko, offene Fragen | Ideensammlung, nichts entschieden |
+| [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, offene Fragen | Ideensammlung, nichts entschieden |
 
 ## Erledigt
 

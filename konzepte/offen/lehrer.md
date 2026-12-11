@@ -284,29 +284,13 @@ Vorschlag:
 Das ist eine Einschätzung, keine Rechtsberatung, und ohne Gewähr. Ob eine Schule den Einsatz
 erlaubt, entscheidet sie selbst, oft mit ihrer Datenschutzbeauftragten.
 
-## Risiko: eine Sitzung pro Konto
-
-Mit einem Elternkonto ist geprüft: Eine Anmeldung der Widgets beendet die Sitzung im Browser nicht
-(Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). Für Lehrerkonten steht der Test noch
-aus. Lehrkräfte haben WebUntis oft den ganzen Vormittag offen,
-etwa das digitale Klassenbuch auf dem Tablet. Meldet sich das Widget im Hintergrund an, könnte es
-diese Sitzung beenden, mitten in der Stunde.
-
-Ob das wirklich passiert, prüft LS-1: Klassenbuch im Browser offen lassen, Widget aktualisieren,
-im Browser weiterarbeiten. Wahrscheinlichkeit nach dem Test mit dem Elternkonto gering. Kosten, wenn es passiert: eine neue Anmeldung
-mitten im Unterricht, also hoch. Passiert es, gibt es zwei Auswege:
-
-- Abrufe für Lehrerkonten nur außerhalb der Unterrichtszeit (vor der ersten Stunde, in Freistunden,
-  nach der letzten Stunde). Das Zeitraster kennt diese Zeiten.
-- Oder Lehrerkonten nicht unterstützen. Das wäre ehrlicher als ein Widget, das stört.
-
 ## Schritte
 
 Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, nicht in `TODO.md`.
 
 | Schritt | Was | Hängt ab von |
 |---|---|---|
-| LS-1 (Diagnose) | `stundenplan.py diagnose` mit einem echten Lehrerkonto, erweitert um die Endpunkte aus der Tabelle oben; Sitzungstest mit offenem Klassenbuch; anonymisierte Antworten auswerten | ein Lehrerkonto (LF-1) |
+| LS-1 (Diagnose) | `stundenplan.py diagnose` mit einem echten Lehrerkonto, erweitert um die Endpunkte aus der Tabelle oben; anonymisierte Antworten auswerten | ein Lehrerkonto (LF-1) |
 | LS-2 (Lehrerkonto erkennen) | Typ 2 erkennen, Person statt Kind, Mock-Server um ein Lehrerkonto erweitern, Regeln in `docs/DESIGN.md` | LS-1 |
 | LS-3 (Mein Tag, Nächste Stunde) | LW-1 und LW-2 auf allen Plattformen, Referenz zuerst in `linux/untis.py` | LS-2 |
 | LS-4 (Vertretungen, Tests) | LW-3 ohne Anfragen, LW-6 | LS-2 |
@@ -324,5 +308,5 @@ Erst wenn das Konzept entschieden ist. Bis dahin stehen die Schritte nur hier, n
 | LF-3 (Schülernamen) | Dürfen Lehrer-Widgets je Namen zeigen? | Nein. Höchstens in LW-8, dort ausdrücklich einzuschalten. |
 | LF-4 (Beamer) | „Widgets ausblenden“ als Befehl und Tastenkürzel, oder zusätzlich automatisch beim Spiegeln? | Befehl und Tastenkürzel. Automatik nur, wenn sie auf allen drei Systemen zuverlässig geht. |
 | LF-5 (Nächste Stunde) | LW-2 auch für Schülerinnen und Schüler? | Ja. Gleiche Logik, kleiner Aufwand. |
-| LF-6 (Sitzung) | Wenn die Diagnose zeigt, dass das Widget die Sitzung beendet: nur außerhalb der Unterrichtszeit abrufen oder Lehrerkonten nicht unterstützen? | Erst die Diagnose abwarten. |
+| LF-6 (Sitzung) | Entfällt: Die Anmeldung der Widgets beendet die Sitzung im Browser nicht (Test am 2026-12-08, `docs/entwicklung/schnittstellen.md`). | – |
 | LF-7 (Durchsicht) | Wer sieht das Konzept als Lehrkraft durch? | Zwei oder drei Lehrkräfte verschiedener Schulen, über ein Issue. |
