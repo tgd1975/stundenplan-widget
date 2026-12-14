@@ -76,7 +76,7 @@ Pro Artefakt zählt die höchste Stufe aller Commits, die es ändern:
 
 | Stufe | Version | ausgelöst durch | Beispiele |
 |---|---|---|---|
-| **Major** | `X+1.0.0` | `!` nach Typ/Bereich oder `BREAKING CHANGE:` | Einstellungen oder gespeicherte Zugänge einer älteren Version werden nicht mehr übernommen und müssen neu eingegeben werden; eine Systemversion wird nicht mehr unterstützt (Android-`minSdk`, Windows/.NET Framework, Python, Conky); ein Widget oder eine Funktion fällt weg; ein Update geht nur nach Deinstallation (z. B. neuer Android-Signaturschlüssel) |
+| **Major** | `X+1.0.0` | `!` nach Typ/Bereich oder `BREAKING CHANGE:` | Einstellungen oder gespeicherte Zugänge einer älteren Version werden nicht mehr übernommen und müssen neu eingegeben werden; eine Systemversion wird nicht mehr unterstützt (Android-`minSdk`, Windows, .NET, Python, Conky); ein Widget oder eine Funktion fällt weg; ein Update geht nur nach Deinstallation (z. B. neuer Android-Signaturschlüssel) |
 | **Minor** | `x.Y+1.0` | `feat` | neues Widget, neue Einstellung, neues Fest, neuer Datenbereich, eine Systemversion wird neu unterstützt |
 | **Patch** | `x.y.Z+1` | jeder andere Typ (`fix`, `perf`, `refactor`, `build`, `docs`, …) | Fehler behoben, Text geändert, schneller, Build geändert – alles, was die Paketdateien ändert, ohne neue Funktion |
 
@@ -161,7 +161,7 @@ Release in vier Schritten:
 
 | Datei | Wann | Was |
 |---|---|---|
-| `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows-Build + Tests auf `windows-latest` (echter .NET-Framework-Compiler), Android-Build + Unit-Tests + Lint (schwere Funde – Fatal, Error, `NewApi` – lassen den Lauf scheitern, `tools/ci/lint_pruefen.py`), **Swift (Linux)** (Datenkern und Mac ohne Schlüsselbund und Oberfläche mit `swift test` im Container `swift:6.1`, dazu Prüfung des Verweises `mac/…/Core`), iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos` nur nach Änderungen an App, Widgets oder Schmuckbildern und nie im Release – `tools/ci/ios_fotos.py` –, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
+| `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows auf `windows-latest` (.NET 8: `dotnet publish` baut das Paket mit eigener Laufzeit, `dotnet test` mit Mock-Server, Prüfung, dass das Paket den Schalter `MOCK` nicht enthält, Startprobe der entpackten ZIP mit Bildschirmfoto als Artefakt `windows-zip-start`), Android-Build + Unit-Tests + Lint (schwere Funde – Fatal, Error, `NewApi` – lassen den Lauf scheitern, `tools/ci/lint_pruefen.py`), **Swift (Linux)** (Datenkern und Mac ohne Schlüsselbund und Oberfläche mit `swift test` im Container `swift:6.1`, dazu Prüfung des Verweises `mac/…/Core`), iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos` nur nach Änderungen an App, Widgets oder Schmuckbildern und nie im Release – `tools/ci/ios_fotos.py` –, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist; im PR auf `release` immer) | baut App und Test-APK einmal (Artefakt `emulator-apks`), dann Geräte-Tests damit im Emulator mit Android 8.0, 11 und 15 ohne Gradle (`tools/ci/android_tests.sh`); ob sie grün sind, entscheidet `tools/ci/instrument_pruefen.py`, der Bericht liegt im Artefakt `emulator-api…-berichte` (Rohausgabe und JUnit-XML); der letzte Job fasst zusammen |
 | `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release` | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release → [Herkunftsnachweis](#herkunftsnachweis) |
 | `.github/workflows/bilder.yml` | Merge auf `main`, der Windows, Linux oder Android betrifft (`tools/ci_betroffen.py`); Pull Request nur, wenn er diesen Ablauf oder die Bildwerkzeuge ändert; von Hand | fotografiert die Programme für die Website gegen `tools/mock_untis.py`: Artefakte `windows-bilder` (Programm auf dem Desktop von `windows-latest`), `linux-bilder` (Conky und Einstellungsfenster im Xvfb, `tools/ci/linux_bilder.py`) und `android-bilder` (Emulator mit Android 15, `tools/android_bilder.sh`); legt nichts in Commits ab ([Website](website.md#bilder)) |
@@ -271,7 +271,7 @@ Was daraus folgt:
 | Datei | Inhalt |
 |---|---|
 | `StundenplanWidget-<android-version>.apk` | Android-App |
-| `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe`, Quellcode, `build.cmd`, Anleitung |
+| `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe` mit der .NET-8-Laufzeit (self-contained, `win-x64`; rund 60 MB), Anleitung, Lizenz |
 | `stundenplan-widget-linux-<linux-version>.tar.gz` | `linux/` mit Schmuckbildern, `install.sh` und `VERSION` |
 | `StundenplanWidget-iOS-<ios-version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
 | `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, mit eigenem Zertifikat signiert (ohne hinterlegtes Zertifikat ad hoc), nicht bei Apple beglaubigt |
@@ -421,7 +421,8 @@ nicht ad hoc ist, nicht aber das Verhalten des Schlüsselbunds nach einem Update
 ## Windows-Signatur
 
 Die EXE ist nicht signiert (Code-Signing-Zertifikate kosten Geld). SmartScreen warnt daher beim
-ersten Start; die Anleitung beschreibt das, und `build.cmd` erlaubt das Selbstkompilieren.
+ersten Start; die Anleitung beschreibt das, und wer dem Programm so nicht traut, baut es mit dem .NET-8-SDK selbst
+(`windows/README.md`, „Selbst bauen“). Die ZIP steht wie alle Pakete in `SHA256SUMS.txt` und trägt den Herkunftsnachweis.
 
 ## GitHub Pages einrichten
 

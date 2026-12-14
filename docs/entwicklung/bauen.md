@@ -79,50 +79,65 @@ geänderte Erwartung ist sichtbar, und jede Plattform, die nicht nachzieht, wird
 
 ## Windows
 
-Unter Windows (keine Installation nötig):
+Die App ist ein .NET-8-Programm (`net8.0-windows`, WinForms; Projekte in `windows/`, Überblick in
+[windows/README.md](../../windows/README.md)). Gebaut wird mit dem [.NET-8-SDK](https://dotnet.microsoft.com/download/dotnet/8.0).
+Unter Windows:
 
 ```bat
 cd windows
-build.cmd
+dotnet build StundenplanWidget.csproj -c Release
+dotnet publish StundenplanWidget.csproj -c Release -r win-x64 --self-contained true -o paket
 ```
 
-`build.cmd /ci` läuft ohne Pause am Ende (für die CI). Unter Linux/macOS mit Mono:
+`publish` ist das Paket der ZIP: das Programm mit der Laufzeit (rund 150 MB, gezippt rund 60 MB). `build` allein braucht ein
+installiertes .NET 8. Die Pakete (nur `System.Security.Cryptography.ProtectedData` von Microsoft für DPAPI, dazu im Testprojekt
+MSTest) stehen mit fester Version in `windows/**/*.packages.lock.json`; die CI und `CI=true` verlangen genau diesen Stand
+(`RestoreLockedMode`). Ein Paket ändern: `dotnet restore`, die Lock-Datei mit committen.
+
+Tests (Mock-Server auf Port 8765 muss laufen; `python3 tools/mock_untis.py 8765`). Sie brauchen einen eigenen Test-Build mit
+dem Compiler-Schalter `MOCK`: nur er enthält die Ausnahme für den Mock-Server (`http://127.0.0.1`, [SI-5](sicherheit.md));
+das ausgelieferte Programm hat sie nicht, und `StundenplanWidget.csproj` setzt `MOCK` nie – das tut allein
+`tests/StundenplanWidget.Tests.csproj`:
+
+```bat
+cd windows
+tests\ci.cmd
+```
+
+`ci.cmd` baut den Kern allein (`kern/Kern.csproj`, ohne WinForms und System.Drawing) und ruft `dotnet test` auf. Die CI macht
+dasselbe auf `windows-latest` und prüft zusätzlich, dass das Paket den Schalter nicht enthält, und startet die ZIP
+(Startprobe, Artefakt `windows-zip-start`). Bilder der Widgets gehen mit `STUNDENPLAN_BILDER` in einen Ordner.
+
+### Auf dem Linux-Rechner (Docker, ohne Windows)
+
+Ein .NET-SDK ist hier nicht installiert, es läuft im Container `mcr.microsoft.com/dotnet/sdk:8.0` (einmal laden;
+ohne Anmeldehelfer siehe Skill `lokal-testen`). Das Repo kommt schreibgeschützt hinein, gebaut wird in einer Kopie. Ein
+Docker-Volume `sp-nuget` hält die geladenen Pakete:
 
 ```bash
-cd windows && mcs -langversion:5 -target:winexe -codepage:utf8 -win32icon:app.ico -out:StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs
+# übersetzen: App, Kern und alle Tests (die Oberfläche läuft hier nicht, aber ein Fehler im Quelltext fällt auf)
+docker run --rm -v sp-nuget:/nuget -e NUGET_PACKAGES=/nuget -e DOTNET_NOLOGO=1 -v "$PWD:/repo:ro" mcr.microsoft.com/dotnet/sdk:8.0 bash -c \
+  'mkdir /tmp/w && tar -C /repo --exclude=.git -cf - . | tar -C /tmp/w -xf - && cd /tmp/w/windows && export CI=true && for p in StundenplanWidget.csproj kern/Kern.csproj tests/StundenplanWidget.Tests.csproj; do dotnet build $p -c Release || exit 1; done'
 ```
 
-Tests (Mock-Server muss laufen). Sie brauchen einen eigenen Test-Build mit dem Compiler-Schalter `MOCK`: nur er
-enthält die Ausnahme für den Mock-Server (`http://127.0.0.1`, [SI-5](sicherheit.md)); das ausgelieferte Programm
-(`build.cmd`) hat sie nicht, und `build.cmd` setzt `MOCK` nie:
+Der **Kern mit seinen Tests** läuft dort wirklich (Mock-Server auf dem Rechner, `--network host`; gleiche Regeln wie unter Windows;
+ohne Abschnitte für DPAPI, Zeichnen und Oberfläche – die laufen nur in der CI):
 
 ```bash
-cd windows && mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -out:tests/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll src/*.cs && mcs -langversion:5 -out:tests/test.exe -r:tests/StundenplanWidget.exe -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll tests/*.cs && STUNDENPLAN_REPO=.. mono tests/test.exe   # ohne Bildschirm: xvfb-run mono tests/test.exe
+PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("", 0)); print(s.getsockname()[1])')
+python3 tools/mock_untis.py "$PORT" > "$S/mock.log" 2>&1 & MOCK=$!
+curl "http://127.0.0.1:$PORT/_config?heute=20261223"
+docker run --rm --network host -e STUNDENPLAN_REPO=/tmp/w -e STUNDENPLAN_MOCK_PORT=$PORT -v sp-nuget:/nuget -e NUGET_PACKAGES=/nuget -e DOTNET_NOLOGO=1 -v "$PWD:/repo:ro" \
+  mcr.microsoft.com/dotnet/sdk:8.0 bash -c 'mkdir /tmp/w && tar -C /repo --exclude=.git -cf - . | tar -C /tmp/w -xf - && cd /tmp/w && dotnet test windows/tests/kern/KernTests.csproj' 2>&1 | tail -30
+kill "$MOCK"
 ```
 
-Die Tests zeichnen Widgets (`tests/Bilder.cs`, `Present`/`Painter`); `System.Windows.Forms` braucht unter Mono dafür einen
-X-Server, und `-r:System.Drawing.dll -r:System.Windows.Forms.dll` gehören auch in den Befehl für `tests/*.cs`. Das Image
-`mono:6.12` hat keinen; ein lokales Image `mono-xvfb` (einmal bauen, `docker build -t mono-xvfb .` in einem leeren Ordner):
+Nicht lokal prüfbar (nur die CI auf `windows-latest`): die Oberfläche, `Painter` und die Bilder (GDI+), DPAPI, die ZIP mit
+ihrer Laufzeit. `dotnet publish -r win-x64 --self-contained true` lässt sich im Container ausführen, die EXE nicht.
 
-```dockerfile
-FROM mono:6.12
-RUN sed -i 's|deb.debian.org|archive.debian.org|g; s|security.debian.org|archive.debian.org|g; /buster-updates/d' /etc/apt/sources.list \
- && rm -f /etc/apt/sources.list.d/*mono* ; apt-get -o Acquire::Check-Valid-Until=false update \
- && apt-get install -y --no-install-recommends xvfb xauth fonts-dejavu-core fontconfig
-```
-
-Ohne Mono unter Linux mit dem Docker-Image `mono-xvfb` (Mock-Server auf Port 8765, gebaut wird im Container; Bilder
-gehen mit `-e STUNDENPLAN_BILDER=/bilder -v <Ordner>:/bilder` in einen Ordner):
-
-```bash
-docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono-xvfb sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll tests/*.cs && cd /tmp/w && xvfb-run -n 137 -s "-screen 0 1280x1024x24 -nolisten unix" mono test.exe'
-```
-
-> [!WARNING]
-> **Nur C# 5:** Der in Windows eingebaute Compiler
-> (`%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe`) kann nur C# 5: keine
-> String-Interpolation (`$"…"`), kein `?.`, keine Ausdruckskörper (`=>` bei Mitgliedern), kein
-> `nameof`, keine Tupel. `mcs -langversion:5` prüft das.
+> [!NOTE]
+> Der Quelltext in `windows/src` ist in schlichtem C# geschrieben, weil er für den alten Compiler (C# 5) entstand. Das ist kein
+> Zwang mehr; neuer Code darf die Sprache von .NET 8 nutzen.
 
 ## Android
 
@@ -266,7 +281,7 @@ Artefakt `mac-bildschirmfotos` ab. Aufbau und Startargumente:
 
 ## Docker
 
-Die Container für Swift und Mono hängen das Repo schreibgeschützt ein (`:ro`) und bauen unter
+Die Container für Swift und .NET hängen das Repo schreibgeschützt ein (`:ro`) und bauen unter
 `/tmp` im Container. So legt Docker keine Dateien von root im Arbeitsverzeichnis an.
 
 Scheitert `docker pull` an einem Anmeldehelfer, den es nicht gibt (zum Beispiel

@@ -14,15 +14,17 @@ Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 
 2. Lade `StundenplanWidget-Windows-….zip` herunter.
 3. Entpacke die Datei in einen Ordner, in dem sie bleiben soll, etwa
    `Dokumente\StundenplanWidget`.
-4. Starte `StundenplanWidget.exe`. Installieren musst du nichts.
+4. Starte `StundenplanWidget.exe`. Installieren musst du nichts, auch kein .NET: die Datei bringt alles mit. Deshalb ist
+   sie rund 60 MB groß.
 
 !!! warning "Windows meldet „Unbekannter Herausgeber“"
     Windows kennt das Programm nicht, denn eine Unterschrift dafür kostet Geld. Klick auf
     **Weitere Informationen** → **Trotzdem ausführen**.
 
 ??? info "Genauer: das Programm selbst bauen"
-    Wenn du das Programm selbst baust, kommt die Meldung nicht. Mach dazu im entpackten Ordner
-    einen Doppelklick auf `build.cmd`. Das nötige Werkzeug ist in Windows schon enthalten.
+    Wenn du das Programm selbst baust, kommt die Meldung nicht. Dazu installierst du das kostenlose
+    [.NET-8-SDK](https://dotnet.microsoft.com/download/dotnet/8.0), lädst den Quelltext von der Seite des Projekts
+    und rufst im Ordner `windows` den Befehl auf, den die Datei `README.md` dort nennt.
 
 ## So richtest du deinen Zugang ein
 
