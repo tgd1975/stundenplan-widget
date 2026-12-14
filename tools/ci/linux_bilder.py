@@ -10,7 +10,8 @@ den Tests; echte Zugangsdaten gibt es nicht (SI-7). Den Mock auf http erlaubt nu
     auf das Fenster des Widgets; dazu der Stundenplan kompakt (eine Zeile je Stunde), der Stundenplan mit wenig Höhe (die
     laufende Stunde steht oben), die Hausübungen mit überfälligen (Mock: ueberfaellig=1) und „Nächste Stunde“ (um 9:50 läuft
     die dritte Stunde, danach entfällt eine und eine wird vertreten; Conky rechnet aus der Uhr, hier der von faketime);
-  - linux/einstellungen.py --bild: die Seiten „Widgets“ und „Anzeige“, hell und dunkel.
+    dazu der Stundenplan auf 80 % (Größe je Widget, `scale=80`);
+  - linux/einstellungen.py --bild: die fünf Reiter Zugänge, Widgets, Anordnung, Darstellung und Allgemein, hell und dunkel.
 
 Namen wie auf der Website (docs/entwicklung/website.md): linux-<widget>[_<variante>]-standard-<hell|dunkel>.png.
 
@@ -183,13 +184,17 @@ def aufnehmen_alle(ordner: Path, mock: str) -> int:
             fertig.append(widget_bild(ordner, theme, env, variante="laufende_stunde", height=230))
             fertig.append(widget_bild(ordner, theme, env, widget="hausuebungen", variante="ueberfaellig", overdue=True))
             fertig.append(widget_bild(ordner, theme, env, widget="naechste"))
+            fertig.append(widget_bild(ordner, theme, env, variante="80_prozent", scale=80))
         # Für die Seite „Widgets“ zwei Widgets (angelegt, nicht gestartet): die Übersicht, aufgeklappt, und der Stundenplan
         cfg = konfig.load_config()
         widgets.add_widget(cfg, "uebersicht", "alle", "top_right")
         widgets.add_widget(cfg, "stundenplan", "alle", "top_right", height=300)
         for modus in ("--hell", "--dunkel"):
             fertig.append(einstellungen_bild(ordner, "widgets", "widgets", modus, env, aufklappen=True))
-            fertig.append(einstellungen_bild(ordner, "anzeige", "design", modus, env))
+            fertig.append(einstellungen_bild(ordner, "darstellung", "design", modus, env))
+            fertig.append(einstellungen_bild(ordner, "zugaenge", "zugaenge", modus, env))
+            fertig.append(einstellungen_bild(ordner, "anordnung", "anordnung", modus, env))
+            fertig.append(einstellungen_bild(ordner, "allgemein", "allgemein", modus, env))
         for f in fertig:
             print(f"{f.name}: {f.stat().st_size} Bytes")
         return 0
