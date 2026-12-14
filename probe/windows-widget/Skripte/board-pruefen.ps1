@@ -232,7 +232,9 @@ if ($os -and $os.ProductType -eq 1) {
     $leer = 0
     Zeile "  Prozesse mit Fenster: $((Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.ProcessName + ' (' + $_.MainWindowTitle + ')' }) -join '; ')"
     for ($i = 1; $i -le 5; $i++) {
-        if (-not (Get-Process -Name 'CloudExperienceHost*' -ErrorAction SilentlyContinue)) { Zeile "  Runde ${i}: kein Anmeldedialog (CloudExperienceHost) mehr"; break }
+        $oobe = [System.Windows.Automation.AutomationElement]::RootElement.FindAll([System.Windows.Automation.TreeScope]::Children,
+            (New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ClassNameProperty, 'Shell_OOBEProxy')))
+        if ($oobe.Count -eq 0) { Zeile "  Runde ${i}: kein Anmeldedialog (Shell_OOBEProxy) mehr"; break }
         Foto "anmeldung-$i.png"
         $n = Klicke-Knopf @('Next', 'Accept', 'Continue', 'Skip for now', 'Not now', 'Done', 'Weiter', 'Akzeptieren')
         if ($n) { Zeile "  Runde ${i}: Knopf '$n' ausgelöst"; $leer = 0 }
