@@ -6,6 +6,8 @@ Sperrbildschirm), das Widget „Nächste Stunde“ am Startbildschirm und am Sch
 TD-92 in `TODO.md`). **Offen:** der Sperrbildschirm (SB-3, SB-5 bis SB-8), noch nicht begonnen; das Konzept bleibt deshalb in
 `offen/`. Offen ist auch, was die Windows-Probe SB-6 klärt.
 
+**Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
+
 Ein Blick aufs gesperrte Handy oder auf den Sperrbildschirm des PCs soll sagen, **was jetzt ist und
 wohin es als Nächstes geht**. Dafür bekommt jede Plattform mit Sperrbildschirm ein kleines Widget
 „Nächste Stunde“: iPhone, Android und Windows. Android und iPhone bekommen es auch für den

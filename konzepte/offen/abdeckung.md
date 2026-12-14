@@ -3,6 +3,8 @@
 Stand 2026-12-11, **Entwurf** – Konzeptphase: nichts ist umgesetzt, nichts entschieden. Die Fragen an den
 Besitzer (TCE-1 bis TCE-4) sind offen; die Empfehlungen sind Vorschläge, keine Vorgaben.
 
+**Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
+
 Das Projekt verlässt die Beta. Die Funktion soll durch Tests festgezurrt werden, und die Abdeckung soll
 Pflicht werden. Gemessen wird sie bisher nirgends.
 
