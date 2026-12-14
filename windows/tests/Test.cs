@@ -1,6 +1,6 @@
-﻿// Tests für die Windows-Variante. Die Abschnitte "Mock" brauchen tools/mock_untis.py auf Port 8765.
-// Bauen und starten siehe windows/README.md. Rückgabewert 1, wenn ein Test fehlschlägt.
-// Referenzen: StundenplanWidget.exe, System.Web.Extensions.dll (sonst nur mscorlib/System).
+﻿// Tests für die Windows-Variante. Die Abschnitte "Mock" brauchen tools/mock_untis.py auf Port 8765
+// (anderer Port: Umgebungsvariable STUNDENPLAN_MOCK_PORT). Bauen und starten: `dotnet test` (windows/README.md, „Tests“).
+// Jeder Abschnitt (Section) ist ein Testfall von MSTest (Ausfuehrung.cs); die Prüfungen darin sind Check(…).
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -11,25 +11,64 @@ using StundenplanWidget;
 
 partial class T
 {
-    const string Mock = "http://127.0.0.1:8765";
+    static readonly string Mock = "http://127.0.0.1:" + (Environment.GetEnvironmentVariable("STUNDENPLAN_MOCK_PORT") ?? "8765");
     static int fails = 0, passes = 0;
+    static readonly List<string> failures = new List<string>();
 
     static void Check(string name, bool ok, string info)
     {
-        Console.WriteLine((ok ? "PASS " : "FAIL ") + name + "  " + info);
-        if (ok) passes++; else fails++;
+        string line = (ok ? "PASS " : "FAIL ") + name + "  " + info;
+        Console.WriteLine(line);
+        if (ok) passes++; else { fails++; failures.Add(line); }
     }
+
+    // Beim Sammeln (only == null, names != null) merkt sich Section nur den Namen; beim Ausführen läuft nur der Abschnitt `only`.
+    static List<string> names;
+    static string only;
 
     static void Section(string name, Action body)
     {
+        if (names != null) { names.Add(name); return; }
+        if (only != null && only != name) return;
         Console.WriteLine("--- " + name);
         try { body(); }
         catch (Exception e) { Check(name + " (Ausnahme)", false, e.ToString()); }
     }
 
+    /// Abschnitte, die Windows brauchen (DPAPI): im Kern-Lauf auf anderen Systemen übersprungen (tests\kern\KernTests.csproj).
+    public static bool NeedsWindows(string name)
+    {
+        return name == "Konfiguration und Zwischenspeicher" || name == "Sicherheit" || name == "Speichern: atomar, Laden, ohne Passwort (RF-3)";
+    }
+
+    /// Die Namen aller Abschnitte in der Reihenfolge, in der sie laufen.
+    public static List<string> SectionNames()
+    {
+        names = new List<string>();
+        try { AllSections(); return names; }
+        finally { names = null; }
+    }
+
+    /// Einen Abschnitt ausführen; liefert die fehlgeschlagenen Prüfungen (leer = alles grün) und die Zahl der Prüfungen.
+    public static List<string> RunSection(string name, out int checks)
+    {
+        fails = 0; passes = 0; failures.Clear();
+        only = name;
+        UntisClient.AllowLocalHttp = true;   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
+        try { AllSections(); }
+        finally { only = null; }
+        checks = passes + fails;
+        return new List<string>(failures);
+    }
+
+    // Ohne wiederverwendete Verbindungen: der Mock-Server (Python, HTTP/1.0) schließt nach jeder Antwort, und eine
+    // zwischengespeicherte Verbindung scheiterte sonst gelegentlich (wie in UntisClient).
+    static readonly System.Net.Http.HttpClient mockClient = new System.Net.Http.HttpClient(
+        new System.Net.Http.SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.Zero }) { Timeout = TimeSpan.FromSeconds(30) };
+
     static string Get(string url)
     {
-        using (var wc = new WebClient()) { wc.Encoding = Encoding.UTF8; return wc.DownloadString(url); }
+        return mockClient.GetStringAsync(url).GetAwaiter().GetResult();
     }
 
     static string Join<X>(List<X> list, Func<X, string> f)
@@ -42,21 +81,22 @@ partial class T
     static DateTime D(string iso) { return DateTime.ParseExact(iso, "yyyy-MM-dd", null); }
     static string Iso(DateTime d) { return d.ToString("yyyy-MM-dd"); }
 
-    static int Main()
+    static void AllSections()
     {
-        try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
-        UntisClient.AllowLocalHttp = true;   // nur in den Tests: Mock-Server auf diesem Rechner (SI-5)
+#if !NUR_KERN   // Zeichnen und Oberfläche gibt es im Kern allein nicht (tests\kern\KernTests.csproj)
         Section("Palette gegen tokens.json", PaletteTokens);
         Section("Zeilensymbole gegen README", SymbolFaktoren);
         Section("Present: was ein Widget zeigt", PresentRules);
         Section("Kompakte Sicht, überfällige Hausübungen", CompactAndOverdue);
         Section("Genau ein Kind: jedes Widget zeigt es", SingleKid);
         Section("Refresh: wann geladen wird", RefreshRules);
+#endif
         Section("Gemeinsame Fälle: Regeln", CommonRules);
         Section("Gemeinsame Fälle: Auslesen", CommonParsing);
         Section("Gemeinsame Fälle: Feste", CommonFestivals);
         Section("Tageslogik (Mock)", DayLogic);
         Section("Parser", Parsing);
+        Section("Json: Formen und Rundlauf", JsonForms);
         Section("Klassenbucheinträge, Abwesenheiten, Mitteilungen", ClassregAndMessages);
         Section("Sammelwidget: Bereiche", CombinedSections);
         Section("Sammelwidget: Liste", CombinedList);
@@ -86,12 +126,11 @@ partial class T
         Section("Sitzung: eine je Zugang (RF-3)", Session);
         Section("Speichern: atomar, Laden, ohne Passwort (RF-3)", SavingSafely);
         Section("Mock-Ausnahme nur im Test-Build, TLS (RF-3)", TestBuildOnly);
+#if !NUR_KERN
         Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
         Section("Bildschirmfotos: Desktop nur in der CI", DesktopRegeln);
         Section("Bildschirmfotos: Einstellungen und Menü", Bildschirmfotos);
-        Console.WriteLine(fails == 0 ? "ALL OK (" + passes + " Prüfungen)" : fails + " FAILED, " + passes + " OK");
-        Environment.Exit(fails == 0 ? 0 : 1);
-        return 0;
+#endif
     }
 
     static ThemeState At(string s, ThemeSettings settings, List<KeyValuePair<string, string>> bdays)

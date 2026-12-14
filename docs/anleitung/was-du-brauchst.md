@@ -17,7 +17,7 @@ Prüf vor der Installation, ob du alles hast. Danach nimmst du die Anleitung fü
 
 | Gerät | Das brauchst du zusätzlich |
 |---|---|
-| [Windows 10 oder 11](windows.md) | nichts |
+| [Windows 10 oder 11 (64-Bit)](windows.md) | nichts |
 | [Android 8 oder neuer](android.md) | nichts. Du installierst die App aus einer Datei (APK) |
 | [iPhone oder iPad ab iOS 17](iphone.md) | eine Apple-ID, ein Kabel und einen Windows-PC oder Mac. Den Computer brauchst du später weiter: Die App läuft je 7 Tage, und die Verlängerung klappt im selben WLAN |
 | [Mac ab macOS 13](mac.md) | nichts. Beim ersten Start gibst du die App frei |

@@ -126,6 +126,22 @@ partial class T
         catch (UntisException e) { Check(name, e.Code == 0 && e.Message.Contains(expected), e.Message); }
     }
 
+    /// SI-5: genau TLS 1.2 und 1.3, ausdrücklich am echten Handler gesetzt (nicht der Systemstandard), nichts Älteres,
+    /// keine eigene Zertifikatsprüfung; SI-4: keine Weiterleitung, kein Cookie-Speicher, keine wiederverwendete Verbindung.
+    static bool TlsOk()
+    {
+        var o = UntisClient.NewHandler();
+        var p = o.SslOptions.EnabledSslProtocols;
+#pragma warning disable SYSLIB0039
+        var alt = System.Security.Authentication.SslProtocols.Ssl2 | System.Security.Authentication.SslProtocols.Ssl3
+                | System.Security.Authentication.SslProtocols.Tls | System.Security.Authentication.SslProtocols.Tls11;
+#pragma warning restore SYSLIB0039
+        return (p & alt) == 0 && p == (System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13)
+            && p == UntisClient.TlsProtocols
+            && o.SslOptions.RemoteCertificateValidationCallback == null
+            && !o.AllowAutoRedirect && !o.UseCookies;
+    }
+
     static void Security()
     {
         foreach (bool local in new bool[] { false, true })   // auch mit Mock-Schalter nur der eigene Rechner
@@ -138,9 +154,7 @@ partial class T
         UntisClient.AllowLocalHttp = false;
         Rejected("Mock-Adresse ohne Testschalter", delegate { new UntisClient(Mock, "gym-musterstadt"); }, "https://");
         Check("https bleibt", new UntisClient(Server, "gym-musterstadt").BaseUrl == "https://" + Server, "");
-        var old = SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | (SecurityProtocolType)768;
-        Check("mindestens TLS 1.2", (ServicePointManager.SecurityProtocol & old) == 0
-              && (ServicePointManager.SecurityProtocol & SecurityProtocolType.Tls12) != 0, ServicePointManager.SecurityProtocol.ToString());
+        Check("mindestens TLS 1.2, Handler: keine Zertifikatsausnahme, keine Weiterleitung, keine Cookies", TlsOk(), UntisClient.TlsProtocols.ToString());
         UntisClient.AllowLocalHttp = true;
         Rejected("keine Anmeldung ohne Passwort (SI-2)", delegate { new UntisClient(Mock, "gym-musterstadt").Login("max", ""); }, "Kein Passwort");
 
@@ -279,8 +293,6 @@ partial class T
         UntisClient.AllowLocalHttp = true;
         Check("mit Schalter nur der eigene Rechner", UntisClient.UrlAllowed("http://127.0.0.1:8765") && UntisClient.UrlAllowed("http://localhost:1")
               && !UntisClient.UrlAllowed("http://" + Server) && !UntisClient.UrlAllowed("http://127.0.0.1@" + Server), "");
-        var p = ServicePointManager.SecurityProtocol;
-        Check("TLS: Untergrenze 1.2 (ohne SSL 3, 1.0, 1.1)", (p & (SecurityProtocolType.Ssl3 | SecurityProtocolType.Tls | (SecurityProtocolType)768)) == 0
-              && (p & SecurityProtocolType.Tls12) != 0, p.ToString());
+        Check("TLS: Untergrenze 1.2 (ohne SSL 3, 1.0, 1.1)", TlsOk(), UntisClient.TlsProtocols.ToString());
     }
 }

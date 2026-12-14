@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Der Kern mit seinen Tests, auf jedem Rechner lauffähig (Linux, Docker): ohne Oberfläche, Zeichnen und DPAPI.
+       Schneller Weg auf dem Entwicklungsrechner (Skill lokal-testen): `dotnet test windows/tests/kern/KernTests.csproj`.
+       Die Pflichtprüfung bleibt `dotnet test` auf Windows (tests\StundenplanWidget.Tests.csproj), das alles zusammen prüft.
+       Wie dort gilt MOCK nur in diesem Testbuild (SI-5). Dateien mit NUR_KERN lassen weg, was Windows braucht. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <UseAppHost>false</UseAppHost>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AssemblyName>StundenplanWidget.KernTests</AssemblyName>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <DefineConstants>$(DefineConstants);MOCK;NUR_KERN</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\*.cs" Exclude="..\Anzeige.cs;..\Bilder.cs;..\Bildschirmfoto.cs" />
+    <Compile Include="..\..\src\**\*.cs" Exclude="..\..\src\App.cs;..\..\src\About.cs;..\..\src\Painter.cs;..\..\src\SettingsForm.cs;..\..\src\WidgetForm.cs;..\..\src\Program.cs" />
+    <EmbeddedResource Include="..\..\..\assets\decor\*.png" LogicalName="decor.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+  </ItemGroup>
+</Project>

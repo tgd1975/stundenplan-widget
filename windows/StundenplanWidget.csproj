@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Die Windows-App (WinForms, .NET 8). Bauen und Ausliefern: windows/README.md, „Selbst bauen“.
+       Der ausgelieferte Build kennt den Schalter MOCK nie (SI-5); ihn setzt allein das Testprojekt in tests/. -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>StundenplanWidget</AssemblyName>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- Die ZIP bringt die Laufzeit selbst mit (dotnet publish mit -r win-x64 und self-contained); die Kennung steht hier,
+         damit die Lock-Datei auch das Paket für win-x64 abdeckt. -->
+    <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
+    <Deterministic>true</Deterministic>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="src\**\*.cs" />
+    <!-- Schmuckbilder für das Design „Jahreszeiten und Feste“, eingebettet wie bisher (Name decor.<Datei>) -->
+    <EmbeddedResource Include="..\assets\decor\*.png" LogicalName="decor.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- DPAPI (Windows-Datenschutz, SI-1) kommt unter .NET 8 aus diesem Paket von Microsoft, nicht aus dem Framework. -->
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+</Project>

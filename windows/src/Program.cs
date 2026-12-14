@@ -2,7 +2,6 @@
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
-using System.Runtime.Versioning;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -11,16 +10,9 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("WebUntis-Widgets für den Desktop: Stundenplan, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Übersicht.")]
 [assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyFileVersion("2.0.0.0")]
-// Verhalten wie ein für .NET Framework 4.7.2 gebautes Programm (TLS: siehe UntisClient).
-// texte-ausnahme-anfang: Assembly-Attribute verlangen Konstanten; Metadaten für die Laufzeit, kein Text für Nutzer (Texte.WinDebugDotnet ist eine Methode)
-[assembly: TargetFramework(".NETFramework,Version=v" + StundenplanWidget.FrameworkVersion.Number, FrameworkDisplayName = ".NET Framework " + StundenplanWidget.FrameworkVersion.Number)]
-// texte-ausnahme-ende
 
 namespace StundenplanWidget
 {
-    /// Version des .NET Framework, als die sich das Programm meldet (siehe oben).
-    static class FrameworkVersion { public const string Number = "4.7.2"; }
-
     static class Program
     {
         [DllImport("user32.dll")]
@@ -39,6 +31,9 @@ namespace StundenplanWidget
                     MessageBox.Show(Texte.WinLaeuftBereits, Texte.AppNameKurz);
                     return;
                 }
+                // Wie unter .NET Framework: Fenster ohne eigene Schrift (Info) nehmen Microsoft Sans Serif 8,25 pt statt Segoe UI 9 pt,
+                // das .NET 8 sonst einsetzt – das Aussehen bleibt gleich (GU-2).
+                Application.SetDefaultFont(new System.Drawing.Font("Microsoft Sans Serif", 8.25f));
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.ThreadException += delegate (object s, ThreadExceptionEventArgs e) { Log(e.Exception); };
