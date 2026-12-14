@@ -19,6 +19,7 @@ Was erzeugt wird (WURZEL = Ordner des Repos), je Eintrag eine Funktion in ERZEUG
   gemeinsam/faelle/regeln.json     Regeln der Referenz mit festem „jetzt“
   gemeinsam/faelle/auslesen.json   Parser, Rohantworten von WebUntis → Modell
   gemeinsam/faelle/feste.json      Kalender und aktives Design je Tag 2023–2035
+  gemeinsam/faelle/anordnung.json  Größe je Widget (Rundung auf ganze Pixel) und Anordnung auf einem wählbaren Bildschirm
   linux/texte.py, Texte.kt, texte.xml, Texte.swift, Texte.cs
                                    die Texte aus gemeinsam/texte.json (tools/gemeinsam_texte.py) – nur die Dateien,
                                    die es schon gibt; eine Umstellung legt ihre Datei an
@@ -36,8 +37,11 @@ from typing import Any, Callable
 
 WURZEL = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(WURZEL / "linux"))
+import bildschirm  # noqa: E402
 import feste  # noqa: E402
+import konfig  # noqa: E402
 import untis as u  # noqa: E402
+import widgets  # noqa: E402
 sys.path.insert(0, str(WURZEL / "tools"))
 import gemeinsam_texte  # noqa: E402  (die Texte aus gemeinsam/texte.json, RF-6)
 
@@ -842,6 +846,124 @@ def feste_tage() -> dict:
     return doc
 
 
+# =========================================================================== Größe und Bildschirme
+def mon(nummer: int, breite: int, hoehe: int, x: int, y: int, haupt: bool = False, skalierung: int = 100, leiste_oben: int = 0) -> dict:
+    """Ein Bildschirm der Eingabe: Auflösung (px), Lage auf dem Desktop (linke obere Ecke, der Hauptbildschirm braucht nicht
+    bei 0, 0 zu liegen), Skalierung in Prozent und Höhe der Leiste oben (der Arbeitsbereich beginnt dort)."""
+    return {"nummer": nummer, "breite": breite, "hoehe": hoehe, "x": x, "y": y, "haupt": haupt, "skalierung": skalierung,
+            "leiste_oben": leiste_oben}
+
+
+def monitore(eingabe: list) -> list:
+    """Eingabe → bildschirm.Monitor, in der Reihenfolge der Liste (so liefert sie das System)."""
+    return [bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"], m["leiste_oben"])
+            for i, m in enumerate(eingabe)]
+
+
+def bildschirm_ergebnis(eingabe: list, gespeichert: str) -> dict:
+    mons = monitore(eingabe)
+    haupt = bildschirm.main_monitor(mons)
+    wirksam, gefunden = bildschirm.choose(mons, gespeichert)
+    if wirksam is None:   # das System nennt keinen Bildschirm (kein xrandr, kein Wayland-Compositor mit Angaben)
+        return {"liste": [], "wirksam": None}
+    return {"liste": [{"nummer": bildschirm.number(mons, m), "schluessel": "" if m is haupt else bildschirm.key(m, haupt),
+                       "lage": "" if m is haupt else bildschirm.position(m, haupt)} for m in bildschirm.ordered(mons)],
+            "wirksam": {"nummer": bildschirm.number(mons, wirksam), "gefunden": gefunden}}
+
+
+def anordnung() -> dict:
+    doc: dict[str, Any] = {
+        "beschreibung": "Größe je Widget und Anordnung auf einem wählbaren Bildschirm (Referenz: linux/konfig.py, "
+                        "linux/bildschirm.py, linux/widgets.py; Regeln in docs/DESIGN.md, „Größe und Bildschirme“). "
+                        "groesse: bereich (70 bis 130 %, Schritt 5, Vorgabe 100), normieren (Eingabe der Einstellung → "
+                        "gespeicherte Größe; alles, was keine Zahl ist, ergibt 100) und pixel (wert × prozent / 100 auf ganze "
+                        "Pixel, ab .5 aufwärts). bildschirme: aus der Liste der Bildschirme des Systems (haupt = der "
+                        "Hauptbildschirm) je Bildschirm Nummer (Hauptbildschirm 1, die übrigen in der Reihenfolge der "
+                        "Liste), schluessel (Auflösung und Lage zum Hauptbildschirm, der Hauptbildschirm: leer) und lage "
+                        "(links, rechts, oben, unten) sowie der Bildschirm, der für den gespeicherten Schlüssel gilt (leer "
+                        "oder nicht da: der Hauptbildschirm, gefunden false nur bei einem Schlüssel, der fehlt). anordnung: "
+                        "Zeile, Spalte oder Block auf dem gewählten Bildschirm, mit seinem Arbeitsbereich (Bildschirm ohne die "
+                        "Leiste oben) und seiner Skalierung: rand = Abstand zum Rand = Abstand zwischen den Widgets = "
+                        "24 px × Skalierung. fenster: Breite und Höhe der Fenster (so groß, wie sie auf diesem Bildschirm "
+                        "gezeichnet werden); ergebnis.ecken: linke obere Ecke je Fenster auf dem Desktop; null bei „frei“. "
+                        "Erzeugt von tools/gemeinsam.py – nicht von Hand ändern.",
+        "version": 1,
+    }
+    # ---- Größe
+    doc["groesse"] = {
+        "bereich": {"min": konfig.SCALE_MIN, "max": konfig.SCALE_MAX, "schritt": konfig.SCALE_STEP, "vorgabe": konfig.SCALE_DEFAULT},
+        "normieren": [{"eingabe": e, "ergebnis": konfig.norm_scale(e)} for e in (
+            100, 70, 130, 85, 90, 87, 88, 102, 103, 69, 131, 0, -50, 1000, 82.5, None, "abc", True, [])],
+        "pixel": [{"prozent": p, "wert": v, "ergebnis": konfig.scaled(v, p)} for p in (80, 100, 130)
+                  for v in (0, 1, 5, 6, 9, 14, 15, 17, 24, 25, 34, 42, 320, 352)],
+    }
+
+    # ---- Bildschirme: Lage, Schlüssel, Wahl
+    haupt = mon(1, 1920, 1080, 0, 0, True)
+    rechts = mon(2, 2560, 1440, 1920, 0)
+    links = mon(2, 1920, 1080, -1920, 0)
+    oben = mon(2, 1920, 1080, 0, -1080)
+    unten = mon(2, 1920, 1080, 0, 1080)
+    gleich1, gleich2 = mon(2, 1920, 1080, 1920, 0), mon(3, 1920, 1080, 3840, 0)
+    faelle = [("ein_bildschirm", [haupt], ""),
+              ("zweiter_rechts", [haupt, rechts], ""),
+              ("zweiter_rechts_gewaehlt", [haupt, rechts], "2560x1440+1920+0"),
+              ("zweiter_links_gewaehlt", [haupt, links], "1920x1080-1920+0"),
+              ("zweiter_oben_gewaehlt", [haupt, oben], "1920x1080+0-1080"),
+              ("zweiter_unten_gewaehlt", [haupt, unten], "1920x1080+0+1080"),
+              ("gleiche_monitore_unterscheidbar", [haupt, gleich1, gleich2], "1920x1080+3840+0"),
+              ("gespeicherter_fehlt", [haupt], "2560x1440+1920+0"),
+              ("gespeicherter_fehlt_wiederkehr_mit_anderer_lage", [haupt, mon(2, 2560, 1440, -2560, 0)], "2560x1440+1920+0"),
+              ("hauptbildschirm_liegt_nicht_bei_null", [mon(1, 1920, 1080, 1920, 0, True), mon(2, 1920, 1080, 0, 0),
+                                                         mon(3, 1920, 1080, 3840, 0)], "1920x1080-1920+0"),
+              ("hauptbildschirm_nicht_zuerst_in_der_liste", [mon(1, 1920, 1080, 0, 0), mon(2, 2560, 1440, 1920, 0, True)],
+               "1920x1080-1920+0"),
+              ("schluessel_des_hauptbildschirms_gilt_nicht", [haupt, rechts], "1920x1080+0+0"),
+              ("diagonal_waagrecht_gewinnt", [haupt, mon(2, 1920, 1080, 1920, 1080)], "1920x1080+1920+1080"),
+              ("ohne_bildschirme", [], "")]
+    doc["bildschirme"] = [{"name": n, "bildschirme": b, "gespeichert": g, "ergebnis": bildschirm_ergebnis(b, g)} for n, b, g in faelle]
+
+    # ---- Anordnung auf dem gewählten Bildschirm
+    drei = [[352, 300], [352, 500], [352, 200]]
+    sechs = [[352, 300]] * 6
+
+    def an(name, eingabe, gespeichert, layout, seite, spalten, fenster):
+        mons = monitore(eingabe)
+        wirksam, gefunden = bildschirm.choose(mons, gespeichert)
+        w = bildschirm.with_inset(wirksam, wirksam.inset_top)
+        ecken = widgets.arranged_windows(layout, seite, spalten, [tuple(f) for f in fenster], w)
+        rand = konfig.scaled(widgets.RAND, w.scale)
+        return {"name": name, "bildschirme": eingabe, "gespeichert": gespeichert, "layout": layout, "seite": seite,
+                "spalten": spalten, "fenster": fenster,
+                "ergebnis": {"bildschirm": bildschirm.number(mons, wirksam), "gefunden": gefunden, "rand": rand,
+                             "ecken": None if ecken is None else [list(e) for e in ecken]}}
+    leiste = mon(1, 1920, 1080, 0, 0, True, 100, 32)
+    doc["anordnung"] = [
+        an("hauptbildschirm_zeile_rechts", [leiste], "", "zeile", "rechts", 2, drei),
+        an("hauptbildschirm_spalte_links", [leiste], "", "spalte", "links", 2, drei),
+        an("hauptbildschirm_block_rechts", [leiste], "", "block", "rechts", 2, drei),
+        an("hauptbildschirm_zeile_mitte", [leiste], "", "zeile", "mitte", 2, drei),
+        an("zweiter_links_gewaehlt_spalte_links", [leiste, links], "1920x1080-1920+0", "spalte", "links", 2, drei),
+        an("zweiter_rechts_gewaehlt_block_mitte", [leiste, rechts], "2560x1440+1920+0", "block", "mitte", 2, drei),
+        an("zweiter_rechts_gewaehlt_zeile_rechts", [leiste, rechts], "2560x1440+1920+0", "zeile", "rechts", 2, drei),
+        an("zweiter_oben_gewaehlt_zeile_links", [leiste, oben], "1920x1080+0-1080", "zeile", "links", 2, drei),
+        an("zweiter_unten_gewaehlt_spalte_rechts", [leiste, unten], "1920x1080+0+1080", "spalte", "rechts", 2, drei),
+        # eine Spalte bricht um, wo der Bildschirm nicht hoch genug ist – und nicht, wo er höher ist
+        an("sechs_spalte_rechts_auf_dem_hauptbildschirm", [leiste, rechts], "", "spalte", "rechts", 2, sechs),
+        an("sechs_spalte_rechts_auf_dem_hoeheren_bildschirm", [leiste, rechts], "2560x1440+1920+0", "spalte", "rechts", 2, sechs),
+        # ein Bildschirm mit anderer Skalierung: Rand und Abstand wachsen mit (36 px bei 150 %), die Fenster sind dort größer
+        an("anderer_massstab_zeile_links", [leiste, mon(2, 1920, 1080, 1920, 0, False, 150)], "1920x1080+1920+0", "zeile", "links", 2,
+           [[528, 450], [528, 750], [528, 300]]),
+        an("anderer_massstab_125_spalte_rechts", [leiste, mon(2, 2560, 1440, 1920, 0, False, 125, 40)], "2560x1440+1920+0", "spalte",
+           "rechts", 2, [[440, 375], [440, 500], [440, 250]]),
+        an("bildschirm_fehlt_zeile_rechts", [leiste], "2560x1440+1920+0", "zeile", "rechts", 2, drei),
+        an("leere_einstellung_mit_zwei_bildschirmen", [leiste, rechts], "", "zeile", "rechts", 2, drei),
+        an("frei_bleibt_stehen", [leiste, rechts], "2560x1440+1920+0", "frei", "rechts", 2, drei),
+        an("ohne_widgets", [leiste], "", "zeile", "rechts", 2, []),
+    ]
+    return doc
+
+
 # =========================================================================== Erzeugen und Prüfen
 def erzeuger() -> dict[Path, Callable[[], bytes]]:
     """Datei → Inhalt, den sie haben soll. Weitere Erzeuger kommen hier dazu."""
@@ -849,6 +971,7 @@ def erzeuger() -> dict[Path, Callable[[], bytes]]:
         FAELLE / "regeln.json": lambda: schreiben(regeln()).encode("utf-8"),
         FAELLE / "auslesen.json": lambda: schreiben(auslesen()).encode("utf-8"),
         FAELLE / "feste.json": lambda: schreiben(feste_tage()).encode("utf-8"),
+        FAELLE / "anordnung.json": lambda: schreiben(anordnung()).encode("utf-8"),
     }
     # Texte: die erzeugten Dateien der Plattformen, die schon eine haben (eine Umstellung legt ihre Datei selbst an,
     # `python3 tools/gemeinsam_texte.py --anlegen <plattform>`)

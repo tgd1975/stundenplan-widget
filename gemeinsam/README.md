@@ -20,6 +20,9 @@ gemeinsam/
                        parse_absence und die Stunden aus webuntis/ (Rohantwort + Stundenraster)
     feste.json         Kalender je Jahr 2023–2035 (Advent, Chanukka, Ramadan, Zuckerfest), Geburtstage und je
                        Einstellung für jeden Tag das aktive Design und Schmuckbild (als Zeiträume)
+    anordnung.json     Größe und Bildschirme (Desktop): `groesse` (normieren, Pixel runden), `bildschirme` (Auswahl
+                       des Bildschirms aus dem Schlüssel, Lage, fehlender Bildschirm) und `anordnung` (Ecken der Widgets
+                       je Anordnung, Bildschirm und Maßstab) – Regeln in `docs/DESIGN.md`, „Größe und Bildschirme“
     diagnose.json      Testfälle der Anonymisierung (SI-7)
     webuntis/          Rohantworten von WebUntis (timetable.json, timegrid.json)
 ```
@@ -31,7 +34,8 @@ gemeinsam/
   passt; der Linux-Job der CI ruft es auf. Die Dateien nie von Hand ändern.
 - **Lesen:** jede Plattform mit einem kleinen Test. Linux: `linux/test_gemeinsam.py`. Android, Apple und Windows
   folgen in eigenen Schritten. Die Tests rechnen die Eingaben mit der eigenen Umsetzung und vergleichen mit
-  `ergebnis`.
+  `ergebnis`. `anordnung.json` liest bisher nur Linux (`linux/test_gemeinsam.py`, Klasse `Anordnung`); Mac (GU-7) und Windows
+  (GU-8) folgen, Android und iPhone sind nicht betroffen (Größe bestimmt dort das System).
 - **Betroffen:** `gemeinsam/` lässt die Jobs aller Plattformen laufen (`tools/ci_betroffen.py`).
 
 ## Schreibweise

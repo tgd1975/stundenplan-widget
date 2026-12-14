@@ -36,6 +36,18 @@ enum Texte {
     static let bereichStundenplan = "Stundenplan"
     static let bereichTests = "Tests"
     static let bereichUebersicht = "Übersicht"
+    #if !os(iOS)
+    static let bildschirmLageLinks = "links vom Hauptbildschirm"
+    #endif
+    #if !os(iOS)
+    static let bildschirmLageOben = "über dem Hauptbildschirm"
+    #endif
+    #if !os(iOS)
+    static let bildschirmLageRechts = "rechts vom Hauptbildschirm"
+    #endif
+    #if !os(iOS)
+    static let bildschirmLageUnten = "unter dem Hauptbildschirm"
+    #endif
     static let designDschungel = "Dschungel"
     static let designEinhorn = "Einhorn"
     static let designGoth = "Goth"
@@ -104,6 +116,28 @@ enum Texte {
     #endif
     static let einstBereiche = "Bereiche"
     #if !os(iOS)
+    static let einstBildschirm = "Bildschirm"
+    #endif
+    #if !os(iOS)
+    static func einstBildschirmFehlt(_ n: Int) -> String {
+        "Bildschirm \(n) (nicht angeschlossen)"
+    }
+    #endif
+    #if !os(iOS)
+    static let einstBildschirmFehltHinweis = "Solange er fehlt, ordnen die Widgets auf dem Hauptbildschirm an."
+    #endif
+    #if !os(iOS)
+    static let einstBildschirmHaupt = "Hauptbildschirm"
+    #endif
+    #if !os(iOS)
+    static let einstBildschirmHinweis = "Zeile, Spalte und Block ordnen auf diesem Bildschirm an."
+    #endif
+    #if !os(iOS)
+    static func einstBildschirmZeile(_ n: Int, _ aufloesung: String, _ lage: String) -> String {
+        "Bildschirm \(n) · \(aufloesung) · \(lage)"
+    }
+    #endif
+    #if !os(iOS)
     static let einstBreiteNeuerWidgets = "Breite neuer Widgets"
     #endif
     static func einstDebugStundenplan(_ version: String) -> String {
@@ -141,6 +175,17 @@ enum Texte {
     static let einstGeburtstagPlatzhalter = "TT.MM. oder TT.MM.JJJJ"
     static let einstGeburtstagUngueltig = "Bitte als TT.MM. oder TT.MM.JJJJ eingeben."
     static let einstGeleseneAusblenden = "Gelesene ausblenden"
+    #if !os(iOS)
+    static let einstGroesse = "Größe"
+    #endif
+    #if !os(iOS)
+    static let einstGroesseHinweis = "Schrift, Zeilen, Abstände und Breite wachsen gemeinsam; der Umbruch bleibt gleich."
+    #endif
+    #if !os(iOS)
+    static func einstGroesseProzent(_ n: Int) -> String {
+        "\(n) %"
+    }
+    #endif
     static let einstGrunddesign = "Hintergrund"
     #if !os(iOS)
     static let einstGrunddesignDunkel = "Dunkel"
@@ -271,7 +316,16 @@ enum Texte {
     }
     static let einstRamadanVerschieben = "Ramadan verschieben (Tage)"
     static let einstRamadanWieBerechnet = "wie berechnet"
+    #if !os(iOS)
+    static let einstReiterAllgemein = "Allgemein"
+    #endif
+    #if !os(iOS)
+    static let einstReiterAnordnung = "Anordnung"
+    #endif
     static let einstReiterAnzeige = "Anzeige"
+    #if !os(iOS)
+    static let einstReiterDarstellung = "Darstellung"
+    #endif
     static let einstReiterKinder = "Kinder"
     static let einstReiterWidgets = "Widgets"
     static let einstReiterZugaenge = "Zugänge"
@@ -635,12 +689,21 @@ enum Texte {
     static let menueFenster = "Fenster"
     #endif
     #if !os(iOS)
+    static let menueGroesse100 = "100 %"
+    #endif
+    #if !os(iOS)
+    static let menueGroesser = "Größer"
+    #endif
+    #if !os(iOS)
     static let menueImmerImVordergrund = "Immer im Vordergrund"
     #endif
     #if !os(iOS)
     static func menueKindMitKlasse(_ name: String, _ klasse: String) -> String {
         "\(name) (\(klasse))"
     }
+    #endif
+    #if !os(iOS)
+    static let menueKleiner = "Kleiner"
     #endif
     #if !os(iOS)
     static let menueSchliessen = "Schließen"
