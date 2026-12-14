@@ -1,7 +1,8 @@
 # Gesamtumsetzung: echte Windows-Widgets, Größe und Bildschirme, Sperrbildschirm, Abdeckung
 
-Stand 2026-12-14, **entschieden** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden. Nichts ist
-umgesetzt; die Umsetzung beginnt erst auf sein Wort („umsetzen“).
+Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
+Umsetzung freigegeben („umsetzen“). Läuft: Welle 1 – GU-1 (Windows-Probe), GU-2 (Windows auf .NET 8), GU-6
+(Größe und Bildschirme: Regeln und Linux). Fertig: noch nichts. Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
 (TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines
@@ -232,8 +233,8 @@ So laufen die Schritte nebeneinander (Besitzer, 2026-12-14: „können wir bei d
 - Die Windows-Spur (GU-2, GU-4, GU-5, GU-8) ist eine Kette und bestimmt die Gesamtdauer.
 - `TODO.md`, `ci.yml` und `gemeinsam/texte.json` ändern mehrere Schritte: Die Regie gibt die Merges der Reihe
   nach frei; wer später dran ist, holt `main` vorher in den Branch.
-- GU-5 (Paket und Store) wartet auf das Store-Konto des Besitzers und die erste Einreichung von Hand. Steht
-  es, wird GU-8 vorgezogen.
+- GU-5 (Paket und Store) braucht die erste Einreichung von Hand (das Store-Konto steht seit 2026-12-14). Fehlt
+  sie, wird GU-8 vorgezogen.
 - GU-9 und GU-10 hängen an nichts und können früher laufen, wenn ein Umsetzer frei ist.
 
 ### Risiken
@@ -272,6 +273,6 @@ So laufen die Schritte nebeneinander (Besitzer, 2026-12-14: „können wir bei d
   bleibt Sache des Systems (ANE-4); Zielwerte der Abdeckung wie in TCS-2 (TCE-2).
 - Was die Probe GU-1 klärt (GUB-4).
 - Für GU-5 braucht es ein Entwicklerkonto des Besitzers im Microsoft Store (kostenlos, mit Ausweis und
-  Selfie) und die erste Einreichung von Hand; das wird eine Todo-Zeile, sobald die Umsetzung beginnt.
+  Selfie; angelegt am 2026-12-14, TD-105) und die erste Einreichung von Hand.
 - Signatur über die SignPath Foundation, damit das MSIX auch ohne Store installierbar wäre: nicht Teil dieses
   Konzepts, möglich nach GU-5.
