@@ -66,9 +66,9 @@ kein Text dazu.
 === "Linux"
 
     1. Öffne im App-Menü **Stundenplan-Widget**.
-    2. Wähle auf der Seite **Anzeige** unter **Design** deine Farben.
+    2. Wähle im Reiter **Darstellung** unter **Design** deine Farben.
     3. Wähle dort unter **Feste** dein Fest.
-    4. Den Geburtstag trägst du auf der Seite **Kinder** ein.
+    4. Den Geburtstag trägst du im Reiter **Zugänge** bei den Kindern ein.
 
     <div class="sw-einstellung" markdown>
     ![Einstellungen unter Linux: der Reiter Darstellung mit der Auswahl des Designs und des Fests](../assets/bilder/linux-einstellung_design-standard-hell.png#only-light)

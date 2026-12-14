@@ -9,6 +9,7 @@ sie werden nirgends beim Import in Konstanten kopiert. Geschrieben wird atomar u
 import dataclasses
 import datetime as dt
 import json
+import math
 import os
 import sys
 import threading
@@ -77,7 +78,7 @@ def norm_scale(value) -> int:
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         return SCALE_DEFAULT
     try:
-        steps = (int(value) + SCALE_STEP // 2) // SCALE_STEP * SCALE_STEP
+        steps = math.floor(value / SCALE_STEP + 0.5) * SCALE_STEP   # Kommazahlen werden gerundet, nicht abgeschnitten
     except (ValueError, OverflowError):   # nan, inf
         return SCALE_DEFAULT
     return max(SCALE_MIN, min(SCALE_MAX, steps))

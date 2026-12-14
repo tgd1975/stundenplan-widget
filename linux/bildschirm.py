@@ -85,7 +85,7 @@ POSITION_TEXT = {LINKS: texte.BILDSCHIRM_LAGE_LINKS, RECHTS: texte.BILDSCHIRM_LA
 
 
 def describe(mons: List[Monitor], m: Monitor) -> str:
-    """„Bildschirm 2: 2560 × 1440, rechts vom Hauptbildschirm“."""
+    """„Bildschirm 2 · 2560 × 1440 · rechts vom Hauptbildschirm“."""
     main = main_monitor(mons)
     return texte.einst_bildschirm_zeile(number(mons, m), f"{m.width} × {m.height}", POSITION_TEXT[position(m, main)])
 

@@ -320,8 +320,12 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   berücksichtigt wird nur der obere Rand). Unter Wayland sieht Linux nur, was XWayland meldet; ohne Angabe gilt der
   Hauptbildschirm. Linux rechnet in Abständen zum Rand des Conky-Fensters und bricht deshalb bis zu 32 px früher
   um als Windows und Mac (die Fälle meiden diese Grenze). Es gibt kein Menü je Widget (Conky-Fenster sind Dock-Fenster
-  ohne Bedienung): „Größer“, „Kleiner“ und „100 %“ gibt es nur als Auswahl im Reiter Widgets; Linux speichert sofort
+  ohne Bedienung): die Größe stellt ein Zahlenfeld (70 bis 130, Schritt 5) im Reiter Widgets ein, „Größer“, „Kleiner“ und „100 %“ gibt es
+  nicht; Linux speichert sofort
   und hat deshalb keine Knöpfe „Speichern“ und „Abbrechen“ unter den Reitern.
+  Bei „Frei“ gibt es unter Linux keinen Bildschirm je Widget (Conky-Fenster lassen sich nicht ziehen): jedes Widget behält
+  seinen Platz (Ecke, Abstände), der gewählte Bildschirm gilt aber für alle Widgets; fehlt er, gilt der Hauptbildschirm.
+  Eine geänderte Bildschirmaufstellung ordnet Linux beim nächsten Lauf der Widgets neu an (nach 30 bis 60 Sekunden).
 
 - **Unlesbare Einstellungsdatei (Windows):** ist `config.txt` gesperrt oder beschädigt, meldet Windows das und beendet sich,
   ohne etwas zu überschreiben; die anderen Plattformen starten mit leerer Einstellung. Unter Windows lägen die Zugänge

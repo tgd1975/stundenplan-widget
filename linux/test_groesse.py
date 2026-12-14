@@ -6,6 +6,7 @@ Die Fälle, die auch Mac und Windows bestehen müssen, stehen in gemeinsam/faell
 import os
 import re
 import shutil
+import stat
 import subprocess
 import unittest
 from unittest import mock
@@ -14,6 +15,7 @@ import test_hilfe  # noqa: F401  – zuerst: legt die Test-Ordner an, bevor die 
 from test_hilfe import sandbox  # noqa: E402
 import bildschirm  # noqa: E402
 import conky  # noqa: E402
+import einstellungen as ui  # noqa: E402
 import konfig  # noqa: E402
 import texte  # noqa: E402
 import widgets  # noqa: E402
@@ -287,6 +289,9 @@ class Anordnen(unittest.TestCase):
         konfig.write_private(konfig.pfade.cache_dir / widgets.HEIGHTS_FILE_NAME, '{"uebersicht": {"korrektur": 40, "geschaetzt": 99}}')
         widgets.update_widget(cfg, a, scale=90)
         self.assertEqual({}, widgets.height_corrections())
+        datei = konfig.pfade.cache_dir / widgets.HEIGHTS_FILE_NAME
+        self.assertEqual(0o600, stat.S_IMODE(datei.stat().st_mode))     # SI-6: auch die neu geschriebene Datei bleibt privat
+        self.assertEqual(0o700, stat.S_IMODE(datei.parent.stat().st_mode))
 
     def test_texte(self):
         self.assertEqual("85 %", texte.einst_groesse_prozent(85))
@@ -295,3 +300,28 @@ class Anordnen(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(ui.Gtk, "GTK 4 und libadwaita fehlen")
+class Auswahl(unittest.TestCase):
+    """Die Auswahl „Bildschirm“ im Einstellungsfenster (ohne Fenster: screen_choices braucht nur die Einstellung)."""
+
+    def choices(self, xrandr, screen="", nr=0):
+        cfg = konfig.Config(screen=screen, screenNr=nr)
+        with mock.patch.object(bildschirm, "monitors", return_value=bildschirm.parse_monitors(xrandr)):
+            return ui.MainWindow.screen_choices(mock.Mock(cfg=cfg))
+
+    def test_haupt_und_weitere(self):
+        choices, fehlt = self.choices(ZWEI)
+        self.assertFalse(fehlt)
+        self.assertEqual([("", 0, "Hauptbildschirm"),
+                          ("1920x1080+2560+0", 2, "Bildschirm 2 · 1920 × 1080 · rechts vom Hauptbildschirm")], choices)
+
+    def test_fehlender_bleibt_stehen(self):
+        choices, fehlt = self.choices(EIN_BILDSCHIRM, "1920x1080+2560+0", 2)
+        self.assertTrue(fehlt)
+        self.assertEqual([("", 0, "Hauptbildschirm"), ("1920x1080+2560+0", 2, "Bildschirm 2 (nicht angeschlossen)")], choices)
+
+    def test_gespeicherter_da(self):
+        _, fehlt = self.choices(ZWEI, "1920x1080+2560+0", 2)
+        self.assertFalse(fehlt)

@@ -893,7 +893,7 @@ def anordnung() -> dict:
     doc["groesse"] = {
         "bereich": {"min": konfig.SCALE_MIN, "max": konfig.SCALE_MAX, "schritt": konfig.SCALE_STEP, "vorgabe": konfig.SCALE_DEFAULT},
         "normieren": [{"eingabe": e, "ergebnis": konfig.norm_scale(e)} for e in (
-            100, 70, 130, 85, 90, 87, 88, 102, 103, 69, 131, 0, -50, 1000, 82.5, None, "abc", True, [])],
+            100, 70, 130, 85, 90, 87, 88, 102, 103, 69, 131, 0, -50, 1000, 82.4, 82.5, 82.6, 127.6, None, "abc", True, [])],
         "pixel": [{"prozent": p, "wert": v, "ergebnis": konfig.scaled(v, p)} for p in (80, 100, 130)
                   for v in (0, 1, 5, 6, 9, 14, 15, 17, 24, 25, 34, 42, 320, 352)],
     }
