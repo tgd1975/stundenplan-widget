@@ -23,18 +23,24 @@ Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Andr
 
 ## Installation
 
-**Variante A – fertige EXE:** `StundenplanWidget.exe` starten. Windows SmartScreen meldet
-eventuell „Unbekannter Herausgeber“ (die Datei ist nicht signiert) → „Weitere
-Informationen“ → „Trotzdem ausführen“.
+**Variante A – fertige ZIP:** `StundenplanWidget-Windows-….zip` entpacken (ganz, nicht nur die EXE) und
+`StundenplanWidget.exe` starten. Die ZIP bringt die Laufzeit (.NET 8) selbst mit, du musst nichts
+installieren. Sie ist deshalb rund 60 MB groß. Windows SmartScreen meldet eventuell „Unbekannter
+Herausgeber“ (die Datei ist nicht signiert) → „Weitere Informationen“ → „Trotzdem ausführen“.
 
-**Variante B – selbst kompilieren (empfohlen, wenn SmartScreen stört):**
-`build.cmd` doppelklicken. Das nutzt den in Windows enthaltenen C#-Compiler von
-.NET Framework 4.x, es muss nichts installiert werden. Ergebnis: `StundenplanWidget.exe`
-im selben Ordner. Die Schmuckbilder für Jahreszeiten und Feste werden in die EXE
-eingebettet; `build.cmd` nimmt sie aus `decor\` (Release-ZIP) oder `..\assets\decor\` (Repository).
-`build.cmd /ci` läuft ohne Pause und liefert bei Fehlern den Rückgabewert 1 (für automatische Builds).
+**Variante B – selbst bauen (empfohlen, wenn SmartScreen stört):** das [.NET-8-SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
+installieren, den Quelltext (dieses Repository) laden und im Ordner `windows` aufrufen:
 
-Voraussetzung: Windows 10 oder 11 (enthält .NET Framework 4.8).
+```bat
+dotnet publish StundenplanWidget.csproj -c Release -r win-x64 --self-contained true -o paket
+```
+
+Ergebnis: der Ordner `paket` mit `StundenplanWidget.exe` und der Laufzeit, wie in der ZIP. Ohne `-r … --self-contained`
+(`dotnet build StundenplanWidget.csproj -c Release`) entsteht eine kleinere EXE, die ein installiertes .NET 8
+(Desktop-Laufzeit) braucht. Die Schmuckbilder für Jahreszeiten und Feste werden aus `..\assets\decor\` in die EXE
+eingebettet. Die Abhängigkeit (DPAPI-Paket von Microsoft) steht mit fester Version in `StundenplanWidget.packages.lock.json`.
+
+Voraussetzung: Windows 10 (ab Version 1607) oder 11, 64-Bit. Unter Windows auf ARM läuft das Programm emuliert.
 
 ## Einrichtung
 
@@ -114,7 +120,7 @@ Symbol, Name und Version, Beschreibung („stundenplan-widget ist ein eigenes Pr
 Marken der Untis GmbH.“ – „Keine Werbung, kein Tracking, keine Server außer WebUntis.“), Links zur Website, zur Anleitung für Windows, zum Quelltext, zu
 „Problem melden“ und „Auf meinem Gerät geprüft“ (öffnet die Vorlage `geraet.yml` schon ausgefüllt: Plattform, Gerät aus den
 BIOS-Angaben, Windows-Version, Version; `AboutInfo.DeviceLink`; alle in der Tintenfarbe `accent`), dann © 2026 tgd1975 mit MIT-Lizenz (Text unter „Lizenztext anzeigen“).
-Unter **Fehlerbehandlung** stehen die Versionen von Widget, Windows und .NET Framework – ohne Namen, Schulen oder
+Unter **Fehlerbehandlung** stehen die Versionen von Widget, Windows und .NET (die Laufzeit des Programms) – ohne Namen, Schulen oder
 Zugänge – mit einem Knopf zum Kopieren. Die Version trägt die CI beim Release in die EXE ein (`Program.cs`); eine selbst
 gebaute EXE zeigt die dort stehende.
 
@@ -186,14 +192,17 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   nächsten Speichern alle Zugänge verloren).
 - Eine Sitzung je Zugang: Abruf im Hintergrund, „Verbindung testen“ und Diagnose warten aufeinander (Sperre je Zugang,
   `SessionLock.cs`), das Konto hat nie zwei Sitzungen gleichzeitig.
-- Der Test-Build (`/define:MOCK`, nur `tests\ci.cmd` und die Befehle in `docs/entwicklung/bauen.md`) erlaubt als einzige
-  Ausnahme `http://127.0.0.1`; die ausgelieferte `StundenplanWidget.exe` enthält sie nicht (SI-5).
-- Verbindungen nur über `https://` (TLS 1.2 und 1.3); eine Adresse mit `http://` wird abgelehnt.
+- Der Test-Build (`MOCK`, nur das Testprojekt `tests\StundenplanWidget.Tests.csproj`) erlaubt als einzige
+  Ausnahme `http://127.0.0.1`; die ausgelieferte `StundenplanWidget.exe` enthält sie nicht (SI-5). Die CI prüft das am Paket.
+- Verbindungen nur über `https://` (TLS 1.2 und 1.3 ausdrücklich eingestellt, nicht der Systemstandard); eine Adresse mit
+  `http://` wird abgelehnt. Zertifikat und Rechnername prüft Windows.
 - Letzter Stand je Zugang in `cache-<id>.json` → Anzeige auch offline nach Neustart.
 - Autostart: Registry-Eintrag unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`.
 - Fehlerprotokoll bei Abstürzen: `%APPDATA%\StundenplanWidget\error.log`.
-- Quelltext (C# 5, ohne Zusatzbibliotheken, flach in `src/`), geteilt in einen **Kern** ohne WinForms und System.Drawing
-  und die **Oberfläche**. Kern: `Model.cs` (Datenmodell, JSON), `RawJson.cs` (Zahlen der Antworten als Text),
+- Quelltext (C# für .NET 8, WinForms; einzige Abhängigkeit ist das Paket `System.Security.Cryptography.ProtectedData` von Microsoft
+  für DPAPI; flach in `src/`), geteilt in einen **Kern** ohne WinForms und System.Drawing und die **Oberfläche**. Projekte:
+  `StundenplanWidget.csproj` (die App), `kern/Kern.csproj` (nur der Kern, wird in der CI gebaut), `tests/StundenplanWidget.Tests.csproj`
+  (alle Tests) und `tests/kern/KernTests.csproj` (der Kern mit seinen Tests, läuft auch unter Linux). Kern: `Model.cs` (Datenmodell, JSON), `RawJson.cs` (Zahlen der Antworten als Text),
   `UntisSession.cs` (JSON-RPC, REST, Sitzung), `UntisApi.cs` (Abruf eines Zugangs), `Fetch.cs` (Abruf aller Zugänge),
   `Parse.cs` (Parser), `Logic.cs` (Tageslogik, Listen und ihre Zeilen, Übersicht, Nächste Stunde, Stand), `Present.cs` (was ein Widget
   zeigt, als reines Modell mit Tönen), `Refresh.cs` (wann geladen wird), `Palette.cs` (Farben aus
@@ -202,7 +211,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   (Sperre je Zugang), `Diagnose.cs` (anonymisierte Diagnose), `AboutInfo.cs` (Version, Lizenz, Systemangaben),
   `Texte.cs` (erzeugt aus `gemeinsam/texte.json`, nicht von Hand ändern). Oberfläche: `Program.cs` (Start,
   Fehlerprotokoll), `App.cs` (Infobereich, Abruf, Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster),
-  `Painter.cs` (zeichnet ein `Present`-Modell auf ein `Graphics`), `SettingsForm.cs` (Dialoge), `About.cs` (Info).
+  `Painter.cs` (zeichnet ein `Present`-Modell auf ein `Graphics`; Größe in Prozent und Skalierung des Bildschirms bekommt er vom Aufrufer), `SettingsForm.cs` (Dialoge), `About.cs` (Info).
 - Symbol: `app.ico` stammt aus `docs/gestaltung/app-symbol.svg` (PNG in 16, 24, 32, 48, 64, 128 und 256 px); neu erzeugen
   mit einem SVG-Renderer, der die Datei in diesen Größen als PNG schreibt, und die PNGs zu einer ICO-Datei zusammenfügen
   (zum Beispiel `convert 16.png … 256.png app.ico`). Das Ersatzsymbol in `App.cs` (`DrawAppSymbol`) zeichnet dieselben Formen.
@@ -223,7 +232,7 @@ Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gem
 `tests/Gemeinsam.cs`), `Palette` gegen `docs/gestaltung/tokens.json`, `Present` (was ein Widget zeigt, Töne) und `Refresh` (wann
 geladen wird, darunter: nach „Benutzername oder Passwort falsch“ und „Schule nicht gefunden“ kein automatischer Abruf, alter Stand
 bleibt). `tests/Bilder.cs` zeichnet alle Widget-Arten (dazu „Nächste Stunde“ in der Pause und nach der letzten Stunde, und drei Designs) hell und dunkel in Bitmaps, wenn `STUNDENPLAN_BILDER` auf
-einen Ordner zeigt; `tests\ci.cmd` übersetzt außerdem den Kern allein ohne WinForms und System.Drawing. Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
+einen Ordner zeigt; `tests\ci.cmd` baut außerdem den Kern allein ohne WinForms und System.Drawing (`kern\Kern.csproj`). Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 
@@ -231,16 +240,24 @@ Mock-Server starten (Repository-Wurzel):
 python3 tools/mock_untis.py 8765
 ```
 
-Unter Windows (baut einen eigenen Test-Build mit `/define:MOCK`, kompiliert alle `tests\*.cs` und führt sie aus; die
-ausgelieferte `StundenplanWidget.exe` enthält die Ausnahme für `http://127.0.0.1` nicht, SI-5):
+Unter Windows (.NET-8-SDK; baut den Kern allein, dann das Testprojekt mit dem Schalter `MOCK`, übersetzt alle `tests\*.cs` mit
+und führt sie mit `dotnet test` aus – je Abschnitt ein Testfall; die ausgelieferte `StundenplanWidget.exe` enthält die Ausnahme für
+`http://127.0.0.1` nicht, SI-5):
 
 ```bat
 cd windows
 tests\ci.cmd
 ```
 
-Mit Mono (Linux/macOS) und in Docker: Test-Build mit `-define:MOCK` nach `tests/StundenplanWidget.exe`, dann alle
-`tests/*.cs` gegen ihn übersetzen – genaue Befehle in `docs/entwicklung/bauen.md`.
+Einzeln: `dotnet test tests\StundenplanWidget.Tests.csproj` (anderer Port des Mock-Servers: Umgebungsvariable `STUNDENPLAN_MOCK_PORT`).
+`dotnet test` und `dotnet build` verlangen die Pakete aus den Lock-Dateien (`*.packages.lock.json`): in der CI und mit
+`CI=true` bricht die Wiederherstellung ab, wenn sie nicht stimmen; wer ein Paket ändert, ruft einmal `dotnet restore` auf und
+committet die geänderte Lock-Datei.
+
+Unter Linux und macOS (ohne Windows) läuft der Kern mit seinen Tests: `dotnet test tests/kern/KernTests.csproj` (Abschnitte, die
+DPAPI, Zeichnen oder die Oberfläche brauchen, fehlen oder werden übersprungen; das komplette `dotnet test` läuft nur unter Windows).
+Übersetzen lässt sich die ganze App auch dort, `EnableWindowsTargeting` steht in `Directory.Build.props`:
+`dotnet build StundenplanWidget.csproj`. Genaue Befehle im Docker-Container: [Bauen](../docs/entwicklung/bauen.md).
 
 ## Einschränkungen
 

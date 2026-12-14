@@ -9,7 +9,9 @@ using StundenplanWidget;
 
 partial class T
 {
+#if !NUR_KERN   // Brand steht in SettingsForm.cs (Oberfläche)
     static string SettingsFormColors() { return Brand.AccentLight; }
+#endif
 
     /// error.log: nur Zeit, Typ und eigene Aufrufe – nie die Meldung der Ausnahme (SI-7).
     static void ErrorLogTests()
@@ -96,14 +98,12 @@ partial class T
         Check("Version 2.1.0.0 → 2.1.0", AboutInfo.FormatVersion(new Version(2, 1, 0, 0)) == "2.1.0", "");
         string own = AboutInfo.Version();
         Check("Version aus der Programmdatei", own.Length > 0 && char.IsDigit(own[0]), own);
-        Check(".NET Framework aus der Release-Nummer", AboutInfo.DotNetName(528372) == "4.8" && AboutInfo.DotNetName(533320) == "4.8.1" && AboutInfo.DotNetName(461814) == "4.7.2"
-              && AboutInfo.DotNetName(394806) == "4.6.2" && AboutInfo.DotNetName(100) == "", AboutInfo.DotNetName(528372));
         Check("Windows 11 mit Build", AboutInfo.WindowsText("22631", "3007", "23H2", true) == "Windows 11 23H2, Build 22631.3007, 64-Bit", AboutInfo.WindowsText("22631", "3007", "23H2", true));
         Check("Windows 10 ohne Anzeigeversion", AboutInfo.WindowsText("19045", "", "", false) == "Windows 10, Build 19045, 32-Bit", AboutInfo.WindowsText("19045", "", "", false));
         Check("Windows unlesbar", AboutInfo.WindowsText("", "", "", true).StartsWith("Windows"), "");
         string info = AboutInfo.DebugInfo();
         string[] lines = info.Split(new[] { "\r\n" }, StringSplitOptions.None);
-        Check("Fehlerbehandlung: Widget, Windows, .NET Framework", lines.Length == 3 && lines[0] == "Stundenplan-Widget " + own && lines[2].StartsWith(".NET Framework "), info.Replace("\r\n", " | "));
+        Check("Fehlerbehandlung: Widget, Windows, .NET (die Laufzeit des Programms)", lines.Length == 3 && lines[0] == "Stundenplan-Widget " + own && lines[2].EndsWith(" " + Environment.Version), info.Replace("\r\n", " | "));
         Check("Fehlerbehandlung ohne Rechner- und Benutzernamen",
               !info.Contains(Environment.MachineName) && !info.Contains(Environment.UserName) && !info.Contains(Environment.UserDomainName), "");
         Check("Beschreibung wie unter Linux", AboutInfo.Description.EndsWith("stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.")
@@ -163,12 +163,14 @@ partial class T
                 if (Json.Str(td, "name") == "accent") accent = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
                 if (Json.Str(td, "name") == "cancel") cancel = Json.Str(Json.Obj(Json.Get(td, "value")), "light");
             }
+#if !NUR_KERN
             Check("Fehlerfarbe cancel (hell) aus tokens.json", cancel.Length == 7 && cancel == Brand.CancelLight, cancel + " / " + Brand.CancelLight);
             string srcDir = Path.GetDirectoryName(FindInRepo(Path.Combine("windows", "src", "About.cs")));
             var rot = new List<string>();
             foreach (string f in Directory.GetFiles(srcDir, "*.cs")) if (File.ReadAllText(f, Encoding.UTF8).Contains("Color.Firebrick")) rot.Add(Path.GetFileName(f));
             Check("Fehlerfarbe überall Brand.CancelLight, kein Color.Firebrick", rot.Count == 0, string.Join(", ", rot.ToArray()));
             Check("Links in accent (hell) aus tokens.json", accent.Length == 7 && accent == SettingsFormColors(), accent + " / " + SettingsFormColors());
+#endif
         }
         string file = FindInRepo("LICENSE");
         if (file == null) Check("Lizenztext wie LICENSE (Datei nicht gefunden – STUNDENPLAN_REPO setzen)", false, "");

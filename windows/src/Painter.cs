@@ -30,7 +30,10 @@ namespace StundenplanWidget
         Palette pal = Palette.For("standard", true);
         ThemeState seasonal = new ThemeState("standard");
         Shown screen = new Shown();
+        /// Skalierung des Bildschirms (DPI-Faktor, 1 = 96 dpi), vom Aufrufer, nicht vom Hauptbildschirm.
         public readonly float Scale;
+        /// Größe des Widgets in Prozent (100 = normal), vom Aufrufer: Schrift, Maße und Abstände wachsen gemeinsam mit.
+        public readonly int Size;
         int width = 300;
         Font fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow;
         readonly Dictionary<string, Font> symbolFonts = new Dictionary<string, Font>();   // Zeilensymbole je Zeichen, mit eigener Größe
@@ -48,27 +51,30 @@ namespace StundenplanWidget
         Rectangle headerRect;
         static readonly Dictionary<string, Image> decor = new Dictionary<string, Image>();
 
-        public Painter(Board board, WidgetDef def, float scale)
+        /// scale = Skalierung des Bildschirms (DPI-Faktor), size = Größe in Prozent (Vorgabe 100). Beides legt der Aufrufer fest;
+        /// der Painter fragt keinen Bildschirm (die Naht für Widget-Anbieter und mehrere Bildschirme).
+        public Painter(Board board, WidgetDef def, float scale, int size = 100)
         {
             this.board = board;
             Def = def;
             Scale = scale;
+            Size = size;
 
             // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, abschnitt, klein, stand, pill
-            fTitle = new Font("Segoe UI", Gestalt.TitelPt, FontStyle.Bold);
-            fGruss = new Font("Segoe UI", Gestalt.GrussPt);
-            fDate = new Font("Segoe UI", Gestalt.TextPt);                  // Raum, Hinweis bei leerer Liste, Namen der Übersicht
-            fName = new Font("Segoe UI", Gestalt.TextPt, FontStyle.Bold);   // Name des Kindes
-            fSubject = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold);
-            fSubjectStrike = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
-            fEntry = new Font("Segoe UI", Gestalt.EintragPt, FontStyle.Bold);
-            fSmall = new Font("Segoe UI", Gestalt.KleinPt);
-            fSmallBold = new Font("Segoe UI", Gestalt.AbschnittPt, FontStyle.Bold);   // Abschnittsüberschrift im Sammelwidget als Liste (abschnitt, 13 px)
-            fStand = new Font("Segoe UI", Gestalt.StandPt);
-            fPeriod = new Font("Segoe UI", Gestalt.FachPt, FontStyle.Bold);
-            fPill = new Font("Segoe UI", Gestalt.PillPt, FontStyle.Bold);
-            fSymbol = new Font("Segoe UI Symbol", Gestalt.TextPt);
-            fArrow = new Font("Segoe UI Symbol", Gestalt.TextPt);
+            fTitle = F("Segoe UI", Gestalt.TitelPt, FontStyle.Bold);
+            fGruss = F("Segoe UI", Gestalt.GrussPt);
+            fDate = F("Segoe UI", Gestalt.TextPt);                  // Raum, Hinweis bei leerer Liste, Namen der Übersicht
+            fName = F("Segoe UI", Gestalt.TextPt, FontStyle.Bold);   // Name des Kindes
+            fSubject = F("Segoe UI", Gestalt.FachPt, FontStyle.Bold);
+            fSubjectStrike = F("Segoe UI", Gestalt.FachPt, FontStyle.Bold | FontStyle.Strikeout);
+            fEntry = F("Segoe UI", Gestalt.EintragPt, FontStyle.Bold);
+            fSmall = F("Segoe UI", Gestalt.KleinPt);
+            fSmallBold = F("Segoe UI", Gestalt.AbschnittPt, FontStyle.Bold);   // Abschnittsüberschrift im Sammelwidget als Liste (abschnitt, 13 px)
+            fStand = F("Segoe UI", Gestalt.StandPt);
+            fPeriod = F("Segoe UI", Gestalt.FachPt, FontStyle.Bold);
+            fPill = F("Segoe UI", Gestalt.PillPt, FontStyle.Bold);
+            fSymbol = F("Segoe UI Symbol", Gestalt.TextPt);
+            fArrow = F("Segoe UI Symbol", Gestalt.TextPt);
         }
 
         /// Faktor auf die Schriftgröße des Zeilensymbols (★ ✉ ☐ ✎ vor dem Titel): die Schrift zeichnet sie unterschiedlich groß, so wirken sie
@@ -84,13 +90,20 @@ namespace StundenplanWidget
             Font f;
             if (!symbolFonts.TryGetValue(symbol, out f))
             {
-                f = new Font("Segoe UI Symbol", Gestalt.TextPt * SymbolFactor(symbol));
+                f = F("Segoe UI Symbol", Gestalt.TextPt * SymbolFactor(symbol));
                 symbolFonts[symbol] = f;
             }
             return f;
         }
 
-        public int S(float v) { return (int)Math.Round(v * Scale); }
+        /// Schrift in der Größe des Widgets (pt aus tokens.json mal Größe in Prozent).
+        Font F(string family, float pt, FontStyle style = FontStyle.Regular) { return new Font(family, pt * Size / 100f, style); }
+
+        /// Pixel dieses Widgets: Maß aus tokens.json mal Skalierung des Bildschirms mal Größe in Prozent.
+        public int S(float v) { return (int)Math.Round(v * Factor); }
+
+        /// Skalierung und Größe zusammen.
+        public float Factor { get { return Scale * Size / 100f; } }
 
         DateTime NowValue { get { return Now ?? DateTime.Now; } }
 

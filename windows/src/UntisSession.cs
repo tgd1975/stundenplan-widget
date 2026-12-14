@@ -8,6 +8,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Net;
+using System.Net.Http;
+using System.Security.Authentication;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -57,20 +59,35 @@ namespace StundenplanWidget
 
         // SI-5 (docs/entwicklung/sicherheit.md): nur HTTPS mit mindestens TLS 1.2. Einzige Ausnahme ist
         // der Mock-Server tools/mock_untis.py auf dem eigenen Rechner – und die gibt es nur im Test-Build
-        // (Compiler-Schalter MOCK, gesetzt allein von der CI und den lokalen Tests; build.cmd setzt ihn nie).
+        // (Compiler-Schalter MOCK, gesetzt allein von der CI und den lokalen Tests; die App-Projektdatei setzt ihn nie).
         // Im ausgelieferten Programm gibt es das Feld nicht (RFB-15).
 #if MOCK
         public static bool AllowLocalHttp;
 #endif
 
-        static UntisClient()
+        /// SI-5: ausdrücklich TLS 1.2 und 1.3, nie der Systemstandard (der ließe je nach Windows auch ältere Versionen zu).
+        public const SslProtocols TlsProtocols = SslProtocols.Tls12 | SslProtocols.Tls13;
+
+        // Ein Client für alle Aufrufe: keine Weiterleitungen, kein eigener Cookie-Speicher (die Sitzung steht nur im
+        // Arbeitsspeicher dieser Klasse, SI-4), keine Zertifikatsausnahme – Zertifikat und Rechnername prüft das System.
+        static readonly HttpClient Client = NewClient();
+
+        static HttpClient NewClient()
         {
-            // Fest statt Systemstandard: der lässt auf älteren Windows-Versionen auch TLS 1.0 und 1.1 zu.
-            // Untergrenze TLS 1.2; TLS 1.3 dazu, wo das System es kennt (.NET Framework 4.8 unter Windows 11),
-            // sonst nur 1.2 (ein unbekannter Wert löst NotSupportedException aus).
-            const SecurityProtocolType Tls13 = (SecurityProtocolType)12288;
-            try { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12 | Tls13; }
-            catch (NotSupportedException) { ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12; }
+            var handler = new SocketsHttpHandler
+            {
+                AllowAutoRedirect = false,
+                UseCookies = false,
+                AutomaticDecompression = DecompressionMethods.None,
+                ConnectTimeout = TimeSpan.FromSeconds(20),
+                // Jeder Aufruf mit eigener Verbindung, keine zwischengespeicherten: ein Server, der nach der Antwort schließt (der Mock,
+                // manche Schulserver), ließ sonst gelegentlich den nächsten Aufruf an einer toten Verbindung scheitern.
+                PooledConnectionLifetime = TimeSpan.Zero,
+            };
+            handler.SslOptions.EnabledSslProtocols = TlsProtocols;
+            var client = new HttpClient(handler);
+            client.Timeout = TimeSpan.FromSeconds(20);
+            return client;
         }
 
         public static bool UrlAllowed(string url)
@@ -141,61 +158,44 @@ namespace StundenplanWidget
         static int Http(string method, string url, Dictionary<string, string> headers, string body, out string text)
         {
             if (!UrlAllowed(url)) throw new UntisException(0, Texte.FehlerNurHttps);
-            var req = (HttpWebRequest)WebRequest.Create(url);
-            req.Method = method;
-            req.UserAgent = UserAgent;
-            req.AllowAutoRedirect = false;
-            req.Timeout = 20000;
-            req.ReadWriteTimeout = 20000;
-            req.Headers["Cache-Control"] = "no-cache";
-            req.Headers["Pragma"] = "no-cache";
-            req.Headers["X-Requested-With"] = "XMLHttpRequest";
-            try { req.ServicePoint.Expect100Continue = false; } catch { }
-            if (headers != null)
-                foreach (var kv in headers)
-                {
-                    if (kv.Key == "Accept") req.Accept = kv.Value;
-                    else if (kv.Key == "Content-Type") req.ContentType = kv.Value;
-                    else req.Headers[kv.Key] = kv.Value;
-                }
-            HttpWebResponse resp;
-            try
+            using (var req = new HttpRequestMessage(new HttpMethod(method), url))
             {
+                req.Headers.TryAddWithoutValidation("User-Agent", UserAgent);
+                req.Headers.TryAddWithoutValidation("Cache-Control", "no-cache");
+                req.Headers.TryAddWithoutValidation("Pragma", "no-cache");
+                req.Headers.TryAddWithoutValidation("X-Requested-With", "XMLHttpRequest");
+                string contentType = null;
+                if (headers != null)
+                    foreach (var kv in headers)
+                    {
+                        if (kv.Key == "Content-Type") contentType = kv.Value;
+                        else req.Headers.TryAddWithoutValidation(kv.Key, kv.Value);
+                    }
                 if (body != null)
                 {
-                    byte[] data = Encoding.UTF8.GetBytes(body);
-                    req.ContentLength = data.Length;
-                    using (Stream rs = req.GetRequestStream()) rs.Write(data, 0, data.Length);
+                    req.Content = new ByteArrayContent(Encoding.UTF8.GetBytes(body));
+                    if (contentType != null) req.Content.Headers.TryAddWithoutValidation("Content-Type", contentType);
                 }
-                resp = (HttpWebResponse)req.GetResponse();
-            }
-            catch (WebException ex)
-            {
-                resp = ex.Response as HttpWebResponse;
-                if (resp == null) throw NoConnection(url, ex);
-            }
-            catch (IOException ex)
-            {
-                throw NoConnection(url, ex);
-            }
-            using (resp)
-            {
                 try
                 {
-                    byte[] data;
-                    using (var rs = resp.GetResponseStream())
-                    using (var ms = new MemoryStream()) { rs.CopyTo(ms); data = ms.ToArray(); }
-                    // Weniger Bytes als angekündigt: die Verbindung brach ab (.NET wirft dabei selbst, Mono liefert den Rest stumm)
-                    if (resp.ContentLength >= 0 && data.LongLength < resp.ContentLength) throw NoConnection(url, new IOException("Antwort abgebrochen"));
-                    int skip = data.Length >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF ? 3 : 0;   // BOM wie StreamReader
-                    text = Encoding.UTF8.GetString(data, skip, data.Length - skip);
+                    using (HttpResponseMessage resp = Client.Send(req, HttpCompletionOption.ResponseContentRead))
+                    {
+                        byte[] data;
+                        using (var rs = resp.Content.ReadAsStream())
+                        using (var ms = new MemoryStream()) { rs.CopyTo(ms); data = ms.ToArray(); }
+                        // Weniger Bytes als angekündigt: die Verbindung brach ab
+                        long? announced = resp.Content.Headers.ContentLength;
+                        if (announced.HasValue && data.LongLength < announced.Value) throw NoConnection(url, new IOException("Antwort abgebrochen"));
+                        int skip = data.Length >= 3 && data[0] == 0xEF && data[1] == 0xBB && data[2] == 0xBF ? 3 : 0;   // BOM wie StreamReader
+                        text = Encoding.UTF8.GetString(data, skip, data.Length - skip);
+                        return (int)resp.StatusCode;
+                    }
                 }
                 catch (UntisException) { throw; }
-                // Abbruch beim Lesen der Antwort ist ein Verbindungsfehler (RFE-1: letzte Daten bleiben), kein leerer Text
-                catch (WebException ex) { throw NoConnection(url, ex); }
+                // Verbindungsfehler und Zeitüberschreitung (auch beim Lesen der Antwort): RFE-1, die letzten Daten bleiben
+                catch (HttpRequestException ex) { throw NoConnection(url, ex); }
                 catch (IOException ex) { throw NoConnection(url, ex); }
-                catch (Exception) { text = ""; }
-                return (int)resp.StatusCode;
+                catch (OperationCanceledException ex) { throw NoConnection(url, ex); }
             }
         }
 
