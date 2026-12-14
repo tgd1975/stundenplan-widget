@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Prüft auf einem GitHub-Runner (windows-11-arm, windows-latest), wie weit die Probe kommt (GU-1, Frage 4):
   Gibt es den Widgets-Host? Lässt sich das Paket installieren? Aktiviert Windows unseren COM-Server?

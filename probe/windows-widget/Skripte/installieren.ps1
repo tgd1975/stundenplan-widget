@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Installiert die Probe (GU-1) auf einem Windows-11-PC im Entwicklermodus.
 .DESCRIPTION

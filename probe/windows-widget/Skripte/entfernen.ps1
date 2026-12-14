@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Entfernt die Probe (GU-1) wieder: Paket, laufender Prozess und das Testzertifikat.
 #>

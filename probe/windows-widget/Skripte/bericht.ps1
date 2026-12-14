@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Sammelt, was nach dem Ausprobieren gebraucht wird: das Protokoll der Probe, Windows-Version, Skalierung und Bildschirm.
   Schreibt probe-bericht.txt auf den Schreibtisch. Enthält keine persönlichen Daten.

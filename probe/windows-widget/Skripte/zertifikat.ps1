@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Erzeugt das selbst signierte Testzertifikat der Probe (nur im Lauf der CI, nie im Repo).
 .DESCRIPTION

@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
   Baut und signiert das MSIX der Probe für eine Architektur.
 .DESCRIPTION
