@@ -353,7 +353,7 @@ def window_extra(percent: int) -> tuple:
 
 def outer_width(w: "konfig.Widget") -> int:
     """Breite des Conky-Fensters in px."""
-    return konfig.scaled(w.width, w.scale) + window_extra(w.scale)[0]
+    return konfig.window_scaled(w.width, w.scale) + window_extra(w.scale)[0]
 
 
 def _subject(cfg: konfig.Config, l: u.Lesson):
@@ -894,9 +894,9 @@ def conky_text(w: konfig.Widget, head: Optional[int] = None) -> str:
     extra_h = window_extra(w.scale)[1]
     return CONKY_TEMPLATE.format(title=w.widget,
                                  widget=w.widget, pos=w.position, name=w.name, head_line=head_line(head),
-                                 minh=max(0, konfig.scaled(w.height, w.scale) - extra_h) if w.height else 0,   # RFB-21: war WINDOW_EXTRA_W
+                                 minh=max(0, konfig.window_scaled(w.height, w.scale) - extra_h) if w.height else 0,   # RFB-21: war WINDOW_EXTRA_W
                                  options_comment=OPTIONS_COMMENT.format(options=widget_options(w)),
-                                 interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=konfig.scaled(w.width, w.scale),
+                                 interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=konfig.window_scaled(w.width, w.scale),
                                  margin=konfig.scaled(MARGIN, w.scale), size=font_size(10, w.scale), font=w.font,
                                  script=konfig.SKRIPT, window_title=konfig.WINDOW_TITLE.format(w.name),
                                  out=konfig.output_file(w.name), **colors)

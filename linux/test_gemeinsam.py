@@ -9,6 +9,7 @@ Der Test liest nur aus dem Repo und schreibt nirgends hin.
 """
 import datetime as dt
 import decimal
+import fractions
 import json
 import sys
 import unittest
@@ -284,13 +285,12 @@ class Anordnung(unittest.TestCase):
 
     @staticmethod
     def monitore(eingabe):
-        """Aus dem Arbeitsbereich [x, y, Breite, Höhe] folgen die Leisten oben und unten (Linux kennt nur diese)."""
+        """Aus dem Arbeitsbereich [x, y, Breite, Höhe] folgen die Leisten an den vier Kanten."""
         out = []
         for i, m in enumerate(eingabe):
             ax, ay, ab, ah = m["arbeitsbereich"]
-            assert (ax, ab) == (m["x"], m["breite"])
             out.append(bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"],
-                                          ay - m["y"], m["y"] + m["hoehe"] - (ay + ah)))
+                                          ay - m["y"], m["y"] + m["hoehe"] - (ay + ah), ax - m["x"], m["x"] + m["breite"] - (ax + ab)))
         return out
 
     @staticmethod
@@ -348,6 +348,16 @@ class Anordnung(unittest.TestCase):
         self.assertEqual({80, 100, 130}, {f["prozent"] for f in faelle})
         self.assertTrue(all(f["ergebnis"] == f["wert"] for f in faelle if f["prozent"] == 100))   # 100 % ändert nichts
         self.assertTrue(any(f["wert"] < 0 for f in faelle))
+
+    def test_fenstergroesse_einmal_gerundet(self):
+        faelle = abschnitt(self.doc, "fenster", 10)
+        for f in faelle:
+            with self.subTest(f=f):
+                # unabhängig: Grundwert × Größe/100 × Maßstab/100 exakt (Bruch), ab .5 aufwärts
+                exakt = fractions.Fraction(f["grundwert"] * f["groesse"] * f["massstab"], 10000)
+                self.assertEqual(int(exakt + fractions.Fraction(1, 2)), f["ergebnis"])
+                self.assertEqual(f["ergebnis"], konfig.window_scaled(f["grundwert"], f["groesse"], f["massstab"]))
+        self.assertIn({"grundwert": 352, "groesse": 130, "massstab": 150, "ergebnis": 686}, faelle)   # zweimal gerundet: 687
 
     def test_bildschirme(self):
         for f in abschnitt(self.doc, "bildschirme", 10):

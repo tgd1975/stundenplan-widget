@@ -21,6 +21,7 @@ import texte  # noqa: E402
 import widgets  # noqa: E402
 
 # feste Ausgaben von `xrandr --listmonitors`
+MONITOR = bildschirm.Monitor(0, 1920, 1080, 0, 0, True)
 EIN_BILDSCHIRM = "Monitors: 1\n 0: +*DP-3 2560/600x1440/340+0+0  DP-3\n"
 ZWEI = ("Monitors: 2\n 0: +*DP-3 2560/600x1440/340+0+0  DP-3\n"
         " 1: +HDMI-1 1920/527x1080/296+2560+0  HDMI-1\n")
@@ -271,10 +272,14 @@ class Anordnen(unittest.TestCase):
         self.assertEqual(widgets.edge_gap() + 352 + 24, cfg.widgets[2].gapX)
 
     def test_leiste_unten(self):
-        self.assertEqual(48, widgets.panel_bottom("_NET_WORKAREA(CARDINAL) = 0, 0, 1920, 1032", 1080))
-        self.assertEqual(0, widgets.panel_bottom(WORKAREA, 1080))        # der Bildschirm endet über der Arbeitsfläche
-        self.assertEqual(0, widgets.panel_bottom("_NET_WORKAREA(CARDINAL) = 0, 0, 1920, 100", 1080))   # keine Leiste: etwas anderes
-        self.assertEqual(0, widgets.panel_bottom("", 1080))
+        self.assertEqual((0, 0, 48), widgets.side_insets("_NET_WORKAREA(CARDINAL) = 0, 0, 1920, 1032", MONITOR))
+        self.assertEqual((64, 0, 0), widgets.side_insets("_NET_WORKAREA(CARDINAL) = 64, 0, 1856, 1080", MONITOR))
+        self.assertEqual((0, 40, 0), widgets.side_insets("_NET_WORKAREA(CARDINAL) = 0, 0, 1880, 1080", MONITOR))
+        self.assertEqual((0, 0, 0), widgets.side_insets(WORKAREA, MONITOR))   # der Bildschirm endet über der Arbeitsfläche
+        self.assertEqual((0, 0, 0), widgets.side_insets("_NET_WORKAREA(CARDINAL) = 0, 0, 1920, 100", MONITOR))   # keine Leiste
+        self.assertEqual((0, 0, 0), widgets.side_insets("", MONITOR))
+        zweiter = bildschirm.Monitor(1, 1920, 1080, 1920, 0)       # nicht an der Kante der Arbeitsfläche: 0, nicht negativ
+        self.assertEqual((0, 0, 0), widgets.side_insets("_NET_WORKAREA(CARDINAL) = 64, 0, 3776, 1080", zweiter))
 
     def test_fenster_gehoert_zu_einem_bildschirm(self):
         mons = bildschirm.parse_monitors(ZWEI)

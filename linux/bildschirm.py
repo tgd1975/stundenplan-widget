@@ -26,6 +26,8 @@ class Monitor:
     scale: int = 100      # Prozent: wie stark dieser Bildschirm vergrößert (X11 kennt nur eine Skalierung für alle: immer 100)
     inset_top: int = 0    # Höhe der Leiste oben in px (Arbeitsbereich = Bildschirm ohne sie), 0 = unbekannt oder keine
     inset_bottom: int = 0   # Höhe der Leiste unten in px (Taskleiste), 0 = unbekannt oder keine
+    inset_left: int = 0     # Breite einer Leiste links (Dock) in px
+    inset_right: int = 0    # Breite einer Leiste rechts in px
 
 
 def parse_monitors(output: str) -> List[Monitor]:
@@ -104,8 +106,9 @@ def choose(mons: List[Monitor], stored: str) -> Tuple[Optional[Monitor], bool]:
     return main, False
 
 
-def with_inset(m: Monitor, inset_top: int, inset_bottom: int = 0) -> Monitor:
-    return dataclasses.replace(m, inset_top=max(0, inset_top), inset_bottom=max(0, inset_bottom))
+def with_inset(m: Monitor, inset_top: int, inset_bottom: int = 0, inset_left: int = 0, inset_right: int = 0) -> Monitor:
+    return dataclasses.replace(m, inset_top=max(0, inset_top), inset_bottom=max(0, inset_bottom),
+                               inset_left=max(0, inset_left), inset_right=max(0, inset_right))
 
 
 def of_window(mons: List[Monitor], x: int, y: int, width: int, height: int) -> Optional[Monitor]:

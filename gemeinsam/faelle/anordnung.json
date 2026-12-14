@@ -1,7 +1,24 @@
 {
- "beschreibung": "Größe je Widget und Anordnung auf einem wählbaren Bildschirm (Referenz: linux/konfig.py, linux/bildschirm.py, linux/widgets.py; Regeln in docs/DESIGN.md, „Größe und Bildschirme“). groesse: bereich (70 bis 130 %, Schritt 5, Vorgabe 100), normieren (Eingabe der Einstellung → gespeicherte Größe; alles, was keine Zahl ist, ergibt 100) und pixel (wert × prozent / 100 auf ganze Pixel, ab .5 aufwärts). bildschirme: aus der Liste der Bildschirme des Systems (haupt = der Hauptbildschirm) je Bildschirm Nummer (Hauptbildschirm 1, die übrigen in der Reihenfolge der Liste), schluessel (Auflösung und Lage zum Hauptbildschirm, der Hauptbildschirm: leer) und lage (links, rechts, oben, unten) sowie der Bildschirm, der für den gespeicherten Schlüssel gilt (leer oder nicht da: der Hauptbildschirm, gefunden false nur bei einem Schlüssel, der fehlt). anordnung: Zeile, Spalte oder Block auf dem gewählten Bildschirm, mit seinem arbeitsbereich [x, y, Breite, Höhe] (Bildschirm ohne Leisten oben und unten, in Desktop-Koordinaten, y nach unten) und seiner Skalierung: rand = Abstand zum Rand = Abstand zwischen den Widgets = 24 px × Skalierung. fenster: Breite und Höhe der Fenster (so groß, wie sie auf diesem Bildschirm gezeichnet werden); ergebnis.ecken: linke obere Ecke je Fenster auf dem Desktop; null bei „frei“. abstecken: der Bildschirm verschwindet und kommt wieder (schritte in dieser Reihenfolge): die gespeicherte Einstellung bleibt unverändert (gespeichert_danach), und ein Bildschirm mit demselben Schlüssel ist wieder derselbe. zuordnung: zu welchem Bildschirm ein Fenster [x, y, Breite, Höhe] bei „frei“ gehört – der, auf dem sein Mittelpunkt liegt, auf keinem: der Hauptbildschirm. Erzeugt von tools/gemeinsam.py – nicht von Hand ändern.",
+ "beschreibung": "Größe je Widget und Anordnung auf einem wählbaren Bildschirm (Referenz: linux/konfig.py, linux/bildschirm.py, linux/widgets.py; Regeln in docs/DESIGN.md, „Größe und Bildschirme“). groesse: bereich (70 bis 130 %, Schritt 5, Vorgabe 100), normieren (Eingabe der Einstellung → gespeicherte Größe; alles, was keine Zahl ist, ergibt 100) und pixel (wert × prozent / 100 auf ganze Pixel, ab .5 aufwärts). fenster: Größe eines Fensters = grundwert × groesse/100 × massstab/100, einmal auf ganze Pixel gerundet (ab .5 aufwärts). bildschirme: aus der Liste der Bildschirme des Systems (haupt = der Hauptbildschirm) je Bildschirm Nummer (Hauptbildschirm 1, die übrigen in der Reihenfolge der Liste), schluessel (Auflösung und Lage zum Hauptbildschirm, der Hauptbildschirm: leer) und lage (links, rechts, oben, unten) sowie der Bildschirm, der für den gespeicherten Schlüssel gilt (leer oder nicht da: der Hauptbildschirm, gefunden false nur bei einem Schlüssel, der fehlt). anordnung: Zeile, Spalte oder Block auf dem gewählten Bildschirm, mit seinem arbeitsbereich [x, y, Breite, Höhe] (Bildschirm ohne Leisten und Docks, in Desktop-Koordinaten, y nach unten) und seiner Skalierung: rand = Abstand zum Rand = Abstand zwischen den Widgets = 24 px × Skalierung. fenster: Breite und Höhe der Fenster (so groß, wie sie auf diesem Bildschirm gezeichnet werden); ergebnis.ecken: linke obere Ecke je Fenster auf dem Desktop; null bei „frei“; „mitte“: x = arbeitsbereich.x + (arbeitsbereich.breite − Summe) // 2 + Platz. abstecken: der Bildschirm verschwindet und kommt wieder (schritte in dieser Reihenfolge): die gespeicherte Einstellung bleibt unverändert (gespeichert_danach), und ein Bildschirm mit demselben Schlüssel ist wieder derselbe. zuordnung: zu welchem Bildschirm ein Fenster [x, y, Breite, Höhe] bei „frei“ gehört – der, auf dem sein Mittelpunkt liegt, auf keinem: der Hauptbildschirm. Erzeugt von tools/gemeinsam.py – nicht von Hand ändern.",
  "version": 1,
  "groesse": {"bereich": {"min": 70, "max": 130, "schritt": 5, "vorgabe": 100}, "normieren": [{"eingabe": 100, "ergebnis": 100}, {"eingabe": 70, "ergebnis": 70}, {"eingabe": 130, "ergebnis": 130}, {"eingabe": 85, "ergebnis": 85}, {"eingabe": 90, "ergebnis": 90}, {"eingabe": 87, "ergebnis": 85}, {"eingabe": 88, "ergebnis": 90}, {"eingabe": 102, "ergebnis": 100}, {"eingabe": 103, "ergebnis": 105}, {"eingabe": 69, "ergebnis": 70}, {"eingabe": 131, "ergebnis": 130}, {"eingabe": 0, "ergebnis": 70}, {"eingabe": -50, "ergebnis": 70}, {"eingabe": 1000, "ergebnis": 130}, {"eingabe": 82.4, "ergebnis": 80}, {"eingabe": 82.5, "ergebnis": 85}, {"eingabe": 82.6, "ergebnis": 85}, {"eingabe": 127.6, "ergebnis": 130}, {"eingabe": null, "ergebnis": 100}, {"eingabe": "abc", "ergebnis": 100}, {"eingabe": true, "ergebnis": 100}, {"eingabe": [], "ergebnis": 100}], "pixel": [{"prozent": 80, "wert": 0, "ergebnis": 0}, {"prozent": 80, "wert": 1, "ergebnis": 1}, {"prozent": 80, "wert": 5, "ergebnis": 4}, {"prozent": 80, "wert": 6, "ergebnis": 5}, {"prozent": 80, "wert": 9, "ergebnis": 7}, {"prozent": 80, "wert": 14, "ergebnis": 11}, {"prozent": 80, "wert": 15, "ergebnis": 12}, {"prozent": 80, "wert": 17, "ergebnis": 14}, {"prozent": 80, "wert": 24, "ergebnis": 19}, {"prozent": 80, "wert": 25, "ergebnis": 20}, {"prozent": 80, "wert": 34, "ergebnis": 27}, {"prozent": 80, "wert": 42, "ergebnis": 34}, {"prozent": 80, "wert": 320, "ergebnis": 256}, {"prozent": 80, "wert": 352, "ergebnis": 282}, {"prozent": 80, "wert": -5, "ergebnis": -4}, {"prozent": 80, "wert": -6, "ergebnis": -5}, {"prozent": 80, "wert": -15, "ergebnis": -12}, {"prozent": 100, "wert": 0, "ergebnis": 0}, {"prozent": 100, "wert": 1, "ergebnis": 1}, {"prozent": 100, "wert": 5, "ergebnis": 5}, {"prozent": 100, "wert": 6, "ergebnis": 6}, {"prozent": 100, "wert": 9, "ergebnis": 9}, {"prozent": 100, "wert": 14, "ergebnis": 14}, {"prozent": 100, "wert": 15, "ergebnis": 15}, {"prozent": 100, "wert": 17, "ergebnis": 17}, {"prozent": 100, "wert": 24, "ergebnis": 24}, {"prozent": 100, "wert": 25, "ergebnis": 25}, {"prozent": 100, "wert": 34, "ergebnis": 34}, {"prozent": 100, "wert": 42, "ergebnis": 42}, {"prozent": 100, "wert": 320, "ergebnis": 320}, {"prozent": 100, "wert": 352, "ergebnis": 352}, {"prozent": 100, "wert": -5, "ergebnis": -5}, {"prozent": 100, "wert": -6, "ergebnis": -6}, {"prozent": 100, "wert": -15, "ergebnis": -15}, {"prozent": 130, "wert": 0, "ergebnis": 0}, {"prozent": 130, "wert": 1, "ergebnis": 1}, {"prozent": 130, "wert": 5, "ergebnis": 7}, {"prozent": 130, "wert": 6, "ergebnis": 8}, {"prozent": 130, "wert": 9, "ergebnis": 12}, {"prozent": 130, "wert": 14, "ergebnis": 18}, {"prozent": 130, "wert": 15, "ergebnis": 20}, {"prozent": 130, "wert": 17, "ergebnis": 22}, {"prozent": 130, "wert": 24, "ergebnis": 31}, {"prozent": 130, "wert": 25, "ergebnis": 33}, {"prozent": 130, "wert": 34, "ergebnis": 44}, {"prozent": 130, "wert": 42, "ergebnis": 55}, {"prozent": 130, "wert": 320, "ergebnis": 416}, {"prozent": 130, "wert": 352, "ergebnis": 458}, {"prozent": 130, "wert": -5, "ergebnis": -7}, {"prozent": 130, "wert": -6, "ergebnis": -8}, {"prozent": 130, "wert": -15, "ergebnis": -20}]},
+ "fenster": [
+  {"grundwert": 352, "groesse": 130, "massstab": 150, "ergebnis": 686},
+  {"grundwert": 352, "groesse": 80, "massstab": 100, "ergebnis": 282},
+  {"grundwert": 352, "groesse": 80, "massstab": 125, "ergebnis": 352},
+  {"grundwert": 352, "groesse": 100, "massstab": 125, "ergebnis": 440},
+  {"grundwert": 320, "groesse": 100, "massstab": 125, "ergebnis": 400},
+  {"grundwert": 320, "groesse": 80, "massstab": 125, "ergebnis": 320},
+  {"grundwert": 350, "groesse": 85, "massstab": 125, "ergebnis": 372},
+  {"grundwert": 30, "groesse": 85, "massstab": 100, "ergebnis": 26},
+  {"grundwert": 10, "groesse": 85, "massstab": 100, "ergebnis": 9},
+  {"grundwert": 320, "groesse": 70, "massstab": 100, "ergebnis": 224},
+  {"grundwert": 320, "groesse": 130, "massstab": 100, "ergebnis": 416},
+  {"grundwert": 320, "groesse": 130, "massstab": 150, "ergebnis": 624},
+  {"grundwert": 0, "groesse": 100, "massstab": 100, "ergebnis": 0},
+  {"grundwert": 1, "groesse": 70, "massstab": 100, "ergebnis": 1},
+  {"grundwert": 1, "groesse": 130, "massstab": 100, "ergebnis": 1}
+ ],
  "bildschirme": [
   {
    "name": "ein_bildschirm",
@@ -2432,6 +2449,588 @@
      ],
      [
       408,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mitte_ungerade_summe",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      409,
+      56
+     ],
+     [
+      784,
+      56
+     ],
+     [
+      1159,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mitte_ungerade_breite",
+   "bildschirme": [
+    {
+     "breite": 1921,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1921,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      410,
+      56
+     ],
+     [
+      785,
+      56
+     ],
+     [
+      1160,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mitte_ungerade_breite_und_summe",
+   "bildschirme": [
+    {
+     "breite": 1921,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1921,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      785,
+      56
+     ],
+     [
+      785,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "mitte_zweiter_bildschirm_ungerade",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1920,
+      1048
+     ]
+    },
+    {
+     "breite": 2561,
+     "hoehe": 1440,
+     "x": 1920,
+     "y": 0,
+     "haupt": false,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      1920,
+      0,
+      2561,
+      1440
+     ]
+    }
+   ],
+   "gespeichert": "2561x1440+1920+0",
+   "layout": "block",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     352,
+     200
+    ],
+    [
+     351,
+     250
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 2,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      2837,
+      24
+     ],
+     [
+      3212,
+      24
+     ],
+     [
+      2837,
+      348
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_zeile_links",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      88,
+      56
+     ],
+     [
+      464,
+      56
+     ],
+     [
+      840,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_zeile_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1544,
+      56
+     ],
+     [
+      1168,
+      56
+     ],
+     [
+      792,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_rechts_spalte_rechts",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      0,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "spalte",
+   "seite": "rechts",
+   "spalten": 2,
+   "fenster": [
+    [
+     352,
+     300
+    ],
+    [
+     352,
+     500
+    ],
+    [
+     352,
+     200
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      1480,
+      56
+     ],
+     [
+      1480,
+      380
+     ],
+     [
+      1104,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_block_mitte",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "block",
+   "seite": "mitte",
+   "spalten": 2,
+   "fenster": [
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ],
+    [
+     351,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      629,
+      56
+     ],
+     [
+      1004,
+      56
+     ],
+     [
+      629,
+      380
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_zeile_passt_genau",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     434,
+     300
+    ],
+    [
+     434,
+     300
+    ],
+    [
+     434,
+     300
+    ],
+    [
+     434,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      88,
+      56
+     ],
+     [
+      546,
+      56
+     ],
+     [
+      1004,
+      56
+     ],
+     [
+      1462,
+      56
+     ]
+    ]
+   }
+  },
+  {
+   "name": "dock_links_zeile_eine_zu_breit",
+   "bildschirme": [
+    {
+     "breite": 1920,
+     "hoehe": 1080,
+     "x": 0,
+     "y": 0,
+     "haupt": true,
+     "skalierung": 100,
+     "arbeitsbereich": [
+      64,
+      32,
+      1856,
+      1048
+     ]
+    }
+   ],
+   "gespeichert": "",
+   "layout": "zeile",
+   "seite": "links",
+   "spalten": 2,
+   "fenster": [
+    [
+     435,
+     300
+    ],
+    [
+     435,
+     300
+    ],
+    [
+     435,
+     300
+    ],
+    [
+     435,
+     300
+    ]
+   ],
+   "ergebnis": {
+    "bildschirm": 1,
+    "gefunden": true,
+    "rand": 24,
+    "ecken": [
+     [
+      88,
+      56
+     ],
+     [
+      547,
+      56
+     ],
+     [
+      1006,
+      56
+     ],
+     [
+      88,
       380
      ]
     ]

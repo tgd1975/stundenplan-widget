@@ -847,24 +847,24 @@ def feste_tage() -> dict:
 
 
 # =========================================================================== Größe und Bildschirme
-def mon(breite: int, hoehe: int, x: int, y: int, haupt: bool = False, skalierung: int = 100, oben: int = 0, unten: int = 0) -> dict:
+def mon(breite: int, hoehe: int, x: int, y: int, haupt: bool = False, skalierung: int = 100, oben: int = 0, unten: int = 0,
+        links: int = 0, rechts: int = 0) -> dict:
     """Ein Bildschirm der Eingabe: Auflösung (px), Lage auf dem Desktop (linke obere Ecke, der Hauptbildschirm braucht nicht
     bei 0, 0 zu liegen; y nach unten), Skalierung in Prozent und sein Arbeitsbereich [x, y, Breite, Höhe] auf dem Desktop (der
-    Bildschirm ohne Leisten und Docks; hier nur oben und unten, `oben` und `unten` sind deren Höhe). Die Reihenfolge der Liste
-    ist die des Systems; die Nummer eines Bildschirms folgt aus ihr und aus `haupt`."""
+    Bildschirm ohne Leisten und Docks; `oben`, `unten`, `links` und `rechts` sind deren Breite oder Höhe). Die Reihenfolge der
+    Liste ist die des Systems; die Nummer eines Bildschirms folgt aus ihr und aus `haupt`."""
     return {"breite": breite, "hoehe": hoehe, "x": x, "y": y, "haupt": haupt, "skalierung": skalierung,
-            "arbeitsbereich": [x, y + oben, breite, hoehe - oben - unten]}
+            "arbeitsbereich": [x + links, y + oben, breite - links - rechts, hoehe - oben - unten]}
 
 
 def monitore(eingabe: list) -> list:
-    """Eingabe → bildschirm.Monitor, in der Reihenfolge der Liste (so liefert sie das System). Linux kennt nur eine Leiste oben
-    und eine unten: der Arbeitsbereich hat die Breite des Bildschirms."""
+    """Eingabe → bildschirm.Monitor, in der Reihenfolge der Liste (so liefert sie das System); die Leisten sind der Abstand
+    zwischen den Kanten des Bildschirms und denen des Arbeitsbereichs."""
     out = []
     for i, m in enumerate(eingabe):
         ax, ay, ab, ah = m["arbeitsbereich"]
-        assert (ax, ab) == (m["x"], m["breite"]), "Leisten links und rechts kennt die Referenz nicht"
         out.append(bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"],
-                                      ay - m["y"], m["y"] + m["hoehe"] - (ay + ah)))
+                                      ay - m["y"], m["y"] + m["hoehe"] - (ay + ah), ax - m["x"], m["x"] + m["breite"] - (ax + ab)))
     return out
 
 
@@ -885,16 +885,17 @@ def anordnung() -> dict:
                         "linux/bildschirm.py, linux/widgets.py; Regeln in docs/DESIGN.md, „Größe und Bildschirme“). "
                         "groesse: bereich (70 bis 130 %, Schritt 5, Vorgabe 100), normieren (Eingabe der Einstellung → "
                         "gespeicherte Größe; alles, was keine Zahl ist, ergibt 100) und pixel (wert × prozent / 100 auf ganze "
-                        "Pixel, ab .5 aufwärts). bildschirme: aus der Liste der Bildschirme des Systems (haupt = der "
+                        "Pixel, ab .5 aufwärts). fenster: Größe eines Fensters = grundwert × groesse/100 × massstab/100, einmal auf ganze "
+                        "Pixel gerundet (ab .5 aufwärts). bildschirme: aus der Liste der Bildschirme des Systems (haupt = der "
                         "Hauptbildschirm) je Bildschirm Nummer (Hauptbildschirm 1, die übrigen in der Reihenfolge der "
                         "Liste), schluessel (Auflösung und Lage zum Hauptbildschirm, der Hauptbildschirm: leer) und lage "
                         "(links, rechts, oben, unten) sowie der Bildschirm, der für den gespeicherten Schlüssel gilt (leer "
                         "oder nicht da: der Hauptbildschirm, gefunden false nur bei einem Schlüssel, der fehlt). anordnung: "
                         "Zeile, Spalte oder Block auf dem gewählten Bildschirm, mit seinem arbeitsbereich [x, y, Breite, Höhe] "
-                        "(Bildschirm ohne Leisten oben und unten, in Desktop-Koordinaten, y nach unten) und seiner Skalierung: "
+                        "(Bildschirm ohne Leisten und Docks, in Desktop-Koordinaten, y nach unten) und seiner Skalierung: "
                         "rand = Abstand zum Rand = Abstand zwischen den Widgets = 24 px × Skalierung. fenster: Breite und Höhe der "
                         "Fenster (so groß, wie sie auf diesem Bildschirm gezeichnet werden); ergebnis.ecken: linke obere Ecke je "
-                        "Fenster auf dem Desktop; null bei „frei“. abstecken: der Bildschirm verschwindet und kommt wieder "
+                        "Fenster auf dem Desktop; null bei „frei“; „mitte“: x = arbeitsbereich.x + (arbeitsbereich.breite − Summe) // 2 + Platz. abstecken: der Bildschirm verschwindet und kommt wieder "
                         "(schritte in dieser Reihenfolge): die gespeicherte Einstellung bleibt unverändert (gespeichert_danach), "
                         "und ein Bildschirm mit demselben Schlüssel ist wieder derselbe. zuordnung: zu welchem Bildschirm ein "
                         "Fenster [x, y, Breite, Höhe] bei „frei“ gehört – der, auf dem sein Mittelpunkt liegt, auf keinem: der "
@@ -910,6 +911,12 @@ def anordnung() -> dict:
         "pixel": [{"prozent": p, "wert": v, "ergebnis": konfig.scaled(v, p)} for p in (80, 100, 130)
                   for v in (0, 1, 5, 6, 9, 14, 15, 17, 24, 25, 34, 42, 320, 352, -5, -6, -15)],   # negativ: wie der Betrag, gespiegelt
     }
+
+    # Fenstergröße: Grundwert × Größe × Maßstab des Bildschirms, einmal gerundet (nicht zweimal)
+    doc["fenster"] = [{"grundwert": g, "groesse": gr, "massstab": m, "ergebnis": konfig.window_scaled(g, gr, m)}
+                      for g, gr, m in ((352, 130, 150), (352, 80, 100), (352, 80, 125), (352, 100, 125), (320, 100, 125),
+                                       (320, 80, 125), (350, 85, 125), (30, 85, 100), (10, 85, 100), (320, 70, 100),
+                                       (320, 130, 100), (320, 130, 150), (0, 100, 100), (1, 70, 100), (1, 130, 100))]
 
     # ---- Bildschirme: Lage, Schlüssel, Wahl
     haupt = mon(1920, 1080, 0, 0, True)
@@ -986,6 +993,19 @@ def anordnung() -> dict:
         an("block_passt_genau", [leiste], "", "block", "links", 4, [[450, 300]] * 5),
         an("block_eine_zu_breit", [leiste], "", "block", "links", 4, [[451, 300]] * 5),
         an("zeile_bricht_wegen_breite_um", [leiste], "", "zeile", "mitte", 2, [[352, 300]] * 7),
+        # „mitte“: x = Arbeitsbereich.x + (Arbeitsbereich.Breite − Summe) // 2 (abgerundet); Summe = Breiten + Abstände
+        an("mitte_ungerade_summe", [leiste], "", "zeile", "mitte", 2, [[351, 300]] * 3),
+        an("mitte_ungerade_breite", [mon(1921, 1080, 0, 0, True, 100, 32)], "", "zeile", "mitte", 2, [[351, 300]] * 3),
+        an("mitte_ungerade_breite_und_summe", [mon(1921, 1080, 0, 0, True, 100, 32)], "", "spalte", "mitte", 2, [[351, 300]] * 2),
+        an("mitte_zweiter_bildschirm_ungerade", [leiste, mon(2561, 1440, 1920, 0)], "2561x1440+1920+0", "block", "mitte", 2,
+           [[351, 300], [352, 200], [351, 250]]),
+        # Leiste links oder rechts (Dock): der Arbeitsbereich beginnt später oder endet früher, der Rand gilt dort
+        an("dock_links_zeile_links", [mon(1920, 1080, 0, 0, True, 100, 32, 0, 64)], "", "zeile", "links", 2, drei),
+        an("dock_links_zeile_rechts", [mon(1920, 1080, 0, 0, True, 100, 32, 0, 64)], "", "zeile", "rechts", 2, drei),
+        an("dock_rechts_spalte_rechts", [mon(1920, 1080, 0, 0, True, 100, 32, 0, 0, 64)], "", "spalte", "rechts", 2, drei),
+        an("dock_links_block_mitte", [mon(1920, 1080, 0, 0, True, 100, 32, 0, 64)], "", "block", "mitte", 2, [[351, 300]] * 3),
+        an("dock_links_zeile_passt_genau", [mon(1920, 1080, 0, 0, True, 100, 32, 0, 64)], "", "zeile", "links", 2, [[434, 300]] * 4),
+        an("dock_links_zeile_eine_zu_breit", [mon(1920, 1080, 0, 0, True, 100, 32, 0, 64)], "", "zeile", "links", 2, [[435, 300]] * 4),
         # dieselben Grenzen bei Maßstab 125 (Rand 30, Leiste 40) und 150 (Rand 36): 40 + 30 + y + H <= 1440 - 30, y = 440 + 30 + 440 + 30 = 940, also H <= 400
         an("massstab_125_spalte_passt_genau", [mon(2560, 1440, 0, 0, True, 125, 40)], "", "spalte", "rechts", 2,
            [[440, 440], [440, 440], [440, 400]]),

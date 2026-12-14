@@ -72,6 +72,14 @@ def scaled(value: int, percent: int) -> int:
     return -n if value < 0 else n
 
 
+def window_scaled(value: int, scale: int, percent: int = 100) -> int:
+    """Breite oder Höhe eines Fensters: Grundwert × Größe des Widgets (`scale`) × Maßstab des Bildschirms (`percent`), **einmal**
+    auf ganze Pixel gerundet (ab .5 aufwärts) – nicht erst mit der Größe und dann noch einmal mit dem Maßstab (352 × 130 % ×
+    150 % ergibt 686, zweimal gerundet 687). Gemeinsam auf allen Plattformen (anordnung.json, Abschnitt fenster)."""
+    n = (abs(int(value)) * int(scale) * int(percent) + 5000) // 10000
+    return -n if value < 0 else n
+
+
 def norm_scale(value) -> int:
     """Größe eines Widgets: ganze Prozent, auf den nächsten 5er gerundet (ab .5 aufwärts), zwischen 70 und 130. Alles, was
     keine Zahl ist (fehlt, Text, Wahrheitswert), ergibt die Vorgabe 100."""

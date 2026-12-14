@@ -74,7 +74,7 @@ def free_gap_x(widgets: List[konfig.Widget], position: str, width: int, ignore: 
     Größe in Prozent."""
     taken = [_slots(w) for w in widgets if w is not ignore and _side(w.position) == _side(position)]
     x = 0 if _side(position) == "middle" else EDGE_GAP
-    span = konfig.scaled(width, scale) + conky.window_extra(scale)[0] + SLOT_GAP
+    span = konfig.window_scaled(width, scale) + conky.window_extra(scale)[0] + SLOT_GAP
     while any(x < r.stop and r.start < x + span for r in taken):
         x = max(r.stop for r in taken if x < r.stop and r.start < x + span)
     return x
@@ -102,7 +102,7 @@ def widget_height(cfg: konfig.Config, states: dict, w: konfig.Widget, now: dt.da
     """Fensterhöhe in px: fest, oder aus dem Inhalt berechnet – bei wechselnden Kindern die größte. Beide in der Größe des
     Widgets (w.scale): die feste Höhe ist wie die Breite ein Ausgangswert."""
     if w.height:
-        return konfig.scaled(w.height, w.scale)
+        return konfig.window_scaled(w.height, w.scale)
     widget = konfig.WIDGETS.get(w.widget, "overview")
     specs = [w.kind]
     if widget not in konfig.ALL_TOGETHER and cfg.complete:
@@ -215,30 +215,35 @@ def top_edge(mon: Optional[bildschirm.Monitor] = None) -> int:
     return konfig.scaled(EDGE_TOP, percent)
 
 
-def panel_bottom(workarea_text: str, monitor_bottom: int) -> int:
-    """Höhe der Leiste unten aus _NET_WORKAREA: untere Kante des Bildschirms minus untere Kante der Arbeitsfläche; 0 ohne
-    Leiste, bei fehlendem Wert oder wenn der Wert nicht zu einer Leiste passt (die Arbeitsfläche ist eine für alle
-    Bildschirme: bei einem Bildschirm, der nicht ganz unten liegt, kommt eine negative Zahl heraus)."""
+def side_insets(workarea_text: str, mon: bildschirm.Monitor) -> tuple:
+    """(links, rechts, unten): Breite und Höhe der Leisten an den anderen drei Kanten aus _NET_WORKAREA – der Abstand zwischen
+    der Kante des Bildschirms und der der Arbeitsfläche. 0 ohne Leiste, bei fehlendem Wert und wenn der Wert nicht zu einer
+    Leiste passt (die Arbeitsfläche ist eine für alle Bildschirme: bei einem Bildschirm, der nicht an ihrer Kante liegt, kommt
+    eine negative Zahl heraus)."""
     nums = [int(n) for n in re.findall(r"-?\d+", workarea_text.partition("=")[2])]
     if len(nums) < 4:
-        return 0
-    inset = monitor_bottom - (nums[1] + nums[3])
-    return inset if 0 <= inset <= MAX_PANEL else 0
+        return 0, 0, 0
+    x, y, w, h = nums[:4]
+
+    def valid(v: int) -> int:
+        return v if 0 <= v <= MAX_PANEL else 0
+    return valid(x - mon.x), valid(mon.x + mon.width - (x + w)), valid(mon.y + mon.height - (y + h))
 
 
-def bottom_edge(mon: Optional[bildschirm.Monitor]) -> int:
-    """Höhe der Leiste unten (Taskleiste) des Bildschirms: so viel weniger Höhe steht den Widgets zur Verfügung."""
-    return panel_bottom(workarea(), mon.y + mon.height) if mon else 0
+def panel_insets(mon: Optional[bildschirm.Monitor]) -> tuple:
+    """Leisten links, rechts und unten des Bildschirms (side_insets); die Widgets ordnen im Rest an."""
+    return side_insets(workarea(), mon) if mon else (0, 0, 0)
 
 
 def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, top: Optional[int] = None,
-            percent: int = 100):
+            percent: int = 100, insets: tuple = (0, 0, 0)):
     """Position aller Widgets nach cfg.layout. Conky rechnet je Ecke vom Rand aus; bei „mitte“ von der
     Bildschirmmitte, dabei schiebt ein positives gap_x nach links. Passt eine Zeile oder ein Block nicht in die Breite
     oder eine Spalte nicht in die Höhe des Bildschirms, bricht sie um – sonst schöbe Conky die Fenster übereinander.
-    screen: Breite und Höhe des Bildschirms, auf dem angeordnet wird, ohne eine Leiste unten (der Rechenkern bekommt nur
-    dieses Rechteck);
-    top: Abstand zu dessen oberer Kante (Leiste + Rand + Versatz von Conky, siehe top_edge), sonst EDGE_TOP.
+    screen: Breite und Höhe des Bildschirms, auf dem angeordnet wird;
+    top: Abstand zu dessen oberer Kante (Leiste + Rand + Versatz von Conky, siehe top_edge), sonst EDGE_TOP;
+    insets: (links, rechts, unten): Breite und Höhe der Leisten dort. Der Arbeitsbereich ist der Bildschirm ohne sie, mit dem
+    Rand darin wird angeordnet (der Rechenkern bekommt nur dieses Rechteck).
     percent: Skalierung dieses Bildschirms: Abstand zum Rand und zwischen den Widgets wachsen mit (die Widgets haben
     ihre eigene Größe, w.scale)."""
     ws = cfg.widgets or []
@@ -250,13 +255,15 @@ def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, t
     side = cfg.layoutSide if cfg.layoutSide in SIDES else konfig.SIDE_RECHTS
     corner = {konfig.SIDE_RECHTS: "top_right", konfig.SIDE_LINKS: "top_left", konfig.SIDE_MITTE: "top_middle"}[side]
     sw, sh = screen or (0, 0)
+    in_left, in_right, in_bottom = insets
+    wa_w, wa_h = sw - in_left - in_right, sh - in_bottom   # Breite und Höhe des Arbeitsbereichs
     outer = [conky.outer_width(w) for w in ws]
     hs = [heights[w.name] for w in ws]
     cells = []   # (x, y): Abstand der Zelle vom Rand, an dem angeordnet wird, und von oben
     if cfg.layout == "spalte":
         x = y = col_w = 0
         for i in range(len(ws)):
-            if y and sh and (top - CONKY_VERSATZ) + y + hs[i] > sh - rand:   # untere Kante des Fensters gegen Rand unten
+            if y and sh and (top - CONKY_VERSATZ) + y + hs[i] > wa_h - rand:   # untere Kante des Fensters gegen Rand unten
                 x, y, col_w = x + col_w + gap, 0, 0
             cells.append((x, y))
             y += hs[i] + gap
@@ -264,7 +271,7 @@ def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, t
     else:
         cols = len(ws) if cfg.layout == "zeile" else max(1, cfg.layoutColumns)
         if sw:   # Zeile und Block: höchstens so viele Spalten, wie in die Breite passen
-            cols = max(1, min(cols, (sw - 2 * rand + gap) // (max(outer) + gap)))
+            cols = max(1, min(cols, (wa_w - 2 * rand + gap) // (max(outer) + gap)))
         col_w = [max(outer[i] for i in range(c, len(ws), cols)) for c in range(min(cols, len(ws)))]
         row_h = [max(hs[r:r + cols]) for r in range(0, len(ws), cols)]
         for i in range(len(ws)):
@@ -273,7 +280,10 @@ def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, t
     total_w = max(x + outer[i] for i, (x, _) in enumerate(cells))
     for i, w in enumerate(ws):
         x, y = cells[i]
-        w.gapX = -(-total_w // 2 + x + outer[i] // 2) if side == konfig.SIDE_MITTE else edge + x
+        if side == konfig.SIDE_MITTE:   # Fenster links = Mitte des Bildschirms − Breite/2 − gap_x (Conky): die Gruppe steht mittig im Arbeitsbereich
+            w.gapX = sw // 2 - outer[i] // 2 - (in_left + (wa_w - total_w) // 2 + x)
+        else:
+            w.gapX = edge + (in_left if side == konfig.SIDE_LINKS else in_right) + x
         w.gapY = top + y
         w.position = corner
 
@@ -286,7 +296,8 @@ def arranged_windows(layout: str, side: str, columns: int, sizes: List[tuple], m
     Conky (CONKY_VERSATZ), den hier erst arrange() hineinrechnet und diese Funktion wieder abzieht."""
     cfg = konfig.Config(layout=layout, layoutSide=side, layoutColumns=columns)
     ws = cfg.widgets = [konfig.Widget(f"w{i}", width=b - conky.window_extra(konfig.SCALE_DEFAULT)[0]) for i, (b, _) in enumerate(sizes)]
-    arrange(cfg, {w.name: h for w, (_, h) in zip(ws, sizes)}, (mon.width, mon.height - mon.inset_bottom), top_edge_for(mon), mon.scale)
+    arrange(cfg, {w.name: h for w, (_, h) in zip(ws, sizes)}, (mon.width, mon.height), top_edge_for(mon), mon.scale,
+            (mon.inset_left, mon.inset_right, mon.inset_bottom))
     if layout == "frei" or not ws:
         return None if layout == "frei" else []
     out = []
@@ -295,8 +306,8 @@ def arranged_windows(layout: str, side: str, columns: int, sizes: List[tuple], m
             x = mon.x + mon.width - (w.gapX - CONKY_VERSATZ) - b
         elif w.position == "top_left":
             x = mon.x + w.gapX - CONKY_VERSATZ
-        else:   # mitte: positives gap_x schiebt nach links, ohne Versatz
-            x = mon.x + mon.width // 2 - w.gapX - b // 2
+        else:   # mitte: Mitte des Bildschirms − Breite/2 − gap_x (gemessen mit Conky 1.22, ohne Versatz)
+            x = mon.x + mon.width // 2 - b // 2 - w.gapX
         out.append((x, mon.y + w.gapY - CONKY_VERSATZ))
     return out
 
@@ -339,7 +350,7 @@ def arrange_files(cfg: konfig.Config, states: Optional[dict] = None, now_: Optio
         mon = chosen_monitor(work)
         head = mon.index if mon else 0
         arrange(work, {w.name: widget_height(work, states, w, t) for w in work.widgets},
-                (mon.width, mon.height - bottom_edge(mon)) if mon else None, top_edge(mon), mon.scale if mon else 100)
+                (mon.width, mon.height) if mon else None, top_edge(mon), mon.scale if mon else 100, panel_insets(mon))
         changed = []
         for w in work.widgets:
             try:

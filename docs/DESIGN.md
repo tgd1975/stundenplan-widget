@@ -234,13 +234,25 @@ Windows, Mac und Linux. Die Regeln rechnet die Python-Referenz (`linux/konfig.py
   entstehen in Standardmaßen, erst dann wird skaliert.
 - **Runden** (`scaled`, Fälle `groesse.pixel`): Wert × Prozent ÷ 100, Halbes nach oben, bei negativen Werten
   gespiegelt; Ergebnis ganze Pixel.
-- **Fenstergröße auf dem Schreibtisch:** Grundbreite × Größe des Widgets × Maßstab des Bildschirms, auf dem es steht
-  (Windows: die Skalierung dieses Bildschirms, Mac: Punkte; Linux: immer 100). Rand und Abstand zwischen Widgets sind
-  24 px × Maßstab des Bildschirms und werden nicht noch einmal mit der Größe des Widgets skaliert.
+- **Fenstergröße auf dem Schreibtisch** (`window_scaled`, Fälle `fenster`): `round_half_up(Grundwert × Größe/100 × Maßstab/100)`,
+  **einmal** gerundet, für Breite und Höhe – nicht erst mit der Größe und dann noch einmal mit dem Maßstab (352 × 130 % ×
+  150 % ergibt 686, zweimal gerundet 687). Der Maßstab ist der des Bildschirms, auf dem das Widget steht (Linux: immer 100,
+  Windows: aus der DPI dieses Bildschirms, `round_half_up(dpi × 100 / 96)` Prozent, Mac: Punkte, siehe Abweichung). Rand und
+  Abstand zwischen Widgets sind 24 px × Maßstab des Bildschirms (`round_half_up`) und werden nicht noch einmal mit der Größe
+  des Widgets skaliert.
+- **„Mitte“:** die Gruppe steht mittig im Arbeitsbereich: `x(Fenster) = Arbeitsbereich.x + floor((Arbeitsbereich.Breite −
+  Summe) / 2) + Platz in der Gruppe`, mit Summe = Breiten der breitesten Fenster je Spalte plus Abstände (Fälle
+  `mitte_ungerade_summe`, `mitte_ungerade_breite`). Links und rechts: Abstand `Rand` zur linken beziehungsweise rechten Kante
+  des Arbeitsbereichs.
 - **Umbruch:** eine Spalte bricht um, wenn die untere Kante des nächsten Fensters tiefer läge als die untere Kante des
   Arbeitsbereichs minus Rand (der Rand oben steht schon in der Lage des Fensters); eine Zeile oder ein Block bricht um,
   sobald die Fenster mit Abständen und dem Rand links und rechts nicht mehr in die Breite des Arbeitsbereichs passen, mit
   höchstens so vielen Spalten, wie hineinpassen. Der Arbeitsbereich ist der Bildschirm ohne Leisten (Fälle: `arbeitsbereich`).
+- **Einstellungen:** `scale` je Widget (ganze Zahl, 70 bis 130, Vorgabe 100, fehlt: 100) und `screen` in der allgemeinen
+  Einstellung neben `layout` (Bildschirm-Schlüssel, Vorgabe `""` = Hauptbildschirm); Linux merkt sich zusätzlich `screenNr` (die
+  Nummer nur für die Anzeige). Der Arbeitsbereich ist das Rechteck, das der Kern bekommt: Mac rechnet die y-Achse um
+  (`y = Hauptbildschirm.maxY − y`, für den Arbeitsbereich wie für die Ecken; das Ergebnis `frei` ist `null`), Windows braucht
+  dafür Per-Monitor-DPI (heute `SetProcessDPIAware` in `Program.cs`, `App.cs` nimmt `PrimaryScreen`; das baut GU-8).
 - **Bildschirm der Anordnung:** Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (Vorgabe Hauptbildschirm),
   mit dessen Arbeitsbereich (ohne Leiste und Dock) und dessen Maßstab; Rand (24 px) und Abstand wachsen mit dem Maßstab
   des Bildschirms. „Frei“: jedes Widget bleibt, wo es ist; liegt es auf keinem Bildschirm, kommt es auf den
@@ -324,8 +336,8 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
 - **Größe und Bildschirme (Linux):** Conky zeichnet nur ganze Punktgrößen; die Schrift wird auf ganze Punkte gerundet
   (mindestens 1), Zeilenhöhe, Abstände und Breite sind exakt. Der Maßstab eines Bildschirms ist unter X11 immer 100
   (ein DPI für alle); der Kern rechnet andere Maßstäbe (Fälle), Linux nutzt sie nicht. Die Bildschirme kommen aus
-  `xrandr --listmonitors` (Conky `xinerama_head`), die Leiste aus `_NET_WORKAREA` (ein Rechteck für alle Bildschirme,
-  berücksichtigt wird nur der obere Rand). Unter Wayland sieht Linux nur, was XWayland meldet; ohne Angabe gilt der
+  `xrandr --listmonitors` (Conky `xinerama_head`), die Leisten aus `_NET_WORKAREA` (ein Rechteck für alle Bildschirme: Leisten oben, unten, links und rechts
+  gelten nur für den Bildschirm, der an dieser Kante des Desktops liegt). Unter Wayland sieht Linux nur, was XWayland meldet; ohne Angabe gilt der
   Hauptbildschirm. Es gibt kein Menü je Widget (Conky-Fenster sind Dock-Fenster
   ohne Bedienung): die Größe stellt ein Zahlenfeld (70 bis 130, Schritt 5) im Reiter Widgets ein, „Größer“, „Kleiner“ und „100 %“ gibt es
   nicht; Linux speichert sofort
