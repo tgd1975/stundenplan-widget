@@ -29,6 +29,9 @@ using System.Runtime.InteropServices;
 public static class Tasten {
     [DllImport("user32.dll")] public static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
     [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+    [DllImport("user32.dll")] public static extern void mouse_event(uint flags, uint dx, uint dy, uint data, UIntPtr extra);
+    [DllImport("user32.dll")] public static extern bool SetCursorPos(int x, int y);
+    public static void Klick(int x, int y) { SetCursorPos(x, y); mouse_event(2, 0, 0, 0, UIntPtr.Zero); mouse_event(4, 0, 0, 0, UIntPtr.Zero); }
     public static void WinW() {
         keybd_event(0x5B, 0, 0, UIntPtr.Zero);      // Win unten
         keybd_event(0x57, 0, 0, UIntPtr.Zero);      // W unten
@@ -174,11 +177,17 @@ if ($paket) {
 Abschnitt 'Erste-Anmeldung-Dialog wegklicken (nur Windows-Client)'
 if ($os -and $os.ProductType -eq 1) {
     $leer = 0
-    for ($i = 1; $i -le 12 -and $leer -lt 2; $i++) {
+    for ($i = 1; $i -le 8; $i++) {
         Foto "anmeldung-$i.png"
         $n = Klicke-Knopf @('Next', 'Accept', 'Continue', 'Skip for now', 'Not now', 'Done', 'Weiter', 'Akzeptieren')
-        if ($n) { Zeile "  Runde ${i}: Knopf '$n' ausgelöst"; $leer = 0 } else { Zeile "  Runde ${i}: kein Knopf gefunden"; $leer++ }
-        Start-Sleep -Seconds 6
+        if ($n) { Zeile "  Runde ${i}: Knopf '$n' ausgelöst"; $leer = 0 }
+        else {
+            # Die Seite ist eine Webansicht ohne Knopf für die Bedienungshilfen: auf den blauen Knopf unten rechts klicken.
+            $r = [System.Windows.Forms.SystemInformation]::PrimaryMonitorSize
+            [Tasten]::Klick([int]($r.Width * 0.847), [int]($r.Height * 0.854))
+            Zeile "  Runde ${i}: kein Knopf gefunden, Klick unten rechts ($([int]($r.Width * 0.847)), $([int]($r.Height * 0.854)))"
+        }
+        Start-Sleep -Seconds 8
     }
     Start-Sleep -Seconds 10
 } else { Zeile '  übersprungen (Server)' }

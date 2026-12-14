@@ -21,7 +21,6 @@
     <!-- Feste Versionen mit Lock-Datei (packages.lock.json); die CI stellt im gesperrten Modus (locked-mode) wieder her. -->
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <DisableImplicitNuGetFallbackFolder>true</DisableImplicitNuGetFallbackFolder>
-    <AppendRuntimeIdentifierToOutputPath>false</AppendRuntimeIdentifierToOutputPath>
     <AppxGeneratePriEnabled>false</AppxGeneratePriEnabled>
     <InvariantGlobalization>true</InvariantGlobalization>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>

@@ -29,10 +29,26 @@ function Finde-Werkzeug([string]$name) {
     $treffer.FullName
 }
 
+# Zwischenstände der anderen Architektur dürfen nicht wiederverwendet werden (sonst steckt eine x64-Startdatei im arm64-Paket).
+Remove-Item (Join-Path $wurzel 'obj') -Recurse -Force -ErrorAction SilentlyContinue
+
 Write-Host "::group::dotnet publish ($Architektur)"
 dotnet publish $projekt -c Release -r "win-$Architektur" -o $veroeffentlicht -p:RestoreLockedMode=true
 if ($LASTEXITCODE -ne 0) { throw "dotnet publish ist fehlgeschlagen ($LASTEXITCODE)" }
 Write-Host '::endgroup::'
+
+# Prüft die Architektur der Startdatei und der .NET-Laufzeit im Paket (PE-Kopf: 0x8664 = x64, 0xAA64 = arm64).
+function Maschine([string]$datei) {
+    $b = [System.IO.File]::ReadAllBytes($datei)
+    $pe = [BitConverter]::ToInt32($b, 0x3C)
+    '0x{0:X4}' -f [BitConverter]::ToUInt16($b, $pe + 4)
+}
+$erwartet = if ($Architektur -eq 'arm64') { '0xAA64' } else { '0x8664' }
+foreach ($d in 'ProbeWidget.exe', 'hostfxr.dll', 'coreclr.dll', 'Microsoft.Windows.Widgets.dll') {
+    $m = Maschine (Join-Path $veroeffentlicht $d)
+    Write-Host "  $d : $m"
+    if ($m -ne $erwartet) { throw "$d hat die Architektur $m, erwartet $erwartet" }
+}
 
 $assets = Join-Path $veroeffentlicht 'Assets'
 if ($Bilder) {
