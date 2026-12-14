@@ -217,6 +217,25 @@ Widgets (GU-4, GU-5) kommen vor Größe und Bildschirmen der Windows-Fenster (GU
 Reihenfolge „Windows zuerst“ aus ANS-4: Bei Größe und Bildschirmen geht Linux voraus. Ein Release gibt es
 erst, wenn eine Spur fertig ist, nicht dazwischen.
 
+### Wellen
+
+So laufen die Schritte nebeneinander (Besitzer, 2026-12-14: „können wir bei der umsetzung parallelisieren?“):
+
+| Welle | Gleichzeitig | Warum erst dann |
+| --- | --- | --- |
+| 1 | GU-1 (Windows-Probe), GU-2 (Windows auf .NET 8), GU-6 (Größe und Bildschirme: Regeln und Linux) | Start, keine Abhängigkeiten |
+| 2 | GU-4 (Widget-Anbieter), GU-7 (Mac), GU-3 (Abdeckung messen und Pflicht) | GU-4 braucht Probe und .NET 8, GU-7 die Fälle aus GU-6, GU-3 ändert wie GU-2 die `ci.yml` |
+| 3 | GU-5 (Paket und Store), GU-9 (Sperrbildschirm iPhone), GU-10 (Sperrbildschirm Android) | GU-5 braucht den Anbieter |
+| 4 | GU-8 (Größe und Bildschirme: Windows), GU-11 (Lücken schließen) | GU-8 ändert dieselben Windows-Dateien wie GU-4 und GU-5 |
+| 5 | GU-12 (Website und Anleitungen) | braucht die Bilder aus allem davor |
+
+- Die Windows-Spur (GU-2, GU-4, GU-5, GU-8) ist eine Kette und bestimmt die Gesamtdauer.
+- `TODO.md`, `ci.yml` und `gemeinsam/texte.json` ändern mehrere Schritte: Die Regie gibt die Merges der Reihe
+  nach frei; wer später dran ist, holt `main` vorher in den Branch.
+- GU-5 (Paket und Store) wartet auf das Store-Konto des Besitzers und die erste Einreichung von Hand. Steht
+  es, wird GU-8 vorgezogen.
+- GU-9 und GU-10 hängen an nichts und können früher laufen, wenn ein Umsetzer frei ist.
+
 ### Risiken
 
 - **Bild in der Karte geht nicht** (offen, etwa 50 %): dann die Karte von Windows; GU-4 wird um die Vorlagen
