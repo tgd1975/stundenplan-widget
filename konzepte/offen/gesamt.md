@@ -1,8 +1,8 @@
 # Gesamtumsetzung: echte Windows-Widgets, Größe und Bildschirme, Sperrbildschirm, Abdeckung
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
-Umsetzung freigegeben („umsetzen“). Läuft: Welle 1 – GU-1 (Windows-Probe), GU-2 (Windows auf .NET 8), GU-6
-(Größe und Bildschirme: Regeln und Linux). Fertig: noch nichts. Schritte in `TODO.md` (TD-93 bis TD-104).
+Umsetzung freigegeben („umsetzen“). Läuft: Welle 1 – GU-2 (Windows auf .NET 8), GU-6
+(Größe und Bildschirme: Regeln und Linux). Fertig: GU-1 (Windows-Probe, Pull Request #185). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
 (TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines
@@ -60,7 +60,7 @@ Daraus gelesen:
     den USA und in Kanada. Für freie Software nennt Microsoft die SignPath Foundation (kostenlos, auf Antrag).
   - **Store aus der CI:** `msstore publish` lädt Updates hoch; die erste Einreichung geht nur von Hand
     ([msstore in GitHub Actions](https://learn.microsoft.com/windows/apps/publish/msstore-dev-cli/github-actions)).
-- **GUB-4 (Nicht belegt, klärt die Probe GU-1):** ob eine Karte ein selbst gezeichnetes Bild (PNG als
+- **GUB-4 (beantwortet, soweit ein Runner es zeigt – Rest nur am echten PC, siehe „Ergebnis der Probe GU-1“):** ob eine Karte ein selbst gezeichnetes Bild (PNG als
   `data:`-Adresse) zeigt und wie groß es sein darf; die Maße der drei Größen in Pixeln; ob das Board auf einem
   Runner von GitHub läuft (`windows-11-arm` ist ein Windows 11, die anderen sind Windows Server).
 - **GUB-5 (Größe am Schreibtisch):** Ziehen am rechten Rand ändert auf Windows und Mac nur die Breite
@@ -70,6 +70,108 @@ Daraus gelesen:
   (ANB-1, ANB-2, ANB-5).
 - **GUB-7 (Abdeckung):** wird nirgends gemessen (TCB-1). Windows hat mit `csc.exe` kein Werkzeug dafür
   (TCB-4) – das erledigt der Umstieg auf .NET 8 mit.
+
+### Ergebnis der Probe GU-1
+
+Stand 2026-12-15. Pull Request #185, Läufe des Ablaufs „Windows-Probe“ (`.github/workflows/windows-probe.yml`) bis
+Lauf 49415482823; Code und Anleitung in `probe/windows-widget/`, Belege und Bilder in
+[gesamt/](gesamt/). Die Probe kommt in kein Release und liest keine Daten.
+
+**Kurz:** Der Bau eines echten Widget-Anbieters (.NET 8, Windows App SDK, MSIX) klappt in der CI, das Paket
+lässt sich auf Windows 11 und Windows Server installieren, und Windows startet unseren COM-Server. Ob das
+Board ein selbst gezeichnetes Bild zeigt, wie groß die drei Größen sind und was der Sperrbildschirm anbietet, zeigt
+**kein Runner**: Auf `windows-11-arm` öffnet Win+W zwar das Board, aber es bleibt bei der Ladeanzeige, und die
+Auswahl der Widgets ist nicht erreichbar. Diese drei Fragen klärt nur ein echter PC (Anleitung unten).
+
+| Frage | Stand | Beleg |
+| --- | --- | --- |
+| 1 Bild als `data:`-PNG in der Karte, Grenzen, Schärfe | **offen, nur am PC.** Nach der Doku erlaubt (Adaptive Cards 1.2 und neuer); die Widget-Doku nennt weder Pixel- noch Bytegrenze | Doku-Quellen unten; Testbild gezeichnet (Bilder) |
+| 2 Maße klein, mittel, groß | **offen, nur am PC.** Die Doku nennt keine Pixelmaße; Karte „Probe: Maße“ liest sie ab | Doku unten |
+| 3 Sperrbildschirm | **offen, nur am PC.** Nach der Doku (Insider-Blog 2025-08) bietet er jedes Widget mit der Größe „klein“ an; Karten „nur klein“ und „nur mittel“ prüfen es | GUB-3 |
+| 4 Board auf einem Runner | **beantwortet:** `windows-11-arm` ja, startet, aber ohne Inhalt; `windows-latest` nein | Befunde und Bilder unten |
+
+**Was gebaut und belegt ist (Frage 4 und Technik):**
+
+- **Bau:** `dotnet publish` (eigenständig, `net8.0-windows10.0.19041.0`, Windows App SDK Base 2.0.4, Foundation
+  2.3.12, Widgets 2.0.5 mit festen Versionen und Lock-Datei – das ist der Satz, den die Metapaket-Fassung 2.5.1
+  nach Microsofts Anleitung mitbringt, ohne WinUI, KI und Suche) und `makeappx`/`signtool` auf `windows-latest`
+  für x64 und arm64. Die Veröffentlichung hat etwa 121 MB, das MSIX 48 bis 50 MB. Das Testzertifikat entsteht im
+  Lauf (`New-SelfSignedCertificate`, nicht exportierbar), im Artefakt liegt nur das `.cer`.
+- **Paketeinträge:** Weil die Laufzeit mitgeliefert wird, muss das Manifest die Einträge selbst tragen, die sonst
+  das Framework-Paket ergänzt (`windows.activatableClass.inProcessServer` und `proxyStub` für
+  `Microsoft.Windows.Widgets.dll`, aus `package.appxfragment` des NuGet-Pakets), dazu `windows.comServer` und die
+  Erweiterung `com.microsoft.windows.widgets` mit vier Widget-Definitionen. `makeappx` nimmt das Manifest ohne
+  Warnung an, `Add-AppxPackage` installiert es.
+- **Installation auf Runnern:** Zertifikat nach `TrustedPeople`, `Add-AppxPackage` – auf Windows 11 (ARM) und auf
+  Windows Server 2025 (x64) ohne Entwicklermodus erfolgreich.
+- **COM-Server:** Ein Aufruf von außen (`Activator.CreateInstance` auf die CLSID, so wie das Board es tut) startet
+  `ProbeWidget.exe`, der Anbieter wird erzeugt (Protokoll `Anbieter erzeugt`), `Microsoft.Windows.Widgets.dll`
+  lädt. Das gilt auf x64 (Server 2025) und, nach einer Korrektur, auf ARM64. **Das ist ein Weg, den Anbieter in der
+  CI zu prüfen, ohne das Board** (für GU-4).
+- **Falle ARM64:** Mit `AppendRuntimeIdentifierToOutputPath=false` und gemeinsamem `obj/` landete eine x64-Startdatei
+  im arm64-Paket; Windows meldete `hostfxr.dll … 0x800700C1` und `CO_E_SERVER_EXEC_FAILURE`. Jetzt wird `obj/`
+  je Bau gelöscht und `bauen.ps1` prüft die Architektur von Startdatei, `hostfxr.dll`, `coreclr.dll` und
+  `Microsoft.Windows.Widgets.dll` im PE-Kopf.
+- **Zeichnen in der CI:** Der Selbsttest `ProbeWidget.exe --selbsttest` zeichnet das Testbild hell und dunkel in neun
+  Größen (120×60 bis 2000×1000) und Rauschflächen von 20 kB bis 4 MB. PNG-Größen: 120×60 2,6 kB, 300×150 8,5 kB,
+  800×400 33 kB, 2000×1000 126 kB; als Base64 in der Karte 3,5 kB bis 168 kB.
+
+**Frage 4 im Einzelnen** (Rohbefunde: [windows-11-arm](gesamt/gu1-runner-windows-11-arm-befund.txt),
+[windows-latest](gesamt/gu1-runner-windows-latest-befund.txt)):
+
+| | `windows-11-arm` | `windows-latest` |
+| --- | --- | --- |
+| System | Windows 11 Enterprise (Client), ARM64 | Windows Server 2025 Datacenter, x64 |
+| Widgets-Host | ja: `MicrosoftWindows.Client.WebExperience` 526.28801.60.0 und `Microsoft.WidgetsPlatformRuntime` 1.6.19.0 | nein (kein Paket, kein `SystemApps`-Ordner) |
+| Paket installieren | ja | ja |
+| Anbieter über COM erzeugen | ja | ja |
+| `WidgetManager.GetDefault().GetWidgetInfos()` | Fehler `0x80040154` (Klasse nicht registriert): der Widgets-Dienst ist in dieser Sitzung nicht erreichbar | Fehler `0x80040154` |
+| Win+W | startet `WidgetBoard.exe`, zeigt den Rahmen des Boards (etwa 739×695 Pixel bei 1024×768, 100 %) mit Ladeanzeige; kein Inhalt, die Widget-Auswahl ist nicht erreichbar, unser Anbieter wird nicht aufgerufen | nichts |
+| Bildschirmfoto | ja (ganzer Bildschirm, 1024×768) | ja |
+| Besonderheit | Nach dem Start steht der Dialog „Choose privacy settings“ der ersten Anmeldung; der Versuch, ihn per Mausklick zu schließen, gelang, danach öffnet sich das Board | – |
+
+Bilder: [Board auf windows-11-arm](gesamt/gu1-runner-arm-board-nach-win-w.png) (der graue Rahmen mit Ladeanzeige ist das
+Board), [Bildschirm auf windows-latest](gesamt/gu1-runner-server-nach-win-w.png) (Windows Server, nichts passiert).
+Die CI-Läufe für das Board verwenden `continue-on-error`: Dass es fehlt, ist eine Antwort, kein Fehler.
+
+**Was die Doku sagt** (Stand der Seiten 2026-12; die Widget-Doku sagt zu Bildern wenig):
+
+- *Bilder in Karten:* Das Schema der Adaptive Cards sagt zu `Image`: „Displays an image. Acceptable formats are PNG,
+  JPEG, and GIF.“, `url`: „Supports data URI in version 1.2+“, `size: auto`: „Image will scale down to fit if
+  needed, but will not scale up“, `width`/`height` in `px` („the image will distort to fit that exact height“),
+  „The physical dimensions will vary per host.“
+  ([Image Element](https://learn.microsoft.com/adaptive-cards/schema-explorer/image)). Die Widget-Seiten
+  ([Vorlage](https://learn.microsoft.com/windows/apps/develop/widgets/widgets-create-a-template),
+  [Anbieter in C#](https://learn.microsoft.com/windows/apps/develop/widgets/implement-widget-provider-cs)) nennen
+  keine Größen- oder Bytegrenze für Bilder und kein Beispiel mit `data:`; die Beispiele laden Bilder von https-Adressen
+  und setzen `backgroundImage`. Die Vorlagen der Doku tragen `"version": "1.5"` und `"1.6"`. Dass das Board
+  `data:`-Adressen zeigt, ist also nach dem Schema möglich, aber **nicht von Microsoft für Widgets zugesagt**.
+- *Hell und dunkel:* Das Board liefert `$host.hostTheme` mit den Werten `"light"` oder `"dark"` („The current theme
+  of the device on which the Widgets Board is displayed“), außerdem `$host.widgetSize` (`"small"`, `"medium"`,
+  `"large"`), `$host.isUserContextAuthenticated` (bei `false` nur `Action.OpenUrl`) und weitere
+  ([Windows widget host properties](https://learn.microsoft.com/windows/apps/develop/widgets/widgets-create-a-template#windows-widget-host-properties)).
+  Die Probe zeigt alle drei in jeder Karte. Hell und dunkel ist damit in der Karte lesbar, ein eigenes Bild kann
+  dem Thema folgen, wenn der Anbieter es neu zeichnet; **ob und wann das Board bei einem Themenwechsel
+  `OnWidgetContextChanged` ruft, ist offen** (die Doku nennt dort nur die Größe).
+- *Maße:* Es gibt keine Pixelmaße für klein, mittel, groß. Die Doku nennt Ränder und Raster: 16 px Rand, 48 px
+  Kopfbereich für Name und Symbol, 4 px Abstand, Vielfache von 4 px; Schrift 12/16, 14/20, 18/24, 20/28 und 28/36 epx;
+  Profilbilder 24, 32, 48 oder 96 px; das Vorschaubild für die Auswahl 300×304 Pixel mit abgerundeten Ecken, mittlere
+  Größe
+  ([Gestaltung](https://learn.microsoft.com/windows/apps/design/widgets/widgets-design-fundamentals),
+  [Auswahl](https://learn.microsoft.com/windows/apps/design/widgets/widgets-picker-integration)).
+- *Sperrbildschirm:* wie GUB-3 (Insider-Blog 2025-08): jedes Widget mit der Größe „klein“.
+- *Web-Widgets* (HTML aus einer Adresse, `metadata.webUrl`) wären eine zweite Möglichkeit für Bilder, gelten laut
+  Doku aber **nur im EWR**
+  ([Web widget providers](https://learn.microsoft.com/windows/apps/develop/widgets/web-widget-providers)).
+
+**Anleitung für den echten PC:** `probe/windows-widget/README.md`, Abschnitt „Am echten PC“. Das Artefakt
+`windows-probe` jedes Laufs enthält MSIX (x64 und arm64), Zertifikat, `installieren.ps1`, `entfernen.ps1` und
+`bericht.ps1`. Bilder der Probe selbst (hell und dunkel): [Testbild 300×150](gesamt/gu1-testbild-300x150-hell.png)
+([dunkel](gesamt/gu1-testbild-300x150-dunkel.png)), [Testbild 800×400](gesamt/gu1-testbild-800x400-hell.png)
+([dunkel](gesamt/gu1-testbild-800x400-dunkel.png)), [Vorschau in der Widget-Auswahl](gesamt/gu1-vorschau-bild-hell.png)
+([dunkel](gesamt/gu1-vorschau-bild-dunkel.png)), [ein Balken der Maß-Leiter](gesamt/gu1-balken-300.png).
+
+**GUE-1:** Weder bestätigt noch widerlegt. Bleibt „unser Bild“, bis der PC das Gegenteil zeigt.
 
 ## Grundsätze
 
@@ -271,7 +373,8 @@ So laufen die Schritte nebeneinander (Besitzer, 2026-12-14: „können wir bei d
 
 - Vorschläge, die ohne Einwand gelten: Reiter auf allen drei Schreibtisch-Plattformen (ANE-2); Größe am Handy
   bleibt Sache des Systems (ANE-4); Zielwerte der Abdeckung wie in TCS-2 (TCE-2).
-- Was die Probe GU-1 klärt (GUB-4).
+- Was die Probe GU-1 nur am echten PC klärt (GUB-4: Bild in der Karte, Maße, Sperrbildschirm); Anleitung in
+  `probe/windows-widget/README.md`, Abschnitt „Am echten PC“.
 - Für GU-5 braucht es ein Entwicklerkonto des Besitzers im Microsoft Store (kostenlos, mit Ausweis und
   Selfie; angelegt am 2026-12-14, TD-105) und die erste Einreichung von Hand.
 - Signatur über die SignPath Foundation, damit das MSIX auch ohne Store installierbar wäre: nicht Teil dieses

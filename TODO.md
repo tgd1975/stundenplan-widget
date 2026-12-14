@@ -50,7 +50,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 Schritte aus [konzepte/offen/gesamt.md](konzepte/offen/gesamt.md), je Schritt ein Pull Request, gesteuert über den Skill `regie`.
 
-- [ ] TD-93 - **GU-1 (Windows-Probe):** kleinster Widget-Anbieter mit .NET 8 in einem MSIX, in der CI gebaut, Installationsskript mit Testzertifikat; klärt GUB-4 (Bild in der Karte, Maße der Größen, Sperrbildschirm, Board auf einem Runner). *(Regie GU)*
 - [ ] TD-94 - **GU-2 (Windows auf .NET 8):** Projektdateien, `dotnet build` und `dotnet test` in CI und Release, `Painter` mit Größe und Skalierung als Parameter, ZIP mit eigener Laufzeit; Funktion und Bilder unverändert. *(Regie GU)*
 - [ ] TD-95 - **GU-3 (Abdeckung messen und Pflicht):** Werkzeuge je Plattform in der CI, Zahlen je Modul, Ratsche und 90 % für neuen Code als Pflichtprüfung, Ausnahmeliste, Regel in `mitmachen.md`. *(Regie GU)*
 - [ ] TD-96 - **GU-4 (Widget-Anbieter):** alle neun Arten und Größen im Widget-Board, Aussehen nach GUE-1, „Widget anpassen“, ein Programm für Board und Schreibtisch, Bilder je Art und Größe hell und dunkel. *(Regie GU)*
@@ -65,6 +64,7 @@ Schritte aus [konzepte/offen/gesamt.md](konzepte/offen/gesamt.md), je Schritt ei
 
 ## Erledigt
 
+- [x] TD-93 - **GU-1 (Windows-Probe):** echter Widget-Anbieter als MSIX (.NET 8, Windows App SDK) in `probe/windows-widget/`, in der CI gebaut und signiert, Installationsskripte; Board läuft auf `windows-11-arm` nur bis zur Ladeanzeige, Bild, Maße und Sperrbildschirm klärt nur ein echter PC; Ergebnis in `konzepte/offen/gesamt.md` (#185). *(Regie GU)* [2026-12-15]
 - [x] TD-105 - **Entwicklerkonto im Microsoft Store angelegt (für GU-5, Paket und Store):** vom Besitzer als Einzelperson angelegt; die erste Einreichung von Hand bereitet GU-5 vor. *(Regie GU)* [2026-12-14]
 - [x] TD-92 - **SB-1 (Referenz und Linux):** `next_lesson` und `next_change` in `linux/untis.py` (Jetzt, Pause, Dann, Danach, alle Zustände; Zeitpunkt des nächsten Wechsels), Regeln in `docs/DESIGN.md`, Fälle `next_lesson` und `next_change` in `gemeinsam/faelle/regeln.json`, Texte `naechste_*` in `gemeinsam/texte.json`; Linux: Conky-Widget `naechste` („Nächste Stunde“), im Einstellungsfenster wählbar, rechnet alle 30 Sekunden aus dem Zwischenspeicher; `stand_text` („Stand gestern 16:30“) gilt in allen Linux-Widgets. *(Nächste Stunde)* [2026-12-11]
 - [x] TD-91 - **SB-10 (Website, ohne Sperrbildschirm):** Seite „Nächste Stunde“ unter „Widgets“ mit Startbildschirm und Schreibtisch je Plattform, Karte in `docs/theme/hooks.py`, Anleitungen, „Was ist neu“; `linux_bilder.py` fotografiert die Linux-Bilder; `mkdocs build --strict` grün, hell, dunkel und bei 360 px angesehen. *(Nächste Stunde)* Umgesetzt mit #173: Seite `docs/widgets/naechste-stunde.md` (Unterpunkt unter „Stundenplan“), Karte, Anleitungen, Bilder aus den CI-Artefakten; der Sperrbildschirm steht nicht auf der Seite (nicht umgesetzt). [2026-12-11]
