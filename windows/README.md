@@ -40,7 +40,7 @@ Ergebnis: der Ordner `paket` mit `StundenplanWidget.exe` und der Laufzeit, wie i
 (Desktop-Laufzeit) braucht. Die Schmuckbilder für Jahreszeiten und Feste werden aus `..\assets\decor\` in die EXE
 eingebettet. Die Abhängigkeit (DPAPI-Paket von Microsoft) steht mit fester Version in `StundenplanWidget.packages.lock.json`.
 
-Voraussetzung: Windows 10 (ab Version 1607) oder 11, 64-Bit. Unter Windows 11 auf ARM läuft das Programm emuliert.
+Voraussetzung: Windows 10 (ab Version 1607) oder 11, 64-Bit. Nicht mehr unterstützt sind 32-Bit-Windows und Windows 10 vor Version 1607 (das Programm läuft seit der Umstellung auf .NET 8). Unter Windows 11 auf ARM läuft das Programm emuliert.
 
 ## Einrichtung
 
