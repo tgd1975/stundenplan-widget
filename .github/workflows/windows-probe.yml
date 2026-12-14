@@ -65,7 +65,7 @@ jobs:
         run: |
           $e = "$env:RUNNER_TEMP\ergebnis"
           Copy-Item probe/windows-widget/Skripte/installieren.ps1, probe/windows-widget/Skripte/entfernen.ps1, probe/windows-widget/Skripte/bericht.ps1, probe/windows-widget/README.md $e
-          if (Get-ChildItem $e -Include *.pfx, *.pvk, *.key -Recurse) { throw 'Privater Schlüssel im Artefakt' }
+          if (Get-ChildItem $e -Include *.pfx, *.p12, *.pvk, *.key -Recurse) { throw 'Privater Schlüssel im Artefakt' }
           Get-ChildItem $e | Format-Table Name, Length
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

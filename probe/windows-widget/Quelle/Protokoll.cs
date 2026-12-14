@@ -49,7 +49,8 @@ internal static class Protokoll
         }
     }
 
-    public static void Fehler(string wo, Exception e) => Schreibe($"FEHLER in {wo}: {e.GetType().Name}: {e.Message} (HRESULT 0x{e.HResult:X8})");
+    // Nur Typ und HRESULT: Meldungstexte können Pfade mit dem Benutzernamen enthalten.
+    public static void Fehler(string wo, Exception e) => Schreibe($"FEHLER in {wo}: {e.GetType().Name} (HRESULT 0x{e.HResult:X8})");
 
     public static string System() =>
         $"{RuntimeInformation.OSDescription}, Prozess {RuntimeInformation.ProcessArchitecture}, {RuntimeInformation.FrameworkDescription}";

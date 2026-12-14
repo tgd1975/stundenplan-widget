@@ -8,6 +8,7 @@
   Das Skript fordert bei Bedarf Administratorrechte an (nötig für den Zertifikatsspeicher des Rechners).
 #>
 $ErrorActionPreference = 'Stop'
+$neuesZertifikat = $null
 
 $istAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 if (-not $istAdmin) {
@@ -31,6 +32,7 @@ try {
 
     Write-Host "Vertraue dem Testzertifikat: $cer"
     $z = Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople'
+    $neuesZertifikat = $z
     Write-Host "  Fingerabdruck $($z.Thumbprint)"
 
     $alt = Get-AppxPackage -Name 'StundenplanWidget.Probe'
@@ -45,5 +47,9 @@ try {
     Write-Host 'Danach in der README (Abschnitt „Am echten PC“) nachlesen, was zu fotografieren ist.'
 } catch {
     Write-Host "FEHLER: $($_.Exception.Message)" -ForegroundColor Red
+    if ($neuesZertifikat) {
+        Remove-Item "Cert:\LocalMachine\TrustedPeople\$($neuesZertifikat.Thumbprint)" -ErrorAction SilentlyContinue
+        Write-Host 'Das Testzertifikat wurde wieder entfernt, weil die Installation scheiterte.'
+    }
 }
 Read-Host 'Zum Beenden Eingabetaste drücken'

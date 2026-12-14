@@ -48,13 +48,15 @@ Schlüssel liegt nur im Zertifikatsspeicher des Runners und vergeht mit dem Lauf
 ## Am echten PC (Windows 11, Entwicklermodus)
 
 1. Artefakt `windows-probe` des Laufs „Windows-Probe“ von GitHub laden (Actions, Lauf öffnen, unten „Artifacts“) und
-   entpacken.
+   entpacken. Nur Artefakte von Läufen auf dem eigenen Branch oder von Hand gestartete Läufe im eigenen Repository
+   nehmen: Das Skript vertraut dem mitgelieferten Zertifikat und läuft als Administrator.
 2. Rechtsklick auf `installieren.ps1`, „Mit PowerShell ausführen“, die Rückfrage nach Administratorrechten bestätigen.
    Das Skript vertraut dem Testzertifikat (`TrustedPeople`) und installiert das Paket.
 3. **Win+W**, im Board oben rechts auf „+“ (Widgets hinzufügen), ganz unten die „Probe“-Widgets: alle vier hinzufügen.
    Die Größe ändert sich über die drei Punkte oben rechts im Widget.
-4. Fotografieren (Bildschirmfoto mit Win+Umschalt+S oder dem Handy; ungekürzt, nicht verkleinern) und
-   die Windows-Skalierung dazuschreiben (Einstellungen, System, Anzeige, Skalierung):
+4. Fotografieren (Bildschirmfoto mit Win+Umschalt+S oder dem Handy; nicht verkleinern, aber nur die Karten der
+   Probe ausschneiden – ohne Kontobild, Namen und die anderen Widgets des Boards, damit nichts Persönliches
+   darauf ist) und die Windows-Skalierung dazuschreiben (Einstellungen, System, Anzeige, Skalierung):
    - **Maße:** „Probe: Maße“ in klein, mittel und groß, je bei 100 %, 150 % und 200 % Skalierung.
    - **Bild:** „Probe: Bild“ mittel und groß bei 100 % und bei 200 %: das Raster aus der Nähe (Handyfoto oder
      Ausschnitt) mit „1×“ und mit „2× Dichte“; ist es scharf oder verwaschen?
@@ -67,6 +69,6 @@ Schlüssel liegt nur im Zertifikatsspeicher des Runners und vergeht mit dem Lauf
      hinzufügen. Foto der Auswahlliste: Stehen „Probe: nur klein“, „Maße“ und „Bild“ darin und „Probe: nur
      mittel“ nicht? Danach Win+L und ein Foto des Sperrbildschirms mit dem Widget.
 5. `bericht.ps1` ausführen: schreibt `probe-bericht.txt` auf den Schreibtisch (Windows-Version, Skalierung,
-   Bildschirm, Protokoll der Probe; keine persönlichen Daten).
+   Bildschirm, Protokoll der Probe mit Pfad ohne Benutzernamen; keine Namen, keine Zugänge).
 6. Fotos und `probe-bericht.txt` zurückschicken.
 7. Zum Schluss `entfernen.ps1`: entfernt Paket, Prozess und Zertifikat.

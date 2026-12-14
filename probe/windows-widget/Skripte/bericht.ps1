@@ -25,7 +25,7 @@ $p = Get-AppxPackage -Name 'StundenplanWidget.Probe'
 if ($p) {
     $z.Add("Probe: $($p.PackageFullName)")
     $log = Join-Path $env:LOCALAPPDATA "Packages\$($p.PackageFamilyName)\LocalState\probe.log"
-    $z.Add("--- $log ---")
+    $z.Add('--- %LOCALAPPDATA%\Packages\' + $p.PackageFamilyName + '\LocalState\probe.log ---')
     if (Test-Path $log) { $z.AddRange([string[]](Get-Content $log -Tail 300)) } else { $z.Add('(noch kein Protokoll: das Board hat den Anbieter noch nicht gestartet)') }
 } else { $z.Add('Probe ist nicht installiert') }
 $z | Set-Content -Path $ziel -Encoding UTF8

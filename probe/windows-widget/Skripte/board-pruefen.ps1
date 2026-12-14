@@ -87,7 +87,18 @@ function Ereignisse([datetime]$seit) {
 
 
 # ---- Board bedienen (Windows-Client): Elemente der Bedienungshilfen auflisten, nach Namen anklicken ----
+function Fenster-Liste {
+    $wurzel = [System.Windows.Automation.AutomationElement]::RootElement
+    foreach ($f in $wurzel.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        $pn = (Get-Process -Id $f.Current.ProcessId -ErrorAction SilentlyContinue).ProcessName
+        $b = $f.Current.BoundingRectangle
+        Zeile "    Fenster '$($f.Current.Name)' Klasse $($f.Current.ClassName) Prozess $pn ($([int]$b.Left),$([int]$b.Top) $([int]$b.Width)x$([int]$b.Height))"
+    }
+}
 function Board-Fenster {
+    foreach ($p in (Get-Process -Name 'WidgetBoard', 'Widgets' -ErrorAction SilentlyContinue)) {
+        if ($p.MainWindowHandle -ne 0) { try { return [System.Windows.Automation.AutomationElement]::FromHandle($p.MainWindowHandle) } catch { } }
+    }
     $wurzel = [System.Windows.Automation.AutomationElement]::RootElement
     $proz = @(Get-Process | Where-Object { $_.ProcessName -match 'Widget' } | ForEach-Object { $_.Id })
     foreach ($f in $wurzel.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
@@ -219,7 +230,9 @@ if ($paket) {
 Abschnitt 'Erste-Anmeldung-Dialog wegklicken (nur Windows-Client)'
 if ($os -and $os.ProductType -eq 1) {
     $leer = 0
-    for ($i = 1; $i -le 8; $i++) {
+    Zeile "  Prozesse mit Fenster: $((Get-Process | Where-Object { $_.MainWindowTitle } | ForEach-Object { $_.ProcessName + ' (' + $_.MainWindowTitle + ')' }) -join '; ')"
+    for ($i = 1; $i -le 5; $i++) {
+        if (-not (Get-Process -Name 'CloudExperienceHost*' -ErrorAction SilentlyContinue)) { Zeile "  Runde ${i}: kein Anmeldedialog (CloudExperienceHost) mehr"; break }
         Foto "anmeldung-$i.png"
         $n = Klicke-Knopf @('Next', 'Accept', 'Continue', 'Skip for now', 'Not now', 'Done', 'Weiter', 'Akzeptieren')
         if ($n) { Zeile "  Runde ${i}: Knopf '$n' ausgelöst"; $leer = 0 }
@@ -247,6 +260,11 @@ Versuche 'Prozesse' {
 }
 Start-Sleep -Seconds 20
 Foto 'board-30s.png'
+Versuche 'Fensterliste' { Zeile '  Fenster auf dem Bildschirm:'; Fenster-Liste }
+Start-Sleep -Seconds 30
+Foto 'board-60s.png'
+Start-Sleep -Seconds 30
+Foto 'board-90s.png'
 
 if ($os -and $os.ProductType -eq 1) {
     Abschnitt 'Board erkunden und unsere Widgets anheften (Bedienungshilfen und Mausklicks)'

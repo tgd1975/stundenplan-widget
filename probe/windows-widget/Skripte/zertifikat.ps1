@@ -15,7 +15,7 @@ $ErrorActionPreference = 'Stop'
 New-Item -ItemType Directory -Path $Ausgabe -Force | Out-Null
 
 $zert = New-SelfSignedCertificate -Type Custom -Subject $Betreff -KeyUsage DigitalSignature `
-    -FriendlyName 'Stundenplan Widget Probe (Test)' -CertStoreLocation 'Cert:\CurrentUser\My' `
+    -FriendlyName 'Stundenplan Widget Probe (Test)' -CertStoreLocation 'Cert:\CurrentUser\My' -KeyExportPolicy NonExportable `
     -NotAfter (Get-Date).AddMonths(3) `
     -TextExtension @('2.5.29.37={text}1.3.6.1.5.5.7.3.3', '2.5.29.19={text}')
 
