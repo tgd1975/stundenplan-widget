@@ -14,7 +14,7 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
-| [gesamt.md](offen/gesamt.md) | GU | Gesamtumsetzung: echte Windows-Widgets im Widget-Board und am Sperrbildschirm (MSIX, Microsoft Store), Größe und Bildschirme am Schreibtisch, Sperrbildschirm am Handy, Abdeckung – eine Reihenfolge für AN, TC und SB; zwölf Schritte (GU-1 bis GU-12) | entschieden am 2026-12-14, nichts umgesetzt |
+| [gesamt.md](offen/gesamt.md) | GU | Gesamtumsetzung: echte Windows-Widgets im Widget-Board und am Sperrbildschirm (MSIX, Microsoft Store), Größe und Bildschirme am Schreibtisch, Sperrbildschirm am Handy, Abdeckung – eine Reihenfolge für AN, TC und SB; zwölf Schritte (GU-1 bis GU-12) | entschieden am 2026-12-14, in Umsetzung seit 2026-12-14 |
 | [anordnung.md](offen/anordnung.md) | AN | Größe der Widgets, Einstellungsdialog mit Reitern, Anordnung auf mehreren Bildschirmen (Windows, Mac, Linux); acht Schritte (AN-1 bis AN-8) | Entwurf am 2026-12-11; entschieden und eingereiht in [gesamt.md](offen/gesamt.md) (GUE-2, GUE-3) |
 | [abdeckung.md](offen/abdeckung.md) | TC | Testabdeckung als Pflicht: messen, Ratsche und Diff-Abdeckung, Zielwerte nach Art des Codes; fünf Schritte (TC-1 bis TC-5) | Entwurf am 2026-12-11; entschieden und eingereiht in [gesamt.md](offen/gesamt.md) (GUE-4) |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, offene Fragen | Ideensammlung, nichts entschieden |
