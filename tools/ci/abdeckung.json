@@ -1,0 +1,148 @@
+{
+ "pflicht": {
+  "neuer_code_prozent": 90,
+  "toleranz_prozentpunkte": 0.05
+ },
+ "plattformen": {
+  "linux": {
+   "name": "Linux (Python)",
+   "quellen": [
+    "linux/*.py"
+   ],
+   "ohne": [
+    "linux/test_*.py"
+   ]
+  },
+  "werkzeuge": {
+   "name": "Werkzeuge (Python)",
+   "quellen": [
+    "tools/*.py",
+    "tools/ci/*.py"
+   ],
+   "ohne": [
+    "tools/test_*.py"
+   ]
+  },
+  "android": {
+   "name": "Android (Kotlin)",
+   "quellen": [
+    "android/core/src/main/**/*.kt",
+    "android/app/src/main/**/*.kt"
+   ]
+  },
+  "ios-kern": {
+   "name": "iPhone-Kern (Swift)",
+   "quellen": [
+    "ios/Core/Sources/**/*.swift",
+    "ios/App/**/*.swift",
+    "ios/Widgets/**/*.swift"
+   ]
+  },
+  "mac": {
+   "name": "Mac (Swift)",
+   "quellen": [
+    "mac/Sources/**/*.swift"
+   ]
+  },
+  "windows": {
+   "name": "Windows (C#)",
+   "quellen": [
+    "windows/src/**/*.cs"
+   ]
+  }
+ },
+ "ausnahmen": [
+  {
+   "plattform": "linux",
+   "dateien": [
+    "linux/einstellungen.py"
+   ],
+   "grund": "Tk-Oberfläche des Einstellungsfensters: braucht eine Anzeige; ihre Bilder macht bilder.yml (Xvfb), und dieser Lauf wird nicht gemessen."
+  },
+  {
+   "plattform": "werkzeuge",
+   "dateien": [
+    "tools/make_decor.py",
+    "tools/make_logo.py",
+    "tools/make_ios_icon.py",
+    "tools/make_android_icon.py"
+   ],
+   "grund": "Hilfsskripte, die Bilder und Symbole von Hand erzeugen; sie laufen nie in der CI."
+  },
+  {
+   "plattform": "werkzeuge",
+   "dateien": [
+    "tools/mock_untis.py"
+   ],
+   "grund": "Testhilfe (Mock-Server), die die Tests als eigenen Prozess starten; Unterprozesse misst coverage.py hier nicht."
+  },
+  {
+   "plattform": "werkzeuge",
+   "dateien": [
+    "tools/ci/linux_bilder.py"
+   ],
+   "grund": "Läuft nur im Workflow bilder.yml (Conky im Xvfb), nicht im Lauf, der gemessen wird."
+  },
+  {
+   "plattform": "werkzeuge",
+   "dateien": [
+    "tools/muster_bild.py"
+   ],
+   "grund": "Wird nur von tools/test_website.py im Job Dokumentation geprüft (mkdocs nötig); dieser Job wird nicht gemessen."
+  },
+  {
+   "plattform": "android",
+   "dateien": [
+    "android/app/src/main/java/de/stundenplanwidget/app/Scheduler.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/DebugInfo.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/Crypto.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/Stil.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/Repository.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/Widgets.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/OpenUntisActivity.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/Config.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/SettingsActivity.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/RefreshService.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/CrashActivity.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/WidgetConfigActivity.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/CrashLog.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/WidgetListService.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/AboutActivity.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/AccountActivity.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/Settings.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/WidgetRenderer.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/App.kt"
+   ],
+   "grund": "Android-Klassen (Activity, Dienst, Widget, Keystore, Einstellungen) laufen nur in den Geräte-Tests des Emulators (android-emulator.yml); deren Abdeckung wird nicht gemessen (je Android-Version eine eigene Instrumentierung, zu teuer für die Pflichtprüfung)."
+  },
+  {
+   "plattform": "ios-kern",
+   "dateien": [
+    "ios/App/**/*.swift",
+    "ios/Widgets/**/*.swift"
+   ],
+   "grund": "SwiftUI-App und Widget-Erweiterung: nur Xcode im Apple-Job baut sie (macOS, erst nach dem Merge), unter Linux sind sie nicht übersetzbar."
+  },
+  {
+   "plattform": "ios-kern",
+   "dateien": [
+    "ios/Core/Sources/StundenplanCore/TokenColors.swift"
+   ],
+   "grund": "Hinter #if canImport(SwiftUI): unter Linux (dort läuft die Messung) nicht übersetzt."
+  },
+  {
+   "plattform": "mac",
+   "dateien": [
+    "mac/Sources/StundenplanMac/App.swift",
+    "mac/Sources/StundenplanMac/AppController.swift",
+    "mac/Sources/StundenplanMac/Screenshots.swift",
+    "mac/Sources/StundenplanMac/SettingsView.swift",
+    "mac/Sources/StundenplanMac/WidgetView.swift",
+    "mac/Sources/StundenplanMac/WidgetWindow.swift",
+    "mac/Sources/StundenplanWidget/main.swift"
+   ],
+   "grund": "Hinter #if canImport(AppKit): unter Linux (dort läuft die Messung) nicht übersetzt; der Mac-Job auf macOS läuft erst nach dem Merge."
+  }
+ ],
+ "senkungen": []
+}

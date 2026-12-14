@@ -23,11 +23,50 @@ anonymisierte Diagnose-Datei (Knopf „Diagnose erstellen …“ in der Info der
    Anmeldung, Netzwerk, Installer oder Workflows ändert, nennt im Pull Request die betroffenen
    Regeln (SI-…).
 3. Tests ergänzen (Python, C#, Kotlin, Swift) und lokal laufen lassen: [Bauen und Testen](bauen.md).
+   Neuer und geänderter Code braucht Tests, die etwas prüfen: [Abdeckung](#abdeckung).
 4. Commits im Format `typ(bereich): Text`, z. B. `fix(android): …` – der Typ bestimmt die
    nächste Version: [Branches, CI und Releases](releases.md#commit-nachrichten).
 5. Pull Request auf `main` – die CI prüft die betroffenen Plattformen (iPhone und Mac erst nach
    dem Merge), die Doku und das Commit-Format und zeigt, welche Versionen der Merge ergibt. Ein
    Release entsteht erst, wenn der Besitzer `main` in `release` übernimmt.
+
+## Abdeckung
+
+Die CI misst auf jeder Plattform, welche Zeilen die Tests ausführen, und zeigt die Zahl je Modul (je Quelldatei) im Job
+„Abdeckung“ des Laufs. Zwei Regeln sind Pflicht und gehören zur Prüfung **CI**; sie schlägt fehl, wenn
+
+1. **Ratsche:** die Abdeckung eines Moduls gegenüber `main` sinkt (Messrauschen unter 0,05 Prozentpunkten zählt nicht), oder
+2. **neuer Code:** weniger als **90 %** der neuen und geänderten Zeilen einer Plattform von Tests ausgeführt werden.
+
+Alte Lücken blockieren nie – wer eine Datei anfasst, muss nur das Neue und das, was die Quote senken würde, abdecken.
+Der Vergleichswert ist die Messung des letzten Laufs auf `main`; gibt es keine (erster Lauf), fällt nur die Ratsche weg.
+Ein Test zählt nur, wenn er etwas behauptet: Aufrufe ohne `assert` bringen Prozent, aber im Review keine Freigabe.
+
+| Plattform | Werkzeug | Was gemessen wird |
+|---|---|---|
+| Linux (Python) | coverage.py | `linux/*.py` mit allen `linux/test_*.py` |
+| Werkzeuge (Python) | coverage.py | `tools/` und `tools/ci/` mit den Tests aus dem Job „Versionen“ |
+| Android (Kotlin) | Kover | Unit-Tests von `:core` und `:app` (nicht die Geräte-Tests des Emulators) |
+| iPhone-Kern, Mac (Swift) | `swift test --enable-code-coverage`, llvm-cov | Job „Swift (Linux)“: Kern und der Teil des Mac ohne AppKit |
+| Windows (C#) | coverlet | `windows/src/` mit allen Tests des Jobs „Windows“ (auch Oberfläche und Zeichnen) |
+
+**Ausnahmen** stehen allein in [`tools/ci/abdeckung.json`](https://github.com/tgd1975/stundenplan-widget/blob/main/tools/ci/abdeckung.json),
+je Eintrag mit Grund, und nur für Code, der in der CI nicht läuft oder dessen Lauf nicht gemessen wird (Oberflächen am
+Gerät, `#if canImport(AppKit)` unter Linux, Hilfsskripte von Hand). Jede Quelldatei ist gemessen oder dort aufgeführt;
+eine neue Datei ohne Messung lässt die Prüfung scheitern. `# pragma: no cover` und ähnliche Marken im Quelltext sind
+verboten (stille Ausschlüsse). Verschwindet gut getesteter Code absichtlich, sodass die Quote fällt, kommt die Datei mit Grund
+in die Liste `senkungen` derselben Datei – für diesen einen Pull Request.
+
+**Zielwerte** nach Art des Codes (Konzept `konzepte/offen/abdeckung.md`, TCS-2); die Pflicht oben ist die Untergrenze, die
+Ziele erreicht ein eigener Schritt (GU-11):
+
+| Code | Ziel |
+|---|---|
+| Regeln und Daten (`Rules`, `Present`, `Parse`, Untis-Abruf, Feste, Anordnung) | 95–100 % |
+| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Entscheidungszweige |
+| Oberflächen und Systemanbindung (WinForms, SwiftUI, Compose, Conky, Keychain, DPAPI) | 60–70 %, der Rest über die Bildtests |
+
+Lokal messen: [Bauen und Testen](bauen.md#abdeckung-messen).
 
 ## Stil
 

@@ -279,6 +279,24 @@ Alles Weitere baut und prüft die CI (`macos-15`) und legt Bildschirmfotos hell 
 Artefakt `mac-bildschirmfotos` ab. Aufbau und Startargumente:
 [mac/README.md](https://github.com/tgd1975/stundenplan-widget/blob/main/mac/README.md).
 
+## Abdeckung messen
+
+Was die CI misst und welche Regeln gelten: [Mitmachen](mitmachen.md#abdeckung). Lokal geht es je Plattform so (Mock-Server
+läuft wie bei den Tests; Ausgaben ins Scratchpad). `tools/ci/abdeckung.py einlesen` macht aus dem Bericht die gemeinsame
+Form, `auswerten --berichte <Ordner>` zeigt die Zahlen und prüft die Vollständigkeit (die Ratsche braucht
+`--basis-zahlen`, den Vergleichswert von `main`, die neuen Zeilen `--diff <Basis> <Kopf>` mit `--pflicht`):
+
+```bash
+# Python (coverage.py in der festen Version aus tools/ci/requirements-abdeckung.txt; Python 3.11 oder neuer)
+uv run --no-project --with-requirements tools/ci/requirements-abdeckung.txt python -m coverage run --source=linux --omit='linux/test_*' -m unittest discover -s linux -p 'test_*.py'
+uv run --no-project --with-requirements tools/ci/requirements-abdeckung.txt python -m coverage json -o coverage-linux.json
+python3 tools/ci/abdeckung.py einlesen --plattform linux --format coverage-json --aus abdeckung/linux.json coverage-linux.json
+# Android: Kover schreibt android/core/build/reports/kover/report.xml und android/app/build/reports/kover/reportDebug.xml
+cd android && ./gradlew --no-daemon testDebugUnitTest :core:koverXmlReport :app:koverXmlReportDebug -Duntis.mock=http://127.0.0.1:8765
+# Swift (Docker): im Container swift test --enable-code-coverage und llvm-cov export -format=lcov, siehe den Job „Swift (Linux)“ in ci.yml
+# Windows: windows\tests\ci.cmd mit gesetztem STUNDENPLAN_ABDECKUNG (Ordner für die Cobertura-Berichte von coverlet)
+```
+
 ## Docker
 
 Die Container für Swift und .NET hängen das Repo schreibgeschützt ein (`:ro`) und bauen unter

@@ -266,8 +266,12 @@ class WorkflowTest(unittest.TestCase):
     def test_jeder_bereich_hat_seine_ausgabe_und_seinen_job(self):
         # „Betroffen?“ gibt jeden Bereich der Tabelle aus; jeder Job fragt nach genau einem
         text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
-        ausgaben = re.findall(r"^      (\w+): \$\{\{ steps\.bereiche\.outputs\.\1 \}\}$", text, re.M)
+        # Nach dem Merge auf main laufen die Jobs mit Abdeckungsmessung immer (Vergleichswert der Ratsche, GU-3)
+        messen = r"(?: == 'true' \|\| steps\.nachmerge\.outputs\.messen == 'true')?"
+        ausgaben = re.findall(r"^      (\w+): \$\{\{ steps\.bereiche\.outputs\.\1" + messen + r" \}\}$", text, re.M)
         self.assertEqual(ausgaben, list(ci_betroffen.TABELLE))
+        mit_messung = re.findall(r"^      (\w+): \$\{\{ steps\.bereiche\.outputs\.\1 == 'true' \|\| steps\.nachmerge", text, re.M)
+        self.assertEqual(mit_messung, ["linux", "windows", "android", "swift"])
         for bereich in ci_betroffen.TABELLE:
             self.assertIn(f"if: needs.betroffen.outputs.{bereich} == 'true'", text, bereich)
 
@@ -282,7 +286,12 @@ class WorkflowTest(unittest.TestCase):
         for block in je_job:
             name = block.split(":", 1)[0]
             with self.subTest(job=name):
-                self.assertNotRegex(block, r"(?m)^    permissions:")
+                if name == "abdeckung":
+                    # GU-3: allein dieser Job darf zusätzlich lesen, welche Artefakte es gibt, und das von main laden
+                    # (actions: read), sonst nichts; er schreibt nichts, und Secrets hat er nicht
+                    self.assertRegex(block, r"(?m)^    permissions:\n      contents: read\n      actions: read\n    steps:")
+                else:
+                    self.assertNotRegex(block, r"(?m)^    permissions:")
                 if name not in ("android", "mac"):
                     self.assertNotIn("secrets.", block)
         android = next(b for b in je_job if b.startswith("android:"))

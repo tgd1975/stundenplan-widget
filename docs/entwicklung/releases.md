@@ -190,7 +190,7 @@ betroffen ist.
 | Lauf | was startet |
 |---|---|
 | Pull Request auf `main` | die betroffenen Bereiche **ohne** iPhone und Mac (lange Wartezeiten auf macOS-Runner); Kern und Mac laufen als **Swift (Linux)** trotzdem schon im Pull Request |
-| Merge auf `main` | nur iPhone und Mac, wenn der Merge sie betrifft; jeder Merge bekommt seinen eigenen Lauf |
+| Merge auf `main` | iPhone und Mac, wenn der Merge sie betrifft; dazu immer Linux, Windows, Android, Swift (Linux) und Versionen, weil ihre Abdeckung der Vergleichswert der Ratsche ist ([Abdeckung](mitmachen.md#abdeckung)); jeder Merge bekommt seinen eigenen Lauf |
 | Pull Request auf `release` | alles; Abbruch, wenn er nicht von `main` kommt |
 | Release-Workflow, Start von Hand | alles |
 
@@ -209,6 +209,8 @@ betroffen ist.
 Steht eine Datei in einer Zeile und in „keiner“, gilt der genauere (längere) Eintrag: `docs/feste/` löst
 nichts aus, `docs/` sonst die Dokumentation. `tools/test_ci_betroffen.py` vergleicht diese Tabelle mit
 `TABELLE` in `tools/ci_betroffen.py`; eine Änderung gehört in beide.
+
+**Abdeckung** fasst die Messungen der Jobs zusammen und prüft im Pull Request auf `main` die Pflicht ([Mitmachen](mitmachen.md#abdeckung)); der Job steht in den `needs` des letzten Jobs und gehört damit zu **CI**. Nach einem Merge legt er die Zahlen als Artefakt `abdeckung-zahlen` ab (90 Tage), die der nächste Pull Request als Vergleichswert lädt.
 
 **Versionen** läuft bei jedem Pull Request. Schlägt der Vergleich fehl, gelten alle Bereiche als
 betroffen.

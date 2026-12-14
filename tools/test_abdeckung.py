@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Tests für tools/ci/abdeckung.py (GU-3): Berichte lesen, Diff, Ratsche, Regel für neuen Code, Ausnahmeliste.
+
+Aufruf: python3 -m unittest tools/test_abdeckung.py
+"""
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
+import abdeckung as a  # noqa: E402
+
+KONFIG = {
+    "pflicht": {"neuer_code_prozent": 90, "toleranz_prozentpunkte": 0.05},
+    "plattformen": {
+        "linux": {"name": "Linux", "quellen": ["linux/*.py"], "ohne": ["linux/test_*.py"]},
+        "windows": {"name": "Windows", "quellen": ["windows/src/**/*.cs"]},
+    },
+    "ausnahmen": [{"plattform": "linux", "dateien": ["linux/ui.py"], "grund": "Oberfläche, nur mit Anzeige lauffähig."}],
+    "senkungen": [],
+}
+DATEIEN = ["linux/a.py", "linux/ui.py", "linux/test_a.py", "windows/src/X.cs", "windows/src/sub/Y.cs"]
+
+
+def bericht(plattform: str, **dateien: tuple[int, int]) -> dict:
+    """bericht("linux", **{"linux/a.py": (gedeckt, offen)}) – Zeilen 1..n, erst die gedeckten."""
+    return {"plattform": plattform, "dateien": {
+        d: {"gedeckt": list(range(1, g + 1)), "offen": list(range(g + 1, g + o + 1))} for d, (g, o) in dateien.items()}}
+
+
+def rechne(berichte, basis=None, neu=None, pflicht=True, konfig=None, erwartet=(), stille=(), dateien=DATEIEN):
+    konfig = konfig or KONFIG
+    return a.auswerten({b["plattform"]: b for b in berichte}, list(erwartet), basis, neu, konfig,
+                       a.quelldateien(konfig, dateien), list(stille), pflicht)
+
+
+def zahlen_von(*berichte) -> dict:
+    return {"plattformen": {b["plattform"]: a.zahlen(b) for b in berichte}}
+
+
+class Glob(unittest.TestCase):
+    def test_muster(self):
+        self.assertTrue(a.glob_regex("linux/*.py").match("linux/a.py"))
+        self.assertFalse(a.glob_regex("linux/*.py").match("linux/sub/a.py"))
+        self.assertTrue(a.glob_regex("windows/src/**/*.cs").match("windows/src/X.cs"))
+        self.assertTrue(a.glob_regex("windows/src/**/*.cs").match("windows/src/sub/Y.cs"))
+        self.assertTrue(a.glob_regex("ios/App/**/*.swift").match("ios/App/A.swift"))
+        self.assertFalse(a.glob_regex("linux/*.py").match("linux/a.pyc"))
+
+    def test_quelldateien_ohne_tests(self):
+        q = a.quelldateien(KONFIG, DATEIEN)
+        self.assertEqual(q["linux"], ["linux/a.py", "linux/ui.py"])
+        self.assertEqual(q["windows"], ["windows/src/X.cs", "windows/src/sub/Y.cs"])
+
+
+class Pfade(unittest.TestCase):
+    def test_repo_pfad(self):
+        self.assertEqual(a.repo_pfad("/repo/ios/Core/Sources/StundenplanCore/A.swift"), "ios/Core/Sources/StundenplanCore/A.swift")
+        self.assertEqual(a.repo_pfad("D:\\a\\stundenplan-widget\\stundenplan-widget\\windows\\src\\Logic.cs"), "windows/src/Logic.cs")
+        self.assertEqual(a.repo_pfad("/tmp/build/x86_64/debug/Foo.derived/runner.swift"), None)
+        self.assertEqual(a.repo_pfad("linux/untis.py"), "linux/untis.py")
+        self.assertEqual(a.repo_pfad("./tools/x.py"), "tools/x.py")
+
+
+class Lesen(unittest.TestCase):
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.p = Path(self.t.name)
+
+    def tearDown(self):
+        self.t.cleanup()
+
+    def datei(self, name: str, text: str) -> Path:
+        f = self.p / name
+        f.write_text(text, encoding="utf-8")
+        return f
+
+    def test_coverage_json(self):
+        f = self.datei("c.json", json.dumps({"files": {"linux/a.py": {"executed_lines": [1, 2], "missing_lines": [5]}}}))
+        self.assertEqual(a.lies_coverage_json(f), {"linux/a.py": {1: True, 2: True, 5: False}})
+
+    def test_jacoco(self):
+        f = self.datei("k.xml", '<report><package name="de/x/core"><sourcefile name="Rules.kt">'
+                       '<line nr="3" mi="0" ci="4" mb="0" cb="0"/><line nr="4" mi="2" ci="0" mb="0" cb="0"/>'
+                       '</sourcefile></package></report>')
+        alle = ["android/core/src/main/kotlin/de/x/core/Rules.kt", "android/core/src/test/kotlin/de/x/core/Rules.kt"]
+        self.assertEqual(a.lies_jacoco(f, alle), {"android/core/src/main/kotlin/de/x/core/Rules.kt": {3: True, 4: False}})
+        with self.assertRaises(SystemExit):   # Datei nicht eindeutig zu finden
+            a.lies_jacoco(f, [])
+
+    def test_lcov(self):
+        f = self.datei("l.info", "SF:/repo/ios/Core/Sources/StundenplanCore/A.swift\nFNDA:1,x\nDA:1,3\nDA:2,0\nend_of_record\n"
+                       "SF:/tmp/build/x/runner.swift\nDA:1,1\nend_of_record\n")
+        self.assertEqual(a.lies_lcov(f), {"ios/Core/Sources/StundenplanCore/A.swift": {1: True, 2: False}})
+
+    def test_cobertura_mit_windows_pfad(self):
+        f = self.datei("c.xml", '<coverage><sources><source>D:\\a\\w\\w\\windows\\src\\</source></sources><packages><package>'
+                       '<classes><class filename="Logic.cs"><lines><line number="1" hits="2"/><line number="2" hits="0"/></lines></class>'
+                       '<class filename="Logic.cs"><lines><line number="2" hits="1"/></lines></class></classes></package></packages></coverage>')
+        self.assertEqual(a.lies_cobertura(f), {"windows/src/Logic.cs": {1: True, 2: True}})
+
+    def test_einlesen_behaelt_nur_quelldateien(self):
+        f = self.datei("c.json", json.dumps({"files": {
+            "linux/a.py": {"executed_lines": [1], "missing_lines": []},
+            "linux/test_a.py": {"executed_lines": [1], "missing_lines": []}}}))
+        b = a.einlesen("linux", "coverage-json", [f], KONFIG, DATEIEN)
+        self.assertEqual(list(b["dateien"]), ["linux/a.py"])
+
+
+class Diff(unittest.TestCase):
+    def test_neue_zeilen(self):
+        diff = ("diff --git a/linux/a.py b/linux/a.py\n--- a/linux/a.py\n+++ b/linux/a.py\n"
+                "@@ -3,2 +3,3 @@ def f():\n@@ -10 +11 @@\n@@ -20,2 +22,0 @@\n"
+                "diff --git a/x b/x\n--- a/x\n+++ /dev/null\n@@ -1,3 +0,0 @@\n")
+        self.assertEqual(a.neue_zeilen_aus_diff(diff), {"linux/a.py": {3, 4, 5, 11}})
+
+
+class Pflicht(unittest.TestCase):
+    def test_alles_gut(self):
+        b = bericht("linux", **{"linux/a.py": (9, 1), "linux/ui.py": (1, 9)})
+        e = rechne([b], basis=zahlen_von(b))
+        self.assertEqual(e["fehler"], [])
+        self.assertNotIn("linux/ui.py", e["plattformen"]["linux"]["module"])   # ausgenommen, mit Grund
+        self.assertEqual(e["plattformen"]["linux"]["ausnahmen"][0]["zeilen"], 10)
+
+    def test_ratsche_lehnt_sinkende_abdeckung_ab(self):
+        alt = bericht("linux", **{"linux/a.py": (90, 10)})
+        neu = bericht("linux", **{"linux/a.py": (88, 12)})
+        e = rechne([neu], basis=zahlen_von(alt))
+        self.assertEqual(len(e["fehler"]), 1)
+        self.assertIn("Ratsche linux: linux/a.py sinkt von 90.0 % auf 88.0 %", e["fehler"][0])
+
+    def test_ratsche_gleich_oder_besser_ist_ok(self):
+        alt = bericht("linux", **{"linux/a.py": (90, 10)})
+        for neu in (bericht("linux", **{"linux/a.py": (90, 10)}), bericht("linux", **{"linux/a.py": (95, 5)}),
+                    bericht("linux", **{"linux/a.py": (900, 99)})):   # 90,09 %: Zeilen dazu, Quote nicht gesunken
+            self.assertEqual(rechne([neu], basis=zahlen_von(alt))["fehler"], [])
+
+    def test_ratsche_toleranz(self):
+        alt = bericht("linux", **{"linux/a.py": (1000, 0)})
+        neu = bericht("linux", **{"linux/a.py": (1000, 0)})
+        neu["dateien"]["linux/a.py"]["offen"] = [2000]    # 99,9 %: 0,1 Punkte weniger, über der Toleranz
+        self.assertEqual(len(rechne([neu], basis=zahlen_von(alt))["fehler"]), 1)
+        alt2 = bericht("linux", **{"linux/a.py": (3000, 0)})
+        neu2 = bericht("linux", **{"linux/a.py": (3000, 0)})
+        neu2["dateien"]["linux/a.py"]["offen"] = [9000]   # 99,967 %: 0,033 Punkte, unter der Toleranz
+        self.assertEqual(rechne([neu2], basis=zahlen_von(alt2))["fehler"], [])
+
+    def test_ratsche_nur_in_der_pflicht(self):
+        alt = bericht("linux", **{"linux/a.py": (90, 10)})
+        neu = bericht("linux", **{"linux/a.py": (10, 90)})
+        self.assertEqual(rechne([neu], basis=zahlen_von(alt), pflicht=False)["fehler"], [])
+
+    def test_senkung_mit_grund_erlaubt(self):
+        konfig = json.loads(json.dumps(KONFIG))
+        konfig["senkungen"] = [{"plattform": "linux", "dateien": ["linux/a.py"], "grund": "Der gut getestete Teil ist ausgebaut worden."}]
+        alt = bericht("linux", **{"linux/a.py": (90, 10)})
+        neu = bericht("linux", **{"linux/a.py": (10, 10)})
+        self.assertEqual(rechne([neu], basis=zahlen_von(alt), konfig=konfig)["fehler"], [])
+
+    def test_ohne_vergleichswert_blockiert_nichts(self):
+        b = bericht("linux", **{"linux/a.py": (1, 9)})
+        e = rechne([b], basis=None)
+        self.assertEqual(e["fehler"], [])
+        self.assertTrue(e["hinweise"])
+        # Plattform fehlt im Vergleichswert: auch das blockiert nicht
+        self.assertEqual(rechne([b], basis={"plattformen": {"windows": {}}})["fehler"], [])
+
+    def test_neuer_code_unter_90_prozent(self):
+        b = bericht("linux", **{"linux/a.py": (95, 5)})     # Zeilen 96..100 offen
+        e = rechne([b], neu={"linux/a.py": set(range(91, 101))})   # zehn neue Zeilen, fünf gedeckt
+        self.assertEqual(len(e["fehler"]), 1)
+        self.assertIn("Neuer Code linux: 50.0 %", e["fehler"][0])
+        self.assertEqual(e["plattformen"]["linux"]["neu"]["offen"], {"linux/a.py": [96, 97, 98, 99, 100]})
+
+    def test_neuer_code_ab_90_prozent_und_nicht_messbare_zeilen(self):
+        b = bericht("linux", **{"linux/a.py": (95, 5)})
+        # 9 von 10 gedeckt (87..96); Zeilen 200+ sind Kommentare/Leerzeilen (nicht messbar) und zählen nicht
+        e = rechne([b], neu={"linux/a.py": set(range(87, 97)) | {200, 201}, "linux/ui.py": {1, 2}, "README.md": {1}})
+        self.assertEqual(e["fehler"], [])
+        self.assertEqual(e["plattformen"]["linux"]["neu"]["gesamt"], 10)
+
+    def test_ohne_neue_messbare_zeilen_ist_ok(self):
+        b = bericht("linux", **{"linux/a.py": (9, 1)})
+        self.assertEqual(rechne([b], neu={"docs/x.md": {1}})["fehler"], [])
+
+    def test_quelldatei_ohne_messung_braucht_eine_ausnahme(self):
+        b = bericht("linux", **{"linux/a.py": (9, 1)})      # linux/b.py fehlt, linux/ui.py ist ausgenommen
+        e = rechne([b], dateien=DATEIEN + ["linux/b.py"])
+        self.assertEqual(len(e["fehler"]), 1)
+        self.assertIn("linux/b.py: nicht gemessen", e["fehler"][0])
+
+    def test_bericht_fehlt_obwohl_der_job_lief(self):
+        e = rechne([], erwartet=["linux"])
+        self.assertIn("linux: Der Job lief durch, aber es gibt keinen Bericht", e["fehler"][0])
+
+    def test_stille_ausschluesse_im_quelltext(self):
+        b = bericht("linux", **{"linux/a.py": (9, 1)})
+        e = rechne([b], stille=["linux/a.py:12"])
+        self.assertIn("linux/a.py:12", e["fehler"][0])
+        for text in ("x = 1  # pragma: no cover", "[ExcludeFromCodeCoverage]", "// LCOV_EXCL_LINE"):
+            self.assertTrue(a.STILLE_AUSSCHLUESSE.search(text), text)
+        self.assertFalse(a.STILLE_AUSSCHLUESSE.search("print('covered')"))
+
+    def test_ausnahmeliste_wird_geprueft(self):
+        konfig = json.loads(json.dumps(KONFIG))
+        konfig["ausnahmen"] = [{"plattform": "linux", "dateien": ["linux/gibts_nicht.py"], "grund": "kurz"},
+                               {"plattform": "mac", "dateien": ["x"], "grund": "Eine Plattform, die es nicht gibt."}]
+        fehler = a.pruefe_konfig(konfig, a.quelldateien(konfig, DATEIEN))
+        self.assertTrue(any("ohne Grund" in f for f in fehler))
+        self.assertTrue(any("trifft keine Quelldatei" in f for f in fehler))
+        self.assertTrue(any("unbekannte Plattform" in f for f in fehler))
+
+    def test_echte_konfiguration_ist_in_ordnung(self):
+        konfig = a.konfig_laden()
+        self.assertEqual(konfig["pflicht"]["neuer_code_prozent"], 90)
+        for e in konfig["ausnahmen"]:
+            self.assertGreaterEqual(len(e["grund"]), 15, e)
+            self.assertIn(e["plattform"], konfig["plattformen"])
+
+
+class Ausgabe(unittest.TestCase):
+    def test_zusammenfassung_und_tabelle(self):
+        alt = bericht("linux", **{"linux/a.py": (90, 10)})
+        neu = bericht("linux", **{"linux/a.py": (80, 20)})
+        e = rechne([neu], basis=zahlen_von(alt), neu={"linux/a.py": {95}})
+        text = a.zusammenfassung(e, KONFIG, True, True)
+        self.assertIn("**Nicht bestanden:**", text)
+        self.assertIn("| Linux | 80 / 100 | 80.0 % | 90.0 % | 0.0 % (0/1) |", text)
+        self.assertIn("`linux/a.py`", text)
+        tab = a.tabelle(zahlen_von(neu), KONFIG)
+        self.assertIn("| Linux | `linux/a.py` | 100 | 80.0 % |", tab)
+        self.assertIn("| **Linux** | **gesamt** | **100** | **80.0 %** |", tab)
+
+
+if __name__ == "__main__":
+    unittest.main()
