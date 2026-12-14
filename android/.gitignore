@@ -8,3 +8,5 @@ keystore.properties
 .idea/
 *.iml
 .kotlin/
+# Ausgabeordner des Kotlin/Java-Language-Servers (VS Code), Kopie von src
+core/bin/
