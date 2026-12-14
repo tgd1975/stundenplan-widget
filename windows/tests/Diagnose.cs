@@ -197,7 +197,7 @@ partial class T
         string file = FindInRepo(DiagnoseFile);
         if (file == null) return null;
         // Zahlen als Rohtext (RawJson): die Fälle enthalten Zahlen außerhalb von double, decimal und Int64. Der Leser kürzt
-        // keine Schlüssel und nimmt den leeren Schlüssel (anders als JavaScriptSerializer unter Mono).
+        // keine Schlüssel und nimmt den leeren Schlüssel (anders als der frühere JavaScriptSerializer).
         return Json.Obj(RawJson.Parse(File.ReadAllText(file, Encoding.UTF8)));
     }
 

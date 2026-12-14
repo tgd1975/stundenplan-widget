@@ -73,23 +73,6 @@ SOFTWARE.";
             return v.Revision > 0 ? core + "-" + PreRelease + "." + v.Revision : core;
         }
 
-        /// Release-Nummer aus der Registry → Version von .NET Framework (Tabelle von Microsoft).
-        public static string DotNetName(int release)
-        {
-            if (release >= 533320) return "4.8.1";
-            if (release >= 528040) return "4.8";
-            if (release >= 461808) return "4.7.2";
-            if (release >= 461308) return "4.7.1";
-            if (release >= 460798) return "4.7";
-            if (release >= 394802) return "4.6.2";
-            if (release >= 394254) return "4.6.1";
-            if (release >= 393295) return "4.6";
-            if (release >= 379893) return "4.5.2";
-            if (release >= 378675) return "4.5.1";
-            if (release >= 378389) return "4.5";
-            return "";
-        }
-
         /// „Windows 11 23H2, Build 22631.3007, 64-Bit“; Teile, die es nicht gibt, fehlen.
         public static string WindowsText(string build, string ubr, string display, bool is64)
         {
@@ -170,7 +153,7 @@ SOFTWARE.";
             catch { return ""; }
         }
 
-        /// Für Fehlermeldungen: Versionen von Widget, Windows und .NET Framework – keine Namen, Schulen oder Zugänge.
+        /// Für Fehlermeldungen: Versionen von Widget, Windows und .NET – keine Namen, Schulen oder Zugänge.
         public static string DebugInfo()
         {
             const string nt = @"SOFTWARE\Microsoft\Windows NT\CurrentVersion";
@@ -179,11 +162,9 @@ SOFTWARE.";
             string windows = Environment.OSVersion.Platform == PlatformID.Win32NT
                 ? WindowsText(RegString(nt, "CurrentBuildNumber"), RegString(nt, "UBR"), display, Environment.Is64BitOperatingSystem)
                 : Environment.OSVersion.Platform.ToString();
-            int release;
-            int.TryParse(RegString(@"SOFTWARE\Microsoft\NET Framework Setup\NDP\v4\Full", "Release"), NumberStyles.Integer, CultureInfo.InvariantCulture, out release);
-            string net = DotNetName(release);
+            // die Version der Laufzeit, die das Programm mitbringt (.NET 8), nicht eine Installation von .NET Framework
             return Name + " " + Version() + "\r\n" + windows + "\r\n"
-                + Texte.WinDebugDotnet(net.Length > 0 ? net : Environment.Version.ToString());
+                + Texte.WinDebugDotnet(Environment.Version.ToString());
         }
 
         public static void Open(string url)

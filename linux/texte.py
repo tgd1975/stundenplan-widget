@@ -20,6 +20,10 @@ BEREICH_NAECHSTE_STUNDE = "Nächste Stunde"
 BEREICH_STUNDENPLAN = "Stundenplan"
 BEREICH_TESTS = "Tests"
 BEREICH_UEBERSICHT = "Übersicht"
+BILDSCHIRM_LAGE_LINKS = "links vom Hauptbildschirm"
+BILDSCHIRM_LAGE_OBEN = "über dem Hauptbildschirm"
+BILDSCHIRM_LAGE_RECHTS = "rechts vom Hauptbildschirm"
+BILDSCHIRM_LAGE_UNTEN = "unter dem Hauptbildschirm"
 CLI_GESTARTET = "Gestartet."
 CLI_HILFE_HOEHE = "feste Fensterhöhe in px (sonst so hoch wie der Inhalt)"
 CLI_HOEHE_DYNAMISCH = "dynamisch"
@@ -57,6 +61,10 @@ EINST_BENUTZERNAME = "Benutzername"
 EINST_BENUTZERNAME_FEHLT = "Bitte den Benutzernamen eingeben."
 EINST_BEREICHE = "Bereiche"
 EINST_BEREICHE_HINWEIS = "Im Widget untereinander: der Stundenplan ganz, sonst höchstens drei Einträge und „+ N weitere“. Mindestens einer."
+EINST_BILDSCHIRM = "Bildschirm"
+EINST_BILDSCHIRM_FEHLT_HINWEIS = "Solange er fehlt, ordnen die Widgets auf dem Hauptbildschirm an."
+EINST_BILDSCHIRM_HAUPT = "Hauptbildschirm"
+EINST_BILDSCHIRM_HINWEIS = "Zeile, Spalte und Block ordnen auf diesem Bildschirm an."
 EINST_CONKY_FEHLT = "Conky fehlt"
 EINST_CONKY_FEHLT_TOAST = "Conky fehlt oder keine grafische Sitzung"
 EINST_CONKY_INSTALLIEREN = "Installieren, z. B. sudo apt install conky-all"
@@ -85,6 +93,8 @@ EINST_GEBURTSTAG = "Geburtstag"
 EINST_GEBURTSTAG_HINWEIS = "TT.MM. oder TT.MM.JJJJ, leer: keiner"
 EINST_GEBURTSTAG_PLATZHALTER = "TT.MM.JJJJ"
 EINST_GELESENE_AUSBLENDEN = "Gelesene ausblenden"
+EINST_GROESSE = "Größe"
+EINST_GROESSE_HINWEIS = "Schrift, Zeilen, Abstände und Breite wachsen gemeinsam; der Umbruch bleibt gleich."
 EINST_GRUNDDESIGN = "Hintergrund"
 EINST_HAUPTMENUE = "Hauptmenü"
 EINST_HINTERGRUND = "Hintergrund"
@@ -145,7 +155,10 @@ EINST_PASSWORT_UNVERAENDERT = "unverändert"
 EINST_RAMADAN_HINWEIS = "Der Beginn hängt von der Mondsichtung ab und kann je nach Land oder Gemeinde um einen Tag abweichen."
 EINST_RAMADAN_VERSCHIEBEN = "Ramadan verschieben (Tage)"
 EINST_REIHENFOLGE_ZIEHEN = "Ziehen, um die Reihenfolge zu ändern"
+EINST_REITER_ALLGEMEIN = "Allgemein"
+EINST_REITER_ANORDNUNG = "Anordnung"
 EINST_REITER_ANZEIGE = "Anzeige"
+EINST_REITER_DARSTELLUNG = "Darstellung"
 EINST_REITER_KINDER = "Kinder"
 EINST_REITER_WIDGETS = "Widgets"
 EINST_REITER_ZUGAENGE = "Zugänge"
@@ -169,7 +182,7 @@ EINST_WIDGET_ENTFERNEN_HINWEIS = "Fenster schließen und aus dem Autostart nehme
 EINST_WIDGET_HOEHE_INHALT = "Höhe nach Inhalt"
 EINST_WIDGET_KEINES = "Noch kein Widget"
 EINST_WIDGET_KEINES_HINWEIS = "„Hinzufügen“ legt eine Übersicht oben rechts an."
-EINST_WIDGETS_BESCHREIBUNG = "Jedes Widget ist ein eigenes Fenster, 24 px Abstand zum nächsten. Reihenfolge mit den Pfeilen oder durch Ziehen am Griff ändern; die Anordnung steht unter „Anzeige“."
+EINST_WIDGETS_BESCHREIBUNG = "Jedes Widget ist ein eigenes Fenster, 24 px Abstand zum nächsten. Reihenfolge mit den Pfeilen oder durch Ziehen am Griff ändern; wie sie angeordnet werden, steht im Reiter „Anordnung“."
 EINST_WIDGETS_GESTARTET = "Widgets gestartet"
 EINST_WIDGETS_TITEL = "Widgets auf dem Schreibtisch"
 EINST_ZUGAENGE_BESCHREIBUNG = "Schüler- und Eltern-Konten bei WebUntis"
@@ -411,6 +424,14 @@ def einst_ausblenden_nach(n: int) -> str:
     return f"nach {n} Tagen"
 
 
+def einst_bildschirm_fehlt(n: int) -> str:
+    return f"Bildschirm {n} (nicht angeschlossen)"
+
+
+def einst_bildschirm_zeile(n: int, n_breite: int, n_hoehe: int, lage: str) -> str:
+    return f"Bildschirm {n} · {n_breite} × {n_hoehe} · {lage}"
+
+
 def einst_debug_conky(version: str) -> str:
     return f"Conky: {version}"
 
@@ -437,6 +458,10 @@ def einst_debug_stundenplan(version: str) -> str:
 
 def einst_diagnose_gespeichert(datei: str, nachher: str) -> str:
     return f"Gespeichert: {datei}. {nachher}"
+
+
+def einst_groesse_prozent(n: int) -> str:
+    return f"{n} %"
 
 
 def einst_info_version(version: str) -> str:

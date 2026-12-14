@@ -1,0 +1,21 @@
+<Project>
+  <!-- Gemeinsame Einstellungen für App, Kern und Tests (windows/*.csproj, windows/tests/*.csproj). -->
+  <PropertyGroup>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <LangVersion>12.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <RootNamespace>StundenplanWidget</RootNamespace>
+    <!-- Ein Programm baut auf Linux (nur übersetzen, Docker) und auf Windows (übersetzen, testen, ausliefern). -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- Abhängigkeiten mit fester Version und Lock-Datei: ohne sie bricht die Wiederherstellung ab (SI-10, Lieferkette). -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <NuGetLockFilePath>$(MSBuildProjectDirectory)/$(MSBuildProjectName).packages.lock.json</NuGetLockFilePath>
+    <RestoreLockedMode Condition="'$(CI)' == 'true' or '$(GITHUB_ACTIONS)' == 'true'">true</RestoreLockedMode>
+    <!-- Die Texte stehen in Texte.cs (erzeugt aus gemeinsam/texte.json), nicht in der Projektdatei. -->
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <SatelliteResourceLanguages>de</SatelliteResourceLanguages>
+    <!-- Das Programm läuft mit dem Systemstandard der Windows-Anzeige wie bisher; kein Warnlärm durch den alten Quelltext. -->
+    <NoWarn>$(NoWarn);SYSLIB0014;CA1416;CS0618</NoWarn>
+  </PropertyGroup>
+</Project>

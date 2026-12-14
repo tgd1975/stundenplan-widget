@@ -1,6 +1,6 @@
 ﻿// Erzeugt aus gemeinsam/texte.json – nicht von Hand ändern.
 // Neu erzeugen: python3 tools/gemeinsam_texte.py
-// C# 5: kein $"…", Platzhalter mit +.
+// C# mit .NET 8 (net8.0-windows); schlichter Quelltext, Platzhalter mit +.
 
 namespace StundenplanWidget
 {
@@ -28,6 +28,10 @@ namespace StundenplanWidget
         public const string BereichStundenplan = "Stundenplan";
         public const string BereichTests = "Tests";
         public const string BereichUebersicht = "Übersicht";
+        public const string BildschirmLageLinks = "links vom Hauptbildschirm";
+        public const string BildschirmLageOben = "über dem Hauptbildschirm";
+        public const string BildschirmLageRechts = "rechts vom Hauptbildschirm";
+        public const string BildschirmLageUnten = "unter dem Hauptbildschirm";
         public const string DesignDschungel = "Dschungel";
         public const string DesignEinhorn = "Einhorn";
         public const string DesignGoth = "Goth";
@@ -70,6 +74,18 @@ namespace StundenplanWidget
         }
         public const string EinstBenutzername = "Benutzername";
         public const string EinstBereiche = "Bereiche";
+        public const string EinstBildschirm = "Bildschirm";
+        public static string EinstBildschirmFehlt(int n)
+        {
+            return "Bildschirm " + n.ToString() + " (nicht angeschlossen)";
+        }
+        public const string EinstBildschirmFehltHinweis = "Solange er fehlt, ordnen die Widgets auf dem Hauptbildschirm an.";
+        public const string EinstBildschirmHaupt = "Hauptbildschirm";
+        public const string EinstBildschirmHinweis = "Zeile, Spalte und Block ordnen auf diesem Bildschirm an.";
+        public static string EinstBildschirmZeile(int n, int n_breite, int n_hoehe, string lage)
+        {
+            return "Bildschirm " + n.ToString() + " · " + n_breite.ToString() + " × " + n_hoehe.ToString() + " · " + lage;
+        }
         public const string EinstBreiteNeuerWidgets = "Breite neuer Widgets";
         public const string EinstDateifilterJson = "JSON-Datei (*.json)";
         public const string EinstDeckkraft = "Deckkraft";
@@ -96,6 +112,12 @@ namespace StundenplanWidget
         public const string EinstGeburtstagPlatzhalter = "TT.MM.JJJJ";
         public const string EinstGeburtstagUngueltig = "Bitte als TT.MM. oder TT.MM.JJJJ eingeben.";
         public const string EinstGeleseneAusblenden = "Gelesene ausblenden";
+        public const string EinstGroesse = "Größe";
+        public const string EinstGroesseHinweis = "Schrift, Zeilen, Abstände und Breite wachsen gemeinsam; der Umbruch bleibt gleich.";
+        public static string EinstGroesseProzent(int n)
+        {
+            return n.ToString() + " %";
+        }
         public const string EinstGrunddesign = "Hintergrund";
         public const string EinstGrunddesignDunkel = "Dunkel";
         public const string EinstGrunddesignHell = "Hell";
@@ -163,7 +185,10 @@ namespace StundenplanWidget
         public const string EinstPasswortFehlt = "Bitte das Passwort eingeben.";
         public const string EinstRamadanHinweis = "Der Beginn hängt von der Mondsichtung ab und kann je nach Land oder Gemeinde um einen Tag abweichen.";
         public const string EinstRamadanVerschieben = "Ramadan verschieben (Tage)";
+        public const string EinstReiterAllgemein = "Allgemein";
+        public const string EinstReiterAnordnung = "Anordnung";
         public const string EinstReiterAnzeige = "Anzeige";
+        public const string EinstReiterDarstellung = "Darstellung";
         public const string EinstReiterKinder = "Kinder";
         public const string EinstReiterWidgets = "Widgets";
         public const string EinstReiterZugaenge = "Zugänge";
@@ -357,11 +382,14 @@ namespace StundenplanWidget
         public const string MeldungAlleWidgetsEntfernt = "Alle Widgets entfernt.";
         public const string MenueBeenden = "Beenden";
         public const string MenueEinstellungen = "Zugänge & Einstellungen …";
+        public const string MenueGroesse100 = "100 %";
+        public const string MenueGroesser = "Größer";
         public const string MenueImmerImVordergrund = "Immer im Vordergrund";
         public static string MenueKindMitKlasse(string name, string klasse)
         {
             return name + " (" + klasse + ")";
         }
+        public const string MenueKleiner = "Kleiner";
         public const string MenueWebuntisOeffnen = "WebUntis im Browser öffnen";
         public const string MenueWidgetHinzufuegen = "Widget hinzufügen";
         public const string MitteilungNachrichtDesTages = "Nachricht des Tages";
@@ -553,7 +581,7 @@ namespace StundenplanWidget
         public const string WinBit64 = "64-Bit";
         public static string WinDebugDotnet(string version)
         {
-            return ".NET Framework " + version;
+            return ".NET " + version;
         }
         public static string WinDebugWindows(string system, string build, string bit)
         {

@@ -2,8 +2,8 @@
 // Desktop, auf dem die Tests laufen (in der CI der Desktop des Windows-Rechners). Das echte Programm (der Test-Build mit
 // MOCK) läuft gegen den Mock-Server aus tools/mock_untis.py, in einem eigenen Ordner (Config.DirOverride); es gibt nur
 // fiktive Daten (SI-7), nichts vom Rechner des Besitzers. Mit STUNDENPLAN_BILDER landen die PNG dort (Artefakt
-// „windows-bilder“), die ganzen Bildschirme im Unterordner roh. Den Desktop fotografiert nur die CI (GITHUB_ACTIONS) und ein eigener Xvfb im Container (Mono mit /.dockerenv, Image mono-xvfb);
-// sonst, auch bei einem lokalen Mono-Lauf auf einem echten Desktop, nie. Geht das
+// „windows-bilder“), die ganzen Bildschirme im Unterordner roh. Den Desktop fotografiert nur die CI (GITHUB_ACTIONS);
+// sonst, auch bei einem lokalen Lauf auf einem echten Desktop, nie. Geht das
 // Foto nicht (kein Desktop, schwarzes Bild) oder läuft der Test woanders, zeichnet DrawToBitmap die Fenster; welcher Weg es war, steht in der Ausgabe.
 using System;
 using System.Collections.Generic;
@@ -104,13 +104,13 @@ partial class T
     }
 
     /// Ein Foto des ganzen Bildschirms, nur zum Nachsehen, wenn etwas nicht stimmt.
-    /// Den Desktop fotografieren wir nur in der CI (GITHUB_ACTIONS) oder in einem eigenen Xvfb im Container (Mono und /.dockerenv, SI-7);
-    /// Mono allein genügt nicht: ein lokaler Lauf mit STUNDENPLAN_BILDER auf einem echten Desktop würde sonst den ganzen Bildschirm fotografieren.
-    static bool DesktopErlaubt(string githubActions, bool mono, bool container) { return !string.IsNullOrEmpty(githubActions) || (mono && container); }
+    /// Den Desktop fotografieren wir nur in der CI (GITHUB_ACTIONS, SI-7): ein lokaler Lauf mit STUNDENPLAN_BILDER auf einem echten
+    /// Desktop würde sonst den ganzen Bildschirm fotografieren.
+    static bool DesktopErlaubt(string githubActions) { return !string.IsNullOrEmpty(githubActions); }
 
     static bool InDerCi()
     {
-        return DesktopErlaubt(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"), Type.GetType("Mono.Runtime") != null, File.Exists("/.dockerenv"));
+        return DesktopErlaubt(Environment.GetEnvironmentVariable("GITHUB_ACTIONS"));
     }
 
     static void Rohbild(string name, bool desktop)
@@ -128,13 +128,11 @@ partial class T
         catch (Exception ex) { Console.WriteLine("INFO Rohbild " + name + ": " + ex.Message); }
     }
 
-    /// Der Desktop wird nur in der CI oder in einem eigenen Xvfb im Container fotografiert, sonst zeichnet DrawToBitmap und es entsteht kein Rohbild.
+    /// Der Desktop wird nur in der CI fotografiert, sonst zeichnet DrawToBitmap und es entsteht kein Rohbild.
     static void DesktopRegeln()
     {
-        Check("Desktop-Foto: GITHUB_ACTIONS erlaubt es", DesktopErlaubt("true", false, false), "");
-        Check("Desktop-Foto: Mono im Container (eigener Xvfb) erlaubt es", DesktopErlaubt(null, true, true), "");
-        Check("Desktop-Foto: Mono allein (echter Desktop) erlaubt es nicht", !DesktopErlaubt(null, true, false) && !DesktopErlaubt("", true, false), "");
-        Check("Desktop-Foto: Container ohne Mono erlaubt es nicht", !DesktopErlaubt(null, false, true), "");
+        Check("Desktop-Foto: GITHUB_ACTIONS erlaubt es", DesktopErlaubt("true"), "");
+        Check("Desktop-Foto: ohne GITHUB_ACTIONS (echter Desktop) erlaubt es nicht", !DesktopErlaubt(null) && !DesktopErlaubt(""), "");
 
         string dir = Path.Combine(Path.GetTempPath(), "spw-roh-" + Guid.NewGuid().ToString("N"));
         string vorher = Environment.GetEnvironmentVariable("STUNDENPLAN_BILDER");

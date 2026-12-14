@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Die Tests der Windows-App: `dotnet test` (Mock-Server auf Port 8765, siehe windows/README.md, „Tests“).
+       Die Prüfungen stehen in tests\*.cs (Check(…)) und laufen als je ein MSTest-Fall je Abschnitt (Ausfuehrung.cs).
+       Nur dieser Build kennt den Schalter MOCK: er erlaubt http://127.0.0.1 für den Mock-Server (SI-5). Die App
+       und das Paket bauen ihn nie, und die CI prüft das am ausgelieferten Programm. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <!-- Program.cs der App liefert den Einstieg (wird im Test nie gestartet); der Test-SDK soll keinen zweiten erzeugen -->
+    <GenerateProgramFile>false</GenerateProgramFile>
+    <UseAppHost>false</UseAppHost>
+    <UseWindowsForms>true</UseWindowsForms>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <DefineConstants>$(DefineConstants);MOCK</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="..\src\**\*.cs" />
+    <EmbeddedResource Include="..\..\assets\decor\*.png" LogicalName="decor.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="4.5.3" />
+    <PackageReference Include="MSTest.TestFramework" Version="4.5.3" />
+  </ItemGroup>
+</Project>

@@ -17,3 +17,7 @@ adb_dumps/
 *.pem
 *.b64
 *.keychain-db
+windows/**/bin/
+windows/**/obj/
+windows/**/TestResults/
+windows/dist/

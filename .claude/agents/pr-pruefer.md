@@ -41,7 +41,8 @@ keine Commits, keine Kommentare auf GitHub, kein Merge. Bash nur zum Lesen (`gh 
    (Docker) getestet ist?
 5. **Grundsätze:** keine Abhängigkeiten zur Laufzeit; eine Sitzung je Konto, seriell; ein
    gesperrter Bereich (zum Beispiel Klassenbuch, WebUntis-Fehler -32601) verhindert die anderen
-   nicht; C# 5 unter Windows.
+   nicht; C# mit .NET 8 (net8.0-windows) unter Windows, schlichter
+   Quelltext als Stil, keine Sprachgrenze.
 6. **Texte für Nutzer:** Deutsch, Begriffe wie in WebUntis (Klassenbucheinträge sind keine
    Abwesenheiten, Mitteilungen keine Nachrichten des Tages); Website nach den Regeln in
    `website.md`; Dialoge in der Kommandozeile zeigen den Vorgabewert in Klammern.

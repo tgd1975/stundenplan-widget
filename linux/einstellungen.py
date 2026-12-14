@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Einstellungen für stundenplan-widget unter Linux – Fenster mit GTK 4 und libadwaita.
 
-Zugänge, Kinder (Anzeigename, Geburtstag), Anzeige und Design, Widgets (anlegen, Ecke, entfernen).
+Fünf Reiter in dieser Reihenfolge (auf Linux, Mac und Windows gleich): Zugänge (mit Kindern), Widgets (anlegen, Größe, Höhe,
+entfernen), Anordnung (mit Bildschirm), Darstellung (Design und Feste), Allgemein (Inhalt, Neu laden, Info, Dateien).
 Jede Änderung wird sofort gespeichert; laufende Widgets laden dabei neu.
 Ohne GTK 4/libadwaita öffnet sich die Einrichtung im Terminal (stundenplan.py setup).
 
-Für Bildschirmfotos: einstellungen.py --bild DATEI.png [--seite zugaenge|kinder|anzeige|widgets] [--dunkel|--hell]
+Für Bildschirmfotos: einstellungen.py --bild DATEI.png [--seite zugaenge|widgets|anordnung|darstellung|allgemein] [--dunkel|--hell]
 """
 import argparse
 import copy
@@ -19,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import abruf  # noqa: E402
+import bildschirm  # noqa: E402
 import conky  # noqa: E402
 import diagnose  # noqa: E402
 import feste  # noqa: E402
@@ -33,6 +35,11 @@ APP_ID = "de.stundenplanwidget.Einstellungen"
 WIDGET_ARTEN = [b.name for b in konfig.BEREICHE]   # Auswahl „Inhalt“, alles dazu steht in konfig.BEREICHE
 WIDGET_ARTEN_TEXT = [b.titel for b in konfig.BEREICHE]
 WIDGET_ARTEN_INFO = {b.name: b.info for b in konfig.BEREICHE}   # Untertitel der Auswahl „Inhalt“
+SEITEN = (("zugaenge", texte.EINST_REITER_ZUGAENGE, "system-users-symbolic"),   # Reiter in dieser Reihenfolge (auf allen Plattformen)
+          ("widgets", texte.EINST_REITER_WIDGETS, "view-grid-symbolic"),
+          ("anordnung", texte.EINST_REITER_ANORDNUNG, "video-display-symbolic"),
+          ("darstellung", texte.EINST_REITER_DARSTELLUNG, "preferences-desktop-appearance-symbolic"),
+          ("allgemein", texte.EINST_REITER_ALLGEMEIN, "preferences-system-symbolic"))
 INFO_NAME = texte.EINST_NAME
 INFO_BESCHREIBUNG = texte.EINST_INFO_BESCHREIBUNG
 INFO_INOFFIZIELL = texte.EINST_INFO_INOFFIZIELL
@@ -547,8 +554,9 @@ if Gtk:
             self.toasts = Adw.ToastOverlay()
             self.stack = Adw.ViewStack(vexpand=True)
             header = Adw.HeaderBar()
-            switcher = Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.WIDE)
-            header.set_title_widget(switcher)
+            header.set_title_widget(Adw.WindowTitle(title=texte.EINST_NAME))
+            switcher = Adw.ViewSwitcher(stack=self.stack, policy=Adw.ViewSwitcherPolicy.WIDE, halign=Gtk.Align.CENTER,
+                                        margin_top=4, margin_bottom=4)   # fünf Reiter: in der Kopfzeile wäre zu wenig Platz
             self.refresh_btn = button(icon="view-refresh-symbolic", tooltip=texte.EINST_NEU_LADEN_TOOLTIP,
                                       on_click=self.on_refresh)
             header.pack_start(self.refresh_btn)
@@ -560,15 +568,14 @@ if Gtk:
             about.connect("activate", lambda *_: self.show_about())
             self.add_action(about)
             self.pages = {}
-            for key, title, icon in (("zugaenge", texte.EINST_REITER_ZUGAENGE, "system-users-symbolic"),
-                                     ("kinder", texte.EINST_REITER_KINDER, "avatar-default-symbolic"),
-                                     ("anzeige", texte.EINST_REITER_ANZEIGE, "preferences-desktop-appearance-symbolic"),
-                                     ("widgets", texte.EINST_REITER_WIDGETS, "view-grid-symbolic")):
+            for key, title, icon in SEITEN:
                 page = Adw.PreferencesPage()
                 self.pages[key] = (page, [])
                 self.stack.add_titled(page, key, title).set_icon_name(icon)   # libadwaita 1.1
             box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
             box.append(header)
+            box.append(switcher)
+            box.append(Gtk.Separator())
             box.append(self.stack)
             self.toasts.set_child(box)
             self.set_content(self.toasts)
@@ -634,10 +641,9 @@ if Gtk:
         def save_pending(self):
             """Beim Schließen nur noch Offenes speichern. Alles andere ist schon gespeichert und die Widgets zeigen es –
             ein erneutes Speichern startete sie ohne Grund alle neu."""
-            if getattr(self, "height_timer", 0):
-                GLib.source_remove(self.height_timer)
-                self.height_timer = 0
-                self.height_apply()
+            if getattr(self, "soon_timer", 0):
+                GLib.source_remove(self.soon_timer)
+                self.apply_soon()
             if self.save_timer or self.saving:
                 self.flush(sync=True)
 
@@ -666,17 +672,18 @@ if Gtk:
                 text = str(err) if isinstance(err, schluessel.KeyringError) else ""
                 if text != self.keyring_error:
                     self.keyring_error = text
-                    self.set_groups("zugaenge", self.build_accounts())
+                    self.set_groups("zugaenge", self.build_accounts() + self.build_kids())
                 return True
             in_thread(schluessel.check_keyring, done)
 
         def rebuild(self):
             self.states = {a.id: abruf.load_state(a) for a in self.cfg.accounts}
             self.kids = [(a, cd) for a in self.cfg.accounts for cd in self.states[a.id].children]
-            self.set_groups("zugaenge", self.build_accounts())
-            self.set_groups("kinder", self.build_kids())
-            self.set_groups("anzeige", self.build_display())
+            self.set_groups("zugaenge", self.build_accounts() + self.build_kids())
             self.set_groups("widgets", self.build_widgets())
+            self.set_groups("anordnung", self.build_layout())
+            self.set_groups("darstellung", self.build_appearance())
+            self.set_groups("allgemein", self.build_general())
             self.check_keyring_async()
 
         def kid_name(self, a, cd) -> str:
@@ -738,24 +745,41 @@ if Gtk:
                 g.add(ex)
             return [g]
 
-        def build_display(self):
+        def switch(self, title, value, setter, subtitle=""):
+            sw = Gtk.Switch(active=value)
+            sw.connect("notify::active", lambda *_: (setter(sw.get_active()), self.save_now()))
+            r = row(title, subtitle, sw)
+            r.set_activatable_widget(sw)
+            return r
+
+        def build_general(self):
+            """Reiter Allgemein: Inhalt (Kürzel, Lehrkraft, Neu laden), Info, Dateien."""
             c = self.cfg
             g1 = Adw.PreferencesGroup(title=texte.EINST_INHALT)
-
-            def switch(title, value, setter, subtitle=""):
-                sw = Gtk.Switch(active=value)
-                sw.connect("notify::active", lambda *_: (setter(sw.get_active()), self.save_now()))
-                r = row(title, subtitle, sw)
-                r.set_activatable_widget(sw)
-                return r
-            g1.add(switch(texte.EINST_KUERZEL_STATT_NAMEN, c.shortNames, lambda v: setattr(c, "shortNames", v),
-                          texte.EINST_KUERZEL_HINWEIS))
-            g1.add(switch(texte.EINST_LEHRKRAFT_ANZEIGEN, c.showTeacher, lambda v: setattr(c, "showTeacher", v)))
+            g1.add(self.switch(texte.EINST_KUERZEL_STATT_NAMEN, c.shortNames, lambda v: setattr(c, "shortNames", v),
+                               texte.EINST_KUERZEL_HINWEIS))
+            g1.add(self.switch(texte.EINST_LEHRKRAFT_ANZEIGEN, c.showTeacher, lambda v: setattr(c, "showTeacher", v)))
             spin = Gtk.SpinButton.new_with_range(5, 240, 5)
             spin.set_value(c.refreshMinutes)
             spin.connect("value-changed", lambda s: (setattr(c, "refreshMinutes", int(s.get_value())), self.save_soon()))
             g1.add(row(texte.EINST_NEU_LADEN_MINUTEN, "", spin))
 
+            g_info = Adw.PreferencesGroup()
+            info = Adw.ActionRow(title=esc(texte.EINST_INFO_TITEL), activatable=True)
+            info.add_suffix(Gtk.Image(icon_name="go-next-symbolic"))
+            info.connect("activated", lambda *_: self.show_about())
+            g_info.add(info)
+
+            g3 = Adw.PreferencesGroup(title=texte.EINST_DATEIEN_TITEL)
+            g3.add(row(texte.EINST_DATEI_EINSTELLUNGEN, str(konfig.pfade.config_file).replace(str(Path.home()), "~"),
+                       button(texte.EINST_ORDNER_OEFFNEN, on_click=lambda: self.open_dir(konfig.pfade.config_dir))))
+            g3.add(row(texte.EINST_DATEI_WIDGETS, str(konfig.widgets_dir()).replace(str(Path.home()), "~"),
+                       button(texte.EINST_ORDNER_OEFFNEN, on_click=lambda: self.open_dir(konfig.widgets_dir()))))
+            return [g1, g_info, g3]
+
+        def build_appearance(self):
+            """Reiter Darstellung: Design, Feste (und die Verschiebung des Ramadan)."""
+            c = self.cfg
             g2 = Adw.PreferencesGroup(title=texte.EINST_DESIGN)
             fest_row = combo(texte.EINST_FEST, [texte.EINST_FEST_KEINES] + [feste.FESTIVAL_NAMES[f] for f in feste.FESTIVALS],
                              feste.FESTIVALS.index(c.festival) + 1 if c.festival in feste.FESTIVALS else 0,
@@ -785,13 +809,7 @@ if Gtk:
             g_fest.add(fest_row)
             g_fest.add(offset_row)
             visibility()
-
-            g3 = Adw.PreferencesGroup(title=texte.EINST_DATEIEN_TITEL)
-            g3.add(row(texte.EINST_DATEI_EINSTELLUNGEN, str(konfig.pfade.config_file).replace(str(Path.home()), "~"),
-                       button(texte.EINST_ORDNER_OEFFNEN, on_click=lambda: self.open_dir(konfig.pfade.config_dir))))
-            g3.add(row(texte.EINST_DATEI_WIDGETS, str(konfig.widgets_dir()).replace(str(Path.home()), "~"),
-                       button(texte.EINST_ORDNER_OEFFNEN, on_click=lambda: self.open_dir(konfig.widgets_dir()))))
-            return [g1, g2, g_fest, self.build_layout(), g3]
+            return [g2, g_fest]
 
         def kid_choices(self, widget: str = ""):
             keys = ["alle"] + [f"{a.id}:{cd.child.id}" for a, cd in self.kids]
@@ -830,6 +848,7 @@ if Gtk:
                 ex = Adw.ExpanderRow(title=esc(texte.einst_widget_titel(conky.widget_title(w), self.kind_text(w))),
                                      subtitle=f"{where} · "
                                               f"{texte.einst_widget_hoehe_px(w.height) if w.height else texte.EINST_WIDGET_HOEHE_INHALT}"
+                                              f"{' · ' + texte.einst_groesse_prozent(w.scale) if w.scale != konfig.SCALE_DEFAULT else ''}"
                                               f" · {texte.WIDGET_LAEUFT if running else texte.WIDGET_AUS}")
                 self.add_order_controls(ex, w)
                 art = WIDGET_ARTEN.index(w.widget) if w.widget in WIDGET_ARTEN else 0
@@ -867,8 +886,15 @@ if Gtk:
                 if w.height:
                     spin = Gtk.SpinButton.new_with_range(120, 1600, 10)
                     spin.set_value(w.height)
-                    spin.connect("value-changed", lambda s, w=w: self.height_soon(w, int(s.get_value())))
+                    spin.connect("value-changed", lambda s, w=w: self.change_soon(w, height=int(s.get_value())))
                     ex.add_row(row(texte.EINST_HOEHE_FEST_PX, texte.EINST_HOEHE_FEST_HINWEIS, spin))
+                scale = Gtk.SpinButton.new_with_range(konfig.SCALE_MIN, konfig.SCALE_MAX, konfig.SCALE_STEP)
+                scale.connect("output", lambda s: s.set_text(texte.einst_groesse_prozent(int(s.get_value()))) or True)   # „85 %“
+                scale.set_numeric(False)   # sonst weist das Feld „85 %“ zurück (new_with_range lässt nur Ziffern zu)
+                scale.set_width_chars(6)
+                scale.set_value(w.scale)   # nach „output“, sonst bleibt das Feld bis zur ersten Änderung leer
+                scale.connect("value-changed", lambda s, w=w: self.change_soon(w, scale=int(s.get_value())))
+                ex.add_row(row(texte.EINST_GROESSE, texte.EINST_GROESSE_HINWEIS, scale))
                 ex.add_row(combo(texte.EINST_HINTERGRUND, [texte.EINST_HINTERGRUND_DUNKEL, texte.EINST_HINTERGRUND_HELL],
                                  1 if w.theme == konfig.THEME_HELL else 0,
                                  lambda i, w=w: self.change_widget(w, theme=[konfig.THEME_DUNKEL, konfig.THEME_HELL][i])))
@@ -938,6 +964,7 @@ if Gtk:
                 widgets.update_widget(self.cfg, w, sections=sections)
 
         def build_layout(self):
+            """Reiter Anordnung: Anordnung, Ausrichtung, Spalten und der Bildschirm, auf dem angeordnet wird."""
             c = self.cfg
             g = Adw.PreferencesGroup(title=texte.EINST_ANORDNUNG_TITEL, description=texte.EINST_ANORDNUNG_BESCHREIBUNG)
             keys, sides = list(widgets.LAYOUTS), list(widgets.SIDES)
@@ -951,6 +978,32 @@ if Gtk:
                 spin.set_value(c.layoutColumns)
                 spin.connect("value-changed", lambda s: self.change_layout(columns=int(s.get_value())))
                 g.add(row(texte.EINST_SPALTEN, "", spin))
+            return [g, self.build_screens()]
+
+        def screen_choices(self) -> tuple:
+            """([(Schlüssel, Nummer, Text)], fehlt): die wählbaren Bildschirme – der Hauptbildschirm, dann jeder weitere –, und ob
+            der gespeicherte nicht angeschlossen ist. Er bleibt dann als Auswahl stehen (es gilt der Hauptbildschirm, bis er
+            wieder da ist)."""
+            mons = bildschirm.monitors()
+            main = bildschirm.main_monitor(mons)
+            choices = [("", 0, texte.EINST_BILDSCHIRM_HAUPT)]
+            for m in bildschirm.ordered(mons)[1:]:
+                choices.append((bildschirm.key(m, main), bildschirm.number(mons, m), bildschirm.describe(mons, m)))
+            missing = bool(self.cfg.screen) and self.cfg.screen not in [k for k, _, _ in choices]
+            if missing:
+                nr = self.cfg.screenNr or len(choices) + 1
+                choices.append((self.cfg.screen, nr, texte.einst_bildschirm_fehlt(nr)))
+            return choices, missing
+
+        def build_screens(self):
+            choices, missing = self.screen_choices()
+            keys = [k for k, _, _ in choices]
+            g = Adw.PreferencesGroup(description=texte.EINST_BILDSCHIRM_HINWEIS)
+            r = combo(texte.EINST_BILDSCHIRM, [t for _, _, t in choices], keys.index(self.cfg.screen) if self.cfg.screen in keys else 0,
+                      lambda i: self.change_screen(keys[i], choices[i][1]))
+            if missing:
+                r.set_subtitle(esc(texte.EINST_BILDSCHIRM_FEHLT_HINWEIS))
+            g.add(r)
             return g
 
         # -------------------------------------------------------- Aktionen
@@ -964,23 +1017,34 @@ if Gtk:
                 return
             widgets.set_layout(c, layout or c.layout, side, columns)
             self.redraw_widgets()
-            GLib.idle_add(lambda: self.set_groups("anzeige", self.build_display()) and False)   # Ausrichtung, Spalten
+            GLib.idle_add(lambda: self.set_groups("anordnung", self.build_layout()) and False)   # Ausrichtung, Spalten
+
+        def change_screen(self, key: str, number: int):
+            """Bildschirm der Anordnung wählen (leer: der Hauptbildschirm); gespeichert wird der Schlüssel, nicht die Nummer."""
+            if key == self.cfg.screen:
+                return
+            self.cfg.screen, self.cfg.screenNr = key, number
+            self.save_now()
 
         def move_widget(self, w, delta):
             widgets.move_widget(self.cfg, w, delta)
             self.redraw_widgets()
 
-        def height_soon(self, w, value):
-            """Höhe erst übernehmen, wenn sich der Wert eine halbe Sekunde nicht mehr ändert."""
-            if getattr(self, "height_timer", 0):
-                GLib.source_remove(self.height_timer)
+        def change_soon(self, w, **changes):
+            """Höhe oder Größe erst übernehmen, wenn sich der Wert eine halbe Sekunde nicht mehr ändert. Ändern sich beide
+            hintereinander, gelten beide."""
+            self.soon = getattr(self, "soon", {})
+            self.soon.setdefault(w.name, (w, {}))[1].update(changes)
+            if getattr(self, "soon_timer", 0):
+                GLib.source_remove(self.soon_timer)
+            self.soon_timer = GLib.timeout_add(500, self.apply_soon)
 
-            def apply():
-                self.height_timer = 0
-                widgets.update_widget(self.cfg, w, height=value)
-                return False
-            self.height_apply = apply
-            self.height_timer = GLib.timeout_add(500, apply)
+        def apply_soon(self):
+            self.soon_timer = 0
+            pending, self.soon = getattr(self, "soon", {}), {}
+            for w, changes in pending.values():
+                widgets.update_widget(self.cfg, w, **changes)
+            return False
 
         def open_dir(self, d: Path):
             d.mkdir(parents=True, exist_ok=True)
@@ -1140,7 +1204,7 @@ def echte_ordner() -> bool:
 def main(argv=None) -> int:
     stundenplan.install_hooks()   # auch Fehler in GTK-Rückrufen und Threads: fester Text statt Traceback mit Meldung (SI-7)
     p = argparse.ArgumentParser(description="Einstellungen für stundenplan-widget")
-    p.add_argument("--seite", default="zugaenge", choices=["zugaenge", "kinder", "anzeige", "widgets"])
+    p.add_argument("--seite", default="zugaenge", choices=[k for k, _, _ in SEITEN])
     p.add_argument("--bild", help=argparse.SUPPRESS)
     p.add_argument("--dunkel", action="store_true", help=argparse.SUPPRESS)
     p.add_argument("--hell", action="store_true", help=argparse.SUPPRESS)

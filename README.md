@@ -34,7 +34,7 @@ mehreren Kindern. Optional mit einem Design, das Jahreszeiten, Feste und Geburts
 
 | Ordner | Inhalt |
 |---|---|
-| [`windows/`](windows/) | Desktop-Widget für Windows 10/11 (C# 5/WinForms; `build.cmd` kompiliert mit Windows-Bordmitteln) |
+| [`windows/`](windows/) | Desktop-Widget für Windows 10/11 (C#/WinForms auf .NET 8; die ZIP bringt die Laufzeit mit) |
 | [`android/`](android/) | Homescreen-Widgets für Android 8+ (Kotlin, ohne Zusatzbibliotheken) |
 | [`ios/`](ios/) | App mit Homescreen-Widgets für iPhone/iPad ab iOS 17 (Swift, SwiftUI/WidgetKit, ohne Zusatzbibliotheken) |
 | [`mac/`](mac/) | Menüleisten-App mit Widget-Fenstern ab macOS 13 (Swift, mit dem Datenkern aus `ios/Core`) |
