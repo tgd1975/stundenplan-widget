@@ -9,6 +9,7 @@ Der Test liest nur aus dem Repo und schreibt nirgends hin.
 """
 import datetime as dt
 import decimal
+import fractions
 import json
 import sys
 import unittest
@@ -18,8 +19,12 @@ HERE = Path(__file__).resolve().parent
 WURZEL = HERE.parent
 FAELLE = WURZEL / "gemeinsam" / "faelle"
 sys.path.insert(0, str(HERE))
+import test_hilfe  # noqa: F401,E402  – zuerst: eigene Ordner, bevor konfig und widgets ihre Pfade lesen
+import bildschirm  # noqa: E402
 import feste  # noqa: E402
+import konfig  # noqa: E402
 import untis as u  # noqa: E402
+import widgets  # noqa: E402
 
 
 def laden(name: str, **kw):
@@ -268,6 +273,166 @@ class Feste(unittest.TestCase):
         bilder = {p.stem for p in (WURZEL / "assets" / "decor").glob("*.png")}
         fehlt = {b for v in self.doc["verlaeufe"] for _, _, _, b in v["zeitraeume"] if b and b not in bilder}
         self.assertEqual(set(), fehlt)
+
+
+class Anordnung(unittest.TestCase):
+    """Größe je Widget und Anordnung auf einem wählbaren Bildschirm (gemeinsam/faelle/anordnung.json). Mac (GU-7) und Windows
+    (GU-8) lesen die Datei noch nicht; bis dahin prüft sie nur dieser Test."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = laden("anordnung.json")
+
+    @staticmethod
+    def monitore(eingabe):
+        """Aus dem Arbeitsbereich [x, y, Breite, Höhe] folgen die Leisten an den vier Kanten."""
+        out = []
+        for i, m in enumerate(eingabe):
+            ax, ay, ab, ah = m["arbeitsbereich"]
+            out.append(bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"],
+                                          ay - m["y"], m["y"] + m["hoehe"] - (ay + ah), ax - m["x"], m["x"] + m["breite"] - (ax + ab)))
+        return out
+
+    @staticmethod
+    def kern(layout, seite, spalten, groessen, wa, rand):
+        """Die Rechnung des Kerns, unabhängig von der Referenz nachgeschrieben (wie windows/src/Layout.cs, Arranger.Arrange):
+        linke obere Ecken der Fenster auf dem Arbeitsbereich wa = (x, y, Breite, Höhe); Rand und Abstand gleich (rand)."""
+        wx, wy, ww, wh = wa
+        n = len(groessen)
+        if layout == "frei":
+            return None
+        xs, ys = [0] * n, [0] * n
+        if layout == "spalte":
+            x = y = col_w = 0
+            for i, (b, h) in enumerate(groessen):
+                if y > 0 and rand + y + h > wh - rand:   # kein Platz mehr unten: neue Spalte
+                    x, y, col_w = x + col_w + rand, 0, 0
+                xs[i], ys[i] = x, y
+                y += h + rand
+                col_w = max(col_w, b)
+        elif n:
+            cols = n if layout == "zeile" else max(1, spalten)
+            cols = max(1, min(cols, (ww - 2 * rand + rand) // (max(b for b, _ in groessen) + rand)))
+            breit = [max(groessen[i][0] for i in range(c, n, cols)) for c in range(min(cols, n))]
+            hoch = [max(groessen[r * cols + k][1] for k in range(cols) if r * cols + k < n) for r in range((n + cols - 1) // cols)]
+            for i in range(n):
+                r, c = divmod(i, cols)
+                xs[i], ys[i] = sum(breit[:c]) + rand * c, sum(hoch[:r]) + rand * r
+        gesamt = max((xs[i] + groessen[i][0] for i in range(n)), default=0)
+        out = []
+        for i, (b, h) in enumerate(groessen):
+            links = (wx + rand + xs[i] if seite == "links" else wx + (ww - gesamt) // 2 + xs[i] if seite == "mitte"
+                     else wx + ww - rand - xs[i] - b)
+            out.append([links, wy + rand + ys[i]])
+        return out
+
+    def test_bereich_der_groesse(self):
+        b = self.doc["groesse"]["bereich"]
+        self.assertEqual((70, 130, 5, 100), (b["min"], b["max"], b["schritt"], b["vorgabe"]))
+        self.assertEqual((konfig.SCALE_MIN, konfig.SCALE_MAX, konfig.SCALE_STEP, konfig.SCALE_DEFAULT),
+                         (b["min"], b["max"], b["schritt"], b["vorgabe"]))
+
+    def test_groesse_normieren(self):
+        for f in abschnitt(self.doc["groesse"], "normieren", 15):
+            with self.subTest(f=f):
+                self.assertEqual(f["ergebnis"], konfig.norm_scale(f["eingabe"]))
+
+    def test_groesse_pixel_auf_ganze_pixel(self):
+        faelle = abschnitt(self.doc["groesse"], "pixel", 30)
+        for f in faelle:
+            with self.subTest(f=f):
+                self.assertEqual(f["ergebnis"], konfig.scaled(f["wert"], f["prozent"]))
+                # unabhängig nachgerechnet: ab .5 aufwärts
+                betrag = int(decimal.Decimal(abs(f["wert"]) * f["prozent"]) / 100 + decimal.Decimal("0.5"))
+                self.assertEqual(-betrag if f["wert"] < 0 else betrag, f["ergebnis"])   # negativ: gespiegelt
+        self.assertEqual({80, 100, 130}, {f["prozent"] for f in faelle})
+        self.assertTrue(all(f["ergebnis"] == f["wert"] for f in faelle if f["prozent"] == 100))   # 100 % ändert nichts
+        self.assertTrue(any(f["wert"] < 0 for f in faelle))
+
+    def test_fenstergroesse_einmal_gerundet(self):
+        faelle = abschnitt(self.doc, "fenster", 10)
+        for f in faelle:
+            with self.subTest(f=f):
+                # unabhängig: Grundwert × Größe/100 × Maßstab/100 exakt (Bruch), ab .5 aufwärts
+                exakt = fractions.Fraction(f["grundwert"] * f["groesse"] * f["massstab"], 10000)
+                self.assertEqual(int(exakt + fractions.Fraction(1, 2)), f["ergebnis"])
+                self.assertEqual(f["ergebnis"], konfig.window_scaled(f["grundwert"], f["groesse"], f["massstab"]))
+        self.assertIn({"grundwert": 352, "groesse": 130, "massstab": 150, "ergebnis": 686}, faelle)   # zweimal gerundet: 687
+
+    def test_bildschirme(self):
+        for f in abschnitt(self.doc, "bildschirme", 10):
+            with self.subTest(f["name"]):
+                mons = self.monitore(f["bildschirme"])
+                wirksam, gefunden = bildschirm.choose(mons, f["gespeichert"])
+                e = f["ergebnis"]
+                if not mons:
+                    self.assertEqual({"liste": [], "wirksam": None}, e)
+                    self.assertIsNone(wirksam)
+                    continue
+                haupt = bildschirm.main_monitor(mons)
+                self.assertEqual(e["liste"], [{"nummer": bildschirm.number(mons, m),
+                                               "schluessel": "" if m is haupt else bildschirm.key(m, haupt),
+                                               "lage": "" if m is haupt else bildschirm.position(m, haupt)}
+                                              for m in bildschirm.ordered(mons)])
+                self.assertEqual(e["wirksam"], {"nummer": bildschirm.number(mons, wirksam), "gefunden": gefunden})
+        namen = {f["name"] for f in self.doc["bildschirme"]}
+        self.assertTrue({"zweiter_links_gewaehlt", "zweiter_rechts_gewaehlt", "zweiter_oben_gewaehlt", "gespeicherter_fehlt",
+                         "gleiche_monitore_unterscheidbar"} <= namen)
+
+    def test_anordnung(self):
+        for f in abschnitt(self.doc, "anordnung", 12):
+            with self.subTest(f["name"]):
+                mons = self.monitore(f["bildschirme"])
+                wirksam, gefunden = bildschirm.choose(mons, f["gespeichert"])
+                ecken = widgets.arranged_windows(f["layout"], f["seite"], f["spalten"], [tuple(x) for x in f["fenster"]], wirksam)
+                e = f["ergebnis"]
+                self.assertEqual((e["bildschirm"], e["gefunden"], e["rand"]),
+                                 (bildschirm.number(mons, wirksam), gefunden, konfig.scaled(24, wirksam.scale)))
+                self.assertEqual(e["ecken"], None if ecken is None else [list(x) for x in ecken])
+
+    def test_anordnung_gegen_den_kern(self):
+        """Jede Ecke stimmt mit der unabhängig nachgeschriebenen Rechnung des Kerns auf dem Arbeitsbereich überein."""
+        for f in abschnitt(self.doc, "anordnung", 25):
+            with self.subTest(f["name"]):
+                mons = self.monitore(f["bildschirme"])
+                wirksam, _ = bildschirm.choose(mons, f["gespeichert"])
+                m = f["bildschirme"][mons.index(wirksam)]
+                rand = konfig.scaled(24, wirksam.scale)
+                erwartet = self.kern(f["layout"], f["seite"], f["spalten"], f["fenster"], m["arbeitsbereich"], rand)
+                self.assertEqual(erwartet, f["ergebnis"]["ecken"] if f["layout"] != "frei" else None)
+
+    def test_abstecken_und_anstecken(self):
+        for f in abschnitt(self.doc, "abstecken", 2):
+            with self.subTest(f["name"]):
+                for schritt in f["schritte"]:
+                    mons = self.monitore(schritt["bildschirme"])
+                    wirksam, gefunden = bildschirm.choose(mons, f["gespeichert"])
+                    e = schritt["ergebnis"]
+                    self.assertEqual((e["bildschirm"], e["gefunden"]), (bildschirm.number(mons, wirksam), gefunden))
+                    self.assertEqual(f["gespeichert"], e["gespeichert_danach"])   # die Einstellung bleibt, wie sie war
+                self.assertTrue(f["schritte"][0]["ergebnis"]["gefunden"])      # angesteckt: gefunden
+                self.assertFalse(f["schritte"][1]["ergebnis"]["gefunden"])     # abgesteckt: Hauptbildschirm
+                self.assertEqual(f["schritte"][0]["ergebnis"], f["schritte"][2]["ergebnis"])   # angesteckt: wieder da
+
+    def test_fenster_gehoert_zu_einem_bildschirm(self):
+        for f in abschnitt(self.doc, "zuordnung", 5):
+            with self.subTest(f["name"]):
+                mons = self.monitore(f["bildschirme"])
+                self.assertEqual(f["ergebnis"]["bildschirm"], bildschirm.number(mons, bildschirm.of_window(mons, *f["fenster"])))
+
+    def test_anordnung_ueberlappt_nie_und_bleibt_im_bildschirm(self):
+        """Unabhängig vom Erwarteten: die Fenster liegen im Bildschirm (außer bei sehr vielen) und lassen mindestens den Rand
+        frei, auch zueinander (nur bei Spalte und Zeile ohne Umbruch: dort ist der Abstand genau rand)."""
+        for f in self.doc["anordnung"]:
+            ecken = f["ergebnis"]["ecken"]
+            if not ecken:
+                continue
+            for i, (x, y) in enumerate(ecken):
+                for j in range(i + 1, len(ecken)):
+                    x2, y2 = ecken[j]
+                    gleiche_zeile = x < x2 + f["fenster"][j][0] and x2 < x + f["fenster"][i][0]
+                    gleiche_spalte = y < y2 + f["fenster"][j][1] and y2 < y + f["fenster"][i][1]
+                    self.assertFalse(gleiche_zeile and gleiche_spalte, f["name"])
 
 
 class Diagnose(unittest.TestCase):
