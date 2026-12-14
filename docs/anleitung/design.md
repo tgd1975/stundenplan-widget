@@ -71,8 +71,8 @@ kein Text dazu.
     4. Den Geburtstag trägst du auf der Seite **Kinder** ein.
 
     <div class="sw-einstellung" markdown>
-    ![Einstellungen unter Linux: die Seite Anzeige mit der Auswahl des Designs und des Fests](../assets/bilder/linux-einstellung_design-standard-hell.png#only-light)
-    ![Einstellungen unter Linux: die Seite Anzeige mit der Auswahl des Designs und des Fests](../assets/bilder/linux-einstellung_design-standard-dunkel.png#only-dark)
+    ![Einstellungen unter Linux: der Reiter Darstellung mit der Auswahl des Designs und des Fests](../assets/bilder/linux-einstellung_design-standard-hell.png#only-light)
+    ![Einstellungen unter Linux: der Reiter Darstellung mit der Auswahl des Designs und des Fests](../assets/bilder/linux-einstellung_design-standard-dunkel.png#only-dark)
     </div>
 
 ## Farbvorlagen

@@ -219,6 +219,37 @@ Beginn oder das Ende einer Stunde **von heute** nach `jetzt` (auf die Minute), a
 ändern; gibt es keinen, Mitternacht des nächsten Tages („morgen“, „Stand gestern“ wechseln dann). Der Wechsel gilt ab der
 vollen Minute. Wer die Anzeige plant, rechnet `next_lesson` für jeden dieser Zeitpunkte voraus, ohne zu laden.
 
+## Größe und Bildschirme (Desktop)
+
+Windows, Mac und Linux. Die Regeln rechnet die Python-Referenz (`linux/konfig.py`, `linux/bildschirm.py`,
+`linux/widgets.py`); die Fälle stehen in `gemeinsam/faelle/anordnung.json` (`groesse`, `bildschirme`, `anordnung`).
+
+- **Größe je Widget** (`scale`, in der Widget-Definition): 70 bis 130 Prozent in Schritten von 5, Vorgabe 100; fehlt der
+  Wert, gilt 100. Zahlen außerhalb oder zwischen den Schritten werden beim Lesen zum nächsten Fünfer gerundet (halbe auf,
+  dann auf 70 bis 130 begrenzt), Nicht-Zahlen zählen als 100 (`norm_scale`). Eingestellt wird nur im Menü des Widgets
+  („Größer“, „Kleiner“, „100 %“) und im Einstellungsfenster, nicht durch Ziehen an einer Ecke; Ziehen am rechten Rand
+  ändert nur die Breite. Android und iPhone haben keine Größe: dort bestimmt das System.
+- **Was wächst:** Schrift, Zeilenhöhe, Abstände, Rundung und Breite gemeinsam. Die Breite in Pixeln bleibt der
+  Grundwert, angezeigt wird Breite × Größe. Der Umbruch bleibt gleich: Kürzungen, „+ N weitere“ und die Zeilen
+  entstehen in Standardmaßen, erst dann wird skaliert.
+- **Runden** (`scaled`, Fälle `groesse.pixel`): Wert × Prozent ÷ 100, Halbes nach oben, bei negativen Werten
+  gespiegelt; Ergebnis ganze Pixel.
+- **Bildschirm der Anordnung:** Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (Vorgabe Hauptbildschirm),
+  mit dessen Arbeitsbereich (ohne Leiste und Dock) und dessen Maßstab; Rand (24 px) und Abstand wachsen mit dem Maßstab
+  des Bildschirms. „Frei“: jedes Widget bleibt, wo es ist; liegt es auf keinem Bildschirm, kommt es auf den
+  Hauptbildschirm. Der Kern `arrange` bekommt nur das richtige Rechteck.
+- **Bildschirm-Schlüssel** (`bildschirm.key`): `<Breite>x<Höhe><±x><±y>` in Pixeln, die Lage der linken oberen Ecke
+  relativ zur linken oberen Ecke des Hauptbildschirms, zum Beispiel `2560x1440+1920+0` oder `1920x1080-1920+0`. Zwei
+  gleiche Monitore unterscheiden sich durch die Lage. Der Hauptbildschirm steht als leerer Text (`""`). Nummer 1 ist der
+  Hauptbildschirm, die übrigen zählen in der Reihenfolge des Systems; die Nummer (`screenNr`) steht nur als Hinweis für die
+  Anzeige „Bildschirm 2“, gewählt wird nach dem Schlüssel.
+- **Bildschirm fehlt** (abgesteckt, andere Auflösung): die Widgets stehen auf dem Hauptbildschirm. Die Einstellung bleibt
+  unverändert und wird nicht überschrieben; steckt der Bildschirm wieder, kehren die Widgets zurück. Ändert sich die
+  Bildschirmaufstellung, wird neu angeordnet (nicht bei „Frei“).
+- **Beschriftung:** „Bildschirm“, „Hauptbildschirm“, je Bildschirm „Bildschirm 2 · 2560 × 1440 · rechts vom Hauptbildschirm“
+  (Lage nach der Verschiebung der Mittelpunkte: überwiegt die waagrechte, links/rechts, sonst über/unter), fehlend
+  „Bildschirm 2 (nicht angeschlossen)“.
+
 ## Design und Feste
 
 Zwei unabhängige Einstellungen: das **Design** (`theme`, die Farben) und das **Fest** (`festival`).
@@ -281,6 +312,16 @@ stehen in [`docs/feste/fest.md`](feste/fest.md).
 ## Je Plattform
 
 Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleich):
+
+- **Größe und Bildschirme (Linux):** Conky zeichnet nur ganze Punktgrößen; die Schrift wird auf ganze Punkte gerundet
+  (mindestens 1), Zeilenhöhe, Abstände und Breite sind exakt. Der Maßstab eines Bildschirms ist unter X11 immer 100
+  (ein DPI für alle); der Kern rechnet andere Maßstäbe (Fälle), Linux nutzt sie nicht. Die Bildschirme kommen aus
+  `xrandr --listmonitors` (Conky `xinerama_head`), die Leiste aus `_NET_WORKAREA` (ein Rechteck für alle Bildschirme,
+  berücksichtigt wird nur der obere Rand). Unter Wayland sieht Linux nur, was XWayland meldet; ohne Angabe gilt der
+  Hauptbildschirm. Linux rechnet in Abständen zum Rand des Conky-Fensters und bricht deshalb bis zu 32 px früher
+  um als Windows und Mac (die Fälle meiden diese Grenze). Es gibt kein Menü je Widget (Conky-Fenster sind Dock-Fenster
+  ohne Bedienung): „Größer“, „Kleiner“ und „100 %“ gibt es nur als Auswahl im Reiter Widgets; Linux speichert sofort
+  und hat deshalb keine Knöpfe „Speichern“ und „Abbrechen“ unter den Reitern.
 
 - **Unlesbare Einstellungsdatei (Windows):** ist `config.txt` gesperrt oder beschädigt, meldet Windows das und beendet sich,
   ohne etwas zu überschreiben; die anderen Plattformen starten mit leerer Einstellung. Unter Windows lägen die Zugänge
