@@ -1,6 +1,6 @@
 ﻿// Erzeugt aus gemeinsam/texte.json – nicht von Hand ändern.
 // Neu erzeugen: python3 tools/gemeinsam_texte.py
-// C# 5: kein $"…", Platzhalter mit +.
+// C# mit .NET 8 (net8.0-windows); schlichter Quelltext, Platzhalter mit +.
 
 namespace StundenplanWidget
 {
@@ -553,7 +553,7 @@ namespace StundenplanWidget
         public const string WinBit64 = "64-Bit";
         public static string WinDebugDotnet(string version)
         {
-            return ".NET Framework " + version;
+            return ".NET " + version;
         }
         public static string WinDebugWindows(string system, string build, string bit)
         {

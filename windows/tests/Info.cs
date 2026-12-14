@@ -103,7 +103,7 @@ partial class T
         Check("Windows unlesbar", AboutInfo.WindowsText("", "", "", true).StartsWith("Windows"), "");
         string info = AboutInfo.DebugInfo();
         string[] lines = info.Split(new[] { "\r\n" }, StringSplitOptions.None);
-        Check("Fehlerbehandlung: Widget, Windows, .NET (die Laufzeit des Programms)", lines.Length == 3 && lines[0] == "Stundenplan-Widget " + own && lines[2].EndsWith(" " + Environment.Version), info.Replace("\r\n", " | "));
+        Check("Fehlerbehandlung: Widget, Windows, .NET (die Laufzeit des Programms)", lines.Length == 3 && lines[0] == "Stundenplan-Widget " + own && lines[2] == ".NET " + Environment.Version, info.Replace("\r\n", " | "));
         Check("Fehlerbehandlung ohne Rechner- und Benutzernamen",
               !info.Contains(Environment.MachineName) && !info.Contains(Environment.UserName) && !info.Contains(Environment.UserDomainName), "");
         Check("Beschreibung wie unter Linux", AboutInfo.Description.EndsWith("stundenplan-widget ist ein eigenes Projekt und nicht von Untis. Untis und WebUntis sind Marken der Untis GmbH.")
