@@ -1,6 +1,6 @@
 ---
 name: lokal-testen
-description: Die Tests von stundenplan-widget auf diesem Linux-Rechner laufen lassen, je Plattform der kürzeste Weg gegen den Mock-Server – Linux, Android (Gradle, Emulator), Swift-Kern und Mac (Docker swift:6.1), Windows (Docker mono:6.12), Website, Werkzeuge, shellcheck – mit den Umgehungen, die hier nötig sind (freie Ports, mehrere Chats, Docker ohne Anmeldehelfer). Verwenden vor jedem Push und wenn eine Plattform ohne eigenes Gerät geprüft werden soll.
+description: Die Tests von stundenplan-widget auf diesem Linux-Rechner laufen lassen, je Plattform der kürzeste Weg gegen den Mock-Server – Linux, Android (Gradle, Emulator), Swift-Kern und Mac (Docker swift:6.1), Windows (Docker dotnet/sdk:8.0), Website, Werkzeuge, shellcheck – mit den Umgehungen, die hier nötig sind (freie Ports, mehrere Chats, Docker ohne Anmeldehelfer). Verwenden vor jedem Push und wenn eine Plattform ohne eigenes Gerät geprüft werden soll.
 ---
 
 # Lokal testen
@@ -40,9 +40,9 @@ python3 tools/mock_untis.py "$PORT" > "$S/mock.log" 2>&1 & MOCK=$!
 kill "$MOCK"
 ```
 
-Nicht mit `pkill -f mock_untis` beenden (trifft die Server anderer Chats). Ausnahme: Die
-Windows-Tests verlangen Port **8765** – vorher `ss -ltn | grep ':8765 '`; läuft dort schon ein
-Mock eines anderen Chats, ihn mitbenutzen oder warten, nicht beenden.
+Nicht mit `pkill -f mock_untis` beenden (trifft die Server anderer Chats). Die Windows-Tests der CI
+verlangen Port **8765**; die lokalen Kern-Tests nehmen jeden freien Port (`STUNDENPLAN_MOCK_PORT`), den Mock also wie
+oben auf einem freien Port starten.
 
 Tests dürfen nicht vom Tag abhängen: Vor dem Lauf `curl "http://127.0.0.1:$PORT/_config?heute=20261223"` (der Mock
 rechnet dann mit dem 23.12.2026) – alles muss grün bleiben. Der Mock hat Weihnachtsferien nur mit `?ferien=1`.
@@ -67,21 +67,29 @@ rechnet dann mit dem 23.12.2026) – alles muss grün bleiben. Der Mock hat Weih
 Container. So legt Docker keine Dateien von root im Worktree an (am 2026-12-07 mit Swift-Kern,
 Mac und Mono geprüft).
 
-Windows (C# 5 mit Mono, Mock-Server auf 8765; `-define:MOCK` baut die Ausnahme für den Mock-Server nur in
-diesen Test-Build, SI-5):
+Windows (.NET 8, WinForms): Auf diesem Rechner ist kein .NET-SDK installiert; es läuft im Container
+`mcr.microsoft.com/dotnet/sdk:8.0`. Die Oberfläche, `Painter` (GDI+), DPAPI und die Bilder laufen nur unter Windows (CI),
+aber **übersetzen** lässt sich alles auch hier (`EnableWindowsTargeting` steht in `windows/Directory.Build.props`), und der
+**Kern mit seinen Tests** läuft wirklich. Repo schreibgeschützt eingehängt, gebaut in einer Kopie unter `/tmp/w`; das Volume
+`sp-nuget` hält die Pakete; `CI=true` verlangt die Lock-Dateien wie die CI:
 
 ```bash
-docker run --rm --network host -e STUNDENPLAN_REPO=/repo -v "$PWD:/repo:ro" -w /repo/windows mono-xvfb sh -c 'mkdir -p /tmp/w && res=""; for f in ../assets/decor/*.png; do res="$res -resource:$f,decor.$(basename $f)"; done; mcs -langversion:5 -define:MOCK -target:winexe -codepage:utf8 -win32icon:app.ico -out:/tmp/w/StundenplanWidget.exe -r:System.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll -r:System.Web.Extensions.dll -r:System.Security.dll $res src/*.cs && mcs -langversion:5 -codepage:utf8 -out:/tmp/w/test.exe -r:/tmp/w/StundenplanWidget.exe -r:System.Web.Extensions.dll -r:System.Drawing.dll -r:System.Windows.Forms.dll tests/*.cs && cd /tmp/w && xvfb-run -n 137 -s "-screen 0 1280x1024x24 -nolisten unix" mono test.exe' 2>&1 | grep -vE '^PASS' | tail
+IMG=mcr.microsoft.com/dotnet/sdk:8.0
+RUN() { docker run --rm --network host -v sp-nuget:/nuget -e NUGET_PACKAGES=/nuget -e DOTNET_NOLOGO=1 -e DOTNET_CLI_HOME=/tmp/dn \
+  -e STUNDENPLAN_REPO=/tmp/w -e STUNDENPLAN_MOCK_PORT=$PORT -v "$PWD:/repo:ro" $IMG bash -c \
+  'mkdir -p /tmp/w && tar -C /repo --exclude=.git -cf - . | tar -C /tmp/w -xf - && cd /tmp/w && export CI=true && '"$1" 2>&1; }
+# 1. alles übersetzen (App, Kern allein, Tests) – bei „error“ stimmt der Quelltext nicht
+RUN 'for p in StundenplanWidget.csproj kern/Kern.csproj tests/StundenplanWidget.Tests.csproj; do dotnet build windows/$p -c Release | grep -E "error|Build succ|Warn"; done'
+# 2. Kern und Tests mit dem Mock auf $PORT (Abschnitte für DPAPI, Zeichnen und Oberfläche fehlen oder sind übersprungen)
+RUN 'dotnet test windows/tests/kern/KernTests.csproj 2>&1 | grep -E "Passed:|Failed|Skipped:|FAIL "'
+# 3. das Paket (self-contained) lässt sich bauen; die EXE läuft hier nicht
+RUN 'dotnet publish windows/StundenplanWidget.csproj -c Release -r win-x64 --self-contained true -o /tmp/pub | tail -2; du -sh /tmp/pub'
 ```
 
-Das Image `mono-xvfb` (mono:6.12 mit Xvfb und Schriften, Dockerfile in `docs/entwicklung/bauen.md`) ist nötig, weil `Present`/`Painter`/`Bilder.cs` unter Mono einen X-Server brauchen; Bilder in einen Ordner mit `-e STUNDENPLAN_BILDER=/bilder -v <Ordner>:/bilder`.
-
-Ohne `STUNDENPLAN_REPO` finden die Tests `LICENSE`, `tokens.json` und den Mock-Quelltext nicht (rund 50 Fehler). Belegt
-ein anderer Chat Port 8765, bleibt dieser Mock stehen: im Container die Zeile `const string Mock` aus `tests/Test.cs` (und die anderen `tests/*.cs`) mit
-`sed` auf einen freien Port umschreiben (Kopie unter `/tmp/w`, nicht im Repo).
-
-Mono prüft nicht alles, was der echte Compiler unter Windows ablehnt; die CI baut mit `csc.exe`.
-Die Oberfläche unter Windows prüft niemand lokal – nicht als geprüft melden.
+Der Mock läuft vorher auf `$PORT` (siehe oben, mit `?heute=20261223`). Ein Fehler hier ist meist ein echter; was nur die CI
+prüft, steht im nächsten Abschnitt. Schlägt ein Kern-Abschnitt nur ab und zu fehl, ist das ein Befund (kein Rauschen): erst
+herausfinden, warum. Die Lock-Dateien (`windows/**/*.packages.lock.json`) ändert nur, wer ein Paket ändert: `dotnet restore` im
+Container mit eingehängtem Repo (nicht `:ro`) und danach `chown` auf den eigenen Benutzer.
 
 **Image fehlt:** `docker pull` scheitert hier am fehlenden Anmeldehelfer
 (`docker-credential-desktop`). Mit leerer Konfiguration:
@@ -111,5 +119,6 @@ Minuten). `-read-only` erlaubt einen zweiten Emulator desselben Geräts. Andere 
 
 ## Was nur die CI kann
 
-iPhone-App und -Widgets, Mac mit Schlüsselbund und Oberfläche, Windows mit `csc.exe`, Emulatoren
+iPhone-App und -Widgets, Mac mit Schlüsselbund und Oberfläche, Windows (Oberfläche, Zeichnen und Bilder, DPAPI,
+Startprobe der ZIP mit eigener Laufzeit – alles auf `windows-latest`), Emulatoren
 mit Android 8, 11 und 15. Im Pull Request schreiben, was lokal lief und was nicht.

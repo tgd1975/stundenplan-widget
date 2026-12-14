@@ -183,13 +183,15 @@ jobs:
           if-no-files-found: error
 
   windows:
-    name: Windows (.NET Framework csc)
+    name: Windows (.NET 8)
     needs: betroffen
     if: needs.betroffen.outputs.windows == 'true'
     runs-on: windows-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       ZIEL_VERSION: ${{ inputs.windows_version || '' }}
+      DOTNET_NOLOGO: "1"
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -197,6 +199,11 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
+      # Fest auf .NET 8 (net8.0-windows); die Wiederherstellung der Pakete läuft mit der Lock-Datei (windows/*.packages.lock.json),
+      # eine abweichende Version bricht sie ab (SI-10, Lieferkette).
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
       - name: Versionsnummer berechnen (tools/versionen.py artefakt)
         env:
           LAUF: ${{ github.run_number }}
@@ -210,11 +217,12 @@ jobs:
           $t = $t -replace 'Assembly(File)?Version\("[0-9.]+"\)', ('Assembly$1Version("' + $env:ASSEMBLY_VERSION + '")')
           [IO.File]::WriteAllText($f, $t, (New-Object Text.UTF8Encoding($false)))
           Select-String -Path $f -Pattern 'AssemblyVersion|AssemblyFileVersion'
-      - name: Bauen mit build.cmd (eingebauter C#-Compiler)
-        shell: cmd
-        run: |
-          cd windows
-          call build.cmd /ci
+      # Das Paket: Programm mit eigener .NET-8-Laufzeit (self-contained, win-x64; unter Windows auf ARM läuft es emuliert).
+      # Gebaut wird ohne den Schalter MOCK – den kennt allein das Testprojekt.
+      - name: Bauen (dotnet publish, mit eigener Laufzeit)
+        run: dotnet publish windows/StundenplanWidget.csproj -c Release -r win-x64 --self-contained true -p:DebugType=none -o dist/paket
+      - name: Der Kern allein (ohne WinForms und System.Drawing)
+        run: dotnet build windows/kern/Kern.csproj -c Release
       - name: Tests (mit Mock-Server im selben Schritt)
         shell: pwsh
         run: |
@@ -225,11 +233,11 @@ jobs:
             try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; $ok = $true } catch { Start-Sleep -Milliseconds 500 }
           }
           if (-not $ok) { Get-Content mock.err; throw "Mock-Server nicht erreichbar" }
-          # SI-5: das ausgelieferte Programm (build.cmd) hat keine Ausnahme für den Mock-Server …
-          $release = [Reflection.Assembly]::LoadFile((Resolve-Path windows\StundenplanWidget.exe).Path)
-          if ($release.GetType("StundenplanWidget.UntisClient").GetField("AllowLocalHttp")) { throw "Das ausgelieferte Programm enthält den Schalter AllowLocalHttp (SI-5)" }
-          # … die Tests laufen gegen einen eigenen Test-Build mit dem Schalter MOCK (nur dort gesetzt).
-          # Übersetzen und Ausführen aller windows\tests\*.cs steht in windows\tests\ci.cmd (auch lokal aufrufbar);
+          # SI-5: das ausgelieferte Programm hat keine Ausnahme für den Mock-Server (der Feldname steht nicht in seinen Metadaten) …
+          $paket = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes((Resolve-Path dist/paket/StundenplanWidget.dll).Path))
+          if ($paket.Contains("AllowLocalHttp")) { throw "Das ausgelieferte Programm enthält den Schalter AllowLocalHttp (SI-5)" }
+          # … die Tests laufen gegen einen eigenen Build mit dem Schalter MOCK (nur dort gesetzt).
+          # Übersetzen und Ausführen aller windows\tests\*.cs steht in windows\tests\ci.cmd (auch lokal unter Windows aufrufbar);
           # Bitmaps der Widget-Arten landen in windows\tests\bilder (Artefakt unten).
           Push-Location windows
           cmd /c tests\ci.cmd
@@ -237,6 +245,9 @@ jobs:
           Pop-Location
           Stop-Process -Id $mock.Id -Force -ErrorAction SilentlyContinue
           if ($code -ne 0) { throw "Tests fehlgeschlagen ($code)" }
+          # Gegenprobe: die Suche oben findet den Schalter, wo es ihn gibt (sonst würde sie nichts beweisen)
+          $test = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes((Resolve-Path windows/tests/bin/Release/net8.0-windows/StundenplanWidget.Tests.dll).Path))
+          if (-not $test.Contains("AllowLocalHttp")) { throw "Der Testbuild enthält den Schalter AllowLocalHttp nicht – die Prüfung auf das Paket taugt nichts" }
       - name: Bitmaps der Widget-Arten (Artefakt)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -250,10 +261,51 @@ jobs:
           $name = "StundenplanWidget-Windows-$env:VERSION"
           $dir = "dist/$name"
           New-Item -ItemType Directory -Force -Path $dir | Out-Null
-          Copy-Item windows/StundenplanWidget.exe, windows/build.cmd, windows/app.ico, windows/README.md, LICENSE -Destination $dir
-          Copy-Item -Recurse windows/src "$dir/src"
-          Copy-Item -Recurse assets/decor "$dir/decor"
+          Copy-Item -Recurse -Path "dist/paket/*" -Destination $dir
+          Copy-Item windows/README.md, LICENSE -Destination $dir
           Compress-Archive -Path "$dir/*" -DestinationPath "dist/$name.zip"
+          Get-ChildItem dist/*.zip | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
+      # Startprobe: die ZIP entpacken und das Programm ohne .NET auf dem Pfad starten – es bringt seine Laufzeit mit.
+      # Eigener APPDATA-Ordner, also keine Einstellungen und kein Zugang; danach ein Bildschirmfoto des Desktops (Artefakt).
+      - name: Startprobe der ZIP
+        shell: pwsh
+        run: |
+          $zip = (Get-ChildItem dist/*.zip | Select-Object -First 1).FullName
+          $probe = Join-Path $env:RUNNER_TEMP "zip-probe"
+          $appdata = Join-Path $env:RUNNER_TEMP "appdata-probe"
+          New-Item -ItemType Directory -Force -Path $appdata | Out-Null
+          Expand-Archive -Path $zip -DestinationPath $probe
+          if ((Get-Content "$probe/StundenplanWidget.runtimeconfig.json" -Raw) -notmatch "includedFrameworks") { throw "Das Paket bringt die Laufzeit nicht mit (kein self-contained)" }
+          $psi = New-Object Diagnostics.ProcessStartInfo
+          $psi.FileName = "$probe\StundenplanWidget.exe"
+          $psi.WorkingDirectory = $probe
+          $psi.UseShellExecute = $false
+          $psi.Environment["APPDATA"] = $appdata
+          [void]$psi.Environment.Remove("DOTNET_ROOT")
+          $psi.Environment["DOTNET_MULTILEVEL_LOOKUP"] = "0"
+          $psi.Environment["PATH"] = (($env:PATH -split ";") | Where-Object { $_ -notmatch "dotnet" }) -join ";"
+          $p = [Diagnostics.Process]::Start($psi)
+          Start-Sleep -Seconds 12
+          $p.Refresh()
+          "Prozess läuft: $(-not $p.HasExited), Fenster: '$($p.MainWindowTitle)'"
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [Windows.Forms.SystemInformation]::VirtualScreen
+          $bmp = New-Object Drawing.Bitmap $b.Width, $b.Height
+          $g = [Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force -Path zip-start | Out-Null
+          $bmp.Save((Join-Path (Resolve-Path zip-start) "zip-start.png"), [Drawing.Imaging.ImageFormat]::Png)
+          $laeuft = -not $p.HasExited
+          if ($laeuft) { $p.Kill() }
+          Get-ChildItem (Join-Path $appdata "StundenplanWidget") -ErrorAction SilentlyContinue | ForEach-Object { "Datei im Datenordner: " + $_.Name }
+          if (-not $laeuft) { throw "Das Programm aus der ZIP hat sich beendet (Code $($p.ExitCode))" }
+          if (Test-Path (Join-Path $appdata "StundenplanWidget\error.log")) { throw "Das Programm aus der ZIP hat einen Fehler protokolliert (error.log)" }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: windows-zip-start
+          path: zip-start
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows
