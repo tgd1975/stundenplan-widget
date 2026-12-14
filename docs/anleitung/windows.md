@@ -1,6 +1,6 @@
 # Windows
 
-Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 oder 11 und deinen
+Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 oder 11 (64-Bit) und deinen
 [WebUntis-Zugang](zugaenge.md).
 
 <!-- geprueft: windows -->
@@ -15,7 +15,7 @@ Nach dieser Seite liegen die Widgets auf deinem Desktop. Du brauchst Windows 10 
 3. Entpacke die Datei in einen Ordner, in dem sie bleiben soll, etwa
    `Dokumente\StundenplanWidget`.
 4. Starte `StundenplanWidget.exe`. Installieren musst du nichts, auch kein .NET: die Datei bringt alles mit. Deshalb ist
-   sie rund 60 MB groß.
+   sie rund 64 MB groß.
 
 !!! warning "Windows meldet „Unbekannter Herausgeber“"
     Windows kennt das Programm nicht, denn eine Unterschrift dafür kostet Geld. Klick auf

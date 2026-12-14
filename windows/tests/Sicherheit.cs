@@ -126,15 +126,20 @@ partial class T
         catch (UntisException e) { Check(name, e.Code == 0 && e.Message.Contains(expected), e.Message); }
     }
 
-    /// SI-5: genau TLS 1.2 und 1.3, ausdrücklich gesetzt (nicht der Systemstandard), nichts Älteres.
+    /// SI-5: genau TLS 1.2 und 1.3, ausdrücklich am echten Handler gesetzt (nicht der Systemstandard), nichts Älteres,
+    /// keine eigene Zertifikatsprüfung; SI-4: keine Weiterleitung, kein Cookie-Speicher, keine wiederverwendete Verbindung.
     static bool TlsOk()
     {
-        var p = UntisClient.TlsProtocols;
+        var o = UntisClient.NewHandler();
+        var p = o.SslOptions.EnabledSslProtocols;
 #pragma warning disable SYSLIB0039
         var alt = System.Security.Authentication.SslProtocols.Ssl2 | System.Security.Authentication.SslProtocols.Ssl3
                 | System.Security.Authentication.SslProtocols.Tls | System.Security.Authentication.SslProtocols.Tls11;
 #pragma warning restore SYSLIB0039
-        return (p & alt) == 0 && p == (System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13);
+        return (p & alt) == 0 && p == (System.Security.Authentication.SslProtocols.Tls12 | System.Security.Authentication.SslProtocols.Tls13)
+            && p == UntisClient.TlsProtocols
+            && o.SslOptions.RemoteCertificateValidationCallback == null
+            && !o.AllowAutoRedirect && !o.UseCookies;
     }
 
     static void Security()
@@ -149,7 +154,7 @@ partial class T
         UntisClient.AllowLocalHttp = false;
         Rejected("Mock-Adresse ohne Testschalter", delegate { new UntisClient(Mock, "gym-musterstadt"); }, "https://");
         Check("https bleibt", new UntisClient(Server, "gym-musterstadt").BaseUrl == "https://" + Server, "");
-        Check("mindestens TLS 1.2", TlsOk(), UntisClient.TlsProtocols.ToString());
+        Check("mindestens TLS 1.2, Handler: keine Zertifikatsausnahme, keine Weiterleitung, keine Cookies", TlsOk(), UntisClient.TlsProtocols.ToString());
         UntisClient.AllowLocalHttp = true;
         Rejected("keine Anmeldung ohne Passwort (SI-2)", delegate { new UntisClient(Mock, "gym-musterstadt").Login("max", ""); }, "Kein Passwort");
 

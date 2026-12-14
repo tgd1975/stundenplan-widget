@@ -74,6 +74,15 @@ namespace StundenplanWidget
 
         static HttpClient NewClient()
         {
+            var client = new HttpClient(NewHandler());
+            // Zeitgrenze für Anfrage und ganze Antwort (wie auf dem iPhone); das Aufbauen der Verbindung hat eigene 20 s.
+            client.Timeout = TimeSpan.FromSeconds(45);
+            return client;
+        }
+
+        /// Die Einstellungen von SI-4 und SI-5 an einer Stelle (die Tests prüfen genau diesen Handler).
+        internal static SocketsHttpHandler NewHandler()
+        {
             var handler = new SocketsHttpHandler
             {
                 AllowAutoRedirect = false,
@@ -85,9 +94,7 @@ namespace StundenplanWidget
                 PooledConnectionLifetime = TimeSpan.Zero,
             };
             handler.SslOptions.EnabledSslProtocols = TlsProtocols;
-            var client = new HttpClient(handler);
-            client.Timeout = TimeSpan.FromSeconds(20);
-            return client;
+            return handler;
         }
 
         public static bool UrlAllowed(string url)

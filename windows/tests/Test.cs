@@ -96,6 +96,7 @@ partial class T
         Section("Gemeinsame Fälle: Feste", CommonFestivals);
         Section("Tageslogik (Mock)", DayLogic);
         Section("Parser", Parsing);
+        Section("Json: Formen und Rundlauf", JsonForms);
         Section("Klassenbucheinträge, Abwesenheiten, Mitteilungen", ClassregAndMessages);
         Section("Sammelwidget: Bereiche", CombinedSections);
         Section("Sammelwidget: Liste", CombinedList);

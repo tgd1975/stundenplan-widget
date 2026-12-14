@@ -76,7 +76,7 @@ legt der Schritt an, der sie umstellt (`python3 tools/gemeinsam_texte.py --anleg
 | Linux | `linux/texte.py` | `texte.NOCH_KEINE_DATEN`, `texte.hausuebungen_anzahl(n)` |
 | Android | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt` und `res/values/texte.xml` (Layouts, Manifest, Widget-Auswahl) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)`, `@string/noch_keine_daten`, `@plurals/hausuebungen_anzahl` |
 | iPhone, Mac | `ios/Core/Sources/StundenplanCore/Texte.swift` (der Mac über den Verweis auf den Kern; Fassungen je Gerät mit `#if os(macOS)`; Texte nur für den Mac mit `#if !os(iOS)`, weil der Mac-Code auch unter Linux übersetzt und getestet wird) | `Texte.nochKeineDaten`, `Texte.hausuebungenAnzahl(n)` |
-| Windows | `windows/src/Texte.cs` (C# 5: kein `$"…"`, Platzhalter mit `+`) | `Texte.NochKeineDaten`, `Texte.HausuebungenAnzahl(n)` |
+| Windows | `windows/src/Texte.cs` (die erzeugte Datei kommt ohne `$"…"` aus, Platzhalter mit `+`) | `Texte.NochKeineDaten`, `Texte.HausuebungenAnzahl(n)` |
 
 `texte.xml` enthält alle Texte von Android, auch die, die der Code über `Texte.kt` liest; ungenutzte
 Ressourcen meldet die Lint-Prüfung höchstens als Warnung.

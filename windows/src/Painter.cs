@@ -97,13 +97,13 @@ namespace StundenplanWidget
         }
 
         /// Schrift in der Größe des Widgets (pt aus tokens.json mal Größe in Prozent).
-        Font F(string family, float pt, FontStyle style = FontStyle.Regular) { return new Font(family, pt * Size / 100f, style); }
+        Font F(string family, float pt, FontStyle style = FontStyle.Regular) { return new Font(family, Size == 100 ? pt : pt * Size / 100f, style); }
 
         /// Pixel dieses Widgets: Maß aus tokens.json mal Skalierung des Bildschirms mal Größe in Prozent.
         public int S(float v) { return (int)Math.Round(v * Factor); }
 
         /// Skalierung und Größe zusammen.
-        public float Factor { get { return Scale * Size / 100f; } }
+        public float Factor { get { return Size == 100 ? Scale : Scale * Size / 100f; } }
 
         DateTime NowValue { get { return Now ?? DateTime.Now; } }
 

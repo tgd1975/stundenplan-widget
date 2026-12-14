@@ -271,7 +271,7 @@ Was daraus folgt:
 | Datei | Inhalt |
 |---|---|
 | `StundenplanWidget-<android-version>.apk` | Android-App |
-| `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe` mit der .NET-8-Laufzeit (self-contained, `win-x64`; rund 60 MB), Anleitung, Lizenz |
+| `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe` mit der .NET-8-Laufzeit (self-contained, `win-x64`; rund 64 MB), Anleitung, Lizenz |
 | `stundenplan-widget-linux-<linux-version>.tar.gz` | `linux/` mit Schmuckbildern, `install.sh` und `VERSION` |
 | `StundenplanWidget-iOS-<ios-version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
 | `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, mit eigenem Zertifikat signiert (ohne hinterlegtes Zertifikat ad hoc), nicht bei Apple beglaubigt |

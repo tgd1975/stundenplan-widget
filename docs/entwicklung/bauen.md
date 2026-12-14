@@ -89,7 +89,7 @@ dotnet build StundenplanWidget.csproj -c Release
 dotnet publish StundenplanWidget.csproj -c Release -r win-x64 --self-contained true -o paket
 ```
 
-`publish` ist das Paket der ZIP: das Programm mit der Laufzeit (rund 150 MB, gezippt rund 60 MB). `build` allein braucht ein
+`publish` ist das Paket der ZIP: das Programm mit der Laufzeit (rund 150 MB, gezippt rund 64 MB). `build` allein braucht ein
 installiertes .NET 8. Die Pakete (nur `System.Security.Cryptography.ProtectedData` von Microsoft für DPAPI, dazu im Testprojekt
 MSTest) stehen mit fester Version in `windows/**/*.packages.lock.json`; die CI und `CI=true` verlangen genau diesen Stand
 (`RestoreLockedMode`). Ein Paket ändern: `dotnet restore`, die Lock-Datei mit committen.

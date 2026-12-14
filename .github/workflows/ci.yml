@@ -217,7 +217,7 @@ jobs:
           $t = $t -replace 'Assembly(File)?Version\("[0-9.]+"\)', ('Assembly$1Version("' + $env:ASSEMBLY_VERSION + '")')
           [IO.File]::WriteAllText($f, $t, (New-Object Text.UTF8Encoding($false)))
           Select-String -Path $f -Pattern 'AssemblyVersion|AssemblyFileVersion'
-      # Das Paket: Programm mit eigener .NET-8-Laufzeit (self-contained, win-x64; unter Windows auf ARM läuft es emuliert).
+      # Das Paket: Programm mit eigener .NET-8-Laufzeit (self-contained, win-x64; unter Windows 11 auf ARM läuft es emuliert).
       # Gebaut wird ohne den Schalter MOCK – den kennt allein das Testprojekt.
       - name: Bauen (dotnet publish, mit eigener Laufzeit)
         run: dotnet publish windows/StundenplanWidget.csproj -c Release -r win-x64 --self-contained true -p:DebugType=none -o dist/paket
@@ -266,21 +266,20 @@ jobs:
           Compress-Archive -Path "$dir/*" -DestinationPath "dist/$name.zip"
           Get-ChildItem dist/*.zip | ForEach-Object { "{0}  {1:N1} MB" -f $_.Name, ($_.Length / 1MB) }
       # Startprobe: die ZIP entpacken und das Programm ohne .NET auf dem Pfad starten – es bringt seine Laufzeit mit.
-      # Eigener APPDATA-Ordner, also keine Einstellungen und kein Zugang; danach ein Bildschirmfoto des Desktops (Artefakt).
+      # Auf dem frischen Runner gibt es keine Einstellungen und keinen Zugang (.NET fragt den Datenordner beim System, nicht
+      # die Umgebungsvariable APPDATA); danach ein Bildschirmfoto des Desktops (Artefakt).
       - name: Startprobe der ZIP
         shell: pwsh
         run: |
           $zip = (Get-ChildItem dist/*.zip | Select-Object -First 1).FullName
           $probe = Join-Path $env:RUNNER_TEMP "zip-probe"
-          $appdata = Join-Path $env:RUNNER_TEMP "appdata-probe"
-          New-Item -ItemType Directory -Force -Path $appdata | Out-Null
+          $appdata = [Environment]::GetFolderPath("ApplicationData")
           Expand-Archive -Path $zip -DestinationPath $probe
           if ((Get-Content "$probe/StundenplanWidget.runtimeconfig.json" -Raw) -notmatch "includedFrameworks") { throw "Das Paket bringt die Laufzeit nicht mit (kein self-contained)" }
           $psi = New-Object Diagnostics.ProcessStartInfo
           $psi.FileName = "$probe\StundenplanWidget.exe"
           $psi.WorkingDirectory = $probe
           $psi.UseShellExecute = $false
-          $psi.Environment["APPDATA"] = $appdata
           [void]$psi.Environment.Remove("DOTNET_ROOT")
           $psi.Environment["DOTNET_MULTILEVEL_LOOKUP"] = "0"
           $psi.Environment["PATH"] = (($env:PATH -split ";") | Where-Object { $_ -notmatch "dotnet" }) -join ";"

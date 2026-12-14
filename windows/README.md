@@ -25,7 +25,7 @@ Regeln und Datenquellen: [docs/DESIGN.md](../docs/DESIGN.md) (gemeinsam mit Andr
 
 **Variante A – fertige ZIP:** `StundenplanWidget-Windows-….zip` entpacken (ganz, nicht nur die EXE) und
 `StundenplanWidget.exe` starten. Die ZIP bringt die Laufzeit (.NET 8) selbst mit, du musst nichts
-installieren. Sie ist deshalb rund 60 MB groß. Windows SmartScreen meldet eventuell „Unbekannter
+installieren. Sie ist deshalb rund 64 MB groß. Windows SmartScreen meldet eventuell „Unbekannter
 Herausgeber“ (die Datei ist nicht signiert) → „Weitere Informationen“ → „Trotzdem ausführen“.
 
 **Variante B – selbst bauen (empfohlen, wenn SmartScreen stört):** das [.NET-8-SDK](https://dotnet.microsoft.com/download/dotnet/8.0)
@@ -40,7 +40,7 @@ Ergebnis: der Ordner `paket` mit `StundenplanWidget.exe` und der Laufzeit, wie i
 (Desktop-Laufzeit) braucht. Die Schmuckbilder für Jahreszeiten und Feste werden aus `..\assets\decor\` in die EXE
 eingebettet. Die Abhängigkeit (DPAPI-Paket von Microsoft) steht mit fester Version in `StundenplanWidget.packages.lock.json`.
 
-Voraussetzung: Windows 10 (ab Version 1607) oder 11, 64-Bit. Unter Windows auf ARM läuft das Programm emuliert.
+Voraussetzung: Windows 10 (ab Version 1607) oder 11, 64-Bit. Unter Windows 11 auf ARM läuft das Programm emuliert.
 
 ## Einrichtung
 

@@ -32,7 +32,7 @@ Unter **Fehlerbehandlung** stehen nur Versionen. Namen, Schulen und Zugänge ste
 
 | Gerät | Das steht darin |
 |---|---|
-| Windows | Versionen von Programm, Windows und .NET Framework |
+| Windows | Versionen von Programm, Windows und .NET |
 | Android | Versionen von App und Android |
 | iPhone | Versionen von App und iOS |
 | Mac | Versionen von App und macOS |
