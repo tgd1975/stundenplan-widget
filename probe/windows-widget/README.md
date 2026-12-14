@@ -47,6 +47,12 @@ Schlüssel liegt nur im Zertifikatsspeicher des Runners und vergeht mit dem Lauf
 
 ## Am echten PC (Windows 11, Entwicklermodus)
 
+Vorher den Entwicklermodus einschalten (Einstellungen, System, Für Entwickler; laut Microsofts Anleitung für
+Widget-Anbieter vorgesehen). Für die Widgets am Sperrbildschirm braucht Windows 11 mindestens Build 26100.5061
+(Release Preview 08/2025, nachsehen unter Einstellungen, System, Info); fehlt dort die Funktion, liegt es nicht an
+der Probe. Die Artefakte eines Laufs verfallen nach 30 Tagen; danach den Ablauf „Windows-Probe“ unter Actions von
+Hand starten.
+
 1. Artefakt `windows-probe` des Laufs „Windows-Probe“ von GitHub laden (Actions, Lauf öffnen, unten „Artifacts“) und
    entpacken. Nur Artefakte von Läufen auf dem eigenen Branch oder von Hand gestartete Läufe im eigenen Repository
    nehmen: Das Skript vertraut dem mitgelieferten Zertifikat und läuft als Administrator.

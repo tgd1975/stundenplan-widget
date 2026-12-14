@@ -2,7 +2,7 @@
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
 Umsetzung freigegeben („umsetzen“). Läuft: Welle 1 – GU-2 (Windows auf .NET 8), GU-6
-(Größe und Bildschirme: Regeln und Linux). Fertig: GU-1 (Windows-Probe, Pull Request #185). Schritte in `TODO.md` (TD-93 bis TD-104).
+(Größe und Bildschirme: Regeln und Linux). Fertig: GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
 (TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines
@@ -80,14 +80,15 @@ Lauf 49415482823; Code und Anleitung in `probe/windows-widget/`, Belege und Bild
 **Kurz:** Der Bau eines echten Widget-Anbieters (.NET 8, Windows App SDK, MSIX) klappt in der CI, das Paket
 lässt sich auf Windows 11 und Windows Server installieren, und Windows startet unseren COM-Server. Ob das
 Board ein selbst gezeichnetes Bild zeigt, wie groß die drei Größen sind und was der Sperrbildschirm anbietet, zeigt
-**kein Runner**: Auf `windows-11-arm` öffnet Win+W zwar das Board, aber es bleibt bei der Ladeanzeige, und die
-Auswahl der Widgets ist nicht erreichbar. Diese drei Fragen klärt nur ein echter PC (Anleitung unten).
+**kein Runner**: Auf `windows-11-arm` startet Win+W den Prozess des Boards (`WidgetBoard.exe`); ein Bildschirmfoto
+aus einem von drei Läufen zeigt seinen Rahmen mit Ladeanzeige, in den anderen war kein Board zu sehen. Die
+Auswahl der Widgets war nie erreichbar. Diese drei Fragen klärt nur ein echter PC (Anleitung unten).
 
 | Frage | Stand | Beleg |
 | --- | --- | --- |
 | 1 Bild als `data:`-PNG in der Karte, Grenzen, Schärfe | **offen, nur am PC.** Nach der Doku erlaubt (Adaptive Cards 1.2 und neuer); die Widget-Doku nennt weder Pixel- noch Bytegrenze | Doku-Quellen unten; Testbild gezeichnet (Bilder) |
 | 2 Maße klein, mittel, groß | **offen, nur am PC.** Die Doku nennt keine Pixelmaße; Karte „Probe: Maße“ liest sie ab | Doku unten |
-| 3 Sperrbildschirm | **offen, nur am PC.** Nach der Doku (Insider-Blog 2025-08) bietet er jedes Widget mit der Größe „klein“ an; Karten „nur klein“ und „nur mittel“ prüfen es | GUB-3 |
+| 3 Sperrbildschirm | **offen, nur am PC.** Nach dem Windows-Insider-Blog (2025-08) bietet er jedes Widget mit der Größe „klein“ an; Karten „nur klein“ und „nur mittel“ prüfen es | GUB-3 |
 | 4 Board auf einem Runner | **beantwortet:** `windows-11-arm` ja, startet, aber ohne Inhalt; `windows-latest` nein | Befunde und Bilder unten |
 
 **Was gebaut und belegt ist (Frage 4 und Technik):**
@@ -95,7 +96,7 @@ Auswahl der Widgets ist nicht erreichbar. Diese drei Fragen klärt nur ein echte
 - **Bau:** `dotnet publish` (eigenständig, `net8.0-windows10.0.19041.0`, Windows App SDK Base 2.0.4, Foundation
   2.3.12, Widgets 2.0.5 mit festen Versionen und Lock-Datei – das ist der Satz, den die Metapaket-Fassung 2.5.1
   nach Microsofts Anleitung mitbringt, ohne WinUI, KI und Suche) und `makeappx`/`signtool` auf `windows-latest`
-  für x64 und arm64. Die Veröffentlichung hat etwa 121 MB, das MSIX 48 bis 50 MB. Das Testzertifikat entsteht im
+  für x64 und arm64. Das MSIX hat 46 bis 48 MB (x64 47,7 MB, arm64 46,4 MB). Das Testzertifikat entsteht im
   Lauf (`New-SelfSignedCertificate`, nicht exportierbar), im Artefakt liegt nur das `.cer`.
 - **Paketeinträge:** Weil die Laufzeit mitgeliefert wird, muss das Manifest die Einträge selbst tragen, die sonst
   das Framework-Paket ergänzt (`windows.activatableClass.inProcessServer` und `proxyStub` für
@@ -103,7 +104,7 @@ Auswahl der Widgets ist nicht erreichbar. Diese drei Fragen klärt nur ein echte
   Erweiterung `com.microsoft.windows.widgets` mit vier Widget-Definitionen. `makeappx` nimmt das Manifest ohne
   Warnung an, `Add-AppxPackage` installiert es.
 - **Installation auf Runnern:** Zertifikat nach `TrustedPeople`, `Add-AppxPackage` – auf Windows 11 (ARM) und auf
-  Windows Server 2025 (x64) ohne Entwicklermodus erfolgreich.
+  Windows Server 2025 (x64) erfolgreich (ob der Entwicklermodus auf den Runnern an war, wurde nicht geprüft).
 - **COM-Server:** Ein Aufruf von außen (`Activator.CreateInstance` auf die CLSID, so wie das Board es tut) startet
   `ProbeWidget.exe`, der Anbieter wird erzeugt (Protokoll `Anbieter erzeugt`), `Microsoft.Windows.Widgets.dll`
   lädt. Das gilt auf x64 (Server 2025) und, nach einer Korrektur, auf ARM64. **Das ist ein Weg, den Anbieter in der
@@ -125,13 +126,15 @@ Auswahl der Widgets ist nicht erreichbar. Diese drei Fragen klärt nur ein echte
 | Widgets-Host | ja: `MicrosoftWindows.Client.WebExperience` 526.28801.60.0 und `Microsoft.WidgetsPlatformRuntime` 1.6.19.0 | nein (kein Paket, kein `SystemApps`-Ordner) |
 | Paket installieren | ja | ja |
 | Anbieter über COM erzeugen | ja | ja |
-| `WidgetManager.GetDefault().GetWidgetInfos()` | Fehler `0x80040154` (Klasse nicht registriert): der Widgets-Dienst ist in dieser Sitzung nicht erreichbar | Fehler `0x80040154` |
-| Win+W | startet `WidgetBoard.exe`, zeigt den Rahmen des Boards (etwa 739×695 Pixel bei 1024×768, 100 %) mit Ladeanzeige; kein Inhalt, die Widget-Auswahl ist nicht erreichbar, unser Anbieter wird nicht aufgerufen | nichts |
+| `WidgetManager.GetDefault().GetWidgetInfos()` | Fehler `0x80040154` (Klasse nicht registriert; Deutung: der Widgets-Dienst ist in dieser Sitzung nicht erreichbar) | Fehler `0x80040154` |
+| Win+W | startet `WidgetBoard.exe` (Prozessliste). Ein Bildschirmfoto aus einem von drei Läufen (49413501096, 10 Sekunden danach) zeigt den Rahmen des Boards (etwa 739×695 Pixel bei 1024×768, 100 %) mit Ladeanzeige; in den anderen Läufen war kein Board zu sehen (davor stand der Dialog der ersten Anmeldung, dann Fenster anderer Programme, die der Versuch selbst geöffnet hatte). Die Widget-Auswahl wurde nie erreicht, unser Anbieter wurde nie vom Board aufgerufen | nichts |
 | Bildschirmfoto | ja (ganzer Bildschirm, 1024×768) | ja |
-| Besonderheit | Nach dem Start steht der Dialog „Choose privacy settings“ der ersten Anmeldung; der Versuch, ihn per Mausklick zu schließen, gelang, danach öffnet sich das Board | – |
+| Besonderheit | Beim Start steht auf dem Bildschirm der Dialog „Choose privacy settings“ der ersten Anmeldung (englisch). Das Skript versuchte, ihn mit Mausklicks zu schließen; ob das gelang und ob er das Board verdeckt, zeigen die Läufe nicht eindeutig (Läufe 4 bis 6 widersprechen sich) | – |
 
-Bilder: [Board auf windows-11-arm](gesamt/gu1-runner-arm-board-nach-win-w.png) (der graue Rahmen mit Ladeanzeige ist das
-Board), [Bildschirm auf windows-latest](gesamt/gu1-runner-server-nach-win-w.png) (Windows Server, nichts passiert).
+Bilder: [Board auf windows-11-arm](gesamt/gu1-runner-arm-board-nach-win-w.png) (Lauf 49413501096; der helle Rahmen
+links mit Ladeanzeige ist das Board, der Text rechts dahinter gehört zum Programm des Runners),
+[Bildschirm auf windows-latest](gesamt/gu1-runner-server-nach-win-w.png) (Windows Server, nichts passiert; der Text ist
+das Protokoll des Runner-Programms). Die Rohbefunde stammen aus Lauf 49415482823.
 Die CI-Läufe für das Board verwenden `continue-on-error`: Dass es fehlt, ist eine Antwort, kein Fehler.
 
 **Was die Doku sagt** (Stand der Seiten 2026-12; die Widget-Doku sagt zu Bildern wenig):
