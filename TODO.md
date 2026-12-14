@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-93
+Nächste Kennung: TD-106
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
@@ -36,6 +36,7 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Windows
 
+- [ ] TD-105 - **Entwicklerkonto im Microsoft Store anlegen (für GU-5, Paket und Store):** als Einzelperson kostenlos unter [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com) mit Ausweis und Selfie – die Prüfung dauert manchmal Tage, ohne Konto kann GU-5 nicht einreichen; die erste Einreichung von Hand bereitet GU-5 vor. *(Regie GU)*
 - [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
   Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
   Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang
@@ -45,6 +46,23 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   im Windows-Chat melden. *(Plattformtests)*
 
 ### Linux
+
+## Gesamtumsetzung (GU)
+
+Schritte aus [konzepte/offen/gesamt.md](konzepte/offen/gesamt.md), je Schritt ein Pull Request, gesteuert über den Skill `regie`.
+
+- [ ] TD-93 - **GU-1 (Windows-Probe):** kleinster Widget-Anbieter mit .NET 8 in einem MSIX, in der CI gebaut, Installationsskript mit Testzertifikat; klärt GUB-4 (Bild in der Karte, Maße der Größen, Sperrbildschirm, Board auf einem Runner). *(Regie GU)*
+- [ ] TD-94 - **GU-2 (Windows auf .NET 8):** Projektdateien, `dotnet build` und `dotnet test` in CI und Release, `Painter` mit Größe und Skalierung als Parameter, ZIP mit eigener Laufzeit; Funktion und Bilder unverändert. *(Regie GU)*
+- [ ] TD-95 - **GU-3 (Abdeckung messen und Pflicht):** Werkzeuge je Plattform in der CI, Zahlen je Modul, Ratsche und 90 % für neuen Code als Pflichtprüfung, Ausnahmeliste, Regel in `mitmachen.md`. *(Regie GU)*
+- [ ] TD-96 - **GU-4 (Widget-Anbieter):** alle neun Arten und Größen im Widget-Board, Aussehen nach GUE-1, „Widget anpassen“, ein Programm für Board und Schreibtisch, Bilder je Art und Größe hell und dunkel. *(Regie GU)*
+- [ ] TD-97 - **GU-5 (Paket und Store):** MSIX im Release mit Prüfsumme und Herkunftsnachweis, Übernahme der Zugänge, `msstore publish` im Release-Lauf, Anleitung. *(Regie GU)*
+- [ ] TD-98 - **GU-6 (Größe und Bildschirme: Regeln und Linux):** `scale` und Bildschirmwahl in der Referenz, Regeln in `docs/DESIGN.md`, Fälle in `gemeinsam/faelle/`, Texte der Reiter; Linux mit Reitern, Größe und Monitor über `xrandr`. *(Regie GU)*
+- [ ] TD-99 - **GU-7 (Größe und Bildschirme: Mac):** Reiter, Größe, Bildschirmwahl, Neuanordnung bei geänderten Bildschirmen. *(Regie GU)*
+- [ ] TD-100 - **GU-8 (Größe und Bildschirme: Windows):** dasselbe für die Fenster am Schreibtisch, Skalierung je Bildschirm. *(Regie GU)*
+- [ ] TD-101 - **GU-9 (Sperrbildschirm iPhone):** Rechteck, Kreis, Zeile für „Nächste Stunde“; Rechteck für Stundenplan, Tests, Hausübungen. *(Regie GU)*
+- [ ] TD-102 - **GU-10 (Sperrbildschirm Android):** `not_keyguard` für die heiklen Widgets, Prüfung mit Android 16 QPR2. *(Regie GU)*
+- [ ] TD-103 - **GU-11 (Lücken schließen):** Tests je Modul nachziehen, Sicherheit zuerst, Lücken aus RFB-45. *(Regie GU)*
+- [ ] TD-104 - **GU-12 (Website und Anleitungen):** Windows-Seiten mit den echten Widgets voran, Sperrbildschirm je Plattform, Größe und Bildschirme, „Was ist neu“. *(Regie GU)*
 
 ## Erledigt
 
