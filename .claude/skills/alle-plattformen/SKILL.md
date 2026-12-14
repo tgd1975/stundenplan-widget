@@ -39,7 +39,7 @@ die erzeugten Dateien nie von Hand ändern. Gilt auch für Texte neuer Widgets, 
 
 - Keine Abhängigkeiten zur Laufzeit: Android nur Framework (kein AndroidX), Apple nur Apple-
   Frameworks, Linux nur Standardbibliothek (GTK über PyGObject fürs Fenster), Windows nur
-  .NET Framework mit **C# 5** (kein `$"…"`, kein `?.`, kein `nameof`, keine Ausdruckskörper).
+  .NET 8 (`net8.0-windows`) mit C#; schlichter Quelltext bleibt Stil, eine Sprachgrenze gibt es nicht mehr.
 - Eine Sitzung je Konto, alles seriell, danach abmelden.
 - Fehler je Bereich: Gibt die Schule einen Bereich nicht frei (WebUntis-Fehler -32601 „method not
   found“, 403), zeigt das Widget den Bereich leer oder „nicht freigegeben“ – die anderen Bereiche

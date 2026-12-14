@@ -429,7 +429,7 @@ def _eintrag_cs(k: str, f) -> list[str]:
 
 
 def erzeuge_csharp(texte: dict) -> str:
-    out = ["// " + KOPFZEILE, "// " + NEU_ERZEUGEN, "// C# 5: kein $\"…\", Platzhalter mit +.", "",
+    out = ["// " + KOPFZEILE, "// " + NEU_ERZEUGEN, "// C# mit .NET 8 (net8.0-windows); schlichter Quelltext, Platzhalter mit +.", "",
            "namespace StundenplanWidget", "{", "    public static class Texte", "    {"]
     for k, w in texte.items():
         f = fassung(w, "windows")

@@ -846,7 +846,7 @@
   "widgetwahl_uebersicht_beschreibung": {"android": "Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen"},
   "win_bit_32": {"windows": "32-Bit"},
   "win_bit_64": {"windows": "64-Bit"},
-  "win_debug_dotnet": {"windows": ".NET Framework {version}"},
+  "win_debug_dotnet": {"windows": ".NET {version}"},
   "win_debug_windows": {"windows": "{system}, Build {build}, {bit}"},
   "win_debug_windows_unlesbar": {"windows": "Windows (Version nicht lesbar)"},
   "win_dpapi_lesen_fehlgeschlagen": {"windows": "Windows-Verschlüsselung (DPAPI): Lesen fehlgeschlagen"},

@@ -30,7 +30,7 @@ namespace StundenplanWidget
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
             float scale;
             using (var g = CreateGraphics()) scale = g.DpiX / 96f;
-            painter = new Painter(app.Board, def, scale);
+            painter = new Painter(app.Board, def, scale, 100);
 
             menu = new ContextMenuStrip();
             menu.Items.Add("…");
@@ -296,7 +296,7 @@ namespace StundenplanWidget
         }
 
         // ------------------------------------------------------------ Maus
-        void Click(Hit h)
+        new void Click(Hit h)
         {
             if (h.Command == "kid") SwitchKid(h.Delta);
         }
@@ -324,7 +324,7 @@ namespace StundenplanWidget
             if (resizing)
             {
                 int w = Math.Max(S(Config.MinWidth), Math.Min(S(Config.MaxWidth), widthStart + dx));
-                int unscaled = (int)Math.Round(w / painter.Scale);
+                int unscaled = (int)Math.Round(w / painter.Factor);
                 if (unscaled != Def.Width) { Def.Width = unscaled; moved = true; UpdateSize(); Invalidate(); }
                 return;
             }

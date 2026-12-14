@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Der Kern allein: alles außer Oberfläche und Programmstart, ohne WinForms und System.Drawing (nur gebaut, nie ausgeliefert).
+       Wer Oberfläche in den Kern zieht, scheitert hier – wie bisher der Kern-Bau in tests\ci.cmd.
+       Grenze: Color, Point, Size und Rectangle gehören zum Grundframework (System.Drawing.Primitives) und fallen nicht auf;
+       Font, Graphics, Bitmap und WinForms schon. -->
+  <PropertyGroup>
+    <OutputType>Library</OutputType>
+    <UseWindowsForms>false</UseWindowsForms>
+    <AssemblyName>StundenplanWidget.Kern</AssemblyName>
+    <EnableDefaultItems>false</EnableDefaultItems>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\src\**\*.cs" Exclude="..\src\App.cs;..\src\About.cs;..\src\Painter.cs;..\src\SettingsForm.cs;..\src\WidgetForm.cs;..\src\Program.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
+  </ItemGroup>
+</Project>

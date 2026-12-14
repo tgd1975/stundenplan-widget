@@ -1,13 +1,12 @@
 ﻿// Stundenplan-Widget für Windows – Datenmodell und JSON-Helfer.
 // Entspricht dem Modell in linux/untis.py (Referenzimplementierung, siehe docs/DESIGN.md).
-// Bewusst in C# 5 geschrieben, damit der in Windows enthaltene Compiler
-// (%WINDIR%\Microsoft.NET\Framework64\v4.0.30319\csc.exe) ausreicht.
+// Der Quelltext bleibt in der schlichten Schreibweise der älteren C#-Fassung; gebaut wird mit .NET 8 (windows/README.md).
 using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Reflection;
-using System.Web.Script.Serialization;
+using System.Text;
 
 namespace StundenplanWidget
 {
@@ -307,14 +306,134 @@ namespace StundenplanWidget
     // ---------------------------------------------------------------- JSON-Helfer
     public static class Json
     {
-        static JavaScriptSerializer Ser()
+        const int MaxDepth = 256;   // tiefer geschachteltes JSON wird abgelehnt (wie bisher der Grenzwert des alten Lesers)
+
+        /// JSON lesen: Objekte als Dictionary<string, object>, Listen als object[], Zahlen als int, long, decimal oder double
+        /// (Form wie bisher; .NET 8 hat den alten JavaScriptSerializer nicht mehr, gelesen wird mit RawJson.cs).
+        /// Wirft FormatException bei ungültigem JSON.
+        public static object Parse(string json) { return Plain(RawJson.Parse(json), 0); }
+
+        static object Plain(object v, int depth)
         {
-            var s = new JavaScriptSerializer();
-            s.MaxJsonLength = int.MaxValue;
-            s.RecursionLimit = 256;
-            return s;
+            if (depth > MaxDepth) throw new FormatException("JSON: zu tief");
+            var raw = v as RawNumber;
+            if (raw != null) return Number(raw.Text);
+            var d = v as Dictionary<string, object>;
+            if (d != null)
+            {
+                var o = new Dictionary<string, object>(d.Count);
+                foreach (var kv in d) o[kv.Key] = Plain(kv.Value, depth + 1);
+                return o;
+            }
+            var l = v as List<object>;
+            if (l != null)
+            {
+                var a = new object[l.Count];
+                for (int i = 0; i < a.Length; i++) a[i] = Plain(l[i], depth + 1);
+                return a;
+            }
+            return v;
         }
-        public static object Parse(string json) { return Ser().DeserializeObject(json); }
+
+        static object Number(string text)
+        {
+            var inv = CultureInfo.InvariantCulture;
+            bool exponent = text.IndexOfAny(new[] { 'e', 'E' }) >= 0;
+            if (text.IndexOf('.') < 0 && !exponent)
+            {
+                int i; long l; decimal m;
+                if (int.TryParse(text, NumberStyles.AllowLeadingSign, inv, out i)) return i;
+                if (long.TryParse(text, NumberStyles.AllowLeadingSign, inv, out l)) return l;
+                if (decimal.TryParse(text, NumberStyles.AllowLeadingSign, inv, out m)) return m;
+            }
+            else if (!exponent)
+            {
+                decimal m;
+                if (decimal.TryParse(text, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint, inv, out m)) return m;
+            }
+            return double.Parse(text, NumberStyles.Float, inv);
+        }
+
+        /// JSON schreiben (Objekte, Listen, Texte, Zahlen, Wahrheitswerte, null).
+        public static string Write(object o)
+        {
+            var sb = new StringBuilder();
+            Emit(sb, o, 0);
+            return sb.ToString();
+        }
+
+        static void Emit(StringBuilder sb, object o, int depth)
+        {
+            if (depth > MaxDepth) throw new InvalidOperationException("JSON: zu tief");
+            if (o == null) { sb.Append("null"); return; }
+            string s = o as string;
+            if (s != null) { Quote(sb, s); return; }
+            if (o is bool) { sb.Append((bool)o ? "true" : "false"); return; }
+            if (o is RawNumber) { sb.Append(o.ToString()); return; }
+            if (o is char) { Quote(sb, o.ToString()); return; }
+            if (o is double || o is float)
+            {
+                double x = Convert.ToDouble(o, CultureInfo.InvariantCulture);
+                if (double.IsNaN(x) || double.IsInfinity(x)) throw new ArgumentException("JSON: keine endliche Zahl");
+                sb.Append(x.ToString("R", CultureInfo.InvariantCulture));
+                return;
+            }
+            if (o is IFormattable && IsNumber(o)) { sb.Append(((IFormattable)o).ToString(null, CultureInfo.InvariantCulture)); return; }
+            var dict = o as IDictionary;
+            if (dict != null)
+            {
+                sb.Append('{');
+                bool first = true;
+                foreach (DictionaryEntry e in dict)
+                {
+                    if (!first) sb.Append(',');
+                    first = false;
+                    Quote(sb, Convert.ToString(e.Key, CultureInfo.InvariantCulture));
+                    sb.Append(':');
+                    Emit(sb, e.Value, depth + 1);
+                }
+                sb.Append('}');
+                return;
+            }
+            var list = o as IEnumerable;
+            if (list != null)
+            {
+                sb.Append('[');
+                bool first = true;
+                foreach (object x in list)
+                {
+                    if (!first) sb.Append(',');
+                    first = false;
+                    Emit(sb, x, depth + 1);
+                }
+                sb.Append(']');
+                return;
+            }
+            throw new ArgumentException("JSON: Typ nicht unterstützt: " + o.GetType().Name);
+        }
+
+        static void Quote(StringBuilder sb, string s)
+        {
+            sb.Append('"');
+            foreach (char c in s)
+            {
+                switch (c)
+                {
+                    case '"': sb.Append("\\\""); break;
+                    case '\\': sb.Append("\\\\"); break;
+                    case '\n': sb.Append("\\n"); break;
+                    case '\r': sb.Append("\\r"); break;
+                    case '\t': sb.Append("\\t"); break;
+                    case '\b': sb.Append("\\b"); break;
+                    case '\f': sb.Append("\\f"); break;
+                    default:
+                        if (c < 0x20) sb.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
+                        else sb.Append(c);
+                        break;
+                }
+            }
+            sb.Append('"');
+        }
 
         /// Ein Aufzählungswert: ohne Leerzeichen, höchstens 40 Zeichen (SI-7: nie freier Text vom Server).
         public static readonly System.Text.RegularExpressions.Regex EnumRe =
@@ -325,7 +444,6 @@ namespace StundenplanWidget
             string s = v as string;
             return s != null && EnumRe.IsMatch(s) ? s : "";
         }
-        public static string Write(object o) { return Ser().Serialize(o); }
 
         public static IDictionary<string, object> Obj(object o) { return o as IDictionary<string, object>; }
         public static IList Arr(object o) { return o as IList; }

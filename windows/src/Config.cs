@@ -469,7 +469,7 @@ namespace StundenplanWidget
             {
                 using (var k = Registry.CurrentUser.CreateSubKey(RunKey))
                 {
-                    if (value) k.SetValue(RunName, "\"" + System.Reflection.Assembly.GetEntryAssembly().Location + "\"");
+                    if (value) k.SetValue(RunName, "\"" + Environment.ProcessPath + "\"");
                     else if (k.GetValue(RunName) != null) k.DeleteValue(RunName);
                 }
             }
