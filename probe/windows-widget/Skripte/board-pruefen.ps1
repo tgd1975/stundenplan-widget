@@ -85,6 +85,48 @@ function Ereignisse([datetime]$seit) {
     }
 }
 
+
+# ---- Board bedienen (Windows-Client): Elemente der Bedienungshilfen auflisten, nach Namen anklicken ----
+function Board-Fenster {
+    $wurzel = [System.Windows.Automation.AutomationElement]::RootElement
+    $proz = @(Get-Process | Where-Object { $_.ProcessName -match 'Widget' } | ForEach-Object { $_.Id })
+    foreach ($f in $wurzel.FindAll([System.Windows.Automation.TreeScope]::Children, [System.Windows.Automation.Condition]::TrueCondition)) {
+        if ($proz -contains $f.Current.ProcessId -or $f.Current.Name -match '^Widgets?$|Widget') { return $f }
+    }
+    return $null
+}
+function Board-Elemente([int]$max = 150) {
+    $f = Board-Fenster
+    if (-not $f) { Zeile '  (kein Board-Fenster für die Bedienungshilfen gefunden)'; return @() }
+    $r = $f.Current.BoundingRectangle
+    Zeile "  Board-Fenster '$($f.Current.Name)' ($([int]$r.Left),$([int]$r.Top) $([int]$r.Width)x$([int]$r.Height))"
+    $alle = $f.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)
+    $liste = @()
+    foreach ($e in $alle) { if ($e.Current.Name) { $liste += $e } }
+    Zeile "  $($alle.Count) Elemente, $($liste.Count) mit Namen"
+    $liste | Select-Object -First $max | ForEach-Object {
+        $b = $_.Current.BoundingRectangle
+        Zeile "    [$($_.Current.ControlType.ProgrammaticName -replace 'ControlType\.','')] '$($_.Current.Name)' ($([int]$b.Left),$([int]$b.Top) $([int]$b.Width)x$([int]$b.Height))"
+    }
+    return $liste
+}
+function Board-Klick([string]$muster) {
+    $f = Board-Fenster
+    if (-not $f) { return $false }
+    foreach ($e in $f.FindAll([System.Windows.Automation.TreeScope]::Descendants, [System.Windows.Automation.Condition]::TrueCondition)) {
+        if ($e.Current.Name -match $muster -and -not $e.Current.IsOffscreen) {
+            $b = $e.Current.BoundingRectangle
+            if ($b.Width -gt 0) {
+                [Tasten]::Klick([int]($b.Left + $b.Width / 2), [int]($b.Top + $b.Height / 2))
+                Zeile "  Klick auf '$($e.Current.Name)' ($([int]($b.Left + $b.Width / 2)),$([int]($b.Top + $b.Height / 2)))"
+                return $true
+            }
+        }
+    }
+    Zeile "  nichts gefunden für /$muster/"
+    return $false
+}
+
 Abschnitt 'Runner'
 Zeile "Zeit: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 Zeile "Runner-Abbild: $env:ImageOS $env:ImageVersion"
@@ -200,12 +242,43 @@ Versuche 'Win+W' {
 }
 Foto 'nach-win-w.png'
 Versuche 'Prozesse' {
-    $proz = Get-Process | Where-Object { $_.ProcessName -match 'Widgets|WebExperience' }
-    if ($proz) { Zeile "  Laufend nach Win+W: $($proz.ProcessName -join ', ')" } else { Zeile '  Nach Win+W läuft kein Widgets-Prozess.' }
+    $proz = Get-Process | Where-Object { $_.ProcessName -match 'Widget|WebExperience' }
+    if ($proz) { Zeile "  Laufend nach Win+W: $(($proz | ForEach-Object { $_.ProcessName } | Sort-Object -Unique) -join ', ')" } else { Zeile '  Nach Win+W läuft kein Widgets-Prozess.' }
 }
-Versuche 'Protokoll nach Win+W' {
-    $log = Join-Path $env:LOCALAPPDATA "Packages\$($paket.PackageFamilyName)\LocalState\probe.log"
-    if (Test-Path $log) { Copy-Item $log (Join-Path $Ausgabe 'probe-nach-board.log') -Force; Zeile "  Protokollzeilen: $((Get-Content $log).Count)" }
+Start-Sleep -Seconds 20
+Foto 'board-30s.png'
+
+if ($os -and $os.ProductType -eq 1) {
+    Abschnitt 'Board erkunden und unsere Widgets anheften (Bedienungshilfen und Mausklicks)'
+    Versuche 'Elemente 1' { [void](Board-Elemente 120) }
+    Versuche 'Hinzufügen' {
+        [void](Board-Klick '^(Add widgets?|Widgets? hinzufügen|Add)$|Add widget')
+        Start-Sleep -Seconds 8
+        Foto 'picker-1.png'
+        [void](Board-Elemente 150)
+    }
+    Versuche 'Probe wählen' {
+        [void](Board-Klick 'Stundenplan Widget Probe|Probe: Bild')
+        Start-Sleep -Seconds 5
+        Foto 'picker-2.png'
+        [void](Board-Elemente 150)
+    }
+    Versuche 'Anheften' {
+        [void](Board-Klick '^(Pin|Add|Anheften|Hinzufügen|Pin widget)$|Pin')
+        Start-Sleep -Seconds 12
+        Foto 'angeheftet-1.png'
+        [void](Board-Elemente 100)
+    }
+    Versuche 'Protokoll' {
+        $log = Join-Path $env:LOCALAPPDATA "Packages\$($paket.PackageFamilyName)\LocalState\probe.log"
+        if (Test-Path $log) { Copy-Item $log (Join-Path $Ausgabe 'probe-nach-board.log') -Force; Get-Content $log | ForEach-Object { Zeile "    | $_" } }
+    }
+}
+else {
+    Versuche 'Protokoll nach Win+W' {
+        $log = Join-Path $env:LOCALAPPDATA "Packages\$($paket.PackageFamilyName)\LocalState\probe.log"
+        if (Test-Path $log) { Copy-Item $log (Join-Path $Ausgabe 'probe-nach-board.log') -Force; Zeile "  Protokollzeilen: $((Get-Content $log).Count)" }
+    }
 }
 
 Abschnitt 'Aufräumen'

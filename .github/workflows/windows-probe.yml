@@ -86,7 +86,7 @@ jobs:
     name: Board auf ${{ matrix.runner }}
     needs: bau
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     # Dass das Board auf einem Runner fehlt, ist eine Antwort (GUB-4), kein Fehler des Pull Requests.
     continue-on-error: true
     strategy:
