@@ -36,7 +36,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Windows
 
-- [ ] TD-105 - **Entwicklerkonto im Microsoft Store anlegen (für GU-5, Paket und Store):** als Einzelperson kostenlos unter [storedeveloper.microsoft.com](https://storedeveloper.microsoft.com) mit Ausweis und Selfie – die Prüfung dauert manchmal Tage, ohne Konto kann GU-5 nicht einreichen; die erste Einreichung von Hand bereitet GU-5 vor. *(Regie GU)*
 - [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
   Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
   Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang
@@ -66,6 +65,7 @@ Schritte aus [konzepte/offen/gesamt.md](konzepte/offen/gesamt.md), je Schritt ei
 
 ## Erledigt
 
+- [x] TD-105 - **Entwicklerkonto im Microsoft Store angelegt (für GU-5, Paket und Store):** vom Besitzer als Einzelperson angelegt; die erste Einreichung von Hand bereitet GU-5 vor. *(Regie GU)* [2026-12-14]
 - [x] TD-92 - **SB-1 (Referenz und Linux):** `next_lesson` und `next_change` in `linux/untis.py` (Jetzt, Pause, Dann, Danach, alle Zustände; Zeitpunkt des nächsten Wechsels), Regeln in `docs/DESIGN.md`, Fälle `next_lesson` und `next_change` in `gemeinsam/faelle/regeln.json`, Texte `naechste_*` in `gemeinsam/texte.json`; Linux: Conky-Widget `naechste` („Nächste Stunde“), im Einstellungsfenster wählbar, rechnet alle 30 Sekunden aus dem Zwischenspeicher; `stand_text` („Stand gestern 16:30“) gilt in allen Linux-Widgets. *(Nächste Stunde)* [2026-12-11]
 - [x] TD-91 - **SB-10 (Website, ohne Sperrbildschirm):** Seite „Nächste Stunde“ unter „Widgets“ mit Startbildschirm und Schreibtisch je Plattform, Karte in `docs/theme/hooks.py`, Anleitungen, „Was ist neu“; `linux_bilder.py` fotografiert die Linux-Bilder; `mkdocs build --strict` grün, hell, dunkel und bei 360 px angesehen. *(Nächste Stunde)* Umgesetzt mit #173: Seite `docs/widgets/naechste-stunde.md` (Unterpunkt unter „Stundenplan“), Karte, Anleitungen, Bilder aus den CI-Artefakten; der Sperrbildschirm steht nicht auf der Seite (nicht umgesetzt). [2026-12-11]
 - [x] TD-90 - **SB-9 (Schreibtisch Windows und Mac):** „Nächste Stunde“ als Widget-Art in `WidgetForm.cs` (Windows) und im Mac-Fenster, Fälle aus SB-1; Bilder je Plattform hell und dunkel. Dazu „Stand gestern“ in allen Widgets (`stand_text`, Fälle aus SB-1). Linux ist mit TD-92 fertig. *(Nächste Stunde)* Umgesetzt mit #173: Widget-Art unter Windows (Wecker auf `next_change`) und im Mac-Fenster. [2026-12-11]
