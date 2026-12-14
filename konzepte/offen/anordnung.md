@@ -4,6 +4,8 @@ Stand 2026-12-11, **Entwurf** – Konzeptphase: nichts ist umgesetzt, nichts ent
 Besitzer (ANE-1 bis ANE-4) sind gestellt und noch unbeantwortet; die Empfehlungen unten sind Vorschläge,
 keine Vorgaben.
 
+**Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
+
 Die Windows-Widgets laufen, aber drei Dinge stören im Alltag: Schrift und Layout wirken zu groß, der
 Einstellungsdialog ist eine lange Seite, und „Anordnen“ funktioniert bei mehreren Bildschirmen nur mäßig.
 Der dritte Punkt gilt auch auf Linux und Mac.

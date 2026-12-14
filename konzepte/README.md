@@ -14,10 +14,11 @@ In [offen/](offen/): Ideensammlung, Entwurf, entschieden oder in Umsetzung.
 
 | Datei | Kürzel | Thema | Stand |
 | --- | --- | --- | --- |
-| [anordnung.md](offen/anordnung.md) | AN | Größe der Widgets, Einstellungsdialog mit Reitern, Anordnung auf mehreren Bildschirmen (Windows, Mac, Linux); acht Schritte (AN-1 bis AN-8) | Entwurf am 2026-12-11, Fragen ANE-1 bis ANE-4 offen |
-| [abdeckung.md](offen/abdeckung.md) | TC | Testabdeckung als Pflicht: messen, Ratsche und Diff-Abdeckung, Zielwerte nach Art des Codes; fünf Schritte (TC-1 bis TC-5) | Entwurf am 2026-12-11, Fragen TCE-1 bis TCE-4 offen |
+| [gesamt.md](offen/gesamt.md) | GU | Gesamtumsetzung: echte Windows-Widgets im Widget-Board und am Sperrbildschirm (MSIX, Microsoft Store), Größe und Bildschirme am Schreibtisch, Sperrbildschirm am Handy, Abdeckung – eine Reihenfolge für AN, TC und SB; zwölf Schritte (GU-1 bis GU-12) | entschieden am 2026-12-14, nichts umgesetzt |
+| [anordnung.md](offen/anordnung.md) | AN | Größe der Widgets, Einstellungsdialog mit Reitern, Anordnung auf mehreren Bildschirmen (Windows, Mac, Linux); acht Schritte (AN-1 bis AN-8) | Entwurf am 2026-12-11; entschieden und eingereiht in [gesamt.md](offen/gesamt.md) (GUE-2, GUE-3) |
+| [abdeckung.md](offen/abdeckung.md) | TC | Testabdeckung als Pflicht: messen, Ratsche und Diff-Abdeckung, Zielwerte nach Art des Codes; fünf Schritte (TC-1 bis TC-5) | Entwurf am 2026-12-11; entschieden und eingereiht in [gesamt.md](offen/gesamt.md) (GUE-4) |
 | [lehrer.md](offen/lehrer.md) | LW | Widgets für Lehrkräfte: was ein Lehrerkonto abrufen kann, elf Ideen (LW-1 bis LW-11) mit Mockups, Datenschutz, offene Fragen | Ideensammlung, nichts entschieden |
-| [sperrbildschirm.md](offen/sperrbildschirm.md) | SB | Sperrbildschirm und „Nächste Stunde“: iPhone, Android und Windows (MSIX über den Microsoft Store), Startbildschirm-Widget für Android und iPhone, Schreibtisch-Widget für Windows, Mac und Linux; zehn Schritte (SB-1 bis SB-10) mit Mockups | entschieden am 2026-12-11, nichts umgesetzt |
+| [sperrbildschirm.md](offen/sperrbildschirm.md) | SB | Sperrbildschirm und „Nächste Stunde“: iPhone, Android und Windows (MSIX über den Microsoft Store), Startbildschirm-Widget für Android und iPhone, Schreibtisch-Widget für Windows, Mac und Linux; zehn Schritte (SB-1 bis SB-10) mit Mockups | entschieden am 2026-12-11; „Nächste Stunde“ umgesetzt, der Sperrbildschirm ist eingereiht in [gesamt.md](offen/gesamt.md) |
 
 ## Erledigt
 
@@ -63,6 +64,7 @@ erledigt ist. Im Text immer mit ein paar Worten: „W-6 (Plattformbilder)“.
 | Kürzel | Konzept | Reihen |
 | --- | --- | --- |
 | AN | [anordnung.md](offen/anordnung.md) | AN- Schritte; dazu ANB- (Befund) und ANE- (Entscheidungen), ANS- (Vorschläge) |
+| GU | [gesamt.md](offen/gesamt.md) | GU- Schritte; dazu GUB- (Befund) und GUE- (Entscheidungen) |
 | LW | [lehrer.md](offen/lehrer.md) | LW- Ideen; dazu LF- (Fragen) und LS- (Sicherheit) |
 | M | [mac.md](erledigt/mac.md) | M- Schritte |
 | RB | [release-branch.md](erledigt/release-branch.md) | RB- Schritte |
