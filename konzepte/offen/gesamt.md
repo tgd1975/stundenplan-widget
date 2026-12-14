@@ -174,7 +174,7 @@ Die CI-Läufe für das Board verwenden `continue-on-error`: Dass es fehlt, ist e
 ([dunkel](gesamt/gu1-testbild-800x400-dunkel.png)), [Vorschau in der Widget-Auswahl](gesamt/gu1-vorschau-bild-hell.png)
 ([dunkel](gesamt/gu1-vorschau-bild-dunkel.png)), [ein Balken der Maß-Leiter](gesamt/gu1-balken-300.png).
 
-**GUE-1:** Weder bestätigt noch widerlegt. Bleibt „unser Bild“, bis der PC das Gegenteil zeigt.
+**GUE-1:** Weder bestätigt noch widerlegt. Bleibt „unser Bild“, bis der PC das Gegenteil zeigt. GU-4 beginnt nach GUE-1 mit unserem Bild (Painter) in der Karte; die Prüfung am echten PC (TD-106) bestätigt es – zeigt sie, dass das Bild nicht geht, gilt die Karte von Windows und GU-4 wird angepasst.
 
 ## Grundsätze
 

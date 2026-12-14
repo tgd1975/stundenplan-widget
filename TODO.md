@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-106
+Nächste Kennung: TD-107
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
@@ -36,6 +36,11 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Windows
 
+- [ ] TD-106 - **GU-1 (Windows-Probe) am echten PC:** Artefakt `windows-probe` aus dem neuesten Lauf
+  „Windows-Probe“ laden, `installieren.ps1`, Win+W, die vier Probe-Widgets hinzufügen, fotografieren und
+  `bericht.ps1` wie in `probe/windows-widget/README.md`, Abschnitt „Am echten PC“ – nur dort lässt sich
+  klären, ob die Karte unser Bild zeigt (GUE-1), welche Maße klein/mittel/groß haben und ob „klein“ am
+  Sperrbildschirm erscheint; danach `entfernen.ps1`. *(Regie GU)*
 - [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
   Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
   Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang
