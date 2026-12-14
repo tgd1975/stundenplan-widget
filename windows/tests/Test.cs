@@ -61,9 +61,14 @@ partial class T
         return new List<string>(failures);
     }
 
+    // Ohne wiederverwendete Verbindungen: der Mock-Server (Python, HTTP/1.0) schließt nach jeder Antwort, und eine
+    // zwischengespeicherte Verbindung scheiterte sonst gelegentlich (wie in UntisClient).
+    static readonly System.Net.Http.HttpClient mockClient = new System.Net.Http.HttpClient(
+        new System.Net.Http.SocketsHttpHandler { PooledConnectionLifetime = TimeSpan.Zero }) { Timeout = TimeSpan.FromSeconds(30) };
+
     static string Get(string url)
     {
-        using (var wc = new WebClient()) { wc.Encoding = Encoding.UTF8; return wc.DownloadString(url); }
+        return mockClient.GetStringAsync(url).GetAwaiter().GetResult();
     }
 
     static string Join<X>(List<X> list, Func<X, string> f)
