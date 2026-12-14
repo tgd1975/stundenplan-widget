@@ -4,6 +4,7 @@
 Diese Datei kennt weder Prozesse noch Fenster: Conky starten, Anordnen und Messen steht in widgets.py.
 """
 import datetime as dt
+import re
 import textwrap
 import time
 from pathlib import Path
@@ -11,6 +12,7 @@ from typing import List, Optional
 
 import konfig
 import abruf
+import bildschirm
 import untis as u
 import feste
 import texte
@@ -290,16 +292,68 @@ class Out:
 
 # Zeilenhöhe in Conky: größte Schrift der Zeile (am Anfang gilt die Standardschrift, size=10) plus voffset.
 # Geeicht an laufenden Widgets: Fensterhöhe = Summe der Zeilen + WINDOW_EXTRA_H (Rand 2 × 14 und Rahmen).
-def line_height(line: str) -> int:
-    import re
-    sizes = [int(x) for x in re.findall(r"\$\{font [^}]*size=(\d+)\}", line)]
+def line_height(line: str, default_size: float = 10) -> int:
+    """Höhe einer Zeile in px. default_size: die Standardschrift des Widgets (10 pt; bei einer Größe ≠ 100 % die verkleinerte
+    bzw. vergrößerte, wie in der Conky-Datei `font = …:size=`) – für Zeilen, die nicht mit einer Schrift beginnen."""
+    sizes = [float(x) for x in re.findall(r"\$\{font [^}]*size=([\d.]+)\}", line)]
     starts_with_font = re.match(r"(\$\{(goto|voffset|image|color)[^}]*\})*\$\{font [^}]*size=", line)
-    size = max(sizes + ([] if starts_with_font else [10]))
+    size = max(sizes + ([] if starts_with_font else [default_size]))
     return round(size * 96 / 72 * 1.17) + 1 + sum(int(v) for v in re.findall(r"\$\{voffset (-?\d+)\}", line))
 
 
-def text_height(lines: List[str]) -> int:
-    return sum(line_height(ln) for ln in lines)
+def text_height(lines: List[str], default_size: float = 10) -> int:
+    return sum(line_height(ln, default_size) for ln in lines)
+
+
+# =========================================================================== Größe
+# Ein Widget mit der Größe g % entsteht, indem der Text, den Out und die render_* in Standardmaßen (100 %) bauen, zuletzt
+# Zeichen für Zeichen mit g multipliziert wird: Schrift, Abstände, Linien, Balken, Bilder (`scale_text`), dazu die Breite, der
+# Innenrand und die Standardschrift in der Conky-Datei. Umbruch, Kürzungen und „+ N weitere“ entscheiden vorher, in Standardmaßen,
+# und bleiben deshalb bei jeder Größe gleich (DESIGN.md, „Größe“).
+def font_size(size: float, percent: int) -> str:
+    """Schriftgröße in pt für Conky, auf ganze pt gerundet (mindestens 1): Conky liest `size=` nur als ganze Zahl, bei „7.7“
+    nimmt es eine Ersatzschrift (gemessen mit Conky 1.22)."""
+    return str(max(1, konfig.scaled(int(size), percent)))
+
+
+_DIRECTIVE = re.compile(r"(?<!\$)\$\{(font|goto|voffset|hr|alignr|execbar|image)\b([^}]*)\}")   # `$${` ist ein Text, kein Befehl
+
+
+def _scale_directive(m, percent: int) -> str:
+    name, args = m.group(1), m.group(2)
+
+    def px(v) -> str:
+        return str(konfig.scaled(int(v), percent))
+    if name == "font":   # ${font} (zurück zur Standardschrift) bleibt
+        return "${font " + re.sub(r"size=(\d+)$", lambda n: "size=" + font_size(int(n.group(1)), percent), args.lstrip()) + "}" \
+            if args.strip() else m.group(0)
+    if name in ("goto", "voffset", "hr", "alignr"):
+        return "${" + name + (" " + px(args) if args.strip() else "") + "}"
+    if name == "execbar":
+        h, b, rest = re.fullmatch(r" (\d+),(\d+)(.*)", args).groups()
+        return "${execbar " + px(h) + "," + px(b) + rest + "}"
+    path, x, y, w, h = re.fullmatch(r" (.*) -p (-?\d+),(-?\d+) -s (\d+)x(\d+)", args).groups()
+    return "${image " + path + " -p " + px(x) + "," + px(y) + " -s " + px(w) + "x" + px(h) + "}"
+
+
+def scale_text(text: str, percent: int) -> str:
+    """Den Conky-Text eines Widgets auf `percent` % bringen (100: unverändert)."""
+    return text if percent == 100 else _DIRECTIVE.sub(lambda m: _scale_directive(m, percent), text)
+
+
+MARGIN = 14   # border_inner_margin der Conky-Datei in Standardgröße
+
+
+def window_extra(percent: int) -> tuple:
+    """(Breite, Höhe), um die das Conky-Fenster größer ist als sein Inhalt: Innenrand zweimal plus Rahmen (gemessen: 32 und 34
+    bei 100 %). Der Innenrand wächst mit, der Rahmen nicht."""
+    m = konfig.scaled(MARGIN, percent)
+    return 2 * m + WINDOW_EXTRA_W - 2 * MARGIN, 2 * m + WINDOW_EXTRA_H - 2 * MARGIN
+
+
+def outer_width(w: "konfig.Widget") -> int:
+    """Breite des Conky-Fensters in px."""
+    return konfig.scaled(w.width, w.scale) + window_extra(w.scale)[0]
 
 
 def _subject(cfg: konfig.Config, l: u.Lesson):
@@ -590,8 +644,17 @@ def theme_for(cfg: konfig.Config, kids: List[abruf.Kid], now: dt.datetime) -> fe
 
 def render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, font="DejaVu Sans",
            width=320, rotate=20, loading=False, dark=True, height=0, sections=None, one_line=False, overdue=False,
-           hide_excused=u.HIDE_EXCUSED_DAYS, hide_read=u.HIDE_READ_DAYS) -> str:
-    """Conky-Text eines Widgets. sections: Bereiche des Sammel-Widgets (leer = alle). one_line: kompakte Sicht des Stundenplans
+           hide_excused=u.HIDE_EXCUSED_DAYS, hide_read=u.HIDE_READ_DAYS, scale=konfig.SCALE_DEFAULT) -> str:
+    """Conky-Text eines Widgets in der Größe `scale` % (width und height sind die Ausgangswerte: gerechnet wird in
+    Standardmaßen, scale_text rechnet den fertigen Text um). Alles Weitere wie _render."""
+    return scale_text(_render(cfg, states, widget, child_spec, now, font, width, rotate, loading, dark, height, sections,
+                              one_line, overdue, hide_excused, hide_read), scale)
+
+
+def _render(cfg: konfig.Config, states: dict, widget: str, child_spec: str, now: dt.datetime, font="DejaVu Sans",
+            width=320, rotate=20, loading=False, dark=True, height=0, sections=None, one_line=False, overdue=False,
+            hide_excused=u.HIDE_EXCUSED_DAYS, hide_read=u.HIDE_READ_DAYS) -> str:
+    """Conky-Text eines Widgets in Standardmaßen. sections: Bereiche des Sammel-Widgets (leer = alle). one_line: kompakte Sicht des Stundenplans
     (Stundenplan-Widget und Bereich Stundenplan im Sammelwidget). overdue: Hausübungen mit den überfälligen (Hausübungen-Widget
     und Bereich Hausübungen im Sammelwidget). hide_excused, hide_read: entschuldigte Abwesenheiten bzw. gelesene
     Mitteilungen nach so vielen Tagen ausblenden, 0 = nie (eigenes Widget und Bereich im Sammelwidget)."""
@@ -717,7 +780,7 @@ CONKY_TEMPLATE = """-- stundenplan-widget: {title}
 {options_comment}conky.config = {{
     disable_auto_reload = true,   -- Conky lädt die geänderte Datei sonst selbst neu und stürzt dabei ab und zu ab (xcb)
     alignment = '{pos}',
-    gap_x = {gx},
+{head_line}    gap_x = {gx},
     gap_y = {gy},
     minimum_width = {width},
     maximum_width = {width},
@@ -731,12 +794,12 @@ CONKY_TEMPLATE = """-- stundenplan-widget: {title}
     own_window_argb_value = 220,
     own_window_colour = '{bg}',
     -- Wayland (KDE Plasma, Sway, Hyprland): out_to_wayland = true, out_to_x = false,
-    border_inner_margin = 14,
+    border_inner_margin = {margin},
     double_buffer = true,
     draw_shades = false,
     use_xft = true,
     override_utf8_locale = true,
-    font = '{font}:size=10',
+    font = '{font}:size={size}',
     update_interval = 2,          -- zeigt nur den fertigen Inhalt; gerechnet wird im Hintergrund
     text_buffer_size = 32768,     -- catp schneidet ab, was nicht in beide Puffer passt (execpi tat das nicht)
     max_user_text = 65536,
@@ -799,21 +862,42 @@ def widget_options(w: konfig.Widget) -> str:
             + (f" --height {w.height}" if w.height else "")
             + (f" --bereiche {','.join(sections)}" if sections else "")
             + (" --kompakt" if w.compact and w.widget in ("stundenplan", "sammel") else "")
-            + (" --ueberfaellig" if w.overdue and w.widget in ("hausuebungen", "sammel") else ""))
+            + (" --ueberfaellig" if w.overdue and w.widget in ("hausuebungen", "sammel") else "")
+            + (f" --groesse {w.scale}" if w.scale != konfig.SCALE_DEFAULT else ""))
 
 
-def conky_text(w: konfig.Widget) -> str:
-    design = konfig.load_config().theme
+def head_line(index: int) -> str:
+    """Zeile `xinerama_head`: auf welchem Bildschirm das Widget steht. Auf dem ersten (der Vorgabe von Conky) fehlt sie – so
+    bleiben die Dateien von Widgets auf dem Hauptbildschirm, wie sie waren."""
+    return f"    xinerama_head = {index},   -- Bildschirm der Anordnung (xrandr --listmonitors)\n" if index else ""
+
+
+def screen_head(screen: str) -> int:
+    """Nummer des Bildschirms (Conky zählt ab 0) für den gespeicherten Schlüssel; der Hauptbildschirm, wenn er leer ist oder
+    fehlt (bildschirm.choose)."""
+    mon, _found = bildschirm.choose(bildschirm.monitors(), screen)
+    return mon.index if mon else 0
+
+
+def conky_text(w: konfig.Widget, head: Optional[int] = None) -> str:
+    """Die Conky-Datei eines Widgets. head: Nummer des Bildschirms (Conky zählt ab 0); ohne Angabe der der Einstellung
+    „Bildschirm“ (Reiter Anordnung), sonst der Hauptbildschirm."""
+    cfg = konfig.load_config()
+    design = cfg.theme
+    if head is None:
+        head = screen_head(cfg.screen)
     colors = dict(THEMES[konfig.THEME_DUNKEL] if design in feste.ALWAYS_DARK else THEMES.get(w.theme, THEMES[konfig.THEME_DUNKEL]))
     look = feste.season(konfig.now().date()) if design == "saisonal" else design
     if look in feste.VIVID:
         palette = feste.PALETTES[look][1 if w.theme == konfig.THEME_HELL else 0]
         colors.update(bg=palette.bg, blue=palette.accent, now=palette.now or colors["now"])
+    extra_h = window_extra(w.scale)[1]
     return CONKY_TEMPLATE.format(title=w.widget,
-                                 widget=w.widget, pos=w.position, name=w.name,
-                                 minh=max(0, w.height - WINDOW_EXTRA_H) if w.height else 0,   # RFB-21: war WINDOW_EXTRA_W
+                                 widget=w.widget, pos=w.position, name=w.name, head_line=head_line(head),
+                                 minh=max(0, konfig.scaled(w.height, w.scale) - extra_h) if w.height else 0,   # RFB-21: war WINDOW_EXTRA_W
                                  options_comment=OPTIONS_COMMENT.format(options=widget_options(w)),
-                                 interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=w.width, font=w.font,
+                                 interval=refresh_interval(w), gx=w.gapX, gy=w.gapY, width=konfig.scaled(w.width, w.scale),
+                                 margin=konfig.scaled(MARGIN, w.scale), size=font_size(10, w.scale), font=w.font,
                                  script=konfig.SKRIPT, window_title=konfig.WINDOW_TITLE.format(w.name),
                                  out=konfig.output_file(w.name), **colors)
 

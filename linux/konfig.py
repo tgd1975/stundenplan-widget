@@ -59,8 +59,28 @@ pfade = Pfade.aus_umgebung()
 # Gespeicherte Werte (config.json, Conky-Dateien, Kommandozeile): Kennungen, keine Texte. Die Namen, die Nutzer sehen,
 # stehen in texte.py (EINST_HINTERGRUND_DUNKEL, SEITE_RECHTS …).
 THEME_DUNKEL, THEME_HELL = "dunkel", "hell"   # kennung
+SCALE_MIN, SCALE_MAX, SCALE_STEP, SCALE_DEFAULT = 70, 130, 5, 100   # Größe eines Widgets in Prozent (DESIGN.md, „Größe und Bildschirme“)
 SIDE_RECHTS, SIDE_LINKS, SIDE_MITTE = "rechts", "links", "mitte"   # kennung
 WINDOW_TITLE = "Stundenplan {}"   # Titel des Conky-Fensters (own_window_title, xwininfo)
+
+
+def scaled(value: int, percent: int) -> int:
+    """value × percent / 100 auf ganze Pixel, ab .5 aufwärts (bei negativen Werten ihr Betrag: voffset 4 und −4 bleiben
+    gleich groß). Dieselbe Regel auf allen Plattformen (gemeinsam/faelle/anordnung.json, Abschnitt groesse)."""
+    n = (abs(int(value)) * int(percent) + 50) // 100
+    return -n if value < 0 else n
+
+
+def norm_scale(value) -> int:
+    """Größe eines Widgets: ganze Prozent, auf den nächsten 5er gerundet (ab .5 aufwärts), zwischen 70 und 130. Alles, was
+    keine Zahl ist (fehlt, Text, Wahrheitswert), ergibt die Vorgabe 100."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return SCALE_DEFAULT
+    try:
+        steps = (int(value) + SCALE_STEP // 2) // SCALE_STEP * SCALE_STEP
+    except (ValueError, OverflowError):   # nan, inf
+        return SCALE_DEFAULT
+    return max(SCALE_MIN, min(SCALE_MAX, steps))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -172,6 +192,7 @@ class Widget:
     overdue: bool = False                # Hausübungen und Sammel: auch überfällige zeigen (u.homework_view)
     hideExcused: int = u.HIDE_EXCUSED_DAYS   # Abwesenheiten und Sammel: entschuldigte nach … Tagen ausblenden, 0 = nie
     hideRead: int = u.HIDE_READ_DAYS         # Mitteilungen und Sammel: gelesene nach … Tagen ausblenden, 0 = nie
+    scale: int = SCALE_DEFAULT               # Größe in Prozent (70 bis 130 in 5er-Schritten): Schrift, Zeilen, Abstände und Breite
 
     @property
     def file(self) -> Path: return widgets_dir() / f"{self.name}.conkyrc"
@@ -192,6 +213,8 @@ class Config:
     layout: str = "frei"                                       # frei, zeile, spalte, block (siehe LAYOUTS)
     layoutSide: str = SIDE_RECHTS                              # rechts, links, mitte
     layoutColumns: int = 2                                     # Spalten bei „block“
+    screen: str = ""                                           # Bildschirm der Anordnung: Schlüssel (bildschirm.py), "" = Hauptbildschirm
+    screenNr: int = 0                                          # Nummer des Bildschirms beim Speichern (nur ein Hinweis, wenn er fehlt)
     # Keine Felder (stehen nicht in config.json), nur für den, der die Einstellungen gelesen hat:
     nicht_speichern = False   # die Datei war nicht zu lesen: save_config schreibt dann nichts
     meldung = ""              # Text für den Nutzer, wenn read_config etwas zur Seite gelegt hat (Fenster zeigt ihn)
@@ -309,6 +332,9 @@ def config_from_dict(d: dict) -> Config:
             w.sections = norm_sections(w.sections)
             w.hideExcused = u.hide_days(w.hideExcused, u.HIDE_EXCUSED_DAYS)
             w.hideRead = u.hide_days(w.hideRead, u.HIDE_READ_DAYS)
+            w.scale = norm_scale(w.scale)
+    cfg.screen = cfg.screen if isinstance(cfg.screen, str) else ""
+    cfg.screenNr = cfg.screenNr if isinstance(cfg.screenNr, int) and not isinstance(cfg.screenNr, bool) else 0
     return cfg
 
 

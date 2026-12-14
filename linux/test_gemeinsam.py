@@ -18,8 +18,12 @@ HERE = Path(__file__).resolve().parent
 WURZEL = HERE.parent
 FAELLE = WURZEL / "gemeinsam" / "faelle"
 sys.path.insert(0, str(HERE))
+import test_hilfe  # noqa: F401,E402  – zuerst: eigene Ordner, bevor konfig und widgets ihre Pfade lesen
+import bildschirm  # noqa: E402
 import feste  # noqa: E402
+import konfig  # noqa: E402
 import untis as u  # noqa: E402
+import widgets  # noqa: E402
 
 
 def laden(name: str, **kw):
@@ -268,6 +272,86 @@ class Feste(unittest.TestCase):
         bilder = {p.stem for p in (WURZEL / "assets" / "decor").glob("*.png")}
         fehlt = {b for v in self.doc["verlaeufe"] for _, _, _, b in v["zeitraeume"] if b and b not in bilder}
         self.assertEqual(set(), fehlt)
+
+
+class Anordnung(unittest.TestCase):
+    """Größe je Widget und Anordnung auf einem wählbaren Bildschirm (gemeinsam/faelle/anordnung.json). Mac (GU-7) und Windows
+    (GU-8) lesen die Datei noch nicht; bis dahin prüft sie nur dieser Test."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.doc = laden("anordnung.json")
+
+    @staticmethod
+    def monitore(eingabe):
+        return [bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"], m["leiste_oben"])
+                for i, m in enumerate(eingabe)]
+
+    def test_bereich_der_groesse(self):
+        b = self.doc["groesse"]["bereich"]
+        self.assertEqual((70, 130, 5, 100), (b["min"], b["max"], b["schritt"], b["vorgabe"]))
+        self.assertEqual((konfig.SCALE_MIN, konfig.SCALE_MAX, konfig.SCALE_STEP, konfig.SCALE_DEFAULT),
+                         (b["min"], b["max"], b["schritt"], b["vorgabe"]))
+
+    def test_groesse_normieren(self):
+        for f in abschnitt(self.doc["groesse"], "normieren", 15):
+            with self.subTest(f=f):
+                self.assertEqual(f["ergebnis"], konfig.norm_scale(f["eingabe"]))
+
+    def test_groesse_pixel_auf_ganze_pixel(self):
+        faelle = abschnitt(self.doc["groesse"], "pixel", 30)
+        for f in faelle:
+            with self.subTest(f=f):
+                self.assertEqual(f["ergebnis"], konfig.scaled(f["wert"], f["prozent"]))
+                # unabhängig nachgerechnet: ab .5 aufwärts
+                self.assertEqual(int(decimal.Decimal(f["wert"] * f["prozent"]) / 100 + decimal.Decimal("0.5")), f["ergebnis"])
+        self.assertEqual({80, 100, 130}, {f["prozent"] for f in faelle})
+        self.assertTrue(all(f["ergebnis"] == f["wert"] for f in faelle if f["prozent"] == 100))   # 100 % ändert nichts
+
+    def test_bildschirme(self):
+        for f in abschnitt(self.doc, "bildschirme", 10):
+            with self.subTest(f["name"]):
+                mons = self.monitore(f["bildschirme"])
+                wirksam, gefunden = bildschirm.choose(mons, f["gespeichert"])
+                e = f["ergebnis"]
+                if not mons:
+                    self.assertEqual({"liste": [], "wirksam": None}, e)
+                    self.assertIsNone(wirksam)
+                    continue
+                haupt = bildschirm.main_monitor(mons)
+                self.assertEqual(e["liste"], [{"nummer": bildschirm.number(mons, m),
+                                               "schluessel": "" if m is haupt else bildschirm.key(m, haupt),
+                                               "lage": "" if m is haupt else bildschirm.position(m, haupt)}
+                                              for m in bildschirm.ordered(mons)])
+                self.assertEqual(e["wirksam"], {"nummer": bildschirm.number(mons, wirksam), "gefunden": gefunden})
+        namen = {f["name"] for f in self.doc["bildschirme"]}
+        self.assertTrue({"zweiter_links_gewaehlt", "zweiter_rechts_gewaehlt", "zweiter_oben_gewaehlt", "gespeicherter_fehlt",
+                         "gleiche_monitore_unterscheidbar"} <= namen)
+
+    def test_anordnung(self):
+        for f in abschnitt(self.doc, "anordnung", 12):
+            with self.subTest(f["name"]):
+                mons = self.monitore(f["bildschirme"])
+                wirksam, gefunden = bildschirm.choose(mons, f["gespeichert"])
+                ecken = widgets.arranged_windows(f["layout"], f["seite"], f["spalten"], [tuple(x) for x in f["fenster"]], wirksam)
+                e = f["ergebnis"]
+                self.assertEqual((e["bildschirm"], e["gefunden"], e["rand"]),
+                                 (bildschirm.number(mons, wirksam), gefunden, konfig.scaled(24, wirksam.scale)))
+                self.assertEqual(e["ecken"], None if ecken is None else [list(x) for x in ecken])
+
+    def test_anordnung_ueberlappt_nie_und_bleibt_im_bildschirm(self):
+        """Unabhängig vom Erwarteten: die Fenster liegen im Bildschirm (außer bei sehr vielen) und lassen mindestens den Rand
+        frei, auch zueinander (nur bei Spalte und Zeile ohne Umbruch: dort ist der Abstand genau rand)."""
+        for f in self.doc["anordnung"]:
+            ecken = f["ergebnis"]["ecken"]
+            if not ecken:
+                continue
+            for i, (x, y) in enumerate(ecken):
+                for j in range(i + 1, len(ecken)):
+                    x2, y2 = ecken[j]
+                    gleiche_zeile = x < x2 + f["fenster"][j][0] and x2 < x + f["fenster"][i][0]
+                    gleiche_spalte = y < y2 + f["fenster"][j][1] and y2 < y + f["fenster"][i][1]
+                    self.assertFalse(gleiche_zeile and gleiche_spalte, f["name"])
 
 
 class Diagnose(unittest.TestCase):

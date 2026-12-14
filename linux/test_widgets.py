@@ -504,7 +504,7 @@ class Befehl(unittest.TestCase):
         _, _, widget, kind, _, font, width, rotate, _ = render.call_args.args
         self.assertEqual(("all", "Mia", w.font, 1200, 3600), (widget, kind, font, width, rotate))
         self.assertEqual(dict(dark=False, height=1200, sections=w.sections, one_line=True, overdue=True,
-                              hide_excused=14, hide_read=14), render.call_args.kwargs)
+                              hide_excused=14, hide_read=14, scale=100), render.call_args.kwargs)
         self.assertEqual("Inhalt", konfig.output_file(w.name).read_text())
         # eine von Hand in den Befehl geschriebene Option geht vor
         w.file.write_text(w.file.read_text().replace(" --anzeige}", " --width 500 -w tests --anzeige}"))
