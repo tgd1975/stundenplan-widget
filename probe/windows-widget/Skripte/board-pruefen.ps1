@@ -10,6 +10,7 @@ param(
     [Parameter(Mandatory)][string]$Ausgabe
 )
 $ErrorActionPreference = 'Continue'
+$beginn = (Get-Date).AddMinutes(-2)
 New-Item -ItemType Directory -Path $Ausgabe -Force | Out-Null
 $befund = Join-Path $Ausgabe 'befund.txt'
 Remove-Item $befund -ErrorAction SilentlyContinue
@@ -51,11 +52,42 @@ function Foto([string]$name) {
     }
 }
 
+Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
+# Sucht auf dem ganzen Bildschirm einen Knopf mit einem der Namen und löst ihn aus (zum Beispiel „Next“ der ersten Anmeldung).
+function Klicke-Knopf([string[]]$namen) {
+    $wurzel = [System.Windows.Automation.AutomationElement]::RootElement
+    $bedingung = New-Object System.Windows.Automation.PropertyCondition([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
+    foreach ($k in $wurzel.FindAll([System.Windows.Automation.TreeScope]::Descendants, $bedingung)) {
+        $n = $k.Current.Name
+        if ($namen -contains $n) {
+            try { $k.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke(); return $n } catch { }
+        }
+    }
+    return $null
+}
+
+function Ereignisse([datetime]$seit) {
+    Versuche 'Ereignisprotokoll' {
+        $roh = @()
+        $roh += Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $seit } -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -match 'Application Error|\.NET Runtime|Windows Error Reporting|SideBySide|AppModel|ProbeWidget' -or $_.Message -match 'ProbeWidget' }
+        $roh += Get-WinEvent -FilterHashtable @{ LogName = 'System'; StartTime = $seit } -ErrorAction SilentlyContinue |
+            Where-Object { $_.ProviderName -match 'DistributedCOM' -or $_.Message -match 'ProbeWidget|7A0C6B52' }
+        if (-not $roh) { Zeile '  (keine passenden Ereignisse)' }
+        foreach ($e in ($roh | Sort-Object TimeCreated | Select-Object -First 12)) {
+            $text = ($e.Message -replace '\s+', ' ')
+            if ($text.Length -gt 600) { $text = $text.Substring(0, 600) }
+            Zeile "  [$($e.TimeCreated.ToString('HH:mm:ss')) $($e.ProviderName) $($e.Id)] $text"
+        }
+    }
+}
+
 Abschnitt 'Runner'
 Zeile "Zeit: $(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
 Zeile "Runner-Abbild: $env:ImageOS $env:ImageVersion"
 Versuche 'Betriebssystem' {
-    $os = Get-CimInstance Win32_OperatingSystem
+    $script:os = Get-CimInstance Win32_OperatingSystem
+    $os = $script:os
     Zeile "Windows: $($os.Caption), Version $($os.Version), Build $($os.BuildNumber), $($os.OSArchitecture), ProductType $($os.ProductType) (1 = Windows 11/10 Client, 3 = Server)"
 }
 Versuche 'Sitzung' { Zeile "Sitzung: $([System.Diagnostics.Process]::GetCurrentProcess().SessionId), Benutzer $env:USERNAME, interaktiv: $([Environment]::UserInteractive)" }
@@ -124,6 +156,32 @@ if ($paket) {
         if (Test-Path $log) { Copy-Item $log (Join-Path $Ausgabe 'probe.log'); Get-Content $log | ForEach-Object { Zeile "    | $_" } } else { Zeile '  (keine Protokolldatei)' }
     }
 }
+
+if ($paket) {
+    Abschnitt 'Direktstart ProbeWidget.exe --selbsttest (ohne Paketidentität)'
+    Versuche 'Direktstart' {
+        $exe = Join-Path $paket.InstallLocation 'ProbeWidget.exe'
+        $ziel = Join-Path $Ausgabe 'direkt'
+        $p = Start-Process -FilePath $exe -ArgumentList '--selbsttest', "`"$ziel`"" -Wait -PassThru -ErrorAction Stop
+        Zeile "  Exit-Code: $($p.ExitCode) (0x$('{0:X8}' -f $p.ExitCode))"
+        Zeile "  Befund geschrieben: $(Test-Path (Join-Path $ziel 'befund.txt'))"
+        Remove-Item $ziel -Recurse -Force -ErrorAction SilentlyContinue
+    }
+    Abschnitt 'Ereignisprotokoll seit Beginn'
+    Ereignisse $beginn
+}
+
+Abschnitt 'Erste-Anmeldung-Dialog wegklicken (nur Windows-Client)'
+if ($os -and $os.ProductType -eq 1) {
+    $leer = 0
+    for ($i = 1; $i -le 12 -and $leer -lt 2; $i++) {
+        Foto "anmeldung-$i.png"
+        $n = Klicke-Knopf @('Next', 'Accept', 'Continue', 'Skip for now', 'Not now', 'Done', 'Weiter', 'Akzeptieren')
+        if ($n) { Zeile "  Runde ${i}: Knopf '$n' ausgelöst"; $leer = 0 } else { Zeile "  Runde ${i}: kein Knopf gefunden"; $leer++ }
+        Start-Sleep -Seconds 6
+    }
+    Start-Sleep -Seconds 10
+} else { Zeile '  übersprungen (Server)' }
 
 Abschnitt 'Widget-Board öffnen (Win+W)'
 Foto 'vor-board.png'
