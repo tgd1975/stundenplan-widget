@@ -1,0 +1,49 @@
+<#
+.SYNOPSIS
+  Installiert die Probe (GU-1) auf einem Windows-11-PC im Entwicklermodus.
+.DESCRIPTION
+  1. Vertraut dem Testzertifikat (nur dem öffentlichen Teil, .cer) im Speicher „Vertrauenswürdige Personen“ des Rechners.
+  2. Installiert das MSIX zur Architektur dieses PCs (x64 oder arm64).
+  Rückgängig machen: entfernen.ps1. Die Probe liest und sendet nichts; sie zeigt nur Testbilder im Widget-Board.
+  Das Skript fordert bei Bedarf Administratorrechte an (nötig für den Zertifikatsspeicher des Rechners).
+#>
+$ErrorActionPreference = 'Stop'
+
+$istAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $istAdmin) {
+    Write-Host 'Starte mit Administratorrechten neu ...'
+    Start-Process -FilePath (Get-Process -Id $PID).Path -Verb RunAs -Wait `
+        -ArgumentList '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$PSCommandPath`""
+    return
+}
+
+try {
+    $arch = if ([System.Runtime.InteropServices.RuntimeInformation]::OSArchitecture -eq 'Arm64') { 'arm64' } else { 'x64' }
+    $msix = Get-ChildItem $PSScriptRoot -Filter "StundenplanWidget-Probe-$arch-*.msix" | Sort-Object Name | Select-Object -Last 1
+    $cer = Join-Path $PSScriptRoot 'StundenplanWidget-Probe.cer'
+    if (-not $msix) { throw "Kein MSIX für $arch neben dem Skript gefunden" }
+    if (-not (Test-Path $cer)) { throw 'StundenplanWidget-Probe.cer fehlt neben dem Skript' }
+
+    $entwickler = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock' -ErrorAction SilentlyContinue
+    if (-not $entwickler -or $entwickler.AllowDevelopmentWithoutDevLicense -ne 1) {
+        Write-Warning 'Der Entwicklermodus ist nicht eingeschaltet (Einstellungen > System > Für Entwickler). Die Installation klappt eventuell trotzdem.'
+    }
+
+    Write-Host "Vertraue dem Testzertifikat: $cer"
+    $z = Import-Certificate -FilePath $cer -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople'
+    Write-Host "  Fingerabdruck $($z.Thumbprint)"
+
+    $alt = Get-AppxPackage -Name 'StundenplanWidget.Probe'
+    if ($alt) { Write-Host "Entferne die bisherige Fassung $($alt.Version) ..."; $alt | Remove-AppxPackage }
+
+    Write-Host "Installiere $($msix.Name) ..."
+    Add-AppxPackage -Path $msix.FullName
+    $p = Get-AppxPackage -Name 'StundenplanWidget.Probe'
+    Write-Host "Installiert: $($p.PackageFullName)"
+    Write-Host ''
+    Write-Host 'Weiter: Win+W drücken, oben rechts im Board auf „+“ (Widgets hinzufügen), ganz unten die vier „Probe“-Widgets suchen.'
+    Write-Host 'Danach in der README (Abschnitt „Am echten PC“) nachlesen, was zu fotografieren ist.'
+} catch {
+    Write-Host "FEHLER: $($_.Exception.Message)" -ForegroundColor Red
+}
+Read-Host 'Zum Beenden Eingabetaste drücken'
