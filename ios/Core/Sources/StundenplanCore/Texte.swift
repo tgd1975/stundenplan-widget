@@ -133,8 +133,8 @@ enum Texte {
     static let einstBildschirmHinweis = "Zeile, Spalte und Block ordnen auf diesem Bildschirm an."
     #endif
     #if !os(iOS)
-    static func einstBildschirmZeile(_ n: Int, _ aufloesung: String, _ lage: String) -> String {
-        "Bildschirm \(n) · \(aufloesung) · \(lage)"
+    static func einstBildschirmZeile(_ n: Int, _ n_breite: Int, _ n_hoehe: Int, _ lage: String) -> String {
+        "Bildschirm \(n) · \(n_breite) × \(n_hoehe) · \(lage)"
     }
     #endif
     #if !os(iOS)

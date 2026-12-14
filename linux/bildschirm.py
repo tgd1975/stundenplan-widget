@@ -25,6 +25,7 @@ class Monitor:
     primary: bool = False
     scale: int = 100      # Prozent: wie stark dieser Bildschirm vergrößert (X11 kennt nur eine Skalierung für alle: immer 100)
     inset_top: int = 0    # Höhe der Leiste oben in px (Arbeitsbereich = Bildschirm ohne sie), 0 = unbekannt oder keine
+    inset_bottom: int = 0   # Höhe der Leiste unten in px (Taskleiste), 0 = unbekannt oder keine
 
 
 def parse_monitors(output: str) -> List[Monitor]:
@@ -87,7 +88,7 @@ POSITION_TEXT = {LINKS: texte.BILDSCHIRM_LAGE_LINKS, RECHTS: texte.BILDSCHIRM_LA
 def describe(mons: List[Monitor], m: Monitor) -> str:
     """„Bildschirm 2 · 2560 × 1440 · rechts vom Hauptbildschirm“."""
     main = main_monitor(mons)
-    return texte.einst_bildschirm_zeile(number(mons, m), f"{m.width} × {m.height}", POSITION_TEXT[position(m, main)])
+    return texte.einst_bildschirm_zeile(number(mons, m), m.width, m.height, POSITION_TEXT[position(m, main)])
 
 
 def choose(mons: List[Monitor], stored: str) -> Tuple[Optional[Monitor], bool]:
@@ -103,5 +104,16 @@ def choose(mons: List[Monitor], stored: str) -> Tuple[Optional[Monitor], bool]:
     return main, False
 
 
-def with_inset(m: Monitor, inset_top: int) -> Monitor:
-    return dataclasses.replace(m, inset_top=max(0, inset_top))
+def with_inset(m: Monitor, inset_top: int, inset_bottom: int = 0) -> Monitor:
+    return dataclasses.replace(m, inset_top=max(0, inset_top), inset_bottom=max(0, inset_bottom))
+
+
+def of_window(mons: List[Monitor], x: int, y: int, width: int, height: int) -> Optional[Monitor]:
+    """Der Bildschirm, zu dem ein Fenster (linke obere Ecke x, y, Größe) gehört: der, auf dem sein Mittelpunkt liegt; liegt er
+    auf keinem, der Hauptbildschirm („Frei“: jedes Widget bleibt, wo es ist; steht es auf keinem Bildschirm, gilt der
+    Hauptbildschirm). None ohne Bildschirme."""
+    cx, cy = x + width // 2, y + height // 2
+    for m in ordered(mons):
+        if m.x <= cx < m.x + m.width and m.y <= cy < m.y + m.height:
+            return m
+    return main_monitor(mons)

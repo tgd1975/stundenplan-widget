@@ -847,17 +847,25 @@ def feste_tage() -> dict:
 
 
 # =========================================================================== Größe und Bildschirme
-def mon(nummer: int, breite: int, hoehe: int, x: int, y: int, haupt: bool = False, skalierung: int = 100, leiste_oben: int = 0) -> dict:
+def mon(breite: int, hoehe: int, x: int, y: int, haupt: bool = False, skalierung: int = 100, oben: int = 0, unten: int = 0) -> dict:
     """Ein Bildschirm der Eingabe: Auflösung (px), Lage auf dem Desktop (linke obere Ecke, der Hauptbildschirm braucht nicht
-    bei 0, 0 zu liegen), Skalierung in Prozent und Höhe der Leiste oben (der Arbeitsbereich beginnt dort)."""
-    return {"nummer": nummer, "breite": breite, "hoehe": hoehe, "x": x, "y": y, "haupt": haupt, "skalierung": skalierung,
-            "leiste_oben": leiste_oben}
+    bei 0, 0 zu liegen; y nach unten), Skalierung in Prozent und sein Arbeitsbereich [x, y, Breite, Höhe] auf dem Desktop (der
+    Bildschirm ohne Leisten und Docks; hier nur oben und unten, `oben` und `unten` sind deren Höhe). Die Reihenfolge der Liste
+    ist die des Systems; die Nummer eines Bildschirms folgt aus ihr und aus `haupt`."""
+    return {"breite": breite, "hoehe": hoehe, "x": x, "y": y, "haupt": haupt, "skalierung": skalierung,
+            "arbeitsbereich": [x, y + oben, breite, hoehe - oben - unten]}
 
 
 def monitore(eingabe: list) -> list:
-    """Eingabe → bildschirm.Monitor, in der Reihenfolge der Liste (so liefert sie das System)."""
-    return [bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"], m["leiste_oben"])
-            for i, m in enumerate(eingabe)]
+    """Eingabe → bildschirm.Monitor, in der Reihenfolge der Liste (so liefert sie das System). Linux kennt nur eine Leiste oben
+    und eine unten: der Arbeitsbereich hat die Breite des Bildschirms."""
+    out = []
+    for i, m in enumerate(eingabe):
+        ax, ay, ab, ah = m["arbeitsbereich"]
+        assert (ax, ab) == (m["x"], m["breite"]), "Leisten links und rechts kennt die Referenz nicht"
+        out.append(bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"],
+                                      ay - m["y"], m["y"] + m["hoehe"] - (ay + ah)))
+    return out
 
 
 def bildschirm_ergebnis(eingabe: list, gespeichert: str) -> dict:
@@ -882,10 +890,15 @@ def anordnung() -> dict:
                         "Liste), schluessel (Auflösung und Lage zum Hauptbildschirm, der Hauptbildschirm: leer) und lage "
                         "(links, rechts, oben, unten) sowie der Bildschirm, der für den gespeicherten Schlüssel gilt (leer "
                         "oder nicht da: der Hauptbildschirm, gefunden false nur bei einem Schlüssel, der fehlt). anordnung: "
-                        "Zeile, Spalte oder Block auf dem gewählten Bildschirm, mit seinem Arbeitsbereich (Bildschirm ohne die "
-                        "Leiste oben) und seiner Skalierung: rand = Abstand zum Rand = Abstand zwischen den Widgets = "
-                        "24 px × Skalierung. fenster: Breite und Höhe der Fenster (so groß, wie sie auf diesem Bildschirm "
-                        "gezeichnet werden); ergebnis.ecken: linke obere Ecke je Fenster auf dem Desktop; null bei „frei“. "
+                        "Zeile, Spalte oder Block auf dem gewählten Bildschirm, mit seinem arbeitsbereich [x, y, Breite, Höhe] "
+                        "(Bildschirm ohne Leisten oben und unten, in Desktop-Koordinaten, y nach unten) und seiner Skalierung: "
+                        "rand = Abstand zum Rand = Abstand zwischen den Widgets = 24 px × Skalierung. fenster: Breite und Höhe der "
+                        "Fenster (so groß, wie sie auf diesem Bildschirm gezeichnet werden); ergebnis.ecken: linke obere Ecke je "
+                        "Fenster auf dem Desktop; null bei „frei“. abstecken: der Bildschirm verschwindet und kommt wieder "
+                        "(schritte in dieser Reihenfolge): die gespeicherte Einstellung bleibt unverändert (gespeichert_danach), "
+                        "und ein Bildschirm mit demselben Schlüssel ist wieder derselbe. zuordnung: zu welchem Bildschirm ein "
+                        "Fenster [x, y, Breite, Höhe] bei „frei“ gehört – der, auf dem sein Mittelpunkt liegt, auf keinem: der "
+                        "Hauptbildschirm. "
                         "Erzeugt von tools/gemeinsam.py – nicht von Hand ändern.",
         "version": 1,
     }
@@ -895,16 +908,16 @@ def anordnung() -> dict:
         "normieren": [{"eingabe": e, "ergebnis": konfig.norm_scale(e)} for e in (
             100, 70, 130, 85, 90, 87, 88, 102, 103, 69, 131, 0, -50, 1000, 82.4, 82.5, 82.6, 127.6, None, "abc", True, [])],
         "pixel": [{"prozent": p, "wert": v, "ergebnis": konfig.scaled(v, p)} for p in (80, 100, 130)
-                  for v in (0, 1, 5, 6, 9, 14, 15, 17, 24, 25, 34, 42, 320, 352)],
+                  for v in (0, 1, 5, 6, 9, 14, 15, 17, 24, 25, 34, 42, 320, 352, -5, -6, -15)],   # negativ: wie der Betrag, gespiegelt
     }
 
     # ---- Bildschirme: Lage, Schlüssel, Wahl
-    haupt = mon(1, 1920, 1080, 0, 0, True)
-    rechts = mon(2, 2560, 1440, 1920, 0)
-    links = mon(2, 1920, 1080, -1920, 0)
-    oben = mon(2, 1920, 1080, 0, -1080)
-    unten = mon(2, 1920, 1080, 0, 1080)
-    gleich1, gleich2 = mon(2, 1920, 1080, 1920, 0), mon(3, 1920, 1080, 3840, 0)
+    haupt = mon(1920, 1080, 0, 0, True)
+    rechts = mon(2560, 1440, 1920, 0)
+    links = mon(1920, 1080, -1920, 0)
+    oben = mon(1920, 1080, 0, -1080)
+    unten = mon(1920, 1080, 0, 1080)
+    gleich1, gleich2 = mon(1920, 1080, 1920, 0), mon(1920, 1080, 3840, 0)
     faelle = [("ein_bildschirm", [haupt], ""),
               ("zweiter_rechts", [haupt, rechts], ""),
               ("zweiter_rechts_gewaehlt", [haupt, rechts], "2560x1440+1920+0"),
@@ -913,13 +926,13 @@ def anordnung() -> dict:
               ("zweiter_unten_gewaehlt", [haupt, unten], "1920x1080+0+1080"),
               ("gleiche_monitore_unterscheidbar", [haupt, gleich1, gleich2], "1920x1080+3840+0"),
               ("gespeicherter_fehlt", [haupt], "2560x1440+1920+0"),
-              ("gespeicherter_fehlt_wiederkehr_mit_anderer_lage", [haupt, mon(2, 2560, 1440, -2560, 0)], "2560x1440+1920+0"),
-              ("hauptbildschirm_liegt_nicht_bei_null", [mon(1, 1920, 1080, 1920, 0, True), mon(2, 1920, 1080, 0, 0),
-                                                         mon(3, 1920, 1080, 3840, 0)], "1920x1080-1920+0"),
-              ("hauptbildschirm_nicht_zuerst_in_der_liste", [mon(1, 1920, 1080, 0, 0), mon(2, 2560, 1440, 1920, 0, True)],
+              ("gespeicherter_fehlt_wiederkehr_mit_anderer_lage", [haupt, mon(2560, 1440, -2560, 0)], "2560x1440+1920+0"),
+              ("hauptbildschirm_liegt_nicht_bei_null", [mon(1920, 1080, 1920, 0, True), mon(1920, 1080, 0, 0),
+                                                         mon(1920, 1080, 3840, 0)], "1920x1080-1920+0"),
+              ("hauptbildschirm_nicht_zuerst_in_der_liste", [mon(1920, 1080, 0, 0), mon(2560, 1440, 1920, 0, True)],
                "1920x1080-1920+0"),
               ("schluessel_des_hauptbildschirms_gilt_nicht", [haupt, rechts], "1920x1080+0+0"),
-              ("diagonal_waagrecht_gewinnt", [haupt, mon(2, 1920, 1080, 1920, 1080)], "1920x1080+1920+1080"),
+              ("diagonal_waagrecht_gewinnt", [haupt, mon(1920, 1080, 1920, 1080)], "1920x1080+1920+1080"),
               ("ohne_bildschirme", [], "")]
     doc["bildschirme"] = [{"name": n, "bildschirme": b, "gespeichert": g, "ergebnis": bildschirm_ergebnis(b, g)} for n, b, g in faelle]
 
@@ -930,14 +943,14 @@ def anordnung() -> dict:
     def an(name, eingabe, gespeichert, layout, seite, spalten, fenster):
         mons = monitore(eingabe)
         wirksam, gefunden = bildschirm.choose(mons, gespeichert)
-        w = bildschirm.with_inset(wirksam, wirksam.inset_top)
-        ecken = widgets.arranged_windows(layout, seite, spalten, [tuple(f) for f in fenster], w)
-        rand = konfig.scaled(widgets.RAND, w.scale)
+        ecken = widgets.arranged_windows(layout, seite, spalten, [tuple(f) for f in fenster], wirksam)
+        rand = konfig.scaled(widgets.RAND, wirksam.scale)
         return {"name": name, "bildschirme": eingabe, "gespeichert": gespeichert, "layout": layout, "seite": seite,
                 "spalten": spalten, "fenster": fenster,
                 "ergebnis": {"bildschirm": bildschirm.number(mons, wirksam), "gefunden": gefunden, "rand": rand,
                              "ecken": None if ecken is None else [list(e) for e in ecken]}}
-    leiste = mon(1, 1920, 1080, 0, 0, True, 100, 32)
+    leiste = mon(1920, 1080, 0, 0, True, 100, 32)
+    unten_leiste = mon(1920, 1080, 0, 0, True, 100, 0, 48)   # Taskleiste unten (Windows)
     doc["anordnung"] = [
         an("hauptbildschirm_zeile_rechts", [leiste], "", "zeile", "rechts", 2, drei),
         an("hauptbildschirm_spalte_links", [leiste], "", "spalte", "links", 2, drei),
@@ -952,15 +965,63 @@ def anordnung() -> dict:
         an("sechs_spalte_rechts_auf_dem_hauptbildschirm", [leiste, rechts], "", "spalte", "rechts", 2, sechs),
         an("sechs_spalte_rechts_auf_dem_hoeheren_bildschirm", [leiste, rechts], "2560x1440+1920+0", "spalte", "rechts", 2, sechs),
         # ein Bildschirm mit anderer Skalierung: Rand und Abstand wachsen mit (36 px bei 150 %), die Fenster sind dort größer
-        an("anderer_massstab_zeile_links", [leiste, mon(2, 1920, 1080, 1920, 0, False, 150)], "1920x1080+1920+0", "zeile", "links", 2,
+        an("anderer_massstab_zeile_links", [leiste, mon(1920, 1080, 1920, 0, False, 150)], "1920x1080+1920+0", "zeile", "links", 2,
            [[528, 450], [528, 750], [528, 300]]),
-        an("anderer_massstab_125_spalte_rechts", [leiste, mon(2, 2560, 1440, 1920, 0, False, 125, 40)], "2560x1440+1920+0", "spalte",
+        an("anderer_massstab_125_spalte_rechts", [leiste, mon(2560, 1440, 1920, 0, False, 125, 40)], "2560x1440+1920+0", "spalte",
            "rechts", 2, [[440, 375], [440, 500], [440, 250]]),
         an("bildschirm_fehlt_zeile_rechts", [leiste], "2560x1440+1920+0", "zeile", "rechts", 2, drei),
         an("leere_einstellung_mit_zwei_bildschirmen", [leiste, rechts], "", "zeile", "rechts", 2, drei),
         an("frei_bleibt_stehen", [leiste, rechts], "2560x1440+1920+0", "frei", "rechts", 2, drei),
         an("ohne_widgets", [leiste], "", "zeile", "rechts", 2, []),
+        # Leiste unten (Taskleiste): sie nimmt Höhe weg, die Spalte bricht früher um (Arbeitsbereich 1032 hoch, Rand 24: 24 + 648 + H <= 1008, also H <= 336)
+        an("leiste_unten_spalte_passt_genau", [unten_leiste], "", "spalte", "rechts", 2, [[352, 300], [352, 300], [352, 336]]),
+        an("leiste_unten_spalte_eine_zu_hoch", [unten_leiste], "", "spalte", "rechts", 2, [[352, 300], [352, 300], [352, 337]]),
+        an("leiste_unten_zeile_links", [unten_leiste], "", "zeile", "links", 2, drei),
+        # Umbruch an der Grenze (Rand und Abstand 24 px, Leiste oben 32 px): Spalte: 24 + 32 + y + H <= 1080 - 24, y nach zwei
+        # Fenstern 648, also H <= 352; Zeile und Block: n * B + (n - 1) * 24 + 2 * 24 <= 1920, bei vier Fenstern B <= 450
+        an("spalte_passt_genau", [leiste], "", "spalte", "rechts", 2, [[352, 300], [352, 300], [352, 352]]),
+        an("spalte_eine_zu_hoch", [leiste], "", "spalte", "rechts", 2, [[352, 300], [352, 300], [352, 353]]),
+        an("zeile_passt_genau", [leiste], "", "zeile", "rechts", 2, [[450, 300]] * 4),
+        an("zeile_eine_zu_breit", [leiste], "", "zeile", "rechts", 2, [[451, 300]] * 4),
+        an("block_passt_genau", [leiste], "", "block", "links", 4, [[450, 300]] * 5),
+        an("block_eine_zu_breit", [leiste], "", "block", "links", 4, [[451, 300]] * 5),
+        an("zeile_bricht_wegen_breite_um", [leiste], "", "zeile", "mitte", 2, [[352, 300]] * 7),
+        # dieselben Grenzen bei Maßstab 125 (Rand 30, Leiste 40) und 150 (Rand 36): 40 + 30 + y + H <= 1440 - 30, y = 440 + 30 + 440 + 30 = 940, also H <= 400
+        an("massstab_125_spalte_passt_genau", [mon(2560, 1440, 0, 0, True, 125, 40)], "", "spalte", "rechts", 2,
+           [[440, 440], [440, 440], [440, 400]]),
+        an("massstab_125_spalte_eine_zu_hoch", [mon(2560, 1440, 0, 0, True, 125, 40)], "", "spalte", "rechts", 2,
+           [[440, 440], [440, 440], [440, 401]]),
+        an("massstab_150_zeile_passt_genau", [mon(1920, 1080, 0, 0, True, 150)], "", "zeile", "links", 2, [[592, 400]] * 3),
+        an("massstab_150_zeile_eine_zu_breit", [mon(1920, 1080, 0, 0, True, 150)], "", "zeile", "links", 2, [[593, 400]] * 3),
     ]
+
+    # ---- Abstecken und wieder Anstecken: die gespeicherte Einstellung wird nie überschrieben, der Bildschirm kehrt zurück
+    zwei = [leiste, rechts]
+    schluessel = "2560x1440+1920+0"
+    doc["abstecken"] = []
+    for name, folge in (("bildschirm_2_abgesteckt_und_wieder_angesteckt", (zwei, [leiste], zwei)),
+                        ("anderer_bildschirm_an_der_alten_stelle_ist_nicht_derselbe",
+                         (zwei, [leiste, mon(1920, 1080, 1920, 0)], zwei))):
+        schritte = []
+        for eingabe in folge:
+            mons = monitore(eingabe)
+            wirksam, gefunden = bildschirm.choose(mons, schluessel)
+            schritte.append({"bildschirme": eingabe, "ergebnis": {"bildschirm": bildschirm.number(mons, wirksam),
+                                                                  "gefunden": gefunden, "gespeichert_danach": schluessel}})
+        doc["abstecken"].append({"name": name, "gespeichert": schluessel, "schritte": schritte})
+
+    # ---- „Frei“: zu welchem Bildschirm ein Fenster gehört (Mittelpunkt); auf keinem: der Hauptbildschirm
+    doc["zuordnung"] = []
+    for name, eingabe, fenster in (
+            ("auf_dem_hauptbildschirm", zwei, [100, 100, 352, 300]),
+            ("auf_dem_zweiten", zwei, [2000, 200, 352, 300]),
+            ("mittelpunkt_entscheidet", zwei, [1800, 200, 352, 300]),
+            ("auf_keinem_bildschirm", zwei, [5000, 3000, 352, 300]),
+            ("links_neben_dem_hauptbildschirm", [haupt, links], [-2000, 100, 352, 300]),
+            ("abgesteckt_war_auf_dem_zweiten", [leiste], [2000, 200, 352, 300])):
+        mons = monitore(eingabe)
+        doc["zuordnung"].append({"name": name, "bildschirme": eingabe, "fenster": fenster,
+                                 "ergebnis": {"bildschirm": bildschirm.number(mons, bildschirm.of_window(mons, *fenster))}})
     return doc
 
 

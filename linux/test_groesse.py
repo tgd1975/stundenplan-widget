@@ -258,6 +258,31 @@ class Anordnen(unittest.TestCase):
         self.assertEqual([36 + 16, 36 + 16 + 352 + 36, 36 + 16 + 2 * (352 + 36)], [w.gapX for w in cfg.widgets])
         self.assertEqual(36 + 16, cfg.widgets[0].gapY)
 
+    def test_spalte_bricht_am_sichtbaren_rand_um(self):
+        """Der Umbruch richtet sich nach dem sichtbaren Rand (24 px), nicht nach gap_y (mit Versatz von Conky): 1920 × 1080,
+        Leiste 32 px, drei Fenster 300, 300 und 345 hoch stehen in einer Spalte, wie im Kern unter Windows."""
+        cfg = self.widgets3(layout="spalte", layoutSide="rechts")
+        mon = bildschirm.Monitor(0, 1920, 1080, 0, 0, True, 100, 32)
+        widgets.arrange(cfg, {"a": 300, "b": 300, "c": 345}, (1920, 1080), widgets.top_edge_for(mon))
+        self.assertEqual([widgets.edge_gap()] * 3, [w.gapX for w in cfg.widgets])           # eine Spalte
+        self.assertEqual([32 + 40, 32 + 40 + 324, 32 + 40 + 648], [w.gapY for w in cfg.widgets])
+        widgets.arrange(cfg, {"a": 300, "b": 300, "c": 360}, (1920, 1080), widgets.top_edge_for(mon))
+        self.assertEqual(widgets.edge_gap(), cfg.widgets[0].gapX)                              # 360: eine zweite Spalte
+        self.assertEqual(widgets.edge_gap() + 352 + 24, cfg.widgets[2].gapX)
+
+    def test_leiste_unten(self):
+        self.assertEqual(48, widgets.panel_bottom("_NET_WORKAREA(CARDINAL) = 0, 0, 1920, 1032", 1080))
+        self.assertEqual(0, widgets.panel_bottom(WORKAREA, 1080))        # der Bildschirm endet über der Arbeitsfläche
+        self.assertEqual(0, widgets.panel_bottom("_NET_WORKAREA(CARDINAL) = 0, 0, 1920, 100", 1080))   # keine Leiste: etwas anderes
+        self.assertEqual(0, widgets.panel_bottom("", 1080))
+
+    def test_fenster_gehoert_zu_einem_bildschirm(self):
+        mons = bildschirm.parse_monitors(ZWEI)
+        self.assertEqual(0, bildschirm.of_window(mons, 100, 100, 352, 300).index)
+        self.assertEqual(1, bildschirm.of_window(mons, 2700, 100, 352, 300).index)
+        self.assertEqual(0, bildschirm.of_window(mons, 9000, 100, 352, 300).index)   # auf keinem: Hauptbildschirm
+        self.assertIsNone(bildschirm.of_window([], 0, 0, 10, 10))
+
     def test_groesse_aendern(self):
         cfg = widgets.load_config_with_widgets()
         a = widgets.add_widget(cfg, "uebersicht")

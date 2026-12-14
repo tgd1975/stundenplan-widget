@@ -428,8 +428,8 @@ def einst_bildschirm_fehlt(n: int) -> str:
     return f"Bildschirm {n} (nicht angeschlossen)"
 
 
-def einst_bildschirm_zeile(n: int, aufloesung: str, lage: str) -> str:
-    return f"Bildschirm {n} · {aufloesung} · {lage}"
+def einst_bildschirm_zeile(n: int, n_breite: int, n_hoehe: int, lage: str) -> str:
+    return f"Bildschirm {n} · {n_breite} × {n_hoehe} · {lage}"
 
 
 def einst_debug_conky(version: str) -> str:

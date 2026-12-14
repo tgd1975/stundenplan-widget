@@ -284,8 +284,47 @@ class Anordnung(unittest.TestCase):
 
     @staticmethod
     def monitore(eingabe):
-        return [bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"], m["leiste_oben"])
-                for i, m in enumerate(eingabe)]
+        """Aus dem Arbeitsbereich [x, y, Breite, Höhe] folgen die Leisten oben und unten (Linux kennt nur diese)."""
+        out = []
+        for i, m in enumerate(eingabe):
+            ax, ay, ab, ah = m["arbeitsbereich"]
+            assert (ax, ab) == (m["x"], m["breite"])
+            out.append(bildschirm.Monitor(i, m["breite"], m["hoehe"], m["x"], m["y"], m["haupt"], m["skalierung"],
+                                          ay - m["y"], m["y"] + m["hoehe"] - (ay + ah)))
+        return out
+
+    @staticmethod
+    def kern(layout, seite, spalten, groessen, wa, rand):
+        """Die Rechnung des Kerns, unabhängig von der Referenz nachgeschrieben (wie windows/src/Layout.cs, Arranger.Arrange):
+        linke obere Ecken der Fenster auf dem Arbeitsbereich wa = (x, y, Breite, Höhe); Rand und Abstand gleich (rand)."""
+        wx, wy, ww, wh = wa
+        n = len(groessen)
+        if layout == "frei":
+            return None
+        xs, ys = [0] * n, [0] * n
+        if layout == "spalte":
+            x = y = col_w = 0
+            for i, (b, h) in enumerate(groessen):
+                if y > 0 and rand + y + h > wh - rand:   # kein Platz mehr unten: neue Spalte
+                    x, y, col_w = x + col_w + rand, 0, 0
+                xs[i], ys[i] = x, y
+                y += h + rand
+                col_w = max(col_w, b)
+        elif n:
+            cols = n if layout == "zeile" else max(1, spalten)
+            cols = max(1, min(cols, (ww - 2 * rand + rand) // (max(b for b, _ in groessen) + rand)))
+            breit = [max(groessen[i][0] for i in range(c, n, cols)) for c in range(min(cols, n))]
+            hoch = [max(groessen[r * cols + k][1] for k in range(cols) if r * cols + k < n) for r in range((n + cols - 1) // cols)]
+            for i in range(n):
+                r, c = divmod(i, cols)
+                xs[i], ys[i] = sum(breit[:c]) + rand * c, sum(hoch[:r]) + rand * r
+        gesamt = max((xs[i] + groessen[i][0] for i in range(n)), default=0)
+        out = []
+        for i, (b, h) in enumerate(groessen):
+            links = (wx + rand + xs[i] if seite == "links" else wx + (ww - gesamt) // 2 + xs[i] if seite == "mitte"
+                     else wx + ww - rand - xs[i] - b)
+            out.append([links, wy + rand + ys[i]])
+        return out
 
     def test_bereich_der_groesse(self):
         b = self.doc["groesse"]["bereich"]
@@ -304,9 +343,11 @@ class Anordnung(unittest.TestCase):
             with self.subTest(f=f):
                 self.assertEqual(f["ergebnis"], konfig.scaled(f["wert"], f["prozent"]))
                 # unabhängig nachgerechnet: ab .5 aufwärts
-                self.assertEqual(int(decimal.Decimal(f["wert"] * f["prozent"]) / 100 + decimal.Decimal("0.5")), f["ergebnis"])
+                betrag = int(decimal.Decimal(abs(f["wert"]) * f["prozent"]) / 100 + decimal.Decimal("0.5"))
+                self.assertEqual(-betrag if f["wert"] < 0 else betrag, f["ergebnis"])   # negativ: gespiegelt
         self.assertEqual({80, 100, 130}, {f["prozent"] for f in faelle})
         self.assertTrue(all(f["ergebnis"] == f["wert"] for f in faelle if f["prozent"] == 100))   # 100 % ändert nichts
+        self.assertTrue(any(f["wert"] < 0 for f in faelle))
 
     def test_bildschirme(self):
         for f in abschnitt(self.doc, "bildschirme", 10):
@@ -338,6 +379,36 @@ class Anordnung(unittest.TestCase):
                 self.assertEqual((e["bildschirm"], e["gefunden"], e["rand"]),
                                  (bildschirm.number(mons, wirksam), gefunden, konfig.scaled(24, wirksam.scale)))
                 self.assertEqual(e["ecken"], None if ecken is None else [list(x) for x in ecken])
+
+    def test_anordnung_gegen_den_kern(self):
+        """Jede Ecke stimmt mit der unabhängig nachgeschriebenen Rechnung des Kerns auf dem Arbeitsbereich überein."""
+        for f in abschnitt(self.doc, "anordnung", 25):
+            with self.subTest(f["name"]):
+                mons = self.monitore(f["bildschirme"])
+                wirksam, _ = bildschirm.choose(mons, f["gespeichert"])
+                m = f["bildschirme"][mons.index(wirksam)]
+                rand = konfig.scaled(24, wirksam.scale)
+                erwartet = self.kern(f["layout"], f["seite"], f["spalten"], f["fenster"], m["arbeitsbereich"], rand)
+                self.assertEqual(erwartet, f["ergebnis"]["ecken"] if f["layout"] != "frei" else None)
+
+    def test_abstecken_und_anstecken(self):
+        for f in abschnitt(self.doc, "abstecken", 2):
+            with self.subTest(f["name"]):
+                for schritt in f["schritte"]:
+                    mons = self.monitore(schritt["bildschirme"])
+                    wirksam, gefunden = bildschirm.choose(mons, f["gespeichert"])
+                    e = schritt["ergebnis"]
+                    self.assertEqual((e["bildschirm"], e["gefunden"]), (bildschirm.number(mons, wirksam), gefunden))
+                    self.assertEqual(f["gespeichert"], e["gespeichert_danach"])   # die Einstellung bleibt, wie sie war
+                self.assertTrue(f["schritte"][0]["ergebnis"]["gefunden"])      # angesteckt: gefunden
+                self.assertFalse(f["schritte"][1]["ergebnis"]["gefunden"])     # abgesteckt: Hauptbildschirm
+                self.assertEqual(f["schritte"][0]["ergebnis"], f["schritte"][2]["ergebnis"])   # angesteckt: wieder da
+
+    def test_fenster_gehoert_zu_einem_bildschirm(self):
+        for f in abschnitt(self.doc, "zuordnung", 5):
+            with self.subTest(f["name"]):
+                mons = self.monitore(f["bildschirme"])
+                self.assertEqual(f["ergebnis"]["bildschirm"], bildschirm.number(mons, bildschirm.of_window(mons, *f["fenster"])))
 
     def test_anordnung_ueberlappt_nie_und_bleibt_im_bildschirm(self):
         """Unabhängig vom Erwarteten: die Fenster liegen im Bildschirm (außer bei sehr vielen) und lassen mindestens den Rand

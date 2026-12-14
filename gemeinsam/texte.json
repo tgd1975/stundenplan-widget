@@ -312,7 +312,7 @@
   "einst_bildschirm_fehlt_hinweis": {"linux+mac+windows": "Solange er fehlt, ordnen die Widgets auf dem Hauptbildschirm an."},
   "einst_bildschirm_haupt": {"linux+mac+windows": "Hauptbildschirm"},
   "einst_bildschirm_hinweis": {"linux+mac+windows": "Zeile, Spalte und Block ordnen auf diesem Bildschirm an."},
-  "einst_bildschirm_zeile": {"linux+mac+windows": "Bildschirm {n} · {aufloesung} · {lage}"},
+  "einst_bildschirm_zeile": {"linux+mac+windows": "Bildschirm {n} · {n_breite} × {n_hoehe} · {lage}"},
   "einst_breite_neuer_widgets": {"mac+windows": "Breite neuer Widgets"},
   "einst_conky_fehlt": {"linux": "Conky fehlt"},
   "einst_conky_fehlt_toast": {"linux": "Conky fehlt oder keine grafische Sitzung"},

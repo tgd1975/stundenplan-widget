@@ -190,6 +190,16 @@ def panel_height(workarea: str, monitor_y: int) -> Optional[int]:
     return inset if 0 <= inset <= MAX_PANEL else None
 
 
+def workarea() -> str:
+    """Ausgabe von `xprop -root _NET_WORKAREA` (leer, wenn xprop oder die Sitzung fehlt)."""
+    if not shutil.which("xprop"):
+        return ""
+    try:
+        return subprocess.run(["xprop", "-root", "_NET_WORKAREA"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
 def top_edge(mon: Optional[bildschirm.Monitor] = None) -> int:
     """gap_y oben. Conky rechnet es vom Bildschirm, nicht von der Arbeitsfläche (die Leiste des Desktops würde
     überdeckt; gemessen mit Conky 1.22): Leistenhöhe + Rand, sichtbar 24 px (mal die Skalierung des Bildschirms) unter der
@@ -198,16 +208,27 @@ def top_edge(mon: Optional[bildschirm.Monitor] = None) -> int:
     meldet der Desktop keine Leiste (Wayland-Compositor ohne Angaben an XWayland), bleibt es bei EDGE_TOP."""
     mon = mon or bildschirm.main_monitor(bildschirm.monitors())
     percent = mon.scale if mon else 100
-    if mon and shutil.which("xprop"):
-        try:
-            out = subprocess.run(["xprop", "-root", "_NET_WORKAREA"], capture_output=True, text=True,
-                                 timeout=3).stdout
-        except (OSError, subprocess.SubprocessError):
-            out = ""
-        inset = panel_height(out, mon.y)
+    if mon:
+        inset = panel_height(workarea(), mon.y)
         if inset:
             return inset + edge_gap(percent)
     return konfig.scaled(EDGE_TOP, percent)
+
+
+def panel_bottom(workarea_text: str, monitor_bottom: int) -> int:
+    """Höhe der Leiste unten aus _NET_WORKAREA: untere Kante des Bildschirms minus untere Kante der Arbeitsfläche; 0 ohne
+    Leiste, bei fehlendem Wert oder wenn der Wert nicht zu einer Leiste passt (die Arbeitsfläche ist eine für alle
+    Bildschirme: bei einem Bildschirm, der nicht ganz unten liegt, kommt eine negative Zahl heraus)."""
+    nums = [int(n) for n in re.findall(r"-?\d+", workarea_text.partition("=")[2])]
+    if len(nums) < 4:
+        return 0
+    inset = monitor_bottom - (nums[1] + nums[3])
+    return inset if 0 <= inset <= MAX_PANEL else 0
+
+
+def bottom_edge(mon: Optional[bildschirm.Monitor]) -> int:
+    """Höhe der Leiste unten (Taskleiste) des Bildschirms: so viel weniger Höhe steht den Widgets zur Verfügung."""
+    return panel_bottom(workarea(), mon.y + mon.height) if mon else 0
 
 
 def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, top: Optional[int] = None,
@@ -215,14 +236,16 @@ def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, t
     """Position aller Widgets nach cfg.layout. Conky rechnet je Ecke vom Rand aus; bei „mitte“ von der
     Bildschirmmitte, dabei schiebt ein positives gap_x nach links. Passt eine Zeile oder ein Block nicht in die Breite
     oder eine Spalte nicht in die Höhe des Bildschirms, bricht sie um – sonst schöbe Conky die Fenster übereinander.
-    screen: Breite und Höhe des Bildschirms, auf dem angeordnet wird (der Rechenkern bekommt nur dieses Rechteck);
-    top: Abstand zu dessen oberer Kante (Leiste + Rand, siehe top_edge), sonst EDGE_TOP.
+    screen: Breite und Höhe des Bildschirms, auf dem angeordnet wird, ohne eine Leiste unten (der Rechenkern bekommt nur
+    dieses Rechteck);
+    top: Abstand zu dessen oberer Kante (Leiste + Rand + Versatz von Conky, siehe top_edge), sonst EDGE_TOP.
     percent: Skalierung dieses Bildschirms: Abstand zum Rand und zwischen den Widgets wachsen mit (die Widgets haben
     ihre eigene Größe, w.scale)."""
     ws = cfg.widgets or []
     if cfg.layout == "frei" or not ws:
         return
-    edge, gap = edge_gap(percent), slot_gap(percent)   # die Werte dieses Bildschirms
+    edge, gap = edge_gap(percent), slot_gap(percent)   # gap_x und gap_y zum Rand (mit Versatz), Abstand der Widgets
+    rand = konfig.scaled(RAND, percent)                # der sichtbare Rand: nach ihm richtet sich, was noch passt
     top = konfig.scaled(EDGE_TOP, percent) if top is None else top
     side = cfg.layoutSide if cfg.layoutSide in SIDES else konfig.SIDE_RECHTS
     corner = {konfig.SIDE_RECHTS: "top_right", konfig.SIDE_LINKS: "top_left", konfig.SIDE_MITTE: "top_middle"}[side]
@@ -233,7 +256,7 @@ def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, t
     if cfg.layout == "spalte":
         x = y = col_w = 0
         for i in range(len(ws)):
-            if y and sh and top + y + hs[i] > sh - edge:
+            if y and sh and (top - CONKY_VERSATZ) + y + hs[i] > sh - rand:   # untere Kante des Fensters gegen Rand unten
                 x, y, col_w = x + col_w + gap, 0, 0
             cells.append((x, y))
             y += hs[i] + gap
@@ -241,7 +264,7 @@ def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, t
     else:
         cols = len(ws) if cfg.layout == "zeile" else max(1, cfg.layoutColumns)
         if sw:   # Zeile und Block: höchstens so viele Spalten, wie in die Breite passen
-            cols = max(1, min(cols, (sw - 2 * edge + gap) // (max(outer) + gap)))
+            cols = max(1, min(cols, (sw - 2 * rand + gap) // (max(outer) + gap)))
         col_w = [max(outer[i] for i in range(c, len(ws), cols)) for c in range(min(cols, len(ws)))]
         row_h = [max(hs[r:r + cols]) for r in range(0, len(ws), cols)]
         for i in range(len(ws)):
@@ -263,7 +286,7 @@ def arranged_windows(layout: str, side: str, columns: int, sizes: List[tuple], m
     Conky (CONKY_VERSATZ), den hier erst arrange() hineinrechnet und diese Funktion wieder abzieht."""
     cfg = konfig.Config(layout=layout, layoutSide=side, layoutColumns=columns)
     ws = cfg.widgets = [konfig.Widget(f"w{i}", width=b - conky.window_extra(konfig.SCALE_DEFAULT)[0]) for i, (b, _) in enumerate(sizes)]
-    arrange(cfg, {w.name: h for w, (_, h) in zip(ws, sizes)}, (mon.width, mon.height), top_edge_for(mon), mon.scale)
+    arrange(cfg, {w.name: h for w, (_, h) in zip(ws, sizes)}, (mon.width, mon.height - mon.inset_bottom), top_edge_for(mon), mon.scale)
     if layout == "frei" or not ws:
         return None if layout == "frei" else []
     out = []
@@ -316,7 +339,7 @@ def arrange_files(cfg: konfig.Config, states: Optional[dict] = None, now_: Optio
         mon = chosen_monitor(work)
         head = mon.index if mon else 0
         arrange(work, {w.name: widget_height(work, states, w, t) for w in work.widgets},
-                (mon.width, mon.height) if mon else None, top_edge(mon), mon.scale if mon else 100)
+                (mon.width, mon.height - bottom_edge(mon)) if mon else None, top_edge(mon), mon.scale if mon else 100)
         changed = []
         for w in work.widgets:
             try:

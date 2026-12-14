@@ -82,9 +82,9 @@ namespace StundenplanWidget
         public const string EinstBildschirmFehltHinweis = "Solange er fehlt, ordnen die Widgets auf dem Hauptbildschirm an.";
         public const string EinstBildschirmHaupt = "Hauptbildschirm";
         public const string EinstBildschirmHinweis = "Zeile, Spalte und Block ordnen auf diesem Bildschirm an.";
-        public static string EinstBildschirmZeile(int n, string aufloesung, string lage)
+        public static string EinstBildschirmZeile(int n, int n_breite, int n_hoehe, string lage)
         {
-            return "Bildschirm " + n.ToString() + " · " + aufloesung + " · " + lage;
+            return "Bildschirm " + n.ToString() + " · " + n_breite.ToString() + " × " + n_hoehe.ToString() + " · " + lage;
         }
         public const string EinstBreiteNeuerWidgets = "Breite neuer Widgets";
         public const string EinstDateifilterJson = "JSON-Datei (*.json)";

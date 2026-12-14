@@ -22,7 +22,8 @@ gemeinsam/
                        Einstellung für jeden Tag das aktive Design und Schmuckbild (als Zeiträume)
     anordnung.json     Größe und Bildschirme (Desktop): `groesse` (normieren, Pixel runden), `bildschirme` (Auswahl
                        des Bildschirms aus dem Schlüssel, Lage, fehlender Bildschirm) und `anordnung` (Ecken der Widgets
-                       je Anordnung, Bildschirm und Maßstab) – Regeln in `docs/DESIGN.md`, „Größe und Bildschirme“
+                       je Anordnung, Bildschirm und Maßstab; der Bildschirm mit seinem `arbeitsbereich` ohne Leisten), `abstecken`
+                       (Bildschirm weg und wieder da) und `zuordnung` (zu welchem Bildschirm ein Fenster bei „Frei“ gehört) – Regeln in `docs/DESIGN.md`, „Größe und Bildschirme“
     diagnose.json      Testfälle der Anonymisierung (SI-7)
     webuntis/          Rohantworten von WebUntis (timetable.json, timegrid.json)
 ```

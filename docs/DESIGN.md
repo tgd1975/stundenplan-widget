@@ -234,13 +234,21 @@ Windows, Mac und Linux. Die Regeln rechnet die Python-Referenz (`linux/konfig.py
   entstehen in Standardmaßen, erst dann wird skaliert.
 - **Runden** (`scaled`, Fälle `groesse.pixel`): Wert × Prozent ÷ 100, Halbes nach oben, bei negativen Werten
   gespiegelt; Ergebnis ganze Pixel.
+- **Fenstergröße auf dem Schreibtisch:** Grundbreite × Größe des Widgets × Maßstab des Bildschirms, auf dem es steht
+  (Windows: die Skalierung dieses Bildschirms, Mac: Punkte; Linux: immer 100). Rand und Abstand zwischen Widgets sind
+  24 px × Maßstab des Bildschirms und werden nicht noch einmal mit der Größe des Widgets skaliert.
+- **Umbruch:** eine Spalte bricht um, wenn die untere Kante des nächsten Fensters tiefer läge als die untere Kante des
+  Arbeitsbereichs minus Rand (der Rand oben steht schon in der Lage des Fensters); eine Zeile oder ein Block bricht um,
+  sobald die Fenster mit Abständen und dem Rand links und rechts nicht mehr in die Breite des Arbeitsbereichs passen, mit
+  höchstens so vielen Spalten, wie hineinpassen. Der Arbeitsbereich ist der Bildschirm ohne Leisten (Fälle: `arbeitsbereich`).
 - **Bildschirm der Anordnung:** Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (Vorgabe Hauptbildschirm),
   mit dessen Arbeitsbereich (ohne Leiste und Dock) und dessen Maßstab; Rand (24 px) und Abstand wachsen mit dem Maßstab
   des Bildschirms. „Frei“: jedes Widget bleibt, wo es ist; liegt es auf keinem Bildschirm, kommt es auf den
   Hauptbildschirm. Der Kern `arrange` bekommt nur das richtige Rechteck.
 - **Bildschirm-Schlüssel** (`bildschirm.key`): `<Breite>x<Höhe><±x><±y>` in Pixeln, die Lage der linken oberen Ecke
   relativ zur linken oberen Ecke des Hauptbildschirms, zum Beispiel `2560x1440+1920+0` oder `1920x1080-1920+0`. Zwei
-  gleiche Monitore unterscheiden sich durch die Lage. Der Hauptbildschirm steht als leerer Text (`""`). Nummer 1 ist der
+  gleiche Monitore unterscheiden sich durch die Lage. Einheit ist die des Systems für die Lage der Bildschirme (Linux und Windows: Pixel des Desktops, Mac: Punkte); y wächst nach
+  unten – der Mac dreht seine nach oben wachsende y-Achse um, bevor er den Schlüssel bildet. Der Hauptbildschirm steht als leerer Text (`""`). Nummer 1 ist der
   Hauptbildschirm, die übrigen zählen in der Reihenfolge des Systems; die Nummer (`screenNr`) steht nur als Hinweis für die
   Anzeige „Bildschirm 2“, gewählt wird nach dem Schlüssel.
 - **Bildschirm fehlt** (abgesteckt, andere Auflösung): die Widgets stehen auf dem Hauptbildschirm. Die Einstellung bleibt
@@ -318,8 +326,7 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   (ein DPI für alle); der Kern rechnet andere Maßstäbe (Fälle), Linux nutzt sie nicht. Die Bildschirme kommen aus
   `xrandr --listmonitors` (Conky `xinerama_head`), die Leiste aus `_NET_WORKAREA` (ein Rechteck für alle Bildschirme,
   berücksichtigt wird nur der obere Rand). Unter Wayland sieht Linux nur, was XWayland meldet; ohne Angabe gilt der
-  Hauptbildschirm. Linux rechnet in Abständen zum Rand des Conky-Fensters und bricht deshalb bis zu 32 px früher
-  um als Windows und Mac (die Fälle meiden diese Grenze). Es gibt kein Menü je Widget (Conky-Fenster sind Dock-Fenster
+  Hauptbildschirm. Es gibt kein Menü je Widget (Conky-Fenster sind Dock-Fenster
   ohne Bedienung): die Größe stellt ein Zahlenfeld (70 bis 130, Schritt 5) im Reiter Widgets ein, „Größer“, „Kleiner“ und „100 %“ gibt es
   nicht; Linux speichert sofort
   und hat deshalb keine Knöpfe „Speichern“ und „Abbrechen“ unter den Reitern.
