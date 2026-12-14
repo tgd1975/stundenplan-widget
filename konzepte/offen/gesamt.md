@@ -1,8 +1,8 @@
 # Gesamtumsetzung: echte Windows-Widgets, Größe und Bildschirme, Sperrbildschirm, Abdeckung
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
-Umsetzung freigegeben („umsetzen“). Läuft: Welle 1 – GU-1 (Windows-Probe), GU-6
-(Größe und Bildschirme: Regeln und Linux). Fertig: GU-2 (Windows auf .NET 8). Schritte in `TODO.md` (TD-93 bis TD-104).
+Umsetzung freigegeben („umsetzen“). Läuft: Welle 1 – GU-1 (Windows-Probe). Fertig: GU-2 (Windows auf .NET 8) und
+GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
 (TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines

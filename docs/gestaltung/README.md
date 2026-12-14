@@ -265,11 +265,13 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
 
 | Seite | Inhalt |
 | --- | --- |
-| Zugänge | Liste der Zugänge; „Zugang hinzufügen“, Schule suchen, Benutzername, Passwort, „Prüfen und speichern“ |
-| Kinder | je Kind „Anzeigename“ und „Geburtstag“ (TT.MM. oder TT.MM.JJJJ) |
-| Anzeige | Kürzel statt Namen, Lehrkraft anzeigen, neu laden alle … Minuten; Design und Fest |
-| Widgets | was die Plattform an Widgets verwaltet (Linux: anlegen, Anordnung, Höhe; Android/iPhone/Mac: über das System) |
-| Info | Version, Beschreibung, Links, Lizenz; **Fehlerbehandlung** mit den Versionen (kopieren) und **Diagnose erstellen …** |
+| Zugänge | Liste der Zugänge; „Zugang hinzufügen“, Schule suchen, Benutzername, Passwort, „Prüfen und speichern“; je Kind „Anzeigename“ und „Geburtstag“ (TT.MM. oder TT.MM.JJJJ) |
+| Widgets | die Widgets: anlegen, Reihenfolge, Inhalt, Kind, Höhe, **Größe** (70 bis 130 %), Hintergrund |
+| Anordnung | Frei, Zeile, Spalte, Block, Ausrichtung; **Bildschirm** der Anordnung |
+| Darstellung | Design und Fest |
+| Allgemein | Kürzel statt Namen, Lehrkraft anzeigen, neu laden alle … Minuten; Info (Version, Beschreibung, Links, Lizenz; **Fehlerbehandlung** mit den Versionen (kopieren) und **Diagnose erstellen …**); Ordner der Dateien (Linux) |
+
+Die fünf Reiter stehen in dieser Reihenfolge auf Linux, Windows und Mac (Android und iPhone behalten ihre Seiten).
 
 - **Texte:** Du-Form, ganze Sätze ohne Ausrufezeichen; ein Fehler sagt, was passiert ist und was zu
   tun ist („Benutzername oder Passwort falsch.“). Das Passwort wird nie angezeigt; der Hinweis
@@ -281,6 +283,9 @@ soll sich bedienen wie jede andere App der Plattform und trotzdem zum Projekt ge
   Die Auswahl heißt auf Windows und Mac „Frei (jedes Widget, wo du es hinziehst)“, unter Linux
   „Frei (bleibt stehen)“, weil sich Conky-Widgets nicht ziehen lassen. Der
   Hinweis, dass das Ziehen mit der Maus die Anordnung auf „Frei“ stellt, entfällt unter Linux.
+
+- **Abweichung: Größe auf Android und iPhone.** Dort gibt es keine Größe je Widget; die Größe bestimmt das System
+  (Raster, Schriftgröße, Widget-Größe auf dem Startbildschirm).
 
 Stand: Linux folgt dem (`linux/einstellungen.py`). Windows und Mac heißen noch „Zugänge &
 Einstellungen“; die Begriffe dort werden beim nächsten Umbau angeglichen.

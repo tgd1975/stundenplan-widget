@@ -326,7 +326,7 @@ def cmd_add_widget(args):
     if cfg.nicht_speichern:   # Einstellungen gerade nicht lesbar (Hinweis steht schon auf stderr): nichts tun
         return 1
     widget = konfig.WIDGET_NAMES[konfig.WIDGETS[args.widget]]
-    opts = dict(width=args.width, font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height),
+    opts = dict(width=args.width, scale=konfig.norm_scale(args.groesse), font=args.font, rotate=args.rotate, theme=args.theme, height=max(0, args.height),
                 sections=konfig.parse_sections(args.bereiche), compact=args.kompakt or konfig.compact_default(widget), overdue=args.ueberfaellig,
                 hideExcused=u.hide_days(args.entschuldigte_ausblenden, u.HIDE_EXCUSED_DAYS),
                 hideRead=u.hide_days(args.gelesene_ausblenden, u.HIDE_READ_DAYS))
@@ -508,6 +508,7 @@ def main(argv=None):
     a.add_argument("--position", default="top_right", choices=list(widgets.POSITIONS))
     a.add_argument("--gap", type=int, nargs=2, metavar=("X", "Y"), help="Abstand zum Rand (sonst erster freier Platz)")
     a.add_argument("--width", type=int, default=320)
+    a.add_argument("--groesse", type=int, default=konfig.SCALE_DEFAULT, help="Größe in Prozent (70 bis 130 in 5er-Schritten)")
     a.add_argument("--font", default="DejaVu Sans")
     a.add_argument("--rotate", type=int, default=20)
     a.add_argument("--theme", default=konfig.THEME_DUNKEL, choices=sorted(conky.THEMES))

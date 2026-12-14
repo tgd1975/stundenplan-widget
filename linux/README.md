@@ -54,7 +54,7 @@ Kein root nötig (außer für die Paketinstallation).
 
 ## Design und Feste
 
-Im Fenster unter **Anzeige** (Design, Feste) und **Kinder** (Geburtstage):
+Im Fenster unter **Darstellung** (Design, Feste) und **Zugänge** (Geburtstage der Kinder):
 - Design: Standard, Jahreszeiten (Farben und Schmuck wechseln: ❄ Winter, Blume, Sonne, Blatt) oder eine
   Farbvorlage – Weltraum, Ozean, Dschungel, Einhorn, Lava, Goth (auch bei einem hellen Widget schwarz).
 - Ein Fest nach Wahl (höchstens eines, zu jedem Design): Weihnachten (Advent bis 6. Jänner), Chanukka (Leuchter mit
@@ -62,19 +62,27 @@ Im Fenster unter **Anzeige** (Design, Feste) und **Kinder** (Geburtstage):
   um ±1–2 Tage verschieben, weil der Beginn von der Mondsichtung abhängt.
 - Geburtstage der Kinder: am Geburtstag Ballons. Silvester und Neujahr: Feuerwerk.
 
-Widgets mit hellem Hintergrund (im Fenster unter **Widgets**, oder `--theme hell`) bekommen die
+Widgets mit hellem Hintergrund (im Fenster im Reiter **Widgets**, oder `--theme hell`) bekommen die
 passenden dunkleren Akzentfarben.
 
 ## Einstellungen
 
 Das Fenster **Stundenplan-Widget** (App-Menü, oder `python3 ~/.local/share/stundenplan-widget/einstellungen.py`):
 
-| Seite | Inhalt |
+| Reiter | Inhalt |
 |---|---|
-| Zugänge | hinzufügen (Schulsuche, Anmeldung wird geprüft), ändern, entfernen |
-| Kinder | Anzeigename im Widget, Geburtstag |
-| Anzeige | Kürzel, Lehrkraft, wie oft neu laden; Design und Fest; Anordnung der Widgets; Ordner der Dateien |
-| Widgets | Reihenfolge (↑ ↓ oder am Griff ziehen); je Widget Inhalt, Kind, beim Sammel-Widget die Bereiche (mindestens einer), Ecke oder Platz, Höhe, heller oder dunkler Hintergrund, entfernen |
+| Zugänge | hinzufügen (Schulsuche, Anmeldung wird geprüft), ändern, entfernen; je Kind Anzeigename im Widget und Geburtstag |
+| Widgets | Reihenfolge (↑ ↓ oder am Griff ziehen); je Widget Inhalt, Kind, beim Sammel-Widget die Bereiche (mindestens einer), Ecke oder Platz, Höhe, **Größe** (70 bis 130 %, Schritt 5; `--groesse` bei `add-widget`), heller oder dunkler Hintergrund, entfernen |
+| Anordnung | Frei, Zeile, Spalte, Block, Ausrichtung, Spalten; **Bildschirm**, auf dem angeordnet wird (Vorgabe: Hauptbildschirm) |
+| Darstellung | Design und Fest |
+| Allgemein | Kürzel, Lehrkraft, wie oft neu laden; Info; Ordner der Dateien |
+
+**Größe:** Schrift, Zeilen, Abstände und Breite wachsen gemeinsam; was in der Zeile steht und wo sie umbricht, bleibt
+gleich. Conky kennt nur ganze Punkte: die Schrift wird auf ganze Punkte gerundet. **Bildschirm:** aus
+`xrandr --listmonitors` (Conky `xinerama_head`); Schlüssel aus Auflösung und Lage zum Hauptbildschirm. Fehlt der gewählte
+Bildschirm, stehen die Widgets auf dem Hauptbildschirm und kehren zurück, wenn er wieder da ist. Bei **Frei** behält jedes
+Widget seinen Platz, der Bildschirm gilt für alle Widgets (Conky-Fenster lassen sich nicht ziehen, es gibt keinen Bildschirm
+je Widget). Unter Wayland gilt, was XWayland meldet, sonst der Hauptbildschirm.
 
 Jede Änderung gilt sofort, auch nach `setup` im Terminal. Der Knopf oben links lädt die Daten
 sofort neu.
@@ -118,7 +126,7 @@ Bildschirm, nicht von der Arbeitsfläche. Das Skript liest die Höhe der Leiste 
 | Spalte | alle untereinander, rechts, links oder mittig; zu hoch: weiter in einer zweiten Spalte |
 | Block | Raster mit wählbarer Spaltenzahl, zeilenweise gefüllt; zu breit: weniger Spalten (wie bei der Zeile) |
 
-Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (Seite „Widgets“: ↑ ↓ oder am Griff ziehen).
+Zeile, Spalte und Block ordnen in der Reihenfolge der Liste an (Reiter „Widgets“: ↑ ↓ oder am Griff ziehen).
 
 **Höhe:** je Widget fest (in px; was nicht hineinpasst, wird gekürzt: „+ 3 weitere“) oder so
 hoch wie der Inhalt. Für Spalte und Block berechnet das Skript die Höhe aus dem Inhalt, bei

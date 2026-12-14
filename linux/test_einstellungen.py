@@ -16,6 +16,14 @@ class SettingsApp(unittest.TestCase):
         compile((HERE / "einstellungen.py").read_text("utf-8"), "einstellungen.py", "exec")
 
 
+class Reiter(unittest.TestCase):
+    """Fünf Reiter in der Reihenfolge der Konzeption (ANE-2), mit den Texten aus gemeinsam/texte.json."""
+
+    def test_reihenfolge_und_namen(self):
+        self.assertEqual(["zugaenge", "widgets", "anordnung", "darstellung", "allgemein"], [k for k, _, _ in ui.SEITEN])
+        self.assertEqual(["Zugänge", "Widgets", "Anordnung", "Darstellung", "Allgemein"], [t for _, t, _ in ui.SEITEN])
+
+
 class Info(unittest.TestCase):
     """Texte der Info und Farben des Einstellungsfensters (ohne Fenster; GTK nur, wo es da ist)."""
 

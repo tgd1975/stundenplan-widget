@@ -56,25 +56,28 @@ Das Widget „Übersicht“ startet ab jetzt bei jeder Anmeldung.
 
 ## So stellst du alles ein
 
-Öffne im App-Menü **Stundenplan-Widget**. Das Fenster hat vier Seiten:
+Öffne im App-Menü **Stundenplan-Widget**. Das Fenster hat fünf Reiter:
 
-- **Zugänge:** hinzufügen, ändern und entfernen. Beim Hinzufügen prüft **Prüfen und speichern** die
-  Anmeldung.
-- **Kinder:** Anzeigename und Geburtstag
-- **Anzeige:** Kürzel, Lehrkraft, Design und Fest, Anordnung der Widgets
-- **Widgets:** weitere Widgets und ihre Reihenfolge
+- **Zugänge:** hinzufügen, ändern und entfernen, dazu Anzeigename und Geburtstag der Kinder. Beim
+  Hinzufügen prüft **Prüfen und speichern** die Anmeldung.
+- **Widgets:** weitere Widgets, ihre Reihenfolge und die **Größe** jedes Widgets
+- **Anordnung:** wie die Widgets stehen und auf welchem Bildschirm
+- **Darstellung:** Design und Fest
+- **Allgemein:** Kürzel, Lehrkraft, Neu laden, Info und die Ordner der Dateien
 
 Jede Änderung gilt sofort, auch in Widgets, die gerade laufen. Mit dem Knopf ⟳ oben links lädst du
 die Daten sofort neu.
 
-![Einstellungsfenster, Seite Widgets: die Liste der Widgets, das erste aufgeklappt](../assets/bilder/linux-einstellung_widgets-standard-hell.png#only-light){ width="520" }
-![Einstellungsfenster, Seite Widgets: die Liste der Widgets, das erste aufgeklappt](../assets/bilder/linux-einstellung_widgets-standard-dunkel.png#only-dark){ width="520" }
+![Einstellungsfenster, Reiter Widgets: die Liste der Widgets, das erste aufgeklappt](../assets/bilder/linux-einstellung_widgets-standard-hell.png#only-light){ width="520" }
+![Einstellungsfenster, Reiter Widgets: die Liste der Widgets, das erste aufgeklappt](../assets/bilder/linux-einstellung_widgets-standard-dunkel.png#only-dark){ width="520" }
 
 ## So ordnest du die Widgets an
 
-Auf der Seite **Widgets** legst du weitere Widgets an. Du wählst Inhalt, Kind, Höhe und einen
-hellen oder dunklen **Hintergrund**. Die Reihenfolge änderst du mit ↑ ↓ oder indem du ein Widget am
-Griff links auf einen anderen Platz ziehst. Auf der Seite **Anzeige** wählst du die **Anordnung**
+Im Reiter **Widgets** legst du weitere Widgets an. Du wählst Inhalt, Kind, Höhe, **Größe** (70 bis
+130 Prozent, in Fünferschritten) und einen hellen oder dunklen **Hintergrund**. Die Größe ändert
+Schrift, Zeilen, Abstände und Breite gemeinsam; was in der Zeile steht und wo sie umbricht, bleibt
+gleich. Die Reihenfolge änderst du mit ↑ ↓ oder indem du ein Widget am
+Griff links auf einen anderen Platz ziehst. Im Reiter **Anordnung** wählst du die **Anordnung**
 für alle:
 
 - **Frei (bleibt stehen):** Die Widgets bleiben, wo sie sind. Ein neues Widget bekommt den ersten
@@ -85,12 +88,17 @@ für alle:
 
 Bei Zeile, Spalte und Block wählst du auch die **Ausrichtung**: rechts, links oder mittig.
 
+Mit mehreren Bildschirmen wählst du im Reiter **Anordnung** auch den **Bildschirm**, auf dem Zeile,
+Spalte und Block anordnen (Vorgabe: der Hauptbildschirm). Ist er nicht angeschlossen, stehen die
+Widgets so lange auf dem Hauptbildschirm; sie kehren zurück, sobald er wieder da ist. Unter Wayland
+sieht Linux nur, was XWayland meldet; ohne Angabe gilt der Hauptbildschirm.
+
 Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 px. Oben bleibt die Leiste deines
 Desktops frei. Passt eine Zeile, eine Spalte oder ein Block nicht auf den Bildschirm, geht sie in
 einer zweiten Zeile oder Spalte weiter. Der Block hat dann weniger Spalten.
 
 Wechselst du zu **Frei**, rührt sich kein Widget. Linux kennt kein Ziehen der Widgets mit der Maus.
-Einen anderen Platz wählst du auf der Seite **Widgets** bei **Ecke**.
+Einen anderen Platz wählst du im Reiter **Widgets** bei **Ecke**.
 
 Die **Höhe** kann fest sein. Dann steht am Ende zum Beispiel „+ 3 weitere“. Oder sie richtet sich
 nach dem Inhalt. Dann rücken die Widgets nach.
@@ -131,13 +139,13 @@ Mit `--kompakt` zeigt der Stundenplan jede Stunde in einer Zeile. Das gilt auch 
 Stundenplan im Sammelwidget. Ein neues Sammelwidget legst du immer kompakt an, im Einstellungsfenster
 kannst du es ausschalten. Mit `--ueberfaellig` zeigen die Hausübungen auch die überfälligen der
 letzten 7 Tage. Im Einstellungsfenster sind es die Schalter **Kompakt – eine Zeile je Stunde** und
-**Überfällige Hausübungen zeigen (bis 7 Tage)** der Seite **Widgets**. Mit nur einem Kind fragt das
+**Überfällige Hausübungen zeigen (bis 7 Tage)** im Reiter **Widgets**. Mit nur einem Kind fragt das
 Fenster nicht nach dem Kind. Das Widget bekommt es fest.
 
 Entschuldigte Abwesenheiten verschwinden nach 7 Tagen, gelesene Mitteilungen nach 14 Tagen. Willst
 du das anders, gib `--entschuldigte-ausblenden` oder `--gelesene-ausblenden` an, gefolgt von `3`,
 `7`, `14` oder `0` für nie. Im Einstellungsfenster sind es die Zeilen **Entschuldigte ausblenden**
-und **Gelesene ausblenden** der Seite **Widgets**.
+und **Gelesene ausblenden** im Reiter **Widgets**.
 
 Mit `alle` wechselt das Widget alle 20 Sekunden das Kind, denn Conky reagiert nicht auf Klicks.
 Die Zeit änderst du mit `--rotate`. Übersicht und Mitteilungen wechseln nie. Sie zeigen alle Kinder

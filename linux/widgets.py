@@ -8,6 +8,7 @@ import datetime as dt
 import fcntl
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -20,6 +21,7 @@ import untis as u
 import konfig
 import schluessel
 import abruf
+import bildschirm
 import conky
 import texte
 
@@ -50,29 +52,42 @@ def _side(position: str) -> str:
     return position.rsplit("_", 1)[-1]   # right, left oder middle
 
 
+def edge_gap(percent: int = 100) -> int:
+    """gap_x und gap_y zum Rand: sichtbarer Abstand RAND mal die Skalierung des Bildschirms, dazu der Versatz von Conky."""
+    return konfig.scaled(RAND, percent) + CONKY_VERSATZ
+
+
+def slot_gap(percent: int = 100) -> int:
+    """Sichtbarer Abstand zweier Widgets, mal die Skalierung des Bildschirms."""
+    return konfig.scaled(SLOT_GAP, percent)
+
+
 def _slots(w: konfig.Widget) -> range:
     """Waagrechter Bereich, den ein Widget auf seiner Seite belegt (gap_x bis gap_x + Breite)."""
-    return range(w.gapX, w.gapX + w.width + conky.WINDOW_EXTRA_W + SLOT_GAP)
+    return range(w.gapX, w.gapX + conky.outer_width(w) + SLOT_GAP)
 
 
-def free_gap_x(widgets: List[konfig.Widget], position: str, width: int, ignore: Optional[konfig.Widget] = None) -> int:
+def free_gap_x(widgets: List[konfig.Widget], position: str, width: int, ignore: Optional[konfig.Widget] = None,
+               scale: int = konfig.SCALE_DEFAULT) -> int:
     """Erster freier Platz auf der Seite von position. Widgets einer Seite stehen nebeneinander, nie übereinander:
-    ihre Höhe hängt vom Inhalt ab und ist vorher nicht bekannt."""
+    ihre Höhe hängt vom Inhalt ab und ist vorher nicht bekannt. width: Breite des neuen Widgets (Ausgangswert), scale: seine
+    Größe in Prozent."""
     taken = [_slots(w) for w in widgets if w is not ignore and _side(w.position) == _side(position)]
     x = 0 if _side(position) == "middle" else EDGE_GAP
-    span = width + conky.WINDOW_EXTRA_W + SLOT_GAP
+    span = konfig.window_scaled(width, scale) + conky.window_extra(scale)[0] + SLOT_GAP
     while any(x < r.stop and r.start < x + span for r in taken):
         x = max(r.stop for r in taken if x < r.stop and r.start < x + span)
     return x
 
 
-def default_gap_y(position: str) -> int:
-    return top_edge() if position.startswith("top") else (EDGE_GAP if position.startswith("bottom") else 0)
+def default_gap_y(position: str, mon: Optional[bildschirm.Monitor] = None) -> int:
+    return top_edge(mon) if position.startswith("top") else (EDGE_GAP if position.startswith("bottom") else 0)
 
 
-def move_to_free_place(widgets: List[konfig.Widget], w: konfig.Widget):
-    w.gapX = free_gap_x(widgets, w.position, w.width, ignore=w)
-    w.gapY = default_gap_y(w.position)
+def move_to_free_place(widgets: List[konfig.Widget], w: konfig.Widget, mon: Optional[bildschirm.Monitor] = None):
+    """w auf den ersten freien Platz seiner Seite; mon: der Bildschirm der Anordnung (Vorgabe: der Hauptbildschirm)."""
+    w.gapX = free_gap_x(widgets, w.position, w.width, ignore=w, scale=w.scale)
+    w.gapY = default_gap_y(w.position, mon)
 
 
 def place(widgets: List[konfig.Widget], w: konfig.Widget):
@@ -84,19 +99,21 @@ def place(widgets: List[konfig.Widget], w: konfig.Widget):
 
 
 def widget_height(cfg: konfig.Config, states: dict, w: konfig.Widget, now: dt.datetime) -> int:
-    """Fensterhöhe in px: fest, oder aus dem Inhalt berechnet – bei wechselnden Kindern die größte."""
+    """Fensterhöhe in px: fest, oder aus dem Inhalt berechnet – bei wechselnden Kindern die größte. Beide in der Größe des
+    Widgets (w.scale): die feste Höhe ist wie die Breite ein Ausgangswert."""
     if w.height:
-        return w.height
+        return konfig.window_scaled(w.height, w.scale)
     widget = konfig.WIDGETS.get(w.widget, "overview")
     specs = [w.kind]
     if widget not in konfig.ALL_TOGETHER and cfg.complete:
         kids = abruf.select_kids(abruf.all_kids(cfg, states), w.kind)
         if len(kids) > 1:
             specs = [k.key for k in kids]
+    default = float(conky.font_size(10, w.scale))   # Standardschrift in der Größe des Widgets
     return max(conky.text_height(conky.render(cfg, states, widget, spec, now, w.font, w.width, rotate=10 ** 9,
                                   dark=w.theme != konfig.THEME_HELL, sections=w.sections, one_line=w.compact, overdue=w.overdue,
-                                  hide_excused=w.hideExcused, hide_read=w.hideRead).split("\n")) for spec in specs) + conky.WINDOW_EXTRA_H \
-        + height_corrections().get(w.name, 0)
+                                  hide_excused=w.hideExcused, hide_read=w.hideRead, scale=w.scale).split("\n"), default)
+               for spec in specs) + conky.window_extra(w.scale)[1] + height_corrections().get(w.name, 0)
 
 
 HEIGHTS_FILE_NAME = "hoehen.json"   # im Zwischenspeicher: je Widget Korrektur und zuletzt geschätzte Höhe
@@ -146,17 +163,9 @@ def learn_height(name: str, printed_height: int):
 
 
 def primary_monitor() -> Optional[tuple]:
-    """(Breite, Höhe, x, y) des Hauptbildschirms (an ihm richtet Conky die Widgets aus), None wenn unbekannt."""
-    import re
-    if not shutil.which("xrandr") or not os.environ.get("DISPLAY"):
-        return None
-    try:
-        out = subprocess.run(["xrandr", "--listmonitors"], capture_output=True, text=True, timeout=3).stdout
-    except (OSError, subprocess.SubprocessError):
-        return None
-    mons = re.findall(r"^\s*\d+: \+(\*?)\S+ (\d+)/\d+x(\d+)/\d+\+(-?\d+)\+(-?\d+)", out, re.M)
-    mon = next((m for m in mons if m[0]), mons[0] if mons else None)
-    return tuple(int(v) for v in mon[1:]) if mon else None
+    """(Breite, Höhe, x, y) des Hauptbildschirms (an ihm richtet Conky die Widgets ohne `xinerama_head` aus), None wenn unbekannt."""
+    mon = bildschirm.main_monitor(bildschirm.monitors())
+    return (mon.width, mon.height, mon.x, mon.y) if mon else None
 
 
 def screen_size() -> Optional[tuple]:
@@ -165,10 +174,15 @@ def screen_size() -> Optional[tuple]:
     return mon[:2] if mon else None
 
 
+def chosen_monitor(cfg: konfig.Config) -> Optional[bildschirm.Monitor]:
+    """Der Bildschirm, auf dem angeordnet wird (Einstellung „Bildschirm“): der gewählte, sonst – leer oder abgesteckt – der
+    Hauptbildschirm; None, wenn die Bildschirme nicht zu ermitteln sind."""
+    return bildschirm.choose(bildschirm.monitors(), cfg.screen)[0]
+
+
 def panel_height(workarea: str, monitor_y: int) -> Optional[int]:
     """Höhe der Leiste oben aus _NET_WORKAREA (Ausgabe von xprop: x, y, Breite, Höhe der ersten Arbeitsfläche) und
     der oberen Kante des Hauptbildschirms. None, wenn der Wert fehlt oder nicht zu einer Leiste passt, 0 ohne Leiste."""
-    import re
     nums = [int(n) for n in re.findall(r"-?\d+", workarea.partition("=")[2])]
     if len(nums) < 4:
         return None
@@ -176,61 +190,131 @@ def panel_height(workarea: str, monitor_y: int) -> Optional[int]:
     return inset if 0 <= inset <= MAX_PANEL else None
 
 
-def top_edge() -> int:
+def workarea() -> str:
+    """Ausgabe von `xprop -root _NET_WORKAREA` (leer, wenn xprop oder die Sitzung fehlt)."""
+    if not shutil.which("xprop"):
+        return ""
+    try:
+        return subprocess.run(["xprop", "-root", "_NET_WORKAREA"], capture_output=True, text=True, timeout=3).stdout
+    except (OSError, subprocess.SubprocessError):
+        return ""
+
+
+def top_edge(mon: Optional[bildschirm.Monitor] = None) -> int:
     """gap_y oben. Conky rechnet es vom Bildschirm, nicht von der Arbeitsfläche (die Leiste des Desktops würde
-    überdeckt; gemessen mit Conky 1.22): Leistenhöhe + EDGE_GAP, sichtbar 24 px unter der Leiste. Ist die Höhe nicht zu
-    ermitteln oder meldet der Desktop keine Leiste (Wayland-Compositor ohne Angaben an XWayland), bleibt es bei EDGE_TOP."""
-    mon = primary_monitor()
-    if mon and shutil.which("xprop"):
-        try:
-            out = subprocess.run(["xprop", "-root", "_NET_WORKAREA"], capture_output=True, text=True,
-                                 timeout=3).stdout
-        except (OSError, subprocess.SubprocessError):
-            out = ""
-        inset = panel_height(out, mon[3])
+    überdeckt; gemessen mit Conky 1.22): Leistenhöhe + Rand, sichtbar 24 px (mal die Skalierung des Bildschirms) unter der
+    Leiste. mon: der Bildschirm (Vorgabe: der Hauptbildschirm); die Leiste ist die Differenz zwischen der oberen Kante der
+    Arbeitsfläche (_NET_WORKAREA, für alle Bildschirme eine) und der des Bildschirms. Ist die Höhe nicht zu ermitteln oder
+    meldet der Desktop keine Leiste (Wayland-Compositor ohne Angaben an XWayland), bleibt es bei EDGE_TOP."""
+    mon = mon or bildschirm.main_monitor(bildschirm.monitors())
+    percent = mon.scale if mon else 100
+    if mon:
+        inset = panel_height(workarea(), mon.y)
         if inset:
-            return inset + EDGE_GAP
-    return EDGE_TOP
+            return inset + edge_gap(percent)
+    return konfig.scaled(EDGE_TOP, percent)
 
 
-def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, top: Optional[int] = None):
+def side_insets(workarea_text: str, mon: bildschirm.Monitor) -> tuple:
+    """(links, rechts, unten): Breite und Höhe der Leisten an den anderen drei Kanten aus _NET_WORKAREA – der Abstand zwischen
+    der Kante des Bildschirms und der der Arbeitsfläche. 0 ohne Leiste, bei fehlendem Wert und wenn der Wert nicht zu einer
+    Leiste passt (die Arbeitsfläche ist eine für alle Bildschirme: bei einem Bildschirm, der nicht an ihrer Kante liegt, kommt
+    eine negative Zahl heraus)."""
+    nums = [int(n) for n in re.findall(r"-?\d+", workarea_text.partition("=")[2])]
+    if len(nums) < 4:
+        return 0, 0, 0
+    x, y, w, h = nums[:4]
+
+    def valid(v: int) -> int:
+        return v if 0 <= v <= MAX_PANEL else 0
+    return valid(x - mon.x), valid(mon.x + mon.width - (x + w)), valid(mon.y + mon.height - (y + h))
+
+
+def panel_insets(mon: Optional[bildschirm.Monitor]) -> tuple:
+    """Leisten links, rechts und unten des Bildschirms (side_insets); die Widgets ordnen im Rest an."""
+    return side_insets(workarea(), mon) if mon else (0, 0, 0)
+
+
+def arrange(cfg: konfig.Config, heights: dict, screen: Optional[tuple] = None, top: Optional[int] = None,
+            percent: int = 100, insets: tuple = (0, 0, 0)):
     """Position aller Widgets nach cfg.layout. Conky rechnet je Ecke vom Rand aus; bei „mitte“ von der
     Bildschirmmitte, dabei schiebt ein positives gap_x nach links. Passt eine Zeile oder ein Block nicht in die Breite
     oder eine Spalte nicht in die Höhe des Bildschirms, bricht sie um – sonst schöbe Conky die Fenster übereinander.
-    top: Abstand zur oberen Bildschirmkante (Leiste + Rand, siehe top_edge), sonst EDGE_TOP."""
+    screen: Breite und Höhe des Bildschirms, auf dem angeordnet wird;
+    top: Abstand zu dessen oberer Kante (Leiste + Rand + Versatz von Conky, siehe top_edge), sonst EDGE_TOP;
+    insets: (links, rechts, unten): Breite und Höhe der Leisten dort. Der Arbeitsbereich ist der Bildschirm ohne sie, mit dem
+    Rand darin wird angeordnet (der Rechenkern bekommt nur dieses Rechteck).
+    percent: Skalierung dieses Bildschirms: Abstand zum Rand und zwischen den Widgets wachsen mit (die Widgets haben
+    ihre eigene Größe, w.scale)."""
     ws = cfg.widgets or []
     if cfg.layout == "frei" or not ws:
         return
-    top = EDGE_TOP if top is None else top
+    edge, gap = edge_gap(percent), slot_gap(percent)   # gap_x und gap_y zum Rand (mit Versatz), Abstand der Widgets
+    rand = konfig.scaled(RAND, percent)                # der sichtbare Rand: nach ihm richtet sich, was noch passt
+    top = konfig.scaled(EDGE_TOP, percent) if top is None else top
     side = cfg.layoutSide if cfg.layoutSide in SIDES else konfig.SIDE_RECHTS
     corner = {konfig.SIDE_RECHTS: "top_right", konfig.SIDE_LINKS: "top_left", konfig.SIDE_MITTE: "top_middle"}[side]
     sw, sh = screen or (0, 0)
-    outer = [w.width + conky.WINDOW_EXTRA_W for w in ws]
+    in_left, in_right, in_bottom = insets
+    wa_w, wa_h = sw - in_left - in_right, sh - in_bottom   # Breite und Höhe des Arbeitsbereichs
+    outer = [conky.outer_width(w) for w in ws]
     hs = [heights[w.name] for w in ws]
     cells = []   # (x, y): Abstand der Zelle vom Rand, an dem angeordnet wird, und von oben
     if cfg.layout == "spalte":
         x = y = col_w = 0
         for i in range(len(ws)):
-            if y and sh and top + y + hs[i] > sh - EDGE_GAP:
-                x, y, col_w = x + col_w + SLOT_GAP, 0, 0
+            if y and sh and (top - CONKY_VERSATZ) + y + hs[i] > wa_h - rand:   # untere Kante des Fensters gegen Rand unten
+                x, y, col_w = x + col_w + gap, 0, 0
             cells.append((x, y))
-            y += hs[i] + SLOT_GAP
+            y += hs[i] + gap
             col_w = max(col_w, outer[i])
     else:
         cols = len(ws) if cfg.layout == "zeile" else max(1, cfg.layoutColumns)
         if sw:   # Zeile und Block: höchstens so viele Spalten, wie in die Breite passen
-            cols = max(1, min(cols, (sw - 2 * EDGE_GAP + SLOT_GAP) // (max(outer) + SLOT_GAP)))
+            cols = max(1, min(cols, (wa_w - 2 * rand + gap) // (max(outer) + gap)))
         col_w = [max(outer[i] for i in range(c, len(ws), cols)) for c in range(min(cols, len(ws)))]
         row_h = [max(hs[r:r + cols]) for r in range(0, len(ws), cols)]
         for i in range(len(ws)):
             r, c = divmod(i, cols)
-            cells.append((sum(col_w[:c]) + SLOT_GAP * c, sum(row_h[:r]) + SLOT_GAP * r))
+            cells.append((sum(col_w[:c]) + gap * c, sum(row_h[:r]) + gap * r))
     total_w = max(x + outer[i] for i, (x, _) in enumerate(cells))
     for i, w in enumerate(ws):
         x, y = cells[i]
-        w.gapX = -(-total_w // 2 + x + outer[i] // 2) if side == konfig.SIDE_MITTE else EDGE_GAP + x
+        if side == konfig.SIDE_MITTE:   # Fenster links = Mitte des Bildschirms − Breite/2 − gap_x (Conky): die Gruppe steht mittig im Arbeitsbereich
+            w.gapX = sw // 2 - outer[i] // 2 - (in_left + (wa_w - total_w) // 2 + x)
+        else:
+            w.gapX = edge + (in_left if side == konfig.SIDE_LINKS else in_right) + x
         w.gapY = top + y
         w.position = corner
+
+
+def arranged_windows(layout: str, side: str, columns: int, sizes: List[tuple], mon: bildschirm.Monitor) -> Optional[List[tuple]]:
+    """Wo die Fenster nach arrange() auf dem Desktop stehen: (x, y) der linken oberen Ecke je Widget, in der Reihenfolge von
+    sizes (Breite und Höhe des Fensters in px), gerechnet auf dem Bildschirm mon (seine Lage, Skalierung und Leiste oben
+    `inset_top`). None bei „frei“. Das ist die Rechnung, die gemeinsam/faelle/anordnung.json festhält: Mac und Windows
+    rechnen mit ihrem Kern auf dem Arbeitsbereich desselben Bildschirms und kommen auf dieselben Ecken – ohne den Versatz von
+    Conky (CONKY_VERSATZ), den hier erst arrange() hineinrechnet und diese Funktion wieder abzieht."""
+    cfg = konfig.Config(layout=layout, layoutSide=side, layoutColumns=columns)
+    ws = cfg.widgets = [konfig.Widget(f"w{i}", width=b - conky.window_extra(konfig.SCALE_DEFAULT)[0]) for i, (b, _) in enumerate(sizes)]
+    arrange(cfg, {w.name: h for w, (_, h) in zip(ws, sizes)}, (mon.width, mon.height), top_edge_for(mon), mon.scale,
+            (mon.inset_left, mon.inset_right, mon.inset_bottom))
+    if layout == "frei" or not ws:
+        return None if layout == "frei" else []
+    out = []
+    for w, (b, _) in zip(ws, sizes):
+        if w.position == "top_right":
+            x = mon.x + mon.width - (w.gapX - CONKY_VERSATZ) - b
+        elif w.position == "top_left":
+            x = mon.x + w.gapX - CONKY_VERSATZ
+        else:   # mitte: Mitte des Bildschirms − Breite/2 − gap_x (gemessen mit Conky 1.22, ohne Versatz)
+            x = mon.x + mon.width // 2 - b // 2 - w.gapX
+        out.append((x, mon.y + w.gapY - CONKY_VERSATZ))
+    return out
+
+
+def top_edge_for(mon: bildschirm.Monitor) -> int:
+    """gap_y oben für einen Bildschirm mit bekannter Leiste (mon.inset_top): Leiste + Rand, wie top_edge, aber ohne xprop zu fragen."""
+    return mon.inset_top + edge_gap(mon.scale)
 
 
 def apply_layout(cfg: konfig.Config, states: Optional[dict] = None, now_: Optional[dt.datetime] = None,
@@ -263,15 +347,18 @@ def arrange_files(cfg: konfig.Config, states: Optional[dict] = None, now_: Optio
         if states is None or work is not cfg:
             states = {a.id: (states or {}).get(a.id) or abruf.load_state(a) for a in work.accounts}
         t = now_ or konfig.now()
-        arrange(work, {w.name: widget_height(work, states, w, t) for w in work.widgets}, screen_size(), top_edge())
+        mon = chosen_monitor(work)
+        head = mon.index if mon else 0
+        arrange(work, {w.name: widget_height(work, states, w, t) for w in work.widgets},
+                (mon.width, mon.height) if mon else None, top_edge(mon), mon.scale if mon else 100, panel_insets(mon))
         changed = []
         for w in work.widgets:
             try:
-                same = w.file.read_text("utf-8") == conky.conky_text(w)
+                same = w.file.read_text("utf-8") == conky.conky_text(w, head)
             except OSError:
                 same = False
             if not same:
-                write_widget(w)
+                write_widget(w, head)
                 changed.append(w.file)
         if changed:
             konfig.save_config(work)   # Positionen merken (für den Wechsel zurück zu „frei“)
@@ -382,6 +469,7 @@ def conky_output(args, layout=True):
     height = pick(args.height, mine.height)
     hide_excused = u.hide_days(args.entschuldigte_ausblenden, own.hideExcused if own else u.HIDE_EXCUSED_DAYS)
     hide_read = u.hide_days(args.gelesene_ausblenden, own.hideRead if own else u.HIDE_READ_DAYS)
+    scale = konfig.norm_scale(pick(args.groesse, mine.scale))
     states = {a.id: abruf.load_state(a) for a in cfg.accounts}
     loading = abruf.lock_active()
     if cfg.complete and not loading and any(abruf.account_needs_refresh(cfg, a) for a in cfg.accounts if a.complete):
@@ -396,7 +484,7 @@ def conky_output(args, layout=True):
     text = conky.render(cfg, states, widget, kind, konfig.now(), pick(args.font, mine.font), pick(args.width, mine.width),
                         pick(args.rotate, mine.rotate), loading, dark=not (args.hell or mine.theme == konfig.THEME_HELL),
                         height=height, sections=args.bereiche or mine.sections, one_line=args.kompakt or mine.compact,
-                        overdue=args.ueberfaellig or mine.overdue, hide_excused=hide_excused, hide_read=hide_read)
+                        overdue=args.ueberfaellig or mine.overdue, hide_excused=hide_excused, hide_read=hide_read, scale=scale)
     target = args.datei or (konfig.output_file(args.name) if args.anzeige and args.name else "")
     if target:
         konfig.write_private(Path(target), text)
@@ -404,7 +492,8 @@ def conky_output(args, layout=True):
         print(text, flush=True)
     if args.name and not height and cfg.layout != "frei":
         try:
-            learn_height(args.name, conky.text_height(text.split("\n")) + conky.WINDOW_EXTRA_H)
+            learn_height(args.name, conky.text_height(text.split("\n"), float(conky.font_size(10, scale)))
+                         + conky.window_extra(scale)[1])
         except OSError:
             pass
     if layout and cfg.layout == "frei" and cfg.theme == "saisonal":
@@ -502,8 +591,8 @@ def start_widget(w: konfig.Widget) -> bool:
     return True
 
 
-def write_widget(w: konfig.Widget):
-    konfig.write_private(w.file, conky.conky_text(w))   # Ordner 0700, Datei 0600 (SI-6)
+def write_widget(w: konfig.Widget, head: Optional[int] = None):
+    konfig.write_private(w.file, conky.conky_text(w, head))   # Ordner 0700, Datei 0600 (SI-6)
     write_autostart(w)
 
 
@@ -550,7 +639,7 @@ def read_conkyrc(name: str, f: Path) -> konfig.Widget:
                kind=opt.get("-k", "alle"), position=val(r"alignment = '(\w+)'", "top_right"),
                gapX=val(r"gap_x = (\d+)", 40, int), gapY=val(r"gap_y = (\d+)", 70, int),
                width=num("--width", 320), font=opt.get("--font", "DejaVu Sans"), rotate=num("--rotate", 20),
-               height=num("--height", 0),
+               height=num("--height", 0), scale=konfig.norm_scale(num("--groesse", konfig.SCALE_DEFAULT)),
                theme=konfig.THEME_HELL if "--hell" in cmd else konfig.THEME_DUNKEL, sections=konfig.norm_sections(opt.get("--bereiche", "")),
                compact="--kompakt" in cmd, overdue="--ueberfaellig" in cmd)
     if w.position not in POSITIONS:
@@ -623,8 +712,9 @@ def add_widget(cfg: konfig.Config, widget: str = "uebersicht", kind: str = "alle
                **opts)
     w.sections = konfig.norm_sections(w.sections)
     cfg.widgets = [o for o in cfg.widgets if o.name != w.name]
+    w.scale = konfig.norm_scale(w.scale)
     if "gapX" not in opts:
-        move_to_free_place(cfg.widgets, w)
+        move_to_free_place(cfg.widgets, w, chosen_monitor(cfg))
     cfg.widgets.append(w)
     write_widget(w)
     konfig.save_config(cfg)
@@ -634,14 +724,17 @@ def add_widget(cfg: konfig.Config, widget: str = "uebersicht", kind: str = "alle
 
 def update_widget(cfg: konfig.Config, w: konfig.Widget, **changes) -> konfig.Widget:
     """Art, Kind, Ecke, Höhe oder Design eines Widgets ändern; bei neuer Ecke auf einen freien Platz."""
-    old_pos, old_width = w.position, w.width
+    old_pos, old_width, old_scale = w.position, w.width, w.scale
     if changes.get("widget") == "sammel" and w.widget not in ("stundenplan", "sammel") and "compact" not in changes:
         w.compact = konfig.compact_default("sammel")   # neu als Sammel-Widget: die Vorgabe (von Stundenplan bleibt die Wahl)
     for k, v in changes.items():
         setattr(w, k, v)
     w.sections = konfig.norm_sections(w.sections)
-    if cfg.layout == "frei" and (w.position != old_pos or w.width != old_width):
-        move_to_free_place(cfg.widgets, w)
+    w.scale = konfig.norm_scale(w.scale)
+    if w.scale != old_scale:
+        forget_height(w.name)   # die gelernte Korrektur gilt für die alte Größe
+    if cfg.layout == "frei" and (w.position != old_pos or w.width != old_width or w.scale != old_scale):
+        move_to_free_place(cfg.widgets, w, chosen_monitor(cfg))   # Fenster breiter oder schmäler: Platz neu suchen
     konfig.save_config(cfg)
     if cfg.layout == "frei":
         write_widget(w)
@@ -723,6 +816,18 @@ def has_kind_name(w: konfig.Widget) -> bool:
     return bool(re.fullmatch(re.escape(base) + r"(-\d+)?", w.name))
 
 
+def forget_height(name: str):
+    """Gemerkte Höhe und Korrektur eines Widgets vergessen (die Größe hat sich geändert)."""
+    f = konfig.pfade.cache_dir / HEIGHTS_FILE_NAME
+    try:
+        d = json.loads(f.read_text("utf-8"))
+        if isinstance(d, dict) and name in d:
+            del d[name]
+            konfig.write_private(f, json.dumps(d))
+    except (OSError, ValueError):
+        pass
+
+
 def _rename_height(old: str, new: str):
     f = konfig.pfade.cache_dir / HEIGHTS_FILE_NAME
     try:
@@ -762,6 +867,7 @@ def conky_args(c):
     widget_args(c, default=None, kind_default=None)
     c.add_argument("--font")
     c.add_argument("--width", type=int)
+    c.add_argument("--groesse", type=int, help="Größe in Prozent (70 bis 130 in 5er-Schritten, Vorgabe 100)")
     c.add_argument("--rotate", type=int, help="Sekunden je Kind bei -k alle")
     c.add_argument("--hell", action="store_true", help="helles Conky-Design (für die Akzentfarben)")
     c.add_argument("--height", type=int, help="feste Fensterhöhe in px (kürzt den Inhalt)")

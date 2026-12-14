@@ -168,7 +168,11 @@ Noch keine. Fragen an den Besitzer (2026-12-11, gestellt, offen):
 - Die Antworten auf ANE-1 bis ANE-4.
 - Wie groß „zu groß“ ist: ein Bildschirmfoto der Windows-Widgets mit der Skalierung und der Auflösung
   des Besitzers würde zeigen, ob 85 % reichen oder 70 % nötig sind (Vorgabe für den Test in AN-2).
-- Aufbau des Bildschirm-Schlüssels (Auflösung plus Lage), damit zwei gleiche Monitore unterscheidbar
-  bleiben; wird in AN-1 entschieden und hier nachgetragen.
+- ~~Aufbau des Bildschirm-Schlüssels~~ **Beantwortet (GU-6):** `<Breite>x<Höhe><±x><±y>` in Pixeln, die Lage der linken
+  oberen Ecke relativ zu der des Hauptbildschirms (`2560x1440+1920+0`, `1920x1080-1920+0`); zwei gleiche Monitore
+  unterscheiden sich durch die Lage. Der Hauptbildschirm steht als leerer Text, Nummer 1; `screenNr` ist nur der Hinweis für
+  die Anzeige. Regeln: `docs/DESIGN.md`, „Größe und Bildschirme“.
 - Ob Linux unter Wayland die Monitore je Widget überhaupt zuweisen kann (Conky läuft dort über XWayland).
   Wird mit AN-6 geprüft; ohne Antwort bleibt Linux beim Hauptbildschirm und wird als Abweichung geführt.
+  **Beantwortet (GU-6):** Linux nimmt, was `xrandr --listmonitors` (auch XWayland) meldet; ohne Angabe gilt der
+  Hauptbildschirm. Als Abweichung in `docs/DESIGN.md`, „Je Plattform“.
