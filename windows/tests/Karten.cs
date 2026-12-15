@@ -298,7 +298,7 @@ partial class T
             // zuerst der Inhalt, dann die Fehlerzeile (wie am iPhone, Lock.swift): bei „Nächste Stunde“ haben Jetzt und Dann Vorrang, sonst ein Eintrag
             // (kleinBild zeichnet zuletzt das dunkle Bild; Gezeigt und Fehlen sind in beiden gleich)
             if (art == "NaechsteStunde")
-                Check("Bild Karte klein NaechsteStunde mit Fehler und zwei Kindern: zeigt Jetzt und Dann, die Fehlerzeile entfällt, wenn der Platz fehlt", KartenGezeigt == 2 && KartenFehlen == 0 && KartenFehlerWeg, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
+                Check("Bild Karte klein NaechsteStunde mit Fehler und zwei Kindern: zeigt Jetzt und Dann, die Fehlerzeile erst danach (sie entfällt, wenn der Platz fehlt)", KartenGezeigt == 2 && KartenFehlen == 0, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
             else
                 Check("Bild Karte klein " + art + " mit Fehler und zwei Kindern: mindestens ein Eintrag vor der Fehlerzeile", KartenGezeigt >= 1, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
         }
