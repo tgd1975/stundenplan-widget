@@ -42,7 +42,12 @@ final class WidgetContentView: NSView {
     let id: String
     weak var delegate: WidgetWindowDelegate?
     var hosting: NSHostingView<ScaledWidget>?
-    var hitAreas: [HitArea] = []
+    /** Die Stellen zum Anklicken in Standardmaßen, wie SwiftUI sie meldet; `hitFactor` bringt sie auf die Punkte des Fensters. */
+    var rawHitAreas: [HitArea] = []
+    var hitFactor = (x: CGFloat(1), y: CGFloat(1))
+    var hitAreas: [HitArea] {
+        rawHitAreas.map { HitArea(target: $0.target, frame: $0.frame.applying(CGAffineTransform(scaleX: hitFactor.x, y: hitFactor.y))) }
+    }
     /** Größe des Widgets in Prozent: Das Fenster ist so viel größer als die Breite, die der Rand zieht. */
     var scale = Groesse.standard
 
@@ -185,9 +190,9 @@ final class WidgetWindow {
         let window = Groesse.windowSize(width: Int(width.rounded()), baseHeight: base, fixedHeight: fixed > 0, scale: scale)
         let view = WidgetView(screen: screen, kind: kind, width: width, height: fixed > 0 ? fixed : nil,
                               shownRows: shown) { [weak content] areas in
-            // die Stellen zum Anklicken liegen in Standardmaßen; die Maus liegt in den Punkten des Fensters
-            content?.hitAreas = areas.map { HitArea(target: $0.target, frame: $0.frame.applying(CGAffineTransform(scaleX: window.x, y: window.y))) }
+            content?.rawHitAreas = areas   // in Standardmaßen; der Faktor wird beim Treffen angewendet (er ändert sich mit der Größe allein)
         }
+        content.hitFactor = (window.x, window.y)
         let root = ScaledWidget(content: view, scale: scale, baseHeight: base, fixedHeight: fixed > 0)
         let hosting: NSHostingView<ScaledWidget>
         if let existing = content.hosting {

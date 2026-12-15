@@ -38,7 +38,7 @@ Widgets steht unten „Stand 09:12“, ab dem Vortag „Stand gestern 16:30“. 
   (**Größer**, **Kleiner**, **100 %**) und im Reiter Widgets. Das fertig gesetzte Widget wird als Ganzes skaliert (`ScaledWidget`):
   Schrift, Zeilen, Abstände, Rundung und Breite wachsen gemeinsam, der Umbruch bleibt. Das Fenster ist einmal gerundet
   `Breite × Größe`; der Rand zieht weiter die Breite in Standardmaßen.
-- **Bildschirm:** Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (`screen` in `config.json`, leer = Hauptbildschirm, sonst
+- **Bildschirm:** Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (`screen` und die Nummer als Hinweis `screenNr` in `config.json`, `screen` leer = Hauptbildschirm, sonst
   `<Breite>x<Höhe><±x><±y>` in Punkten relativ zum Hauptbildschirm), auf dessen `visibleFrame`. Fehlt er, gilt der Hauptbildschirm und
   die Einstellung bleibt; `screensChanged` ordnet neu an (nicht bei „Frei“). AppKit zählt y nach oben, die Regeln nach unten
   (`Monitors.list`, `Arrangement.windowOrigins`). Regeln und Abweichungen: [DESIGN](../docs/DESIGN.md), „Größe und Bildschirme“.

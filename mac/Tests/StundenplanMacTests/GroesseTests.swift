@@ -10,8 +10,8 @@ final class GroesseTests: XCTestCase {
         XCTAssertEqual(Groesse.smaller(70), 70)
         XCTAssertEqual(Groesse.norm(.double(.nan)), 100)
         XCTAssertEqual(Groesse.norm(Double.nan), 100)
-        XCTAssertEqual(Groesse.norm(Double.infinity), 130)
-        XCTAssertEqual(Groesse.norm(-Double.infinity), 70)
+        XCTAssertEqual(Groesse.norm(Double.infinity), 100)
+        XCTAssertEqual(Groesse.norm(-Double.infinity), 100)
         XCTAssertEqual(Groesse.norm(.string("85")), 100)   // Text ist keine Zahl
     }
 

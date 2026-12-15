@@ -249,7 +249,7 @@ Windows, Mac und Linux. Die Regeln rechnet die Python-Referenz (`linux/konfig.py
   sobald die Fenster mit Abständen und dem Rand links und rechts nicht mehr in die Breite des Arbeitsbereichs passen, mit
   höchstens so vielen Spalten, wie hineinpassen. Der Arbeitsbereich ist der Bildschirm ohne Leisten (Fälle: `arbeitsbereich`).
 - **Einstellungen:** `scale` je Widget (ganze Zahl, 70 bis 130, Vorgabe 100, fehlt: 100) und `screen` in der allgemeinen
-  Einstellung neben `layout` (Bildschirm-Schlüssel, Vorgabe `""` = Hauptbildschirm); Linux merkt sich zusätzlich `screenNr` (die
+  Einstellung neben `layout` (Bildschirm-Schlüssel, Vorgabe `""` = Hauptbildschirm); Linux und Mac merken sich zusätzlich `screenNr` (die
   Nummer nur für die Anzeige). Der Arbeitsbereich ist das Rechteck, das der Kern bekommt: Mac rechnet die y-Achse um
   (`y = Hauptbildschirm.maxY − y`, für den Arbeitsbereich wie für die Ecken; das Ergebnis `frei` ist `null`), Windows braucht
   dafür Per-Monitor-DPI (heute `SetProcessDPIAware` in `Program.cs`, `App.cs` nimmt `PrimaryScreen`; das baut GU-8).

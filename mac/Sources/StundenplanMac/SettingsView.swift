@@ -288,16 +288,13 @@ struct SettingsView: View {
         }
     }
 
-    /** Reiter Darstellung: Grunddesign, Deckkraft, Design, Fest und die Verschiebung des Ramadan. */
+    /** Reiter Darstellung: Grunddesign, Design, Deckkraft, Fest und die Verschiebung des Ramadan. */
     @ViewBuilder private var appearance: some View {
         Section {
             Picker(Texte.einstGrunddesign, selection: model.binding(\.appearance)) {
                 Text(Texte.einstGrunddesignSystem).tag("auto")
                 Text(Texte.einstGrunddesignDunkel).tag("dark")
                 Text(Texte.einstGrunddesignHell).tag("light")
-            }
-            Stepper(value: model.binding(\.opacity), in: 40...100, step: 2) {
-                LabeledContent(Texte.einstDeckkraft, value: Texte.einstProzent(model.config.opacity))
             }
         }
         design
@@ -311,6 +308,9 @@ struct SettingsView: View {
                 ForEach(Feste.colorThemes, id: \.key) { t in
                     Text(t.name).tag(t.key)
                 }
+            }
+            Stepper(value: model.binding(\.opacity), in: 40...100, step: 2) {
+                LabeledContent(Texte.einstDeckkraft, value: Texte.einstProzent(model.config.opacity))
             }
         } header: {
             Text(Texte.einstDesign)

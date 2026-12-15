@@ -10,7 +10,7 @@ enum Groesse {
 
     /** Größe aus einer Zahl: auf den nächsten 5er gerundet (ab .5 aufwärts), zwischen 70 und 130. */
     static func norm(_ value: Double) -> Int {
-        if value.isNaN { return standard }
+        if !value.isFinite { return standard }   // wie norm_scale: nan und inf ergeben 100
         let steps = (value / Double(step) + 0.5).rounded(.down) * Double(step)
         return Int(Swift.min(Double(max), Swift.max(Double(min), steps)))
     }
