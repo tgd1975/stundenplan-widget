@@ -184,7 +184,7 @@ class GitUndCli(unittest.TestCase):
         # Pflicht mit Vergleichswert und Diff: a.py sinkt nicht, neue Zeilen 2 und 3 (2 gedeckt, 3 offen) = 50 %
         Path("basis.json").write_text(Path("zahlen.json").read_text())
         code, text = self.lauf("auswerten", "--berichte", "abd", "--pflicht", "--basis-zahlen", "basis.json", "--diff", "HEAD~1", "HEAD")
-        self.assertIn("Neuer Code linux: 50.0 %", text)
+        self.assertIn("Neuer Code linux: 50,0 %", text)
         self.assertEqual(code, 1)
 
 
@@ -209,7 +209,7 @@ class Pflicht(unittest.TestCase):
         neu = bericht("linux", **{"linux/a.py": (88, 12)})
         e = rechne([neu], basis=zahlen_von(alt))
         self.assertEqual(len(e["fehler"]), 1)
-        self.assertIn("Ratsche linux: linux/a.py sinkt von 90.0 % auf 88.0 %", e["fehler"][0])
+        self.assertIn("Ratsche linux: linux/a.py sinkt von 90,0 % auf 88,0 %", e["fehler"][0])
 
     def test_ratsche_gleich_oder_besser_ist_ok(self):
         alt = bericht("linux", **{"linux/a.py": (90, 10)})
@@ -244,14 +244,16 @@ class Pflicht(unittest.TestCase):
         e = rechne([b], basis=None)
         self.assertEqual(e["fehler"], [])
         self.assertTrue(e["hinweise"])
-        # Plattform fehlt im Vergleichswert: auch das blockiert nicht
-        self.assertEqual(rechne([b], basis={"plattformen": {"windows": {}}})["fehler"], [])
+        # Plattform fehlt im Vergleichswert: auch das blockiert nicht, es gibt nur einen Hinweis
+        e = rechne([b], basis={"plattformen": {"windows": {}}})
+        self.assertEqual(e["fehler"], [])
+        self.assertIn("fehlt die Plattform linux", e["hinweise"][0])
 
     def test_neuer_code_unter_90_prozent(self):
         b = bericht("linux", **{"linux/a.py": (95, 5)})     # Zeilen 96..100 offen
         e = rechne([b], neu={"linux/a.py": set(range(91, 101))})   # zehn neue Zeilen, fünf gedeckt
         self.assertEqual(len(e["fehler"]), 1)
-        self.assertIn("Neuer Code linux: 50.0 %", e["fehler"][0])
+        self.assertIn("Neuer Code linux: 50,0 %", e["fehler"][0])
         self.assertEqual(e["plattformen"]["linux"]["neu"]["offen"], {"linux/a.py": [96, 97, 98, 99, 100]})
 
     def test_neuer_code_ab_90_prozent_und_nicht_messbare_zeilen(self):
@@ -314,11 +316,11 @@ class Ausgabe(unittest.TestCase):
         gut = a.zusammenfassung({"fehler": [], "hinweise": [], "plattformen": {}}, KONFIG, True, True)
         self.assertIn("Pflicht erfüllt", gut)
         self.assertIn("keine Prüfung", a.zusammenfassung({"fehler": [], "hinweise": [], "plattformen": {}}, KONFIG, False, False))
-        self.assertIn("| Linux | 80 / 100 | 80.0 % | 90.0 % | 0.0 % (0/1) |", text)
+        self.assertIn("| Linux | 80 / 100 | 80,0 % | 90,0 % | 0,0 % (0/1) |", text)
         self.assertIn("`linux/a.py`", text)
         tab = a.tabelle(zahlen_von(neu), KONFIG)
-        self.assertIn("| Linux | `linux/a.py` | 100 | 80.0 % |", tab)
-        self.assertIn("| **Linux** | **gesamt** | **100** | **80.0 %** |", tab)
+        self.assertIn("| Linux | `linux/a.py` | 100 | 80,0 % |", tab)
+        self.assertIn("| **Linux** | **gesamt** | **100** | **80,0 %** |", tab)
 
 
 if __name__ == "__main__":

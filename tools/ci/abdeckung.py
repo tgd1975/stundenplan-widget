@@ -217,6 +217,11 @@ def prozent(gedeckt: int, gesamt: int) -> float:
     return 100.0 * gedeckt / gesamt if gesamt else 100.0
 
 
+def pz(wert: float) -> str:
+    """Prozent mit Komma für die Ausgabe: 94,3 %."""
+    return f"{wert:.1f}".replace(".", ",") + " %"
+
+
 def neue_zeilen(basis: str, kopf: str) -> dict[str, set[int]]:
     """Die in `kopf` neuen oder geänderten Zeilen je Datei (git diff, ohne Verschiebungen)."""
     roh = subprocess.run(["git", "diff", "-U0", "--no-renames", "--no-color", basis, kopf],
@@ -280,6 +285,8 @@ def auswerten(berichte: dict[str, dict], erwartet: list[str], basis: dict | None
             n = sum(len(v["gedeckt"]) + len(v["offen"]) for d, v in bericht["dateien"].items() if d in dateien)
             zeilen_ausgenommen.append({"dateien": dateien, "zeilen": n, "grund": e["grund"]})
         alt = (basis or {}).get("plattformen", {}).get(plattform)
+        if basis is not None and not alt:
+            ergebnis["hinweise"].append(f"Im Vergleichswert von main fehlt die Plattform {plattform}: ihre Ratsche entfällt in diesem Lauf.")
         module = {}
         for datei, z in sorted(zahl.items()):
             eintrag = {"gedeckt": z["gedeckt"], "gesamt": z["gesamt"], "prozent": prozent(z["gedeckt"], z["gesamt"])}
@@ -287,7 +294,7 @@ def auswerten(berichte: dict[str, dict], erwartet: list[str], basis: dict | None
                 a = alt[datei]
                 eintrag["basis"] = prozent(a["gedeckt"], a["gesamt"])
                 if (pflicht and datei not in senk and eintrag["prozent"] < eintrag["basis"] - toleranz):
-                    fehler.append(f"Ratsche {plattform}: {datei} sinkt von {eintrag['basis']:.1f} % auf {eintrag['prozent']:.1f} % "
+                    fehler.append(f"Ratsche {plattform}: {datei} sinkt von {pz(eintrag['basis'])} auf {pz(eintrag['prozent'])} "
                                   f"({a['gedeckt']}/{a['gesamt']} → {z['gedeckt']}/{z['gesamt']} Zeilen)")
             module[datei] = eintrag
         gedeckt = sum(z["gedeckt"] for z in zahl.values())
@@ -312,7 +319,7 @@ def auswerten(berichte: dict[str, dict], erwartet: list[str], basis: dict | None
                     offen[datei] = sorted(zeilen & offen_z)
             info["neu"] = {"gedeckt": n_ged, "gesamt": n_ges, "prozent": prozent(n_ged, n_ges), "offen": offen}
             if pflicht and n_ges and prozent(n_ged, n_ges) < grenze:
-                fehler.append(f"Neuer Code {plattform}: {prozent(n_ged, n_ges):.1f} % ({n_ged} von {n_ges} neuen oder geänderten "
+                fehler.append(f"Neuer Code {plattform}: {pz(prozent(n_ged, n_ges))} ({n_ged} von {n_ges} neuen oder geänderten "
                               f"Zeilen gedeckt), verlangt sind {grenze} %")
         ergebnis["plattformen"][plattform] = info
     if pflicht and basis is None:
@@ -333,16 +340,16 @@ def zusammenfassung(ergebnis: dict, konfig: dict, pflicht: bool, neu_gerechnet: 
     z += ["| Plattform | Zeilen gedeckt | Abdeckung | main | neuer Code |", "|---|---:|---:|---:|---:|"]
     for p, i in ergebnis["plattformen"].items():
         neu = i.get("neu")
-        neu_text = (f"{neu['prozent']:.1f} % ({neu['gedeckt']}/{neu['gesamt']})" if neu and neu["gesamt"]
+        neu_text = (f"{pz(neu['prozent'])} ({neu['gedeckt']}/{neu['gesamt']})" if neu and neu["gesamt"]
                     else ("keine neuen Zeilen" if neu_gerechnet else "–"))
-        z.append(f"| {konfig['plattformen'][p]['name']} | {i['gedeckt']} / {i['gesamt']} | {i['prozent']:.1f} % | "
-                 f"{('%.1f %%' % i['basis']) if 'basis' in i else '–'} | {neu_text} |")
+        z.append(f"| {konfig['plattformen'][p]['name']} | {i['gedeckt']} / {i['gesamt']} | {pz(i['prozent'])} | "
+                 f"{pz(i['basis']) if 'basis' in i else '–'} | {neu_text} |")
     for p, i in ergebnis["plattformen"].items():
         z += ["", f"<details><summary>{konfig['plattformen'][p]['name']}: Abdeckung je Modul</summary>", "",
               "| Modul | Zeilen | Abdeckung | main |", "|---|---:|---:|---:|"]
         for datei, m in i["module"].items():
-            z.append(f"| `{datei}` | {m['gedeckt']} / {m['gesamt']} | {m['prozent']:.1f} % | "
-                     f"{('%.1f %%' % m['basis']) if 'basis' in m else '–'} |")
+            z.append(f"| `{datei}` | {m['gedeckt']} / {m['gesamt']} | {pz(m['prozent'])} | "
+                     f"{pz(m['basis']) if 'basis' in m else '–'} |")
         if i["ausnahmen"]:
             z += ["", "Ausgenommen (die Liste steht mit allen Gründen in `tools/ci/abdeckung.json`):", "",
                   "| Dateien | Zeilen | Grund |", "|---|---:|---|"]
@@ -364,9 +371,9 @@ def tabelle(zahlen_json: dict, konfig: dict) -> str:
         name = konfig["plattformen"][p]["name"]
         gedeckt = sum(v["gedeckt"] for v in dateien.values())
         gesamt = sum(v["gesamt"] for v in dateien.values())
-        z.append(f"| **{name}** | **gesamt** | **{gesamt}** | **{prozent(gedeckt, gesamt):.1f} %** |")
+        z.append(f"| **{name}** | **gesamt** | **{gesamt}** | **{pz(prozent(gedeckt, gesamt))}** |")
         for datei, v in sorted(dateien.items()):
-            z.append(f"| {name} | `{datei}` | {v['gesamt']} | {prozent(v['gedeckt'], v['gesamt']):.1f} % |")
+            z.append(f"| {name} | `{datei}` | {v['gesamt']} | {pz(prozent(v['gedeckt'], v['gesamt']))} |")
     return "\n".join(z) + "\n"
 
 

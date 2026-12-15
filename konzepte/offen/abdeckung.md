@@ -116,7 +116,7 @@ in `tools/ci/abdeckung.json` (Ausnahmen mit Grund); die Regeln für Mitwirkende 
   des Mac, die erst die Apple-Jobs nach dem Merge übersetzen. Unterprozesse misst coverage.py hier nicht. Verzweigungen
   (Zweigabdeckung) zählt die Pflicht noch nicht, nur Zeilen.
 - **Probe vor dem ersten Merge:** Vor dem ersten Merge gibt es noch keinen Vergleichswert von `main`; die Ablehnung durch Ratsche
-  und Regel für neuen Code wurde mit Probe-Pull-Requests gezeigt, deren Vergleichswert aus diesem Pull Request stammt (siehe
+  und Regel für neuen Code wird mit Probe-Pull-Requests gezeigt, deren Vergleichswert aus diesem Pull Request stammt (Links im
   Pull Request #189).
 
 ### Messwerte (TC-1)
@@ -240,7 +240,7 @@ iPhone-Kern und Windows der Rückfall der Hausübungen (`homeworkRest`), die Neu
 Mitteilungsquelle (`messagesRest`, `news`), Einträge mit `deleted` (`examsDeleted`), kaputte Antworten, leere Namen
 (`namenLeer`), ungültige Daten (`ungueltigesDatum`) und der Jahreswechsel und die Ramadan-Termine (`gemeinsam/faelle/`, alle
 Plattformen). Unter Linux sind `homework_view`, `exams_view` und `day_label` vollständig gedeckt. Offen in der Messung: die
-Lücken stehen je Datei in der Tabelle (Linux `untis.py` 95,6 %, Android `Fetch.kt` 91 %); GU-11 schließt sie. Der Mac teilt den
+Lücken stehen je Datei in der Tabelle (Linux `untis.py` 95,5 %, Android `Fetch.kt` 91 %); GU-11 schließt sie. Der Mac teilt den
 Kern mit dem iPhone und hat keine eigenen Abrufpfade. Nicht einzeln nachgeprüft: ob jeder der Fälle eine Behauptung prüft
 statt nur aufzurufen.
 

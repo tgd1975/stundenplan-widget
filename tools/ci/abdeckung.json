@@ -62,6 +62,13 @@
   {
    "plattform": "werkzeuge",
    "dateien": [
+    "tools/gemeinsam.py"
+   ],
+   "grund": "Läuft in der CI nur als Aufruf `python tools/gemeinsam.py --pruefen` im Linux-Job, den coverage.py nicht begleitet; die Tests im Job Versionen erreichen es nicht. Eigene Tests schreibt GU-11."
+  },
+  {
+   "plattform": "werkzeuge",
+   "dateien": [
     "tools/make_decor.py",
     "tools/make_logo.py",
     "tools/make_ios_icon.py",
@@ -95,12 +102,10 @@
    "dateien": [
     "android/app/src/main/java/de/stundenplanwidget/app/Scheduler.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/DebugInfo.kt",
-    "android/app/src/main/java/de/stundenplanwidget/app/Crypto.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/Stil.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/Repository.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/Widgets.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/OpenUntisActivity.kt",
-    "android/app/src/main/java/de/stundenplanwidget/app/Config.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/SettingsActivity.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/RefreshService.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/CrashActivity.kt",
@@ -113,7 +118,15 @@
     "android/app/src/main/java/de/stundenplanwidget/app/WidgetRenderer.kt",
     "android/app/src/main/java/de/stundenplanwidget/app/App.kt"
    ],
-   "grund": "Android-Klassen (Activity, Dienst, Widget, Keystore, Einstellungen) laufen nur in den Geräte-Tests des Emulators (android-emulator.yml); deren Abdeckung wird nicht gemessen (je Android-Version eine eigene Instrumentierung, zu teuer für die Pflichtprüfung)."
+   "grund": "Android-Klassen (Activity, Dienst, Widget, Einstellungen): die Unit-Tests erreichen sie kaum, ausgeführt werden sie in den Geräte-Tests des Emulators (android-emulator.yml); deren Abdeckung wird nicht gemessen (je Android-Version eine eigene Instrumentierung, zu teuer für die Pflichtprüfung)."
+  },
+  {
+   "plattform": "android",
+   "dateien": [
+    "android/app/src/main/java/de/stundenplanwidget/app/Crypto.kt",
+    "android/app/src/main/java/de/stundenplanwidget/app/Config.kt"
+   ],
+   "grund": "Schlüsselspeicher und Einstellungen (SI-1 bis SI-3): brauchen den Android-Keystore, den die Unit-Tests auf der JVM nicht haben; geprüft in den Geräte-Tests des Emulators (AccountSaveTest, RepositoryDeviceTest), nicht gemessen. Sicherheitsrelevant: für GU-11 (Ziel 100 % der Zweige) vorrangig auf messbaren Code zurückführen."
   },
   {
    "plattform": "ios-kern",

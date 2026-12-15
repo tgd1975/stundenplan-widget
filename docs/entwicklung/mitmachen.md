@@ -55,7 +55,8 @@ je Eintrag mit Grund, und nur für Code, der in der CI nicht läuft oder dessen 
 Gerät, `#if canImport(AppKit)` unter Linux, Hilfsskripte von Hand). Jede Quelldatei ist gemessen oder dort aufgeführt;
 eine neue Datei ohne Messung lässt die Prüfung scheitern. `# pragma: no cover` und ähnliche Marken im Quelltext sind
 verboten (stille Ausschlüsse). Verschwindet gut getesteter Code absichtlich, sodass die Quote fällt, kommt die Datei mit Grund
-in die Liste `senkungen` derselben Datei – für diesen einen Pull Request.
+in die Liste `senkungen` derselben Datei – für diesen einen Pull Request; danach wird der Eintrag wieder entfernt. Eine
+umbenannte oder verschobene Datei zählt als neu: ohne Vergleichswert, aber mit 90 % für alle ihre Zeilen.
 
 **Zielwerte** nach Art des Codes (Konzept `konzepte/offen/abdeckung.md`, TCS-2); die Pflicht oben ist die Untergrenze, die
 Ziele erreicht ein eigener Schritt (GU-11):
