@@ -1,0 +1,116 @@
+name: Windows-Probe
+
+# GU-1 (konzepte/offen/gesamt.md): kleinster echter Windows-Widget-Anbieter (.NET 8, Windows App SDK, MSIX) für die
+# Probe GUB-4. Baut das Paket für x64 und arm64, signiert es mit einem im Lauf erzeugten, selbst signierten
+# Testzertifikat (nur der öffentliche Teil geht ins Artefakt) und versucht dann auf zwei Runnern, es zu installieren
+# und das Widget-Board zu öffnen. Die Probe kommt in kein Release und liest keine Daten (SI-7, SI-8).
+# Läuft nur, wenn probe/ oder dieser Ablauf sich ändert, oder von Hand.
+
+on:
+  pull_request:
+    paths: ["probe/**", ".github/workflows/windows-probe.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-probe-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bau:
+    name: Bau (MSIX x64 und arm64)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Testzertifikat erzeugen (nur im Lauf, ohne .pfx)
+        id: zertifikat
+        shell: powershell
+        run: probe/windows-widget/Skripte/zertifikat.ps1 -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+
+      - name: MSIX x64 bauen und signieren
+        shell: powershell
+        run: >
+          probe/windows-widget/Skripte/bauen.ps1 -Architektur x64
+          -Version "0.1.${{ github.run_number }}.0"
+          -Fingerabdruck "${{ steps.zertifikat.outputs.thumbprint }}"
+          -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+
+      - name: MSIX arm64 bauen und signieren
+        shell: powershell
+        run: >
+          probe/windows-widget/Skripte/bauen.ps1 -Architektur arm64
+          -Version "0.1.${{ github.run_number }}.0"
+          -Fingerabdruck "${{ steps.zertifikat.outputs.thumbprint }}"
+          -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+          -Bilder "probe/windows-widget/bin/paket-x64/inhalt/Assets"
+
+      - name: Selbsttest der Zeichnung (Testbild hell und dunkel in allen Stufen)
+        shell: powershell
+        run: |
+          $exe = "probe/windows-widget/bin/paket-x64/inhalt/ProbeWidget.exe"
+          $ziel = "$env:RUNNER_TEMP\testbilder"
+          $p = Start-Process -FilePath $exe -ArgumentList '--selbsttest', "`"$ziel`"" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen ($($p.ExitCode))" }
+          Get-Content "$ziel\befund.txt"
+          Copy-Item "probe/windows-widget/bin/paket-x64/inhalt/Assets/Vorschau_*.png" $ziel
+
+      - name: Artefakt zusammenstellen (kein privater Schlüssel, keine .pfx)
+        shell: powershell
+        run: |
+          $e = "$env:RUNNER_TEMP\ergebnis"
+          Copy-Item probe/windows-widget/Skripte/installieren.ps1, probe/windows-widget/Skripte/entfernen.ps1, probe/windows-widget/Skripte/bericht.ps1, probe/windows-widget/README.md $e
+          if (Get-ChildItem $e -Include *.pfx, *.p12, *.pvk, *.key -Recurse) { throw 'Privater Schlüssel im Artefakt' }
+          Get-ChildItem $e | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-probe
+          path: ${{ runner.temp }}/ergebnis
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-probe-testbilder
+          path: ${{ runner.temp }}/testbilder
+          if-no-files-found: error
+          retention-days: 30
+
+  board:
+    name: Board auf ${{ matrix.runner }}
+    needs: bau
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    # Dass das Board auf einem Runner fehlt, ist eine Antwort (GUB-4), kein Fehler des Pull Requests.
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-11-arm, windows-latest]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-probe
+          path: ${{ runner.temp }}/artefakte
+
+      - name: Paket installieren, Anbieter aktivieren, Board öffnen
+        shell: powershell
+        run: probe/windows-widget/Skripte/board-pruefen.ps1 -Artefakte "$env:RUNNER_TEMP\\artefakte" -Ausgabe "$env:RUNNER_TEMP\\board"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: board-${{ matrix.runner }}
+          path: ${{ runner.temp }}/board
+          if-no-files-found: warn
+          retention-days: 30

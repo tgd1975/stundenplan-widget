@@ -1,0 +1,170 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Paketbeschreibung der Windows-Probe GU-1. Die Platzhalter @VERSION@ und @ARCH@ setzt Skripte/bauen.ps1.
+  Der Teil „Widget-Anbieter“ folgt Microsofts Anleitung
+  (https://learn.microsoft.com/windows/apps/develop/widgets/implement-widget-provider-cs und
+  https://learn.microsoft.com/windows/apps/develop/widgets/widget-provider-manifest).
+  Die CLSID muss mit Quelle/Program.cs übereinstimmen, Publisher mit dem Betreff des Testzertifikats (Skripte/zertifikat.ps1).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 com rescap">
+
+  <Identity Name="StundenplanWidget.Probe" Publisher="CN=Stundenplan Widget Probe" Version="@VERSION@" ProcessorArchitecture="@ARCH@" />
+
+  <Properties>
+    <DisplayName>Stundenplan Widget Probe (GU-1)</DisplayName>
+    <PublisherDisplayName>Stundenplan Widget Probe</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="de-DE" />
+  </Resources>
+
+  <Applications>
+    <Application Id="App" Executable="ProbeWidget.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Stundenplan Widget Probe"
+        Description="Probe für echte Windows-Widgets (GU-1). Zeigt Testbilder, keine Daten."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+
+      <Extensions>
+        <!-- COM-Server: das Board startet ProbeWidget.exe und fragt nach dieser Klasse -->
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="ProbeWidget.exe" Arguments="-RegisterProcessAsComServer" DisplayName="Probe Widget Anbieter">
+              <com:Class Id="7A0C6B52-9D43-4B7F-A6E5-1F2C3B4D5E60" DisplayName="Probe Widget Anbieter" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+
+        <!-- Widget-Anbieter -->
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Stundenplan Widget Probe" Id="StundenplanWidgetProbe" PublicFolder="Public">
+            <uap3:Properties>
+              <WidgetProvider>
+                <ProviderIcons>
+                  <Icon Path="Assets\StoreLogo.png" />
+                </ProviderIcons>
+                <Activation>
+                  <CreateInstance ClassId="7A0C6B52-9D43-4B7F-A6E5-1F2C3B4D5E60" />
+                </Activation>
+                <Definitions>
+
+                  <!-- Das Testbild: klein, mittel, groß -->
+                  <Definition Id="Probe_Bild" DisplayName="Probe: Bild" Description="Testbild mit eigenen Pixelmaßen und feinem Raster" AllowMultiple="true">
+                    <Capabilities>
+                      <Capability><Size Name="small" /></Capability>
+                      <Capability><Size Name="medium" /></Capability>
+                      <Capability><Size Name="large" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Assets\Symbol_Bild.png" /></Icons>
+                      <Screenshots><Screenshot Path="Assets\Vorschau_Bild_hell.png" DisplayAltText="Vorschau Probe: Bild" /></Screenshots>
+                      <DarkMode><Screenshots><Screenshot Path="Assets\Vorschau_Bild_dunkel.png" DisplayAltText="Vorschau Probe: Bild" /></Screenshots></DarkMode>
+                      <LightMode><Screenshots><Screenshot Path="Assets\Vorschau_Bild_hell.png" DisplayAltText="Vorschau Probe: Bild" /></Screenshots></LightMode>
+                    </ThemeResources>
+                  </Definition>
+
+                  <!-- Die Leiter aus Balken zum Ablesen der Kartengröße: klein, mittel, groß -->
+                  <Definition Id="Probe_Masse" DisplayName="Probe: Maße" Description="Balken von 100 bis 700 Pixel zum Ablesen der Kartengröße" AllowMultiple="true">
+                    <Capabilities>
+                      <Capability><Size Name="small" /></Capability>
+                      <Capability><Size Name="medium" /></Capability>
+                      <Capability><Size Name="large" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Assets\Symbol_Masse.png" /></Icons>
+                      <Screenshots><Screenshot Path="Assets\Vorschau_Masse_hell.png" DisplayAltText="Vorschau Probe: Maße" /></Screenshots>
+                      <DarkMode><Screenshots><Screenshot Path="Assets\Vorschau_Masse_dunkel.png" DisplayAltText="Vorschau Probe: Maße" /></Screenshots></DarkMode>
+                      <LightMode><Screenshots><Screenshot Path="Assets\Vorschau_Masse_hell.png" DisplayAltText="Vorschau Probe: Maße" /></Screenshots></LightMode>
+                    </ThemeResources>
+                  </Definition>
+
+                  <!-- Nur „klein“: erscheint es am Sperrbildschirm zur Auswahl? -->
+                  <Definition Id="Probe_NurKlein" DisplayName="Probe: nur klein" Description="Bietet nur die Größe klein an (Sperrbildschirm)" AllowMultiple="true">
+                    <Capabilities>
+                      <Capability><Size Name="small" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Assets\Symbol_NurKlein.png" /></Icons>
+                      <Screenshots><Screenshot Path="Assets\Vorschau_NurKlein_hell.png" DisplayAltText="Vorschau Probe: nur klein" /></Screenshots>
+                      <DarkMode><Screenshots><Screenshot Path="Assets\Vorschau_NurKlein_dunkel.png" DisplayAltText="Vorschau Probe: nur klein" /></Screenshots></DarkMode>
+                      <LightMode><Screenshots><Screenshot Path="Assets\Vorschau_NurKlein_hell.png" DisplayAltText="Vorschau Probe: nur klein" /></Screenshots></LightMode>
+                    </ThemeResources>
+                  </Definition>
+
+                  <!-- Nur „mittel“: Gegenprobe, darf am Sperrbildschirm nicht zur Auswahl stehen -->
+                  <Definition Id="Probe_NurMittel" DisplayName="Probe: nur mittel" Description="Bietet nur die Größe mittel an (Gegenprobe zum Sperrbildschirm)" AllowMultiple="true">
+                    <Capabilities>
+                      <Capability><Size Name="medium" /></Capability>
+                    </Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Assets\Symbol_NurMittel.png" /></Icons>
+                      <Screenshots><Screenshot Path="Assets\Vorschau_NurMittel_hell.png" DisplayAltText="Vorschau Probe: nur mittel" /></Screenshots>
+                      <DarkMode><Screenshots><Screenshot Path="Assets\Vorschau_NurMittel_dunkel.png" DisplayAltText="Vorschau Probe: nur mittel" /></Screenshots></DarkMode>
+                      <LightMode><Screenshots><Screenshot Path="Assets\Vorschau_NurMittel_hell.png" DisplayAltText="Vorschau Probe: nur mittel" /></Screenshots></LightMode>
+                    </ThemeResources>
+                  </Definition>
+
+                </Definitions>
+              </WidgetProvider>
+            </uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+
+  <!-- Dieselben Einträge, die Microsoft.WindowsAppSDK.Widgets in einem Paket mit Framework-Abhängigkeit selbst ergänzt
+       (runtimes-framework/package.appxfragment): Die Probe liefert die Laufzeit mit, also trägt sie sie selbst ein. -->
+  <Extensions>
+    <Extension Category="windows.activatableClass.proxyStub">
+    <ProxyStub ClassId="93022121-B6C9-4A22-90DB-763E24FD99E1">
+    <Path>Microsoft.Windows.Widgets.dll</Path>
+    <Interface Name="Microsoft.Windows.Widgets.Providers.IWidgetProvider2" InterfaceId="38C3A963-DD93-479D-9276-04BF84EE1816"/>
+    <Interface Name="Microsoft.Windows.Widgets.Providers.IWidgetProviderAnalytics" InterfaceId="661985A5-D187-482D-9EEF-6FDA05D21845"/>
+    <Interface Name="Microsoft.Windows.Widgets.Providers.IWidgetProviderErrors" InterfaceId="90C1B5F0-0D3A-4AC6-ABB7-C97B367B8FCC"/>
+    <Interface Name="Microsoft.Windows.Widgets.Providers.IWidgetResourceProvider" InterfaceId="DCF328C0-012C-40F5-BB28-3A1C714D027D" />
+    <Interface Name="Microsoft.Windows.Widgets.Providers.IWidgetAnnouncementInvokedTarget" InterfaceId="2B62C81E-5947-439E-B213-7C59C13659A7"/>
+    <Interface Name="Microsoft.Windows.Widgets.Providers.IWidgetProviderMessage" InterfaceId="EA4DC186-9E24-4B35-A5EF-A9F5DF72D6AC"/>
+    <Interface Name="Microsoft.Windows.Widgets.Feeds.Providers.IFeedProvider" InterfaceId="7293A12B-0329-458D-AC25-5332BE478FDE"/>
+
+    <Interface Name="Microsoft.Windows.Widgets.Feeds.Providers.IFeedResourceProvider" InterfaceId="e1b6266d-88a0-416c-9440-e341cb047cd3"/>
+    <Interface Name="Microsoft.Windows.Widgets.Feeds.Providers.IFeedProviderMessage" InterfaceId="60c2442a-4c9d-4880-ba26-caca9e567dd4"/>
+    <Interface Name="Microsoft.Windows.Widgets.Feeds.Providers.IFeedProviderAnalytics" InterfaceId="f6885791-3085-4bd7-9cb1-4f1354c3a687"/>
+    <Interface Name="Microsoft.Windows.Widgets.Feeds.Providers.IFeedProviderErrors" InterfaceId="6611e00a-d86c-49a3-9381-b7da67ee62dc"/>
+    <Interface Name="Microsoft.Windows.Widgets.Feeds.Providers.IFeedAnnouncementInvokedTarget" InterfaceId="5d44ae2a-072c-4df9-9fe5-34d5d2e9ff63"/>
+    </ProxyStub>
+    </Extension>
+    <Extension Category="windows.activatableClass.inProcessServer">
+      <InProcessServer>
+        <Path>Microsoft.Windows.Widgets.dll</Path>
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.Widgets.Providers.WidgetUpdateRequestOptions" ThreadingModel="both" />
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.Widgets.Providers.WidgetManager" ThreadingModel="both" />
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.Widgets.Providers.WidgetResourceResponse" ThreadingModel="both" />
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.Widgets.Notifications.WidgetAnnouncement" ThreadingModel="both" />
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.Widgets.Feeds.Providers.FeedManager" ThreadingModel="both" />
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.Widgets.Feeds.Providers.CustomQueryParametersUpdateOptions" ThreadingModel="both" />
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.Widgets.Feeds.Providers.FeedResourceResponse" ThreadingModel="both" />
+        <ActivatableClass ActivatableClassId="Microsoft.Windows.Widgets.Notifications.FeedAnnouncement" ThreadingModel="both" />
+      </InProcessServer>
+    </Extension>
+  </Extensions>
+
+</Package>

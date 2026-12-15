@@ -72,6 +72,7 @@ KEINER = [".github/ISSUE_TEMPLATE/", ".gitignore", "tools/test_versionen.py",
           "tools/make_ios_icon.py", "tools/make_logo.py",
           "konzepte/",  # nur im Repo, nicht auf der Website
           "docs/feste/",  # Fest-Konzepte: nur im Repo (mkdocs.yml: exclude_docs), bauen die Website nicht
+          "probe/",  # Proben: nur der eigene Workflow (windows-probe.yml) prüft sie
           ".claude/", "tools/pr_warten.py"]  # Skills, Agents und Werkzeug der Chats
 
 

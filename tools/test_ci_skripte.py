@@ -348,6 +348,61 @@ class BilderHolenTest(unittest.TestCase):
             self.assertEqual(bilder_holen.main(["ordner"]), 2)
 
 
+class WindowsProbeTest(unittest.TestCase):
+    """Sicherheit der Windows-Probe GU-1 (SI-5, SI-8): Workflow und Skripte unter probe/ (Nachweis nach SI-12)."""
+
+    WORKFLOW = ROOT / ".github" / "workflows" / "windows-probe.yml"
+    PROBE = ROOT / "probe" / "windows-widget"
+
+    def text(self):
+        return self.WORKFLOW.read_text(encoding="utf-8")
+
+    def test_rechte_nur_lesen_und_keine_secrets(self):
+        t = self.text()
+        self.assertRegex(t, r"(?m)^permissions:\n  contents: read\n")
+        self.assertEqual(1, len(re.findall(r"(?m)^\s*permissions:", t)), "kein Job setzt eigene Rechte")
+        self.assertNotIn("secrets.", t)
+        self.assertNotIn("pull_request_target", t)
+
+    def test_aktionen_mit_sha_und_ohne_gespeicherte_anmeldung(self):
+        t = self.text()
+        verwendet = re.findall(r"uses:\s*(\S+)", t)
+        self.assertTrue(verwendet)
+        for u in verwendet:
+            self.assertRegex(u, r"@[0-9a-f]{40}$", u)
+        self.assertEqual(t.count("actions/checkout@"), t.count("persist-credentials: false"))
+
+    def test_kein_privater_schluessel_im_artefakt(self):
+        t = self.text()
+        for endung in ("*.pfx", "*.p12", "*.pvk", "*.key"):
+            self.assertIn(endung, t)
+        zert = (self.PROBE / "Skripte" / "zertifikat.ps1").read_text(encoding="utf-8")
+        self.assertNotIn("Export-PfxCertificate", zert)
+        self.assertNotIn("Export-PfxCertificate", t)
+        self.assertIn("-KeyExportPolicy NonExportable", zert)
+        self.assertIn("-Type CERT", zert)
+        self.assertEqual([], [p.name for p in self.PROBE.rglob("*") if p.suffix.lower() in (".pfx", ".p12", ".pvk", ".key", ".pem")])
+
+    def test_anbieter_nutzt_kein_netzwerk(self):
+        for datei in (self.PROBE / "Quelle").glob("*.cs"):
+            quelle = datei.read_text(encoding="utf-8")
+            for verboten in ("HttpClient", "WebRequest", "WebClient", "Socket", "http://", "ServerCertificateValidationCallback"):
+                # http:// steht nur im Schema-Namen der Adaptive Card
+                if verboten == "http://":
+                    self.assertLessEqual(set(re.findall(r"http://[\w./-]+", quelle)),
+                                         {"http://adaptivecards.io/schemas/adaptive-card.json"}, datei.name)
+                else:
+                    self.assertNotIn(verboten, quelle, datei.name)
+
+    def test_nuget_mit_festen_versionen_und_lock_datei(self):
+        csproj = (self.PROBE / "ProbeWidget.csproj").read_text(encoding="utf-8")
+        self.assertIn("<RestorePackagesWithLockFile>true", csproj)
+        for version in re.findall(r'<PackageReference [^>]*Version="([^"]*)"', csproj):
+            self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        self.assertTrue((self.PROBE / "packages.lock.json").exists())
+        self.assertIn("RestoreLockedMode=true", (self.PROBE / "Skripte" / "bauen.ps1").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main()
 
