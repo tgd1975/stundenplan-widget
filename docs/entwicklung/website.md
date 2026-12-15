@@ -13,7 +13,7 @@ und was `tools/test_website.py` prüft. Logo, Farben und Schrift stehen in der
 | `docs/assets/bilder/` | Bildschirmfotos |
 | `docs/theme/` | eigene Vorlagen für das Theme; `hooks.py` setzt die Karten der Widgets und „Geprüfte Geräte“ ein |
 | `docs/geprueft.yml` | womit und auf welchen Geräten die Widgets geprüft sind |
-| `docs/wichtigstes/` | „Das Wichtigste“ je stabiler Version, für „Was ist neu“ |
+| `docs/wichtigstes/` | „Das Wichtigste“ je Version (stabil oder Vorabversion), für „Was ist neu“ |
 | `docs/gestaltung/` | Logo, Favicon, `stundenplan.css`; `README.md` und `tokens.json` bleiben im Repo |
 | `mkdocs.yml` | Navigation, Theme, Plugins |
 | `.github/workflows/pages.yml` | baut und veröffentlicht den Stand von `main` nach jedem Merge, der die Website betrifft, und nach jedem Release erneut |
@@ -141,12 +141,16 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
   der Kopf von `tools/website_bilder.py` nennt die Namen. Was die Plattformen zeigen:
     - Android: `tools/android_bilder.sh` im Emulator (Android 15), alle Designs. `uv run tools/website_bilder.py
       <Designs>` legt sie auch lokal ab.
-    - Mac: die App zeichnet sie mit ihren eigenen fiktiven Beispieldaten (`Demo.swift`).
-    - iPhone: das mittlere Stundenplan-Widget, „Nächste Stunde“ (klein und mittel in einem Bild) und der Abschnitt „Design“ der Einstellungen aus dem Simulator.
+    - Mac: die App zeichnet sie mit ihren eigenen fiktiven Beispieldaten (`Demo.swift`). Die Reiter des Einstellungsfensters (Widgets,
+      Anordnung, Darstellung) gibt es nur hell: im dunklen Bild ist die Reiterleiste leer, die Seiten zeigen das helle Bild in
+      beiden Ansichten.
+    - iPhone: das mittlere Stundenplan-Widget, „Nächste Stunde“ (klein und mittel in einem Bild), der Abschnitt „Design“ der
+      Einstellungen und die Vorschau des Sperrbildschirms (Nächste Stunde; Stundenplan, Tests und Hausübungen) aus dem Simulator.
     - Windows: ein Bildschirmfoto des laufenden Programms (Test-Build mit dem Mock-Server, eigene Ordner,
-      `windows/tests/Bildschirmfoto.cs`) vom Einstellungsfenster, Abschnitt „Design“, und vom Menü eines Widgets,
+      `windows/tests/Bildschirmfoto.cs`) vom Einstellungsfenster (die Reiter Widgets, Anordnung und Darstellung) und vom Menü eines Widgets,
       dazu die Widgets (`Bilder.cs`, gezeichnet mit dem Programmcode, in einfacher Auflösung und mit der Ersatzschrift
-      des CI-Rechners). Einstellungsfenster und Menü gibt es nur hell: Windows-Dialoge haben kein dunkles Aussehen.
+      des CI-Rechners) und die Karten im Widget-Board (`KartenBilder.cs`, doppelte Dichte; `WINDOWS_KARTEN` in
+      `tools/website_bilder.py` nennt, welche auf die Website gehen, `windows-karte_<widget>_<größe>-standard-…`). Einstellungsfenster und Menü gibt es nur hell: Windows-Dialoge haben kein dunkles Aussehen.
       Den Desktop fotografiert der Test nur in der CI (`GITHUB_ACTIONS`); sonst zeichnet er die Fenster mit
       `DrawToBitmap` und schreibt kein Rohbild (SI-7).
     - Linux: Conky in einem eigenen Xvfb, den das Skript selbst startet (ein geerbtes `DISPLAY` zählt nie, SI-7), und
@@ -196,7 +200,8 @@ direkt aus dem neuesten Release lädt. Die Dateinamen stehen in `docs/theme/hook
 
 Die Seite entsteht beim Bauen aus den Release-Tags und Commits (`tools/versionen.py`). Niemand
 pflegt dort Texte; ein Commit-Text nach `feat`, `fix` oder `perf` steht so auf der Website. Für
-stabile Versionen kommt „Das Wichtigste“ aus `docs/wichtigstes/` dazu.
+Versionen mit einer Datei `docs/wichtigstes/<Version>.md` (stabil oder Vorabversion) kommt „Das Wichtigste“ dazu, geschrieben
+in der Sprache der Leser; das ist der Weg, große Neuerungen ohne Kürzel und Technik zu nennen.
 
 ## Was der Test prüft
 

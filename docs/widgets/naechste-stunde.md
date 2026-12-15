@@ -104,6 +104,12 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
     - **Zeile über der Uhr:** Fach, Beginn und Raum der nächsten Stunde, zum Beispiel „E 09:50 · 112“.
       Das System setzt das Datum davor.
 
+    ![Nächste Stunde am Sperrbildschirm, Vorschau in der App: Rechteck mit Jetzt Englisch und Dann Biologie, Kreis mit BIO, Zeile BIO 11:40 · BIO1](../assets/bilder/iphone-sperr_naechste_stunde-standard-hell.png#only-light)
+    ![Nächste Stunde am Sperrbildschirm, Vorschau in der App: Rechteck mit Jetzt Englisch und Dann Biologie, Kreis mit BIO, Zeile BIO 11:40 · BIO1](../assets/bilder/iphone-sperr_naechste_stunde-standard-dunkel.png#only-dark)
+
+    Das Bild zeigt die Vorschau in der App. Am echten Sperrbildschirm tönt das System die Formen
+    passend zum Hintergrundbild.
+
     Hat der Zugang mehrere Kinder, steht im Rechteck der Vorname des Kindes. Welches Kind das
     Widget zeigt, stellst du beim Hinzufügen ein, wie bei den anderen Widgets. Ein Tipp öffnet die
     App; vorher verlangt das iPhone das Entsperren. Nur „Nächste Stunde“, Stundenplan, Tests und
@@ -146,6 +152,19 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
 
     Unter Windows zeichnet sich das Widget zur vollen Minute neu. Am Mac wechselt es höchstens 15
     Sekunden danach.
+
+    Unter Windows 11 gibt es das Widget auch im Widget-Board, in **klein** und **mittel**. **Klein**
+    zeigt Jetzt und Dann, in der Pause Pause und Dann. **Mittel** zeigt alle Zeilen. Wie du eine
+    Karte aufstellst, steht unter
+    [Windows](../anleitung/windows.md#die-widgets-im-widget-board).
+
+    ![Nächste Stunde im Widget-Board, klein: Englisch läuft bis 10:35, dann entfällt Geschichte](../assets/bilder/windows-karte_naechste_stunde_klein-standard-hell.png#only-light){ width="112" }
+    ![Nächste Stunde im Widget-Board, klein: Englisch läuft bis 10:35, dann entfällt Geschichte](../assets/bilder/windows-karte_naechste_stunde_klein-standard-dunkel.png#only-dark){ width="112" }
+    ![Nächste Stunde im Widget-Board, mittel: Jetzt Englisch, dann Geschichte mit Entfall, danach Physik mit Vertretung](../assets/bilder/windows-karte_naechste_stunde_mittel-standard-hell.png#only-light){ width="268" }
+    ![Nächste Stunde im Widget-Board, mittel: Jetzt Englisch, dann Geschichte mit Entfall, danach Physik mit Vertretung](../assets/bilder/windows-karte_naechste_stunde_mittel-standard-dunkel.png#only-dark){ width="268" }
+
+    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte, ohne Knöpfe. Sie öffnet nur
+    WebUntis. Der Mac hat am Sperrbildschirm keine Widgets.
 
 === "Linux"
 

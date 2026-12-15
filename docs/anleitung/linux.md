@@ -88,6 +88,9 @@ für alle:
 
 Bei Zeile, Spalte und Block wählst du auch die **Ausrichtung**: rechts, links oder mittig.
 
+![Einstellungsfenster, Reiter Anordnung: Anordnung und Bildschirm](../assets/bilder/linux-einstellung_anordnung-standard-hell.png#only-light){ width="520" }
+![Einstellungsfenster, Reiter Anordnung: Anordnung und Bildschirm](../assets/bilder/linux-einstellung_anordnung-standard-dunkel.png#only-dark){ width="520" }
+
 Mit mehreren Bildschirmen wählst du im Reiter **Anordnung** auch den **Bildschirm**, auf dem Zeile,
 Spalte und Block anordnen (Vorgabe: der Hauptbildschirm). Ist er nicht angeschlossen, stehen die
 Widgets so lange auf dem Hauptbildschirm; sie kehren zurück, sobald er wieder da ist. Unter Wayland

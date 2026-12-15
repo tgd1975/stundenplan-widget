@@ -69,9 +69,14 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
     Das Widget zeigt höchstens zwölf Einträge.
 
     Im Widget-Board (Win+W) gibt es das Widget in **klein**, **mittel** und **groß**. **Klein** zeigt den
-    nächsten Test mit Tag, Fach und Art, darunter zum Beispiel „2 diese Woche“. **Mittel** zeigt die
-    Tests ohne Stoff, **groß** mit Stoff. Das kleine Widget kann auch am Sperrbildschirm stehen.
-    Den Namen „Tests“ zeigt Windows im Kopf der Karte, er steht nicht noch einmal im Bild.
+    nächsten Test mit Tag, Uhrzeit und Fach, darunter zum Beispiel „2 diese Woche“. **Mittel** zeigt die
+    Tests ohne Stoff, **groß** mit Stoff. Den Namen „Tests“ zeigt Windows im Kopf der Karte, er steht
+    nicht noch einmal im Bild.
+
+    ![Tests im Widget-Board, klein: der nächste Test am Do 12.11. um 08:00, eine Woche mit einem Test](../assets/bilder/windows-karte_tests_klein-standard-hell.png#only-light){ width="112" }
+    ![Tests im Widget-Board, klein: der nächste Test am Do 12.11. um 08:00, eine Woche mit einem Test](../assets/bilder/windows-karte_tests_klein-standard-dunkel.png#only-dark){ width="112" }
+
+    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte, ohne Knöpfe. Sie öffnet nur WebUntis.
 
 === "Linux"
 
