@@ -14,7 +14,7 @@
     <DefineConstants>$(DefineConstants);MOCK;NUR_KERN</DefineConstants>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\*.cs" Exclude="..\Anzeige.cs;..\Bilder.cs;..\Bildschirmfoto.cs;..\GroesseBildschirme.cs;..\KartenBilder.cs" />
+    <Compile Include="..\*.cs" Exclude="..\Anzeige.cs;..\Bilder.cs;..\Bildschirmfoto.cs;..\GroesseBildschirme.cs;..\KartenBilder.cs;..\StoreBilder.cs" />
     <Compile Include="..\..\src\**\*.cs" Exclude="..\..\src\App.cs;..\..\src\About.cs;..\..\src\Painter.cs;..\..\src\KartenBild.cs;..\..\src\Monitore.cs;..\..\src\SettingsForm.cs;..\..\src\WidgetForm.cs;..\..\src\Program.cs" />
     <EmbeddedResource Include="..\..\..\assets\decor\*.png" LogicalName="decor.%(Filename)%(Extension)" />
   </ItemGroup>

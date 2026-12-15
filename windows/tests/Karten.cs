@@ -248,6 +248,7 @@ partial class T
         Check("Adresse: ein Zugang mit http:// führt nicht zu http (SI-5)", KartenDienst.Adresse(new List<Kid> { kaputt }).StartsWith("https://") && !KartenDienst.Adresse(new List<Kid> { kaputt }).Contains("unsicher"), KartenDienst.Adresse(new List<Kid> { kaputt }));
     }
 
+#if !NUR_KERN   // zeichnet Bilder (KartenBilder.cs), das gibt es im Kern allein nicht
     /// Die kleine Karte steht auch am Sperrbildschirm (SBE-5), wo sie jeder sieht, der das Gerät in die Hand nimmt: Fehler nur als kurzer Satz
     /// ohne Einzelheiten, bei mehreren Kindern immer der Vorname, der Stand erst ab dem Vortag (wie Lock.swift am iPhone, GU-5).
     static void KartenKleinSperrbildschirm()
@@ -330,6 +331,7 @@ partial class T
         Check("Stand klein: der älteste Abruf zählt, der Stand steht auch in Stundenplan und Hausübungen", bauen("Stundenplan", "small").Status.Length > 0 && bauen("Hausuebungen", "small").Status.Length > 0, "");
         Check("Stand mittel: wie bisher immer", bauen("NaechsteStunde", "medium").Status == Texte.StatusStand("06.11. 08:05"), bauen("NaechsteStunde", "medium").Status);
     }
+#endif
 
     static void KartenInhalt()
     {
