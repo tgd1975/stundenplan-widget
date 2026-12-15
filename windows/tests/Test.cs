@@ -133,6 +133,11 @@ partial class T
         Section("Karten: Inhalt je Größe", KartenInhalt);
         Section("Karten: klein am Sperrbildschirm (Fehler, Vorname, Stand)", KartenKleinSperrbildschirm);
         Section("Karten: Widget anpassen und Vorlagen", KartenEinstellungen);
+        Section("Lücken: Texte mit Platzhaltern (GU-11)", TexteVollstaendig);
+        Section("Lücken: Zwischenspeicher bei Fehlern (GU-11)", ZwischenspeicherFehler);
+        Section("Lücken: JSON-Leser der Diagnose (GU-11)", RawJsonRandfaelle);
+        Section("Lücken: Diagnose-Schreiber und Zahlenschlüssel (GU-11)", DiagnoseSchreiberRandfaelle);
+        Section("Lücken: Klassen- und Schulsuche (GU-11)", SucheRandfaelle);
 #if !NUR_KERN
         Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
         Section("Bildschirmfotos: Desktop nur in der CI", DesktopRegeln);
