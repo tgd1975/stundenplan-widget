@@ -239,7 +239,7 @@ partial class T
             if (widget != null)
             {
                 ContextMenuStrip menue = widget.ContextMenuStrip;
-                var unterlage = new Unterlage(new Rectangle(schirm.Left + 40, schirm.Top + 40, 560, 360));
+                var unterlage = new Unterlage(new Rectangle(schirm.Left + 40, schirm.Top + 40, 560, 480)   // hoch genug für das Menü mit Größe (GU-8));
                 unterlage.Show();
                 Pump(300);
                 menue.Show(new Point(schirm.Left + 60, schirm.Top + 60));
