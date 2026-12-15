@@ -7,7 +7,7 @@ Anfang an dabei (TC-5 und TCE-4 entfallen). Offen ist nur GU-11 (Lücken schlie�
 **Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
 
 Das Projekt verlässt die Beta. Die Funktion soll durch Tests festgezurrt werden, und die Abdeckung soll
-Pflicht werden. Gemessen wird sie bisher nirgends.
+Pflicht werden. Bis GU-3 wurde sie nirgends gemessen; seitdem misst die CI (Abschnitt „Umsetzung“).
 
 ## Vorgaben des Besitzers
 
@@ -17,7 +17,7 @@ Pflicht werden. Gemessen wird sie bisher nirgends.
 
 ## Befund
 
-- **TCB-1 (keine Messung):** Weder `.github/workflows/` (`ci.yml`, `bilder.yml`, `android-emulator.yml`,
+- **TCB-1 (keine Messung, behoben mit GU-3):** Weder `.github/workflows/` (`ci.yml`, `bilder.yml`, `android-emulator.yml`,
   `pages.yml`, `release.yml`) noch die Build-Dateien enthalten ein Werkzeug für Abdeckung. „Sehr gut“ bei
   Android und Linux ist ein Eindruck, keine Zahl.
 - **TCB-2 (Zählung nach Quelltext, Stand 2026-12-11):** Python 550 (`linux/` 339, `tools/` 211), Swift 290
@@ -27,8 +27,8 @@ Pflicht werden. Gemessen wird sie bisher nirgends.
   keiner Plattform getestet waren: Rückfall der Hausübungen bei 400/403/404/405, Neuanmeldung nach 401,
   kürzerer Zeitraum bei -7004/-8507, `getClassregEvents` (weitere Fälle in RFB-45); teils kann der Mock sie nicht abbilden. Ob
   RF-2 und RF-5 alle geschlossen haben, ist nicht geprüft.
-- **TCB-4 (Windows ohne Werkzeug):** Windows kompiliert mit `csc.exe` (.NET Framework 4.x, `build.cmd`) und hat
-  kein `dotnet test`; ein Messwerkzeug gibt es dafür nicht ohne Umbau.
+- **TCB-4 (Windows ohne Werkzeug):** Windows kompilierte mit `csc.exe` (.NET Framework 4.x, `build.cmd`) und hatte
+  kein `dotnet test`; ein Messwerkzeug gab es dafür nicht ohne Umbau. Seit GU-2 (.NET 8) misst coverlet.
 
 ## Grundsätze
 
@@ -76,22 +76,178 @@ Die CI schreibt je Lauf eine Zusammenfassung (Zahl je Modul) in den Job-Bericht;
 
 Je ein Pull Request, Umsetzung nach Entscheidung über den Skill `regie`.
 
-- **TC-1 (Messen):** einmal lokal je Plattform messen, Zahlen je Modul in dieses Konzept eintragen. Fertig,
+- **TC-1 (Messen), erledigt mit GU-3:** einmal lokal je Plattform messen, Zahlen je Modul in dieses Konzept eintragen. Fertig,
   wenn eine Tabelle „Modul – Abdeckung“ für Linux, Android, iPhone-Kern und Mac hier steht und die Lücken
   aus RFB-45 geprüft sind. Nichts ändert sich in der CI.
-- **TC-2 (CI misst):** Werkzeuge aus TCS-3 in `ci.yml`, Bericht im Job, kein Abbruch. Fertig, wenn jeder Lauf
+- **TC-2 (CI misst), erledigt mit GU-3:** Werkzeuge aus TCS-3 in `ci.yml`, Bericht im Job, kein Abbruch. Fertig, wenn jeder Lauf
   die Zahlen zeigt und die Ablage des Vergleichswerts entschieden ist.
-- **TC-3 (Pflicht):** Ratsche und Diff-Regel als Pflichtprüfung, Ausnahmeliste mit Gründen, Regel in
+- **TC-3 (Pflicht), erledigt mit GU-3:** Ratsche und Diff-Regel als Pflichtprüfung, Ausnahmeliste mit Gründen, Regel in
   `docs/entwicklung/mitmachen.md` und `pr`-Skill; `CLAUDE.md` nur auf Wort des Besitzers. Fertig, wenn ein
   Pull Request mit sinkender Abdeckung abgelehnt wird (Probe).
 - **TC-4 (Lücken schließen):** je Modul Tests nachziehen, größte Lücken zuerst, Sicherheitsrelevantes vor
   allem anderen. Mehrere Pull Requests, keine neue Funktion darin.
-- **TC-5 (Windows):** nach dem Umbau auf `dotnet test` messen und in die Pflicht aufnehmen; bis dahin die
+- **TC-5 (Windows), entfallen (gesamt.md):** nach dem Umbau auf `dotnet test` messen und in die Pflicht aufnehmen; bis dahin die
   Ausnahme als Todo in `TODO.md`.
+
+## Umsetzung (GU-3, Pull Request #189)
+
+Ersetzt TC-1 bis TC-3. Alles Technische steht in `tools/ci/abdeckung.py` (Aufruf, Tests in `tools/test_abdeckung.py`) und
+in `tools/ci/abdeckung.json` (Ausnahmen mit Grund); die Regeln für Mitwirkende stehen in
+[Mitmachen](../../docs/entwicklung/mitmachen.md#abdeckung).
+
+- **Messung:** Linux und Werkzeuge mit coverage.py 7.18.0 (Prüfsummen in `tools/ci/requirements-abdeckung.txt`), Android mit
+  Kover 0.9.11 (Unit-Tests von `:core` und `:app`), iPhone-Kern und Mac mit `swift test --enable-code-coverage` und
+  `llvm-cov export` im Job „Swift (Linux)“, Windows mit coverlet 10.1.1 (`dotnet test`, auch Oberfläche und Zeichnen auf dem
+  Runner). Jeder Job übersetzt seinen Bericht in eine kleine JSON-Datei (je Quelldatei gedeckte und offene Zeilen); der Job
+  „Abdeckung“ fasst zusammen, schreibt die Zahlen je Modul in den Job-Bericht und prüft. „Modul“ ist eine Quelldatei.
+- **Ablage des Vergleichswerts (TC-2):** Artefakt `abdeckung-zahlen` (nur Zahlen je Datei) des letzten Push-Laufs auf `main`,
+  90 Tage aufgehoben. Eine Datei im Repository würde jeder Pull Request ändern und mit jedem anderen in Konflikt geraten. Dafür
+  laufen nach einem Merge auf `main` auch Linux, Windows, Android, Swift (Linux) und Versionen, nicht nur die Apple-Jobs. Fehlt
+  der Vergleichswert (erster Lauf, abgelaufen), entfällt nur die Ratsche.
+- **Pflicht (TC-3):** im Pull Request auf `main` Teil der Prüfung **CI**: Ratsche je Modul (Messrauschen unter 0,05
+  Prozentpunkten zählt nicht), 90 % der neuen und geänderten Zeilen je Plattform (Zeilen, die kein Werkzeug als ausführbar
+  zählt – Kommentare, Leerzeilen –, zählen nicht), jede Quelldatei gemessen oder mit Grund ausgenommen, keine Marken im
+  Quelltext, die Code stillschweigend aus der Messung nehmen. Die Pflicht ist in den bestehenden Prüfungen „CI“ aufgegangen;
+  am Branch-Schutz ändert sich nichts.
+- **Nicht gemessen** (mit Grund in der Ausnahmeliste): Tk-Einstellungsfenster (Linux), Hilfsskripte, der Mock-Server als
+  eigener Prozess und die Android-Klassen, die nur die Geräte-Tests des Emulators ausführen (je Android-Version eine eigene
+  Instrumentierung, zu teuer für die Pflichtprüfung; darunter `Crypto.kt` und `Config.kt` – der Schlüsselspeicher ist damit unter
+  Android noch nicht gemessen, das Ziel „100 % der Zweige“ ist ein Fall für GU-11); `ios/App`, `ios/Widgets` und die AppKit-Dateien
+  des Mac, die erst die Apple-Jobs nach dem Merge übersetzen. Unterprozesse misst coverage.py hier nicht. Verzweigungen
+  (Zweigabdeckung) zählt die Pflicht noch nicht, nur Zeilen.
+- **Probe vor dem ersten Merge:** Vor dem ersten Merge gibt es noch keinen Vergleichswert von `main`; die Ablehnung durch Ratsche
+  und Regel für neuen Code wurde mit Probe-Pull-Requests gezeigt, deren Vergleichswert aus diesem Pull Request stammt (siehe
+  Pull Request #189).
+
+### Messwerte (TC-1)
+
+Stand des Laufs auf dem Branch von #189 (Zeilen je Modul; je Plattform die Summe der gemessenen Dateien, ohne die
+Ausnahmen). Die Zielwerte nach Art des Codes (TCS-2) erreicht erst GU-11; Android, Windows und Linux sind bei Regeln und Daten
+meist schon darüber, die Oberflächen darunter.
+
+| Plattform | Modul | Zeilen | Abdeckung |
+|---|---|---:|---:|
+| **Android (Kotlin)** | **gesamt** | **1933** | **94.3 %** |
+| Android (Kotlin) | `android/app/src/main/java/de/stundenplanwidget/app/SessionLock.kt` | 8 | 100.0 % |
+| Android (Kotlin) | `android/app/src/main/java/de/stundenplanwidget/app/Themes.kt` | 84 | 63.1 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/CacheJson.kt` | 74 | 100.0 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Diagnose.kt` | 96 | 97.9 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/ErrorReport.kt` | 15 | 100.0 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/ExactJson.kt` | 62 | 96.8 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Feste.kt` | 135 | 97.0 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Fetch.kt` | 210 | 91.4 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Http.kt` | 85 | 97.6 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Links.kt` | 15 | 100.0 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Model.kt` | 110 | 100.0 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Parse.kt` | 140 | 97.9 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Present.kt` | 357 | 98.0 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Refresh.kt` | 13 | 84.6 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Rules.kt` | 293 | 98.6 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Section.kt` | 9 | 88.9 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Session.kt` | 121 | 95.9 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt` | 92 | 69.6 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Tls.kt` | 14 | 85.7 % |
+| **iPhone-Kern (Swift)** | **gesamt** | **3618** | **93.5 %** |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Account.swift` | 27 | 96.3 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/AccountForm.swift` | 73 | 97.3 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/AppInfo.swift` | 35 | 100.0 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/ConfigStore.swift` | 124 | 98.4 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Day.swift` | 83 | 100.0 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Demo.swift` | 72 | 100.0 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Diagnose.swift` | 333 | 97.9 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/EntryTimes.swift` | 21 | 100.0 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Feste.swift` | 188 | 98.9 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/JSON.swift` | 235 | 94.9 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Model.swift` | 105 | 98.1 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/NextLesson.swift` | 120 | 93.3 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Parse.swift` | 204 | 92.2 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Present.swift` | 447 | 99.6 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/PrivateFiles.swift` | 57 | 96.5 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Refresher.swift` | 152 | 84.9 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Rules.swift` | 312 | 96.2 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/SafeFile.swift` | 33 | 93.9 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Secrets.swift` | 15 | 13.3 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Sessions.swift` | 44 | 100.0 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Settings.swift` | 36 | 91.7 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Texte.swift` | 276 | 67.4 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Tokens.swift` | 34 | 79.4 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Untis.swift` | 592 | 95.3 % |
+| **Linux (Python)** | **gesamt** | **4256** | **90.7 %** |
+| Linux (Python) | `linux/abruf.py` | 108 | 94.4 % |
+| Linux (Python) | `linux/bildschirm.py` | 67 | 98.5 % |
+| Linux (Python) | `linux/conky.py` | 668 | 96.9 % |
+| Linux (Python) | `linux/diagnose.py` | 81 | 100.0 % |
+| Linux (Python) | `linux/feste.py` | 144 | 100.0 % |
+| Linux (Python) | `linux/konfig.py` | 275 | 96.7 % |
+| Linux (Python) | `linux/schluessel.py` | 166 | 96.4 % |
+| Linux (Python) | `linux/stundenplan.py` | 429 | 52.7 % |
+| Linux (Python) | `linux/texte.py` | 596 | 94.1 % |
+| Linux (Python) | `linux/untis.py` | 1135 | 95.5 % |
+| Linux (Python) | `linux/widgets.py` | 587 | 89.1 % |
+| **Mac (Swift)** | **gesamt** | **342** | **96.2 %** |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Arrangement.swift` | 59 | 100.0 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Autostart.swift` | 33 | 81.8 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Board.swift` | 98 | 95.9 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/DemoMode.swift` | 12 | 100.0 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Placement.swift` | 41 | 100.0 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/StartFehler.swift` | 3 | 100.0 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Store.swift` | 96 | 96.9 % |
+| **Werkzeuge (Python)** | **gesamt** | **2228** | **75.4 %** |
+| Werkzeuge (Python) | `tools/ci/abdeckung.py` | 325 | 99.4 % |
+| Werkzeuge (Python) | `tools/ci/bilder_holen.py` | 80 | 86.2 % |
+| Werkzeuge (Python) | `tools/ci/eigener_xvfb.py` | 41 | 87.8 % |
+| Werkzeuge (Python) | `tools/ci/instrument_pruefen.py` | 103 | 98.1 % |
+| Werkzeuge (Python) | `tools/ci/ios_fotos.py` | 36 | 55.6 % |
+| Werkzeuge (Python) | `tools/ci/lint_pruefen.py` | 31 | 87.1 % |
+| Werkzeuge (Python) | `tools/ci_betroffen.py` | 86 | 98.8 % |
+| Werkzeuge (Python) | `tools/gemeinsam.py` | 349 | 0.0 % |
+| Werkzeuge (Python) | `tools/gemeinsam_texte.py` | 566 | 92.6 % |
+| Werkzeuge (Python) | `tools/pr_warten.py` | 142 | 75.4 % |
+| Werkzeuge (Python) | `tools/versionen.py` | 340 | 91.5 % |
+| Werkzeuge (Python) | `tools/website_bilder.py` | 129 | 58.9 % |
+| **Windows (C#)** | **gesamt** | **4381** | **82.2 %** |
+| Windows (C#) | `windows/src/About.cs` | 122 | 0.0 % |
+| Windows (C#) | `windows/src/AboutInfo.cs` | 44 | 93.2 % |
+| Windows (C#) | `windows/src/App.cs` | 326 | 48.5 % |
+| Windows (C#) | `windows/src/Cache.cs` | 19 | 78.9 % |
+| Windows (C#) | `windows/src/Config.cs` | 260 | 95.0 % |
+| Windows (C#) | `windows/src/Diagnose.cs` | 187 | 93.6 % |
+| Windows (C#) | `windows/src/Feste.cs` | 150 | 99.3 % |
+| Windows (C#) | `windows/src/Fetch.cs` | 78 | 97.4 % |
+| Windows (C#) | `windows/src/Layout.cs` | 89 | 100.0 % |
+| Windows (C#) | `windows/src/Logic.cs` | 473 | 98.7 % |
+| Windows (C#) | `windows/src/Model.cs` | 281 | 96.1 % |
+| Windows (C#) | `windows/src/Painter.cs` | 387 | 97.2 % |
+| Windows (C#) | `windows/src/Palette.cs` | 35 | 100.0 % |
+| Windows (C#) | `windows/src/Parse.cs` | 147 | 100.0 % |
+| Windows (C#) | `windows/src/Present.cs` | 323 | 98.5 % |
+| Windows (C#) | `windows/src/Program.cs` | 17 | 0.0 % |
+| Windows (C#) | `windows/src/RawJson.cs` | 89 | 92.1 % |
+| Windows (C#) | `windows/src/Refresh.cs` | 11 | 100.0 % |
+| Windows (C#) | `windows/src/Secrets.cs` | 17 | 100.0 % |
+| Windows (C#) | `windows/src/SessionLock.cs` | 10 | 100.0 % |
+| Windows (C#) | `windows/src/SettingsForm.cs` | 463 | 50.5 % |
+| Windows (C#) | `windows/src/Texte.cs` | 88 | 76.1 % |
+| Windows (C#) | `windows/src/UntisApi.cs` | 295 | 94.2 % |
+| Windows (C#) | `windows/src/UntisSession.cs` | 254 | 95.3 % |
+| Windows (C#) | `windows/src/WidgetForm.cs` | 216 | 45.8 % |
+
+### Lücken aus RFB-45
+
+Gegen die Tests geprüft (Schalter des Mocks in den Tests, Zeilen aus der Messung): **geschlossen** sind auf Linux, Android,
+iPhone-Kern und Windows der Rückfall der Hausübungen (`homeworkRest`), die Neuanmeldung nach 401, der kürzere Zeitraum bei
+-7004 und -8507, `getClassregEvents` und der Rückfall des Klassenbuchs (`classregWeb`, `classreg`), eine ausfallende
+Mitteilungsquelle (`messagesRest`, `news`), Einträge mit `deleted` (`examsDeleted`), kaputte Antworten, leere Namen
+(`namenLeer`), ungültige Daten (`ungueltigesDatum`) und der Jahreswechsel und die Ramadan-Termine (`gemeinsam/faelle/`, alle
+Plattformen). Unter Linux sind `homework_view`, `exams_view` und `day_label` vollständig gedeckt. Offen in der Messung: die
+Lücken stehen je Datei in der Tabelle (Linux `untis.py` 95,6 %, Android `Fetch.kt` 91 %); GU-11 schließt sie. Der Mac teilt den
+Kern mit dem iPhone und hat keine eigenen Abrufpfade. Nicht einzeln nachgeprüft: ob jeder der Fälle eine Behauptung prüft
+statt nur aufzurufen.
 
 ## Entscheidungen
 
-Noch keine. Fragen an den Besitzer (2026-12-11, offen):
+Entschieden am 2026-12-14 (GUE-4 in [gesamt.md](gesamt.md)): TCE-1 Ratsche und Diff-Abdeckung, TCE-3 90 %, TCE-4 Windows von
+Anfang an dabei, TCE-2 Zielwerte wie in TCS-2 (Annahme). Die Fragen vom 2026-12-11 zur Erinnerung:
 
 - **TCE-1 (Form der Pflicht):** Ratsche und Diff-Abdeckung (Empfehlung) oder feste Stufen 80/90/100 %?
 - **TCE-2 (Zielwerte):** Die Werte aus TCS-2 übernehmen oder andere? Ist 100 % bei Regeln und Sicherheit
@@ -101,7 +257,6 @@ Noch keine. Fragen an den Besitzer (2026-12-11, offen):
 
 ## Offen
 
-- Messwerte aus TC-1; erst mit ihnen sind die Zielwerte sinnvoll.
-- Ablage des Vergleichswerts für die Ratsche (Datei im Repository gegen Artefakt von `main`).
+- Zweigabdeckung für Sicherheitsrelevantes (Ziel 100 % der Zweige): die Werkzeuge liefern sie, die Pflicht zählt noch Zeilen (GU-11).
 - Ob die Bildtests und die gemeinsamen Fälle (`gemeinsam/faelle`) in die Abdeckung der Plattformen einfließen
   oder getrennt geführt werden.
