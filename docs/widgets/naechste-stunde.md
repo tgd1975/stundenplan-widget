@@ -87,6 +87,26 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
     Zu jedem Stundenwechsel gibt es einen eigenen Eintrag. Das System zeichnet ihn selbst, er kann
     deshalb ein wenig später kommen.
 
+    **Am Sperrbildschirm** gibt es drei Formen. Sie sind einfarbig und das System tönt sie passend
+    zum Hintergrundbild. Weil es keine Farbe gibt, steht bei jeder Änderung ein Zeichen: ⇄ für Raum
+    oder Lehrkraft, ✗ mit dem Wort „Entfall“ für eine Stunde, die ausfällt.
+
+    - **Rechteck:** drei Zeilen. In der Stunde zum Beispiel „Jetzt Mathematik · 204“, „bis 09:35,
+      dann“ und „Englisch · 112 ⇄“. In der Pause „Pause bis 09:50“, „dann“ und die nächste Stunde.
+      Vor der ersten Stunde, nach Schluss und in den Ferien steht dort, was im mittleren Widget
+      steht, kürzer.
+    - **Kreis:** die nächste Stunde: oben „Dann“, in der Mitte das Kürzel des Fachs, unten der Raum
+      und ein ⇄, wenn er sich ändert. Ist die nächste Stunde erst morgen, steht oben „morgen“ oder
+      der Wochentag.
+    - **Zeile über der Uhr:** Fach, Beginn und Raum der nächsten Stunde, zum Beispiel „E 09:50 · 112“.
+      Das System setzt das Datum davor.
+
+    Hat der Zugang mehrere Kinder, steht im Rechteck der Vorname des Kindes. Welches Kind das
+    Widget zeigt, stellst du beim Hinzufügen ein, wie bei den anderen Widgets. Ein Tipp öffnet die
+    App; vorher verlangt das iPhone das Entsperren. Nur „Nächste Stunde“, Stundenplan, Tests und
+    Hausübungen gibt es am Sperrbildschirm. Klassenbuch, Abwesenheiten, Mitteilungen, Übersicht und
+    Sammel nie, weil jeder sie sieht, der das iPhone in die Hand nimmt.
+
 === "Android"
 
     ![Nächste Stunde auf Android, klein: Englisch läuft bis 10:35, dann entfällt Geschichte](../assets/bilder/android-naechste_stunde_klein-standard-hell.png#only-light)
