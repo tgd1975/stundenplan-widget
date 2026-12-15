@@ -567,7 +567,7 @@ class WorkflowsTest(unittest.TestCase):
         self.assertNotIn("http://", skript)
         self.assertIn("Get-AuthenticodeSignature", skript)
         self.assertIn("O=Microsoft Corporation", skript)
-        self.assertIn("settings --enableTelemetry false", skript)
+        self.assertNotIn("--enableTelemetry", skript, "die Telemetrie schaltet store_einreichen.py nach dem Einrichten aus: davor verweigert sich die CLI")
         for verboten in ("Invoke-Expression", "iex ", "-SkipCertificateCheck", "Set-ExecutionPolicy"):
             self.assertNotIn(verboten, skript)
         # nichts aus der Datei läuft vor der Prüfsumme: Entpacken und Starten stehen hinter dem Vergleich

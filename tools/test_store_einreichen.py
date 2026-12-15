@@ -77,9 +77,9 @@ class StoreEinreichenTest(unittest.TestCase):
     def test_alles_da_reconfigure_dann_publish(self):
         code, aus, ablauf = self.lauf(VOLL)
         self.assertEqual(code, 0)
-        self.assertEqual([a[:2] for a in ablauf.aufrufe], [["msstore", "settings"], ["msstore", "reconfigure"], ["msstore", "publish"]])
-        telemetrie, reconf, publish = ablauf.aufrufe
-        self.assertEqual(telemetrie, ["msstore", "settings", "--enableTelemetry", "false"], "Telemetrie aus, bevor die Zugangsdaten gesetzt werden")
+        self.assertEqual([a[:2] for a in ablauf.aufrufe], [["msstore", "reconfigure"], ["msstore", "settings"], ["msstore", "publish"]])
+        reconf, telemetrie, publish = ablauf.aufrufe
+        self.assertEqual(telemetrie, ["msstore", "settings", "--enableTelemetry", "false"], "Telemetrie aus: nach der Einrichtung, vor dem Upload")
         self.assertEqual(reconf[reconf.index("--tenantId") + 1], TENANT)
         self.assertEqual(reconf[reconf.index("--clientSecret") + 1], GEHEIM)
         self.assertEqual(reconf[reconf.index("--sellerId") + 1], "123456789")
@@ -87,15 +87,15 @@ class StoreEinreichenTest(unittest.TestCase):
         self.assertIn("eingereicht", aus)
 
     def test_zugangsdaten_stehen_nie_in_der_ausgabe(self):
-        for ablauf in (Ablauf(), Ablauf((0, 1, 0)), Ablauf((0, 0, 1)), Ablauf(zeitueberschreitung=True)):
+        for ablauf in (Ablauf(), Ablauf((1, 0, 0)), Ablauf((0, 1, 0)), Ablauf((0, 0, 1)), Ablauf(zeitueberschreitung=True)):
             _, aus, _ = self.lauf(VOLL, ablauf)
             for wert in (GEHEIM, TENANT, CLIENT, "123456789"):
                 self.assertNotIn(wert, aus)
 
     def test_scheitert_laut_wenn_die_cli_scheitert(self):
-        code, aus, ablauf = self.lauf(VOLL, Ablauf((0, 3)))
+        code, aus, ablauf = self.lauf(VOLL, Ablauf((3,)))
         self.assertEqual(code, 1)
-        self.assertEqual(len(ablauf.aufrufe), 2, "nach einem fehlgeschlagenen reconfigure wird nichts hochgeladen")
+        self.assertEqual(len(ablauf.aufrufe), 1, "nach einem fehlgeschlagenen reconfigure wird nichts hochgeladen")
         self.assertIn("::error", aus)
         self.assertIn("Code 3", aus)
         code, aus, _ = self.lauf(VOLL, Ablauf((0, 0, 5)))

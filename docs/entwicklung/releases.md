@@ -328,7 +328,8 @@ gibt es die ZIP. Die erste Einreichung und die Zugangsdaten für den Upload: [Mi
   und erst nach dem Anlegen des GitHub-Releases. Der Job läuft im Environment `microsoft-store` (Schutzregel: Freigabe durch den
   Besitzer, nur Branch `release`); nur dort liegen die vier Secrets. `tools/ci/store_einreichen.py` prüft, ob alle Secrets und die
   Produkt-ID da sind; fehlt eines, meldet es das als Hinweis und beendet sich mit Erfolg, es lädt dann nichts hoch und fällt auf
-  nichts zurück. Sonst: Telemetrie der CLI aus, `msstore reconfigure`, dann `msstore publish <Bundle> --appId <Produkt-ID>`.
+  nichts zurück. Sonst: `msstore reconfigure`, Telemetrie der CLI aus (`msstore settings --enableTelemetry false`; geht erst nach dem Einrichten),
+  dann `msstore publish <Bundle> --appId <Produkt-ID>`.
   `msstore reconfigure` nimmt die Zugangsdaten nur als Argumente (keine Umgebungsvariable, keine Standardeingabe, keine Datei); sie stehen in der
   Argumentliste des Prozesses auf dem für diesen Lauf angelegten Runner und maskiert im Protokoll, nie in einer Befehlszeile der Ausgabe.
 - **Store Developer CLI:** Keine fremde Aktion, sondern `tools/ci/msstore_holen.ps1`. Er lädt `MSStoreCLI-win-x64.zip` der Version aus

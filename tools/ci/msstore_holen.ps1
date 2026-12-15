@@ -4,8 +4,9 @@
 .DESCRIPTION
   Statt einer fremden Aktion lädt dieser Schritt MSStoreCLI-win-x64.zip selbst von der Release-Seite des Herstellers (nur https), rechnet SHA-256
   nach und vergleicht mit dem festen Wert aus dem Workflow (MSSTORE_CLI_SHA256 in release.yml). Danach prüft er die Authenticode-Signatur
-  von msstore.exe (gültig, Herausgeber Microsoft). Bei jeder Abweichung bricht er ab; eine ungeprüfte Datei wird nie ausgeführt. Zum
-  Schluss wird die Telemetrie der CLI ausgeschaltet.
+  von msstore.exe (gültig, Herausgeber Microsoft). Bei jeder Abweichung bricht er ab; eine ungeprüfte Datei wird nie ausgeführt. Die Telemetrie
+  schaltet tools/ci/store_einreichen.py aus, sobald die CLI eingerichtet ist (`msstore settings` verweigert sich vorher: „SellerId is not set“,
+  gemessen im Trockenlauf).
   Version und Prüfsumme ändert nur, wer die Datei der neuen Version selbst nachgerechnet hat (sha256sum der heruntergeladenen ZIP, und der
   Wert in der Datei MSStoreCLI-win-x64.zip.sha256.txt der Release-Seite muss gleich sein).
 #>
@@ -41,5 +42,3 @@ if ($env:GITHUB_PATH) { Add-Content -Path $env:GITHUB_PATH -Value $ordner -Encod
 $env:PATH = "$ordner;$env:PATH"
 & $exe --version
 if ($LASTEXITCODE -ne 0) { throw "msstore --version ist gescheitert ($LASTEXITCODE)" }
-& $exe settings --enableTelemetry false
-if ($LASTEXITCODE -ne 0) { throw "Telemetrie der Store-CLI ließ sich nicht ausschalten ($LASTEXITCODE)" }

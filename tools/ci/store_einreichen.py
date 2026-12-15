@@ -13,7 +13,8 @@ MSSTORE_TENANT_ID, MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET, MSSTORE_SELLER_ID. 
   Argumente (laut Microsoft-Doku: --tenantId, --sellerId, --clientId, --clientSecret; weder Umgebungsvariablen noch Standardeingabe noch Datei,
   nur alternativ ein Zertifikat). Sie stehen deshalb in der Argumentliste des Prozesses, nicht in einer Befehlszeile des Protokolls; der Runner ist
   eine für diesen Lauf angelegte, danach verworfene Maschine, und GitHub maskiert die Werte im Protokoll.
-- Vor `reconfigure` schaltet es die Telemetrie der CLI aus (`msstore settings --enableTelemetry false`).
+- Nach `reconfigure` und vor dem Upload schaltet es die Telemetrie der CLI aus (`msstore settings --enableTelemetry false`; vorher geht es nicht,
+  die CLI verlangt eine eingerichtete Konfiguration).
 - --trocken: prüft Paket und Secrets und sagt, was geschähe; ruft die CLI nicht auf.
 """
 from __future__ import annotations
@@ -58,9 +59,10 @@ def fehlende(umgebung) -> list[str]:
 def befehle(bundle: Path, umgebung, produkt_id: str) -> list[list[str]]:
     """Die beiden Aufrufe der CLI. Enthält die Secrets als Argumente: nie ausgeben."""
     return [
-        ["msstore", "settings", "--enableTelemetry", "false"],
         ["msstore", "reconfigure", "--tenantId", umgebung["MSSTORE_TENANT_ID"].strip(), "--sellerId", umgebung["MSSTORE_SELLER_ID"].strip(),
          "--clientId", umgebung["MSSTORE_CLIENT_ID"].strip(), "--clientSecret", umgebung["MSSTORE_CLIENT_SECRET"].strip()],
+        # `settings` verlangt eine eingerichtete CLI („SellerId is not set“ davor), deshalb erst nach `reconfigure`, noch vor dem Upload
+        ["msstore", "settings", "--enableTelemetry", "false"],
         ["msstore", "publish", str(bundle), "--appId", produkt_id],
     ]
 
