@@ -6,8 +6,11 @@ Autostart oder das Board –, ist gleich; es lädt seine Daten selbst und hält 
 die das Einstellungsfenster verwaltet (DPAPI, SI-1). Die Karten im Board zeigen nur, was das Widget am Schreibtisch auch zeigt.
 Den Zugang gibt man nie in einer Karte ein: „Zugang einrichten“ in der Karte öffnet das Einstellungsfenster der App.
 
-Dieses Verzeichnis ist das **Testpaket aus der CI** (selbst signiert, nur für den eigenen Rechner). Das Paket für den
-Microsoft Store, der Veröffentlichungslauf, die Übernahme der Daten der ZIP-Fassung und die Anleitung für Nutzer kommen mit GU-5.
+Dieses Verzeichnis baut zwei Pakete aus einem Quelltext (GU-5). Das **Testpaket aus der CI** (Profil `test`, selbst signiert, nur für den
+eigenen Rechner) und das **Paket für den Microsoft Store** (Profil `store`): x64 und arm64 als ein `.msixbundle`, nicht signiert (der Store signiert),
+gebaut vom Release-Lauf. Beide unterscheiden sich nur in der Identität (`identitaet.json`, eine Stelle: Name, Publisher, Anzeigename, Store-ID) und
+in der Signatur. Einreichung, Zugangsdaten und Ablauf: [docs/entwicklung/store.md](../../docs/entwicklung/store.md) und
+[releases.md](../../docs/entwicklung/releases.md#microsoft-store-und-msix).
 
 ## Was die Widgets können
 
@@ -69,8 +72,7 @@ unter Actions von Hand starten.
    Nur Läufe auf dem eigenen Branch oder von Hand gestartete Läufe im eigenen Repository nehmen: Das Skript vertraut dem
    mitgelieferten Zertifikat und läuft als Administrator.
 2. Rechtsklick auf `installieren.ps1`, „Mit PowerShell ausführen“, Administratorrechte bestätigen. Das Testpaket ist eine eigene
-   Installation neben der ZIP; was es neu schreibt, landet im privaten Speicher des Pakets, die Daten der ZIP bleiben unberührt. Die
-   Übernahme der ZIP-Daten selbst ist GU-5.
+   Installation neben der ZIP und teilt mit ihr den Datenordner (siehe „Daten der ZIP“ unten).
 3. **Win+W**, im Board oben rechts „+“, die neun Widgets „Stundenplan“ suchen und anheften. Größe über die drei Punkte im Widget.
 4. Beim ersten Mal sagen die Karten „Zugang einrichten“. Darauf tippen: Das Einstellungsfenster öffnet sich; Zugang eintragen
    (am besten ein Testzugang). Danach füllen sich die Karten.
@@ -83,10 +85,9 @@ unter Actions von Hand starten.
    - **Hell und dunkel:** Windows auf hell und dunkel stellen (Einstellungen, Personalisierung, Farben): wechselt das Bild?
    - **Bedienung:** ◀ ▶ bei „alle“ mit mehreren Kindern; Knopf zu den Einstellungen; Tippen auf die Karte öffnet WebUntis im Browser;
      „Widget anpassen“ (drei Punkte): Kind und Einstellungen ändern, „Fertig“.
-   - **Daten der ZIP (SI-6, SI-11):** Ist daneben die ZIP-Fassung eingerichtet, gilt: Windows reicht bei einem Paket vorhandene
-     Dateien unter `%APPDATA%` unter Umständen durch. Zeigt das Testpaket beim ersten Start schon den Zugang der ZIP (Karten mit
-     Daten statt „Zugang einrichten“), liest es `config.txt` und das Passwort der ZIP mit; dann genau so melden. Schreiben darf es
-     dort nichts (die ZIP-Daten bleiben nach dem Test und nach `entfernen.ps1` unverändert).
+   - **Daten der ZIP (SI-6, SI-11):** Ist daneben die ZIP-Fassung eingerichtet, zeigt das Paket beim ersten Start schon deren Zugang
+     (Karten mit Daten statt „Zugang einrichten“). Das hat die CI so gemessen (`uebernahme.ps1`, Ergebnis unten); bleibt es am echten PC
+     bei „Zugang einrichten“, genau so melden.
    - **Neustart:** Windows abmelden und anmelden: sind die Widgets mit ihren Einstellungen wieder da?
    - **Sperrbildschirm:** Einstellungen, Personalisierung, Sperrbildschirm, Widgets: Stehen nur Nächste Stunde, Stundenplan,
      Hausübungen und Tests zur Auswahl? Win+L: zeigt die Karte das Bild?
@@ -101,3 +102,17 @@ $env:STUNDENPLAN_PAKETBILDER = "$PWD\paketbilder"; $env:STUNDENPLAN_REPO = "$PWD
 dotnet test windows\tests\StundenplanWidget.Tests.csproj
 windows\paket\bauen.ps1 -Architektur x64 -Version 0.1.1.0 -Fingerabdruck <aus der Ausgabe> -Ausgabe ergebnis -Bilder paketbilder
 ```
+
+## Daten der ZIP-Fassung (Übernahme, SI-11)
+
+Die ZIP legt ihre Daten unter `%APPDATA%\StundenplanWidget` ab (Einstellungen, Passwörter mit DPAPI). Offen war, ob das Paket sie sieht oder Windows
+ihm einen leeren, privaten Speicher gibt. Der Job „COM-Aktivierung und Übernahme“ des Ablaufs „Windows-Paket“ misst es auf `windows-latest`
+(x64) und `windows-11-arm`: `uebernahme.ps1` legt Platzhalterdateien und ein DPAPI-Geheimnis an, installiert das Testpaket und startet ein
+Programm mit der Identität des Pakets (`Invoke-CommandInDesktopPackage`, der Beweis steht in `uebernahme.txt`, Artefakt `aktivierung-<Runner>`).
+Ergebnis auf beiden Runnern: das Paket sieht die Dateien der ZIP, entschlüsselt das Geheimnis, schreibt in den echten Ordner
+(`LocalCache\Roaming` des Pakets bleibt leer) und ändert vorhandene Dateien dort. Folgen:
+
+- Die Zugänge der ZIP gelten im Paket ohne Übernahmecode; ein Update von der ZIP auf das Paket (und zurück) braucht keine neue Einrichtung.
+- Beide Fassungen teilen einen Datenordner; Änderungen der einen sieht die andere.
+- Gemessen ist ein Probeprogramm unter Paketidentität, nicht die EXE (sie bekommt keinen Messschalter). Ob die EXE im Paket sich ebenso
+  verhält, sieht ein echter PC (siehe oben, TD-106).
