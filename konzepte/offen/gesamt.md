@@ -2,7 +2,7 @@
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
 Umsetzung freigegeben („umsetzen“). Läuft: nichts in Welle 1. Fertig: GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen, TD-106), GU-2 (Windows auf .NET 8),
-GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188), GU-3 (Abdeckung messen und Pflicht, Pull Request #189) und GU-7 (Größe und Bildschirme: Mac, Pull Request #190). Schritte in `TODO.md` (TD-93 bis TD-104).
+GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188), GU-3 (Abdeckung messen und Pflicht, Pull Request #189), GU-7 (Größe und Bildschirme: Mac, Pull Request #190) und GU-4 (Widget-Anbieter, Pull Request #193; ob die Widgets mit dem Testpaket im Board laufen und wie die Karten dort aussehen, zeigt nur ein echter PC, TD-106). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
 (TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines
@@ -216,6 +216,11 @@ Die CI-Läufe für das Board verwenden `continue-on-error`: Dass es fehlt, ist e
   | Klassenbucheinträge, Abwesenheiten, Mitteilungen | – | Liste | Liste lang | nein |
   | Übersicht, Sammel | – | kompakt | voll | nein |
 
+  *Umsetzung GU-4:* Sammel „kompakt“ ist die vorhandene Darstellung „Kompakt“ (eine Zeile je Stunde), in „groß“ voll. Die Übersicht hat
+  keine kompakte Form: In „mittel“ zeigt sie, was in die Höhe der Karte passt, den Rest als „+ N weitere“, in „groß“ mehr davon.
+  „Zahl der Woche“ und „bis morgen, Zahl bis Freitag“ sind in `docs/DESIGN.md` festgelegt (`exams_week`, `homework_soon` in
+  `linux/untis.py`, Fälle in `gemeinsam/faelle/regeln.json`); Windows setzt sie um, das iPhone mit GU-9; Linux, Mac und Android haben keine kleine Größe und brauchen sie nicht.
+
 - **Einstellen je Widget:** „Widget anpassen“ zeigt Kind (oder „alle“) und die Optionen, die das Fenster am
   Schreibtisch je Widget hat. Zugänge, Design und Feste kommen aus dem Einstellungsfenster der App; ein
   Knopf in der Karte öffnet es.
@@ -242,9 +247,12 @@ Entschieden: unser Bild. Die Probe GU-1 klärt, ob Windows es zulässt:
 - **Umstieg auf .NET 8** (`net8.0-windows`, Projektdateien statt `build.cmd` mit `csc.exe`). WinForms läuft
   dort weiter, `Logic.cs`, `Painter.cs` und der Abruf bleiben. Die Tests laufen über `dotnet test`, damit
   misst `coverlet` die Abdeckung (ersetzt die Ausnahme für Windows in TCS-3).
-- **Paket:** ein MSIX mit App und Anbieter. Daten liegen wie bisher unter `%LOCALAPPDATA%`; das Paket leitet
-  den Ort um, das DPAPI-Geheimnis hängt am Benutzer. Zugänge aus der ZIP-Fassung werden beim ersten Start
+- **Paket:** ein MSIX mit App und Anbieter. Daten liegen wie bisher unter `%APPDATA%\StundenplanWidget`; ein Paket
+  schreibt dort in seinen privaten Speicher (Windows leitet um), das DPAPI-Geheimnis hängt am Benutzer. Ob das Paket vorhandene Dateien der ZIP
+  mitliest, zeigt erst der echte PC (windows/paket/README.md „Am echten PC“). Zugänge aus der ZIP-Fassung werden beim ersten Start
   übernommen, wenn es ohne Umweg geht, sonst richtet man neu ein (Grundsatz 6).
+- **Was das Board je Widget aufbewahrt:** nur die Einstellungen des Widgets in `CustomState` (Art, Größe, Kennung des Kindes aus
+  Zugang und Schüler-Nummer, Kompakt, Überfälliges, Ausblenden, Bereiche), nie Namen, Zugang, Passwort oder Sitzung (SI-1, SI-3, SI-4).
 - **Auslieferung:** Microsoft Store (SBE-7); Updates lädt der Release-Lauf mit `msstore publish` hoch. Das
   MSIX liegt mit Prüfsumme und Herkunftsnachweis auch im GitHub-Release (SI-9). Die **ZIP bleibt** für alle
   ohne Store, nur mit den Fenstern am Schreibtisch; sie bringt .NET 8 selbst mit und wird dadurch größer
@@ -300,7 +308,7 @@ Konzepte darin aufgehen. Erst mit „umsetzen“ kommen sie in `TODO.md`.
 | GU-6 (Größe und Bildschirme: Regeln und Linux) | `scale` und Bildschirmwahl in der Referenz, Regeln in `docs/DESIGN.md`, Fälle in `gemeinsam/faelle/` (zweiter Bildschirm links, rechts, höher, anderer Maßstab, fehlt), Texte der Reiter; Linux vollständig: Reiter, Größe, Monitor über `xrandr` (AN-6, Rechenteil von AN-1) | Fälle grün, Bilder bei 80 und 100 %, am Rechner des Besitzers aus `main` installiert | – |
 | GU-7 (Größe und Bildschirme: Mac) | Reiter, Größe, Bildschirmwahl, Neuanordnung bei geänderten Bildschirmen (AN-5) | Fälle aus GU-6 grün, Bilder je Reiter hell und dunkel | GU-6 |
 | GU-8 (Größe und Bildschirme: Windows) | dasselbe für die Fenster am Schreibtisch, Skalierung je Bildschirm (AN-1 bis AN-4) | Fälle aus GU-6 grün; Einstellungsfenster bei 100 und 150 % auf 1366×768 ohne Rollen | GU-5, GU-6 |
-| GU-9 (Sperrbildschirm iPhone) | Rechteck, Kreis, Zeile für „Nächste Stunde“; Rechteck für Stundenplan, Tests, Hausübungen (SB-5) | Bilder aller Formen aus dem Simulator | – |
+| GU-9 (Sperrbildschirm iPhone) | Rechteck, Kreis, Zeile für „Nächste Stunde“; Rechteck für Stundenplan, Tests, Hausübungen (SB-5); Kreis Tests/Hausübungen mit `exams_week`/`homework_soon` aus `regeln.json` (Swift), Texte für iphone freischalten | Bilder aller Formen aus dem Simulator | – |
 | GU-10 (Sperrbildschirm Android) | `not_keyguard` für die heiklen Widgets, Prüfung mit Android 16 QPR2 (SB-3) | ein Bild vom Sperrbildschirm aus dem Emulator | – |
 | GU-11 (Lücken schließen) | Tests je Modul nachziehen, Sicherheit zuerst, die Lücken aus RFB-45 (TC-4) | die Zielwerte aus TCS-2 sind erreicht oder die Ausnahme steht mit Grund in der Liste | GU-3 |
 | GU-12 (Website und Anleitungen) | Windows-Seiten mit den echten Widgets voran, Sperrbildschirm je Plattform, Größe und Bildschirme in den Anleitungen, „Was ist neu“ (AN-8, Rest von SB-10) | `mkdocs build --strict` grün, hell, dunkel und bei 360 px angesehen | GU-5, GU-8, GU-9, GU-10 |

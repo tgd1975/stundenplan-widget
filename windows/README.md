@@ -216,6 +216,17 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   mit einem SVG-Renderer, der die Datei in diesen Größen als PNG schreibt, und die PNGs zu einer ICO-Datei zusammenfügen
   (zum Beispiel `convert 16.png … 256.png app.ico`). Das Ersatzsymbol in `App.cs` (`DrawAppSymbol`) zeichnet dieselben Formen.
 
+## Widgets im Widget-Board (Paket)
+
+Dasselbe Programm gibt es zusätzlich als MSIX-Paket mit allen neun Widget-Arten im Windows-11-Widget-Board und – für Nächste Stunde,
+Stundenplan, Hausübungen und Tests in klein – am Sperrbildschirm. Die Karten zeigen das Bild des `Painter` (hell und dunkel, doppelte
+Dichte) und den Inhalt zusätzlich als Text für die Sprachausgabe; „Widget anpassen“ wählt Kind und die Einstellungen des
+Widgets; Zugang, Passwort und Sitzung bleiben in der App (DPAPI), nie in einer Karte. Vom Board gestartet läuft das Programm ohne
+Fenster und Symbol im Infobereich. Aufbau, Maße der Karten, Bau und Prüfung am echten PC: [paket/README.md](paket/README.md).
+Quelltext: `src/Karten.cs` (Arten, Größen, Maße, Zustand, Vorlagen), `src/KartenDienst.cs` (Dienst hinter den Karten),
+`src/KartenBild.cs` (Bild), `anbieter/` (COM und Windows App SDK; nur im Paket). `dotnet build StundenplanWidget.csproj` baut
+weiterhin die ZIP-Fassung; mit `-p:Paket=true` die für das Paket.
+
 ## Tests
 
 `tests/*.cs`: Tageslogik, Parser (`Parse.Date`, `Parse.Time`, HTML), Übersicht (Reihenfolge,
@@ -232,7 +243,10 @@ Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gem
 `tests/Gemeinsam.cs`), `Palette` gegen `docs/gestaltung/tokens.json`, `Present` (was ein Widget zeigt, Töne) und `Refresh` (wann
 geladen wird, darunter: nach „Benutzername oder Passwort falsch“ und „Schule nicht gefunden“ kein automatischer Abruf, alter Stand
 bleibt). `tests/Bilder.cs` zeichnet alle Widget-Arten (dazu „Nächste Stunde“ in der Pause und nach der letzten Stunde, und drei Designs) hell und dunkel in Bitmaps, wenn `STUNDENPLAN_BILDER` auf
-einen Ordner zeigt; `tests\ci.cmd` baut außerdem den Kern allein ohne WinForms und System.Drawing (`kern\Kern.csproj`). Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
+einen Ordner zeigt; `tests\ci.cmd` baut außerdem den Kern allein ohne WinForms und System.Drawing (`kern\Kern.csproj`). Die Karten im Widget-Board (`tests/Karten.cs`): Arten und Größen, Maße, Zustand und seine Prüfung, der Dienst mit Ersatz für Zeichnen
+und Board, ohne Zugang und ohne Daten, Inhalt je Größe, „Widget anpassen“; `tests/KartenBilder.cs` zeichnet jede Art in jeder Größe hell und
+dunkel (Artefakt `windows-bilder`, `windows-karte-*`). Nicht von der CI geprüft: das Aktivieren durch das Board (COM) und die Anzeige im Board.
+Rückgabewert 1, wenn ein Test fehlschlägt. Die Tests suchen `LICENSE` und die Testfälle der Diagnose vom Arbeitsordner nach oben, sonst im Ordner aus `STUNDENPLAN_REPO`.
 
 Mock-Server starten (Repository-Wurzel):
 
@@ -264,8 +278,8 @@ DPAPI, Zeichnen oder die Oberfläche brauchen, fehlen oder werden übersprungen;
 
 ## Einschränkungen
 
-- Es ist ein Desktop-Widget, kein Eintrag im Windows-11-Widget-Board (Win+W). Dafür
-  wäre eine signierte, als MSIX paketierte App nötig.
+- Die ZIP ist ein Desktop-Widget, kein Eintrag im Windows-11-Widget-Board (Win+W). Die Widgets im Board bietet das Paket (MSIX)
+  an, das die CI als Testpaket baut ([paket/README.md](paket/README.md)); die Auslieferung über den Microsoft Store folgt mit GU-5.
 - Schulen, die nur Anmeldung per Microsoft/Google/IServ (SSO) zulassen, funktionieren
   nicht – es wird ein WebUntis-Passwort benötigt.
 - Einige Schulen sperren einzelne Bereiche für Schüler- oder Eltern-Konten; dann steht im Widget

@@ -103,6 +103,7 @@ namespace StundenplanWidget
         public const string EinstErstZugang = "Erst einen Zugang hinzufügen";
         public const string EinstFehlerbehandlungTitel = "Fehlerbehandlung";
         public const string EinstFenstertitel = "Stundenplan – Zugänge & Einstellungen";
+        public const string EinstFertig = "Fertig";
         public const string EinstFest = "Fest";
         public const string EinstFestKeines = "keines";
         public const string EinstFesteBeschreibung = "Gelten zu jedem Design. Geburtstage sowie Silvester und Neujahr erscheinen immer.";
@@ -222,6 +223,7 @@ namespace StundenplanWidget
         public const string EinstWidgetsBeschreibung = "Reihenfolge mit den Pfeilen ändern. Zeile, Spalte und Block ordnen in dieser Reihenfolge an.";
         public const string EinstZugaengeBeschreibung = "Schüler- und Eltern-Konten bei WebUntis";
         public const string EinstZugangDialogTitel = "Stundenplan – WebUntis-Zugang";
+        public const string EinstZugangEinrichten = "Zugang einrichten";
         public static string EinstZugangEntfernenFrage(string name)
         {
             return name + " entfernen?";
@@ -346,6 +348,11 @@ namespace StundenplanWidget
         {
             return text + " (" + bemerkung + ")";
         }
+        public static string HausuebungenBisFreitag(int n)
+        {
+            return n.ToString() + " bis Freitag";
+        }
+        public const string HausuebungenNichtsBisMorgen = "Nichts bis morgen";
         public const string HinweisKind = "Rechtsklick → „Kind“.";
         public const string HinweisKlasseEintragen = "Ggf. beim Zugang eine Klasse eintragen.";
         public const string HinweisNichtEingerichtet = "per Rechtsklick → „Zugänge & Einstellungen …“ einen WebUntis-Zugang eintragen.";
@@ -354,6 +361,7 @@ namespace StundenplanWidget
         public const string HinweisWidgetHinzufuegenSymbol = "Neue über dieses Symbol: „Widget hinzufügen“.";
         public const string HinweisZugangsdatenEintragen = "Jetzt Benutzername und Passwort eintragen.";
         public const string HinweisZumLaden = "";
+        public const string KarteNichtEingerichtet = "Noch nicht eingerichtet: Zugang einrichten";
         public static string KindNameVorgabe(string kennung)
         {
             return "Kind " + kennung;
@@ -520,6 +528,10 @@ namespace StundenplanWidget
             return "WebUntis-Version: " + version;
         }
         public const string TestWebuntisVersionUnbekannt = "WebUntis-Version: unbekannt";
+        public static string TestsDieseWoche(int n)
+        {
+            return n.ToString() + " diese Woche";
+        }
         public static string UebersichtEintragDetail(string tag, string titel)
         {
             return tag + ": " + titel;
@@ -576,7 +588,15 @@ namespace StundenplanWidget
             return "+ " + n.ToString() + " weitere";
         }
         public const string WidgetSammel = "Sammel";
+        public const string WidgetartAbwesenheitenInfo = "Abwesenheiten und Verspätungen der letzten 30 Tage, entschuldigte nur 7 Tage lang (einstellbar).";
+        public const string WidgetartHausuebungenInfo = "Offene Hausübungen nach Fälligkeit, danach erledigte.";
+        public const string WidgetartKlassenbuchInfo = "Klassenbucheinträge der letzten 30 Tage.";
+        public const string WidgetartMitteilungenInfo = "Nachrichten des Tages und Mitteilungen – ungelesene immer, gelesene 14 Tage lang (einstellbar).";
         public const string WidgetartNaechsteStundeInfo = "Was jetzt ist und was als Nächstes kommt: Stunde, Pause, dann.";
+        public const string WidgetartSammelInfo = "Mehrere Bereiche an einem Platz, als Liste – du wählst, welche.";
+        public const string WidgetartStundenplanInfo = "Heutiger Schultag – nach der letzten Stunde der nächste.";
+        public const string WidgetartTestsInfo = "Tests und Schularbeiten der nächsten sechs Wochen.";
+        public const string WidgetartUebersichtInfo = "Das Wichtigste: Nachrichten, Änderungen, Tests, fällige Hausübungen, Klassenbucheinträge, Abwesenheiten.";
         public const string WinBit32 = "32-Bit";
         public const string WinBit64 = "64-Bit";
         public static string WinDebugDotnet(string version)

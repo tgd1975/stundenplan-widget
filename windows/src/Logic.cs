@@ -644,6 +644,45 @@ namespace StundenplanWidget
             return stored ?? "";
         }
 
+        /// Letzter Tag von „dieser Woche“ (Sonntag); am Samstag und Sonntag zählt schon die kommende Woche (docs/DESIGN.md).
+        public static DateTime SchoolWeekEnd(DateTime today)
+        {
+            int wd = ((int)today.DayOfWeek + 6) % 7;   // Montag = 0
+            return today.Date.AddDays(wd < 5 ? 6 - wd : 6 - wd + 7);
+        }
+
+        /// Der Freitag von „bis Freitag“: der dieser Woche, ab Samstag der der kommenden Woche.
+        public static DateTime SchoolFriday(DateTime today)
+        {
+            int wd = ((int)today.DayOfWeek + 6) % 7;
+            return today.Date.AddDays(wd < 5 ? 4 - wd : 4 - wd + 7);
+        }
+
+        /// Tests in kleiner Größe: der nächste Test (der erste von ExamsView) oder null, und die Zahl der Tests dieser Woche (der nächste mitgezählt).
+        public static Exam ExamsWeek(List<Exam> exams, DateTime today, out int count)
+        {
+            var view = ExamsView(exams, today);
+            int end = U(SchoolWeekEnd(today));
+            count = 0;
+            foreach (var e in view) if (e.Date <= end) count++;
+            return view.Count > 0 ? view[0] : null;
+        }
+
+        /// Hausübungen in kleiner Größe: die offenen bis morgen (wie HomeworkView) und die Zahl der offenen danach bis Freitag.
+        public static List<Homework> HomeworkSoon(List<Homework> hw, DateTime today, bool overdue, out int untilFriday)
+        {
+            int tomorrow = U(today.AddDays(1)), friday = U(SchoolFriday(today));
+            var soon = new List<Homework>();
+            untilFriday = 0;
+            foreach (var h in HomeworkView(hw, today, overdue))
+            {
+                if (h.Completed) continue;
+                if (h.DueDate <= tomorrow) soon.Add(h);
+                else if (h.DueDate <= friday) untilFriday++;
+            }
+            return soon;
+        }
+
         public static List<Exam> ExamsView(List<Exam> exams, DateTime today)
         {
             int t = U(today);

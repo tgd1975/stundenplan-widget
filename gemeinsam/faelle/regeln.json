@@ -6486,6 +6486,621 @@
    ]
   }
  ],
+ "exams_week": [
+  {"name": "leer", "heute": "2026-12-07", "eingabe": [], "anzahl": 0},
+  {
+   "name": "montag_zwei_in_der_woche",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261209,
+     "start": 800,
+     "end": 930,
+     "subject": "M",
+     "kind": "Schularbeit"
+    },
+    {
+     "id": 2,
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "E",
+     "kind": "Test"
+    },
+    {
+     "id": 3,
+     "date": 20261214,
+     "start": 800,
+     "end": 845,
+     "subject": "D",
+     "kind": "Test"
+    },
+    {
+     "id": 4,
+     "date": 20261221,
+     "start": 800,
+     "end": 845,
+     "subject": "BIO",
+     "kind": "Test"
+    }
+   ],
+   "anzahl": 2,
+   "naechster": {
+    "id": 1,
+    "date": 20261209,
+    "start": 800,
+    "end": 930,
+    "subject": "M",
+    "kind": "Schularbeit"
+   }
+  },
+  {
+   "name": "donnerstag_naechste_woche_zaehlt_nicht",
+   "heute": "2026-12-10",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261214,
+     "start": 800,
+     "end": 845,
+     "subject": "D"
+    },
+    {
+     "id": 2,
+     "date": 20261215,
+     "start": 800,
+     "end": 845,
+     "subject": "E"
+    }
+   ],
+   "anzahl": 0,
+   "naechster": {
+    "id": 1,
+    "date": 20261214,
+    "start": 800,
+    "end": 845,
+    "subject": "D"
+   }
+  },
+  {
+   "name": "freitag_nur_heute_und_wochenende",
+   "heute": "2026-12-11",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261209,
+     "start": 800,
+     "end": 930,
+     "subject": "M",
+     "kind": "Schularbeit"
+    },
+    {
+     "id": 2,
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "E",
+     "kind": "Test"
+    },
+    {
+     "id": 3,
+     "date": 20261214,
+     "start": 800,
+     "end": 845,
+     "subject": "D",
+     "kind": "Test"
+    },
+    {
+     "id": 4,
+     "date": 20261221,
+     "start": 800,
+     "end": 845,
+     "subject": "BIO",
+     "kind": "Test"
+    }
+   ],
+   "anzahl": 1,
+   "naechster": {
+    "id": 2,
+    "date": 20261211,
+    "start": 800,
+    "end": 845,
+    "subject": "E",
+    "kind": "Test"
+   }
+  },
+  {
+   "name": "samstag_zaehlt_die_kommende_woche",
+   "heute": "2026-12-12",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261209,
+     "start": 800,
+     "end": 930,
+     "subject": "M",
+     "kind": "Schularbeit"
+    },
+    {
+     "id": 2,
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "E",
+     "kind": "Test"
+    },
+    {
+     "id": 3,
+     "date": 20261214,
+     "start": 800,
+     "end": 845,
+     "subject": "D",
+     "kind": "Test"
+    },
+    {
+     "id": 4,
+     "date": 20261221,
+     "start": 800,
+     "end": 845,
+     "subject": "BIO",
+     "kind": "Test"
+    }
+   ],
+   "anzahl": 1,
+   "naechster": {
+    "id": 3,
+    "date": 20261214,
+    "start": 800,
+    "end": 845,
+    "subject": "D",
+    "kind": "Test"
+   }
+  },
+  {
+   "name": "sonntag_zaehlt_die_kommende_woche",
+   "heute": "2026-12-13",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261209,
+     "start": 800,
+     "end": 930,
+     "subject": "M",
+     "kind": "Schularbeit"
+    },
+    {
+     "id": 2,
+     "date": 20261211,
+     "start": 800,
+     "end": 845,
+     "subject": "E",
+     "kind": "Test"
+    },
+    {
+     "id": 3,
+     "date": 20261214,
+     "start": 800,
+     "end": 845,
+     "subject": "D",
+     "kind": "Test"
+    },
+    {
+     "id": 4,
+     "date": 20261221,
+     "start": 800,
+     "end": 845,
+     "subject": "BIO",
+     "kind": "Test"
+    }
+   ],
+   "anzahl": 1,
+   "naechster": {
+    "id": 3,
+    "date": 20261214,
+    "start": 800,
+    "end": 845,
+    "subject": "D",
+    "kind": "Test"
+   }
+  },
+  {
+   "name": "sonntag_naechster_montag_ist_in_der_woche",
+   "heute": "2026-12-13",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261214,
+     "start": 800,
+     "end": 845,
+     "subject": "D"
+    },
+    {
+     "id": 2,
+     "date": 20261220,
+     "start": 800,
+     "end": 845,
+     "subject": "E"
+    },
+    {
+     "id": 3,
+     "date": 20261221,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "anzahl": 2,
+   "naechster": {
+    "id": 1,
+    "date": 20261214,
+    "start": 800,
+    "end": 845,
+    "subject": "D"
+   }
+  },
+  {
+   "name": "vergangene_zaehlen_nicht",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20261204,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    },
+    {
+     "id": 2,
+     "date": 20261207,
+     "start": 800,
+     "end": 845,
+     "subject": "D"
+    }
+   ],
+   "anzahl": 1,
+   "naechster": {
+    "id": 2,
+    "date": 20261207,
+    "start": 800,
+    "end": 845,
+    "subject": "D"
+   }
+  },
+  {
+   "name": "ferien_ohne_test_in_der_woche_null",
+   "heute": "2026-12-28",
+   "eingabe": [
+    {
+     "id": 1,
+     "date": 20270112,
+     "start": 800,
+     "end": 845,
+     "subject": "M"
+    }
+   ],
+   "anzahl": 0,
+   "naechster": {
+    "id": 1,
+    "date": 20270112,
+    "start": 800,
+    "end": 845,
+    "subject": "M"
+   }
+  }
+ ],
+ "homework_soon": [
+  {"name": "leer", "heute": "2026-12-07", "eingabe": [], "bis_morgen": [], "bis_freitag": 0},
+  {
+   "name": "montag_heute_und_morgen_dann_bis_freitag",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261207
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261209
+    },
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261211
+    },
+    {
+     "id": 5,
+     "subject": "PH",
+     "dueDate": 20261214
+    },
+    {
+     "id": 6,
+     "subject": "GE",
+     "dueDate": 20261208,
+     "completed": true
+    }
+   ],
+   "bis_morgen": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261207
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208
+    }
+   ],
+   "bis_freitag": 2
+  },
+  {
+   "name": "erledigte_zaehlen_nicht",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261208,
+     "completed": true
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261210,
+     "completed": true
+    }
+   ],
+   "bis_morgen": [],
+   "bis_freitag": 0
+  },
+  {
+   "name": "donnerstag_freitag_ist_morgen",
+   "heute": "2026-12-10",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261207
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261209
+    },
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261211
+    },
+    {
+     "id": 5,
+     "subject": "PH",
+     "dueDate": 20261214
+    },
+    {
+     "id": 6,
+     "subject": "GE",
+     "dueDate": 20261208,
+     "completed": true
+    }
+   ],
+   "bis_morgen": [
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261211
+    }
+   ],
+   "bis_freitag": 0
+  },
+  {
+   "name": "freitag_nichts_mehr_bis_freitag",
+   "heute": "2026-12-11",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261211
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261212
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261214
+    }
+   ],
+   "bis_morgen": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261211
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261212
+    }
+   ],
+   "bis_freitag": 0
+  },
+  {
+   "name": "samstag_morgen_ist_sonntag_freitag_der_kommenden_woche",
+   "heute": "2026-12-12",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261213
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261214
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261218
+    },
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261221
+    }
+   ],
+   "bis_morgen": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261213
+    }
+   ],
+   "bis_freitag": 2
+  },
+  {
+   "name": "sonntag_morgen_ist_montag",
+   "heute": "2026-12-13",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261213
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261214
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261215
+    },
+    {
+     "id": 4,
+     "subject": "BIO",
+     "dueDate": 20261219
+    }
+   ],
+   "bis_morgen": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261213
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261214
+    }
+   ],
+   "bis_freitag": 1
+  },
+  {
+   "name": "ueberfaelliges_fehlt_ohne_einstellung",
+   "heute": "2026-12-07",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261204
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208
+    }
+   ],
+   "bis_morgen": [
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208
+    }
+   ],
+   "bis_freitag": 0
+  },
+  {
+   "name": "ueberfaelliges_zuerst_mit_einstellung",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261204
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208
+    },
+    {
+     "id": 3,
+     "subject": "E",
+     "dueDate": 20261210
+    }
+   ],
+   "bis_morgen": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261204
+    },
+    {
+     "id": 2,
+     "subject": "D",
+     "dueDate": 20261208
+    }
+   ],
+   "bis_freitag": 1
+  },
+  {
+   "name": "ueberfaellige_erledigte_zaehlen_nie",
+   "heute": "2026-12-07",
+   "ueberfaellig": true,
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20261204,
+     "completed": true
+    }
+   ],
+   "bis_morgen": [],
+   "bis_freitag": 0
+  },
+  {
+   "name": "ferien_nichts_bis_freitag",
+   "heute": "2026-12-28",
+   "eingabe": [
+    {
+     "id": 1,
+     "subject": "M",
+     "dueDate": 20270112
+    }
+   ],
+   "bis_morgen": [],
+   "bis_freitag": 0
+  }
+ ],
  "classreg_view": [
   {
    "name": "eintraege_30_tage",

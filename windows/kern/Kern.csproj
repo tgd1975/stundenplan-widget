@@ -10,7 +10,7 @@
     <EnableDefaultItems>false</EnableDefaultItems>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="..\src\**\*.cs" Exclude="..\src\App.cs;..\src\About.cs;..\src\Painter.cs;..\src\SettingsForm.cs;..\src\WidgetForm.cs;..\src\Program.cs" />
+    <Compile Include="..\src\**\*.cs" Exclude="..\src\App.cs;..\src\About.cs;..\src\Painter.cs;..\src\KartenBild.cs;..\src\SettingsForm.cs;..\src\WidgetForm.cs;..\src\Program.cs" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />

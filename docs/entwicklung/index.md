@@ -40,7 +40,8 @@ konzepte/       Konzepte: offen/ in Arbeit, erledigt/ umgesetzt oder verworfen (
    ändert sie auf allen Plattformen und in den Tests. Die Regeln stehen in
    [Regeln und Datenmodell](../DESIGN.md).
 2. **Keine Abhängigkeiten zur Laufzeit.** Windows: nur .NET 8 mit WinForms (die ZIP bringt die Laufzeit mit) und ein
-   Paket von Microsoft für DPAPI, mit fester Version und Lock-Datei. Android: nur Framework-APIs (kein AndroidX). iPhone und Mac: nur Apple-Frameworks (keine Swift-Pakete). Linux: nur die
+   Paket von Microsoft für DPAPI, mit fester Version und Lock-Datei; nur im MSIX für das Widget-Board zusätzlich das Windows App SDK
+   (Microsoft, fest versioniert, eigene Lock-Datei, mit eigener Laufzeit im Paket – die ZIP enthält es nicht). Android: nur Framework-APIs (kein AndroidX). iPhone und Mac: nur Apple-Frameworks (keine Swift-Pakete). Linux: nur die
    Python-Standardbibliothek. Das hält Installation und Prüfung einfach.
 3. **Eine Sitzung pro Konto, sparsam abrufen.** Die Widgets melden sich an, holen alles seriell
    und melden sich ab. Ob WebUntis mehrere API-Sitzungen eines Kontos gleichzeitig zulässt, ist

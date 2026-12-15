@@ -11,6 +11,7 @@ gemeinsam/
   fiktiv.json          Namen, Klassen, Fächer, Geburtstage und Server des Mocks (nur fiktiv, SI-7)
   faelle/
     regeln.json        list_cut, more_text, day_label, merge, pick_day, homework_view, exams_view,
+                       exams_week und homework_soon (Tests und Hausübungen in kleiner Größe: nächster Test und Zahl der Woche, bis morgen und Zahl bis Freitag),
                        classreg_view, messages_view, overview, compact_line (die eine Zeile
                        der kompakten Sicht), kid_choice (Kindauswahl der Widget-Einstellung; genau ein Kind gilt für jedes Widget),
                        first_visible (laufende Stunde oben bei knappem Platz), stand_text („Stand …“ in allen Widgets), next_lesson und next_change (das Widget

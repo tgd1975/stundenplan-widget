@@ -146,6 +146,15 @@ class Regeln(unittest.TestCase):
             with self.subTest(f["name"]):
                 self.assertEqual([exam(x) for x in f["ergebnis"]],
                                  u.exams_view([exam(x) for x in f["eingabe"]], tag(f["heute"])))
+        for f in abschnitt(self.doc, "exams_week", 8):
+            with self.subTest(f["name"]):
+                naechster, anzahl = u.exams_week([exam(x) for x in f["eingabe"]], tag(f["heute"]))
+                self.assertEqual((exam(f["naechster"]) if "naechster" in f else None, f["anzahl"]), (naechster, anzahl))
+        for f in abschnitt(self.doc, "homework_soon", 10):
+            with self.subTest(f["name"]):
+                bis_morgen, bis_freitag = u.homework_soon([homework(x) for x in f["eingabe"]], tag(f["heute"]),
+                                                          f.get("ueberfaellig", False))
+                self.assertEqual(([homework(x) for x in f["bis_morgen"]], f["bis_freitag"]), (bis_morgen, bis_freitag))
         for f in abschnitt(self.doc, "classreg_view"):
             with self.subTest(f["name"]):
                 self.assertEqual([classreg(x) for x in f["ergebnis"]],

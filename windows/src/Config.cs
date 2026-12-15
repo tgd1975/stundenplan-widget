@@ -36,6 +36,8 @@ namespace StundenplanWidget
         public int X = int.MinValue, Y = int.MinValue, Width = 300;
         public int Height;                     // 0 = so hoch wie der Inhalt, sonst fest (kürzt ganze Einträge)
         public bool TopMost;
+        /// Nur für die Karte im Widget-Board, nie gespeichert: ihre Größe (Karten.Klein, Mittel, Gross); "" = Fenster am Schreibtisch.
+        public string Karte = "";
         /// Vorgabe von „Kompakt“ für ein neues Widget und für eines ohne gespeicherten Wert: beim Sammelwidget an.
         public static bool CompactDefault(string kind) { return kind == "all"; }
         public WidgetDef Clone()

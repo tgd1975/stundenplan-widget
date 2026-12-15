@@ -126,10 +126,18 @@ partial class T
         Section("Sitzung: eine je Zugang (RF-3)", Session);
         Section("Speichern: atomar, Laden, ohne Passwort (RF-3)", SavingSafely);
         Section("Mock-Ausnahme nur im Test-Build, TLS (RF-3)", TestBuildOnly);
+        Section("Karten: Arten, Größen und Maße (GU-4)", KartenArtenUndMasse);
+        Section("Karten: Zustand im Board", KartenZustandRegeln);
+        Section("Karten: Dienst mit Ersatz für Zeichnen und Board", KartenDienstRegeln);
+        Section("Karten: ohne Zugang und ohne Daten", KartenOhneZugangUndDaten);
+        Section("Karten: Inhalt je Größe", KartenInhalt);
+        Section("Karten: Widget anpassen und Vorlagen", KartenEinstellungen);
 #if !NUR_KERN
         Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
         Section("Bildschirmfotos: Desktop nur in der CI", DesktopRegeln);
         Section("Bildschirmfotos: Einstellungen und Menü", Bildschirmfotos);
+        Section("Karten: Bilder je Art und Größe, hell und dunkel", KartenBilderZeichnen);
+        Section("Karten: Bilder des Pakets", KartenPaketbilder);
 #endif
     }
 

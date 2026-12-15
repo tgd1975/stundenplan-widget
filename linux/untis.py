@@ -702,6 +702,37 @@ def exams_view(exams: List[Exam], today: dt.date) -> List[Exam]:
     return sorted((e for e in exams if e.date >= t), key=lambda e: (e.date, e.start))
 
 
+def school_week_end(today: dt.date) -> dt.date:
+    """Letzter Tag von „dieser Woche“ (Sonntag). Am Samstag und Sonntag zählt schon die kommende Woche."""
+    wd = today.weekday()   # Montag = 0
+    return today + dt.timedelta(days=6 - wd if wd < 5 else 6 - wd + 7)
+
+
+def school_friday(today: dt.date) -> dt.date:
+    """Der Freitag von „bis Freitag“: der dieser Woche; am Samstag und Sonntag der der kommenden Woche."""
+    wd = today.weekday()
+    return today + dt.timedelta(days=4 - wd if wd < 5 else 4 - wd + 7)
+
+
+def exams_week(exams: List[Exam], today: dt.date) -> Tuple[Optional[Exam], int]:
+    """Tests in kleiner Größe (Sperrbildschirm, kleine Karte): der nächste Test (wie `exams_view`) und die Zahl der Tests
+    dieser Woche, vom heutigen Tag bis Sonntag (`school_week_end`), der nächste mitgezählt. Es zählen Kalendertage: Ferien
+    und Feiertage haben keine Sonderregel (liegt nichts in der Woche, ist die Zahl 0)."""
+    view = exams_view(exams, today)
+    end = to_untis(school_week_end(today))
+    return (view[0] if view else None), sum(1 for e in view if e.date <= end)
+
+
+def homework_soon(hw: List[Homework], today: dt.date, overdue: bool = False) -> Tuple[List[Homework], int]:
+    """Hausübungen in kleiner Größe: die noch offenen, die bis morgen fällig sind (wie `homework_view`, mit den überfälligen
+    zuerst, wenn overdue), und die Zahl der offenen, die danach bis Freitag (`school_friday`) fällig werden. Erledigte
+    zählen nicht. Es zählen Kalendertage, Ferien haben keine Sonderregel. Ist Freitag schon morgen oder vorbei, ist die
+    Zahl bis Freitag 0."""
+    offen = [h for h in homework_view(hw, today, overdue) if not h.completed]
+    morgen, freitag = to_untis(today + dt.timedelta(days=1)), to_untis(school_friday(today))
+    return [h for h in offen if h.dueDate <= morgen], sum(1 for h in offen if morgen < h.dueDate <= freitag)
+
+
 def homework_due_soon(h: Homework, today: dt.date) -> bool:
     """Hausübung, die noch offen und bis morgen fällig ist (orange hervorgehoben)."""
     return not h.completed and h.dueDate <= to_untis(today + dt.timedelta(days=1))

@@ -27,6 +27,8 @@ namespace StundenplanWidget
         public int KidIndex;
         /// Für Tests und Bilder: der Zeitpunkt, mit dem gerechnet wird; sonst die Uhr.
         public DateTime? Now;
+        /// Karte im Widget-Board (Karten.Klein, Mittel, Gross): zeigt, was in dieser Größe vorgesehen ist (Karten.Reduziere); sonst null.
+        public string Karte;
         Palette pal = Palette.For("standard", true);
         ThemeState seasonal = new ThemeState("standard");
         Shown screen = new Shown();
@@ -43,6 +45,9 @@ namespace StundenplanWidget
         readonly List<string> droppedErrors = new List<string>();   // Fehlerzeilen weggekürzter Abschnitte: sie wandern in den Fuß, eine Fehlerzeile fällt nie weg
         /// Für Tests: die Fehlerzeilen weggekürzter Abschnitte der letzten Zeichnung (sie stehen dann im Fuß).
         public IList<string> DroppedErrorLines { get { return droppedErrors; } }
+        /// Für Tests: wie viele Einträge der letzten Zeichnung ganz gezeichnet wurden und wie viele bei fester Höhe in „+ N weitere“ landeten.
+        public int EntriesShown { get { return entryHeights.Count - entriesDropped; } }
+        public int EntriesDropped { get { return entriesDropped; } }
         /// Wie viele frühere Stunden oben wegfielen, damit die laufende Stunde bei fester Höhe oben steht (ohne Hinweis im Widget).
         public int LessonsSkipped { get { return lessonsSkipped; } }
         int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
@@ -129,6 +134,7 @@ namespace StundenplanWidget
             skipLessons = 0;
             lessonsAt = -1;
             screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
+            if (Karte != null) Karten.Reduziere(screen, Def, Karte);
             KidIndex = screen.KidIndex;
             int h = Render(g, false);
             if (Def.Height > 0)
@@ -157,6 +163,7 @@ namespace StundenplanWidget
         {
             width = w;
             screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
+            if (Karte != null) Karten.Reduziere(screen, Def, Karte);
             KidIndex = screen.KidIndex;
             g.Clear(C(pal.Bg));
             Render(g, true);
@@ -329,7 +336,8 @@ namespace StundenplanWidget
             listEnd = false;
             var sc = screen;
             listMode = sc.ListMode;
-            int W = width, pad = S(12), y = S(10);
+            bool klein = Karte == Karten.Klein;   // kleine Karte im Board: knappere Abstände oben und unten, der Platz gehört dem Inhalt
+            int W = width, pad = S(12), y = S(klein ? 4 : 10);
             int inner = W - 2 * pad;
 
             // ---- Kopf
@@ -343,14 +351,22 @@ namespace StundenplanWidget
                 g.DrawImage(orn, new Rectangle(W - pad - ornSize + S(4), ornTop, ornSize, ornSize));
             }
 
+            // Ohne Titel und ohne Datum (kleine Karte im Board, Karten.Reduziere): kein Kopf, damit der Platz dem Inhalt bleibt.
+            bool noTitle = sc.Title.Length == 0 && sc.Right.Length == 0;
+            // Ohne Titel (die Karte zeigt den Namen der Art im Rahmen von Windows), aber mit Kind: das Datum steht rechts in der Zeile des
+            // Kindes statt in einer eigenen Zeile – das spart eine Zeile für den Inhalt.
+            bool dateWithKid = sc.Title.Length == 0 && sc.Right.Length > 0 && sc.ShowKid && Karte != null;
             int titleH = fTitle.Height;
-            if (draw)
+            if (!noTitle && !dateWithKid)
             {
-                int dw = TextW(g, sc.Right, fGruss);
-                DrawT(g, sc.Title, fTitle, C(sc.TitleVivid ? pal.Accent : pal.Ink), new Rectangle(pad, y, ornEdge - pad - dw - S(8), titleH), TextFormatFlags.Left);
-                DrawT(g, sc.Right, fGruss, C(pal.Muted), new Rectangle(ornEdge - dw, y + S(1), dw, titleH), TextFormatFlags.Right);
+                if (draw)
+                {
+                    int dw = TextW(g, sc.Right, fGruss);
+                    DrawT(g, sc.Title, fTitle, C(sc.TitleVivid ? pal.Accent : pal.Ink), new Rectangle(pad, y, ornEdge - pad - dw - S(8), titleH), TextFormatFlags.Left);
+                    DrawT(g, sc.Right, fGruss, C(pal.Muted), new Rectangle(ornEdge - dw, y + S(1), dw, titleH), TextFormatFlags.Right);
+                }
+                y += titleH + S(1);
             }
-            y += titleH + S(1);
 
             // Kind (bei „alle“ mit mehreren Kindern: ◀ 1/2 ▶ zum Wechseln, auch per Mausrad)
             int rowH = fName.Height + S(3);
@@ -360,10 +376,15 @@ namespace StundenplanWidget
                 // ◀ Name 1/2 ▶ (Gestaltung, Android): Pfeile in accent an den Rändern, Name in ink fett mit „1/2“ in muted dazwischen, zentriert
                 int aw = sc.Switchable ? S(30) : 0;
                 var rMid = new Rectangle(pad + aw, y, edge - pad - 2 * aw, rowH);
-                string pos = sc.Switchable ? Texte.KopfKindNummer(sc.KidPos, sc.KidCount) : "";
+                // „1/2“ steht auch auf der Karte (mittel, groß), obwohl dort die Knöpfe der Karte wechseln und keine Pfeile im Bild stehen
+                bool zaehlen = sc.Switchable || (sc.KidCount > 1 && Karte != null && !klein);
+                string pos = zaehlen ? Texte.KopfKindNummer(sc.KidPos, sc.KidCount) : "";
+                int dw = dateWithKid ? TextW(g, sc.Right, fGruss) : 0;
+                if (dateWithKid) rMid = new Rectangle(pad, y, edge - pad - dw - S(8), rowH);
                 int pw = TextW(g, pos, fSmall), gap = pw > 0 ? S(6) : 0;
                 int nw = Math.Min(TextW(g, sc.KidName, fName), Math.Max(0, rMid.Width - pw - gap));
-                int startX = rMid.X + Math.Max(0, (rMid.Width - (nw + gap + pw)) / 2);
+                int startX = dateWithKid ? rMid.X : rMid.X + Math.Max(0, (rMid.Width - (nw + gap + pw)) / 2);   // mit Datum links, sonst mittig
+                if (dateWithKid && draw) DrawT(g, sc.Right, fGruss, C(pal.Muted), new Rectangle(edge - dw, y + S(1), dw, rowH), TextFormatFlags.Right);
                 if (sc.Switchable)
                 {
                     var rPrev = new Rectangle(pad, y, aw, rowH);
@@ -375,9 +396,9 @@ namespace StundenplanWidget
                     {
                         DrawT(g, Texte.SymbolKindZurueck, fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
                         DrawT(g, Texte.SymbolKindWeiter, fArrow, C(pal.Accent), rNext, TextFormatFlags.HorizontalCenter);
-                        DrawT(g, pos, fSmall, C(pal.Muted), new Rectangle(startX + nw + gap, y, pw, rowH), TextFormatFlags.Left);
                     }
                 }
+                if (draw && pw > 0) DrawT(g, pos, fSmall, C(pal.Muted), new Rectangle(startX + nw + gap, y, pw, rowH), TextFormatFlags.Left);
                 if (draw) DrawT(g, sc.KidName, fName, C(pal.Ink), new Rectangle(startX, y, nw, rowH), TextFormatFlags.Left);
                 y += rowH;
             }
@@ -388,10 +409,14 @@ namespace StundenplanWidget
                 y += rowH;
             }
             y = Math.Max(y, ornBottom);
-            headerRect = new Rectangle(0, 0, W, y + S(4));
-            y += S(4);
-            if (draw) using (var p = new Pen(C(pal.Line))) g.DrawLine(p, pad, y, W - pad, y);
-            y += S(6);
+            if (noTitle) { headerRect = new Rectangle(0, 0, W, y); y += S(klein ? 1 : 2); }
+            else
+            {
+                headerRect = new Rectangle(0, 0, W, y + S(4));
+                y += S(4);
+                if (draw) using (var p = new Pen(C(pal.Line))) g.DrawLine(p, pad, y, W - pad, y);
+                y += S(6);
+            }
 
             // ---- Inhalt
             if (sc.ListMode && sc.Blocks.Count > 0 && sc.Blocks[0].Heading.Length > 0) y = RenderList(g, draw, y, W, pad);
@@ -406,7 +431,7 @@ namespace StundenplanWidget
                 if (draw) DrawT(g, sc.Status, fStand, C(pal.Muted), new Rectangle(pad, y, inner, fStand.Height), TextFormatFlags.Right);
                 y += fStand.Height;
             }
-            return y + S(8);
+            return y + S(klein ? 3 : 8);
         }
 
         /// Ein einzelner Abschnitt (Widget mit einem Bereich, Hinweis).
@@ -417,6 +442,7 @@ namespace StundenplanWidget
             else if (b.Next != null) y = RenderNext(g, draw, b, y, W, pad);
             else if (b.Entries != null) y = RenderItems(g, draw, b.Entries, b.Empty, y, W, pad);
             else if (b.Empty.Length > 0) y = Note(g, draw, b.Empty, Tn(b.EmptyTone), y, pad, inner);
+            if (b.Footer.Length > 0) y = Note(g, draw, b.Footer, Tn(Tone.Muted), y, pad, inner);
             if (b.Error.Length > 0) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             return y;
         }
@@ -651,11 +677,18 @@ namespace StundenplanWidget
             foreach (var it in items)
             {
                 int detailH = Wrapped(g, false, it.Detail, fSmall, C(pal.Muted), xs, 0, right - xs, 2);
-                int h = Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + detailH + S(5));
+                // Karte im Board: ein Eintrag ohne zweite Zeile ist nur eine Zeile hoch (wie die kompakte Stunde), sonst bleibt es bei der Mindesthöhe
+                bool einzeilig = Karte != null && it.Detail.Length == 0;
+                int h = einzeilig ? l1 + S(8) : Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + detailH + S(5));
                 if (!TakeEntry(h)) continue;
                 if (draw)
                 {
-                    if (it.Bar != Tone.None) FillRound(g, Tn(it.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
+                    if (it.Bar != Tone.None)
+                    {
+                        var bar = einzeilig ? new Rectangle(pad - S(5), y + S(2), S(Gestalt.BarWidth), h - S(4))
+                                            : new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight));
+                        FillRound(g, Tn(it.Bar), bar, S(Gestalt.BarRadius));
+                    }
                     int ty = y + (h - l1 - detailH) / 2;
                     DrawT(g, it.Left, fSmall, Tn(it.LeftTone, it.Faded), new Rectangle(x, ty, colL, l1), TextFormatFlags.Left);
                     DrawT(g, it.Symbol, SymbolFont(it.Symbol), Tn(it.SymbolTone, it.Faded), new Rectangle(x + colL, ty, colS, l1), TextFormatFlags.Left);

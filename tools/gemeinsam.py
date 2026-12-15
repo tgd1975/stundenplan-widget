@@ -505,6 +505,54 @@ def regeln() -> dict:
                                      u.Exam(3, 20261208, 1400, 1445, "D")]),
         ev("vergangene_fehlen_heute_zaehlt", [u.Exam(1, 20261206, 800, 930), u.Exam(2, 20261207, 800, 930), u.Exam(3, 20261207, 0, 0)]),
     ]
+    # Tests und Hausübungen in kleiner Größe: „diese Woche“, „bis morgen“, „bis Freitag“ (Montag 07.12., Donnerstag 10.12.,
+    # Freitag 11.12., Samstag 12.12., Sonntag 13.12.2026)
+    def ew(name, liste, tag=heute):
+        naechster, anzahl = u.exams_week(list(liste), tag)
+        fall = {"name": name, "heute": tag.isoformat(), "eingabe": kompakt(liste), "anzahl": anzahl}
+        if naechster is not None:
+            fall["naechster"] = kompakt(naechster)
+        return fall
+    woche = [u.Exam(1, 20261209, 800, 930, "M", "Schularbeit"), u.Exam(2, 20261211, 800, 845, "E", "Test"),
+             u.Exam(3, 20261214, 800, 845, "D", "Test"), u.Exam(4, 20261221, 800, 845, "BIO", "Test")]
+    doc["exams_week"] = [
+        ew("leer", []),
+        ew("montag_zwei_in_der_woche", woche),
+        ew("donnerstag_naechste_woche_zaehlt_nicht", [u.Exam(1, 20261214, 800, 845, "D"), u.Exam(2, 20261215, 800, 845, "E")],
+           dt.date(2026, 12, 10)),
+        ew("freitag_nur_heute_und_wochenende", woche, dt.date(2026, 12, 11)),
+        ew("samstag_zaehlt_die_kommende_woche", woche, dt.date(2026, 12, 12)),
+        ew("sonntag_zaehlt_die_kommende_woche", woche, dt.date(2026, 12, 13)),
+        ew("sonntag_naechster_montag_ist_in_der_woche", [u.Exam(1, 20261214, 800, 845, "D"), u.Exam(2, 20261220, 800, 845, "E"),
+                                                          u.Exam(3, 20261221, 800, 845, "M")], dt.date(2026, 12, 13)),
+        ew("vergangene_zaehlen_nicht", [u.Exam(1, 20261204, 800, 845, "M"), u.Exam(2, 20261207, 800, 845, "D")]),
+        ew("ferien_ohne_test_in_der_woche_null", [u.Exam(1, 20270112, 800, 845, "M")], dt.date(2026, 12, 28)),
+    ]
+
+    def hs(name, liste, tag=heute, ueberfaellig=False):
+        bis_morgen, bis_freitag = u.homework_soon(list(liste), tag, ueberfaellig)
+        fall = {"name": name, "heute": tag.isoformat()}
+        if ueberfaellig:
+            fall["ueberfaellig"] = True
+        fall.update({"eingabe": kompakt(liste), "bis_morgen": kompakt(bis_morgen), "bis_freitag": bis_freitag})
+        return fall
+    stoff = [hw(1, "M", 20261207), hw(2, "D", 20261208), hw(3, "E", 20261209), hw(4, "BIO", 20261211), hw(5, "PH", 20261214),
+             hw(6, "GE", 20261208, completed=True)]
+    doc["homework_soon"] = [
+        hs("leer", []),
+        hs("montag_heute_und_morgen_dann_bis_freitag", stoff),
+        hs("erledigte_zaehlen_nicht", [hw(1, "M", 20261208, completed=True), hw(2, "D", 20261210, completed=True)]),
+        hs("donnerstag_freitag_ist_morgen", stoff, dt.date(2026, 12, 10)),
+        hs("freitag_nichts_mehr_bis_freitag", [hw(1, "M", 20261211), hw(2, "D", 20261212), hw(3, "E", 20261214)], dt.date(2026, 12, 11)),
+        hs("samstag_morgen_ist_sonntag_freitag_der_kommenden_woche", [hw(1, "M", 20261213), hw(2, "D", 20261214), hw(3, "E", 20261218),
+                                                                        hw(4, "BIO", 20261221)], dt.date(2026, 12, 12)),
+        hs("sonntag_morgen_ist_montag", [hw(1, "M", 20261213), hw(2, "D", 20261214), hw(3, "E", 20261215), hw(4, "BIO", 20261219)],
+           dt.date(2026, 12, 13)),
+        hs("ueberfaelliges_fehlt_ohne_einstellung", [hw(1, "M", 20261204), hw(2, "D", 20261208)]),
+        hs("ueberfaelliges_zuerst_mit_einstellung", [hw(1, "M", 20261204), hw(2, "D", 20261208), hw(3, "E", 20261210)], heute, True),
+        hs("ueberfaellige_erledigte_zaehlen_nie", [hw(1, "M", 20261204, completed=True)], heute, True),
+        hs("ferien_nichts_bis_freitag", [hw(1, "M", 20270112)], dt.date(2026, 12, 28)),
+    ]
     cr = [u.ClassregItem("entry", 20261201), u.ClassregItem("absence", 20261204, 800), u.ClassregItem("late", 20261204, 1000),
           u.ClassregItem("entry", 20261001), u.ClassregItem("entry", 20261107, 900), u.ClassregItem("absence", 20261106, 800),
           u.ClassregItem("late", 20261207, 745), u.ClassregItem("entry", 20261201, 1100)]
