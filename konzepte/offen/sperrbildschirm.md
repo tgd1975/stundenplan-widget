@@ -74,7 +74,7 @@ Vorher, als Frage (2026-12-11): „haben wir für die sperrbildschirme auch info
    WidgetKit über einen Eintrag je Wechsel, Android über einen Wecker je Wechsel ohne Recht auf exakte
    Wecker, Windows über den Widget-Anbieter. Geladen wird wie bisher.
 3. **Ohne Farbe lesbar.** Am Sperrbildschirm des iPhones gibt es keine Farbe. Änderungen tragen
-   darum immer ein Zeichen und ein Wort: ⇄ für Raum oder Lehrkraft, ✕ für Entfall. Das gilt auch dort,
+   darum immer ein Zeichen und ein Wort: ⇄ für Raum oder Lehrkraft, ✗ für Entfall. Das gilt auch dort,
    wo Farbe möglich ist.
 4. **Am Sperrbildschirm nichts Heikles.** Ihn sieht jeder, der das Gerät in die Hand nimmt. Erlaubt
    sind „Nächste Stunde“, Stundenplan, Tests und Hausübungen. Klassenbuch, Abwesenheiten und
@@ -109,7 +109,7 @@ Vier Zeilen, je nach Tageszeit:
 
 - **Vor der Schule:** „1. Stunde 07:50“ mit Fach, Raum und Lehrkraft.
 - **In einer Stunde, in der Pause:** wie oben.
-- **Die nächste Stunde entfällt:** sie steht da, mit ✕ und „entfällt“. Die Zeile danach zeigt die
+- **Die nächste Stunde entfällt:** sie steht da, mit ✗ und „entfällt“. Die Zeile danach zeigt die
   Stunde, die wirklich stattfindet.
 - **Nach der letzten Stunde:** „Schluss für heute“ und die erste Stunde des nächsten Schultags. Der
   Tag wechselt nach derselben Regel wie `pick_day` in `docs/DESIGN.md`.
@@ -141,7 +141,7 @@ Startbildschirm steht er wie in den anderen Widgets im Kopf.
 
   ![SB-5: Stundenplan, Tests und Hausübungen am iPhone-Sperrbildschirm](sperrbildschirm/sb-5.png)
 
-  - *Stundenplan:* die nächsten Stunden von jetzt an, mit ⇄ und ✕.
+  - *Stundenplan:* die nächsten Stunden von jetzt an, mit ⇄ und ✗.
   - *Tests:* der nächste Test mit Tag, Fach und Art, darunter, wie viele diese Woche noch kommen. Im
     Kreis: die Zahl dieser Woche.
   - *Hausübungen:* was bis morgen fällig ist, darunter, was bis Freitag noch dazukommt. Im Kreis:
@@ -174,7 +174,7 @@ auch der Sperrbildschirm.
   bestehenden App in **einem** MSIX-Paket. Es liefert Adaptive Cards: „Nächste Stunde“ klein (Jetzt
   und Dann) und mittel (alle vier Zeilen), dazu Stundenplan, Tests und Hausübungen in mittel, mit
   demselben Inhalt wie die Rechtecke am iPhone (SBE-5). Die Gestaltung bestimmt hier weitgehend
-  Windows. Es gibt kein Schmuckbild und Farbe nur für ⇄ und ✕.
+  Windows. Es gibt kein Schmuckbild und Farbe nur für ⇄ und ✗.
 - **Daten:** Der Anbieter meldet sich nicht selbst an. Er liest den Zwischenspeicher
   `cache-<id>.json` der App und rechnet „Nächste Stunde“ mit demselben Code (`Logic.cs` wird für
   beide übersetzt). Grund: eine Anmeldung je Zugang statt zwei, kein zweiter Ort für

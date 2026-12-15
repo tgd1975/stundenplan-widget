@@ -117,7 +117,7 @@ enum Lock {
                      LockLine(text: rows.count > 1 ? Texte.sperrBisDann(until) : Texte.naechsteBis(until)),
                      LockLine(text: rows.count > 1 ? text(rows[1]) : Texte.naechsteSchluss, bold: true)]
         case .pause:
-            lines = [LockLine(text: "\(Texte.naechstePause) \(rows[0].when)", bold: true), LockLine(text: Texte.naechsteDann.lowercased())]
+            lines = [LockLine(text: "\(Texte.naechstePause) \(rows[0].when)", bold: true), LockLine(text: Texte.sperrDann)]
             if rows.count > 1 { lines.append(LockLine(text: text(rows[1]), bold: true)) }
         case .before:
             lines = [LockLine(text: rows[0].when.ifEmpty(Texte.naechsteDann), bold: true), LockLine(text: lessonText(rows[0]), bold: true)]
@@ -155,10 +155,12 @@ enum Lock {
         guard let first = rest.first else {
             return LockCard(lines: [LockLine(text: title, bold: true), LockLine(text: Texte.leerStundenplan)])
         }
-        let nr = NextLesson.period(first)
+        // die Überschrift nennt nur die erste Stunde („ab 1.“, auch bei einer Doppelstunde 1–2), der Tag klein: „morgen“ oder der Wochentag
+        let nr = first.periodFrom
+        let tag = now.day.days(to: view.date) == 1 ? Texte.relativMorgen : view.title
         let head: String
-        if nr.isEmpty { head = view.isToday ? title : "\(title) \(view.title)" }
-        else { head = view.isToday ? Texte.sperrStundenplanAb(nr) : Texte.sperrStundenplanTagAb(view.title, nr) }
+        if nr.isEmpty { head = view.isToday ? title : "\(title) \(tag)" }
+        else { head = view.isToday ? Texte.sperrStundenplanAb(nr) : Texte.sperrStundenplanTagAb(tag, nr) }
         var lines = [LockLine(text: head, bold: true), LockLine(text: planText(first, display.shortNames, withRoom: true))]
         let more = rest.dropFirst().prefix(2).map { planText($0, display.shortNames, withRoom: false) }
         if !more.isEmpty { lines.append(LockLine(text: more.joined(separator: " · "))) }
@@ -182,15 +184,18 @@ enum Lock {
 
     private static func homework(_ kid: Kid, _ now: DateTime, overdue: Bool, title: String) -> LockCard {
         let soon = Rules.homeworkSoon(kid.data.homework, now.day, overdue: overdue)
-        let circle = LockCircle(top: Texte.sperrKreisHausuebungen, middle: String(soon.untilTomorrow.count), bottom: Texte.sperrKreisMorgen)
-        var subjects: [String] = []
-        for h in soon.untilTomorrow where !subjects.contains(h.subject) { subjects.append(h.subject) }
+        let circle = LockCircle(top: Texte.sperrKreisHausuebungen, middle: String(soon.untilTomorrow.count), bottom: Texte.relativMorgen)
+        // eine Angabe je Hausübung, wie sie der Kreis zählt (zwei im selben Fach: zweimal das Fach); „+ N weitere“ zählt ebenso
+        let list = soon.untilTomorrow
         var what = Texte.hausuebungenNichtsBisMorgen
-        if !subjects.isEmpty {
-            what = subjects.prefix(3).joined(separator: ", ")
-            if subjects.count > 3 { what += " " + Texte.weitereN(subjects.count - 3) }
+        if !list.isEmpty {
+            what = list.prefix(3).map(\.subject).joined(separator: ", ")
+            if list.count > 3 { what += " " + Texte.weitereN(list.count - 3) }
         }
         var lines = [LockLine(text: Texte.sperrHausuebungenBisMorgen, bold: true), LockLine(text: what)]
+        // Überfälliges trägt ohne Farbe ein Wort (Grundsatz 3)
+        let late = list.filter { Rules.homeworkOverdue($0, now.day) }.count
+        if late > 0 { lines.append(LockLine(text: Texte.sperrUeberfaellig(late))) }
         if soon.untilFriday > 0 { lines.append(LockLine(text: Texte.hausuebungenBisFreitag(soon.untilFriday))) }
         return LockCard(lines: lines, circle: circle)
     }

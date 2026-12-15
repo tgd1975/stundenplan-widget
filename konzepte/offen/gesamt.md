@@ -219,7 +219,7 @@ Die CI-Läufe für das Board verwenden `continue-on-error`: Dass es fehlt, ist e
   *Umsetzung GU-4:* Sammel „kompakt“ ist die vorhandene Darstellung „Kompakt“ (eine Zeile je Stunde), in „groß“ voll. Die Übersicht hat
   keine kompakte Form: In „mittel“ zeigt sie, was in die Höhe der Karte passt, den Rest als „+ N weitere“, in „groß“ mehr davon.
   „Zahl der Woche“ und „bis morgen, Zahl bis Freitag“ sind in `docs/DESIGN.md` festgelegt (`exams_week`, `homework_soon` in
-  `linux/untis.py`, Fälle in `gemeinsam/faelle/regeln.json`); Windows setzt sie um, das iPhone mit GU-9; Linux, Mac und Android haben keine kleine Größe und brauchen sie nicht.
+  `linux/untis.py`, Fälle in `gemeinsam/faelle/regeln.json`); Windows setzt sie um, das iPhone setzt sie um (GU-9); Linux, Mac und Android haben keine kleine Form für Tests und Hausübungen und brauchen sie nicht.
 
 - **Einstellen je Widget:** „Widget anpassen“ zeigt Kind (oder „alle“) und die Optionen, die das Fenster am
   Schreibtisch je Widget hat. Zugänge, Design und Feste kommen aus dem Einstellungsfenster der App; ein

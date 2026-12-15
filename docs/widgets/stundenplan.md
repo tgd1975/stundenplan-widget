@@ -77,10 +77,10 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
     die App zu öffnen. Die Einstellungen öffnest du in der App.
 
     **Am Sperrbildschirm** gibt es das Widget als Rechteck, einfarbig, vom System getönt. Es zeigt
-    die Stunden von jetzt an: oben „Stundenplan ab 3.“ (nach der letzten Stunde „Stundenplan Morgen
-    ab 1.“), darunter die laufende oder nächste Stunde mit Fach und Raum, darunter die beiden
+    die Stunden von jetzt an: oben „Stundenplan ab 3.“ (nach der letzten Stunde „Stundenplan morgen
+    ab 1.“; bei einer Doppelstunde steht nur die erste Nummer), darunter die laufende oder nächste Stunde mit Fach und Raum, darunter die beiden
     folgenden. Weil es keine Farbe gibt, steht bei einer Änderung ein ⇄ und bei einer Stunde, die
-    entfällt, ein ✗ vor dem Fach. Bei mehreren Kindern steht der Vorname dabei. Ein Tipp öffnet die
+    entfällt, ein ✗ vor dem Fach, nur das Zeichen: der Platz reicht für das Wort „Entfall“ nicht. Bei mehreren Kindern steht der Vorname dabei. Ein Tipp öffnet die
     App, vorher verlangt das iPhone das Entsperren.
 
 === "Android"

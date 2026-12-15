@@ -820,6 +820,9 @@ enum Texte {
     }
     #endif
     #if !os(macOS)
+    static let sperrDann = "dann"
+    #endif
+    #if !os(macOS)
     static let sperrFehler = "Fehler – in der App öffnen"
     #endif
     #if !os(macOS)
@@ -830,9 +833,6 @@ enum Texte {
     #endif
     #if !os(macOS)
     static let sperrKreisHausuebungen = "HÜ"
-    #endif
-    #if !os(macOS)
-    static let sperrKreisMorgen = "morgen"
     #endif
     #if !os(macOS)
     static let sperrKreisWoche = "Woche"
@@ -850,6 +850,11 @@ enum Texte {
     #if !os(macOS)
     static func sperrTestTag(_ tag: String) -> String {
         "Test \(tag)"
+    }
+    #endif
+    #if !os(macOS)
+    static func sperrUeberfaellig(_ n: Int) -> String {
+        "\(n) überfällig"
     }
     #endif
     static let statusAktualisiere = "Aktualisiere …"

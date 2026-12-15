@@ -98,12 +98,12 @@ final class LockTests: XCTestCase {
 
     func testStundenplanMitEntfallUndAnderemTag() {
         let c = card(.timetable, at(9, 0))
-        XCTAssertEqual(texts(c), ["Stundenplan ab 1–2.", "1–2 Mathematik · 101", "3 ✗ Deutsch · 4 Englisch ⇄"])
+        XCTAssertEqual(texts(c), ["Stundenplan ab 1.", "1–2 Mathematik · 101", "3 ✗ Deutsch · 4 Englisch ⇄"])
         // 09:40: die Mathestunde ist vorbei, die entfallene Deutschstunde steht oben (✗ mit Wort in „Entfall“ nur im Rechteck von „Nächste Stunde“)
         XCTAssertEqual(texts(card(.timetable, at(9, 40)))[0], "Stundenplan ab 3.")
         XCTAssertEqual(texts(card(.timetable, at(9, 40)))[1], "3 ✗ Deutsch")
         let tomorrow = card(.timetable, at(16, 0))
-        XCTAssertEqual(texts(tomorrow)[0], "Stundenplan Morgen ab 1.")
+        XCTAssertEqual(texts(tomorrow)[0], "Stundenplan morgen ab 1.")
     }
 
     func testStundenplanKurzeNamenUndLeer() {
@@ -139,8 +139,10 @@ final class LockTests: XCTestCase {
         XCTAssertEqual(texts(c), ["Hausübungen bis morgen", "Englisch", "1 bis Freitag"])
         XCTAssertEqual(c.circle, LockCircle(top: "HÜ", middle: "1", bottom: "morgen"))
         let late = card(.homework, at(10, 0), overdue: true)
-        XCTAssertEqual(texts(late)[1], "Biologie, Englisch")
+        // Überfälliges trägt ohne Farbe ein Wort; Kreis und Zeile zählen dieselben Einträge
+        XCTAssertEqual(texts(late), ["Hausübungen bis morgen", "Biologie, Englisch", "1 überfällig", "1 bis Freitag"])
         XCTAssertEqual(late.circle.middle, "2")
+        XCTAssertFalse(texts(c).contains { $0.contains("überfällig") })
     }
 
     func testHausuebungenNichtsBisMorgen() {
@@ -150,6 +152,25 @@ final class LockTests: XCTestCase {
         XCTAssertEqual(c.circle.middle, "0")
         let many = demo(at(10, 0)) { $0.children[0].homework = (1...5).map { Homework(id: Int64($0), subject: "F\($0)", dueDate: 20261208) } }
         XCTAssertEqual(texts(card(.homework, at(10, 0), accounts: many))[1], "F1, F2, F3 + 2 weitere")
+    }
+
+    func testHausuebungenZaehlenEintraegeNichtFaecher() {
+        let two = demo(at(10, 0)) {
+            $0.children[0].homework = [Homework(id: 1, subject: "Englisch", dueDate: 20261208), Homework(id: 2, subject: "Englisch", dueDate: 20261208)]
+        }
+        let c = card(.homework, at(10, 0), accounts: two)
+        XCTAssertEqual(texts(c), ["Hausübungen bis morgen", "Englisch, Englisch"])
+        XCTAssertEqual(c.circle.middle, "2")
+        let many = demo(at(10, 0)) { $0.children[0].homework = (1...5).map { Homework(id: Int64($0), subject: "Englisch", dueDate: 20261208) } }
+        let m = card(.homework, at(10, 0), accounts: many)
+        XCTAssertEqual(texts(m)[1], "Englisch, Englisch, Englisch + 2 weitere")
+        XCTAssertEqual(m.circle.middle, "5")
+    }
+
+    func testStundenplanAnAnderemTagMitWochentag() {
+        // Freitag nach Schluss: der nächste Schultag ist der Montag, also der Wochentag statt „morgen“
+        let c = card(.timetable, at(17, 0, day: 11))
+        XCTAssertEqual(texts(c)[0], "Stundenplan Montag ab 1.")
     }
 
     // ---- Stand, Fehler, nichts Heikles

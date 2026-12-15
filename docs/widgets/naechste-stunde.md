@@ -89,12 +89,15 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
 
     **Am Sperrbildschirm** gibt es drei Formen. Sie sind einfarbig und das System tönt sie passend
     zum Hintergrundbild. Weil es keine Farbe gibt, steht bei jeder Änderung ein Zeichen: ⇄ für Raum
-    oder Lehrkraft, ✗ mit dem Wort „Entfall“ für eine Stunde, die ausfällt.
+    oder Lehrkraft, ✗ für eine Stunde, die ausfällt. Das Wort „Entfall“ steht dazu nur im
+    Rechteck („✗ Deutsch · Entfall“); im Kreis und in der Zeile über der Uhr reicht der Platz nur
+    für das Zeichen.
 
     - **Rechteck:** drei Zeilen. In der Stunde zum Beispiel „Jetzt Mathematik · 204“, „bis 09:35,
       dann“ und „Englisch · 112 ⇄“. In der Pause „Pause bis 09:50“, „dann“ und die nächste Stunde.
       Vor der ersten Stunde, nach Schluss und in den Ferien steht dort, was im mittleren Widget
-      steht, kürzer.
+      steht, kürzer. Die Lehrkraft und die Stundennummer der laufenden Stunde fehlen im Rechteck,
+      dafür reicht der Platz nicht.
     - **Kreis:** die nächste Stunde: oben „Dann“, in der Mitte das Kürzel des Fachs, unten der Raum
       und ein ⇄, wenn er sich ändert. Ist die nächste Stunde erst morgen, steht oben „morgen“ oder
       der Wochentag.
