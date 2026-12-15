@@ -114,6 +114,9 @@ Ergebnis auf beiden Runnern: das Paket sieht die Dateien der ZIP, entschlüsselt
 
 - Die Zugänge der ZIP gelten im Paket nach dieser Messung ohne Übernahmecode; ein Wechsel von der ZIP auf das Paket (und zurück) braucht dann keine neue
   Einrichtung.
-- Beide Fassungen teilen einen Datenordner; Änderungen der einen sieht die andere.
+- Beide Fassungen teilen einen Datenordner, wenn es ihn bei der Installation schon gibt; Änderungen der einen sieht die andere. Gibt es ihn
+  nicht (nur das Paket), leitet Windows die Daten in den privaten Speicher des Pakets um (`LocalCache\Roaming`), und sie verschwinden beim
+  Deinstallieren; der Ordner der ZIP bleibt dagegen nach dem Deinstallieren des Pakets liegen.
+- Der Schritt „Ablageort der Daten wie dokumentiert“ (`ablageort_pruefen.py`) prüft beide Fälle und scheitert bei einer Abweichung.
 - In der CI mit einem Probeprogramm unter Paketidentität gemessen; für die EXE im Paket am echten PC zu bestätigen (TD-106: Zugang der ZIP
   sichtbar? Schreibt das Paket in den echten Ordner?). Die EXE bekommt keinen Messschalter.

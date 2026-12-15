@@ -254,7 +254,11 @@ Entschieden: unser Bild. Die Probe GU-1 klärt, ob Windows es zulässt:
   echten Ordner (nicht nach `LocalCache\Roaming` des Pakets) und verändert dort vorhandene Dateien. Das Paket liest also die Zugänge der ZIP
   ohne Umweg; es braucht dafür keinen Code für die Übernahme, und Paket und ZIP teilen sich einen Datenordner. Das gilt für die CI mit einem
   Probeprogramm unter Paketidentität; für die EXE im Paket ist es am echten PC zu bestätigen (TD-106: „Zugang der ZIP sichtbar? Schreibt das
-  Paket in den echten Ordner?“), sie bekommt keinen Messschalter (SI). Grundsatz 6 (Zugänge übernehmen, wenn es ohne Umweg geht) gilt damit
+  Paket in den echten Ordner?“), sie bekommt keinen Messschalter (SI). **Neuinstallation ohne vorhandenen Ordner der ZIP** (derselbe Lauf,
+  auf beiden Runnern gleich): Windows leitet die Schreibzugriffe dann in den privaten Speicher des Pakets um
+  (`%LOCALAPPDATA%\Packages\<Paketfamilie>\LocalCache\Roaming\StundenplanWidget`); nach dem Deinstallieren ist die Datei dort weg, und der Ordner der
+  ZIP-Fassung (wenn es ihn gab) bleibt samt Inhalt liegen. Der Ablageort hängt also davon ab, ob der echte Ordner schon da ist; der Schritt „Ablageort
+  der Daten wie dokumentiert“ im Ablauf Windows-Paket hält das fest und scheitert bei einer Abweichung. Grundsatz 6 (Zugänge übernehmen, wenn es ohne Umweg geht) gilt damit
   nach der Messung als erfüllt, bis der echte PC etwas anderes zeigt.
 - **Was das Board je Widget aufbewahrt:** nur die Einstellungen des Widgets in `CustomState` (Art, Größe, Kennung des Kindes aus
   Zugang und Schüler-Nummer, Kompakt, Überfälliges, Ausblenden, Bereiche), nie Namen, Zugang, Passwort oder Sitzung (SI-1, SI-3, SI-4).

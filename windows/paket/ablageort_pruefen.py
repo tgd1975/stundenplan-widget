@@ -23,7 +23,13 @@ ERWARTET_ZIP = {
     "schreibt in den echten Ordner": True,
     "verändert die ZIP-Datei": True,
 }
-ERWARTET_NEU: dict[str, bool] = {}
+ERWARTET_NEU = {
+    "ohne Ordner der ZIP schreibt das Paket in den echten Ordner": False,
+    "ohne Ordner der ZIP schreibt das Paket in den privaten Speicher": True,
+    "nach dem Deinstallieren bleibt die Datei im echten Ordner": False,
+    "nach dem Deinstallieren bleibt die Datei im privaten Speicher": False,
+    "nach dem Deinstallieren bleibt der Ordner der ZIP mit seinen Dateien": True,
+}
 
 
 def lies_ergebnis(text: str, kennung: str) -> dict[str, bool] | None:
