@@ -214,8 +214,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
 
     private func place(_ w: WidgetWindow, _ def: WidgetDef) {
         // der Bildschirm mit der Menüleiste zuerst
-        let screens = NSScreen.screens.map { $0.visibleFrame }
-        guard let main = Monitors.chosen(board.config)?.appKitWorkArea(mainMaxY: Monitors.mainMaxY) ?? screens.first else { return }
+        let screens = NSScreen.screens.map { (frame: $0.frame, visible: $0.visibleFrame) }
+        guard let main = Monitors.chosen(board.config)?.appKitWorkArea(mainMaxY: Monitors.mainMaxY) ?? screens.first?.visible else { return }
         let size = w.panel.frame.size
         let topLeft: CGPoint
         if let x = def.x, let y = def.y {

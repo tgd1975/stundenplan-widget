@@ -42,7 +42,7 @@ Widgets steht unten „Stand 09:12“, ab dem Vortag „Stand gestern 16:30“. 
   `<Breite>x<Höhe><±x><±y>` in Punkten relativ zum Hauptbildschirm), auf dessen `visibleFrame`. Fehlt er, gilt der Hauptbildschirm und
   die Einstellung bleibt; `screensChanged` ordnet neu an (nicht bei „Frei“). AppKit zählt y nach oben, die Regeln nach unten
   (`Monitors.list`, `Arrangement.windowOrigins`). Regeln und Abweichungen: [DESIGN](../docs/DESIGN.md), „Größe und Bildschirme“.
-- **Tests:** `GemeinsamAnordnungTests` liest `gemeinsam/faelle/anordnung.json` (alle Abschnitte außer `zuordnung`).
+- **Tests:** `GemeinsamAnordnungTests` liest `gemeinsam/faelle/anordnung.json` (alle Abschnitte, auch `zuordnung`: bei „Frei“ entscheidet der Mittelpunkt, auf welchem Bildschirm ein Widget steht).
 
 ## Bauen und ausprobieren
 

@@ -38,8 +38,7 @@ gemeinsam/
   `ergebnis`. `anordnung.json` lesen Linux (`linux/test_gemeinsam.py`, Klasse `Anordnung`) und der Mac
   (`mac/Tests/StundenplanMacTests/GemeinsamAnordnungTests.swift`); Windows (GU-8) folgt, Android und iPhone sind nicht betroffen
   (Größe bestimmt dort das System). Der Mac rechnet in Punkten ohne Maßstab je Bildschirm, prüft aber auch die Fälle mit Maßstab ≠ 100:
-  `Arrangement.topLefts` hat den Rand als Parameter (`gap`). Nur der Abschnitt `zuordnung` gilt am Mac nicht (`docs/DESIGN.md`,
-  „Größe und Bildschirme (Mac)“).
+  `Arrangement.topLefts` hat den Rand als Parameter (`gap`).
 - **Betroffen:** `gemeinsam/` lässt die Jobs aller Plattformen laufen (`tools/ci_betroffen.py`).
 
 ## Schreibweise

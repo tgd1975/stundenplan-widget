@@ -76,6 +76,23 @@ enum Monitors {
         return [main] + mons.indices.filter { $0 != main }
     }
 
+    /** Der Bildschirm, auf dem der Mittelpunkt eines Fensters (linke obere Ecke x, y, y nach unten) liegt; nil, wenn auf keinem. */
+    static func containing(_ mons: [Monitor], x: Int, y: Int, width: Int, height: Int) -> Int? {
+        let cx = x + width / 2, cy = y + height / 2
+        return ordered(mons).first { i in
+            let m = mons[i]
+            return m.x <= cx && cx < m.x + m.width && m.y <= cy && cy < m.y + m.height
+        }
+    }
+
+    /**
+     * Der Bildschirm, zu dem ein Fenster gehört: der, auf dem sein Mittelpunkt liegt, sonst der Hauptbildschirm (bei „Frei“
+     * bleibt jedes Widget, wo es ist; steht es auf keinem Bildschirm, gilt der Hauptbildschirm). Vorlage: `bildschirm.of_window`.
+     */
+    static func ofWindow(_ mons: [Monitor], x: Int, y: Int, width: Int, height: Int) -> Int? {
+        containing(mons, x: x, y: y, width: width, height: height) ?? mainIndex(mons)
+    }
+
     /** Nummer des Bildschirms mit diesem Index (Hauptbildschirm: 1). */
     static func number(_ mons: [Monitor], _ index: Int) -> Int { (ordered(mons).firstIndex(of: index) ?? 0) + 1 }
 

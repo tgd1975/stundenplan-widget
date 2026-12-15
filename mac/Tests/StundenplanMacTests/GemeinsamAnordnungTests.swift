@@ -4,9 +4,9 @@ import XCTest
 /**
  * Größe und Bildschirme gegen die gemeinsamen Fälle (gemeinsam/faelle/anordnung.json, erzeugt von der Referenz in linux/).
  * Der Mac rechnet in Punkten und hat keinen Maßstab je Bildschirm; die Fälle mit Maßstab ≠ 100 prüfen trotzdem den Kern
- * (`Arrangement.topLefts` mit `gap`), den Windows später mit seinen Maßstäben benutzt. Der Abschnitt `zuordnung` gilt am Mac nicht:
- * er entscheidet, zu welchem Bildschirm ein Fenster bei „Frei“ gehört (Mittelpunkt, für den Maßstab je Bildschirm); der Mac
- * prüft stattdessen, ob der Kopf des Widgets auf einem Bildschirm liegt (`Placement.visible`, docs/DESIGN.md).
+ * (`Arrangement.topLefts` mit `gap`), den Windows später mit seinen Maßstäben benutzt. Der Abschnitt `zuordnung` gilt auch am Mac:
+ * bei „Frei“ gehört ein Widget zu dem Bildschirm, auf dem sein Mittelpunkt liegt, sonst zum Hauptbildschirm
+ * (`Monitors.ofWindow`, `Placement.visible` nutzt dieselbe Regel; docs/DESIGN.md).
  */
 final class GemeinsamAnordnungTests: XCTestCase {
     private static let doc: JSON = {
@@ -121,6 +121,17 @@ final class GemeinsamAnordnungTests: XCTestCase {
             }
             XCTAssertEqual(found, [true, false, true], "\(asStr(f["name"]))")   // angesteckt, abgesteckt, wieder angesteckt
         }
+    }
+
+    func testWindowBelongsToTheScreenOfItsCenter() {
+        let cases = section(Self.doc, "zuordnung", atLeast: 5)
+        for f in cases {
+            let mons = monitors(f["bildschirme"])
+            let w = (f["fenster"]?.arrayValue ?? []).map { int($0) }
+            let index = Monitors.ofWindow(mons, x: w[0], y: w[1], width: w[2], height: w[3])
+            XCTAssertEqual(index.map { Monitors.number(mons, $0) }, int(f["ergebnis"]?["bildschirm"]), "\(asStr(f["name"]))")
+        }
+        XCTAssertNil(Monitors.ofWindow([], x: 0, y: 0, width: 100, height: 100))
     }
 
     // ------------------------------------------------------------------ Anordnung

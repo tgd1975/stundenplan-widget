@@ -340,14 +340,14 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   Zeilenhöhe, Abstände, Rundung und Breite wachsen gemeinsam und exakt (nicht auf ganze Punkte gerundet), Umbruch, Kürzen und
   „+ N weitere“ entstehen in Standardmaßen. Gerundet wird nur die Fenstergröße, einmal (`Groesse.windowSize`); bei 100 % ist das
   Fenster so groß wie der Inhalt, wie vor der Größe (die Höhe nach Inhalt ist eine Kommazahl und bleibt es). Die Größe ändern
-  das Menü des Widgets (**Größer**, **Kleiner**, **100 %**, je 5 Prozentpunkte) und ein Stepper im Reiter Widgets; Ziehen am
+  das Menü des Widgets (flache Einträge, in dieser Reihenfolge nach „Immer im Vordergrund“ und vor „Entfernen“: **Größer**, **Kleiner**, **100 %**, je 5 Prozentpunkte; „100 %“ trägt ein Häkchen, solange die Größe 100 ist – Windows macht es in GU-8 ebenso) und ein Stepper im Reiter Widgets; Ziehen am
   rechten Rand ändert die Breite in Standardmaßen (die Ziehbewegung wird durch die Größe geteilt). Die Bildschirme kommen aus
   `NSScreen.screens` (der erste ist der Hauptbildschirm mit der Menüleiste), der Arbeitsbereich ist `visibleFrame` (ohne Menüleiste
   und Dock); AppKit zählt y nach oben, die Regeln und Fälle nach unten: `Monitors.list` rechnet um (`y = Oberkante des
   Hauptbildschirms − y`, für Bildschirm und Arbeitsbereich), `Arrangement.windowOrigins` zurück auf den Ursprung der Fenster. Neue
-  Widgets suchen ihren Platz auf dem gewählten Bildschirm. Der Abschnitt `zuordnung` der Fälle gilt am Mac nicht: bei „Frei“
-  bleibt ein Widget, solange sein Kopf auf einem Bildschirm liegt (`Placement.visible`, wie schon vor der Größe), erst sonst
-  kommt es auf den Hauptbildschirm; der Mittelpunkt wäre nur für einen Maßstab je Bildschirm nötig. Ein Menü je Widget gibt es
+  Widgets suchen ihren Platz auf dem gewählten Bildschirm. Der Abschnitt `zuordnung` der Fälle gilt auch am Mac:
+  bei „Frei“ bleibt ein Widget, solange sein Mittelpunkt auf einem Bildschirm liegt (`Monitors.ofWindow`, `Placement.visible`),
+  sonst kommt es in den Arbeitsbereich des Hauptbildschirms. Ein Menü je Widget gibt es
   am Mac (anders als unter Linux), ebenso die Knöpfe „Größer“ und „Kleiner“; die Reiter haben keine Knöpfe „Speichern“ und
   „Abbrechen“ (gespeichert wird sofort, nur ein Zugang und ein Kind werden in ihrem Blatt gespeichert).
 - **Größe und Bildschirme (Linux):** Conky zeichnet nur ganze Punktgrößen; die Schrift wird auf ganze Punkte gerundet

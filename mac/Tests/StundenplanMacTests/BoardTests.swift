@@ -232,11 +232,23 @@ final class PlacementTests: XCTestCase {
     }
 
     func testPositionOutsideScreensMovesBack() {
-        let second = CGRect(x: 1440, y: 0, width: 1920, height: 1080)
+        let main = (frame: CGRect(x: 0, y: 0, width: 1440, height: 900), visible: area)
+        let second = (frame: CGRect(x: 1440, y: 0, width: 1920, height: 1080), visible: CGRect(x: 1440, y: 0, width: 1920, height: 1080))
         let there = CGPoint(x: 2000, y: 1000)
-        XCTAssertEqual(Placement.visible(there, size: size, screens: [area, second]), there)
-        XCTAssertEqual(Placement.visible(there, size: size, screens: [area]), CGPoint(x: 1140, y: 875))
-        XCTAssertEqual(Placement.visible(CGPoint(x: -900, y: 40), size: size, screens: [area]), CGPoint(x: 0, y: 220))
+        XCTAssertEqual(Placement.visible(there, size: size, screens: [main, second]), there)
+        XCTAssertEqual(Placement.visible(there, size: size, screens: [main]), CGPoint(x: 1140, y: 875))
+        XCTAssertEqual(Placement.visible(CGPoint(x: -900, y: 40), size: size, screens: [main]), CGPoint(x: 0, y: 220))
+    }
+
+    /** Der Mittelpunkt entscheidet, nicht der Kopf: wie bei den gemeinsamen Fällen. */
+    func testTheCenterDecidesWhichScreenAWindowIsOn() {
+        let main = (frame: CGRect(x: 0, y: 0, width: 1440, height: 900), visible: area)
+        let second = (frame: CGRect(x: 1440, y: 0, width: 1920, height: 1080), visible: CGRect(x: 1440, y: 0, width: 1920, height: 1080))
+        // der Kopf liegt noch auf dem Hauptbildschirm, der Mittelpunkt schon auf dem zweiten: bleibt stehen
+        let across = CGPoint(x: 1400, y: 500)
+        XCTAssertEqual(Placement.visible(across, size: size, screens: [main, second]), across)
+        // der Kopf liegt auf dem zweiten, der Mittelpunkt auf keinem (ohne zweiten Bildschirm): zurück auf den Hauptbildschirm
+        XCTAssertEqual(Placement.visible(across, size: size, screens: [main]), CGPoint(x: 1140, y: 500))
     }
 }
 
