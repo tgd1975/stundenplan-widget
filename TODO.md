@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-106
+Nächste Kennung: TD-107
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
@@ -36,6 +36,11 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Windows
 
+- [ ] TD-106 - **GU-1 (Windows-Probe) am echten PC:** Artefakt `windows-probe` aus dem neuesten Lauf
+  „Windows-Probe“ laden, `installieren.ps1`, Win+W, die vier Probe-Widgets hinzufügen, fotografieren und
+  `bericht.ps1` wie in `probe/windows-widget/README.md`, Abschnitt „Am echten PC“ – nur dort lässt sich
+  klären, ob die Karte unser Bild zeigt (GUE-1), welche Maße klein/mittel/groß haben und ob „klein“ am
+  Sperrbildschirm erscheint; danach `entfernen.ps1`. *(Regie GU)*
 - [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
   Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
   Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang
@@ -50,7 +55,6 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 Schritte aus [konzepte/offen/gesamt.md](konzepte/offen/gesamt.md), je Schritt ein Pull Request, gesteuert über den Skill `regie`.
 
-- [ ] TD-93 - **GU-1 (Windows-Probe):** kleinster Widget-Anbieter mit .NET 8 in einem MSIX, in der CI gebaut, Installationsskript mit Testzertifikat; klärt GUB-4 (Bild in der Karte, Maße der Größen, Sperrbildschirm, Board auf einem Runner). *(Regie GU)*
 - [ ] TD-95 - **GU-3 (Abdeckung messen und Pflicht):** Werkzeuge je Plattform in der CI, Zahlen je Modul, Ratsche und 90 % für neuen Code als Pflichtprüfung, Ausnahmeliste, Regel in `mitmachen.md`. *(Regie GU)*
 - [ ] TD-96 - **GU-4 (Widget-Anbieter):** alle neun Arten und Größen im Widget-Board, Aussehen nach GUE-1, „Widget anpassen“, ein Programm für Board und Schreibtisch, Bilder je Art und Größe hell und dunkel. *(Regie GU)*
 - [ ] TD-97 - **GU-5 (Paket und Store):** MSIX im Release mit Prüfsumme und Herkunftsnachweis, Übernahme der Zugänge, `msstore publish` im Release-Lauf, Anleitung. *(Regie GU)*
@@ -65,6 +69,7 @@ Schritte aus [konzepte/offen/gesamt.md](konzepte/offen/gesamt.md), je Schritt ei
 
 - [x] TD-98 - **GU-6 (Größe und Bildschirme: Regeln und Linux):** `scale` und Bildschirmwahl in der Referenz, Regeln in `docs/DESIGN.md`, Fälle in `gemeinsam/faelle/`, Texte der Reiter; Linux mit Reitern, Größe und Monitor über `xrandr`. *(Regie GU)* Mit dem Pull Request #188 (`feat/gu6-groesse-bildschirme`): `scale` je Widget, Bildschirmwahl und Schlüssel, Fälle `anordnung.json`, fünf Reiter und Größe unter Linux; Mac (GU-7) und Windows (GU-8) lesen die Fälle noch nicht. [2026-12-15]
 - [x] TD-94 - **GU-2 (Windows auf .NET 8):** Projektdateien, `dotnet build` und `dotnet test` in CI und Release, `Painter` mit Größe und Skalierung als Parameter, ZIP mit eigener Laufzeit; Funktion und Bilder unverändert. Umgesetzt mit #187: Projektdateien (`windows/*.csproj`, Lock-Dateien), `dotnet publish` und `dotnet test` in `ci.yml` und `bilder.yml` (das Release ruft `ci.yml`), Tests als MSTest um `Check(…)`, `Painter(Board, WidgetDef, Skalierung, Größe in Prozent)`, ZIP mit eigener Laufzeit (rund 64 MB), Startprobe der ZIP; `build.cmd` entfernt. *(Regie GU)* [2026-12-15]
+- [x] TD-93 - **GU-1 (Windows-Probe):** echter Widget-Anbieter als MSIX (.NET 8, Windows App SDK) in `probe/windows-widget/`, in der CI gebaut und signiert, Installationsskripte; Board startet auf `windows-11-arm`, die Auswahl der Widgets war auf keinem Runner erreichbar; Bild, Maße und Sperrbildschirm klärt nur ein echter PC; Ergebnis in `konzepte/offen/gesamt.md` (#185). *(Regie GU)* [2026-12-15]
 - [x] TD-105 - **Entwicklerkonto im Microsoft Store angelegt (für GU-5, Paket und Store):** vom Besitzer als Einzelperson angelegt; die erste Einreichung von Hand bereitet GU-5 vor. *(Regie GU)* [2026-12-14]
 - [x] TD-92 - **SB-1 (Referenz und Linux):** `next_lesson` und `next_change` in `linux/untis.py` (Jetzt, Pause, Dann, Danach, alle Zustände; Zeitpunkt des nächsten Wechsels), Regeln in `docs/DESIGN.md`, Fälle `next_lesson` und `next_change` in `gemeinsam/faelle/regeln.json`, Texte `naechste_*` in `gemeinsam/texte.json`; Linux: Conky-Widget `naechste` („Nächste Stunde“), im Einstellungsfenster wählbar, rechnet alle 30 Sekunden aus dem Zwischenspeicher; `stand_text` („Stand gestern 16:30“) gilt in allen Linux-Widgets. *(Nächste Stunde)* [2026-12-11]
 - [x] TD-91 - **SB-10 (Website, ohne Sperrbildschirm):** Seite „Nächste Stunde“ unter „Widgets“ mit Startbildschirm und Schreibtisch je Plattform, Karte in `docs/theme/hooks.py`, Anleitungen, „Was ist neu“; `linux_bilder.py` fotografiert die Linux-Bilder; `mkdocs build --strict` grün, hell, dunkel und bei 360 px angesehen. *(Nächste Stunde)* Umgesetzt mit #173: Seite `docs/widgets/naechste-stunde.md` (Unterpunkt unter „Stundenplan“), Karte, Anleitungen, Bilder aus den CI-Artefakten; der Sperrbildschirm steht nicht auf der Seite (nicht umgesetzt). [2026-12-11]

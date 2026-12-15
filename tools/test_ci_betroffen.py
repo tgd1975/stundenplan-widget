@@ -103,6 +103,7 @@ class TabelleTest(unittest.TestCase):
             ".gitignore", "tools/test_versionen.py", "tools/test_ci_betroffen.py",
             "tools/make_decor.py", "tools/make_ios_icon.py", "tools/make_logo.py",
             "konzepte/offen/lehrer.md", "konzepte/erledigt/ci-sparsam.md", "konzepte/bilder/neu.png", "docs/feste/fest.md",
+            "probe/windows-widget/README.md", "probe/windows-widget/Quelle/Program.cs",
             ".claude/skills/pr/SKILL.md", ".claude/agents/umsetzer.md", "tools/pr_warten.py",
             "tools/test_pr_warten.py", "tools/test_ci_skripte.py", "tools/test_mac_signieren.py")})
 

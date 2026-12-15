@@ -1,0 +1,66 @@
+
+== Runner ==
+Zeit: 2026-12-14 23:00:41
+Runner-Abbild: win25-vs2026 20261207.335.1
+Windows: Microsoft Windows Server 2025 Datacenter, Version 10.0.26100, Build 26100, 64-bit, ProductType 3 (1 = Windows 11/10 Client, 3 = Server)
+Sitzung: 2, Benutzer runneradmin, interaktiv: True
+  Bildschirm : \\.\DISPLAY1
+  Breite     : 1024
+  Hoehe      : 768
+
+== Widgets-Host (Windows Web Experience Pack) ==
+  Kein Paket mit WebExperience/Widgets im Namen installiert.
+  Kein WebExperience-Ordner unter SystemApps.
+  Kein Widgets-Prozess läuft.
+  Richtlinie AllowNewsAndInterests: (nicht gesetzt)
+
+== Installation ==
+Architektur x64, Paket: StundenplanWidget-Probe-x64-0.1.5.0.msix
+  Zertifikat in TrustedPeople: 2C5B54029E6EA99DABBA8E679BB6F869C94D719D
+  Add-AppxPackage: ok
+  Name              : StundenplanWidget.Probe
+  Version           : 0.1.5.0
+  Architecture      : X64
+  PackageFamilyName : StundenplanWidget.Probe_sx7s3bd9pc2ze
+  InstallLocation   : C:\Program Files\WindowsApps\StundenplanWidget.Probe_0.1.5.0_x64__sx7s3bd9pc2ze
+  Status            : Ok
+  Erweiterungen im installierten Manifest: windows.comServer, windows.appExtension
+  Microsoft.Windows.Widgets.dll im Paket: True
+
+== COM-Server aktivieren (wie es das Board tut) ==
+  Aktiviert: True
+  Prozess ProbeWidget läuft: True
+  Protokoll: C:\Users\runneradmin\AppData\Local\Packages\StundenplanWidget.Probe_sx7s3bd9pc2ze\LocalState\probe.log
+    | 2026-12-14 23:00:46.861 [1924] Start: Microsoft Windows 10.0.26100, Prozess X64, .NET 8.0.34, Argumente: -RegisterProcessAsComServer -Embedding
+    | 2026-12-14 23:00:46.871 [1924] COM-Server angemeldet, warte auf das Board
+    | 2026-12-14 23:00:46.874 [1924] Anbieter erzeugt (Board hat den COM-Server aktiviert)
+    | 2026-12-14 23:00:46.883 [1924] FEHLER in GetWidgetInfos (kein Board?): COMException (HRESULT 0x80040154)
+
+== Direktstart ProbeWidget.exe --selbsttest (ohne Paketidentität) ==
+  Exit-Code: 0 (0x00000000)
+  Befund geschrieben: True
+
+== Ereignisprotokoll seit Beginn ==
+  (keine passenden Ereignisse)
+
+== Erste-Anmeldung-Dialog wegklicken (nur Windows-Client) ==
+  übersprungen (Server)
+
+== Widget-Board öffnen (Win+W) ==
+  Bildschirmfoto vor-board.png (1024 x 768)
+  Bildschirmfoto nach-win-w.png (1024 x 768)
+  Laufend nach Win+W: ProbeWidget
+  Bildschirmfoto board-30s.png (1024 x 768)
+  Fenster auf dem Bildschirm:
+    Fenster '' Klasse Shell_TrayWnd Prozess explorer (0,720 1024x48)
+    Fenster 'C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' Klasse CASCADIA_HOSTING_WINDOW_CLASS Prozess WindowsTerminal (44,52 1044x635)
+    Fenster 'System Properties' Klasse #32770 Prozess SystemPropertiesPerformance (311,319 420x192)
+    Fenster 'Program Manager' Klasse Progman Prozess explorer (0,0 1024x768)
+  Bildschirmfoto board-60s.png (1024 x 768)
+  Bildschirmfoto board-90s.png (1024 x 768)
+  Protokollzeilen: 4
+
+== Aufräumen ==
+  Paket entfernt
+
+Fertig.

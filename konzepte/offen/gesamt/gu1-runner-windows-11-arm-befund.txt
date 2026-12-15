@@ -1,0 +1,92 @@
+
+== Runner ==
+Zeit: 2026-12-14 15:06:42
+Runner-Abbild: win11-vs2026-arm64 20261207.238.1
+Windows: Microsoft Windows 11 Enterprise, Version 10.0.26200, Build 26200, ARM 64-bit Processor, ProductType 1 (1 = Windows 11/10 Client, 3 = Server)
+Sitzung: 2, Benutzer runneradmin, interaktiv: True
+  Bildschirm : \\.\DISPLAY1
+  Breite     : 1024
+  Hoehe      : 768
+
+== Widgets-Host (Windows Web Experience Pack) ==
+  Name         : Microsoft.WidgetsPlatformRuntime
+  Version      : 1.6.19.0
+  Architecture : Arm64
+  Status       : Ok
+  
+  Name         : MicrosoftWindows.Client.WebExperience
+  Version      : 526.28801.60.0
+  Architecture : Arm64
+  Status       : Ok
+  Kein WebExperience-Ordner unter SystemApps.
+  Kein Widgets-Prozess läuft.
+  Richtlinie AllowNewsAndInterests: (nicht gesetzt)
+
+== Installation ==
+Architektur arm64, Paket: StundenplanWidget-Probe-arm64-0.1.6.0.msix
+  Zertifikat in TrustedPeople: 2001691FBB5E1A0444A168C7FCC054D7DCD34A4C
+  Add-AppxPackage: ok
+  Name              : StundenplanWidget.Probe
+  Version           : 0.1.6.0
+  Architecture      : Arm64
+  PackageFamilyName : StundenplanWidget.Probe_sx7s3bd9pc2ze
+  InstallLocation   : C:\Program Files\WindowsApps\StundenplanWidget.Probe_0.1.6.0_arm64__sx7s3bd9pc2ze
+  Status            : Ok
+  Erweiterungen im installierten Manifest: windows.comServer, windows.appExtension
+  Microsoft.Windows.Widgets.dll im Paket: True
+
+== COM-Server aktivieren (wie es das Board tut) ==
+  Aktiviert: True
+  Prozess ProbeWidget läuft: True
+  Protokoll: C:\Users\runneradmin\AppData\Local\Packages\StundenplanWidget.Probe_sx7s3bd9pc2ze\LocalState\probe.log
+    | 2026-12-14 15:06:48.906 [2548] Start: Microsoft Windows 10.0.26200, Prozess Arm64, .NET 8.0.34, Argumente: -RegisterProcessAsComServer -Embedding
+    | 2026-12-14 15:06:48.915 [2548] COM-Server angemeldet, warte auf das Board
+    | 2026-12-14 15:06:48.918 [2548] Anbieter erzeugt (Board hat den COM-Server aktiviert)
+    | 2026-12-14 15:06:48.927 [2548] FEHLER in GetWidgetInfos (kein Board?): COMException (HRESULT 0x80040154)
+
+== Direktstart ProbeWidget.exe --selbsttest (ohne Paketidentität) ==
+  Exit-Code: 0 (0x00000000)
+  Befund geschrieben: True
+
+== Ereignisprotokoll seit Beginn ==
+  (keine passenden Ereignisse)
+
+== Erste-Anmeldung-Dialog wegklicken (nur Windows-Client) ==
+  Prozesse mit Fenster: hosted-compute-agent (C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent)
+  Bildschirmfoto anmeldung-1.png (1024 x 768)
+  Runde 1: kein Knopf gefunden, Klick unten rechts (867, 656)
+  Bildschirmfoto anmeldung-2.png (1024 x 768)
+  Runde 2: kein Knopf gefunden, Klick unten rechts (867, 656)
+  Runde 3: kein Anmeldedialog (Shell_OOBEProxy) mehr
+
+== Widget-Board öffnen (Win+W) ==
+  Bildschirmfoto vor-board.png (1024 x 768)
+  Bildschirmfoto nach-win-w.png (1024 x 768)
+  Laufend nach Win+W: ProbeWidget, WidgetBoard
+  Bildschirmfoto board-30s.png (1024 x 768)
+  Fenster auf dem Bildschirm:
+    Fenster '' Klasse Shell_TrayWnd Prozess explorer (0,720 1024x48)
+    Fenster 'C:\Windows\system32\wsl.exe' Klasse CASCADIA_HOSTING_WINDOW_CLASS Prozess WindowsTerminal (44,52 1044x635)
+    Fenster 'C:\ProgramData\GitHub\HostedComputeAgent\hosted-compute-agent' Klasse ConsoleWindowClass Prozess conhost (26,26 993x519)
+    Fenster 'System Properties' Klasse #32770 Prozess SystemPropertiesPerformance (311,319 420x192)
+    Fenster 'Program Manager' Klasse Progman Prozess explorer (0,0 1024x768)
+  Bildschirmfoto board-60s.png (1024 x 768)
+  Bildschirmfoto board-90s.png (1024 x 768)
+
+== Board erkunden und unsere Widgets anheften (Bedienungshilfen und Mausklicks) ==
+  (kein Board-Fenster für die Bedienungshilfen gefunden)
+  Bildschirmfoto picker-1.png (1024 x 768)
+  (kein Board-Fenster für die Bedienungshilfen gefunden)
+  Bildschirmfoto picker-2.png (1024 x 768)
+  (kein Board-Fenster für die Bedienungshilfen gefunden)
+  Bildschirmfoto angeheftet-1.png (1024 x 768)
+  (kein Board-Fenster für die Bedienungshilfen gefunden)
+    | 2026-12-14 15:06:48.906 [2548] Start: Microsoft Windows 10.0.26200, Prozess Arm64, .NET 8.0.34, Argumente: -RegisterProcessAsComServer -Embedding
+    | 2026-12-14 15:06:48.915 [2548] COM-Server angemeldet, warte auf das Board
+    | 2026-12-14 15:06:48.918 [2548] Anbieter erzeugt (Board hat den COM-Server aktiviert)
+    | 2026-12-14 15:06:48.927 [2548] FEHLER in GetWidgetInfos (kein Board?): COMException (HRESULT 0x80040154)
+
+== Aufräumen ==
+  Paket entfernt
+
+Fertig.
