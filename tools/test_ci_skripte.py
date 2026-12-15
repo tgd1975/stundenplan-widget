@@ -146,6 +146,8 @@ class EmulatorNetzTest(unittest.TestCase):
                        '  *"nc -w"*) n=$(cat "$ZAEHLER" 2>/dev/null || echo 0); echo $((n + 1)) > "$ZAEHLER"\n'
                        '    [ "$n" -ge "$ERST_AB" ] && printf "HTTP/1.0 200 OK\\r\\n\\r\\n" ;;\n'
                        '  *loadavg*) echo "0.5 0.4 0.3 1/200 99" ;;\n'
+                       '  *"addr show dev eth0"*) echo "15: eth0    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0" ;;\n'
+                       '  *"addr show dev wlan0"*) echo "16: wlan0    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0" ;;\n'
                        '  *) echo "Ausgabe von: $*" ;;\n'
                        'esac\nexit 0\n')
         adb.chmod(0o755)
@@ -193,7 +195,11 @@ class EmulatorNetzTest(unittest.TestCase):
                 zeile = datei.read_text().splitlines()[0]
                 break
             time.sleep(0.1)
-        self.assertRegex(zeile, r"^\d\d:\d\d:\d\d ok \d+ ms Last 0.5 0.4 0.3$")
+        # erst wie das System wählt, dann je Schnittstelle von ihrer Adresse aus (auf Android 15 hat der Emulator zwei im selben Netz)
+        self.assertRegex(zeile, r"^\d\d:\d\d:\d\d ok \d+ ms Last 0.5 0.4 0.3 \| eth0 10\.0\.2\.15 ok \d+ ms \| wlan0 10\.0\.2\.16 ok \d+ ms$")
+        adb = (self.pfad / "protokoll.txt").read_text()
+        self.assertIn("nc -w 3 -s 10.0.2.16 10.0.2.2 8765", adb)
+        self.assertIn("nc -w 3 -s 10.0.2.15 10.0.2.2 8765", adb)
         pid = int((self.pfad / "emulator_netz.pid").read_text())
         code, aus, _ = self.lauf("stop")
         self.assertEqual(code, 0, aus)
