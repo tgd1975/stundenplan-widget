@@ -677,11 +677,18 @@ namespace StundenplanWidget
             foreach (var it in items)
             {
                 int detailH = Wrapped(g, false, it.Detail, fSmall, C(pal.Muted), xs, 0, right - xs, 2);
-                int h = Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + detailH + S(5));
+                // Karte im Board: ein Eintrag ohne zweite Zeile ist nur eine Zeile hoch (wie die kompakte Stunde), sonst bleibt es bei der Mindesthöhe
+                bool einzeilig = Karte != null && it.Detail.Length == 0;
+                int h = einzeilig ? l1 + S(8) : Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + detailH + S(5));
                 if (!TakeEntry(h)) continue;
                 if (draw)
                 {
-                    if (it.Bar != Tone.None) FillRound(g, Tn(it.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
+                    if (it.Bar != Tone.None)
+                    {
+                        var bar = einzeilig ? new Rectangle(pad - S(5), y + S(2), S(Gestalt.BarWidth), h - S(4))
+                                            : new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight));
+                        FillRound(g, Tn(it.Bar), bar, S(Gestalt.BarRadius));
+                    }
                     int ty = y + (h - l1 - detailH) / 2;
                     DrawT(g, it.Left, fSmall, Tn(it.LeftTone, it.Faded), new Rectangle(x, ty, colL, l1), TextFormatFlags.Left);
                     DrawT(g, it.Symbol, SymbolFont(it.Symbol), Tn(it.SymbolTone, it.Faded), new Rectangle(x + colL, ty, colS, l1), TextFormatFlags.Left);

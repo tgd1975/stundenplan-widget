@@ -275,7 +275,16 @@ partial class T
             foreach (var e in bauen(art, g).Blocks[0].Entries) if (e.Detail.Length > 0) return true;
             return false;
         };
-        Check("Inhalt: Tests mit Stoff nur in groß", stoff("Tests", "large") && !stoff("Tests", "medium"), "");
+        // Tests: in klein und mittel steht die Art („Schularbeit“) in der zweiten Zeile, Stoff und Räume nur in groß
+        var testsMittel = bauen("Tests", "medium").Blocks[0].Entries;
+        var testsGross = bauen("Tests", "large").Blocks[0].Entries;
+        bool artNurInMittel = testsMittel.Count > 0 && testsMittel.Count == testsGross.Count, stoffInGross = false;
+        for (int i = 0; artNurInMittel && i < testsMittel.Count; i++)
+        {
+            artNurInMittel = testsMittel[i].Detail.Length > 0 && testsGross[i].Detail.StartsWith(testsMittel[i].Detail, StringComparison.Ordinal);
+            if (testsGross[i].Detail.Length > testsMittel[i].Detail.Length) stoffInGross = true;
+        }
+        Check("Inhalt: Tests mittel zeigen die Art, Stoff nur in groß", artNurInMittel && stoffInGross, testsMittel.Count + " Einträge");
         Check("Inhalt: Hausübungen mit Text nur in groß", stoff("Hausuebungen", "large") && !stoff("Hausuebungen", "medium") && !stoff("Hausuebungen", "small"), "");
 
         // klein: kein Kopf mit Titel und Datum (steht im Rahmen von Windows), kein Stand, kein Wechsel; der Stundenplan behält „Heute“/„Morgen“

@@ -283,7 +283,7 @@ namespace StundenplanWidget
                     break;
                 case "exams":
                     if (def.Karte == Karten.Klein) ExamsSmall(b, kid, today);
-                    else { b.Entries = ExamEntries(kid, today, limit); b.Empty = Texte.LeerTests; }
+                    else { b.Entries = ExamEntries(kid, today, limit, def.Karte == Karten.Mittel); b.Empty = Texte.LeerTests; }
                     break;
                 case "classreg":
                     if (kid.Data.Error(section) == Views.ClassregNotOffered)   // kein Fehler, „keine Einträge“ wüssten wir nicht
@@ -510,7 +510,8 @@ namespace StundenplanWidget
             if (week > 0) b.Footer = Texte.TestsDieseWoche(week);
         }
 
-        public static List<Entry> ExamEntries(Kid kid, DateTime today, int limit)
+        /// nurArt: in der Karte „mittel“ steht in der zweiten Zeile nur die Art („Schularbeit“), Stoff und Räume zeigt „groß“.
+        public static List<Entry> ExamEntries(Kid kid, DateTime today, int limit, bool nurArt = false)
         {
             var list = new List<Entry>();
             int soonLimit = UntisClient.ToUntisDate(today.AddDays(3));
@@ -523,7 +524,7 @@ namespace StundenplanWidget
                 it.Left = Views.DayLabel(e.Date, today);
                 it.Title = e.Subject;
                 it.Right = e.Start != 0 ? Timetable.Hhmm(e.Start) : "";
-                it.Detail = Views.JoinParts(e.Kind, e.Text.Length > 0 ? e.Text : e.Name, e.Rooms);
+                it.Detail = nurArt ? e.Kind : Views.JoinParts(e.Kind, e.Text.Length > 0 ? e.Text : e.Name, e.Rooms);
                 list.Add(it);
             }
             return list;

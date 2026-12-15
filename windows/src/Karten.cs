@@ -203,8 +203,8 @@ namespace StundenplanWidget
         // ------------------------------------------------------------ Was die Karte zeigt
 
         /// Die Karte zeigt nur, was das Widget am Schreibtisch auch zeigt – in der Form der Größe: „klein“ nimmt vom Nächste-Stunde-Widget
-        /// Jetzt und Dann, vom Stundenplan die nächsten Stunden; Tests und Hausübungen zeigen in „klein“ und „mittel“ keine Zeile mit
-        /// Stoff oder Text. Den Namen des Widgets zeigt schon der Rahmen von Windows, die Pfeile zum Wechseln des Kindes sind die Knöpfe
+        /// Jetzt und Dann, vom Stundenplan die nächsten Stunden; Tests zeigen in „klein“ und „mittel“ die Art, aber keinen Stoff, Hausübungen
+        /// keinen Text. Den Namen des Widgets zeigt schon der Rahmen von Windows, die Pfeile zum Wechseln des Kindes sind die Knöpfe
         /// der Karte (Karten.Vorlage): im Bild stehen weder der doppelte Name noch Pfeile.
         public static void Reduziere(Shown s, WidgetDef def, string groesse)
         {
@@ -227,8 +227,8 @@ namespace StundenplanWidget
                     b.Lessons.RemoveRange(0, b.Focus);   // schon vorbei: die nächsten Stunden stehen oben
                     b.Focus = 0;
                 }
-                if (b.Entries != null && groesse == Mittel && (def.Kind == "exams" || def.Kind == "homework"))
-                    foreach (var e in b.Entries) e.Detail = "";   // „klein“ steht schon richtig da (Present: Art des Tests), „groß“ zeigt Stoff und Text
+                if (b.Entries != null && groesse == Mittel && def.Kind == "homework")
+                    foreach (var e in b.Entries) e.Detail = "";   // „groß“ zeigt den Text; Tests zeigen in klein und mittel die Art (Present), Stoff nur in groß
             }
         }
 
