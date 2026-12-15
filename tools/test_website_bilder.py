@@ -81,6 +81,21 @@ class WebsiteBilderTest(unittest.TestCase):
         with Image.open(self.ziel / "mac-einstellung_design-standard-hell.png") as bild:
             self.assertEqual(bild.size, (1080, 2000))   # ganz, ohne Ausschnitt
 
+    def test_artefakt_laesst_das_dunkle_bild_weg_wenn_es_nur_hell_gibt(self):
+        # ohne Pillow lauffähig: Bilder ohne Ausschnitt brauchen es nicht, nur der Import muss gehen
+        pil = types.ModuleType("PIL")
+        pil.Image = types.SimpleNamespace()
+        ordner = Path(self.tmp.name) / "roh"
+        ordner.mkdir()
+        for q in ("a-light", "a-dark", "b-light", "b-dark"):
+            (ordner / f"{q}.png").write_bytes(self.wb.PNG + b"x")
+        tabelle = {"a": ("mac-eins", None), "b": ("mac-zwei", None)}
+        with mock.patch.dict(sys.modules, {"PIL": pil}), redirect_stdout(StringIO()):
+            self.assertEqual(self.wb.artefakt(ordner, tabelle, {"mac-zwei"}), 0)
+            self.assertEqual(self.wb.mac(ordner), 1)   # die echten Namen fehlen im Ordner
+        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
+                         ["mac-eins-standard-dunkel.png", "mac-eins-standard-hell.png", "mac-zwei-standard-hell.png"])
+
     def test_ios_ausschnitte_und_namen(self):
         try:
             from PIL import Image
