@@ -103,17 +103,22 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
     rechts an: **Jetzt aktualisieren** und **Zugänge & Einstellungen …**.
 
     Im Widget-Board unter Windows (Win+W) gibt es **klein**, **mittel** und **groß**. **Klein** und
-    **mittel** zeigen eine Zeile je Stunde (kompakt); **klein** beginnt bei der laufenden Stunde und
-    zeigt statt des Datums den Vornamen. **Groß** zeigt alle Angaben mit Hinweisen. Wie du eine
+    **mittel** zeigen eine Zeile je Stunde (kompakt); **klein** beginnt bei der laufenden Stunde, zeigt je
+    Stunde Nummer, Fach und Raum und bei mehreren Kindern statt des Datums den Vornamen. Eine Stunde,
+    die entfällt, steht mit ✗ und rot durchgestrichen da. **Groß** zeigt alle Angaben mit Hinweisen. Wie du eine
     Karte aufstellst, steht unter [Windows](../anleitung/windows.md#die-widgets-im-widget-board).
 
-    ![Stundenplan im Widget-Board, klein: Stunde 3 läuft, Stunde 4 entfällt](../assets/bilder/windows-karte_stundenplan_klein-standard-hell.png#only-light){ width="112" }
-    ![Stundenplan im Widget-Board, klein: Stunde 3 läuft, Stunde 4 entfällt](../assets/bilder/windows-karte_stundenplan_klein-standard-dunkel.png#only-dark){ width="112" }
+    ![Stundenplan im Widget-Board, klein: Stunde 3 Englisch läuft, Stunde 4 Geschichte entfällt](../assets/bilder/windows-karte_stundenplan_klein-standard-hell.png#only-light){ width="112" }
+    ![Stundenplan im Widget-Board, klein: Stunde 3 Englisch läuft, Stunde 4 Geschichte entfällt](../assets/bilder/windows-karte_stundenplan_klein-standard-dunkel.png#only-dark){ width="112" }
 
-    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte. Sie hat keine Knöpfe und öffnet nur
-    WebUntis. Der Mac hat am Sperrbildschirm keine Widgets. Die Fenster am Schreibtisch kannst du von 70 bis 130 Prozent vergrößern oder
-    verkleinern, siehe [Windows](../anleitung/windows.md#so-verwaltest-du-die-fenster-am-desktop)
-    und [Mac](../anleitung/mac.md#so-verwaltest-du-die-widgets).
+    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte. Sie hat keine Knöpfe, zeigt nur an
+    und öffnet bei einem Tippen nichts. Der Mac hat am Sperrbildschirm keine Widgets.
+
+    Die Fenster am Schreibtisch kannst du unter Windows, am Mac und unter Linux von 70 bis 130
+    Prozent vergrößern oder verkleinern, siehe
+    [Windows](../anleitung/windows.md#so-verwaltest-du-die-fenster-am-desktop),
+    [Mac](../anleitung/mac.md#so-verwaltest-du-die-widgets) und
+    [Linux](../anleitung/linux.md#so-ordnest-du-die-widgets-an).
 
 === "Linux"
 

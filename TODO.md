@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-109
+Nächste Kennung: TD-110
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
@@ -58,6 +58,14 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   im Windows-Chat melden. *(Plattformtests)*
 
 ### Linux
+
+## Nachziehen
+
+- [ ] TD-109 - **Mac: Reiterleiste im dunklen Aussehen leer im CI-Bild – Ursache klären:** In den Bildern der Einstellungs-Reiter
+  (`mac/Sources/StundenplanMac/Screenshots.swift`, `png(…)`) zeichnet die Reiterleiste (SwiftUI-`TabView`, am Mac ein `NSTabView`)
+  im dunklen Aussehen keine Reiter, obwohl Fenster, Anwendung und Ansicht schon auf `darkAqua` stehen. Auf der Website steht deshalb
+  für die Reiter nur das helle Bild (`MAC_NUR_HELL` in `tools/website_bilder.py`). Klären, ob es an der Aufnahme außerhalb des
+  Bildschirms liegt oder an der App; danach die dunklen Bilder aufnehmen und `MAC_NUR_HELL` leeren. *(Regie GU)*
 
 ## Erledigt
 

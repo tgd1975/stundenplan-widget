@@ -16,8 +16,8 @@ Kopfzeile. Den Namen des Widgets zeigt Windows über der Karte.
 
 | Im Widget-Board | Größe | Was die Karte zeigt |
 |---|---|---|
-| ![Karte klein: Stunde 3 läuft, Stunde 4 entfällt, darunter + 3 weitere](../assets/bilder/windows-karte_stundenplan_klein-standard-hell.png#only-light) ![Karte klein: Stunde 3 läuft, Stunde 4 entfällt, darunter + 3 weitere](../assets/bilder/windows-karte_stundenplan_klein-standard-dunkel.png#only-dark) | **klein** | Zwei Stunden ab jetzt und „+ 3 weitere“. Statt des Datums steht der Vorname des Kindes. |
-| ![Karte mittel: sechs Stunden, die dritte läuft, eine Zeile je Stunde](../assets/bilder/windows-karte_stundenplan_mittel-standard-hell.png#only-light) ![Karte mittel: sechs Stunden, die dritte läuft, eine Zeile je Stunde](../assets/bilder/windows-karte_stundenplan_mittel-standard-dunkel.png#only-dark) | **mittel** | Eine Zeile je Stunde, etwa fünf Stunden. |
+| ![Karte klein: Stunde 3 Englisch läuft, Stunde 4 Geschichte entfällt, darunter + 3 weitere](../assets/bilder/windows-karte_stundenplan_klein-standard-hell.png#only-light) ![Karte klein: Stunde 3 Englisch läuft, Stunde 4 Geschichte entfällt, darunter + 3 weitere](../assets/bilder/windows-karte_stundenplan_klein-standard-dunkel.png#only-dark) | **klein** | Zwei Stunden ab jetzt, je Stunde Nummer, Fach und Raum, ein Entfall mit ✗ und rot durchgestrichen, darunter „+ 3 weitere“. Zeigt die Karte mehrere Kinder, steht statt des Datums der Vorname des Kindes. |
+| ![Karte mittel: sechs Stunden, Stunde 3 läuft, eine Zeile je Stunde](../assets/bilder/windows-karte_stundenplan_mittel-standard-hell.png#only-light) ![Karte mittel: sechs Stunden, Stunde 3 läuft, eine Zeile je Stunde](../assets/bilder/windows-karte_stundenplan_mittel-standard-dunkel.png#only-dark) | **mittel** | Eine Zeile je Stunde, etwa sechs Stunden. |
 | ![Karte groß: sieben Stunden, jede mit Lehrkraft und Hinweis](../assets/bilder/windows-karte_stundenplan_gross-standard-hell.png#only-light) ![Karte groß: sieben Stunden, jede mit Lehrkraft und Hinweis](../assets/bilder/windows-karte_stundenplan_gross-standard-dunkel.png#only-dark) | **groß** | Alle Stunden des Tages, jede mit Lehrkraft und Hinweis. |
 
 </div>
@@ -35,8 +35,9 @@ Die Bilder zeigen den Stundenplan. Welche Größen jedes Widget hat, steht auf s
 4. Willst du ein anderes Kind oder eine andere Einstellung, klick in der Karte auf **···** und
    dann auf **Widget anpassen**.
 
-Bei **mittel** und **groß** wechselst du das Kind mit ◀ ▶, wenn die Karte alle Kinder zeigt. Ein
-Klick auf die Karte öffnet WebUntis im Browser.
+Bei **mittel** und **groß** hat die Karte unten Knöpfe: ◀ ▶ wechseln das Kind, wenn die Karte alle
+Kinder zeigt, und **Zugänge & Einstellungen …** öffnet das Einstellungsfenster. Ein Klick auf die
+Karte öffnet WebUntis im Browser.
 
 !!! info "Neu und erst automatisch geprüft"
     Das Widget-Board und der Sperrbildschirm sind neu in dieser App. Wir haben sie bisher nur
@@ -49,8 +50,8 @@ Windows 11 kann kleine Widgets am Sperrbildschirm zeigen, ohne dass jemand das G
 Dafür bietet diese App vier Widgets in der Größe **klein** an: **Nächste Stunde**, **Stundenplan**,
 **Tests** und **Hausübungen**. Klassenbucheinträge, Abwesenheiten, Mitteilungen, Übersicht und das
 Sammelwidget stehen dort nie zur Auswahl, denn sie enthalten mehr, als jeder am gesperrten PC sehen
-soll. Welche Widgets am Sperrbildschirm stehen, stellst du in den Einstellungen von Windows ein. Die Karte dort hat keine Knöpfe. Sie öffnet nur
-WebUntis.
+soll. Welche Widgets am Sperrbildschirm stehen, stellst du in den Einstellungen von Windows ein. Die Karte dort hat keine Knöpfe. Sie zeigt nur an, ein Tippen öffnet
+nichts. Im entsperrten Board öffnet die kleine Karte WebUntis.
 
 ## So bekommst du das Programm
 
@@ -168,8 +169,8 @@ Im Reiter **Anordnung** wählst du die **Anordnung** für alle Widgets:
 - **Spalte:** Alle stehen untereinander.
 - **Block:** Sie stehen in einem Raster. Die Zahl der **Spalten** wählst du.
 
-Bei Zeile, Spalte und Block wählst du auch die **Ausrichtung**: rechts, links oder mittig. Sonst
-ist sie grau.
+Bei Zeile, Spalte und Block wählst du auch die **Ausrichtung**: rechts, links oder mittig. Die
+**Ausrichtung** und die **Spalten** sind grau, solange sie nicht gelten.
 
 ![Einstellungsfenster, Reiter Anordnung: Anordnung und Bildschirm](../assets/bilder/windows-einstellung_anordnung-standard-hell.png){ width="480" }
 

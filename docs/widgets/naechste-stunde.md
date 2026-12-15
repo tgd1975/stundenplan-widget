@@ -163,8 +163,8 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
     ![Nächste Stunde im Widget-Board, mittel: Jetzt Englisch, dann Geschichte mit Entfall, danach Physik mit Vertretung](../assets/bilder/windows-karte_naechste_stunde_mittel-standard-hell.png#only-light){ width="268" }
     ![Nächste Stunde im Widget-Board, mittel: Jetzt Englisch, dann Geschichte mit Entfall, danach Physik mit Vertretung](../assets/bilder/windows-karte_naechste_stunde_mittel-standard-dunkel.png#only-dark){ width="268" }
 
-    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte, ohne Knöpfe. Sie öffnet nur
-    WebUntis. Der Mac hat am Sperrbildschirm keine Widgets.
+    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte, ohne Knöpfe. Sie zeigt nur an,
+    ein Tippen öffnet nichts. Der Mac hat am Sperrbildschirm keine Widgets.
 
 === "Linux"
 

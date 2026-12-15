@@ -85,7 +85,7 @@ Das Widget zeigt, welche Hausübungen offen sind und bis wann.
     ![Hausübungen im Widget-Board, klein: morgen Mathematik, eine Hausübung bis Freitag](../assets/bilder/windows-karte_hausuebungen_klein-standard-hell.png#only-light){ width="112" }
     ![Hausübungen im Widget-Board, klein: morgen Mathematik, eine Hausübung bis Freitag](../assets/bilder/windows-karte_hausuebungen_klein-standard-dunkel.png#only-dark){ width="112" }
 
-    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte, ohne Knöpfe. Sie öffnet nur WebUntis.
+    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte, ohne Knöpfe. Sie zeigt nur an, ein Tippen öffnet nichts.
 
 === "Linux"
 

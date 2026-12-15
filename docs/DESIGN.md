@@ -247,6 +247,8 @@ lassen eine Fehlerzeile nie weg. Der Satz ist überall derselbe (`sperr_fehler`)
 
 Plattformgrenzen am Sperrbildschirm: Das Rechteck von „Nächste Stunde“ zeigt weder Lehrkraft noch Stundennummer der laufenden Stunde (die Nummer steht nur in „1. Stunde 08:00“ vor der Schule); Tests stehen ohne Uhrzeit.
 
+Die Karte „klein“ unter Windows zeigt dasselbe wie das Rechteck, das **Fach fehlt nie und steht ungekürzt**: Stundenplan je Zeile Nummer, Fach und Raum (ein Entfall mit ✗ und rot durchgestrichenem Fach statt der Marke, eine Änderung mit ⇄ hinter dem Raum, der Beginn nur, wenn er in jeder Zeile neben dem Fach Platz hat); Tests Tag, Fach und Art ohne Uhrzeit (reicht die Höhe nicht, fällt zuerst die Art weg, nie das Fach).
+
 | Art | Rechteck (accessoryRectangular) | Kreis (accessoryCircular) | Zeile über der Uhr (accessoryInline) |
 |---|---|---|---|
 | Nächste Stunde | In der Stunde: „Jetzt Mathematik · 204“, „bis 09:35, dann“, „Englisch · 112 ⇄“. In der Pause: „Pause bis 09:50“, „dann“, die nächste Stunde. Vor der Schule: „1. Stunde 08:00“, die Stunde, „Danach …“. Nach Schluss und in den Ferien: die Überschrift („Schluss für heute“, „Keine Stunden bis …“), die Zeit, die nächste Stunde | „Dann“ (oder „morgen“, der Wochentag), Kürzel des Fachs, Raum und ⇄ (bei Entfall ✗) | „E 09:50 · 112 ⇄“, bei Entfall „✗ E 09:50“, am anderen Tag „E morgen 07:50 · 112“ |

@@ -10,8 +10,8 @@ Anleitungen, #201). Was nur der Besitzer kann, steht in `TODO.md` und hält das 
 und Sperrbildschirm am echten PC), TD-107 und TD-108 (Store: Name reservieren, erste Einreichung, Zugangsdaten), TD-49 (echter
 Windows-PC, auch mit zwei Bildschirmen) und TD-29 (echter Mac). Schritte in `TODO.md` (TD-93 bis TD-104).
 
-Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
-(TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines
+Dieses Konzept fasste die drei damals offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
+(TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellte eines
 nach vorn: Windows bekommt echte Widgets im Widget-Board (Win+W) und am Sperrbildschirm. Die drei Konzepte
 bleiben als Begründung und Protokoll stehen; **was gebaut wird und in welcher Reihenfolge, steht hier.**
 [lehrer.md](../offen/lehrer.md) gehört nicht dazu.
