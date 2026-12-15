@@ -48,6 +48,21 @@ auf das Widget und tipp auf **Widget anpassen** (je nach Handy heißt es **Einst
     Android lässt Widgets nicht wischen, denn Wischen blättert zwischen den Startbildschirmen.
     Deshalb gibt es ◀ ▶.
 
+## So kommt ein Widget auf den Sperrbildschirm
+
+Das geht ab **Android 16 mit dem Update QPR2**. Auf Pixel-Handys gibt es das Update seit Dezember
+2025; bei anderen Herstellern kommt es, wann sie es liefern. Mit Android 15 oder älter bleiben die
+Widgets auf dem Startbildschirm.
+
+1. Wisch am gesperrten Handy nach links. Dort liegt die Fläche für Widgets.
+2. Tipp auf die Schaltfläche zum Hinzufügen von Widgets und gib deine PIN ein.
+3. Wähl unter **Stundenplan** ein Widget.
+4. Richte es ein wie auf dem Startbildschirm und bestätige.
+
+Am Sperrbildschirm stehen vier Widgets zur Wahl: **Nächste Stunde**, **Stundenplan**, **Tests** und
+**Hausübungen**. Klassenbucheinträge, Abwesenheiten, Mitteilungen, Übersicht und Sammel erscheinen
+dort nicht, denn jeder kann den Sperrbildschirm sehen. Sie bleiben auf dem Startbildschirm.
+
 ## So stellst du alles ein
 
 Öffne die App **Stundenplan**. Sie hat diese Abschnitte untereinander:

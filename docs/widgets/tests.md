@@ -59,6 +59,11 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
     Zahl, mit „Tests“ darüber und „Woche“ darunter. Bei mehreren Kindern steht im Rechteck der
     Vorname. Ein Tipp öffnet die App, vorher verlangt das iPhone das Entsperren.
 
+=== "Android"
+
+    Am Sperrbildschirm (ab Android 16 mit dem Update QPR2) steht dasselbe Widget wie am Startbildschirm,
+    mit Kopf, ⟳ und ⚙. Die Zahl „diese Woche“ im kleinen Widget zeigen nur iPhone und Windows.
+
 === "Windows"
 
     Das Widget zeigt höchstens zwölf Einträge.

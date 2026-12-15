@@ -69,6 +69,11 @@ Das Widget zeigt, welche Hausübungen offen sind und bis wann.
     steht im Rechteck der Vorname. Ein Tipp öffnet die App, vorher verlangt das iPhone das
     Entsperren.
 
+=== "Android"
+
+    Am Sperrbildschirm (ab Android 16 mit dem Update QPR2) steht dasselbe Widget wie am Startbildschirm,
+    mit Kopf, ⟳ und ⚙. Die Zahl „bis Freitag“ im kleinen Widget zeigen nur iPhone und Windows.
+
 === "Windows"
 
     Das Widget zeigt höchstens zwölf Einträge.

@@ -21,6 +21,7 @@ import eigener_xvfb  # noqa: E402
 import instrument_pruefen  # noqa: E402
 import ios_fotos  # noqa: E402
 import lint_pruefen  # noqa: E402
+import sperrbildschirm_pruefen  # noqa: E402
 
 BERICHT = """<?xml version="1.0" encoding="UTF-8"?>
 <issues format="6">
@@ -469,3 +470,103 @@ class EigenerXvfbTest(unittest.TestCase):
                                           capture_output=True, text=True, timeout=120)
                 self.assertEqual(ergebnis.returncode, 0, ergebnis.stderr)
                 self.assertIn("ERGEBNIS 0 {'vorher': None, 'nachher': ':77'}", ergebnis.stdout)
+
+
+def _abzug(*knoten):
+    """Ein uiautomator-Abzug aus (Text, Beschreibung, Rahmen)."""
+    inhalt = "".join(f'<node text="{t}" content-desc="{b}" bounds="{r}" />' for t, b, r in knoten)
+    return f'<?xml version="1.0"?><hierarchy rotation="0">{inhalt}</hierarchy>'
+
+
+class SperrbildschirmPruefenTest(unittest.TestCase):
+    """tools/ci/sperrbildschirm_pruefen.py (GU-10, SB-3): wertet die Auswahl am Sperrbildschirm aus und liest die Erwartung aus
+    dem Quelltext der App."""
+    RES = ROOT / "android/app/src/main/res"
+    MANIFEST = ROOT / "android/app/src/main/AndroidManifest.xml"
+    ERLAUBT = ["Stundenplan", "Hausübungen", "Tests", "Nächste Stunde"]
+    GESPERRT = ["Klassenbucheinträge", "Abwesenheiten", "Mitteilungen", "Sammel", "Übersicht"]
+
+    def test_erwartung_aus_dem_quelltext(self):
+        soll = sperrbildschirm_pruefen.erwartung(self.RES, self.MANIFEST)
+        self.assertEqual(sorted(soll["erlaubt"]), sorted(self.ERLAUBT))
+        self.assertEqual(sorted(soll["gesperrt"]), sorted(self.GESPERRT))
+        klassen = {k for k, _, g in sperrbildschirm_pruefen.widgets(self.RES, self.MANIFEST) if g}
+        self.assertEqual(klassen, {"ClassregWidget", "AbsencesWidget", "MessagesWidget", "CombinedWidget", "OverviewWidget"})
+
+    def test_kategorie_als_name_oder_zahl(self):
+        with tempfile.TemporaryDirectory() as d:
+            res = Path(d) / "res"
+            (res / "values").mkdir(parents=True)
+            (res / "xml-v36").mkdir()
+            (res / "values" / "texte.xml").write_text('<resources><string name="a">A</string><string name="b">B</string>'
+                                                      '<string name="c">C</string></resources>', encoding="utf-8")
+            android = "http://schemas.android.com/apk/res/android"
+            manifest = Path(d) / "AndroidManifest.xml"
+            manifest.write_text(f'<manifest xmlns:android="{android}"><application>' + "".join(
+                f'<receiver android:name=".{n}" android:label="@string/{s}"><meta-data android:name="android.appwidget.provider" '
+                f'android:resource="@xml/{n}_info"/></receiver>' for n, s in (("W1", "a"), ("W2", "b"), ("W3", "c")))
+                + '<receiver android:name=".Ohne" android:label="@string/a"/></application></manifest>', encoding="utf-8")
+            for n, kat in (("W1", "home_screen|not_keyguard"), ("W2", "9"), ("W3", "home_screen")):
+                (res / "xml-v36" / f"{n}_info.xml").write_text(f'<appwidget-provider xmlns:android="{android}" '
+                                                              f'android:widgetCategory="{kat}"/>', encoding="utf-8")
+            self.assertEqual(sperrbildschirm_pruefen.widgets(res, manifest),
+                             [("W1", "A", True), ("W2", "B", True), ("W3", "C", False)])
+            (res / "xml-v36" / "W1_info.xml").unlink()   # ohne Datei in xml-v36 bleibt ein Widget erlaubt
+            self.assertFalse(sperrbildschirm_pruefen.widgets(res, manifest)[0][2])
+
+    def test_texte_suche_und_mitte(self):
+        abzug = _abzug(("Browse", "", "[100,200][300,400]"), ("", "Add Nächste Stunde widget", "[0,0][10,20]"),
+                       ("Browse", "", "[0,0][2,2]"))
+        self.assertEqual(sperrbildschirm_pruefen.texte(abzug), ["Browse", "Add Nächste Stunde widget", "Browse"])
+        self.assertEqual(sperrbildschirm_pruefen.suche(abzug, "Browse"), (200, 300))
+        self.assertIsNone(sperrbildschirm_pruefen.suche(abzug, "Add Nächste"))
+        self.assertEqual(sperrbildschirm_pruefen.suche(abzug, "Add Nächste", enthaelt=True), (5, 10))
+        self.assertIsNone(sperrbildschirm_pruefen.suche(abzug, "gibt es nicht"))
+
+    def _auswahl(self, zahl, labels):
+        return [_abzug(("Stundenplan", "", "[0,0][1,1]"), (f"{zahl} widgets", "", "[0,0][1,1]")),
+                _abzug(*[(n, "", "[0,0][1,1]") for n in labels])]
+
+    def test_pruefen_gruen_bei_genau_den_erlaubten(self):
+        self.assertEqual(sperrbildschirm_pruefen.pruefen(self._auswahl(4, self.ERLAUBT), self.ERLAUBT, self.GESPERRT), [])
+
+    def test_pruefen_meldet_jede_abweichung(self):
+        f = sperrbildschirm_pruefen.pruefen(self._auswahl(9, self.ERLAUBT + ["Abwesenheiten"]), self.ERLAUBT, self.GESPERRT)
+        self.assertEqual(len(f), 2, f)
+        self.assertIn("9 Widgets", f[0])
+        self.assertIn("„Abwesenheiten“", f[1])
+        f = sperrbildschirm_pruefen.pruefen(self._auswahl(3, ["Stundenplan", "Tests", "Nächste Stunde"]), self.ERLAUBT, self.GESPERRT)
+        self.assertEqual(len([x for x in f if "3 Widgets" in x or "„Hausübungen“" in x]), 2, f)
+        f = sperrbildschirm_pruefen.pruefen([_abzug(("Chrome", "", "[0,0][1,1]"))], self.ERLAUBT, self.GESPERRT)
+        self.assertIn("steht nicht in der Auswahl", f[0])
+        self.assertEqual(len(f), 5)   # die Gruppe fehlt und alle vier erlaubten Namen
+
+    def test_kommandozeile(self):
+        with tempfile.TemporaryDirectory() as d:
+            gut = Path(d) / "gut.xml"
+            gut.write_text(self._auswahl(4, self.ERLAUBT)[0], encoding="utf-8")
+            alle = Path(d) / "alle.xml"
+            alle.write_text(self._auswahl(4, self.ERLAUBT)[1], encoding="utf-8")
+
+            def lauf(*a):
+                aus = StringIO()
+                with redirect_stdout(aus):
+                    rc = sperrbildschirm_pruefen.main([str(x) for x in a])
+                return rc, aus.getvalue()
+
+            rc, aus = lauf("erwartung", self.RES, self.MANIFEST)
+            self.assertEqual(rc, 0)
+            self.assertIn("Klassenbucheinträge", aus)
+            rc, aus = lauf("pruefen", self.RES, self.MANIFEST, gut, alle)
+            self.assertEqual(rc, 0, aus)
+            self.assertIn("in Ordnung: 4 Widgets", aus)
+            rc, aus = lauf("pruefen", self.RES, self.MANIFEST, gut)   # die erlaubten Namen fehlen
+            self.assertEqual(rc, 1)
+            self.assertIn("FEHLER", aus)
+            self.assertEqual(lauf("suche", gut, "Stundenplan"), (0, "0 0\n"))
+            self.assertEqual(lauf("suche", gut, "Stunden", "--enthaelt"), (0, "0 0\n"))
+            self.assertEqual(lauf("suche", gut, "nein")[0], 1)
+            self.assertIn("4 widgets", lauf("texte", gut)[1])
+        skript = str(ROOT / "tools" / "ci" / "sperrbildschirm_pruefen.py")
+        gestartet = subprocess.run([sys.executable, skript, "erwartung", str(self.RES), str(self.MANIFEST)], capture_output=True, text=True)
+        self.assertEqual(gestartet.returncode, 0, gestartet.stderr)

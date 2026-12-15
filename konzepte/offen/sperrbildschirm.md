@@ -3,7 +3,9 @@
 Stand 2026-12-11, **entschieden**: Der Besitzer hat am 2026-12-11 Plattformen, Umfang und
 Auslieferung entschieden (SBE-1 bis SBE-8). **Umgesetzt 2026-12-11:** SB-1, SB-2, SB-4, SB-9 und SB-10 (die Website ohne
 Sperrbildschirm), das Widget „Nächste Stunde“ am Startbildschirm und am Schreibtisch auf allen fünf Plattformen (TD-88 bis
-TD-92 in `TODO.md`). **SB-5 (iPhone-Sperrbildschirm) umgesetzt 2026-12-15** als GU-9 (Pull Request #195, TD-101). **Offen:** SB-3 und SB-6 bis SB-8 (Android-Sperrbildschirm, Windows); das
+TD-92 in `TODO.md`). **SB-3 (Android-Sperrbildschirm) umgesetzt 2026-12-15** (GU-10, TD-102): die fünf Widgets ohne Sperrbildschirm in
+`res/xml-v36/`, geprüft am Emulator mit Android 16 QPR2 (API 36.1; Ablauf `android-emulator.yml`, Job „Sperrbildschirm“).
+**SB-5 (iPhone-Sperrbildschirm) umgesetzt 2026-12-15** als GU-9 (Pull Request #195, TD-101). **Offen:** SB-6 bis SB-8 (Windows); das
 Konzept bleibt deshalb in `offen/`. Offen ist auch, was die Windows-Probe SB-6 klärt.
 
 **Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
@@ -162,8 +164,11 @@ Startbildschirm steht er wie in den anderen Widgets im Kopf.
   Android-Versionen lesen den Ordner nicht und bleiben unverändert.
 - Die Farben bleiben unsere Designs statt der dynamischen Systemfarben (Grundsatz 7). Google
   empfiehlt dynamische Farben, verlangt sie aber nicht.
-- Prüfen lässt sich das im Emulator mit einem Abbild von Android 16 QPR2, sobald es für die CI eines
-  gibt. Bis dahin auf einem Gerät mit dem Update. Das steht in SB-3 (Android-Sperrbildschirm).
+- Geprüft im Emulator mit dem Abbild `system-images;android-36.1;google_apis;x86_64` (Android 16 QPR2, SDK_INT 36, volle
+  Version 36.1; Quelle: `sdkmanager --list`, 2026-12-15). Qualifier ist `-v36`: QPR2 meldet SDK_INT 36, der Ordner gilt damit auch
+  für Android 16 ohne QPR2, wo die Kategorie nichts bewirkt. Den Namen `not_keyguard` kennt das Platform-SDK ab 36; mit
+  `compileSdk` 35 nimmt aapt2 nur die Zahl (9 = `home_screen` + `not_keyguard`), die Datei erklärt das. Die Auswahl „Lock
+  screen widgets“ zeigt von der App genau vier Widgets (Nächste Stunde, Stundenplan, Tests, Hausübungen).
 
 ### Windows
 
