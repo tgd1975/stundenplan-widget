@@ -2,7 +2,7 @@
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
 Umsetzung freigegeben („umsetzen“). Läuft: nichts in Welle 1. Fertig: GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen, TD-106), GU-2 (Windows auf .NET 8) und
-GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188). Schritte in `TODO.md` (TD-93 bis TD-104).
+GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188) und GU-7 (Größe und Bildschirme: Mac, Pull Request #190). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
 (TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines
