@@ -101,6 +101,15 @@ von selbst zur nächsten Stunde und braucht dafür kein Netz.
     Android weckt das Widget zu jedem Stundenwechsel. Es darf ihn bis zu einer Minute später
     zeichnen.
 
+    **Am Sperrbildschirm** steht es ab **Android 16 mit dem Update QPR2**. Bei Pixel-Handys kam es
+    im Dezember 2025, bei anderen Herstellern bestimmen sie den Zeitpunkt. Wisch am gesperrten Handy
+    nach links und füge das Widget dort hinzu. Android fragt dafür nach deiner PIN. Auf älteren
+    Android-Versionen steht das Widget nur auf dem Startbildschirm.
+
+    Am Sperrbildschirm gibt es **Nächste Stunde**, **Stundenplan**, **Tests** und **Hausübungen**.
+    Klassenbucheinträge, Abwesenheiten, Mitteilungen, Übersicht und Sammel zeigt Android dort nicht
+    zur Auswahl, denn sie enthalten mehr, als jeder am gesperrten Handy sehen soll.
+
 === "Windows und Mac"
 
     ![Nächste Stunde auf dem Mac: Pause bis 10:35, dann Englisch mit Raumänderung, danach Biologie](../assets/bilder/mac-naechste-standard-hell.png#only-light)
