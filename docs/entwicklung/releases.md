@@ -305,6 +305,34 @@ SHA nicht. Neue Aktionen genauso eintragen (SHA des Tags: `gh api repos/<aktion>
 Job hat eine Zeitgrenze (`timeout-minutes`), damit ein hängender Lauf keinen der knappen macOS-Runner
 stundenlang belegt – ein neuer Job bekommt auch eine.
 
+## Microsoft Store und MSIX
+
+Ab GU-5 baut der Release-Lauf neben der ZIP ein **MSIX-Bundle** für den Microsoft Store (`StundenplanWidget-Windows-Store-<windows-version>.msixbundle`, x64 und arm64
+in einer Datei). Es liegt wie alle Dateien in `SHA256SUMS.txt` und trägt den [Herkunftsnachweis](#herkunftsnachweis). Es ist
+unsigniert: der Store signiert es nach der Prüfung mit einem Microsoft-Zertifikat. Zum Installieren von Hand taugt es nicht, dafür
+gibt es die ZIP. Die erste Einreichung und die Zugangsdaten für den Upload: [Microsoft Store](store.md).
+
+- **Identität an einer Stelle:** `windows/paket/identitaet.json` mit zwei Profilen. `test` (Testpaket der CI, selbst signiert) und `store`
+  (Name, Publisher, Anzeigename, Herausgeber und Produkt-ID aus Partner Center) unterscheiden sich nur dort und darin, dass `store`
+  nicht signiert wird. `manifest.py` und `bauen.ps1` lesen die Datei. Solange das Profil `store` Platzhalter trägt, bricht
+  `manifest.py` mit einer klaren Meldung ab; der Release-Lauf macht daraus eine Warnung, baut kein Store-Paket und läuft sonst durch.
+- **Version:** Der Store verlangt vier Zahlen, die vierte muss 0 sein, die erste darf nicht 0 sein
+  ([Microsoft-Doku](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/app-package-requirements#package-version-numbering)).
+  Die Windows-Version `X.Y.Z` wird zu `X.Y.(Z·100+99).0`, die Vorabversion `X.Y.Z-beta.N` zu `X.Y.(Z·100+N).0`
+  (`python3 tools/versionen.py msix <version>`). So steigen die Nummern mit jeder Windows-Version und Vorabversionen ordnen
+  vor der stabilen, wie beim Android-`versionCode`. Beispiele: `2.0.0-beta.9` → `2.0.9.0`, `2.0.0` → `2.0.99.0`,
+  `2.0.1-beta.1` → `2.0.101.0`, `2.0.1` → `2.0.199.0`. Grenzen: Z ≤ 654, N ≤ 98 (`msix` bricht sonst ab).
+  Auf dem Rechner steht in „Apps“ also eine andere Nummer als im Release; die Release-Version steht in der Info der App.
+- **Upload (Job „Microsoft Store“):** nur wenn der Release-Plan eine neue Windows-Version hat (sonst lehnt der Store dieselbe Version ab)
+  und erst nach dem Anlegen des GitHub-Releases. Der Job läuft im Environment `microsoft-store` (Schutzregel: Freigabe durch den
+  Besitzer, nur Branch `release`); nur dort liegen die vier Secrets. `tools/ci/store_einreichen.py` prüft, ob alle Secrets und die
+  Produkt-ID da sind; fehlt eines, meldet es das als Hinweis und beendet sich mit Erfolg, es lädt dann nichts hoch und fällt auf
+  nichts zurück. Sonst: `msstore reconfigure`, dann `msstore publish <Bundle> --appId <Produkt-ID>`. Die Store Developer CLI
+  kommt über `microsoft/microsoft-store-apppublisher` (an eine SHA gehängt, wie alle Aktionen) in fester Version.
+- **Trockenlauf:** Release → **Run workflow** mit Haken **Trockenlauf** (von jedem Branch) berechnet den Plan, baut das Store-Paket
+  und legt es als Artefakt `windows-store` ab. Er legt kein Tag und kein Release an und lädt nichts hoch; die Jobs `build`,
+  `release` und `Microsoft Store` laufen dabei nicht. So entsteht auch das Paket für die erste Einreichung von Hand.
+
 ## Signaturschlüssel für Android
 
 Android installiert ein Update nur, wenn es mit demselben Schlüssel signiert ist. Ohne eigenen

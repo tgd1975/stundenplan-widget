@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-107
+Nächste Kennung: TD-109
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
@@ -36,6 +36,8 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Windows
 
+- [ ] TD-107 - **GU-5 (Paket und Store): Name reservieren und erste Einreichung von Hand:** nach `docs/entwicklung/store.md`, Teil 1 und 2 – im Partner Center den App-Namen reservieren, die vier Werte (Name, Publisher, PublisherDisplayName, Store ID) und den Namen dem GU-Chat nennen; danach das Paket aus dem Trockenlauf des Release-Ablaufs hochladen und einreichen. Nur so kommt die App in den Store (Microsoft erlaubt die erste Einreichung nicht über die Schnittstelle). *(Regie GU)*
+- [ ] TD-108 - **GU-5 (Paket und Store): Zugangsdaten für den Upload eintragen:** erst nach der Veröffentlichung (TD-107), nach `docs/entwicklung/store.md`, Teil 3 – Entra-App mit Rolle Manager in Partner Center, Environment `microsoft-store` mit Schutzregel und den vier Secrets `MSSTORE_…`. Ohne sie überspringt der Release-Lauf den Upload mit einer Meldung. *(Regie GU)*
 - [ ] TD-106 - **GU-1 (Windows-Probe) am echten PC:** Artefakt `windows-probe` aus dem neuesten Lauf
   „Windows-Probe“ laden, `installieren.ps1`, Win+W, die vier Probe-Widgets hinzufügen, fotografieren und
   `bericht.ps1` wie in `probe/windows-widget/README.md`, Abschnitt „Am echten PC“ – nur dort lässt sich
