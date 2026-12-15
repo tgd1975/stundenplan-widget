@@ -131,6 +131,7 @@ partial class T
         Section("Karten: Dienst mit Ersatz für Zeichnen und Board", KartenDienstRegeln);
         Section("Karten: ohne Zugang und ohne Daten", KartenOhneZugangUndDaten);
         Section("Karten: Inhalt je Größe", KartenInhalt);
+        Section("Karten: klein am Sperrbildschirm (Fehler, Vorname, Stand)", KartenKleinSperrbildschirm);
         Section("Karten: Widget anpassen und Vorlagen", KartenEinstellungen);
 #if !NUR_KERN
         Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
@@ -138,6 +139,7 @@ partial class T
         Section("Bildschirmfotos: Einstellungen und Menü", Bildschirmfotos);
         Section("Karten: Bilder je Art und Größe, hell und dunkel", KartenBilderZeichnen);
         Section("Karten: Bilder des Pakets", KartenPaketbilder);
+        Section("Store: Bildschirmfotos für die Liste (GU-5)", StoreBilderZeichnen);
 #endif
     }
 

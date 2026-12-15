@@ -132,6 +132,15 @@ Deine Zugänge, Passwörter und Widgets bleiben. Sie liegen nicht im Programmord
 2. Lösch den Ordner mit `StundenplanWidget.exe`.
 3. Lösch den Ordner `%APPDATA%\StundenplanWidget`.
 
+**Hast du die App aus dem Microsoft Store?** Entfern sie in den Windows-Einstellungen unter **Apps**.
+Wo ihre Daten liegen, hängt davon ab, ob es den Ordner `%APPDATA%\StundenplanWidget` schon gab:
+
+- Du hattest vorher die ZIP-Fassung eingerichtet: Die App benutzt denselben Ordner und liest deine
+  Zugänge und Passwörter von dort. Der Ordner bleibt nach dem Entfernen der App liegen, auch mit dem
+  Passwort darin. Lösch ihn von Hand, wie oben bei Schritt 3, wenn du das willst.
+- Du hast nur die App aus dem Store benutzt: Ihre Daten liegen in einem privaten Ordner der App.
+  Windows löscht ihn beim Entfernen der App mit, auch das Passwort.
+
 ??? info "Genauer: wo die Daten liegen"
     - Einstellungen: `%APPDATA%\StundenplanWidget\config.txt`. Die Passwörter darin sind
       verschlüsselt, mit dem Schutz von Windows (DPAPI). Lesen kann sie nur dein Windows-Konto.
@@ -140,6 +149,8 @@ Deine Zugänge, Passwörter und Widgets bleiben. Sie liegen nicht im Programmord
       [Datenschutz](datenschutz.md#fehlerprotokolle)
     - Einstellungen aus Version 1 übernimmt das Programm von selbst. Die alte Datei bleibt ohne
       das Passwort als `config-v1.txt` erhalten.
+    - App aus dem Microsoft Store ohne die ZIP-Fassung: Dieselben Dateien liegen im privaten Ordner
+      der App, unter `%LOCALAPPDATA%\Packages\` im Ordner der App (dort in `LocalCache\Roaming\StundenplanWidget`).
 
 ## Weiter
 

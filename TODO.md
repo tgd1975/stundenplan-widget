@@ -1,6 +1,6 @@
 # TODO
 
-Nächste Kennung: TD-107
+Nächste Kennung: TD-109
 
 Aufbau: offene Todos oben unter „Für dich“ (nur der Besitzer kann sie erledigen), gegliedert in
 „Allgemein“ und je Plattform (Android, iPhone, Mac, Windows, Linux) – die Abschnitte bleiben auch
@@ -36,11 +36,15 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 ### Windows
 
+- [ ] TD-107 - **GU-5 (Paket und Store): Name reservieren und erste Einreichung von Hand:** nach `docs/entwicklung/store.md`, Teil 1 und 2 – im Partner Center den App-Namen reservieren, die vier Werte (Name, Publisher, PublisherDisplayName, Store ID) und den Namen dem GU-Chat nennen; danach das Paket aus dem Trockenlauf des Release-Ablaufs hochladen und einreichen. Nur so kommt die App in den Store (Microsoft erlaubt die erste Einreichung nicht über die Schnittstelle). *(Regie GU)*
+- [ ] TD-108 - **GU-5 (Paket und Store): Zugangsdaten für den Upload eintragen:** erst nach der Veröffentlichung (TD-107), nach `docs/entwicklung/store.md`, Teil 3 – Entra-App mit Rolle Manager in Partner Center, Environment `microsoft-store` mit Schutzregel und den vier Secrets `MSSTORE_…`. Ohne sie überspringt der Release-Lauf den Upload mit einer Meldung. *(Regie GU)*
 - [ ] TD-106 - **GU-1 (Windows-Probe) am echten PC:** Artefakt `windows-probe` aus dem neuesten Lauf
   „Windows-Probe“ laden, `installieren.ps1`, Win+W, die vier Probe-Widgets hinzufügen, fotografieren und
   `bericht.ps1` wie in `probe/windows-widget/README.md`, Abschnitt „Am echten PC“ – nur dort lässt sich
   klären, ob die Karte unser Bild zeigt (GUE-1), welche Maße klein/mittel/groß haben und ob „klein“ am
-  Sperrbildschirm erscheint; danach `entfernen.ps1`. *(Regie GU)*
+  Sperrbildschirm erscheint; danach `entfernen.ps1`. Dazu für die Übernahme (GU-5): Zeigt das Testpaket
+  beim ersten Start den Zugang einer eingerichteten ZIP-Fassung, und schreibt es in deren echten Ordner
+  `%APPDATA%\StundenplanWidget`? *(Regie GU)*
 - [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
   Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
   Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang
@@ -55,13 +59,13 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
 
 Schritte aus [konzepte/offen/gesamt.md](konzepte/offen/gesamt.md), je Schritt ein Pull Request, gesteuert über den Skill `regie`.
 
-- [ ] TD-97 - **GU-5 (Paket und Store):** MSIX im Release mit Prüfsumme und Herkunftsnachweis, Übernahme der Zugänge, `msstore publish` im Release-Lauf, Anleitung. *(Regie GU)*
 - [ ] TD-100 - **GU-8 (Größe und Bildschirme: Windows):** dasselbe für die Fenster am Schreibtisch, Skalierung je Bildschirm. *(Regie GU)*
 - [ ] TD-103 - **GU-11 (Lücken schließen):** Tests je Modul nachziehen, Sicherheit zuerst, Lücken aus RFB-45. *(Regie GU)*
 - [ ] TD-104 - **GU-12 (Website und Anleitungen):** Windows-Seiten mit den echten Widgets voran, Sperrbildschirm je Plattform, Größe und Bildschirme, „Was ist neu“. *(Regie GU)*
 
 ## Erledigt
 
+- [x] TD-97 - **GU-5 (Paket und Store):** MSIX im Release mit Prüfsumme und Herkunftsnachweis, Übernahme der Zugänge, `msstore publish` im Release-Lauf, Anleitung. *(Regie GU)* Mit dem Pull Request #194 (`feat/gu5-paket-store`): Paketidentität an einer Stelle (`windows/paket/identitaet.json`, Profile test und store), MSIX-Bundle (x64 und arm64, unsigniert, der Store signiert) im Release mit Prüfsumme und Herkunftsnachweis, Versionsabbildung `tools/versionen.py msix`, Upload mit `msstore publish` im Job „Microsoft Store“ (Environment `microsoft-store`, ohne Secrets übersprungen), Trockenlauf des Release-Laufs ohne Veröffentlichung, Anleitung `docs/entwicklung/store.md`, sechs Bildschirmfotos für die Store-Liste (Artefakt `windows-store-bilder`), Übernahme der ZIP-Zugänge in der CI gemessen (das Paket liest sie ohne Umweg). Die erste Einreichung und die echten Werte kommen vom Besitzer (TD-107, TD-108). [2026-12-15]
 - [x] TD-102 - **GU-10 (Sperrbildschirm Android):** `not_keyguard` für Klassenbuch, Abwesenheiten, Mitteilungen, Übersicht und Sammel in `res/xml-v36/`, Prüfung mit Android 16 QPR2. *(Regie GU)* Umgesetzt mit dem Pull Request #196 (`feat/gu10-sperrbildschirm-android`): fünf Dateien in `res/xml-v36/` (Kategorie 9 = `home_screen` + `not_keyguard`, der Name steht erst im Platform-SDK ab 36), Test `WidgetSperrbildschirmTest`, Emulator-Job „Sperrbildschirm“ (Abbild API 36.1, kein Pflichtjob) prüft die Auswahl „Lock screen widgets“ und fotografiert „Nächste Stunde“ am Sperrbildschirm, Anleitungen. [2026-12-15]
 - [x] TD-101 - **GU-9 (Sperrbildschirm iPhone):** Rechteck, Kreis, Zeile für „Nächste Stunde“; Rechteck für Stundenplan, Tests, Hausübungen; Kreis Tests/Hausübungen mit `exams_week`/`homework_soon` aus `gemeinsam/faelle/regeln.json` (Swift), Texte für iphone freigeschaltet. *(Regie GU)* Mit dem Pull Request #195 (`feat/gu9-sperrbildschirm-iphone`): `Lock.swift` (Inhalt der Formen), `Rules.examsWeek`/`homeworkSoon` im Swift-Kern nach den Fällen in `regeln.json`, `LockViews.swift`, die vier Widgets melden `accessoryRectangular`/`accessoryCircular`/`accessoryInline`, Vorschau `-preview lock` und sechs Bilder im iPhone-Lauf; der echte Sperrbildschirm lässt sich nur auf einem Gerät ansehen. [2026-12-15]
 - [x] TD-96 - **GU-4 (Widget-Anbieter):** alle neun Arten und Größen im Widget-Board, Aussehen nach GUE-1, „Widget anpassen“, ein Programm für Board und Schreibtisch, Bilder je Art und Größe hell und dunkel. *(Regie GU)* Umgesetzt mit dem Pull Request #193 (`feat/gu4-widget-anbieter`): neun Widget-Arten mit Größen nach der Tabelle (klein nur für Nächste Stunde, Stundenplan, Hausübungen, Tests), Karte mit dem Bild des `Painter` (hell und dunkel, doppelte Dichte) und Text für die Sprachausgabe, „Widget anpassen“, ein Programm für Board und Schreibtisch (vom Board gestartet ohne Fenster), Testpaket als MSIX (x64, arm64) aus dem Ablauf „Windows-Paket“, Karten-Bilder im Artefakt `windows-bilder`; die Anzeige im Board prüft nur ein echter PC (TD-106). [2026-12-15]

@@ -248,6 +248,89 @@ partial class T
         Check("Adresse: ein Zugang mit http:// führt nicht zu http (SI-5)", KartenDienst.Adresse(new List<Kid> { kaputt }).StartsWith("https://") && !KartenDienst.Adresse(new List<Kid> { kaputt }).Contains("unsicher"), KartenDienst.Adresse(new List<Kid> { kaputt }));
     }
 
+    /// Die kleine Karte steht auch am Sperrbildschirm (SBE-5), wo sie jeder sieht, der das Gerät in die Hand nimmt: Fehler nur als kurzer Satz
+    /// ohne Einzelheiten, bei mehreren Kindern immer der Vorname, der Stand erst ab dem Vortag (wie Lock.swift am iPhone, GU-5).
+    static void KartenKleinSperrbildschirm()
+    {
+        var board = KartenBoard();
+        // ein zweiter Zugang mit einem Fehler, dessen Text Benutzername und Einzelheiten enthält, und ein Bereichsfehler beim ersten
+        var zweit = new Account(); zweit.Id = "a2"; zweit.Server = "zwei.example"; zweit.School = "s"; zweit.User = "zweitkonto-benutzer"; zweit.Password = "p";
+        board.Cfg.Accounts.Add(zweit);
+        var dz = new AccountData(); dz.FetchedAt = KartenZeit; dz.Error = "Anmeldung gescheitert: HTTP 401 Einzelheit-vom-Server";
+        board.States[zweit.Id] = dz;
+        board.States["a1"].Children[0].Errors["timetable"] = "Server antwortet 500 Bereichs-Einzelheit";
+        board.States["a1"].Children[0].Errors["exams"] = "Server antwortet 500 Bereichs-Einzelheit";
+        board.States["a1"].Children[0].Errors["homework"] = "Server antwortet 500 Bereichs-Einzelheit";
+        Func<string, string, Shown> bauen = delegate (string artId, string groesse)
+        {
+            var z = KartenZustand.Neu("w", artId, groesse);
+            var def = z.ZuWidget(groesse);
+            var shown = Present.Build(board, def, 0, KartenZeit, board.ThemeFor(Present.ShownKids(board, def, 0), KartenZeit));
+            Karten.Reduziere(shown, def, groesse);
+            return shown;
+        };
+        foreach (string art in new[] { "NaechsteStunde", "Stundenplan", "Tests", "Hausuebungen" })
+        {
+            var k = bauen(art, "small");
+            string alles = Karten.AltText(k);
+            bool ohneEinzelheiten = !alles.Contains("zweitkonto-benutzer") && !alles.Contains("Einzelheit") && !alles.Contains("HTTP") && !alles.Contains("500") && !alles.Contains("⚠");
+            Check("Karte klein " + art + ": Fehler nur als kurzer Satz ohne Benutzername und Einzelheiten", k.Errors.Count == 1 && k.Errors[0] == Texte.SperrFehler && ohneEinzelheiten
+                  && !k.Blocks.Exists(b => b.Error.Length > 0), string.Join("|", k.Errors.ToArray()));
+            Check("Karte klein " + art + ": Fehlersatz im Text für die Sprachausgabe", alles.Contains(Texte.SperrFehler), "");
+        }
+        // Bilder der kleinen Karte mit Fehler und zwei Kindern (hell und dunkel) für die Durchsicht: Artefakt „windows-karten-klein“ des Ablaufs Windows-Paket
+        string bilderDir = Environment.GetEnvironmentVariable("STUNDENPLAN_KLEINBILDER");
+        if (!string.IsNullOrEmpty(bilderDir)) System.IO.Directory.CreateDirectory(bilderDir);
+        Action<string, string, string> kleinBild = delegate (string artId, string zusatz, string beschreibung)
+        {
+            foreach (bool dunkel in new[] { false, true })
+            {
+                byte[] png = KartenPng(board, Karten.Art(artId), Karten.Klein, dunkel, KartenZeit);
+                Check("Bild Karte klein " + artId + " " + beschreibung + ", " + (dunkel ? "dunkel" : "hell") + ": gezeichnet", png.Length > 1000, png.Length + " Byte");
+                if (!string.IsNullOrEmpty(bilderDir))
+                    System.IO.File.WriteAllBytes(System.IO.Path.Combine(bilderDir, "windows-karte-klein-" + artId.ToLowerInvariant() + "-" + zusatz + "-" + (dunkel ? "dunkel" : "hell") + ".png"), png);
+            }
+        };
+        foreach (string art in new[] { "NaechsteStunde", "Stundenplan", "Tests", "Hausuebungen" })
+        {
+            kleinBild(art, "fehler", "mit Fehler und zwei Kindern");
+            // zuerst der Inhalt, dann die Fehlerzeile (wie am iPhone, Lock.swift): bei „Nächste Stunde“ haben Jetzt und Dann Vorrang, sonst ein Eintrag
+            // (kleinBild zeichnet zuletzt das dunkle Bild; Gezeigt und Fehlen sind in beiden gleich)
+            if (art == "NaechsteStunde")
+                Check("Bild Karte klein NaechsteStunde mit Fehler und zwei Kindern: zeigt Jetzt und Dann, die Fehlerzeile entfällt, wenn der Platz fehlt", KartenGezeigt == 2 && KartenFehlen == 0 && KartenFehlerWeg, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
+            else
+                Check("Bild Karte klein " + art + " mit Fehler und zwei Kindern: mindestens ein Eintrag vor der Fehlerzeile", KartenGezeigt >= 1, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
+        }
+        var mittel = bauen("Tests", "medium");
+        Check("Karte mittel: Fehler weiter mit Einzelheiten (nur klein ist knapp)", mittel.Errors.Exists(e => e.Contains("zweitkonto-benutzer")) || Karten.AltText(mittel).Contains("Einzelheit"), string.Join("|", mittel.Errors.ToArray()));
+        // ohne Fehler kein Satz
+        board.States["a2"].Error = ""; foreach (var k in board.States["a1"].Children) k.Errors.Clear();
+        Check("Karte klein: ohne Fehler kein Fehlersatz", bauen("Tests", "small").Errors.Count == 0, "");
+
+        // Bei mehreren Kindern immer der Vorname (SBE-6), nie der ganze Name
+        var zwei = bauen("NaechsteStunde", "small");
+        Check("Karte klein: Nächste Stunde zeigt bei mehreren Kindern den Vornamen", zwei.ShowKid && zwei.KidName.Length > 0 && zwei.KidName == Views.FirstName(zwei.KidName) && !zwei.KidName.Contains(" "), zwei.KidName);
+        foreach (string art in new[] { "Tests", "Hausuebungen" })
+        {
+            var k = bauen(art, "small");
+            Check("Karte klein: " + art + " zeigt bei mehreren Kindern den Vornamen", k.ShowKid && k.KidName == Views.FirstName(k.KidName) && !k.KidName.Contains(" "), k.KidName);
+        }
+        var plan = bauen("Stundenplan", "small");
+        Check("Karte klein: Stundenplan zeigt bei mehreren Kindern den Vornamen statt des Datums", !plan.ShowKid && plan.Right.Length > 0 && !plan.Right.Contains(" ") && plan.Title.Length > 0, plan.Right);
+        var mittelKind = bauen("NaechsteStunde", "medium");
+        Check("Karte mittel: der ganze Name bleibt", mittelKind.KidName.Contains(" "), mittelKind.KidName);
+
+        // Der Stand erst ab dem Vortag, mit denselben Texten wie am iPhone („Stand gestern 16:30“, früher „Stand 07.11. 16:30“)
+        Check("Stand klein: heute fällt weg", bauen("NaechsteStunde", "small").Status == "", bauen("NaechsteStunde", "small").Status);
+        board.States["a1"].FetchedAt = new DateTime(2026, 11, 8, 16, 30, 0); board.States["a2"].FetchedAt = KartenZeit;
+        Check("Stand klein: von gestern „Stand gestern 16:30“", bauen("NaechsteStunde", "small").Status == Texte.StatusStandGestern("16:30"), bauen("NaechsteStunde", "small").Status);
+        kleinBild("NaechsteStunde", "stand-gestern", "mit Stand von gestern");
+        board.States["a1"].FetchedAt = new DateTime(2026, 11, 6, 8, 5, 0);
+        Check("Stand klein: früher mit Datum und Zeit", bauen("Tests", "small").Status == Texte.StatusStand("06.11. 08:05"), bauen("Tests", "small").Status);
+        Check("Stand klein: der älteste Abruf zählt, der Stand steht auch in Stundenplan und Hausübungen", bauen("Stundenplan", "small").Status.Length > 0 && bauen("Hausuebungen", "small").Status.Length > 0, "");
+        Check("Stand mittel: wie bisher immer", bauen("NaechsteStunde", "medium").Status == Texte.StatusStand("06.11. 08:05"), bauen("NaechsteStunde", "medium").Status);
+    }
+
     static void KartenInhalt()
     {
         var board = KartenBoard();

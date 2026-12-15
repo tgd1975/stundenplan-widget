@@ -24,6 +24,21 @@ Jedes Gerät legt das Passwort in den geschützten Speicher, den das System daf�
     Das Passwort ist mit dem Schutz von Windows (DPAPI) verschlüsselt. Lesen kann es nur dein
     Windows-Konto.
 
+    Die App aus dem Microsoft Store legt ihre Daten in einen privaten Ordner der App. Hattest du vorher die
+    ZIP-Fassung eingerichtet, benutzt die App stattdessen denselben Ordner `%APPDATA%\StundenplanWidget` und
+    liest die Zugänge von dort. Dieser Ordner bleibt auch nach dem Entfernen der App liegen, samt dem
+    verschlüsselten Passwort. Lösch ihn von Hand, wenn du das willst ([So entfernst du das
+    Programm](windows.md#so-entfernst-du-das-programm)). Der private Ordner der App geht beim Entfernen
+    der App mit weg.
+
+    Gibt es die Widgets im Widget-Board von Windows 11 (Win+W), zeigen die Karten nur ein Bild und
+    den Text dazu. Die Zugänge trägst du nie in einer Karte ein, sondern im Einstellungsfenster der
+    App. Das Board merkt sich nur, welche Art von Widget du angeheftet hast und welche Einstellungen
+    du dort gewählt hast (zum Beispiel das Kind), nie ein Passwort. Am Sperrbildschirm kann Windows
+    kleine Widgets zeigen, ohne dass jemand das Gerät entsperrt: Nächste Stunde, Stundenplan, Hausübungen
+    und Tests. Wer auf den gesperrten Bildschirm schaut, kann dann diese Angaben sehen. Willst du das nicht,
+    nimm die Widgets in den Einstellungen von Windows vom Sperrbildschirm.
+
 ??? info "Genauer: Android"
     Das Passwort ist mit einem Schlüssel aus dem Android-Keystore verschlüsselt. Die Daten der App
     kommen in keine Sicherung. Auch beim Wechsel auf ein neues Gerät kommen keine App-Daten mit:

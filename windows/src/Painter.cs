@@ -48,8 +48,11 @@ namespace StundenplanWidget
         /// Für Tests: wie viele Einträge der letzten Zeichnung ganz gezeichnet wurden und wie viele bei fester Höhe in „+ N weitere“ landeten.
         public int EntriesShown { get { return entryHeights.Count - entriesDropped; } }
         public int EntriesDropped { get { return entriesDropped; } }
+        /// Für Tests: die kleine Karte hat die Fehlerzeile weggelassen, weil sonst nicht Jetzt und Dann (ein Eintrag) hineingepasst hätten.
+        public bool ErrorsHidden { get { return hideErrors; } }
         /// Wie viele frühere Stunden oben wegfielen, damit die laufende Stunde bei fester Höhe oben steht (ohne Hinweis im Widget).
         public int LessonsSkipped { get { return lessonsSkipped; } }
+        bool hideErrors;       // die kleine Karte lässt die Fehlerzeile weg, wenn sonst nicht Jetzt und Dann (ein Eintrag) hineinpassen
         int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
         bool listMode, listEnd;   // Sammelwidget als Liste: „+ N weitere“ gibt es nur einmal, am Ende
         readonly List<Hit> hits = new List<Hit>();
@@ -136,26 +139,52 @@ namespace StundenplanWidget
             screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
             if (Karte != null) Karten.Reduziere(screen, Def, Karte);
             KidIndex = screen.KidIndex;
+            hideErrors = false;
             int h = Render(g, false);
             if (Def.Height > 0)
             {
                 int target = S(Def.Height);
                 if (h > target)
                 {
-                    int sum = 0;
-                    foreach (int e in entryHeights) sum += e;
-                    int[] heights = entryHeights.ToArray();
-                    int fixedPart = h - sum;
-                    // Laufende Stunde oben (Fit.SkipTop): frühere Stunden fallen oben weg, ohne Hinweis, sie zählen nicht in „+ N weitere“.
-                    // Der Block mit den Stunden steht nicht unbedingt vorn: lessonsAt sagt, ab welchem Eintrag seine Zeilen kommen.
-                    Block fb = FocusBlock();
-                    skipLessons = Fit.SkipTop(heights, lessonsAt, fb != null ? fb.Lessons.Count : 0, fb != null ? fb.Focus : -1, fixedPart,
-                                              MoreHeight(), target, out entryLimit);
-                    Render(g, false);
+                    h = FitFixed(g, h, target);
+                    // Die kleine Karte (auch am Sperrbildschirm) zeigt zuerst den Inhalt, dann die Fehlerzeile (wie am iPhone, Lock.swift): bei „Nächste
+                    // Stunde“ haben Jetzt und Dann Vorrang, bei den anderen Arten ein Eintrag. Bleibt nach der Fehlerzeile weniger Platz, entfällt sie;
+                    // dass die Daten alt sind, zeigt der Stand ab dem Vortag. Die anderen Größen lassen eine Fehlerzeile nie weg.
+                    if (Karte == Karten.Klein && screen.Errors.Count > 0 && entryLimit >= 0 && entryLimit < MinimumEntries())
+                    {
+                        hideErrors = true;
+                        entryLimit = -1;
+                        skipLessons = 0;
+                        h = Render(g, false);
+                        if (h > target) h = FitFixed(g, h, target);
+                    }
                 }
                 h = target;
             }
             return h;
+        }
+
+        /// Bei fester Höhe: wie viele ganze Einträge bleiben (Fit.SkipTop), danach noch einmal gezeichnet; gibt die neue Höhe zurück.
+        int FitFixed(Graphics g, int h, int target)
+        {
+            int sum = 0;
+            foreach (int e in entryHeights) sum += e;
+            int[] heights = entryHeights.ToArray();
+            int fixedPart = h - sum;
+            // Laufende Stunde oben (Fit.SkipTop): frühere Stunden fallen oben weg, ohne Hinweis, sie zählen nicht in „+ N weitere“.
+            // Der Block mit den Stunden steht nicht unbedingt vorn: lessonsAt sagt, ab welchem Eintrag seine Zeilen kommen.
+            Block fb = FocusBlock();
+            skipLessons = Fit.SkipTop(heights, lessonsAt, fb != null ? fb.Lessons.Count : 0, fb != null ? fb.Focus : -1, fixedPart,
+                                      MoreHeight(), target, out entryLimit);
+            return Render(g, false);
+        }
+
+        /// Wie viele Einträge die kleine Karte mindestens zeigt, bevor eine Fehlerzeile Platz bekommt: bei „Nächste Stunde“ Jetzt und Dann, sonst einen.
+        int MinimumEntries()
+        {
+            int next = 0;
+            foreach (var b in screen.Blocks) if (b.Next != null) next += b.Next.Count;
+            return Math.Min(next > 0 ? next : 1, entryHeights.Count);
         }
 
         /// Zeichnet das Widget in ein Rechteck der Größe w × h (nach Measure).
@@ -425,7 +454,7 @@ namespace StundenplanWidget
             // ---- Fuß: Fehler der Zugänge und Stand
             y += S(2);
             foreach (string e in droppedErrors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
-            foreach (string e in sc.Errors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
+            if (!hideErrors) foreach (string e in sc.Errors) y += Wrapped(g, draw, e, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             if (sc.Status.Length > 0)
             {
                 if (draw) DrawT(g, sc.Status, fStand, C(pal.Muted), new Rectangle(pad, y, inner, fStand.Height), TextFormatFlags.Right);

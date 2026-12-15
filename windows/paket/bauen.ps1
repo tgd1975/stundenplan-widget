@@ -1,22 +1,27 @@
 ﻿<#
 .SYNOPSIS
-  Baut und signiert das Testpaket (MSIX) der Windows-App mit dem Widget-Anbieter für eine Architektur.
+  Baut das MSIX der Windows-App mit dem Widget-Anbieter für eine Architektur: das signierte Testpaket oder das Paket für den Store.
 .DESCRIPTION
   1. dotnet publish (eigenständig, mit gesperrten Paketversionen aus der Lock-Datei)
   2. Prüft die Architektur von Startdatei und Laufzeit im Paket (PE-Kopf)
   3. Bilder des Pakets (-Bilder: Ordner, gezeichnet von den Tests, „Karten: Bilder des Pakets“) nach Assets
   4. AppxManifest.xml aus windows/paket/manifest.py
-  5. makeappx pack, signtool sign mit dem Zertifikat aus Cert:\CurrentUser\My (Fingerabdruck)
-  Das Testpaket trägt eine eigene Identität und ein Testzertifikat; es ist nicht das Paket für den Store (GU-5).
+  5. makeappx pack; Profil test: signtool sign mit dem Zertifikat aus Cert:\CurrentUser\My (Fingerabdruck)
+  Profil test (Vorgabe): das Testpaket der CI mit Testzertifikat. Profil store (GU-5): Identität aus Partner Center, nicht signiert –
+  der Store signiert nach der Prüfung selbst. Beide Profile unterscheiden sich nur in windows/paket/identitaet.json und in der Signatur.
 #>
 param(
     [Parameter(Mandatory)][ValidateSet('x64', 'arm64')][string]$Architektur,
-    [Parameter(Mandatory)][string]$Version,          # vier Zahlen, zum Beispiel 0.1.12.0
-    [Parameter(Mandatory)][string]$Fingerabdruck,
+    [Parameter(Mandatory)][string]$Version,          # vier Zahlen, zum Beispiel 0.1.12.0 (Store: a.b.c.0 mit a > 0, tools/versionen.py msix)
+    [ValidateSet('test', 'store')][string]$Profil = 'test',
+    [string]$Fingerabdruck = '',                     # nur Profil test
     [Parameter(Mandatory)][string]$Ausgabe,
     [Parameter(Mandatory)][string]$Bilder
 )
 $ErrorActionPreference = 'Stop'
+if ($Profil -eq 'test' -and -not $Fingerabdruck) { throw 'Das Testpaket braucht -Fingerabdruck des Testzertifikats' }
+if ($Profil -eq 'store' -and $Fingerabdruck) { throw 'Das Paket für den Store wird nicht selbst signiert (-Fingerabdruck gehört nur zum Profil test)' }
+if ($Profil -eq 'store' -and $Version -notmatch '^[1-9][0-9]*\.[0-9]+\.[0-9]+\.0$') { throw "Die Version fürs Store-Paket ist a.b.c.0 mit a größer 0 (Microsoft: die vierte Stelle gehört dem Store), nicht $Version" }
 $windows = Split-Path -Parent $PSScriptRoot
 $projekt = Join-Path $windows 'StundenplanWidget.csproj'
 $arbeit = Join-Path $windows "bin\paket-$Architektur"
@@ -58,18 +63,21 @@ $assets = Join-Path $inhalt 'Assets'
 New-Item -ItemType Directory -Path $assets -Force | Out-Null
 Copy-Item (Join-Path $Bilder '*.png') $assets
 # Alle Bilder, die das Manifest nennt, müssen da sein (sonst lehnt makeappx das Paket ab oder das Board zeigt kein Symbol).
-python (Join-Path $PSScriptRoot 'manifest.py') --version $Version --arch $Architektur --ausgabe (Join-Path $inhalt 'AppxManifest.xml')
+python (Join-Path $PSScriptRoot 'manifest.py') --profil $Profil --version $Version --arch $Architektur --ausgabe (Join-Path $inhalt 'AppxManifest.xml')
 if ($LASTEXITCODE -ne 0) { throw "manifest.py ist fehlgeschlagen ($LASTEXITCODE)" }
 python (Join-Path $PSScriptRoot 'manifest.py') --bilder-pruefen $assets
 if ($LASTEXITCODE -ne 0) { throw 'Bilder des Pakets unvollständig' }
 
-$msix = Join-Path $Ausgabe "StundenplanWidget-Testpaket-$Architektur-$Version.msix"
+$art = if ($Profil -eq 'store') { 'Store' } else { 'Testpaket' }
+$msix = Join-Path $Ausgabe "StundenplanWidget-$art-$Architektur-$Version.msix"
 Remove-Item $msix -ErrorAction SilentlyContinue
 & (Finde-Werkzeug 'makeappx.exe') pack /d $inhalt /p $msix /o
 if ($LASTEXITCODE -ne 0) { throw "makeappx ist fehlgeschlagen ($LASTEXITCODE)" }
 
-& (Finde-Werkzeug 'signtool.exe') sign /fd SHA256 /sha1 $Fingerabdruck /s My $msix
-if ($LASTEXITCODE -ne 0) { throw "signtool ist fehlgeschlagen ($LASTEXITCODE)" }
+if ($Profil -eq 'test') {
+    & (Finde-Werkzeug 'signtool.exe') sign /fd SHA256 /sha1 $Fingerabdruck /s My $msix
+    if ($LASTEXITCODE -ne 0) { throw "signtool ist fehlgeschlagen ($LASTEXITCODE)" }
+}
 
 $groesse = [math]::Round((Get-Item $msix).Length / 1MB, 1)
 Write-Host "Fertig: $msix ($groesse MB)"

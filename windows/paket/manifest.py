@@ -5,14 +5,18 @@ Eine Datei für das MSIX, das App und Anbieter zugleich ist (Grundsatz 2 in konz
 für das Widget-Board und die neun Widget-Definitionen. Namen und Beschreibungen stammen aus gemeinsam/texte.json (kein Text hier im
 Code); Arten und Größen müssen mit windows/src/Karten.cs übereinstimmen (tools: windows/paket/test_manifest.py prüft es).
 
-  python3 windows/paket/manifest.py --version 0.1.5.0 --arch x64 --ausgabe AppxManifest.xml
+  python3 windows/paket/manifest.py --version 0.1.5.0 --arch x64 --ausgabe AppxManifest.xml                 (Testpaket)
+  python3 windows/paket/manifest.py --profil store --version 2.0.99.0 --arch x64 --ausgabe AppxManifest.xml   (Store, GU-5)
+
+Name, Publisher und Anzeigenamen stehen an einer einzigen Stelle: windows/paket/identitaet.json (Profile „test“ und „store“).
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
-from xml.sax.saxutils import quoteattr
+from xml.sax.saxutils import escape, quoteattr
 
 WURZEL = Path(__file__).resolve().parent.parent.parent
 sys.path.insert(0, str(WURZEL / "tools"))
@@ -20,6 +24,9 @@ import gemeinsam_texte  # noqa: E402
 
 # Dieselbe Klasse wie Anbieter.Klasse in windows/anbieter/Anbieter.cs.
 KLASSE = "5B8E2C4A-6F13-4D97-A0C5-3E7B91D2F864"
+IDENTITAET = Path(__file__).resolve().parent / "identitaet.json"
+PLATZHALTER = "PLATZHALTER"
+PROFILE = ("test", "store")
 PROGRAMM = "StundenplanWidget.exe"
 ARGUMENT = "-RegisterProcessAsComServer"   # Program.ComArgument in windows/src/Program.cs
 
@@ -120,11 +127,35 @@ LAUFZEIT = """  <Extensions>
   </Extensions>"""
 
 
-def manifest(version: str, arch: str, name: str, publisher: str, anzeige_herausgeber: str, texte: dict | None = None) -> str:
+class IdentitaetFehler(ValueError):
+    """Die Paketidentität des Profils ist nicht benutzbar (zum Beispiel noch Platzhalter)."""
+
+
+def identitaet(profil: str, datei: Path | None = None) -> dict:
+    """Die Identität des Profils „test“ oder „store“ aus identitaet.json. Platzhalter und fehlende Werte sind ein Fehler mit klarer Meldung."""
+    if profil not in PROFILE:
+        raise IdentitaetFehler(f"Unbekanntes Profil „{profil}“ (erlaubt: {', '.join(PROFILE)})")
+    daten = json.loads((datei or IDENTITAET).read_text(encoding="utf-8"))
+    werte = daten.get(profil)
+    if not isinstance(werte, dict):
+        raise IdentitaetFehler(f"identitaet.json hat kein Profil „{profil}“")
+    noetig = ["name", "publisher", "herausgeber", "anzeigename"] + (["produkt_id"] if profil == "store" else [])
+    fehlt = [k for k in noetig if not isinstance(werte.get(k), str) or not werte[k].strip() or PLATZHALTER in werte[k]]
+    if fehlt:
+        raise IdentitaetFehler(
+            f"Die Paketidentität für das Profil „{profil}“ ist noch nicht eingetragen (windows/paket/identitaet.json: {', '.join(fehlt)}). "
+            "Die Werte nennt Partner Center, siehe docs/entwicklung/store.md, Teil 1.")
+    if profil == "store" and not werte["publisher"].startswith("CN="):
+        raise IdentitaetFehler("Der Publisher des Store-Pakets beginnt mit „CN=“ (Partner Center: Product identity → Package/Identity/Publisher)")
+    return {k: werte[k] for k in (*noetig,)}
+
+
+def manifest(version: str, arch: str, ident: dict, texte: dict | None = None) -> str:
     """Der Text der AppxManifest.xml. version: vier Zahlen (a.b.c.d); arch: x64 oder arm64."""
     if texte is None:
         texte = gemeinsam_texte.lade()
     app = text(texte, "app_name_kurz")
+    anzeige = ident["anzeigename"]   # Package/Properties/DisplayName: im Store der reservierte Name
     beschreibung = text(texte, "einst_info_beschreibung")
     definitionen = "\n\n".join(definition(texte, *a[:1], a[2], a[3], a[4]) for a in ARTEN)
     return f"""<?xml version="1.0" encoding="utf-8"?>
@@ -142,11 +173,11 @@ def manifest(version: str, arch: str, name: str, publisher: str, anzeige_herausg
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 com rescap">
 
-  <Identity Name={quoteattr(name)} Publisher={quoteattr(publisher)} Version={quoteattr(version)} ProcessorArchitecture={quoteattr(arch)} />
+  <Identity Name={quoteattr(ident["name"])} Publisher={quoteattr(ident["publisher"])} Version={quoteattr(version)} ProcessorArchitecture={quoteattr(arch)} />
 
   <Properties>
-    <DisplayName>{app}</DisplayName>
-    <PublisherDisplayName>{anzeige_herausgeber}</PublisherDisplayName>
+    <DisplayName>{escape(anzeige)}</DisplayName>
+    <PublisherDisplayName>{escape(ident["herausgeber"])}</PublisherDisplayName>
     <Logo>Assets\\StoreLogo.png</Logo>
   </Properties>
 
@@ -220,9 +251,8 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--bilder-pruefen", metavar="ORDNER", help="nur prüfen, ob alle Bilder des Pakets im Ordner liegen")
     p.add_argument("--version", help="vier Zahlen, zum Beispiel 0.1.5.0")
     p.add_argument("--arch", choices=["x64", "arm64"])
-    p.add_argument("--name", default="StundenplanWidget.Testpaket", help="Identität des Pakets (Store: von Microsoft vergeben, GU-5)")
-    p.add_argument("--publisher", default="CN=Stundenplan Widget Testpaket", help="muss dem Betreff des Zertifikats entsprechen")
-    p.add_argument("--herausgeber", default="Stundenplan Widget Testpaket", help="Anzeigename des Herausgebers")
+    p.add_argument("--profil", choices=PROFILE, default="test", help="Identität aus identitaet.json: test (Testzertifikat) oder store (Partner Center)")
+    p.add_argument("--identitaet-pruefen", action="store_true", help="nur prüfen, ob das Profil benutzbar ist (Exit 3 bei Platzhaltern)")
     p.add_argument("--ausgabe")
     a = p.parse_args(argv)
     if a.bilder_pruefen:
@@ -230,12 +260,19 @@ def main(argv: list[str] | None = None) -> int:
         for b in fehlt:
             print(f"Bild fehlt: {b}", file=sys.stderr)
         return 1 if fehlt else 0
+    try:
+        ident = identitaet(a.profil)
+    except IdentitaetFehler as e:
+        print(f"Fehler: {e}", file=sys.stderr)
+        return 3
+    if a.identitaet_pruefen:
+        return 0
     if not (a.version and a.arch and a.ausgabe):
         p.error("--version, --arch und --ausgabe sind nötig")
     if len(a.version.split(".")) != 4 or not all(t.isdigit() for t in a.version.split(".")):
         print("Die Version braucht vier Zahlen (a.b.c.d)", file=sys.stderr)
         return 2
-    Path(a.ausgabe).write_text(manifest(a.version, a.arch, a.name, a.publisher, a.herausgeber), encoding="utf-8")
+    Path(a.ausgabe).write_text(manifest(a.version, a.arch, ident), encoding="utf-8")
     return 0
 
 

@@ -163,7 +163,7 @@ Release in vier Schritten:
 |---|---|---|
 | `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows auf `windows-latest` (.NET 8: `dotnet publish` baut das Paket mit eigener Laufzeit, `dotnet test` mit Mock-Server, Prüfung, dass das Paket den Schalter `MOCK` nicht enthält, Startprobe der entpackten ZIP mit Bildschirmfoto als Artefakt `windows-zip-start`), Android-Build + Unit-Tests + Lint (schwere Funde – Fatal, Error, `NewApi` – lassen den Lauf scheitern, `tools/ci/lint_pruefen.py`), **Swift (Linux)** (Datenkern und Mac ohne Schlüsselbund und Oberfläche mit `swift test` im Container `swift:6.1`, dazu Prüfung des Verweises `mac/…/Core`), iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos` nur nach Änderungen an App, Widgets oder Schmuckbildern und nie im Release – `tools/ci/ios_fotos.py` –, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist; im PR auf `release` immer) | baut App und Test-APK einmal (Artefakt `emulator-apks`), dann Geräte-Tests damit im Emulator mit Android 8.0, 11 und 15 ohne Gradle (`tools/ci/android_tests.sh`); ob sie grün sind, entscheidet `tools/ci/instrument_pruefen.py`, der Bericht liegt im Artefakt `emulator-api…-berichte` (Rohausgabe und JUnit-XML); der Job „Sperrbildschirm“ (kein Pflichtjob) prüft mit Android 16 QPR2 (API 36.1), dass die Auswahl „Lock screen widgets“ nur die erlaubten Widgets der App zeigt, und legt Bilder und Abzüge im Artefakt `android-sperrbildschirm` ab (`tools/ci/android_sperrbildschirm.sh`); der letzte Job fasst zusammen |
-| `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release` | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release → [Herkunftsnachweis](#herkunftsnachweis) |
+| `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release`; von Hand auf jedem Branch mit dem Schalter „Trockenlauf“ | `tools/versionen.py plan` → `ci.yml` mit den Versionen und das MSIX-Bundle (`windows-paket.yml`, Profil `store`) → Tags → Release → [Herkunftsnachweis](#herkunftsnachweis) → Upload in den Microsoft Store (Environment `microsoft-store`, [Microsoft Store und MSIX](#microsoft-store-und-msix)); der Trockenlauf baut das Bundle und prüft den Ablauf, legt aber nichts ab |
 | `.github/workflows/bilder.yml` | Merge auf `main`, der Windows, Linux oder Android betrifft (`tools/ci_betroffen.py`); Pull Request nur, wenn er diesen Ablauf oder die Bildwerkzeuge ändert; von Hand | fotografiert die Programme für die Website gegen `tools/mock_untis.py`: Artefakte `windows-bilder` (Programm auf dem Desktop von `windows-latest`), `linux-bilder` (Conky und Einstellungsfenster im Xvfb, `tools/ci/linux_bilder.py`) und `android-bilder` (Emulator mit Android 15, `tools/android_bilder.sh`); legt nichts in Commits ab ([Website](website.md#bilder)) |
 | `.github/workflows/pages.yml` | Merge auf `main` mit Änderungen an `docs/` (ohne `docs/feste/`), `mkdocs.yml` oder `tools/versionen.py`; nach jedem erfolgreichen Release; nach jedem grünen Lauf von `ci.yml` oder `bilder.yml` auf `main`; von Hand | baut die Website aus `main` (nur die Anleitung) und veröffentlicht sie auf GitHub Pages; holt vorher die Bild-Artefakte des neuesten grünen Push-Laufs auf `main` (`tools/ci/bilder_holen.py`, Recht `actions: read`) und legt die Bilder ab, fehlt ein Artefakt, bleiben die eingecheckten Bilder |
 
@@ -204,7 +204,7 @@ betroffen ist.
 | Swift (Linux) | `ios/Core/`, `mac/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE`, `gemeinsam/`, `docs/gestaltung/tokens.json` (Kern und Mac ohne Schlüsselbund und Oberfläche, mit Prüfung des Verweises von mac/ auf den Kern) |
 | Dokumentation | `docs/`, `mkdocs.yml`, `README.md`, `.github/ISSUE_TEMPLATE/geraet.yml`, `tools/test_website.py`, `tools/versionen.py`, `tools/website_bilder.py`, `tools/test_website_bilder.py`, `tools/muster_bild.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py`, `tools/ci/` (Schritte der Workflows) und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/test_gemeinsam_texte.py`, `tools/test_ci_skripte.py`, `tools/test_pr_warten.py`, `tools/test_mac_signieren.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `probe/` (Proben: nur ihr eigener Workflow), `.claude/` (Skills und Agents), `tools/pr_warten.py` |
+| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/test_gemeinsam_texte.py`, `tools/test_ci_skripte.py`, `tools/test_pr_warten.py`, `tools/test_mac_signieren.py`, `tools/test_store_einreichen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `probe/` (Proben: nur ihr eigener Workflow), `.claude/` (Skills und Agents), `tools/pr_warten.py` |
 
 Steht eine Datei in einer Zeile und in „keiner“, gilt der genauere (längere) Eintrag: `docs/feste/` löst
 nichts aus, `docs/` sonst die Dokumentation. `tools/test_ci_betroffen.py` vergleicht diese Tabelle mit
@@ -274,6 +274,7 @@ Was daraus folgt:
 |---|---|
 | `StundenplanWidget-<android-version>.apk` | Android-App |
 | `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe` mit der .NET-8-Laufzeit (self-contained, `win-x64`; rund 64 MB), Anleitung, Lizenz |
+| `StundenplanWidget-Windows-Store-<windows-version>.msixbundle` | Paket für den Microsoft Store, x64 und arm64 in einer Datei, nicht signiert (der Store signiert); nicht zum Installieren von Hand, dafür ist die ZIP ([Microsoft Store und MSIX](#microsoft-store-und-msix)); fehlt, solange die Paketidentität aus Partner Center nicht eingetragen ist |
 | `stundenplan-widget-linux-<linux-version>.tar.gz` | `linux/` mit Schmuckbildern, `install.sh` und `VERSION` |
 | `StundenplanWidget-iOS-<ios-version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
 | `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, mit eigenem Zertifikat signiert (ohne hinterlegtes Zertifikat ad hoc), nicht bei Apple beglaubigt |
@@ -304,6 +305,45 @@ SHA nicht. Neue Aktionen genauso eintragen (SHA des Tags: `gh api repos/<aktion>
 (`ci(deps): Bump …`); vor dem Merge die Änderungen der Aktion ansehen, die CI prüft den Rest. Jeder
 Job hat eine Zeitgrenze (`timeout-minutes`), damit ein hängender Lauf keinen der knappen macOS-Runner
 stundenlang belegt – ein neuer Job bekommt auch eine.
+
+## Microsoft Store und MSIX
+
+Ab GU-5 baut der Release-Lauf neben der ZIP ein **MSIX-Bundle** für den Microsoft Store (`StundenplanWidget-Windows-Store-<windows-version>.msixbundle`, x64 und arm64
+in einer Datei). Es liegt wie alle Dateien in `SHA256SUMS.txt` und trägt den [Herkunftsnachweis](#herkunftsnachweis). Es ist
+unsigniert: der Store signiert es nach der Prüfung mit einem Microsoft-Zertifikat. Zum Installieren von Hand taugt es nicht, dafür
+gibt es die ZIP. Die erste Einreichung und die Zugangsdaten für den Upload: [Microsoft Store](store.md).
+
+- **Identität an einer Stelle:** `windows/paket/identitaet.json` mit zwei Profilen. `test` (Testpaket der CI, selbst signiert) und `store`
+  (Name, Publisher, Anzeigename, Herausgeber und Produkt-ID aus Partner Center) unterscheiden sich nur dort und darin, dass `store`
+  nicht signiert wird. `manifest.py` und `bauen.ps1` lesen die Datei. Solange das Profil `store` Platzhalter trägt, bricht
+  `manifest.py` mit einer klaren Meldung ab; der Release-Lauf macht daraus eine Warnung, baut kein Store-Paket und läuft sonst durch.
+- **Version:** Der Store verlangt vier Zahlen, die vierte muss 0 sein, die erste darf nicht 0 sein
+  ([Microsoft-Doku](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/app-package-requirements#package-version-numbering)).
+  Die Windows-Version `X.Y.Z` wird zu `X.Y.(Z·100+99).0`, die Vorabversion `X.Y.Z-beta.N` zu `X.Y.(Z·100+N).0`
+  (`python3 tools/versionen.py msix <version>`). So steigen die Nummern mit jeder Windows-Version und Vorabversionen ordnen
+  vor der stabilen, wie beim Android-`versionCode`. Beispiele: `2.0.0-beta.9` → `2.0.9.0`, `2.0.0` → `2.0.99.0`,
+  `2.0.1-beta.1` → `2.0.101.0`, `2.0.1` → `2.0.199.0`. Grenzen: Z ≤ 654, N ≤ 98 (`msix` bricht sonst ab).
+  Auf dem Rechner steht in „Apps“ also eine andere Nummer als im Release; die Release-Version steht in der Info der App.
+- **Upload (Job „Microsoft Store“):** nur wenn der Release-Plan eine neue Windows-Version hat (sonst lehnt der Store dieselbe Version ab)
+  und erst nach dem Anlegen des GitHub-Releases. Der Job läuft im Environment `microsoft-store` (Schutzregel: Freigabe durch den
+  Besitzer, nur Branch `release`); nur dort liegen die vier Secrets. `tools/ci/store_einreichen.py` prüft, ob alle Secrets und die
+  Produkt-ID da sind; fehlt eines, meldet es das als Hinweis und beendet sich mit Erfolg, es lädt dann nichts hoch und fällt auf
+  nichts zurück. Sonst: `msstore reconfigure`, Telemetrie der CLI aus (`msstore settings --enableTelemetry false`; geht erst nach dem Einrichten),
+  dann `msstore publish <Bundle> --appId <Produkt-ID>`.
+  `msstore reconfigure` nimmt die Zugangsdaten nur als Argumente (keine Umgebungsvariable, keine Standardeingabe, keine Datei); sie stehen in der
+  Argumentliste des Prozesses auf dem für diesen Lauf angelegten Runner und maskiert im Protokoll, nie in einer Befehlszeile der Ausgabe.
+- **Store Developer CLI:** Keine fremde Aktion, sondern `tools/ci/msstore_holen.ps1`. Er lädt `MSStoreCLI-win-x64.zip` der Version aus
+  `MSSTORE_CLI_VERSION` (oben in `release.yml`) von der Release-Seite des Herstellers, rechnet die SHA-256 nach und vergleicht sie mit dem festen
+  Wert `MSSTORE_CLI_SHA256`, prüft die Authenticode-Signatur von `msstore.exe` (gültig, Herausgeber Microsoft Corporation) und bricht bei jeder
+  Abweichung ab; vorher wird nichts aus der Datei ausgeführt. Eine neue Version: ZIP laden, `sha256sum` selbst rechnen, mit der Datei
+  `MSStoreCLI-win-x64.zip.sha256.txt` derselben Release-Seite vergleichen, beide Werte in `release.yml` ändern.
+- **Fehler beim Store-Paket (Grundsatz 5):** Scheitert der Bau im Job `paket`, hält das das Release nicht auf: `release` läuft mit
+  `paket` = gescheitert (eine Warnung nennt es), die Prüfsummen entstehen ohne Bundle, und der Job `Microsoft Store` verlangt ein gebautes Paket
+  und läuft dann nicht. Das Bundle fehlt dann in diesem Release; der Fehler wird in einem neuen Pull Request behoben, das Paket
+  kommt mit dem nächsten Release (zum Prüfen vorher per Trockenlauf).
+- **Trockenlauf:** Release → **Run workflow** mit Haken **Trockenlauf** (von jedem Branch) berechnet den Plan, baut das Store-Paket
+  und legt es als Artefakt `windows-store` ab. Er legt kein Tag und kein Release an und lädt nichts hoch; die Jobs `build`,
+  `release` und `Microsoft Store` laufen dabei nicht. So entsteht auch das Paket für die erste Einreichung von Hand.
 
 ## Signaturschlüssel für Android
 
@@ -422,9 +462,11 @@ nicht ad hoc ist, nicht aber das Verhalten des Schlüsselbunds nach einem Update
 
 ## Windows-Signatur
 
-Die EXE ist nicht signiert (Code-Signing-Zertifikate kosten Geld). SmartScreen warnt daher beim
+Die EXE in der ZIP ist nicht signiert (Code-Signing-Zertifikate kosten Geld). SmartScreen warnt daher beim
 ersten Start; die Anleitung beschreibt das, und wer dem Programm so nicht traut, baut es mit dem .NET-8-SDK selbst
 (`windows/README.md`, „Selbst bauen“). Die ZIP steht wie alle Pakete in `SHA256SUMS.txt` und trägt den Herkunftsnachweis.
+Das Paket aus dem Microsoft Store dagegen signiert Microsoft nach der Prüfung mit eigenem Zertifikat (kostenlos, ohne Schlüssel bei uns);
+es warnt nicht und braucht weder Entwicklermodus noch ein Zertifikat des Nutzers.
 
 ## GitHub Pages einrichten
 

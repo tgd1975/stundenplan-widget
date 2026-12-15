@@ -14,6 +14,7 @@ partial class T
 
     /// Wie viele Einträge das zuletzt mit KartenPng gezeichnete Bild ganz zeigt und wie viele in „+ N weitere“ stehen.
     static int KartenGezeigt, KartenFehlen;
+    static bool KartenFehlerWeg;
 
     static byte[] KartenPng(Board board, KartenArt art, string groesse, bool dunkel, DateTime jetzt)
     {
@@ -21,7 +22,7 @@ partial class T
         var z = KartenZustand.Neu("w", art.Id, groesse);
         var bild = new KartenBild();
         byte[] png = bild.Zeichne(board, z.ZuWidget(groesse), z, !dunkel, jetzt);
-        KartenGezeigt = bild.Gezeigt; KartenFehlen = bild.Fehlen;
+        KartenGezeigt = bild.Gezeigt; KartenFehlen = bild.Fehlen; KartenFehlerWeg = bild.FehlerWeg;
         return png;
     }
 

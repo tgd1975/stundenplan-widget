@@ -442,5 +442,74 @@ class ArtefaktTest(unittest.TestCase):
             self.assertEqual(versionen.main(["artefakt", "android", "--version", "2.0.100"]), 1)
 
 
+class MsixTest(unittest.TestCase):
+    """Versionsnummer des MSIX für den Microsoft Store (GU-5): vier Zahlen, die vierte 0, die erste nicht 0, sortiert wie die Release-Versionen."""
+
+    def nummer(self, text):
+        return versionen.msix_nummer(versionen.Version.lesen(text))
+
+    def test_abbildung(self):
+        for version, erwartet in (("2.0.0-beta.1", "2.0.1.0"), ("2.0.0-beta.9", "2.0.9.0"), ("2.0.0-beta.10", "2.0.10.0"), ("2.0.0", "2.0.99.0"),
+                                  ("2.0.1-beta.1", "2.0.101.0"), ("2.0.1", "2.0.199.0"), ("2.1.0-beta.3", "2.1.3.0"), ("3.0.0", "3.0.99.0"),
+                                  ("2.0.654", "2.0.65499.0")):
+            self.assertEqual(self.nummer(version), erwartet, version)
+
+    def test_vierte_stelle_null_erste_nicht_null(self):
+        for version in ("2.0.0-beta.9", "2.0.0", "10.20.30", "1.0.0-beta.98"):
+            teile = self.nummer(version).split(".")
+            self.assertEqual(len(teile), 4)
+            self.assertEqual(teile[3], "0")
+            self.assertGreater(int(teile[0]), 0)
+            self.assertTrue(all(0 <= int(t) <= 65535 for t in teile))
+
+    def test_ordnung_wie_die_versionen(self):
+        """Jede spätere Version bekommt eine höhere Store-Nummer (der Store nimmt das höchste Paket)."""
+        reihe = ["2.0.0-beta.1", "2.0.0-beta.2", "2.0.0-beta.98", "2.0.0", "2.0.1-beta.1", "2.0.1", "2.1.0-beta.1", "2.1.0", "3.0.0-beta.1", "3.0.0"]
+        nummern = [tuple(int(t) for t in self.nummer(v).split(".")) for v in reihe]
+        self.assertEqual(nummern, sorted(set(nummern)))
+
+    def test_zu_grosse_versionen_brechen_ab(self):
+        for version in ("2.0.655", "2.0.0-beta.99", "70000.0.0", "2.70000.0"):
+            with self.assertRaises(ValueError, msg=version):
+                self.nummer(version)
+        with self.assertRaises(ValueError):
+            versionen.msix_nummer(versionen.Version(0, 1, 0))
+
+    def test_befehl(self):
+        with redirect_stdout(StringIO()) as aus:
+            self.assertEqual(versionen.main(["msix", "2.0.0-beta.9"]), 0)
+        self.assertEqual(aus.getvalue().strip(), "2.0.9.0")
+        with redirect_stdout(StringIO()) as aus:
+            self.assertEqual(versionen.main(["msix", "kaputt", "--github"]), 1)
+            self.assertEqual(versionen.main(["msix", "2.0.655", "--github"]), 1)
+        self.assertIn("::error title=Version::", aus.getvalue())
+
+
+class MsixPlanTest(VersionenTest):
+    """Der Plan für den Release-Lauf nennt die Store-Nummer und ob Windows neu ist (nur dann gibt es eine Einreichung)."""
+
+    def ausgabe(self):
+        out = Path(self.tmp.name) / "ausgabe.txt"
+        os.environ["GITHUB_OUTPUT"] = str(out)
+        try:
+            with redirect_stdout(StringIO()):
+                self.assertEqual(versionen.main(["plan", "--github"]), 0)
+        finally:
+            del os.environ["GITHUB_OUTPUT"]
+        return dict(z.split("=", 1) for z in out.read_text().splitlines() if "=" in z)
+
+    def test_windows_neu(self):
+        self.release()
+        self.r.commit("fix(windows): Fehler", "windows/src/a.cs")
+        a = self.ausgabe()
+        self.assertEqual((a["windows"], a["windows_neu"], a["windows_msix"], a["windows_msix_alt"]), ("2.0.1", "true", "2.0.199.0", "2.0.99.0"))
+
+    def test_windows_unveraendert_laedt_nichts_hoch(self):
+        self.release()
+        self.r.commit("fix(linux): Fehler", "linux/untis.py")
+        a = self.ausgabe()
+        self.assertEqual((a["windows"], a["windows_neu"], a["windows_msix"]), ("2.0.0", "false", "2.0.99.0"))
+
+
 if __name__ == "__main__":
     unittest.main()

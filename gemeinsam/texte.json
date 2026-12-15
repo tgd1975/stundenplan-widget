@@ -788,7 +788,7 @@
   "speichern": "Speichern",
   "sperr_bis_dann": {"iphone": "bis {zeit}, dann"},
   "sperr_dann": {"iphone": "dann"},
-  "sperr_fehler": {"iphone": "Fehler – in der App öffnen"},
+  "sperr_fehler": {"iphone+windows": "Fehler – in der App öffnen"},
   "sperr_hausuebungen_bis_morgen": {"iphone": "Hausübungen bis morgen"},
   "sperr_keine_stunden": {"iphone": "Keine Stunden"},
   "sperr_kreis_hausuebungen": {"iphone": "HÜ"},
