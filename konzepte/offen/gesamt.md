@@ -1,7 +1,7 @@
 # Gesamtumsetzung: echte Windows-Widgets, Größe und Bildschirme, Sperrbildschirm, Abdeckung
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
-Umsetzung freigegeben („umsetzen“). Läuft: GU-5 (Paket und Store, Pull Request #194; die erste Einreichung von Hand und die Store-Werte brauchen den Besitzer, TD-107 und TD-108). Fertig: GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen, TD-106), GU-2 (Windows auf .NET 8),
+Umsetzung freigegeben („umsetzen“). Läuft: GU-11 (Lücken schließen, Pull Request #197). Fertig: GU-5 (Paket und Store, Pull Request #194; die erste Einreichung von Hand und die Store-Werte brauchen den Besitzer, TD-107 und TD-108), GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen, TD-106), GU-2 (Windows auf .NET 8),
 GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188), GU-3 (Abdeckung messen und Pflicht, Pull Request #189), GU-7 (Größe und Bildschirme: Mac, Pull Request #190), GU-4 (Widget-Anbieter, Pull Request #193; ob die Widgets mit dem Testpaket im Board laufen und wie die Karten dort aussehen, zeigt nur ein echter PC, TD-106), GU-9 (Sperrbildschirm iPhone, Pull Request #195; der echte Sperrbildschirm zeigt sich nur auf einem Gerät) und GU-10 (Sperrbildschirm Android, Pull Request #196; Prüfung am Emulator mit Android 16 QPR2, Job „Sperrbildschirm“). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)

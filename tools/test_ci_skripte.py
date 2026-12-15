@@ -6,6 +6,7 @@ import subprocess
 import sys
 import io
 import tempfile
+import time
 import unittest
 import zipfile
 from contextlib import redirect_stdout
@@ -127,6 +128,93 @@ class InstrumentTest(unittest.TestCase):
     def test_ohne_ausgabe_rot(self):
         with redirect_stdout(StringIO()):
             self.assertEqual(instrument_pruefen.main(["/gibt/es/nicht.txt"]), 2)
+
+
+class EmulatorNetzTest(unittest.TestCase):
+    """tools/ci/emulator_netz.sh mit nachgemachtem adb: das Warten auf das Netz des Emulators (Android 15 meldet „Boot completed“ zu früh)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.pfad = Path(self.tmp.name)
+        adb = self.pfad / "bin" / "adb"
+        adb.parent.mkdir()
+        # „nc“ antwortet erst beim (ERST_AB + 1). Versuch; jeder Aufruf steht im Protokoll
+        adb.write_text('#!/bin/sh\necho "$*" >> "$PROTOKOLL"\n'
+                       'case "$*" in\n'
+                       '  *"command -v nc"*) [ "$NC" = 1 ] && echo /system/bin/nc ;;\n'
+                       '  *"nc -w"*) n=$(cat "$ZAEHLER" 2>/dev/null || echo 0); echo $((n + 1)) > "$ZAEHLER"\n'
+                       '    [ "$n" -ge "$ERST_AB" ] && printf "HTTP/1.0 200 OK\\r\\n\\r\\n" ;;\n'
+                       '  *loadavg*) echo "0.5 0.4 0.3 1/200 99" ;;\n'
+                       '  *"addr show dev eth0"*) echo "15: eth0    inet 10.0.2.15/24 brd 10.0.2.255 scope global eth0" ;;\n'
+                       '  *"addr show dev wlan0"*) echo "16: wlan0    inet 10.0.2.16/24 brd 10.0.2.255 scope global wlan0" ;;\n'
+                       '  *) echo "Ausgabe von: $*" ;;\n'
+                       'esac\nexit 0\n')
+        adb.chmod(0o755)
+
+    def lauf(self, *argumente, erst_ab=0, nc=1):
+        (self.pfad / "protokoll.txt").write_text("")
+        (self.pfad / "zaehler.txt").unlink(missing_ok=True)
+        env = os.environ | {"PATH": f"{self.pfad / 'bin'}{os.pathsep}{os.environ['PATH']}", "NC": str(nc), "ERST_AB": str(erst_ab),
+                            "PROTOKOLL": str(self.pfad / "protokoll.txt"), "ZAEHLER": str(self.pfad / "zaehler.txt"), "TMPDIR": str(self.pfad)}
+        r = subprocess.run(["bash", str(ROOT / "tools/ci/emulator_netz.sh"), *argumente], cwd=self.pfad, env=env, capture_output=True, text=True, timeout=60)
+        return r.returncode, r.stdout + r.stderr, (self.pfad / "protokoll.txt").read_text().splitlines()
+
+    def test_sofort_erreichbar(self):
+        code, aus, adb = self.lauf("warten", "http://10.0.2.2:8765")
+        self.assertEqual(code, 0, aus)
+        self.assertIn("Emulator erreicht 10.0.2.2:8765 nach 0 s", aus)
+        self.assertTrue(any("nc -w 3 10.0.2.2 8765" in z for z in adb), adb)
+
+    def test_wartet_bis_das_netz_steht(self):
+        code, aus, adb = self.lauf("warten", "http://10.0.2.2:8765/", "30", erst_ab=2)
+        self.assertEqual(code, 0, aus)
+        self.assertEqual(sum("nc -w" in z for z in adb), 3)   # zwei Fehlversuche, dann die Antwort
+        self.assertRegex(aus, r"nach [2-9] s")
+
+    def test_nie_erreichbar_ist_rot_mit_befund(self):
+        code, aus, adb = self.lauf("warten", "http://10.0.2.2:8765", "2", erst_ab=10**6)
+        self.assertEqual(code, 1)
+        self.assertIn("nach 2 s nicht erreichbar", aus)
+        self.assertIn("Netz im Emulator", aus)
+        self.assertTrue(any(z.startswith("logcat -d") for z in adb), adb)
+
+    def test_ohne_nc_entfaellt_das_warten(self):
+        code, aus, adb = self.lauf("warten", "http://10.0.2.2:8765", nc=0)
+        self.assertEqual(code, 0, aus)
+        self.assertIn("kein nc im Emulator", aus)
+        self.assertFalse(any("nc -w" in z for z in adb), adb)
+
+    def test_mitschreiben_und_beenden(self):
+        datei = self.pfad / "bericht" / "netz.log"
+        code, aus, _ = self.lauf("start", str(datei), "http://10.0.2.2:8765")
+        self.assertEqual(code, 0, aus)
+        zeile = ""
+        for _ in range(50):   # die erste Zeile kommt gleich, die nächste nach 5 s
+            if datei.is_file() and datei.read_text():
+                zeile = datei.read_text().splitlines()[0]
+                break
+            time.sleep(0.1)
+        # erst wie das System wählt, dann je Schnittstelle von ihrer Adresse aus (auf Android 15 hat der Emulator zwei im selben Netz)
+        self.assertRegex(zeile, r"^\d\d:\d\d:\d\d ok \d+ ms Last 0.5 0.4 0.3 \| eth0 10\.0\.2\.15 ok \d+ ms \| wlan0 10\.0\.2\.16 ok \d+ ms$")
+        adb = (self.pfad / "protokoll.txt").read_text()
+        self.assertIn("nc -w 3 -s 10.0.2.16 10.0.2.2 8765", adb)
+        self.assertIn("nc -w 3 -s 10.0.2.15 10.0.2.2 8765", adb)
+        pid = int((self.pfad / "emulator_netz.pid").read_text())
+        code, aus, _ = self.lauf("stop")
+        self.assertEqual(code, 0, aus)
+        self.assertFalse((self.pfad / "emulator_netz.pid").exists())
+        for _ in range(50):
+            try:
+                os.kill(pid, 0)
+            except ProcessLookupError:
+                break
+            time.sleep(0.1)
+        else:
+            self.fail("Das Mitschreiben läuft nach „stop“ noch")
+
+    def test_unbekannter_befehl(self):
+        self.assertEqual(self.lauf("quatsch")[0], 2)
 
 
 class AndroidTestsSkriptTest(unittest.TestCase):

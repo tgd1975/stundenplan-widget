@@ -52,6 +52,20 @@
    ]
   }
  },
+ "sicherheit": {
+  "linux": [
+   "linux/schluessel.py"
+  ],
+  "android": [
+   "android/core/src/main/kotlin/de/stundenplanwidget/app/core/PasswordBox.kt"
+  ],
+  "ios-kern": [
+   "ios/Core/Sources/StundenplanCore/Secrets.swift"
+  ],
+  "windows": [
+   "windows/src/Secrets.cs"
+  ]
+ },
  "ausnahmen": [
   {
    "plattform": "windows",
@@ -66,13 +80,6 @@
     "linux/einstellungen.py"
    ],
    "grund": "Tk-Oberfläche des Einstellungsfensters: braucht eine Anzeige; ihre Bilder macht bilder.yml (Xvfb), und dieser Lauf wird nicht gemessen."
-  },
-  {
-   "plattform": "werkzeuge",
-   "dateien": [
-    "tools/gemeinsam.py"
-   ],
-   "grund": "Läuft in der CI nur als Aufruf `python tools/gemeinsam.py --pruefen` im Linux-Job, den coverage.py nicht begleitet; die Tests im Job Versionen erreichen es nicht. Eigene Tests schreibt GU-11."
   },
   {
    "plattform": "werkzeuge",
@@ -131,10 +138,9 @@
   {
    "plattform": "android",
    "dateien": [
-    "android/app/src/main/java/de/stundenplanwidget/app/Crypto.kt",
-    "android/app/src/main/java/de/stundenplanwidget/app/Config.kt"
+    "android/app/src/main/java/de/stundenplanwidget/app/Crypto.kt"
    ],
-   "grund": "Schlüsselspeicher und Einstellungen (SI-1 bis SI-3): brauchen den Android-Keystore, den die Unit-Tests auf der JVM nicht haben; geprüft in den Geräte-Tests des Emulators (AccountSaveTest, RepositoryDeviceTest), nicht gemessen. Sicherheitsrelevant: für GU-11 (Ziel 100 % der Zweige) vorrangig auf messbaren Code zurückführen."
+   "grund": "Schlüsselspeicher (SI-1 bis SI-3): nur noch die Aufrufe des Android-Keystores (Schlüssel holen, Cipher); die brauchen den Keystore, den die Unit-Tests auf der JVM nicht haben, und werden in den Geräte-Tests des Emulators geprüft (AccountSaveTest, RepositoryDeviceTest, DiagnoseDeviceTest), nicht gemessen. Was gespeichert, gelesen und bei einem Fehler gemeldet wird, steht in android/core/.../PasswordBox.kt und ist auf der JVM zu 100 % der Zweige geprüft (PasswordBoxTest). Config.kt (der Zugang als Daten) ist gemessen."
   },
   {
    "plattform": "ios-kern",
@@ -174,7 +180,7 @@
     "windows/src/SettingsForm.cs",
     "windows/src/WidgetForm.cs"
    ],
-   "grund": "Oberfläche (WinForms, Programmstart): wird über Bildtests geprüft, nicht über Zeilen; Zielwert 60–70 % nach TCS-2, Tests dafür schreibt GU-11. Painter, Layout und Logik bleiben in der Messung."
+   "grund": "Oberfläche (WinForms, Programmstart): wird über Bildtests geprüft, nicht über Zeilen; die Ausnahme gilt nach der Entscheidung zu GU-3 dauerhaft, was GU-8 am Fenster ändert, prüfen seine Bildtests. Painter, Layout und Logik bleiben in der Messung."
   }
  ],
  "senkungen": []

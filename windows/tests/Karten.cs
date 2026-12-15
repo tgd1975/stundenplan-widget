@@ -278,6 +278,7 @@ partial class T
                   && !k.Blocks.Exists(b => b.Error.Length > 0), string.Join("|", k.Errors.ToArray()));
             Check("Karte klein " + art + ": Fehlersatz im Text für die Sprachausgabe", alles.Contains(Texte.SperrFehler), "");
         }
+#if !NUR_KERN   // zeichnet (System.Drawing): im Kern-Lauf ohne Windows entfällt es
         // Bilder der kleinen Karte mit Fehler und zwei Kindern (hell und dunkel) für die Durchsicht: Artefakt „windows-karten-klein“ des Ablaufs Windows-Paket
         string bilderDir = Environment.GetEnvironmentVariable("STUNDENPLAN_KLEINBILDER");
         if (!string.IsNullOrEmpty(bilderDir)) System.IO.Directory.CreateDirectory(bilderDir);
@@ -301,6 +302,7 @@ partial class T
             else
                 Check("Bild Karte klein " + art + " mit Fehler und zwei Kindern: mindestens ein Eintrag vor der Fehlerzeile", KartenGezeigt >= 1, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
         }
+#endif
         var mittel = bauen("Tests", "medium");
         Check("Karte mittel: Fehler weiter mit Einzelheiten (nur klein ist knapp)", mittel.Errors.Exists(e => e.Contains("zweitkonto-benutzer")) || Karten.AltText(mittel).Contains("Einzelheit"), string.Join("|", mittel.Errors.ToArray()));
         // ohne Fehler kein Satz
@@ -324,7 +326,9 @@ partial class T
         Check("Stand klein: heute fällt weg", bauen("NaechsteStunde", "small").Status == "", bauen("NaechsteStunde", "small").Status);
         board.States["a1"].FetchedAt = new DateTime(2026, 11, 8, 16, 30, 0); board.States["a2"].FetchedAt = KartenZeit;
         Check("Stand klein: von gestern „Stand gestern 16:30“", bauen("NaechsteStunde", "small").Status == Texte.StatusStandGestern("16:30"), bauen("NaechsteStunde", "small").Status);
+#if !NUR_KERN
         kleinBild("NaechsteStunde", "stand-gestern", "mit Stand von gestern");
+#endif
         board.States["a1"].FetchedAt = new DateTime(2026, 11, 6, 8, 5, 0);
         Check("Stand klein: früher mit Datum und Zeit", bauen("Tests", "small").Status == Texte.StatusStand("06.11. 08:05"), bauen("Tests", "small").Status);
         Check("Stand klein: der älteste Abruf zählt, der Stand steht auch in Stundenplan und Hausübungen", bauen("Stundenplan", "small").Status.Length > 0 && bauen("Hausuebungen", "small").Status.Length > 0, "");

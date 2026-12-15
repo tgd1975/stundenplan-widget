@@ -15,12 +15,6 @@ struct Re {
         return (0..<m.numberOfRanges).map { m.range(at: $0).location == NSNotFound ? "" : ns.substring(with: m.range(at: $0)) }
     }
 
-    func matches(_ s: String) -> Bool {
-        let ns = s as NSString
-        guard let m = rx.firstMatch(in: s, range: NSRange(location: 0, length: ns.length)) else { return false }
-        return m.range.location == 0 && m.range.length == ns.length
-    }
-
     func replace(_ s: String, with template: String) -> String {
         let ns = s as NSString
         return rx.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: ns.length),
@@ -39,18 +33,6 @@ struct Re {
             last = m.range.location + m.range.length
         }
         out += ns.substring(from: last)
-        return out
-    }
-
-    func split(_ s: String) -> [String] {
-        let ns = s as NSString
-        var out: [String] = []
-        var last = 0
-        for m in rx.matches(in: s, range: NSRange(location: 0, length: ns.length)) {
-            out.append(ns.substring(with: NSRange(location: last, length: m.range.location - last)))
-            last = m.range.location + m.range.length
-        }
-        out.append(ns.substring(from: last))
         return out
     }
 }

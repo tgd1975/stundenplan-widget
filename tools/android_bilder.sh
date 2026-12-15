@@ -65,6 +65,8 @@ adb shell run-as de.stundenplanwidget.app rm -rf files/bilder
 rm -rf app/build/bilder
 mkdir -p app/build/bilder
 for modus in hell dunkel; do
+  # Der Emulator erreicht den Mock erst, wenn sein Netz steht (nicht schon bei „Boot completed“) – sonst ConnectException in mockStellen
+  bash "$werkzeuge/ci/emulator_netz.sh" warten "http://10.0.2.2:$PORT" 240 || exit 1
   if [ "$modus" = dunkel ]; then adb shell cmd uimode night yes; else adb shell cmd uimode night no; fi
   sleep 3
   out=$(adb shell am instrument -w -e class de.stundenplanwidget.app.WidgetBilder -e bilder "$modus" \
