@@ -35,8 +35,11 @@ gemeinsam/
   passt; der Linux-Job der CI ruft es auf. Die Dateien nie von Hand ändern.
 - **Lesen:** jede Plattform mit einem kleinen Test. Linux: `linux/test_gemeinsam.py`. Android, Apple und Windows
   folgen in eigenen Schritten. Die Tests rechnen die Eingaben mit der eigenen Umsetzung und vergleichen mit
-  `ergebnis`. `anordnung.json` liest bisher nur Linux (`linux/test_gemeinsam.py`, Klasse `Anordnung`); Mac (GU-7) und Windows
-  (GU-8) folgen, Android und iPhone sind nicht betroffen (Größe bestimmt dort das System). **Fälle mit Maßstab ≠ 100 gelten auf dem Mac nicht** (er rechnet in Punkten, Rand 24 Punkte), außer `Arrangement` bekommt einen Parameter für den Rand; das entscheidet GU-7.
+  `ergebnis`. `anordnung.json` lesen Linux (`linux/test_gemeinsam.py`, Klasse `Anordnung`) und der Mac
+  (`mac/Tests/StundenplanMacTests/GemeinsamAnordnungTests.swift`); Windows (GU-8) folgt, Android und iPhone sind nicht betroffen
+  (Größe bestimmt dort das System). Der Mac rechnet in Punkten ohne Maßstab je Bildschirm, prüft aber auch die Fälle mit Maßstab ≠ 100:
+  `Arrangement.topLefts` hat den Rand als Parameter (`gap`). Nur der Abschnitt `zuordnung` gilt am Mac nicht (`docs/DESIGN.md`,
+  „Größe und Bildschirme (Mac)“).
 - **Betroffen:** `gemeinsam/` lässt die Jobs aller Plattformen laufen (`tools/ci_betroffen.py`).
 
 ## Schreibweise

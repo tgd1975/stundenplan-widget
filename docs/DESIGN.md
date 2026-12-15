@@ -237,7 +237,7 @@ Windows, Mac und Linux. Die Regeln rechnet die Python-Referenz (`linux/konfig.py
 - **Fenstergröße auf dem Schreibtisch** (`window_scaled`, Fälle `fenster`): `round_half_up(Grundwert × Größe/100 × Maßstab/100)`,
   **einmal** gerundet, für Breite und Höhe – nicht erst mit der Größe und dann noch einmal mit dem Maßstab (352 × 130 % ×
   150 % ergibt 686, zweimal gerundet 687). Der Maßstab ist der des Bildschirms, auf dem das Widget steht (Linux: immer 100,
-  Windows: aus der DPI dieses Bildschirms, `round_half_up(dpi × 100 / 96)` Prozent, Mac: Punkte, siehe Abweichung). Rand und
+  Windows: aus der DPI dieses Bildschirms, `round_half_up(dpi × 100 / 96)` Prozent, Mac: immer 100, siehe Abweichung „Größe und Bildschirme (Mac)“). Rand und
   Abstand zwischen Widgets sind 24 px × Maßstab des Bildschirms (`round_half_up`) und werden nicht noch einmal mit der Größe
   des Widgets skaliert.
 - **„Mitte“:** die Gruppe steht mittig im Arbeitsbereich: `x(Fenster) = Arbeitsbereich.x + floor((Arbeitsbereich.Breite −
@@ -333,6 +333,23 @@ stehen in [`docs/feste/fest.md`](feste/fest.md).
 
 Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleich):
 
+- **Größe und Bildschirme (Mac):** Der Mac rechnet in Punkten (Retina ist nur eine feinere Auflösung derselben Punkte) und hat
+  keinen Maßstab je Bildschirm: der Maßstab ist immer 100, Rand und Abstand sind 24 Punkte. Entscheidung in GU-7: `Arrangement`
+  hat den Rand als Parameter (`gap`, Vorgabe 24); die Fälle mit anderem Maßstab prüfen den Kern damit, im Programm wird er nie
+  anders aufgerufen. Das fertig gesetzte Widget wird als Ganzes auf die Fenstergröße gebracht (SwiftUI `scaleEffect`): Schrift,
+  Zeilenhöhe, Abstände, Rundung und Breite wachsen gemeinsam und exakt (nicht auf ganze Punkte gerundet), Umbruch, Kürzen und
+  „+ N weitere“ entstehen in Standardmaßen. Gerundet wird nur die Fenstergröße, einmal (`Groesse.windowSize`); bei 100 % ist das
+  Fenster so groß wie der Inhalt, wie vor der Größe (die Höhe nach Inhalt ist eine Kommazahl und bleibt es). Die Größe ändern
+  das Menü des Widgets (**Größer**, **Kleiner**, **100 %**, je 5 Prozentpunkte) und ein Stepper im Reiter Widgets; Ziehen am
+  rechten Rand ändert die Breite in Standardmaßen (die Ziehbewegung wird durch die Größe geteilt). Die Bildschirme kommen aus
+  `NSScreen.screens` (der erste ist der Hauptbildschirm mit der Menüleiste), der Arbeitsbereich ist `visibleFrame` (ohne Menüleiste
+  und Dock); AppKit zählt y nach oben, die Regeln und Fälle nach unten: `Monitors.list` rechnet um (`y = Oberkante des
+  Hauptbildschirms − y`, für Bildschirm und Arbeitsbereich), `Arrangement.windowOrigins` zurück auf den Ursprung der Fenster. Neue
+  Widgets suchen ihren Platz auf dem gewählten Bildschirm. Der Abschnitt `zuordnung` der Fälle gilt am Mac nicht: bei „Frei“
+  bleibt ein Widget, solange sein Kopf auf einem Bildschirm liegt (`Placement.visible`, wie schon vor der Größe), erst sonst
+  kommt es auf den Hauptbildschirm; der Mittelpunkt wäre nur für einen Maßstab je Bildschirm nötig. Ein Menü je Widget gibt es
+  am Mac (anders als unter Linux), ebenso die Knöpfe „Größer“ und „Kleiner“; die Reiter haben keine Knöpfe „Speichern“ und
+  „Abbrechen“ (gespeichert wird sofort, nur ein Zugang und ein Kind werden in ihrem Blatt gespeichert).
 - **Größe und Bildschirme (Linux):** Conky zeichnet nur ganze Punktgrößen; die Schrift wird auf ganze Punkte gerundet
   (mindestens 1), Zeilenhöhe, Abstände und Breite sind exakt. Der Maßstab eines Bildschirms ist unter X11 immer 100
   (ein DPI für alle); der Kern rechnet andere Maßstäbe (Fälle), Linux nutzt sie nicht. Die Bildschirme kommen aus

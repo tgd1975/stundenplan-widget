@@ -13,11 +13,13 @@ einem echten Mac im Alltag erprobt.
 | `Sources/StundenplanMac/Core` | Verweis auf `ios/Core/Sources/StundenplanCore` – dieselben Quelltexte wie auf dem iPhone, dazu die gemeinsame Schicht: Speicher (`ConfigStore`), Zugänge, Schlüsselbund (`Secrets`), Dateirechte (`PrivateFiles`), Abruf (`Refresher`, hier wartet der automatische Abruf auf die Sperre), Zugangsformular (`AccountForm`), Beispieldaten (`Demo`), Farben und Maße (`Tokens`), Texte (`Texte`, erzeugt) |
 | `Sources/StundenplanMac/Store.swift` | was nur der Mac hat: Widgets, Anordnung, Ordner `~/Library/Application Support/StundenplanWidget`, Konfiguration auf dem Speicher des Kerns |
 | `Sources/StundenplanMac/Board.swift`, `Placement.swift` | was ein Widget zeigt und was Klicks ändern; Platz für neue Widgets |
-| `Sources/StundenplanMac/Arrangement.swift` | Anordnung (Zeile, Spalte, Block) und Kürzen bei fester Höhe, ohne AppKit |
-| `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI), auch „Nächste Stunde“ |
+| `Sources/StundenplanMac/Arrangement.swift` | Anordnung (Zeile, Spalte, Block) auf dem Arbeitsbereich eines Bildschirms (y nach unten wie die gemeinsamen Fälle, `windowOrigins` für AppKit) und Kürzen bei fester Höhe, ohne AppKit |
+| `Sources/StundenplanMac/Groesse.swift` | Größe je Widget (70 bis 130 %, `scale`): Normieren, Runden, Fenstergröße einmal gerundet, ohne AppKit |
+| `Sources/StundenplanMac/Monitors.swift`, `MonitorsAppKit.swift` | Bildschirme: Schlüssel, Lage, Auswahl, Hauptbildschirm statt fehlendem, Umrechnung von `NSScreen` (y nach oben) |
+| `Sources/StundenplanMac/WidgetView.swift` | Darstellung eines Widgets (SwiftUI), auch „Nächste Stunde“; `ScaledWidget` bringt es auf die Größe |
 | `Sources/StundenplanMac/WidgetWindow.swift` | randloses Fenster, Maus (Klick, Ziehen, Breite, Doppelklick, Mausrad) |
 | `Sources/StundenplanMac/AppController.swift` | Menüleiste, Kontextmenü, Zeitgeber, Aufwachen, Netz |
-| `Sources/StundenplanMac/SettingsView.swift` | Zugänge (Schulsuche, Verbindungstest), Kinder, Anzeige, Design, Widget-Liste (Reihenfolge, Höhe) und Anordnung, Info mit Fehlerbehandlung (Diagnose) |
+| `Sources/StundenplanMac/SettingsView.swift` | Einstellungsfenster mit Reitern (`TabView`): Zugänge (Schulsuche, Verbindungstest, Kinder), Widgets (Reihenfolge, Höhe, Größe), Anordnung (mit Bildschirm), Darstellung (Grunddesign, Deckkraft, Design, Feste), Allgemein (Anzeige, Info mit Fehlerbehandlung, Diagnose) |
 | `Sources/StundenplanMac/Autostart.swift` | „Beim Anmelden starten“ (LaunchAgent `~/Library/LaunchAgents/de.stundenplanwidget.mac.plist`) |
 | `Sources/StundenplanMac/DemoMode.swift`, `Screenshots.swift` | `--demo` und `--bildschirmfotos` |
 | `Sources/StundenplanWidget/main.swift` | Programm: startet nur die Bibliothek |
@@ -29,6 +31,18 @@ Breite, Höhe, Reihenfolge). Sie zeigt Jetzt, Pause, Dann und Danach nach den Re
 „Nächste Stunde“ (`NextLesson` im Datenkern). Der Zeitgeber zeichnet alle 15 Sekunden neu (`AppController.tick`), der Wechsel zur
 nächsten Stunde erscheint also höchstens 15 Sekunden nach der vollen Minute – ohne Abruf, aus dem Zwischenspeicher. Wie bei allen
 Widgets steht unten „Stand 09:12“, ab dem Vortag „Stand gestern 16:30“. Ein Sperrbildschirm für Widgets fehlt dem Mac.
+
+## Größe und Bildschirme
+
+- **Größe:** Jedes Widget hat eine Größe von 70 bis 130 % in 5er-Schritten (`scale` in `config.json`, Vorgabe 100), im Rechtsklick-Menü
+  (**Größer**, **Kleiner**, **100 %**) und im Reiter Widgets. Das fertig gesetzte Widget wird als Ganzes skaliert (`ScaledWidget`):
+  Schrift, Zeilen, Abstände, Rundung und Breite wachsen gemeinsam, der Umbruch bleibt. Das Fenster ist einmal gerundet
+  `Breite × Größe`; der Rand zieht weiter die Breite in Standardmaßen.
+- **Bildschirm:** Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (`screen` in `config.json`, leer = Hauptbildschirm, sonst
+  `<Breite>x<Höhe><±x><±y>` in Punkten relativ zum Hauptbildschirm), auf dessen `visibleFrame`. Fehlt er, gilt der Hauptbildschirm und
+  die Einstellung bleibt; `screensChanged` ordnet neu an (nicht bei „Frei“). AppKit zählt y nach oben, die Regeln nach unten
+  (`Monitors.list`, `Arrangement.windowOrigins`). Regeln und Abweichungen: [DESIGN](../docs/DESIGN.md), „Größe und Bildschirme“.
+- **Tests:** `GemeinsamAnordnungTests` liest `gemeinsam/faelle/anordnung.json` (alle Abschnitte außer `zuordnung`).
 
 ## Bauen und ausprobieren
 
@@ -45,7 +59,7 @@ open mac/dist/StundenplanWidget.app
 | Startargument | Wirkung |
 |---|---|
 | `--demo` | Beispieldaten und je ein Widget jeder Art – kein Netz, kein Schlüsselbund, eigener temporärer Ordner |
-| `--bildschirmfotos <ordner>` | alle Widget-Arten (Nächste Stunde auch zu mehreren Tageszeiten) hell und dunkel als PNG zeichnen und beenden |
+| `--bildschirmfotos <ordner>` | alle Widget-Arten (Nächste Stunde auch zu mehreren Tageszeiten, der Stundenplan bei 80, 100 und 130 %) und jeden Reiter der Einstellungen hell und dunkel als PNG zeichnen und beenden |
 
 ## Sicherheit
 

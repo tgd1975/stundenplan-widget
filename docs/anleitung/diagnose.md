@@ -11,7 +11,7 @@ du auch einen eingerichteten [Zugang](zugaenge.md).
 | Windows | Klick im Menü des Symbols im Infobereich auf **Info**. Im Einstellungsfenster geht es mit dem Knopf **Info**. |
 | Android | Tipp in der App oben rechts auf **Info**. |
 | iPhone | Blättere in der App ganz nach unten. Dort steht der Abschnitt **Info**. |
-| Mac | Wähl im Menü des Symbols **Zugänge & Einstellungen …** und blättere nach unten. Dort steht der Abschnitt **Info**. |
+| Mac | Wähl im Menü des Symbols **Zugänge & Einstellungen …**, dann den Reiter **Allgemein**, und blättere nach unten. Dort steht der Abschnitt **Info**. |
 | Linux | Öffne im Einstellungsfenster oben rechts das Menü ☰ und wähle **Info zu Stundenplan-Widget**. |
 
 ## Was die Info zeigt
