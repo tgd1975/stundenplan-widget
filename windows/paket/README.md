@@ -112,7 +112,8 @@ Programm mit der Identität des Pakets (`Invoke-CommandInDesktopPackage`, der Be
 Ergebnis auf beiden Runnern: das Paket sieht die Dateien der ZIP, entschlüsselt das Geheimnis, schreibt in den echten Ordner
 (`LocalCache\Roaming` des Pakets bleibt leer) und ändert vorhandene Dateien dort. Folgen:
 
-- Die Zugänge der ZIP gelten im Paket ohne Übernahmecode; ein Update von der ZIP auf das Paket (und zurück) braucht keine neue Einrichtung.
+- Die Zugänge der ZIP gelten im Paket nach dieser Messung ohne Übernahmecode; ein Wechsel von der ZIP auf das Paket (und zurück) braucht dann keine neue
+  Einrichtung.
 - Beide Fassungen teilen einen Datenordner; Änderungen der einen sieht die andere.
-- Gemessen ist ein Probeprogramm unter Paketidentität, nicht die EXE (sie bekommt keinen Messschalter). Ob die EXE im Paket sich ebenso
-  verhält, sieht ein echter PC (siehe oben, TD-106).
+- In der CI mit einem Probeprogramm unter Paketidentität gemessen; für die EXE im Paket am echten PC zu bestätigen (TD-106: Zugang der ZIP
+  sichtbar? Schreibt das Paket in den echten Ordner?). Die EXE bekommt keinen Messschalter.

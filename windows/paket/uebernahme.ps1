@@ -71,16 +71,20 @@ if (Test-Path $bin) {
         $z += "geheimnis.bin entschlüsselt: $($klar -eq 'geheimnis-der-zip')"
     } catch { $z += "geheimnis.bin entschlüsselt: False ($($_.Exception.GetType().Name))" }
 }
-try { Set-Content -Path (Join-Path $ordner 'im-paket-neu.txt') -Value 'neu' -Encoding UTF8; $z += 'im-paket-neu.txt geschrieben' } catch { $z += "Schreiben fehlgeschlagen: $($_.Exception.Message)" }
+try { New-Item -ItemType Directory -Path $ordner -Force | Out-Null; Set-Content -Path (Join-Path $ordner 'im-paket-neu.txt') -Value 'neu' -Encoding UTF8; $z += 'im-paket-neu.txt geschrieben' } catch { $z += "Schreiben fehlgeschlagen: $($_.Exception.Message)" }
 try { Add-Content -Path $cfg -Value 'ergaenzt-im-paket=1' -Encoding UTF8; $z += 'config.txt ergänzt' } catch { $z += "Ergänzen fehlgeschlagen: $($_.Exception.Message)" }
 $z | Set-Content -Path $Ziel -Encoding UTF8
 '@
-    Versuche 'Invoke-CommandInDesktopPackage' {
-        Invoke-CommandInDesktopPackage -PackageFamilyName $familie -AppId 'App' -Command 'powershell.exe' `
-            -Args "-NoProfile -ExecutionPolicy Bypass -File `"$innen`" -Ziel `"$ziel`"" -ErrorAction Stop
-        Zeile 'Programm mit der Identität des Pakets gestartet'
+    function Starte-Im-Paket([string]$ergebnisDatei) {
+        Remove-Item $ergebnisDatei -ErrorAction SilentlyContinue
+        Versuche 'Invoke-CommandInDesktopPackage' {
+            Invoke-CommandInDesktopPackage -PackageFamilyName $familie -AppId 'App' -Command 'powershell.exe' `
+                -Args "-NoProfile -ExecutionPolicy Bypass -File `"$innen`" -Ziel `"$ergebnisDatei`"" -ErrorAction Stop
+            Zeile 'Programm mit der Identität des Pakets gestartet'
+        }
+        for ($i = 0; $i -lt 60 -and -not (Test-Path $ergebnisDatei); $i++) { Start-Sleep -Seconds 1 }
     }
-    for ($i = 0; $i -lt 60 -and -not (Test-Path $ziel); $i++) { Start-Sleep -Seconds 1 }
+    Starte-Im-Paket $ziel
     if (Test-Path $ziel) {
         Zeile 'Das Paket sieht (Programm innerhalb des Pakets):'
         Get-Content $ziel -Encoding UTF8 | ForEach-Object { Zeile "  $_" }
@@ -102,6 +106,40 @@ $z | Set-Content -Path $Ziel -Encoding UTF8
         if (Test-Path $privat) { Get-ChildItem $privat | ForEach-Object { Zeile "  privat: $($_.Name) ($($_.Length) Byte)" } }
         else { Zeile '  der private Speicher des Pakets ist leer oder fehlt' }
     }
+
+    # 5. Deinstallieren: bleibt der Ordner der ZIP, und bleibt etwas vom Paket unter LocalAppData\Packages?
+    Versuche 'Deinstallieren' { Get-AppxPackage -Name 'StundenplanWidget.Testpaket' | Remove-AppxPackage -ErrorAction Stop }
+    $ergebnis.bleibtEcht = Test-Path (Join-Path $echt 'config.txt')
+    $ergebnis.bleibtPrivatPaket = Test-Path (Join-Path $env:LOCALAPPDATA "Packages\$familie")
+    Zeile ''
+    Zeile 'Nach dem Deinstallieren (Ordner der ZIP war vorhanden):'
+    Zeile "  %APPDATA%\StundenplanWidget bleibt mit den Dateien der ZIP: $($ergebnis.bleibtEcht)"
+    Zeile "  Packages\$familie unter LocalAppData bleibt: $($ergebnis.bleibtPrivatPaket)"
+
+    # 6. Neuinstallation ohne vorhandenen Ordner der ZIP (wer das Paket zuerst installiert): wohin schreibt das Paket?
+    Remove-Item $echt -Recurse -Force -ErrorAction SilentlyContinue
+    $script:neuOk = $false
+    Versuche 'Add-AppxPackage (neu)' { Add-AppxPackage -Path $msix.FullName -ErrorAction Stop; Zeile 'Paket neu installiert, %APPDATA%\StundenplanWidget gibt es nicht'; $script:neuOk = $true }
+    if ($script:neuOk) {
+        $ziel2 = Join-Path $Ausgabe 'innen-neu.txt'
+        Starte-Im-Paket $ziel2
+        if (Test-Path $ziel2) { Zeile 'Das Paket sieht und schreibt (ohne Ordner der ZIP):'; Get-Content $ziel2 -Encoding UTF8 | ForEach-Object { Zeile "  $_" } }
+        else { Zeile 'Das Programm im Paket hat nichts geschrieben (Zeitgrenze 60 s).' }
+        $ergebnis.neuEcht = Test-Path (Join-Path $echt 'im-paket-neu.txt')
+        $ergebnis.neuPrivat = Test-Path (Join-Path $privat 'im-paket-neu.txt')
+        Zeile "  im-paket-neu.txt im echten Ordner: $($ergebnis.neuEcht)"
+        Zeile "  im-paket-neu.txt im privaten Speicher ($privat): $($ergebnis.neuPrivat)"
+        Versuche 'Privater Speicher (neu)' {
+            if (Test-Path $privat) { Get-ChildItem $privat -Recurse | ForEach-Object { Zeile "  privat: $($_.FullName.Substring($privat.Length)) ($($_.Length) Byte)" } }
+        }
+        Versuche 'Deinstallieren (neu)' { Get-AppxPackage -Name 'StundenplanWidget.Testpaket' | Remove-AppxPackage -ErrorAction Stop }
+        $ergebnis.neuBleibtEcht = Test-Path (Join-Path $echt 'im-paket-neu.txt')
+        $ergebnis.neuBleibtPrivat = Test-Path (Join-Path $privat 'im-paket-neu.txt')
+        Zeile 'Nach dem Deinstallieren (ohne Ordner der ZIP):'
+        Zeile "  im echten Ordner bleibt die Datei: $($ergebnis.neuBleibtEcht)"
+        Zeile "  im privaten Speicher bleibt die Datei: $($ergebnis.neuBleibtPrivat)"
+    }
+    $paket = $null
 } else { Zeile 'Das Paket ist nicht installiert.' }
 
 Zeile ''
@@ -111,3 +149,5 @@ Versuche 'Aufräumen' {
 }
 Zeile ("ERGEBNIS: Programm lief mit Paketidentität: {5}; das Paket liest Dateien der ZIP unter %APPDATA%: {0}; liest das DPAPI-Geheimnis der ZIP: {1}; schreibt in den privaten Speicher: {2}; schreibt in den echten Ordner: {3}; verändert die ZIP-Datei: {4}" -f `
     $ergebnis.liest, $ergebnis.entschluesselt, $ergebnis.schreibtPrivat, $ergebnis.schreibtEcht, $ergebnis.veraendertEcht, $ergebnis.identitaet)
+Zeile ("ERGEBNIS NEUINSTALLATION: ohne Ordner der ZIP schreibt das Paket in den echten Ordner: {0}; ohne Ordner der ZIP schreibt das Paket in den privaten Speicher: {1}; nach dem Deinstallieren bleibt die Datei im echten Ordner: {2}; nach dem Deinstallieren bleibt die Datei im privaten Speicher: {3}; nach dem Deinstallieren bleibt der Ordner der ZIP mit seinen Dateien: {4}" -f `
+    $ergebnis.neuEcht, $ergebnis.neuPrivat, $ergebnis.neuBleibtEcht, $ergebnis.neuBleibtPrivat, $ergebnis.bleibtEcht)

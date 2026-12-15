@@ -86,6 +86,7 @@ jobs:
           if (-not $ok) { Get-Content mock.err; throw "Mock-Server nicht erreichbar" }
           $env:STUNDENPLAN_PAKETBILDER = Join-Path $env:RUNNER_TEMP "paketbilder"
           $env:STUNDENPLAN_STOREBILDER = Join-Path $env:RUNNER_TEMP "storebilder"
+          $env:STUNDENPLAN_KLEINBILDER = Join-Path $env:RUNNER_TEMP "kleinbilder"
           $env:STUNDENPLAN_REPO = (Get-Location).Path
           # Alle Tests laufen (MSTest filtert die Abschnitte nicht nach Namen); die Bilder des Pakets zeichnet der Abschnitt „Karten: Bilder des Pakets“,
           # die Bildschirmfotos der Abschnitt „Store: Bildschirmfotos für die Liste“.
@@ -99,6 +100,9 @@ jobs:
           $s = @(Get-ChildItem $env:RUNNER_TEMP\storebilder -Filter *.png)
           "$($s.Count) Bildschirmfotos für die Store-Liste"
           if ($s.Count -lt 4) { throw "Zu wenige Bildschirmfotos für die Store-Liste ($($s.Count))" }
+          $k = @(Get-ChildItem $env:RUNNER_TEMP\kleinbilder -Filter *.png)
+          "$($k.Count) Bilder der kleinen Karte (Fehler, zwei Kinder, Stand)"
+          if ($k.Count -lt 10) { throw "Zu wenige Bilder der kleinen Karte ($($k.Count))" }
           Add-Type -AssemblyName System.Drawing
           foreach ($f in $s) {
             $b = [Drawing.Image]::FromFile($f.FullName)
@@ -213,6 +217,14 @@ jobs:
           retention-days: 30
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: env.PROFIL == 'test'
+        with:
+          name: windows-karten-klein
+          path: ${{ runner.temp }}/kleinbilder
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: windows-store-bilder
           path: ${{ runner.temp }}/storebilder
@@ -258,3 +270,25 @@ jobs:
           path: ${{ runner.temp }}/befund
           if-no-files-found: warn
           retention-days: 30
+
+  # Der Ablageort der Daten ist ein Pflichtbefund, kein Befund von vielen: Die Dokumentation (gesamt.md, windows/README.md, paket/README.md,
+  # docs/anleitung/) sagt, dass das Paket die Daten der ZIP im echten %APPDATA% sieht und dort schreibt. Weicht die Messung ab, scheitert dieser Job
+  # (ohne continue-on-error); die Messung selbst (Job „aktivierung“) bleibt ein Befund, weil dort auch die COM-Aktivierung hängt.
+  ablageort:
+    name: Ablageort der Daten wie dokumentiert
+    needs: aktivierung
+    if: ${{ always() && inputs.profil != 'store' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: aktivierung-*
+          path: befund
+      - name: Ablageort prüfen (x64 und arm64)
+        run: |
+          [ "$(ls -d befund/aktivierung-* | wc -l)" = 2 ] || { echo "::error title=Ablageort der Daten::Die Befunde beider Runner fehlen"; ls befund; exit 1; }
+          python3 windows/paket/ablageort_pruefen.py befund/aktivierung-*

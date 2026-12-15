@@ -19,7 +19,7 @@ partial class T
     static readonly string[][] StoreBilderListe = {
         new string[] { "standard", "timetable", "next", "exams", "homework", "absences", "overview" },
         new string[] { "weltraum", "overview", "timetable", "next", "messages", "exams" },
-        new string[] { "saisonal", "timetable", "next", "all", "homework", "classreg" },
+        new string[] { "saisonal", "timetable", "next", "homework", "classreg", "exams", "absences" },
     };
 
     static Bitmap StoreWidget(Board board, string art, bool dark)
@@ -41,7 +41,9 @@ partial class T
     }
 
     /// Setzt die Widgets nacheinander in Spalten von oben nach unten; passt das nächste nicht mehr unter das vorige, beginnt die nächste Spalte.
-    static Bitmap StoreBild(Board board, string[] arten, bool dark, out int gesetzt)
+    /// Ein Widget, das auch am Anfang einer leeren Spalte nicht ganz zwischen die Ränder passt (zum Beispiel das Sammelwidget), bleibt weg:
+    /// nie ein abgeschnittenes Widget auf einem Bild. Die Rechtecke der gesetzten Widgets stehen in „platziert“ (für die Prüfung).
+    static Bitmap StoreBild(Board board, string[] arten, bool dark, out int gesetzt, List<Rectangle> platziert)
     {
         var bmp = new Bitmap(StoreBreite, StoreHoehe, PixelFormat.Format32bppArgb);
         gesetzt = 0;
@@ -55,9 +57,11 @@ partial class T
             {
                 using (Bitmap w = StoreWidget(board, art, dark))
                 {
+                    if (w.Height > StoreHoehe - 2 * StoreRand) continue;   // zu hoch für das Bild: weglassen
                     if (y > StoreRand && y + w.Height > StoreHoehe - StoreRand) { x += spaltenBreite + StoreLuecke; y = StoreRand; spaltenBreite = 0; }
                     if (x + w.Width > StoreBreite - StoreRand) break;   // kein Platz mehr: die übrigen Widgets bleiben weg
                     g.DrawImageUnscaled(w, x, y);
+                    platziert.Add(new Rectangle(x, y, w.Width, w.Height));
                     y += w.Height + StoreLuecke; spaltenBreite = Math.Max(spaltenBreite, w.Width); gesetzt++;
                 }
             }
@@ -79,10 +83,15 @@ partial class T
             foreach (bool dunkel in new[] { false, true })
             {
                 int gesetzt;
+                var platziert = new List<Rectangle>();
                 string name = "windows-store-" + (design == "saisonal" ? "herbst" : design) + (dunkel ? "-dunkel" : "-hell");
-                using (Bitmap bmp = StoreBild(board, arten, dunkel, out gesetzt))
+                using (Bitmap bmp = StoreBild(board, arten, dunkel, out gesetzt, platziert))
                 {
                     Check("Store-Bild " + name + ": " + StoreBreite + "x" + StoreHoehe + " (mindestens 1366x768) mit mindestens vier Widgets", bmp.Width >= 1366 && bmp.Height >= 768 && gesetzt >= 4, gesetzt + " Widgets");
+                    var innen = new Rectangle(StoreRand, StoreRand, StoreBreite - 2 * StoreRand, StoreHoehe - 2 * StoreRand);
+                    bool alleInnen = true;
+                    foreach (var r in platziert) if (!innen.Contains(r)) alleInnen = false;
+                    Check("Store-Bild " + name + ": kein Widget ragt über den Rand oder ist abgeschnitten", alleInnen && platziert.Count == gesetzt, platziert.Count + " Widgets");
                     var farben = new HashSet<int>();
                     for (int y = 0; y < bmp.Height; y += 7) for (int x = 0; x < bmp.Width; x += 7) farben.Add(bmp.GetPixel(x, y).ToArgb());
                     Check("Store-Bild " + name + ": nicht leer", farben.Count > 50, farben.Count + " Farben");
