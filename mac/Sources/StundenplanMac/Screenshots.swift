@@ -74,12 +74,12 @@ enum Screenshots {
         let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
         let background = Color(nsColor: .windowBackgroundColor)
         // jeder Reiter, so breit wie das Fenster; die Höhe so, dass der Reiter ganz zu sehen ist (das Fenster rollt)
-        let heights: [(SettingsTab, String, CGFloat)] = [(.accounts, "zugaenge", 540), (.widgets, "widgets", 980),
-                                                         (.arrangement, "anordnung", 560), (.appearance, "darstellung", 620),
-                                                         (.general, "allgemein", 1500)]
+        let heights: [(SettingsTab, String, CGFloat)] = [(.accounts, "zugaenge", 400), (.widgets, "widgets", 900),
+                                                         (.arrangement, "anordnung", 320), (.appearance, "darstellung", 620),
+                                                         (.general, "allgemein", 1100)]
         for (tab, name, height) in heights {
             try png(SettingsView(model: model, tab: tab).frame(width: 540, height: height).background(background), appearance,
-                    dir.appendingPathComponent("14-einstellungen-\(name)-\(look).png"))
+                    dir.appendingPathComponent("14-einstellungen-\(name)-\(look).png"), opaque: true)
         }
         var form = AccountForm()
         form.server = Texte.einstServerPlatzhalter
@@ -93,15 +93,20 @@ enum Screenshots {
     }
 
     /** NSHostingView → Bitmap, doppelte Auflösung. */
-    static func png<V: View>(_ view: V, _ appearance: NSAppearance.Name, _ url: URL) throws {
+    static func png<V: View>(_ view: V, _ appearance: NSAppearance.Name, _ url: URL, opaque: Bool = false) throws {
         let hosting = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.borderless],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: appearance)
-        window.isOpaque = false
-        window.backgroundColor = .clear
+        window.isOpaque = opaque
+        window.backgroundColor = opaque ? .windowBackgroundColor : .clear
         window.contentView = hosting
+        if opaque {
+            // ein sichtbares Fenster (außerhalb des Bildschirms), damit die Reiterleiste ihr Material im Aussehen des Fensters zeichnet
+            window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
+            window.orderFrontRegardless()
+        }
         let size = hosting.fittingSize
         window.setContentSize(size)
         hosting.layoutSubtreeIfNeeded()
