@@ -142,8 +142,9 @@ nebenbei. Sie wollen ein Widget auf den Startbildschirm bringen, nicht WebUntis 
     - Android: `tools/android_bilder.sh` im Emulator (Android 15), alle Designs. `uv run tools/website_bilder.py
       <Designs>` legt sie auch lokal ab.
     - Mac: die App zeichnet sie mit ihren eigenen fiktiven Beispieldaten (`Demo.swift`). Die Reiter des Einstellungsfensters (Widgets,
-      Anordnung, Darstellung) gibt es nur hell: im dunklen Bild ist die Reiterleiste leer, die Seiten zeigen das helle Bild in
-      beiden Ansichten.
+      Anordnung, Darstellung) nimmt die App aus einem echten Fenster auf dem Bildschirm auf (`screencapture -l`): `cacheDisplay`
+      zeichnet die Reiterleiste im dunklen Aussehen weiß und ohne Beschriftung. Diese Bilder haben die Auflösung des
+      Bildschirms (auf dem Runner einfach), die anderen Mac-Bilder die doppelte.
     - iPhone: das mittlere Stundenplan-Widget, „Nächste Stunde“ (klein und mittel in einem Bild), der Abschnitt „Design“ der
       Einstellungen und die Vorschau des Sperrbildschirms (Nächste Stunde; Stundenplan, Tests und Hausübungen) aus dem Simulator.
     - Windows: ein Bildschirmfoto des laufenden Programms (Test-Build mit dem Mock-Server, eigene Ordner,

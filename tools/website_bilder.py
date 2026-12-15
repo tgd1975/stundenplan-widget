@@ -43,9 +43,6 @@ MAC = {"1-timetable": ("mac-stundenplan", None),
        "14-einstellungen-widgets": ("mac-einstellung_widgets", None),
        "14-einstellungen-anordnung": ("mac-einstellung_anordnung", None),
        "14-einstellungen-darstellung": ("mac-einstellung_design", None)}
-# Die Reiterleiste ist im dunklen Bild des Macs leer (weiße Leiste ohne Beschriftung): die Reiter gibt es nur hell, die Seiten
-# zeigen das helle Bild in beiden Ansichten (GU-12).
-MAC_NUR_HELL = {"mac-einstellung_widgets", "mac-einstellung_anordnung", "mac-einstellung_design"}
 # iPhone: das mittlere Stundenplan-Widget aus der Vorschau in der App und der Abschnitt „Design“ und „Feste“ der Einstellungen.
 # Beides in Pixeln des Simulators (1206 × 2622); nach einem Umbau der App oder der Einstellungen ansehen.
 # Der Sperrbildschirm („Vorschau“ in der App, Beispieldaten): Nächste Stunde, dann Stundenplan, Tests und Hausübungen.
@@ -58,7 +55,7 @@ OPTIONEN = {"level": 6, "strip": oxipng.StripChunks.safe()}
 
 
 def mac(ordner: Path) -> int:
-    return artefakt(ordner, MAC, MAC_NUR_HELL)
+    return artefakt(ordner, MAC)
 
 
 def ios(ordner: Path) -> int:
@@ -157,13 +154,11 @@ def fertig(ordner: Path, namen: list | None = None) -> int:
     return 0
 
 
-def artefakt(ordner: Path, tabelle: dict, nur_hell: set = frozenset()) -> int:
+def artefakt(ordner: Path, tabelle: dict) -> int:
     from PIL import Image
     ergebnis = {}
     for quelle, (name, ausschnitt) in tabelle.items():
         for aussehen, deutsch in (("light", "hell"), ("dark", "dunkel")):
-            if deutsch == "dunkel" and name in nur_hell:
-                continue
             datei = ordner / f"{quelle}-{aussehen}.png"
             if not datei.is_file():
                 print(f"Fehlt in {ordner}: {datei.name}")
