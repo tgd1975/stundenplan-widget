@@ -289,7 +289,8 @@ Windows, Mac und Linux. Die Regeln rechnet die Python-Referenz (`linux/konfig.py
   Einstellung neben `layout` (Bildschirm-Schlüssel, Vorgabe `""` = Hauptbildschirm); Linux und Mac merken sich zusätzlich `screenNr` (die
   Nummer nur für die Anzeige). Der Arbeitsbereich ist das Rechteck, das der Kern bekommt: Mac rechnet die y-Achse um
   (`y = Hauptbildschirm.maxY − y`, für den Arbeitsbereich wie für die Ecken; das Ergebnis `frei` ist `null`), Windows braucht
-  dafür Per-Monitor-DPI (heute `SetProcessDPIAware` in `Program.cs`, `App.cs` nimmt `PrimaryScreen`; das baut GU-8).
+  dafür Per-Monitor-DPI v2 (`Program.cs`, `Monitore.cs`); Windows meldet Lage und Arbeitsbereich schon in Pixeln des Desktops und
+  speichert wie Linux und Mac zusätzlich `screenNr`.
 - **Bildschirm der Anordnung:** Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (Vorgabe Hauptbildschirm),
   mit dessen Arbeitsbereich (ohne Leiste und Dock) und dessen Maßstab; Rand (24 px) und Abstand wachsen mit dem Maßstab
   des Bildschirms. „Frei“: jedes Widget bleibt, wo es ist; liegt es auf keinem Bildschirm, kommt es auf den
@@ -377,7 +378,7 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   Zeilenhöhe, Abstände, Rundung und Breite wachsen gemeinsam und exakt (nicht auf ganze Punkte gerundet), Umbruch, Kürzen und
   „+ N weitere“ entstehen in Standardmaßen. Gerundet wird nur die Fenstergröße, einmal (`Groesse.windowSize`); bei 100 % ist das
   Fenster so groß wie der Inhalt, wie vor der Größe (die Höhe nach Inhalt ist eine Kommazahl und bleibt es). Die Größe ändern
-  das Menü des Widgets (flache Einträge, in dieser Reihenfolge nach „Immer im Vordergrund“ und vor „Entfernen“: **Größer**, **Kleiner**, **100 %**, je 5 Prozentpunkte; „100 %“ trägt ein Häkchen, solange die Größe 100 ist – Windows macht es in GU-8 ebenso) und ein Stepper im Reiter Widgets; Ziehen am
+  das Menü des Widgets (flache Einträge, in dieser Reihenfolge nach „Immer im Vordergrund“ und vor „Entfernen“: **Größer**, **Kleiner**, **100 %**, je 5 Prozentpunkte; „100 %“ trägt ein Häkchen, solange die Größe 100 ist – Windows ebenso) und ein Stepper im Reiter Widgets; Ziehen am
   rechten Rand ändert die Breite in Standardmaßen (die Ziehbewegung wird durch die Größe geteilt). Die Bildschirme kommen aus
   `NSScreen.screens` (der erste ist der Hauptbildschirm mit der Menüleiste), der Arbeitsbereich ist `visibleFrame` (ohne Menüleiste
   und Dock); AppKit zählt y nach oben, die Regeln und Fälle nach unten: `Monitors.list` rechnet um (`y = Oberkante des
@@ -399,6 +400,26 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   Bei „Frei“ gibt es unter Linux keinen Bildschirm je Widget (Conky-Fenster lassen sich nicht ziehen): jedes Widget behält
   seinen Platz (Ecke, Abstände), der gewählte Bildschirm gilt aber für alle Widgets; fehlt er, gilt der Hauptbildschirm.
   Eine geänderte Bildschirmaufstellung ordnet Linux beim nächsten Lauf der Widgets neu an (nach 30 bis 60 Sekunden).
+- **Kartengrößen (iPhone, Android, Windows):** Die Karten „klein“, „mittel“ und „groß“ gibt es nur bei iPhone, Android und Windows (Board,
+  Widget-Auswahl); der Mac hat Fenster. „Klein“ für Stundenplan, Tests und Hausübungen hat nur Windows (Karte im Board, auch am Sperrbildschirm).
+  Windows: Schrift und Maße klein 70 %, mittel und groß 80 % (`docs/gestaltung/README.md`, „Karten im Widget-Board“).
+
+- **Größe und Bildschirme (Windows):** Das Programm läuft mit Per-Monitor-DPI v2 (`Application.SetHighDpiMode`); der Maßstab
+  eines Bildschirms ist `round_half_up(dpi × 100 / 96)` Prozent (`GetDpiForMonitor`), Lage, Größe und Arbeitsbereich (ohne
+  Taskleiste) kommen aus `Screen.AllScreens`. Das Widget zeichnet der `Painter` in Pixeln: Schrift (in Pixeln, nicht in Punkten,
+  damit sie nicht von der Auflösung der Zeichenfläche abhängt), Zeilenhöhe, Abstände und Rundung wachsen mit Größe × Maßstab und
+  werden einzeln auf ganze Pixel gerundet, die Fenstergröße einmal (`Groesse.WindowScaled`); die Zeilen entstehen in
+  Standardmaßen. Zieht der Nutzer ein Widget auf einen Bildschirm mit anderem Maßstab (oder ändert sich dessen Maßstab), zeichnet es sich neu und
+  ordnet die Widgets neu an. Die Bildschirm-Zuordnung eines Widgets entscheidet der Mittelpunkt des Fensters. Eine geänderte
+  Bildschirmaufstellung (`SystemEvents.DisplaySettingsChanged`, entprellt um 800 ms) ordnet neu an, bei „Frei“ nur die Widgets ohne
+  Bildschirm (ein Widget, dessen Mittelpunkt auf keinem Bildschirm liegt, kommt auf den Hauptbildschirm; sein gespeicherter Platz bleibt, bis der Nutzer es
+  verschiebt, und es kehrt zurück, wenn der Bildschirm wieder da ist). Neue Widgets stehen auf dem gewählten Bildschirm. Das
+  Einstellungsfenster hat die fünf Reiter, bleibt aber ein Dialog mit „Speichern“ und „Abbrechen“ unter den Reitern (siehe
+  „Einstellungen schließen“), die Schaltfläche „Info“ steht im Reiter „Allgemein“. Es ist fest hoch und rollt nie: auch bei 150 %
+  Skalierung passt jeder Reiter auf 1366 × 768 (Taskleiste abgezogen). Größe: Zahlenfeld im Reiter Widgets (70 bis 130, Schritt 5),
+  Menü des Widgets wie am Mac. Die Liste der Widgets trägt „· N %“ nur bei einer anderen Größe als 100 (wie Linux). „Ausrichtung“ und
+  „Spalten“ sind unter Windows ausgegraut statt ausgeblendet, wenn sie nicht gelten (Plattformgrenze, kein Umbau). Auch der Text der Karten im Widget-Board wächst mit der Dichte (zuvor blieb die Schrift 1×,
+  während Maße und Abstände mit der Dichte wuchsen).
 
 - **Unlesbare Einstellungsdatei (Windows):** ist `config.txt` gesperrt oder beschädigt, meldet Windows das und beendet sich,
   ohne etwas zu überschreiben; die anderen Plattformen starten mit leerer Einstellung. Unter Windows lägen die Zugänge

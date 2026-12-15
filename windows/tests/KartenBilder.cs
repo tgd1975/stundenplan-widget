@@ -48,6 +48,7 @@ partial class T
                     // Tests und Hausübungen mittel: keine halb leeren Zeilen; es stehen alle Einträge da, die in die Höhe passen (Hausübungen: 4 im Mock)
                     if (g == Karten.Mittel && art.Kind == "homework") Check("Karte " + name + ": alle vier Einträge ganz (einzeilig ohne Text)", KartenGezeigt >= 4 && KartenFehlen == 0, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     if (g == Karten.Mittel && art.Kind == "exams") Check("Karte " + name + ": alle Tests ganz", KartenFehlen == 0 && KartenGezeigt >= 2, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
+                    if (g == Karten.Mittel && art.Kind == "timetable") Check("Karte " + name + ": etwa fünf Stunden gezeichnet", KartenGezeigt >= 5, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     if (g == Karten.Klein && art.Kind == "timetable") Check("Karte " + name + ": mindestens zwei Stunden gezeichnet", KartenGezeigt >= 2, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     using (var bmp = new Bitmap(new MemoryStream(png)))
                     {

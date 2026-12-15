@@ -20,7 +20,8 @@ namespace StundenplanWidget
 
     public static class Arranger
     {
-        /// Sichtbarer Abstand zwischen zwei Widgets und Abstand zum Rand des Arbeitsbereichs (gleich groß) bei 96 dpi.
+        /// Sichtbarer Abstand zwischen zwei Widgets und Abstand zum Rand des Arbeitsbereichs (gleich groß) bei 100 %; auf einem Bildschirm
+        /// mit anderem Maßstab `Groesse.Scaled(Arranger.Edge, Maßstab)` (und nicht noch einmal mit der Größe des Widgets).
         public const int Gap = 24, Edge = 24;
 
         public static readonly string[] Layouts = { "frei", "zeile", "spalte", "block" };
@@ -97,7 +98,7 @@ namespace StundenplanWidget
             for (int i = 0; i < n; i++)
             {
                 int left = side == SideLeft ? wa.X + edge + xs[i]
-                         : side == SideMiddle ? wa.X + (wa.W - total) / 2 + xs[i]
+                         : side == SideMiddle ? wa.X + Bildschirme.FloorDiv(wa.W - total, 2) + xs[i]   // abgerundet, auch wenn die Gruppe breiter ist als der Bereich
                          : wa.Right - edge - xs[i] - sizes[i].W;
                 result.Add(new Box(left, wa.Y + edge + ys[i], sizes[i].W, sizes[i].H));
             }

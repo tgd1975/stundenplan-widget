@@ -37,7 +37,7 @@ gemeinsam/
 - **Lesen:** jede Plattform mit einem kleinen Test. Linux: `linux/test_gemeinsam.py`. Android, Apple und Windows
   folgen in eigenen Schritten. Die Tests rechnen die Eingaben mit der eigenen Umsetzung und vergleichen mit
   `ergebnis`. `anordnung.json` lesen Linux (`linux/test_gemeinsam.py`, Klasse `Anordnung`) und der Mac
-  (`mac/Tests/StundenplanMacTests/GemeinsamAnordnungTests.swift`); Windows (GU-8) folgt, Android und iPhone sind nicht betroffen
+  (`mac/Tests/StundenplanMacTests/GemeinsamAnordnungTests.swift`); Windows liest die Datei in `windows/tests/Anordnung.cs` (GU-8), Android und iPhone sind nicht betroffen
   (Größe bestimmt dort das System). Der Mac rechnet in Punkten ohne Maßstab je Bildschirm, prüft aber auch die Fälle mit Maßstab ≠ 100:
   `Arrangement.topLefts` hat den Rand als Parameter (`gap`).
 - **Betroffen:** `gemeinsam/` lässt die Jobs aller Plattformen laufen (`tools/ci_betroffen.py`).

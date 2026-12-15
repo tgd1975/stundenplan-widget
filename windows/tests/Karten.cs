@@ -84,7 +84,7 @@ partial class T
         Check("Karten: klein kleiner, groß höher als mittel", KartenMasse.KarteBreite("small") < 300 && KartenMasse.KarteHoehe("small") < 304 && KartenMasse.KarteHoehe("large") > 2 * 300, "");
         Check("Karten: Fläche mittel 268 × 200 (Rand, Kopf, Knöpfe)", KartenMasse.Breite("medium") == 268 && KartenMasse.Hoehe("medium") == 304 - 48 - 16 - 40, KartenMasse.Breite("medium") + "x" + KartenMasse.Hoehe("medium"));
         Check("Karten: klein ohne Zeile für Knöpfe", KartenMasse.Hoehe("small") == KartenMasse.KarteHoehe("small") - 48 - 16, "");
-        Check("Karten: Schrift klein 70 %, sonst 100 %", KartenMasse.Schrift("small") == 70 && KartenMasse.Schrift("medium") == 100 && KartenMasse.Schrift("large") == 100, "");
+        Check("Karten: Schrift klein 70 %, mittel und groß 80 %", KartenMasse.Schrift("small") == 70 && KartenMasse.Schrift("medium") == 80 && KartenMasse.Schrift("large") == 80, "");
         Check("Karten: doppelte Dichte", KartenMasse.Dichte == 2, "");
         foreach (string g in new[] { "small", "medium", "large" })
             Check("Karten: Fläche " + g + " nutzbar", KartenMasse.Breite(g) >= 100 && KartenMasse.Hoehe(g) >= 70, KartenMasse.Breite(g) + "x" + KartenMasse.Hoehe(g));
@@ -118,7 +118,7 @@ partial class T
 
         // Das Widget für den Painter
         var def = KartenZustand.Neu("w4", "Stundenplan", "medium").ZuWidget("medium");
-        Check("Zustand: Stundenplan mittel kompakt", def.Compact && def.Width == 268 && def.Height == 200, def.Width + "x" + def.Height);
+        Check("Zustand: Stundenplan mittel kompakt", def.Compact && def.Width == (int)Math.Round(268 * 100.0 / 80) && def.Height == (int)Math.Round(200 * 100.0 / 80), def.Width + "x" + def.Height);   // 335 × 250 in Standardmaßen, bei 80 % 268 × 200 auf der Karte
         Check("Zustand: Stundenplan groß mit Hinweisen", !KartenZustand.Neu("w4", "Stundenplan", "large").ZuWidget("large").Compact, "");
         Check("Zustand: Stundenplan klein kompakt, Schrift 70 %: Maße größer gerechnet", KartenZustand.Neu("w4", "Stundenplan", "small").ZuWidget("small").Compact
               && KartenZustand.Neu("w4", "Stundenplan", "small").ZuWidget("small").Width == (int)Math.Round(KartenMasse.Breite("small") * 100.0 / 70), "");
@@ -298,9 +298,18 @@ partial class T
             // zuerst der Inhalt, dann die Fehlerzeile (wie am iPhone, Lock.swift): bei „Nächste Stunde“ haben Jetzt und Dann Vorrang, sonst ein Eintrag
             // (kleinBild zeichnet zuletzt das dunkle Bild; Gezeigt und Fehlen sind in beiden gleich)
             if (art == "NaechsteStunde")
-                Check("Bild Karte klein NaechsteStunde mit Fehler und zwei Kindern: zeigt Jetzt und Dann, die Fehlerzeile entfällt, wenn der Platz fehlt", KartenGezeigt == 2 && KartenFehlen == 0 && KartenFehlerWeg, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
+                Check("Bild Karte klein NaechsteStunde mit Fehler und zwei Kindern: zeigt Jetzt und Dann, die Fehlerzeile erst danach (sie entfällt, wenn der Platz fehlt)", KartenGezeigt == 2 && KartenFehlen == 0, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
             else
                 Check("Bild Karte klein " + art + " mit Fehler und zwei Kindern: mindestens ein Eintrag vor der Fehlerzeile", KartenGezeigt >= 1, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
+        }
+        // Reicht die Höhe nicht für Jetzt und Dann samt Fehlerzeile, hat der Inhalt Vorrang: die Fehlerzeile bleibt weg (die Karte steht am Sperrbildschirm)
+        {
+            var z = KartenZustand.Neu("w", "NaechsteStunde", "small");
+            var def = z.ZuWidget("small");
+            def.Height = def.Height / 2;
+            var bild = new KartenBild();
+            byte[] png = bild.Zeichne(board, def, z, true, KartenZeit);
+            Check("Bild Karte klein NaechsteStunde mit Fehler bei zu wenig Höhe: die Fehlerzeile bleibt weg, der Inhalt hat Vorrang", png.Length > 1000 && bild.FehlerWeg, bild.Gezeigt + " gezeigt, " + bild.Fehlen + " fehlen, Fehlerzeile weg: " + bild.FehlerWeg);
         }
 #endif
         var mittel = bauen("Tests", "medium");
@@ -393,15 +402,27 @@ partial class T
         var naechster = Views.ExamsWeek(kid.Data.Exams, jetzt.Date, out woche);
         var testsBlock = bauen("Tests", "small").Blocks[0];
         var testsKlein = testsBlock.Entries;
-        Check("Inhalt: Tests klein zeigen den nächsten mit Art und darunter die Zahl der Woche", naechster != null && woche > 0 && testsKlein.Count == 1
-              && testsKlein[0].Title == naechster.Subject && testsKlein[0].Detail == naechster.Kind && testsBlock.Footer == Texte.TestsDieseWoche(woche), woche + " / " + testsKlein.Count);
+        Check("Inhalt: Tests klein zeigen den nächsten ohne Detailzeile und darunter die Zahl der Woche", naechster != null && woche > 0 && testsKlein.Count == 1
+              && testsKlein[0].Title == naechster.Subject && testsKlein[0].Detail == "" && testsBlock.Footer == Texte.TestsDieseWoche(woche), woche + " / " + testsKlein.Count);
         Check("Inhalt: Tests mittel zeigen alle ohne Zahl der Woche", bauen("Tests", "medium").Blocks[0].Entries.Count == Views.ExamsView(kid.Data.Exams, jetzt.Date).Count && bauen("Tests", "medium").Blocks[0].Footer == "", "");
         var bisMorgen = Views.HomeworkSoon(kid.Data.Homework, jetzt.Date, false, out bisFreitag);
         var hausBlock = bauen("Hausuebungen", "small").Blocks[0];
         Check("Inhalt: Hausübungen klein zeigen, was bis morgen fällig ist, und darunter die Zahl bis Freitag", hausBlock.Entries.Count == bisMorgen.Count && bisMorgen.Count > 0
               && hausBlock.Footer == (bisFreitag > 0 ? Texte.HausuebungenBisFreitag(bisFreitag) : ""), bisMorgen.Count + " bis morgen, " + bisFreitag + " bis Freitag");
         Check("Inhalt: Hausübungen klein ohne Stofftext", !hausBlock.Entries.Exists(e => e.Detail.Length > 0) && hausBlock.Empty == Texte.HausuebungenNichtsBisMorgen, "");
-        Check("Inhalt: Klassenbuch zeigt in mittel dieselben Einträge wie am Schreibtisch", stoff("Klassenbuch", "medium") && bauen("Klassenbuch", "medium").Blocks[0].Entries.Count > 0, "");
+        Func<string, string, bool> detailIn = delegate (string art, string g)
+        {
+            foreach (var bl in bauen(art, g).Blocks) if (bl.Entries != null) foreach (var e in bl.Entries) if (e.Detail.Length > 0) return true;
+            return false;
+        };
+        Check("Inhalt: Klassenbuch, Abwesenheiten, Mitteilungen und Übersicht zeigen in mittel nur die Titelzeile, in groß mit Detail", bauen("Klassenbuch", "medium").Blocks[0].Entries.Count > 0
+              && !detailIn("Klassenbuch", "medium") && !detailIn("Abwesenheiten", "medium") && !detailIn("Mitteilungen", "medium") && !detailIn("Uebersicht", "medium") && detailIn("Klassenbuch", "large"), "");
+        // klein: Nächste Stunde mit „bis“ in Kürze, Stundenplan mit Beginn statt von–bis und ohne Detail; mittel: das Kind in der Titelzeile
+        Check("Inhalt: Nächste Stunde klein: „Jetzt“ mit „bis 10:35“, „Dann“ mit der Zeit des Beginns in Kürze", klein.Blocks[0].Next[0].WhenShort == Texte.NaechsteBis("10:35") && klein.Blocks[0].Next[1].WhenShort == klein.Blocks[0].Next[1].When,
+              klein.Blocks[0].Next[0].WhenShort + " | " + klein.Blocks[0].Next[1].WhenShort);
+        Check("Inhalt: Stundenplan klein: Beginn statt von–bis, ohne zweite Zeile", plan.Lessons.Count > 0 && plan.Lessons.TrueForAll(l => l.Start.Length > 0 && !l.Start.Contains(Texte.VonBis("", "")) && l.End == "" && l.Detail == ""),
+              plan.Lessons.Count > 0 ? plan.Lessons[0].Start : "");
+        Check("Inhalt: Stundenplan mittel: das Kind steht rechts in der Titelzeile statt in einer eigenen Zeile", planMittel.Right == planMittel.KidName && planMittel.Right.Length > 0 && !planMittel.ShowKid && planMittel.Title.Length > 0, planMittel.Title + "|" + planMittel.Right);
 
         // Text für die Sprachausgabe: alles, was das Bild zeigt
         string text = Karten.AltText(bauen("Stundenplan", "large"));

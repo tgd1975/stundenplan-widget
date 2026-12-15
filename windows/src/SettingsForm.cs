@@ -19,8 +19,16 @@ namespace StundenplanWidget
     public class DialogBase : Form
     {
         protected TableLayoutPanel table;
+        /// Faktor der Maße des Dialogs gegen 96 dpi und 9 pt: 1 bei 100 %, 1,5 bei 150 % Skalierung des Systems. Aus der Schrift abgeleitet, nicht aus
+        /// einer festen Zahl: ein Test kann so eine Skalierung nachstellen (größere Schrift), und die festen Pixelmaße des Dialogs wachsen mit.
+        protected readonly float Faktor;
+        /// Breite der Hinweise in Pixeln bei 100 %.
+        protected int HinweisBreite = 320;
 
-        protected DialogBase(string title)
+        protected DialogBase(string title) : this(title, 9f) { }
+
+        /// schriftPt: Größe der Schrift (9 pt); nur ein Test setzt eine andere, um eine höhere Skalierung des Systems nachzustellen.
+        protected DialogBase(string title, float schriftPt)
         {
             Text = title;
             FormBorderStyle = FormBorderStyle.FixedDialog;
@@ -28,23 +36,38 @@ namespace StundenplanWidget
             StartPosition = FormStartPosition.CenterScreen;
             ShowInTaskbar = true;
             AutoScaleMode = AutoScaleMode.Font;
-            Font = new Font("Segoe UI", 9f);
+            Font = new Font("Segoe UI", schriftPt);
+            float dpiFaktor = Font.GetHeight() / Font.GetHeight(96f);   // die Skalierung des Systems (GetHeight() nimmt die Auflösung des Bildschirms)
+            Faktor = dpiFaktor * schriftPt / 9f;
             AutoSize = true; AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            Padding = new Padding(12);
+            Padding = new Padding(U(12));
             try { Icon = WidgetApp.AppIcon(); } catch { }
-
-            table = new TableLayoutPanel();
-            table.ColumnCount = 3; table.AutoSize = true; table.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            table.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 320));
-            table.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
-            table.Dock = DockStyle.Fill;
+            table = NewTable();
         }
+
+        /// Ein Maß in Pixeln bei 100 % → Pixel dieses Dialogs.
+        protected int U(int px) { return (int)Math.Round(px * Faktor); }
+
+        /// Eine Tabelle aus Beschriftung | Feld | Knopf.
+        protected TableLayoutPanel NewTable()
+        {
+            var t = new TableLayoutPanel();
+            t.ColumnCount = 3; t.AutoSize = true; t.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, U(320)));
+            t.ColumnStyles.Add(new ColumnStyle(SizeType.AutoSize));
+            t.Dock = DockStyle.Fill;
+            return t;
+        }
+
+        /// Ob ein Dialog, der höher ist als der Bildschirm, rollbar wird (kleine Laptops) – der Einstellungsdialog hat Reiter und rollt nie.
+        protected virtual bool ScrollIfTooHigh { get { return true; } }
 
         /// Höher als der Bildschirm (kleine Laptops): rollbar statt abgeschnitten.
         protected override void OnLoad(EventArgs e)
         {
             base.OnLoad(e);
+            if (!ScrollIfTooHigh) return;
             Rectangle wa = Screen.FromPoint(Cursor.Position).WorkingArea;
             if (Height <= wa.Height - 20) return;
             Size pref = Size;
@@ -60,9 +83,9 @@ namespace StundenplanWidget
         protected static Button Btn(string s) { var b = new Button(); b.Text = s; b.AutoSize = true; b.Padding = new Padding(6, 1, 6, 1); return b; }
         protected static Label Lbl(string s) { var l = new Label(); l.Text = s; l.UseMnemonic = false; l.AutoSize = true; l.Anchor = AnchorStyles.Left; return l; }
         protected static CheckBox Chk(string s, bool v) { var c = new CheckBox(); c.Text = s; c.Checked = v; c.AutoSize = true; return c; }
-        protected static NumericUpDown Num(int min, int max, int v)
+        protected NumericUpDown Num(int min, int max, int v)
         {
-            var n = new NumericUpDown(); n.Minimum = min; n.Maximum = max; n.Value = Math.Min(max, Math.Max(min, v)); n.Width = 80;
+            var n = new NumericUpDown(); n.Minimum = min; n.Maximum = max; n.Value = Math.Min(max, Math.Max(min, v)); n.Width = U(80);
             return n;
         }
 
@@ -102,7 +125,7 @@ namespace StundenplanWidget
 
         protected void Hint(string s)
         {
-            var l = Lbl(s); l.ForeColor = SystemColors.GrayText; l.MaximumSize = new Size(320, 0);
+            var l = Lbl(s); l.ForeColor = SystemColors.GrayText; l.MaximumSize = new Size(U(HinweisBreite), 0);
             l.Margin = new Padding(3, 0, 3, 6);
             table.Controls.Add(l, 1, table.RowCount); table.SetColumnSpan(l, 2); table.RowCount++;
         }
@@ -117,7 +140,8 @@ namespace StundenplanWidget
         }
     }
 
-    /// „Zugänge & Einstellungen“: Liste der Zugänge, Kinder (Anzeigename, Geburtstag), Anzeige und Design.
+    /// „Zugänge & Einstellungen“ mit Reitern (wie am Mac und unter Linux): Zugänge, Widgets, Anordnung, Darstellung, Allgemein. Fest hoch, ohne
+    /// Rollen: auch bei 150 % Skalierung auf 1366 × 768 passt jeder Reiter auf den Bildschirm. Unter den Reitern stehen Abbrechen und Speichern.
     public class SettingsForm : DialogBase
     {
         public Config Result;
@@ -125,13 +149,28 @@ namespace StundenplanWidget
         public readonly Dictionary<string, AccountData> TestedData = new Dictionary<string, AccountData>();
         readonly Config work;
         readonly Dictionary<string, AccountData> states;
+        readonly List<Bildschirm> screens;
+        readonly TabControl tabs = new TabControl();
+        readonly List<TableLayoutPanel> pageTables = new List<TableLayoutPanel>();
         ListBox lAccounts, lKids, lWidgets;
         Button bAdd, bEdit, bRemove, bKid, bOk, bCancel, bAbout, bUp, bDown;
-        NumericUpDown nRefresh, nWidth, nOpacity, nOffset, nHeight, nColumns;
-        ComboBox cTheme, cDesign, cFest, cHeight, cLayout, cSide;
+        NumericUpDown nRefresh, nWidth, nOpacity, nOffset, nHeight, nColumns, nScale;
+        ComboBox cTheme, cDesign, cFest, cHeight, cLayout, cSide, cScreen;
+        Label lScreenMissing;
+        List<BildschirmWahl> screenChoices;
+        string missingScreen = "";   // der gemerkte Bildschirm, der nicht angeschlossen ist („Bildschirm 2 (nicht angeschlossen)“), sonst leer
         bool updating;
         CheckBox cShort, cTeacher, cAutostart;
         Label lStatus;
+
+        /// Die Reiter in dieser Reihenfolge (auf Linux, Mac und Windows gleich), mit den Titeln aus gemeinsam/texte.json.
+        public static string[] TabTitles()
+        {
+            return new string[] { Texte.EinstReiterZugaenge, Texte.EinstReiterWidgets, Texte.EinstReiterAnordnung, Texte.EinstReiterDarstellung, Texte.EinstReiterAllgemein };
+        }
+
+        /// Nach den Reitern ohne Rollen: Der Dialog rollt nie, er hat Reiter.
+        protected override bool ScrollIfTooHigh { get { return false; } }
 
         class AccountEntry
         {
@@ -151,74 +190,95 @@ namespace StundenplanWidget
             public override string ToString() { return Text; }
         }
 
-        public SettingsForm(Config c, Dictionary<string, AccountData> currentStates) : base(Texte.EinstFenstertitel)
+        public SettingsForm(Config c, Dictionary<string, AccountData> currentStates) : this(c, currentStates, null, 9f) { }
+
+        /// bildschirme: die Bildschirme für die Auswahl „Bildschirm“ (null: die des Systems). schriftPt: nur für Tests (150 % Skalierung nachstellen).
+        public SettingsForm(Config c, Dictionary<string, AccountData> currentStates, List<Bildschirm> bildschirme, float schriftPt = 9f)
+            : base(Texte.EinstFenstertitel, schriftPt)
         {
             work = c.Clone();
             states = currentStates;
+            screens = bildschirme ?? Monitore.Lese();
+            HinweisBreite = 440;   // die Hinweise stehen unter Feld und Knopf (zwei Spalten breit)
 
+            // ---- Zugänge
+            NewPage(Texte.EinstReiterZugaenge);
             Heading(Texte.EinstUeberschriftZugaenge);
-            lAccounts = new ListBox(); lAccounts.Height = 84; lAccounts.Dock = DockStyle.Fill; lAccounts.IntegralHeight = false;
+            lAccounts = new ListBox(); lAccounts.Height = U(64); lAccounts.Dock = DockStyle.Fill; lAccounts.IntegralHeight = false;
             var accButtons = new FlowLayoutPanel(); accButtons.FlowDirection = FlowDirection.TopDown; accButtons.WrapContents = false; accButtons.AutoSize = true; accButtons.Margin = new Padding(0);
             bAdd = Btn(Texte.EinstHinzufuegen); bEdit = Btn(Texte.EinstAendernTooltip); bRemove = Btn(Texte.EinstEntfernen);
-            foreach (var b in new[] { bAdd, bEdit, bRemove }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(110, 0); accButtons.Controls.Add(b); }
+            foreach (var b in new[] { bAdd, bEdit, bRemove }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(U(110), 0); accButtons.Controls.Add(b); }
             AddRow(Texte.EinstReiterZugaenge, lAccounts, accButtons);
             Hint(Texte.EinstZugaengeBeschreibung);
 
-            lKids = new ListBox(); lKids.Height = 64; lKids.Dock = DockStyle.Fill; lKids.IntegralHeight = false;
-            bKid = Btn(Texte.EinstAendernTooltip); bKid.MinimumSize = new Size(110, 0);
+            lKids = new ListBox(); lKids.Height = U(64); lKids.Dock = DockStyle.Fill; lKids.IntegralHeight = false;
+            bKid = Btn(Texte.EinstAendernTooltip); bKid.MinimumSize = new Size(U(110), 0);
             AddRow(Texte.EinstReiterKinder, lKids, bKid);
             Hint(Texte.EinstKinderBeschreibung);
 
-            Heading(Texte.EinstReiterWidgets);
-            lWidgets = new ListBox(); lWidgets.Height = 84; lWidgets.Dock = DockStyle.Fill; lWidgets.IntegralHeight = false;
+            // ---- Widgets
+            NewPage(Texte.EinstReiterWidgets);
+            lWidgets = new ListBox(); lWidgets.Height = U(76); lWidgets.Dock = DockStyle.Fill; lWidgets.IntegralHeight = false;
             var order = new FlowLayoutPanel(); order.FlowDirection = FlowDirection.TopDown; order.WrapContents = false; order.AutoSize = true; order.Margin = new Padding(0);
             bUp = Btn(Texte.EinstKnopfNachVorn); bDown = Btn(Texte.EinstKnopfNachHinten);
-            foreach (var b in new[] { bUp, bDown }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(110, 0); order.Controls.Add(b); }
+            foreach (var b in new[] { bUp, bDown }) { b.Dock = DockStyle.Top; b.MinimumSize = new Size(U(110), 0); order.Controls.Add(b); }
             var tips = new ToolTip();
             tips.SetToolTip(bUp, Texte.EinstNachVorn); tips.SetToolTip(bDown, Texte.EinstNachHinten);
             AddRow(Texte.EinstReiterWidgets, lWidgets, order);
             Hint(Texte.EinstWidgetsBeschreibung);
             cHeight = new ComboBox(); cHeight.DropDownStyle = ComboBoxStyle.DropDownList;
             cHeight.Items.AddRange(new object[] { Texte.EinstHoeheInhalt, Texte.EinstHoeheFest });
-            cHeight.Width = 200;
+            cHeight.Width = U(200);
             AddRow(Texte.EinstHoehe, cHeight, null);
             nHeight = Num(Config.MinHeight, Config.MaxHeight, Config.DefaultFixedHeight); nHeight.Increment = 10;
             AddRow(Texte.EinstHoeheFestPx, nHeight, null);
             Hint(Texte.EinstHoeheFestHinweis);
+            nScale = Num(Groesse.Min, Groesse.Max, Groesse.Standard); nScale.Increment = Groesse.Step;
+            AddRow(Texte.EinstGroesse, Pair(nScale, "%"), null);
+            Hint(Texte.EinstGroesseHinweis);
 
+            // ---- Anordnung
+            NewPage(Texte.EinstReiterAnordnung);
             Heading(Texte.EinstAnordnungTitel);
             cLayout = new ComboBox(); cLayout.DropDownStyle = ComboBoxStyle.DropDownList;
             foreach (string l in Arranger.Layouts) cLayout.Items.Add(Arranger.LayoutTitle(l));
             cLayout.SelectedIndex = Math.Max(0, Array.IndexOf(Arranger.Layouts, work.Layout));
-            cLayout.Width = 280;
+            cLayout.Width = U(280);
             AddRow(Texte.EinstAnordnung, cLayout, null);
             cSide = new ComboBox(); cSide.DropDownStyle = ComboBoxStyle.DropDownList;
-            foreach (string s in Arranger.Sides) cSide.Items.Add(Arranger.SideTitle(s));
+            foreach (string sd in Arranger.Sides) cSide.Items.Add(Arranger.SideTitle(sd));
             cSide.SelectedIndex = Math.Max(0, Array.IndexOf(Arranger.Sides, work.LayoutSide));
-            cSide.Width = 200;
+            cSide.Width = U(200);
             AddRow(Texte.EinstAusrichtung, cSide, null);
             nColumns = Num(1, 6, work.LayoutColumns); AddRow(Texte.EinstSpalten, Pair(nColumns, Texte.EinstSpaltenEinheit), null);
             Hint(Texte.EinstAnordnungBeschreibung + " " + Texte.EinstAnordnungZiehenHinweis);
+            cScreen = new ComboBox(); cScreen.DropDownStyle = ComboBoxStyle.DropDownList;
+            bool missing;
+            screenChoices = Bildschirme.Choices(screens, work.Screen, work.ScreenNr, out missing);
+            if (missing) missingScreen = work.Screen;
+            foreach (var wahl in screenChoices) cScreen.Items.Add(wahl);
+            cScreen.SelectedIndex = Math.Max(0, screenChoices.FindIndex(delegate (BildschirmWahl w) { return w.Key == work.Screen; }));
+            cScreen.Width = U(320);
+            AddRow(Texte.EinstBildschirm, cScreen, null);
+            Hint(Texte.EinstBildschirmHinweis);
+            lScreenMissing = Lbl(Texte.EinstBildschirmFehltHinweis); lScreenMissing.ForeColor = SystemColors.GrayText;
+            lScreenMissing.MaximumSize = new Size(U(HinweisBreite), 0); lScreenMissing.Margin = new Padding(3, 0, 3, 6); lScreenMissing.Visible = missing;
+            table.Controls.Add(lScreenMissing, 1, table.RowCount); table.SetColumnSpan(lScreenMissing, 2); table.RowCount++;
 
-            Heading(Texte.EinstReiterAnzeige);
-            nRefresh = Num(5, 240, work.RefreshMinutes); AddRow(Texte.EinstNeuLadenMinuten, nRefresh, null);
+            // ---- Darstellung
+            NewPage(Texte.EinstReiterDarstellung);
             cTheme = new ComboBox(); cTheme.DropDownStyle = ComboBoxStyle.DropDownList;
             cTheme.Items.AddRange(new object[] { Texte.EinstGrunddesignSystem, Texte.EinstGrunddesignDunkel, Texte.EinstGrunddesignHell });
             cTheme.SelectedIndex = work.Theme == "dark" ? 1 : work.Theme == "light" ? 2 : 0;
-            cTheme.Width = 200;
+            cTheme.Width = U(200);
             AddRow(Texte.EinstGrunddesign, cTheme, null);
-            nWidth = Num(Config.MinWidth, Config.MaxWidth, work.DefaultWidth); AddRow(Texte.EinstBreiteNeuerWidgets, Pair(nWidth, Texte.EinstEinheitPixel), null);
             nOpacity = Num(40, 100, work.OpacityPercent); AddRow(Texte.EinstDeckkraft, Pair(nOpacity, "%"), null);
-            cShort = Chk(Texte.EinstKuerzelStattNamen, work.ShortNames); AddRow("", cShort, null);
-            cTeacher = Chk(Texte.EinstLehrkraftAnzeigen, work.ShowTeacher); AddRow("", cTeacher, null);
-            cAutostart = Chk(Texte.EinstAutostart, Config.AutostartEnabled); AddRow("", cAutostart, null);
-
             Heading(Texte.EinstDesign);
             cDesign = new ComboBox(); cDesign.DropDownStyle = ComboBoxStyle.DropDownList;
             cDesign.Items.AddRange(new object[] { Texte.DesignStandard, Texte.DesignSaisonal });
             cDesign.Items.AddRange(Feste.ColorThemeNames);
             cDesign.SelectedIndex = Math.Max(0, Array.IndexOf(Feste.Designs, work.Design));
-            cDesign.Width = 200;
+            cDesign.Width = U(200);
             AddRow(Texte.EinstDesign, cDesign, null);
 
             Heading(Texte.EinstFesteTitel);
@@ -227,18 +287,37 @@ namespace StundenplanWidget
             cFest.Items.Add(Texte.EinstFestKeines);
             foreach (string f in Feste.Festivals) cFest.Items.Add(Feste.FestivalName(f));
             cFest.SelectedIndex = Array.IndexOf(Feste.Festivals, work.Festival) + 1;
-            cFest.Width = 280;
+            cFest.Width = U(280);
             AddRow(Texte.EinstFest, cFest, null);
-            nOffset = Num(-2, 2, work.IslamicOffset); nOffset.Width = 60;
+            nOffset = Num(-2, 2, work.IslamicOffset); nOffset.Width = U(60);
             AddRow(Texte.EinstRamadanVerschieben, nOffset, null);
             Hint(Texte.EinstRamadanHinweis);
 
-            lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(500, 0); lStatus.Padding = new Padding(0, 8, 0, 0);
+            // ---- Allgemein
+            NewPage(Texte.EinstReiterAllgemein);
+            Heading(Texte.EinstReiterAnzeige);
+            nRefresh = Num(5, 240, work.RefreshMinutes); AddRow(Texte.EinstNeuLadenMinuten, nRefresh, null);
+            nWidth = Num(Config.MinWidth, Config.MaxWidth, work.DefaultWidth); AddRow(Texte.EinstBreiteNeuerWidgets, Pair(nWidth, Texte.EinstEinheitPixel), null);
+            cShort = Chk(Texte.EinstKuerzelStattNamen, work.ShortNames); AddRow("", cShort, null);
+            cTeacher = Chk(Texte.EinstLehrkraftAnzeigen, work.ShowTeacher); AddRow("", cTeacher, null);
+            cAutostart = Chk(Texte.EinstAutostart, Config.AutostartEnabled); AddRow("", cAutostart, null);
+            bAbout = Btn(Texte.EinstInfo); bAbout.MinimumSize = new Size(U(110), 0);
+            AddRow("", bAbout, null);
+
+            // ---- Reiter, Meldung und Knöpfe
+            foreach (var t in pageTables) t.Dock = DockStyle.Top;
+            var main = new TableLayoutPanel();
+            main.ColumnCount = 1; main.AutoSize = true; main.AutoSizeMode = AutoSizeMode.GrowAndShrink; main.Dock = DockStyle.Fill;
+            tabs.Dock = DockStyle.Top;
+            main.Controls.Add(tabs, 0, 0);
+            lStatus = new Label(); lStatus.UseMnemonic = false; lStatus.AutoSize = true; lStatus.MaximumSize = new Size(U(500), 0); lStatus.Padding = new Padding(0, U(8), 0, 0);
             lStatus.ForeColor = ColorTranslator.FromHtml(Brand.CancelLight);
-            AddWide(lStatus);
-            bCancel = Btn(Texte.EinstAbbrechen); bOk = Btn(Texte.Speichern); bAbout = Btn(Texte.EinstInfo);
-            AddWide(ButtonRow(bCancel, bOk, bAbout));
-            Controls.Add(table);
+            main.Controls.Add(lStatus, 0, 1);
+            bCancel = Btn(Texte.EinstAbbrechen); bOk = Btn(Texte.Speichern);
+            main.Controls.Add(ButtonRow(bCancel, bOk), 0, 2);
+            main.RowCount = 3;
+            table = main;
+            Controls.Add(main);
 
             AcceptButton = bOk; CancelButton = bCancel;
             bCancel.DialogResult = DialogResult.Cancel;
@@ -259,8 +338,50 @@ namespace StundenplanWidget
             bDown.Click += delegate { MoveWidget(1); };
             cHeight.SelectedIndexChanged += delegate { SetHeight(); };
             nHeight.ValueChanged += delegate { SetHeight(); };
+            nScale.ValueChanged += delegate { SetHeight(); };
             cLayout.SelectedIndexChanged += delegate { UpdateButtons(); };
+            cScreen.SelectedIndexChanged += delegate { var w = cScreen.SelectedItem as BildschirmWahl; lScreenMissing.Visible = w != null && w.Key.Length > 0 && w.Key == missingScreen; };
             FillLists();
+        }
+
+        /// Ein neuer Reiter mit eigener Tabelle; die Zeilen der folgenden AddRow, Heading und Hint kommen hinein.
+        void NewPage(string title)
+        {
+            var page = new TabPage(title);
+            page.UseVisualStyleBackColor = true;
+            page.Padding = new Padding(U(10));
+            table = NewTable();
+            table.Dock = DockStyle.Top;
+            page.Controls.Add(table);
+            pageTables.Add(table);
+            tabs.TabPages.Add(page);
+        }
+
+        /// Die Reiter, nur für Tests und Bilder.
+        public TabControl Reiter { get { return tabs; } }
+
+        /// Der Reiter ist so hoch wie der höchste Inhalt (der Dialog wechselt beim Reiterwechsel nicht seine Größe) und so breit wie der breiteste;
+        /// Fenster und Mitte werden danach angepasst. Nach dem Anlegen des Fensters, weil erst dann der Rand des Reiters feststeht.
+        void SizeTabs()
+        {
+            int w = 0, h = 0;
+            foreach (var t in pageTables)
+            {
+                Size pref = t.GetPreferredSize(Size.Empty);
+                w = Math.Max(w, pref.Width); h = Math.Max(h, pref.Height);
+            }
+            // Rand und Leiste des Reiters: gemessen, mindestens so viel wie üblich (die Leiste ist etwa 26 px hoch, der Rand 4 px)
+            Size extra = tabs.Size - tabs.DisplayRectangle.Size;
+            extra = new Size(Math.Max(extra.Width, U(10)), Math.Max(extra.Height, U(34)));
+            Size want = new Size(w + 2 * U(10) + extra.Width, h + 2 * U(10) + extra.Height);
+            tabs.MinimumSize = tabs.MaximumSize = tabs.Size = want;
+        }
+
+        protected override void OnLoad(EventArgs e)
+        {
+            SizeTabs();
+            base.OnLoad(e);
+            CenterToScreen();
         }
 
         protected override void OnShown(EventArgs e)
@@ -294,6 +415,13 @@ namespace StundenplanWidget
             return w.ChildKey;
         }
 
+        /// Eine Zeile der Liste: Art – Kind · Höhe · Größe.
+        string WidgetText(WidgetDef w)
+        {
+            return Texte.EinstWidgetTitel(Config.KindTitle(w.Kind), KidText(w)) + "  ·  " + (w.Height > 0 ? Texte.EinstWidgetHoehePx(w.Height) : Texte.EinstWidgetHoeheInhalt)
+                 + (w.Scale == Groesse.Standard ? "" : "  ·  " + Texte.EinstGroesseProzent(w.Scale));   // „· N %“ nur bei einer anderen Größe als 100 (wie Linux)
+        }
+
         void FillWidgets()
         {
             int sel = lWidgets.SelectedIndex;
@@ -303,7 +431,7 @@ namespace StundenplanWidget
             {
                 var e = new WidgetEntry();
                 e.W = w;
-                e.Text = Texte.EinstWidgetTitel(Config.KindTitle(w.Kind), KidText(w)) + "  ·  " + (w.Height > 0 ? Texte.EinstWidgetHoehePx(w.Height) : Texte.EinstWidgetHoeheInhalt);
+                e.Text = WidgetText(w);
                 lWidgets.Items.Add(e);
             }
             if (lWidgets.Items.Count > 0) lWidgets.SelectedIndex = Math.Max(0, Math.Min(lWidgets.Items.Count - 1, sel));
@@ -319,6 +447,7 @@ namespace StundenplanWidget
             updating = true;
             cHeight.SelectedIndex = e != null && e.W.Height > 0 ? 1 : 0;
             nHeight.Value = e != null && e.W.Height > 0 ? Math.Min(Config.MaxHeight, Math.Max(Config.MinHeight, e.W.Height)) : Config.DefaultFixedHeight;
+            nScale.Value = e != null ? e.W.Scale : Groesse.Standard;
             updating = false;
             UpdateButtons();
         }
@@ -329,9 +458,11 @@ namespace StundenplanWidget
             var e = lWidgets.SelectedItem as WidgetEntry;
             if (e == null) return;
             e.W.Height = cHeight.SelectedIndex == 1 ? (int)nHeight.Value : 0;
+            e.W.Scale = Groesse.Norm((double)nScale.Value);   // 82 wird 80: auf den nächsten Fünfer, wie beim Lesen der Einstellung
             int i = lWidgets.SelectedIndex;
             updating = true;
-            e.Text = Texte.EinstWidgetTitel(Config.KindTitle(e.W.Kind), KidText(e.W)) + "  ·  " + (e.W.Height > 0 ? Texte.EinstWidgetHoehePx(e.W.Height) : Texte.EinstWidgetHoeheInhalt);
+            if (nScale.Value != e.W.Scale) nScale.Value = e.W.Scale;
+            e.Text = WidgetText(e.W);
             lWidgets.Items[i] = e;   // Text neu lesen
             updating = false;
             UpdateButtons();
@@ -391,6 +522,7 @@ namespace StundenplanWidget
             bDown.Enabled = wi >= 0 && wi < lWidgets.Items.Count - 1;
             cHeight.Enabled = lWidgets.SelectedItem != null;
             nHeight.Enabled = lWidgets.SelectedItem != null && cHeight.SelectedIndex == 1;
+            nScale.Enabled = lWidgets.SelectedItem != null;
             cSide.Enabled = cLayout.SelectedIndex > 0;
             nColumns.Enabled = cLayout.SelectedIndex > 0 && Arranger.Layouts[cLayout.SelectedIndex] == "block";
             nOffset.Enabled = cFest.SelectedIndex > 0 && Feste.Festivals[cFest.SelectedIndex - 1] == "ramadan";
@@ -460,6 +592,9 @@ namespace StundenplanWidget
             work.Layout = Arranger.Layouts[Math.Max(0, cLayout.SelectedIndex)];
             work.LayoutSide = Arranger.Sides[Math.Max(0, cSide.SelectedIndex)];
             work.LayoutColumns = (int)nColumns.Value;
+            var wahl = cScreen.SelectedItem as BildschirmWahl;
+            work.Screen = wahl != null ? wahl.Key : "";
+            work.ScreenNr = wahl != null && wahl.Key.Length > 0 ? wahl.Number : 0;   // die Nummer nur als Hinweis für „Bildschirm 2 (nicht angeschlossen)“
             Result = work;
             DialogResult = DialogResult.OK;
             Close();

@@ -1,7 +1,6 @@
 ﻿using System;
 using System.IO;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -15,9 +14,6 @@ namespace StundenplanWidget
 {
     static class Program
     {
-        [DllImport("user32.dll")]
-        static extern bool SetProcessDPIAware();
-
         /// Argument, mit dem Windows das Programm für das Widget-Board startet (Paket/AppxManifest: com:ExeServer).
         public const string ComArgument = "-RegisterProcessAsComServer";
         const string ZeigenName = "Local\\StundenplanWidget.Zeigen", FensterName = "Local\\StundenplanWidget.Fenster";
@@ -29,8 +25,10 @@ namespace StundenplanWidget
         [STAThread]
         static void Main(string[] args)
         {
+            // Per-Monitor-DPI v2 (GU-8): jeder Bildschirm hat seinen eigenen Maßstab, die Widgets rechnen mit dem des Bildschirms, auf dem sie stehen
+            // (Monitore.cs, WidgetForm). Vor dem ersten Fenster; gelingt es nicht (ältere Windows-Version), bleibt der Maßstab des Systems.
             if (Environment.OSVersion.Platform == PlatformID.Win32NT)
-                try { SetProcessDPIAware(); } catch { }
+                try { Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); } catch { }
             bool fromBoard = Array.IndexOf(args, ComArgument) >= 0;
 #if !ANBIETER
             if (fromBoard) return;   // nur das Paket hat einen Anbieter für das Board; die ZIP-Fassung hätte mit dem Argument kein Fenster und keinen Zweck

@@ -302,9 +302,16 @@ Ecken gingen nur mit einem Fenster mit Alphakanal (`UpdateLayeredWindow`), das i
 es bei eckigen Fenstern; was Windows 11 an Ecken selbst zeichnet, ist nicht geprüft.
 
 **Plattformgrenze Windows, Karten im Widget-Board:** Das Bild der Karte nimmt dieselben Werte (Farben, Radien der Zeilen, Abstände).
-Den Rand, die Ecken und den Kopf mit Name und Symbol zeichnet Windows. In der Größe „klein“ ist die Schrift 70 % der normalen
-(Schriftgrößen und Abstände wachsen und schrumpfen gemeinsam), damit Jetzt und Dann hineinpassen; der Kopf des Bildes (Titel, Datum),
-der Stand und der Schmuck entfallen, damit der Platz dem Inhalt bleibt.
+Den Rand, die Ecken und den Kopf mit Name und Symbol zeichnet Windows. Schrift und Maße der Karte sind ein Anteil der normalen
+(Schriftgrößen, Zeilenhöhen und Abstände wachsen und schrumpfen gemeinsam; das Bild ist doppelt so dicht gezeichnet): **klein 70 %**,
+**mittel und groß 80 %**. Bei 80 % ist das Fach 12 epx hoch wie bei den iPhone-Widgets, und die längste Zeile des Stundenplans (Fach,
+Marke, Raum) passt in mittel (268 epx) ohne Kürzen. In „klein“ entfallen der Kopf des Bildes (Titel, Datum), der Stand und der Schmuck, damit der
+Platz dem Inhalt bleibt, und die Zeilen sind kürzer, nach dem Vorbild von `nextSmall` am iPhone: bei „Nächste Stunde“ steht in
+Zeile 1 das Fach (fett) und rechts der Raum, in Zeile 2 das Wort und die Zeit in Kürze („Jetzt · bis 10:35“, „Dann · ✗ Entfall“, ⇄ mit
+Änderung), ohne Lehrkraft und ohne „3. Stunde, …“; die Pause steht in einer Zeile („Pause bis 09:50“). Stundenplan, Tests und
+Hausübungen zeigen in klein den Beginn statt „von–bis“, keine Lehrkraft und keine Detailzeile. In „mittel“ zeigen Klassenbuch,
+Abwesenheiten, Mitteilungen und Übersicht nur die Titelzeile (keine Detailzeile, wie Hausübungen), und das Kind steht in der Titelzeile
+rechts statt in einer eigenen Zeile.
 In allen Größen steht der Name der Art (zum Beispiel „Tests“) nur im Kopf der Karte, den Windows zeichnet, nicht noch einmal im
 Bild; der Stundenplan behält „Heute“ oder „Morgen“. Die Pfeile zum Wechseln des Kindes sind die Knöpfe der Karte, im Bild
 stehen nur der Name und „1/2“.

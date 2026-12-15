@@ -99,7 +99,9 @@ namespace StundenplanWidget
     public class NextLine
     {
         public string Label = "", Subject = "", Teacher = "", Room = "", When = "", Change = "";
-        public bool IsNow, Strike;
+        /// Zeit in Kürze für die kleine Karte (wie `whenShort` am iPhone): bei „Jetzt“ „bis 10:35“, sonst wie When.
+        public string WhenShort = "";
+        public bool IsNow, Strike, IsPause;
         public Tone Bar = Tone.None, LabelTone = Tone.Muted, SubjectTone = Tone.Ink, RoomTone = Tone.Muted, ChangeTone = Tone.Change;
     }
 
@@ -319,13 +321,14 @@ namespace StundenplanWidget
                 l.Label = r.Label;
                 l.IsNow = r.Key == "now";
                 l.LabelTone = Tone.Muted;   // „Jetzt“ gedämpft wie „Dann“, „Danach“ und „Pause“
-                if (r.Key == "pause") { l.Subject = r.When; l.SubjectTone = Tone.Muted; b.Next.Add(l); continue; }   // die Pause: nur „bis 09:50“ in der ersten Zeile
+                if (r.Key == "pause") { l.IsPause = true; l.Subject = r.When; l.SubjectTone = Tone.Muted; b.Next.Add(l); continue; }   // die Pause: nur „bis 09:50“ in der ersten Zeile
                 bool changed = r.Sign.Length > 0 && !r.Strike;
                 l.Subject = r.Subject;
                 l.Strike = r.Strike;
                 l.SubjectTone = r.Strike ? Tone.Cancel : Tone.Ink;
                 l.Teacher = cfg.ShowTeacher && !r.Strike ? r.Teacher : "";
                 l.When = r.When;
+                l.WhenShort = r.Key == "now" ? Texte.NaechsteBis(Timetable.Hhmm(r.End)) : r.When;
                 l.ChangeTone = Tone.Change;
                 if (r.Strike)
                 {

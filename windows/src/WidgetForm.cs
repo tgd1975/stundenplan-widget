@@ -12,7 +12,7 @@ namespace StundenplanWidget
         readonly WidgetApp app;
         public readonly WidgetDef Def;
         public bool AllowClose;
-        readonly Painter painter;
+        Painter painter;   // zeichnet in Maßstab des Bildschirms und Größe des Widgets; wird neu gebaut, wenn sich eines davon ändert (UseScale)
         bool dragging, moved, resizing;
         Point dragStart, formStart;
         int widthStart;
@@ -28,9 +28,7 @@ namespace StundenplanWidget
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.Manual;
             SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.ResizeRedraw, true);
-            float scale;
-            using (var g = CreateGraphics()) scale = g.DpiX / 96f;
-            painter = new Painter(app.Board, def, scale, 100);
+            painter = NewPainter(Groesse.Standard);   // vorläufig; ApplyConfig wählt den Maßstab des Bildschirms, auf dem das Fenster steht
 
             menu = new ContextMenuStrip();
             menu.Items.Add("…");
@@ -40,6 +38,45 @@ namespace StundenplanWidget
         }
 
         int S(float v) { return painter.S(v); }
+
+        // ------------------------------------------------------------ Maßstab und Größe (GU-8)
+        Painter NewPainter(int percent)
+        {
+            var p = new Painter(app.Board, Def, percent / 100f, Def.Scale);
+            p.UpdateTheme(DateTime.Now, Config.WindowsUsesLightTheme());
+            return p;
+        }
+
+        /// Der Maßstab des Bildschirms, auf dem das Fenster steht, in Prozent (aus seiner DPI, Per-Monitor-DPI).
+        public int ScalePercent { get { return painter.ScalePercent; } }
+
+        /// Größe des Widgets in Prozent, mit der gerade gezeichnet wird.
+        public int DrawnSize { get { return painter.Size; } }
+
+        /// Ab jetzt mit diesem Maßstab und der Größe des Widgets (Def.Scale) zeichnen und messen; baut den Painter nur neu, wenn sich etwas ändert.
+        void UseScale(int percent)
+        {
+            if (painter != null && painter.ScalePercent == percent && painter.Size == Def.Scale) return;
+            var old = painter;
+            painter = NewPainter(percent);
+            if (old != null) { painter.KidIndex = old.KidIndex; old.Dispose(); }
+            if (BackColor != painter.BackColor) BackColor = painter.BackColor;
+        }
+
+        /// Fenstergröße, die dieses Widget auf einem Bildschirm mit diesem Maßstab hätte (für die Anordnung auf einem anderen Bildschirm).
+        public Size SizeAt(int percent)
+        {
+            if (painter.ScalePercent == percent && painter.Size == Def.Scale) return ClientSize;
+            using (var p = new Painter(app.Board, Def, percent / 100f, Def.Scale))
+            using (var bmp = new Bitmap(1, 1))
+            using (var g = Graphics.FromImage(bmp))
+            {
+                p.KidIndex = painter.KidIndex;
+                p.UpdateTheme(DateTime.Now, Config.WindowsUsesLightTheme());
+                int w = p.Window(Def.Width);
+                return new Size(w, p.Measure(g, w));
+            }
+        }
 
         // ------------------------------------------------------------ Fenster
         protected override CreateParams CreateParams
@@ -94,31 +131,40 @@ namespace StundenplanWidget
             Opacity = app.Cfg.OpacityPercent / 100.0;
             TopMost = Def.TopMost;
             UpdateTheme(DateTime.Now);
+            // Auf welchem Bildschirm das Fenster steht, bestimmt den Maßstab: der gespeicherte Platz, sonst der gewählte Bildschirm (neue Widgets)
+            // oder der Hauptbildschirm (der Bildschirm ist weg).
+            bool saved = Def.X != int.MinValue;
+            Point p = saved ? new Point(Def.X, Def.Y) : Point.Empty;
+            UseScale(saved ? app.ScaleAt(new Box(p.X + 40, p.Y + 10, 0, 0)) : app.TargetMonitor().Scale);   // vorläufig, bis die Größe bekannt ist
             UpdateSize();
-            Point p;
-            if (Def.X == int.MinValue || !OnSomeScreen(new Point(Def.X, Def.Y)))
+            if (saved && !app.OnAnyScreen(new Box(p.X, p.Y, Width, Height))) saved = false;   // der Bildschirm ist weg: Hauptbildschirm
+            if (!saved)
             {
-                Rectangle wa = Screen.PrimaryScreen.WorkingArea;
-                p = new Point(wa.Right - Width - S(Arranger.Edge), wa.Top + S(Arranger.Edge));
+                Bildschirm home = Def.X == int.MinValue ? app.TargetMonitor() : app.MainMonitor();
+                UseScale(home.Scale);
+                UpdateSize();
+                int edge = Groesse.Scaled(Arranger.Edge, home.Scale);
+                p = new Point(home.WorkArea.Right - Width - edge, home.WorkArea.Y + edge);
             }
-            else p = new Point(Def.X, Def.Y);
             Location = p;
             Invalidate();
-        }
-
-        static bool OnSomeScreen(Point p)
-        {
-            foreach (var s in Screen.AllScreens)
-                if (s.WorkingArea.Contains(new Point(p.X + 40, p.Y + 10))) return true;
-            return false;
         }
 
         /// Nach neuen Daten, Kindwechsel, Zeitablauf: Design und Höhe neu bestimmen, neu zeichnen.
         public void Reflow()
         {
+            UseScale(app.ScaleAt(new Box(Left, Top, Width, Height)));   // auf einen anderen Bildschirm gezogen: dessen Maßstab
             UpdateTheme(DateTime.Now);
             UpdateSize();
             Invalidate();
+        }
+
+        /// Das Fenster kam auf einen Bildschirm mit anderer DPI (Per-Monitor-DPI v2): mit dessen Maßstab neu zeichnen und messen. Nach der
+        /// Anpassung durch Windows, damit die genaue Größe (einmal gerundet) bleibt und die Anordnung nachrückt.
+        protected override void OnDpiChanged(DpiChangedEventArgs e)
+        {
+            base.OnDpiChanged(e);
+            try { BeginInvoke((MethodInvoker)delegate { Reflow(); app.ArrangeAll(); }); } catch (InvalidOperationException) { }
         }
 
         /// Nach einer Änderung des eigenen Inhalts (Kind, Bereiche): neu zeichnen, und weil das Widget dabei
@@ -137,18 +183,25 @@ namespace StundenplanWidget
 
         void UpdateSize()
         {
-            int w = S(Def.Width);
+            int w = painter.Window(Def.Width);
             if (ClientSize.Width != w) ClientSize = new Size(w, Math.Max(ClientSize.Height, S(80)));
             int h;
             using (var g = CreateGraphics()) h = painter.Measure(g, w);
             if (ClientSize.Height != h) ClientSize = new Size(w, h);
         }
 
-        /// Für die Anordnung: an diese Stelle setzen und merken.
-        public void MoveTo(Point p)
+        /// Für die Anordnung: an diese Stelle setzen und merken. percent: der Maßstab des Bildschirms, auf dem sie liegt; das Fenster bekommt
+        /// seine Größe dort mit, damit es beim Wechsel des Bildschirms nicht erst mit dem alten Maßstab erscheint.
+        public void MoveTo(Point p, int percent)
         {
             Def.X = p.X; Def.Y = p.Y;
-            if (Location != p) Location = p;
+            UseScale(percent);
+            using (var g = CreateGraphics())
+            {
+                int w = painter.Window(Def.Width);
+                int h = painter.Measure(g, w);
+                if (Location != p || ClientSize != new Size(w, h)) { Location = p; ClientSize = new Size(w, h); }
+            }
         }
 
         /// Gerade mit der Maus gezogen oder in der Breite geändert – dann nicht anordnen.
@@ -156,7 +209,7 @@ namespace StundenplanWidget
 
         public void BringToView()
         {
-            if (!OnSomeScreen(Location)) { Def.X = int.MinValue; ApplyConfig(); }
+            if (!app.OnAnyScreen(new Box(Left, Top, Width, Height))) { Def.X = int.MinValue; ApplyConfig(); }
             Show();
             if (Def.TopMost) Activate();
             else { TopMost = true; TopMost = false; }   // kurz nach vorn holen, damit man es findet
@@ -250,6 +303,12 @@ namespace StundenplanWidget
             top.Checked = Def.TopMost;
             top.Click += delegate { Def.TopMost = !Def.TopMost; app.SaveConfig(); ApplyConfig(); };
             menu.Items.Add(top);
+            menu.Items.Add(Texte.MenueGroesser, null, delegate { SetScale(Groesse.Bigger(Def.Scale)); });
+            menu.Items.Add(Texte.MenueKleiner, null, delegate { SetScale(Groesse.Smaller(Def.Scale)); });
+            var standard = new ToolStripMenuItem(Texte.MenueGroesse100);
+            standard.Checked = Def.Scale == Groesse.Standard;
+            standard.Click += delegate { SetScale(Groesse.Standard); };
+            menu.Items.Add(standard);
             menu.Items.Add(Texte.EinstWidgetEntfernen, null, delegate { app.RemoveWidget(this); });
             menu.Items.Add(new ToolStripSeparator());
             app.AddGlobalItems(menu.Items, this);
@@ -268,6 +327,14 @@ namespace StundenplanWidget
                 sub.DropDownItems.Add(it);
             }
             return sub;
+        }
+
+        /// Größe in Prozent (70 bis 130): neu zeichnen, die anderen rücken nach.
+        public void SetScale(int percent)
+        {
+            Def.Scale = Groesse.Norm((double)percent);
+            app.SaveConfig();
+            ReflowAndArrange();
         }
 
         void SetChild(string key)

@@ -112,6 +112,8 @@ partial class T
         Section("Anordnung", Arranging);
         Section("Feste Höhe", FixedHeight);
         Section("Anordnung: Einstellungen", LayoutConfig);
+        Section("Gemeinsame Fälle: Größe und Bildschirme (GU-8)", CommonScreens);
+        Section("Größe und Bildschirme: Mitte, Auswahl", CenterAndChoices);
         Section("Info", About);
         Section("Fehlerprotokoll (SI-7)", ErrorLogTests);
         Section("Verbindungstest: Einzahl", SummaryTests);
@@ -140,6 +142,8 @@ partial class T
         Section("Lücken: Klassen- und Schulsuche (GU-11)", SucheRandfaelle);
 #if !NUR_KERN
         Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
+        Section("Größe: Widget bei 80, 100 und 130 % und mit dem Maßstab des Bildschirms (GU-8)", GroessePainter);
+        Section("Größe und Bildschirme: Fenster, Anordnung und Menü (GU-8)", GroesseProgramm);
         Section("Bildschirmfotos: Desktop nur in der CI", DesktopRegeln);
         Section("Bildschirmfotos: Einstellungen und Menü", Bildschirmfotos);
         Section("Karten: Bilder je Art und Größe, hell und dunkel", KartenBilderZeichnen);

@@ -36,6 +36,8 @@ namespace StundenplanWidget
         public readonly float Scale;
         /// Größe des Widgets in Prozent (100 = normal), vom Aufrufer: Schrift, Maße und Abstände wachsen gemeinsam mit.
         public readonly int Size;
+        /// Der Maßstab des Bildschirms in ganzen Prozent (150 = 144 dpi), so wie ihn Groesse.WindowScaled rechnet.
+        public readonly int ScalePercent;
         int width = 300;
         Font fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow;
         readonly Dictionary<string, Font> symbolFonts = new Dictionary<string, Font>();   // Zeilensymbole je Zeichen, mit eigener Größe
@@ -67,6 +69,7 @@ namespace StundenplanWidget
             Def = def;
             Scale = scale;
             Size = size;
+            ScalePercent = (int)Math.Round(scale * 100f);
 
             // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, abschnitt, klein, stand, pill
             fTitle = F("Segoe UI", Gestalt.TitelPt, FontStyle.Bold);
@@ -104,11 +107,17 @@ namespace StundenplanWidget
             return f;
         }
 
-        /// Schrift in der Größe des Widgets (pt aus tokens.json mal Größe in Prozent).
-        Font F(string family, float pt, FontStyle style = FontStyle.Regular) { return new Font(family, Size == 100 ? pt : pt * Size / 100f, style); }
+        /// Schrift in der Größe des Widgets: pt aus tokens.json (px × 0,75) mal Maßstab des Bildschirms mal Größe in Prozent, in Pixeln. Die Einheit
+        /// Pixel macht die Schrift (und Font.Height) unabhängig von der DPI des Graphics: dasselbe Widget hat auf einer Bitmap, in einem Fenster
+        /// auf einem 100-%-Bildschirm und in einem auf einem 150-%-Bildschirm dieselben Maße (Per-Monitor-DPI, GU-8); bei 100 % und Größe 100
+        /// ist es dieselbe Schrift wie bisher (12 px für 9 pt).
+        Font F(string family, float pt, FontStyle style = FontStyle.Regular) { return new Font(family, pt * 96f / 72f * Factor, style, GraphicsUnit.Pixel); }
 
-        /// Pixel dieses Widgets: Maß aus tokens.json mal Skalierung des Bildschirms mal Größe in Prozent.
-        public int S(float v) { return (int)Math.Round(v * Factor); }
+        /// Pixel dieses Widgets: Maß aus tokens.json mal Skalierung des Bildschirms mal Größe in Prozent, ab .5 aufwärts gerundet (Groesse.Round).
+        public int S(float v) { return Groesse.Round(v * (double)Scale * Size / 100.0); }
+
+        /// Breite oder Höhe des Fensters aus einem Grundwert (Breite, feste Höhe): einmal gerundet (Groesse.WindowScaled), nicht Größe und Maßstab einzeln.
+        public int Window(int baseValue) { return Groesse.WindowScaled(baseValue, Size, ScalePercent); }
 
         /// Skalierung und Größe zusammen.
         public float Factor { get { return Size == 100 ? Scale : Scale * Size / 100f; } }
@@ -143,7 +152,7 @@ namespace StundenplanWidget
             int h = Render(g, false);
             if (Def.Height > 0)
             {
-                int target = S(Def.Height);
+                int target = Window(Def.Height);
                 if (h > target)
                 {
                     h = FitFixed(g, h, target);
@@ -441,10 +450,10 @@ namespace StundenplanWidget
             if (noTitle) { headerRect = new Rectangle(0, 0, W, y); y += S(klein ? 1 : 2); }
             else
             {
-                headerRect = new Rectangle(0, 0, W, y + S(4));
-                y += S(4);
+                headerRect = new Rectangle(0, 0, W, y + S(klein ? 2 : 4));
+                y += S(klein ? 2 : 4);
                 if (draw) using (var p = new Pen(C(pal.Line))) g.DrawLine(p, pad, y, W - pad, y);
-                y += S(6);
+                y += S(klein ? 3 : 6);
             }
 
             // ---- Inhalt
@@ -602,6 +611,7 @@ namespace StundenplanWidget
                 if (draw) DrawT(g, b.NextHead, fName, C(pal.Ink), new Rectangle(pad + S(2), y + S(1), inner - S(2), fName.Height), TextFormatFlags.Left);
                 y += headH;
             }
+            if (Karte == Karten.Klein) return RenderNextKlein(g, draw, b, y, W, pad, inner);
             int x = pad + S(2), right = W - pad;
             int colL = 0;
             foreach (var l in b.Next) colL = Math.Max(colL, TextW(g, l.Label, fSmall));
@@ -639,6 +649,52 @@ namespace StundenplanWidget
                     {
                         if (l.When.Length > 0) { DrawT(g, l.When, fSmall, Tn(Tone.Muted), new Rectangle(xs, dy, right - xs, l2), TextFormatFlags.Left); dy += l2; }
                         if (l.Change.Length > 0) DrawT(g, l.Change, fSmall, Tn(l.ChangeTone), new Rectangle(xs, dy, right - xs, l2), TextFormatFlags.Left);
+                    }
+                }
+                y += h;
+            }
+            pendingExtra = 0;
+            return MoreLine(g, draw, y, pad, inner);
+        }
+
+        /// Kleine Karte „Nächste Stunde“ nach dem Vorbild von `nextSmall` am iPhone: Zeile 1 Fach (fett) und rechts der Raum, Zeile 2 Wort, Zeit in
+        /// Kürze und Änderung („Jetzt · bis 10:35“, „Dann · ✗ Entfall“), ohne Lehrkraft und ohne die Zeile „3. Stunde, …“. Die Pause steht in einer
+        /// Zeile („Pause bis 09:50“). Der Inhalt hat Vorrang vor der Fehlerzeile (Measure).
+        int RenderNextKlein(Graphics g, bool draw, Block b, int y, int W, int pad, int inner)
+        {
+            int x = pad + S(2), right = W - pad, l1 = fSubject.Height, l2 = fSmall.Height;
+            foreach (var l in b.Next)
+            {
+                int h = l.IsPause ? l1 + S(6) : l1 + l2 + S(6);   // knapp: zwei Zeilen und Abstand, damit Jetzt und Dann in die kleine Karte passen
+                if (!TakeEntry(h)) continue;
+                if (draw)
+                {
+                    if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));
+                    if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
+                    if (l.IsPause)
+                    {
+                        DrawT(g, l.Label + " " + l.Subject, fSubject, Tn(Tone.Muted), new Rectangle(x, y + (h - l1) / 2, right - x, l1), TextFormatFlags.Left);
+                    }
+                    else
+                    {
+                        int ty = y + (h - l1 - l2) / 2;
+                        int roomW = l.Strike || l.Room.Length == 0 ? 0 : Math.Min(TextW(g, l.Room, fDate), S(90));
+                        if (roomW > 0) DrawT(g, l.Room, fDate, Tn(l.RoomTone), new Rectangle(right - roomW, ty, roomW, l1), TextFormatFlags.Right);
+                        DrawT(g, l.Subject, l.Strike ? fSubjectStrike : fSubject, Tn(l.SubjectTone), new Rectangle(x, ty, right - x - roomW - (roomW > 0 ? S(8) : 0), l1), TextFormatFlags.Left);
+                        // Zeile 2: Wort und Zeit gedämpft, dahinter bei Entfall „✗ Entfall“ in cancel, sonst die Änderung in ihrer Farbe
+                        int dy = ty + l1, cx = x;
+                        var teile = new List<KeyValuePair<string, Color>>();
+                        string kopf = l.Label + (l.WhenShort.Length > 0 ? " \u00B7 " + l.WhenShort : "");
+                        teile.Add(new KeyValuePair<string, Color>(kopf, Tn(Tone.Muted)));
+                        if (l.Strike && l.Room.Length > 0) teile.Add(new KeyValuePair<string, Color>(" \u00B7 " + l.Room, Tn(Tone.Cancel)));
+                        else if (l.Change.Length > 0) teile.Add(new KeyValuePair<string, Color>(" \u00B7 " + l.Change, Tn(l.ChangeTone)));
+                        foreach (var t in teile)
+                        {
+                            int tw = Math.Min(TextW(g, t.Key, fSmall), right - cx);
+                            if (tw <= 0) break;
+                            DrawT(g, t.Key, fSmall, t.Value, new Rectangle(cx, dy, tw, l2), TextFormatFlags.Left);
+                            cx += tw;
+                        }
                     }
                 }
                 y += h;
