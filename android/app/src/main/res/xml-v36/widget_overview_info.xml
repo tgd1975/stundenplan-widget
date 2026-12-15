@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Nicht am Sperrbildschirm (SBE-5, SB-3): Android 16 QPR2 (SDK_INT 36, Qualifier -v36) bietet jedes Widget dort an, das
+     „not_keyguard“ nicht nennt. Den Namen kennt das Platform-SDK ab 36; mit compileSdk 35 nimmt aapt2 nur die Zahl:
+     9 = home_screen (1) + not_keyguard (8). Sonst gleich wie ../xml/widget_overview_info.xml (WidgetSperrbildschirmTest). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:configure="de.stundenplanwidget.app.WidgetConfigActivity"
+    android:description="@string/widgetwahl_uebersicht_beschreibung"
+    android:initialLayout="@layout/widget"
+    android:minWidth="250dp"
+    android:minHeight="180dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="110dp"
+    android:previewLayout="@layout/widget_preview_overview"
+    android:resizeMode="horizontal|vertical"
+    android:targetCellWidth="4"
+    android:targetCellHeight="3"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="9"
+    android:widgetFeatures="reconfigurable" />

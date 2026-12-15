@@ -171,6 +171,13 @@ cd android && ./gradlew assembleDebug assembleDebugAndroidTest && cd ..
 tools/ci/android_tests.sh android/app/build/outputs/apk http://10.0.2.2:8765 android/app/build/reports/androidTests
 ```
 
+Der Sperrbildschirm (Android 16 QPR2, GU-10) lässt sich nur mit einem Abbild der API 36.1 prüfen
+(`sdkmanager 'system-images;android-36.1;google_apis;x86_64'`, mit Root, also `google_apis`, nie `google_apis_playstore`).
+Der Emulator braucht dafür mehr als 7 GB freien Platz für sein Benutzerverzeichnis; `ANDROID_AVD_HOME` nicht unter `/tmp`.
+Dann `tools/ci/android_sperrbildschirm.sh android/app/build/outputs/apk <Ausgabeordner>`: öffnet die Auswahl „Lock screen
+widgets“, prüft sie gegen den Quelltext (`tools/ci/sperrbildschirm_pruefen.py`) und fotografiert hell und dunkel. Im Emulator
+schaltet das Skript die Widgets am Sperrbildschirm selbst ein (sie sind dort aus); einen PIN setzt es auch. Nur für den Emulator.
+
 ### Emulator ohne Android Studio
 
 Voraussetzungen: Android-SDK mit `emulator`, `platform-tools` und einem System-Image, z. B.

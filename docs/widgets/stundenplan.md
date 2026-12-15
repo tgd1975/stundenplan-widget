@@ -88,6 +88,9 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
     Das Widget scrollt nach jedem Neuzeichnen zur laufenden Stunde. Das ist nur eine Näherung. Die
     Stunde steht oben oder ein bis zwei Zeilen darunter. Du kannst jederzeit zurückscrollen.
 
+    Am Sperrbildschirm (ab Android 16 mit dem Update QPR2) steht dasselbe Widget wie am Startbildschirm,
+    mit Kopf, ⟳ und ⚙.
+
 === "Windows und Mac"
 
     Im Kopf stehen kein ⟳ und kein ⚙. Zum Neuladen und für die Einstellungen klickst du das Widget
