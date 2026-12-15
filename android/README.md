@@ -28,6 +28,9 @@ Regeln und Datenquellen sind für alle Plattformen gleich (siehe [`docs/DESIGN.m
   Entschuldigte und Gelesene ausblenden), Tippen auf einen Eintrag = Untis-Mobile-App öffnen (sonst WebUntis im Browser)
 - Fehler eines Bereichs (z. B. „Hausübungen: Keine Berechtigung …“) stehen im Widget, die anderen
   Bereiche laufen weiter; Anmeldefehler eines Zugangs stehen in der roten Zeile unten
+- Sperrbildschirm: ab Android 16 mit QPR2 (`res/xml-v36/`) bieten nur Nächste Stunde, Stundenplan, Tests und Hausübungen
+  sich dort an; Klassenbuch, Abwesenheiten, Mitteilungen, Übersicht und Sammel nehmen sich mit `not_keyguard` aus
+  (SBE-5, Test `WidgetSperrbildschirmTest`)
 - Android 8.0 oder neuer
 
 ## Mehrere Zugänge und Kinder

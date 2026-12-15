@@ -29,6 +29,11 @@ Jedes Gerät legt das Passwort in den geschützten Speicher, den das System daf�
     kommen in keine Sicherung. Auch beim Wechsel auf ein neues Gerät kommen keine App-Daten mit:
     Du gibst die Zugänge dort neu ein.
 
+    Ab Android 16 mit dem Update QPR2 kannst du Widgets auf den Sperrbildschirm stellen. Dort sind sie
+    ohne Entsperren sichtbar. Die App bietet dafür nur **Nächste Stunde**, **Stundenplan**, **Tests** und
+    **Hausübungen** an. Willst du das nicht, nimmst du das Widget wieder vom Sperrbildschirm: Wisch
+    nach links und bearbeite dort die Widgets, so wie beim Hinzufügen.
+
 ??? info "Genauer: iPhone und iPad"
     Das Passwort liegt im Schlüsselbund dieses Geräts. In den iCloud-Schlüsselbund kommt es nicht.
     In einem Backup des Geräts ist es mit einem Schlüssel verschlüsselt, den nur dieses Gerät hat.

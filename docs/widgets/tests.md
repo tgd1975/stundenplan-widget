@@ -51,6 +51,11 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
     Das Widget kann nicht scrollen. Es zeigt so viele Tests, wie hineinpassen, darunter zum
     Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
 
+=== "Android"
+
+    Am Sperrbildschirm (ab Android 16 mit dem Update QPR2) steht dasselbe Widget wie am Startbildschirm,
+    mit Kopf, ⟳ und ⚙. Die Zahl „diese Woche“ im kleinen Widget zeigen nur iPhone und Windows.
+
 === "Windows"
 
     Das Widget zeigt höchstens zwölf Einträge.

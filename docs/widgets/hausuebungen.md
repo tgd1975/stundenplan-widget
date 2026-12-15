@@ -60,6 +60,11 @@ Das Widget zeigt, welche Hausübungen offen sind und bis wann.
     Das Widget kann nicht scrollen. Es zeigt so viele Hausübungen, wie hineinpassen, darunter zum
     Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
 
+=== "Android"
+
+    Am Sperrbildschirm (ab Android 16 mit dem Update QPR2) steht dasselbe Widget wie am Startbildschirm,
+    mit Kopf, ⟳ und ⚙. Die Zahl „bis Freitag“ im kleinen Widget zeigen nur iPhone und Windows.
+
 === "Windows"
 
     Das Widget zeigt höchstens zwölf Einträge.
