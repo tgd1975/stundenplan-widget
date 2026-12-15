@@ -419,7 +419,7 @@ namespace StundenplanWidget
         string WidgetText(WidgetDef w)
         {
             return Texte.EinstWidgetTitel(Config.KindTitle(w.Kind), KidText(w)) + "  ·  " + (w.Height > 0 ? Texte.EinstWidgetHoehePx(w.Height) : Texte.EinstWidgetHoeheInhalt)
-                 + "  ·  " + Texte.EinstGroesseProzent(w.Scale);
+                 + (w.Scale == Groesse.Standard ? "" : "  ·  " + Texte.EinstGroesseProzent(w.Scale));   // „· N %“ nur bei einer anderen Größe als 100 (wie Linux)
         }
 
         void FillWidgets()

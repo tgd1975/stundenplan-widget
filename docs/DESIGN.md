@@ -400,6 +400,10 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   Bei „Frei“ gibt es unter Linux keinen Bildschirm je Widget (Conky-Fenster lassen sich nicht ziehen): jedes Widget behält
   seinen Platz (Ecke, Abstände), der gewählte Bildschirm gilt aber für alle Widgets; fehlt er, gilt der Hauptbildschirm.
   Eine geänderte Bildschirmaufstellung ordnet Linux beim nächsten Lauf der Widgets neu an (nach 30 bis 60 Sekunden).
+- **Kartengrößen (iPhone, Android, Windows):** Die Karten „klein“, „mittel“ und „groß“ gibt es nur bei iPhone, Android und Windows (Board,
+  Widget-Auswahl); der Mac hat Fenster. „Klein“ für Stundenplan, Tests und Hausübungen hat nur Windows (Karte im Board, auch am Sperrbildschirm).
+  Windows: Schrift und Maße klein 70 %, mittel und groß 80 % (`docs/gestaltung/README.md`, „Karten im Widget-Board“).
+
 - **Größe und Bildschirme (Windows):** Das Programm läuft mit Per-Monitor-DPI v2 (`Application.SetHighDpiMode`); der Maßstab
   eines Bildschirms ist `round_half_up(dpi × 100 / 96)` Prozent (`GetDpiForMonitor`), Lage, Größe und Arbeitsbereich (ohne
   Taskleiste) kommen aus `Screen.AllScreens`. Das Widget zeichnet der `Painter` in Pixeln: Schrift (in Pixeln, nicht in Punkten,
@@ -407,13 +411,14 @@ Abweichungen, die bewusst bestehen (alles andere ist auf allen Plattformen gleic
   werden einzeln auf ganze Pixel gerundet, die Fenstergröße einmal (`Groesse.WindowScaled`); die Zeilen entstehen in
   Standardmaßen. Zieht der Nutzer ein Widget auf einen Bildschirm mit anderem Maßstab (oder ändert sich dessen Maßstab), zeichnet es sich neu und
   ordnet die Widgets neu an. Die Bildschirm-Zuordnung eines Widgets entscheidet der Mittelpunkt des Fensters. Eine geänderte
-  Bildschirmaufstellung (`SystemEvents.DisplaySettingsChanged`, entprellt um 800 ms) ordnet neu an, auch bei „Frei“ (ein Widget, dessen
-  Mittelpunkt auf keinem Bildschirm liegt, kommt auf den Hauptbildschirm; sein gespeicherter Platz bleibt, bis der Nutzer es
+  Bildschirmaufstellung (`SystemEvents.DisplaySettingsChanged`, entprellt um 800 ms) ordnet neu an, bei „Frei“ nur die Widgets ohne
+  Bildschirm (ein Widget, dessen Mittelpunkt auf keinem Bildschirm liegt, kommt auf den Hauptbildschirm; sein gespeicherter Platz bleibt, bis der Nutzer es
   verschiebt, und es kehrt zurück, wenn der Bildschirm wieder da ist). Neue Widgets stehen auf dem gewählten Bildschirm. Das
   Einstellungsfenster hat die fünf Reiter, bleibt aber ein Dialog mit „Speichern“ und „Abbrechen“ unter den Reitern (siehe
   „Einstellungen schließen“), die Schaltfläche „Info“ steht im Reiter „Allgemein“. Es ist fest hoch und rollt nie: auch bei 150 %
   Skalierung passt jeder Reiter auf 1366 × 768 (Taskleiste abgezogen). Größe: Zahlenfeld im Reiter Widgets (70 bis 130, Schritt 5),
-  Menü des Widgets wie am Mac. Auch der Text der Karten im Widget-Board wächst mit der Dichte (zuvor blieb die Schrift 1×,
+  Menü des Widgets wie am Mac. Die Liste der Widgets trägt „· N %“ nur bei einer anderen Größe als 100 (wie Linux). „Ausrichtung“ und
+  „Spalten“ sind unter Windows ausgegraut statt ausgeblendet, wenn sie nicht gelten (Plattformgrenze, kein Umbau). Auch der Text der Karten im Widget-Board wächst mit der Dichte (zuvor blieb die Schrift 1×,
   während Maße und Abstände mit der Dichte wuchsen).
 
 - **Unlesbare Einstellungsdatei (Windows):** ist `config.txt` gesperrt oder beschädigt, meldet Windows das und beendet sich,

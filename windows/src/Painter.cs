@@ -611,6 +611,7 @@ namespace StundenplanWidget
                 if (draw) DrawT(g, b.NextHead, fName, C(pal.Ink), new Rectangle(pad + S(2), y + S(1), inner - S(2), fName.Height), TextFormatFlags.Left);
                 y += headH;
             }
+            if (Karte == Karten.Klein) return RenderNextKlein(g, draw, b, y, W, pad, inner);
             int x = pad + S(2), right = W - pad;
             int colL = 0;
             foreach (var l in b.Next) colL = Math.Max(colL, TextW(g, l.Label, fSmall));
@@ -648,6 +649,52 @@ namespace StundenplanWidget
                     {
                         if (l.When.Length > 0) { DrawT(g, l.When, fSmall, Tn(Tone.Muted), new Rectangle(xs, dy, right - xs, l2), TextFormatFlags.Left); dy += l2; }
                         if (l.Change.Length > 0) DrawT(g, l.Change, fSmall, Tn(l.ChangeTone), new Rectangle(xs, dy, right - xs, l2), TextFormatFlags.Left);
+                    }
+                }
+                y += h;
+            }
+            pendingExtra = 0;
+            return MoreLine(g, draw, y, pad, inner);
+        }
+
+        /// Kleine Karte „Nächste Stunde“ nach dem Vorbild von `nextSmall` am iPhone: Zeile 1 Fach (fett) und rechts der Raum, Zeile 2 Wort, Zeit in
+        /// Kürze und Änderung („Jetzt · bis 10:35“, „Dann · ✗ Entfall“), ohne Lehrkraft und ohne die Zeile „3. Stunde, …“. Die Pause steht in einer
+        /// Zeile („Pause bis 09:50“). Der Inhalt hat Vorrang vor der Fehlerzeile (Measure).
+        int RenderNextKlein(Graphics g, bool draw, Block b, int y, int W, int pad, int inner)
+        {
+            int x = pad + S(2), right = W - pad, l1 = fSubject.Height, l2 = fSmall.Height;
+            foreach (var l in b.Next)
+            {
+                int h = l.IsPause ? Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + S(5)) : Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + l2 + S(5));
+                if (!TakeEntry(h)) continue;
+                if (draw)
+                {
+                    if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));
+                    if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + (h - S(Gestalt.BarHeight)) / 2, S(Gestalt.BarWidth), S(Gestalt.BarHeight)), S(Gestalt.BarRadius));
+                    if (l.IsPause)
+                    {
+                        DrawT(g, l.Label + " " + l.Subject, fSubject, Tn(Tone.Muted), new Rectangle(x, y + (h - l1) / 2, right - x, l1), TextFormatFlags.Left);
+                    }
+                    else
+                    {
+                        int ty = y + (h - l1 - l2) / 2;
+                        int roomW = l.Strike || l.Room.Length == 0 ? 0 : Math.Min(TextW(g, l.Room, fDate), S(90));
+                        if (roomW > 0) DrawT(g, l.Room, fDate, Tn(l.RoomTone), new Rectangle(right - roomW, ty, roomW, l1), TextFormatFlags.Right);
+                        DrawT(g, l.Subject, l.Strike ? fSubjectStrike : fSubject, Tn(l.SubjectTone), new Rectangle(x, ty, right - x - roomW - (roomW > 0 ? S(8) : 0), l1), TextFormatFlags.Left);
+                        // Zeile 2: Wort und Zeit gedämpft, dahinter bei Entfall „✗ Entfall“ in cancel, sonst die Änderung in ihrer Farbe
+                        int dy = ty + l1, cx = x;
+                        var teile = new List<KeyValuePair<string, Color>>();
+                        string kopf = l.Label + (l.WhenShort.Length > 0 ? " \u00B7 " + l.WhenShort : "");
+                        teile.Add(new KeyValuePair<string, Color>(kopf, Tn(Tone.Muted)));
+                        if (l.Strike && l.Room.Length > 0) teile.Add(new KeyValuePair<string, Color>(" \u00B7 " + l.Room, Tn(Tone.Cancel)));
+                        else if (l.Change.Length > 0) teile.Add(new KeyValuePair<string, Color>(" \u00B7 " + l.Change, Tn(l.ChangeTone)));
+                        foreach (var t in teile)
+                        {
+                            int tw = Math.Min(TextW(g, t.Key, fSmall), right - cx);
+                            if (tw <= 0) break;
+                            DrawT(g, t.Key, fSmall, t.Value, new Rectangle(cx, dy, tw, l2), TextFormatFlags.Left);
+                            cx += tw;
+                        }
                     }
                 }
                 y += h;

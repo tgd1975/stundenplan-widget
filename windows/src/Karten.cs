@@ -68,8 +68,10 @@ namespace StundenplanWidget
         public static int Breite(string groesse) { return KarteBreite(groesse) - 2 * Rand; }
         public static int Hoehe(string groesse) { return KarteHoehe(groesse) - Kopf - Rand - (groesse == Karten.Klein ? 0 : Aktionen); }
 
-        /// Schriftgröße des Bildes in Prozent: in „klein“ kleiner, damit „Jetzt“ und „Dann“ hineinpassen (wie die Größe je Widget am Schreibtisch). Seit GU-8 wächst auch die Schrift mit der Dichte des Bildes; bei 70 % passte nur noch eine Zeile hinein, bei 55 % wieder „Jetzt“ und „Dann“ (vorläufig, Aussehen: von der Regie zu bestätigen).
-        public static int Schrift(string groesse) { return groesse == Karten.Klein ? 55 : 100; }
+        /// Schriftgröße des Bildes in Prozent (wie die Größe je Widget am Schreibtisch): Maße, Schrift und Abstände wachsen und schrumpfen gemeinsam.
+        /// Mittel und groß 80 %, damit das Fach 12 epx hoch ist wie bei den iPhone-Widgets und die längste Zeile des Stundenplans (Fach, Marke, Raum)
+        /// in 268 epx Breite ohne Kürzen passt; klein 70 %, damit „Jetzt“ und „Dann“ hineinpassen. Seit GU-8 wächst auch die Schrift mit der Dichte.
+        public static int Schrift(string groesse) { return groesse == Karten.Klein ? 70 : 80; }
     }
 
     /// Der Zustand eines Widgets im Board (je Karte einer): was das Board in CustomState aufbewahrt und beim Neustart zurückgibt.
@@ -208,6 +210,7 @@ namespace StundenplanWidget
         /// der Karte (Karten.Vorlage): im Bild stehen weder der doppelte Name noch Pfeile.
         public static void Reduziere(Shown s, WidgetDef def, string groesse)
         {
+            bool wechsel = s.Switchable;   // die Karte hat die Knöpfe zum Wechseln des Kindes (KartenDienst), im Bild stehen keine Pfeile
             s.Switchable = false;
             if (s.Title == Config.KindTitle(def.Kind) || (def.Kind == "timetable" && s.Title == Texte.BereichStundenplan)) s.Title = "";
             if (groesse == Klein)
@@ -226,6 +229,8 @@ namespace StundenplanWidget
                 s.Errors.Clear();
                 if (fehler) s.Errors.Add(Texte.SperrFehler);
             }
+            // Mittel: das Kind steht in der Titelzeile (rechts) statt in einer eigenen Zeile, wie in klein; „1/2“ entfällt, die Knöpfe der Karte zeigen es
+            if (groesse == Mittel && wechsel && s.ShowKid && s.Title.Length > 0) { s.Right = s.KidName; s.ShowKid = false; }
             foreach (var b in s.Blocks)
             {
                 if (b.Next != null && groesse == Klein && b.Next.Count > 2) b.Next.RemoveRange(2, b.Next.Count - 2);
@@ -234,8 +239,16 @@ namespace StundenplanWidget
                     b.Lessons.RemoveRange(0, b.Focus);   // schon vorbei: die nächsten Stunden stehen oben
                     b.Focus = 0;
                 }
-                if (b.Entries != null && groesse == Mittel && def.Kind == "homework")
-                    foreach (var e in b.Entries) e.Detail = "";   // „groß“ zeigt den Text; Tests zeigen in klein und mittel die Art (Present), Stoff nur in groß
+                // Klein: Stunden mit Beginn statt „von–bis“ (wie am iPhone, wo „bis“ in Zeile 2 steht), nirgends eine Detailzeile
+                if (b.Lessons != null && groesse == Klein)
+                    foreach (var l in b.Lessons)
+                    {
+                        int i = l.Start.IndexOf(Texte.VonBis("", "")); // der Gedankenstrich zwischen von und bis
+                        if (i > 0) l.Start = l.Start.Substring(0, i);
+                        l.End = ""; l.Detail = "";
+                    }
+                if (b.Entries != null && (groesse == Klein || (groesse == Mittel && (def.Kind == "homework" || def.Kind == "messages" || def.Kind == "overview" || def.Kind == "classreg" || def.Kind == "absences"))))
+                    foreach (var e in b.Entries) e.Detail = "";   // „groß“ zeigt den Text; Tests zeigen in klein und mittel die Art (Present), Stoff nur in groß; mittel zeigt nur die Titelzeile wie das iPhone
             }
         }
 

@@ -133,6 +133,7 @@ partial class T
         Section("Karten: Dienst mit Ersatz für Zeichnen und Board", KartenDienstRegeln);
         Section("Karten: ohne Zugang und ohne Daten", KartenOhneZugangUndDaten);
         Section("Karten: Inhalt je Größe", KartenInhalt);
+        Section("Karten: klein am Sperrbildschirm (Fehler, Vorname, Stand)", KartenKleinSperrbildschirm);
         Section("Karten: Widget anpassen und Vorlagen", KartenEinstellungen);
         Section("Lücken: Texte mit Platzhaltern (GU-11)", TexteVollstaendig);
         Section("Lücken: Zwischenspeicher bei Fehlern (GU-11)", ZwischenspeicherFehler);
@@ -141,7 +142,6 @@ partial class T
         Section("Lücken: Klassen- und Schulsuche (GU-11)", SucheRandfaelle);
 #if !NUR_KERN
         Section("Bilder: jede Widget-Art hell und dunkel", Bilder);
-        Section("Karten: klein am Sperrbildschirm (Fehler, Vorname, Stand)", KartenKleinSperrbildschirm);
         Section("Größe: Widget bei 80, 100 und 130 % und mit dem Maßstab des Bildschirms (GU-8)", GroessePainter);
         Section("Größe und Bildschirme: Fenster, Anordnung und Menü (GU-8)", GroesseProgramm);
         Section("Bildschirmfotos: Desktop nur in der CI", DesktopRegeln);
