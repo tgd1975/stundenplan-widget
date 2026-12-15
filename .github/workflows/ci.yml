@@ -136,7 +136,7 @@ jobs:
       - name: Tests der Skripte in tools/ (mit Abdeckung)
         run: >
           python -m coverage run --data-file=.coverage-werkzeuge --source=tools,tools/ci --omit='tools/test_*'
-          -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py tools/test_mac_signieren.py tools/test_abdeckung.py
+          -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py tools/test_mac_signieren.py tools/test_abdeckung.py tools/test_store_einreichen.py
       - name: Abdeckung einlesen
         run: |
           python -m coverage json --data-file=.coverage-werkzeuge -o coverage-werkzeuge.json

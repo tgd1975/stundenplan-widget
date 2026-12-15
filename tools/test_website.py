@@ -524,6 +524,50 @@ class WorkflowsTest(unittest.TestCase):
         self.assertRegex(ci, r"if: inputs\.android_version != ''\n\s+env:\n\s+KEYSTORE_BASE64")
         self.assertRegex(ci, r"if: always\(\)\n\s+run: rm -f android/release\.keystore")
 
+    def test_store_zugang_nur_im_store_job_mit_schutzregel(self):
+        """GU-5, SI-8: Die vier Secrets des Microsoft Store stehen nur im Job „store“ des Release-Workflows, im Environment mit Schutzregel,
+        in genau einem Schritt, und in keinem anderen Workflow; der Trockenlauf und der Bau des Pakets sehen sie nie."""
+        text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        release = yaml.safe_load(text)
+        job = release["jobs"]["store"]
+        self.assertEqual(job["environment"], "microsoft-store")
+        self.assertEqual(job["permissions"], {"contents": "read"})
+        schritte = [s for s in job["steps"] if "secrets." in yaml.safe_dump(s)]
+        self.assertEqual(len(schritte), 1)
+        for name in ("MSSTORE_TENANT_ID", "MSSTORE_CLIENT_ID", "MSSTORE_CLIENT_SECRET", "MSSTORE_SELLER_ID"):
+            self.assertEqual(len(re.findall(rf"secrets\.{name}\b", text)), 1, name)
+            self.assertIn(f"secrets.{name}", yaml.safe_dump(schritte[0]))
+        self.assertEqual(len(re.findall(r"secrets\.MSSTORE", text)), 4)
+        for datei in self.workflows():
+            if datei.name != "release.yml":
+                self.assertNotIn("MSSTORE", datei.read_text(encoding="utf-8"), datei.name)
+        # der Upload läuft erst nach dem Release, nie im Trockenlauf, und nur mit einem gebauten Paket
+        bedingung = job["if"]
+        self.assertIn("needs.release.result == 'success'", bedingung)
+        self.assertIn("!inputs.trockenlauf", bedingung)
+        self.assertIn("needs.paket.result == 'success'", bedingung)
+
+    def test_trockenlauf_veroeffentlicht_nichts(self):
+        """GU-5: Release → Run workflow mit Trockenlauf darf auf jedem Branch laufen, weil kein Job mit Tags, Release oder Upload mitläuft."""
+        release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))
+        self.assertEqual(release[True]["workflow_dispatch"]["inputs"]["trockenlauf"]["type"], "boolean")
+        self.assertEqual(release[True]["workflow_dispatch"]["inputs"]["trockenlauf"]["default"], False)
+        jobs = release["jobs"]
+        self.assertIn("refs/heads/release", jobs["plan"]["if"])
+        for name in ("build", "release", "store"):
+            self.assertIn("!inputs.trockenlauf", jobs[name]["if"], name)
+        self.assertIn("github.ref == 'refs/heads/release'", jobs["release"]["if"])   # Tags setzt nur der Release-Lauf auf release
+        for name, job in jobs.items():   # was im Trockenlauf läuft, schreibt nichts: kein Job außer „release“ hat mehr als Lesen
+            if name != "release":
+                self.assertLessEqual(set(job.get("permissions", {})), {"contents", "actions"}, name)
+                self.assertNotIn(job.get("permissions", {}).get("contents"), ("write",), name)
+        # die Probe im Trockenlauf hat kein Environment und keine Secrets
+        probe = yaml.safe_dump(jobs["store-probe"])
+        self.assertNotIn("secrets.", probe)
+        self.assertNotIn("environment", jobs["store-probe"])
+        # Das Store-Paket kommt in die Release-Dateien (Prüfsumme und Herkunftsnachweis gelten für alles in dist/)
+        self.assertIn("windows-store", yaml.safe_dump(jobs["release"]["steps"]))
+
     def emulator_jobs(self):
         return yaml.safe_load((ROOT / ".github/workflows/android-emulator.yml").read_text(encoding="utf-8"))["jobs"]
 

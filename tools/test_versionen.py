@@ -502,7 +502,7 @@ class MsixPlanTest(VersionenTest):
         self.release()
         self.r.commit("fix(windows): Fehler", "windows/src/a.cs")
         a = self.ausgabe()
-        self.assertEqual((a["windows"], a["windows_neu"], a["windows_msix"]), ("2.0.1", "true", "2.0.199.0"))
+        self.assertEqual((a["windows"], a["windows_neu"], a["windows_msix"], a["windows_msix_alt"]), ("2.0.1", "true", "2.0.199.0", "2.0.99.0"))
 
     def test_windows_unveraendert_laedt_nichts_hoch(self):
         self.release()

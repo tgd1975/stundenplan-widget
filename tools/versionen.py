@@ -509,6 +509,12 @@ def befehl_plan(args) -> int:
         except ValueError as e:
             print(f"::warning title=Store-Version::{e}")
             zeilen.append("windows_msix=")
+        # … und die der bisherigen Windows-Version (der Trockenlauf baut damit das Paket für die erste Einreichung von Hand: die Nummer des nächsten Releases bleibt frei)
+        alt = Version.lesen(plan["artefakte"]["windows"]["alt"] or "")
+        try:
+            zeilen.append(f"windows_msix_alt={msix_nummer(alt) if alt else ''}")
+        except ValueError:
+            zeilen.append("windows_msix_alt=")
         zeilen.append(f"windows_neu={'true' if plan['artefakte']['windows']['tag'] else 'false'}")
         zeilen.append("tags=" + " ".join(tags))
         ausgeben("GITHUB_OUTPUT", "\n".join(zeilen) + "\n")
