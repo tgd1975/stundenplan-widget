@@ -60,6 +60,15 @@ Das Widget zeigt, welche Hausübungen offen sind und bis wann.
     Das Widget kann nicht scrollen. Es zeigt so viele Hausübungen, wie hineinpassen, darunter zum
     Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
 
+    **Am Sperrbildschirm** gibt es das Widget als Rechteck und als Kreis, einfarbig, vom System
+    getönt. Das **Rechteck** zeigt „Hausübungen bis morgen“ mit den Fächern, die bis morgen fällig
+    sind, darunter, wie viele danach bis Freitag dazukommen („1 bis Freitag“; ab Samstag der Freitag
+    der kommenden Woche). Jede Hausübung steht mit ihrem Fach da; zwei im selben Fach stehen zweimal, damit die Zeile dasselbe zählt wie der Kreis. Ist bis morgen nichts fällig, steht „Nichts bis morgen“. Erledigte zählen
+    nicht; überfällige nur, wenn du sie in den Einstellungen des Widgets eingeschaltet hast, dann steht eine Zeile „1 überfällig“ dabei (es gibt keine Farbe). Der
+    **Kreis** zeigt die Zahl bis morgen, mit „HÜ“ darüber und „morgen“ darunter. Bei mehreren Kindern
+    steht im Rechteck der Vorname. Ein Tipp öffnet die App, vorher verlangt das iPhone das
+    Entsperren.
+
 === "Windows"
 
     Das Widget zeigt höchstens zwölf Einträge.
