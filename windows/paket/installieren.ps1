@@ -4,10 +4,10 @@
 .DESCRIPTION
   1. Vertraut dem Testzertifikat (nur dem öffentlichen Teil, .cer) im Speicher „Vertrauenswürdige Personen“ des Rechners.
   2. Installiert das MSIX zur Architektur dieses PCs (x64 oder arm64).
-  Rückgängig machen: entfernen.ps1. Das Testpaket ist eine eigene Installation neben der ZIP-Fassung; was es neu schreibt, landet im
-  privaten Speicher des Pakets, die Daten der ZIP-Fassung bleiben unberührt. Ob es die vorhandenen Dateien der ZIP unter %APPDATA%
-  mitliest (Windows reicht sie bei Paketen unter Umständen durch), prüft der echte PC (windows/paket/README.md, „Am echten PC“);
-  die Übernahme der ZIP-Daten selbst ist GU-5.
+  Rückgängig machen: entfernen.ps1. Das Testpaket ist eine eigene Installation neben der ZIP-Fassung. Gemessen in der CI (uebernahme.ps1,
+  GU-5): Ein Programm im Paket sieht die Dateien der ZIP unter %APPDATA%\StundenplanWidget, entschlüsselt deren DPAPI-Geheimnis und schreibt
+  in denselben Ordner. Das Testpaket übernimmt die Zugänge der ZIP danach ohne Umweg, ändert aber auch deren Dateien (windows/paket/README.md, „Daten der
+  ZIP“); für die EXE im Paket ist das am echten PC zu bestätigen.
   Das Skript fordert bei Bedarf Administratorrechte an (nötig für den Zertifikatsspeicher des Rechners).
 #>
 $ErrorActionPreference = 'Stop'

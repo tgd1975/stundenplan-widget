@@ -476,9 +476,6 @@ namespace StundenplanWidget
             return Texte.StatusStand(f.ToString("dd.MM. HH:mm", CultureInfo.InvariantCulture));
         }
 
-        /// Der Stand-Text eines Widgets ohne den zweiten Wert.
-        public static string StandText(DateTime? fetched, DateTime now) { bool old; return StandText(fetched, now, out old); }
-
         static string LessonPeriod(Lesson l)
         {
             if (l.PeriodFrom.Length == 0) return "";

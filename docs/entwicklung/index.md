@@ -73,6 +73,7 @@ konzepte/       Konzepte: offen/ in Arbeit, erledigt/ umgesetzt oder verworfen (
 - [Website](website.md) – Aufbau, Schreibweise und Bilder der Anleitung
 - [Bauen und Testen](bauen.md)
 - [Branches, CI und Releases](releases.md) – Pull Requests, Commit-Format, Versionen
+- [Microsoft Store](store.md) – erste Einreichung von Hand, Zugangsdaten für den Upload im Release-Lauf
 - [Feste](../feste/README.md) – Regeln für alle Feste, je Fest ein Konzept zur Durchsicht
 - [Konzepte](../../konzepte/README.md) – offene und erledigte Konzepte, ihre Kürzel und ihr Lebenslauf
 - [Mitmachen](mitmachen.md)

@@ -222,7 +222,8 @@ Dasselbe Programm gibt es zusätzlich als MSIX-Paket mit allen neun Widget-Arten
 Stundenplan, Hausübungen und Tests in klein – am Sperrbildschirm. Die Karten zeigen das Bild des `Painter` (hell und dunkel, doppelte
 Dichte) und den Inhalt zusätzlich als Text für die Sprachausgabe; „Widget anpassen“ wählt Kind und die Einstellungen des
 Widgets; Zugang, Passwort und Sitzung bleiben in der App (DPAPI), nie in einer Karte. Vom Board gestartet läuft das Programm ohne
-Fenster und Symbol im Infobereich. Aufbau, Maße der Karten, Bau und Prüfung am echten PC: [paket/README.md](paket/README.md).
+Fenster und Symbol im Infobereich. Ist die ZIP-Fassung schon eingerichtet, liest das Paket deren Zugänge mit (gleicher Datenordner; in der CI mit einem Probeprogramm
+unter Paketidentität gemessen, für die EXE im Paket am echten PC zu bestätigen). Aufbau, Maße der Karten, Bau und Prüfung am echten PC: [paket/README.md](paket/README.md).
 Quelltext: `src/Karten.cs` (Arten, Größen, Maße, Zustand, Vorlagen), `src/KartenDienst.cs` (Dienst hinter den Karten),
 `src/KartenBild.cs` (Bild), `anbieter/` (COM und Windows App SDK; nur im Paket). `dotnet build StundenplanWidget.csproj` baut
 weiterhin die ZIP-Fassung; mit `-p:Paket=true` die für das Paket.
@@ -278,8 +279,9 @@ DPAPI, Zeichnen oder die Oberfläche brauchen, fehlen oder werden übersprungen;
 
 ## Einschränkungen
 
-- Die ZIP ist ein Desktop-Widget, kein Eintrag im Windows-11-Widget-Board (Win+W). Die Widgets im Board bietet das Paket (MSIX)
-  an, das die CI als Testpaket baut ([paket/README.md](paket/README.md)); die Auslieferung über den Microsoft Store folgt mit GU-5.
+- Die ZIP ist ein Desktop-Widget, kein Eintrag im Windows-11-Widget-Board (Win+W) und nicht am Sperrbildschirm. Beides bietet nur das
+  Paket (MSIX), das der Release-Lauf für den Microsoft Store baut ([paket/README.md](paket/README.md),
+  [Einreichung](../docs/entwicklung/store.md)). Die ZIP bleibt für alle ohne Store.
 - Schulen, die nur Anmeldung per Microsoft/Google/IServ (SSO) zulassen, funktionieren
   nicht – es wird ein WebUntis-Passwort benötigt.
 - Einige Schulen sperren einzelne Bereiche für Schüler- oder Eltern-Konten; dann steht im Widget

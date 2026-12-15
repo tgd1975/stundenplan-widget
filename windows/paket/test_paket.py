@@ -3,6 +3,7 @@
 
   python3 -m unittest -v windows/paket/test_paket.py
 """
+import json
 import re
 import unittest
 from pathlib import Path
@@ -50,11 +51,51 @@ class AblaufTest(unittest.TestCase):
             self.assertNotIn("\\Root", lies(PAKET / name))
 
     def test_publisher_passt_zum_zertifikat(self):
+        """Die Identität des Testpakets steht in identitaet.json; Zertifikat und Skripte lesen sie oder tragen denselben Wert."""
         import manifest
-        self.assertEqual(re.search(r"\[string\]\$Betreff = '([^']+)'", lies(PAKET / "zertifikat.ps1")).group(1), "CN=Stundenplan Widget Testpaket")
-        self.assertIn('default="CN=Stundenplan Widget Testpaket"', lies(PAKET / "manifest.py"))
-        self.assertIn("CN=Stundenplan Widget Testpaket", lies(PAKET / "entfernen.ps1"))
+        test = json.loads(lies(PAKET / "identitaet.json"))["test"]
+        self.assertEqual(test["publisher"], "CN=Stundenplan Widget Testpaket")
+        self.assertEqual(manifest.identitaet("test")["publisher"], test["publisher"])
+        self.assertIn("identitaet.json", lies(PAKET / "zertifikat.ps1"))
+        self.assertNotRegex(lies(PAKET / "zertifikat.ps1"), r"\$Betreff = 'CN=")
+        for name in ("entfernen.ps1", "installieren.ps1", "pruefen.ps1"):
+            self.assertIn(test["name"], lies(PAKET / name), name)
+        self.assertIn(test["publisher"], lies(PAKET / "entfernen.ps1"))
         self.assertTrue(manifest.KLASSE)
+
+    def test_store_paket_ist_unsigniert_und_ohne_zugangsdaten(self):
+        """GU-5, SI-8: Das Store-Paket wird nicht signiert (der Store signiert) und der Bau braucht weder ein Zertifikat noch ein Secret."""
+        bauen = lies(PAKET / "bauen.ps1")
+        self.assertIn("[string]$Profil", bauen.replace("[ValidateSet('test', 'store')]", ""))
+        self.assertRegex(bauen, r"\^\[1-9\]\[0-9\]\*\\\.\[0-9\]\+\\\.\[0-9\]\+\\\.0\$")
+        for text in (lies(WORKFLOW), bauen, lies(PAKET / "buendeln.ps1"), lies(PAKET / "uebernahme.ps1")):
+            self.assertNotIn("secrets.", text)
+            self.assertNotIn("Export-PfxCertificate", text)
+        # Schritte des Workflows (ohne PyYAML: der Lauf des Pakets hat es nicht), je „- name:“ oder „- uses:“ ein Block
+        schritte = re.split(r"(?m)^      - (?=name:|uses:)", lies(WORKFLOW))[1:]
+        self.assertGreater(len(schritte), 10)
+        for s in schritte:
+            if "-Profil store" in s or "buendeln.ps1" in s:
+                self.assertIn("if: env.PROFIL == 'store'", s)
+                self.assertNotIn("Fingerabdruck", s)
+                self.assertNotIn("signtool", s)
+            if "zertifikat.ps1" in s or "-Fingerabdruck" in s:
+                self.assertIn("if: env.PROFIL == 'test'", s)
+        for erwartet in ("windows-testpaket", "windows-store", "windows-paketbilder", "windows-store-bilder"):
+            self.assertRegex(lies(WORKFLOW), rf"(?m)^          name: {erwartet}$")
+
+    def test_buendel_und_uebernahme(self):
+        """Das Bündel besteht aus genau zwei Paketen derselben Identität; die Prüfung der Übernahme legt nur Dateien im eigenen Ordner an."""
+        buendeln = lies(PAKET / "buendeln.ps1")
+        self.assertIn("makeappx", buendeln)
+        self.assertIn("bundle", buendeln)
+        self.assertIn("arm64", buendeln)
+        uebernahme = lies(PAKET / "uebernahme.ps1")
+        self.assertIn("Invoke-CommandInDesktopPackage", uebernahme)
+        self.assertIn("ProtectedData", uebernahme)          # nur eine erfundene Probe, nie echte Zugangsdaten
+        self.assertNotIn("Password", uebernahme)
+        self.assertNotIn("Get-Secret", uebernahme)
+        self.assertRegex(lies(WORKFLOW), r"(?m)^  aktivierung:\n(?:    .*\n)*?    if: \$\{\{ inputs\.profil != 'store' \}\}$")
 
 
 class QuelltextTest(unittest.TestCase):

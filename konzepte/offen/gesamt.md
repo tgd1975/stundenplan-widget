@@ -1,7 +1,7 @@
 # Gesamtumsetzung: echte Windows-Widgets, Größe und Bildschirme, Sperrbildschirm, Abdeckung
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
-Umsetzung freigegeben („umsetzen“). Läuft: nichts in Welle 1. Fertig: GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen, TD-106), GU-2 (Windows auf .NET 8),
+Umsetzung freigegeben („umsetzen“). Läuft: GU-5 (Paket und Store, Pull Request #194; die erste Einreichung von Hand und die Store-Werte brauchen den Besitzer, TD-107 und TD-108). Fertig: GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen, TD-106), GU-2 (Windows auf .NET 8),
 GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188), GU-3 (Abdeckung messen und Pflicht, Pull Request #189), GU-7 (Größe und Bildschirme: Mac, Pull Request #190), GU-4 (Widget-Anbieter, Pull Request #193; ob die Widgets mit dem Testpaket im Board laufen und wie die Karten dort aussehen, zeigt nur ein echter PC, TD-106), GU-9 (Sperrbildschirm iPhone, Pull Request #195; der echte Sperrbildschirm zeigt sich nur auf einem Gerät) und GU-10 (Sperrbildschirm Android, Pull Request #196; Prüfung am Emulator mit Android 16 QPR2, Job „Sperrbildschirm“). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
@@ -247,10 +247,19 @@ Entschieden: unser Bild. Die Probe GU-1 klärt, ob Windows es zulässt:
 - **Umstieg auf .NET 8** (`net8.0-windows`, Projektdateien statt `build.cmd` mit `csc.exe`). WinForms läuft
   dort weiter, `Logic.cs`, `Painter.cs` und der Abruf bleiben. Die Tests laufen über `dotnet test`, damit
   misst `coverlet` die Abdeckung (ersetzt die Ausnahme für Windows in TCS-3).
-- **Paket:** ein MSIX mit App und Anbieter. Daten liegen wie bisher unter `%APPDATA%\StundenplanWidget`; ein Paket
-  schreibt dort in seinen privaten Speicher (Windows leitet um), das DPAPI-Geheimnis hängt am Benutzer. Ob das Paket vorhandene Dateien der ZIP
-  mitliest, zeigt erst der echte PC (windows/paket/README.md „Am echten PC“). Zugänge aus der ZIP-Fassung werden beim ersten Start
-  übernommen, wenn es ohne Umweg geht, sonst richtet man neu ein (Grundsatz 6).
+- **Paket:** ein MSIX mit App und Anbieter. Daten liegen wie bisher unter `%APPDATA%\StundenplanWidget`. **Gemessen in der CI
+  (GU-5, Ablauf „Windows-Paket“, Job „COM-Aktivierung und Übernahme“, `windows/paket/uebernahme.ps1`, Pull Request #194, Lauf 49444772286, Windows 11 auf
+  `windows-latest` (x64, Build 26100) und `windows-11-arm`):** Ein Programm mit der Identität des Pakets (`GetCurrentPackageFullName` gibt 0 zurück)
+  sieht die Dateien der ZIP-Fassung unter dem echten `%APPDATA%\StundenplanWidget`, entschlüsselt ein DPAPI-Geheimnis des Benutzers, schreibt in den
+  echten Ordner (nicht nach `LocalCache\Roaming` des Pakets) und verändert dort vorhandene Dateien. Das Paket liest also die Zugänge der ZIP
+  ohne Umweg; es braucht dafür keinen Code für die Übernahme, und Paket und ZIP teilen sich einen Datenordner. Das gilt für die CI mit einem
+  Probeprogramm unter Paketidentität; für die EXE im Paket ist es am echten PC zu bestätigen (TD-106: „Zugang der ZIP sichtbar? Schreibt das
+  Paket in den echten Ordner?“), sie bekommt keinen Messschalter (SI). **Neuinstallation ohne vorhandenen Ordner der ZIP** (derselbe Lauf,
+  auf beiden Runnern gleich): Windows leitet die Schreibzugriffe dann in den privaten Speicher des Pakets um
+  (`%LOCALAPPDATA%\Packages\<Paketfamilie>\LocalCache\Roaming\StundenplanWidget`); nach dem Deinstallieren ist die Datei dort weg, und der Ordner der
+  ZIP-Fassung (wenn es ihn gab) bleibt samt Inhalt liegen. Der Ablageort hängt also davon ab, ob der echte Ordner schon da ist; der Schritt „Ablageort
+  der Daten wie dokumentiert“ im Ablauf Windows-Paket hält das fest und scheitert bei einer Abweichung. Grundsatz 6 (Zugänge übernehmen, wenn es ohne Umweg geht) gilt damit
+  nach der Messung als erfüllt, bis der echte PC etwas anderes zeigt.
 - **Was das Board je Widget aufbewahrt:** nur die Einstellungen des Widgets in `CustomState` (Art, Größe, Kennung des Kindes aus
   Zugang und Schüler-Nummer, Kompakt, Überfälliges, Ausblenden, Bereiche), nie Namen, Zugang, Passwort oder Sitzung (SI-1, SI-3, SI-4).
 - **Auslieferung:** Microsoft Store (SBE-7); Updates lädt der Release-Lauf mit `msstore publish` hoch. Das

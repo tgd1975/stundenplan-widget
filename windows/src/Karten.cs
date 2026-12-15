@@ -212,12 +212,19 @@ namespace StundenplanWidget
             if (s.Title == Config.KindTitle(def.Kind) || (def.Kind == "timetable" && s.Title == Texte.BereichStundenplan)) s.Title = "";
             if (groesse == Klein)
             {
-                // Die Karte ist klein: nur das, was der Inhalt braucht. Kind wechseln gibt es dort nicht (keine Knöpfe), der Vorname steht,
-                // wo mehrere Kinder sind (SBE-6); Stand und Schmuck entfallen.
-                s.Status = "";
+                // Die Karte ist klein: nur das, was der Inhalt braucht, und sie steht auch am Sperrbildschirm (SBE-5), wo sie jeder sieht, der das Gerät
+                // in die Hand nimmt. Kind wechseln gibt es dort nicht (keine Knöpfe); wo mehrere Kinder sind, steht immer der Vorname (SBE-6), nie der
+                // ganze Name. Der Stand steht nur ab dem Vortag (wie am iPhone, Present.standInfo), sonst fällt er weg; der Schmuck entfällt.
+                if (!s.StatusOld) s.Status = "";
                 s.Ornament = "";
-                if (def.Kind == "timetable") { if (s.ShowKid) { s.Right = Views.FirstName(s.KidName); s.ShowKid = false; } }   // „Heute“/„Morgen“ bleibt, es zeigt den Tag
+                s.KidName = Views.FirstName(s.KidName);
+                if (def.Kind == "timetable") { if (s.ShowKid) { s.Right = s.KidName; s.ShowKid = false; } }   // „Heute“/„Morgen“ bleibt, es zeigt den Tag
                 else { s.Title = ""; s.Right = ""; }
+                // Fehler nur als kurzer Satz, ohne Einzelheiten: kein Benutzername, kein Server, kein Text von WebUntis (Present.card am iPhone)
+                bool fehler = s.Errors.Count > 0;
+                foreach (var b in s.Blocks) if (b.Error.Length > 0) { fehler = true; b.Error = ""; }
+                s.Errors.Clear();
+                if (fehler) s.Errors.Add(Texte.SperrFehler);
             }
             foreach (var b in s.Blocks)
             {
