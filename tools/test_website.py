@@ -544,7 +544,8 @@ class WorkflowsTest(unittest.TestCase):
         # Der letzte Job läuft hier wirklich: übersprungene Emulator-Jobs zählen nur ohne Android-Änderung
         ergebnis = self.emulator_jobs()["ergebnis"]
         self.assertEqual(ergebnis["if"], "always()")
-        self.assertEqual(sorted(ergebnis["needs"]), sorted(set(self.emulator_jobs()) - {"ergebnis"}))
+        # „sperrbildschirm“ (GU-10) ist kein Pflichtjob: „ergebnis“ wartet nicht darauf
+        self.assertEqual(sorted(ergebnis["needs"]), sorted(set(self.emulator_jobs()) - {"ergebnis", "sperrbildschirm"}))
         (schritt,) = ergebnis["steps"]
 
         def gruen(pfade, android, bau, emulator):
