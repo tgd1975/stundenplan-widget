@@ -74,7 +74,7 @@ enum Screenshots {
         let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
         let background = Color(nsColor: .windowBackgroundColor)
         // jeder Reiter, so breit wie das Fenster; die Höhe so, dass der Reiter ganz zu sehen ist (das Fenster rollt)
-        let heights: [(SettingsTab, String, CGFloat)] = [(.accounts, "zugaenge", 620), (.widgets, "widgets", 1300),
+        let heights: [(SettingsTab, String, CGFloat)] = [(.accounts, "zugaenge", 540), (.widgets, "widgets", 980),
                                                          (.arrangement, "anordnung", 560), (.appearance, "darstellung", 620),
                                                          (.general, "allgemein", 1500)]
         for (tab, name, height) in heights {
@@ -111,7 +111,15 @@ enum Screenshots {
                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
         else { throw CocoaError(.fileWriteUnknown) }
         rep.size = size
-        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        // die Reiterleiste (NSTabView) zeichnet sich sonst im Aussehen der App statt im Aussehen des Fensters
+        let target = NSAppearance(named: appearance)!
+        let previous = NSApplication.shared.appearance
+        NSApplication.shared.appearance = target
+        hosting.appearance = target
+        target.performAsCurrentDrawingAppearance {
+            hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        }
+        NSApplication.shared.appearance = previous
         guard let data = rep.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
         try data.write(to: url)
         window.close()
