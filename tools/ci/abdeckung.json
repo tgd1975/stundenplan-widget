@@ -70,13 +70,6 @@
   {
    "plattform": "werkzeuge",
    "dateien": [
-    "tools/gemeinsam.py"
-   ],
-   "grund": "Läuft in der CI nur als Aufruf `python tools/gemeinsam.py --pruefen` im Linux-Job, den coverage.py nicht begleitet; die Tests im Job Versionen erreichen es nicht. Eigene Tests schreibt GU-11."
-  },
-  {
-   "plattform": "werkzeuge",
-   "dateien": [
     "tools/make_decor.py",
     "tools/make_logo.py",
     "tools/make_ios_icon.py",
