@@ -14,6 +14,8 @@ namespace StundenplanWidget
         public int Gezeigt, Fehlen;
         /// Für Tests: die Fehlerzeile blieb weg, weil der Inhalt Vorrang hat (kleine Karte).
         public bool FehlerWeg;
+        /// Für Tests: die kleine Karte hat bei zu wenig Höhe die Art der Tests weggelassen; ein Fach wurde gekürzt; der Stundenplan zeigt den Beginn.
+        public bool ArtWeg, FachGekuerzt, BeginnGezeigt;
 
         public byte[] Zeichne(Board board, WidgetDef def, KartenZustand z, bool systemHell, DateTime jetzt)
         {
@@ -31,6 +33,7 @@ namespace StundenplanWidget
                 {
                     using (var g = Graphics.FromImage(bmp)) painter.Paint(g, w, h);
                     Gezeigt = painter.EntriesShown; Fehlen = painter.EntriesDropped; FehlerWeg = painter.ErrorsHidden;
+                    ArtWeg = painter.ArtHidden; FachGekuerzt = painter.SubjectCut; BeginnGezeigt = painter.BeginnShown;
                     return Png(bmp);
                 }
             }

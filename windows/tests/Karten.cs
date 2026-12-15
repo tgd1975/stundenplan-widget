@@ -402,8 +402,12 @@ partial class T
         var naechster = Views.ExamsWeek(kid.Data.Exams, jetzt.Date, out woche);
         var testsBlock = bauen("Tests", "small").Blocks[0];
         var testsKlein = testsBlock.Entries;
-        Check("Inhalt: Tests klein zeigen den nächsten ohne Detailzeile und darunter die Zahl der Woche", naechster != null && woche > 0 && testsKlein.Count == 1
-              && testsKlein[0].Title == naechster.Subject && testsKlein[0].Detail == "" && testsBlock.Footer == Texte.TestsDieseWoche(woche), woche + " / " + testsKlein.Count);
+        // wie am iPhone (Lock.exams): Tag, Fach (ungekürzt, in jeder Zeile), die Art, keine Uhrzeit, darunter die Zahl der Woche
+        Check("Inhalt: Tests klein zeigen den nächsten mit Tag, Fach und Art, ohne Uhrzeit, und darunter die Zahl der Woche", naechster != null && woche > 0 && testsKlein.Count == 1
+              && testsKlein[0].Left == Views.DayLabel(naechster.Date, jetzt.Date) && testsKlein[0].Title == naechster.Subject && testsKlein[0].Detail == naechster.Kind
+              && naechster.Kind.Length > 0 && testsKlein[0].Right == "" && testsKlein[0].Stacked && testsBlock.Footer == Texte.TestsDieseWoche(woche), woche + " / " + testsKlein.Count);
+        Check("Inhalt: Tests klein: das Fach steht ganz da, nirgends gekürzt (Modell)", testsKlein[0].Title.Length > 0 && !testsKlein[0].Title.Contains("\u2026") && !testsKlein[0].Title.EndsWith("..."), testsKlein[0].Title);
+        Check("Inhalt: Tests mittel und groß bleiben einzeilig mit Uhrzeit", !bauen("Tests", "medium").Blocks[0].Entries.Exists(e => e.Stacked) && !bauen("Tests", "large").Blocks[0].Entries.Exists(e => e.Stacked), "");
         Check("Inhalt: Tests mittel zeigen alle ohne Zahl der Woche", bauen("Tests", "medium").Blocks[0].Entries.Count == Views.ExamsView(kid.Data.Exams, jetzt.Date).Count && bauen("Tests", "medium").Blocks[0].Footer == "", "");
         var bisMorgen = Views.HomeworkSoon(kid.Data.Homework, jetzt.Date, false, out bisFreitag);
         var hausBlock = bauen("Hausuebungen", "small").Blocks[0];
@@ -420,6 +424,9 @@ partial class T
         // klein: Nächste Stunde mit „bis“ in Kürze, Stundenplan mit Beginn statt von–bis und ohne Detail; mittel: das Kind in der Titelzeile
         Check("Inhalt: Nächste Stunde klein: „Jetzt“ mit „bis 10:35“, „Dann“ mit der Zeit des Beginns in Kürze", klein.Blocks[0].Next[0].WhenShort == Texte.NaechsteBis("10:35") && klein.Blocks[0].Next[1].WhenShort == klein.Blocks[0].Next[1].When,
               klein.Blocks[0].Next[0].WhenShort + " | " + klein.Blocks[0].Next[1].WhenShort);
+        // das Fach darf nie fehlen: in jeder Zeile steht es, auch bei Entfall (dort durchgestrichen und rot, mit Zeichen statt der Marke gezeichnet)
+        Check("Inhalt: Stundenplan klein: in jeder Zeile steht das Fach, ein Entfall behält es", plan.Lessons.Count > 0 && plan.Lessons.TrueForAll(l => l.Subject.Length > 0) && plan.Lessons.Exists(l => l.Strike && l.SubjectTone == Tone.Cancel), plan.Lessons.Count + " Stunden");
+        Check("Inhalt: Stundenplan klein: ein Entfall behält im Modell seine Marke (Sprachausgabe), der Painter zeichnet das Zeichen", plan.Lessons.Exists(l => l.Strike && l.Pill.Length > 0) && Karten.AltText(bauen("Stundenplan", "small")).Contains(plan.Lessons.Find(l => l.Strike).Pill), "");
         Check("Inhalt: Stundenplan klein: Beginn statt von–bis, ohne zweite Zeile", plan.Lessons.Count > 0 && plan.Lessons.TrueForAll(l => l.Start.Length > 0 && !l.Start.Contains(Texte.VonBis("", "")) && l.End == "" && l.Detail == ""),
               plan.Lessons.Count > 0 ? plan.Lessons[0].Start : "");
         Check("Inhalt: Stundenplan mittel: das Kind steht rechts in der Titelzeile statt in einer eigenen Zeile", planMittel.Right == planMittel.KidName && planMittel.Right.Length > 0 && !planMittel.ShowKid && planMittel.Title.Length > 0, planMittel.Title + "|" + planMittel.Right);

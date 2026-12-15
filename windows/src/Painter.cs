@@ -52,9 +52,17 @@ namespace StundenplanWidget
         public int EntriesDropped { get { return entriesDropped; } }
         /// Für Tests: die kleine Karte hat die Fehlerzeile weggelassen, weil sonst nicht Jetzt und Dann (ein Eintrag) hineingepasst hätten.
         public bool ErrorsHidden { get { return hideErrors; } }
+        /// Für Tests: die kleine Karte „Tests“ hat die Art weggelassen; die kleine Karte „Stundenplan“ zeigt den Beginn neben dem Fach.
+        public bool ArtHidden { get { return ohneArt; } }
+        public bool BeginnShown { get { return kleinBeginn; } }
+        /// Für Tests: ein Fach der kleinen Karte (Stundenplan, Tests) wurde gekürzt.
+        public bool SubjectCut { get { return fachGekuerzt; } }
         /// Wie viele frühere Stunden oben wegfielen, damit die laufende Stunde bei fester Höhe oben steht (ohne Hinweis im Widget).
         public int LessonsSkipped { get { return lessonsSkipped; } }
         bool hideErrors;       // die kleine Karte lässt die Fehlerzeile weg, wenn sonst nicht Jetzt und Dann (ein Eintrag) hineinpassen
+        bool ohneArt;          // die kleine Karte „Tests“ lässt die Art (Schularbeit, Test) weg, wenn sonst Tag und Fach nicht hineinpassen
+        bool kleinBeginn;      // die kleine Karte „Stundenplan“ zeigt den Beginn, weil er in jeder Zeile neben dem Fach Platz hat
+        bool fachGekuerzt;     // in der kleinen Karte ist ein Fach nicht ganz hineingegangen (das Fach darf nie fehlen, gekürzt wäre ein Fehler)
         int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
         bool listMode, listEnd;   // Sammelwidget als Liste: „+ N weitere“ gibt es nur einmal, am Ende
         readonly List<Hit> hits = new List<Hit>();
@@ -149,10 +157,17 @@ namespace StundenplanWidget
             if (Karte != null) Karten.Reduziere(screen, Def, Karte);
             KidIndex = screen.KidIndex;
             hideErrors = false;
+            ohneArt = false;
             int h = Render(g, false);
             if (Def.Height > 0)
             {
                 int target = Window(Def.Height);
+                if (h > target && Karte == Karten.Klein && HatArt())
+                {
+                    // Tag und Fach haben Vorrang vor der Art (iPhone: die Art steht, wo Platz ist): erst sie weglassen, bevor der Eintrag ganz wegfällt
+                    ohneArt = true;
+                    h = Render(g, false);
+                }
                 if (h > target)
                 {
                     h = FitFixed(g, h, target);
@@ -171,6 +186,14 @@ namespace StundenplanWidget
                 h = target;
             }
             return h;
+        }
+
+        /// Hat ein Eintrag der kleinen Karte „Tests“ eine Art, die wegfallen kann?
+        bool HatArt()
+        {
+            foreach (var b in screen.Blocks)
+                if (b.Entries != null) foreach (var e in b.Entries) if (e.Stacked && e.Detail.Length > 0) return true;
+            return false;
         }
 
         /// Bei fester Höhe: wie viele ganze Einträge bleiben (Fit.SkipTop), danach noch einmal gezeichnet; gibt die neue Höhe zurück.
@@ -368,6 +391,7 @@ namespace StundenplanWidget
             hits.Clear();
             entryHeights.Clear();
             entriesDropped = 0;
+            fachGekuerzt = false;
             lessonsSkipped = 0;
             droppedErrors.Clear();
             pendingExtra = 0;
@@ -503,6 +527,7 @@ namespace StundenplanWidget
             if (focusBlock && lessonsAt < 0) lessonsAt = entryHeights.Count;
             int skip = focusBlock ? Math.Min(skipLessons, b.Lessons.Count) : 0;
             lessonsSkipped += skip;
+            if (Karte == Karten.Klein) kleinBeginn = KleinBeginnPasst(g, b, W, pad);
             for (int i = 0; i < b.Lessons.Count; i++)
             {
                 if (i < skip) continue;
@@ -518,10 +543,60 @@ namespace StundenplanWidget
             return Math.Max(S(Gestalt.RowMinHeight), fSubject.Height + fSmall.Height + S(8));
         }
 
+        // Kleine Karte „Stundenplan“ (auch am Sperrbildschirm), nach dem Vorbild von `planText` am iPhone (Lock.swift): je Zeile Nummer, Fach, Raum –
+        // das Fach fehlt nie und steht ungekürzt. Entfall trägt ein Zeichen und das durchgestrichene Fach in Rot statt der Marke, eine Änderung
+        // ihr Zeichen hinter dem Raum. Der Beginn steht nur, wenn er in jeder Zeile neben dem Fach Platz hat; lieber weniger Stunden als ohne Fach.
+        const int KleinLuecke = 8;
+
+        string KleinRaum(LessonLine l)
+        {
+            if (l.Strike) return "";
+            return (l.Room + (l.Pill.Length > 0 ? (l.Room.Length > 0 ? " " : "") + Texte.SymbolAenderung : "")).Trim();
+        }
+
+        int KleinRaumBreite(Graphics g, LessonLine l) { return Math.Min(TextW(g, KleinRaum(l), fDate), S(60)); }
+
+        bool KleinBeginnPasst(Graphics g, Block b, int W, int pad)
+        {
+            int x = pad + S(2) + (b.Grid ? S(18) : 0), right = W - pad;
+            foreach (var l in b.Lessons)
+            {
+                if (l.Strike || l.Start.Length == 0) continue;
+                int raum = KleinRaumBreite(g, l);
+                int bedarf = x + TextW(g, l.Subject, fSubject) + S(KleinLuecke) + TextW(g, l.Start, fSmall) + (raum > 0 ? S(KleinLuecke) + raum : 0);
+                if (bedarf > right) return false;
+            }
+            return true;
+        }
+
+        int RowKlein(Graphics g, bool draw, LessonLine l, bool grid, int y, int W, int pad, int h)
+        {
+            int roomW = KleinRaumBreite(g, l), colP = grid ? S(18) : 0;
+            int x = pad + S(2), right = W - pad;
+            int xs = x + colP + (l.Strike ? S(14) : 0);
+            int end = right - (roomW > 0 ? roomW + S(KleinLuecke) : 0);
+            int bw = kleinBeginn && !l.Strike && l.Start.Length > 0 ? TextW(g, l.Start, fSmall) : 0;
+            if (bw > 0) end -= bw + S(KleinLuecke);
+            if (TextW(g, l.Subject, fSubject) > end - xs) fachGekuerzt = true;
+            if (!draw) return y + h;
+            if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));
+            if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + S(2), S(Gestalt.BarWidth), h - S(4)), S(Gestalt.BarRadius));
+            Color fg = Tn(l.SubjectTone, l.Dim), muted = Tn(Tone.Muted, l.Dim);
+            int ty = y + (h - fSubject.Height) / 2, l1 = fSubject.Height;
+            if (grid) DrawT(g, l.Period, fPeriod, muted, new Rectangle(x, ty, colP, l1), TextFormatFlags.Left);
+            if (l.Strike) DrawT(g, Texte.SymbolEntfall, SymbolFont(Texte.SymbolEntfall), Tn(Tone.Cancel), new Rectangle(x + colP, ty, S(14), l1), TextFormatFlags.Left);
+            if (roomW > 0)
+                DrawT(g, KleinRaum(l), fDate, l.RoomTone == Tone.Change || l.Pill.Length > 0 ? C(pal.Change) : muted, new Rectangle(right - roomW, ty, roomW, l1), TextFormatFlags.Right);
+            if (bw > 0) DrawT(g, l.Start, fSmall, l.IsNow ? C(pal.Accent) : muted, new Rectangle(end + S(KleinLuecke), ty, bw, l1), TextFormatFlags.Right);
+            DrawT(g, l.Subject, l.Strike ? fSubjectStrike : fSubject, fg, new Rectangle(xs, ty, end - xs, l1), TextFormatFlags.Left);
+            return y + h;
+        }
+
         /// Kompakte Stunde (Einstellung „Kompakt – eine Zeile je Stunde“): Balken | Nummer | von–bis | Fach … Marke | Raum.
         int RowCompact(Graphics g, bool draw, LessonLine l, bool grid, int y, int W, int pad)
         {
             int h = RowHeight(l);
+            if (Karte == Karten.Klein) return RowKlein(g, draw, l, grid, y, W, pad, h);
             if (!draw) return y + h;
             if (l.IsNow) FillRound(g, C(pal.Now), new Rectangle(pad - S(6), y, W - 2 * pad + S(12), h), S(Gestalt.RowRadius));
             if (l.Bar != Tone.None) FillRound(g, Tn(l.Bar), new Rectangle(pad - S(5), y + S(2), S(Gestalt.BarWidth), h - S(4)), S(Gestalt.BarRadius));
@@ -753,6 +828,7 @@ namespace StundenplanWidget
             int colL = 0, colS = 0;
             foreach (var it in items)
             {
+                if (it.Stacked) continue;
                 colL = Math.Max(colL, TextW(g, it.Left, fSmall));
                 if (it.Symbol.Length > 0) colS = S(20);
             }
@@ -761,6 +837,7 @@ namespace StundenplanWidget
             int l1 = fEntry.Height;
             foreach (var it in items)
             {
+                if (it.Stacked) { y = RenderStacked(g, draw, it, y, W, pad); continue; }
                 int detailH = Wrapped(g, false, it.Detail, fSmall, C(pal.Muted), xs, 0, right - xs, 2);
                 // Karte im Board: ein Eintrag ohne zweite Zeile ist nur eine Zeile hoch (wie die kompakte Stunde), sonst bleibt es bei der Mindesthöhe
                 bool einzeilig = Karte != null && it.Detail.Length == 0;
@@ -786,6 +863,25 @@ namespace StundenplanWidget
                 y += h;
             }
             return MoreLine(g, draw, y, pad, inner);
+        }
+
+        /// Drei Zeilen untereinander (kleine Karte „Tests“, am iPhone Lock.exams): der Tag, das Fach ungekürzt, die Art, wenn Platz ist.
+        int RenderStacked(Graphics g, bool draw, Entry it, int y, int W, int pad)
+        {
+            int x = pad + S(2), right = W - pad;
+            int lTag = fSmallBold.Height, lFach = fEntry.Height, lArt = it.Detail.Length > 0 && !ohneArt ? fSmall.Height : 0;
+            int h = lTag + lFach + lArt + S(8);
+            if (TextW(g, it.Title, fEntry) > right - x) fachGekuerzt = true;
+            if (!TakeEntry(h)) return y;
+            if (draw)
+            {
+                if (it.Bar != Tone.None) FillRound(g, Tn(it.Bar), new Rectangle(pad - S(5), y + S(2), S(Gestalt.BarWidth), h - S(4)), S(Gestalt.BarRadius));
+                int ty = y + S(4);
+                DrawT(g, it.Left, fSmallBold, Tn(it.LeftTone, it.Faded), new Rectangle(x, ty, right - x, lTag), TextFormatFlags.Left);
+                DrawT(g, it.Title, fEntry, Tn(it.TitleTone, it.Faded), new Rectangle(x, ty + lTag, right - x, lFach), TextFormatFlags.Left);
+                if (lArt > 0) DrawT(g, it.Detail, fSmall, Tn(it.DetailTone, it.Faded), new Rectangle(x, ty + lTag + lFach, right - x, lArt), TextFormatFlags.Left);
+            }
+            return y + h;
         }
 
         public void Dispose()
