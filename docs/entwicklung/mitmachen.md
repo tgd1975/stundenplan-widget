@@ -69,7 +69,7 @@ Ziele erreichte der Schritt GU-11, die Liste `sicherheit` hält das erste davon 
 | Code | Ziel |
 |---|---|
 | Regeln und Daten (`Rules`, `Present`, `Parse`, Untis-Abruf, Feste, Anordnung) | 95–100 % |
-| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Entscheidungszweige |
+| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Zeilen (Pflicht); Zweige je Datei erreicht, noch ohne Pflicht |
 | Oberflächen und Systemanbindung (WinForms, SwiftUI, Compose, Conky, Keychain, DPAPI) | 60–70 %, der Rest über die Bildtests |
 
 Lokal messen: [Bauen und Testen](bauen.md#abdeckung-messen).

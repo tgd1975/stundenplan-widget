@@ -55,7 +55,7 @@ Pflicht werden. Bis GU-3 wurde sie nirgends gemessen; seitdem misst die CI (Absc
 | Code | Ziel |
 | --- | --- |
 | Regeln und Daten (`Rules`, `Present`, `Parse`, Untis-Abruf, Feste, Anordnung) | 95–100 % |
-| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Entscheidungszweige |
+| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Zeilen (Pflicht); Zweige je Datei erreicht, noch ohne Pflicht |
 | Oberflächen und Systemanbindung (WinForms, SwiftUI, Compose, Conky, Keychain, DPAPI) | 60–70 %, der Rest über die Bildtests |
 
 Nicht empfohlen: sofort 100 % überall. Oberflächen und Systemanbindung laufen in der CI nicht, Ausschlusslisten
@@ -131,14 +131,14 @@ Ausnahmen). Vorher war es der Stand des Laufs auf `main` am 2026-12-15 (Pull Req
 
 | Plattform | vorher (main, Lauf 49486907862) | nachher (GU-11, Pull Request #197) | Dateien unter 95 % |
 |---|---:|---:|---|
-| Android (Kotlin) | 94,3 % (1933) | 97,0 % (1965) | Themes,kt |
+| Android (Kotlin) | 94,3 % (1933) | 97,0 % (1965) | Themes.kt |
 | iPhone-Kern (Swift) | 93,8 % (3809) | 98,2 % (3833) | – |
-| Linux (Python) | 90,7 % (4270) | 96,4 % (4270) | stundenplan,py, widgets,py |
-| Mac (Swift) | 97,1 % (478) | 97,7 % (478) | Autostart,swift |
-| Werkzeuge (Python) | 89,9 % (1992) | 92,4 % (2475) | bilder_holen,py, eigener_xvfb,py, ios_fotos,py, lint_pruefen,py, gemeinsam_texte,py, pr_warten,py, website_bilder,py |
-| Windows (C#) | 96,6 % (3631) | 98,0 % (3650) | AboutInfo,cs |
+| Linux (Python) | 90,7 % (4270) | 96,4 % (4270) | stundenplan.py, widgets.py |
+| Mac (Swift) | 97,1 % (478) | 97,7 % (478) | Autostart.swift |
+| Werkzeuge (Python) | 89,9 % (1992) | 92,4 % (2475) | bilder_holen.py, eigener_xvfb.py, ios_fotos.py, lint_pruefen.py, gemeinsam_texte.py, pr_warten.py, website_bilder.py |
+| Windows (C#) | 96,6 % (3631) | 98,0 % (3650) | AboutInfo.cs |
 
-Die Zielwerte nach TCS-2 sind erreicht: Regeln und Daten liegen bei allen Plattformen über 95 % (Linux `untis.py`, `abruf.py`,
+Die Zielwerte nach TCS-2 sind erreicht (Oberflächen: über die Ausnahmeliste mit Grund (GU-3)): Regeln und Daten liegen bei allen Plattformen über 95 % (Linux `untis.py`, `abruf.py`,
 `schluessel.py`, `texte.py` 100 %; Android `Fetch.kt` 99,5 %; iPhone-Kern alle Dateien über 95 %; Windows alles außer
 `AboutInfo.cs` über 95 %); Sicherheitsrelevantes steht in der Liste `sicherheit` (100 % der Zeilen, Pflicht), Oberflächen und
 Systemanbindung liegen bei 63–90 % (Android `Themes.kt` 63 %, Linux `stundenplan.py` 84 % und `widgets.py` 89 %, Windows
