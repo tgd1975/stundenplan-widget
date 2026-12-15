@@ -44,6 +44,7 @@ partial class T
                     Check("Karte " + name + ": mindestens ein Eintrag ganz gezeichnet", KartenGezeigt >= 1, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     if (g == Karten.Klein && art.Kind == "next") Check("Karte " + name + ": Jetzt und Dann beide gezeichnet", KartenGezeigt == 2 && KartenFehlen == 0, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     if (g == Karten.Klein && (art.Kind == "exams" || art.Kind == "homework")) Check("Karte " + name + ": der nächste Eintrag ganz, keiner fehlt", KartenFehlen == 0, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
+                    if (g == Karten.Mittel && art.Kind == "homework") Check("Karte " + name + ": drei Einträge ganz (Datum in der Zeile des Kindes spart Platz)", KartenGezeigt >= 3, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     if (g == Karten.Klein && art.Kind == "timetable") Check("Karte " + name + ": mindestens zwei Stunden gezeichnet", KartenGezeigt >= 2, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     using (var bmp = new Bitmap(new MemoryStream(png)))
                     {

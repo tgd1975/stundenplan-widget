@@ -353,8 +353,11 @@ namespace StundenplanWidget
 
             // Ohne Titel und ohne Datum (kleine Karte im Board, Karten.Reduziere): kein Kopf, damit der Platz dem Inhalt bleibt.
             bool noTitle = sc.Title.Length == 0 && sc.Right.Length == 0;
+            // Ohne Titel (die Karte zeigt den Namen der Art im Rahmen von Windows), aber mit Kind: das Datum steht rechts in der Zeile des
+            // Kindes statt in einer eigenen Zeile – das spart eine Zeile für den Inhalt.
+            bool dateWithKid = sc.Title.Length == 0 && sc.Right.Length > 0 && sc.ShowKid && Karte != null;
             int titleH = fTitle.Height;
-            if (!noTitle)
+            if (!noTitle && !dateWithKid)
             {
                 if (draw)
                 {
@@ -376,9 +379,12 @@ namespace StundenplanWidget
                 // „1/2“ steht auch auf der Karte (mittel, groß), obwohl dort die Knöpfe der Karte wechseln und keine Pfeile im Bild stehen
                 bool zaehlen = sc.Switchable || (sc.KidCount > 1 && Karte != null && !klein);
                 string pos = zaehlen ? Texte.KopfKindNummer(sc.KidPos, sc.KidCount) : "";
+                int dw = dateWithKid ? TextW(g, sc.Right, fGruss) : 0;
+                if (dateWithKid) rMid = new Rectangle(pad, y, edge - pad - dw - S(8), rowH);
                 int pw = TextW(g, pos, fSmall), gap = pw > 0 ? S(6) : 0;
                 int nw = Math.Min(TextW(g, sc.KidName, fName), Math.Max(0, rMid.Width - pw - gap));
-                int startX = rMid.X + Math.Max(0, (rMid.Width - (nw + gap + pw)) / 2);
+                int startX = dateWithKid ? rMid.X : rMid.X + Math.Max(0, (rMid.Width - (nw + gap + pw)) / 2);   // mit Datum links, sonst mittig
+                if (dateWithKid && draw) DrawT(g, sc.Right, fGruss, C(pal.Muted), new Rectangle(edge - dw, y + S(1), dw, rowH), TextFormatFlags.Right);
                 if (sc.Switchable)
                 {
                     var rPrev = new Rectangle(pad, y, aw, rowH);
@@ -390,9 +396,9 @@ namespace StundenplanWidget
                     {
                         DrawT(g, Texte.SymbolKindZurueck, fArrow, C(pal.Accent), rPrev, TextFormatFlags.HorizontalCenter);
                         DrawT(g, Texte.SymbolKindWeiter, fArrow, C(pal.Accent), rNext, TextFormatFlags.HorizontalCenter);
-                        DrawT(g, pos, fSmall, C(pal.Muted), new Rectangle(startX + nw + gap, y, pw, rowH), TextFormatFlags.Left);
                     }
                 }
+                if (draw && pw > 0) DrawT(g, pos, fSmall, C(pal.Muted), new Rectangle(startX + nw + gap, y, pw, rowH), TextFormatFlags.Left);
                 if (draw) DrawT(g, sc.KidName, fName, C(pal.Ink), new Rectangle(startX, y, nw, rowH), TextFormatFlags.Left);
                 y += rowH;
             }
