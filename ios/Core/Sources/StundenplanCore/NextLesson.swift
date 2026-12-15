@@ -41,7 +41,7 @@ struct NextView: Equatable {
 }
 
 enum NextLesson {
-    private static func period(_ l: Lesson) -> String {
+    static func period(_ l: Lesson) -> String {
         if l.periodFrom.isEmpty { return "" }
         return l.periodTo.isEmpty || l.periodTo == l.periodFrom ? l.periodFrom : Texte.vonBis(l.periodFrom, l.periodTo)
     }

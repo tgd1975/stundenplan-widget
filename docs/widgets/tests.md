@@ -51,6 +51,14 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
     Das Widget kann nicht scrollen. Es zeigt so viele Tests, wie hineinpassen, darunter zum
     Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
 
+    **Am Sperrbildschirm** gibt es das Widget als Rechteck und als Kreis, einfarbig, vom System
+    getönt. Das **Rechteck** zeigt den nächsten Test mit Tag, Fach und Art („Test Mi 09.12.“,
+    „Mathematik · Schularbeit“), darunter, wie viele Tests diese Woche anstehen („1 diese Woche“;
+    der nächste zählt mit). Die Uhrzeit steht am Sperrbildschirm nicht (der Platz reicht nicht), nur der Tag. Als Woche gelten die Tage von heute bis Sonntag, ab Samstag schon die
+    kommende Woche. Liegt in der Woche kein Test, fehlt die Zeile. Der **Kreis** zeigt dieselbe
+    Zahl, mit „Tests“ darüber und „Woche“ darunter. Bei mehreren Kindern steht im Rechteck der
+    Vorname. Ein Tipp öffnet die App, vorher verlangt das iPhone das Entsperren.
+
 === "Android"
 
     Am Sperrbildschirm (ab Android 16 mit dem Update QPR2) steht dasselbe Widget wie am Startbildschirm,

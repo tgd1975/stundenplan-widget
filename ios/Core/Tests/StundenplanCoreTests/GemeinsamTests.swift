@@ -119,6 +119,16 @@ final class GemeinsamRegelnTests: XCTestCase {
         for f in abschnitt(doc, "exams_view") {
             XCTAssertEqual(Rules.examsView(list(f["eingabe"], exam), tag(f["heute"])), list(f["ergebnis"], exam), f.s("name"))
         }
+        for f in abschnitt(doc, "exams_week", mindestens: 8) {
+            let r = Rules.examsWeek(list(f["eingabe"], exam), tag(f["heute"]))
+            XCTAssertEqual(r.count, f.i("anzahl"), f.s("name"))
+            if f.has("naechster") { XCTAssertEqual(r.next, exam(f["naechster"]), f.s("name")) } else { XCTAssertNil(r.next, f.s("name")) }
+        }
+        for f in abschnitt(doc, "homework_soon", mindestens: 10) {
+            let r = Rules.homeworkSoon(list(f["eingabe"], homework), tag(f["heute"]), overdue: truthy(f["ueberfaellig"]))
+            XCTAssertEqual(r.untilTomorrow, list(f["bis_morgen"], homework), f.s("name"))
+            XCTAssertEqual(r.untilFriday, f.i("bis_freitag"), f.s("name"))
+        }
         for f in abschnitt(doc, "classreg_view") {
             XCTAssertEqual(Rules.classregView(list(f["eingabe"], classreg), tag(f["heute"]), days: f.i("tage"), entries: truthy(f["eintraege"])),
                            list(f["ergebnis"], classreg), f.s("name"))

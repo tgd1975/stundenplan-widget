@@ -101,7 +101,7 @@ je Zugang, `""` = unbekannt; nur Ziffern und Punkte, SI-7).
 - **Hausübungen** (`homework_view`): offene mit Fälligkeit ≥ heute nach Datum, danach erledigte.
   Hervorgehoben: fällig heute/morgen.
 - **Tests** (`exams_view`): ab heute nach Datum/Uhrzeit. Hervorgehoben: in ≤ 3 Tagen.
-- **Tests in kleiner Größe** (`exams_week`, Karte „klein“ unter Windows, später Sperrbildschirm iPhone): der nächste
+- **Tests in kleiner Größe** (`exams_week`, Karte „klein“ unter Windows, Rechteck und Kreis am Sperrbildschirm des iPhones): der nächste
   Test (der erste von `exams_view`) und die Zahl der Tests „diese Woche“ – vom heutigen Tag bis zum Sonntag, der nächste mitgezählt.
   Ab Samstag zählt schon die kommende Woche (bis zu deren Sonntag, `school_week_end`). Es zählen Kalendertage: Ferien und
   Feiertage haben keine Sonderregel, liegt nichts in der Woche, ist die Zahl 0 und die Zeile fehlt.
@@ -109,9 +109,9 @@ je Zugang, `""` = unbekannt; nur Ziffern und Punkte, SI-7).
   überfälligen zuerst, wenn die Einstellung „Überfälliges“ an ist), und die Zahl der offenen, die danach bis Freitag fällig sind
   (`school_friday`: der Freitag dieser Woche, ab Samstag der der kommenden Woche). Erledigte zählen nicht. Ist Freitag schon morgen
   oder vorbei, ist die Zahl 0 und die Zeile fehlt. Ferien haben keine Sonderregel (Kalendertage). Ist nichts bis morgen fällig,
-  steht „Nichts bis morgen“. Fälle: `gemeinsam/faelle/regeln.json` (`exams_week`, `homework_soon`); Windows setzt sie um,
-  das iPhone zieht mit dem Sperrbildschirm (GU-9) nach. Plattformgrenze: Linux, Mac und Android haben keine kleine Größe und brauchen
-  `exams_week` und `homework_soon` nicht (Android hat keine kleine Form).
+  steht „Nichts bis morgen“. Fälle: `gemeinsam/faelle/regeln.json` (`exams_week`, `homework_soon`); Windows und
+  das iPhone (`Rules.examsWeek`, `Rules.homeworkSoon` im Swift-Kern, Sperrbildschirm GU-9) setzen sie um. Plattformgrenze: Linux, Mac und Android haben keine kleine Form für Tests und Hausübungen und brauchen
+  `exams_week` und `homework_soon` nicht (Android hat „Nächste Stunde“ klein, Tests und Hausübungen nicht).
 - **Klassenbucheinträge** (`classreg_view`): letzte 30 Tage, neueste zuerst; Grund, Fach, Text.
 - **Abwesenheiten** (`classreg_view` ohne Einträge): letzte 30 Tage, neueste zuerst; Abwesenheiten
   und Verspätungen mit Status (entschuldigt/offen; offen = rot). Einstellung je Widget „Entschuldigte
@@ -229,6 +229,27 @@ Speicher weiter. Fehler (Anmeldung nötig …) zeigt jede Plattform nach ihren R
 Beginn oder das Ende einer Stunde **von heute** nach `jetzt` (auf die Minute), ab dem sich Zustand, Überschrift oder Zeilen
 ändern; gibt es keinen, Mitternacht des nächsten Tages („morgen“, „Stand gestern“ wechseln dann). Der Wechsel gilt ab der
 vollen Minute. Wer die Anzeige plant, rechnet `next_lesson` für jeden dieser Zeitpunkte voraus, ohne zu laden.
+
+## Sperrbildschirm (iPhone)
+
+Das iPhone zeigt am Sperrbildschirm drei einfarbige Formen, die das System passend zum Hintergrundbild tönt (`Lock.card` im Swift-Kern
+`ios/Core/…/Lock.swift`, Views in `ios/Shared/LockViews.swift`; Tests `LockTests`). Weil es keine Farbe gibt, trägt jede Änderung ein Zeichen: ⇄
+(Raum oder Lehrkraft), ✗ für Entfall (Grundsatz 3); das Wort „Entfall“ steht dazu nur im Rechteck von „Nächste Stunde“ („✗ Deutsch · Entfall“). In allen anderen Formen reicht der Platz nicht: dort steht nur das Zeichen (Plattformgrenze). Es gibt nur „Nächste Stunde“, Stundenplan, Tests und Hausübungen
+(SBE-5) – nie Klassenbuch, Abwesenheiten, Mitteilungen, Übersicht und Sammel, weil jeder sie sieht, der das Gerät in die Hand nimmt. Der
+Vorname steht nur im Rechteck und nur bei mehreren Kindern (SBE-6); Fehler stehen nur als kurzer Satz („Fehler – in der App öffnen“, ohne
+Konto oder Server), der Stand nur ab dem Vortag. Die Zeilen sind höchstens drei, Hinweiszeilen (Stand, Fehler) fallen bei zu wenig
+Platz als Erstes weg.
+
+Plattformgrenzen am Sperrbildschirm: Das Rechteck von „Nächste Stunde“ zeigt weder Lehrkraft noch Stundennummer der laufenden Stunde (die Nummer steht nur in „1. Stunde 08:00“ vor der Schule); Tests stehen ohne Uhrzeit.
+
+| Art | Rechteck (accessoryRectangular) | Kreis (accessoryCircular) | Zeile über der Uhr (accessoryInline) |
+|---|---|---|---|
+| Nächste Stunde | In der Stunde: „Jetzt Mathematik · 204“, „bis 09:35, dann“, „Englisch · 112 ⇄“. In der Pause: „Pause bis 09:50“, „dann“, die nächste Stunde. Vor der Schule: „1. Stunde 08:00“, die Stunde, „Danach …“. Nach Schluss und in den Ferien: die Überschrift („Schluss für heute“, „Keine Stunden bis …“), die Zeit, die nächste Stunde | „Dann“ (oder „morgen“, der Wochentag), Kürzel des Fachs, Raum und ⇄ (bei Entfall ✗) | „E 09:50 · 112 ⇄“, bei Entfall „✗ E 09:50“, am anderen Tag „E morgen 07:50 · 112“ |
+| Stundenplan | „Stundenplan ab 3.“ (am anderen Tag „Stundenplan morgen ab 1.“, sonst mit dem Wochentag; bei einer Doppelstunde nur die erste Nummer: „ab 1.“), die erste Stunde mit Raum, darunter bis zu zwei weitere ohne Raum; die Stunden sind die, die noch laufen oder kommen (`pick_day`) | – | – |
+| Tests | „Test Mi 09.12.“ (Tag wie `day_label`), „Fach · Art“, „n diese Woche“ (`exams_week`; fehlt bei 0) | „Tests“, n, „Woche“ | – |
+| Hausübungen | „Hausübungen bis morgen“, je Hausübung bis morgen ihr Fach (höchstens drei, dann „+ N weitere“; zwei im selben Fach stehen zweimal, so zählen Zeile und Kreis dieselben Einträge) oder „Nichts bis morgen“, bei Überfälligem „n überfällig“ (ohne Farbe ein Wort, nur mit der Einstellung „Überfälliges“), „n bis Freitag“ (`homework_soon`; fehlt bei 0) | „HÜ“, Zahl bis morgen (Einträge, wie die Zeile), „morgen“ | – |
+
+Die Anzeige wechselt wie am Startbildschirm: ein Eintrag je Stundenwechsel und um Mitternacht, ohne Abruf.
 
 ## Größe und Bildschirme (Desktop)
 
