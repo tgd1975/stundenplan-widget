@@ -74,6 +74,20 @@ Du kannst mehrere Widgets aufstellen, etwa eine Übersicht und je Kind einen Stu
 aussehen, zeigt die App unter **Vorschau der Widgets**. Zwei gleiche Widgets mit derselben
 Kindwahl wechseln mit ◀ ▶ gemeinsam.
 
+## So kommt ein Widget auf den Sperrbildschirm
+
+1. Drück lange auf den Sperrbildschirm und entsperre dabei das iPhone.
+2. Tippe auf **Anpassen** und wähle den **Sperrbildschirm**.
+3. Tippe auf die Fläche unter der Uhr, wenn du ein Rechteck oder einen Kreis willst. Für die
+   Zeile tippst du auf die Fläche über der Uhr.
+4. Such **Stundenplan** und wähle ein Widget.
+5. Tippe auf das Widget, um das Kind zu wählen, und dann auf **Fertig**.
+
+Am Sperrbildschirm stehen vier Widgets zur Wahl: **Nächste Stunde**, **Stundenplan**, **Tests** und
+**Hausübungen**. Klassenbucheinträge, Abwesenheiten, Mitteilungen, Übersicht und Sammel stehen dort
+nie, denn jeder sieht den Sperrbildschirm. Die Formen stehen unter
+[Nächste Stunde](../widgets/naechste-stunde.md) und bei den anderen drei Widgets.
+
 ## So stellst du alles ein
 
 Öffne die App **Stundenplan**. Sie hat diese Abschnitte untereinander:

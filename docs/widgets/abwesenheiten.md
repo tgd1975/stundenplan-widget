@@ -62,6 +62,9 @@ Das Widget zeigt Abwesenheiten und Verspätungen der letzten Zeit und ob sie ent
 
     Das Widget zeigt höchstens zwölf Einträge.
 
+    Im Widget-Board (Win+W) gibt es **mittel** und **groß**, kein klein. Am Sperrbildschirm
+    stehen Abwesenheiten nie.
+
 === "Linux"
 
     Das Widget wechselt die Kinder von selbst. Es zeigt höchstens zwölf Einträge. Hat es eine feste

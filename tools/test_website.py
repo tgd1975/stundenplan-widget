@@ -406,11 +406,10 @@ class GeprueftTest(unittest.TestCase):
         for datei, _ in hooks.DOWNLOADS.values():
             self.assertIn(datei.split("{}")[0], workflows)
 
-    def test_wichtigstes_heisst_wie_eine_stabile_version(self):
+    def test_wichtigstes_heisst_wie_eine_version(self):
         for p in (DOCS / "wichtigstes").glob("*.md"):
             if p.name != "README.md":
-                v = hooks.Version.lesen(p.stem)
-                self.assertTrue(v and v.stabil, p.name)
+                self.assertTrue(hooks.Version.lesen(p.stem), p.name)
 
     def test_website_wird_nach_dem_release_gebaut(self):
         pages = yaml.safe_load((ROOT / ".github" / "workflows" / "pages.yml").read_text(encoding="utf-8"))

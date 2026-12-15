@@ -81,6 +81,8 @@ namespace StundenplanWidget
         public string Left = "", Symbol = "", Title = "", Right = "", Detail = "";
         public Tone LeftTone = Tone.Muted, SymbolTone = Tone.Muted, TitleTone = Tone.Ink, RightTone = Tone.Muted, DetailTone = Tone.Muted;
         public bool Faded;   // erledigt: alles zurückgenommen
+        /// Drei Zeilen untereinander statt einer: links (der Tag), Titel (das Fach, ungekürzt), Detail (die Art, wenn Platz ist). Tests in der kleinen Karte.
+        public bool Stacked;
     }
 
     /// Eine Stunde im Stundenplan. Compact (Einstellung „Kompakt – eine Zeile je Stunde“): eine einzige Zeile, Start trägt
@@ -504,7 +506,8 @@ namespace StundenplanWidget
             if (untilFriday > 0) b.Footer = Texte.HausuebungenBisFreitag(untilFriday);
         }
 
-        /// Tests in kleiner Größe (Views.ExamsWeek): der nächste mit Tag, Fach und Art, darunter die Zahl dieser Woche; ohne Tests bleibt der Hinweis.
+        /// Tests in kleiner Größe (Views.ExamsWeek, am iPhone Lock.exams): der nächste mit Tag und Fach, die Art, wenn Platz ist, keine Uhrzeit, darunter
+        /// die Zahl dieser Woche; ohne Tests bleibt der Hinweis. Das Fach steht ungekürzt in einer eigenen Zeile (Entry.Stacked).
         static void ExamsSmall(Block b, Kid kid, DateTime today)
         {
             int week;
@@ -513,6 +516,8 @@ namespace StundenplanWidget
             b.Empty = Texte.LeerTests;
             if (next == null) return;
             b.Entries[0].Detail = next.Kind;
+            b.Entries[0].Right = "";
+            b.Entries[0].Stacked = true;
             if (week > 0) b.Footer = Texte.TestsDieseWoche(week);
         }
 

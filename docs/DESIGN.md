@@ -163,7 +163,7 @@ vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen 
 
 Referenz: `next_lesson` und `next_change` in `linux/untis.py`; Testfälle `next_lesson` und `next_change` in
 `gemeinsam/faelle/regeln.json` (die Stunden der Fälle stehen in `next_lesson_plaene`), Texte `naechste_*` in
-`gemeinsam/texte.json`. Konzept: `konzepte/offen/sperrbildschirm.md`. Das Widget beantwortet „was ist jetzt, wohin
+`gemeinsam/texte.json`. Konzept: `konzepte/erledigt/sperrbildschirm.md`. Das Widget beantwortet „was ist jetzt, wohin
 geht es als Nächstes?“ für ein Kind. Es rechnet **nur aus den geladenen Stunden und der Uhrzeit** und braucht für den
 Wechsel von einer Stunde zur nächsten keinen neuen Abruf.
 
@@ -246,6 +246,8 @@ steht nur, wenn danach noch Platz ist, sonst entfällt sie. Dass die Daten alt s
 lassen eine Fehlerzeile nie weg. Der Satz ist überall derselbe (`sperr_fehler`), ohne Konto, Server und Text von WebUntis.
 
 Plattformgrenzen am Sperrbildschirm: Das Rechteck von „Nächste Stunde“ zeigt weder Lehrkraft noch Stundennummer der laufenden Stunde (die Nummer steht nur in „1. Stunde 08:00“ vor der Schule); Tests stehen ohne Uhrzeit.
+
+Die Karte „klein“ unter Windows zeigt dasselbe wie das Rechteck, das **Fach fehlt nie und steht ungekürzt**: Stundenplan je Zeile Nummer, Fach und Raum (ein Entfall mit ✗ und rot durchgestrichenem Fach statt der Marke, eine Änderung mit ⇄ hinter dem Raum, der Beginn nur, wenn er in jeder Zeile neben dem Fach Platz hat); Tests Tag, Fach und Art ohne Uhrzeit (reicht die Höhe nicht, fällt zuerst die Art weg, nie das Fach).
 
 | Art | Rechteck (accessoryRectangular) | Kreis (accessoryCircular) | Zeile über der Uhr (accessoryInline) |
 |---|---|---|---|

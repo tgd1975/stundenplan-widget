@@ -16,9 +16,9 @@ kein Text dazu.
 
     1. Klick mit der rechten Maustaste auf das Symbol neben der Uhr.
     2. Wähle **Zugänge & Einstellungen …**.
-    3. Wähle bei **Design** deine Farben.
-    4. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
-    5. Für einen Geburtstag wählst du bei **Kinder** ein Kind und klickst auf **Ändern**.
+    3. Wähle im Reiter **Darstellung** bei **Design** deine Farben.
+    4. Wähle dort unter **Feste** dein Fest. Am Anfang steht dort **keines**.
+    5. Für einen Geburtstag wählst du im Reiter **Zugänge** bei **Kinder** ein Kind und klickst auf **Ändern**.
     6. Klick auf **Speichern**.
 
     <div class="sw-einstellung sw-schieben" markdown>
@@ -59,8 +59,7 @@ kein Text dazu.
     6. Klick im Fenster des Kindes auf **Speichern**.
 
     <div class="sw-einstellung" markdown>
-    ![Einstellungen auf dem Mac: die Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-hell.png#only-light)
-    ![Einstellungen auf dem Mac: die Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-dunkel.png#only-dark)
+    ![Einstellungen auf dem Mac: der Reiter Darstellung mit der Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-hell.png)
     </div>
 
 === "Linux"

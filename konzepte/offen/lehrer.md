@@ -1,6 +1,6 @@
 # Widgets für Lehrkräfte
 
-Stand 2026-12-11, **Ideensammlung**: entschieden sind LF-3 (Schülernamen), LF-4 (Ausblenden) und LF-5 (Nächste Stunde für Schülerinnen, Schüler und Eltern, in Umsetzung nach [sperrbildschirm.md](sperrbildschirm.md)); sonst ist nichts umgesetzt. Die offenen Fragen
+Stand 2026-12-11, **Ideensammlung**: entschieden sind LF-3 (Schülernamen), LF-4 (Ausblenden) und LF-5 (Nächste Stunde für Schülerinnen, Schüler und Eltern, in Umsetzung nach [sperrbildschirm.md](../erledigt/sperrbildschirm.md)); sonst ist nichts umgesetzt. Die offenen Fragen
 (LF-1 bis LF-7) stehen am Ende. Seit 2026-12-11 hat jede Idee ein Mockup.
 
 Heute kennen die Widgets nur Schüler- und Eltern-Konten. Dieses Konzept sammelt, was ein
@@ -116,7 +116,7 @@ Gewissheit: hoch (wie LW-1). Aufwand: S für die Logik, M für die Sperrbildschi
 und Android.
 
 Für Schülerinnen, Schüler und Eltern ist „Nächste Stunde“ seit 2026-12-11 im Konzept
-[sperrbildschirm.md](sperrbildschirm.md) entschieden, mit Sperrbildschirm auf iPhone, Android und
+[sperrbildschirm.md](../erledigt/sperrbildschirm.md) entschieden, mit Sperrbildschirm auf iPhone, Android und
 Windows. LS-3 setzt die Zeilen für Lehrkräfte darauf.
 
 ### LW-3 (Vertretungen)

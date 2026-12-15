@@ -36,7 +36,7 @@ namespace StundenplanWidget
         public static readonly TimeSpan IdleExit = TimeSpan.FromMinutes(10);
 
         /// desktop = false: vom Widget-Board gestartet (COM), ohne Fenster und Symbol am Schreibtisch. Es lädt trotzdem selbst
-        /// (Grundsatz 2 in konzepte/offen/gesamt.md); die Fenster kommen, wenn der Nutzer das Programm startet (ShowDesktop).
+        /// (Grundsatz 2 in konzepte/erledigt/gesamt.md); die Fenster kommen, wenn der Nutzer das Programm startet (ShowDesktop).
         public WidgetApp(bool desktop = true)
         {
             invoker = new Control();

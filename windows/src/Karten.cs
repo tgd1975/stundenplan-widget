@@ -155,7 +155,7 @@ namespace StundenplanWidget
     {
         public const string Klein = "small", Mittel = "medium", Gross = "large";
 
-        /// Alle neun Arten mit den Größen aus konzepte/offen/gesamt.md („Was der Nutzer bekommt“). Klassenbuch, Abwesenheiten,
+        /// Alle neun Arten mit den Größen aus konzepte/erledigt/gesamt.md („Was der Nutzer bekommt“). Klassenbuch, Abwesenheiten,
         /// Mitteilungen, Übersicht und Sammel haben kein „klein“ und stehen deshalb nie am Sperrbildschirm (SBE-5).
         // texte-ausnahme-anfang: Kennungen der Arten (Name in AppxManifest.xml und Zustand), keine Anzeige; angezeigt wird KartenArt.Name
         public static readonly KartenArt[] Arten = {
@@ -247,7 +247,7 @@ namespace StundenplanWidget
                         if (i > 0) l.Start = l.Start.Substring(0, i);
                         l.End = ""; l.Detail = "";
                     }
-                if (b.Entries != null && (groesse == Klein || (groesse == Mittel && (def.Kind == "homework" || def.Kind == "messages" || def.Kind == "overview" || def.Kind == "classreg" || def.Kind == "absences"))))
+                if (b.Entries != null && ((groesse == Klein && def.Kind != "exams") || (groesse == Mittel && (def.Kind == "homework" || def.Kind == "messages" || def.Kind == "overview" || def.Kind == "classreg" || def.Kind == "absences"))))
                     foreach (var e in b.Entries) e.Detail = "";   // „groß“ zeigt den Text; Tests zeigen in klein und mittel die Art (Present), Stoff nur in groß; mittel zeigt nur die Titelzeile wie das iPhone
             }
         }

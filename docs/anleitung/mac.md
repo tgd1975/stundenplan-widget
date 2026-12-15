@@ -110,7 +110,11 @@ Wähl im Menü des Symbols **Zugänge & Einstellungen …**. Das Fenster hat fü
   Anmelden starten**; darunter die **Info** und die **Fehlerbehandlung**, siehe unten
 
 Einen Zugang und ein Kind speicherst du in ihrem Fenster mit **Speichern**. Alles andere gilt
-sofort.
+sofort. Unter den Reitern gibt es kein **Speichern** und kein **Abbrechen**.
+
+![Einstellungen auf dem Mac, Reiter Widgets: die Liste der Widgets mit Höhe und Größe](../assets/bilder/mac-einstellung_widgets-standard-hell.png){ width="360" }
+
+Die Bilder der Reiter zeigen das Fenster im hellen Aussehen, auch wenn dein Mac dunkel ist.
 
 ## So ordnest du die Widgets an
 
@@ -122,6 +126,8 @@ Im Reiter **Anordnung** wählst du die **Anordnung** für alle Widgets:
 - **Block:** Sie stehen in einem Raster. Die Zahl der **Spalten** wählst du.
 
 Bei Zeile, Spalte und Block wählst du auch die **Ausrichtung**: rechts, links oder mittig.
+
+![Einstellungen auf dem Mac, Reiter Anordnung: Anordnung und Bildschirm](../assets/bilder/mac-einstellung_anordnung-standard-hell.png){ width="480" }
 
 Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 Punkte. Passt eine Zeile, eine Spalte
 oder ein Block nicht auf den Bildschirm, bricht sie um. Der Rand gilt zur Menüleiste und zum Dock. Zeile, Spalte und Block ordnen in der

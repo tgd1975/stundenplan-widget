@@ -80,8 +80,12 @@ Das Widget zeigt, welche Hausübungen offen sind und bis wann.
 
     Im Widget-Board (Win+W) gibt es das Widget in **klein**, **mittel** und **groß**. **Klein** zeigt, was
     bis morgen fällig ist, darunter zum Beispiel „2 bis Freitag“; ist bis morgen nichts fällig, steht
-    „Nichts bis morgen“. **Mittel** zeigt die Hausübungen ohne Text, **groß** mit Text. Das kleine Widget
-    kann auch am Sperrbildschirm stehen.
+    „Nichts bis morgen“. **Mittel** zeigt die Hausübungen ohne Text, **groß** mit Text.
+
+    ![Hausübungen im Widget-Board, klein: morgen Mathematik, eine Hausübung bis Freitag](../assets/bilder/windows-karte_hausuebungen_klein-standard-hell.png#only-light){ width="112" }
+    ![Hausübungen im Widget-Board, klein: morgen Mathematik, eine Hausübung bis Freitag](../assets/bilder/windows-karte_hausuebungen_klein-standard-dunkel.png#only-dark){ width="112" }
+
+    **Am Sperrbildschirm** (Windows 11) steht die kleine Karte, ohne Knöpfe. Sie zeigt nur an, ein Tippen öffnet nichts.
 
 === "Linux"
 

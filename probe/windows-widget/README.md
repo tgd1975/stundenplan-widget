@@ -2,7 +2,7 @@
 
 Kleinster Widget-Anbieter für das Widget-Board von Windows 11 (Win+W), gebaut mit .NET 8 und dem Windows App SDK
 als COM-Server in einem MSIX mit der App-Erweiterung `com.microsoft.windows.widgets`. Die Probe beantwortet die
-Fragen GUB-4 aus [konzepte/offen/gesamt.md](../../konzepte/offen/gesamt.md): Zeigt eine Karte unser gezeichnetes
+Fragen GUB-4 aus [konzepte/erledigt/gesamt.md](../../konzepte/erledigt/gesamt.md): Zeigt eine Karte unser gezeichnetes
 Bild, wie groß sind klein, mittel und groß, erscheint „klein“ am Sperrbildschirm, läuft das Board auf einem Runner.
 
 **Die Probe ist kein Teil des Stundenplan-Widgets.** Sie kommt in kein Release, liest keine Daten von WebUntis und

@@ -73,9 +73,28 @@ class WebsiteBilderTest(unittest.TestCase):
         with redirect_stdout(StringIO()):
             self.assertEqual(self.wb.mac(mac), 0)
         self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
-                         sorted(f"{n}-standard-{a}.png" for n, _ in self.wb.MAC.values() for a in ("hell", "dunkel")))
+                         sorted(f"{n}-standard-{a}.png" for n, _ in self.wb.MAC.values() for a in ("hell", "dunkel")
+                                if not (a == "dunkel" and n in self.wb.MAC_NUR_HELL)))
+        # die Reiter gibt es nur hell (die Reiterleiste ist im dunklen Bild leer)
+        self.assertEqual({n for n in self.wb.MAC_NUR_HELL},
+                         {"mac-einstellung_widgets", "mac-einstellung_anordnung", "mac-einstellung_design"})
         with Image.open(self.ziel / "mac-einstellung_design-standard-hell.png") as bild:
             self.assertEqual(bild.size, (1080, 2000))   # ganz, ohne Ausschnitt
+
+    def test_artefakt_laesst_das_dunkle_bild_weg_wenn_es_nur_hell_gibt(self):
+        # ohne Pillow lauffähig: Bilder ohne Ausschnitt brauchen es nicht, nur der Import muss gehen
+        pil = types.ModuleType("PIL")
+        pil.Image = types.SimpleNamespace()
+        ordner = Path(self.tmp.name) / "roh"
+        ordner.mkdir()
+        for q in ("a-light", "a-dark", "b-light", "b-dark"):
+            (ordner / f"{q}.png").write_bytes(self.wb.PNG + b"x")
+        tabelle = {"a": ("mac-eins", None), "b": ("mac-zwei", None)}
+        with mock.patch.dict(sys.modules, {"PIL": pil}), redirect_stdout(StringIO()):
+            self.assertEqual(self.wb.artefakt(ordner, tabelle, {"mac-zwei"}), 0)
+            self.assertEqual(self.wb.mac(ordner), 1)   # die echten Namen fehlen im Ordner
+        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
+                         ["mac-eins-standard-dunkel.png", "mac-eins-standard-hell.png", "mac-zwei-standard-hell.png"])
 
     def test_ios_ausschnitte_und_namen(self):
         try:
@@ -101,13 +120,16 @@ class WebsiteBilderTest(unittest.TestCase):
             self.assertEqual(self.wb.windows(windows), 1)   # nichts da: meldet, was fehlt
         self.assertIn("windows-stundenplan-standard-hell.png", aus.getvalue())
         self.assertIn("windows-menu-standard-hell.png", aus.getvalue())
-        for n in [f"{n}.png" for n in self.wb.WINDOWS] + ["windows-andere.png"]:
+        for n in [f"{n}.png" for n in [*self.wb.WINDOWS, *self.wb.WINDOWS_KARTEN]] + ["windows-andere.png"]:
             (windows / n).write_bytes(PNG)
         (windows / "roh").mkdir()
         (windows / "roh" / "menue.png").write_bytes(PNG)
         with redirect_stdout(StringIO()):
             self.assertEqual(self.wb.windows(windows), 0)
-        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()), sorted(f"{n}.png" for n in self.wb.WINDOWS))
+        # die Karten im Board heißen auf der Website nach dem Schema, nicht wie im Artefakt
+        self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
+                         sorted(f"{n}.png" for n in [*self.wb.WINDOWS, *self.wb.WINDOWS_KARTEN.values()]))
+        self.assertIn("windows-karte_naechste_stunde_klein-standard-dunkel.png", [f.name for f in self.ziel.iterdir()])
         with redirect_stdout(StringIO()):
             self.assertEqual(self.wb.fertig(windows), 0)
         self.assertIn("windows-andere.png", [f.name for f in self.ziel.iterdir()])
@@ -155,8 +177,9 @@ class WebsiteBilderTest(unittest.TestCase):
         ordner = Path(self.tmp.name) / "artefakte"
         win = ordner / "windows-bilder"
         win.mkdir(parents=True)
-        for n in self.wb.WINDOWS:
+        for n in [*self.wb.WINDOWS, *self.wb.WINDOWS_KARTEN]:
             (win / f"{n}.png").write_bytes(PNG)
+        for n in [*self.wb.WINDOWS, *self.wb.WINDOWS_KARTEN.values()]:
             (self.ziel / f"{n}.png").write_bytes(b"alt")
         lin = ordner / "linux-bilder"   # unvollständig: bleibt beim eingecheckten Stand
         lin.mkdir()
@@ -164,7 +187,7 @@ class WebsiteBilderTest(unittest.TestCase):
         (self.ziel / f"{self.wb.LINUX[0]}.png").write_bytes(b"alt")
         with redirect_stdout(StringIO()) as aus:
             self.assertEqual(self.wb.artefakte(ordner), 0)   # nie ein Fehler: der Bau läuft weiter
-        for n in self.wb.WINDOWS:
+        for n in [*self.wb.WINDOWS, *self.wb.WINDOWS_KARTEN.values()]:
             self.assertEqual((self.ziel / f"{n}.png").read_bytes(), PNG)
         self.assertEqual((self.ziel / f"{self.wb.LINUX[0]}.png").read_bytes(), b"alt")
         ausgabe = aus.getvalue()

@@ -14,7 +14,7 @@ partial class T
 
     /// Wie viele Einträge das zuletzt mit KartenPng gezeichnete Bild ganz zeigt und wie viele in „+ N weitere“ stehen.
     static int KartenGezeigt, KartenFehlen;
-    static bool KartenFehlerWeg;
+    static bool KartenFehlerWeg, KartenArtWeg, KartenFachGekuerzt, KartenBeginn;
 
     static byte[] KartenPng(Board board, KartenArt art, string groesse, bool dunkel, DateTime jetzt)
     {
@@ -23,6 +23,7 @@ partial class T
         var bild = new KartenBild();
         byte[] png = bild.Zeichne(board, z.ZuWidget(groesse), z, !dunkel, jetzt);
         KartenGezeigt = bild.Gezeigt; KartenFehlen = bild.Fehlen; KartenFehlerWeg = bild.FehlerWeg;
+        KartenArtWeg = bild.ArtWeg; KartenFachGekuerzt = bild.FachGekuerzt; KartenBeginn = bild.BeginnGezeigt;
         return png;
     }
 
@@ -50,6 +51,9 @@ partial class T
                     if (g == Karten.Mittel && art.Kind == "exams") Check("Karte " + name + ": alle Tests ganz", KartenFehlen == 0 && KartenGezeigt >= 2, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     if (g == Karten.Mittel && art.Kind == "timetable") Check("Karte " + name + ": etwa fünf Stunden gezeichnet", KartenGezeigt >= 5, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     if (g == Karten.Klein && art.Kind == "timetable") Check("Karte " + name + ": mindestens zwei Stunden gezeichnet", KartenGezeigt >= 2, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
+                    // Das Fach darf nie fehlen und nie gekürzt sein, bei den Demodaten: Stundenplan (Nummer, Fach, Raum) und Tests (Tag, Fach, Art)
+                    if (g == Karten.Klein && (art.Kind == "timetable" || art.Kind == "exams")) Check("Karte " + name + ": das Fach steht in jeder Zeile ungekürzt", !KartenFachGekuerzt, "gekürzt: " + KartenFachGekuerzt);
+                    if (g == Karten.Klein && art.Kind == "exams") Check("Karte " + name + ": die Art steht dabei, wo Platz ist", !KartenArtWeg, "Art weg: " + KartenArtWeg);
                     using (var bmp = new Bitmap(new MemoryStream(png)))
                     {
                         int w = 2 * KartenMasse.Breite(g), h = 2 * KartenMasse.Hoehe(g);
@@ -63,6 +67,34 @@ partial class T
                 }
                 Check("Karte " + art.Id + " " + g + ": hell und dunkel unterscheiden sich", helligkeit[0] > helligkeit[1] + 100, helligkeit[0] + " / " + helligkeit[1]);
             }
+
+        // Tests klein bei zu wenig Höhe: erst fällt die Art weg, der Eintrag mit Tag und Fach bleibt ganz (das Fach darf nie fehlen)
+        {
+            var z = KartenZustand.Neu("w", "Tests", "small");
+            var def = z.ZuWidget("small");
+            int hoehe = def.Height;
+            bool artWeg = false, fachDa = false;
+            for (int hh = hoehe; hh > hoehe / 2 && !artWeg; hh -= 2)
+            {
+                def.Height = hh;
+                var bild = new KartenBild();
+                bild.Zeichne(board, def, z, true, KartenZeit);
+                if (bild.ArtWeg) { artWeg = true; fachDa = bild.Gezeigt == 1 && bild.Fehlen == 0 && !bild.FachGekuerzt; }
+            }
+            Check("Karte Tests klein bei knapper Höhe: die Art entfällt, Tag und Fach bleiben ganz", artWeg && fachDa, "Art weg: " + artWeg + ", Fach da: " + fachDa);
+        }
+
+        // Stundenplan klein: der Beginn steht nur, wo er in jeder Zeile neben dem Fach Platz hat (in der schmalen Karte nicht, in einer breiteren schon)
+        {
+            var z = KartenZustand.Neu("w", "Stundenplan", "small");
+            var def = z.ZuWidget("small");
+            var schmal = new KartenBild();
+            schmal.Zeichne(board, def, z, true, KartenZeit);
+            def.Width *= 2;
+            var breit = new KartenBild();
+            breit.Zeichne(board, def, z, true, KartenZeit);
+            Check("Karte Stundenplan klein: der Beginn steht nur, wenn er neben dem Fach Platz hat", !schmal.BeginnGezeigt && breit.BeginnGezeigt && !breit.FachGekuerzt, schmal.BeginnGezeigt + " / " + breit.BeginnGezeigt);
+        }
 
         // Der Dienst mit dem echten Zeichnen: zwei PNG in der Karte, in „auto“ je Thema eines
         board.Cfg.Theme = "auto";

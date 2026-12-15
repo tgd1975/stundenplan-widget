@@ -339,6 +339,16 @@ class WebsiteTest(unittest.TestCase):
         finally:
             versionen.VORAB = vorab
 
+    def test_das_wichtigste_gilt_auch_fuer_eine_vorabversion(self):
+        ordner = Path(versionen.WICHTIGSTES)
+        ordner.mkdir(parents=True)
+        self.r.commit("fix(android): Absturz", "android/a.kt")
+        neu = versionen.planen()["release"]["neu"]
+        (ordner / f"{neu}.md").write_text("Das ist neu in der Vorabversion.\n", encoding="utf-8")
+        text = versionen.notizen(versionen.planen(), None)
+        self.assertIn("Vorabversion: zum Ausprobieren", text)
+        self.assertIn("## Das Wichtigste\n\nDas ist neu in der Vorabversion.", text)
+
 
 class ReleaseBranchTest(unittest.TestCase):
     """Releases entstehen auf release; main enthält deren Merge-Commits und damit die Tags nicht."""

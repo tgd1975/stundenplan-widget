@@ -88,13 +88,16 @@ für alle:
 
 Bei Zeile, Spalte und Block wählst du auch die **Ausrichtung**: rechts, links oder mittig.
 
+![Einstellungsfenster, Reiter Anordnung: Anordnung und Bildschirm](../assets/bilder/linux-einstellung_anordnung-standard-hell.png#only-light){ width="520" }
+![Einstellungsfenster, Reiter Anordnung: Anordnung und Bildschirm](../assets/bilder/linux-einstellung_anordnung-standard-dunkel.png#only-dark){ width="520" }
+
 Mit mehreren Bildschirmen wählst du im Reiter **Anordnung** auch den **Bildschirm**, auf dem Zeile,
 Spalte und Block anordnen (Vorgabe: der Hauptbildschirm). Ist er nicht angeschlossen, stehen die
-Widgets so lange auf dem Hauptbildschirm; sie kehren zurück, sobald er wieder da ist. Unter Wayland
+Widgets so lange auf dem Hauptbildschirm; sie kehren nach spätestens einer Minute zurück, sobald er wieder da ist. Unter Wayland
 sieht Linux nur, was XWayland meldet; ohne Angabe gilt der Hauptbildschirm.
 
-Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 px. Oben bleibt die Leiste deines
-Desktops frei. Passt eine Zeile, eine Spalte oder ein Block nicht auf den Bildschirm, geht sie in
+Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 px. Die Leisten deines
+Desktops bleiben frei. Passt eine Zeile, eine Spalte oder ein Block nicht auf den Bildschirm, geht sie in
 einer zweiten Zeile oder Spalte weiter. Der Block hat dann weniger Spalten.
 
 Wechselst du zu **Frei**, rührt sich kein Widget. Linux kennt kein Ziehen der Widgets mit der Maus.

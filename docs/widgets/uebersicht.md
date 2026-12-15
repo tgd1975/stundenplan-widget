@@ -63,6 +63,7 @@ Das Widget zeigt nur, worum du dich kümmern solltest, auf Wunsch für alle Kind
 
     Im Widget-Board (Win+W) gibt es **mittel** und **groß**. Die Übersicht hat keine kompakte Form:
     **mittel** zeigt, was in die Karte passt, darunter zum Beispiel „+ 3 weitere“; **groß** zeigt mehr.
+    Am Sperrbildschirm steht die Übersicht nie.
 
 === "Linux"
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Abdeckung lesen, zusammenfassen und als Pflicht prüfen (GU-3, konzepte/offen/abdeckung.md).
+"""Abdeckung lesen, zusammenfassen und als Pflicht prüfen (GU-3, konzepte/erledigt/abdeckung.md).
 
 Zwei Schritte, beide in der CI (.github/workflows/ci.yml):
 
@@ -15,7 +15,7 @@ Zwei Schritte, beide in der CI (.github/workflows/ci.yml):
              Der Vergleichswert ist die Datei „abdeckung-zahlen.json“ des letzten Laufs auf main (Artefakt, nicht im
              Repository: dort würde jeder Pull Request sie ändern und mit jedem anderen in Konflikt geraten). Fehlt sie
              oder die Plattform darin, wird nicht verglichen – das blockiert nie.
-  tabelle    Die Zahlen als Markdown-Tabelle „Modul – Abdeckung“ (für konzepte/offen/abdeckung.md).
+  tabelle    Die Zahlen als Markdown-Tabelle „Modul – Abdeckung“ (für konzepte/erledigt/abdeckung.md).
 
 Aufruf: siehe `abdeckung.py <Befehl> --help`. Nur Standardbibliothek.
 """

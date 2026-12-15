@@ -303,7 +303,7 @@ def notizen(plan: dict, repo: str | None) -> str:
     z = [f"Sammelversion **{r['neu']}** – {STUFE_TEXT[r['stufe']]}."]
     if r["vorab"]:
         z.append("Vorabversion: zum Ausprobieren, Einstellungen können sich bis zur stabilen Version noch ändern.")
-    elif wichtigstes(r["neu"]):
+    if wichtigstes(r["neu"]):
         z += ["", "## Das Wichtigste", "", wichtigstes(r["neu"])]
     z += ["", tabelle(plan), ""]
     gruppen = (("Inkompatibel", "major"), ("Neu", "minor"), ("Behoben und geändert", "patch"))
@@ -324,7 +324,7 @@ def notizen(plan: dict, repo: str | None) -> str:
 
 # ---- „Was ist neu“ auf der Website
 
-WICHTIGSTES = "docs/wichtigstes"   # je stabiler Version eine Datei X.Y.Z.md für Leser
+WICHTIGSTES = "docs/wichtigstes"   # je Version, die einen Text für Leser bekommt, eine Datei X.Y.Z.md (stabil) oder X.Y.Z-beta.N.md
 # Interne Kürzel in Commit-Texten: „(SI-5)“, „(W-2, TD-3)“, „(#26)“
 KUERZEL = re.compile(r"\s*\((?=[^()]*(?:\b[A-Z]{1,3}-\d+|#\d+))[^()]*\)")
 REITER = (("windows", "Windows"), ("android", "Android"), ("ios", "iPhone"), ("mac", "Mac"), ("linux", "Linux"))
@@ -366,7 +366,7 @@ def verlauf() -> list[dict]:
             }
         ergebnis.append({"version": str(v), "stabil": v.stabil, "erste": davor is None, "artefakte": artefakte,
                          "datum": git("log", "-1", "--format=%cs", f"{tag}^{{commit}}").strip(),
-                         "wichtigstes": wichtigstes(str(v)) if v.stabil else ""})
+                         "wichtigstes": wichtigstes(str(v))})
         davor = tag
     return ergebnis[::-1]
 

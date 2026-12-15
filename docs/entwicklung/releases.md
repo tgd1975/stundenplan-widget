@@ -117,7 +117,8 @@ bleibt `2.4.0-beta.2`.
 ohne geändertes Artefakt –, und jedes Artefakt steht dann auf seiner Zielversion (im Beispiel:
 Release `2.4.0`, Android `2.4.0`, Windows `2.3.1`, Linux `2.3.0`). Später lässt sich die
 Vorabphase für die nächste große Version wieder einschalten. Vor jedem stabilen Release liegt „Das
-Wichtigste“ für Leser als `docs/wichtigstes/X.Y.Z.md` auf `main` (siehe die README dort).
+Wichtigste“ für Leser als `docs/wichtigstes/X.Y.Z.md` auf `main` (siehe die README dort); auch eine
+Vorabversion mit großen Neuerungen kann eine Datei `X.Y.Z-beta.N.md` bekommen.
 
 Startpunkt: das Release `v2.0.0-beta.1` mit den Artefakt-Tags `android-v2.0.0-beta.1`,
 `windows-v2.0.0-beta.1`, `linux-v2.0.0-beta.1` auf demselben Commit. Das erste stabile Release
