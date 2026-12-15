@@ -128,7 +128,7 @@ Karten und braucht dieses Menü nicht.
 | | **Widget entfernen** | nimmt das Widget vom Desktop |
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt ist grau, wenn das Widget keinen vollständigen Zugang hat |
 
-![Menü eines Widgets: oben Kind und Immer im Vordergrund, darunter Widget hinzufügen mit der Liste der Widgets, unten Info und Beenden](../assets/bilder/windows-menu-standard-hell.png){ width="430" }
+![Menü eines Widgets: oben Kind, Immer im Vordergrund und Größe, darunter Widget hinzufügen mit der Liste der Widgets, unten Info und Beenden](../assets/bilder/windows-menu-standard-hell.png){ width="430" }
 
 Das Widget **Nächste Stunde** ist ein Fenster wie die anderen. Was es zeigt, steht unter
 [Nächste Stunde](../widgets/naechste-stunde.md).
