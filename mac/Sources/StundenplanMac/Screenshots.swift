@@ -52,6 +52,13 @@ enum Screenshots {
             var broken = accounts[0].data
             broken.error = Texte.fehlerKeineVerbindungOhneGrund("demo.invalid")
             try shot("13-fehler", .homework, [AccountView(id: "demo", user: "eltern", data: broken)])
+            // Größe: derselbe Stundenplan bei 80, 100 und 130 % (Fenstergröße einmal gerundet, Inhalt als Ganzes skaliert)
+            for percent in [80, 100, 130] {
+                let screen = Present.screen(.timetable, accounts, [:], Display(), WidgetSpec(), now, look: Look())
+                let view = WidgetView(screen: screen, kind: .timetable, width: CGFloat(Config.standardWidth))
+                try png(ScaledWidget(content: view, scale: percent), appearance,
+                        dir.appendingPathComponent("17-groesse-\(percent)-\(look).png"))
+            }
             try settings(dir, look, appearance)
         }
     }
@@ -66,8 +73,14 @@ enum Screenshots {
         }
         let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
         let background = Color(nsColor: .windowBackgroundColor)
-        try png(SettingsView(model: model).frame(width: 540, height: 2600).background(background), appearance,
-                dir.appendingPathComponent("14-einstellungen-\(look).png"))
+        // jeder Reiter, so breit wie das Fenster; die Höhe so, dass der Reiter ganz zu sehen ist (das Fenster rollt)
+        let heights: [(SettingsTab, String, CGFloat)] = [(.accounts, "zugaenge", 620), (.widgets, "widgets", 1300),
+                                                         (.arrangement, "anordnung", 560), (.appearance, "darstellung", 620),
+                                                         (.general, "allgemein", 1500)]
+        for (tab, name, height) in heights {
+            try png(SettingsView(model: model, tab: tab).frame(width: 540, height: height).background(background), appearance,
+                    dir.appendingPathComponent("14-einstellungen-\(name)-\(look).png"))
+        }
         var form = AccountForm()
         form.server = Texte.einstServerPlatzhalter
         form.school = "gym-musterstadt"

@@ -41,8 +41,10 @@ final class WidgetContentView: NSView {
 
     let id: String
     weak var delegate: WidgetWindowDelegate?
-    var hosting: NSHostingView<WidgetView>?
+    var hosting: NSHostingView<ScaledWidget>?
     var hitAreas: [HitArea] = []
+    /** Größe des Widgets in Prozent: Das Fenster ist so viel größer als die Breite, die der Rand zieht. */
+    var scale = Groesse.standard
 
     private var pressed: HitArea?
     private var dragStart = CGPoint.zero
@@ -93,7 +95,8 @@ final class WidgetContentView: NSView {
         if !moved && abs(dx) + abs(dy) < 3 { return }
         moved = true
         if resizing {
-            delegate?.widgetResized(id, width: Config.clampWidth(Int((frameStart.width + dx).rounded())))
+            // gespeichert wird die Breite in Standardmaßen, das Fenster ist um die Größe breiter
+            delegate?.widgetResized(id, width: Config.clampWidth(Int(((frameStart.width + dx) * 100 / CGFloat(scale)).rounded())))
         } else {
             window.setFrameOrigin(CGPoint(x: frameStart.minX + dx, y: frameStart.minY + dy))
         }
@@ -152,6 +155,7 @@ final class WidgetWindow {
     private(set) var screen: Screen?
     private var width: CGFloat = 0
     private var height: CGFloat = 0
+    private var scale = Groesse.standard
 
     init(id: String, delegate: WidgetWindowDelegate) {
         content = WidgetContentView(id: id)
@@ -162,32 +166,42 @@ final class WidgetWindow {
     var id: String { content.id }
 
     /**
-     * Neu zeichnen, wenn sich Inhalt, Breite oder Höhe geändert haben; die linke obere Ecke bleibt.
+     * Neu zeichnen, wenn sich Inhalt, Breite, Höhe oder Größe geändert haben; die linke obere Ecke bleibt.
+     * `width` und `height` sind Standardmaße, das Fenster ist um `scale` Prozent größer.
      * `height` > 0: das Fenster ist genau so hoch, was nicht hineinpasst, wird als ganze Einträge gekürzt.
      */
-    func show(_ screen: Screen, kind: WidgetKind, width: CGFloat, height fixed: CGFloat = 0, force: Bool = false) {
-        if !force && screen == self.screen && width == self.width && fixed == self.height { return }
+    func show(_ screen: Screen, kind: WidgetKind, width: CGFloat, height fixed: CGFloat = 0, scale: Int = Groesse.standard,
+              force: Bool = false) {
+        if !force && screen == self.screen && width == self.width && fixed == self.height && scale == self.scale { return }
         self.screen = screen
         self.width = width
         self.height = fixed
+        self.scale = scale
+        content.scale = scale
         let shown = fixed > 0 ? WidgetFit.rowsThatFit(screen, kind: kind, width: width, limit: fixed) : nil
+        // erst messen, wie hoch der Inhalt in Standardmaßen ist, dann die Fenstergröße rechnen
+        let measured = WidgetView(screen: screen, kind: kind, width: width, height: fixed > 0 ? fixed : nil, shownRows: shown)
+        let base = fixed > 0 ? fixed : WidgetFit.height(of: measured)
+        let window = Groesse.windowSize(width: Int(width.rounded()), baseHeight: base, fixedHeight: fixed > 0, scale: scale)
         let view = WidgetView(screen: screen, kind: kind, width: width, height: fixed > 0 ? fixed : nil,
                               shownRows: shown) { [weak content] areas in
-            content?.hitAreas = areas
+            // die Stellen zum Anklicken liegen in Standardmaßen; die Maus liegt in den Punkten des Fensters
+            content?.hitAreas = areas.map { HitArea(target: $0.target, frame: $0.frame.applying(CGAffineTransform(scaleX: window.x, y: window.y))) }
         }
-        let hosting: NSHostingView<WidgetView>
+        let root = ScaledWidget(content: view, scale: scale, baseHeight: base, fixedHeight: fixed > 0)
+        let hosting: NSHostingView<ScaledWidget>
         if let existing = content.hosting {
-            existing.rootView = view
+            existing.rootView = root
             hosting = existing
         } else {
-            hosting = NSHostingView(rootView: view)
+            hosting = NSHostingView(rootView: root)
             content.hosting = hosting
             content.addSubview(hosting)
         }
-        let height = fixed > 0 ? fixed : hosting.fittingSize.height
         let topLeft = CGPoint(x: panel.frame.minX, y: panel.frame.maxY)
-        panel.setFrame(CGRect(x: topLeft.x, y: topLeft.y - height, width: width, height: height), display: true)
-        hosting.frame = CGRect(x: 0, y: 0, width: width, height: height)
+        panel.setFrame(CGRect(x: topLeft.x, y: topLeft.y - window.size.height, width: window.size.width, height: window.size.height),
+                       display: true)
+        hosting.frame = CGRect(x: 0, y: 0, width: window.size.width, height: window.size.height)
         panel.invalidateShadow()
     }
 

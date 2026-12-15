@@ -30,6 +30,8 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var config: Config
     @Published private(set) var data: [String: AccountData] = [:]
     @Published private(set) var startsAtLogin = false
+    /** Die angeschlossenen Bildschirme (Auswahl im Reiter Anordnung); `reloadScreens` liest sie neu. */
+    @Published private(set) var monitors: [Monitor] = []
     @Published var accountSheet: AccountSheet?
     @Published var kidSheet: KidSheet?
     @Published var problem = ""
@@ -52,7 +54,16 @@ final class SettingsModel: ObservableObject {
         config = store.loadConfig()
         data = Dictionary(uniqueKeysWithValues: config.accounts.map { ($0.id, store.loadData($0)) })
         startsAtLogin = autostart.isEnabled
+        monitors = Monitors.current()
         if config.accounts.isEmpty, let note = store.setAsideNote { problem = note }   // beschädigte Datei zur Seite gelegt
+    }
+
+    /** Bildschirme neu lesen (angesteckt, abgesteckt, andere Aufstellung); die Einstellung bleibt unberührt. */
+    func reloadScreens() { monitors = Monitors.current() }
+
+    /** Die Auswahl „Bildschirm“: Hauptbildschirm, die übrigen, und der gespeicherte, wenn er fehlt. */
+    var screenChoices: (choices: [ScreenChoice], missing: Bool) {
+        Monitors.choices(monitors, stored: config.screen, storedNumber: config.screenNr)
     }
 
     var kids: [Kid] { Present.allKids(store.views(config), config.aliases) }
@@ -132,29 +143,77 @@ final class SettingsModel: ObservableObject {
         problem = AccountForm.message(error)
     }
 
+    /** Bildschirm der Anordnung wählen (leer: Hauptbildschirm); gespeichert werden der Schlüssel und die Nummer als Hinweis. */
+    func chooseScreen(_ key: String) {
+        guard let choice = screenChoices.choices.first(where: { $0.key == key }), key != config.screen else { return }
+        update { c in
+            c.screen = choice.key
+            c.screenNr = choice.number
+        }
+    }
+
     func binding<T>(_ path: WritableKeyPath<Config, T>) -> Binding<T> {
         Binding(get: { self.config[keyPath: path] }, set: { value in self.update { $0[keyPath: path] = value } })
     }
 }
 
+/** Die Reiter des Einstellungsfensters, in dieser Reihenfolge (auf Linux, Mac und Windows gleich). */
+enum SettingsTab: CaseIterable {
+    case accounts, widgets, arrangement, appearance, general
+
+    var title: String {
+        switch self {
+        case .accounts: return Texte.einstReiterZugaenge
+        case .widgets: return Texte.einstReiterWidgets
+        case .arrangement: return Texte.einstReiterAnordnung
+        case .appearance: return Texte.einstReiterDarstellung
+        case .general: return Texte.einstReiterAllgemein
+        }
+    }
+}
+
 struct SettingsView: View {
     @ObservedObject var model: SettingsModel
+    @State private var tab: SettingsTab
+
+    /** `tab`: der Reiter, mit dem das Fenster aufgeht (für die Bildschirmfotos). */
+    init(model: SettingsModel, tab: SettingsTab = .accounts) {
+        self.model = model
+        _tab = State(initialValue: tab)
+    }
 
     var body: some View {
-        Form {
-            accounts
-            if !model.kids.isEmpty { kids }
-            display
-            design
-            widgets
-            arrangement
-            info
-            troubleshooting
+        TabView(selection: $tab) {
+            page {
+                accounts
+                if !model.kids.isEmpty { kids }
+            }
+            .tabItem { Text(SettingsTab.accounts.title) }.tag(SettingsTab.accounts)
+            page { widgets }
+                .tabItem { Text(SettingsTab.widgets.title) }.tag(SettingsTab.widgets)
+            page {
+                arrangement
+                screens
+            }
+            .tabItem { Text(SettingsTab.arrangement.title) }.tag(SettingsTab.arrangement)
+            page { appearance }
+                .tabItem { Text(SettingsTab.appearance.title) }.tag(SettingsTab.appearance)
+            page {
+                general
+                info
+                troubleshooting
+            }
+            .tabItem { Text(SettingsTab.general.title) }.tag(SettingsTab.general)
         }
-        .formStyle(.grouped)
+        .padding(.top, 8)
         .sheet(item: $model.accountSheet) { AccountEditor(model: model, form: $0.form) }
         .sheet(item: $model.kidSheet) { KidEditor(model: model, key: $0.key, original: $0.original) }
         .tint(controlAccent)
+    }
+
+    /** Ein Reiter: gruppierte Liste, die bei wenig Platz rollt. */
+    private func page<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        Form { content() }.formStyle(.grouped)
     }
 
     private var accounts: some View {
@@ -211,21 +270,14 @@ struct SettingsView: View {
         }
     }
 
-    private var display: some View {
+    /** Reiter Allgemein: Neu laden, Breite neuer Widgets, Kürzel, Lehrkraft, Autostart. */
+    private var general: some View {
         Section {
             Stepper(value: model.binding(\.refreshMinutes), in: BasicConfig.minRefresh...BasicConfig.maxRefresh, step: 5) {
                 LabeledContent(Texte.einstNeuLadenMinuten, value: "\(model.config.refreshMinutes)")
             }
-            Picker(Texte.einstGrunddesign, selection: model.binding(\.appearance)) {
-                Text(Texte.einstGrunddesignSystem).tag("auto")
-                Text(Texte.einstGrunddesignDunkel).tag("dark")
-                Text(Texte.einstGrunddesignHell).tag("light")
-            }
             Stepper(value: model.binding(\.defaultWidth), in: Config.minWidth...Config.maxWidth, step: 20) {
                 LabeledContent(Texte.einstBreiteNeuerWidgets, value: Texte.einstPunkte(model.config.defaultWidth))
-            }
-            Stepper(value: model.binding(\.opacity), in: 40...100, step: 2) {
-                LabeledContent(Texte.einstDeckkraft, value: Texte.einstProzent(model.config.opacity))
             }
             Toggle(Texte.einstKuerzelStattNamen, isOn: model.binding(\.shortNames))
             Toggle(Texte.einstLehrkraftAnzeigen, isOn: model.binding(\.showTeacher))
@@ -234,6 +286,21 @@ struct SettingsView: View {
         } header: {
             Text(Texte.einstReiterAnzeige)
         }
+    }
+
+    /** Reiter Darstellung: Grunddesign, Deckkraft, Design, Fest und die Verschiebung des Ramadan. */
+    @ViewBuilder private var appearance: some View {
+        Section {
+            Picker(Texte.einstGrunddesign, selection: model.binding(\.appearance)) {
+                Text(Texte.einstGrunddesignSystem).tag("auto")
+                Text(Texte.einstGrunddesignDunkel).tag("dark")
+                Text(Texte.einstGrunddesignHell).tag("light")
+            }
+            Stepper(value: model.binding(\.opacity), in: 40...100, step: 2) {
+                LabeledContent(Texte.einstDeckkraft, value: Texte.einstProzent(model.config.opacity))
+            }
+        }
+        design
     }
 
     @ViewBuilder private var design: some View {
@@ -310,9 +377,27 @@ struct SettingsView: View {
         }
     }
 
+    /** Reiter Anordnung, zweiter Abschnitt: der Bildschirm, auf dem Zeile, Spalte und Block anordnen. */
+    private var screens: some View {
+        let state = model.screenChoices
+        let shown = state.choices.contains { $0.key == model.config.screen } ? model.config.screen : ""
+        return Section {
+            Picker(Texte.einstBildschirm, selection: Binding(get: { shown }, set: { model.chooseScreen($0) })) {
+                ForEach(state.choices, id: \.key) { Text($0.text).tag($0.key) }
+            }
+            if state.missing { Text(Texte.einstBildschirmFehltHinweis).font(.caption).foregroundStyle(.secondary) }
+        } footer: {
+            note(Texte.einstBildschirmHinweis)
+        }
+    }
+
     private func widgetTitle(_ def: WidgetDef) -> String {
         let kid = def.kidText(kidName: model.kids.first { $0.key == def.kid }?.name)
         return [def.widgetKind.title, kid].filter { !$0.isEmpty }.joined(separator: " – ")
+    }
+
+    private func scaleBinding(_ def: WidgetDef) -> Binding<Int> {
+        Binding(get: { def.scale }, set: { value in model.update { $0.setScale(def.id, value) } })
     }
 
     private func heightBinding(_ def: WidgetDef) -> Binding<Int> {
@@ -347,12 +432,15 @@ struct SettingsView: View {
                             }
                         }
                     }
+                    Stepper(value: scaleBinding(def), in: Groesse.min...Groesse.max, step: Groesse.step) {
+                        LabeledContent(Texte.einstGroesse, value: Texte.einstGroesseProzent(def.scale))
+                    }
                 }
             }
         } header: {
             Text(Texte.einstReiterWidgets)
         } footer: {
-            note(Texte.einstWidgetsBeschreibung + " " + Texte.einstHoeheFestHinweis)
+            note(Texte.einstWidgetsBeschreibung + " " + Texte.einstHoeheFestHinweis + " " + Texte.einstGroesseHinweis)
         }
     }
 
