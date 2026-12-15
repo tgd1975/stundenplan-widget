@@ -131,10 +131,9 @@
   {
    "plattform": "android",
    "dateien": [
-    "android/app/src/main/java/de/stundenplanwidget/app/Crypto.kt",
-    "android/app/src/main/java/de/stundenplanwidget/app/Config.kt"
+    "android/app/src/main/java/de/stundenplanwidget/app/Crypto.kt"
    ],
-   "grund": "Schlüsselspeicher und Einstellungen (SI-1 bis SI-3): brauchen den Android-Keystore, den die Unit-Tests auf der JVM nicht haben; geprüft in den Geräte-Tests des Emulators (AccountSaveTest, RepositoryDeviceTest), nicht gemessen. Sicherheitsrelevant: für GU-11 (Ziel 100 % der Zweige) vorrangig auf messbaren Code zurückführen."
+   "grund": "Schlüsselspeicher (SI-1 bis SI-3): nur noch die Aufrufe des Android-Keystores (Schlüssel holen, Cipher); die brauchen den Keystore, den die Unit-Tests auf der JVM nicht haben, und werden in den Geräte-Tests des Emulators geprüft (AccountSaveTest, RepositoryDeviceTest, DiagnoseDeviceTest), nicht gemessen. Was gespeichert, gelesen und bei einem Fehler gemeldet wird, steht in android/core/.../PasswordBox.kt und ist auf der JVM zu 100 % der Zweige geprüft (PasswordBoxTest). Config.kt (der Zugang als Daten) ist gemessen."
   },
   {
    "plattform": "ios-kern",
