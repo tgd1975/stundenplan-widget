@@ -158,3 +158,36 @@ class SitzungUndSpeichern(unittest.TestCase):
             self.assertGreater(abruf.load_attempt(self.ACC), time.time() - 5)
             self.assertFalse(abruf.account_needs_refresh(cfg, self.ACC))      # erst nach 5 min wieder
             self.assertEqual(0, abruf.load_attempt(konfig.Account("a1", SERVER, "gym-musterstadt", "anderer")))
+
+
+class FehlerUndLaden(unittest.TestCase):
+    """refresh_account zeigt jede unerwartete Ausnahme an, statt den Hintergrundlauf zu beenden; load_states ruft nur bei veralteten
+    Daten ab (GU-11)."""
+
+    ACC = konfig.Account("a1", SERVER, "gym-musterstadt", "eltern")
+
+    def test_unerwartete_ausnahme_wird_angezeigt_und_die_alten_daten_bleiben(self):
+        with sandbox():
+            alt = u.AccountData(fetchedAt=time.time() - 7200, children=[u.ChildData(u.Child(1234, "Max"))])
+            abruf.save_state(self.ACC, alt)
+            with mock.patch.object(abruf.schluessel, "require_password", return_value="geheim"), \
+                    mock.patch.object(u, "fetch_account", side_effect=ValueError("kaputte Antwort")):
+                neu = abruf.refresh_account(self.ACC)
+            self.assertEqual(("ValueError: kaputte Antwort", 0), (neu.error, neu.errorCode))
+            self.assertEqual(["Max"], [c.child.name for c in neu.children])   # nicht überschrieben
+            self.assertEqual("ValueError: kaputte Antwort", abruf.load_state(self.ACC).error)   # und gespeichert
+            self.assertGreater(abruf.load_attempt(self.ACC), 0)
+
+    def test_load_states_ruft_nur_bei_veralteten_daten_ab(self):
+        cfg = konfig.Config(accounts=[self.ACC])
+        with sandbox():
+            with mock.patch.object(abruf, "refresh_all") as alle:
+                zustaende = abruf.load_states(cfg, refresh_stale=True)   # nie abgerufen: veraltet
+                alle.assert_called_once_with(cfg, only_stale=True)
+                self.assertEqual(["a1"], list(zustaende))
+                alle.reset_mock()
+                abruf.load_states(cfg, refresh_stale=False)
+                alle.assert_not_called()
+                abruf.save_state(self.ACC, u.AccountData(fetchedAt=time.time()))
+                abruf.load_states(cfg, refresh_stale=True)               # eben abgerufen: nichts zu tun
+                alle.assert_not_called()

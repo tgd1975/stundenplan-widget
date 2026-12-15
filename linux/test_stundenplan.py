@@ -316,3 +316,196 @@ class ZugangEntfernen(unittest.TestCase):
                 stundenplan.cmd_setup(None)
             self.assertEqual("", schluessel.load_password(self.ACC))                                   # das alte ist weg
             self.assertEqual("neu-pw", schluessel.load_password(konfig.Account("a1", SERVER, "gym-musterstadt", "neu")))
+
+
+@unittest.skipUnless(MOCK, "braucht den Mock-Server (STUNDENPLAN_MOCK)")
+class SetupDialog(unittest.TestCase):
+    """Der Terminal-Dialog „Zugang einrichten“ (GU-11): was eingegeben wird, was gespeichert wird und was nie gespeichert wird."""
+
+    ADRESSE = (MOCK or "") + "/WebUntis/?school=gym-musterstadt"
+
+    def dialog(self, eingaben, passwoerter=(), ja=None, acc=None):
+        """setup_account mit Eingaben aus der Liste; gibt (Ergebnis, Zugang, Ausgabe) zurück."""
+        acc = acc or konfig.Account(id="a1")
+        antworten, kennwoerter = iter(eingaben), iter(passwoerter)
+        with mock.patch("builtins.input", side_effect=lambda prompt="": next(antworten)), \
+                mock.patch.object(stundenplan.getpass, "getpass", side_effect=lambda prompt="": next(kennwoerter)), \
+                contextlib.redirect_stdout(io.StringIO()) as out:
+            ergebnis = stundenplan.setup_account(acc)
+        return ergebnis, acc, out.getvalue()
+
+    def test_eingabe_mit_standard_pflichtfeld_und_ja_nein(self):
+        with mock.patch("builtins.input", side_effect=["", "  x ", "", "J", "nein", "  "]):
+            self.assertEqual("x", stundenplan._ask("Frage", required=True))   # Pflichtfeld: fragt noch einmal
+            self.assertEqual("std", stundenplan._ask("Frage", "std"))         # Enter übernimmt den Standard
+            self.assertTrue(stundenplan._yes("Ja?", False))
+            self.assertFalse(stundenplan._yes("Ja?", True))
+            self.assertTrue(stundenplan._yes("Ja?", True))                    # leere Antwort: der Standard
+
+    def test_adresse_erkennen(self):
+        for text in ("https://nessa.webuntis.com/WebUntis/?school=x", "NESSA.WEBUNTIS.COM"):
+            self.assertTrue(stundenplan.looks_like_address(text), text)
+        self.assertFalse(stundenplan.looks_like_address("Gymnasium Musterstadt"))
+
+    def test_zugang_einrichten_speichert_passwort_nur_im_schluesselbund(self):
+        with sandbox():
+            ergebnis, acc, ausgabe = self.dialog([self.ADRESSE, "eltern"], ["geheim"])
+            self.assertTrue(ergebnis, ausgabe)
+            self.assertEqual(("gym-musterstadt", "eltern"), (acc.school, acc.user))
+            self.assertEqual("geheim", schluessel.load_password(acc))
+            self.assertEqual(["Max Muster", "Mia Muster"], [c.child.name for c in abruf.load_state(acc).children])
+            self.assertNotIn("geheim", ausgabe)                                  # das Passwort steht nie auf dem Bildschirm
+            self.assertNotIn("geheim", konfig.pfade.config_dir.joinpath("schluessel.salz").read_text())
+
+    def test_falsches_passwort_noch_einmal_dann_gespeichert(self):
+        with sandbox():
+            ergebnis, acc, ausgabe = self.dialog([self.ADRESSE, "eltern", "j", ""], ["falsch", "geheim"])   # nach „j“ fragt er den Benutzer wieder (Enter: derselbe)
+            self.assertTrue(ergebnis, ausgabe)
+            self.assertEqual("geheim", schluessel.load_password(acc))
+
+    def test_abbrechen_nach_fehlschlag_speichert_nichts(self):
+        with sandbox():
+            ergebnis, acc, _ = self.dialog([self.ADRESSE, "eltern", "n", "n"], ["falsch"])
+            self.assertFalse(ergebnis)
+            self.assertEqual("", schluessel.load_password(acc))                  # SI-2: kein Passwort im Schlüsselbund
+            self.assertFalse(abruf.state_file(acc).exists())
+
+    def test_trotz_fehlschlag_speichern_legt_keine_daten_an(self):
+        with sandbox():
+            ergebnis, acc, _ = self.dialog([self.ADRESSE, "eltern", "n", "j"], ["falsch"])
+            self.assertTrue(ergebnis)
+            self.assertEqual("falsch", schluessel.load_password(acc))
+            self.assertFalse(abruf.state_file(acc).exists())                      # nichts abgerufen, nichts zwischengespeichert
+
+    def test_schluesselbund_ohne_antwort_speichert_nichts_und_bricht_ab(self):
+        with sandbox():
+            os.environ["FAKE_KEYRING_DOWN"] = "1"
+            ergebnis, acc, ausgabe = self.dialog([self.ADRESSE, "eltern"], ["geheim"])
+            self.assertFalse(ergebnis)
+            self.assertFalse(konfig.pfade.config_dir.exists())
+            self.assertFalse(abruf.state_file(acc).exists())
+
+    def test_speichern_scheitert_nichts_gespeichert_gemeldet(self):
+        with sandbox():
+            with mock.patch.object(schluessel, "store_password", side_effect=schluessel.KeyringError("gesperrt", "fest")):
+                ergebnis, acc, ausgabe = self.dialog([self.ADRESSE, "eltern"], ["geheim"])
+            self.assertFalse(ergebnis)
+            self.assertIn("gesperrt", ausgabe)
+            self.assertIn(stundenplan.texte.SETUP_NICHTS_GESPEICHERT, ausgabe)
+            self.assertFalse(abruf.state_file(acc).exists())
+
+    def test_gesperrter_stundenplan_fragt_nach_der_klasse(self):
+        kind = u.Child(1, "Max Muster")
+        gesperrt = u.AccountData(children=[u.ChildData(kind, errors={"timetable": "Keine Berechtigung."})])
+        gut = u.AccountData(children=[u.ChildData(kind)])
+        klassen = []
+
+        def pruefen(acc, pw):
+            klassen.append(acc.className)
+            return gut if acc.className else gesperrt
+        with sandbox(), mock.patch.object(stundenplan, "test_account", side_effect=pruefen):
+            ergebnis, acc, _ = self.dialog([self.ADRESSE, "max", "8b"], ["geheim"])
+            self.assertTrue(ergebnis)
+            self.assertEqual("8b", acc.className)
+            self.assertEqual(["", "8b"], klassen)                                  # erst ohne Klasse, dann mit
+            self.assertEqual([[]], [list(c.errors) for c in abruf.load_state(acc).children])   # gespeichert wird der zweite Abruf
+
+    def test_klasse_mit_keine_wird_nicht_eingetragen(self):
+        kind = u.Child(1, "Max Muster")
+        gesperrt = u.AccountData(children=[u.ChildData(kind, errors={"timetable": "Keine Berechtigung."})])
+        with sandbox(), mock.patch.object(stundenplan, "test_account", return_value=gesperrt) as pruefen:
+            ergebnis, acc, _ = self.dialog([self.ADRESSE, "max", "keine"], ["geheim"])
+            self.assertTrue(ergebnis)
+            self.assertEqual("", acc.className)
+            self.assertEqual(1, pruefen.call_count)                                # ohne Klasse kein zweiter Abruf
+
+    def test_schule_suchen_waehlen_und_nicht_gefunden(self):
+        treffer = {"displayName": "Gymnasium Musterstadt", "address": "Musterstadt", "loginName": "gym-musterstadt",
+                   "serverUrl": "https://mock.test", "server": "mock.test"}
+        acc = konfig.Account(id="a1")
+        antworten = iter(["ab", "xyz", "muster", "1"])
+        suche = [u.UntisError(-6003, "zu kurz"), [], [treffer] * 22]
+        with mock.patch("builtins.input", side_effect=lambda p="": next(antworten)), contextlib.redirect_stdout(io.StringIO()) as out, \
+                mock.patch.object(u, "search_schools", side_effect=suche):
+            self.assertTrue(stundenplan._pick_school(acc))
+        ausgabe = out.getvalue()
+        self.assertIn("zu kurz", ausgabe)
+        self.assertIn(stundenplan.texte.SCHULE_KEINE_GEFUNDEN, ausgabe)
+        self.assertIn(stundenplan.texte.schulen_weitere(2), ausgabe)              # nur 20 von 22 stehen in der Liste
+        self.assertEqual(("mock.test", "gym-musterstadt"), (acc.server, acc.school))
+
+    def test_adresse_mit_http_wird_abgelehnt(self):
+        acc = konfig.Account(id="a1")
+        antworten = iter(["http://nessa.webuntis.com/WebUntis/?school=x", "https://nessa.webuntis.com/WebUntis/?school=gym-x"])
+        with mock.patch.object(u, "url_allowed", test_hilfe.URL_ALLOWED_RELEASE), \
+                mock.patch("builtins.input", side_effect=lambda p="": next(antworten)), contextlib.redirect_stdout(io.StringIO()) as out:
+            self.assertTrue(stundenplan._pick_school(acc))
+        self.assertIn(u.HTTPS_ONLY, out.getvalue())
+        self.assertEqual(("nessa.webuntis.com", "gym-x"), (acc.server, acc.school))
+
+    def test_unveraendert_bleibt_der_zugang_ohne_neue_schule(self):
+        acc = konfig.Account(id="a1", server="a.test", school="gym", user="u")
+        with mock.patch("builtins.input", side_effect=[""]), contextlib.redirect_stdout(io.StringIO()):
+            self.assertFalse(stundenplan._pick_school(acc))
+        self.assertEqual(("a.test", "gym"), (acc.server, acc.school))
+
+    # ---------------------------------------------------------------- Design, Geburtstage, Menü
+    def test_design_fest_ramadan_und_geburtstage(self):
+        from feste import DESIGNS, FESTIVALS
+        with sandbox():
+            acc = konfig.Account(id="a1", server=SERVER, school="gym", user="eltern")
+            abruf.save_state(acc, u.AccountData(children=[u.ChildData(u.Child(5, "Mia")), u.ChildData(u.Child(6, "Max")),
+                                                          u.ChildData(u.Child(7, "Eva"))]))
+            cfg = konfig.Config(accounts=[acc], birthdays={"a1:7": "01.02."})
+            antworten = iter([str(DESIGNS.index("weltraum") + 1), str(FESTIVALS.index("ramadan") + 1), "−1",
+                              "05.06.", "gibt es nicht", "-"])
+            with mock.patch("builtins.input", side_effect=lambda p="": next(antworten)), contextlib.redirect_stdout(io.StringIO()) as out:
+                stundenplan.setup_design(cfg)
+            self.assertEqual(("weltraum", "ramadan", -1), (cfg.theme, cfg.festival, cfg.islamicOffset))
+            self.assertEqual({"a1:5": "05.06."}, cfg.birthdays)                   # Mia neu, Max ungültig, Eva entfernt
+            self.assertIn(stundenplan.texte.SETUP_FORMAT_UNBEKANNT, out.getvalue())
+
+    def test_design_unbekannte_auswahl_heisst_standard_und_kein_fest(self):
+        cfg = konfig.Config(theme="weltraum", festival="chanukka")
+        antworten = iter(["99", "0"])
+        with mock.patch("builtins.input", side_effect=lambda p="": next(antworten)), contextlib.redirect_stdout(io.StringIO()):
+            stundenplan.setup_design(cfg)
+        self.assertEqual(("standard", ""), (cfg.theme, cfg.festival))
+
+    def test_erstes_einrichten_legt_den_zugang_an(self):
+        with sandbox():
+            def einrichten(acc):
+                acc.server, acc.school, acc.user = SERVER, "gym", "eltern"
+                return True
+            with mock.patch.object(schluessel, "check_keyring"), mock.patch.object(stundenplan, "setup_account", side_effect=einrichten), \
+                    mock.patch.object(widgets, "save_and_reload") as speichern, contextlib.redirect_stdout(io.StringIO()) as out:
+                self.assertEqual(0, stundenplan.cmd_setup(None))
+            self.assertEqual(1, len(speichern.call_args.args[0].accounts))
+            self.assertIn(stundenplan.texte.SETUP_FERTIG_ERSTES, out.getvalue())
+
+    def test_erstes_einrichten_ohne_schluesselbund_bricht_ab(self):
+        with sandbox(), mock.patch.object(schluessel, "check_keyring", side_effect=schluessel.KeyringError("weg", "fest")), \
+                mock.patch.object(widgets, "save_and_reload") as speichern, contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(1, stundenplan.cmd_setup(None))
+        speichern.assert_not_called()
+        self.assertIn(stundenplan.texte.SETUP_KEIN_SCHLUESSELBUND, err.getvalue())
+
+    def test_menue_neu_anzeige_und_kinder(self):
+        acc = konfig.Account(id="a1", server=SERVER, school="gym", user="eltern")
+        cfg = konfig.Config(accounts=[acc])
+        with sandbox():
+            abruf.save_state(acc, u.AccountData(children=[u.ChildData(u.Child(5, "Mia Muster"))]))
+            neu = konfig.Account(id="a2", server=SERVER, school="gym", user="max")
+            eingaben = iter(["a", "20", "k", "Mimi", "n", "q"])
+
+            def ask(prompt, default="", required=False):
+                return next(eingaben)
+            with mock.patch.object(schluessel, "check_keyring"), mock.patch.object(konfig, "load_config", return_value=cfg), \
+                    mock.patch.object(widgets, "save_and_reload"), mock.patch.object(stundenplan, "_ask", side_effect=ask), \
+                    mock.patch.object(stundenplan, "_yes", side_effect=[True, False]), \
+                    mock.patch.object(stundenplan, "setup_account", side_effect=lambda a: setattr(a, "user", "x") or True), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(0, stundenplan.cmd_setup(None))
+            self.assertEqual((True, False, 20), (cfg.shortNames, cfg.showTeacher, cfg.refreshMinutes))
+            self.assertEqual({"a1:5": "Mimi"}, cfg.aliases)
+            self.assertEqual(["a1", cfg.accounts[1].id], [a.id for a in cfg.accounts])   # „n“ hat einen zweiten Zugang angelegt

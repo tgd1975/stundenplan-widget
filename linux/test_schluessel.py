@@ -530,3 +530,74 @@ class Salz(unittest.TestCase):
             schluessel.store_password(self.ANDERE, "pw-b")   # erstes Speichern räumt auf …
             schluessel.store_password(self.ACC, "pw-a2")      # … das zweite behält es
             self.assertEqual(["pw-a2", "pw-b"], sorted(_keyring().values()))
+
+    def test_scheitert_auch_das_aufraeumen_nach_dem_salz_kommt_der_urspruengliche_fehler(self):
+        """Das Salz lässt sich nicht schreiben und der eben gespeicherte Eintrag nicht löschen: gemeldet wird der erste Fehler
+        (OSError), nicht still verschluckt und nicht durch den zweiten ersetzt; der Eintrag bleibt für die nächste Bereinigung."""
+        with sandbox():
+            echt = schluessel._secret_tool
+
+            def tool(*a, data=None):
+                if a[0] == "clear":
+                    return subprocess.CompletedProcess([], 1, b"", b"gesperrt")
+                return echt(*a, data=data)
+            with mock.patch.object(konfig, "write_private", side_effect=OSError("voll")), \
+                    mock.patch.object(schluessel, "_secret_tool", side_effect=tool):
+                with self.assertRaises(OSError) as e:
+                    schluessel.store_password(self.ACC, "pw-a")
+            self.assertNotIsInstance(e.exception, schluessel.KeyringError)
+            self.assertEqual(["pw-a"], list(_keyring().values()))
+            self.assertFalse(self._datei().exists())
+            schluessel.store_password(self.ANDERE, "pw-b")   # das nächste erste Speichern räumt den verwaisten Eintrag weg
+            self.assertEqual(["pw-b"], list(_keyring().values()))
+
+    def test_loeschen_ohne_salz_nimmt_das_salz_des_schnelleren_prozesses(self):
+        """delete_password ohne Salz: legt ein anderer Prozess bis zur Sperre eins an, gilt es – es wird nur der eigene Eintrag
+        gelöscht, nicht alles im Kennungsformat weggeräumt."""
+        with sandbox():
+            schluessel.store_password(self.ACC, "pw-a")
+            schluessel.store_password(self.ANDERE, "pw-b")
+            salz = self._datei().read_text()
+            self._datei().unlink()
+            echt = schluessel._sperre
+
+            @contextlib.contextmanager
+            def sperre():
+                with echt():
+                    konfig.write_private(self._datei(), salz)   # der andere war schneller
+                    yield
+            with mock.patch.object(schluessel, "_sperre", sperre):
+                schluessel.delete_password(self.ACC)
+            self.assertEqual(["pw-b"], list(_keyring().values()))
+            self.assertEqual("pw-b", schluessel.load_password(self.ANDERE))
+
+    def test_umzug_scheitert_beim_lesen_des_alten_eintrags(self):
+        """Der Dienst lehnt das Lesen des alten Eintrags ab: KeyringError mit dem Vorgang „lesen“, der alte Eintrag bleibt, und es
+        wird nichts unter einer neuen Kennung gespeichert (SI-2, SI-11)."""
+        with sandbox():
+            _alte_eintraege_anlegen((self.ACC, "alt-geheim"))
+            echt = schluessel._secret_tool
+
+            def tool(*a, data=None):
+                if a[0] == "lookup" and self.ACC.secret_key in a:
+                    return subprocess.CompletedProcess([], 1, b"", b"gesperrt")
+                return echt(*a, data=data)
+            with mock.patch.object(schluessel, "_secret_tool", side_effect=tool):
+                with self.assertRaises(schluessel.KeyringError) as e:
+                    schluessel.load_password(self.ACC)
+            self.assertEqual(texte.schluessel_fehlgeschlagen_kurz(texte.SCHLUESSEL_VORGANG_LESEN), e.exception.fixed)
+            self.assertEqual({_alter_eintrag(self.ACC): "alt-geheim"}, _keyring())
+            self.assertFalse(self._datei().exists())
+
+    def test_check_keyring_meldet_einen_dienst_der_nicht_antwortet(self):
+        with sandbox():
+            schluessel.check_keyring()   # antwortet (kein Eintrag, Exit 1 ohne Meldung): in Ordnung
+            echt = schluessel._secret_tool
+
+            def tool(*a, data=None):
+                return subprocess.CompletedProcess([], 1, b"", b"Cannot autolaunch D-Bus")
+            with mock.patch.object(schluessel, "_secret_tool", side_effect=tool):
+                with self.assertRaises(schluessel.KeyringError) as e:
+                    schluessel.check_keyring()
+            self.assertEqual(texte.schluessel_fehlgeschlagen_kurz(texte.SCHLUESSEL_VORGANG_ZUGRIFF), e.exception.fixed)
+            self.assertNotIn("D-Bus", e.exception.fixed)   # fester Text: kein stderr in der Diagnose

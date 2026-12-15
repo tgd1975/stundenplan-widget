@@ -312,3 +312,55 @@ class Unlesbar(unittest.TestCase):
                 cfg = widgets.load_config_with_widgets()
             self.assertTrue(cfg.nicht_speichern)
             self.assertTrue((konfig.pfade.data_dir / "stundenplan.conkyrc").exists())   # nichts umgezogen
+
+
+class Randfaelle(unittest.TestCase):
+    """Daten und Dateien am Rand (GU-11): Zahlen ohne Wert, alte Formate, Dateien, die verschwinden oder sich nicht anfassen lassen."""
+
+    def test_groesse_ohne_zahlenwert_ist_100(self):
+        for wert in (float("nan"), float("inf"), float("-inf"), None, "120", True):
+            self.assertEqual(konfig.SCALE_DEFAULT, konfig.norm_scale(wert), repr(wert))
+        self.assertEqual((70, 130, 105), (konfig.norm_scale(1), konfig.norm_scale(999), konfig.norm_scale(104.5)))
+
+    def test_einstellungen_der_version_1_und_unbekanntes_design(self):
+        cfg = konfig.config_from_dict({"server": "a.test", "school": "gym", "user": "eltern", "refreshMinutes": 10,
+                                       "shortNames": True, "theme": "gibt-es-nicht"})
+        self.assertEqual([("1", "a.test", "gym", "eltern")], [(a.id, a.server, a.school, a.user) for a in cfg.accounts])
+        self.assertEqual((10, True, "standard"), (cfg.refreshMinutes, cfg.shortNames, cfg.theme))
+
+    def test_unlesbare_datei_zur_seite_legen_scheitert_ohne_verlust(self):
+        with sandbox():
+            konfig.pfade.config_dir.mkdir(parents=True)
+            datei = konfig.pfade.config_dir / "config.json"
+            datei.write_text("{kaputt")
+            echt = Path.unlink
+
+            def unlink(self, *a, **k):
+                if self == datei:
+                    raise OSError("gesperrt")
+                return echt(self, *a, **k)
+            with mock.patch.object(Path, "unlink", autospec=True, side_effect=unlink):
+                self.assertIsNone(konfig.aside_file(datei))
+            self.assertEqual("{kaputt", datei.read_text())                              # das Original bleibt
+            self.assertEqual([datei.name], sorted(p.name for p in datei.parent.iterdir() if p.is_file()
+                                                  and p.name.startswith("config")))   # und keine halbe Kopie daneben
+            with mock.patch.object(os, "link", side_effect=OSError("nicht erlaubt")):
+                self.assertIsNone(konfig.aside_file(datei))
+
+    def test_rechte_nachziehen_ueberspringt_verschwundene_dateien_und_nennt_nie_den_pfad(self):
+        with sandbox():
+            konfig.pfade.config_dir.mkdir(parents=True)
+            (konfig.pfade.config_dir / "config.json").write_text("{}")
+            with mock.patch.object(Path, "chmod", side_effect=FileNotFoundError()), contextlib.redirect_stderr(io.StringIO()) as err:
+                konfig.secure_existing()
+            self.assertEqual("", err.getvalue())
+            with mock.patch.object(Path, "chmod", side_effect=PermissionError("/home/tobias/geheim")), \
+                    contextlib.redirect_stderr(io.StringIO()) as err:
+                konfig.secure_existing()
+            self.assertIn(konfig.SECURE_FEHLER, err.getvalue())
+            self.assertNotIn("tobias", err.getvalue())                                  # SI-7: kein Pfad, kein Benutzername
+
+    def test_ausschnitt_mit_negativen_raendern_wird_auf_null_gesetzt(self):
+        import bildschirm
+        m = bildschirm.with_inset(bildschirm.Monitor(0, 1920, 1080, 0, 0), -5, -1, 3, -2)
+        self.assertEqual((0, 0, 3, 0), (m.inset_top, m.inset_bottom, m.inset_left, m.inset_right))
