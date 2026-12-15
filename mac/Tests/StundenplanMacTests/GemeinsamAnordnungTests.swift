@@ -143,7 +143,7 @@ final class GemeinsamAnordnungTests: XCTestCase {
             let mons = monitors(f["bildschirme"])
             guard let chosen = Monitors.choose(mons, stored: asStr(f["gespeichert"])),
                   let kind = LayoutKind(rawValue: asStr(f["layout"])), let side = LayoutSide(rawValue: asStr(f["seite"]))
-            else { return XCTFail(name) }
+            else { XCTFail(name); continue }
             let m = mons[chosen.index]
             let gap = CGFloat(Groesse.scaled(24, percent: m.scale))
             let e = f["ergebnis"]
@@ -168,6 +168,8 @@ final class GemeinsamAnordnungTests: XCTestCase {
      * Hauptbildschirm zuerst am Ursprung), heraus kommen die Ursprünge der Fenster (linke untere Ecke).
      */
     func testAppKitCoordinatesGiveTheSameCorners() {
+        var checked = 0
+        defer { XCTAssertGreaterThanOrEqual(checked, 20, "zu wenige Fälle in AppKit-Koordinaten geprüft") }
         for f in section(Self.doc, "anordnung", atLeast: 25) {
             let name = asStr(f["name"])
             let given = monitors(f["bildschirme"])
@@ -185,7 +187,7 @@ final class GemeinsamAnordnungTests: XCTestCase {
             XCTAssertEqual(back.map { $0.primary }, given.indices.map { $0 == 0 }, name)
             XCTAssertEqual(given[0].appKitWorkArea(mainMaxY: top), screens[0].visible, name)
             for i in back.indices { back[i].scale = given[i].scale }   // der Mac rechnet in Punkten: Maßstab immer 100, die Fälle nicht
-            guard let chosen = Monitors.choose(back, stored: asStr(f["gespeichert"])) else { return XCTFail(name) }
+            guard let chosen = Monitors.choose(back, stored: asStr(f["gespeichert"])) else { XCTFail(name); continue }
             let gap = CGFloat(Groesse.scaled(24, percent: back[chosen.index].scale))
             let sizes = self.sizes(f["fenster"])
             let origins = Arrangement.windowOrigins(kind, side: side, columns: int(f["spalten"]), sizes: sizes,
@@ -195,6 +197,7 @@ final class GemeinsamAnordnungTests: XCTestCase {
                 return CGPoint(x: n[0], y: top - n[1] - size.height)   // Ecke oben links, y nach unten → Ursprung unten links
             }
             XCTAssertEqual(origins, expected, name)
+            checked += 1
         }
     }
 

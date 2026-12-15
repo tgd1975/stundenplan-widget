@@ -31,7 +31,7 @@ final class SettingsModel: ObservableObject {
     @Published private(set) var data: [String: AccountData] = [:]
     @Published private(set) var startsAtLogin = false
     /** Die angeschlossenen Bildschirme (Auswahl im Reiter Anordnung); `reloadScreens` liest sie neu. */
-    @Published private(set) var monitors: [Monitor] = []
+    @Published var monitors: [Monitor] = []
     @Published var accountSheet: AccountSheet?
     @Published var kidSheet: KidSheet?
     @Published var problem = ""

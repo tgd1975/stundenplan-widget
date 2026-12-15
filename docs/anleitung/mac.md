@@ -70,7 +70,7 @@ kein ⚙. Alles andere steht in den Menüs.
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
 | Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Nächste Stunde, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
-| | **Zugänge & Einstellungen …** | Zugänge, Widgets, Anordnung, Darstellung, Allgemein, Geburtstage |
+| | **Zugänge & Einstellungen …** | Zugänge, Widgets, Anordnung, Darstellung, Allgemein (Kinder und Geburtstage im Reiter Zugänge) |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Beim Anmelden starten** | startet die App bei jeder Anmeldung |
 | | **Beenden** | schließt die App |

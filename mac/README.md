@@ -61,6 +61,11 @@ open mac/dist/StundenplanWidget.app
 | `--demo` | Beispieldaten und je ein Widget jeder Art – kein Netz, kein Schlüsselbund, eigener temporärer Ordner |
 | `--bildschirmfotos <ordner>` | alle Widget-Arten (Nächste Stunde auch zu mehreren Tageszeiten, der Stundenplan bei 80, 100 und 130 %) und jeden Reiter der Einstellungen hell und dunkel als PNG zeichnen und beenden |
 
+**Bekannte Grenze der Bildschirmfotos:** Die Bilder entstehen mit `cacheDisplay` aus einem Fenster, das nicht auf einem Bildschirm
+steht. Dabei zeichnet das native `TabView` seine Reiterleiste im dunklen Aussehen als weißes Feld mit unsichtbarer Beschriftung
+(hell ist sie in Ordnung, alles darunter stimmt in beiden). Ein Ersatz-Element wurde bewusst nicht gebaut: im Programm bleibt
+das native `TabView`. Ob die Leiste am echten Mac im dunklen Aussehen richtig aussieht, klärt TD-29 (echter Mac).
+
 ## Sicherheit
 
 Regeln: [docs/entwicklung/sicherheit.md](../docs/entwicklung/sicherheit.md).
