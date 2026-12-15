@@ -252,9 +252,10 @@ Entschieden: unser Bild. Die Probe GU-1 klärt, ob Windows es zulässt:
   `windows-latest` (x64, Build 26100) und `windows-11-arm`):** Ein Programm mit der Identität des Pakets (`GetCurrentPackageFullName` gibt 0 zurück)
   sieht die Dateien der ZIP-Fassung unter dem echten `%APPDATA%\StundenplanWidget`, entschlüsselt ein DPAPI-Geheimnis des Benutzers, schreibt in den
   echten Ordner (nicht nach `LocalCache\Roaming` des Pakets) und verändert dort vorhandene Dateien. Das Paket liest also die Zugänge der ZIP
-  ohne Umweg und braucht **keinen Code für die Übernahme**; Paket und ZIP teilen sich einen Datenordner (nicht gleichzeitig mit zwei Fassungen
-  verschieden einrichten). Gemessen mit einem PowerShell-Probeprogramm unter Paketidentität, nicht mit der EXE selbst (die bekommt keinen Messschalter, SI);
-  ob die EXE im Paket sich ebenso verhält, sieht ein echter PC (TD-106). Grundsatz 6 (Zugänge übernehmen, wenn es ohne Umweg geht) ist damit erfüllt.
+  ohne Umweg; es braucht dafür keinen Code für die Übernahme, und Paket und ZIP teilen sich einen Datenordner. Das gilt für die CI mit einem
+  Probeprogramm unter Paketidentität; für die EXE im Paket ist es am echten PC zu bestätigen (TD-106: „Zugang der ZIP sichtbar? Schreibt das
+  Paket in den echten Ordner?“), sie bekommt keinen Messschalter (SI). Grundsatz 6 (Zugänge übernehmen, wenn es ohne Umweg geht) gilt damit
+  nach der Messung als erfüllt, bis der echte PC etwas anderes zeigt.
 - **Was das Board je Widget aufbewahrt:** nur die Einstellungen des Widgets in `CustomState` (Art, Größe, Kennung des Kindes aus
   Zugang und Schüler-Nummer, Kompakt, Überfälliges, Ausblenden, Bereiche), nie Namen, Zugang, Passwort oder Sitzung (SI-1, SI-3, SI-4).
 - **Auslieferung:** Microsoft Store (SBE-7); Updates lädt der Release-Lauf mit `msstore publish` hoch. Das

@@ -42,7 +42,9 @@ nach „Erledigt“ verschieben (neueste zuerst), nie löschen. Kennungen werden
   „Windows-Probe“ laden, `installieren.ps1`, Win+W, die vier Probe-Widgets hinzufügen, fotografieren und
   `bericht.ps1` wie in `probe/windows-widget/README.md`, Abschnitt „Am echten PC“ – nur dort lässt sich
   klären, ob die Karte unser Bild zeigt (GUE-1), welche Maße klein/mittel/groß haben und ob „klein“ am
-  Sperrbildschirm erscheint; danach `entfernen.ps1`. *(Regie GU)*
+  Sperrbildschirm erscheint; danach `entfernen.ps1`. Dazu für die Übernahme (GU-5): Zeigt das Testpaket
+  beim ersten Start den Zugang einer eingerichteten ZIP-Fassung, und schreibt es in deren echten Ordner
+  `%APPDATA%\StundenplanWidget`? *(Regie GU)*
 - [ ] TD-49 - **Test auf einem echten Windows-PC:** `StundenplanWidget-Windows-….zip` vom obersten
   Release der [Release-Seite](https://github.com/tgd1975/stundenplan-widget/releases) entpacken, die
   Meldung „Unbekannter Herausgeber“ wie in `docs/anleitung/windows.md` übergehen und einen Zugang

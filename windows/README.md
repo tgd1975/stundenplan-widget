@@ -222,8 +222,8 @@ Dasselbe Programm gibt es zusätzlich als MSIX-Paket mit allen neun Widget-Arten
 Stundenplan, Hausübungen und Tests in klein – am Sperrbildschirm. Die Karten zeigen das Bild des `Painter` (hell und dunkel, doppelte
 Dichte) und den Inhalt zusätzlich als Text für die Sprachausgabe; „Widget anpassen“ wählt Kind und die Einstellungen des
 Widgets; Zugang, Passwort und Sitzung bleiben in der App (DPAPI), nie in einer Karte. Vom Board gestartet läuft das Programm ohne
-Fenster und Symbol im Infobereich. Ist die ZIP-Fassung schon eingerichtet, liest das Paket deren Zugänge mit (gleicher Datenordner,
-gemessen in der CI). Aufbau, Maße der Karten, Bau und Prüfung am echten PC: [paket/README.md](paket/README.md).
+Fenster und Symbol im Infobereich. Ist die ZIP-Fassung schon eingerichtet, liest das Paket deren Zugänge mit (gleicher Datenordner; in der CI mit einem Probeprogramm
+unter Paketidentität gemessen, für die EXE im Paket am echten PC zu bestätigen). Aufbau, Maße der Karten, Bau und Prüfung am echten PC: [paket/README.md](paket/README.md).
 Quelltext: `src/Karten.cs` (Arten, Größen, Maße, Zustand, Vorlagen), `src/KartenDienst.cs` (Dienst hinter den Karten),
 `src/KartenBild.cs` (Bild), `anbieter/` (COM und Windows App SDK; nur im Paket). `dotnet build StundenplanWidget.csproj` baut
 weiterhin die ZIP-Fassung; mit `-p:Paket=true` die für das Paket.
