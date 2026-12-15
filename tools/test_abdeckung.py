@@ -5,11 +5,16 @@ Aufruf: python3 -m unittest tools/test_abdeckung.py
 """
 from __future__ import annotations
 
+import contextlib
+import io
 import json
+import os
+import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "ci"))
 import abdeckung as a  # noqa: E402
@@ -44,6 +49,7 @@ def zahlen_von(*berichte) -> dict:
 
 class Glob(unittest.TestCase):
     def test_muster(self):
+        self.assertTrue(a.glob_regex("li?ux/**").match("linux/a/b.py"))
         self.assertTrue(a.glob_regex("linux/*.py").match("linux/a.py"))
         self.assertFalse(a.glob_regex("linux/*.py").match("linux/sub/a.py"))
         self.assertTrue(a.glob_regex("windows/src/**/*.cs").match("windows/src/X.cs"))
@@ -109,6 +115,77 @@ class Lesen(unittest.TestCase):
             "linux/test_a.py": {"executed_lines": [1], "missing_lines": []}}}))
         b = a.einlesen("linux", "coverage-json", [f], KONFIG, DATEIEN)
         self.assertEqual(list(b["dateien"]), ["linux/a.py"])
+
+
+class GitUndCli(unittest.TestCase):
+    """Mit einem echten, kleinen Git-Repository: Diff, Dateiliste, stille Ausschlüsse und der Aufruf von der Befehlszeile."""
+
+    def setUp(self):
+        self.t = tempfile.TemporaryDirectory()
+        self.p = Path(self.t.name)
+        self.alt = os.getcwd()
+        os.chdir(self.p)
+        self.git("init", "-q")
+        (self.p / "linux").mkdir()
+        (self.p / "linux" / "a.py").write_text("x = 1\ny = 2\n", encoding="utf-8")
+        (self.p / "linux" / "ui.py").write_text("z = 1\n", encoding="utf-8")
+        self.git("add", "-A")
+        self.git("commit", "-q", "-m", "eins")
+        (self.p / "linux" / "a.py").write_text("x = 1\ny = 3\nw = 4\n", encoding="utf-8")
+        self.git("commit", "-q", "-am", "zwei")
+
+        patcher = mock.patch.object(a, "konfig_laden", return_value=KONFIG)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+
+    def tearDown(self):
+        os.chdir(self.alt)
+        self.t.cleanup()
+
+    def git(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.org", *args], check=True, capture_output=True)
+
+    def test_neue_zeilen_und_dateiliste(self):
+        self.assertEqual(a.neue_zeilen("HEAD~1", "HEAD"), {"linux/a.py": {2, 3}})
+        self.assertEqual(sorted(a.git_dateien()), ["linux/a.py", "linux/ui.py"])
+
+    def test_stille_ausschluesse_werden_gefunden(self):
+        (self.p / "linux" / "a.py").write_text("x = 1\ny = 2  # pragma: " + "no cover\n", encoding="utf-8")
+        quellen = {"linux": ["linux/a.py", "linux/ui.py", "linux/weg.py"]}
+        self.assertEqual(a.stille_ausschluesse(quellen, self.p), ["linux/a.py:2"])
+
+    def lauf(self, *argv) -> tuple[int, str]:
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            code = a.main(list(argv))
+        return code, out.getvalue()
+
+    def test_einlesen_auswerten_tabelle(self):
+        (self.p / "cov.json").write_text(json.dumps({"files": {"linux/a.py": {"executed_lines": [1, 2], "missing_lines": [3]}}}))
+        (self.p / "k.xml").write_text('<report/>')
+        (self.p / "l.info").write_text("SF:linux/a.py\nDA:1,1\nend_of_record\n")
+        (self.p / "c.xml").write_text("<coverage><sources/><packages/></coverage>")
+        for fmt, datei in (("coverage-json", "cov.json"), ("lcov", "l.info"), ("cobertura", "c.xml"), ("jacoco", "k.xml")):
+            code, text = self.lauf("einlesen", "--plattform", "linux", "--format", fmt, "--aus", f"abd/{fmt}.json", datei)
+            self.assertEqual(code, 0, fmt)
+        with self.assertRaises(SystemExit):
+            a.einlesen("linux", "unbekannt", [self.p / "cov.json"], KONFIG, ["linux/a.py"])
+        Path("abd/linux.json").write_text((self.p / "abd/coverage-json.json").read_text())
+        (self.p / "abd/coverage-json.json").unlink()
+        (self.p / "abd/lcov.json").unlink()
+        (self.p / "abd/cobertura.json").unlink()
+        (self.p / "abd/jacoco.json").unlink()
+        # ohne Pflicht: nur Zahlen; die echte Konfiguration kennt linux/a.py (linux/*.py) und verlangt weitere Quelldateien nicht
+        code, text = self.lauf("auswerten", "--berichte", "abd", "--zahlen-aus", "zahlen.json", "--bericht-aus", "bericht.md")
+        self.assertEqual(code, 0)   # linux/ui.py ist als Ausnahme aufgeführt
+        self.assertIn("Nur Zahlen", Path("bericht.md").read_text(encoding="utf-8"))
+        code, text = self.lauf("tabelle", "zahlen.json")
+        self.assertIn("`linux/a.py`", text)
+        # Pflicht mit Vergleichswert und Diff: a.py sinkt nicht, neue Zeilen 2 und 3 (2 gedeckt, 3 offen) = 50 %
+        Path("basis.json").write_text(Path("zahlen.json").read_text())
+        code, text = self.lauf("auswerten", "--berichte", "abd", "--pflicht", "--basis-zahlen", "basis.json", "--diff", "HEAD~1", "HEAD")
+        self.assertIn("Neuer Code linux: 50.0 %", text)
+        self.assertEqual(code, 1)
 
 
 class Diff(unittest.TestCase):
@@ -194,6 +271,10 @@ class Pflicht(unittest.TestCase):
         self.assertEqual(len(e["fehler"]), 1)
         self.assertIn("linux/b.py: nicht gemessen", e["fehler"][0])
 
+    def test_unbekannte_plattform_im_bericht(self):
+        e = a.auswerten({"amiga": {"plattform": "amiga", "dateien": {}}}, [], None, None, KONFIG, a.quelldateien(KONFIG, DATEIEN), [], True)
+        self.assertIn("amiga: unbekannte Plattform", e["fehler"][0])
+
     def test_bericht_fehlt_obwohl_der_job_lief(self):
         e = rechne([], erwartet=["linux"])
         self.assertIn("linux: Der Job lief durch, aber es gibt keinen Bericht", e["fehler"][0])
@@ -230,6 +311,9 @@ class Ausgabe(unittest.TestCase):
         e = rechne([neu], basis=zahlen_von(alt), neu={"linux/a.py": {95}})
         text = a.zusammenfassung(e, KONFIG, True, True)
         self.assertIn("**Nicht bestanden:**", text)
+        gut = a.zusammenfassung({"fehler": [], "hinweise": [], "plattformen": {}}, KONFIG, True, True)
+        self.assertIn("Pflicht erfüllt", gut)
+        self.assertIn("keine Prüfung", a.zusammenfassung({"fehler": [], "hinweise": [], "plattformen": {}}, KONFIG, False, False))
         self.assertIn("| Linux | 80 / 100 | 80.0 % | 90.0 % | 0.0 % (0/1) |", text)
         self.assertIn("`linux/a.py`", text)
         tab = a.tabelle(zahlen_von(neu), KONFIG)

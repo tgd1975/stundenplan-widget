@@ -11,7 +11,7 @@ Zwei Schritte, beide in der CI (.github/workflows/ci.yml):
                Ratsche      – die Abdeckung eines Moduls (einer Quelldatei) sinkt gegenüber main nicht;
                Neuer Code   – mindestens 90 % der neuen und geänderten Zeilen (je Plattform) sind gedeckt;
                Vollständig  – jede Quelldatei ist gemessen oder steht mit Grund in tools/ci/abdeckung.json
-                              (keine stillen Ausschlüsse, auch nicht durch „pragma: no cover“ im Quelltext).
+                              (keine stillen Ausschlüsse, auch nicht durch Marken im Quelltext, die Code aus der Messung nehmen).
              Der Vergleichswert ist die Datei „abdeckung-zahlen.json“ des letzten Laufs auf main (Artefakt, nicht im
              Repository: dort würde jeder Pull Request sie ändern und mit jedem anderen in Konflikt geraten). Fehlt sie
              oder die Plattform darin, wird nicht verglichen – das blockiert nie.
@@ -35,8 +35,9 @@ KONFIG = Path(__file__).with_name("abdeckung.json")
 # Wo im Pfad einer Datei das Repository beginnt (Berichte nennen absolute Pfade: /repo/…, D:\a\…\windows\src\…).
 WURZELN = ("linux", "tools", "android", "ios", "mac", "windows")
 # Zeichen im Quelltext, die Code stillschweigend aus der Messung nehmen würden (Grundsatz 4: keine stillen Ausschlüsse).
+# Die Marken sind zerlegt geschrieben, damit diese Datei sich nicht selbst meldet.
 STILLE_AUSSCHLUESSE = re.compile(
-    r"pragma:\s*no\s*(cover|branch)|ExcludeFromCodeCoverage|LCOV_EXCL|@ExcludeFromCoverage|KoverIgnore|\bcoverage:\s*ignore")
+    r"pragma:" r"\s*no\s*(cover|branch)|Exclude" r"FromCodeCoverage|LCOV" r"_EXCL|@Exclude" r"FromCoverage|Kover" r"Ignore|\bcoverage:" r"\s*ignore")
 
 
 # ---------------------------------------------------------------- Konfiguration

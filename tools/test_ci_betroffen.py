@@ -312,6 +312,25 @@ class WorkflowTest(unittest.TestCase):
         self.assertNotIn("secrets.", vor_dem_schritt)
         self.assertNotIn("MAC_SIGN", vor_dem_schritt)
 
+    def test_abdeckung_vergleichswert_nur_von_main_und_ohne_token_im_pruefschritt(self):
+        # GU-3 (SI-8): Der Vergleichswert der Ratsche kommt nur aus einem Push-Lauf von ci.yml auf main dieses Repositorys –
+        # nie aus einem Pull Request oder Fork –, und der Schritt, der Code des Pull Requests ausführt, hat kein Token.
+        text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+        job = text.split("\n  abdeckung:\n", 1)[1].split("\n  # Je Lauf ein anderer Name", 1)[0]
+        self.assertIn("workflows/ci.yml/runs?branch=main&event=push", job)
+        schritte = re.split(r"(?m)^      - ", job)
+        suche = next(x for x in schritte if x.startswith("name: Vergleichswert von main suchen"))
+        auswerten = next(x for x in schritte if x.startswith("name: Zahlen auswerten und prüfen"))
+        self.assertIn("GH_TOKEN: ${{ github.token }}", suche)
+        for x in schritte:
+            if x is not suche and "uses: actions/download-artifact" not in x:
+                self.assertNotIn("github.token", x)
+        self.assertNotIn("TOKEN", auswerten)
+        # Der Lauf des Release-Workflows ruft ci.yml mit denselben zwei Rechten auf (ein aufgerufener Workflow darf nicht mehr haben)
+        release = (WURZEL / ".github/workflows/release.yml").read_text(encoding="utf-8")
+        build = release.split("\n  build:\n", 1)[1].split("\n    with:", 1)[0]
+        self.assertIn("    permissions:\n      contents: read\n      actions: read\n    uses: ./.github/workflows/ci.yml", build)
+
     def test_linux_paket_nimmt_alle_module_ausser_tests_mit(self):
         # RF-7 und L6 legen neue Module in linux/ an: weder ci.yml noch install.sh dürfen sie einzeln aufzählen
         text = (WURZEL / ".github/workflows/ci.yml").read_text(encoding="utf-8")

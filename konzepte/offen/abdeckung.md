@@ -1,7 +1,8 @@
 # Testabdeckung als Pflicht
 
-Stand 2026-12-11, **Entwurf** – Konzeptphase: nichts ist umgesetzt, nichts entschieden. Die Fragen an den
-Besitzer (TCE-1 bis TCE-4) sind offen; die Empfehlungen sind Vorschläge, keine Vorgaben.
+Stand 2026-12-15, **in Umsetzung** (GU-3, Pull Request #189): Gemessen wird in der CI, die Pflicht gilt. Entschieden
+am 2026-12-14 (GUE-4 in [gesamt.md](gesamt.md)): Ratsche und 90 % für neuen Code, Zielwerte nach TCS-2, Windows von
+Anfang an dabei (TC-5 und TCE-4 entfallen). Offen ist nur GU-11 (Lücken schließen).
 
 **Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
 
