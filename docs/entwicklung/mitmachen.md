@@ -63,7 +63,7 @@ verboten (stille Ausschlüsse). Verschwindet gut getesteter Code absichtlich, so
 in die Liste `senkungen` derselben Datei – für diesen einen Pull Request; danach wird der Eintrag wieder entfernt. Eine
 umbenannte oder verschobene Datei zählt als neu: ohne Vergleichswert, aber mit 90 % für alle ihre Zeilen.
 
-**Zielwerte** nach Art des Codes (Konzept `konzepte/offen/abdeckung.md`, TCS-2); die Pflicht oben ist die Untergrenze, die
+**Zielwerte** nach Art des Codes (Konzept `konzepte/erledigt/abdeckung.md`, TCS-2); die Pflicht oben ist die Untergrenze, die
 Ziele erreichte der Schritt GU-11, die Liste `sicherheit` hält das erste davon fest:
 
 | Code | Ziel |

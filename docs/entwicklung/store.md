@@ -1,7 +1,7 @@
 # Microsoft Store: erste Einreichung und automatische Updates
 
 Gilt für das Windows-Paket (MSIX) mit den Widgets im Widget-Board (GU-5, Konzept
-[gesamt.md](../../konzepte/offen/gesamt.md)). Die ZIP bleibt daneben, wie sie ist: für alle ohne Store, nur mit den
+[gesamt.md](../../konzepte/erledigt/gesamt.md)). Die ZIP bleibt daneben, wie sie ist: für alle ohne Store, nur mit den
 Fenstern am Schreibtisch ([Release-Dateien](releases.md#release-dateien)).
 
 Der Ablauf hat drei Teile. Teil 1 und 2 macht der Besitzer **einmal von Hand**, weil Microsoft die erste Einreichung
@@ -82,7 +82,7 @@ Voraussetzung: das Entwicklerkonto (steht seit 2026-12-14, TD-105).
      einfügen. Unter **Notes for certification** den Hinweis unten.
 3. **Submit for certification.** Die Prüfung dauert Stunden bis wenige Tage. Wird sie abgelehnt, schreibt Microsoft den Grund
    in Partner Center; ihn dem Chat weitergeben. Eine zweite Einreichung ist dann normal (Risiko in
-   [gesamt.md](../../konzepte/offen/gesamt.md)).
+   [gesamt.md](../../konzepte/erledigt/gesamt.md)).
 4. Sobald die App im Store steht, ist Teil 2 fertig. Teil 3 wartet darauf (Microsoft: erst nach der ersten
    Veröffentlichung geht es über die Schnittstelle).
 

@@ -163,7 +163,7 @@ vergangen/erledigt ausgegraut. Die Werte (hell/dunkel) und die Bausteine stehen 
 
 Referenz: `next_lesson` und `next_change` in `linux/untis.py`; Testfälle `next_lesson` und `next_change` in
 `gemeinsam/faelle/regeln.json` (die Stunden der Fälle stehen in `next_lesson_plaene`), Texte `naechste_*` in
-`gemeinsam/texte.json`. Konzept: `konzepte/offen/sperrbildschirm.md`. Das Widget beantwortet „was ist jetzt, wohin
+`gemeinsam/texte.json`. Konzept: `konzepte/erledigt/sperrbildschirm.md`. Das Widget beantwortet „was ist jetzt, wohin
 geht es als Nächstes?“ für ein Kind. Es rechnet **nur aus den geladenen Stunden und der Uhrzeit** und braucht für den
 Wechsel von einer Stunde zur nächsten keinen neuen Abruf.
 

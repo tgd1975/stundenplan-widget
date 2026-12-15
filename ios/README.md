@@ -19,7 +19,7 @@ Bauen und Testen: [docs/entwicklung/bauen.md](../docs/entwicklung/bauen.md#iphon
 
 Neues Widget `next` (`NextWidget`) in **Klein** (`systemSmall`, erscheint auch in StandBy) und **Mittel**; die übrigen Widgets
 bleiben bei Mittel, Groß und Extragroß. Regeln: [DESIGN](../docs/DESIGN.md), Abschnitt „Nächste Stunde“; Konzept
-[konzepte/offen/sperrbildschirm.md](../konzepte/offen/sperrbildschirm.md) (Sperrbildschirm folgt dort in SB-5).
+[konzepte/erledigt/sperrbildschirm.md](../konzepte/erledigt/sperrbildschirm.md) (Sperrbildschirm folgt dort in SB-5).
 
 - **Rechnung im Kern:** `NextLesson.view` rechnet nur aus den geladenen Stunden und der Uhrzeit, `NextLesson.change` nennt den
   nächsten Wechsel. Beide bestehen die Fälle `next_lesson` und `next_change` aus `gemeinsam/faelle/regeln.json`.

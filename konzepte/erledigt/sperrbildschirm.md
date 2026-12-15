@@ -1,19 +1,21 @@
 # Sperrbildschirm und Nächste Stunde
 
-Stand 2026-12-11, **entschieden**: Der Besitzer hat am 2026-12-11 Plattformen, Umfang und
+Stand 2026-12-15, **umgesetzt**: Der Besitzer hat am 2026-12-11 Plattformen, Umfang und
 Auslieferung entschieden (SBE-1 bis SBE-8). **Umgesetzt 2026-12-11:** SB-1, SB-2, SB-4, SB-9 und SB-10 (die Website ohne
 Sperrbildschirm), das Widget „Nächste Stunde“ am Startbildschirm und am Schreibtisch auf allen fünf Plattformen (TD-88 bis
-TD-92 in `TODO.md`). **SB-3 (Android-Sperrbildschirm) umgesetzt 2026-12-15** (GU-10, TD-102): die fünf Widgets ohne Sperrbildschirm in
-`res/xml-v36/`, geprüft am Emulator mit Android 16 QPR2 (API 36.1; Ablauf `android-emulator.yml`, Job „Sperrbildschirm“).
-**SB-5 (iPhone-Sperrbildschirm) umgesetzt 2026-12-15** als GU-9 (Pull Request #195, TD-101). **Offen:** SB-6 bis SB-8 (Windows); das
-Konzept bleibt deshalb in `offen/`. Offen ist auch, was die Windows-Probe SB-6 klärt.
+TD-92 in `TODO.md`). **Den Rest hat die Gesamtumsetzung (GU) am 2026-12-15 erledigt:** SB-3 (Android-Sperrbildschirm) als GU-10
+(#196, TD-102): die fünf Widgets ohne Sperrbildschirm in `res/xml-v36/`, geprüft am Emulator mit Android 16 QPR2 (API 36.1; Ablauf
+`android-emulator.yml`, Job „Sperrbildschirm“); SB-5 (iPhone-Sperrbildschirm) als GU-9 (#195, TD-101); SB-6 bis SB-8 (Windows:
+Probe, Widget-Anbieter, Paket und Store) als GU-1 (#185), GU-4 (#193) und GU-5 (#194); der Rest von SB-10 (Website und
+Anleitungen) als GU-12 (#201, TD-104). Was nur der Besitzer prüfen kann – was der Sperrbildschirm und das Widget-Board von Windows
+am echten PC zeigen (TD-106), und die Einreichung im Microsoft Store (TD-107, TD-108) –, steht in `TODO.md`.
 
 **Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
 
 Ein Blick aufs gesperrte Handy oder auf den Sperrbildschirm des PCs soll sagen, **was jetzt ist und
 wohin es als Nächstes geht**. Dafür bekommt jede Plattform mit Sperrbildschirm ein kleines Widget
 „Nächste Stunde“: iPhone, Android und Windows. Android und iPhone bekommen es auch für den
-Startbildschirm. Die Idee stammt aus LW-2 (Nächste Stunde) in [lehrer.md](lehrer.md). Dieses Konzept
+Startbildschirm. Die Idee stammt aus LW-2 (Nächste Stunde) in [lehrer.md](../offen/lehrer.md). Dieses Konzept
 baut sie zuerst für Schülerinnen, Schüler und Eltern. Die Zeilen für Lehrkräfte (Pausenaufsicht,
 „Vertretung für …“) setzt später LS-3 (Mein Tag, Nächste Stunde) darauf.
 

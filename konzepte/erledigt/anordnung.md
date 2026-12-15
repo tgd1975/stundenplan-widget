@@ -1,8 +1,12 @@
 # Größe, Einstellungsdialog und Anordnung auf mehreren Bildschirmen
 
-Stand 2026-12-11, **Entwurf** – Konzeptphase: nichts ist umgesetzt, nichts entschieden. Die Fragen an den
-Besitzer (ANE-1 bis ANE-4) sind gestellt und noch unbeantwortet; die Empfehlungen unten sind Vorschläge,
-keine Vorgaben.
+Stand 2026-12-15, **umgesetzt** über die Gesamtumsetzung (GU): Der Besitzer hat die Fragen am 2026-12-14 entschieden (GUE-2:
+Größe 70 bis 130 Prozent je Widget, nur über Menü und Einstellungsfenster; GUE-3: ein wählbarer Bildschirm für die Anordnung;
+Einzelheiten in [gesamt.md](gesamt.md)). Gebaut sind AN-6 (Linux) und der Rechenteil von AN-1 als GU-6 (#188), AN-5 (Mac) als GU-7 (#190), AN-1 bis AN-4 (Windows) als
+GU-8 (#198) und AN-8 (Anleitungen, Bilder, „Was ist neu“) als GU-12 (#201). AN-7 entfällt: Android und
+iPhone haben keine Größe, dort bestimmt das System (Abweichung in `docs/DESIGN.md`). Was nur am echten Gerät zu sehen ist – die
+Aufstellung mit mehreren Bildschirmen und gemischter Skalierung unter Windows (TD-49) und der Mac (TD-29) –, steht in `TODO.md`.
+Der Text unten ist der Entwurf von damals und bleibt als Begründung stehen; die Fragen („Entscheidungen“) sind in `gesamt.md` beantwortet.
 
 **Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
 
