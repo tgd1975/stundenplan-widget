@@ -70,7 +70,7 @@ kein ⚙. Alles andere steht in den Menüs.
 | Wo | Menüpunkt | Wirkung |
 |---|---|---|
 | Symbol in der Menüleiste | **Widget hinzufügen ▸** | Stundenplan, Nächste Stunde, Hausübungen, Tests, Klassenbucheinträge, Abwesenheiten, Mitteilungen, Sammel (das Sammelwidget), Übersicht |
-| | **Zugänge & Einstellungen …** | Zugänge, Anzeige, Design, Geburtstage |
+| | **Zugänge & Einstellungen …** | Zugänge, Widgets, Anordnung, Darstellung, Allgemein (Kinder und Geburtstage im Reiter Zugänge) |
 | | **Jetzt aktualisieren** | lädt die Daten sofort neu |
 | | **Beim Anmelden starten** | startet die App bei jeder Anmeldung |
 | | **Beenden** | schließt die App |
@@ -81,6 +81,7 @@ kein ⚙. Alles andere steht in den Menüs.
 | | **Gelesene ausblenden ▸** | Mitteilungen und Sammelwidget: gelesene verschwinden nach 3, 7 oder 14 Tagen oder nie (am Anfang nach 14) |
 | | **Bereiche ▸** | Sammelwidget: welche Bereiche es zeigt, mindestens einer |
 | | **Immer im Vordergrund** | sonst liegt das Widget hinter allen Fenstern auf dem Schreibtisch |
+| | **Größer**, **Kleiner**, **100 %** | die Größe des Widgets, 70 bis 130 Prozent in Schritten von 5 |
 | | **Widget entfernen** | nimmt das Widget vom Schreibtisch |
 | | die Punkte des Symbols | dazu **WebUntis im Browser öffnen**. Der Punkt steht nur da, wenn der Zugang eine Adresse hat |
 
@@ -88,31 +89,32 @@ kein ⚙. Alles andere steht in den Menüs.
 [Nächste Stunde](../widgets/naechste-stunde.md). Das Kind wählst du im Rechtsklick-Menü.
 
 Du verschiebst ein Widget, indem du es mit der Maus ziehst. Am rechten Rand ziehst du es breiter.
-Es merkt sich Platz und Breite.
+Es merkt sich Platz und Breite. Die **Größe** stellst du im Rechtsklick-Menü ein (**Größer**,
+**Kleiner**, **100 %**) oder im Einstellungsfenster unter **Widgets**. Schrift, Zeilen, Abstände
+und Breite wachsen gemeinsam, der Umbruch bleibt gleich: Ein Widget bei 80 % zeigt dieselben Zeilen
+wie bei 100 %, nur kleiner.
 
 In der Mitteilungszentrale gibt es keine Widgets. Dafür wäre ein kostenpflichtiges Konto bei Apple
 nötig.
 
 ## So stellst du alles ein
 
-Wähl im Menü des Symbols **Zugänge & Einstellungen …**. Das Fenster hat diese Abschnitte
-untereinander:
+Wähl im Menü des Symbols **Zugänge & Einstellungen …**. Das Fenster hat fünf Reiter:
 
-- **Zugänge** und **Kinder:** Zugänge hinzufügen, ändern und entfernen. Dazu Anzeigename und
-  Geburtstag jedes Kindes.
-- **Anzeige:** wie oft die Daten laden, **Hintergrund** (**Wie macOS**, **Dunkel** oder **Hell**),
-  Breite neuer Widgets, Deckkraft, Kürzel, Lehrkraft und **Beim Anmelden starten**
-- **Design** und **Feste:** siehe [Design & Feste](design.md)
-- **Widgets:** Reihenfolge und Höhe jedes Widgets
-- **Anordnung der Widgets:** siehe unten
-- **Info** und **Fehlerbehandlung:** siehe unten
+- **Zugänge:** Zugänge hinzufügen, ändern und entfernen, dazu Anzeigename und Geburtstag jedes Kindes
+- **Widgets:** Reihenfolge, **Höhe** und **Größe** jedes Widgets
+- **Anordnung:** die Anordnung der Widgets und der **Bildschirm**, siehe unten
+- **Darstellung:** **Hintergrund** (**Wie macOS**, **Dunkel** oder **Hell**), Deckkraft, **Design** und
+  **Feste**, siehe [Design & Feste](design.md)
+- **Allgemein:** wie oft die Daten laden, Breite neuer Widgets, Kürzel, Lehrkraft und **Beim
+  Anmelden starten**; darunter die **Info** und die **Fehlerbehandlung**, siehe unten
 
 Einen Zugang und ein Kind speicherst du in ihrem Fenster mit **Speichern**. Alles andere gilt
 sofort.
 
 ## So ordnest du die Widgets an
 
-Unter **Anordnung der Widgets** wählst du die **Anordnung** für alle Widgets:
+Im Reiter **Anordnung** wählst du die **Anordnung** für alle Widgets:
 
 - **Frei:** Jedes Widget steht, wo du es hinziehst.
 - **Zeile:** Alle stehen nebeneinander.
@@ -122,13 +124,21 @@ Unter **Anordnung der Widgets** wählst du die **Anordnung** für alle Widgets:
 Bei Zeile, Spalte und Block wählst du auch die **Ausrichtung**: rechts, links oder mittig.
 
 Zwischen zwei Widgets und zum Rand des Bildschirms bleiben 24 Punkte. Passt eine Zeile, eine Spalte
-oder ein Block nicht auf den Bildschirm, bricht sie um. Zeile, Spalte und Block ordnen in der
+oder ein Block nicht auf den Bildschirm, bricht sie um. Der Rand gilt zur Menüleiste und zum Dock. Zeile, Spalte und Block ordnen in der
 Reihenfolge der Liste unter **Widgets** an. Ändere sie mit den Pfeilen.
+
+Hast du mehr als einen Bildschirm, wählst du unter **Bildschirm**, auf welchem Zeile, Spalte und
+Block anordnen. Der Hauptbildschirm (der mit der Menüleiste) gilt am Anfang. Die Liste zeigt jeden
+weiteren Bildschirm mit Nummer, Auflösung und Lage, zum Beispiel „Bildschirm 2 · 2560 × 1440 · rechts
+vom Hauptbildschirm“. Steckst du den gewählten Bildschirm ab, stehen die Widgets auf dem
+Hauptbildschirm; steckst du ihn wieder an, gehen sie zurück. Deine Wahl bleibt dabei erhalten. Bei
+**Frei** bleibt jedes Widget, wo es ist; liegt eines auf keinem Bildschirm mehr, kommt es auf den
+Hauptbildschirm.
 
 Ziehst du ein Widget in einer Zeile, Spalte oder einem Block mit der Maus, wechselt die Anordnung
 auf **Frei**. Das Widget bleibt, wo du es loslässt. Die anderen bleiben stehen.
 
-Unter **Widgets** wählst du auch die **Höhe** jedes Widgets: **so hoch wie der Inhalt** oder
+Im Reiter **Widgets** wählst du auch die **Höhe** jedes Widgets: **so hoch wie der Inhalt** oder
 **fest**. Eine feste Höhe liegt zwischen 120 und 1600 Punkten. Was nicht hineinpasst, wird gekürzt.
 Am Ende steht dann zum Beispiel „+ 3 weitere“.
 
@@ -151,8 +161,8 @@ noch einmal.
 
 ## So öffnest du die Info
 
-Die **Info** liegt im Einstellungsfenster, unter **Zugänge & Einstellungen …**. Blättere nach
-unten. Darunter steht die **Fehlerbehandlung** mit **Diagnose erstellen …**. Alles dazu steht auf
+Die **Info** liegt im Einstellungsfenster, unter **Zugänge & Einstellungen …**, im Reiter
+**Allgemein**. Blättere nach unten. Darunter steht die **Fehlerbehandlung** mit **Diagnose erstellen …**. Alles dazu steht auf
 der Seite [Info und Diagnose](diagnose.md).
 
 ## Wenn etwas nicht geht

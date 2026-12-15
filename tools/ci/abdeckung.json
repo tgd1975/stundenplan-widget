@@ -156,6 +156,7 @@
    "dateien": [
     "mac/Sources/StundenplanMac/App.swift",
     "mac/Sources/StundenplanMac/AppController.swift",
+    "mac/Sources/StundenplanMac/MonitorsAppKit.swift",
     "mac/Sources/StundenplanMac/Screenshots.swift",
     "mac/Sources/StundenplanMac/SettingsView.swift",
     "mac/Sources/StundenplanMac/WidgetView.swift",

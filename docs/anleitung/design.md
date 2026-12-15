@@ -53,9 +53,9 @@ kein Text dazu.
 
     1. Klick auf das Symbol in der Menüleiste.
     2. Wähle **Zugänge & Einstellungen …**.
-    3. Wähle bei **Design** deine Farben.
-    4. Wähle unter **Feste** dein Fest. Am Anfang steht dort **keines**.
-    5. Für einen Geburtstag klickst du unter **Kinder** neben dem Kind auf **Ändern**.
+    3. Wähle im Reiter **Darstellung** bei **Design** deine Farben.
+    4. Wähle dort unter **Feste** dein Fest. Am Anfang steht dort **keines**.
+    5. Für einen Geburtstag klickst du im Reiter **Zugänge** unter **Kinder** neben dem Kind auf **Ändern**.
     6. Klick im Fenster des Kindes auf **Speichern**.
 
     <div class="sw-einstellung" markdown>

@@ -60,7 +60,7 @@ class WebsiteBilderTest(unittest.TestCase):
             self.assertEqual(self.wb.main(["ramadan"]), 1)
         self.assertIn("tools/android_bilder.sh", aus.getvalue())
 
-    def test_mac_ausschnitt_und_namen(self):
+    def test_mac_namen(self):
         try:
             from PIL import Image
         except ImportError:
@@ -75,7 +75,7 @@ class WebsiteBilderTest(unittest.TestCase):
         self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
                          sorted(f"{n}-standard-{a}.png" for n, _ in self.wb.MAC.values() for a in ("hell", "dunkel")))
         with Image.open(self.ziel / "mac-einstellung_design-standard-hell.png") as bild:
-            self.assertEqual(bild.size, (1080, 505))
+            self.assertEqual(bild.size, (1080, 2000))   # ganz, ohne Ausschnitt
 
     def test_ios_ausschnitte_und_namen(self):
         try:

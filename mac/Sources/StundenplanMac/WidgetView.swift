@@ -170,6 +170,42 @@ struct WidgetView: View {
     }
 }
 
+/**
+ * Ein Widget in seiner Größe (`scale`, 70 bis 130 %): Der Inhalt wird in Standardmaßen gesetzt – Umbruch, Kürzen und „+ N weitere“
+ * bleiben gleich – und dann als Ganzes auf die Fenstergröße gebracht (Schrift, Zeilenhöhe, Abstände, Rundung und Breite wachsen
+ * gemeinsam). Die Fenstergröße ist einmal gerundet (`Groesse.windowSize`); bei 100 % ist alles wie ohne diese Hülle.
+ */
+struct ScaledWidget: View {
+    let content: WidgetView
+    let scale: Int
+    /** Höhe des Inhalts in Standardmaßen. */
+    let baseHeight: CGFloat
+    let fixedHeight: Bool
+
+    /** Misst die Höhe des Inhalts selbst (feste Höhe: die Vorgabe des Widgets). */
+    init(content: WidgetView, scale: Int) {
+        self.init(content: content, scale: scale, baseHeight: content.height ?? WidgetFit.height(of: content), fixedHeight: content.height != nil)
+    }
+
+    init(content: WidgetView, scale: Int, baseHeight: CGFloat, fixedHeight: Bool) {
+        self.content = content
+        self.scale = scale
+        self.baseHeight = baseHeight
+        self.fixedHeight = fixedHeight
+    }
+
+    var sizes: (size: CGSize, x: CGFloat, y: CGFloat) {
+        Groesse.windowSize(width: Int(content.width.rounded()), baseHeight: baseHeight, fixedHeight: fixedHeight, scale: scale)
+    }
+
+    var body: some View {
+        let sizes = self.sizes
+        content
+            .scaleEffect(x: sizes.x, y: sizes.y, anchor: .topLeading)
+            .frame(width: sizes.size.width, height: sizes.size.height, alignment: .topLeading)
+    }
+}
+
 struct WidgetRow: View {
     let row: Row
     let tokens: TokenColors
