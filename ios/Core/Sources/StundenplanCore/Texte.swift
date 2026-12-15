@@ -507,6 +507,14 @@ enum Texte {
     static func hausuebungTextMitBemerkung(_ text: String, _ bemerkung: String) -> String {
         "\(text) (\(bemerkung))"
     }
+    #if !os(macOS)
+    static func hausuebungenBisFreitag(_ n: Int) -> String {
+        "\(n) bis Freitag"
+    }
+    #endif
+    #if !os(macOS)
+    static let hausuebungenNichtsBisMorgen = "Nichts bis morgen"
+    #endif
     #if !os(iOS)
     static let hinweisAnordnungZiehen = "Zieht man ein Widget mit der Maus, steht die Anordnung danach auf „frei“."
     #endif
@@ -806,6 +814,49 @@ enum Texte {
         "\(bereich): \(fehler)"
     }
     static let speichern = "Speichern"
+    #if !os(macOS)
+    static func sperrBisDann(_ zeit: String) -> String {
+        "bis \(zeit), dann"
+    }
+    #endif
+    #if !os(macOS)
+    static let sperrDann = "dann"
+    #endif
+    #if !os(macOS)
+    static let sperrFehler = "Fehler – in der App öffnen"
+    #endif
+    #if !os(macOS)
+    static let sperrHausuebungenBisMorgen = "Hausübungen bis morgen"
+    #endif
+    #if !os(macOS)
+    static let sperrKeineStunden = "Keine Stunden"
+    #endif
+    #if !os(macOS)
+    static let sperrKreisHausuebungen = "HÜ"
+    #endif
+    #if !os(macOS)
+    static let sperrKreisWoche = "Woche"
+    #endif
+    #if !os(macOS)
+    static func sperrStundenplanAb(_ nr: String) -> String {
+        "Stundenplan ab \(nr)."
+    }
+    #endif
+    #if !os(macOS)
+    static func sperrStundenplanTagAb(_ tag: String, _ nr: String) -> String {
+        "Stundenplan \(tag) ab \(nr)."
+    }
+    #endif
+    #if !os(macOS)
+    static func sperrTestTag(_ tag: String) -> String {
+        "Test \(tag)"
+    }
+    #endif
+    #if !os(macOS)
+    static func sperrUeberfaellig(_ n: Int) -> String {
+        "\(n) überfällig"
+    }
+    #endif
     static let statusAktualisiere = "Aktualisiere …"
     static func statusStand(_ zeit: String) -> String {
         "Stand \(zeit)"
@@ -854,6 +905,11 @@ enum Texte {
         "WebUntis-Version: \(version)"
     }
     static let testWebuntisVersionUnbekannt = "WebUntis-Version: unbekannt"
+    #if !os(macOS)
+    static func testsDieseWoche(_ n: Int) -> String {
+        "\(n) diese Woche"
+    }
+    #endif
     static func uebersichtEintragDetail(_ tag: String, _ titel: String) -> String {
         "\(tag): \(titel)"
     }

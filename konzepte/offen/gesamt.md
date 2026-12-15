@@ -2,7 +2,7 @@
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
 Umsetzung freigegeben („umsetzen“). Läuft: nichts in Welle 1. Fertig: GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen, TD-106), GU-2 (Windows auf .NET 8),
-GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188), GU-3 (Abdeckung messen und Pflicht, Pull Request #189), GU-7 (Größe und Bildschirme: Mac, Pull Request #190) und GU-4 (Widget-Anbieter, Pull Request #193; ob die Widgets mit dem Testpaket im Board laufen und wie die Karten dort aussehen, zeigt nur ein echter PC, TD-106). Schritte in `TODO.md` (TD-93 bis TD-104).
+GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188), GU-3 (Abdeckung messen und Pflicht, Pull Request #189), GU-7 (Größe und Bildschirme: Mac, Pull Request #190), GU-4 (Widget-Anbieter, Pull Request #193; ob die Widgets mit dem Testpaket im Board laufen und wie die Karten dort aussehen, zeigt nur ein echter PC, TD-106) und GU-9 (Sperrbildschirm iPhone, Pull Request #195; der echte Sperrbildschirm zeigt sich nur auf einem Gerät). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
 (TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines
@@ -219,7 +219,7 @@ Die CI-Läufe für das Board verwenden `continue-on-error`: Dass es fehlt, ist e
   *Umsetzung GU-4:* Sammel „kompakt“ ist die vorhandene Darstellung „Kompakt“ (eine Zeile je Stunde), in „groß“ voll. Die Übersicht hat
   keine kompakte Form: In „mittel“ zeigt sie, was in die Höhe der Karte passt, den Rest als „+ N weitere“, in „groß“ mehr davon.
   „Zahl der Woche“ und „bis morgen, Zahl bis Freitag“ sind in `docs/DESIGN.md` festgelegt (`exams_week`, `homework_soon` in
-  `linux/untis.py`, Fälle in `gemeinsam/faelle/regeln.json`); Windows setzt sie um, das iPhone mit GU-9; Linux, Mac und Android haben keine kleine Größe und brauchen sie nicht.
+  `linux/untis.py`, Fälle in `gemeinsam/faelle/regeln.json`); Windows setzt sie um, das iPhone setzt sie um (GU-9); Linux, Mac und Android haben keine kleine Form für Tests und Hausübungen und brauchen sie nicht.
 
 - **Einstellen je Widget:** „Widget anpassen“ zeigt Kind (oder „alle“) und die Optionen, die das Fenster am
   Schreibtisch je Widget hat. Zugänge, Design und Feste kommen aus dem Einstellungsfenster der App; ein

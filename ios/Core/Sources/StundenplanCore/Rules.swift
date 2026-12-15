@@ -338,6 +338,39 @@ enum Rules {
         return exams.filter { $0.date >= t }.stableSorted { lexLess([$0.date, $0.start], [$1.date, $1.start]) }
     }
 
+    /** Letzter Tag von „dieser Woche“ (Sonntag); am Samstag und Sonntag zählt schon die kommende Woche (`school_week_end`). */
+    static func schoolWeekEnd(_ today: Day) -> Day {
+        let wd = today.weekday - 1   // Montag = 0
+        return today.plus(wd < 5 ? 6 - wd : 6 - wd + 7)
+    }
+
+    /** Der Freitag von „bis Freitag“: der dieser Woche, ab Samstag der der kommenden Woche (`school_friday`). */
+    static func schoolFriday(_ today: Day) -> Day {
+        let wd = today.weekday - 1
+        return today.plus(wd < 5 ? 4 - wd : 4 - wd + 7)
+    }
+
+    /**
+     * Tests in kleiner Größe (Sperrbildschirm, `exams_week`): der nächste Test (der erste von `examsView`) und die Zahl der Tests
+     * dieser Woche, vom heutigen Tag bis Sonntag (`schoolWeekEnd`), der nächste mitgezählt. Es zählen Kalendertage.
+     */
+    static func examsWeek(_ exams: [Exam], _ today: Day) -> (next: Exam?, count: Int) {
+        let view = examsView(exams, today)
+        let end = schoolWeekEnd(today).untis
+        return (view.first, view.filter { $0.date <= end }.count)
+    }
+
+    /**
+     * Hausübungen in kleiner Größe (`homework_soon`): die noch offenen, die bis morgen fällig sind (wie `homeworkView`, mit den
+     * überfälligen zuerst, wenn `overdue`), und die Zahl der offenen, die danach bis Freitag (`schoolFriday`) fällig werden.
+     * Erledigte zählen nicht; ist Freitag schon morgen oder vorbei, ist die Zahl 0.
+     */
+    static func homeworkSoon(_ hw: [Homework], _ today: Day, overdue: Bool = false) -> (untilTomorrow: [Homework], untilFriday: Int) {
+        let open = homeworkView(hw, today, overdue: overdue).filter { !$0.completed }
+        let tomorrow = today.plus(1).untis, friday = schoolFriday(today).untis
+        return (open.filter { $0.dueDate <= tomorrow }, open.filter { $0.dueDate > tomorrow && $0.dueDate <= friday }.count)
+    }
+
     /** Einstellungen je Widget „Entschuldigte ausblenden“ und „Gelesene ausblenden“: nach so vielen Tagen, 0 = nie. */
     static let hideChoices = [3, 7, 14, 0]
     /** Vorgabe bei Abwesenheiten, auch wenn die Einstellung fehlt. */

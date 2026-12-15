@@ -564,6 +564,13 @@ jobs:
             shoot $look 15-naechste-schluss -preview medium -preview-kinds next -preview-zeit 2026-12-07T16:00
             shoot $look 16-naechste-wochenende -preview medium -preview-kinds next -preview-zeit 2026-12-12T10:00
             shoot $look 17-naechste-feste -preview medium -preview-kinds next -preview-theme saisonal
+            # Sperrbildschirm (GU-9, Formen auf nachgemachtem Hintergrundbild): Nächste Stunde in der Pause, in der Stunde, nach Schluss, am Wochenende; Stundenplan, Tests, Hausübungen; Hausübungen mit Überfälligem
+            shoot $look 18-sperr-naechste-pause -preview lock -preview-kinds next
+            shoot $look 19-sperr-naechste-jetzt -preview lock -preview-kinds next -preview-zeit 2026-12-07T10:40
+            shoot $look 20-sperr-naechste-schluss -preview lock -preview-kinds next -preview-zeit 2026-12-07T16:00
+            shoot $look 21-sperr-naechste-wochenende -preview lock -preview-kinds next -preview-zeit 2026-12-12T10:00
+            shoot $look 22-sperr-stundenplan-tests-hausuebungen -preview lock -preview-kinds timetable,exams,homework
+            shoot $look 23-sperr-hausuebungen-ueberfaellig -preview lock -preview-kinds homework -preview-overdue
           done
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always() && env.FOTOS == 'true'
