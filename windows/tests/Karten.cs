@@ -291,7 +291,16 @@ partial class T
                     System.IO.File.WriteAllBytes(System.IO.Path.Combine(bilderDir, "windows-karte-klein-" + artId.ToLowerInvariant() + "-" + zusatz + "-" + (dunkel ? "dunkel" : "hell") + ".png"), png);
             }
         };
-        foreach (string art in new[] { "NaechsteStunde", "Stundenplan", "Tests", "Hausuebungen" }) kleinBild(art, "fehler", "mit Fehler und zwei Kindern");
+        foreach (string art in new[] { "NaechsteStunde", "Stundenplan", "Tests", "Hausuebungen" })
+        {
+            kleinBild(art, "fehler", "mit Fehler und zwei Kindern");
+            // zuerst der Inhalt, dann die Fehlerzeile (wie am iPhone, Lock.swift): bei „Nächste Stunde“ haben Jetzt und Dann Vorrang, sonst ein Eintrag
+            // (kleinBild zeichnet zuletzt das dunkle Bild; Gezeigt und Fehlen sind in beiden gleich)
+            if (art == "NaechsteStunde")
+                Check("Bild Karte klein NaechsteStunde mit Fehler und zwei Kindern: zeigt Jetzt und Dann, die Fehlerzeile entfällt, wenn der Platz fehlt", KartenGezeigt == 2 && KartenFehlen == 0 && KartenFehlerWeg, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
+            else
+                Check("Bild Karte klein " + art + " mit Fehler und zwei Kindern: mindestens ein Eintrag vor der Fehlerzeile", KartenGezeigt >= 1, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
+        }
         var mittel = bauen("Tests", "medium");
         Check("Karte mittel: Fehler weiter mit Einzelheiten (nur klein ist knapp)", mittel.Errors.Exists(e => e.Contains("zweitkonto-benutzer")) || Karten.AltText(mittel).Contains("Einzelheit"), string.Join("|", mittel.Errors.ToArray()));
         // ohne Fehler kein Satz

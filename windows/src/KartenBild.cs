@@ -12,6 +12,8 @@ namespace StundenplanWidget
     {
         /// Für Tests: wie viele Einträge das zuletzt gezeichnete Bild ganz zeigt und wie viele in „+ N weitere“ stehen.
         public int Gezeigt, Fehlen;
+        /// Für Tests: die Fehlerzeile blieb weg, weil der Inhalt Vorrang hat (kleine Karte).
+        public bool FehlerWeg;
 
         public byte[] Zeichne(Board board, WidgetDef def, KartenZustand z, bool systemHell, DateTime jetzt)
         {
@@ -28,7 +30,7 @@ namespace StundenplanWidget
                 using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
                 {
                     using (var g = Graphics.FromImage(bmp)) painter.Paint(g, w, h);
-                    Gezeigt = painter.EntriesShown; Fehlen = painter.EntriesDropped;
+                    Gezeigt = painter.EntriesShown; Fehlen = painter.EntriesDropped; FehlerWeg = painter.ErrorsHidden;
                     return Png(bmp);
                 }
             }

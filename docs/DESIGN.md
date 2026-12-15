@@ -240,6 +240,11 @@ Vorname steht nur im Rechteck und nur bei mehreren Kindern (SBE-6); Fehler stehe
 Konto oder Server), der Stand nur ab dem Vortag. Die Zeilen sind höchstens drei, Hinweiszeilen (Stand, Fehler) fallen bei zu wenig
 Platz als Erstes weg.
 
+**Reihenfolge in kleinen Formen** (iPhone am Sperrbildschirm und Karte „klein“ unter Windows, gleich auf beiden): zuerst der Inhalt, dann die
+Fehlerzeile. Bei „Nächste Stunde“ haben Jetzt und Dann Vorrang, bei Stundenplan, Tests und Hausübungen mindestens ein Eintrag; die Fehlerzeile
+steht nur, wenn danach noch Platz ist, sonst entfällt sie. Dass die Daten alt sind, zeigt dann der Stand ab dem Vortag (Plattformgrenze: am iPhone fällt er als Hinweiszeile mit der Fehlerzeile weg, unter Windows bleibt er). Mittlere und große Karten
+lassen eine Fehlerzeile nie weg. Der Satz ist überall derselbe (`sperr_fehler`), ohne Konto, Server und Text von WebUntis.
+
 Plattformgrenzen am Sperrbildschirm: Das Rechteck von „Nächste Stunde“ zeigt weder Lehrkraft noch Stundennummer der laufenden Stunde (die Nummer steht nur in „1. Stunde 08:00“ vor der Schule); Tests stehen ohne Uhrzeit.
 
 | Art | Rechteck (accessoryRectangular) | Kreis (accessoryCircular) | Zeile über der Uhr (accessoryInline) |
