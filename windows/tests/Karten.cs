@@ -277,6 +277,14 @@ partial class T
         Check("Inhalt: Tests mit Stoff nur in groß", stoff("Tests", "large") && !stoff("Tests", "medium"), "");
         Check("Inhalt: Hausübungen mit Text nur in groß", stoff("Hausuebungen", "large") && !stoff("Hausuebungen", "medium") && !stoff("Hausuebungen", "small"), "");
 
+        // klein: kein Kopf mit Titel und Datum (steht im Rahmen von Windows), kein Stand, kein Wechsel; der Stundenplan behält „Heute“/„Morgen“
+        var nextKlein = bauen("NaechsteStunde", "small");
+        var testsKopf = bauen("Tests", "small");
+        var planKopf = bauen("Stundenplan", "small");
+        Check("Inhalt: kleine Karte ohne Titel, Datum, Stand und Wechsel", nextKlein.Title == "" && nextKlein.Right == "" && nextKlein.Status == "" && !nextKlein.Switchable
+              && testsKopf.Title == "" && testsKopf.Ornament == "" && mittel.Title.Length > 0 && mittel.Status.Length > 0, nextKlein.Title + "|" + nextKlein.Status);
+        Check("Inhalt: kleiner Stundenplan behält den Tag und zeigt statt des Datums den Vornamen", planKopf.Title.Length > 0 && !planKopf.ShowKid && planKopf.Right == Views.FirstName(planKopf.KidName) && planKopf.Right.Length > 0, planKopf.Title + "|" + planKopf.Right);
+
         // klein: Tests „der nächste, Zahl der Woche“, Hausübungen „bis morgen, Zahl bis Freitag“ (docs/DESIGN.md, gemeinsam/faelle/regeln.json)
         var defTests = KartenZustand.Neu("w", "Tests", "small").ZuWidget("small");
         var kid = Present.ShownKids(board, defTests, 0)[0];

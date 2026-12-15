@@ -206,6 +206,16 @@ namespace StundenplanWidget
         /// Stoff oder Text; die Zeile mit Bedienhinweis („per Rechtsklick …“) gibt es auf der Karte nicht.
         public static void Reduziere(Shown s, WidgetDef def, string groesse)
         {
+            if (groesse == Klein)
+            {
+                // Die Karte ist klein, der Kopf mit dem Namen des Widgets steht schon im Rahmen von Windows: nur das, was der Inhalt braucht.
+                // Kind wechseln gibt es nicht (keine Knöpfe), der Vorname steht, wo mehrere Kinder sind (SBE-6); Stand und Schmuck entfallen.
+                s.Switchable = false;
+                s.Status = "";
+                s.Ornament = "";
+                if (def.Kind == "timetable") { if (s.ShowKid) { s.Right = Views.FirstName(s.KidName); s.ShowKid = false; } }   // „Heute“/„Morgen“ bleibt, es zeigt den Tag
+                else { s.Title = ""; s.Right = ""; }
+            }
             foreach (var b in s.Blocks)
             {
                 if (b.Empty.Length > 0) b.Empty = OhneRechtsklick(b.Empty);

@@ -118,6 +118,7 @@ namespace StundenplanWidget
                 var kids = Present.ShownKids(board, def, z.KidIndex);
                 var theme = board.ThemeFor(kids, jetzt);
                 var shown = Present.Build(board, def, z.KidIndex, jetzt, theme);
+                bool wechsel = shown.Switchable;   // die kleine Karte hat keine Knöpfe, das Kind lässt sich trotzdem per Aktion wechseln
                 Karten.Reduziere(shown, def, z.Groesse);
                 z.KidIndex = shown.KidIndex;
                 string alt = Karten.AltText(shown);
@@ -127,7 +128,7 @@ namespace StundenplanWidget
                 byte[] hell = zeichner.Zeichne(board, def, z, true, jetzt);
                 byte[] dunkel = cfg.Theme == "auto" ? zeichner.Zeichne(board, def, z, false, jetzt) : null;   // fest gewählt: ein Bild für beide Themen
                 vorlage = Karten.Vorlage;
-                daten = Karten.Daten(hell, dunkel, alt, Adresse(kids), !cfg.IsComplete, shown.Switchable);
+                daten = Karten.Daten(hell, dunkel, alt, Adresse(kids), !cfg.IsComplete, wechsel);
             }
             z.Gesendet = stand;
             senke.Sende(z.Id, vorlage, daten, z.Speichern());

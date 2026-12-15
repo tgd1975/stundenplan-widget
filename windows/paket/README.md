@@ -93,6 +93,6 @@ unter Actions von Hand starten.
 windows\paket\zertifikat.ps1 -Ausgabe ergebnis
 # die Bilder des Pakets zeichnen die Tests (Mock-Server auf Port 8765 starten: python tools\mock_untis.py 8765):
 $env:STUNDENPLAN_PAKETBILDER = "$PWD\paketbilder"; $env:STUNDENPLAN_REPO = "$PWD"
-dotnet test windows\tests\StundenplanWidget.Tests.csproj --filter "DisplayName~Pakets"
+dotnet test windows\tests\StundenplanWidget.Tests.csproj
 windows\paket\bauen.ps1 -Architektur x64 -Version 0.1.1.0 -Fingerabdruck <aus der Ausgabe> -Ausgabe ergebnis -Bilder paketbilder
 ```

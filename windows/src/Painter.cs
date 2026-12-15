@@ -347,14 +347,19 @@ namespace StundenplanWidget
                 g.DrawImage(orn, new Rectangle(W - pad - ornSize + S(4), ornTop, ornSize, ornSize));
             }
 
+            // Ohne Titel und ohne Datum (kleine Karte im Board, Karten.Reduziere): kein Kopf, damit der Platz dem Inhalt bleibt.
+            bool noTitle = sc.Title.Length == 0 && sc.Right.Length == 0;
             int titleH = fTitle.Height;
-            if (draw)
+            if (!noTitle)
             {
-                int dw = TextW(g, sc.Right, fGruss);
-                DrawT(g, sc.Title, fTitle, C(sc.TitleVivid ? pal.Accent : pal.Ink), new Rectangle(pad, y, ornEdge - pad - dw - S(8), titleH), TextFormatFlags.Left);
-                DrawT(g, sc.Right, fGruss, C(pal.Muted), new Rectangle(ornEdge - dw, y + S(1), dw, titleH), TextFormatFlags.Right);
+                if (draw)
+                {
+                    int dw = TextW(g, sc.Right, fGruss);
+                    DrawT(g, sc.Title, fTitle, C(sc.TitleVivid ? pal.Accent : pal.Ink), new Rectangle(pad, y, ornEdge - pad - dw - S(8), titleH), TextFormatFlags.Left);
+                    DrawT(g, sc.Right, fGruss, C(pal.Muted), new Rectangle(ornEdge - dw, y + S(1), dw, titleH), TextFormatFlags.Right);
+                }
+                y += titleH + S(1);
             }
-            y += titleH + S(1);
 
             // Kind (bei „alle“ mit mehreren Kindern: ◀ 1/2 ▶ zum Wechseln, auch per Mausrad)
             int rowH = fName.Height + S(3);
@@ -392,10 +397,14 @@ namespace StundenplanWidget
                 y += rowH;
             }
             y = Math.Max(y, ornBottom);
-            headerRect = new Rectangle(0, 0, W, y + S(4));
-            y += S(4);
-            if (draw) using (var p = new Pen(C(pal.Line))) g.DrawLine(p, pad, y, W - pad, y);
-            y += S(6);
+            if (noTitle) { headerRect = new Rectangle(0, 0, W, y); y += S(2); }
+            else
+            {
+                headerRect = new Rectangle(0, 0, W, y + S(4));
+                y += S(4);
+                if (draw) using (var p = new Pen(C(pal.Line))) g.DrawLine(p, pad, y, W - pad, y);
+                y += S(6);
+            }
 
             // ---- Inhalt
             if (sc.ListMode && sc.Blocks.Count > 0 && sc.Blocks[0].Heading.Length > 0) y = RenderList(g, draw, y, W, pad);

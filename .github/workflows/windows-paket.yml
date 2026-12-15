@@ -55,7 +55,8 @@ jobs:
           if (-not $ok) { Get-Content mock.err; throw "Mock-Server nicht erreichbar" }
           $env:STUNDENPLAN_PAKETBILDER = Join-Path $env:RUNNER_TEMP "paketbilder"
           $env:STUNDENPLAN_REPO = (Get-Location).Path
-          dotnet test windows/tests/StundenplanWidget.Tests.csproj -c Release --nologo --filter "DisplayName~Pakets" --logger "console;verbosity=normal"
+          # Alle Tests laufen (MSTest filtert die Abschnitte nicht nach Namen); die Bilder des Pakets zeichnet der Abschnitt „Karten: Bilder des Pakets“.
+          dotnet test windows/tests/StundenplanWidget.Tests.csproj -c Release --nologo --logger "console;verbosity=normal"
           $code = $LASTEXITCODE
           Stop-Process -Id $mock.Id -Force -ErrorAction SilentlyContinue
           if ($code -ne 0) { throw "Bilder des Pakets: Test fehlgeschlagen ($code)" }
