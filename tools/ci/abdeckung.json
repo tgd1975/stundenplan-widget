@@ -155,6 +155,17 @@
     "mac/Sources/StundenplanWidget/main.swift"
    ],
    "grund": "Hinter #if canImport(AppKit): unter Linux (dort läuft die Messung) nicht übersetzt; der Mac-Job auf macOS läuft erst nach dem Merge."
+  },
+  {
+   "plattform": "windows",
+   "dateien": [
+    "windows/src/About.cs",
+    "windows/src/App.cs",
+    "windows/src/Program.cs",
+    "windows/src/SettingsForm.cs",
+    "windows/src/WidgetForm.cs"
+   ],
+   "grund": "Oberfläche (WinForms, Programmstart): wird über Bildtests geprüft, nicht über Zeilen; Zielwert 60–70 % nach TCS-2, Tests dafür schreibt GU-11. Painter, Layout und Logik bleiben in der Messung."
   }
  ],
  "senkungen": []

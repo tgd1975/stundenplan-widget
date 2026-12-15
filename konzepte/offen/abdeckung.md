@@ -97,7 +97,7 @@ in `tools/ci/abdeckung.json` (Ausnahmen mit Grund); die Regeln für Mitwirkende 
 
 - **Messung:** Linux und Werkzeuge mit coverage.py 7.18.0 (Prüfsummen in `tools/ci/requirements-abdeckung.txt`), Android mit
   Kover 0.9.11 (Unit-Tests von `:core` und `:app`), iPhone-Kern und Mac mit `swift test --enable-code-coverage` und
-  `llvm-cov export` im Job „Swift (Linux)“, Windows mit coverlet 10.1.1 (`dotnet test`, auch Oberfläche und Zeichnen auf dem
+  `llvm-cov export` im Job „Swift (Linux)“, Windows mit coverlet 10.1.1 (`dotnet test`, Zeichnen und Logik auf dem
   Runner). Jeder Job übersetzt seinen Bericht in eine kleine JSON-Datei (je Quelldatei gedeckte und offene Zeilen); der Job
   „Abdeckung“ fasst zusammen, schreibt die Zahlen je Modul in den Job-Bericht und prüft. „Modul“ ist eine Quelldatei.
 - **Ablage des Vergleichswerts (TC-2):** Artefakt `abdeckung-zahlen` (nur Zahlen je Datei) des letzten Push-Laufs auf `main`,
@@ -109,7 +109,10 @@ in `tools/ci/abdeckung.json` (Ausnahmen mit Grund); die Regeln für Mitwirkende 
   zählt – Kommentare, Leerzeilen –, zählen nicht), jede Quelldatei gemessen oder mit Grund ausgenommen, keine Marken im
   Quelltext, die Code stillschweigend aus der Messung nehmen. Die Pflicht ist in den bestehenden Prüfungen „CI“ aufgegangen;
   am Branch-Schutz ändert sich nichts.
-- **Nicht gemessen** (mit Grund in der Ausnahmeliste): Tk-Einstellungsfenster (Linux), Hilfsskripte, der Mock-Server als
+- **Nicht gemessen** (mit Grund in der Ausnahmeliste): Tk-Einstellungsfenster (Linux), die WinForms-Oberfläche
+  (`WidgetForm`, `SettingsForm`, `App`, `Program`, `About`; Painter, Layout und Logik bleiben in der Messung, Entscheidung der
+  Regie nach GU-3: wie bei den anderen Plattformen, sonst blockierte die 90-%-Regel jede Änderung an WinForms-Code und die
+  Plattformen maßen ungleich), Hilfsskripte, der Mock-Server als
   eigener Prozess und die Android-Klassen, die nur die Geräte-Tests des Emulators ausführen (je Android-Version eine eigene
   Instrumentierung, zu teuer für die Pflichtprüfung; darunter `Crypto.kt` und `Config.kt` – der Schlüsselspeicher ist damit unter
   Android noch nicht gemessen, das Ziel „100 % der Zweige“ ist ein Fall für GU-11); `ios/App`, `ios/Widgets` und die AppKit-Dateien
@@ -204,10 +207,8 @@ meist schon darüber, die Oberflächen darunter.
 | Werkzeuge (Python) | `tools/pr_warten.py` | 142 | 75,4 % |
 | Werkzeuge (Python) | `tools/versionen.py` | 340 | 91,5 % |
 | Werkzeuge (Python) | `tools/website_bilder.py` | 129 | 58,9 % |
-| **Windows (C#)** | **gesamt** | **4381** | **82,2 %** |
-| Windows (C#) | `windows/src/About.cs` | 122 | 0,0 % |
+| **Windows (C#)** | **gesamt** | **3237** | **96,1 %** |
 | Windows (C#) | `windows/src/AboutInfo.cs` | 44 | 93,2 % |
-| Windows (C#) | `windows/src/App.cs` | 326 | 48,5 % |
 | Windows (C#) | `windows/src/Cache.cs` | 19 | 78,9 % |
 | Windows (C#) | `windows/src/Config.cs` | 260 | 95,0 % |
 | Windows (C#) | `windows/src/Diagnose.cs` | 187 | 93,6 % |
@@ -220,16 +221,13 @@ meist schon darüber, die Oberflächen darunter.
 | Windows (C#) | `windows/src/Palette.cs` | 35 | 100,0 % |
 | Windows (C#) | `windows/src/Parse.cs` | 147 | 100,0 % |
 | Windows (C#) | `windows/src/Present.cs` | 323 | 98,5 % |
-| Windows (C#) | `windows/src/Program.cs` | 17 | 0,0 % |
 | Windows (C#) | `windows/src/RawJson.cs` | 89 | 92,1 % |
 | Windows (C#) | `windows/src/Refresh.cs` | 11 | 100,0 % |
 | Windows (C#) | `windows/src/Secrets.cs` | 17 | 100,0 % |
 | Windows (C#) | `windows/src/SessionLock.cs` | 10 | 100,0 % |
-| Windows (C#) | `windows/src/SettingsForm.cs` | 463 | 50,5 % |
 | Windows (C#) | `windows/src/Texte.cs` | 88 | 76,1 % |
 | Windows (C#) | `windows/src/UntisApi.cs` | 295 | 94,2 % |
 | Windows (C#) | `windows/src/UntisSession.cs` | 254 | 95,3 % |
-| Windows (C#) | `windows/src/WidgetForm.cs` | 216 | 45,8 % |
 
 ### Lücken aus RFB-45
 

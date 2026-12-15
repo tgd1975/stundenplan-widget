@@ -48,11 +48,11 @@ Ein Test zählt nur, wenn er etwas behauptet: Aufrufe ohne `assert` bringen Proz
 | Werkzeuge (Python) | coverage.py | `tools/` und `tools/ci/` mit den Tests aus dem Job „Versionen“ |
 | Android (Kotlin) | Kover | Unit-Tests von `:core` und `:app` (nicht die Geräte-Tests des Emulators) |
 | iPhone-Kern, Mac (Swift) | `swift test --enable-code-coverage`, llvm-cov | Job „Swift (Linux)“: Kern und der Teil des Mac ohne AppKit |
-| Windows (C#) | coverlet | `windows/src/` mit allen Tests des Jobs „Windows“ (auch Oberfläche und Zeichnen) |
+| Windows (C#) | coverlet | `windows/src/` mit allen Tests des Jobs „Windows“ (Zeichnen und Logik; die WinForms-Oberfläche ist Ausnahme) |
 
 **Ausnahmen** stehen allein in [`tools/ci/abdeckung.json`](https://github.com/tgd1975/stundenplan-widget/blob/main/tools/ci/abdeckung.json),
 je Eintrag mit Grund, und nur für Code, der in der CI nicht läuft oder dessen Lauf nicht gemessen wird (Oberflächen am
-Gerät, `#if canImport(AppKit)` unter Linux, Hilfsskripte von Hand). Jede Quelldatei ist gemessen oder dort aufgeführt;
+Gerät – Tk, WinForms, Xcode –, `#if canImport(AppKit)` unter Linux, Hilfsskripte von Hand). Jede Quelldatei ist gemessen oder dort aufgeführt;
 eine neue Datei ohne Messung lässt die Prüfung scheitern. `# pragma: no cover` und ähnliche Marken im Quelltext sind
 verboten (stille Ausschlüsse). Verschwindet gut getesteter Code absichtlich, sodass die Quote fällt, kommt die Datei mit Grund
 in die Liste `senkungen` derselben Datei – für diesen einen Pull Request; danach wird der Eintrag wieder entfernt. Eine
