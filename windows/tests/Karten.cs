@@ -274,8 +274,24 @@ partial class T
             foreach (var e in bauen(art, g).Blocks[0].Entries) if (e.Detail.Length > 0) return true;
             return false;
         };
-        Check("Inhalt: Tests mit Stoff nur in groß", stoff("Tests", "large") && !stoff("Tests", "medium") && !stoff("Tests", "small"), "");
+        Check("Inhalt: Tests mit Stoff nur in groß", stoff("Tests", "large") && !stoff("Tests", "medium"), "");
         Check("Inhalt: Hausübungen mit Text nur in groß", stoff("Hausuebungen", "large") && !stoff("Hausuebungen", "medium") && !stoff("Hausuebungen", "small"), "");
+
+        // klein: Tests „der nächste, Zahl der Woche“, Hausübungen „bis morgen, Zahl bis Freitag“ (docs/DESIGN.md, gemeinsam/faelle/regeln.json)
+        var defTests = KartenZustand.Neu("w", "Tests", "small").ZuWidget("small");
+        var kid = Present.ShownKids(board, defTests, 0)[0];
+        int woche, bisFreitag;
+        var naechster = Views.ExamsWeek(kid.Data.Exams, jetzt.Date, out woche);
+        var testsBlock = bauen("Tests", "small").Blocks[0];
+        var testsKlein = testsBlock.Entries;
+        Check("Inhalt: Tests klein zeigen den nächsten mit Art und darunter die Zahl der Woche", naechster != null && woche > 0 && testsKlein.Count == 1
+              && testsKlein[0].Title == naechster.Subject && testsKlein[0].Detail == naechster.Kind && testsBlock.Footer == Texte.TestsDieseWoche(woche), woche + " / " + testsKlein.Count);
+        Check("Inhalt: Tests mittel zeigen alle ohne Zahl der Woche", bauen("Tests", "medium").Blocks[0].Entries.Count == Views.ExamsView(kid.Data.Exams, jetzt.Date).Count && bauen("Tests", "medium").Blocks[0].Footer == "", "");
+        var bisMorgen = Views.HomeworkSoon(kid.Data.Homework, jetzt.Date, false, out bisFreitag);
+        var hausBlock = bauen("Hausuebungen", "small").Blocks[0];
+        Check("Inhalt: Hausübungen klein zeigen, was bis morgen fällig ist, und darunter die Zahl bis Freitag", hausBlock.Entries.Count == bisMorgen.Count && bisMorgen.Count > 0
+              && hausBlock.Footer == (bisFreitag > 0 ? Texte.HausuebungenBisFreitag(bisFreitag) : ""), bisMorgen.Count + " bis morgen, " + bisFreitag + " bis Freitag");
+        Check("Inhalt: Hausübungen klein ohne Stofftext", !hausBlock.Entries.Exists(e => e.Detail.Length > 0) && hausBlock.Empty == Texte.HausuebungenNichtsBisMorgen, "");
         Check("Inhalt: Klassenbuch zeigt in mittel dieselben Einträge wie am Schreibtisch", stoff("Klassenbuch", "medium") && bauen("Klassenbuch", "medium").Blocks[0].Entries.Count > 0, "");
 
         // Text für die Sprachausgabe: alles, was das Bild zeigt

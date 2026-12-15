@@ -209,6 +209,22 @@ partial class T
             var got = Views.ExamsView(Models<Exam>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")));
             Check("exams_view " + Json.Str(c, "name"), SameList(Models<Exam>(Json.Get(c, "ergebnis")), got, ""), got.Count.ToString());
         }
+        foreach (object co in Cases(doc, "exams_week", 8))
+        {
+            var c = Json.Obj(co);
+            int count;
+            var next = Views.ExamsWeek(Models<Exam>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), out count);
+            var wantNext = Json.Get(c, "naechster");
+            bool ok = count == Json.Int(c, "anzahl") && (wantNext == null ? next == null : next != null && Dump(Model<Exam>(wantNext)) == Dump(next));
+            Check("exams_week " + Json.Str(c, "name"), ok, count.ToString());
+        }
+        foreach (object co in Cases(doc, "homework_soon", 10))
+        {
+            var c = Json.Obj(co);
+            int untilFriday;
+            var got = Views.HomeworkSoon(Models<Homework>(Json.Get(c, "eingabe")), IsoDay(Json.Str(c, "heute")), Json.Bool(c, "ueberfaellig"), out untilFriday);
+            Check("homework_soon " + Json.Str(c, "name"), untilFriday == Json.Int(c, "bis_freitag") && SameList(Models<Homework>(Json.Get(c, "bis_morgen")), got, ""), got.Count + "/" + untilFriday);
+        }
         foreach (object co in Cases(doc, "classreg_view", 4))
         {
             var c = Json.Obj(co);

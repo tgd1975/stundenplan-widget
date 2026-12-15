@@ -216,6 +216,11 @@ Die CI-Läufe für das Board verwenden `continue-on-error`: Dass es fehlt, ist e
   | Klassenbucheinträge, Abwesenheiten, Mitteilungen | – | Liste | Liste lang | nein |
   | Übersicht, Sammel | – | kompakt | voll | nein |
 
+  *Umsetzung GU-4:* Sammel „kompakt“ ist die vorhandene Darstellung „Kompakt“ (eine Zeile je Stunde), in „groß“ voll. Die Übersicht hat
+  keine kompakte Form: In „mittel“ zeigt sie, was in die Höhe der Karte passt, den Rest als „+ N weitere“, in „groß“ mehr davon.
+  „Zahl der Woche“ und „bis morgen, Zahl bis Freitag“ sind in `docs/DESIGN.md` festgelegt (`exams_week`, `homework_soon` in
+  `linux/untis.py`, Fälle in `gemeinsam/faelle/regeln.json`); Windows setzt sie um, Android und iPhone mit GU-9 und GU-10.
+
 - **Einstellen je Widget:** „Widget anpassen“ zeigt Kind (oder „alle“) und die Optionen, die das Fenster am
   Schreibtisch je Widget hat. Zugänge, Design und Feste kommen aus dem Einstellungsfenster der App; ein
   Knopf in der Karte öffnet es.

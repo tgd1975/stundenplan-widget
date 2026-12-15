@@ -69,6 +69,16 @@ class Hinweise(unittest.TestCase):
         self.assertEqual("0: Unerwartete Antwort – kein JSON.", _rpc_antwort("<html>Max Muster</html>"))
 
 
+class Woche(unittest.TestCase):
+    def test_woche_und_freitag(self):
+        """„Diese Woche“ endet am Sonntag, „bis Freitag“ am Freitag; ab Samstag zählt die kommende Woche (docs/DESIGN.md)."""
+        for tag, sonntag, freitag in ((7, 13, 11), (10, 13, 11), (11, 13, 11), (12, 20, 18), (13, 20, 18), (14, 20, 18)):
+            with self.subTest(tag=tag):
+                heute = dt.date(2026, 12, tag)
+                self.assertEqual((dt.date(2026, 12, sonntag), dt.date(2026, 12, freitag)),
+                                 (u.school_week_end(heute), u.school_friday(heute)))
+
+
 class AgainstMock(unittest.TestCase):
 
     def setUp(self):

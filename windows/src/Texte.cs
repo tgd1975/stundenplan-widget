@@ -348,6 +348,11 @@ namespace StundenplanWidget
         {
             return text + " (" + bemerkung + ")";
         }
+        public static string HausuebungenBisFreitag(int n)
+        {
+            return n.ToString() + " bis Freitag";
+        }
+        public const string HausuebungenNichtsBisMorgen = "Nichts bis morgen";
         public const string HinweisKind = "Rechtsklick → „Kind“.";
         public const string HinweisKlasseEintragen = "Ggf. beim Zugang eine Klasse eintragen.";
         public const string HinweisNichtEingerichtet = "per Rechtsklick → „Zugänge & Einstellungen …“ einen WebUntis-Zugang eintragen.";
@@ -522,6 +527,10 @@ namespace StundenplanWidget
             return "WebUntis-Version: " + version;
         }
         public const string TestWebuntisVersionUnbekannt = "WebUntis-Version: unbekannt";
+        public static string TestsDieseWoche(int n)
+        {
+            return n.ToString() + " diese Woche";
+        }
         public static string UebersichtEintragDetail(string tag, string titel)
         {
             return tag + ": " + titel;

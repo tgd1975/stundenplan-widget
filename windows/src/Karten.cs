@@ -140,6 +140,7 @@ namespace StundenplanWidget
             w.Sections = new List<string>(Sections);
             w.Compact = Compact || ((Kind == "timetable" || Kind == "all") && groesse != Karten.Gross);
             w.Overdue = Overdue; w.HideExcused = HideExcused; w.HideRead = HideRead;
+            w.Karte = groesse;
             int pct = KartenMasse.Schrift(groesse);
             w.Width = (int)Math.Round(KartenMasse.Breite(groesse) * 100.0 / pct);
             w.Height = (int)Math.Round(KartenMasse.Hoehe(groesse) * 100.0 / pct);
@@ -214,8 +215,8 @@ namespace StundenplanWidget
                     b.Lessons.RemoveRange(0, b.Focus);   // schon vorbei: die nächsten Stunden stehen oben
                     b.Focus = 0;
                 }
-                if (b.Entries != null && groesse != Gross && (def.Kind == "exams" || def.Kind == "homework"))
-                    foreach (var e in b.Entries) e.Detail = "";
+                if (b.Entries != null && groesse == Mittel && (def.Kind == "exams" || def.Kind == "homework"))
+                    foreach (var e in b.Entries) e.Detail = "";   // „klein“ steht schon richtig da (Present: Art des Tests), „groß“ zeigt Stoff und Text
             }
         }
 
@@ -246,6 +247,7 @@ namespace StundenplanWidget
                 if (b.Entries != null)
                     foreach (var e in b.Entries) Zeile(lines, Verbinde(" ", e.Left, e.Symbol, e.Title, e.Right, e.Detail));
                 Zeile(lines, b.Empty);
+                Zeile(lines, b.Footer);
                 Zeile(lines, b.Error);
             }
             foreach (string e in s.Errors) Zeile(lines, e);

@@ -421,6 +421,7 @@ namespace StundenplanWidget
             else if (b.Next != null) y = RenderNext(g, draw, b, y, W, pad);
             else if (b.Entries != null) y = RenderItems(g, draw, b.Entries, b.Empty, y, W, pad);
             else if (b.Empty.Length > 0) y = Note(g, draw, b.Empty, Tn(b.EmptyTone), y, pad, inner);
+            if (b.Footer.Length > 0) y = Note(g, draw, b.Footer, Tn(Tone.Muted), y, pad, inner);
             if (b.Error.Length > 0) y += Wrapped(g, draw, b.Error, fSmall, C(pal.Cancel), pad, y, inner, 3) + S(2);
             return y;
         }
