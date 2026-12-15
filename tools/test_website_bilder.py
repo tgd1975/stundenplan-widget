@@ -73,15 +73,14 @@ class WebsiteBilderTest(unittest.TestCase):
         with redirect_stdout(StringIO()):
             self.assertEqual(self.wb.mac(mac), 0)
         self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
-                         sorted(f"{n}-standard-{a}.png" for n, _ in self.wb.MAC.values() for a in ("hell", "dunkel")
-                                if not (a == "dunkel" and n in self.wb.MAC_NUR_HELL)))
-        # die Reiter gibt es nur hell (die Reiterleiste ist im dunklen Bild leer)
-        self.assertEqual({n for n in self.wb.MAC_NUR_HELL},
-                         {"mac-einstellung_widgets", "mac-einstellung_anordnung", "mac-einstellung_design"})
+                         sorted(f"{n}-standard-{a}.png" for n, _ in self.wb.MAC.values() for a in ("hell", "dunkel")))
+        # auch die Reiter der Einstellungen gibt es hell und dunkel (TD-109)
+        for n in ("mac-einstellung_widgets", "mac-einstellung_anordnung", "mac-einstellung_design"):
+            self.assertTrue((self.ziel / f"{n}-standard-dunkel.png").is_file())
         with Image.open(self.ziel / "mac-einstellung_design-standard-hell.png") as bild:
             self.assertEqual(bild.size, (1080, 2000))   # ganz, ohne Ausschnitt
 
-    def test_artefakt_laesst_das_dunkle_bild_weg_wenn_es_nur_hell_gibt(self):
+    def test_artefakt_nimmt_hell_und_dunkel_ohne_pillow_wenn_kein_ausschnitt(self):
         # ohne Pillow lauffähig: Bilder ohne Ausschnitt brauchen es nicht, nur der Import muss gehen
         pil = types.ModuleType("PIL")
         pil.Image = types.SimpleNamespace()
@@ -91,10 +90,26 @@ class WebsiteBilderTest(unittest.TestCase):
             (ordner / f"{q}.png").write_bytes(self.wb.PNG + b"x")
         tabelle = {"a": ("mac-eins", None), "b": ("mac-zwei", None)}
         with mock.patch.dict(sys.modules, {"PIL": pil}), redirect_stdout(StringIO()):
-            self.assertEqual(self.wb.artefakt(ordner, tabelle, {"mac-zwei"}), 0)
+            self.assertEqual(self.wb.artefakt(ordner, tabelle), 0)
             self.assertEqual(self.wb.mac(ordner), 1)   # die echten Namen fehlen im Ordner
         self.assertEqual(sorted(f.name for f in self.ziel.iterdir()),
-                         ["mac-eins-standard-dunkel.png", "mac-eins-standard-hell.png", "mac-zwei-standard-hell.png"])
+                         ["mac-eins-standard-dunkel.png", "mac-eins-standard-hell.png",
+                          "mac-zwei-standard-dunkel.png", "mac-zwei-standard-hell.png"])
+
+    def test_artefakt_meldet_fehlende_und_kaputte_bilder_und_schreibt_nichts(self):
+        # ohne Pillow lauffähig (kein Ausschnitt): die eingecheckten Bilder bleiben, wenn eines fehlt oder kein PNG ist
+        pil = types.ModuleType("PIL")
+        pil.Image = types.SimpleNamespace()
+        ordner = Path(self.tmp.name) / "roh2"
+        ordner.mkdir()
+        (ordner / "a-light.png").write_bytes(self.wb.PNG + b"x")
+        with mock.patch.dict(sys.modules, {"PIL": pil}), redirect_stdout(StringIO()) as aus:
+            self.assertEqual(self.wb.artefakt(ordner, {"a": ("mac-eins", None)}), 1)
+            self.assertIn("Fehlt in", aus.getvalue())
+            (ordner / "a-dark.png").write_bytes(b"kein PNG")
+            self.assertEqual(self.wb.artefakt(ordner, {"a": ("mac-eins", None)}), 1)
+            self.assertIn("Kein gültiges PNG: a-dark.png", aus.getvalue())
+        self.assertEqual(list(self.ziel.iterdir()), [])
 
     def test_ios_ausschnitte_und_namen(self):
         try:

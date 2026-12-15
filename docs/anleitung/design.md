@@ -59,7 +59,8 @@ kein Text dazu.
     6. Klick im Fenster des Kindes auf **Speichern**.
 
     <div class="sw-einstellung" markdown>
-    ![Einstellungen auf dem Mac: der Reiter Darstellung mit der Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-hell.png)
+    ![Einstellungen auf dem Mac: der Reiter Darstellung mit der Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-hell.png#only-light)
+    ![Einstellungen auf dem Mac: der Reiter Darstellung mit der Auswahl des Designs und des Fests](../assets/bilder/mac-einstellung_design-standard-dunkel.png#only-dark)
     </div>
 
 === "Linux"

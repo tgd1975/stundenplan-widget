@@ -59,12 +59,12 @@ open mac/dist/StundenplanWidget.app
 | Startargument | Wirkung |
 |---|---|
 | `--demo` | Beispieldaten und je ein Widget jeder Art – kein Netz, kein Schlüsselbund, eigener temporärer Ordner |
-| `--bildschirmfotos <ordner>` | alle Widget-Arten (Nächste Stunde auch zu mehreren Tageszeiten, der Stundenplan bei 80, 100 und 130 %) und jeden Reiter der Einstellungen hell und dunkel als PNG zeichnen und beenden |
+| `--bildschirmfotos <ordner>` | alle Widget-Arten (Nächste Stunde auch zu mehreren Tageszeiten, der Stundenplan bei 80, 100 und 130 %) und jeden Reiter der Einstellungen hell und dunkel als PNG zeichnen und beenden; die Reiter nimmt es mit `screencapture` aus einem Fenster auf dem Bildschirm auf (braucht einen Bildschirm) |
 
-**Bekannte Grenze der Bildschirmfotos:** Die Bilder entstehen mit `cacheDisplay` aus einem Fenster, das nicht auf einem Bildschirm
-steht. Dabei zeichnet das native `TabView` seine Reiterleiste im dunklen Aussehen als weißes Feld mit unsichtbarer Beschriftung
-(hell ist sie in Ordnung, alles darunter stimmt in beiden). Ein Ersatz-Element wurde bewusst nicht gebaut: im Programm bleibt
-das native `TabView`. Ob die Leiste am echten Mac im dunklen Aussehen richtig aussieht, klärt TD-29 (echter Mac).
+**Wie die Bilder der Reiter entstehen:** Die Reiter der Einstellungen kommen per `screencapture -l` aus einem echten Fenster auf dem
+Bildschirm, nicht per `cacheDisplay`: `cacheDisplay` zeichnet die Reiterleiste (`NSTabView`) im dunklen Aussehen nicht (weißes Feld
+ohne Beschriftung); `screencapture` zeigt sie hell und dunkel richtig, auch im echten Einstellungsfenster der App (TD-109). Die
+Auflösung ist die des Bildschirms, auf dem Runner einfach. Die Widget-Bilder entstehen weiter mit `cacheDisplay` in doppelter Auflösung.
 
 ## Sicherheit
 
