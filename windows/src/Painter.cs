@@ -36,6 +36,8 @@ namespace StundenplanWidget
         public readonly float Scale;
         /// Größe des Widgets in Prozent (100 = normal), vom Aufrufer: Schrift, Maße und Abstände wachsen gemeinsam mit.
         public readonly int Size;
+        /// Der Maßstab des Bildschirms in ganzen Prozent (150 = 144 dpi), so wie ihn Groesse.WindowScaled rechnet.
+        public readonly int ScalePercent;
         int width = 300;
         Font fTitle, fGruss, fDate, fName, fSubject, fSubjectStrike, fEntry, fSmall, fSmallBold, fStand, fPeriod, fPill, fSymbol, fArrow;
         readonly Dictionary<string, Font> symbolFonts = new Dictionary<string, Font>();   // Zeilensymbole je Zeichen, mit eigener Größe
@@ -67,6 +69,7 @@ namespace StundenplanWidget
             Def = def;
             Scale = scale;
             Size = size;
+            ScalePercent = (int)Math.Round(scale * 100f);
 
             // Größen aus tokens.json (type.groups „Widget“, pt = px × 0,75): titel, gruss (Datum), text, fach, eintrag, abschnitt, klein, stand, pill
             fTitle = F("Segoe UI", Gestalt.TitelPt, FontStyle.Bold);
@@ -104,11 +107,17 @@ namespace StundenplanWidget
             return f;
         }
 
-        /// Schrift in der Größe des Widgets (pt aus tokens.json mal Größe in Prozent).
-        Font F(string family, float pt, FontStyle style = FontStyle.Regular) { return new Font(family, Size == 100 ? pt : pt * Size / 100f, style); }
+        /// Schrift in der Größe des Widgets: pt aus tokens.json (px × 0,75) mal Maßstab des Bildschirms mal Größe in Prozent, in Pixeln. Die Einheit
+        /// Pixel macht die Schrift (und Font.Height) unabhängig von der DPI des Graphics: dasselbe Widget hat auf einer Bitmap, in einem Fenster
+        /// auf einem 100-%-Bildschirm und in einem auf einem 150-%-Bildschirm dieselben Maße (Per-Monitor-DPI, GU-8); bei 100 % und Größe 100
+        /// ist es dieselbe Schrift wie bisher (12 px für 9 pt).
+        Font F(string family, float pt, FontStyle style = FontStyle.Regular) { return new Font(family, pt * 96f / 72f * Factor, style, GraphicsUnit.Pixel); }
 
-        /// Pixel dieses Widgets: Maß aus tokens.json mal Skalierung des Bildschirms mal Größe in Prozent.
-        public int S(float v) { return (int)Math.Round(v * Factor); }
+        /// Pixel dieses Widgets: Maß aus tokens.json mal Skalierung des Bildschirms mal Größe in Prozent, ab .5 aufwärts gerundet (Groesse.Round).
+        public int S(float v) { return Groesse.Round(v * (double)Scale * Size / 100.0); }
+
+        /// Breite oder Höhe des Fensters aus einem Grundwert (Breite, feste Höhe): einmal gerundet (Groesse.WindowScaled), nicht Größe und Maßstab einzeln.
+        public int Window(int baseValue) { return Groesse.WindowScaled(baseValue, Size, ScalePercent); }
 
         /// Skalierung und Größe zusammen.
         public float Factor { get { return Size == 100 ? Scale : Scale * Size / 100f; } }
@@ -143,7 +152,7 @@ namespace StundenplanWidget
             int h = Render(g, false);
             if (Def.Height > 0)
             {
-                int target = S(Def.Height);
+                int target = Window(Def.Height);
                 if (h > target)
                 {
                     h = FitFixed(g, h, target);

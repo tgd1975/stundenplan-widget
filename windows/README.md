@@ -72,7 +72,7 @@ Namen, Lehrkraft anzeigen, Mit Windows starten), **Design** und **Feste**.
 | Ziehen am rechten Rand | Breite ändern (je Widget gespeichert); in einer Anordnung rücken die übrigen nach |
 | ◀ ▶ oder Klick auf den Namen, Mausrad über dem Kopf | bei „alle“: zum vorigen/nächsten Kind wechseln (Anzeige „1/2“) |
 | Doppelklick | WebUntis im Browser öffnen |
-| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
+| Rechtsklick auf ein Widget | **Kind** ▸ (Alle bzw. ein bestimmtes Kind), beim Sammelwidget **Bereiche** ▸ (welche Bereiche es zeigt, mindestens einer), **Immer im Vordergrund**, **Größer**, **Kleiner**, **100 %** (je 5 Prozentpunkte, 70 bis 130 %), **Widget entfernen**, dazu die Einträge des Infobereich-Menüs |
 | Symbol im Infobereich (Rechtsklick) | **Widget hinzufügen** ▸ (neun Arten), **Zugänge & Einstellungen …**, **Jetzt aktualisieren**, **Mit Windows starten**, **Info**, **Beenden** |
 | Doppelklick auf das Symbol | alle Widgets kurz nach vorn holen |
 
@@ -100,8 +100,13 @@ Unter *Zugänge & Einstellungen → Widgets* und *Anordnung der Widgets*:
 - **Reihenfolge**: in der Widget-Liste mit den Pfeilen ↑ und ↓.
 - **Höhe je Widget**: *so hoch wie der Inhalt* oder *fest* (120 bis 1600 Pixel). Bei fester Höhe fallen die letzten
   ganzen Einträge weg, dafür steht am Ende „+ N weitere“.
-- Zeile, Spalte und Block stellen alle Widgets auf den Hauptbildschirm (Widgets vom zweiten Bildschirm wandern dorthin);
-  nur „frei“ nutzt mehrere Bildschirme.
+- **Größe je Widget**: 70 bis 130 % in Schritten von 5 (Zahlenfeld im Reiter *Widgets* oder Menü des Widgets). Schrift, Zeilenhöhe,
+  Abstände und Breite wachsen gemeinsam; der Umbruch bleibt gleich. Die Fenstergröße wird einmal gerundet.
+- **Bildschirm** (Reiter *Anordnung*): Zeile, Spalte und Block ordnen auf dem gewählten Bildschirm an (Vorgabe Hauptbildschirm,
+  ausgewählt nach Größe und Lage, zum Beispiel `2560x1440+1920+0`). Fehlt er, stehen die Widgets auf dem Hauptbildschirm und kehren
+  zurück, sobald er wieder da ist. Neue Widgets kommen auf den gewählten Bildschirm. „Frei“ nutzt alle Bildschirme; ein Widget,
+  dessen Mittelpunkt auf keinem liegt, kommt auf den Hauptbildschirm. Jeder Bildschirm hat seinen Maßstab (Per-Monitor-DPI v2,
+  zum Beispiel 150 %): Widgets, Rand und Abstand wachsen mit ihm.
 - Ein Widget mit der Maus zu ziehen stellt die Anordnung auf „frei“. Zurück zu „frei“ über die Einstellungen:
   die Widgets bleiben an ihren Plätzen. Einstellungen aus älteren Versionen ohne Anordnung gelten als „frei“, die
   Positionen bleiben.
@@ -211,7 +216,7 @@ bei der Übersicht alle ausgewählten Kinder. Textfarben bleiben die des Grundde
   (Sperre je Zugang), `Diagnose.cs` (anonymisierte Diagnose), `AboutInfo.cs` (Version, Lizenz, Systemangaben),
   `Texte.cs` (erzeugt aus `gemeinsam/texte.json`, nicht von Hand ändern). Oberfläche: `Program.cs` (Start,
   Fehlerprotokoll), `App.cs` (Infobereich, Abruf, Widgets verwalten), `WidgetForm.cs` (ein Widget-Fenster),
-  `Painter.cs` (zeichnet ein `Present`-Modell auf ein `Graphics`; Größe in Prozent und Skalierung des Bildschirms bekommt er vom Aufrufer), `SettingsForm.cs` (Dialoge), `About.cs` (Info).
+  `Painter.cs` (zeichnet ein `Present`-Modell auf ein `Graphics`; Größe in Prozent und Skalierung des Bildschirms bekommt er vom Aufrufer), `Groesse.cs` und `Bildschirme.cs` (Größe und Bildschirme, reine Regeln im Kern), `Monitore.cs` (liest die Bildschirme mit Per-Monitor-DPI), `SettingsForm.cs` (Dialoge mit Reitern), `About.cs` (Info).
 - Symbol: `app.ico` stammt aus `docs/gestaltung/app-symbol.svg` (PNG in 16, 24, 32, 48, 64, 128 und 256 px); neu erzeugen
   mit einem SVG-Renderer, der die Datei in diesen Größen als PNG schreibt, und die PNGs zu einer ICO-Datei zusammenfügen
   (zum Beispiel `convert 16.png … 256.png app.ico`). Das Ersatzsymbol in `App.cs` (`DrawAppSymbol`) zeichnet dieselben Formen.
@@ -240,7 +245,7 @@ Info (Version, Lizenztext gleich `LICENSE`, Versionsangaben ohne Namen), Diagnos
 `gemeinsam/faelle/diagnose.json`, nicht abgeschrieben; die Schlüsselbund-Texte dort haben unter Windows
 kein Gegenstück; JSON-Format; gegen den Mock-Server: kein Name, Text, Passwort, Token, Sitzungsschlüssel oder echte Kennung in der Datei).
 Anordnung (Zeile, Spalte, Block, Umbruch, neuer Platz mit echter Höhe), feste Höhe (ganze Einträge, „+ N weitere“),
-Einstellungen (alte ohne Anordnung = frei). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln mit `next_lesson`, `next_change` und `stand_text`, Auslesen, Feste, Diagnose;
+Einstellungen (alte ohne Anordnung = frei). Größe und Bildschirme: alle Abschnitte von `anordnung.json` (`tests/Anordnung.cs`), das Widget bei 80, 100 und 130 % und bei 150 % Maßstab, mehrere Bildschirme (zweiter rechts, links, höher, anderer Maßstab, abgesteckt) und das Menü (`tests/GroesseBildschirme.cs`), der Einstellungsdialog je Reiter bei 100 und 150 % ohne Rollen (`tests/Bildschirmfoto.cs`). Dazu die gemeinsamen Fälle aus `gemeinsam/faelle/` (Regeln mit `next_lesson`, `next_change` und `stand_text`, Auslesen, Feste, Diagnose;
 `tests/Gemeinsam.cs`), `Palette` gegen `docs/gestaltung/tokens.json`, `Present` (was ein Widget zeigt, Töne) und `Refresh` (wann
 geladen wird, darunter: nach „Benutzername oder Passwort falsch“ und „Schule nicht gefunden“ kein automatischer Abruf, alter Stand
 bleibt). `tests/Bilder.cs` zeichnet alle Widget-Arten (dazu „Nächste Stunde“ in der Pause und nach der letzten Stunde, und drei Designs) hell und dunkel in Bitmaps, wenn `STUNDENPLAN_BILDER` auf

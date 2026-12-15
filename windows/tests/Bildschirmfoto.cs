@@ -152,6 +152,13 @@ partial class T
         }
     }
 
+    /// Ob nichts im Reiter über dessen rechten Rand hinausragt.
+    static bool RechtsOk(Control seite)
+    {
+        foreach (Control c in seite.Controls) if (c.Right > seite.ClientSize.Width) return false;
+        return true;
+    }
+
     static void Bildschirmfotos()
     {
         string dir = Path.Combine(Path.GetTempPath(), "spw-fotos-" + Guid.NewGuid().ToString("N"));
@@ -178,39 +185,52 @@ partial class T
             Check("Bildschirmfotos: das Programm hat die Kinder aus dem Mock geladen", geladen, app.AllKids().Count + " Kinder");
             Pump(500);
 
-            // ---- Einstellungsfenster, Abschnitt „Design“ und „Feste“
-            einstellungen = new SettingsForm(app.Cfg, app.States);
-            einstellungen.Show();
-            einstellungen.Activate();
-            Pump(800);
-            var labels = new List<Label>(); FindAll(einstellungen, labels);
-            Label kopf = null, ende = null;
-            foreach (Label l in labels)
+            // ---- Einstellungsfenster: je Reiter ein Bild bei 100 % und bei 150 % Skalierung des Systems (die Schrift 13,5 statt 9 pt), ohne Rollen
+            var bildschirme = new List<Bildschirm>
             {
-                if (l.Text == Texte.EinstDesign && l.Font.Bold) kopf = l;
-                if (l.Text == Texte.EinstRamadanHinweis) ende = l;
-            }
-            Check("Einstellungen: Überschrift „Design“ und Ende der „Feste“ gefunden", kopf != null && ende != null, "");
-            if (kopf != null && ende != null)
+                new Bildschirm(1366, 768, 0, 0, true, 100, new Box(0, 0, 1366, 720)),
+                new Bildschirm(2560, 1440, 1366, 0, false, 150, new Box(1366, 0, 2560, 1400))
+            };
+            string[] reiterNamen = { "zugaenge", "widgets", "anordnung", "design", "allgemein" };
+            foreach (float pt in new[] { 9f, 13.5f })
             {
-                int wohin = kopf.PointToScreen(Point.Empty).Y - einstellungen.PointToScreen(Point.Empty).Y - 8;
-                einstellungen.AutoScrollPosition = new Point(0, Math.Max(0, -einstellungen.AutoScrollPosition.Y + wohin));
+                string skala = pt > 9f ? "150" : "100";
+                float faktor = pt / 9f;
+                einstellungen = new SettingsForm(app.Cfg, app.States, bildschirme, pt);
+                einstellungen.Show();
                 einstellungen.Activate();
-                Pump(600);
-                Rohbild("einstellungen", InDerCi());
-                Point o = einstellungen.PointToScreen(Point.Empty);
-                int oben = kopf.PointToScreen(Point.Empty).Y - 8;
-                int unten = ende.PointToScreen(new Point(0, ende.Height)).Y + 8;
-                var r = new Rectangle(o.X, oben, einstellungen.ClientSize.Width, unten - oben);
-                string weg;
-                using (Bitmap bmp = Foto(r, "Einstellungen", InDerCi(), out weg, einstellungen))
+                Pump(800);
+                TabControl tabs = einstellungen.Reiter;
+                Check("Einstellungen " + skala + " %: fünf Reiter, der Dialog rollt nicht", tabs.TabCount == 5 && !einstellungen.AutoScroll && !einstellungen.HorizontalScroll.Visible && !einstellungen.VerticalScroll.Visible,
+                      tabs.TabCount + " Reiter, AutoScroll " + einstellungen.AutoScroll);
+                // Auf 1366 × 768 bleibt unten die Taskleiste (48 Punkte × Skalierung): so viel Höhe hat der Dialog höchstens
+                int hoechst = 768 - (int)Math.Round(48 * faktor);
+                Check("Einstellungen " + skala + " %: das Fenster passt auf 1366 × 768 (" + einstellungen.Width + " × " + einstellungen.Height + ", höchstens 1366 × " + hoechst + ")",
+                      einstellungen.Width <= 1366 && einstellungen.Height <= hoechst, einstellungen.Width + "x" + einstellungen.Height);
+                for (int t = 0; t < tabs.TabCount; t++)
                 {
-                    Check("Bild Einstellungen „Design“: aufgenommen (" + weg + ")", bmp.Width >= 300 && bmp.Height >= 150 && HatInhalt(bmp), bmp.Width + "x" + bmp.Height);
-                    Speichern(bmp, "", "windows-einstellung_design-standard-hell");
+                    tabs.SelectedIndex = t;
+                    Pump(400);
+                    TabPage seite = tabs.TabPages[t];
+                    int unterkante = 0;
+                    foreach (Control c in seite.Controls) unterkante = Math.Max(unterkante, c.Bottom);
+                    Check("Einstellungen " + skala + " %, Reiter " + reiterNamen[t] + ": der Inhalt passt in den Reiter (" + unterkante + " von " + seite.ClientSize.Height + ")", unterkante <= seite.ClientSize.Height, "");
+                    Check("Einstellungen " + skala + " %, Reiter " + reiterNamen[t] + ": nichts ragt zur Seite hinaus", seite.Controls.Count > 0 && RechtsOk(seite), "");
+                    einstellungen.Activate();
+                    Rohbild("einstellungen_" + reiterNamen[t] + "_" + skala, InDerCi());
+                    Point o = einstellungen.PointToScreen(Point.Empty);
+                    var r = new Rectangle(o.X, o.Y, einstellungen.ClientSize.Width, einstellungen.ClientSize.Height);
+                    string weg;
+                    using (Bitmap bmp = Foto(r, "Einstellungen " + reiterNamen[t], InDerCi(), out weg, einstellungen))
+                    {
+                        Check("Bild Einstellungen " + skala + " %, Reiter " + reiterNamen[t] + ": aufgenommen (" + weg + ")", bmp.Width >= 300 && bmp.Height >= 150 && HatInhalt(bmp), bmp.Width + "x" + bmp.Height);
+                        // Bei 100 % gelten die Namen wie bisher (windows-einstellung_design-standard-hell steht auf der Website), bei 150 % mit Zusatz
+                        Speichern(bmp, "", "windows-einstellung_" + reiterNamen[t] + (skala == "150" ? "_150" : "") + "-standard-hell");
+                    }
                 }
+                einstellungen.Close(); einstellungen.Dispose(); einstellungen = null;
+                Pump(300);
             }
-            einstellungen.Close(); einstellungen.Dispose(); einstellungen = null;
-            Pump(300);
 
             // ---- Menü eines Widgets mit geöffnetem „Widget hinzufügen“
             WidgetForm widget = null;
