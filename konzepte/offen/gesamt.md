@@ -2,7 +2,7 @@
 
 Stand 2026-12-14, **in Umsetzung** – der Besitzer hat am 2026-12-14 GUE-1 bis GUE-4 entschieden und die
 Umsetzung freigegeben („umsetzen“). Läuft: nichts in Welle 1. Fertig: GU-1 (Windows-Probe, Pull Request #185; die Fragen zu Bild, Maßen und Sperrbildschirm sind am echten PC noch offen, TD-106), GU-2 (Windows auf .NET 8),
-GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188), GU-3 (Abdeckung messen und Pflicht, Pull Request #189), GU-7 (Größe und Bildschirme: Mac, Pull Request #190) und GU-4 (Widget-Anbieter, Pull Request #193; ob die Widgets mit dem Testpaket im Board laufen und wie die Karten dort aussehen, zeigt nur ein echter PC, TD-106). Schritte in `TODO.md` (TD-93 bis TD-104).
+GU-6 (Größe und Bildschirme: Regeln und Linux, Pull Request #188), GU-3 (Abdeckung messen und Pflicht, Pull Request #189), GU-7 (Größe und Bildschirme: Mac, Pull Request #190), GU-4 (Widget-Anbieter, Pull Request #193; ob die Widgets mit dem Testpaket im Board laufen und wie die Karten dort aussehen, zeigt nur ein echter PC, TD-106) und GU-9 (Sperrbildschirm iPhone, Pull Request #195; der echte Sperrbildschirm zeigt sich nur auf einem Gerät). Schritte in `TODO.md` (TD-93 bis TD-104).
 
 Dieses Konzept fasst die drei offenen Konzepte [anordnung.md](anordnung.md) (AN), [abdeckung.md](abdeckung.md)
 (TC) und [sperrbildschirm.md](sperrbildschirm.md) (SB) zu **einer** Reihenfolge zusammen und stellt eines

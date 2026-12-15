@@ -3,8 +3,8 @@
 Stand 2026-12-11, **entschieden**: Der Besitzer hat am 2026-12-11 Plattformen, Umfang und
 Auslieferung entschieden (SBE-1 bis SBE-8). **Umgesetzt 2026-12-11:** SB-1, SB-2, SB-4, SB-9 und SB-10 (die Website ohne
 Sperrbildschirm), das Widget „Nächste Stunde“ am Startbildschirm und am Schreibtisch auf allen fünf Plattformen (TD-88 bis
-TD-92 in `TODO.md`). **Offen:** der Sperrbildschirm (SB-3, SB-5 bis SB-8), noch nicht begonnen; das Konzept bleibt deshalb in
-`offen/`. Offen ist auch, was die Windows-Probe SB-6 klärt.
+TD-92 in `TODO.md`). **SB-5 (iPhone-Sperrbildschirm) umgesetzt 2026-12-15** als GU-9 (Pull Request #195, TD-101). **Offen:** SB-3 und SB-6 bis SB-8 (Android-Sperrbildschirm, Windows); das
+Konzept bleibt deshalb in `offen/`. Offen ist auch, was die Windows-Probe SB-6 klärt.
 
 **Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
 
