@@ -138,6 +138,7 @@ partial class T
         Section("Bildschirmfotos: Einstellungen und Menü", Bildschirmfotos);
         Section("Karten: Bilder je Art und Größe, hell und dunkel", KartenBilderZeichnen);
         Section("Karten: Bilder des Pakets", KartenPaketbilder);
+        Section("Store: Bildschirmfotos für die Liste (GU-5)", StoreBilderZeichnen);
 #endif
     }
 

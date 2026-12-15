@@ -24,6 +24,9 @@ Voraussetzung: das Entwicklerkonto (steht seit 2026-12-14, TD-105).
 1. In [Partner Center](https://partner.microsoft.com/dashboard) unter **Apps and games** (Apps und Spiele) auf **New product** und
    **MSIX or PWA app** klicken. Den Namen eintragen, den die App im Store tragen soll, und **Reserve product name**.
    Der Name muss frei sein; Microsoft prüft das sofort. Der Name steht später in der Store-Liste und im Startmenü.
+   **Marken:** „WebUntis“ und „Untis“ sind Marken der Untis GmbH. Sie gehören nicht in den Namen der App (auch nicht „… für WebUntis“ im
+   Namen); in der Beschreibung dürfen sie nur beschreibend stehen („für WebUntis“, „Daten aus WebUntis“), mit dem Satz, dass das Projekt
+   nicht von Untis ist.
    ([Name reservieren](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/reserve-your-apps-name))
 2. In der neuen App unter **Product management** (Produktverwaltung) → **Product identity** (Produktidentität) stehen die Werte,
    die das Paket tragen muss ([Microsoft-Doku](https://learn.microsoft.com/windows/apps/publish/view-app-identity-details)).
@@ -67,9 +70,11 @@ Voraussetzung: das Entwicklerkonto (steht seit 2026-12-14, TD-105).
      zeigt nur Daten aus dem eigenen WebUntis-Zugang.
    - **Packages:** die `.msixbundle` aus Schritt 1 hochladen und warten, bis sie **Validated** ist. Nennt Partner Center
      einen Fehler zu Name oder Publisher, stimmt ein Wert aus Teil 1 nicht: den Fehler an uns melden, nichts im Paket ändern.
-   - **Store listings** (Deutsch reicht): Beschreibung, mindestens **ein Bildschirmfoto** (PNG, 1366 × 768 oder größer; vier und
-     mehr sind besser), Logo. Die Bilder der Website sind zu klein; mit dem Chat klären, woher ein passendes Bild kommt
-     (nur Mock-Daten, nie echte). Ein Vorschlag für die Beschreibung steht unten.
+   - **Store listings** (Deutsch reicht): Beschreibung, Bildschirmfotos, Logo. Die Bildschirmfotos liefert die CI: im selben Lauf wie das
+     Paket (Teil 2, Schritt 1) das Artefakt `windows-store-bilder`, sechs PNG mit 1920 × 1080 (der Store verlangt mindestens eines
+     ab 1366 × 768, vier und mehr sind besser), hell und dunkel, drei Designs, nur fiktive Daten (SI-7). Sie zeigen die Widgets am
+     Schreibtisch auf einem einfachen Hintergrund; das Widget-Board selbst ist nicht darunter, denn wie es dort aussieht, zeigt erst ein
+     echter PC (TD-106). Ein Vorschlag für die Beschreibung steht unten.
    - **Submission options:** **Restricted capabilities** ist Pflicht, weil das Paket `runFullTrust` verlangt: den Text unten
      einfügen. Unter **Notes for certification** den Hinweis unten.
 3. **Submit for certification.** Die Prüfung dauert Stunden bis wenige Tage. Wird sie abgelehnt, schreibt Microsoft den Grund

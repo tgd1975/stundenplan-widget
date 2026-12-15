@@ -21,6 +21,7 @@ Regeln (ausführlich in docs/entwicklung/releases.md):
 Aufrufe:
   python3 tools/versionen.py plan [--bis REF] [--nur-bis] [--github] [--notizen DATEI]
   python3 tools/versionen.py artefakt android|windows [--version V] [--lauf N] [--github]
+  python3 tools/versionen.py msix VERSION   Versionsnummer des MSIX für den Microsoft Store (a.b.c.0), siehe msix_nummer
   python3 tools/versionen.py website      „Was ist neu“ als Markdown (setzt docs/theme/hooks.py ein)
   python3 tools/versionen.py pruefen --basis REF --kopf REF [--github]
 """
@@ -428,6 +429,20 @@ def windows_nummer(v: Version) -> str:
     return "%d.%d.%d.%d" % (*v.kern, 0 if v.stabil else v.n)
 
 
+def msix_nummer(v: Version) -> str:
+    """Version des MSIX für den Microsoft Store: vier Zahlen, die vierte gehört dem Store und bleibt 0, die erste ist nicht 0, jede ≤ 65535.
+    X.Y.Z → X.Y.(Z·100+99).0, X.Y.Z-beta.N → X.Y.(Z·100+N).0: steigt mit jeder Windows-Version, Vorabversionen ordnen vor der stabilen
+    (wie android_code). Z ≤ 654, N ≤ 98."""
+    if v.x < 1 or v.x > 65535 or v.y > 65535:
+        raise ValueError(f"Version {v}: X liegt nicht zwischen 1 und 65535 oder Y über 65535 (Store-Versionsnummer)")
+    if not v.stabil and v.n > 98:
+        raise ValueError(f"Version {v}: N über 98 passt nicht in die Store-Versionsnummer")
+    dritte = v.z * 100 + (99 if v.stabil else v.n)
+    if dritte > 65535:
+        raise ValueError(f"Version {v}: Z über 654 passt nicht in die Store-Versionsnummer")
+    return f"{v.x}.{v.y}.{dritte}.0"
+
+
 def artefakt_werte(plattform: str, version: str, lauf: str) -> dict[str, str]:
     """Was der Bau eines Artefakts aus der Version braucht. Ohne Version (Pull Request, Merge auf main)
     ist es ein Entwicklungsstand 0.0.0-dev.<Laufnummer>."""
@@ -458,6 +473,18 @@ def befehl_artefakt(args) -> int:
     return 0
 
 
+def befehl_msix(args) -> int:
+    v = Version.lesen(args.version)
+    try:
+        if not v:
+            raise ValueError(f"Ungültige Version „{args.version}“")
+        print(msix_nummer(v))
+    except ValueError as e:
+        print(f"::error title=Version::{e}" if args.github else str(e))
+        return 1
+    return 0
+
+
 def befehl_plan(args) -> int:
     plan = planen(args.bis, args.nur_bis)
     print(json.dumps(plan, ensure_ascii=False, indent=2))
@@ -474,6 +501,15 @@ def befehl_plan(args) -> int:
                 tags.append(f"{s}-v{a['neu']}")
         if r["neu"]:
             tags.append(f"v{r['neu']}")
+        # Für das Store-Paket: die Store-Nummer der Windows-Version und ob Windows in diesem Release eine neue Version hat
+        # (der Store lehnt eine Version ab, die er schon hat). Gibt es die Windows-Version nicht (oder sprengt sie die Nummer), bleibt die Nummer leer.
+        win = Version.lesen(plan["artefakte"]["windows"]["neu"] or "")
+        try:
+            zeilen.append(f"windows_msix={msix_nummer(win) if win else ''}")
+        except ValueError as e:
+            print(f"::warning title=Store-Version::{e}")
+            zeilen.append("windows_msix=")
+        zeilen.append(f"windows_neu={'true' if plan['artefakte']['windows']['tag'] else 'false'}")
         zeilen.append("tags=" + " ".join(tags))
         ausgeben("GITHUB_OUTPUT", "\n".join(zeilen) + "\n")
         ausgeben("GITHUB_STEP_SUMMARY", zusammenfassung(plan, "Release-Plan"))
@@ -521,6 +557,10 @@ def main(argv=None) -> int:
     c.add_argument("--lauf", default="0", help="Laufnummer des Workflows (Entwicklungsstand, versionCode)")
     c.add_argument("--github", action="store_true", help="auch in GITHUB_ENV schreiben")
     c.set_defaults(f=befehl_artefakt)
+    m = sub.add_parser("msix", help="Versionsnummer des MSIX für den Microsoft Store zu einer Windows-Version")
+    m.add_argument("version")
+    m.add_argument("--github", action="store_true")
+    m.set_defaults(f=befehl_msix)
     w = sub.add_parser("website", help="„Was ist neu“ als Markdown ausgeben")
     w.add_argument("--repo-url", default="https://github.com/tgd1975/stundenplan-widget")
     w.set_defaults(f=lambda args: print(website(verlauf(), args.repo_url)) or 0)

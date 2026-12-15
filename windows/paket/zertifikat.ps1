@@ -9,9 +9,11 @@
 #>
 param(
     [Parameter(Mandatory)][string]$Ausgabe,
-    [string]$Betreff = 'CN=Stundenplan Widget Testpaket'   # muss dem Publisher in AppxManifest.xml entsprechen (manifest.py)
+    [string]$Betreff = ''   # leer: der Publisher des Profils „test“ aus identitaet.json (derselbe wie in AppxManifest.xml, manifest.py)
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Betreff) { $Betreff = (Get-Content (Join-Path $PSScriptRoot 'identitaet.json') -Raw -Encoding UTF8 | ConvertFrom-Json).test.publisher }
+if (-not $Betreff) { throw 'Kein Publisher für das Testpaket (identitaet.json, Profil test)' }
 New-Item -ItemType Directory -Path $Ausgabe -Force | Out-Null
 
 $zert = New-SelfSignedCertificate -Type Custom -Subject $Betreff -KeyUsage DigitalSignature `

@@ -3,12 +3,14 @@
 
   python3 -m unittest -v windows/paket/test_manifest.py
 """
+import json
 import re
 import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest import mock
 
 HIER = Path(__file__).resolve().parent
 WURZEL = HIER.parent.parent
@@ -33,8 +35,12 @@ def csharp_arten():
     return [(i, k, tuple(GROESSEN[g.strip()] for g in gr.split(","))) for i, k, gr in treffer]
 
 
-def lade(version="0.1.5.0", arch="x64"):
-    text = manifest.manifest(version, arch, "StundenplanWidget.Testpaket", "CN=Stundenplan Widget Testpaket", "Stundenplan Widget Testpaket")
+STORE = {"name": "12345Beispiel.Stundenplan", "publisher": "CN=00000000-1111-2222-3333-444444444444", "herausgeber": "Beispiel & Co",
+         "anzeigename": "Stundenplan Beispiel", "produkt_id": "9N000000000"}
+
+
+def lade(version="0.1.5.0", arch="x64", ident=None):
+    text = manifest.manifest(version, arch, ident or manifest.identitaet("test"))
     return text, ET.fromstring(text)
 
 
@@ -138,6 +144,75 @@ class ManifestTests(unittest.TestCase):
             self.assertEqual(manifest.main(["--version", "0.1.7.0", "--arch", "x64", "--ausgabe", str(ziel)]), 0)
             ET.parse(ziel)
             self.assertEqual(manifest.main(["--version", "0.1", "--arch", "x64", "--ausgabe", str(ziel)]), 2)
+
+
+class IdentitaetTests(unittest.TestCase):
+    """Die Paketidentität steht an einer Stelle (identitaet.json); Testpaket und Store-Paket unterscheiden sich nur dort (GU-5)."""
+
+    def schreibe(self, d, inhalt):
+        pfad = Path(d) / "identitaet.json"
+        pfad.write_text(json.dumps(inhalt), encoding="utf-8")
+        return pfad
+
+    def test_testprofil_ist_benutzbar_und_wie_bisher(self):
+        ident = manifest.identitaet("test")
+        self.assertEqual(ident["name"], "StundenplanWidget.Testpaket")
+        self.assertEqual(ident["publisher"], "CN=Stundenplan Widget Testpaket")
+        self.assertEqual(ident["anzeigename"], "Stundenplan")
+
+    def test_storeprofil_im_repo_hat_platzhalter_mit_klarer_meldung(self):
+        """Solange die echten Werte aus Partner Center fehlen, bricht das Store-Paket mit einer Meldung ab – das Testpaket nie."""
+        daten = json.loads(manifest.IDENTITAET.read_text(encoding="utf-8"))
+        if any(manifest.PLATZHALTER in str(v) for v in daten["store"].values()):
+            with self.assertRaises(manifest.IdentitaetFehler) as f:
+                manifest.identitaet("store")
+            meldung = str(f.exception)
+            self.assertIn("identitaet.json", meldung)
+            self.assertIn("docs/entwicklung/store.md", meldung)
+            self.assertEqual(manifest.main(["--profil", "store", "--identitaet-pruefen"]), 3)
+        self.assertEqual(manifest.main(["--profil", "test", "--identitaet-pruefen"]), 0)
+
+    def test_storeprofil_mit_echten_werten(self):
+        with tempfile.TemporaryDirectory() as d:
+            pfad = self.schreibe(d, {"store": STORE})
+            ident = manifest.identitaet("store", pfad)
+            self.assertEqual(ident["produkt_id"], "9N000000000")
+            text, w = lade("2.0.99.0", "arm64", ident)
+            i = w.find("m:Identity", NS)
+            self.assertEqual((i.get("Name"), i.get("Publisher"), i.get("Version"), i.get("ProcessorArchitecture")),
+                             ("12345Beispiel.Stundenplan", "CN=00000000-1111-2222-3333-444444444444", "2.0.99.0", "arm64"))
+            self.assertEqual(w.find("m:Properties/m:DisplayName", NS).text, "Stundenplan Beispiel")
+            self.assertEqual(w.find("m:Properties/m:PublisherDisplayName", NS).text, "Beispiel & Co")   # richtig maskiert gelesen
+            self.assertNotIn("Testpaket", text)
+
+    def test_store_und_test_unterscheiden_sich_nur_in_der_identitaet(self):
+        with tempfile.TemporaryDirectory() as d:
+            store = manifest.identitaet("store", self.schreibe(d, {"store": STORE}))
+        test = manifest.identitaet("test")
+        text_t, _ = lade("2.0.99.0", "x64", test)
+        text_s, _ = lade("2.0.99.0", "x64", store)
+        ohne = lambda x: re.sub(r"<Identity [^>]*/>|<DisplayName>.*?</DisplayName>|<PublisherDisplayName>.*?</PublisherDisplayName>", "", x)
+        text_t, text_s = ohne(text_t), ohne(text_s)
+        self.assertEqual(text_t, text_s)
+
+    def test_fehlende_oder_falsche_werte(self):
+        with tempfile.TemporaryDirectory() as d:
+            for aenderung, wort in (({"name": ""}, "name"), ({"publisher": "ohne-cn"}, "CN="), ({"produkt_id": "PLATZHALTER"}, "produkt_id"),
+                                    ({"herausgeber": None}, "herausgeber")):
+                pfad = self.schreibe(d, {"store": {**STORE, **aenderung}})
+                with self.assertRaises(manifest.IdentitaetFehler, msg=str(aenderung)) as f:
+                    manifest.identitaet("store", pfad)
+                self.assertIn(wort, str(f.exception))
+            with self.assertRaises(manifest.IdentitaetFehler):
+                manifest.identitaet("store", self.schreibe(d, {"test": STORE}))
+            with self.assertRaises(manifest.IdentitaetFehler):
+                manifest.identitaet("unbekannt")
+
+    def test_aufruf_store_schreibt_manifest_mit_store_identitaet(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(manifest, "IDENTITAET", self.schreibe(d, {"store": STORE})):
+            ziel = Path(d) / "AppxManifest.xml"
+            self.assertEqual(manifest.main(["--profil", "store", "--version", "2.0.99.0", "--arch", "x64", "--ausgabe", str(ziel)]), 0)
+            self.assertEqual(ET.parse(ziel).getroot().find("m:Identity", NS).get("Name"), "12345Beispiel.Stundenplan")
 
 
 if __name__ == "__main__":
