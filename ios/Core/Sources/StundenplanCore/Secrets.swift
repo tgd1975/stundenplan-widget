@@ -69,13 +69,28 @@ struct KeychainLogic {
 
     func error(_ status: Int32, fixed: String) -> SecretError {
         let denied = status == KeychainStatus.userCanceled || status == KeychainStatus.authFailed
-        guard let lookup = systemText else {
-            return SecretError(message: Texte.iosSchluesselNichtAngenommen(String(status)), status: status, denied: denied, fixed: fixed)
-        }
-        let text = lookup(status) ?? "Fehler \(status)"
-        let help = denied ? Texte.schluesselHilfeAbgelehnt : Texte.schluesselHilfeGesperrt
-        return SecretError(message: Texte.schluesselNichtVerfuegbar(help, text), status: status, denied: denied, fixed: fixed)
+        return SecretError(message: message(status, denied: denied), status: status, denied: denied, fixed: fixed)
     }
+
+    /// Meldung für den Nutzer: iPhone nur mit der Nummer, Mac mit dem Text des Systems. Die Texte gibt es je Plattform
+    /// nur dort (Texte.swift), darum die Übersetzungsbedingungen; unter Linux (Tests) gibt es beide Fassungen.
+    private func message(_ status: Int32, denied: Bool) -> String {
+        #if os(iOS)
+        return Texte.iosSchluesselNichtAngenommen(String(status))
+        #elseif os(macOS)
+        return macMessage(status, denied: denied)
+        #else
+        return systemText == nil ? Texte.iosSchluesselNichtAngenommen(String(status)) : macMessage(status, denied: denied)
+        #endif
+    }
+
+    #if !os(iOS)
+    private func macMessage(_ status: Int32, denied: Bool) -> String {
+        let text = systemText?(status) ?? "Fehler \(status)"
+        let help = denied ? Texte.schluesselHilfeAbgelehnt : Texte.schluesselHilfeGesperrt
+        return Texte.schluesselNichtVerfuegbar(help, text)
+    }
+    #endif
 
     /**
      * Ändern mit „update“, nur ein neuer Eintrag mit „add“: scheitert das Speichern, bleibt das alte Passwort
