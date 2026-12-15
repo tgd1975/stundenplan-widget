@@ -450,10 +450,10 @@ namespace StundenplanWidget
             if (noTitle) { headerRect = new Rectangle(0, 0, W, y); y += S(klein ? 1 : 2); }
             else
             {
-                headerRect = new Rectangle(0, 0, W, y + S(4));
-                y += S(4);
+                headerRect = new Rectangle(0, 0, W, y + S(klein ? 2 : 4));
+                y += S(klein ? 2 : 4);
                 if (draw) using (var p = new Pen(C(pal.Line))) g.DrawLine(p, pad, y, W - pad, y);
-                y += S(6);
+                y += S(klein ? 3 : 6);
             }
 
             // ---- Inhalt
@@ -665,7 +665,7 @@ namespace StundenplanWidget
             int x = pad + S(2), right = W - pad, l1 = fSubject.Height, l2 = fSmall.Height;
             foreach (var l in b.Next)
             {
-                int h = l.IsPause ? Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + S(5)) : Math.Max(S(Gestalt.RowMinHeight), S(4) + l1 + l2 + S(5));
+                int h = l.IsPause ? l1 + S(6) : l1 + l2 + S(6);   // knapp: zwei Zeilen und Abstand, damit Jetzt und Dann in die kleine Karte passen
                 if (!TakeEntry(h)) continue;
                 if (draw)
                 {
