@@ -39,7 +39,7 @@ $msix = Get-ChildItem $Artefakte -Filter "StundenplanWidget-Testpaket-$arch-*.ms
 Versuche 'Zertifikat' { Import-Certificate -FilePath (Join-Path $Artefakte 'StundenplanWidget-Testpaket.cer') -CertStoreLocation 'Cert:\LocalMachine\TrustedPeople' | Out-Null }
 Versuche 'Add-AppxPackage' { Add-AppxPackage -Path $msix.FullName -ErrorAction Stop; Zeile 'Paket installiert' }
 $paket = Get-AppxPackage -Name 'StundenplanWidget.Testpaket'
-$ergebnis = @{ liest = $null; entschluesselt = $null; schreibtPrivat = $null; schreibtEcht = $null; veraendertEcht = $null }
+$ergebnis = @{ identitaet = $null; liest = $null; entschluesselt = $null; schreibtPrivat = $null; schreibtEcht = $null; veraendertEcht = $null }
 if ($paket) {
     $familie = $paket.PackageFamilyName
     $privat = Join-Path $env:LOCALAPPDATA "Packages\$familie\LocalCache\Roaming\StundenplanWidget"
@@ -53,6 +53,11 @@ if ($paket) {
 param([string]$Ziel)
 $z = @()
 Add-Type -AssemblyName System.Security
+# Beweis, dass dieses Programm wirklich mit der Identität des Pakets läuft (GetCurrentPackageFullName: 0 = ja, 15700 = kein Paket)
+Add-Type -Namespace Probe -Name Paket -MemberDefinition '[DllImport("kernel32.dll", CharSet = CharSet.Unicode)] public static extern int GetCurrentPackageFullName(ref int laenge, System.Text.StringBuilder name);'
+$laenge = 512; $pname = New-Object System.Text.StringBuilder 512
+$rc = [Probe.Paket]::GetCurrentPackageFullName([ref]$laenge, $pname)
+$z += "Paketidentität des Programms: Rückgabe $rc, $(if ($rc -eq 0) { $pname.ToString() } else { 'kein Paket' })"
 $ordner = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'StundenplanWidget'
 $z += "APPDATA gesehen als: $ordner"
 $cfg = Join-Path $ordner 'config.txt'
@@ -80,6 +85,7 @@ $z | Set-Content -Path $Ziel -Encoding UTF8
         Zeile 'Das Paket sieht (Programm innerhalb des Pakets):'
         Get-Content $ziel -Encoding UTF8 | ForEach-Object { Zeile "  $_" }
         $innenText = Get-Content $ziel -Raw -Encoding UTF8
+        $ergebnis.identitaet = $innenText -match 'Rückgabe 0,'
         $ergebnis.liest = $innenText -match 'config\.txt sichtbar: True' -and $innenText -match 'marker=daten-der-zip'
         $ergebnis.entschluesselt = $innenText -match 'geheimnis\.bin entschlüsselt: True'
     } else { Zeile 'Das Programm im Paket hat nichts geschrieben (Zeitgrenze 60 s).' }
@@ -103,5 +109,5 @@ Versuche 'Aufräumen' {
     if ($paket) { $paket | Remove-AppxPackage }
     Remove-Item $echt -Recurse -Force -ErrorAction SilentlyContinue
 }
-Zeile ("ERGEBNIS: das Paket liest Dateien der ZIP unter %APPDATA%: {0}; liest das DPAPI-Geheimnis der ZIP: {1}; schreibt in den privaten Speicher: {2}; schreibt in den echten Ordner: {3}; verändert die ZIP-Datei: {4}" -f `
-    $ergebnis.liest, $ergebnis.entschluesselt, $ergebnis.schreibtPrivat, $ergebnis.schreibtEcht, $ergebnis.veraendertEcht)
+Zeile ("ERGEBNIS: Programm lief mit Paketidentität: {5}; das Paket liest Dateien der ZIP unter %APPDATA%: {0}; liest das DPAPI-Geheimnis der ZIP: {1}; schreibt in den privaten Speicher: {2}; schreibt in den echten Ordner: {3}; verändert die ZIP-Datei: {4}" -f `
+    $ergebnis.liest, $ergebnis.entschluesselt, $ergebnis.schreibtPrivat, $ergebnis.schreibtEcht, $ergebnis.veraendertEcht, $ergebnis.identitaet)

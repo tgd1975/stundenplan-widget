@@ -163,7 +163,7 @@ Release in vier Schritten:
 |---|---|---|
 | `.github/workflows/ci.yml` | jeder Pull Request und jeder Merge auf `main` (Jobs je nach [Lauf](#was-im-pull-request-läuft)); vom Release-Workflow aufgerufen (alle Jobs) | Linux-Tests, Windows auf `windows-latest` (.NET 8: `dotnet publish` baut das Paket mit eigener Laufzeit, `dotnet test` mit Mock-Server, Prüfung, dass das Paket den Schalter `MOCK` nicht enthält, Startprobe der entpackten ZIP mit Bildschirmfoto als Artefakt `windows-zip-start`), Android-Build + Unit-Tests + Lint (schwere Funde – Fatal, Error, `NewApi` – lassen den Lauf scheitern, `tools/ci/lint_pruefen.py`), **Swift (Linux)** (Datenkern und Mac ohne Schlüsselbund und Oberfläche mit `swift test` im Container `swift:6.1`, dazu Prüfung des Verweises `mac/…/Core`), iPhone auf `macos-15` (Kern-Tests mit `swift test`, Simulator-Build, Bildschirmfotos hell/dunkel als Artefakt `ios-bildschirmfotos` nur nach Änderungen an App, Widgets oder Schmuckbildern und nie im Release – `tools/ci/ios_fotos.py` –, unsignierte IPA), Mac auf `macos-15` (`swift test` mit Schlüsselbund und Mock-Server, `build.sh --paket` für Apple Silicon und Intel mit Prüfung von Signatur und Architekturen, Bildschirmfotos hell/dunkel als Artefakt `mac-bildschirmfotos`, Startprobe mit `--demo`), Doku-Build mit `--strict` und `tools/test_website.py`; im PR zusätzlich **Versionen**: Commit-Format prüfen und zeigen, welche Versionen daraus entstehen; der letzte Job fasst zusammen |
 | `.github/workflows/android-emulator.yml` | jeder Pull Request (Emulator nur, wenn Android betroffen ist; im PR auf `release` immer) | baut App und Test-APK einmal (Artefakt `emulator-apks`), dann Geräte-Tests damit im Emulator mit Android 8.0, 11 und 15 ohne Gradle (`tools/ci/android_tests.sh`); ob sie grün sind, entscheidet `tools/ci/instrument_pruefen.py`, der Bericht liegt im Artefakt `emulator-api…-berichte` (Rohausgabe und JUnit-XML); der letzte Job fasst zusammen |
-| `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release` | `tools/versionen.py plan` → `ci.yml` mit den Versionen → Tags → Release → [Herkunftsnachweis](#herkunftsnachweis) |
+| `.github/workflows/release.yml` | jeder Push auf `release` (= Merge des Release-PR), von Hand nur auf `release`; von Hand auf jedem Branch mit dem Schalter „Trockenlauf“ | `tools/versionen.py plan` → `ci.yml` mit den Versionen und das MSIX-Bundle (`windows-paket.yml`, Profil `store`) → Tags → Release → [Herkunftsnachweis](#herkunftsnachweis) → Upload in den Microsoft Store (Environment `microsoft-store`, [Microsoft Store und MSIX](#microsoft-store-und-msix)); der Trockenlauf baut das Bundle und prüft den Ablauf, legt aber nichts ab |
 | `.github/workflows/bilder.yml` | Merge auf `main`, der Windows, Linux oder Android betrifft (`tools/ci_betroffen.py`); Pull Request nur, wenn er diesen Ablauf oder die Bildwerkzeuge ändert; von Hand | fotografiert die Programme für die Website gegen `tools/mock_untis.py`: Artefakte `windows-bilder` (Programm auf dem Desktop von `windows-latest`), `linux-bilder` (Conky und Einstellungsfenster im Xvfb, `tools/ci/linux_bilder.py`) und `android-bilder` (Emulator mit Android 15, `tools/android_bilder.sh`); legt nichts in Commits ab ([Website](website.md#bilder)) |
 | `.github/workflows/pages.yml` | Merge auf `main` mit Änderungen an `docs/` (ohne `docs/feste/`), `mkdocs.yml` oder `tools/versionen.py`; nach jedem erfolgreichen Release; nach jedem grünen Lauf von `ci.yml` oder `bilder.yml` auf `main`; von Hand | baut die Website aus `main` (nur die Anleitung) und veröffentlicht sie auf GitHub Pages; holt vorher die Bild-Artefakte des neuesten grünen Push-Laufs auf `main` (`tools/ci/bilder_holen.py`, Recht `actions: read`) und legt die Bilder ab, fehlt ein Artefakt, bleiben die eingecheckten Bilder |
 
@@ -274,6 +274,7 @@ Was daraus folgt:
 |---|---|
 | `StundenplanWidget-<android-version>.apk` | Android-App |
 | `StundenplanWidget-Windows-<windows-version>.zip` | `StundenplanWidget.exe` mit der .NET-8-Laufzeit (self-contained, `win-x64`; rund 64 MB), Anleitung, Lizenz |
+| `StundenplanWidget-Windows-Store-<windows-version>.msixbundle` | Paket für den Microsoft Store, x64 und arm64 in einer Datei, nicht signiert (der Store signiert); nicht zum Installieren von Hand, dafür ist die ZIP ([Microsoft Store und MSIX](#microsoft-store-und-msix)); fehlt, solange die Paketidentität aus Partner Center nicht eingetragen ist |
 | `stundenplan-widget-linux-<linux-version>.tar.gz` | `linux/` mit Schmuckbildern, `install.sh` und `VERSION` |
 | `StundenplanWidget-iOS-<ios-version>.ipa` | iPhone-App mit Widgets, unsigniert (ad hoc mit App-Group-Entitlement) – zum Installieren mit AltStore oder Sideloadly |
 | `StundenplanWidget-macOS-<mac-version>.zip` | `StundenplanWidget.app` für Apple Silicon und Intel, mit eigenem Zertifikat signiert (ohne hinterlegtes Zertifikat ad hoc), nicht bei Apple beglaubigt |
@@ -450,9 +451,11 @@ nicht ad hoc ist, nicht aber das Verhalten des Schlüsselbunds nach einem Update
 
 ## Windows-Signatur
 
-Die EXE ist nicht signiert (Code-Signing-Zertifikate kosten Geld). SmartScreen warnt daher beim
+Die EXE in der ZIP ist nicht signiert (Code-Signing-Zertifikate kosten Geld). SmartScreen warnt daher beim
 ersten Start; die Anleitung beschreibt das, und wer dem Programm so nicht traut, baut es mit dem .NET-8-SDK selbst
 (`windows/README.md`, „Selbst bauen“). Die ZIP steht wie alle Pakete in `SHA256SUMS.txt` und trägt den Herkunftsnachweis.
+Das Paket aus dem Microsoft Store dagegen signiert Microsoft nach der Prüfung mit eigenem Zertifikat (kostenlos, ohne Schlüssel bei uns);
+es warnt nicht und braucht weder Entwicklermodus noch ein Zertifikat des Nutzers.
 
 ## GitHub Pages einrichten
 
