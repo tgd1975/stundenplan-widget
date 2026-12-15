@@ -68,8 +68,8 @@ namespace StundenplanWidget
         public static int Breite(string groesse) { return KarteBreite(groesse) - 2 * Rand; }
         public static int Hoehe(string groesse) { return KarteHoehe(groesse) - Kopf - Rand - (groesse == Karten.Klein ? 0 : Aktionen); }
 
-        /// Schriftgröße des Bildes in Prozent: in „klein“ kleiner, damit „Jetzt“ und „Dann“ hineinpassen (wie die Größe je Widget am Schreibtisch).
-        public static int Schrift(string groesse) { return groesse == Karten.Klein ? 70 : 100; }
+        /// Schriftgröße des Bildes in Prozent: in „klein“ kleiner, damit „Jetzt“ und „Dann“ hineinpassen (wie die Größe je Widget am Schreibtisch). Seit GU-8 wächst auch die Schrift mit der Dichte des Bildes; bei 70 % passte nur noch eine Zeile hinein, bei 55 % wieder „Jetzt“ und „Dann“ (vorläufig, Aussehen: von der Regie zu bestätigen).
+        public static int Schrift(string groesse) { return groesse == Karten.Klein ? 55 : 100; }
     }
 
     /// Der Zustand eines Widgets im Board (je Karte einer): was das Board in CustomState aufbewahrt und beim Neustart zurückgibt.

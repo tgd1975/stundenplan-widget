@@ -84,7 +84,7 @@ partial class T
         Check("Karten: klein kleiner, groß höher als mittel", KartenMasse.KarteBreite("small") < 300 && KartenMasse.KarteHoehe("small") < 304 && KartenMasse.KarteHoehe("large") > 2 * 300, "");
         Check("Karten: Fläche mittel 268 × 200 (Rand, Kopf, Knöpfe)", KartenMasse.Breite("medium") == 268 && KartenMasse.Hoehe("medium") == 304 - 48 - 16 - 40, KartenMasse.Breite("medium") + "x" + KartenMasse.Hoehe("medium"));
         Check("Karten: klein ohne Zeile für Knöpfe", KartenMasse.Hoehe("small") == KartenMasse.KarteHoehe("small") - 48 - 16, "");
-        Check("Karten: Schrift klein 70 %, sonst 100 %", KartenMasse.Schrift("small") == 70 && KartenMasse.Schrift("medium") == 100 && KartenMasse.Schrift("large") == 100, "");
+        Check("Karten: Schrift klein 55 %, sonst 100 %", KartenMasse.Schrift("small") == 55 && KartenMasse.Schrift("medium") == 100 && KartenMasse.Schrift("large") == 100, "");
         Check("Karten: doppelte Dichte", KartenMasse.Dichte == 2, "");
         foreach (string g in new[] { "small", "medium", "large" })
             Check("Karten: Fläche " + g + " nutzbar", KartenMasse.Breite(g) >= 100 && KartenMasse.Hoehe(g) >= 70, KartenMasse.Breite(g) + "x" + KartenMasse.Hoehe(g));
@@ -120,8 +120,8 @@ partial class T
         var def = KartenZustand.Neu("w4", "Stundenplan", "medium").ZuWidget("medium");
         Check("Zustand: Stundenplan mittel kompakt", def.Compact && def.Width == 268 && def.Height == 200, def.Width + "x" + def.Height);
         Check("Zustand: Stundenplan groß mit Hinweisen", !KartenZustand.Neu("w4", "Stundenplan", "large").ZuWidget("large").Compact, "");
-        Check("Zustand: Stundenplan klein kompakt, Schrift 70 %: Maße größer gerechnet", KartenZustand.Neu("w4", "Stundenplan", "small").ZuWidget("small").Compact
-              && KartenZustand.Neu("w4", "Stundenplan", "small").ZuWidget("small").Width == (int)Math.Round(KartenMasse.Breite("small") * 100.0 / 70), "");
+        Check("Zustand: Stundenplan klein kompakt, Schrift 55 %: Maße größer gerechnet", KartenZustand.Neu("w4", "Stundenplan", "small").ZuWidget("small").Compact
+              && KartenZustand.Neu("w4", "Stundenplan", "small").ZuWidget("small").Width == (int)Math.Round(KartenMasse.Breite("small") * 100.0 / 55), "");
         Check("Zustand: Hausübungen bleiben nicht kompakt", !KartenZustand.Neu("w5", "Hausuebungen", "medium").ZuWidget("medium").Compact, "");
         var eigen = KartenZustand.Neu("w6", "Stundenplan", "large"); eigen.Compact = true;
         Check("Zustand: eigene Wahl „Kompakt“ gilt auch in groß", eigen.ZuWidget("large").Compact, "");

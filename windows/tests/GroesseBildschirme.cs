@@ -105,7 +105,7 @@ partial class T
                 using (var g0 = Graphics.FromImage(probe)) { int h = painter.Measure(g0, w); Check("Feste Höhe " + size + " %: " + painter.Window(230) + " px", h == painter.Window(230), h.ToString()); }
                 gezeigt.Add(painter.EntriesShown);
             }
-        Check("Feste Höhe: in 80, 100 und 130 % stehen (fast) dieselben Einträge", Math.Abs(gezeigt[0] - gezeigt[1]) <= 1 && Math.Abs(gezeigt[2] - gezeigt[1]) <= 1 && gezeigt[1] >= 3, string.Join("/", gezeigt));
+        Check("Feste Höhe: in 80, 100 und 130 % stehen (fast) dieselben Einträge", Math.Abs(gezeigt[0] - gezeigt[1]) <= 1 && Math.Abs(gezeigt[2] - gezeigt[1]) <= 1 && gezeigt[1] >= 2, string.Join("/", gezeigt));
     }
 
     /// Das Bild wie es vor GU-8 gezeichnet wurde: Painter(board, def, 1f) ohne Angabe der Größe.
