@@ -1,6 +1,6 @@
 name: CI
 
-# Läuft für jeden Pull Request, nach jedem Merge auf main (nur die Apple-Jobs) und – mit den
+# Läuft für jeden Pull Request, nach jedem Merge auf main (die Apple-Jobs und die Jobs mit Abdeckungsmessung) und – mit den
 # berechneten Versionen – im Release-Workflow (siehe docs/entwicklung/releases.md).
 # Welche Jobs starten, sagt tools/ci_betroffen.py. Der letzte Job fasst alles zusammen: „CI“ ist
 # die Pflichtprüfung für main, „Release-CI“ die für release – neue Jobs in seine needs.
@@ -71,12 +71,14 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
-      linux: ${{ steps.bereiche.outputs.linux }}
-      windows: ${{ steps.bereiche.outputs.windows }}
-      android: ${{ steps.bereiche.outputs.android }}
+      # Nach dem Merge auf main laufen zusätzlich die Jobs mit Abdeckungsmessung (linux, windows, android, swift): ihre
+      # Zahlen sind der Vergleichswert der Ratsche für spätere Pull Requests (tools/ci/abdeckung.py).
+      linux: ${{ steps.bereiche.outputs.linux == 'true' || steps.nachmerge.outputs.messen == 'true' }}
+      windows: ${{ steps.bereiche.outputs.windows == 'true' || steps.nachmerge.outputs.messen == 'true' }}
+      android: ${{ steps.bereiche.outputs.android == 'true' || steps.nachmerge.outputs.messen == 'true' }}
       ios: ${{ steps.bereiche.outputs.ios }}
       mac: ${{ steps.bereiche.outputs.mac }}
-      swift: ${{ steps.bereiche.outputs.swift }}
+      swift: ${{ steps.bereiche.outputs.swift == 'true' || steps.nachmerge.outputs.messen == 'true' }}
       docs: ${{ steps.bereiche.outputs.docs }}
       ios_fotos: ${{ steps.fotos.outputs.ios_fotos }}
     steps:
@@ -94,6 +96,15 @@ jobs:
         run: >
           python3 tools/ci_betroffen.py --github --basis "$BASIS" --kopf "$KOPF"
           --ereignis "$EREIGNIS" --ziel "$ZIEL" --quelle "$QUELLE"
+      - id: nachmerge
+        name: "Abdeckung messen? Nach dem Merge auf main ja: der Lauf liefert den Vergleichswert"
+        env:
+          EREIGNIS: ${{ github.event_name }}
+          ZWEIG: ${{ github.ref }}
+        run: |
+          if [ "$EREIGNIS" = push ] && [ "$ZWEIG" = refs/heads/main ]; then messen=true; else messen=false; fi
+          echo "messen=$messen" >> "$GITHUB_OUTPUT"
+          if [ "$messen" = true ]; then echo "Abdeckung: nach dem Merge laufen auch Linux, Android, Windows und Swift (Linux), damit der Vergleichswert von main stimmt." >> "$GITHUB_STEP_SUMMARY"; fi
       - id: fotos
         name: Bildschirmfotos des iPhone-Laufs nötig?
         env:
@@ -107,7 +118,8 @@ jobs:
 
   versionen:
     name: Versionen
-    if: github.event_name == 'pull_request'
+    # Im Pull Request die Prüfung der Commits; nach dem Merge auf main nur die Messung der Werkzeuge (Vergleichswert, Abdeckung)
+    if: github.event_name == 'pull_request' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -115,9 +127,29 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Tests der Skripte in tools/
-        run: python3 -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py tools/test_mac_signieren.py
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: coverage.py (feste Version, mit Prüfsummen)
+        run: python -m pip install --require-hashes -r tools/ci/requirements-abdeckung.txt
+      # Gemessen werden tools/ und tools/ci/ (Plattform „werkzeuge“ in tools/ci/abdeckung.json)
+      - name: Tests der Skripte in tools/ (mit Abdeckung)
+        run: >
+          python -m coverage run --data-file=.coverage-werkzeuge --source=tools,tools/ci --omit='tools/test_*'
+          -m unittest -v tools/test_versionen.py tools/test_ci_betroffen.py tools/test_gemeinsam_texte.py tools/test_ci_skripte.py tools/test_pr_warten.py tools/test_website_bilder.py tools/test_mac_signieren.py tools/test_abdeckung.py
+      - name: Abdeckung einlesen
+        run: |
+          python -m coverage json --data-file=.coverage-werkzeuge -o coverage-werkzeuge.json
+          python tools/ci/abdeckung.py einlesen --plattform werkzeuge --format coverage-json --aus abdeckung/werkzeuge.json coverage-werkzeuge.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: abdeckung-werkzeuge
+          overwrite: true
+          path: abdeckung/werkzeuge.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Commit-Nachrichten prüfen, Versionen nach dem Merge zeigen
+        if: github.event_name == 'pull_request'
         run: >
           python3 tools/versionen.py pruefen --github
           --basis ${{ github.event.pull_request.base.sha }}
@@ -150,9 +182,32 @@ jobs:
       - name: Gemeinsame Testfälle und fiktive Daten passen zur Referenz
         run: python tools/gemeinsam.py --pruefen
       - name: Tests (alle linux/test_*.py)
+        if: matrix.python != '3.13'
         env:
           STUNDENPLAN_MOCK: http://127.0.0.1:8765
         run: python -m unittest discover -v -s linux -p "test_*.py"
+      # Dieselben Tests mit Abdeckung (coverage.py, feste Version mit Prüfsummen) – nur mit einer Python-Version, der neuesten
+      - name: coverage.py (feste Version, mit Prüfsummen)
+        if: matrix.python == '3.13'
+        run: python -m pip install --require-hashes -r tools/ci/requirements-abdeckung.txt
+      - name: Tests (alle linux/test_*.py, mit Abdeckung)
+        if: matrix.python == '3.13'
+        env:
+          STUNDENPLAN_MOCK: http://127.0.0.1:8765
+        run: python -m coverage run --data-file=.coverage-linux --source=linux --omit='linux/test_*' -m unittest discover -v -s linux -p "test_*.py"
+      - name: Abdeckung einlesen
+        if: matrix.python == '3.13'
+        run: |
+          python -m coverage json --data-file=.coverage-linux -o coverage-linux.json
+          python tools/ci/abdeckung.py einlesen --plattform linux --format coverage-json --aus abdeckung/linux.json coverage-linux.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.python == '3.13'
+        with:
+          name: abdeckung-linux
+          overwrite: true
+          path: abdeckung/linux.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Shell-Skripte prüfen (shellcheck)
         if: matrix.python == '3.13'
         run: shellcheck linux/get.sh linux/install.sh tools/android_bilder.sh tools/ci/*.sh mac/*.sh
@@ -239,6 +294,8 @@ jobs:
           # … die Tests laufen gegen einen eigenen Build mit dem Schalter MOCK (nur dort gesetzt).
           # Übersetzen und Ausführen aller windows\tests\*.cs steht in windows\tests\ci.cmd (auch lokal unter Windows aufrufbar);
           # Bitmaps der Widget-Arten landen in windows\tests\bilder (Artefakt unten).
+          # Abdeckung (coverlet, tests\abdeckung.runsettings): ci.cmd legt die Cobertura-Berichte hier ab
+          $env:STUNDENPLAN_ABDECKUNG = Join-Path $PWD "coverlet"
           Push-Location windows
           cmd /c tests\ci.cmd
           $code = $LASTEXITCODE
@@ -248,6 +305,19 @@ jobs:
           # Gegenprobe: die Suche oben findet den Schalter, wo es ihn gibt (sonst würde sie nichts beweisen)
           $test = [Text.Encoding]::Latin1.GetString([IO.File]::ReadAllBytes((Resolve-Path windows/tests/bin/Release/net8.0-windows/StundenplanWidget.Tests.dll).Path))
           if (-not $test.Contains("AllowLocalHttp")) { throw "Der Testbuild enthält den Schalter AllowLocalHttp nicht – die Prüfung auf das Paket taugt nichts" }
+      - name: Abdeckung einlesen
+        shell: pwsh
+        run: |
+          $berichte = @(Get-ChildItem coverlet -Recurse -Filter coverage.cobertura.xml | ForEach-Object { $_.FullName })
+          if ($berichte.Count -eq 0) { throw "coverlet hat keinen Bericht geschrieben" }
+          python tools/ci/abdeckung.py einlesen --plattform windows --format cobertura --aus abdeckung/windows.json @berichte
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: abdeckung-windows
+          overwrite: true
+          path: abdeckung/windows.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Bitmaps der Widget-Arten (Artefakt)
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
@@ -366,12 +436,24 @@ jobs:
           echo "Android $VERSION (versionCode $VERSION_CODE)"
           chmod +x gradlew
           # testDebugUnitTest statt test: sonst laufen die Unit-Tests für Debug und Release, also zweimal
-          ./gradlew --no-daemon testDebugUnitTest assembleRelease \
+          # Kover (feste Version in build.gradle.kts) misst dieselben Unit-Tests und schreibt die XML-Berichte für tools/ci/abdeckung.py
+          ./gradlew --no-daemon testDebugUnitTest :core:koverXmlReport :app:koverXmlReportDebug assembleRelease \
             -Duntis.mock=http://127.0.0.1:8765 \
             -PversionName="$VERSION" -PversionCode="$VERSION_CODE"
       - name: Signaturschlüssel wieder löschen
         if: always()
         run: rm -f android/release.keystore android/keystore.properties
+      - name: Abdeckung einlesen
+        run: >
+          python3 tools/ci/abdeckung.py einlesen --plattform android --format jacoco --aus abdeckung/android.json
+          android/core/build/reports/kover/report.xml android/app/build/reports/kover/reportDebug.xml
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: abdeckung-android
+          overwrite: true
+          path: abdeckung/android.json
+          if-no-files-found: error
+          retention-days: 7
       - name: Android-Lint (API-Level, Manifest, Ressourcen)
         working-directory: android
         run: ./gradlew --no-daemon lintRelease
@@ -639,16 +721,40 @@ jobs:
           test -f "$link/Untis.swift" || { echo "::error title=Verweis::$link ist leer"; exit 1; }
       - name: Mock-Server starten
         run: tools/ci/mock_starten.sh 8765 mock.log
-      - name: Datenkern testen (swift test, gegen den Mock-Server)
+      # Beide Läufe messen mit (swift test --enable-code-coverage) und schreiben den Bericht von llvm-cov als lcov nach abdeckung-roh/
+      # (tools/ci/abdeckung.py liest ihn; iPhone-Kern und Mac sind getrennte Plattformen der Messung).
+      - name: Datenkern testen (swift test mit Abdeckung, gegen den Mock-Server)
         run: |
-          docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/ios/Core \
-            swift:6.1@sha256:5dae70886ecaff388f6f97d5a9448a1104171784626009d0a7b80a923cd1a91f swift test --scratch-path /tmp/build 2>&1 | tail -n 80
-          exit ${PIPESTATUS[0]}
-      - name: Mac testen (ohne Schlüsselbund und Oberfläche)
+          mkdir -p abdeckung-roh
+          docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -v "$PWD/abdeckung-roh:/roh" -w /repo/ios/Core \
+            swift:6.1@sha256:5dae70886ecaff388f6f97d5a9448a1104171784626009d0a7b80a923cd1a91f bash -c '
+              # Der Test-Exit-Code zählt (nicht der von tail oder llvm-cov); der Bericht entsteht auch bei roten Tests, soweit möglich
+              swift test --enable-code-coverage --scratch-path /tmp/build 2>&1 | tail -n 80
+              rc=${PIPESTATUS[0]}
+              bin=$(swift build --scratch-path /tmp/build --show-bin-path)
+              llvm-cov export -format=lcov -instr-profile="$bin/codecov/default.profdata" "$bin"/*PackageTests.xctest > /roh/ios-kern.lcov || true
+              exit $rc'
+      - name: Mac testen (ohne Schlüsselbund und Oberfläche, mit Abdeckung)
         run: |
-          docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -w /repo/mac \
-            swift:6.1@sha256:5dae70886ecaff388f6f97d5a9448a1104171784626009d0a7b80a923cd1a91f swift test --scratch-path /tmp/build 2>&1 | tail -n 80
-          exit ${PIPESTATUS[0]}
+          docker run --rm --network host -e STUNDENPLAN_MOCK=http://127.0.0.1:8765 -v "$PWD:/repo:ro" -v "$PWD/abdeckung-roh:/roh" -w /repo/mac \
+            swift:6.1@sha256:5dae70886ecaff388f6f97d5a9448a1104171784626009d0a7b80a923cd1a91f bash -c '
+              # Der Test-Exit-Code zählt (nicht der von tail oder llvm-cov); der Bericht entsteht auch bei roten Tests, soweit möglich
+              swift test --enable-code-coverage --scratch-path /tmp/build 2>&1 | tail -n 80
+              rc=${PIPESTATUS[0]}
+              bin=$(swift build --scratch-path /tmp/build --show-bin-path)
+              llvm-cov export -format=lcov -instr-profile="$bin/codecov/default.profdata" "$bin"/*PackageTests.xctest > /roh/mac.lcov || true
+              exit $rc'
+      - name: Abdeckung einlesen
+        run: |
+          python3 tools/ci/abdeckung.py einlesen --plattform ios-kern --format lcov --aus abdeckung/ios-kern.json abdeckung-roh/ios-kern.lcov
+          python3 tools/ci/abdeckung.py einlesen --plattform mac --format lcov --aus abdeckung/mac.json abdeckung-roh/mac.lcov
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: abdeckung-swift
+          overwrite: true
+          path: abdeckung/*.json
+          if-no-files-found: error
+          retention-days: 7
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -677,11 +783,95 @@ jobs:
         run: python -m unittest -v tools/test_website.py
       - run: mkdocs build --strict
 
+  # Abdeckung (GU-3, konzepte/offen/abdeckung.md): fasst die Berichte der Jobs zusammen, zeigt die Zahlen je Modul im Job-Bericht
+  # und prüft im Pull Request auf main die Pflicht – Ratsche (kein Modul sinkt gegenüber main), 90 % für neuen und geänderten
+  # Code, jede Quelldatei gemessen oder mit Grund ausgenommen (tools/ci/abdeckung.json). Der Vergleichswert ist die Datei
+  # abdeckung-zahlen.json des letzten Laufs auf main (Artefakt): im Repository würde jeder Pull Request sie ändern. Fehlt er,
+  # blockiert das nicht. Läuft hier, damit die Pflichtprüfung „CI“ sie enthält (needs von „ergebnis“).
+  abdeckung:
+    name: Abdeckung
+    needs: [betroffen, versionen, linux, windows, android, swift]
+    if: always() && needs.betroffen.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # actions: read nur, um das Artefakt des letzten Laufs auf main zu finden und herunterzuladen
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      # fetch-depth 2: Der Pull Request wird als Merge-Commit geprüft; HEAD^1 ist main, damit sind die neuen Zeilen genau die des Pull Requests
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+          fetch-depth: 2
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: abdeckung-*
+          path: abdeckung
+          merge-multiple: true
+      - name: Vergleichswert von main suchen
+        id: basis
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EREIGNIS: ${{ github.event_name }}
+          ZIEL: ${{ github.base_ref }}
+        run: |
+          echo "pflicht=false" >> "$GITHUB_OUTPUT"
+          if [ "$EREIGNIS" = pull_request ] && [ "$ZIEL" = main ]; then
+            echo "pflicht=true" >> "$GITHUB_OUTPUT"
+            # Der neueste Push-Lauf von ci.yml auf main (dieses Repositorys; Pull Requests und Forks laufen nie als Push auf main),
+            # in dem der Job „Abdeckung“ sein Artefakt abgelegt hat – nicht erst der letzte vollständig beendete Lauf
+            lauf=""
+            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=15" --jq '.workflow_runs[].id'); do
+              n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?name=abdeckung-zahlen" --jq '[.artifacts[] | select(.expired == false)] | length')
+              if [ "$n" -gt 0 ]; then lauf=$id; break; fi
+            done
+            echo "lauf=$lauf" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: steps.basis.outputs.lauf != ''
+        with:
+          name: abdeckung-zahlen
+          path: basis
+          run-id: ${{ steps.basis.outputs.lauf }}
+          github-token: ${{ github.token }}
+      - name: Zahlen auswerten und prüfen
+        env:
+          PFLICHT: ${{ steps.basis.outputs.pflicht }}
+          ERGEBNIS_LINUX: ${{ needs.linux.result }}
+          ERGEBNIS_WERKZEUGE: ${{ needs.versionen.result }}
+          ERGEBNIS_ANDROID: ${{ needs.android.result }}
+          ERGEBNIS_WINDOWS: ${{ needs.windows.result }}
+          ERGEBNIS_SWIFT: ${{ needs.swift.result }}
+        run: |
+          # Plattformen, deren Job gelaufen ist: ihr Bericht muss da sein (sonst bliebe ein kaputter Schritt unbemerkt)
+          erwartet=""
+          [ "$ERGEBNIS_LINUX" = success ] && erwartet="$erwartet,linux"
+          [ "$ERGEBNIS_WERKZEUGE" = success ] && erwartet="$erwartet,werkzeuge"
+          [ "$ERGEBNIS_ANDROID" = success ] && erwartet="$erwartet,android"
+          [ "$ERGEBNIS_WINDOWS" = success ] && erwartet="$erwartet,windows"
+          [ "$ERGEBNIS_SWIFT" = success ] && erwartet="$erwartet,ios-kern,mac"
+          args=(--berichte abdeckung --erwartet "${erwartet#,}" --zahlen-aus zahlen/abdeckung-zahlen.json --bericht-aus "$GITHUB_STEP_SUMMARY")
+          [ -f basis/abdeckung-zahlen.json ] && args+=(--basis-zahlen basis/abdeckung-zahlen.json)
+          if [ "$PFLICHT" = true ]; then args+=(--pflicht --diff HEAD^1 HEAD); fi
+          python3 tools/ci/abdeckung.py auswerten "${args[@]}"
+      # nur, wenn alles gemessen und geprüft ist: ein unvollständiger Lauf auf main darf nicht Vergleichswert werden
+      # (auf main müssen dafür alle Messjobs grün sein, sonst fehlte dem Vergleichswert eine Plattform)
+      - if: success() && (github.event_name != 'push' || (needs.linux.result == 'success' && needs.versionen.result == 'success' && needs.windows.result == 'success' && needs.android.result == 'success' && needs.swift.result == 'success'))
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: abdeckung-zahlen
+          path: zahlen/abdeckung-zahlen.json
+          if-no-files-found: ignore
+          overwrite: true
+          # nach dem Merge auf main der Vergleichswert für spätere Pull Requests: so lange aufheben, wie GitHub erlaubt
+          retention-days: ${{ github.event_name == 'push' && 90 || 14 }}
+
   # Je Lauf ein anderer Name: Ein grünes „CI“ eines anderen Laufs auf demselben Commit darf die
   # Pflichtprüfung für release nicht erfüllen.
   ergebnis:
     name: ${{ github.base_ref == 'release' && 'Release-CI' || github.event_name == 'push' && github.ref_name == 'main' && 'Nach dem Merge' || 'CI' }}
-    needs: [betroffen, versionen, linux, windows, android, ios, mac, swift, docs]
+    needs: [betroffen, versionen, linux, windows, android, ios, mac, swift, docs, abdeckung]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5

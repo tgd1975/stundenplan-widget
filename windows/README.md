@@ -263,6 +263,9 @@ cd windows
 tests\ci.cmd
 ```
 
+Abdeckung (coverlet, Pflicht in der CI, [Mitmachen](../docs/entwicklung/mitmachen.md#abdeckung)): mit gesetzter Umgebungsvariable `STUNDENPLAN_ABDECKUNG` (ein
+Ordner) legt `tests\ci.cmd` dort die Cobertura-Berichte ab (`tests\abdeckung.runsettings`); ohne sie läuft alles wie sonst.
+
 Einzeln: `dotnet test tests\StundenplanWidget.Tests.csproj` (anderer Port des Mock-Servers: Umgebungsvariable `STUNDENPLAN_MOCK_PORT`).
 `dotnet test` und `dotnet build` verlangen die Pakete aus den Lock-Dateien (`*.packages.lock.json`): in der CI und mit
 `CI=true` bricht die Wiederherstellung ab, wenn sie nicht stimmen; wer ein Paket ändert, ruft einmal `dotnet restore` auf und

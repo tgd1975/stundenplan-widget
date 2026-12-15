@@ -17,5 +17,11 @@ if errorlevel 1 (
 if not exist tests\bilder mkdir tests\bilder
 set "STUNDENPLAN_BILDER=%CD%\tests\bilder"
 set "STUNDENPLAN_REPO=%CD%\.."
+rem Abdeckung (GU-3): ist STUNDENPLAN_ABDECKUNG gesetzt (ein Ordner), misst coverlet mit und legt dort die
+rem Cobertura-Berichte ab (tests\abdeckung.runsettings); ohne die Variable laeuft alles wie bisher.
+if defined STUNDENPLAN_ABDECKUNG goto messen
 dotnet test tests\StundenplanWidget.Tests.csproj -c Release --nologo --logger "console;verbosity=normal"
+exit /b %ERRORLEVEL%
+:messen
+dotnet test tests\StundenplanWidget.Tests.csproj -c Release --nologo --logger "console;verbosity=normal" --collect:"XPlat Code Coverage" --settings tests\abdeckung.runsettings --results-directory "%STUNDENPLAN_ABDECKUNG%"
 exit /b %ERRORLEVEL%
