@@ -123,4 +123,13 @@ final class TokensTests: XCTestCase {
         }
         XCTAssertEqual(Zeilensymbol.faktor(Texte.symbolNachrichtDesTages, mac: false), 1)
     }
+
+    /** ✉ und ☐ sitzen in ihrer Schrift tiefer und werden angehoben; alle anderen Symbole bleiben auf der Mitte der Zeile. */
+    func testZeilensymbolAnhebung() {
+        XCTAssertEqual(Zeilensymbol.anhebung(Texte.symbolMitteilung), 0.15)
+        XCTAssertEqual(Zeilensymbol.anhebung(Texte.symbolHausuebung), 0.1)
+        XCTAssertEqual(Zeilensymbol.anhebung(Texte.symbolTest), 0)
+        XCTAssertEqual(Zeilensymbol.anhebung(Texte.symbolNachrichtDesTages), 0)
+        XCTAssertEqual(Zeilensymbol.anhebung(""), 0)
+    }
 }
