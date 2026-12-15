@@ -96,6 +96,21 @@ class WebsiteBilderTest(unittest.TestCase):
                          ["mac-eins-standard-dunkel.png", "mac-eins-standard-hell.png",
                           "mac-zwei-standard-dunkel.png", "mac-zwei-standard-hell.png"])
 
+    def test_artefakt_meldet_fehlende_und_kaputte_bilder_und_schreibt_nichts(self):
+        # ohne Pillow lauffähig (kein Ausschnitt): die eingecheckten Bilder bleiben, wenn eines fehlt oder kein PNG ist
+        pil = types.ModuleType("PIL")
+        pil.Image = types.SimpleNamespace()
+        ordner = Path(self.tmp.name) / "roh2"
+        ordner.mkdir()
+        (ordner / "a-light.png").write_bytes(self.wb.PNG + b"x")
+        with mock.patch.dict(sys.modules, {"PIL": pil}), redirect_stdout(StringIO()) as aus:
+            self.assertEqual(self.wb.artefakt(ordner, {"a": ("mac-eins", None)}), 1)
+            self.assertIn("Fehlt in", aus.getvalue())
+            (ordner / "a-dark.png").write_bytes(b"kein PNG")
+            self.assertEqual(self.wb.artefakt(ordner, {"a": ("mac-eins", None)}), 1)
+            self.assertIn("Kein gültiges PNG: a-dark.png", aus.getvalue())
+        self.assertEqual(list(self.ziel.iterdir()), [])
+
     def test_ios_ausschnitte_und_namen(self):
         try:
             from PIL import Image
