@@ -8,8 +8,7 @@ final class TexteTests: XCTestCase {
     }
 
     func testEveryValueAppearsInTheText() {
-        let faelle: [(String, String, [String])] = [
-        ("einstAnzeigenameHinweis", Texte.einstAnzeigenameHinweis("W1"), ["W1"]),
+        var faelle: [(String, String, [String])] = [
         ("einstAusblendenNach", Texte.einstAusblendenNach(70), ["70"]),
         ("einstBildschirmFehlt", Texte.einstBildschirmFehlt(70), ["70"]),
         ("einstBildschirmZeile", Texte.einstBildschirmZeile(70, 71, 72, "W4"), ["70", "71", "72", "W4"]),
@@ -21,24 +20,29 @@ final class TexteTests: XCTestCase {
         ("einstKindGeburtstagZeile", Texte.einstKindGeburtstagZeile("W1"), ["W1"]),
         ("einstProzent", Texte.einstProzent(70), ["70"]),
         ("einstPunkte", Texte.einstPunkte(70), ["70"]),
-        ("einstRamadanStepper", Texte.einstRamadanStepper("W1"), ["W1"]),
         ("einstSchuleAusgewaehlt", Texte.einstSchuleAusgewaehlt("W1"), ["W1"]),
         ("einstWidgetTitel", Texte.einstWidgetTitel("W1", "W2"), ["W1", "W2"]),
         ("einstZugangEntfernenFrage", Texte.einstZugangEntfernenFrage("W1"), ["W1"]),
         ("einstZugangStatus", Texte.einstZugangStatus("W1", "W2"), ["W1", "W2"]),
-        ("fehlerIntern", Texte.fehlerIntern("W1", "W2"), ["W1", "W2"]),
         ("fehlerKeineVerbindungOhneGrund", Texte.fehlerKeineVerbindungOhneGrund("W1"), ["W1"]),
         ("fehlerMitteilungenZeileKonto", Texte.fehlerMitteilungenZeileKonto("W1", "W2"), ["W1", "W2"]),
         ("fehlerWebuntisCodeOhneMeldung", Texte.fehlerWebuntisCodeOhneMeldung("W1"), ["W1"]),
         ("hausuebungTextMitBemerkung", Texte.hausuebungTextMitBemerkung("W1", "W2"), ["W1", "W2"]),
-        ("intervallMinuten", Texte.intervallMinuten(70), ["70"]),
-        ("intervallStunden", Texte.intervallStunden(70), ["70"]),
-        ("iosSchluesselNichtAngenommen", Texte.iosSchluesselNichtAngenommen("W1"), ["W1"]),
         ("menueKindMitKlasse", Texte.menueKindMitKlasse("W1", "W2"), ["W1", "W2"]),
         ("schluesselNichtVerfuegbar", Texte.schluesselNichtVerfuegbar("W1", "W2"), ["W1", "W2"]),
         ("schuleTreffer", Texte.schuleTreffer(70), ["70"]),
-        ("zugangBezeichnung", Texte.zugangBezeichnung("W1", "W2"), ["W1", "W2"]),
         ]
+        #if !os(macOS)   // diese Texte gibt es nur auf dem iPhone (Texte.swift)
+        faelle += [
+            ("einstAnzeigenameHinweis", Texte.einstAnzeigenameHinweis("W1"), ["W1"]),
+            ("einstRamadanStepper", Texte.einstRamadanStepper("W1"), ["W1"]),
+            ("fehlerIntern", Texte.fehlerIntern("W1", "W2"), ["W1", "W2"]),
+            ("intervallMinuten", Texte.intervallMinuten(70), ["70"]),
+            ("intervallStunden", Texte.intervallStunden(70), ["70"]),
+            ("iosSchluesselNichtAngenommen", Texte.iosSchluesselNichtAngenommen("W1"), ["W1"]),
+            ("zugangBezeichnung", Texte.zugangBezeichnung("W1", "W2"), ["W1", "W2"]),
+        ]
+        #endif
         XCTAssertGreaterThan(faelle.count, 25)   // nicht versehentlich leer
         for (name, text, werte) in faelle {
             XCTAssertFalse(text.isEmpty, name)

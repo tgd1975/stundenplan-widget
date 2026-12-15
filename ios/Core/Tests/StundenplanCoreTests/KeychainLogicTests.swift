@@ -187,12 +187,14 @@ final class KeychainLogicTests: XCTestCase {
         XCTAssertFalse(logic().error(KeychainStatus.decode, fixed: "x").denied)
     }
 
+    #if !os(macOS)   // der Text des iPhones steht nur dort (Texte.swift)
     func testPhoneMessageHasOnlyTheNumber() {
         let e = logic().error(-34018, fixed: "fest")
         XCTAssertEqual(e.message, Texte.iosSchluesselNichtAngenommen("-34018"))
         XCTAssertEqual(e.fixed, "fest")
         XCTAssertEqual(e.status, -34018)
     }
+    #endif
 
     func testMacMessageUsesTheSystemTextAndTheMatchingHelp() {
         let gesperrt = logic(mac: true).error(-25308, fixed: "f")
