@@ -547,6 +547,55 @@ class WorkflowsTest(unittest.TestCase):
         self.assertIn("!inputs.trockenlauf", bedingung)
         self.assertIn("needs.paket.result == 'success'", bedingung)
 
+    def test_store_cli_wird_selbst_geholt_und_geprueft(self):
+        """GU-5, SI-8, SI-10: Statt einer fremden Aktion lädt ein eigener Schritt die msstore-CLI, rechnet die Prüfsumme nach (fester Wert im
+        Workflow) und prüft die Signatur; vorher läuft nichts aus der Datei."""
+        text = (ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8")
+        release = yaml.safe_load(text)
+        self.assertNotIn("microsoft-store-apppublisher", text)
+        self.assertRegex(release["env"]["MSSTORE_CLI_SHA256"], r"^[0-9a-f]{64}$")
+        self.assertRegex(release["env"]["MSSTORE_CLI_VERSION"], r"^v\d+\.\d+\.\d+$")
+        for name in ("store", "store-probe"):
+            holen = [s for s in release["jobs"][name]["steps"] if "msstore_holen.ps1" in s.get("run", "")]
+            self.assertEqual(len(holen), 1, name)
+            self.assertIn("$env:MSSTORE_CLI_SHA256", holen[0]["run"])
+            self.assertIn("$env:MSSTORE_CLI_VERSION", holen[0]["run"])
+            schritte = release["jobs"][name]["steps"]
+            self.assertLess(schritte.index(holen[0]), min(i for i, s in enumerate(schritte) if "store_einreichen.py" in s.get("run", "")), name)
+        skript = (ROOT / "tools" / "ci" / "msstore_holen.ps1").read_text(encoding="utf-8")
+        self.assertIn("https://github.com/microsoft/msstore-cli/releases/download/", skript)
+        self.assertNotIn("http://", skript)
+        self.assertIn("Get-AuthenticodeSignature", skript)
+        self.assertIn("O=Microsoft Corporation", skript)
+        self.assertIn("settings --enableTelemetry false", skript)
+        for verboten in ("Invoke-Expression", "iex ", "-SkipCertificateCheck", "Set-ExecutionPolicy"):
+            self.assertNotIn(verboten, skript)
+        # nichts aus der Datei läuft vor der Prüfsumme: Entpacken und Starten stehen hinter dem Vergleich
+        vergleich = skript.index("-ne $Sha256")
+        for danach in ("Expand-Archive", "& $exe"):
+            self.assertGreater(skript.index(danach), vergleich, danach)
+        self.assertLess(skript.index("throw", vergleich), skript.index("Expand-Archive"))
+
+    def test_fehler_beim_store_paket_haelt_das_release_nicht_auf(self):
+        """GU-5, Grundsatz 5: Das Release läuft auch, wenn der Bau des Store-Pakets scheitert; der Upload verlangt dagegen ein gebautes Paket."""
+        jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))["jobs"]
+        self.assertIn("needs.paket.result == 'failure'", jobs["release"]["if"])
+        self.assertIn("always()", jobs["release"]["if"])
+        self.assertIn("needs.build.result == 'success'", jobs["release"]["if"])     # die Pakete der Plattformen müssen da sein
+        self.assertNotIn("needs.paket.result == 'cancelled'", jobs["release"]["if"])
+        self.assertIn("needs.paket.result == 'success'", jobs["store"]["if"])
+        self.assertNotIn("failure", jobs["store"]["if"])
+
+    def test_ablageort_der_daten_ist_ein_pflichtschritt(self):
+        """GU-5: Weicht der gemessene Ablageort der Daten von der Dokumentation ab, scheitert der Ablauf Windows-Paket (kein continue-on-error)."""
+        jobs = yaml.safe_load((ROOT / ".github" / "workflows" / "windows-paket.yml").read_text(encoding="utf-8"))["jobs"]
+        job = jobs["ablageort"]
+        self.assertNotIn("continue-on-error", job)
+        self.assertEqual(job["needs"], "aktivierung")
+        self.assertIn("always()", job["if"])
+        self.assertIn("ablageort_pruefen.py", yaml.safe_dump(job["steps"]))
+        self.assertTrue(jobs["aktivierung"].get("continue-on-error"), "die Messung selbst bleibt ein Befund")
+
     def test_trockenlauf_veroeffentlicht_nichts(self):
         """GU-5: Release → Run workflow mit Trockenlauf darf auf jedem Branch laufen, weil kein Job mit Tags, Release oder Upload mitläuft."""
         release = yaml.safe_load((ROOT / ".github" / "workflows" / "release.yml").read_text(encoding="utf-8"))

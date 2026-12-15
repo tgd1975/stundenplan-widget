@@ -21,6 +21,12 @@ on:
 permissions:
   contents: read
 
+# Die Store Developer CLI (msstore) in fester Version; tools/ci/msstore_holen.ps1 lädt sie selbst, rechnet die Prüfsumme nach und prüft die
+# Signatur. Die Prüfsumme ist die der Datei MSStoreCLI-win-x64.zip auf der Release-Seite des Herstellers (selbst nachgerechnet).
+env:
+  MSSTORE_CLI_VERSION: v0.4.5
+  MSSTORE_CLI_SHA256: a47aac4fc8e48ea7a46d9ac6e99988a881000eb9750ecdc9632b90cd05389060
+
 # Releases nacheinander: der nächste Plan sieht die Tags des vorigen.
 concurrency:
   group: release
@@ -120,10 +126,12 @@ jobs:
   release:
     name: Release anlegen
     needs: [plan, build, paket]
-    # build ist im Trockenlauf übersprungen, dann läuft dieser Job nicht; „paket“ darf übersprungen sein (keine neue Windows-Version, Identität fehlt)
+    # build ist im Trockenlauf übersprungen, dann läuft dieser Job nicht. „paket“ darf übersprungen sein (keine neue Windows-Version, Identität
+    # fehlt) und auch scheitern: ein Fehler beim Bau des Store-Pakets hält das Release nicht auf (Grundsatz 5, die Prüfsummen laufen dann ohne
+    # Bundle, der Job „store“ lädt nichts hoch); abgebrochen darf es nicht sein.
     if: >-
       always() && github.ref == 'refs/heads/release' && !inputs.trockenlauf && needs.plan.result == 'success' && needs.build.result == 'success'
-      && (needs.paket.result == 'success' || needs.paket.result == 'skipped')
+      && (needs.paket.result == 'success' || needs.paket.result == 'skipped' || needs.paket.result == 'failure')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -141,6 +149,9 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
         with:
           name: release-notizen
+      - name: Hinweis, wenn der Bau des Store-Pakets gescheitert ist
+        if: needs.paket.result == 'failure'
+        run: echo "::warning title=Store-Paket::Der Bau des Pakets für den Microsoft Store ist gescheitert; das Release geht ohne Bundle weiter und der Upload entfällt. Lauf „Windows-Paket“ in diesem Lauf ansehen und mit Re-run failed jobs wiederholen."
       - name: Prüfsummen
         working-directory: dist
         run: sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
@@ -200,10 +211,10 @@ jobs:
         with:
           name: windows-store
           path: store
-      # Die Store Developer CLI in fester Version (Aktion an eine SHA gehängt, wie alle)
-      - uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
-        with:
-          version: v0.4.5
+      # Die Store Developer CLI in fester Version, selbst geladen und geprüft (Prüfsumme und Signatur von Microsoft), keine fremde Aktion
+      - name: Store-CLI holen und prüfen
+        shell: pwsh
+        run: tools/ci/msstore_holen.ps1 -Version $env:MSSTORE_CLI_VERSION -Sha256 $env:MSSTORE_CLI_SHA256 -Ziel "$env:RUNNER_TEMP\msstore"
       - name: Paket einreichen (ohne Secrets wird übersprungen)
         shell: pwsh
         env:
@@ -238,14 +249,9 @@ jobs:
         with:
           name: windows-store
           path: store
-      - uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
-        with:
-          version: v0.4.5
-      - name: Store-CLI
+      - name: Store-CLI holen und prüfen
         shell: pwsh
-        run: |
-          Get-Command msstore | Format-List Source, Version
-          msstore --version
+        run: tools/ci/msstore_holen.ps1 -Version $env:MSSTORE_CLI_VERSION -Sha256 $env:MSSTORE_CLI_SHA256 -Ziel "$env:RUNNER_TEMP\msstore"
       - name: Ohne Secrets wird übersprungen
         shell: pwsh
         run: |

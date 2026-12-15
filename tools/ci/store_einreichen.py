@@ -9,8 +9,11 @@ MSSTORE_TENANT_ID, MSSTORE_CLIENT_ID, MSSTORE_CLIENT_SECRET, MSSTORE_SELLER_ID. 
 - Fehlt eines der vier Secrets (vor der ersten Einreichung von Hand, docs/entwicklung/store.md), meldet das Skript es als Hinweis mit den Namen
   der fehlenden, lädt nichts hoch und endet mit Erfolg: der Release läuft durch. Es fällt auf nichts zurück (kein anderes Paket, keine andere Anmeldung).
 - Sind alle da, scheitert jeder Fehler laut (Exit 1): ein Upload, der nur halb gelang, darf nicht still durchgehen.
-- Zugangsdaten stehen nie in einer Ausgabe: gemeldet werden nur Namen und Befehle ohne Argumente. Die Store-CLI bekommt die Werte, wie von Microsoft
-  vorgesehen, als Argumente von `msstore reconfigure`; GitHub maskiert sie im Protokoll.
+- Zugangsdaten stehen nie in einer Ausgabe: gemeldet werden nur Namen und Befehle ohne Argumente. `msstore reconfigure` kennt keinen anderen Weg als
+  Argumente (laut Microsoft-Doku: --tenantId, --sellerId, --clientId, --clientSecret; weder Umgebungsvariablen noch Standardeingabe noch Datei,
+  nur alternativ ein Zertifikat). Sie stehen deshalb in der Argumentliste des Prozesses, nicht in einer Befehlszeile des Protokolls; der Runner ist
+  eine für diesen Lauf angelegte, danach verworfene Maschine, und GitHub maskiert die Werte im Protokoll.
+- Vor `reconfigure` schaltet es die Telemetrie der CLI aus (`msstore settings --enableTelemetry false`).
 - --trocken: prüft Paket und Secrets und sagt, was geschähe; ruft die CLI nicht auf.
 """
 from __future__ import annotations
@@ -55,6 +58,7 @@ def fehlende(umgebung) -> list[str]:
 def befehle(bundle: Path, umgebung, produkt_id: str) -> list[list[str]]:
     """Die beiden Aufrufe der CLI. Enthält die Secrets als Argumente: nie ausgeben."""
     return [
+        ["msstore", "settings", "--enableTelemetry", "false"],
         ["msstore", "reconfigure", "--tenantId", umgebung["MSSTORE_TENANT_ID"].strip(), "--sellerId", umgebung["MSSTORE_SELLER_ID"].strip(),
          "--clientId", umgebung["MSSTORE_CLIENT_ID"].strip(), "--clientSecret", umgebung["MSSTORE_CLIENT_SECRET"].strip()],
         ["msstore", "publish", str(bundle), "--appId", produkt_id],

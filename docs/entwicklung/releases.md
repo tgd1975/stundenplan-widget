@@ -204,7 +204,7 @@ betroffen ist.
 | Swift (Linux) | `ios/Core/`, `mac/`, `assets/decor/`, `tools/mock_untis.py`, `LICENSE`, `gemeinsam/`, `docs/gestaltung/tokens.json` (Kern und Mac ohne Schlüsselbund und Oberfläche, mit Prüfung des Verweises von mac/ auf den Kern) |
 | Dokumentation | `docs/`, `mkdocs.yml`, `README.md`, `.github/ISSUE_TEMPLATE/geraet.yml`, `tools/test_website.py`, `tools/versionen.py`, `tools/website_bilder.py`, `tools/test_website_bilder.py`, `tools/muster_bild.py` |
 | alle | `.github/workflows/`, `tools/ci_betroffen.py`, `tools/ci/` (Schritte der Workflows) und jede Datei, die hier nicht steht |
-| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/test_gemeinsam_texte.py`, `tools/test_ci_skripte.py`, `tools/test_pr_warten.py`, `tools/test_mac_signieren.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `probe/` (Proben: nur ihr eigener Workflow), `.claude/` (Skills und Agents), `tools/pr_warten.py` |
+| keiner | `*.md` im Wurzelverzeichnis (außer README.md), `.github/ISSUE_TEMPLATE/` (außer geraet.yml), `.gitignore`, `tools/test_versionen.py`, `tools/test_ci_betroffen.py`, `tools/test_gemeinsam_texte.py`, `tools/test_ci_skripte.py`, `tools/test_pr_warten.py`, `tools/test_mac_signieren.py`, `tools/test_store_einreichen.py`, `tools/make_decor.py`, `tools/make_ios_icon.py`, `tools/make_logo.py`, `konzepte/`, `docs/feste/`, `probe/` (Proben: nur ihr eigener Workflow), `.claude/` (Skills und Agents), `tools/pr_warten.py` |
 
 Steht eine Datei in einer Zeile und in „keiner“, gilt der genauere (längere) Eintrag: `docs/feste/` löst
 nichts aus, `docs/` sonst die Dokumentation. `tools/test_ci_betroffen.py` vergleicht diese Tabelle mit
@@ -328,8 +328,18 @@ gibt es die ZIP. Die erste Einreichung und die Zugangsdaten für den Upload: [Mi
   und erst nach dem Anlegen des GitHub-Releases. Der Job läuft im Environment `microsoft-store` (Schutzregel: Freigabe durch den
   Besitzer, nur Branch `release`); nur dort liegen die vier Secrets. `tools/ci/store_einreichen.py` prüft, ob alle Secrets und die
   Produkt-ID da sind; fehlt eines, meldet es das als Hinweis und beendet sich mit Erfolg, es lädt dann nichts hoch und fällt auf
-  nichts zurück. Sonst: `msstore reconfigure`, dann `msstore publish <Bundle> --appId <Produkt-ID>`. Die Store Developer CLI
-  kommt über `microsoft/microsoft-store-apppublisher` (an eine SHA gehängt, wie alle Aktionen) in fester Version.
+  nichts zurück. Sonst: Telemetrie der CLI aus, `msstore reconfigure`, dann `msstore publish <Bundle> --appId <Produkt-ID>`.
+  `msstore reconfigure` nimmt die Zugangsdaten nur als Argumente (keine Umgebungsvariable, keine Standardeingabe, keine Datei); sie stehen in der
+  Argumentliste des Prozesses auf dem für diesen Lauf angelegten Runner und maskiert im Protokoll, nie in einer Befehlszeile der Ausgabe.
+- **Store Developer CLI:** Keine fremde Aktion, sondern `tools/ci/msstore_holen.ps1`. Er lädt `MSStoreCLI-win-x64.zip` der Version aus
+  `MSSTORE_CLI_VERSION` (oben in `release.yml`) von der Release-Seite des Herstellers, rechnet die SHA-256 nach und vergleicht sie mit dem festen
+  Wert `MSSTORE_CLI_SHA256`, prüft die Authenticode-Signatur von `msstore.exe` (gültig, Herausgeber Microsoft Corporation) und bricht bei jeder
+  Abweichung ab; vorher wird nichts aus der Datei ausgeführt. Eine neue Version: ZIP laden, `sha256sum` selbst rechnen, mit der Datei
+  `MSStoreCLI-win-x64.zip.sha256.txt` derselben Release-Seite vergleichen, beide Werte in `release.yml` ändern.
+- **Fehler beim Store-Paket (Grundsatz 5):** Scheitert der Bau im Job `paket`, hält das das Release nicht auf: `release` läuft mit
+  `paket` = gescheitert (eine Warnung nennt es), die Prüfsummen entstehen ohne Bundle, und der Job `Microsoft Store` verlangt ein gebautes Paket
+  und läuft dann nicht. Das Bundle fehlt dann in diesem Release; der Fehler wird in einem neuen Pull Request behoben, das Paket
+  kommt mit dem nächsten Release (zum Prüfen vorher per Trockenlauf).
 - **Trockenlauf:** Release → **Run workflow** mit Haken **Trockenlauf** (von jedem Branch) berechnet den Plan, baut das Store-Paket
   und legt es als Artefakt `windows-store` ab. Er legt kein Tag und kein Release an und lädt nichts hoch; die Jobs `build`,
   `release` und `Microsoft Store` laufen dabei nicht. So entsteht auch das Paket für die erste Einreichung von Hand.
