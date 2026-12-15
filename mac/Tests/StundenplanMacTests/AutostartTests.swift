@@ -41,7 +41,19 @@ final class AutostartTests: XCTestCase {
 
     func testTranslocatedAppIsNotRegistered() throws {
         let a = autostart("/private/var/folders/x/AppTranslocation/123/d/StundenplanWidget.app/Contents/MacOS/StundenplanWidget")
-        XCTAssertThrowsError(try a.set(true))
+        XCTAssertThrowsError(try a.set(true)) { error in
+            XCTAssertEqual((error as? LocalizedError)?.errorDescription, Texte.macAutostartVerschieben)
+        }
         XCTAssertFalse(a.isEnabled)
     }
+
+    #if os(macOS)   // unter Linux gibt es keinen Bibliotheksordner
+    /** Ohne Angaben: der Ordner der Anmeldeobjekte des Benutzers und das laufende Programm – es wird nichts geschrieben. */
+    func testDefaultsPointToTheUsersLaunchAgentsAndTheRunningProgram() {
+        let a = Autostart()
+        XCTAssertEqual(a.directory.lastPathComponent, "LaunchAgents")
+        XCTAssertFalse(a.program.isEmpty)
+        XCTAssertEqual(a.file.deletingLastPathComponent().path, a.directory.path)
+    }
+    #endif
 }

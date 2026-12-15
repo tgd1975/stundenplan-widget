@@ -164,6 +164,93 @@ final class RefresherTests: StoreTestCase {
         XCTAssertEqual(calls.count, 2)
         XCTAssertFalse(r.isLoading)
     }
+
+    // MARK: Sofort laden und Diagnose (GU-11)
+
+    /** Ein neu gespeicherter Zugang wird sofort geladen; eine frühere Ablehnung des Schlüsselbunds gilt nicht mehr. */
+    func testFetchNowLoadsAtOnceAndForgetsAnEarlierRefusal() throws {
+        try store.saveAccount(account(), password: "x")
+        secrets.failure = SecretError(message: "abgelehnt", status: -128, denied: true)
+        let r = refresher()
+        let start = Date()
+        XCTAssertTrue(r.run(force: false, now: start))
+        XCTAssertFalse(r.run(force: false, now: start.addingTimeInterval(86_400)))   // abgelehnt: nicht von selbst erneut
+        secrets.failure = nil
+        answer = { [unowned self] in success(Date()) }
+        let data = try XCTUnwrap(r.fetchNow(account()))
+        XCTAssertEqual(calls, ["x"])
+        XCTAssertEqual(data.error, "")
+        XCTAssertGreaterThan(data.fetchedAt, 0)
+        XCTAssertEqual(store.loadData(account()).fetchedAt, data.fetchedAt)
+    }
+
+    /** Innerhalb der ersten Minute nach einem erfolgreichen Versuch lädt kein automatischer Lauf noch einmal. */
+    func testNoAutomaticFetchWithinAMinuteOfTheLastAttempt() {
+        let now = DateTime(2026, 12, 7, 12, 0).date()
+        let old = AccountData(fetchedAt: 1)
+        XCTAssertFalse(Refresher.due(old, minutes: 30, now: now, lastAttempt: now.addingTimeInterval(-59)))
+        XCTAssertTrue(Refresher.due(old, minutes: 30, now: now, lastAttempt: now.addingTimeInterval(-61)))
+    }
+
+    private func diagnoseText(_ r: Refresher? = nil) -> String {
+        (r ?? refresher()).diagnose(now: DateTime(2026, 12, 7, 12, 0))
+    }
+
+    func testDiagnoseWithoutAccountIsAnEmptyReport() {
+        let text = diagnoseText()
+        XCTAssertTrue(text.contains("\"accounts\": []"), text)
+    }
+
+    /** SI-7: bei gesperrtem Schlüsselbund steht nur der feste Text im Bericht, und es gibt keine Anmeldung. */
+    func testDiagnoseReportsASecretFailureWithTheFixedTextOnly() throws {
+        try store.saveAccount(account(), password: "sehr-geheim-123")
+        secrets.failure = SecretError(message: "gesperrt (Max Muster)", status: -25308, fixed: SecretError.readFailed)
+        let text = diagnoseText()
+        XCTAssertTrue(text.contains("0: " + SecretError.readFailed), text)
+        XCTAssertFalse(text.contains("Max Muster"))
+        XCTAssertFalse(text.contains("sehr-geheim-123"))
+        XCTAssertTrue(text.contains("\"calls\": []"))
+        XCTAssertEqual(calls, [])
+    }
+
+    /** SI-2: ohne gespeichertes Passwort keine Anmeldung, auch nicht für die Diagnose. */
+    func testDiagnoseWithoutPasswordDoesNotLogIn() throws {
+        try store.saveAccount(account(), password: "x")
+        for stored in [nil, ""] {
+            secrets.items["a1"] = stored
+            let text = diagnoseText()
+            XCTAssertTrue(text.contains(Untis.noPassword.report), text)
+            XCTAssertTrue(text.contains("\"calls\": []"))
+        }
+    }
+
+    /** SI-5: kein http:// – auch nicht für die Diagnose. */
+    func testDiagnoseRefusesPlainHttp() throws {
+        var acc = account()
+        acc.server = "http://\(MockDaten.server)"
+        try store.updateConfig { $0.accounts = [acc] }
+        secrets.items["a1"] = "x"
+        let text = diagnoseText()
+        XCTAssertTrue(text.contains("Nur https://"), text)
+        XCTAssertTrue(text.contains("\"calls\": []"))
+    }
+
+    /** Eine fremde Ausnahme beim Lesen des Schlüsselbunds: nur der Typ im Bericht (SI-7), der Rest im Protokoll. */
+    func testDiagnoseReportsAForeignErrorByItsTypeOnly() throws {
+        struct Fremd: Error, CustomStringConvertible { var description: String { "Max Muster geheim" } }
+        final class Werfend: SecretStore {
+            func set(_ password: String, for id: String) throws {}
+            func get(_ id: String) throws -> String? { throw Fremd() }
+            func remove(_ id: String) throws {}
+        }
+        let own = try Store(dir: dir, secrets: Werfend())
+        try own.updateConfig { $0.accounts = [self.account()] }
+        let text = diagnoseText(Refresher(store: own))
+        XCTAssertTrue(text.contains(Diagnose.foreignReport(Fremd())), text)
+        XCTAssertTrue(text.contains("Fremd"))
+        XCTAssertFalse(text.contains("Max Muster"))
+        XCTAssertFalse(text.contains("geheim"))
+    }
 }
 
 /** Gegen tools/mock_untis.py; läuft nur mit STUNDENPLAN_MOCK=http://127.0.0.1:8765. */

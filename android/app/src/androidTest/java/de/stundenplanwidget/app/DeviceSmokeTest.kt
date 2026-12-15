@@ -85,10 +85,12 @@ class DeviceSmokeTest {
             a.findViewById<EditText>(R.id.password)!!.setText("geheim")
             a.findViewById<Button>(R.id.test)!!.performClick()
         }
+        // Jede Antwort nach „Verbinde …“ ist ein Ergebnis, auch „Keine Verbindung zu …“ – sonst wartet der Test bis zur Zeitüberschreitung
+        // und meldet nicht, was die App gezeigt hat. Dass der Emulator den Mock schon erreicht, stellt tools/ci/emulator_netz.sh vorher sicher.
         val status = waitFor(45_000) {
             var t = ""
             scenario.onActivity { t = it.findViewById<TextView>(R.id.status)!!.text.toString() }
-            t.takeIf { it.startsWith("Verbindung OK") || it.contains("Fehler") || it.contains("nicht") && !it.startsWith("Verbinde") }
+            t.takeIf { it.isNotEmpty() && !it.startsWith("Verbinde") }
         }
         assertTrue(status, status.startsWith("Verbindung OK"))
         assertTrue(status, status.contains("Mia Muster"))

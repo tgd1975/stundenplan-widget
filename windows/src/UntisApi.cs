@@ -389,11 +389,18 @@ namespace StundenplanWidget
         /// extraUrls: nur für Tests (Mock-Server), vor den echten Adressen.
         public static List<SchoolInfo> SearchSchools(string query, params string[] extraUrls)
         {
-            string q = (query ?? "").Trim();
-            if (q.Length < 3) throw new UntisException(-6003, Texte.FehlerSucheZuKurz);
             var urls = new List<string>(extraUrls);
             urls.Add("https://schoolsearch.webuntis.com/schoolquery2");
             urls.Add("https://mobile.webuntis.com/ms/schoolquery2");
+            return SearchSchoolsAt(query, urls);
+        }
+
+        /// Die Suche bei genau diesen Adressen, der Reihe nach (ein Fehler des Servers lässt die nächste versuchen). So lassen sich die
+        /// Fehlerwege ohne das Netz prüfen; SI-5 gilt unverändert: `Http` lehnt jede Adresse ohne https:// ab.
+        internal static List<SchoolInfo> SearchSchoolsAt(string query, IEnumerable<string> urls)
+        {
+            string q = (query ?? "").Trim();
+            if (q.Length < 3) throw new UntisException(-6003, Texte.FehlerSucheZuKurz);
             var body = new Dictionary<string, object>();
             body["id"] = "wu_schulsuche-" + DateTime.UtcNow.Ticks;
             body["method"] = "searchSchool";

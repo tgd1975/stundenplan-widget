@@ -1,8 +1,10 @@
 # Testabdeckung als Pflicht
 
-Stand 2026-12-15, **in Umsetzung** (GU-3, Pull Request #189): Gemessen wird in der CI, die Pflicht gilt. Entschieden
+Stand 2026-12-15, **umgesetzt** (GU-3, Pull Request #189, und GU-11, Pull Request #197): Gemessen wird in der CI, die Pflicht
+gilt, die Lücken sind geschlossen und die Zielwerte nach TCS-2 erreicht (Tabelle unter „Messwerte“, Reste dort benannt). Entschieden
 am 2026-12-14 (GUE-4 in [gesamt.md](gesamt.md)): Ratsche und 90 % für neuen Code, Zielwerte nach TCS-2, Windows von
-Anfang an dabei (TC-5 und TCE-4 entfallen). Offen ist nur GU-11 (Lücken schließen).
+Anfang an dabei (TC-5 und TCE-4 entfallen). Zu GU-11 kam eine dritte Pflicht dazu: Sicherheitsrelevantes (Liste `sicherheit` in
+`tools/ci/abdeckung.json`) muss zu 100 % der Zeilen gedeckt sein.
 
 **Reihenfolge, Zuschnitt der Schritte und die Entscheidungen vom 2026-12-14 stehen in [gesamt.md](gesamt.md)** (Gesamtumsetzung); dieses Konzept bleibt als Begründung stehen.
 
@@ -53,7 +55,7 @@ Pflicht werden. Bis GU-3 wurde sie nirgends gemessen; seitdem misst die CI (Absc
 | Code | Ziel |
 | --- | --- |
 | Regeln und Daten (`Rules`, `Present`, `Parse`, Untis-Abruf, Feste, Anordnung) | 95–100 % |
-| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Entscheidungszweige |
+| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Zeilen (Pflicht); Zweige je Datei erreicht, noch ohne Pflicht |
 | Oberflächen und Systemanbindung (WinForms, SwiftUI, Compose, Conky, Keychain, DPAPI) | 60–70 %, der Rest über die Bildtests |
 
 Nicht empfohlen: sofort 100 % überall. Oberflächen und Systemanbindung laufen in der CI nicht, Ausschlusslisten
@@ -114,8 +116,8 @@ in `tools/ci/abdeckung.json` (Ausnahmen mit Grund); die Regeln für Mitwirkende 
   Regie nach GU-3: wie bei den anderen Plattformen, sonst blockierte die 90-%-Regel jede Änderung an WinForms-Code und die
   Plattformen maßen ungleich), Hilfsskripte, der Mock-Server als
   eigener Prozess und die Android-Klassen, die nur die Geräte-Tests des Emulators ausführen (je Android-Version eine eigene
-  Instrumentierung, zu teuer für die Pflichtprüfung; darunter `Crypto.kt` und `Config.kt` – der Schlüsselspeicher ist damit unter
-  Android noch nicht gemessen, das Ziel „100 % der Zweige“ ist ein Fall für GU-11); `ios/App`, `ios/Widgets` und die AppKit-Dateien
+  Instrumentierung, zu teuer für die Pflichtprüfung; darunter `Crypto.kt`, nur noch die Aufrufe des Android-Keystores – die
+  Entscheidungen des Passwortspeichers stehen seit GU-11 in `PasswordBox.kt`, laufen auf der JVM und sind bei 100 % der Zeilen und Zweige); `ios/App`, `ios/Widgets` und die AppKit-Dateien
   des Mac, die erst die Apple-Jobs nach dem Merge übersetzen. Unterprozesse misst coverage.py hier nicht. Verzweigungen
   (Zweigabdeckung) zählt die Pflicht noch nicht, nur Zeilen.
 - **Probe vor dem ersten Merge:** Vor dem ersten Merge gibt es noch keinen Vergleichswert von `main`; die Ablehnung durch Ratsche
@@ -124,13 +126,30 @@ in `tools/ci/abdeckung.json` (Ausnahmen mit Grund); die Regeln für Mitwirkende 
 
 ### Messwerte (TC-1)
 
-Stand des Laufs auf dem Branch von #189 (Zeilen je Modul; je Plattform die Summe der gemessenen Dateien, ohne die
-Ausnahmen). Die Zielwerte nach Art des Codes (TCS-2) erreicht erst GU-11; Android, Windows und Linux sind bei Regeln und Daten
-meist schon darüber, die Oberflächen darunter.
+Stand nach GU-11 (Lauf des Pull Requests #197; Zeilen je Modul; je Plattform die Summe der gemessenen Dateien, ohne die
+Ausnahmen). Vorher war es der Stand des Laufs auf `main` am 2026-12-15 (Pull Request #189 mit GU-3):
+
+| Plattform | vorher (main, Lauf 49486907862) | nachher (GU-11, Pull Request #197) | Dateien unter 95 % |
+|---|---:|---:|---|
+| Android (Kotlin) | 94,3 % (1933) | 97,0 % (1965) | Themes.kt |
+| iPhone-Kern (Swift) | 93,8 % (3809) | 98,2 % (3833) | – |
+| Linux (Python) | 90,7 % (4270) | 96,4 % (4270) | stundenplan.py, widgets.py |
+| Mac (Swift) | 97,1 % (478) | 97,7 % (478) | Autostart.swift |
+| Werkzeuge (Python) | 89,9 % (1992) | 92,4 % (2475) | bilder_holen.py, eigener_xvfb.py, ios_fotos.py, lint_pruefen.py, gemeinsam_texte.py, pr_warten.py, website_bilder.py |
+| Windows (C#) | 96,6 % (3631) | 98,0 % (3650) | AboutInfo.cs |
+
+Die Zielwerte nach TCS-2 sind erreicht (Oberflächen: über die Ausnahmeliste mit Grund (GU-3)): Regeln und Daten liegen bei allen Plattformen über 95 % (Linux `untis.py`, `abruf.py`,
+`schluessel.py`, `texte.py` 100 %; Android `Fetch.kt` 99,5 %; iPhone-Kern alle Dateien über 95 %; Windows alles außer
+`AboutInfo.cs` über 95 %); Sicherheitsrelevantes steht in der Liste `sicherheit` (100 % der Zeilen, Pflicht), Oberflächen und
+Systemanbindung liegen bei 63–90 % (Android `Themes.kt` 63 %, Linux `stundenplan.py` 84 % und `widgets.py` 89 %, Windows
+`AboutInfo.cs` 93 % mit dem Start des Browsers, Mac `Autostart.swift` 91 % mit den Vorgaben des Bibliotheksordners). Die
+Werkzeuge (Python) gehören zu keiner Art in TCS-2: Das Skript von GU-11 hat `gemeinsam.py` aus der Ausnahmeliste geholt (99 %); sieben
+Hilfsskripte der CI liegen noch unter 95 % (`pr_warten.py` 75 %, `website_bilder.py` 59 %, `ios_fotos.py` 56 %), ein Wunsch, kein Ziel.
 
 | Plattform | Modul | Zeilen | Abdeckung |
 |---|---|---:|---:|
-| **Android (Kotlin)** | **gesamt** | **1933** | **94,3 %** |
+| **Android (Kotlin)** | **gesamt** | **1965** | **97,0 %** |
+| Android (Kotlin) | `android/app/src/main/java/de/stundenplanwidget/app/Config.kt` | 23 | 100,0 % |
 | Android (Kotlin) | `android/app/src/main/java/de/stundenplanwidget/app/SessionLock.kt` | 8 | 100,0 % |
 | Android (Kotlin) | `android/app/src/main/java/de/stundenplanwidget/app/Themes.kt` | 84 | 63,1 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/CacheJson.kt` | 74 | 100,0 % |
@@ -138,19 +157,20 @@ meist schon darüber, die Oberflächen darunter.
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/ErrorReport.kt` | 15 | 100,0 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/ExactJson.kt` | 62 | 96,8 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Feste.kt` | 135 | 97,0 % |
-| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Fetch.kt` | 210 | 91,4 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Fetch.kt` | 210 | 99,5 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Http.kt` | 85 | 97,6 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Links.kt` | 15 | 100,0 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Model.kt` | 110 | 100,0 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Parse.kt` | 140 | 97,9 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/PasswordBox.kt` | 9 | 100,0 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Present.kt` | 357 | 98,0 % |
-| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Refresh.kt` | 13 | 84,6 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Refresh.kt` | 13 | 100,0 % |
 | Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Rules.kt` | 293 | 98,6 % |
-| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Section.kt` | 9 | 88,9 % |
-| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Session.kt` | 121 | 95,9 % |
-| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt` | 92 | 69,6 % |
-| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Tls.kt` | 14 | 85,7 % |
-| **iPhone-Kern (Swift)** | **gesamt** | **3618** | **93,5 %** |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Section.kt` | 9 | 100,0 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Session.kt` | 121 | 97,5 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Texte.kt` | 92 | 100,0 % |
+| Android (Kotlin) | `android/core/src/main/kotlin/de/stundenplanwidget/app/core/Tls.kt` | 14 | 100,0 % |
+| **iPhone-Kern (Swift)** | **gesamt** | **3833** | **98,2 %** |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Account.swift` | 27 | 96,3 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/AccountForm.swift` | 73 | 97,3 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/AppInfo.swift` | 35 | 100,0 % |
@@ -160,73 +180,82 @@ meist schon darüber, die Oberflächen darunter.
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Diagnose.swift` | 333 | 97,9 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/EntryTimes.swift` | 21 | 100,0 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Feste.swift` | 188 | 98,9 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/JSON.swift` | 235 | 94,9 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/JSON.swift` | 235 | 99,1 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Lock.swift` | 152 | 97,4 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Model.swift` | 105 | 98,1 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/NextLesson.swift` | 120 | 93,3 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Parse.swift` | 204 | 92,2 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/NextLesson.swift` | 120 | 99,2 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Parse.swift` | 188 | 100,0 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Present.swift` | 447 | 99,6 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/PrivateFiles.swift` | 57 | 96,5 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Refresher.swift` | 152 | 84,9 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Rules.swift` | 312 | 96,2 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/SafeFile.swift` | 33 | 93,9 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Secrets.swift` | 15 | 13,3 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Refresher.swift` | 152 | 98,7 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Rules.swift` | 330 | 96,4 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/SafeFile.swift` | 33 | 100,0 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Secrets.swift` | 55 | 100,0 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Sessions.swift` | 44 | 100,0 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Settings.swift` | 36 | 91,7 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Texte.swift` | 276 | 67,4 % |
-| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Tokens.swift` | 34 | 79,4 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Settings.swift` | 36 | 100,0 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Texte.swift` | 297 | 100,0 % |
+| iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Tokens.swift` | 34 | 100,0 % |
 | iPhone-Kern (Swift) | `ios/Core/Sources/StundenplanCore/Untis.swift` | 592 | 95,3 % |
-| **Linux (Python)** | **gesamt** | **4256** | **90,7 %** |
-| Linux (Python) | `linux/abruf.py` | 108 | 94,4 % |
-| Linux (Python) | `linux/bildschirm.py` | 67 | 98,5 % |
+| **Linux (Python)** | **gesamt** | **4270** | **96,4 %** |
+| Linux (Python) | `linux/abruf.py` | 108 | 100,0 % |
+| Linux (Python) | `linux/bildschirm.py` | 67 | 100,0 % |
 | Linux (Python) | `linux/conky.py` | 668 | 96,9 % |
 | Linux (Python) | `linux/diagnose.py` | 81 | 100,0 % |
 | Linux (Python) | `linux/feste.py` | 144 | 100,0 % |
-| Linux (Python) | `linux/konfig.py` | 275 | 96,7 % |
-| Linux (Python) | `linux/schluessel.py` | 166 | 96,4 % |
-| Linux (Python) | `linux/stundenplan.py` | 429 | 52,7 % |
-| Linux (Python) | `linux/texte.py` | 596 | 94,1 % |
-| Linux (Python) | `linux/untis.py` | 1135 | 95,5 % |
-| Linux (Python) | `linux/widgets.py` | 587 | 89,1 % |
-| **Mac (Swift)** | **gesamt** | **342** | **96,2 %** |
-| Mac (Swift) | `mac/Sources/StundenplanMac/Arrangement.swift` | 59 | 100,0 % |
-| Mac (Swift) | `mac/Sources/StundenplanMac/Autostart.swift` | 33 | 81,8 % |
-| Mac (Swift) | `mac/Sources/StundenplanMac/Board.swift` | 98 | 95,9 % |
+| Linux (Python) | `linux/konfig.py` | 275 | 99,3 % |
+| Linux (Python) | `linux/schluessel.py` | 166 | 100,0 % |
+| Linux (Python) | `linux/stundenplan.py` | 429 | 84,4 % |
+| Linux (Python) | `linux/texte.py` | 596 | 100,0 % |
+| Linux (Python) | `linux/untis.py` | 1149 | 100,0 % |
+| Linux (Python) | `linux/widgets.py` | 587 | 89,4 % |
+| **Mac (Swift)** | **gesamt** | **478** | **97,7 %** |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Arrangement.swift` | 65 | 100,0 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Autostart.swift` | 33 | 90,9 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Board.swift` | 102 | 96,1 % |
 | Mac (Swift) | `mac/Sources/StundenplanMac/DemoMode.swift` | 12 | 100,0 % |
-| Mac (Swift) | `mac/Sources/StundenplanMac/Placement.swift` | 41 | 100,0 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Groesse.swift` | 30 | 100,0 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Monitors.swift` | 78 | 98,7 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Placement.swift` | 47 | 100,0 % |
 | Mac (Swift) | `mac/Sources/StundenplanMac/StartFehler.swift` | 3 | 100,0 % |
-| Mac (Swift) | `mac/Sources/StundenplanMac/Store.swift` | 96 | 96,9 % |
-| **Werkzeuge (Python)** | **gesamt** | **1883** | **89,4 %** |
-| Werkzeuge (Python) | `tools/ci/abdeckung.py` | 329 | 99,4 % |
+| Mac (Swift) | `mac/Sources/StundenplanMac/Store.swift` | 108 | 97,2 % |
+| **Werkzeuge (Python)** | **gesamt** | **2475** | **92,4 %** |
+| Werkzeuge (Python) | `tools/ci/abdeckung.py` | 342 | 99,4 % |
 | Werkzeuge (Python) | `tools/ci/bilder_holen.py` | 80 | 86,2 % |
 | Werkzeuge (Python) | `tools/ci/eigener_xvfb.py` | 41 | 87,8 % |
 | Werkzeuge (Python) | `tools/ci/instrument_pruefen.py` | 103 | 98,1 % |
 | Werkzeuge (Python) | `tools/ci/ios_fotos.py` | 36 | 55,6 % |
 | Werkzeuge (Python) | `tools/ci/lint_pruefen.py` | 31 | 87,1 % |
+| Werkzeuge (Python) | `tools/ci/sperrbildschirm_pruefen.py` | 109 | 99,1 % |
+| Werkzeuge (Python) | `tools/ci/store_einreichen.py` | 69 | 98,6 % |
 | Werkzeuge (Python) | `tools/ci_betroffen.py` | 86 | 98,8 % |
+| Werkzeuge (Python) | `tools/gemeinsam.py` | 366 | 99,2 % |
 | Werkzeuge (Python) | `tools/gemeinsam_texte.py` | 566 | 92,6 % |
 | Werkzeuge (Python) | `tools/pr_warten.py` | 142 | 75,4 % |
-| Werkzeuge (Python) | `tools/versionen.py` | 340 | 91,5 % |
+| Werkzeuge (Python) | `tools/versionen.py` | 375 | 96,5 % |
 | Werkzeuge (Python) | `tools/website_bilder.py` | 129 | 58,9 % |
-| **Windows (C#)** | **gesamt** | **3237** | **96,1 %** |
+| **Windows (C#)** | **gesamt** | **3650** | **98,0 %** |
 | Windows (C#) | `windows/src/AboutInfo.cs` | 44 | 93,2 % |
-| Windows (C#) | `windows/src/Cache.cs` | 19 | 78,9 % |
-| Windows (C#) | `windows/src/Config.cs` | 260 | 95,0 % |
-| Windows (C#) | `windows/src/Diagnose.cs` | 187 | 93,6 % |
+| Windows (C#) | `windows/src/Cache.cs` | 19 | 100,0 % |
+| Windows (C#) | `windows/src/Config.cs` | 261 | 95,0 % |
+| Windows (C#) | `windows/src/Diagnose.cs` | 187 | 100,0 % |
 | Windows (C#) | `windows/src/Feste.cs` | 150 | 99,3 % |
 | Windows (C#) | `windows/src/Fetch.cs` | 78 | 97,4 % |
+| Windows (C#) | `windows/src/Karten.cs` | 230 | 99,6 % |
+| Windows (C#) | `windows/src/KartenBild.cs` | 49 | 100,0 % |
+| Windows (C#) | `windows/src/KartenDienst.cs` | 62 | 100,0 % |
 | Windows (C#) | `windows/src/Layout.cs` | 89 | 100,0 % |
-| Windows (C#) | `windows/src/Logic.cs` | 473 | 98,7 % |
+| Windows (C#) | `windows/src/Logic.cs` | 489 | 98,8 % |
 | Windows (C#) | `windows/src/Model.cs` | 281 | 96,1 % |
-| Windows (C#) | `windows/src/Painter.cs` | 387 | 97,2 % |
+| Windows (C#) | `windows/src/Painter.cs` | 417 | 97,4 % |
 | Windows (C#) | `windows/src/Palette.cs` | 35 | 100,0 % |
 | Windows (C#) | `windows/src/Parse.cs` | 147 | 100,0 % |
-| Windows (C#) | `windows/src/Present.cs` | 323 | 98,5 % |
-| Windows (C#) | `windows/src/RawJson.cs` | 89 | 92,1 % |
+| Windows (C#) | `windows/src/Present.cs` | 345 | 98,6 % |
+| Windows (C#) | `windows/src/RawJson.cs` | 89 | 100,0 % |
 | Windows (C#) | `windows/src/Refresh.cs` | 11 | 100,0 % |
 | Windows (C#) | `windows/src/Secrets.cs` | 17 | 100,0 % |
 | Windows (C#) | `windows/src/SessionLock.cs` | 10 | 100,0 % |
-| Windows (C#) | `windows/src/Texte.cs` | 88 | 76,1 % |
-| Windows (C#) | `windows/src/UntisApi.cs` | 295 | 94,2 % |
+| Windows (C#) | `windows/src/Texte.cs` | 90 | 100,0 % |
+| Windows (C#) | `windows/src/UntisApi.cs` | 296 | 97,3 % |
 | Windows (C#) | `windows/src/UntisSession.cs` | 254 | 95,3 % |
 
 ### Lücken aus RFB-45
@@ -236,10 +265,12 @@ iPhone-Kern und Windows der Rückfall der Hausübungen (`homeworkRest`), die Neu
 -7004 und -8507, `getClassregEvents` und der Rückfall des Klassenbuchs (`classregWeb`, `classreg`), eine ausfallende
 Mitteilungsquelle (`messagesRest`, `news`), Einträge mit `deleted` (`examsDeleted`), kaputte Antworten, leere Namen
 (`namenLeer`), ungültige Daten (`ungueltigesDatum`) und der Jahreswechsel und die Ramadan-Termine (`gemeinsam/faelle/`, alle
-Plattformen). Unter Linux sind `homework_view`, `exams_view` und `day_label` vollständig gedeckt. Offen in der Messung: die
-Lücken stehen je Datei in der Tabelle (Linux `untis.py` 95,5 %, Android `Fetch.kt` 91 %); GU-11 schließt sie. Der Mac teilt den
-Kern mit dem iPhone und hat keine eigenen Abrufpfade. Nicht einzeln nachgeprüft: ob jeder der Fälle eine Behauptung prüft
-statt nur aufzurufen.
+Plattformen). Unter Linux sind `homework_view`, `exams_view` und `day_label` vollständig gedeckt. Mit GU-11 geschlossen: Linux
+`untis.py` 100 %, Android `Fetch.kt` 99,5 %, iPhone-Kern `Untis.swift` 95 %, Windows `UntisApi.cs` 97 %. Der Mac teilt den Kern mit
+dem iPhone und hat keine eigenen Abrufpfade. Nachgeprüft (Stichprobe Linux, Android, iPhone-Kern: Rückfall der Hausübungen bei
+400/403/404/405 und ohne Rückfall bei 5xx, Neuanmeldung nach 401 genau einmal je Sitzung, kürzerer Zeitraum bei -7004 und
+-8507 bis null, `getClassregEvents` ohne Element, `namenLeer`, `examsDeleted`): Jeder dieser Fälle prüft eine Behauptung
+(Fehlerliste leer oder mit festem Text, Zahl der Einträge, Reihenfolge der Aufrufe im Protokoll des Mocks), keiner ruft nur auf.
 
 ## Entscheidungen
 
@@ -254,6 +285,9 @@ Anfang an dabei, TCE-2 Zielwerte wie in TCS-2 (Annahme). Die Fragen vom 2026-12-
 
 ## Offen
 
-- Zweigabdeckung für Sicherheitsrelevantes (Ziel 100 % der Zweige): die Werkzeuge liefern sie, die Pflicht zählt noch Zeilen (GU-11).
+- Zweigabdeckung für Sicherheitsrelevantes (Ziel 100 % der Zweige): erreicht ist sie je Datei (Linux `schluessel.py`, Kotlin
+  `PasswordBox.kt` mit 8 von 8 Zweigen, Swift `KeychainLogic`, Windows `Secrets.cs`), die Pflicht zählt aber Zeilen: 100 % der Zeilen
+  für die Dateien der Liste `sicherheit`. Eine Pflicht für Zweige bräuchte je Plattform eine Auswertung der Zweige im Bericht
+  (`abdeckung.py` liest bisher nur Zeilen); sie ist nicht gebaut.
 - Ob die Bildtests und die gemeinsamen Fälle (`gemeinsam/faelle`) in die Abdeckung der Plattformen einfließen
   oder getrennt geführt werden.

@@ -248,7 +248,6 @@ partial class T
         Check("Adresse: ein Zugang mit http:// führt nicht zu http (SI-5)", KartenDienst.Adresse(new List<Kid> { kaputt }).StartsWith("https://") && !KartenDienst.Adresse(new List<Kid> { kaputt }).Contains("unsicher"), KartenDienst.Adresse(new List<Kid> { kaputt }));
     }
 
-#if !NUR_KERN   // zeichnet Bilder (KartenBilder.cs), das gibt es im Kern allein nicht
     /// Die kleine Karte steht auch am Sperrbildschirm (SBE-5), wo sie jeder sieht, der das Gerät in die Hand nimmt: Fehler nur als kurzer Satz
     /// ohne Einzelheiten, bei mehreren Kindern immer der Vorname, der Stand erst ab dem Vortag (wie Lock.swift am iPhone, GU-5).
     static void KartenKleinSperrbildschirm()
@@ -279,6 +278,7 @@ partial class T
                   && !k.Blocks.Exists(b => b.Error.Length > 0), string.Join("|", k.Errors.ToArray()));
             Check("Karte klein " + art + ": Fehlersatz im Text für die Sprachausgabe", alles.Contains(Texte.SperrFehler), "");
         }
+#if !NUR_KERN   // zeichnet (System.Drawing): im Kern-Lauf ohne Windows entfällt es
         // Bilder der kleinen Karte mit Fehler und zwei Kindern (hell und dunkel) für die Durchsicht: Artefakt „windows-karten-klein“ des Ablaufs Windows-Paket
         string bilderDir = Environment.GetEnvironmentVariable("STUNDENPLAN_KLEINBILDER");
         if (!string.IsNullOrEmpty(bilderDir)) System.IO.Directory.CreateDirectory(bilderDir);
@@ -311,6 +311,7 @@ partial class T
             byte[] png = bild.Zeichne(board, def, z, true, KartenZeit);
             Check("Bild Karte klein NaechsteStunde mit Fehler bei zu wenig Höhe: die Fehlerzeile bleibt weg, der Inhalt hat Vorrang", png.Length > 1000 && bild.FehlerWeg, bild.Gezeigt + " gezeigt, " + bild.Fehlen + " fehlen, Fehlerzeile weg: " + bild.FehlerWeg);
         }
+#endif
         var mittel = bauen("Tests", "medium");
         Check("Karte mittel: Fehler weiter mit Einzelheiten (nur klein ist knapp)", mittel.Errors.Exists(e => e.Contains("zweitkonto-benutzer")) || Karten.AltText(mittel).Contains("Einzelheit"), string.Join("|", mittel.Errors.ToArray()));
         // ohne Fehler kein Satz
@@ -334,13 +335,14 @@ partial class T
         Check("Stand klein: heute fällt weg", bauen("NaechsteStunde", "small").Status == "", bauen("NaechsteStunde", "small").Status);
         board.States["a1"].FetchedAt = new DateTime(2026, 11, 8, 16, 30, 0); board.States["a2"].FetchedAt = KartenZeit;
         Check("Stand klein: von gestern „Stand gestern 16:30“", bauen("NaechsteStunde", "small").Status == Texte.StatusStandGestern("16:30"), bauen("NaechsteStunde", "small").Status);
+#if !NUR_KERN
         kleinBild("NaechsteStunde", "stand-gestern", "mit Stand von gestern");
+#endif
         board.States["a1"].FetchedAt = new DateTime(2026, 11, 6, 8, 5, 0);
         Check("Stand klein: früher mit Datum und Zeit", bauen("Tests", "small").Status == Texte.StatusStand("06.11. 08:05"), bauen("Tests", "small").Status);
         Check("Stand klein: der älteste Abruf zählt, der Stand steht auch in Stundenplan und Hausübungen", bauen("Stundenplan", "small").Status.Length > 0 && bauen("Hausuebungen", "small").Status.Length > 0, "");
         Check("Stand mittel: wie bisher immer", bauen("NaechsteStunde", "medium").Status == Texte.StatusStand("06.11. 08:05"), bauen("NaechsteStunde", "medium").Status);
     }
-#endif
 
     static void KartenInhalt()
     {

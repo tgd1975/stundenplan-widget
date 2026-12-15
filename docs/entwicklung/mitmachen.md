@@ -33,10 +33,15 @@ anonymisierte Diagnose-Datei (Knopf „Diagnose erstellen …“ in der Info der
 ## Abdeckung
 
 Die CI misst auf jeder Plattform, welche Zeilen die Tests ausführen, und zeigt die Zahl je Modul (je Quelldatei) im Job
-„Abdeckung“ des Laufs. Zwei Regeln sind Pflicht und gehören zur Prüfung **CI**; sie schlägt fehl, wenn
+„Abdeckung“ des Laufs. Drei Regeln sind Pflicht und gehören zur Prüfung **CI**; sie schlägt fehl, wenn
 
 1. **Ratsche:** die Abdeckung eines Moduls gegenüber `main` sinkt (Messrauschen unter 0,05 Prozentpunkten zählt nicht), oder
-2. **neuer Code:** weniger als **90 %** der neuen und geänderten Zeilen einer Plattform von Tests ausgeführt werden.
+2. **neuer Code:** weniger als **90 %** der neuen und geänderten Zeilen einer Plattform von Tests ausgeführt werden, oder
+3. **Sicherheitsrelevantes:** eine Datei aus der Liste `sicherheit` in `tools/ci/abdeckung.json` (der Schlüsselspeicher je
+   Plattform) nicht zu **100 %** gedeckt ist – auch ohne Vergleichswert. Was nur auf Apple, im Android-Keystore oder unter
+   Windows läuft, steht als dünner Rest in einer eigenen Datei; die Entscheidungen (welcher Status heißt „nicht gefunden“, wann
+   wird nichts gespeichert, welcher Text kommt in den Bericht) stecken in Code, den die CI ohne das System ausführt
+   (`PasswordBox.kt`, `KeychainLogic` in `Secrets.swift`).
 
 Alte Lücken blockieren nie – wer eine Datei anfasst, muss nur das Neue und das, was die Quote senken würde, abdecken.
 Der Vergleichswert ist die Messung des letzten Laufs auf `main`; gibt es keine (erster Lauf), fällt nur die Ratsche weg.
@@ -59,12 +64,12 @@ in die Liste `senkungen` derselben Datei – für diesen einen Pull Request; dan
 umbenannte oder verschobene Datei zählt als neu: ohne Vergleichswert, aber mit 90 % für alle ihre Zeilen.
 
 **Zielwerte** nach Art des Codes (Konzept `konzepte/offen/abdeckung.md`, TCS-2); die Pflicht oben ist die Untergrenze, die
-Ziele erreicht ein eigener Schritt (GU-11):
+Ziele erreichte der Schritt GU-11, die Liste `sicherheit` hält das erste davon fest:
 
 | Code | Ziel |
 |---|---|
 | Regeln und Daten (`Rules`, `Present`, `Parse`, Untis-Abruf, Feste, Anordnung) | 95–100 % |
-| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Entscheidungszweige |
+| Sicherheitsrelevantes (Schlüsselspeicher, nur HTTPS, Rückfälle) | 100 % der Zeilen (Pflicht); Zweige je Datei erreicht, noch ohne Pflicht |
 | Oberflächen und Systemanbindung (WinForms, SwiftUI, Compose, Conky, Keychain, DPAPI) | 60–70 %, der Rest über die Bildtests |
 
 Lokal messen: [Bauen und Testen](bauen.md#abdeckung-messen).

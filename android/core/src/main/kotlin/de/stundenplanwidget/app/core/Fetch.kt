@@ -13,7 +13,8 @@ import java.time.LocalDate
  * - alt       /WebUntis/api/...               Rückfall für Hausübungen/Tests, Abwesenheiten, Nachrichten des Tages
  */
 object Untis {
-    fun searchSchools(query: String, extraUrls: List<String> = emptyList()): List<SchoolInfo> {
+    /** [baseUrls] sind die Adressen der Schulsuche (nur die Tests setzen sie, damit ein Fehlschlag nie ins Internet geht). */
+    fun searchSchools(query: String, extraUrls: List<String> = emptyList(), baseUrls: List<String> = Http.SEARCH_URLS): List<SchoolInfo> {
         val q = query.trim()
         if (q.length < 3) throw UntisException(-6003, Texte.fehlerSucheZuKurz)
         val body = JSONObject()
@@ -23,7 +24,7 @@ object Untis {
             .put("jsonrpc", "2.0")
             .toString().toByteArray(Charsets.UTF_8)
         var last: UntisException? = null
-        for (url in extraUrls + Http.SEARCH_URLS) {
+        for (url in extraUrls + baseUrls) {
             try {
                 val (status, text) = Http.http("POST", url, mapOf("Content-Type" to "application/json", "Accept" to "application/json"), body)
                 val root = Http.json(text, "Schulsuche") as? JSONObject ?: throw UntisException(0, Texte.fehlerUnerwartet("Schulsuche"))

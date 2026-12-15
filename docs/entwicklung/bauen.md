@@ -368,3 +368,10 @@ uv run tools/website_bilder.py chanukka  # ein anderes Design
 Die PNGs liegen zuerst in `android/app/build/bilder/`. Die CI erzeugt sie im Emulator (Android 15) als Artefakt
 `android-bilder` (Workflow `bilder.yml` auf `main`, bei Android-Änderungen auch im Pull Request); der Pages-Bau legt sie
 auf die Website ab ([Website, Abschnitt Bilder](website.md#bilder)).
+
+**Netz im Emulator (Android 15):** Der Emulator meldet „Boot completed“, bevor sein Netz zum Rechner (`10.0.2.2`) steht (1 bis 10 s),
+und hat zwei Schnittstellen im selben Netz (`eth0` 10.0.2.15, `wlan0` 10.0.2.16; die App nutzt das WLAN). Die Läufe warten deshalb mit
+`tools/ci/emulator_netz.sh warten` auf den Mock und schreiben mit `start` alle 5 s auf, wie es um das Netz steht (je Schnittstelle,
+mit der Last des Emulators; `netz.log` im Bericht der Geräte-Tests). Schlägt ein Lauf mit „Keine Verbindung zu 10.0.2.2“ fehl, steht
+im Protokoll, ob der Mock zu dieser Zeit erreichbar war, und `befund` zeigt Regeln, Nachbarn und Verbindungen im Emulator. Der
+Bilder-Test wiederholt einen Abruf, der nur an der Verbindung scheitert, bis zu dreimal.

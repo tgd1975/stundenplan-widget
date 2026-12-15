@@ -11,6 +11,7 @@ import android.widget.FrameLayout
 import android.widget.ListView
 import android.widget.RemoteViews
 import android.widget.TextView
+import android.util.Log
 import android.util.TypedValue
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -20,6 +21,7 @@ import de.stundenplanwidget.app.core.Accent
 import de.stundenplanwidget.app.core.Feste
 import de.stundenplanwidget.app.core.Row
 import de.stundenplanwidget.app.core.Untis
+import de.stundenplanwidget.app.core.UntisException
 import de.stundenplanwidget.app.core.WidgetKind
 import de.stundenplanwidget.app.core.WidgetSpec
 import org.junit.Assume.assumeTrue
@@ -148,7 +150,7 @@ class WidgetBilder {
         val acc = Settings.saveAccount(ctx, Account(Settings.newAccountId(ctx), mock, "gym-musterstadt", benutzer), "geheim")
         // Wie Repository.refresh, aber mit dem Stichtag als „heute“ und „Stand 09:50“
         val stand = tag.minusDays(if (vortag) 1 else 0).atTime(if (vortag) 16 else if (nachmittags) 15 else 9, if (vortag) 30 else 50).atZone(ZoneId.systemDefault()).toInstant().toEpochMilli()
-        val daten = Untis.fetchAccount(mock, "gym-musterstadt", benutzer, "geheim", today = tag, nowMillis = stand)
+        val daten = beiNetzfehlerNochmal("Abruf") { Untis.fetchAccount(mock, "gym-musterstadt", benutzer, "geheim", today = tag, nowMillis = stand) }
         check(daten.error.isEmpty() && daten.children.all { it.errors.isEmpty() }) { "Abruf vom Mock-Server fehlgeschlagen" }
         Repository.save(ctx, acc, daten)
 
@@ -313,8 +315,10 @@ private fun naechsteStundeZustaende(modus: String, zustaende: String, ordner: Fi
         if (v is ViewGroup) for (i in 0 until v.childCount) vorZeichnen(v.getChildAt(i))
     }
 
-    private fun mockStellen(parameter: String) {
+    private fun mockStellen(parameter: String) = beiNetzfehlerNochmal("Mock stellen") {
         val c = URL("$mock/_config?$parameter").openConnection() as HttpURLConnection
+        c.connectTimeout = 10_000
+        c.readTimeout = 20_000
         try {
             check(c.responseCode == 200) { "Mock-Server: ${c.responseCode}" }
         } finally {
@@ -322,7 +326,30 @@ private fun naechsteStundeZustaende(modus: String, zustaende: String, ordner: Fi
         }
     }
 
+    /**
+     * Das Netz des Emulators zum Rechner (10.0.2.2) setzt auf Android 15 manchmal für eine Verbindung aus („failed to connect … after
+     * 15000ms“), während der Mock längst antwortet (tools/ci/emulator_netz.sh schreibt es mit: das Netz-Protokoll im Bericht der
+     * Geräte-Tests). Der Test misst nicht das Netz: Scheitert nur die Verbindung, wird der Aufruf wiederholt (höchstens dreimal,
+     * jeder Fehlversuch steht im Logcat); jeder andere Fehler gilt sofort.
+     */
+    private fun <T> beiNetzfehlerNochmal(was: String, aufruf: () -> T): T {
+        var versuch = 1
+        while (true) {
+            try {
+                return aufruf()
+            } catch (e: UntisException) {
+                if (!e.connection || versuch >= VERSUCHE) throw e
+                Log.w("WidgetBilder", "$was: keine Verbindung zum Mock (Versuch $versuch von $VERSUCHE): ${e.message}")
+            } catch (e: java.io.IOException) {
+                if (versuch >= VERSUCHE) throw e
+                Log.w("WidgetBilder", "$was: keine Verbindung zum Mock (Versuch $versuch von $VERSUCHE): ${e.message}")
+            }
+            versuch++
+        }
+    }
+
     private companion object {
+        const val VERSUCHE = 3
         const val BREITE = 300   // dp
         const val HOCH = 1600    // dp, höher als jede Liste
     }
