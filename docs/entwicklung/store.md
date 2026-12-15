@@ -22,16 +22,19 @@ Links darunter. Weicht ein Menü ab, gilt die Doku.
 Voraussetzung: das Entwicklerkonto (steht seit 2026-12-14, TD-105).
 
 1. In [Partner Center](https://partner.microsoft.com/dashboard) unter **Apps and games** (Apps und Spiele) auf **New product** und
-   **MSIX or PWA app** klicken. Den Namen eintragen, den die App im Store tragen soll, und **Reserve product name**.
-   Der Name muss frei sein; Microsoft prüft das sofort. Der Name steht später in der Store-Liste und im Startmenü.
+   **MSIX or PWA app** klicken. Als Namen **Stundenplan-Widget** eintragen (vom Besitzer entschieden) und **Reserve product name**.
+   Der Name muss frei sein; Microsoft prüft das sofort. Ist er vergeben, sag es uns, bevor du einen anderen nimmst. Der Name steht in der
+   Store-Liste und als Name des Pakets; im Startmenü und im Widget-Board steht der Kurzname „Stundenplan“ wie auf den anderen
+   Plattformen (`app_name_kurz`).
    **Marken:** „WebUntis“ und „Untis“ sind Marken der Untis GmbH. Sie gehören nicht in den Namen der App (auch nicht „… für WebUntis“ im
    Namen); in der Beschreibung dürfen sie nur beschreibend stehen („für WebUntis“, „Daten aus WebUntis“), mit dem Satz, dass das Projekt
    nicht von Untis ist.
    ([Name reservieren](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/reserve-your-apps-name))
 2. In der neuen App unter **Product management** (Produktverwaltung) → **Product identity** (Produktidentität) stehen die Werte,
    die das Paket tragen muss ([Microsoft-Doku](https://learn.microsoft.com/windows/apps/publish/view-app-identity-details)).
-   Diese vier Werte und der reservierte Name gehen an uns (an den Chat, der GU-5 betreut; sie sind nicht geheim – sie stehen
-   in jedem ausgelieferten Paket):
+   Diese fünf Werte (die Tabelle) gehen an uns (an den Chat, der GU-5 betreut; sie sind nicht geheim – sie stehen
+   in jedem ausgelieferten Paket). Der reservierte Name „Stundenplan-Widget“ steht schon in `identitaet.json`; er muss genau so in
+   Partner Center stehen:
 
    | Wert in Partner Center | Schlüssel in `identitaet.json` (Profil `store`) | sieht so aus |
    |---|---|---|
@@ -39,7 +42,7 @@ Voraussetzung: das Entwicklerkonto (steht seit 2026-12-14, TD-105).
    | Package/Identity/Publisher | `publisher` | `CN=` und eine lange Kennung mit Bindestrichen |
    | Package/Properties/PublisherDisplayName | `herausgeber` | dein Anzeigename als Herausgeber |
    | Store ID (Produkt-ID) | `produkt_id` | zwölf Zeichen, beginnt mit `9` |
-   | reservierter Name | `anzeigename` | der Name aus Schritt 1 |
+   | reservierter Name | `anzeigename` | `Stundenplan-Widget`, schon eingetragen |
 
    Genau abschreiben (Groß- und Kleinschreibung und Satzzeichen zählen). Wir tragen sie in
    [`windows/paket/identitaet.json`](../../windows/paket/identitaet.json) ein; das Paket für den Store und das
@@ -60,7 +63,7 @@ Voraussetzung: das Entwicklerkonto (steht seit 2026-12-14, TD-105).
    ([Übersicht der Seiten](https://learn.microsoft.com/windows/apps/publish/publish-your-app/msix/create-app-submission)):
 
    - **Pricing and availability:** Base price **Free**; Markets, Audience, Schedule bei den Vorgaben lassen.
-   - **Properties:** Category, zum Beispiel **Education** (Vorschlag, entscheide du); **Privacy policy URL:**
+   - **Properties:** Category **Education** (vom Besitzer entschieden); **Privacy policy URL:**
      `https://tgd1975.github.io/stundenplan-widget/anleitung/datenschutz/` (unsere Seite, die Pflicht ist, weil die App
      Zugangsdaten der Schule verarbeitet); **Website:** `https://tgd1975.github.io/stundenplan-widget/`; Support: die
      Seite `https://github.com/tgd1975/stundenplan-widget/issues`.
@@ -134,6 +137,8 @@ Entra-App, die in Partner Center die Rolle **Manager** hat. Die Zugangsdaten ste
    gegenlesen; die Oberfläche kann abweichen.
 5. **Environment anlegen** im Repository: **Settings** → **Environments** → **New environment**, Name genau `microsoft-store`.
    Darin:
+   - Gibt es `microsoft-store` schon (ein Lauf legt das Environment ohne Schutz an), öffnen und den Schutz setzen, bevor die Secrets
+     kommen.
    - **Required reviewers:** dich selbst. Jeder Upload wartet dann auf deine Freigabe (Schutzregel).
    - **Deployment branches and tags:** **Selected branches and tags**, nur `release`.
    - **Environment secrets** (**Add environment secret**), vier Stück, genau diese Namen:
