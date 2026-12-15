@@ -302,6 +302,15 @@ partial class T
             else
                 Check("Bild Karte klein " + art + " mit Fehler und zwei Kindern: mindestens ein Eintrag vor der Fehlerzeile", KartenGezeigt >= 1, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen, Fehlerzeile weg: " + KartenFehlerWeg);
         }
+        // Reicht die Höhe nicht für Jetzt und Dann samt Fehlerzeile, hat der Inhalt Vorrang: die Fehlerzeile bleibt weg (die Karte steht am Sperrbildschirm)
+        {
+            var z = KartenZustand.Neu("w", "NaechsteStunde", "small");
+            var def = z.ZuWidget("small");
+            def.Height = def.Height / 2;
+            var bild = new KartenBild();
+            byte[] png = bild.Zeichne(board, def, z, true, KartenZeit);
+            Check("Bild Karte klein NaechsteStunde mit Fehler bei zu wenig Höhe: die Fehlerzeile bleibt weg, der Inhalt hat Vorrang", png.Length > 1000 && bild.FehlerWeg, bild.Gezeigt + " gezeigt, " + bild.Fehlen + " fehlen, Fehlerzeile weg: " + bild.FehlerWeg);
+        }
         var mittel = bauen("Tests", "medium");
         Check("Karte mittel: Fehler weiter mit Einzelheiten (nur klein ist knapp)", mittel.Errors.Exists(e => e.Contains("zweitkonto-benutzer")) || Karten.AltText(mittel).Contains("Einzelheit"), string.Join("|", mittel.Errors.ToArray()));
         // ohne Fehler kein Satz
