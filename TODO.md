@@ -58,7 +58,7 @@ Schritte aus [konzepte/offen/gesamt.md](konzepte/offen/gesamt.md), je Schritt ei
 - [ ] TD-97 - **GU-5 (Paket und Store):** MSIX im Release mit Prüfsumme und Herkunftsnachweis, Übernahme der Zugänge, `msstore publish` im Release-Lauf, Anleitung. *(Regie GU)*
 - [ ] TD-99 - **GU-7 (Größe und Bildschirme: Mac):** Reiter, Größe, Bildschirmwahl, Neuanordnung bei geänderten Bildschirmen. *(Regie GU)*
 - [ ] TD-100 - **GU-8 (Größe und Bildschirme: Windows):** dasselbe für die Fenster am Schreibtisch, Skalierung je Bildschirm. *(Regie GU)*
-- [ ] TD-101 - **GU-9 (Sperrbildschirm iPhone):** Rechteck, Kreis, Zeile für „Nächste Stunde“; Rechteck für Stundenplan, Tests, Hausübungen. *(Regie GU)*
+- [ ] TD-101 - **GU-9 (Sperrbildschirm iPhone):** Rechteck, Kreis, Zeile für „Nächste Stunde“; Rechteck für Stundenplan, Tests, Hausübungen; Kreis Tests/Hausübungen mit `exams_week`/`homework_soon` aus `gemeinsam/faelle/regeln.json` (Swift), Texte `tests_diese_woche`, `hausuebungen_bis_freitag`, `hausuebungen_nichts_bis_morgen` für iphone freischalten. *(Regie GU)*
 - [ ] TD-102 - **GU-10 (Sperrbildschirm Android):** `not_keyguard` für die heiklen Widgets, Prüfung mit Android 16 QPR2. *(Regie GU)*
 - [ ] TD-103 - **GU-11 (Lücken schließen):** Tests je Modul nachziehen, Sicherheit zuerst, Lücken aus RFB-45. *(Regie GU)*
 - [ ] TD-104 - **GU-12 (Website und Anleitungen):** Windows-Seiten mit den echten Widgets voran, Sperrbildschirm je Plattform, Größe und Bildschirme, „Was ist neu“. *(Regie GU)*

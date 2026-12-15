@@ -118,7 +118,7 @@ namespace StundenplanWidget
                 var kids = Present.ShownKids(board, def, z.KidIndex);
                 var theme = board.ThemeFor(kids, jetzt);
                 var shown = Present.Build(board, def, z.KidIndex, jetzt, theme);
-                bool wechsel = shown.Switchable;   // die kleine Karte hat keine Knöpfe, das Kind lässt sich trotzdem per Aktion wechseln
+                bool wechsel = shown.Switchable;   // vor Reduziere merken: das setzt Switchable = false (im Bild keine Pfeile), die Knöpfe der Karte wechseln aber das Kind
                 Karten.Reduziere(shown, def, z.Groesse);
                 z.KidIndex = shown.KidIndex;
                 string alt = Karten.AltText(shown);

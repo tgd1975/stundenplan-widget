@@ -230,6 +230,7 @@ partial class T
         dienst.Anlegen("w1", "Stundenplan", "medium", null);
         var daten = Json.Obj(Json.Parse(senke.Letzte[2]));
         Check("Ohne Zugang: die Karte sagt „Zugang einrichten“ und öffnet die Einstellungen", (bool)Json.Get(daten, "einrichten") && Json.Str(daten, "alt").Contains(Texte.EinstZugangEinrichten), Json.Str(daten, "alt"));
+        Check("Ohne Zugang: eigener Text der Karte", Json.Str(daten, "alt").Contains(Texte.KarteNichtEingerichtet), Json.Str(daten, "alt"));
         Check("Ohne Zugang: kein Hinweis auf einen Rechtsklick", !Json.Str(daten, "alt").Contains("Rechtsklick"), Json.Str(daten, "alt"));
         Check("Ohne Zugang: tippen führt nicht ins Netz, sondern zu den Einstellungen", senke.Letzte[1].Contains("\"verb\":\"einstellungen\"") && Json.Str(daten, "url").StartsWith("https://"), Json.Str(daten, "url"));
         Check("Ohne Zugang: keine Kinder zum Wechseln", !(bool)Json.Get(daten, "wechsel"), "");
@@ -282,7 +283,11 @@ partial class T
         var testsKopf = bauen("Tests", "small");
         var planKopf = bauen("Stundenplan", "small");
         Check("Inhalt: kleine Karte ohne Titel, Datum, Stand und Wechsel", nextKlein.Title == "" && nextKlein.Right == "" && nextKlein.Status == "" && !nextKlein.Switchable
-              && testsKopf.Title == "" && testsKopf.Ornament == "" && mittel.Title.Length > 0 && mittel.Status.Length > 0, nextKlein.Title + "|" + nextKlein.Status);
+              && testsKopf.Title == "" && testsKopf.Ornament == "" && mittel.Status.Length > 0, nextKlein.Title + "|" + nextKlein.Status);
+        // keine doppelte Überschrift und keine Pfeile im Bild (den Namen zeigt der Rahmen von Windows, die Pfeile sind Knöpfe der Karte)
+        var planMittel = bauen("Stundenplan", "medium");
+        Check("Inhalt: kein zweiter Name der Art im Bild, Stundenplan behält „Heute“", mittel.Title == "" && bauen("Tests", "large").Title == "" && planMittel.Title.Length > 0, mittel.Title + "|" + planMittel.Title);
+        Check("Inhalt: keine Pfeile zum Wechseln im Bild (mittel, groß), „1/2“ bleibt", !mittel.Switchable && !bauen("Tests", "large").Switchable && mittel.KidCount == 2 && mittel.ShowKid, "");
         Check("Inhalt: kleiner Stundenplan behält den Tag und zeigt statt des Datums den Vornamen", planKopf.Title.Length > 0 && !planKopf.ShowKid && planKopf.Right == Views.FirstName(planKopf.KidName) && planKopf.Right.Length > 0, planKopf.Title + "|" + planKopf.Right);
 
         // klein: Tests „der nächste, Zahl der Woche“, Hausübungen „bis morgen, Zahl bis Freitag“ (docs/DESIGN.md, gemeinsam/faelle/regeln.json)
@@ -369,6 +374,17 @@ partial class T
         foreach (object akt in Json.Arr(Json.Get(karte, "actions")))
             Check("Vorlage: Knopf nur wo das Board Aktionen erlaubt (nicht am Sperrbildschirm, nicht in klein)",
                   Json.Str(Json.Obj(akt), "$when").Contains("isUserContextAuthenticated") && Json.Str(Json.Obj(akt), "$when").Contains("small"), Json.Str(Json.Obj(akt), "$when"));
+        // Tippen auf die Karte (WebUntis öffnen, Einstellungsfenster) nur bei angemeldetem Benutzer; am Sperrbildschirm steht das Bild ohne Aktion
+        int mitAktion = 0, ohneAktion = 0;
+        foreach (object teil in Json.Arr(Json.Get(karte, "body")))
+        {
+            var c = Json.Obj(teil);
+            bool hatAktion = Json.Get(c, "selectAction") != null;
+            string when = Json.Str(c, "$when");
+            if (hatAktion) { mitAktion++; Check("Vorlage: Tippen nur bei angemeldetem Benutzer", when.Contains("$host.isUserContextAuthenticated") && !when.Contains("!$host.isUser"), when); }
+            else { ohneAktion++; Check("Vorlage: ohne angemeldeten Benutzer ein Bild ohne Aktion", when.Contains("!$host.isUserContextAuthenticated"), when); }
+        }
+        Check("Vorlage: zwei Bilder mit Aktion (WebUntis, Einstellungen), eines ohne", mitAktion == 2 && ohneAktion == 1, mitAktion + "/" + ohneAktion);
         Check("Vorlage: die Adresse kommt aus den Daten, nie fest (SI-5)", Karten.Vorlage.Contains("${url}") && !Karten.Vorlage.Replace("http://adaptivecards.io/schemas/adaptive-card.json", "").Contains("http://"), "");
         Check("Vorlage: Eingaben der Anpassung ohne Passwortfeld (Zugänge nie in einer Karte)", !Karten.AnpassenVorlage.Contains("Input.Text") && !Karten.AnpassenVorlage.Contains("isMultiline") && !Karten.AnpassenVorlage.ToLowerInvariant().Contains("password"), "");
         Check("Daten: data:-Adresse", Karten.DataUri(new byte[] { 1, 2, 3 }) == "data:image/png;base64,AQID", "");

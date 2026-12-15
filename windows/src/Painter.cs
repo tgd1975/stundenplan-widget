@@ -45,6 +45,9 @@ namespace StundenplanWidget
         readonly List<string> droppedErrors = new List<string>();   // Fehlerzeilen weggekürzter Abschnitte: sie wandern in den Fuß, eine Fehlerzeile fällt nie weg
         /// Für Tests: die Fehlerzeilen weggekürzter Abschnitte der letzten Zeichnung (sie stehen dann im Fuß).
         public IList<string> DroppedErrorLines { get { return droppedErrors; } }
+        /// Für Tests: wie viele Einträge der letzten Zeichnung ganz gezeichnet wurden und wie viele bei fester Höhe in „+ N weitere“ landeten.
+        public int EntriesShown { get { return entryHeights.Count - entriesDropped; } }
+        public int EntriesDropped { get { return entriesDropped; } }
         /// Wie viele frühere Stunden oben wegfielen, damit die laufende Stunde bei fester Höhe oben steht (ohne Hinweis im Widget).
         public int LessonsSkipped { get { return lessonsSkipped; } }
         int pendingExtra;      // Höhe der Überschrift vor dem ersten Eintrag eines Bereichs: sie fällt mit ihm weg
@@ -333,7 +336,8 @@ namespace StundenplanWidget
             listEnd = false;
             var sc = screen;
             listMode = sc.ListMode;
-            int W = width, pad = S(12), y = S(10);
+            bool klein = Karte == Karten.Klein;   // kleine Karte im Board: knappere Abstände oben und unten, der Platz gehört dem Inhalt
+            int W = width, pad = S(12), y = S(klein ? 4 : 10);
             int inner = W - 2 * pad;
 
             // ---- Kopf
@@ -369,7 +373,9 @@ namespace StundenplanWidget
                 // ◀ Name 1/2 ▶ (Gestaltung, Android): Pfeile in accent an den Rändern, Name in ink fett mit „1/2“ in muted dazwischen, zentriert
                 int aw = sc.Switchable ? S(30) : 0;
                 var rMid = new Rectangle(pad + aw, y, edge - pad - 2 * aw, rowH);
-                string pos = sc.Switchable ? Texte.KopfKindNummer(sc.KidPos, sc.KidCount) : "";
+                // „1/2“ steht auch auf der Karte (mittel, groß), obwohl dort die Knöpfe der Karte wechseln und keine Pfeile im Bild stehen
+                bool zaehlen = sc.Switchable || (sc.KidCount > 1 && Karte != null && !klein);
+                string pos = zaehlen ? Texte.KopfKindNummer(sc.KidPos, sc.KidCount) : "";
                 int pw = TextW(g, pos, fSmall), gap = pw > 0 ? S(6) : 0;
                 int nw = Math.Min(TextW(g, sc.KidName, fName), Math.Max(0, rMid.Width - pw - gap));
                 int startX = rMid.X + Math.Max(0, (rMid.Width - (nw + gap + pw)) / 2);
@@ -397,7 +403,7 @@ namespace StundenplanWidget
                 y += rowH;
             }
             y = Math.Max(y, ornBottom);
-            if (noTitle) { headerRect = new Rectangle(0, 0, W, y); y += S(2); }
+            if (noTitle) { headerRect = new Rectangle(0, 0, W, y); y += S(klein ? 1 : 2); }
             else
             {
                 headerRect = new Rectangle(0, 0, W, y + S(4));
@@ -419,7 +425,7 @@ namespace StundenplanWidget
                 if (draw) DrawT(g, sc.Status, fStand, C(pal.Muted), new Rectangle(pad, y, inner, fStand.Height), TextFormatFlags.Right);
                 y += fStand.Height;
             }
-            return y + S(8);
+            return y + S(klein ? 3 : 8);
         }
 
         /// Ein einzelner Abschnitt (Widget mit einem Bereich, Hinweis).

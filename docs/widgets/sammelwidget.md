@@ -76,6 +76,9 @@ Die Farben und Zeichen sind dieselben wie im eigenen Widget des Bereichs:
     Hat das Widget eine feste Höhe, zeigt es nur ganze Einträge. Eine Überschrift fällt mit ihrem
     ersten Eintrag weg. Darunter steht zum Beispiel „+ 3 weitere“ für alles, was fehlt.
 
+    Im Widget-Board unter Windows (Win+W) gibt es **mittel** und **groß**, kein klein. Beide haben eine
+    feste Höhe. **Mittel** zeigt den Stundenplan kompakt (eine Zeile je Stunde), **groß** voll.
+
 === "Linux"
 
     Die gewählten Bereiche stehen untereinander. Die Bereiche wählst du im Einstellungsfenster

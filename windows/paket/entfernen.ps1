@@ -1,7 +1,7 @@
 ﻿<#
 .SYNOPSIS
   Entfernt das Testpaket (GU-4) wieder: Paket, laufender Prozess und das Testzertifikat.
-  Die Daten des Pakets (Einstellungen, Passwort im Schlüsselspeicher des Pakets) gehen mit dem Paket. Die ZIP-Fassung bleibt unberührt.
+  Was das Paket neu geschrieben hat (Einstellungen, Passwort), geht mit dem Paket. Die ZIP-Fassung bleibt unberührt.
 #>
 $ErrorActionPreference = 'Stop'
 

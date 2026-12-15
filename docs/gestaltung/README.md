@@ -301,6 +301,11 @@ nicht. Ein WinForms-Fenster lässt sich nur mit einer Region runden, und die hat
 Ecken gingen nur mit einem Fenster mit Alphakanal (`UpdateLayeredWindow`), das ist eine eigene Aufgabe. Bis dahin bleibt
 es bei eckigen Fenstern; was Windows 11 an Ecken selbst zeichnet, ist nicht geprüft.
 
+**Plattformgrenze Windows, Karten im Widget-Board:** Das Bild der Karte nimmt dieselben Werte (Farben, Radien der Zeilen, Abstände).
+Den Rand, die Ecken und den Kopf mit Name und Symbol zeichnet Windows. In der Größe „klein“ ist die Schrift 70 % der normalen
+(Schriftgrößen und Abstände wachsen und schrumpfen gemeinsam), damit Jetzt und Dann hineinpassen; der Kopf des Bildes (Titel, Datum),
+der Stand und der Schmuck entfallen, damit der Platz dem Inhalt bleibt.
+
 ## Farbvorlagen
 
 Sechs Designs zum Aussuchen, vor allem für die Kinder. Die Werte stehen in `tokens.json` unter

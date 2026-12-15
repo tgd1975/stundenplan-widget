@@ -10,6 +10,9 @@ namespace StundenplanWidget
 {
     public class KartenBild : IKartenZeichner
     {
+        /// Für Tests: wie viele Einträge das zuletzt gezeichnete Bild ganz zeigt und wie viele in „+ N weitere“ stehen.
+        public int Gezeigt, Fehlen;
+
         public byte[] Zeichne(Board board, WidgetDef def, KartenZustand z, bool systemHell, DateTime jetzt)
         {
             using (var painter = new Painter(board, def, KartenMasse.Dichte, KartenMasse.Schrift(z.Groesse)))
@@ -25,6 +28,7 @@ namespace StundenplanWidget
                 using (var bmp = new Bitmap(w, h, PixelFormat.Format32bppArgb))
                 {
                     using (var g = Graphics.FromImage(bmp)) painter.Paint(g, w, h);
+                    Gezeigt = painter.EntriesShown; Fehlen = painter.EntriesDropped;
                     return Png(bmp);
                 }
             }
@@ -41,24 +45,24 @@ namespace StundenplanWidget
 
         // ------------------------------------------------------------ Bilder des Pakets (Auswahl im Board, Symbole)
 
-        /// Vorschau in der Widget-Auswahl des Systems: 300 × 304, mittlere Größe, abgerundete Ecken, außen durchsichtig (Doku „Integrate with
-        /// the widget picker“). Es zeigt den Kartenkopf mit dem Namen der Art und darunter das Bild der Karte.
+        /// Vorschau in der Widget-Auswahl des Systems: so groß wie das Auswahlbild der mittleren Karte (300 × 304, Doku „Integrate with the widget
+        /// picker“), abgerundete Ecken, außen durchsichtig. Es zeigt den Kartenkopf mit dem Namen der Art und darunter das Bild der Karte
+        /// (das den Namen nicht noch einmal enthält, Karten.Reduziere).
         public static byte[] Vorschau(string name, byte[] karte)
         {
-            using (var bmp = new Bitmap(300, 304, PixelFormat.Format32bppArgb))
+            int b0 = KartenMasse.KarteBreite(Karten.Mittel), h0 = KartenMasse.KarteHoehe(Karten.Mittel);
+            using (var bmp = new Bitmap(b0, h0, PixelFormat.Format32bppArgb))
             using (var inhalt = Image.FromStream(new MemoryStream(karte)))
             {
                 using (var g = Graphics.FromImage(bmp))
-                using (var pfad = Rund(new Rectangle(0, 0, 300, 304), 8))
+                using (var pfad = Rund(new Rectangle(0, 0, b0, h0), 8))
                 {
                     g.SmoothingMode = SmoothingMode.AntiAlias;
                     g.InterpolationMode = InterpolationMode.HighQualityBicubic;
                     g.Clear(Color.Transparent);
                     using (var grund = new SolidBrush(Hintergrund(inhalt))) g.FillPath(grund, pfad);
                     g.SetClip(pfad);
-                    int breite = 300 - 2 * KartenMasse.Rand;
-                    int hoehe = 304 - KartenMasse.Kopf - KartenMasse.Rand - KartenMasse.Aktionen;
-                    g.DrawImage(inhalt, new Rectangle(KartenMasse.Rand, KartenMasse.Kopf, breite, hoehe), 0, 0, inhalt.Width, inhalt.Height, GraphicsUnit.Pixel);
+                    g.DrawImage(inhalt, new Rectangle(KartenMasse.Rand, KartenMasse.Kopf, KartenMasse.Breite(Karten.Mittel), KartenMasse.Hoehe(Karten.Mittel)), 0, 0, inhalt.Width, inhalt.Height, GraphicsUnit.Pixel);
                     g.ResetClip();
                     using (var f = new Font("Segoe UI", 9f, FontStyle.Bold))
                     using (var b = new SolidBrush(Text(inhalt)))

@@ -44,10 +44,11 @@ namespace StundenplanWidget
         public bool Sperrbildschirm { get { return Array.IndexOf(Groessen, Karten.Klein) >= 0; } }
     }
 
-    /// Maße der Karten an einer einzigen Stelle. Quelle: Microsoft nennt für das Board keine Pixelmaße. Belegt (Windows-App-Doku
-    /// „Integrate with the widget picker“) ist das Auswahlbild der mittleren Größe: 300 × 304. Klein und groß sind daraus
-    /// abgeleitet (halbe Breite und Höhe bzw. doppelte Höhe, dazu die Lücke zwischen Karten) und noch nicht am echten PC
-    /// gemessen (TD-106). Die Karte zeigt unser Bild in der Breite des Inhalts; stimmt die Höhe nicht, ändert man nur diese Tabelle.
+    /// Maße der Karten an einer einzigen Stelle. Microsoft nennt für das Board keine Pixelmaße der Karte. Belegt (Windows-App-Doku
+    /// „Integrate with the widget picker“) ist nur die Größe des Auswahlbilds der mittleren Karte: 300 × 304. Dass die mittlere Karte
+    /// ebenso groß ist, ist angenommen; klein und groß sind daraus abgeleitet (halbe Breite und Höhe bzw. doppelte Höhe, dazu die Lücke
+    /// zwischen Karten). Nichts davon ist am echten PC gemessen (TD-106). Die Karte zeigt unser Bild in der Breite des Inhalts; stimmt die
+    /// Höhe nicht, ändert man nur diese Tabelle.
     public static class KartenMasse
     {
         public const int Rand = 16, Kopf = 48, Aktionen = 40, Luecke = 12;
@@ -203,14 +204,16 @@ namespace StundenplanWidget
 
         /// Die Karte zeigt nur, was das Widget am Schreibtisch auch zeigt – in der Form der Größe: „klein“ nimmt vom Nächste-Stunde-Widget
         /// Jetzt und Dann, vom Stundenplan die nächsten Stunden; Tests und Hausübungen zeigen in „klein“ und „mittel“ keine Zeile mit
-        /// Stoff oder Text; die Zeile mit Bedienhinweis („per Rechtsklick …“) gibt es auf der Karte nicht.
+        /// Stoff oder Text. Den Namen des Widgets zeigt schon der Rahmen von Windows, die Pfeile zum Wechseln des Kindes sind die Knöpfe
+        /// der Karte (Karten.Vorlage): im Bild stehen weder der doppelte Name noch Pfeile.
         public static void Reduziere(Shown s, WidgetDef def, string groesse)
         {
+            s.Switchable = false;
+            if (s.Title == Config.KindTitle(def.Kind) || (def.Kind == "timetable" && s.Title == Texte.BereichStundenplan)) s.Title = "";
             if (groesse == Klein)
             {
-                // Die Karte ist klein, der Kopf mit dem Namen des Widgets steht schon im Rahmen von Windows: nur das, was der Inhalt braucht.
-                // Kind wechseln gibt es nicht (keine Knöpfe), der Vorname steht, wo mehrere Kinder sind (SBE-6); Stand und Schmuck entfallen.
-                s.Switchable = false;
+                // Die Karte ist klein: nur das, was der Inhalt braucht. Kind wechseln gibt es dort nicht (keine Knöpfe), der Vorname steht,
+                // wo mehrere Kinder sind (SBE-6); Stand und Schmuck entfallen.
                 s.Status = "";
                 s.Ornament = "";
                 if (def.Kind == "timetable") { if (s.ShowKid) { s.Right = Views.FirstName(s.KidName); s.ShowKid = false; } }   // „Heute“/„Morgen“ bleibt, es zeigt den Tag
@@ -218,7 +221,6 @@ namespace StundenplanWidget
             }
             foreach (var b in s.Blocks)
             {
-                if (b.Empty.Length > 0) b.Empty = OhneRechtsklick(b.Empty);
                 if (b.Next != null && groesse == Klein && b.Next.Count > 2) b.Next.RemoveRange(2, b.Next.Count - 2);
                 if (b.Lessons != null && groesse == Klein && b.Focus > 0 && b.Focus < b.Lessons.Count)
                 {
@@ -228,15 +230,6 @@ namespace StundenplanWidget
                 if (b.Entries != null && groesse == Mittel && (def.Kind == "exams" || def.Kind == "homework"))
                     foreach (var e in b.Entries) e.Detail = "";   // „klein“ steht schon richtig da (Present: Art des Tests), „groß“ zeigt Stoff und Text
             }
-        }
-
-        static string OhneRechtsklick(string text)
-        {
-            string einrichten = Texte.LeerNichtEingerichtet + " " + Texte.HinweisNichtEingerichtet;
-            if (text == einrichten) return Texte.LeerNichtEingerichtet + " " + Texte.EinstZugangEinrichten;
-            string kind = " " + Texte.HinweisKind;
-            if (text.EndsWith(kind, StringComparison.Ordinal)) return text.Substring(0, text.Length - kind.Length);
-            return text;
         }
 
         /// Der Inhalt als Text für die Sprachausgabe (altText des Bildes): Kopf, dann Zeile für Zeile, wie das Bild.
@@ -282,18 +275,21 @@ namespace StundenplanWidget
         const string Kopf = "\"type\":\"AdaptiveCard\",\"$schema\":\"http://adaptivecards.io/schemas/adaptive-card.json\",\"version\":\"1.5\"";
 
         // Das Bild in der Breite der Karte, hell oder dunkel nach dem Thema des Boards; ist es in beiden Themen gleich (Hell oder Dunkel fest
-        // gewählt, Goth), steht nur eines da. Tippen öffnet WebUntis, ohne Zugang das Einstellungsfenster.
+        // gewählt, Goth), steht nur eines da. Tippen öffnet WebUntis, ohne Zugang das Einstellungsfenster – beides nur, solange der Benutzer
+        // angemeldet ist (isUserContextAuthenticated): am Sperrbildschirm öffnet ein Tippen nichts, auch kein Fenster hinter der Sperre.
         static string Bild(string aktion, string bedingung)
         {
-            return "{\"type\":\"Container\",\"$when\":\"${" + bedingung + "}\",\"selectAction\":" + aktion + ",\"items\":["
+            string aktionTeil = aktion.Length > 0 ? "\"selectAction\":" + aktion + "," : "";
+            return "{\"type\":\"Container\",\"$when\":\"${" + bedingung + "}\"," + aktionTeil + "\"items\":["
                 + "{\"type\":\"Image\",\"url\":\"${bildHell}\",\"size\":\"Stretch\",\"altText\":\"${alt}\",\"$when\":\"${$host.hostTheme != 'dark' || gleich}\"},"
                 + "{\"type\":\"Image\",\"url\":\"${bildDunkel}\",\"size\":\"Stretch\",\"altText\":\"${alt}\",\"$when\":\"${$host.hostTheme == 'dark' && !gleich}\"}]}";
         }
 
         /// Die Karte: Bild, darunter Knöpfe (nicht in „klein“ und nicht, wenn das Board keine Aktionen erlaubt, etwa am Sperrbildschirm).
         public static readonly string Vorlage = "{" + Kopf + ",\"body\":["
-            + Bild("{\"type\":\"Action.OpenUrl\",\"url\":\"${url}\"}", "!einrichten")
-            + "," + Bild("{\"type\":\"Action.Execute\",\"verb\":\"einstellungen\"}", "einrichten")
+            + Bild("{\"type\":\"Action.OpenUrl\",\"url\":\"${url}\"}", "!einrichten && $host.isUserContextAuthenticated")
+            + "," + Bild("{\"type\":\"Action.Execute\",\"verb\":\"einstellungen\"}", "einrichten && $host.isUserContextAuthenticated")
+            + "," + Bild("", "!$host.isUserContextAuthenticated")
             + "],\"actions\":["
             + "{\"type\":\"Action.Execute\",\"title\":\"\\u25C0\",\"verb\":\"kind-\",\"$when\":\"${wechsel && $host.widgetSize != 'small' && $host.isUserContextAuthenticated}\"},"
             + "{\"type\":\"Action.Execute\",\"title\":\"\\u25B6\",\"verb\":\"kind+\",\"$when\":\"${wechsel && $host.widgetSize != 'small' && $host.isUserContextAuthenticated}\"},"

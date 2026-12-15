@@ -361,6 +361,7 @@ namespace StundenplanWidget
         public const string HinweisWidgetHinzufuegenSymbol = "Neue über dieses Symbol: „Widget hinzufügen“.";
         public const string HinweisZugangsdatenEintragen = "Jetzt Benutzername und Passwort eintragen.";
         public const string HinweisZumLaden = "";
+        public const string KarteNichtEingerichtet = "Noch nicht eingerichtet: Zugang einrichten";
         public static string KindNameVorgabe(string kennung)
         {
             return "Kind " + kennung;

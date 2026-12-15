@@ -69,7 +69,8 @@ unter Actions von Hand starten.
    Nur Läufe auf dem eigenen Branch oder von Hand gestartete Läufe im eigenen Repository nehmen: Das Skript vertraut dem
    mitgelieferten Zertifikat und läuft als Administrator.
 2. Rechtsklick auf `installieren.ps1`, „Mit PowerShell ausführen“, Administratorrechte bestätigen. Das Testpaket ist eine eigene
-   Installation neben der ZIP: Es übernimmt deren Einstellungen und Passwort **nicht** (das kommt mit GU-5).
+   Installation neben der ZIP; was es neu schreibt, landet im privaten Speicher des Pakets, die Daten der ZIP bleiben unberührt. Die
+   Übernahme der ZIP-Daten selbst ist GU-5.
 3. **Win+W**, im Board oben rechts „+“, die neun Widgets „Stundenplan“ suchen und anheften. Größe über die drei Punkte im Widget.
 4. Beim ersten Mal sagen die Karten „Zugang einrichten“. Darauf tippen: Das Einstellungsfenster öffnet sich; Zugang eintragen
    (am besten ein Testzugang). Danach füllen sich die Karten.
@@ -82,6 +83,10 @@ unter Actions von Hand starten.
    - **Hell und dunkel:** Windows auf hell und dunkel stellen (Einstellungen, Personalisierung, Farben): wechselt das Bild?
    - **Bedienung:** ◀ ▶ bei „alle“ mit mehreren Kindern; Knopf zu den Einstellungen; Tippen auf die Karte öffnet WebUntis im Browser;
      „Widget anpassen“ (drei Punkte): Kind und Einstellungen ändern, „Fertig“.
+   - **Daten der ZIP (SI-6, SI-11):** Ist daneben die ZIP-Fassung eingerichtet, gilt: Windows reicht bei einem Paket vorhandene
+     Dateien unter `%APPDATA%` unter Umständen durch. Zeigt das Testpaket beim ersten Start schon den Zugang der ZIP (Karten mit
+     Daten statt „Zugang einrichten“), liest es `config.txt` und das Passwort der ZIP mit; dann genau so melden. Schreiben darf es
+     dort nichts (die ZIP-Daten bleiben nach dem Test und nach `entfernen.ps1` unverändert).
    - **Neustart:** Windows abmelden und anmelden: sind die Widgets mit ihren Einstellungen wieder da?
    - **Sperrbildschirm:** Einstellungen, Personalisierung, Sperrbildschirm, Widgets: Stehen nur Nächste Stunde, Stundenplan,
      Hausübungen und Tests zur Auswahl? Win+L: zeigt die Karte das Bild?

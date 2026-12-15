@@ -34,7 +34,7 @@ Versuche 'Add-AppxPackage' {
     Zeile '  Add-AppxPackage: ok'
 }
 $paket = Get-AppxPackage -Name 'StundenplanWidget.Testpaket'
-$aktiviert = $false
+$script:aktiviert = $false   # der Block von Versuche läuft in einem eigenen Bereich: nur mit $script: bleibt der Wert
 if ($paket) {
     Zeile "Installiert: $($paket.PackageFullName)"
     Versuche 'Manifest' {
@@ -46,8 +46,8 @@ if ($paket) {
     Versuche 'CoCreateInstance' {
         $t = [type]::GetTypeFromCLSID([guid]$klasse)
         $o = [Activator]::CreateInstance($t)
-        $aktiviert = ($null -ne $o)
-        Zeile "  Klasse aktiviert: $aktiviert"
+        $script:aktiviert = ($null -ne $o)
+        Zeile "  Klasse aktiviert: $script:aktiviert"
         Start-Sleep -Seconds 4
         if ($o) { [void][System.Runtime.InteropServices.Marshal]::ReleaseComObject($o) }
     }
@@ -61,4 +61,4 @@ Versuche 'Aufräumen' {
     Get-Process -Name 'StundenplanWidget' -ErrorAction SilentlyContinue | Stop-Process -Force
     if ($paket) { $paket | Remove-AppxPackage; Zeile 'Paket entfernt' }
 }
-Zeile "ERGEBNIS: Aktivierung des COM-Servers $(if ($aktiviert) { 'gelungen' } else { 'nicht gelungen' })"
+Zeile "ERGEBNIS: Aktivierung des COM-Servers $(if ($script:aktiviert) { 'gelungen' } else { 'nicht gelungen' })"

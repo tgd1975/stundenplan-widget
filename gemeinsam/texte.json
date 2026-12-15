@@ -632,6 +632,7 @@
   "ios_vorschau_groesse_mittel": {"iphone": "Mittel"},
   "ios_vorschau_titel": {"iphone": "Vorschau"},
   "ios_vorschau_widgets": {"iphone": "Vorschau der Widgets"},
+  "karte_nicht_eingerichtet": {"windows": "Noch nicht eingerichtet: Zugang einrichten"},
   "kind_name_vorgabe": "Kind {kennung}",
   "klassenbuch_eintrag_standard": "Eintrag",
   "kopf_kind_nummer": "{n_aktuell}/{n_gesamt}",

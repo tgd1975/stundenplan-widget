@@ -12,11 +12,17 @@ partial class T
 {
     static string KartenName(string groesse) { return groesse == Karten.Klein ? "klein" : groesse == Karten.Gross ? "gross" : "mittel"; }
 
+    /// Wie viele Einträge das zuletzt mit KartenPng gezeichnete Bild ganz zeigt und wie viele in „+ N weitere“ stehen.
+    static int KartenGezeigt, KartenFehlen;
+
     static byte[] KartenPng(Board board, KartenArt art, string groesse, bool dunkel, DateTime jetzt)
     {
         board.Cfg.Theme = dunkel ? "dark" : "light";
         var z = KartenZustand.Neu("w", art.Id, groesse);
-        return new KartenBild().Zeichne(board, z.ZuWidget(groesse), z, !dunkel, jetzt);
+        var bild = new KartenBild();
+        byte[] png = bild.Zeichne(board, z.ZuWidget(groesse), z, !dunkel, jetzt);
+        KartenGezeigt = bild.Gezeigt; KartenFehlen = bild.Fehlen;
+        return png;
     }
 
     static void KartenBilderZeichnen()
@@ -33,6 +39,12 @@ partial class T
                     bool dunkel = i == 1;
                     string name = "windows-karte-" + art.Id.ToLowerInvariant() + "-" + KartenName(g) + "-" + (dunkel ? "dunkel" : "hell");
                     byte[] png = KartenPng(board, art, g, dunkel, KartenZeit);
+                    // Das gezeichnete Bild, nicht nur das Modell: mindestens ein Eintrag steht ganz da (nicht nur „+ N weitere“); in klein zeigt
+                    // „Nächste Stunde“ Jetzt und Dann, Tests und Hausübungen die Zeilen von Karten.Reduziere ohne „+ N weitere“.
+                    Check("Karte " + name + ": mindestens ein Eintrag ganz gezeichnet", KartenGezeigt >= 1, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
+                    if (g == Karten.Klein && art.Kind == "next") Check("Karte " + name + ": Jetzt und Dann beide gezeichnet", KartenGezeigt == 2 && KartenFehlen == 0, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
+                    if (g == Karten.Klein && (art.Kind == "exams" || art.Kind == "homework")) Check("Karte " + name + ": der nächste Eintrag ganz, keiner fehlt", KartenFehlen == 0, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
+                    if (g == Karten.Klein && art.Kind == "timetable") Check("Karte " + name + ": mindestens zwei Stunden gezeichnet", KartenGezeigt >= 2, KartenGezeigt + " gezeigt, " + KartenFehlen + " fehlen");
                     using (var bmp = new Bitmap(new MemoryStream(png)))
                     {
                         int w = 2 * KartenMasse.Breite(g), h = 2 * KartenMasse.Hoehe(g);

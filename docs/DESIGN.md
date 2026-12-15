@@ -101,7 +101,7 @@ je Zugang, `""` = unbekannt; nur Ziffern und Punkte, SI-7).
 - **Hausübungen** (`homework_view`): offene mit Fälligkeit ≥ heute nach Datum, danach erledigte.
   Hervorgehoben: fällig heute/morgen.
 - **Tests** (`exams_view`): ab heute nach Datum/Uhrzeit. Hervorgehoben: in ≤ 3 Tagen.
-- **Tests in kleiner Größe** (`exams_week`, Karte „klein“ unter Windows, später Sperrbildschirm iPhone und Android): der nächste
+- **Tests in kleiner Größe** (`exams_week`, Karte „klein“ unter Windows, später Sperrbildschirm iPhone): der nächste
   Test (der erste von `exams_view`) und die Zahl der Tests „diese Woche“ – vom heutigen Tag bis zum Sonntag, der nächste mitgezählt.
   Ab Samstag zählt schon die kommende Woche (bis zu deren Sonntag, `school_week_end`). Es zählen Kalendertage: Ferien und
   Feiertage haben keine Sonderregel, liegt nichts in der Woche, ist die Zahl 0 und die Zeile fehlt.
@@ -110,7 +110,8 @@ je Zugang, `""` = unbekannt; nur Ziffern und Punkte, SI-7).
   (`school_friday`: der Freitag dieser Woche, ab Samstag der der kommenden Woche). Erledigte zählen nicht. Ist Freitag schon morgen
   oder vorbei, ist die Zahl 0 und die Zeile fehlt. Ferien haben keine Sonderregel (Kalendertage). Ist nichts bis morgen fällig,
   steht „Nichts bis morgen“. Fälle: `gemeinsam/faelle/regeln.json` (`exams_week`, `homework_soon`); Windows setzt sie um,
-  Android und iPhone ziehen mit dem Sperrbildschirm (GU-9, GU-10) nach.
+  das iPhone zieht mit dem Sperrbildschirm (GU-9) nach. Plattformgrenze: Linux, Mac und Android haben keine kleine Größe und brauchen
+  `exams_week` und `homework_soon` nicht (Android hat keine kleine Form).
 - **Klassenbucheinträge** (`classreg_view`): letzte 30 Tage, neueste zuerst; Grund, Fach, Text.
 - **Abwesenheiten** (`classreg_view` ohne Einträge): letzte 30 Tage, neueste zuerst; Abwesenheiten
   und Verspätungen mit Status (entschuldigt/offen; offen = rot). Einstellung je Widget „Entschuldigte

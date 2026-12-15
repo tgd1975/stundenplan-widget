@@ -59,6 +59,11 @@ Das Widget zeigt nur, worum du dich kümmern solltest, auf Wunsch für alle Kind
     Das Widget kann nicht scrollen. Es zeigt so viele Einträge, wie hineinpassen, darunter zum
     Beispiel „+ 3 weitere“. Das große Widget zeigt mehr als das mittlere.
 
+=== "Windows"
+
+    Im Widget-Board (Win+W) gibt es **mittel** und **groß**. Die Übersicht hat keine kompakte Form:
+    **mittel** zeigt, was in die Karte passt, darunter zum Beispiel „+ 3 weitere“; **groß** zeigt mehr.
+
 === "Linux"
 
     Der Text unter einem Eintrag beginnt unter dem Symbol, nicht unter dem Titel. Das gilt für alle

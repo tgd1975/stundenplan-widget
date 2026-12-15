@@ -32,6 +32,9 @@ namespace StundenplanWidget
             if (Environment.OSVersion.Platform == PlatformID.Win32NT)
                 try { SetProcessDPIAware(); } catch { }
             bool fromBoard = Array.IndexOf(args, ComArgument) >= 0;
+#if !ANBIETER
+            if (fromBoard) return;   // nur das Paket hat einen Anbieter für das Board; die ZIP-Fassung hätte mit dem Argument kein Fenster und keinen Zweck
+#endif
             bool created;
             using (var mutex = new Mutex(true, "Local\\StundenplanWidget.SingleInstance", out created))
             {

@@ -64,6 +64,11 @@ Das Widget zeigt, welche Hausübungen offen sind und bis wann.
 
     Das Widget zeigt höchstens zwölf Einträge.
 
+    Im Widget-Board (Win+W) gibt es das Widget in **klein**, **mittel** und **groß**. **Klein** zeigt, was
+    bis morgen fällig ist, darunter zum Beispiel „2 bis Freitag“; ist bis morgen nichts fällig, steht
+    „Nichts bis morgen“. **Mittel** zeigt die Hausübungen ohne Text, **groß** mit Text. Das kleine Widget
+    kann auch am Sperrbildschirm stehen.
+
 === "Linux"
 
     Das Widget wechselt die Kinder von selbst. Es zeigt höchstens zwölf Einträge. Hat es eine feste

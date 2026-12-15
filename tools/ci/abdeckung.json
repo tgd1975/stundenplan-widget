@@ -47,11 +47,19 @@
   "windows": {
    "name": "Windows (C#)",
    "quellen": [
-    "windows/src/**/*.cs"
+    "windows/src/**/*.cs",
+    "windows/anbieter/**/*.cs"
    ]
   }
  },
  "ausnahmen": [
+  {
+   "plattform": "windows",
+   "dateien": [
+    "windows/anbieter/**/*.cs"
+   ],
+   "grund": "Anbindung an COM und das Windows App SDK für das Widget-Board: übersetzbar nur im Paket (`-p:Paket=true`, Ablauf Windows-Paket), nicht im Lauf der Tests, der gemessen wird; geprüft wird sie dort durch die Aktivierung des COM-Servers auf echtem Windows (pruefen.ps1). Was die Karten zeigen und wie sie reagieren, steht in windows/src/Karten.cs und KartenDienst.cs und ist gemessen."
+  },
   {
    "plattform": "linux",
    "dateien": [

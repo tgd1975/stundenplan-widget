@@ -222,14 +222,14 @@ namespace StundenplanWidget
 
             // ---- Inhalt
             if (!cfg.IsComplete)
-                s.Blocks.Add(Note(Texte.LeerNichtEingerichtet + " " + Texte.HinweisNichtEingerichtet, Tone.Muted));
+                s.Blocks.Add(Note(def.Karte.Length > 0 ? Texte.KarteNichtEingerichtet : Texte.LeerNichtEingerichtet + " " + Texte.HinweisNichtEingerichtet, Tone.Muted));
             else if (overview) s.Blocks.Add(OverviewBlock(board, def, kids, now));
             else if (messages) s.Blocks.Add(MessagesBlock(board, def, kids, today));
             else if (kid == null)
             {
                 bool anyData = false;
                 foreach (var a in cfg.Accounts) if (board.State(a).HasData) anyData = true;
-                s.Blocks.Add(Note(def.ChildKey.Length > 0 && anyData ? Texte.LeerKeinKind + " " + Texte.HinweisKind : Texte.LeerKeineDaten, Tone.Muted));
+                s.Blocks.Add(Note(def.ChildKey.Length > 0 && anyData ? KeinKind(def) : Texte.LeerKeineDaten, Tone.Muted));
             }
             else if (s.ListMode) ListBlocks(s, board, def, kid, now, today);
             else s.Blocks.Add(SectionBlock(board, def, section, kid, view, now, today, 12));
@@ -250,6 +250,12 @@ namespace StundenplanWidget
             }
             s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? "" : Views.StandText(oldest, now);   // „Stand gestern 16:30“ in allen Widgets
             return s;
+        }
+
+        /// „Kein passendes Kind gefunden.“, im Fenster mit dem Hinweis auf das Menü; auf der Karte im Board gibt es kein Menü mit Rechtsklick.
+        static string KeinKind(WidgetDef def)
+        {
+            return def.Karte.Length > 0 ? Texte.LeerKeinKind : Texte.LeerKeinKind + " " + Texte.HinweisKind;
         }
 
         static Block Note(string text, Tone tone)
@@ -586,7 +592,7 @@ namespace StundenplanWidget
             {
                 bool known = false;
                 foreach (var a in cfg.Accounts) if (board.State(a).HasData) known = true;
-                return Note(known ? Texte.LeerKeinKind + " " + Texte.HinweisKind : Texte.LeerKeineDaten, Tone.Muted);
+                return Note(known ? KeinKind(def) : Texte.LeerKeineDaten, Tone.Muted);
             }
             var accounts = AccountsFor(board, def, kids);
             var msgs = new List<MessageItem>();

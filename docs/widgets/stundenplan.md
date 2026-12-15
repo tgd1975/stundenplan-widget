@@ -86,6 +86,11 @@ Steht bei einer Stunde **Änderung**, hat die Schule etwas anderes an ihr geänd
     Im Kopf stehen kein ⟳ und kein ⚙. Zum Neuladen und für die Einstellungen klickst du das Widget
     rechts an: **Jetzt aktualisieren** und **Zugänge & Einstellungen …**.
 
+    Im Widget-Board unter Windows (Win+W) gibt es **klein**, **mittel** und **groß**. **Klein** und
+    **mittel** zeigen eine Zeile je Stunde (kompakt); **klein** beginnt bei der laufenden Stunde und
+    zeigt statt des Datums den Vornamen. **Groß** zeigt alle Angaben mit Hinweisen. Das kleine Widget
+    kann auch am Sperrbildschirm stehen.
+
 === "Linux"
 
     Das Widget wechselt die Kinder von selbst. Hat es eine feste Höhe, steht unten zum Beispiel
