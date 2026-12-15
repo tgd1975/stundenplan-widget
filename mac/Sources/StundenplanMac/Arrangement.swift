@@ -2,8 +2,10 @@ import Foundation
 
 /*
  * Anordnung der Widget-Fenster und Kürzen bei fester Höhe – ohne AppKit, damit beides unter Linux im
- * Docker getestet werden kann. Vorlage: arrange() und Out.fit() in linux/stundenplan.py.
- * Koordinaten wie bei AppKit: Ursprung unten links, y wächst nach oben; Ecken sind linke obere Ecken.
+ * Docker getestet werden kann. Vorlage: arrange() und Out.fit() in linux/stundenplan.py; Regeln in docs/DESIGN.md,
+ * „Größe und Bildschirme“, Fälle in gemeinsam/faelle/anordnung.json.
+ * Der Kern rechnet wie die Fälle: y wächst nach unten, Ecken sind linke obere Ecken. `windowOrigins` setzt das Ergebnis auf die
+ * Koordinaten von AppKit um (y nach oben, Ursprung eines Fensters unten links).
  */
 
 /** Anordnung aller Widgets: frei (jedes, wo der Benutzer es hingezogen hat), Zeile, Spalte oder Block. */
@@ -22,16 +24,19 @@ enum LayoutSide: String, Codable, CaseIterable {
 }
 
 enum Arrangement {
-    /** Sichtbarer Abstand zwischen zwei Widgets und zum Rand des sichtbaren Bereichs. */
+    /** Sichtbarer Abstand zwischen zwei Widgets und zum Rand des sichtbaren Bereichs, in Punkten. */
     static let gap: CGFloat = 24
     static let columnRange = 1...6
 
     /**
-     * Linke obere Ecke jedes Widgets in der Reihenfolge von `sizes`. Bei „frei“ gibt es nichts zu berechnen
+     * Linke obere Ecke jedes Widgets in der Reihenfolge von `sizes`, y nach unten. Bei „frei“ gibt es nichts zu berechnen
      * (leere Liste). Passt eine Zeile nicht in die Breite oder eine Spalte nicht in die Höhe von `area`
-     * (sichtbarer Bereich des Bildschirms), bricht sie um – sonst überlappten sich die Fenster.
+     * (Arbeitsbereich des Bildschirms, y nach unten), bricht sie um – sonst überlappten sich die Fenster. `gap` ist der Rand und
+     * der Abstand der Widgets; der Mac rechnet in Punkten und nimmt immer 24, die gemeinsamen Fälle prüfen den Kern auch mit
+     * anderen Maßstäben (Rand 24 × Maßstab).
      */
-    static func topLefts(_ kind: LayoutKind, side: LayoutSide, columns: Int, sizes: [CGSize], area: CGRect) -> [CGPoint] {
+    static func topLefts(_ kind: LayoutKind, side: LayoutSide, columns: Int, sizes: [CGSize], area: CGRect,
+                         gap: CGFloat = Arrangement.gap) -> [CGPoint] {
         if kind == .free || sizes.isEmpty { return [] }
         var cells: [CGPoint] = []   // Abstand vom Rand, an dem angeordnet wird, und von oben
         if kind == .column {
@@ -69,9 +74,21 @@ enum Arrangement {
             switch side {
             case .right: left = area.maxX - gap - cell.x - size.width
             case .left: left = area.minX + gap + cell.x
-            case .center: left = area.midX - total / 2 + cell.x
+            case .center: left = area.minX + ((area.width - total) / 2).rounded(.down) + cell.x   // abgerundet, wie in den Fällen
             }
-            return CGPoint(x: left.rounded(), y: (area.maxY - gap - cell.y).rounded())
+            return CGPoint(x: left.rounded(), y: (area.minY + gap + cell.y).rounded())
+        }
+    }
+
+    /**
+     * Wie `topLefts`, aber als Ursprung (linke untere Ecke) der Fenster in den Koordinaten von AppKit: `area` ist der Arbeitsbereich
+     * mit y nach unten, `mainMaxY` die Oberkante des Hauptbildschirms in AppKit.
+     */
+    static func windowOrigins(_ kind: LayoutKind, side: LayoutSide, columns: Int, sizes: [CGSize], area: CGRect, mainMaxY: CGFloat,
+                              gap: CGFloat = Arrangement.gap) -> [CGPoint] {
+        let corners = topLefts(kind, side: side, columns: columns, sizes: sizes, area: area, gap: gap)
+        return zip(corners, sizes).map { corner, size in
+            CGPoint(x: corner.x, y: Monitors.appKitY(corner.y, mainMaxY: mainMaxY) - size.height)
         }
     }
 }

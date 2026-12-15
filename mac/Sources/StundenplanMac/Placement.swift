@@ -57,14 +57,21 @@ enum Placement {
     }
 
     /**
-     * Gespeicherte Ecke, solange der Kopf des Widgets auf einem Bildschirm liegt – sonst (Bildschirm
-     * abgesteckt, andere Auflösung) in den sichtbaren Bereich des ersten Bildschirms gerückt.
+     * Gespeicherte Ecke (AppKit-Koordinaten), solange der Mittelpunkt des Widgets auf einem Bildschirm liegt – dieselbe Regel wie
+     * bei den gemeinsamen Fällen (`Monitors.ofWindow`). Sonst (Bildschirm abgesteckt, andere Auflösung) in den Arbeitsbereich des
+     * Hauptbildschirms gerückt. `screens`: `frame` und `visibleFrame` aller Bildschirme, der Hauptbildschirm zuerst.
      */
-    static func visible(_ topLeft: CGPoint, size: CGSize, screens: [CGRect]) -> CGPoint {
-        let grip = CGPoint(x: topLeft.x + 40, y: topLeft.y - 10)
-        guard let main = screens.first, !screens.contains(where: { $0.contains(grip) }) else { return topLeft }
-        let x = min(max(topLeft.x, main.minX), max(main.minX, main.maxX - size.width))
-        let y = max(min(topLeft.y, main.maxY), min(main.maxY, main.minY + size.height))
-        return CGPoint(x: x, y: y)
+    static func visible(_ topLeft: CGPoint, size: CGSize, screens: [(frame: CGRect, visible: CGRect)]) -> CGPoint {
+        let mons = Monitors.list(screens)
+        guard let first = screens.first, let main = Monitors.mainIndex(mons) else { return topLeft }
+        let top = first.frame.maxY
+        let y = Int(Monitors.appKitY(topLeft.y, mainMaxY: top).rounded())
+        if Monitors.containing(mons, x: Int(topLeft.x.rounded()), y: y, width: Int(size.width), height: Int(size.height)) != nil {
+            return topLeft
+        }
+        let area = mons[main].appKitWorkArea(mainMaxY: top)
+        let x = min(max(topLeft.x, area.minX), max(area.minX, area.maxX - size.width))
+        let newY = max(min(topLeft.y, area.maxY), min(area.maxY, area.minY + size.height))
+        return CGPoint(x: x, y: newY)
     }
 }

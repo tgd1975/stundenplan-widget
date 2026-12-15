@@ -109,6 +109,15 @@ final class Board {
         }
     }
 
+    /** Größe in Prozent (auf den nächsten 5er gerundet, 70 bis 130); „Größer“, „Kleiner“ und „100 %“ im Menü des Widgets. */
+    func setScale(_ id: String, _ scale: Int) { update(id) { $0.scale = Groesse.norm(Double(scale)) } }
+
+    func biggerScale(_ id: String) { update(id) { $0.scale = Groesse.bigger($0.scale) } }
+
+    func smallerScale(_ id: String) { update(id) { $0.scale = Groesse.smaller($0.scale) } }
+
+    func resetScale(_ id: String) { setScale(id, Groesse.standard) }
+
     func resize(_ id: String, width: Int) { update(id) { $0.width = Config.clampWidth(width) } }
 
     @discardableResult

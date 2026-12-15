@@ -127,11 +127,17 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         tick()
     }
 
+    /**
+     * Bildschirme angesteckt, abgesteckt oder anders aufgestellt: Zeile, Spalte und Block ordnen neu an (auf dem gewählten
+     * Bildschirm, sonst auf dem Hauptbildschirm – die Einstellung bleibt, wie sie ist); bei „frei“ bleibt jedes Widget, wo es ist,
+     * und nur eines, das auf keinem Bildschirm mehr liegt, kommt auf den Hauptbildschirm.
+     */
     @objc private func screensChanged() {
         if board.config.layout == .free {
             for def in board.config.widgets { if let w = windows[def.id] { place(w, def) } }
         }
         arrangeWindows()
+        settings.model.reloadScreens()
     }
 
     // ------------------------------------------------------------------ Abruf und Zeichnen
@@ -168,7 +174,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
             guard let w = windows[def.id] else { continue }
             w.apply(def, appearance: cfg.appearance, opacity: cfg.opacity)
             w.show(board.screen(def, now: now), kind: def.widgetKind, width: CGFloat(def.width),
-                   height: CGFloat(def.height), force: force)
+                   height: CGFloat(def.height), scale: def.scale, force: force)
         }
         arrangeWindows()
     }
@@ -185,15 +191,12 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
      */
     private func arrangeWindows() {
         let cfg = board.config
-        guard cfg.layout != .free, NSEvent.pressedMouseButtons & 1 == 0,
-              let area = NSScreen.screens.first?.visibleFrame else { return }
+        guard cfg.layout != .free, NSEvent.pressedMouseButtons & 1 == 0, let monitor = Monitors.chosen(cfg) else { return }
         let ordered = cfg.widgets.compactMap { windows[$0.id] }
-        let corners = Arrangement.topLefts(cfg.layout, side: cfg.layoutSide, columns: cfg.layoutColumns,
-                                           sizes: ordered.map { $0.panel.frame.size }, area: area)
-        for (w, corner) in zip(ordered, corners) {
-            let origin = CGPoint(x: corner.x, y: corner.y - w.panel.frame.height)
-            if w.panel.frame.origin != origin { w.panel.setFrameOrigin(origin) }
-        }
+        let origins = Arrangement.windowOrigins(cfg.layout, side: cfg.layoutSide, columns: cfg.layoutColumns,
+                                                sizes: ordered.map { $0.panel.frame.size }, area: monitor.workArea,
+                                                mainMaxY: Monitors.mainMaxY)
+        for (w, origin) in zip(ordered, origins) where w.panel.frame.origin != origin { w.panel.setFrameOrigin(origin) }
     }
 
     // ------------------------------------------------------------------ Fenster
@@ -204,15 +207,15 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         let cfg = board.config
         w.apply(def, appearance: cfg.appearance, opacity: cfg.opacity)
         w.show(board.screen(def, now: DateTime.now), kind: def.widgetKind, width: CGFloat(def.width),
-               height: CGFloat(def.height))
+               height: CGFloat(def.height), scale: def.scale)
         if cfg.layout == .free { place(w, def) }
         w.panel.orderFrontRegardless()
     }
 
     private func place(_ w: WidgetWindow, _ def: WidgetDef) {
         // der Bildschirm mit der Menüleiste zuerst
-        let screens = NSScreen.screens.map { $0.visibleFrame }
-        guard let main = screens.first else { return }
+        let screens = NSScreen.screens.map { (frame: $0.frame, visible: $0.visibleFrame) }
+        guard let main = Monitors.chosen(board.config)?.appKitWorkArea(mainMaxY: Monitors.mainMaxY) ?? screens.first?.visible else { return }
         let size = w.panel.frame.size
         let topLeft: CGPoint
         if let x = def.x, let y = def.y {
@@ -352,6 +355,18 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate, Widg
         }
         menu.addItem(ActionItem(Texte.menueImmerImVordergrund, checked: def.topMost) { [weak self] in
             self?.board.toggleTopMost(id)
+            self?.redraw()
+        })
+        menu.addItem(ActionItem(Texte.menueGroesser) { [weak self] in
+            self?.board.biggerScale(id)
+            self?.redraw()
+        })
+        menu.addItem(ActionItem(Texte.menueKleiner) { [weak self] in
+            self?.board.smallerScale(id)
+            self?.redraw()
+        })
+        menu.addItem(ActionItem(Texte.menueGroesse100, checked: def.scale == Groesse.standard) { [weak self] in
+            self?.board.resetScale(id)
             self?.redraw()
         })
         menu.addItem(ActionItem(Texte.einstWidgetEntfernen) { [weak self] in self?.removeWidget(id) })

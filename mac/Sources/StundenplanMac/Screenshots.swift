@@ -52,6 +52,13 @@ enum Screenshots {
             var broken = accounts[0].data
             broken.error = Texte.fehlerKeineVerbindungOhneGrund("demo.invalid")
             try shot("13-fehler", .homework, [AccountView(id: "demo", user: "eltern", data: broken)])
+            // Größe: derselbe Stundenplan bei 80, 100 und 130 % (Fenstergröße einmal gerundet, Inhalt als Ganzes skaliert)
+            for percent in [80, 100, 130] {
+                let screen = Present.screen(.timetable, accounts, [:], Display(), WidgetSpec(), now, look: Look())
+                let view = WidgetView(screen: screen, kind: .timetable, width: CGFloat(Config.standardWidth))
+                try png(ScaledWidget(content: view, scale: percent), appearance,
+                        dir.appendingPathComponent("17-groesse-\(percent)-\(look).png"))
+            }
             try settings(dir, look, appearance)
         }
     }
@@ -66,8 +73,14 @@ enum Screenshots {
         }
         let model = SettingsModel(store: store, autostart: Autostart(directory: store.dir), demo: true)
         let background = Color(nsColor: .windowBackgroundColor)
-        try png(SettingsView(model: model).frame(width: 540, height: 2600).background(background), appearance,
-                dir.appendingPathComponent("14-einstellungen-\(look).png"))
+        // jeder Reiter, so breit wie das Fenster; die Höhe so, dass der Reiter ganz zu sehen ist (das Fenster rollt)
+        let heights: [(SettingsTab, String, CGFloat)] = [(.accounts, "zugaenge", 400), (.widgets, "widgets", 900),
+                                                         (.arrangement, "anordnung", 320), (.appearance, "darstellung", 620),
+                                                         (.general, "allgemein", 1100)]
+        for (tab, name, height) in heights {
+            try png(SettingsView(model: model, tab: tab).frame(width: 540, height: height).background(background), appearance,
+                    dir.appendingPathComponent("14-einstellungen-\(name)-\(look).png"), opaque: true)
+        }
         var form = AccountForm()
         form.server = Texte.einstServerPlatzhalter
         form.school = "gym-musterstadt"
@@ -80,15 +93,20 @@ enum Screenshots {
     }
 
     /** NSHostingView → Bitmap, doppelte Auflösung. */
-    static func png<V: View>(_ view: V, _ appearance: NSAppearance.Name, _ url: URL) throws {
+    static func png<V: View>(_ view: V, _ appearance: NSAppearance.Name, _ url: URL, opaque: Bool = false) throws {
         let hosting = NSHostingView(rootView: view)
         let window = NSWindow(contentRect: CGRect(x: 0, y: 0, width: 100, height: 100), styleMask: [.borderless],
                               backing: .buffered, defer: false)
         window.isReleasedWhenClosed = false
         window.appearance = NSAppearance(named: appearance)
-        window.isOpaque = false
-        window.backgroundColor = .clear
+        window.isOpaque = opaque
+        window.backgroundColor = opaque ? .windowBackgroundColor : .clear
         window.contentView = hosting
+        if opaque {
+            // ein sichtbares Fenster (außerhalb des Bildschirms), damit die Reiterleiste ihr Material im Aussehen des Fensters zeichnet
+            window.setFrameOrigin(NSPoint(x: -20000, y: -20000))
+            window.orderFrontRegardless()
+        }
         let size = hosting.fittingSize
         window.setContentSize(size)
         hosting.layoutSubtreeIfNeeded()
@@ -98,7 +116,15 @@ enum Screenshots {
                                          colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
         else { throw CocoaError(.fileWriteUnknown) }
         rep.size = size
-        hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        // die Reiterleiste (NSTabView) zeichnet sich sonst im Aussehen der App statt im Aussehen des Fensters
+        let target = NSAppearance(named: appearance)!
+        let previous = NSApplication.shared.appearance
+        NSApplication.shared.appearance = target
+        hosting.appearance = target
+        target.performAsCurrentDrawingAppearance {
+            hosting.cacheDisplay(in: hosting.bounds, to: rep)
+        }
+        NSApplication.shared.appearance = previous
         guard let data = rep.representation(using: .png, properties: [:]) else { throw CocoaError(.fileWriteUnknown) }
         try data.write(to: url)
         window.close()
