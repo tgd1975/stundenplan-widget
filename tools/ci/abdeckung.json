@@ -52,6 +52,17 @@
    ]
   }
  },
+ "sicherheit": {
+  "linux": [
+   "linux/schluessel.py"
+  ],
+  "android": [
+   "android/core/src/main/kotlin/de/stundenplanwidget/app/core/PasswordBox.kt"
+  ],
+  "ios-kern": [
+   "ios/Core/Sources/StundenplanCore/Secrets.swift"
+  ]
+ },
  "ausnahmen": [
   {
    "plattform": "windows",

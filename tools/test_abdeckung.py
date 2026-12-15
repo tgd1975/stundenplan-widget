@@ -306,6 +306,50 @@ class Pflicht(unittest.TestCase):
             self.assertIn(e["plattform"], konfig["plattformen"])
 
 
+class Sicherheit(unittest.TestCase):
+    """TCS-2: Sicherheitsrelevantes hat alle ausführbaren Zeilen gedeckt – auch ohne Vergleichswert und ohne Ratsche."""
+    KONF = {**KONFIG, "sicherheit": {"linux": ["linux/a.py"]}}
+
+    def test_hundert_prozent_besteht(self):
+        e = rechne([bericht("linux", **{"linux/a.py": (10, 0)})], konfig=self.KONF)
+        self.assertEqual(e["fehler"], [])
+
+    def test_eine_offene_zeile_besteht_nicht(self):
+        e = rechne([bericht("linux", **{"linux/a.py": (99, 1)})], konfig=self.KONF)
+        self.assertEqual(e["fehler"], ["Sicherheit linux: linux/a.py ist nur zu 99,0 % gedeckt (99/100 Zeilen), verlangt sind 100 %"])
+
+    def test_gilt_auch_wenn_die_abdeckung_nicht_sinkt(self):
+        b = bericht("linux", **{"linux/a.py": (99, 1)})
+        e = rechne([b], basis=zahlen_von(b), konfig=self.KONF)
+        self.assertEqual(len(e["fehler"]), 1)
+
+    def test_andere_dateien_bleiben_bei_der_ratsche(self):
+        b = bericht("linux", **{"linux/a.py": (10, 0)})
+        konf = {**KONFIG, "sicherheit": {"linux": ["linux/a.py"]}}
+        e = rechne([b], konfig=konf, dateien=DATEIEN + ["linux/b.py"])
+        self.assertIn("linux/b.py: nicht gemessen", e["fehler"][0])   # nur die Vollständigkeit, nicht die 100 %
+
+    def test_nur_in_der_pflicht(self):
+        e = rechne([bericht("linux", **{"linux/a.py": (1, 9)})], konfig=self.KONF, pflicht=False)
+        self.assertEqual(e["fehler"], [])
+
+    def test_liste_wird_geprueft(self):
+        quellen = a.quelldateien(KONFIG, DATEIEN)
+        konf = {**KONFIG, "sicherheit": {"linux": ["linux/fehlt.py", "linux/ui.py"], "mars": ["x"]}}
+        fehler = a.pruefe_konfig(konf, quellen)
+        self.assertEqual(len(fehler), 3, fehler)
+        self.assertTrue(any("keine Quelldatei" in f for f in fehler))
+        self.assertTrue(any("Ausnahmeliste" in f for f in fehler))
+        self.assertTrue(any("unbekannte Plattform" in f for f in fehler))
+
+    def test_die_liste_des_repos_stimmt(self):
+        konfig = a.konfig_laden()
+        quellen = a.quelldateien(konfig, a.git_dateien())
+        self.assertEqual(a.pruefe_konfig(konfig, quellen), [])
+        self.assertTrue(konfig["sicherheit"])
+
+
+
 class Ausgabe(unittest.TestCase):
     def test_zusammenfassung_und_tabelle(self):
         alt = bericht("linux", **{"linux/a.py": (90, 10)})

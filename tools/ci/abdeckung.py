@@ -92,6 +92,15 @@ def pruefe_konfig(konfig: dict, quellen: dict[str, list[str]]) -> list[str]:
             for muster in e.get("dateien", []):
                 if not any(glob_regex(muster).match(d) for d in quellen[plattform]):
                     fehler.append(f"{liste} {plattform}: „{muster}“ trifft keine Quelldatei (Eintrag veraltet?)")
+    for plattform, dateien in konfig.get("sicherheit", {}).items():
+        if plattform not in konfig["plattformen"]:
+            fehler.append(f"sicherheit: unbekannte Plattform {plattform!r}")
+            continue
+        for datei in dateien:
+            if datei not in quellen[plattform]:
+                fehler.append(f"sicherheit {plattform}: „{datei}“ ist keine Quelldatei (Eintrag veraltet?)")
+            elif ist_ausgenommen(datei, ausgenommen(konfig, plattform)):
+                fehler.append(f"sicherheit {plattform}: „{datei}“ steht auch in der Ausnahmeliste – Sicherheitsrelevantes wird gemessen")
     return fehler
 
 
@@ -297,6 +306,12 @@ def auswerten(berichte: dict[str, dict], erwartet: list[str], basis: dict | None
                     fehler.append(f"Ratsche {plattform}: {datei} sinkt von {pz(eintrag['basis'])} auf {pz(eintrag['prozent'])} "
                                   f"({a['gedeckt']}/{a['gesamt']} → {z['gedeckt']}/{z['gesamt']} Zeilen)")
             module[datei] = eintrag
+        # Sicherheitsrelevantes (TCS-2): jede ausführbare Zeile von Tests erreicht, auch ohne Vergleichswert
+        for datei in konfig.get("sicherheit", {}).get(plattform, []):
+            if pflicht and datei in module and module[datei]["prozent"] < 100:
+                m = module[datei]
+                fehler.append(f"Sicherheit {plattform}: {datei} ist nur zu {pz(m['prozent'])} gedeckt "
+                              f"({m['gedeckt']}/{m['gesamt']} Zeilen), verlangt sind 100 %")
         gedeckt = sum(z["gedeckt"] for z in zahl.values())
         gesamt = sum(z["gesamt"] for z in zahl.values())
         info = {"gedeckt": gedeckt, "gesamt": gesamt, "prozent": prozent(gedeckt, gesamt), "module": module,
@@ -333,7 +348,7 @@ def zusammenfassung(ergebnis: dict, konfig: dict, pflicht: bool, neu_gerechnet: 
     if ergebnis["fehler"]:
         z += ["**Nicht bestanden:**", ""] + [f"- {f}" for f in ergebnis["fehler"]] + [""]
     elif pflicht:
-        z += ["Pflicht erfüllt (Ratsche, 90 % für neuen Code, jede Quelldatei gemessen oder mit Grund ausgenommen).", ""]
+        z += ["Pflicht erfüllt (Ratsche, 90 % für neuen Code, 100 % für Sicherheitsrelevantes, jede Quelldatei gemessen oder mit Grund ausgenommen).", ""]
     else:
         z += ["Nur Zahlen, keine Prüfung (die Pflicht gilt im Pull Request auf main).", ""]
     z += [f"- {h}" for h in ergebnis["hinweise"]] + ([""] if ergebnis["hinweise"] else [])
