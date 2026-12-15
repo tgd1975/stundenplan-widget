@@ -354,11 +354,11 @@ class Randfaelle(unittest.TestCase):
             with mock.patch.object(Path, "chmod", side_effect=FileNotFoundError()), contextlib.redirect_stderr(io.StringIO()) as err:
                 konfig.secure_existing()
             self.assertEqual("", err.getvalue())
-            with mock.patch.object(Path, "chmod", side_effect=PermissionError("/home/tobias/geheim")), \
+            with mock.patch.object(Path, "chmod", side_effect=PermissionError("/home/mia-muster/geheim")), \
                     contextlib.redirect_stderr(io.StringIO()) as err:
                 konfig.secure_existing()
             self.assertIn(konfig.SECURE_FEHLER, err.getvalue())
-            self.assertNotIn("tobias", err.getvalue())                                  # SI-7: kein Pfad, kein Benutzername
+            self.assertNotIn("mia-muster", err.getvalue())                                  # SI-7: kein Pfad, kein Benutzername
 
     def test_ausschnitt_mit_negativen_raendern_wird_auf_null_gesetzt(self):
         import bildschirm
