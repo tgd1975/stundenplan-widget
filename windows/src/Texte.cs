@@ -469,6 +469,7 @@ namespace StundenplanWidget
             return bereich + ": " + fehler;
         }
         public const string Speichern = "Speichern";
+        public const string SperrFehler = "Fehler – in der App öffnen";
         public const string StatusAktualisiere = "Aktualisiere …";
         public static string StatusStand(string zeit)
         {

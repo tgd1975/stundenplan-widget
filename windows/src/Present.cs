@@ -137,6 +137,7 @@ namespace StundenplanWidget
         public List<Block> Blocks = new List<Block>();
         public List<string> Errors = new List<string>();   // Fehler der Zugänge (höchstens zwei)
         public string Status = "";
+        public bool StatusOld;           // der Stand ist von gestern oder älter (die kleine Karte zeigt ihn nur dann)
     }
 
     /// Rechnet aus Daten, Einstellungen und Zeit, was ein Widget zeigt (wie Present.kt und Present.swift).
@@ -248,7 +249,9 @@ namespace StundenplanWidget
                 if (st.Error.Length == 0 || s.Errors.Count >= 2) continue;
                 s.Errors.Add(cfg.Accounts.Count > 1 ? Texte.FehlerKontoZeile(a.User, st.Error) : Texte.FehlerZeile(st.Error));
             }
-            s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? "" : Views.StandText(oldest, now);   // „Stand gestern 16:30“ in allen Widgets
+            bool old = false;
+            s.Status = board.Loading ? Texte.StatusAktualisiere : oldest == DateTime.MaxValue ? "" : Views.StandText(oldest, now, out old);   // „Stand gestern 16:30“ in allen Widgets
+            s.StatusOld = old;
             return s;
         }
 

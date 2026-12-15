@@ -806,6 +806,9 @@ enum Texte {
         "\(bereich): \(fehler)"
     }
     static let speichern = "Speichern"
+    #if !os(macOS)
+    static let sperrFehler = "Fehler – in der App öffnen"
+    #endif
     static let statusAktualisiere = "Aktualisiere …"
     static func statusStand(_ zeit: String) -> String {
         "Stand \(zeit)"

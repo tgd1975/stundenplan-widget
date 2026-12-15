@@ -786,6 +786,7 @@
   "setup_zugang_entfernen_frage": {"linux": "{konto} wirklich entfernen?"},
   "setup_zugang_zeile": {"linux": "{nr}) {konto} – {kinder}"},
   "speichern": "Speichern",
+  "sperr_fehler": {"iphone+windows": "Fehler – in der App öffnen"},
   "status_aktualisiere": "Aktualisiere …",
   "status_stand": "Stand {zeit}",
   "status_stand_gestern": "Stand gestern {zeit}",
