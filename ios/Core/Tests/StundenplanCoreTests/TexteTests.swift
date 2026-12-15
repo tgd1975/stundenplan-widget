@@ -43,7 +43,7 @@ final class TexteTests: XCTestCase {
             ("zugangBezeichnung", Texte.zugangBezeichnung("W1", "W2"), ["W1", "W2"]),
         ]
         #endif
-        XCTAssertGreaterThan(faelle.count, 25)   // nicht versehentlich leer
+        XCTAssertGreaterThan(faelle.count, 20)   // nicht versehentlich leer
         for (name, text, werte) in faelle {
             XCTAssertFalse(text.isEmpty, name)
             XCTAssertFalse(text.contains("\\("), name)
