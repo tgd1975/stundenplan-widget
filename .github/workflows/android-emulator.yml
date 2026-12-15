@@ -177,6 +177,7 @@ jobs:
           api-level: "36.1"
           target: google_apis
           arch: x86_64
+          profile: pixel_6   # 1080 x 2400 wie lokal geprüft: die Taste „Add widgets“ liegt bei 72 % der Höhe, nicht in der Ansicht
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot -camera-back none
           script: bash tools/ci/android_sperrbildschirm.sh apks android/app/build/sperrbildschirm
