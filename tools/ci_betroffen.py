@@ -12,7 +12,8 @@ Regeln (Konzept: konzepte/erledigt/ci-sparsam.md):
 Dazu je nach Lauf (Konzept: konzepte/erledigt/release-branch.md):
 
 - Pull Request auf main: ohne die Apple-Jobs (iPhone, Mac); „swift“ (Kern und Mac unter Linux) läuft.
-- Merge auf main: nur die Apple-Jobs, für die Dateien dieses Merges.
+- Merge auf main: die Apple-Jobs, für die Dateien dieses Merges; dazu (in ci.yml) immer die Jobs mit
+  Abdeckungsmessung – ihre Zahlen sind der Vergleichswert der Ratsche.
 - Pull Request auf release: nur von main (sonst Abbruch), dann alle Bereiche.
 
 Die Tabelle ist getrennt von ARTEFAKTE in versionen.py: Dort zählt, was ins Paket geht (Tests
@@ -137,7 +138,7 @@ def fuer_lauf(ereignis: str, ziel: str, basis: str | None, kopf: str | None) -> 
     if ereignis == "push" and ziel == "main":
         ergebnis = betroffen(basis, kopf)
         return ({b: g if b in APPLE else None for b, g in ergebnis.items()},
-                "Nach dem Merge laufen nur die Apple-Jobs; alles andere ist im Pull Request geprüft.")
+                "Nach dem Merge laufen die Apple-Jobs und, für die Abdeckung, Linux, Windows, Android und Swift (Linux); alles andere ist im Pull Request geprüft.")
     if not ereignis:   # Aufruf von Hand auf dem eigenen Rechner: nur die Tabelle
         return betroffen(basis, kopf), ""
     return dict.fromkeys(TABELLE, "Release oder Start von Hand"), ""

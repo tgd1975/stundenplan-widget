@@ -1,5 +1,6 @@
 plugins {
     id("org.jetbrains.kotlin.jvm")
+    id("org.jetbrains.kotlinx.kover")
 }
 
 // Der Kern (Abruf, Regeln, Darstellung, Texte) ist ein reines JVM-Modul: ein `import android…` kompiliert hier nicht
