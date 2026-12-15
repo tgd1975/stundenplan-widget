@@ -821,11 +821,7 @@ jobs:
             echo "pflicht=true" >> "$GITHUB_OUTPUT"
             # Der neueste Push-Lauf von ci.yml auf main (dieses Repositorys; Pull Requests und Forks laufen nie als Push auf main),
             # in dem der Job „Abdeckung“ sein Artefakt abgelegt hat – nicht erst der letzte vollständig beendete Lauf
-            lauf=""
-            for id in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=main&event=push&per_page=15" --jq '.workflow_runs[].id'); do
-              n=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?name=abdeckung-zahlen" --jq '[.artifacts[] | select(.expired == false)] | length')
-              if [ "$n" -gt 0 ]; then lauf=$id; break; fi
-            done
+            lauf=49428157549   # PROBE: Vergleichswert aus dem Lauf des Pull Requests #189, main hat noch keinen
             echo "lauf=$lauf" >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
