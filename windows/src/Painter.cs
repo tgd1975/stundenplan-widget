@@ -27,6 +27,8 @@ namespace StundenplanWidget
         public int KidIndex;
         /// Für Tests und Bilder: der Zeitpunkt, mit dem gerechnet wird; sonst die Uhr.
         public DateTime? Now;
+        /// Karte im Widget-Board (Karten.Klein, Mittel, Gross): zeigt, was in dieser Größe vorgesehen ist (Karten.Reduziere); sonst null.
+        public string Karte;
         Palette pal = Palette.For("standard", true);
         ThemeState seasonal = new ThemeState("standard");
         Shown screen = new Shown();
@@ -129,6 +131,7 @@ namespace StundenplanWidget
             skipLessons = 0;
             lessonsAt = -1;
             screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
+            if (Karte != null) Karten.Reduziere(screen, Def, Karte);
             KidIndex = screen.KidIndex;
             int h = Render(g, false);
             if (Def.Height > 0)
@@ -157,6 +160,7 @@ namespace StundenplanWidget
         {
             width = w;
             screen = Present.Build(board, Def, KidIndex, NowValue, seasonal);
+            if (Karte != null) Karten.Reduziere(screen, Def, Karte);
             KidIndex = screen.KidIndex;
             g.Clear(C(pal.Bg));
             Render(g, true);

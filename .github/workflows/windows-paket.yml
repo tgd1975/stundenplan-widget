@@ -1,0 +1,143 @@
+name: Windows-Paket
+
+# GU-4 (konzepte/offen/gesamt.md): das Testpaket der Windows-App mit dem Widget-Anbieter – ein MSIX je Architektur (x64, arm64),
+# signiert mit einem im Lauf erzeugten, selbst signierten Testzertifikat (nur der öffentliche Teil geht ins Artefakt, SI-8).
+# Das Paket für den Store, den Veröffentlichungslauf und die Übernahme der Daten der ZIP-Fassung kommen mit GU-5.
+# Die Bilder der Karten (jede Art in jeder Größe, hell und dunkel) liefert der Windows-Job in ci.yml (Artefakt „windows-bilder“).
+# Läuft nur, wenn windows/, die gemeinsamen Texte oder dieser Ablauf sich ändern, oder von Hand.
+
+on:
+  pull_request:
+    paths: ["windows/**", "gemeinsam/texte.json", ".github/workflows/windows-paket.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-paket-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: "1"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+
+jobs:
+  bau:
+    name: Bau (MSIX x64 und arm64)
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Tests des Manifests (Arten, Größen, Klasse, nichts Verbotenes)
+        run: python -m unittest discover -v -s windows/paket -p "test_*.py"
+
+      # Die Bilder des Pakets (Symbole, Vorschau in der Widget-Auswahl) zeichnet derselbe Painter wie die Karten: aus den Tests,
+      # mit fiktiven Daten des Mock-Servers (SI-7).
+      - name: Bilder des Pakets zeichnen
+        shell: pwsh
+        run: |
+          $mock = Start-Process -FilePath python -ArgumentList "tools/mock_untis.py","8765" -PassThru -NoNewWindow `
+                  -RedirectStandardOutput mock.log -RedirectStandardError mock.err
+          $ok = $false
+          for ($i = 0; $i -lt 40 -and -not $ok; $i++) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8765/ | Out-Null; $ok = $true } catch { Start-Sleep -Milliseconds 500 }
+          }
+          if (-not $ok) { Get-Content mock.err; throw "Mock-Server nicht erreichbar" }
+          $env:STUNDENPLAN_PAKETBILDER = Join-Path $env:RUNNER_TEMP "paketbilder"
+          $env:STUNDENPLAN_REPO = (Get-Location).Path
+          dotnet test windows/tests/StundenplanWidget.Tests.csproj -c Release --nologo --filter "DisplayName~Pakets" --logger "console;verbosity=normal"
+          $code = $LASTEXITCODE
+          Stop-Process -Id $mock.Id -Force -ErrorAction SilentlyContinue
+          if ($code -ne 0) { throw "Bilder des Pakets: Test fehlgeschlagen ($code)" }
+          $n = (Get-ChildItem $env:RUNNER_TEMP\paketbilder -Filter *.png).Count
+          "$n Bilder gezeichnet"
+          if ($n -lt 30) { throw "Zu wenige Paketbilder ($n)" }
+
+      - name: Testzertifikat erzeugen (nur im Lauf, ohne .pfx)
+        id: zertifikat
+        shell: powershell
+        run: windows/paket/zertifikat.ps1 -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+
+      - name: MSIX x64 bauen und signieren
+        shell: powershell
+        run: >
+          windows/paket/bauen.ps1 -Architektur x64
+          -Version "0.1.${{ github.run_number }}.0"
+          -Fingerabdruck "${{ steps.zertifikat.outputs.thumbprint }}"
+          -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+          -Bilder "$env:RUNNER_TEMP\\paketbilder"
+
+      - name: MSIX arm64 bauen und signieren
+        shell: powershell
+        run: >
+          windows/paket/bauen.ps1 -Architektur arm64
+          -Version "0.1.${{ github.run_number }}.0"
+          -Fingerabdruck "${{ steps.zertifikat.outputs.thumbprint }}"
+          -Ausgabe "$env:RUNNER_TEMP\\ergebnis"
+          -Bilder "$env:RUNNER_TEMP\\paketbilder"
+
+      - name: Artefakt zusammenstellen (kein privater Schlüssel, keine .pfx)
+        shell: powershell
+        run: |
+          $e = "$env:RUNNER_TEMP\ergebnis"
+          Copy-Item windows/paket/installieren.ps1, windows/paket/entfernen.ps1, windows/paket/README.md $e
+          if (Get-ChildItem $e -Include *.pfx, *.p12, *.pvk, *.key -Recurse) { throw 'Privater Schlüssel im Artefakt' }
+          Get-ChildItem $e | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-testpaket
+          path: ${{ runner.temp }}/ergebnis
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-paketbilder
+          path: ${{ runner.temp }}/paketbilder
+          if-no-files-found: error
+          retention-days: 30
+
+  aktivierung:
+    name: COM-Aktivierung auf ${{ matrix.runner }}
+    needs: bau
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    # Ob Windows das Paket auf einem Runner installiert und unseren COM-Server startet, ist ein Befund, kein Fehler des Pull Requests:
+    # ob das Board die Widgets zeigt, kann nur ein echter PC zeigen (windows/paket/README.md).
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [windows-latest, windows-11-arm]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: windows-testpaket
+          path: ${{ runner.temp }}/artefakte
+
+      - name: Paket installieren, COM-Server aktivieren
+        shell: powershell
+        run: windows/paket/pruefen.ps1 -Artefakte "$env:RUNNER_TEMP\\artefakte" -Ausgabe "$env:RUNNER_TEMP\\befund"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: aktivierung-${{ matrix.runner }}
+          path: ${{ runner.temp }}/befund
+          if-no-files-found: warn
+          retention-days: 30

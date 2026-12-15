@@ -25,9 +25,16 @@ namespace StundenplanWidget
         readonly System.Windows.Forms.Timer changeTimer = new System.Windows.Forms.Timer();   // „Nächste Stunde“: genau zum Stundenwechsel neu zeichnen
         NotifyIcon tray;
         ContextMenuStrip trayMenu;
-        bool pendingForce, resumed, settingsOpen, aboutOpen, exiting, arranging;
+        bool pendingForce, resumed, settingsOpen, aboutOpen, exiting, arranging, desktopShown;
+        DateTime lastWork = DateTime.Now;
+        /// Die Karten im Widget-Board (GU-4); null, wenn das Programm kein Widget-Anbieter ist (ZIP ohne Paket, Tests).
+        public KartenDienst Karten;
+        /// Ohne Fenster am Schreibtisch beendet sich das Programm, wenn so lange keine Karte im Board ist.
+        public static readonly TimeSpan IdleExit = TimeSpan.FromMinutes(10);
 
-        public WidgetApp()
+        /// desktop = false: vom Widget-Board gestartet (COM), ohne Fenster und Symbol am Schreibtisch. Es lädt trotzdem selbst
+        /// (Grundsatz 2 in konzepte/offen/gesamt.md); die Fenster kommen, wenn der Nutzer das Programm startet (ShowDesktop).
+        public WidgetApp(bool desktop = true)
         {
             invoker = new Control();
             invoker.CreateControl();
@@ -42,6 +49,32 @@ namespace StundenplanWidget
             Board = new Board(loaded);
             foreach (var a in Cfg.Accounts) States[a.Id] = Cache.Load(a);
 
+            if (desktop) CreateDesktop();
+
+            timer.Interval = 15000;
+            timer.Tick += delegate { Tick(); };
+            timer.Start();
+            changeTimer.Tick += delegate { changeTimer.Stop(); RepaintAll(); };
+            ArmChangeTimer();
+            try
+            {
+                SystemEvents.PowerModeChanged += OnPowerModeChanged;
+                SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
+                NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
+            }
+            catch { }
+            invoker.BeginInvoke((MethodInvoker)delegate
+            {
+                if (!Cfg.IsComplete) { if (desktopShown) OpenSettings(); }   // vom Board gestartet: die Karte sagt „Zugang einrichten“
+                else RefreshNow(false);
+            });
+        }
+
+        // ------------------------------------------------------------ Schreibtisch
+        /// Symbol im Infobereich und die Fenster der Widgets (beim ersten Start ein Stundenplan).
+        void CreateDesktop()
+        {
+            desktopShown = true;
             trayMenu = new ContextMenuStrip();
             trayMenu.Items.Add("…");
             trayMenu.Opening += delegate (object s, System.ComponentModel.CancelEventArgs e)
@@ -68,24 +101,25 @@ namespace StundenplanWidget
             }
             foreach (var w in Cfg.Widgets) OpenForm(w).Show();
             ArrangeAll();
+            Program.DesktopOffen();
+        }
 
-            timer.Interval = 15000;
-            timer.Tick += delegate { Tick(); };
-            timer.Start();
-            changeTimer.Tick += delegate { changeTimer.Stop(); RepaintAll(); };
-            ArmChangeTimer();
-            try
-            {
-                SystemEvents.PowerModeChanged += OnPowerModeChanged;
-                SystemEvents.UserPreferenceChanged += OnUserPreferenceChanged;
-                NetworkChange.NetworkAvailabilityChanged += OnNetworkChanged;
-            }
-            catch { }
-            invoker.BeginInvoke((MethodInvoker)delegate
-            {
-                if (!Cfg.IsComplete) OpenSettings();
-                else RefreshNow(false);
-            });
+        /// Der Nutzer startet das Programm, während es für das Board läuft: die Fenster am Schreibtisch kommen dazu; sind sie schon da, kommen sie nach vorn.
+        public void ShowDesktop()
+        {
+            if (exiting) return;
+            if (desktopShown) { BringAllToView(); return; }
+            CreateDesktop();
+            if (!Cfg.IsComplete) OpenSettings();
+        }
+
+        public bool DesktopShown { get { return desktopShown; } }
+
+        /// Für andere Threads (das Board ruft den Anbieter auf einem eigenen Thread): auf dem Thread der App ausführen.
+        public void Post(Action action)
+        {
+            if (exiting) return;
+            try { invoker.BeginInvoke((MethodInvoker)delegate { if (!exiting) action(); }); } catch (InvalidOperationException) { }
         }
 
         // ------------------------------------------------------------ Kinder
@@ -212,16 +246,26 @@ namespace StundenplanWidget
             foreach (var f in forms.ToArray()) f.Reflow();
             ArrangeAll();
             ArmChangeTimer();
+            UpdateCards();
+        }
+
+        /// Die Karten im Board nachführen (nur die, deren Inhalt sich geändert hat).
+        void UpdateCards()
+        {
+            if (Karten == null) return;
+            try { Karten.Aktualisiere(); }
+            catch (Exception ex) { Program.Log(ex); }
         }
 
         /// „Nächste Stunde“ wechselt ohne Abruf, nur mit der Uhr: ein Wecker auf den nächsten Wechsel (Views.NextChange, ab der vollen
         /// Minute) über alle Kinder, damit das Widget nicht erst beim nächsten Takt (alle 15 Sekunden) umspringt. Ohne ein solches Widget aus.
-        void ArmChangeTimer()
+        public void ArmChangeTimer()
         {
             changeTimer.Stop();
             if (exiting) return;
             bool any = false;
             foreach (var w in Cfg.Widgets) if (w.Kind == "next") any = true;
+            if (Karten != null && Karten.HatArt("next")) any = true;
             if (!any) return;
             DateTime now = DateTime.Now, soon = DateTime.MaxValue;
             foreach (var k in AllKids())
@@ -391,6 +435,9 @@ namespace StundenplanWidget
         {
             RefreshNow(false);
             RepaintAll();
+            if (Karten != null && Karten.Anzahl > 0) lastWork = DateTime.Now;
+            // Vom Board gestartet, ohne Fenster am Schreibtisch und ohne Karte: nichts mehr zu tun (wie der Anbieter der Probe)
+            if (!desktopShown && Karten != null && DateTime.Now - lastWork > IdleExit) Exit();
         }
 
         // ------------------------------------------------------------ Laden
