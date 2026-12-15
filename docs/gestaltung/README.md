@@ -305,6 +305,9 @@ es bei eckigen Fenstern; was Windows 11 an Ecken selbst zeichnet, ist nicht gepr
 Den Rand, die Ecken und den Kopf mit Name und Symbol zeichnet Windows. In der Größe „klein“ ist die Schrift 70 % der normalen
 (Schriftgrößen und Abstände wachsen und schrumpfen gemeinsam), damit Jetzt und Dann hineinpassen; der Kopf des Bildes (Titel, Datum),
 der Stand und der Schmuck entfallen, damit der Platz dem Inhalt bleibt.
+In allen Größen steht der Name der Art (zum Beispiel „Tests“) nur im Kopf der Karte, den Windows zeichnet, nicht noch einmal im
+Bild; der Stundenplan behält „Heute“ oder „Morgen“. Die Pfeile zum Wechseln des Kindes sind die Knöpfe der Karte, im Bild
+stehen nur der Name und „1/2“.
 
 ## Farbvorlagen
 

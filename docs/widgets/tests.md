@@ -58,6 +58,7 @@ Das Widget zeigt die nächsten Tests und Schularbeiten.
     Im Widget-Board (Win+W) gibt es das Widget in **klein**, **mittel** und **groß**. **Klein** zeigt den
     nächsten Test mit Tag, Fach und Art, darunter zum Beispiel „2 diese Woche“. **Mittel** zeigt die
     Tests ohne Stoff, **groß** mit Stoff. Das kleine Widget kann auch am Sperrbildschirm stehen.
+    Den Namen „Tests“ zeigt Windows im Kopf der Karte, er steht nicht noch einmal im Bild.
 
 === "Linux"
 
